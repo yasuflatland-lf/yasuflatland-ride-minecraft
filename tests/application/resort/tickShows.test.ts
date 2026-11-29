@@ -28,6 +28,25 @@ it.each(["tick first", "refresh first"])(
   },
 );
 
+it("resets loaded shows and accepts a new seat after a script reload", () => {
+  const f = showFixture();
+  f.useToilet.execute({ id: toilet, player, now: 0 });
+  f.riders.delete(toilet);
+  f.watch.refresh();
+  f.useWashstand.execute({ id: washstand, now: 0 });
+
+  f.states.toilets.clear();
+  f.states.washstands.clear();
+  for (let now = 1; now <= 1000; now++) f.ticks.tick(now);
+
+  expect(f.toilets.setFlushing).toHaveBeenLastCalledWith(toilet, false);
+  expect(f.toilets.setLid).toHaveBeenLastCalledWith(toilet, false);
+  expect(f.washstands.setRunning).toHaveBeenLastCalledWith(washstand, false);
+  expect(f.states.toilets.get(toilet)).toEqual({ phase: "empty" });
+  f.useToilet.execute({ id: toilet, player, now: 1000 });
+  expect(f.toilets.seat).toHaveBeenCalledTimes(2);
+});
+
 it("forgets unloaded seated toilets on refresh without treating unloading as standing", () => {
   const f = showFixture();
   f.useToilet.execute({ id: toilet, player, now: 0 });
