@@ -19,6 +19,7 @@ import { heldDye } from "./dyes";
 
 interface GearHit<Id> {
   id: Id;
+  source: Player;
   player: PlayerId;
   tick: number;
 }
@@ -42,7 +43,12 @@ export function subscribeGearHits<Id>(opts: {
     const paint = heldDye(player);
     if (paint !== undefined && !opts.onDye) return;
 
-    const cmd = { id, player: asPlayerId(player.id), tick: system.currentTick };
+    const cmd = {
+      id,
+      source: player,
+      player: asPlayerId(player.id),
+      tick: system.currentTick,
+    };
     // One Creative swing may also hit the block. A dye swing has its own
     // slot so it cannot suppress a recovery hit in the same tick.
     const swings = paint === undefined ? hits : dyes;

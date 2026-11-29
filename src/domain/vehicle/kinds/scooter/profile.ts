@@ -10,6 +10,7 @@ import { SCOOTER_SPEC } from "./spec";
 
 const body = Object.freeze({
   front: SCOOTER_SPEC.bodyFront,
+  rear: SCOOTER_SPEC.bodyFront,
   halfWidth: SCOOTER_SPEC.bodyHalfWidth,
   height: SCOOTER_SPEC.carHeight,
 });

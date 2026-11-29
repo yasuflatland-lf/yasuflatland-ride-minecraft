@@ -221,10 +221,13 @@ async function withBuilder(
       inventory.setItem(player.selectedSlotIndex, new ItemStack(typeId)),
     region,
     state: () => query<BuildState>(TEST_EDIT_EVENT, `${player.id} state`),
-    switchItem: async (wand = false) => {
+    switchItem: async (
+      wand = false,
+      leaveTicks: number = BUILD_SPEC.modeLeaveTicks,
+    ) => {
       if (!wand) inventory.setItem(otherSlot, undefined);
       await edit(`slot ${wand ? slot : otherSlot}`);
-      await wait(BUILD_SPEC.modeLeaveTicks + 4);
+      await wait((wand ? BUILD_SPEC.modeEnterTicks : leaveTicks) + 4);
     },
     menu: async (menu: string, id: string) => {
       if (
@@ -303,7 +306,7 @@ type Fixture = {
   menu(menu: string, id: string): Promise<Reply>;
   mode(): Promise<Reply>;
   state(): Promise<BuildState>;
-  switchItem(wand?: boolean): Promise<void>;
+  switchItem(wand?: boolean, leaveTicks?: number): Promise<void>;
   hold(wand: boolean): void;
   select(end: Cell, air?: boolean): Promise<void>;
   region(sx: number, sy: number, sz: number, offset?: Cell): Cell[];
@@ -834,7 +837,7 @@ export function buildFlowCancel(a: Arena): Promise<Outcome> {
     await wait(BUILD_SPEC.modeEnterTicks + 2);
     await f.select(f.cell(4, 0, 4));
     f.hold(false);
-    await wait(BUILD_SPEC.modeLeaveTicks + 2);
+    await wait(BUILD_SPEC.selectionLeaveTicks + 2);
     check(
       (await f.mode()).flow.kind === "idle",
       "item switch did not clear the selection",
@@ -959,7 +962,7 @@ export function buildPersistentSelection(a: Arena): Promise<Outcome> {
         BUILD_UNDO_TYPE,
       ]) {
         f.holdControl(type);
-        await wait(BUILD_SPEC.modeLeaveTicks + 2);
+        await wait(BUILD_SPEC.selectionLeaveTicks + 2);
         const mode = await f.mode();
         check(
           mode.mode === true && JSON.stringify(mode.flow) === shown,
@@ -974,7 +977,7 @@ export function buildPersistentSelection(a: Arena): Promise<Outcome> {
         );
       } else {
         f.holdControl("minecraft:stick");
-        await wait(BUILD_SPEC.modeLeaveTicks + 2);
+        await wait(BUILD_SPEC.selectionLeaveTicks + 2);
         const mode = await f.mode();
         check(
           mode.mode === false && mode.flow.kind === "idle",
@@ -1548,7 +1551,7 @@ export function buildPasteItemSwitch(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     await copyLine(f);
     const target = pasteTarget(f, f.cell(12, 0, 12), 2, 1, 1);
-    await f.switchItem();
+    await f.switchItem(false, BUILD_SPEC.selectionLeaveTicks);
     await checkState(f, "idle", false);
     await pasteInto(f, target);
     check(
@@ -1749,7 +1752,7 @@ export function buildUndoItemKeepsPasteAim(a: Arena): Promise<Outcome> {
     const expected = snapshot(f, f.region(2, 1, 1));
     const target = pasteTarget(f, f.cell(12, 0, 12), 2, 1, 1);
     f.holdControl(BUILD_UNDO_TYPE);
-    await wait(BUILD_SPEC.modeLeaveTicks + 4);
+    await wait(BUILD_SPEC.selectionLeaveTicks + 4);
     check((await f.mode()).mode === true, "Holding Undo left build mode");
     await checkState(f, "pasteAim", true);
     f.hold(true);
@@ -2707,7 +2710,7 @@ export function buildCutStructure(a: Arena): Promise<Outcome> {
       for (const entity of entities()) entity.remove();
       for (const cell of [...source, ...target])
         f.block(cell).setType("minecraft:air");
-      await f.switchItem();
+      await f.switchItem(false, BUILD_SPEC.selectionLeaveTicks);
     }
   });
 }

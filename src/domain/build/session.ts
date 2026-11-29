@@ -30,7 +30,12 @@ import {
 } from "./flow/paste";
 import { keptSelection } from "./flow/selectedFlow";
 import { chooseStairs, fixStairGoal } from "./flow/stairFlow";
-import { type BuildFlow, type BuildStart, startOf } from "./flow/state";
+import {
+  type BuildFlow,
+  type BuildStart,
+  leaveTicksOf,
+  startOf,
+} from "./flow/state";
 import {
   backToAiming,
   cancel,
@@ -50,7 +55,7 @@ import {
   withEntry,
   withPutBack,
 } from "./history/history";
-import { type BuildMode, MODE_OFF, type ModeInput, stepMode } from "./mode";
+import { type BuildMode, MODE_OFF, stepMode } from "./mode";
 import { effectiveTurn, type Facing } from "./rotation/facing";
 import { NO_TURN, type QuarterTurn } from "./rotation/quarterTurn";
 import {
@@ -127,9 +132,11 @@ export class BuildSession {
   }
   private setFlow(flow: BuildFlow): void {
     this.currentFlow = flow;
-    // Two fast taps can fix the selection base before the wand enter delay expires.
+    // A tap can arrive before the enter delay expires. Activate build mode
+    // so every flow that holds a tap is subject to its leave delay.
     if (
-      (flow.kind === "baseHeight" ||
+      (flow.kind === "point1" ||
+        flow.kind === "baseHeight" ||
         flow.kind === "selected" ||
         flow.kind === "stairAim" ||
         flow.kind === "stairContents") &&
@@ -461,9 +468,12 @@ export class BuildSession {
   }
 
   /** Returns whether build mode turned on or off. */
-  tickMode(input: ModeInput): boolean {
+  tickMode(input: { holding: boolean }): boolean {
     const was = this.currentMode.active;
-    this.currentMode = stepMode(this.currentMode, input);
+    this.currentMode = stepMode(this.currentMode, {
+      holding: input.holding,
+      leaveTicks: leaveTicksOf(this.currentFlow),
+    });
     return this.currentMode.active !== was;
   }
 

@@ -12,6 +12,8 @@ import type { StandInRule } from "./standIn";
 /** Front and half width from the center, height from the feet to the collision box top, in blocks. */
 export interface VehicleBody {
   readonly front: number;
+  /** Blocks from the center to the farthest point behind it that the ram box reaches when reversing (ADR 0006). */
+  readonly rear: number;
   readonly halfWidth: number;
   readonly height: number;
 }
