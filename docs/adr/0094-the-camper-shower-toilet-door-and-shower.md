@@ -17,7 +17,7 @@
 - Two new entity properties, both client-synced:
   - `yasu_ride:shower_door` (float 0 to 1) swings the `shower_door` bone up to 90 degrees into the aisle, 0.1 per tick like the entry door.
   - `yasu_ride:shower` (bool) is true while the shower runs.
-  - The camper now has 8 properties. After a reload the shower door's swing is restored like the entry door's. The shower is not restored; it is off after a reload.
+  - The camper now has 8 properties. After a reload the shower and entry doors restore toward the nearer side, open exactly halfway (`DOOR_STEPS = CAMPER_SPEC.doorSwingTicks`, 10 ticks, in `src/domain/vehicle/kinds/camper/doorSwing.ts` and `spec.ts`); a saved entry-door target takes precedence when present (`src/domain/vehicle/kinds/camper/fixtures.ts`). The shower is not restored; it is off after a reload.
 - The room's floor block gets no custom component, so a held block still goes onto the room floor without sneaking. Instead, 0093's `playerInteractWithBlock` before-event handler gets a second branch after its camping gear branch. It takes the first event of a tap on a camper floor block with an empty hand:
   - It does not cancel the event. An empty-hand tap on the floor does nothing in vanilla.
   - It reads the dimension, the block's cell, and the player's position, and runs `TapDockFloor` on the next tick with `system.run`, as placing decor does.

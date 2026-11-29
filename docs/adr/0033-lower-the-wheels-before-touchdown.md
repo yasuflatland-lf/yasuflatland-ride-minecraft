@@ -18,6 +18,6 @@ The client cannot see how far the ground is below the vehicle. The script can: i
 
 ## Consequences
 
-- A landing from higher than about 4 blocks finishes unfolding about a block above the ground. A landing that starts below about 3 blocks unfolds at once and touches down before the unfold ends; from the 1.5-block cruise height after takeoff, about 12 of the 20 unfold ticks have passed at touchdown
+- A landing starting at least 4 blocks above ground begins lowering just under 4 blocks up: `groundNear` in `src/domain/vehicle/motion/transformingDrive.ts` probes offsets 1 through `SUV_SPEC.gearDownHeight` (4). The 20-tick `wheels_retract` animation (`animation_length` 1.0 s in `packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json`) covers 20 × `SUV_SPEC.landingSink` (0.15 blocks/tick, `src/domain/vehicle/kinds/suv/spec.ts`) = 3 blocks of descent, finishing about a block above ground before touchdown. From lower, lowering starts at once and may still be running at touchdown; this is visual only. From the 1.5-block cruise height after takeoff, about 12 of the 20 unfold ticks have passed at touchdown
 - The hover sound and glow stop when the wheels start to unfold, a moment before touchdown
 - Water and lava do not count as ground. With gravity off the vehicle keeps sinking through them, so the wheels come down once the bed is within 4 blocks, or only at touchdown if it is deeper

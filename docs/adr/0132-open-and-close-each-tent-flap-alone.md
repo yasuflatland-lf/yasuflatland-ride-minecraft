@@ -45,7 +45,7 @@ openings are separate doors of one shelter.
   values to the entity, and on a failed write resends every flap on the next tick (0127).
 - After `/reload` or a restart, the first loop tick rebuilds the flaps from the float
   properties with 0121's rule: `step = clamp(round(v * steps), 0, steps)`, open when
-  `step * 2 >= steps`. A flap reloaded mid-swing ends on the nearer side.
+  `step * 2 >= steps`. A flap reloaded mid-swing ends on the nearer side, open exactly halfway (`STEPS = TENT_SPEC.flapSwingTicks`, 10 ticks, in `src/domain/camp/flaps.ts` and `src/domain/camp/spec.ts`).
 - A tent saved before this change has walls in its flap cells. A flap cell is not the
   same block as a wall, so the first lay replaces them through the relay diff, with no
   migration.
