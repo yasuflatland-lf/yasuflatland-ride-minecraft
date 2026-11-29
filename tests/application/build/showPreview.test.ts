@@ -230,29 +230,23 @@ it("keeps a fixed endpoint and does not preview an unrelated clipboard", () => {
   expect(feedback.previews[0]?.set.paste).toEqual([]);
 });
 
-it("draws only in build mode and on the interval, and clears the preview with the selection", () => {
+it("can draw the start marker before the enter delay and clears it with the selection", () => {
   const { session, preview, feedback, repo, aim } = setup(false);
-  session.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: overworld, cell, material },
-  });
   preview.execute(0);
   expect(aim).not.toHaveBeenCalled();
-  const modes = new UpdateBuildModes(
-    repo,
-    new LeaveBuild(repo, new FakeTapTargets()),
-  );
-  for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
-    modes.execute([{ playerId: alex, held: "wand" }]);
+  session.tapBlock(nether, cell, material, NETHER_RANGE);
   preview.execute(1);
   expect(aim).not.toHaveBeenCalled();
   expect(feedback.previews).toEqual([]);
-  preview.execute(0);
+  preview.refresh(alex, 1);
   expect(feedback.previews).toHaveLength(1);
+  expect(feedback.previews[0]?.set.startMarker).toEqual(
+    cornerMarkerEdges(cell),
+  );
   feedback.previews.length = 0;
   new ClearSelection(repo, feedback).execute({ playerId: alex });
   session.confirmBox(selectionOf(overworld, boxOf(cell, end), AIR));
-  preview.execute(0);
+  preview.execute(2 * interval);
   expect(feedback.previews).toEqual([]);
 });
 
