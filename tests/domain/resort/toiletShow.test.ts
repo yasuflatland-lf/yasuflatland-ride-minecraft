@@ -5,6 +5,7 @@ import {
   type ToiletEffect,
   type ToiletState,
   toiletInteract,
+  toiletRestored,
   toiletRiderGone,
   toiletRiderSeen,
   toiletTick,
@@ -60,6 +61,18 @@ describe("toilet show", () => {
         const result = toiletInteract(state, player);
         expect(result.state).toBe(state);
         expect(result.effect).toBe("refuse_flushing");
+      }),
+    );
+  });
+
+  it("restores a seated toilet exactly when a rider is present", () => {
+    fc.assert(
+      fc.property(fc.option(playerArb, { nil: undefined }), (rider) => {
+        expect(toiletRestored(rider)).toEqual(
+          rider === undefined
+            ? { state: empty, effect: "reset" }
+            : { state: { phase: "seated", rider }, effect: "resume_seated" },
+        );
       }),
     );
   });

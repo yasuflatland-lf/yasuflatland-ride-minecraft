@@ -78,7 +78,7 @@ it("refuses the same or a second player while occupied and any interact during f
 it("leaves absent or existing empty state unchanged when seating fails and allows retry", () => {
   for (const initialized of [false, true]) {
     const f = showFixture();
-    if (initialized) f.ticks.tick(0);
+    if (initialized) f.states.toilets.set(toilet, { phase: "empty" });
     const before = f.states.toilets.get(toilet);
     f.toilets.seat.mockReturnValueOnce(false);
     f.useToilet.execute({ id: toilet, player, now: 0 });

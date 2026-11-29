@@ -4,6 +4,30 @@ import { asFurnitureId } from "../../../src/domain/resort/ids";
 import { TOILET_SPEC, WASHSTAND_SPEC } from "../../../src/domain/resort/shows";
 import { player, showFixture, toilet, washstand } from "./showFixture";
 
+it.each(["tick first", "refresh first"])(
+  "resumes an untracked rider with flushing off (%s)",
+  (order) => {
+    const f = showFixture();
+    f.riders.set(toilet, player);
+    f.toilets.setFlushing(toilet, true);
+    f.toilets.setLid(toilet, false);
+    if (order === "refresh first") f.watch.refresh();
+    f.ticks.tick(0);
+    expect(f.states.toilets.get(toilet)).toEqual({
+      phase: "seated",
+      rider: player,
+    });
+    expect(f.toilets.setFlushing).toHaveBeenLastCalledWith(toilet, false);
+    expect(f.toilets.setLid).toHaveBeenLastCalledWith(toilet, true);
+    f.watch.refresh();
+    expect(f.toilets.setFlushing).toHaveBeenCalledTimes(2);
+    expect(f.toilets.setLid).toHaveBeenCalledTimes(2);
+    f.riders.delete(toilet);
+    f.watch.refresh();
+    expect(f.toilets.setFlushing).toHaveBeenLastCalledWith(toilet, true);
+  },
+);
+
 it("forgets unloaded seated toilets on refresh without treating unloading as standing", () => {
   const f = showFixture();
   f.useToilet.execute({ id: toilet, player, now: 0 });
@@ -14,7 +38,7 @@ it("forgets unloaded seated toilets on refresh without treating unloading as sta
   f.toilets.loadedToilets.mockReturnValue([toilet]);
   f.watch.refresh();
   f.ticks.tick(TOILET_SPEC.flushTicks);
-  expect(f.toilets.setFlushing).not.toHaveBeenCalled();
+  expect(f.toilets.setFlushing).toHaveBeenCalledExactlyOnceWith(toilet, false);
   expect(f.toilets.placeBeside).not.toHaveBeenCalled();
   expect(f.sound.playAt).not.toHaveBeenCalled();
   f.useToilet.execute({ id: toilet, player, now: TOILET_SPEC.flushTicks });
@@ -42,13 +66,22 @@ it("forgets unloaded flushes on either tick or refresh and unloaded runs on tick
     f.washstands.loadedWashstands.mockReturnValue([washstand]);
     f.watch.refresh();
     f.ticks.tick(end);
-    expect(f.toilets.setFlushing.mock.calls).toEqual([[toilet, true]]);
-    expect(f.toilets.setLid.mock.calls).toEqual([[toilet, true]]);
-    expect(f.washstands.setRunning.mock.calls).toEqual([[washstand, true]]);
+    expect(f.toilets.setFlushing.mock.calls).toEqual([
+      [toilet, true],
+      [toilet, false],
+    ]);
+    expect(f.toilets.setLid.mock.calls).toEqual([
+      [toilet, true],
+      [toilet, false],
+    ]);
+    expect(f.washstands.setRunning.mock.calls).toEqual([
+      [washstand, true],
+      [washstand, false],
+    ]);
     f.useToilet.execute({ id: toilet, player, now: end });
     f.useWashstand.execute({ id: washstand, now: end });
     expect(f.toilets.seat).toHaveBeenCalledTimes(2);
-    expect(f.washstands.setRunning).toHaveBeenCalledTimes(2);
+    expect(f.washstands.setRunning).toHaveBeenCalledTimes(3);
   }
 });
 
@@ -59,9 +92,13 @@ it("ticks every loaded show independently without starting idle shows", () => {
   f.toilets.loadedToilets.mockReturnValue([toilet, otherToilet]);
   f.washstands.loadedWashstands.mockReturnValue([washstand, otherWashstand]);
   f.ticks.tick(0);
-  expect(f.toilets.setFlushing).not.toHaveBeenCalled();
-  expect(f.toilets.setLid).not.toHaveBeenCalled();
-  expect(f.washstands.setRunning).not.toHaveBeenCalled();
+  for (const id of [toilet, otherToilet]) {
+    expect(f.toilets.setFlushing).toHaveBeenCalledWith(id, false);
+    expect(f.toilets.setLid).toHaveBeenCalledWith(id, false);
+  }
+  for (const id of [washstand, otherWashstand]) {
+    expect(f.washstands.setRunning).toHaveBeenCalledWith(id, false);
+  }
   const stagger = TOILET_SPEC.scanTicks;
   for (const [id, now] of [
     [toilet, 0],
