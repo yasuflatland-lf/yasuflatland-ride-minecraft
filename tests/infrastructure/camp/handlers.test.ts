@@ -1,10 +1,15 @@
 import { Player } from "@minecraft/server";
 import fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { DutchOvenActions } from "../../../src/application/camp/dutchOven";
+import type { FirePitActions } from "../../../src/application/camp/firePit";
 import type { FoldLegacyTents } from "../../../src/application/camp/foldLegacyTents";
+import type { GasLanternActions } from "../../../src/application/camp/gasLantern";
 import type { HitChair } from "../../../src/application/camp/hitChair";
+import type { HitTable } from "../../../src/application/camp/hitTable";
 import type { PitchTent } from "../../../src/application/camp/pitchTent";
 import type { PlaceChair } from "../../../src/application/camp/placeChair";
+import type { PlaceTable } from "../../../src/application/camp/placeTable";
 import type { SwitchLantern } from "../../../src/application/camp/switchLantern";
 import type { TakeDownTent } from "../../../src/application/camp/takeDownTent";
 import type { Repaint } from "../../../src/application/shared/repaint";
@@ -22,8 +27,12 @@ import {
   relayCells,
 } from "../../../src/domain/shared/laidCells";
 import { PAINTS } from "../../../src/domain/shared/paint";
+import { registerDutchOven } from "../../../src/infrastructure/camp/bedrock/handlers/dutchOven";
+import { registerFirePit } from "../../../src/infrastructure/camp/bedrock/handlers/firePit";
+import { registerGasLantern } from "../../../src/infrastructure/camp/bedrock/handlers/gasLantern";
 import { registerChairHits } from "../../../src/infrastructure/camp/bedrock/handlers/hits";
 import { registerChairPlacement } from "../../../src/infrastructure/camp/bedrock/handlers/placement";
+import { registerTable } from "../../../src/infrastructure/camp/bedrock/handlers/table";
 import { registerTentHits } from "../../../src/infrastructure/camp/bedrock/handlers/tentHits";
 import { registerTentLifecycle } from "../../../src/infrastructure/camp/bedrock/handlers/tentLifecycle";
 import { registerTentLoop } from "../../../src/infrastructure/camp/bedrock/handlers/tentLoop";
@@ -31,7 +40,11 @@ import { registerTentPlacement } from "../../../src/infrastructure/camp/bedrock/
 import { TENT_CELL_CODEC } from "../../../src/infrastructure/camp/bedrock/tentBlocks";
 import { TentFlapStore } from "../../../src/infrastructure/camp/bedrock/tentFlapStore";
 import {
+  CAMP_TABLE_TYPE,
   CHAIR_KINDS,
+  DUTCH_OVEN_TYPE,
+  FIRE_PIT_TYPE,
+  GAS_LANTERN_TYPE,
   TENT_FLAP_PROPERTY,
   TENT_ITEM,
   TENT_LANTERN_PROPERTY,
@@ -48,9 +61,13 @@ import { registerTestChairHit } from "../../../src/infrastructure/camp/testHooks
 import { registerTestTent } from "../../../src/infrastructure/camp/testHooks/tent";
 import { registerTestTentLantern } from "../../../src/infrastructure/camp/testHooks/tentLantern";
 import { dyeOf } from "../../../src/infrastructure/shared/dyes";
-import { NAMESPACE } from "../../../src/infrastructure/shared/identifiers";
+import {
+  HEADLIGHT_SWITCH_TYPE,
+  NAMESPACE,
+} from "../../../src/infrastructure/shared/identifiers";
 import type { CellLayer } from "../../../src/infrastructure/shared/laidCells";
 import { lanternCell } from "../../../src/test-pack/scenarios/support/tentContract";
+import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 
 type Handler = (ev: never) => void;
@@ -94,6 +111,7 @@ vi.mock("@minecraft/server", () => ({
   world: {
     getEntity: game.getEntity,
     beforeEvents: {
+      playerInteractWithEntity: { subscribe: vi.fn() },
       playerInteractWithBlock: { subscribe: game.interact },
       playerBreakBlock: { subscribe: game.breakBlock },
       entityRemove: { subscribe: game.remove },
@@ -131,6 +149,77 @@ function fakeHitChair() {
 beforeEach(() => {
   vi.clearAllMocks();
   game.currentTick = 10;
+});
+
+describe("placeable camp gear hits", () => {
+  function setupLantern(hit = vi.fn()) {
+    const toggle = vi.fn();
+    registerGasLantern(
+      { hit, switch: toggle } as unknown as GasLanternActions,
+      {} as Parameters<typeof registerGasLantern>[1],
+      campTopHosts(),
+    );
+    return toggle;
+  }
+
+  it.each([
+    [
+      FIRE_PIT_TYPE,
+      (hit: ReturnType<typeof vi.fn>) =>
+        registerFirePit({ hit } as unknown as FirePitActions),
+    ],
+    [
+      CAMP_TABLE_TYPE,
+      (hit: ReturnType<typeof vi.fn>) =>
+        registerTable(
+          {} as PlaceTable,
+          { execute: hit } as unknown as HitTable,
+        ),
+    ],
+    [GAS_LANTERN_TYPE, setupLantern],
+    [
+      DUTCH_OVEN_TYPE,
+      (hit: ReturnType<typeof vi.fn>) =>
+        registerDutchOven(
+          { hit } as unknown as DutchOvenActions,
+          {} as Parameters<typeof registerDutchOven>[1],
+          campTopHosts(),
+        ),
+    ],
+  ] as const)(
+    "ignores dye and counts one non-dye hit per player per tick on %s",
+    (typeId, register) => {
+      const hit = vi.fn();
+      register(hit);
+      const handler = subscribed(game.hit);
+      const strike = (id: string, held?: string) =>
+        handler({
+          damagingEntity: playerWithId(id, held),
+          hitEntity: { id: "gear", typeId },
+        });
+      strike("p", dyeOf("blue"));
+      expect(hit).not.toHaveBeenCalled();
+      strike("p");
+      strike("p");
+      expect(hit).toHaveBeenCalledTimes(1);
+      strike("q");
+      expect(hit).toHaveBeenCalledTimes(2);
+      game.currentTick++;
+      strike("p");
+      expect(hit).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it("switches the gas lantern when the hitter holds the headlight switch", () => {
+    const hit = vi.fn();
+    const toggle = setupLantern(hit);
+    subscribed(game.hit)({
+      damagingEntity: playerWithId("p", HEADLIGHT_SWITCH_TYPE),
+      hitEntity: { id: "lantern", typeId: GAS_LANTERN_TYPE },
+    });
+    expect(toggle).toHaveBeenCalledExactlyOnceWith("lantern", 10);
+    expect(hit).not.toHaveBeenCalled();
+  });
 });
 
 describe("registerChairHits (ADR 0122)", () => {

@@ -1,12 +1,9 @@
-import { type Entity, Player, system, world } from "@minecraft/server";
+import type { Entity, Player } from "@minecraft/server";
 import type { BlockFace } from "../../../../domain/shared/blockFace";
 import type { Cell } from "../../../../domain/shared/cells";
-import {
-  asPlayerId,
-  type DimensionId,
-  type PlayerId,
-} from "../../../../domain/shared/ids";
+import type { DimensionId, PlayerId } from "../../../../domain/shared/ids";
 import type { TickScopedSet } from "../../../../domain/shared/tickScoped";
+import { subscribeGearHits } from "../../../shared/gearHits";
 import {
   type ItemOnBlock,
   subscribeItemOnBlock,
@@ -35,17 +32,11 @@ export function registerPlaceableEntity(opts: {
     placements: opts.placements,
     place: ({ kind: _kind, face: _face, ...ctx }) => opts.place(ctx),
   });
-  world.afterEvents.entityHitEntity.subscribe((ev) => {
-    if (
-      !(ev.damagingEntity instanceof Player) ||
-      !opts.entityTypeIds.has(ev.hitEntity.typeId)
-    )
-      return;
-    opts.hit({
-      entity: ev.hitEntity,
-      attacker: ev.damagingEntity,
-      player: asPlayerId(ev.damagingEntity.id),
-      tick: system.currentTick,
-    });
+  subscribeGearHits<Entity>({
+    idOf: (entity) =>
+      opts.entityTypeIds.has(entity.typeId) ? entity : undefined,
+    onHit: ({ id, source, player, tick }) =>
+      opts.hit({ entity: id, attacker: source, player, tick }),
+    defer: false,
   });
 }

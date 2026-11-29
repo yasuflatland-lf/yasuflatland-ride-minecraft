@@ -7,7 +7,7 @@ export function registerBeachChairHits(takeBack: TakeBackBeachChair): void {
   subscribeGearHits({
     idOf: (entity) =>
       entity.typeId === BEACH_CHAIR ? asBeachChairId(entity.id) : undefined,
-    onHit: (cmd) => takeBack.execute(cmd),
+    onHit: ({ id, player, tick }) => takeBack.execute({ id, player, tick }),
     defer: true,
   });
 }
