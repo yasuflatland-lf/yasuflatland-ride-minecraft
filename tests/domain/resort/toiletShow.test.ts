@@ -6,6 +6,7 @@ import {
   type ToiletState,
   toiletInteract,
   toiletRiderGone,
+  toiletRiderSeen,
   toiletTick,
 } from "../../../src/domain/resort/toiletShow";
 import { asPlayerId } from "../../../src/domain/shared/ids";
@@ -60,6 +61,35 @@ describe("toilet show", () => {
         expect(result.state).toBe(state);
         expect(result.effect).toBe("refuse_flushing");
       }),
+    );
+  });
+
+  it("resumes a rider seen on an empty toilet", () => {
+    fc.assert(
+      fc.property(playerArb, (rider) => {
+        expect(toiletRiderSeen(empty, rider)).toEqual({
+          state: { phase: "seated", rider },
+          effect: "resume_seated",
+        });
+      }),
+    );
+  });
+
+  it("preserves the recorded rider or flush deadline when a rider is seen", () => {
+    fc.assert(
+      fc.property(
+        seatedArb,
+        flushingArb,
+        playerArb,
+        (seated, flushing, rider) => {
+          for (const state of [seated, flushing]) {
+            expect(toiletRiderSeen(state, rider)).toEqual({
+              state,
+              effect: "none",
+            });
+          }
+        },
+      ),
     );
   });
 

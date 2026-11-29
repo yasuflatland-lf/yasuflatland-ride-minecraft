@@ -8,6 +8,7 @@ export type ToiletState =
 
 export type ToiletEffect =
   | "seat"
+  | "resume_seated"
   | "refuse_occupied"
   | "refuse_flushing"
   | "start_flush"
@@ -26,6 +27,14 @@ export function toiletInteract(
     case "flushing":
       return { state: s, effect: "refuse_flushing" };
   }
+}
+
+export function toiletRiderSeen(
+  s: ToiletState,
+  rider: PlayerId,
+): { state: ToiletState; effect: ToiletEffect } {
+  if (s.phase !== "empty") return { state: s, effect: "none" };
+  return { state: { phase: "seated", rider }, effect: "resume_seated" };
 }
 
 export function toiletRiderGone(

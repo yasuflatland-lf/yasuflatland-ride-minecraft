@@ -100,6 +100,8 @@ it("restores an existing rider through the scan without reseating", () => {
   const f = showFixture();
   f.riders.set(toilet, player);
   f.watch.refresh();
+  expect(f.toilets.setLid).toHaveBeenCalledExactlyOnceWith(toilet, true);
+  expect(f.toilets.setFlushing).toHaveBeenCalledExactlyOnceWith(toilet, false);
   f.useToilet.execute({ id: toilet, player: asPlayerId("other"), now: 0 });
   expect(f.toilets.showRefused).toHaveBeenCalledWith(
     asPlayerId("other"),
@@ -108,5 +110,8 @@ it("restores an existing rider through the scan without reseating", () => {
   f.riders.delete(toilet);
   f.watch.refresh();
   expect(f.toilets.seat).not.toHaveBeenCalled();
-  expect(f.toilets.setFlushing).toHaveBeenCalledExactlyOnceWith(toilet, true);
+  expect(f.toilets.setFlushing.mock.calls).toEqual([
+    [toilet, false],
+    [toilet, true],
+  ]);
 });

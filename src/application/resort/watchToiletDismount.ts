@@ -1,6 +1,9 @@
 import type { FurnitureId } from "../../domain/resort/ids";
 import { TOILET_SPEC } from "../../domain/resort/shows";
-import { toiletRiderGone } from "../../domain/resort/toiletShow";
+import {
+  toiletRiderGone,
+  toiletRiderSeen,
+} from "../../domain/resort/toiletShow";
 import type { PlayerId } from "../../domain/shared/ids";
 import { RiderWatch } from "../shared/riderWatch";
 import type { ShowSound } from "./ports/showSound";
@@ -20,8 +23,15 @@ export class WatchToiletDismount {
       { riderOf: (id) => this.world.riderOf(id) },
       {
         onSeated: (id, player) => {
-          if (this.states.toilets.get(id)?.phase === "flushing") return;
-          this.states.toilets.set(id, { phase: "seated", rider: player });
+          const result = toiletRiderSeen(
+            this.states.toilets.get(id) ?? { phase: "empty" },
+            player,
+          );
+          this.states.toilets.set(id, result.state);
+          if (result.effect === "resume_seated") {
+            this.world.setFlushing(id, false);
+            this.world.setLid(id, true);
+          }
         },
         onGone: (id, player) => {
           const result = toiletRiderGone(
