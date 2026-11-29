@@ -52,13 +52,13 @@ export function selectHits(
   targets: readonly RamTarget[],
   lastHit: ReadonlyMap<string, number>,
   tick: number,
-  body: Pick<VehicleBody, "front" | "halfWidth">,
+  body: Pick<VehicleBody, "front" | "rear" | "halfWidth">,
   minReverseSpeed: number,
 ): RamHit[] {
   if (!ramsAt(speed, minReverseSpeed)) return [];
   const dir = Math.sign(speed);
   const right = rightOf(f);
-  const reach = body.front + SPEC.targetHalfWidth;
+  const reach = (dir > 0 ? body.front : body.rear) + SPEC.targetHalfWidth;
   const halfWidth = body.halfWidth + SPEC.targetHalfWidth;
   const damage = ramDamage(speed);
   const pushSpeed =
@@ -102,6 +102,7 @@ export class RamSensor {
       tick,
       {
         front: body.front,
+        rear: body.rear,
         halfWidth: Math.min(
           halfWidth ?? body.halfWidth,
           ramHalfWidthLimit(this.profile),

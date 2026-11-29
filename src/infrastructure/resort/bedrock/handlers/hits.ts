@@ -13,7 +13,7 @@ export function registerParasolHits(
       entity.typeId === BEACH_PARASOL ? asParasolId(entity.id) : undefined,
     onDye: ({ id, player, tick, paint }) =>
       repaint.execute({ entityId: id, playerId: player, tick, paint }),
-    onHit: (cmd) => takeBack.execute(cmd),
+    onHit: ({ id, player, tick }) => takeBack.execute({ id, player, tick }),
     defer: true,
   });
 }

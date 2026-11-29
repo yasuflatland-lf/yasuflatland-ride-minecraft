@@ -10,6 +10,7 @@ import { SUV_SPEC } from "./spec";
 
 const body = Object.freeze({
   front: SUV_SPEC.bodyFront,
+  rear: SUV_SPEC.bodyFront,
   halfWidth: SUV_SPEC.bodyHalfWidth,
   height: SUV_SPEC.carHeight,
 });
