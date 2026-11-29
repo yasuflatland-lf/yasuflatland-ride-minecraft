@@ -61,7 +61,9 @@ describe("selectHits (ADR 0006)", () => {
     );
   const body = fc.oneof(
     fc.constantFrom(...VEHICLE_KINDS.map((k) => profileOf(k).body)),
-    fc.record({ front: number(0.5, 10), halfWidth: number(0.1, 3) }),
+    fc
+      .record({ front: number(0.5, 10), halfWidth: number(0.1, 3) })
+      .map((body) => ({ ...body, rear: body.front })),
   );
   const target = body.chain((b) => {
     const reach = b.front + SPEC.targetHalfWidth;

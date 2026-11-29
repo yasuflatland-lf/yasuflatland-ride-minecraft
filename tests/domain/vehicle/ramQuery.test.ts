@@ -108,7 +108,7 @@ const profileArb = fc
     const base = profileOf(kind);
     return {
       ...base,
-      body: { ...base.body, front, halfWidth },
+      body: { ...base.body, front, rear: front, halfWidth },
       maxRamHalfWidth,
     };
   });
