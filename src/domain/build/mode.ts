@@ -8,6 +8,7 @@ export interface BuildMode {
 
 export interface ModeInput {
   readonly holding: boolean;
+  readonly leaveTicks: number;
 }
 
 export const MODE_OFF: BuildMode = Object.freeze({ active: false, streak: 0 });
@@ -16,9 +17,7 @@ export function stepMode(mode: BuildMode, input: ModeInput): BuildMode {
   if (mode.active) {
     if (input.holding) return { active: true, streak: 0 };
     const streak = mode.streak + 1;
-    return streak >= BUILD_SPEC.modeLeaveTicks
-      ? MODE_OFF
-      : { active: true, streak };
+    return streak >= input.leaveTicks ? MODE_OFF : { active: true, streak };
   }
   if (!input.holding) return MODE_OFF;
   const streak = mode.streak + 1;

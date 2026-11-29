@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -8,8 +8,39 @@ import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { tappedSelection } from "../../support/buildSelection";
 import { FakeSessions, FakeTapTargets, overworld } from "./fakes";
+
+it.each([
+  ["selected", 20],
+  ["point1", 6],
+] as const)("leaves %s on nonholding tick %i", (kind, leaveTick) => {
+  const repo = new FakeSessions();
+  const playerId = asPlayerId("builder");
+  const leave = new LeaveBuild(repo, new FakeTapTargets());
+  const execute = vi.spyOn(leave, "execute");
+  const modes = new UpdateBuildModes(repo, leave);
+  modes.execute([{ playerId, held: "wand" }]);
+  const session = repo.getOrCreate(playerId);
+  session.tapBlock(
+    overworld,
+    cellOf({ x: 0, y: 64, z: 0 }),
+    blockStateOf("minecraft:stone"),
+    OVERWORLD_RANGE,
+  );
+  if (kind === "selected")
+    session.tapAir(cellOf({ x: 2, y: 64, z: 0 }), OVERWORLD_RANGE);
+  expect(session.flow.kind).toBe(kind);
+
+  for (let tick = 1; tick < leaveTick; tick++) {
+    modes.execute([{ playerId, held: "none" }]);
+    expect(execute).not.toHaveBeenCalled();
+  }
+  modes.execute([{ playerId, held: "none" }]);
+  expect(execute).toHaveBeenCalledExactlyOnceWith(playerId);
+  expect(session.flow.kind).toBe("idle");
+});
 
 it("clears the selection on an item switch while retaining history", () => {
   fc.assert(

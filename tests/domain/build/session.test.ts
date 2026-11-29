@@ -236,7 +236,31 @@ describe("build mode", () => {
   });
 });
 
-it("activates build mode when a wand tap fixes an endpoint", () => {
+it("activates build mode when a wand tap sets point 1", () => {
+  const session = new BuildSession(asPlayerId("builder"));
+  const start = cellOf({ x: 0, y: 64, z: 0 });
+  expect(session.isInBuildMode).toBe(false);
+  expect(session.tapBlock(dim, start, stone, OVERWORLD_RANGE).kind).toBe(
+    "point1",
+  );
+  expect(session.isInBuildMode).toBe(true);
+});
+
+it("drops a start tapped before the enter delay when the player switches away", () => {
+  const session = new BuildSession(asPlayerId("builder"));
+  session.tickMode({ holding: true });
+  session.tapBlock(dim, cellOf({ x: 0, y: 64, z: 0 }), stone, OVERWORLD_RANGE);
+  for (let tick = 1; tick < 6; tick++) {
+    expect(session.tickMode({ holding: false })).toBe(false);
+    expect(session.isInBuildMode).toBe(true);
+  }
+  expect(session.tickMode({ holding: false })).toBe(true);
+  expect(session.isInBuildMode).toBe(false);
+  session.leaveBuildMode();
+  expect(session.flow.kind).toBe("idle");
+});
+
+it("keeps build mode active when a wand tap fixes an endpoint", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 20 }),
@@ -246,7 +270,6 @@ it("activates build mode when a wand tap fixes an endpoint", () => {
         const from = cellOf({ x: 0, y: 60, z: 0 });
         const to = cellOf({ ...from, x: length, z: line ? 0 : length });
         session.tapBlock(dim, from, stone, OVERWORLD_RANGE);
-        expect(session.isInBuildMode).toBe(false);
         session.tapAir(to, OVERWORLD_RANGE);
         expect(session.isInBuildMode).toBe(true);
         expect(session.flow.kind).toBe(line ? "selected" : "baseHeight");
