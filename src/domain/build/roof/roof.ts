@@ -74,11 +74,20 @@ export function roofSlopeAt(spec: RoofSpec, cell: Cell): RoofSlope {
   const east = slopesX ? maxX - cell.x : Infinity;
   const north = slopesZ ? cell.z - minZ : Infinity;
   const south = slopesZ ? maxZ - cell.z : Infinity;
-  const descends =
-    Math.min(west, east) <= Math.min(north, south)
-      ? facingOfStep("x", west <= east ? -1 : 1)
-      : facingOfStep("z", north <= south ? -1 : 1);
-  return { kind: "slope", descends };
+  const across = Math.min(west, east);
+  const along = Math.min(north, south);
+  if (across <= along) {
+    if (west === east) return { kind: "ridge" };
+    return {
+      kind: "slope",
+      descends: facingOfStep("x", west < east ? -1 : 1),
+    };
+  }
+  if (north === south) return { kind: "ridge" };
+  return {
+    kind: "slope",
+    descends: facingOfStep("z", north < south ? -1 : 1),
+  };
 }
 
 function interiorAt(
