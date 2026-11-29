@@ -2,12 +2,14 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { dot, forward, rightOf } from "../../../src/domain/shared/vec";
 import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
+import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { profileOf } from "../../../src/domain/vehicle/kinds/index";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
 import {
   isProtectedFromRam,
   type RamMount,
+  RamSensor,
   ramDamage,
   selectHits,
 } from "../../../src/domain/vehicle/ram";
@@ -20,6 +22,14 @@ const number = (min: number, max: number) =>
 const yaw = fc.integer({ min: -18_000, max: 18_000 }).map((c) => c / 100);
 const fastSpeed = number(SPEC.ramMinSpeed + 0.001, SUV_SPEC.maxSpeed);
 const fastReverse = number(-SUV_SPEC.maxReverse, -SPEC.ramMinSpeed - 0.001);
+
+it.each(VEHICLE_KINDS.filter((kind) => kind !== "camper"))(
+  "%s uses its front reach for both ram directions",
+  (kind) => {
+    const { body } = profileOf(kind);
+    expect(body.rear).toBe(body.front);
+  },
+);
 
 function expectedPushMagnitude(speed: number): number {
   return SPEC.ramPushBase + Math.abs(speed) * SPEC.ramPushPerSpeed;
@@ -61,16 +71,20 @@ describe("selectHits (ADR 0006)", () => {
     );
   const body = fc.oneof(
     fc.constantFrom(...VEHICLE_KINDS.map((k) => profileOf(k).body)),
-    fc
-      .record({ front: number(0.5, 10), halfWidth: number(0.1, 3) })
-      .map((body) => ({ ...body, rear: body.front })),
+    fc.record({
+      front: number(0.5, 10),
+      rear: number(0.5, 10),
+      halfWidth: number(0.1, 3),
+    }),
   );
   const target = body.chain((b) => {
-    const reach = b.front + SPEC.targetHalfWidth;
     const halfWidth = b.halfWidth + SPEC.targetHalfWidth;
     return fc
       .record({
-        ahead: around(0, reach),
+        ahead: fc.oneof(
+          around(0, b.front + SPEC.targetHalfWidth),
+          around(0, b.rear + SPEC.targetHalfWidth),
+        ),
         side: around(-halfWidth, halfWidth),
         dy: around(SPEC.ramMinDy, SPEC.ramMaxDy),
       })
@@ -80,7 +94,6 @@ describe("selectHits (ADR 0006)", () => {
         (ahead.exact || side.exact || dy.exact ? fc.constant(0) : yaw).map(
           (y) => ({
             body: b,
-            reach,
             halfWidth,
             yaw: y,
             ahead: ahead.v,
@@ -114,6 +127,64 @@ describe("selectHits (ADR 0006)", () => {
     ),
     { nil: undefined },
   );
+
+  it("uses the front and rear reaches for targets on the travel axis", () => {
+    const axialTarget = body.chain((b) =>
+      fc.record({
+        body: fc.constant(b),
+        distance: fc.oneof(
+          fc.constantFrom(
+            0,
+            b.front + SPEC.targetHalfWidth,
+            b.rear + SPEC.targetHalfWidth,
+          ),
+          number(0, 12),
+        ),
+      }),
+    );
+    fc.assert(
+      fc.property(
+        axialTarget,
+        fastSpeed,
+        fastReverse,
+        ({ body, distance }, fwd, rev) => {
+          const directions = [
+            { speed: fwd, z: distance, reach: body.front },
+            { speed: rev, z: -distance, reach: body.rear },
+          ];
+          for (const { speed, z, reach } of directions) {
+            const hits = selectHits(
+              forward(0),
+              speed,
+              [{ id: "t", offset: { x: 0, y: 0, z } }],
+              new Map(),
+              0,
+              body,
+              SPEC.ramMinSpeed,
+            );
+            expect(hits).toHaveLength(
+              distance <= reach + SPEC.targetHalfWidth ? 1 : 0,
+            );
+          }
+        },
+      ),
+    );
+  });
+
+  it("hits at 4.35 blocks behind the reversing camper and misses at 4.36", () => {
+    const sensor = new RamSensor(CAMPER_PROFILE);
+    const hits = sensor.hits(
+      0,
+      -0.15,
+      () => [
+        { id: "at reach", offset: { x: 0, y: 0, z: -4.35 } },
+        { id: "past reach", offset: { x: 0, y: 0, z: -4.36 } },
+      ],
+      forward(0),
+      undefined,
+    );
+    expect(hits.map(({ id }) => id)).toEqual(["at reach"]);
+  });
 
   it("hits a target exactly when it is inside the hit box of any body, unprotected, and off cooldown", () => {
     const tick = 1000;
@@ -150,7 +221,8 @@ describe("selectHits (ADR 0006)", () => {
           const expected =
             (s > SPEC.ramMinSpeed || -s > minRev) &&
             t.ahead >= 0 &&
-            t.ahead <= t.reach &&
+            t.ahead <=
+              (s < 0 ? t.body.rear : t.body.front) + SPEC.targetHalfWidth &&
             Math.abs(t.side) <= t.halfWidth &&
             t.dy >= SPEC.ramMinDy &&
             t.dy <= SPEC.ramMaxDy &&

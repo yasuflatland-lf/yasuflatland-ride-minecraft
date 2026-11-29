@@ -17,7 +17,7 @@ import {
 it("preserves the camper's body dimensions and step probe spacing", () => {
   expect(CAMPER_PROFILE.body).toEqual({
     front: 3.7,
-    rear: CAMPER_SPEC.bodyFront,
+    rear: CAMPER_SPEC.bodyRear,
     halfWidth: 1.5,
     height: 4,
   });

@@ -16,7 +16,7 @@ export const CAMPER_PARKED_SEATS: SeatLayout = Object.freeze({
 
 const body = Object.freeze({
   front: CAMPER_SPEC.bodyFront,
-  rear: CAMPER_SPEC.bodyFront,
+  rear: CAMPER_SPEC.bodyRear,
   halfWidth: CAMPER_SPEC.bodyHalfWidth,
   height: CAMPER_SPEC.carHeight,
 });
