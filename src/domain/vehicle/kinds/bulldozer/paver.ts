@@ -111,6 +111,8 @@ export function isRoadBlock(blockId: string): boolean {
 interface PaveInput {
   /** Feet, before the move. */
   readonly location: Vec3;
+  /** Horizontal blocks from the previous paving step's feet to `location`; 0 when the previous step did not pave. */
+  readonly travelled: number;
   /** After the step, as the cut uses it. */
   readonly yaw: number;
   /** Signed. */
@@ -122,7 +124,7 @@ interface PaveInput {
   readonly block: string | undefined;
 }
 
-/** The road to lay this tick, or undefined (ADR 0181 rules 6 to 8). */
+/** Return empty strips so the next sweep can measure travel even when terrain blocks placement (ADR 0181). */
 export function paveStep(
   input: PaveInput,
   classAt: (cell: Vec3) => CellClass,
@@ -134,10 +136,15 @@ export function paveStep(
   const flying = input.form === "hover";
   if (!flying && !(input.form === "car" && input.onGround)) return undefined;
   const travelYaw = speed > 0 ? input.yaw : normalizeYaw(input.yaw + 180);
+  // Warps and teleports must not pave the distance they skipped.
+  const depth =
+    input.travelled > rule.maxSweep
+      ? rule.trail
+      : Math.max(rule.trail, input.travelled);
   const cells = flying
-    ? flightCells(location, travelYaw, halfWidth, classAt, rule)
-    : groundCells(location, travelYaw, halfWidth, classAt, rule);
-  return cells.length === 0 ? undefined : { block, cells };
+    ? flightCells(location, travelYaw, halfWidth, depth, classAt, rule)
+    : groundCells(location, travelYaw, halfWidth, depth, classAt, rule);
+  return { block, cells };
 }
 
 /** A strip behind the body, one row below it, in every cell that is not solid. */
@@ -145,12 +152,13 @@ function flightCells(
   location: Vec3,
   travelYaw: number,
   halfWidth: number,
+  depth: number,
   classAt: (cell: Vec3) => CellClass,
   rule: PaverRule,
 ): Vec3[] {
   const y = flightRow(location.y);
   return rectCells(location, travelYaw, {
-    near: -(rule.bodyHalf + rule.flightGap + rule.trail),
+    near: -(rule.bodyHalf + rule.flightGap + depth),
     far: -(rule.bodyHalf + rule.flightGap),
     halfWidth,
   })
@@ -163,6 +171,7 @@ function groundCells(
   location: Vec3,
   travelYaw: number,
   halfWidth: number,
+  depth: number,
   classAt: (cell: Vec3) => CellClass,
   rule: PaverRule,
 ): Vec3[] {
@@ -179,7 +188,7 @@ function groundCells(
         return pick === undefined ? [] : [pick];
       },
     );
-  const trail = picksIn(-(rule.bodyHalf + rule.trail), -rule.bodyHalf);
+  const trail = picksIn(-(rule.bodyHalf + depth), -rule.bodyHalf);
   const support = picksIn(
     -rule.bodyHalf,
     rule.bodyHalf + rule.lookAhead,
