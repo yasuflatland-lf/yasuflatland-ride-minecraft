@@ -5,6 +5,7 @@ import {
   type WashstandEffect,
   type WashstandState,
   washstandInteract,
+  washstandRestored,
   washstandTick,
 } from "../../../src/domain/resort/washstandShow";
 
@@ -15,6 +16,10 @@ const runningArb = tickArb.map((endsAt) =>
 );
 
 describe("washstand show", () => {
+  it("restores an idle washstand and ends any run", () => {
+    expect(washstandRestored()).toEqual({ state: idle, effect: "end_run" });
+  });
+
   it("starts a full run when idle", () => {
     fc.assert(
       fc.property(tickArb, (now) => {

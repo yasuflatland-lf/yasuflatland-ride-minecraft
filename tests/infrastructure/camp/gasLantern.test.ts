@@ -35,6 +35,7 @@ const game = vi.hoisted(() => ({
   entity: { id: "lantern", typeId: "yasu_ride:gas_lantern" },
   Player: class {
     id = "player";
+    isValid = true;
     selectedSlotIndex = 0;
     held: string | undefined;
     getComponent() {
@@ -173,6 +174,7 @@ it("switches on tool hits without hints or progress toward taking back a lantern
   ]) {
     player.held = held;
     strike();
+    game.tick++;
   }
   strike("yasu_ride:fire_pit");
   strike(GAS_LANTERN_TYPE, {});

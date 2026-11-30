@@ -33,16 +33,19 @@ function offsetAt(yawDeg: number, ahead: number, side: number, dy: number) {
   };
 }
 
-const kindTarget = fc.constantFrom(...VEHICLE_KINDS).chain((kind) => {
-  const body = profileOf(kind).body;
-  const reach = body.front + SPEC.targetHalfWidth;
-  const halfWidth = body.halfWidth + SPEC.targetHalfWidth;
-  return fc.record({
-    body: fc.constant(body),
-    ahead: within(0, reach),
-    side: within(-halfWidth, halfWidth),
+const kindTarget = fc
+  .tuple(fc.constantFrom(...VEHICLE_KINDS), fc.boolean())
+  .chain(([kind, reversing]) => {
+    const body = profileOf(kind).body;
+    const reach = (reversing ? body.rear : body.front) + SPEC.targetHalfWidth;
+    const halfWidth = body.halfWidth + SPEC.targetHalfWidth;
+    return fc.record({
+      body: fc.constant(body),
+      reversing: fc.constant(reversing),
+      ahead: within(0, reach),
+      side: within(-halfWidth, halfWidth),
+    });
   });
-});
 
 describe("RAM_QUERY_RADIUS", () => {
   it("contains every target that selectHits would hit", () => {
@@ -51,8 +54,7 @@ describe("RAM_QUERY_RADIUS", () => {
         fc.double({ min: -180, max: 180, noNaN: true }),
         kindTarget,
         within(SPEC.ramMinDy, SPEC.ramMaxDy),
-        fc.boolean(),
-        (yawDeg, { body, ahead, side }, dy, reversing) => {
+        (yawDeg, { body, reversing, ahead, side }, dy) => {
           const speed = reversing ? -SUV_SPEC.maxReverse : SUV_SPEC.maxSpeed;
           const { f, offset } = offsetAt(
             yawDeg,
@@ -82,9 +84,9 @@ describe("RAM_QUERY_RADIUS", () => {
 
 const height = Math.max(Math.abs(SPEC.ramMinDy), Math.abs(SPEC.ramMaxDy));
 
-function cornerReach(front: number, halfWidth: number): number {
+function cornerReach(reach: number, halfWidth: number): number {
   return Math.hypot(
-    front + SPEC.targetHalfWidth,
+    reach + SPEC.targetHalfWidth,
     halfWidth + SPEC.targetHalfWidth,
     height,
   );
@@ -101,14 +103,15 @@ const profileArb = fc
   .record({
     kind: fc.constantFrom(...VEHICLE_KINDS),
     front: within(0, 20),
+    rear: within(0, 20),
     halfWidth: within(0, 20),
     maxRamHalfWidth: fc.option(within(0, 40), { nil: undefined }),
   })
-  .map(({ kind, front, halfWidth, maxRamHalfWidth }) => {
+  .map(({ kind, front, rear, halfWidth, maxRamHalfWidth }) => {
     const base = profileOf(kind);
     return {
       ...base,
-      body: { ...base.body, front, halfWidth },
+      body: { ...base.body, front, rear, halfWidth },
       maxRamHalfWidth,
     };
   });
@@ -116,13 +119,17 @@ const profileArb = fc
 describe("ramQueryRadius", () => {
   const profilesArb = fc.array(profileArb, { minLength: 1, maxLength: 10 });
 
-  it("reaches every profile's corner at its ram half width limit", () => {
+  it("reaches every profile's forward and reverse corners at its ram half width limit", () => {
     fc.assert(
       fc.property(profilesArb, (profiles) => {
         const radius = ramQueryRadius(profiles);
         for (const profile of profiles) {
+          const halfWidth = ramHalfWidthLimit(profile);
           expect(radius).toBeGreaterThanOrEqual(
-            cornerReach(profile.body.front, ramHalfWidthLimit(profile)),
+            cornerReach(profile.body.front, halfWidth),
+          );
+          expect(radius).toBeGreaterThanOrEqual(
+            cornerReach(profile.body.rear, halfWidth),
           );
         }
       }),
@@ -139,15 +146,16 @@ describe("ramQueryRadius", () => {
     );
   });
 
-  it("without caps equals the original body-based formula", () => {
+  it("without caps reaches exactly the farthest body corner", () => {
     fc.assert(
       fc.property(profilesArb, (profiles) => {
         const uncapped = withoutCaps(profiles);
         expect(ramQueryRadius(uncapped)).toBe(
           Math.max(
-            ...uncapped.map(({ body }) =>
+            ...uncapped.flatMap(({ body }) => [
               cornerReach(body.front, body.halfWidth),
-            ),
+              cornerReach(body.rear, body.halfWidth),
+            ]),
           ),
         );
       }),
