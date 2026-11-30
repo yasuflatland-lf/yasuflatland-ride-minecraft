@@ -21,6 +21,61 @@ const shapes = fc.oneof(
   extent.map(regularOctagonFootprint),
 );
 
+it("rotates the same columns with the footprint at every quarter turn", () => {
+  const latticeOrigin = fc
+    .tuple(
+      fc.record({
+        x: fc.integer({ min: -200, max: 200 }),
+        y: fc.integer({ min: -64, max: 320 }),
+        z: fc.integer({ min: -200, max: 200 }),
+      }),
+      fc.constantFrom(0, 0.5),
+    )
+    .map(([{ x, y, z }, offset]) => ({ x: x + offset, y, z: z + offset }));
+  const halfStep = fc.integer({ min: 1, max: 10 }).map((n) => n / 2);
+  const touchingShapes = fc.oneof(
+    shapes,
+    fc.tuple(halfStep, halfStep).map(([a, b]) => rectFootprint(a, b)),
+    halfStep.map(regularOctagonFootprint),
+  );
+  const corner = { x: 0, y: 0, z: 0 };
+  const centre = { x: 0.5, y: 0, z: 0.5 };
+  const rectangle = rectFootprint(0.5, 1.5);
+  fc.assert(
+    fc.property(
+      latticeOrigin,
+      touchingShapes,
+      fc.constantFrom(0, 90, 180, 270),
+      fc.integer({ min: -1, max: 3 }),
+      (at, shape, angle, turns) => {
+        const expected = footprintColumns(at, angle, shape, at.y).map(
+          (cell) => {
+            // Cell centres rotate on both lattices. Positive yaw turns +z toward -x.
+            let x = cell.x + 0.5 - at.x;
+            let z = cell.z + 0.5 - at.z;
+            for (let i = 0; i < (turns + 4) % 4; i++) [x, z] = [-z, x];
+            return cellKey(
+              cellOf({ x: at.x + x - 0.5, y: cell.y, z: at.z + z - 0.5 }),
+            );
+          },
+        );
+        const actual = footprintColumns(at, angle + 90 * turns, shape, at.y);
+        expect(new Set(actual.map(cellKey))).toEqual(new Set(expected));
+      },
+    ),
+    {
+      examples: [
+        [centre, rectangle, 0, -1],
+        [centre, rectangle, 0, 1],
+        [centre, rectangle, 0, 2],
+        [corner, rectangle, 0, -1],
+        [corner, rectangle, 0, 1],
+        [corner, rectangle, 0, 2],
+      ],
+    },
+  );
+});
+
 it("preserves the original roof tent columns for both variants", () => {
   fc.assert(
     fc.property(origin, yaw, (at, angle) => {

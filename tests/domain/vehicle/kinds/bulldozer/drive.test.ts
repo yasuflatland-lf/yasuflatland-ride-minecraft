@@ -976,10 +976,16 @@ function paveContext(form: string, tick: number, b: Body): TickContext {
     waterAt: () => false,
   };
 }
-function expectedPave(d: BulldozerDrive, ctx: TickContext, wide: boolean) {
-  return paveStep(
+function expectedPave(
+  d: BulldozerDrive,
+  ctx: TickContext,
+  wide: boolean,
+  travelled = 0,
+) {
+  const pave = paveStep(
     {
       location: ctx.location ?? { x: 0, y: 0, z: 0 },
+      travelled,
       yaw: d.yaw,
       speed: d.speed,
       form: d.form,
@@ -998,7 +1004,42 @@ function expectedPave(d: BulldozerDrive, ctx: TickContext, wide: boolean) {
       return "open";
     },
   );
+  return pave?.cells.length ? pave : undefined;
 }
+
+it("sweeps the horizontal move only between consecutive paving steps", () => {
+  const d = new BulldozerDrive(0, { form: "car", road_paver: true });
+  let b: Body = { pos: { x: 0.5, z: 0.5 }, vel: { x: 0, z: 0 } };
+  const ctx = paveContext("car", 0, b);
+  const moved = { ...ctx, location: { x: 2, y: 66, z: 2.5 } };
+  let tick = 0;
+  const stepAt = (at: TickContext) => {
+    const out = d.step(FORWARD, {
+      ...at,
+      tick: tick++,
+      velocity: { ...b.vel, y: 0 },
+    });
+    b = engineStep(b, out.impulse, { mu: 0.69 }).body;
+    return out;
+  };
+  for (let i = 0; i < 10; i++) stepAt({ ...moved, heldBlock: undefined });
+
+  const first = stepAt(ctx);
+  expect(first.pave).toBeDefined();
+  expect(first.pave).toEqual(expectedPave(d, ctx, false));
+
+  const swept = stepAt(moved);
+  expect(swept.pave).toEqual(expectedPave(d, moved, false, 2.5));
+  expect(swept.pave).not.toEqual(expectedPave(d, moved, false));
+
+  expect(
+    stepAt({ ...moved, heldBlock: "minecraft:sand" }).pave,
+  ).toBeUndefined();
+  expect(stepAt(ctx).pave).toEqual(expectedPave(d, ctx, false));
+
+  expect(stepAt({ ...moved, solidAt: () => false }).pave).toBeUndefined();
+  expect(stepAt(ctx).pave).toEqual(expectedPave(d, ctx, false, 2.5));
+});
 
 it.each([false, true])(
   "lays exactly the paver's road at the blade's width, and only with the switch on and input (wide=%s)",

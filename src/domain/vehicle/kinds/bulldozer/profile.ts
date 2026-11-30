@@ -11,6 +11,7 @@ import { BULLDOZER_SPEC, BULLDOZER_WIDE_BLADE } from "./spec";
 
 const body = Object.freeze({
   front: BULLDOZER_SPEC.bodyFront,
+  rear: BULLDOZER_SPEC.bodyFront,
   halfWidth: BULLDOZER_SPEC.bodyHalfWidth,
   height: BULLDOZER_SPEC.carHeight,
 });

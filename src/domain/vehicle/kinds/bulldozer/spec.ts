@@ -11,8 +11,10 @@ export interface PaverRule {
   readonly minSpeed: number;
   /** Half side of a square that holds the 2.4 x 2.4 engine collision box at any yaw: 1.2 * sqrt 2, rounded up. */
   readonly bodyHalf: number;
-  /** Depth of the trailing strip; above maxSpeed so no row is skipped. */
+  /** Minimum strip depth, even when the previous paving step was closer. */
   readonly trail: number;
+  /** Must exceed the largest move in one tick: maxSpeed / frictionMin (2.25) on the ground and boosted hover speed (1.35). */
+  readonly maxSweep: number;
   /** Gap between bodyHalf and the flight strip; at least the cell diagonal, because rectCells keeps touching cells. */
   readonly flightGap: number;
   /** How far past bodyHalf the support zone reaches ahead over liquid. */
@@ -98,6 +100,7 @@ export const BULLDOZER_SPEC = Object.freeze({
     minSpeed: 0.02,
     bodyHalf: 1.7,
     trail: 1.0,
+    maxSweep: 3.0,
     flightGap: 1.5,
     lookAhead: 2.0,
     liquidSearchDepth: 8,

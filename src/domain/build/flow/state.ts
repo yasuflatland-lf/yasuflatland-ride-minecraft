@@ -4,6 +4,7 @@ import type { BlockState } from "../blockState";
 import type { BlockTap } from "../blockTap";
 import type { CellBox } from "../box";
 import type { Selection } from "../selection";
+import { BUILD_SPEC } from "../spec";
 import type { StairOp } from "../stairs/contents";
 import type { StairRow } from "../stairs/row";
 import type { Staircase } from "../stairs/staircase";
@@ -83,6 +84,23 @@ type Point1Flow = Extract<BuildFlow, { kind: "point1" }>;
 
 export type BaseHeightFlow = Extract<BuildFlow, { kind: "baseHeight" }>;
 export type HeightStepFlow = Extract<BuildFlow, { kind: "heightStep" }>;
+
+/** Ticks of holding no build item before build mode ends, by what the player would lose. */
+export function leaveTicksOf(flow: BuildFlow): number {
+  switch (flow.kind) {
+    case "idle":
+    case "point1":
+      return BUILD_SPEC.modeLeaveTicks;
+    case "baseHeight":
+    case "selected":
+    case "heightStep":
+    case "terrainConfirm":
+    case "stairAim":
+    case "stairContents":
+    case "pasteAim":
+      return BUILD_SPEC.selectionLeaveTicks;
+  }
+}
 
 export function startOf(flow: BuildFlow): BuildStart | undefined {
   return flow.kind === "idle" || flow.kind === "pasteAim"

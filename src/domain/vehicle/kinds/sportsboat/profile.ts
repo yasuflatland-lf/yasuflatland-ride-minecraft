@@ -11,6 +11,7 @@ import { SPORTSBOAT_SPEC } from "./spec";
 
 const body = Object.freeze({
   front: SPORTSBOAT_SPEC.ramFront,
+  rear: SPORTSBOAT_SPEC.ramFront,
   halfWidth: SPORTSBOAT_SPEC.ramHalfWidth,
   height: SPORTSBOAT_SPEC.height,
 });

@@ -91,23 +91,22 @@ export function updateSpeed(
         limits.maxSpeed,
         Math.max(creepSpeed, speed - limits.drag),
       );
-    return Math.min(
-      creepSpeed,
-      speed + (speed < 0 ? limits.brake : limits.accel),
-    );
+    if (speed < 0) return Math.min(0, speed + limits.brake);
+    return Math.min(creepSpeed, speed + limits.accel);
   }
   let s = speed;
   // A light brake must not slow the vehicle less than releasing the stick (ADR 0074).
+  // Brake overshoot gave up to 17x normal accel/tick (behavior review 2026-11-30).
   if (throttle > 0)
-    s +=
+    s =
       s < 0
-        ? Math.max(limits.drag, limits.brake * throttle)
-        : limits.accel * throttle;
+        ? Math.min(0, s + Math.max(limits.drag, limits.brake * throttle))
+        : s + limits.accel * throttle;
   else if (throttle < 0)
-    s -=
+    s =
       s > 0
-        ? Math.max(limits.drag, limits.brake * -throttle)
-        : limits.reverseAccel * -throttle;
+        ? Math.max(0, s - Math.max(limits.drag, limits.brake * -throttle))
+        : s - limits.reverseAccel * -throttle;
   else s -= Math.sign(s) * Math.min(Math.abs(s), limits.drag);
   return clamp(s, -limits.maxReverse, limits.maxSpeed);
 }

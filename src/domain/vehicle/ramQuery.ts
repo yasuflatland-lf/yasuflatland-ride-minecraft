@@ -15,7 +15,7 @@ export function ramQueryRadius(profiles: readonly VehicleProfile[]): number {
   return Math.max(
     ...profiles.map((profile) =>
       Math.hypot(
-        profile.body.front + SPEC.targetHalfWidth,
+        Math.max(profile.body.front, profile.body.rear) + SPEC.targetHalfWidth,
         ramHalfWidthLimit(profile) + SPEC.targetHalfWidth,
         RAM_HEIGHT_REACH,
       ),

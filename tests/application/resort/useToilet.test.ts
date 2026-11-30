@@ -78,7 +78,7 @@ it("refuses the same or a second player while occupied and any interact during f
 it("leaves absent or existing empty state unchanged when seating fails and allows retry", () => {
   for (const initialized of [false, true]) {
     const f = showFixture();
-    if (initialized) f.ticks.tick(0);
+    if (initialized) f.states.toilets.set(toilet, { phase: "empty" });
     const before = f.states.toilets.get(toilet);
     f.toilets.seat.mockReturnValueOnce(false);
     f.useToilet.execute({ id: toilet, player, now: 0 });
@@ -100,6 +100,8 @@ it("restores an existing rider through the scan without reseating", () => {
   const f = showFixture();
   f.riders.set(toilet, player);
   f.watch.refresh();
+  expect(f.toilets.setLid).toHaveBeenCalledExactlyOnceWith(toilet, true);
+  expect(f.toilets.setFlushing).toHaveBeenCalledExactlyOnceWith(toilet, false);
   f.useToilet.execute({ id: toilet, player: asPlayerId("other"), now: 0 });
   expect(f.toilets.showRefused).toHaveBeenCalledWith(
     asPlayerId("other"),
@@ -108,5 +110,8 @@ it("restores an existing rider through the scan without reseating", () => {
   f.riders.delete(toilet);
   f.watch.refresh();
   expect(f.toilets.seat).not.toHaveBeenCalled();
-  expect(f.toilets.setFlushing).toHaveBeenCalledExactlyOnceWith(toilet, true);
+  expect(f.toilets.setFlushing.mock.calls).toEqual([
+    [toilet, false],
+    [toilet, true],
+  ]);
 });
