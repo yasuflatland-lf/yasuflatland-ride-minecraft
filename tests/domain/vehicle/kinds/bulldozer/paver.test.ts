@@ -3,6 +3,7 @@ import fc from "fast-check";
 import { expect, it } from "vitest";
 import { KEPT_BLOCKS } from "../../../../../src/domain/shared/keptBlocks";
 import { forward, type Vec3 } from "../../../../../src/domain/shared/vec";
+import { rectCells } from "../../../../../src/domain/vehicle/cutArea";
 import { bladeColumns } from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
 import {
   type CellClass,
@@ -13,7 +14,12 @@ import {
   referenceRow,
   roadPick,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/paver";
-import { BULLDOZER_SPEC } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
+import { BULLDOZER_MOTION } from "../../../../../src/domain/vehicle/kinds/bulldozer/profile";
+import {
+  BULLDOZER_SPEC,
+  BULLDOZER_TRANSFORMING,
+} from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
+import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
 
 const rule = BULLDOZER_SPEC.paver;
 const classes: CellClass[] = ["solid", "liquid", "open"];
@@ -115,6 +121,7 @@ const terrain =
     classes[Math.abs((c.x * 7 + c.z * 13 + c.y * 3 + seed) | 0) % 3] ?? "open";
 const base = (p: Vec3, yaw: number, speed: number, halfWidth: number) => ({
   location: p,
+  travelled: 0,
   yaw,
   speed,
   form: "car" as const,
@@ -129,13 +136,103 @@ const along = (c: Vec3, p: Vec3, yaw: number, speed: number) => {
 };
 const halfDiagonal = Math.SQRT1_2;
 
+it.each(["car", "hover"] as const)(
+  "paves every row between consecutive strips in %s form",
+  (form) =>
+    fc.assert(
+      fc.property(
+        pose,
+        fc.oneof(fc.constantFrom(-180, -90, 0, 90), yawArb),
+        fc.double({
+          min: rule.minSpeed,
+          minExcluded: true,
+          max: rule.maxSweep,
+          noNaN: true,
+        }),
+        halfWidthArb,
+        (start, yaw, d, halfWidth) => {
+          const f = forward(yaw);
+          const onGround = form === "car";
+          const y = onGround ? referenceRow(start.y) : flightRow(start.y);
+          const classAt = (c: Vec3) =>
+            onGround && c.y <= y ? "solid" : "open";
+          const paved = new Set<string>();
+          const steps = 12;
+          for (let step = 0; step < steps; step++) {
+            const location = {
+              x: start.x + step * d * f.x,
+              y: start.y,
+              z: start.z + step * d * f.z,
+            };
+            const out = paveStep(
+              {
+                ...base(location, yaw, d, halfWidth),
+                form,
+                onGround,
+                travelled: step === 0 ? 0 : d,
+              },
+              classAt,
+            );
+            for (const c of out?.cells ?? []) paved.add(`${c.x},${c.y},${c.z}`);
+          }
+          const far = -(rule.bodyHalf + (onGround ? 0 : rule.flightGap));
+          const continuousStrip = rectCells(start, yaw, {
+            near: far - rule.trail,
+            far: far + (steps - 1) * d,
+            halfWidth,
+          });
+          for (const { x, z } of continuousStrip)
+            expect(paved.has(`${x},${y},${z}`)).toBe(true);
+        },
+      ),
+      {
+        examples: [
+          [{ x: 0.5, y: 64, z: 0.5 }, 0, 2.25, 2.32],
+          [{ x: 0.5, y: 64, z: 0.5 }, 37, rule.maxSweep, 4.64],
+        ],
+      },
+    ),
+);
+
+it("uses the minimum strip after a move beyond maxSweep", () =>
+  fc.assert(
+    fc.property(
+      pose,
+      yawArb,
+      speedArb,
+      halfWidthArb,
+      fc.double({ min: rule.maxSweep, minExcluded: true, noNaN: true }),
+      (p, yaw, speed, halfWidth, travelled) => {
+        for (const form of ["car", "hover"] as const) {
+          const onGround = form === "car";
+          const classAt = (c: Vec3) =>
+            onGround && c.y <= referenceRow(p.y) ? "solid" : "open";
+          const input = { ...base(p, yaw, speed, halfWidth), form, onGround };
+          expect(paveStep({ ...input, travelled }, classAt)?.cells).toEqual(
+            paveStep(input, classAt)?.cells,
+          );
+        }
+      },
+    ),
+  ));
+
+it("allows the largest friction-compensated ground move and boosted hover move", () => {
+  const boostedHoverSpeed =
+    Math.min(BULLDOZER_MOTION.maxSpeed, BULLDOZER_TRANSFORMING.air.maxSpeed) *
+    (BULLDOZER_TRANSFORMING.boost?.flightScale ?? 1);
+  expect(rule.maxSweep).toBeGreaterThan(
+    BULLDOZER_SPEC.maxSpeed / MOTION.frictionMin,
+  );
+  expect(rule.maxSweep).toBeGreaterThan(boostedHoverSpeed);
+});
+
 it("paveStep lays nothing through a failing gate", () =>
   fc.assert(
     fc.property(pose, yawArb, speedArb, (p, yaw, speed) => {
       const open = (c: Vec3) =>
         c.y <= referenceRow(p.y) ? ("solid" as const) : ("open" as const);
       const ok = base(p, yaw, speed, 2.32);
-      expect(paveStep(ok, open)).toBeDefined();
+      expect(paveStep(ok, open)?.cells.length).toBeGreaterThan(0);
       expect(
         paveStep({ ...ok, block: "minecraft:sand" }, open),
       ).toBeUndefined();

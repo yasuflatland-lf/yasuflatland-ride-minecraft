@@ -1,4 +1,5 @@
 import { type Cell, cellOf } from "./cells";
+import { touchTolerance } from "./tolerance";
 import { dot, forward, localOffset, type Vec2, type Vec3 } from "./vec";
 
 const footprintBrand: unique symbol = Symbol("Footprint");
@@ -59,6 +60,7 @@ export function footprintColumns(
   shape: Footprint,
   y: number,
 ): Cell[] {
+  const tol = touchTolerance(origin);
   const f = forward(yawDeg);
   const corners = shape.corners.map((c) => localOffset(f, c.z, -c.x));
   const axes: Vec2[] = [
@@ -85,20 +87,23 @@ export function footprintColumns(
   const reach = Math.max(...shape.corners.map((c) => Math.hypot(c.x, c.z)));
   const cells: Cell[] = [];
   for (
-    let x = Math.floor(origin.x - reach);
-    x <= Math.ceil(origin.x + reach);
+    let x = Math.floor(origin.x - reach - tol);
+    x <= Math.ceil(origin.x + reach + tol);
     x++
   ) {
     for (
-      let z = Math.floor(origin.z - reach);
-      z <= Math.ceil(origin.z + reach);
+      let z = Math.floor(origin.z - reach - tol);
+      z <= Math.ceil(origin.z + reach + tol);
       z++
     ) {
       const centre = { x: x - origin.x + 0.5, z: z - origin.z + 0.5 };
       if (
         projections.every(({ axis, min, max, squareReach }) => {
           const distance = dot(centre, axis);
-          return distance >= min - squareReach && distance <= max + squareReach;
+          return (
+            distance >= min - squareReach - tol &&
+            distance <= max + squareReach + tol
+          );
         })
       )
         cells.push(cellOf({ x, y, z }));

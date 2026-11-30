@@ -20,7 +20,7 @@ The owner's design and browser reference remain outside the committed repository
 
 Use the normal entity interact, deduplicated per player per tick and deferred, for PC right-click and mobile touch interaction. Do not measure a button hold. An interact starts the Washstand show; the Toilet interaction seats the player, and eligible rider departure starts its flush as in the Beach Chair rider scan. Disconnects, dimension changes, transfers to another ride, and entity unloads do not start a flush.
 
-A synchronized boolean entity property, `yasu_ride:flushing` for the Toilet or `yasu_ride:running` for the Washstand, becomes true when its show starts and false after a 100-tick timer (5 seconds). Client animations key off that property. Ignore Washstand interacts during a run; refuse Toilet interacts while flushing or occupied with an action-bar hint. Close the lid at flush completion. A reload interrupts the show rather than resuming it.
+A synchronized boolean entity property, `yasu_ride:flushing` for the Toilet or `yasu_ride:running` for the Washstand, becomes true when its show starts and false after a 100-tick timer (5 seconds). Client animations key off that property. Ignore Washstand interacts during a run; refuse Toilet interacts while flushing or occupied with an action-bar hint. Close the lid at flush completion. A reload interrupts the show rather than resuming it. After show state is lost, stop the Washstand and clear Toilet flushing, leaving the lid open only if a rider is seated.
 
 ### Cut-out textures and the probe
 

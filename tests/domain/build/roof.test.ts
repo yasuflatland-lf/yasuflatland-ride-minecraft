@@ -326,7 +326,49 @@ describe("stair roof", () => {
     );
   });
 
-  it("descends toward the nearest sloped edge and gives only odd spans a ridge", () => {
+  it("mirrors stair slopes across both base centres", () => {
+    fc.assert(
+      fc.property(stairSpec, (roof) => {
+        for (const cell of roofCells(roof, false)) {
+          const slope = roofSlopeAt(roof, cell);
+          for (const axis of ["x", "z"] as const) {
+            const mirrored = cellOf({
+              ...cell,
+              [axis]: roof.base.min[axis] + roof.base.max[axis] - cell[axis],
+            });
+            const opposite: Record<Facing, Facing> =
+              axis === "x"
+                ? { west: "east", east: "west", north: "north", south: "south" }
+                : {
+                    west: "west",
+                    east: "east",
+                    north: "south",
+                    south: "north",
+                  };
+            expect(roofSlopeAt(roof, mirrored)).toEqual(
+              slope.kind === "ridge"
+                ? slope
+                : { kind: "slope", descends: opposite[slope.descends] },
+            );
+          }
+        }
+      }),
+    );
+  });
+
+  it("uses a flat top on the centre of a hollow gable end", () => {
+    const roof: RoofSpec = {
+      base: baseOf(cellOf({ x: 0, y: 0, z: 0 }), 3, 4),
+      kind: "gable",
+      height: 2,
+      style: "stair",
+    };
+    const cell = cellOf({ x: 1, y: 0, z: 0 });
+    expect([...roofCells(roof, true)]).toContainEqual(cell);
+    expect(roofSlopeAt(roof, cell)).toEqual({ kind: "ridge" });
+  });
+
+  it("descends toward the nearest sloped edge or uses a flat centre", () => {
     fc.assert(
       fc.property(stairSpec, (roof) => {
         const { min, max } = roof.base;
@@ -348,7 +390,22 @@ describe("stair roof", () => {
             sides.push(["north", cell.z - min.z], ["south", max.z - cell.z]);
           }
           const [nearest] = sides.sort((a, b) => a[1] - b[1]);
-          expect(slope).toEqual({ kind: "slope", descends: nearest?.[0] });
+          if (!nearest) throw new Error("A roof has at least one sloped axis");
+          const opposite: Record<Facing, Facing> = {
+            west: "east",
+            east: "west",
+            north: "south",
+            south: "north",
+          };
+          const tiedOpposite = sides.some(
+            ([direction, distance]) =>
+              direction === opposite[nearest[0]] && distance === nearest[1],
+          );
+          expect(slope).toEqual(
+            tiedOpposite
+              ? { kind: "ridge" }
+              : { kind: "slope", descends: nearest[0] },
+          );
         }
       }),
     );

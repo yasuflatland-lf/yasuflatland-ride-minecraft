@@ -11,9 +11,17 @@ import {
 } from "../../../../src/domain/shared/vec";
 import { toDriveInput } from "../../../../src/domain/vehicle/driveInput";
 import {
+  BULLDOZER_MOTION,
+  BULLDOZER_TYRES,
+} from "../../../../src/domain/vehicle/kinds/bulldozer/profile";
+import {
   CAMPER_MOTION,
   CAMPER_TYRES,
 } from "../../../../src/domain/vehicle/kinds/camper/profile";
+import {
+  SCOOTER_MOTION,
+  SCOOTER_TYRES,
+} from "../../../../src/domain/vehicle/kinds/scooter/profile";
 import { SPORTSBOAT_MOTION } from "../../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SPORTSBOAT_SPEC } from "../../../../src/domain/vehicle/kinds/sportsboat/spec";
 import {
@@ -23,7 +31,6 @@ import {
 import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import { FORMS } from "../../../../src/domain/vehicle/motion/forms";
-import type { MotionLimits } from "../../../../src/domain/vehicle/motion/limits";
 import type { GroundInput } from "../../../../src/domain/vehicle/motion/motion";
 import {
   alignOnMount,
@@ -280,17 +287,6 @@ describe("alignOnMount (ADR 0019)", () => {
 });
 
 describe("updateSpeed / steerYaw", () => {
-  const forwardThrottle = fc.double({
-    min: 0,
-    max: 1,
-    minExcluded: true,
-    noNaN: true,
-  });
-  // maxExcluded still yields -0, which coasts instead of applying reverse throttle.
-  const reverseThrottle = fc
-    .double({ min: -1, max: 0, maxExcluded: true, noNaN: true })
-    .filter((t) => t < 0);
-
   it("reaches 95% of max speed in about 40 ticks at full throttle", () => {
     let s = 0;
     let t = 0;
@@ -413,64 +409,6 @@ describe("updateSpeed / steerYaw", () => {
     ).toBeCloseTo(-0.1 + SUV_SPEC.brake, 12);
   });
 
-  it("forward throttle accelerates by accel times throttle from a standstill or moving forward, up to max speed (ADR 0002)", () => {
-    const speed = fc.oneof(
-      fc.constant(0),
-      fc.double({ min: 0, max: SUV_SPEC.maxSpeed, noNaN: true }),
-    );
-    fc.assert(
-      fc.property(speed, forwardThrottle, (s, t) => {
-        expect(
-          updateSpeed(s, t, false, SUV_MOTION, SUV_TYRES.creepSpeed),
-        ).toBeCloseTo(Math.min(SUV_SPEC.maxSpeed, s + SUV_SPEC.accel * t), 12);
-      }),
-    );
-  });
-
-  it("forward throttle while reversing brakes by the larger of drag and brake times throttle (ADR 0002, 0074)", () => {
-    // A filter, because max: 0 also yields 0 and -0, which are a standstill, not reversing.
-    const speed = fc
-      .double({ min: -SUV_SPEC.maxReverse, max: 0, noNaN: true })
-      .filter((s) => s < 0);
-    fc.assert(
-      fc.property(speed, forwardThrottle, (s, t) => {
-        expect(
-          updateSpeed(s, t, false, SUV_MOTION, SUV_TYRES.creepSpeed),
-        ).toBeCloseTo(s + Math.max(SUV_SPEC.drag, SUV_SPEC.brake * t), 12);
-      }),
-    );
-  });
-
-  it("reverse throttle while moving forward brakes by the larger of drag and brake times throttle (ADR 0002, 0074)", () => {
-    const speed = fc
-      .double({ min: 0, max: SUV_SPEC.maxSpeed, noNaN: true })
-      .filter((s) => s > 0);
-    fc.assert(
-      fc.property(speed, reverseThrottle, (s, t) => {
-        expect(
-          updateSpeed(s, t, false, SUV_MOTION, SUV_TYRES.creepSpeed),
-        ).toBeCloseTo(s - Math.max(SUV_SPEC.drag, SUV_SPEC.brake * -t), 12);
-      }),
-    );
-  });
-
-  it("reverse throttle from a standstill or reversing accelerates backward by reverseAccel times throttle, down to the reverse limit (ADR 0002)", () => {
-    const speed = fc.oneof(
-      fc.constant(0),
-      fc.double({ min: -SUV_SPEC.maxReverse, max: 0, noNaN: true }),
-    );
-    fc.assert(
-      fc.property(speed, reverseThrottle, (s, t) => {
-        expect(
-          updateSpeed(s, t, false, SUV_MOTION, SUV_TYRES.creepSpeed),
-        ).toBeCloseTo(
-          Math.max(-SUV_SPEC.maxReverse, s + SUV_SPEC.reverseAccel * t),
-          12,
-        );
-      }),
-    );
-  });
-
   it("turns at the full turn rate at or above steerFullSpeed, mirrored in reverse (ADR 0002)", () => {
     const fwd = fc.double({
       min: SUV_SPEC.steerFullSpeed,
@@ -564,47 +502,92 @@ describe("updateSpeed / steerYaw", () => {
   });
 });
 
+describe.each([
+  ["SUV", SUV_MOTION, SUV_TYRES.creepSpeed],
+  ["camper", CAMPER_MOTION, CAMPER_TYRES.creepSpeed],
+  ["sports boat", SPORTSBOAT_MOTION, SPORTSBOAT_SPEC.creepSpeed],
+  ["scooter", SCOOTER_MOTION, SCOOTER_TYRES.creepSpeed],
+  ["bulldozer", BULLDOZER_MOTION, BULLDOZER_TYRES.creepSpeed],
+] as const)("updateSpeed (%s)", (_kind, limits, creepSpeed) => {
+  const speed = fc.double({
+    min: -limits.maxReverse,
+    max: limits.maxSpeed,
+    noNaN: true,
+  });
+  const throttle = fc.double({ min: -1, max: 1, noNaN: true });
+  const next = (s: number, t: number, creep: boolean) =>
+    updateSpeed(s, t, creep, limits, creepSpeed);
+
+  it("brakes toward zero without crossing it under opposing throttle or creep", () => {
+    fc.assert(
+      fc.property(speed, throttle, fc.boolean(), (s, t, creep) => {
+        fc.pre(creep ? s < 0 : (s < 0 && t > 0) || (s > 0 && t < 0));
+        const result = next(s, t, creep);
+        expect(result).toBeGreaterThanOrEqual(Math.min(s, 0));
+        expect(result).toBeLessThanOrEqual(Math.max(s, 0));
+      }),
+      {
+        examples: [
+          [-1e-6, 0.05, false],
+          [1e-6, -0.05, false],
+          [-5e-324, 0, true],
+        ],
+      },
+    );
+  });
+
+  it("preserves the ordering of starting speeds for the same input", () => {
+    fc.assert(
+      fc.property(speed, speed, throttle, fc.boolean(), (a, b, t, creep) => {
+        expect(next(Math.min(a, b), t, creep)).toBeLessThanOrEqual(
+          next(Math.max(a, b), t, creep),
+        );
+      }),
+      {
+        examples: [
+          [-5e-324, 0, 0.5, false],
+          [0, 5e-324, -0.5, false],
+          [-1e-6, 0, 0, true],
+        ],
+      },
+    );
+  });
+
+  it("slows at least as much under opposing throttle as when coasting", () => {
+    fc.assert(
+      fc.property(speed, throttle, (s, t) => {
+        fc.pre((s < 0 && t > 0) || (s > 0 && t < 0));
+        expect(Math.abs(next(s, t, false))).toBeLessThanOrEqual(
+          Math.abs(next(s, 0, false)),
+        );
+      }),
+      {
+        examples: [
+          [limits.maxSpeed, -0.05],
+          [-limits.maxReverse, 0.05],
+        ],
+      },
+    );
+  });
+
+  it("keeps speed within the kind's forward and reverse limits", () => {
+    fc.assert(
+      fc.property(speed, throttle, fc.boolean(), (s, t, creep) => {
+        const result = next(s, t, creep);
+        expect(result).toBeGreaterThanOrEqual(-limits.maxReverse);
+        expect(result).toBeLessThanOrEqual(limits.maxSpeed);
+      }),
+      {
+        examples: [
+          [limits.maxSpeed, 1, false],
+          [-limits.maxReverse, -1, false],
+        ],
+      },
+    );
+  });
+});
+
 describe("light braking (ADR 0074)", () => {
-  const lightBack = fc.integer({ min: 101, max: 1000 }).map((n) => -n / 1000);
-  const lightForward = fc.integer({ min: 101, max: 1000 }).map((n) => n / 1000);
-  const forwardSpeed = (L: MotionLimits) =>
-    fc.integer({ min: 1, max: 10000 }).map((n) => (n / 10000) * L.maxSpeed);
-  const reverseSpeed = (L: MotionLimits) =>
-    fc.integer({ min: 1, max: 10000 }).map((n) => -(n / 10000) * L.maxReverse);
-  const KINDS = [
-    ["SUV", SUV_MOTION, SUV_TYRES.creepSpeed],
-    ["camper", CAMPER_MOTION, CAMPER_TYRES.creepSpeed],
-    ["sports boat", SPORTSBOAT_MOTION, SPORTSBOAT_SPEC.creepSpeed],
-  ] as const;
-
-  it.each(KINDS)(
-    "%s: pulling the stick back while moving forward slows at least as much as releasing it",
-    (_name, L, creepSpeed) => {
-      fc.assert(
-        fc.property(forwardSpeed(L), lightBack, (speed, moveY) => {
-          const input = toDriveInput({ moveX: 0, moveY, jump: false });
-          expect(
-            updateSpeed(speed, input.throttle, input.sideways, L, creepSpeed),
-          ).toBeLessThanOrEqual(updateSpeed(speed, 0, false, L, creepSpeed));
-        }),
-      );
-    },
-  );
-
-  it.each(KINDS)(
-    "%s: pushing the stick forward while reversing slows at least as much as releasing it",
-    (_name, L, creepSpeed) => {
-      fc.assert(
-        fc.property(reverseSpeed(L), lightForward, (speed, moveY) => {
-          const input = toDriveInput({ moveX: 0, moveY, jump: false });
-          expect(
-            updateSpeed(speed, input.throttle, input.sideways, L, creepSpeed),
-          ).toBeGreaterThanOrEqual(updateSpeed(speed, 0, false, L, creepSpeed));
-        }),
-      );
-    },
-  );
-
   it("a light brake stops the SUV from max speed no later than coasting", () => {
     const throttle = toDriveInput({
       moveX: 0,

@@ -1,3 +1,4 @@
+import { touchTolerance } from "../shared/tolerance";
 import { forward, localPoint, rightOf, type Vec3 } from "../shared/vec";
 import type { CutColumn } from "./cut";
 
@@ -23,11 +24,7 @@ export function rectCells(
   ];
   const xs = corners.map((p) => p.x);
   const zs = corners.map((p) => p.z);
-  // Yaw normalization and projection can round a touching edge to either side of a cell.
-  const epsilon =
-    Number.EPSILON *
-    Math.max(1, Math.abs(location.x), Math.abs(location.z)) *
-    16;
+  const epsilon = touchTolerance(location);
   // A unit cell's half extent projected on the rectangle's forward and side axes.
   const forwardRadius = (Math.abs(f.x) + Math.abs(f.z)) / 2;
   const sideRadius = (Math.abs(r.x) + Math.abs(r.z)) / 2;

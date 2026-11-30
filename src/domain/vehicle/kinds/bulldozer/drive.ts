@@ -1,5 +1,10 @@
 import { cellOf, offsetToCellCenter } from "../../../shared/cells";
-import { clamp, normalizeYaw, type Vec3 } from "../../../shared/vec";
+import {
+  clamp,
+  distanceXZ,
+  normalizeYaw,
+  type Vec3,
+} from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
 import type { DriveStep, EngineCommand, TickContext } from "../../drive";
 import { type RawInput, toDriveInput } from "../../driveInput";
@@ -131,6 +136,8 @@ export class BulldozerDrive extends TransformingDrive {
   private wideBlade: boolean;
   /** Whether the road paver switch is on; while on and driven, step paves (ADR 0181). */
   private roadPaverOn: boolean;
+  // Keep this out of restored state because a rebuilt drive has no preceding step.
+  private lastPaveFeet?: Vec3;
   private readonly bodySync = new SyncedCommands<BulldozerDrive>()
     .add((drive) => drive.doorSteps / BULLDOZER_SPEC.doorSteps, doorCommand)
     .add(
@@ -247,6 +254,7 @@ export class BulldozerDrive extends TransformingDrive {
     const cut = this.bladeCut(raw, ctx);
     const pave =
       this.roadPaverOn && raw !== undefined ? this.lay(ctx) : undefined;
+    this.lastPaveFeet = pave === undefined ? undefined : ctx.location;
     if (this.form === "car")
       this.travel = advanceTracks(
         this.travel,
@@ -262,7 +270,7 @@ export class BulldozerDrive extends TransformingDrive {
       ...out,
       ramHalfWidth: this.bladeRule().halfWidth,
       ...(cut === undefined ? {} : { cut }),
-      ...(pave === undefined ? {} : { pave }),
+      ...(pave?.cells.length ? { pave } : {}),
       commands,
     };
   }
@@ -281,6 +289,10 @@ export class BulldozerDrive extends TransformingDrive {
     return paveStep(
       {
         location: ctx.location,
+        travelled:
+          this.lastPaveFeet === undefined
+            ? 0
+            : distanceXZ(this.lastPaveFeet, ctx.location),
         yaw: this.yaw,
         speed: this.speed,
         form: this.form,

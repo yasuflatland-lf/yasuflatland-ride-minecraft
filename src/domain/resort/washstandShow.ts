@@ -17,6 +17,13 @@ export function washstandInteract(
   };
 }
 
+export function washstandRestored(): {
+  state: WashstandState;
+  effect: WashstandEffect;
+} {
+  return { state: { phase: "idle" }, effect: "end_run" };
+}
+
 export function washstandTick(
   s: WashstandState,
   now: number,
