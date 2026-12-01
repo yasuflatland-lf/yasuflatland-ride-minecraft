@@ -1,7 +1,12 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, boxWithHeight, cellBox } from "../../../src/domain/build/box";
+import {
+  boxOf,
+  boxWithHeight,
+  cellBox,
+  sizeOf,
+} from "../../../src/domain/build/box";
 import { isUsableMaterial } from "../../../src/domain/build/edit/guard";
 import {
   adjustHeight,
@@ -94,6 +99,59 @@ const flows = fc
     ),
   );
 
+it("selects the capped span immediately when the taps differ in height", () => {
+  const overworldCell = fc
+    .record({
+      x: coord,
+      y: fc.integer({ min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY }),
+      z: coord,
+    })
+    .map(cellOf);
+  const material = fc
+    .tuple(
+      fc.string(),
+      fc.dictionary(
+        fc.string(),
+        fc.oneof(fc.string(), fc.integer(), fc.boolean()),
+      ),
+    )
+    .map(([typeId, states]) => blockStateOf(typeId, states));
+  fc.assert(
+    fc.property(
+      overworldCell,
+      overworldCell,
+      material,
+      (from, to, material) => {
+        fc.pre(from.y !== to.y);
+        const point = tapBlock(idle, dim, from, material, OVERWORLD_RANGE);
+        const flow = tapAir(point, to, OVERWORLD_RANGE);
+
+        expect(flow).toMatchObject({
+          kind: "selected",
+          freshEnd: true,
+          taps: { from, to },
+          selection: { material },
+        });
+        if (flow.kind !== "selected") throw new Error("Expected selected span");
+        const { box } = flow.selection;
+        expect(box.min).toEqual({
+          x: Math.min(from.x, to.x),
+          y: Math.min(from.y, to.y),
+          z: Math.min(from.z, to.z),
+        });
+        expect(box.max.x).toBe(Math.max(from.x, to.x));
+        expect(box.max.z).toBe(Math.max(from.z, to.z));
+        expect(sizeOf(box).y).toBe(
+          Math.min(
+            Math.abs(from.y - to.y) + 1,
+            selectionHeightLimit(boxOf(from, to), OVERWORLD_RANGE),
+          ),
+        );
+      },
+    ),
+  );
+});
+
 it("detects only transitions into base height", () => {
   const endpoint = fc
     .tuple(cell, cell)
@@ -178,12 +236,50 @@ it("selects the same box from an air press or a second block tap", () => {
       });
       expect(tapBlock(aiming, dim, b, dirt, OVERWORLD_RANGE)).toEqual(endpoint);
       expect(tapAir(aiming, b, OVERWORLD_RANGE)).toEqual(endpoint);
-      expect(endpoint.kind).toBe(
-        shapeOf(a, b).kind === "line" ? "selected" : "baseHeight",
-      );
+      const box = boxOf(a, b);
+      const isLine = shapeOf(a, b).kind === "line";
+      expect(endpoint).toMatchObject({
+        kind: isLine || a.y !== b.y ? "selected" : "baseHeight",
+        freshEnd: true,
+      });
       expect(selectionBoxOf(confirmEndpointHeight(endpoint))).toEqual(
-        boxOf(a, b),
+        isLine
+          ? box
+          : boxWithHeight(box, tappedSpanHeight(box, OVERWORLD_RANGE)),
       );
+    }),
+  );
+});
+
+it("starts live height at one layer for level taps that do not form a line", () => {
+  fc.assert(
+    fc.property(cell, cell, fc.boolean(), (from, end, coincident) => {
+      const to = coincident ? from : { ...end, y: from.y };
+      fc.pre((from.x === to.x) === (from.z === to.z));
+      const point = tapBlock(idle, dim, from, stone, OVERWORLD_RANGE);
+      expect(tapAir(point, to, OVERWORLD_RANGE)).toMatchObject({
+        kind: "baseHeight",
+        baseBox: boxOf(from, to),
+        liveHeight: 1,
+        freshEnd: true,
+      });
+    }),
+  );
+});
+
+it("selects lines immediately along every axis", () => {
+  fc.assert(
+    fc.property(cell, cell, (from, end) => {
+      for (const axis of ["x", "y", "z"] as const) {
+        if (from[axis] === end[axis]) continue;
+        const to = { ...from, [axis]: end[axis] };
+        const point = tapBlock(idle, dim, from, stone, OVERWORLD_RANGE);
+        expect(tapAir(point, to, OVERWORLD_RANGE)).toMatchObject({
+          kind: "selected",
+          freshEnd: true,
+          selection: { box: boxOf(from, to) },
+        });
+      }
     }),
   );
 });
