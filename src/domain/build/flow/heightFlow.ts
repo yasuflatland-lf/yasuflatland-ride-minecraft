@@ -66,6 +66,13 @@ export function tapAir(
   const selection = selectionOf(dimensionId, boxOf(from, to), material);
   if (shapeOf(from, to).kind === "line")
     return confirmedSelection({ start, selection, taps, freshEnd: true });
+  if (from.y !== to.y)
+    return confirmedSelection({
+      start,
+      selection: withBox(selection, tappedSpanBox(selection.box, range)),
+      taps,
+      freshEnd: true,
+    });
   return Object.freeze({
     kind: "baseHeight",
     start,
@@ -106,16 +113,15 @@ export function liveHeightBox(flow: BaseHeightFlow): CellBox {
   return boxWithHeight(flow.baseBox, flow.liveHeight);
 }
 
-function tappedSpanBox(flow: BaseHeightFlow, range: HeightRange): CellBox {
-  const span = flow.selection.box;
-  return boxWithHeight(span, tappedSpanHeight(span, range));
+function tappedSpanBox(box: CellBox, range: HeightRange): CellBox {
+  return boxWithHeight(box, tappedSpanHeight(box, range));
 }
 
 export function confirmTappedSpan(
   flow: BaseHeightFlow,
   range: HeightRange,
 ): SelectedFlow {
-  return confirmBox(flow, tappedSpanBox(flow, range));
+  return confirmBox(flow, tappedSpanBox(flow.selection.box, range));
 }
 
 export function confirmLiveHeight(flow: BaseHeightFlow): SelectedFlow {
