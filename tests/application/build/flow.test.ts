@@ -13,15 +13,14 @@ import { cancel } from "../../../src/domain/build/flow/stepBack";
 import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
-import { cellOf } from "../../../src/domain/shared/cells";
+import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
 import {
-  confirmEndpointHeight,
-  tapAir,
+  selectedBetween,
   tapBlock,
   tappedSelection,
 } from "../../support/buildSelection";
@@ -41,6 +40,14 @@ const from = cellOf({ x: 0, y: 64, z: 0 });
 const to = cellOf({ x: 2, y: 64, z: 2 });
 const stone = blockStateOf("minecraft:stone", { variant: "granite" });
 const dirt = blockStateOf("minecraft:dirt");
+function oversizedSelection(to: Cell) {
+  // Edit validation also handles boxes above the wand's copy-volume cap.
+  return {
+    ...selectedBetween({ from, to, dimensionId: overworld, material: stone }),
+    selection: selectionOf(overworld, boxOf(from, to), stone),
+  };
+}
+
 function setup() {
   const repo = new FakeSessions();
   const world = new FakeWorld();
@@ -64,9 +71,7 @@ function setup() {
   );
   const endpoint = () =>
     session.setFlowForTest(
-      confirmEndpointHeight(
-        tapAir(tapBlock({ kind: "idle" }, overworld, from, stone), to),
-      ),
+      selectedBetween({ from, to, dimensionId: overworld, material: stone }),
     );
   return {
     repo,
@@ -206,11 +211,7 @@ it("confirms the chosen shape with the captured material, keeping its box select
 it("refuses oversized shapes with their count, unsupported styles, and busy jobs without changing the flow", () => {
   const e = setup();
   const end = cellOf({ x: 100, y: 164, z: 100 });
-  e.session.setFlowForTest(
-    confirmEndpointHeight(
-      tapAir(tapBlock(e.session.flow, overworld, from, stone), end),
-    ),
-  );
+  e.session.setFlowForTest(oversizedSelection(end));
   const huge = e.session.flow;
   e.confirm.execute({ playerId, style: "fill" });
   expect(e.feedback.messages.at(-1)).toEqual({
@@ -234,11 +235,7 @@ it("refuses oversized shapes with their count, unsupported styles, and busy jobs
 it("applies the limit to the chosen style rather than the bounding volume", () => {
   const e = setup();
   const end = cellOf({ x: 49, y: 113, z: 49 });
-  e.session.setFlowForTest(
-    confirmEndpointHeight(
-      tapAir(tapBlock(e.session.flow, overworld, from, stone), end),
-    ),
-  );
+  e.session.setFlowForTest(oversizedSelection(end));
   e.confirm.execute({ playerId, style: "faces" });
   expect(e.session.isEditing).toBe(true);
   expect(e.session.flow.kind).toBe("selected");

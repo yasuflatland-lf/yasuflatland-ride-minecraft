@@ -15,7 +15,11 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { structureClipboard } from "../../support/buildClipboard";
-import { confirmEndpointHeight, tapBlock } from "../../support/buildSelection";
+import {
+  confirmEndpointHeight,
+  selectedBetween,
+  tapBlock,
+} from "../../support/buildSelection";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -75,17 +79,12 @@ type Env = ReturnType<typeof setup>;
 function select(env: Env, player: typeof alex, size: number, y = 64) {
   const s = env.repo.getOrCreate(player);
   s.setFlowForTest(
-    tapBlock(s.flow, overworld, cellOf({ x: 0, y, z: 0 }), stone),
-  );
-  s.setFlowForTest(
-    confirmEndpointHeight(
-      tapBlock(
-        s.flow,
-        overworld,
-        cellOf({ x: size - 1, y, z: size - 1 }),
-        stone,
-      ),
-    ),
+    selectedBetween({
+      from: cellOf({ x: 0, y, z: 0 }),
+      to: cellOf({ x: size - 1, y, z: size - 1 }),
+      dimensionId: overworld,
+      material: stone,
+    }),
   );
 }
 
@@ -287,12 +286,12 @@ describe("EditJobs properties", () => {
     const env = setup();
     const s = env.repo.getOrCreate(alex);
     s.setFlowForTest(
-      tapBlock(s.flow, overworld, cellOf({ x: 0, y: 0, z: 0 }), stone),
-    );
-    s.setFlowForTest(
-      confirmEndpointHeight(
-        tapBlock(s.flow, overworld, cellOf({ x: 63, y: 3, z: 63 }), stone),
-      ),
+      selectedBetween({
+        from: cellOf({ x: 0, y: 0, z: 0 }),
+        to: cellOf({ x: 63, y: 3, z: 63 }),
+        dimensionId: overworld,
+        material: stone,
+      }),
     );
     env.fill.execute({ playerId: alex, style: "fill" });
     let last = 0;
@@ -312,17 +311,12 @@ describe("EditJobs properties", () => {
       const s = env.repo.getOrCreate(p);
       const y = p === alex ? 0 : 100;
       s.setFlowForTest(
-        tapBlock(s.flow, overworld, cellOf({ x: 0, y, z: 0 }), stone),
-      );
-      s.setFlowForTest(
-        confirmEndpointHeight(
-          tapBlock(
-            s.flow,
-            overworld,
-            cellOf({ x: 63, y: y + 3, z: 63 }),
-            stone,
-          ),
-        ),
+        selectedBetween({
+          from: cellOf({ x: 0, y, z: 0 }),
+          to: cellOf({ x: 63, y: y + 3, z: 63 }),
+          dimensionId: overworld,
+          material: stone,
+        }),
       );
       env.fill.execute({ playerId: p, style: "fill" });
     }
@@ -391,12 +385,12 @@ describe("edit use cases", () => {
     const env = setup();
     const s = env.repo.getOrCreate(alex);
     s.setFlowForTest(
-      tapBlock(s.flow, overworld, cellOf({ x: 0, y: 0, z: 0 }), stone),
-    );
-    s.setFlowForTest(
-      confirmEndpointHeight(
-        tapBlock(s.flow, overworld, cellOf({ x: 99, y: 99, z: 99 }), stone),
-      ),
+      selectedBetween({
+        from: cellOf({ x: 0, y: 0, z: 0 }),
+        to: cellOf({ x: 399, y: 0, z: 399 }),
+        dimensionId: overworld,
+        material: stone,
+      }),
     );
     env.fill.execute({ playerId: alex, style: "fill" });
     expect(env.feedback.messages.at(-1)?.message).toBe("tooLarge");
@@ -454,12 +448,12 @@ describe("edit use cases", () => {
     const env = setup();
     const s = env.repo.getOrCreate(alex);
     s.setFlowForTest(
-      tapBlock(s.flow, overworld, cellOf({ x: 0, y: 0, z: 0 }), stone),
-    );
-    s.setFlowForTest(
-      confirmEndpointHeight(
-        tapBlock(s.flow, overworld, cellOf({ x: 63, y: 3, z: 63 }), stone),
-      ),
+      selectedBetween({
+        from: cellOf({ x: 0, y: 0, z: 0 }),
+        to: cellOf({ x: 63, y: 3, z: 63 }),
+        dimensionId: overworld,
+        material: stone,
+      }),
     );
     env.fill.execute({ playerId: alex, style: "fill" });
     env.jobs.step();
