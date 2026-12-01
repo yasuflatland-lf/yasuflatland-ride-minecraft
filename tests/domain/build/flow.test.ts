@@ -236,12 +236,50 @@ it("selects the same box from an air press or a second block tap", () => {
       });
       expect(tapBlock(aiming, dim, b, dirt, OVERWORLD_RANGE)).toEqual(endpoint);
       expect(tapAir(aiming, b, OVERWORLD_RANGE)).toEqual(endpoint);
-      expect(endpoint.kind).toBe(
-        shapeOf(a, b).kind === "line" ? "selected" : "baseHeight",
-      );
+      const box = boxOf(a, b);
+      const isLine = shapeOf(a, b).kind === "line";
+      expect(endpoint).toMatchObject({
+        kind: isLine || a.y !== b.y ? "selected" : "baseHeight",
+        freshEnd: true,
+      });
       expect(selectionBoxOf(confirmEndpointHeight(endpoint))).toEqual(
-        boxOf(a, b),
+        isLine
+          ? box
+          : boxWithHeight(box, tappedSpanHeight(box, OVERWORLD_RANGE)),
       );
+    }),
+  );
+});
+
+it("starts live height at one layer for level taps that do not form a line", () => {
+  fc.assert(
+    fc.property(cell, cell, fc.boolean(), (from, end, coincident) => {
+      const to = coincident ? from : { ...end, y: from.y };
+      fc.pre((from.x === to.x) === (from.z === to.z));
+      const point = tapBlock(idle, dim, from, stone, OVERWORLD_RANGE);
+      expect(tapAir(point, to, OVERWORLD_RANGE)).toMatchObject({
+        kind: "baseHeight",
+        baseBox: boxOf(from, to),
+        liveHeight: 1,
+        freshEnd: true,
+      });
+    }),
+  );
+});
+
+it("selects lines immediately along every axis", () => {
+  fc.assert(
+    fc.property(cell, cell, (from, end) => {
+      for (const axis of ["x", "y", "z"] as const) {
+        if (from[axis] === end[axis]) continue;
+        const to = { ...from, [axis]: end[axis] };
+        const point = tapBlock(idle, dim, from, stone, OVERWORLD_RANGE);
+        expect(tapAir(point, to, OVERWORLD_RANGE)).toMatchObject({
+          kind: "selected",
+          freshEnd: true,
+          selection: { box: boxOf(from, to) },
+        });
+      }
     }),
   );
 });

@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import { TrackGaze } from "../../../src/application/build/trackGaze";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf } from "../../../src/domain/build/box";
@@ -25,6 +26,70 @@ const cells = fc
     z: coord,
   })
   .map(cellOf);
+
+it("fixes a virtual span seven blocks apart in height and ignores later gaze", () => {
+  const { repo, press, world, feedback } = wandFixture();
+  const start = cellOf({ x: 0, y: 64, z: 0 });
+  const end = cellOf({ x: 0, y: 71, z: 2 });
+  world.put(start, stone);
+  press.execute({
+    playerId,
+    intent: "selectPoint",
+    tap: blockTapOf(nether, start),
+  });
+  expect(
+    press.execute({
+      ...player,
+      intent: "fixEndpoint",
+      itemUse: {
+        aim: {
+          input: "pointer",
+          ray: {
+            origin: { x: -5.5, y: 71.5, z: 2.5 },
+            direction: { x: 1, y: 0, z: 0 },
+          },
+        },
+        tick: 0,
+        sneaking: false,
+      },
+    }),
+  ).toBe("none");
+  const session = repo.getOrCreate(playerId);
+  const selection = {
+    kind: "selected",
+    freshEnd: true,
+    taps: { from: start, to: end },
+    selection: { box: boxOf(start, end) },
+  };
+  expect(session.flow).toMatchObject(selection);
+  expect(feedback.messages.at(-1)).toEqual({ message: "endSet", count: 24 });
+
+  const trackGaze = new TrackGaze(world);
+  fc.assert(
+    fc.property(
+      cells,
+      fc.integer({ min: -90, max: 90 }),
+      fc.integer({ min: 0, max: 359 }),
+      (origin, pitch, yaw) => {
+        const elevation = (pitch * Math.PI) / 180;
+        const azimuth = (yaw * Math.PI) / 180;
+        trackGaze.execute(session, {
+          input: "pointer",
+          ray: {
+            origin,
+            direction: {
+              x: Math.cos(elevation) * Math.cos(azimuth),
+              y: Math.sin(elevation),
+              z: Math.cos(elevation) * Math.sin(azimuth),
+            },
+          },
+        });
+        expect(session.flow).toMatchObject(selection);
+      },
+    ),
+    { examples: [[cellOf({ x: -6, y: 72, z: 1 }), -60, 0]] },
+  );
+});
 
 it("samples the final ray before offering the shape or roof contents menu", () => {
   fc.assert(

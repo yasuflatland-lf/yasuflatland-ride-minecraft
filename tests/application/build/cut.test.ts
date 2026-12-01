@@ -53,6 +53,28 @@ function setup() {
   };
 }
 
+it("cuts every layer of a span selected by two taps at different heights", () => {
+  const e = setup();
+  const end = cellOf({ x: 2, y: 71, z: 1 });
+  const flow = tapAir(
+    tapBlock({ kind: "idle" }, overworld, origin, stone),
+    end,
+  );
+  if (flow.kind !== "selected") throw new Error("Expected selected span");
+
+  const box = boxOf(origin, end);
+  for (const cell of cellsOf(box)) e.world.put(cell, stone);
+  expect(
+    e.cut.execute({ playerId, selection: flow.selection, facing: "east" }),
+  ).toBe(true);
+  expect(e.feedback.messages.at(-1)).toMatchObject({
+    message: "editDoneCount",
+    count: 48,
+  });
+  for (const cell of cellsOf(box))
+    expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
+});
+
 it("captures the whole box twice before removing anything and records a snapshot", () => {
   fc.assert(
     fc.property(

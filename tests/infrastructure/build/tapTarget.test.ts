@@ -128,7 +128,8 @@ it("fixes the endpoint at the player's tap target cell", () => {
   const f = setup();
   f.hit();
   expect(f.session.flow).toMatchObject({
-    kind: "baseHeight",
+    kind: "selected",
+    freshEnd: true,
     taps: { to: cell },
   });
 });
