@@ -2159,6 +2159,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "build_tapped_height",
+    file: "buildFlow",
+    ticks: 120,
+    features: ["build"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    vehicles: 0,
+  },
+  {
     name: "build_cut_undo",
     file: "buildFlow",
     ticks: 80,

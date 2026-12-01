@@ -2525,6 +2525,56 @@ export function buildCutHeight(a: Arena): Promise<Outcome> {
   });
 }
 
+export function buildTappedHeight(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const from = f.cell();
+    const to = f.cell(3, 6, 0);
+    const box = { min: from, max: to };
+    const wall = f.region(4, 7, 1);
+    for (const cell of f.region(10, 7, 3, f.cell(-6, 0, 0)))
+      f.block(cell).setType("minecraft:air");
+    for (const cell of wall) f.block(cell).setType("minecraft:stone");
+    f.block(f.cell(-6, -1, 2)).setType("minecraft:stone");
+    f.player.teleport(f.at(-6, 0, 2.5), { dimension: a.dim });
+    await f.lookSettled(-90, 60);
+
+    await f.tap("block", from);
+    checkSelection(await f.tap("block", to), box, "Second wall tap");
+    await wait(BUILD_SPEC.outlineInterval + 1);
+    checkSelection(await f.mode(), box, "Wall selection while looking down");
+
+    const cut = await f.menu("shape", "cut");
+    check(
+      cut.message === "editDoneCount" &&
+        cut.count === wall.length &&
+        cut.flow.kind === "pasteAim",
+      "Cut did not finish for the whole wall",
+    );
+    check(
+      f.count(wall, "minecraft:air") === wall.length,
+      "Cut left wall blocks",
+    );
+    await undoCut(f, wall.length);
+    check(f.count(wall) === wall.length, "Undo did not restore the stone wall");
+    await f.menu("paste", "endPaste");
+
+    for (const cell of wall) f.block(cell).setType("minecraft:air");
+    const material = "minecraft:gold_block";
+    f.block(from).setType(material);
+    f.block(to).setType("minecraft:stone");
+    await f.tap("block", from);
+    checkSelection(await f.tap("block", to), box, "Wall selection for Fill");
+    f.block(from).setType("minecraft:air");
+    f.block(to).setType("minecraft:air");
+    const fill = await f.menu("shape", "fill");
+    check(fill.count === wall.length, "Fill did not write the whole wall");
+    check(
+      f.count(wall, material) === wall.length,
+      "Fill lost the start material",
+    );
+  });
+}
+
 export function buildCutUndo(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const cells = f.region(3, 3, 3);
