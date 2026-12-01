@@ -1124,8 +1124,11 @@ function withTapTargetAim(
   });
 }
 
-async function setTapTargetStart(f: Fixture): Promise<void> {
-  const start = await f.tap("block", f.cell(0, 0, 3));
+async function setTapTargetStart(
+  f: Fixture,
+  cell = f.cell(0, 0, 3),
+): Promise<void> {
+  const start = await f.tap("block", cell);
   check(start.flow.kind === "point1", "first tap missing");
 }
 
@@ -1230,11 +1233,12 @@ export function buildTapTargetPress(a: Arena): Promise<Outcome> {
   return withTapTargetAim(a, true, async (f, targets) => {
     const press = () =>
       system.sendScriptEvent(TEST_TAP_TARGET_EVENT, f.player.name);
-    await f.lookSettled(-90, 25);
-    await setTapTargetStart(f);
+    const start = f.cell(0, 1, 3);
+    f.block(start).setType("minecraft:stone");
+    await setTapTargetStart(f, start);
     await wait(BUILD_SPEC.outlineInterval + 1);
     const cell = aimedTapTargetCell(f);
-    check(cell.y === f.cell().y, "target must be level with the first tap");
+    check(cell.y === start.y, "target must be level with the first tap");
     const [target, extra] = targets();
     check(
       target !== undefined &&
@@ -1268,7 +1272,7 @@ export function buildTapTargetPress(a: Arena): Promise<Outcome> {
     check(
       fixed.kind === "selected" &&
         fixed.selection?.box.max.y ===
-          Math.min(f.cell().y, cell.y) + raised.liveHeight - 1,
+          Math.min(start.y, cell.y) + raised.liveHeight - 1,
       "the next target press did not confirm the live height",
     );
   });
