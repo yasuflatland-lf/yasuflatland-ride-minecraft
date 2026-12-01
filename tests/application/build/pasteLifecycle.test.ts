@@ -23,6 +23,7 @@ import {
 import {
   chooseHeightedFlow,
   confirmEndpointHeight,
+  selectedBetween,
   tapAir,
   tapBlock,
 } from "../../support/buildSelection";
@@ -399,10 +400,12 @@ it("retains the selection across build tool swaps and resets the leave grace", (
         }
         const session = repo.getOrCreate(playerId);
 
-        const first = tapBlock(session.flow, overworld, cellOf(a), stone);
-        const selection = confirmEndpointHeight(
-          tapBlock(first, overworld, cellOf(b), stone),
-        );
+        const selection = selectedBetween({
+          from: cellOf(a),
+          to: cellOf(b),
+          dimensionId: overworld,
+          material: stone,
+        });
         session.setFlowForTest(selection);
         const tick = (held: HeldBuildItem) =>
           modes.execute([{ playerId, held }]);
@@ -441,9 +444,7 @@ it.each(["pasteRotate", "pastePlace"] as const)(
       cellOf({ x: 0, y: 0, z: 0 }),
       stone,
     );
-    session.setFlowForTest(
-      tapBlock(first, overworld, cellOf({ x: 2, y: 1, z: 2 }), stone),
-    );
+    session.setFlowForTest(tapAir(first, cellOf({ x: 2, y: 0, z: 2 })));
     for (let i = 0; i < BUILD_SPEC.selectionLeaveTicks; i++)
       modes.execute([{ playerId, held }]);
     expect(session.flow.kind).toBe(

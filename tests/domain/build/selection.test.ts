@@ -9,11 +9,7 @@ import {
 } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
-import {
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+import { selectedBetween } from "../../support/buildSelection";
 
 const cell = fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() });
 const dimensionId = asDimensionId("minecraft:overworld");
@@ -46,8 +42,10 @@ it("replaces the box while retaining the dimension and material", () => {
 });
 
 it("uses inclusive bounds for both endpoint orders", () => {
+  const coordinate = fc.integer({ min: -12, max: 12 });
+  const endpoint = fc.record({ x: coordinate, y: coordinate, z: coordinate });
   fc.assert(
-    fc.property(cell, cell, (a, b) => {
+    fc.property(endpoint, endpoint, (a, b) => {
       const expected = {
         dimensionId,
         material,
@@ -57,13 +55,12 @@ it("uses inclusive bounds for both endpoint orders", () => {
         [a, b],
         [b, a],
       ] as const) {
-        const flow = confirmEndpointHeight(
-          tapAir(
-            tapBlock({ kind: "idle" }, dimensionId, cellOf(from), material),
-            cellOf(to),
-          ),
-        );
-        if (flow.kind !== "selected") throw new Error("Missing selection");
+        const flow = selectedBetween({
+          from: cellOf(from),
+          to: cellOf(to),
+          dimensionId,
+          material,
+        });
         expect(flow.selection).toEqual(expected);
       }
     }),

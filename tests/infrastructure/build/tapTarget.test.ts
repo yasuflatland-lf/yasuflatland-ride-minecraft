@@ -37,7 +37,7 @@ const start = cellOf({ x: 0, y: 64, z: 0 });
 const cell = cellOf({ x: 3, y: 66, z: 2 });
 const target = { id: "target", typeId: TAP_TARGET_TYPE };
 
-function setup({ ownsTarget = true, holdsWand = true } = {}) {
+function setup({ ownsTarget = true, holdsWand = true, end = cell } = {}) {
   vi.clearAllMocks();
   engine.tick = 0;
   const { repo, aim, world: blocks, feedback, press } = wandFixture();
@@ -77,7 +77,7 @@ function setup({ ownsTarget = true, holdsWand = true } = {}) {
           ? {
               playerId: ownsTarget ? playerId : asPlayerId("other"),
               dimensionId: nether,
-              cell,
+              cell: end,
             }
           : undefined,
     },
@@ -100,7 +100,7 @@ function setup({ ownsTarget = true, holdsWand = true } = {}) {
     feedback,
     menus,
     debounce,
-    fixEnd: () => point(cell),
+    fixEnd: () => point(end),
     confirmHeight: () =>
       press.execute({
         playerId,
@@ -134,7 +134,7 @@ it("fixes the endpoint at the player's tap target cell", () => {
 });
 
 it("confirms live height and opens the shape menu once across repeated hits", () => {
-  const f = setup();
+  const f = setup({ end: { ...cell, y: start.y } });
   f.fixEnd();
   f.hit();
   f.hit();
@@ -146,7 +146,7 @@ it("confirms live height and opens the shape menu once across repeated hits", ()
 });
 
 it("requests one shape menu across repeated hits in selected", () => {
-  const f = setup();
+  const f = setup({ end: { ...cell, y: start.y } });
   f.fixEnd();
   f.confirmHeight();
   f.hit();
@@ -157,7 +157,8 @@ it("requests one shape menu across repeated hits in selected", () => {
 it.each([true, false])(
   "counts hit and interact once (hit first: %s)",
   (hitFirst) => {
-    const f = setup();
+    const end = { ...cell, y: start.y };
+    const f = setup({ end });
     if (hitFirst) f.hit();
     expect(f.interact().cancel).toBe(true);
     if (!hitFirst) {
@@ -168,7 +169,7 @@ it.each([true, false])(
     f.flush();
     expect(f.session.flow).toMatchObject({
       kind: "baseHeight",
-      taps: { to: cell },
+      taps: { to: end },
     });
   },
 );

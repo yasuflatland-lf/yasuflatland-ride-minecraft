@@ -1,11 +1,13 @@
 import type { BlockState } from "../../src/domain/build/blockState";
 import { sizeOf } from "../../src/domain/build/box";
 import {
+  adjustHeight,
   tapAir as applyAirTap,
   tapBlock as applyBlockTap,
   chooseHeighted,
   confirmLiveHeight,
 } from "../../src/domain/build/flow/heightFlow";
+import type { SelectedFlow } from "../../src/domain/build/flow/selectedFlow";
 import {
   chooseStairs,
   fixStairGoal,
@@ -16,6 +18,7 @@ import type {
   HeightStepFlow,
 } from "../../src/domain/build/flow/state";
 import { chooseTerrain } from "../../src/domain/build/flow/terrainFlow";
+import type { HeightRange } from "../../src/domain/build/heightRange";
 import type { Selection } from "../../src/domain/build/selection";
 import type { HeightStepKind } from "../../src/domain/build/volume/kind";
 import type { Cell } from "../../src/domain/shared/cells";
@@ -38,6 +41,30 @@ export function tapAir(
   range = OVERWORLD_RANGE,
 ): BuildFlow {
   return applyAirTap(flow, end, range);
+}
+
+export function selectedBetween(input: {
+  from: Cell;
+  to: Cell;
+  dimensionId: DimensionId;
+  material: BlockState;
+  range?: HeightRange;
+}): SelectedFlow {
+  const { from, to, dimensionId, material, range = OVERWORLD_RANGE } = input;
+  const start = tapBlock({ kind: "idle" }, dimensionId, from, material, range);
+  const end = tapAir(start, to, range);
+  const selected = end.kind === "baseHeight" ? confirmLiveHeight(end) : end;
+  if (selected.kind !== "selected") throw new Error("Expected selected box");
+  return selected;
+}
+
+export function heightAimingOver(
+  selected: SelectedFlow,
+  range: HeightRange = OVERWORLD_RANGE,
+): BaseHeightFlow {
+  const aiming = adjustHeight(selected, range);
+  if (aiming.kind !== "baseHeight") throw new Error("Expected base height");
+  return aiming;
 }
 
 export function selectionFlows(

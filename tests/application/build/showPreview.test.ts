@@ -29,7 +29,12 @@ import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
-import { tapAir, tappedSelection } from "../../support/buildSelection";
+import {
+  heightAimingOver,
+  selectedBetween,
+  tapAir,
+  tappedSelection,
+} from "../../support/buildSelection";
 import {
   FakeBuildPlayers,
   FakeFeedback,
@@ -893,11 +898,16 @@ it("shows the live size while aiming the base height, once per change", () => {
 
 it("redraws the rotated outline and tap markers on the next outline tick", () => {
   const { repo, feedback, session, preview } = setup();
-  const base = tapAir(
-    { kind: "point1", start: { dimensionId: nether, cell, material } },
-    end,
+  const base = heightAimingOver(
+    selectedBetween({
+      from: cell,
+      to: end,
+      dimensionId: nether,
+      material,
+      range: NETHER_RANGE,
+    }),
+    NETHER_RANGE,
   );
-  if (base.kind !== "baseHeight") throw new Error("Expected baseHeight");
   session.setFlowForTest({ ...base, liveHeight: 7 });
   preview.execute(0);
   const world = new FakeWorld();

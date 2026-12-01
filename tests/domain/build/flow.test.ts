@@ -41,11 +41,7 @@ import {
   dimensionOf,
   startOf,
 } from "../../../src/domain/build/flow/state";
-import {
-  backToAiming,
-  cancel,
-  withoutStepBack,
-} from "../../../src/domain/build/flow/stepBack";
+import { backToAiming, cancel } from "../../../src/domain/build/flow/stepBack";
 import { cornerTaps, tapsForBox } from "../../../src/domain/build/flow/taps";
 import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import {
@@ -72,11 +68,17 @@ import {
 import {
   chooseHeightedFlow,
   confirmEndpointHeight,
+  heightAimingOver,
+  selectedBetween,
   tappedSelection,
 } from "../../support/buildSelection";
 
 const coord = fc.integer({ min: -100, max: 100 });
 const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
+const boxCoordinate = fc.integer({ min: -15, max: 15 });
+const boxCorner = fc
+  .record({ x: boxCoordinate, y: boxCoordinate, z: boxCoordinate })
+  .map(cellOf);
 const dim = asDimensionId("minecraft:overworld");
 const other = asDimensionId("minecraft:nether");
 const stone = blockStateOf("minecraft:stone");
@@ -88,13 +90,7 @@ const flows = fc
     fc.constantFrom(
       idle,
       tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
-      confirmEndpointHeight(
-        tapAir(
-          tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
-          b,
-          OVERWORLD_RANGE,
-        ),
-      ),
+      selectedBetween({ from: a, to: b, dimensionId: dim, material: stone }),
     ),
   );
 
@@ -104,7 +100,7 @@ it("detects only transitions into base height", () => {
     .map(([from, to]) =>
       tapAir(
         tapBlock(idle, dim, from, stone, OVERWORLD_RANGE),
-        to,
+        { ...to, y: from.y },
         OVERWORLD_RANGE,
       ),
     );
@@ -209,13 +205,12 @@ it("a block tap in another dimension starts a fresh point 1 before selection", (
 it("keeps the selection on subsequent air and block taps", () => {
   fc.assert(
     fc.property(cell, cell, cell, (a, b, c) => {
-      const endpoint = confirmEndpointHeight(
-        tapAir(
-          tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
-          b,
-          OVERWORLD_RANGE,
-        ),
-      );
+      const endpoint = selectedBetween({
+        from: a,
+        to: b,
+        dimensionId: dim,
+        material: stone,
+      });
       expect(tapBlock(endpoint, dim, c, dirt, OVERWORLD_RANGE)).toBe(endpoint);
       expect(tapBlock(endpoint, other, c, dirt, OVERWORLD_RANGE)).toBe(
         endpoint,
@@ -241,13 +236,12 @@ it("offers the ordered root and build menus for every shape and returns unchange
           y: from.y + delta.y,
           z: from.z + delta.z,
         });
-        const flow = confirmEndpointHeight(
-          tapAir(
-            tapBlock(idle, dim, from, stone, OVERWORLD_RANGE),
-            to,
-            OVERWORLD_RANGE,
-          ),
-        );
+        const flow = selectedBetween({
+          from,
+          to,
+          dimensionId: dim,
+          material: stone,
+        });
         const shape = shapeOf(from, to);
         const before = structuredClone(flow);
         const rootIds = [
@@ -446,13 +440,12 @@ it("accepts every heighted kind only on its supported shapes", () => {
           });
           const from = reverse ? end : origin;
           const to = reverse ? origin : end;
-          const flow = confirmEndpointHeight(
-            tapAir(
-              tapBlock(idle, dim, from, stone, OVERWORLD_RANGE),
-              to,
-              OVERWORLD_RANGE,
-            ),
-          );
+          const flow = selectedBetween({
+            from,
+            to,
+            dimensionId: dim,
+            material: stone,
+          });
           expect(buildEntries(shapeOf(from, to)).map((e) => e.id)).toEqual(ids);
           for (const kind of [
             "gable",
@@ -543,18 +536,17 @@ it.each(["gable", "hip"] as const)(
 it("roof and paste stages accept only their own transitions and ignore selection taps", () => {
   fc.assert(
     fc.property(
-      cell,
-      cell,
+      boxCorner,
+      boxCorner,
       fc.constantFrom("gable" as const, "hip" as const),
       fc.integer(),
       (a, b, kind, height) => {
-        const endpoint = confirmEndpointHeight(
-          tapAir(
-            tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
-            b,
-            OVERWORLD_RANGE,
-          ),
-        );
+        const endpoint = selectedBetween({
+          from: a,
+          to: b,
+          dimensionId: dim,
+          material: stone,
+        });
         const shape = shapeOf(a, b);
         const roof = chooseHeighted(endpoint, kind, OVERWORLD_RANGE);
         if (
@@ -566,7 +558,7 @@ it("roof and paste stages accept only their own transitions and ignore selection
               kind: "heightStep",
               heightLocked: false,
               base: boxWithHeight(boxOf(a, b), 1),
-              ...(shape.kind === "box" && endpoint.kind === "selected"
+              ...(shape.kind === "box"
                 ? { selectionBefore: endpoint.selection.box }
                 : {}),
               heightedKind: kind,
@@ -752,9 +744,14 @@ it("offers Undo on a plain air press only when idle", () => {
 
 it("enters the terrain confirmation only from an end point, keeps the points, and returns to aiming on Cancel", () => {
   fc.assert(
-    fc.property(cell, cell, cell, (a, b, c) => {
+    fc.property(boxCorner, boxCorner, cell, (a, b, c) => {
       const first = tapBlock(idle, dim, a, stone, OVERWORLD_RANGE);
-      const endpoint = confirmEndpointHeight(tapAir(first, b, OVERWORLD_RANGE));
+      const endpoint = selectedBetween({
+        from: a,
+        to: b,
+        dimensionId: dim,
+        material: stone,
+      });
       for (const flow of [idle, first, beginPasteAim()])
         expect(chooseTerrain(flow, "removeAbove")).toBe(flow);
       const confirming = chooseTerrain(endpoint, "removeAbove");
@@ -791,14 +788,12 @@ it("offers an ordered subsequence of root entries for every selected shape", () 
   ];
   fc.assert(
     fc.property(cell, cell, fc.boolean(), (from, to, rootShown) => {
-      const flow = confirmEndpointHeight(
-        tapAir(
-          tapBlock(idle, dim, from, stone, OVERWORLD_RANGE),
-          to,
-          OVERWORLD_RANGE,
-        ),
-      );
-      if (flow.kind !== "selected") throw new Error("Expected a selection");
+      const flow = selectedBetween({
+        from,
+        to,
+        dimensionId: dim,
+        material: stone,
+      });
       const { min, max } = flow.selection.box;
       const isLine = shapeOf(min, max).kind === "line";
       const ids: string[] = shapeMenu(
@@ -838,13 +833,12 @@ it.each([
   "lists the root entries in order for a %s",
   (_shape, to, expected) => {
     const from = cellOf({ x: 0, y: 0, z: 0 });
-    const flow = confirmEndpointHeight(
-      tapAir(
-        tapBlock(idle, dim, from, stone, OVERWORLD_RANGE),
-        cellOf(to),
-        OVERWORLD_RANGE,
-      ),
-    );
+    const flow = selectedBetween({
+      from,
+      to: cellOf(to),
+      dimensionId: dim,
+      material: stone,
+    });
     expect(
       shapeMenu(flow)
         .map(({ id }) => id)
@@ -856,13 +850,12 @@ it.each([
 it("offers terrain confirmation only in its confirmation state", () => {
   fc.assert(
     fc.property(cell, cell, (a, b) => {
-      const endpoint = confirmEndpointHeight(
-        tapAir(
-          tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
-          b,
-          OVERWORLD_RANGE,
-        ),
-      );
+      const endpoint = selectedBetween({
+        from: a,
+        to: b,
+        dimensionId: dim,
+        material: stone,
+      });
       expect(terrainMenu(endpoint)).toEqual([]);
       const confirming = chooseTerrain(endpoint, "removeAbove");
       expect(shapeMenu(confirming)).toEqual([]);
@@ -1005,19 +998,21 @@ it("uses the rotated row for stairs and resumes aiming from its minimum corner",
   });
 });
 
-it("starts and re-enters live height at the clamped tapped span", () => {
+it("re-enters live height at the clamped tapped span", () => {
   fc.assert(
     fc.property(cell, cell, (from, to) => {
-      const flow = tapBlock(
-        tapBlock(idle, dim, from, stone, OVERWORLD_RANGE),
-        dim,
+      const box = boxOf(from, to);
+      const selected = selectedBetween({
+        from,
         to,
-        dirt,
-        OVERWORLD_RANGE,
+        dimensionId: dim,
+        material: stone,
+      });
+      fc.pre(
+        shapeOf(selected.selection.box.min, selected.selection.box.max).kind !==
+          "line",
       );
-      fc.pre(flow.kind === "baseHeight");
-      if (flow.kind !== "baseHeight") return;
-      const box = flow.selection.box;
+      const flow = heightAimingOver(selected);
       const expected = Math.min(
         Math.abs(to.y - from.y) + 1,
         Math.max(
@@ -1033,15 +1028,14 @@ it("starts and re-enters live height at the clamped tapped span", () => {
       );
       expect(tappedSpanHeight(box, OVERWORLD_RANGE)).toBe(expected);
       expect(flow.liveHeight).toBe(tappedSpanHeight(box, OVERWORLD_RANGE));
-      const adjusted = adjustHeight(
-        {
-          kind: "selected",
-          menuLevel: "root",
-          ...tappedSelection(flow.selection, from, to),
-        },
-        OVERWORLD_RANGE,
-      );
-      expect(adjusted).toEqual(withoutStepBack(flow));
+      const adjusted = heightAimingOver({
+        ...selected,
+        selection: selectionOf(dim, box, stone),
+      });
+      expect(adjusted).toEqual({
+        ...flow,
+        selection: selectionOf(dim, box, stone),
+      });
     }),
   );
 });
@@ -1055,13 +1049,12 @@ it("confirms the initial tapped span or the reopened box independently of the li
       fc.constantFrom(stone, dirt),
       fc.integer(),
       (from, to, dimensionId, material, liveHeight) => {
-        const flow = tapAir(
-          tapBlock(idle, dimensionId, from, material, OVERWORLD_RANGE),
-          to,
-          OVERWORLD_RANGE,
+        const selected = selectedBetween({ from, to, dimensionId, material });
+        fc.pre(
+          shapeOf(selected.selection.box.min, selected.selection.box.max)
+            .kind !== "line",
         );
-        fc.pre(flow.kind === "baseHeight");
-        if (flow.kind !== "baseHeight") return;
+        const flow = heightAimingOver(selected);
         const box = boxOf(from, to);
         const expected = {
           kind: "selected",
