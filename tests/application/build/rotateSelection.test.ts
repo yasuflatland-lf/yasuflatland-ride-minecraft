@@ -14,8 +14,8 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import {
-  tapAir,
-  tapBlock,
+  heightAimingOver,
+  selectedBetween,
   tappedSelection,
 } from "../../support/buildSelection";
 import {
@@ -39,8 +39,9 @@ function setup(liveHeight: number) {
   const structures = new FakeStructureStore(world);
   const repo = new FakeSessions(structures);
   const session = repo.getOrCreate(playerId);
-  const flow = tapAir(tapBlock(session.flow, overworld, from, material), to);
-  if (flow.kind !== "baseHeight") throw new Error("Expected baseHeight");
+  const flow = heightAimingOver(
+    selectedBetween({ from, to, dimensionId: overworld, material }),
+  );
   session.setFlowForTest({ ...flow, liveHeight });
   const feedback = new FakeFeedback();
   const core = new RotateBox(

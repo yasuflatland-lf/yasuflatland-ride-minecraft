@@ -42,7 +42,8 @@ import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import {
   chooseHeightedFlow,
-  confirmEndpointHeight,
+  heightAimingOver,
+  selectedBetween,
   tapAir,
   tapBlock,
   tappedSelection,
@@ -226,14 +227,13 @@ it.each(builds)(
           const before = boxWithHeight(base, height);
           const region = boxWithHeight(base, Math.max(height, chosenHeight));
           const blocks = seed(e, region);
-          const first = tapBlock(
-            { kind: "idle" },
-            overworld,
-            before.max,
-            stone,
-          );
           e.session.setFlowForTest(
-            confirmEndpointHeight(tapAir(first, before.min)),
+            selectedBetween({
+              from: before.max,
+              to: before.min,
+              dimensionId: overworld,
+              material: stone,
+            }),
           );
           if ("style" in build) {
             e.shape.execute({ playerId, style: build.style });
@@ -454,7 +454,14 @@ it("Undo while editing height again restores the pre-turn taps and height aim", 
         const to = cellOf({ x: 0, y: 63, z: depth });
         const before = boxOf(from, to);
         e.session.setFlowForTest(
-          tapAir(tapBlock(e.session.flow, overworld, from, stone), to),
+          heightAimingOver(
+            selectedBetween({
+              from,
+              to,
+              dimensionId: overworld,
+              material: stone,
+            }),
+          ),
         );
         expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
           "rotated",
@@ -487,8 +494,12 @@ it("Undo of a narrow sphere restores taps spanning the original footprint", () =
       const e = setup();
       const from = cellOf({ x: width, y: 61, z: 0 });
       const to = cellOf({ x: 0, y: 60, z: 1 });
-      const first = tapBlock(e.session.flow, overworld, from, stone);
-      const selected = confirmEndpointHeight(tapAir(first, to));
+      const selected = selectedBetween({
+        from,
+        to,
+        dimensionId: overworld,
+        material: stone,
+      });
       e.session.setFlowForTest(chooseHeightedFlow(selected, "sphere"));
       e.heighted.execute({ playerId, fill: "fill" });
       e.drain();
@@ -551,15 +562,21 @@ it("keeps taps spanning the selection through height, rotation, Undo and the bui
       (width, reverse, actions) => {
         const e = setup();
         const cmd = { playerId, dimensionId: overworld };
-        const tap = new SetPoint(e.repo, e.world, e.feedback);
         const choose = new ChooseHeighted(e.repo, e.feedback, e.world);
         const check = () => expectTapFootprint(e.session.flow);
         const a = { x: -2, y: 65, z: 3 };
         const b = { x: a.x + width, y: 64, z: 4 };
         const [from, to] = reverse ? [b, a] : [a, b];
-        e.world.put(cellOf(from), stone);
-        tap.execute({ ...cmd, cell: cellOf(from) });
-        tap.execute({ ...cmd, cell: cellOf(to) });
+        e.session.setFlowForTest(
+          heightAimingOver(
+            selectedBetween({
+              from: cellOf(from),
+              to: cellOf(to),
+              dimensionId: overworld,
+              material: stone,
+            }),
+          ),
+        );
         check();
         expect(e.session.confirmLiveHeight()).toBe(true);
         check();
@@ -604,7 +621,7 @@ it("keeps taps spanning the selection through height, rotation, Undo and the bui
           kind: "point1",
           start: { cell: terrain.taps.from },
         });
-        tap.execute({
+        new SetPoint(e.repo, e.world, e.feedback).execute({
           ...cmd,
           cell: { ...terrain.taps.from, x: terrain.taps.from.x + 3 },
         });
