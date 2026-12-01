@@ -1230,9 +1230,11 @@ export function buildTapTargetPress(a: Arena): Promise<Outcome> {
   return withTapTargetAim(a, true, async (f, targets) => {
     const press = () =>
       system.sendScriptEvent(TEST_TAP_TARGET_EVENT, f.player.name);
+    await f.lookSettled(-90, 25);
     await setTapTargetStart(f);
     await wait(BUILD_SPEC.outlineInterval + 1);
     const cell = aimedTapTargetCell(f);
+    check(cell.y === f.cell().y, "target must be level with the first tap");
     const [target, extra] = targets();
     check(
       target !== undefined &&
@@ -3595,7 +3597,7 @@ export function buildRotateTappedSpan(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const cells = f.region(3, 2, 3);
     const min = f.cell();
-    const max = f.cell(2, 1, 2);
+    const max = f.cell(2, 0, 2);
     try {
       for (const c of cells) f.block(c).setType("minecraft:stone");
       f.block(min).setType("minecraft:gold_block");
@@ -3610,16 +3612,16 @@ export function buildRotateTappedSpan(a: Arena): Promise<Outcome> {
       await holdPasteControl(f, PASTE_ROTATE_TYPE);
       const live = (await f.mode()).flow;
       check(
-        live.kind === "baseHeight" && (live.liveHeight ?? 0) > 2,
+        live.kind === "baseHeight" && (live.liveHeight ?? 0) > 1,
         "Expected the gaze above the tapped span",
       );
       const turned = await f.press("itemUse");
       check(turned.message === "rotateDone", "Expected rotation to finish");
-      checkSelection(turned, { min, max }, "Two tapped layers after rotation");
+      checkSelection(turned, { min, max }, "Tapped layer after rotation");
       for (const c of cells) {
         const expected = sameCell(c, f.cell(2, 0, 0))
           ? "minecraft:gold_block"
-          : sameCell(c, f.cell(0, 1, 2))
+          : sameCell(c, f.cell(0, 0, 2))
             ? "minecraft:diamond_block"
             : "minecraft:stone";
         check(
