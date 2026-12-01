@@ -7,6 +7,7 @@ import { BuildSession } from "../../../src/domain/build/session";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { selectedBetween } from "../../support/buildSelection";
 
 const dimension = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone");
@@ -38,10 +39,11 @@ const corners = (offset: typeof nonLine) =>
     }),
   }));
 
-function tapCorners({ from, to }: { from: Cell; to: Cell }) {
+function selectedSession({ from, to }: { from: Cell; to: Cell }) {
   const session = new BuildSession(asPlayerId("p1"));
-  session.tapBlock(dimension, from, stone, OVERWORLD_RANGE);
-  session.tapBlock(dimension, to, stone, OVERWORLD_RANGE);
+  session.setFlowForTest(
+    selectedBetween({ from, to, dimensionId: dimension, material: stone }),
+  );
   return session;
 }
 
@@ -52,8 +54,7 @@ function openRoot(session: BuildSession) {
 it("starts with Fill on the first root and Edit height again on the second", () => {
   fc.assert(
     fc.property(corners(nonLine), (taps) => {
-      const session = tapCorners(taps);
-      expect(session.confirmLiveHeight()).toBe(true);
+      const session = selectedSession(taps);
       const first = openRoot(session);
       expect(first[0]).toBe("fill");
       expect(first).not.toContain("adjustHeight");
@@ -65,8 +66,7 @@ it("starts with Fill on the first root and Edit height again on the second", () 
 it("preserves Edit height again when returning from Build shape", () => {
   fc.assert(
     fc.property(corners(nonLine), (taps) => {
-      const session = tapCorners(taps);
-      expect(session.confirmLiveHeight()).toBe(true);
+      const session = selectedSession(taps);
       openRoot(session);
       expect(session.openBuildMenu()).toBe(true);
       expect(session.closeBuildMenu()).toBe(true);
@@ -93,8 +93,7 @@ it("offers Edit height again on the next root of a kept selection", () => {
 it("hides Edit height again on the first root after reconfirming height", () => {
   fc.assert(
     fc.property(corners(nonLine), (taps) => {
-      const session = tapCorners(taps);
-      expect(session.confirmLiveHeight()).toBe(true);
+      const session = selectedSession(taps);
       openRoot(session);
       expect(openRoot(session)[0]).toBe("adjustHeight");
       expect(session.adjustHeight(OVERWORLD_RANGE)).toBe(true);
@@ -107,7 +106,7 @@ it("hides Edit height again on the first root after reconfirming height", () => 
 it("never offers Edit height again for lines", () => {
   fc.assert(
     fc.property(corners(line), (taps) => {
-      const session = tapCorners(taps);
+      const session = selectedSession(taps);
       for (let open = 0; open < 2; open++) {
         const entries = openRoot(session);
         expect(entries[0]).toBe("fill");

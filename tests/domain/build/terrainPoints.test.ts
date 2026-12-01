@@ -12,7 +12,10 @@ import { BuildSession } from "../../../src/domain/build/session";
 import { terrainAreaOf } from "../../../src/domain/build/terrain/area";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
-import { tapAir } from "../../support/buildSelection";
+import {
+  heightAimingOver,
+  selectedBetween,
+} from "../../support/buildSelection";
 
 const dim = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone", {});
@@ -50,12 +53,13 @@ it("fills the pit only up to the tapped edge even after a raised live height and
   const edge = cellOf({ x: 0, y: 64, z: 0 });
   const pitBottom = cellOf({ x: 4, y: 60, z: 4 });
   const aimed = setHeight(
-    tapAir(
-      {
-        kind: "point1",
-        start: { dimensionId: dim, cell: edge, material: stone },
-      },
-      pitBottom,
+    heightAimingOver(
+      selectedBetween({
+        from: edge,
+        to: pitBottom,
+        dimensionId: dim,
+        material: stone,
+      }),
     ),
     7,
   );
