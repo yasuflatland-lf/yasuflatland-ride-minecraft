@@ -16,7 +16,9 @@ export function stepMode(mode: BuildMode, input: ModeInput): BuildMode {
   if (mode.active) {
     if (input.holding) return { active: true, streak: 0 };
     const streak = mode.streak + 1;
-    return streak >= BUILD_SPEC.modeLeaveTicks ? MODE_OFF : { active: true, streak };
+    return streak >= BUILD_SPEC.modeLeaveTicks
+      ? MODE_OFF
+      : { active: true, streak };
   }
   if (!input.holding) return MODE_OFF;
   const streak = mode.streak + 1;
