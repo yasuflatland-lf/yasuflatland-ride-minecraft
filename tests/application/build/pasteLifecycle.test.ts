@@ -106,11 +106,7 @@ it("leaves any flow after the exact grace delay and does not re-trigger", () => 
         expect(e.session.clipboard).toBe(clipboard);
         expect(e.session.confirmedBox).toBe(box);
         expect(e.session.flow).toBe(flow);
-        const leaveTicks =
-          flow.kind === "idle" || flow.kind === "point1"
-            ? BUILD_SPEC.modeLeaveTicks
-            : BUILD_SPEC.selectionLeaveTicks;
-        for (let i = 0; i < leaveTicks - 1; i++)
+        for (let i = 0; i < BUILD_SPEC.modeLeaveTicks - 1; i++)
           modes.execute([{ playerId, held: "none" }]);
         expect(e.session.flow).toBe(flow);
         expect(e.session.clipboard).toBe(clipboard);
@@ -249,10 +245,7 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
               ? 0
               : releases + 1;
           modes.execute([{ playerId, held }]);
-          const leaveTicks = aiming
-            ? BUILD_SPEC.selectionLeaveTicks
-            : BUILD_SPEC.modeLeaveTicks;
-          if (releases >= leaveTicks) {
+          if (releases >= BUILD_SPEC.modeLeaveTicks) {
             expect(e.session.isInBuildMode).toBe(false);
             expect(e.session.clipboard).toBeUndefined();
             break;
@@ -337,13 +330,13 @@ it("preserves aiming through held controls and leaves after consecutive empty ti
           expect(e.session.isInBuildMode).toBe(true);
           expect(e.session.clipboard).toBe(clipboard);
         }
-        for (let i = 0; i < BUILD_SPEC.selectionLeaveTicks + extra; i++) {
+        for (let i = 0; i < BUILD_SPEC.modeLeaveTicks + extra; i++) {
           modes.execute([{ playerId, held: "none" }]);
           expect(e.session.isInBuildMode).toBe(
-            i < BUILD_SPEC.selectionLeaveTicks - 1,
+            i < BUILD_SPEC.modeLeaveTicks - 1,
           );
           expect(e.session.clipboard).toBe(
-            i < BUILD_SPEC.selectionLeaveTicks - 1 ? clipboard : undefined,
+            i < BUILD_SPEC.modeLeaveTicks - 1 ? clipboard : undefined,
           );
         }
       },
@@ -410,13 +403,12 @@ it("retains the selection across build tool swaps and resets the leave grace", (
         const tick = (held: HeldBuildItem) =>
           modes.execute([{ playerId, held }]);
         const almostLeave = () => {
-          for (let i = 0; i < BUILD_SPEC.selectionLeaveTicks - 1; i++)
-            tick("none");
+          for (let i = 0; i < BUILD_SPEC.modeLeaveTicks - 1; i++) tick("none");
           expect(session.flow).toBe(selection);
         };
         for (const tool of tools) {
           almostLeave();
-          for (let i = 0; i < BUILD_SPEC.selectionLeaveTicks; i++) tick(tool);
+          for (let i = 0; i < BUILD_SPEC.modeLeaveTicks; i++) tick(tool);
           expect(session.flow).toBe(selection);
         }
         almostLeave();
@@ -445,7 +437,7 @@ it.each(["pasteRotate", "pastePlace"] as const)(
       stone,
     );
     session.setFlowForTest(tapAir(first, cellOf({ x: 2, y: 0, z: 2 })));
-    for (let i = 0; i < BUILD_SPEC.selectionLeaveTicks; i++)
+    for (let i = 0; i < BUILD_SPEC.modeLeaveTicks; i++)
       modes.execute([{ playerId, held }]);
     expect(session.flow.kind).toBe(
       held === "pasteRotate" ? "baseHeight" : "idle",
