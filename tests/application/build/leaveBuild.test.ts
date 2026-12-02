@@ -4,6 +4,7 @@ import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
+import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -13,8 +14,10 @@ import { tappedSelection } from "../../support/buildSelection";
 import { FakeSessions, FakeTapTargets, overworld } from "./fakes";
 
 it.each([
-  ["selected", 20],
-  ["point1", 6],
+  ["selected", BUILD_SPEC.modeLeaveTicks],
+  ["point1", BUILD_SPEC.modeLeaveTicks],
+  ["baseHeight", BUILD_SPEC.modeLeaveTicks],
+  ["pasteAim", BUILD_SPEC.modeLeaveTicks],
 ] as const)("leaves %s on nonholding tick %i", (kind, leaveTick) => {
   const repo = new FakeSessions();
   const playerId = asPlayerId("builder");
@@ -31,6 +34,9 @@ it.each([
   );
   if (kind === "selected")
     session.tapAir(cellOf({ x: 2, y: 64, z: 0 }), OVERWORLD_RANGE);
+  if (kind === "baseHeight")
+    session.tapAir(cellOf({ x: 2, y: 64, z: 2 }), OVERWORLD_RANGE);
+  if (kind === "pasteAim") session.setFlowForTest(beginPasteAim());
   expect(session.flow.kind).toBe(kind);
 
   for (let tick = 1; tick < leaveTick; tick++) {
