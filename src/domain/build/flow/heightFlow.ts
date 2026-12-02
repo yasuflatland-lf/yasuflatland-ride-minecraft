@@ -1,4 +1,4 @@
-import type { Cell } from "../../shared/cells";
+import { type Cell, sameCell } from "../../shared/cells";
 import type { DimensionId } from "../../shared/ids";
 import type { BlockState } from "../blockState";
 import { boxOf, boxWithHeight, type CellBox, sizeOf } from "../box";
@@ -64,7 +64,7 @@ export function tapAir(
   const to = Object.freeze({ ...end });
   const taps = Object.freeze({ from, to });
   const selection = selectionOf(dimensionId, boxOf(from, to), material);
-  if (shapeOf(from, to).kind === "line")
+  if (sameCell(from, to) || shapeOf(from, to).kind === "line")
     return confirmedSelection({ start, selection, taps, freshEnd: true });
   if (from.y !== to.y)
     return confirmedSelection({

@@ -27,6 +27,52 @@ const cells = fc
   })
   .map(cellOf);
 
+it("sets a one-cell endpoint on the second block press and ignores later gaze", () => {
+  const { repo, press, world, feedback } = wandFixture();
+  const foot = cellOf({ x: 0, y: 64, z: 0 });
+  world.put(foot, stone);
+  const input = {
+    playerId,
+    intent: "selectPoint" as const,
+    tap: blockTapOf(nether, foot),
+  };
+  expect(press.execute(input)).toBe("none");
+  expect(press.execute(input)).toBe("none");
+  expect(feedback.messages.at(-1)).toEqual({ message: "endSet", count: 1 });
+
+  const session = repo.getOrCreate(playerId);
+  expect(session.flow).toMatchObject({
+    kind: "selected",
+    selection: { box: boxOf(foot, foot) },
+  });
+  const selected = session.flow;
+  const trackGaze = new TrackGaze(world);
+  fc.assert(
+    fc.property(
+      cells,
+      fc.integer({ min: -90, max: 90 }),
+      fc.integer({ min: 0, max: 359 }),
+      (origin, pitch, yaw) => {
+        const elevation = (pitch * Math.PI) / 180;
+        const azimuth = (yaw * Math.PI) / 180;
+        trackGaze.execute(session, {
+          input: "pointer",
+          ray: {
+            origin,
+            direction: {
+              x: Math.cos(elevation) * Math.cos(azimuth),
+              y: Math.sin(elevation),
+              z: Math.cos(elevation) * Math.sin(azimuth),
+            },
+          },
+        });
+        expect(session.flow).toBe(selected);
+      },
+    ),
+    { examples: [[cellOf({ x: -6, y: 65, z: 0 }), 60, 0]] },
+  );
+});
+
 it("fixes a virtual span seven blocks apart in height and ignores later gaze", () => {
   const { repo, press, world, feedback } = wandFixture();
   const start = cellOf({ x: 0, y: 64, z: 0 });

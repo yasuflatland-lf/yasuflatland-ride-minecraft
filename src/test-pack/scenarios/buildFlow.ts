@@ -595,15 +595,12 @@ export function buildStairsSingle(a: Arena): Promise<Outcome> {
       const foot = f.cell();
       f.block(foot).setType("minecraft:stone");
       await f.tap("block", foot);
+      const selected = await f.tap("block", foot);
       check(
-        (await f.tap("block", foot)).flow.kind === "baseHeight",
-        "same-cell taps skipped live height",
+        selected.flow.kind === "selected",
+        "same-cell taps did not select the cell at once",
       );
-      checkSelection(
-        await f.tap("fixHeight"),
-        { min: foot, max: foot },
-        "Single-cell foot",
-      );
+      checkSelection(selected, { min: foot, max: foot }, "Single-cell foot");
       check(
         (await f.menu("shape", "stairs")).flow.kind === "stairAim",
         "single-cell foot did not enter stair aiming",

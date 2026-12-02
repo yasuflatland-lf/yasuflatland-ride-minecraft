@@ -88,6 +88,15 @@ const dim = asDimensionId("minecraft:overworld");
 const other = asDimensionId("minecraft:nether");
 const stone = blockStateOf("minecraft:stone");
 const dirt = blockStateOf("minecraft:dirt");
+const materials = fc
+  .tuple(
+    fc.string(),
+    fc.dictionary(
+      fc.string(),
+      fc.oneof(fc.string(), fc.integer(), fc.boolean()),
+    ),
+  )
+  .map(([typeId, states]) => blockStateOf(typeId, states));
 const idle: BuildFlow = { kind: "idle" };
 const flows = fc
   .tuple(cell, cell)
@@ -107,20 +116,11 @@ it("selects the capped span immediately when the taps differ in height", () => {
       z: coord,
     })
     .map(cellOf);
-  const material = fc
-    .tuple(
-      fc.string(),
-      fc.dictionary(
-        fc.string(),
-        fc.oneof(fc.string(), fc.integer(), fc.boolean()),
-      ),
-    )
-    .map(([typeId, states]) => blockStateOf(typeId, states));
   fc.assert(
     fc.property(
       overworldCell,
       overworldCell,
-      material,
+      materials,
       (from, to, material) => {
         fc.pre(from.y !== to.y);
         const point = tapBlock(idle, dim, from, material, OVERWORLD_RANGE);
@@ -253,9 +253,9 @@ it("selects the same box from an air press or a second block tap", () => {
 
 it("starts live height at one layer for level taps that do not form a line", () => {
   fc.assert(
-    fc.property(cell, cell, fc.boolean(), (from, end, coincident) => {
-      const to = coincident ? from : { ...end, y: from.y };
-      fc.pre((from.x === to.x) === (from.z === to.z));
+    fc.property(cell, cell, (from, end) => {
+      const to = { ...end, y: from.y };
+      fc.pre(from.x !== to.x && from.z !== to.z);
       const point = tapBlock(idle, dim, from, stone, OVERWORLD_RANGE);
       expect(tapAir(point, to, OVERWORLD_RANGE)).toMatchObject({
         kind: "baseHeight",
@@ -263,6 +263,38 @@ it("starts live height at one layer for level taps that do not form a line", () 
         liveHeight: 1,
         freshEnd: true,
       });
+    }),
+  );
+});
+
+it("selects a single cell immediately and offers Stairs and Terrace", () => {
+  fc.assert(
+    fc.property(cell, materials, (foot, material) => {
+      const point = tapBlock(idle, dim, foot, material, OVERWORLD_RANGE);
+      for (const flow of [
+        tapAir(point, foot, OVERWORLD_RANGE),
+        tapBlock(point, dim, foot, material, OVERWORLD_RANGE),
+      ]) {
+        expect(flow).toMatchObject({
+          kind: "selected",
+          freshEnd: true,
+          taps: { from: foot, to: foot },
+          selection: { box: boxOf(foot, foot), material },
+        });
+        expect(shapeMenu(flow).map(({ id }) => id)).toEqual([
+          "fill",
+          "cut",
+          "buildShape",
+          "stairs",
+          "terrace",
+          "removeAbove",
+          "fillBelow",
+          "copy",
+          "cancel",
+        ]);
+        expect(chooseStairs(flow, "stairs").kind).toBe("stairAim");
+        expect(chooseStairs(flow, "terrace").kind).toBe("stairAim");
+      }
     }),
   );
 });
