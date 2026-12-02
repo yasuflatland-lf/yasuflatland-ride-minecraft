@@ -1,27 +1,24 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { stepMode } from "../../../src/domain/build/mode";
+import { BUILD_SPEC } from "../../../src/domain/build/spec";
 
 it("leaves at the configured nonholding tick and resets the streak on holding", () => {
-  const delayAndInterruption = fc
-    .integer({ min: 1, max: 100 })
-    .chain((leaveTicks) =>
-      fc.tuple(fc.constant(leaveTicks), fc.nat({ max: leaveTicks - 1 })),
-    );
+  const leaveTicks = BUILD_SPEC.modeLeaveTicks;
   fc.assert(
-    fc.property(delayAndInterruption, ([leaveTicks, interruption]) => {
+    fc.property(fc.nat({ max: leaveTicks - 1 }), (interruption) => {
       let mode = { active: true, streak: 0 };
       for (let tick = 0; tick < interruption; tick++) {
-        mode = stepMode(mode, { holding: false, leaveTicks });
+        mode = stepMode(mode, { holding: false });
         expect(mode.active).toBe(true);
       }
-      mode = stepMode(mode, { holding: true, leaveTicks });
+      mode = stepMode(mode, { holding: true });
       expect(mode).toEqual({ active: true, streak: 0 });
       for (let tick = 1; tick <= leaveTicks; tick++) {
-        mode = stepMode(mode, { holding: false, leaveTicks });
+        mode = stepMode(mode, { holding: false });
         expect(mode.active).toBe(tick < leaveTicks);
       }
     }),
-    { examples: [[[1, 0]], [[20, 19]]] },
+    { examples: [[0], [leaveTicks - 1]] },
   );
 });

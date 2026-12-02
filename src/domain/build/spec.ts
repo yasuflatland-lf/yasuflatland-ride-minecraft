@@ -30,7 +30,6 @@ export const BUILD_SPEC = Object.freeze({
   undoDepth: 10, // total history entries per player across all kinds
   modeEnterTicks: ticks(6), // ticks to enter build mode (ADR 0178 Decision 3)
   modeLeaveTicks: ticks(6), // ticks to leave build mode (ADR 0178 Decision 3)
-  selectionLeaveTicks: ticks(20), // time to switch items without losing fixed work (ADR 0178 Decision 3, ADR 0203 Decision 5)
   outlineInterval: ticks(10), // ticks between outline redraws
   liveOutlineInterval: ticks(5), // ticks between redraws while the gaze sets the height
   outlineHorizontalSteps: 4, // points per block on the horizontal edges of a box outline
