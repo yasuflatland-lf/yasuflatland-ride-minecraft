@@ -1,5 +1,6 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { beforeAll, expect, it } from "vitest";
+import { geometryLabel, readAttachables } from "../support/attachables";
 import { type ModelFace, modelFaces } from "../support/modelFaces";
 import { readRgbaPng } from "../support/png";
 import { GEOMETRY_TEXTURES } from "./coplanarFaces.config";
@@ -11,16 +12,21 @@ interface Baseline {
 }
 
 const packs = ["packs/yasu_ride_rp", "packs/yasu_ride_test_rp"];
-const models = packs.flatMap((pack) =>
-  globSync(`${pack}/**/*.geo.json`)
+const models = packs.flatMap((pack) => {
+  const attachables = readAttachables(pack);
+  return globSync(`${pack}/**/*.geo.json`)
     .sort()
     .flatMap((file) => {
       const data = JSON.parse(readFileSync(file, "utf8")) as {
         "minecraft:geometry": Geometry[];
       };
-      return data["minecraft:geometry"].map((geometry) => ({ pack, geometry }));
-    }),
-);
+      return data["minecraft:geometry"].map((geometry) => ({
+        pack,
+        geometry,
+        label: geometryLabel(attachables, geometry.description.identifier),
+      }));
+    });
+});
 
 beforeAll(() => {
   const missing = models
@@ -29,7 +35,7 @@ beforeAll(() => {
         !GEOMETRY_TEXTURES[geometry.description.identifier] &&
         modelFaces(geometry).length > 0,
     )
-    .map(({ geometry }) => geometry.description.identifier);
+    .map(({ label }) => label);
   expect(
     missing,
     "Geometries with faces need a GEOMETRY_TEXTURES entry",
@@ -49,7 +55,7 @@ function textureFor(pack: string, path: string) {
 const faceLabel = ({ bone, cubeIndex, side }: ModelFace) =>
   `${bone}[${cubeIndex}].${side}`;
 
-for (const { pack, geometry } of models) {
+for (const { pack, geometry, label } of models) {
   const { identifier } = geometry.description;
   it(`${identifier} matches its visible coplanar face baseline`, () => {
     const name = identifier.replace(/^geometry\./, "");
@@ -76,7 +82,7 @@ for (const { pack, geometry } of models) {
     expect(
       findings.length,
       [
-        `Baseline ${name}.json = ${JSON.stringify({ pairs: findings.length })}`,
+        `${label}: baseline ${name}.json = ${JSON.stringify({ pairs: findings.length })}`,
         ...largest,
       ].join("\n"),
     ).toBe(baseline.pairs);
