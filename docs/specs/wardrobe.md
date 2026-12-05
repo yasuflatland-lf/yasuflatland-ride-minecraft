@@ -37,7 +37,7 @@
 ### Hair under a wig
 
 - Applies to: Planned wig attachables.
-- Rule: Set `variable.helmet_layer_visible = 0.0` in `scripts.parent_setup` to hide the hair layer. Wig inflate exceeds the skin hat layer's 0.5.
+- Rule: Set `variable.helmet_layer_visible = 0.0` in `scripts.parent_setup` to hide the hair layer.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Each wig sets `variable.helmet_layer_visible = 0.0` in `scripts.parent_setup` to hide the wearer's hair layer."
 - Implementation: `packs/yasu_ride_rp` (planned `packs/yasu_ride_rp/attachables/yasu_ride/<id>.attachable.json` and `packs/yasu_ride_rp/models/entity/yasu_ride/<id>.geo.json`).
@@ -63,7 +63,5 @@
 
 ## Open issues
 
-- Device checks for the spike #2593 and the owner's final check in #2602 are pending, including remote-viewer invisibility.
+- The spike #2593 has not yet shown on a device that durability loss and Unbreaking work without script, that the pieces follow the scooter lean's root roll, or that remote viewers see an invisible wearer's pieces hidden. The owner's final check in #2602 is pending.
 - T-shirt sleeves are expected to overhang slim arms by about one pixel; device appearance remains to be checked.
-- Durability loss and Unbreaking without script are unproven pending #2593.
-- Following the scooter lean's root roll is unproven pending #2593.
