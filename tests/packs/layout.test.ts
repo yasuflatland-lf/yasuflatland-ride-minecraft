@@ -44,6 +44,7 @@ const ENGINE_FIXED_FILES = new Set([
 const versionsBySuffix = new Map<string, string | number>([
   [".ac.json", "1.10.0"],
   [".anim.json", "1.8.0"],
+  [".attachable.json", "1.10.0"],
   [".block.json", "1.21.80"],
   [".ce.json", "1.10.0"],
   [".geo.json", "1.12.0"],
@@ -60,6 +61,9 @@ const versionsBySuffix = new Map<string, string | number>([
 ]);
 
 const versionOverrides = new Map([
+  // Fire resistance uses the value field required by Bedrock 1.21.120.
+  ["yasu_ride_bp/items/yasu_ride/long_hair_wig.item.json", "1.21.120"],
+  ["yasu_ride_bp/items/yasu_ride/t_shirt.item.json", "1.21.120"],
   // Custom billboard direction requires particle format 1.20.0.
   ["yasu_ride_rp/particles/yasu_build/marker.particle.json", "1.20.0"],
   // ADR 0238 keeps the vanilla player definition at its upstream format.
