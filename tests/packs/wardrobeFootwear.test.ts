@@ -1,0 +1,79 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import type { Triple } from "../support/geometry";
+import { readRgbaPng } from "../support/png";
+
+const rp = "packs/yasu_ride_rp";
+const atlas = readRgbaPng(`${rp}/textures/entity/yasu_ride/wardrobe.png`);
+type Face = { uv: [number, number]; uv_size: [number, number] };
+type Cube = {
+  origin: Triple;
+  size: Triple;
+  inflate?: number;
+  uv: Record<string, Face>;
+};
+
+function feet(id: string) {
+  const model = JSON.parse(
+    readFileSync(`${rp}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
+  )["minecraft:geometry"][0];
+  const bones: { name: string; cubes?: Cube[] }[] = model.bones;
+  return ["rightLeg", "leftLeg"].map((name) =>
+    (bones.find((bone) => bone.name === name)?.cubes ?? []).sort(
+      (a, b) => a.origin[1] - b.origin[1] || a.origin[2] - b.origin[2],
+    ),
+  );
+}
+
+function red(cube: Cube, side: string, row = 0) {
+  const face = cube.uv[side];
+  if (!face) throw new Error(`Missing ${side} face`);
+  const [u, v] = face.uv;
+  return atlas.pixels.readUInt8(4 * ((v + row) * atlas.width + u));
+}
+
+it("covers each boot cuff up to six pixels with a dark one-pixel sole", () => {
+  for (const cubes of feet("boots")) {
+    expect(cubes).toHaveLength(2);
+    const [sole, shaft] = cubes as [Cube, Cube];
+    expect(shaft.inflate).toBeGreaterThan(0.35);
+    expect(shaft.origin[1] + shaft.size[1]).toBe(6);
+    expect(sole.size[1] + 2 * (sole.inflate ?? 0)).toBeCloseTo(1);
+    expect(red(sole, "north")).toBe(Math.round(red(shaft, "north") * 0.7));
+  }
+});
+
+it("leaves each sandal open at the toes, between the straps, and at the heel", () => {
+  for (const cubes of feet("sandals")) {
+    expect(cubes).toHaveLength(3);
+    const [sole, front, rear] = cubes as [Cube, Cube, Cube];
+    const grow = sole.inflate ?? 0;
+    const width = sole.size[0] + 2 * grow;
+    expect(width).toBeGreaterThan(4.7);
+    expect(sole.size[1] + 2 * grow).toBeCloseTo(1);
+    for (const strap of [front, rear]) {
+      expect(strap.size[0] + 2 * (strap.inflate ?? 0)).toBeCloseTo(width);
+      expect(strap.size[2] + 2 * (strap.inflate ?? 0)).toBeCloseTo(1);
+    }
+    expect(front.origin[2]).toBeGreaterThan(sole.origin[2] - grow);
+    expect(front.origin[2] + front.size[2]).toBeLessThan(rear.origin[2]);
+    expect(rear.origin[2] + rear.size[2]).toBeLessThan(
+      sole.origin[2] + sole.size[2] + grow,
+    );
+  }
+});
+
+it("gives each three-pixel sneaker a light sole and a dark stripe on both sides", () => {
+  for (const cubes of feet("sneakers")) {
+    expect(cubes).toHaveLength(2);
+    const [sole, upper] = cubes as [Cube, Cube];
+    expect(upper.inflate).toBeGreaterThan(0.35);
+    expect(upper.origin[1] + upper.size[1]).toBe(3);
+    const base = red(upper, "north");
+    expect(red(sole, "north")).toBe(Math.round(base * 0.8 + 255 * 0.2));
+    for (const side of ["east", "west"]) {
+      expect(red(upper, side)).toBe(base);
+      expect(red(upper, side, 1)).toBe(Math.round(base * 0.7));
+    }
+  }
+});
