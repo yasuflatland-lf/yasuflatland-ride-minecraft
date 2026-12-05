@@ -9,17 +9,13 @@ stands on y 0; a hanging item also starts on y 0, and its slot's height lifts it
 0102). The 512 x 512 atlas preserves the swatches in cell 0 and reserves per-item cells
 with edge-extension gutters; gear_atlas defines the layout (ADR 0247). --check compares parsed JSON
 and decoded pixels so whitespace and PNG compression do not affect freshness. It also writes the
-Behavior Pack decor blocks, the items, and the complete
-item_texture.json from tools/item_texture_base.json and the gear spec; the decor block's face,
+Behavior Pack decor blocks and items. The decor block's face,
 height, and spot states are described next to FACE_ROTATION. It also writes the pair blocks and
 their geometry, which draw the two items of a shelf board or of the table in one block (PAIRS,
 ADR 0108), the wall cabinet's compartment
 block, a pair block that also holds the ceiling up and shows its items only while its door is
 open (ADR 0114), and the fridge's compartment block, which shows its items the same way (ADR
 0123).
-The icon entry of the camping gear box (BOX) comes first in the generated part of
-item_texture.json; its item JSON and icon are written elsewhere (ADR 0093), and
-tools/gen_item_catalog.py lists it in the creative group.
 A gear shape may use cubes turned about a single axis (a `pivot` and a `rotation` on the cube; ADR
 0169): cube_tilt.bounds() and the pair blocks follow the turn. Registered assemblies allow yaw plus local pitch, without roll
 (ADR 0247).
@@ -37,6 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool, load_tool_in
 
 texture_io = load_tool("texture_io")
+item_doc = load_tool("item_doc")
 gear_model = load_tool("gear_model")
 gear_registry = load_tool("gear_registry")
 gear_atlas = load_tool("gear_atlas")
@@ -52,7 +49,6 @@ face_cull = load_tool("face_cull")
 LAID_TAG = "tag:yasu_ride:laid"
 
 SPEC = Path(__file__).resolve().parent / "camping_gear.json"
-ITEM_TEXTURE_BASE = Path(__file__).resolve().parent / "item_texture_base.json"
 TERRAIN_TEXTURE_BASE = Path(__file__).resolve().parent / "terrain_texture_base.json"
 MODELS = "models/blocks/yasu_ride"
 ATLAS_TEXTURE = "textures/blocks/yasu_ride/camping_gear"
@@ -60,7 +56,6 @@ ATLAS = f"{ATLAS_TEXTURE}.png"
 TERRAIN = "textures/terrain_texture.json"
 BLOCKS = "blocks/yasu_ride"
 ITEMS = "items/yasu_ride"
-ITEM_TEXTURES = "textures/item_texture.json"
 ATLAS_KEY = "yasu_ride_camping_gear"
 # Decor block states (ADR 0093). The rotation turns the gear model into the camper model's frame:
 # model -z to the camper's front. In a block frame, rotation 0 faces model -z north and +90 turns
@@ -143,10 +138,6 @@ MAX_STATE_VALUES = 16
 # than 1 value"), so a pair whose ends share one height, the table, has no HEIGHT_STATE and its
 # permutations lift it by that height (ADR 0108).
 MIN_STATE_VALUES = 2
-# The box a player gets with their first camper (ADR 0093). Its icon entry comes first in the
-# generated part of item_texture.json; tools/gen_item_catalog.py makes it the creative group's
-# icon and first item.
-BOX = "camping_gear_box"
 CELL_PX = 16
 DRAWER_IDS = load_tool("camper_drawer_items").DRAWER_IDS
 COUNTER_HEIGHT = 14
@@ -592,30 +583,7 @@ DOOR_BOXES = {
 
 def gear_item(item):
     gid = item["id"]
-    return {
-        "format_version": "1.21.80",
-        "minecraft:item": {
-            "description": {"identifier": f"yasu_ride:{gid}", "menu_category": {"category": "items"}},
-            "components": {
-                "minecraft:icon": f"yasu_ride_{gid}",
-                "minecraft:max_stack_size": 64,
-                "minecraft:display_name": {"value": f"item.yasu_ride:{gid}.name"},
-            },
-        },
-    }
-
-
-def item_textures(base: dict, spec: list[dict]) -> dict:
-    """Append the box and gear in spec order to the base entries (ADR 0093)."""
-    owned = [BOX] + [item["id"] for item in spec]
-    data = dict(base["texture_data"])
-    for i in owned:
-        data[f"yasu_ride_{i}"] = {"textures": f"textures/items/yasu_ride/{i}"}
-    return {
-        "resource_pack_name": base["resource_pack_name"],
-        "texture_name": base["texture_name"],
-        "texture_data": data,
-    }
+    return item_doc.item_document(f"yasu_ride:{gid}", icon=f"yasu_ride_{gid}", max_stack_size=64)
 
 
 def write_geometries(out, geometries, blocks):
@@ -662,7 +630,6 @@ def main():
     for kind in PAIRS:
         blocks[bp / BLOCKS / f"{kind}_decor_pair.block.json"] = pair_block(kind, spec)
     blocks[bp / BLOCKS / "drawers_decor_pair.block.json"] = drawers_block(spec)
-    documents[rp / ITEM_TEXTURES] = item_textures(json.loads(ITEM_TEXTURE_BASE.read_text()), spec)
     atlas = rp / ATLAS
     out = texture_io.Outputs(args.check, report_writes=True)
 
