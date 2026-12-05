@@ -6,10 +6,10 @@ FACE_PATTERNS = WIG_SHELL_PATTERNS
 
 
 def bones(face: Face) -> list[dict]:
-    pivot = [0, 29.25, 5.875]
-    tie = cube(lambda _shade: face("dark"), [-1, pivot[1] - 1, pivot[2] - 1], [2, 2, 2])
-    tail = cube(face, [-1.5, pivot[1] - 9, 5], [3, 9, 3])
-    tail.update(pivot=pivot, rotation=[20, 0, 0])
+    root = [0, 29.25, 5.875]
+    tie = cube(lambda _shade: face("dark"), [n - 1 for n in root], [2, 2, 2])
+    tail = cube(face, [-1.5, root[1] - 9, 5], [3, 9, 3])
+    tail.update(pivot=root, rotation=[20, 0, 0])
     return wig(face, tie, tail)
 
 

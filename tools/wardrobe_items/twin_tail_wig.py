@@ -8,10 +8,10 @@ FACE_PATTERNS = WIG_SHELL_PATTERNS
 def bones(face: Face) -> list[dict]:
     parts = []
     for side in (-1, 1):
-        root_x = side * 5.25
-        tie = cube(lambda _shade: face("dark"), [root_x - 0.75, 27.75, 3], [1.5, 1.5, 1.5])
-        tail = cube(face, [side * 6.5 - 1.5, 18.5, 2.25], [3, 10, 3])
-        tail.update(pivot=[root_x, 28.5, 3.75], rotation=[0, 0, -side * 12])
+        root = [side * 5.25, 28.5, 3.75]
+        tie = cube(lambda _shade: face("dark"), [n - 0.75 for n in root], [1.5, 1.5, 1.5])
+        tail = cube(face, [side * 6.5 - 1.5, root[1] - 10, root[2] - 1.5], [3, 10, 3])
+        tail.update(pivot=root, rotation=[0, 0, -side * 12])
         parts.extend((tie, tail))
     return wig(face, *parts)
 

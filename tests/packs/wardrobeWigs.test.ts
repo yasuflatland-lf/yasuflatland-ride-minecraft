@@ -74,13 +74,13 @@ it("ties mirrored twin tails outside the inflated shell and tilts them outward",
 it("ties the ponytail two thirds up the back of the head and tilts it away from the neck", () => {
   const { head, shell, parts } = wigHead("ponytail_wig");
   const back = Math.max(...turnedCorners(head, shell).map(([, , z]) => z));
+  const tieHeight = shell.origin[1] + (shell.size[1] * 2) / 3;
   const tails = parts.filter((part) => part.size[1] === 9);
   expect({
     count: parts.length,
     tails: tails.map((tail) => {
       const [rx, ry, rz] = tail.rotation ?? [0, 0, 0];
       const [px, py, pz] = defined(tail.pivot, "tail pivot");
-      const tieHeight = shell.origin[1] + (shell.size[1] * 2) / 3;
       return {
         size: tail.size,
         tiltedBack: rx >= 15 && rx <= 25 && ry === 0 && rz === 0,
