@@ -16,6 +16,16 @@ import math
 _EPS = 1e-9
 
 
+def game_rotate(point, pivot, rotation):
+    """Turn a point the way the game turns a cube: x and z the other way from render_preview.py's
+    rotate(), as its game_turn() does (ADR 0051, 0058)."""
+    x, y, z = (point[i] - pivot[i] for i in range(3))
+    rx, _, rz = (math.radians(a) for a in rotation)
+    y, z = y * math.cos(rx) + z * math.sin(rx), -y * math.sin(rx) + z * math.cos(rx)
+    x, y = x * math.cos(rz) + y * math.sin(rz), -x * math.sin(rz) + y * math.cos(rz)
+    return (x + pivot[0], y + pivot[1], z + pivot[2])
+
+
 def _rx(degrees):
     s, c = math.sin(math.radians(degrees)), math.cos(math.radians(degrees))
     return [[1, 0, 0], [0, c, -s], [0, s, c]]
