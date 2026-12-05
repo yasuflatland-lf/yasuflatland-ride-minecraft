@@ -56,8 +56,12 @@ BACK_PIVOT = (0, SEAT_TOP, 3.5)
 BACK_RECLINE = -12
 
 
+def face(color):
+    return geo_doc.swatch_face(SLOTS, SWATCH, color)
+
+
 def box(x0, y0, z0, x1, y1, z1, color, pivot=None, rotation=None):
-    return panels.panel(x0, y0, z0, x1, y1, z1, geo_doc.swatch_face(SLOTS, SWATCH, color), pivot, rotation)
+    return panels.panel(x0, y0, z0, x1, y1, z1, face(color), pivot, rotation)
 
 
 def mirrored(x0, x1, *rest, **kw):
@@ -133,7 +137,7 @@ def validate(parts):
         errors.append(f"y spans {min(ys):.2f}..{max(ys):.2f}, outside 0..{MAX_HEIGHT}")
     if min(zs) < -MAX_HALF_DEPTH or max(zs) > MAX_HALF_DEPTH:
         errors.append(f"z spans {min(zs):.2f}..{max(zs):.2f}, outside +-{MAX_HALF_DEPTH}")
-    canvas = next(c for c in parts if c.get("rotation") and c["uv"]["north"] == geo_doc.swatch_face(SLOTS, SWATCH, "canvas"))
+    canvas = next(c for c in parts if c.get("rotation") and c["uv"]["north"] == face("canvas"))
     top = cube_tilt.game_rotate((0, canvas["origin"][1] + canvas["size"][1], canvas["origin"][2]), canvas["pivot"], canvas["rotation"])
     base = cube_tilt.game_rotate((0, canvas["origin"][1], canvas["origin"][2]), canvas["pivot"], canvas["rotation"])
     if top[2] <= base[2]:

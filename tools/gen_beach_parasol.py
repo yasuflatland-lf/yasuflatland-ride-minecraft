@@ -150,11 +150,10 @@ def geometry():
     hub = panels.disc(1.5, 48, 49.3, face("steel"), bars=8, center=(0, CANOPY_Z))
     hub.append(beam((0, 49, CANOPY_Z), (0, 64.8, CANOPY_Z), 0.7, "steel"))
     bones.append(bone("hub", "canopy", hub))
-    return geo_doc.rounded({"format_version": "1.12.0", "minecraft:geometry": [{
-        "description": {"identifier": "geometry.yasu_ride.beach_parasol", "texture_width": ATLAS_WIDTH,
-                        "texture_height": ATLAS_HEIGHT, "visible_bounds_width": 8,
-                        "visible_bounds_height": 5, "visible_bounds_offset": [0, 2.5, -2.5]},
-        "bones": bones}]})
+    return geo_doc.geometry_doc(
+        "geometry.yasu_ride.beach_parasol", texture_width=ATLAS_WIDTH, texture_height=ATLAS_HEIGHT, bones=bones,
+        visible_bounds_width=8, visible_bounds_height=5, visible_bounds_offset=(0, 2.5, -2.5),
+    )
 
 
 def validate(bones):
