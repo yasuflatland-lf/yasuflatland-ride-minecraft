@@ -17,6 +17,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
+geo_doc = load_tool("geo_doc")
 texture_io = load_tool("texture_io")
 tent = load_tool("gen_tent")
 cube_tilt = load_tool("cube_tilt")
@@ -145,7 +146,7 @@ class Dims:
         # Export the ground-contact corner for mount consumers without duplicating the rotation.
         if self.ladder_foot is None:
             x, _, z = self.ladder_pivot
-            foot = tent.game_rotate((x, self.ladder_bottom, z), self.ladder_pivot, (0, 0, self.ladder_tilt))
+            foot = cube_tilt.game_rotate((x, self.ladder_bottom, z), self.ladder_pivot, (0, 0, self.ladder_tilt))
             object.__setattr__(self, "ladder_foot", (foot[0], foot[1]+self.shell_lift, foot[2]))
 
 
@@ -507,7 +508,7 @@ def geometry():
     geometries = []
     for suv in (False, True):
         d = SUV_DIMS if suv else GROUND_DIMS
-        bones = tent.rounded(parts(suv=suv))
+        bones = geo_doc.rounded(parts(suv=suv))
         cubes = [c for bone in bones for c in bone.get("cubes", [])]
         cube_tilt.assert_axes(cubes, {})
         for bone in bones:

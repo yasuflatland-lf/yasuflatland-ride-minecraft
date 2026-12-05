@@ -1,0 +1,65 @@
+[
+  {
+    "id": "long_hair_wig",
+    "slot": "head",
+    "name_en": "Long-Hair Wig",
+    "name_ja": "\u30ed\u30f3\u30b0\u30d8\u30a2\u306e\u304b\u3064\u3089",
+    "color": "#4A2E1E"
+  },
+  {
+    "id": "twin_tail_wig",
+    "slot": "head",
+    "name_en": "Twin-Tail Wig",
+    "name_ja": "\u30c4\u30a4\u30f3\u30c6\u30fc\u30eb\u306e\u304b\u3064\u3089",
+    "color": "#1F1A17"
+  },
+  {
+    "id": "ponytail_wig",
+    "slot": "head",
+    "name_en": "Ponytail Wig",
+    "name_ja": "\u30dd\u30cb\u30fc\u30c6\u30fc\u30eb\u306e\u304b\u3064\u3089",
+    "color": "#8A5A2B"
+  },
+  {
+    "id": "t_shirt",
+    "slot": "chest",
+    "name_en": "T-Shirt",
+    "name_ja": "T\u30b7\u30e3\u30c4",
+    "color": "#3C8DD6"
+  },
+  {
+    "id": "trousers",
+    "slot": "legs",
+    "name_en": "Trousers",
+    "name_ja": "\u30ba\u30dc\u30f3",
+    "color": "#2F4A7A"
+  },
+  {
+    "id": "shorts",
+    "slot": "legs",
+    "name_en": "Shorts",
+    "name_ja": "\u30b7\u30e7\u30fc\u30c8\u30d1\u30f3\u30c4",
+    "color": "#B9A27A"
+  },
+  {
+    "id": "boots",
+    "slot": "feet",
+    "name_en": "Boots",
+    "name_ja": "\u30d6\u30fc\u30c4",
+    "color": "#5A3A22"
+  },
+  {
+    "id": "sandals",
+    "slot": "feet",
+    "name_en": "Sandals",
+    "name_ja": "\u30b5\u30f3\u30c0\u30eb",
+    "color": "#C69C6D"
+  },
+  {
+    "id": "sneakers",
+    "slot": "feet",
+    "name_en": "Sneakers",
+    "name_ja": "\u904b\u52d5\u9774",
+    "color": "#E8E8E8"
+  }
+]

@@ -117,10 +117,6 @@ def box(lo, hi, swatch=None):
     return panels.panel(*lo, *hi, swatch or face())
 
 
-def r4(value):
-    return round(value, 4)
-
-
 def tube(start, end, width, assembly, swatch=None):
     """Eight-sided tube, aligned along the measured axis without square corners."""
     dx, dy, dz = [end[i] - start[i] for i in range(3)]
@@ -141,7 +137,7 @@ def tube(start, end, width, assembly, swatch=None):
         # platforms do not make the generated geometry stale.
         cube["size"] = [round(value, 10) for value in cube["size"]]
         for key in ("origin", "pivot"):
-            cube[key] = [r4(cube[key][i] + start[i]) for i in range(3)]
+            cube[key] = [panels.r4(cube[key][i] + start[i]) for i in range(3)]
         cubes.append(cube)
     return cubes
 

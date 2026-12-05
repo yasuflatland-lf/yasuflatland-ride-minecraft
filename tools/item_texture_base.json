@@ -103,12 +103,6 @@
     },
     "yasu_ride_washstand": {
       "textures": "textures/items/yasu_ride/washstand_item"
-    },
-    "yasu_ride_long_hair_wig": {
-      "textures": "textures/items/yasu_ride/long_hair_wig"
-    },
-    "yasu_ride_t_shirt": {
-      "textures": "textures/items/yasu_ride/t_shirt"
     }
   }
 }
