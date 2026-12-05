@@ -1,4 +1,5 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { readAttachables } from "./attachables";
@@ -6,7 +7,7 @@ import { readAttachables } from "./attachables";
 it("reads only attachables, normalizes optional bindings and extracts conditional controller names", ({
   onTestFinished,
 }) => {
-  const pack = mkdtempSync(join(process.cwd(), ".attachables-"));
+  const pack = mkdtempSync(join(tmpdir(), "attachables-"));
   onTestFinished(() => rmSync(pack, { recursive: true, force: true }));
   expect(readAttachables(pack)).toEqual([]);
   const dir = join(pack, "attachables", "sample");
