@@ -146,9 +146,6 @@ it.each([
   { id: "trousers", y: 0, height: 12 },
   { id: "shorts", y: 7, height: 5 },
 ])("generates the $id legs and dark waistband", ({ id, y, height }) => {
-  const document = JSON.parse(
-    readFileSync(`${RP}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
-  );
   type Cube = {
     origin: number[];
     size: number[];
@@ -156,6 +153,9 @@ it.each([
     uv: Record<string, unknown>;
   };
   type Bone = { name: string; parent?: string; cubes?: Cube[] };
+  const document = JSON.parse(
+    readFileSync(`${RP}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
+  );
   const bones: Bone[] = document["minecraft:geometry"][0].bones;
   expect(bones.map((bone) => bone.name)).toEqual([
     "root",
@@ -164,32 +164,29 @@ it.each([
     "rightLeg",
     "leftLeg",
   ]);
-  expect(bones.find((bone) => bone.name === "body")?.parent).toBe("waist");
-  const legs = ["rightLeg", "leftLeg"].map((name) => {
+  const onlyCube = (name: string, parent: string) => {
     const bone = bones.find((candidate) => candidate.name === name);
-    expect(bone?.parent).toBe("root");
+    expect(bone?.parent).toBe(parent);
     expect(bone?.cubes).toHaveLength(1);
-    const cube = bone?.cubes?.[0] as Cube;
-    expect(cube.origin[1]).toBe(y);
-    expect(cube.size[1]).toBe(height);
-    expect(cube.inflate).toBeGreaterThan(0.25);
-    expect(cube.inflate).toBeLessThan(0.45);
-    return cube;
-  });
-  const body = bones.find((bone) => bone.name === "body");
-  expect(body?.cubes).toHaveLength(1);
-  const waistband = body?.cubes?.[0] as Cube;
+    return bone?.cubes?.[0] as Cube;
+  };
+  const legs = ["rightLeg", "leftLeg"].map((name) => onlyCube(name, "root"));
+  for (const leg of legs) {
+    expect(leg.origin[1]).toBe(y);
+    expect(leg.size[1]).toBe(height);
+    expect(leg.inflate).toBeGreaterThan(0.25);
+    expect(leg.inflate).toBeLessThan(0.45);
+  }
+  const waistband = onlyCube("body", "waist");
   expect(waistband.origin[1]).toBe(12);
   expect(waistband.size[1]).toBe(1.5);
-  expect(Object.keys(waistband.uv).sort()).toEqual([
-    "down",
-    "east",
-    "north",
-    "south",
-    "up",
-    "west",
-  ]);
-  for (const side of Object.values(waistband.uv)) {
-    expect(side).toEqual(legs[0]?.uv.east);
-  }
+  const dark = legs[0]?.uv.east;
+  expect(waistband.uv).toEqual({
+    north: dark,
+    south: dark,
+    east: dark,
+    west: dark,
+    up: dark,
+    down: dark,
+  });
 });
