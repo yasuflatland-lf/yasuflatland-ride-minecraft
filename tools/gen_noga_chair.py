@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
+geo_doc = load_tool("geo_doc")
 texture_io = load_tool("texture_io")
 
 panels = load_tool("panels")
@@ -43,8 +44,7 @@ ASSEMBLIES = {"back_sling": {"owner": "noga_chair", "cubes": 33},
 
 
 def face(color):
-    i = SLOTS.index(color)
-    return {"uv": [SWATCH * (i % SWATCH), SWATCH * (i // SWATCH)], "uv_size": [SWATCH, SWATCH]}
+    return geo_doc.swatch_face(SLOTS, SWATCH, color)
 
 
 def box(x0, y0, z0, x1, y1, z1, color, pivot=None, rotation=None):
