@@ -1,0 +1,27 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:attachable": {
+    "description": {
+      "identifier": "yasu_ride:t_shirt.player",
+      "item": {
+        "yasu_ride:t_shirt": "query.owner_identifier == 'minecraft:player'"
+      },
+      "materials": {
+        "default": "armor",
+        "enchanted": "armor_enchanted"
+      },
+      "textures": {
+        "default": "textures/entity/yasu_ride/t_shirt",
+        "enchanted": "textures/misc/enchanted_actor_glint"
+      },
+      "geometry": { "default": "geometry.yasu_ride.t_shirt" },
+      "scripts": {
+        "parent_setup": "variable.chest_layer_visible = 0.0;",
+        "pre_animation": ["v.hide = c.owning_entity->q.is_invisible;"],
+        "animate": ["offset"]
+      },
+      "animations": { "offset": "animation.armor.chestplate.offset" },
+      "render_controllers": ["controller.render.yasu_ride.wardrobe"]
+    }
+  }
+}
