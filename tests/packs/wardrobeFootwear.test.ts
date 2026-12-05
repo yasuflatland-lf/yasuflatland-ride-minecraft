@@ -29,6 +29,11 @@ function extent(cube: Cube, axis: 0 | 1 | 2) {
   return cube.size[axis] + 2 * (cube.inflate ?? 0);
 }
 
+function outerX(cube: Cube): [number, number] {
+  const grow = cube.inflate ?? 0;
+  return [cube.origin[0] - grow, cube.origin[0] + cube.size[0] + grow];
+}
+
 function red(cube: Cube, side: string, row = 0) {
   const face = cube.uv[side];
   if (!face) throw new Error(`Missing ${side} face`);
@@ -47,8 +52,12 @@ it("covers each boot cuff up to six pixels with a dark one-pixel sole", () => {
   }
 });
 
-it("leaves each sandal open at the toes, between the straps, and at the heel", () => {
-  for (const cubes of feet("sandals")) {
+it("extends each sandal strap past the cuff and leaves the toes, gap, and heel open", () => {
+  const trousers = feet("trousers");
+  for (const [leg, cubes] of feet("sandals").entries()) {
+    const cuff = trousers[leg]?.[0];
+    if (!cuff) throw new Error("Missing trouser cuff");
+    const [cuffMin, cuffMax] = outerX(cuff);
     expect(cubes).toHaveLength(3);
     const [sole, front, rear] = cubes as [Cube, Cube, Cube];
     const grow = sole.inflate ?? 0;
@@ -56,7 +65,9 @@ it("leaves each sandal open at the toes, between the straps, and at the heel", (
     expect(width).toBeGreaterThan(4.7);
     expect(extent(sole, 1)).toBeCloseTo(1);
     for (const strap of [front, rear]) {
-      expect(extent(strap, 0)).toBeCloseTo(width);
+      const [strapMin, strapMax] = outerX(strap);
+      expect(strapMin).toBeLessThanOrEqual(cuffMin - 0.25);
+      expect(strapMax).toBeGreaterThanOrEqual(cuffMax + 0.25);
       expect(extent(strap, 2)).toBeCloseTo(1);
     }
     expect(front.origin[2]).toBeGreaterThan(sole.origin[2] - grow);

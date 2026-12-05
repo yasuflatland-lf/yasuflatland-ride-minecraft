@@ -2,6 +2,9 @@
 
 from wardrobe_model import Face, bone, cube
 
+# The trouser cuff inflates by 0.35 px, leaving 0.30 px of strap visible per side.
+STRAP_OVERHANG = 0.65
+
 
 def bones(face: Face) -> list[dict]:
     result = [bone("root")]
@@ -11,7 +14,7 @@ def bones(face: Face) -> list[dict]:
         straps = []
         for z in (-1.5, 0.5):
             # The strap rests on the inflated sole, so its bottom face would z-fight.
-            strap = cube(face, [x - 0.4, 0.6, z], [4.8, 1, 1])
+            strap = cube(face, [x - STRAP_OVERHANG, 0.6, z], [4 + 2 * STRAP_OVERHANG, 1, 1])
             del strap["uv"]["down"]
             straps.append(strap)
         result.append(bone(name, sole, *straps))
