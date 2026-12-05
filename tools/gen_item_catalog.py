@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 texture_io = load_tool("texture_io")
+wardrobe_spec = load_tool("wardrobe_spec")
 
 SPEC = Path(__file__).resolve().parent / "camping_gear.json"
 CATALOG = "item_catalog/crafting_item_catalog.json"
@@ -54,6 +55,8 @@ GROUPS = [
      "items": ["selection_wand", "paste_rotate", "paste_place", "build_undo", "yasu_ride:blade_switch",
                "yasu_ride:wide_blade_switch", "yasu_ride:road_paver_switch",
                "warp_tool", "warp_block"]},
+    {"name": "wardrobe", "icon": "long_hair_wig",
+     "items": [piece.id for piece in wardrobe_spec.load_pieces()]},
 ]
 
 
