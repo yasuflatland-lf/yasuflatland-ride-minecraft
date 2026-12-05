@@ -171,31 +171,33 @@ function unknownReferences(
     .map((name) => `Unknown ${kind}: ${name}`);
 }
 
-function attachableProblems(
-  a: Attachable,
-  known: typeof attachableReferences,
-): string[] {
+function attachableProblems(attachable: Attachable): string[] {
+  const known = attachableReferences;
   return [
     ...unknownReferences(
       "geometry",
-      Object.values(a.geometry),
+      Object.values(attachable.geometry),
       known.geometries,
     ),
     ...unknownReferences(
       "material",
-      Object.values(a.materials),
+      Object.values(attachable.materials),
       known.materials,
     ),
-    ...unknownReferences("item", Object.keys(a.items), known.items),
-    ...unknownReferences("texture", Object.values(a.textures), known.textures),
+    ...unknownReferences("item", Object.keys(attachable.items), known.items),
+    ...unknownReferences(
+      "texture",
+      Object.values(attachable.textures),
+      known.textures,
+    ),
     ...unknownReferences(
       "render controller",
-      a.renderControllers,
+      attachable.renderControllers,
       known.renderControllers,
     ),
     ...unknownReferences(
       "animation",
-      Object.values(a.animations).filter(
+      Object.values(attachable.animations).filter(
         (name) => !name.startsWith("animation.armor."),
       ),
       known.animations,
@@ -226,7 +228,7 @@ describe("Resource Pack and Behavior Pack references", () => {
   it.each(attachables)(
     "$path resolves every attachable reference",
     (attachable) => {
-      expect(attachableProblems(attachable, attachableReferences)).toEqual([]);
+      expect(attachableProblems(attachable)).toEqual([]);
     },
   );
 
@@ -249,9 +251,7 @@ describe("Resource Pack and Behavior Pack references", () => {
       animations: {},
       ...binding,
     };
-    expect(attachableProblems(fixture, attachableReferences)).toEqual([
-      `Unknown ${kind}: missing`,
-    ]);
+    expect(attachableProblems(fixture)).toEqual([`Unknown ${kind}: missing`]);
   });
 
   it("every client entity names geometry, animations, and render controllers the pack defines", () => {
