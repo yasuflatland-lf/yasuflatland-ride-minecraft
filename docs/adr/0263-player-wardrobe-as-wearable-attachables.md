@@ -29,7 +29,7 @@ The item IDs are `yasu_ride:long_hair_wig`, `yasu_ride:twin_tail_wig`, `yasu_rid
 
 All pieces have enchantability 15, are repairable with `minecraft:netherite_ingot`, are fire resistant when dropped, and stack to one. The render controller uses the enchanted material for the enchantment glint.
 
-Invisible wearers hide their pieces. Each attachable sets `v.hide = c.owning_entity->q.is_invisible` in `pre_animation`, and its render controller draws nothing when the variable is set. The roof tent occupant concealment in 0206 relies on this behavior.
+Invisible wearers hide their pieces. Each attachable sets `v.hide = c.owning_entity->q.is_invisible` in `pre_animation`, and its render controller draws nothing when the variable is set. The pieces must honor the invisibility effect that the roof tent uses to conceal its occupant ([0206](0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md)).
 
 Each wig sets `variable.helmet_layer_visible = 0.0` in `scripts.parent_setup` to hide the wearer's hair layer. The inflate order is: skin hat layer 0.5 < wig; skin jacket and sleeve layers 0.25 < T-shirt; skin pants layer 0.25 < trousers and shorts < boots, sandals, and sneakers.
 
@@ -50,5 +50,6 @@ Use no Script API code or `src/` feature folder. Do not override `player.ce.json
 - The pieces have no armor toughness or knockback resistance because no item component provides them; this limitation is accepted.
 - Wigs hide Persona face pieces like other helmets (MCPE-182762). T-shirt sleeves fit wide arms and overhang slim arms by about one pixel.
 - Only one head piece can be worn at a time, and a wardrobe piece occupies the slot that vanilla armor would use. An invisibility potion also hides the pieces.
+- [0206](0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md) (Consequences) and the [camping gear spec](../specs/camping-gear.md) say invisibility hides armor and the held item. This design relies on the pieces hiding themselves through `v.hide`. The [wardrobe spec's Open issues](../specs/wardrobe.md#open-issues) records the unresolved conflict.
 - Durability loss and Unbreaking without script, following the scooter lean's root roll, and remote viewers observing invisibility through `c.owning_entity` remain unproven until the spike. Revisit this decision if the spike fails.
 - Resource Pack changes require a version bump and a server restart under 0015.

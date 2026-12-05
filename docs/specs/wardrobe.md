@@ -65,3 +65,4 @@
 
 - The spike #2593 has not yet shown on a device that durability loss and Unbreaking work without script, that the pieces follow the scooter lean's root roll, or that remote viewers see an invisible wearer's pieces hidden. The owner's final check in #2602 is pending.
 - T-shirt sleeves are expected to overhang slim arms by about one pixel; device appearance remains to be checked.
+- A device check must confirm whether the roof tent's invisibility effect hides a wearer's custom attachables without `v.hide`. [0206](../adr/0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md) says invisibility hides armor. The approved wardrobe design assumes vanilla keeps worn armor visible on an invisible player.
