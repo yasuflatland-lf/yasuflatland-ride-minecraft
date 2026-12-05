@@ -49,13 +49,14 @@ def item_document(piece: WardrobePiece) -> dict:
 
 def attachable_document(piece: WardrobePiece) -> dict:
     identifier = f"yasu_ride:{piece.id}"
+    slot = piece.slot
     scripts = {}
-    if piece.slot.layer_variable:
-        scripts["parent_setup"] = f"variable.{piece.slot.layer_variable} = 0.0;"
-    pre_animation = ["v.hide = c.owning_entity->q.is_invisible;"]
-    if piece.slot.name == "head":
-        pre_animation.append("v.hide = v.hide || c.is_first_person;")
-    scripts.update(pre_animation=pre_animation, animate=["offset"])
+    if slot.layer_variable:
+        scripts["parent_setup"] = f"variable.{slot.layer_variable} = 0.0;"
+    scripts["pre_animation"] = ["v.hide = c.owning_entity->q.is_invisible;"]
+    if slot.name == "head":
+        scripts["pre_animation"].append("v.hide = v.hide || c.is_first_person;")
+    scripts["animate"] = ["offset"]
     return {
         "format_version": "1.10.0",
         "minecraft:attachable": {"description": {
@@ -68,7 +69,7 @@ def attachable_document(piece: WardrobePiece) -> dict:
             },
             "geometry": {"default": f"geometry.yasu_ride.{piece.id}"},
             "scripts": scripts,
-            "animations": {"offset": OFFSET_ANIMATIONS[piece.slot.name]},
+            "animations": {"offset": OFFSET_ANIMATIONS[slot.name]},
             "render_controllers": [CONTROLLER],
         }},
     }
@@ -106,25 +107,23 @@ def swatch_name(piece_id: str, shade: str) -> str:
     return f"{piece_id}.{shade}"
 
 
-def apply_face_patterns(piece_id, bones, patterns, atlas, block, palette, tiles):
-    if not patterns:
-        return
+def apply_face_patterns(piece_id, bones, patterns, atlas, details, colors, tiles):
     by_name = {bone["name"]: bone for bone in bones}
     for (bone, index, side), rows in patterns.items():
         width, height = len(rows[0]), len(rows)
         name = f"{piece_id}.{bone}.{index}.{side}"
         # Duplicate the edge texels so texture filtering samples the same face at its border.
-        region = block.allocate(name, width + 2, height + 2)
-        tiles[name] = (palette, rows)
+        region = details.allocate(name, width + 2, height + 2)
+        tiles[name] = (colors, rows)
         by_name[bone]["cubes"][index]["uv"][side] = atlas.face(
             region, offset=(1, 1), uv_size=(width, height))
 
 
 def region_pixel(tiles, region, x, y):
-    palette, rows = tiles[region.name]
-    row = rows[min(max(y - 1, 0), region.h - 3)]
-    key = row[min(max(x - 1, 0), region.w - 3)]
-    return palette[key] if key != "." else (*palette["b"][:3], 0)
+    colors, rows = tiles[region.name]
+    row = rows[min(max(y - 1, 0), len(rows) - 1)]
+    key = row[min(max(x - 1, 0), len(row) - 1)]
+    return colors[key] if key != "." else (*colors["b"][:3], 0)
 
 
 def write_wardrobe(out, rp: Path, bp: Path):
