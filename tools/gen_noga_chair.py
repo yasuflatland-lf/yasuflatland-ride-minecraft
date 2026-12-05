@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
+geo_doc = load_tool("geo_doc")
 texture_io = load_tool("texture_io")
 
 panels = load_tool("panels")
@@ -42,13 +43,8 @@ ASSEMBLIES = {"back_sling": {"owner": "noga_chair", "cubes": 33},
                  for kind in ("leg", "frame") for end in ("f", "b") for side in ("l", "r")}}
 
 
-def face(color):
-    i = SLOTS.index(color)
-    return {"uv": [SWATCH * (i % SWATCH), SWATCH * (i // SWATCH)], "uv_size": [SWATCH, SWATCH]}
-
-
 def box(x0, y0, z0, x1, y1, z1, color, pivot=None, rotation=None):
-    return panels.panel(x0, y0, z0, x1, y1, z1, face(color), pivot, rotation)
+    return panels.panel(x0, y0, z0, x1, y1, z1, geo_doc.swatch_face(SLOTS, SWATCH, color), pivot, rotation)
 
 
 def seat_point(t):
@@ -230,12 +226,12 @@ def validate(parts, members):
     assert 25 <= math.degrees(math.atan2(u[0], -u[1])) <= 40
     assert 25 <= math.degrees(math.atan2(v[1], v[0])) <= 40
     sling = members["back_sling"]
-    rim = [c for c in sling if c["uv"]["north"] == face("binding")]
+    rim = [c for c in sling if c["uv"]["north"] == geo_doc.swatch_face(SLOTS, SWATCH, "binding")]
     assert max(p[1] for c in rim for p in corners(c)) == max(p[1] for c in sling for p in corners(c)), "bound rim must be highest"
     for cube in sling:
         points = corners(cube)
         assert sum(points[i][2] for i in (2,3,6,7)) > sum(points[i][2] for i in (0,1,4,5)), "back must lean toward +z"
-    fabric = [c for c in sling if c["uv"]["north"] == face("fabric")]
+    fabric = [c for c in sling if c["uv"]["north"] == geo_doc.swatch_face(SLOTS, SWATCH, "fabric")]
     for name in ("frame_bl", "frame_br"):
         checks = 0
         for t, (x, y, z) in pole_samples(members[name][0]):
@@ -251,7 +247,7 @@ def validate(parts, members):
         start = cube["pivot"]
         angle = math.degrees(math.atan2(abs(end[2]-start[2]), end[1]-start[1]))
         assert 40 <= angle <= 50, f"{name}: side angle {angle}"
-    feet = [c for c in parts if c["uv"]["north"] == face("rubber")]
+    feet = [c for c in parts if c["uv"]["north"] == geo_doc.swatch_face(SLOTS, SWATCH, "rubber")]
     assert len(feet) == 4
     for foot in feet:
         center = top_center(foot)
