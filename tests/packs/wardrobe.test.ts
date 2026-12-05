@@ -141,3 +141,52 @@ it("keeps the openings below the long-hair wig's fringe and chin", () => {
   expect(alpha("down", 4, 0)).toBe(255);
   expect(alpha("down", 4, 7)).toBe(0);
 });
+
+it.each([
+  { id: "trousers", y: 0, height: 12 },
+  { id: "shorts", y: 7, height: 5 },
+])("generates the $id legs and dark waistband", ({ id, y, height }) => {
+  type Cube = {
+    origin: number[];
+    size: number[];
+    inflate: number;
+    uv: Record<string, unknown>;
+  };
+  type Bone = { name: string; parent?: string; cubes?: Cube[] };
+  const document = JSON.parse(
+    readFileSync(`${RP}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
+  );
+  const bones: Bone[] = document["minecraft:geometry"][0].bones;
+  expect(bones.map((bone) => bone.name)).toEqual([
+    "root",
+    "waist",
+    "body",
+    "rightLeg",
+    "leftLeg",
+  ]);
+  const onlyCube = (name: string, parent: string) => {
+    const bone = bones.find((candidate) => candidate.name === name);
+    expect(bone?.parent).toBe(parent);
+    expect(bone?.cubes).toHaveLength(1);
+    return bone?.cubes?.[0] as Cube;
+  };
+  const legs = ["rightLeg", "leftLeg"].map((name) => onlyCube(name, "root"));
+  for (const leg of legs) {
+    expect(leg.origin[1]).toBe(y);
+    expect(leg.size[1]).toBe(height);
+    expect(leg.inflate).toBeGreaterThan(0.25);
+    expect(leg.inflate).toBeLessThan(0.45);
+  }
+  const waistband = onlyCube("body", "waist");
+  expect(waistband.origin[1]).toBe(12);
+  expect(waistband.size[1]).toBe(1.5);
+  const dark = legs[0]?.uv.east;
+  expect(waistband.uv).toEqual({
+    north: dark,
+    south: dark,
+    east: dark,
+    west: dark,
+    up: dark,
+    down: dark,
+  });
+});
