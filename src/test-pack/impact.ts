@@ -298,9 +298,10 @@ export const PACK_STEM_TAGS: Readonly<Record<string, Impact>> = {
   tent_lantern: ["camp"],
   tent_mattress: ["camp"],
   tent_wall: ["camp"],
-  // The wardrobe spike is verified on owner devices.
-  long_hair_wig: "none",
-  t_shirt: "none",
+  long_hair_wig: ["wardrobe"],
+  t_shirt: ["wardrobe"],
+  // Both wearables use the same render controller.
+  wardrobe: ["wardrobe"],
   warp_block: ["warp"],
   warp_tool: ["warp"],
   wide_blade_switch: ["vehicle:bulldozer"],
@@ -474,6 +475,11 @@ const IMPACT_RULES: readonly ImpactRule[] = [
   {
     rule: "block-model",
     test: /^packs\/yasu_ride_rp\/models\/blocks\/(?:yasu_ride\/)?([^/.]+)\./,
+    impact: packStemImpact,
+  },
+  {
+    rule: "wardrobe-assets",
+    test: /^packs\/yasu_ride_rp\/(?:[^/]+\/)+yasu_ride\/(long_hair_wig|t_shirt|wardrobe)\./,
     impact: packStemImpact,
   },
   {

@@ -3,6 +3,7 @@ export const FEATURE_TAGS = [
   "warp",
   "camp",
   "resort",
+  "wardrobe",
   "vehicle",
   "vehicle:booster",
   "vehicle:radar",
