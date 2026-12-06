@@ -37,7 +37,7 @@ it("builds the item texture atlas from unowned base entries followed by the box 
       [
         "-I",
         "-c",
-        "import json, sys; sys.path.insert(0, 'tools'); import gen_camping_gear as g; print(json.dumps(g.item_textures(json.load(open('tools/item_texture_base.json')), json.load(open('tools/camping_gear.json')))))",
+        "import json, sys; sys.path.insert(0, 'tools'); import gen_item_textures as g; print(json.dumps(g.item_textures(json.load(open('tools/item_texture_base.json')), g.owned_icon_ids())))",
       ],
       { encoding: "utf8" },
     ),
