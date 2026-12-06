@@ -25,6 +25,9 @@ from tool_loader import load_tool
 
 import face_cull
 
+panels = load_tool("panels")
+cube_tilt = load_tool("cube_tilt")
+geo_doc = load_tool("geo_doc")
 texture_io = load_tool("texture_io")
 DIMS = load_tool("tent_dims").DIMS
 tent_body = load_tool("tent_body")
@@ -88,42 +91,11 @@ FLAPS = {**tent_entrance.FLAPS, **tent_inner.FLAPS}
 
 
 def face(color):
-    i = SLOTS.index(color)
-    return {"uv": [SWATCH * (i % SWATCH), SWATCH * (i // SWATCH)], "uv_size": [SWATCH, SWATCH]}
+    return geo_doc.swatch_face(SLOTS, SWATCH, color)
 
 
 def box(x0, y0, z0, x1, y1, z1, color, pivot=None, rotation=None):
-    cube = {
-        "origin": [x0, y0, z0],
-        "size": [x1 - x0, y1 - y0, z1 - z0],
-        "uv": {f: face(color) for f in ("north", "south", "east", "west", "up", "down")},
-    }
-    if rotation is not None:
-        cube["pivot"] = list(pivot)
-        cube["rotation"] = list(rotation)
-    return cube
-
-
-def rounded(value):
-    """Drop floating-point noise and normalize negative zero before writing."""
-    if isinstance(value, float):
-        value = round(value, 3) + 0.0
-        return int(value) if value.is_integer() else value
-    if isinstance(value, list):
-        return [rounded(v) for v in value]
-    if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
-    return value
-
-
-def game_rotate(point, pivot, rotation):
-    """Turn a point the way the game turns a cube: x and z the other way from render_preview.py's
-    rotate(), as its game_turn() does (ADR 0051, 0058)."""
-    x, y, z = (point[i] - pivot[i] for i in range(3))
-    rx, _, rz = (math.radians(a) for a in rotation)
-    y, z = y * math.cos(rx) + z * math.sin(rx), -y * math.sin(rx) + z * math.cos(rx)
-    x, y = x * math.cos(rz) + y * math.sin(rz), -x * math.sin(rz) + y * math.cos(rz)
-    return (x + pivot[0], y + pivot[1], z + pivot[2])
+    return panels.panel(x0, y0, z0, x1, y1, z1, face(color), pivot, rotation)
 
 
 def corners(cube):
@@ -132,7 +104,7 @@ def corners(cube):
     if "rotation" in cube:
         # Only x and z turns are modeled; a y turn would make every bounds check silently wrong.
         assert cube["rotation"][1] == 0, cube
-        pts = [game_rotate(p, cube["pivot"], cube["rotation"]) for p in pts]
+        pts = [cube_tilt.game_rotate(p, cube["pivot"], cube["rotation"]) for p in pts]
     return pts
 
 
@@ -154,17 +126,10 @@ def assemble(d=DIMS):
 
 
 def geometry():
-    return rounded({
-        "format_version": "1.12.0",
-        "minecraft:geometry": [{
-            "description": {
-                "identifier": IDENTIFIER, "texture_width": 16, "texture_height": ATLAS_HEIGHT,
-                "visible_bounds_width": 10, "visible_bounds_height": 5,
-                "visible_bounds_offset": [0, 2.5, -4],
-            },
-            "bones": assemble(),
-        }],
-    })
+    return geo_doc.geometry_doc(
+        IDENTIFIER, texture_width=ATLAS_WIDTH, texture_height=ATLAS_HEIGHT, bones=assemble(),
+        visible_bounds_width=10, visible_bounds_height=5, visible_bounds_offset=(0, 2.5, -4),
+    )
 
 
 def validate(parts):
