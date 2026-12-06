@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { readAttachables } from "./attachables";
+import { geometryLabel, readAttachables } from "./attachables";
 
 it("reads only attachables, normalizes optional bindings and extracts conditional controller names", ({
   onTestFinished,
@@ -59,4 +59,31 @@ it("reads only attachables, normalizes optional bindings and extracts conditiona
       ],
     },
   ]);
+});
+
+it("labels geometry with the paths of all attachables that reference it", () => {
+  const wig = {
+    path: "attachables/sample/wig.attachable.json",
+    identifier: "sample:wig",
+    geometry: { default: "geometry.wig", overlay: "geometry.shared" },
+    items: {},
+    textures: {},
+    materials: {},
+    animations: {},
+    renderControllers: [],
+  };
+  const shirt = {
+    ...wig,
+    path: "attachables/sample/shirt.attachable.json",
+    identifier: "sample:shirt",
+    geometry: { default: "geometry.shared" },
+  };
+  const attachables = [wig, shirt];
+  expect(geometryLabel(attachables, "geometry.wig")).toBe(
+    `geometry.wig (used by attachable ${wig.path})`,
+  );
+  expect(geometryLabel(attachables, "geometry.shared")).toBe(
+    `geometry.shared (used by attachable ${wig.path}, ${shirt.path})`,
+  );
+  expect(geometryLabel(attachables, "geometry.unused")).toBe("geometry.unused");
 });

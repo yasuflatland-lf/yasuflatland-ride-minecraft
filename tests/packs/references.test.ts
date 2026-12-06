@@ -143,6 +143,15 @@ const bpItems = jsonFiles(join(BP, "items")).map(
     },
 );
 
+function attachableTextureIndex(files: readonly string[]): Set<string> {
+  return new Set([
+    ...VANILLA_ATTACHABLE_TEXTURES,
+    ...files
+      .filter((path) => path.endsWith(".png"))
+      .map((path) => `textures/${path.slice(0, -4)}`),
+  ]);
+}
+
 const attachables = readAttachables(RP);
 const attachableReferences = {
   geometries,
@@ -153,12 +162,7 @@ const attachableReferences = {
     ...VANILLA_ATTACHABLE_RENDER_CONTROLLERS,
   ]),
   items: new Set(bpItems.map(({ description }) => description.identifier)),
-  textures: new Set([
-    ...VANILLA_ATTACHABLE_TEXTURES,
-    ...packFiles(join(RP, "textures"))
-      .filter((path) => /\.(png|tga)$/.test(path))
-      .map((path) => `textures/${path.slice(0, -4)}`),
-  ]),
+  textures: attachableTextureIndex(packFiles(join(RP, "textures"))),
 };
 
 function unknownReferences(
@@ -223,6 +227,13 @@ describe("Resource Pack and Behavior Pack references", () => {
     expect(clientEntities.length).toBeGreaterThan(0);
     expect(bpEntityIds.length).toBeGreaterThan(0);
     expect(bpItems.length).toBeGreaterThan(0);
+  });
+
+  it("reports a pack attachable texture supplied only as TGA", () => {
+    const textures = attachableTextureIndex(["entity/shirt.tga"]);
+    expect(
+      unknownReferences("texture", ["textures/entity/shirt"], textures),
+    ).toEqual(["Unknown texture: textures/entity/shirt"]);
   });
 
   it.each(attachables)(
