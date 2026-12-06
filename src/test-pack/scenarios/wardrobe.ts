@@ -43,8 +43,10 @@ export async function wardrobeDurability(): Promise<Outcome> {
   );
   const readDurability = (piece: (typeof pieces)[number]) => {
     const equipped = equipment.getEquipment(piece.slot);
-    if (equipped?.typeId === piece.item)
-      return equipped.getComponent("minecraft:durability");
+    if (equipped?.typeId !== piece.item) return;
+    const durability = equipped.getComponent("minecraft:durability");
+    if (durability)
+      return { max: durability.maxDurability, damage: durability.damage };
   };
   const restoreArmor = () => {
     const failed = originalArmor.filter(
@@ -67,10 +69,10 @@ export async function wardrobeDurability(): Promise<Outcome> {
       if (!equipment.setEquipment(slot, new ItemStack(item)))
         return { pass: false, detail: `Could not equip ${item}` };
       const durability = readDurability(piece);
-      if (durability?.maxDurability !== max)
+      if (durability?.max !== max)
         return {
           pass: false,
-          detail: `${item} max durability ${durability?.maxDurability ?? "missing"}, expected ${max}`,
+          detail: `${item} max durability ${durability?.max ?? "missing"}, expected ${max}`,
         };
       piece.initialDamage = durability.damage;
     }
@@ -89,7 +91,7 @@ export async function wardrobeDurability(): Promise<Outcome> {
       applied++;
       await wait(1);
       for (const piece of pieces) {
-        const damage = readDurability(piece)?.damage;
+        const { damage } = readDurability(piece) ?? {};
         if (damage !== undefined && damage > piece.initialDamage)
           return {
             pass: true,
@@ -156,9 +158,8 @@ export function wardrobeLava(a: Arena): Promise<Outcome> {
 
 export async function wardrobeEnchantable(): Promise<Outcome> {
   for (const item of [WIG, SHIRT]) {
-    const enchantable = new ItemStack(item).getComponent(
-      "minecraft:enchantable",
-    );
+    const stack = new ItemStack(item);
+    const enchantable = stack.getComponent("minecraft:enchantable");
     if (!enchantable)
       return { pass: false, detail: `${item} has no enchantable component` };
     for (const name of [
