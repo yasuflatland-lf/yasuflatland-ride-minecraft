@@ -12,7 +12,6 @@ compression do not affect freshness.
 """
 
 import argparse
-import math
 import sys
 from pathlib import Path
 
@@ -20,6 +19,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
+panels = load_tool("panels")
+cube_tilt = load_tool("cube_tilt")
+geo_doc = load_tool("geo_doc")
 texture_io = load_tool("texture_io")
 
 GEOMETRY = "models/entity/yasu_ride/low_chair.geo.json"
@@ -55,20 +57,11 @@ BACK_RECLINE = -12
 
 
 def face(color):
-    i = SLOTS.index(color)
-    return {"uv": [SWATCH * (i % SWATCH), SWATCH * (i // SWATCH)], "uv_size": [SWATCH, SWATCH]}
+    return geo_doc.swatch_face(SLOTS, SWATCH, color)
 
 
 def box(x0, y0, z0, x1, y1, z1, color, pivot=None, rotation=None):
-    cube = {
-        "origin": [x0, y0, z0],
-        "size": [x1 - x0, y1 - y0, z1 - z0],
-        "uv": {f: face(color) for f in ("north", "south", "east", "west", "up", "down")},
-    }
-    if rotation is not None:
-        cube["pivot"] = list(pivot)
-        cube["rotation"] = list(rotation)
-    return cube
+    return panels.panel(x0, y0, z0, x1, y1, z1, face(color), pivot, rotation)
 
 
 def mirrored(x0, x1, *rest, **kw):
@@ -118,50 +111,18 @@ def cubes():
     return parts
 
 
-def rounded(value):
-    """Drop floating-point noise and normalize negative zero before writing."""
-    if isinstance(value, float):
-        value = round(value, 3) + 0.0
-        return int(value) if value.is_integer() else value
-    if isinstance(value, list):
-        return [rounded(v) for v in value]
-    if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
-    return value
-
-
 def geometry():
-    return rounded({
-        "format_version": "1.12.0",
-        "minecraft:geometry": [{
-            "description": {
-                "identifier": IDENTIFIER,
-                "texture_width": ATLAS_SIZE,
-                "texture_height": ATLAS_SIZE,
-                "visible_bounds_width": 2,
-                "visible_bounds_height": 2,
-                "visible_bounds_offset": [0, 0.5, 0],
-            },
-            "bones": [{"name": "root", "pivot": [0, 0, 0], "cubes": cubes()}],
-        }],
-    })
-
-
-def game_rotate(point, pivot, rotation):
-    """Turn a point the way the game turns a cube: x and z the other way from render_preview.py's
-    rotate(), as its game_turn() does (ADR 0051, 0058)."""
-    x, y, z = (point[i] - pivot[i] for i in range(3))
-    rx, _, rz = (math.radians(a) for a in rotation)
-    y, z = y * math.cos(rx) + z * math.sin(rx), -y * math.sin(rx) + z * math.cos(rx)
-    x, y = x * math.cos(rz) + y * math.sin(rz), -x * math.sin(rz) + y * math.cos(rz)
-    return (x + pivot[0], y + pivot[1], z + pivot[2])
+    return geo_doc.geometry_doc(
+        IDENTIFIER, texture_width=ATLAS_SIZE, texture_height=ATLAS_SIZE,
+        bones=[{"name": "root", "pivot": [0, 0, 0], "cubes": cubes()}],
+    )
 
 
 def corners(cube):
     (x, y, z), (w, h, d) = cube["origin"], cube["size"]
     pts = [(x + i * w, y + j * h, z + k * d) for i in (0, 1) for j in (0, 1) for k in (0, 1)]
     if "rotation" in cube:
-        pts = [game_rotate(p, cube["pivot"], cube["rotation"]) for p in pts]
+        pts = [cube_tilt.game_rotate(p, cube["pivot"], cube["rotation"]) for p in pts]
     return pts
 
 
@@ -177,8 +138,8 @@ def validate(parts):
     if min(zs) < -MAX_HALF_DEPTH or max(zs) > MAX_HALF_DEPTH:
         errors.append(f"z spans {min(zs):.2f}..{max(zs):.2f}, outside +-{MAX_HALF_DEPTH}")
     canvas = next(c for c in parts if c.get("rotation") and c["uv"]["north"] == face("canvas"))
-    top = game_rotate((0, canvas["origin"][1] + canvas["size"][1], canvas["origin"][2]), canvas["pivot"], canvas["rotation"])
-    base = game_rotate((0, canvas["origin"][1], canvas["origin"][2]), canvas["pivot"], canvas["rotation"])
+    top = cube_tilt.game_rotate((0, canvas["origin"][1] + canvas["size"][1], canvas["origin"][2]), canvas["pivot"], canvas["rotation"])
+    base = cube_tilt.game_rotate((0, canvas["origin"][1], canvas["origin"][2]), canvas["pivot"], canvas["rotation"])
     if top[2] <= base[2]:
         errors.append("the back leans toward the front (-z); it must recline toward +z")
     if errors:
