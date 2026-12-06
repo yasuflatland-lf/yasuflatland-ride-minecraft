@@ -105,6 +105,11 @@ def fabric_atlas(pieces, modules, palettes):
     for key in sorted(plain_faces, key=lambda k: (-k[3], -k[2], k)):
         piece_id, shade, w, h, hem = key
         rect = space.best_fit(atlas_pack.Size(w + 2, h + 2), atlas_pack.ScoreMode.BEST_SHORT_SIDE)
+        # A crowded atlas shrinks the face's region (the texels stretch) instead of failing.
+        while rect is None and (w > 1 or h > 1):
+            w, h = (w // 2, h) if w >= h else (w, h // 2)
+            w, h = max(w, 1), max(h, 1)
+            rect = space.best_fit(atlas_pack.Size(w + 2, h + 2), atlas_pack.ScoreMode.BEST_SHORT_SIDE)
         if rect is None:
             raise ValueError(f"No wardrobe atlas space for {key}")
         space.place(rect)

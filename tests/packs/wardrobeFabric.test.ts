@@ -216,3 +216,43 @@ print(json.dumps(sizes))
   expect(sizes.length).toBeGreaterThan(0);
   for (const size of sizes.flat()) expect(Number.isInteger(size)).toBe(true);
 });
+
+it("shrinks plain face regions instead of failing when the atlas is crowded", () => {
+  const sizes: number[][] = JSON.parse(
+    execFileSync(
+      "python3",
+      [
+        "-I",
+        "-c",
+        `
+import json, sys
+sys.path.insert(0, 'tools')
+from gen_wardrobe import load_pieces, load_tool_in, palette
+from wardrobe_fabric import fabric_atlas
+pieces = load_pieces()
+modules = {piece.id: load_tool_in('wardrobe_items', piece.id) for piece in pieces}
+palettes = {piece.id: palette(piece.color, getattr(modules[piece.id], 'SHADE_OVERRIDES', {})) for piece in pieces}
+real = modules['trousers'].bones
+class Crowded:
+    SHADE_OVERRIDES = getattr(modules['trousers'], 'SHADE_OVERRIDES', {})
+    @staticmethod
+    def bones(face):
+        bones = real(face)
+        bones[-1]['cubes'] = [
+            {'origin': [0, 0, 0], 'size': [4 + i % 3, 8, 4 + i % 5], 'uv': {s: face('base') for s in ('north', 'south', 'east', 'west', 'up', 'down')}}
+            for i in range(40)
+        ]
+        return bones
+modules['trousers'] = Crowded
+bones, _ = fabric_atlas(pieces, modules, palettes)
+sizes = [cube['uv'][side]['uv_size'] for bone in bones['trousers'] for cube in bone.get('cubes', []) for side in cube['uv']]
+print(json.dumps(sizes))
+`,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+  expect(sizes.length).toBeGreaterThan(0);
+  expect(sizes.some(([w, h]) => (w ?? 0) < 4 || (h ?? 0) < 8)).toBe(true);
+  for (const size of sizes.flat()) expect(size).toBeGreaterThanOrEqual(1);
+});
