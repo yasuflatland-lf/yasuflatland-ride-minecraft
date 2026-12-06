@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { type Bone, worldCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
+import { expectFabricColor } from "../support/wardrobe";
 
 const BP = "packs/yasu_ride_bp";
 const RP = "packs/yasu_ride_rp";
@@ -302,3 +303,39 @@ it.each([
     ]);
   },
 );
+
+it.each([
+  { id: "trousers", dark: [33, 52, 85] },
+  { id: "shorts", dark: [130, 113, 85] },
+])("uses dark fabric on the $id leg sides and waistband", ({ id, dark }) => {
+  const atlas = readRgbaPng(`${RP}/textures/entity/yasu_ride/wardrobe.png`);
+  const bones = readModels(id)[0]?.bones ?? [];
+  for (const bone of bones.filter(
+    ({ name }) => name === "body" || name.endsWith("Leg"),
+  )) {
+    for (const cube of bone.cubes ?? []) {
+      if (!cube.uv || Array.isArray(cube.uv))
+        throw new Error(`Missing ${id} UVs`);
+      const sides =
+        bone.name === "body"
+          ? ["north", "south", "east", "west", "up", "down"]
+          : ["east", "west"];
+      for (const side of sides) {
+        const face = cube.uv[side];
+        if (!face) throw new Error(`Missing ${bone.name} ${side}`);
+        const [x, y] = face.uv;
+        const [w, h] = face.uv_size;
+        for (let row = y; row < y + h; row++) {
+          for (let col = x; col < x + w; col++) {
+            const offset = 4 * (row * atlas.width + col);
+            expectFabricColor(
+              atlas.pixels.subarray(offset, offset + 4),
+              dark,
+              `${bone.name} ${side}`,
+            );
+          }
+        }
+      }
+    }
+  }
+});

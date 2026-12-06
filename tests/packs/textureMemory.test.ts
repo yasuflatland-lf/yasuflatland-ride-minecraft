@@ -16,7 +16,7 @@ const ROOT = join(
   "../../packs/yasu_ride_rp",
 );
 const MIB = 1024 * 1024;
-const ENTITY_TEXTURE_BUDGET_BYTES = 136 * MIB;
+const ENTITY_TEXTURE_BUDGET_BYTES = 144 * MIB;
 // Bedrock supplies these assets unless the pack overrides them.
 const VANILLA_TEXTURES = new Set([
   ...VANILLA_ATTACHABLE_TEXTURES,

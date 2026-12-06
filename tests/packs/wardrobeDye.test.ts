@@ -63,12 +63,12 @@ it("preserves dye, enchantment, trim, and invisibility in the shared wardrobe co
   });
 });
 
-it("normalizes the whole 64x64 wardrobe dye atlas while preserving every alpha value", () => {
+it("normalizes the whole 128x128 wardrobe dye atlas while preserving every alpha value", () => {
   const path = `${RP}/textures/entity/yasu_ride/wardrobe`;
   const atlas = readRgbaPng(`${path}.png`);
   const dyed = readGrayscaleTga(`${path}_dyed.tga`);
   expect([atlas.width, atlas.height, dyed.width, dyed.height]).toEqual([
-    64, 64, 64, 64,
+    128, 128, 128, 128,
   ]);
   expectNormalizedMask(atlas.pixels, dyed.pixels);
 });

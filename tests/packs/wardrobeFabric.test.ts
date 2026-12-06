@@ -7,6 +7,8 @@ import type { Bone } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 import { readGrayscaleTga } from "../support/tga";
 
+import { expectFabricColor } from "../support/wardrobe";
+
 const rp = "packs/yasu_ride_rp";
 const atlasPath = "textures/entity/yasu_ride/wardrobe.png";
 
@@ -15,6 +17,7 @@ const designs: {
   id: string;
   palette: Record<string, number[]>;
   patterns: Record<string, string[]>;
+  shades: Record<string, string>;
 }[] = JSON.parse(
   execFileSync(
     "python3",
@@ -30,7 +33,11 @@ for piece in load_pieces():
     art = load_tool_in('wardrobe_items', piece.id)
     patterns = {f'{bone}.{index}.{side}': rows for (bone, index, side), rows
                 in getattr(art, 'FACE_PATTERNS', {}).items()}
-    designs.append(dict(id=piece.id, patterns=patterns,
+    shades = {f'{bone["name"]}.{index}.{side}': shade
+              for bone in art.bones({'light': 'l', 'base': 'b', 'dark': 'd'}.__getitem__)
+              for index, cube in enumerate(bone.get('cubes', []))
+              for side, shade in cube['uv'].items()}
+    designs.append(dict(id=piece.id, patterns=patterns, shades=shades,
                         palette=palette(piece.color, getattr(art, 'SHADE_OVERRIDES', {}))))
 print(json.dumps(designs))
 `,
@@ -50,21 +57,18 @@ function luminance(rgb: ArrayLike<number>) {
 
 it.each(designs)(
   "preserves the painted colors and cutouts while texturing every $id face",
-  ({ id, palette, patterns }) => {
+  ({ id, palette, patterns, shades }) => {
     const atlas = readRgbaPng(`${rp}/${atlasPath}`);
     const doc = JSON.parse(
       readFileSync(`${rp}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
     );
     const bones: Bone[] = doc["minecraft:geometry"][0].bones;
-    const shades: Record<string, string> = {
-      north: "b",
-      south: "b",
-      east: "d",
-      west: "d",
-      up: "l",
-      down: "d",
-    };
-    expect([atlas.width, atlas.height]).toEqual([64, 64]);
+    const { texture_width, texture_height } =
+      doc["minecraft:geometry"][0].description;
+    expect([texture_width, texture_height]).toEqual([
+      atlas.width,
+      atlas.height,
+    ]);
     for (const bone of bones) {
       for (const [index, cube] of (bone.cubes ?? []).entries()) {
         if (!cube.uv || Array.isArray(cube.uv))
@@ -80,6 +84,21 @@ it.each(designs)(
           const pattern = patterns[face];
           if (pattern)
             expect([w, h], face).toEqual([pattern[0]?.length, pattern.length]);
+          else {
+            const [width, height, depth] = cube.size;
+            const horizontal =
+              side === "east" || side === "west" ? depth : width;
+            const vertical = side === "up" || side === "down" ? depth : height;
+            expect([w, h], face).toEqual([
+              Math.min(4, Math.ceil(horizontal)),
+              Math.min(8, Math.ceil(vertical)),
+            ]);
+            // Even a naturally 1x1 face needs its own gutter outside the swatch rows.
+            const swatchRows = Math.ceil(
+              (designs.length * 3) / (atlas.width / 4),
+            );
+            expect(y, face).toBeGreaterThan(swatchRows * 4);
+          }
           const regions = new Map<
             string,
             { offsets: number[]; colors: Set<number> }
@@ -87,7 +106,7 @@ it.each(designs)(
           for (let v = 0; v < h; v++) {
             for (let u = 0; u < w; u++) {
               const offset = ((y + v) * atlas.width + x + u) * 4;
-              const key = pattern?.[v]?.[u] ?? shades[side];
+              const key = pattern?.[v]?.[u] ?? shades[face];
               if (!key) throw new Error(`Missing face shade for ${face}`);
               expect(atlas.pixels[offset + 3], face).toBe(
                 key === "." ? 0 : 255,
@@ -95,6 +114,11 @@ it.each(designs)(
               if (key === ".") continue;
               const reference = palette[key];
               if (!reference) throw new Error(`Unknown shade ${key}`);
+              expectFabricColor(
+                atlas.pixels.subarray(offset, offset + 4),
+                reference,
+                face,
+              );
               const ratio =
                 luminance(atlas.pixels.subarray(offset, offset + 3)) /
                 luminance(reference);
@@ -125,10 +149,12 @@ it.each(designs)(
               );
             }
             if (offsets.length < 8) continue;
-            expect(colors.size, face).toBeGreaterThanOrEqual(3);
+            // A narrow wig face can sample only three strands, two of which
+            // round to the same RGB in the dark hair palette.
+            const minColors = id.endsWith("_wig") && w < 4 ? 2 : 3;
+            expect(colors.size, face).toBeGreaterThanOrEqual(minColors);
             expect(colors.size, face).toBeLessThanOrEqual(4);
           }
-          expect(w * h, face).toBeGreaterThan(4);
         }
       }
     }
@@ -153,7 +179,7 @@ it("renders identical fabric when Python chooses a different hash seed", () => {
   }
 });
 
-it("keeps the sneaker's light side stripe above its dark sole in the dye mask", () => {
+it("preserves the contrast between the bottom two rows of the sneaker upper in the dye mask", () => {
   const doc = JSON.parse(
     readFileSync(`${rp}/models/entity/yasu_ride/sneakers.geo.json`, "utf8"),
   );
@@ -162,21 +188,25 @@ it("keeps the sneaker's light side stripe above its dark sole in the dye mask", 
     `${rp}/textures/entity/yasu_ride/wardrobe_dyed.tga`,
   );
   for (const bone of bones.filter((b) => b.name.endsWith("Leg"))) {
-    const sides = bone.cubes?.[0]?.uv;
+    const sides = bone.cubes?.at(-1)?.uv;
     if (!sides || Array.isArray(sides)) throw new Error("Missing sneaker UVs");
     for (const side of ["east", "west"]) {
       const face = sides[side];
       if (!face) throw new Error(`Missing sneaker ${side}`);
       const [x, y] = face.uv;
       const at = (u: number, v: number) => 4 * ((y + v) * width + x + u);
-      const stripe = at(2, 2);
-      const leather = at(0, 2);
-      const sole = at(2, 3);
+      const bottom = face.uv_size[1] - 1;
+      const stripe = at(2, bottom - 1);
+      const edge = at(2, bottom);
       expect(pixels.readUInt8(stripe + 3)).toBe(255);
       expect(pixels.readUInt8(stripe)).toBeGreaterThan(
-        pixels.readUInt8(leather) * 1.25,
+        pixels.readUInt8(edge) * 1.25,
       );
-      expect(pixels.readUInt8(sole)).toBeLessThan(pixels.readUInt8(stripe));
+      if (face.uv_size[1] === 4) {
+        expect(pixels.readUInt8(stripe)).toBeGreaterThan(
+          pixels.readUInt8(at(0, bottom - 1)) * 1.25,
+        );
+      }
     }
   }
 });
@@ -217,8 +247,8 @@ print(json.dumps(sizes))
   for (const size of sizes.flat()) expect(Number.isInteger(size)).toBe(true);
 });
 
-it("shrinks plain face regions instead of failing when the atlas is crowded", () => {
-  const sizes: number[][] = JSON.parse(
+it("shrinks crowded plain faces before falling back to their own shade swatch", () => {
+  const faces = JSON.parse(
     execFileSync(
       "python3",
       [
@@ -226,33 +256,24 @@ it("shrinks plain face regions instead of failing when the atlas is crowded", ()
         "-c",
         `
 import json, sys
+from types import SimpleNamespace
 sys.path.insert(0, 'tools')
-from gen_wardrobe import load_pieces, load_tool_in, palette
-from wardrobe_fabric import fabric_atlas
-pieces = load_pieces()
-modules = {piece.id: load_tool_in('wardrobe_items', piece.id) for piece in pieces}
-palettes = {piece.id: palette(piece.color, getattr(modules[piece.id], 'SHADE_OVERRIDES', {})) for piece in pieces}
-real = modules['trousers'].bones
-class Crowded:
-    SHADE_OVERRIDES = getattr(modules['trousers'], 'SHADE_OVERRIDES', {})
-    @staticmethod
-    def bones(face):
-        bones = real(face)
-        bones[-1]['cubes'] = [
-            {'origin': [0, 0, 0], 'size': [4 + i % 3, 8, 4 + i % 5], 'uv': {s: face('base') for s in ('north', 'south', 'east', 'west', 'up', 'down')}}
-            for i in range(40)
-        ]
-        return bones
-modules['trousers'] = Crowded
-bones, _ = fabric_atlas(pieces, modules, palettes)
-sizes = [cube['uv'][side]['uv_size'] for bone in bones['trousers'] for cube in bone.get('cubes', []) for side in cube['uv']]
-print(json.dumps(sizes))
+import wardrobe_fabric
+from gen_wardrobe import load_pieces, palette
+from wardrobe_model import bone, cube
+piece = next(p for p in load_pieces() if p.id == 'trousers')
+art = SimpleNamespace(bones=lambda face: [bone('body', cube(face, [0, 0, 0], [4, 8, 4]))])
+wardrobe_fabric.ATLAS_SIZE = 12
+bones, _ = wardrobe_fabric.fabric_atlas([piece], {piece.id: art}, {piece.id: palette(piece.color, {})})
+print(json.dumps(bones[piece.id][0]['cubes'][0]['uv']))
 `,
       ],
       { encoding: "utf8" },
     ),
   );
-  expect(sizes.length).toBeGreaterThan(0);
-  expect(sizes.some(([w, h]) => (w ?? 0) < 4 || (h ?? 0) < 8)).toBe(true);
-  for (const size of sizes.flat()) expect(size).toBeGreaterThanOrEqual(1);
+  // Below the three swatches there is room for two bordered 4x4 regions.
+  expect(faces.north.uv_size).toEqual([4, 4]);
+  expect(faces.east.uv_size).toEqual([4, 4]);
+  expect(faces.up).toEqual({ uv: [0, 0], uv_size: [1, 1] });
+  expect(faces.down).toEqual({ uv: [8, 0], uv_size: [1, 1] });
 });

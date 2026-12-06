@@ -9,7 +9,8 @@ from tool_loader import load_tool
 atlas_pack = load_tool("atlas_pack")
 swatch_atlas = load_tool("swatch_atlas")
 
-ATLAS_SIZE = 64
+ATLAS_SIZE = 128
+SWATCH_CELL = 4
 SHADE_KEYS = {"light": "l", "base": "b", "dark": "d"}
 
 
@@ -31,11 +32,12 @@ def fabric_tone(piece, x, y, seed, on_hem):
 
 def fabric_atlas(pieces, modules, palettes):
     swatches = [f"{p.id}.{shade}" for p in pieces for shade in SHADE_KEYS]
-    atlas = swatch_atlas.Atlas(swatches, cell=4, inset=1, columns=8,
+    atlas = swatch_atlas.Atlas(swatches, cell=SWATCH_CELL, inset=1, columns=ATLAS_SIZE // SWATCH_CELL,
                                width=ATLAS_SIZE, height=ATLAS_SIZE)
     details = atlas.block("details", 0, atlas.swatch_rows, atlas.width,
                           atlas.height - atlas.swatch_rows)
     space = atlas_pack.FreeSpace(atlas.width, atlas.height)
+    space.place(atlas_pack.Rect(0, 0, atlas.width, atlas.swatch_rows))
     pixels = [[atlas.fill] * atlas.width for _ in range(atlas.height)]
     tones = {
         p.id: {key: [tuple(min(255, round(c * factor)) for c in color[:3]) + (255,)
@@ -64,7 +66,6 @@ def fabric_atlas(pieces, modules, palettes):
     for i, (piece, key) in enumerate((p, k) for p in pieces for k in SHADE_KEYS.values()):
         rect = atlas_pack.Rect(*atlas.grid.origin(i), atlas.grid.cell, atlas.grid.cell)
         swatch_cells[(piece.id, key)] = rect
-        space.place(rect)
         paint(rect, piece, [key * rect.w] * rect.h, False, 0)
 
     bones_by_piece = {}
@@ -98,8 +99,7 @@ def fabric_atlas(pieces, modules, palettes):
                     cap = side in ("up", "down")
                     w = depth if side in ("east", "west") else width
                     h = depth if cap else height
-                    # The remaining atlas space fits four columns by eight rows per plain face.
-                    # Fractional cubes still need whole texels, so round up.
+                    # Keep the original fabric scale on large faces and round fractional cubes up.
                     key = (piece.id, shade, min(ceil(w), 4), min(ceil(h), 8), has_hem and not cap)
                     plain_faces[key].append((cube["uv"], side))
 
