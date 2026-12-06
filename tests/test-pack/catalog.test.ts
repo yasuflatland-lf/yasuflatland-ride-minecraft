@@ -46,13 +46,36 @@ for (const match of registry.matchAll(
 }
 
 describe("scenario catalog", () => {
-  it("marks only the nav map scenarios as arena-free", () => {
+  it("marks the nav map and wardrobe checks that run without an arena", () => {
     expect(
       CATALOG.filter((spec) => spec.needsArena === false).map(
         ({ name }) => name,
       ),
-    ).toEqual(["nav_map_delivery", "nav_map_full_inventory"]);
+    ).toEqual([
+      "nav_map_delivery",
+      "nav_map_full_inventory",
+      "wardrobe_durability",
+      "wardrobe_enchantable",
+    ]);
   });
+
+  it.each([
+    ["wardrobe_durability", true, false, "exclusive"],
+    ["wardrobe_lava", false, true, "lane"],
+    ["wardrobe_enchantable", false, false, "exclusive"],
+  ])(
+    "declares the requirements for %s",
+    (name, needsPlayer, needsArena, isolation) => {
+      expect(CATALOG.find((spec) => spec.name === name)).toMatchObject({
+        file: "wardrobe",
+        features: ["wardrobe"],
+        needsPlayer,
+        needsArena,
+        isolation,
+        vehicles: 0,
+      });
+    },
+  );
 
   it("has unique names with the scenario naming convention", () => {
     const names = CATALOG.map((spec) => spec.name);
