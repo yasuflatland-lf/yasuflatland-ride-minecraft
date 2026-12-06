@@ -14,7 +14,7 @@
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Use wearable items with attachables in these armor slots"; [0047](../adr/0047-rename-to-yasuflatland-ride.md) Decision, "Keep content files flat under `<type>/yasu_ride/<file>` in both packs"
 - Implementation: `packs/yasu_ride_rp` (planned `packs/yasu_ride_rp/attachables/yasu_ride/<id>.attachable.json` and `packs/yasu_ride_rp/models/entity/yasu_ride/<id>.geo.json`); planned wardrobe generator in `tools/` (#2598).
-- Verification: Planned `tests/packs/` coverage for definitions and layout. Device checks for wardrobe rendering and Persona fit are pending.
+- Verification: Planned `tests/packs/` coverage for definitions and layout. The owner checked fit and rendering for the spike wig and T-shirt in #2593. The full wardrobe check is pending in #2602.
 
 ### Attachable bone hierarchy
 
@@ -32,7 +32,7 @@
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "All pieces have enchantability 15"
 - Implementation: `packs/yasu_ride_bp/items/yasu_ride` (planned `packs/yasu_ride_bp/items/yasu_ride/<id>.item.json`); planned wardrobe generator in `tools/` (#2598).
-- Verification: Planned `tests/packs/` item coverage and device checks for durability, enchanting, repair, glint, and fire resistance; these are not verified.
+- Verification: The owner checked durability, enchanting, glint, anvil repair, and lava survival for the spike pieces in #2593. Item coverage for the full wardrobe is planned in `tests/packs/`.
 
 ### Invisible wearers
 
@@ -41,7 +41,7 @@
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Invisible wearers hide their pieces."
 - Implementation: `packs/yasu_ride_rp` (planned `packs/yasu_ride_rp/attachables/yasu_ride/<id>.attachable.json`).
-- Verification: Planned `tests/packs/` coverage and device checks, including remote viewers; rendering is not verified.
+- Verification: In #2593 the spike pieces disappeared for the wearer and a second player. Pack coverage for the full wardrobe is planned in `tests/packs/`.
 
 ### Hair under a wig
 
@@ -50,16 +50,25 @@
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Each wig sets `variable.helmet_layer_visible = 0.0` in `scripts.parent_setup` to hide the wearer's hair layer."
 - Implementation: `packs/yasu_ride_rp` (planned `packs/yasu_ride_rp/attachables/yasu_ride/<id>.attachable.json` and `packs/yasu_ride_rp/models/entity/yasu_ride/<id>.geo.json`).
-- Verification: Planned `tests/packs/` coverage and device checks on Persona and classic skins; rendering is not verified.
+- Verification: The owner confirmed in #2593 that the spike wig hides Persona hair and the classic hat layer. Pack coverage for all wigs is planned in `tests/packs/`.
 
 ### Creative catalog group
 
 - Applies to: Planned wardrobe item acquisition.
-- Rule: The creative catalog group `wardrobe` contains the pieces; there are no recipes or survival acquisition.
+- Rule: Put every piece in one custom group, `wardrobe`, in the `items` category, with `yasu_ride:long_hair_wig` as its icon. Provide no recipes or survival acquisition.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Put the pieces in the creative catalog group `wardrobe`"
 - Implementation: `tools/gen_item_catalog.py` and planned wardrobe generator in `tools/` (#2598).
 - Verification: Planned `tests/packs/` catalog coverage; catalog presentation on devices is not verified.
+
+### Creative catalog order
+
+- Applies to: Every piece in the `wardrobe` group, including new additions.
+- Rule: List wigs, tops, bottoms, then footwear. Insert each new piece at the end of its own kind. The current order is `long_hair_wig`, `twin_tail_wig`, `ponytail_wig`, `t_shirt`, `trousers`, `shorts`, `boots`, `sandals`, `sneakers`.
+- Agreement: Proposed
+- Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "List wigs, tops, bottoms, then footwear"
+- Implementation: `tools/gen_item_catalog.py` preserves the array order from its planned wardrobe input (`tools/wardrobe.json` in #2598).
+- Verification: Planned `tests/packs/` catalog coverage checks that the slots of the generated items are non-decreasing in head, chest, legs, feet order. A separate assertion checks that the generated item IDs appear in exactly the same sequence as in the wardrobe input.
 
 ### No script and no player override
 
@@ -72,6 +81,7 @@
 
 ## Open issues
 
-- The remaining device checks in #2593 cover durability loss and Unbreaking without script, and whether remote viewers see the pieces disappear when the attachable reads the wearer's invisibility through `c.owning_entity`. The owner's final check in #2602 is pending.
+- How easy is it to scroll through an expanded wardrobe group of 30 to 100 pieces on an iPad? See [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md#decision) for when to check and split by slot.
+- Does the wardrobe group expand and collapse on a device with `yasu_ride:long_hair_wig` as its icon? The owner marked all eight spike checks OK in #2593. The spike used `/give` and had no wardrobe catalog group, so those checks did not cover the icon.
 - T-shirt sleeves are expected to overhang slim arms by about one pixel; device appearance remains to be checked.
 - A device check must confirm whether the roof tent's invisibility effect hides a wearer's custom attachables without `v.hide`. [0206](../adr/0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md) says invisibility hides armor. The approved wardrobe design assumes vanilla keeps worn armor visible on an invisible player.
