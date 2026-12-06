@@ -84,5 +84,5 @@ Use no Script API code or `src/` feature folder. Do not override `player.ce.json
 - The owner confirmed in #2593 that the spike pieces lose durability without script and disappear for a second player when the wearer is invisible. The owner's final check of the full wardrobe is pending in #2602.
 - A fully white dye cannot be told apart from no dye, because `variable.is_dyed` compares each channel with 1.0.
 - The dyed texture is grayscale, so painted details such as the T-shirt collar and the sneaker stripe are tinted with the rest of the piece. Keeping a detail uncoloured through a TGA alpha mask (255 tinted, 1 fixed) rests on one community source and is not used.
-- The dyed entity texture is a TGA, which the pack tests index separately from PNG; it adds one 64x64 texture to the budget in [0252](0252-budget-client-entity-texture-memory.md).
+- The dyed entity texture is a TGA, which the pack tests index separately from PNG; the colour atlas and the dyed texture are each 128x128 so that the shaded faces of all pieces fit, which adds 96 KiB to the budget in [0252](0252-budget-client-entity-texture-memory.md). The shared atlas, the dyed texture, and every geometry use the same size.
 - Resource Pack changes require a version bump and a server restart under 0015.
