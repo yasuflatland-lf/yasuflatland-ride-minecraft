@@ -180,3 +180,39 @@ it("keeps the sneaker's light side stripe above its dark sole in the dye mask", 
     }
   }
 });
+
+it("paints plain faces of fractional cubes with whole texels", () => {
+  const sizes: [number, number, number][] = JSON.parse(
+    execFileSync(
+      "python3",
+      [
+        "-I",
+        "-c",
+        `
+import json, sys
+sys.path.insert(0, 'tools')
+from gen_wardrobe import load_pieces, load_tool_in, palette
+from wardrobe_fabric import fabric_atlas
+pieces = load_pieces()
+modules = {piece.id: load_tool_in('wardrobe_items', piece.id) for piece in pieces}
+palettes = {piece.id: palette(piece.color, getattr(modules[piece.id], 'SHADE_OVERRIDES', {})) for piece in pieces}
+real = modules['ponytail_wig'].bones
+class Tied:
+    SHADE_OVERRIDES = getattr(modules['ponytail_wig'], 'SHADE_OVERRIDES', {})
+    @staticmethod
+    def bones(face):
+        bones = real(face)
+        bones[-1]['cubes'][0]['size'] = [1.5, 2.25, 1.5]
+        return bones
+modules['ponytail_wig'] = Tied
+bones, _ = fabric_atlas(pieces, modules, palettes)
+sizes = [cube['uv'][side]['uv_size'] for bone in bones['ponytail_wig'] for cube in bone.get('cubes', []) for side in cube['uv'] if isinstance(cube['uv'][side], dict) and 'uv_size' in cube['uv'][side]]
+print(json.dumps(sizes))
+`,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+  expect(sizes.length).toBeGreaterThan(0);
+  for (const size of sizes.flat()) expect(Number.isInteger(size)).toBe(true);
+});

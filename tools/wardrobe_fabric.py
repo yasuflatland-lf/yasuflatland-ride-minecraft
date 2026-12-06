@@ -1,6 +1,7 @@
 """Paint the shared wardrobe atlas and assign its model face UVs."""
 
 from collections import defaultdict
+from math import ceil
 from zlib import crc32
 
 from tool_loader import load_tool
@@ -96,7 +97,8 @@ def fabric_atlas(pieces, modules, palettes):
                     w = depth if side in ("east", "west") else width
                     h = depth if cap else height
                     # The remaining atlas space fits four columns by eight rows per plain face.
-                    key = (piece.id, shade, min(w, 4), min(h, 8), has_hem and not cap)
+                    # Fractional cubes still need whole texels, so round up.
+                    key = (piece.id, shade, min(ceil(w), 4), min(ceil(h), 8), has_hem and not cap)
                     plain_faces[key].append((cube["uv"], side))
 
     # Pack around the original swatches and cutouts, with one replicated border texel.
