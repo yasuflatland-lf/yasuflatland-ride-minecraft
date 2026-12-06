@@ -60,8 +60,10 @@ def fabric_atlas(pieces, modules, palettes):
                     color = tones[piece.id][key][index]
                 pixels[rect.y + dy][rect.x + dx] = color
 
+    swatch_cells = {}
     for i, (piece, key) in enumerate((p, k) for p in pieces for k in SHADE_KEYS.values()):
         rect = atlas_pack.Rect(*atlas.grid.origin(i), atlas.grid.cell, atlas.grid.cell)
+        swatch_cells[(piece.id, key)] = rect
         space.place(rect)
         paint(rect, piece, [key * rect.w] * rect.h, False, 0)
 
@@ -111,7 +113,11 @@ def fabric_atlas(pieces, modules, palettes):
             w, h = max(w, 1), max(h, 1)
             rect = space.best_fit(atlas_pack.Size(w + 2, h + 2), atlas_pack.ScoreMode.BEST_SHORT_SIDE)
         if rect is None:
-            raise ValueError(f"No wardrobe atlas space for {key}")
+            # No room even for one texel: reuse the piece's flat swatch cell for these faces.
+            cell = swatch_cells[(piece_id, shade)]
+            for uv, side in plain_faces[key]:
+                uv[side] = {"uv": [cell.x, cell.y], "uv_size": [1, 1]}
+            continue
         space.place(rect)
         paint(rect, by_id[piece_id], [shade * w] * h, hem, 1)
         for uv, side in plain_faces[key]:
