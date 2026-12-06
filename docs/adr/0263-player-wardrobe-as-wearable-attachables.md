@@ -14,6 +14,8 @@
 
 Bedrock has no stable API to read or change a player's skin or Persona. `PlayerSkinData` is available only in `@minecraft/server-gametest`, which 0001 forbids. Skin packs must be installed on each device, cannot be served by the BDS, and replace the Persona. Wearable items can draw attachables over the player's existing look. Extra render layers in a player client entity override are another option, but 0238 records an override that rendered Personas as Steve.
 
+In Step 0 of #2593, the owner confirmed on a device that vanilla netherite armor follows both the lounge pose's `waist` rotation and the scooter lean's `root` roll at `l5` and `r5`. This result supports using the vanilla armor geometry as the template for wardrobe pieces.
+
 ## Decision
 
 Use wearable items with attachables in these armor slots:
@@ -33,6 +35,20 @@ Invisible wearers hide their pieces. Each attachable sets `v.hide = c.owning_ent
 
 Each wig sets `variable.helmet_layer_visible = 0.0` in `scripts.parent_setup` to hide the wearer's hair layer. The inflate order is: skin hat layer 0.5 < wig; skin jacket and sleeve layers 0.25 < T-shirt; skin pants layer 0.25 < trousers and shorts < boots, sandals, and sneakers.
 
+Mirror the vanilla `geometry.player.armor.*` hierarchy in Mojang's `bedrock-samples/models/entity/player_armor.json`. The top-level bone is `waist`, with no `root` bone. The following pivots are in model coordinates.
+
+| Bone       | Parent  | Pivot         |
+| ---------- | ------- | ------------- |
+| `waist`    | None    | `[0,12,0]`    |
+| `body`     | `waist` | `[0,24,0]`    |
+| `head`     | `body`  | `[0,24,0]`    |
+| `rightArm` | `body`  | `[-5,22,0]`   |
+| `leftArm`  | `body`  | `[5,22,0]`    |
+| `rightLeg` | `body`  | `[-1.9,12,0]` |
+| `leftLeg`  | `body`  | `[1.9,12,0]`  |
+
+Each standalone geometry declares the ancestors of every bone it uses. Legwear and footwear emit cubeless `waist` and `body` bones for the legs, just as wigs do for the head. Keeping the pivots and cube coordinates preserves the rest pose.
+
 Reuse the vanilla `animation.armor.*.offset` animations, which read `armor_offset` locators, to fit Persona proportions (MCPE-176054). Select the player branch with `query.owner_identifier == 'minecraft:player'`.
 
 Put the pieces in the creative catalog group `wardrobe`, built by `tools/gen_item_catalog.py` (0093). Provide no recipes or survival acquisition.
@@ -51,5 +67,5 @@ Use no Script API code or `src/` feature folder. Do not override `player.ce.json
 - Wigs hide Persona face pieces like other helmets (MCPE-182762). T-shirt sleeves fit wide arms and overhang slim arms by about one pixel.
 - Only one head piece can be worn at a time, and a wardrobe piece occupies the slot that vanilla armor would use. An invisibility potion also hides the pieces.
 - [0206](0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md) (Consequences) and the [camping gear spec](../specs/camping-gear.md) say invisibility hides armor and the held item. This design relies on the pieces hiding themselves through `v.hide`. The [wardrobe spec's Open issues](../specs/wardrobe.md#open-issues) records the unresolved conflict.
-- Durability loss and Unbreaking without script, following the scooter lean's root roll, and remote viewers observing invisibility through `c.owning_entity` remain unproven until the spike. Revisit this decision if the spike fails.
+- Two spike checks remain pending in #2593: whether durability loss and Unbreaking work without script, and whether remote viewers see the pieces disappear when `c.owning_entity` reports an invisible wearer. Revisit this decision if the spike fails.
 - Resource Pack changes require a version bump and a server restart under 0015.

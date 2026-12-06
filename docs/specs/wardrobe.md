@@ -14,7 +14,16 @@
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Use wearable items with attachables in these armor slots"; [0047](../adr/0047-rename-to-yasuflatland-ride.md) Decision, "Keep content files flat under `<type>/yasu_ride/<file>` in both packs"
 - Implementation: `packs/yasu_ride_rp` (planned `packs/yasu_ride_rp/attachables/yasu_ride/<id>.attachable.json` and `packs/yasu_ride_rp/models/entity/yasu_ride/<id>.geo.json`); planned wardrobe generator in `tools/` (#2598).
-- Verification: Planned `tests/packs/` coverage for definitions and layout. Rendering, Persona fit, and poses on devices are not verified.
+- Verification: Planned `tests/packs/` coverage for definitions and layout. Device checks for wardrobe rendering and Persona fit are pending.
+
+### Attachable bone hierarchy
+
+- Applies to: Every wardrobe piece's standalone geometry.
+- Rule: Mirror `geometry.player.armor.*`. The top-level `waist` bone has no parent, and the geometry has no `root` bone. Parent `body` to `waist`, and parent `head`, `rightArm`, `leftArm`, `rightLeg`, and `leftLeg` directly to `body`. Declare each used bone's full parent chain. Wigs, legwear, and footwear include cubeless `waist` and `body` bones. Keep the pivots listed in 0263 and the existing cube coordinates to preserve the rest pose.
+- Agreement: Proposed
+- Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Mirror the vanilla `geometry.player.armor.*` hierarchy"
+- Implementation: Planned wardrobe geometry generator in `tools/` (#2598).
+- Verification: In Step 0 of #2593, the owner confirmed on a device that vanilla netherite armor follows the lounge `waist` rotation and the scooter `root` roll at both `l5` and `r5`. The owner's final check of the wardrobe pieces is pending in #2602.
 
 ### Armor values
 
@@ -59,10 +68,10 @@
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Use no Script API code or `src/` feature folder."
 - Implementation: `tools/` (planned wardrobe generator in #2598); existing player files remain unchanged.
-- Verification: Planned `tests/packs/` coverage and review of changed paths; coexistence with player poses is not verified on devices.
+- Verification: Planned `tests/packs/` coverage and review of changed paths.
 
 ## Open issues
 
-- The spike #2593 has not yet shown on a device that durability loss and Unbreaking work without script, that the pieces follow the scooter lean's root roll, or that remote viewers see an invisible wearer's pieces hidden. The owner's final check in #2602 is pending.
+- The remaining device checks in #2593 cover durability loss and Unbreaking without script, and whether remote viewers see the pieces disappear when the attachable reads the wearer's invisibility through `c.owning_entity`. The owner's final check in #2602 is pending.
 - T-shirt sleeves are expected to overhang slim arms by about one pixel; device appearance remains to be checked.
 - A device check must confirm whether the roof tent's invisibility effect hides a wearer's custom attachables without `v.hide`. [0206](../adr/0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md) says invisibility hides armor. The approved wardrobe design assumes vanilla keeps worn armor visible on an invisible player.
