@@ -1,18 +1,17 @@
-"""Player bone definitions and shared primitives for wearable geometry."""
+"""Vanilla player armor bones and shared primitives for wearable geometry."""
 
 from collections.abc import Callable
 
 Face = Callable[[str], dict]
 
 BONES = {
-    "root": (None, [0, 0, 0]),
-    "waist": ("root", [0, 12, 0]),
+    "waist": (None, [0, 12, 0]),
     "body": ("waist", [0, 24, 0]),
     "head": ("body", [0, 24, 0]),
     "rightArm": ("body", [-5, 22, 0]),
     "leftArm": ("body", [5, 22, 0]),
-    "rightLeg": ("root", [-1.9, 12, 0]),
-    "leftLeg": ("root", [1.9, 12, 0]),
+    "rightLeg": ("body", [-1.9, 12, 0]),
+    "leftLeg": ("body", [1.9, 12, 0]),
 }
 
 FACE_SHADES = {
@@ -52,12 +51,14 @@ def cube(face: Face, origin: list, size: list, *, inflate: float = 0) -> dict:
 
 def wig(face: Face, *extra: dict) -> list[dict]:
     shell = cube(face, [-4, 24, -4], [8, 8, 8], inflate=0.75)
-    return [bone("root"), bone("waist"), bone("body"), bone("head", shell, *extra)]
+    return [bone("waist"), bone("body"), bone("head", shell, *extra)]
 
 
 def legs(face: Face, height: int, *, inflate: float) -> list[dict]:
+    # Standalone models must declare the full parent chain, even for cubeless bones.
     return [
-        bone("root"),
+        bone("waist"),
+        bone("body"),
         bone("rightLeg", cube(face, [-3.9, 0, -2], [4, height, 4], inflate=inflate)),
         bone("leftLeg", cube(face, [-0.1, 0, -2], [4, height, 4], inflate=inflate)),
     ]

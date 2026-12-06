@@ -4,6 +4,15 @@ import { readRgbaPng } from "../support/png";
 
 const BP = "packs/yasu_ride_bp";
 const RP = "packs/yasu_ride_rp";
+const armorParents = new Map([
+  ["waist", undefined],
+  ["body", "waist"],
+  ["head", "body"],
+  ["rightArm", "body"],
+  ["leftArm", "body"],
+  ["rightLeg", "body"],
+  ["leftLeg", "body"],
+]);
 const armor = {
   head: {
     protection: 3,
@@ -107,6 +116,21 @@ it.each(pieces)("generates the $id wearable and its assets", (piece) => {
   expect(geometry["minecraft:geometry"][0].description.identifier).toBe(
     geometryId,
   );
+  for (const model of geometry["minecraft:geometry"]) {
+    const bones: { name: string; parent?: string }[] = model.bones;
+    const names = bones.map(({ name }) => name);
+    expect(names).not.toContain("root");
+    expect(
+      bones
+        .filter(({ parent }) => parent === undefined)
+        .map(({ name }) => name),
+    ).toEqual(["waist"]);
+    for (const { name, parent } of bones) {
+      expect(armorParents.has(name)).toBe(true);
+      expect(parent).toBe(armorParents.get(name));
+      if (parent !== undefined) expect(names).toContain(parent);
+    }
+  }
   const icon = readRgbaPng(`${RP}/textures/items/yasu_ride/${id}.png`);
   expect([icon.width, icon.height]).toEqual([16, 16]);
   for (const corner of [0, 15, 240, 255]) {
