@@ -14,6 +14,8 @@ it("builds the item texture atlas from unowned base entries followed by the box,
     "camping_gear_box",
     ...campingGear.map((item) => item.id),
     ...wardrobe.map((item) => item.id),
+    ...wardrobe.map((item) => `${item.id}_dyed`),
+    "wardrobe_icon",
   ];
   const owned = ids.map((id) => `yasu_ride_${id}`);
   expect(

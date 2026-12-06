@@ -17,6 +17,7 @@ print(json.dumps([asdict(slot) for slot in SLOTS.values()]))
   expect(JSON.parse(slots)).toEqual([
     {
       name: "head",
+      color_slot_index: 0,
       wearable_slot: "slot.armor.head",
       protection: 3,
       max_durability: 407,
@@ -25,6 +26,7 @@ print(json.dumps([asdict(slot) for slot in SLOTS.values()]))
     },
     {
       name: "chest",
+      color_slot_index: 1,
       wearable_slot: "slot.armor.chest",
       protection: 8,
       max_durability: 592,
@@ -33,6 +35,7 @@ print(json.dumps([asdict(slot) for slot in SLOTS.values()]))
     },
     {
       name: "legs",
+      color_slot_index: 2,
       wearable_slot: "slot.armor.legs",
       protection: 6,
       max_durability: 555,
@@ -41,6 +44,7 @@ print(json.dumps([asdict(slot) for slot in SLOTS.values()]))
     },
     {
       name: "feet",
+      color_slot_index: 3,
       wearable_slot: "slot.armor.feet",
       protection: 3,
       max_durability: 481,

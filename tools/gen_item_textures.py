@@ -26,9 +26,10 @@ ITEM_TEXTURES = "textures/item_texture.json"
 
 def owned_icon_ids() -> list[str]:
     gear = json.loads(GEAR_SPEC.read_text())
+    wardrobe = [piece.id for piece in wardrobe_spec.load_pieces()]
     # Later features append their icons at the end so the existing atlas entries keep their order.
     return ["camping_gear_box", *(item["id"] for item in gear),
-            *(piece.id for piece in wardrobe_spec.load_pieces())]
+            *wardrobe, *(f"{piece_id}_dyed" for piece_id in wardrobe), "wardrobe_icon"]
 
 
 def item_textures(base: dict, icon_ids: Sequence[str]) -> dict:

@@ -71,6 +71,11 @@ const versionOverrides = new Map<string, string>([
     `yasu_ride_bp/items/yasu_ride/${id}.item.json`,
     "1.21.120",
   ]),
+  // Slot-specific armor color queries use the 1.21.30 attachable format.
+  ...wardrobePieces.map(({ id }): [string, string] => [
+    `yasu_ride_rp/attachables/yasu_ride/${id}.attachable.json`,
+    "1.21.30",
+  ]),
   // Custom billboard direction requires particle format 1.20.0.
   ["yasu_ride_rp/particles/yasu_build/marker.particle.json", "1.20.0"],
   // ADR 0238 keeps the vanilla player definition at its upstream format.

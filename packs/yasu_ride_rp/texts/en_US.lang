@@ -112,6 +112,7 @@ yasu_ride.hint.noga_chair_hits=Hit %s more to fold up the Noga Chair
 
 yasu_ride:sportsboat_equipment=Sports Boat Equipment
 yasu_ride:wardrobe=Wardrobe
+item.yasu_ride:wardrobe_icon.name=Wardrobe
 item.yasu_ride:sportsboat_equipment_box.name=Sports Boat Equipment Box
 item.yasu_ride:icebreaker_switch.name=Icebreaker Switch
 yasu_ride.lore.sportsboat_equipment=Sports Boat Equipment

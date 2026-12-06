@@ -130,7 +130,13 @@ it.each(pieces)("generates the $id wearable and its assets", (piece) => {
     "minecraft:item": {
       description: { identifier, menu_category: { category: "items" } },
       components: {
-        "minecraft:icon": `yasu_ride_${id}`,
+        "minecraft:icon": {
+          textures: {
+            default: `yasu_ride_${id}`,
+            dyed: `yasu_ride_${id}_dyed`,
+          },
+        },
+        "minecraft:dyeable": {},
         "minecraft:display_name": { value: nameKey },
         "minecraft:max_stack_size": 1,
         "minecraft:wearable": { slot: `slot.armor.${slot}`, protection },
@@ -154,12 +160,20 @@ it.each(pieces)("generates the $id wearable and its assets", (piece) => {
   const attachable = JSON.parse(
     readFileSync(`${RP}/attachables/yasu_ride/${id}.attachable.json`, "utf8"),
   );
+  expect(attachable.format_version).toBe("1.21.30");
+  const slotIndex = { head: 0, chest: 1, legs: 2, feet: 3 }[slot];
   expect(attachable["minecraft:attachable"].description).toEqual({
     identifier: `${identifier}.player`,
     item: { [identifier]: "query.owner_identifier == 'minecraft:player'" },
-    materials: { default: "armor", enchanted: "armor_enchanted" },
+    materials: {
+      default: "armor",
+      dyed: "entity_alphatest_change_color",
+      enchanted: "armor_enchanted",
+      dyed_enchanted: "entity_alphatest_change_color_glint",
+    },
     textures: {
       default: "textures/entity/yasu_ride/wardrobe",
+      dyed: "textures/entity/yasu_ride/wardrobe_dyed",
       enchanted: "textures/misc/enchanted_actor_glint",
     },
     geometry: { default: geometryId },
@@ -168,6 +182,7 @@ it.each(pieces)("generates the $id wearable and its assets", (piece) => {
       pre_animation: [
         "v.hide = c.owning_entity->q.is_invisible;",
         ...(slot === "head" ? ["v.hide = v.hide || c.is_first_person;"] : []),
+        `v.is_dyed = q.armor_color_slot(${slotIndex},0) != 1.0 || q.armor_color_slot(${slotIndex},1) != 1.0 || q.armor_color_slot(${slotIndex},2) != 1.0;`,
       ],
       animate: ["offset"],
     },
@@ -230,9 +245,9 @@ it.each([
     id: "long_hair_wig",
     bone: "head",
     samples: [
-      { side: "up", x: 0, y: 0, rgb: [0x6f, 0x49, 0x30] },
-      { side: "north", x: 4, y: 1, rgb: [0x4a, 0x2e, 0x1e] },
-      { side: "down", x: 4, y: 0, rgb: [0x33, 0x1e, 0x13] },
+      { side: "up", x: 0, y: 0, w: 4, h: 4, rgb: [0x6f, 0x49, 0x30] },
+      { side: "north", x: 0, y: 0, w: 8, h: 2, rgb: [0x4a, 0x2e, 0x1e] },
+      { side: "down", x: 0, y: 0, w: 8, h: 3, rgb: [0x33, 0x1e, 0x13] },
     ],
     iconOutline: [0x33, 0x1e, 0x13],
     iconPosition: [5, 1],
@@ -241,9 +256,9 @@ it.each([
     id: "t_shirt",
     bone: "body",
     samples: [
-      { side: "up", x: 0, y: 0, rgb: [0x64, 0xaa, 0xe7] },
-      { side: "north", x: 0, y: 0, rgb: [0x3c, 0x8d, 0xd6] },
-      { side: "north", x: 2, y: 0, rgb: [0x22, 0x67, 0xa5] },
+      { side: "up", x: 0, y: 0, w: 4, h: 4, rgb: [0x64, 0xaa, 0xe7] },
+      { side: "north", x: 0, y: 2, w: 8, h: 10, rgb: [0x3c, 0x8d, 0xd6] },
+      { side: "north", x: 3, y: 0, w: 2, h: 2, rgb: [0x22, 0x67, 0xa5] },
     ],
     iconOutline: [0x22, 0x67, 0xa5],
     iconPosition: [4, 2],
@@ -256,14 +271,28 @@ it.each([
     if (!uv || Array.isArray(uv))
       throw new Error(`Missing per-face UVs for ${id}`);
     const atlas = readRgbaPng(`${RP}/textures/entity/yasu_ride/wardrobe.png`);
-    for (const { side, x, y, rgb } of samples) {
+    for (const { side, x, y, w, h, rgb } of samples) {
       const origin = uv[side]?.uv;
       if (!origin) throw new Error(`Missing ${side} UVs for ${id}`);
-      const index = ((origin[1] + y) * atlas.width + origin[0] + x) * 4;
-      expect([...atlas.pixels.subarray(index, index + 4)], side).toEqual([
-        ...rgb,
-        255,
-      ]);
+      const offsets = Array.from({ length: w * h }, (_, i) => {
+        const u = origin[0] + x + (i % w);
+        const v = origin[1] + y + Math.floor(i / w);
+        return (v * atlas.width + u) * 4;
+      });
+      rgb.forEach((channel, i) => {
+        const sum = offsets.reduce(
+          (n, offset) => n + atlas.pixels.readUInt8(offset + i),
+          0,
+        );
+        expect(
+          Math.abs(sum / offsets.length - channel),
+          side,
+        ).toBeLessThanOrEqual(Math.max(1, channel * 0.035));
+      });
+      expect(
+        offsets.every((offset) => atlas.pixels[offset + 3] === 255),
+        side,
+      ).toBe(true);
     }
     const icon = readRgbaPng(`${RP}/textures/items/yasu_ride/${id}.png`);
     const index = (iconPosition[1] * icon.width + iconPosition[0]) * 4;

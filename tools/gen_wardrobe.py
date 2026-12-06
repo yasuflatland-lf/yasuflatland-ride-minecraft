@@ -2,23 +2,21 @@
 
 import argparse
 import sys
-from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool, load_tool_in
+from wardrobe_fabric import ATLAS_SIZE, fabric_atlas
 from wardrobe_spec import ENCHANTABILITY, REPAIR_ITEM, WardrobePiece, load_pieces
 
 geo_doc = load_tool("geo_doc")
 item_doc = load_tool("item_doc")
-swatch_atlas = load_tool("swatch_atlas")
 texture_io = load_tool("texture_io")
 
 ATLAS_TEXTURE = "textures/entity/yasu_ride/wardrobe"
-ATLAS_SIZE = 64
+DYED_TEXTURE = f"{ATLAS_TEXTURE}_dyed"
 CONTROLLER = "controller.render.yasu_ride.wardrobe"
 ICON_SIZE = 16
-SHADE_KEYS = {"light": "l", "base": "b", "dark": "d"}
 OFFSET_ANIMATIONS = {
     "head": "animation.armor.helmet.offset",
     "chest": "animation.armor.chestplate.offset",
@@ -27,12 +25,55 @@ OFFSET_ANIMATIONS = {
 }
 
 
+def write_group_icon(out, rp: Path, bp: Path):
+    rows = (
+        "......oooo......",
+        "....offfffo.....",
+        "...ofwwgggfo....",
+        "..ofwwggggso....",
+        ".ofggggggsso....",
+        ".ofgggggssfr....",
+        ".ofggggssfhr....",
+        ".ofgggssfhrr....",
+        "..ofssffohrr....",
+        "...offfo.rrd....",
+        "...ofo...fff....",
+        "..ofo...okkko...",
+        "..ofo...okcco...",
+        ".ofo....okcco...",
+        ".ofo....okcco...",
+        "..o......ooo....",
+    )
+    colors = {
+        ".": (0, 0, 0, 0),
+        "o": (89, 71, 74, 255),
+        "f": (245, 220, 174, 255),
+        "w": (247, 253, 255, 255),
+        "g": (186, 215, 229, 255),
+        "s": (130, 171, 195, 255),
+        "h": (255, 113, 119, 255),
+        "r": (242, 48, 69, 255),
+        "d": (176, 34, 61, 255),
+        "k": (96, 84, 99, 255),
+        "c": (48, 42, 54, 255),
+    }
+    item = item_doc.item_document("yasu_ride:wardrobe_icon", icon="yasu_ride_wardrobe_icon",
+                                  max_stack_size=1, category=None)
+    out.json(bp / "items/yasu_ride/wardrobe_icon.item.json", item)
+    out.png(rp / "textures/items/yasu_ride/wardrobe_icon.png", ICON_SIZE, ICON_SIZE,
+            lambda x, y: colors[rows[y][x]])
+
+
 def item_document(piece: WardrobePiece) -> dict:
     slot = piece.slot
+    icon = f"yasu_ride_{piece.id}"
     return item_doc.item_document(
-        f"yasu_ride:{piece.id}", icon=f"yasu_ride_{piece.id}", max_stack_size=1,
+        f"yasu_ride:{piece.id}", icon={"textures": {"default": icon, "dyed": f"{icon}_dyed"}},
+        max_stack_size=1,
         format_version="1.21.120",
         components={
+            # MCPE-237529: setting default_color can suppress the worn item's dye.
+            "minecraft:dyeable": {},
             "minecraft:wearable": {"slot": slot.wearable_slot, "protection": slot.protection},
             "minecraft:durability": {
                 "max_durability": slot.max_durability,
@@ -56,15 +97,24 @@ def attachable_document(piece: WardrobePiece) -> dict:
     scripts["pre_animation"] = ["v.hide = c.owning_entity->q.is_invisible;"]
     if slot.name == "head":
         scripts["pre_animation"].append("v.hide = v.hide || c.is_first_person;")
+    channels = (f"q.armor_color_slot({slot.color_slot_index},{channel}) != 1.0"
+                for channel in range(3))
+    scripts["pre_animation"].append("v.is_dyed = " + " || ".join(channels) + ";")
     scripts["animate"] = ["offset"]
     return {
-        "format_version": "1.10.0",
+        "format_version": "1.21.30",
         "minecraft:attachable": {"description": {
             "identifier": f"{identifier}.player",
             "item": {identifier: "query.owner_identifier == 'minecraft:player'"},
-            "materials": {"default": "armor", "enchanted": "armor_enchanted"},
+            "materials": {
+                "default": "armor",
+                "enchanted": "armor_enchanted",
+                "dyed": "entity_alphatest_change_color",
+                "dyed_enchanted": "entity_alphatest_change_color_glint",
+            },
             "textures": {
                 "default": ATLAS_TEXTURE,
+                "dyed": DYED_TEXTURE,
                 "enchanted": "textures/misc/enchanted_actor_glint",
             },
             "geometry": {"default": f"geometry.yasu_ride.{piece.id}"},
@@ -81,10 +131,11 @@ def render_controller_document() -> dict:
         "render_controllers": {CONTROLLER: {
             "geometry": "Geometry.default",
             "materials": [
-                {"*": "variable.is_enchanted ? Material.enchanted : Material.default"},
+                {"*": "variable.is_enchanted ? (v.is_dyed ? Material.dyed_enchanted : Material.enchanted)"
+                      " : (v.is_dyed ? Material.dyed : Material.default)"},
             ],
             "textures": [
-                "variable.has_trim ? variable.trim_path : Texture.default",
+                "variable.has_trim ? variable.trim_path : (v.is_dyed ? Texture.dyed : Texture.default)",
                 "Texture.enchanted",
             ],
             "part_visibility": [{"*": "!v.hide"}],
@@ -104,28 +155,22 @@ def palette(color: str, overrides: dict[str, str]) -> dict:
     }
 
 
-def swatch_name(piece_id: str, shade: str) -> str:
-    return f"{piece_id}.{shade}"
+def dye_texture(size, pixels):
+    """Make a tintable version of the finished RGBA image, including its painted details."""
+    def luminance(rgba):
+        r, g, b, _ = rgba
+        return 2126 * r + 7152 * g + 722 * b
 
+    brightest = max(luminance(pixels[i:i + 4]) for i in range(0, len(pixels), 4)
+                    if pixels[i + 3])
+    source = texture_io.texel_reader(size, pixels)
 
-def apply_face_patterns(piece_id, bones, patterns, atlas, details, colors, tiles):
-    by_name = {bone["name"]: bone for bone in bones}
-    for (bone, index, side), rows in patterns.items():
-        width, height = len(rows[0]), len(rows)
-        name = f"{piece_id}.{bone}.{index}.{side}"
-        # Duplicate the edge texels so texture filtering samples the same face at its border.
-        region = details.allocate(name, width + 2, height + 2)
-        tiles[name] = (colors, rows)
-        by_name[bone]["cubes"][index]["uv"][side] = atlas.face(
-            region, offset=(1, 1), uv_size=(width, height))
+    def pixel(x, y):
+        rgba = source(x, y)
+        value = min(255, round(255 * luminance(rgba) / brightest)) if brightest else 0
+        return value, value, value, rgba[3]
 
-
-def region_pixel(tiles, region, x, y):
-    colors, rows = tiles[region.name]
-    row = rows[min(max(y - 1, 0), len(rows) - 1)]
-    key = row[min(max(x - 1, 0), len(row) - 1)]
-    # Transparent texels keep the base RGB so filtering does not blend black into the edge.
-    return colors[key] if key != "." else (*colors["b"][:3], 0)
+    return pixel
 
 
 def write_wardrobe(out, rp: Path, bp: Path):
@@ -135,29 +180,15 @@ def write_wardrobe(out, rp: Path, bp: Path):
         piece.id: palette(piece.color, getattr(modules[piece.id], "SHADE_OVERRIDES", {}))
         for piece in pieces
     }
-    swatches = {
-        swatch_name(piece.id, shade): palettes[piece.id][key]
-        for piece in pieces for shade, key in SHADE_KEYS.items()
-    }
-    atlas = swatch_atlas.Atlas(list(swatches), cell=4, inset=1, columns=8,
-                               width=ATLAS_SIZE, height=ATLAS_SIZE)
-    details = atlas.block("details", 0, atlas.swatch_rows, atlas.width,
-                          atlas.height - atlas.swatch_rows)
-    tiles = {}
+    bones_by_piece, fabric = fabric_atlas(pieces, modules, palettes)
     for piece in pieces:
         piece_id = piece.id
         module = modules[piece_id]
-
-        def face(shade):
-            return atlas.face(swatch_name(piece_id, shade))
-
-        bones = module.bones(face)
+        bones = bones_by_piece[piece_id]
         colors = palettes[piece_id]
-        apply_face_patterns(piece_id, bones, getattr(module, "FACE_PATTERNS", {}), atlas,
-                            details, colors, tiles)
         geometry = geo_doc.geometry_doc(
-            f"geometry.yasu_ride.{piece_id}", texture_width=atlas.width,
-            texture_height=atlas.height, visible_bounds_offset=(0, 1, 0), bones=bones,
+            f"geometry.yasu_ride.{piece_id}", texture_width=ATLAS_SIZE,
+            texture_height=ATLAS_SIZE, visible_bounds_offset=(0, 1, 0), bones=bones,
         )
         icon = module.icon()
         if len(icon) != ICON_SIZE or any(len(row) != ICON_SIZE for row in icon):
@@ -165,12 +196,16 @@ def write_wardrobe(out, rp: Path, bp: Path):
         out.json(bp / "items/yasu_ride" / f"{piece_id}.item.json", item_document(piece))
         out.json(rp / "attachables/yasu_ride" / f"{piece_id}.attachable.json", attachable_document(piece))
         out.json(rp / "models/entity/yasu_ride" / f"{piece_id}.geo.json", geometry)
-        out.png(rp / "textures/items/yasu_ride" / f"{piece_id}.png", ICON_SIZE, ICON_SIZE,
-                lambda x, y: colors[icon[y][x]])
+        icons = rp / "textures/items/yasu_ride"
+        icon_pixels = out.png(icons / f"{piece_id}.png", ICON_SIZE, ICON_SIZE,
+                              lambda x, y: colors[icon[y][x]])
+        out.png(icons / f"{piece_id}_dyed.png", ICON_SIZE, ICON_SIZE,
+                dye_texture(ICON_SIZE, icon_pixels))
 
-    paint_region = partial(region_pixel, tiles)
-    out.png(rp / f"{ATLAS_TEXTURE}.png", atlas.width, atlas.height,
-            lambda x, y: atlas.pixel(swatches, x, y, paint_region))
+    atlas_pixels = out.png(rp / f"{ATLAS_TEXTURE}.png", ATLAS_SIZE, ATLAS_SIZE,
+                           lambda x, y: fabric[y][x])
+    out.tga(rp / f"{DYED_TEXTURE}.tga", ATLAS_SIZE, ATLAS_SIZE,
+            dye_texture(ATLAS_SIZE, atlas_pixels))
     out.json(rp / "render_controllers/yasu_ride/wardrobe.rc.json", render_controller_document())
 
 
@@ -182,6 +217,7 @@ def main():
     args = parser.parse_args()
     out = texture_io.Outputs(args.check, report_writes=True)
     write_wardrobe(out, args.resource_pack, args.behavior_pack)
+    write_group_icon(out, args.resource_pack, args.behavior_pack)
     out.finish("Wardrobe outputs are out of date. Run `pnpm generate`:",
                "wardrobe items, attachables, models, and textures are up to date")
 

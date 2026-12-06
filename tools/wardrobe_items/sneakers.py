@@ -2,6 +2,11 @@
 
 from wardrobe_model import Face, legs
 
+FACE_PATTERNS = {
+    (leg, 0, side): ("dddd", "ddld", "dlld", "dddd")
+    for leg in ("rightLeg", "leftLeg") for side in ("east", "west")
+}
+
 
 def bones(face: Face) -> list[dict]:
     return legs(face, 4, inflate=0.45)
