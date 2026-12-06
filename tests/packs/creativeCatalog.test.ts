@@ -32,6 +32,7 @@ import {
   SPORTSBOAT_PACK_CONTRACT,
 } from "../support/packContract";
 import { jsonFiles } from "../support/packFiles";
+import { readRgbaPng } from "../support/png";
 import { RESORT_CATALOG_ITEMS } from "../support/resortGear";
 
 const BP = "packs/yasu_ride_bp";
@@ -40,8 +41,12 @@ const campingGear: { id: string }[] = JSON.parse(
 );
 const decor = campingGear.map((item) => id(item.id));
 
-function group(name: string, items: readonly string[]) {
-  return { group_identifier: { name, icon: items[0] }, items };
+const wardrobe: { id: string }[] = JSON.parse(
+  readFileSync("tools/wardrobe.json", "utf8"),
+);
+
+function group(name: string, items: readonly string[], icon = items[0]) {
+  return { group_identifier: { name, icon }, items };
 }
 
 const groups = [
@@ -70,9 +75,14 @@ const groups = [
     WARP_TOOL_TYPE,
     WARP_BLOCK_TYPE,
   ]),
+  group(
+    id("wardrobe"),
+    wardrobe.map((piece) => id(piece.id)),
+    id("wardrobe_icon"),
+  ),
 ];
 
-it("lists all five creative groups and their items in order", () => {
+it("lists all six creative groups and their items in order", () => {
   const catalog = JSON.parse(
     readFileSync(`${BP}/item_catalog/crafting_item_catalog.json`, "utf8"),
   );
@@ -83,7 +93,7 @@ it("lists all five creative groups and their items in order", () => {
   expect(decor).toEqual(GIFT_CONTENTS.camping_gear_box);
 
   const items = groups.flatMap((group) => group.items);
-  expect(groups).toHaveLength(5);
+  expect(groups).toHaveLength(6);
   expect(items.length).toBeGreaterThanOrEqual(47);
   expect(new Set(items).size).toBe(items.length);
   const available = new Set(
@@ -97,4 +107,45 @@ it("lists all five creative groups and their items in order", () => {
     ),
   );
   expect(items.filter((item) => !available.has(item))).toEqual([]);
+  expect(items).not.toContain(id("wardrobe_icon"));
+});
+
+it("uses a hidden, localized mirror and lipstick item as the wardrobe icon", () => {
+  const identifier = id("wardrobe_icon");
+  const nameKey = `item.${identifier}.name`;
+  const rp = "packs/yasu_ride_rp";
+  const item = JSON.parse(
+    readFileSync(`${BP}/items/yasu_ride/wardrobe_icon.item.json`, "utf8"),
+  );
+  expect(item["minecraft:item"]).toEqual({
+    description: { identifier },
+    components: {
+      "minecraft:icon": "yasu_ride_wardrobe_icon",
+      "minecraft:display_name": { value: nameKey },
+      "minecraft:max_stack_size": 1,
+    },
+  });
+  for (const locale of ["en_US", "ja_JP"]) {
+    const lines = readFileSync(`${rp}/texts/${locale}.lang`, "utf8").split(
+      /\r?\n/,
+    );
+    const groupName = lines
+      .find((line) => line.startsWith("yasu_ride:wardrobe="))
+      ?.split("=")[1];
+    expect(groupName).toBeTruthy();
+    expect(lines).toContain(`${nameKey}=${groupName}`);
+  }
+  const { width, height, pixels } = readRgbaPng(
+    `${rp}/textures/items/yasu_ride/wardrobe_icon.png`,
+  );
+  expect([width, height]).toEqual([16, 16]);
+  for (const corner of [0, 15, 240, 255]) {
+    expect(pixels[corner * 4 + 3]).toBe(0);
+  }
+  const pixel = (x: number, y: number) => {
+    const offset = (y * width + x) * 4;
+    return [...pixels.subarray(offset, offset + 4)];
+  };
+  expect(pixel(6, 4)).toEqual([186, 215, 229, 255]); // Mirror glass
+  expect(pixel(10, 8)).toEqual([242, 48, 69, 255]); // Lipstick
 });

@@ -111,6 +111,8 @@ item.yasu_ride:noga_chair_item.name=Noga Chair
 yasu_ride.hint.noga_chair_hits=Hit %s more to fold up the Noga Chair
 
 yasu_ride:sportsboat_equipment=Sports Boat Equipment
+yasu_ride:wardrobe=Wardrobe
+item.yasu_ride:wardrobe_icon.name=Wardrobe
 item.yasu_ride:sportsboat_equipment_box.name=Sports Boat Equipment Box
 item.yasu_ride:icebreaker_switch.name=Icebreaker Switch
 yasu_ride.lore.sportsboat_equipment=Sports Boat Equipment
@@ -271,7 +273,14 @@ yasu_ride.toilet.occupied=Someone is using the Toilet
 yasu_ride.toilet.flushing=The Toilet is flushing
 
 item.yasu_ride:long_hair_wig.name=Long-Hair Wig
+item.yasu_ride:twin_tail_wig.name=Twin-Tail Wig
+item.yasu_ride:ponytail_wig.name=Ponytail Wig
 item.yasu_ride:t_shirt.name=T-Shirt
+item.yasu_ride:trousers.name=Trousers
+item.yasu_ride:shorts.name=Shorts
+item.yasu_ride:boots.name=Boots
+item.yasu_ride:sandals.name=Sandals
+item.yasu_ride:sneakers.name=Sneakers
 
 yasu_build.warp.name_title=Warp name
 yasu_build.warp.name_label=Name (up to %1 characters)

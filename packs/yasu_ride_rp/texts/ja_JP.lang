@@ -111,6 +111,8 @@ item.yasu_ride:noga_chair_item.name=ノガチェア
 yasu_ride.hint.noga_chair_hits=あと%s回たたくとノガチェアを折りたたみます
 
 yasu_ride:sportsboat_equipment=船の装備
+yasu_ride:wardrobe=着せ替え
+item.yasu_ride:wardrobe_icon.name=着せ替え
 item.yasu_ride:sportsboat_equipment_box.name=船の装備ボックス
 item.yasu_ride:icebreaker_switch.name=砕氷スイッチ
 yasu_ride.lore.sportsboat_equipment=船の装備
@@ -271,7 +273,14 @@ yasu_ride.toilet.occupied=誰かがトイレを使用しています
 yasu_ride.toilet.flushing=トイレを洗浄中です
 
 item.yasu_ride:long_hair_wig.name=ロングヘアのかつら
+item.yasu_ride:twin_tail_wig.name=ツインテールのかつら
+item.yasu_ride:ponytail_wig.name=ポニーテールのかつら
 item.yasu_ride:t_shirt.name=Tシャツ
+item.yasu_ride:trousers.name=ズボン
+item.yasu_ride:shorts.name=ショートパンツ
+item.yasu_ride:boots.name=ブーツ
+item.yasu_ride:sandals.name=サンダル
+item.yasu_ride:sneakers.name=運動靴
 
 yasu_build.warp.name_title=ワープ地点の名前
 yasu_build.warp.name_label=名前（%1文字まで）

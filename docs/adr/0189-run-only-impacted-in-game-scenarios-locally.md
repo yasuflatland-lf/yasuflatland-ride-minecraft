@@ -20,7 +20,7 @@ A static, ordered rule table maps each changed path to `all`, `none`, or tags. T
 - Shared code, bootstrap, and install files.
 - Manifests, scripts, the server, and the toolchain.
 
-`catalog.ts` and `scenarios/index.ts` select nothing because they change together with a scenario file, and that file carries the tags. Docs, tests, and most Resource Pack assets select nothing. Resource Pack block models and wardrobe assets use pack stem mappings. A path no rule names selects everything.
+`catalog.ts` and `scenarios/index.ts` select nothing because they change together with a scenario file, and that file carries the tags. Docs, tests, and most Resource Pack assets select nothing. Resource Pack block models use pack stem mappings. Wardrobe pieces, shared wardrobe assets, and wardrobe generator sources select the wardrobe scenarios. A path no rule names selects everything.
 
 The changed files are `git diff --name-only --no-renames <base>` plus untracked files. `--no-renames` makes a file moved out of `shared/` count at its old path. The base is `GAME_TEST_BASE`, or otherwise `git merge-base HEAD origin/main`. Nothing is fetched. A git failure selects everything, and an empty selection exits 0 without contacting the BDS.
 

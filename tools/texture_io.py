@@ -103,6 +103,23 @@ class Outputs:
         if self.report_writes:
             print(f"wrote {path}")
 
+    def tga(self, path, width, height, pixel):
+        self._touch(path)
+        # Type 2 uses uncompressed BGRA. Descriptor 0x28 gives top-left origin and 8 alpha bits.
+        data = bytearray(struct.pack("<BBB9xHHBB", 0, 0, 2, width, height, 32, 0x28))
+        for y in range(height):
+            for x in range(width):
+                r, g, b, a = pixel(x, y)
+                data.extend((b, g, r, a))
+        if self.check:
+            if not path.is_file() or path.read_bytes() != data:
+                self.stale.append(str(path))
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+            if self.report_writes:
+                print(f"wrote {path}")
+
     def remove(self, path):
         """Delete an output a generator no longer writes, or report it as stale under --check."""
         if not path.exists():

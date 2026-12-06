@@ -76,8 +76,13 @@ describe("impact reach", () => {
     "packs/yasu_ride_rp/attachables/yasu_ride/long_hair_wig.attachable.json",
     "packs/yasu_ride_rp/models/entity/yasu_ride/t_shirt.geo.json",
     "packs/yasu_ride_rp/render_controllers/yasu_ride/wardrobe.rc.json",
-    "packs/yasu_ride_rp/textures/entity/yasu_ride/long_hair_wig.png",
+    "packs/yasu_ride_rp/textures/entity/yasu_ride/wardrobe.png",
     "packs/yasu_ride_rp/textures/items/yasu_ride/t_shirt.png",
+    "packs/yasu_ride_rp/textures/entity/yasu_ride/wardrobe_dyed.tga",
+    "packs/yasu_ride_rp/textures/items/yasu_ride/boots_dyed.png",
+    "tools/gen_wardrobe.py",
+    "tools/wardrobe.json",
+    "tools/wardrobe_items/shorts.py",
     "src/test-pack/scenarios/wardrobe.ts",
   ])("selects only wardrobe for %s", (path) => {
     expect(selectionOf([path])).toEqual({

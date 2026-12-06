@@ -4,12 +4,19 @@ import { expect, it } from "vitest";
 
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 
-it("builds the item texture atlas from unowned base entries followed by the box and gear in spec order", () => {
+it("builds the item texture atlas from unowned base entries followed by the box, camping gear, and wardrobe in spec order", () => {
   const basePath = "tools/item_texture_base.json";
   expect(existsSync(basePath)).toBe(true);
   const base = readJson(basePath);
-  const spec: { id: string }[] = readJson("tools/camping_gear.json");
-  const ids = ["camping_gear_box", ...spec.map((item) => item.id)];
+  const campingGear: { id: string }[] = readJson("tools/camping_gear.json");
+  const wardrobe: { id: string }[] = readJson("tools/wardrobe.json");
+  const ids = [
+    "camping_gear_box",
+    ...campingGear.map((item) => item.id),
+    ...wardrobe.map((item) => item.id),
+    ...wardrobe.map((item) => `${item.id}_dyed`),
+    "wardrobe_icon",
+  ];
   const owned = ids.map((id) => `yasu_ride_${id}`);
   expect(
     Object.keys(base.texture_data).filter((key) => owned.includes(key)),
@@ -37,7 +44,7 @@ it("builds the item texture atlas from unowned base entries followed by the box 
       [
         "-I",
         "-c",
-        "import json, sys; sys.path.insert(0, 'tools'); import gen_camping_gear as g; print(json.dumps(g.item_textures(json.load(open('tools/item_texture_base.json')), json.load(open('tools/camping_gear.json')))))",
+        "import json, sys; sys.path.insert(0, 'tools'); import gen_item_textures as g; print(json.dumps(g.item_textures(json.load(open('tools/item_texture_base.json')), g.owned_icon_ids())))",
       ],
       { encoding: "utf8" },
     ),
