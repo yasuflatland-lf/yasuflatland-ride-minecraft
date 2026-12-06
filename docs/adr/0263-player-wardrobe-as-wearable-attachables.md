@@ -49,7 +49,7 @@ Mirror the vanilla `geometry.player.armor.*` hierarchy in Mojang's `bedrock-samp
 | `rightLeg` | `body`  | `[-1.9,12,0]` |
 | `leftLeg`  | `body`  | `[1.9,12,0]`  |
 
-Each standalone geometry declares the ancestors of every bone it uses. Legwear and footwear emit cubeless `waist` and `body` bones for the legs, just as wigs do for the head. Keeping the pivots and cube coordinates preserves the rest pose.
+Each standalone geometry declares the ancestors of every bone it uses. Wigs and footwear use cubeless `waist` and `body` bones. Trousers and shorts use a cubeless `waist`, and their `body` bone carries the waistband cube. Keeping the pivots and cube coordinates preserves the rest pose.
 
 Reuse the vanilla `animation.armor.*.offset` animations, which read `armor_offset` locators, to fit Persona proportions (MCPE-176054). Select the player branch with `query.owner_identifier == 'minecraft:player'`.
 

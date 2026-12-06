@@ -19,7 +19,7 @@
 ### Attachable bone hierarchy
 
 - Applies to: Every wardrobe piece's standalone geometry.
-- Rule: Mirror `geometry.player.armor.*`. The top-level `waist` bone has no parent, and the geometry has no `root` bone. Parent `body` to `waist`, and parent `head`, `rightArm`, `leftArm`, `rightLeg`, and `leftLeg` directly to `body`. Declare each used bone's full parent chain. Wigs, legwear, and footwear include cubeless `waist` and `body` bones. Keep the pivots listed in 0263 and the existing cube coordinates to preserve the rest pose.
+- Rule: Mirror `geometry.player.armor.*`. The top-level `waist` bone has no parent, and the geometry has no `root` bone. Parent `body` to `waist`, and parent `head`, `rightArm`, `leftArm`, `rightLeg`, and `leftLeg` directly to `body`. Declare each used bone's full parent chain. Wigs and footwear use cubeless `waist` and `body` bones. Trousers and shorts use a cubeless `waist`, and their `body` bone carries the waistband cube. Keep the pivots listed in 0263 and the existing cube coordinates to preserve the rest pose.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Mirror the vanilla `geometry.player.armor.*` hierarchy"
 - Implementation: Planned wardrobe geometry generator in `tools/` (#2598).
