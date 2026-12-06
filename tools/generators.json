@@ -211,9 +211,14 @@
         "packs/yasu_ride_bp/items/yasu_ride/instant_camera.item.json",
         "packs/yasu_ride_bp/items/yasu_ride/binoculars.item.json",
         "packs/yasu_ride_bp/blocks/yasu_ride/*_decor_pair.block.json",
-        "packs/yasu_ride_rp/textures/item_texture.json",
         "packs/yasu_ride_rp/textures/blocks/yasu_ride/camping_gear.png"
       ],
+      "reads": []
+    },
+    {
+      "script": "gen_item_textures.py",
+      "args": ["packs/yasu_ride_rp"],
+      "outputs": ["packs/yasu_ride_rp/textures/item_texture.json"],
       "reads": []
     },
     {
