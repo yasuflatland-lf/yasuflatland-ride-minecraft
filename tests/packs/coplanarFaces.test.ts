@@ -1,9 +1,13 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { beforeAll, expect, it } from "vitest";
 import { geometryLabel, readAttachables } from "../support/attachables";
-import { type ModelFace, modelFaces } from "../support/modelFaces";
+import { type ModelFace, modelFaces, overlapArea } from "../support/modelFaces";
 import { readRgbaPng } from "../support/png";
-import { GEOMETRY_TEXTURES } from "./coplanarFaces.config";
+import {
+  EQUIPPED_GEOMETRY_PAIRS,
+  GEOMETRY_TEXTURES,
+  MIN_OVERLAP_AREA,
+} from "./coplanarFaces.config";
 import { findCoplanarFaces, type Geometry } from "./coplanarFaces.support";
 
 interface Baseline {
@@ -54,6 +58,26 @@ function textureFor(pack: string, path: string) {
 
 const faceLabel = ({ bone, cubeIndex, side }: ModelFace) =>
   `${bone}[${cubeIndex}].${side}`;
+
+it.each(EQUIPPED_GEOMETRY_PAIRS)(
+  "%s and %s have no coplanar outfit faces",
+  (first, second) => {
+    const equippedFaces = (id: string) => {
+      const model = models.find(
+        ({ geometry }) => geometry.description.identifier === id,
+      );
+      if (!model) throw new Error(`Missing equipped geometry ${id}`);
+      return modelFaces(model.geometry);
+    };
+    const otherFaces = equippedFaces(second);
+    const conflicts = equippedFaces(first).flatMap((a) =>
+      otherFaces
+        .filter((b) => overlapArea(a, b) > MIN_OVERLAP_AREA)
+        .map((b) => `${faceLabel(a)} / ${faceLabel(b)}`),
+    );
+    expect(conflicts).toEqual([]);
+  },
+);
 
 for (const { pack, geometry, label } of models) {
   const { identifier } = geometry.description;

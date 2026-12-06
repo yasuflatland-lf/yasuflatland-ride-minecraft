@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { type Bone, worldCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 
 const BP = "packs/yasu_ride_bp";
@@ -51,6 +52,69 @@ const pieces: {
 }[] = JSON.parse(readFileSync("tools/wardrobe.json", "utf8"));
 const english = readFileSync(`${RP}/texts/en_US.lang`, "utf8").split(/\r?\n/);
 const japanese = readFileSync(`${RP}/texts/ja_JP.lang`, "utf8").split(/\r?\n/);
+
+function readModels(
+  id: string,
+): { description: { identifier: string }; bones: Bone[] }[] {
+  const document = JSON.parse(
+    readFileSync(`${RP}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
+  );
+  return document["minecraft:geometry"];
+}
+
+function cubeBounds(bones: Bone[]) {
+  return bones.flatMap((bone) =>
+    (bone.cubes ?? []).map((cube) => {
+      const corners = worldCorners(bones, bone, cube);
+      return ([0, 1, 2] as const).map((axis) => {
+        const coordinates = corners.map((point) => point[axis]);
+        return { min: Math.min(...coordinates), max: Math.max(...coordinates) };
+      });
+    }),
+  );
+}
+
+it("layers each wardrobe piece above the skin or clothing it covers", () => {
+  const skinInflate = { head: 0.5, chest: 0.25, legs: 0.25 };
+  const models = pieces.map(({ id, slot }) => {
+    const geometries = readModels(id);
+    return {
+      id,
+      slot,
+      inflate: Math.max(
+        ...geometries.flatMap(({ bones }) =>
+          bones.flatMap(({ cubes }) =>
+            (cubes ?? []).map((cube) => cube.inflate ?? 0),
+          ),
+        ),
+      ),
+      bounds: geometries.flatMap(({ bones }) => cubeBounds(bones)),
+    };
+  });
+  for (const { id, slot, inflate, bounds } of models) {
+    if (slot !== "feet") {
+      expect(inflate, id).toBeGreaterThan(skinInflate[slot]);
+      continue;
+    }
+    for (const other of models) {
+      const overlap =
+        other.slot === "chest" &&
+        bounds.some((foot) =>
+          other.bounds.some((chest) =>
+            foot.every(({ min, max }, axis) => {
+              const chestAxis = chest[axis];
+              return chestAxis && min < chestAxis.max && max > chestAxis.min;
+            }),
+          ),
+        );
+      if (other.slot === "legs" || overlap) {
+        expect(inflate, `${id} over ${other.id}`).toBeGreaterThan(
+          other.inflate,
+        );
+      }
+    }
+  }
+});
 
 it.each(pieces)("generates the $id wearable and its assets", (piece) => {
   const { id, slot, name_en, name_ja } = piece;
@@ -110,14 +174,9 @@ it.each(pieces)("generates the $id wearable and its assets", (piece) => {
     animations: { offset: `animation.armor.${offset}.offset` },
     render_controllers: ["controller.render.yasu_ride.wardrobe"],
   });
-  const geometry = JSON.parse(
-    readFileSync(`${RP}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
-  );
-  expect(geometry["minecraft:geometry"][0].description.identifier).toBe(
-    geometryId,
-  );
-  for (const model of geometry["minecraft:geometry"]) {
-    const bones: { name: string; parent?: string }[] = model.bones;
+  const models = readModels(id);
+  expect(models[0]?.description.identifier).toBe(geometryId);
+  for (const { bones } of models) {
     const names = bones.map(({ name }) => name);
     expect(names).not.toContain("root");
     expect(
@@ -165,6 +224,55 @@ it("keeps the openings below the long-hair wig's fringe and chin", () => {
   expect(alpha("down", 4, 0)).toBe(255);
   expect(alpha("down", 4, 7)).toBe(0);
 });
+
+it.each([
+  {
+    id: "long_hair_wig",
+    bone: "head",
+    samples: [
+      { side: "up", x: 0, y: 0, rgb: [0x6f, 0x49, 0x30] },
+      { side: "north", x: 4, y: 1, rgb: [0x4a, 0x2e, 0x1e] },
+      { side: "down", x: 4, y: 0, rgb: [0x33, 0x1e, 0x13] },
+    ],
+    iconOutline: [0x33, 0x1e, 0x13],
+    iconPosition: [5, 1],
+  },
+  {
+    id: "t_shirt",
+    bone: "body",
+    samples: [
+      { side: "up", x: 0, y: 0, rgb: [0x64, 0xaa, 0xe7] },
+      { side: "north", x: 0, y: 0, rgb: [0x3c, 0x8d, 0xd6] },
+      { side: "north", x: 2, y: 0, rgb: [0x22, 0x67, 0xa5] },
+    ],
+    iconOutline: [0x22, 0x67, 0xa5],
+    iconPosition: [4, 2],
+  },
+] as const)(
+  "preserves the device-checked colors for $id",
+  ({ id, bone, samples, iconOutline, iconPosition }) => {
+    const uv = readModels(id)[0]?.bones.find(({ name }) => name === bone)
+      ?.cubes?.[0]?.uv;
+    if (!uv || Array.isArray(uv))
+      throw new Error(`Missing per-face UVs for ${id}`);
+    const atlas = readRgbaPng(`${RP}/textures/entity/yasu_ride/wardrobe.png`);
+    for (const { side, x, y, rgb } of samples) {
+      const origin = uv[side]?.uv;
+      if (!origin) throw new Error(`Missing ${side} UVs for ${id}`);
+      const index = ((origin[1] + y) * atlas.width + origin[0] + x) * 4;
+      expect([...atlas.pixels.subarray(index, index + 4)], side).toEqual([
+        ...rgb,
+        255,
+      ]);
+    }
+    const icon = readRgbaPng(`${RP}/textures/items/yasu_ride/${id}.png`);
+    const index = (iconPosition[1] * icon.width + iconPosition[0]) * 4;
+    expect([...icon.pixels.subarray(index, index + 4)]).toEqual([
+      ...iconOutline,
+      255,
+    ]);
+  },
+);
 
 it.each([
   { id: "trousers", y: 0, height: 12 },
