@@ -9,13 +9,14 @@ import {
 } from "../support/attachables";
 import { jsonFileEntries } from "../support/packFiles";
 import { readRgbaPng } from "../support/png";
+import { readGrayscaleTga } from "../support/tga";
 
 const ROOT = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../packs/yasu_ride_rp",
 );
 const MIB = 1024 * 1024;
-const ENTITY_TEXTURE_BUDGET_BYTES = 136 * MIB;
+const ENTITY_TEXTURE_BUDGET_BYTES = 144 * MIB;
 // Bedrock supplies these assets unless the pack overrides them.
 const VANILLA_TEXTURES = new Set([
   ...VANILLA_ATTACHABLE_TEXTURES,
@@ -48,9 +49,12 @@ function collectTextures() {
   );
   for (const textures of [...entityTextures, ...attachableTextures]) {
     for (const path of Object.values(textures)) {
-      if (VANILLA_TEXTURES.has(path) && !existsSync(join(ROOT, `${path}.png`)))
+      const colourPath = existsSync(join(ROOT, `${path}.tga`))
+        ? `${path}.tga`
+        : `${path}.png`;
+      if (VANILLA_TEXTURES.has(path) && !existsSync(join(ROOT, colourPath)))
         continue;
-      add(`${path}.png`, "colour");
+      add(colourPath, "colour");
       const setPath = `${path}.texture_set.json`;
       if (!existsSync(join(ROOT, setPath))) continue;
       const textureSet = JSON.parse(readFileSync(join(ROOT, setPath), "utf8"))[
@@ -63,19 +67,23 @@ function collectTextures() {
       ] as const) {
         const companion = textureSet[key];
         if (role === "MER" && Array.isArray(companion))
-          merOfColour.set(`${path}.png`, companion);
+          merOfColour.set(colourPath, companion);
         if (typeof companion !== "string") continue;
         add(join(dirname(path), `${companion}.png`), role);
         if (role === "MER")
-          merOfColour.set(
-            `${path}.png`,
-            join(dirname(path), `${companion}.png`),
-          );
+          merOfColour.set(colourPath, join(dirname(path), `${companion}.png`));
       }
     }
   }
   return [...files]
     .map(([path, roles]) => {
+      if (path.endsWith(".tga")) {
+        return {
+          path,
+          roles,
+          bytes: readGrayscaleTga(join(ROOT, path)).pixels.length,
+        };
+      }
       const png = readFileSync(join(ROOT, path));
       return {
         path,
@@ -107,7 +115,11 @@ describe("client entity and attachable texture memory (ADR 0252)", () => {
     const files = collectTextures();
     const hashOf = (path: string) =>
       createHash("sha256")
-        .update(readRgbaPng(join(ROOT, path)).pixels)
+        .update(
+          (path.endsWith(".tga") ? readGrayscaleTga : readRgbaPng)(
+            join(ROOT, path),
+          ).pixels,
+        )
         .digest("hex");
     const groups = new Map<string, string[]>();
     const group = (key: string, path: string) =>

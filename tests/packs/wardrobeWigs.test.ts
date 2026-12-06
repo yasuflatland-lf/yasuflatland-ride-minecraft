@@ -4,6 +4,8 @@ import { defined } from "../support/defined";
 import { type Bone, type Cube, turnedCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 
+import { expectFabricColor } from "../support/wardrobe";
+
 function wigHead(id: string) {
   const path = `packs/yasu_ride_rp/models/entity/yasu_ride/${id}.geo.json`;
   const bones: Bone[] = JSON.parse(readFileSync(path, "utf8"))[
@@ -37,10 +39,7 @@ function expectDarkTie(tie: Cube, tail: Cube, width: number, rgb: number[]) {
     for (let v = y; v < y + h; v++) {
       for (let u = x; u < x + w; u++) {
         const offset = (v * atlas.width + u) * 4;
-        expect([...atlas.pixels.subarray(offset, offset + 4)], side).toEqual([
-          ...rgb,
-          255,
-        ]);
+        expectFabricColor(atlas.pixels.subarray(offset, offset + 4), rgb, side);
       }
     }
   }

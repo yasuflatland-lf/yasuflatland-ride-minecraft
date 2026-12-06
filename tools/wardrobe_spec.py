@@ -20,13 +20,14 @@ class WardrobeSlot:
     max_durability: int
     enchant_slot: str
     layer_variable: str | None
+    color_slot_index: int
 
 
 SLOTS: Mapping[str, WardrobeSlot] = {
-    "head": WardrobeSlot("head", "slot.armor.head", 3, 407, "armor_head", "helmet_layer_visible"),
-    "chest": WardrobeSlot("chest", "slot.armor.chest", 8, 592, "armor_torso", "chest_layer_visible"),
-    "legs": WardrobeSlot("legs", "slot.armor.legs", 6, 555, "armor_legs", "leg_layer_visible"),
-    "feet": WardrobeSlot("feet", "slot.armor.feet", 3, 481, "armor_feet", "boot_layer_visible"),
+    "head": WardrobeSlot("head", "slot.armor.head", 3, 407, "armor_head", "helmet_layer_visible", 0),
+    "chest": WardrobeSlot("chest", "slot.armor.chest", 8, 592, "armor_torso", "chest_layer_visible", 1),
+    "legs": WardrobeSlot("legs", "slot.armor.legs", 6, 555, "armor_legs", "leg_layer_visible", 2),
+    "feet": WardrobeSlot("feet", "slot.armor.feet", 3, 481, "armor_feet", "boot_layer_visible", 3),
 }
 
 

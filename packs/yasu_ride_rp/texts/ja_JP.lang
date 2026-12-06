@@ -112,6 +112,7 @@ yasu_ride.hint.noga_chair_hits=あと%s回たたくとノガチェアを折り�
 
 yasu_ride:sportsboat_equipment=船の装備
 yasu_ride:wardrobe=着せ替え
+item.yasu_ride:wardrobe_icon.name=着せ替え
 item.yasu_ride:sportsboat_equipment_box.name=船の装備ボックス
 item.yasu_ride:icebreaker_switch.name=砕氷スイッチ
 yasu_ride.lore.sportsboat_equipment=船の装備

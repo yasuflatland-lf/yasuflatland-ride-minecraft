@@ -47,6 +47,7 @@ const VANILLA_ATTACHABLE_MATERIALS = new Set([
   "entity",
   "entity_alphatest",
   "entity_alphatest_change_color",
+  "entity_alphatest_change_color_glint",
   "entity_change_color",
 ]);
 const locales: string[] = JSON.parse(
@@ -139,7 +140,12 @@ const bpItems = jsonFiles(join(BP, "items")).map(
   (f) =>
     f["minecraft:item"] as {
       description: { identifier: string };
-      components: { "minecraft:icon"?: string | { texture?: string } };
+      components: {
+        "minecraft:icon"?:
+          | string
+          | { texture: string }
+          | { textures: { default: string; dyed?: string } };
+      };
     },
 );
 
@@ -147,7 +153,7 @@ function attachableTextureIndex(files: readonly string[]): Set<string> {
   return new Set([
     ...VANILLA_ATTACHABLE_TEXTURES,
     ...files
-      .filter((path) => path.endsWith(".png"))
+      .filter((path) => path.endsWith(".png") || path.endsWith(".tga"))
       .map((path) => `textures/${path.slice(0, -4)}`),
   ]);
 }
@@ -229,11 +235,11 @@ describe("Resource Pack and Behavior Pack references", () => {
     expect(bpItems.length).toBeGreaterThan(0);
   });
 
-  it("reports a pack attachable texture supplied only as TGA", () => {
+  it("resolves a pack attachable texture supplied only as TGA", () => {
     const textures = attachableTextureIndex(["entity/shirt.tga"]);
     expect(
       unknownReferences("texture", ["textures/entity/shirt"], textures),
-    ).toEqual(["Unknown texture: textures/entity/shirt"]);
+    ).toEqual([]);
   });
 
   it.each(attachables)(
@@ -279,10 +285,9 @@ describe("Resource Pack and Behavior Pack references", () => {
     }
   });
 
-  it("every texture a client entity, item_texture.json, or particle names has an image", () => {
+  it("every texture a client entity or particle names has an image", () => {
     const paths = [
       ...clientEntities.flatMap((e) => Object.values(e.textures ?? {})),
-      ...Object.values(itemTextures).flatMap((t) => t.textures),
       ...jsonFiles(join(RP, "particles")).map(
         (f) =>
           (
@@ -295,13 +300,31 @@ describe("Resource Pack and Behavior Pack references", () => {
     expect(paths.filter(textureMissing)).toEqual([]);
   });
 
+  it("every item atlas texture has a PNG for the inventory", () => {
+    const paths = Object.values(itemTextures).flatMap(
+      (entry) => entry.textures,
+    );
+    expect(
+      paths.filter((path) => !existsSync(join(RP, `${path}.png`))),
+    ).toEqual([]);
+  });
+
   it("every item icon is a key in item_texture.json", () => {
     for (const item of bpItems) {
       const icon = item.components["minecraft:icon"];
-      const key = typeof icon === "string" ? icon : icon?.texture;
-      expect(Object.keys(itemTextures), item.description.identifier).toContain(
-        key,
-      );
+      const keys =
+        typeof icon === "string"
+          ? [icon]
+          : icon && "textures" in icon
+            ? Object.values(icon.textures)
+            : [icon?.texture];
+      expect(keys.length, item.description.identifier).toBeGreaterThan(0);
+      for (const key of keys) {
+        expect(
+          Object.keys(itemTextures),
+          item.description.identifier,
+        ).toContain(key);
+      }
     }
   });
 

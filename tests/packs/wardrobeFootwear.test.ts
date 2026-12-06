@@ -3,6 +3,8 @@ import { expect, it } from "vitest";
 import type { Triple } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 
+import { expectFabricColor } from "../support/wardrobe";
+
 const rp = "packs/yasu_ride_rp";
 const atlas = readRgbaPng(`${rp}/textures/entity/yasu_ride/wardrobe.png`);
 type Face = { uv: [number, number]; uv_size: [number, number] };
@@ -66,10 +68,10 @@ function texel(face: Face, column = 0, row = 0) {
   return atlas.pixels.subarray(offset, offset + 4);
 }
 
-function red(cube: Cube, side: string) {
+function firstTexel(cube: Cube, side: string) {
   const face = cube.uv[side];
   if (!face) throw new Error(`Missing ${side} face`);
-  return texel(face).readUInt8();
+  return texel(face);
 }
 
 it("covers each boot cuff up to six pixels with a dark one-pixel sole", () => {
@@ -79,7 +81,8 @@ it("covers each boot cuff up to six pixels with a dark one-pixel sole", () => {
     expectUpperOutsideCuff(shaft, cuff);
     expect(shaft.origin[1] + shaft.size[1]).toBe(6);
     expect(extent(sole, 1)).toBeCloseTo(1);
-    expect(red(sole, "north")).toBe(Math.round(red(shaft, "north") * 0.7));
+    expectFabricColor(firstTexel(shaft, "north"), [90, 58, 34], "boot shaft");
+    expectFabricColor(firstTexel(sole, "north"), [63, 41, 24], "boot sole");
   }
 });
 
@@ -112,15 +115,23 @@ it("gives each three-pixel sneaker a light sole and a dark stripe on both sides"
     const [sole, upper] = cubes as [Cube, Cube];
     expectUpperOutsideCuff(upper, cuff);
     expect(upper.origin[1] + upper.size[1]).toBe(3);
-    const base = red(upper, "north");
-    expect(red(sole, "north")).toBe(Math.round(base * 0.8 + 255 * 0.2));
+    expectFabricColor(
+      firstTexel(upper, "north"),
+      [232, 232, 232],
+      "sneaker upper",
+    );
+    expectFabricColor(
+      firstTexel(sole, "north"),
+      [237, 237, 237],
+      "sneaker sole",
+    );
     for (const side of ["east", "west"]) {
       const face = upper.uv[side];
       if (!face) throw new Error(`Missing ${side} face`);
       expect(face.uv_size).toEqual([4, 2]);
       for (let column = 0; column < 4; column++) {
-        expect([...texel(face, column, 0)]).toEqual([232, 232, 232, 255]);
-        expect([...texel(face, column, 1)]).toEqual([162, 162, 162, 255]);
+        expectFabricColor(texel(face, column, 0), [232, 232, 232], side);
+        expectFabricColor(texel(face, column, 1), [162, 162, 162], side);
       }
     }
   }
