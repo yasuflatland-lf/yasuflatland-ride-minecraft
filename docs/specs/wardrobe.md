@@ -64,20 +64,20 @@
 ### Dyeing
 
 - Applies to: Every wardrobe piece.
-- Rule: Give each item `minecraft:dyeable` without `default_color`. The attachable uses format 1.21.30 with a `dyed` material (`entity_alphatest_change_color`) and a `dyed` texture, and the shared render controller selects them when `variable.is_dyed` is true. `variable.is_dyed` compares `query.armor_color_slot(<own slot>, 0..2)` with 1.0, with slot indices 0 for head, 1 for chest, 2 for legs, and 3 for feet. The dyed texture is one shared grayscale TGA with the colour atlas layout, normalised to a brightest texel of 255, and the dyed icon is a grayscale PNG.
+- Rule: Give each item `minecraft:dyeable` without `default_color`. The attachable uses format 1.21.30 with a `dyed` material (`entity_alphatest_change_color`), a `dyed_enchanted` material (`entity_alphatest_change_color_glint`) for an enchanted dyed piece, and a `dyed` texture, and the shared render controller selects them when `variable.is_dyed` is true. `variable.is_dyed` compares `query.armor_color_slot(<own slot>, 0..2)` with 1.0, with slot indices 0 for head, 1 for chest, 2 for legs, and 3 for feet. The dyed texture is one shared grayscale TGA with the colour atlas layout, normalised to a brightest texel of 255, and the dyed icon is a grayscale PNG.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Make every piece dyeable"
-- Implementation: Planned wardrobe generator in `tools/` (#2598) and its dyeing change.
-- Verification: Planned `tests/packs/` coverage of the item component, attachable, render controller, and grayscale textures. In the spike for #2593 the owner dyed a wig in a cauldron on a device and the worn wig changed colour; slot indices 1 to 3 and the other pieces are not yet checked.
+- Implementation: `tools/gen_wardrobe.py`, `tools/wardrobe_spec.py`, and `tools/texture_io.py` (the TGA writer), added in #2613 on top of the wardrobe generator (#2598).
+- Verification: `tests/packs/wardrobeDye.test.ts` and `tests/packs/wardrobe.test.ts` cover the item component, attachable, render controller, and grayscale textures. On a device the owner dyed pieces in a cauldron: the chest, legs, and feet dyed separately and tinted when worn, and differently coloured pieces worn together did not mix. Glint on a dyed piece, crafting-grid dyeing, and washing are not yet checked.
 
 ### Fabric shading
 
 - Applies to: Every wardrobe texture region.
-- Rule: Fill each swatch region with three or four close tones in small patches, in a direction suited to the piece, with darker edges at seams and soles. The pattern is deterministic from the piece ID and its mean colour equals the piece colour in `tools/wardrobe.json`.
+- Rule: Fill each swatch region with three or four close tones in small patches, in a direction suited to the piece, with darker edges at seams and soles. The pattern is deterministic from the piece ID and its mean colour stays within a few percent of the piece colour in `tools/wardrobe.json`.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Shade the textures instead of filling them flat"
-- Implementation: Planned wardrobe generator in `tools/` (#2598) and its shading change.
-- Verification: Planned `tests/packs/` coverage of determinism, tone count, mean colour, and transparent texels. Appearance on a device is not yet checked.
+- Implementation: `tools/wardrobe_fabric.py` and `tools/gen_wardrobe.py`, added in #2613.
+- Verification: `tests/packs/wardrobeFabric.test.ts` covers determinism, tone count, mean colour, and transparent texels. The owner checked the shaded appearance of every piece on a device.
 
 ### Creative catalog order
 
@@ -102,6 +102,7 @@
 - How easy is it to scroll through an expanded wardrobe group of 30 to 100 pieces on an iPad? See [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md#decision) for when to check and split by slot.
 - Does the wardrobe group expand and collapse on a device with the hidden item `yasu_ride:wardrobe_icon` as its icon, and can a hidden item be a group icon at all? The owner marked all eight spike checks OK in #2593. The spike used `/give` and had no wardrobe catalog group, so those checks did not cover the icon.
 - Which `query.armor_color_slot` index does each slot use? The documented example is the chest at index 1. The head, legs, and feet indices 0, 2, and 3 are inferences, and the device test that dyed a wig tested all four indices together.
+- Does an enchanted dyed piece show the glint with its tint through the `dyed_enchanted` material?
 - Does dyeing work in a crafting grid, does washing a dyed piece in a cauldron reset it, and does a dyed piece look right in first person, to a second player, and on a mobile device? A fully white dye reads as undyed.
 - T-shirt sleeves are expected to overhang slim arms by about one pixel; device appearance remains to be checked.
 - A device check must confirm whether the roof tent's invisibility effect hides a wearer's custom attachables without `v.hide`. [0206](../adr/0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md) says invisibility hides armor. The approved wardrobe design assumes vanilla keeps worn armor visible on an invisible player.
