@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -60,10 +61,16 @@ const versionsBySuffix = new Map<string, string | number>([
   ["sounds/sound_definitions.json", "1.14.0"],
 ]);
 
-const versionOverrides = new Map([
+const wardrobePieces: { id: string }[] = JSON.parse(
+  readFileSync(join(REPO_ROOT, "tools/wardrobe.json"), "utf8"),
+);
+
+const versionOverrides = new Map<string, string>([
   // Fire resistance uses the value field required by Bedrock 1.21.120.
-  ["yasu_ride_bp/items/yasu_ride/long_hair_wig.item.json", "1.21.120"],
-  ["yasu_ride_bp/items/yasu_ride/t_shirt.item.json", "1.21.120"],
+  ...wardrobePieces.map(({ id }): [string, string] => [
+    `yasu_ride_bp/items/yasu_ride/${id}.item.json`,
+    "1.21.120",
+  ]),
   // Custom billboard direction requires particle format 1.20.0.
   ["yasu_ride_rp/particles/yasu_build/marker.particle.json", "1.20.0"],
   // ADR 0238 keeps the vanilla player definition at its upstream format.

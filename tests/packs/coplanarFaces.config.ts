@@ -5,6 +5,12 @@ export const RGB_TOLERANCE = 12;
 
 const campingGear = "textures/blocks/yasu_ride/camping_gear";
 const entity = "textures/entity/yasu_ride";
+const wardrobe = `${entity}/wardrobe`;
+
+export const EQUIPPED_GEOMETRY_PAIRS = [
+  ["geometry.yasu_ride.t_shirt", "geometry.yasu_ride.shorts"],
+  ["geometry.yasu_ride.t_shirt", "geometry.yasu_ride.trousers"],
+] as const;
 
 export const GEOMETRY_TEXTURES: Record<string, string> = {
   "geometry.yasu_ride.alarm_clock": campingGear,
@@ -13,6 +19,7 @@ export const GEOMETRY_TEXTURES: Record<string, string> = {
   "geometry.yasu_ride.binoculars": campingGear,
   "geometry.yasu_ride.board_decor_pair": campingGear,
   "geometry.yasu_ride.book_stack": campingGear,
+  "geometry.yasu_ride.boots": wardrobe,
   "geometry.yasu_ride.bulldozer": `${entity}/bulldozer`,
   "geometry.yasu_ride.bulldozer_monitor": `${entity}/bulldozer_monitor`,
   "geometry.yasu_ride.cactus_pot": campingGear,
@@ -30,34 +37,40 @@ export const GEOMETRY_TEXTURES: Record<string, string> = {
   "geometry.yasu_ride.fruit_bowl": campingGear,
   "geometry.yasu_ride.gas_lantern": `${entity}/gas_lantern`,
   "geometry.yasu_ride.instant_camera": campingGear,
-  "geometry.yasu_ride.long_hair_wig": `${entity}/long_hair_wig`,
+  "geometry.yasu_ride.long_hair_wig": wardrobe,
   "geometry.yasu_ride.low_chair": `${entity}/low_chair`,
   "geometry.yasu_ride.macrame_planter": campingGear,
   "geometry.yasu_ride.mug_pair": campingGear,
   "geometry.yasu_ride.noga_chair": `${entity}/noga_chair`,
   "geometry.yasu_ride.percolator": campingGear,
   "geometry.yasu_ride.photo_frame": campingGear,
+  "geometry.yasu_ride.ponytail_wig": wardrobe,
   "geometry.yasu_ride.potted_plant": campingGear,
   "geometry.yasu_ride.road_map": campingGear,
   "geometry.yasu_ride.roof_tent": `${entity}/roof_tent`,
   "geometry.yasu_ride.roof_tent_suv": `${entity}/roof_tent`,
+  "geometry.yasu_ride.sandals": wardrobe,
   "geometry.yasu_ride.saucepan": campingGear,
   "geometry.yasu_ride.scooter": `${entity}/scooter_fixed`,
   "geometry.yasu_ride.scooter_lit": `${entity}/scooter_lit`,
   "geometry.yasu_ride.scooter_paint": `${entity}/scooter_paint`,
+  "geometry.yasu_ride.shorts": wardrobe,
+  "geometry.yasu_ride.sneakers": wardrobe,
   "geometry.yasu_ride.sofa_double": `${entity}/sofa_single`,
   "geometry.yasu_ride.sofa_single": `${entity}/sofa_single`,
   "geometry.yasu_ride.sportsboat": `${entity}/sportsboat`,
   "geometry.yasu_ride.sportsboat_monitor": `${entity}/sportsboat_monitor`,
   "geometry.yasu_ride.sugar_pot": campingGear,
   "geometry.yasu_ride.suv": `${entity}/suv`,
-  "geometry.yasu_ride.t_shirt": `${entity}/t_shirt`,
+  "geometry.yasu_ride.t_shirt": wardrobe,
   "geometry.yasu_ride.table_decor_pair": campingGear,
   "geometry.yasu_ride.tent": `${entity}/tent`,
   "geometry.yasu_ride.tissue_box": campingGear,
   "geometry.yasu_ride.toaster": campingGear,
   "geometry.yasu_ride.toilet": `${entity}/toilet`,
   "geometry.yasu_ride.transistor_radio": campingGear,
+  "geometry.yasu_ride.trousers": wardrobe,
+  "geometry.yasu_ride.twin_tail_wig": wardrobe,
   "geometry.yasu_ride.washstand": `${entity}/washstand`,
   "geometry.yasu_ride_test.cutout_probe":
     "textures/entity/yasu_ride_test/cutout_probe",

@@ -40,6 +40,10 @@ const campingGear: { id: string }[] = JSON.parse(
 );
 const decor = campingGear.map((item) => id(item.id));
 
+const wardrobe: { id: string }[] = JSON.parse(
+  readFileSync("tools/wardrobe.json", "utf8"),
+);
+
 function group(name: string, items: readonly string[]) {
   return { group_identifier: { name, icon: items[0] }, items };
 }
@@ -70,9 +74,13 @@ const groups = [
     WARP_TOOL_TYPE,
     WARP_BLOCK_TYPE,
   ]),
+  group(
+    id("wardrobe"),
+    wardrobe.map((piece) => id(piece.id)),
+  ),
 ];
 
-it("lists all five creative groups and their items in order", () => {
+it("lists all six creative groups and their items in order", () => {
   const catalog = JSON.parse(
     readFileSync(`${BP}/item_catalog/crafting_item_catalog.json`, "utf8"),
   );
@@ -83,7 +91,7 @@ it("lists all five creative groups and their items in order", () => {
   expect(decor).toEqual(GIFT_CONTENTS.camping_gear_box);
 
   const items = groups.flatMap((group) => group.items);
-  expect(groups).toHaveLength(5);
+  expect(groups).toHaveLength(6);
   expect(items.length).toBeGreaterThanOrEqual(47);
   expect(new Set(items).size).toBe(items.length);
   const available = new Set(

@@ -105,13 +105,7 @@ assert gear['reads'] == []
 handwritten = [
     'packs/yasu_ride_rp/models/blocks/yasu_ride/deck_floor.geo.json',
     'packs/yasu_ride_rp/models/entity/yasu_ride/deck_seat.geo.json',
-    'packs/yasu_ride_rp/models/entity/yasu_ride/long_hair_wig.geo.json',
     'packs/yasu_ride_rp/models/entity/yasu_ride/stand_in.geo.json',
-    'packs/yasu_ride_rp/models/entity/yasu_ride/t_shirt.geo.json',
-    'packs/yasu_ride_rp/textures/entity/yasu_ride/long_hair_wig.png',
-    'packs/yasu_ride_rp/textures/entity/yasu_ride/t_shirt.png',
-    'packs/yasu_ride_rp/textures/items/yasu_ride/long_hair_wig.png',
-    'packs/yasu_ride_rp/textures/items/yasu_ride/t_shirt.png',
     'packs/yasu_ride_test_rp/models/entity/yasu_ride_test/rotation_probe.geo.json',
     'packs/yasu_ride_test_rp/textures/entity/yasu_ride_test/rotation_probe.png',
     'packs/yasu_ride_test_rp/models/entity/yasu_ride_test/cutout_probe.geo.json',
