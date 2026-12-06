@@ -1,0 +1,33 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.yasu_ride.long_hair_wig",
+        "texture_width": 64,
+        "texture_height": 32,
+        "visible_bounds_width": 2,
+        "visible_bounds_height": 2,
+        "visible_bounds_offset": [0, 1, 0]
+      },
+      "bones": [
+        { "name": "waist", "pivot": [0, 12, 0] },
+        { "name": "body", "parent": "waist", "pivot": [0, 24, 0] },
+        {
+          "name": "head",
+          "parent": "body",
+          "pivot": [0, 24, 0],
+          "cubes": [
+            {
+              "origin": [-4, 24, -4],
+              "size": [8, 8, 8],
+              "inflate": 0.75,
+              "uv": [0, 0]
+            },
+            { "origin": [-4, 17, 4.8], "size": [8, 15, 2], "uv": [32, 0] }
+          ]
+        }
+      ]
+    }
+  ]
+}

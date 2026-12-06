@@ -270,6 +270,9 @@ entity.yasu_ride:toilet.name=Toilet
 yasu_ride.toilet.occupied=Someone is using the Toilet
 yasu_ride.toilet.flushing=The Toilet is flushing
 
+item.yasu_ride:long_hair_wig.name=Long-Hair Wig
+item.yasu_ride:t_shirt.name=T-Shirt
+
 yasu_build.warp.name_title=Warp name
 yasu_build.warp.name_label=Name (up to %1 characters)
 yasu_build.warp.list_title=Warp points

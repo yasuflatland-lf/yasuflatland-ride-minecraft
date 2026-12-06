@@ -298,6 +298,9 @@ export const PACK_STEM_TAGS: Readonly<Record<string, Impact>> = {
   tent_lantern: ["camp"],
   tent_mattress: ["camp"],
   tent_wall: ["camp"],
+  // The wardrobe spike is verified on owner devices.
+  long_hair_wig: "none",
+  t_shirt: "none",
   warp_block: ["warp"],
   warp_tool: ["warp"],
   wide_blade_switch: ["vehicle:bulldozer"],
