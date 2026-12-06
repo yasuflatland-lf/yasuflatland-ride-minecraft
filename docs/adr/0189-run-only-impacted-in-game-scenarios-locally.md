@@ -11,7 +11,7 @@ An unsharded local in-game run takes about 391 seconds at 20 TPS even when a cha
 
 ## Decision
 
-Use the closed set of feature tags `build`, `camp`, `vehicle`, `vehicle:suv`, `vehicle:camper`, `vehicle:sportsboat`, and `vehicle:bulldozer`. A changed `vehicle` covers every `vehicle:*` scenario. A scenario lists every kind or feature it exercises, including ones it only reaches through identifiers or entity types.
+Use the closed set of feature tags in `src/test-pack/features.ts`, including `wardrobe` for wearable items. A changed `vehicle` covers every `vehicle:*` scenario. A scenario lists every kind or feature it exercises, including ones it only reaches through identifiers or entity types.
 
 A static, ordered rule table maps each changed path to `all`, `none`, or tags. The first match wins. The following paths select everything:
 
@@ -20,7 +20,7 @@ A static, ordered rule table maps each changed path to `all`, `none`, or tags. T
 - Shared code, bootstrap, and install files.
 - Manifests, scripts, the server, and the toolchain.
 
-`catalog.ts` and `scenarios/index.ts` select nothing because they change together with a scenario file, and that file carries the tags. Docs, tests, and Resource Pack-only changes select nothing. A path no rule names selects everything.
+`catalog.ts` and `scenarios/index.ts` select nothing because they change together with a scenario file, and that file carries the tags. Docs, tests, and most Resource Pack assets select nothing. Resource Pack block models use pack stem mappings. Wardrobe pieces, shared wardrobe assets, and wardrobe generator sources select the wardrobe scenarios. A path no rule names selects everything.
 
 The changed files are `git diff --name-only --no-renames <base>` plus untracked files. `--no-renames` makes a file moved out of `shared/` count at its old path. The base is `GAME_TEST_BASE`, or otherwise `git merge-base HEAD origin/main`. Nothing is fetched. A git failure selects everything, and an empty selection exits 0 without contacting the BDS.
 

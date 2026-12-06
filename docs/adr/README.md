@@ -52,7 +52,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0044](0044-bank-under-water.md) | Bank into turns under water | Accepted; superseded in part by [0213](0213-smooth-suv-bank-easing.md) |
 | [0045](0045-submarine-preview.md) | Add a submarine pose to the README previews | Accepted; extended by [0136](0136-bulldozer.md) |
 | [0046](0046-organize-each-layer-by-feature.md) | Organize each layer by feature | Accepted; extended by [0050](0050-vehicle-kinds-and-per-kind-profiles.md), [0055](0055-kind-neutral-vehicle-core.md), [0065](0065-check-import-rules-with-dependency-cruiser.md), [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md), [0129](0129-share-room-primitives-between-features.md) |
-| [0047](0047-rename-to-yasuflatland-ride.md) | Rename to Yasuflatland Ride | Accepted; extended by [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md) |
+| [0047](0047-rename-to-yasuflatland-ride.md) | Rename to Yasuflatland Ride | Accepted; extended by [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md), [0263](0263-player-wardrobe-as-wearable-attachables.md) |
 | [0048](0048-mutation-testing-and-unused-code-checks.md) | Mutation testing with Stryker, and unused code checks with knip | Accepted; extended by [0088](0088-keep-the-in-game-test-fixtures-out-of-mutation.md) |
 | [0049](0049-pack-icons-rendered-from-model.md) | Render pack icons from the hovering SUV model | Accepted |
 | [0050](0050-vehicle-kinds-and-per-kind-profiles.md) | Vehicle kinds and per-kind profiles | Accepted; superseded in part by [0055](0055-kind-neutral-vehicle-core.md); extended by [0120](0120-choose-a-sports-boat-seat-by-aiming-at-it.md), [0136](0136-bulldozer.md), [0139](0139-show-the-held-tool-on-the-cab-monitor.md), [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md), [0180](0180-a-wide-bulldozer-blade.md), [0200](0200-roof-tent-as-a-host-bound-camp-entity.md), [0240](0240-resort-furniture-family.md), [0251](0251-add-the-scooter-kind.md) |
@@ -266,6 +266,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0260](0260-toggle-flight-boost-with-a-booster.md) | Toggle flight boost with a booster | Accepted |
 | [0261](0261-navigation-by-explorer-maps-and-a-mob-radar.md) | Navigation by explorer maps and a mob radar | Proposed |
 | [0262](0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md) | Tap to place the Build Wand paste box and stair goal | Proposed |
+| [0263](0263-player-wardrobe-as-wearable-attachables.md) | Player wardrobe as wearable items with attachables | Accepted |
 <!-- adr-index:end -->
 
 The measurements and in-game tests behind these decisions are in [the driving-core spike findings](../spikes/driving-core.md).

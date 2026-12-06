@@ -1,3 +1,4 @@
+import wardrobe from "../../tools/wardrobe.json" with { type: "json" };
 import { CAMPING_GEAR_IDS } from "../domain/vehicle/kinds/camper/campingGear.ts";
 import { NAV_DESTINATIONS } from "../domain/vehicle/navigation/destinations.ts";
 import type { ScenarioSpec } from "./catalog.ts";
@@ -298,6 +299,8 @@ export const PACK_STEM_TAGS: Readonly<Record<string, Impact>> = {
   tent_lantern: ["camp"],
   tent_mattress: ["camp"],
   tent_wall: ["camp"],
+  ...Object.fromEntries(wardrobe.map(({ id }) => [id, ["wardrobe"]])),
+  wardrobe_icon: ["wardrobe"],
   warp_block: ["warp"],
   warp_tool: ["warp"],
   wide_blade_switch: ["vehicle:bulldozer"],
@@ -474,6 +477,22 @@ const IMPACT_RULES: readonly ImpactRule[] = [
     impact: packStemImpact,
   },
   {
+    rule: "wardrobe-assets",
+    test: exactPaths([
+      ...wardrobe.flatMap(({ id }) => [
+        `packs/yasu_ride_rp/attachables/yasu_ride/${id}.attachable.json`,
+        `packs/yasu_ride_rp/models/entity/yasu_ride/${id}.geo.json`,
+        `packs/yasu_ride_rp/textures/items/yasu_ride/${id}.png`,
+        `packs/yasu_ride_rp/textures/items/yasu_ride/${id}_dyed.png`,
+      ]),
+      "packs/yasu_ride_rp/textures/items/yasu_ride/wardrobe_icon.png",
+      "packs/yasu_ride_rp/textures/entity/yasu_ride/wardrobe.png",
+      "packs/yasu_ride_rp/textures/entity/yasu_ride/wardrobe_dyed.tga",
+      "packs/yasu_ride_rp/render_controllers/yasu_ride/wardrobe.rc.json",
+    ]),
+    impact: ["wardrobe"],
+  },
+  {
     rule: "resource-pack",
     test: /^packs\/yasu_ride_(?:test_)?rp\//,
     impact: "none",
@@ -488,6 +507,11 @@ const IMPACT_RULES: readonly ImpactRule[] = [
     rule: "camping-gear",
     test: /^tools\/camping_gear\.json$/,
     impact: ["vehicle:camper"],
+  },
+  {
+    rule: "wardrobe-generator",
+    test: /^tools\/(?:gen_wardrobe\.py|wardrobe(?:\.json|_(?:fabric|spec)\.py|_items\/[^/]+\.py))$/,
+    impact: ["wardrobe"],
   },
   { rule: "tools", test: /^tools\//, impact: "none" },
   {

@@ -70,6 +70,27 @@ describe("impact reach", () => {
     expect(impactOfPath(path)).toEqual({ rule: "warp-pack", impact: ["warp"] });
   });
 
+  it.each([
+    "packs/yasu_ride_bp/items/yasu_ride/long_hair_wig.item.json",
+    "packs/yasu_ride_bp/items/yasu_ride/t_shirt.item.json",
+    "packs/yasu_ride_rp/attachables/yasu_ride/long_hair_wig.attachable.json",
+    "packs/yasu_ride_rp/models/entity/yasu_ride/t_shirt.geo.json",
+    "packs/yasu_ride_rp/render_controllers/yasu_ride/wardrobe.rc.json",
+    "packs/yasu_ride_rp/textures/entity/yasu_ride/wardrobe.png",
+    "packs/yasu_ride_rp/textures/items/yasu_ride/t_shirt.png",
+    "packs/yasu_ride_rp/textures/entity/yasu_ride/wardrobe_dyed.tga",
+    "packs/yasu_ride_rp/textures/items/yasu_ride/boots_dyed.png",
+    "tools/gen_wardrobe.py",
+    "tools/wardrobe.json",
+    "tools/wardrobe_items/shorts.py",
+    "src/test-pack/scenarios/wardrobe.ts",
+  ])("selects only wardrobe for %s", (path) => {
+    expect(selectionOf([path])).toEqual({
+      all: false,
+      features: ["wardrobe"],
+    });
+  });
+
   it("runs headless warp checks and serializes registry access across lanes", () => {
     expect(impactOfPath("src/infrastructure/warp/install.ts")).toEqual({
       rule: "install",

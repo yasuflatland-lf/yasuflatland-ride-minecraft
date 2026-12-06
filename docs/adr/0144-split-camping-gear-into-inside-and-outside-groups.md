@@ -42,8 +42,9 @@ vehicle's space (0122, 0129) stay unchanged.
 
 Keep `OUTSIDE_IDS` separate from `GEAR_IDS` in the catalog generator and reject
 overlap as well as duplicate groups or items, empty groups, and icons absent
-from their group. Later outdoor items append to the outside list. Remove the old
-`yasu_ride:camping_gear` group id with no alias. Item definitions, ids, assets,
+from their group unless the group declares a separate icon-only item (the
+Wardrobe group, see 0178). Later outdoor items append to the outside list.
+Remove the old `yasu_ride:camping_gear` group id with no alias. Item definitions, ids, assets,
 recipes, and runtime behavior do not change.
 
 ## Consequences

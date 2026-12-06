@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 texture_io = load_tool("texture_io")
+wardrobe_spec = load_tool("wardrobe_spec")
 
 SPEC = Path(__file__).resolve().parent / "camping_gear.json"
 CATALOG = "item_catalog/crafting_item_catalog.json"
@@ -54,6 +55,8 @@ GROUPS = [
      "items": ["selection_wand", "paste_rotate", "paste_place", "build_undo", "yasu_ride:blade_switch",
                "yasu_ride:wide_blade_switch", "yasu_ride:road_paver_switch",
                "warp_tool", "warp_block"]},
+    {"name": "wardrobe", "icon": "wardrobe_icon", "icon_only": True,
+     "items": [piece.id for piece in wardrobe_spec.load_pieces()]},
 ]
 
 
@@ -73,7 +76,10 @@ def validate(groups):
         names.add(qualified_name)
         if not items:
             errors.append(f"{name}: has no items")
-        if qualify(namespace, icon) not in [qualify(namespace, i) for i in items]:
+        icon_in_group = qualify(namespace, icon) in [qualify(namespace, i) for i in items]
+        if group.get("icon_only") and icon_in_group:
+            errors.append(f"{name}: icon-only item {icon} is listed in its group")
+        elif not group.get("icon_only") and not icon_in_group:
             errors.append(f"{name}: icon {icon} is not one of its items")
         for item in items:
             qualified = qualify(namespace, item)

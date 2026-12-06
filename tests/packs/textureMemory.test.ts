@@ -3,18 +3,23 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import {
+  readAttachables,
+  VANILLA_ATTACHABLE_TEXTURES,
+} from "../support/attachables";
 import { jsonFileEntries } from "../support/packFiles";
 import { readRgbaPng } from "../support/png";
+import { readGrayscaleTga } from "../support/tga";
 
 const ROOT = join(
   dirname(fileURLToPath(import.meta.url)),
   "../../packs/yasu_ride_rp",
 );
 const MIB = 1024 * 1024;
-// 142,175,904 decoded bytes, rounded up to 8 MiB (ADR 0252).
-const ENTITY_TEXTURE_BUDGET_BYTES = 136 * MIB;
-// The player override retains these vanilla assets; the pack does not supply them.
+const ENTITY_TEXTURE_BUDGET_BYTES = 144 * MIB;
+// Bedrock supplies these assets unless the pack overrides them.
 const VANILLA_TEXTURES = new Set([
+  ...VANILLA_ATTACHABLE_TEXTURES,
   "textures/entity/steve",
   "textures/entity/cape_invisible",
 ]);
@@ -33,14 +38,23 @@ function collectTextures() {
     path.endsWith(".ce.json"),
   );
   expect(entities.length).toBeGreaterThan(0);
-  for (const { json } of entities) {
+  const entityTextures = entities.map(({ json }) => {
     const entity = json["minecraft:client_entity"] as {
       description: { textures: Record<string, string> };
     };
-    for (const path of Object.values(entity.description.textures)) {
-      if (VANILLA_TEXTURES.has(path) && !existsSync(join(ROOT, `${path}.png`)))
+    return entity.description.textures;
+  });
+  const attachableTextures = readAttachables(ROOT).map(
+    ({ textures }) => textures,
+  );
+  for (const textures of [...entityTextures, ...attachableTextures]) {
+    for (const path of Object.values(textures)) {
+      const colourPath = existsSync(join(ROOT, `${path}.tga`))
+        ? `${path}.tga`
+        : `${path}.png`;
+      if (VANILLA_TEXTURES.has(path) && !existsSync(join(ROOT, colourPath)))
         continue;
-      add(`${path}.png`, "colour");
+      add(colourPath, "colour");
       const setPath = `${path}.texture_set.json`;
       if (!existsSync(join(ROOT, setPath))) continue;
       const textureSet = JSON.parse(readFileSync(join(ROOT, setPath), "utf8"))[
@@ -53,19 +67,23 @@ function collectTextures() {
       ] as const) {
         const companion = textureSet[key];
         if (role === "MER" && Array.isArray(companion))
-          merOfColour.set(`${path}.png`, companion);
+          merOfColour.set(colourPath, companion);
         if (typeof companion !== "string") continue;
         add(join(dirname(path), `${companion}.png`), role);
         if (role === "MER")
-          merOfColour.set(
-            `${path}.png`,
-            join(dirname(path), `${companion}.png`),
-          );
+          merOfColour.set(colourPath, join(dirname(path), `${companion}.png`));
       }
     }
   }
   return [...files]
     .map(([path, roles]) => {
+      if (path.endsWith(".tga")) {
+        return {
+          path,
+          roles,
+          bytes: readGrayscaleTga(join(ROOT, path)).pixels.length,
+        };
+      }
       const png = readFileSync(join(ROOT, path));
       return {
         path,
@@ -83,7 +101,7 @@ function largestFiles(files: ReturnType<typeof collectTextures>) {
     .join("\n")}`;
 }
 
-describe("client entity texture memory (ADR 0252)", () => {
+describe("client entity and attachable texture memory (ADR 0252)", () => {
   it("fits the measured budget and keeps the budget within the device ceiling", () => {
     const files = collectTextures();
     const total = files.reduce((sum, file) => sum + file.bytes, 0);
@@ -97,7 +115,11 @@ describe("client entity texture memory (ADR 0252)", () => {
     const files = collectTextures();
     const hashOf = (path: string) =>
       createHash("sha256")
-        .update(readRgbaPng(join(ROOT, path)).pixels)
+        .update(
+          (path.endsWith(".tga") ? readGrayscaleTga : readRgbaPng)(
+            join(ROOT, path),
+          ).pixels,
+        )
         .digest("hex");
     const groups = new Map<string, string[]>();
     const group = (key: string, path: string) =>

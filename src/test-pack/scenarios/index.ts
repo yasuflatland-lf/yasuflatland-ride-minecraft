@@ -302,6 +302,11 @@ import {
   tentRelayLostCell,
 } from "./tent";
 import { toiletFlushTiming, toiletPlaceTakeBack } from "./toilet";
+import {
+  wardrobeDurability,
+  wardrobeEnchantable,
+  wardrobeLava,
+} from "./wardrobe";
 import { warpEngineProbes, warpRegistryStore, warpWorld } from "./warp";
 import { warpFlow } from "./warpFlow";
 import { washstandPlaceTakeBack, washstandRunTiming } from "./washstand";
@@ -312,10 +317,13 @@ export type NoArenaRun = (onStep: StepSink) => Promise<Outcome>;
 export const NO_ARENA_SCENARIOS: Readonly<Record<string, NoArenaRun>> = {
   nav_map_delivery: navMapDelivery,
   nav_map_full_inventory: navMapFullInventory,
+  wardrobe_durability: wardrobeDurability,
+  wardrobe_enchantable: wardrobeEnchantable,
 };
 
 export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   suv_nav_passenger_allowed: suvNavPassengerAllowed,
+  wardrobe_lava: wardrobeLava,
   suv_boost_wall: suvBoostWall,
   camper_boost_wall: camperBoostWall,
   scooter_boost_wall: scooterBoostWall,
