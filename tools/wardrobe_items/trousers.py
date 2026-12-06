@@ -4,7 +4,7 @@ from wardrobe_model import Face, legs
 
 
 def bones(face: Face) -> list[dict]:
-    return legs(face, 12, inflate=0.35)
+    return legs(face, 12, inflate=0.34)
 
 
 def icon() -> list[str]:

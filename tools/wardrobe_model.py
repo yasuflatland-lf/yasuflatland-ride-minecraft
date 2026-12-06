@@ -19,7 +19,7 @@ FACE_SHADES = {
     "west": "dark", "up": "light", "down": "dark",
 }
 
-# The spike's openings expose the face below the fringe, temples, and chin.
+# Openings leave the face visible below the fringe, at the temples, and at the chin.
 WIG_SHELL_PATTERNS = {
     ("head", 0, "north"): ("bbbbbbbb", "bbbbbbbb", "bb......", *("........",) * 5),
     ("head", 0, "east"): (*("dddddddd",) * 3, *("ddddd...",) * 5),
