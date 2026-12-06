@@ -10,7 +10,6 @@ FACE_PATTERNS = {
 
 def bones(face: Face) -> list[dict]:
     return [
-        bone("root"),
         bone("waist"),
         bone("body", cube(face, [-4, 12, -2], [8, 12, 4], inflate=INFLATE)),
         bone("rightArm", cube(face, [-8, 20, -2], [4, 4, 4], inflate=INFLATE)),
