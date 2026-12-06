@@ -136,7 +136,11 @@ function definitions(
   };
   for (const [key, value] of Object.entries(json)) {
     if (resource) {
-      if (key === "minecraft:client_entity" || key === "particle_effect") {
+      if (
+        key === "minecraft:attachable" ||
+        key === "minecraft:client_entity" ||
+        key === "particle_effect"
+      ) {
         addDescription(key, value);
       } else if (key === "minecraft:geometry") {
         for (const geometry of value as unknown[]) {
