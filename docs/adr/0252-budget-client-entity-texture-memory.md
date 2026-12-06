@@ -15,7 +15,7 @@ With a uniform scooter paint MER value and a shared paint atlas, the collected p
 
 ## Decision
 
-`tests/packs/textureMemory.test.ts` collects every texture referenced by `description.textures` in Resource Pack `entity/**/*.ce.json`, plus each string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companion in its texture set. Texture paths omit `.png`; companion names resolve beside the texture set. Count each distinct file once as PNG header width times height times four bytes. The player override's vanilla `steve` and `cape_invisible` references are excluded only when the pack supplies neither file; other missing files fail.
+`tests/packs/textureMemory.test.ts` collects every texture referenced by `description.textures` in Resource Pack `entity/**/*.ce.json`, plus each string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companion in its texture set. Pack-supplied attachable textures and their texture-set companions share the same entity texture budget. Texture paths omit `.png`; companion names resolve beside the texture set. Count each distinct file once as PNG header width times height times four bytes. The player override's vanilla `steve` and `cape_invisible` references are excluded only when the pack supplies neither file; other missing files fail.
 
 Set `ENTITY_TEXTURE_BUDGET_BYTES` to 136 MiB. Assert both that the total fits and that the budget never exceeds 208 MiB. To update it, measure all collected files, round the total up to the next multiple of 8 MiB, and record the measurement. If the measurement exceeds 208 MiB, stop and report it in the issue; do not raise the ceiling.
 

@@ -3,6 +3,8 @@
 from wardrobe_model import Face, bone, cube
 
 INFLATE = 0.35
+SHADE_OVERRIDES = {"l": "64AAE7", "d": "2267A5", "o": "2267A5"}
+
 FACE_PATTERNS = {
     ("body", 0, "north"): ("bbddddbb", "bbbddbbb", *("bbbbbbbb",) * 10),
 }
