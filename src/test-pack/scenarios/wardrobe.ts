@@ -34,8 +34,20 @@ export async function wardrobeDurability(): Promise<Outcome> {
     return { pass: false, detail: "Player health too low for damage test" };
 
   const pieces = [
-    { slot: EquipmentSlot.Head, item: WIG, max: 407, initialDamage: 0 },
-    { slot: EquipmentSlot.Chest, item: SHIRT, max: 592, initialDamage: 0 },
+    {
+      slot: EquipmentSlot.Head,
+      item: WIG,
+      max: 407,
+      initialDamage: 0,
+      worn: false,
+    },
+    {
+      slot: EquipmentSlot.Chest,
+      item: SHIRT,
+      max: 592,
+      initialDamage: 0,
+      worn: false,
+    },
   ];
   const otherSlots = [EquipmentSlot.Legs, EquipmentSlot.Feet];
   const originalArmor = [...pieces.map(({ slot }) => slot), ...otherSlots].map(
@@ -93,15 +105,20 @@ export async function wardrobeDurability(): Promise<Outcome> {
       for (const piece of pieces) {
         const { damage } = readDurability(piece) ?? {};
         if (damage !== undefined && damage > piece.initialDamage)
-          return {
-            pass: true,
-            detail: `${piece.item} damage ${piece.initialDamage} to ${damage}`,
-          };
+          piece.worn = true;
       }
+      if (pieces.every((piece) => piece.worn))
+        return {
+          pass: true,
+          detail: `Both pieces wore after ${applied} contact hits`,
+        };
     }
+    const unworn = pieces
+      .filter((piece) => !piece.worn)
+      .map((piece) => piece.item);
     return {
       pass: false,
-      detail: `Armor durability did not drop (${applied} contact hits applied)`,
+      detail: `No wear observed on ${unworn.join(", ")} (${applied} contact hits applied)`,
     };
   } finally {
     try {
@@ -157,23 +174,23 @@ export function wardrobeLava(a: Arena): Promise<Outcome> {
 }
 
 export async function wardrobeEnchantable(): Promise<Outcome> {
-  for (const item of [WIG, SHIRT]) {
+  const armor = ["protection", "unbreaking", "mending", "thorns"];
+  const headOnly = ["respiration", "aqua_affinity"];
+  const rejected = ["sharpness", "feather_falling"];
+  for (const { item, accepts, rejects } of [
+    { item: WIG, accepts: [...armor, ...headOnly], rejects: rejected },
+    { item: SHIRT, accepts: armor, rejects: [...rejected, ...headOnly] },
+  ]) {
     const stack = new ItemStack(item);
     const enchantable = stack.getComponent("minecraft:enchantable");
     if (!enchantable)
       return { pass: false, detail: `${item} has no enchantable component` };
-    for (const name of [
-      "protection",
-      "unbreaking",
-      "mending",
-      "thorns",
-      "sharpness",
-    ]) {
+    for (const name of [...accepts, ...rejects]) {
       const type = EnchantmentTypes.get(`minecraft:${name}`);
       if (!type)
         return { pass: false, detail: `Enchantment ${name} unavailable` };
       const allowed = enchantable.canAddEnchantment({ type, level: 1 });
-      if (allowed !== (name !== "sharpness"))
+      if (allowed !== accepts.includes(name))
         return {
           pass: false,
           detail: `${item} ${allowed ? "accepts" : "rejects"} ${name}`,
@@ -182,6 +199,6 @@ export async function wardrobeEnchantable(): Promise<Outcome> {
   }
   return {
     pass: true,
-    detail: "Both items accept armor enchants and reject sharpness",
+    detail: "Wig and T-shirt enchantments match their armor slots",
   };
 }
