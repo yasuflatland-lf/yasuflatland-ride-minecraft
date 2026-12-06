@@ -8,7 +8,6 @@ INFLATE = 0.3
 def bones(face: Face) -> list[dict]:
     waistband = cube(lambda _: face("dark"), [-4, 12, -2], [8, 1.5, 4], inflate=0.32)
     return [
-        bone("root"),
         bone("waist"),
         bone("body", waistband),
         bone("rightLeg", cube(face, [-3.9, 7, -2], [4, 5, 4], inflate=INFLATE)),

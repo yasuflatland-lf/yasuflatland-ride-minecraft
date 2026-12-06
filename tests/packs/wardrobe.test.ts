@@ -182,7 +182,6 @@ it.each([
   );
   const bones: Bone[] = document["minecraft:geometry"][0].bones;
   expect(bones.map((bone) => bone.name)).toEqual([
-    "root",
     "waist",
     "body",
     "rightLeg",
@@ -194,16 +193,16 @@ it.each([
     expect(bone?.cubes).toHaveLength(1);
     return bone?.cubes?.[0] as Cube;
   };
-  const legs = ["rightLeg", "leftLeg"].map((name) => onlyCube(name, "root"));
-  for (const leg of legs) {
-    expect(leg.origin[1]).toBe(y);
-    expect(leg.size[1]).toBe(height);
-    expect(leg.inflate).toBeGreaterThan(0.25);
-    expect(leg.inflate).toBeLessThan(0.45);
+  const legs = ["rightLeg", "leftLeg"].map((name) => onlyCube(name, "body"));
+  for (const [index, leg] of legs.entries()) {
+    expect(leg.origin).toEqual([index === 0 ? -3.9 : -0.1, y, -2]);
+    expect(leg.size).toEqual([4, height, 4]);
+    expect(leg.inflate).toBe(0.3);
   }
   const waistband = onlyCube("body", "waist");
-  expect(waistband.origin[1]).toBe(12);
-  expect(waistband.size[1]).toBe(1.5);
+  expect(waistband.origin).toEqual([-4, 12, -2]);
+  expect(waistband.size).toEqual([8, 1.5, 4]);
+  expect(waistband.inflate).toBe(0.32);
   const dark = legs[0]?.uv.east;
   expect(waistband.uv).toEqual({
     north: dark,
