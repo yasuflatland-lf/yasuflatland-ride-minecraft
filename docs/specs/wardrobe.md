@@ -67,8 +67,8 @@
 - Rule: Give each item `minecraft:dyeable` without `default_color`. The attachable uses format 1.21.30 with a `dyed` material (`entity_alphatest_change_color`), a `dyed_enchanted` material (`entity_alphatest_change_color_glint`) for an enchanted dyed piece, and a `dyed` texture, and the shared render controller selects them when `variable.is_dyed` is true. `variable.is_dyed` compares `query.armor_color_slot(<own slot>, 0..2)` with 1.0, with slot indices 0 for head, 1 for chest, 2 for legs, and 3 for feet. The dyed texture is one shared grayscale TGA with the colour atlas layout, normalised to a brightest texel of 255, and the dyed icon is a grayscale PNG.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Make every piece dyeable"
-- Implementation: `tools/gen_wardrobe.py`, `tools/wardrobe_spec.py`, and `tools/texture_io.py` (the TGA writer), added in #2613 on top of the wardrobe generator (#2598).
-- Verification: `tests/packs/wardrobeDye.test.ts` and `tests/packs/wardrobe.test.ts` cover the item component, attachable, render controller, and grayscale textures. On a device the owner dyed pieces in a cauldron: the chest, legs, and feet dyed separately and tinted when worn, and differently coloured pieces worn together did not mix. Glint on a dyed piece, crafting-grid dyeing, and washing are not yet checked.
+- Implementation: Planned wardrobe generator in `tools/` (#2598) and its dyeing extension (#2613).
+- Verification: Planned `tests/packs/` coverage (#2613) of the item component, attachable, render controller, and grayscale textures. On a device the owner dyed pieces in a cauldron: the chest, legs, and feet dyed separately and tinted when worn, and differently coloured pieces worn together did not mix. Glint on a dyed piece, crafting-grid dyeing, and washing are not yet checked.
 
 ### Fabric shading
 
@@ -76,8 +76,8 @@
 - Rule: Fill each swatch region with three or four close tones in small patches, in a direction suited to the piece, with darker edges at seams and soles. The pattern is deterministic from the piece ID and its mean colour stays within a few percent of the piece colour in `tools/wardrobe.json`.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Shade the textures instead of filling them flat"
-- Implementation: `tools/wardrobe_fabric.py` and `tools/gen_wardrobe.py`, added in #2613.
-- Verification: `tests/packs/wardrobeFabric.test.ts` covers determinism, tone count, mean colour, and transparent texels. The owner checked the shaded appearance of every piece on a device.
+- Implementation: Planned wardrobe generator in `tools/` (#2598) and its fabric shading (#2613).
+- Verification: Planned `tests/packs/` coverage (#2613) of determinism, tone count, mean colour, and transparent texels. The owner checked the shaded appearance of every piece on a device.
 
 ### Creative catalog order
 
