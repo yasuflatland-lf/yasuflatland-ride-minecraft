@@ -339,3 +339,41 @@ it.each([
     }
   }
 });
+
+it.each([
+  { id: "trousers", y: 0, height: 12 },
+  { id: "shorts", y: 7, height: 5 },
+])("generates the $id legs and waistband geometry", ({ id, y, height }) => {
+  type Cube = {
+    origin: number[];
+    size: number[];
+    inflate: number;
+  };
+  type Bone = { name: string; parent?: string; cubes?: Cube[] };
+  const document = JSON.parse(
+    readFileSync(`${RP}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
+  );
+  const bones: Bone[] = document["minecraft:geometry"][0].bones;
+  expect(bones.map((bone) => bone.name)).toEqual([
+    "waist",
+    "body",
+    "rightLeg",
+    "leftLeg",
+  ]);
+  const onlyCube = (name: string, parent: string) => {
+    const bone = bones.find((candidate) => candidate.name === name);
+    expect(bone?.parent).toBe(parent);
+    expect(bone?.cubes).toHaveLength(1);
+    return bone?.cubes?.[0] as Cube;
+  };
+  const legs = ["rightLeg", "leftLeg"].map((name) => onlyCube(name, "body"));
+  for (const [index, leg] of legs.entries()) {
+    expect(leg.origin).toEqual([index === 0 ? -3.9 : -0.1, y, -2]);
+    expect(leg.size).toEqual([4, height, 4]);
+    expect(leg.inflate).toBe(0.3);
+  }
+  const waistband = onlyCube("body", "waist");
+  expect(waistband.origin).toEqual([-4, 12, -2]);
+  expect(waistband.size).toEqual([8, 1.5, 4]);
+  expect(waistband.inflate).toBe(0.32);
+});
