@@ -2,6 +2,8 @@
 
 from wardrobe_model import Face, WIG_SHELL_PATTERNS, cube, wig
 
+SHADE_OVERRIDES = {"l": "6F4930", "d": "331E13", "o": "331E13"}
+
 FACE_PATTERNS = {
     **WIG_SHELL_PATTERNS,
     ("head", 1, "west"): ("dd", *("dl",) * 11, *("dd",) * 3),

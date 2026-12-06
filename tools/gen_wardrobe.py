@@ -92,7 +92,7 @@ def render_controller_document() -> dict:
     }
 
 
-def palette(color: str) -> dict:
+def palette(color: str, overrides: dict[str, str]) -> dict:
     base = tuple(bytes.fromhex(color[1:]))
     return {
         "b": (*base, 255),
@@ -100,6 +100,7 @@ def palette(color: str) -> dict:
         "d": (*(round(channel * 0.7) for channel in base), 255),
         "o": (*(round(channel * 0.36) for channel in base), 255),
         ".": (0, 0, 0, 0),
+        **{key: (*bytes.fromhex(hex_rgb), 255) for key, hex_rgb in overrides.items()},
     }
 
 
@@ -123,12 +124,17 @@ def region_pixel(tiles, region, x, y):
     colors, rows = tiles[region.name]
     row = rows[min(max(y - 1, 0), len(rows) - 1)]
     key = row[min(max(x - 1, 0), len(row) - 1)]
+    # Transparent texels keep the base RGB so filtering does not blend black into the edge.
     return colors[key] if key != "." else (*colors["b"][:3], 0)
 
 
 def write_wardrobe(out, rp: Path, bp: Path):
     pieces = load_pieces()
-    palettes = {piece.id: palette(piece.color) for piece in pieces}
+    modules = {piece.id: load_tool_in("wardrobe_items", piece.id) for piece in pieces}
+    palettes = {
+        piece.id: palette(piece.color, getattr(modules[piece.id], "SHADE_OVERRIDES", {}))
+        for piece in pieces
+    }
     swatches = {
         swatch_name(piece.id, shade): palettes[piece.id][key]
         for piece in pieces for shade, key in SHADE_KEYS.items()
@@ -140,7 +146,7 @@ def write_wardrobe(out, rp: Path, bp: Path):
     tiles = {}
     for piece in pieces:
         piece_id = piece.id
-        module = load_tool_in("wardrobe_items", piece_id)
+        module = modules[piece_id]
 
         def face(shade):
             return atlas.face(swatch_name(piece_id, shade))
