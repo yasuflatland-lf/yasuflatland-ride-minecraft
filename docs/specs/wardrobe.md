@@ -55,11 +55,29 @@
 ### Creative catalog group
 
 - Applies to: Planned wardrobe item acquisition.
-- Rule: Put every piece in one custom group, `wardrobe`, in the `items` category, with `yasu_ride:long_hair_wig` as its icon. Provide no recipes or survival acquisition.
+- Rule: Put every piece in one custom group, `wardrobe`, in the `items` category, with the hidden icon item `yasu_ride:wardrobe_icon` (a hand mirror and a lipstick, no `menu_category`, not one of the pieces) as its icon. Provide no recipes or survival acquisition.
 - Agreement: Proposed
 - Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Put the pieces in the creative catalog group `wardrobe`"
 - Implementation: `tools/gen_item_catalog.py` and planned wardrobe generator in `tools/` (#2598).
 - Verification: Planned `tests/packs/` catalog coverage; catalog presentation on devices is not verified.
+
+### Dyeing
+
+- Applies to: Every wardrobe piece.
+- Rule: Give each item `minecraft:dyeable` without `default_color`. The attachable uses format 1.21.30 with a `dyed` material (`entity_alphatest_change_color`) and a `dyed` texture, and the shared render controller selects them when `variable.is_dyed` is true. `variable.is_dyed` compares `query.armor_color_slot(<own slot>, 0..2)` with 1.0, with slot indices 0 for head, 1 for chest, 2 for legs, and 3 for feet. The dyed texture is one shared grayscale TGA with the colour atlas layout, normalised to a brightest texel of 255, and the dyed icon is a grayscale PNG.
+- Agreement: Proposed
+- Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Make every piece dyeable"
+- Implementation: Planned wardrobe generator in `tools/` (#2598) and its dyeing change.
+- Verification: Planned `tests/packs/` coverage of the item component, attachable, render controller, and grayscale textures. In the spike for #2593 the owner dyed a wig in a cauldron on a device and the worn wig changed colour; slot indices 1 to 3 and the other pieces are not yet checked.
+
+### Fabric shading
+
+- Applies to: Every wardrobe texture region.
+- Rule: Fill each swatch region with three or four close tones in small patches, in a direction suited to the piece, with darker edges at seams and soles. The pattern is deterministic from the piece ID and its mean colour equals the piece colour in `tools/wardrobe.json`.
+- Agreement: Proposed
+- Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "Shade the textures instead of filling them flat"
+- Implementation: Planned wardrobe generator in `tools/` (#2598) and its shading change.
+- Verification: Planned `tests/packs/` coverage of determinism, tone count, mean colour, and transparent texels. Appearance on a device is not yet checked.
 
 ### Creative catalog order
 
@@ -82,6 +100,8 @@
 ## Open issues
 
 - How easy is it to scroll through an expanded wardrobe group of 30 to 100 pieces on an iPad? See [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md#decision) for when to check and split by slot.
-- Does the wardrobe group expand and collapse on a device with `yasu_ride:long_hair_wig` as its icon? The owner marked all eight spike checks OK in #2593. The spike used `/give` and had no wardrobe catalog group, so those checks did not cover the icon.
+- Does the wardrobe group expand and collapse on a device with the hidden item `yasu_ride:wardrobe_icon` as its icon, and can a hidden item be a group icon at all? The owner marked all eight spike checks OK in #2593. The spike used `/give` and had no wardrobe catalog group, so those checks did not cover the icon.
+- Which `query.armor_color_slot` index does each slot use? The documented example is the chest at index 1. The head, legs, and feet indices 0, 2, and 3 are inferences, and the device test that dyed a wig tested all four indices together.
+- Does dyeing work in a crafting grid, does washing a dyed piece in a cauldron reset it, and does a dyed piece look right in first person, to a second player, and on a mobile device? A fully white dye reads as undyed.
 - T-shirt sleeves are expected to overhang slim arms by about one pixel; device appearance remains to be checked.
 - A device check must confirm whether the roof tent's invisibility effect hides a wearer's custom attachables without `v.hide`. [0206](../adr/0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md) says invisibility hides armor. The approved wardrobe design assumes vanilla keeps worn armor visible on an invisible player.
