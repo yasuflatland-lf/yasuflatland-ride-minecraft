@@ -7,7 +7,7 @@ STRAP_OVERHANG = 0.65
 
 
 def bones(face: Face) -> list[dict]:
-    result = [bone("root")]
+    result = [bone("waist"), bone("body")]
     for name, x in (("rightLeg", -3.9), ("leftLeg", -0.1)):
         # Inflation adds 0.8 pixels to the sole height and clears the trouser cuff.
         sole = cube(face, [x, 0, -2], [4, 0.2, 4], inflate=0.4)

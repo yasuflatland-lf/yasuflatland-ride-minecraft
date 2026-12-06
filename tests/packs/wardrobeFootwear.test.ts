@@ -18,6 +18,10 @@ function feet(id: string) {
     readFileSync(`${rp}/models/entity/yasu_ride/${id}.geo.json`, "utf8"),
   )["minecraft:geometry"][0];
   const bones: { name: string; cubes?: Cube[] }[] = model.bones;
+  expect(bones.slice(0, 2)).toEqual([
+    { name: "waist", pivot: [0, 12, 0] },
+    { name: "body", parent: "waist", pivot: [0, 24, 0] },
+  ]);
   return ["rightLeg", "leftLeg"].map((name) =>
     (bones.find((bone) => bone.name === name)?.cubes ?? []).sort(
       (a, b) => a.origin[1] - b.origin[1] || a.origin[2] - b.origin[2],

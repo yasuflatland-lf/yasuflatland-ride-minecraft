@@ -9,7 +9,7 @@ FACE_PATTERNS = {
 
 
 def bones(face: Face) -> list[dict]:
-    result = [bone("root")]
+    result = [bone("waist"), bone("body")]
     for name, x in (("rightLeg", -3.9), ("leftLeg", -0.1)):
         upper = cube(face, [x, 1, -2], [4, 2, 4], inflate=0.45)
         # Match the inflated upper's footprint and omit the two faces at the join.
