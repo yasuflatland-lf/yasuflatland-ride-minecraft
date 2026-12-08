@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from plate_kit import add, cross, dot, len as length, mul, norm, sub
+from plate_kit import add, cross, dot, length, mul, norm, sub
 from sportsboat_hull_form import BOW_FLOOR, FLOOR, section
 from sportsboat_palette import U, deck_mat
 

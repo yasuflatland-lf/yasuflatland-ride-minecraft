@@ -59,6 +59,7 @@ HELM_C = {
     "bright": (96, 184, 255),
     "red": (190, 54, 48),
 }
+# Parts must use these exact RGB values so the exporter can identify paint, light and dark texels in order.
 PROTOTYPE_PAINT = (C["blue"], C["blueLight"], C["groove"])
 
 
@@ -81,8 +82,9 @@ def deck_mat(p):
     return U["floorLine"] if inside < 0.07 else U["floor"]
 
 
-# Variant zero is black. The explicit black variant shares its color texture and
-# uniform hull clear coat with that default (ADR 0051).
+# Hull colors follow paint variant order (ADR 0031). Variant 0 (khaki on the SUV)
+# is black here so newly placed boats start black (ADR 0051). The explicit black
+# variant shares the default's color texture and uniform clear coat.
 HULL_PAINTS = {
     "khaki": (20, 20, 22),
     "green": (62, 96, 56),
