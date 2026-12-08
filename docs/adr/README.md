@@ -165,11 +165,11 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0157](0157-an-aluminium-rimmed-louvred-camper-vent-lid.md) | An aluminium-rimmed louvred camper vent lid | Proposed |
 | [0158](0158-a-slanted-pane-sports-boat-windshield.md) | A slanted-pane sports boat windshield | Proposed; extended by [0161](0161-smooth-sports-boat-hull-planking.md) |
 | [0159](0159-a-pbr-rear-view-mirror-on-the-sports-boat.md) | A PBR rear-view mirror on the sports boat | Proposed; extended by [0163](0163-a-glossy-clear-coat-sports-boat-hull.md), [0234](0234-plated-camper-mirrors-and-a-simpler-camper-exterior.md) |
-| [0161](0161-smooth-sports-boat-hull-planking.md) | Smooth sports boat hull planking | Proposed; superseded in part by [0172](0172-smooth-sports-boat-headlight-lenses.md); extended by [0162](0162-smooth-the-sports-boat-bows-inner-outline.md) |
+| [0161](0161-smooth-sports-boat-hull-planking.md) | Sports boat hull shell | Proposed; superseded in part by [0172](0172-smooth-sports-boat-headlight-lenses.md); extended by [0162](0162-smooth-the-sports-boat-bows-inner-outline.md) |
 | [0162](0162-smooth-the-sports-boat-bows-inner-outline.md) | Smooth the sports boat bow's inner outline | Proposed |
 | [0163](0163-a-glossy-clear-coat-sports-boat-hull.md) | A glossy clear-coat sports boat hull | Proposed |
-| [0164](0164-long-sports-boat-bimini-panels.md) | Long sports boat bimini panels | Proposed; extended by [0165](0165-cylindrical-sports-boat-tower-speakers.md) |
-| [0165](0165-cylindrical-sports-boat-tower-speakers.md) | Cylindrical sports boat tower speakers | Proposed |
+| [0164](0164-long-sports-boat-bimini-panels.md) | Sports boat canopy | Proposed; extended by [0165](0165-cylindrical-sports-boat-tower-speakers.md) |
+| [0165](0165-cylindrical-sports-boat-tower-speakers.md) | Sports boat tower speakers | Proposed |
 | [0166](0166-tilted-two-axis-sports-boat-helm-assemblies.md) | Tilted two-axis assemblies on the sports boat helm | Proposed; superseded in part by [0167](0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md); extended by [0171](0171-sports-boat-equipment-and-icebreaker-mode.md) |
 | [0167](0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md) | Compound-rotation assemblies as a vehicle-neutral rule | Proposed; extended by [0251](0251-add-the-scooter-kind.md) |
 | [0168](0168-a-dutch-oven-and-a-grill-for-the-fire-pit.md) | A Dutch oven and a grill for the fire pit | Proposed; superseded in part by [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md), [0191](0191-press-camp-gear-without-the-light-tool.md); extended by [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md), [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md) |
