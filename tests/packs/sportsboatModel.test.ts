@@ -7,7 +7,7 @@ import { defined } from "../support/defined";
 import { turnedCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 import { assertOneAxis, multipleAxes } from "./oneAxis";
-import { client, RP, read } from "./sportsboatFixtures";
+import { animations, client, RP, read } from "./sportsboatFixtures";
 
 const ENTITY_TEXTURES = `${RP}/textures/entity/yasu_ride`;
 const paintAtlas = (paint: string) =>
@@ -19,10 +19,6 @@ const geometry = read(`${RP}/models/entity/yasu_ride/sportsboat.geo.json`)[
 ][0];
 
 describe("sports boat attitude and wake (ADR 0059)", () => {
-  const animations = read(
-    `${RP}/animations/yasu_ride/sportsboat.anim.json`,
-  ).animations;
-
   it("puts the root pivot in the aft third at the waterline", () => {
     const root = geometry.bones.find(
       (b: { name: string }) => b.name === "root",
