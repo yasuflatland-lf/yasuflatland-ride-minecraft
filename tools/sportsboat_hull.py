@@ -2,11 +2,10 @@
 
 import sys
 from itertools import product
-from math import hypot
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from plate_kit import Kit, add, both, cross, dot, in_poly, lerp, mirror_x, mul, norm, sub
+from plate_kit import Kit, add, both, cross, dot, in_poly, length, lerp, mirror_x, mul, norm, sub
 from sportsboat_hull_form import CHINE, CREASE, KEEL, NOSE_Z, RAIL, STEM, TUNNEL, UNDER, section, side
 from sportsboat_palette import C, HELM_C
 
@@ -23,7 +22,7 @@ LAMP_SIZE = (3.0, 1.2, 0.3)
 def lamp_geometry(stations, half_size):
     y = lerp(RAIL, LAMP_Z) - LAMP_RAIL_DROP
     origin = (0, y, LAMP_Z)
-    reach = hypot(*half_size)
+    reach = length(half_size)
     facets = []
 
     class FlankFacets(Kit):
@@ -34,7 +33,7 @@ def lamp_geometry(stations, half_size):
     for z0, z1 in zip(stations, stations[1:]):
         if z0 <= LAMP_Z + reach and z1 >= LAMP_Z - reach:
             a, b = section(z0), section(z1)
-            flank.quad(a["C"], b["C"], b["R"], a["R"], flank_paint)
+            flank.quad(a["C"], b["C"], b["R"], a["R"], None)
 
     def project_to_flank(point):
         for polygon in facets:
@@ -90,7 +89,7 @@ def build(kit):
     main_z = (-47, -44.8, -42.7, -40.4, -38.2, -35.9, -33.7, -30.3, -26.9,
               -23.5, -20, -14, -7, 0, 7, 14, 20, 26, 31, 36, 40, 44, 47, 50, *NOSE_Z)
 
-    def build_flank(mirror):
+    def build_flank(stations, mirror):
         for z0, z1 in zip(stations, stations[1:]):
             a, b = section(z0), section(z1)
 
@@ -106,7 +105,7 @@ def build(kit):
                 kit.bar(mirror(a["C"]), mirror(b["C"]), 0.45, 0.45, C["black"])
 
     for stations in (aft_z, main_z):
-        both(build_flank)
+        both(lambda mirror: build_flank(stations, mirror))
 
     stem = section(STEM)
     tip = (0, stem["R"][1], STEM + 0.12)
@@ -127,11 +126,11 @@ def build(kit):
 
     kit.group("headlights")
     half_size = mul(LAMP_SIZE, 0.5)
-    center, basis = lamp_geometry(main_z, half_size)
+    center, axes = lamp_geometry(main_z, half_size)
 
     def add_lamp(mirror):
         mirrored_center = mirror(center)
         kit.box(sub(mirrored_center, half_size), add(mirrored_center, half_size), HELM_C["white"],
-                basis=tuple(map(mirror, basis)))
+                basis=tuple(map(mirror, axes)))
 
     both(add_lamp)
