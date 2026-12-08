@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from plate_kit import add, cross, dot, len as length, mul, norm, sub
+from plate_kit import add, cross, dot, length, mul, norm, seg_dist, sub
 from sportsboat_hull_form import BOW_FLOOR, FLOOR, section
 from sportsboat_palette import U, deck_mat
 
@@ -18,13 +18,11 @@ def quilt(u, v):
 
 def seam(a, b, line, w, h, width=0.28):
     # Measure seams in pixels so their width stays constant across panel sizes.
-    for p, q in zip(line, line[1:]):
-        x0, y0, x1, y1 = p[0] * w / 2, p[1] * h, q[0] * w / 2, q[1] * h
-        dx, dy = x1 - x0, y1 - y0
-        t = max(0, min(1, ((a * w / 2 - x0) * dx + (b * h - y0) * dy) / (dx * dx + dy * dy)))
-        if math.hypot(a * w / 2 - x0 - t * dx, b * h - y0 - t * dy) < width:
-            return True
-    return False
+    x, y = a * w / 2, b * h
+    return any(
+        seg_dist(x, y, (p[0] * w / 2, p[1] * h), (q[0] * w / 2, q[1] * h)) < width
+        for p, q in zip(line, line[1:])
+    )
 
 
 # For design(a, b, w, h), a spans -1..1, b spans 0..1, and w and h are
@@ -348,7 +346,6 @@ def stern_loungers(k):
             (mirror(3), 15, -47.4),
         ]
         k.tube(grip, 0.45, (78, 82, 92))
-    # Ski tow hook.
     tow_hook(k, (0, 13.6, -47.15))
 
 
