@@ -7,7 +7,7 @@ import { defined } from "../support/defined";
 import { type Cube, type Triple, worldCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 import { multipleAxes } from "./oneAxis";
-import { client, RP, read } from "./sportsboatFixtures";
+import { animations, client, RP, read } from "./sportsboatFixtures";
 
 type Face = { uv: [number, number]; uv_size: [number, number] };
 type BoatCube = Omit<Cube, "uv"> & { uv: Record<string, Face> };
@@ -40,10 +40,6 @@ const passes = [
 });
 
 describe("sports boat model", () => {
-  const animations = read(
-    `${RP}/animations/yasu_ride/sportsboat.anim.json`,
-  ).animations;
-
   it("emits bubbles and foam from both jet nozzles while ridden faster than 2 blocks a second", () => {
     expect(client.scripts.animate).toContainEqual({
       wake: "query.has_rider && query.ground_speed > 2",
