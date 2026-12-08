@@ -1,9 +1,8 @@
 import { LocalFrame } from "./frame";
+import { PIXELS_PER_BLOCK } from "./units";
 import { clamp, type Vec2, type Vec3 } from "./vec";
 
 export type LocalPoint = Vec2;
-
-const PIXELS_PER_BLOCK = 16;
 
 export interface TopRect {
   readonly halfX: number;

@@ -9,6 +9,7 @@ import type {
 import {
   DECK,
   type DeckPart,
+  deckPart,
   floorCells,
   holdHeight,
 } from "../../../../../src/domain/vehicle/kinds/sportsboat/deck";
@@ -245,5 +246,32 @@ it("lays only deck blocks", () => {
     fc.property(pose, (p) => {
       expect(floorCells(p).every((c) => c.block.type === "deck")).toBe(true);
     }),
+  );
+});
+
+it("converts pixel rectangles to block coordinates and adds the teak surface", () => {
+  const coordinate = fc.double({
+    min: -10000,
+    max: 10000,
+    noNaN: true,
+    noDefaultInfinity: true,
+  });
+  fc.assert(
+    fc.property(
+      fc.record({
+        halfWidth: coordinate,
+        zMin: coordinate,
+        zMax: coordinate,
+        floor: coordinate,
+      }),
+      (rect) => {
+        expect(deckPart(rect)).toStrictEqual({
+          halfWidth: rect.halfWidth / 16,
+          zMin: rect.zMin / 16,
+          zMax: rect.zMax / 16,
+          height: (rect.floor + 0.3) / 16,
+        });
+      },
+    ),
   );
 });
