@@ -1,10 +1,13 @@
-import { cellOf } from "../../../shared/cells";
 // Collision floor geometry and water-relative hold height for a stopped sports boat (ADR 0063).
+
+import { cellOf } from "../../../shared/cells";
+import { PIXELS_PER_BLOCK } from "../../../shared/units";
 import { clamp, forward, type Vec2 } from "../../../shared/vec";
 import type { DeckBlock, DockCell, HoldPose } from "../../dock/floor";
 import { toLocal } from "../../seats";
 import { SPORTSBOAT_SPEC } from "./spec";
 
+/** In blocks from the boat origin: x = left, z = forward; height is the collision top including the teak. */
 export interface DeckPart {
   readonly halfWidth: number;
   readonly zMin: number;
@@ -12,32 +15,36 @@ export interface DeckPart {
   readonly height: number;
 }
 
-const PIXELS_PER_BLOCK = 16;
+/** One walkable rectangle in model pixels: x = left, z = forward, floor = top of the floor cube. */
+export interface DeckRectPx {
+  readonly halfWidth: number;
+  readonly zMin: number;
+  readonly zMax: number;
+  readonly floor: number;
+}
+
+/** The measured teak surface above the floor cube (ADR 0063). */
+const TEAK_PX = 0.3;
+
+export function deckPart(rect: DeckRectPx): DeckPart {
+  return {
+    halfWidth: rect.halfWidth / PIXELS_PER_BLOCK,
+    zMin: rect.zMin / PIXELS_PER_BLOCK,
+    zMax: rect.zMax / PIXELS_PER_BLOCK,
+    height: (rect.floor + TEAK_PX) / PIXELS_PER_BLOCK,
+  };
+}
+
 const WATER_OFFSETS = [2, 1, 0, -1] as const;
 
 export const DECK = Object.freeze({
   margin: SPORTSBOAT_SPEC.deckMargin,
-  // From tools/gen_sportsboat.py, in blocks: x = left, z = forward;
-  // collision tops include the measured 0.3 px of teak (ADR 0063).
+  // Hand-derived (rounded) from tools/gen_sportsboat.py;
+  // tests/packs/sportsboatDeck.test.ts spot-checks them against the shipped geometry.
   parts: Object.freeze<DeckPart[]>([
-    {
-      halfWidth: 0.96,
-      zMin: -2.75,
-      zMax: 0.875,
-      height: 9.3 / PIXELS_PER_BLOCK,
-    },
-    {
-      halfWidth: 0.22,
-      zMin: 0.875,
-      zMax: 1.125,
-      height: 11.3 / PIXELS_PER_BLOCK,
-    },
-    {
-      halfWidth: 0.69,
-      zMin: 1.125,
-      zMax: 2.5,
-      height: 11.3 / PIXELS_PER_BLOCK,
-    },
+    deckPart({ halfWidth: 15.36, zMin: -44, zMax: 14, floor: 9 }),
+    deckPart({ halfWidth: 3.52, zMin: 14, zMax: 18, floor: 11 }),
+    deckPart({ halfWidth: 11.04, zMin: 18, zMax: 40, floor: 11 }),
   ]),
 });
 
