@@ -42,7 +42,11 @@ export function halfSmallestSeatGap(
   return smallestGap / 2;
 }
 
-/** The farthest any seat in these layouts sits from its vehicle's location, in blocks on the ground plane. Deck seats stand at these spots at the vehicle's own height (seatWorldPositions), so this bounds their distance to the vehicle. */
+/**
+ * Bounds the ground-plane distance from the vehicle to its seats, including deck
+ * seats at the same x and z. `deckSeatRise` can lift deck seats above the vehicle,
+ * so 3D searches add their own margin (see `ORPHAN_MARGIN` in `deckSeats.ts`).
+ */
 export function farthestSeatReach(layouts: readonly SeatLayout[]): number {
   return Math.max(
     0,
