@@ -94,11 +94,11 @@
 ### Seated rider fire protection
 
 - Applies to: Sports boat riders and occupied boat deck seats, on any surface.
-- Rule: The hull and shared deck-seat entity have `minecraft:fire_immune`. Every successful sports boat tick collects seated boat players and occupied deck-seat players for `RiderEffects.protectFromFire`. The Bedrock adapter gives each player fire resistance for two ticks without particles and calls `extinguishFire(false)`. Leaving the seat stops refreshes; a standing deck player receives no protection from this mechanism.
+- Rule: The hull and shared deck-seat entity have `minecraft:fire_immune`. Each sports boat tick collects seated boat players and occupied deck-seat players for `RiderEffects.protectFromFire`. The Bedrock adapter calls `extinguishFire(false)` and applies 12 seconds of Fire Resistance I without particles when the effect is absent or a finite effect of the same level has less than 12 seconds remaining. The refresh keeps the boat's effect above the HUD badge's 10-second blink window. Longer, infinite, and stronger effects are preserved. Leaving the seat stops refreshes, so the boat's effect can linger for up to 12 seconds.
 - Agreement: Proposed
-- Basis: [0150](../adr/0150-run-the-sports-boat-on-lava.md) Decision, "Make the hull and its dock seats fire immune. Refresh fire resistance and extinguish fire every tick for seated boat and dock-seat players. The effect lasts two ticks, so it ends shortly after dismounting."
-- Implementation: `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_bp/entities/yasu_ride/deck_seat.se.json`, `src/application/vehicle/driveVehicles.ts`, `src/application/vehicle/riderEffects.ts`, `src/infrastructure/vehicle/bedrock/bedrockVehicleWorld.ts` (`protectFromFire`)
-- Verification: `tests/application/vehicle/driveVehicles.test.ts` "protects sports boat riders and occupied deck seats from fire each tick" checks requested effects; `tests/packs/entityComponents.test.ts` checks deck-seat fire immunity. Not verified: actual damage, flames, effect expiry after dismount, or all four players on lava; `boat_lava` has no real riders and manual SB23-SB24 remain empty.
+- Basis: [0150](../adr/0150-run-the-sports-boat-on-lava.md) Decision.
+- Implementation: `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_bp/entities/yasu_ride/deck_seat.se.json`, `src/application/vehicle/driveVehicles.ts`, `src/application/vehicle/riderEffects.ts`, `src/domain/vehicle/spec.ts` (`SPEC.fireResistanceTicks`), `src/infrastructure/vehicle/bedrock/bedrockRiderEffects.ts` (`protectFromFire`)
+- Verification: `tests/application/vehicle/driveVehicles.test.ts` checks which riders receive protection and that requests stop after dismount. `tests/infrastructure/vehicle/bedrock/bedrockRiderEffects.test.ts` checks effect duration, refresh, preservation, and extinguishing. `tests/packs/entityComponents.test.ts` checks deck-seat fire immunity. The HUD badge, damage, flames, and effect expiry after dismount require manual SB23-SB24 because `boat_lava` has no real riders.
 
 ### Beached reverse-only motion
 

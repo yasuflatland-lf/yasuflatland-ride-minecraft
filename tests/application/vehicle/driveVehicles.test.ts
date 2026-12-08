@@ -120,7 +120,7 @@ describe("DriveVehicles", () => {
       "fire:passenger",
       "fire:deck",
     ]);
-    world.snapshots = [];
+    world.snapshots = [snapshot("boat", { kind: "sportsboat" })];
     uc.execute(2);
     expect(world.calls.filter((call) => call.startsWith("fire:"))).toHaveLength(
       6,
