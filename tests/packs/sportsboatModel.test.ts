@@ -7,7 +7,13 @@ import { defined } from "../support/defined";
 import { type Cube, type Triple, worldCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 import { multipleAxes } from "./oneAxis";
-import { animations, client, RP, read } from "./sportsboatFixtures";
+import {
+  animations,
+  boatFaceTexels,
+  client,
+  RP,
+  read,
+} from "./sportsboatFixtures";
 
 type Face = { uv: [number, number]; uv_size: [number, number] };
 type BoatCube = Omit<Cube, "uv"> & { uv: Record<string, Face> };
@@ -137,12 +143,24 @@ describe("sports boat model", () => {
         metalness_emissive_roughness: [0, 0, 16],
       });
     }
-    const { pixels } = readRgbaPng(`${RP}/${client.textures.default}.png`);
-    expect(
-      pixels.some(
-        (_, i) => i % 4 === 0 && pixels.readUInt32BE(i) === 0x141416ff,
-      ),
-    ).toBe(true);
+    const paint = boatFaceTexels("paint");
+    const black = readRgbaPng(`${RP}/${client.textures.default}.png`);
+    const red = readRgbaPng(`${RP}/${client.textures.red}.png`);
+    for (const image of [black, red])
+      expect([image.width, image.height]).toEqual([paint.width, paint.height]);
+    const shades = new Set<string>();
+    for (const i of paint.texels) {
+      const offset = i * 4;
+      if (black.pixels[offset + 3] === 0 && red.pixels[offset + 3] === 0)
+        continue;
+      shades.add(
+        `${black.pixels.readUInt32BE(offset).toString(16)}/${red.pixels.readUInt32BE(offset).toString(16)}`,
+      );
+    }
+    // Base, highlight and groove for the black and red hull paints.
+    expect(shades).toEqual(
+      new Set(["141416ff/80161aff", "303032ff/8f3235ff", "b0b0cff/460c0eff"]),
+    );
   });
 
   it("faces the 4.8 by 2.7 px fixed display toward the driver's eye", () => {

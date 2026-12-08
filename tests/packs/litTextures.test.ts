@@ -5,6 +5,8 @@ import { readRgbaPng } from "../support/png";
 import { startPythonWorker } from "../support/pythonWorker";
 import { swatchCell } from "./camper/helpers";
 
+import { boatFaceTexels } from "./sportsboatFixtures";
+
 const RP = "packs/yasu_ride_rp";
 const read = (path: string) =>
   JSON.parse(readFileSync(`${RP}/${path}`, "utf8"));
@@ -63,38 +65,7 @@ const suvLitRgb = (x: number, y: number) =>
     .find(([lx, ly]) => lx === x && ly === y)
     ?.slice(2);
 
-// The lit geometry packs only the bow lamps into its own atlas.
-function sportsboatLampAtlas(): ReturnType<typeof readRgbaPng> {
-  const result = JSON.parse(
-    execFileSync(
-      "python3",
-      [
-        "-I",
-        "-c",
-        `
-import json, sys
-sys.path.insert(0, 'tools')
-from plate_kit import Kit
-from sportsboat_hull import build
-from sportsboat_model import DISPLAY
-import sportsboat_export
-kit = Kit()
-build(kit)
-lamps = [c for c in kit.cubes if c.group == "headlights"]
-atlas = sportsboat_export.build(lamps, DISPLAY).lit
-print(json.dumps(dict(width=atlas.layout.size[0], height=atlas.layout.size[1], pixels=atlas.pixels.hex())))
-`,
-      ],
-      { encoding: "utf8" },
-    ),
-  );
-  return {
-    width: result.width,
-    height: result.height,
-    pixels: Buffer.from(result.pixels, "hex"),
-  };
-}
-
+const boatLamps = boatFaceTexels("lit", "headlights");
 const scooterPython = startPythonWorker();
 afterAll(() => scooterPython.close());
 let scooterLitRects: [number, number, number, number][];
@@ -202,7 +173,8 @@ const kinds = [
   {
     kind: "sportsboat",
     slots: [] as number[],
-    regionRule: () => true,
+    regionRule: (x: number, y: number) =>
+      boatLamps.texels.has(y * boatLamps.width + x),
     bones: { headlights },
     condition: headlights,
   },
@@ -251,7 +223,7 @@ describe.each(kinds)(
           0,
         ];
       // Both generators pass opaque_unlit_cutouts, so a cutout hole stays out of the lit pass.
-      if (["suv", "scooter", "sportsboat"].includes(kind) && pixel[3] === 0)
+      if (["suv", "scooter"].includes(kind) && pixel[3] === 0)
         return [...pixel.slice(0, 3), 255];
       return pixel;
     }
@@ -263,16 +235,8 @@ describe.each(kinds)(
     }, () => {
       const texture = (name: string) =>
         readRgbaPng(`${RP}/textures/entity/yasu_ride/${name}.png`);
-      const base =
-        kind === "scooter"
-          ? scooterAtlas
-          : kind === "sportsboat"
-            ? sportsboatLampAtlas()
-            : texture(kind);
       const lit = texture(`${kind}_lit`);
       const mer = texture(`${kind}_lit_mer`);
-      for (const image of [lit, mer])
-        expect([image.width, image.height]).toEqual([base.width, base.height]);
       expect(
         read(`textures/entity/yasu_ride/${kind}_lit.texture_set.json`)[
           "minecraft:texture_set"
@@ -281,6 +245,28 @@ describe.each(kinds)(
         color: `${kind}_lit`,
         metalness_emissive_roughness: `${kind}_lit_mer`,
       });
+      if (kind === "sportsboat") {
+        for (const image of [lit, mer])
+          expect([image.width, image.height]).toEqual([
+            boatLamps.width,
+            boatLamps.height,
+          ]);
+        expect(boatLamps.texels.size).toBeGreaterThan(0);
+        for (let i = 0; i < lit.width * lit.height; i++) {
+          const on = regionRule?.(i % lit.width, Math.floor(i / lit.width));
+          const offset = 4 * i;
+          expect(mer.pixels.readUInt32BE(offset)).toBe(
+            on ? 0x00ffffff : 0x0000ffff,
+          );
+          // Both headlamps are solid boxes in HELM_C["white"], without cutouts.
+          if (on) expect(lit.pixels.readUInt32BE(offset)).toBe(0xd6d9dc00);
+          else expect(lit.pixels[offset + 3]).toBe(255);
+        }
+        return;
+      }
+      const base = kind === "scooter" ? scooterAtlas : texture(kind);
+      for (const image of [lit, mer])
+        expect([image.width, image.height]).toEqual([base.width, base.height]);
       const expectedColor = Buffer.from(base.pixels);
       const expectedMer = Buffer.alloc(base.pixels.length);
       for (let i = 0; i < base.width * base.height; i++) {
@@ -291,9 +277,7 @@ describe.each(kinds)(
           (Math.floor(i / base.width) < (cell ?? 1) &&
             slots.includes(Math.floor((i % base.width) / (cell ?? 1))));
         // The clear corners of a round scooter lens must not glow as a square plate.
-        const on =
-          inRegion &&
-          !((kind === "scooter" || kind === "sportsboat") && pixel[3] === 0);
+        const on = inRegion && !(kind === "scooter" && pixel[3] === 0);
         expectedColor.set(
           expectedColorTexel(
             pixel,

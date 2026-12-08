@@ -79,6 +79,33 @@ print(json.dumps([[len(v) for v in bones(p).values()] for p in (built.fixed,buil
   },
 );
 
+it("culls shared solid hull faces and preserves plate and headlight faces in the fixed pass", async () => {
+  expect(
+    await run(`white = C['white']
+opaque = Tex(1,1,bytes((*white,255)))
+glass = Tex(1,1,bytes((*white,128)))
+built = boat.build([
+    Cube('hull', (0,0,0), (2,2,2), identity, white, None),
+    Cube('hull', (0,0,1), (3,3,.2), identity, None, opaque),
+    Cube('hull', (0,0,0), (1,1,.1), identity, None, glass),
+    Cube('hull', (0,0,10), (2,2,2), identity, white, None),
+    Cube('hull', (0,0,12), (2,2,2), identity, white, None),
+    Cube('headlights', (0,0,20), (1,1,1), identity, white, None),
+    Cube('headlights', (0,0,20), (3,3,3), identity, white, None),
+], DISPLAY)
+fixed = bones(built.fixed)
+all_faces = {'north','south','east','west','up','down'}
+hulls = {c['pivot'][2]: set(c['uv']) for c in fixed['body'] if c['size'] == [2,2,2]}
+assert hulls[0] == all_faces, hulls[0]
+assert hulls[-10] == all_faces - {'north'}, hulls[-10]
+assert hulls[-12] == all_faces - {'south'}, hulls[-12]
+lamps = {tuple(c['size']): set(c['uv']) for c in fixed['headlights']}
+assert lamps == {(1,1,1): all_faces, (3,3,3): all_faces}, lamps
+pane, = fixed['windshield']
+print(json.dumps(sorted(pane['uv'])))`),
+  ).toEqual(["north", "south"]);
+});
+
 it("counts compound headlamps and rejects a compound console of the same shape", async () => {
   const setup = `basis = tuple(zip(*cube_matrix((15,30,0))))
 lamp = cube('headlights', C['white'], basis=basis)`;
@@ -157,9 +184,18 @@ it("retains mixed plate resolution when a paint-only plate needs half density", 
   expect(
     await run(`blue = bytes((*C['blue'],255))
 white = bytes((*C['white'],255))
-pure = cube('hull',tex=Tex(513,1,blue*513))
+light = bytes((*C['blueLight'],255))
+clear = bytes(4)
+sparse = light + clear*508 + blue + clear*2 + light
+pure = cube('hull',tex=Tex(513,2,clear*513 + sparse))
 mixed = cube('hull',tex=Tex(4,1,(blue+white)*2))
 built = boat.build([pure,mixed],DISPLAY)
+face = bones(built.paint)['body'][0]['uv']['north']
+u,v = face['uv']
+w,h = face['uv_size']
+pixel = boat.texture_io.texel_reader(built.paint.layout.size[0],built.paint.pixels)
+actual = b''.join(bytes(pixel(x,y)) for y in range(v,v+h) for x in range(u,u+w))
+assert actual == light + blue + clear*254 + light
 print(json.dumps([c['uv']['north']['uv_size'] for c in bones(built.paint)['body']]))`),
   ).toEqual([
     [257, 1],

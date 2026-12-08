@@ -33,6 +33,7 @@ ATLAS_RULES = atlas_passes.AtlasRules(
 )
 PAINT_RULES = ATLAS_RULES._replace(max_side=512)
 PAINT_HEIGHT = 256
+# The build frame uses forward +z and starboard +x. The game uses front -z (ADR 0009) and vehicle left +x.
 FRAME = (-1, 1, -1)
 UNCULLED_BONES = ("windshield", "headlights")
 CLEAR = bytes(4)
@@ -69,6 +70,7 @@ def _display(display):
     normal = kit.norm(display["normal"])
     right = kit.norm(kit.cross((0, 1, 0), normal))
     depth = 0.1
+    # The front sits 0.12 px ahead of the glass to prevent z-fighting, with its 0.1 px depth behind it.
     center = kit.add(display["center"], kit.mul(normal, 0.12 - depth / 2))
     return kit.Cube("helm", center, (display["width"], display["height"], depth),
                     (right, kit.cross(normal, right), normal), C["screen"], None)
@@ -76,6 +78,7 @@ def _display(display):
 
 def _convert(source):
     x, y, z = source.basis
+    # A left-handed basis cannot be a rotation, so flip its first axis and mirror the plate in _tile.
     mirrored = kit.dot(x, kit.cross(y, z)) < 0
     axes = (kit.mul(x, -1) if mirrored else x, y, z)
     matrix = [[FRAME[i] * axis[i] * FRAME[j] for j, axis in enumerate(axes)] for i in range(3)]
@@ -97,8 +100,11 @@ def _tile(source, mirrored):
     if len(data) != 4 * w * h:
         raise ValueError("Plate RGBA length does not match its dimensions")
     rows = []
+    # Source (i, j) increases along +ex, +ey. Image rows run downward from +ey.
     for y in reversed(range(h)):
         row = data[4 * w * y:4 * w * (y + 1)]
+        # North U starts at cube-local -x (+ex), but source column 0 is at -ex. Reverse columns
+        # unless _convert already negated ex, as checked in game with the reference prototype.
         if not mirrored:
             row = b"".join(row[x:x + 4] for x in range(len(row) - 4, -1, -4))
         rows.append(row)
@@ -110,9 +116,13 @@ def _half(tile):
     nw, nh = (w + 1) // 2, (h + 1) // 2
     sampled = bytearray()
     for y in range(nh):
-        row = min(2 * y + 1, h - 1) * w
+        top = 2 * y * w
+        bottom = min(2 * y + 1, h - 1) * w
         for x in range(nw):
-            start = 4 * (row + min(2 * x + 1, w - 1))
+            left, right = 2 * x, min(2 * x + 1, w - 1)
+            offsets = [4 * (row + col) for row in (bottom, top) for col in (right, left)]
+            # Prefer the original sample while preserving thin paint around transparent cutouts.
+            start = next((i for i in offsets if data[i + 3]), offsets[0])
             sampled.extend(data[start:start + 4])
     return kit.Tex(nw, nh, bytes(sampled))
 
@@ -166,6 +176,7 @@ def _rectangular_paint_layout(regions):
 
 
 def _pass(pieces, material, suffix, half=False):
+    # Only entirely painted plates can halve because mixed layers overlay one cube texel for texel.
     tiles = [(_half(p.tile) if half and p.entirely_paint else p.tile) for p in pieces]
     regions = {tile: region_atlas.Region(str(i), tile.w, tile.h, material,
                                          texture_io.texel_reader(tile.w, tile.rgba))
@@ -191,9 +202,12 @@ def _pass(pieces, material, suffix, half=False):
         faces = {}
         for side in sides:
             if piece.plate:
+                # Only the broad faces carry the texture. South faces the other way, so
+                # negative U width from the far edge keeps texels at the same places on the plate.
                 u, width = (tile.w, -tile.w) if side == "south" else (0, tile.w)
                 rect = region_atlas.UvRect(u, 0, width, tile.h)
             else:
+                # Filtering the inner 2x2 of a solid's 4x4 swatch never reaches a neighbouring region.
                 rect = region_atlas.UvRect(1, 1, 2, 2)
             faces[side] = region_atlas.RegionFace({}, region.name)
             atlas_passes.relocate_face(rect, region, layout, faces[side])
@@ -246,6 +260,8 @@ def build(cubes: list, display: dict) -> BoatBuild:
     fixed, fixed_cull = _pass(pieces[Material.FIXED], Material.FIXED, "")
     paint, paint_cull = _pass(pieces[Material.PAINT], Material.PAINT, "_paint")
     lit, _ = _pass(pieces[Material.LIT], Material.LIT, "_lit")
+    # Fixed and lit each decode colour and MER images. Counting every paint entry, including
+    # those that share a file, gives an upper bound.
     if 2*len(fixed.pixels) + len(HULL_PAINTS)*len(paint.pixels) + 2*len(lit.pixels) > 16*1024**2:
         raise ValueError("Decoded sports boat entity textures exceed 16 MiB")
     variants = []
@@ -273,6 +289,13 @@ def write_textures(outputs, directory, built):
     outputs.remove(directory / "sportsboat_mirror.texture_set.json")
     width, height = built.lit.layout.size
     pixel = texture_io.texel_reader(width, built.lit.pixels)
+    lamp_texels = set()
+    for bone in built.lit.geometry["minecraft:geometry"][0]["bones"]:
+        for cube in bone["cubes"]:
+            for face in cube["uv"].values():
+                rect = region_atlas.UvRect.of(face).texels()
+                lamp_texels.update((x, y) for y in range(rect.y0, rect.y1) for x in range(rect.x0, rect.x1))
     lit_textures.build_lit_textures(outputs, directory, "sportsboat", width, height, pixel,
-                                    lambda x, y: pixel(x, y)[3] != 0, opaque_unlit_cutouts=True)
+                                    lambda x, y: (x, y) in lamp_texels and pixel(x, y)[3] != 0,
+                                    opaque_unlit_cutouts=True)
     return variants
