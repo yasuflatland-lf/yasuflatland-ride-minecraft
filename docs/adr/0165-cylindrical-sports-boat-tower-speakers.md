@@ -12,7 +12,7 @@ Round sections built from crossed squares made the earlier tower speakers look s
 
 ## Decision
 
-The plate model ([0264](0264-sports-boat-plate-model.md)) retains one speaker on each side of the tower below the canopy. Each uses a compact gloss box. The former cylindrical tower pods, segmented rings and grilles no longer exist on the tower. The bow and cockpit side speakers belong to the seating assembly in `tools/sportsboat_seats.py`.
+The plate model ([0264](0264-sports-boat-plate-model.md)) retains one speaker on each side of the tower below the canopy, aft of the front riders' heads. Each uses a compact gloss box. The former cylindrical tower pods, segmented rings and grilles no longer exist on the tower. The bow and cockpit side speakers belong to the seating assembly in `tools/sportsboat_seats.py`.
 
 ## Consequences
 

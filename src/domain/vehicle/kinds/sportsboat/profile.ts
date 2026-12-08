@@ -17,12 +17,12 @@ const body = Object.freeze({
   height: SPORTSBOAT_SPEC.hull.collisionHeight,
 });
 
-// Must match minecraft:rideable in packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json.
+// Align each rider with their own cushion and backrest (ADR 0264).
 const positions = Object.freeze([
-  { x: -0.6125, z: 0.0625 },
-  { x: 0.6125, z: 0.0625 },
-  { x: -0.6, z: -1.8 },
-  { x: 0.6, z: -1.8 },
+  { x: -0.6125, z: 0.15 },
+  { x: 0.65625, z: -0.16875 },
+  { x: -0.6, z: -1.86 },
+  { x: 0.6, z: -1.86 },
 ]);
 
 /** The sports boat's own values (ADR 0051), written out even where they equal the SUV's today. */
@@ -34,7 +34,7 @@ export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   footprint: SPORTSBOAT_SPEC.hull.footprint,
   ramMinReverseSpeed: SPORTSBOAT_SPEC.ramMinReverseSpeed,
   seats: Object.freeze({ positions }),
-  // A player picks a rear seat by aiming at it (ADR 0120).
+  // A player can pick a seat by aiming at it (ADR 0120).
   boarding: Object.freeze({
     order: "chosen",
     aimHeight: SPORTSBOAT_SPEC.seatHeight,

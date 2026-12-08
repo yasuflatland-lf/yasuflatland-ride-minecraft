@@ -140,7 +140,7 @@
 ### Deck seat height (sports boat and camper)
 
 - Applies to: sports boat while docked and camper while parked.
-- Rule: The shared deck seat entity has rideable height `DECK_SEAT_HEIGHT` (0.52 blocks). Each deck seat spot is lifted by `deckSeatRise(rideableHeight)` so its rider sits as high as on the vehicle seat. The rise is computed in hundredths of a block. The camper uses its front and dinette rideable heights, and the toilet takes the dinette rise. The sports boat uses `SPORTSBOAT_SPEC.seatHeight`, which gives a rise of 0.09 blocks at a rideable height of 0.61.
+- Rule: The shared deck seat entity has rideable height `DECK_SEAT_HEIGHT` (0.52 blocks). Each deck seat spot is lifted by `deckSeatRise(rideableHeight)` so its rider sits as high as on the vehicle seat. The rise is computed in hundredths of a block. The camper uses its front and dinette rideable heights, and the toilet takes the dinette rise. The sports boat uses `SPORTSBOAT_SPEC.seatHeight`, which gives a rise of 0.43 blocks at a rideable height of 0.95.
 - Agreement: Proposed
 - Basis: [0264](../adr/0264-sports-boat-plate-model.md) Decision.
 - Basis: [0063](../adr/0063-walk-on-a-stopped-sports-boat.md) Decision, "at the hold y plus `deckSeatRise(SPORTSBOAT_SPEC.seatHeight)` to account for the shared entity's `DECK_SEAT_HEIGHT`"

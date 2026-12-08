@@ -157,11 +157,11 @@
 ### Four rider positions
 
 - Applies to: Drawn seats, the boat rideable and its seat probe.
-- Rule: In rideable coordinates (x, z), the helm and front passenger sit at (-0.6125, 0.0625) and (0.6125, 0.0625). The two rear positions are (-0.6, -1.8) and (0.6, -1.8). All four seats are 0.61 blocks above the entity origin. The profile, boat entity and seat probe use the same layout. See [Seats and driver selection](seats-and-driver.md) for boarding and seat choice.
+- Rule: In rideable coordinates (x, z), the helm and front passenger sit at (-0.6125, 0.15) and (0.65625, -0.16875). The rear positions are (-0.6, -1.86) and (0.6, -1.86). The rideable height is 0.95 blocks above the entity origin. The profile defines the horizontal positions and the spec sets the rideable height. The entity and seat probe mirror both. See [Seats and driver selection](seats-and-driver.md) for boarding and seat choice.
 - Agreement: Proposed
 - Basis: [0264](../adr/0264-sports-boat-plate-model.md) Decision.
-- Implementation: `tools/sportsboat_seats.py`, `packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json`, `src/domain/vehicle/kinds/sportsboat/profile.ts`, `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/boat_seat_probe.se.json`
-- Verification: `tests/packs/sportsboat.test.ts` "matches every boat and probe seat to the domain seat layout and height". Not verified: knee clearance, driver sightline and passenger fit on PC and mobile, pending the owner's device check in part 17 (#2633).
+- Implementation: `tools/sportsboat_seats.py`, `packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json`, `src/domain/vehicle/kinds/sportsboat/profile.ts`, `src/domain/vehicle/kinds/sportsboat/spec.ts`, `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/boat_seat_probe.se.json`
+- Verification: `tests/packs/sportsboat.test.ts` "matches every boat and probe seat to the domain seat layout and height". `tests/tools/sportsboatSeats.test.ts` checks hip height above each cushion and torso clearance at the angled backrests. Static geometry puts the helm eye about 4 px above the windshield top frame and predicts leg overlap with the wheel rim, lower dash and throttle mount in the vanilla seated pose. Not verified: the pose, sightline and clearances on PC and mobile.
 
 ### Drive prompt on the driver deck seat
 

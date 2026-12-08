@@ -15,7 +15,19 @@ AREA_MODULES = {
     "sportsboat_seats": ("seats",),
     "sportsboat_helm": ("console", "helm"),
 }
-HELM_EYE = (9.8, 29.3, 1.0)
+PIXELS_PER_BLOCK = 16
+RIDER_FEET_DROP = 0.4  # ADR 0029
+RIDER_EYE_HEIGHT = 1.62
+
+
+def helm_eye(seat):
+    """Convert the driver's rideable seat to an eye position in build pixels."""
+    x, y, z = seat
+    return (-x * PIXELS_PER_BLOCK,
+            (y - RIDER_FEET_DROP + RIDER_EYE_HEIGHT) * PIXELS_PER_BLOCK,
+            z * PIXELS_PER_BLOCK)
+
+
 DISPLAY = {
     "center": (9.7, 25.91, 15.22),  # Reference point on the painted gauge face.
     "normal": (0.0, 0.358, -0.934),

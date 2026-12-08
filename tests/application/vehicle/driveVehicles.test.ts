@@ -918,7 +918,7 @@ it("passes deck input through and boards before keeping deck seats", () => {
   expect(keep).toHaveBeenCalledWith(
     "boat",
     expect.arrayContaining([
-      expect.objectContaining({ y: boat.location.y + 0.09 }),
+      expect.objectContaining({ y: boat.location.y + 0.43 }),
     ]),
     0,
   );

@@ -69,8 +69,8 @@ export const SPORTSBOAT_SPEC = Object.freeze({
     rollRate: 2,
   }),
   // Boarding (ADR 0120)
-  /** Height of the seats above the feet, as minecraft:rideable seats the riders. */
-  seatHeight: 0.61,
+  /** Rideable seat height above the boat origin (ADR 0264). */
+  seatHeight: 0.95,
   // Deck (ADR 0063)
   /** Hold draft in blocks. The dev BDS mean was 0.457 over 240 ticks on 2026-12-08, within 0.02 (#2631). */
   deckDraft: 0.45,

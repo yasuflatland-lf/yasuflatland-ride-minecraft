@@ -13,8 +13,8 @@ On the earlier hull the driver sat too far forward and overlapped the wheel. Ali
 
 ## Decision
 
-Align the four riders with the seating in [0264](0264-sports-boat-plate-model.md). In blocks the front riders sit at (x, z) = (-0.6125, 0.0625) and (0.6125, 0.0625), and the rear riders at (-0.6, -1.8) and (0.6, -1.8). All sit 0.61 blocks above the feet. Seat 0 drives. Keep `sportsboat.se.json`, the domain profile and `boat_seat_probe.se.json` aligned. The new bucket geometry replaces the old fixed three-pixel shift.
+Align the four riders with the seating in [0264](0264-sports-boat-plate-model.md). In blocks the front riders sit at (x, z) = (-0.6125, 0.15) and (0.65625, -0.16875), and the rear riders at (-0.6, -1.86) and (0.6, -1.86). All four rideable anchors sit 0.95 blocks above the boat origin. Seat 0 drives. Keep `sportsboat.se.json`, the domain profile and `boat_seat_probe.se.json` aligned. The new bucket geometry replaces the old fixed three-pixel shift.
 
 ## Consequences
 
-Half the shortest horizontal seat gap gives a 0.6-block boarding aim radius. The monitor derives the eye from seat 0 and the docked deck seats use the same ride height. Verify torso, knee, wheel and display clearance on PC and mobile.
+Half the shortest horizontal seat gap gives a 0.6-block boarding aim radius. The monitor derives its viewer point from seat 0 and the docked deck seats use the same ride height. Verify torso, knee, wheel and display clearance on PC and mobile.

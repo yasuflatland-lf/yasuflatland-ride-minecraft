@@ -44,6 +44,6 @@ The icebreaker clears a box, not a hull-shaped outline. It runs only while the b
 
 ### Dash monitor placement (6/7, #767)
 
-The overlay covers the fixed display's 4.8 by 2.7 px face ([0264](0264-sports-boat-plate-model.md)). The generator reads the exported display pivot, size and normal and places the visible face 0.10 px in front of the glass. The monitor plate is 0.02 px thick and uses its south face for upright text. To check its orientation, convert rideable seat 0 to model pixels after adding 1.62 blocks to its height. In the game frame the eye is (-9.8, 35.68, 1.0) px.
+The overlay covers the fixed display's 4.8 by 2.7 px face ([0264](0264-sports-boat-plate-model.md)). The generator reads the exported display pivot, size and normal and places the visible face 0.10 px in front of the glass. The monitor plate is 0.02 px thick and uses its south face for upright text. To check its orientation, convert rideable seat 0 to model pixels after adding 1.62 blocks to its height. This gives an orientation point of (-9.8, 41.12, 2.4) px in the game frame. The physical eye is at (-9.8, 34.72, 2.4) px after the 0.4-block rider drop (0029).
 
 Both screen bones follow the main model's root pivot so the monitor pitches and rolls with the boat (0059). Each state uses a 64 by 36 texel cell, with a 16 by 16 icon on the left and the label in a 33-texel area on the right. Orientation, occlusion and readability from the driver's seat need a device check.
