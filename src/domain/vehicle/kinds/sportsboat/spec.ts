@@ -68,6 +68,8 @@ export const SPORTSBOAT_SPEC = Object.freeze({
     /** Degrees per tick, so a full roll builds up in half a second (ADR 0061). */
     rollRate: 2,
   }),
+  riderLeanSteps: 5,
+  riderPoseRefreshTicks: 20,
   // Boarding (ADR 0120)
   /** Rideable seat height above the boat origin (ADR 0264). */
   seatHeight: 0.95,

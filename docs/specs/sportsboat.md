@@ -118,6 +118,15 @@
 - Implementation: `src/domain/vehicle/kinds/sportsboat/attitude.ts`, `src/domain/vehicle/kinds/sportsboat/spec.ts`, `src/domain/vehicle/kinds/sportsboat/drive.ts`, `src/domain/vehicle/kinds/sportsboat/entity.ts`, `packs/yasu_ride_rp/animations/yasu_ride/sportsboat.anim.json`, `packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json`
 - Verification: `tests/domain/vehicle/kinds/sportsboat/attitude.test.ts` "never rises while holding speed, slowing, reversing, or aground", "flipping the sign of the speed flips the roll"; `tests/domain/vehicle/kinds/sportsboat/drive.test.ts` "sends trim and roll only when they change", "restores a docked boat at its first location without dock or attitude commands"; `tests/packs/sportsboat.test.ts` "turns the root bone by minus the trim on x and minus the roll on z in one always-on animation". Not verified: current owner assessment of attitude; 0061 records an earlier live sign and roll check, not a new check at this revision.
 
+### Rider roll
+
+- Applies to: All four rideable seats.
+- Rule: Each rider follows the current hull roll in 4-degree steps through 20 degrees on either side, including reverse and settling to upright. Each seat has its own root translation about the hull pivot. Third person preserves the vanilla seated limb pose. The animation has zero weight in first person. The shared pose controller refreshes every 20 ticks and clears on dismount. Trim and dock deck seats have no rider animation.
+- Agreement: Accepted
+- Basis: [0061](../adr/0061-lift-the-bow-and-roll-further.md), Seated riders.
+- Implementation: `src/domain/vehicle/kinds/sportsboat/drive.ts`, `src/domain/vehicle/kinds/sportsboat/profile.ts`, `tools/sportsboat_model.py`.
+- Verification: `tests/packs/playerOverride.test.ts` compares each transformed hip with the hull arc. `tests/domain/vehicle/kinds/sportsboat/drive.test.ts` checks pose commands against the roll sent to the hull. Device checks SB67-SB69 are pending.
+
 ### Jet wake
 
 - Applies to: Ridden sports boat above the client wake speed gate.

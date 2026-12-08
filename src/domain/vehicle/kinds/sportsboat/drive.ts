@@ -376,6 +376,13 @@ export class SportsboatDrive implements Drive {
       forward: step.forward,
       commands,
       riders: { thirdPerson: false, underwater: false },
+      // The hull animation rotates root by minus roll. Positive pose levels lean left.
+      riderLean:
+        -Math.sign(this.roll) *
+        Math.round(
+          (Math.abs(this.roll) * SPORTSBOAT_SPEC.riderLeanSteps) /
+            SPORTSBOAT_SPEC.attitude.maxRoll,
+        ),
       boardDeckRiders,
       ...(this.icebreakerCut(
         raw,

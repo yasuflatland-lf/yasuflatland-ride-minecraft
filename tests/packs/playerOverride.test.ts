@@ -2,6 +2,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SCOOTER_SPEC } from "../../src/domain/vehicle/kinds/scooter/spec";
 
+import { SPORTSBOAT_PROFILE } from "../../src/domain/vehicle/kinds/sportsboat/profile";
+import { riderPoseOf } from "../../src/domain/vehicle/riderPose";
+
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 const vanilla = read("tests/packs/fixtures/vanilla-player.ce.json");
 const override = read("packs/yasu_ride_rp/entity/yasu_ride/player.ce.json");
@@ -22,6 +25,14 @@ const driverNames = [
 ];
 const addedAnimations: Record<string, string> = {
   lounge: animationId,
+  ...Object.fromEntries(
+    (SPORTSBOAT_PROFILE.riderPose?.seats ?? []).flatMap((seat) =>
+      [seat.grip, ...seat.lean].map((name) => [
+        name,
+        `animation.yasu_ride.player.${name}`,
+      ]),
+    ),
+  ),
   ...Object.fromEntries(
     driverNames.flatMap((name) => [
       [`scooter_${name}`, `animation.yasu_ride.player.scooter_${name}`],
@@ -156,4 +167,56 @@ describe("vanilla player override (ADR 0238)", () => {
       expect(pillion.bones).not.toHaveProperty("waist");
     }
   });
+});
+
+it("keeps each seated hip on the hull roll arc at every lean step", () => {
+  const tables = SPORTSBOAT_PROFILE.riderPose?.seats;
+  if (!tables) throw new Error("missing boat rider poses");
+  const rp = "packs/yasu_ride_rp";
+  const seats = read(
+    "packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json",
+  )["minecraft:entity"].components["minecraft:rideable"].seats;
+  const bones = read(`${rp}/models/entity/yasu_ride/sportsboat.geo.json`)[
+    "minecraft:geometry"
+  ][0].bones;
+  const [pivotX, pivotY] = bones.find(
+    (bone: { name: string }) => bone.name === "root",
+  ).pivot;
+  const scale = Number(vanillaScripts.scale);
+  const clips = read(
+    `${rp}/animations/yasu_ride/boat_rider.anim.json`,
+  ).animations;
+  expect(tables).toHaveLength(4);
+  for (const [slot, table] of tables.entries()) {
+    const [x, y] = seats[slot].position;
+    const feetX = x * 16;
+    const feetY = (y - 0.4) * 16;
+    const hip = 12 * scale;
+    const radius = Math.hypot(feetX - pivotX, feetY + hip - pivotY);
+    const bearing = Math.atan2(feetY + hip - pivotY, feetX - pivotX);
+    for (let level = -5; level <= 5; level++) {
+      const clip =
+        clips[
+          override["minecraft:client_entity"].description.animations[
+            riderPoseOf(table, level)
+          ]
+        ];
+      const angle = level * 4;
+      const radians = (angle * Math.PI) / 180;
+      expect(clip.loop).toBe(true);
+      expect(clip.blend_weight).toBe("!variable.is_first_person");
+      expect(Object.keys(clip.bones)).toEqual(["root"]);
+      const { position, rotation } = clip.bones.root;
+      expect(rotation).toEqual([0, 0, angle]);
+      expect(position[2]).toBe(0);
+      expect(feetX + scale * position[0] + hip * Math.sin(radians)).toBeCloseTo(
+        pivotX + radius * Math.cos(bearing - radians),
+        5,
+      );
+      expect(feetY + scale * position[1] + hip * Math.cos(radians)).toBeCloseTo(
+        pivotY + radius * Math.sin(bearing - radians),
+        5,
+      );
+    }
+  }
 });
