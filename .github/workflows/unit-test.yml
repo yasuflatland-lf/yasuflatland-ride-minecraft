@@ -81,7 +81,7 @@ jobs:
 
       - uses: ./.github/actions/generated-files
 
-      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/2 --reporter=default --reporter=blob --reporter=junit --outputFile.blob=.vitest-reports/blob-${{ matrix.shard }}.json --outputFile.junit=test-results/junit-${{ matrix.shard }}.xml --coverage '--coverage.include=src/**' '--exclude=tests/tools/**' '--exclude=tests/support/pythonWorker.test.ts' '--exclude=tests/packs/{litTextures,model,sportsboat,camper,camperDecorFit,suvPbr,headlights,scooterModel}.test.ts'
+      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/2 --reporter=default --reporter=blob --reporter=junit --outputFile.blob=.vitest-reports/blob-${{ matrix.shard }}.json --outputFile.junit=test-results/junit-${{ matrix.shard }}.xml --coverage '--coverage.include=src/**' '--exclude=tests/tools/**' '--exclude=tests/support/pythonWorker.test.ts' '--exclude=tests/packs/{litTextures,model,sportsboat,sportsboatModel,camper,camperDecorFit,suvPbr,headlights,scooterModel}.test.ts'
 
       - uses: actions/upload-artifact@v7
         if: always()

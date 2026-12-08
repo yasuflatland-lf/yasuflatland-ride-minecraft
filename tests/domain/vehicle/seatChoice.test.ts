@@ -13,7 +13,6 @@ import {
   profileOf,
 } from "../../../src/domain/vehicle/kinds/index";
 import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
-import { SPORTSBOAT_SPEC } from "../../../src/domain/vehicle/kinds/sportsboat/spec";
 import {
   aimReach,
   ChosenSeats,
@@ -30,8 +29,9 @@ import {
 import { riderView } from "../../support/riders";
 
 const SEATS = SPORTSBOAT_PROFILE.seats.positions;
-const AIM_HEIGHT = SPORTSBOAT_SPEC.seatAimHeight;
-const AIM_RADIUS = SPORTSBOAT_SPEC.seatAimRadius;
+const boarding = SPORTSBOAT_PROFILE.boarding;
+if (boarding.order !== "chosen") throw new Error("expected chosen boarding");
+const { aimHeight: AIM_HEIGHT, aimRadius: AIM_RADIUS } = boarding;
 const TARGETS = { positions: SEATS, height: AIM_HEIGHT, radius: AIM_RADIUS };
 const IDS = ["a", "b", "c", "d", "e", "f"].map(asPlayerId);
 const NONE = { seats: [], boarding: new Set<PlayerId>() };
@@ -91,13 +91,10 @@ describe("aimReach (ADR 0120)", () => {
 
   it("measures a seat behind the eye from the eye itself", () => {
     const eye = { x: 0, y: AIM_HEIGHT, z: 3 };
-    const reach = aimReach(
-      { eye, view: { x: 0, y: 0, z: 1 } },
-      SEATS[2] as Vec2,
-      TARGETS,
-    );
+    const seat = SEATS[2] as Vec2;
+    const reach = aimReach({ eye, view: { x: 0, y: 0, z: 1 } }, seat, TARGETS);
     expect(reach.hit).toBe(false);
-    expect(reach.miss).toBeCloseTo(Math.hypot(0.38, 3.8), 9);
+    expect(reach.miss).toBeCloseTo(dist(seat, eye), 9);
   });
 });
 
@@ -167,16 +164,16 @@ describe("chooseSeat (ADR 0120)", () => {
     const at = (y: number) => ({ x: rearLeft.x, y, z: rearLeft.z });
     for (const [eye, target] of [
       [
-        { x: 0.38, y: 0.7, z: -3 },
-        { x: 0.38, y: 0.7, z: 0 },
+        { x: rearLeft.x, y: 0.7, z: -4 },
+        { x: rearLeft.x, y: 0.7, z: 0 },
       ],
       [
-        { x: 0.38, y: AIM_HEIGHT, z: -3 },
-        { x: 0.38, y: AIM_HEIGHT, z: 0 },
+        { x: rearLeft.x, y: AIM_HEIGHT, z: -4 },
+        { x: rearLeft.x, y: AIM_HEIGHT, z: 0 },
       ],
-      [{ x: 0.38, y: 0.1, z: -3 }, at(AIM_HEIGHT)],
-      [{ x: 0.38, y: 0.7, z: -3 }, at(1.0)],
-      [{ x: 2, y: 0.3, z: -0.8 }, at(0.9)],
+      [{ x: rearLeft.x, y: 0.1, z: -4 }, at(AIM_HEIGHT)],
+      [{ x: rearLeft.x, y: 0.7, z: -4 }, at(1.0)],
+      [{ x: 2, y: 0.3, z: rearLeft.z }, at(0.9)],
     ] as const) {
       const view = {
         x: target.x - eye.x,
@@ -187,7 +184,7 @@ describe("chooseSeat (ADR 0120)", () => {
     }
     // A touch player standing at the stern.
     expect(
-      chooseSeat({ eye: { x: 0.5, y: 1, z: -2.5 } }, TARGETS, [IDS[0]]),
+      chooseSeat({ eye: { x: 0.5, y: 1, z: -3.8 } }, TARGETS, [IDS[0]]),
     ).toBe(3);
   });
 });
@@ -496,7 +493,7 @@ describe("Vehicle seat choice (ADR 0120)", () => {
     const boat = createVehicle("sportsboat", asVehicleId("boat"), 0);
     const driver = rider("driver", 0);
     expect(boat.tick(input([driver])).seatLayout).toEqual([driver.id]);
-    const { eye, view } = looking({ x: 2, z: -2 }, 2);
+    const { eye, view } = looking({ x: -2, z: -4 }, 2);
     expect(boat.requestSeat(asPlayerId("guest"), eye, view)).toBe(true);
     expect(boat.tick(input([driver])).seatLayout).toEqual([
       driver.id,
@@ -513,8 +510,8 @@ describe("Vehicle seat choice (ADR 0120)", () => {
 
   it("lets two players both sit in the rear", () => {
     const boat = createVehicle("sportsboat", asVehicleId("boat"), 0);
-    const left = looking({ x: 2, z: -2 }, 2);
-    const right = looking({ x: -2, z: -2 }, 3);
+    const left = looking({ x: -2, z: -4 }, 2);
+    const right = looking({ x: 2, z: -4 }, 3);
     boat.requestSeat(asPlayerId("one"), left.eye, left.view);
     boat.requestSeat(asPlayerId("two"), right.eye, right.view);
     expect(boat.tick(input([])).seatLayout).toEqual([
@@ -529,7 +526,7 @@ describe("Vehicle seat choice (ADR 0120)", () => {
     for (const kind of VEHICLE_KINDS) {
       if (profileOf(kind).boarding.order === "chosen") continue;
       const vehicle = createVehicle(kind, asVehicleId(kind), 0);
-      const { eye, view } = looking({ x: 2, z: -2 }, 2);
+      const { eye, view } = looking({ x: -2, z: -4 }, 2);
       expect(vehicle.requestSeat(asPlayerId("p"), eye, view)).toBe(false);
       expect(vehicle.tick(input([])).seatLayout).toBeUndefined();
     }

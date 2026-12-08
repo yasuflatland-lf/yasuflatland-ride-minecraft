@@ -9,6 +9,7 @@ import type {
 import {
   DECK,
   type DeckPart,
+  deckPart,
   floorCells,
   holdHeight,
 } from "../../../../../src/domain/vehicle/kinds/sportsboat/deck";
@@ -158,7 +159,7 @@ describe("sports boat deck floor (ADR 0063)", () => {
     );
   });
 
-  it("matches the spike's cockpit and bow heights above the water", () => {
+  it("matches the cockpit, passage, and bow heights above the water", () => {
     const cells = floorCells({ x: 267.5, y: -60.45, z: 15.5, yaw: 0 });
     expect(cells.length).toBeGreaterThanOrEqual(13);
     expect(new Set(cells.map((cell) => cell.y))).toStrictEqual(new Set([-60]));
@@ -166,11 +167,11 @@ describe("sports boat deck floor (ADR 0063)", () => {
       const block = cells.find((cell) => cell.x === 267 && cell.z === z)?.block;
       return block?.type === "deck" ? block.height : undefined;
     };
-    expect(heightAt(15)).toBe(2);
-    expect(heightAt(17)).toBe(4);
-    // The grown cockpit and bow overlap at z = 16; the higher bow wins.
-    expect(heightAt(16)).toBe(4);
-    expect(new Set(cells.map(deckHeight))).toStrictEqual(new Set([2, 4]));
+    expect(heightAt(15)).toBe(5);
+    expect(heightAt(17)).toBe(6);
+    // The passage at z = 16 shares the cockpit height.
+    expect(heightAt(16)).toBe(5);
+    expect(new Set(cells.map(deckHeight))).toStrictEqual(new Set([5, 6]));
   });
 
   it("clamps an exact block top to one pixel and rounds a top just below the next block to sixteen", () => {
@@ -181,7 +182,7 @@ describe("sports boat deck floor (ADR 0063)", () => {
         (y, fraction) => {
           const cells = floorCells({
             x: 0.5,
-            y: y + fraction - 9.3 / 16,
+            y: y + fraction - 12.3 / 16,
             z: 0.5,
             yaw: 0,
           });
@@ -245,5 +246,32 @@ it("lays only deck blocks", () => {
     fc.property(pose, (p) => {
       expect(floorCells(p).every((c) => c.block.type === "deck")).toBe(true);
     }),
+  );
+});
+
+it("converts pixel rectangles to block coordinates and adds the teak surface", () => {
+  const coordinate = fc.double({
+    min: -10000,
+    max: 10000,
+    noNaN: true,
+    noDefaultInfinity: true,
+  });
+  fc.assert(
+    fc.property(
+      fc.record({
+        halfWidth: coordinate,
+        zMin: coordinate,
+        zMax: coordinate,
+        floor: coordinate,
+      }),
+      (rect) => {
+        expect(deckPart(rect)).toStrictEqual({
+          halfWidth: rect.halfWidth / 16,
+          zMin: rect.zMin / 16,
+          zMax: rect.zMax / 16,
+          height: (rect.floor + 0.3) / 16,
+        });
+      },
+    ),
   );
 });

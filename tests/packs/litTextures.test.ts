@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readRgbaPng } from "../support/png";
 import { startPythonWorker } from "../support/pythonWorker";
 import { swatchCell } from "./camper/helpers";
+import { boatFaceTexels } from "./sportsboatFixtures";
 
 const RP = "packs/yasu_ride_rp";
 const read = (path: string) =>
@@ -63,6 +64,7 @@ const suvLitRgb = (x: number, y: number) =>
     .find(([lx, ly]) => lx === x && ly === y)
     ?.slice(2);
 
+const boatLamps = boatFaceTexels("lit", "headlights");
 const scooterPython = startPythonWorker();
 afterAll(() => scooterPython.close());
 let scooterLitRects: [number, number, number, number][];
@@ -169,8 +171,9 @@ const kinds = [
   },
   {
     kind: "sportsboat",
-    slots: [14],
-    cell: 4,
+    slots: [] as number[],
+    regionRule: (x: number, y: number) =>
+      boatLamps.texels.has(y * boatLamps.width + x),
     bones: { headlights },
     condition: headlights,
   },
@@ -231,11 +234,8 @@ describe.each(kinds)(
     }, () => {
       const texture = (name: string) =>
         readRgbaPng(`${RP}/textures/entity/yasu_ride/${name}.png`);
-      const base = kind === "scooter" ? scooterAtlas : texture(kind);
       const lit = texture(`${kind}_lit`);
       const mer = texture(`${kind}_lit_mer`);
-      for (const image of [lit, mer])
-        expect([image.width, image.height]).toEqual([base.width, base.height]);
       expect(
         read(`textures/entity/yasu_ride/${kind}_lit.texture_set.json`)[
           "minecraft:texture_set"
@@ -244,6 +244,28 @@ describe.each(kinds)(
         color: `${kind}_lit`,
         metalness_emissive_roughness: `${kind}_lit_mer`,
       });
+      if (kind === "sportsboat") {
+        for (const image of [lit, mer])
+          expect([image.width, image.height]).toEqual([
+            boatLamps.width,
+            boatLamps.height,
+          ]);
+        expect(boatLamps.texels.size).toBeGreaterThan(0);
+        for (let i = 0; i < lit.width * lit.height; i++) {
+          const on = boatLamps.texels.has(i);
+          const offset = 4 * i;
+          expect(mer.pixels.readUInt32BE(offset)).toBe(
+            on ? 0x00ffffff : 0x0000ffff,
+          );
+          // Both headlamps are solid boxes in HELM_C["white"], without cutouts.
+          if (on) expect(lit.pixels.readUInt32BE(offset)).toBe(0xd6d9dc00);
+          else expect(lit.pixels[offset + 3]).toBe(255);
+        }
+        return;
+      }
+      const base = kind === "scooter" ? scooterAtlas : texture(kind);
+      for (const image of [lit, mer])
+        expect([image.width, image.height]).toEqual([base.width, base.height]);
       const expectedColor = Buffer.from(base.pixels);
       const expectedMer = Buffer.alloc(base.pixels.length);
       for (let i = 0; i < base.width * base.height; i++) {
@@ -292,8 +314,9 @@ describe.each(kinds)(
       expect(client.render_controllers.at(-1)).toEqual({
         [`${id}.lit`]: condition,
       });
+      const litGeometry = kind === "scooter" || kind === "sportsboat";
       expect(controllers[`${id}.lit`]).toEqual({
-        geometry: kind === "scooter" ? "Geometry.lit" : "Geometry.default",
+        geometry: litGeometry ? "Geometry.lit" : "Geometry.default",
         materials: [{ "*": "Material.lamp_lit" }],
         textures: ["Texture.lit"],
         part_visibility: [
@@ -304,7 +327,7 @@ describe.each(kinds)(
         ],
       });
       const geometry = read(
-        `models/entity/yasu_ride/${kind}${kind === "scooter" ? "_lit" : ""}.geo.json`,
+        `models/entity/yasu_ride/${kind}${litGeometry ? "_lit" : ""}.geo.json`,
       )["minecraft:geometry"][0];
       for (const [bone, property] of Object.entries(bones)) {
         expect(

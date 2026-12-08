@@ -3,7 +3,8 @@ import fc from "fast-check";
 import { it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
-// These lists preserve the manifest before the per-scene split (#1877).
+// These lists preserve the manifest before the per-scene split (#1877), with
+// boat reads supplied by BOAT_LAYERS.
 const oldOutputs = [
   "docs/images/suv-*.png",
   "docs/images/sportsboat-*.png",
@@ -53,7 +54,6 @@ const oldOutputs = [
 ];
 const oldReads = [
   "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
-  "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json",
   "packs/yasu_ride_rp/models/entity/yasu_ride/scooter.geo.json",
   "packs/yasu_ride_rp/models/entity/yasu_ride/camper.geo.json",
   "packs/yasu_ride_rp/models/entity/yasu_ride/bulldozer.geo.json",
@@ -94,7 +94,6 @@ const oldReads = [
   "packs/yasu_ride_rp/models/blocks/yasu_ride/instant_camera.geo.json",
   "packs/yasu_ride_rp/models/blocks/yasu_ride/binoculars.geo.json",
   "packs/yasu_ride_rp/textures/entity/yasu_ride/suv.png",
-  "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat.png",
   "packs/yasu_ride_rp/textures/entity/yasu_ride/scooter_fixed.png",
   "packs/yasu_ride_rp/textures/entity/yasu_ride/camper.png",
   "packs/yasu_ride_rp/textures/entity/yasu_ride/bulldozer.png",
@@ -131,17 +130,17 @@ it("partitions the original preview outputs and preserves all reads", () => {
 import json, fnmatch, sys
 sys.path.insert(0, 'tools')
 from run_generators import matching_paths
+from render_preview import BOAT_LAYERS
 plan = json.load(open('tools/generators.json'))
 entries = [e for e in plan['generators'] if e['script'] == 'render_preview.py']
 scenes = ['suv', 'boat', 'camper', 'bulldozer', 'scooter', 'gear']
 assert [e.get('id') for e in entries] == ['render_preview.py:' + s for s in scenes]
 old_outputs, old_reads = json.loads(sys.argv[1])
 assert {p for e in entries for p in e['outputs']} == set(old_outputs)
-assert {p for e in entries for p in e['reads']} == set(old_reads) | {'packs/yasu_ride_rp/textures/entity/yasu_ride/scooter_paint.png', 'packs/yasu_ride_rp/models/entity/yasu_ride/scooter_paint.geo.json', 'packs/yasu_ride_rp/textures/entity/yasu_ride/scooter_lit.png', 'packs/yasu_ride_rp/models/entity/yasu_ride/scooter_lit.geo.json'}
 vehicle_reads = {
     'suv': ['models/entity/yasu_ride/suv.geo.json', 'textures/entity/yasu_ride/suv.png',
             'textures/entity/yasu_ride/suv_lit.png', 'animations/yasu_ride/suv.anim.json'],
-    'boat': ['models/entity/yasu_ride/sportsboat.geo.json', 'textures/entity/yasu_ride/sportsboat.png'],
+    'boat': [path for layer in BOAT_LAYERS for path in layer],
     'camper': ['models/entity/yasu_ride/camper.geo.json', 'textures/entity/yasu_ride/camper.png'],
     'bulldozer': ['models/entity/yasu_ride/bulldozer.geo.json', 'textures/entity/yasu_ride/bulldozer.png'],
     'scooter': ['models/entity/yasu_ride/scooter_paint.geo.json', 'textures/entity/yasu_ride/scooter_paint.png', 'models/entity/yasu_ride/scooter.geo.json', 'models/entity/yasu_ride/scooter_lit.geo.json', 'textures/entity/yasu_ride/scooter_fixed.png',
@@ -149,6 +148,7 @@ vehicle_reads = {
 }
 manifest_reads = {p for p in old_reads if p.endswith('/manifest.json')}
 vehicle_paths = {'packs/yasu_ride_rp/' + p for paths in vehicle_reads.values() for p in paths}
+assert {p for e in entries for p in e['reads']} == set(old_reads) | vehicle_paths
 for entry, scene in zip(entries, scenes):
     expected = ({'packs/yasu_ride_rp/' + p for p in vehicle_reads[scene]} | manifest_reads
                 if scene != 'gear' else set(old_reads) - vehicle_paths)

@@ -8,7 +8,7 @@
     },
     "components": {
       "minecraft:collision_box": {
-        "width": 2.2,
+        "width": 2.4,
         "height": 1.2
       },
       "minecraft:physics": {},
@@ -20,17 +20,17 @@
         "interact_text": "action.interact.yasu_ride.drive",
         "seats": [
           {
-            "position": [-0.38, 0.52, 0.1625],
+            "position": [-0.6125, 0.95, 0.15],
             "lock_rider_rotation": 90
           },
           {
-            "position": [0.38, 0.52, 0.1625]
+            "position": [0.65625, 0.95, -0.16875]
           },
           {
-            "position": [-0.38, 0.52, -0.8]
+            "position": [-0.6, 0.95, -1.86]
           },
           {
-            "position": [0.38, 0.52, -0.8]
+            "position": [0.6, 0.95, -1.86]
           }
         ]
       }

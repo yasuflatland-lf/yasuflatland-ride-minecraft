@@ -59,6 +59,7 @@ import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
 import type { RamTarget } from "../../../../../src/domain/vehicle/ram";
 import {
   DRIVER_SEAT,
+  deckSeatRise,
   seatWorldPositions,
 } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
@@ -173,11 +174,31 @@ function withoutDriver(
   return seats.map((seat) => seat && { x: seat.x, y: seat.y, z: seat.z });
 }
 
+function expectedDockSeatPositions(pose: HoldPose): Vec3[] {
+  return seatWorldPositions(pose, SPORTSBOAT_PROFILE.seats.positions).map(
+    (seat) => ({
+      ...seat,
+      y: pose.y + deckSeatRise(SPORTSBOAT_SPEC.seatHeight),
+    }),
+  );
+}
+
 function boat(heading: number): Vehicle {
   return createVehicle("sportsboat", asVehicleId("boat"), heading);
 }
 
 describe("sports boat docking (ADR 0063)", () => {
+  it("places docked deck seats at the hold height plus the boat's seat rise", () => {
+    const drive = new SportsboatDrive(0, { docked: true });
+    const ctx = context(0, undefined, { x: 0, z: 0 }, BEACHED);
+    const { dock } = drive.step(undefined, ctx);
+    if (!dock) throw new Error("missing dock hold");
+    const expectedY = dock.hold.y + deckSeatRise(SPORTSBOAT_SPEC.seatHeight);
+    expect(dock.seats.map((seat) => seat?.y)).toEqual(
+      SPORTSBOAT_PROFILE.seats.positions.map(() => expectedY),
+    );
+  });
+
   it("returns a complete dock matching its hold on every tick", () => {
     fc.assert(
       fc.property(
@@ -203,10 +224,7 @@ describe("sports boat docking (ADR 0063)", () => {
             if (step.dock === undefined) return;
             expect(step.dock.cells).toStrictEqual(floorCells(step.dock.hold));
             expect(withoutDriver(step.dock.seats)).toStrictEqual(
-              seatWorldPositions(
-                step.dock.hold,
-                SPORTSBOAT_PROFILE.seats.positions,
-              ),
+              expectedDockSeatPositions(step.dock.hold),
             );
             step.dock.seats.forEach((seat, i) => {
               expect(seat?.driver === true).toBe(i === DRIVER_SEAT);
@@ -251,10 +269,7 @@ describe("sports boat docking (ADR 0063)", () => {
           if (!out.dock) throw new Error("missing dock hold");
           expect(out.dock.cells).toStrictEqual(floorCells(out.dock.hold));
           expect(withoutDriver(out.dock.seats)).toStrictEqual(
-            seatWorldPositions(
-              out.dock.hold,
-              SPORTSBOAT_PROFILE.seats.positions,
-            ),
+            expectedDockSeatPositions(out.dock.hold),
           );
         },
       ),
@@ -406,10 +421,7 @@ describe("sports boat docking (ADR 0063)", () => {
           if (!out.dock) throw new Error("missing dock hold");
           expect(out.dock.cells).toStrictEqual(floorCells(out.dock.hold));
           expect(withoutDriver(out.dock.seats)).toStrictEqual(
-            seatWorldPositions(
-              out.dock.hold,
-              SPORTSBOAT_PROFILE.seats.positions,
-            ),
+            expectedDockSeatPositions(out.dock.hold),
           );
           expect(out.commands).toStrictEqual([]);
           expect(
@@ -1136,7 +1148,10 @@ describe("SportsboatDrive (ADR 0051)", () => {
     fc.assert(
       fc.property(
         yaw,
-        number(SURFACING_DEPTH + 0.01, SPORTSBOAT_SPEC.height + 1),
+        number(
+          SURFACING_DEPTH + 0.01,
+          SPORTSBOAT_SPEC.hull.collisionHeight + 1,
+        ),
         rawInput,
         (heading, depth, raw) => {
           const deep = boat(heading).tick(
@@ -1282,7 +1297,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
 });
 
 describe("a sports boat Vehicle (ADR 0051)", () => {
-  it("rams a target 3.2 blocks ahead at speed and not one 3.6 ahead, while an SUV at the same speed rams neither", () => {
+  it("rams a target 4.1 blocks ahead at speed and not one 4.4 ahead, while an SUV at the same speed rams neither", () => {
     const drive = (kind: VehicleKind, heading: number, ticks: number) => {
       const vehicle = createVehicle(kind, asVehicleId(kind), heading);
       const afloat = kind === "sportsboat";
@@ -1292,14 +1307,21 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
       );
       const water = afloat ? AFLOAT : BEACHED;
       for (let i = 0; i < ticks; i++) sim.step(FULL_THROTTLE, water);
-      const ahead = (id: string, blocks: number): RamTarget => {
-        const f = forward(vehicle.yaw);
-        const offset: Vec3 = { x: f.x * blocks, y: 0, z: f.z * blocks };
+      const f = forward(vehicle.yaw);
+      const left = leftOf(f);
+      const ahead = (id: string, blocks: number, lateral = 0): RamTarget => {
+        const offset: Vec3 = {
+          x: f.x * blocks + left.x * lateral,
+          y: 0,
+          z: f.z * blocks + left.z * lateral,
+        };
         return { id, offset };
       };
       const out = sim.step(FULL_THROTTLE, water, () => [
-        ahead("near", 3.2),
-        ahead("far", 3.6),
+        ahead("near", 4.1),
+        ahead("far", 4.4),
+        ahead("insideWidth", 4.1, 1.55),
+        ahead("outsideWidth", 4.1, 1.7),
       ]);
       return { speed: vehicle.speed, hits: out.hits.map((h) => h.id) };
     };
@@ -1309,17 +1331,17 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
         const suvRun = drive("suv", heading, ticks);
         expect(boatRun.speed).toBeGreaterThan(SPEC.ramMinSpeed);
         expect(suvRun.speed).toBeCloseTo(boatRun.speed, 9);
-        expect(boatRun.hits).toStrictEqual(["near"]);
+        expect(boatRun.hits).toStrictEqual(["near", "insideWidth"]);
         expect(suvRun.hits).toStrictEqual([]);
       }),
     );
+    expect(SPORTSBOAT_PROFILE.body.halfWidth).toBe(1.17);
   });
 
   it("seats riders by its own positions and emits no seat commands when one leaves", () => {
-    // The boat no longer shares the SUV's front z; its riders sit 3 px further back (ADR 0176).
     expect(SPORTSBOAT_PROFILE.seats.positions[0]).toStrictEqual({
-      x: -0.38,
-      z: 0.1625,
+      x: -0.6125,
+      z: 0.15,
     });
     fc.assert(
       fc.property(
@@ -1709,4 +1731,56 @@ it("resends level trim and roll once after a failed send while a boat that had t
     ...LEVEL,
   ]);
   expect(tickWith(undefined).commands).toStrictEqual([]);
+});
+
+it("sends each boat rider the nearest signed hull roll and clears them on dismount", () => {
+  const vehicle = boat(0);
+  let body: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
+  let roll = 0;
+  const active = new Map<string, string>();
+  const visited = new Set<number>();
+  for (let tick = 0; tick < 180; tick++) {
+    const raw = {
+      ...FULL_THROTTLE,
+      moveX: tick < 55 ? 0 : tick < 115 ? 1 : -1,
+    };
+    const riders = SPORTSBOAT_PROFILE.seats.positions.map((offset, slot) =>
+      riderView(String(slot), { slot, offset, raw }),
+    );
+    const out = vehicle.tick({
+      ...context(tick, raw, body.vel, AFLOAT),
+      riders,
+      deckSeatRiders: [asPlayerId("deck")],
+    });
+    body = engineStep(
+      body,
+      out.impulse,
+      { mu: SPORTSBOAT_WATER.drag, drag: SPORTSBOAT_WATER.drag },
+      true,
+    ).body;
+    for (const cmd of out.stepCommands) {
+      if (cmd.type === "setProperty" && cmd.name === "roll")
+        roll = Number(cmd.value);
+    }
+    for (const cmd of out.riderPoses) {
+      if (cmd.type !== "play") throw new Error("unexpected clear");
+      active.set(cmd.playerId, cmd.pose);
+    }
+    const step = Math.round(Math.abs(roll) / 4);
+    visited.add(Math.sign(roll) * step);
+    expect(active.size).toBe(4);
+    for (const { id, slot } of riders) {
+      expect(active.get(id)).toBe(
+        step === 0
+          ? "sportsboat_upright"
+          : `sportsboat_seat_${slot}_${roll > 0 ? "r" : "l"}${step}`,
+      );
+    }
+  }
+  expect(visited.size).toBe(11);
+  expect(
+    vehicle.tick(context(180, undefined, body.vel, AFLOAT)).riderPoses,
+  ).toEqual(
+    [...active.keys()].map((playerId) => ({ type: "clear", playerId })),
+  );
 });

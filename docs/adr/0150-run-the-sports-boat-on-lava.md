@@ -15,8 +15,8 @@ The sports boat floats and can be placed on water, but the Nether's lava seas st
 
 - Add lava and flowing lava to the sports boat's buoyant liquids. Sense either water or lava for its afloat drive and dock hold height, using the existing water motion settings.
 - Let only the sports boat place on the top lava cell from a block interaction or liquid view ray. Keep the same clearance and shore placement rules as water.
-- Make the hull and its dock seats fire immune. Refresh fire resistance and extinguish fire every tick for seated boat and dock-seat players. The effect lasts two ticks, so it ends shortly after dismounting.
+- Make the hull and its dock seats fire immune. Each tick, extinguish fire on seated boat and dock-seat players and give them 12 seconds of Fire Resistance I without particles. Refresh only a shorter, finite effect of the same level so the boat's effect stays above the HUD badge's 10-second blink window. Leave longer, infinite, or stronger effects alone. Dismounting stops refreshes and lets the effect expire naturally.
 
 ## Consequences
 
-The boat can be launched and driven across a lava sea with protected seated riders. The dock floor still covers only air above the liquid. A player who leaves a seat or walks off the deck can fall into lava after the brief effect expires. The `boat_lava` test passed on the dev BDS with the hull afloat and moving forward; confirm rider protection, docking, and speed by playing before accepting this decision.
+The boat can be launched and driven across a lava sea with protected seated riders. The dock floor still covers only air above the liquid. After leaving a seat, the boat's fire resistance can last up to 12 seconds. The `boat_lava` test passed on the dev BDS with the hull afloat and moving forward; confirm rider protection, docking, and speed by playing before accepting this decision.

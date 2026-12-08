@@ -1,9 +1,13 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { forward, leftOf, type Vec2 } from "../../../src/domain/shared/vec";
+import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import {
+  DECK_SEAT_HEIGHT,
   DRIVER_SEAT,
+  deckSeatRise,
+  halfSmallestSeatGap,
   nearestSeat,
   seatWorldPositions,
   toLocal,
@@ -13,6 +17,95 @@ import { defined } from "../../support/defined";
 const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 const seat = fc.integer({ min: 0, max: 3 });
 const SEATS = SUV_PROFILE.seats.positions;
+
+describe("deckSeatRise", () => {
+  const heightInHundredths = fc.integer({ min: 0, max: 300 });
+
+  it("preserves hundredth-block offsets from the deck seat's built-in height", () => {
+    fc.assert(
+      fc.property(heightInHundredths, (height) => {
+        expect(deckSeatRise(height / 100)).toBeCloseTo(
+          (height - DECK_SEAT_HEIGHT * 100) / 100,
+          12,
+        );
+      }),
+    );
+  });
+
+  it("returns zero at the deck seat's built-in height", () => {
+    expect(deckSeatRise(DECK_SEAT_HEIGHT)).toBe(0);
+  });
+
+  it("preserves the difference between any two hundredth-block heights", () => {
+    fc.assert(
+      fc.property(heightInHundredths, heightInHundredths, (first, second) => {
+        expect(
+          deckSeatRise(first / 100) - deckSeatRise(second / 100),
+        ).toBeCloseTo((first - second) / 100, 12);
+      }),
+    );
+  });
+
+  it("preserves the exact camper and future boat offsets", () => {
+    expect(deckSeatRise(1.5)).toBe(0.98);
+    expect(deckSeatRise(1.2)).toBe(0.68);
+    expect(deckSeatRise(0.61)).toBe(0.09);
+  });
+});
+
+describe("halfSmallestSeatGap", () => {
+  it("doubles to a distance no greater than any pair's gap and equal to at least one", () => {
+    const coordinate = fc.integer({ min: -100, max: 100 });
+    const positions = fc.array(fc.record({ x: coordinate, z: coordinate }), {
+      minLength: 2,
+      maxLength: 6,
+    });
+    fc.assert(
+      fc.property(positions, (layout) => {
+        const diameter = 2 * halfSmallestSeatGap(layout);
+        const distances = layout.flatMap((seat, index) =>
+          layout
+            .slice(0, index)
+            .map((other) => Math.hypot(seat.x - other.x, seat.z - other.z)),
+        );
+        for (const distance of distances) {
+          expect(diameter).toBeLessThanOrEqual(distance);
+        }
+        expect(diameter).toBeCloseTo(Math.min(...distances), 12);
+      }),
+    );
+  });
+
+  it("uses the shortest Euclidean gap even when the seats are not adjacent in the layout", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: -100, max: 100 }),
+        fc.integer({ min: -100, max: 100 }),
+        fc.integer({ min: 1, max: 20 }),
+        (x, z, scale) => {
+          const layout = [
+            { x: x - 10 * scale, z },
+            { x, z },
+            { x: x + 10 * scale, z },
+            { x: x + 3 * scale, z: z + 4 * scale },
+          ];
+          expect(halfSmallestSeatGap(layout)).toBe((5 * scale) / 2);
+        },
+      ),
+    );
+  });
+
+  it("gives the current sports boat a radius of 0.6 blocks", () => {
+    expect(halfSmallestSeatGap(SPORTSBOAT_PROFILE.seats.positions)).toBe(0.6);
+  });
+
+  it("returns zero when there is no pair or two seats coincide", () => {
+    const seat = { x: 1, z: 2 };
+    expect(halfSmallestSeatGap([])).toBe(0);
+    expect(halfSmallestSeatGap([seat])).toBe(0);
+    expect(halfSmallestSeatGap([seat, seat])).toBe(0);
+  });
+});
 
 function worldOffset(yawDeg: number, i: number): Vec2 {
   const f = forward(yawDeg);

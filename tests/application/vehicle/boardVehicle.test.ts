@@ -11,7 +11,7 @@ const rearLeft = SPORTSBOAT_PROFILE.seats.positions[3] ?? { x: 0, z: 0 };
 const eye = { x: 2, y: 1.62, z: -1 };
 const view = {
   x: rearLeft.x - eye.x,
-  y: SPORTSBOAT_SPEC.seatAimHeight - eye.y,
+  y: SPORTSBOAT_SPEC.seatHeight - eye.y,
   z: rearLeft.z - eye.z,
 };
 

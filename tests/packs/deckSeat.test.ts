@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { DECK_SEAT_HEIGHT } from "../../src/domain/vehicle/seats";
 import {
   DECK_SEAT_COMPACT_EVENT,
   DECK_SEAT_DRIVER_EVENT,
@@ -25,25 +26,14 @@ describe("Boat deck seat (ADR 0063)", () => {
     });
   });
 
-  it("offers one player seat at the boat's rider height", () => {
+  it("offers one player seat at DECK_SEAT_HEIGHT, the height deckSeatRise subtracts", () => {
     expect(entity.components["minecraft:rideable"]).toEqual({
       seat_count: 1,
       family_types: ["player"],
       interact_text: "action.interact.yasu_ride.sit",
       crouching_skip_interact: true,
-      seats: [{ position: [0, 0.52, 0] }],
+      seats: [{ position: [0, DECK_SEAT_HEIGHT, 0] }],
     });
-  });
-
-  it("seats its rider at the same height as every sports boat seat", () => {
-    const boatSeats: { position: number[] }[] = read(
-      `${BP}/entities/yasu_ride/sportsboat.se.json`,
-    )["minecraft:entity"].components["minecraft:rideable"].seats;
-    const deckY = entity.components["minecraft:rideable"].seats[0].position[1];
-    expect(boatSeats.length).toBeGreaterThan(0);
-    for (const boatSeat of boatSeats) {
-      expect(boatSeat.position[1]).toBe(deckY);
-    }
   });
 
   it("can be aimed at above the deck without gravity, collision, or pushing", () => {

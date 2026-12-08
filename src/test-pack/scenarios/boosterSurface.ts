@@ -12,8 +12,8 @@ import {
 } from "../../infrastructure/vehicle/testHooks/identifiers";
 import {
   type Arena,
+  BOAT_SOUTH_START,
   drive,
-  POOL,
   wait,
   waitUntil,
   withBoat,
@@ -151,7 +151,7 @@ export function sportsboatBoostUnavailable(a: Arena): Promise<Outcome> {
             cruise.reduce((sum, value) => sum + value, 0) / cruise.length;
           return { message, speeds, mean };
         },
-        { x: POOL.minX + 5.5, z: POOL.minZ + 2.5, yaw: 0 },
+        BOAT_SOUTH_START,
       );
     const baseline = await run("seat");
     const attempted = await run("use");

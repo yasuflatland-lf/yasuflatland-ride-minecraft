@@ -6,7 +6,10 @@ import {
   profileOf,
 } from "../../src/domain/vehicle/kinds/index";
 import { SPORTSBOAT_SPEC } from "../../src/domain/vehicle/kinds/sportsboat/spec";
-import { DRIVER_SEAT } from "../../src/domain/vehicle/seats";
+import {
+  DRIVER_SEAT,
+  halfSmallestSeatGap,
+} from "../../src/domain/vehicle/seats";
 import {
   ENTITY_TYPE,
   entityAnimationId,
@@ -112,15 +115,13 @@ it.each(VEHICLE_KINDS)(
     if (kind === "sportsboat") {
       // The boarding ray aims at the riders' height and halfway to the next seat.
       expect(rideable.seats.map(({ position }) => position[1])).toEqual(
-        profile.seats.positions.map(() => SPORTSBOAT_SPEC.seatAimHeight),
+        profile.seats.positions.map(() => SPORTSBOAT_SPEC.seatHeight),
       );
-      const [left, right] = profile.seats.positions;
-      expect(SPORTSBOAT_SPEC.seatAimRadius).toBeCloseTo(
-        Math.abs(
-          defined(left, "port seat").x - defined(right, "starboard seat").x,
-        ) / 2,
-        9,
-      );
+      expect(profile.boarding).toEqual({
+        order: "chosen",
+        aimHeight: SPORTSBOAT_SPEC.seatHeight,
+        aimRadius: halfSmallestSeatGap(profile.seats.positions),
+      });
     }
     if (kind === "scooter") {
       const [geometry] = JSON.parse(

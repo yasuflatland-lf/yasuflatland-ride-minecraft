@@ -3,11 +3,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SCOOTER_SPEC } from "../../src/domain/vehicle/kinds/scooter/spec";
+import { SPORTSBOAT_SPEC } from "../../src/domain/vehicle/kinds/sportsboat/spec";
 import { RESORT_GEAR } from "../support/resortGear";
 
 type Point = [number, number, number];
 
-// Runs collect_boat from tools/render_preview.py on a geometry and returns the
+// Runs collect_faces from tools/render_preview.py on a geometry and returns the
 // center of every opaque face it draws, in the preview's mirrored frame.
 const faceCenters = (geometry: unknown): Point[] => {
   const script = [
@@ -16,7 +17,7 @@ const faceCenters = (geometry: unknown): Point[] => {
     "import render_preview",
     "geo = json.loads(sys.stdin.read())",
     "pose = {'lamps': False, 'dusk': False}",
-    "polygons, _ = render_preview.collect_boat(geo, [[(255, 255, 255, 255)]], pose)",
+    "polygons, _ = render_preview.collect_faces(geo, [[(255, 255, 255, 255)]], pose)",
     "print(json.dumps([[sum(p[i] for p in quad) / len(quad) for i in range(3)] for quad, _, _ in polygons]))",
   ].join("\n");
   const out = execFileSync("python3", ["-I", "-c", script], {
@@ -224,7 +225,7 @@ flight = r.build_flight_pose({"animations": {"fold": {"bones": {"wheel_test": {
     "rotation": [0, 0, ${angle}], "position": [${offset}, -4, 2]
 }}}}}, "fold", lift=${lift})
 for collect in (lambda **kw: r.collect(geo, texture, {}, pose, **kw),
-                lambda **kw: r.collect_boat(geo, texture, pose, **kw)[0]):
+                lambda **kw: r.collect_faces(geo, texture, pose, **kw)[0]):
     original = collect()
     assert collect(flight=None) == original
     folded = collect(flight=flight)
@@ -255,7 +256,7 @@ flight = r.build_flight_pose({"animations": {"fold": {"bones": {
     "strut": {"position": [2, -3.5, 1]}
 }}}}, "fold", lift=16)
 for collect in (lambda **kw: r.collect(geo, texture, {}, pose, **kw),
-                lambda **kw: r.collect_boat(geo, texture, pose, **kw)[0]):
+                lambda **kw: r.collect_faces(geo, texture, pose, **kw)[0]):
     original = collect()
     moved = collect(flight=flight)
     assert len(original) == len(moved) > 0
@@ -277,7 +278,7 @@ flight = r.FlightPose({"wheel_test": (90, (6, -4, 0))}, 24.0)
 for deferred in (False, True):
     cache = {}
     def collect(flight, face_cache=None):
-        polygons, glass = r.collect_boat(geo, texture, pose, texture_mapping=True,
+        polygons, glass = r.collect_faces(geo, texture, pose, texture_mapping=True,
             flight=flight, face_cache=face_cache, defer_textures=deferred)
         return [patch for quad, color, _ in polygons
                 for patch, _, _ in (color.patches(quad) if isinstance(color, r.TextureFace) else [(quad, color, None)])]
@@ -312,8 +313,8 @@ pose = {"lamps": False, "dusk": False}
 flight = r.build_flight_pose({"animations": {"fold": {"bones": {"wheel_front_fold": {
     "rotation": [0, 0, 90], "position": [6, -4, 0]
 }}}}}, "fold", lift=24.0)
-assert r.collect_boat(geo, texture, pose, flight=None) == r.collect_boat(geo, texture, pose)
-polygons, _ = r.collect_boat(geo, texture, pose, flight=flight)
+assert r.collect_faces(geo, texture, pose, flight=None) == r.collect_faces(geo, texture, pose)
+polygons, _ = r.collect_faces(geo, texture, pose, flight=flight)
 assert [q for q, _, group in polygons if group == "disc"] == [q for q, _, group in polygons if group is None]
 layers = r.ground_layers(polygons, pose, 0, flight=flight)
 assert layers[0][1] == r.FLIGHT_SHADOW_ALPHA
@@ -500,6 +501,181 @@ print(json.dumps(True))
   ).toBe(true);
 });
 
+describe("render_preview.py sports boat layers", () => {
+  it("places the waterline at the sports boat's deck draft", () => {
+    expect(previewPython("print(json.dumps(r.BOAT_WATERLINE))")).toBe(
+      SPORTSBOAT_SPEC.deckDraft * 16,
+    );
+  });
+
+  it("keeps the same cutout on both faces of a sports boat plate", () => {
+    expect(
+      previewPython(`
+uv = {"north": {"uv": [0, 0], "uv_size": [2, 2]},
+      "south": {"uv": [2, 0], "uv_size": [-2, 2]}}
+cube = {"origin": [0, 0, 0], "size": [2, 2, 0.1], "uv": uv}
+geo = {"description": {"texture_width": 2, "texture_height": 2},
+       "bones": [{"name": "body", "cubes": [cube]}]}
+clear = (0, 0, 0, 0)
+texture = [[(60, 90, 120, 255), clear], [clear, clear]]
+polygons, _ = r.collect_boat([(geo, texture)], {"lamps": False, "dusk": False})
+# Preview coordinates mirror model x. Bedrock reads north U toward +model x.
+print(json.dumps([[min(x for x,y,z in quad), max(x for x,y,z in quad),
+                   min(y for x,y,z in quad), max(y for x,y,z in quad), quad[0][2]]
+                  for quad, _, _ in polygons]))
+`),
+    ).toEqual([
+      [-1, 0, 1, 2, 0],
+      [-1, 0, 1, 2, 0.1],
+    ]);
+  });
+
+  it("draws partial alpha and cuts alpha zero using each layer's own texture", () => {
+    expect(
+      previewPython(`
+face = {"uv": [0, 0], "uv_size": [4, 1]}
+def layer(z, texture):
+    cube = {"origin": [0, 0, z], "size": [4, 1, 1], "uv": {"north": face}}
+    geo = {"description": {"texture_width": 4, "texture_height": 1},
+           "bones": [{"name": "body", "cubes": [cube]}]}
+    return geo, [texture]
+
+clear = (200, 0, 0, 0)
+layers = [
+    layer(0, [clear, (0, 0, 200, 128), (200, 200, 0, 1), (0, 200, 200, 254)]),
+    layer(1, [(0, 200, 0, 255), (200, 0, 0, 80), clear, clear]),
+    layer(2, [clear, (0, 0, 200, 255), clear, clear]),
+]
+polygons, glass = r.collect_boat(layers, {"lamps": False, "dusk": False})
+
+def project(quad):
+    return [(-x * r.SUPERSAMPLE, y * r.SUPERSAMPLE, 1 / (1 + z)) for x, y, z in quad]
+
+# The red pane at x [1, 2] covers output pixel (1, 0) over the blue plate.
+pixels = r.rasterize(polygons, [], project, 4, 1, bloom={}, see_through=glass[-1:])
+
+def depths(quad):
+    return sorted({z for _, _, z in quad})
+
+print(json.dumps({
+    "opaque": [[rgb, depths(quad)] for quad, rgb, _ in polygons],
+    "glass": [[rgb, alpha, depths(quad)] for quad, rgb, alpha in glass],
+    "blended": list(pixels[4:8]),
+}))
+`),
+    ).toEqual({
+      opaque: [
+        [[0, 160, 0], [1]],
+        [[0, 0, 160], [2]],
+      ],
+      glass: [
+        [[0, 0, 160], 128 / 255, [0]],
+        [[160, 160, 0], 1 / 255, [0]],
+        [[0, 160, 160], 254 / 255, [0]],
+        [[160, 0, 0], 80 / 255, [1]],
+      ],
+      blended: [
+        Math.round(160 * (80 / 255)),
+        0,
+        Math.round(160 * (1 - 80 / 255)),
+        255,
+      ],
+    });
+  });
+
+  it("aligns opaque texels on both sides of a boat plate", () => {
+    expect(
+      previewPython(`
+cube = {"origin": [0, 0, 0], "size": [4, 1, 1], "uv": {
+    "north": {"uv": [0, 0], "uv_size": [4, 1]},
+    "south": {"uv": [4, 0], "uv_size": [-4, 1]},
+}}
+geo = {"description": {"texture_width": 4, "texture_height": 1},
+       "bones": [{"name": "body", "cubes": [cube]}]}
+texture = [[(200, 0, 0, 255)] + [(200, 0, 0, 0)] * 3]
+polygons, glass = r.collect_boat([(geo, texture)], {"lamps": False, "dusk": False})
+patches = []
+for quad, _, _ in polygons:
+    model_x = [-x for x, _, _ in quad]
+    patches.append([quad[0][2], min(model_x), max(model_x)])
+print(json.dumps({"patches": sorted(patches), "glass": glass}))
+`),
+    ).toEqual({
+      patches: [
+        [0, 0, 1],
+        [1, 0, 1],
+      ],
+      glass: [],
+    });
+  });
+
+  it("cuts zero-alpha boat texels before making lamp patches", () => {
+    expect(
+      previewPython(`
+cube = {"origin": [0, 0, 0], "size": [3, 1, 1], "uv": {
+    "north": {"uv": [0, 0], "uv_size": [3, 1]},
+}}
+geo = {"description": {"texture_width": 3, "texture_height": 1},
+       "bones": [{"name": "headlights", "cubes": [cube]}]}
+texture = [[(200, 0, 0, alpha) for alpha in (0, 80, 255)]]
+polygons, glass = r.collect_boat([(geo, texture)], {"lamps": True, "dusk": True})
+print(json.dumps({
+    "patches": [[group, min(-x for x, _, _ in quad), max(-x for x, _, _ in quad)]
+                for quad, _, group in polygons],
+    "glass": glass,
+}))
+`),
+    ).toEqual({
+      patches: [
+        ["lamp", 1, 2],
+        ["lamp", 2, 3],
+      ],
+      glass: [],
+    });
+  });
+
+  it("replaces the fixed headlights with uncut lit faces when the lamps turn on", () => {
+    expect(
+      previewPython(`
+def headlight(identifier, z, alpha):
+    cube = {"origin": [0, 0, z], "size": [1, 1, 1],
+            "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}}}
+    geo = {"description": {"identifier": identifier, "texture_width": 1, "texture_height": 1},
+           "bones": [{"name": "headlights", "cubes": [cube]}]}
+    return geo, [[(200, 0, 0, alpha)]]
+
+layers = [headlight("geometry.yasu_ride.sportsboat", 1, 255),
+          headlight("geometry.yasu_ride.sportsboat_lit", 2, 0)]
+cache = {}
+views = []
+for lamps in (False, True, False):
+    polygons, glass = r.collect_boat(layers, {"lamps": lamps, "dusk": lamps}, face_cache=cache)
+    assert not glass
+    views.append([[quad[0][2], group] for quad, _, group in polygons])
+print(json.dumps(views))
+`),
+    ).toEqual([[[1, null]], [[2, "lamp"]], [[1, null]]]);
+  });
+
+  it("uses glowing headlight patches to place the water beam", () => {
+    expect(
+      previewPython(`
+from pathlib import Path
+images = r.render_boat(Path("packs/yasu_ride_rp"), None).images
+lit = images["sportsboat-headlights.png"]
+unlit = images["sportsboat-afloat.png"]
+lamps = [p for quad, _, group in lit.polygons if group == "lamp" for p in quad]
+assert lamps and not any(group == "lamp" for _, _, group in unlit.polygons)
+beam = [quad for quad, rgb, _ in lit.see_through if rgb == r.BEAM_COLOR]
+assert len(beam) == r.BEAM_LAYERS
+assert beam[-1][0][2] == min(point[2] for point in lamps)
+assert not any(rgb == r.BEAM_COLOR for _, rgb, _ in unlit.see_through)
+print(json.dumps(True))
+`),
+    ).toBe(true);
+  });
+});
+
 describe("render_preview.py resort cutout texels", () => {
   it("discards texels below 128 only when opted in and preserves translucent water", () => {
     const result = previewPython(`
@@ -513,7 +689,7 @@ result = []
 for mapping in (False, True):
     samples = []
     for cutout, alpha in ((True, 0), (True, 64), (False, 0), (False, 64), (True, 128), (True, 255)):
-        polygons, glass = r.collect_boat(geo, [[(200, 100, 50, alpha)]], pose, texture_mapping=mapping, cutout=cutout)
+        polygons, glass = r.collect_faces(geo, [[(200, 100, 50, alpha)]], pose, texture_mapping=mapping, cutout_alpha=r.CUTOUT_ALPHA if cutout else None)
         pixels = r.rasterize(polygons, [], fit, 16, 16, bloom={}, see_through=glass)
         samples.append({"empty": not any(pixels), "painted": any(pixels[3::4]), "opaque": len(polygons), "glass": len(glass)})
     result.append(samples)
@@ -539,7 +715,7 @@ print(json.dumps(result))
 face = {"uv": [0, 0], "uv_size": [2, 1]}
 cube = {"origin": [0, 0, 0], "size": [2, 1, 1], "uv": {f: face for f in ("north", "south", "east", "west", "up", "down")}}
 geo = {"description": {"texture_width": 2, "texture_height": 1}, "bones": [{"name": "body", "cubes": [cube]}]}
-polygons, glass = r.collect_boat(geo, [[(255, 0, 0, 64), (0, 255, 0, 255)]], {"lamps": False, "dusk": False}, texture_mapping=True, cutout=True)
+polygons, glass = r.collect_faces(geo, [[(255, 0, 0, 64), (0, 255, 0, 255)]], {"lamps": False, "dusk": False}, texture_mapping=True, cutout_alpha=r.CUTOUT_ALPHA)
 print(json.dumps({"colors": [rgb for _, rgb, _ in polygons], "glass": glass}))
 `),
     ).toEqual({
@@ -586,7 +762,7 @@ geo = ${JSON.stringify({ ...geometry, bones: [{ name: "lid", pivot: [0, PIVOT_Y,
 before = copy.deepcopy(geo)
 posed = r.open_lid(geo, 90)
 assert geo == before
-polygons, _ = r.collect_boat(posed, [[(255, 255, 255, 255)]], {"lamps": False, "dusk": False})
+polygons, _ = r.collect_faces(posed, [[(255, 255, 255, 255)]], {"lamps": False, "dusk": False})
 print(json.dumps([[sum(p[i] for p in quad) / len(quad) for i in range(3)] for quad, _, _ in polygons]))
 `);
     expectNear(result, [0, PIVOT_Y + 10, 0]);
@@ -692,7 +868,7 @@ texture = [[(255, 255, 255, 255)]]
 lit = {"headlights": (1, 2, 3), "beacon": (4, 5, 6)}
 def faces(lamps, default=False):
     args = () if default else (lit,)
-    polygons, _ = r.collect_boat(geo, texture, {"lamps": lamps, "dusk": False}, *args)
+    polygons, _ = r.collect_faces(geo, texture, {"lamps": lamps, "dusk": False}, *args)
     return [[rgb, group] for _, rgb, group in polygons]
 print(json.dumps({"on": faces(True), "off": faces(False), "default": faces(True, True), "lamp": r.LAMP_LIT}))
 `);
@@ -868,13 +1044,13 @@ for pose in r.SCOOTER_POSES.values():
 assert r.SCOOTER_FLIGHT_LIFT == ${SCOOTER_SPEC.takeoffTicks * SCOOTER_SPEC.takeoffClimb * 16}
 animations = json.loads((rp / r.SCOOTER_ANIMATIONS).read_text())["animations"]
 stand_rotation = animations["animation.yasu_ride.scooter.stand_up"]["bones"]["stand"]["rotation"]
-original_collect = r.collect_boat
+original_collect = r.collect_faces
 stand_poses = []
 def capture(geo, *args, **kwargs):
     stand = next(b for b in geo["bones"] if b["name"] == "stand")
     stand_poses.append((kwargs.get("flight") is not None, stand.get("rotation", [0, 0, 0])))
     return original_collect(geo, *args, **kwargs)
-r.collect_boat = capture
+r.collect_faces = capture
 result = r.render_scooter(rp, None)
 assert any(flying for flying, _ in stand_poses)
 assert any(not flying for flying, _ in stand_poses)
@@ -962,7 +1138,7 @@ face = {'uv':[0,0], 'uv_size':[-4,4]}
 cube = {'origin':[0,0,0], 'size':[2,3,4], 'pivot':[1,2,3], 'rotation':[23,17,9], 'uv':{f:face for f in ('north','south','east','west','up','down')}}
 geo = {'description':{'texture_width':4,'texture_height':4},'bones':[{'name':'body','pivot':[0,0,0],'cubes':[cube]}]}
 cache = {}
-print(json.dumps([r.collect_boat(geo,texture,pose,texture_mapping=True)==r.collect_boat(geo,texture,pose,texture_mapping=True,face_cache=cache) for pose in r.CAMPER_POSES.values()]))
+print(json.dumps([r.collect_faces(geo,texture,pose,texture_mapping=True)==r.collect_faces(geo,texture,pose,texture_mapping=True,face_cache=cache) for pose in r.CAMPER_POSES.values()]))
 `);
     expect(result).toEqual([true, true, true, true]);
   });
@@ -973,7 +1149,7 @@ texture = [[(c,c,c,255)] * 16 for c in [10]*8+[20]*8]
 face = {'uv':[0,0], 'uv_size':[16,16]}
 cube = {'origin':[0,0,0], 'size':[1,1,1], 'uv':{f:face for f in ('north','south','east','west','up','down')}}
 geo = {'description':{'texture_width':16,'texture_height':16},'bones':[{'name':'body','pivot':[0,0,0],'cubes':[cube]}]}
-print(json.dumps([len(r.collect_boat(geo,texture,pose,texture_mapping=True)[0]) for pose in r.CAMPER_POSES.values()]))
+print(json.dumps([len(r.collect_faces(geo,texture,pose,texture_mapping=True)[0]) for pose in r.CAMPER_POSES.values()]))
 `);
     expect(result).toEqual([12, 12, 12, 12]);
   });

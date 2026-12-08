@@ -20,7 +20,7 @@ The in-game scenarios `boat_icebreaker_mountain_on` and `_off` record the per-ti
 
 ## Decision
 
-1. **Cut from the hull floor row.** The cut covers rows from `hullFloorRow(feetY) = floor(feetY + floorEpsilon)` up to `ceil(feetY + height + margin)`. Nothing below the hull floor row is removed, so the bed under and around the hull stays. The rectangle is unchanged.
+1. **Cut from the hull floor row.** The cut covers rows from `hullFloorRow(feetY) = floor(feetY + floorEpsilon)` up to `ceil(feetY + hull.collisionHeight + margin)`. Nothing below the hull floor row is removed, so the bed under and around the hull stays. The horizontal rectangle follows the hull in [0264](0264-sports-boat-plate-model.md). In boat coordinates it spans -3.8 to 6.8 blocks forward and 4.17 blocks on each side, including the three-block margins.
 2. **Level tunnel, not a ramp.** The icebreaker digs a tunnel at hull height. Climbing over would need forward drive while the hull is out of the water, which 0051 and 0080 forbid on purpose and which would need a new beached-driving mode.
 3. **Surfacing lift.** While afloat and the water over the feet is deeper than `surfacing.maxDepth`, in either mode, the script adds an upward impulse `surfaceLift(depth)`, capped at `maxLift` and continuous at the threshold. A trench can flood a hull after the mode was switched off. Beached, docked and held steps keep a zero vertical impulse; the engine owns buoyancy and gravity otherwise.
 4. **Mode OFF** cuts nothing; the wall stops the boat.

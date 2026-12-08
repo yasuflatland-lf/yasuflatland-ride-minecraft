@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { profileOf } from "../../src/domain/vehicle/kinds";
@@ -21,7 +22,7 @@ type Cube = NonNullable<Bone["cubes"]>[number] & {
 type MonitorBone = Bone & { cubes: Cube[] };
 const dot = (a: number[], b: number[]) =>
   a.reduce((sum, v, i) => sum + v * (b[i] ?? Number.NaN), 0);
-const visibleFace = (cube: Cube, n: number[]) =>
+const visibleFace = (cube: Omit<Cube, "uv">, n: number[]) =>
   Math.max(...turnedCorners({ name: "plate" }, cube).map((p) => dot(p, n)));
 
 interface Screen {
@@ -164,7 +165,7 @@ describe.each(monitors)(
       expect(client.render_controllers).toEqual([
         { [controllerName]: "query.property('yasu_ride:monitor') > 0" },
         controller,
-        ...(vehicle === "sportsboat" ? [`${controller}.mirror`] : []),
+        ...(vehicle === "sportsboat" ? [`${controller}.paint`] : []),
         { [`${controller}.lit`]: "query.property('yasu_ride:headlights')" },
       ]);
       expect(server.description.properties["yasu_ride:monitor"]).toEqual({
@@ -216,26 +217,71 @@ describe.each(monitors)(
           .animations["animation.yasu_ride.sportsboat.attitude"];
         expect(Object.keys(attitude.bones)).toEqual(["root"]);
       });
-      it("covers the display face, faces the driver's eye, and clears it by 0.10 px", () => {
-        const screen = main.bones
-          .flatMap((b: MonitorBone) => b.cubes ?? [])
-          .find(
-            (c: Cube) =>
-              c.size[0] === 6.4 && c.size[1] === 3.6 && c.size[2] === 0.1,
-          ) as Cube;
-        expect(screen).toBeDefined();
+      it("faces the driver and sits ahead of the painted display and bezel", () => {
+        const {
+          display,
+          anchor,
+          paintedDisplay,
+        }: {
+          display: { normal: Triple; center: Triple };
+          anchor: Omit<Cube, "uv">;
+          paintedDisplay: Omit<Cube, "uv">[];
+        } = JSON.parse(
+          execFileSync(
+            "python3",
+            [
+              "-I",
+              "-c",
+              `
+import json, sys
+sys.path.insert(0, "tools")
+from plate_kit import Kit
+from sportsboat_export import _convert, display_shape
+from sportsboat_helm import _display
+from sportsboat_model import DISPLAY
+kit = Kit()
+_display(kit)
+print(json.dumps({
+    "display": DISPLAY,
+    "anchor": display_shape(DISPLAY),
+    "paintedDisplay": [_convert(cube)[0] for cube in kit.cubes],
+}))
+`,
+            ],
+            { encoding: "utf8" },
+          ),
+        );
+        // The painted gauge face is the first plate in the display assembly.
+        const gaugeFace = defined(paintedDisplay[0], "painted gauge face");
+        const body = defined(
+          (main.bones as MonitorBone[]).find((bone) => bone.name === "body"),
+          "sportsboat body",
+        );
+        expect(body.cubes).toContainEqual(expect.objectContaining(gaugeFace));
         const seat: number[] =
           server.components["minecraft:rideable"].seats[0].position;
         const eye = seat.map((v, i) => (v + (i === 1 ? 1.62 : 0)) * 16);
         for (const b of monitorBones) {
           const cube = b.cubes[0] as Cube;
-          expect(cube.rotation).toEqual(screen.rotation);
-          cube.pivot.forEach((v, i) => {
-            expect(v).toBeCloseTo(screen.pivot[i] ?? Number.NaN, 3);
-          });
-          expect(cube.size.slice(0, 2)).toEqual(screen.size.slice(0, 2));
+          const front = turn([0, 0, -1], [0, 0, 0], anchor.rotation);
+          expect(cube.size.slice(0, 2)).toEqual(anchor.size.slice(0, 2));
           expect(cube.size[2]).toBe(0.02);
           const n = turn([...normal] as Triple, [0, 0, 0], cube.rotation);
+          expect(dot(front, n)).toBeCloseTo(1, 5);
+          const frame = [-1, 1, -1] as const;
+          for (const i of [0, 1, 2] as const) {
+            expect(n[i]).toBeCloseTo(
+              (frame[i] * display.normal[i]) / Math.hypot(...display.normal),
+              4,
+            );
+          }
+          const displayCenter = display.center.map(
+            (v, i) => v * (frame[i] ?? Number.NaN),
+          );
+          expect(visibleFace(anchor, n) - dot(displayCenter, n)).toBeCloseTo(
+            0.12,
+            2,
+          );
           expect(n[1]).toBeGreaterThan(0);
           expect(n[2]).toBeGreaterThan(0);
           expect(
@@ -244,21 +290,25 @@ describe.each(monitors)(
               eye.map((v, i) => v - (cube.pivot[i] ?? Number.NaN)),
             ),
           ).toBeGreaterThan(0);
-          const clearance = visibleFace(cube, n) - visibleFace(screen, n);
+          const clearance = visibleFace(cube, n) - visibleFace(anchor, n);
           expect(clearance).toBeCloseTo(0.1, 3);
-          // Project both faces onto the screen's horizontal and tilted vertical axes.
+          const overlayBack = visibleFace(cube, n) - cube.size[2];
+          for (const part of paintedDisplay) {
+            expect(visibleFace(part, n)).toBeLessThan(overlayBack);
+          }
+          // Project the overlay and anchor onto the horizontal and tilted vertical axes.
           for (const tangent of [
             [1, 0, 0],
             [0, n[2] ?? 0, -(n[1] ?? 0)],
           ]) {
-            const extent = (c: Cube) =>
+            const extent = (c: Omit<Cube, "uv">) =>
               turnedCorners({ name: "plate" }, c).map((p) => dot(p, tangent));
             expect(Math.min(...extent(cube))).toBeCloseTo(
-              Math.min(...extent(screen)),
+              Math.min(...extent(anchor)),
               3,
             );
             expect(Math.max(...extent(cube))).toBeCloseTo(
-              Math.max(...extent(screen)),
+              Math.max(...extent(anchor)),
               3,
             );
           }
