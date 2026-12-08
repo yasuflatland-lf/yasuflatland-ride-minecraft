@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
 import { SPORTSBOAT_PROFILE } from "../../src/domain/vehicle/kinds/sportsboat/profile";
+import { SPORTSBOAT_SPEC } from "../../src/domain/vehicle/kinds/sportsboat/spec";
 import { paintEvent } from "../../src/infrastructure/shared/dyes";
 import { HEADLIGHTS_PROPERTY } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { client, RP, read } from "./sportsboatFixtures";
@@ -155,18 +156,15 @@ describe("sports boat hull planking (ADR 0161)", () => {
         "packs/yasu_ride_test_bp/entities/yasu_ride_test/boat_seat_probe.se.json",
       )["minecraft:entity"].components["minecraft:rideable"].seats;
       const seats: { position: number[] }[] = c["minecraft:rideable"].seats;
-      it("seats the front riders at z 0.1625 in the entity, the profile and the probe, rear seats unchanged", () => {
-        expect(seats.map((s) => s.position)).toEqual([
-          [-0.38, 0.52, 0.1625],
-          [0.38, 0.52, 0.1625],
-          [-0.38, 0.52, -0.8],
-          [0.38, 0.52, -0.8],
+      it("matches every boat and probe seat to the domain seat layout and height", () => {
+        const positions = SPORTSBOAT_PROFILE.seats.positions.map(({ x, z }) => [
+          x,
+          SPORTSBOAT_SPEC.seatHeight,
+          z,
         ]);
-        expect(
-          SPORTSBOAT_PROFILE.seats.positions.map((p) => [p.x, p.z]),
-        ).toEqual(seats.map((s) => [s.position[0], s.position[2]]));
+        expect(seats.map((s) => s.position)).toEqual(positions);
         expect(probe.map((s: { position: number[] }) => s.position)).toEqual(
-          seats.map((s) => s.position),
+          positions,
         );
       });
     });

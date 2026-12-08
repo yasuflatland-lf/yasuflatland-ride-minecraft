@@ -14,6 +14,34 @@ import type { SeatLayout } from "./profile";
 /** The driver's seat index in every kind's seat layout (ADR 0019). */
 export const DRIVER_SEAT = 0;
 
+/** Rideable height built into the shared deck seat entity (deck_seat.se.json). */
+export const DECK_SEAT_HEIGHT = 0.52;
+
+const HUNDREDTHS_PER_BLOCK = 100;
+
+/** How far a deck seat is lifted so a rider sits as high as on the vehicle. Subtracts in hundredths of a block so parked seats keep exact decimal offsets. */
+export function deckSeatRise(rideableHeight: number): number {
+  return (
+    (rideableHeight * HUNDREDTHS_PER_BLOCK -
+      DECK_SEAT_HEIGHT * HUNDREDTHS_PER_BLOCK) /
+    HUNDREDTHS_PER_BLOCK
+  );
+}
+
+/** Half the smallest ground-plane distance between two seats: aim circles never overlap. */
+export function halfSmallestSeatGap(
+  positions: SeatLayout["positions"],
+): number {
+  if (positions.length < 2) return 0;
+  let smallestGap = Number.POSITIVE_INFINITY;
+  for (const [index, seat] of positions.entries()) {
+    for (const other of positions.slice(index + 1)) {
+      smallestGap = Math.min(smallestGap, distanceXZ(seat, other));
+    }
+  }
+  return smallestGap / 2;
+}
+
 /** The farthest any seat in these layouts sits from its vehicle's location, in blocks on the ground plane. Deck seats stand at these spots at the vehicle's own height (seatWorldPositions), so this bounds their distance to the vehicle. */
 export function farthestSeatReach(layouts: readonly SeatLayout[]): number {
   return Math.max(

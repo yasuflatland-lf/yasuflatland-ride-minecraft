@@ -105,7 +105,6 @@ export const CAMPER_SPEC = Object.freeze({
   // only in its foot, and the dock's wall blocks above would read as more ground (ADR 0119)
   bumperParkedMaxLift: 1,
   rideableSeatHeights: RIDEABLE_SEAT_HEIGHTS,
-  deckSeatHeight: 0.52,
   roomFeet: ROOM_FEET,
   doorStepPx: 8,
   seatAimHeight:
