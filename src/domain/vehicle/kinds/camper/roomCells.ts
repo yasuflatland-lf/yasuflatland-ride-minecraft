@@ -14,7 +14,7 @@ import {
   type WorldBox,
 } from "../../dock/dock";
 import type { DockCell, HoldPose, LightBlock } from "../../dock/floor";
-import { seatWorldPositions } from "../../seats";
+import { deckSeatRise, seatWorldPositions } from "../../seats";
 import {
   compartmentDoorAt,
   openPlateAt,
@@ -75,16 +75,6 @@ const STAND_HALF_Z = HALF_Z + 0.5;
 const ROOF_HALF_X = STAND_HALF_X + 0.125 + 0.3;
 
 const ROOF_HALF_Z = STAND_HALF_Z + 0.125 + 0.3;
-
-// Subtract in hundredths of a block to preserve the exact decimal offsets used by parked seats.
-const HUNDREDTHS_PER_BLOCK = 100;
-function deckSeatRise(rideableHeight: number): number {
-  return (
-    (rideableHeight * HUNDREDTHS_PER_BLOCK -
-      CAMPER_SPEC.deckSeatHeight * HUNDREDTHS_PER_BLOCK) /
-    HUNDREDTHS_PER_BLOCK
-  );
-}
 
 const frontRise = deckSeatRise(CAMPER_SPEC.rideableSeatHeights.front);
 const dinetteRise = deckSeatRise(CAMPER_SPEC.rideableSeatHeights.dinette);
