@@ -130,7 +130,7 @@
 - Agreement: Proposed
 - Basis: [0147](../adr/0147-light-the-lamps-with-a-pbr-emissive-layer.md) Decision, "Hide every bone by default, then show only the table's bones while their properties are on."; [0147](../adr/0147-light-the-lamps-with-a-pbr-emissive-layer.md) Decision, "Existing visibility rules and the bulldozer monitor pass stay intact." [0264](../adr/0264-sports-boat-plate-model.md) Decision.
 - Implementation: `tools/sportsboat_hull.py`, `tools/sportsboat_export.py`; `tools/gen_bulldozer.py` (`LIT_SLOTS`); `packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat_lit.geo.json` (`headlights`); `packs/yasu_ride_rp/models/entity/yasu_ride/bulldozer.geo.json` (`headlights`, `beacon`); `packs/yasu_ride_rp/render_controllers/yasu_ride/sportsboat.rc.json`; `packs/yasu_ride_rp/render_controllers/yasu_ride/bulldozer.rc.json`
-- Verification: `tests/packs/sportsboatModel.test.ts` "binds fixed art, variant paint, and lit headlamps after the monitor". `tests/packs/litTextures.test.ts` checks emissive texels and the lit texture sets. Not verified: the boat lamps and water beams from the helm or shore on PBR and legacy clients (#2631).
+- Verification: `tests/packs/sportsboatModel.test.ts` "binds fixed art, variant paint, and lit headlamps after the monitor". `tests/packs/litTextures.test.ts` checks emissive texels and the lit texture sets. Not verified: the boat lamps and water beams from the helm or shore on PBR and legacy clients, pending the owner's device check in part 17 (#2633).
 
 ### Scooter lamp bones
 
