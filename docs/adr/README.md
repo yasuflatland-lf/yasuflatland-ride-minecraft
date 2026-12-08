@@ -267,6 +267,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0261](0261-navigation-by-explorer-maps-and-a-mob-radar.md) | Navigation by explorer maps and a mob radar | Proposed |
 | [0262](0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md) | Tap to place the Build Wand paste box and stair goal | Proposed |
 | [0263](0263-player-wardrobe-as-wearable-attachables.md) | Player wardrobe as wearable items with attachables | Accepted |
+| [0264](0264-sports-boat-plate-model.md) | Build the sports boat from painted plates | Proposed |
 <!-- adr-index:end -->
 
 The measurements and in-game tests behind these decisions are in [the driving-core spike findings](../spikes/driving-core.md).

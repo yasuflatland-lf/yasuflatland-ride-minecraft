@@ -3,7 +3,8 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
 import { PAINT_VARIANT } from "../../src/test-pack/scenarios/support/paintContract";
-import type { Cube, Triple } from "../support/geometry";
+import { defined } from "../support/defined";
+import { type Cube, type Triple, worldCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
 import { multipleAxes } from "./oneAxis";
 import { client, RP, read } from "./sportsboatFixtures";
@@ -146,6 +147,37 @@ describe("sports boat model", () => {
         (_, i) => i % 4 === 0 && pixels.readUInt32BE(i) === 0x141416ff,
       ),
     ).toBe(true);
+  });
+
+  it("faces the 4.8 by 2.7 px fixed display toward the driver's eye", () => {
+    const { bones } = defined(
+      passes.find((pass) => pass.alias === "default"),
+      "fixed geometry",
+    );
+    const body = defined(
+      bones.find((bone) => bone.name === "body"),
+      "body",
+    );
+    const displays = body.cubes?.filter(
+      ({ size: [width, height, depth] }) =>
+        width === 4.8 && height === 2.7 && depth === 0.1,
+    );
+    expect(displays).toHaveLength(1);
+    const display = defined(displays?.[0], "fixed helm display");
+    expect(display.uv.north).toBeDefined();
+    const corners = worldCorners(bones, body, display);
+    const seat: Triple = read(
+      "packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json",
+    )["minecraft:entity"].components["minecraft:rideable"].seats[0].position;
+    const eye: Triple = [seat[0] * 16, (seat[1] + 1.62) * 16, seat[2] * 16];
+    let dot = 0;
+    for (const axis of [0, 1, 2] as const) {
+      // Corners 4 and 0 differ only in depth, from south to the north screen face.
+      const normal = corners[0][axis] - corners[4][axis];
+      const center = (corners[0][axis] + corners[7][axis]) / 2;
+      dot += normal * (eye[axis] - center);
+    }
+    expect(dot).toBeGreaterThan(0);
   });
 
   it("uses alpha blending only for windshield glass", () => {

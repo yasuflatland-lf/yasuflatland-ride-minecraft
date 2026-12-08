@@ -19,7 +19,7 @@
 8. `SeatVacated` and `SeatLayout` carry SUV door bones
 9. Each kind adds fields to `TickContext` and `VehicleSnapshot` (`waterDepth`, `waterBelow`, `velocityY`), and they are computed for every vehicle every tick
 10. `PlacementRule` is a set of flags, `{ onWater, anyFace }`. `anyFace` only matters with `onWater`
-11. `canPlaceAt` checks a fixed 3 × 2 × 3 box. It fits both collision boxes today (SUV 1.8 × 1.6, boat 2.2 × 1.2), but not a vehicle wider than 3 blocks
+11. `canPlaceAt` checks a fixed 3 × 2 × 3 box. The original SUV and boat fit inside it. The plate boat has a 2.4 × 1.2 collision box (0264). A vehicle wider than 3 blocks would exceed it
 
 Three ways to carry per-kind visual state were compared: a typed state per kind written by a per-kind infrastructure adapter, a bag of property values, and a use case per kind. The adapter needs infrastructure code for every new kind, tested with a mocked `@minecraft/server`. The bag cannot express the gravity event the SUV fires with its form. A use case per kind copies the tick flow. Engine commands returned from the domain need no infrastructure code per kind, and pure unit tests can check them without mocks.
 

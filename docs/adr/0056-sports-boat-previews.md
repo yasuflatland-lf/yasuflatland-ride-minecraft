@@ -5,7 +5,7 @@
 
 ## Context
 
-The README shows four previews of the SUV, rendered from the model files (0016, 0027, 0045). The sports boat (0051) has no picture, so a reader cannot see that the add-on holds a second vehicle or what it looks like. Its model differs from the SUV's in ways the SUV renderer does not handle: the windshield swatch is see-through (alpha 80) and drawn with `entity_alphablend`, the hull floats with its feet about 0.45 blocks under the water surface (docs/spikes/sportsboat.md), and x and z rotations turn the other way in game from the renderer's `rotate()` (0051).
+The README shows four previews of the SUV, rendered from the model files (0016, 0027, 0045). The sports boat (0051) has no picture, so a reader cannot see that the add-on holds a second vehicle or what it looks like. Its model differs from the SUV's in ways the SUV renderer does not handle: the windshield plates contain translucent texels and are drawn with `entity_alphablend`, the hull floats with its feet about 0.45 blocks under the water surface (docs/spikes/sportsboat.md), and x and z rotations turn the other way in game from the renderer's `rotate()` (0051).
 
 ## Decision
 
@@ -13,7 +13,7 @@ The README shows four previews of the SUV, rendered from the model files (0016, 
 - `BOAT_LAYERS` lists geometry and texture pairs in draw order. The renderer maps each layer's texture onto its own geometry using the shared per-texel path.
 - The side and rear views match the camper's: the side view looks along `(1, 0.15, 0)` with the side brightness, and the rear view along `(1, 0.65, 1)`
 - Poses seen from the same direction share one camera and frame. Each view is centered on its own, and all four share one scale, separate from the SUV's: the largest that keeps every view inside the margin, so the boat has the same size in each picture. The image size and margin are the SUV's
-- The boat's x and z rotations are negated on cubes and bones before drawing, so the tower struts, the helm display, and the jet bucket hoods lean the way they do in game
+- The boat's x and z rotations are negated on cubes and bones before drawing, so the tower struts, helm display and hull plates lean the way they do in game
 - The renderer cuts texels with alpha 0. It blends texture-colored patches with alpha 1 through 254 farthest first over opaque surfaces. Texels with alpha 255 and surviving lamp patches are opaque.
 - The water is a see-through blue plane at the waterline, 7.2 model pixels (0.45 blocks) above the feet, in 10 layers that fade out 14 pixels beyond the hull's footprint. The hull below the waterline shows through it. With the headlights on, a beam lies on the water ahead of the lamps, 40 pixels long, with the SUV's dusk tint, spread, and bloom
 - Everything else in 0016 and 0027 stays: the standard library only, no `math.sin` or `math.cos`, a transparent background, and `pnpm model:check` comparing decoded pixels of every image in CI
