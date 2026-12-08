@@ -150,7 +150,7 @@ it("places two mirrored headlamps flush against the bow flank", () => {
       expect(Math.abs(distance)).toBeLessThanOrEqual(0.05);
     }
     for (const distance of lamp.outer) {
-      expect(distance).toBeGreaterThan(0);
+      expect(distance).toBeGreaterThanOrEqual(0.005);
       expect(distance).toBeLessThanOrEqual(0.35);
     }
   }

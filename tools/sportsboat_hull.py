@@ -18,6 +18,7 @@ SWOOSH = side(((378, 710), (500, 672), (620, 637), (800, 606), (950, 590),
 LAMP_Z = 52
 LAMP_RAIL_DROP = 1.5
 LAMP_SIZE = (3.0, 1.2, 0.3)
+LAMP_CLEARANCE = 0.015
 
 
 def lamp_geometry(stations, half_size):
@@ -70,9 +71,10 @@ def lamp_geometry(stations, half_size):
         forward = add(sub(c, a), sub(d, b))
         axes = basis(norm(cross(up, forward)))
 
-    # Center the back-face error by shifting only x.
+    # The convex ridge between the flank triangles can touch the outer face after centering.
     shifts = [project_to_flank(p)[0] - p[0] for p in back_corners(axes)]
-    return ((min(shifts) + max(shifts)) / 2, y, LAMP_Z), axes
+    x = (min(shifts) + max(shifts)) / 2 + LAMP_CLEARANCE
+    return (x, y, LAMP_Z), axes
 
 
 def flank_paint(p):
