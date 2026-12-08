@@ -717,7 +717,7 @@ export function boatMonitor(a: Arena): Promise<Outcome> {
 // also asserts that the original bed rows stay.
 const POOL_DEPTH = 3;
 
-// The stern starts just east of this line, west of the checked strip at x = 33.
+// The stern starts just east of this line, which is just west of the checked strip.
 const ICEBREAKER_STERN_LINE_X = 32;
 const icebreakerStart = {
   x:
@@ -782,7 +782,7 @@ async function boatIcebreaker(
           const moved = boatX > wallX + 2;
           const dried: string[] = [];
           if (liquid) {
-            for (let x = 33; x <= 39; x++)
+            for (let x = ICEBREAKER_STERN_LINE_X + 1; x <= wallX + 2; x++)
               for (let z = 32; z <= 39; z++)
                 for (let y = gy - POOL_DEPTH; y < gy; y++) {
                   if (x === wallX && y === wall.y && z >= 34 && z <= 36)
@@ -894,7 +894,7 @@ async function boatIcebreakerMountain(
           const boatX = a.local(boat.location).x;
           const cell = dim.getBlock(a.at(wallX, gy, 35))?.typeId;
           const bedHoles: string[] = [];
-          for (let x = 33; x <= wallX + 8; x++)
+          for (let x = ICEBREAKER_STERN_LINE_X + 1; x <= wallX + 8; x++)
             for (let z = 32; z <= 39; z++)
               for (let y = gy - POOL_DEPTH; y < gy - 1; y++) {
                 const type = dim.getBlock(a.at(x, y, z))?.typeId;

@@ -32,9 +32,10 @@ export const SPORTSBOAT_SPEC = Object.freeze({
     // 0.56 at rest (deckDraft 0.45 plus the bob). maxLift is in blocks/tick, above ADR 0040's
     // surfaceRise of 0.05.
     surfacing: Object.freeze({ maxDepth: 1.5, gain: 0.15, maxLift: 0.08 }),
-    // The engine stops the collision box 1.1 to about 1.56 blocks ahead of the
-    // center depending on yaw, well short of ramFront. Start the strip at the
-    // box front to reach the block that stops the boat (ADR 0171).
+    // The engine stops the square collision box between half its width and
+    // half its diagonal ahead of the center, depending on yaw, well short of
+    // ramFront. Start the strip at the box front to reach the block that stops
+    // the boat (ADR 0171).
     probeNear: hull.collisionWidth / 2,
     probeAhead: 1, // Probe this far beyond ramFront (ADR 0171).
     // Sample near the feet and just under the collision box top.
