@@ -65,14 +65,13 @@ def face_visibility(image, is_exempt_bone) -> Callable:
     visibility = {}
 
     def keep(bone, cube, name):
-        if not is_exempt_bone(bone):
-            face = cube["uv"][name]
-            uv = (*face["uv"], *face["uv_size"])
-            if uv not in visibility:
-                visibility[uv] = face_crop.is_visible(face, image)
-            if not visibility[uv]:
-                return False
-        return True
+        if is_exempt_bone(bone):
+            return True
+        face = cube["uv"][name]
+        uv = (*face["uv"], *face["uv_size"])
+        if uv not in visibility:
+            visibility[uv] = face_crop.is_visible(face, image)
+        return visibility[uv]
 
     return keep
 
