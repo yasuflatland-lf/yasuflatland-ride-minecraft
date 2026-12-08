@@ -28,6 +28,6 @@ The steering wheel is centred at `WZ = 7.0` with a tilt of -30 degrees (0166). I
 ## Consequences
 
 - The Resource Pack version goes up (0015), and the entity change needs a server restart, not `/reload`.
-- `seatAimHeight` (0.52) and `seatAimRadius` (0.38) do not change: the left-right distance of the seats is unchanged, and the front-to-rear distance grows from 1.15 to 1.3125 blocks.
+- `SPORTSBOAT_SPEC.seatHeight` remains 0.52. The left-right gap of 0.76 blocks remains the shortest, so `halfSmallestSeatGap` still gives a boarding aim radius of 0.38 blocks.
 - The monitor assets are derived from seat 0 by `pnpm model`; they are regenerated and, if their output does not change, stay byte-identical.
 - Manual row H12 checks the driver, the front passenger and a rear passenger on PC and mobile.

@@ -13,7 +13,6 @@ import {
   profileOf,
 } from "../../../src/domain/vehicle/kinds/index";
 import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
-import { SPORTSBOAT_SPEC } from "../../../src/domain/vehicle/kinds/sportsboat/spec";
 import {
   aimReach,
   ChosenSeats,
@@ -30,8 +29,9 @@ import {
 import { riderView } from "../../support/riders";
 
 const SEATS = SPORTSBOAT_PROFILE.seats.positions;
-const AIM_HEIGHT = SPORTSBOAT_SPEC.seatAimHeight;
-const AIM_RADIUS = SPORTSBOAT_SPEC.seatAimRadius;
+const boarding = SPORTSBOAT_PROFILE.boarding;
+if (boarding.order !== "chosen") throw new Error("expected chosen boarding");
+const { aimHeight: AIM_HEIGHT, aimRadius: AIM_RADIUS } = boarding;
 const TARGETS = { positions: SEATS, height: AIM_HEIGHT, radius: AIM_RADIUS };
 const IDS = ["a", "b", "c", "d", "e", "f"].map(asPlayerId);
 const NONE = { seats: [], boarding: new Set<PlayerId>() };

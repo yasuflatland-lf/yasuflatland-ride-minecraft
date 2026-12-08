@@ -6,6 +6,7 @@ import {
   type Vector3,
   world,
 } from "@minecraft/server";
+import { SPORTSBOAT_SPEC } from "../domain/vehicle/kinds/sportsboat/spec";
 import { TENT_TYPE } from "../infrastructure/camp/identifiers";
 import { AIR_BLOCK, id } from "../infrastructure/shared/identifiers";
 import { ENTITY_TYPE } from "../infrastructure/vehicle/bedrock/identifiers";
@@ -15,6 +16,18 @@ const entityTypes = new Map(
   Object.entries({ ...ENTITY_TYPE, tent: TENT_TYPE }),
 );
 const gearBlock = id("table_decor_pair");
+
+const ENTITY_SPACING = 6;
+
+export function benchSpacing(kind: string): number {
+  if (kind === "gear") return 1;
+  if (kind === "sportsboat")
+    return Math.max(
+      ENTITY_SPACING,
+      Math.ceil(2 * SPORTSBOAT_SPEC.hull.footprint) + 1,
+    );
+  return ENTITY_SPACING;
+}
 
 export function gridCells(count: number, spacing: number) {
   const width = Math.ceil(Math.sqrt(count));
@@ -65,7 +78,7 @@ function buildScene(player: Player, kind: string, count: number): void {
     y: Math.floor(origin.y),
     z: Math.floor(origin.z) + 0.5 + x * sin + (6 + z) * cos,
   });
-  const cells = gridCells(count, type ? 6 : 1);
+  const cells = gridCells(count, benchSpacing(kind));
   const positions = cells.map(({ x, z }) => at(x, z));
   if (type) {
     for (const location of positions) {

@@ -87,6 +87,7 @@ export const HARNESS_IMPORTS: readonly string[] = [
   "src/domain/shared/tapToggle.ts",
   "src/domain/shared/ticks.ts",
   "src/domain/shared/tolerance.ts",
+  "src/domain/shared/units.ts",
   "src/domain/shared/vec.ts",
   "src/domain/vehicle/boost.ts",
   "src/domain/vehicle/capability.ts",
