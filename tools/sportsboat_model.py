@@ -1,4 +1,4 @@
-"""Assemble the sports boat in build-frame order."""
+"""Assemble the sports boat cubes in AREA_MODULES order, in the build frame."""
 
 import json
 import sys
