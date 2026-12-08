@@ -508,6 +508,28 @@ describe("render_preview.py sports boat layers", () => {
     );
   });
 
+  it("keeps the same cutout on both faces of a sports boat plate", () => {
+    expect(
+      previewPython(`
+uv = {"north": {"uv": [0, 0], "uv_size": [2, 2]},
+      "south": {"uv": [2, 0], "uv_size": [-2, 2]}}
+cube = {"origin": [0, 0, 0], "size": [2, 2, 0.1], "uv": uv}
+geo = {"description": {"texture_width": 2, "texture_height": 2},
+       "bones": [{"name": "body", "cubes": [cube]}]}
+clear = (0, 0, 0, 0)
+texture = [[(60, 90, 120, 255), clear], [clear, clear]]
+polygons, _ = r.collect_boat([(geo, texture)], {"lamps": False, "dusk": False})
+# Preview coordinates mirror model x. Bedrock reads north U toward +model x.
+print(json.dumps([[min(x for x,y,z in quad), max(x for x,y,z in quad),
+                   min(y for x,y,z in quad), max(y for x,y,z in quad), quad[0][2]]
+                  for quad, _, _ in polygons]))
+`),
+    ).toEqual([
+      [-1, 0, 1, 2, 0],
+      [-1, 0, 1, 2, 0.1],
+    ]);
+  });
+
   it("draws partial alpha and cuts alpha zero using each layer's own texture", () => {
     expect(
       previewPython(`

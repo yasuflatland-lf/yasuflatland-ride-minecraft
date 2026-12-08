@@ -847,7 +847,7 @@ it("resolves declared generated implementation paths without including unrelated
     "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
   );
   expect(files).toHaveProperty(
-    "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat_mirror.texture_set.json",
+    "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat_fixed.texture_set.json",
   );
   expect(files).not.toHaveProperty(".cache/generated/stamp.json");
   expect(files).not.toHaveProperty("node_modules/.modules.yaml");

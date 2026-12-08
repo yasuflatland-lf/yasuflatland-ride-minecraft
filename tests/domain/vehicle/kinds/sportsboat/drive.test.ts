@@ -1297,7 +1297,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
 });
 
 describe("a sports boat Vehicle (ADR 0051)", () => {
-  it("rams a target 3.2 blocks ahead at speed and not one 3.6 ahead, while an SUV at the same speed rams neither", () => {
+  it("rams a target 4.1 blocks ahead at speed and not one 4.4 ahead, while an SUV at the same speed rams neither", () => {
     const drive = (kind: VehicleKind, heading: number, ticks: number) => {
       const vehicle = createVehicle(kind, asVehicleId(kind), heading);
       const afloat = kind === "sportsboat";
@@ -1313,8 +1313,8 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
         return { id, offset };
       };
       const out = sim.step(FULL_THROTTLE, water, () => [
-        ahead("near", 3.2),
-        ahead("far", 3.6),
+        ahead("near", 4.1),
+        ahead("far", 4.4),
       ]);
       return { speed: vehicle.speed, hits: out.hits.map((h) => h.id) };
     };
@@ -1331,10 +1331,9 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
   });
 
   it("seats riders by its own positions and emits no seat commands when one leaves", () => {
-    // The boat no longer shares the SUV's front z; its riders sit 3 px further back (ADR 0176).
     expect(SPORTSBOAT_PROFILE.seats.positions[0]).toStrictEqual({
-      x: -0.38,
-      z: 0.1625,
+      x: -0.6125,
+      z: 0.0625,
     });
     fc.assert(
       fc.property(

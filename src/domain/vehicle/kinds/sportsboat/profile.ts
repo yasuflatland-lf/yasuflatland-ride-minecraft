@@ -17,12 +17,12 @@ const body = Object.freeze({
   height: SPORTSBOAT_SPEC.hull.collisionHeight,
 });
 
-// Must match minecraft:rideable in packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json. The front z follows ADR 0176; the rear seats are the SUV's first x/z, no doors (ADR 0051).
+// Must match minecraft:rideable in packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json.
 const positions = Object.freeze([
-  { x: -0.38, z: 0.1625 },
-  { x: 0.38, z: 0.1625 },
-  { x: -0.38, z: -0.8 },
-  { x: 0.38, z: -0.8 },
+  { x: -0.6125, z: 0.0625 },
+  { x: 0.6125, z: 0.0625 },
+  { x: -0.6, z: -1.8 },
+  { x: 0.6, z: -1.8 },
 ]);
 
 /** The sports boat's own values (ADR 0051), written out even where they equal the SUV's today. */
@@ -51,7 +51,7 @@ export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   placement: Object.freeze({
     liquids: Object.freeze(new Set<PlacementLiquid>(["water", "lava"])),
     surfaces: Object.freeze<PlacementSurface[]>(["water", "lava", "top"]),
-    // 3 × 2 × 3 cells fit the 2.2-wide, 1.2-high collision box (ADR 0051).
+    // 3 × 2 × 3 cells fit the 2.4-wide, 1.2-high collision box (ADR 0051).
     clearance: Object.freeze({
       halfX: 1,
       halfZ: 1,

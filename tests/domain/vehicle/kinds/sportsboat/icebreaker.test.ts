@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { forward, localPoint } from "../../../../../src/domain/shared/vec";
@@ -12,7 +11,8 @@ import {
   recutDue,
 } from "../../../../../src/domain/vehicle/kinds/sportsboat/icebreaker";
 import { SPORTSBOAT_SPEC as spec } from "../../../../../src/domain/vehicle/kinds/sportsboat/spec";
-import { type Bone, turnedCorners } from "../../../../support/geometry";
+import { client, RP, read } from "../../../../packs/sportsboatFixtures";
+import { type Bone, worldCorners } from "../../../../support/geometry";
 
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
@@ -35,21 +35,26 @@ it("derives the bow probes from the hull collision box", () => {
   expect(rule.probeHeights).toEqual([0.1, collisionHeight - 0.1]);
 });
 
-it("bounds the shipped stern including rotated and inflated geometry, rounded up to a hundredth", () => {
-  const geometry = JSON.parse(
-    readFileSync(
-      "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json",
-      "utf8",
-    ),
-  )["minecraft:geometry"][0];
-  const bones: Bone[] = geometry.bones;
-  const stern = Math.max(
-    ...bones.flatMap((b) =>
-      (b.cubes ?? []).flatMap((c) => turnedCorners(b, c).map((p) => p[2] / 16)),
-    ),
-  );
-  expect(hull.sternReach).toBeGreaterThanOrEqual(stern);
-  expect(hull.sternReach - stern).toBeLessThan(0.01);
+it("bounds the stern and radial footprint across every render pass, rounded up to a hundredth", () => {
+  let stern = 0;
+  let radius = 0;
+  for (const identifier of Object.values<string>(client.geometry)) {
+    const name = identifier.replace("geometry.yasu_ride.", "");
+    const geometry = read(`${RP}/models/entity/yasu_ride/${name}.geo.json`)[
+      "minecraft:geometry"
+    ][0];
+    const bones: Bone[] = geometry.bones;
+    for (const bone of bones) {
+      for (const cube of bone.cubes ?? []) {
+        for (const [x, , z] of worldCorners(bones, bone, cube)) {
+          stern = Math.max(stern, z / 16);
+          radius = Math.max(radius, Math.hypot(x, z) / 16);
+        }
+      }
+    }
+  }
+  expect(hull.sternReach).toBe(Math.ceil(stern * 100) / 100);
+  expect(hull.footprint).toBe(Math.ceil(radius * 100) / 100);
 });
 
 it("covers the hull rectangle from the hull floor row up, with no extra stern margin", () => {

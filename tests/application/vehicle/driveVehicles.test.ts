@@ -92,12 +92,18 @@ describe("DriveVehicles", () => {
         riders: [
           riderView("driver", {
             slot: 0,
-            offset: { x: -0.38, z: 0.35 },
+            offset: defined(
+              profileOf("sportsboat").seats.positions[0],
+              "driver seat",
+            ),
             raw: FULL_THROTTLE,
           }),
           riderView("passenger", {
             slot: 1,
-            offset: { x: 0.38, z: 0.35 },
+            offset: defined(
+              profileOf("sportsboat").seats.positions[1],
+              "passenger seat",
+            ),
             raw: FULL_THROTTLE,
           }),
         ],
@@ -898,13 +904,12 @@ it("keeps the rebuilt form on a second tick", () => {
 
 it("passes deck input through and boards before keeping deck seats", () => {
   const world = new FakeWorld();
-  world.snapshots = [
-    snapshot("boat", {
-      kind: "sportsboat",
-      restored: () => ({ docked: true }),
-      deckSeatInputs: [FULL_THROTTLE],
-    }),
-  ];
+  const boat = snapshot("boat", {
+    kind: "sportsboat",
+    restored: () => ({ docked: true }),
+    deckSeatInputs: [FULL_THROTTLE],
+  });
+  world.snapshots = [boat];
   const board = vi.spyOn(world, "boardDeckRiders");
   const keep = vi.spyOn(world, "keepDeckSeats");
   const log = logger();
@@ -913,7 +918,7 @@ it("passes deck input through and boards before keeping deck seats", () => {
   expect(keep).toHaveBeenCalledWith(
     "boat",
     expect.arrayContaining([
-      expect.objectContaining({ y: world.snapshots[0]?.location.y }),
+      expect.objectContaining({ y: boat.location.y + 0.09 }),
     ]),
     0,
   );

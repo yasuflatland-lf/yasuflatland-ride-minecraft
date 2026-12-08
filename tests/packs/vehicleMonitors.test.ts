@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { profileOf } from "../../src/domain/vehicle/kinds";
@@ -164,7 +165,7 @@ describe.each(monitors)(
       expect(client.render_controllers).toEqual([
         { [controllerName]: "query.property('yasu_ride:monitor') > 0" },
         controller,
-        ...(vehicle === "sportsboat" ? [`${controller}.mirror`] : []),
+        ...(vehicle === "sportsboat" ? [`${controller}.paint`] : []),
         { [`${controller}.lit`]: "query.property('yasu_ride:headlights')" },
       ]);
       expect(server.description.properties["yasu_ride:monitor"]).toEqual({
@@ -217,25 +218,59 @@ describe.each(monitors)(
         expect(Object.keys(attitude.bones)).toEqual(["root"]);
       });
       it("covers the display face, faces the driver's eye, and clears it by 0.10 px", () => {
-        const screen = main.bones
-          .flatMap((b: MonitorBone) => b.cubes ?? [])
-          .find(
-            (c: Cube) =>
-              c.size[0] === 6.4 && c.size[1] === 3.6 && c.size[2] === 0.1,
-          ) as Cube;
-        expect(screen).toBeDefined();
+        const display: {
+          width: number;
+          height: number;
+          normal: Triple;
+          center: Triple;
+        } = JSON.parse(
+          execFileSync(
+            "python3",
+            [
+              "-I",
+              "-c",
+              `
+import json, sys
+sys.path.insert(0, "tools")
+from sportsboat_model import DISPLAY
+print(json.dumps(DISPLAY))
+`,
+            ],
+            { encoding: "utf8" },
+          ),
+        );
+        const screen = defined(
+          (main.bones as MonitorBone[])
+            .flatMap((bone) => bone.cubes ?? [])
+            .find(
+              (c) =>
+                c.size[0] === display.width &&
+                c.size[1] === display.height &&
+                c.size[2] === 0.1,
+            ),
+          "sportsboat display face",
+        );
         const seat: number[] =
           server.components["minecraft:rideable"].seats[0].position;
         const eye = seat.map((v, i) => (v + (i === 1 ? 1.62 : 0)) * 16);
         for (const b of monitorBones) {
           const cube = b.cubes[0] as Cube;
-          expect(cube.rotation).toEqual(screen.rotation);
-          cube.pivot.forEach((v, i) => {
-            expect(v).toBeCloseTo(screen.pivot[i] ?? Number.NaN, 3);
-          });
+          const front = turn([0, 0, -1], [0, 0, 0], screen.rotation);
           expect(cube.size.slice(0, 2)).toEqual(screen.size.slice(0, 2));
           expect(cube.size[2]).toBe(0.02);
           const n = turn([...normal] as Triple, [0, 0, 0], cube.rotation);
+          expect(dot(front, n)).toBeCloseTo(1, 5);
+          const frame = [-1, 1, -1] as const;
+          for (const i of [0, 1, 2] as const) {
+            expect(n[i]).toBeCloseTo(
+              (frame[i] * display.normal[i]) / Math.hypot(...display.normal),
+              4,
+            );
+          }
+          const glass = display.center.map(
+            (v, i) => v * (frame[i] ?? Number.NaN),
+          );
+          expect(visibleFace(screen, n) - dot(glass, n)).toBeCloseTo(0.12, 2);
           expect(n[1]).toBeGreaterThan(0);
           expect(n[2]).toBeGreaterThan(0);
           expect(

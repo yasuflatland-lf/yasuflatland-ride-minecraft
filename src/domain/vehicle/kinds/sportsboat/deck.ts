@@ -38,18 +38,16 @@ const WATER_OFFSETS = [2, 1, 0, -1] as const;
 
 export const DECK = Object.freeze({
   margin: SPORTSBOAT_SPEC.deckMargin,
-  // Rectangles come from tools/gen_sportsboat.py; tests/packs/sportsboatDeck.test.ts pins them to the shipped geometry.
+  // Rectangles follow the deck in tools/sportsboat_deck.py; tests/packs/sportsboatDeck.test.ts pins them to the shipped geometry.
   parts: Object.freeze<DeckPart[]>([
-    deckPart({ halfWidth: 15.36, zMin: -44, zMax: 14, floor: 9 }),
-    deckPart({ halfWidth: 3.52, zMin: 14, zMax: 18, floor: 11 }),
-    deckPart({ halfWidth: 11.04, zMin: 18, zMax: 40, floor: 11 }),
+    deckPart({ halfWidth: 17.5, zMin: -40, zMax: 10, floor: 12 }),
+    deckPart({ halfWidth: 4.8, zMin: 10, zMax: 24, floor: 12 }),
+    deckPart({ halfWidth: 13, zMin: 24, zMax: 45, floor: 13 }),
   ]),
 });
 
 // A covered cell center lies inside a grown part, so it is no farther from the
-// pose than that part's farthest corner, whatever the yaw. Today that is the
-// cockpit's (1.26, -3.05), about 3.3 blocks; deriving the radius keeps the scan
-// wide enough if a part grows.
+// pose than that part's farthest grown corner, whatever the yaw.
 const SCAN_RADIUS = Math.max(
   ...DECK.parts.map((part) =>
     Math.hypot(

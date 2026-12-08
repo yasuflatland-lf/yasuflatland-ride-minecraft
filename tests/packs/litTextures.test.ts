@@ -63,6 +63,38 @@ const suvLitRgb = (x: number, y: number) =>
     .find(([lx, ly]) => lx === x && ly === y)
     ?.slice(2);
 
+// The lit geometry packs only the bow lamps into its own atlas.
+function sportsboatLampAtlas(): ReturnType<typeof readRgbaPng> {
+  const result = JSON.parse(
+    execFileSync(
+      "python3",
+      [
+        "-I",
+        "-c",
+        `
+import json, sys
+sys.path.insert(0, 'tools')
+from plate_kit import Kit
+from sportsboat_hull import build
+from sportsboat_model import DISPLAY
+import sportsboat_export
+kit = Kit()
+build(kit)
+lamps = [c for c in kit.cubes if c.group == "headlights"]
+atlas = sportsboat_export.build(lamps, DISPLAY).lit
+print(json.dumps(dict(width=atlas.layout.size[0], height=atlas.layout.size[1], pixels=atlas.pixels.hex())))
+`,
+      ],
+      { encoding: "utf8" },
+    ),
+  );
+  return {
+    width: result.width,
+    height: result.height,
+    pixels: Buffer.from(result.pixels, "hex"),
+  };
+}
+
 const scooterPython = startPythonWorker();
 afterAll(() => scooterPython.close());
 let scooterLitRects: [number, number, number, number][];
@@ -169,8 +201,8 @@ const kinds = [
   },
   {
     kind: "sportsboat",
-    slots: [14],
-    cell: 4,
+    slots: [] as number[],
+    regionRule: () => true,
     bones: { headlights },
     condition: headlights,
   },
@@ -219,7 +251,7 @@ describe.each(kinds)(
           0,
         ];
       // Both generators pass opaque_unlit_cutouts, so a cutout hole stays out of the lit pass.
-      if ((kind === "suv" || kind === "scooter") && pixel[3] === 0)
+      if (["suv", "scooter", "sportsboat"].includes(kind) && pixel[3] === 0)
         return [...pixel.slice(0, 3), 255];
       return pixel;
     }
@@ -231,7 +263,12 @@ describe.each(kinds)(
     }, () => {
       const texture = (name: string) =>
         readRgbaPng(`${RP}/textures/entity/yasu_ride/${name}.png`);
-      const base = kind === "scooter" ? scooterAtlas : texture(kind);
+      const base =
+        kind === "scooter"
+          ? scooterAtlas
+          : kind === "sportsboat"
+            ? sportsboatLampAtlas()
+            : texture(kind);
       const lit = texture(`${kind}_lit`);
       const mer = texture(`${kind}_lit_mer`);
       for (const image of [lit, mer])
@@ -254,7 +291,9 @@ describe.each(kinds)(
           (Math.floor(i / base.width) < (cell ?? 1) &&
             slots.includes(Math.floor((i % base.width) / (cell ?? 1))));
         // The clear corners of a round scooter lens must not glow as a square plate.
-        const on = inRegion && !(kind === "scooter" && pixel[3] === 0);
+        const on =
+          inRegion &&
+          !((kind === "scooter" || kind === "sportsboat") && pixel[3] === 0);
         expectedColor.set(
           expectedColorTexel(
             pixel,
@@ -293,7 +332,10 @@ describe.each(kinds)(
         [`${id}.lit`]: condition,
       });
       expect(controllers[`${id}.lit`]).toEqual({
-        geometry: kind === "scooter" ? "Geometry.lit" : "Geometry.default",
+        geometry:
+          kind === "scooter" || kind === "sportsboat"
+            ? "Geometry.lit"
+            : "Geometry.default",
         materials: [{ "*": "Material.lamp_lit" }],
         textures: ["Texture.lit"],
         part_visibility: [
@@ -304,7 +346,7 @@ describe.each(kinds)(
         ],
       });
       const geometry = read(
-        `models/entity/yasu_ride/${kind}${kind === "scooter" ? "_lit" : ""}.geo.json`,
+        `models/entity/yasu_ride/${kind}${kind === "scooter" || kind === "sportsboat" ? "_lit" : ""}.geo.json`,
       )["minecraft:geometry"][0];
       for (const [bone, property] of Object.entries(bones)) {
         expect(

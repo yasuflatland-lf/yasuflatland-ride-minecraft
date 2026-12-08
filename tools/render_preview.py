@@ -139,7 +139,9 @@ ICON_GRAYSCALE_PACK = "yasu_ride_test_bp"
 
 # The sports boat floats with its feet about 0.45 blocks under the surface (docs/spikes/sportsboat.md)
 BOAT_LAYERS = (
-    ("models/entity/yasu_ride/sportsboat.geo.json", "textures/entity/yasu_ride/sportsboat.png"),
+    ("models/entity/yasu_ride/sportsboat.geo.json", "textures/entity/yasu_ride/sportsboat_fixed.png"),
+    ("models/entity/yasu_ride/sportsboat_paint.geo.json", "textures/entity/yasu_ride/sportsboat.png"),
+    ("models/entity/yasu_ride/sportsboat_lit.geo.json", "textures/entity/yasu_ride/sportsboat_lit.png"),
 )
 BOAT_WATERLINE = 7.2
 BOAT_WATER_COLOR = (30, 105, 165)
@@ -211,7 +213,7 @@ SCOOTER_POSES = {
 # The scooter's geometry already flips U on its four side faces for the device (tools/scooter_kit.py);
 # this renderer reads those faces the other way round, so the scooter poses flip them back to match the device.
 for _pose in SCOOTER_POSES.values():
-    _pose["flip_side_u"] = True
+    _pose["flip_side_u"] = ("north", "south", "east", "west")
 
 # Each camping gear item gets its own square preview for its row in docs/items/camping-gear.md,
 # filled to GEAR_FILL of the square so even the flat road map shows its detail (ADR 0093)
@@ -845,7 +847,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                 k = shade(normalize(normal)) * pose.get("brightness", 1.0)
                 face_lift = pose.get("lift", 0)
                 uv = cube["uv"][face]
-                if pose.get("flip_side_u") and face in ("north", "south", "east", "west"):
+                if face in pose.get("flip_side_u", ()):
                     (u, v), (du, dv) = uv["uv"], uv["uv_size"]
                     uv = copy.copy(uv)
                     uv["uv"], uv["uv_size"] = [u + du, v], [-du, dv]
@@ -1261,8 +1263,15 @@ def collect_boat(layers, pose):
     """Collect the boat's geometry and atlas pairs in render order."""
     polygons, glass = [], []
     for geo, texture in layers:
+        identifier = geo["description"].get("identifier")
+        lit_pass = identifier == "geometry.yasu_ride.sportsboat_lit"
+        if lit_pass and not pose["lamps"]:
+            continue
+        if pose["lamps"] and identifier == "geometry.yasu_ride.sportsboat":
+            geo = {**geo, "bones": [bone for bone in geo["bones"] if bone["name"] != "headlights"]}
         opaque_faces, glass_faces = collect_faces(
-            geo, texture, pose, texture_mapping=True, cutout_alpha=1)
+            geo, texture, {**pose, "merge_texels": True, "flip_side_u": ("south",)}, texture_mapping=True,
+            cutout_alpha=None if lit_pass else 1)
         polygons.extend(opaque_faces)
         glass.extend(glass_faces)
     return polygons, glass

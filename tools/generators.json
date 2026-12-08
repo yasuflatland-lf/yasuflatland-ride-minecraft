@@ -22,7 +22,10 @@
       "args": ["packs/yasu_ride_rp"],
       "outputs": [
         "tests/packs/fixtures/face-cull/yasu_ride.sportsboat.json",
+        "tests/packs/fixtures/face-cull/yasu_ride.sportsboat_paint.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat_paint.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat_lit.geo.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat*.png",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat*.texture_set.json",
         "packs/yasu_ride_rp/textures/items/yasu_ride/sportsboat_item.png",
@@ -32,12 +35,14 @@
         "packs/yasu_ride_rp/render_controllers/yasu_ride/sportsboat_monitor.rc.json"
       ],
       "trackedOutputs": [
-        "tests/packs/fixtures/face-cull/yasu_ride.sportsboat.json"
+        "tests/packs/fixtures/face-cull/yasu_ride.sportsboat.json",
+        "tests/packs/fixtures/face-cull/yasu_ride.sportsboat_paint.json"
       ],
       "reads": [
         "packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json",
-        "tools/sportsboat_export.py",
-        "tools/sportsboat_palette.py"
+        "tools/sportsboat_*.py",
+        "tools/plate_kit.py",
+        "tools/monitor_screens.json"
       ]
     },
     {
@@ -500,7 +505,11 @@
       "outputs": ["docs/images/sportsboat-*.png"],
       "reads": [
         "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat_paint.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat_lit.geo.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat.png",
+        "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat_fixed.png",
+        "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat_lit.png",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_bp/manifest.json",
         "packs/yasu_ride_test_bp/manifest.json"

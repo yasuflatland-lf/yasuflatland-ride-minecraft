@@ -1,12 +1,12 @@
 const hull = Object.freeze({
   // These dimensions must equal minecraft:collision_box in
   // packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json (tests/packs/sportsboat.test.ts).
-  collisionWidth: 2.2,
+  collisionWidth: 2.4,
   collisionHeight: 1.2,
-  ramFront: 3.0, // ADR 0051
-  ramHalfWidth: 1.06, // ADR 0051
-  footprint: 3.5, // the farthest hull corner, at the stern, is 3.48 from the center in sportsboat.geo.json (ADR 0122)
-  sternReach: 3.4, // Rearmost geometry vertex: 54.4 px / 16, rounded up to 0.01 blocks.
+  ramFront: 3.8, // ADR 0051
+  ramHalfWidth: 1.17, // ADR 0051
+  footprint: 3.89, // Farthest horizontal geometry vertex, rounded up to 0.01 blocks (ADR 0122).
+  sternReach: 3.8, // Rearmost geometry vertex in blocks, rounded up to 0.01 blocks.
 });
 
 // The sports boat's own tuning values (ADR 0051, ADR 0087), written out even where they equal the SUV's today.
@@ -32,7 +32,7 @@ export const SPORTSBOAT_SPEC = Object.freeze({
     // 0.56 at rest (deckDraft 0.45 plus the bob). maxLift is in blocks/tick, above ADR 0040's
     // surfaceRise of 0.05.
     surfacing: Object.freeze({ maxDepth: 1.5, gain: 0.15, maxLift: 0.08 }),
-    // The engine stops the collision box 1.1 to about 1.56 blocks ahead of the
+    // The engine stops the collision box 1.2 to about 1.70 blocks ahead of the
     // center depending on yaw, well short of ramFront. Start the strip at the
     // box front to reach the block that stops the boat (ADR 0171).
     probeNear: hull.collisionWidth / 2,
@@ -70,7 +70,7 @@ export const SPORTSBOAT_SPEC = Object.freeze({
   }),
   // Boarding (ADR 0120)
   /** Height of the seats above the feet, as minecraft:rideable seats the riders. */
-  seatHeight: 0.52,
+  seatHeight: 0.61,
   // Deck (ADR 0063)
   /** Measured mean draft at rest, in blocks. */
   deckDraft: 0.45,

@@ -2,12 +2,11 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { readRgbaPng } from "../support/png";
 
 const RP = "packs/yasu_ride_rp";
 
 it("preserves approved texture regions and the recorded scooter idle clip", async () => {
-  const { hashes, tiles } = JSON.parse(
+  const hashes = JSON.parse(
     execFileSync(
       "python3",
       [
@@ -20,7 +19,6 @@ from tool_loader import load_tool
 kit = load_tool('camper_kit')
 surfaces = load_tool('camper_surfaces')
 fronts = load_tool('camper_kitchen_fronts')
-tiles = load_tool('tile_layout').TILE_RECTS
 layout = kit.LAYOUT
 
 def digest(pixels):
@@ -37,34 +35,16 @@ rail_rows = [row for row in range(height)
              if any(abs(surfaces.WALL_TOP-(row+0.5)/surfaces.WALL_SCALE-rail) < 0.5
                     for rail in surfaces.WALL_RAILS)]
 print(json.dumps({
-    'hashes': {
-        'camper atlas regions': regions,
-        'camper shower atlas regions': shower,
-        'camper routed cream panel source': digest(fronts.panel_pixels()),
-        'camper wall veneer rails': digest(surfaces.wall_pixel(x,row) for row in rail_rows for x in range(width)),
-    },
-    'tiles': {name: tiles[name] for name in ('quilt', 'mirror')},
+    'camper atlas regions': regions,
+    'camper shower atlas regions': shower,
+    'camper routed cream panel source': digest(fronts.panel_pixels()),
+    'camper wall veneer rails': digest(surfaces.wall_pixel(x,row) for row in rail_rows for x in range(width)),
 }))
 `,
       ],
       { encoding: "utf8" },
     ),
-  ) as {
-    hashes: Record<string, string | Record<string, string>>;
-    tiles: Record<string, [[number, number], [number, number]]>;
-  };
-
-  const atlas = readRgbaPng(`${RP}/textures/entity/yasu_ride/sportsboat.png`);
-  const tileHashes: Record<string, string> = {};
-  for (const [name, [[u, v], [width, height]]] of Object.entries(tiles)) {
-    const hash = createHash("sha256");
-    for (let y = v; y < v + height; y++) {
-      const offset = (y * atlas.width + u) * 4;
-      hash.update(atlas.pixels.subarray(offset, offset + width * 4));
-    }
-    tileHashes[name] = hash.digest("hex");
-  }
-  hashes["sportsboat.png tiles"] = tileHashes;
+  ) as Record<string, string | Record<string, string>>;
 
   hashes["scooter_engine_0.ogg"] = createHash("sha256")
     .update(readFileSync(`${RP}/sounds/yasu_ride/scooter_engine_0.ogg`))
