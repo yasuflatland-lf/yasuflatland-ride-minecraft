@@ -1,7 +1,7 @@
 # 0264. Build the sports boat from painted plates
 
-- Status: Proposed
-- Acceptance condition: Part 15 (#2631) measured the draft, deck footing and surfacing on the dev BDS. Verify the integrated boat's appearance, rider positions and handling during the owner's device check in part 17 (#2633) and complete series acceptance in that part.
+- Status: Accepted
+- Decided in: #2633
 - Date: 2026-12-08
 - Related: [0051](0051-sports-boat.md)
 - Related: [0252](0252-budget-client-entity-texture-memory.md)
@@ -28,4 +28,6 @@ Use a 2.4 x 1.2 block collision box and four 2.4 x 1.4 hit boxes at z -2.55, -0.
 
 The preview renderer combines the same fixed, paint and lit geometries as the pack. Separate passes keep the boat's decoded textures, including the monitor, to 11,794,816 bytes. A mixed plate can contribute a cube to both fixed and paint passes, so render budgets count the exported cubes after splitting and culling.
 
-Pack tests check geometry, seats, materials and controllers. Part 15 must check the 0.45-block draft against the new deck, rider clearance and monitor readability, water and lava handling, and the appearance of glass, paint and headlamps in the client.
+Pack tests check geometry, seats, materials and controllers. Part 15 (#2631) measured draft, deck footing and surfacing on the dev BDS.
+
+On 2026-12-08 the owner checked the boat on an iPad. The owner first reported a plain plate covering the helm gauges, riders sunk into the seats and a blinking fire resistance badge, and asked for riders to lean with the boat. After fixes #2650 and #2651, the owner reported no problems, including a night check of the headlamps. The owner accepted the redesign on this iPad check (#2633). PC and phone were not checked. Individual checklist items, frame rate, dye colours and manual-test rows were not reported individually and remain unverified.

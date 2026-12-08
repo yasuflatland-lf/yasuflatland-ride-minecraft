@@ -26,7 +26,7 @@ The [sports boat spike](../spikes/sportsboat.md) tried a separate driven entity 
 ## Consequences
 
 - A moving boat with its lights on places up to 30 light blocks per tick, against the SUV's 5
-- The spike measured a speed cap near 1.02 blocks/tick before the water-drag estimate in 0053. Verify handling of the new hull during the owner's device check in part 17 (#2633).
+- The spike measured a speed cap near 1.02 blocks/tick before the water-drag estimate in 0053. The owner reported no problems after the fixes on iPad (#2633); handling was not reported individually, and PC and phone were not checked (0264).
 - The boat cannot leave the water by itself: a flush beach and a one-block bank both stop it, so no separate beaching rule is needed
 - The square collision box lets the bow overlap a shore. The four interaction boxes and rider clearance on the new hull still need in-game confirmation.
 
