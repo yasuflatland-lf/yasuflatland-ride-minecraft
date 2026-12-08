@@ -1,6 +1,7 @@
 """Build the sports boat shell and bow lamps in model pixels."""
 
 import sys
+from inspect import signature
 from itertools import product
 from pathlib import Path
 
@@ -17,6 +18,7 @@ SWOOSH = side(((378, 710), (500, 672), (620, 637), (800, 606), (950, 590),
 LAMP_Z = 52
 LAMP_RAIL_DROP = 1.5
 LAMP_SIZE = (3.0, 1.2, 0.3)
+LAMP_CLEARANCE = 0.015
 
 
 def lamp_geometry(stations, half_size):
@@ -24,10 +26,16 @@ def lamp_geometry(stations, half_size):
     origin = (0, y, LAMP_Z)
     reach = length(half_size)
     facets = []
+    default_thickness = signature(Kit.flat).parameters["thick"].default
 
     class FlankFacets(Kit):
         def flat(self, points, paint, **options):
-            facets.append(points)
+            a, b, c = points[:3]
+            normal = norm(cross(sub(b, a), sub(c, a)))
+            half_thickness = options.get("thick", default_thickness) / 2
+            # Kit.flat centers each plate on its input polygon.
+            offset = mul(normal, half_thickness if normal[0] > 0 else -half_thickness)
+            facets.append(([add(point, offset) for point in points], normal))
 
     flank = FlankFacets()
     for z0, z1 in zip(stations, stations[1:]):
@@ -36,10 +44,8 @@ def lamp_geometry(stations, half_size):
             flank.quad(a["C"], b["C"], b["R"], a["R"], None)
 
     def project_to_flank(point):
-        for polygon in facets:
-            a, b, c = polygon[:3]
-            normal = cross(sub(b, a), sub(c, a))
-            x = point[0] + dot(sub(a, point), normal) / normal[0]
+        for polygon, normal in facets:
+            x = point[0] + dot(sub(polygon[0], point), normal) / normal[0]
             hit = (x, point[1], point[2])
             if all(dot(cross(sub(q, p), sub(hit, p)), normal) >= 0
                    for p, q in zip(polygon, polygon[1:] + polygon[:1])):
@@ -65,9 +71,10 @@ def lamp_geometry(stations, half_size):
         forward = add(sub(c, a), sub(d, b))
         axes = basis(norm(cross(up, forward)))
 
-    # Center the back-face error by shifting only x.
+    # The convex ridge between the flank triangles can touch the outer face after centering.
     shifts = [project_to_flank(p)[0] - p[0] for p in back_corners(axes)]
-    return ((min(shifts) + max(shifts)) / 2, y, LAMP_Z), axes
+    x = (min(shifts) + max(shifts)) / 2 + LAMP_CLEARANCE
+    return (x, y, LAMP_Z), axes
 
 
 def flank_paint(p):
