@@ -34,7 +34,10 @@
       "trackedOutputs": [
         "tests/packs/fixtures/face-cull/yasu_ride.sportsboat.json"
       ],
-      "reads": ["packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json"]
+      "reads": [
+        "packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json",
+        "tools/sportsboat_palette.py"
+      ]
     },
     {
       "script": "gen_camper.py",
