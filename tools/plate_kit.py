@@ -2,7 +2,6 @@
 
 import base64
 import math
-from builtins import len as count
 from functools import reduce
 from typing import NamedTuple
 
@@ -23,6 +22,7 @@ class Cube(NamedTuple):
 
 
 def js_round(x) -> int:
+    # Python rounds ties to even. The JS prototype uses Math.round, which rounds ties up.
     return math.floor(x + 0.5)
 
 
@@ -48,12 +48,12 @@ def cross(a, b):
             a[0] * b[1] - a[1] * b[0])
 
 
-def len(a):
+def length(a):
     return math.hypot(*a)
 
 
 def norm(a):
-    return mul(a, 1 / (len(a) or 1))
+    return mul(a, 1 / (length(a) or 1))
 
 
 def mirror_x(p):
@@ -109,7 +109,7 @@ class Kit:
         ez = norm(d)
         ref = (1, 0, 0) if abs(ez[1]) > 0.95 else (0, 1, 0)
         ex = norm(cross(ref, ez))
-        size = (w, h, len(d) + min(w, h) * 0.5)
+        size = (w, h, length(d) + min(w, h) * 0.5)
         self.cubes.append(Cube(self._group, mul(add(a, b), 0.5), size,
                                (ex, cross(ez, ex), ez), tuple(color), None))
 
@@ -118,17 +118,17 @@ class Kit:
             self.bar(a, b, w, w, color)
 
     def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12):
-        edges = [(p, pts[(i + 1) % count(pts)]) for i, p in enumerate(pts)]
+        edges = [(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)]
         n = (0, 0, 0)
         for p, q in edges:
             n = add(n, cross(p, q))
-        if len(n) < 0.05:
+        if length(n) < 0.05:
             return
         ez = norm(n)
-        longest = max((sub(q, p) for p, q in edges), key=len)
+        longest = max((sub(q, p) for p, q in edges), key=length)
         ex = norm(sub(longest, mul(ez, dot(longest, ez))))
         ey = cross(ez, ex)
-        c = mul(reduce(add, pts), 1 / count(pts))
+        c = mul(reduce(add, pts), 1 / len(pts))
         poly = [(dot(sub(p, c), ex), dot(sub(p, c), ey)) for p in pts]
         us, vs = zip(*poly)
         u0, u1 = min(us) - bleed, max(us) + bleed
@@ -147,8 +147,9 @@ class Kit:
                     continue
                 col = paint(add(c, add(mul(ex, u), mul(ey, v))))
                 if col is not None:
-                    alpha = col[3] if count(col) > 3 and col[3] is not None else 255
+                    alpha = col[3] if len(col) > 3 and col[3] is not None else 255
                     offset = (j * tw + i) * 4
+                    # The prototype's Uint8Array truncates each channel and wraps it modulo 256.
                     rgba[offset:offset + 4] = bytes(int(v) % 256 for v in (*col[:3], alpha))
         center = add(c, add(mul(ex, (u0 + u1) / 2), mul(ey, (v0 + v1) / 2)))
         self.cubes.append(Cube(self._group, center, (w, h, thick), (ex, ey, ez),
@@ -163,7 +164,7 @@ class Kit:
             self.flat([a, c, d], paint, **opt)
 
     def strip(self, row_a, row_b, paint, **opt):
-        for i in range(count(row_a) - 1):
+        for i in range(len(row_a) - 1):
             self.quad(row_a[i], row_a[i + 1], row_b[i + 1], row_b[i], paint, **opt)
 
 
