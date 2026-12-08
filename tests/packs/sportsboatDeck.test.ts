@@ -9,6 +9,25 @@ import {
   worldCorners,
 } from "../support/geometry";
 
+type Corners = ReturnType<typeof worldCorners>;
+
+// The six faces of a cube as corner indices in worldCorners' x + 2y + 4z order.
+const CUBE_FACES = [
+  [0, 1, 3, 2],
+  [4, 5, 7, 6],
+  [0, 1, 5, 4],
+  [2, 3, 7, 6],
+  [0, 2, 6, 4],
+  [1, 3, 7, 5],
+] as const;
+
+const subtract = (a: Triple, b: Triple): Triple => [
+  a[0] - b[0],
+  a[1] - b[1],
+  a[2] - b[2],
+];
+const dot = (a: Triple, b: Triple) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
 // Intersect a vertical line with a triangle using its projection onto the x-z plane.
 function surfaceAt(
   x: number,
@@ -28,19 +47,10 @@ function surfaceAt(
   return u * a[1] + v * b[1] + (1 - u - v) * c[1];
 }
 
-function containsPoint(
-  corners: ReturnType<typeof worldCorners>,
-  point: Triple,
-): boolean {
-  const difference = (a: Triple, b: Triple): Triple => [
-    a[0] - b[0],
-    a[1] - b[1],
-    a[2] - b[2],
-  ];
-  const dot = (a: Triple, b: Triple) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const offset = difference(point, corners[0]);
+function containsPoint(corners: Corners, point: Triple): boolean {
+  const offset = subtract(point, corners[0]);
   return ([1, 2, 4] as const).every((index) => {
-    const edge = difference(corners[index], corners[0]);
+    const edge = subtract(corners[index], corners[0]);
     const lengthSquared = dot(edge, edge);
     if (lengthSquared < 1e-18) return false;
     const projection = dot(edge, offset);
@@ -109,19 +119,12 @@ it("matches sampled deck points to the shipped model geometry", () => {
   );
   if (!geometry) throw new Error("Sports boat geometry is missing");
   const triangles: [Triple, Triple, Triple][] = [];
-  const cubes: ReturnType<typeof worldCorners>[] = [];
+  const cubes: Corners[] = [];
   for (const bone of geometry.bones) {
     for (const cube of bone.cubes ?? []) {
       const corners = worldCorners(geometry.bones, bone, cube);
       cubes.push(corners);
-      for (const [a, b, c, d] of [
-        [0, 1, 3, 2],
-        [4, 5, 7, 6],
-        [0, 1, 5, 4],
-        [2, 3, 7, 6],
-        [0, 2, 6, 4],
-        [1, 3, 7, 5],
-      ] as const) {
+      for (const [a, b, c, d] of CUBE_FACES) {
         triangles.push(
           [corners[a], corners[b], corners[c]],
           [corners[a], corners[c], corners[d]],
