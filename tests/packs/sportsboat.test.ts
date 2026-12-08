@@ -29,6 +29,31 @@ describe("sports boat Behavior Pack entity (ADR 0051)", () => {
     );
   });
 
+  it("matches the hull collision dimensions and covers the ram reach with continuous hit boxes", () => {
+    const { collisionWidth, collisionHeight, ramFront } = SPORTSBOAT_SPEC.hull;
+    expect(c["minecraft:collision_box"]).toEqual({
+      width: collisionWidth,
+      height: collisionHeight,
+    });
+
+    const hitboxes: { width: number; pivot: [number, number, number] }[] =
+      c["minecraft:custom_hit_test"].hitboxes;
+    for (const { width } of hitboxes) expect(width).toBe(collisionWidth);
+    const ranges = hitboxes
+      .map(({ width, pivot: [, , z] }) => ({
+        min: z - width / 2,
+        max: z + width / 2,
+      }))
+      .sort((a, b) => a.min - b.min);
+    const reach = ramFront - 0.3;
+    expect(ranges[0]?.min).toBeLessThanOrEqual(-reach);
+    expect(ranges.at(-1)?.max).toBeGreaterThanOrEqual(reach);
+    for (const [index, range] of ranges.entries()) {
+      const next = ranges[index + 1];
+      if (next) expect(next.min).toBeLessThanOrEqual(range.max);
+    }
+  });
+
   it("floats with minecraft:buoyant, gravity on and no waves", () => {
     expect(c["minecraft:buoyant"]).toEqual({
       base_buoyancy: 1.0,

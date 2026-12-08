@@ -3,6 +3,7 @@ import { cellOf } from "../../domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../domain/shared/ids";
 import { dot, forward, length, type Vec3 } from "../../domain/shared/vec";
 import { rebuildVehicle } from "../../domain/vehicle/kinds/index";
+import { DECK } from "../../domain/vehicle/kinds/sportsboat/deck";
 import { SportsboatDrive } from "../../domain/vehicle/kinds/sportsboat/drive";
 import {
   SPORTSBOAT_MOTION,
@@ -48,6 +49,12 @@ function mean(values: number[]): number {
 // wall_diagonal's wall stands at x = 45.
 const POOL_SOUTH_STRIP = { x: POOL.minX + 5.5, z: POOL.minZ + 2.5, yaw: 0 };
 
+// Allow the engine's float draft to vary by a third around the measured mean.
+export const BOAT_FLOAT_DRAFT = {
+  min: (SPORTSBOAT_SPEC.deckDraft * 2) / 3,
+  max: (SPORTSBOAT_SPEC.deckDraft * 4) / 3,
+};
+
 export function boatFloat(a: Arena): Promise<Outcome> {
   return withPool(a, 3, () =>
     withBoat(
@@ -70,7 +77,11 @@ export function boatFloat(a: Arena): Promise<Outcome> {
         const minDraft = a.gy - maxY;
         const maxDraft = a.gy - minY;
         return {
-          pass: !docked && bob <= 0.3 && minDraft >= 0.3 && maxDraft <= 0.6,
+          pass:
+            !docked &&
+            bob <= 0.3 &&
+            minDraft >= BOAT_FLOAT_DRAFT.min &&
+            maxDraft <= BOAT_FLOAT_DRAFT.max,
           detail: `docked=${docked} bob=${bob.toFixed(3)} draft=${minDraft.toFixed(3)}-${maxDraft.toFixed(3)}`,
         };
       },
@@ -105,17 +116,25 @@ export function boatLava(a: Arena): Promise<Outcome> {
   );
 }
 
+const deckCornerRadius = Math.ceil(
+  Math.max(
+    ...DECK.parts.map(({ halfWidth, zMin, zMax }) =>
+      Math.hypot(halfWidth, Math.max(Math.abs(zMin), Math.abs(zMax))),
+    ),
+  ),
+);
+
 // Acceptance bounds from issue #198, not ADR 0063 (which sets only when a boat
 // docks and undocks): a docked boat holds still for 2 s, undocks within 0.5 s
 // of input, and leaves within 2 s.
-const BOAT_DOCK_TEST = {
+export const BOAT_DOCK_TEST = {
   timeout: 120,
   holdTicks: 40,
   heightTolerance: 0.02,
-  floorRadius: 3,
+  floorRadius: deckCornerRadius,
   minDeckCells: 8,
   undockTicks: 10,
-  clearRadius: 4,
+  clearRadius: deckCornerRadius + 1,
   departureTicks: 40,
   minDeparture: 1,
 } as const;
@@ -698,14 +717,29 @@ export function boatMonitor(a: Arena): Promise<Outcome> {
 // also asserts that the original bed rows stay.
 const POOL_DEPTH = 3;
 
+// The stern starts just east of this line, which is just west of the checked strip.
+const ICEBREAKER_STERN_LINE_X = 32;
+const icebreakerStart = {
+  x:
+    Math.ceil(ICEBREAKER_STERN_LINE_X + SPORTSBOAT_SPEC.hull.sternReach - 0.5) +
+    0.5,
+  z: 35.5,
+  yaw: -90,
+};
+export const ICEBREAKER_LAYOUT = {
+  start: icebreakerStart,
+  // Use the first block boundary at or beyond the collision box front so the
+  // engine stops the boat against the wall.
+  wallX: Math.ceil(icebreakerStart.x + SPORTSBOAT_SPEC.hull.collisionWidth / 2),
+};
+
 async function boatIcebreaker(
   a: Arena,
   liquid: "water" | "lava" | undefined,
   enabled: boolean,
 ): Promise<Outcome> {
   const { dim, gy } = a;
-  const start = { x: 35.5, z: 35.5, yaw: -90 };
-  const wallX = 37;
+  const { start, wallX } = ICEBREAKER_LAYOUT;
   const wallType =
     liquid === "water" ? "minecraft:packed_ice" : "minecraft:stone";
   const wall = a.at(wallX, gy - (liquid ? 1 : 0), 35);
@@ -748,7 +782,7 @@ async function boatIcebreaker(
           const moved = boatX > wallX + 2;
           const dried: string[] = [];
           if (liquid) {
-            for (let x = 33; x <= 39; x++)
+            for (let x = ICEBREAKER_STERN_LINE_X + 1; x <= wallX + 2; x++)
               for (let z = 32; z <= 39; z++)
                 for (let y = gy - POOL_DEPTH; y < gy; y++) {
                   if (x === wallX && y === wall.y && z >= 34 && z <= 36)
@@ -804,8 +838,7 @@ async function boatIcebreakerMountain(
   enabled: boolean,
 ): Promise<Outcome> {
   const { dim, gy } = a;
-  const start = { x: 35.5, z: 35.5, yaw: -90 };
-  const wallX = 37;
+  const { start, wallX } = ICEBREAKER_LAYOUT;
   const surfacing = SPORTSBOAT_SPEC.icebreaker.surfacing;
   const mountainTop = gy + 8;
   // One fill is capped at 32,768 blocks, so fill the mountain in slabs along z.
@@ -861,7 +894,7 @@ async function boatIcebreakerMountain(
           const boatX = a.local(boat.location).x;
           const cell = dim.getBlock(a.at(wallX, gy, 35))?.typeId;
           const bedHoles: string[] = [];
-          for (let x = 33; x <= wallX + 8; x++)
+          for (let x = ICEBREAKER_STERN_LINE_X + 1; x <= wallX + 8; x++)
             for (let z = 32; z <= 39; z++)
               for (let y = gy - POOL_DEPTH; y < gy - 1; y++) {
                 const type = dim.getBlock(a.at(x, y, z))?.typeId;

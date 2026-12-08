@@ -1148,7 +1148,10 @@ describe("SportsboatDrive (ADR 0051)", () => {
     fc.assert(
       fc.property(
         yaw,
-        number(SURFACING_DEPTH + 0.01, SPORTSBOAT_SPEC.height + 1),
+        number(
+          SURFACING_DEPTH + 0.01,
+          SPORTSBOAT_SPEC.hull.collisionHeight + 1,
+        ),
         rawInput,
         (heading, depth, raw) => {
           const deep = boat(heading).tick(

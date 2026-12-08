@@ -11,10 +11,10 @@ import { SPORTSBOAT_EQUIPMENT } from "./equipment";
 import { SPORTSBOAT_SPEC } from "./spec";
 
 const body = Object.freeze({
-  front: SPORTSBOAT_SPEC.ramFront,
-  rear: SPORTSBOAT_SPEC.ramFront,
-  halfWidth: SPORTSBOAT_SPEC.ramHalfWidth,
-  height: SPORTSBOAT_SPEC.height,
+  front: SPORTSBOAT_SPEC.hull.ramFront,
+  rear: SPORTSBOAT_SPEC.hull.ramFront,
+  halfWidth: SPORTSBOAT_SPEC.hull.ramHalfWidth,
+  height: SPORTSBOAT_SPEC.hull.collisionHeight,
 });
 
 // Must match minecraft:rideable in packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json. The front z follows ADR 0176; the rear seats are the SUV's first x/z, no doors (ADR 0051).
@@ -31,7 +31,7 @@ export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   ridersFireProof: true,
   fleetLimit: 1, // Per player (ADR 0066).
   body,
-  footprint: SPORTSBOAT_SPEC.footprint,
+  footprint: SPORTSBOAT_SPEC.hull.footprint,
   ramMinReverseSpeed: SPORTSBOAT_SPEC.ramMinReverseSpeed,
   seats: Object.freeze({ positions }),
   // A player picks a rear seat by aiming at it (ADR 0120).

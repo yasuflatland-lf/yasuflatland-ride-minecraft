@@ -87,27 +87,7 @@ TEXTURE_WIDTH = 128
 TEXTURE_HEIGHT = 32
 assert len(NAMES) * 4 <= TEXTURE_WIDTH, "the palette no longer fits in the texture"
 
-# Hull color of each paint, in variant order (ADR 0031). Variant 0, khaki on the SUV, is black here,
-# so a new boat is black (ADR 0051). Khaki writes sportsboat.png; the others write sportsboat_<paint>.png.
-# Each atlas <name>.png also gets <name>_mer.png and <name>.texture_set.json for the hull clear coat (ADR 0163).
-HULL_PAINTS = {
-    "khaki": (20, 20, 22),
-    "green": (62, 96, 56),
-    "red": (128, 22, 26),
-    "white": (222, 222, 216),
-    "light_gray": (156, 156, 152),
-    "gray": (92, 94, 98),
-    "black": (20, 20, 22),
-    "orange": (190, 92, 28),
-    "yellow": (214, 178, 44),
-    "lime": (112, 160, 42),
-    "cyan": (30, 118, 124),
-    "light_blue": (92, 150, 204),
-    "blue": (34, 70, 170),
-    "purple": (94, 46, 128),
-    "magenta": (160, 52, 140),
-    "pink": (214, 132, 162),
-}
+HULL_PAINTS = load_tool("sportsboat_palette").HULL_PAINTS
 
 
 def uv(color):
