@@ -138,8 +138,9 @@ GLOW_DISC_REACH = 1.6  # rim radius in multiples of the wheel radius
 ICON_GRAYSCALE_PACK = "yasu_ride_test_bp"
 
 # The sports boat floats with its feet about 0.45 blocks under the surface (docs/spikes/sportsboat.md)
-BOAT_GEOMETRY = "models/entity/yasu_ride/sportsboat.geo.json"
-BOAT_TEXTURE = "textures/entity/yasu_ride/sportsboat.png"
+BOAT_LAYERS = (
+    ("models/entity/yasu_ride/sportsboat.geo.json", "textures/entity/yasu_ride/sportsboat.png"),
+)
 BOAT_WATERLINE = 7.2
 BOAT_WATER_COLOR = (30, 105, 165)
 BOAT_WATER_LAYERS = 10
@@ -805,8 +806,8 @@ def opaque_region(texture, uv, width, height):
 
 
 
-def collect_boat(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout=False, face_cache=None, frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
-    """Return the boat's opaque faces as (quad, rgb, bloom group or None) and its see-through faces as
+def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
+    """Return opaque faces as (quad, rgb, bloom group or None) and see-through faces as
     (quad, rgb, alpha). Bones named in lit glow in their color while the lamps are on."""
     desc = geo["description"]
     tint = NIGHT_TINT if pose["dusk"] else (1.0, 1.0, 1.0)
@@ -833,7 +834,7 @@ def collect_boat(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, 
                     if framed is not None:
                         framed.append(quad)
                     continue
-                if color is not None and not cutout:
+                if color is not None and cutout_alpha is None:
                     polygons.append((quad, color, "lamp"))
                     if framed is not None:
                         framed.append(quad)
@@ -851,7 +852,7 @@ def collect_boat(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, 
                 cache_key = (bone["name"], id(cube), face, pose.get("merge_texels", False), pose.get("cells_per_unit"))
                 if flight is not None:
                     cache_key = (*cache_key, tuple(quad))
-                if texture_mapping and defer_textures and not cutout:
+                if texture_mapping and defer_textures and cutout_alpha is None:
                     key = (*uv['uv'], *uv['uv_size'])
                     if key not in opacity:
                         opacity[key] = opaque_region(texture, uv, desc['texture_width'], desc['texture_height'])
@@ -885,7 +886,7 @@ def collect_boat(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, 
                         framed.extend(patch for patch, pixel in patches if pixel[3] == 255)
                 for patch, texel in patches:
                     r, g, b, a = texel[:4]
-                    if cutout and a < CUTOUT_ALPHA:
+                    if cutout_alpha is not None and a < cutout_alpha:
                         continue
                     if pose["lamps"] and texel_lit and texel[7] == 0:
                         polygons.append((patch, texel_glow(texel), "lamp"))
@@ -1256,10 +1257,23 @@ def fit_views(views):
     ]
 
 
+def collect_boat(layers, pose):
+    """Collect the boat's geometry and atlas pairs in render order."""
+    polygons, glass = [], []
+    for geo, texture in layers:
+        opaque_faces, glass_faces = collect_faces(
+            geo, texture, pose, texture_mapping=True, cutout_alpha=1)
+        polygons.extend(opaque_faces)
+        glass.extend(glass_faces)
+    return polygons, glass
+
+
 def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
-    geo = json.loads((rp / BOAT_GEOMETRY).read_text())["minecraft:geometry"][0]
-    texture = read_png(rp / BOAT_TEXTURE)
-    scenes = {name: collect_boat(geo, texture, pose) for name, pose in BOAT_POSES.items()}
+    model_layers = [
+        (json.loads((rp / geometry).read_text())["minecraft:geometry"][0], read_png(rp / texture))
+        for geometry, texture in BOAT_LAYERS
+    ]
+    scenes = {name: collect_boat(model_layers, pose) for name, pose in BOAT_POSES.items()}
     layers = {name: water_layers(scenes[name][0], pose) for name, pose in BOAT_POSES.items()}
     points = [p for polygons, _ in scenes.values() for quad, _, _ in polygons for p in quad]
     # Poses seen from the same direction share one frame, so the headlight beam keeps the hull
@@ -1296,7 +1310,7 @@ def scooter_glow_pools(geo, texture, pose, flight, ground_y):
             continue
         # One pool per assembly avoids stacking light for every overlapping disc face.
         disc_geo = {**geo, "bones": [b if b is bone else {**b, "cubes": []} for b in geo["bones"]]}
-        discs, _ = collect_boat(disc_geo, texture, pose, flight=flight)
+        discs, _ = collect_faces(disc_geo, texture, pose, flight=flight)
         points = [p for quad, _, _ in discs for p in quad]
         x_lo, x_hi = min(p[0] for p in points), max(p[0] for p in points)
         z_lo, z_hi = min(p[2] for p in points), max(p[2] for p in points)
@@ -1403,7 +1417,7 @@ def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
     pose = SCOOTER_POSES[flight_name]
     # The projected lit texels let the glow discs keep the recombined atlas coordinates.
     flight_geo = static_pose(geo, animations["animations"]["animation.yasu_ride.scooter.stand_up"])
-    polygons, glass = collect_boat(flight_geo, texture, pose, {}, texture_mapping=True, face_cache={},
+    polygons, glass = collect_faces(flight_geo, texture, pose, {}, texture_mapping=True, face_cache={},
                                    defer_textures=True, texel_lit=True, flight=flight)
     ground_y = min(p[1] for quad, _, _ in images["scooter-front-left.png"].polygons for p in quad)
     pools = scooter_glow_pools(flight_geo, texture, pose, flight, ground_y)
@@ -1440,7 +1454,7 @@ def render_bulldozer(rp: Path, icon_path: Path | None) -> SceneResult:
 def render_poses(geo, texture, poses, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cache_faces=False, defer_textures=False, texel_lit=False):
     face_cache = {} if cache_faces else None
     bounds = {name: [] for name in poses} if cache_faces else None
-    scenes = {name: collect_boat(geo, texture, pose, lit, texture_mapping, face_cache=face_cache,
+    scenes = {name: collect_faces(geo, texture, pose, lit, texture_mapping, face_cache=face_cache,
                                 frame_quads=bounds[name] if bounds is not None else None,
                                 defer_textures=defer_textures, texel_lit=texel_lit)
               for name, pose in poses.items()}
@@ -1522,11 +1536,11 @@ def render_photo_view(rp, name, lid=None) -> RasterJob:
     if degrees is not None:
         geo = open_lid(geo, degrees)
     textured = piece["textured"]
-    polygons, glass = collect_boat(
+    polygons, glass = collect_faces(
         geo, read_png(rp / RESORT_TEXTURE.format(piece.get("texture", piece["geometry"]))),
         {"lamps": False, "dusk": False, "outward_normals": textured,
          "merge_texels": piece["geometry"] in ("sofa_single", "sofa_double", "washstand")},
-        texture_mapping=textured, cutout=piece["cutout"])
+        texture_mapping=textured, cutout_alpha=CUTOUT_ALPHA if piece["cutout"] else None)
     camera = Camera.looking_at(view["position"], view["target"])
     return RasterJob(f"{name}.png", polygons, [], PhotoScreenFit.for_fov(camera, view["fov"]),
                      PHOTO_VIEW_SIZE, PHOTO_VIEW_SIZE, None, {}, glass)
@@ -1551,8 +1565,8 @@ def collect_gear(geo, texture, item):
     """Keep swatch previews unchanged while tiled gear follows its game material."""
     tiled = gear_tiled(geo, texture)
     pose = {"lamps": False, "dusk": False, "outward_normals": False, "merge_texels": tiled}
-    return collect_boat(geo, texture, pose, texture_mapping=tiled,
-                        cutout=tiled and not item["glass"])
+    return collect_faces(geo, texture, pose, texture_mapping=tiled,
+                        cutout_alpha=CUTOUT_ALPHA if tiled and not item["glass"] else None)
 
 
 # Equal neighbouring texels are merged into one polygon: these atlases otherwise expand a
@@ -1581,9 +1595,9 @@ def render_gear(geo_path, texture, size, name, animation=None, view=None, screen
         polygons, glass = collect_gear(geo, texture, item)
     else:
         textured = geo_path.name in TEXTURED_GEOMETRY_FILES
-        polygons, glass = collect_boat(geo, texture, {"lamps": False, "dusk": False, "outward_normals": textured,
+        polygons, glass = collect_faces(geo, texture, {"lamps": False, "dusk": False, "outward_normals": textured,
                                                "merge_texels": geo_path.name in MERGED_TEXEL_GEOMETRY_FILES}, texture_mapping=textured,
-                                       cutout=geo_path.name in CUTOUT_GEOMETRY_FILES)
+                                       cutout_alpha=CUTOUT_ALPHA if geo_path.name in CUTOUT_GEOMETRY_FILES else None)
     quads = [quad for quad, _, _ in polygons + glass]
     # Look from the ladder end so the SUV tent's vehicle-left ladder stays visible.
     view = view if view is not None else (ROOF_TENT_VIEW if roof_tent else VIEW_DIRECTION)
