@@ -331,7 +331,7 @@ interleaved cubes. No ownership field enters a cube.
 ### Exhaust locator
 
 - Applies to: the SUV and camper geometries, locators on `body`.
-- Rule: The SUV and the camper each mark the exhaust position with a locator named `exhaust` on `body`. The sports boat and the bulldozer have no `exhaust` locator; they name their outlets `jet_left`, `jet_right` and `thruster`.
+- Rule: The SUV and the camper each mark the exhaust position with a locator named `exhaust` on `body`. The sports boat uses `jet_left` and `jet_right` behind the stern for its wake. The bulldozer uses `thruster` for its outlet.
 - Agreement: Accepted
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Mark the exhaust position with the locator `exhaust`"
 - Implementation: `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json` (`body` locators); `packs/yasu_ride_rp/models/entity/yasu_ride/camper.geo.json` (`body` locators)
