@@ -30,3 +30,27 @@ print(json.dumps({"count": len(cubes), "min": [min((p[i] for p in corners), defa
     ).toBeLessThanOrEqual(0.05);
   }
 });
+
+it("keeps the windshield glass translucent", async () => {
+  const result: {
+    windshield: number;
+    colors: number[][];
+    tower: number;
+    canopy: number;
+  } = JSON.parse(
+    await worker.run(`import json, sys
+sys.path.insert(0, "tools")
+from plate_kit import Kit
+from sportsboat_top import build
+k = Kit()
+build(k)
+translucent = lambda c: c.tex is not None and any(0 < a < 255 for a in c.tex.rgba[3::4])
+glass = [c for c in k.cubes if c.group == "windshield" and translucent(c)]
+colors = sorted({tuple(c.tex.rgba[i:i+4]) for c in glass for i in range(0, len(c.tex.rgba), 4) if c.tex.rgba[i+3]})
+print(json.dumps({"windshield": len(glass), "colors": colors, "tower": sum(translucent(c) for c in k.cubes if c.group == "tower"), "canopy": sum(translucent(c) for c in k.cubes if c.group == "canopy")}))`),
+  );
+  expect(result.windshield).toBe(24);
+  expect(result.colors).toEqual([[170, 205, 220, 70]]);
+  expect(result.tower).toBe(0);
+  expect(result.canopy).toBe(0);
+});
