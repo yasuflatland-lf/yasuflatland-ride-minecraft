@@ -2,7 +2,7 @@
 
 import math
 
-from plate_kit import add, cross, dot, len as length, mul, norm, sub
+from plate_kit import add, cross, dot, length, mul, norm, sub
 from sportsboat_hull_form import FLOOR
 from sportsboat_model import HELM_EYE
 from sportsboat_palette import C, HELM_C as H
