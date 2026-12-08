@@ -76,7 +76,7 @@ Because the seat is the list index, a player reaches seat k only if k riders are
 - A boat holds up to three extra entities, one for each free seat below the last taken seat. They exist only while someone sits behind them.
 - When a lower seat empties or fills, the riders behind it get off and back on a tick later. Their camera may flicker for a moment. `DeckSeats.board` ejects and adds riders in the same tick, which works because the rider gets off one entity and on another.
 - A rear passenger no longer moves up when the driver gets out. Only the front passenger takes the wheel (0019, 0078). A boat whose only riders sit in the rear has no driver until someone presses it aiming at seat 0.
-- The rows B13, B15 and B18 of the manual test change, and new rows check two players in the rear from the water and from the deck on PC (B19, B20) and on an iPad or phone (B21).
+- The rows SB13, SB15 and SB18 of the manual test change, and new rows check two players in the rear from the water and from the deck on PC (SB19, SB20) and on an iPad or phone (SB21).
 - Unverified: this ADR relies on these points, and the in-game test and a playtest should confirm them:
   - Fillers ride the boat and keep their list index like any rider.
   - `getRiders()` returns the riders in list order.
