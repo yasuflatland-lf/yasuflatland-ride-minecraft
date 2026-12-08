@@ -21,6 +21,7 @@ The [sports boat spike](../spikes/sportsboat.md) tried a separate driven entity 
 - Use the 7.56-block plate model in [0264](0264-sports-boat-plate-model.md) with an open bow, cockpit, tower and canopy, stern platform, twin jets, and two lamps fitted to the bow flanks.
 - Use bones `root`, `body`, `headlights`, and `windshield`, with the front at -z and no logo or model name (0009)
 - Convert build-frame rotations into Bedrock coordinates before export and check compound rotations by assembly (0167).
+- In game, cube x and z rotations turn the opposite way from `rotate()` in `tools/render_preview.py`, as measured on the earlier model's tower struts, helm display and wheel parts (0058). The renderer negates both rotations in `game_turn`.
 
 ## Consequences
 

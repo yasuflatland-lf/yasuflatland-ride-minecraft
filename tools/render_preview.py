@@ -1268,7 +1268,7 @@ def fit_views(views):
 
 def collect_boat(layers, pose, *, face_cache=None):
     """Collect each geometry and texture layer in order. A cutoff of 1 removes only alpha 0.
-    The glass (alpha 80) must blend, and CUTOUT_ALPHA would delete the windshield.
+    The translucent glass (alpha 70, below CUTOUT_ALPHA) must blend, and CUTOUT_ALPHA would delete the windshield.
     """
     polygons, glass = [], []
     for geo, texture in layers:
