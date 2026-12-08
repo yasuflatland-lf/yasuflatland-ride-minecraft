@@ -37,6 +37,14 @@ const jetParticles = ["jet_bubbles", "jet_foam"].map((effect) => ({
   particle: read(`${RP}/particles/yasu_ride/${effect}.particle.json`)
     .particle_effect,
 }));
+const jetClearance =
+  Math.max(
+    ...jetParticles.map(
+      ({ particle }) =>
+        particle.components["minecraft:emitter_shape_sphere"].radius,
+    ),
+  ) * PIXELS_PER_BLOCK;
+const jetWaterline = SPORTSBOAT_SPEC.deckDraft * PIXELS_PER_BLOCK;
 const passes = [
   { alias: "default" as const, suffix: "", texture: "sportsboat_fixed" },
   { alias: "paint" as const, suffix: "_paint", texture: "sportsboat" },
@@ -93,23 +101,14 @@ describe("sports boat model", () => {
           ),
         ),
       );
-      const emitterRadius = Math.max(
-        ...jetParticles.map(
-          ({ particle }) =>
-            particle.components["minecraft:emitter_shape_sphere"].radius,
-        ),
-      );
-      const waterline = SPORTSBOAT_SPEC.deckDraft * PIXELS_PER_BLOCK;
       for (const [name, nozzleX] of [
         ["jet_left", 4.75],
         ["jet_right", -4.75],
       ] as const) {
         const [x, y, z] = defined(locators[name], name);
         expect(x).toBe(nozzleX);
-        expect(y).toBe(waterline);
-        expect(z).toBeGreaterThanOrEqual(
-          sternZ + emitterRadius * PIXELS_PER_BLOCK,
-        );
+        expect(y).toBe(jetWaterline);
+        expect(z).toBeGreaterThanOrEqual(sternZ + jetClearance);
       }
       const image = readRgbaPng(`${directory}/${texture}.png`);
       expect([description.texture_width, description.texture_height]).toEqual([

@@ -27,10 +27,9 @@ export const SPORTSBOAT_SPEC = Object.freeze({
   icebreaker: Object.freeze({
     margin: 3, // Added left, right, up and ahead of the bow, never down (ADR 0171, ADR 0175).
     floorEpsilon: 0.01, // Tolerance of the hull floor row, like ADR 0155's floor(y + 0.01) ground rule.
-    // Lifts a hull that sits too deep, in either mode: a trench can flood a hull after the
-    // mode was switched off (ADR 0175). maxDepth is the depth of water over the feet.
-    // The at-rest draft reached 0.531 blocks in #2631. maxLift is in blocks/tick, above ADR 0040's
-    // surfaceRise of 0.05.
+    // Lifts a hull that sits too deep, in either mode: a trench can flood a hull after the mode
+    // was switched off (ADR 0175). maxDepth is the depth of water over the feet. The at-rest draft
+    // reached 0.531 blocks in #2631. maxLift is in blocks/tick, above ADR 0040's surfaceRise of 0.05.
     surfacing: Object.freeze({ maxDepth: 1.5, gain: 0.15, maxLift: 0.08 }),
     // The engine stops the square collision box between half its width and
     // half its diagonal ahead of the center, depending on yaw, well short of
