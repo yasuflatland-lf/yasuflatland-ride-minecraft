@@ -36,8 +36,9 @@ def build(kit):
             kit.bar(bottom[i], top[i], 0.7, 0.7, C["tower"])
         kit.bar(bottom[0], top[0], 0.8, 1.4, C["tower"])
         # Rear tail piece running into the tower fairing.
-        kit.flat([m((19.2, section(-13.6)["D"][1] + 1.6, -13.4)),
-                  m((19.2, section(-13.6)["D"][1], -10)),
+        tail_deck = section(-13.6)["D"][1]
+        kit.flat([m((19.2, tail_deck + 1.6, -13.4)),
+                  m((19.2, tail_deck, -10)),
                   m((19.3, section(-16)["D"][1], -16.5))], lambda p: C["tower"])
 
     both(windshield)
@@ -64,8 +65,9 @@ def build(kit):
         kit.bar(fore0, fore1, 1.1, 1.8, C["tower"])
         for py in (322, 353):
             t = (496 - py) / (496 - 292)
+            u = (496 - py) / 242
             a = P(622 + 270 * t, py, 18.4 - 2.8 * t)
-            b = P(792 + 236 * ((496 - py) / 242), py, 18.4 - 2.8 * ((496 - py) / 242))
+            b = P(792 + 236 * u, py, 18.4 - 2.8 * u)
             kit.bar(m(a), m(b), 0.9, 0.9, C["tower"])
         kit.bar(m(P(800, 350, 17)), m(P(838, 400, 17.4)), 0.9, 1.2, C["tower"])
         # Base fairing.
@@ -82,8 +84,8 @@ def build(kit):
         kit.box(m((9.5, 37.4, -6)), m((14, 41, -1)), C["gloss"])
 
     both(tower)
-    kit.bar(P(892, 292, 15.6), mirror_x(P(892, 292, 15.6)), 1.1, 1.4, C["tower"])
-    kit.bar(P(1028, 254, 15.6), mirror_x(P(1028, 254, 15.6)), 1.1, 1.4, C["tower"])
+    for top in (P(892, 292, 15.6), P(1028, 254, 15.6)):
+        kit.bar(top, mirror_x(top), 1.1, 1.4, C["tower"])
     kit.group("canopy")
     # Pixel x, top pixel y, skirt pixel y, half width.
     roof = [(566, 207, 214, 10), (595, 194, 232, 15), (700, 181, 272, 17),
