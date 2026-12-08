@@ -1,7 +1,7 @@
 # 0264. Build the sports boat from painted plates
 
 - Status: Proposed
-- Acceptance condition: verify the integrated boat's appearance, rider positions, draft and handling on devices in part 15 (#2631) and complete series acceptance in part 17.
+- Acceptance condition: Part 15 (#2631) measured the draft, deck footing and surfacing on the dev BDS. Verify the integrated boat's appearance, rider positions and handling during the owner's device check in part 17 (#2633) and complete series acceptance in that part.
 - Date: 2026-12-08
 - Related: [0051](0051-sports-boat.md)
 - Related: [0252](0252-budget-client-entity-texture-memory.md)

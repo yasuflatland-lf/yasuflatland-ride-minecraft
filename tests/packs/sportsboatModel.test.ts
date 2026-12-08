@@ -59,6 +59,15 @@ const passes = [
     bones: geometry.bones as BoatBone[],
   };
 });
+const sternZ = Math.max(
+  ...passes.flatMap(({ bones }) =>
+    bones.flatMap((bone) =>
+      (bone.cubes ?? []).flatMap((cube) =>
+        worldCorners(bones, bone, cube).map(([, , z]) => z),
+      ),
+    ),
+  ),
+);
 
 describe("sports boat model", () => {
   it("emits bubbles and foam from both jet locators while ridden faster than 2 blocks a second", () => {
@@ -94,13 +103,6 @@ describe("sports boat model", () => {
       expect(bones[0]?.pivot).toEqual([0, 7, 22]);
       const locators = defined(bones[1]?.locators, "body locators");
       expect(Object.keys(locators).sort()).toEqual(["jet_left", "jet_right"]);
-      const sternZ = Math.max(
-        ...bones.flatMap((bone) =>
-          (bone.cubes ?? []).flatMap((cube) =>
-            worldCorners(bones, bone, cube).map(([, , z]) => z),
-          ),
-        ),
-      );
       for (const [name, nozzleX] of [
         ["jet_left", 4.75],
         ["jet_right", -4.75],
@@ -108,7 +110,7 @@ describe("sports boat model", () => {
         const [x, y, z] = defined(locators[name], name);
         expect(x).toBe(nozzleX);
         expect(y).toBe(jetWaterline);
-        expect(z).toBeGreaterThanOrEqual(sternZ + jetClearance);
+        expect(z).toBe(Math.ceil(sternZ + jetClearance));
       }
       const image = readRgbaPng(`${directory}/${texture}.png`);
       expect([description.texture_width, description.texture_height]).toEqual([
