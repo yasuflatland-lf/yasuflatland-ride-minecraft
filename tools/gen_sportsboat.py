@@ -136,6 +136,7 @@ eye_x, eye_y, eye_z = model.helm_eye(seat)
 monitor_viewer = (-eye_x, eye_y + model.RIDER_FEET_DROP * model.PIXELS_PER_BLOCK, eye_z)
 geometry = built.fixed.geometry["minecraft:geometry"][0]
 bounds = geometry["description"]
+root_pivot = tuple(next(b["pivot"] for b in geometry["bones"] if b["name"] == "root"))
 SPORTSBOAT_MONITOR_LAYOUT = monitor.MonitorLayout(
     cell_size=(64, 36), label_width=33, face="south",
     plate_origin=overlay_origin, plate_pivot=(px, py, pz),
@@ -146,7 +147,7 @@ SPORTSBOAT_MONITOR_LAYOUT = monitor.MonitorLayout(
     visible_bounds_width=bounds["visible_bounds_width"],
     visible_bounds_height=bounds["visible_bounds_height"],
     visible_bounds_offset=tuple(bounds["visible_bounds_offset"]),
-    parent=("root", tuple(next(b["pivot"] for b in geometry["bones"] if b["name"] == "root"))),
+    parent=("root", root_pivot),
 )
 # The near-black deck and rail would vanish on the dark screen, so they glow in
 # the foreground and a mid grey that still sets off the portholes.
@@ -157,5 +158,12 @@ monitor_icon = [[MONITOR_ICON_COLORS[code][:3] + (0,) if code != "."
 outputs.stale.extend(monitor.write_monitor(
     "sportsboat", SPORTSBOAT_MONITOR_LAYOUT,
     {"icebreaker_switch": monitor_icon}, outputs.check, RP,
+))
+player = json.loads((RP / "entity/yasu_ride/player.ce.json").read_text())
+scale = float(player["minecraft:client_entity"]["description"]["scripts"]["scale"])
+entity = boat_entity["minecraft:entity"]
+max_roll = entity["description"]["properties"]["yasu_ride:roll"]["range"][1]
+outputs.json(RP / "animations/yasu_ride/boat_rider.anim.json", model.rider_animations(
+    entity["components"]["minecraft:rideable"]["seats"], root_pivot, scale, max_roll,
 ))
 outputs.finish("Stale sports boat outputs:", "sports boat model and textures are up to date")

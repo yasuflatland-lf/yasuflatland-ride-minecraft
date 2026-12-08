@@ -21,6 +21,6 @@ The client can read `query.ground_speed`, which the SUV's engine sounds already 
 
 - The boat gains two entity properties. The Behavior Pack entity and the Resource Pack version (0.1.44) change together (0015)
 - The particles are emitted in world space, so the foam stays behind as a trail while the boat moves on
-- Riders stay level while the hull pitches and rolls by up to 7 and 10 degrees, as they do while the SUV banks
+- Riders stay level in pitch and follow the stepped roll defined in [0061](0061-lift-the-bow-and-roll-further.md)
 - The wake depends on the client's `query.ground_speed`, so a boat pushed along by something else while ridden also shows a wake
 - Still to check in game: that a positive x rotation of the root bone lifts the bow and a negative z rotation lowers the right side, and how the particles look on and under the water. If a sign is wrong, flip it in the animation, not in the domain

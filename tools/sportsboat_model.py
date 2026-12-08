@@ -1,6 +1,7 @@
 """Assemble the sports boat cubes in AREA_MODULES order, in the build frame."""
 
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -34,6 +35,31 @@ DISPLAY = {
     "width": 4.8,
     "height": 2.7,
 }
+
+
+def rider_animations(seats, pivot, player_scale, max_roll):
+    def clip(angle, dx, dy):
+        return {"loop": True, "blend_weight": "!variable.is_first_person",
+                "bones": {"root": {"rotation": [0, 0, angle],
+                                   "position": [round(dx / player_scale, 7), round(dy / player_scale, 7), 0]}}}
+
+    prefix = "animation.yasu_ride.player.sportsboat_"
+    animations = {prefix + "upright": clip(0, 0, 0)}
+    steps = 5
+    for slot, seat in enumerate(seats):
+        x, y, _ = seat["position"]
+        x = x * PIXELS_PER_BLOCK - pivot[0]
+        y = (y - RIDER_FEET_DROP) * PIXELS_PER_BLOCK - pivot[1]
+        for side, sign in (("l", 1), ("r", -1)):
+            for level in range(1, steps + 1):
+                angle = sign * level * max_roll / steps
+                # In exported coordinates +x is port. Positive animation Z tilts an up vector toward +x.
+                radians = math.radians(angle)
+                c, s = math.cos(radians), math.sin(radians)
+                dx = x * (c - 1) + y * s
+                dy = y * (c - 1) - x * s
+                animations[f"{prefix}seat_{slot}_{side}{level}"] = clip(angle, dx, dy)
+    return {"format_version": "1.8.0", "animations": animations}
 
 
 def build_cubes() -> list[Cube]:

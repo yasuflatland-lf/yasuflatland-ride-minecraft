@@ -1732,3 +1732,55 @@ it("resends level trim and roll once after a failed send while a boat that had t
   ]);
   expect(tickWith(undefined).commands).toStrictEqual([]);
 });
+
+it("sends each boat rider the nearest signed hull roll and clears them on dismount", () => {
+  const vehicle = boat(0);
+  let body: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
+  let roll = 0;
+  const active = new Map<string, string>();
+  const visited = new Set<number>();
+  for (let tick = 0; tick < 180; tick++) {
+    const raw = {
+      ...FULL_THROTTLE,
+      moveX: tick < 55 ? 0 : tick < 115 ? 1 : -1,
+    };
+    const riders = SPORTSBOAT_PROFILE.seats.positions.map((offset, slot) =>
+      riderView(String(slot), { slot, offset, raw }),
+    );
+    const out = vehicle.tick({
+      ...context(tick, raw, body.vel, AFLOAT),
+      riders,
+      deckSeatRiders: [asPlayerId("deck")],
+    });
+    body = engineStep(
+      body,
+      out.impulse,
+      { mu: SPORTSBOAT_WATER.drag, drag: SPORTSBOAT_WATER.drag },
+      true,
+    ).body;
+    for (const cmd of out.stepCommands) {
+      if (cmd.type === "setProperty" && cmd.name === "roll")
+        roll = Number(cmd.value);
+    }
+    for (const cmd of out.riderPoses) {
+      if (cmd.type !== "play") throw new Error("unexpected clear");
+      active.set(cmd.playerId, cmd.pose);
+    }
+    const step = Math.round(Math.abs(roll) / 4);
+    visited.add(Math.sign(roll) * step);
+    expect(active.size).toBe(4);
+    for (const { id, slot } of riders) {
+      expect(active.get(id)).toBe(
+        step === 0
+          ? "sportsboat_upright"
+          : `sportsboat_seat_${slot}_${roll > 0 ? "r" : "l"}${step}`,
+      );
+    }
+  }
+  expect(visited.size).toBe(11);
+  expect(
+    vehicle.tick(context(180, undefined, body.vel, AFLOAT)).riderPoses,
+  ).toEqual(
+    [...active.keys()].map((playerId) => ({ type: "clear", playerId })),
+  );
+});

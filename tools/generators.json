@@ -23,6 +23,7 @@
       "outputs": [
         "tests/packs/fixtures/face-cull/yasu_ride.sportsboat.json",
         "tests/packs/fixtures/face-cull/yasu_ride.sportsboat_paint.json",
+        "packs/yasu_ride_rp/animations/yasu_ride/boat_rider.anim.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat_paint.geo.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat_lit.geo.json",
@@ -40,6 +41,7 @@
       ],
       "reads": [
         "packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json",
+        "packs/yasu_ride_rp/entity/yasu_ride/player.ce.json",
         "tools/sportsboat_*.py",
         "tools/plate_kit.py",
         "tools/monitor_screens.json"

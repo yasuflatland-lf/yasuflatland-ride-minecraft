@@ -1,4 +1,5 @@
 import { dyeable } from "../../../shared/paint";
+import { ticks } from "../../../shared/ticks";
 import { motionLimitsOf } from "../../motion/limits";
 import {
   clearanceHeight,
@@ -29,6 +30,25 @@ const positions = Object.freeze([
 export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   kind: "sportsboat",
   ridersFireProof: true,
+  riderPose: Object.freeze({
+    refreshTicks: ticks(SPORTSBOAT_SPEC.riderPoseRefreshTicks),
+    seats: Object.freeze(
+      positions.map((_, slot) => {
+        const steps = SPORTSBOAT_SPEC.riderLeanSteps;
+        const prefix = `sportsboat_seat_${slot}`;
+        return Object.freeze({
+          grip: "sportsboat_upright",
+          lean: Object.freeze([
+            ...Array.from(
+              { length: steps },
+              (_, i) => `${prefix}_l${steps - i}`,
+            ),
+            ...Array.from({ length: steps }, (_, i) => `${prefix}_r${i + 1}`),
+          ]),
+        });
+      }),
+    ),
+  }),
   fleetLimit: 1, // Per player (ADR 0066).
   body,
   footprint: SPORTSBOAT_SPEC.hull.footprint,
