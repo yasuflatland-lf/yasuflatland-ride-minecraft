@@ -14,6 +14,11 @@ monitor = load_tool("monitor")
 face_cull = load_tool("face_cull")
 texture_io = load_tool("texture_io")
 
+
+def geometry_identifier(render_pass):
+    return render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
+
+
 RP = Path(sys.argv[1])
 MODELS = RP / "models/entity/yasu_ride"
 ENTITY_TEXTURES = RP / "textures/entity/yasu_ride"
@@ -22,14 +27,13 @@ ITEM_TEXTURES = RP / "textures/items/yasu_ride"
 outputs = texture_io.Outputs("--check" in sys.argv[2:])
 built = export.build(model.build_cubes(), model.DISPLAY)
 for render_pass in (built.fixed, built.paint, built.lit):
-    identifier = render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
+    identifier = geometry_identifier(render_pass)
     name = identifier.removeprefix("geometry.yasu_ride.")
     outputs.json(MODELS / f"{name}.geo.json", render_pass.geometry)
 paints = export.write_textures(outputs, ENTITY_TEXTURES, built)
-for render_pass, names, result in zip((built.fixed, built.paint),
-                                     (("sportsboat_fixed",), sorted(set(paints.color_of.values()))),
-                                     built.culls, strict=True):
-    identifier = render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
+cull_textures = (("sportsboat_fixed",), sorted(set(paints.color_of.values())))
+for render_pass, names, result in zip((built.fixed, built.paint), cull_textures, built.culls, strict=True):
+    identifier = geometry_identifier(render_pass)
     face_cull.write_record(outputs, identifier, (f"textures/entity/yasu_ride/{name}" for name in names),
                            result, export.UNCULLED_BONES)
 
@@ -122,7 +126,7 @@ outputs.png(ITEM_TEXTURES / "icebreaker_switch.png", 16, 16, pixel_map(ICEBREAKE
 display = export.display_shape(model.DISPLAY)
 px, py, pz = display["pivot"]
 width, height, depth = display["size"]
-nx, ny, nz = model.DISPLAY["normal"]
+_, ny, nz = model.DISPLAY["normal"]
 overlay_depth = 0.02
 overlay_origin = (px - width / 2, py - height / 2, pz + depth / 2 + 0.10 - overlay_depth)
 
