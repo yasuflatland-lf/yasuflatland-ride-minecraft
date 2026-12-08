@@ -35,6 +35,7 @@ PAINT_RULES = ATLAS_RULES._replace(max_side=512)
 PAINT_HEIGHT = 256
 # The build frame uses forward +z and starboard +x. The game uses front -z (ADR 0009) and vehicle left +x.
 FRAME = (-1, 1, -1)
+UNCULLED_BONES = ("windshield", "headlights")
 CLEAR = bytes(4)
 IDENTIFIER = "geometry.yasu_ride.sportsboat"
 
@@ -52,6 +53,7 @@ class BoatBuild(NamedTuple):
     paint_variants: list
     fixed_mer: bytes
     assemblies: dict
+    culls: tuple
 
 
 def _source(record):
@@ -85,6 +87,10 @@ def _convert(source):
         "origin": [v - length / 2 for v, length in zip(pivot, source.size)],
         "pivot": pivot, "size": source.size, "rotation": cube_tilt._rotation_of(matrix)})
     return shape, mirrored
+
+
+def display_shape(display):
+    return _convert(_display(display))[0]
 
 
 def _tile(source, mirrored):
@@ -208,16 +214,18 @@ def _pass(pieces, material, suffix, half=False):
         bones[piece.bone].append({**piece.shape, "uv": faces})
     pixels = region_atlas.render_atlas(layout)
     if material == Material.LIT:
+        cull = None
         geometry = geometry_passes.keep_faces(geometry, {
             (i, j): cube["uv"] for i, b in enumerate(geometry["bones"]) if b["name"] == "headlights"
             for j, cube in enumerate(b["cubes"])})
     else:
         # A plate is open on four sides and cannot occlude like a closed opaque box.
         opaque = face_cull.opaque_occluder(lambda *_: [((*layout.size, pixels), layout.size)])
-        policy = face_cull.CullPolicy(("windshield", "headlights"),
+        policy = face_cull.CullPolicy(UNCULLED_BONES,
                                       lambda bone, cube: len(cube["uv"]) == 6 and opaque(bone, cube))
-        geometry = face_cull.cull_buried_faces(geometry, policy).geometry
-    return atlas_passes.finish_pass(geometry, layout, rules, pixels)
+        cull = face_cull.cull_buried_faces(geometry, policy)
+        geometry = cull.geometry
+    return atlas_passes.finish_pass(geometry, layout, rules, pixels), cull
 
 
 def _bone(group, tile):
@@ -249,9 +257,9 @@ def build(cubes: list, display: dict) -> BoatBuild:
             material = Material.PAINT if paint else Material.FIXED
             pieces[material].append(Piece(bone, shape, art, plate, plate and paint and len(layers) == 1))
     cube_tilt.assert_axes(shapes, members)
-    fixed = _pass(pieces[Material.FIXED], Material.FIXED, "")
-    paint = _pass(pieces[Material.PAINT], Material.PAINT, "_paint")
-    lit = _pass(pieces[Material.LIT], Material.LIT, "_lit")
+    fixed, fixed_cull = _pass(pieces[Material.FIXED], Material.FIXED, "")
+    paint, paint_cull = _pass(pieces[Material.PAINT], Material.PAINT, "_paint")
+    lit, _ = _pass(pieces[Material.LIT], Material.LIT, "_lit")
     # Fixed and lit each decode colour and MER images. Counting every paint entry, including
     # those that share a file, gives an upper bound.
     if 2*len(fixed.pixels) + len(HULL_PAINTS)*len(paint.pixels) + 2*len(lit.pixels) > 16*1024**2:
@@ -269,16 +277,25 @@ def build(cubes: list, display: dict) -> BoatBuild:
     off, shiny = bytes(mer.MER_OFF.rgba()), bytes(mer.Mer(0, 0, 24).rgba())
     fixed_mer = b"".join(shiny if px[:3] in gloss else off
                          for (px,) in struct.iter_unpack("4s", fixed.pixels))
-    return BoatBuild(fixed, paint, lit, variants, fixed_mer, {k: len(v) for k, v in members.items()})
+    return BoatBuild(fixed, paint, lit, variants, fixed_mer, {k: len(v) for k, v in members.items()},
+                     (fixed_cull, paint_cull))
 
 
 def write_textures(outputs, directory, built):
     fixed = texture_variants.Variant("sportsboat_fixed", built.fixed.pixels, built.fixed_mer)
     texture_variants.write_variants(outputs, directory, fixed.name, *built.fixed.layout.size, [fixed])
     variants = texture_variants.write_variants(outputs, directory, "sportsboat", *built.paint.layout.size,
-                                               built.paint_variants)
+                                               built.paint_variants, retired=("sportsboat_mirror", "sportsboat_mirror_mer"))
+    outputs.remove(directory / "sportsboat_mirror.texture_set.json")
     width, height = built.lit.layout.size
     pixel = texture_io.texel_reader(width, built.lit.pixels)
+    lamp_texels = set()
+    for bone in built.lit.geometry["minecraft:geometry"][0]["bones"]:
+        for cube in bone["cubes"]:
+            for face in cube["uv"].values():
+                rect = region_atlas.UvRect.of(face).texels()
+                lamp_texels.update((x, y) for y in range(rect.y0, rect.y1) for x in range(rect.x0, rect.x1))
     lit_textures.build_lit_textures(outputs, directory, "sportsboat", width, height, pixel,
-                                    lambda x, y: pixel(x, y)[3] != 0, opaque_unlit_cutouts=True)
+                                    lambda x, y: (x, y) in lamp_texels and pixel(x, y)[3] != 0,
+                                    opaque_unlit_cutouts=True)
     return variants

@@ -95,8 +95,8 @@ describe("halfSmallestSeatGap", () => {
     );
   });
 
-  it("gives the current sports boat a radius of 0.38 blocks", () => {
-    expect(halfSmallestSeatGap(SPORTSBOAT_PROFILE.seats.positions)).toBe(0.38);
+  it("gives the current sports boat a radius of 0.6 blocks", () => {
+    expect(halfSmallestSeatGap(SPORTSBOAT_PROFILE.seats.positions)).toBe(0.6);
   });
 
   it("returns zero when there is no pair or two seats coincide", () => {

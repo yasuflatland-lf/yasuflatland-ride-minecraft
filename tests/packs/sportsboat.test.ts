@@ -15,14 +15,14 @@ const entity = read("packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json")[
 const c = entity.components;
 
 describe("sports boat Behavior Pack entity (ADR 0051)", () => {
-  it("has a collision box 2.2 wide and 1.2 high", () => {
-    expect(c["minecraft:collision_box"]).toEqual({ width: 2.2, height: 1.2 });
+  it("has a collision box 2.4 wide and 1.2 high", () => {
+    expect(c["minecraft:collision_box"]).toEqual({ width: 2.4, height: 1.2 });
   });
 
-  it("has three hit boxes along the 6-block hull, since hits outside the square collision box miss", () => {
+  it("has four overlapping hit boxes along the hull, since hits outside the square collision box miss", () => {
     expect(c["minecraft:custom_hit_test"].hitboxes).toEqual(
-      [-1.6, 0, 1.6].map((z) => ({
-        width: 2.2,
+      [-2.55, -0.85, 0.85, 2.55].map((z) => ({
+        width: 2.4,
         height: 1.4,
         pivot: [0, 0.7, z],
       })),

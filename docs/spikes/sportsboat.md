@@ -76,7 +76,7 @@ Both coast to a stop with gravity on when no water is under them.
 
 ## Appendix: spike model generator
 
-This is the spike's generator as it stood at the end, for the implementation to port to `tools/gen_sportsboat.py`. It also wrote the spike's entity, item, and client files, which the implementation writes by hand instead. Coordinates are pixels, forward +z and right +x, and the model is turned 180 degrees on export.
+This is the spike's generator as it stood at the end, preserved here to explain the measurements above. The current model is specified in [0264](../adr/0264-sports-boat-plate-model.md). It also wrote the spike's entity, item, and client files, which the implementation writes by hand instead. Coordinates are pixels, forward +z and right +x, and the model is turned 180 degrees on export.
 
 ```python
 """SPIKE (spike/sportsboat): throwaway generator for a rough sports boat.

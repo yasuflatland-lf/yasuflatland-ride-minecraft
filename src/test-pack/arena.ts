@@ -6,6 +6,7 @@ import {
   type Vector3,
 } from "@minecraft/server";
 import type { Vec2 } from "../domain/shared/vec";
+import { SPORTSBOAT_SPEC } from "../domain/vehicle/kinds/sportsboat/spec";
 import {
   CHAIR_KINDS,
   DUTCH_OVEN_TYPE,
@@ -348,6 +349,13 @@ export async function removeVehicles(dim: Dimension): Promise<void> {
 // 80 blocks across z, so a submarine has room to turn (submarine_bank); the
 // lane runs along the low-z edge and right turns head into the open water.
 export const POOL = { minX: 15, maxX: 85, minZ: 2, maxZ: 81, z: 7.5 } as const;
+
+// The stern clears the pool wall and the straight lane avoids wall_diagonal at x = 45.
+export const BOAT_SOUTH_START = {
+  x: POOL.minX + 5.5,
+  z: POOL.minZ + Math.ceil(SPORTSBOAT_SPEC.hull.sternReach) + 0.5,
+  yaw: 0,
+};
 
 export async function withPool<T>(
   a: Arena,

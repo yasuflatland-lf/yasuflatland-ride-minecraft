@@ -139,7 +139,9 @@ ICON_GRAYSCALE_PACK = "yasu_ride_test_bp"
 
 # The sports boat floats with its feet about 0.45 blocks under the surface (docs/spikes/sportsboat.md)
 BOAT_LAYERS = (
-    ("models/entity/yasu_ride/sportsboat.geo.json", "textures/entity/yasu_ride/sportsboat.png"),
+    ("models/entity/yasu_ride/sportsboat.geo.json", "textures/entity/yasu_ride/sportsboat_fixed.png"),
+    ("models/entity/yasu_ride/sportsboat_paint.geo.json", "textures/entity/yasu_ride/sportsboat.png"),
+    ("models/entity/yasu_ride/sportsboat_lit.geo.json", "textures/entity/yasu_ride/sportsboat_lit.png"),
 )
 # Dense paint atlases map onto thin plates, so cap sampling before creating polygons.
 BOAT_CELLS_PER_UNIT = 16
@@ -808,7 +810,7 @@ def opaque_region(texture, uv, width, height):
 
 
 
-def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
+def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
     """Return opaque faces as (quad, rgb, bloom group or None) and see-through faces as
     (quad, rgb, alpha). Bones named in lit glow in their color while the lamps are on."""
     desc = geo["description"]
@@ -817,6 +819,8 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
     opacity = {}
     turns = bone_motions(geo["bones"], flight)
     for bone in geo["bones"]:
+        if bone["name"] in hidden_bones:
+            continue
         framed = frame_quads if not pose.get("frame_bones") or bone["name"] in pose["frame_bones"] else None
         color = lit.get(bone["name"]) if pose["lamps"] else None
         for cube in bone.get("cubes", []):
@@ -1264,13 +1268,19 @@ def fit_views(views):
 
 def collect_boat(layers, pose, *, face_cache=None):
     """Collect each geometry and texture layer in order. A cutoff of 1 removes only alpha 0.
-    The glass (alpha 80) must blend, and CUTOUT_ALPHA would delete the windshield.
+    The translucent glass (alpha 70, below CUTOUT_ALPHA) must blend, and CUTOUT_ALPHA would delete the windshield.
     """
     polygons, glass = [], []
     for geo, texture in layers:
+        identifier = geo["description"].get("identifier")
+        lit_pass = identifier == "geometry.yasu_ride.sportsboat_lit"
+        if lit_pass and not pose["lamps"]:
+            continue
+        hide_headlights = pose["lamps"] and identifier == "geometry.yasu_ride.sportsboat"
         # Bedrock reads south U toward model -x, so both sides of a plate can share an outline.
         opaque_faces, glass_faces = collect_faces(
-            geo, texture, pose, texture_mapping=True, cutout_alpha=1, face_cache=face_cache, flip_south_u=True)
+            geo, texture, pose, texture_mapping=True, cutout_alpha=None if lit_pass else 1,
+            face_cache=face_cache, flip_south_u=True, hidden_bones=("headlights",) if hide_headlights else ())
         polygons.extend(opaque_faces)
         glass.extend(glass_faces)
     return polygons, glass

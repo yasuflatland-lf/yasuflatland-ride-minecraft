@@ -2,6 +2,19 @@
   "format_version": "1.8.0",
   "render_controllers": {
     "controller.render.yasu_ride.sportsboat": {
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.default" },
+        { "headlights": "Material.lamp" },
+        { "windshield": "Material.glass" }
+      ],
+      "textures": ["Texture.fixed"],
+      "part_visibility": [
+        { "*": true },
+        { "headlights": "!query.property('yasu_ride:headlights')" }
+      ]
+    },
+    "controller.render.yasu_ride.sportsboat.paint": {
       "arrays": {
         "textures": {
           "Array.paints": [
@@ -24,27 +37,12 @@
           ]
         }
       },
-      "geometry": "Geometry.default",
-      "materials": [
-        { "*": "Material.default" },
-        { "headlights": "Material.lamp" },
-        { "windshield": "Material.glass" }
-      ],
-      "textures": ["Array.paints[query.variant]"],
-      "part_visibility": [
-        { "*": true },
-        { "headlights": "!query.property('yasu_ride:headlights')" },
-        { "mirror": false }
-      ]
-    },
-    "controller.render.yasu_ride.sportsboat.mirror": {
-      "geometry": "Geometry.default",
+      "geometry": "Geometry.paint",
       "materials": [{ "*": "Material.default" }],
-      "textures": ["Texture.mirror"],
-      "part_visibility": [{ "*": false }, { "mirror": true }]
+      "textures": ["Array.paints[query.variant]"]
     },
     "controller.render.yasu_ride.sportsboat.lit": {
-      "geometry": "Geometry.default",
+      "geometry": "Geometry.lit",
       "materials": [{ "*": "Material.lamp_lit" }],
       "textures": ["Texture.lit"],
       "part_visibility": [

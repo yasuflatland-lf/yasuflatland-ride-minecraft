@@ -4,7 +4,7 @@
     "description": {
       "identifier": "yasu_ride:sportsboat",
       "materials": {
-        "default": "entity",
+        "default": "entity_alphatest",
         "lamp": "entity",
         "lamp_lit": "entity_emissive",
         "glass": "entity_alphablend"
@@ -27,11 +27,13 @@
         "magenta": "textures/entity/yasu_ride/sportsboat_magenta",
         "pink": "textures/entity/yasu_ride/sportsboat_pink",
         "lit": "textures/entity/yasu_ride/sportsboat_lit",
-        "mirror": "textures/entity/yasu_ride/sportsboat_mirror",
+        "fixed": "textures/entity/yasu_ride/sportsboat_fixed",
         "monitor": "textures/entity/yasu_ride/sportsboat_monitor"
       },
       "geometry": {
         "default": "geometry.yasu_ride.sportsboat",
+        "paint": "geometry.yasu_ride.sportsboat_paint",
+        "lit": "geometry.yasu_ride.sportsboat_lit",
         "monitor": "geometry.yasu_ride.sportsboat_monitor"
       },
       "animations": {
@@ -95,7 +97,7 @@
           "controller.render.yasu_ride.sportsboat.monitor": "query.property('yasu_ride:monitor') > 0"
         },
         "controller.render.yasu_ride.sportsboat",
-        "controller.render.yasu_ride.sportsboat.mirror",
+        "controller.render.yasu_ride.sportsboat.paint",
         {
           "controller.render.yasu_ride.sportsboat.lit": "query.property('yasu_ride:headlights')"
         }

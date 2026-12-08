@@ -542,25 +542,30 @@
         "family": ["yasu_ride_vehicle", "inanimate"]
       },
       "minecraft:collision_box": {
-        "width": 2.2,
+        "width": 2.4,
         "height": 1.2
       },
       "minecraft:custom_hit_test": {
         "hitboxes": [
           {
-            "width": 2.2,
+            "width": 2.4,
             "height": 1.4,
-            "pivot": [0, 0.7, -1.6]
+            "pivot": [0, 0.7, -2.55]
           },
           {
-            "width": 2.2,
+            "width": 2.4,
             "height": 1.4,
-            "pivot": [0, 0.7, 0]
+            "pivot": [0, 0.7, -0.85]
           },
           {
-            "width": 2.2,
+            "width": 2.4,
             "height": 1.4,
-            "pivot": [0, 0.7, 1.6]
+            "pivot": [0, 0.7, 0.85]
+          },
+          {
+            "width": 2.4,
+            "height": 1.4,
+            "pivot": [0, 0.7, 2.55]
           }
         ]
       },
@@ -615,17 +620,17 @@
         "interact_text": "action.interact.yasu_ride.drive",
         "seats": [
           {
-            "position": [-0.38, 0.52, 0.1625],
+            "position": [-0.6125, 0.61, 0.0625],
             "lock_rider_rotation": 90
           },
           {
-            "position": [0.38, 0.52, 0.1625]
+            "position": [0.6125, 0.61, 0.0625]
           },
           {
-            "position": [-0.38, 0.52, -0.8]
+            "position": [-0.6, 0.61, -1.8]
           },
           {
-            "position": [0.38, 0.52, -0.8]
+            "position": [0.6, 0.61, -1.8]
           }
         ]
       }

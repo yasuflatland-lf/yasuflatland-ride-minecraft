@@ -1297,7 +1297,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
 });
 
 describe("a sports boat Vehicle (ADR 0051)", () => {
-  it("rams a target 3.2 blocks ahead at speed and not one 3.6 ahead, while an SUV at the same speed rams neither", () => {
+  it("rams a target 4.1 blocks ahead at speed and not one 4.4 ahead, while an SUV at the same speed rams neither", () => {
     const drive = (kind: VehicleKind, heading: number, ticks: number) => {
       const vehicle = createVehicle(kind, asVehicleId(kind), heading);
       const afloat = kind === "sportsboat";
@@ -1307,14 +1307,21 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
       );
       const water = afloat ? AFLOAT : BEACHED;
       for (let i = 0; i < ticks; i++) sim.step(FULL_THROTTLE, water);
-      const ahead = (id: string, blocks: number): RamTarget => {
-        const f = forward(vehicle.yaw);
-        const offset: Vec3 = { x: f.x * blocks, y: 0, z: f.z * blocks };
+      const f = forward(vehicle.yaw);
+      const left = leftOf(f);
+      const ahead = (id: string, blocks: number, lateral = 0): RamTarget => {
+        const offset: Vec3 = {
+          x: f.x * blocks + left.x * lateral,
+          y: 0,
+          z: f.z * blocks + left.z * lateral,
+        };
         return { id, offset };
       };
       const out = sim.step(FULL_THROTTLE, water, () => [
-        ahead("near", 3.2),
-        ahead("far", 3.6),
+        ahead("near", 4.1),
+        ahead("far", 4.4),
+        ahead("insideWidth", 4.1, 1.55),
+        ahead("outsideWidth", 4.1, 1.7),
       ]);
       return { speed: vehicle.speed, hits: out.hits.map((h) => h.id) };
     };
@@ -1324,17 +1331,17 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
         const suvRun = drive("suv", heading, ticks);
         expect(boatRun.speed).toBeGreaterThan(SPEC.ramMinSpeed);
         expect(suvRun.speed).toBeCloseTo(boatRun.speed, 9);
-        expect(boatRun.hits).toStrictEqual(["near"]);
+        expect(boatRun.hits).toStrictEqual(["near", "insideWidth"]);
         expect(suvRun.hits).toStrictEqual([]);
       }),
     );
+    expect(SPORTSBOAT_PROFILE.body.halfWidth).toBe(1.17);
   });
 
   it("seats riders by its own positions and emits no seat commands when one leaves", () => {
-    // The boat no longer shares the SUV's front z; its riders sit 3 px further back (ADR 0176).
     expect(SPORTSBOAT_PROFILE.seats.positions[0]).toStrictEqual({
-      x: -0.38,
-      z: 0.1625,
+      x: -0.6125,
+      z: 0.0625,
     });
     fc.assert(
       fc.property(

@@ -7,7 +7,7 @@ vi.mock("@minecraft/server", () => ({
 }));
 
 it.each([
-  ["sportsboat", 8],
+  ["sportsboat", 9],
   ["camper", 6],
   ["suv", 6],
   ["scooter", 6],
@@ -32,7 +32,7 @@ it("keeps every cell distinct and inside the smallest square grid", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 64 }),
-      fc.constantFrom(1, 6, 8),
+      fc.constantFrom(1, 6, 9),
       (count, spacing) => {
         const cells = gridCells(count, spacing);
         expect(cells).toHaveLength(count);

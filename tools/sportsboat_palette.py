@@ -83,7 +83,8 @@ def deck_mat(p):
 
 
 # Hull colors follow paint variant order (ADR 0031). Variant 0 (khaki on the SUV)
-# is black here so newly placed boats start black (ADR 0051).
+# is black here so newly placed boats start black (ADR 0051). The explicit black
+# variant shares the default's color texture and uniform clear coat.
 HULL_PAINTS = {
     "khaki": (20, 20, 22),
     "green": (62, 96, 56),
