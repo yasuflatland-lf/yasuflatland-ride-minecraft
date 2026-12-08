@@ -191,7 +191,7 @@ describe("sports boat model", () => {
     );
   });
 
-  it("faces the 4.8 by 2.7 px fixed display toward the driver's eye", () => {
+  it("omits the plain plate that would cover the painted helm gauges", () => {
     const { bones } = defined(
       passes.find((pass) => pass.alias === "default"),
       "fixed geometry",
@@ -200,26 +200,12 @@ describe("sports boat model", () => {
       bones.find((bone) => bone.name === "body"),
       "body",
     );
-    const displays = body.cubes?.filter(
-      ({ size: [width, height, depth] }) =>
-        width === 4.8 && height === 2.7 && depth === 0.1,
-    );
-    expect(displays).toHaveLength(1);
-    const display = defined(displays?.[0], "fixed helm display");
-    expect(display.uv.north).toBeDefined();
-    const corners = worldCorners(bones, body, display);
-    const seat: Triple = read(
-      "packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json",
-    )["minecraft:entity"].components["minecraft:rideable"].seats[0].position;
-    const eye: Triple = [seat[0] * 16, (seat[1] + 1.62) * 16, seat[2] * 16];
-    let dot = 0;
-    for (const axis of [0, 1, 2] as const) {
-      // Corners 4 and 0 differ only in depth, from south to the north screen face.
-      const normal = corners[0][axis] - corners[4][axis];
-      const center = (corners[0][axis] + corners[7][axis]) / 2;
-      dot += normal * (eye[axis] - center);
-    }
-    expect(dot).toBeGreaterThan(0);
+    expect(
+      body.cubes?.filter(
+        ({ size: [width, height, depth] }) =>
+          width === 4.8 && height === 2.7 && depth === 0.1,
+      ),
+    ).toHaveLength(0);
   });
 
   it("uses alpha blending only for windshield glass", () => {
@@ -263,17 +249,14 @@ describe("sports boat model", () => {
           `
 import json, sys
 sys.path.insert(0, "tools")
-from sportsboat_model import DISPLAY, build_cubes
-from sportsboat_export import GROUPS, _convert, display_shape
+from sportsboat_model import build_cubes
+from sportsboat_export import GROUPS, _convert
 from cube_tilt import axis_count
 members = {name: [] for name in GROUPS}
 for cube in build_cubes():
     shape, _ = _convert(cube)
     if axis_count(shape) > 1:
         members[cube.group].append(shape)
-display = display_shape(DISPLAY)
-if axis_count(display) > 1:
-    members["helm"].append(display)
 print(json.dumps(members))
 `,
         ],
@@ -292,7 +275,7 @@ print(json.dumps(members))
       tower: 10,
       canopy: 67,
       seats: 69,
-      helm: 419,
+      helm: 418,
       headlights: 2,
     });
     const shape = (c: Cube) =>
@@ -324,7 +307,7 @@ print(json.dumps(members))
       tower: 10,
       canopy: 67,
       seats: 69,
-      helm: 411,
+      helm: 410,
       headlights: 4,
     });
   });

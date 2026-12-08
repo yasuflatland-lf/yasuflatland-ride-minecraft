@@ -17,7 +17,7 @@ AREA_MODULES = {
 }
 HELM_EYE = (9.8, 29.3, 1.0)
 DISPLAY = {
-    "center": (9.7, 25.91, 15.22),  # Front face of the display glass plate.
+    "center": (9.7, 25.91, 15.22),  # Reference point on the painted gauge face.
     "normal": (0.0, 0.358, -0.934),
     "width": 4.8,
     "height": 2.7,

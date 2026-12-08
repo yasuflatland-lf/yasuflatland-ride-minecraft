@@ -25,7 +25,7 @@ ENTITY_TEXTURES = RP / "textures/entity/yasu_ride"
 ITEM_TEXTURES = RP / "textures/items/yasu_ride"
 
 outputs = texture_io.Outputs("--check" in sys.argv[2:])
-built = export.build(model.build_cubes(), model.DISPLAY)
+built = export.build(model.build_cubes())
 for render_pass in (built.fixed, built.paint, built.lit):
     identifier = geometry_identifier(render_pass)
     name = identifier.removeprefix("geometry.yasu_ride.")
@@ -121,8 +121,7 @@ def pixel_map(rows, colors):
 
 outputs.png(ITEM_TEXTURES / "sportsboat_equipment_box.png", 16, 16, pixel_map(EQUIPMENT_BOX_ICON, EQUIPMENT_BOX_COLORS))
 outputs.png(ITEM_TEXTURES / "icebreaker_switch.png", 16, 16, pixel_map(ICEBREAKER_SWITCH_ICON, ICEBREAKER_SWITCH_COLORS))
-# Use the south face for upright monitor text. The fixed display's north face
-# points in the same direction after its build-frame rotation.
+# Use the south face for upright monitor text, facing along the display normal.
 display = export.display_shape(model.DISPLAY)
 px, py, pz = display["pivot"]
 width, height, depth = display["size"]

@@ -36,7 +36,7 @@ it("preserves every source corner through frame conversion and basis reflection"
 if ${mirrored ? "True" : "False"}:
     basis[0] = tuple(-v for v in basis[0])
 source = cube('hull', C['white'], basis=basis)
-actual = corners(bones(boat.build([source], DISPLAY).fixed)['body'][0])
+actual = corners(bones(boat.build([source]).fixed)['body'][0])
 wanted = [[g*(source.center[i]+sum(signs[j]*source.size[j]*basis[j][i] for j in range(3)))
            for i,g in enumerate((-1,1,-1))] for signs in itertools.product((-.5,.5), repeat=3)]
 print(json.dumps(max(min(max(abs(a-b) for a,b in zip(p,q)) for q in actual) for p in wanted)))`),
@@ -53,7 +53,7 @@ it.each([false, true])(
     expect(
       await run(`basis = ((${mirrored ? -1 : 1},0,0),*identity[1:])
 tex = Tex(2,2,bytes((*C['blue'],255,*C['white'],255,*C['groove'],180,*C['gloss'],255)))
-built = boat.build([cube('deck', tex=tex, basis=basis),cube('headlights',C['white'])], DISPLAY)
+built = boat.build([cube('deck', tex=tex, basis=basis),cube('headlights',C['white'])])
 def sample(p, data, side):
     faces = bones(p)['windshield'][0]['uv']
     assert set(faces) == {'north','south'}
@@ -72,7 +72,7 @@ for side in ('north','south'):
         assert visible[i] == col and hidden[i][3] == 0
 print(json.dumps([[len(v) for v in bones(p).values()] for p in (built.fixed,built.paint,built.lit)]))`),
     ).toEqual([
-      [0, 1, 1, 1],
+      [0, 0, 1, 1],
       [0, 0, 0, 1],
       [0, 0, 1, 0],
     ]);
@@ -92,7 +92,7 @@ built = boat.build([
     Cube('hull', (0,0,12), (2,2,2), identity, white, None),
     Cube('headlights', (0,0,20), (1,1,1), identity, white, None),
     Cube('headlights', (0,0,20), (3,3,3), identity, white, None),
-], DISPLAY)
+])
 fixed = bones(built.fixed)
 all_faces = {'north','south','east','west','up','down'}
 hulls = {c['pivot'][2]: set(c['uv']) for c in fixed['body'] if c['size'] == [2,2,2]}
@@ -111,12 +111,12 @@ it("counts compound headlamps and rejects a compound console of the same shape",
 lamp = cube('headlights', C['white'], basis=basis)`;
   expect(
     await run(`${setup}
-built = boat.build([lamp], DISPLAY)
+built = boat.build([lamp])
 print(json.dumps([built.assemblies['headlights'], len(bones(built.lit)['headlights'])]))`),
   ).toEqual([1, 1]);
   await expect(
     run(`${setup}
-boat.build([lamp, cube('console', C['gloss'], basis=basis)], DISPLAY)`),
+boat.build([lamp, cube('console', C['gloss'], basis=basis)])`),
   ).rejects.toThrow(/compound rotation outside a declared assembly/);
 });
 
@@ -124,7 +124,7 @@ it("recolours only paint RGB across every texel of every variant and preserves a
   expect(
     await run(`source = [(*C['blue'],255), (*C['blueLight'],128), (*C['groove'],0), (*C['white'],0)]
 tile = Tex(2,2,b''.join(bytes(px) for px in source))
-built = boat.build([cube('deck',tex=tile), cube('hull', C['groove'])], DISPLAY)
+built = boat.build([cube('deck',tex=tile), cube('hull', C['groove'])])
 def pixels(data):
     return list(struct.iter_unpack('4B',data))
 original = pixels(built.paint.pixels)
@@ -147,7 +147,7 @@ it("writes the paint, fixed and lit textures with their material maps", async ()
 from tempfile import TemporaryDirectory
 from render_preview import read_png_bytes
 built = boat.build([cube('hull',C['blue']), cube('helm',HELM_C['gloss']),
-                   cube('deck',C['gloss']), cube('headlights',C['white'])], DISPLAY)
+                   cube('deck',C['gloss']), cube('headlights',C['white'])])
 with TemporaryDirectory() as temp:
     directory = Path(temp)
     textures = boat.write_textures(boat.texture_io.Outputs(False), directory, built)
@@ -175,7 +175,7 @@ print(len(stems))`),
 it("keeps full paint density when the minimum-area layout is too tall", async () => {
   expect(
     await run(`plates = [cube('hull',tex=Tex(2,130,bytes((*color,255))*260)) for color in PROTOTYPE_PAINT[:2]]
-built = boat.build(plates,DISPLAY)
+built = boat.build(plates)
 print(json.dumps(built.paint.layout.size))`),
   ).toEqual([5, 130]);
 });
@@ -189,7 +189,7 @@ clear = bytes(4)
 sparse = light + clear*508 + blue + clear*2 + light
 pure = cube('hull',tex=Tex(513,2,clear*513 + sparse))
 mixed = cube('hull',tex=Tex(4,1,(blue+white)*2))
-built = boat.build([pure,mixed],DISPLAY)
+built = boat.build([pure,mixed])
 face = bones(built.paint)['body'][0]['uv']['north']
 u,v = face['uv']
 w,h = face['uv_size']
@@ -203,12 +203,11 @@ print(json.dumps([c['uv']['north']['uv_size'] for c in bones(built.paint)['body'
   ]);
 });
 
-it("places the display front parallel to and proud of the glass", async () => {
+it("places the monitor anchor parallel to and ahead of the painted face", async () => {
   expect(
     await run(`from math import dist
 from plate_kit import norm
-built = boat.build([], DISPLAY)
-screen, = bones(built.fixed)['body']
+screen = boat.display_shape(DISPLAY)
 points = corners(screen)
 front = [sum(p[i] for p in points[:4])/4 for i in range(3)]
 expected = [g*(v + 0.12*n) for v,n,g in zip(DISPLAY['center'],norm(DISPLAY['normal']),(-1,1,-1))]
