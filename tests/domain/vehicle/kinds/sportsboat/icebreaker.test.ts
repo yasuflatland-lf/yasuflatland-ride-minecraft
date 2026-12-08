@@ -22,12 +22,18 @@ const pose = fc.record({
   z: number(-1000, 1000),
 });
 const yaw = number(-180, 180);
-const rule = spec.icebreaker;
+const { hull, icebreaker: rule } = spec;
 const strip = {
   near: rule.probeNear,
-  far: spec.ramFront + rule.probeAhead,
-  halfWidth: spec.ramHalfWidth,
+  far: hull.ramFront + rule.probeAhead,
+  halfWidth: hull.ramHalfWidth,
 };
+
+it("derives the bow probes from the hull collision box", () => {
+  const { collisionWidth, collisionHeight } = hull;
+  expect(rule.probeNear).toBe(collisionWidth / 2);
+  expect(rule.probeHeights).toEqual([0.1, collisionHeight - 0.1]);
+});
 
 it("bounds the shipped stern including rotated and inflated geometry, rounded up to a hundredth", () => {
   const geometry = JSON.parse(
@@ -42,8 +48,8 @@ it("bounds the shipped stern including rotated and inflated geometry, rounded up
       (b.cubes ?? []).flatMap((c) => turnedCorners(b, c).map((p) => p[2] / 16)),
     ),
   );
-  expect(rule.sternReach).toBeGreaterThanOrEqual(stern);
-  expect(rule.sternReach - stern).toBeLessThan(0.01);
+  expect(hull.sternReach).toBeGreaterThanOrEqual(stern);
+  expect(hull.sternReach - stern).toBeLessThan(0.01);
 });
 
 it("covers the hull rectangle from the hull floor row up, with no extra stern margin", () => {
@@ -52,9 +58,9 @@ it("covers the hull rectangle from the hull floor row up, with no extra stern ma
       const columns = icebreakerColumns(p, y);
       const keys = new Set(columns.map((c) => `${c.x},${c.z}`));
       for (const c of rectCells(p, y, {
-        near: -rule.sternReach,
-        far: spec.ramFront,
-        halfWidth: spec.ramHalfWidth,
+        near: -hull.sternReach,
+        far: hull.ramFront,
+        halfWidth: hull.ramHalfWidth,
       }))
         expect(keys.has(`${c.x},${c.z}`)).toBe(true);
       const f = forward(y);
@@ -62,16 +68,16 @@ it("covers the hull rectangle from the hull floor row up, with no extra stern ma
       for (const c of columns) {
         expect(c.bottom).toBe(hullFloorRow(p.y));
         expect(c.height).toBe(
-          Math.ceil(p.y + spec.height + rule.margin) - c.bottom,
+          Math.ceil(p.y + hull.collisionHeight + rule.margin) - c.bottom,
         );
         const ahead = (c.x + 0.5 - p.x) * f.x + (c.z + 0.5 - p.z) * f.z;
-        expect(ahead).toBeGreaterThanOrEqual(-rule.sternReach - radius);
-        expect(ahead).toBeLessThanOrEqual(spec.ramFront + rule.margin + radius);
+        expect(ahead).toBeGreaterThanOrEqual(-hull.sternReach - radius);
+        expect(ahead).toBeLessThanOrEqual(hull.ramFront + rule.margin + radius);
       }
-      for (const ahead of [-rule.sternReach, spec.ramFront + rule.margin])
+      for (const ahead of [-hull.sternReach, hull.ramFront + rule.margin])
         for (const side of [
-          -spec.ramHalfWidth - rule.margin,
-          spec.ramHalfWidth + rule.margin,
+          -hull.ramHalfWidth - rule.margin,
+          hull.ramHalfWidth + rule.margin,
         ]) {
           const corner = localPoint(p, f, ahead, side);
           expect(
@@ -123,8 +129,8 @@ it("detects every strip cell at either height using offsets to cell centers", ()
       }
       expect(bowBlocked(p, y, () => false)).toBe(false);
       for (const [ahead, side] of [
-        [-rule.sternReach, 0],
-        [spec.ramFront, spec.ramHalfWidth + 2],
+        [-hull.sternReach, 0],
+        [hull.ramFront, hull.ramHalfWidth + 2],
       ] as const) {
         const point = localPoint(p, forward(y), ahead, side);
         expect(
