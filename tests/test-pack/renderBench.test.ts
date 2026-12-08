@@ -1,10 +1,22 @@
 import fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { gridCells } from "../../src/test-pack/renderBench";
+import { benchSpacing, gridCells } from "../../src/test-pack/renderBench";
 
 vi.mock("@minecraft/server", () => ({
   system: { afterEvents: { scriptEventReceive: { subscribe: vi.fn() } } },
 }));
+
+it.each([
+  ["sportsboat", 8],
+  ["camper", 6],
+  ["suv", 6],
+  ["scooter", 6],
+  ["bulldozer", 6],
+  ["tent", 6],
+  ["gear", 1],
+] as const)("uses the expected spacing for %s", (kind, spacing) => {
+  expect(benchSpacing(kind)).toBe(spacing);
+});
 
 it("fills rows in order and stops at the requested count", () => {
   expect(gridCells(5, 6)).toEqual([
@@ -20,7 +32,7 @@ it("keeps every cell distinct and inside the smallest square grid", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 64 }),
-      fc.constantFrom(1, 6),
+      fc.constantFrom(1, 6, 8),
       (count, spacing) => {
         const cells = gridCells(count, spacing);
         expect(cells).toHaveLength(count);
