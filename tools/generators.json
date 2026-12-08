@@ -36,6 +36,7 @@
       ],
       "reads": [
         "packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json",
+        "tools/sportsboat_export.py",
         "tools/sportsboat_palette.py"
       ]
     },
