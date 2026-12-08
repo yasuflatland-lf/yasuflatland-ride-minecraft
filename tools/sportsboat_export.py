@@ -150,8 +150,9 @@ class Piece(NamedTuple):
 def _geometry(suffix):
     bones = [
         {"name": "root", "pivot": [0, 7, 22], "cubes": []},
+        # At the deckDraft water line, round up the rearmost vertex plus the foam emitter radius (#2631).
         {"name": "body", "parent": "root", "pivot": [0, 0, 0], "cubes": [],
-         "locators": {"jet_left": [4.75, 3, 58], "jet_right": [-4.75, 3, 58]}},
+         "locators": {"jet_left": [4.75, 7.2, 64], "jet_right": [-4.75, 7.2, 64]}},
         {"name": "headlights", "parent": "body", "pivot": [0, 0, 0], "cubes": []},
         {"name": "windshield", "parent": "body", "pivot": [0, 0, 0], "cubes": []},
     ]

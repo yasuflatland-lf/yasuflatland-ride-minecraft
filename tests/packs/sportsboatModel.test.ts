@@ -2,6 +2,8 @@ import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
+import { PIXELS_PER_BLOCK } from "../../src/domain/shared/units";
+import { SPORTSBOAT_SPEC } from "../../src/domain/vehicle/kinds/sportsboat/spec";
 import { PAINT_VARIANT } from "../../src/test-pack/scenarios/support/paintContract";
 import { defined } from "../support/defined";
 import { type Cube, type Triple, worldCorners } from "../support/geometry";
@@ -30,6 +32,19 @@ const controllers = read(
 ).render_controllers;
 const headlights = "query.property('yasu_ride:headlights')";
 const directory = `${RP}/textures/entity/yasu_ride`;
+const jetParticles = ["jet_bubbles", "jet_foam"].map((effect) => ({
+  effect,
+  particle: read(`${RP}/particles/yasu_ride/${effect}.particle.json`)
+    .particle_effect,
+}));
+const jetClearance =
+  Math.max(
+    ...jetParticles.map(
+      ({ particle }) =>
+        particle.components["minecraft:emitter_shape_sphere"].radius,
+    ),
+  ) * PIXELS_PER_BLOCK;
+const jetWaterline = SPORTSBOAT_SPEC.deckDraft * PIXELS_PER_BLOCK;
 const passes = [
   { alias: "default" as const, suffix: "", texture: "sportsboat_fixed" },
   { alias: "paint" as const, suffix: "_paint", texture: "sportsboat" },
@@ -44,19 +59,25 @@ const passes = [
     bones: geometry.bones as BoatBone[],
   };
 });
+const sternZ = Math.max(
+  ...passes.flatMap(({ bones }) =>
+    bones.flatMap((bone) =>
+      (bone.cubes ?? []).flatMap((cube) =>
+        worldCorners(bones, bone, cube).map(([, , z]) => z),
+      ),
+    ),
+  ),
+);
 
 describe("sports boat model", () => {
-  it("emits bubbles and foam from both jet nozzles while ridden faster than 2 blocks a second", () => {
+  it("emits bubbles and foam from both jet locators while ridden faster than 2 blocks a second", () => {
     expect(client.scripts.animate).toContainEqual({
       wake: "query.has_rider && query.ground_speed > 2",
     });
     const effects = Object.values(
       animations["animation.yasu_ride.sportsboat.wake"].particle_effects,
     ).flat() as { effect: string; locator: string }[];
-    for (const effect of ["jet_bubbles", "jet_foam"]) {
-      const particle = read(
-        `${RP}/particles/yasu_ride/${effect}.particle.json`,
-      ).particle_effect;
+    for (const { effect, particle } of jetParticles) {
       expect(client.particle_effects[effect]).toBe(
         particle.description.identifier,
       );
@@ -80,10 +101,17 @@ describe("sports boat model", () => {
         ["windshield", "body"],
       ]);
       expect(bones[0]?.pivot).toEqual([0, 7, 22]);
-      expect(bones[1]?.locators).toEqual({
-        jet_left: [4.75, 3, 58],
-        jet_right: [-4.75, 3, 58],
-      });
+      const locators = defined(bones[1]?.locators, "body locators");
+      expect(Object.keys(locators).sort()).toEqual(["jet_left", "jet_right"]);
+      for (const [name, nozzleX] of [
+        ["jet_left", 4.75],
+        ["jet_right", -4.75],
+      ] as const) {
+        const [x, y, z] = defined(locators[name], name);
+        expect(x).toBe(nozzleX);
+        expect(y).toBe(jetWaterline);
+        expect(z).toBe(Math.ceil(sternZ + jetClearance));
+      }
       const image = readRgbaPng(`${directory}/${texture}.png`);
       expect([description.texture_width, description.texture_height]).toEqual([
         image.width,
