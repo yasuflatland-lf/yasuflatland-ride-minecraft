@@ -24,7 +24,13 @@ lit_textures = load_tool("lit_textures")
 mer = load_tool("mer")
 
 GROUPS = ("hull", "deck", "stern", "windshield", "tower", "canopy", "seats", "helm", "headlights")
-ATLAS_RULES = atlas_passes.AtlasRules(1, 1024, None, region_atlas.render_atlas, region_atlas.audit)
+ATLAS_RULES = atlas_passes.AtlasRules(
+    gutter_px=1,
+    max_side=1024,
+    share_key=None,
+    render_atlas=region_atlas.render_atlas,
+    audit=region_atlas.audit,
+)
 PAINT_RULES = ATLAS_RULES._replace(max_side=512)
 PAINT_HEIGHT = 256
 FRAME = (-1, 1, -1)
@@ -126,11 +132,13 @@ class Piece(NamedTuple):
 
 
 def _geometry(suffix):
-    bones = [{"name": "root", "pivot": [0, 7, 22], "cubes": []}]
-    for name in ("body", "headlights", "windshield"):
-        bones.append({"name": name, "parent": "root" if name == "body" else "body",
-                      "pivot": [0, 0, 0], "cubes": []})
-    bones[1]["locators"] = {"jet_left": [4.75, 3, 58], "jet_right": [-4.75, 3, 58]}
+    bones = [
+        {"name": "root", "pivot": [0, 7, 22], "cubes": []},
+        {"name": "body", "parent": "root", "pivot": [0, 0, 0], "cubes": [],
+         "locators": {"jet_left": [4.75, 3, 58], "jet_right": [-4.75, 3, 58]}},
+        {"name": "headlights", "parent": "body", "pivot": [0, 0, 0], "cubes": []},
+        {"name": "windshield", "parent": "body", "pivot": [0, 0, 0], "cubes": []},
+    ]
     return {"description": {"identifier": IDENTIFIER + suffix, "visible_bounds_width": 10,
                             "visible_bounds_height": 5, "visible_bounds_offset": [0, 2, 0]},
             "bones": bones}
@@ -176,25 +184,34 @@ def _pass(pieces, material, suffix, half=False):
         sides = ("north", "south") if piece.plate else ("north", "south", "east", "west", "up", "down")
         faces = {}
         for side in sides:
-            rect = region_atlas.UvRect(1, 1, 2, 2)
             if piece.plate:
                 u, width = (tile.w, -tile.w) if side == "south" else (0, tile.w)
                 rect = region_atlas.UvRect(u, 0, width, tile.h)
+            else:
+                rect = region_atlas.UvRect(1, 1, 2, 2)
             faces[side] = region_atlas.RegionFace({}, region.name)
             atlas_passes.relocate_face(rect, region, layout, faces[side])
         bones[piece.bone].append({**piece.shape, "uv": faces})
     pixels = region_atlas.render_atlas(layout)
-    # A plate is open on four sides and cannot occlude like a closed opaque box.
-    opaque = face_cull.opaque_occluder(lambda *_: [((*layout.size, pixels), layout.size)])
-    policy = face_cull.CullPolicy(("windshield", "headlights"),
-                                  lambda bone, cube: len(cube["uv"]) == 6 and opaque(bone, cube))
     if material == Material.LIT:
         geometry = geometry_passes.keep_faces(geometry, {
             (i, j): cube["uv"] for i, b in enumerate(geometry["bones"]) if b["name"] == "headlights"
             for j, cube in enumerate(b["cubes"])})
     else:
+        # A plate is open on four sides and cannot occlude like a closed opaque box.
+        opaque = face_cull.opaque_occluder(lambda *_: [((*layout.size, pixels), layout.size)])
+        policy = face_cull.CullPolicy(("windshield", "headlights"),
+                                      lambda bone, cube: len(cube["uv"]) == 6 and opaque(bone, cube))
         geometry = face_cull.cull_buried_faces(geometry, policy).geometry
     return atlas_passes.finish_pass(geometry, layout, rules, pixels)
+
+
+def _bone(group, tile):
+    if group == "headlights":
+        return "headlights"
+    if any(0 < a < 255 for a in tile.rgba[3::4]):
+        return "windshield"
+    return "body"
 
 
 def build(cubes: list, display: dict) -> BoatBuild:
@@ -209,8 +226,7 @@ def build(cubes: list, display: dict) -> BoatBuild:
                 raise ValueError(f"compound rotation outside a declared assembly: {source.group}")
             members[source.group].append(shape)
         tile = _tile(source, mirrored)
-        glass = any(0 < a < 255 for a in tile.rgba[3::4])
-        bone = "headlights" if source.group == "headlights" else "windshield" if glass else "body"
+        bone = _bone(source.group, tile)
         plate = source.tex is not None
         if bone == "headlights":
             pieces[Material.LIT].append(Piece(bone, shape, tile, plate, False))
