@@ -1,4 +1,5 @@
 import { type Entity, system } from "@minecraft/server";
+import { SPORTSBOAT_SPEC } from "../../domain/vehicle/kinds/sportsboat/spec";
 import type { RadarReport } from "../../domain/vehicle/navigation/radar";
 import { SPEC } from "../../domain/vehicle/spec";
 import {
@@ -9,6 +10,17 @@ import { type Arena, wait, waitUntil, withBoat, withCar } from "../arena";
 import type { Outcome } from "../outcome";
 
 const VILLAGE_SUV_START = [55.5, 69.5, 0] as const;
+const monumentBoatStart = { x: 55.5, z: 5.5, yaw: 0 };
+const poolMargin = Math.ceil(SPORTSBOAT_SPEC.hull.footprint);
+const startCellX = Math.floor(monumentBoatStart.x);
+const startCellZ = Math.floor(monumentBoatStart.z);
+// Leave an extra water cell on both sides and ahead of the boat.
+export const SPORTSBOAT_RADAR_POOL = {
+  minX: startCellX - poolMargin - 1,
+  minZ: startCellZ - poolMargin,
+  maxX: startCellX + poolMargin + 1,
+  maxZ: startCellZ + poolMargin + 1,
+};
 
 async function observeRadar(
   a: Arena,
@@ -97,8 +109,9 @@ export function suvRadarQuiet(a: Arena): Promise<Outcome> {
 }
 
 export async function sportsboatRadarMonument(a: Arena): Promise<Outcome> {
+  const { minX, minZ, maxX, maxZ } = SPORTSBOAT_RADAR_POOL;
   const pools = [
-    a.box(50, a.gy - 1, 1, 60, a.gy - 1, 10),
+    a.box(minX, a.gy - 1, minZ, maxX, a.gy - 1, maxZ),
     a.box(53, a.gy - 1, 83, 58, a.gy - 1, 88),
   ];
   try {
@@ -106,7 +119,7 @@ export async function sportsboatRadarMonument(a: Arena): Promise<Outcome> {
     return await withBoat(
       a,
       (boat) => observeRadar(a, boat, "ocean_monument"),
-      { x: 55.5, z: 5.5, yaw: 0 },
+      monumentBoatStart,
     );
   } finally {
     for (const pool of pools) a.dim.runCommand(`fill ${pool} stone`);
