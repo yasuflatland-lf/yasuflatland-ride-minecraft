@@ -18,6 +18,10 @@ def _deck_at(z):
     return section(z)["D"][1]
 
 
+def _liner_foot(floor, z, x):
+    return (max(0, min(x, inside(floor, z) - 0.3)), floor, z)
+
+
 def _gunwale_and_liner(k):
     cap_z = (-47, -40, -33.7, -27, -20, -10, 0, 10, 16, 24, 29, 38, 45, 49, 51, 52.4)
 
@@ -27,11 +31,10 @@ def _gunwale_and_liner(k):
             i0, i1 = (lerp(INNER, z0), d0[1], z0), (lerp(INNER, z1), d1[1], z1)
             k.quad(m(d0), m(d1), m(i1), m(i0), _solid(C["blue"]))
             floor = BOW_FLOOR if z0 >= 24 else FLOOR
-
-            def foot(z, x):
-                return (max(0, min(x, inside(floor, z) - 0.3)), floor, z)
-
-            k.quad(m(i0), m(i1), m(foot(z1, i1[0])), m(foot(z0, i0[0])), _solid(U["cockpit"]), res=2)
+            k.quad(
+                m(i0), m(i1), m(_liner_foot(floor, z1, i1[0])), m(_liner_foot(floor, z0, i0[0])),
+                _solid(U["cockpit"]), res=2,
+            )
         # Wings continue the cap beside the swim platform.
         for z0, z1 in zip(AFT_Z, AFT_Z[1:]):
             d0, d1 = section(z0)["D"], section(z1)["D"]
