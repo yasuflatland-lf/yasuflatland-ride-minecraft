@@ -65,19 +65,19 @@ def face_visibility(image, is_exempt_bone) -> Callable:
     visibility = {}
 
     def keep(bone, cube, name):
-        if not is_exempt_bone(bone):
-            face = cube["uv"][name]
-            uv = (*face["uv"], *face["uv_size"])
-            if uv not in visibility:
-                visibility[uv] = face_crop.is_visible(face, image)
-            if not visibility[uv]:
-                return False
-        return True
+        if is_exempt_bone(bone):
+            return True
+        face = cube["uv"][name]
+        uv = (*face["uv"], *face["uv_size"])
+        if uv not in visibility:
+            visibility[uv] = face_crop.is_visible(face, image)
+        return visibility[uv]
 
     return keep
 
 
 def visible_pass(geometry, is_visible) -> tuple[dict, set]:
+    """Return the filtered geometry and id() values of input cubes that kept a face."""
     kept_cubes = set()
 
     def keep(bone, cube, name):
@@ -93,7 +93,7 @@ def visible_pass(geometry, is_visible) -> tuple[dict, set]:
 def count_faces_and_cubes(geometry, keeps_face) -> tuple[int, int]:
     faces = cubes = 0
     for bone in geometry["bones"]:
-        for cube in bone["cubes"]:
+        for cube in bone.get("cubes", []):
             count = sum(keeps_face(bone["name"], cube, side) for side in cube["uv"])
             faces += count
             cubes += count > 0
@@ -113,10 +113,15 @@ def _sample_region(rect, image, material):
 
 
 def share_regions(geometry, source_layout, source_image, rules: AtlasRules, material) -> region_atlas.Layout:
+    """Resample faces in place and return only the new Layout.
+
+    Each face must be a RegionFace bound to a region of source_layout. Its uv,
+    uv_size, region, flip_x and flip_y are updated for the new atlas.
+    """
     regions = {}
     faces = []
     for bone in geometry["bones"]:
-        for cube in bone["cubes"]:
+        for cube in bone.get("cubes", []):
             for face in cube["uv"].values():
                 uv = region_atlas.UvRect.of(face)
                 rect = uv.texels()
@@ -138,14 +143,19 @@ def share_regions(geometry, source_layout, source_image, rules: AtlasRules, mate
 
 
 def rejoin(source, partitioned, visible, is_paint) -> dict:
+    """Restore source order from passes indexed by int(is_paint(face)) (0 non-paint, 1 paint).
+
+    Each visible[i] must come from visible_pass on the same partitioned[i] objects.
+    The kept set holds cube id() values, so passing copies silently drops cubes.
+    """
     passes = [(iter(part["bones"]), iter(filtered["bones"]), kept)
               for part, (filtered, kept) in zip(partitioned, visible, strict=True)]
     bones = []
     for source_bone in source["bones"]:
-        cubes = [(iter(next(part)["cubes"]), iter(next(filtered)["cubes"]), kept)
+        cubes = [(iter(next(part).get("cubes", [])), iter(next(filtered).get("cubes", [])), kept)
                  for part, filtered, kept in passes]
         whole = []
-        for cube in source_bone["cubes"]:
+        for cube in source_bone.get("cubes", []):
             faces = {}
             # Each partition emits one piece per owning source cube, in source order.
             for owner in {is_paint(face) for face in cube["uv"].values()}:
@@ -154,5 +164,8 @@ def rejoin(source, partitioned, visible, is_paint) -> dict:
                     faces.update(next(visible_cubes)["uv"])
             if faces:
                 whole.append({**cube, "uv": {name: faces[name] for name in cube["uv"] if name in faces}})
-        bones.append({**source_bone, "cubes": whole})
+        bone = source_bone.copy()
+        if "cubes" in bone:
+            bone["cubes"] = whole
+        bones.append(bone)
     return {**source, "bones": bones}
