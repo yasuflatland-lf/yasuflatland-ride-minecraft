@@ -30,7 +30,7 @@ import {
   stepMotion,
 } from "../../motion/motion";
 import { waterBelowAt, waterDepthAt } from "../../motion/water";
-import { DRIVER_SEAT, seatWorldPositions } from "../../seats";
+import { DRIVER_SEAT, deckSeatRise, seatWorldPositions } from "../../seats";
 import { SPEC } from "../../spec";
 import { SyncedCommands } from "../../syncedCommands";
 import { stepRoll, stepTrim } from "./attitude";
@@ -96,11 +96,15 @@ export function estimateWaterDrag(
 }
 
 function dockAt(pose: HoldPose): Dock<DeckBlock> {
+  const rise = deckSeatRise(SPORTSBOAT_SPEC.seatHeight);
   return {
     hold: pose,
     cells: floorCells(pose),
     seats: seatWorldPositions(pose, SPORTSBOAT_PROFILE.seats.positions).map(
-      (at, i) => (i === DRIVER_SEAT ? { ...at, driver: true } : at),
+      (at, i) => {
+        const seat = { ...at, y: at.y + rise };
+        return i === DRIVER_SEAT ? { ...seat, driver: true } : seat;
+      },
     ),
   };
 }
