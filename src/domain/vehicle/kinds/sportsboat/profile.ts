@@ -6,15 +6,24 @@ import {
   type PlacementSurface,
 } from "../../placement/placement";
 import type { VehicleProfile } from "../../profile";
+import { halfSmallestSeatGap } from "../../seats";
 import { SPORTSBOAT_EQUIPMENT } from "./equipment";
 import { SPORTSBOAT_SPEC } from "./spec";
 
 const body = Object.freeze({
-  front: SPORTSBOAT_SPEC.ramFront,
-  rear: SPORTSBOAT_SPEC.ramFront,
-  halfWidth: SPORTSBOAT_SPEC.ramHalfWidth,
-  height: SPORTSBOAT_SPEC.height,
+  front: SPORTSBOAT_SPEC.hull.ramFront,
+  rear: SPORTSBOAT_SPEC.hull.ramFront,
+  halfWidth: SPORTSBOAT_SPEC.hull.ramHalfWidth,
+  height: SPORTSBOAT_SPEC.hull.collisionHeight,
 });
+
+// Must match minecraft:rideable in packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json. The front z follows ADR 0176; the rear seats are the SUV's first x/z, no doors (ADR 0051).
+const positions = Object.freeze([
+  { x: -0.38, z: 0.1625 },
+  { x: 0.38, z: 0.1625 },
+  { x: -0.38, z: -0.8 },
+  { x: 0.38, z: -0.8 },
+]);
 
 /** The sports boat's own values (ADR 0051), written out even where they equal the SUV's today. */
 export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
@@ -22,22 +31,14 @@ export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   ridersFireProof: true,
   fleetLimit: 1, // Per player (ADR 0066).
   body,
-  footprint: SPORTSBOAT_SPEC.footprint,
+  footprint: SPORTSBOAT_SPEC.hull.footprint,
   ramMinReverseSpeed: SPORTSBOAT_SPEC.ramMinReverseSpeed,
-  // Must match minecraft:rideable in packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json. The front z follows ADR 0176; the rear seats are the SUV's first x/z, no doors (ADR 0051).
-  seats: Object.freeze({
-    positions: Object.freeze([
-      { x: -0.38, z: 0.1625 },
-      { x: 0.38, z: 0.1625 },
-      { x: -0.38, z: -0.8 },
-      { x: 0.38, z: -0.8 },
-    ]),
-  }),
+  seats: Object.freeze({ positions }),
   // A player picks a rear seat by aiming at it (ADR 0120).
   boarding: Object.freeze({
     order: "chosen",
-    aimHeight: SPORTSBOAT_SPEC.seatAimHeight,
-    aimRadius: SPORTSBOAT_SPEC.seatAimRadius,
+    aimHeight: SPORTSBOAT_SPEC.seatHeight,
+    aimRadius: halfSmallestSeatGap(positions),
   }),
   // Every 4 blocks from 4 to 60 ahead, in two beams 3 blocks either side of the center line (ADR 0051).
   beams: Object.freeze({
