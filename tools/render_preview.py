@@ -1260,7 +1260,9 @@ def fit_views(views):
 
 
 def collect_boat(layers, pose):
-    """Collect the boat's geometry and atlas pairs in render order."""
+    """Collect each geometry and texture layer in order. A cutoff of 1 removes only alpha 0.
+    The glass (alpha 80) must blend, and CUTOUT_ALPHA would delete the windshield.
+    """
     polygons, glass = [], []
     for geo, texture in layers:
         identifier = geo["description"].get("identifier")
@@ -1427,7 +1429,7 @@ def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
     # The projected lit texels let the glow discs keep the recombined atlas coordinates.
     flight_geo = static_pose(geo, animations["animations"]["animation.yasu_ride.scooter.stand_up"])
     polygons, glass = collect_faces(flight_geo, texture, pose, {}, texture_mapping=True, face_cache={},
-                                   defer_textures=True, texel_lit=True, flight=flight)
+                                    defer_textures=True, texel_lit=True, flight=flight)
     ground_y = min(p[1] for quad, _, _ in images["scooter-front-left.png"].polygons for p in quad)
     pools = scooter_glow_pools(flight_geo, texture, pose, flight, ground_y)
     layers = ground_layers(polygons, pose, ground_y, flight=flight, glow_pools=pools)
@@ -1464,8 +1466,8 @@ def render_poses(geo, texture, poses, lit=HEADLIGHTS_LIT, texture_mapping=False,
     face_cache = {} if cache_faces else None
     bounds = {name: [] for name in poses} if cache_faces else None
     scenes = {name: collect_faces(geo, texture, pose, lit, texture_mapping, face_cache=face_cache,
-                                frame_quads=bounds[name] if bounds is not None else None,
-                                defer_textures=defer_textures, texel_lit=texel_lit)
+                                  frame_quads=bounds[name] if bounds is not None else None,
+                                  defer_textures=defer_textures, texel_lit=texel_lit)
               for name, pose in poses.items()}
     frame_faces = bounds if bounds is not None else {name: [q for q, _, _ in scene[0]] for name, scene in scenes.items()}
     for name, pose in poses.items():
@@ -1575,7 +1577,7 @@ def collect_gear(geo, texture, item):
     tiled = gear_tiled(geo, texture)
     pose = {"lamps": False, "dusk": False, "outward_normals": False, "merge_texels": tiled}
     return collect_faces(geo, texture, pose, texture_mapping=tiled,
-                        cutout_alpha=CUTOUT_ALPHA if tiled and not item["glass"] else None)
+                         cutout_alpha=CUTOUT_ALPHA if tiled and not item["glass"] else None)
 
 
 # Equal neighbouring texels are merged into one polygon: these atlases otherwise expand a
@@ -1605,8 +1607,8 @@ def render_gear(geo_path, texture, size, name, animation=None, view=None, screen
     else:
         textured = geo_path.name in TEXTURED_GEOMETRY_FILES
         polygons, glass = collect_faces(geo, texture, {"lamps": False, "dusk": False, "outward_normals": textured,
-                                               "merge_texels": geo_path.name in MERGED_TEXEL_GEOMETRY_FILES}, texture_mapping=textured,
-                                       cutout_alpha=CUTOUT_ALPHA if geo_path.name in CUTOUT_GEOMETRY_FILES else None)
+                                                       "merge_texels": geo_path.name in MERGED_TEXEL_GEOMETRY_FILES}, texture_mapping=textured,
+                                        cutout_alpha=CUTOUT_ALPHA if geo_path.name in CUTOUT_GEOMETRY_FILES else None)
     quads = [quad for quad, _, _ in polygons + glass]
     # Look from the ladder end so the SUV tent's vehicle-left ladder stays visible.
     view = view if view is not None else (ROOF_TENT_VIEW if roof_tent else VIEW_DIRECTION)
