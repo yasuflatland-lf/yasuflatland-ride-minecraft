@@ -717,13 +717,12 @@ export function boatMonitor(a: Arena): Promise<Outcome> {
 // also asserts that the original bed rows stay.
 const POOL_DEPTH = 3;
 
-// Fixed layout anchor west of the checked strip. The stern sits just east of
-// it. A longer stern reach can shift the start and wall east together, while a
-// wider collision box can shift the wall east. The strip still starts at x = 33.
+// The stern starts just east of this line, west of the checked strip at x = 33.
 const ICEBREAKER_STERN_LINE_X = 32;
-const { collisionWidth, sternReach } = SPORTSBOAT_SPEC.hull;
 const icebreakerStart = {
-  x: Math.ceil(ICEBREAKER_STERN_LINE_X + sternReach - 0.5) + 0.5,
+  x:
+    Math.ceil(ICEBREAKER_STERN_LINE_X + SPORTSBOAT_SPEC.hull.sternReach - 0.5) +
+    0.5,
   z: 35.5,
   yaw: -90,
 };
@@ -731,7 +730,7 @@ export const ICEBREAKER_LAYOUT = {
   start: icebreakerStart,
   // Use the first block boundary at or beyond the collision box front so the
   // engine stops the boat against the wall.
-  wallX: Math.ceil(icebreakerStart.x + collisionWidth / 2),
+  wallX: Math.ceil(icebreakerStart.x + SPORTSBOAT_SPEC.hull.collisionWidth / 2),
 };
 
 async function boatIcebreaker(

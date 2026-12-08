@@ -1,5 +1,5 @@
 const hull = Object.freeze({
-  // These dimensions must equal minecraft:collision_box in
+  // collisionWidth and collisionHeight must equal minecraft:collision_box in
   // packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json (tests/packs/sportsboat.test.ts).
   collisionWidth: 2.2,
   collisionHeight: 1.2,

@@ -38,11 +38,12 @@ describe("sports boat Behavior Pack entity (ADR 0051)", () => {
 
     const hitboxes: { width: number; pivot: [number, number, number] }[] =
       c["minecraft:custom_hit_test"].hitboxes;
+    for (const { width } of hitboxes) expect(width).toBe(collisionWidth);
     const ranges = hitboxes
-      .map(({ width, pivot: [, , z] }) => {
-        expect(width).toBe(collisionWidth);
-        return { min: z - width / 2, max: z + width / 2 };
-      })
+      .map(({ width, pivot: [, , z] }) => ({
+        min: z - width / 2,
+        max: z + width / 2,
+      }))
       .sort((a, b) => a.min - b.min);
     const reach = ramFront - 0.3;
     expect(ranges[0]?.min).toBeLessThanOrEqual(-reach);
