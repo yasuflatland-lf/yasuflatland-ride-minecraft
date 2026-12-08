@@ -143,6 +143,8 @@ BOAT_LAYERS = (
     ("models/entity/yasu_ride/sportsboat_paint.geo.json", "textures/entity/yasu_ride/sportsboat.png"),
     ("models/entity/yasu_ride/sportsboat_lit.geo.json", "textures/entity/yasu_ride/sportsboat_lit.png"),
 )
+# Dense paint atlases map onto thin plates, so cap sampling before creating polygons.
+BOAT_CELLS_PER_UNIT = 16
 BOAT_WATERLINE = 7.2
 BOAT_WATER_COLOR = (30, 105, 165)
 BOAT_WATER_LAYERS = 10
@@ -154,10 +156,10 @@ BOAT_BEAM_LENGTH = 40.0
 BOAT_SIDE_VIEW = (1.0, 0.15, 0.0001)
 BOAT_REAR_VIEW = (1.0, 0.65, 1.0)
 BOAT_POSES = {
-    "sportsboat-afloat.png": {"lamps": False, "dusk": False, "view": VIEW_DIRECTION, "screen_up": None, "brightness": MAIN_BRIGHTNESS, "lift": BOAT_LIFT},
-    "sportsboat-headlights.png": {"lamps": True, "dusk": True, "view": VIEW_DIRECTION, "screen_up": None},
-    "sportsboat-side.png": {"lamps": False, "dusk": False, "view": BOAT_SIDE_VIEW, "screen_up": None, "brightness": SIDE_BRIGHTNESS, "lift": BOAT_LIFT},
-    "sportsboat-rear.png": {"lamps": False, "dusk": False, "view": BOAT_REAR_VIEW, "screen_up": None, "brightness": MAIN_BRIGHTNESS, "lift": BOAT_LIFT},
+    "sportsboat-afloat.png": {"lamps": False, "dusk": False, "view": VIEW_DIRECTION, "screen_up": None, "merge_texels": True, "cells_per_unit": BOAT_CELLS_PER_UNIT, "brightness": MAIN_BRIGHTNESS, "lift": BOAT_LIFT},
+    "sportsboat-headlights.png": {"lamps": True, "dusk": True, "view": VIEW_DIRECTION, "screen_up": None, "merge_texels": True, "cells_per_unit": BOAT_CELLS_PER_UNIT},
+    "sportsboat-side.png": {"lamps": False, "dusk": False, "view": BOAT_SIDE_VIEW, "screen_up": None, "merge_texels": True, "cells_per_unit": BOAT_CELLS_PER_UNIT, "brightness": SIDE_BRIGHTNESS, "lift": BOAT_LIFT},
+    "sportsboat-rear.png": {"lamps": False, "dusk": False, "view": BOAT_REAR_VIEW, "screen_up": None, "merge_texels": True, "cells_per_unit": BOAT_CELLS_PER_UNIT, "brightness": MAIN_BRIGHTNESS, "lift": BOAT_LIFT},
 }
 
 CAMPER_GEOMETRY = "models/entity/yasu_ride/camper.geo.json"
@@ -808,7 +810,7 @@ def opaque_region(texture, uv, width, height):
 
 
 
-def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
+def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
     """Return opaque faces as (quad, rgb, bloom group or None) and see-through faces as
     (quad, rgb, alpha). Bones named in lit glow in their color while the lamps are on."""
     desc = geo["description"]
@@ -817,6 +819,8 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
     opacity = {}
     turns = bone_motions(geo["bones"], flight)
     for bone in geo["bones"]:
+        if bone["name"] in hidden_bones:
+            continue
         framed = frame_quads if not pose.get("frame_bones") or bone["name"] in pose["frame_bones"] else None
         color = lit.get(bone["name"]) if pose["lamps"] else None
         for cube in bone.get("cubes", []):
@@ -847,11 +851,13 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                 k = shade(normalize(normal)) * pose.get("brightness", 1.0)
                 face_lift = pose.get("lift", 0)
                 uv = cube["uv"][face]
-                if face in pose.get("flip_side_u", ()):
+                flip_u = (flip_south_u and face == "south") or face in pose.get("flip_side_u", ())
+                if flip_u:
                     (u, v), (du, dv) = uv["uv"], uv["uv_size"]
                     uv = copy.copy(uv)
                     uv["uv"], uv["uv_size"] = [u + du, v], [-du, dv]
-                cache_key = (bone["name"], id(cube), face, pose.get("merge_texels", False), pose.get("cells_per_unit"))
+                cache_key = (id(geo), id(texture), bone["name"], id(cube), face, flip_u,
+                             pose.get("merge_texels", False), pose.get("cells_per_unit"))
                 if flight is not None:
                     cache_key = (*cache_key, tuple(quad))
                 if texture_mapping and defer_textures and cutout_alpha is None:
@@ -874,7 +880,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                     else:
                         patches = textured_face(texture, uv, quad, face, desc["texture_width"], desc["texture_height"], merge=pose.get("merge_texels", False), cells_per_unit=pose.get("cells_per_unit"))
                         if face_cache is not None:
-                            # Camper poses share static geometry and atlas pixels; shade each pose below.
+                            # Poses share static geometry and atlas pixels; shade each pose below.
                             patches = list(patches)
                             face_cache[key] = patches
                 else:
@@ -1259,7 +1265,7 @@ def fit_views(views):
     ]
 
 
-def collect_boat(layers, pose):
+def collect_boat(layers, pose, *, face_cache=None):
     """Collect each geometry and texture layer in order. A cutoff of 1 removes only alpha 0.
     The glass (alpha 80) must blend, and CUTOUT_ALPHA would delete the windshield.
     """
@@ -1269,11 +1275,11 @@ def collect_boat(layers, pose):
         lit_pass = identifier == "geometry.yasu_ride.sportsboat_lit"
         if lit_pass and not pose["lamps"]:
             continue
-        if pose["lamps"] and identifier == "geometry.yasu_ride.sportsboat":
-            geo = {**geo, "bones": [bone for bone in geo["bones"] if bone["name"] != "headlights"]}
+        hide_headlights = pose["lamps"] and identifier == "geometry.yasu_ride.sportsboat"
+        # Bedrock reads south U toward model -x, so both sides of a plate can share an outline.
         opaque_faces, glass_faces = collect_faces(
-            geo, texture, {**pose, "merge_texels": True, "flip_side_u": ("south",)}, texture_mapping=True,
-            cutout_alpha=None if lit_pass else 1)
+            geo, texture, pose, texture_mapping=True, cutout_alpha=None if lit_pass else 1,
+            face_cache=face_cache, flip_south_u=True, hidden_bones=("headlights",) if hide_headlights else ())
         polygons.extend(opaque_faces)
         glass.extend(glass_faces)
     return polygons, glass
@@ -1284,7 +1290,8 @@ def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
         (json.loads((rp / geometry).read_text())["minecraft:geometry"][0], read_png(rp / texture))
         for geometry, texture in BOAT_LAYERS
     ]
-    scenes = {name: collect_boat(model_layers, pose) for name, pose in BOAT_POSES.items()}
+    face_cache = {}
+    scenes = {name: collect_boat(model_layers, pose, face_cache=face_cache) for name, pose in BOAT_POSES.items()}
     layers = {name: water_layers(scenes[name][0], pose) for name, pose in BOAT_POSES.items()}
     points = [p for polygons, _ in scenes.values() for quad, _, _ in polygons for p in quad]
     # Poses seen from the same direction share one frame, so the headlight beam keeps the hull

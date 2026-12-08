@@ -533,39 +533,128 @@ print(json.dumps([[min(x for x,y,z in quad), max(x for x,y,z in quad),
   it("draws partial alpha and cuts alpha zero using each layer's own texture", () => {
     expect(
       previewPython(`
-face = {"uv": [0, 0], "uv_size": [2, 1]}
+face = {"uv": [0, 0], "uv_size": [4, 1]}
 def layer(z, texture):
-    cube = {"origin": [0, 0, z], "size": [2, 1, 1], "uv": {"north": face}}
-    geo = {"description": {"texture_width": 2, "texture_height": 1},
+    cube = {"origin": [0, 0, z], "size": [4, 1, 1], "uv": {"north": face}}
+    geo = {"description": {"texture_width": 4, "texture_height": 1},
            "bones": [{"name": "body", "cubes": [cube]}]}
     return geo, [texture]
 
+clear = (200, 0, 0, 0)
 layers = [
-    layer(0, [(200, 0, 0, 0), (0, 0, 200, 128)]),
-    layer(1, [(0, 200, 0, 255), (200, 0, 0, 80)]),
-    layer(2, [(0, 0, 200, 255), (200, 0, 0, 0)]),
+    layer(0, [clear, (0, 0, 200, 128), (200, 200, 0, 1), (0, 200, 200, 254)]),
+    layer(1, [(0, 200, 0, 255), (200, 0, 0, 80), clear, clear]),
+    layer(2, [clear, (0, 0, 200, 255), clear, clear]),
 ]
 polygons, glass = r.collect_boat(layers, {"lamps": False, "dusk": False})
-camera = r.Camera([p for quad, _, _ in glass[:1] for p in quad])
-fit = r.ScreenFit(camera, 300, 8, 8)
-pixels = r.rasterize([], [], fit, 16, 16, bloom={}, see_through=glass[:1])
+
+def project(quad):
+    return [(-x * r.SUPERSAMPLE, y * r.SUPERSAMPLE, 1 / (1 + z)) for x, y, z in quad]
+
+# The red pane at x [1, 2] covers output pixel (1, 0) over the blue plate.
+pixels = r.rasterize(polygons, [], project, 4, 1, bloom={}, see_through=glass[-1:])
+
+def depths(quad):
+    return sorted({z for _, _, z in quad})
+
 print(json.dumps({
-    "opaque": [rgb for _, rgb, _ in polygons],
-    "glass": [[rgb, alpha] for _, rgb, alpha in glass],
-    "drawn": any(pixels[3::4]),
+    "opaque": [[rgb, depths(quad)] for quad, rgb, _ in polygons],
+    "glass": [[rgb, alpha, depths(quad)] for quad, rgb, alpha in glass],
+    "blended": list(pixels[4:8]),
 }))
 `),
     ).toEqual({
       opaque: [
-        [0, 160, 0],
-        [0, 0, 160],
+        [[0, 160, 0], [1]],
+        [[0, 0, 160], [2]],
       ],
       glass: [
-        [[0, 0, 160], 128 / 255],
-        [[160, 0, 0], 80 / 255],
+        [[0, 0, 160], 128 / 255, [0]],
+        [[160, 160, 0], 1 / 255, [0]],
+        [[0, 160, 160], 254 / 255, [0]],
+        [[160, 0, 0], 80 / 255, [1]],
       ],
-      drawn: true,
+      blended: [
+        Math.round(160 * (80 / 255)),
+        0,
+        Math.round(160 * (1 - 80 / 255)),
+        255,
+      ],
     });
+  });
+
+  it("aligns opaque texels on both sides of a boat plate", () => {
+    expect(
+      previewPython(`
+cube = {"origin": [0, 0, 0], "size": [4, 1, 1], "uv": {
+    "north": {"uv": [0, 0], "uv_size": [4, 1]},
+    "south": {"uv": [4, 0], "uv_size": [-4, 1]},
+}}
+geo = {"description": {"texture_width": 4, "texture_height": 1},
+       "bones": [{"name": "body", "cubes": [cube]}]}
+texture = [[(200, 0, 0, 255)] + [(200, 0, 0, 0)] * 3]
+polygons, glass = r.collect_boat([(geo, texture)], {"lamps": False, "dusk": False})
+patches = []
+for quad, _, _ in polygons:
+    model_x = [-x for x, _, _ in quad]
+    patches.append([quad[0][2], min(model_x), max(model_x)])
+print(json.dumps({"patches": sorted(patches), "glass": glass}))
+`),
+    ).toEqual({
+      patches: [
+        [0, 0, 1],
+        [1, 0, 1],
+      ],
+      glass: [],
+    });
+  });
+
+  it("cuts zero-alpha boat texels before making lamp patches", () => {
+    expect(
+      previewPython(`
+cube = {"origin": [0, 0, 0], "size": [3, 1, 1], "uv": {
+    "north": {"uv": [0, 0], "uv_size": [3, 1]},
+}}
+geo = {"description": {"texture_width": 3, "texture_height": 1},
+       "bones": [{"name": "headlights", "cubes": [cube]}]}
+texture = [[(200, 0, 0, alpha) for alpha in (0, 80, 255)]]
+polygons, glass = r.collect_boat([(geo, texture)], {"lamps": True, "dusk": True})
+print(json.dumps({
+    "patches": [[group, min(-x for x, _, _ in quad), max(-x for x, _, _ in quad)]
+                for quad, _, group in polygons],
+    "glass": glass,
+}))
+`),
+    ).toEqual({
+      patches: [
+        ["lamp", 1, 2],
+        ["lamp", 2, 3],
+      ],
+      glass: [],
+    });
+  });
+
+  it("replaces the fixed headlights with uncut lit faces when the lamps turn on", () => {
+    expect(
+      previewPython(`
+def headlight(identifier, z, alpha):
+    cube = {"origin": [0, 0, z], "size": [1, 1, 1],
+            "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}}}
+    geo = {"description": {"identifier": identifier, "texture_width": 1, "texture_height": 1},
+           "bones": [{"name": "headlights", "cubes": [cube]}]}
+    return geo, [[(200, 0, 0, alpha)]]
+
+layers = [headlight("geometry.yasu_ride.sportsboat", 1, 255),
+          headlight("geometry.yasu_ride.sportsboat_lit", 2, 0)]
+cache = {}
+views = []
+for lamps in (False, True, False):
+    polygons, glass = r.collect_boat(layers, {"lamps": lamps, "dusk": lamps}, face_cache=cache)
+    assert not glass
+    views.append([[quad[0][2], group] for quad, _, group in polygons])
+print(json.dumps(views))
+`),
+    ).toEqual([[[1, null]], [[2, "lamp"]], [[1, null]]]);
   });
 
   it("uses glowing headlight patches to place the water beam", () => {
