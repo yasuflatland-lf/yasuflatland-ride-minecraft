@@ -1,4 +1,9 @@
-"""Project helm parts from drawing pixels into the driver's view."""
+"""Helm and console bodies.
+
+Helm parts are given as (u, v) pixels of a driver's-view drawing and cast from
+HELM_EYE onto tilted planes, so the model overlays the drawing from that eye.
+The pitch, focal length and center below are that drawing's camera.
+"""
 
 import math
 
@@ -426,7 +431,8 @@ def _wheel(kit):
         return sub(hub, mul(wheel.normal, distance))
 
     kit.bar(back(0.3), back(3.2), 0.85, 0.85, H["black"])
-    # Preserve the accumulated offsets from the traced column boot.
+    # Ribbed boot on the column. Step by repeated addition, as the prototype
+    # does, so the disc positions match it exactly.
     distance = 1.0
     while distance < 2.4:
         _disc(kit, back(distance), wheel.normal, 0.82, 0.13, H["grip"])
