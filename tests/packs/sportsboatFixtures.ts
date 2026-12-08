@@ -9,11 +9,15 @@ export const client = read(`${RP}/entity/yasu_ride/sportsboat.ce.json`)[
   "minecraft:client_entity"
 ].description;
 
-type UvFace = { uv: [number, number]; uv_size: [number, number] };
+export type UvFace = { uv: [number, number]; uv_size: [number, number] };
 
-export function boatFaceTexels(pass: "lit" | "paint", boneName?: string) {
+export function boatFaceTexels(
+  pass: "default" | "paint" | "lit",
+  boneName?: string,
+) {
+  const suffix = pass === "default" ? "" : `_${pass}`;
   const geometry = read(
-    `${RP}/models/entity/yasu_ride/sportsboat_${pass}.geo.json`,
+    `${RP}/models/entity/yasu_ride/sportsboat${suffix}.geo.json`,
   )["minecraft:geometry"][0];
   const { texture_width: width, texture_height: height } = geometry.description;
   const texels = new Set<number>();

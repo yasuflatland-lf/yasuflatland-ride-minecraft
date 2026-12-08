@@ -1,4 +1,4 @@
-# 0164. Long sports boat bimini panels
+# 0164. Sports boat canopy
 
 - Status: Proposed
 - Acceptance condition: owner confirms the canopy profile and seams on PC and mobile

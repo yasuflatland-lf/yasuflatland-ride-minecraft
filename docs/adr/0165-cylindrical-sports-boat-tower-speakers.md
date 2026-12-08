@@ -1,4 +1,4 @@
-# 0165. Cylindrical sports boat tower speakers
+# 0165. Sports boat tower speakers
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)

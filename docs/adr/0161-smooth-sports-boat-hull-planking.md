@@ -1,4 +1,4 @@
-# 0161. Smooth sports boat hull planking
+# 0161. Sports boat hull shell
 
 - Status: Proposed
 - Acceptance condition: owner confirms the hull outline and seams on PC and mobile

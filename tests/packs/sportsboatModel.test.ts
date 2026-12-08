@@ -15,10 +15,10 @@ import {
   client,
   RP,
   read,
+  type UvFace,
 } from "./sportsboatFixtures";
 
-type Face = { uv: [number, number]; uv_size: [number, number] };
-type BoatCube = Omit<Cube, "uv"> & { uv: Record<string, Face> };
+type BoatCube = Omit<Cube, "uv"> & { uv: Record<string, UvFace> };
 type BoatBone = {
   name: string;
   parent?: string;
@@ -38,9 +38,9 @@ const jetParticles = ["jet_bubbles", "jet_foam"].map((effect) => ({
     .particle_effect,
 }));
 const passes = [
-  { alias: "default", suffix: "", texture: "sportsboat_fixed" },
-  { alias: "paint", suffix: "_paint", texture: "sportsboat" },
-  { alias: "lit", suffix: "_lit", texture: "sportsboat_lit" },
+  { alias: "default" as const, suffix: "", texture: "sportsboat_fixed" },
+  { alias: "paint" as const, suffix: "_paint", texture: "sportsboat" },
+  { alias: "lit" as const, suffix: "_lit", texture: "sportsboat_lit" },
 ].map((pass) => {
   const geometry = read(
     `${RP}/models/entity/yasu_ride/sportsboat${pass.suffix}.geo.json`,
@@ -237,34 +237,18 @@ describe("sports boat model", () => {
       { "*": "Material.default" },
     ]);
     for (const pass of passes.filter((pass) => pass.alias !== "lit")) {
-      const { width, pixels } = readRgbaPng(`${directory}/${pass.texture}.png`);
-      const translucent = new Map<string, boolean>();
-      let hasGlass = false;
-      for (const bone of pass.bones) {
-        for (const cube of bone.cubes ?? []) {
-          for (const {
-            uv: [u, v],
-            uv_size: [w, h],
-          } of Object.values(cube.uv)) {
-            const key = [u, v, w, h].join(",");
-            if (!translucent.has(key)) {
-              let glass = false;
-              for (let y = Math.min(v, v + h); y < Math.max(v, v + h); y++) {
-                for (let x = Math.min(u, u + w); x < Math.max(u, u + w); x++) {
-                  const alpha = pixels.readUInt8((y * width + x) * 4 + 3);
-                  if (alpha > 0 && alpha < 255) glass = true;
-                }
-              }
-              translucent.set(key, glass);
-            }
-            if (translucent.get(key)) {
-              expect(bone.name).toBe("windshield");
-              hasGlass = true;
-            }
-          }
-        }
-      }
-      expect(hasGlass).toBe(pass.alias === "default");
+      const { pixels } = readRgbaPng(`${directory}/${pass.texture}.png`);
+      const translucentBones = pass.bones
+        .filter((bone) =>
+          [...boatFaceTexels(pass.alias, bone.name).texels].some((i) => {
+            const alpha = pixels.readUInt8(i * 4 + 3);
+            return alpha > 0 && alpha < 255;
+          }),
+        )
+        .map((bone) => bone.name);
+      expect(translucentBones).toEqual(
+        pass.alias === "default" ? ["windshield"] : [],
+      );
     }
   });
 
