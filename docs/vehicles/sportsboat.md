@@ -4,7 +4,7 @@
 | :-----------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------: |
 | ![The black sports boat afloat, seen from its front-left corner](../images/sportsboat-afloat.png) | ![The sports boat with its headlights on, lighting the water ahead](../images/sportsboat-headlights.png) | ![The sports boat seen from the side](../images/sportsboat-side.png) | ![The sports boat seen from its rear-right corner, showing the stern deck and the swim platform](../images/sportsboat-rear.png) |
 
-A four-seat wake boat that drives on water and lava, including the Nether's lava seas. Back to the [README](../../README.md).
+A four-seat wake boat about 7.5 blocks long and 2.7 blocks wide that drives on water and lava, including the Nether's lava seas. Back to the [README](../../README.md).
 
 ## Getting one
 
@@ -27,7 +27,9 @@ A four-seat wake boat that drives on water and lava, including the Nether's lava
 
 The boat has no handbrake, flying, or diving controls.
 
-The boat seats 4. Aim at a free seat to choose it; the front-right seat drives. The two front seats sit a little behind the wheel (ADR 0176). A passenger stays in the chosen seat when another rider gets out.
+From bow to stern, the boat has a bow lounge, a central passage through the windshield, a cockpit with the helm on the right, and a stern lounge followed by a swim platform. A wake tower carries a canopy and speakers over the cockpit. Two headlamps are fitted to the bow, and there is no rear-view mirror.
+
+The four rideable seats are in the cockpit: the two front seats are individual chairs, with the driver at the right-hand helm and a passenger on the left, and the rear-left and rear-right seats are on the cockpit bench. Aim at a free seat to choose it; a passenger stays in the chosen seat when another rider gets out. When docked, the invisible deck floor covers the cockpit, central passage and bow lounge, but not the stern lounge or swim platform.
 
 ## How it moves
 

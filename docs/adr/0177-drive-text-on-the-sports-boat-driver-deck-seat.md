@@ -22,5 +22,5 @@ A docked sports boat keeps one invisible single-seat entity `yasu_ride:deck_seat
 ## Consequences
 
 - The Resource Pack version goes up (0015), and the entity change needs a server restart, not `/reload`.
-- Unverified: whether Bedrock honors a `minecraft:rideable` overridden by a component group for the interact text. Manual row B54 checks it on PC and mobile. If the button still reads "Sit", fall back to a second entity type `yasu_ride:deck_seat_driver` in a follow-up and amend this ADR; that touches every place that compares `DECK_SEAT_TYPE`.
+- Unverified: whether Bedrock honors a `minecraft:rideable` overridden by a component group for the interact text. Manual row SB52 checks it on PC and mobile. If the button still reads "Sit", fall back to a second entity type `yasu_ride:deck_seat_driver` in a follow-up and amend this ADR; that touches every place that compares `DECK_SEAT_TYPE`.
 - The afloat boat's "Ride" button is unchanged: one text serves four seats.
