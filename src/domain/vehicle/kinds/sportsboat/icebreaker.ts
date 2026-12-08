@@ -4,7 +4,7 @@ import type { CutColumn } from "../../cut";
 import { boxColumns, rectCells } from "../../cutArea";
 import { SPORTSBOAT_SPEC } from "./spec";
 
-const { icebreaker, ramFront, ramHalfWidth, height } = SPORTSBOAT_SPEC;
+const { hull, icebreaker } = SPORTSBOAT_SPEC;
 
 export function bowBlocked(
   location: Vec3,
@@ -13,8 +13,8 @@ export function bowBlocked(
 ): boolean {
   return rectCells(location, yaw, {
     near: icebreaker.probeNear,
-    far: ramFront + icebreaker.probeAhead,
-    halfWidth: ramHalfWidth,
+    far: hull.ramFront + icebreaker.probeAhead,
+    halfWidth: hull.ramHalfWidth,
   }).some((cell) =>
     icebreaker.probeHeights.some((y) =>
       solidAt({
@@ -37,12 +37,12 @@ export function icebreakerColumns(location: Vec3, yaw: number): CutColumn[] {
     location,
     yaw,
     {
-      near: -icebreaker.sternReach,
-      far: ramFront + icebreaker.margin,
-      halfWidth: ramHalfWidth + icebreaker.margin,
+      near: -hull.sternReach,
+      far: hull.ramFront + icebreaker.margin,
+      halfWidth: hull.ramHalfWidth + icebreaker.margin,
     },
     bottom,
-    Math.ceil(location.y + height + icebreaker.margin) - bottom,
+    Math.ceil(location.y + hull.collisionHeight + icebreaker.margin) - bottom,
   );
 }
 
