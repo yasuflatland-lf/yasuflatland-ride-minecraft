@@ -87,7 +87,7 @@ def build(kit):
     for top in (P(892, 292, 15.6), P(1028, 254, 15.6)):
         kit.bar(top, mirror_x(top), 1.1, 1.4, C["tower"])
     kit.group("canopy")
-    # Pixel x, top pixel y, skirt pixel y, half width.
+    # Side-photo column, roof-top row and skirt row (photo pixels, see S); half width (model pixels).
     roof = [(566, 207, 214, 10), (595, 194, 232, 15), (700, 181, 272, 17),
             (830, 180, 297, 17.4), (900, 187, 287, 17.4), (1000, 199, 276, 17.2),
             (1090, 214, 265, 16.4), (1150, 228, 254, 14.4), (1178, 238, 244, 10.5)]
