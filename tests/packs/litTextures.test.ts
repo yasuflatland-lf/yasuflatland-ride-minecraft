@@ -4,7 +4,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readRgbaPng } from "../support/png";
 import { startPythonWorker } from "../support/pythonWorker";
 import { swatchCell } from "./camper/helpers";
-
 import { boatFaceTexels } from "./sportsboatFixtures";
 
 const RP = "packs/yasu_ride_rp";
@@ -223,7 +222,7 @@ describe.each(kinds)(
           0,
         ];
       // Both generators pass opaque_unlit_cutouts, so a cutout hole stays out of the lit pass.
-      if (["suv", "scooter"].includes(kind) && pixel[3] === 0)
+      if ((kind === "suv" || kind === "scooter") && pixel[3] === 0)
         return [...pixel.slice(0, 3), 255];
       return pixel;
     }
@@ -253,7 +252,7 @@ describe.each(kinds)(
           ]);
         expect(boatLamps.texels.size).toBeGreaterThan(0);
         for (let i = 0; i < lit.width * lit.height; i++) {
-          const on = regionRule?.(i % lit.width, Math.floor(i / lit.width));
+          const on = boatLamps.texels.has(i);
           const offset = 4 * i;
           expect(mer.pixels.readUInt32BE(offset)).toBe(
             on ? 0x00ffffff : 0x0000ffff,
@@ -315,11 +314,9 @@ describe.each(kinds)(
       expect(client.render_controllers.at(-1)).toEqual({
         [`${id}.lit`]: condition,
       });
+      const litGeometry = kind === "scooter" || kind === "sportsboat";
       expect(controllers[`${id}.lit`]).toEqual({
-        geometry:
-          kind === "scooter" || kind === "sportsboat"
-            ? "Geometry.lit"
-            : "Geometry.default",
+        geometry: litGeometry ? "Geometry.lit" : "Geometry.default",
         materials: [{ "*": "Material.lamp_lit" }],
         textures: ["Texture.lit"],
         part_visibility: [
@@ -330,7 +327,7 @@ describe.each(kinds)(
         ],
       });
       const geometry = read(
-        `models/entity/yasu_ride/${kind}${kind === "scooter" || kind === "sportsboat" ? "_lit" : ""}.geo.json`,
+        `models/entity/yasu_ride/${kind}${litGeometry ? "_lit" : ""}.geo.json`,
       )["minecraft:geometry"][0];
       for (const [bone, property] of Object.entries(bones)) {
         expect(
