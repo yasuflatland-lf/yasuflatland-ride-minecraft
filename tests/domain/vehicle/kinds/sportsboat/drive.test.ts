@@ -1341,7 +1341,7 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
   it("seats riders by its own positions and emits no seat commands when one leaves", () => {
     expect(SPORTSBOAT_PROFILE.seats.positions[0]).toStrictEqual({
       x: -0.6125,
-      z: 0.0625,
+      z: 0.15,
     });
     fc.assert(
       fc.property(

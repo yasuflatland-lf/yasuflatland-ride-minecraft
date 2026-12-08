@@ -1,6 +1,6 @@
 // Tuning values the vehicle core reads (ADR 0055). See docs/adr/0002-0008 for the rationale.
 import { LIGHT_SWITCH_COOLDOWN_TICKS } from "../shared/debounce";
-import { ticks } from "../shared/ticks";
+import { seconds, ticks } from "../shared/ticks";
 
 const stoppedSpeed = 0.005; // blocks/tick below which a vehicle counts as stopped (ADR 0063)
 
@@ -31,6 +31,7 @@ export const SPEC = Object.freeze({
   equipmentSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS, // shared by equipment switches, separate from lights (ADR 0171)
   waterBreathingInterval: ticks(20),
   waterBreathingTicks: ticks(60),
+  fireResistanceTicks: seconds(12), // Keep the HUD badge above its 10-second blink window (ADR 0150).
   // Driver handover in flight (ADR 0078)
   driverHandoverTicks: ticks(6), // Bedrock moves a passenger into seat 0 within 5 ticks (ADR 0019), plus one of margin
   // Vehicle limit (ADR 0038, ADR 0066)

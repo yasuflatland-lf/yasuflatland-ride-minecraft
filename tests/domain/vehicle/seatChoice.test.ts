@@ -91,13 +91,10 @@ describe("aimReach (ADR 0120)", () => {
 
   it("measures a seat behind the eye from the eye itself", () => {
     const eye = { x: 0, y: AIM_HEIGHT, z: 3 };
-    const reach = aimReach(
-      { eye, view: { x: 0, y: 0, z: 1 } },
-      SEATS[2] as Vec2,
-      TARGETS,
-    );
+    const seat = SEATS[2] as Vec2;
+    const reach = aimReach({ eye, view: { x: 0, y: 0, z: 1 } }, seat, TARGETS);
     expect(reach.hit).toBe(false);
-    expect(reach.miss).toBeCloseTo(Math.hypot(0.6, 4.8), 9);
+    expect(reach.miss).toBeCloseTo(dist(seat, eye), 9);
   });
 });
 

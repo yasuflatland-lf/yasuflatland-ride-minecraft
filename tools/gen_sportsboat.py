@@ -25,7 +25,7 @@ ENTITY_TEXTURES = RP / "textures/entity/yasu_ride"
 ITEM_TEXTURES = RP / "textures/items/yasu_ride"
 
 outputs = texture_io.Outputs("--check" in sys.argv[2:])
-built = export.build(model.build_cubes(), model.DISPLAY)
+built = export.build(model.build_cubes())
 for render_pass in (built.fixed, built.paint, built.lit):
     identifier = geometry_identifier(render_pass)
     name = identifier.removeprefix("geometry.yasu_ride.")
@@ -121,8 +121,7 @@ def pixel_map(rows, colors):
 
 outputs.png(ITEM_TEXTURES / "sportsboat_equipment_box.png", 16, 16, pixel_map(EQUIPMENT_BOX_ICON, EQUIPMENT_BOX_COLORS))
 outputs.png(ITEM_TEXTURES / "icebreaker_switch.png", 16, 16, pixel_map(ICEBREAKER_SWITCH_ICON, ICEBREAKER_SWITCH_COLORS))
-# Use the south face for upright monitor text. The fixed display's north face
-# points in the same direction after its build-frame rotation.
+# Use the south face for upright monitor text, facing along the display normal.
 display = export.display_shape(model.DISPLAY)
 px, py, pz = display["pivot"]
 width, height, depth = display["size"]
@@ -132,14 +131,16 @@ overlay_origin = (px - width / 2, py - height / 2, pz + depth / 2 + 0.10 - overl
 
 boat_entity = json.loads((RP.parent / "yasu_ride_bp/entities/yasu_ride/sportsboat.se.json").read_text())
 seat = boat_entity["minecraft:entity"]["components"]["minecraft:rideable"]["seats"][0]["position"]
-driver_eye = (seat[0] * 16, (seat[1] + 1.62) * 16, seat[2] * 16)
+eye_x, eye_y, eye_z = model.helm_eye(seat)
+# The monitor orientation check uses the rideable anchor plus eye height (ADR 0171).
+monitor_viewer = (-eye_x, eye_y + model.RIDER_FEET_DROP * model.PIXELS_PER_BLOCK, eye_z)
 geometry = built.fixed.geometry["minecraft:geometry"][0]
 bounds = geometry["description"]
 SPORTSBOAT_MONITOR_LAYOUT = monitor.MonitorLayout(
     cell_size=(64, 36), label_width=33, face="south",
     plate_origin=overlay_origin, plate_pivot=(px, py, pz),
     plate_rotation=(math.degrees(math.atan2(ny, -nz)), 0, 0),
-    plate_size=(width, height, overlay_depth), viewer_point=driver_eye,
+    plate_size=(width, height, overlay_depth), viewer_point=monitor_viewer,
     uv_flip=(False, False), background=(12, 22, 30, 255),
     foreground=(200, 236, 248, 0), icon_at=(4, 10), label_at=(27, 14),
     visible_bounds_width=bounds["visible_bounds_width"],

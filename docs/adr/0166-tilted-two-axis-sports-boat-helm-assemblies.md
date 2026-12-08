@@ -12,7 +12,7 @@ The helm combines a tilted steering wheel, a driver-facing display and controls 
 
 ## Decision
 
-Build the consoles, wheel, throttle, switch panel, dial and gauges in `tools/sportsboat_helm.py`. The plate exporter converts their local axes to the game frame and checks compound rotations against named assemblies (0167). The exporter uses the shared rotation decomposition, with game-frame rotation composed as `Rz(-rz) * Ry(ry) * Rx(-rx)`. The general rigid-assembly tilt and its device rotation-order check remain documented in 0167. The former wheel-only tilt, fixed tile registry and hand-positioned console strips no longer define the boat ([0264](0264-sports-boat-plate-model.md)).
+Build the consoles, wheel, throttle, switch panel, dial and gauges in `tools/sportsboat_helm.py`. Cast the traced helm details from the drawing's fixed reference camera so changes to the rideable seat do not shift the controls. The plate exporter converts their local axes to the game frame and checks compound rotations against named assemblies (0167). The exporter uses the shared rotation decomposition, with game-frame rotation composed as `Rz(-rz) * Ry(ry) * Rx(-rx)`. The general rigid-assembly tilt and its device rotation-order check remain documented in 0167. The former wheel-only tilt, fixed tile registry and hand-positioned console strips no longer define the boat ([0264](0264-sports-boat-plate-model.md)).
 
 Retain the 16:9 display and derive the monitor from its glass face. The fixed display measures 4.8 by 2.7 px. Its front faces the driver in seat 0. The equipment overlay follows the same position and attitude (0171).
 

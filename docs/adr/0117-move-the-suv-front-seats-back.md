@@ -12,7 +12,7 @@ The owner asked for the SUV's driver's seat and front passenger seat to sit a li
 
 - The two front riders of the SUV move from z = 0.35 to z = 0.2 blocks (2.4 px back) in `minecraft:rideable` of `suv.se.json` and in `SUV_PROFILE.seats.positions`. x and y stay. The test pack's `yasu_ride_test:seat_probe` copies the change, as 0019 requires. The rear seats stay at z = -0.8
 - The drawn front seats and the `seat_0` and `seat_1` bones move 2 px back (`FRONT_SEAT_Z = -2` in `tools/gen_model.py`), so a front rider sits 5.2 px ahead of the seat's back, as on the rear bench
-- The sports boat sets its seats independently of the SUV. Its current front row is at z = 0.0625 blocks (0176, 0264)
+- The sports boat sets its seats independently of the SUV. Its helm and front passenger seats sit at z = 0.15 and -0.16875 blocks, respectively (0176, 0264).
 
 ## Consequences
 

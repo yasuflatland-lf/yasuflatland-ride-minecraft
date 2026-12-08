@@ -66,16 +66,6 @@ def _source(record):
                     record.get("color"), tex)
 
 
-def _display(display):
-    normal = kit.norm(display["normal"])
-    right = kit.norm(kit.cross((0, 1, 0), normal))
-    depth = 0.1
-    # The front sits 0.12 px ahead of the glass to prevent z-fighting, with its 0.1 px depth behind it.
-    center = kit.add(display["center"], kit.mul(normal, 0.12 - depth / 2))
-    return kit.Cube("helm", center, (display["width"], display["height"], depth),
-                    (right, kit.cross(normal, right), normal), C["screen"], None)
-
-
 def _convert(source):
     x, y, z = source.basis
     # A left-handed basis cannot be a rotation, so flip its first axis and mirror the plate in _tile.
@@ -90,7 +80,14 @@ def _convert(source):
 
 
 def display_shape(display):
-    return _convert(_display(display))[0]
+    normal = kit.norm(display["normal"])
+    right = kit.norm(kit.cross((0, 1, 0), normal))
+    depth = 0.1
+    # Keep the monitor anchor's front 0.12 px ahead of the painted face.
+    center = kit.add(display["center"], kit.mul(normal, 0.12 - depth / 2))
+    anchor = kit.Cube("helm", center, (display["width"], display["height"], depth),
+                      (right, kit.cross(normal, right), normal), None, None)
+    return _convert(anchor)[0]
 
 
 def _tile(source, mirrored):
@@ -237,11 +234,11 @@ def _bone(group, tile):
     return "body"
 
 
-def build(cubes: list, display: dict) -> BoatBuild:
+def build(cubes: list) -> BoatBuild:
     pieces = {material: [] for material in Material}
     members = {group: [] for group in GROUPS}
     shapes = []
-    for source in [*map(_source, cubes), _display(display)]:
+    for source in map(_source, cubes):
         shape, mirrored = _convert(source)
         shapes.append(shape)
         if cube_tilt.axis_count(shape) > 1:

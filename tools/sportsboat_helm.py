@@ -1,7 +1,7 @@
 """Helm and console bodies.
 
 Helm parts are given as (u, v) pixels of a driver's-view drawing and cast from
-HELM_EYE onto tilted planes, so the model overlays the drawing from that eye.
+_DRAWING_EYE onto tilted planes, so the model overlays the drawing from that eye.
 The pitch, focal length and center below are that drawing's camera.
 """
 
@@ -9,9 +9,10 @@ import math
 
 from plate_kit import add, cross, dot, length, mul, norm, sub
 from sportsboat_hull_form import FLOOR
-from sportsboat_model import HELM_EYE
 from sportsboat_palette import C, HELM_C as H
 
+# Keep the drawing's camera fixed so a rideable seat change does not move the controls.
+_DRAWING_EYE = (9.8, 29.3, 1.0)
 _PITCH = 38 * math.pi / 180
 _FORWARD = (0, -math.sin(_PITCH), math.cos(_PITCH))
 _RIGHT = (1, 0, 0)
@@ -26,14 +27,14 @@ def _ray(u, v):
 
 
 def _project(point):
-    offset = sub(point, HELM_EYE)
+    offset = sub(point, _DRAWING_EYE)
     depth = dot(offset, _FORWARD)
     return (_CX + _FOCAL_LENGTH * dot(offset, _RIGHT) / depth,
             _CY - _FOCAL_LENGTH * dot(offset, _UP) / depth)
 
 
 def _at(u, v, depth):
-    return add(HELM_EYE, mul(_ray(u, v), depth))
+    return add(_DRAWING_EYE, mul(_ray(u, v), depth))
 
 
 class _Plane:
@@ -43,8 +44,8 @@ class _Plane:
 
     def on(self, u, v):
         ray = _ray(u, v)
-        depth = dot(sub(self.point, HELM_EYE), self.normal) / dot(ray, self.normal)
-        return add(HELM_EYE, mul(ray, depth))
+        depth = dot(sub(self.point, _DRAWING_EYE), self.normal) / dot(ray, self.normal)
+        return add(_DRAWING_EYE, mul(ray, depth))
 
     def lift(self, height):
         return _Plane(add(self.point, mul(self.normal, height)), self.normal)
@@ -109,7 +110,7 @@ def _face(kit, center, axis, radius, paint):
 
 
 def _world_radius(point, pixels):
-    return dot(sub(point, HELM_EYE), _FORWARD) * pixels / _FOCAL_LENGTH
+    return dot(sub(point, _DRAWING_EYE), _FORWARD) * pixels / _FOCAL_LENGTH
 
 
 def _button(kit, plane, u, v, pixels, height, color, paint, base=0):
@@ -190,7 +191,7 @@ def _display(kit):
 def _phone_holder(kit, dash):
     # The leftward turn exposes the holder's right side from the driver's eye.
     turn = math.pi / 6
-    phone = _Plane(add(HELM_EYE, mul(_FORWARD, 13)),
+    phone = _Plane(add(_DRAWING_EYE, mul(_FORWARD, 13)),
                    add(mul(_FORWARD, -math.cos(turn)), mul(_RIGHT, -math.sin(turn))))
     body = [(630, 150), (722, 160), (704, 336), (611, 322)]
     _slab(kit, phone, body, 0.55,

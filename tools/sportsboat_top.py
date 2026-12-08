@@ -58,13 +58,16 @@ def build(kit):
         z, y = S(px, py)
         return (x, y, z)
 
+    # The aft crossbar passes just behind the front passenger's head.
+    aft_top_row = 270
+
     def tower(m):
-        aft0, aft1 = m(P(622, 496, 18.4)), m(P(892, 292, 15.6))
+        aft0, aft1 = m(P(622, 496, 18.4)), m(P(892, aft_top_row, 15.6))
         fore0, fore1 = m(P(792, 496, 18.4)), m(P(1028, 254, 15.6))
         kit.bar(aft0, aft1, 1.1, 1.8, C["tower"])
         kit.bar(fore0, fore1, 1.1, 1.8, C["tower"])
         for py in (322, 353):
-            t = (496 - py) / (496 - 292)
+            t = (496 - py) / (496 - aft_top_row)
             u = (496 - py) / 242
             a = P(622 + 270 * t, py, 18.4 - 2.8 * t)
             b = P(792 + 236 * u, py, 18.4 - 2.8 * u)
@@ -80,11 +83,11 @@ def build(kit):
         for py in (322, 352, 380):
             kit.bar(m(P(676, py, 20.6)), m(P(740, py, 20.6)), 0.5, 0.5, C["tower"])
         kit.bar(m(P(740, 362, 20.6)), m(P(775, 362, 17.4)), 0.8, 0.8, C["tower"])
-        # Tower speaker under the canopy.
-        kit.box(m((9.5, 37.4, -6)), m((14, 41, -1)), C["gloss"])
+        # Keep the speakers aft of the front riders' heads.
+        kit.box(m((9.5, 37.4, -14)), m((14, 41, -9)), C["gloss"])
 
     both(tower)
-    for top in (P(892, 292, 15.6), P(1028, 254, 15.6)):
+    for top in (P(892, aft_top_row, 15.6), P(1028, 254, 15.6)):
         kit.bar(top, mirror_x(top), 1.1, 1.4, C["tower"])
     kit.group("canopy")
     # Side-photo column, roof-top row and skirt row (photo pixels, see S); half width (model pixels).

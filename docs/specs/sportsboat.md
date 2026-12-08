@@ -94,11 +94,11 @@
 ### Seated rider fire protection
 
 - Applies to: Sports boat riders and occupied boat deck seats, on any surface.
-- Rule: The hull and shared deck-seat entity have `minecraft:fire_immune`. Every successful sports boat tick collects seated boat players and occupied deck-seat players for `RiderEffects.protectFromFire`. The Bedrock adapter gives each player fire resistance for two ticks without particles and calls `extinguishFire(false)`. Leaving the seat stops refreshes; a standing deck player receives no protection from this mechanism.
+- Rule: The hull and shared deck-seat entity have `minecraft:fire_immune`. Each sports boat tick collects seated boat players and occupied deck-seat players for `RiderEffects.protectFromFire`. The Bedrock adapter calls `extinguishFire(false)` and applies 12 seconds of Fire Resistance I without particles when the effect is absent or a finite effect of the same level has less than 12 seconds remaining. The refresh keeps the boat's effect above the HUD badge's 10-second blink window. Longer, infinite, and stronger effects are preserved. Leaving the seat stops refreshes, so the boat's effect can linger for up to 12 seconds.
 - Agreement: Proposed
-- Basis: [0150](../adr/0150-run-the-sports-boat-on-lava.md) Decision, "Make the hull and its dock seats fire immune. Refresh fire resistance and extinguish fire every tick for seated boat and dock-seat players. The effect lasts two ticks, so it ends shortly after dismounting."
-- Implementation: `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_bp/entities/yasu_ride/deck_seat.se.json`, `src/application/vehicle/driveVehicles.ts`, `src/application/vehicle/riderEffects.ts`, `src/infrastructure/vehicle/bedrock/bedrockVehicleWorld.ts` (`protectFromFire`)
-- Verification: `tests/application/vehicle/driveVehicles.test.ts` "protects sports boat riders and occupied deck seats from fire each tick" checks requested effects; `tests/packs/entityComponents.test.ts` checks deck-seat fire immunity. Not verified: actual damage, flames, effect expiry after dismount, or all four players on lava; `boat_lava` has no real riders and manual SB23-SB24 remain empty.
+- Basis: [0150](../adr/0150-run-the-sports-boat-on-lava.md) Decision.
+- Implementation: `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_bp/entities/yasu_ride/deck_seat.se.json`, `src/application/vehicle/driveVehicles.ts`, `src/application/vehicle/riderEffects.ts`, `src/domain/vehicle/spec.ts` (`SPEC.fireResistanceTicks`), `src/infrastructure/vehicle/bedrock/bedrockRiderEffects.ts` (`protectFromFire`)
+- Verification: `tests/application/vehicle/driveVehicles.test.ts` checks which riders receive protection and that requests stop after dismount. `tests/infrastructure/vehicle/bedrock/bedrockRiderEffects.test.ts` checks effect duration, refresh, preservation, and extinguishing. `tests/packs/entityComponents.test.ts` checks deck-seat fire immunity. The HUD badge, damage, flames, and effect expiry after dismount require manual SB23-SB24 because `boat_lava` has no real riders.
 
 ### Beached reverse-only motion
 
@@ -157,11 +157,11 @@
 ### Four rider positions
 
 - Applies to: Drawn seats, the boat rideable and its seat probe.
-- Rule: In rideable coordinates (x, z), the helm and front passenger sit at (-0.6125, 0.0625) and (0.6125, 0.0625). The two rear positions are (-0.6, -1.8) and (0.6, -1.8). All four seats are 0.61 blocks above the entity origin. The profile, boat entity and seat probe use the same layout. See [Seats and driver selection](seats-and-driver.md) for boarding and seat choice.
+- Rule: In rideable coordinates (x, z), the helm and front passenger sit at (-0.6125, 0.15) and (0.65625, -0.16875). The rear positions are (-0.6, -1.86) and (0.6, -1.86). The rideable height is 0.95 blocks above the entity origin. The profile defines the horizontal positions and the spec sets the rideable height. The entity and seat probe mirror both. See [Seats and driver selection](seats-and-driver.md) for boarding and seat choice.
 - Agreement: Proposed
 - Basis: [0264](../adr/0264-sports-boat-plate-model.md) Decision.
-- Implementation: `tools/sportsboat_seats.py`, `packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json`, `src/domain/vehicle/kinds/sportsboat/profile.ts`, `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/boat_seat_probe.se.json`
-- Verification: `tests/packs/sportsboat.test.ts` "matches every boat and probe seat to the domain seat layout and height". Not verified: knee clearance, driver sightline and passenger fit on PC and mobile, pending the owner's device check in part 17 (#2633).
+- Implementation: `tools/sportsboat_seats.py`, `packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json`, `src/domain/vehicle/kinds/sportsboat/profile.ts`, `src/domain/vehicle/kinds/sportsboat/spec.ts`, `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/boat_seat_probe.se.json`
+- Verification: `tests/packs/sportsboat.test.ts` "matches every boat and probe seat to the domain seat layout and height". `tests/tools/sportsboatSeats.test.ts` checks hip height above each cushion and torso clearance at the angled backrests. Static geometry puts the helm eye about 4 px above the windshield top frame and predicts leg overlap with the wheel rim, lower dash and throttle mount in the vanilla seated pose. Not verified: the pose, sightline and clearances on PC and mobile.
 
 ### Drive prompt on the driver deck seat
 
@@ -175,11 +175,11 @@
 ### Plate model and render passes
 
 - Applies to: The hull, cockpit, bow lounge, swim platform, windshield, tower, canopy, seats, helm and headlamps.
-- Rule: The 7.56-block boat uses textured plates with alpha-cut outlines. Fixed art and dyeable faces have separate UV layouts. The fixed pass uses the 944 x 518 atlas and blends glass only on the windshield bone. The paint pass uses a 512 x 256 atlas per stored colour. The sixteen variant slots use fifteen distinct colour PNGs because the default and black share one. Every paint uses uniform MER [0, 0, 16]. The two bow headlamps appear in the fixed pass when off and the emissive pass when on. Only opaque lens texels sampled by the headlamp faces are emissive. All three passes share the root and body hierarchy, lamp and windshield bones and aft jet locators. The monitor follows the fixed helm display. The boat has no rear-view mirror.
+- Rule: The 7.56-block boat uses textured plates with alpha-cut outlines. Fixed art and dyeable faces have separate UV layouts. The fixed pass uses the 944 x 518 atlas and blends glass only on the windshield bone. The paint pass uses a 512 x 256 atlas per stored colour. The sixteen variant slots use fifteen distinct colour PNGs because the default and black share one. Every paint uses uniform MER [0, 0, 16]. The two bow headlamps appear in the fixed pass when off and the emissive pass when on. Only opaque lens texels sampled by the headlamp faces are emissive. All three passes share the root and body hierarchy, lamp and windshield bones and aft jet locators. The fixed helm display shows two painted gauges when the equipment monitor is inactive. The boat has no rear-view mirror.
 - Agreement: Proposed
 - Basis: [0264](../adr/0264-sports-boat-plate-model.md) Decision.
 - Implementation: `tools/gen_sportsboat.py`, `tools/sportsboat_model.py`, `tools/sportsboat_export.py`, `tools/sportsboat_hull.py`, `tools/sportsboat_deck.py`, `tools/sportsboat_top.py`, `tools/sportsboat_seats.py`, `tools/sportsboat_helm.py`, `packs/yasu_ride_rp/entity/yasu_ride/sportsboat.ce.json`, `packs/yasu_ride_rp/render_controllers/yasu_ride/sportsboat.rc.json`.
-- Verification: `tests/packs/sportsboatModel.test.ts` checks controller order, paint bindings, glass, the driver-facing display, named compound assemblies, jet locator clearance at the water line and the 1,600-cube ceiling across the three hull passes. `tests/packs/vehicleMonitors.test.ts` checks the separate monitor overlay. Not verified: hull silhouette at speed, glass transparency, paint and headlamp appearance, monitor readability or alignment with mounted riders on devices.
+- Verification: `tests/packs/sportsboatModel.test.ts` checks controller order, paint bindings, glass, the absence of a cover plate over the painted gauges, named compound assemblies, jet locator clearance at the water line and the 1,600-cube ceiling across the three hull passes. `tests/packs/vehicleMonitors.test.ts` checks the painted face and the clearance and orientation of the separate monitor overlay. Not verified: hull silhouette at speed, glass transparency, paint and headlamp appearance, monitor readability or alignment with mounted riders on devices.
 
 ## Open issues
 

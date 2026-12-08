@@ -11,7 +11,7 @@ The [sports boat spike](../spikes/sportsboat.md) tried a separate driven entity 
 
 - Float the boat `yasu_ride:sportsboat` with approach B, as the driver chose, although B measured less steady than the script float (A): `minecraft:buoyant`, base buoyancy 1.0, gravity on, no waves, and still or flowing water and lava as liquids (0150)
 - Use a 2.4-wide, 1.2-high collision box and four interaction hit boxes, each 2.4 wide and 1.4 high, centered 0.7 blocks up at z -2.55, -0.85, 0.85 and 2.55.
-- Give the boat four seats 0.61 blocks up, with seat 0 at the helm. Store their positions in the kind profile (0176). Keep the open cockpit, 16 dye colors with black as the default, and the headlights property.
+- Give the boat four seats at a rideable height of 0.95 blocks, with seat 0 at the helm. Store their positions in the kind profile (0176). Keep the open cockpit, 16 dye colors with black as the default, and the headlights property.
 - Drive horizontally while afloat in water or lava (0150), with engine buoyancy and gravity. Allow the surfacing impulse for excessive depth (0175). On the beach the boat can coast or reverse (0080).
 - Give the boat its own motion parameters: top speed 1.12 blocks/tick, acceleration 0.0225 blocks/tick per tick, reverse speed 0.2 blocks/tick, and turn rate 6 degrees/tick. Never reuse SUV constants
 - Set ram reach to 3.8 blocks ahead and 1.17 to each side. Mobs take ram damage; the boat and riders do not (0006)
