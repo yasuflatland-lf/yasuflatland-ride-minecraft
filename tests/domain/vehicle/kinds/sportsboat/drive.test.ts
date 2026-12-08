@@ -59,6 +59,7 @@ import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
 import type { RamTarget } from "../../../../../src/domain/vehicle/ram";
 import {
   DRIVER_SEAT,
+  deckSeatRise,
   seatWorldPositions,
 } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
@@ -173,11 +174,31 @@ function withoutDriver(
   return seats.map((seat) => seat && { x: seat.x, y: seat.y, z: seat.z });
 }
 
+function expectedDockSeatPositions(pose: HoldPose): Vec3[] {
+  return seatWorldPositions(pose, SPORTSBOAT_PROFILE.seats.positions).map(
+    (seat) => ({
+      ...seat,
+      y: pose.y + deckSeatRise(SPORTSBOAT_SPEC.seatHeight),
+    }),
+  );
+}
+
 function boat(heading: number): Vehicle {
   return createVehicle("sportsboat", asVehicleId("boat"), heading);
 }
 
 describe("sports boat docking (ADR 0063)", () => {
+  it("places docked deck seats at the hold height plus the boat's seat rise", () => {
+    const drive = new SportsboatDrive(0, { docked: true });
+    const ctx = context(0, undefined, { x: 0, z: 0 }, BEACHED);
+    const { dock } = drive.step(undefined, ctx);
+    if (!dock) throw new Error("missing dock hold");
+    const expectedY = dock.hold.y + deckSeatRise(SPORTSBOAT_SPEC.seatHeight);
+    expect(dock.seats.map((seat) => seat?.y)).toEqual(
+      SPORTSBOAT_PROFILE.seats.positions.map(() => expectedY),
+    );
+  });
+
   it("returns a complete dock matching its hold on every tick", () => {
     fc.assert(
       fc.property(
@@ -203,10 +224,7 @@ describe("sports boat docking (ADR 0063)", () => {
             if (step.dock === undefined) return;
             expect(step.dock.cells).toStrictEqual(floorCells(step.dock.hold));
             expect(withoutDriver(step.dock.seats)).toStrictEqual(
-              seatWorldPositions(
-                step.dock.hold,
-                SPORTSBOAT_PROFILE.seats.positions,
-              ),
+              expectedDockSeatPositions(step.dock.hold),
             );
             step.dock.seats.forEach((seat, i) => {
               expect(seat?.driver === true).toBe(i === DRIVER_SEAT);
@@ -251,10 +269,7 @@ describe("sports boat docking (ADR 0063)", () => {
           if (!out.dock) throw new Error("missing dock hold");
           expect(out.dock.cells).toStrictEqual(floorCells(out.dock.hold));
           expect(withoutDriver(out.dock.seats)).toStrictEqual(
-            seatWorldPositions(
-              out.dock.hold,
-              SPORTSBOAT_PROFILE.seats.positions,
-            ),
+            expectedDockSeatPositions(out.dock.hold),
           );
         },
       ),
@@ -406,10 +421,7 @@ describe("sports boat docking (ADR 0063)", () => {
           if (!out.dock) throw new Error("missing dock hold");
           expect(out.dock.cells).toStrictEqual(floorCells(out.dock.hold));
           expect(withoutDriver(out.dock.seats)).toStrictEqual(
-            seatWorldPositions(
-              out.dock.hold,
-              SPORTSBOAT_PROFILE.seats.positions,
-            ),
+            expectedDockSeatPositions(out.dock.hold),
           );
           expect(out.commands).toStrictEqual([]);
           expect(
@@ -1136,7 +1148,10 @@ describe("SportsboatDrive (ADR 0051)", () => {
     fc.assert(
       fc.property(
         yaw,
-        number(SURFACING_DEPTH + 0.01, SPORTSBOAT_SPEC.height + 1),
+        number(
+          SURFACING_DEPTH + 0.01,
+          SPORTSBOAT_SPEC.hull.collisionHeight + 1,
+        ),
         rawInput,
         (heading, depth, raw) => {
           const deep = boat(heading).tick(
