@@ -719,7 +719,7 @@ export function boatMonitor(a: Arena): Promise<Outcome> {
 // also asserts that the original bed rows stay.
 const POOL_DEPTH = 3;
 
-// Keep the stern just east of this line as the hull changes.
+// The stern starts just east of this line, in the first column of the checked strip.
 const ICEBREAKER_STERN_LINE_X = 32;
 const { collisionWidth, ramFront, ramHalfWidth, sternReach } =
   SPORTSBOAT_SPEC.hull;

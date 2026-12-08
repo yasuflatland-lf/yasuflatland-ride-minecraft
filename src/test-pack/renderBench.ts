@@ -17,11 +17,16 @@ const entityTypes = new Map(
 );
 const gearBlock = id("table_decor_pair");
 
+const ENTITY_SPACING = 6;
+
 export function benchSpacing(kind: string): number {
   if (kind === "gear") return 1;
   if (kind === "sportsboat")
-    return Math.max(6, Math.floor(2 * SPORTSBOAT_SPEC.hull.footprint) + 1);
-  return 6;
+    return Math.max(
+      ENTITY_SPACING,
+      Math.ceil(2 * SPORTSBOAT_SPEC.hull.footprint) + 1,
+    );
+  return ENTITY_SPACING;
 }
 
 export function gridCells(count: number, spacing: number) {
