@@ -7,6 +7,7 @@ import type { DeckBlock, DockCell, HoldPose } from "../../dock/floor";
 import { toLocal } from "../../seats";
 import { SPORTSBOAT_SPEC } from "./spec";
 
+/** In blocks from the boat origin: x = left, z = forward; height is the collision top including the teak. */
 export interface DeckPart {
   readonly halfWidth: number;
   readonly zMin: number;
@@ -38,7 +39,8 @@ const WATER_OFFSETS = [2, 1, 0, -1] as const;
 
 export const DECK = Object.freeze({
   margin: SPORTSBOAT_SPEC.deckMargin,
-  // Rectangles follow the deck in tools/sportsboat_deck.py; tests/packs/sportsboatDeck.test.ts pins them to the shipped geometry.
+  // Hand-derived (rounded) from tools/sportsboat_deck.py.
+  // tests/packs/sportsboatDeck.test.ts spot-checks them against the shipped geometry.
   parts: Object.freeze<DeckPart[]>([
     deckPart({ halfWidth: 17.5, zMin: -40, zMax: 10, floor: 12 }),
     deckPart({ halfWidth: 4.8, zMin: 10, zMax: 24, floor: 12 }),
