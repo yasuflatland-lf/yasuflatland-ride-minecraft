@@ -1,4 +1,13 @@
-const height = 1.2;
+const hull = Object.freeze({
+  // These dimensions must equal minecraft:collision_box in
+  // packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json (tests/packs/sportsboat.test.ts).
+  collisionWidth: 2.2,
+  collisionHeight: 1.2,
+  ramFront: 3.0, // ADR 0051
+  ramHalfWidth: 1.06, // ADR 0051
+  footprint: 3.5, // the farthest hull corner, at the stern, is 3.48 from the center in sportsboat.geo.json (ADR 0122)
+  sternReach: 3.4, // Rearmost geometry vertex: 54.4 px / 16, rounded up to 0.01 blocks.
+});
 
 // The sports boat's own tuning values (ADR 0051, ADR 0087), written out even where they equal the SUV's today.
 export const SPORTSBOAT_SPEC = Object.freeze({
@@ -14,12 +23,7 @@ export const SPORTSBOAT_SPEC = Object.freeze({
   steerFullSpeed: 0.08,
   grip: 0.6,
   creepSpeed: 0.12, // Below SPEC.ramMinSpeed, so creeping never rams (ADR 0006)
-  // Body
-  // Collision box height in sportsboat.se.json.
-  height,
-  ramFront: 3.0, // ADR 0051
-  ramHalfWidth: 1.06, // ADR 0051
-  footprint: 3.5, // the farthest hull corner, at the stern, is 3.48 from the center in sportsboat.geo.json (ADR 0122)
+  hull,
   icebreaker: Object.freeze({
     margin: 3, // Added left, right, up and ahead of the bow, never down (ADR 0171, ADR 0175).
     floorEpsilon: 0.01, // Tolerance of the hull floor row, like ADR 0155's floor(y + 0.01) ground rule.
@@ -28,10 +32,13 @@ export const SPORTSBOAT_SPEC = Object.freeze({
     // 0.56 at rest (deckDraft 0.45 plus the bob). maxLift is in blocks/tick, above ADR 0040's
     // surfaceRise of 0.05.
     surfacing: Object.freeze({ maxDepth: 1.5, gain: 0.15, maxLift: 0.08 }),
-    sternReach: 3.4, // Rearmost geometry vertex: 54.4 px / 16, rounded up to 0.01 blocks.
-    probeNear: 1.1, // Half the collision box: the engine stops here before ramFront reaches the wall.
+    // The engine stops the collision box 1.1 to about 1.56 blocks ahead of the
+    // center depending on yaw, well short of ramFront. Start the strip at the
+    // box front to reach the block that stops the boat (ADR 0171).
+    probeNear: hull.collisionWidth / 2,
     probeAhead: 1, // Probe this far beyond ramFront (ADR 0171).
-    probeHeights: [0.1, height - 0.1], // Sample near the feet and the collision box top.
+    // Sample near the feet and just under the collision box top.
+    probeHeights: [0.1, hull.collisionHeight - 0.1],
     // A cut that leaves the bow blocked (a kept chest or laid block) repeats only after the
     // boat moves this far or this many ticks pass, instead of every tick (ADR 0171).
     recutDistance: 0.5,
