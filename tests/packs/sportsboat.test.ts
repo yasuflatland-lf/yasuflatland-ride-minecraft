@@ -4,7 +4,7 @@ import { PAINTS } from "../../src/domain/shared/paint";
 import { SPORTSBOAT_PROFILE } from "../../src/domain/vehicle/kinds/sportsboat/profile";
 import { paintEvent } from "../../src/infrastructure/shared/dyes";
 import { HEADLIGHTS_PROPERTY } from "../../src/infrastructure/vehicle/bedrock/identifiers";
-import { client, RP, read } from "./sportsboatFixtures";
+import { animations, client, RP, read } from "./sportsboatFixtures";
 
 vi.mock("@minecraft/server", () => ({}));
 
@@ -124,10 +124,6 @@ describe("sports boat Behavior Pack entity (ADR 0051)", () => {
 });
 
 describe("sports boat attitude and wake (ADR 0059)", () => {
-  const animations = read(
-    `${RP}/animations/yasu_ride/sportsboat.anim.json`,
-  ).animations;
-
   // In game a positive x rotation of the root lowered the bow, so the trim is negated (ADR 0061).
   it("turns the root bone by minus the trim on x and minus the roll on z in one always-on animation", () => {
     expect(client.animations.attitude).toBe(
@@ -175,9 +171,6 @@ describe("sports boat hull planking (ADR 0161)", () => {
 
 describe("sports boat engine sound (ADR 0060)", () => {
   const defs = read(`${RP}/sounds/sound_definitions.json`).sound_definitions;
-  const animations = read(
-    `${RP}/animations/yasu_ride/sportsboat.anim.json`,
-  ).animations;
   const levels: Record<string, string>[] = client.scripts.animate.filter(
     (a: unknown) =>
       typeof a === "object" &&
