@@ -1,0 +1,35 @@
+"""Assemble the sports boat in build-frame order."""
+
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from plate_kit import Cube, Kit, to_json
+from tool_loader import load_tool
+
+AREA_MODULES = {
+    "sportsboat_hull": ("hull",),
+    "sportsboat_deck": ("deck", "stern"),
+    "sportsboat_top": ("windshield", "tower", "canopy"),
+    "sportsboat_seats": ("seats",),
+    "sportsboat_helm": ("console", "helm"),
+}
+HELM_EYE = (9.8, 29.3, 1.0)
+DISPLAY = {
+    "center": (9.7, 25.91, 15.22),  # Front face of the display glass plate.
+    "normal": (0.0, 0.358, -0.934),
+    "width": 4.8,
+    "height": 2.7,
+}
+
+
+def build_cubes() -> list[Cube]:
+    kit = Kit()
+    for module in AREA_MODULES:
+        load_tool(module).build(kit)
+    return kit.cubes
+
+
+if __name__ == "__main__":
+    Path(sys.argv[1]).write_text(json.dumps(to_json(build_cubes())), encoding="utf-8")
