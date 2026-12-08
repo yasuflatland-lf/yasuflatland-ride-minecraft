@@ -26,13 +26,7 @@ describe("Boat deck seat (ADR 0063)", () => {
     });
   });
 
-  it("seats its rider at DECK_SEAT_HEIGHT, the height deckSeatRise subtracts", () => {
-    expect(entity.components["minecraft:rideable"].seats[0].position[1]).toBe(
-      DECK_SEAT_HEIGHT,
-    );
-  });
-
-  it("offers one player seat at the shared deck seat height", () => {
+  it("offers one player seat at DECK_SEAT_HEIGHT, the height deckSeatRise subtracts", () => {
     expect(entity.components["minecraft:rideable"]).toEqual({
       seat_count: 1,
       family_types: ["player"],
