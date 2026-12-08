@@ -232,7 +232,7 @@ A transparent 16 by 16 item icon shows the scooter facing right.
 
 - Agreement: Proposed
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md), front direction and model bones; [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md), named compound assemblies and the pending device confirmation of rotation order.
-- Implementation: `tools/scooter_textures.py`, `tools/gen_scooter.py`, `tools/face_crop.py`, `tools/scooter_dims.py`, `tools/scooter_atlas.py`, `tools/scooter_kit.py`, `tools/generators.json`.
+- Implementation: `tools/scooter_textures.py`, `tools/gen_scooter.py`, `tools/atlas_passes.py`, `tools/face_crop.py`, `tools/scooter_dims.py`, `tools/scooter_atlas.py`, `tools/scooter_kit.py`, `tools/generators.json`.
 - Verification: `tests/tools/scooterTextures.test.ts` checks dye order, fixed and paint region separation, recoloured
   texels, ivory identity, material finishes, lamp masks, texture sets, and icon transparency,
   plus the separate atlas sizes and decoded colour storage and the stored tile count of every panel sheet;
@@ -325,7 +325,7 @@ interleaved cubes. No ownership field enters a cube.
 - Agreement: Accepted
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Standardize the bone names as follows: `root`, `body`, `wheel_fl` / `wheel_fr` / `wheel_rl` / `wheel_rr`, `door_fl` / `door_fr` / `door_rl` / `door_rr`, `seat_0`–`seat_3`"
 - Implementation: `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json`; `packs/yasu_ride_rp/models/entity/yasu_ride/camper.geo.json`; `packs/yasu_ride_rp/models/entity/yasu_ride/sportsboat.geo.json`; `packs/yasu_ride_rp/models/entity/yasu_ride/bulldozer.geo.json`
-- Verification: `tests/packs/model.test.ts` "has all the conventional bones"; `tests/packs/camper/shell.test.ts` "connects every standard bone to root without cycles"; `tests/packs/bulldozerModel.test.ts` "has exactly the bone contract, each bone parented to body except root, body, blade, blade_wide, the lift rods, and door_glass". `tests/packs/sportsboat.test.ts` asserts the sports boat bone list. Not verified: the models in game.
+- Verification: `tests/packs/model.test.ts` "has all the conventional bones"; `tests/packs/camper/shell.test.ts` "connects every standard bone to root without cycles"; `tests/packs/bulldozerModel.test.ts` "has exactly the bone contract, each bone parented to body except root, body, blade, blade_wide, the lift rods, and door_glass". `tests/packs/sportsboatModel.test.ts` asserts the sports boat bone list. Not verified: the models in game.
 
 ### Exhaust locator
 
