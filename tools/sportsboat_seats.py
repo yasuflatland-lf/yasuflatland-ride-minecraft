@@ -44,9 +44,10 @@ def aft_back(a, b, w, h):
     return quilt(a * w / 2, b * h) if m < 0.31 and b < 0.5 else U["tan"]
 
 
-# On mirrored loungers, out maps a pad's a outboard. Inner and outer are the a
-# positions of the two seams at b = 0, taken from the backrest seams by posts();
-# join is where they meet at b = 0.5 and run on as one seam.
+# inner, outer and join are u positions (u = a * out, increasing outboard).
+# posts() places inner and outer under the backrest seams; join is where the
+# two seams meet at b = 0.5 and run on as one seam. b = 0 meets the backrest on
+# the bow loungers; on the cockpit bench it is the front edge, as in the reference.
 def lounge_seat(out, inner, outer, join):
     def design(a, b, w, h):
         u, elbow = a * out, min(outer + 0.2, 0.9)
@@ -182,10 +183,10 @@ def speaker(k, side, x, y, z, slope=0):
         angle = i / 16 * 2 * math.pi
         dz = r * math.cos(angle)
         pts.append((side * (x - slope * dz), y + r * math.sin(angle), z + dz))
-    # All 16 edges are equal up to rounding; the first longest edge sets the
-    # plate texture axes. JavaScript and Python sin/cos can differ by an ulp,
-    # selecting different edges, so lift the first point by 1e-12 pixels to
-    # make the closing edge longest, as in the reference.
+    # With no slope, all 16 edges are equal up to rounding; the first longest
+    # edge sets the plate texture axes. JavaScript and Python sin/cos can differ
+    # by an ulp, selecting different edges, so lift the first point by 1e-12
+    # pixels to make the closing edge longest, as in the reference.
     if slope == 0:
         pts[0] = (pts[0][0], pts[0][1] + 1e-12, pts[0][2])
 
@@ -299,6 +300,7 @@ def cockpit_seats(k):
         flat_pad(k, mirror(9), mirror(17.2), -25, end, FLOOR + 7, 1.8, piped, 1)
         k.box((mirror(9.3), FLOOR, -25), (mirror(17), FLOOR + 5.2, end), U["cockpit"])
         side_pad(k, s, 16.2, -31, end, FLOOR + 7.3, FLOOR + 12.6, 1.3, shield_back)
+        # Upholstered panel on the side wall beside the helm seats.
         side_pad(
             k,
             s,
