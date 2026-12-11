@@ -13,6 +13,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/index";
 import { SCOOTER_PROFILE } from "../../../src/domain/vehicle/kinds/scooter/profile";
 import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
+import { SUV_BODY } from "../../../src/domain/vehicle/kinds/suv/body";
 import {
   SUV_MOTION,
   SUV_PROFILE,
@@ -100,10 +101,10 @@ describe("vehicle profiles (ADR 0050)", () => {
     expect(SUV_SPEC.roofTentAnchorX).toBeLessThan(SUV_SPEC.bodyHalfWidth);
     const shellHalfWidth = SUV_PACK_CONTRACT.roofTentShellHalfWidth;
     expect(SUV_SPEC.roofTentAnchorX).toBeCloseTo(
-      shellHalfWidth - SUV_PACK_CONTRACT.roofTentHardtopHalfWidth,
+      shellHalfWidth - SUV_BODY.hardtopHalfWidth,
     );
     expect(SUV_SPEC.roofTentAnchorX - shellHalfWidth).toBeCloseTo(
-      -SUV_PACK_CONTRACT.roofTentHardtopHalfWidth,
+      -SUV_BODY.hardtopHalfWidth,
     );
     expect(
       SUV_SPEC.roofTentAnchorX + shellHalfWidth - SUV_SPEC.bodyHalfWidth,
@@ -114,6 +115,16 @@ describe("vehicle profiles (ADR 0050)", () => {
     expect(SUV_SPEC.roofTentEntranceZ).toBeCloseTo(
       SUV_SPEC.roofTentAnchorZ - 6 / 16,
     );
+  });
+
+  it("uses both measured shell reaches and fits the SUV collision box in its placement cells", () => {
+    expect(SUV_PROFILE.body.front).toBe(SUV_SPEC.bodyFront);
+    expect(SUV_PROFILE.body.rear).toBe(SUV_SPEC.bodyRear);
+    expect(SUV_PROFILE.placement.clearance).toEqual({
+      halfX: 1,
+      halfZ: 1,
+      height: 3,
+    });
   });
 
   it("orders beam reaches by distance and pairs them with valid light levels", () => {

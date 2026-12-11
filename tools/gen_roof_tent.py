@@ -144,6 +144,8 @@ class Dims:
             length = math.hypot(drop, self.ladder_horizontal_reach)
             object.__setattr__(self, "ladder_bottom", self.ladder_pivot[1]-length)
             object.__setattr__(self, "ladder_tilt", -math.degrees(math.atan2(self.ladder_horizontal_reach, drop)))
+            object.__setattr__(self, "ladder_first_rung", math.ceil(
+                self.ladder_bottom + self.ladder_rung_spacing + self.ladder_rail_width))
         # Export the ground-contact corner for mount consumers without duplicating the rotation.
         if self.ladder_foot is None:
             x, _, z = self.ladder_pivot
@@ -161,14 +163,26 @@ GROUND_DIMS = Dims(
 )
 # The SUV tent owns this platform span, independent of vehicle body probes.
 SUV_SHELL_HALF_WIDTH = 1.968 * 16
+SUV_SHELL_HALF_DEPTH = 1.2 * 32 / 2
+SUV_SHELL_LIFT = 5
+# The platform's right edge aligns with the crown. Inset the bars from the
+# shoulders and limit their span to the shorter of the platform and hardtop.
+SUV_ANCHOR_X = SUV_SHELL_HALF_WIDTH - suv_dims.HARDTOP_HALF_WIDTH
+SUV_BAR_HALF_DEPTH = min(
+    SUV_SHELL_HALF_DEPTH * 5 / 6,
+    (suv_dims.HARDTOP_FRONT_Z - suv_dims.HARDTOP_REAR_Z) / 2,
+)
 SUV_DIMS = Dims(
     half_width=SUV_SHELL_HALF_WIDTH,
     # Rotation puts the former 32-pixel width along z, enlarged by 1.2.
-    half_depth=1.2 * 32 / 2,
-    shell_lift=5, host_roof_height=suv_dims.ROOF_TENT_HOST_HEIGHT,
-    mount_bar_width=2, mount_bar_drop=3.5, mount_foot_drop=5,
-    # Only the outer bar moves inward to fit the CAB-based hardtop support (ADR 0217).
-    mount_bar_x=(-26, -7),
+    half_depth=SUV_SHELL_HALF_DEPTH,
+    shell_lift=SUV_SHELL_LIFT, host_roof_height=suv_dims.ROOF_TENT_HOST_HEIGHT,
+    mount_bar_width=2, mount_bar_drop=3.5,
+    mount_bar_x=tuple(side * suv_dims.HARDTOP_HALF_WIDTH * 2 / 3 - SUV_ANCHOR_X
+                      for side in (-1, 1)),
+    mount_bar_half_depth=SUV_BAR_HALF_DEPTH,
+    mount_foot_z=tuple(side * SUV_BAR_HALF_DEPTH * 0.75 for side in (-1, 1)),
+    mount_foot_drop=SUV_SHELL_LIFT + suv_dims.ROOF_TENT_HOST_HEIGHT - suv_dims.HARDTOP_CROWN_FRONT_Y,
     platform_height=1.2, wall_height=1.2 * 12, ridge_height=1.2 * 12 + 6.6,
     end_window_half_depth=12.5, end_window_top=12,
     ridge_cap_half_depth=5, ridge_cap_thickness=0.12,
@@ -185,7 +199,6 @@ SUV_DIMS = Dims(
     # Model +x is vehicle left; +z is the rear half.
     ladder_pivot=(SUV_SHELL_HALF_WIDTH + 0.5, 2, 6),
     # Rail length and tilt retain the outward reach while compensating for the shell lift.
-    ladder_first_rung=-39,
     ladder_rails_z=(1, 12), ladder_lower=(31, -math.ceil(suv_dims.ROOF_TENT_HOST_HEIGHT), 1), ladder_upper_x=42,
     # Eight blocks enclose the widened shell and outward ladder; five enclose its height.
     visible_bounds_width=8, visible_bounds_height=5,

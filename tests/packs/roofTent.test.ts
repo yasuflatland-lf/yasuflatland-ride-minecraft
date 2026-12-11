@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
+import { SUV_BODY } from "../../src/domain/vehicle/kinds/suv/body";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 import {
   ROOF_TENT_FLAP_OPEN_PROPERTY,
@@ -139,10 +140,6 @@ describe("roof tent asset contract", () => {
     expect(SUV_PACK_CONTRACT.roofTentShellHalfWidth).toBe(
       suvDims.half_width / 16,
     );
-    expect(SUV_PACK_CONTRACT.roofTentHardtopHalfWidth).toBeCloseTo(
-      bodyDims.HARDTOP_HALF_WIDTH,
-      12,
-    );
     for (const x of suvDims.mount_bar_x as number[]) {
       for (const edge of [
         x - suvDims.mount_bar_width / 2,
@@ -154,6 +151,18 @@ describe("roof tent asset contract", () => {
         ).toBeLessThanOrEqual(bodyDims.HARDTOP_HALF_WIDTH);
       }
     }
+    for (const edge of [
+      -suvDims.mount_bar_half_depth,
+      suvDims.mount_bar_half_depth,
+    ]) {
+      const z = SUV_SPEC.roofTentAnchorZ + edge / 16;
+      expect(z).toBeGreaterThanOrEqual(bodyDims.HARDTOP_REAR_Z);
+      expect(z).toBeLessThanOrEqual(bodyDims.HARDTOP_FRONT_Z);
+    }
+    expect(
+      SUV_SPEC.roofTentRoofHeight +
+        (suvDims.shell_lift - suvDims.mount_foot_drop) / 16,
+    ).toBeCloseTo(SUV_BODY.flatTopHeight, 4);
   });
 
   it("keeps both tent depth edges over the hardtop and the ladder outside the wheels", () => {
@@ -775,7 +784,9 @@ describe("roof tent asset contract", () => {
       expect(base && swatch(base, 8, 4)).toBe(true);
       for (const cube of hardware) {
         expect(swatch(cube, 8, 4)).toBe(true);
-        expect(cube.origin[1]).toBeGreaterThanOrEqual(0);
+        expect(cube.origin[1]).toBeGreaterThanOrEqual(
+          d.shell_lift - d.mount_foot_drop - 1e-6,
+        );
         expect(cube.origin[1] + cube.size[1]).toBeLessThanOrEqual(d.shell_lift);
       }
       // Leave room for detail while guarding against accidentally multiplying sheet courses.

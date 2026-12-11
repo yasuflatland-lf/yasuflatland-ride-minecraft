@@ -8,12 +8,13 @@ import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 
 it("preserves the SUV envelope from ADRs 0217 and 0218", () => {
   const specFields = {
-    carHeight: 2.4,
+    carHeight: 2.38,
     bodyFront: 3.17,
+    bodyRear: 3.3,
     bodyHalfWidth: 1.44,
-    footprint: 3.51,
+    footprint: 3.89,
     hitboxFront: 1.44,
-    floatDraft: 1.7999999999999998,
+    floatDraft: 1.785,
     gearProbeOffset: 1.2799999999999998,
     roofTentRoofHeight: 2.46875,
     roofTentAnchorX: 1.078625,
@@ -60,6 +61,7 @@ it("rounds the envelope around the body and centers the tent on the hardtop", ()
               extents.shellRearReach,
               extents.shellHalfWidth,
             ) + cornerClearance,
+          farthestFoldedWheelCorner: wheelCorner + cornerClearance,
         };
         const envelope = envelopeOf(body);
 
@@ -68,7 +70,11 @@ it("rounds the envelope around the body and centers the tent on the hardtop", ()
         );
         expect(envelope.carHeight).toBeLessThanOrEqual(body.flatTopHeight);
         expect(envelope.footprint).toBeGreaterThanOrEqual(
-          Math.max(envelope.bodyFront, wheelCorner),
+          Math.max(
+            envelope.bodyFront,
+            envelope.bodyRear,
+            body.farthestFoldedWheelCorner,
+          ),
         );
         expect(envelope.roofTentAnchorZ).toBeGreaterThan(body.hardtopFrontZ);
         expect(envelope.roofTentAnchorZ).toBeLessThan(body.hardtopRearZ);
