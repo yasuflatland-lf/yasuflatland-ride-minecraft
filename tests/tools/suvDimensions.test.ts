@@ -62,7 +62,16 @@ it("orders the SUV body heights and longitudinal landmarks consistently", () => 
 });
 
 it("joins the leaning A-pillars to the roof without protruding above it", () => {
-  const body = bone("body") as GeometryBone;
+  const paint = JSON.parse(
+    readFileSync(
+      "packs/yasu_ride_rp/models/entity/yasu_ride/suv_paint.geo.json",
+      "utf8",
+    ),
+  ) as { "minecraft:geometry": [{ bones: GeometryBone[] }] };
+  const body = paint["minecraft:geometry"][0].bones.find(
+    (b) => b.name === "body",
+  );
+  if (!body) throw new Error("Missing SUV paint body");
   // Each pillar is a long bar leaning back at 34.6 degrees, a little less than the windshield's own lean.
   const pillars = (body.cubes ?? []).filter(
     (c) =>

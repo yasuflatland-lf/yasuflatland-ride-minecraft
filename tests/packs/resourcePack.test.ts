@@ -55,6 +55,7 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
     );
     expect(client.render_controllers).toEqual([
       "controller.render.yasu_ride.suv",
+      "controller.render.yasu_ride.suv.paint",
       {
         "controller.render.yasu_ride.suv.lit":
           "query.property('yasu_ride:headlights')",

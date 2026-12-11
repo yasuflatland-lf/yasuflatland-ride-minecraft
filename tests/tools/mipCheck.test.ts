@@ -72,9 +72,8 @@ assert m.swatch_mip_error(chain, (4, 0, 5, 5), 1) == 0`);
 // Largest per-channel drift allowed between a flat swatch and its mip texel.
 const MIP_TOLERANCE = 8;
 
-// requiredThrough is the deepest mip level that must be within tolerance (levels 0-2 for both; camper level 3 still blends neighbouring cells).
+// The third mip level blends neighbouring camper cells.
 it.each([
-  { vehicle: "suv", atlas: "suv_atlas", requiredThrough: 2, failures: [] },
   {
     vehicle: "camper",
     atlas: "camper_kit",
@@ -99,3 +98,22 @@ print(json.dumps([max(m.swatch_mip_error(chain, rect, level) for rect in rects.v
     ).toEqual(failures);
   },
 );
+
+it("keeps each packed SUV swatch within the mip tolerance through level two", async () => {
+  const errors: number[] = JSON.parse(
+    await run(`import json
+suv = load_tool('gen_suv')
+model = suv.build()
+errors = []
+for stem, layout in [('suv_fixed', model.fixed.layout), ('suv_lit', model.lit.layout),
+                     *[(variant.name, model.paint.layout) for variant in model.paint_variants]]:
+    cell = suv.SWATCH_CELL
+    rects = [(*layout.origin(region.name), cell, cell)
+             for region in layout.regions if region.name in suv.palette.NAMES]
+    chain = m.mip_chain(*m.read_texture(stem), 2)
+    errors.extend(m.swatch_mip_error(chain, rect, level) for rect in rects for level in range(3))
+print(json.dumps(errors))`),
+  );
+  expect(errors.length).toBeGreaterThan(0);
+  expect(Math.max(...errors)).toBeLessThanOrEqual(MIP_TOLERANCE);
+});
