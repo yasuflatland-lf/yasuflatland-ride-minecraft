@@ -25,6 +25,7 @@
 - Source: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md)
 - Source: [0218](../adr/0218-extend-the-wheel-axle-straight-out-in-flight.md)
 - Source: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md)
+- Excluded: [0265](../adr/0265-replace-the-suv-with-the-second-rubicon-model.md): proposed SUV model replacement; the flight axle and wheel folding here change with its implementation parts
 - Excluded: [0055](../adr/0055-kind-neutral-vehicle-core.md): kind-neutral architecture and file layout, covered by the architecture topic
 - Excluded: [0045](../adr/0045-submarine-preview.md): submarine README preview pose, covered by the model-and-previews topic
 - Excluded: [0075](../adr/0075-name-the-medium-step-after-the-medium.md): renaming the medium step, covered by the architecture topic; see Open issues for stale 0039 names
