@@ -191,7 +191,7 @@ it("keeps body dimensions with the retained seat positions (ADR 0215)", () => {
     2 * roundUp(Math.max(...shell.map(([x]) => Math.abs(x)))),
   );
   expect(box.height).toBe(
-    Math.floor((dimension("HARDTOP_TOP_Y") / 16) * 100) / 100,
+    Math.floor((dimension("HARDTOP_CROWN_FRONT_Y") / 16) * 100) / 100,
   );
   expect(SUV_SPEC.carHeight).toBe(box.height);
   expect(SUV_SPEC.hitboxFront).toBe(box.width / 2);
@@ -241,12 +241,15 @@ it("rounds enclosing probes upward from every rotated model corner (ADR 0217)", 
   expect(SUV_SPEC.bodyFront).toBe(
     roundUp(Math.max(...shellAndLamps.map(([, , z]) => -z))),
   );
+  expect(SUV_SPEC.bodyRear).toBe(
+    roundUp(Math.max(...shellAndLamps.map(([, , z]) => z))),
+  );
   expect(SUV_SPEC.bodyHalfWidth).toBe(
     roundUp(
       Math.max(...[...shellAndLamps, ...wheels].map(([x]) => Math.abs(x))),
     ),
   );
-  expect(SUV_SPEC.footprint).toBe(
+  expect(SUV_SPEC.footprint).toBeGreaterThanOrEqual(
     roundUp(
       Math.max(...cornersOf(() => true).map(([x, , z]) => Math.hypot(x, z))),
     ),

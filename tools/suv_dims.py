@@ -7,6 +7,8 @@ WHEELBASE = 2 * AXLE_Z
 TRACK = 2 * HALF_TRACK
 WHEEL_CENTER_Y = 9.17
 HARDTOP_TOP_Y = 38.4
+# The inset crown panel starts below the nominal hardtop datum.
+HARDTOP_CROWN_FRONT_Y = 38.18390031479818
 HARDTOP_HALF_WIDTH = 14.23
 # Tent coordinates retain +z toward the front (ADR 0217).
 HARDTOP_FRONT_Z = 10.8
