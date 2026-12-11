@@ -7,6 +7,7 @@ from tool_loader import load_tool
 
 suv_snapshot = load_tool("suv_snapshot")
 cube_tilt = load_tool("cube_tilt")
+dims = load_tool("suv_dims")
 Snapshot = suv_snapshot.Snapshot
 SnapshotCube = suv_snapshot.SnapshotCube
 
@@ -76,7 +77,6 @@ def description(bones: Mapping[str, list[SnapshotCube]]) -> dict:
 
 def wheel_offsets(snapshot: Snapshot) -> dict[str, dict[str, list[float]]]:
     """Size the flight and submarine offsets for the frozen geometry (ADR 0214, 0218)."""
-    dims = load_tool("suv_dims")
     bones = assign(snapshot)
     centers = pivots(snapshot)
     lo, hi = cube_tilt.bounds(

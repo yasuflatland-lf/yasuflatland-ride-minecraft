@@ -70,6 +70,11 @@ function clip<T>(name: string): Record<string, T> {
   return bones as Record<string, T>;
 }
 
+const halfWidthOf = (body: ReturnType<typeof bodyBoxes>) =>
+  Math.max(
+    ...body.map(({ bounds }) => Math.max(-bounds.min[0], bounds.max[0])),
+  );
+
 const gamePoint = ([x, y, z]: Triple): Triple => [-x || 0, y, z];
 
 it("assigns every frozen cube to the recorded bone", () => {
@@ -173,9 +178,7 @@ it("bounds the rotated snapshot cubes in blocks", () => {
 it("clears the snapshot body during deployment and with every folded wheel spinning", () => {
   const { bones, offsets } = snapshot;
   const body = bodyBoxes(bones);
-  const halfWidth = Math.max(
-    ...body.map(({ bounds }) => Math.max(-bounds.min[0], bounds.max[0])),
-  );
+  const halfWidth = halfWidthOf(body);
   expect(halfWidth).toBeCloseTo(22.941992, 6);
   for (const name of wheels) {
     const wheel = bones.find((bone) => bone.name === name);
@@ -213,9 +216,7 @@ it("clears the snapshot body during deployment and with every folded wheel spinn
 it("clears the snapshot overfenders when turning the rear wheels for submarine mode", () => {
   const { bones, offsets } = snapshot;
   const body = bodyBoxes(bones);
-  const halfWidth = Math.max(
-    ...body.map(({ bounds }) => Math.max(-bounds.min[0], bounds.max[0])),
-  );
+  const halfWidth = halfWidthOf(body);
   for (const name of ["wheel_rl", "wheel_rr"]) {
     const wheel = bones.find((bone) => bone.name === name);
     const dive = clip<Keyframes>("dive")[name];
