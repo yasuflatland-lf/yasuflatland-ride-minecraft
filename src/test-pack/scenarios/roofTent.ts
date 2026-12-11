@@ -4,6 +4,7 @@ import { entranceWorld } from "../../domain/camp/roofTent/access";
 import { PAINTS } from "../../domain/shared/paint";
 import type { RoofTentMount } from "../../domain/shared/roofTent";
 import { CAMPER_PROFILE } from "../../domain/vehicle/kinds/camper/profile";
+import { SUV_BODY } from "../../domain/vehicle/kinds/suv/body";
 import { SUV_PROFILE } from "../../domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../domain/vehicle/kinds/suv/spec";
 import {
@@ -109,11 +110,8 @@ async function hosted(a: Arena, camper: boolean): Promise<Outcome> {
         leftOverhang =
           mount.anchor.x + shellHalf > SUV_SPEC.bodyHalfWidth + 0.05;
         rightInset =
-          Math.abs(
-            mount.anchor.x -
-              shellHalf +
-              SUV_PACK_CONTRACT.roofTentHardtopHalfWidth,
-          ) < 0.05;
+          Math.abs(mount.anchor.x - shellHalf + SUV_BODY.hardtopHalfWidth) <
+          0.05;
         const foot = entranceWorld(mount, {
           location: host.location,
           yaw: host.getRotation().y,
@@ -127,7 +125,11 @@ async function hosted(a: Arena, camper: boolean): Promise<Outcome> {
     const valid = mount !== undefined && contract(tent, mount);
     await send(TEST_ROOF_TENT_PLACE_EVENT, host.id);
     const refused = tents(a).length === 1 && tents(a)[0]?.id === tent.id;
-    cow = summonCow(a, SPOT.x + 6, SPOT.z);
+    cow = summonCow(
+      a,
+      SPOT.x + Math.ceil(SUV_SPEC.roofTentEntranceX) + 2,
+      SPOT.z,
+    );
     if (!cow) return { pass: false, detail: "cow not summoned" };
     cow.addEffect("slowness", 200, { amplifier: 255, showParticles: false });
     let seated: boolean;
