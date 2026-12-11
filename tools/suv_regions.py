@@ -1,4 +1,9 @@
-"""Build render passes from the frozen SUV's swatches and painted regions."""
+"""Build render passes from the frozen SUV's swatches and painted regions.
+
+Baked alpha is texel alpha times opacity, with alpha_test and transparent left
+to the material wiring. Glass opacity 0.32 gives alpha 82 on an opaque texel,
+which an alpha-tested material would discard, so the glass wiring must blend.
+"""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -23,12 +28,15 @@ Image = region_atlas.AtlasImage
 
 TEXELS_PER_PIXEL = 4
 SPIKE_PAINT = 0x7F97A6
+# Tinted near-white body panel grain rounds within 2 of paint. A distance of 4 or more is a different shade.
+DYE_TOLERANCE = 2
 
 _DYE_RGB = SPIKE_PAINT.to_bytes(3, "big")
+_DYE_RED, _DYE_GREEN, _DYE_BLUE = _DYE_RGB
 _LAMP_BONES = {"headlights", "tail_lights"}
-# The spike-to-game X reflection exchanges the two X-facing sides.
+# The X reflection and Bedrock's east-on-minimum-X convention cancel (ADR 0259).
 _FACE_AXES = {
-    "px": ("west", 2, 1), "nx": ("east", 2, 1),
+    "px": ("east", 2, 1), "nx": ("west", 2, 1),
     "py": ("up", 0, 2), "ny": ("down", 0, 2),
     "pz": ("south", 0, 1), "nz": ("north", 0, 1),
 }
@@ -64,8 +72,44 @@ def swatch_of(face: SnapshotFace) -> Swatch:
     return Swatch(face.color, face.roughness, face.metalness, face.emissive)
 
 
+def _srgb_to_linear(value):
+    return value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4
+
+
+def _linear_to_srgb(value):
+    return 12.92 * value if value <= 0.0031308 else 1.055 * value ** (1 / 2.4) - 0.055
+
+
+_LINEAR = tuple(_srgb_to_linear(value / 255) for value in range(256))
+
+
+@cache
+def _tint_table(channel):
+    return bytes(round(255 * _linear_to_srgb(value * _LINEAR[channel])) for value in _LINEAR)
+
+
+@cache
+def _opacity_table(opacity):
+    return bytes(round(value * opacity) for value in range(256))
+
+
+def _tint(image, color, opacity):
+    if color == 0xFFFFFF and opacity == 1:
+        return image
+    tables = (*map(_tint_table, color.to_bytes(3, "big")), _opacity_table(opacity))
+    pixels = bytearray(len(image.pixels))
+    for i, table in enumerate(tables):
+        pixels[i::4] = image.pixels[i::4].translate(table)
+    return Image(image.width, image.height, bytes(pixels))
+
+
 def _is_dye(pixels, start):
-    return bool(pixels[start + 3]) and pixels[start:start + 3] == _DYE_RGB
+    return (
+        pixels[start + 3] > 0
+        and abs(pixels[start] - _DYE_RED) <= DYE_TOLERANCE
+        and abs(pixels[start + 1] - _DYE_GREEN) <= DYE_TOLERANCE
+        and abs(pixels[start + 2] - _DYE_BLUE) <= DYE_TOLERANCE
+    )
 
 
 def _target_size(image, face_size_px):
@@ -129,7 +173,7 @@ class _PassPlan(NamedTuple):
         self.faces[index, side] = name
 
     def paint_pixels(self, packed, dye):
-        """Build one dye variant from the paint mask's exact source colour."""
+        """Build one dye variant from the paint mask's source colour range."""
         if self.material != _Material.PAINT:
             raise ValueError("Dye variants require a paint pass")
         rgb = bytes(dye.body)
@@ -166,7 +210,8 @@ def _split_dye(image):
     paint = bytearray(len(fixed))
     for start in range(0, len(fixed), 4):
         if _is_dye(fixed, start):
-            paint[start:start + 4] = fixed[start:start + 4]
+            # Dye variants overwrite the paint RGB, so near-dye grain is flattened here to let identical masks share a rectangle.
+            paint[start:start + 4] = _DYE_RGB + fixed[start + 3:start + 4]
             fixed[start:start + 4] = b"\0" * 4
     layers = ((_Material.FIXED, fixed), (_Material.PAINT, paint))
     visible = {material: Image(image.width, image.height, bytes(pixels))
@@ -176,16 +221,21 @@ def _split_dye(image):
 
 def plan(cubes: Sequence[SnapshotCube]) -> RegionPlan:
     passes = {material: _PassPlan(material, {}, {}) for material in _Material}
+    region_opacities = {}
 
     @cache
-    def image_layers(map_id, lit):
+    def raw_image(map_id):
         path = snapshot.TEMPLATE_DIR / "regions" / f"{map_id}.png"
-        image = Image(*read_png_bytes(path))
+        return Image(*read_png_bytes(path))
+
+    @cache
+    def image_layers(map_id, color, opacity, lit):
+        image = _tint(raw_image(map_id), color, opacity)
         return {_Material.LIT: image} if lit else _split_dye(image)
 
     @cache
-    def resized(map_id, material, size):
-        image = image_layers(map_id, material == _Material.LIT)[material]
+    def resized(map_id, color, opacity, material, size):
+        image = image_layers(map_id, color, opacity, material == _Material.LIT)[material]
         return _box_filter(image, size)
 
     for index, cube in enumerate(cubes):
@@ -203,10 +253,15 @@ def plan(cubes: Sequence[SnapshotCube]) -> RegionPlan:
                 passes[material].add(index, side, f"{swatch.name}_{rgba[3]}",
                                      Image(1, 1, rgba), swatch.mer)
                 continue
-            for material, image in image_layers(face.map, lit).items():
+            for material, image in image_layers(face.map, face.color, face.opacity, lit).items():
                 size = _target_size(image, (cube.size[u_axis], cube.size[v_axis]))
-                name = f"region_{face.map}_{size[0]}x{size[1]}_{swatch.name}"
-                passes[material].add(index, side, name, resized(face.map, material, size), swatch.mer)
+                opacity_byte = round(face.opacity * 255)
+                name = f"region_{face.map}_{size[0]}x{size[1]}_{swatch.name}_{opacity_byte}"
+                # The same opacity byte can round partial source alpha differently.
+                if region_opacities.setdefault(name, face.opacity) != face.opacity:
+                    name = f"{name}_{face.opacity}"
+                result = resized(face.map, face.color, face.opacity, material, size)
+                passes[material].add(index, side, name, result, swatch.mer)
     return RegionPlan(*(passes[material] for material in _Material))
 
 
