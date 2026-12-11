@@ -1,10 +1,10 @@
-import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 import { type Bone, turnedCorners } from "../support/geometry";
 import { startPythonWorker } from "../support/pythonWorker";
+import { loadSuvBones } from "../support/suvModel";
 
 const python = startPythonWorker();
 afterAll(() => python.close());
@@ -39,14 +39,9 @@ const run = async (cubes: Cubes): Promise<Result> => {
   return JSON.parse(await python.run(script, JSON.stringify(cubes)));
 };
 
-const model = JSON.parse(
-  readFileSync(
-    "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
-    "utf8",
-  ),
-) as { "minecraft:geometry": [{ bones: { name: string; cubes?: Cube[] }[] }] };
+const suvBones = loadSuvBones();
 const generated: Cubes = Object.fromEntries(
-  model["minecraft:geometry"][0].bones.map((b) => [b.name, b.cubes ?? []]),
+  suvBones.map((b) => [b.name, b.cubes ?? []]),
 );
 const keys = [
   "wheelbase",
@@ -244,7 +239,7 @@ describe("SUV proportions", () => {
   }
 
   it("keeps the body shell inside game probes and the complete model inside its footprint", () => {
-    const bones = model["minecraft:geometry"][0].bones as Bone[];
+    const bones = suvBones;
     const cornersOf = (keep: (name: string) => boolean) =>
       bones
         .filter((bone) => keep(bone.name))

@@ -4,20 +4,16 @@ import { SUV_PROFILE } from "../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 import { type Bone as GeometryBone, turnedCorners } from "../support/geometry";
 import { constant, dimension } from "../support/suvDimensions";
+import { loadSuvBones } from "../support/suvModel";
 
 type Vec = [number, number, number];
 type Bone = { name: string; pivot: Vec; locators?: Record<string, Vec> };
 type Position = Vec | Record<string, Vec>;
 
-const model = JSON.parse(
-  readFileSync(
-    "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
-    "utf8",
-  ),
-) as { "minecraft:geometry": [{ bones: Bone[] }] };
+const bones = loadSuvBones();
 const roundUp = (value: number): number => Math.ceil(value * 100) / 100;
 const cornersOf = (accept: (name: string) => boolean): Vec[] =>
-  (model["minecraft:geometry"][0].bones as GeometryBone[])
+  bones
     .filter((bone) => accept(bone.name))
     .flatMap((bone) =>
       (bone.cubes ?? []).flatMap((cube) =>
@@ -27,9 +23,7 @@ const cornersOf = (accept: (name: string) => boolean): Vec[] =>
       ),
     );
 const bone = (name: string): Bone => {
-  const found = model["minecraft:geometry"][0].bones.find(
-    (b) => b.name === name,
-  );
+  const found = bones.find((b) => b.name === name) as Bone | undefined;
   if (!found) throw new Error(`Missing bone ${name}`);
   return found;
 };

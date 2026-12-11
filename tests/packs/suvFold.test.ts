@@ -7,13 +7,9 @@ import {
   turnedCorners,
 } from "../support/geometry";
 import { dimension } from "../support/suvDimensions";
+import { loadSuvBones } from "../support/suvModel";
 
-const bones = JSON.parse(
-  readFileSync(
-    "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
-    "utf8",
-  ),
-)["minecraft:geometry"][0].bones as Bone[];
+const bones = loadSuvBones();
 type Channels = { rotation?: Triple; position?: Triple; scale?: Triple };
 type Keyframes = {
   rotation: Record<string, Triple>;
