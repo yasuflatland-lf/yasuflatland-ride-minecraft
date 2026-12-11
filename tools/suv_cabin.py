@@ -9,7 +9,6 @@ suv_cubes = load_tool("suv_cubes")
 box = suv_cubes.box
 
 
-ASSEMBLIES = {"arc": 30}
 HUB_RADIUS = 1.0
 HUB_SEGMENTS = 16
 HUB_FRONT = WHEEL_Z - 0.65
