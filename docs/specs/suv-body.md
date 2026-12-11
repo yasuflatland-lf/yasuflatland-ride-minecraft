@@ -149,11 +149,11 @@
 ### Render passes
 
 - Applies to: SUV model export, texture bindings and previews.
-- Rule: The fixed pass binds one colour atlas with MER and height companions. The paint pass binds sixteen dyed atlases and uniform MER [0, 0, 90]. The lit pass replaces the unlit lamp layers when the headlights are on. The fixed pass also carries the hover discs, which have a separate material and follow the gear visibility. The committed previews render the shipped passes.
+- Rule: The fixed pass binds one colour atlas with MER and height companions. The paint pass binds sixteen dyed atlases and uniform MER [0, 0, 90]. The lit pass replaces the unlit lamp layers when the headlights are on. The fixed pass also carries the hover discs, which have a separate material and follow the gear visibility. The committed previews render the shipped passes. The fixed and paint atlases are binary: after packing and before dyeing, `binarize_alpha` turns every texel with alpha 128 or more into alpha 255 and every other partial-alpha texel into clear black (RGB 0), so all sixteen dyes are binary too. The reason is that the discard threshold of `entity_alphatest` is undocumented and a device screenshot (iPad, side view) showed faint decals drawn as roughly 2 px black blotches on the doors, B-pillar area and front fender top. Texels sampled by the glass bones (`rear_glass`, `windows_sealed`, `window_door_*`, drawn with `entity_alphablend`, whose partial alpha is tint) and the `glow_*` bones (`entity_emissive_alpha`) keep their alpha; the lit pass is unchanged because `entity_emissive` reads alpha as emissiveness. Faces and cubes whose texels all became clear are still exported; deleting them is a separate change. The preview renderer skips only alpha 0 for the SUV, so it drew the faint decals before this change and matches a 128 cut after it.
 - Agreement: Accepted
 - Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) and [0252](../adr/0252-budget-client-entity-texture-memory.md).
 - Implementation: `tools/gen_suv.py`, `tools/suv_regions.py`, and `tools/render_preview.py`.
-- Verification: `tests/tools/suvPasses.test.ts`, `tests/tools/suvRegions.test.ts`, `tests/packs/textureMemory.test.ts`, and `pnpm model:check`.
+- Verification: `tests/tools/suvPasses.test.ts`, `tests/tools/suvRegions.test.ts`, `tests/tools/suvBinaryAlpha.test.ts`, `tests/packs/textureMemory.test.ts`, and `pnpm model:check`. Not verified: the device result of binary alpha on the dev BDS (the owner confirms that the blotches are gone), and the Vibrant Visuals path.
 
 ## Open issues
 

@@ -44,6 +44,8 @@ FIXED_DENSITY = 1.25
 PAINT_DENSITY = 0.5
 DECODED_TEXTURE_LIMIT = 735_744
 BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
+# The glow bones use entity_emissive_alpha, which reads alpha as emissiveness.
+NOT_ALPHA_TESTED_BONES = (*BLENDED_BONES, "glow_*")
 # ADR 0167: the frozen Rubicon exterior carries compound rotations. They are registered per pass with
 # pinned counts, so a cube that a patch or the reducer turns about a second axis fails generation.
 ASSEMBLIES = {
@@ -230,6 +232,7 @@ def _build_assets():
     geometry, indices, plan, retained, offsets = _exterior_model(exterior, reduced)
     fixed, paint, lit = (regions.pack_geometry(p, geometry, indices, RULES, align_swatches=True)
                          for p in (plan.fixed, plan.paint, plan.lit))
+    fixed, paint = (regions.binarize_alpha(p, NOT_ALPHA_TESTED_BONES) for p in (fixed, paint))
     for render_pass, assembly in ((fixed, "exterior_fixed"), (paint, "exterior_paint"), (lit, None)):
         _assert_axes(render_pass, assembly)
     fixed_mer = plan.fixed.mer_pixels(fixed)

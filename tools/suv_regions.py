@@ -3,6 +3,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
+from fnmatch import fnmatchcase
 from functools import cache
 from pathlib import Path
 from typing import NamedTuple
@@ -284,6 +285,37 @@ def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=
                     name += "_lit"
                 passes[material].add(index, side, name, sample, finish)
     return RegionPlan(*(passes[material] for material in _Material), tuple(lenses))
+
+
+def binarize_alpha(packed: atlas_passes.AtlasPass, exempt_bones: Sequence[str]) -> atlas_passes.AtlasPass:
+    """Cut an alpha-tested atlas at CLEAR_ALPHA: alpha >= 128 becomes 255 and the rest becomes clear black.
+
+    The engine's discard threshold for entity_alphatest is not documented, and a device screenshot showed
+    faint panel-line decals (alpha 1 to 127 after the box filter) drawn as opaque black blotches. A binary
+    atlas draws the same faces on any threshold. Texels sampled by a face of an exempt bone, whose material
+    reads alpha as tint or emissiveness, keep their alpha; sharing one with an alpha-tested face is an error.
+    """
+    if packed.geometry is None:
+        return packed
+    width = packed.layout.size[0]
+    sampled = {True: set(), False: set()}
+    for bone in packed.geometry["minecraft:geometry"][0]["bones"]:
+        exempt = any(fnmatchcase(bone["name"], pattern) for pattern in exempt_bones)
+        for cube in bone.get("cubes", ()):
+            for face in cube["uv"].values():
+                rect = region_atlas.UvRect.of(face).texels()
+                sampled[exempt].update((x, y) for y in range(rect.y0, rect.y1) for x in range(rect.x0, rect.x1))
+    if shared := sampled[True] & sampled[False]:
+        raise ValueError(f"{len(shared)} texels are sampled by both an exempt and an alpha-tested face")
+    pixels = bytearray(packed.pixels)
+    for start in range(0, len(pixels), 4):
+        if divmod(start // 4, width)[::-1] in sampled[True]:
+            continue
+        if pixels[start + 3] >= CLEAR_ALPHA:
+            pixels[start + 3] = 255
+        elif pixels[start + 3]:
+            pixels[start:start + 4] = bytes(4)
+    return packed._replace(pixels=bytes(pixels))
 
 
 def build_atlases(plan: _PassPlan, cubes: Sequence[SnapshotCube],
