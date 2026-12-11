@@ -21,6 +21,7 @@ geo_doc = load_tool("geo_doc")
 texture_io = load_tool("texture_io")
 tent = load_tool("gen_tent")
 cube_tilt = load_tool("cube_tilt")
+suv_dims = load_tool("suv_dims")
 # Share the ground tent's swatches and paint order, including fixed bedding colors.
 box = tent.box
 FLY_PAINTS = {**tent.FLY_PAINTS, "khaki": (86, 94, 64)}
@@ -164,7 +165,7 @@ SUV_DIMS = Dims(
     half_width=SUV_SHELL_HALF_WIDTH,
     # Rotation puts the former 32-pixel width along z, enlarged by 1.2.
     half_depth=1.2 * 32 / 2,
-    shell_lift=5, host_roof_height=26.1 * 1.45,
+    shell_lift=5, host_roof_height=suv_dims.ROOF_TENT_HOST_HEIGHT,
     mount_bar_width=2, mount_bar_drop=3.5, mount_foot_drop=5,
     # Only the outer bar moves inward to fit the CAB-based hardtop support (ADR 0217).
     mount_bar_x=(-26, -7),

@@ -16,6 +16,7 @@ SIZE_SCALE = 1.45
 # model's 26.1 px, so the roof tent, the roof margin above the collision box and the placement
 # clearance keep their meaning. The tyre diameter D follows from it.
 ROOF_TOP = 26.1
+ROOF_TENT_HOST_HEIGHT = ROOF_TOP * SIZE_SCALE
 ROOF_TOP_D = 2.064
 D = ROOF_TOP / ROOF_TOP_D
 
