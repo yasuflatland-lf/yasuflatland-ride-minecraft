@@ -1,16 +1,9 @@
 import { ticks } from "../../../shared/ticks";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
+import { envelopeOf, SUV_BODY } from "./body";
 
-const HITBOX_FRONT = 1.34;
-
-// The tent owns its platform size; changing the vehicle must not resize it.
-const ROOF_TENT_SHELL_HALF_WIDTH = 1.968;
-// Conservative support inside the hardtop's CAB-based flat slab (ADR 0217).
-const HARDTOP_HALF_WIDTH = (0.7 * (26.1 / 2.064) * 1.45) / 16;
-const ROOF_TENT_ANCHOR_X = ROOF_TENT_SHELL_HALF_WIDTH - HARDTOP_HALF_WIDTH;
-const ROOF_TENT_ANCHOR_Z =
-  ((17.2 - ((1.16 + 3.44) / 2) * (26.1 / 2.064)) * 1.45) / 16;
+const ENVELOPE = envelopeOf(SUV_BODY);
 
 // The SUV's own tuning values (ADR 0055). See docs/adr/0002-0008 for the rationale.
 export const SUV_SPEC = Object.freeze({
@@ -28,24 +21,20 @@ export const SUV_SPEC = Object.freeze({
   handbrakeGrip: 0.04,
   creepSpeed: 0.12, // Below SPEC.ramMinSpeed, so creeping never rams (ADR 0006)
   // Steps (ADR 0004)
-  hitboxFront: HITBOX_FRONT,
+  hitboxFront: ENVELOPE.hitboxFront,
   stepLaneOffset: 0.8,
-  carHeight: 2.36,
+  carHeight: ENVELOPE.carHeight,
   // Collisions (ADR 0006)
-  bodyFront: 2.68, // encloses the shell and lamps (ADR 0217)
-  bodyHalfWidth: 1.43, // includes protruding wheel hubs in body and ram probes (ADR 0217)
-  footprint: 3.18, // encloses all rotated corners, including folded hover glow and the extended axle (ADRs 0217, 0218)
-  // ROOF_TOP scaled by SIZE_SCALE in tools/suv_dims.py, above the collision box.
-  roofTentRoofHeight: (26.1 * 1.45) / 16,
-  // Align the platform right edge with the hardtop; the left overhang clears the ladder.
-  roofTentAnchorX: ROOF_TENT_ANCHOR_X,
-  roofTentAnchorZ: ROOF_TENT_ANCHOR_Z, // Center the platform on the hardtop span.
+  bodyFront: ENVELOPE.bodyFront,
+  bodyHalfWidth: ENVELOPE.bodyHalfWidth,
+  footprint: ENVELOPE.footprint,
+  roofTentRoofHeight: ENVELOPE.roofTentRoofHeight,
+  roofTentAnchorX: ENVELOPE.roofTentAnchorX,
+  roofTentAnchorZ: ENVELOPE.roofTentAnchorZ,
   roofTentShell: "raised",
   roofTentLadder: true,
-  // Profile x points left; match the model foot's pivot offset and outward run.
-  roofTentEntranceX:
-    ROOF_TENT_ANCHOR_X + ROOF_TENT_SHELL_HALF_WIDTH + (0.5 + 7.3) / 16,
-  roofTentEntranceZ: ROOF_TENT_ANCHOR_Z - 6 / 16,
+  roofTentEntranceX: ENVELOPE.roofTentEntranceX,
+  roofTentEntranceZ: ENVELOPE.roofTentEntranceZ,
   // Headlights (ADR 0020)
   headlightReach: Object.freeze([4, 9, 15, 21, 27] as const), // blocks ahead of the vehicle's center, one light block each; 6 apart, the road surface between them stays at level 9 or brighter (ADR 0024)
   // Flight (ADR 0021)
@@ -64,7 +53,7 @@ export const SUV_SPEC = Object.freeze({
   // in-game test measured it (0.833 horizontal, 0.836 vertical).
   waterDrag: 0.83,
   waterVerticalDrag: 0.84,
-  floatDraft: 1.77, // preserves the three-quarter-height float line (ADR 0217).
+  floatDraft: ENVELOPE.floatDraft,
   // A floating submarine's feet sit fractionally into a shore step, so the
   // step top can be less than the half block above the feet where stepUp.ts
   // probes. Lowering the probe by this much starts it at the feet.
@@ -77,7 +66,7 @@ export const SUV_SPEC = Object.freeze({
   // Landing gear (ADR 0033). Unfolding takes 1 s (ADR 0022), 3 blocks of
   // landing at landingSink, so the wheels come down a block above that.
   gearDownHeight: 4, // blocks of air below the vehicle within which landing unfolds the wheels
-  gearProbeOffset: HITBOX_FRONT * (1 - 0.1 / 0.9), // keeps the probes inside the collision box (ADR 0217)
+  gearProbeOffset: ENVELOPE.gearProbeOffset,
   bankSink: 0.03, // blocks/tick of altitude lost at full bank
 } as const);
 
