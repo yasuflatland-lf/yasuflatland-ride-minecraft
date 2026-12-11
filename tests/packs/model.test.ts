@@ -13,25 +13,6 @@ afterAll(() => python.close());
 
 type Vec3 = [number, number, number];
 
-const dimensions = JSON.parse(
-  await python.run(
-    [
-      "import json, sys",
-      "sys.path.insert(0, 'tools')",
-      "from tool_loader import load_tool",
-      "d = load_tool('suv_interior_dims')",
-      "print(json.dumps({k: v for k, v in vars(d).items() if k.isupper() and isinstance(v, (int, float))}))",
-    ].join("\n"),
-  ),
-) as {
-  HOOD_TOP_Y: number;
-  FLOOR_Y: number;
-  DASH_FACE_Z: number;
-  INTERIOR_SHIFT_Z: number;
-  HOOD_REAR_Z: number;
-};
-const interiorPixels = (value: number) => Number((value * 1.45).toFixed(12));
-
 interface Cube {
   uv?: Record<string, { uv: [number, number] }>;
   origin: Vec3;
@@ -48,21 +29,24 @@ interface Bone {
   locators?: Record<string, Vec3>;
 }
 
-const retained = JSON.parse(
+const cabin = JSON.parse(
   await python.run(`
 import json, sys
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
-g = load_tool('gen_suv')
-source = g.snapshot.load()
-pivots = g.bones.pivots(source)
-assigned = g.bones.assign(source)
-wheel_bounds = {name: g.cube_tilt.bounds(map(g.snapshot.to_game_cube, assigned[name]))
-                for name in g.bones.WHEELS}
-parts = g._retained_parts(pivots, g.bones.wheel_offsets(source), wheel_bounds)
-print(json.dumps(parts.geometry["bones"][0]["cubes"]))
+fit = load_tool('suv_seat_fit')
+source = fit.fit(fit.snapshot.load())
+interior = fit.snapshot.select(source, group='root/body/interior')
+def shapes(cubes):
+    return [fit.snapshot.to_game_cube(c) for c in cubes]
+print(json.dumps(dict(
+    dashboard=shapes(fit.dashboard(source, (0.74 + 1.62 - 0.4) * 16)),
+    seats=shapes(c for c in interior if fit.seat_drop(c.index)),
+    steering=shapes(c for c in interior if 4392 <= c.index <= 4418),
+    pivots=[fit.snapshot.to_game_point(source.pivots[f'seat_{i}']) for i in range(4)],
+)))
 `),
-) as Cube[];
+) as { dashboard: Cube[]; seats: Cube[]; steering: Cube[]; pivots: Vec3[] };
 
 const readGeometry = (stem: string) =>
   JSON.parse(
@@ -77,7 +61,6 @@ const readGeometry = (stem: string) =>
 const geometry = readGeometry("suv");
 const shapeOf = ({ origin, size, pivot, rotation }: Cube): string =>
   JSON.stringify([origin, size, pivot, rotation]);
-const authored = new Map(retained.map((cube) => [shapeOf(cube), cube]));
 const paint = new Map(
   readGeometry("suv_paint").bones.map((bone) => [bone.name, bone]),
 );
@@ -93,9 +76,7 @@ const bones = new Map(
       bone.name,
       {
         ...bone,
-        cubes: [...members.values()].map((cube) =>
-          bone.name === "body" ? (authored.get(shapeOf(cube)) ?? cube) : cube,
-        ),
+        cubes: [...members.values()],
       },
     ];
   }),
@@ -226,7 +207,11 @@ it("keeps every seated player's head beneath the SUV roof and behind the raked w
   const roof = cabinRoof();
   const shell = [...bones.values()].filter(
     ({ name }) =>
-      name === "body" || name === "windows_sealed" || name.startsWith("door_"),
+      name === "body" ||
+      name === "rear_glass" ||
+      name === "windows_sealed" ||
+      name.startsWith("window_door_") ||
+      name.startsWith("door_"),
   );
   const obstructions = shell.flatMap((bone) =>
     (bone.cubes ?? []).map((cube) => turnedCorners(bone, cube)),
@@ -248,23 +233,13 @@ it("keeps every seated player's head beneath the SUV roof and behind the raked w
   }
 });
 
-// The dashboard, gauges and their fittings use the fixed painted blocks of the atlas, below the
-// swatch rows; the hull's own parts use plain swatches.
-const isPaintedInterior = (cube: Cube) =>
-  authored.has(shapeOf(cube)) &&
-  Object.values(cube.uv ?? {}).some(({ uv: [, v] }) => v >= 168);
-
-const cabinParts = JSON.parse(
-  await python.run(`
-import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-g = load_tool('gen_suv')
-dashboard = g.dash.dash_slab_cubes() + g.dash.dash_fittings_cubes() + g.gauges.gauge_cluster_cubes()
-g.export.fit_interior([{"pivot": [0, 0, 0], "cubes": dashboard}])
-print(json.dumps(dict(dashboard=dashboard, seatUvs=[g.suv_cubes.uv(name) for name in ("seat", "seat_pleat")])))
-`),
-) as { dashboard: Cube[]; seatUvs: Cube["uv"][] };
+const seatShapes = new Set(cabin.seats.map(shapeOf));
+function exportedBodyParts(source: Cube[]): Cube[] {
+  const shapes = new Set(source.map(shapeOf));
+  return (bones.get("body")?.cubes ?? []).filter((cube) =>
+    shapes.has(shapeOf(cube)),
+  );
+}
 
 function cabinRoof(): number {
   const body = bones.get("body");
@@ -295,12 +270,14 @@ it("keeps every rider's eye at least 5 entity pixels below the roof with an unob
   const roof = cabinRoof();
   if (!body || !windows) throw new Error("Missing cabin shell");
   const glassYs = turnedCorners(windows, glass).map((point) => point[1]);
-  const dashboard = cabinParts.dashboard.filter((expected) =>
-    body.cubes?.some((candidate) => shapeOf(candidate) === shapeOf(expected)),
-  );
-  expect(dashboard.length).toBeGreaterThanOrEqual(
-    cabinParts.dashboard.length - 1,
-  );
+  const dashboard = exportedBodyParts(cabin.dashboard);
+  expect(dashboard.length).toBeGreaterThan(20);
+  expect(dashboard).toHaveLength(cabin.dashboard.length);
+  const hood = (body.cubes ?? []).flatMap((cube) => {
+    const points = turnedCorners(body, cube);
+    return points.every(([, , z]) => z < -18) ? points.map(([, y]) => y) : [];
+  });
+  expect(hood.length).toBeGreaterThan(0);
   for (const {
     position: [, , seatZ],
   } of rideableSeats()) {
@@ -317,7 +294,7 @@ it("keeps every rider's eye at least 5 entity pixels below the roof with an unob
     expect(roof - eye).toBeGreaterThanOrEqual(5);
     expect(eye).toBeGreaterThan(Math.min(...glassYs));
     expect(eye).toBeLessThan(Math.max(...glassYs));
-    expect(eye).toBeGreaterThan(interiorPixels(dimensions.HOOD_TOP_Y));
+    expect(eye).toBeGreaterThan(Math.max(...hood));
     for (const cube of dashboard)
       expect(eye).toBeGreaterThan(
         Math.max(...turnedCorners(body, cube).map((point) => point[1])),
@@ -329,13 +306,7 @@ it("keeps every seated torso clear of the body and doors except seat upholstery"
   const shell = [...bones.values()].filter(
     (bone) => bone.name === "body" || bone.name.startsWith("door_"),
   );
-  const isSeat = (cube: Cube) =>
-    authored.has(shapeOf(cube)) &&
-    cabinParts.seatUvs.some((uv) =>
-      Object.entries(cube.uv ?? {}).every(
-        ([side, face]) => JSON.stringify(face) === JSON.stringify(uv?.[side]),
-      ),
-    );
+  const isSeat = (cube: Cube) => seatShapes.has(shapeOf(cube));
   expect(
     shell.flatMap((bone) => bone.cubes ?? []).filter(isSeat).length,
   ).toBeGreaterThan(40);
@@ -362,55 +333,14 @@ it("keeps every seated torso clear of the body and doors except seat upholstery"
 });
 
 describe("SUV model (ADR 0009)", () => {
-  it("keeps every gauge face, ring and hub on the cabin side of the dash slab", () => {
-    const body = bones.get("body");
-    if (!body) throw new Error("Missing SUV body");
-    const cubes = body.cubes ?? [];
-    const slabs = cubes.filter(
-      (c) =>
-        !c.rotation &&
-        c.size[0] > 20 &&
-        c.origin[1] === interiorPixels(13) &&
-        c.size[1] > 5 &&
-        c.size[2] < 2,
-    );
-    expect(slabs).toHaveLength(1);
-    const slab = slabs[0];
-    if (!slab) throw new Error("Missing dash slab");
-    // The retained dash is already in final game coordinates.
-    const rearFace = slab.origin[2] + slab.size[2];
-    const textured = cubes.filter((c) =>
-      Object.values(c.uv ?? {}).some(
-        ({ uv: [u, v] }) => u >= 320 && u < 448 && v >= 168 && v < 256,
-      ),
-    );
-    // The gauges block also contains steering leather; dial faces are unrotated.
-    const faces = textured.filter((c) => !c.rotation);
-    expect(faces).toHaveLength(3);
-    const centers = faces.map((c) => [
-      c.origin[0] + c.size[0] / 2,
-      c.origin[1] + c.size[1] / 2,
-    ]);
-    const nearCenter = (x: number, y: number) =>
-      centers.some(
-        ([cx, cy]) =>
-          Math.abs(x - (cx ?? 0)) < 1e-6 && Math.abs(y - (cy ?? 0)) < 1e-6,
-      );
-    // Ring pivots and hub centers share the faces' x/y centers, regardless of depth.
-    const rings = cubes.filter(
-      (c) => c.rotation && c.pivot && nearCenter(c.pivot[0], c.pivot[1]),
-    );
-    const hubs = cubes.filter(
-      (c) =>
-        !c.rotation &&
-        !faces.includes(c) &&
-        nearCenter(c.origin[0] + c.size[0] / 2, c.origin[1] + c.size[1] / 2),
-    );
-    expect(rings).toHaveLength(35);
-    expect(hubs).toHaveLength(3);
-    for (const cube of [...textured, ...rings, ...hubs]) {
-      const nearestZ = Math.min(...turnedCorners(body, cube).map((p) => p[2]));
-      expect(nearestZ, JSON.stringify(cube)).toBeGreaterThan(rearFace);
+  it("pins every seat bone to the snapshot pivot and lowered cushion", () => {
+    expect(rideableSeats()).toHaveLength(4);
+    for (const [index, [x, , z]] of cabin.pivots.entries()) {
+      expect(pivot(`seat_${index}`)).toEqual([x, 16.26, z]);
+      expect(bones.get(`seat_${index}`)?.cubes).toEqual([]);
+      const rider = rideableSeats()[index]?.position;
+      expect(rider).toEqual([x / 16, 0.74, -z / 16]);
+      expect((rider?.[1] ?? 0) * 16).toBe(11.84);
     }
   });
 
@@ -641,7 +571,7 @@ describe("SUV model (ADR 0009)", () => {
       );
       expect(glow[2], `glow_${w} z`).toBe(wheel[2]);
       expect(bones.get(`glow_${w}`)?.locators).toEqual({
-        [`hover_${w}`]: [glow[0], interiorPixels(-0.5), glow[2]],
+        [`hover_${w}`]: [glow[0], -dimension("GLOW_DROP"), glow[2]],
       });
     }
   });
@@ -652,12 +582,12 @@ describe("SUV model (ADR 0009)", () => {
       if (!bone) throw new Error(`Missing glow_${w}`);
       const center = pivot(bone.name);
       const cubes = bone.cubes ?? [];
-      const radius = interiorPixels(5);
+      const radius = dimension("GLOW_RADIUS");
       expect(cubes).toHaveLength(16);
       for (const cube of cubes) {
         expect(cube.pivot).toEqual(center);
-        expect(cube.origin[1]).toBe(interiorPixels(-0.5));
-        expect(cube.size[1]).toBe(interiorPixels(0.5));
+        expect(cube.origin[1]).toBe(-dimension("GLOW_DROP"));
+        expect(cube.size[1]).toBe(dimension("GLOW_DROP"));
         expect(cube.rotation?.[0]).toBe(0);
         expect(cube.rotation?.[2]).toBe(0);
         for (const point of turnedCorners(bone, cube)) {
@@ -759,65 +689,19 @@ describe("SUV model (ADR 0009)", () => {
       const body = bones.get("body");
       if (!windshield || !sealed || !body) throw new Error("Missing cabin");
       const glass = turnedCorners(sealed, windshield);
-      const fittings = (body.cubes ?? [])
-        .filter(isPaintedInterior)
-        .map((c) => turnedCorners(body, c))
-        .filter((corners) =>
-          corners.every(
-            ([x, y, z]) =>
-              Math.abs(x) < interiorPixels(12) &&
-              y >= interiorPixels(13) &&
-              y <= interiorPixels(22) &&
-              z > -interiorPixels(8) &&
-              z < 0,
-          ),
-        );
+      const fittings = exportedBodyParts(cabin.dashboard).map((c) =>
+        turnedCorners(body, c),
+      );
       expect(fittings.length).toBeGreaterThan(20);
       for (const fitting of fittings)
         expect(separated(glass, fitting)).toBe(true);
-    });
-
-    it("keeps all three floor levers clear of the dashboard", () => {
-      const body = bones.get("body");
-      if (!body) throw new Error("Missing cabin");
-      const levers = (body.cubes ?? []).filter(
-        (c) =>
-          c.pivot?.[1] === interiorPixels(dimensions.FLOOR_Y) &&
-          Math.abs(c.pivot[0]) <= interiorPixels(1.1) &&
-          c.pivot[2] >= -interiorPixels(7.5 + dimensions.INTERIOR_SHIFT_Z) &&
-          c.pivot[2] <= -interiorPixels(6.5 + dimensions.INTERIOR_SHIFT_Z) &&
-          c.rotation?.[1] === 0 &&
-          c.rotation[2] === 0 &&
-          (c.rotation[0] === -15 || c.rotation[0] === -22),
-      );
-      // Include the slab and fittings, from the grab handle to the cowl edge.
-      const dash = (body.cubes ?? [])
-        .filter(isPaintedInterior)
-        .map((c) => turnedCorners(body, c))
-        .filter((corners) =>
-          corners.every(
-            ([x, y, z]) =>
-              Math.abs(x) <= interiorPixels(12) &&
-              y >= interiorPixels(13) &&
-              y <= interiorPixels(19) &&
-              z >= -interiorPixels(dimensions.HOOD_REAR_Z) - 1e-8 &&
-              z <= -interiorPixels(dimensions.DASH_FACE_Z - 0.8) + 1e-8,
-          ),
-        );
-      expect(levers).toHaveLength(12);
-      expect(dash.length).toBeGreaterThan(0);
-      for (const lever of levers)
-        for (const fitting of dash)
-          expect(separated(turnedCorners(body, lever), fitting)).toBe(true);
     });
 
     it("keeps the whole steering wheel ahead of the seated driver's torso", () => {
       const body = bones.get("body");
       const driver = SUV_PROFILE.seats.positions[0];
       if (!body || !driver) throw new Error("Missing cabin");
-      const steering = (body.cubes ?? []).filter(
-        (c) => c.rotation && c.pivot?.[1] === interiorPixels(16.5),
-      );
+      const steering = exportedBodyParts(cabin.steering);
       expect(steering.length).toBeGreaterThan(16);
       // A player's torso is 4 px deep around the rider's position; the model's front is -z.
       const torsoFront = -driver.z * 16 - 2;

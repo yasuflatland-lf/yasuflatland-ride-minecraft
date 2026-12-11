@@ -9,10 +9,10 @@ export interface SuvSeatLayout {
 
 export const SUV_SEATS: SuvSeatLayout = Object.freeze({
   places: Object.freeze([
-    { x: -0.463, z: -0.089 },
-    { x: 0.463, z: -0.089 },
-    { x: -0.463, z: -0.974 },
-    { x: 0.463, z: -0.974 },
+    { x: -0.45625, z: 0.15 },
+    { x: 0.45625, z: 0.15 },
+    { x: -0.6125, z: -1.1125 },
+    { x: 0.6125, z: -1.1125 },
   ] as const),
 });
 

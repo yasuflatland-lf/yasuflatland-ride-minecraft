@@ -178,7 +178,7 @@ it("keeps hover and submarine animation offsets aligned with their assemblies", 
   }
 });
 
-it("keeps body dimensions with the retained seat positions (ADR 0215)", () => {
+it("keeps body dimensions with the snapshot seat positions (ADR 0215)", () => {
   const entity = JSON.parse(
     readFileSync("packs/yasu_ride_bp/entities/yasu_ride/suv.se.json", "utf8"),
   )["minecraft:entity"].components;
@@ -205,10 +205,10 @@ it("keeps body dimensions with the retained seat positions (ADR 0215)", () => {
       ({ position }: { position: Vec }) => position,
     ),
   ).toEqual([
-    [-0.463, 0.74, -0.089],
-    [0.463, 0.74, -0.089],
-    [-0.463, 0.74, -0.974],
-    [0.463, 0.74, -0.974],
+    [-0.45625, 0.74, 0.15],
+    [0.45625, 0.74, 0.15],
+    [-0.6125, 0.74, -1.1125],
+    [0.6125, 0.74, -1.1125],
   ]);
   const clearance = SUV_PROFILE.placement.clearance;
   expect(clearance).toEqual({ halfX: 1, halfZ: 1, height: 3 });

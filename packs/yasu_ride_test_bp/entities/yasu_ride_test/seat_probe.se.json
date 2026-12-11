@@ -20,17 +20,17 @@
         "interact_text": "action.interact.yasu_ride.drive",
         "seats": [
           {
-            "position": [-0.463, 0.74, -0.089],
+            "position": [-0.45625, 0.74, 0.15],
             "lock_rider_rotation": 90
           },
           {
-            "position": [0.463, 0.74, -0.089]
+            "position": [0.45625, 0.74, 0.15]
           },
           {
-            "position": [-0.463, 0.74, -0.974]
+            "position": [-0.6125, 0.74, -1.1125]
           },
           {
-            "position": [0.463, 0.74, -0.974]
+            "position": [0.6125, 0.74, -1.1125]
           }
         ]
       }

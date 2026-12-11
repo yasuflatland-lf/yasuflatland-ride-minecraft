@@ -16,6 +16,7 @@
 - Source: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md)
 - Source: [0219](../adr/0219-remove-the-suv-headlight-bezel-plate.md)
 - Source: [0264](../adr/0264-sports-boat-plate-model.md)
+- Excluded: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md): SUV interior fit, which supersedes only 0192's dashboard, gauge and steering hub parts; the lamp regions and bones are unchanged
 - Excluded: [0172](../adr/0172-smooth-sports-boat-headlight-lenses.md): sports boat lens subdivision and hull fit; the switched bone and material contract is covered here
 - Excluded: [0173](../adr/0173-remove-the-inside-lantern-and-add-the-gas-lantern.md): removal of Lantern decor and the separate outdoor Gas Lantern, neither of which removes the tent lantern
 - Excluded: [0197](../adr/0197-emit-camper-hover-particles-below-the-discs.md): camper hover discs, their separate glow pass, and particles are covered by camper-hover-display

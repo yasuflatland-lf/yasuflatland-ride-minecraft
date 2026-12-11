@@ -7,40 +7,6 @@ from tool_loader import load_tool
 
 palette = load_tool("suv_palette")
 PALETTE = palette.PALETTE
-transform_uv = load_tool("suv_cubes").transform_uv
-
-
-def turn_around(bones):
-    """Rotate 180° around the Y axis (negate x and z)."""
-    for bone in bones:
-        if "pivot" in bone:
-            bone["pivot"] = [-bone["pivot"][0] or 0, bone["pivot"][1], -bone["pivot"][2] or 0]
-        for name, (lx, ly, lz) in bone.get("locators", {}).items():
-            bone["locators"][name] = [-lx, ly, -lz]
-        for cube in bone.get("cubes", []):
-            (x, y, z), (w, h, d) = cube["origin"], cube["size"]
-            cube["origin"] = [-(x + w), y, -(z + d)]
-            if "pivot" in cube:
-                cube["pivot"] = [-cube["pivot"][0], cube["pivot"][1], -cube["pivot"][2]]
-            if "rotation" in cube:
-                rx, ry, rz = cube["rotation"]
-                cube["rotation"] = [-rx, ry, -rz]
-            cube["uv"] = transform_uv(cube["uv"], "xz")
-
-
-def interior_pixels(vector):
-    # The retained interior was authored in the previous SUV's smaller coordinate frame.
-    return [round(value * 1.45, 12) for value in vector]
-
-
-def fit_interior(bones):
-    for bone in bones:
-        bone["pivot"] = interior_pixels(bone["pivot"])
-        for cube in bone.get("cubes", []):
-            for key in ("origin", "size", "pivot"):
-                if key in cube:
-                    cube[key] = interior_pixels(cube[key])
-    turn_around(bones)
 
 
 def sync_animation(out, path, offsets):
