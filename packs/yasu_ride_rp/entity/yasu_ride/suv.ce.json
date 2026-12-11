@@ -4,9 +4,11 @@
     "description": {
       "identifier": "yasu_ride:suv",
       "materials": {
-        "default": "entity_emissive_alpha",
-        "lamp": "entity",
-        "lamp_lit": "entity_emissive"
+        "default": "entity_alphatest",
+        "glow": "entity_emissive_alpha",
+        "glass": "entity_alphablend",
+        "lamp": "entity_alphatest",
+        "lamp_lit": "entity_emissive_alpha"
       },
       "textures": {
         "default": "textures/entity/yasu_ride/suv",
@@ -26,22 +28,7 @@
         "magenta": "textures/entity/yasu_ride/suv_magenta",
         "pink": "textures/entity/yasu_ride/suv_pink",
         "lit": "textures/entity/yasu_ride/suv_lit",
-        "fixed": "textures/entity/yasu_ride/suv_fixed",
-        "fixed_green": "textures/entity/yasu_ride/suv_fixed_green",
-        "fixed_red": "textures/entity/yasu_ride/suv_fixed_red",
-        "fixed_white": "textures/entity/yasu_ride/suv_fixed_white",
-        "fixed_light_gray": "textures/entity/yasu_ride/suv_fixed_light_gray",
-        "fixed_gray": "textures/entity/yasu_ride/suv_fixed_gray",
-        "fixed_black": "textures/entity/yasu_ride/suv_fixed_black",
-        "fixed_orange": "textures/entity/yasu_ride/suv_fixed_orange",
-        "fixed_yellow": "textures/entity/yasu_ride/suv_fixed_yellow",
-        "fixed_lime": "textures/entity/yasu_ride/suv_fixed_lime",
-        "fixed_cyan": "textures/entity/yasu_ride/suv_fixed_cyan",
-        "fixed_light_blue": "textures/entity/yasu_ride/suv_fixed_light_blue",
-        "fixed_blue": "textures/entity/yasu_ride/suv_fixed_blue",
-        "fixed_purple": "textures/entity/yasu_ride/suv_fixed_purple",
-        "fixed_magenta": "textures/entity/yasu_ride/suv_fixed_magenta",
-        "fixed_pink": "textures/entity/yasu_ride/suv_fixed_pink"
+        "fixed": "textures/entity/yasu_ride/suv_fixed"
       },
       "geometry": {
         "default": "geometry.yasu_ride.suv",

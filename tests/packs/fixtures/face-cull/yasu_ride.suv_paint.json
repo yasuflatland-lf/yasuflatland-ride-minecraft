@@ -1,5 +1,9 @@
 {
-  "excludedBones": [],
+  "excludedBones": [
+    "rear_glass",
+    "windows_sealed",
+    "window_door_*"
+  ],
   "textures": [
     "textures/entity/yasu_ride/suv",
     "textures/entity/yasu_ride/suv_green",
@@ -18,6 +22,6 @@
     "textures/entity/yasu_ride/suv_magenta",
     "textures/entity/yasu_ride/suv_pink"
   ],
-  "removedFaces": 220,
-  "removedCubes": 2
+  "removedFaces": 22,
+  "removedCubes": 0
 }

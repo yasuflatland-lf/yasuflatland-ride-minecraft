@@ -1,23 +1,12 @@
 {
-  "excludedBones": [],
-  "textures": [
-    "textures/entity/yasu_ride/suv_fixed",
-    "textures/entity/yasu_ride/suv_fixed_green",
-    "textures/entity/yasu_ride/suv_fixed_red",
-    "textures/entity/yasu_ride/suv_fixed_white",
-    "textures/entity/yasu_ride/suv_fixed_light_gray",
-    "textures/entity/yasu_ride/suv_fixed_gray",
-    "textures/entity/yasu_ride/suv_fixed_black",
-    "textures/entity/yasu_ride/suv_fixed_orange",
-    "textures/entity/yasu_ride/suv_fixed_yellow",
-    "textures/entity/yasu_ride/suv_fixed_lime",
-    "textures/entity/yasu_ride/suv_fixed_cyan",
-    "textures/entity/yasu_ride/suv_fixed_light_blue",
-    "textures/entity/yasu_ride/suv_fixed_blue",
-    "textures/entity/yasu_ride/suv_fixed_purple",
-    "textures/entity/yasu_ride/suv_fixed_magenta",
-    "textures/entity/yasu_ride/suv_fixed_pink"
+  "excludedBones": [
+    "rear_glass",
+    "windows_sealed",
+    "window_door_*"
   ],
-  "removedFaces": 1237,
+  "textures": [
+    "textures/entity/yasu_ride/suv_fixed"
+  ],
+  "removedFaces": 1175,
   "removedCubes": 7
 }
