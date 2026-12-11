@@ -80,10 +80,20 @@ def _texture_runs():
 
 
 _TEXTURE_RUNS = _texture_runs()
+_CONTACT_FACES = {
+    axis: tuple(side.name for side in sorted(FACE_SIDES, key=lambda s: -s.end) if side.axis == axis)
+    for axis in range(3)
+}
 
 
 def _uv_equal(a, b):
     return isclose(a, b, rel_tol=0, abs_tol=_UV_TOLERANCE)
+
+
+def _single_texel(face):
+    return all(
+        _uv_equal(value, round(value)) for value in face["uv"]
+    ) and all(abs(extent) <= 1 + _UV_TOLERANCE for extent in face["uv_size"])
 
 
 def _merge_face(low, high, name, axis, low_extent, high_extent):
@@ -92,7 +102,9 @@ def _merge_face(low, high, name, axis, low_extent, high_extent):
     if any(low[key] != high[key] for key in low.keys() - _UV_KEYS):
         return None
     if all(_uv_equal(a, b) for key in _UV_KEYS for a, b in zip(low[key], high[key])):
-        return low
+        # Identical rectangles would stretch a pattern across the summed extent, so
+        # only a single texel, which has one colour, may be shared.
+        return low if _single_texel(low) else None
 
     run, forward = _TEXTURE_RUNS[name, axis]
     across = 1 - run
@@ -112,6 +124,13 @@ def _merge_face(low, high, name, axis, low_extent, high_extent):
 
 def _merge_pair(low, high, axis):
     low_uv, high_uv = low["uv"], high["uv"]
+    low_contact, high_contact = _CONTACT_FACES[axis]
+    if (low_contact in low_uv) != (high_contact in high_uv):
+        return None
+    # Dropping a pair of contact faces is safe only when each cube is closed, so
+    # nothing inside it can be seen through an open side.
+    if low_contact in low_uv and not (len(low_uv) == len(high_uv) == len(FACE_SIDES)):
+        return None
     uv = {}
     for side in FACE_SIDES:
         name = side.name
@@ -147,6 +166,8 @@ def _boundaries(cube):
     size = cube["size"]
     if not isinstance(uv, dict) or not uv or not all(extent > 0 for extent in size):
         return ()
+    if cube.get("inflate"):
+        return ()
     rotation = tuple(cube.get("rotation", (0, 0, 0)))
     transform = ()
     if any(rotation):
@@ -175,10 +196,12 @@ def _find_merge(index, cubes, boundaries, candidates):
     return None
 
 
-def _merge_bone(original, offset):
+def _merge_bone(original, offset, may_merge):
     cubes = dict(enumerate(original))
     groups = {index: [offset + index] for index in cubes}
-    boundaries = {index: _boundaries(cube) for index, cube in cubes.items()}
+    boundaries = {
+        index: _boundaries(cube) if may_merge(cube) else () for index, cube in cubes.items()
+    }
     candidates = defaultdict(set)
     for index, keys in boundaries.items():
         for key in keys:
@@ -202,7 +225,7 @@ def _merge_bone(original, offset):
         cubes[first] = merged
         del cubes[last]
         groups[first].extend(groups.pop(last))
-        boundaries[first] = _boundaries(merged)
+        boundaries[first] = _boundaries(merged) if may_merge(merged) else ()
         for key in boundaries[first]:
             candidates[key].add(first)
         pending.append(first)
@@ -212,7 +235,11 @@ def _merge_bone(original, offset):
 def merge_coplanar_cubes(
     geometry: dict, policy: face_cull.CullPolicy,
 ) -> tuple[dict, ReduceReport, list[list[int]]]:
-    """Merge full-face neighbors until stable and return their original cube indices.
+    """Merge opaque, uninflated, face-matching neighbors until stable.
+
+    Returns their original cube indices. Contact faces are dropped only when both
+    are absent, or both are present on closed cubes. Rectangles shared by two faces
+    merge only when they are a single texel.
 
     Both output and original indices are flat across the geometry, in bone order
     and then cube order within each bone.
@@ -227,7 +254,12 @@ def merge_coplanar_cubes(
         if any(fnmatchcase(bone["name"], pattern) for pattern in policy.excluded_bones):
             index_map.extend([index] for index in range(offset, offset + count))
         else:
-            bone["cubes"], groups = _merge_bone(bone["cubes"], offset)
+            name = bone["name"]
+            bone["cubes"], groups = _merge_bone(
+                bone["cubes"], offset,
+                lambda cube, name=name: not bone.get("inflate")
+                and policy.occluder_opaque(name, cube),
+            )
             index_map.extend(groups)
         offset += count
     cubes_after, faces_after = _counts(reduced)

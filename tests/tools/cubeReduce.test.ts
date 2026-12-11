@@ -314,3 +314,74 @@ print(json.dumps(report))
   );
   expect(JSON.parse(report)).toEqual([2, 1, 12, 6, { buried: 6 }]);
 });
+
+it("keeps cubes whose faces share a multi-texel rectangle but merges a shared single texel", async () => {
+  await run(
+    null,
+    `
+def with_rect(box, rect):
+    return dict(box, uv={side.name: dict(rect) for side in FACE_SIDES})
+
+stripe = {"uv": [0, 0], "uv_size": [4, 4]}
+source = geometry(body=[with_rect(cube([0, 0, 0]), stripe), with_rect(cube([1, 0, 0]), stripe)])
+assert merge_coplanar_cubes(source, policy)[0] == source
+fractional = {"uv": [0.5, 0], "uv_size": [1, 1]}
+source = geometry(body=[with_rect(cube([0, 0, 0]), fractional), with_rect(cube([1, 0, 0]), fractional)])
+assert merge_coplanar_cubes(source, policy)[0] == source
+texel = {"uv": [3, 0], "uv_size": [1, 1]}
+source = geometry(body=[with_rect(cube([0, 0, 0]), texel), with_rect(cube([1, 0, 0]), texel)])
+assert len(cubes(merge_coplanar_cubes(source, policy)[0])) == 1
+`,
+  );
+});
+
+it("merges only cubes the opacity predicate accepts", async () => {
+  await run(
+    null,
+    `
+glass = CullPolicy((), lambda bone, cube: False)
+source = geometry(lens=[cube([0, 0, 0]), cube([1, 0, 0])])
+assert merge_coplanar_cubes(source, glass) == (source, (2, 2, 12, 12, {"merge": 0}), [[0], [1]])
+
+mixed = CullPolicy((), lambda bone, cube: cube["origin"][1] == 0)
+source = geometry(body=[cube([0, 0, 0]), cube([1, 0, 0]), cube([0, 5, 0]), cube([1, 5, 0])])
+result, _, index_map = merge_coplanar_cubes(source, mixed)
+assert cubes(result) == [cube([0, 0, 0], [2, 1, 1]), cube([0, 5, 0]), cube([1, 5, 0])]
+assert index_map == [[0, 1], [2], [3]]
+`,
+  );
+});
+
+it("keeps contact faces that a neighbor does not fully hide", async () => {
+  await run(
+    null,
+    `
+def only(box, *names):
+    return dict(box, uv={name: box["uv"][name] for name in names})
+
+left, right = cube([0, 0, 0]), cube([1, 0, 0])
+for pair in (
+    [only(left, "west"), only(right, "east")],
+    [only(left, "west", "east", "up", "down", "north", "south"), only(right, "east", "up", "down", "north", "south")],
+    [only(left, *(side.name for side in FACE_SIDES if side.name != "east")),
+     only(right, *(side.name for side in FACE_SIDES if side.name != "west"))],
+):
+    source = geometry(body=pair)
+    assert merge_coplanar_cubes(source, policy)[0] == source, pair
+`,
+  );
+});
+
+it("does not merge inflated cubes, including inflate set on the bone", async () => {
+  await run(
+    null,
+    `
+for inflate in (-0.1, 0.25):
+    source = geometry(body=[dict(cube([0, 0, 0]), inflate=inflate), dict(cube([1, 0, 0]), inflate=inflate)])
+    assert merge_coplanar_cubes(source, policy)[0] == source
+source = geometry(body=[cube([0, 0, 0]), cube([1, 0, 0])])
+source["bones"][0]["inflate"] = 0.25
+assert merge_coplanar_cubes(source, policy)[0] == source
+`,
+  );
+});
