@@ -59,11 +59,11 @@
 ### Frozen body and wheels
 
 - Applies to: SUV model, all modes.
-- Rule: The stage 1 reduction processes the frozen exterior, road wheels and spare. Wheel pivots are at x = ±16.9, y = 9.17 and z = ±31.55 model pixels. The nominal tyre diameter is 18.34 px. In submarine form the windshield, quarter glass and four door windows are visible. Rear glass is visible in flight and submarine.
+- Rule: Before the stage 1 reduction, every alpha-cut panel of the frozen exterior made only of straight bars (the windshield and rear window frames and the A-pillar plates) becomes one tilted cube per bar, so slanted pillars do not stair-step at the atlas texel size. A bar is at most 2.5 px wide, within 0.4 px of a rectangle, and at least one bar is 9 px or longer and turned by 3 degrees or more. The stage 1 reduction processes the frozen exterior, road wheels and spare. Wheel pivots are at x = ±16.9, y = 9.17 and z = ±31.55 model pixels. The nominal tyre diameter is 18.34 px. In submarine form the windshield, quarter glass and four door windows are visible. Rear glass is visible in flight and submarine.
 - Agreement: Accepted
 - Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md).
-- Implementation: `tools/suv_snapshot.py`, `tools/suv_reduce.py`, `tools/suv_bones.py`, `tools/gen_suv.py`.
-- Verification: `tests/packs/suvRubicon.test.ts`, `tests/packs/model.test.ts`, and `tests/packs/resourcePack.test.ts`.
+- Implementation: `tools/suv_snapshot.py`, `tools/suv_bars.py`, `tools/suv_reduce.py`, `tools/suv_bones.py`, `tools/gen_suv.py`.
+- Verification: `tests/tools/suvBars.test.ts`, `tests/packs/suvRubicon.test.ts`, `tests/packs/model.test.ts`, and `tests/packs/resourcePack.test.ts`.
 
 ### Model units
 

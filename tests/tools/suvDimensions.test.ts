@@ -72,12 +72,11 @@ it("joins the leaning pillars to both sides of the hardtop", () => {
   const pillars = (body.cubes ?? []).filter(
     (cube) =>
       cube.size[0] === 0.04 &&
-      cube.size[1] > 11 &&
-      cube.origin[2] < -17 &&
-      cube.origin[2] + cube.size[2] > -10.5 &&
+      cube.size[1] > 12 &&
+      Math.abs(cube.rotation?.[0] ?? 0) > 20 &&
       Math.abs(cube.rotation?.[2] ?? 0) > 6,
   );
-  // Each side has a painted plate and its surrounding outline.
+  // Each side has a painted bar and its surrounding outline bar, both raked like the windshield.
   expect(pillars).toHaveLength(4);
   expect(pillars.map(({ origin }) => Math.sign(origin[0])).sort()).toEqual([
     -1, -1, 1, 1,
