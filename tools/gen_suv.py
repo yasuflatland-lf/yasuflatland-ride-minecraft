@@ -40,6 +40,12 @@ FIXED_DENSITY = 1.25
 PAINT_DENSITY = 0.5
 DECODED_TEXTURE_LIMIT = 735_744
 BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
+# ADR 0167: the frozen Rubicon exterior carries compound rotations. They are registered per pass with
+# pinned counts, so a cube that a patch or the reducer turns about a second axis fails generation.
+ASSEMBLIES = {
+    "exterior_fixed": {"owner": "suv", "cubes": 2265},
+    "exterior_paint": {"owner": "suv", "cubes": 813},
+}
 
 
 class SuvBuild(NamedTuple):
@@ -48,7 +54,6 @@ class SuvBuild(NamedTuple):
     lit: atlas_passes.AtlasPass
     paint_variants: list[texture_variants.Variant]
     fixed_mer: bytes
-    assemblies: dict[str, int]
 
 
 class CullCounts(NamedTuple):
@@ -188,6 +193,13 @@ def _exterior_model(exterior, reduced):
     return {"description": description, "bones": list(by_name.values())}, indices, plan, retained, offsets
 
 
+def _assert_axes(render_pass, assembly):
+    cubes = [cube for bone in render_pass.geometry["minecraft:geometry"][0]["bones"]
+             for cube in bone.get("cubes", ())]
+    members = {assembly: cube_tilt.compound_cubes(cubes)} if assembly else {}
+    cube_tilt.assert_axes(cubes, members, {assembly: ASSEMBLIES[assembly]} if assembly else {})
+
+
 def _build_assets():
     frozen = snapshot.load()
     exterior = frozen._replace(cubes=snapshot.select(frozen, exclude_group="root/body/interior"))
@@ -195,6 +207,8 @@ def _build_assets():
     geometry, indices, plan, retained, offsets = _exterior_model(exterior, reduced)
     fixed, paint, lit = (regions.pack_geometry(p, geometry, indices, RULES, align_swatches=True)
                          for p in (plan.fixed, plan.paint, plan.lit))
+    for render_pass, assembly in ((fixed, "exterior_fixed"), (paint, "exterior_paint"), (lit, None)):
+        _assert_axes(render_pass, assembly)
     fixed_mer = plan.fixed.mer_pixels(fixed)
     coat = texture_variants.UniformMer(plan.paint.mer_pixels(paint))
     paints = [
@@ -204,7 +218,7 @@ def _build_assets():
     ]
     flat = (material.FLAT_HEIGHT,) * 3 + (255,)
     relief = plan.fixed.companion(fixed, lambda sample: sample.relief, flat)
-    built = SuvBuild(fixed, paint, lit, paints, fixed_mer, cabin.ASSEMBLIES.copy())
+    built = SuvBuild(fixed, paint, lit, paints, fixed_mer)
     lit_mer = plan.lit.mer_pixels(lit)
     decoded = sum(map(len, (fixed.pixels, fixed_mer, relief, lit.pixels, lit_mer)))
     decoded += sum(map(len, {variant.color for variant in paints}))
