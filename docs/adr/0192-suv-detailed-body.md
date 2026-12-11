@@ -25,7 +25,7 @@ The owner's local design document, `2026-10-30-suv-detailed-body-design.md` (in 
 
 ## Decision
 
-[0214](0214-replace-the-suv-with-the-rubicon-shape.md) replaces the exterior swatches, lamp regions and body relief described here. The fixed pass still includes the dashboard and gauge regions, and the render contract still binds the two lamp bones.
+[0214](0214-replace-the-suv-with-the-rubicon-shape.md) replaces the exterior swatches, lamp regions and body relief described here. [0215](0215-fit-the-suv-interior-to-the-rubicon-cabin.md) replaces the dashboard, gauge and steering hub regions, rules 4 and 6, and the steering hub addendum with the snapshot's interior regions; the `dash`, `gauges` and `hub` blocks below are historical. The render contract still binds the two lamp bones.
 
 The owner approved the following design points on 2026-10-30; the bone contract extension has the explicit merge approval condition in rule 9.
 
@@ -60,6 +60,8 @@ The owner approved the following design points on 2026-10-30; the bone contract 
 11. **Generator structure.** Split the SUV generator into cohesive `tools/suv_*.py` modules in part 4 of the SUV detail series (#979). Each feature PR edits only the module that owns its part. Per-face texture maps must survive mirroring and the 180 degree turn: a mark drawn near the rear of a region must show at the rear of the vehicle on both sides. Part 9 of the SUV detail series (#984) establishes this mapping.
 
 ### Atlas layout (9/17)
+
+The `dash` and `gauges` rows are superseded by 0215 (the interior regions come from the snapshot).
 
 The 512 x 256 construction atlas keeps swatches at y 0–3 and allocates fixed blocks in this order:
 
@@ -104,6 +106,8 @@ collision dimensions stay unchanged. Resource Pack header/module and Behavior
 Pack dependency advance to 0.1.215 for client cache invalidation (0015).
 
 ### Steering hub addendum (#1023)
+
+Superseded by 0215: the steering assembly and its `hub` region are the snapshot's.
 
 Replace the two grille-colored hub squares with a `disc("z", ...)` of 16 turned
 squares (64 outer tips), radius 1 model pixel before scaling. Its radial outline

@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 cube_tilt = load_tool("cube_tilt")
+intersects = cube_tilt.boxes_intersect
 ROOT = Path(__file__).resolve().parent.parent
 RP = ROOT / "packs/yasu_ride_rp"
 # Conservative full-footprint rectangles measured on the approved shelf (ADR 0107).
@@ -21,31 +22,8 @@ SLOTS = {"dashboard_center": (4.2, 35, -53.057, 7, 4.73),
 EPS = 1e-6
 
 
-def dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
-
-
 def sub(a, b):
     return [x - y for x, y in zip(a, b)]
-
-
-def cross(a, b):
-    return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
-
-
-def intersects(a, b):
-    """Separating-axis test for two transformed boxes; surface contact is allowed."""
-    edges = [[sub(points[i], points[0]) for i in (1, 2, 4)] for points in (a, b)]
-    axes = [cross(e[i], e[j]) for e in edges for i, j in ((0, 1), (1, 2), (2, 0))]
-    axes += [cross(u, v) for u in edges[0] for v in edges[1]]
-    for axis in axes:
-        length = dot(axis, axis) ** .5
-        if length < EPS:
-            continue
-        pa, pb = [[dot(p, axis) / length for p in points] for points in (a, b)]
-        if min(max(pa), max(pb)) - max(min(pa), min(pb)) <= EPS:
-            return False
-    return True
 
 
 def model_boxes(path):

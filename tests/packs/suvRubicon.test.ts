@@ -71,7 +71,7 @@ for packed in (model.fixed, model.paint, model.lit):
         if region.name.startswith('region_'):
             assert region.name.split('_')[1] in maps
         else:
-            assert region.name.startswith(('interior_', 'swatch_'))
+            assert region.name.startswith(('gear_', 'swatch_'))
 `,
   ]);
 }, 180_000);
