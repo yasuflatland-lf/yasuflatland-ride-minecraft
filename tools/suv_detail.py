@@ -42,6 +42,9 @@ IMAGE_AXES = (
     ((0, 1), (1, -1)), ((0, -1), (1, -1)),
 )
 IDENTITY = (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+OFF_DIAGONAL = (1, 2, 4, 6, 8, 9)
+SPRING_SQUARENESS = 0.5
+MATERIAL_TOLERANCE = 1e-6
 FIXTURE = Path(__file__).resolve().parents[1] / "tests/tools/fixtures/suv-detail-candidates.json"
 
 
@@ -165,12 +168,30 @@ def _nearby(left, right):
                for i in AXES)
 
 
+def _alternates(cubes):
+    tilts = [max((cube.matrix[i] for i in OFF_DIAGONAL), key=abs) for cube in cubes]
+    return all(abs(tilt) > 1e-3 for tilt in tilts) and all(
+        (left > 0) != (right > 0) for left, right in zip(tilts, tilts[1:])
+    )
+
+
+def _stacked_discs(run):
+    # A coil spring is a stack of tilted square discs thin along the run axis.
+    thickness = run.cubes[0].size[run.axis]
+    footprint = [run.cubes[0].size[i] for i in PLANES[run.axis]]
+    return (min(footprint) >= SPRING_SQUARENESS * max(footprint)
+            and thickness <= min(footprint) / 2)
+
+
 def _kind(run, cubes, bounds):
     if cubes[0].bone.startswith("wheel_"):
         return "lugs"
     if any(abs(value - expected) > 1e-3 for cube in cubes
            for value, expected in zip(cube.matrix[:12], IDENTITY[:12])):
-        return "louvres"
+        # Roof ribs carry one slight tilt, so only a sign-alternating tilt is a stack of
+        # slats or coils.
+        if _alternates(run.cubes):
+            return "springs" if _stacked_discs(run) else "louvres"
     if max(bounds[cube.index].extent(run.axis) for cube in cubes) <= run.pitch / 2:
         return "ribs" if max(cube.size[i] for cube in cubes for i in PLANES[run.axis]) >= 8 else "slots"
     return "bands"
@@ -355,7 +376,21 @@ def render_plate(cubes: Sequence[SnapshotCube], plate: PlateSpec) -> tuple[int, 
     return width, height, bytes(rgba)
 
 
-def _plate_cube(cubes, plate, box):
+def _plate_material(cubes, axis, sign, name):
+    """Return the roughness, metalness and emissive shared by the outward faces."""
+    faces = [face for cube in cubes if (face := _source_face(cube, axis, sign)) is not None]
+    if not faces:
+        return 1.0, 0.0, 0
+    first = faces[0]
+    for face in faces:
+        if (abs(face.roughness - first.roughness) > MATERIAL_TOLERANCE
+                or abs(face.metalness - first.metalness) > MATERIAL_TOLERANCE
+                or face.emissive != first.emissive):
+            raise ValueError(f"{name}: mixed material on plate")
+    return first.roughness, first.metalness, first.emissive
+
+
+def _plate_cube(cubes, plate, box, material):
     slot = FACES.index(plate.face)
     axis, sign = slot // 2, 1 - 2 * (slot % 2)
     centre = [box.centre(i) for i in AXES]
@@ -365,10 +400,10 @@ def _plate_cube(cubes, plate, box):
     size[axis] = PLATE_DEPTH_PX
     width, height, rgba = render_plate(cubes, plate)
     first = cubes[0]
-    source = _source_face(first, axis, sign)
+    roughness, metalness, emissive = material
     faces = [None] * len(FACES)
     faces[slot] = SnapshotFace(
-        plate.face, 0xFFFFFF, source.roughness if source else 1.0, 0.0, 0, 1.0, True,
+        plate.face, 0xFFFFFF, roughness, metalness, emissive, 1.0, True,
         0.5, plate.region, {"w": width, "h": height, "repeat": [1, 1], "offset": [0, 0],
                              "wrap": [1000, 1000], "flipY": True, "rgba": rgba},
     )
@@ -398,12 +433,20 @@ def apply_moves(snapshot: Snapshot, moves: Sequence[DetailMove]) -> Snapshot:
             raise ValueError(f"{feature.name}: plate size differs from feature bounds")
         if coverage.silhouette(indices):
             raise ValueError(f"{feature.name}: feature defines the silhouette")
+        material = _plate_material(tuple(snapshot.cubes[index] for index in indices),
+                                   axis, 1 - 2 * (FACES.index(plate.face) % 2), feature.name)
         removed.update(indices)
-        validated.append((indices, plate, box))
+        validated.append((indices, plate, box, material))
+
+    # Each move passes against the full model, but rows that cover each other can
+    # still uncover the outline together.
+    if coverage.silhouette(tuple(sorted(removed))):
+        raise ValueError("moves together define the silhouette")
 
     replacements = {
-        indices[0]: _plate_cube(tuple(snapshot.cubes[index] for index in indices), plate, box)
-        for indices, plate, box in validated
+        indices[0]: _plate_cube(tuple(snapshot.cubes[index] for index in indices), plate, box,
+                                material)
+        for indices, plate, box, material in validated
     }
     cubes = (replacements.get(index, cube) for index, cube in enumerate(snapshot.cubes)
              if index in replacements or index not in removed)

@@ -1,7 +1,7 @@
 [
   {
-    "name": "louvres_body_2320",
-    "kind": "louvres",
+    "name": "springs_body_2320",
+    "kind": "springs",
     "bone": "body",
     "cubes": 5,
     "facesSaved": 29,
@@ -12,8 +12,8 @@
     }
   },
   {
-    "name": "louvres_body_2334",
-    "kind": "louvres",
+    "name": "springs_body_2334",
+    "kind": "springs",
     "bone": "body",
     "cubes": 5,
     "facesSaved": 29,
@@ -24,8 +24,8 @@
     }
   },
   {
-    "name": "louvres_body_2371",
-    "kind": "louvres",
+    "name": "springs_body_2371",
+    "kind": "springs",
     "bone": "body",
     "cubes": 5,
     "facesSaved": 29,
@@ -36,8 +36,8 @@
     }
   },
   {
-    "name": "louvres_body_2385",
-    "kind": "louvres",
+    "name": "springs_body_2385",
+    "kind": "springs",
     "bone": "body",
     "cubes": 5,
     "facesSaved": 29,
@@ -48,8 +48,8 @@
     }
   },
   {
-    "name": "louvres_body_3800",
-    "kind": "louvres",
+    "name": "ribs_body_3800",
+    "kind": "ribs",
     "bone": "body",
     "cubes": 6,
     "facesSaved": 17,
@@ -60,8 +60,8 @@
     }
   },
   {
-    "name": "louvres_body_3820",
-    "kind": "louvres",
+    "name": "ribs_body_3820",
+    "kind": "ribs",
     "bone": "body",
     "cubes": 6,
     "facesSaved": 17,
