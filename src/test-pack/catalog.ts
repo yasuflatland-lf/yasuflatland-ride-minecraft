@@ -1344,6 +1344,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "suv_seat_places",
+    file: "suv",
+    ticks: 30,
+    features: ["vehicle:suv"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
     name: "paint_events",
     file: "suv",
     ticks: 16,

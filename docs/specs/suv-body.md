@@ -126,7 +126,7 @@
 - Agreement: Proposed
 - Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Keep the seat height and lower the cushions".
 - Implementation: `tools/suv_seat_fit.py`; `tools/gen_suv.py`; SUV and seat probe rideable components
-- Verification: `tests/tools/suvSeatFit.test.ts`; `tests/packs/model.test.ts` "keeps every seated player's head beneath the SUV roof and behind the raked windshield with half a pixel to spare". Not verified: animated players, armor, arbitrary skins and comfort on PC and touch clients.
+- Verification: `tests/tools/suvSeatFit.test.ts`; `tests/packs/model.test.ts` "keeps every seated player's head beneath the SUV roof and behind the raked windshield with half a pixel to spare"; the in-game scenario `suv_seat_places` boards four riders into the seat probe and checks each seat position and the roof headroom. Not verified: animated players, armor, arbitrary skins and comfort on PC and touch clients.
 
 ### Head clearance regression guard
 

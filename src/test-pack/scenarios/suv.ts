@@ -337,6 +337,68 @@ export async function seatsAfterDriverLeaves(a: Arena): Promise<Outcome> {
   }
 }
 
+// Rideable height of the SUV seats and the engine's 0.4-block drop of a seated
+// player (ADR 0029); the standard player is 1.8 blocks tall.
+const SEAT_Y = 0.74;
+const SEATED_DROP = 0.4;
+const PLAYER_HEIGHT = 1.8;
+// A cow rides on the seat position; the tolerance covers its own mount offset.
+const SEAT_PLACE_TOLERANCE = 0.3;
+
+// The probe copies the SUV's seat positions, so four riders show where each
+// seat puts a body in the snapshot-interior layout, and the head top is judged
+// against the roof the envelope derives.
+export async function suvSeatPlaces(a: Arena): Promise<Outcome> {
+  a.dim.runCommand(`summon ${SEAT_PROBE} ${a.xyz(30.5, a.gy, 8.5)}`);
+  const probe = a.dim.getEntities({
+    type: SEAT_PROBE,
+    location: a.at(30.5, a.gy, 8.5),
+    maxDistance: 1.5,
+  })[0];
+  const cows = [0, 1, 2, 3].map((i) => summonCow(a, 24.5 + i * 2, 4.5));
+  try {
+    const rideable = probe?.getComponent("minecraft:rideable");
+    if (!probe || !rideable || cows.some((cow) => !cow))
+      return { pass: false, detail: "probe or cows missing" };
+    probe.setRotation({ x: 0, y: -90 });
+    for (const cow of cows) {
+      if (!cow || !rideable.addRider(cow))
+        return { pass: false, detail: "a rider was refused" };
+      await wait(5);
+    }
+    const f = forward(probe.getRotation().y);
+    const rows = cows.map((cow, i) => {
+      const place = SUV_PROFILE.seats.positions[i];
+      if (!cow || !place)
+        return { seat: -1, error: Number.POSITIVE_INFINITY, y: 0 };
+      const local = toLocal(
+        {
+          x: cow.location.x - probe.location.x,
+          z: cow.location.z - probe.location.z,
+        },
+        f,
+      );
+      return {
+        seat: nearestSeat(local, SUV_PROFILE.seats.positions),
+        error: length({ x: local.x - place.x, z: local.z - place.z }),
+        y: cow.location.y - probe.location.y,
+      };
+    });
+    const headTop = SEAT_Y - SEATED_DROP + PLAYER_HEIGHT;
+    const headroom = SUV_SPEC.carHeight - headTop;
+    return {
+      pass:
+        rows.every(
+          (row, i) => row.seat === i && row.error < SEAT_PLACE_TOLERANCE,
+        ) && headroom > 0.1,
+      detail: `seats=${rows.map((r) => r.seat)} error=${rows.map((r) => r.error.toFixed(2))} riderY=${rows.map((r) => r.y.toFixed(2))} headTop=${headTop.toFixed(2)} roof=${SUV_SPEC.carHeight.toFixed(2)} headroom=${headroom.toFixed(2)}`,
+    };
+  } finally {
+    for (const cow of cows) if (cow?.isValid) cow.remove();
+    if (probe?.isValid) probe.remove();
+  }
+}
+
 // Players cannot be simulated, so this drives the entity events that a hit
 // with a dye triggers and reads back the variant the texture is chosen by.
 export function paintEvents(a: Arena): Promise<Outcome> {
