@@ -18,6 +18,7 @@ texture_io = load_tool("texture_io")
 texture_variants = load_tool("texture_variants")
 
 snapshot = load_tool("suv_snapshot")
+straight_bars = load_tool("suv_bars")
 reduce = load_tool("suv_reduce")
 bones = load_tool("suv_bones")
 regions = load_tool("suv_regions")
@@ -46,7 +47,7 @@ BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
 # pinned counts, so a cube that a patch or the reducer turns about a second axis fails generation.
 ASSEMBLIES = {
     "exterior_fixed": {"owner": "suv", "cubes": 2265},
-    "exterior_paint": {"owner": "suv", "cubes": 813},
+    "exterior_paint": {"owner": "suv", "cubes": 821},
 }
 
 
@@ -222,7 +223,8 @@ def _assert_axes(render_pass, assembly):
 
 def _build_assets():
     frozen = snapshot.load()
-    exterior = frozen._replace(cubes=snapshot.select(frozen, exclude_group="root/body/interior"))
+    exterior = straight_bars.replace_straight_bars(
+        frozen._replace(cubes=snapshot.select(frozen, exclude_group="root/body/interior")))
     reduced = reduce.reduce(exterior)
     geometry, indices, plan, retained, offsets = _exterior_model(exterior, reduced)
     fixed, paint, lit = (regions.pack_geometry(p, geometry, indices, RULES, align_swatches=True)
