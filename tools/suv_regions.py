@@ -22,7 +22,12 @@ Image = region_atlas.AtlasImage
 
 TEXELS_PER_PIXEL = 4
 LAMP_TEXELS_PER_PIXEL = 3
-LAMP_GLOW_ALPHA = 40
+# The lit pass uses entity_emissive: alpha 0 is full-bright and opaque, alpha 255 is an ordinary opaque
+# texel, and no alpha can be clear. A lamp face with clear texels is left to a lens cube instead (ADR 0214).
+LAMP_GLOW_ALPHA = 0
+CLEAR_ALPHA = 128
+# A lit lens is the lamp's own colour moved this far toward white, so the grey rim reads as a bright lamp.
+LENS_GAIN = 0.6
 SPIKE_PAINT = 0x7F97A6
 
 _DYE_RGB = SPIKE_PAINT.to_bytes(3, "big")
@@ -178,6 +183,8 @@ class RegionPlan:
     fixed: _PassPlan
     paint: _PassPlan
     lit: _PassPlan
+    # Lamp faces whose cut-out shape the lit pass cannot draw, as (cube index, colour of the lit lens).
+    lenses: tuple[tuple[int, int], ...] = ()
 
 
 def _tinted_layers(image, swatch, opacity, lamp):
@@ -221,8 +228,11 @@ def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=
     def resized(map_id, swatch, opacity, lamp, material, size):
         return _box_filter(layers_of(map_id, swatch, opacity, lamp)[material], size)
 
+    lenses = []
     for index, cube in enumerate(cubes):
-        lamp = cube.bone in _LAMP_BONES
+        switched = cube.bone in _LAMP_BONES
+        # The unlit lamp interior keeps the lamp's resolution and fixed finish but is never switched.
+        lamp = switched or "headlights" in cube.groups
         for face in cube.faces:
             if face is None:
                 continue
@@ -235,14 +245,16 @@ def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=
                 material = _Material.PAINT if swatch.family == "body" and not lamp else _Material.FIXED
                 passes[material].add(index, side, f"{swatch.name}_{opacity}",
                                      Image(1, 1, color + bytes((opacity,))), fixed_finish)
-                if lamp:
-                    alpha = LAMP_GLOW_ALPHA if swatch.emissive and opacity >= 128 else opacity
+                if switched:
+                    alpha = LAMP_GLOW_ALPHA if swatch.emissive and opacity >= CLEAR_ALPHA else 255
                     finish = mer.MER_LIT if alpha == LAMP_GLOW_ALPHA else mer.MER_OFF
-                    passes[_Material.LIT].add(index, side, f"{swatch.name}_{opacity}",
+                    passes[_Material.LIT].add(index, side, f"{swatch.name}_{opacity}_lit",
                                               Image(1, 1, color + bytes((alpha,))), finish)
                 continue
             layers = layers_of(face.map, swatch, face.opacity, lamp)
             for material, image in layers.items():
+                if material == _Material.LIT and not switched:
+                    continue
                 pixel_density = (paint_density or density) if material == _Material.PAINT else density
                 if lamp:
                     pixel_density = max(pixel_density, LAMP_TEXELS_PER_PIXEL)
@@ -251,19 +263,20 @@ def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=
                 finish = fixed_finish
                 sample = resized(face.map, swatch, face.opacity, lamp, material, size)
                 if material == _Material.LIT:
-                    # The alpha material leaves clear borders invisible and
-                    # gives visible emitters the same low alpha as the hover glow.
-                    pixels = bytearray(sample.pixels)
-                    pixels[3::4] = bytes(
-                        (LAMP_GLOW_ALPHA if swatch.emissive else 255) if a >= 128 else 0
-                        for a in pixels[3::4]
-                    )
-                    sample = Image(*size, bytes(pixels))
-                    def finish(x, y, image=sample):
-                        return (mer.MER_LIT if image.pixels[(y * image.width + x) * 4 + 3] == LAMP_GLOW_ALPHA
-                                else mer.MER_OFF).rgba()
+                    alphas = sample.pixels[3::4]
+                    if any(a < CLEAR_ALPHA for a in alphas):
+                        opaque = [i for i, a in enumerate(alphas) if a >= CLEAR_ALPHA]
+                        channels = [round((mean := sum(sample.pixels[i * 4 + c] for i in opaque) / len(opaque))
+                                          + (255 - mean) * LENS_GAIN) for c in range(3)]
+                        lenses.append((index, int.from_bytes(bytes(channels), "big")))
+                        continue
+                    glow = LAMP_GLOW_ALPHA if swatch.emissive else 255
+                    sample = Image(*size, b"".join(sample.pixels[i:i + 3] + bytes((glow,))
+                                                   for i in range(0, len(sample.pixels), 4)))
+                    finish = mer.MER_LIT if swatch.emissive else mer.MER_OFF
+                    name += "_lit"
                 passes[material].add(index, side, name, sample, finish)
-    return RegionPlan(*(passes[material] for material in _Material))
+    return RegionPlan(*(passes[material] for material in _Material), tuple(lenses))
 
 
 def build_atlases(plan: _PassPlan, cubes: Sequence[SnapshotCube],

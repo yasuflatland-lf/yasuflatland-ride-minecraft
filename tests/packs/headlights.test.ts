@@ -42,9 +42,7 @@ describe.each(["suv", "sportsboat", "camper", "bulldozer", "scooter"])(
       expect(client.materials.lamp).toBe(
         vehicle === "suv" ? "entity_alphatest" : "entity",
       );
-      expect(client.materials.lamp_lit).toBe(
-        vehicle === "suv" ? "entity_emissive_alpha" : "entity_emissive",
-      );
+      expect(client.materials.lamp_lit).toBe("entity_emissive");
     });
   },
 );
@@ -88,7 +86,8 @@ describe("SUV tail lights", () => {
 
   it("places the lens, ring and auxiliary light plates on the headlights bone", () => {
     const lamps = bones.find(({ name }) => name === "headlights");
-    expect(lamps?.cubes).toHaveLength(8);
+    // Two rings, two light strips and two side markers; the unlit lens interiors stay in the body.
+    expect(lamps?.cubes).toHaveLength(6);
     for (const cube of lamps?.cubes ?? []) {
       expect(Object.keys(cube.uv)).toHaveLength(1);
       expect(cube.origin[2]).toBeLessThan(0);
@@ -162,9 +161,18 @@ describe("SUV round headlights (ADR 0192)", () => {
     );
   });
 
+  const interior =
+    bones
+      .find(({ name }) => name === "body")
+      ?.cubes?.filter(
+        ({ size: [w, h], origin: [, , z] }) =>
+          w === h && w > 4 && Math.abs(z + 42.73) < 0.01,
+      ) ?? [];
+
   it("uses square plates for both round lenses and their light rings", () => {
-    expect(lens).toHaveLength(4);
-    for (const cube of lens) {
+    expect(lens).toHaveLength(2);
+    expect(interior).toHaveLength(2);
+    for (const cube of [...lens, ...interior]) {
       expect(Math.abs(cube.uv.north.uv_size[0])).toBeGreaterThanOrEqual(5);
       expect(Math.abs(cube.uv.north.uv_size[1])).toBeGreaterThanOrEqual(5);
       expect(cube.size[0]).toBeCloseTo(cube.size[1]);

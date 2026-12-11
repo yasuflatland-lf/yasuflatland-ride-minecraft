@@ -31,6 +31,8 @@ texture = load_tool("suv_texture")
 material = load_tool("suv_material")
 source_atlas = load_tool("suv_atlas")
 suv_cubes = load_tool("suv_cubes")
+suv_lens = load_tool("suv_lens")
+mer = load_tool("mer")
 globals().update({k: v for k, v in vars(load_tool("suv_interior_dims")).items() if k.isupper()})
 
 IDENTIFIER = "geometry.yasu_ride.suv"
@@ -115,6 +117,21 @@ def _retained_samples(plan, geometry, indices, first_index):
                 region_atlas.UvRect(uv.u - rect.x0, uv.v - rect.y0, uv.w, uv.h).apply(face)
 
 
+def _lit_lenses(plan, by_name, indices, game_cubes, first_index):
+    """Add solid lit lens strips for the lamp faces the lit material cannot clip, and return the next index."""
+    index = first_index
+    for source, color in plan.lenses:
+        bone, outline = game_cubes[source]
+        for lens in suv_lens.disc_strips(outline):
+            by_name[bone]["cubes"].append({**lens, "uv": {"north": None}})
+            indices[bone].append(index)
+            plan.lit.add(index, "north", f"swatch_{color:06x}_lens",
+                         regions.Image(1, 1, color.to_bytes(3, "big") + bytes((regions.LAMP_GLOW_ALPHA,))),
+                         mer.MER_LIT)
+            index += 1
+    return index
+
+
 def _retained_parts(pivots, offsets, wheel_bounds):
     legacy = {"description": {"identifier": IDENTIFIER}, "bones": _retained_interior()}
     legacy["bones"].extend(gear.build(pivots, offsets, wheel_bounds))
@@ -140,6 +157,7 @@ def _exterior_model(exterior, reduced):
     sources = {cube.index: cube for cube in exterior.cubes}
     indices = defaultdict(list)
     samples = []
+    game_cubes = {}
     provenance = iter(reduced.index_map)
     for bone in reduced.geometry["bones"]:
         for cube in bone.get("cubes", ()):
@@ -164,6 +182,7 @@ def _exterior_model(exterior, reduced):
                 game_cube["size"] = [3.6, 3.6, 4.3]
             game_cube["uv"] = dict.fromkeys(cube["uv"])
             by_name[name].setdefault("cubes", []).append(game_cube)
+            game_cubes[len(samples) - 1] = (name, game_cube)
 
     assigned = bones.assign(exterior)
     wheel_bounds = {name: cube_tilt.bounds(map(snapshot.to_game_cube, assigned[name]))
@@ -173,7 +192,8 @@ def _exterior_model(exterior, reduced):
     # With sixteen paint variants and three fixed maps, 4 texels/px exceeds
     # the shipped 735,744-byte texture allocation even after region sharing.
     plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY)
-    _retained_samples(plan.fixed, retained.geometry, indices, len(samples))
+    next_index = _lit_lenses(plan, by_name, indices, game_cubes, len(samples))
+    _retained_samples(plan.fixed, retained.geometry, indices, next_index)
     for bone in retained.geometry["bones"]:
         if bone["name"] == "body":
             by_name["body"]["cubes"].extend(bone["cubes"])

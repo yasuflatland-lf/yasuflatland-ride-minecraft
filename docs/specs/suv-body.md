@@ -41,11 +41,11 @@
 ### Lamp bones
 
 - Applies to: SUV heads, markers, fog lamps and rear lights.
-- Rule: `headlights` and `tail_lights` are children of `body`. Snapshot headlight plates and rear emissive regions supply the switched geometry. The base pass clips clear borders. The lit pass preserves clear pixels and uses low alpha for legacy emission with matching maximum-emissive MER.
+- Rule: `headlights` and `tail_lights` are children of `body`. Snapshot headlight plates and rear emissive regions supply the switched geometry; the unlit lens interiors stay in `body`. The base pass clips clear borders. The lit pass uses `entity_emissive`, so it has no clear texels: every lit texel has alpha 0 with matching maximum-emissive MER, and each round lens is eight solid strips instead of a masked ring.
 - Agreement: Accepted
 - Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) Decision.
 - Implementation: `tools/suv_bones.py`, `tools/suv_regions.py`, `packs/yasu_ride_rp/render_controllers/yasu_ride/suv.rc.json`.
-- Verification: `tests/packs/headlights.test.ts` and `tests/packs/litTextures.test.ts`. Client appearance still needs a device check.
+- Verification: `tests/packs/headlights.test.ts`, `tests/packs/litTextures.test.ts` ("fills each round lens with solid full-bright strips instead of a ring around an unlit centre") and `tests/tools/suvBones.test.ts` ("switches only the emissive headlight plates and keeps the unlit lamp interior in the body"). Client appearance still needs a device check.
 
 ### Grille and marks
 

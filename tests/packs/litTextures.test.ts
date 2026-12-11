@@ -83,9 +83,9 @@ describe("SUV tail lamp lit texels", () => {
           (y + v) * atlas.width + x + w,
         ),
       ).flat();
-      expect(lit.some((p) => p[3] === 40 && (p[0] ?? 0) > (p[1] ?? 0))).toBe(
-        true,
-      );
+      // entity_emissive: alpha 0 is full-bright and opaque, so every lens texel must carry it.
+      expect(lit.every((p) => p[3] === 0)).toBe(true);
+      expect(lit.some((p) => (p[0] ?? 0) > (p[1] ?? 0))).toBe(true);
     }
   });
 });
@@ -188,9 +188,8 @@ describe.each(kinds)(
           for (let v = y; v < y + h; v++) {
             for (let u = x; u < x + w; u++) {
               const offset = (v * lit.width + u) * 4;
-              expect(mer.pixels.readUInt32BE(offset)).toBe(
-                lit.pixels[offset + 3] === 40 ? 0x00ffffff : 0x0000ffff,
-              );
+              expect(lit.pixels[offset + 3]).toBe(0);
+              expect(mer.pixels.readUInt32BE(offset)).toBe(0x00ffffff);
             }
           }
         }
@@ -252,9 +251,7 @@ describe.each(kinds)(
       expect(client.materials.lamp).toBe(
         kind === "suv" ? "entity_alphatest" : "entity",
       );
-      expect(client.materials.lamp_lit).toBe(
-        kind === "suv" ? "entity_emissive_alpha" : "entity_emissive",
-      );
+      expect(client.materials.lamp_lit).toBe("entity_emissive");
       expect(client.render_controllers.indexOf(id)).toBeGreaterThanOrEqual(0);
       expect(client.render_controllers.indexOf(id)).toBeLessThan(
         client.render_controllers.length - 1,
@@ -302,27 +299,72 @@ it("requires the approved PBR engine version", () => {
 });
 
 describe("SUV round headlight glow", () => {
-  it("keeps a bright ring surrounding the unlit center in both headlamps", () => {
-    const lit = texels("suv_lit");
-    const rings = suvLampRects("headlights").filter(
-      ([x, y, w, h]) =>
-        w === h &&
-        w >= 5 &&
-        Array.from({ length: h }, (_, v) =>
-          lit.pixels.slice(
-            (y + v) * lit.width + x,
-            (y + v) * lit.width + x + w,
-          ),
-        )
-          .flat()
-          .some((p) => p[3] === 40),
+  type Cube = { origin: number[]; size: number[] };
+  const geometry = (name: string) =>
+    read(`models/entity/yasu_ride/${name}.geo.json`)["minecraft:geometry"][0]
+      .bones as { name: string; cubes?: Cube[] }[];
+  const lit = geometry("suv_lit");
+  const base = geometry("suv");
+  const cubesOf = (bones: typeof lit, name: string) =>
+    bones.find((bone) => bone.name === name)?.cubes ?? [];
+  const sideOf = (sign: number) => (cube: Cube) =>
+    Math.sign(cube.origin[0] ?? 0) === sign;
+  // The round lens interiors stay in the body pass, 4.28 px squares just behind the lit lens.
+  const housings = cubesOf(base, "body").filter(
+    ({ size: [w, h], origin: [, , z] }) =>
+      w === 4.28 && h === 4.28 && Math.abs((z ?? 0) + 42.73) < 0.01,
+  );
+  const lens = cubesOf(lit, "headlights").filter(
+    ({ size: [w, h], origin: [, , z] }) =>
+      (z ?? 0) < -42.9 && (h ?? 0) < 1 && (w ?? 0) > 2,
+  );
+
+  it("keeps the lamp lenses in the switched headlights bone, not in the body", () => {
+    expect(housings).toHaveLength(2);
+    const rings = cubesOf(base, "headlights").filter(
+      ({ size: [w, h] }) => w === h && (w ?? 0) > 4,
     );
     expect(rings).toHaveLength(2);
-    for (const [x, y, w, h] of rings) {
-      const center =
-        (y + Math.floor(h / 2)) * lit.width + x + Math.floor(w / 2);
-      expect(lit.pixels[center]?.[3]).toBe(0);
-      expect(lit.pixels[y * lit.width + x]?.[3]).toBe(0);
+    expect(cubesOf(lit, "headlights")).toHaveLength(20);
+    expect(lens).toHaveLength(16);
+  });
+
+  it("fills each round lens with solid full-bright strips instead of a ring around an unlit centre", () => {
+    const atlas = texels("suv_lit");
+    for (const sign of [1, -1]) {
+      const strips = lens
+        .filter(sideOf(sign))
+        .sort((a, b) => (a.origin[1] ?? 0) - (b.origin[1] ?? 0));
+      const housing = housings.find(sideOf(sign));
+      expect(strips).toHaveLength(8);
+      const radius = (housing?.size[0] ?? 0) / 2;
+      const centreX = (housing?.origin[0] ?? 0) + radius;
+      const centreY = (housing?.origin[1] ?? 0) + radius;
+      let area = 0;
+      strips.forEach((strip, i) => {
+        const [x = 0, y = 0, z = 0] = strip.origin;
+        const [w = 0, h = 0] = strip.size;
+        // The strips tile the circle's height without gaps and stay centred on the lamp.
+        if (i > 0) {
+          const [, previousY = 0] = strips[i - 1]?.origin ?? [];
+          const previousH = strips[i - 1]?.size[1] ?? 0;
+          expect(y).toBeCloseTo(previousY + previousH, 4);
+        }
+        expect(x + w / 2).toBeCloseTo(centreX, 4);
+        expect(w / 2).toBeLessThanOrEqual(radius + 1e-6);
+        // Each strip sits in front of the unlit interior.
+        expect(z).toBeLessThan(housing?.origin[2] ?? 0);
+        area += w * h;
+      });
+      expect(strips[0]?.origin[1]).toBeCloseTo(centreY - radius, 4);
+      // A ring of a few texels would cover about a third of the lamp.
+      expect(area / (Math.PI * radius ** 2)).toBeGreaterThan(0.9);
+      expect(area / (Math.PI * radius ** 2)).toBeLessThan(1.02);
+    }
+    for (const [x, y, w, h] of suvLampRects("headlights")) {
+      for (let v = y; v < y + h; v++)
+        for (let u = x; u < x + w; u++)
+          expect(atlas.pixels[v * atlas.width + u]?.[3]).toBe(0);
     }
   });
 });
