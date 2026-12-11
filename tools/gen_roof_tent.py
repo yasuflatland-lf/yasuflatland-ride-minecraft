@@ -106,6 +106,8 @@ class Dims:
     mount_foot_width: float = 1.5
     # Feet extend below the crossbars without changing the mount anchor.
     mount_foot_drop: float = 1.2
+    # Per-foot drops aligned with mount_foot_z; None repeats mount_foot_drop.
+    mount_foot_drops: tuple = None
     # Keep rung spacing and ladder reach unchanged by shell scaling.
     ladder_rung_spacing: int = 5
     # Thin rungs leave the mesh end window readable behind the ladder.
@@ -135,6 +137,8 @@ class Dims:
     visible_bounds_offset: tuple = (0, -0.4, -0.3)
 
     def __post_init__(self):
+        if self.mount_foot_drops is None:
+            object.__setattr__(self, "mount_foot_drops", (self.mount_foot_drop,) * len(self.mount_foot_z))
         if self.shell_lower is None:
             object.__setattr__(self, "shell_lower", (-self.half_width-1, -self.mount_foot_drop if self.mount_bar_x else 0, -self.half_depth-1.5))
         if self.shell_upper is None:
@@ -172,6 +176,15 @@ SUV_BAR_HALF_DEPTH = min(
     SUV_SHELL_HALF_DEPTH * 5 / 6,
     (suv_dims.HARDTOP_FRONT_Z - suv_dims.HARDTOP_REAR_Z) / 2,
 )
+SUV_FOOT_Z = tuple(side * SUV_BAR_HALF_DEPTH * 0.75 for side in (-1, 1))
+# The crown rises toward the tail, so each foot stands on the crown at its own
+# z. Tent z is host model z offset by the tent anchor, which sits at the hardtop's middle.
+SUV_HOST_ANCHOR_Z = -(suv_dims.HARDTOP_FRONT_Z + suv_dims.HARDTOP_REAR_Z) / 2
+SUV_FOOT_DROPS = tuple(
+    SUV_SHELL_LIFT + suv_dims.ROOF_TENT_HOST_HEIGHT - suv_dims.HARDTOP_CROWN_FRONT_Y
+    - math.tan(math.radians(suv_dims.HARDTOP_CROWN_TILT_DEG))
+    * (SUV_HOST_ANCHOR_Z + z - suv_dims.HARDTOP_CROWN_FRONT_HOST_Z)
+    for z in SUV_FOOT_Z)
 SUV_DIMS = Dims(
     half_width=SUV_SHELL_HALF_WIDTH,
     # Rotation puts the former 32-pixel width along z, enlarged by 1.2.
@@ -181,8 +194,8 @@ SUV_DIMS = Dims(
     mount_bar_x=tuple(side * suv_dims.HARDTOP_HALF_WIDTH * 2 / 3 - SUV_ANCHOR_X
                       for side in (-1, 1)),
     mount_bar_half_depth=SUV_BAR_HALF_DEPTH,
-    mount_foot_z=tuple(side * SUV_BAR_HALF_DEPTH * 0.75 for side in (-1, 1)),
-    mount_foot_drop=SUV_SHELL_LIFT + suv_dims.ROOF_TENT_HOST_HEIGHT - suv_dims.HARDTOP_CROWN_FRONT_Y,
+    mount_foot_z=SUV_FOOT_Z,
+    mount_foot_drop=max(SUV_FOOT_DROPS), mount_foot_drops=SUV_FOOT_DROPS,
     platform_height=1.2, wall_height=1.2 * 12, ridge_height=1.2 * 12 + 6.6,
     end_window_half_depth=12.5, end_window_top=12,
     ridge_cap_half_depth=5, ridge_cap_thickness=0.12,
@@ -263,8 +276,8 @@ def soft_shell(d: Dims) -> Shell:
     for x in d.mount_bar_x:
         body.append(box(x-d.mount_bar_width/2, d.shell_lift-d.mount_bar_drop, -d.mount_bar_half_depth,
                         x+d.mount_bar_width/2, d.shell_lift, d.mount_bar_half_depth, "strap"))
-        for z in d.mount_foot_z:
-            body.append(box(x-d.mount_foot_width/2, d.shell_lift-d.mount_foot_drop, z-d.mount_foot_width/2,
+        for z, drop in zip(d.mount_foot_z, d.mount_foot_drops):
+            body.append(box(x-d.mount_foot_width/2, d.shell_lift-drop, z-d.mount_foot_width/2,
                             x+d.mount_foot_width/2, d.shell_lift-d.mount_bar_drop, z+d.mount_foot_width/2, "strap"))
 
     roof_rise = d.ridge_height - d.wall_height
