@@ -22,6 +22,8 @@ __pycache__/
 # Generated outputs (tools/generators.json)
 packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json
 packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json
+packs/yasu_ride_rp/models/entity/yasu_ride/suv_paint.geo.json
+packs/yasu_ride_rp/models/entity/yasu_ride/suv_lit.geo.json
 packs/yasu_ride_rp/textures/entity/yasu_ride/suv*.png
 packs/yasu_ride_rp/textures/entity/yasu_ride/suv*.texture_set.json
 packs/yasu_ride_rp/textures/items/yasu_ride/suv_item.png

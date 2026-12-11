@@ -31,7 +31,7 @@ Each camping gear item in tools/camping_gear.json gets its own 128-pixel square 
 its longer side filling 80 percent of the square, for its row in docs/items/camping-gear.md
 (ADR 0093). The low chair and tent get previews the same way from their entity models (ADR 0122, 0130).
 
-Only the standard library is used, like gen_model.py. The arithmetic avoids math.sin/cos (their
+Only the standard library is used, like gen_suv.py. The arithmetic avoids math.sin/cos (their
 last bit can differ between platforms' libm) so the same model renders to the same pixels on a Mac
 and on the Linux CI runner. --check compares decoded pixels rather than PNG bytes, because zlib
 builds do not all compress identically.
@@ -57,8 +57,7 @@ from tool_loader import load_tool
 texture_io = load_tool("texture_io")
 face_sides = load_tool("face_sides")
 
-GEOMETRY = "models/entity/yasu_ride/suv.geo.json"
-TEXTURE = "textures/entity/yasu_ride/suv.png"
+SUV_PASSES = (("suv", "suv_fixed"), ("suv_paint", "suv"), ("suv_lit", "suv_lit"))
 ANIMATIONS = "animations/yasu_ride/suv.anim.json"
 WIDTH, HEIGHT = 800, 600
 SUPERSAMPLE = 3
@@ -86,7 +85,6 @@ SHADOW_GROWTH = 0.5  # pixels (model units) added around the footprint per layer
 # Dusk: unlit surfaces are dimmed and tinted blue so the lamps stand out.
 NIGHT_TINT = (0.6, 0.64, 0.8)
 LAMP_LIT = (255, 246, 205)
-LIT_TEXTURE = "textures/entity/yasu_ride/suv_lit.png"
 LIT_GAIN = 0.5  # Fraction of the way from a lit texel's color to full white.
 # With lamps on, a "texel" bone follows suv_lit.png's alpha-0 mask, as in the game's lit pass,
 # moving its color toward white by LIT_GAIN. Other texels keep normal shading.
@@ -425,7 +423,7 @@ def _sample_index(position, limit, flipped=False, snap=False):
     return max(0, min(limit - 1, index))
 
 
-# Correct only for single-color faces (as gen_model.py paints them); nonuniform UVs use textured_face.
+# Correct only for single-color faces (as gen_suv.py paints them); nonuniform UVs use textured_face.
 def face_color(texture, face, tex_w, tex_h):
     (u, v), (du, dv) = face["uv"], face["uv_size"]
     x = _sample_index((u + du / 2) * len(texture[0]) / tex_w, len(texture[0]),
@@ -1204,9 +1202,14 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
 
 
 def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
-    geo = json.loads((rp / GEOMETRY).read_text())["minecraft:geometry"][0]
-    texture = read_png(rp / TEXTURE)
-    lit_texture = read_png(rp / LIT_TEXTURE)
+    geo, source_passes = load_tool("gen_suv").preview_source()
+    width, height = (geo["description"][key] for key in ("texture_width", "texture_height"))
+    texture, lit_texture = ([[(0, 0, 0, 255)] * width for _ in range(height)] for _ in range(2))
+    for reference, (stem, tex), target in zip(
+            source_passes, SUV_PASSES, (texture, texture, lit_texture), strict=True):
+        shipped = json.loads((rp / f"models/entity/yasu_ride/{stem}.geo.json").read_text())["minecraft:geometry"][0]
+        samples = read_png(rp / f"textures/entity/yasu_ride/{tex}.png")
+        project_texture(reference, shipped, samples, target)
     animations = json.loads((rp / ANIMATIONS).read_text())
     flight = build_flight_pose(animations, "animation.yasu_ride.suv.wheels_folded", lift=SUV_FLIGHT_LIFT)
     turns = submerged_parts(animations)
@@ -1350,9 +1353,14 @@ def project_lit_texture(geo, lit_geo, lit_texture):
     width = geo["description"]["texture_width"]
     height = geo["description"]["texture_height"]
     projected = [[(0, 0, 0, 255)] * width for _ in range(height)]
-    for base_bone, lit_bone in zip(geo["bones"], lit_geo["bones"]):
-        for base_cube, lit_cube in zip(base_bone.get("cubes", []), lit_bone.get("cubes", [])):
-            for name, face in lit_cube["uv"].items():
+    project_texture(geo, lit_geo, lit_texture, projected)
+    return projected
+
+
+def project_texture(geo, sampled_geo, texture, projected):
+    for base_bone, sampled_bone in zip(geo["bones"], sampled_geo["bones"], strict=True):
+        for base_cube, sampled_cube in zip(base_bone.get("cubes", []), sampled_bone.get("cubes", [])):
+            for name, face in sampled_cube["uv"].items():
                 original = base_cube["uv"][name]
                 u, v = face["uv"]
                 du, dv = face["uv_size"]
@@ -1362,8 +1370,7 @@ def project_lit_texture(geo, lit_geo, lit_texture):
                     for x in range(math.floor(min(u, u + du)), math.ceil(max(u, u + du))):
                         target_y = math.floor(ov + (y + 0.5 - v) * odv / dv)
                         target_x = math.floor(ou + (x + 0.5 - u) * odu / du)
-                        projected[target_y][target_x] = lit_texture[y][x]
-    return projected
+                        projected[target_y][target_x] = texture[y][x]
 
 
 def load_scooter_model(rp: Path, built=None):

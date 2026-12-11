@@ -83,7 +83,7 @@ This is the spike's generator as it stood at the end, preserved here to explain 
 
 Writes a box model, 16 paint textures, and the entity, item, and client files for the two hulls under
 comparison (sportsboat: script float, sportsboat_buoyant: minecraft:buoyant). No logo or model name.
-Coordinates are pixels, forward +z and right +x, turned 180 degrees on export as gen_model.py does.
+Coordinates are pixels, forward +z and right +x, turned 180 degrees on export as gen_suv.py does.
 Run: python3 -I tools/spike_gen_boat.py
 """
 import json

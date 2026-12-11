@@ -64,13 +64,15 @@ interface Bone {
   locators?: Record<string, Vec3>;
 }
 
-const geo = JSON.parse(
-  readFileSync(
-    "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
-    "utf8",
-  ),
+// UV-specific checks below use the construction coordinates before atlas relocation.
+const geometry = JSON.parse(
+  await python.run(`
+import json, sys
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+print(json.dumps(load_tool('gen_suv').preview_source()[0]))
+`),
 );
-const geometry = geo["minecraft:geometry"][0];
 const bones = new Map<string, Bone>(
   geometry.bones.map((b: Bone) => [b.name, b]),
 );
@@ -902,7 +904,7 @@ describe("SUV model (ADR 0009)", () => {
       const reach = (c: Cube) => c.origin[1] + c.size[1] - py;
       const blades = (prop?.cubes ?? []).filter((c) => c.origin[1] > py);
       // Sweeps stay under 45 degrees, so the nearest multiple of 90 is the
-      // blade a segment belongs to. gen_model.py turns the model 180 degrees
+      // blade a segment belongs to. gen_suv.py turns the model 180 degrees
       // about y before writing it, which negates rotations about x, so only
       // the sweep's size has to grow toward the tip; its sign is pinned to be
       // the same on both props below.

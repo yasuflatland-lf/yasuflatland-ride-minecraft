@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HEADLIGHT_SWITCH_TYPE } from "../../src/infrastructure/shared/identifiers";
 import { HEADLIGHTS_PROPERTY } from "../../src/infrastructure/vehicle/bedrock/identifiers";
+import { readRgbaPng } from "../support/png";
 
 const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 describe.each(["suv", "sportsboat", "camper", "bulldozer", "scooter"])(
@@ -69,14 +70,7 @@ describe("SUV tail lights", () => {
     for (const cube of tail?.cubes ?? []) {
       const face = cube.uv.south;
       if (!face) throw new Error("Tail lamp has no rear face");
-      const { uv, uv_size: size } = face;
-      const [u0, u1] = [uv[0], uv[0] + size[0]].sort((a, b) => a - b);
-      const [v0, v1] = [uv[1], uv[1] + size[1]].sort((a, b) => a - b);
-      expect(u0).toBeGreaterThanOrEqual(96);
-      expect(u1).toBeLessThanOrEqual(192);
-      expect(v0).toBeGreaterThanOrEqual(168);
-      expect(v1).toBeLessThanOrEqual(256);
-      faceSizes.push([Math.abs(size[0]), size[1]]);
+      faceSizes.push(face.uv_size.map(Math.abs));
     }
     expect(faceSizes).toEqual([
       [12, 3],
@@ -95,11 +89,21 @@ describe("SUV tail lights", () => {
   });
 
   it("places every light swatch cube on the headlights bone", () => {
+    const image = readRgbaPng(
+      "packs/yasu_ride_rp/textures/entity/yasu_ride/suv_fixed.png",
+    );
     let lightCubes = 0;
     for (const bone of bones) {
       for (const cube of bone.cubes ?? []) {
         const light = Object.values(cube.uv).some(
-          ({ uv }) => uv[0] >= 28 && uv[0] < 32 && uv[1] >= 0 && uv[1] < 4,
+          ({ uv: [u, v], uv_size: [du, dv] }) => {
+            const x = Math.floor(u + du / 2);
+            const y = Math.floor(v + dv / 2);
+            return (
+              image.pixels.readUInt32BE((y * image.width + x) * 4) ===
+              0xe8e8d000
+            );
+          },
         );
         if (light) {
           lightCubes++;
