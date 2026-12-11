@@ -22,6 +22,7 @@ class CullPolicy:
     excluded_bones: tuple[str, ...]
     occluder_opaque: Callable[[str, dict], bool]
     epsilon: float = 1e-3
+    protected_cube: Callable[[str, dict], bool] = lambda bone, cube: False
 
 
 @dataclass(frozen=True)
@@ -119,7 +120,41 @@ def _occluder_grid(boxes, indices):
     return grid
 
 
-def _cull_bone(bone_name, cubes, faces, policy):
+def _midpoint(p, q):
+    return tuple((x + y) / 2 for x, y in zip(p, q))
+
+
+def union_covered_faces(cubes, targets, occluders, epsilon):
+    """Sample the shifted face centre, corners and edge midpoints against nearby boxes."""
+    boxes = {i: _Box(cubes[i]) for i in set(targets) | set(occluders)}
+    grid = _occluder_grid(boxes, occluders)
+    for i in targets:
+        box = boxes[i]
+        covered = []
+        for side in cubes[i]["uv"]:
+            axis, corners = box.shifted_face(side, epsilon)
+            # Four quarter faces share nine points. Requiring each quarter to fit
+            # one convex box also rules out gaps between the sample points.
+            a, b, c, d = corners
+            ab, ac, bd, cd, centre = (_midpoint(p, q) for p, q in
+                                      ((a, b), (a, c), (b, d), (c, d), (a, d)))
+            points = [a, b, c, d, ab, ac, bd, cd, centre]
+            owners = []
+            for point in points:
+                world = box.to_world(point)
+                owners.append({j for j in grid.get(_grid_cell(world), ()) if j != i
+                               and _contains_bounds(boxes[j].bounds, (*world, *world))
+                               and boxes[j].contains(box, axis, [point], [world])})
+                if not owners[-1]:
+                    break
+            else:
+                if all(set.intersection(*(owners[k] for k in quarter)) for quarter in
+                       ((0, 4, 5, 8), (1, 4, 6, 8), (2, 5, 7, 8), (3, 6, 7, 8))):
+                    covered.append(side)
+        yield i, covered
+
+
+def _cull_bone(bone_name, cubes, faces, policy, on_buried):
     boxes = {index: _Box(cubes[index]) for index in faces}
     solid = [index for index in faces if all(size > 0 for size in cubes[index]["size"])]
     # The grid admits all nearby boxes. Reject candidates that cannot contain the
@@ -144,6 +179,8 @@ def _cull_bone(bone_name, cubes, faces, policy):
         grid = _occluder_grid(boxes, opaque)
         removals = []
         for index, cube in active.items():
+            if policy.protected_cube(bone_name, cube):
+                continue
             box = boxes[index]
             for side in cube["uv"]:
                 axis, points = box.shifted_face(side, policy.epsilon)
@@ -151,10 +188,13 @@ def _cull_bone(bone_name, cubes, faces, policy):
                 cells = [grid.get(_grid_cell(point), set()) for point in world_points]
                 candidates = cells[0].intersection(*cells[1:]) - {index}
                 bounds = _bounds(world_points)
-                if any(_contains_bounds(padded[other], bounds)
-                       and boxes[other].contains(box, axis, points, world_points)
-                       for other in sorted(candidates)):
-                    removals.append((index, side))
+                for other in sorted(candidates):
+                    if (_contains_bounds(padded[other], bounds)
+                            and boxes[other].contains(box, axis, points, world_points)):
+                        removals.append((index, side))
+                        if on_buried:
+                            on_buried(bone_name, index, side, other)
+                        break
         if not removals:
             break
         changed = set()
@@ -170,7 +210,7 @@ def _cull_bone(bone_name, cubes, faces, policy):
                 del active[index]
 
 
-def cull_buried_faces(geometry: dict, policy: CullPolicy) -> CullResult:
+def cull_buried_faces(geometry: dict, policy: CullPolicy, *, on_buried=None) -> CullResult:
     """Copy one geometry entry and report removed faces and original cube indices."""
     kept = {}
     index_map = {}
@@ -186,7 +226,7 @@ def cull_buried_faces(geometry: dict, policy: CullPolicy) -> CullResult:
             if uv:
                 faces[index] = set(uv)
         if not any(fnmatchcase(name, pattern) for pattern in policy.excluded_bones):
-            _cull_bone(name, cubes, faces, policy)
+            _cull_bone(name, cubes, faces, policy, on_buried)
         new_index = 0
         for index, cube in enumerate(cubes):
             names = faces.get(index, ())

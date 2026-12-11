@@ -1,6 +1,13 @@
 {
   "generators": [
     {
+      "script": "suv_reduce.py",
+      "args": [],
+      "outputs": ["tests/tools/fixtures/suv-reduce-report.json"],
+      "trackedOutputs": ["tests/tools/fixtures/suv-reduce-report.json"],
+      "reads": ["tools/templates/suv_rubicon/cubes.json.gz"]
+    },
+    {
       "script": "gen_suv.py",
       "args": ["packs/yasu_ride_rp"],
       "outputs": [
