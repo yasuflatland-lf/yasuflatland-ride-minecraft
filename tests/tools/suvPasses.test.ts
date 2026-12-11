@@ -89,7 +89,7 @@ for dye in palette.BODY_PAINTS:
     compare(fixed_stem, fixed, texture.paint_pixel(dye))
     compare('suv_mer', fixed, material.mer_pixel(dye))
 khaki = palette.BODY_PAINTS[0]
-compare('suv_heightmap', fixed, material.relief_pixel('heightmap'))
+compare(f'suv_{material.RELIEF_KIND}', fixed, material.relief_pixel(material.RELIEF_KIND))
 
 base_pixel = texture.paint_pixel(khaki)
 lit_pixel = texture.lit_pixel(khaki)
