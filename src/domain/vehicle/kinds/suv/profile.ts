@@ -6,6 +6,7 @@ import {
   type PlacementSurface,
 } from "../../placement/placement";
 import type { VehicleProfile } from "../../profile";
+import { SUV_SEATS, seatPlaceOf } from "./seats";
 import { SUV_SPEC } from "./spec";
 
 const body = Object.freeze({
@@ -40,16 +41,15 @@ export const SUV_PROFILE: VehicleProfile = Object.freeze({
   /**
    * Coordinates aligned with the vehicle's facing (x = left, z = forward).
    * 0 = driver's seat (front right), 1 = front passenger, 2 = behind the driver,
-   * 3 = behind the front passenger. Must match minecraft:rideable in
-   * packs/yasu_ride_bp/entities/yasu_ride/suv.se.json (ADR 0019).
+   * 3 = behind the front passenger. The layout matches minecraft:rideable
+   * and the model seat bones (ADR 0019).
    */
   seats: Object.freeze({
-    positions: Object.freeze([
-      { x: -0.463, z: -0.089 },
-      { x: 0.463, z: -0.089 },
-      { x: -0.463, z: -0.974 },
-      { x: 0.463, z: -0.974 },
-    ]),
+    positions: Object.freeze(
+      SUV_SEATS.places.map(
+        (place, seat) => seatPlaceOf(SUV_SEATS, seat) ?? place,
+      ),
+    ),
   }),
   boarding: Object.freeze({ order: "engine" }),
   beams: Object.freeze({

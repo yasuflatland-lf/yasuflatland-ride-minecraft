@@ -163,6 +163,7 @@ export const HARNESS_IMPORTS: readonly string[] = [
   "src/domain/vehicle/kinds/suv/drive.ts",
   "src/domain/vehicle/kinds/suv/entity.ts",
   "src/domain/vehicle/kinds/suv/profile.ts",
+  "src/domain/vehicle/kinds/suv/seats.ts",
   "src/domain/vehicle/kinds/suv/spec.ts",
   "src/domain/vehicle/lighting/headlights.ts",
   "src/domain/vehicle/equipment/equipment.ts",
