@@ -175,10 +175,11 @@ def _find_merge(index, cubes, boundaries, candidates):
     return None
 
 
-def _merge_bone(original, offset):
+def _merge_bone(original, offset, bone, policy):
     cubes = dict(enumerate(original))
     groups = {index: [offset + index] for index in cubes}
-    boundaries = {index: _boundaries(cube) for index, cube in cubes.items()}
+    boundaries = {index: () if policy.protected_cube(bone, cube) else _boundaries(cube)
+                  for index, cube in cubes.items()}
     candidates = defaultdict(set)
     for index, keys in boundaries.items():
         for key in keys:
@@ -227,7 +228,7 @@ def merge_coplanar_cubes(
         if any(fnmatchcase(bone["name"], pattern) for pattern in policy.excluded_bones):
             index_map.extend([index] for index in range(offset, offset + count))
         else:
-            bone["cubes"], groups = _merge_bone(bone["cubes"], offset)
+            bone["cubes"], groups = _merge_bone(bone["cubes"], offset, bone["name"], policy)
             index_map.extend(groups)
         offset += count
     cubes_after, faces_after = _counts(reduced)

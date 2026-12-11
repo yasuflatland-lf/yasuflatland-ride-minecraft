@@ -1,0 +1,722 @@
+{
+  "total": {
+    "cubes_before": 4553,
+    "cubes_after": 4545,
+    "faces_before": 19088,
+    "faces_after": 18003,
+    "by_rule": {
+      "ground_plate_underside": 4,
+      "roof_underside": 21,
+      "wheel_interior": 624,
+      "wheel_well_liner": 18,
+      "buried": 418,
+      "merge": 0
+    }
+  },
+  "bones": {
+    "root": {
+      "cubes_before": 0,
+      "cubes_after": 0,
+      "faces_before": 0,
+      "faces_after": 0,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "roof_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_interior": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_well_liner": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "buried": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "merge": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        }
+      }
+    },
+    "body": {
+      "cubes_before": 2697,
+      "cubes_after": 2689,
+      "faces_before": 8268,
+      "faces_after": 7827,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 2697,
+          "cubes_after": 2697,
+          "faces_before": 8268,
+          "faces_after": 8264
+        },
+        "roof_underside": {
+          "cubes_before": 2697,
+          "cubes_after": 2697,
+          "faces_before": 8264,
+          "faces_after": 8243
+        },
+        "wheel_interior": {
+          "cubes_before": 2697,
+          "cubes_after": 2697,
+          "faces_before": 8243,
+          "faces_after": 8243
+        },
+        "wheel_well_liner": {
+          "cubes_before": 2697,
+          "cubes_after": 2697,
+          "faces_before": 8243,
+          "faces_after": 8225
+        },
+        "buried": {
+          "cubes_before": 2697,
+          "cubes_after": 2689,
+          "faces_before": 8225,
+          "faces_after": 7827
+        },
+        "merge": {
+          "cubes_before": 2689,
+          "cubes_after": 2689,
+          "faces_before": 7827,
+          "faces_after": 7827
+        }
+      }
+    },
+    "wheel_fl": {
+      "cubes_before": 441,
+      "cubes_after": 441,
+      "faces_before": 2617,
+      "faces_after": 2461,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "roof_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "wheel_interior": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2461
+        },
+        "wheel_well_liner": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "buried": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "merge": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        }
+      }
+    },
+    "wheel_fr": {
+      "cubes_before": 441,
+      "cubes_after": 441,
+      "faces_before": 2617,
+      "faces_after": 2461,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "roof_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "wheel_interior": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2461
+        },
+        "wheel_well_liner": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "buried": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "merge": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        }
+      }
+    },
+    "wheel_rl": {
+      "cubes_before": 441,
+      "cubes_after": 441,
+      "faces_before": 2617,
+      "faces_after": 2461,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "roof_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "wheel_interior": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2461
+        },
+        "wheel_well_liner": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "buried": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "merge": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        }
+      }
+    },
+    "wheel_rr": {
+      "cubes_before": 441,
+      "cubes_after": 441,
+      "faces_before": 2617,
+      "faces_after": 2461,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "roof_underside": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2617
+        },
+        "wheel_interior": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2617,
+          "faces_after": 2461
+        },
+        "wheel_well_liner": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "buried": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        },
+        "merge": {
+          "cubes_before": 441,
+          "cubes_after": 441,
+          "faces_before": 2461,
+          "faces_after": 2461
+        }
+      }
+    },
+    "door_fl": {
+      "cubes_before": 23,
+      "cubes_after": 23,
+      "faces_before": 93,
+      "faces_after": 88,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "roof_underside": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "wheel_interior": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "wheel_well_liner": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "buried": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 88
+        },
+        "merge": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 88,
+          "faces_after": 88
+        }
+      }
+    },
+    "door_fr": {
+      "cubes_before": 23,
+      "cubes_after": 23,
+      "faces_before": 93,
+      "faces_after": 88,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "roof_underside": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "wheel_interior": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "wheel_well_liner": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 93
+        },
+        "buried": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 93,
+          "faces_after": 88
+        },
+        "merge": {
+          "cubes_before": 23,
+          "cubes_after": 23,
+          "faces_before": 88,
+          "faces_after": 88
+        }
+      }
+    },
+    "door_rl": {
+      "cubes_before": 19,
+      "cubes_after": 19,
+      "faces_before": 79,
+      "faces_after": 74,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "roof_underside": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "wheel_interior": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "wheel_well_liner": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "buried": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 74
+        },
+        "merge": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 74,
+          "faces_after": 74
+        }
+      }
+    },
+    "door_rr": {
+      "cubes_before": 19,
+      "cubes_after": 19,
+      "faces_before": 79,
+      "faces_after": 74,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "roof_underside": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "wheel_interior": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "wheel_well_liner": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 79
+        },
+        "buried": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 79,
+          "faces_after": 74
+        },
+        "merge": {
+          "cubes_before": 19,
+          "cubes_after": 19,
+          "faces_before": 74,
+          "faces_after": 74
+        }
+      }
+    },
+    "headlights": {
+      "cubes_before": 8,
+      "cubes_after": 8,
+      "faces_before": 8,
+      "faces_after": 8,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 8,
+          "cubes_after": 8,
+          "faces_before": 8,
+          "faces_after": 8
+        },
+        "roof_underside": {
+          "cubes_before": 8,
+          "cubes_after": 8,
+          "faces_before": 8,
+          "faces_after": 8
+        },
+        "wheel_interior": {
+          "cubes_before": 8,
+          "cubes_after": 8,
+          "faces_before": 8,
+          "faces_after": 8
+        },
+        "wheel_well_liner": {
+          "cubes_before": 8,
+          "cubes_after": 8,
+          "faces_before": 8,
+          "faces_after": 8
+        },
+        "buried": {
+          "cubes_before": 8,
+          "cubes_after": 8,
+          "faces_before": 8,
+          "faces_after": 8
+        },
+        "merge": {
+          "cubes_before": 8,
+          "cubes_after": 8,
+          "faces_before": 8,
+          "faces_after": 8
+        }
+      }
+    },
+    "seat_0": {
+      "cubes_before": 0,
+      "cubes_after": 0,
+      "faces_before": 0,
+      "faces_after": 0,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "roof_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_interior": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_well_liner": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "buried": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "merge": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        }
+      }
+    },
+    "seat_1": {
+      "cubes_before": 0,
+      "cubes_after": 0,
+      "faces_before": 0,
+      "faces_after": 0,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "roof_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_interior": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_well_liner": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "buried": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "merge": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        }
+      }
+    },
+    "seat_2": {
+      "cubes_before": 0,
+      "cubes_after": 0,
+      "faces_before": 0,
+      "faces_after": 0,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "roof_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_interior": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_well_liner": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "buried": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "merge": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        }
+      }
+    },
+    "seat_3": {
+      "cubes_before": 0,
+      "cubes_after": 0,
+      "faces_before": 0,
+      "faces_after": 0,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "roof_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_interior": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_well_liner": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "buried": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "merge": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        }
+      }
+    },
+    "exhaust": {
+      "cubes_before": 0,
+      "cubes_after": 0,
+      "faces_before": 0,
+      "faces_after": 0,
+      "by_rule": {
+        "ground_plate_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "roof_underside": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_interior": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "wheel_well_liner": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "buried": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        },
+        "merge": {
+          "cubes_before": 0,
+          "cubes_after": 0,
+          "faces_before": 0,
+          "faces_after": 0
+        }
+      }
+    }
+  }
+}
