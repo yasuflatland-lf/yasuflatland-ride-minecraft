@@ -1,7 +1,7 @@
 # SUV body and seats
 
 - Scope: The SUV's model contract, size, collision box, body proportions, and seat positions.
-- Verified at: fd83ec4e
+- Verified at: e784f54c
 - Source: [0009](../adr/0009-vehicle-model-conventions.md)
 - Source: [0029](../adr/0029-raise-the-seats.md)
 - Source: [0117](../adr/0117-move-the-suv-front-seats-back.md)
@@ -23,7 +23,7 @@
 ### Model orientation and bone contract
 
 - Applies to: SUV model (`geometry.yasu_ride.suv`), all modes.
-- Rule: The front of the SUV is the model's -z side. The model has the bones `root`, `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`, `door_fl`, `door_fr`, `door_rl`, `door_rr`, and `seat_0` to `seat_3`. Each wheel bone pivots at the center of its axle and each door bone at its hinge (front edge). The locator `exhaust` marks the exhaust position on `body`.
+- Rule: The front of the SUV is the model's -z side. The model has the bones `root`, `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`, `door_fl`, `door_fr`, `door_rl`, `door_rr`, `headlights`, `tail_lights`, and `seat_0` to `seat_3`. Each wheel bone pivots at the center of its axle and each door bone at its hinge (front edge). The locator `exhaust` marks the exhaust position on `body`.
 - Agreement: Accepted
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md) Decision, "The front of the entity is the model's -z side"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Standardize the bone names as follows: `root`, `body`, `wheel_fl` / `wheel_fr` / `wheel_rl` / `wheel_rr`, `door_fl` / `door_fr` / `door_rl` / `door_rr`, `seat_0`–`seat_3`"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Put each wheel bone's pivot at the center of its axle and each door bone's pivot at its hinge (front edge)"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Mark the exhaust position with the locator `exhaust`"
 - Implementation: `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json`; `tools/gen_suv.py`
@@ -68,7 +68,7 @@
 ### Model units
 
 - Applies to: SUV model export, all modes.
-- Rule: The exterior and motion assemblies use final model pixels at 16 px per block. The retained seat and dashboard assemblies convert from their authored coordinates before packing.
+- Rule: The exterior and motion assemblies use final model pixels at 16 px per block, with y = 0 at ground, front at -z and +x toward the car's right. The swapped exterior has no size scaling. The retained seat and dashboard assemblies convert from their authored coordinates before packing.
 - Agreement: Proposed
 - Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) and [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md).
 - Implementation: `tools/suv_dims.py`, `tools/suv_export.py`, and `tools/suv_interior_dims.py`.
@@ -155,7 +155,29 @@
 - Implementation: `tools/gen_suv.py`, `tools/suv_regions.py`, and `tools/render_preview.py`.
 - Verification: `tests/tools/suvPasses.test.ts`, `tests/tools/suvRegions.test.ts`, `tests/packs/textureMemory.test.ts`, and `pnpm model:check`.
 
+### Frozen snapshot and porting
+
+- Applies to: the SUV prototype export and pack generation.
+- Rule: The read-only snapshot in `tools/templates/suv_rubicon/` is the porting format; `tools/suv_snapshot.py` loads `cubes.json.gz` and the region images, and the generator is the sole build path. The frozen export contains 4,553 cubes: 2,055 body, 443 spare, 441 per wheel, 199 interior, doors of 23, 23, 19 and 19, and 8 headlights. The uncompressed `cubes.json` SHA-256 recorded in `FROZEN.md` is `91b80bf58b5a862b7ac83daa2920eb56d9d49fd2fe7ecb5be9f88f6c3bb2f591`. To re-export an approved prototype, run `cd spike/suv-rubicon/shot && node export.mjs ../frozen` in the primary checkout, then update the committed snapshot from the frozen export: gzip `cubes.json` as `cubes.json.gz`, copy the region images, and update `FROZEN.md` with the new hash and export details. The spike is untracked and exists only on the owner's machine.
+- Agreement: Accepted
+- Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) Decision.
+- Implementation: `tools/templates/suv_rubicon/FROZEN.md`, `tools/suv_snapshot.py`, `tools/gen_suv.py`.
+- Verification: `tests/tools/suvSnapshot.test.ts` and `tests/packs/suvRubicon.test.ts`.
+
+### Model and texture budgets
+
+- Applies to: the SUV's fixed, paint and lit passes and decoded entity textures.
+- Rule: The proposed ceilings are 2,600 cubes and 14,000 faces, with decoded SUV texture bytes no greater than the previous shipped SUV's 735,744 bytes. The shared `ENTITY_TEXTURE_BUDGET_BYTES` remains 152 MiB. Measured before the detail moves, the swapped SUV has 4,698 cubes (3,653 fixed, 1,034 paint and 11 lit), 18,688 faces and 712,768 decoded texture bytes. The owner sets the final cube ceiling.
+- Agreement: Accepted
+- Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) and [0252](../adr/0252-budget-client-entity-texture-memory.md).
+- Implementation: `tools/gen_suv.py`, `tools/suv_regions.py`, `tests/packs/textureMemory.test.ts`.
+- Verification: `tests/packs/suvRubicon.test.ts`, `tests/packs/textureMemory.test.ts`; client performance remains unverified.
+
 ## Open issues
+
+- Before the detail moves in part 14, the swapped model exceeds the proposed cube and face ceilings; the owner has not set the final cube ceiling. The moves await owner approval.
+- Part 13 has not replaced the retained interior with the snapshot interior group; the current seat values above remain in force until that work lands.
+- PC and iPad checks of frame rate, seating, visibility, painting, doors, lights, flight, submarine and roof tent fit remain pending; see [manual tests](../manual-test.md).
 
 - Accepted 0029 Decision says all four seats are at y = 0.4 blocks, and the code is 0.74: `docs/adr/0029-raise-the-seats.md`, `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`. The chain 0170 (0.3, then 0.52), 0194 (0.58), 0196 (0.73), 0215 (0.74) is all Proposed.
 - Accepted 0117 Decision says the front riders are at z = 0.2 blocks and the rear seats at z = -0.8, and the code has z derived from the new cabin constraints in 0215 (-0.089 and -0.974): `docs/adr/0117-move-the-suv-front-seats-back.md`, `src/domain/vehicle/kinds/suv/profile.ts`. The superseding ADRs (0170, 0194, 0215) are Proposed.
