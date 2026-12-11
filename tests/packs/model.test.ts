@@ -510,8 +510,9 @@ describe("SUV model (ADR 0009)", () => {
     const spareCubes = (original.cubes ?? []).filter((c) =>
       isSpare(turnedCorners(original, c)),
     );
-    expect(spareCubes.length).toBeGreaterThan(400);
-    expect(spareCubes.length).toBeLessThanOrEqual(443);
+    // The spare retains the carcass and hub after its 120 raised tread blocks are removed.
+    expect(spareCubes.length).toBeGreaterThan(280);
+    expect(spareCubes.length).toBeLessThanOrEqual(323);
     const glass = bones.get("rear_glass");
     const others = [
       ...cubes.filter((c) => !isSpare(c.corners)),

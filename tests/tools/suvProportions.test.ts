@@ -281,7 +281,7 @@ describe("SUV proportions", () => {
       10,
     );
     expect(linear(baseline, "overall_height").pixels / 16).toBeCloseTo(
-      2.4655226057478803,
+      2.4647095856832797,
       10,
     );
     // ADR 0170 retains the maximum 0.30-block roof allowance after scaling.

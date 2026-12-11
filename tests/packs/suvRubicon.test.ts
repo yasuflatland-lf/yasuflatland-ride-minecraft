@@ -67,12 +67,25 @@ with gzip.open(g.snapshot.TEMPLATE_DIR / 'cubes.json.gz', 'rt') as file:
     frozen = json.load(file)
 assert not any(re.search(r'logo|lettering|badge|text', cube.get('name', ''), re.I) for cube in frozen['cubes'])
 maps = {face.get('map') for cube in frozen['cubes'] for face in cube['faces'] if face}
+tread_prefix = f'region_{g.tread.TREAD_MAP}_'
 for packed in (model.fixed, model.paint, model.lit):
     for region in packed.layout.regions:
         if region.name.startswith('region_'):
-            assert region.name.split('_')[1] in maps
+            assert region.name.startswith(tread_prefix) or region.name.split('_')[1] in maps
         else:
             assert region.name.startswith(('interior_', 'swatch_'))
+tread_regions = {region.name for region in model.fixed.layout.regions if region.name.startswith(tread_prefix)}
+assert len(tread_regions) == 1
+by_bone = {}
+for bone in fixed['bones']:
+    faces = [(side, face.region) for cube in bone.get('cubes', ()) for side, face in cube['uv'].items()
+             if face.region in tread_regions]
+    if faces:
+        assert {side for side, _ in faces} == {'up'}
+        by_bone[bone['name']] = len(faces)
+assert by_bone == dict.fromkeys((*g.bones.WHEELS, 'body'), 24), by_bone
+for packed in (model.paint, model.lit):
+    assert not any(region.name.startswith(tread_prefix) for region in packed.layout.regions)
 `,
   ]);
 }, 180_000);
@@ -95,10 +108,12 @@ it("keeps the hardtop within the roof allowance and pins the wheel dimensions", 
     const ys = (wheel.cubes ?? []).flatMap((cube) =>
       turnedCorners(wheel, cube).map(([, y]) => y),
     );
-    expect(Math.max(...ys) - Math.min(...ys)).toBeCloseTo(
-      dimension("TYRE_DIAMETER"),
-      2,
-    );
+    const extent = Math.max(...ys) - Math.min(...ys);
+    const diameter = dimension("TYRE_DIAMETER");
+    // The sidewall ribs still reach the nominal radius, so removing the tread blocks (ADR 0214)
+    // only trims the extent where the 24-gon crown sits below the old block tops.
+    expect(extent).toBeGreaterThanOrEqual(diameter - 0.05);
+    expect(extent).toBeLessThanOrEqual(diameter);
     expect(wheel.pivot[1]).toBe(dimension("WHEEL_CENTER_Y"));
     return wheel.pivot;
   });
@@ -117,7 +132,7 @@ it("confines compound rotations to the registered frozen exterior (ADR 0167)", (
     model(stem)
       .flatMap((bone) => bone.cubes ?? [])
       .filter(multipleAxes);
-  const registered = { suv: 2265, suv_paint: 821 };
+  const registered = { suv: 1665, suv_paint: 821 };
   for (const [stem, count] of Object.entries(registered)) {
     const cubes = compound(stem);
     expect(cubes).toHaveLength(count);

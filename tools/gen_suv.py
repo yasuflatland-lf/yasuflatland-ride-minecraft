@@ -19,6 +19,7 @@ texture_variants = load_tool("texture_variants")
 
 snapshot = load_tool("suv_snapshot")
 straight_bars = load_tool("suv_bars")
+tread = load_tool("suv_tread")
 reduce = load_tool("suv_reduce")
 bones = load_tool("suv_bones")
 regions = load_tool("suv_regions")
@@ -46,7 +47,7 @@ BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
 # ADR 0167: the frozen Rubicon exterior carries compound rotations. They are registered per pass with
 # pinned counts, so a cube that a patch or the reducer turns about a second axis fails generation.
 ASSEMBLIES = {
-    "exterior_fixed": {"owner": "suv", "cubes": 2265},
+    "exterior_fixed": {"owner": "suv", "cubes": 1665},
     "exterior_paint": {"owner": "suv", "cubes": 821},
 }
 
@@ -196,7 +197,7 @@ def _exterior_model(exterior, reduced):
     retained = _retained_parts(pivots, offsets, wheel_bounds)
     # With sixteen paint variants and three fixed maps, 4 texels/px exceeds
     # the shipped 735,744-byte texture allocation even after region sharing.
-    plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY)
+    plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY, maps=tread.MAPS)
     next_index = _lit_lenses(plan, by_name, indices, game_cubes, len(samples))
     _retained_samples(plan.fixed, retained.geometry, indices, next_index)
     for bone in retained.geometry["bones"]:
@@ -223,8 +224,8 @@ def _assert_axes(render_pass, assembly):
 
 def _build_assets():
     frozen = snapshot.load()
-    exterior = straight_bars.replace_straight_bars(
-        frozen._replace(cubes=snapshot.select(frozen, exclude_group="root/body/interior")))
+    exterior = tread.paint_tread(straight_bars.replace_straight_bars(
+        frozen._replace(cubes=snapshot.select(frozen, exclude_group="root/body/interior"))))
     reduced = reduce.reduce(exterior)
     geometry, indices, plan, retained, offsets = _exterior_model(exterior, reduced)
     fixed, paint, lit = (regions.pack_geometry(p, geometry, indices, RULES, align_swatches=True)
@@ -252,7 +253,7 @@ def _build_assets():
     retained_counts = (kept_faces + retained.removed_faces, kept_cubes + retained.removed_cubes)
     original = regions.plan(
         [cube._replace(bone=bones.bone_of(cube)) for cube in exterior.cubes],
-        FIXED_DENSITY, PAINT_DENSITY,
+        FIXED_DENSITY, PAINT_DENSITY, maps=tread.MAPS,
     )
     culls = []
     for before, after, legacy in (

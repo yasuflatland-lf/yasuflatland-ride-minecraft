@@ -24,12 +24,12 @@ Measurements use `tests/support/geometry.ts` `turnedCorners` on all eight corner
 | Shell rear reach, including spare           | 3.292500000000 |
 | Farthest horizontal corner of every bone    | 3.500325255605 |
 | Highest exported corner above entity origin | 2.450860498612 |
-| Lowest road tyre corner                     | 0.000057223109 |
-| Roof to road                                | 2.450803275503 |
+| Lowest road tyre corner                     | 0.000870243174 |
+| Roof to road                                | 2.449990255438 |
 | Hardtop flat top                            | 2.400000000000 |
 | Roof rib size anchor                        | 2.468750000000 |
 
-The highest corner includes the roof ribs. The flat top and rib anchor are distinct from that measured maximum. The rear hover glow discs set the complete-model radius after the flight axle extension in [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md).
+The lowest tyre corner and the roof-to-road height follow the removal of the raised tread blocks (0214), which stood below the 24-gon crown's corners. The highest corner includes the roof ribs. The flat top and rib anchor are distinct from that measured maximum. The rear hover glow discs set the complete-model radius after the flight axle extension in [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md).
 
 ## Decision
 

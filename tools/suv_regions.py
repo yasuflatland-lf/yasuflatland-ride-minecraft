@@ -1,6 +1,6 @@
 """Build render passes from the frozen SUV's swatches and painted regions."""
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from enum import Enum
 from functools import cache
@@ -187,7 +187,7 @@ class RegionPlan:
     lenses: tuple[tuple[int, int], ...] = ()
 
 
-def _tinted_layers(image, swatch, opacity, lamp):
+def _tinted_layers(image, swatch, opacity, lamp, fixed_only=False):
     tint = swatch.color.to_bytes(3, "big")
     pixels = bytearray(image.pixels)
     for start in range(0, len(pixels), 4):
@@ -195,6 +195,8 @@ def _tinted_layers(image, swatch, opacity, lamp):
             pixels[start + axis] = round(pixels[start + axis] * channel / 255)
         pixels[start + 3] = round(pixels[start + 3] * opacity)
     image = Image(image.width, image.height, bytes(pixels))
+    if fixed_only:
+        return {_Material.FIXED: image}
     if lamp:
         return {_Material.FIXED: image, _Material.LIT: image}
     if swatch.family == "body":
@@ -212,17 +214,21 @@ def _tinted_layers(image, swatch, opacity, lamp):
             for material, layer in ((_Material.FIXED, pixels), (_Material.PAINT, paint))
             if any(layer[3::4])}
 
-def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=None) -> RegionPlan:
+def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=None,
+         maps: Mapping[str, Image] | None = None) -> RegionPlan:
     passes = {material: _PassPlan(material, {}, {}) for material in _Material}
+    maps = maps or {}
 
     @cache
     def read_map(map_id):
+        if map_id in maps:
+            return maps[map_id]
         path = snapshot.TEMPLATE_DIR / "regions" / f"{map_id}.png"
         return Image(*read_png_bytes(path))
 
     @cache
     def layers_of(map_id, swatch, opacity, lamp):
-        return _tinted_layers(read_map(map_id), swatch, opacity, lamp)
+        return _tinted_layers(read_map(map_id), swatch, opacity, lamp, fixed_only=map_id in maps)
 
     @cache
     def resized(map_id, swatch, opacity, lamp, material, size):
@@ -258,7 +264,8 @@ def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=
                 pixel_density = (paint_density or density) if material == _Material.PAINT else density
                 if lamp:
                     pixel_density = max(pixel_density, LAMP_TEXELS_PER_PIXEL)
-                size = _target_size(image, (cube.size[u_axis], cube.size[v_axis]), pixel_density)
+                size = ((image.width, image.height) if face.map in maps
+                        else _target_size(image, (cube.size[u_axis], cube.size[v_axis]), pixel_density))
                 name = f"region_{face.map}_{size[0]}x{size[1]}_{swatch.name}_{face.opacity}"
                 finish = fixed_finish
                 sample = resized(face.map, swatch, face.opacity, lamp, material, size)
