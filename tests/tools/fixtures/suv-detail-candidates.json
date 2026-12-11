@@ -1,0 +1,86 @@
+[
+  {
+    "name": "louvres_body_2320",
+    "kind": "louvres",
+    "bone": "body",
+    "cubes": 5,
+    "facesSaved": 29,
+    "silhouette": false,
+    "bbox": {
+      "min": [-12.15, 10.917, -32.417],
+      "max": [-9.25, 17.623, -29.483]
+    }
+  },
+  {
+    "name": "louvres_body_2334",
+    "kind": "louvres",
+    "bone": "body",
+    "cubes": 5,
+    "facesSaved": 29,
+    "silhouette": false,
+    "bbox": {
+      "min": [9.25, 10.917, -32.417],
+      "max": [12.15, 17.623, -29.483]
+    }
+  },
+  {
+    "name": "louvres_body_2371",
+    "kind": "louvres",
+    "bone": "body",
+    "cubes": 5,
+    "facesSaved": 29,
+    "silhouette": false,
+    "bbox": {
+      "min": [-12.15, 10.917, 29.483],
+      "max": [-9.25, 17.623, 32.417]
+    }
+  },
+  {
+    "name": "louvres_body_2385",
+    "kind": "louvres",
+    "bone": "body",
+    "cubes": 5,
+    "facesSaved": 29,
+    "silhouette": false,
+    "bbox": {
+      "min": [9.25, 10.917, 29.483],
+      "max": [12.15, 17.623, 32.417]
+    }
+  },
+  {
+    "name": "louvres_body_3800",
+    "kind": "louvres",
+    "bone": "body",
+    "cubes": 6,
+    "facesSaved": 17,
+    "silhouette": false,
+    "bbox": {
+      "min": [-12.45, 38.388, -8.201],
+      "max": [12.45, 38.716, 4.33]
+    }
+  },
+  {
+    "name": "louvres_body_3820",
+    "kind": "louvres",
+    "bone": "body",
+    "cubes": 6,
+    "facesSaved": 17,
+    "silhouette": false,
+    "bbox": {
+      "min": [-12.45, 38.672, 5.569],
+      "max": [12.45, 39.449, 39.99]
+    }
+  },
+  {
+    "name": "bands_body_4208",
+    "kind": "bands",
+    "bone": "body",
+    "cubes": 8,
+    "facesSaved": 47,
+    "silhouette": false,
+    "bbox": {
+      "min": [-7.92, 17.67, -43.29],
+      "max": [7.92, 23.24, -42.99]
+    }
+  }
+]

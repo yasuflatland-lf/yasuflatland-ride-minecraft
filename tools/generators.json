@@ -296,6 +296,13 @@
       "reads": []
     },
     {
+      "script": "suv_detail.py",
+      "args": [],
+      "outputs": ["tests/tools/fixtures/suv-detail-candidates.json"],
+      "trackedOutputs": ["tests/tools/fixtures/suv-detail-candidates.json"],
+      "reads": []
+    },
+    {
       "script": "gen_low_chair.py",
       "args": ["packs/yasu_ride_rp"],
       "outputs": [
