@@ -88,6 +88,7 @@ On PC and iPad, load the current packs and use a flat area with room to drive, f
 | SR7 | Fly, fold the wheels, dive as a submarine, and return to land.                                                                                                            | Wheels fold correctly, the submarine windows seal, and the parts do not clip.                                  | unverified | unverified |
 | SR8 | At night, switch the headlights on and off.                                                                                                                               | Headlights and beams turn on and off correctly.                                                                | unverified | unverified |
 | SR9 | Inspect the front grille and plate closely.                                                                                                                               | The grille has eight slots, the plate is blank, and the model has no logos, lettering or names.                | unverified | unverified |
+| SR10 | At night, switch the headlights on and inspect the lamps from the front; inspect the windshield side posts and the rear window frame from outside.                        | The lamps glow as solid lights; the windshield posts and rear window frame are straight, not stair-stepped.    | unverified | 2026-12-11 |
 
 ## Nav explorer maps
 
