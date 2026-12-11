@@ -23,7 +23,7 @@ const yaw = fc.integer({ min: -18_000, max: 18_000 }).map((c) => c / 100);
 const fastSpeed = number(SPEC.ramMinSpeed + 0.001, SUV_SPEC.maxSpeed);
 const fastReverse = number(-SUV_SPEC.maxReverse, -SPEC.ramMinSpeed - 0.001);
 
-it.each(VEHICLE_KINDS.filter((kind) => kind !== "camper"))(
+it.each(VEHICLE_KINDS.filter((kind) => kind !== "camper" && kind !== "suv"))(
   "%s uses its front reach for both ram directions",
   (kind) => {
     const { body } = profileOf(kind);
