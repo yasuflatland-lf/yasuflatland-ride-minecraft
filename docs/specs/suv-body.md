@@ -68,10 +68,10 @@
 ### Model units
 
 - Applies to: SUV model export, all modes.
-- Rule: The exterior and motion assemblies use final model pixels at 16 px per block. The retained seat and dashboard assemblies convert from their authored coordinates before packing.
+- Rule: The exterior, the interior and the motion assemblies use final model pixels at 16 px per block. The interior comes from the frozen snapshot's `root/body/interior` group in the same units; no authored-coordinate conversion remains.
 - Agreement: Proposed
 - Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) and [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md).
-- Implementation: `tools/suv_dims.py`, `tools/suv_export.py`, and `tools/suv_interior_dims.py`.
+- Implementation: `tools/suv_dims.py` and `tools/suv_export.py`.
 - Verification: `tests/tools/suvDimensions.test.ts` and `tests/packs/model.test.ts`.
 
 ### Side-view proportion targets
@@ -113,37 +113,37 @@
 ### Seat horizontal positions
 
 - Applies to: SUV, all four seats, ground and flight.
-- Rule: Rider construction x is half the door inner half width (5.113829 px). The front rider z is the farthest forward value whose grown head clears the windshield inner plane by another 0.5 exported px; the rear rider z is the farthest back value whose torso clears the rear arch front edge by 0.5 exported px. Round z toward the cabin interior to 0.001 block and x to three decimals. Entity x/z are (-0.463, -0.089), (+0.463, -0.089), (-0.463, -0.974), (+0.463, -0.974), in driver/front passenger/behind driver/behind passenger order. Each seat back stays 5.2 construction px behind its rider. Rideable, profile and cow seat probe agree.
+- Rule: The four rideable places are the snapshot's `seat_0` to `seat_3` pivots in blocks (spike px / 16, entity x = model x, entity z = -model z): (-0.45625, 0.15), (+0.45625, 0.15), (-0.6125, -1.1125), (+0.6125, -1.1125), in driver/front passenger/behind driver/behind passenger order. `SUV_SEATS` is the only source; the rideable component, the profile and the cow seat probe agree with it.
 - Agreement: Proposed
-- Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Centre each rider in their half of the usable cabin"; "Put the front rider as far forward as the grown head permits"; "Put the rear rider as far back as the rear arch permits"; "Keep every rider 5.2 construction pixels ahead of the seat back."
-- Implementation: `tools/suv_dims.py`; `tools/gen_suv.py`; `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`; `src/domain/vehicle/kinds/suv/profile.ts`; `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
-- Verification: `tests/tools/suvDimensions.test.ts` "keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)"; `tests/packs/entityContract.test.ts` checks the SUV seat positions and driver slot; `tests/packs/behaviorPack.test.ts` "the seat probe copies the SUV's rideable, but seats cows instead of players"; `tests/packs/model.test.ts` "keeps every seated torso clear of the body and doors except seat upholstery". Not verified: rider poses and legroom in game.
+- Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Place the four riders at the snapshot's seat pivots".
+- Implementation: `src/domain/vehicle/kinds/suv/seats.ts` (`SUV_SEATS`); `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`; `src/domain/vehicle/kinds/suv/profile.ts`; `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
+- Verification: `tests/packs/suvSeats.test.ts` and `tests/domain/vehicle/kinds/suvSeats.test.ts`; `tests/packs/entityContract.test.ts` checks the SUV seat positions and driver slot; `tests/packs/behaviorPack.test.ts` "the seat probe copies the SUV's rideable, but seats cows instead of players"; `tests/packs/model.test.ts` "keeps every seated torso clear of the body and doors except seat upholstery". Not verified: rider poses and legroom in game.
 
 ### Seat height
 
 - Applies to: SUV, all four seats, ground and flight.
-- Rule: Derive SEAT_Y from the roof underside minus 1 exported px clearance and the standard head top above the seat (30.46875 - 6.4 entity px), rounded down to 0.01 block: 0.74 blocks. Cushions start at FLOOR_Y (10.116279 construction px), top out at 10.517241, and backrests at 18.768966. Seat bone pivots follow rider x and cushion top with the existing z relationship to their backs. Rear straight legs cross the front backrests; thigh undersides clear the high floor by only 0.100962 construction px.
+- Rule: Every rideable y is 0.74 blocks (11.84 px): the roof underside (37.854 px) minus the half pixel margin and the standard head top above the seat (30.46875 - 6.4 entity px), rounded down to 0.01 block. The snapshot's cushions sit higher (tops at 20.6 px in front and 22.0 px in the rear), which would put the grown head 4.340 px (front) and 5.740 px (rear) through the roof, so `tools/suv_seat_fit.py` lowers the seat cubes by 4.34 px in front and 5.74 px in the rear. Every cushion top, and every `seat_i` bone pivot y, is then 16.26 px, 4.42 px above the rider's seat position. The roof stays at 38.4 px.
 - Agreement: Proposed
-- Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Set seat y by rounding downward to 0.01 block after reserving 1 exported pixel beneath the roof"; "Put cushion bottoms on FLOOR_Y."
-- Implementation: `tools/suv_interior_dims.py`; `tools/suv_cabin.py`; `tools/gen_suv.py`; SUV and seat probe rideable components
-- Verification: `tests/tools/suvDimensions.test.ts` "keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)"; `tests/packs/model.test.ts` "keeps every seated player's head beneath the SUV roof and behind the raked windshield with half a pixel to spare". Not verified: animated players, armor, arbitrary skins and comfort on PC and touch clients.
+- Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Keep the seat height and lower the cushions".
+- Implementation: `tools/suv_seat_fit.py`; `tools/gen_suv.py`; SUV and seat probe rideable components
+- Verification: `tests/tools/suvSeatFit.test.ts`; `tests/packs/model.test.ts` "keeps every seated player's head beneath the SUV roof and behind the raked windshield with half a pixel to spare". Not verified: animated players, armor, arbitrary skins and comfort on PC and touch clients.
 
 ### Head clearance regression guard
 
 - Applies to: SUV, all four seats, model tests.
-- Rule: Preserve the standard-player head box grown by 0.5 entity px against the roof slab, sealed glass and every leaning windshield frame part, without relaxing the checks. The estimate uses head top (24 + 8 + 0.5) * 0.9375 and half reach (4 + 0.5) * 0.9375, with the 0.4-block rider drop. The seat is at 0.74 blocks and the guard measures the exported roof underside and windshield geometry. This is a geometry estimate.
+- Rule: Preserve the standard-player head box grown by 0.5 entity px against the roof slab, sealed glass and every leaning windshield frame part, without relaxing the checks. The estimate uses head top (24 + 8 + 0.5) * 0.9375 and half reach (4 + 0.5) * 0.9375, with the 0.4-block rider drop. The seat is at 0.74 blocks and the guard measures the exported roof underside and windshield geometry. This is a geometry estimate. The generator lowers the seats and clips every interior cube that still meets a grown head box (headrest fronts, rear quarter trims and roof rails by fractions of a pixel) to the part outside the box, so no body cube meets it.
 - Agreement: Proposed
 - Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Preserve the existing half-pixel grown-head checks against the roof slab, sealed glass and every leaning windshield frame part without weakening them."; [0029](../adr/0029-raise-the-seats.md) Context, "Bedrock lowers a player 0.4 blocks below the seat position."
-- Implementation: `tests/packs/model.test.ts` (`RIDER_HEAD_PX`, `RIDER_HEAD_HALF_PX`); `tools/suv_dims.py`
+- Implementation: `tests/packs/model.test.ts` (`RIDER_HEAD_PX`, `RIDER_HEAD_HALF_PX`); `tools/suv_seat_fit.py`
 - Verification: `tests/packs/model.test.ts` "keeps every seated player's head beneath the SUV roof and behind the raked windshield with half a pixel to spare". Not verified: client head clearance beyond this standard-player geometry estimate.
 
 ### Eye height and windshield view
 
 - Applies to: SUV, all four seats, ground and flight.
-- Rule: Eye y is (SEAT_Y - 0.4 + 1.62) * 16 = 31.36 entity px (1.96 blocks, 21.627586 construction px). It stays at least 5 entity px below the roof underside, strictly between the turned windshield glass edges, and above the hood and every dashboard/gauge cube ahead of the riders. Refit the dash to the door inner faces, map passenger fittings into that width, centre wheel/gauges/pedals on the driver, lift pedals above the floor, and replace the solid belt slab with side and tail strips to clear rider torsos.
+- Rule: Eye y is (SEAT_Y - 0.4 + 1.62) * 16 = 31.36 entity px (1.96 blocks). It stays at least 5 entity px below the roof underside, strictly between the turned windshield glass edges, above the hood, and above every dashboard cube ahead of the riders: the interior cubes ahead of the footwell (z at most -9 px), whose bottom is below the eye and that are not outboard A-pillar trims. The dashboard, gauges, steering wheel and pedals are the snapshot's.
 - Agreement: Proposed
-- Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Require at least 5 entity pixels below the roof underside and strictly between the turned windshield glass's lower and upper edges"; "Make the belt shell hollow."; "Refit interior x to the cabin."
-- Implementation: `tools/suv_dims.py`; `tools/suv_dash.py`; `tools/suv_gauges.py`; `tools/suv_cabin.py`
+- Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Require at least 5 entity pixels below the roof underside and strictly between the turned windshield glass's lower and upper edges".
+- Implementation: `tools/gen_suv.py`; `tools/suv_snapshot.py`
 - Verification: `tests/packs/model.test.ts` "keeps every rider's eye at least 5 entity pixels below the roof with an unobstructed windshield horizon" and "keeps every seated torso clear of the body and doors except seat upholstery". Not verified: first-person camera and visibility on PC and touch clients.
 
 ### Render passes
@@ -158,9 +158,9 @@
 ## Open issues
 
 - Accepted 0029 Decision says all four seats are at y = 0.4 blocks, and the code is 0.74: `docs/adr/0029-raise-the-seats.md`, `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`. The chain 0170 (0.3, then 0.52), 0194 (0.58), 0196 (0.73), 0215 (0.74) is all Proposed.
-- Accepted 0117 Decision says the front riders are at z = 0.2 blocks and the rear seats at z = -0.8, and the code has z derived from the new cabin constraints in 0215 (-0.089 and -0.974): `docs/adr/0117-move-the-suv-front-seats-back.md`, `src/domain/vehicle/kinds/suv/profile.ts`. The superseding ADRs (0170, 0194, 0215) are Proposed.
-- 0215 replaces 0196's observed seat y 0.73 with roof-derived 0.74 and 0194's horizontal values with x +/-0.463, front z -0.089 and rear z -0.974: `docs/adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md`. These remain Proposed and need client checks.
+- Accepted 0117 Decision says the front riders are at z = 0.2 blocks and the rear seats at z = -0.8, and the code has the snapshot's z (0.15 and -1.1125 blocks): `docs/adr/0117-move-the-suv-front-seats-back.md`, `src/domain/vehicle/kinds/suv/seats.ts`. The superseding ADRs (0170, 0194, 0215) are Proposed.
+- 0215 replaces 0196's observed seat y 0.73 with roof-derived 0.74 and 0194's horizontal values with the snapshot's x +/-0.45625 (front) and +/-0.6125 (rear), z 0.15 and -1.1125: `docs/adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md`. These remain Proposed and need client checks.
 - 0192 Decision point 9 says merging its PR is the owner's approval of the `tail_lights` bone, and its Status is still Proposed while the bone exists in the model and in tests: `docs/adr/0192-suv-detailed-body.md`, `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json`, `tests/packs/headlights.test.ts`.
 - 0194 acceptance condition asks the owner to confirm head clearance, first-person visibility, and wall and door clearance at the 1.45 scale, and 0196 records only a dev BDS check of the horizon and head under the roof at the new seat height: `docs/adr/0194-enlarge-the-suv-for-seated-head-clearance.md`, `docs/adr/0196-raise-the-suv-seats-for-first-person-visibility.md`. Whether that check satisfies 0194 is not stated.
 - 0029 Decision names the test entity `mycar_test:seat_probe`, and the entity is `yasu_ride_test:seat_probe`: `docs/adr/0029-raise-the-seats.md`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`.
-- 0215 refits the interior left for later by 0214, including the hollow belt shell, dashboard, gauges, seats, steering and pedals. Rear straight legs still cross the front backrests by their full 1.8 construction px depth and thighs clear the floor by only 0.100962 construction px; these compromises need PC and touch inspection: `docs/adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md`.
+- 0215 lowers the snapshot seat cushions to 16.26 px (4.34 px in front, 5.74 px in the rear) against the fixed 0.74-block rider height, so the rider sits 4.42 px below the cushion top; rider poses, legroom and the first-person view need PC and touch inspection: `docs/adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md`.
