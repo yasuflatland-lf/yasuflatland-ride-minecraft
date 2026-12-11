@@ -10,9 +10,7 @@ mer = load_tool("mer")
 texture_io = load_tool("texture_io")
 
 
-def build_lit_textures(out, directory, kind, width, height, pixel, is_lit,
-                       lit_mer=mer.MER_LIT, off_mer=mer.MER_OFF, opaque_unlit_cutouts=False,
-                       lit_pixel=None):
+def lit_color_pixel(pixel, is_lit, opaque_unlit_cutouts=False, lit_pixel=None):
     def color(x, y):
         rgba = (*pixel(x, y), 255)[:4]
         if is_lit(x, y):
@@ -20,7 +18,14 @@ def build_lit_textures(out, directory, kind, width, height, pixel, is_lit,
         # Cutout bones never draw in the lit pass; their holes must not mark extra glow.
         return (*rgba[:3], 255) if opaque_unlit_cutouts and rgba[3] == 0 else rgba
 
-    pixels = out.png(directory / f"{kind}_lit.png", width, height, color)
+    return color
+
+
+def build_lit_textures(out, directory, kind, width, height, pixel, is_lit,
+                       lit_mer=mer.MER_LIT, off_mer=mer.MER_OFF, opaque_unlit_cutouts=False,
+                       lit_pixel=None):
+    pixels = out.png(directory / f"{kind}_lit.png", width, height,
+                     lit_color_pixel(pixel, is_lit, opaque_unlit_cutouts, lit_pixel))
     out.png(directory / f"{kind}_lit_mer.png", width, height,
             mer.mer_painter(lambda x, y: lit_mer if is_lit(x, y) else off_mer))
     texture_io.write_texture_set(out, directory, f"{kind}_lit")

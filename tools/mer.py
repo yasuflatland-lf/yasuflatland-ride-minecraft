@@ -20,6 +20,7 @@ class Mer:
 
 MER_OFF = Mer(0, 0, 255)
 MER_LIT = Mer(0, 255, 255)
+DIELECTRIC_PAINT = Mer(0, 0, 90)
 
 
 def mer_painter(lookup, default=MER_OFF):

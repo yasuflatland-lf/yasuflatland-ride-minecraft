@@ -202,9 +202,9 @@ describe("scooter client references", () => {
   });
 
   it("binds every paint variant and texture in the SUV order", () => {
-    expect(
-      Object.keys(client.textures).filter((key) => key !== "fixed"),
-    ).toEqual(Object.keys(suv.textures));
+    expect(Object.keys(client.textures)).toEqual(
+      Object.keys(suv.textures).filter((key) => !key.startsWith("fixed_")),
+    );
     const slots: string[] =
       renders[`${renderId}.paint`].arrays.textures["Array.paints"];
     expect(slots).toHaveLength(PAINTS.length);

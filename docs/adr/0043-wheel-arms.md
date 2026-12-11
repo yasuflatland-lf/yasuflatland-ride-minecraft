@@ -26,4 +26,4 @@ Before 0.1.29 the client dropped the whole animation file over scalar `scale` va
 
 - In flight the vehicle's silhouette is 12 px wider; the collision box stays the same, so the tires can poke out of it
 - The flight arms are a voxel staircase rather than a smooth bar
-- `FOLD_OUT` and `SUB_OUT` in `tools/gen_model.py` place the arms and the glow, but `suv.animation.json` is written by hand: changing either value, or the 4 px drop that sets the tire top at y 4 in `arm()`, means changing the animation offsets to match. The pack tests read the fold-out from the animation, so a mismatch fails them
+- `FOLD_OUT` and `SUB_OUT` in `tools/gen_suv.py` place the arms and the glow, but `suv.animation.json` is written by hand: changing either value, or the 4 px drop that sets the tire top at y 4 in `arm()`, means changing the animation offsets to match. The pack tests read the fold-out from the animation, so a mismatch fails them

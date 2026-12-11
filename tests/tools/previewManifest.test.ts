@@ -130,7 +130,7 @@ it("partitions the original preview outputs and preserves all reads", () => {
 import json, fnmatch, sys
 sys.path.insert(0, 'tools')
 from run_generators import matching_paths
-from render_preview import BOAT_LAYERS
+from render_preview import BOAT_LAYERS, SUV_PASSES
 plan = json.load(open('tools/generators.json'))
 entries = [e for e in plan['generators'] if e['script'] == 'render_preview.py']
 scenes = ['suv', 'boat', 'camper', 'bulldozer', 'scooter', 'gear']
@@ -138,8 +138,9 @@ assert [e.get('id') for e in entries] == ['render_preview.py:' + s for s in scen
 old_outputs, old_reads = json.loads(sys.argv[1])
 assert {p for e in entries for p in e['outputs']} == set(old_outputs)
 vehicle_reads = {
-    'suv': ['models/entity/yasu_ride/suv.geo.json', 'textures/entity/yasu_ride/suv.png',
-            'textures/entity/yasu_ride/suv_lit.png', 'animations/yasu_ride/suv.anim.json'],
+    'suv': ['animations/yasu_ride/suv.anim.json', *[
+        path for geo, tex in SUV_PASSES
+        for path in (f'models/entity/yasu_ride/{geo}.geo.json', f'textures/entity/yasu_ride/{tex}.png')]],
     'boat': [path for layer in BOAT_LAYERS for path in layer],
     'camper': ['models/entity/yasu_ride/camper.geo.json', 'textures/entity/yasu_ride/camper.png'],
     'bulldozer': ['models/entity/yasu_ride/bulldozer.geo.json', 'textures/entity/yasu_ride/bulldozer.png'],
