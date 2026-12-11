@@ -4,6 +4,47 @@
     "controller.render.yasu_ride.suv": {
       "arrays": {
         "textures": {
+          "Array.fixed_paints": [
+            "Texture.fixed",
+            "Texture.fixed_green",
+            "Texture.fixed_red",
+            "Texture.fixed_white",
+            "Texture.fixed_light_gray",
+            "Texture.fixed_gray",
+            "Texture.fixed_black",
+            "Texture.fixed_orange",
+            "Texture.fixed_yellow",
+            "Texture.fixed_lime",
+            "Texture.fixed_cyan",
+            "Texture.fixed_light_blue",
+            "Texture.fixed_blue",
+            "Texture.fixed_purple",
+            "Texture.fixed_magenta",
+            "Texture.fixed_pink"
+          ]
+        }
+      },
+      "geometry": "Geometry.default",
+      "materials": [
+        { "*": "Material.default" },
+        { "headlights": "Material.lamp" },
+        { "tail_lights": "Material.lamp" }
+      ],
+      "textures": ["Array.fixed_paints[query.variant]"],
+      "part_visibility": [
+        { "*": true },
+        { "glow_*": "!query.property('yasu_ride:gear_down')" },
+        { "rear_glass": "query.property('yasu_ride:form') != 'car'" },
+        {
+          "windows_sealed": "query.property('yasu_ride:form') == 'submarine'"
+        },
+        { "headlights": "!query.property('yasu_ride:headlights')" },
+        { "tail_lights": "!query.property('yasu_ride:headlights')" }
+      ]
+    },
+    "controller.render.yasu_ride.suv.paint": {
+      "arrays": {
+        "textures": {
           "Array.paints": [
             "Texture.default",
             "Texture.green",
@@ -24,7 +65,7 @@
           ]
         }
       },
-      "geometry": "Geometry.default",
+      "geometry": "Geometry.paint",
       "materials": [
         { "*": "Material.default" },
         { "headlights": "Material.lamp" },
@@ -43,7 +84,7 @@
       ]
     },
     "controller.render.yasu_ride.suv.lit": {
-      "geometry": "Geometry.default",
+      "geometry": "Geometry.lit",
       "materials": [{ "*": "Material.lamp_lit" }],
       "textures": ["Texture.lit"],
       "part_visibility": [

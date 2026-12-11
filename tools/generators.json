@@ -1,12 +1,15 @@
 {
   "generators": [
     {
-      "script": "gen_model.py",
+      "script": "gen_suv.py",
       "args": ["packs/yasu_ride_rp"],
       "outputs": [
         "tests/packs/fixtures/face-cull/yasu_ride.suv.json",
+        "tests/packs/fixtures/face-cull/yasu_ride.suv_paint.json",
         "packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/suv_paint.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/suv_lit.geo.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/suv*.png",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/suv*.texture_set.json",
         "packs/yasu_ride_rp/textures/items/yasu_ride/suv_item.png",
@@ -14,8 +17,11 @@
         "packs/yasu_ride_rp/textures/items/yasu_ride/booster.png",
         "packs/yasu_ride_rp/textures/items/yasu_ride/nav.png"
       ],
-      "trackedOutputs": ["tests/packs/fixtures/face-cull/yasu_ride.suv.json"],
-      "reads": ["packs/yasu_ride_rp/entity/yasu_ride/suv.ce.json"]
+      "trackedOutputs": [
+        "tests/packs/fixtures/face-cull/yasu_ride.suv.json",
+        "tests/packs/fixtures/face-cull/yasu_ride.suv_paint.json"
+      ],
+      "reads": ["tools/suv_*.py", "tools/templates/suv.anim.json"]
     },
     {
       "script": "gen_sportsboat.py",
@@ -458,7 +464,10 @@
       ],
       "reads": [
         "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/suv_paint.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/suv_lit.geo.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/suv.png",
+        "packs/yasu_ride_rp/textures/entity/yasu_ride/suv_fixed.png",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/suv_lit.png",
         "packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json",
         "packs/yasu_ride_rp/manifest.json",
@@ -467,7 +476,7 @@
       ],
       "tracked": true,
       "after": [
-        "gen_model.py",
+        "gen_suv.py",
         "gen_sportsboat.py",
         "gen_scooter.py",
         "gen_camper.py",
@@ -518,7 +527,7 @@
       ],
       "tracked": true,
       "after": [
-        "gen_model.py",
+        "gen_suv.py",
         "gen_sportsboat.py",
         "gen_scooter.py",
         "gen_camper.py",
@@ -565,7 +574,7 @@
       ],
       "tracked": true,
       "after": [
-        "gen_model.py",
+        "gen_suv.py",
         "gen_sportsboat.py",
         "gen_scooter.py",
         "gen_camper.py",
@@ -612,7 +621,7 @@
       ],
       "tracked": true,
       "after": [
-        "gen_model.py",
+        "gen_suv.py",
         "gen_sportsboat.py",
         "gen_scooter.py",
         "gen_camper.py",
@@ -663,7 +672,7 @@
       ],
       "tracked": true,
       "after": [
-        "gen_model.py",
+        "gen_suv.py",
         "gen_sportsboat.py",
         "gen_scooter.py",
         "gen_camper.py",
@@ -800,7 +809,7 @@
       ],
       "tracked": true,
       "after": [
-        "gen_model.py",
+        "gen_suv.py",
         "gen_sportsboat.py",
         "gen_scooter.py",
         "gen_camper.py",

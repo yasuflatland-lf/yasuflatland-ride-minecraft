@@ -25,9 +25,29 @@
         "purple": "textures/entity/yasu_ride/suv_purple",
         "magenta": "textures/entity/yasu_ride/suv_magenta",
         "pink": "textures/entity/yasu_ride/suv_pink",
-        "lit": "textures/entity/yasu_ride/suv_lit"
+        "lit": "textures/entity/yasu_ride/suv_lit",
+        "fixed": "textures/entity/yasu_ride/suv_fixed",
+        "fixed_green": "textures/entity/yasu_ride/suv_fixed_green",
+        "fixed_red": "textures/entity/yasu_ride/suv_fixed_red",
+        "fixed_white": "textures/entity/yasu_ride/suv_fixed_white",
+        "fixed_light_gray": "textures/entity/yasu_ride/suv_fixed_light_gray",
+        "fixed_gray": "textures/entity/yasu_ride/suv_fixed_gray",
+        "fixed_black": "textures/entity/yasu_ride/suv_fixed_black",
+        "fixed_orange": "textures/entity/yasu_ride/suv_fixed_orange",
+        "fixed_yellow": "textures/entity/yasu_ride/suv_fixed_yellow",
+        "fixed_lime": "textures/entity/yasu_ride/suv_fixed_lime",
+        "fixed_cyan": "textures/entity/yasu_ride/suv_fixed_cyan",
+        "fixed_light_blue": "textures/entity/yasu_ride/suv_fixed_light_blue",
+        "fixed_blue": "textures/entity/yasu_ride/suv_fixed_blue",
+        "fixed_purple": "textures/entity/yasu_ride/suv_fixed_purple",
+        "fixed_magenta": "textures/entity/yasu_ride/suv_fixed_magenta",
+        "fixed_pink": "textures/entity/yasu_ride/suv_fixed_pink"
       },
-      "geometry": { "default": "geometry.yasu_ride.suv" },
+      "geometry": {
+        "default": "geometry.yasu_ride.suv",
+        "paint": "geometry.yasu_ride.suv_paint",
+        "lit": "geometry.yasu_ride.suv_lit"
+      },
       "animations": {
         "dive": "animation.yasu_ride.suv.dive",
         "submerged": "animation.yasu_ride.suv.submerged",
@@ -99,6 +119,7 @@
       },
       "render_controllers": [
         "controller.render.yasu_ride.suv",
+        "controller.render.yasu_ride.suv.paint",
         {
           "controller.render.yasu_ride.suv.lit": "query.property('yasu_ride:headlights')"
         }

@@ -8,13 +8,7 @@ from tool_loader import load_tool
 globals().update({k: v for k, v in vars(load_tool("suv_dims")).items() if k.isupper()})
 palette = load_tool("suv_palette")
 PALETTE = palette.PALETTE
-BODY_PAINTS = palette.BODY_PAINTS
-texture = load_tool("suv_texture")
-material = load_tool("suv_material")
-texture_io = load_tool("texture_io")
-texture_variants = load_tool("texture_variants")
 transform_uv = load_tool("suv_cubes").transform_uv
-ATLAS = load_tool("suv_atlas").ATLAS
 
 
 def turn_around(bones):
@@ -150,24 +144,6 @@ def nav_icon(x, y):
     if 6 <= x <= 9:
         return (204, 185, 139, 255)
     return (249, 232, 180, 255)
-
-
-def paint_textures(out, directory):
-    relief_name = f"suv_{material.RELIEF_KIND}"
-    out.png(directory / f"{relief_name}.png", ATLAS.width, ATLAS.height,
-            material.relief_pixel(material.RELIEF_KIND))
-    for other_kind in material.RELIEF_KINDS:
-        if other_kind == material.RELIEF_KIND:
-            continue
-        out.remove(directory / f"suv_{other_kind}.png")
-    variants = [texture_variants.Variant(
-        "suv" if paint.name == "khaki" else f"suv_{paint.name}",
-        texture_io.rgba_bytes(ATLAS.width, ATLAS.height, texture.paint_pixel(paint)),
-        texture_io.rgba_bytes(ATLAS.width, ATLAS.height, material.mer_pixel(paint)),
-    ) for paint in BODY_PAINTS]
-    texture_variants.write_variants(
-        out, directory, "suv", ATLAS.width, ATLAS.height, variants,
-        relief=(material.RELIEF_KIND, relief_name))
 
 
 def item_icons(out, directory):
