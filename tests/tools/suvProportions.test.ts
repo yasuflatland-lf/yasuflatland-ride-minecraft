@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
-import { type Bone, turnedCorners } from "../support/geometry";
+import { turnedCorners } from "../support/geometry";
 import { startPythonWorker } from "../support/pythonWorker";
 import { loadSuvBones } from "../support/suvModel";
 
