@@ -5,22 +5,18 @@ from tool_loader import load_tool
 palette = load_tool("suv_palette")
 Region = load_tool("swatch_atlas").Region
 RegionSpec = load_tool("suv_texture").RegionSpec
-# Density is in model pixels before SIZE_SCALE.
+# Density uses the retained interior authoring coordinates.
 TEXELS_PER_PIXEL = 4
 ATLAS = load_tool("swatch_atlas").Atlas(
     palette.NAMES, cell=4, inset=1, width=512, height=256, fill=(0, 0, 0, 255))
 BLOCKS = {
     name: ATLAS.block(f"block.{name}", *rect)
     for name, rect in (
-        ("headlight", (0, 168, 96, 88)),
-        ("tail_lamp", (96, 168, 96, 88)),
         ("dash", (192, 168, 128, 88)),
         ("gauges", (320, 168, 128, 88)),
-        ("spare", (448, 168, 64, 88)),
     )
 }
 PAINTERS = {name: load_tool(f"suv_paint_{module}") for name, module in (
-    ("headlight", "headlight"), ("tail_lamp", "tail"),
     ("dash", "dash"), ("gauges", "gauges"))}
 _REGIONS = {}
 for block, painter in PAINTERS.items():

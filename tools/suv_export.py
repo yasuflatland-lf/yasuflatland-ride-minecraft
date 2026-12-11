@@ -5,7 +5,6 @@ from pathlib import Path
 
 from tool_loader import load_tool
 
-globals().update({k: v for k, v in vars(load_tool("suv_dims")).items() if k.isupper()})
 palette = load_tool("suv_palette")
 PALETTE = palette.PALETTE
 transform_uv = load_tool("suv_cubes").transform_uv
@@ -29,36 +28,30 @@ def turn_around(bones):
             cube["uv"] = transform_uv(cube["uv"], "xz")
 
 
-def scaled(vector):
-    return [round(value * SIZE_SCALE, 12) for value in vector]
+def interior_pixels(vector):
+    # The retained interior was authored in the previous SUV's smaller coordinate frame.
+    return [round(value * 1.45, 12) for value in vector]
 
 
-def scale_geometry(geometry):
-    for bone in geometry["bones"]:
-        bone["pivot"] = scaled(bone["pivot"])
-        for name, locator in bone.get("locators", {}).items():
-            bone["locators"][name] = scaled(locator)
+def fit_interior(bones):
+    for bone in bones:
+        bone["pivot"] = interior_pixels(bone["pivot"])
         for cube in bone.get("cubes", []):
             for key in ("origin", "size", "pivot"):
                 if key in cube:
-                    cube[key] = scaled(cube[key])
-    description = geometry["description"]
-    for key in ("visible_bounds_width", "visible_bounds_height"):
-        description[key] *= SIZE_SCALE
-    description["visible_bounds_offset"] = scaled(description["visible_bounds_offset"])
+                    cube[key] = interior_pixels(cube[key])
+    turn_around(bones)
 
 
-def sync_animation(out, path, scaled):
-    # Rebuild translations from construction lengths on every run, avoiding cumulative scaling.
+def sync_animation(out, path, offsets):
     animation = json.loads((Path(__file__).resolve().parent / "templates/suv.anim.json").read_text())
     for name, clip in animation["animations"].items():
         for member, channels in clip.get("bones", {}).items():
             if "position" not in channels:
                 continue
-            side = 1 if member.endswith("l") else -1
-            folded = "wheels_" in name
-            offset = scaled([side * (FOLD_OUT if folded else SUB_OUT),
-                             -FOLD_DROP if folded else 0, 0])
+            mode = "fold" if "wheels_" in name else "submarine"
+            wheel = member.replace("prop_", "wheel_")
+            offset = offsets[mode][wheel]
             position = channels["position"]
             if isinstance(position, list):
                 channels["position"] = offset

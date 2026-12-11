@@ -134,6 +134,7 @@ GLOW_DISC_COLOR = (90, 215, 255)  # #5AD7FF
 GLOW_DISC_ALPHA = 0.9  # at the center, falling linearly to 0 at the rim
 GLOW_DISC_REACH = 1.6  # rim radius in multiples of the wheel radius
 ICON_GRAYSCALE_PACK = "yasu_ride_test_bp"
+ICON_GRAYSCALE_PACKS = (ICON_GRAYSCALE_PACK, "yasu_ride_test_rp")
 
 # The sports boat floats with its feet about 0.45 blocks under the surface (docs/spikes/sportsboat.md)
 BOAT_LAYERS = (
@@ -610,7 +611,7 @@ def combine_textures(texture, lit_texture):
     return [[base + lit for base, lit in zip(row, lit_row)] for row, lit_row in zip(texture, lit_texture)]
 
 
-def collect(geo, texture, turns, pose, lit_texture=None, lit_bones=SUV_LIT_BONES, cutout_bones=SUV_CUTOUT_BONES, *, flight: FlightPose | None = None):
+def collect(geo, texture, turns, pose, lit_texture=None, lit_bones=SUV_LIT_BONES, cutout_bones=SUV_CUTOUT_BONES, *, flip_south_u=False, alpha_glow=False, flight: FlightPose | None = None):
     """Return the vehicle's faces as (quad, rgb, bloom group or None)."""
     desc = geo["description"]
     lift = flight.lift if flight is not None else 0.0
@@ -634,7 +635,7 @@ def collect(geo, texture, turns, pose, lit_texture=None, lit_bones=SUV_LIT_BONES
         if name.startswith("arm_") and flight is None:
             continue
         # The submarine bones are hidden outside the submarine form (ADR 0040)
-        if (name == "windows_sealed" or name.startswith(("prop_", "sub_arm_"))) and not pose["submarine"]:
+        if (name == "windows_sealed" or name.startswith(("prop_", "sub_arm_", "window_door_"))) and not pose["submarine"]:
             continue
         # Each rotation sign below was pinned from the game on its own axis
         motion = None
@@ -672,11 +673,17 @@ def collect(geo, texture, turns, pose, lit_texture=None, lit_bones=SUV_LIT_BONES
                     continue
                 k = shade(normalize(normal)) * pose.get("brightness", 1.0)
                 face_lift = pose.get("lift", 0)
-                for patch, texel in textured_face(face_texture, cube["uv"][face], quad, face, desc["texture_width"], desc["texture_height"]):
+                uv = cube["uv"][face]
+                if flip_south_u and face == "south":
+                    u, v = uv["uv"]
+                    du, dv = uv["uv_size"]
+                    uv = {"uv": [u + du, v], "uv_size": [-du, dv]}
+                for patch, texel in textured_face(face_texture, uv, quad, face,
+                                                  desc["texture_width"], desc["texture_height"], merge=True):
                     r, g, b, alpha = texel[:4]
                     if name in cutout_bones and alpha == 0:
                         continue
-                    if style == "texel" and texel[7] == 0:
+                    if style == "texel" and texel[7] == (40 if alpha_glow else 0):
                         # texel[4:] is the lit texture's texel that combine_textures appended
                         rgb = tuple(c + (255 - c) * LIT_GAIN for c in texel[4:7])
                         polygons.append((patch, rgb, "lamp"))
@@ -1202,20 +1209,35 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
 
 
 def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
-    geo, source_passes = load_tool("gen_suv").preview_source()
-    width, height = (geo["description"][key] for key in ("texture_width", "texture_height"))
-    texture, lit_texture = ([[(0, 0, 0, 255)] * width for _ in range(height)] for _ in range(2))
-    for reference, (stem, tex), target in zip(
-            source_passes, SUV_PASSES, (texture, texture, lit_texture), strict=True):
-        shipped = json.loads((rp / f"models/entity/yasu_ride/{stem}.geo.json").read_text())["minecraft:geometry"][0]
-        samples = read_png(rp / f"textures/entity/yasu_ride/{tex}.png")
-        project_texture(reference, shipped, samples, target)
+    passes = [
+        (json.loads((rp / f"models/entity/yasu_ride/{stem}.geo.json").read_text())["minecraft:geometry"][0],
+         read_png(rp / f"textures/entity/yasu_ride/{tex}.png"))
+        for stem, tex in SUV_PASSES
+    ]
+    geo = passes[0][0]
     animations = json.loads((rp / ANIMATIONS).read_text())
     flight = build_flight_pose(animations, "animation.yasu_ride.suv.wheels_folded", lift=SUV_FLIGHT_LIFT)
     turns = submerged_parts(animations)
 
-    scenes = {name: collect(geo, texture, turns, pose, lit_texture, flight=flight if pose["hover"] else None)
-              for name, pose in POSES.items()}
+    def polygons(pose, flight_pose):
+        fixed, paint, lit = passes
+        fixed_geometry, color = fixed
+        if pose["lamps"]:
+            fixed_geometry = {**fixed_geometry, "bones": [
+                bone for bone in fixed_geometry["bones"] if bone["name"] not in SUV_LIT_BONES
+            ]}
+        result = collect(fixed_geometry, color, turns, pose, lit_bones={},
+                         cutout_bones={bone["name"] for bone in fixed_geometry["bones"]},
+                         flip_south_u=True, flight=flight_pose)
+        result += collect(*paint, turns, pose, lit_bones={},
+                          cutout_bones={bone["name"] for bone in paint[0]["bones"]},
+                          flip_south_u=True, flight=flight_pose)
+        if pose["lamps"]:
+            result += collect(*lit, turns, pose, lit_texture=lit[1], flip_south_u=True,
+                              alpha_glow=True, cutout_bones=SUV_LIT_BONES, flight=flight_pose)
+        return result
+
+    scenes = {name: polygons(pose, flight if pose["hover"] else None) for name, pose in POSES.items()}
     ground_y = min(p[1] for quad, _, _ in scenes["suv-front-left.png"] for p in quad)
     layers = {name: ground_layers(scenes[name], pose, ground_y, flight=flight if pose["hover"] else None) for name, pose in POSES.items()}
 
@@ -1236,8 +1258,7 @@ def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
     images = {name: images[name] for name in POSES}
     icon = None
     if icon_path is not None:
-        polygons = collect(geo, texture, turns, SUV_ICON_POSE, lit_texture, flight=flight)
-        icon = render_icon(geo, polygons, Camera(points), str(icon_path), flight)
+        icon = render_icon(geo, polygons(SUV_ICON_POSE, flight), Camera(points), str(icon_path), flight)
     return SceneResult(images, icon)
 
 
@@ -1909,7 +1930,7 @@ def main():
         if not (pack / "manifest.json").is_file():
             parser.error(f"--icons {pack}: no manifest.json, so it is not a pack")
     # Renaming the test pack must not silently turn its icon into a color copy
-    if args.icons and not any(pack.name == ICON_GRAYSCALE_PACK for pack in args.icons):
+    if args.icons and not any(pack.name in ICON_GRAYSCALE_PACKS for pack in args.icons):
         parser.error(f"--icons must include {ICON_GRAYSCALE_PACK}, which gets the grayscale icon")
     pack_icon = str(args.icons[0] / "pack_icon.png") if args.icons else None
     targets = []
@@ -1944,7 +1965,7 @@ def main():
     for job, rgba in zip(jobs, pixel_sets):
         if job.name == pack_icon:
             for pack in args.icons:
-                pixels = grayscale(rgba) if pack.name == ICON_GRAYSCALE_PACK else rgba
+                pixels = grayscale(rgba) if pack.name in ICON_GRAYSCALE_PACKS else rgba
                 targets.append((pack / "pack_icon.png", ICON_SIZE, ICON_SIZE, pixels, True))
         else:
             targets.append((Path(job.name), job.width, job.height, rgba, False))

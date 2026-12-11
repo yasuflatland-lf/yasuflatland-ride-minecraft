@@ -63,10 +63,16 @@ def load(directory: Path = TEMPLATE_DIR) -> Snapshot:
 
 def select(snapshot: Snapshot, *, group: str | None = None, bone: str | None = None,
            exclude_group: str | None = None) -> tuple[SnapshotCube, ...]:
+    def in_group(cube, name):
+        if "/" not in name:
+            return name in cube.groups
+        path = "/".join(cube.groups)
+        return path == name or path.startswith(name + "/")
+
     return tuple(cube for cube in snapshot.cubes
-                 if (group is None or group in cube.groups)
+                 if (group is None or in_group(cube, group))
                  and (bone is None or bone == cube.bone)
-                 and exclude_group not in cube.groups)
+                 and (exclude_group is None or not in_group(cube, exclude_group)))
 
 
 def to_game_point(point: Point) -> Point:

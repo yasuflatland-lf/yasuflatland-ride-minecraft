@@ -1,51 +1,45 @@
-"""Generate the model and textures for the Yasuflatland Ride SUV.
+"""Generate the SUV from the reduced frozen exterior and the retained cabin."""
 
-Coordinates are in pixels (16 px = 1 block). The definitions below use "forward +z, right +x",
-and are rotated 180° around the Y axis just before writing, because in Bedrock the front of an
-entity is on the -z side of the model.
-Bone names follow the convention (ADR 0009, 0022, 0043, 0192): root / body / headlights / tail_lights /
-wheel_fl / wheel_fr / wheel_rl / wheel_rr / glow_fl / glow_fr / glow_rl / glow_rr / rear_glass / windows_sealed /
-prop_rl / prop_rr / arm_fl / arm_fr / arm_rl / arm_rr / sub_arm_rl / sub_arm_rr / door_fr / door_rr / door_fl /
-door_rl / seat_0..3.
-"""
 import sys
-from dataclasses import dataclass
-from enum import Enum
+from collections import defaultdict
+from functools import cache
 from pathlib import Path
 from typing import NamedTuple
 
-# Isolated mode (-I) omits the script directory from the import path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 atlas_passes = load_tool("atlas_passes")
 cube_tilt = load_tool("cube_tilt")
 face_cull = load_tool("face_cull")
-geometry_passes = load_tool("geometry_passes")
-lit_textures = load_tool("lit_textures")
-mer = load_tool("mer")
+dims = load_tool("suv_dims")
 region_atlas = load_tool("region_atlas")
 texture_io = load_tool("texture_io")
 texture_variants = load_tool("texture_variants")
 
-globals().update({k: v for k, v in vars(load_tool("suv_dims")).items() if k.isupper()})
+snapshot = load_tool("suv_snapshot")
+reduce = load_tool("suv_reduce")
+bones = load_tool("suv_bones")
+regions = load_tool("suv_regions")
 palette = load_tool("suv_palette")
-body_parts = load_tool("suv_body")
 dash = load_tool("suv_dash")
 gauges = load_tool("suv_gauges")
 cabin = load_tool("suv_cabin")
-running_gear = load_tool("suv_running_gear")
+gear = load_tool("suv_mode_gear")
 export = load_tool("suv_export")
 texture = load_tool("suv_texture")
 material = load_tool("suv_material")
 source_atlas = load_tool("suv_atlas")
-ATLAS = source_atlas.ATLAS
 suv_cubes = load_tool("suv_cubes")
-
+globals().update({k: v for k, v in vars(load_tool("suv_interior_dims")).items() if k.isupper()})
 
 IDENTIFIER = "geometry.yasu_ride.suv"
-ASSEMBLIES = body_parts.ASSEMBLIES
-SWATCH_CELL = ATLAS.grid.cell
+ATLAS = source_atlas.ATLAS
+RULES = atlas_passes.AtlasRules(1, 384, None, region_atlas.render_atlas, region_atlas.audit)
+FIXED_DENSITY = 1.25
+PAINT_DENSITY = 0.5
+DECODED_TEXTURE_LIMIT = 735_744
+BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
 
 
 class SuvBuild(NamedTuple):
@@ -57,16 +51,21 @@ class SuvBuild(NamedTuple):
     assemblies: dict[str, int]
 
 
-class Surface(Enum):
-    FIXED = "fixed"
-    PAINT = "paint"
+class CullCounts(NamedTuple):
+    removed_faces: int
+    removed_cubes: int
 
 
-def _source_geometry():
-    bone_cubes = body_parts.build()
-    hull_turn_ids = {id(c) for c in cube_tilt.compound_cubes([c for cubes in bone_cubes.values() for c in cubes])}
-    body = bone_cubes["body"]
-    body += [
+class Assets(NamedTuple):
+    model: SuvBuild
+    relief: bytes
+    lit_mer: bytes
+    culls: tuple[CullCounts, CullCounts]
+    offsets: dict
+
+
+def _retained_interior():
+    cubes = [
         *dash.dash_slab_cubes(),
         # Front seats stop inside the door skins and the rear bench inside the rear wheel liners (ADR 0215).
         *cabin.pleated_seat(2, SEAT_OUTER_X, FRONT_SEAT_Z),
@@ -79,237 +78,155 @@ def _source_geometry():
         *suv_cubes.shifted_z([*cabin.floor_console_cubes(), *cabin.pedal_cubes()], INTERIOR_SHIFT_Z),
     ]
 
-    def door(name):
-        """A door hinged at its front edge on the body side; the front doors carry the mirrors."""
-        side = 1 if name.endswith("l") else -1
-        hinge = REAR_DOOR_HINGE_Z if name.startswith("door_r") else FRONT_DOOR_HINGE_Z
-        return {"name": name, "parent": "body", "pivot": [-side * DOOR_HINGE_X, FLOOR_Y, hinge], "cubes": bone_cubes[name]}
-
-    geometry = {
-        "description": {
-            "identifier": IDENTIFIER,
-            "texture_width": ATLAS.width,
-            "texture_height": ATLAS.height,
-            "visible_bounds_width": 5,
-            "visible_bounds_height": 3,
-            "visible_bounds_offset": [0, 1, 0],
-        },
-        "bones": [
-            {"name": "root", "pivot": [0, 12, 0]},
-            {"name": "body", "parent": "root", "pivot": [0, FLOOR_Y, 0], "cubes": body,
-             "locators": {"exhaust": [EXHAUST_X, EXHAUST_Y, EXHAUST_Z]}},
-            *[{"name": name, "parent": "body", "pivot": [0, FLOOR_Y, 0], "cubes": bone_cubes[name]}
-              for name in ("headlights", "tail_lights")],
-            # Shown only in flight by the render controller (ADR 0026)
-            {"name": "rear_glass", "parent": "body", "pivot": [0, FLOOR_Y, 0],
-             "cubes": bone_cubes["rear_glass"]},
-            running_gear.wheel("wheel_fl", -1, FRONT_AXLE_Z),
-            running_gear.wheel("wheel_fr", +1, FRONT_AXLE_Z),
-            running_gear.wheel("wheel_rl", -1, REAR_AXLE_Z),
-            running_gear.wheel("wheel_rr", +1, REAR_AXLE_Z),
-            # Hidden until the submarine form shows them (ADR 0040)
-            {"name": "windows_sealed", "parent": "body", "pivot": [0, FLOOR_Y, 0], "cubes": bone_cubes["windows_sealed"]},
-            running_gear.prop("prop_rl", -1, REAR_AXLE_Z),
-            running_gear.prop("prop_rr", +1, REAR_AXLE_Z),
-            running_gear.glow("glow_fl", -1, FRONT_AXLE_Z),
-            running_gear.glow("glow_fr", +1, FRONT_AXLE_Z),
-            running_gear.glow("glow_rl", -1, REAR_AXLE_Z),
-            running_gear.glow("glow_rr", +1, REAR_AXLE_Z),
-            running_gear.arm("arm_fl", -1, FRONT_AXLE_Z),
-            running_gear.arm("arm_fr", +1, FRONT_AXLE_Z),
-            running_gear.arm("arm_rl", -1, REAR_AXLE_Z),
-            running_gear.arm("arm_rr", +1, REAR_AXLE_Z),
-            running_gear.sub_arm("sub_arm_rl", -1, REAR_AXLE_Z),
-            running_gear.sub_arm("sub_arm_rr", +1, REAR_AXLE_Z),
-            *[door(n) for n in body_parts.DOORS],
-            {"name": "seat_0", "parent": "body", "pivot": [RIDER_X, CUSHION_TOP_Y, FRONT_SEAT_Z + 2]},
-            {"name": "seat_1", "parent": "body", "pivot": [-RIDER_X, CUSHION_TOP_Y, FRONT_SEAT_Z + 2]},
-            {"name": "seat_2", "parent": "body", "pivot": [RIDER_X, CUSHION_TOP_Y, REAR_SEAT_Z + 1]},
-            {"name": "seat_3", "parent": "body", "pivot": [-RIDER_X, CUSHION_TOP_Y, REAR_SEAT_Z + 1]},
-        ],
-    }
-
-    export.scale_geometry(geometry)
-    export.turn_around(geometry["bones"])
-    model_cubes = [cube for bone in geometry["bones"] for cube in bone.get("cubes", [])]
-    compound = cube_tilt.compound_cubes(model_cubes)
-    hull_turns = [cube for cube in compound if id(cube) in hull_turn_ids]
-    arcs = [cube for cube in compound if id(cube) not in hull_turn_ids]
-    counts = {**ASSEMBLIES, **cabin.ASSEMBLIES}
-    cube_tilt.assert_axes(model_cubes, {"arc": arcs, "hull_turns": hull_turns},
-                          {name: {"owner": "suv", "cubes": count} for name, count in counts.items()})
-    return geometry
+    interior = [
+        {"name": "body", "pivot": [0, 0, 0], "cubes": cubes},
+        *[{"name": f"seat_{row * 2 + seat}", "parent": "body",
+           "pivot": [x, CUSHION_TOP_Y, z]}
+          for row, z in enumerate((FRONT_SEAT_Z + 2, REAR_SEAT_Z + 1))
+          for seat, x in enumerate((RIDER_X, -RIDER_X))],
+    ]
+    export.fit_interior(interior)
+    return interior
 
 
-def _source_regions():
-    return {
-        **{name: source_atlas.Region(name, *ATLAS.grid.origin(i), SWATCH_CELL, SWATCH_CELL)
-           for i, name in enumerate(palette.NAMES)},
-        **{r.name: r for block in source_atlas.BLOCKS.values() for r in block.regions},
-    }
+def _retained_samples(plan, geometry, indices, first_index):
+    paint = palette.BODY_PAINTS[0]
+    color, finish = texture.paint_pixel(paint), material.mer_pixel(paint)
+    height = material.relief_pixel(material.RELIEF_KIND)
 
+    @cache
+    def sample(rect):
+        width, length = rect.x1 - rect.x0, rect.y1 - rect.y0
+        name = f"interior_{rect.x0}_{rect.y0}_{width}_{length}"
+        def patch(painter):
+            return lambda x, y: painter(rect.x0 + x, rect.y0 + y)
+        image = regions.Image(width, length, texture_io.rgba_bytes(width, length, patch(color)))
+        return name, image, patch(finish), patch(height)
 
-def _faces(geometry):
     for bone in geometry["bones"]:
-        for cube in bone.get("cubes", []):
-            yield from cube["uv"].values()
+        for cube in bone.get("cubes", ()):
+            index = first_index
+            first_index += 1
+            indices[bone["name"]].append(index)
+            for side, face in cube["uv"].items():
+                uv = region_atlas.UvRect.of(face)
+                rect = uv.texels()
+                plan.add(index, side, *sample(rect))
+                region_atlas.UvRect(uv.u - rect.x0, uv.v - rect.y0, uv.w, uv.h).apply(face)
 
 
-def _locate_faces(geometry):
-    regions = _source_regions()
-    located = {}
-    for face in _faces(geometry):
-        uv = region_atlas.UvRect.of(face)
-        if uv not in located:
-            rect = uv.texels()
-            found = [r.name for r in regions.values()
-                     if r.x <= rect.x0 < rect.x1 <= r.x + r.w and r.y <= rect.y0 < rect.y1 <= r.y + r.h]
-            if len(found) != 1:
-                raise ValueError(f"SUV face {uv} does not sample one source region")
-            located[uv] = found[0]
-    return located
-
-
-def _lit_bone(name):
-    return name in ("headlights", "tail_lights") or name.startswith("glow_")
-
-
-def _specs(located):
-    def paints(_bone, cube, side):
-        return located[region_atlas.UvRect.of(cube["uv"][side])] == "body"
-
-    return (
-        geometry_passes.PassSpec(IDENTIFIER, lambda *face: not paints(*face)),
-        geometry_passes.PassSpec(f"{IDENTIFIER}_paint", paints),
-        geometry_passes.PassSpec(f"{IDENTIFIER}_lit", lambda bone, cube, side: _lit_bone(bone)),
-    )
-
-
-def _partition(geometry, specs):
-    fixed, paint = geometry_passes.partition_geometry(geometry, specs[:2])
-    lit = geometry_passes.select_faces(geometry, specs[2])
-    return fixed, paint, lit
-
-
-def _source_pixels():
-    khaki = palette.BODY_PAINTS[0]
-    base = texture.paint_pixel(khaki)
-    lit = lit_textures.lit_color_pixel(base, texture.is_lit, opaque_unlit_cutouts=True,
-                                      lit_pixel=texture.lit_pixel(khaki))
-    return base, lit
-
-
-def _cull_source(source, base, lit):
-    # Dyeing changes only RGB. Check both alpha maps before splitting potentially mixed cubes.
+def _retained_parts(pivots, offsets, wheel_bounds):
+    legacy = {"description": {"identifier": IDENTIFIER}, "bones": _retained_interior()}
+    legacy["bones"].extend(gear.build(pivots, offsets, wheel_bounds))
+    color = texture.paint_pixel(palette.BODY_PAINTS[0])
     size = ATLAS.width, ATLAS.height
-    textures = [((*size, texture_io.rgba_bytes(*size, pixel)), size) for pixel in (base, lit)]
-    policy = face_cull.CullPolicy((), face_cull.opaque_occluder(lambda *_: textures))
-    return face_cull.cull_buried_faces(source, policy).geometry
+    image = (*size, texture_io.rgba_bytes(*size, color))
+    cull = face_cull.cull_buried_faces(
+        legacy, face_cull.CullPolicy((), face_cull.opaque_occluder(lambda *_: [(image, size)])))
+    return cull
 
 
-def preview_source():
-    """Use the construction UV space to preserve face and texel draw order in the preview."""
-    source = _cull_source(_source_geometry(), *_source_pixels())
-    return source, _partition(source, _specs(_locate_faces(source)))
+def _exterior_model(exterior, reduced):
+    pivots = bones.pivots(exterior)
+    by_name = {name: {"name": name, "pivot": pivot} for name, pivot in pivots.items()}
+    for name, bone in by_name.items():
+        if name in bones.DOOR_WINDOWS:
+            bone["parent"] = name.removeprefix("window_")
+        elif name != "root":
+            bone["parent"] = "root" if name == "body" or name in bones.WHEELS else "body"
+    by_name["root"]["pivot"] = [0, 17.4, 0]
+    by_name["body"]["locators"] = {"exhaust": bones.locators(exterior)["exhaust"]}
 
+    sources = {cube.index: cube for cube in exterior.cubes}
+    indices = defaultdict(list)
+    samples = []
+    provenance = iter(reduced.index_map)
+    for bone in reduced.geometry["bones"]:
+        for cube in bone.get("cubes", ()):
+            original = sources[next(provenance)[0]]
+            name = bones.bone_of(original)
+            faces = tuple(
+                snapshot.SnapshotFace(face, *cube["uv"][side]["material"], None)
+                if side in cube["uv"] else None
+                for face, (side, _, _) in regions._FACE_AXES.items()
+            )
+            indices[name].append(len(samples))
+            samples.append(original._replace(bone=name, size=tuple(cube["size"]), faces=faces))
+            game_cube = {key: cube[key] for key in ("origin", "size", "pivot", "rotation") if key in cube}
+            if "spare" in original.groups:
+                # Lift the frozen spare clear of the solid centre bumper lip.
+                for key in ("origin", "pivot"):
+                    if key in game_cube:
+                        x, y, z = game_cube[key]
+                        game_cube[key] = [x, round(y + dims.SPARE_LIFT, 6), z]
+            if game_cube["origin"] == [-1.8, 21.1, 44] and game_cube["size"] == [3.6, 3.6, 5.1]:
+                # Meet the brake-light stalk at z=48.3 without crossing the spare hub.
+                game_cube["size"] = [3.6, 3.6, 4.3]
+            game_cube["uv"] = dict.fromkeys(cube["uv"])
+            by_name[name].setdefault("cubes", []).append(game_cube)
 
-def _region(source, pixel):
-    surface = Surface.PAINT if source.name == "body" else Surface.FIXED
-    width, height = ((size + SWATCH_CELL - 1) // SWATCH_CELL * SWATCH_CELL
-                     for size in (source.w, source.h))
-    return region_atlas.Region(
-        source.name, width, height, surface,
-        lambda u, v: pixel(source.x + min(u, source.w - 1), source.y + min(v, source.h - 1)))
-
-
-def _companion(layout, sources, pixel):
-    regions = [_region(sources[r.name], pixel) for r in layout.regions]
-    placements = {r.name: layout.placement(r.name) for r in regions}
-    return region_atlas.render_atlas(region_atlas.Layout(regions, layout.size, placements))
-
-
-def _pack_pass(geometry, located, pixel, companions=(), dye_regions=()):
-    sources = _source_regions()
-    names = {located[region_atlas.UvRect.of(face)] for face in _faces(geometry)}
-    regions = {name: _region(sources[name], pixel) for name in sorted(names)}
-
-    def share_key(region):
-        # Colour alone cannot authorize a mirror of a nonuniform companion map.
-        if region.name in dye_regions:
-            return region.name
-        source = sources[region.name]
-        values = []
-        for companion in companions:
-            first = companion(source.x, source.y)
-            if any(companion(source.x + u, source.y + v) != first
-                   for v in range(source.h) for u in range(source.w)):
-                return region.name
-            values.append(first)
-        return tuple(values)
-
-    # Align the swatches to 4x4 mip footprints, even beside detailed textures.
-    rules = atlas_passes.AtlasRules(SWATCH_CELL, ATLAS.width, share_key,
-                                   region_atlas.render_atlas, region_atlas.audit)
-    layout = atlas_passes.pack_regions(regions.values(), rules)
-    for face in _faces(geometry):
-        uv = region_atlas.UvRect.of(face)
-        name = located[uv]
-        source = sources[name]
-        local = region_atlas.UvRect(uv.u - source.x, uv.v - source.y, uv.w, uv.h)
-        atlas_passes.relocate_face(local, regions[name], layout, face)
-    return (atlas_passes.finish_pass(geometry, layout, rules),
-            *(_companion(layout, sources, companion) for companion in companions))
-
-
-class CullCounts(NamedTuple):
-    removed_faces: int
-    removed_cubes: int
-
-
-@dataclass
-class _Assets:
-    model: SuvBuild
-    fixed_variants: list[texture_variants.Variant]
-    relief: bytes
-    lit_mer: bytes
-    culls: tuple[CullCounts, CullCounts]
+    assigned = bones.assign(exterior)
+    wheel_bounds = {name: cube_tilt.bounds(map(snapshot.to_game_cube, assigned[name]))
+                    for name in bones.WHEELS}
+    offsets = bones.wheel_offsets(exterior)
+    retained = _retained_parts(pivots, offsets, wheel_bounds)
+    # With sixteen paint variants and three fixed maps, 4 texels/px exceeds
+    # the shipped 735,744-byte texture allocation even after region sharing.
+    plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY)
+    _retained_samples(plan.fixed, retained.geometry, indices, len(samples))
+    for bone in retained.geometry["bones"]:
+        if bone["name"] == "body":
+            by_name["body"]["cubes"].extend(bone["cubes"])
+        else:
+            by_name[bone["name"]] = bone
+    description = {"identifier": IDENTIFIER, **bones.description(assigned)}
+    # The folded wheels sit outside the ground silhouette.
+    description["visible_bounds_width"] = max(
+        description["visible_bounds_width"],
+        2 * max(abs(pivots[name][0] + offsets["fold"][name][0]) for name in bones.WHEELS) / 16
+        + dims.TYRE_DIAMETER / 16,
+    )
+    return {"description": description, "bones": list(by_name.values())}, indices, plan, retained, offsets
 
 
 def _build_assets():
-    source = _source_geometry()
-    located = _locate_faces(source)
-    specs = _specs(located)
-    base_pixel, lit_pixel = _source_pixels()
-    shipped = _cull_source(source, base_pixel, lit_pixel)
-    fixed_geo, paint_geo, lit_geo = _partition(shipped, specs)
+    frozen = snapshot.load()
+    exterior = frozen._replace(cubes=snapshot.select(frozen, exclude_group="root/body/interior"))
+    reduced = reduce.reduce(exterior)
+    geometry, indices, plan, retained, offsets = _exterior_model(exterior, reduced)
+    fixed, paint, lit = (regions.pack_geometry(p, geometry, indices, RULES, align_swatches=True)
+                         for p in (plan.fixed, plan.paint, plan.lit))
+    fixed_mer = plan.fixed.mer_pixels(fixed)
+    coat = texture_variants.UniformMer(plan.paint.mer_pixels(paint))
+    paints = [
+        texture_variants.Variant("suv" if i == 0 else f"suv_{dye.name}",
+                                 plan.paint.paint_pixels(paint, dye), coat)
+        for i, dye in enumerate(palette.BODY_PAINTS)
+    ]
+    flat = (material.FLAT_HEIGHT,) * 3 + (255,)
+    relief = plan.fixed.companion(fixed, lambda sample: sample.relief, flat)
+    built = SuvBuild(fixed, paint, lit, paints, fixed_mer, cabin.ASSEMBLIES.copy())
+    lit_mer = plan.lit.mer_pixels(lit)
+    decoded = sum(map(len, (fixed.pixels, fixed_mer, relief, lit.pixels, lit_mer)))
+    decoded += sum(map(len, {variant.color for variant in paints}))
+    if decoded > DECODED_TEXTURE_LIMIT:
+        raise ValueError(f"SUV textures decode to {decoded:,} bytes (limit {DECODED_TEXTURE_LIMIT:,})")
 
-    khaki = palette.BODY_PAINTS[0]
-    # The unlit lens has dye-coloured corners outside the circle, with the lens's fixed MER.
-    fixed, fixed_mer, relief = _pack_pass(fixed_geo, located, base_pixel,
-                                         (material.mer_pixel(khaki), material.relief_pixel(material.RELIEF_KIND)),
-                                         dye_regions=("headlight.lens",))
-    paint, = _pack_pass(paint_geo, located, base_pixel)
-    lit_mer_pixel = mer.mer_painter(lambda x, y: mer.MER_LIT if texture.is_lit(x, y) else mer.MER_OFF)
-    lit, lit_mer = _pack_pass(lit_geo, located, lit_pixel, (lit_mer_pixel,))
-
-    sources = _source_regions()
-    coat = texture_variants.UniformMer(mer.DIELECTRIC_PAINT)
-    fixed_variants = []
-    paint_variants = []
-    for dye in palette.BODY_PAINTS:
-        suffix = "" if dye == khaki else f"_{dye.name}"
-        pixel = texture.paint_pixel(dye)
-        fixed_variants.append(texture_variants.Variant(
-            f"suv_fixed{suffix}", _companion(fixed.layout, sources, pixel), fixed_mer))
-        paint_variants.append(texture_variants.Variant(
-            f"suv{suffix}", _companion(paint.layout, sources, pixel), coat))
+    original = regions.plan(
+        [cube._replace(bone=bones.bone_of(cube)) for cube in exterior.cubes],
+        FIXED_DENSITY, PAINT_DENSITY,
+    )
     culls = []
-    for spec in specs[:2]:
-        before = atlas_passes.count_faces_and_cubes(source, spec.keeps_face)
-        after = atlas_passes.count_faces_and_cubes(shipped, spec.keeps_face)
-        culls.append(CullCounts(*(a - b for a, b in zip(before, after, strict=True))))
-    return _Assets(SuvBuild(fixed, paint, lit, paint_variants, fixed_mer, ASSEMBLIES.copy()),
-                   fixed_variants, relief, lit_mer, tuple(culls))
+    for index, (before, after) in enumerate(((original.fixed, fixed), (original.paint, paint))):
+        # Legacy parts have fixed finish. Their cull already ran before packing.
+        legacy = (atlas_passes.count_faces_and_cubes(retained.geometry, lambda *_: True)
+                  if index == 0 else (0, 0))
+        if index == 0:
+            legacy = (legacy[0] + retained.removed_faces, legacy[1] + retained.removed_cubes)
+        counts = atlas_passes.count_faces_and_cubes(after.geometry["minecraft:geometry"][0], lambda *_: True)
+        culls.append(CullCounts(*(a + b - c for a, b, c in zip(
+            before.visible_counts(), legacy, counts, strict=True))))
+    return Assets(built, relief, lit_mer, tuple(culls), offsets)
 
 
 def build() -> SuvBuild:
@@ -320,11 +237,12 @@ def _write_textures(out, directory, assets):
     built = assets.model
     relief_name = f"suv_{material.RELIEF_KIND}"
     out.rgba(directory / f"{relief_name}.png", *built.fixed.layout.size, assets.relief)
-    fixed = texture_variants.write_variants(out, directory, "suv", *built.fixed.layout.size,
-                                            assets.fixed_variants, relief=(material.RELIEF_KIND, relief_name))
-    for kind in material.RELIEF_KINDS:
-        if kind != material.RELIEF_KIND:
-            out.remove(directory / f"suv_{kind}.png")
+    fixed = texture_variants.write_variants(
+        out, directory, "suv", *built.fixed.layout.size,
+        [texture_variants.Variant("suv_fixed", built.fixed.pixels, built.fixed_mer)],
+        relief=(material.RELIEF_KIND, relief_name),
+        retired=tuple(f"suv_fixed_{dye.name}" for dye in palette.BODY_PAINTS[1:]),
+    )
     paint = texture_variants.write_variants(out, directory, "suv_paint", *built.paint.layout.size,
                                            built.paint_variants, preserve=("suv_mer",))
     out.rgba(directory / "suv_lit.png", *built.lit.layout.size, built.lit.pixels)
@@ -348,8 +266,8 @@ def main(argv):
         variants, assets.culls, strict=True,
     ):
         paths = (f"textures/entity/yasu_ride/{name}" for name in dict.fromkeys(textures.color_of.values()))
-        face_cull.write_record(out, identifier, paths, cull, ())
-    export.sync_animation(out, rp / "animations/yasu_ride/suv.anim.json", export.scaled)
+        face_cull.write_record(out, identifier, paths, cull, BLENDED_BONES)
+    export.sync_animation(out, rp / "animations/yasu_ride/suv.anim.json", assets.offsets)
     export.item_icons(out, rp / "textures/items/yasu_ride")
     if out.check:
         out.finish("Stale SUV outputs:", "SUV model and textures are up to date")

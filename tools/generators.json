@@ -28,7 +28,12 @@
         "tests/packs/fixtures/face-cull/yasu_ride.suv.json",
         "tests/packs/fixtures/face-cull/yasu_ride.suv_paint.json"
       ],
-      "reads": ["tools/suv_*.py", "tools/templates/suv.anim.json"]
+      "reads": [
+        "tools/suv_*.py",
+        "tools/templates/suv.anim.json",
+        "tools/templates/suv_rubicon/cubes.json.gz",
+        "tools/templates/suv_rubicon/regions/*.png"
+      ]
     },
     {
       "script": "gen_sportsboat.py",
@@ -459,6 +464,7 @@
         "packs/yasu_ride_rp",
         "packs/yasu_ride_bp",
         "packs/yasu_ride_test_bp",
+        "packs/yasu_ride_test_rp",
         "--scene",
         "suv"
       ],
@@ -467,7 +473,8 @@
         "docs/images/suv-*.png",
         "packs/yasu_ride_rp/pack_icon.png",
         "packs/yasu_ride_bp/pack_icon.png",
-        "packs/yasu_ride_test_bp/pack_icon.png"
+        "packs/yasu_ride_test_bp/pack_icon.png",
+        "packs/yasu_ride_test_rp/pack_icon.png"
       ],
       "reads": [
         "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
@@ -479,7 +486,8 @@
         "packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_bp/manifest.json",
-        "packs/yasu_ride_test_bp/manifest.json"
+        "packs/yasu_ride_test_bp/manifest.json",
+        "packs/yasu_ride_test_rp/manifest.json"
       ],
       "tracked": true,
       "after": [

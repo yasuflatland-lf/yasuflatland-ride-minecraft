@@ -186,7 +186,7 @@ SUV_DIMS = Dims(
     ladder_pivot=(SUV_SHELL_HALF_WIDTH + 0.5, 2, 6),
     # Rail length and tilt retain the outward reach while compensating for the shell lift.
     ladder_first_rung=-39,
-    ladder_rails_z=(1, 12), ladder_lower=(31, -38, 1), ladder_upper_x=42,
+    ladder_rails_z=(1, 12), ladder_lower=(31, -math.ceil(suv_dims.ROOF_TENT_HOST_HEIGHT), 1), ladder_upper_x=42,
     # Eight blocks enclose the widened shell and outward ladder; five enclose its height.
     visible_bounds_width=8, visible_bounds_height=5,
     visible_bounds_offset=(0, -0.45, 0),

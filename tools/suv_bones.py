@@ -12,8 +12,9 @@ SnapshotCube = suv_snapshot.SnapshotCube
 
 WHEELS = ("wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr")
 DOORS = ("door_fl", "door_fr", "door_rl", "door_rr")
+DOOR_WINDOWS = tuple(f"window_{name}" for name in DOORS)
 BONES: tuple[str, ...] = (
-    "root", "body", *WHEELS, *DOORS, "headlights", "tail_lights", "windows_sealed", "rear_glass",
+    "root", "body", *WHEELS, *DOORS, *DOOR_WINDOWS, "headlights", "tail_lights", "windows_sealed", "rear_glass",
 )
 # The centre brake light uses the same emissive material as the two corner lamps.
 TAIL_LENS_REGIONS = frozenset(("70ffa30a7871", "fa65a6c89e7c", "9c0fdd23180e"))
@@ -26,15 +27,18 @@ PIXELS_PER_BLOCK = 16
 
 
 def bone_of(cube: SnapshotCube) -> str:
-    if cube.bone in (*WHEELS, *DOORS):
+    if cube.bone in WHEELS:
         return cube.bone
     if "headlights" in cube.groups:
         return "headlights"
     faces = [face for face in cube.faces if face is not None]
+    glass = any(face.transparent and face.color in GLASS_COLORS for face in faces)
+    if cube.bone in DOORS:
+        return f"window_{cube.bone}" if glass else cube.bone
     if any(face.map in TAIL_LENS_REGIONS or face.emissive == TAIL_LENS_EMISSIVE
            for face in faces):
         return "tail_lights"
-    if any(face.transparent and face.color in GLASS_COLORS for face in faces):
+    if glass:
         return "rear_glass" if cube.matrix[14] > TAILGATE_PLANE_Z else "windows_sealed"
     return "body"
 
@@ -49,7 +53,7 @@ def assign(snapshot: Snapshot) -> dict[str, list[SnapshotCube]]:
 def pivots(snapshot: Snapshot) -> dict[str, list[float]]:
     body_children = ("tail_lights", "windows_sealed", "rear_glass")
     return {
-        name: list(suv_snapshot.to_game_point(snapshot.pivots["body" if name in body_children else name]))
+        name: list(suv_snapshot.to_game_point(snapshot.pivots["body" if name in body_children else name.removeprefix("window_")]))
         for name in BONES
     }
 
@@ -85,8 +89,8 @@ def wheel_offsets(snapshot: Snapshot) -> dict[str, dict[str, list[float]]]:
     )
     # Clear the whole shell, including the flare returns and their fitted face planes.
     half_width = max(-lo[0], hi[0])
-    clearance = dims.FOLD_CLEARANCE * dims.SIZE_SCALE
-    shaft_width = dims.ARM_THICK * dims.SIZE_SCALE
+    clearance = dims.FOLD_CLEARANCE
+    shaft_width = dims.ARM_THICK
     offsets = {"fold": {}, "submarine": {}}
     for name in WHEELS:
         x, y, z = centers[name]

@@ -4,7 +4,7 @@ import math
 
 from tool_loader import load_tool
 
-globals().update({k: v for k, v in vars(load_tool("suv_dims")).items() if k.isupper()})
+globals().update({k: v for k, v in vars(load_tool("suv_interior_dims")).items() if k.isupper()})
 suv_cubes = load_tool("suv_cubes")
 box = suv_cubes.box
 
