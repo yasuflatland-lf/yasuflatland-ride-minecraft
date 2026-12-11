@@ -32,6 +32,8 @@ texture = load_tool("suv_texture")
 material = load_tool("suv_material")
 source_atlas = load_tool("suv_atlas")
 suv_cubes = load_tool("suv_cubes")
+suv_lens = load_tool("suv_lens")
+mer = load_tool("mer")
 globals().update({k: v for k, v in vars(load_tool("suv_interior_dims")).items() if k.isupper()})
 
 IDENTIFIER = "geometry.yasu_ride.suv"
@@ -41,6 +43,12 @@ FIXED_DENSITY = 1.25
 PAINT_DENSITY = 0.5
 DECODED_TEXTURE_LIMIT = 735_744
 BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
+# ADR 0167: the frozen Rubicon exterior carries compound rotations. They are registered per pass with
+# pinned counts, so a cube that a patch or the reducer turns about a second axis fails generation.
+ASSEMBLIES = {
+    "exterior_fixed": {"owner": "suv", "cubes": 2265},
+    "exterior_paint": {"owner": "suv", "cubes": 821},
+}
 
 
 class SuvBuild(NamedTuple):
@@ -49,7 +57,6 @@ class SuvBuild(NamedTuple):
     lit: atlas_passes.AtlasPass
     paint_variants: list[texture_variants.Variant]
     fixed_mer: bytes
-    assemblies: dict[str, int]
 
 
 class CullCounts(NamedTuple):
@@ -116,15 +123,29 @@ def _retained_samples(plan, geometry, indices, first_index):
                 region_atlas.UvRect(uv.u - rect.x0, uv.v - rect.y0, uv.w, uv.h).apply(face)
 
 
+def _lit_lenses(plan, by_name, indices, game_cubes, first_index):
+    """Add solid lit lens strips for the lamp faces the lit material cannot clip, and return the next index."""
+    index = first_index
+    for source, color in plan.lenses:
+        bone, outline = game_cubes[source]
+        for lens in suv_lens.disc_strips(outline):
+            by_name[bone]["cubes"].append({**lens, "uv": {"north": None}})
+            indices[bone].append(index)
+            plan.lit.add(index, "north", f"swatch_{color:06x}_lens",
+                         regions.Image(1, 1, color.to_bytes(3, "big") + bytes((regions.LAMP_GLOW_ALPHA,))),
+                         mer.MER_LIT)
+            index += 1
+    return index
+
+
 def _retained_parts(pivots, offsets, wheel_bounds):
     legacy = {"description": {"identifier": IDENTIFIER}, "bones": _retained_interior()}
     legacy["bones"].extend(gear.build(pivots, offsets, wheel_bounds))
     color = texture.paint_pixel(palette.BODY_PAINTS[0])
     size = ATLAS.width, ATLAS.height
     image = (*size, texture_io.rgba_bytes(*size, color))
-    cull = face_cull.cull_buried_faces(
+    return face_cull.cull_buried_faces(
         legacy, face_cull.CullPolicy((), face_cull.opaque_occluder(lambda *_: [(image, size)])))
-    return cull
 
 
 def _exterior_model(exterior, reduced):
@@ -141,6 +162,7 @@ def _exterior_model(exterior, reduced):
     sources = {cube.index: cube for cube in exterior.cubes}
     indices = defaultdict(list)
     samples = []
+    game_cubes = {}
     provenance = iter(reduced.index_map)
     for bone in reduced.geometry["bones"]:
         for cube in bone.get("cubes", ()):
@@ -165,6 +187,7 @@ def _exterior_model(exterior, reduced):
                 game_cube["size"] = [3.6, 3.6, 4.3]
             game_cube["uv"] = dict.fromkeys(cube["uv"])
             by_name[name].setdefault("cubes", []).append(game_cube)
+            game_cubes[len(samples) - 1] = (name, game_cube)
 
     assigned = bones.assign(exterior)
     wheel_bounds = {name: cube_tilt.bounds(map(snapshot.to_game_cube, assigned[name]))
@@ -174,7 +197,8 @@ def _exterior_model(exterior, reduced):
     # With sixteen paint variants and three fixed maps, 4 texels/px exceeds
     # the shipped 735,744-byte texture allocation even after region sharing.
     plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY)
-    _retained_samples(plan.fixed, retained.geometry, indices, len(samples))
+    next_index = _lit_lenses(plan, by_name, indices, game_cubes, len(samples))
+    _retained_samples(plan.fixed, retained.geometry, indices, next_index)
     for bone in retained.geometry["bones"]:
         if bone["name"] == "body":
             by_name["body"]["cubes"].extend(bone["cubes"])
@@ -190,6 +214,13 @@ def _exterior_model(exterior, reduced):
     return {"description": description, "bones": list(by_name.values())}, indices, plan, retained, offsets
 
 
+def _assert_axes(render_pass, assembly):
+    cubes = [cube for bone in render_pass.geometry["minecraft:geometry"][0]["bones"]
+             for cube in bone.get("cubes", ())]
+    members = {assembly: cube_tilt.compound_cubes(cubes)} if assembly else {}
+    cube_tilt.assert_axes(cubes, members, {assembly: ASSEMBLIES[assembly]} if assembly else {})
+
+
 def _build_assets():
     frozen = snapshot.load()
     exterior = straight_bars.replace_straight_bars(
@@ -198,6 +229,8 @@ def _build_assets():
     geometry, indices, plan, retained, offsets = _exterior_model(exterior, reduced)
     fixed, paint, lit = (regions.pack_geometry(p, geometry, indices, RULES, align_swatches=True)
                          for p in (plan.fixed, plan.paint, plan.lit))
+    for render_pass, assembly in ((fixed, "exterior_fixed"), (paint, "exterior_paint"), (lit, None)):
+        _assert_axes(render_pass, assembly)
     fixed_mer = plan.fixed.mer_pixels(fixed)
     coat = texture_variants.UniformMer(plan.paint.mer_pixels(paint))
     paints = [
@@ -207,24 +240,25 @@ def _build_assets():
     ]
     flat = (material.FLAT_HEIGHT,) * 3 + (255,)
     relief = plan.fixed.companion(fixed, lambda sample: sample.relief, flat)
-    built = SuvBuild(fixed, paint, lit, paints, fixed_mer, cabin.ASSEMBLIES.copy())
+    built = SuvBuild(fixed, paint, lit, paints, fixed_mer)
     lit_mer = plan.lit.mer_pixels(lit)
     decoded = sum(map(len, (fixed.pixels, fixed_mer, relief, lit.pixels, lit_mer)))
     decoded += sum(map(len, {variant.color for variant in paints}))
     if decoded > DECODED_TEXTURE_LIMIT:
         raise ValueError(f"SUV textures decode to {decoded:,} bytes (limit {DECODED_TEXTURE_LIMIT:,})")
 
+    # Retained parts have a fixed finish and were culled before packing.
+    kept_faces, kept_cubes = atlas_passes.count_faces_and_cubes(retained.geometry, lambda *_: True)
+    retained_counts = (kept_faces + retained.removed_faces, kept_cubes + retained.removed_cubes)
     original = regions.plan(
         [cube._replace(bone=bones.bone_of(cube)) for cube in exterior.cubes],
         FIXED_DENSITY, PAINT_DENSITY,
     )
     culls = []
-    for index, (before, after) in enumerate(((original.fixed, fixed), (original.paint, paint))):
-        # Legacy parts have fixed finish. Their cull already ran before packing.
-        legacy = (atlas_passes.count_faces_and_cubes(retained.geometry, lambda *_: True)
-                  if index == 0 else (0, 0))
-        if index == 0:
-            legacy = (legacy[0] + retained.removed_faces, legacy[1] + retained.removed_cubes)
+    for before, after, legacy in (
+        (original.fixed, fixed, retained_counts),
+        (original.paint, paint, (0, 0)),
+    ):
         counts = atlas_passes.count_faces_and_cubes(after.geometry["minecraft:geometry"][0], lambda *_: True)
         culls.append(CullCounts(*(a + b - c for a, b, c in zip(
             before.visible_counts(), legacy, counts, strict=True))))

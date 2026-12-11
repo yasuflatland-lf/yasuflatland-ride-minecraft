@@ -70,6 +70,24 @@ function clip<T>(name: string): Record<string, T> {
   return bones as Record<string, T>;
 }
 
+it("switches only the emissive headlight plates and keeps the unlit lamp interior in the body", async () => {
+  const mapping = JSON.parse(
+    await python.run(`
+import json, sys
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+source = load_tool('suv_snapshot')
+bones = load_tool('suv_bones')
+lamps = [cube for cube in source.load().cubes if 'headlights' in cube.groups]
+print(json.dumps([[bones.bone_of(cube), any(face and face.emissive for face in cube.faces)] for cube in lamps]))
+`),
+  ) as [string, boolean][];
+  expect(mapping).toHaveLength(8);
+  expect(mapping.filter(([, emissive]) => emissive)).toHaveLength(6);
+  for (const [bone, emissive] of mapping)
+    expect(bone).toBe(emissive ? "headlights" : "body");
+});
+
 const gamePoint = ([x, y, z]: Triple): Triple => [-x || 0, y, z];
 
 it("assigns every frozen cube to the recorded bone", () => {
@@ -79,7 +97,7 @@ it("assigns every frozen cube to the recorded bone", () => {
     ),
   ).toEqual({
     root: 0,
-    body: 2690,
+    body: 2692,
     wheel_fl: 441,
     wheel_fr: 441,
     wheel_rl: 441,
@@ -92,7 +110,7 @@ it("assigns every frozen cube to the recorded bone", () => {
     window_door_fr: 1,
     window_door_rl: 1,
     window_door_rr: 1,
-    headlights: 8,
+    headlights: 6,
     tail_lights: 3,
     windows_sealed: 3,
     rear_glass: 1,

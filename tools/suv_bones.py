@@ -30,7 +30,8 @@ def bone_of(cube: SnapshotCube) -> str:
     if cube.bone in WHEELS:
         return cube.bone
     if "headlights" in cube.groups:
-        return "headlights"
+        # The unlit lamp interior stays in the body, so it is still there when the lit pass replaces the lens.
+        return "headlights" if any(face and face.emissive for face in cube.faces) else "body"
     faces = [face for face in cube.faces if face is not None]
     glass = any(face.transparent and face.color in GLASS_COLORS for face in faces)
     if cube.bone in DOORS:

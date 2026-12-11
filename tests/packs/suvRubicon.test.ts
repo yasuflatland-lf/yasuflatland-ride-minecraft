@@ -4,6 +4,7 @@ import { expect, it } from "vitest";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 import { type Bone, turnedCorners } from "../support/geometry";
 import { dimension } from "../support/suvDimensions";
+import { assertOneAxis, multipleAxes } from "./oneAxis";
 
 type SuvBone = Bone & { locators?: Record<string, number[]> };
 const model = (stem: string): SuvBone[] =>
@@ -109,4 +110,22 @@ it("keeps the hardtop within the roof allowance and pins the wheel dimensions", 
   expect(Math.abs((hubs[0]?.[0] ?? 0) - (hubs[1]?.[0] ?? 0))).toBe(
     dimension("TRACK"),
   );
+});
+
+it("confines compound rotations to the registered frozen exterior (ADR 0167)", () => {
+  const compound = (stem: string) =>
+    model(stem)
+      .flatMap((bone) => bone.cubes ?? [])
+      .filter(multipleAxes);
+  const registered = { suv: 2265, suv_paint: 821 };
+  for (const [stem, count] of Object.entries(registered)) {
+    const cubes = compound(stem);
+    expect(cubes).toHaveLength(count);
+    assertOneAxis(
+      model(stem).flatMap((bone) => bone.cubes ?? []),
+      { [`exterior_${stem}`]: cubes },
+    );
+  }
+  const lit = model("suv_lit").flatMap((bone) => bone.cubes ?? []);
+  assertOneAxis(lit, {});
 });

@@ -39,7 +39,6 @@ assert len({variant.color for variant in model.paint_variants}) == 16
 for variant in model.paint_variants:
     assert read_png(textures / f'{variant.name}.png')[2] == variant.color
 assert read_png(textures / 'suv_mer.png')[2] == model.fixed_mer
-assert model.assemblies == {'arc': 30}
 `,
   ]);
 }, 180_000);
