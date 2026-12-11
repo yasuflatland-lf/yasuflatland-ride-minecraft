@@ -53,8 +53,6 @@ class SuvBuild(NamedTuple):
     paint: atlas_passes.AtlasPass
     lit: atlas_passes.AtlasPass
     paint_variants: list[texture_variants.Variant]
-    fixed_mer: bytes
-    assemblies: dict[str, int]
 
 
 class Surface(Enum):
@@ -308,7 +306,7 @@ def _build_assets():
         before = atlas_passes.count_faces_and_cubes(source, spec.keeps_face)
         after = atlas_passes.count_faces_and_cubes(shipped, spec.keeps_face)
         culls.append(CullCounts(*(a - b for a, b in zip(before, after, strict=True))))
-    return _Assets(SuvBuild(fixed, paint, lit, paint_variants, fixed_mer, ASSEMBLIES.copy()),
+    return _Assets(SuvBuild(fixed, paint, lit, paint_variants),
                    fixed_variants, relief, lit_mer, tuple(culls))
 
 
