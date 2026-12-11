@@ -90,9 +90,8 @@ def _retained_parts(pivots, offsets, wheel_bounds):
     color = texture.paint_pixel(palette.BODY_PAINTS[0])
     size = ATLAS.width, ATLAS.height
     image = (*size, texture_io.rgba_bytes(*size, color))
-    cull = face_cull.cull_buried_faces(
+    return face_cull.cull_buried_faces(
         legacy, face_cull.CullPolicy((), face_cull.opaque_occluder(lambda *_: [(image, size)])))
-    return cull
 
 
 def _snapshot_model(source, reduced):
@@ -180,17 +179,18 @@ def _build_assets():
     if decoded > DECODED_TEXTURE_LIMIT:
         raise ValueError(f"SUV textures decode to {decoded:,} bytes (limit {DECODED_TEXTURE_LIMIT:,})")
 
+    # Retained parts have a fixed finish and were culled before packing.
+    kept_faces, kept_cubes = atlas_passes.count_faces_and_cubes(retained.geometry, lambda *_: True)
+    retained_counts = (kept_faces + retained.removed_faces, kept_cubes + retained.removed_cubes)
     original = regions.plan(
         [cube._replace(bone=bones.bone_of(cube)) for cube in source.cubes],
         FIXED_DENSITY, PAINT_DENSITY,
     )
     culls = []
-    for index, (before, after) in enumerate(((original.fixed, fixed), (original.paint, paint))):
-        # Legacy parts have fixed finish. Their cull already ran before packing.
-        legacy = (atlas_passes.count_faces_and_cubes(retained.geometry, lambda *_: True)
-                  if index == 0 else (0, 0))
-        if index == 0:
-            legacy = (legacy[0] + retained.removed_faces, legacy[1] + retained.removed_cubes)
+    for before, after, legacy in (
+        (original.fixed, fixed, retained_counts),
+        (original.paint, paint, (0, 0)),
+    ):
         counts = atlas_passes.count_faces_and_cubes(after.geometry["minecraft:geometry"][0], lambda *_: True)
         culls.append(CullCounts(*(a + b - c for a, b, c in zip(
             before.visible_counts(), legacy, counts, strict=True))))

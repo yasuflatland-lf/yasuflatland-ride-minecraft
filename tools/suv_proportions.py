@@ -17,6 +17,7 @@ def _bounds(cubes):
     return ([min(p[i] for p in points) for i in range(3)],
             [max(p[i] for p in points) for i in range(3)])
 
+
 TARGETS = {
     "wheelbase": {"ratio": 3.441, "tolerance": 0.05},
     "front_overhang": {"ratio": 1.037, "tolerance": 0.05},
