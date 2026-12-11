@@ -42,12 +42,26 @@ for cube in snapshot.select(source, group='root/body/interior'):
     assert result.faces == cube.faces
     if cube.index in (4421, 4444, 4478, 4481):
         assert math.isclose(max(p[1] for p in points), 16.26, abs_tol=1e-6)
-    if cube.index not in (*range(4419,4441), *range(4442,4464), *range(4476,4519)):
+    if not fit.seat_drop(cube.index):
         original = tilt.corners(snapshot.to_game_cube(cube))
         boxes = [*fit.head_boxes(source), *fit.torso_boxes(source)]
         crossed = any(sat(original, tilt.corners(dict(origin=lo, size=[b-a for a,b in zip(lo,hi)]))) for lo,hi in boxes)
         if not crossed and not sat(original, fit.windshield_plate(source)) and cube.index != fit.CARGO_FLOOR:
             assert cube == result, cube.index
+`);
+});
+
+it("keeps the front seat fittings against their bases and the rear pedestal above the skid plate", async () => {
+  await run(`
+fitted = {cube.index: cube for cube in fit.fit(source).cubes}
+bounds = lambda index: tilt.bounds([snapshot.to_game_cube(fitted[index])])
+for fitting, base in ((4441, 4419), (4464, 4442)):
+    assert fit.seat_drop(fitting) == fit.FRONT_DROP
+    fl, fh = bounds(fitting)
+    bl, bh = bounds(base)
+    assert all(fl[i] <= bh[i] and fh[i] >= bl[i] for i in range(3)), fitting
+for index in range(4476, 4519):
+    assert index not in fitted or bounds(index)[0][1] >= 10.45 - 1e-6, index
 `);
 });
 

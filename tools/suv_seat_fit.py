@@ -8,8 +8,12 @@ snapshot = load_tool("suv_snapshot")
 tilt = load_tool("cube_tilt")
 
 # These indices belong to cubes.json SHA-256 91b80bf58b5a862b7ac83daa2920eb56d9d49fd2fe7ecb5be9f88f6c3bb2f591.
-FRONT_SEATS = frozenset((*range(4419, 4441), *range(4442, 4464)))
+# 4441 and 4464 are the small metal fittings that sit against each front seat base, so they drop with it.
+FRONT_SEATS = frozenset(range(4419, 4465))
 REAR_BENCH = range(4476, 4519)
+REAR_PEDESTAL = 4476
+# The lowered pedestal would hang below the skid plate (top at 10.45 px), so its bottom stops there.
+SKID_PLATE_TOP = 10.45
 CUSHION_PANELS = (4421, 4444, 4478, 4481)
 CUSHION_TOP = 16.26
 FRONT_DROP = 4.34
@@ -168,6 +172,8 @@ def fit(source):
             boxes += torsos
         if cube.index == CARGO_FLOOR:
             boxes += floor_edges
+        if cube.index == REAR_PEDESTAL:
+            boxes += (((-1e3, -1e3, -1e3), (1e3, SKID_PLATE_TOP, 1e3)),)
         if cube.index in WHEEL_HOUSE_WALLS:
             boxes += (((-WHEEL_HOUSE_INSET, -1e3, -1e3), (WHEEL_HOUSE_INSET, 1e3, 1e3)),)
         for box in boxes:
