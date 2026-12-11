@@ -611,7 +611,7 @@ def combine_textures(texture, lit_texture):
     return [[base + lit for base, lit in zip(row, lit_row)] for row, lit_row in zip(texture, lit_texture)]
 
 
-def collect(geo, texture, turns, pose, lit_texture=None, lit_bones=SUV_LIT_BONES, cutout_bones=SUV_CUTOUT_BONES, *, flip_south_u=False, alpha_glow=False, flight: FlightPose | None = None):
+def collect(geo, texture, turns, pose, lit_texture=None, lit_bones=SUV_LIT_BONES, cutout_bones=SUV_CUTOUT_BONES, *, flip_south_u=False, flight: FlightPose | None = None):
     """Return the vehicle's faces as (quad, rgb, bloom group or None)."""
     desc = geo["description"]
     lift = flight.lift if flight is not None else 0.0
@@ -683,7 +683,7 @@ def collect(geo, texture, turns, pose, lit_texture=None, lit_bones=SUV_LIT_BONES
                     r, g, b, alpha = texel[:4]
                     if name in cutout_bones and alpha == 0:
                         continue
-                    if style == "texel" and texel[7] == (40 if alpha_glow else 0):
+                    if style == "texel" and texel[7] == 0:
                         # texel[4:] is the lit texture's texel that combine_textures appended
                         rgb = tuple(c + (255 - c) * LIT_GAIN for c in texel[4:7])
                         polygons.append((patch, rgb, "lamp"))
@@ -1234,7 +1234,7 @@ def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
                           flip_south_u=True, flight=flight_pose)
         if pose["lamps"]:
             result += collect(*lit, turns, pose, lit_texture=lit[1], flip_south_u=True,
-                              alpha_glow=True, cutout_bones=SUV_LIT_BONES, flight=flight_pose)
+                              flight=flight_pose)
         return result
 
     scenes = {name: polygons(pose, flight if pose["hover"] else None) for name, pose in POSES.items()}

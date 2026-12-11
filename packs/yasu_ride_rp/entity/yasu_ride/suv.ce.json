@@ -8,7 +8,7 @@
         "glow": "entity_emissive_alpha",
         "glass": "entity_alphablend",
         "lamp": "entity_alphatest",
-        "lamp_lit": "entity_emissive_alpha"
+        "lamp_lit": "entity_emissive"
       },
       "textures": {
         "default": "textures/entity/yasu_ride/suv",
