@@ -95,7 +95,7 @@
 ### Enclosing probes and roof margin
 
 - Applies to: SUV body probes, footprint and tent mount.
-- Rule: `bodyFront` is 3.17 blocks, `bodyRear` is 3.30 blocks, and `bodyHalfWidth` is 1.44 blocks. The footprint rounds the farthest folded tyre corner at peak bank reach up to 3.89 blocks and covers the static export, including the glow discs at 3.500325 blocks. The hardtop crown runs from about 38.184 to 39.214 px high, inside the 0.30-block roof allowance. The roof tent uses the nominal 39.5 px host height. Its anchor and rack follow the measured hardtop span and support width, and the rack feet reach the height of the front crown.
+- Rule: `bodyFront` is 3.17 blocks, `bodyRear` is 3.30 blocks, and `bodyHalfWidth` is 1.44 blocks. The footprint rounds the farthest folded tyre corner at peak bank reach up to 3.89 blocks and covers the static export, including the glow discs at 3.500325 blocks. The hardtop crown runs from about 38.184 to 39.214 px high, inside the 0.30-block roof allowance. The roof tent uses the nominal 39.5 px host height. Its anchor and rack follow the measured hardtop span and support width, and each rack foot stands on the crown at its own z. The crown rises toward the tail, so the rear feet are about 0.5 px shorter than the front feet.
 - Agreement: Accepted
 - Basis: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision.
 - Implementation: `src/domain/vehicle/kinds/suv/body.ts`, `tools/suv_dims.py`, and `tools/gen_roof_tent.py`.

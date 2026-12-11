@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
-import { SUV_BODY } from "../../src/domain/vehicle/kinds/suv/body";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 import {
   ROOF_TENT_FLAP_OPEN_PROPERTY,
@@ -13,7 +12,7 @@ import {
   ROOF_TENT_TYPE,
 } from "../../src/infrastructure/camp/identifiers";
 import { ROOF_TENT_FAMILY } from "../../src/test-pack/scenarios/support/tentContract";
-import { type Bone, turnedCorners } from "../support/geometry";
+import { type Bone, type Triple, turnedCorners } from "../support/geometry";
 import {
   ROOF_TENT_PACK_CONTRACT,
   SUV_PACK_CONTRACT,
@@ -40,6 +39,9 @@ type TexturedBone = Omit<Bone, "cubes"> & {
   })[];
 };
 const geometry = geometries[0];
+const suvModel = read(`${RP}/models/entity/yasu_ride/suv.geo.json`)[
+  "minecraft:geometry"
+][0];
 const [groundDims, suvDims, bodyDims] = JSON.parse(
   execFileSync(
     "python3",
@@ -159,10 +161,67 @@ describe("roof tent asset contract", () => {
       expect(z).toBeGreaterThanOrEqual(bodyDims.HARDTOP_REAR_Z);
       expect(z).toBeLessThanOrEqual(bodyDims.HARDTOP_FRONT_Z);
     }
-    expect(
-      SUV_SPEC.roofTentRoofHeight +
-        (suvDims.shell_lift - suvDims.mount_foot_drop) / 16,
-    ).toBeCloseTo(SUV_BODY.flatTopHeight, 4);
+    expect(suvDims.mount_foot_drop).toBe(
+      Math.max(...(suvDims.mount_foot_drops as number[])),
+    );
+  });
+
+  it("stands every SUV rack foot on the pitched crown without piercing its underside", () => {
+    const crownBody = suvModel.bones.find(
+      (bone: Bone) => bone.name === "body",
+    ) as Bone;
+    const crown = crownBody.cubes?.find(
+      ({ size: [width, height, depth] }) =>
+        width > 2 * bodyDims.HARDTOP_HALF_WIDTH * 16 &&
+        height < 1 &&
+        depth > 26,
+    );
+    if (!crown) throw new Error("Missing hardtop crown panel");
+    // turnedCorners emits the four upper face points at indices 2, 3, 6 and 7
+    // and the four lower ones at 0, 1, 4 and 5.
+    const corners = turnedCorners(crownBody, crown);
+    const planeAt = (indices: number[], z: number): number => {
+      const edge = indices.map((index) => corners[index] as Triple);
+      const front = edge.reduce((a, b) => (b[2] < a[2] ? b : a));
+      const rear = edge.reduce((a, b) => (b[2] > a[2] ? b : a));
+      return (
+        front[1] +
+        ((rear[1] - front[1]) * (z - front[2])) / (rear[2] - front[2])
+      );
+    };
+    const top = (z: number) => planeAt([2, 3, 6, 7], z);
+    const underside = (z: number) => planeAt([0, 1, 4, 5], z);
+
+    const body = geometries[1].bones.find(
+      (bone: TexturedBone) => bone.name === "body",
+    ) as TexturedBone;
+    const feet = (body.cubes ?? []).filter(
+      ({ size: [width, , depth] }) =>
+        width === suvDims.mount_foot_width &&
+        depth === suvDims.mount_foot_width,
+    );
+    expect(feet).toHaveLength(
+      suvDims.mount_bar_x.length * suvDims.mount_foot_z.length,
+    );
+    const footDrops = new Set<number>();
+    for (const foot of feet) {
+      const points = turnedCorners(body, foot);
+      const bottom = Math.min(...points.map(([, y]) => y));
+      footDrops.add(Math.round((suvDims.shell_lift - bottom) * 1e3));
+      for (const [, y, z] of points.filter(([, y]) => y === bottom)) {
+        const hostY = y + SUV_SPEC.roofTentRoofHeight * 16;
+        const hostZ = z - SUV_SPEC.roofTentAnchorZ * 16;
+        expect(hostY, `foot at z ${hostZ}`).toBeGreaterThanOrEqual(
+          underside(hostZ) - 1e-3,
+        );
+        // The pitch gains 0.03 px across a foot, so the foot stays on the crown.
+        expect(hostY, `foot at z ${hostZ}`).toBeLessThanOrEqual(
+          top(hostZ) + 0.05,
+        );
+      }
+    }
+    // The crown rises toward the tail, so the feet differ in length.
+    expect(footDrops.size).toBe(suvDims.mount_foot_z.length);
   });
 
   it("keeps both tent depth edges over the hardtop and the ladder outside the wheels", () => {

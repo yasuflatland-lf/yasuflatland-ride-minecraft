@@ -9,6 +9,10 @@ WHEEL_CENTER_Y = 9.17
 HARDTOP_TOP_Y = 38.4
 # The inset crown panel starts below the nominal hardtop datum.
 HARDTOP_CROWN_FRONT_Y = 38.18390031479818
+# The crown panel is pitched up toward the tail. These locate its upper plane
+# in host model z (front is -z): y = FRONT_Y + tan(TILT) * (z - FRONT_Z).
+HARDTOP_CROWN_TILT_DEG = 1.177855
+HARDTOP_CROWN_FRONT_HOST_Z = -9.153391690989405
 HARDTOP_HALF_WIDTH = 14.23
 # Tent coordinates retain +z toward the front (ADR 0217).
 HARDTOP_FRONT_Z = 10.8
