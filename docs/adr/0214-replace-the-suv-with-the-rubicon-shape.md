@@ -11,7 +11,7 @@
 
 ## Context
 
-The second frozen SUV exterior provides the body, doors, lamps, four road wheels and spare. Its coordinates already use model pixels. The pack keeps the established animations, seats, paint variants and lamp controls while the interior replacement follows in part 13.
+The second frozen SUV exterior provides the body, doors, lamps, four road wheels and spare. Its coordinates already use model pixels. The pack keeps the established animations, seats, paint variants and lamp controls while the interior replacement landed in part 13 ([0215](0215-fit-the-suv-interior-to-the-rubicon-cabin.md)).
 
 ## Decision
 
@@ -23,4 +23,4 @@ The second frozen SUV exterior provides the body, doors, lamps, four road wheels
 
 ## Consequences
 
-[0217](0217-derive-the-suv-spec-from-the-rubicon-body.md) records the measured gameplay envelope and tent mount. The Resource Pack header, module and Behavior Pack dependency are at 0.1.527. The README previews and pack icons use the exported passes. Measured before the detail moves, the three shipped passes total 4,698 cubes (3,653 fixed, 1,034 paint and 11 lit), 18,688 faces and 712,768 decoded texture bytes. The proposed ceilings are 2,600 cubes and 14,000 faces, with no increase in decoded SUV texture bytes and no increase to the 152 MiB entity texture budget; the owner sets the final cube ceiling. The previous model totalled 2,195 cubes, 11,767 faces and 735,744 decoded bytes. The swap exceeds the proposed ceilings by 2,098 cubes and 4,688 faces. The later detail-reduction and interior issues continue from this model.
+[0217](0217-derive-the-suv-spec-from-the-rubicon-body.md) records the measured gameplay envelope and tent mount. The Resource Pack header, module and Behavior Pack dependency are at 0.1.530. The README previews and pack icons use the exported passes. Measured before the detail moves, the three shipped passes total 4,698 cubes (3,653 fixed, 1,034 paint and 11 lit), 18,688 faces and 555,648 decoded texture bytes. The proposed ceilings are 2,600 cubes and 14,000 faces, with no increase in decoded SUV texture bytes and no increase to the 152 MiB entity texture budget; the owner sets the final cube ceiling. The previous model totalled 2,195 cubes, 11,767 faces and 735,744 decoded bytes. The swap exceeds the proposed ceilings by 2,098 cubes and 4,688 faces. The interior reuses the snapshot cabin (199 cubes) and is included in these totals; the later detail-reduction issue continues from this model.

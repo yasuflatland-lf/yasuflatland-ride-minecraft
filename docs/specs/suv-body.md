@@ -167,7 +167,7 @@
 ### Model and texture budgets
 
 - Applies to: the SUV's fixed, paint and lit passes and decoded entity textures.
-- Rule: The proposed ceilings are 2,600 cubes and 14,000 faces, with decoded SUV texture bytes no greater than the previous shipped SUV's 735,744 bytes. The shared `ENTITY_TEXTURE_BUDGET_BYTES` remains 152 MiB. Measured before the detail moves, the swapped SUV has 4,698 cubes (3,653 fixed, 1,034 paint and 11 lit), 18,688 faces and 712,768 decoded texture bytes. The owner sets the final cube ceiling.
+- Rule: The proposed ceilings are 2,600 cubes and 14,000 faces, with decoded SUV texture bytes no greater than the previous shipped SUV's 735,744 bytes. The shared `ENTITY_TEXTURE_BUDGET_BYTES` remains 152 MiB. Measured before the detail moves, the swapped SUV has 4,698 cubes (3,653 fixed, 1,034 paint and 11 lit), 18,688 faces and 555,648 decoded texture bytes. The owner sets the final cube ceiling.
 - Agreement: Accepted
 - Basis: [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) and [0252](../adr/0252-budget-client-entity-texture-memory.md).
 - Implementation: `tools/gen_suv.py`, `tools/suv_regions.py`, `tests/packs/textureMemory.test.ts`.
@@ -176,7 +176,7 @@
 ## Open issues
 
 - Before the detail moves in part 14, the swapped model exceeds the proposed cube and face ceilings; the owner has not set the final cube ceiling. The moves await owner approval.
-- Part 13 has not replaced the retained interior with the snapshot interior group; the current seat values above remain in force until that work lands.
+- The snapshot interior and seat places from part 13 are generated and covered by geometry tests only; head clearance, rider poses, legroom, the dashboard view and the rear seats against the front backrests have not been checked in game (manual tests SR2, SR3, SR11 and SR12).
 - PC and iPad checks of frame rate, seating, visibility, painting, doors, lights, flight, submarine and roof tent fit remain pending; see [manual tests](../manual-test.md).
 
 - Accepted 0029 Decision says all four seats are at y = 0.4 blocks, and the code is 0.74: `docs/adr/0029-raise-the-seats.md`, `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`. The chain 0170 (0.3, then 0.52), 0194 (0.58), 0196 (0.73), 0215 (0.74) is all Proposed.
