@@ -14,6 +14,7 @@
 - Source: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md)
 - Source: [0219](../adr/0219-remove-the-suv-headlight-bezel-plate.md)
 - Source: [0225](../adr/0225-match-the-suv-rear-corner-to-the-rubicon.md)
+- Source: [0265](../adr/0265-replace-the-suv-with-the-second-rubicon-model.md)
 - Excluded: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md): rotation assemblies, covered by the model-conventions topic
 - Excluded: [0176](../adr/0176-move-the-sports-boat-front-seats-back.md): sports boat seat positions, not the SUV
 
@@ -158,3 +159,4 @@
 - 0192's painted steel body regions (`body` atlas block) are removed, so the 0192 rules about panel lines, flake and `PBR` body regions no longer have an implementation; the relief maps stay but are flat: `tools/suv_atlas.py`, `tools/suv_material.py`.
 
 - ADR 0217 resolves the dimensions and roof tent mounts deferred by 0214. The flight axle (#1280) remains deferred. The new collision box, ground and water clearance, and tent mounts still need reviewer BDS and client checks.
+- [ADR 0265](../adr/0265-replace-the-suv-with-the-second-rubicon-model.md) proposes replacing the SUV with the second Rubicon model; acceptance awaits the owner's device check in part 17 (#2671).
