@@ -6,6 +6,7 @@
 - Source: [0029](../adr/0029-raise-the-seats.md)
 - Source: [0117](../adr/0117-move-the-suv-front-seats-back.md)
 - Source: [0170](../adr/0170-measure-suv-side-view-proportions.md)
+- Source: [0252](../adr/0252-budget-client-entity-texture-memory.md)
 - Source: [0192](../adr/0192-suv-detailed-body.md)
 - Source: [0194](../adr/0194-enlarge-the-suv-for-seated-head-clearance.md)
 - Source: [0196](../adr/0196-raise-the-suv-seats-for-first-person-visibility.md)
@@ -25,7 +26,7 @@
 - Rule: The front of the SUV is the model's -z side. The model has the bones `root`, `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`, `door_fl`, `door_fr`, `door_rl`, `door_rr`, and `seat_0` to `seat_3`. Each wheel bone pivots at the center of its axle and each door bone at its hinge (front edge). The locator `exhaust` marks the exhaust position on `body`.
 - Agreement: Accepted
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md) Decision, "The front of the entity is the model's -z side"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Standardize the bone names as follows: `root`, `body`, `wheel_fl` / `wheel_fr` / `wheel_rl` / `wheel_rr`, `door_fl` / `door_fr` / `door_rl` / `door_rr`, `seat_0`–`seat_3`"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Put each wheel bone's pivot at the center of its axle and each door bone's pivot at its hinge (front edge)"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Mark the exhaust position with the locator `exhaust`"
-- Implementation: `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json`; `tools/gen_model.py`
+- Implementation: `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json`; `tools/gen_suv.py`
 - Verification: `tests/packs/model.test.ts` "has all the conventional bones", "faces -z: front wheels, front doors and front seats sit at lower z than the rear ones", "has the exhaust locator on body". Not verified: wheel and door pivot positions against the stated pivots (no test reads them), the model in game on any device.
 
 ### Seat and door side
@@ -61,7 +62,7 @@
 - Rule: The SUV exterior is the Rubicon shape, written in tyre diameters D with D = 12.645 construction pixels (26.1 divided by 2.064, so the roof ribs stay 26.1 px high at `SIZE_SCALE` 1.45). The front axle is at construction z 17.2, and every other length in `tools/suv_dims.py` follows from D. The half width is 0.885 D behind the windshield base and widens as a trapezoid over the hood. Every wheel, the spare included, is the 133-cube road wheel scaled by D / 12 across and 0.43 D along its axle. The spare's front face stands 3.585 D from the front axle, clear of the tailgate, the rear window and the rear bumper. The spare's centre is 1.28 D high, and its lower edge sits in a notch in the top of the rear bumper. The rear bumper runs from 0.72 D, about the rock rails' top, to 0.92 D high, and each corner runs forward under the rear overfender's end with its front edge following the tyre. The rear overfender ends 0.39 D behind the axle, which leaves a body-coloured panel before the tail lamp. That panel starts at 0.84 D high on both sides to clear the tread corners, which sweep up to 0.822 D at its front edge. All four road tyres must clear the body throughout a full rotation. The fuel door is on the vehicle's left, at model +x, and carries no logo. Open window frames, door openings, the eight-slot grille and the bone contract are above; the side windows, windshield and rear window are filled by `windows_sealed` and `rear_glass` in flight and under water.
 - Agreement: Accepted
 - Basis: [0225](../adr/0225-match-the-suv-rear-corner-to-the-rubicon.md) Decision; [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) Decision, "That makes D = 26.1 / 2.064 = 12.645 px, 1.146 blocks at `SIZE_SCALE` 1.45, which does not change."; [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) Decision, "Every wheel, the spare included, is the 133-cube construction of the earlier SUV, drawn at radius 6 and half tread 2, then scaled by D / 12 across and by 0.43 D / 4 along the axle."; [0214](../adr/0214-replace-the-suv-with-the-rubicon-shape.md) Decision, "The spare sits at z 3.80 D, y 1.35 D (front face 3.585 D, bottom 0.85 D), so it clears all three."
-- Implementation: `tools/suv_dims.py`; `tools/suv_kit.py`; `tools/suv_hull.py`; `tools/suv_front.py`; `tools/suv_cab.py`; `tools/suv_rear.py`; `tools/suv_body.py`; `tools/suv_running_gear.py`; `tools/gen_model.py`
+- Implementation: `tools/suv_dims.py`; `tools/suv_kit.py`; `tools/suv_hull.py`; `tools/suv_front.py`; `tools/suv_cab.py`; `tools/suv_rear.py`; `tools/suv_body.py`; `tools/suv_running_gear.py`; `tools/gen_suv.py`
 - Verification: `tests/packs/model.test.ts` "keeps spinning road tires clear of flares, steps and bumpers" (a full 1-degree sweep plus random angles), "puts the fuel door on the vehicle's left only (ADR 0225)", "has one windshield plate, leaning with the windshield frame", "fills each side window from sill to top rail", "keeps the spare wheel clear of every other body cube and of the rear glass"; `tests/tools/suvDimensions.test.ts` "joins the leaning A-pillars to the roof without protruding above it". Not verified: the model against the 19 photos by the repository's preview renderer at each photo angle, the look in game.
 
 ### Single size scale
@@ -115,7 +116,7 @@
 - Rule: Rider construction x is half the door inner half width (5.113829 px). The front rider z is the farthest forward value whose grown head clears the windshield inner plane by another 0.5 exported px; the rear rider z is the farthest back value whose torso clears the rear arch front edge by 0.5 exported px. Round z toward the cabin interior to 0.001 block and x to three decimals. Entity x/z are (-0.463, -0.089), (+0.463, -0.089), (-0.463, -0.974), (+0.463, -0.974), in driver/front passenger/behind driver/behind passenger order. Each seat back stays 5.2 construction px behind its rider. Rideable, profile and cow seat probe agree.
 - Agreement: Proposed
 - Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Centre each rider in their half of the usable cabin"; "Put the front rider as far forward as the grown head permits"; "Put the rear rider as far back as the rear arch permits"; "Keep every rider 5.2 construction pixels ahead of the seat back."
-- Implementation: `tools/suv_dims.py`; `tools/gen_model.py`; `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`; `src/domain/vehicle/kinds/suv/profile.ts`; `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
+- Implementation: `tools/suv_dims.py`; `tools/gen_suv.py`; `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`; `src/domain/vehicle/kinds/suv/profile.ts`; `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
 - Verification: `tests/tools/suvDimensions.test.ts` "keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)"; `tests/packs/entityContract.test.ts` checks the SUV seat positions and driver slot; `tests/packs/behaviorPack.test.ts` "the seat probe copies the SUV's rideable, but seats cows instead of players"; `tests/packs/model.test.ts` "keeps every seated torso clear of the body and doors except seat upholstery". Not verified: rider poses and legroom in game.
 
 ### Seat height
@@ -124,7 +125,7 @@
 - Rule: Derive SEAT_Y from the roof underside minus 1 exported px clearance and the standard head top above the seat (30.46875 - 6.4 entity px), rounded down to 0.01 block: 0.74 blocks. Cushions start at FLOOR_Y (10.116279 construction px), top out at 10.517241, and backrests at 18.768966. Seat bone pivots follow rider x and cushion top with the existing z relationship to their backs. Rear straight legs cross the front backrests; thigh undersides clear the high floor by only 0.100962 construction px.
 - Agreement: Proposed
 - Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Set seat y by rounding downward to 0.01 block after reserving 1 exported pixel beneath the roof"; "Put cushion bottoms on FLOOR_Y."
-- Implementation: `tools/suv_dims.py`; `tools/suv_cabin.py`; `tools/gen_model.py`; SUV and seat probe rideable components
+- Implementation: `tools/suv_dims.py`; `tools/suv_cabin.py`; `tools/gen_suv.py`; SUV and seat probe rideable components
 - Verification: `tests/tools/suvDimensions.test.ts` "keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)"; `tests/packs/model.test.ts` "keeps every seated player's head beneath the SUV roof and behind the raked windshield with half a pixel to spare". Not verified: animated players, armor, arbitrary skins and comfort on PC and touch clients.
 
 ### Head clearance regression guard
@@ -145,6 +146,15 @@
 - Implementation: `tools/suv_dims.py`; `tools/suv_cab.py`; `tools/suv_dash.py`; `tools/suv_gauges.py`; `tools/suv_cabin.py`
 - Verification: `tests/packs/model.test.ts` "keeps every rider's eye at least 5 entity pixels below the roof with an unobstructed windshield horizon" and "keeps every seated torso clear of the body and doors except seat upholstery". Not verified: first-person camera and visibility on PC and touch clients.
 
+### Render passes
+
+- Applies to: SUV model export, texture bindings and previews.
+- Rule: The fixed pass keeps the detail regions and shares its MER and relief across the dye-specific colour atlases used for the unlit lens corners. The paint pass contains every face that samples the `body` swatch and binds one compact colour texture per dye with uniform MER [0, 0, 90]. The lit geometry keeps the headlight, tail-light and hover-glow cubes. The controllers keep the existing pose and lamp visibility conditions. Culling runs before partitioning. Previews use all three exported passes in source face order.
+- Agreement: Accepted
+- Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision.
+- Implementation: `tools/gen_suv.py`, `tools/render_preview.py`, `packs/yasu_ride_rp/entity/yasu_ride/suv.ce.json`, `packs/yasu_ride_rp/render_controllers/yasu_ride/suv.rc.json`.
+- Verification: `tests/tools/suvPasses.test.ts`, `tests/packs/textureMemory.test.ts`, and `pnpm model:check`.
+
 ## Open issues
 
 - Accepted 0029 Decision says all four seats are at y = 0.4 blocks, and the code is 0.74: `docs/adr/0029-raise-the-seats.md`, `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`. The chain 0170 (0.3, then 0.52), 0194 (0.58), 0196 (0.73), 0215 (0.74) is all Proposed.
@@ -155,6 +165,5 @@
 - 0194 acceptance condition asks the owner to confirm head clearance, first-person visibility, and wall and door clearance at the 1.45 scale, and 0196 records only a dev BDS check of the horizon and head under the roof at the new seat height: `docs/adr/0194-enlarge-the-suv-for-seated-head-clearance.md`, `docs/adr/0196-raise-the-suv-seats-for-first-person-visibility.md`. Whether that check satisfies 0194 is not stated.
 - 0029 Decision names the test entity `mycar_test:seat_probe`, and the entity is `yasu_ride_test:seat_probe`: `docs/adr/0029-raise-the-seats.md`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`.
 - 0215 refits the interior left for later by 0214, including the hollow belt shell, dashboard, gauges, seats, steering and pedals. Rear straight legs still cross the front backrests by their full 1.8 construction px depth and thighs clear the floor by only 0.100962 construction px; these compromises need PC and touch inspection: `docs/adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md`.
-- 0192's painted steel body regions (`body` atlas block) are removed, so the 0192 rules about panel lines, flake and `PBR` body regions no longer have an implementation; the relief maps stay but are flat: `tools/suv_atlas.py`, `tools/suv_material.py`.
 
 - ADR 0217 resolves the dimensions and roof tent mounts deferred by 0214. The flight axle (#1280) remains deferred. The new collision box, ground and water clearance, and tent mounts still need reviewer BDS and client checks.

@@ -18,7 +18,7 @@ Both dyes are vanilla items: red dye is crafted from a poppy, red tulip, rose bu
 - Using green or red dye on a vehicle repaints its body. It consumes one dye, except in creative mode. Using a dye of the color the vehicle already has does nothing and keeps the dye
 - Using a dye on a vehicle never mounts it: the script cancels `world.beforeEvents.playerInteractWithEntity` and repaints on the next tick, because a before-event cannot change the world
 - The paints are `khaki` (variant 0, the starting color), `green` (1), and `red` (2). The entity stores the paint in `minecraft:variant`, set by the events `mycar:paint_<paint>`, and a custom render controller picks the texture by `query.variant`
-- `tools/gen_model.py` writes one texture per paint (`suv.png`, `suv_green.png`, `suv_red.png`) that differ only in the `body` swatch. The red body is darker than the tail lights so they still show
+- `tools/gen_suv.py` writes one texture per paint (`suv.png`, `suv_green.png`, `suv_red.png`) that differ only in the `body` swatch. The red body is darker than the tail lights so they still show
 - The vehicle item has one color. Breaking a painted vehicle drops the same item as before, so the next one placed is khaki again
 
 ## Consequences

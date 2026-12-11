@@ -1,6 +1,6 @@
 # Driving-core spike: findings
 
-The spike was throwaway code built to choose how to drive vehicles. It was never merged, and its code has been discarded. The ADRs cite its measurements as evidence, so this page is now the only record of them. Two parts carried over into the driving core: the model generator became `tools/gen_model.py`, and the automated measurements below were replaced by in-game tests that judge pass or fail (0010).
+The spike was throwaway code built to choose how to drive vehicles. It was never merged, and its code has been discarded. The ADRs cite its measurements as evidence, so this page is now the only record of them. Two parts carried over into the driving core: the model generator became `tools/gen_suv.py`, and the automated measurements below were replaced by in-game tests that judge pass or fail (0010).
 
 ## Questions
 
