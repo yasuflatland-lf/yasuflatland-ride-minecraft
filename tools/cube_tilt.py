@@ -71,6 +71,31 @@ def corners(cube):
     return [[round(pivot[i] + offset[i], 6) for i in range(3)] for offset in turned]
 
 
+def boxes_intersect(a, b, epsilon=1e-6):
+    """Separating-axis test for two transformed boxes; surface contact is allowed."""
+
+    def dot(a, b):
+        return sum(x * y for x, y in zip(a, b))
+
+    def sub(a, b):
+        return [x - y for x, y in zip(a, b)]
+
+    def cross(a, b):
+        return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
+
+    edges = [[sub(points[i], points[0]) for i in (1, 2, 4)] for points in (a, b)]
+    axes = [cross(e[i], e[j]) for e in edges for i, j in ((0, 1), (1, 2), (2, 0))]
+    axes += [cross(u, v) for u in edges[0] for v in edges[1]]
+    for axis in axes:
+        length = dot(axis, axis) ** .5
+        if length < epsilon:
+            continue
+        pa, pb = [[dot(p, axis) / length for p in points] for points in (a, b)]
+        if min(max(pa), max(pb)) - max(min(pa), min(pb)) <= epsilon:
+            return False
+    return True
+
+
 def bounds(cubes):
     """Return (lo, hi), each with one value per axis, over every cube corner."""
     points = [p for c in cubes for p in corners(c)]
