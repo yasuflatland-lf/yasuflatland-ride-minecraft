@@ -20,7 +20,7 @@ it("matches the recorded digest of the decompressed export", () => {
 
 it("loads typed cubes, spike faces and region metadata and preserves every cube in the game frame", async () => {
   const result = await python.run(`
-import json, math, sys
+import gzip, json, math, sys
 from collections import Counter
 from pathlib import Path
 sys.path.insert(0, 'tools')
@@ -28,6 +28,9 @@ from tool_loader import load_tool
 s = load_tool('suv_snapshot')
 tilt = load_tool('cube_tilt')
 snapshot = s.load()
+with gzip.open(s.TEMPLATE_DIR / 'cubes.json.gz', 'rt', encoding='utf-8') as source:
+    raw_cubes = json.load(source)['cubes']
+assert len(raw_cubes) == len(snapshot.cubes)
 assert type(snapshot) is s.Snapshot and type(snapshot.cubes) is tuple
 assert len(snapshot.cubes) == 4553
 assert type(snapshot.pivots) is dict
@@ -60,12 +63,21 @@ game_cubes = []
 for index, cube in enumerate(snapshot.cubes):
     assert type(cube) is s.SnapshotCube and cube.index == index
     assert all(type(v) is tuple for v in (cube.groups, cube.matrix, cube.size, cube.faces))
-    assert len(cube.faces) == 6
-    for name, face in zip(('px', 'nx', 'py', 'ny', 'pz', 'nz'), cube.faces):
+    raw = raw_cubes[index]
+    assert cube.bone == raw['bone'] and cube.groups == tuple(raw['groups'])
+    assert cube.size == tuple(raw['size']) and cube.matrix == tuple(raw['matrixWorld'])
+    assert len(cube.faces) == 6 == len(raw['faces'])
+    for name, face, raw_face in zip(('px', 'nx', 'py', 'ny', 'pz', 'nz'), cube.faces, raw['faces']):
+        assert (face is None) == (raw_face is None)
         if face is not None:
-            assert type(face) is s.SnapshotFace and face.face == name
+            assert type(face) is s.SnapshotFace and face.face == name == raw_face['face']
+            assert (face.color, face.roughness, face.metalness, face.emissive) == (
+                raw_face['color'], raw_face['roughness'], raw_face['metalness'], raw_face['emissive'])
+            assert (face.opacity, face.transparent, face.alpha_test) == (
+                raw_face['opacity'], raw_face['transparent'], raw_face['alphaTest'])
+            assert face.map == raw_face.get('map') and face.map_meta == raw_face.get('mapMeta')
             if face.map is not None:
-                assert type(face.map_meta) is dict
+                assert type(face.map_meta) is dict and face.map_meta
                 regions.add(face.map)
     game = s.to_game_cube(cube)
     game_cubes.append(game)
@@ -73,8 +85,8 @@ for index, cube in enumerate(snapshot.cubes):
                          else {'origin', 'size'})
     corners = tilt.corners(game)
     for n in range(8):
-        local = [size * (((n >> j) & 1) - 0.5) for j, size in enumerate(cube.size)]
-        m = cube.matrix
+        local = [size * (((n >> j) & 1) - 0.5) for j, size in enumerate(raw['size'])]
+        m = raw['matrixWorld']
         world = [m[12+i] + sum(m[4*j+i] * local[j] for j in range(3)) for i in range(3)]
         # Mirroring x exchanges the two local x endpoints in cube_tilt's bit order.
         expected = (-world[0], world[1], world[2])
