@@ -15,21 +15,21 @@ Issue #1278 follows the body replacement in 0214. The old gameplay envelope encl
 
 Measurements use `tests/support/geometry.ts` `turnedCorners` on all eight corners of every exported cube in `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json`, including cube and bone rotations. Divide pixels by 16 only after transformation. The shell is `body` plus closed `door_*` bones, lamps are `headlights`, and road wheels are `wheel_*`.
 
-| Measured extent                             |          Blocks |
-| ------------------------------------------- | --------------: |
-| Shell forward reach                         |  2.679523074128 |
-| Headlight forward reach                     |  2.637121638808 |
-| Shell half width (mirrors and overfenders)  |  1.336590080784 |
-| Road wheel outer half width                 |  1.425318518350 |
-| Shell rear reach, including spare           |  3.103975404251 |
-| Farthest horizontal corner of every bone    |  3.175487391195 |
-| Highest exported corner above entity origin |  2.373523286516 |
-| Lowest road tyre corner                     | -0.002473790257 |
-| Roof to road                                |  2.375997076773 |
-| Hardtop flat top, 2.060 D                   |  2.360728561047 |
-| Roof rib size anchor, ROOF_TOP              |       2.3653125 |
+| Measured extent                             |         Blocks |
+| ------------------------------------------- | -------------: |
+| Shell forward reach                         | 3.160625062500 |
+| Headlight forward reach                     | 2.685625000000 |
+| Shell half width (mirrors and overfenders)  | 1.433874500000 |
+| Road wheel outer half width                 | 1.368750000000 |
+| Shell rear reach, including spare           | 3.292500000000 |
+| Farthest horizontal corner of every bone    | 3.500325255605 |
+| Highest exported corner above entity origin | 2.450860498612 |
+| Lowest road tyre corner                     | 0.000057223109 |
+| Roof to road                                | 2.450803275503 |
+| Hardtop flat top                            | 2.400000000000 |
+| Roof rib size anchor                        | 2.468750000000 |
 
-The highest corner includes rounded hardtop trim. The flat top and rib anchor are distinct from that measured maximum. The rear hover glow discs set the complete-model radius after the flight axle extension in [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md). D is `26.1 / 2.064` construction pixels, scaled by `1.45 / 16` into blocks.
+The highest corner includes the roof ribs. The flat top and rib anchor are distinct from that measured maximum. The rear hover glow discs set the complete-model radius after the flight axle extension in [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md).
 
 ## Decision
 
@@ -55,7 +55,7 @@ Use the 14.23-pixel hardtop support half width and the hardtop span from -42.7 t
 
 ## Consequences
 
-The collision box grows slightly while body and footprint probes shrink to the rebuilt model. The pool stays three blocks deep, with its floor at -64 in the dev world. Ground step clearance still probes three vertical cells. Existing step approaches and corridors fit the square box; float-line and landing-gear scenarios already read the SUV spec. The roof tent scenario now checks its right edge against the hardtop support instead of an inset from the old body. No scenario wait or run length changes, so catalog tick declarations stay unchanged.
+The collision box (2.68 to 2.88 wide, 2.36 to 2.40 high) and the enclosing probes all grow with the rebuilt model: body front 2.68 to 3.17, body half width 1.43 to 1.44, footprint 3.18 to 3.51. Placement and vehicle-space checks therefore reserve about one extra cell ring around the SUV. The pool stays three blocks deep, with its floor at -64 in the dev world. Ground step clearance still probes three vertical cells. Existing step approaches and corridors fit the square box; float-line and landing-gear scenarios already read the SUV spec. The roof tent scenario now checks its right edge against the hardtop support instead of an inset from the old body. No scenario wait or run length changes, so catalog tick declarations stay unchanged.
 
 Generator comparisons and rotated-corner tests guard the box, enclosing probes, mount support, longitudinal tent fit and ladder clearance. Roof tent access and exit code already consume the profile mount and need no shared-code changes. Regenerate assets with `pnpm model`; bump the RP and matching BP dependency for the changed rack geometry.
 
