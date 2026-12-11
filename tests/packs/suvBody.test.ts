@@ -6,7 +6,7 @@ import {
   type SuvBody,
 } from "../../src/domain/vehicle/kinds/suv/body";
 import { type Bone, type Triple, turnedCorners } from "../support/geometry";
-import { constant, dimension } from "../support/suvDimensions";
+import { dimension } from "../support/suvDimensions";
 
 it("pins SUV body dimensions to the exported model", () => {
   const model = JSON.parse(
@@ -46,8 +46,8 @@ it("pins SUV body dimensions to the exported model", () => {
     shellHalfWidth: halfWidth(shell),
     wheelOuterHalfWidth: halfWidth(wheels),
     flatTopHeight: dimension("HARDTOP_TOP_Y") / 16,
-    roofRibHeight: constant("ROOF_TENT_HOST_HEIGHT") / 16,
-    hardtopHalfWidth: dimension("CABIN_HALF_WIDTH") / 16,
+    roofRibHeight: dimension("ROOF_TENT_HOST_HEIGHT") / 16,
+    hardtopHalfWidth: dimension("HARDTOP_HALF_WIDTH") / 16,
     // The tent profile uses construction z, so its lower bound is at the tail.
     hardtopFrontZ: dimension("HARDTOP_REAR_Z") / 16,
     hardtopRearZ: dimension("HARDTOP_FRONT_Z") / 16,

@@ -15,6 +15,7 @@ const oldOutputs = [
   "packs/yasu_ride_rp/pack_icon.png",
   "packs/yasu_ride_bp/pack_icon.png",
   "packs/yasu_ride_test_bp/pack_icon.png",
+  "packs/yasu_ride_test_rp/pack_icon.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/potted_plant.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/macrame_planter.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/cactus_pot.png",
@@ -149,10 +150,13 @@ vehicle_reads = {
 }
 manifest_reads = {p for p in old_reads if p.endswith('/manifest.json')}
 vehicle_paths = {'packs/yasu_ride_rp/' + p for paths in vehicle_reads.values() for p in paths}
-assert {p for e in entries for p in e['reads']} == set(old_reads) | vehicle_paths
+test_rp_manifest = 'packs/yasu_ride_test_rp/manifest.json'
+assert {p for e in entries for p in e['reads']} == set(old_reads) | vehicle_paths | {test_rp_manifest}
 for entry, scene in zip(entries, scenes):
     expected = ({'packs/yasu_ride_rp/' + p for p in vehicle_reads[scene]} | manifest_reads
                 if scene != 'gear' else set(old_reads) - vehicle_paths)
+    if scene == 'suv':
+        expected.add(test_rp_manifest)
     assert set(entry['reads']) == expected, scene
     assert entry['args'][-2:] == ['--scene', scene]
     assert entry['tracked'] and entry['afterGenerators']

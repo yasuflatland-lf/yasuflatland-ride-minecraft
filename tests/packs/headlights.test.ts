@@ -2,7 +2,6 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HEADLIGHT_SWITCH_TYPE } from "../../src/infrastructure/shared/identifiers";
 import { HEADLIGHTS_PROPERTY } from "../../src/infrastructure/vehicle/bedrock/identifiers";
-import { readRgbaPng } from "../support/png";
 
 const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 describe.each(["suv", "sportsboat", "camper", "bulldozer", "scooter"])(
@@ -40,8 +39,12 @@ describe.each(["suv", "sportsboat", "camper", "bulldozer", "scooter"])(
         headlights: "Material.lamp",
       });
       expect(controller.arrays?.materials).toBeUndefined();
-      expect(client.materials.lamp).toBe("entity");
-      expect(client.materials.lamp_lit).toBe("entity_emissive");
+      expect(client.materials.lamp).toBe(
+        vehicle === "suv" ? "entity_alphatest" : "entity",
+      );
+      expect(client.materials.lamp_lit).toBe(
+        vehicle === "suv" ? "entity_emissive_alpha" : "entity_emissive",
+      );
     });
   },
 );
@@ -66,17 +69,12 @@ describe("SUV tail lights", () => {
     const tail = bones.find((bone) => bone.name === "tail_lights");
     expect(tail?.parent).toBe("body");
     expect(tail?.cubes).toHaveLength(3);
-    const faceSizes = [];
-    for (const cube of tail?.cubes ?? []) {
-      const face = cube.uv.south;
-      if (!face) throw new Error("Tail lamp has no rear face");
-      faceSizes.push(face.uv_size.map(Math.abs));
-    }
-    expect(faceSizes).toEqual([
-      [12, 3],
-      [12, 24],
-      [12, 24],
-    ]);
+    const sizes = (tail?.cubes ?? []).map((cube) => {
+      expect(cube.uv.south).toBeDefined();
+      return cube.size;
+    });
+    expect(sizes.filter(([w, h]) => w > 4 * h)).toHaveLength(1);
+    expect(sizes.filter(([w, h]) => w < 4 * h)).toHaveLength(2);
   });
 
   it("uses the unlit material and hides the base pass when switched on", () => {
@@ -88,30 +86,13 @@ describe("SUV tail lights", () => {
     });
   });
 
-  it("places every light swatch cube on the headlights bone", () => {
-    const image = readRgbaPng(
-      "packs/yasu_ride_rp/textures/entity/yasu_ride/suv_fixed.png",
-    );
-    let lightCubes = 0;
-    for (const bone of bones) {
-      for (const cube of bone.cubes ?? []) {
-        const light = Object.values(cube.uv).some(
-          ({ uv: [u, v], uv_size: [du, dv] }) => {
-            const x = Math.floor(u + du / 2);
-            const y = Math.floor(v + dv / 2);
-            return (
-              image.pixels.readUInt32BE((y * image.width + x) * 4) ===
-              0xe8e8d000
-            );
-          },
-        );
-        if (light) {
-          lightCubes++;
-          expect(bone.name).toBe("headlights");
-        }
-      }
+  it("places the lens, ring and auxiliary light plates on the headlights bone", () => {
+    const lamps = bones.find(({ name }) => name === "headlights");
+    expect(lamps?.cubes).toHaveLength(8);
+    for (const cube of lamps?.cubes ?? []) {
+      expect(Object.keys(cube.uv)).toHaveLength(1);
+      expect(cube.origin[2]).toBeLessThan(0);
     }
-    expect(lightCubes).toBeGreaterThan(0);
   });
 });
 
@@ -165,7 +146,7 @@ describe("SUV round headlights (ADR 0192)", () => {
   const lens =
     bones
       .find(({ name }) => name === "headlights")
-      ?.cubes?.filter(({ uv }) => Math.abs(uv.north.uv_size[0]) >= 32) ?? [];
+      ?.cubes?.filter(({ size: [w, h] }) => w === h && w > 4) ?? [];
   it("has no bezel bone, cutout material or cutout texels in front of the lens", () => {
     expect(bones.some(({ name }) => name === "headlight_bezels")).toBe(false);
     const client = read(`${rp}/entity/yasu_ride/suv.ce.json`)[
@@ -181,13 +162,13 @@ describe("SUV round headlights (ADR 0192)", () => {
     );
   });
 
-  it("uses high-resolution square lens faces", () => {
-    expect(lens).toHaveLength(2);
+  it("uses square plates for both round lenses and their light rings", () => {
+    expect(lens).toHaveLength(4);
     for (const cube of lens) {
-      expect(Math.abs(cube.uv.north.uv_size[0])).toBeGreaterThanOrEqual(32);
-      expect(Math.abs(cube.uv.north.uv_size[1])).toBeGreaterThanOrEqual(32);
+      expect(Math.abs(cube.uv.north.uv_size[0])).toBeGreaterThanOrEqual(5);
+      expect(Math.abs(cube.uv.north.uv_size[1])).toBeGreaterThanOrEqual(5);
       expect(cube.size[0]).toBeCloseTo(cube.size[1]);
-      expect(cube.size[2] / cube.size[0]).toBeCloseTo(0.1 / 5.6, 4);
+      expect(cube.size[2] / cube.size[0]).toBeCloseTo(0.05 / 4.28, 4);
     }
   });
 });

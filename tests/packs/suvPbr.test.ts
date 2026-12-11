@@ -21,8 +21,8 @@ describe("SUV paint texture sets", () => {
     });
   });
 
-  it.each(PAINTS)("%s shares the fixed MER and relief map", (paint) => {
-    const name = paint === "khaki" ? "suv_fixed" : `suv_fixed_${paint}`;
+  it("uses the shared fixed MER and relief map", () => {
+    const name = "suv_fixed";
     expect(textureSet(name)).toEqual({
       color: name,
       metalness_emissive_roughness: "suv_mer",

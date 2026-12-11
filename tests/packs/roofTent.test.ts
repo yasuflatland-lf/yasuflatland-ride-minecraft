@@ -54,8 +54,8 @@ m = load_tool('gen_roof_tent')
 d = load_tool('suv_dims')
 geo_doc = load_tool('geo_doc')
 print(json.dumps([*geo_doc.rounded(json.loads(json.dumps([asdict(m.GROUND_DIMS), asdict(m.SUV_DIMS)]))),
-                  {k: getattr(d, k)*d.SIZE_SCALE/16
-                   for k in ('CABIN_HALF_WIDTH', 'HARDTOP_FRONT_Z', 'HARDTOP_REAR_Z')}]))
+                  {k: getattr(d, k)/16
+                   for k in ('HARDTOP_HALF_WIDTH', 'HARDTOP_FRONT_Z', 'HARDTOP_REAR_Z')}]))
 `,
     ],
     { encoding: "utf8" },
@@ -112,7 +112,7 @@ describe("roof tent asset contract", () => {
         16,
     );
     expect(SUV_SPEC.roofTentAnchorX - suvDims.half_width / 16).toBeCloseTo(
-      -bodyDims.CABIN_HALF_WIDTH,
+      -bodyDims.HARDTOP_HALF_WIDTH,
     );
     expect(
       SUV_SPEC.roofTentAnchorX +
@@ -140,7 +140,7 @@ describe("roof tent asset contract", () => {
       suvDims.half_width / 16,
     );
     expect(SUV_PACK_CONTRACT.roofTentHardtopHalfWidth).toBeCloseTo(
-      bodyDims.CABIN_HALF_WIDTH,
+      bodyDims.HARDTOP_HALF_WIDTH,
       12,
     );
     for (const x of suvDims.mount_bar_x as number[]) {
@@ -151,7 +151,7 @@ describe("roof tent asset contract", () => {
         expect(Math.abs(edge)).toBeLessThanOrEqual(suvDims.half_width);
         expect(
           Math.abs(SUV_SPEC.roofTentAnchorX + edge / 16),
-        ).toBeLessThanOrEqual(bodyDims.CABIN_HALF_WIDTH);
+        ).toBeLessThanOrEqual(bodyDims.HARDTOP_HALF_WIDTH);
       }
     }
   });

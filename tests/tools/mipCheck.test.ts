@@ -107,9 +107,9 @@ model = suv.build()
 errors = []
 for stem, layout in [('suv_fixed', model.fixed.layout), ('suv_lit', model.lit.layout),
                      *[(variant.name, model.paint.layout) for variant in model.paint_variants]]:
-    cell = suv.SWATCH_CELL
+    cell = suv.regions.SWATCH_CELL
     rects = [(*layout.origin(region.name), cell, cell)
-             for region in layout.regions if region.name in suv.palette.NAMES]
+             for region in layout.regions if suv.regions.swatch_tile(region)]
     chain = m.mip_chain(*m.read_texture(stem), 2)
     errors.extend(m.swatch_mip_error(chain, rect, level) for rect in rects for level in range(3))
 print(json.dumps(errors))`),

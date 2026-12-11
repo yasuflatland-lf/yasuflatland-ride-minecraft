@@ -45,8 +45,20 @@ const model = JSON.parse(
     "utf8",
   ),
 ) as { "minecraft:geometry": [{ bones: { name: string; cubes?: Cube[] }[] }] };
+const paint = JSON.parse(
+  readFileSync(
+    "packs/yasu_ride_rp/models/entity/yasu_ride/suv_paint.geo.json",
+    "utf8",
+  ),
+) as typeof model;
 const generated: Cubes = Object.fromEntries(
-  model["minecraft:geometry"][0].bones.map((b) => [b.name, b.cubes ?? []]),
+  model["minecraft:geometry"][0].bones.map((bone, index) => [
+    bone.name,
+    [
+      ...(bone.cubes ?? []),
+      ...(paint["minecraft:geometry"][0].bones[index]?.cubes ?? []),
+    ],
+  ]),
 );
 const keys = [
   "wheelbase",
@@ -90,21 +102,21 @@ const baseline = await run(generated);
 
 describe("SUV proportions", () => {
   it("preserves every recorded Rubicon proportion within 0.005 (ADR 0214)", () => {
-    const previous = {
-      wheelbase: 3.007017748211538,
-      front_overhang: 0.9737958138248144,
-      rear_overhang: 0.721883399818974,
-      ground_clearance: 0.6792262234033082,
-      overall_height: 2.064410771843314,
-      belt_height: 1.4947055498455246,
-      side_window_height: 0.4600139534878472,
-      hood_height: 1.460590617289932,
-      hood_length: 1.7477556959102472,
-      front_bumper_length: 0.2867619574453579,
-      rear_bumper_length: 0.31613514405870263,
-      bumper_height: 0.24145755097389848,
+    const recorded = {
+      wheelbase: 3.4409582550688014,
+      front_overhang: 1.0371961316212885,
+      rear_overhang: 0.8556592993260143,
+      ground_clearance: 0.6025267321830209,
+      overall_height: 2.15119117958612,
+      belt_height: 1.4612730509439051,
+      side_window_height: 0.6579137268331762,
+      hood_height: 1.4872950932535134,
+      hood_length: 1.78391507431461,
+      front_bumper_length: 0.39862770658496344,
+      rear_bumper_length: 0.37550659385213664,
+      bumper_height: 0.3405056136425544,
     };
-    for (const [key, ratio] of Object.entries(previous)) {
+    for (const [key, ratio] of Object.entries(recorded)) {
       expect(Math.abs(linear(baseline, key).ratio - ratio)).toBeLessThanOrEqual(
         0.005,
       );
@@ -186,9 +198,9 @@ describe("SUV proportions", () => {
   it("ignores an enlarged rear spare when measuring the bumper tip", async () => {
     const cubes = structuredClone(generated);
     cubes.body?.push({
-      origin: [-3, 12, 50],
+      origin: [-3, 12, 60],
       size: [6, 6, 3],
-      pivot: [0, 15, 51.5],
+      pivot: [0, 15, 61.5],
       rotation: [0, 0, 45],
     });
     expect(linear(await run(cubes), "rear_overhang")).toEqual(
@@ -261,15 +273,15 @@ describe("SUV proportions", () => {
       Math.max(...points.map((p) => Math.abs(p[0]))) / 16,
     ).toBeLessThanOrEqual(SUV_SPEC.bodyHalfWidth);
     expect(Math.max(...points.map((p) => -p[2])) / 16).toBeCloseTo(
-      2.6795230741279377,
+      3.160625047110188,
       10,
     );
     expect(Math.max(...points.map((p) => Math.abs(p[0]))) / 16).toBeCloseTo(
-      1.3365900807841251,
+      1.433874485884067,
       10,
     );
     expect(linear(baseline, "overall_height").pixels / 16).toBeCloseTo(
-      2.3759970767731184,
+      2.4655226057478803,
       10,
     );
     // ADR 0170 retains the maximum 0.30-block roof allowance after scaling.

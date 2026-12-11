@@ -123,17 +123,10 @@ describe("vehicle paints (ADR 0031)", () => {
     ]);
     expect(controller.textures).toEqual(["Array.paints[query.variant]"]);
     const fixed = controllers["controller.render.yasu_ride.suv"];
-    expect(fixed.textures).toEqual(["Array.fixed_paints[query.variant]"]);
+    expect(fixed.textures).toEqual(["Texture.fixed"]);
     expect(fixed.part_visibility).toEqual(controller.part_visibility);
     const slots: string[] = controller.arrays.textures["Array.paints"];
     for (const paint of PAINTS) {
-      const stem = paint === "khaki" ? "fixed" : `fixed_${paint}`;
-      expect(
-        fixed.arrays.textures["Array.fixed_paints"][PAINT_VARIANT[paint]],
-      ).toBe(`Texture.${stem}`);
-      expect(client.textures[stem]).toBe(
-        `textures/entity/yasu_ride/suv_${stem}`,
-      );
       const key = slots[PAINT_VARIANT[paint]]?.replace("Texture.", "") ?? "";
       const path = client.textures[key];
       expect(path, paint).toMatch(

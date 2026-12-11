@@ -84,10 +84,14 @@ it("assigns every frozen cube to the recorded bone", () => {
     wheel_fr: 441,
     wheel_rl: 441,
     wheel_rr: 441,
-    door_fl: 23,
-    door_fr: 23,
-    door_rl: 19,
-    door_rr: 19,
+    door_fl: 22,
+    door_fr: 22,
+    door_rl: 18,
+    door_rr: 18,
+    window_door_fl: 1,
+    window_door_fr: 1,
+    window_door_rl: 1,
+    window_door_rr: 1,
     headlights: 8,
     tail_lights: 3,
     windows_sealed: 3,
@@ -114,7 +118,8 @@ it("mirrors bone and locator pivots into the game frame", () => {
   );
   expect(snapshot.locators.seat_0).toEqual([-7.3, 20.6, -2.4]);
   for (const { name, pivot } of snapshot.bones) {
-    const original = snapshot.pivots[name] ?? snapshot.pivots.body;
+    const original =
+      snapshot.pivots[name.replace(/^window_/, "")] ?? snapshot.pivots.body;
     if (!original) throw new Error(`Missing snapshot pivot ${name}`);
     expect(pivot).toEqual(gamePoint(original));
   }

@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import { SUV_PROFILE } from "../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 import { type Bone as GeometryBone, turnedCorners } from "../support/geometry";
-import { constant, dimension } from "../support/suvDimensions";
+import { dimension } from "../support/suvDimensions";
 
 type Vec = [number, number, number];
 type Bone = { name: string; pivot: Vec; locators?: Record<string, Vec> };
@@ -48,20 +48,17 @@ const position = (animation: string, name: string): Position => {
   return value;
 };
 
-it("orders the SUV body heights and longitudinal landmarks consistently", () => {
-  for (const names of [
-    ["SILL_Y", "FLOOR_Y", "BELT_Y", "WINDOW_TOP_Y", "ROOF_Y"],
-    ["REAR", "REAR_AXLE_Z", "FRONT_AXLE_Z", "FRONT_BUMPER_TIP_Z"],
-    ["REAR", "CARGO_FRONT", "WINDSHIELD_FOOT_Z"],
-  ]) {
-    const ordered = names.map(dimension);
-    for (let i = 1; i < ordered.length; i++) {
-      expect(ordered[i - 1]).toBeLessThan(ordered[i] as number);
-    }
-  }
+it("orders the measured roof, wheel and longitudinal landmarks", () => {
+  expect(dimension("WHEEL_CENTER_Y")).toBeLessThan(dimension("HARDTOP_TOP_Y"));
+  expect(dimension("HARDTOP_TOP_Y")).toBeLessThan(
+    dimension("ROOF_TENT_HOST_HEIGHT"),
+  );
+  expect(bone("wheel_fl").pivot[2]).toBeLessThan(bone("door_fl").pivot[2]);
+  expect(bone("door_fl").pivot[2]).toBeLessThan(bone("door_rl").pivot[2]);
+  expect(bone("door_rl").pivot[2]).toBeLessThan(bone("wheel_rl").pivot[2]);
 });
 
-it("joins the leaning A-pillars to the roof without protruding above it", () => {
+it("joins the leaning pillars to both sides of the hardtop", () => {
   const paint = JSON.parse(
     readFileSync(
       "packs/yasu_ride_rp/models/entity/yasu_ride/suv_paint.geo.json",
@@ -69,63 +66,60 @@ it("joins the leaning A-pillars to the roof without protruding above it", () => 
     ),
   ) as { "minecraft:geometry": [{ bones: GeometryBone[] }] };
   const body = paint["minecraft:geometry"][0].bones.find(
-    (b) => b.name === "body",
+    ({ name }) => name === "body",
   );
-  if (!body) throw new Error("Missing SUV paint body");
-  // Each pillar is a long bar leaning back at 34.6 degrees, a little less than the windshield's own lean.
+  if (!body) throw new Error("Missing paint body");
   const pillars = (body.cubes ?? []).filter(
-    (c) =>
-      c.rotation?.[1] === 0 &&
-      c.rotation[2] === 0 &&
-      Math.abs((c.rotation[0] ?? 0) + 34.6) < 0.05 &&
-      c.size[1] > dimension("D") / 2,
+    (cube) =>
+      cube.size[0] === 0.04 &&
+      cube.size[1] > 11 &&
+      cube.origin[2] < -17 &&
+      cube.origin[2] + cube.size[2] > -10.5 &&
+      Math.abs(cube.rotation?.[2] ?? 0) > 6,
   );
-  expect(pillars).toHaveLength(2);
+  // Each side has a painted plate and its surrounding outline.
+  expect(pillars).toHaveLength(4);
+  expect(pillars.map(({ origin }) => Math.sign(origin[0])).sort()).toEqual([
+    -1, -1, 1, 1,
+  ]);
   for (const pillar of pillars) {
-    const top = Math.max(...turnedCorners(body, pillar).map((p) => p[1]));
-    expect(top).toBeLessThanOrEqual(dimension("ROOF_TOP"));
-    expect(top).toBeGreaterThan(dimension("ROOF_Y"));
+    const top = Math.max(...turnedCorners(body, pillar).map(([, y]) => y));
+    expect(top).toBeGreaterThan(38);
+    expect(top).toBeLessThanOrEqual(dimension("HARDTOP_TOP_Y"));
   }
-});
-
-it("keeps the steering center ahead of the front riders under the rearward cowl", () => {
-  for (const seat of SUV_PROFILE.seats.positions.slice(0, 2)) {
-    expect(dimension("WHEEL_Z")).toBeGreaterThan(seat.z * 16);
-  }
-  expect(dimension("WHEEL_Z")).toBeLessThan(dimension("DASH_FACE_Z"));
-  expect(dimension("DASH_FACE_Z")).toBeLessThan(dimension("WINDSHIELD_FOOT_Z"));
 });
 
 it("anchors wheel assemblies and hover locators to the exported axles", () => {
   for (const corner of ["fl", "fr", "rl", "rr"]) {
-    // Export turns the generator's x and z axes through 180 degrees (ADR 0009).
     const side = corner.endsWith("l") ? 1 : -1;
-    const z = -dimension(
-      corner.startsWith("f") ? "FRONT_AXLE_Z" : "REAR_AXLE_Z",
-    );
-    const hub: Vec = [side * dimension("HUB_X"), dimension("HUB_Y"), z];
+    const z = dimension("AXLE_Z") * (corner.startsWith("f") ? -1 : 1);
+    const hub: Vec = [
+      side * dimension("HALF_TRACK"),
+      dimension("WHEEL_CENTER_Y"),
+      z,
+    ];
     expect(bone(`wheel_${corner}`).pivot).toEqual(hub);
     expect(bone(`arm_${corner}`).pivot).toEqual([
-      side * dimension("ARM_ROOT_X"),
-      dimension("ARM_ROOT_Y"),
+      side * dimension("WHEEL_INNER_X"),
+      dimension("WHEEL_CENTER_Y"),
       z,
     ]);
     const glow = bone(`glow_${corner}`);
     expect(glow.pivot).toEqual([
-      Number((side * (dimension("HUB_X") + dimension("FOLD_OUT"))).toFixed(12)),
+      hub[0] + (position("wheels_folded", `wheel_${corner}`) as Vec)[0],
       0,
       z,
     ]);
     expect(glow.locators?.[`hover_${corner}`]).toEqual([
       glow.pivot[0],
-      -0.5 * constant("SIZE_SCALE"),
+      -dimension("GLOW_DROP"),
       z,
     ]);
     if (corner.startsWith("r")) {
       expect(bone(`prop_${corner}`).pivot).toEqual(hub);
       expect(bone(`sub_arm_${corner}`).pivot).toEqual([
-        side * dimension("BODY_HALF_WIDTH"),
-        dimension("HUB_Y"),
+        side * dimension("WHEEL_INNER_X"),
+        dimension("WHEEL_CENTER_Y"),
         z,
       ]);
     }
@@ -136,12 +130,9 @@ it("keeps hover and submarine animation offsets aligned with their assemblies", 
   for (const corner of ["fl", "fr", "rl", "rr"]) {
     const name = `wheel_${corner}`;
     const side = corner.endsWith("l") ? 1 : -1;
-    const folded: Vec = [
-      side * dimension("FOLD_OUT"),
-      -dimension("FOLD_DROP"),
-      0,
-    ];
-    expect(position("wheels_folded", name)).toEqual(folded);
+    const folded = position("wheels_folded", name) as Vec;
+    expect(Math.sign(folded[0])).toBe(side);
+    expect(folded[2]).toBe(0);
     expect(position("wheels_deploy", name)).toEqual({
       "0.0": [0, 0, 0],
       "1.0": folded,
@@ -153,11 +144,15 @@ it("keeps hover and submarine animation offsets aligned with their assemblies", 
     const hub = bone(name).pivot;
     const glow = bone(`glow_${corner}`).pivot;
     expect(hub[0] + folded[0]).toBeCloseTo(glow[0], 10);
-    expect(hub[1] + folded[1] + dimension("TIRE_HALF_WIDTH")).toBeCloseTo(
-      dimension("FOLDED_WHEEL_TOP_Y"),
-    );
+    expect(
+      hub[1] +
+        folded[1] +
+        (dimension("HALF_TRACK") - dimension("WHEEL_INNER_X")),
+    ).toBeCloseTo(dimension("WHEEL_CENTER_Y") - dimension("ARM_THICK") / 2);
     if (corner.startsWith("r")) {
-      const submerged: Vec = [side * dimension("SUB_OUT"), 0, 0];
+      const submerged = position("submerged", name) as Vec;
+      expect(Math.sign(submerged[0])).toBe(side);
+      expect(submerged.slice(1)).toEqual([0, 0]);
       for (const member of [name, `prop_${corner}`]) {
         expect(position("submerged", member)).toEqual(submerged);
         expect(position("dive", member)).toEqual({
@@ -183,14 +178,12 @@ it("keeps hover and submarine animation offsets aligned with their assemblies", 
   }
 });
 
-it("keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)", () => {
-  const scale = constant("SIZE_SCALE");
-  expect(scale).toBe(1.45);
+it("keeps body dimensions with the retained seat positions (ADR 0215)", () => {
   const entity = JSON.parse(
     readFileSync("packs/yasu_ride_bp/entities/yasu_ride/suv.se.json", "utf8"),
   )["minecraft:entity"].components;
   const box = entity["minecraft:collision_box"];
-  expect(box.width).toBe(2 * roundUp(dimension("SHELL_OUTER_HALF_WIDTH") / 16));
+  expect(box.width).toBe(2 * roundUp(dimension("SHELL_HALF_WIDTH") / 16));
   const shell = cornersOf(
     (name) => name === "body" || name.startsWith("door_"),
   );
@@ -207,16 +200,16 @@ it("keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)", (
     (box.width / 2) * (0.8 / 0.9),
     12,
   );
-  for (const [index, { position }] of entity[
-    "minecraft:rideable"
-  ].seats.entries()) {
-    expect(Math.abs(position[0])).toBe(
-      Number(((constant("RIDER_X") * scale) / 16).toFixed(3)),
-    );
-    expect(position[1]).toBe(constant("SEAT_Y"));
-    const riderZ = constant(index < 2 ? "FRONT_RIDER_Z" : "REAR_RIDER_Z");
-    expect(position[2]).toBe(Number(((riderZ * scale) / 16).toFixed(3)));
-  }
+  expect(
+    entity["minecraft:rideable"].seats.map(
+      ({ position }: { position: Vec }) => position,
+    ),
+  ).toEqual([
+    [-0.463, 0.74, -0.089],
+    [0.463, 0.74, -0.089],
+    [-0.463, 0.74, -0.974],
+    [0.463, 0.74, -0.974],
+  ]);
   const clearance = SUV_PROFILE.placement.clearance;
   expect(clearance).toEqual({ halfX: 1, halfZ: 1, height: 3 });
   const depth = Math.ceil(SUV_SPEC.carHeight);
@@ -226,28 +219,17 @@ it("keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)", (
 
 it("keeps the SUV spec values that mirror the model above the generator constants", () => {
   const blocks = (name: string): number => dimension(name) / 16;
-  // The winch plate is the farthest-forward part.
-  expect(SUV_SPEC.bodyFront).toBeGreaterThanOrEqual(
-    blocks("FRONT_BUMPER_TIP_Z"),
+  expect(SUV_SPEC.bodyHalfWidth).toBeGreaterThanOrEqual(blocks("HALF_TRACK"));
+  expect(SUV_SPEC.roofTentRoofHeight).toBeCloseTo(
+    blocks("ROOF_TENT_HOST_HEIGHT"),
+    12,
   );
-  // The body probe also covers the bumper end pieces.
-  expect(SUV_SPEC.bodyHalfWidth).toBeGreaterThanOrEqual(
-    blocks("BUMPER_HALF_WIDTH"),
-  );
-  expect(SUV_SPEC.bodyHalfWidth).toBeGreaterThanOrEqual(blocks("HUB_X"));
-  // Keep the conservative glow reach bound even though the spare now sets the footprint.
-  const glowReach =
-    Math.hypot(
-      constant("HUB_X") + constant("FOLD_OUT"),
-      constant("REAR_AXLE_Z"),
-    ) + constant("GLOW_RADIUS");
-  expect(SUV_SPEC.footprint).toBeGreaterThanOrEqual(
-    (glowReach * constant("SIZE_SCALE")) / 16,
-  );
-  // The roof ribs sit up to 0.3 blocks above the collision box (ADR 0170).
-  expect(SUV_SPEC.roofTentRoofHeight).toBeCloseTo(blocks("ROOF_TOP"), 12);
-  expect(blocks("ROOF_TOP") - SUV_SPEC.carHeight).toBeGreaterThanOrEqual(0);
-  expect(blocks("ROOF_TOP") - SUV_SPEC.carHeight).toBeLessThanOrEqual(0.3);
+  expect(
+    blocks("ROOF_TENT_HOST_HEIGHT") - SUV_SPEC.carHeight,
+  ).toBeGreaterThanOrEqual(0);
+  expect(
+    blocks("ROOF_TENT_HOST_HEIGHT") - SUV_SPEC.carHeight,
+  ).toBeLessThanOrEqual(0.3);
 });
 
 it("rounds enclosing probes upward from every rotated model corner (ADR 0217)", () => {
@@ -264,7 +246,6 @@ it("rounds enclosing probes upward from every rotated model corner (ADR 0217)", 
       Math.max(...[...shellAndLamps, ...wheels].map(([x]) => Math.abs(x))),
     ),
   );
-  expect(SUV_SPEC.bodyHalfWidth).toBe(roundUp(dimension("WHEEL_OUTER_X") / 16));
   expect(SUV_SPEC.footprint).toBe(
     roundUp(
       Math.max(...cornersOf(() => true).map(([x, , z]) => Math.hypot(x, z))),

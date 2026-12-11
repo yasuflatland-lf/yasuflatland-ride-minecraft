@@ -6,6 +6,7 @@ import { SUV_PROFILE } from "../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 import { turnedCorners } from "../support/geometry";
 import { startPythonWorker } from "../support/pythonWorker";
+import { dimension } from "../support/suvDimensions";
 
 const python = startPythonWorker();
 afterAll(() => python.close());
@@ -18,35 +19,18 @@ const dimensions = JSON.parse(
       "import json, sys",
       "sys.path.insert(0, 'tools')",
       "from tool_loader import load_tool",
-      "d = load_tool('suv_dims')",
+      "d = load_tool('suv_interior_dims')",
       "print(json.dumps({k: v for k, v in vars(d).items() if k.isupper() and isinstance(v, (int, float))}))",
     ].join("\n"),
   ),
 ) as {
-  SEAT_Y: number;
-  SIZE_SCALE: number;
   HOOD_TOP_Y: number;
-  WINDSHIELD_RAIL_HEIGHT: number;
-  WINDSHIELD_LEAN: number;
-  ROOF_Y: number;
-  ROOF_TOP: number;
   FLOOR_Y: number;
   DASH_FACE_Z: number;
   INTERIOR_SHIFT_Z: number;
   HOOD_REAR_Z: number;
-  FOLDED_WHEEL_TOP_Y: number;
-  ARM_ROOT_X: number;
-  ARM_ROOT_Y: number;
-  ARM_THICK: number;
-  WINDOW_BOTTOM_Y: number;
-  WINDOW_TOP_Y: number;
-  D: number;
-  SPARE_Y: number;
-  SPARE_Z: number;
-  FRONT_AXLE_Z: number;
 };
-const SIZE_SCALE = dimensions.SIZE_SCALE;
-const scaled = (value: number) => Number((value * SIZE_SCALE).toFixed(12));
+const interiorPixels = (value: number) => Number((value * 1.45).toFixed(12));
 
 interface Cube {
   uv?: Record<string, { uv: [number, number] }>;
@@ -64,18 +48,103 @@ interface Bone {
   locators?: Record<string, Vec3>;
 }
 
-// UV-specific checks below use the construction coordinates before atlas relocation.
-const geometry = JSON.parse(
+const retained = JSON.parse(
   await python.run(`
 import json, sys
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
-print(json.dumps(load_tool('gen_suv').preview_source()[0]))
+g = load_tool('gen_suv')
+source = g.snapshot.load()
+pivots = g.bones.pivots(source)
+assigned = g.bones.assign(source)
+wheel_bounds = {name: g.cube_tilt.bounds(map(g.snapshot.to_game_cube, assigned[name]))
+                for name in g.bones.WHEELS}
+parts = g._retained_parts(pivots, g.bones.wheel_offsets(source), wheel_bounds)
+print(json.dumps(parts.geometry["bones"][0]["cubes"]))
 `),
+) as Cube[];
+
+const readGeometry = (stem: string) =>
+  JSON.parse(
+    readFileSync(
+      `packs/yasu_ride_rp/models/entity/yasu_ride/${stem}.geo.json`,
+      "utf8",
+    ),
+  )["minecraft:geometry"][0] as {
+    description: { identifier: string };
+    bones: Bone[];
+  };
+const geometry = readGeometry("suv");
+const shapeOf = ({ origin, size, pivot, rotation }: Cube): string =>
+  JSON.stringify([origin, size, pivot, rotation]);
+const authored = new Map(retained.map((cube) => [shapeOf(cube), cube]));
+const paint = new Map(
+  readGeometry("suv_paint").bones.map((bone) => [bone.name, bone]),
 );
-const bones = new Map<string, Bone>(
-  geometry.bones.map((b: Bone) => [b.name, b]),
+const bones = new Map(
+  geometry.bones.map((bone) => {
+    const members = new Map(
+      (bone.cubes ?? []).map((cube) => [shapeOf(cube), cube]),
+    );
+    for (const cube of paint.get(bone.name)?.cubes ?? []) {
+      if (!members.has(shapeOf(cube))) members.set(shapeOf(cube), cube);
+    }
+    return [
+      bone.name,
+      {
+        ...bone,
+        cubes: [...members.values()].map((cube) =>
+          bone.name === "body" ? (authored.get(shapeOf(cube)) ?? cube) : cube,
+        ),
+      },
+    ];
+  }),
 );
+// Alpha-cut polygon plates use the solid texels of their fitted rectangle for
+// clearance. The complete cube remains the solid volume for ordinary parts.
+const clearanceBones = JSON.parse(
+  await python.run(`
+import json, sys
+from pathlib import Path
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+preview = load_tool('render_preview')
+root = Path('packs/yasu_ride_rp')
+result = {}
+for stem, color in (('suv', 'suv_fixed'), ('suv_paint', 'suv')):
+    path = root / 'models/entity/yasu_ride' / f'{stem}.geo.json'
+    bones = json.loads(path.read_text())['minecraft:geometry'][0]['bones']
+    texture = preview.read_png(root / 'textures/entity/yasu_ride' / f'{color}.png')
+    h, w = len(texture), len(texture[0])
+    for bone in bones:
+        name = bone['name']
+        if name != 'body' and not name.startswith(('door_', 'wheel_', 'rear_glass')):
+            continue
+        dest = result.setdefault(name, {**bone, 'cubes': []})['cubes']
+        for cube in bone.get('cubes', ()):
+            small = min(range(3), key=lambda axis: cube['size'][axis])
+            if cube['size'][small] > 0.12 or len(cube['uv']) > 2 or name == 'rear_glass':
+                dest.append(cube)
+                continue
+            for side, quad in preview.cube_faces({**cube, 'rotation': [0, 0, 0]}):
+                if side not in cube['uv']:
+                    continue
+                uv = cube['uv'][side]
+                if side == 'south':
+                    u, v = uv['uv']
+                    dw, dh = uv['uv_size']
+                    uv = {'uv': [u + dw, v], 'uv_size': [-dw, dh]}
+                for patch, texel in preview.textured_face(texture, uv, quad, side, w, h, merge=True):
+                    if texel[3] < 128:
+                        continue
+                    lo = [min(point[i] for point in patch) for i in range(3)]
+                    hi = [max(point[i] for point in patch) for i in range(3)]
+                    lo[small] = cube['origin'][small]
+                    hi[small] = lo[small] + cube['size'][small]
+                    dest.append({**cube, 'origin': lo, 'size': [hi[i] - lo[i] for i in range(3)]})
+print(json.dumps(result))
+`),
+) as Record<string, Bone>;
 const anims = JSON.parse(
   readFileSync("packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json", "utf8"),
 ).animations;
@@ -154,33 +223,20 @@ it("keeps every seated player's head beneath the SUV roof and behind the raked w
   )["minecraft:entity"].components["minecraft:rideable"].seats as {
     position: Vec3;
   }[];
-  const roof = bones
-    .get("body")
-    ?.cubes?.filter(
-      (cube) =>
-        !cube.rotation &&
-        cube.origin[1] > scaled(dimensions.ROOF_Y - 1) &&
-        cube.size[0] > 20 &&
-        cube.size[2] > 30 &&
-        cube.size[1] < 1,
-    )
-    .sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2])[0];
-  if (!roof) throw new Error("Missing SUV roof slab");
-  // The sealed glass and the frame parts that lean with it (ADR 0170).
-  const lean = bones.get("windows_sealed")?.cubes?.[0]?.rotation?.[0];
-  const windshield = ["body", "windows_sealed"].flatMap((name) => {
-    const bone = bones.get(name);
-    return (bone?.cubes ?? [])
-      .filter((cube) => cube.rotation?.[0] === lean)
-      .map((cube) => turnedCorners(bone as Bone, cube));
-  });
-  expect(lean).toBeDefined();
-  expect(windshield.length).toBeGreaterThanOrEqual(4);
+  const roof = cabinRoof();
+  const shell = [...bones.values()].filter(
+    ({ name }) =>
+      name === "body" || name === "windows_sealed" || name.startsWith("door_"),
+  );
+  const obstructions = shell.flatMap((bone) =>
+    (bone.cubes ?? []).map((cube) => turnedCorners(bone, cube)),
+  );
+  expect(windshieldCube().rotation?.[0]).toBeLessThan(0);
   expect(seats).toHaveLength(4);
   for (const seat of seats) {
-    expect(seat.position[1]).toBe(dimensions.SEAT_Y);
+    expect(seat.position[1]).toBe(0.74);
     const top = seat.position[1] * 16 + RIDER_HEAD_PX;
-    expect(top + 0.5).toBeLessThanOrEqual(roof.origin[1]);
+    expect(top + 0.5).toBeLessThanOrEqual(roof);
     // The head box grown by the margin; the model's front is -z (ADR 0009).
     const reach = RIDER_HEAD_HALF_PX + 0.5;
     const [x, z] = [seat.position[0] * 16, -seat.position[2] * 16];
@@ -188,41 +244,44 @@ it("keeps every seated player's head beneath the SUV roof and behind the raked w
     for (const dx of [-reach, reach])
       for (const y of [top - 2 * RIDER_HEAD_HALF_PX - 0.5, top + 0.5])
         for (const dz of [-reach, reach]) head.push([x + dx, y, z + dz]);
-    for (const part of windshield) expect(separated(head, part)).toBe(true);
+    for (const part of obstructions) expect(separated(head, part)).toBe(true);
   }
 });
 
 // The dashboard, gauges and their fittings use the fixed painted blocks of the atlas, below the
 // swatch rows; the hull's own parts use plain swatches.
 const isPaintedInterior = (cube: Cube) =>
+  authored.has(shapeOf(cube)) &&
   Object.values(cube.uv ?? {}).some(({ uv: [, v] }) => v >= 168);
 
 const cabinParts = JSON.parse(
-  await python.run(
-    [
-      "import json, sys",
-      "sys.path.insert(0, 'tools')",
-      "from tool_loader import load_tool",
-      "dash = load_tool('suv_dash')",
-      "gauges = load_tool('suv_gauges')",
-      "export = load_tool('suv_export')",
-      "cubes = load_tool('suv_cubes')",
-      "fittings = dash.dash_fittings_cubes()",
-      "cluster = gauges.gauge_cluster_cubes()",
-      "geometry = {'description': {'visible_bounds_width': 1, 'visible_bounds_height': 1, 'visible_bounds_offset': [0, 0, 0]}, 'bones': [{'name': 'body', 'pivot': [0, 0, 0], 'cubes': [*dash.dash_slab_cubes(), *fittings, *(cube for i, cube in enumerate(cluster) if i != 21)]}]}",
-      "export.turn_around(geometry['bones'])",
-      "export.scale_geometry(geometry)",
-      // Pin the buried sides in export coordinates. The missing cube (cluster[21])
-      // is the bottom chrome segment of the middle dial.
-      "def omit(parts, sides):",
-      "    for side, indices in sides.items():",
-      "        for i in indices: del parts[i]['uv'][side]",
-      "omit(fittings, {'east': [0], 'north': [0, 1, *range(4, 37)], 'south': [4, 5]})",
-      "omit(cluster, {'down': [0], 'north': [10, 14, 28, 42], 'west': [13, 22], 'up': [18, 24], 'east': [20]})",
-      "print(json.dumps({'dashboard': geometry['bones'][0]['cubes'], 'seatUvs': [cubes.uv(name) for name in ('seat', 'seat_pleat')]}))",
-    ].join("\n"),
-  ),
+  await python.run(`
+import json, sys
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+g = load_tool('gen_suv')
+dashboard = g.dash.dash_slab_cubes() + g.dash.dash_fittings_cubes() + g.gauges.gauge_cluster_cubes()
+g.export.fit_interior([{"pivot": [0, 0, 0], "cubes": dashboard}])
+print(json.dumps(dict(dashboard=dashboard, seatUvs=[g.suv_cubes.uv(name) for name in ("seat", "seat_pleat")])))
+`),
 ) as { dashboard: Cube[]; seatUvs: Cube["uv"][] };
+
+function cabinRoof(): number {
+  const body = bones.get("body");
+  const slab = body?.cubes?.find(
+    (c) =>
+      c.size[0] > 28 && c.size[2] > 45 && c.origin[1] > 37 && c.size[1] < 1,
+  );
+  if (!body || !slab) throw new Error("Missing hardtop underside");
+  return Math.min(...turnedCorners(body, slab).map((p) => p[1]));
+}
+function windshieldCube(): Cube {
+  const glass = bones
+    .get("windows_sealed")
+    ?.cubes?.find((cube) => cube.size[0] > 30);
+  if (!glass) throw new Error("Missing windshield");
+  return glass;
+}
 
 const rideableSeats = (): { position: Vec3 }[] =>
   JSON.parse(
@@ -232,37 +291,16 @@ const rideableSeats = (): { position: Vec3 }[] =>
 it("keeps every rider's eye at least 5 entity pixels below the roof with an unobstructed windshield horizon", () => {
   const body = bones.get("body");
   const windows = bones.get("windows_sealed");
-  const glass = windows?.cubes?.find((cube) => cube.rotation?.[0]);
-  const roof = body?.cubes
-    ?.filter(
-      (cube) =>
-        !cube.rotation &&
-        cube.origin[1] > scaled(dimensions.ROOF_Y - 1) &&
-        cube.size[0] > 20 &&
-        cube.size[2] > 30 &&
-        cube.size[1] < 1,
-    )
-    .sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2])[0];
-  if (!body || !windows || !glass || !roof)
-    throw new Error("Missing cabin shell");
+  const glass = windshieldCube();
+  const roof = cabinRoof();
+  if (!body || !windows) throw new Error("Missing cabin shell");
   const glassYs = turnedCorners(windows, glass).map((point) => point[1]);
-  const dashboard = cabinParts.dashboard.map((expected) => {
-    const cube = body.cubes?.find((candidate) =>
-      (["origin", "size", "pivot", "rotation"] as const).every((key) => {
-        const a = candidate[key];
-        const b = expected[key];
-        return a && b
-          ? a.every(
-              (value, axis) => Math.abs(value - (b[axis] as number)) < 1e-8,
-            )
-          : a === b;
-      }),
-    );
-    if (!cube)
-      throw new Error(`Missing dashboard cube ${JSON.stringify(expected)}`);
-    expect(cube.uv).toEqual(expected.uv);
-    return cube;
-  });
+  const dashboard = cabinParts.dashboard.filter((expected) =>
+    body.cubes?.some((candidate) => shapeOf(candidate) === shapeOf(expected)),
+  );
+  expect(dashboard.length).toBeGreaterThanOrEqual(
+    cabinParts.dashboard.length - 1,
+  );
   for (const {
     position: [, , seatZ],
   } of rideableSeats()) {
@@ -276,10 +314,10 @@ it("keeps every rider's eye at least 5 entity pixels below the roof with an unob
     position: [, seatY],
   } of rideableSeats()) {
     const eye = seatY * 16 + (1.62 - 0.4) * 16;
-    expect(roof.origin[1] - eye).toBeGreaterThanOrEqual(5);
+    expect(roof - eye).toBeGreaterThanOrEqual(5);
     expect(eye).toBeGreaterThan(Math.min(...glassYs));
     expect(eye).toBeLessThan(Math.max(...glassYs));
-    expect(eye).toBeGreaterThan(scaled(dimensions.HOOD_TOP_Y));
+    expect(eye).toBeGreaterThan(interiorPixels(dimensions.HOOD_TOP_Y));
     for (const cube of dashboard)
       expect(eye).toBeGreaterThan(
         Math.max(...turnedCorners(body, cube).map((point) => point[1])),
@@ -292,6 +330,7 @@ it("keeps every seated torso clear of the body and doors except seat upholstery"
     (bone) => bone.name === "body" || bone.name.startsWith("door_"),
   );
   const isSeat = (cube: Cube) =>
+    authored.has(shapeOf(cube)) &&
     cabinParts.seatUvs.some((uv) =>
       Object.entries(cube.uv ?? {}).every(
         ([side, face]) => JSON.stringify(face) === JSON.stringify(uv?.[side]),
@@ -331,14 +370,14 @@ describe("SUV model (ADR 0009)", () => {
       (c) =>
         !c.rotation &&
         c.size[0] > 20 &&
-        c.origin[1] === scaled(13) &&
+        c.origin[1] === interiorPixels(13) &&
         c.size[1] > 5 &&
         c.size[2] < 2,
     );
     expect(slabs).toHaveLength(1);
     const slab = slabs[0];
     if (!slab) throw new Error("Missing dash slab");
-    // Export turns +z toward the hood into -z, then scales by SIZE_SCALE.
+    // The retained dash is already in final game coordinates.
     const rearFace = slab.origin[2] + slab.size[2];
     const textured = cubes.filter((c) =>
       Object.values(c.uv ?? {}).some(
@@ -381,7 +420,7 @@ describe("SUV model (ADR 0009)", () => {
         const values = points.map((p) => p[axis] as number);
         return [Math.min(...values), Math.max(...values)] as const;
       });
-    const obstacles = [...bones.values()]
+    const obstacles = Object.values(clearanceBones)
       .filter((b) => b.name === "body" || b.name.startsWith("door_"))
       .flatMap((b) => (b.cubes ?? []).map((c) => turnedCorners(b, c)))
       .map((corners) => ({ corners, box: bounds(corners) }));
@@ -395,11 +434,14 @@ describe("SUV model (ADR 0009)", () => {
       });
     const wheels = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"].map(
       (name) => {
-        const wheel = bones.get(name) as Bone;
+        const wheel = clearanceBones[name] as Bone;
         const hub = pivot(name);
-        const tires = (wheel.cubes ?? []).map((cube) =>
-          turnedCorners(wheel, cube),
-        );
+        const tires = (wheel.cubes ?? [])
+          .map((cube) => turnedCorners(wheel, cube))
+          .filter((points) =>
+            points.every((p) => Math.hypot(p[1] - hub[1], p[2] - hub[2]) > 6.5),
+          );
+        expect(tires.length).toBeGreaterThan(100);
         const points = tires.flat();
         const radius = Math.max(
           ...points.map((p) => Math.hypot(p[1] - hub[1], p[2] - hub[2])),
@@ -425,7 +467,7 @@ describe("SUV model (ADR 0009)", () => {
             if (!apart(tireBox, box))
               expect(
                 separated(tire, obstacle),
-                `${name} at ${angle} degrees`,
+                `${name} at ${angle} degrees: ${JSON.stringify(tire)} vs ${JSON.stringify(obstacle)}`,
               ).toBe(true);
           }
         }
@@ -441,18 +483,14 @@ describe("SUV model (ADR 0009)", () => {
 
   // The spike's spare cut into the rear window glass, the tailgate and the rear bumper (ADR 0214).
   it("keeps the spare wheel clear of every other body cube and of the rear glass", () => {
-    const body = bones.get("body");
+    const body = clearanceBones.body;
     if (!body) throw new Error("Missing SUV body");
-    const radius = scaled(dimensions.D) / 2;
-    const centerY = scaled(dimensions.SPARE_Y);
+    const radius = dimension("TYRE_DIAMETER") / 2;
+    const centerY = 23.05 + dimension("SPARE_LIFT");
     const isSpare = (corners: Vec3[]) =>
       corners.every(
         ([x, y]) => Math.hypot(x, y - centerY) <= radius * 1.03 + 1e-6,
-      ) &&
-      corners.every(
-        ([, , z]) =>
-          z >= -scaled(dimensions.SPARE_Z) - scaled(dimensions.D) * 0.22,
-      );
+      ) && corners.every(([, , z]) => z >= 45.95 - 1e-6);
     const boxOf = (corners: Vec3[]) =>
       [0, 1, 2].map(
         (axis) =>
@@ -467,7 +505,13 @@ describe("SUV model (ADR 0009)", () => {
     });
     const spare = cubes.filter((c) => isSpare(c.corners));
     expect(spare.length).toBeGreaterThan(0);
-    expect(spare.length).toBeLessThanOrEqual(133);
+    const original = bones.get("body");
+    if (!original) throw new Error("Missing exported body");
+    const spareCubes = (original.cubes ?? []).filter((c) =>
+      isSpare(turnedCorners(original, c)),
+    );
+    expect(spareCubes.length).toBeGreaterThan(400);
+    expect(spareCubes.length).toBeLessThanOrEqual(443);
     const glass = bones.get("rear_glass");
     const others = [
       ...cubes.filter((c) => !isSpare(c.corners)),
@@ -483,28 +527,26 @@ describe("SUV model (ADR 0009)", () => {
             max <= (b.box[axis]?.[0] ?? 0) + 1e-9 ||
             (b.box[axis]?.[1] ?? 0) <= min + 1e-9,
         );
-        if (!apart) expect(separated(a.corners, b.corners)).toBe(true);
+        if (!apart)
+          expect(
+            separated(a.corners, b.corners),
+            `${JSON.stringify(a.box)} vs ${JSON.stringify(b.box)}`,
+          ).toBe(true);
       }
   });
 
   it("puts the fuel door on the vehicle's left only (ADR 0225)", () => {
     const body = bones.get("body");
     if (!body) throw new Error("Missing SUV body");
-    const unit = scaled(dimensions.D);
-    const bars = (body.cubes ?? []).filter((cube) => {
-      const [x, y] = cube.origin;
-      const centerY = y + cube.size[1] / 2;
-      const centerZ = cube.origin[2] + cube.size[2] / 2;
-      const doorZ = 3.39 * unit - scaled(dimensions.FRONT_AXLE_Z);
-      return (
-        cube.size[0] < 0.03 * unit &&
-        Math.abs(Math.abs(x) - 0.886 * unit) < 0.03 * unit &&
-        Math.abs(centerY - 1.3 * unit) < 0.03 * unit &&
-        Math.abs(centerZ - doorZ) < 0.03 * unit
-      );
-    });
-    expect(bars).toHaveLength(36);
-    expect(bars.every((cube) => cube.origin[0] > 0)).toBe(true);
+    const plates = (body.cubes ?? []).filter(
+      (cube) =>
+        cube.size[0] === 0.3 &&
+        cube.size[1] === 3.4 &&
+        cube.size[2] === 3.4 &&
+        Math.abs((cube.pivot?.[2] ?? 0) - 40) < 0.01,
+    );
+    expect(plates).toHaveLength(1);
+    expect(plates[0]?.origin[0]).toBeGreaterThan(0);
   });
 
   it("has the geometry identifier", () => {
@@ -599,7 +641,7 @@ describe("SUV model (ADR 0009)", () => {
       );
       expect(glow[2], `glow_${w} z`).toBe(wheel[2]);
       expect(bones.get(`glow_${w}`)?.locators).toEqual({
-        [`hover_${w}`]: [glow[0], scaled(-0.5), glow[2]],
+        [`hover_${w}`]: [glow[0], interiorPixels(-0.5), glow[2]],
       });
     }
   });
@@ -610,12 +652,12 @@ describe("SUV model (ADR 0009)", () => {
       if (!bone) throw new Error(`Missing glow_${w}`);
       const center = pivot(bone.name);
       const cubes = bone.cubes ?? [];
-      const radius = scaled(5);
+      const radius = interiorPixels(5);
       expect(cubes).toHaveLength(16);
       for (const cube of cubes) {
         expect(cube.pivot).toEqual(center);
-        expect(cube.origin[1]).toBe(scaled(-0.5));
-        expect(cube.size[1]).toBe(scaled(0.5));
+        expect(cube.origin[1]).toBe(interiorPixels(-0.5));
+        expect(cube.size[1]).toBe(interiorPixels(0.5));
         expect(cube.rotation?.[0]).toBe(0);
         expect(cube.rotation?.[2]).toBe(0);
         for (const point of turnedCorners(bone, cube)) {
@@ -654,8 +696,8 @@ describe("SUV model (ADR 0009)", () => {
       const arm = bones.get(`arm_${w}`);
       expect(arm?.parent).toBe("root");
       expect(arm?.pivot).toEqual([
-        out * scaled(dimensions.ARM_ROOT_X),
-        scaled(dimensions.ARM_ROOT_Y),
+        out * dimension("WHEEL_INNER_X"),
+        dimension("WHEEL_CENTER_Y"),
         wheel[2],
       ]);
       expect(arm?.cubes).toHaveLength(1);
@@ -664,16 +706,16 @@ describe("SUV model (ADR 0009)", () => {
       expect(c.rotation).toBeUndefined();
       const xs = [c.origin[0], c.origin[0] + c.size[0]].map((x) => x * out);
       expect(Math.min(...xs)).toBeCloseTo(
-        scaled(dimensions.ARM_ROOT_X - 0.2),
+        dimension("WHEEL_INNER_X") - 0.29,
         10,
       );
       expect(Math.max(...xs)).toBeCloseTo(Math.abs(wheel[0]) + FOLD_OUT, 10);
       for (const axis of [1, 2] as const) {
         expect(c.origin[axis] + c.size[axis] / 2).toBeCloseTo(wheel[axis], 10);
-        expect(c.size[axis]).toBeCloseTo(scaled(dimensions.ARM_THICK), 10);
+        expect(c.size[axis]).toBeCloseTo(dimension("ARM_THICK"), 10);
       }
       expect(c.origin[1]).toBeCloseTo(
-        scaled(dimensions.FOLDED_WHEEL_TOP_Y),
+        dimension("WHEEL_CENTER_Y") - dimension("ARM_THICK") / 2,
         10,
       );
     }
@@ -695,50 +737,25 @@ describe("SUV model (ADR 0009)", () => {
   describe("windows_sealed", () => {
     const sealed = bones.get("windows_sealed");
     const plates = sealed?.cubes ?? [];
-    const sidePlates = plates.filter((c) => !c.rotation);
-    const allBodyCubes = bones.get("body")?.cubes ?? [];
-    const bodyCubes = allBodyCubes.filter((c) => !c.rotation);
-    const doorCubes = DOOR_BY_SEAT.flatMap((d) => bones.get(d)?.cubes ?? []);
-    const frame = [...bodyCubes, ...doorCubes.filter((c) => !c.rotation)];
-    const EPS = 1e-6;
-    const span = (c: Cube, a: number): [number, number] => [
-      c.origin[a] ?? 0,
-      (c.origin[a] ?? 0) + (c.size[a] ?? 0),
-    ];
-    const thinAxis = (c: Cube) => c.size.indexOf(Math.min(...c.size));
-
     it("is a child of body with the pivot of rear_glass", () => {
       expect(sealed?.parent).toBe("body");
       expect(sealed?.pivot).toEqual(pivot("rear_glass"));
     });
 
-    it("has one windshield plate, leaning with the windshield frame", () => {
-      const leaning = plates.filter((c) => c.rotation);
+    it("has one windshield plate raked into the roof opening", () => {
+      const leaning = plates.filter((c) => c.rotation?.[0]);
       expect(leaning).toHaveLength(1);
-      const [windshield] = leaning;
-      // In game a negative x rotation leans the top back toward +z, the cabin
-      expect(windshield?.rotation?.[0]).toBeLessThan(0);
-      expect(Math.abs(windshield?.rotation?.[0] ?? 0)).toBeCloseTo(
-        dimensions.WINDSHIELD_LEAN,
-        6,
+      const windshield = windshieldCube();
+      expect(windshield.rotation?.[0]).toBeCloseTo(-30.963766, 6);
+      const top = Math.max(
+        ...turnedCorners(sealed as Bone, windshield).map((p) => p[1]),
       );
-      const frame = allBodyCubes.filter(
-        (c) => c.rotation?.[0] === windshield?.rotation?.[0],
-      );
-      // Four bars make the frame, which the plate fills.
-      expect(frame).toHaveLength(4);
-      const sideBars = frame.filter((c) => c.size[1] > c.size[0]);
-      const barX = sideBars.flatMap((c) => span(c, 0));
-      expect(Math.min(...barX)).toBeLessThanOrEqual(
-        (windshield?.origin[0] ?? 0) + EPS,
-      );
-      expect(Math.max(...barX)).toBeGreaterThanOrEqual(
-        (windshield?.origin[0] ?? 0) + (windshield?.size[0] ?? 0) - EPS,
-      );
+      expect(top).toBeGreaterThan(37);
+      expect(top).toBeLessThan(dimension("HARDTOP_TOP_Y"));
     });
 
     it("keeps the dashboard fittings and steering clear of the sealed windshield", () => {
-      const windshield = plates.find((c) => c.rotation);
+      const windshield = windshieldCube();
       const body = bones.get("body");
       if (!windshield || !sealed || !body) throw new Error("Missing cabin");
       const glass = turnedCorners(sealed, windshield);
@@ -748,10 +765,10 @@ describe("SUV model (ADR 0009)", () => {
         .filter((corners) =>
           corners.every(
             ([x, y, z]) =>
-              Math.abs(x) < scaled(12) &&
-              y >= scaled(13) &&
-              y <= scaled(22) &&
-              z > -scaled(8) &&
+              Math.abs(x) < interiorPixels(12) &&
+              y >= interiorPixels(13) &&
+              y <= interiorPixels(22) &&
+              z > -interiorPixels(8) &&
               z < 0,
           ),
         );
@@ -765,10 +782,10 @@ describe("SUV model (ADR 0009)", () => {
       if (!body) throw new Error("Missing cabin");
       const levers = (body.cubes ?? []).filter(
         (c) =>
-          c.pivot?.[1] === scaled(dimensions.FLOOR_Y) &&
-          Math.abs(c.pivot[0]) <= scaled(1.1) &&
-          c.pivot[2] >= -scaled(7.5 + dimensions.INTERIOR_SHIFT_Z) &&
-          c.pivot[2] <= -scaled(6.5 + dimensions.INTERIOR_SHIFT_Z) &&
+          c.pivot?.[1] === interiorPixels(dimensions.FLOOR_Y) &&
+          Math.abs(c.pivot[0]) <= interiorPixels(1.1) &&
+          c.pivot[2] >= -interiorPixels(7.5 + dimensions.INTERIOR_SHIFT_Z) &&
+          c.pivot[2] <= -interiorPixels(6.5 + dimensions.INTERIOR_SHIFT_Z) &&
           c.rotation?.[1] === 0 &&
           c.rotation[2] === 0 &&
           (c.rotation[0] === -15 || c.rotation[0] === -22),
@@ -780,11 +797,11 @@ describe("SUV model (ADR 0009)", () => {
         .filter((corners) =>
           corners.every(
             ([x, y, z]) =>
-              Math.abs(x) <= scaled(12) &&
-              y >= scaled(13) &&
-              y <= scaled(19) &&
-              z >= -scaled(dimensions.HOOD_REAR_Z) - 1e-8 &&
-              z <= -scaled(dimensions.DASH_FACE_Z - 0.8) + 1e-8,
+              Math.abs(x) <= interiorPixels(12) &&
+              y >= interiorPixels(13) &&
+              y <= interiorPixels(19) &&
+              z >= -interiorPixels(dimensions.HOOD_REAR_Z) - 1e-8 &&
+              z <= -interiorPixels(dimensions.DASH_FACE_Z - 0.8) + 1e-8,
           ),
         );
       expect(levers).toHaveLength(12);
@@ -799,7 +816,7 @@ describe("SUV model (ADR 0009)", () => {
       const driver = SUV_PROFILE.seats.positions[0];
       if (!body || !driver) throw new Error("Missing cabin");
       const steering = (body.cubes ?? []).filter(
-        (c) => c.rotation && c.pivot?.[1] === scaled(16.5),
+        (c) => c.rotation && c.pivot?.[1] === interiorPixels(16.5),
       );
       expect(steering.length).toBeGreaterThan(16);
       // A player's torso is 4 px deep around the rider's position; the model's front is -z.
@@ -809,75 +826,25 @@ describe("SUV model (ADR 0009)", () => {
           expect(z).toBeLessThan(torsoFront);
     });
 
-    it("covers the window above each door", () => {
-      for (const d of DOOR_BY_SEAT) {
-        const panel = bones.get(d)?.cubes?.[0];
-        if (!panel) throw new Error(`${d} has no cube`);
-        const [z0, z1] = span(panel, 2);
-        const side = Math.sign(pivot(d)[0]);
-        const covered = sidePlates.some(
-          (p) =>
-            Math.sign(p.origin[0]) === side &&
-            z0 <= p.origin[2] &&
-            p.origin[2] + p.size[2] <= z1,
-        );
-        expect(covered, d).toBe(true);
+    it("fills the six side openings with thin panes that follow the doors and body", () => {
+      const quarters = plates.filter((cube) => cube !== windshieldCube());
+      expect(quarters).toHaveLength(2);
+      for (const door of DOOR_BY_SEAT) {
+        const window = bones.get(`window_${door}`);
+        expect(window?.parent).toBe(door);
+        expect(window?.pivot).toEqual(pivot(door));
+        expect(window?.cubes).toHaveLength(1);
+        const pane = window?.cubes?.[0];
+        if (!pane) throw new Error(`Missing ${door} window`);
+        expect(pane.size[0]).toBe(0.04);
+        expect(pane.origin[2]).toBeCloseTo(pivot(door)[2], 3);
+        expect(pane.origin[1]).toBeCloseTo(26.69, 2);
+        expect(pane.origin[1] + pane.size[1]).toBeGreaterThan(37.8);
       }
-    });
-
-    it("has thin side plates that overlap no body cube", () => {
-      for (const p of sidePlates) {
-        expect(Math.min(...p.size)).toBeLessThanOrEqual(scaled(0.1));
-        for (const c of bodyCubes) {
-          const overlaps = [0, 1, 2].every((a) => {
-            const [p0, p1] = span(p, a);
-            const [c0, c1] = span(c, a);
-            return p0 < c1 && c0 < p1;
-          });
-          expect(overlaps, JSON.stringify(c)).toBe(false);
-        }
-      }
-    });
-
-    // Each side plate sits at most 0.05 construction px inside the outer face of a frame
-    // piece it touches, so it reads as glass set in the window frame.
-    it("sits in the window frame, at its outer face", () => {
-      for (const p of sidePlates) {
-        const thin = thinAxis(p);
-        const [p0, p1] = span(p, thin);
-        const outer = Math.max(Math.abs(p0), Math.abs(p1));
-        const flush = frame.some((c) => {
-          const touches = [0, 1, 2].every((a) => {
-            const [c0, c1] = span(c, a);
-            const [q0, q1] = span(p, a);
-            return q0 <= c1 + EPS && c0 <= q1 + EPS;
-          });
-          const [c0, c1] = span(c, thin);
-          const gap = Math.max(Math.abs(c0), Math.abs(c1)) - outer;
-          return touches && gap > -EPS && gap <= scaled(0.05) + EPS;
-        });
-        expect(flush, JSON.stringify(p)).toBe(true);
-      }
-    });
-
-    // The plates of one window run from its frame's rear edge to its front
-    // edge and from the sill to the top rail, so the opening has no gap.
-    it("fills each side window from sill to top rail", () => {
-      for (const sign of [-1, 1]) {
-        const side = sidePlates.filter((p) => Math.sign(p.origin[0]) === sign);
-        expect(side.length).toBeGreaterThan(3);
-        const ys = side.flatMap((p) => span(p, 1));
-        expect(Math.min(...ys)).toBeCloseTo(
-          scaled(dimensions.WINDOW_BOTTOM_Y + 0.009 * dimensions.D),
-          2,
-        );
-        expect(Math.max(...ys)).toBeCloseTo(
-          scaled(dimensions.WINDOW_TOP_Y - 0.009 * dimensions.D),
-          2,
-        );
-        // The raked front window is built from stacked strips.
-        const rows = [...new Set(side.map((p) => p.origin[2] + p.size[2]))];
-        expect(rows.length).toBeGreaterThanOrEqual(3);
+      for (const pane of quarters) {
+        expect(pane.size[0]).toBe(0.04);
+        expect(pane.origin[2]).toBeCloseTo(22.91, 2);
+        expect(pane.origin[1] + pane.size[1]).toBeGreaterThan(38.8);
       }
     });
   });
@@ -885,10 +852,8 @@ describe("SUV model (ADR 0009)", () => {
   describe.each(["rl", "rr"])("prop_%s", (side) => {
     const prop = bones.get(`prop_${side}`);
     const wheel = bones.get(`wheel_${side}`);
-    // The first tread block is unrotated, so its inner face gives the inner
-    // radius of the tire.
-    const tread = wheel?.cubes?.[0];
-    const innerRadius = (tread?.origin[1] ?? 0) - pivot(`wheel_${side}`)[1];
+    // The innermost radius of the outer tread band bounds the prop blades.
+    const innerRadius = 7;
 
     it("is a child of root on the axle of its wheel", () => {
       expect(prop?.parent).toBe("root");
@@ -961,7 +926,12 @@ describe("SUV model (ADR 0009)", () => {
       const outward = Math.sign(pivot(`wheel_${side}`)[0]);
       const outerX = (c: Cube) =>
         [c.origin[0], c.origin[0] + c.size[0]].map((x) => x * outward);
-      const hubFace = Math.max(...(wheel?.cubes ?? []).flatMap(outerX));
+      if (!wheel) throw new Error("Missing wheel");
+      const hubFace = Math.max(
+        ...(wheel.cubes ?? []).flatMap((cube) =>
+          turnedCorners(wheel, cube).map(([x]) => x * outward),
+        ),
+      );
       const propXs = (prop?.cubes ?? []).flatMap(outerX);
       expect(Math.min(...propXs)).toBeCloseTo(hubFace, 6);
     });

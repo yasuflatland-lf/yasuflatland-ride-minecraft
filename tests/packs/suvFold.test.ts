@@ -54,7 +54,7 @@ describe("SUV wheel fold clearance", () => {
         if (t === 1) {
           const side = Math.sign(pivot[0]);
           const inner = innerWheelEdge(points, side);
-          expect(inner).toBeGreaterThan(dimension("OVERFENDER_HALF_WIDTH"));
+          expect(inner).toBeGreaterThan(dimension("SHELL_HALF_WIDTH"));
         }
       }
     });

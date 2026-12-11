@@ -24,9 +24,7 @@ assert (a.ATLAS.width, a.ATLAS.height) == (512, 256)
 assert a.ATLAS.width <= 512 and a.ATLAS.height <= 512
 assert a.TEXELS_PER_PIXEL == 4
 assert [(name, *b.region[1:]) for name, b in a.BLOCKS.items()] == [
-    ('headlight', 0, 168, 96, 88),
-    ('tail_lamp', 96, 168, 96, 88), ('dash', 192, 168, 128, 88),
-    ('gauges', 320, 168, 128, 88), ('spare', 448, 168, 64, 88)]
+    ('dash', 192, 168, 128, 88), ('gauges', 320, 168, 128, 88)]
 for i, r in enumerate(a.ATLAS.regions):
     assert r.x >= 0 and r.y >= 4 and r.x + r.w <= a.ATLAS.width and r.y + r.h <= a.ATLAS.height
     for s in a.ATLAS.regions[:i]:
@@ -48,18 +46,11 @@ for x, y in [(191, 168), (0, 0), (0, 167)]:
 });
 
 it("allocates regions in declaration order regardless of module import order", async () => {
-  const painters = [
-    "suv_paint_headlight",
-    "suv_paint_tail",
-    "suv_paint_dash",
-    "suv_paint_gauges",
-  ];
+  const painters = ["suv_paint_dash", "suv_paint_gauges"];
   const modules = ["suv_texture", "suv_cubes", "suv_atlas"];
   const table = async (painterOrder: string[], moduleOrder: string[]) =>
     JSON.parse(
       await run(`stubs = {
-    'suv_paint_headlight': [('lens', 60, 12, 'light'), ('rim', 30, 20, 'chrome'), ('indicator', 20, 8, 'amber')],
-    'suv_paint_tail': [('lens', 50, 10, 'tail'), ('rim', 40, 16, 'chrome'), ('indicator', 24, 12, 'amber')],
     'suv_paint_dash': [('grain', 80, 16, 'resin'), ('trim', 64, 12, 'trim')],
     'suv_paint_gauges': [('dial', 48, 12, 'gauge'), ('rim', 64, 20, 'chrome')],
 }
@@ -71,22 +62,6 @@ a = load_tool('suv_atlas')
 print(json.dumps([(block, list(b.regions)) for block, b in a.BLOCKS.items()]))`),
     );
   const expected = [
-    [
-      "headlight",
-      [
-        ["headlight.lens", 0, 168, 60, 12],
-        ["headlight.rim", 60, 168, 30, 20],
-        ["headlight.indicator", 0, 188, 20, 8],
-      ],
-    ],
-    [
-      "tail_lamp",
-      [
-        ["tail_lamp.lens", 96, 168, 50, 10],
-        ["tail_lamp.rim", 146, 168, 40, 16],
-        ["tail_lamp.indicator", 96, 184, 24, 12],
-      ],
-    ],
     [
       "dash",
       [
@@ -101,7 +76,6 @@ print(json.dumps([(block, list(b.regions)) for block, b in a.BLOCKS.items()]))`)
         ["gauges.rim", 368, 168, 64, 20],
       ],
     ],
-    ["spare", []],
   ];
   await fc.assert(
     fc.asyncProperty(
@@ -140,7 +114,7 @@ for paint in p.BODY_PAINTS:
     assert all(abs(c - 24) <= a.PAINTERS['dash'].GRAIN_JITTER for c in pixel[:3])
     assert t.paint_pixel(paint)(511, 255) == (0, 0, 0, 255)
 assert not t.is_lit(r.x + ${u}, r.y + ${v})
-assert t.is_lit(28, 0) and t.is_lit(31, 3) and not t.is_lit(28, 4)
+assert not t.is_lit(28, 4)
 painter = a.PAINTERS['dash']
 assert painter.mer('grain', ${u}, ${v}, p.BODY_PAINTS[0]) == load_tool('mer').Mer(0, 0, 235)
 assert painter.relief('grain', ${u}, ${v}) is None

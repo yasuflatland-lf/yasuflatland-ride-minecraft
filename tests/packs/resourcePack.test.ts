@@ -61,7 +61,8 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
           "query.property('yasu_ride:headlights')",
       },
     ]);
-    expect(client.materials.default).toBe("entity_emissive_alpha");
+    expect(client.materials.glow).toBe("entity_emissive_alpha");
+    expect(render.materials).toContainEqual({ "glow_*": "Material.glow" });
     expect(client.particle_effects.hover_glow).toBe(
       particle.description.identifier,
     );
@@ -104,24 +105,18 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
     const folded = anims["animation.yasu_ride.suv.wheels_folded"].bones;
     for (const w of WHEELS) {
       expect(Math.abs(folded[w].rotation[2]), w).toBe(90);
-      // Animation positions run along the model's axes (ADR 0043), and the
-      // fold offsets are generated from suv_dims.py (ADR 0218), so the
-      // outward step takes the sign of the wheel's side.
       const [pivotX = 0, pivotY = 0] = geoPivot(w);
       const outward = Math.sign(pivotX);
-      expect(folded[w].position, w).toEqual([
-        dimension("FOLD_OUT") * outward,
-        -dimension("FOLD_DROP"),
-        0,
-      ]);
-      const hub = Math.abs(pivotX) + Math.abs(folded[w].position[0]);
-      expect(hub - dimension("ROAD_WHEEL_RADIUS")).toBeCloseTo(
-        dimension("OVERFENDER_HALF_WIDTH") + dimension("FOLD_CLEARANCE"),
-        10,
+      const [dx, dy, dz] = folded[w].position;
+      expect(Math.sign(dx)).toBe(outward);
+      expect(dz).toBe(0);
+      const hub = Math.abs(pivotX + dx);
+      expect(hub - dimension("TYRE_DIAMETER") / 2).toBeGreaterThanOrEqual(
+        dimension("SHELL_HALF_WIDTH") + dimension("FOLD_CLEARANCE"),
       );
       expect(
-        pivotY + folded[w].position[1] + dimension("TIRE_HALF_WIDTH"),
-      ).toBeCloseTo(dimension("ARM_ROOT_Y") - dimension("ARM_THICK") / 2, 10);
+        pivotY + dy + dimension("HALF_TRACK") - dimension("WHEEL_INNER_X"),
+      ).toBeCloseTo(pivotY - dimension("ARM_THICK") / 2, 10);
     }
     expect(folded.wheel_fl.rotation[2]).toBe(-folded.wheel_fr.rotation[2]);
     expect(folded.wheel_rl.rotation[2]).toBe(folded.wheel_fl.rotation[2]);
@@ -199,6 +194,7 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
       {
         windows_sealed: "query.property('yasu_ride:form') == 'submarine'",
       },
+      { "window_door_*": "query.property('yasu_ride:form') == 'submarine'" },
       { headlights: "!query.property('yasu_ride:headlights')" },
       { tail_lights: "!query.property('yasu_ride:headlights')" },
     ]);

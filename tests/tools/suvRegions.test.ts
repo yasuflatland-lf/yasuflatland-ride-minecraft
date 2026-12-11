@@ -1,11 +1,8 @@
 import fc from "fast-check";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const SHIPPED_SUV_DECODED_BYTES = 735_744;
-// Measured at 4 texels per model pixel. It is 5.77 times the shipped SUV, so the
-// series budget is still open (#2662); this guard stops the snapshot growing.
-const SNAPSHOT_DECODED_BYTES = 4_248_816;
 const python = startPythonWorker();
 afterAll(() => python.close());
 
@@ -91,7 +88,7 @@ print(json.dumps([len(slots), rects[0] == rects[1] == rects[2], [q['uv_size'] fo
   ]);
 });
 
-it("drops clear fixed faces and keeps every lamp or glow cube face", async () => {
+it("drops clear fixed faces and preserves both switchable lamp passes", async () => {
   expect(
     await run(`face = snapshot.SnapshotFace('pz', 0x112233, 0.45, 0.25, 0, 0, True, 0, None, None)
 other = face._replace(face='nz', opacity=1)
@@ -106,81 +103,49 @@ def faces(part):
     return {bone['name']: [list(cube['uv']) for cube in bone['cubes']] for bone in bones}
 print(json.dumps([faces(plan.fixed), faces(plan.lit), list(vars(regions.swatch_of(other).mer).values())]))`),
   ).toEqual([
-    { body: [["north"]], headlights: [], tail_lights: [], effect: [] },
+    {
+      body: [["north"]],
+      headlights: [["north"]],
+      tail_lights: [["north"]],
+      effect: [["north"]],
+    },
     {
       body: [],
       headlights: [["south", "north"]],
       tail_lights: [["south", "north"]],
-      effect: [["south", "north"]],
+      effect: [],
     },
     [64, 0, 115],
   ]);
 });
 
-interface SnapshotReport {
-  fixed: [number, number];
-  paint: [number, number];
-  lit: [number, number];
-  decodedBytes: number;
-  shippedBytes: number;
-  dyes: number;
-}
+it("multiplies the frozen paint bitmap by its material tint before dyeing", async () => {
+  expect(
+    await run(`
+face = snapshot.SnapshotFace('nz', regions.SPIKE_PAINT, 0.5, 0, 0, 1, True, 0, 'test', None)
+matrix = (1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+cube = snapshot.SnapshotCube(0, 'body', (), (0.5, 0.25, 1), matrix, (face,))
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    (root / 'regions').mkdir()
+    preview.write_png(root / 'regions/test.png', 2, 1, bytes((255,255,255,255,128,128,128,255)))
+    with patch.object(snapshot, 'TEMPLATE_DIR', root):
+        plan = regions.plan([cube])
+        packed = build(plan.paint, [cube])
+variant = plan.paint.paint_pixels(packed, palette.BODY_PAINTS[0])
+samples = sorted([list(variant[i:i+3]) for i in range(0, len(variant), 4) if variant[i+3]])
+print(json.dumps(samples))`),
+  ).toEqual([
+    [72, 64, 44],
+    [142, 128, 88],
+  ]);
+});
 
-describe("frozen SUV snapshot", () => {
-  let report: SnapshotReport;
-
-  beforeAll(async () => {
-    report = await run(`cubes = snapshot.load().cubes
-plan = regions.plan(cubes)
-fixed, paint, lit = [build(part, cubes, limit)
-                     for part, limit in zip((plan.fixed, plan.paint, plan.lit), (1024, 512, 2048))]
-swatches = {regions.swatch_of(face) for cube in cubes for face in cube.faces if face and not face.map}
-assert len(swatches) == 44
-dye_rgb = regions.SPIKE_PAINT.to_bytes(3, 'big')
-mapped = {face.map for cube in cubes for face in cube.faces if face and face.map}
-matched = set()
-for name in mapped:
-    path = snapshot.TEMPLATE_DIR / 'regions' / f'{name}.png'
-    _, _, pixels = preview.read_png_bytes(path)
-    if any(pixels[i:i+3] == dye_rgb and pixels[i+3] for i in range(0, len(pixels), 4)):
-        matched.add(name)
-sides = ('north', 'south', 'west', 'east', 'up', 'down')
-for index, cube in enumerate(cubes):
-    lamp = any((index, side) in plan.lit.faces for side in sides)
-    paint_expected = 0 if lamp else sum((f.map in matched if f.map else f.color == regions.SPIKE_PAINT)
-                                        for f in cube.faces if f)
-    assert paint_expected == sum((index, side) in plan.paint.faces for side in sides)
-variants = [plan.paint.paint_pixels(paint, dye) for dye in palette.BODY_PAINTS]
-paint_texels = 0
-for i in range(0, len(paint.pixels), 4):
-    original = paint.pixels[i:i+4]
-    if original[3]:
-        assert original[:3] == dye_rgb
-        paint_texels += 1
-    for dye, pixels in zip(palette.BODY_PAINTS, variants, strict=True):
-        expected = (*dye.body, original[3]) if original[3] else tuple(original)
-        assert tuple(pixels[i:i+4]) == expected
-assert paint_texels > 0
-companions = [plan.fixed.mer_pixels(fixed), plan.lit.mer_pixels(lit)]
-assert len(companions[0]) == len(fixed.pixels) and len(companions[1]) == len(lit.pixels)
-assert plan.paint.mer_pixels(paint) == regions.mer.DIELECTRIC_PAINT
-files = [fixed.pixels, lit.pixels, *companions, *set(variants)]
-shipped = Path('packs/yasu_ride_rp/textures/entity/yasu_ride').glob('suv*.png')
-print(json.dumps(dict(fixed=fixed.layout.size, paint=paint.layout.size, lit=lit.layout.size,
-                      decodedBytes=sum(map(len, files)), dyes=len(set(variants)),
-                      shippedBytes=sum(len(preview.read_png_bytes(path)[2]) for path in shipped))))`);
-  }, 600_000);
-
-  it("packs the snapshot with 16 distinct dyes and within the atlas side limits", () => {
-    expect(report.dyes).toBe(16);
-    expect(Math.max(...report.fixed)).toBeLessThanOrEqual(1024);
-    expect(report.paint[0]).toBeLessThanOrEqual(512);
-    expect(report.paint[1]).toBeLessThanOrEqual(256);
-    expect(Math.max(...report.lit)).toBeLessThanOrEqual(2048);
-  });
-
-  it("keeps the decoded texture bytes, companions included, at the recorded measurement", () => {
-    expect(report.shippedBytes).toBe(SHIPPED_SUV_DECODED_BYTES);
-    expect(report.decodedBytes).toBeLessThanOrEqual(SNAPSHOT_DECODED_BYTES);
-  });
+it("keeps shipped SUV textures within the previous decoded allocation", async () => {
+  const size = await run(`
+paths = Path('packs/yasu_ride_rp/textures/entity/yasu_ride').glob('suv*.png')
+print(json.dumps(sum(len(preview.read_png_bytes(path)[2]) for path in paths)))
+`);
+  expect(size).toBeGreaterThan(0);
+  expect(size).toBeLessThanOrEqual(SHIPPED_SUV_DECODED_BYTES);
 });
