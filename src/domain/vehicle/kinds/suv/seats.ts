@@ -7,6 +7,8 @@ export interface SuvSeatLayout {
   readonly places: readonly [SeatPlace, SeatPlace, SeatPlace, SeatPlace];
 }
 
+// Seat positions from ADR 0215; pinned against suv.se.json and suv.geo.json by
+// tests/packs/suvSeats.test.ts.
 export const SUV_SEATS: SuvSeatLayout = Object.freeze({
   places: Object.freeze([
     { x: -0.463, z: -0.089 },

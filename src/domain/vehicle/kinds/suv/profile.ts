@@ -41,14 +41,19 @@ export const SUV_PROFILE: VehicleProfile = Object.freeze({
   /**
    * Coordinates aligned with the vehicle's facing (x = left, z = forward).
    * 0 = driver's seat (front right), 1 = front passenger, 2 = behind the driver,
-   * 3 = behind the front passenger. The layout matches minecraft:rideable
-   * and the model seat bones (ADR 0019).
+   * 3 = behind the front passenger. Values from ADR 0215; they must match
+   * minecraft:rideable in packs/yasu_ride_bp/entities/yasu_ride/suv.se.json
+   * and the seat_N bone pivots (pinned by tests/packs/suvSeats.test.ts).
    */
   seats: Object.freeze({
     positions: Object.freeze(
-      SUV_SEATS.places.map(
-        (place, seat) => seatPlaceOf(SUV_SEATS, seat) ?? place,
-      ),
+      SUV_SEATS.places.map((_, seat) => {
+        const place = seatPlaceOf(SUV_SEATS, seat);
+        if (!place) {
+          throw new Error(`SUV seat ${seat} has no place in the layout`);
+        }
+        return place;
+      }),
     ),
   }),
   boarding: Object.freeze({ order: "engine" }),
