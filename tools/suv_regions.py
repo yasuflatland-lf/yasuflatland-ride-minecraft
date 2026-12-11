@@ -60,13 +60,12 @@ class Swatch(NamedTuple):
         return f"swatch_{self.color:06x}_{self.roughness}_{self.metalness}_{self.emissive:06x}"
 
 
-@cache
-def _swatch(color, roughness, metalness, emissive):
-    return Swatch(color, roughness, metalness, emissive)
-
-
 def swatch_of(face: SnapshotFace) -> Swatch:
-    return _swatch(face.color, face.roughness, face.metalness, face.emissive)
+    return Swatch(face.color, face.roughness, face.metalness, face.emissive)
+
+
+def _is_dye(pixels, start):
+    return bool(pixels[start + 3]) and pixels[start:start + 3] == _DYE_RGB
 
 
 def _target_size(image, face_size_px):
@@ -136,7 +135,7 @@ class _PassPlan(NamedTuple):
         rgb = bytes(dye.body)
         pixels = bytearray(packed.pixels)
         for start in range(0, len(pixels), 4):
-            if pixels[start + 3] and pixels[start:start + 3] == _DYE_RGB:
+            if _is_dye(pixels, start):
                 pixels[start:start + 3] = rgb
         return bytes(pixels)
 
@@ -166,7 +165,7 @@ def _split_dye(image):
     fixed = bytearray(image.pixels)
     paint = bytearray(len(fixed))
     for start in range(0, len(fixed), 4):
-        if fixed[start + 3] and fixed[start:start + 3] == _DYE_RGB:
+        if _is_dye(fixed, start):
             paint[start:start + 4] = fixed[start:start + 4]
             fixed[start:start + 4] = b"\0" * 4
     layers = ((_Material.FIXED, fixed), (_Material.PAINT, paint))
