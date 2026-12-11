@@ -8,10 +8,10 @@ import {
 
 it("keeps the four SUV seat places in boarding order", () => {
   expect(SUV_SEATS.places).toEqual([
-    { x: -0.463, z: -0.089 },
-    { x: 0.463, z: -0.089 },
-    { x: -0.463, z: -0.974 },
-    { x: 0.463, z: -0.974 },
+    { x: -0.45625, z: 0.15 },
+    { x: 0.45625, z: 0.15 },
+    { x: -0.6125, z: -1.1125 },
+    { x: 0.6125, z: -1.1125 },
   ]);
   expect(SUV_PROFILE.seats.positions).toEqual(SUV_SEATS.places);
   expect(Object.isFrozen(SUV_SEATS.places)).toBe(true);

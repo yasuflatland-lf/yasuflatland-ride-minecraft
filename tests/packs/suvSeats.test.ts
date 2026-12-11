@@ -31,7 +31,7 @@ it("matches every SUV seat place to the rideable and model bone", () => {
     );
     const position = defined(seats[index], `rideable seat ${index}`).position;
     expect(bone.parent).toBe("body");
-    const modelPlace = seatPivotToPlace(bone.pivot, index);
+    const modelPlace = seatPivotToPlace(bone.pivot);
     expect(Math.abs(position[0] - place.x)).toBeLessThanOrEqual(
       TOLERANCE_BLOCKS,
     );
