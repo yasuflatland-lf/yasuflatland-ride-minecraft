@@ -218,9 +218,9 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0211](0211-derive-the-ground-tent-lean-from-the-reference-photos.md) | Derive the ground tent lean from the reference photos | Proposed |
 | [0212](0212-close-a-tent-flap-beside-a-neighbouring-body.md) | Close a tent flap beside a neighbouring body | Accepted |
 | [0213](0213-smooth-suv-bank-easing.md) | Smooth SUV bank easing | Accepted |
-| [0214](0214-replace-the-suv-with-the-rubicon-shape.md) | Replace the SUV with the Rubicon shape | Accepted; superseded in part by [0225](0225-match-the-suv-rear-corner-to-the-rubicon.md); extended by [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md) |
+| [0214](0214-replace-the-suv-with-the-rubicon-shape.md) | Replace the SUV with the Rubicon shape | Accepted; superseded in part by [0225](0225-match-the-suv-rear-corner-to-the-rubicon.md); extended by [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md), [0265](0265-replace-the-suv-with-the-second-rubicon-model.md) |
 | [0215](0215-fit-the-suv-interior-to-the-rubicon-cabin.md) | Fit the SUV interior to the Rubicon cabin | Proposed |
-| [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md) | Derive the SUV spec from the Rubicon body | Accepted |
+| [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md) | Derive the SUV spec from the Rubicon body | Accepted; extended by [0265](0265-replace-the-suv-with-the-second-rubicon-model.md) |
 | [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md) | Extend the wheel axle straight out in flight | Accepted |
 | [0219](0219-remove-the-suv-headlight-bezel-plate.md) | Remove the SUV headlight bezel plate | Accepted |
 | [0220](0220-separate-room-capability-from-drive.md) | Separate room capability from Drive | Accepted |
@@ -254,12 +254,12 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0248](0248-treat-generated-pack-files-as-build-outputs.md) | Treat generated pack files as build outputs | Proposed |
 | [0249](0249-shared-warp-points-with-a-block-and-a-tool.md) | Shared warp points with a block and a tool | Proposed |
 | [0250](0250-scooter-rider-grip-pose-and-stepped-lean.md) | Scooter rider grip pose and stepped lean | Proposed; extended by [0251](0251-add-the-scooter-kind.md) |
-| [0251](0251-add-the-scooter-kind.md) | Add the scooter kind | Proposed; extended by [0252](0252-budget-client-entity-texture-memory.md) |
-| [0252](0252-budget-client-entity-texture-memory.md) | Budget client entity texture memory | Accepted |
+| [0251](0251-add-the-scooter-kind.md) | Add the scooter kind | Proposed; extended by [0252](0252-budget-client-entity-texture-memory.md), [0265](0265-replace-the-suv-with-the-second-rubicon-model.md) |
+| [0252](0252-budget-client-entity-texture-memory.md) | Budget client entity texture memory | Accepted; extended by [0265](0265-replace-the-suv-with-the-second-rubicon-model.md) |
 | [0253](0253-persistent-build-selection-and-tool-swapping.md) | Persistent build selection and tool swapping | Proposed |
 | [0254](0254-build-wand-stairs-and-terrace.md) | Build Wand stairs and terrace from a row and a gaze goal | Proposed; superseded in part by [0262](0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md) |
 | [0255](0255-forbid-visible-coplanar-faces-with-a-ratcheted-model-test.md) | Forbid visible coplanar faces with a ratcheted model test | Accepted |
-| [0256](0256-cull-buried-faces-at-generation.md) | Cull buried faces at generation | Proposed |
+| [0256](0256-cull-buried-faces-at-generation.md) | Cull buried faces at generation | Proposed; extended by [0265](0265-replace-the-suv-with-the-second-rubicon-model.md) |
 | [0257](0257-tap-the-build-wand-virtual-block-through-an-invisible-target-entity.md) | Tap the Build Wand virtual block through an invisible target entity | Proposed |
 | [0258](0258-build-undo-steps-back-fresh-selection.md) | Build Undo steps back a fresh selection | Proposed |
 | [0259](0259-bedrock-draws-east-on-the-minimum-x-side.md) | Bedrock draws east on the minimum x side | Accepted |
@@ -268,6 +268,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0262](0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md) | Tap to place the Build Wand paste box and stair goal | Proposed |
 | [0263](0263-player-wardrobe-as-wearable-attachables.md) | Player wardrobe as wearable items with attachables | Accepted |
 | [0264](0264-sports-boat-plate-model.md) | Build the sports boat from painted plates | Accepted |
+| [0265](0265-replace-the-suv-with-the-second-rubicon-model.md) | Replace the SUV with the second Rubicon model | Proposed |
 <!-- adr-index:end -->
 
 The measurements and in-game tests behind these decisions are in [the driving-core spike findings](../spikes/driving-core.md).
