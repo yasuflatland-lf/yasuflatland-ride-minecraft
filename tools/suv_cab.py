@@ -68,7 +68,7 @@ def upper_cabin():
     box(-0.688, 0.688, 2.060, 2.063, 1.90, 1.909, "grille")
     for x in (-0.50, -0.30, -0.10, 0.10, 0.30, 0.50):
         for a, b in ((1.24, 1.87), (1.95, 3.39)):
-            box(x - 0.011, x + 0.011, 2.060, 2.064, a, b, "hardtop_rib")
+            box(x - 0.011, x + 0.011, dims.ROOF_TOP_D - 0.004, dims.ROOF_TOP_D, a, b, "hardtop_rib")
 
 
 REAR_PILLAR_SLICES = 20
