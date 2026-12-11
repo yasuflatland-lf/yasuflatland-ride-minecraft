@@ -125,12 +125,15 @@ def _midpoint(p, q):
 
 
 def union_covered_faces(cubes, targets, occluders, epsilon):
-    """Sample the shifted face centre, corners and edge midpoints against nearby boxes."""
+    """Yield each target index, its covered sides, and the occluder indices that cover
+    at least one whole quarter of any covered side.
+    """
     boxes = {i: _Box(cubes[i]) for i in set(targets) | set(occluders)}
     grid = _occluder_grid(boxes, occluders)
     for i in targets:
         box = boxes[i]
         covered = []
+        witnesses = set()
         for side in cubes[i]["uv"]:
             axis, corners = box.shifted_face(side, epsilon)
             # Four quarter faces share nine points. Requiring each quarter to fit
@@ -148,10 +151,12 @@ def union_covered_faces(cubes, targets, occluders, epsilon):
                 if not owners[-1]:
                     break
             else:
-                if all(set.intersection(*(owners[k] for k in quarter)) for quarter in
-                       ((0, 4, 5, 8), (1, 4, 6, 8), (2, 5, 7, 8), (3, 6, 7, 8))):
+                quarter_owners = [set.intersection(*(owners[k] for k in quarter)) for quarter in
+                                  ((0, 4, 5, 8), (1, 4, 6, 8), (2, 5, 7, 8), (3, 6, 7, 8))]
+                if all(quarter_owners):
                     covered.append(side)
-        yield i, covered
+                    witnesses.update(*quarter_owners)
+        yield i, covered, witnesses
 
 
 def _cull_bone(bone_name, cubes, faces, policy, on_buried):

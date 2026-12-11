@@ -25,7 +25,7 @@ BONES = ("root", "body", *WHEELS, *DOORS, "headlights", "seat_0", "seat_1", "sea
 # side, which Bedrock calls east (ADR 0259).
 SIDES = ("east", "west", "up", "down", "south", "north")
 PLAIN_BODY = ["root", "body"]
-FLOOR_PLATE_MAX_Y = 11  # The three skid panel undersides sit at y = 10.
+FLOOR_PLATE_MAX_Y = 10.5  # Skid undersides sit at y = 10 and the muffler plate at 10.865.
 ROOF_MIN_Y = 36.5  # Includes the slightly pitched hardtop, rails and ribs.
 PLATE_THICKNESS = 0.5  # Skid panels are 0.45 px thick.
 MIN_FLOOR_SPAN = 2  # Narrow rods and strips run alongside the broad skid plates.
@@ -58,9 +58,13 @@ def _ground_plate(cube, side):
     return min(width, depth) >= MIN_FLOOR_SPAN and bottom <= FLOOR_PLATE_MAX_Y
 
 
-def _roof(cube, side):
+def _roof_candidate(cube, side):
     return (_downward_plate(cube, side)
             and cube["origin"][1] + cube["size"][1] / 2 >= ROOF_MIN_Y)
+
+
+def _roof(cube, side):
+    return _roof_candidate(cube, side) and cube.get("_roof_covered", False)
 
 
 HIDDEN_FACE_RULES: Mapping[str, cube_reduce.FaceRule] = {
@@ -83,10 +87,15 @@ def _mark_coverage(bone, cubes):
         return
     opaque = [i for i, cube in enumerate(cubes) if not cube["cutout"]
               and min(cube["size"]) > 0 and (bone in WHEELS or cube["groups"] == PLAIN_BODY)]
-    targets = opaque if bone in WHEELS else [i for i in opaque if _liner(cubes[i])]
-    for i, sides in union_covered_faces(cubes, targets, opaque, POLICY.epsilon):
-        if sides:
+    interior = set(opaque) if bone in WHEELS else {i for i in opaque if _liner(cubes[i])}
+    roofs = {i for i, cube in enumerate(cubes) if _roof_candidate(cube, "down")} if bone == "body" else set()
+    for i, sides, owners in union_covered_faces(cubes, interior | roofs, opaque, POLICY.epsilon):
+        if i in interior and sides:
             cubes[i]["_covered"] = sides
+        if i in roofs and "down" in sides:
+            cubes[i]["_roof_covered"] = True
+        if owners:
+            cubes[i]["_owners"] = {cubes[j]["_snapshot"] for j in owners}
 
 
 def geometry(snapshot):
@@ -122,22 +131,20 @@ def _change(before, after):
     return dict(cubes_before=before[0], cubes_after=after[0], faces_before=before[1], faces_after=after[1])
 
 
-def _cull_with_sources(single):
-    witnesses = defaultdict(set)
-    cull = cull_buried_faces(single, POLICY, on_buried=lambda _, i, side, j: witnesses[i].add(j))
-    survivors = cull.geometry["bones"][0].get("cubes", [])
-    sources = [[cube.pop("_snapshot")] for cube in survivors]
-    for cube in survivors:
-        cube.pop("_covered", None)
-    # A fully buried snapshot part belongs to the surviving cube that hid
-    # all its faces. The cull records the actual witness before deleting it.
-    for (name, i), destination in cull.index_map.items():
-        if destination is None:
-            owners = witnesses[i]
-            if len(owners) != 1 or (destination := cull.index_map[name, next(iter(owners))]) is None:
-                raise ValueError(f"{name} cube {i} has no single surviving occluder")
-            sources[destination].append(single["bones"][0]["cubes"][i]["_snapshot"])
-    return cull.geometry, sources
+def _surviving_positions(source, survivors, witnesses):
+    positions = set()
+    visited = {source}
+    pending = list(witnesses[source])
+    while pending:
+        owner = pending.pop()
+        if owner in visited:
+            continue
+        visited.add(owner)
+        if owner in survivors:
+            positions.add(survivors[owner])
+        else:
+            pending.extend(witnesses[owner])
+    return positions
 
 
 def reduce_with_statistics(snapshot):
@@ -148,21 +155,43 @@ def reduce_with_statistics(snapshot):
         cubes = bone.get("cubes", [])
         before = current = _counts(cubes)
         single = {"description": model["description"], "bones": [bone]}
+        witnesses = defaultdict(set, {
+            cube["_snapshot"]: set(cube.get("_owners", ())) for cube in cubes
+        })
         by_rule = {}
         for name, rule in HIDDEN_FACE_RULES.items():
             single, report = cube_reduce.drop_hidden_faces(single, {name: rule})
             after = (report.cubes_after, report.faces_after)
             by_rule[name] = _change(current, after)
             current = after
-        if current[0] != before[0]:
-            raise ValueError(f"{bone['name']} lost a whole cube without a provenance witness")
-        culled, sources = _cull_with_sources(single)
-        after = _counts(culled["bones"][0].get("cubes", []))
+        pre_cull_ids = [cube["_snapshot"] for cube in single["bones"][0].get("cubes", [])]
+        culled = cull_buried_faces(
+            single, POLICY,
+            on_buried=lambda _, i, side, j: witnesses[pre_cull_ids[i]].add(pre_cull_ids[j]),
+        ).geometry
+        cull_survivors = culled["bones"][0].get("cubes", [])
+        survivor_ids = [cube["_snapshot"] for cube in cull_survivors]
+        for cube in cull_survivors:
+            for key in ("_snapshot", "_covered", "_roof_covered", "_owners"):
+                cube.pop(key, None)
+        after = _counts(cull_survivors)
         by_rule["buried"] = _change(current, after)
         merged, report, groups = cube_reduce.merge_coplanar_cubes(culled, POLICY)
         current = (report.cubes_after, report.faces_after)
         by_rule["merge"] = _change(after, current)
-        index_map.extend(sorted(j for i in group for j in sources[i]) for group in groups)
+        survivors = {survivor_ids[i]: position for position, group in enumerate(groups) for i in group}
+        sources = [[] for _ in groups]
+        for cube in cubes:
+            source = cube["_snapshot"]
+            if source in survivors:
+                position = survivors[source]
+            else:
+                positions = _surviving_positions(source, survivors, witnesses)
+                if not positions:
+                    raise ValueError(f"{bone['name']} snapshot cube {source} has no surviving occluder")
+                position = min(positions)
+            sources[position].append(source)
+        index_map.extend(sorted(group) for group in sources)
         model["bones"][pos] = merged["bones"][0]
         statistics[bone["name"]] = dict(**_change(before, current), by_rule=by_rule)
     metrics = ("cubes_before", "cubes_after", "faces_before", "faces_after")

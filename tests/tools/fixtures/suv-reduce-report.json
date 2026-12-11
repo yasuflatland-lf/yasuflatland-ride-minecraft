@@ -3,10 +3,10 @@
     "cubes_before": 4553,
     "cubes_after": 4545,
     "faces_before": 19088,
-    "faces_after": 18003,
+    "faces_after": 18023,
     "by_rule": {
-      "ground_plate_underside": 4,
-      "roof_underside": 21,
+      "ground_plate_underside": 3,
+      "roof_underside": 2,
       "wheel_interior": 624,
       "wheel_well_liner": 18,
       "buried": 418,
@@ -62,43 +62,43 @@
       "cubes_before": 2697,
       "cubes_after": 2689,
       "faces_before": 8268,
-      "faces_after": 7827,
+      "faces_after": 7847,
       "by_rule": {
         "ground_plate_underside": {
           "cubes_before": 2697,
           "cubes_after": 2697,
           "faces_before": 8268,
-          "faces_after": 8264
+          "faces_after": 8265
         },
         "roof_underside": {
           "cubes_before": 2697,
           "cubes_after": 2697,
-          "faces_before": 8264,
-          "faces_after": 8243
+          "faces_before": 8265,
+          "faces_after": 8263
         },
         "wheel_interior": {
           "cubes_before": 2697,
           "cubes_after": 2697,
-          "faces_before": 8243,
-          "faces_after": 8243
+          "faces_before": 8263,
+          "faces_after": 8263
         },
         "wheel_well_liner": {
           "cubes_before": 2697,
           "cubes_after": 2697,
-          "faces_before": 8243,
-          "faces_after": 8225
+          "faces_before": 8263,
+          "faces_after": 8245
         },
         "buried": {
           "cubes_before": 2697,
           "cubes_after": 2689,
-          "faces_before": 8225,
-          "faces_after": 7827
+          "faces_before": 8245,
+          "faces_after": 7847
         },
         "merge": {
           "cubes_before": 2689,
           "cubes_after": 2689,
-          "faces_before": 7827,
-          "faces_after": 7827
+          "faces_before": 7847,
+          "faces_after": 7847
         }
       }
     },
