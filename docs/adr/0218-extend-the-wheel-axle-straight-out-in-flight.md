@@ -14,6 +14,8 @@ The Rubicon wheels have construction radius D/2, where D = 26.1/2.064 = 12.645 p
 
 ## Decision
 
+For the current frozen body, measure the shell half width, tyre sweep radius and inward wheel face in final pixels (`tools/suv_bones.py`). Fold outward by the radius plus shell clearance and the shaft width, less the pivot's distance from the centerline. Drop the wheel by the distance to its inward face plus half the shaft width. Generate flight and submarine translations from those measured offsets and build the retained shafts and glow alongside them (`tools/suv_mode_gear.py`). The original derivation below describes the previous shell.
+
 - Keep the four `arm_*` bones parented to `root`. Each contains one unrotated gunmetal shaft along x, `ARM_THICK` = 1.4 px square in y and z. Its pivot is at `ARM_ROOT_X` = `HUB_X - TIRE_HALF_WIDTH`, `ARM_ROOT_Y` = `HUB_Y`, at the wheel's axle z. The cube starts 0.2 px inside the beam end and finishes at the folded hub centre.
 - In `tools/suv_dims.py`, set `OVERFENDER_HALF_WIDTH` = 1.16 D and `FOLD_CLEARANCE` = 0.5 px. Derive `FOLD_OUT` = `OVERFENDER_HALF_WIDTH + FOLD_CLEARANCE + ROAD_WHEEL_RADIUS - HUB_X` (9.1621 px). The folded tyre clears the overfenders in plan. If collision tests require more travel, extend the axle farther out.
 - Derive `FOLD_DROP` = `TIRE_HALF_WIDTH + ARM_THICK / 2` (3.4188 px) and `FOLDED_WHEEL_TOP_Y` = `HUB_Y - FOLD_DROP + TIRE_HALF_WIDTH`. The tyre hangs directly below the shaft. Its tread face stays about 0.185 px above the ground; its hub cap reaches about 0.495 px below it, retaining the old folded pose's ground relationship.

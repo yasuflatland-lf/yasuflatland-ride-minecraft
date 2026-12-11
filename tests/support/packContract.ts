@@ -1,6 +1,6 @@
 export const SUV_PACK_CONTRACT = {
   roofTentShellHalfWidth: 1.968,
-  roofTentHardtopHalfWidth: (0.7 * (26.1 / 2.064) * 1.45) / 16,
+  roofTentHardtopHalfWidth: 14.23 / 16,
 } as const;
 
 export const CAMPER_PACK_CONTRACT = {

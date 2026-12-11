@@ -20,6 +20,8 @@ The new floor is 10.116279 px high, the hardtop underside is 25.518314 px, and t
 
 ## Decision
 
+The model swap in [0214](0214-replace-the-suv-with-the-rubicon-shape.md) retains these rideable positions and the seat, dashboard, gauge, steering and pedal assemblies. Their authored coordinates are converted locally into final pixels. The measurements below document how those retained assemblies were fitted to the previous shell. Current head and eye guards read the exported hardtop and windshield. The complete interior fit follows in part 13.
+
 Derive every seat from the roof, windshield and cabin walls in `tools/suv_dims.py`. Keep shell constraints there as the single source for the hull and cabin modules, avoiding an import cycle through the cube kit. Rider lengths below are exported entity pixels, at standard Bedrock client scale 0.9375: head top above origin (24 + 8 + 0.5) * 0.9375 = 30.46875, head half (4 + 0.5) * 0.9375 = 4.21875, torso/arm half depth 2 * 0.9375 = 1.875, leg length 12 * 0.9375 = 11.25, shoulder height 24 * 0.9375 = 22.5, and eye height 1.62 * 16 = 25.92. Bedrock lowers the rider origin 0.4 * 16 = 6.4 px below the seat (0029).
 
 - Set seat y by rounding downward to 0.01 block after reserving 1 exported pixel beneath the roof: floor((ROOF_Y * 1.45 - 1 - (30.46875 - 6.4)) / 16 * 100) / 100 = 0.74 blocks. Head top is 35.90875 entity px; the roof underside is 37.001555, leaving 1.092805 px. Preserve the existing half-pixel grown-head checks against the roof slab, sealed glass and every leaning windshield frame part without weakening them.

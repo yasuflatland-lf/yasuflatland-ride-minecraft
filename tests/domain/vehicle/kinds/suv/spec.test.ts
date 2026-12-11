@@ -9,8 +9,8 @@ describe("SUV_SPEC", () => {
   it("keeps the step lanes and landing gear probes inside the collision box", () => {
     expect(SUV_TRANSFORMING).toMatchObject({
       stepLaneOffset: 0.8,
-      hitboxFront: 1.34,
-      gearProbeOffset: 1.34 * (1 - 0.1 / 0.9),
+      hitboxFront: 1.44,
+      gearProbeOffset: 1.44 * (1 - 0.1 / 0.9),
     });
   });
 

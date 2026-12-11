@@ -14,16 +14,16 @@ export interface SuvBody {
 }
 
 export const SUV_BODY: SuvBody = Object.freeze({
-  shellFrontReach: 2.6795230741279377,
-  shellRearReach: 3.1039754042514374,
-  shellHalfWidth: 1.3365900807841251,
-  wheelOuterHalfWidth: 1.4253185183503125,
-  flatTopHeight: 2.360728561046512,
-  roofRibHeight: 2.3653125,
-  hardtopHalfWidth: 0.8021893168604651,
-  hardtopFrontZ: -2.3834375,
-  hardtopRearZ: 0.2294077034883721,
-  farthestCorner: 3.1754873911951975,
+  shellFrontReach: 3.1606250625,
+  shellRearReach: 3.2925,
+  shellHalfWidth: 1.4338745,
+  wheelOuterHalfWidth: 1.36875,
+  flatTopHeight: 2.4,
+  roofRibHeight: 2.46875,
+  hardtopHalfWidth: 0.889375,
+  hardtopFrontZ: -2.66875,
+  hardtopRearZ: 0.675,
+  farthestCorner: 3.5003252556047215,
 });
 
 export interface SuvEnvelope {

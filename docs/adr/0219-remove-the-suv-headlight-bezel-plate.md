@@ -11,6 +11,8 @@
 
 ## Decision
 
+The current lamp and ring plates come from the frozen exterior in [0214](0214-replace-the-suv-with-the-rubicon-shape.md). Their base material clips clear pixels, and emissive pixels come from the frozen lamp materials.
+
 - Remove the `headlight_bezels` bone, its cubes, the `bezel` region of the headlight painter, and the `lamp_cutout` material with its render controller entry.
 - Keep the square lens cubes. Texels of the lens face outside the lens circle take the paint's body colour and are opaque, so the square face blends into the fascia without a cutout material.
 - Bump the Resource Pack and the Behavior Pack dependency to 0.1.251.

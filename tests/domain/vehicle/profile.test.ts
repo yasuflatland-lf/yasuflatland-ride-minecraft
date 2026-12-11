@@ -392,10 +392,7 @@ describe("roof tent mounts", () => {
   });
 
   it("matches the model roofs and keeps the camper anchor between its roof fixtures", () => {
-    expect(SUV_PROFILE.roofTent?.roofHeight).toBeCloseTo(
-      (26.1 * 1.45) / 16,
-      10,
-    );
+    expect(SUV_PROFILE.roofTent?.roofHeight).toBeCloseTo(39.5 / 16, 10);
     expect(
       Math.abs(
         (SUV_PROFILE.roofTent?.roofHeight ?? NaN) - SUV_PROFILE.body.height,

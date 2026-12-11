@@ -8,21 +8,21 @@ import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 
 it("preserves the SUV envelope from ADRs 0217 and 0218", () => {
   const specFields = {
-    carHeight: 2.36,
-    bodyFront: 2.68,
-    bodyHalfWidth: 1.43,
-    footprint: 3.18,
-    hitboxFront: 1.34,
-    floatDraft: 1.77,
-    gearProbeOffset: 1.191111111111111,
-    roofTentRoofHeight: 2.3653125,
-    roofTentAnchorX: 1.1658106831395347,
-    roofTentAnchorZ: -1.0770148982558139,
-    roofTentEntranceX: 3.6213106831395345,
-    roofTentEntranceZ: -1.4520148982558139,
+    carHeight: 2.4,
+    bodyFront: 3.17,
+    bodyHalfWidth: 1.44,
+    footprint: 3.51,
+    hitboxFront: 1.44,
+    floatDraft: 1.7999999999999998,
+    gearProbeOffset: 1.2799999999999998,
+    roofTentRoofHeight: 2.46875,
+    roofTentAnchorX: 1.078625,
+    roofTentAnchorZ: -0.9968750000000001,
+    roofTentEntranceX: 3.5341249999999995,
+    roofTentEntranceZ: -1.3718750000000002,
   };
 
-  expect(envelopeOf(SUV_BODY)).toEqual({ collisionWidth: 2.68, ...specFields });
+  expect(envelopeOf(SUV_BODY)).toEqual({ collisionWidth: 2.88, ...specFields });
   expect(SUV_SPEC).toMatchObject(specFields);
 });
 

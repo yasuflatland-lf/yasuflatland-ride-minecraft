@@ -52,6 +52,8 @@ The module adapts the measurement and Python bridge from commits `4f7ecc54` and 
 
 ## Decision
 
+The current model and side-view measurements are recorded in [0214](0214-replace-the-suv-with-the-rubicon-shape.md) and the current collision envelope is recorded in [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md). The 0.30-block allowance above the collision box and the grown-head clearance guard continue to apply. The target rows and dimensions below describe the earlier body.
+
 - Follow the measured target proportions. Keep the existing road wheels at their current diameter; allow overall length and size to change. The target L/D=5.1522 implies L=62.093 model px at the measured D, about 1.4 percent shorter than the current bumper span. Distribution of that length matters more than the small overall change.
 - Keep all colors, `PALETTE`, `BODY_PAINTS`, swatches and texture atlas unchanged. New cubes reuse existing swatches. Preserve bone names, the part list, the eight-slot grille and the no-logo rule (0009). Do not copy brand marks, lettering, emblems or badges.
 - Keep every table row in `TARGETS` with its tolerance. `measure(cubes_by_bone)` returns `{pixels, ratio}` for linear rows, where ratio is to measured D. Rake returns `{degrees}`: dividing an angle by a length would break scaling invariance. `PENDING` initially contains all 13 rows. Later PRs remove their completed rows, which activates their tolerance assertions. All rows remain measured and checked for positivity, determinism and uniform-scale invariance. Retain the 60-second scaling property timeout from `69897dd3` for coverage CI.

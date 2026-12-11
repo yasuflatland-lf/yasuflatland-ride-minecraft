@@ -25,6 +25,8 @@ The owner's local design document, `2026-10-30-suv-detailed-body-design.md` (in 
 
 ## Decision
 
+[0214](0214-replace-the-suv-with-the-rubicon-shape.md) replaces the exterior swatches, lamp regions and body relief described here. The fixed pass still includes the dashboard and gauge regions, and the render contract still binds the two lamp bones.
+
 The owner approved the following design points on 2026-10-30; the bone contract extension has the explicit merge approval condition in rule 9.
 
 1. **Atlas.** Keep swatch and detail-region coordinates in the 512 x 256 construction atlas. The shared region packer relocates referenced regions into fixed, paint and lit atlases at export (0193, 0252). Faces retain their source texels and UV orientation, including the headlight lens at a minimum of 32 x 32 texels.
