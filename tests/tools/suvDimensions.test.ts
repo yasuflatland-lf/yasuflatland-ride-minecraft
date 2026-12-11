@@ -226,7 +226,7 @@ it("keeps the SUV spec values that mirror the model above the generator constant
     blocks("BUMPER_HALF_WIDTH"),
   );
   expect(SUV_SPEC.bodyHalfWidth).toBeGreaterThanOrEqual(blocks("HUB_X"));
-  // Keep the conservative glow reach bound even though the spare now sets the footprint.
+  // Keep the conservative glow reach bound; the folded rear glow discs set the footprint (ADR 0218).
   const glowReach =
     Math.hypot(
       constant("HUB_X") + constant("FOLD_OUT"),

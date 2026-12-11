@@ -29,7 +29,7 @@ Measurements use `tests/support/geometry.ts` `turnedCorners` on all eight corner
 | Hardtop flat top, 2.060 D                   |  2.360728561047 |
 | Roof rib size anchor, ROOF_TOP              |       2.3653125 |
 
-The highest corner includes rounded hardtop trim. The flat top and rib anchor are distinct from that measured maximum. The rear hover glow discs set the complete-model radius after the flight axle extension in [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md). D is `26.1 / 2.064` construction pixels, scaled by `1.45 / 16` into blocks.
+The highest corner includes rounded hardtop trim. The flat top and rib anchor are distinct from that measured maximum. The spare no longer sets the footprint: the rear hover glow discs set the complete-model radius after the flight axle extension in [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md). D is `26.1 / 2.064` construction pixels, scaled by `1.45 / 16` into blocks.
 
 ## Decision
 
