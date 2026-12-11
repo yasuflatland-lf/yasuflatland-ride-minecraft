@@ -7,6 +7,7 @@
 - Source: [0117](../adr/0117-move-the-suv-front-seats-back.md)
 - Source: [0170](../adr/0170-measure-suv-side-view-proportions.md)
 - Source: [0252](../adr/0252-budget-client-entity-texture-memory.md)
+- Source: [0259](../adr/0259-bedrock-draws-east-on-the-minimum-x-side.md)
 - Source: [0192](../adr/0192-suv-detailed-body.md)
 - Source: [0194](../adr/0194-enlarge-the-suv-for-seated-head-clearance.md)
 - Source: [0196](../adr/0196-raise-the-suv-seats-for-first-person-visibility.md)
@@ -155,8 +156,19 @@
 - Implementation: `tools/gen_suv.py`, `tools/render_preview.py`, `packs/yasu_ride_rp/entity/yasu_ride/suv.ce.json`, `packs/yasu_ride_rp/render_controllers/yasu_ride/suv.rc.json`.
 - Verification: `tests/tools/suvPasses.test.ts`, `tests/packs/textureMemory.test.ts`, and `pnpm model:check`.
 
+### Region atlas planning for the frozen Rubicon snapshot
+
+- Applies to: `tools/suv_regions.py`; the frozen snapshot in `tools/templates/suv_rubicon`. Nothing is wired into the shipped SUV generator yet.
+- Rule: Every face of the snapshot goes to the fixed, paint or lit pass at 4 texels per model pixel. A mapped face first multiplies each region texel by its material colour in linear space, as three.js does, and multiplies the texel alpha by its opacity; flat faces already carry both. The tint and opacity are part of the region name, so two faces that share a PNG but differ in tint stay separate. Texels within 2 per channel of the paint colour `0x7F97A6` (with alpha above 0) form the paint layer with their alpha kept and their RGB flattened to the paint colour, and each dye variant recolours them; every other texel stays in the fixed layer. A body-colour face with a white region therefore lands in the paint pass. `transparent` and `alphaTest` are not baked: the texel alpha is final, so the glass (opacity 0.32, alpha 82) is discarded by an alpha-tested material and the wiring part must draw it with a blended one. The spike `px` face sits on the game minimum-x side, which Bedrock names `east` (0259), so `px` maps to `east` and `nx` to `west`; no face is flipped except through region sharing.
+- Agreement: Accepted
+- Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision, "Both passes use `entity_alphatest`, so those faces draw nothing."; [0259](../adr/0259-bedrock-draws-east-on-the-minimum-x-side.md) Decision, "`east` | minimum x".
+- Implementation: `tools/suv_regions.py`, `tools/suv_snapshot.py`.
+- Verification: `tests/tools/suvRegions.test.ts`. Not verified: the u direction along z on x faces and the face naming on a device or in a rendered comparison with the spike; the fixed pass bakes the glass alpha, and no material draws it yet.
+
 ## Open issues
 
+- The region atlases of the frozen snapshot decode to more bytes than the shipped SUV (see `SNAPSHOT_DECODED_BYTES` in `tests/tools/suvRegions.test.ts`), so the series budget of #2662 is open and needs an owner decision. `ENTITY_TEXTURE_BUDGET_BYTES` is not raised.
+- Bedrock's u direction along z on x faces is unchecked for the SUV (the same open question as the camper's): `tools/suv_regions.py` keeps every uv size positive except for mirrored shared regions, and the geometry comparison tool of the series does not exist yet. Texture detail on the `east` and `west` faces (door handles, hinge plates, the spare wheel) may appear mirrored until it is checked.
 - Accepted 0029 Decision says all four seats are at y = 0.4 blocks, and the code is 0.74: `docs/adr/0029-raise-the-seats.md`, `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`. The chain 0170 (0.3, then 0.52), 0194 (0.58), 0196 (0.73), 0215 (0.74) is all Proposed.
 - Accepted 0117 Decision says the front riders are at z = 0.2 blocks and the rear seats at z = -0.8, and the code has z derived from the new cabin constraints in 0215 (-0.089 and -0.974): `docs/adr/0117-move-the-suv-front-seats-back.md`, `src/domain/vehicle/kinds/suv/profile.ts`. The superseding ADRs (0170, 0194, 0215) are Proposed.
 - 0215 replaces 0196's observed seat y 0.73 with roof-derived 0.74 and 0194's horizontal values with x +/-0.463, front z -0.089 and rear z -0.974: `docs/adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md`. These remain Proposed and need client checks.
