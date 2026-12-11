@@ -1190,7 +1190,7 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
   const OVERWORLD = asDimensionId("overworld");
 
   // The car stands at (-1.25, 64.25, 2.75), in cell (-2, 64, 2). The SUV's footprint
-  // reaches 3.51 blocks at any heading, and its clearance three blocks up.
+  // reaches 3.89 blocks at any heading, and its clearance three blocks up.
   it.each<[Vec3, boolean]>([
     [{ x: -2, y: 64, z: 2 }, true],
     [{ x: -1, y: 66, z: 3 }, true],

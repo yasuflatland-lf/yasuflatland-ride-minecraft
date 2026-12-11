@@ -7,6 +7,7 @@ import {
 } from "@minecraft/server";
 import type { Vec2 } from "../domain/shared/vec";
 import { SPORTSBOAT_SPEC } from "../domain/vehicle/kinds/sportsboat/spec";
+import { SUV_SPEC } from "../domain/vehicle/kinds/suv/spec";
 import {
   CHAIR_KINDS,
   DUTCH_OVEN_TYPE,
@@ -197,6 +198,19 @@ export function withCamper<T>(
 
 const GROUND_PROBE = { x: 5, z: 20 } as const;
 
+export const SUV_WEST_START_X =
+  LOCAL_ARENA.minX + Math.ceil(SUV_SPEC.bodyRear) + 1.5;
+export const SUV_FLIGHT_START = {
+  x: SUV_WEST_START_X,
+  z: LOCAL_ARENA.minZ + Math.ceil(SUV_SPEC.footprint) + 0.5,
+};
+export const SUV_FLIGHT_COURSE = {
+  minZ: Math.floor(SUV_FLIGHT_START.z - SUV_SPEC.footprint),
+  maxZ: Math.ceil(SUV_FLIGHT_START.z + SUV_SPEC.footprint) + 3,
+  maxX: 60,
+  height: 20,
+};
+
 function arenaLoaded(dim: Dimension, lane: Lane, y: number): boolean {
   const b = worldBounds(lane, LOCAL_ARENA);
   return [b.minX, b.maxX].every((x) =>
@@ -298,8 +312,15 @@ export async function prepareRun(
     dim.runCommand(
       `fill ${a.box(minX, gy - 1, minZ, maxX, gy - 1, maxZ)} stone`,
     );
-    // Flight tests climb about eight blocks above the floor along z = 4.5.
-    dim.runCommand(`fill ${a.box(minX, gy + 7, 0, 60, gy + 20, 12)} air`);
+    const {
+      minZ: flightMinZ,
+      maxZ: flightMaxZ,
+      maxX: flightMaxX,
+      height,
+    } = SUV_FLIGHT_COURSE;
+    dim.runCommand(
+      `fill ${a.box(minX, gy + 7, flightMinZ, flightMaxX, gy + height, flightMaxZ)} air`,
+    );
   }
   await wait(5);
   if (boostRunwayCount > 0) {

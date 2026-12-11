@@ -56,7 +56,7 @@ it.each([
         creepSpeed: 0.12,
       },
       transforming: {
-        carHeight: 2.4,
+        carHeight: 2.38,
         boost: flightBoost,
         doubleTapTicks: 8,
         takeoffTicks: 20,
@@ -65,7 +65,7 @@ it.each([
         maxClimb: 0.3,
         flightVerticalDrag: 0.98,
         waterVerticalDrag: 0.84,
-        floatDraft: 1.7999999999999998,
+        floatDraft: 1.785,
         floatGain: 0.25,
         surfaceRise: 0.05,
         submarineStepProbeDrop: 0.5,

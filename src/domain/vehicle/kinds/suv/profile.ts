@@ -11,10 +11,12 @@ import { SUV_SPEC } from "./spec";
 
 const body = Object.freeze({
   front: SUV_SPEC.bodyFront,
-  rear: SUV_SPEC.bodyFront,
+  rear: SUV_SPEC.bodyRear,
   halfWidth: SUV_SPEC.bodyHalfWidth,
   height: SUV_SPEC.carHeight,
 });
+// At placement the engine's axis-aligned box is centered in the clicked column.
+const clearanceHalfSpan = Math.ceil(SUV_SPEC.hitboxFront - 0.5);
 
 // Frozen because this one object is shared by every SUV; a write would change
 // all of them at once and leave RAM_QUERY_RADIUS, computed at load, stale.
@@ -60,10 +62,9 @@ export const SUV_PROFILE: VehicleProfile = Object.freeze({
   placement: Object.freeze({
     liquids: Object.freeze(new Set<PlacementLiquid>()),
     surfaces: Object.freeze<PlacementSurface[]>(["top"]),
-    // 3 × 3 × 3 cells fit the 2.68-wide, 2.36-high collision box (ADR 0217).
     clearance: Object.freeze({
-      halfX: 1,
-      halfZ: 1,
+      halfX: clearanceHalfSpan,
+      halfZ: clearanceHalfSpan,
       height: clearanceHeight(body),
     }),
   }),

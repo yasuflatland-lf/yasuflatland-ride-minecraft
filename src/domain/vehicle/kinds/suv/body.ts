@@ -11,25 +11,29 @@ export interface SuvBody {
   readonly hardtopFrontZ: number;
   readonly hardtopRearZ: number;
   readonly farthestCorner: number;
+  // Bank can rotate this full distance from the roll pivot into the horizontal plane.
+  readonly farthestFoldedWheelCorner: number;
 }
 
 export const SUV_BODY: SuvBody = Object.freeze({
-  shellFrontReach: 3.1606250625,
+  shellFrontReach: 3.160625047110188,
   shellRearReach: 3.2925,
-  shellHalfWidth: 1.4338745,
+  shellHalfWidth: 1.4338744858840669,
   wheelOuterHalfWidth: 1.36875,
-  flatTopHeight: 2.4,
+  flatTopHeight: 2.3864937696748862,
   roofRibHeight: 2.46875,
   hardtopHalfWidth: 0.889375,
   hardtopFrontZ: -2.66875,
   hardtopRearZ: 0.675,
-  farthestCorner: 3.5003252556047215,
+  farthestCorner: 3.5003252579444117,
+  farthestFoldedWheelCorner: 3.88906347268883,
 });
 
 export interface SuvEnvelope {
   readonly collisionWidth: number;
   readonly carHeight: number;
   readonly bodyFront: number;
+  readonly bodyRear: number;
   readonly bodyHalfWidth: number;
   readonly footprint: number;
   readonly hitboxFront: number;
@@ -57,10 +61,13 @@ export function envelopeOf(body: SuvBody): SuvEnvelope {
     collisionWidth: 2 * hitboxFront,
     carHeight,
     bodyFront: roundUp2(body.shellFrontReach),
+    bodyRear: roundUp2(body.shellRearReach),
     bodyHalfWidth: roundUp2(
       Math.max(body.shellHalfWidth, body.wheelOuterHalfWidth),
     ),
-    footprint: roundUp2(body.farthestCorner),
+    footprint: roundUp2(
+      Math.max(body.farthestCorner, body.farthestFoldedWheelCorner),
+    ),
     hitboxFront,
     floatDraft: 0.75 * carHeight,
     gearProbeOffset: hitboxFront * (1 - 0.1 / 0.9),

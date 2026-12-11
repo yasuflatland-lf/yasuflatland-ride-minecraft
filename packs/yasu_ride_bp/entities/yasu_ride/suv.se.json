@@ -427,7 +427,7 @@
       "minecraft:type_family": {
         "family": ["yasu_ride_vehicle", "inanimate"]
       },
-      "minecraft:collision_box": { "width": 2.88, "height": 2.4 },
+      "minecraft:collision_box": { "width": 2.88, "height": 2.38 },
       "minecraft:health": { "value": 20, "max": 20 },
       "minecraft:physics": {},
       "minecraft:pushable": {

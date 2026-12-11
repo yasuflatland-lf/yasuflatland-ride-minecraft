@@ -18,6 +18,9 @@ import {
   insideArena,
   POOL,
   SEAT_PROBE,
+  SUV_FLIGHT_COURSE,
+  SUV_FLIGHT_START,
+  SUV_WEST_START_X,
   spawnCar,
   wait,
   withCar,
@@ -26,7 +29,6 @@ import {
 import { type Outcome, runCourse, type Step, type StepSink } from "../outcome";
 import { hitTick, judgeRam, PUSH_WINDOW, type RamSample } from "../ramJudge";
 import {
-  FLIGHT_PATH,
   gearDownLandingOutcome,
   summonCow,
   suvProperty,
@@ -38,21 +40,25 @@ import {
 } from "./shared";
 import { PAINT_VARIANT } from "./support/paintContract";
 
+// The throttle run-up starts 21 blocks before the body would reach the obstacle.
+const OBSTACLE_APPROACH = 21 + Math.ceil(SUV_SPEC.bodyFront);
+
 function slipAngleDeg(v: Vec2, yaw: number): number {
   const cos = dot(v, forward(yaw)) / length(v);
   return (Math.acos(Math.min(1, Math.max(-1, cos))) * 180) / Math.PI;
 }
 
 export function accelAndStep1(a: Arena): Promise<Outcome> {
-  a.dim.runCommand(`fill ${a.box(60, a.gy, 15, 70, a.gy, 25)} stone`);
-  return withCar(a, 5.5, 20.5, -90, async (car) => {
+  const stepX = 60;
+  a.dim.runCommand(`fill ${a.box(stepX, a.gy, 15, 70, a.gy, 25)} stone`);
+  return withCar(a, SUV_WEST_START_X, 20.5, -90, async (car) => {
     drive(car, 0, 1);
     const reach = await ticksToReach(
       car,
       0.95,
       SUV_SPEC.maxSpeed,
       200,
-      () => a.local(car.location).x > 63,
+      () => a.local(car.location).x > stepX + SUV_SPEC.bodyRear,
     );
     const climbed = car.location.y >= a.gy + 0.9;
     // The tick the input takes effect shifts by 0 or 1 depending on pack run
@@ -69,7 +75,7 @@ export function accelAndStep1(a: Arena): Promise<Outcome> {
 export function passableNoHop(a: Arena): Promise<Outcome> {
   a.dim.runCommand(`fill ${a.box(30, a.gy, 25, 34, a.gy, 28)} white_carpet`);
   a.dim.runCommand(`fill ${a.box(40, a.gy, 25, 40, a.gy, 28)} torch`);
-  return withCar(a, 5.5, 26.5, -90, async (car) => {
+  return withCar(a, SUV_WEST_START_X, 26.5, -90, async (car) => {
     drive(car, 0, 1);
     let maxRise = 0;
     for (let t = 0; t < 120; t++) {
@@ -92,7 +98,7 @@ export async function turnAndHandbrake(a: Arena): Promise<Outcome> {
     // A left turn heads toward -z, so start near the +z edge: the grip run
     // drifts about 19 blocks sideways, and leaving the floor or the ticking
     // area would change the slip.
-    return withCar(a, 5.5, 37.5, -90, async (car) => {
+    return withCar(a, SUV_WEST_START_X, 37.5, -90, async (car) => {
       drive(car, 0, 1);
       await wait(45);
       drive(car, 1, 1, handbrake);
@@ -101,7 +107,7 @@ export async function turnAndHandbrake(a: Arena): Promise<Outcome> {
       let inside = true;
       for (let t = 0; t < 20; t++) {
         await wait(1);
-        inside &&= insideArena(a.local(car.location), SUV_SPEC.bodyHalfWidth);
+        inside &&= insideArena(a.local(car.location), SUV_SPEC.footprint);
         const v = car.getVelocity();
         const speed = length(v);
         maxSpeed = Math.max(maxSpeed, speed);
@@ -125,7 +131,7 @@ export async function turnAndHandbrake(a: Arena): Promise<Outcome> {
 }
 
 export function ramCow(a: Arena): Promise<Outcome> {
-  return withCar(a, 5.5, 30.5, -90, async (car) => {
+  return withCar(a, SUV_WEST_START_X, 30.5, -90, async (car) => {
     const cow = summonCow(a, 25.5, 30.5);
     if (!cow) return { pass: false, detail: "cow not found" };
     try {
@@ -163,9 +169,17 @@ export function ramCow(a: Arena): Promise<Outcome> {
 export function wallDiagonal(a: Arena): Promise<Outcome> {
   // The wall's face spans z 20-41; past its end the sliding car is free
   // again and drives on toward +x (ADR 0081).
+  const wallX = 45;
+  const wallStartZ = 20;
   const wallEndZ = 41;
-  a.dim.runCommand(`fill ${a.box(45, a.gy, 20, 45, a.gy + 3, 40)} stone`);
-  return withCar(a, 20.5, 24.5, -70, async (car) => {
+  const wallTopY = a.gy + Math.ceil(SUV_SPEC.carHeight);
+  a.dim.runCommand(
+    `fill ${a.box(wallX, a.gy, wallStartZ, wallX, wallTopY, wallEndZ - 1)} stone`,
+  );
+  const contactX = wallX - Math.ceil(2 * SUV_SPEC.hitboxFront) / 2;
+  const startX = wallX - OBSTACLE_APPROACH + 0.5;
+  const startZ = wallStartZ + Math.ceil(SUV_SPEC.footprint) + 0.5;
+  return withCar(a, startX, startZ, -70, async (car) => {
     drive(car, 0, 1);
     let before = 0;
     let maxAfter = 0;
@@ -176,10 +190,10 @@ export function wallDiagonal(a: Arena): Promise<Outcome> {
     for (let t = 0; t < 120; t++) {
       await wait(1);
       const p = a.local(car.location);
-      if (p.z + SUV_SPEC.bodyHalfWidth > wallEndZ) break;
+      if (p.z + SUV_SPEC.hitboxFront > wallEndZ) break;
       const v = car.getVelocity();
       maxX = Math.max(maxX, p.x);
-      if (!hit && p.x > 43.5) hit = true;
+      if (!hit && p.x > contactX) hit = true;
       if (hit) {
         maxAfter = Math.max(maxAfter, Math.abs(v.z));
         endSide = Math.abs(v.z);
@@ -190,7 +204,7 @@ export function wallDiagonal(a: Arena): Promise<Outcome> {
       pass:
         hit &&
         contactTicks >= 5 &&
-        maxX < 45 &&
+        maxX < wallX &&
         // The tick the body first reaches the wall keeps only part of its x
         // velocity, and since frictionMin is 0.2 that sample lowers the
         // estimate slightly more, so the slide runs about 3% faster than
@@ -206,9 +220,12 @@ export function wallDiagonal(a: Arena): Promise<Outcome> {
 // must learn instead of reading it as a wall (ADR 0082).
 export async function suvSoulSand(a: Arena): Promise<Outcome> {
   const floor = a.gy - 1;
-  a.dim.runCommand(`fill ${a.box(93, floor, 1, 98, floor, 58)} soul_sand`);
+  const runwayStartZ = 1;
+  const startZ = runwayStartZ + Math.ceil(SUV_SPEC.hitboxFront) + 0.5;
+  const runway = a.box(93, floor, runwayStartZ, 98, floor, 58);
+  a.dim.runCommand(`fill ${runway} soul_sand`);
   try {
-    return await withCar(a, 95.5, 3.5, 0, async (car) => {
+    return await withCar(a, 95.5, startZ, 0, async (car) => {
       drive(car, 0, 1);
       let max = 0;
       let reach = -1;
@@ -228,7 +245,7 @@ export async function suvSoulSand(a: Arena): Promise<Outcome> {
       };
     });
   } finally {
-    a.dim.runCommand(`fill ${a.box(93, floor, 1, 98, floor, 58)} stone`);
+    a.dim.runCommand(`fill ${runway} stone`);
   }
 }
 
@@ -238,21 +255,22 @@ export function step2(
   yaw: number,
   stepX: number,
 ): Promise<Outcome> {
-  // Place a 2-high step spanning z ± 6, and back-compute the start so that a
-  // diagonal approach still meets the step at its z center.
+  // Leave room beyond the swept body and keep the diagonal approach centered.
+  const halfSpan = Math.ceil(SUV_SPEC.footprint) + 2;
+  const tread = Math.ceil(SUV_SPEC.bodyRear) + 4;
   a.dim.runCommand(
-    `fill ${a.box(stepX, a.gy, z - 6, stepX + 8, a.gy + 1, z + 6)} stone`,
+    `fill ${a.box(stepX, a.gy, z - halfSpan, stepX + tread, a.gy + 1, z + halfSpan)} stone`,
   );
   const dir = forward(yaw);
-  const startX = stepX - 25 + 0.5;
-  const startZ = z - 25 * (dir.z / dir.x) + 0.5;
+  const startX = stepX - OBSTACLE_APPROACH + 0.5;
+  const startZ = z - OBSTACLE_APPROACH * (dir.z / dir.x) + 0.5;
   return withCar(a, startX, startZ, yaw, async (car) => {
     drive(car, 0, 1);
     let maxY = a.gy;
     for (let t = 0; t < 120; t++) {
       await wait(1);
       maxY = Math.max(maxY, car.location.y);
-      if (a.local(car.location).x > stepX + 3) break;
+      if (a.local(car.location).x > stepX + SUV_SPEC.bodyRear) break;
     }
     const end = a.local(car.location);
     const side = Math.abs((end.x - startX) * dir.z - (end.z - startZ) * dir.x);
@@ -322,7 +340,7 @@ export async function seatsAfterDriverLeaves(a: Arena): Promise<Outcome> {
 // Players cannot be simulated, so this drives the entity events that a hit
 // with a dye triggers and reads back the variant the texture is chosen by.
 export function paintEvents(a: Arena): Promise<Outcome> {
-  return withCar(a, 5.5, 35.5, 0, async (car) => {
+  return withCar(a, SUV_WEST_START_X, 35.5, 0, async (car) => {
     const variant = () => car.getComponent("minecraft:variant")?.value;
     const seen = [`start=${variant()}`];
     let pass = variant() === PAINT_VARIANT.khaki;
@@ -339,7 +357,7 @@ export function paintEvents(a: Arena): Promise<Outcome> {
 // The switch item needs a player, so this sets the property the switch flips
 // and checks the light blocks the main pack keeps in front of the vehicle.
 export function headlightsFollowAndClear(a: Arena): Promise<Outcome> {
-  return withCar(a, 5.5, 12.5, -90, async (car) => {
+  return withCar(a, SUV_WEST_START_X, 12.5, -90, async (car) => {
     const lightAt = (c: { x: number; y: number; z: number }) =>
       a.dim.getBlock(c)?.typeId === LIGHT_BLOCK;
     const lightsAround = () => {
@@ -390,7 +408,8 @@ function withAirborneCar<T>(
   a: Arena,
   run: (car: Entity) => Promise<T>,
 ): Promise<T | Outcome> {
-  return withCar(a, FLIGHT_PATH.x, FLIGHT_PATH.z, -90, async (car) => {
+  const { x, z } = SUV_FLIGHT_START;
+  return withCar(a, x, z, -90, async (car) => {
     await takeOff(car, SUV_SPEC.takeoffTicks);
     const outcome = takeoffOutcome(a, car);
     if (!outcome.pass)
@@ -406,9 +425,9 @@ function ticksUntilGround(car: Entity, limit: number): Promise<number> {
 export function flightCourse(a: Arena, onStep: StepSink): Promise<Outcome> {
   return withAirborneCar(a, async (car) => {
     const min = {
-      x: Number(FLIGHT_PATH.x),
+      x: SUV_FLIGHT_START.x,
       y: a.gy,
-      z: Number(FLIGHT_PATH.z),
+      z: SUV_FLIGHT_START.z,
     };
     const max = { ...min };
     const sample = async (ticks: number) => {
@@ -499,10 +518,10 @@ export function flightCourse(a: Arena, onStep: StepSink): Promise<Outcome> {
     const outcome = await runCourse(steps, { stopOnFail: true, onStep });
     const inside =
       min.x >= 0 &&
-      max.x <= 60 &&
-      min.z >= 0 &&
-      max.z <= 12 &&
-      max.y <= a.gy + 20;
+      max.x <= SUV_FLIGHT_COURSE.maxX &&
+      min.z >= SUV_FLIGHT_COURSE.minZ &&
+      max.z <= SUV_FLIGHT_COURSE.maxZ &&
+      max.y <= a.gy + SUV_FLIGHT_COURSE.height;
     const bounds = `localBounds x=${min.x.toFixed(2)}..${max.x.toFixed(2)} z=${min.z.toFixed(2)}..${max.z.toFixed(2)} y-gy=${(min.y - a.gy).toFixed(2)}..${(max.y - a.gy).toFixed(2)}`;
     return {
       ...outcome,
@@ -566,11 +585,8 @@ export function flightDriverless(a: Arena): Promise<Outcome> {
   });
 }
 
-// Deep enough for a full car height of water. In the flat dev world
-// (gy = -60) a 3-deep pool puts its stone floor at -64, the bottom of the
-// world, so the scaled SUV (carHeight 2.36, ADR 0217) gets no spare block of
-// water under it; a carHeight above 3 no longer fits and withPool throws
-// instead of filling below the world.
+// At gy = -60, three blocks of water put the pool floor at the world bottom.
+// withPool rejects any larger depth before filling below the world.
 const DIVE_DEPTH = Math.ceil(SUV_SPEC.carHeight);
 
 // The car holds depth exactly once it is a submarine (the dive check measured
@@ -588,7 +604,8 @@ function withPoolCar<T>(
   a: Arena,
   run: (car: Entity) => Promise<T>,
 ): Promise<T> {
-  return withCar(a, 5.5, POOL.z, -90, run);
+  const z = POOL.minZ + Math.ceil(SUV_SPEC.footprint) + 1.5;
+  return withCar(a, SUV_WEST_START_X, z, -90, run);
 }
 
 /** Runs `run` on a car that has driven into the pool and become a submarine. */
@@ -737,7 +754,7 @@ export function submarineShore(a: Arena): Promise<Outcome> {
   // past the riser and coasted 7.75 blocks up onto the dry step; with tread
   // 14 it coasted 7.96 blocks and its front stopped 2.5 blocks short of the
   // next riser.
-  const tread = 14;
+  const tread = 10 + Math.ceil(SUV_SPEC.bodyFront);
   const dryX = shoreX + (depth - 1) * tread;
   return withPool(a, depth, () => {
     // One-block steps up from the bed; the top one is level with the floor.
@@ -840,8 +857,10 @@ export function submarineShallow(a: Arena): Promise<Outcome> {
         await wait(1);
         const p = a.local(car.location);
         carOnly &&= vehicleForm(car) === "car";
-        enteredWater ||= p.x > POOL.minX + 2 && car.location.y < a.gy - 0.5;
-        if (p.x > POOL.maxX + 3) {
+        enteredWater ||=
+          p.x > POOL.minX + Math.ceil(SUV_SPEC.hitboxFront) &&
+          car.location.y < a.gy - 0.5;
+        if (p.x > POOL.maxX + 1 + SUV_SPEC.hitboxFront) {
           crossed = true;
           break;
         }
@@ -858,11 +877,12 @@ export function submarineShallow(a: Arena): Promise<Outcome> {
 // One more than its limit removes the first car summoned.
 export async function vehicleLimit(a: Arena): Promise<Outcome> {
   const cars: Entity[] = [];
+  const stride = Math.ceil(SUV_SPEC.bodyFront + SUV_SPEC.bodyRear);
   try {
     for (let i = 0; i <= SPEC.maxUnownedVehicles; i++) {
-      cars.push(
-        spawnCar(a, 60.5 + (i % 6) * 6, 30.5 + Math.floor(i / 6) * 6, 0),
-      );
+      const x = 60.5 + (i % 6) * stride;
+      const z = 30.5 + Math.floor(i / 6) * stride;
+      cars.push(spawnCar(a, x, z, 0));
     }
     // Checked before the wait, so a car lost for another reason fails the test.
     const summoned = cars.filter((c) => c.isValid).length;

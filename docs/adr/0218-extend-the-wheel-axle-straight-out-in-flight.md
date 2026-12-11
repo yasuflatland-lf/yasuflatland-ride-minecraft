@@ -29,4 +29,4 @@ The SUV loses 32 cubes: four nine-cube diagonal assemblies become four single sh
 
 The geometric samples and existing submarine clearance tests pass without additional outward travel or submarine changes. They do not replace a client check of attachment and appearance during animation. Revisit the axle travel if a future wheel or body change fails these collision checks; keep the drop tied to the shaft underside.
 
-The extended axle moves the farthest rotated model corner to 3.175 blocks, past the 3.12 footprint that ADR 0217 derived for the unfolded model. `SUV_SPEC.footprint` is therefore 3.18 (rounded upward). This supersedes the 3.12 figure in ADR 0217 for the footprint only.
+The current shell and extended axle are measured in [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md). The folded tyres reach 3.762504 blocks at level bank and 3.889063 blocks when rolled about the root pivot. The footprint rounds up to 3.89 blocks and covers the glow discs.

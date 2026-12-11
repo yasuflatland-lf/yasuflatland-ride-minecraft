@@ -86,7 +86,7 @@
 ### Collision box and values derived from it
 
 - Applies to: SUV, all modes.
-- Rule: The square collision box is 2.88 blocks wide and 2.40 blocks high. Its half width rounds the measured shell upward to two decimals. Its height rounds the hardtop reference downward to two decimals. The derived front hitbox probe is 1.44 blocks, float draft is 1.80 blocks and landing gear probe offset is 1.28 blocks.
+- Rule: The square collision box is 2.88 blocks wide and 2.38 blocks high. Its half width rounds the measured shell upward to two decimals. Its height rounds the measured front upper crown edge downward to two decimals. The derived front hitbox probe is 1.44 blocks, float draft is 1.785 blocks and landing gear probe offset is 1.28 blocks.
 - Agreement: Accepted
 - Basis: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision.
 - Implementation: `SUV_BODY` and `envelopeOf` in `src/domain/vehicle/kinds/suv/body.ts`; `minecraft:collision_box` in `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`.
@@ -95,7 +95,7 @@
 ### Enclosing probes and roof margin
 
 - Applies to: SUV body probes, footprint and tent mount.
-- Rule: `bodyFront` is 3.17 blocks, `bodyHalfWidth` is 1.44 blocks, and the footprint is 3.51 blocks. The shell and lamp extents and every rotated assembly corner determine the probes. The hardtop starts at 38.4 px and reaches 39.5 px, inside the 0.30-block roof allowance. The roof tent uses the 39.5 px host height and the measured hardtop span and support width.
+- Rule: `bodyFront` is 3.17 blocks, `bodyRear` is 3.30 blocks, and `bodyHalfWidth` is 1.44 blocks. The footprint rounds the farthest folded tyre corner at peak bank reach up to 3.89 blocks and covers the static export, including the glow discs at 3.500325 blocks. The hardtop crown runs from about 38.184 to 39.214 px high, inside the 0.30-block roof allowance. The roof tent uses the nominal 39.5 px host height. Its anchor and rack follow the measured hardtop span and support width, and the rack feet reach the height of the front crown.
 - Agreement: Accepted
 - Basis: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision.
 - Implementation: `src/domain/vehicle/kinds/suv/body.ts`, `tools/suv_dims.py`, and `tools/gen_roof_tent.py`.
@@ -106,7 +106,7 @@
 - Applies to: SUV placement on the top face of a block.
 - Rule: SUV placement clearance is `halfX` 1 and `halfZ` 1 cells, with a height of `ceil(carHeight)` cells, so the 3 by 3 by 3 cells hold the collision box. The visible body, wheels, and folded assemblies may extend outside those cells; the promise covers the collision box only.
 - Agreement: Accepted
-- Basis: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision, "Keep placement `halfX=halfZ=1` and `height=ceil(carHeight)=3`: collision half width 1.44 is below the 1.5-block cell boundary."
+- Basis: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision, "The 1.44-block collision half width leaves 0.06 blocks in each direction within the 1.5-block placement boundary."
 - Implementation: `src/domain/vehicle/kinds/suv/profile.ts` (`SUV_PROFILE.placement.clearance`); `src/domain/vehicle/placement/placement.ts` (`clearanceHeight`)
 - Verification: `tests/packs/placementClearance.test.ts` "fits every %s collision box inside its placement clearance"; `tests/tools/suvDimensions.test.ts` "keeps scaled SUV dimensions with cabin-derived seat positions (ADR 0215)" (asserts the clearance). Not verified: nearby walls and doors on any client (0194 Decision).
 

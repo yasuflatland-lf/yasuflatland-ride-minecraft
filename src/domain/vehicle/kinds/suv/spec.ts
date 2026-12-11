@@ -26,6 +26,7 @@ export const SUV_SPEC = Object.freeze({
   carHeight: ENVELOPE.carHeight,
   // Collisions (ADR 0006)
   bodyFront: ENVELOPE.bodyFront,
+  bodyRear: ENVELOPE.bodyRear,
   bodyHalfWidth: ENVELOPE.bodyHalfWidth,
   footprint: ENVELOPE.footprint,
   roofTentRoofHeight: ENVELOPE.roofTentRoofHeight,
