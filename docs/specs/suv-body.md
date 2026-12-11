@@ -96,9 +96,9 @@
 - Applies to: SUV, ram and body probes, vehicle footprint.
 - Rule: `SUV_SPEC.bodyFront` (2.68) and `SUV_SPEC.bodyHalfWidth` (1.43) enclose the exported shell (`body` plus closed `door_*` bones), the lamp reach (`headlights` bone), and the wheel hub half width. `SUV_SPEC.footprint` (3.18) encloses the farthest horizontal corner of every bone. Each is rounded up from the measured extent, which is taken from all eight rotated corners of every cube. The visible roof, including ribs, stays within 0.30 blocks above `SUV_SPEC.carHeight`, and that margin must not grow. A change to the body outline re-derives these values and reviews the collision box, seats, and placement clearance.
 - Agreement: Accepted
-- Basis: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision, "Round enclosing probes upward to `bodyFront=2.68`, `bodyHalfWidth=1.43` and `footprint=3.12`."; [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision, "Keep the 0.30-block roof allowance and every seat and grown-head clearance assertion unchanged."
-- Implementation: `src/domain/vehicle/kinds/suv/spec.ts` (`SUV_SPEC.bodyFront`, `bodyHalfWidth`, `footprint`, `carHeight`); `tools/suv_proportions.py`
-- Verification: `tests/tools/suvProportions.test.ts` "keeps the body shell inside game probes and the complete model inside its footprint" (pins shell reach, shell half width, and roof-to-road height); `tests/packs/model.test.ts` "keeps every hover glow round and inside the vehicle footprint". Not verified: the probes against the engine in game.
+- Basis: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision, "Round enclosing probes upward to `bodyFront=2.68`, `bodyHalfWidth=1.43` and `footprint=3.18`."; [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md) Decision, "Keep the 0.30-block roof allowance and every seat and grown-head clearance assertion unchanged."
+- Implementation: `src/domain/vehicle/kinds/suv/body.ts` (`SUV_BODY` and `envelopeOf`); `src/domain/vehicle/kinds/suv/spec.ts` (`SUV_SPEC`); `tools/suv_proportions.py`
+- Verification: `tests/packs/suvBody.test.ts` "pins SUV body dimensions to the exported model"; `tests/tools/suvProportions.test.ts` "keeps the body shell inside game probes and the complete model inside its footprint" (pins shell reach, shell half width, and roof-to-road height); `tests/packs/model.test.ts` "keeps every hover glow round and inside the vehicle footprint". Not verified: the probes against the engine in game.
 
 ### Placement clearance
 
