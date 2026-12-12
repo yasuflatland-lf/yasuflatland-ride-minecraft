@@ -166,6 +166,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   silhouette. Its 162 cubes belong to `rear_seat`. The south-facing licence plate reads
   `MDR` over `39` from behind. On the device a side face runs U the other way than the
   generators assume, so `mirror_to_game` flips U on each north, south, east or west face present.
+  It also exchanges east and west, including on a cube that has only one of the two.
   The alpha-cut panel masks and the licence plate raster keep their authored orientation.
   Plate-kit plates have only north and south faces. `tools/scooter_plates.py` reverses their local U
   rectangles before the mirror so both final faces follow
@@ -187,7 +188,8 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   The 3.0 by 3.3 plate sits directly below the housing and tilts by -0.36 radians,
   with its bottom projecting backwards clear of the cowl. Its 128 by 140 texture
   carries a blue border and large `MDR` over `39`, with four chrome corner studs
-  and a thin chrome lower tube bracket.
+  and a thin chrome lower tube bracket. The lamp skin panels reuse their own atlas region
+  names across builds, and a build fails if something else already registered one of them.
 
 The fixed bone order is `root`, `body`, `steer`, `wheel_front_fold`, `wheel_front`,
 `glow_front`, `wheel_front_strut`, `headlights`, `wheel_rear_fold`, `wheel_rear`,
@@ -252,13 +254,13 @@ Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
 4,057 cubes, and the source model has 4,026 cubes, including 32 glow cubes.
-The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-4,175 cubes across the fixed, paint and lit geometries. Lower the ratchet as
-the count falls toward the 2,000-cube target. Raising it requires owner approval.
+The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the count
+across the fixed, paint and lit geometries. Lower the ratchet as the count
+falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
-`tools/scooter_shield.py` contributes 582 cubes: 284 on `body` and 298 on `steer`,
-within a 585-cube allocation. The crowned shield, shoulder, side plates, chrome
+`tools/scooter_shield.py` contributes 580 cubes: 282 on `body` and 298 on `steer`,
+within a 582-cube allocation. The crowned shield, shoulder, side plates, chrome
 outline, flaring spine and 0.8-scale horn stay on `body`;
 the valanced front fender, curled lips, two bolts and crown shadow stay on `steer`.
 Broad panels use shaded alpha-cut masks, with twisted patches split at their
@@ -284,7 +286,9 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   `tests/tools/scooterPaintRegions.test.ts` verifies pass ownership and ivory face samples.
   `tests/packs/scooterModel.test.ts` pins the bone contract, assembly membership,
   whitewall circularity and tyre clearance, atlas bounds, and per-area budgets
-  against the generated model and Python builders. `pnpm model:check` checks
+  against the generated model and Python builders.
+  `tests/packs/scooterBudget.test.ts` pins the exact shipped cube count.
+  `pnpm model:check` checks
   `docs/images/scooter-side.png` and `scooter-front-left.png` freshness.
   `tests/tools/scooterRear.test.ts` projects the generated plate face corners through its
   rotation and checks every rear-view texel against the expected upright lettering.
@@ -643,7 +647,9 @@ interleaved cubes. No ownership field enters a cube.
 - Applies to: The scooter generator and Resource Pack client entity.
 - Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. Only the wheel and hub bones drop and fold; the fender, fork and suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. Turned cube corners require a drop strictly greater than 3.216401 px to clear the lowest fixed corner at y 2.666652 px, excluding the stand. The stand rotates +85 degrees about its real hinge bar at (0, 3.735, 1.045), lifting both feet above y 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each disc has 16 squares rotated about x, corner radius 4.3 px and depth 0.5 px, separated from the wheel's game +x outer face by 0.1 px. Its `hover_front` or `hover_rear` locator is centred on the outer face, which faces down after folding. The solid (80, 170, 255) glow region participates in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
 
-  The client uses `entity_alphatest` for fixed cutouts and `entity_alphatest_change_color` to tint the single `scooter_paint` atlas with the dye index each paint group sets in `minecraft:color`. The form controller has only ground, deploy, hover and retract states, with the SUV's engine and hover sound gates and no submarine mode. The independent stand controller blends between the resting stand and `stand_up` over 0.3 seconds. The base render pass hides glow discs and lit lamps; the gear-gated emissive glow overlay draws only `glow_*`, followed by the headlights-gated lamp overlay. Hover particles use both disc locators; there is no exhaust particle binding. A single `exhaust` locator sits on `body`, which carries the engine muffler and outlet, outside all wheel fold and strut ancestry. `scooter_engine.OUTLET_END` uses `OUTLET_CENTER` for x/y and `max(OUTLET_Z)` for the rear end; the generator applies the same x mirror as for `hover_*`, producing (2.65, 4.18, 11.15) in model pixels. The locator adds no cubes: usage remains 5,586, allocation 5,617 and the ceiling 6,000. Exhaust animations and particles are added in #1950; this locator change leaves the Resource Pack version bump to that issue. The server entity remains a later issue.
+  The fixed pass uses `entity_alphatest` for cutout surfaces. The paint pass uses `entity_alphatest_change_color` to tint the single shaded ivory `scooter_paint` atlas with the dye index each paint group sets in `minecraft:color`. The groups store `minecraft:variant` in the shared 16-paint order. Both passes use `entity` for the lamp bones and hide them when the headlights are on. Both hide `glow_*`. Two `entity_emissive` overlays draw the glow discs with the gear retracted and the lamps with the headlights on, respectively. The form controller has ground, deploy, hover and retract states with the SUV's engine and hover sound gates. The independent stand controller blends between the resting stand and `stand_up` over 0.3 seconds.
+
+  The exhaust animations emit `exhaust_smoke` at a rate set by the ground speed band while the scooter has a rider and is in car form. The `exhaust` locator sits on `body` with the muffler and outlet, outside the wheel fold and strut ancestry. `scooter_engine.OUTLET_END` uses `OUTLET_CENTER` for x/y and `max(OUTLET_Z)` for the rear end. The generator mirrors its x coordinate into the game frame, as it does for `hover_*`, producing (2.65, 4.18, 11.15) in model pixels. The locator adds no cubes.
 
 - Agreement: Proposed
 - Basis: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md), [0197](../adr/0197-emit-camper-hover-particles-below-the-discs.md); scooter generator requirements (#1762).
@@ -652,7 +658,7 @@ interleaved cubes. No ownership field enters a cube.
 
 ## Open issues
 
-- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The scooter model has no plate-kit plates yet, and the north face orientation still needs a device check.
+- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For plate-kit plates added through `tools/scooter_plates.py`, the preview mirrors north faces horizontally relative to the sports boat plate convention in `tools/plate_export.py`. South faces match that convention. The body and floor now use the adapter, and the north face orientation still needs a device check.
 - `tools/monitor.py` still validates east/west viewer normals with the old x convention. This generator validator is outside issue #2244's cull/renderer/test scope and needs a follow-up correction to use `tools/face_sides.py`. Current layouts use `south` and `down`, so they are unaffected.
 
 Where an ADR and the implementation differ, this spec states the implementation and lists the difference here.
