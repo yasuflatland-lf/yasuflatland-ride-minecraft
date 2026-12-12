@@ -4,7 +4,7 @@ import { startPythonWorker } from "../support/pythonWorker";
 const python = startPythonWorker({ hashSeed: 0 });
 afterAll(() => python.close());
 
-const setup = `import math, sys
+const setup = `import sys
 from pathlib import Path
 sys.path.insert(0, "tools")
 from tool_loader import load_tool
@@ -121,11 +121,13 @@ assert clear_count > 0
 assert buried_count == sum(count.removed_faces for count in built.removals)
 assert source_count == clear_count + buried_count + shipped_count
 assert set(region_for_rect.values()) == {r.name for r in built.paint.layout.regions}
-slots = set()
-for region in built.paint.layout.regions:
-    placement = built.paint.layout.placement(region.name)
-    slots.add((placement.x, placement.y, region.width, region.height))
+def stored_rectangles(layout):
+    return {(layout.placement(r.name).x, layout.placement(r.name).y, r.width, r.height)
+            for r in layout.regions}
+slots = stored_rectangles(built.paint.layout)
 assert len(slots) <= len(region_for_rect) == len(built.paint.layout.regions)
-assert math.prod(built.paint.layout.size) < math.prod(built.paint_source.layout.size)
+# Compare occupied texels because repacking can change the empty space between rectangles.
+source_slots = stored_rectangles(built.paint_source.layout)
+assert sum(w*h for _,_,w,h in slots) < sum(w*h for _,_,w,h in source_slots)
 `);
 }, 41_000);
