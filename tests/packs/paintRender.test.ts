@@ -15,5 +15,7 @@ it("resolves tent paint textures", () => {
 });
 
 it("rejects entities without a paint array", () => {
-  expect(() => paintRenderOf("beach_chair")).toThrow(/beach_chair/);
+  expect(() => paintRenderOf("beach_chair")).toThrow(
+    "beach_chair has no Array.paints",
+  );
 });
