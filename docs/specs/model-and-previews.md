@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 61,974,912 bytes (59.10 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 9,686,944 bytes, rounded up to a 9.25 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 60,643,680 bytes (57.83 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 8,355,712 bytes, rounded up to an 8 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -129,7 +129,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   `region_atlas.SharingPlan` matches exact and mirrored pixel rows within equal
   material and lit-membership keys. The first region in name order owns the slot.
   Copies use its position and placement flips, expressed as signed face UV sizes. Most repeated content is a
-  mirrored panel tile inside a sheet region (shield, head and engine
+  mirrored panel tile inside a sheet region (shield and engine
   patch sheets), which region sharing cannot see, so each sheet first passes its
   tiles through `region_atlas.share_tiles` and lays out only the stored ones; a
   face on a copy samples the stored tile through the same `UvRect.to_atlas` flip
@@ -142,7 +142,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The paint atlas measures 1652 x 296 after the body rebuild (0252).
+  and absolute UV sizes. The paint atlas measures 180 x 1944 after the body and head rebuilds (0252).
   The fixed colour and MER are stored once; one shaded ivory paint atlas stores the uniform
   paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG.
   Paint, MER and lit-mask writers
@@ -241,19 +241,29 @@ forward-looping exhaust header, shallow kidney muffler, and two body brackets.
 Its named assemblies are `engine_casting` (42), `engine_fan` (32), `engine_kick`
 (18), `engine_muffler` (114), and `engine_header` (66).
 
-The head area replaces the steering and headlight placeholders with 510 cubes: 437 on `steer` and 73 on `headlights`.
-Its collar, horn casting, bib, instrument bezel, lamp rim, controls, levers, and
-mirrors retain the spike ring counts. Named `head_*` assemblies carry compound
-panels; alpha-cut profiles and world-position paint shading keep the casting
-smooth. Small atlas regions carry the silver reflector, text-free dial, dark
-mirror glass, and chrome mirror backs.
+The head uses 308 cubes against the 280-cube target across eight assemblies. The
+flared lamp neck meets the handlebar wings at a narrow waist with shared
+vertices. The casting interpolates shared corner lighting within the ivory
+tint range. The rear tapers to a raised oval boss with a shaded recess ring.
+The inclined dial sits flush inside its chrome bezel. The collar follows the base steering axis. Its joint crosses the chrome shield
+bead and continues down the front of the column. The fixed rubber ferrules and
+tinted bib ends share polygons with complementary masks. The grips retain
+their measured axes and octagonal end caps. Chrome ribs are drawn across the
+switch housings. The mirror backs carry a dark upper reflection band, with
+near-black glass on the rider side. The reflector shadow falls on the
+viewer’s right in front view. The casting samples at 12–20 texels per
+model pixel and the dial at 23, with a 24-texel ceiling after raster rounding.
+The flight preview expands switched lamp faces before placing the beam.
+The chrome bezel stays on `steer`. The 17 rectangular lens plates on
+`headlights` meet edge to edge behind its round opening, so the opaque lamp
+material samples opaque colour across every face.
 
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-4,057 cubes, and the source model has 4,026 cubes, including 32 glow cubes.
+3,855 cubes, and the source model has 3,824 cubes, including 32 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-4,175 cubes across the fixed, paint and lit geometries. Lower the ratchet as
+3,917 cubes across the fixed, paint and lit geometries. Lower the ratchet as
 the count falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
@@ -632,7 +642,7 @@ interleaved cubes. No ownership field enters a cube.
 ### Scooter wheel geometry and texture detail
 
 - Applies to: Both wheels generated by `tools/scooter_running.py`.
-- Rule: Both wheels retain white tyre walls, beige discs and chrome dishes. Four raised chrome hex nuts sit at 90-degree intervals with a 45-degree phase on a 0.82 px bolt circle on each exposed negative-x face, opposite the fork and spring. Each 0.32 px-deep nut rises over a wider dark round washer and has a dark hexagonal bevel border around its light face. Each raised part uses one cutout face, avoiding crossed reflection bands. The centre has a 0.55 px-radius round boss, a 0.43 px-radius washer step and a 0.30 px-radius hex nut. Six 0.19 px-radius dark slotted screw heads sit on a distinct painted outer rim ring. Revolved skins form the exposed dish's raised inner hub, recessed step and rolled outer lip, plus a wider polished bead beside a dark line; new relief stays on the negative-x face clear of the fixed suspension. The tyre is a smooth 64-segment carcass with no tread pattern or grooves; its trapezoidal section has a flat, solid-black crown reaching the 4.3 px rolling radius, and its inner side, hidden behind the whitewall disc, has no cubes. Rear radial and hardware dimensions scale by 0.96. No bones, paint regions or material types are added, and roll and fold retain their clearance. Each running wheel assembly contains 777 cubes; their wheel bones contain 780 including the discs and hub plates. The running allocation and usage are both 1,695; total allocation is 4,057 under the 6,000 ceiling. The geometry size guard remains twice the main baseline. Hub hardware stays within a 1.5 px radial envelope and |x| below 1.95 in the generator frame.
+- Rule: Both wheels retain white tyre walls, beige discs and chrome dishes. Four raised chrome hex nuts sit at 90-degree intervals with a 45-degree phase on a 0.82 px bolt circle on each exposed negative-x face, opposite the fork and spring. Each 0.32 px-deep nut rises over a wider dark round washer and has a dark hexagonal bevel border around its light face. Each raised part uses one cutout face, avoiding crossed reflection bands. The centre has a 0.55 px-radius round boss, a 0.43 px-radius washer step and a 0.30 px-radius hex nut. Six 0.19 px-radius dark slotted screw heads sit on a distinct painted outer rim ring. Revolved skins form the exposed dish's raised inner hub, recessed step and rolled outer lip, plus a wider polished bead beside a dark line; new relief stays on the negative-x face clear of the fixed suspension. The tyre is a smooth 64-segment carcass with no tread pattern or grooves; its trapezoidal section has a flat, solid-black crown reaching the 4.3 px rolling radius, and its inner side, hidden behind the whitewall disc, has no cubes. Rear radial and hardware dimensions scale by 0.96. No bones, paint regions or material types are added, and roll and fold retain their clearance. Each running wheel assembly contains 777 cubes; their wheel bones contain 780 including the discs and hub plates. The running allocation and usage are both 1,695; total allocation is 3,855 under the 6,000 ceiling. The geometry size guard remains twice the main baseline. Hub hardware stays within a 1.5 px radial envelope and |x| below 1.95 in the generator frame.
 - Agreement: Proposed
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Wheels."
 - Implementation: `tools/scooter_running.py` (`_wheel`, `_wheel_pixel`, `ALLOCATION`).
