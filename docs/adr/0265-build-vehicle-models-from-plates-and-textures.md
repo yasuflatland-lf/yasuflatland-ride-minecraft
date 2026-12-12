@@ -47,7 +47,7 @@ Textures:
 
 5. Draw small detail (tread, seams, bolts, grilles, gauges) in the texture instead of building it as cubes.
 6. Set texel density per region, highest where the player looks from close range (doors, fenders, grille, dashboard, seats) and lower on surfaces that are rarely seen. Raising density across the whole atlas grows every paint copy at once.
-7. Split paintable and fixed texels into separate passes so that each paint repeats only its paintable atlas (0252, 0264). Share identical and mirrored regions, including left-right pairs, once in the atlas.
+7. Split paintable and fixed texels into separate passes so all paints share the fixed atlas (0252). The sports boat uses separate atlases for its distinct paint colours (0264), and the scooter tints one paint atlas (0266). Share identical and mirrored regions, including left-right pairs, once in the atlas.
 8. Keep alpha-tested atlases binary: every texel is alpha 0 or 255. Use blending only for glass.
 
 Materials:
@@ -64,6 +64,6 @@ Measurement and order of work:
 
 ## Consequences
 
-The four vehicles start from different places. The sports boat already follows the guidelines and serves as the worked example. The scooter uses 13.34 MiB of the 64 MiB texture budget after consolidating its paint into one 1302 x 1204 atlas (0266); region density and sharing (guidelines 6 and 7) are where it can gain. The camper has the largest geometry, 12,795 cubes and 1,739 compound-rotated cubes; plate merging and fewer compound assemblies (guidelines 2 and 3) apply first. Its single texture means paint splitting does not apply. The SUV has no separate paint pass, and its paint roughness is 60 with metalness 110 (`tools/suv_material.py`), a value no device check has confirmed; the spike's tread painting, binary alpha and gloss findings apply when the Rubicon series reaches those parts.
+The four vehicles start from different places. The sports boat already follows the guidelines and serves as the worked example. The scooter uses 8.41 MiB of the 64 MiB texture budget, with one 2048 x 154 tinted paint atlas (0266) and plate-built body, running gear, shield and front fender (0251). The camper has the largest geometry, 12,795 cubes and 1,739 compound-rotated cubes; plate merging and fewer compound assemblies (guidelines 2 and 3) apply first. Its single texture means paint splitting does not apply. The SUV has no separate paint pass, and its paint roughness is 60 with metalness 110 (`tools/suv_material.py`), a value no device check has confirmed; the spike's tread painting, binary alpha and gloss findings apply when the Rubicon series reaches those parts.
 
 The guidelines are a contributor workflow; no test enforces them. The existing render budget, texture memory, coplanar face and compound rotation tests catch regressions in the quantities they measure. The 3 texels per pixel and roughness 16 values come from one spike and one device; record a vehicle's chosen values in its spec rather than treating them as universal. Revisit the gloss guideline if the dithered smears seen in the spike SUV turn out to come from low roughness.

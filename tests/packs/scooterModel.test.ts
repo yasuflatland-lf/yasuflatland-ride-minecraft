@@ -30,6 +30,7 @@ const AREAS: readonly AreaRow[] = [
     assemblies: [
       "running_wheel_front",
       "running_wheel_rear",
+      "running_fork",
       "running_spring",
       "running_pedal",
     ],
@@ -165,7 +166,7 @@ describe("scooter generated foundation", () => {
       (a, b) => a + b,
       0,
     );
-    expect(budget).toBe(3805);
+    expect(budget).toBe(2530);
     expect(cubes.length).toBeLessThanOrEqual(budget);
     expect(budget).toBeLessThanOrEqual(metadata.ceiling);
   });
@@ -215,114 +216,6 @@ with patch.dict(glow.ASSEMBLIES, {name: running.ASSEMBLIES[name]}):
     else:
         raise AssertionError('Accepted duplicate assembly: ' + name)
 `);
-  });
-
-  it("keeps the smooth tyre crown on the rolling circle", async () => {
-    const result: { side: string; low: number; high: number }[] = JSON.parse(
-      await python.run(`${setup}
-import math
-r=load_tool('scooter_running')
-t=load_tool('cube_tilt')
-built=r.build()
-assert r.RING_SEGMENTS>=64
-out=[]
-for side,axle,radius in (('front',-11.8,4.3),('rear',11.8,4.3*0.96)):
-    bins=[0.0]*360
-    for cube in built['wheel_'+side]:
-        if cube['uv']['east'].region!='rubber':
-            continue
-        c=t.corners(cube)
-        for i in range(8):
-            for axis in range(3):
-                j=i^(1<<axis)
-                if i<j:
-                    for step in range(41):
-                        u=step/40
-                        y=c[i][1]+u*(c[j][1]-c[i][1])-4.3
-                        z=c[i][2]+u*(c[j][2]-c[i][2])-axle
-                        b=int(math.degrees(math.atan2(z,y))%360)
-                        bins[b]=max(bins[b],math.hypot(y,z))
-    out.append(dict(side=side,low=min(bins)-radius,high=max(bins)-radius))
-print(json.dumps(out))
-`),
-    );
-    expect(result).toHaveLength(2);
-    for (const { low, high } of result) {
-      // The smooth crown touches the rolling circle without passing it.
-      expect(high).toBeLessThanOrEqual(0.001);
-      expect(high).toBeGreaterThan(-0.01);
-      expect(low).toBeGreaterThanOrEqual(-0.02);
-    }
-  });
-
-  it("keeps black tyre panels behind the whitewall circle on both sides", async () => {
-    await python.run(`${setup}
-import itertools, math
-r=load_tool('scooter_running')
-t=load_tool('cube_tilt')
-built=r.build()
-for side,axle,scale in (('front',-11.8,1.0),('rear',11.8,0.96)):
-    tyre=built['wheel_'+side][:r.RING_SEGMENTS*(len(r.TYRE_PROFILE)-1)]
-    for sign in (-1,1):
-        for cube in tyre:
-            corners=t.corners(cube)
-            points=[p for p in corners if sign*p[0]>=1.15]
-            for i,p in enumerate(corners):
-                for axis in range(3):
-                    j=i^(1<<axis)
-                    q=corners[j]
-                    if i<j and (sign*p[0]-1.15)*(sign*q[0]-1.15)<0:
-                        u=(sign*1.15-p[0])/(q[0]-p[0])
-                        points.append([p[k]+u*(q[k]-p[k]) for k in range(3)])
-            for p,q in itertools.combinations(points,2):
-                y,z=p[1]-4.3,p[2]-axle
-                dy,dz=q[1]-p[1],q[2]-p[2]
-                u=max(0,min(1,-(y*dy+z*dz)/(dy*dy+dz*dz))) if dy*dy+dz*dz else 0
-                assert math.hypot(y+u*dy,z+u*dz)>=3.71*scale-0.04
-`);
-  });
-
-  it("keeps both whitewall boundaries within 0.04 units of concentric circles", async () => {
-    const deviations: number[] = JSON.parse(
-      await python.run(`${setup}
-import math
-r=load_tool('scooter_running')
-a=load_tool('scooter_atlas')
-deviations=[]
-for side in ('front','rear'):
-    region=a.REGISTRY._regions['running_disc_'+side]
-    step=7.48/region.width
-    # Flood only the outer white band; the bead and hub are separate pale regions.
-    u=region.width//2
-    v=next(v for v in range(region.height) if region.pixel(u,v)[3])
-    pending=[(u,v)]
-    wall=set(pending)
-    while pending:
-        u,v=pending.pop()
-        for du,dv in ((1,0),(-1,0),(0,1),(0,-1)):
-            q=(u+du,v+dv)
-            if q in wall or not (0<=q[0]<region.width and 0<=q[1]<region.height):
-                continue
-            color=region.pixel(*q)
-            if color[3] and min(color[:3])>=190:
-                wall.add(q)
-                pending.append(q)
-    errors=[]
-    for u,v in wall:
-        for du,dv,corners in ((1,0,((1,0),(1,1))),(-1,0,((0,0),(0,1))),
-                              (0,1,((0,1),(1,1))),(0,-1,((0,0),(1,0)))):
-            if (u+du,v+dv) not in wall:
-                for x,y in corners:
-                    radius=math.hypot((u+x)*step-3.74,(v+y)*step-3.74)
-                    errors.append(min(abs(radius-3.0),abs(radius-3.71)))
-    deviations.append(max(errors))
-print(json.dumps(deviations))
-`),
-    );
-    expect(deviations).toHaveLength(2);
-    for (const deviation of deviations) {
-      expect(deviation).toBeLessThanOrEqual(0.04);
-    }
   });
 
   it("keeps the exact ordered bone contract without rest rotations", () => {
