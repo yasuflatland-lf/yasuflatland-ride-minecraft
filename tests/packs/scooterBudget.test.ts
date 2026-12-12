@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 /** Shipped cubes over geometry.yasu_ride.scooter, .scooter_paint and .scooter_lit. */
-const SHIPPED_CUBES = { ceiling: 2132, target: 2000 } as const;
+const SHIPPED_CUBES = { ceiling: 1947, target: 2000 } as const;
 
 it("ships exactly the ratchet's scooter cube count", () => {
   const cubes = ["scooter", "scooter_paint", "scooter_lit"].flatMap((name) => {
@@ -21,6 +21,6 @@ it("ships exactly the ratchet's scooter cube count", () => {
   expect(cubes.length).toBe(SHIPPED_CUBES.ceiling);
 });
 
-it("keeps the 2,000 cube target at or under the ceiling", () => {
-  expect(SHIPPED_CUBES.target).toBeLessThanOrEqual(SHIPPED_CUBES.ceiling);
+it("keeps the shipped cube ceiling within the 2,000 cube target", () => {
+  expect(SHIPPED_CUBES.ceiling).toBeLessThanOrEqual(SHIPPED_CUBES.target);
 });

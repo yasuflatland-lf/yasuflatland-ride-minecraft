@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 57,090,108 bytes (54.45 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 4,802,140 bytes, rounded up to a 4.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,979,644 bytes (52.43 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 2,691,676 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -249,11 +249,20 @@ cowl contact at 4. The plate face uses the original 128 by 140 texel grid.
 The rear area uses fixed finishes and emissive lens
 texels. The adjacent painted cowl stays in the body area.
 
-The engine area supplies 319 cubes on `body`: the compact
-cast housing, slotted fan disc, tilted cylinder fins, kick lever and rubber pad,
-forward-looping exhaust header, shallow kidney muffler, and two body brackets.
-Its named assemblies are `engine_casting` (42), `engine_fan` (32), `engine_kick`
-(18), `engine_muffler` (114), and `engine_header` (66).
+The engine area builds 130 cubes on `body` across `engine_casting` (20),
+`engine_fan` (30), `engine_kick` (8), `engine_muffler` (37), and
+`engine_header` (35). One-sided plates share the casting, fan, and muffler
+contours. The rims align their cap seams with plate edges. Exposed masks on the
+casting, fan and muffler use up to 24 texels per model pixel, and the inboard
+lips hide the edges of the recessed covers sampled at up to 4. Fixed textures
+carry the low-contrast casting hubs, ribs and fasteners, the fan's 20 dark
+slots, the muffler bracket bolts and seam, and the header collar. The kick lever
+and both pad caps use the shared chrome gradient, and the collar samples that
+gradient into its plate texture. The tilted cylinder retains seven fins, and
+the outlet retains the exhaust locator. The engine ships 129 cubes and 241
+UV-bound faces, down from 314 and 791 on the plate-built body baseline.
+Distinct referenced engine colour regions use 332,576 decoded bytes before
+packing, down from 1,389,716.
 
 The head uses 308 cubes against the 280-cube target across eight assemblies. The
 flared lamp neck meets the handlebar wings at a narrow waist with shared
@@ -275,11 +284,12 @@ material samples opaque colour across every face.
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-2,143 cubes, and the source model has 2,091 cubes, including 14 glow cubes.
+1,953 cubes, and the source model has 1,902 cubes, including 14 glow cubes.
 The stand, struts and hover glow share a 45-cube allocation and use 29 source cubes.
-The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-2,132 cubes across the fixed, paint and lit geometries. Lower the ratchet as
-the count falls toward the 2,000-cube target. Raising it requires owner approval.
+The fixed, paint and lit geometries ship 1,947 cubes and 3,634 UV-bound faces.
+The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total
+below the 2,000-cube target. The render-budget fixtures record cubes and faces
+per geometry. Lower the ratchet when the count falls. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
 The shield area uses 330 of its 330 cubes. On `body`, plates follow the rounded

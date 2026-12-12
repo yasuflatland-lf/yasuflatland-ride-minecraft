@@ -7,6 +7,6 @@
   "textures": [
     "textures/entity/yasu_ride/scooter_fixed"
   ],
-  "removedFaces": 61,
-  "removedCubes": 5
+  "removedFaces": 36,
+  "removedCubes": 1
 }
