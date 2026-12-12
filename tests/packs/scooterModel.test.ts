@@ -538,7 +538,10 @@ print(checked)
       const area: { bones: string[]; assemblies: string[]; cubes: number } =
         JSON.parse(
           await python.run(`${setup}
-built=load_tool('scooter_'+${JSON.stringify(row.area)}).build()
+area=load_tool('scooter_'+${JSON.stringify(row.area)})
+built=area.build()
+missing=set(area.ASSEMBLIES).difference(built.assemblies)
+assert not missing, f'Declared assemblies missing from build: {sorted(missing)}'
 print(json.dumps(dict(bones=[name for name,cs in built.items() if cs],assemblies=list(built.assemblies),cubes=sum(map(len,built.values())))))
 `),
         );
