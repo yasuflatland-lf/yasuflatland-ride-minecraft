@@ -164,6 +164,7 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
   silhouette. Its 162 cubes belong to `rear_seat`. The south-facing licence plate reads
   `MDR` over `39` from behind. On the device a side face runs U the other way than the
   generators assume, so `mirror_to_game` flips U on each north, south, east or west face present.
+  It also exchanges east and west, including on a cube that has only one of the two.
   The alpha-cut panel masks and the licence plate raster keep their authored orientation.
   Plate-kit plates have only north and south faces. `tools/scooter_plates.py` reverses their local U
   rectangles before the mirror so both final faces follow
@@ -185,7 +186,8 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
   The 3.0 by 3.3 plate sits directly below the housing and tilts by -0.36 radians,
   with its bottom projecting backwards clear of the cowl. Its 128 by 140 texture
   carries a blue border and large `MDR` over `39`, with four chrome corner studs
-  and a thin chrome lower tube bracket.
+  and a thin chrome lower tube bracket. The lamp skin panels reuse their own atlas region
+  names across builds, and a build fails if something else already registered one of them.
 
 The fixed bone order is `root`, `body`, `steer`, `wheel_front_fold`, `wheel_front`,
 `glow_front`, `wheel_front_strut`, `headlights`, `wheel_rear_fold`, `wheel_rear`,
