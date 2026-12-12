@@ -191,15 +191,14 @@ def _fan(mesh):
                                   for radius in FAN_RADII]
     back = _side_ring(FAN_X[0], back_outline)
     face = _side_ring(FAN_X[1], face_outline)
-    _rim(mesh, face, back, lambda p: _shade(CAST, .73 + .12 * (p[1] - 4) / 2.6))
+    _rim(mesh, face, back, lambda p: _shade(FIN, .73 + .12 * (p[1] - 4) / 2.6))
     _inner_cover(mesh, FAN_X[0], back_outline, FAN_CENTER, FIN)
     _cap(mesh, face[::-1], _fan_face, (0, 0, 1))
-    _cylinder(mesh)
 
 
 def _cylinder(mesh):
     sin, cos = math.sin(CYLINDER_TILT), math.cos(CYLINDER_TILT)
-    basis = ((1, 0, 0), (0, cos, sin), (0, -sin, cos))
+    basis = ((1, 0, 0), (0, cos, -sin), (0, sin, cos))
 
     def cylinder_box(bounds, color):
         center = plates.mul(plates.add(*bounds), .5)
@@ -262,8 +261,7 @@ def _muffler(mesh):
     outlet = [(*OUTLET_CENTER, z) for z in OUTLET_Z]
     start, end = _pipe_rings(outlet, (OUTLET_RADIUS, OUTLET_RADIUS), 6)
     _rim(mesh, start, end, lambda _: STEEL, OUTLET_DENSITY)
-    _cap(mesh, end, lambda p: FIN if math.dist(p, OUTLET_END) < .1 else CAST,
-         (1, 0, 0))
+    _cap(mesh, end, lambda _: FIN, (1, 0, 0))
 
 
 def _mount_face(index, top_y):
@@ -333,6 +331,10 @@ def build() -> kit.AreaCubes:
         for source, cube in zip(cubes, result.assemblies[name], strict=True):
             if source.tex is not None:
                 del cube["uv"]["north"]
+        if name == "engine_fan":
+            cylinder = plates.Kit()
+            _cylinder(cylinder)
+            adapter.add_plates(result, BONE, cylinder.cubes, atlas.Material.CHROME, name, "engine_cylinder")
     _kick(result)
     _mounts(result)
     return result

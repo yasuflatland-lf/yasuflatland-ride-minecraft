@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 59,838,688 bytes (57.07 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 7,550,720 bytes, rounded up to a 7.25 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 59,832,288 bytes (57.06 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 7,544,320 bytes, rounded up to a 7.25 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -255,9 +255,11 @@ lips hide the edges of the recessed covers sampled at up to 4. Fixed textures
 carry the low-contrast casting hubs, ribs and fasteners, the fan's 20 dark
 slots, the muffler bracket bolts and seam, and the header collar. The kick lever
 and both pad caps use the shared chrome gradient, and the collar samples that
-gradient into its plate texture. The tilted cylinder retains seven fins, and
-the outlet retains the exhaust locator. The engine ships 129 cubes and 241
-UV-bound faces, down from 314 and 791 on the plate-built body baseline.
+gradient into its plate texture. The seven-fin cylinder tilts forward toward
+negative z and uses chrome atlas regions for its core, head, fins, flange and
+studs. The fan rim and outlet cap use dark FIN shades. The outlet retains the
+exhaust locator. The engine ships 128 cubes and 234 UV-bound faces, down
+from 314 and 791 on the plate-built body baseline.
 Distinct referenced engine colour regions use 332,576 decoded bytes before
 packing, down from 1,389,716.
 
@@ -273,7 +275,7 @@ counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
 3,867 cubes, and the source model has 3,844 cubes, including 32 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-3,997 cubes across the fixed, paint and lit geometries, with 16,045 UV-bound
+3,996 cubes across the fixed, paint and lit geometries, with 16,038 UV-bound
 faces. Lower the ratchet as the count falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 

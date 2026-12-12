@@ -387,14 +387,7 @@ print(json.dumps(deviations))
     const owner = owners[0];
     expect(owner?.name).toBe("body");
     // OUTLET_CENTER (-2.65, 4.18) and rear OUTLET_Z 11.15, after the x mirror.
-    const outletEnd = [2.65, 4.18, 11.15];
-    const locator = owner?.locators?.exhaust ?? [];
-    expect(locator).toHaveLength(3);
-    expect(
-      Math.hypot(
-        ...outletEnd.map((value, axis) => value - (locator[axis] ?? NaN)),
-      ),
-    ).toBeLessThanOrEqual(1);
+    expect(owner?.locators?.exhaust).toEqual([2.65, 4.18, 11.15]);
     let ancestor = owner;
     while (ancestor) {
       expect(ancestor.name).not.toMatch(/_fold$|_strut$|_stem$/);
