@@ -254,7 +254,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0248](0248-treat-generated-pack-files-as-build-outputs.md) | Treat generated pack files as build outputs | Proposed |
 | [0249](0249-shared-warp-points-with-a-block-and-a-tool.md) | Shared warp points with a block and a tool | Proposed |
 | [0250](0250-scooter-rider-grip-pose-and-stepped-lean.md) | Scooter rider grip pose and stepped lean | Proposed |
-| [0251](0251-add-the-scooter-kind.md) | Add the scooter kind | Proposed |
+| [0251](0251-add-the-scooter-kind.md) | Add the scooter kind | Accepted |
 | [0252](0252-budget-client-entity-texture-memory.md) | Budget client entity texture memory | Accepted |
 | [0253](0253-persistent-build-selection-and-tool-swapping.md) | Persistent build selection and tool swapping | Proposed |
 | [0254](0254-build-wand-stairs-and-terrace.md) | Build Wand stairs and terrace from a row and a gaze goal | Proposed |
@@ -269,7 +269,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0263](0263-player-wardrobe-as-wearable-attachables.md) | Player wardrobe as wearable items with attachables | Accepted |
 | [0264](0264-sports-boat-plate-model.md) | Build the sports boat from painted plates | Accepted |
 | [0265](0265-build-vehicle-models-from-plates-and-textures.md) | Build vehicle models from plates and textures | Proposed |
-| [0266](0266-tint-the-scooter-paint-with-the-engine-dye-colour.md) | Tint the scooter paint with the engine dye colour | Proposed |
+| [0266](0266-tint-the-scooter-paint-with-the-engine-dye-colour.md) | Tint the scooter paint with the engine dye colour | Accepted |
 <!-- adr-index:end -->
 
 The measurements and in-game tests behind these decisions are in [the driving-core spike findings](../spikes/driving-core.md).

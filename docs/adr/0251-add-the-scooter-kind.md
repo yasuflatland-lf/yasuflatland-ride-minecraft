@@ -1,7 +1,6 @@
 # 0251. Add the scooter kind
 
-- Status: Proposed
-- Acceptance condition: the original Scooter functionality checks pass on PC and mobile (#1766). The plate redesign's appearance, paint and frame rate checks use the iPad.
+- Status: Accepted
 - Extended by: [0252](0252-budget-client-entity-texture-memory.md): appearance-preserving scooter texture allocation
 - Extended by: [0266](0266-tint-the-scooter-paint-with-the-engine-dye-colour.md): scooter paint rendering
 - Date: 2026-11-16
@@ -52,7 +51,7 @@ The leg shield and steering fender use all 330 cubes in their shared allocation.
 
 The shipped ratchet is 1,955 cubes and the render-budget fixtures record 3,577 UV-bound faces. The fixed pass ships 1,050 cubes and 2,630 faces, the paint pass 855 cubes and 855 faces, and the lit pass 50 cubes and 92 faces. The lit count includes 17 headlamp, 19 tail lamp and 14 glow cubes. The scooter uses 2,652,368 decoded texture bytes (2.529 MiB) against the 10 MiB series target. The texture test rounds that measurement up to a 2.75 MiB ratchet (0252). The fixed colour and MER atlases each measure 1600 x 148 texels, the ivory paint atlas measures 1022 x 176, and the lit colour and MER atlases each measure 370 x 13. Each geometry has zero visible coplanar face pairs under the pack test (0255).
 
-**Previews.** Five README previews show the white scooter: front-left, flying with headlights, side, rear, and the running board from above front-left. The running board close-up has its own frame; a model-space box selects a region inside a bone without changing the model or the existing preview frames. It uses the road pose with lamps off and no hover discs. The final model awaits the iPad appearance and performance checks in the manual Scooter rows.
+**Previews.** Five README previews show the white scooter: front-left, flying with headlights, side, rear, and the running board from above front-left. The running board close-up has its own frame; a model-space box selects a region inside a bone without changing the model or the existing preview frames. It uses the road pose with lamps off and no hover discs. The owner checked the final build on an iPad on 2026-12-13 and reported no problem, without reporting individual manual Scooter checks.
 
 **Per-kind values.** `SCOOTER_SPEC` holds every number. The ground speeds are copies of the SUV's, not imports (0050). The collision box is 0.8125 blocks wide and 1.5625 high, with a 1.3-block footprint.
 
@@ -74,6 +73,6 @@ The shipped ratchet is 1,955 cubes and the render-budget fixtures record 3,577 U
 
 ## Consequences
 
-The kind adds three entity properties (`lean`, `steer`, `stand`) to the four it shares with the other transforming kinds (`form`, `bank`, `gear_down`, `headlights`), seven in all and within the 32-property limit. The Resource Pack version is bumped (0015). The rotation order of compound cubes (0167) and the riders' poses (0250) still need device confirmation, which is why this ADR stays Proposed; the manual checks list them. The scooter is the first kind with `waterPolicy: "surface"`, so a later wheeled kind that must float can reuse it.
+The kind adds three entity properties (`lean`, `steer`, `stand`) to the four it shares with the other transforming kinds (`form`, `bank`, `gear_down`, `headlights`), seven in all and within the 32-property limit. The Resource Pack version is bumped (0015). The owner accepted the design on 2026-12-13 after checking the final build on an iPad and reporting no problem, without reporting individual checks. The rotation order of compound cubes (0167), the riders' poses (0250), and the other manual Scooter checks remain unverified item by item; PC checks are unverified. The scooter is the first kind with `waterPolicy: "surface"`, so a later wheeled kind that must float can reuse it.
 
 Rider lean uses seven stepped poses because a player animation cannot read the vehicle's lean property, so large angles can look offset from the body. If the owner rejects that look on a device, the fallback is a vehicle-only lean, which needs the owner's agreement.
