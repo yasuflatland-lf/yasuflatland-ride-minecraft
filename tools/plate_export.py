@@ -75,11 +75,16 @@ def half(tile: plate_kit.Tex) -> plate_kit.Tex:
 
 
 def face_rects(tile: plate_kit.Tex, plate: bool) -> dict[str, region_atlas.UvRect]:
-    if plate:
-        # Only the broad faces carry the texture. South faces the other way, so
-        # negative U width from the far edge keeps texels at the same places on the plate.
-        return {"north": region_atlas.UvRect(0, 0, tile.w, tile.h),
-                "south": region_atlas.UvRect(tile.w, 0, -tile.w, tile.h)}
-    # Filtering the inner 2x2 of a solid's 4x4 swatch never reaches a neighbouring region.
-    inner = region_atlas.UvRect(1, 1, 2, 2)
-    return {side: inner for side in ("north", "south", "east", "west", "up", "down")}
+    sides = ("north", "south") if plate else ("north", "south", "east", "west", "up", "down")
+    rects = {}
+    for side in sides:
+        if plate:
+            # Only the broad faces carry the texture. South faces the other way, so
+            # negative U width from the far edge keeps texels at the same places on the plate.
+            u, width = (tile.w, -tile.w) if side == "south" else (0, tile.w)
+            rect = region_atlas.UvRect(u, 0, width, tile.h)
+        else:
+            # Filtering the inner 2x2 of a solid's 4x4 swatch never reaches a neighbouring region.
+            rect = region_atlas.UvRect(1, 1, 2, 2)
+        rects[side] = rect
+    return rects
