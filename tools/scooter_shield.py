@@ -156,12 +156,12 @@ class _Panels(defaultdict):
                     self[assembly,material].append(cube._replace(tex=tile._replace(rgba=bytes(pixels))))
 
     def skin(self, rows, assembly, density, axis, shading=None, surface=None):
+        outside = (0, 1, 0) if assembly == "shield_fender" else (0, 0, -1)
         for a,b in zip(rows,rows[1:]):
             for j in range(len(a)-1):
                 points = [a[j],a[j+1],b[j+1],b[j]]
                 normal = plates.norm(plates.cross(plates.sub(points[2],points[0]),
                                                   plates.sub(points[3],points[1])))
-                outside = (0, 1, 0) if assembly == "shield_fender" else (0, 0, -1)
                 if plates.dot(normal, outside) < 0:
                     normal = plates.mul(normal,-1)
                 warp = abs(plates.dot(plates.sub(points[1],points[0]),normal))
@@ -178,9 +178,10 @@ def _leg_shield(panels):
         dy = kit.shield_z(x,y+.01)-kit.shield_z(x,y-.01)
         normal = plates.norm((dx,dy,-.02))
         height = kit.clamp((y-D.SHIELD_BOTTOM)/(D.SHIELD_TOP-D.SHIELD_BOTTOM))
-        ivory = .955 - .045*(x/D.SHIELD_HALF_WIDTH)**2 + .025*(1-height)
         if side > 0:
             ivory = .965 - .065*(x/D.SHIELD_HALF_WIDTH)**2 + .018*(1-height)
+        else:
+            ivory = .955 - .045*(x/D.SHIELD_HALF_WIDTH)**2 + .025*(1-height)
         return ivory*_diffuse(plates.mul(normal,side))
 
     w,r = D.SHIELD_HALF_WIDTH,D.SHIELD_CORNER_RADIUS
@@ -247,16 +248,14 @@ def _spine(panels,horn):
         for j in range(len(a)-1):
             outer,inner = (j,j+1) if j < len(a)//2 else (j+1,j)
             p,q,r,s = a[outer],b[outer],b[inner],a[inner]
-            axis = plates.sub(q,p)
             if b is rows[-1]:
                 # At the foot both the longitudinal edge and the hem are exposed.
                 # Each triangle puts one of those edges on a texture boundary.
-                panels.panel([p,q,s],"shield_ridge",(0,0,-1),16,axis,
-                             surface=light,margin=.045)
-                panels.panel([q,r,s],"shield_ridge",(0,0,-1),16,plates.sub(r,q),
-                             surface=light,margin=.045)
+                faces = (([p,q,s],plates.sub(q,p)),([q,r,s],plates.sub(r,q)))
             else:
-                panels.panel([p,q,r,s],"shield_ridge",(0,0,-1),16,axis,
+                faces = (([p,q,r,s],plates.sub(q,p)),)
+            for points,axis in faces:
+                panels.panel(points,"shield_ridge",(0,0,-1),16,axis,
                              surface=light,margin=.045)
     for end in (0,-1):
         for a,b in zip(rows,rows[1:]):
