@@ -11,6 +11,13 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 tilt = load_tool("cube_tilt")
 AREA = "shield"
+ALLOCATION: int = 582
+ASSEMBLIES: dict[str, int] = {
+    "shield_face": 105,
+    "shield_trim": 66,
+    "shield_ridge": 110,
+    "shield_fender": 295,
+}
 
 SPINE = ((188,570,.36),(215,582,.44),(245,599,.66),(272,606,.94),
          (296,615,1.2),(307,619,1.34),(315,623,1.47),(322,627,1.61),(331,630,1.78))

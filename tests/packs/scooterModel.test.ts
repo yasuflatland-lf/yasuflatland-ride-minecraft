@@ -110,7 +110,6 @@ let metadata: {
   areas: string[];
   table: Record<string, { owner: string; cubes: number }>;
   assemblies: Record<string, Cube[]>;
-  budget: number;
   ceiling: number;
   axis: number;
   allocation: Record<string, number>;
@@ -123,8 +122,11 @@ beforeAll(async () => {
   metadata = JSON.parse(
     await runWithScooterBuild(`${setup}
 merged=k.AreaCubes()
+allocation={}
 for name in g.AREA_ORDER:
-    merged.merge(load_tool('scooter_'+name).build())
+    area=load_tool('scooter_'+name)
+    allocation[name]=area.ALLOCATION
+    merged.merge(area.build())
 a=load_tool('scooter_atlas')
 regions=a.REGISTRY._regions
 fixed=built.fixed.layout
@@ -136,7 +138,7 @@ for cs in merged.values():
             g.relocate_face(a.region_atlas.UvRect.of(face),region,paint if region.material==a.Material.PAINT else fixed,face)
 bones=[dict(name=name,pivot=[0,0,0],cubes=cs) for name,cs in merged.items()]
 k.mirror_to_game(bones)
-print(json.dumps(g.rounded(dict(areas=g.AREA_ORDER,table=g.ASSEMBLIES,assemblies=merged.assemblies,budget=d.CUBE_BUDGET,ceiling=d.CUBE_BUDGET_CEILING,axis=d.STEERING_AXIS_DEGREES,allocation=d.AREA_CUBE_ALLOCATION))))
+print(json.dumps(g.rounded(dict(areas=g.AREA_ORDER,table=g.ASSEMBLIES,assemblies=merged.assemblies,ceiling=d.CUBE_BUDGET_CEILING,axis=d.STEERING_AXIS_DEGREES,allocation=allocation))))
 `),
   );
 }, 49_000);
@@ -160,18 +162,21 @@ describe("scooter generated foundation", () => {
 
   it("derives the budget from all area allocations under the ceiling", () => {
     expect(Object.keys(metadata.allocation)).toEqual(metadata.areas);
-    expect(Object.values(metadata.allocation).reduce((a, b) => a + b, 0)).toBe(
-      metadata.budget,
+    const budget = Object.values(metadata.allocation).reduce(
+      (a, b) => a + b,
+      0,
     );
-    expect(cubes.length).toBeLessThanOrEqual(metadata.budget);
-    expect(metadata.budget).toBeLessThanOrEqual(metadata.ceiling);
+    expect(budget).toBe(4667);
+    expect(cubes.length).toBeLessThanOrEqual(budget);
+    expect(budget).toBeLessThanOrEqual(metadata.ceiling);
   });
 
   it("rejects an overallocated area and names it", async () => {
     await python.run(`${setup}
 from unittest.mock import patch
 for name in g.AREA_ORDER:
-    with patch.dict(d.AREA_CUBE_ALLOCATION, {name: 0}):
+    area=load_tool('scooter_'+name)
+    with patch.object(area, 'ALLOCATION', 0):
         try:
             g.build()
         except ValueError as error:
@@ -181,19 +186,38 @@ for name in g.AREA_ORDER:
 `);
   });
 
-  it("rejects missing or extra allocation keys", async () => {
+  it("rejects an area missing either declaration", async () => {
     await python.run(`${setup}
 from unittest.mock import patch
-for allocation in ({k:v for k,v in d.AREA_CUBE_ALLOCATION.items() if k != 'glow'}, {**d.AREA_CUBE_ALLOCATION, 'extra': 1}):
-    with patch.object(d, 'AREA_CUBE_ALLOCATION', allocation):
+area=load_tool('scooter_glow')
+for declaration in ('ALLOCATION', 'ASSEMBLIES'):
+    with patch.object(area, declaration):
+        delattr(area, declaration)
         try:
             g.build()
-        except ValueError:
-            pass
+        except ValueError as error:
+            assert 'glow' in str(error) and declaration in str(error), str(error)
         else:
-            raise AssertionError('Accepted mismatched area keys')
+            raise AssertionError('Accepted missing declaration: ' + declaration)
 `);
   });
+
+  it("rejects duplicate assembly names across areas", async () => {
+    await python.run(`${setup}
+from unittest.mock import patch
+running=load_tool('scooter_running')
+glow=load_tool('scooter_glow')
+name='running_wheel_front'
+with patch.dict(glow.ASSEMBLIES, {name: running.ASSEMBLIES[name]}):
+    try:
+        g.build()
+    except ValueError as error:
+        assert 'Duplicate scooter assembly' in str(error) and name in str(error), str(error)
+    else:
+        raise AssertionError('Accepted duplicate assembly: ' + name)
+`);
+  });
+
   it("keeps the smooth tyre crown on the rolling circle", async () => {
     const result: { side: string; low: number; high: number }[] = JSON.parse(
       await python.run(`${setup}
@@ -469,9 +493,8 @@ for strut in d.STRUT_BONES.values():
     expect(cubes.length).toBeLessThanOrEqual(metadata.ceiling);
   });
 
-  it("aligns area order, whole-vehicle budgets, and assembly coverage", () => {
+  it("aligns area order and assembly coverage", () => {
     expect(AREAS.map((row) => row.area)).toEqual(metadata.areas);
-    expect(cubes.length).toBeLessThanOrEqual(metadata.budget);
     expect([...new Set(AREAS.flatMap((row) => row.assemblies))].sort()).toEqual(
       Object.keys(metadata.table).sort(),
     );

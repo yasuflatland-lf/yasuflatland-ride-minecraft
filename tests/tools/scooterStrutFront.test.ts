@@ -32,8 +32,9 @@ assert all(face.region=='chrome' for cubes in result.values() for c in cubes for
 a.resolve([c for cubes in result.values() for c in cubes],a.pack_layout())
 bones=[dict(name=name,pivot=[0,0,0],cubes=cubes) for name,cubes in result.items()]
 k.mirror_to_game(bones)
+budget=sum(load_tool('scooter_'+name).ALLOCATION for name in load_tool('gen_scooter').AREA_ORDER)
 print(json.dumps(dict(collars=result.get('steer',[]),rods=result.get('wheel_front_strut',[]),
-                     axleY=d.AXLE_Y,axleZ=d.FRONT_AXLE_Z,drop=d.FOLD_DROP,budget=d.CUBE_BUDGET)))`,
+                     axleY=d.AXLE_Y,axleZ=d.FRONT_AXLE_Z,drop=d.FOLD_DROP,budget=budget)))`,
     ],
     { encoding: "utf8" },
   ),

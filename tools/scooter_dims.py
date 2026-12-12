@@ -58,20 +58,6 @@ PLACEHOLDER_STAND_HI = (2.0, 5.0, 2.5)
 VISIBLE_BOUNDS_WIDTH = 3
 VISIBLE_BOUNDS_HEIGHT = 2.5
 VISIBLE_BOUNDS_OFFSET = (0, 1, 0)
-# Area allocations share the model budget; the ceiling allows later detail work.
-AREA_CUBE_ALLOCATION: dict[str, int] = {
-    "running": 1695,
-    "stand": 15,
-    "struts": 10,
-    "body": 1005,
-    "floor": 125,
-    "rear": 370,
-    "engine": 320,
-    "head": 510,
-    "shield": 582,
-    "glow": 35,
-}
-CUBE_BUDGET = sum(AREA_CUBE_ALLOCATION.values())
 CUBE_BUDGET_CEILING = 6000
 
 
