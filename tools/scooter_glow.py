@@ -34,6 +34,11 @@ def build() -> kit.AreaCubes:
             c, s = math.cos(angle), math.sin(angle)
             disc.box((x, y - apothem, z - half_edge),
                      (x + dims.GLOW_DEPTH, y + apothem, z + half_edge),
-                     atlas.GLOW_RGB, basis=((1, 0, 0), (0, c, s), (0, -s, c)))
-        plates.add_plates(result, "glow_" + side, disc.cubes, atlas.Material.LENS, None, "glow")
+                     plates.SHARED_REGION_PLACEHOLDER, basis=((1, 0, 0), (0, c, s), (0, -s, c)))
+        bone = "glow_" + side
+        plates.add_plates(result, bone, disc.cubes, atlas.Material.LENS, None, "glow", solid_region="glow")
+        # The local Z normals face the interior chords. The X mirror swaps
+        # east and west but leaves these north and south faces in place.
+        for cube in result[bone]:
+            del cube["uv"]["north"], cube["uv"]["south"]
     return result

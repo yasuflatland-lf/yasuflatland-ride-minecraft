@@ -43,7 +43,7 @@ def build() -> kit.AreaCubes:
                     (x + STAND_PIVOT_HALF_LENGTH, pivot_y, bar_z)], STAND_PIVOT_SIZE, placeholder)
         legs.tube([(x, pivot_y, bar_z), (sign * foot_x, foot_y, foot_z)], STAND_LEG_SIZE, placeholder)
         pads.box((sign * foot_x - pad_x, 0, pad_back),
-                 (sign * foot_x + pad_x, pad_height, pad_front), atlas.RUBBER)
+                 (sign * foot_x + pad_x, pad_height, pad_front), placeholder)
     mount.tube([(-STAND_LUG_X, pivot_y, bar_z), (STAND_LUG_X, pivot_y, bar_z)], STAND_BAR_SIZE, placeholder)
 
     # One pale chrome texel gives the concealed lugs their solid metal finish.
@@ -51,5 +51,5 @@ def build() -> kit.AreaCubes:
                       solid_region="chrome", solid_rect=(0, 1, 1, 1))
     plates.add_plates(result, BONE, mount.cubes, atlas.Material.CHROME, None, "stand", solid_region="chrome")
     plates.add_plates(result, BONE, legs.cubes, atlas.Material.CHROME, "stand_legs", "stand", solid_region="chrome")
-    plates.add_plates(result, BONE, pads.cubes, atlas.Material.RUBBER, None, "stand")
+    plates.add_plates(result, BONE, pads.cubes, atlas.Material.RUBBER, None, "stand", solid_region="rubber")
     return result

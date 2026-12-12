@@ -16,10 +16,17 @@ def source_bones():
     return {b["name"]: b for b in geo["bones"]}
 ${script}`);
 
-it("preserves the generated hover particle locators", async () => {
-  await run(`bones = source_bones()
+it("keeps the pinned hover locators centred on the outer disc faces", async () => {
+  await run(`tilt = load_tool("cube_tilt")
+bones = source_bones()
 assert bones["glow_front"]["locators"] == {"hover_front": [2.433, 4.3, -11.8]}
 assert bones["glow_rear"]["locators"] == {"hover_rear": [2.418, 4.3, 11.8]}
+for side in ("front", "rear"):
+    bone = bones["glow_" + side]
+    locator = bone["locators"]["hover_" + side]
+    lo, hi = tilt.bounds(bone["cubes"])
+    centre = (hi[0], (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2)
+    assert math.dist(locator, centre) < 0.001, (side, locator, centre)
 `);
 });
 
@@ -77,11 +84,29 @@ assert sum(map(len, glow.values())) <= 15
 `);
 });
 
+it("binds the hinge lugs to one pale chrome texel and the feet to rubber", async () => {
+  await run(`stand = load_tool("scooter_stand")
+cubes = stand.build()["stand"]
+lugs = [c for c in cubes if c["size"] == [0.18, 1.755, 1.05]]
+assert len(lugs) == 2
+for cube in lugs:
+    assert set(cube["uv"]) == {"north", "south", "east", "west", "up", "down"}
+    for face in cube["uv"].values():
+        assert face.region == "chrome"
+        assert face["uv"] == [0, 1] and face["uv_size"] == [1, 1], face
+feet = [c for c in cubes if c["origin"][1] == 0]
+assert len(feet) == 2
+for cube in feet:
+    assert {face.region for face in cube["uv"].values()} == {"rubber"}
+`);
+});
+
 it("shares a compact, solid-blue lens tile for both discs in the fixed and lit passes", async () => {
   await run(`glow = load_tool("scooter_glow")
 tilt = load_tool("cube_tilt")
 area = glow.build()
 assert not area.assemblies
+visible_faces = {"east", "west", "up", "down"}
 regions = set()
 for side, z in (("front", glow.dims.FRONT_AXLE_Z), ("rear", glow.dims.REAR_AXLE_Z)):
     name = "glow_" + side
@@ -89,6 +114,7 @@ for side, z in (("front", glow.dims.FRONT_AXLE_Z), ("rear", glow.dims.REAR_AXLE_
     assert len(cubes) == glow.dims.GLOW_PLATES_PER_WHEEL
     vertices = []
     for cube in cubes:
+        assert set(cube["uv"]) == visible_faces
         assert cube.get("rotation", [0, 0, 0])[1:] == [0, 0]
         for _, y, pz in tilt.corners(cube):
             assert math.isclose(math.hypot(y - glow.dims.AXLE_Y, pz - z),
@@ -105,9 +131,11 @@ for side, z in (("front", glow.dims.FRONT_AXLE_Z), ("rear", glow.dims.REAR_AXLE_
         bone = next(b for b in bones if b["name"] == name)
         assert bone["parent"] == "wheel_" + side + "_fold"
         assert len(bone["cubes"]) == len(cubes)
+        assert all(set(c["uv"]) == visible_faces for c in bone["cubes"])
         shapes.append([{k: v for k, v in c.items() if k != "uv"} for c in bone["cubes"]])
     assert shapes[0] == shapes[1]
 
+assert regions == {"glow"}
 region_name, = regions
 assert glow.atlas.is_lit_region(region_name)
 region = glow.atlas.REGISTRY._regions[region_name]
@@ -115,6 +143,6 @@ assert region.material == glow.atlas.Material.LENS
 assert (region.width, region.height) == (4, 4)
 for x in range(region.width):
     for y in range(region.height):
-        assert region.pixel(x, y) == (*glow.atlas.GLOW_RGB, 255)
+        assert region.pixel(x, y) == (80, 170, 255, 255)
 `);
 });
