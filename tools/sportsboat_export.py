@@ -1,6 +1,5 @@
 """Export build-frame boat cubes as independently textured Bedrock render passes."""
 
-import base64
 import struct
 import sys
 from enum import Enum
@@ -12,6 +11,7 @@ import plate_kit as kit
 from sportsboat_palette import C, HELM_C, HULL_PAINTS, PROTOTYPE_PAINT, paint_shades
 from tool_loader import load_tool
 
+plate_export = load_tool("plate_export")
 atlas_passes = load_tool("atlas_passes")
 region_atlas = load_tool("region_atlas")
 atlas_pack = load_tool("atlas_pack")
@@ -56,29 +56,6 @@ class BoatBuild(NamedTuple):
     culls: tuple
 
 
-def _source(record):
-    if not isinstance(record, dict):
-        return record
-    tex = record.get("tex")
-    if tex:
-        tex = kit.Tex(tex["w"], tex["h"], base64.b64decode(tex["rgba"]))
-    return kit.Cube(record["group"], record["center"], record["size"], record["basis"],
-                    record.get("color"), tex)
-
-
-def _convert(source):
-    x, y, z = source.basis
-    # A left-handed basis cannot be a rotation, so flip its first axis and mirror the plate in _tile.
-    mirrored = kit.dot(x, kit.cross(y, z)) < 0
-    axes = (kit.mul(x, -1) if mirrored else x, y, z)
-    matrix = [[FRAME[i] * axis[i] * FRAME[j] for j, axis in enumerate(axes)] for i in range(3)]
-    pivot = [s * v for s, v in zip(FRAME, source.center)]
-    shape = atlas_passes.rounded({
-        "origin": [v - length / 2 for v, length in zip(pivot, source.size)],
-        "pivot": pivot, "size": source.size, "rotation": cube_tilt._rotation_of(matrix)})
-    return shape, mirrored
-
-
 def display_shape(display):
     normal = kit.norm(display["normal"])
     right = kit.norm(kit.cross((0, 1, 0), normal))
@@ -87,41 +64,7 @@ def display_shape(display):
     center = kit.add(display["center"], kit.mul(normal, 0.12 - depth / 2))
     anchor = kit.Cube("helm", center, (display["width"], display["height"], depth),
                       (right, kit.cross(normal, right), normal), None, None)
-    return _convert(anchor)[0]
-
-
-def _tile(source, mirrored):
-    if source.tex is None:
-        return kit.Tex(4, 4, bytes((*source.color, 255)[:4]) * 16)
-    w, h, data = source.tex
-    if len(data) != 4 * w * h:
-        raise ValueError("Plate RGBA length does not match its dimensions")
-    rows = []
-    # Source (i, j) increases along +ex, +ey. Image rows run downward from +ey.
-    for y in reversed(range(h)):
-        row = data[4 * w * y:4 * w * (y + 1)]
-        # North U starts at cube-local -x (+ex), but source column 0 is at -ex. Reverse columns
-        # unless _convert already negated ex, as checked in game with the reference prototype.
-        if not mirrored:
-            row = b"".join(row[x:x + 4] for x in range(len(row) - 4, -1, -4))
-        rows.append(row)
-    return kit.Tex(w, h, b"".join(rows))
-
-
-def _half(tile):
-    w, h, data = tile
-    nw, nh = (w + 1) // 2, (h + 1) // 2
-    sampled = bytearray()
-    for y in range(nh):
-        top = 2 * y * w
-        bottom = min(2 * y + 1, h - 1) * w
-        for x in range(nw):
-            left, right = 2 * x, min(2 * x + 1, w - 1)
-            offsets = [4 * (row + col) for row in (bottom, top) for col in (right, left)]
-            # Prefer the original sample while preserving thin paint around transparent cutouts.
-            start = next((i for i in offsets if data[i + 3]), offsets[0])
-            sampled.extend(data[start:start + 4])
-    return kit.Tex(nw, nh, bytes(sampled))
+    return plate_export.convert(anchor, FRAME)[0]
 
 
 def _split(tile):
@@ -175,7 +118,7 @@ def _rectangular_paint_layout(regions):
 
 def _pass(pieces, material, suffix, half=False):
     # Only entirely painted plates can halve because mixed layers overlay one cube texel for texel.
-    tiles = [(_half(p.tile) if half and p.entirely_paint else p.tile) for p in pieces]
+    tiles = [(plate_export.half(p.tile) if half and p.entirely_paint else p.tile) for p in pieces]
     regions = {tile: region_atlas.Region(str(i), tile.w, tile.h, material,
                                          texture_io.texel_reader(tile.w, tile.rgba))
                for i, tile in enumerate(dict.fromkeys(tiles or [kit.Tex(1, 1, CLEAR)]))}
@@ -196,17 +139,8 @@ def _pass(pieces, material, suffix, half=False):
     bones = {b["name"]: b["cubes"] for b in geometry["bones"]}
     for piece, tile in zip(pieces, tiles):
         region = regions[tile]
-        sides = ("north", "south") if piece.plate else ("north", "south", "east", "west", "up", "down")
         faces = {}
-        for side in sides:
-            if piece.plate:
-                # Only the broad faces carry the texture. South faces the other way, so
-                # negative U width from the far edge keeps texels at the same places on the plate.
-                u, width = (tile.w, -tile.w) if side == "south" else (0, tile.w)
-                rect = region_atlas.UvRect(u, 0, width, tile.h)
-            else:
-                # Filtering the inner 2x2 of a solid's 4x4 swatch never reaches a neighbouring region.
-                rect = region_atlas.UvRect(1, 1, 2, 2)
+        for side, rect in plate_export.face_rects(tile, piece.plate).items():
             faces[side] = region_atlas.RegionFace({}, region.name)
             atlas_passes.relocate_face(rect, region, layout, faces[side])
         bones[piece.bone].append({**piece.shape, "uv": faces})
@@ -238,14 +172,14 @@ def build(cubes: list) -> BoatBuild:
     pieces = {material: [] for material in Material}
     members = {group: [] for group in GROUPS}
     shapes = []
-    for source in map(_source, cubes):
-        shape, mirrored = _convert(source)
+    for source in map(plate_export.source_cube, cubes):
+        shape, mirrored = plate_export.convert(source, FRAME)
         shapes.append(shape)
         if cube_tilt.axis_count(shape) > 1:
             if source.group not in members:
                 raise ValueError(f"compound rotation outside a declared assembly: {source.group}")
             members[source.group].append(shape)
-        tile = _tile(source, mirrored)
+        tile = plate_export.tile(source, mirrored)
         bone = _bone(source.group, tile)
         plate = source.tex is not None
         if bone == "headlights":

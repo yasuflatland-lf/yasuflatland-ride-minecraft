@@ -44,6 +44,7 @@
         "packs/yasu_ride_rp/entity/yasu_ride/player.ce.json",
         "tools/sportsboat_*.py",
         "tools/plate_kit.py",
+        "tools/plate_export.py",
         "tools/monitor_screens.json"
       ]
     },
