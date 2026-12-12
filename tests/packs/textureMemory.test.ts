@@ -16,7 +16,11 @@ const ROOT = join(
   "../../packs/yasu_ride_rp",
 );
 const MIB = 1024 * 1024;
-const ENTITY_TEXTURE_BUDGET_BYTES = 152 * MIB;
+const ENTITY_TEXTURE_BUDGET_BYTES = 64 * MIB;
+const SCOOTER_TEXTURES = {
+  ceilingBytes: 54 * 256 * 1024,
+  targetBytes: 10 * MIB,
+};
 // Bedrock supplies these assets unless the pack overrides them.
 const VANILLA_TEXTURES = new Set([
   ...VANILLA_ATTACHABLE_TEXTURES,
@@ -109,6 +113,19 @@ describe("client entity and attachable texture memory (ADR 0252)", () => {
     expect(ENTITY_TEXTURE_BUDGET_BYTES, report).toBeLessThanOrEqual(208 * MIB);
     expect(ENTITY_TEXTURE_BUDGET_BYTES % (8 * MIB), report).toBe(0);
     expect(total, report).toBeLessThanOrEqual(ENTITY_TEXTURE_BUDGET_BYTES);
+  });
+
+  it("ratchets decoded scooter textures in 256 KiB steps", () => {
+    const bytes = collectTextures()
+      .filter(({ path }) =>
+        path.startsWith("textures/entity/yasu_ride/scooter_"),
+      )
+      .reduce((sum, file) => sum + file.bytes, 0);
+    const step = 256 * 1024;
+    expect(Math.ceil(bytes / step) * step).toBe(SCOOTER_TEXTURES.ceilingBytes);
+    expect(SCOOTER_TEXTURES.targetBytes).toBeLessThanOrEqual(
+      SCOOTER_TEXTURES.ceilingBytes,
+    );
   });
 
   it("stores each distinct (colour, MER) content once and each MER content once", () => {

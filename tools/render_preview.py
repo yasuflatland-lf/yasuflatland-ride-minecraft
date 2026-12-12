@@ -1418,7 +1418,7 @@ def load_scooter_model(rp: Path, built=None, dye=None):
 
 
 def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
-    geo, texture = load_scooter_model(rp)
+    geo, texture = load_scooter_model(rp, dye=dye_palette.dye("white"))
     # The road pose has no hover discs: the render controller hides the glow bones on the ground,
     # and the rear stem is squashed flat against the cowl by the ground animation.
     ground_geo = {**geo, "bones": [b for b in geo["bones"]
