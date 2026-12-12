@@ -824,7 +824,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
             continue
         framed = frame_quads if not pose.get("frame_bones") or bone["name"] in pose["frame_bones"] else None
         color = lit.get(bone["name"]) if pose["lamps"] else None
-        # Beam placement reads emissive polygons before deferred textures are rasterized.
+        # Bloom needs the lit texels as emissive polygons before deferred rasterization.
         switched_lamp = pose["lamps"] and texel_lit and bone["name"] in ("headlights", "tail_lights")
         for cube in bone.get("cubes", []):
             for face, quad in cube_faces({**cube, "rotation": game_turn(cube.get("rotation", [0, 0, 0]))}):

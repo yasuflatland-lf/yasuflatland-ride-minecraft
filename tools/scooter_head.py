@@ -4,6 +4,7 @@ import math
 from collections import defaultdict
 from functools import cache
 
+from render_preview import shade
 from tool_loader import load_tool
 
 dims = load_tool("scooter_dims")
@@ -13,14 +14,14 @@ plates = load_tool("plate_kit")
 adapter = load_tool("scooter_plates")
 M = atlas.Material
 AREA = "head"
-ALLOCATION: int = 308
+ALLOCATION: int = 296
 ASSEMBLIES: dict[str, int] = {
     "head_collar": 15,
     "head_headset": 32,
-    "head_bib": 97,
+    "head_bib": 99,
     "head_lamp": 37,
     "head_meter": 19,
-    "head_controls": 50,
+    "head_controls": 36,
     "head_levers": 8,
     "head_mirrors": 50,
 }
@@ -178,11 +179,6 @@ def _panel(sheet, points, outside, color, density=12, axis=None, bleed=.035, mar
     sheet.cubes[-1] = cube._replace(center=plates.sub(cube.center, plates.mul(cube.basis[2], .006)))
 
 
-def _diffuse(normal):
-    x,y,z = normal
-    return .6*x*x + (.5 if y > 0 else 1)*y*y + .8*z*z
-
-
 def _paint_factor(point, normal):
     height = kit.clamp((point[1]-17)/4)
     light = kit.clamp(.36*height + .45*(.5+.5*normal[1]) + .19*math.exp(-(point[0]/1.4)**2))
@@ -190,10 +186,10 @@ def _paint_factor(point, normal):
 
 
 def _paint(point, normal, face=None):
-    shade = _paint_factor(point,normal)
+    factor = _paint_factor(point,normal)
     if face is not None:
-        shade = max(atlas.PAINT_EDGE_FACTOR, min(1, shade*_diffuse(normal)/_diffuse(face)))
-    return tuple(round(c*shade) for c in atlas.PAINT_IVORY)
+        factor = max(atlas.PAINT_EDGE_FACTOR, min(1, factor*shade(normal)/shade(face)))
+    return tuple(round(c*factor) for c in atlas.PAINT_IVORY)
 
 
 def _shell(sheet, rings, color, density=12, longitudinal=False):
@@ -238,12 +234,12 @@ def _paint_casting(groups, panels):
     light = {}
     for point,neighbors in normals.items():
         smooth = plates.norm(_center(neighbors))
-        target = _diffuse(smooth)*_paint_factor(point,smooth)
-        levels = [_diffuse(n) for n in neighbors]
+        target = shade(smooth)*_paint_factor(point,smooth)
+        levels = [shade(n) for n in neighbors]
         low,high = max(levels)*atlas.PAINT_EDGE_FACTOR,min(levels)
         light[point] = max(low,min(high,target)) if low<=high else (low+high)/2
     for assembly,poly,normal in faces:
-        diffuse = _diffuse(normal)
+        diffuse = shade(normal)
         shades = [max(atlas.PAINT_EDGE_FACTOR,min(1,light[v]/diffuse)) for v in poly]
         def color(p):
             offsets = [plates.sub(v,p) for v in poly]
@@ -292,7 +288,7 @@ def _casting(groups):
                 # over the rider-facing edge of the casting.
                 weight = kit.clamp((1.2-abs(x))/.55)
                 if i == 2:
-                    z += .10*weight
+                    z += .23*weight
                 if i == 3:
                     z += .38*weight
                     y += .18*weight
@@ -399,8 +395,9 @@ def _rim(sheet, origin, horizontal, vertical, radius, opening, depth, sides=20, 
         _panel(sheet,points,normal,metal,density,axis=plates.sub(points[1],points[0]),bleed=.04)
         cube = sheet.cubes[-1]
         sidewall = "up" if plates.dot(cube.basis[1],radial)>0 else "down"
+        # Stagger the miter bleed beyond pack rounding so adjacent chrome faces cannot tie.
         sheet.cubes[-1] = cube._replace(group=sidewall,size=(*cube.size[:2],depth),
-            center=plates.sub(cube.center,plates.mul(normal,(depth-cube.size[2])/2)))
+            center=plates.sub(cube.center,plates.mul(normal,(depth-cube.size[2])/2 + .004*(i%2))))
 
 
 def _lamp(groups):
@@ -429,7 +426,7 @@ def _meter(groups):
     up = (0,c,s)
     along = (0,s,-c)
     top = plates.add(center,plates.mul(up,.085))
-    _rim(groups["head_meter",M.CHROME],top,(1,0,0),along,.59,.42,.10,18,16)
+    _rim(groups["head_meter",M.CHROME],top,(1,0,0),along,.59,.42,.16,18,16)
     face = plates.add(top,plates.mul(up,.004))
     def dial_color(x,v):
         # Average the artwork over a texel to retain the circular bezel and
@@ -457,11 +454,9 @@ def _controls(groups,side):
         shade = .90+.10*n[1]
         return tuple(round(c*shade) for c in dims.HEAD_GRIP_RGB)
     _shell(grip,rings,leather,18,True)
-    cap = plates.add(_center(rings[-1]),(side*.025,0,0))
-    for i,a in enumerate(rings[-1]):
-        b = rings[-1][i-1]
-        _panel(grip,[cap,a,b],(side,0,0),lambda p: dims.HEAD_GRIP_RGB,18,
-               axis=plates.sub(b,a),bleed=.035)
+    # A side along the tile axis keeps the single plate's outline from stair-stepping.
+    _panel(grip,rings[-1],(side,0,0),lambda p: dims.HEAD_GRIP_RGB,22,
+           axis=plates.sub(rings[-1][1],rings[-1][0]),bleed=0)
     x,y,z,r = CONTROL_RINGS[-1]
     shoulder = [(side*x,y+r*math.cos(a),z+r*math.sin(a)) for a in _angles(8)]
     _panel(chrome,shoulder,(side,0,0),lambda p: (172,185,192),axis=(0,1,0))
@@ -491,9 +486,9 @@ def _mirror(groups,side):
         return _back_pixel(64*(1+x),64*(1+v))
     def glass(x,v):
         return (21,22,23)
-    for depth,vertical,color in ((-.18,-1,back),(.13,1,glass)):
-        origin = plates.add(center,plates.mul(normal,depth))
-        _disc(chrome,origin,horizontal,(0,vertical,0),.91,color,22,20)
+    _disc(chrome,plates.sub(center,plates.mul(normal,.18)),horizontal,(0,-1,0),.91,back,22,20)
+    _disc(groups["head_mirrors",M.LENS],plates.add(center,plates.mul(normal,.13)),
+          horizontal,(0,1,0),.91,glass,12,20)
 
 
 @cache
