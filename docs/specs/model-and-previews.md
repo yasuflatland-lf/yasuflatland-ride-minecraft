@@ -237,13 +237,17 @@ panels; alpha-cut profiles and world-position paint shading keep the casting
 smooth. Small atlas regions carry the silver reflector, text-free dial, dark
 mirror glass, and chrome mirror backs.
 
-The whole-vehicle budget is the sum of `AREA_CUBE_ALLOCATION` in
-`tools/scooter_dims.py`; generation enforces each allocation and the
-6,000-cube ceiling. The current allocations total 3,700 cubes; the generated model
-has 3,666 cubes, including 32 glow cubes. The kind's entity and driving rules are in [Scooter](scooter.md).
+Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
+counts. The generator enforces each allocation, unique assembly names and the
+6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
+4,667 cubes, and the source model has 4,636 cubes, including 32 glow cubes.
+The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
+4,785 cubes across the fixed, paint and lit geometries. Lower the ratchet as
+the count falls toward the 2,000-cube target. Raising it requires owner approval.
+The kind's entity and driving rules are in [Scooter](scooter.md).
 
-`tools/scooter_shield.py` contributes 582 cubes: 284 on `body` and 298 on `steer`,
-within a 585-cube allocation. The crowned shield, shoulder, side plates, chrome
+`tools/scooter_shield.py` contributes 580 cubes: 282 on `body` and 298 on `steer`,
+within a 582-cube allocation. The crowned shield, shoulder, side plates, chrome
 outline, flaring spine and 0.8-scale horn stay on `body`;
 the valanced front fender, curled lips, two bolts and crown shadow stay on `steer`.
 Broad panels use shaded alpha-cut masks, with twisted patches split at their
@@ -272,7 +276,9 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   `tests/tools/scooterPaintRegions.test.ts` verifies pass ownership and recoloured face samples.
   `tests/packs/scooterModel.test.ts` pins the bone contract, assembly membership,
   whitewall circularity and tyre clearance, atlas bounds, and per-area budgets
-  against the generated model and Python builders. `pnpm model:check` checks
+  against the generated model and Python builders.
+  `tests/packs/scooterBudget.test.ts` pins the exact shipped cube count.
+  `pnpm model:check` checks
   `docs/images/scooter-side.png` and `scooter-front-left.png` freshness.
   `tests/tools/scooterRear.test.ts` projects the generated plate face corners through its
   rotation and checks every rear-view texel against the expected upright lettering.
@@ -623,7 +629,7 @@ interleaved cubes. No ownership field enters a cube.
 - Rule: Both wheels retain white tyre walls, beige discs and chrome dishes. Four raised chrome hex nuts sit at 90-degree intervals with a 45-degree phase on a 0.82 px bolt circle on each exposed negative-x face, opposite the fork and spring. Each 0.32 px-deep nut rises over a wider dark round washer and has a dark hexagonal bevel border around its light face. Each raised part uses one cutout face, avoiding crossed reflection bands. The centre has a 0.55 px-radius round boss, a 0.43 px-radius washer step and a 0.30 px-radius hex nut. Six 0.19 px-radius dark slotted screw heads sit on a distinct painted outer rim ring. Revolved skins form the exposed dish's raised inner hub, recessed step and rolled outer lip, plus a wider polished bead beside a dark line; new relief stays on the negative-x face clear of the fixed suspension. The tyre is a smooth 64-segment carcass with no tread pattern or grooves; its trapezoidal section has a flat, solid-black crown reaching the 4.3 px rolling radius, and its inner side, hidden behind the whitewall disc, has no cubes. Rear radial and hardware dimensions scale by 0.96. No bones, paint regions or material types are added, and roll and fold retain their clearance. Each running wheel assembly contains 777 cubes; their wheel bones contain 780 including the discs and hub plates. The running allocation and usage are both 1,695; total allocation is 4,667 under the 6,000 ceiling. The geometry size guard remains twice the main baseline. Hub hardware stays within a 1.5 px radial envelope and |x| below 1.95 in the generator frame.
 - Agreement: Proposed
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Wheels."
-- Implementation: `tools/scooter_running.py` (`_wheel`, `_wheel_pixel`), `tools/scooter_dims.py` (`AREA_CUBE_ALLOCATION`).
+- Implementation: `tools/scooter_running.py` (`_wheel`, `_wheel_pixel`, `ALLOCATION`).
 - Verification: `tests/tools/scooterWheelDetail.test.ts`; `tests/packs/scooterModel.test.ts`; `tests/tools/scooterStrutFront.test.ts`; `tests/tools/scooterStrutRear.test.ts`; `tests/packs/scooterClient.test.ts`. `pnpm model:check` checks generated previews. Device appearance remains unverified.
 
 ### Scooter flight geometry and generated animations
@@ -631,7 +637,7 @@ interleaved cubes. No ownership field enters a cube.
 - Applies to: The scooter generator and Resource Pack client entity.
 - Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. Only the wheel and hub bones drop and fold; the fender, fork and suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. Turned cube corners require a drop strictly greater than 3.216401 px to clear the lowest fixed corner at y 2.666652 px, excluding the stand. The stand rotates +85 degrees about its real hinge bar at (0, 3.735, 1.045), lifting both feet above y 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each disc has 16 squares rotated about x, corner radius 4.3 px and depth 0.5 px, separated from the wheel's game +x outer face by 0.1 px. Its `hover_front` or `hover_rear` locator is centred on the outer face, which faces down after folding. The solid (80, 170, 255) glow region participates in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
 
-  The client uses `entity_alphatest` for the alpha-cut body and steering plates and the shared 16-paint variant order. The form controller has only ground, deploy, hover and retract states, with the SUV's engine and hover sound gates and no submarine mode. The independent stand controller blends between the resting stand and `stand_up` over 0.3 seconds. The base render pass hides glow discs and lit lamps; the gear-gated emissive glow overlay draws only `glow_*`, followed by the headlights-gated lamp overlay. Hover particles use both disc locators; there is no exhaust particle binding. A single `exhaust` locator sits on `body`, which carries the engine muffler and outlet, outside all wheel fold and strut ancestry. `scooter_engine.OUTLET_END` uses `OUTLET_CENTER` for x/y and `max(OUTLET_Z)` for the rear end; the generator applies the same x mirror as for `hover_*`, producing (2.65, 4.18, 11.15) in model pixels. The locator adds no cubes: usage remains 5,586, allocation 5,617 and the ceiling 6,000. Exhaust animations and particles are added in #1950; this locator change leaves the Resource Pack version bump to that issue. The server entity remains a later issue.
+  The client uses `entity_alphatest` for the alpha-cut body and steering plates and the shared 16-paint variant order. The form controller has only ground, deploy, hover and retract states, with the SUV's engine and hover sound gates and no submarine mode. The independent stand controller blends between the resting stand and `stand_up` over 0.3 seconds. The base render pass hides glow discs and lit lamps; the gear-gated emissive glow overlay draws only `glow_*`, followed by the headlights-gated lamp overlay. Hover particles use both disc locators; there is no exhaust particle binding. A single `exhaust` locator sits on `body`, which carries the engine muffler and outlet, outside all wheel fold and strut ancestry. `scooter_engine.OUTLET_END` uses `OUTLET_CENTER` for x/y and `max(OUTLET_Z)` for the rear end; the generator applies the same x mirror as for `hover_*`, producing (2.65, 4.18, 11.15) in model pixels. The locator adds no cubes. Exhaust animations and particles are added in #1950; this locator change leaves the Resource Pack version bump to that issue. The server entity remains a later issue.
 
 - Agreement: Proposed
 - Basis: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md), [0197](../adr/0197-emit-camper-hover-particles-below-the-discs.md); scooter generator requirements (#1762).

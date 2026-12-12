@@ -12,6 +12,9 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 tilt = load_tool("cube_tilt")
 
+ALLOCATION: int = 35
+ASSEMBLIES: dict[str, int] = {}
+
 
 def build():
     wheels = load_tool("scooter_running").build()

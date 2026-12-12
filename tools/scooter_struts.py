@@ -9,6 +9,8 @@ from tool_loader import load_tool
 kit = load_tool("scooter_kit")
 
 AREA = "struts"
+ALLOCATION: int = 10
+ASSEMBLIES: dict[str, int] = {}
 
 
 def _front(result):

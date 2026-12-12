@@ -37,6 +37,7 @@ result=k.AreaCubes()
 s._rear(result)
 anims={k.split('.')[-1]: v for k, v in load_tool('scooter_anim').build()['animations'].items()}
 keys=anims['wheels_deploy']['bones'][d.STRUT_BONES['rear']]['position']
+budget=sum(load_tool('scooter_'+name).ALLOCATION for name in load_tool('gen_scooter').AREA_ORDER)
 print(json.dumps(dict(
     collar=[dict(origin=c['origin'], size=c['size']) for c in result.get('body', [])],
     rodCount=len(result.get(d.STRUT_BONES['rear'], [])),
@@ -46,7 +47,7 @@ print(json.dumps(dict(
     deployScale=anims['wheels_deploy']['bones'][d.REAR_STEM_BONE]['scale'],
     axleY=d.AXLE_Y, axleZ=d.REAR_AXLE_Z, drop=-min(v[1] for v in keys.values()),
     tyreRadius=d.TYRE_RADIUS, tyreHalfWidth=d.TYRE_HALF_WIDTH,
-    wheelScale=load_tool('scooter_running').REAR_WHEEL_SCALE, budget=d.CUBE_BUDGET)))
+    wheelScale=load_tool('scooter_running').REAR_WHEEL_SCALE, budget=budget)))
 `,
     ],
     { encoding: "utf8" },
