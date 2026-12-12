@@ -148,11 +148,12 @@ vehicle_reads = {
 }
 manifest_reads = {p for p in old_reads if p.endswith('/manifest.json')}
 vehicle_paths = {'packs/yasu_ride_rp/' + p for paths in vehicle_reads.values() for p in paths}
-assert {p for e in entries for p in e['reads']} == set(old_reads) | vehicle_paths
+extra_reads = {'scooter': {'tools/dye_palette.py'}}
+assert {p for e in entries for p in e['reads']} == set(old_reads) | vehicle_paths | extra_reads['scooter']
 for entry, scene in zip(entries, scenes):
     expected = ({'packs/yasu_ride_rp/' + p for p in vehicle_reads[scene]} | manifest_reads
                 if scene != 'gear' else set(old_reads) - vehicle_paths)
-    assert set(entry['reads']) == expected, scene
+    assert set(entry['reads']) == expected | extra_reads.get(scene, set()), scene
     assert entry['args'][-2:] == ['--scene', scene]
     assert entry['tracked'] and entry['afterGenerators']
     assert entry['after'] == entries[0]['after']
