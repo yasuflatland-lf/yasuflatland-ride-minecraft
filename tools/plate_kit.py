@@ -117,7 +117,8 @@ class Kit:
         for a, b in zip(pts, pts[1:]):
             self.bar(a, b, w, w, color)
 
-    def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12, axis=None, margin=None, min_extent=0):
+    def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12, axis=None, margin=None, min_extent=0,
+             density_limit=None):
         edges = [(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)]
         n = (0, 0, 0)
         for p, q in edges:
@@ -140,6 +141,9 @@ class Kit:
         u0, u1, v0, v1 = u0-pu, u1+pu, v0-pv, v1+pv
         w, h = u1 - u0, v1 - v0
         tw, th = max(2, math.ceil(w * res)), max(2, math.ceil(h * res))
+        if density_limit is not None:
+            tw = min(tw, max(1, math.floor(w * density_limit)))
+            th = min(th, max(1, math.floor(h * density_limit)))
         rgba = bytearray(tw * th * 4)
         outline = list(zip(poly, poly[1:] + poly[:1]))
         for j in range(th):
