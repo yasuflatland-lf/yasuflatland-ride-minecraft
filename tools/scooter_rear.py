@@ -216,6 +216,9 @@ def _wall_z(y):
     return a[1] + (y - a[0]) * (b[1] - a[1]) / (b[0] - a[0])
 
 
+_lamp_panel_names: set[str] = set()
+
+
 def _lamp_panel(a0, a1, b0, b1, thick, faces, inside, panel_name):
     u = [(a1[i] - a0[i] + b1[i] - b0[i]) / 2 for i in range(3)]
     v = [(b0[i] - a0[i] + b1[i] - a1[i]) / 2 for i in range(3)]
@@ -249,6 +252,9 @@ def _lamp_panel(a0, a1, b0, b1, thick, faces, inside, panel_name):
                 return atlas.CLEAR
             return source.pixel(u*source.width//width, v*source.height//height)
         atlas.register(panel_name, width, height, source.material, pixel)
+        _lamp_panel_names.add(panel_name)
+    elif panel_name not in _lamp_panel_names:
+        raise ValueError(f"Rear lamp panel {panel_name} is already registered by another owner")
     cube["uv"]["south"] = atlas.face(panel_name)
     return cube
 
