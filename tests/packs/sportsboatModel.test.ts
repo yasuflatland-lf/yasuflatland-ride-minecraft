@@ -250,11 +250,12 @@ describe("sports boat model", () => {
 import json, sys
 sys.path.insert(0, "tools")
 from sportsboat_model import build_cubes
-from sportsboat_export import GROUPS, _convert
+from plate_export import convert
+from sportsboat_export import FRAME, GROUPS
 from cube_tilt import axis_count
 members = {name: [] for name in GROUPS}
 for cube in build_cubes():
-    shape, _ = _convert(cube)
+    shape, _ = convert(cube, FRAME)
     if axis_count(shape) > 1:
         members[cube.group].append(shape)
 print(json.dumps(members))
