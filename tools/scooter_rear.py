@@ -116,7 +116,8 @@ def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED,
         model.cubes[i] = cube._replace(center=center, tex=tile)
 
 
-def _band(model, front, back, center, pixel, density, **options):
+def _band(model, front, back, pixel, density, **options):
+    center = kit._centroid(front+back)
     for i in range(len(front)):
         j = (i+1) % len(front)
         points = [front[i], front[j], back[j], back[i]]
@@ -252,10 +253,10 @@ def _lamp():
     front, start, shoulder, rim = [ring(*row) for row in LAMP_HOUSING]
     wall = _tail_wall()
     contact = [(x, y, plates.lerp(wall, y)-LAMP_EMBED) for x, y, _ in front]
-    _band(housing, contact, front, kit._centroid(contact+front), chrome, HIDDEN_DENSITY)
-    _band(housing, front, start, kit._centroid(front+start), lambda _: (145, 155, 158), 8, bleed=.02)
-    _band(housing, start, shoulder, kit._centroid(start+shoulder), ribbed, LAMP_DENSITY, bleed=.02)
-    _band(housing, shoulder, rim, kit._centroid(shoulder+rim), chrome, LAMP_DENSITY, bleed=.02)
+    _band(housing, contact, front, chrome, HIDDEN_DENSITY)
+    _band(housing, front, start, lambda _: (145, 155, 158), 8, bleed=.02)
+    _band(housing, start, shoulder, ribbed, LAMP_DENSITY, bleed=.02)
+    _band(housing, shoulder, rim, chrome, LAMP_DENSITY, bleed=.02)
 
     def glass(p):
         y = local_y(p)
@@ -294,9 +295,9 @@ def _lamp():
     # Its straight faces are opaque rectangles, so they can glow in their entirety.
     nose, first, last, cap = (hood_ring(z, scale) for z, scale in
                               ((-.14, .79), (.01, 1), (.58, 1), (.65, .94)))
-    _band(dome, nose, first, kit._centroid(nose+first), amber, LAMP_DENSITY, bleed=.018, margin=0)
-    _band(dome_lens, first, last, kit._centroid(first+last), amber, LAMP_DENSITY, bleed=0)
-    _band(dome, last, cap, kit._centroid(last+cap), amber, LAMP_DENSITY, bleed=.018, margin=0)
+    _band(dome, nose, first, amber, LAMP_DENSITY, bleed=.018, margin=0)
+    _band(dome_lens, first, last, amber, LAMP_DENSITY, bleed=0)
+    _band(dome, last, cap, amber, LAMP_DENSITY, bleed=.018, margin=0)
     _panel(dome, cap, rearward, amber, LAMP_DENSITY, axis=(1, 0, 0), bleed=.018, margin=0)
     _panel(dome, nose, plates.mul(rearward, -1), amber, 8, axis=(1, 0, 0), bleed=.018, margin=0)
     for bottom, top, half in ((.73, 1.105, .378), (1.105, 1.22, .277), (1.22, 1.32, .18)):
