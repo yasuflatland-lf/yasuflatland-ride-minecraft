@@ -34,6 +34,24 @@ for name, cubes in area.items():
 `);
 }, 90_000);
 
+it("winds each rear shell plate toward its outside face", async () => {
+  await runWithScooterBuild(`${rear}
+from unittest.mock import patch
+panel = r._panel
+def check(model, points, outside, *args, **options):
+    start = len(model.cubes)
+    panel(model, points, outside, *args, **options)
+    for cube in model.cubes[start:]:
+        assert r.plates.dot(cube.basis[2], outside) > 0, (points, cube.basis[2], outside)
+with patch.object(r, "_panel", check):
+    r._seat()
+    r._lamp()
+    # A cap may start with three points on a straight outline.
+    r._panel(r.plates.Kit(), [(0,0,0), (1,0,0), (2,0,0), (2,1,0), (0,1,0)],
+             (0,0,-1), lambda _: r.atlas.LEATHER, r.SEAT_DENSITY)
+`);
+}, 90_000);
+
 it("preserves the rider contact heights and closes the saddle over the stem", async () => {
   await runWithScooterBuild(`${rear}
 import math

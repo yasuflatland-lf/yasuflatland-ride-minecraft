@@ -12,31 +12,30 @@ plate_export = load_tool("plate_export")
 scooter_atlas = load_tool("scooter_atlas")
 scooter_kit = load_tool("scooter_kit")
 cube_tilt = load_tool("cube_tilt")
+texture_io = load_tool("texture_io")
 
 _panel_regions = {}
 
 
-def _region(prefix, material, tile):
-    panels = _panel_regions.setdefault(prefix, {})
+def _region(prefix, material, tile, owner):
+    panels = _panel_regions.setdefault((owner, prefix), {})
     key = (material, tile)
-    if key not in panels:
-        index = len(panels)
+    if key in panels:
+        return panels[key]
+    index = len(panels)
+    name = f"{prefix}_panel_{index}"
+    while name in scooter_atlas.REGISTRY._regions:
+        if owner is not None:
+            raise ValueError(f"Panel {name} is already registered by another owner")
+        index += 1
         name = f"{prefix}_panel_{index}"
-        while name in scooter_atlas.REGISTRY._regions:
-            index += 1
-            name = f"{prefix}_panel_{index}"
-
-        def pixel(u, v):
-            start = 4 * (v * tile.w + u)
-            return tuple(tile.rgba[start:start + 4])
-
-        scooter_atlas.register(name, tile.w, tile.h, material, pixel)
-        panels[key] = name
-    return panels[key]
+    scooter_atlas.register(name, tile.w, tile.h, material, texture_io.texel_reader(tile.w, tile.rgba))
+    panels[key] = name
+    return name
 
 
 def add_plates(area: scooter_kit.AreaCubes, bone: str, cubes: Sequence[plate_kit.Cube],
-               material: scooter_atlas.Material, assembly: str | None, region_prefix: str) -> int:
+               material: scooter_atlas.Material, assembly: str | None, region_prefix: str, *, owner: str | None = None) -> int:
     prepared = []
     for source in cubes:
         shape, mirrored = plate_export.convert(source, (1, 1, 1))
@@ -48,7 +47,7 @@ def add_plates(area: scooter_kit.AreaCubes, bone: str, cubes: Sequence[plate_kit
         prepared.append((shape, tile, source.tex is not None))
 
     for shape, tile, plate in prepared:
-        name = _region(region_prefix, material, tile)
+        name = _region(region_prefix, material, tile, owner)
         faces = {}
         for side, rect in plate_export.face_rects(tile, plate).items():
             u, w = rect.u, rect.w

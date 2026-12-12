@@ -112,6 +112,7 @@
         "tools/scooter_running.py",
         "tools/scooter_struts.py",
         "tools/scooter_body.py",
+        "tools/render_preview.py",
         "tools/scooter_rear.py",
         "tools/scooter_engine.py",
         "tools/scooter_head.py",

@@ -8,6 +8,7 @@ const run = async (script: string) =>
   JSON.parse(
     await python.run(`import json, math, sys
 sys.path.insert(0, "tools")
+from unittest.mock import patch
 import plate_kit
 from tool_loader import load_tool
 adapter = load_tool("scooter_plates")
@@ -42,12 +43,13 @@ print(json.dumps(dict(error=error, count=count, member=area.assemblies["shell"][
 it("reuses identical lens tiles across calls and numbers distinct tiles per prefix", async () => {
   const result = await run(`flat((20,40,60))
 flat((60,40,20))
-add([kit.cubes[0]], "lens_head", material=atlas.Material.LENS)
-count = add(kit.cubes, "lens_head", material=atlas.Material.LENS)
-names = [cube["uv"]["north"].region for cube in area["body"]]
-regions = [atlas.REGISTRY._regions[name] for name in names]
-print(json.dumps([count, names, all(atlas.is_lit_region(n) for n in names),
-                  [r.pixel(0,0) for r in regions], [r.material.value for r in regions]]))`);
+with patch.object(atlas, "REGISTRY", atlas.RegionRegistry()), patch.object(adapter, "_panel_regions", {}):
+    add([kit.cubes[0]], "lens_head", material=atlas.Material.LENS)
+    count = add(kit.cubes, "lens_head", material=atlas.Material.LENS)
+    names = [cube["uv"]["north"].region for cube in area["body"]]
+    regions = [atlas.REGISTRY._regions[name] for name in names]
+    print(json.dumps([count, names, all(atlas.is_lit_region(n) for n in names),
+                      [r.pixel(0,0) for r in regions], [r.material.value for r in regions]]))`);
   expect(result).toEqual([
     2,
     ["lens_head_panel_0", "lens_head_panel_0", "lens_head_panel_1"],
@@ -75,21 +77,14 @@ add(kit.cubes, "compound", assembly=None)`),
   ).rejects.toThrow(/ValueError: .*assembly/);
 });
 
-it("keeps the box face behind an opaque two-face plate and culls it behind a solid", async () => {
-  const result = await run(`generator = load_tool("gen_scooter")
-kit.box((0,0,0), (2,2,2), (20,40,60))
-kit.flat([(-1,-1,0), (3,-1,0), (3,3,0), (-1,3,0)], lambda p: (60,40,20), bleed=0)
-kit.box((-1,-1,-0.06), (3,3,0.06), (60,40,20))
-add(kit.cubes, "cull", assembly=None)
-box, plate, solid = area["body"]
-def retains_front(cover):
-    geometry = {"description": {}, "bones": [{"name": "body", "cubes": [box, cover]}]}
-    texture = (16, 16, bytes([255]) * (16 * 16 * 4))
-    policy = generator._cull_policy(lambda *_: [(texture, (16,16))])
-    culled = generator.face_cull.cull_buried_faces(geometry, policy)
-    return "north" in culled.geometry["bones"][0]["cubes"][0]["uv"]
-print(json.dumps([len(box["uv"]), retains_front(plate), retains_front(solid)]))`);
-  expect(result).toEqual([6, true, false]);
+it("rejects a rear lamp panel name already registered by the adapter", async () => {
+  await expect(
+    run(`rear = load_tool("scooter_rear")
+with patch.object(atlas, "REGISTRY", atlas.RegionRegistry()), patch.object(adapter, "_panel_regions", {}):
+    flat((20,40,60))
+    add(kit.cubes, "lens_tail_glow")
+    rear.build()`),
+  ).rejects.toThrow(/ValueError: .*lens_tail_glow_panel_0/);
 });
 
 const panelFixture = `
@@ -129,9 +124,8 @@ print("true")`),
   ).toBe(true);
 });
 
-it("keeps plate texels through the fixed, shared paint and lit atlases", async () => {
+it("keeps plate texels across atlas passes and culls box faces only behind solid covers", async () => {
   const passes = await run(`${panelFixture}
-from unittest.mock import patch
 generator = load_tool("gen_scooter")
 glow = load_tool("scooter_glow")
 build_glow = glow.build
@@ -141,9 +135,23 @@ def with_plates():
                                       (42, "body", atlas.Material.PAINT, "coat"),
                                       (43, "headlights", atlas.Material.LENS, "lens_head")]:
         adapter.add_plates(glows, bone, [panel(x)], material, "test_shell", prefix)
+    for x in (60, 70):
+        kit.box((x,40,0), (x+2,42,2), (20,40,60))
+        if x == 60:
+            kit.flat([(x-1,39,0), (x+3,39,0), (x+3,43,0), (x-1,43,0)], lambda p: (60,40,20), bleed=0)
+        else:
+            kit.box((x-1,39,-0.06), (x+3,43,0.06), (60,40,20))
+    adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
     return glows
-with patch.object(glow, "build", with_plates), patch.dict(glow.ASSEMBLIES, test_shell=3):
+with (patch.object(glow, "build", with_plates), patch.dict(glow.ASSEMBLIES, test_shell=3),
+      patch.object(glow, "ALLOCATION", glow.ALLOCATION + 4)):
     built = generator.build()
+body = next(b for b in built.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
+def box_faces(x):
+    box, = (c for c in body["cubes"] if c["origin"] == [-x-2,40,0])
+    return box["uv"]
+assert "north" in box_faces(60), "Plate culled the box face"
+assert "north" not in box_faces(70), "Solid cover failed to cull the box face"
 def plates(render_pass):
     found = []
     pixel = generator.texture_io.texel_reader(render_pass.layout.size[0], render_pass.pixels)

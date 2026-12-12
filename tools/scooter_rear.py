@@ -90,9 +90,12 @@ def _seat_profile():
 
 
 def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED, margin=None, thick=PLATE_SKIN, twist=.027):
-    normal = plates.cross(plates.sub(points[1], points[0]), plates.sub(points[2], points[0]))
-    if plates.dot(normal, outer) < 0:
-        points = points[::-1]
+    def outward(polygon):
+        edges = zip(polygon, [*polygon[1:], polygon[0]])
+        normal = tuple(map(sum, zip(*(plates.cross(a, b) for a, b in edges))))
+        return polygon[::-1] if plates.dot(normal, outer) < 0 else polygon
+
+    points = outward(points)
     before = len(model.cubes)
     polygons = [points]
     if len(points) == 4:
@@ -100,7 +103,7 @@ def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED,
         a, b, c, d = points
         normal = plates.norm(plates.cross(plates.sub(b, a), plates.sub(c, a)))
         if abs(plates.dot(plates.sub(d, a), normal)) > twist:
-            polygons = [[a, b, c], [a, c, d]]
+            polygons = [outward([a, b, c]), outward([a, c, d])]
     hidden = density == HIDDEN_DENSITY
     for polygon in polygons:
         model.flat(polygon, pixel, res=density, thick=thick, bleed=bleed, margin=margin, axis=axis,
@@ -394,7 +397,7 @@ def _surfaces():
 def build() -> kit.AreaCubes:
     result = kit.AreaCubes()
     for bone, model, material, assembly, prefix in _surfaces():
-        adapter.add_plates(result, bone, model.cubes, material, assembly, prefix)
+        adapter.add_plates(result, bone, model.cubes, material, assembly, prefix, owner="rear")
         for source, cube in zip(model.cubes, result[bone][-len(model.cubes):], strict=True):
             # The shell plates face outward and the sign has a chrome backing.
             if source.tex is not None:
