@@ -208,8 +208,9 @@ describe("scooter client references", () => {
     const slots: string[] =
       renders[`${renderId}.paint`].arrays.textures["Array.paints"];
     expect(slots).toHaveLength(PAINTS.length);
+    const paintRender = paintRenderOf("scooter");
     for (const paint of PAINTS) {
-      expect(paintRenderOf("scooter").textureOf(paint)).toBe(
+      expect(paintRender.textureOf(paint)).toBe(
         `textures/entity/yasu_ride/scooter_paint${paint === "khaki" || paint === "white" ? "" : `_${paint}`}`,
       );
     }
