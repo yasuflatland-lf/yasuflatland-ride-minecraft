@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -123,13 +124,30 @@ for job, pixels in zip(jobs, preview.rasterize_all(jobs, workers=len(jobs)), str
 """, Path(__file__).resolve().parent, tree / RP_PATH, out)
 
 
-def _remove_generated_textures(root: Path) -> None:
+def _generate(tree: Path) -> None:
+    subprocess.run(["python3", "-I", tree / "tools/gen_scooter.py", tree / RP_PATH],
+                   cwd=tree, check=True)
+
+
+def _generate_current(root: Path) -> None:
     paths = subprocess.check_output(
         ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--",
          f":(glob){RP_PATH / TEXTURE_PATH / TEXTURE_GLOB}"], cwd=root,
     )
-    for path in paths.split(b"\0")[:-1]:
-        (root / os.fsdecode(path)).unlink(missing_ok=True)
+    textures = [root / os.fsdecode(path) for path in paths.split(b"\0")[:-1]]
+    originals = {path: path.read_bytes() for path in textures}
+    try:
+        for path in originals:
+            path.unlink(missing_ok=True)
+        _generate(root)
+    except BaseException:
+        for path, data in originals.items():
+            path.write_bytes(data)
+        raise
+
+
+def _exit_on_sigterm(signum, _frame):
+    raise SystemExit(128 + signum)
 
 
 def main() -> None:
@@ -137,6 +155,7 @@ def main() -> None:
     parser.add_argument("--base", default="origin/main", metavar="REF")
     parser.add_argument("--out", type=Path, default=Path(".cache/scooter-compare"), metavar="DIR")
     args = parser.parse_args()
+    signal.signal(signal.SIGTERM, _exit_on_sigterm)
     root = Path(__file__).resolve().parent.parent
     with TemporaryDirectory(prefix="scooter-compare-") as tmp:
         scratch = Path(tmp)
@@ -144,17 +163,17 @@ def main() -> None:
         try:
             subprocess.run(["git", "worktree", "add", "--detach", "--", base, args.base],
                            cwd=root, check=True)
-            _remove_generated_textures(root)
-            for tree in (base, root):
-                subprocess.run(["python3", "-I", tree / "tools/gen_scooter.py", tree / RP_PATH],
-                               cwd=tree, check=True)
+            _generate(base)
+            _generate_current(root)
             left, right = scratch / "left", scratch / "right"
             _render(base, left)
             _render(root, right)
+            counts_path = args.out / "counts.md"
+            counts_path.unlink(missing_ok=True)
             for name in preview.SCOOTER_POSES:
                 side_by_side(left / name, right / name, args.out / name)
             base_counts, head_counts = (measure(tree / RP_PATH, tree / "tools") for tree in (base, root))
-            (args.out / "counts.md").write_text(counts_table(base_counts, head_counts), encoding="utf-8")
+            counts_path.write_text(counts_table(base_counts, head_counts), encoding="utf-8")
         finally:
             if (base / ".git").is_file():
                 subprocess.run(["git", "worktree", "remove", "--force", base], cwd=root, check=True)

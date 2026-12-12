@@ -23,6 +23,7 @@ def source_cube(record: dict | plate_kit.Cube) -> plate_kit.Cube:
                           record.get("color"), tex)
 
 
+# `frame` holds one sign (+1 or -1) per axis.
 def convert(source: plate_kit.Cube, frame: tuple[int, int, int]) -> tuple[dict, bool]:
     x, y, z = source.basis
     # A left-handed basis cannot be a rotation, so flip its first axis and mirror the plate texture in tile.
@@ -36,6 +37,9 @@ def convert(source: plate_kit.Cube, frame: tuple[int, int, int]) -> tuple[dict, 
     return shape, mirrored
 
 
+# The tile is oriented for a convert frame with x = -1 and y = +1 (z may be either). A caller with x = +1
+# must reverse the north and south U itself: mirroring the converted model later does not fix the art,
+# because that reflects the art together with the geometry.
 def tile(source: plate_kit.Cube, mirrored: bool) -> plate_kit.Tex:
     if source.tex is None:
         return plate_kit.Tex(4, 4, bytes((*source.color, 255)[:4]) * 16)

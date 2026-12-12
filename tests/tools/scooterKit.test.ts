@@ -123,6 +123,17 @@ assert bones[0]['locators']['seat']==[-2,3,4]
     );
   });
 
+  it("mirrors a lone east or west face onto the opposite side", async () => {
+    await python.run(`${setup}
+for side, other in (("east", "west"), ("west", "east")):
+    face = a.face("chrome", 1, 2, 3, 4)
+    cube = k.box([1,2,3], [3,5,7], {side: face})
+    k.mirror_to_game([dict(pivot=[0,0,0], cubes=[cube])])
+    assert list(cube["uv"]) == [other]
+    assert cube["uv"][other] == {"uv": [4,2], "uv_size": [-3,4]}
+`);
+  });
+
   it("flips U on the four side faces and leaves the up and down faces alone", async () => {
     await fc.assert(
       fc.asyncProperty(
