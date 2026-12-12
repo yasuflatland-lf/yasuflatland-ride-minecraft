@@ -249,8 +249,8 @@ assert faces[0]["uv_size"] == faces[1]["uv_size"]
 it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
-  expect([fixed.width, fixed.height]).toEqual([1022, 910]);
-  expect(paint.width * paint.height).toBeLessThan(1168 * 1992);
+  expect([fixed.width, fixed.height]).toEqual([1408, 661]);
+  expect([paint.width, paint.height]).toEqual([1551, 199]);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
   expect(after).toBeLessThan(before * 0.85);
@@ -259,11 +259,9 @@ it("reduces decoded colour storage with a separate, shared paint atlas", () => {
 it("stores mirrored panel tiles once inside the scooter sheets", async () => {
   const sheets = JSON.parse(
     await python.run(`${setup}
-s=load_tool("scooter_shield")
 h=load_tool("scooter_head")
 e=load_tool("scooter_engine")
 shares={}
-shares["shield_panels"]=s._prepared()[4]
 shares["head_panels"]=h._panel_sheet()[1]
 for name,*_ in e._surfaces():
     shares[name]=e._surface_masks(name)[1]
@@ -272,7 +270,6 @@ print(json.dumps({name:[len(values),len({v.slot for v in values})] for name,valu
   );
   // [tiles, stored tiles] per sheet; left-right pairs dominate the savings.
   expect(sheets).toEqual({
-    shield_panels: [510, 362],
     head_panels: [276, 135],
     engine_cast_patch: [42, 33],
     engine_fan_patch: [32, 8],
