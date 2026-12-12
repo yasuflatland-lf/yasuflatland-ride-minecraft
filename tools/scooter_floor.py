@@ -6,6 +6,11 @@ D = load_tool("scooter_dims")
 kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 AREA = "floor"
+ALLOCATION: int = 125
+ASSEMBLIES: dict[str, int] = {
+    # Includes the deck and roll skins built by scooter_body.
+    "body_floor": 164,
+}
 BONE = "body"
 
 FLOOR_EDGE = ((4.3,4.4322,-4.0338),(4.02,4.48,-3.5),(4.08,4.56,-2.5),

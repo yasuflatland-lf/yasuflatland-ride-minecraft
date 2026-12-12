@@ -11,6 +11,12 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 tilt = load_tool("cube_tilt")
 AREA = "body"
+ALLOCATION: int = 1005
+ASSEMBLIES: dict[str, int] = {
+    "body_cowl": 594,
+    "body_tail": 216,
+    "body_frame": 148,
+}
 
 # Side-photo control points from the frozen scooter spike, before perspective correction.
 COWL_OUTLINE = ((48,415),(65,392),(80,367),(100,344),(125,324),(150,310),

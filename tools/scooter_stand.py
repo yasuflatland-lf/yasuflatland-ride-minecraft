@@ -11,6 +11,10 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 
 AREA = "stand"
+ALLOCATION: int = 15
+ASSEMBLIES: dict[str, int] = {
+    "running_stand": 2,
+}
 BONE = "stand"
 
 STAND_FLOOR_Y = 5.29
