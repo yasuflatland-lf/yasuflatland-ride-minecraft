@@ -80,8 +80,9 @@ from pathlib import Path
 rp = Path('packs/yasu_ride_rp')
 preview = load_tool('render_preview')
 built = load_tool('gen_scooter').build()
-_, plain = preview.load_scooter_model(rp, built, None)
-_, tinted = preview.load_scooter_model(rp, built, palette.dye('blue'))
+blue = palette.dye('blue')
+_, plain = preview.load_scooter_model(rp, built)
+_, tinted = preview.load_scooter_model(rp, built, blue)
 fixed = preview.read_png(rp / preview.SCOOTER_TEXTURE)
 paint = preview.read_png(rp / preview.SCOOTER_PAINT_TEXTURE)
 h = len(fixed)
@@ -89,8 +90,7 @@ assert all(row[:len(source)] == source for row, source in zip(plain[:h], fixed))
 assert all(row[:len(source)] == source for row, source in zip(plain[h:], paint))
 assert tinted[:h] == plain[:h]
 for actual, source in zip(tinted[h:], paint):
-    assert actual[:len(source)] == [(*palette.tint(pixel[:3], palette.dye('blue')), pixel[3]) for pixel in source]
+    assert actual[:len(source)] == [(*palette.tint(pixel[:3], blue), pixel[3]) for pixel in source]
 `,
-    "",
   );
 }, 120_000);
