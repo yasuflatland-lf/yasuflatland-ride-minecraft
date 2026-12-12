@@ -44,6 +44,7 @@
         "packs/yasu_ride_rp/entity/yasu_ride/player.ce.json",
         "tools/sportsboat_*.py",
         "tools/plate_kit.py",
+        "tools/plate_export.py",
         "tools/monitor_screens.json"
       ]
     },
@@ -106,6 +107,8 @@
         "tests/packs/fixtures/face-cull/yasu_ride.scooter_paint.json"
       ],
       "reads": [
+        "tools/plate_export.py",
+        "tools/scooter_plates.py",
         "tools/scooter_running.py",
         "tools/scooter_struts.py",
         "tools/scooter_body.py",

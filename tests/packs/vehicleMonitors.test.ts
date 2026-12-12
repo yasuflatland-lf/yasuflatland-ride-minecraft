@@ -236,7 +236,8 @@ describe.each(monitors)(
 import json, sys
 sys.path.insert(0, "tools")
 from plate_kit import Kit
-from sportsboat_export import _convert, display_shape
+from plate_export import convert
+from sportsboat_export import FRAME, display_shape
 from sportsboat_helm import _display
 from sportsboat_model import DISPLAY
 kit = Kit()
@@ -244,7 +245,7 @@ _display(kit)
 print(json.dumps({
     "display": DISPLAY,
     "anchor": display_shape(DISPLAY),
-    "paintedDisplay": [_convert(cube)[0] for cube in kit.cubes],
+    "paintedDisplay": [convert(cube, FRAME)[0] for cube in kit.cubes],
 }))
 `,
             ],

@@ -121,6 +121,12 @@ class RemovalCounts(NamedTuple):
     removed_cubes: int
 
 
+def _cull_policy(textures_for_face):
+    opaque = face_cull.opaque_occluder(textures_for_face)
+    return face_cull.CullPolicy(UNCULLED_BONES,
+                                lambda bone, cube: len(cube["uv"]) == 6 and opaque(bone, cube))
+
+
 def build():
     parents = {name: parent for name, parent, _ in BONES}
     for strut in dims.STRUT_BONES.values():
@@ -198,9 +204,8 @@ def build():
          paint_layout.size)
         for color in scooter_textures.PAINTS.values()
     ]
-    cull = face_cull.cull_buried_faces(uncull, face_cull.CullPolicy(
-        UNCULLED_BONES, face_cull.opaque_occluder(
-            lambda bone, cube, side: paint_textures if is_paint(cube["uv"][side]) else fixed_textures)))
+    cull = face_cull.cull_buried_faces(uncull, _cull_policy(
+        lambda bone, cube, side: paint_textures if is_paint(cube["uv"][side]) else fixed_textures))
     geometry = cull.geometry
     lit_geometry = geometry_passes.select_faces(geometry, geometry_passes.PassSpec(
         "geometry.yasu_ride.scooter_lit",

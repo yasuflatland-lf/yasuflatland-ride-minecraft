@@ -12,7 +12,7 @@ The redesign joins a 7.56-block hull, a stepped deck and stern platform, a wrapa
 
 ## Decision
 
-Build the assemblies in `tools/sportsboat_model.py` and export them through `tools/sportsboat_export.py`. Split each plate's paintable and fixed texels before packing the atlases. Retain the alpha mask around each polygon so dye changes preserve the outline and fixed detailing. Keep the bow at model -z. A central passage connects the cockpit and bow lounge. The swim platform extends aft of the walkable floor. The tower carries the canopy and speakers. Omit the rear-view mirror.
+Build the assemblies in `tools/sportsboat_model.py` and export them through `tools/sportsboat_export.py`. Use `tools/plate_export.py` for frame conversion, texture tiling and plate face UVs. Split each plate's paintable and fixed texels before packing the atlases. Retain the alpha mask around each polygon so dye changes preserve the outline and fixed detailing. Keep the bow at model -z. A central passage connects the cockpit and bow lounge. The swim platform extends aft of the walkable floor. The tower carries the canopy and speakers. Omit the rear-view mirror.
 
 | Geometry           | Atlas                             | Contents                                                                                                                                                                                      |
 | ------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
