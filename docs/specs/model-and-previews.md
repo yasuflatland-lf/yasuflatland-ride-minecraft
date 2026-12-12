@@ -178,15 +178,18 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   through as a mirrored ghost. The scooter preview poses flip the side faces back because the
   preview renderer reads them the other way round (`flip_side_u` in `tools/render_preview.py`).
   The rear lamp uses the spike's 0.9 group scale. A ribbed chrome drum
-  projects from the black backing flanges, which have chrome edges. The red
-  main lens sits in a pale bezel. The raised amber dome is a short, bevelled
-  barrel on a chrome shoe between two chrome cage arcs. Opaque faces on
+  projects from the chrome-edged black flanges. A red band wraps the drum
+  at the rear, around the red main lens and its chrome bezel. The dome's
+  amber barrel rests on a chrome shoe that overlaps the drum and closes the
+  barrel underneath. A chrome bevel and cap close the forward end. The barrel
+  runs to a chrome rear cap with amber inserts. All glass faces on
   `tail_lights` use the `lens_tail_glow` and `lens_amber` region prefixes and
-  repeat in the lit pass. Fixed plates on `body` finish the rounded outlines.
+  repeat in the lit pass.
   The 3.0 by 3.3 plate tilts by -0.36 radians so its bottom clears the cowl.
   Its texture keeps the original `MDR` over `39` glyphs, placement and stroke
   proportions and draws the blue border and four corner fasteners. Short
   chrome lugs fasten the backed plate to the lamp above its chrome lower rail.
+  The ribbed lower housing has chrome end caps and meets the top of the plate backing.
   Lamp panels reuse their own atlas names across builds and reject names registered by another owner.
 
 The fixed bone order is `root`, `body`, `steer`, `wheel_front_fold`, `wheel_front`,
@@ -240,7 +243,7 @@ rubber treads follow the straight run, and the rail ends curve up the shield.
 
 The rear area supplies the seat, lamp housing, tail lens, and plate through
 `rear_seat`, `rear_lamp`, `rear_dome`, `rear_cage`, `rear_flange`, and
-`rear_plate`. It uses 183 of its 200 allocated source cubes, including 16 on
+`rear_plate`. It uses 196 of its 200 allocated source cubes, including 19 on
 `tail_lights` that repeat in the lit pass. Each shoulder band carries a dark seam between leather edges. Adjacent bands
 share their end vertices. The bands sample at 20 texels per model pixel and
 the surrounding seat at 14. The exposed lens and ribbed drum sample at 18,
@@ -265,9 +268,9 @@ mirror glass, and chrome mirror backs.
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-3,887 cubes, and the source model has 3,853 cubes, including 32 glow cubes.
+3,887 cubes, and the source model has 3,866 cubes, including 32 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-3,968 cubes across the fixed, paint and lit geometries. Lower the ratchet as
+3,985 cubes across the fixed, paint and lit geometries. Lower the ratchet as
 the count falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
