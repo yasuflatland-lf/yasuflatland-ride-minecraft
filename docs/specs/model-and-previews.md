@@ -268,9 +268,11 @@ lips hide the edges of the recessed covers sampled at up to 4. Fixed textures
 carry the low-contrast casting hubs, ribs and fasteners, the fan's 20 dark
 slots, the muffler bracket bolts and seam, and the header collar. The kick lever
 and both pad caps use the shared chrome gradient, and the collar samples that
-gradient into its plate texture. The tilted cylinder retains seven fins, and
-the outlet retains the exhaust locator. The engine ships 129 cubes and 241
-UV-bound faces, down from 314 and 791 on the plate-built body baseline.
+gradient into its plate texture. The seven-fin cylinder tilts forward toward
+negative z and uses chrome atlas regions for its core, head, fins, flange and
+studs. The fan rim and outlet cap use dark finishes. The outlet retains the
+exhaust locator. The engine ships 128 cubes and 234 UV-bound faces, down
+from 314 and 791 on the plate-built body baseline.
 Distinct referenced engine colour regions use 332,576 decoded bytes before
 packing, down from 1,389,716.
 
@@ -300,8 +302,8 @@ counts. The generator enforces each allocation, unique assembly names and the
 1,906-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
 The individual allocations total 1,941 cubes and allow tradeoffs within that global ceiling.
 The stand, struts and hover glow share a 45-cube allocation and use 29 source cubes.
-The three geometries ship 1,051 fixed, 854 paint and 50 lit cubes, for 1,955
-cubes and 3,639 UV-bound faces. The repeated lit cubes are 17 headlamp, 19 tail
+The three geometries ship 1,050 fixed, 854 paint and 50 lit cubes, for 1,954
+cubes and 3,632 UV-bound faces. The repeated lit cubes are 17 headlamp, 19 tail
 lamp and 14 glow cubes. Scooter textures decode to 2,648,452 bytes (2.526 MiB).
 See the measured area allocation in [ADR 0251](../adr/0251-add-the-scooter-kind.md).
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total
@@ -716,7 +718,7 @@ interleaved cubes. No ownership field enters a cube.
 ### Scooter flight geometry and generated animations
 
 - Applies to: The scooter generator and Resource Pack client entity.
-- Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. Only the wheel and hub bones drop and fold; the fender, fork and suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. Turned cube corners require a drop strictly greater than 3.034136 px to clear the lowest fixed corner at y 2.666652 px, excluding the stand. The stand rotates -62 degrees about its hinge bar at (0, 3.735, 1.045), lifting both feet above y 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each 0.5 px-thick disc is a filled 14-sided polygon made of seven overlapping plates spanning opposite edges, with a corner radius of 4.3 px. The outermost corner of each wheel stays at or inboard of the inner face of its disc. The `hover_front` and `hover_rear` locators are pinned at (2.433, 4.3, -11.8) and (2.418, 4.3, 11.8) in game coordinates, centred on the face that faces down after folding. The plates share one solid 4 by 4 texel lens region in the fixed and lit atlases. Its blue (80, 170, 255) texels participate in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
+- Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. Only the wheel and hub bones drop and fold; the fender, fork and suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. Turned cube corners require a drop strictly greater than 2.903068 px to clear the lowest fixed corner at y 2.797720 px, excluding the stand. The stand rotates -62 degrees about its hinge bar at (0, 3.735, 1.045), lifting both feet above y 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each 0.5 px-thick disc is a filled 14-sided polygon made of seven overlapping plates spanning opposite edges, with a corner radius of 4.3 px. The outermost corner of each wheel stays at or inboard of the inner face of its disc. The `hover_front` and `hover_rear` locators are pinned at (2.433, 4.3, -11.8) and (2.418, 4.3, 11.8) in game coordinates, centred on the face that faces down after folding. The plates share one solid 4 by 4 texel lens region in the fixed and lit atlases. Its blue (80, 170, 255) texels participate in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
 
   The fixed pass uses `entity_alphatest` for cutout surfaces. The paint pass uses `entity_alphatest_change_color` to tint the single shaded ivory `scooter_paint` atlas with the dye index each paint group sets in `minecraft:color`. The groups store `minecraft:variant` in the shared 16-paint order. Both passes use `entity` for the lamp bones and hide them when the headlights are on. Both hide `glow_*`. Two `entity_emissive` overlays draw the glow discs with the gear retracted and the lamps with the headlights on, respectively. The form controller has ground, deploy, hover and retract states with the SUV's engine and hover sound gates. The independent stand controller blends between the resting stand and `stand_up` over 0.3 seconds.
 

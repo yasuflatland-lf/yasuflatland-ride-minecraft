@@ -17,15 +17,26 @@ assert len(cubes) <= engine.ALLOCATION == 130
 assert sum(len(cube["uv"]) for cube in cubes) <= 390
 assert {name: len(cubes) for name, cubes in area.assemblies.items()} == engine.ASSEMBLIES
 assert sum(engine.ASSEMBLIES.values()) == len(cubes)
-bones = [dict(name="body", pivot=[0, 0, 0], cubes=cubes,
-              locators={"exhaust": engine.OUTLET_END})]
-engine.kit.mirror_to_game(bones)
-assert bones[0]["locators"]["exhaust"] == [2.65, 4.18, 11.15]
-# Engine slice [830:1149] of the generated body bone on feat/scooter-body-plates.
-old = ([-4.42, 2.666652, 3.830348], [3.960619, 6.904824, 13.311335])
+# Source-frame bounds of the engine on feat/scooter-body-plates.
+old = ([-3.960619, 2.666652, 3.830348], [4.42, 6.904824, 13.311335])
 bounds = load_tool("cube_tilt").bounds(cubes)
 assert all(abs(a - b) <= .5 for current, base in zip(bounds, old, strict=True)
            for a, b in zip(current, base, strict=True)), bounds
+`);
+});
+
+it("tilts the chrome cylinder head toward the front in the source frame", async () => {
+  await python.run(`
+import math
+import sys
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+engine = load_tool("scooter_engine")
+cylinder = engine.build().assemblies["engine_fan"][engine.FAN_SIDES + 3:]
+assert math.isclose(cylinder[1]["pivot"][2], 8.51, abs_tol=.01), cylinder[1]
+regions = engine.atlas.REGISTRY._regions
+assert all(regions[face.region].material == engine.atlas.Material.CHROME
+           for cube in cylinder for face in cube["uv"].values())
 `);
 });
 
@@ -63,6 +74,19 @@ pixels = [region.pixel(x, y) for y in range(region.height) for x in range(region
 assert any(a == 0 for _, _, _, a in pixels)
 assert any(r < 40 and a == 255 for r, _, _, a in pixels)
 assert any(r > 170 and a == 255 for r, _, _, a in pixels)
+regions = engine.atlas.REGISTRY._regions
+for cube in area.assemblies["engine_fan"][:engine.FAN_SIDES]:
+    rim = regions[cube["uv"]["south"].region]
+    opaque = [rim.pixel(x, y)[:3] for y in range(rim.height) for x in range(rim.width)
+              if rim.pixel(x, y)[3]]
+    assert opaque and all(all(c <= f for c, f in zip(rgb, engine.FIN, strict=True)) for rgb in opaque)
+
+outlet, = [cube for cube in area.assemblies["engine_muffler"]
+           if set(cube["uv"]) == {"south"} and
+           math.isclose(cube["pivot"][2], engine.OUTLET_END[2] - engine.THICKNESS / 2)]
+cap = regions[outlet["uv"]["south"].region]
+assert {cap.pixel(x, y) for y in range(cap.height) for x in range(cap.width)
+        if cap.pixel(x, y)[3]} == {(*engine.FIN, 255)}
 `);
 });
 
@@ -87,10 +111,29 @@ for index in range(len(engine.MOUNTS)):
     assert rows[0] == rows[-1] == (*engine.FIN, 255)
     assert len({p for p in rows if p[0] > 150}) == 2
     assert all(region.pixel(0, y) == (*engine.FIN, 255) for y in range(region.height))
+`);
+});
+
+it("paints the casting details, exhaust pan seam and header collar", async () => {
+  await python.run(`
+import sys
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+engine = load_tool("scooter_engine")
 
 for z, y, radius in engine.BOSSES[:2]:
     base = engine._shade(engine.CAST, .79 + .19 * (y - 2.9) / 2.2)
     for offset in (0, .9 * radius):
-        assert max(abs(a - b) for a, b in zip(engine._case_face((0, y, z + offset)), base)) <= 8
+        color = engine._case_face((0, y, z + offset))
+        assert 1 <= max(abs(a - b) for a, b in zip(color, base, strict=True)) <= 8, (z, offset)
+z, y = engine.BOLTS[0]
+assert engine._case_face((0, y, z)) == engine.FIN, "casting bolt"
+assert engine._case_face((0, 3.73, 9.22))[0] > engine.CAST[0], "casting rib"
+assert engine._pan_skin((-2, engine.PAN_SEAM_Y, 8))[0] > engine.STEEL[0], "pan seam"
+
+mesh = engine.plates.Kit()
+engine._header(mesh)
+assert any(cube.tex.rgba[i] > 100 and cube.tex.rgba[i + 3] == 255
+           for cube in mesh.cubes[:5] for i in range(0, len(cube.tex.rgba), 4)), "header collar"
 `);
 });

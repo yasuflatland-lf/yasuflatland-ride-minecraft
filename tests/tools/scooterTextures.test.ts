@@ -313,7 +313,7 @@ print(json.dumps(counts))
   expect(counts).toEqual({
     shield: [289, 166],
     head: [208, 155],
-    engine: [104, 102],
+    engine: [104, 103],
   });
 }, 180_000);
 
