@@ -156,6 +156,35 @@ for ribs in returns:
 `);
 });
 
+it("caps the static upper column with one outward-facing paint plate at the rim", async () => {
+  await checkBody(`
+strips = defaultdict(list)
+def record(rows, assembly, outside, **options):
+    strips[assembly].append(list(rows))
+body._shell(defaultdict(list), lambda *args, **kwargs: None, record)
+arch, back, *_ = strips["body_frame"]
+rim = arch[-1]
+run = p.sub(back[-1][0], back[-2][0])
+paint = body._surfaces()["body_frame", body.atlas.Material.PAINT]
+cap, = [c for c in paint if p.dot(c.basis[2], p.norm(run)) > .99 and
+        math.dist(c.center, rim[2]) < .6]
+across, depth, normal = cap.basis
+face = p.add(cap.center, p.mul(normal, cap.size[2]/2))
+assert all(abs(p.dot(p.sub(q,face),normal)) < 1e-6 for q in rim)
+assert math.isclose(cap.size[0], math.dist(rim[0],rim[-1]))
+for a,b in zip(rim, rim[1:]):
+    # Sample well inside each sector, between the curved rim and its straight back.
+    q = p.mul(p.add(a,b), .5)
+    q = p.add(p.mul(q,.75), p.mul(p.add(rim[0],rim[-1]),.125))
+    uv = [int((p.dot(p.sub(q,face),axis)/size+.5)*n)
+          for axis,size,n in zip((across,depth),cap.size,(cap.tex.w,cap.tex.h))]
+    u,v = uv
+    assert 0 <= u < cap.tex.w and 0 <= v < cap.tex.h
+    i = 4*(v*cap.tex.w+u)
+    assert tuple(cap.tex.rgba[i:i+4]) == (*body._paint(q,normal,normal),255)
+`);
+});
+
 it("winds adjacent cowl cells outward, joins projected corners and seats the bead", async () => {
   await checkBody(`
 shell = body._shell

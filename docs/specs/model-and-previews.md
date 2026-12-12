@@ -222,11 +222,15 @@ full drop, and the stem stays anchored in the cowl.
 
 The body area builds the tail, cowls, tunnel and running board on the body bone.
 Its four registered assemblies (`body_tail`, `body_cowl`, `body_frame` and
-`body_floor`) use 519 of their 520 allocated cubes. The rear shell and
+`body_floor`) use all 520 allocated cubes. The rear shell and
 tunnel share profile vertices. Each outside plate places its visible face on
 those vertices. The tunnel skirts taper into the column below the handlebar.
-The column back joins the outer edges of its arched cover. At the front of each
-cowl, the underside turns rearward inside the lip as it meets the body wall.
+The column back joins the outer edges of its arched cover. The upper arch has
+fuller shoulders and overlapping seams where its plates meet on different planes.
+One outward-facing paint plate closes the static column on the plane of its top
+rim. Its cutout follows the arch and straight back at up to 12 texels per model
+pixel. At the front of each cowl, the underside turns rearward inside the lip as
+it meets the body wall.
 Twisted cowl cells split into outward-wound triangles at the measured vertices.
 The projected corners of neighboring plates agree within 0.025 px. The arched seam
 bead touches the crown, and the rolled lower lip follows the same stations.
@@ -297,12 +301,12 @@ material samples opaque colour across every face.
 
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
-1,906-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
+1,907-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
 The individual allocations total 1,941 cubes and allow tradeoffs within that global ceiling.
 The stand, struts and hover glow share a 45-cube allocation and use 29 source cubes.
-The three geometries ship 1,050 fixed, 854 paint and 50 lit cubes, for 1,954
-cubes and 3,576 UV-bound faces. The fixed, paint and lit geometries bind 2,630,
-854 and 92 faces respectively. Each geometry has zero visible coplanar face pairs. The repeated lit cubes are 17 headlamp, 19 tail
+The three geometries ship 1,050 fixed, 855 paint and 50 lit cubes, for 1,955
+cubes and 3,577 UV-bound faces. The fixed, paint and lit geometries bind 2,630,
+855 and 92 faces respectively. Each geometry has zero visible coplanar face pairs. The repeated lit cubes are 17 headlamp, 19 tail
 lamp and 14 glow cubes. Scooter textures decode to 2,648,452 bytes (2.526 MiB).
 See the measured area allocation in [ADR 0251](../adr/0251-add-the-scooter-kind.md).
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total

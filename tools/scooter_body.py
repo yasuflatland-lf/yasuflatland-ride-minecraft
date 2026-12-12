@@ -17,7 +17,7 @@ ALLOCATION: int = 520
 ASSEMBLIES: dict[str, int] = {
     "body_cowl": 250,
     "body_tail": 81,
-    "body_frame": 103,
+    "body_frame": 104,
     "body_floor": 85,
 }
 
@@ -56,6 +56,8 @@ HIDDEN_DENSITY = 3
 HIDDEN_TEXEL_LIMIT = 4
 TEXEL_LIMIT = 12
 COVER_SECTIONS = (-1, -.65, 0, .65, 1)
+# The rim has fuller shoulders to meet the cap without changing the crown or side edges.
+COLUMN_RIM_SECTIONS = ((-1,0),(-.65,.72),(0,1),(.65,.72),(1,0))
 WALL_SECTIONS = (0, .6, .96, 1)
 FLOOR_STATIONS = ((4.75, 0, 0), (3.7, .5, 0), (3, 1, 0), (-4.5, 1, 0), (-5.15, .55, .1))
 ROLL_PROFILE = ((3.8,5.38),(4.02,5.24),(4.12,4.95),(4.02,4.63),(3.92,4.5))
@@ -213,7 +215,8 @@ def _surfaces():
                 if any(pixels[3::4]):
                     groups[assembly, material].append(cube._replace(tex=tile._replace(rgba=bytes(pixels))))
 
-    def skin(rows, assembly, outside, density=6, cowl=False, wall=False, skip=None, axis_hint=None):
+    def skin(rows, assembly, outside, density=6, cowl=False, wall=False, skip=None, axis_hint=None,
+             end_margin=0):
         rows = list(rows)
         side_sign = outside(rows[0], rows[1], 0)[0] if cowl else 1
         last = len(rows[0])-2
@@ -266,7 +269,7 @@ def _surfaces():
                     polys = max((polys, [(a,b,d),(b,c,d)]), key=lambda pair: min(map(area,pair)))
             else:
                 polys = [points]
-            overlap = 0
+            overlap = end_margin if i == len(rows)-2 else 0
             if wall and j > 0:
                 overlap = .07
             elif cowl and 0 < j < last:
@@ -339,17 +342,24 @@ def _shell(groups, panel, skin):
         prev,nxt = tunnel[max(0,i-1)],tunnel[min(len(tunnel)-1,i+1)]
         dy,dz = nxt[1]-prev[1],nxt[0]-prev[0]
         length = math.hypot(dy,dz)
-        cover.append([(u*w,y-math.cos(u*math.pi/2)*rise*dz/length,
-                       z+math.cos(u*math.pi/2)*rise*dy/length) for u in COVER_SECTIONS])
+        sections = (COLUMN_RIM_SECTIONS if i >= len(tunnel)-2
+                    else [(u,math.cos(u*math.pi/2)) for u in COVER_SECTIONS])
+        cover.append([(u*w,y-v*rise*dz/length,z+v*rise*dy/length) for u,v in sections])
     def tunnel_outside(a, b, j):
         # The arched spine runs up the shield at one end and the seat at the other.
         dy, dz = b[0][1]-a[0][1], b[0][2]-a[0][2]
         return (0, -dz, dy)
-    skin(cover, "body_frame", tunnel_outside)
+    # The final loft cells project onto different planes. Overlap their seams so
+    # they stay closed where they meet the rim, even at a grazing angle.
+    skin(cover, "body_frame", tunnel_outside, end_margin=.035)
     # Above the bend the two edges of the arched cover form the column silhouette.
     # Close its back along the same edges to keep the side silhouette continuous.
     skin([[row[0], row[-1]] for row in cover[column_start:]], "body_frame",
          lambda *_: (0, 0, -1), axis_hint=(1,0,0))
+    # The head turns independently. Close the static column on its own rim plane,
+    # using the arch profile and its straight back as one cutout.
+    panel(cover[-1], "body_frame", TEXEL_LIMIT, plates.sub(cover[-1][0], cover[-2][0]),
+          axis=(1,0,0))
     for j, side in ((0,-1), (-1,1)):
         skirt = []
         for row in cover[len(frame_ys)-1:column_start+1]:
