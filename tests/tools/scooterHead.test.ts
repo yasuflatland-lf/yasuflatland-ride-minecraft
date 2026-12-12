@@ -4,12 +4,14 @@ import { startPythonWorker } from "../support/pythonWorker";
 const python = startPythonWorker();
 afterAll(() => python.close());
 
-it("preserves the measured head envelopes and both rider grip endpoints", async () => {
-  await python.run(`
-import math, sys
+const setup = `import math, sys
 sys.path.insert(0, "tools")
 from tool_loader import load_tool
 head = load_tool("scooter_head")
+`;
+
+it("preserves the measured head envelopes and both rider grip endpoints", async () => {
+  await python.run(`${setup}
 area = head.build()
 # Rotated corners from feat/scooter-body-plates source geometry, steer[133:570] and headlights[:73].
 bounds = {
@@ -55,11 +57,7 @@ assert {name: len(cubes) for name, cubes in area.assemblies.items()} == head.ASS
 });
 
 it("keeps the joint and collar in front of the shield across their measured height", async () => {
-  await python.run(`
-import math, sys
-sys.path.insert(0, "tools")
-from tool_loader import load_tool
-head = load_tool("scooter_head")
+  await python.run(`${setup}
 collar = head._surfaces()["head_collar",head.M.PAINT]
 # Trace model -z at three points across the casting. Only an opaque
 # forward-facing texel counts, including on the joint below the collar.
@@ -88,11 +86,7 @@ for y,base_z in ((16.55,-7.47),(16.85,-7.36),(17.14,-7.254),(17.16,-7.244),(17.3
 });
 
 it("partitions the bib ferrules and shades the painted plates within the ivory range", async () => {
-  await python.run(`
-import sys
-sys.path.insert(0, "tools")
-from tool_loader import load_tool
-head = load_tool("scooter_head")
+  await python.run(`${setup}
 groups = head._surfaces()
 shades = set()
 paint = {}
@@ -121,11 +115,7 @@ for c in groups["head_bib",head.M.RUBBER].cubes:
 });
 
 it("keeps the dial on a shallow seat and the mirror glass dark inside its rim", async () => {
-  await python.run(`
-import math, sys
-sys.path.insert(0,"tools")
-from tool_loader import load_tool
-head = load_tool("scooter_head")
+  await python.run(`${setup}
 groups = head._surfaces()
 up = (0,math.cos(head.dims.HEAD_METER_TILT),math.sin(head.dims.HEAD_METER_TILT))
 seat = head.dims.HEAD_METER_POSITION

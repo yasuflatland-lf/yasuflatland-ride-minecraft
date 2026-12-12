@@ -66,10 +66,11 @@ DIAL_ARC = (94, 94, 80, 3.7, 5.2, 8)
 DIAL_TICK_RGB = (52, 59, 60)
 BACK_GRADIENT_VECTOR = (10, 128)
 BACK_RIM = (64, 64, 62, 3, (237, 243, 245))
+WHITE = (dims.HEAD_ALPHA,)*3
 
 
 def _gradient(stops, t):
-    t = max(0, min(1, t))
+    t = kit.clamp(t)
     for (a, ca), (b, cb) in zip(stops, stops[1:]):
         if a <= t <= b:
             return tuple(round(x+(y-x)*(t-a)/(b-a)) for x, y in zip(ca, cb))
@@ -102,55 +103,61 @@ def _blend(color, overlay, alpha):
 
 
 @cache
-def _disc_pixel(kind):
+def _lens_curves():
     shadow = [p for curve in LENS_SHADOW for p in _bezier(curve)]
-    crossbar = _bezier(LENS_CROSSBAR)
+    return shadow, _bezier(LENS_CROSSBAR)
 
-    def pixel(x, y):
-        if kind == "back":
-            dx, dy = BACK_GRADIENT_VECTOR
-            color = _gradient(BACK_STOPS, (x*dx+y*dy)/(dx*dx+dy*dy))
-            cx, cy, r, width, rim = BACK_RIM
-            if abs(math.hypot(x-cx, y-cy)-r) <= width/2:
-                color = rim
-        elif kind == "lens":
-            color = _gradient(LENS_STOPS, _radial(x, y, LENS_GRADIENT))
-            if plates.in_poly(x, y, shadow):
-                color = LENS_SHADOW_RGB
-            if _arc(x, y, LENS_ARC):
-                color = (dims.HEAD_ALPHA,)*3
-            start, end, step, width, alpha = LENS_FLUTES
-            if start-width <= x <= end:
-                distance = abs((x-start+step/2)%step-step/2)
-                # Average each narrow flute over a lens texel in artwork coordinates.
-                footprint = 128/(2*LENS_OPENING*LENS_DENSITY)
-                overlap = max(0,min(width,(footprint+width)/2-distance))
-                color = _blend(color,(dims.HEAD_ALPHA,)*3,alpha*overlap/footprint)
-            width, alpha, line_color = LENS_CROSSBAR_STYLE
-            if any(plates.seg_dist(x, y, a, b) <= width/2 for a, b in zip(crossbar, crossbar[1:])):
-                color = _blend(color, line_color, alpha)
-            for cx, cy, rx, ry, fill in LENS_ELLIPSES:
-                if ((x-cx)/rx)**2+((y-cy)/ry)**2 <= 1:
-                    color = fill
-        else:
-            color = _gradient(DIAL_STOPS, math.hypot(x-96,y-96)/96)
-            cx, cy, inner, outer, start, sweep, ticks, width = DIAL_TICKS
-            for i in range(ticks+1):
-                angle = math.pi*(start+i*sweep/ticks)
-                a = (cx+inner*math.cos(angle), cy+inner*math.sin(angle))
-                b = (cx+outer*math.cos(angle), cy+outer*math.sin(angle))
-                if plates.seg_dist(x, y, a, b) <= width/2:
-                    color = DIAL_TICK_RGB
-            a, b, width, needle = DIAL_NEEDLE
-            if plates.seg_dist(x, y, a, b) <= width/2:
-                color = needle
-            cx, cy, r, hub = DIAL_HUB
-            if math.hypot(x-cx, y-cy) <= r:
-                color = hub
-            if _arc(x, y, DIAL_ARC):
-                color = _blend(color, (dims.HEAD_ALPHA,)*3, dims.HEAD_DIAL_GLINT_ALPHA)
-        return color
-    return pixel
+
+def _back_pixel(x, y):
+    dx, dy = BACK_GRADIENT_VECTOR
+    color = _gradient(BACK_STOPS, (x*dx+y*dy)/(dx*dx+dy*dy))
+    cx, cy, r, width, rim = BACK_RIM
+    if abs(math.hypot(x-cx, y-cy)-r) <= width/2:
+        color = rim
+    return color
+
+
+def _lens_pixel(x, y):
+    shadow, crossbar = _lens_curves()
+    color = _gradient(LENS_STOPS, _radial(x, y, LENS_GRADIENT))
+    if plates.in_poly(x, y, shadow):
+        color = LENS_SHADOW_RGB
+    if _arc(x, y, LENS_ARC):
+        color = WHITE
+    start, end, step, width, alpha = LENS_FLUTES
+    if start-width <= x <= end:
+        distance = abs((x-start+step/2)%step-step/2)
+        # Average each narrow flute over a lens texel in artwork coordinates.
+        footprint = 128/(2*LENS_OPENING*LENS_DENSITY)
+        overlap = max(0,min(width,(footprint+width)/2-distance))
+        color = _blend(color,WHITE,alpha*overlap/footprint)
+    width, alpha, line_color = LENS_CROSSBAR_STYLE
+    if any(plates.seg_dist(x, y, a, b) <= width/2 for a, b in zip(crossbar, crossbar[1:])):
+        color = _blend(color, line_color, alpha)
+    for cx, cy, rx, ry, fill in LENS_ELLIPSES:
+        if ((x-cx)/rx)**2+((y-cy)/ry)**2 <= 1:
+            color = fill
+    return color
+
+
+def _dial_pixel(x, y):
+    color = _gradient(DIAL_STOPS, math.hypot(x-96,y-96)/96)
+    cx, cy, inner, outer, start, sweep, ticks, width = DIAL_TICKS
+    for i in range(ticks+1):
+        angle = math.pi*(start+i*sweep/ticks)
+        a = (cx+inner*math.cos(angle), cy+inner*math.sin(angle))
+        b = (cx+outer*math.cos(angle), cy+outer*math.sin(angle))
+        if plates.seg_dist(x, y, a, b) <= width/2:
+            color = DIAL_TICK_RGB
+    a, b, width, needle = DIAL_NEEDLE
+    if plates.seg_dist(x, y, a, b) <= width/2:
+        color = needle
+    cx, cy, r, hub = DIAL_HUB
+    if math.hypot(x-cx, y-cy) <= r:
+        color = hub
+    if _arc(x, y, DIAL_ARC):
+        color = _blend(color, WHITE, dims.HEAD_DIAL_GLINT_ALPHA)
+    return color
 
 
 def _angles(count):
@@ -404,6 +411,8 @@ def _lamp(groups):
     # Rectangle ends lie underneath the bezel. The switched entity material
     # ignores alpha, so each strip has a completely opaque rectangular tile.
     lens = groups["head_lamp", M.LENS]
+    def glass(p):
+        return _lens_pixel(64+64*p[0]/opening,64-64*(p[1]-y)/opening)
     # Even thousandths keep both edges and the pivot exact in the rounded pack.
     half_step = math.ceil(opening/17*1000)/1000
     for i in range(17):
@@ -411,8 +420,6 @@ def _lamp(groups):
         nearest = max(low,-high,0)
         width = math.sqrt(opening**2-nearest**2)+.046
         points = [(x,y+dy,z-.29) for x,dy in ((-width,low),(-width,high),(width,high),(width,low))]
-        def glass(p):
-            return _disc_pixel("lens")(64+64*p[0]/opening,64-64*(p[1]-y)/opening)
         _panel(lens,points,(0,0,-1),glass,LENS_DENSITY,axis=(1,0,0),bleed=0)
 
 
@@ -427,8 +434,7 @@ def _meter(groups):
     def dial_color(x,v):
         # Average the artwork over a texel to retain the circular bezel and
         # even tick lengths at the size of the rider instrument.
-        dial = _disc_pixel("dial")
-        samples = [dial(96*(1+x)+dx,96*(1+v)+dy)
+        samples = [_dial_pixel(96*(1+x)+dx,96*(1+v)+dy)
                    for dx in (-2.4,0,2.4) for dy in (-2.4,0,2.4)]
         return tuple(round(channel/len(samples)) for channel in map(sum,zip(*samples)))
     _disc(groups["head_meter",M.PLATE],face,(1,0,0),along,.51,
@@ -481,13 +487,13 @@ def _mirror(groups,side):
     horizontal = (math.cos(angle),0,-math.sin(angle))
     normal = (math.sin(angle),0,math.cos(angle))
     _rim(chrome,plates.add(center,plates.mul(normal,.15)),horizontal,(0,1,0),.96,.83,.35)
-    for front,depth in ((True,-.18),(False,.13)):
+    def back(x,v):
+        return _back_pixel(64*(1+x),64*(1+v))
+    def glass(x,v):
+        return (21,22,23)
+    for depth,vertical,color in ((-.18,-1,back),(.13,1,glass)):
         origin = plates.add(center,plates.mul(normal,depth))
-        def reflection(x,v):
-            if front:
-                return _disc_pixel("back")(64*(1+x),64*(1+v))
-            return (21,22,23)
-        _disc(chrome,origin,horizontal,(0,-1 if front else 1,0),.91,reflection,22,20)
+        _disc(chrome,origin,horizontal,(0,vertical,0),.91,color,22,20)
 
 
 @cache
