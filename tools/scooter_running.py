@@ -15,9 +15,9 @@ M = atlas.Material
 
 ALLOCATION: int = 420
 ASSEMBLIES: dict[str, int] = {
-    "running_wheel_front": 160,
-    "running_wheel_rear": 160,
-    "running_fork": 28,
+    "running_wheel_front": 159,
+    "running_wheel_rear": 159,
+    "running_fork": 26,
     "running_spring": 59,
     "running_pedal": 3,
 }
@@ -196,17 +196,14 @@ def _wheel(groups, side, axle, scale, boss_x):
             face(disc, sign * half, WALL_RADIUS, sign, 34, inner=1.57, quadrant=quadrant)
             if sign < 0:
                 face(hub, -half - 0.04, WALL_RADIUS, sign, 34, inner=1.57, quadrant=quadrant, bead=True)
-        if sign < 0:
-            face(hub, -1.18, 2.24, sign, 24, inner=1.56, facets=48)
         radius = 1.83 if sign < 0 else 1.65
-        x = 1.18 if sign < 0 else half
         end = 1.63 if sign < 0 else 1.32
 
         def reflection(y, z):
             t = 0.5 - 0.5 * (y - dims.AXLE_Y) / (radius * scale)
             return _blend((149, 163, 170), (202, 214, 221), t) if sign < 0 else (225, 225, 215)
 
-        join(hub, ring(sign * x, radius), ring(sign * 1.40, end), reflection)
+        join(hub, ring(sign * half, radius), ring(sign * 1.40, end), reflection)
         face(hub, sign * 1.40, end, sign, 32 if sign < 0 else 16, inner=0.50 if sign < 0 else 0)
 
     # The axle ends fix the hover disc locators through scooter_glow.
@@ -241,12 +238,7 @@ def _fork(groups):
             shade = atlas.PAINT_EDGE_FACTOR + (1 - atlas.PAINT_EDGE_FACTOR) * t
             return tuple(round(v * shade) for v in atlas.PAINT_IVORY)
 
-        def rivet(p):
-            return math.hypot(p[1] - 5.35, p[2] + 13.05) < 0.18
-
-        # The paint and chrome plates share the outline with complementary alpha.
-        _panel(paint, row, lambda p: None if rivet(p) else pigment(p), 7, (sign, 0, 0), (0, 1, 0))
-        _panel(chrome, row, lambda p: CHROME if rivet(p) else None, 7, (sign, 0, 0), (0, 1, 0))
+        _panel(paint, row, pigment, 7, (sign, 0, 0), (0, 1, 0))
 
     def link(row, sign):
         def color(p):
@@ -269,7 +261,7 @@ def _fork(groups):
     def rod_z(y):
         return dims.FRONT_AXLE_Z + 0.4 * (y - dims.AXLE_Y)
 
-    # The lower turns clear the hub while the upper seat tucks beneath the fender.
+    # The rod leans outward toward its lower end to reduce overlap with the hub.
     def rod_x(y):
         return 1.22 + 0.34 * (8.05 - y) / 3.75
 
