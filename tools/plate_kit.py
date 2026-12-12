@@ -117,7 +117,7 @@ class Kit:
         for a, b in zip(pts, pts[1:]):
             self.bar(a, b, w, w, color)
 
-    def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12):
+    def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12, axis=None, margin=None, min_extent=0):
         edges = [(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)]
         n = (0, 0, 0)
         for p, q in edges:
@@ -125,14 +125,19 @@ class Kit:
         if length(n) < 0.05:
             return
         ez = norm(n)
-        longest = max((sub(q, p) for p, q in edges), key=length)
-        ex = norm(sub(longest, mul(ez, dot(longest, ez))))
+        direction = axis or max((sub(q, p) for p, q in edges), key=length)
+        ex = norm(sub(direction, mul(ez, dot(direction, ez))))
         ey = cross(ez, ex)
         c = mul(reduce(add, pts), 1 / len(pts))
         poly = [(dot(sub(p, c), ex), dot(sub(p, c), ey)) for p in pts]
         us, vs = zip(*poly)
-        u0, u1 = min(us) - bleed, max(us) + bleed
-        v0, v1 = min(vs) - bleed, max(vs) + bleed
+        margin = bleed if margin is None else margin
+        u0, u1 = min(us) - margin, max(us) + margin
+        v0, v1 = min(vs) - margin, max(vs) + margin
+        # Keeping the padding symmetric preserves the lattice centre on narrow bevels.
+        pu = max(0, min_extent-(u1-u0))/2
+        pv = max(0, min_extent-(v1-v0))/2
+        u0, u1, v0, v1 = u0-pu, u1+pu, v0-pv, v1+pv
         w, h = u1 - u0, v1 - v0
         tw, th = max(2, math.ceil(w * res)), max(2, math.ceil(h * res))
         rgba = bytearray(tw * th * 4)

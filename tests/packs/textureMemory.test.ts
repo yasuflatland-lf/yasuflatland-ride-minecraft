@@ -18,7 +18,7 @@ const ROOT = join(
 const MIB = 1024 * 1024;
 const ENTITY_TEXTURE_BUDGET_BYTES = 64 * MIB;
 const SCOOTER_TEXTURES = {
-  ceilingBytes: 54 * 256 * 1024,
+  ceilingBytes: 37 * 256 * 1024,
   targetBytes: 10 * MIB,
 };
 // Bedrock supplies these assets unless the pack overrides them.
@@ -123,8 +123,8 @@ describe("client entity and attachable texture memory (ADR 0252)", () => {
       .reduce((sum, file) => sum + file.bytes, 0);
     const step = 256 * 1024;
     expect(Math.ceil(bytes / step) * step).toBe(SCOOTER_TEXTURES.ceilingBytes);
-    expect(SCOOTER_TEXTURES.targetBytes).toBeLessThanOrEqual(
-      SCOOTER_TEXTURES.ceilingBytes,
+    expect(SCOOTER_TEXTURES.ceilingBytes).toBeLessThanOrEqual(
+      SCOOTER_TEXTURES.targetBytes,
     );
   });
 

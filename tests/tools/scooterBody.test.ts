@@ -1,104 +1,165 @@
-import fc from "fast-check";
-import { afterAll, describe, it } from "vitest";
+import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const python = startPythonWorker();
 afterAll(() => python.close());
-const setup = `import copy, math, sys
-sys.path.insert(0, 'tools')
+
+it("builds the body and running board inside the original rotated envelope", async () => {
+  await python.run(`
+import sys
+from unittest.mock import patch
+sys.path.insert(0, "tools")
 from tool_loader import load_tool
-b=load_tool('scooter_body')
-a=load_tool('scooter_atlas')
-k=load_tool('scooter_kit')
-t=load_tool('cube_tilt')
-`;
-
-describe("scooter body shell", () => {
-  it("keeps the cowl surface symmetric and within the measured envelope", async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        fc.double({ min: 48.2, max: 320.8, noNaN: true }),
-        fc.double({ min: 0, max: 1, noNaN: true }),
-        async (station, section) => {
-          await python.run(`${setup}
-p=b._cowl_point(${station},${section},1)
-q=b._cowl_point(${station},${section},-1)
-assert p==[-q[0],q[1],q[2]]
-photo=(${station},350)
-restored=b._photo(b._surface(*photo,p[0]))
-assert max(abs(a-c) for a,c in zip(photo,restored))<1e-9
-assert 1.4<p[0]<5 and 4<p[1]<13 and 4<p[2]<19
+body = load_tool("scooter_body")
+adapter = load_tool("scooter_plates")
+exported = []
+add = adapter.add_plates
+def record(area, bone, cubes, material, assembly, prefix):
+    assert bone == "body"
+    if material == body.atlas.Material.PAINT:
+        assert all(c.tex is not None for c in cubes)
+    count = add(area, bone, cubes, material, assembly, prefix)
+    exported.extend(area[bone][-count:])
+    return count
+with patch.object(adapter, "add_plates", record):
+    area = body.build()
+assert set(area) == {"body"}
+regions = body.atlas.REGISTRY._regions
+for cube in exported:
+    if any(regions[f.region].material == body.atlas.Material.PAINT for f in cube["uv"].values()):
+        assert set(cube["uv"]) == {"south"}
+assert list(map(id, exported)) == list(map(id, area["body"]))
+assert len(exported) <= body.ALLOCATION == 520
+assert {name: len(cs) for name, cs in area.assemblies.items()} == body.ASSEMBLIES
+bones = [dict(name="body", pivot=[0,0,0], cubes=exported)]
+body.kit.mirror_to_game(bones)
+points = [p for c in exported for p in load_tool("cube_tilt").corners(c)]
+# Generated body bone, indices 4 through 1125 on feat/scooter-plate-adapter.
+old = [(-5.126333, 5.125787), (4.367451, 17.510070), (-7.202837, 18.020179)]
+for axis, (lo, hi) in zip(zip(*points), old):
+    assert abs(min(axis)-lo) <= .5 and abs(max(axis)-hi) <= .5, (min(axis), max(axis))
 `);
-        },
-      ),
-      { numRuns: 40 },
-    );
-  });
+});
 
-  it("keeps cutout panels convex so their masks cannot discard closure patches", async () => {
-    await python.run(`${setup}
-for cube,points,material in b._prepared()[0]:
-    matrix=t.cube_matrix(cube.get('rotation',[0,0,0]))
-    poly=[tuple(sum(matrix[i][j]*p[i] for i in range(3)) for j in range(2))
-          for p in (points[0],points[1],points[3],points[2])]
-    turns=[]
-    for i,p in enumerate(poly):
-        q,r=poly[(i+1)%4],poly[(i+2)%4]
-        turns.append((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]))
-    assert min(turns)>=-1e-9 or max(turns)<=1e-9, (cube.assembly,points)
+it("keeps tinted shell shading and fixed cowl details on complementary texels", async () => {
+  await python.run(`
+import sys
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+body = load_tool("scooter_body")
+material = body.atlas.Material
+from unittest.mock import patch
+bounded_tile = body._bounded_tile
+limits = set()
+def check_density(cube, limit):
+    tile = bounded_tile(cube, limit)
+    assert tile.w <= cube.size[0]*limit and tile.h <= cube.size[1]*limit
+    limits.add(limit)
+    return tile
+body._surfaces.cache_clear()
+with patch.object(body, "_bounded_tile", check_density):
+    surfaces = body._surfaces()
+assert limits == {4, 12}
+painted = {}
+shades = set()
+for (assembly, finish), cubes in surfaces.items():
+    if finish != material.PAINT:
+        continue
+    for cube in cubes:
+        tile = cube.tex
+        assert tile.w <= cube.size[0]*12 and tile.h <= cube.size[1]*12
+        painted[cube[:4]] = tile
+        for i in range(0, len(tile.rgba), 4):
+            r,g,b,a = tile.rgba[i:i+4]
+            assert a in (0, 255)
+            if a:
+                shades.add((r,g,b))
+for rgb in shades:
+    for channel, ivory in zip(rgb, body.atlas.PAINT_IVORY):
+        assert round(ivory*body.atlas.PAINT_EDGE_FACTOR) <= channel <= ivory
+assert len(shades) > 10
+vent_tiles = [c for c in surfaces["body_cowl", material.RUBBER] if c.tex is not None]
+assert len(vent_tiles) == 1
+cube, = vent_tiles
+assert cube.center[0] > 0
+tile = cube.tex
+paint = painted[cube[:4]]
+assert tile[:2] == paint[:2]
+slats = 0
+previous = False
+for y in range(tile.h):
+    dark = []
+    for x in range(tile.w):
+        i = 4*(y*tile.w+x)
+        if tile.rgba[i+3]:
+            assert paint.rgba[i+3] == 0
+            assert tile.rgba[i:i+3] == bytes(body.D.BODY_SLOT_COLOR)
+            dark.append(x)
+    if dark:
+        assert dark == list(range(dark[0], dark[-1]+1))
+    if dark and not previous:
+        slats += 1
+    previous = bool(dark)
+assert slats == 7
 `);
-  });
+});
 
-  it("registers before constructing faces and preserves packed layouts on repeat builds", async () => {
-    await python.run(`${setup}
-registry=a.RegionRegistry()
-b.register_regions(registry)
-registered=registry.regions()
-b.register_regions(registry)
-assert registry.regions()==registered
-first=b.build()
-a.pack_layout()
-packed=a.REGISTRY._layout
-second=b.build()
-assert a.REGISTRY._layout is packed
-assert first==second
-assert all(x is not y for x,y in zip(first['body'],second['body']))
-assert set(first)=={'body'}
-assert len(first['body'])<=1200
-assert all(c['size'][i]>0 for c in first['body'] for i in range(3))
-for c in first['body']:
-    for x,y,z in t.corners(c):
-        assert abs(x)<5.2 and 4<y<18 and -8<z<19
+it("joins each cowl seam and keeps the floor rail outside the roll at every station", async () => {
+  await python.run(`
+import math, sys
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+body = load_tool("scooter_body")
+surfaces = body._surfaces()
+def path(segments):
+    points = []
+    for segment in segments:
+        # Kit.bar extends each end by a quarter of the section width.
+        half_run = segment.size[2]/2 - segment.size[0]/4
+        offset = body.plates.mul(segment.basis[2], half_run)
+        start = body.plates.sub(segment.center, offset)
+        if points:
+            assert math.dist(points[-1], start) < 1e-6
+        else:
+            points.append(start)
+        points.append(body.plates.add(segment.center, offset))
+    return points
+for side in (-1, 1):
+    seam = [c for c in surfaces["body_cowl", body.atlas.Material.RUBBER]
+            if c.tex is None and c.center[0]*side > 0]
+    assert len(path(seam)) == len(body.COWL_STATIONS)
+    trim = [c for c in surfaces["body_floor", body.atlas.Material.CHROME]
+            if c.size[0] == body.D.BODY_FLOOR_EDGE_SIZE and c.center[0]*side > 0]
+    for (x,y,z), (station, radius, lift) in zip(path(trim), body.FLOOR_STATIONS, strict=True):
+        outer_x = max(p[0] for p in body.ROLL_PROFILE)
+        assert abs(z-station) < 1e-6
+        assert x*side > body.D.BODY_ROLL_X + radius*(outer_x-body.D.BODY_ROLL_X)
 `);
-  });
+});
 
-  it("places all seven curved louvre rows on the rider's right before and after mirroring", async () => {
-    await python.run(`${setup}
-area=b.build()
-slots=[c for c in area['body'] if any(f.region=='body_cowl_right' for f in c['uv'].values())]
-assert slots
-for c in slots:
-    assert all(p[0]>0 for p in t.corners(c))
-bones=[dict(name='body',pivot=[0,0,0],cubes=copy.deepcopy(slots))]
-k.mirror_to_game(bones)
-assert all(p[0]<0 for c in bones[0]['cubes'] for p in t.corners(c))
-assert len(b.VENTS)==7
-for xa,xb,y in b.VENTS:
-    mid=(xa+xb)/2
-    center=y+b.D.BODY_VENT_SLOPE/2+b.D.BODY_VENT_BOW
-    assert b._is_vent(mid,center)
-    assert not b._is_vent(mid,center+2*b.D.BODY_VENT_HALF_HEIGHT)
-regions={r.name:r for r in a.REGISTRY.regions()}
-for name,expected in [('body_cowl_right',True),('body_panels',False)]:
-    region=regions[name]
-    assert any(region.pixel(u,v)==(*b.D.BODY_SLOT_COLOR,255)
-               for v in range(region.height) for u in range(region.width))==expected
-painted=[(c,points) for c,points,material in b._prepared()[0]
-         if c.assembly=='body_cowl' and material in ('paint','body_cowl_right')]
-left=[points for _,points in painted if sum(p[0] for p in points)<0]
-right=[points for _,points in painted if sum(p[0] for p in points)>0]
-assert len(left)==len(right)
-assert sorted(left)==sorted(tuple([-p[0],p[1],p[2]] for p in points) for points in right)
+it("closes the upper column at its arch edges and sweeps both cowl returns inside the front lip", async () => {
+  await python.run(`
+import sys
+from collections import defaultdict
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+body = load_tool("scooter_body")
+strips = defaultdict(list)
+def record(rows, assembly, outside, **options):
+    strips[assembly].append(list(rows))
+body._shell(defaultdict(list), lambda *args, **kwargs: None, record)
+arch, back, left, right = strips["body_frame"]
+assert all(row == [section[0], section[-1]] for row, section in
+           zip(back, arch[-len(back):], strict=True))
+for skirt, end in ((left, 0), (right, -1)):
+    edge, foot = skirt[-1]
+    assert edge == foot == back[0][end]
+returns = [rows for rows in strips["body_cowl"] if len(rows[0]) == 2
+           and rows[-1][1][1] > rows[-1][0][1]]
+assert len(returns) == 2
+for ribs in returns:
+    outer, inner = ribs[-1]
+    assert inner[2] - outer[2] > .9 * abs(outer[0] - inner[0])
+    assert all(a[1][2] > b[1][2] for a,b in zip(ribs,ribs[1:]))
 `);
-  });
 });

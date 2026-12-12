@@ -38,7 +38,6 @@ AREA_ORDER = (
     "stand",
     "struts",
     "body",
-    "floor",
     "rear",
     "engine",
     "head",
@@ -142,15 +141,7 @@ def build():
         area_cubes = area.build()
         if sum(map(len, area_cubes.values())) > area.ALLOCATION:
             raise ValueError(f"Scooter area {name} exceeds its cube allocation")
-        if name == "floor":
-            # Body inner plates followed the floor solids before the areas were split.
-            trailing = load_tool("scooter_body").trailing_cube_count()
-            plates = merged["body"][-trailing:]
-            del merged["body"][-trailing:]
-            merged.merge(area_cubes)
-            merged["body"].extend(plates)
-        else:
-            merged.merge(area_cubes)
+        merged.merge(area_cubes)
     allowed = {name for name, _, _ in BONES}
     for name, cubes in merged.items():
         if name not in allowed:
