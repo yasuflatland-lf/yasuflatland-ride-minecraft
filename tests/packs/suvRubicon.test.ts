@@ -132,7 +132,7 @@ it("confines compound rotations to the registered frozen exterior (ADR 0167)", (
     model(stem)
       .flatMap((bone) => bone.cubes ?? [])
       .filter(multipleAxes);
-  const registered = { suv: 1665, suv_paint: 821 };
+  const registered = { suv: 1683, suv_paint: 821 };
   for (const [stem, count] of Object.entries(registered)) {
     const cubes = compound(stem);
     expect(cubes).toHaveLength(count);

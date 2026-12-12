@@ -13,11 +13,11 @@ function textureSet(name: string): Record<string, string | number[]> {
 }
 
 describe("SUV paint texture sets", () => {
-  it.each(PAINTS)("%s uses the uniform dielectric paint finish", (paint) => {
+  it.each(PAINTS)("%s uses the uniform glossy paint finish", (paint) => {
     const name = paint === "khaki" ? "suv" : `suv_${paint}`;
     expect(textureSet(name)).toEqual({
       color: name,
-      metalness_emissive_roughness: [0, 0, 90],
+      metalness_emissive_roughness: [0, 0, 16],
     });
   });
 

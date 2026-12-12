@@ -23,6 +23,9 @@ Image = region_atlas.AtlasImage
 
 TEXELS_PER_PIXEL = 4
 LAMP_TEXELS_PER_PIXEL = 3
+# Glossy dielectric clearcoat for the SUV paint pass. Roughness 16 matches the sports boat hull, which shows a
+# daylight highlight on device; the shared scooter paint finish (roughness 90) is a separate constant in mer.py.
+SUV_PAINT_MER = mer.Mer(0, 0, 16)
 # The lit pass uses entity_emissive: alpha 0 is full-bright and opaque, alpha 255 is an ordinary opaque
 # texel, and no alpha can be clear. A lamp face with clear texels is left to a lens cube instead (ADR 0214).
 LAMP_GLOW_ALPHA = 0
@@ -160,7 +163,7 @@ class _PassPlan(NamedTuple):
     def mer_pixels(self, packed):
         """Return the fixed or lit companion, or the uniform paint finish."""
         if self.material == _Material.PAINT:
-            return mer.DIELECTRIC_PAINT
+            return SUV_PAINT_MER
         return self.companion(packed, lambda sample: sample.finish,
                               mer.MER_OFF.rgba())
 
@@ -369,7 +372,7 @@ def pack_geometry(plan, geometry, indices, rules, *, align_swatches=False):
 
     def share_key(region):
         sample = plan.samples[region.name]
-        return (mer.DIELECTRIC_PAINT if plan.material == _Material.PAINT else sample.finish,
+        return (SUV_PAINT_MER if plan.material == _Material.PAINT else sample.finish,
                 sample.relief)
 
     selected = {**geometry, "bones": bones}

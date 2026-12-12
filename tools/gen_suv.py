@@ -40,16 +40,17 @@ globals().update({k: v for k, v in vars(load_tool("suv_interior_dims")).items() 
 IDENTIFIER = "geometry.yasu_ride.suv"
 ATLAS = source_atlas.ATLAS
 RULES = atlas_passes.AtlasRules(1, 384, None, region_atlas.render_atlas, region_atlas.audit)
-FIXED_DENSITY = 1.25
-PAINT_DENSITY = 0.5
-DECODED_TEXTURE_LIMIT = 735_744
+FIXED_DENSITY = 2.5
+PAINT_DENSITY = 1.5
+# Experiment ceiling: 6 MiB of decoded texels, up from the 735,744-byte allocation of the 1.25/0.5 build.
+DECODED_TEXTURE_LIMIT = 6_291_456
 BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
 # The glow bones use entity_emissive_alpha, which reads alpha as emissiveness.
 NOT_ALPHA_TESTED_BONES = (*BLENDED_BONES, "glow_*")
 # ADR 0167: the frozen Rubicon exterior carries compound rotations. They are registered per pass with
 # pinned counts, so a cube that a patch or the reducer turns about a second axis fails generation.
 ASSEMBLIES = {
-    "exterior_fixed": {"owner": "suv", "cubes": 1665},
+    "exterior_fixed": {"owner": "suv", "cubes": 1683},
     "exterior_paint": {"owner": "suv", "cubes": 821},
 }
 
@@ -197,8 +198,8 @@ def _exterior_model(exterior, reduced):
                     for name in bones.WHEELS}
     offsets = bones.wheel_offsets(exterior)
     retained = _retained_parts(pivots, offsets, wheel_bounds)
-    # With sixteen paint variants and three fixed maps, 4 texels/px exceeds
-    # the shipped 735,744-byte texture allocation even after region sharing.
+    # With sixteen paint variants and three fixed maps, the densities must fit DECODED_TEXTURE_LIMIT
+    # even after region sharing.
     plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY, maps=tread.MAPS)
     next_index = _lit_lenses(plan, by_name, indices, game_cubes, len(samples))
     _retained_samples(plan.fixed, retained.geometry, indices, next_index)

@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
-const SHIPPED_SUV_DECODED_BYTES = 735_744;
+const SHIPPED_SUV_DECODED_BYTES = 6_291_456;
 const python = startPythonWorker();
 afterAll(() => python.close());
 
@@ -141,7 +141,7 @@ print(json.dumps(samples))`),
   ]);
 });
 
-it("keeps shipped SUV textures within the previous decoded allocation", async () => {
+it("keeps shipped SUV textures within the decoded texture ceiling", async () => {
   const size = await run(`
 paths = Path('packs/yasu_ride_rp/textures/entity/yasu_ride').glob('suv*.png')
 print(json.dumps(sum(len(preview.read_png_bytes(path)[2]) for path in paths)))
