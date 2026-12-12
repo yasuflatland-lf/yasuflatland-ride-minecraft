@@ -651,6 +651,7 @@
       "afterGenerators": true,
       "outputs": ["docs/images/scooter-*.png"],
       "reads": [
+        "tools/dye_palette.py",
         "packs/yasu_ride_bp/manifest.json",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/scooter.geo.json",
