@@ -80,6 +80,8 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
 - Implementation: `tools/plate_kit.py`, `tools/plate_export.py` (`face_rects`), `tools/face_cull.py` (`cull_buried_faces`), `tools/face_crop.py` (`is_visible`), `tools/geometry_passes.py` (`partition_geometry`, `select_faces`), `tools/cube_tilt.py`
 - Verification: This is a contributor workflow rule; no test enforces it. `tests/packs/renderBudget.test.ts` reports cube and face changes against the fixtures, and the compound rotation checks of 0167 reject unregistered multi-axis cubes. Not verified: no check measures plate size or the number of plates per surface.
 
+For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out DIR]` from the repository root. It builds both revisions after clearing ignored scooter PNGs in the current pack, renders the same five preview views with the base on the left, and writes `counts.md` with source cubes by area, shipped cubes, faces and atlas sizes by pass, and decoded texture bytes. The defaults are `origin/main` and `.cache/scooter-compare`.
+
 ### Vehicle model texture and material guidelines
 
 - Applies to: pull requests that add or rework textures, texture sets or MER values of the SUV, camper, sports boat or scooter.
