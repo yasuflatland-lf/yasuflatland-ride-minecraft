@@ -174,15 +174,13 @@ def _wheel(groups, side, axle, scale, boss_x):
             y = round((point[1] - dims.AXLE_Y) / scale, 9)
             z = round((point[2] - axle) / scale, 9)
             r = math.hypot(y, z)
-            if bead and not 2.65 < r <= 2.91:
+            if r < inner or (bead and not 2.65 < r <= 2.91):
                 return None
-            if inner <= r:
-                # Average colour within each texel while leaving the silhouette alpha binary.
-                offset = 0.25 / density
-                samples = [_disc_color(y + dy, z + dz, sign < 0)
-                           for dy in (-offset, offset) for dz in (-offset, offset)]
-                return tuple(round(sum(channel) / 4) for channel in zip(*samples))
-            return None
+            # Average colour within each texel while leaving the silhouette alpha binary.
+            offset = 0.25 / density
+            samples = [_disc_color(y + dy, z + dz, sign < 0)
+                       for dy in (-offset, offset) for dz in (-offset, offset)]
+            return tuple(round(sum(channel) / 4) for channel in zip(*samples))
 
         points = ring(x, radius, facets)
         if quadrant is not None:
@@ -224,7 +222,7 @@ def _fork(groups):
     paint = groups["steer", assembly, M.PAINT]
     spring = groups["steer", "running_spring", M.CHROME]
 
-    def shell(outline, lo, hi, sheet, surface):
+    def shell(outline, lo, hi, sheet, edge_color, surface):
         rows = [[(x, y, z) for z, y in outline] for x in (lo, hi)]
         for sign, row in zip((-1, 1), rows):
             surface(row, sign)
@@ -233,54 +231,34 @@ def _fork(groups):
             a, b = rows[0][i], rows[0][j]
             # The (z,y) outlines wind counterclockwise around the outside.
             outward = (0, -(b[2] - a[2]), b[1] - a[1])
-            _panel(
-                sheet,
-                [a, b, rows[1][j], rows[1][i]],
-                lambda p: atlas.PAINT_IVORY if sheet is paint else dims.LINK_COLOR,
-                6,
-                outward,
-                (1, 0, 0),
-            )
+            _panel(sheet, [a, b, rows[1][j], rows[1][i]], lambda p: edge_color, 6, outward, (1, 0, 0))
 
     def leg(row, sign):
         def pigment(p):
-            t = min(
-                1,
-                max(
-                    0, (p[1] - 5) / 3.55 * 0.6 + 0.4 * (p[2] + 13.05 - 0.4 * (p[1] - 5.35) + 0.38) / 0.68
-                ),
-            )
-            return tuple(
-                round(v * (atlas.PAINT_EDGE_FACTOR + (1 - atlas.PAINT_EDGE_FACTOR) * t))
-                for v in atlas.PAINT_IVORY
-            )
+            rise = (p[1] - 5) / 3.55
+            outward = p[2] + 13.05 - 0.4 * (p[1] - 5.35) + 0.38
+            t = min(1, max(0, rise * 0.6 + 0.4 * outward / 0.68))
+            shade = atlas.PAINT_EDGE_FACTOR + (1 - atlas.PAINT_EDGE_FACTOR) * t
+            return tuple(round(v * shade) for v in atlas.PAINT_IVORY)
 
         def rivet(p):
             return math.hypot(p[1] - 5.35, p[2] + 13.05) < 0.18
 
-        for sheet, trim in ((paint, False), (chrome, True)):
-            _panel(
-                sheet,
-                row,
-                lambda p: (CHROME if trim else pigment(p)) if rivet(p) == trim else None,
-                7,
-                (sign, 0, 0),
-                (0, 1, 0),
-            )
+        # The paint and chrome plates share the outline with complementary alpha.
+        _panel(paint, row, lambda p: None if rivet(p) else pigment(p), 7, (sign, 0, 0), (0, 1, 0))
+        _panel(chrome, row, lambda p: CHROME if rivet(p) else None, 7, (sign, 0, 0), (0, 1, 0))
 
     def link(row, sign):
         def color(p):
-            z, y = p[2], p[1]
-            return (
-                SHADOW
-                if sign > 0 and 4.02 < y < 5.78 and abs(z + 11.39 + 1.32 * (y - 4.02)) < 0.13
-                else dims.LINK_COLOR
-            )
+            y, z = p[1], p[2]
+            if sign > 0 and 4.02 < y < 5.78 and abs(z + 11.39 + 1.32 * (y - 4.02)) < 0.13:
+                return SHADOW
+            return dims.LINK_COLOR
 
         _panel(chrome, row, color, 7, (sign, 0, 0), (0, 1, 0))
 
-    shell(LEG, 0.98, 1.66, paint, leg)
-    shell(LINK, 1.94, 2.14, chrome, link)
+    shell(LEG, 0.98, 1.66, paint, atlas.PAINT_IVORY, leg)
+    shell(LINK, 1.94, 2.14, chrome, dims.LINK_COLOR, link)
     for y, z in ((4.3, -11.8), (5.35, -13.05)):
         chrome.bar((1.20, y, z), (2.22, y, z), 0.23, 0.23, CHROME)
         chrome.box((2.14, y - 0.27, z - 0.27), (2.25, y + 0.27, z + 0.27), CHROME)
