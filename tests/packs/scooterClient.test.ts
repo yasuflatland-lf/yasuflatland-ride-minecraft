@@ -1,8 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { PAINTS } from "../../src/domain/shared/paint";
-import { PAINT_VARIANT } from "../../src/test-pack/scenarios/support/paintContract";
 import { defined } from "../support/defined";
 import {
   type Bone,
@@ -10,6 +8,7 @@ import {
   turn,
   turnedCorners,
 } from "../support/geometry";
+import { paintRenderOf } from "../support/paintRender";
 import { readRgbaPng } from "../support/png";
 import { loadScooterGeo } from "../tools/helpers/scooterGeo";
 
@@ -201,22 +200,17 @@ describe("scooter client references", () => {
     }
   });
 
-  it("binds every paint variant and texture in the SUV order", () => {
-    expect(
-      Object.keys(client.textures).filter((key) => key !== "fixed"),
-    ).toEqual(Object.keys(suv.textures));
-    const slots: string[] =
-      renders[`${renderId}.paint`].arrays.textures["Array.paints"];
-    expect(slots).toHaveLength(PAINTS.length);
-    for (const paint of PAINTS) {
-      const key = defined(slots[PAINT_VARIANT[paint]], paint).replace(
-        "Texture.",
-        "",
-      );
-      expect(client.textures[key]).toBe(
-        `textures/entity/yasu_ride/scooter_paint${paint === "khaki" || paint === "white" ? "" : `_${paint}`}`,
-      );
-    }
+  it("binds one tinted paint atlas with its texture set", () => {
+    expect(client.textures).toEqual({
+      paint: "textures/entity/yasu_ride/scooter_paint",
+      fixed: "textures/entity/yasu_ride/scooter_fixed",
+      lit: "textures/entity/yasu_ride/scooter_lit",
+    });
+    expect(paintRenderOf("scooter")).toMatchObject({
+      kind: "tinted",
+      texture: client.textures.paint,
+      material: "entity_alphatest_change_color",
+    });
     for (const texture of Object.values(client.textures)) {
       expect(existsSync(`${RP}/${texture}.png`), String(texture)).toBe(true);
       const textureSet = read(`${texture}.texture_set.json`)[
@@ -371,6 +365,7 @@ describe("scooter controllers", () => {
     const gearUp = "!query.property('yasu_ride:gear_down')";
     expect(client.materials).toEqual({
       default: "entity_alphatest",
+      paint: "entity_alphatest_change_color",
       lamp: "entity",
       lamp_lit: "entity_emissive",
     });
@@ -383,16 +378,13 @@ describe("scooter controllers", () => {
     expect(renders[renderId].geometry).toBe("Geometry.default");
     expect(renders[renderId].textures).toEqual(["Texture.fixed"]);
     expect(renders[`${renderId}.paint`]).toEqual({
-      arrays: {
-        textures: {
-          "Array.paints": PAINTS.map(
-            (paint) => `Texture.${paint === "khaki" ? "default" : paint}`,
-          ),
-        },
-      },
       geometry: "Geometry.paint",
-      textures: ["Array.paints[query.variant]"],
-      materials: renders[renderId].materials,
+      textures: ["Texture.paint"],
+      materials: [
+        { "*": "Material.paint" },
+        { headlights: "Material.lamp" },
+        { tail_lights: "Material.lamp" },
+      ],
       part_visibility: renders[renderId].part_visibility,
     });
     expect(renders[renderId].materials).toEqual([

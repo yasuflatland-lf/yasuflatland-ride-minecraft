@@ -12,6 +12,7 @@ import { PAINT_BY_DYE, paintEvent } from "../../src/infrastructure/shared/dyes";
 import { ENTITY_TYPE } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { PAINT_VARIANT } from "../../src/test-pack/scenarios/support/paintContract";
 import { type Json, jsonFileEntries } from "../support/packFiles";
+import { paintRenderOf } from "../support/paintRender";
 import { readTextureMer } from "../support/textureBindings";
 
 vi.mock("@minecraft/server", () => ({}));
@@ -28,22 +29,9 @@ const controller = read(
 ).render_controllers["controller.render.yasu_ride.suv"];
 
 const RP = "packs/yasu_ride_rp";
-/** The texture file a painted entity shows for a paint, resolved through its render controller. */
 function textureOf(entity: string, paint: Paint): string {
-  const ce = read(`${RP}/entity/yasu_ride/${entity}.ce.json`)[
-    "minecraft:client_entity"
-  ].description;
-  const rc = read(
-    `${RP}/render_controllers/yasu_ride/${entity}.rc.json`,
-  ).render_controllers;
-  const paintController = Object.values(rc).find(
-    (value) =>
-      (value as { arrays?: { textures?: Record<string, unknown> } }).arrays
-        ?.textures?.["Array.paints"],
-  ) as typeof controller;
-  const slot: string =
-    paintController.arrays.textures["Array.paints"][PAINT_VARIANT[paint]];
-  return `${RP}/${ce.textures[slot.replace("Texture.", "")]}.png`;
+  const render = paintRenderOf(entity);
+  return `${RP}/${render.kind === "tinted" ? render.texture : render.textureOf(paint)}.png`;
 }
 
 interface PaintEntity {
@@ -80,10 +68,19 @@ it("covers at least seven paintable entities, including every dyeable vehicle", 
 
 it.each(paintedEntities)(
   "$description.identifier paint events set the variant and remove the other groups",
-  ({ component_groups, events }) => {
-    for (const [variant, group] of paintGroups.entries()) {
+  ({ description, component_groups, events }) => {
+    const render = paintRenderOf(
+      description.identifier.replace("yasu_ride:", ""),
+    );
+    for (const [variant, paint] of PAINTS.entries()) {
+      const group = paintEvent(paint);
       expect(component_groups?.[group], group).toEqual({
         "minecraft:variant": { value: variant },
+        ...(render.kind === "tinted" && {
+          "minecraft:color": {
+            value: render.colorIndexOf(paint),
+          },
+        }),
       });
       const event = events?.[group] as {
         add: { component_groups: string[] };
@@ -178,6 +175,18 @@ describe("vehicle paints (ADR 0031)", () => {
         expect(existsSync(textureOf(entity, paint)), `${entity} ${paint}`).toBe(
           true,
         );
+      const render = paintRenderOf(entity);
+      if (render.kind === "tinted") {
+        const components = read(
+          `packs/yasu_ride_bp/entities/yasu_ride/${entity}.se.json`,
+        )["minecraft:entity"].components;
+        expect(defaultPaint).toBe("white");
+        const white = render.colorIndexOf(defaultPaint);
+        expect(white).toBe(0);
+        expect(components["minecraft:color"]).toEqual({ value: white });
+        expect(render.colorIndexOf(PAINTS[0])).toBe(white);
+        continue;
+      }
       const base = readFileSync(textureOf(entity, PAINTS[0]));
       const same = PAINTS.slice(1).filter((p) =>
         readFileSync(textureOf(entity, p)).equals(base),
