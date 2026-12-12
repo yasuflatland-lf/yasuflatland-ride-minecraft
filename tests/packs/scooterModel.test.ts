@@ -166,7 +166,7 @@ describe("scooter generated foundation", () => {
       (a, b) => a + b,
       0,
     );
-    expect(budget).toBe(1953);
+    expect(budget).toBe(1941);
     expect(cubes.length).toBeLessThanOrEqual(budget);
     expect(cubes.length).toBe(metadata.ceiling);
   });

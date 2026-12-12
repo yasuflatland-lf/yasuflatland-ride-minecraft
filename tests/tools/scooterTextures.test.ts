@@ -219,7 +219,7 @@ for cube in headlights["cubes"]:
 
 it("keeps the reflector shadow on the viewer's right in front view", async () => {
   await python.run(`${built}
-# Base front-view samples in Bedrock model coordinates, after the game mirror.
+# Front-view samples in Bedrock model coordinates, after the game mirror.
 bone = next(b for b in result.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "headlights")
 for y in (20.01, 20.16, 20.30):
     strip = next(c for c in bone["cubes"] if abs(c["pivot"][1]-y) < c["size"][1]/2)
@@ -285,8 +285,8 @@ assert faces[0]["uv_size"] == faces[1]["uv_size"]
 it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
-  expect([fixed.width, fixed.height]).toEqual([1216, 193]);
-  expect([paint.width, paint.height]).toEqual([1999, 89]);
+  expect([fixed.width, fixed.height]).toEqual([1280, 183]);
+  expect([paint.width, paint.height]).toEqual([1807, 99]);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
   expect(after).toBeLessThan(before * 0.85);
@@ -312,7 +312,7 @@ print(json.dumps(counts))
   // Each pair counts registered regions and occupied atlas slots.
   expect(counts).toEqual({
     shield: [289, 166],
-    head: [208, 148],
+    head: [208, 155],
     engine: [104, 102],
   });
 }, 180_000);

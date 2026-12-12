@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,912,996 bytes (52.37 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,625,028 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,913,340 bytes (52.37 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,625,372 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -139,9 +139,9 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The final paint atlas measures 1999 x 89 (0252).
-  The fixed colour and MER are stored once; one shaded ivory paint atlas stores the uniform
-  paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG.
+  and absolute UV sizes. The final paint atlas measures 1807 x 99 (0252).
+  The fixed colour and MER atlases each measure 1280 x 183. One shaded ivory paint atlas stores the uniform
+  paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG. The lit colour and MER atlases each measure 345 x 13.
   Paint, MER and lit-mask writers
   visit each unique storage rectangle once. Audits verify every bound face's covered
   texels against its local region pixels.
@@ -271,31 +271,35 @@ UV-bound faces, down from 314 and 791 on the plate-built body baseline.
 Distinct referenced engine colour regions use 332,576 decoded bytes before
 packing, down from 1,389,716.
 
-The head uses 308 cubes against the 280-cube target across eight assemblies. The
+The head uses 296 cubes against the 280-cube target across eight assemblies. The
 flared lamp neck meets the handlebar wings at a narrow waist with shared
-vertices. The casting interpolates shared corner lighting within the ivory
-tint range. The rear tapers to a raised oval boss with a shaded recess ring.
-The inclined dial sits flush inside its chrome bezel. The collar follows the base steering axis. Its joint crosses the chrome shield
+vertices. The casting compensates for outward face shading by interpolating shared corner
+lighting within the ivory tint range. The rear tapers to a raised oval boss with a shaded recess ring.
+The inclined dial sits flush inside a 0.16 px deep chrome bezel. The casting
+crown stays on the dial seat out to the rider-facing edge of the bezel, so the
+rim underside is embedded in the casting all round.
+The collar follows the steering axis. Its joint crosses the chrome shield
 bead and continues down the front of the column. The fixed rubber ferrules and
 tinted bib ends share polygons with complementary masks. The grips retain
-their measured axes and octagonal end caps. Chrome ribs are drawn across the
+their measured axes and use one plate per octagonal end cap. Chrome ribs are drawn across the
 switch housings. The mirror backs carry a dark upper reflection band, with
-near-black glass on the rider side. The reflector shadow falls on the
+near-black lens-material glass (MER 0, 0, 35) on the rider side. The reflector shadow falls on the
 viewer’s right in front view. The casting samples at 12–20 texels per
 model pixel and the dial at 23, with a 24-texel ceiling after raster rounding.
-The flight preview expands switched lamp faces before placing the beam.
-The chrome bezel stays on `steer`. The 17 rectangular lens plates on
+The flight preview expands switched lamp faces into emissive texel polygons for bloom.
+Adjacent chrome rim plates alternate in depth by 0.004 px to prevent coplanar overlap.
+The headlamp bezel stays on `steer`. The 17 rectangular lens plates on
 `headlights` meet edge to edge behind its round opening, so the opaque lamp
 material samples opaque colour across every face.
 
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
-1,905-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
-The individual allocations total 1,953 cubes and allow tradeoffs within that global ceiling.
+1,893-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
+The individual allocations total 1,941 cubes and allow tradeoffs within that global ceiling.
 The stand, struts and hover glow share a 45-cube allocation and use 29 source cubes.
-The three geometries ship 1,051 fixed, 852 paint and 47 lit cubes, for 1,950
-cubes and 3,637 UV-bound faces. The repeated lit cubes are 17 headlamp, 16 tail
-lamp and 14 glow cubes. Scooter textures decode to 2,625,028 bytes (2.503 MiB).
+The three geometries ship 1,037 fixed, 854 paint and 47 lit cubes, for 1,938
+cubes and 3,625 UV-bound faces. The repeated lit cubes are 17 headlamp, 16 tail
+lamp and 14 glow cubes. Scooter textures decode to 2,625,372 bytes (2.504 MiB).
 See the measured area allocation in [ADR 0251](../adr/0251-add-the-scooter-kind.md).
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total
 below the 2,000-cube target. The render-budget fixtures record cubes and faces
@@ -722,8 +726,8 @@ interleaved cubes. No ownership field enters a cube.
 
 ## Open issues
 
-- Scooter previews use inward normals for lighting because mirroring x reverses the face winding and the scooter poses omit `outward_normals`. The body and shield paint compensate for outward normals, so tilted plates can show facets in the previews. Their shading on a device remains unverified.
-- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body and running gear expose the south face of their textured plates. North face orientation still needs a device check.
+- Scooter previews use inward normals for lighting because mirroring x reverses the face winding and the scooter poses omit `outward_normals`. The body, shield and head paint compensate for outward normals, so tilted plates can show facets in the previews. Their shading on a device remains unverified.
+- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body and running gear expose the south face of their textured plates. The head's chrome rims retain north faces, whose orientation still needs a device check.
 - `tools/monitor.py` still validates east/west viewer normals with the old x convention. This generator validator is outside issue #2244's cull/renderer/test scope and needs a follow-up correction to use `tools/face_sides.py`. Current layouts use `south` and `down`, so they are unaffected.
 
 Where an ADR and the implementation differ, this spec states the implementation and lists the difference here.
