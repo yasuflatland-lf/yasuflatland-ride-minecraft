@@ -211,11 +211,7 @@ def build():
     fixed_image = region_atlas.AtlasImage(*fixed_layout.size, fixed_pixels)
     paint_image = region_atlas.AtlasImage(*paint_layout.size, paint_pixels)
     fixed_textures = [((*fixed_layout.size, fixed_pixels), fixed_layout.size)]
-    paint_textures = [
-        ((*paint_layout.size, scooter_textures.recolor(paint_layout, paint_pixels, color)),
-         paint_layout.size)
-        for color in scooter_textures.PAINTS.values()
-    ]
+    paint_textures = [((*paint_layout.size, paint_pixels), paint_layout.size)]
     cull = face_cull.cull_buried_faces(uncull, face_cull.CullPolicy(
         UNCULLED_BONES, face_cull.opaque_occluder(
             lambda bone, cube, side: paint_textures if is_paint(cube["uv"][side]) else fixed_textures)))
@@ -273,11 +269,11 @@ def main(argv):
     for name, render_pass in (("scooter", built.fixed), ("scooter_paint", built.paint), ("scooter_lit", built.lit)):
         outputs.json(rp / f"models/entity/yasu_ride/{name}.geo.json", render_pass.geometry)
     outputs.json(rp / "animations/yasu_ride/scooter.anim.json", load_tool("scooter_anim").build())
-    paint_textures = scooter_textures.write(
+    scooter_textures.write(
         outputs, rp, built.fixed.layout, built.fixed.pixels,
         built.paint.layout, built.paint.pixels, built.lit.layout, built.lit.pixels)
     for render_pass, textures, removed in zip(
-            (built.fixed, built.paint), (("scooter_fixed",), paint_textures.color_of.values()),
+            (built.fixed, built.paint), (("scooter_fixed",), ("scooter_paint",)),
             built.removals, strict=True):
         identifier = render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
         face_cull.write_record(outputs, identifier,
