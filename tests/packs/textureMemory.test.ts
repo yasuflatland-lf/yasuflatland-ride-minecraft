@@ -16,7 +16,7 @@ const ROOT = join(
   "../../packs/yasu_ride_rp",
 );
 const MIB = 1024 * 1024;
-const ENTITY_TEXTURE_BUDGET_BYTES = 64 * MIB;
+const ENTITY_TEXTURE_BUDGET_BYTES = 56 * MIB;
 const SCOOTER_TEXTURES = {
   ceilingBytes: 11 * 256 * 1024,
   targetBytes: 10 * MIB,

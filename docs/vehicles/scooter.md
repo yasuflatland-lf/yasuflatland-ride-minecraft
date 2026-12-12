@@ -6,6 +6,8 @@
 
 A classic two-seat scooter that drives on the ground and across the water surface, and flies with its wheels laid flat like hover discs. Back to the [README](../../README.md).
 
+The plate-built body keeps the rounded cowls, deep front fender and tapering seat. The whitewalls and wheel hardware are painted into the wheel textures. The rear plate reads `MDR` / `39`. The [running-board close-up](../images/scooter-floor.png) shows the treads and curved rails.
+
 ## Getting one
 
 - Craft the **Scooter** item at a crafting table from 3 iron ingots and 2 coal, shaped like the recipe book shows

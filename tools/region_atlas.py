@@ -188,7 +188,6 @@ class Layout:
         self._faces = []
         self._pixels = {}
         self._shared = {}
-        self._plain_skipped = False
 
     def placement(self, name) -> Placement:
         return self._placements[name]
@@ -306,41 +305,6 @@ def _oriented_rows(rows, flip_x, flip_y):
 _ORIENTATIONS = ((False, False), (True, False), (False, True), (True, True))
 
 
-@dataclass(frozen=True)
-class TileShare:
-    """A tile's stored slot and the flip that maps the tile's pixels onto it."""
-    slot: int
-    flip_x: bool = False
-    flip_y: bool = False
-
-
-def share_tiles(tiles) -> tuple[list[int], list[TileShare]]:
-    """Store sheet tiles once when they repeat, also as left-right or top-bottom mirrors.
-
-    A region packs many tiles into one sheet, so region-level sharing cannot see
-    mirrored panel pairs inside it. ``tiles`` holds ``(width, height, rgba)``.
-    Returns the indices of the stored tiles in input order and every tile's share;
-    a face on a tile reaches its stored copy through ``UvRect.to_atlas`` with a
-    ``Placement`` at the slot origin carrying the share's flips.
-    """
-    stored = []
-    shares = []
-    signatures = {}
-    for index, (width, height, data) in enumerate(tiles):
-        if len(data) != width * height * 4:
-            raise ValueError("A tile's RGBA bytes must match its dimensions")
-        rows = tuple(bytes(data[v * width * 4:(v + 1) * width * 4]) for v in range(height))
-        share = signatures.get((width, height, rows))
-        if share is None:
-            share = TileShare(len(stored))
-            stored.append(index)
-            for fx, fy in _ORIENTATIONS:
-                signatures.setdefault((width, height, _oriented_rows(rows, fx, fy)),
-                                      TileShare(share.slot, fx, fy))
-        shares.append(share)
-    return stored, shares
-
-
 def plain_pack_can_win(shared_size: tuple[int, int], regions: Sequence[Region]) -> bool:
     # Plain rectangles do not overlap and only the outer gutter is trimmed, so
     # used_w * used_h is at least the sum of their areas. Plain must be strictly
@@ -355,21 +319,18 @@ def pack(registry: RegionRegistry, gutter_px: int = 2, max_side: int | None = No
     regions = sorted(registry.regions(), key=lambda r: r.name)
     cache = Layout(regions, (0, 0), {})
     plan = SharingPlan.plan(regions, share_key, lambda region: _pixel_rows(cache, region))
-    plain_skipped = False
     try:
         packed = _pack(plan.registry(), gutter_px, max_side)
     except ValueError:
         packed = _pack(registry, gutter_px, max_side)
     else:
-        plain_skipped = not plain_pack_can_win(packed.size, regions)
         # Removing rectangles can make the heuristic choose a larger atlas.
-        if not plain_skipped:
+        if plain_pack_can_win(packed.size, regions):
             with suppress(ValueError):
                 plain = _pack(registry, gutter_px, max_side)
                 if math.prod(plain.size) < math.prod(packed.size):
                     packed = plain
     layout = Layout(regions, packed.size, plan.placements(packed))
-    layout._plain_skipped = plain_skipped
     layout._pixels = cache._pixels
     layout._shared = plan.shared_map()
     registry._layout = layout

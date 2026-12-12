@@ -28,7 +28,12 @@ gates = {name: condition for entry in animate if isinstance(entry, dict)
 assert len(gates) == 2 * len(bands)
 for band in bands:
     assert sound.ENGINE_CLIPS[band.index].index == band.index
-    assert sound.band_condition(band) == gates[f'engine_sound_{band.index}']
+    gate = ["query.has_rider", "query.property('yasu_ride:form') == 'car'"]
+    if band.index:
+        gate.append(f"query.ground_speed >= {band.lower:g}")
+    if band.upper is not None:
+        gate.append(f"query.ground_speed < {band.upper:g}")
+    assert gates[f'engine_sound_{band.index}'] == " && ".join(gate)
     assert gates[f'exhaust_{band.index}'] == gates[f'engine_sound_{band.index}']
 `,
     ],

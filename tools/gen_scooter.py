@@ -1,4 +1,4 @@
-"""Generate the scooter foundation; area builders replace placeholders independently."""
+"""Generate the scooter model, textures and animations from its area builders."""
 
 import sys
 from pathlib import Path
@@ -83,23 +83,6 @@ BONES = (
 )
 
 
-def _placeholders():
-    body = kit.box((-dims.PLACEHOLDER_BODY_HALF_WIDTH, dims.PLACEHOLDER_BODY_BOTTOM_Y, dims.PLACEHOLDER_BODY_FRONT_Z),
-                   (dims.PLACEHOLDER_BODY_HALF_WIDTH, dims.PLACEHOLDER_BODY_TOP_Y, dims.PLACEHOLDER_BODY_REAR_Z),
-                   atlas.faces("paint"))
-    result = kit.AreaCubes().add("body", body)
-    result.add("steer", kit.tube([(0, dims.AXLE_Y, dims.FRONT_AXLE_Z), dims.STEER_PIVOT],
-                                dims.PLACEHOLDER_COLUMN_SIZE, atlas.faces("chrome")))
-    for name, z in (("wheel_front", dims.FRONT_AXLE_Z), ("wheel_rear", dims.REAR_AXLE_Z)):
-        result.add(name, kit.box((-dims.TYRE_HALF_WIDTH, dims.AXLE_Y-dims.TYRE_RADIUS, z-dims.TYRE_RADIUS),
-                                 (dims.TYRE_HALF_WIDTH, dims.AXLE_Y+dims.TYRE_RADIUS, z+dims.TYRE_RADIUS),
-                                 atlas.faces("rubber")))
-    result.add("stand", kit.box(dims.PLACEHOLDER_STAND_LO, dims.PLACEHOLDER_STAND_HI, atlas.faces("chrome")))
-    result.add("headlights", kit.box(dims.PLACEHOLDER_HEADLIGHT_LO, dims.PLACEHOLDER_HEADLIGHT_HI, atlas.faces("lens_head")))
-    result.add("tail_lights", kit.box(dims.PLACEHOLDER_TAIL_LIGHT_LO, dims.PLACEHOLDER_TAIL_LIGHT_HI, atlas.faces("lens_tail")))
-    return result
-
-
 class BuildResult(NamedTuple):
     source_geometry: dict
     full_geometry: dict
@@ -148,9 +131,6 @@ def build():
             raise ValueError(f"Unknown scooter bone: {name}")
         if name in dims.FOLD_BONES.values() and cubes:
             raise ValueError(f"Fold bone must not carry cubes: {name}")
-    for name, cubes in _placeholders().items():
-        if not merged.get(name):
-            merged.add(name, cubes)
     all_cubes = [cube for cubes in merged.values() for cube in cubes]
     if len(all_cubes) > dims.CUBE_BUDGET_CEILING:
         raise ValueError("Scooter cube count exceeds the owner-approved ceiling")

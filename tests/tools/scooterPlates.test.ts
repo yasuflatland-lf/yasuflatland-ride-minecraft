@@ -168,9 +168,11 @@ def with_plates():
             kit.box((x-1,39,-0.06), (x+3,43,0.06), (60,40,20))
     adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
     return glows
+fixture_cubes = 7
 with (
     patch.object(glow, "build", with_plates),
-    patch.object(glow, "ALLOCATION", glow.ALLOCATION + 7),
+    patch.object(glow, "ALLOCATION", glow.ALLOCATION + fixture_cubes),
+    patch.object(generator.dims, "CUBE_BUDGET_CEILING", generator.dims.CUBE_BUDGET_CEILING + fixture_cubes),
     patch.dict(glow.ASSEMBLIES, test_shell=3),
 ):
     built = generator.build()

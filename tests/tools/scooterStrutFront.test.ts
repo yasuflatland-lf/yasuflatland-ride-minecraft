@@ -29,7 +29,6 @@ s._front(result)
 assert not result.assemblies
 assert set(result)<= {'steer', 'wheel_front_strut'}
 assert all(a.REGISTRY._regions[face.region].material==a.Material.CHROME for cubes in result.values() for c in cubes for face in c['uv'].values())
-a.resolve([c for cubes in result.values() for c in cubes],a.pack_layout())
 bones=[dict(name=name,pivot=[0,0,0],cubes=cubes) for name,cubes in result.items()]
 k.mirror_to_game(bones)
 budget=sum(load_tool('scooter_'+name).ALLOCATION for name in load_tool('gen_scooter').AREA_ORDER)

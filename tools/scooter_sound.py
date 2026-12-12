@@ -22,16 +22,6 @@ SPEED_BANDS: tuple[SpeedBand, ...] = tuple(
 )
 
 
-def band_condition(band: SpeedBand) -> str:
-    """Molang gate: rider, road form, and the speed range."""
-    conditions = ["query.has_rider", "query.property('yasu_ride:form') == 'car'"]
-    if band.index != 0:
-        conditions.append(f"query.ground_speed >= {band.lower:g}")
-    if band.upper is not None:
-        conditions.append(f"query.ground_speed < {band.upper:g}")
-    return " && ".join(conditions)
-
-
 @dataclass(frozen=True)
 class EngineClip:
     index: int
