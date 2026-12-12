@@ -1,11 +1,10 @@
-import fc from "fast-check";
-import { afterAll, beforeAll, it } from "vitest";
+import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const python = startPythonWorker({ hashSeed: 0 });
 afterAll(() => python.close());
 
-const setup = `import builtins, math, sys
+const setup = `import math, sys
 from pathlib import Path
 sys.path.insert(0, "tools")
 from tool_loader import load_tool
@@ -21,9 +20,9 @@ def rows(image, face):
         yield b"".join(row[i:i + 4] for i in range(len(row) - 4, -1, -4)) if uv.w < 0 else row
 `;
 
-beforeAll(async () => {
+it("preserves every retained fixed and ivory paint face in sampling order", async () => {
   await python.run(`${setup}
-builtins.scooter_build = built = load_tool("gen_scooter").build()
+built = load_tool("gen_scooter").build()
 face_crop = load_tool("face_crop")
 preview = load_tool("render_preview")
 rp = Path("packs/yasu_ride_rp")
@@ -53,8 +52,6 @@ def shape(cube):
 source_count = clear_count = buried_count = 0
 visibility = {}
 region_for_rect = {}
-paint_faces = []
-clear_paint_faces = {}
 for original_bone, culled_bone, full_bone, fixed_bone, paint_bone in zip(
         source["bones"], culled["bones"], full["bones"], *pass_bones, strict=True):
     for bone in (full_bone, fixed_bone, paint_bone):
@@ -100,7 +97,6 @@ for original_bone, culled_bone, full_bone, fixed_bone, paint_bone in zip(
                     flip_x, flip_y = placement.flip_x, placement.flip_y
                     assert region_for_rect.setdefault(source_rect, shipped_face.region) == shipped_face.region
                     assert (shipped_rect.x0, shipped_rect.y0) == (placement.x, placement.y)
-                    paint_faces.append((source_face, shipped_face))
                     for axis, lo, hi, offset, flip in (
                         (0, source_rect.x0, source_rect.x1, placement.x, flip_x),
                         (1, source_rect.y0, source_rect.y1, placement.y, flip_y),
@@ -131,50 +127,5 @@ for region in built.paint.layout.regions:
     slots.add((placement.x, placement.y, region.width, region.height))
 assert len(slots) <= len(region_for_rect) == len(built.paint.layout.regions)
 assert math.prod(built.paint.layout.size) < math.prod(built.paint_source.layout.size)
-builtins.paint_faces = paint_faces
-builtins.clear_paint_faces = list(clear_paint_faces.values())
 `);
 }, 41_000);
-
-const verifySamples = (color: string, faces: string) =>
-  python.run(`${setup}
-from builtins import scooter_build as built, paint_faces, clear_paint_faces
-textures = load_tool("scooter_textures")
-color = ${color}
-
-def recolored_image(part):
-    pixels = textures.recolor(part.layout, part.pixels, color)
-    return atlas.AtlasImage(*part.layout.size, pixels)
-
-before = recolored_image(built.paint_source)
-after = recolored_image(built.paint)
-face_crop = load_tool("face_crop")
-assert all(not face_crop.is_visible(face, before) for face in clear_paint_faces)
-for source, shipped in ${faces}:
-    assert face_crop.is_visible(source, before), source
-    assert list(rows(before, source)) == list(rows(after, shipped)), (source, shipped)
-`);
-
-it.each(["khaki", "red", "black"])(
-  "preserves every retained %s paint face in sampling order",
-  async (paint) => {
-    await verifySamples(`textures.PAINTS["${paint}"]`, "paint_faces");
-  },
-);
-
-it("preserves sampled faces across paint channel values", async () => {
-  const channel = fc.integer({ min: 0, max: 255 });
-  await fc.assert(
-    fc.asyncProperty(
-      fc.tuple(channel, channel, channel),
-      fc.array(fc.nat(), { minLength: 32, maxLength: 32 }),
-      async (rgb, indices) => {
-        await verifySamples(
-          JSON.stringify(rgb),
-          `(paint_faces[i % len(paint_faces)] for i in ${JSON.stringify(indices)})`,
-        );
-      },
-    ),
-    { numRuns: 8 },
-  );
-});

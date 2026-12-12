@@ -40,4 +40,4 @@ The scooter seats 2. The first player to get in drives from the front seat and t
 - **Flying.** On take-off each wheel drops a little below the body and then lies flat under it like a hover disc, tipping toward the driver's left as it turns flat, with a glowing disc and particles underneath. Before landing the wheels rise and turn back to their road positions. The fender, fork and suspension stay in place
 - **Ramming.** It damages mobs it hits at speed. The scooter and its riders take no collision damage
 - **Headlights.** A long press with the switch in hand switches on the headlight, the rear brake light and the orange lamp above it
-- **Paint.** It starts white. Each of the 16 dyes repaints the body in that dye's color, and brown dye turns it back to white. Chrome, tyres, whitewalls, seat, lenses and the plate keep their own colors. Each repaint uses one dye
+- **Paint.** It starts white. Dyes tint the shaded ivory bodywork with the vanilla dye colors. Brown restores the starting white. Chrome, tyres, whitewalls, seat, lenses and the plate keep their own colors. Each repaint uses one dye
