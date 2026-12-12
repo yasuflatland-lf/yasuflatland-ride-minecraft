@@ -51,7 +51,6 @@ const AREAS: readonly AreaRow[] = [
     bones: ["body"],
     assemblies: ["body_cowl", "body_tail", "body_frame", "body_floor"],
   },
-  { area: "floor", bones: ["body"], assemblies: ["body_floor"] },
   {
     area: "rear",
     bones: ["body", "tail_lights"],
@@ -166,7 +165,7 @@ describe("scooter generated foundation", () => {
       (a, b) => a + b,
       0,
     );
-    expect(budget).toBe(4667);
+    expect(budget).toBe(4057);
     expect(cubes.length).toBeLessThanOrEqual(budget);
     expect(budget).toBeLessThanOrEqual(metadata.ceiling);
   });
