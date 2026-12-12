@@ -12,6 +12,7 @@ import { PAINT_BY_DYE, paintEvent } from "../../src/infrastructure/shared/dyes";
 import { ENTITY_TYPE } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { PAINT_VARIANT } from "../../src/test-pack/scenarios/support/paintContract";
 import { type Json, jsonFileEntries } from "../support/packFiles";
+import { paintRenderOf } from "../support/paintRender";
 import { readTextureMer } from "../support/textureBindings";
 
 vi.mock("@minecraft/server", () => ({}));
@@ -28,22 +29,8 @@ const controller = read(
 ).render_controllers["controller.render.yasu_ride.suv"];
 
 const RP = "packs/yasu_ride_rp";
-/** The texture file a painted entity shows for a paint, resolved through its render controller. */
 function textureOf(entity: string, paint: Paint): string {
-  const ce = read(`${RP}/entity/yasu_ride/${entity}.ce.json`)[
-    "minecraft:client_entity"
-  ].description;
-  const rc = read(
-    `${RP}/render_controllers/yasu_ride/${entity}.rc.json`,
-  ).render_controllers;
-  const paintController = Object.values(rc).find(
-    (value) =>
-      (value as { arrays?: { textures?: Record<string, unknown> } }).arrays
-        ?.textures?.["Array.paints"],
-  ) as typeof controller;
-  const slot: string =
-    paintController.arrays.textures["Array.paints"][PAINT_VARIANT[paint]];
-  return `${RP}/${ce.textures[slot.replace("Texture.", "")]}.png`;
+  return `${RP}/${paintRenderOf(entity).textureOf(paint)}.png`;
 }
 
 interface PaintEntity {
