@@ -1,4 +1,4 @@
 {
   "pairs": 8,
-  "cleanBones": ["steer"]
+  "cleanBones": ["steer", "headlights"]
 }

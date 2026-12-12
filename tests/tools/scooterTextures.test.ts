@@ -78,9 +78,14 @@ it("assigns material finishes and lights exactly the opaque lamp texels", () => 
     "glow",
   ]);
   const mer = readRgbaPng(`${directory}scooter_fixed_mer.png`);
-  const paintMer = JSON.parse(
-    readFileSync(`${directory}scooter_paint.texture_set.json`, "utf8"),
-  )["minecraft:texture_set"].metalness_emissive_roughness;
+  expect(
+    JSON.parse(
+      readFileSync(`${directory}scooter_paint.texture_set.json`, "utf8"),
+    )["minecraft:texture_set"],
+  ).toEqual({
+    color: "scooter_paint",
+    metalness_emissive_roughness: [0, 0, 90],
+  });
   const base = readRgbaPng(`${directory}scooter_fixed.png`);
   const lit = readRgbaPng(`${directory}scooter_lit.png`);
   const litMer = readRgbaPng(`${directory}scooter_lit_mer.png`);
@@ -95,19 +100,13 @@ it("assigns material finishes and lights exactly the opaque lamp texels", () => 
     metalness_emissive_roughness: "scooter_lit_mer",
   });
   const mask = new Uint8Array(lit.width * lit.height);
-  for (const r of [...metadata.fixedRegions, ...metadata.regions]) {
-    if (r.material === "paint") {
-      expect(paintMer).toEqual([0, 0, 90]);
-      continue;
-    }
-    const image = mer;
-    const p = (r.y * image.width + r.x) * 4;
+  for (const r of metadata.fixedRegions) {
+    const p = (r.y * mer.width + r.x) * 4;
     if (r.material === "chrome") {
-      expect(image.pixels[p]).toBeGreaterThan(200);
-      expect(image.pixels[p + 2]).toBeLessThan(90);
+      expect(mer.pixels[p]).toBeGreaterThan(200);
+      expect(mer.pixels[p + 2]).toBeLessThan(90);
     }
-    if (r.material === "rubber")
-      expect(image.pixels[p + 2]).toBeGreaterThan(220);
+    if (r.material === "rubber") expect(mer.pixels[p + 2]).toBeGreaterThan(220);
   }
   for (const r of metadata.litRegions) {
     if (!isLitRegion(r.name)) continue;
@@ -203,6 +202,40 @@ assert count == len(ll._faces) and count > 0
 `);
 }, 180_000);
 
+it("samples only opaque texels on every shipped headlight face", async () => {
+  await python.run(`${built}
+headlights = next(b for b in result.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "headlights")
+assert 0 < len(headlights["cubes"]) <= 40
+for cube in headlights["cubes"]:
+    assert set(cube["uv"]) == {"south"}
+    face = cube["uv"]["south"]
+    assert face.region.startswith("head_lens_panel_")
+    bounds = a.region_atlas.UvRect.of(face).texels()
+    for y in range(bounds.y0, bounds.y1):
+        for x in range(bounds.x0, bounds.x1):
+            assert fp[4*(y*fl.size[0]+x)+3] == 255
+`);
+});
+
+it("keeps the reflector shadow on the viewer's right in front view", async () => {
+  await python.run(`${built}
+# Base front-view samples in Bedrock model coordinates, after the game mirror.
+bone = next(b for b in result.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "headlights")
+for y in (20.01, 20.16, 20.30):
+    strip = next(c for c in bone["cubes"] if abs(c["pivot"][1]-y) < c["size"][1]/2)
+    face = strip["uv"]["south"]
+    u,v = face["uv"]
+    du,dv = face["uv_size"]
+    def rgb(model_x):
+        fraction = (model_x-strip["origin"][0])/strip["size"][0]
+        # The south face runs U from positive to negative model X.
+        pixel = int(v+dv/2)*fl.size[0] + int(u+du*(1-fraction))
+        return tuple(fp[4*pixel:4*pixel+3])
+    assert max(rgb(.82)) < 70
+    assert min(rgb(-.82)) > 120
+`);
+});
+
 it("relocates signed local rectangles without changing their sampled region texels", async () => {
   await fc.assert(
     fc.asyncProperty(
@@ -252,8 +285,8 @@ assert faces[0]["uv_size"] == faces[1]["uv_size"]
 it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
-  expect([fixed.width, fixed.height]).toEqual([894, 1031]);
-  expect([paint.width, paint.height]).toEqual([1999, 154]);
+  expect([fixed.width, fixed.height]).toEqual([1024, 818]);
+  expect([paint.width, paint.height]).toEqual([1039, 163]);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
   expect(after).toBeLessThan(before * 0.85);
@@ -262,10 +295,8 @@ it("reduces decoded colour storage with a separate, shared paint atlas", () => {
 it("stores mirrored panel tiles once inside the scooter sheets", async () => {
   const sheets = JSON.parse(
     await python.run(`${setup}
-h=load_tool("scooter_head")
 e=load_tool("scooter_engine")
 shares={}
-shares["head_panels"]=h._panel_sheet()[1]
 for name,*_ in e._surfaces():
     shares[name]=e._surface_masks(name)[1]
 print(json.dumps({name:[len(values),len({v.slot for v in values})] for name,values in shares.items()}))
@@ -273,7 +304,6 @@ print(json.dumps({name:[len(values),len({v.slot for v in values})] for name,valu
   );
   // [tiles, stored tiles] per sheet; left-right pairs dominate the savings.
   expect(sheets).toEqual({
-    head_panels: [276, 135],
     engine_cast_patch: [42, 33],
     engine_fan_patch: [32, 8],
     engine_pan_patch: [90, 80],

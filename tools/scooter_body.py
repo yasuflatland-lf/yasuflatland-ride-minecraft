@@ -49,6 +49,11 @@ TUNNEL_EXTENSION = ((0,5.6,2.1,.8),(-2.3,5.6,1.85,.8),(-4.25,5.95,1.6,.9),
     (-5.45,6.95,1.35,1),(-6.35,8.65,1.15,.95))
 COLUMN_ROWS = ((-7,10.8,.95,.8),
     (-6.9,12.4,.78,.65),(-6.45,14.2,.65,.5),(-5.85,16.1,.58,.4),(-5.65,17.35,.54,.32))
+# Inner cowls, the saddle plate and the floor underside are rastered at this
+# density; the rider camera never sees them, so their texels cap at 4 per px.
+HIDDEN_DENSITY = 3
+HIDDEN_TEXEL_LIMIT = 4
+TEXEL_LIMIT = 12
 COVER_SECTIONS = (-1, -.65, 0, .65, 1)
 WALL_SECTIONS = (0, .6, .96, 1)
 FLOOR_STATIONS = ((4.75, 0, 0), (3.7, .5, 0), (3, 1, 0), (-4.5, 1, 0), (-5.15, .55, .1))
@@ -192,12 +197,13 @@ def _surfaces():
                 return None
             trim = detail(point) if detail else None
             return trim or _paint(point, shading(point) if shading else normal, normal)
-        sheet.flat(points, color, res=density, thick=thickness, axis=axis, margin=margin, min_extent=.251 if density == 3 else .084,
-                   bleed=.20 if density == 3 else .75/density)
+        hidden = density == HIDDEN_DENSITY
+        sheet.flat(points, color, res=density, thick=thickness, axis=axis, margin=margin,
+                   min_extent=.251 if hidden else .084, bleed=.20 if hidden else .75/density)
         for cube in sheet.cubes:
             # Put the visible face through the section vertices on either side of a bend.
             cube = cube._replace(center=plates.sub(cube.center, plates.mul(cube.basis[2], thickness/2)))
-            tile = _bounded_tile(cube, 4 if density == 3 else 12)
+            tile = _bounded_tile(cube, HIDDEN_TEXEL_LIMIT if hidden else TEXEL_LIMIT)
             if not detail:
                 if any(tile.rgba[3::4]):
                     groups[assembly, atlas.Material.PAINT].append(cube._replace(tex=tile))
@@ -368,11 +374,11 @@ def _shell(groups, panel, skin):
         back = [[row[0],(0,*row[0][1:])] for row in wall]
         skin(back, "body_tail", lambda *_: (0, 0, 1))
     bottom = list(zip(walls[0][-1], walls[1][-1]))
-    skin(bottom, "body_tail", lambda *_: (0,-1,0), density=3)
+    skin(bottom, "body_tail", lambda *_: (0,-1,0), density=HIDDEN_DENSITY)
     top = list(zip(walls[0][0],walls[1][0]))
     # The rear stem terminates within the first saddle plate at y=13.26 (ADR 0251).
     for (left, right), (next_left, next_right) in zip(top, top[1:]):
-        panel([left, right, next_right, next_left], "body_tail", 3, (0, 1, 0),
+        panel([left, right, next_right, next_left], "body_tail", HIDDEN_DENSITY, (0, 1, 0),
               thickness=D.BODY_SADDLE_THICKNESS)
 
     for side in (-1,1):
@@ -406,7 +412,7 @@ def _shell(groups, panel, skin):
             sweep = kit.clamp((D.BODY_RETURN_SWEEP_END-p[2])/D.BODY_RETURN_SWEEP_RUN)
             q = [side*D.BODY_COWL_INNER_X, p[1]+width*D.BODY_RETURN_RISE, p[2]+width*sweep]
             returns.append([p,q])
-        skin(returns, "body_cowl", lambda *_: (0, -1, 0), density=3)
+        skin(returns, "body_cowl", lambda *_: (0, -1, 0), density=HIDDEN_DENSITY)
         lip = plates.Kit()
         lip.tube([row[-1] for row in rings], D.BODY_LIP_SIZE, D.BODY_LIP_COLOR)
         groups["body_cowl", atlas.Material.CHROME].extend(lip.cubes)
@@ -417,29 +423,35 @@ def _shell(groups, panel, skin):
         rectangle = [(side*D.BODY_COWL_INNER_X, y, z)
                      for z, y in ((min(zs), min(ys)), (min(zs), max(ys)),
                                   (max(zs), max(ys)), (max(zs), min(ys)))]
-        panel(rectangle, "body_cowl", 3, (-side, 0, 0),
+        panel(rectangle, "body_cowl", HIDDEN_DENSITY, (-side, 0, 0),
               mask=lambda p: plates.in_poly(p[2], p[1], profile))
         for index, direction in ((0, 1), (-1, -1)):
             top, lip = rings[index][0], rings[index][-1]
             for triangle in ([top, lip, inner[index]], [top, inner[index], crown[index]]):
-                panel(triangle, "body_cowl", 3, (0,0,direction), axis=plates.sub(lip,top))
+                panel(triangle, "body_cowl", HIDDEN_DENSITY, (0,0,direction), axis=plates.sub(lip,top))
+        wall = walls[side == 1]
         joins = []
         for ring in rings:
             p = ring[0]
-            x = D.BODY_JOIN_FALLBACK_X
-            wall = walls[side == 1]
-            for a,b in zip(wall,wall[1:]):
-                for j in range(len(a)-1):
-                    for A,B,C in ((a[j],a[j+1],b[j]),(a[j+1],b[j+1],b[j])):
-                        den = (B[2]-C[2])*(A[1]-C[1])+(C[1]-B[1])*(A[2]-C[2])
-                        if abs(den) < kit.FRAME_EPSILON:
-                            continue
-                        u = ((B[2]-C[2])*(p[1]-C[1])+(C[1]-B[1])*(p[2]-C[2]))/den
-                        v = ((C[2]-A[2])*(p[1]-C[1])+(A[1]-C[1])*(p[2]-C[2]))/den
-                        if u >= 0 and v >= 0 and u+v <= 1:
-                            x = abs(u*A[0]+v*B[0]+(1-u-v)*C[0])
-            joins.append([p,[side*x,p[1],p[2]]])
+            joins.append([p,[side*_wall_half_width(wall, p),p[1],p[2]]])
         skin(joins, "body_cowl", lambda *_: (0, 1, 0))
+
+
+def _wall_half_width(wall, p):
+    # Project p along x onto the tail wall; the last triangle that contains its
+    # (y, z) wins, and points beside the wall keep the fallback width.
+    x = D.BODY_JOIN_FALLBACK_X
+    for a,b in zip(wall,wall[1:]):
+        for j in range(len(a)-1):
+            for A,B,C in ((a[j],a[j+1],b[j]),(a[j+1],b[j+1],b[j])):
+                den = (B[2]-C[2])*(A[1]-C[1])+(C[1]-B[1])*(A[2]-C[2])
+                if abs(den) < kit.FRAME_EPSILON:
+                    continue
+                u = ((B[2]-C[2])*(p[1]-C[1])+(C[1]-B[1])*(p[2]-C[2]))/den
+                v = ((C[2]-A[2])*(p[1]-C[1])+(A[1]-C[1])*(p[2]-C[2]))/den
+                if u >= 0 and v >= 0 and u+v <= 1:
+                    x = abs(u*A[0]+v*B[0]+(1-u-v)*C[0])
+    return x
 
 
 def _floor(groups, panel, skin):
@@ -459,9 +471,9 @@ def _floor(groups, panel, skin):
     # Across-board texel rows end exactly at each station. A lengthwise
     # raster lets the low-density underside show past the tapered rear edge.
     skin([(a[-1], b[-1]) for a,b in zip(left,right)], "body_floor",
-         lambda *_: (0,-1,0), density=3, axis_hint=(1,0,0))
-    panel([*left[-1], *reversed(right[-1]), ridge[-1]], "body_floor", 3, (0,0,-1), axis=(1,0,0))
-    panel([left[0][0], ridge[0], right[0][0]], "body_floor", 3, (0,0,1), axis=(1,0,0))
+         lambda *_: (0,-1,0), density=HIDDEN_DENSITY, axis_hint=(1,0,0))
+    panel([*left[-1], *reversed(right[-1]), ridge[-1]], "body_floor", HIDDEN_DENSITY, (0,0,-1), axis=(1,0,0))
+    panel([left[0][0], ridge[0], right[0][0]], "body_floor", HIDDEN_DENSITY, (0,0,1), axis=(1,0,0))
 
     chrome, rubber = plates.Kit(), plates.Kit()
     for roll in (left, right):

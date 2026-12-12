@@ -824,6 +824,8 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
             continue
         framed = frame_quads if not pose.get("frame_bones") or bone["name"] in pose["frame_bones"] else None
         color = lit.get(bone["name"]) if pose["lamps"] else None
+        # Beam placement reads emissive polygons before deferred textures are rasterized.
+        switched_lamp = pose["lamps"] and texel_lit and bone["name"] in ("headlights", "tail_lights")
         for cube in bone.get("cubes", []):
             for face, quad in cube_faces({**cube, "rotation": game_turn(cube.get("rotation", [0, 0, 0]))}):
                 if face not in cube["uv"]:
@@ -862,7 +864,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                              pose.get("merge_texels", False), pose.get("cells_per_unit"))
                 if flight is not None:
                     cache_key = (*cache_key, tuple(quad))
-                if texture_mapping and defer_textures and cutout_alpha is None:
+                if texture_mapping and defer_textures and cutout_alpha is None and not switched_lamp:
                     key = (*uv['uv'], *uv['uv_size'])
                     if key not in opacity:
                         opacity[key] = opaque_region(texture, uv, desc['texture_width'], desc['texture_height'])
