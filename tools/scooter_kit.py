@@ -210,11 +210,15 @@ def mirror_to_game(bones):
                 bone["locators"][name] = [-locator[0], *locator[1:]]
         for cube in bone.get("cubes", []):
             cube["origin"] = [-(cube["origin"][0]+cube["size"][0]), *cube["origin"][1:]]
-            cube["uv"]["east"], cube["uv"]["west"] = cube["uv"]["west"], cube["uv"]["east"]
+            faces = cube["uv"]
+            if "east" in faces:
+                faces["east"], faces["west"] = faces["west"], faces["east"]
             # On the device a side face runs U in the other direction than the generators assume (the plate text,
             # the seat masks and the hub link read mirrored). A negative U width flips each side face back.
             for name in ("north", "south", "east", "west"):
-                face = cube["uv"][name]
+                if name not in faces:
+                    continue
+                face = faces[name]
                 (u, v), (du, dv) = face["uv"], face["uv_size"]
                 face["uv"] = [u + du, v]
                 face["uv_size"] = [-du, dv]
