@@ -1,6 +1,15 @@
 # 0050. Vehicle kinds and per-kind profiles
 
 - Status: Accepted
+- Superseded in part by: [0055](0055-kind-neutral-vehicle-core.md): the flat layout, SUV-only tuning in SPEC, motion limits in VehicleProfile, and aggregate-owned motion state
+- Extended by: [0120](0120-choose-a-sports-boat-seat-by-aiming-at-it.md)
+- Extended by: [0136](0136-bulldozer.md)
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md)
+- Extended by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md)
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): per-kind parameters
+- Extended by: [0200](0200-roof-tent-as-a-host-bound-camp-entity.md): per-kind roof tent mount
+- Extended by: [0240](0240-resort-furniture-family.md): per-kind parameters for resort furniture
+- Extended by: [0251](0251-add-the-scooter-kind.md): per-kind profiles and tuning
 - Date: 2026-10-12
 - Extends: [0046](0046-organize-each-layer-by-feature.md)
 

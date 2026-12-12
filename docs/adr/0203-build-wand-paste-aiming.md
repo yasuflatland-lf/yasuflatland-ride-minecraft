@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: the input spike for the paste aiming event mapping is done and the owner reviews the open assumptions (#1114)
+- Superseded in part by: [0232](0232-undo-skips-conflicting-cells.md): unconditional restoration when Undo reverts the last paste
+- Superseded in part by: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md): Decisions 4 and 8 offer the Skip air menu toggle and flow.skipAir behavior
+- Superseded in part by: [0262](0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md): Decisions 2, 3, 5 and 10 on paste targeting, placement and orientation
 - Date: 2026-11-01
 - Supersedes in part: [0202](0202-build-wand-copy-and-continuous-paste.md): Decision 8 originally specified the paste menu
 

@@ -2,6 +2,10 @@
 
 - Status: Proposed
 - Acceptance condition: the owner confirms head clearance, first-person visibility and wall and door clearance of the 1.45 SUV scale on PC and touch clients (#1011)
+- Superseded in part by: [0196](0196-raise-the-suv-seats-for-first-person-visibility.md): rideable seat height and clearance estimates
+- Superseded in part by: [0214](0214-replace-the-suv-with-the-rubicon-shape.md): the construction dimensions of the body and the wheels
+- Superseded in part by: [0215](0215-fit-the-suv-interior-to-the-rubicon-cabin.md): seat positions
+- Superseded in part by: [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md): collision box, carHeight, hitboxFront, floatDraft, gearProbeOffset and enclosing probe values
 - Date: 2026-10-31
 - Supersedes in part: [0170](0170-measure-suv-side-view-proportions.md): size-anchor numbers
 - Extends: [0015](0015-dev-server-docker-nethernet.md)

@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: review of issue #1469 and in-game verification of table stability, recovery, and mobile block placement
+- Extended by: [0242](0242-dining-table-top-interactions.md)
 - Date: 2026-11-09
 - Supersedes in part: [0240](0240-resort-furniture-family.md): Dining Table hosted-item clearance base
 - Extends: [0240](0240-resort-furniture-family.md): tabletop block lifecycle and physics

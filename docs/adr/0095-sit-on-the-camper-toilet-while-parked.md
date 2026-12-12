@@ -1,6 +1,10 @@
 # 0095. Sit on the camper toilet while parked
 
 - Status: Accepted
+- Extended by: [0098](0098-a-block-for-the-camper-shower-toilet.md)
+- Extended by: [0109](0109-stand-up-inside-the-parked-camper.md)
+- Extended by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md)
+- Extended by: [0177](0177-drive-text-on-the-sports-boat-driver-deck-seat.md)
 - Date: 2026-10-21
 - Extends: [0063](0063-walk-on-a-stopped-sports-boat.md)
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md)

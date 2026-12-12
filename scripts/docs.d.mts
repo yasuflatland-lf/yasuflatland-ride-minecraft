@@ -76,6 +76,16 @@ export function checkRelationTargets(adrs: readonly Adr[]): Problem[];
 export function checkRelationConflicts(adrs: readonly Adr[]): Problem[];
 export function generateIndex(adrs: readonly Adr[]): string;
 export function writeIndex(text: string, adrs: readonly Adr[]): string;
+export function inverseRelationLines(adr: Adr, adrs: readonly Adr[]): string[];
+export function writeInverseRelations(
+  text: string,
+  adr: Adr,
+  adrs: readonly Adr[],
+): string;
+export function checkInverseRelations(
+  files: FileMap,
+  adrs: readonly Adr[],
+): Problem[];
 export function checkIndex(files: FileMap, adrs: readonly Adr[]): Problem[];
 export function checkLinks(files: FileMap): Problem[];
 

@@ -1,6 +1,8 @@
 # 0090. Group the vehicle core by subcontext
 
 - Status: Accepted
+- Extended by: [0129](0129-share-room-primitives-between-features.md): syncedValue.ts left the vehicle core for shared
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md): the cab monitor gets a core subfolder
 - Date: 2026-10-21
 - Extends: [0055](0055-kind-neutral-vehicle-core.md)
 

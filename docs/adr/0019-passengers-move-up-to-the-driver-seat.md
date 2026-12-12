@@ -1,6 +1,10 @@
 # 0019. Passengers move up to the driver seat
 
 - Status: Accepted
+- Superseded in part by: [0025](0025-jump-on-touch-and-a-sticky-driver.md): the driver stays the driver while riding
+- Superseded in part by: [0120](0120-choose-a-sports-boat-seat-by-aiming-at-it.md): for the sports boat: the script now keeps riders in their seats
+- Superseded in part by: [0126](0126-choose-a-new-driver-with-one-tick-of-motion.md): accept a new driver using one tick of horizontal motion
+- Superseded in part by: [0128](0128-settle-every-crews-seats-by-rider-list.md): seat readings and door events
 - Date: 2026-10-11
 - Supersedes: [0007](0007-seats-and-driver.md)
 

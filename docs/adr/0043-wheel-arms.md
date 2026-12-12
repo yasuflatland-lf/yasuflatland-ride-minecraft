@@ -1,6 +1,7 @@
 # 0043. Wheel arms in flight and under water
 
 - Status: Accepted
+- Superseded in part by: [0218](0218-extend-the-wheel-axle-straight-out-in-flight.md): the diagonal flight arm, its root, the fold offsets and manual translation synchronization
 - Date: 2026-10-11
 - Supersedes in part: [0022](0022-fold-wheels-and-glow-in-flight.md): where the folded wheels hang
 - Extends: [0009](0009-vehicle-model-conventions.md): bones

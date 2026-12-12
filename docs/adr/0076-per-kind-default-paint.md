@@ -1,6 +1,8 @@
 # 0076. Each kind names its default paint; a dye matching it does nothing
 
 - Status: Accepted
+- Extended by: [0135](0135-repaint-the-tent-with-dyes.md): variant 0 shows the default paint
+- Extended by: [0136](0136-bulldozer.md)
 - Date: 2026-10-20
 - Extends: [0031](0031-repaint-with-all-sixteen-dyes.md)
 

@@ -1,6 +1,7 @@
 # 0114. Open the camper wall cabinet
 
 - Status: Accepted
+- Extended by: [0121](0121-doored-storage-in-the-camper.md): the wall cabinet becomes the first unit of doored storage
 - Date: 2026-10-22
 - Supersedes in part: [0103](0103-raise-the-camper-wall-cabinet-to-the-ceiling.md): the wall cabinet's 7 px height and "it has no decor slot"
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md): the ceiling cells

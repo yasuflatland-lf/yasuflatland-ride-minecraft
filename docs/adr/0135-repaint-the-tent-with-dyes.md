@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the Tent paint checks T28 to T33 in manual-test.md pass (#523)
+- Extended by: [0200](0200-roof-tent-as-a-host-bound-camp-entity.md): roof tent paint follows the shared palette
 - Date: 2026-10-23
 - Extends: [0031](0031-repaint-with-all-sixteen-dyes.md): sixteen paints in a fixed variant order
 - Extends: [0036](0036-paint-by-hitting-with-a-dye.md): a dye hit paints instead of counting

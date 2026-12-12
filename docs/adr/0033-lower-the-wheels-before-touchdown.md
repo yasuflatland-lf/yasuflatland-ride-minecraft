@@ -1,6 +1,8 @@
 # 0033. Lower the wheels before touchdown
 
 - Status: Accepted
+- Extended by: [0040](0040-submarine.md): gear
+- Extended by: [0181](0181-a-road-paver-on-the-bulldozer.md): gear probe
 - Date: 2026-10-11
 - Supersedes in part: [0022](0022-fold-wheels-and-glow-in-flight.md): when the wheels unfold
 

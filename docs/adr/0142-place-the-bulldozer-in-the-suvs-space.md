@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Extended by: [0143](0143-place-the-camper-in-the-suvs-space.md)
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): placement
+- Extended by: [0194](0194-enlarge-the-suv-for-seated-head-clearance.md)
 - Date: 2026-10-24
 - Extends: [0136](0136-bulldozer.md)
 

@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: review of issue #1462; later issues verify furniture assets and behavior in game
+- Superseded in part by: [0241](0241-dining-table-top-blocks.md): Dining Table hosted-item clearance base
+- Extended by: [0241](0241-dining-table-top-blocks.md): tabletop block lifecycle and physics
 - Date: 2026-11-09
 - Extends: [0050](0050-vehicle-kinds-and-per-kind-profiles.md): per-kind parameters for resort furniture
 - Extends: [0237](0237-register-tabletop-hosts-across-features.md): dining table hosting

@@ -2,6 +2,10 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0192](0192-suv-detailed-body.md): frozen palette and atlas
+- Superseded in part by: [0194](0194-enlarge-the-suv-for-seated-head-clearance.md): size-anchor numbers
+- Superseded in part by: [0214](0214-replace-the-suv-with-the-rubicon-shape.md): the body outline, the road wheel as size anchor in the generator, and the thirteen side-view targets
+- Superseded in part by: [0215](0215-fit-the-suv-interior-to-the-rubicon-cabin.md): seat positions
 - Date: 2026-10-27
 - Supersedes in part: [0009](0009-vehicle-model-conventions.md): SUV collision dimensions
 - Supersedes in part: [0029](0029-raise-the-seats.md): the seat height

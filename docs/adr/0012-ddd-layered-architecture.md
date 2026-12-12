@@ -1,6 +1,8 @@
 # 0012. Split the code into domain, application, and infrastructure layers
 
 - Status: Accepted
+- Extended by: [0065](0065-check-import-rules-with-dependency-cruiser.md)
+- Extended by: [0222](0222-split-the-drive-world-port-by-role.md): vehicle drive port composition
 - Date: 2026-10-10
 
 ## Context

@@ -1,6 +1,11 @@
 # 0028. Switch riders to the third-person camera in flight
 
 - Status: Accepted
+- Superseded in part by: [0052](0052-retry-camera-switches-and-break-seat-ties-low.md): the rule for retrying a failed camera clear
+- Superseded in part by: [0071](0071-pull-the-camper-chase-camera-back.md): the one camera preset for every vehicle
+- Extended by: [0040](0040-submarine.md): camera
+- Extended by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the rider's third-person camera
+- Extended by: [0224](0224-third-person-switch-feedback-and-bulldozer-camera.md): share successful camera tracking with switch feedback
 - Date: 2026-10-11
 
 ## Context

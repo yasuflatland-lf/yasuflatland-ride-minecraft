@@ -2,6 +2,12 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0195](0195-cut-the-body-height-ahead-of-a-grounded-blade.md): the ground run scan
+- Extended by: [0138](0138-raise-and-lower-the-bulldozer-blade.md): when the blade cuts
+- Extended by: [0155](0155-cut-under-water-and-dig-a-shaft-when-rising.md): the column cut and its keep list
+- Extended by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the kept block list
+- Extended by: [0181](0181-a-road-paver-on-the-bulldozer.md): block replacement and drop sweeping
+- Extended by: [0198](0198-one-build-wand-without-a-bulldozer.md): the kept block list
 - Date: 2026-10-24
 - Extends: [0055](0055-kind-neutral-vehicle-core.md): the DriveStep/TickOutcome contract and the order of the world calls in a tick
 

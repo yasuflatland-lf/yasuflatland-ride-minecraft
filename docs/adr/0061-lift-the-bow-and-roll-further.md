@@ -1,6 +1,7 @@
 # 0061. Lift the sports boat bow the right way and roll it further
 
 - Status: Accepted
+- Superseded in part by: [0085](0085-halve-the-sports-boat-bow-rise.md): the 7-degree `maxTrim` kept from 0059
 - Date: 2026-10-12
 - Supersedes in part: [0059](0059-sports-boat-wake-trim-and-roll.md): the signs of the bow rise and the roll
 

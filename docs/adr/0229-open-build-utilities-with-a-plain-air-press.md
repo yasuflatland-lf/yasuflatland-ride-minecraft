@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the iPad gesture check of the Build Wand series passes (#1038)
+- Superseded in part by: [0253](0253-persistent-build-selection-and-tool-swapping.md): the plain air press in idle opening the utility menu, replaced by a wand press opening the menu while a selection exists
 - Date: 2026-11-05
 - Extends: [0198](0198-one-build-wand-without-a-bulldozer.md): Decision 10, the utility menu gesture
 - Related: [0203](0203-build-wand-paste-aiming.md): Decision 4, the paste menu opens without sneaking

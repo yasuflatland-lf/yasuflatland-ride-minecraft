@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the owner confirms in game that rain does not fall under a row of `yasu_ride:parasol_ceiling` blocks, that snow does not settle there, and that nothing blocks the way through them
+- Extended by: [0239](0239-a-beach-chair-that-folds-into-a-table.md): the second Resort Gear item
 - Date: 2026-11-09
 - Related: [0207](0207-lay-a-rain-ceiling-over-an-occupied-roof-tent.md): the rain ceiling whose invisible block the parasol's block is modelled on
 - Related: [0131](0131-pitch-a-tent-in-the-camp.md): the tent shelter blocks

@@ -2,6 +2,14 @@
 
 - Status: Proposed
 - Acceptance condition: ADR 0136 is accepted: the manual Bulldozer checks added by 6/6 pass on PC and mobile (#548, #550, #533)
+- Superseded in part by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the separate Bulldozer Switches creative group
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md)
+- Extended by: [0140](0140-bulldozer-sounds.md)
+- Extended by: [0148](0148-smooth-bulldozer-side-bevel.md)
+- Extended by: [0151](0151-enclose-the-bulldozer-blade-supports.md)
+- Extended by: [0155](0155-cut-under-water-and-dig-a-shaft-when-rising.md): the blade cuts only while fully lowered
+- Extended by: [0171](0171-sports-boat-equipment-and-icebreaker-mode.md): tool switching
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): blade lift
 - Date: 2026-10-24
 - Supersedes in part: [0136](0136-bulldozer.md): its `stepUp: false` rule: a raised blade climbs steps
 - Extends: [0024](0024-item-use-on-mobile-and-longer-headlights.md): switch items on mobile and their cooldown

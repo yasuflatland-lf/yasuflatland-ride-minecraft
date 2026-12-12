@@ -1,6 +1,9 @@
 # 0035. Jump one-block steps in the script, and skip blocks without a collision box
 
 - Status: Accepted
+- Extended by: [0040](0040-submarine.md): steps
+- Extended by: [0136](0136-bulldozer.md)
+- Extended by: [0138](0138-raise-and-lower-the-bulldozer-blade.md): script step-up
 - Date: 2026-10-11
 - Supersedes in part: [0004](0004-two-block-step-up-by-look-ahead.md): leaving one-block steps to the engine
 

@@ -1,6 +1,7 @@
 # 0110. Pick decor slots along the line of sight
 
 - Status: Accepted
+- Extended by: [0111](0111-correct-the-inverted-face-location-height.md): picking decor slots along the line of sight
 - Date: 2026-10-22
 - Supersedes in part: [0107](0107-stand-stove-gear-on-a-burner.md): measuring a slot's nearness from the hit point
 

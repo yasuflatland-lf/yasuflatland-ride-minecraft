@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: issue #1358 is implemented and reviewed
+- Superseded in part by: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md): Decisions 3, 4, 6 and 7 use cell jobs, omit kept blocks and entities, and undo only changed cells for Cut
+- Extended by: [0233](0233-round-shapes-and-terrain-operations.md): terrain editing with shared protections
 - Date: 2026-11-05
 - Supersedes in part: [0202](0202-build-wand-copy-and-continuous-paste.md): Decision 11 excludes Cut
 - Extends: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): protected edit jobs and in-memory undo history

@@ -1,6 +1,7 @@
 # 0036. Paint by hitting with a dye, and get in by interacting
 
 - Status: Accepted
+- Extended by: [0135](0135-repaint-the-tent-with-dyes.md): a dye hit paints instead of counting
 - Date: 2026-10-11
 - Supersedes in part: [0008](0008-vehicle-item-and-breaking.md): hits made while holding a dye
 - Supersedes in part: [0031](0031-repaint-with-all-sixteen-dyes.md): painting by interacting

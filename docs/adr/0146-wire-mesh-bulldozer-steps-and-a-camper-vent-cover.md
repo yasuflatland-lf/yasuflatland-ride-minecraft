@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the manual checks B24 and C164 (appearance on PC and mobile) in manual-test.md pass (#597, #601)
+- Superseded in part by: [0157](0157-an-aluminium-rimmed-louvred-camper-vent-lid.md): the camper vent cover's look
 - Date: 2026-10-25
 - Extends: [0091](0091-alpha-blend-only-the-camper-glass.md)
 - Extends: [0113](0113-a-window-over-the-camper-counter.md)

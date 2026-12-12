@@ -1,6 +1,26 @@
 # 0068. Park the camper with room blocks
 
 - Status: Accepted
+- Superseded in part by: [0070](0070-raise-the-camper-front-seats.md): the front deck seat rise
+- Superseded in part by: [0084](0084-camper-hitbox-spans-the-bumper.md): the single 1 x 1 x 1 bumper hitbox
+- Superseded in part by: [0116](0116-a-bumper-stand-in-takes-the-camper-hits.md): the bumper hitbox on the camper entity
+- Extended by: [0086](0086-camper-hints-near-the-bumper-and-the-parked-driver-seat.md)
+- Extended by: [0092](0092-a-bed-in-the-parked-camper.md)
+- Extended by: [0093](0093-decorate-the-parked-camper.md)
+- Extended by: [0094](0094-the-camper-shower-toilet-door-and-shower.md)
+- Extended by: [0095](0095-sit-on-the-camper-toilet-while-parked.md)
+- Extended by: [0096](0096-keep-the-dock-blocks-whole.md)
+- Extended by: [0097](0097-press-the-camper-furniture-to-place-decor.md)
+- Extended by: [0098](0098-a-block-for-the-camper-shower-toilet.md)
+- Extended by: [0101](0101-give-invisible-blocks-a-hidden-cube.md)
+- Extended by: [0105](0105-toggle-a-camper-door-once-per-swing.md)
+- Extended by: [0109](0109-stand-up-inside-the-parked-camper.md)
+- Extended by: [0114](0114-open-the-camper-wall-cabinet.md): the ceiling cells
+- Extended by: [0115](0115-camper-ceiling-lights.md): the parked room's cells
+- Extended by: [0118](0118-close-the-camper-shower-door-from-either-side.md)
+- Extended by: [0119](0119-park-the-camper-over-natural-ground.md): the parking check and the plants it clears
+- Extended by: [0131](0131-pitch-a-tent-in-the-camp.md): clearing passable decorations and the hidden hit box
+- Extended by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md)
 - Date: 2026-10-19
 - Supersedes in part: [0067](0067-camper.md): the hitboxes
 

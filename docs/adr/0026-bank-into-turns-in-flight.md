@@ -1,6 +1,8 @@
 # 0026. Bank into turns in flight
 
 - Status: Accepted
+- Superseded in part by: [0044](0044-bank-under-water.md): banking under water
+- Superseded in part by: [0213](0213-smooth-suv-bank-easing.md): SUV bank rate limit only
 - Date: 2026-10-11
 
 ## Context

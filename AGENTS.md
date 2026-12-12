@@ -68,7 +68,7 @@ velocity = velocity.scale(friction);
 
 ## Architecture rules
 
-Design decisions live in [docs/adr](docs/adr/README.md). Read the spec for the area in [docs/specs](docs/specs/README.md) first, then the ADRs it lists; the implementation takes precedence over specs and ADRs. Keep the affected spec and ADR text aligned with the current implementation; record unresolved differences in the spec's Open issues. A pull request that changes behavior updates that spec in the same pull request. The rules that are easiest to break:
+Design decisions live in [docs/adr](docs/adr/README.md). Read the spec for the area in [docs/specs](docs/specs/README.md) first, then the ADRs it lists; the implementation takes precedence over specs and ADRs. Follow a spec rule marked `Agreement: Proposed` like an Accepted one: every rule states what the implementation does, and Proposed only means the owner has not accepted the design yet. A Proposed ADR's Decision that no spec rule states is not implemented; check the spec's Open issues before relying on it. An ADR's `Superseded by`, `Superseded in part by`, and `Extended by` lines name the newer ADRs that replace or add to it; read those before applying the older text. Keep the affected spec and ADR text aligned with the current implementation; record unresolved differences in the spec's Open issues. A pull request that changes behavior updates that spec in the same pull request. The rules that are easiest to break:
 
 - **Stable APIs only (0001).** Do not use beta Script APIs, experimental toggles, or `@minecraft/server-gametest`.
 - **Three layers with one-way dependencies (0012):** `src/infrastructure` → `src/application` → `src/domain`. Only `src/infrastructure` may import `@minecraft/server`. `src/main.ts` only calls `bootstrap()`. `pnpm lint:deps` (`.dependency-cruiser.cjs`) checks the import graph (0065). `src/test-pack/` sits outside the layers.
@@ -85,7 +85,7 @@ Design decisions live in [docs/adr](docs/adr/README.md). Read the spec for the a
 
 - Update an existing ADR, including an Accepted ADR's Decision, when its subject changes. Keep its applicable rules, rationale, and consequences consistent with the current specification; Git preserves the revision history. Update affected spec references and remove resolved Open issues in the same change.
 - Do not create an ADR solely for tuning values, dimensions, thresholds, typo fixes, or implementation details that preserve the design approach. Update the existing ADR and spec where they describe those details.
-- Add a new ADR when a distinct design decision needs its own context, alternatives, and tradeoffs, such as a new architectural boundary, platform constraint, or design approach. Reversing an Accepted decision does not by itself require a new ADR. Use supersession or extension relations only when a separate ADR is warranted. Follow "Writing a new ADR" in [docs/adr/README.md](docs/adr/README.md) and run `pnpm run docs` when index inputs change.
+- Add a new ADR when a distinct design decision needs its own context, alternatives, and tradeoffs, such as a new architectural boundary, platform constraint, or design approach. Reversing an Accepted decision does not by itself require a new ADR. Use supersession or extension relations only when a separate ADR is warranted. Follow "Writing a new ADR" in [docs/adr/README.md](docs/adr/README.md) and run `pnpm run docs` when an ADR's title, status, or relations change; it rewrites the index and the older ADRs' generated inverse lines.
 
 ## Bedrock gotchas
 

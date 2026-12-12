@@ -1,6 +1,11 @@
 # 0092. A bed in the parked camper
 
 - Status: Accepted
+- Superseded in part by: [0182](0182-a-bunk-bed-in-the-parked-camper.md): the spawn point is no longer the pressed bed cell, and the cells above the lower bed are no longer interior cargo cells
+- Extended by: [0093](0093-decorate-the-parked-camper.md): the bed rule is shared
+- Extended by: [0129](0129-share-room-primitives-between-features.md): the bed rule is shared
+- Extended by: [0133](0133-sleep-on-the-tent-mattresses.md): the 9 px bed block and the shared sleep rule
+- Extended by: [0182](0182-a-bunk-bed-in-the-parked-camper.md): the parked camper's bed
 - Date: 2026-10-21
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md)
 

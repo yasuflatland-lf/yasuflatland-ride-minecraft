@@ -1,6 +1,8 @@
 # 0059. Sports boat wake, bow rise, and roll
 
 - Status: Accepted
+- Superseded in part by: [0061](0061-lift-the-bow-and-roll-further.md): the signs of the bow rise and the roll
+- Superseded in part by: [0079](0079-roll-by-signed-speed.md): the sign of the roll target
 - Date: 2026-10-12
 
 ## Context

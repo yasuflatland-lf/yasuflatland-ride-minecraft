@@ -1,6 +1,7 @@
 # 0098. A block for the camper's shower-toilet
 
 - Status: Accepted
+- Superseded in part by: [0118](0118-close-the-camper-shower-door-from-either-side.md): choosing between the door and the shower from the player's position alone
 - Date: 2026-10-21
 - Supersedes in part: [0093](0093-decorate-the-parked-camper.md): the floor-tap trigger of the shower-toilet
 - Supersedes in part: [0094](0094-the-camper-shower-toilet-door-and-shower.md): the floor-tap trigger of the shower door and the shower

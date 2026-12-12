@@ -1,6 +1,8 @@
 # 0121. Doored storage in the camper
 
 - Status: Accepted
+- Extended by: [0123](0123-a-fridge-in-place-of-the-camper-shelf.md): the fridge is the second unit of doored storage
+- Extended by: [0132](0132-open-and-close-each-tent-flap-alone.md): restoring a door from its float property
 - Date: 2026-10-22
 - Extends: [0114](0114-open-the-camper-wall-cabinet.md): the wall cabinet becomes the first unit of doored storage
 - Related: [0050](0050-vehicle-kinds-and-per-kind-profiles.md): per-unit parameters

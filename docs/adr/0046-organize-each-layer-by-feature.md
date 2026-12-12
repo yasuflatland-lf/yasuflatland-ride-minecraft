@@ -1,6 +1,11 @@
 # 0046. Organize each layer by feature
 
 - Status: Accepted
+- Extended by: [0050](0050-vehicle-kinds-and-per-kind-profiles.md)
+- Extended by: [0055](0055-kind-neutral-vehicle-core.md)
+- Extended by: [0065](0065-check-import-rules-with-dependency-cruiser.md)
+- Extended by: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md): feature folders
+- Extended by: [0129](0129-share-room-primitives-between-features.md)
 - Date: 2026-10-11
 
 ## Context

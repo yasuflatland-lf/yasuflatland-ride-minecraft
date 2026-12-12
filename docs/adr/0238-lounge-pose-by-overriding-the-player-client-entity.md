@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Decided in: #1443
+- Extended by: [0250](0250-scooter-rider-grip-pose-and-stepped-lean.md): the player client override and `Entity.playAnimation` method
 - Date: 2026-11-09
 - Related: [0206](0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md): separate roof tent pose decision
 

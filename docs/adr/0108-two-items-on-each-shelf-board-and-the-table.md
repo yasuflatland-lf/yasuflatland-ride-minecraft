@@ -1,6 +1,8 @@
 # 0108. Two items on each shelf board and on the table
 
 - Status: Accepted
+- Superseded in part by: [0123](0123-a-fridge-in-place-of-the-camper-shelf.md): the two shelf boards, their four slots, and the shelf's pair block as a laid block
+- Extended by: [0114](0114-open-the-camper-wall-cabinet.md): a pair block per furniture cell
 - Date: 2026-10-22
 - Supersedes in part: [0093](0093-decorate-the-parked-camper.md): one slot on each shelf board and on the table
 - Supersedes in part: [0107](0107-stand-stove-gear-on-a-burner.md): on the shelf boards and the table: a cell holding one item, an empty-hand press taking back whichever slot's item, one decor block per occupied slot cell, and a standing box that ends at the item's top

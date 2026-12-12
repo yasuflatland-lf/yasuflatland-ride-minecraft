@@ -1,6 +1,8 @@
 # 0006. Ram damage detection, and always protecting occupants
 
 - Status: Accepted
+- Extended by: [0170](0170-measure-suv-side-view-proportions.md): body probes
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): ram box
 - Date: 2026-10-10
 
 ## Context

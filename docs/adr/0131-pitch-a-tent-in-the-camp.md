@@ -2,6 +2,14 @@
 
 - Status: Proposed
 - Acceptance condition: the Tent checks T1 to T10 in manual-test.md pass (#505, #519)
+- Superseded in part by: [0209](0209-lay-the-ground-tent-as-a-trapezoid-of-stepped-cells.md): footprint, room membership, and tunnel cell layout
+- Extended by: [0132](0132-open-and-close-each-tent-flap-alone.md): the tent's cells and loop
+- Extended by: [0133](0133-sleep-on-the-tent-mattresses.md): the tent's laid cells, its hit rule, and the hitbox that keeps taps inside off the entity
+- Extended by: [0134](0134-switch-the-tent-lantern-with-the-headlight-switch.md): the tent's cells and shelter
+- Extended by: [0135](0135-repaint-the-tent-with-dyes.md): the tent's hit paths
+- Extended by: [0200](0200-roof-tent-as-a-host-bound-camp-entity.md): host-bound placement and removal
+- Extended by: [0207](0207-lay-a-rain-ceiling-over-an-occupied-roof-tent.md): reuse the invisible tent ceiling for roof tent rain shelter
+- Extended by: [0208](0208-fold-tents-with-older-layouts-on-load.md): registry layout versions and load-time folding
 - Date: 2026-10-23
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md): clearing passable decorations and the hidden hit box
 - Extends: [0101](0101-give-invisible-blocks-a-hidden-cube.md): invisible blocks

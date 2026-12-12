@@ -1,6 +1,7 @@
 # 0005. Compensate the throttle from the mobile joystick
 
 - Status: Accepted
+- Superseded by: [0018](0018-sideways-stick-creeps-forward.md)
 - Date: 2026-10-10
 
 ## Context

@@ -1,6 +1,8 @@
 # 0101. Give invisible blocks a hidden cube
 
 - Status: Accepted
+- Extended by: [0131](0131-pitch-a-tent-in-the-camp.md): invisible blocks
+- Extended by: [0132](0132-open-and-close-each-tent-flap-alone.md): invisible blocks
 - Date: 2026-10-21
 - Extends: [0063](0063-walk-on-a-stopped-sports-boat.md)
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md)

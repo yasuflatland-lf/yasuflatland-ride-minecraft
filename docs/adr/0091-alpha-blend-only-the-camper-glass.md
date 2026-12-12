@@ -1,6 +1,8 @@
 # 0091. Alpha-blend only the camper glass
 
 - Status: Accepted
+- Superseded in part by: [0199](0199-square-the-camper-front-and-fold-the-grille.md): corner glass, now removed
+- Extended by: [0146](0146-wire-mesh-bulldozer-steps-and-a-camper-vent-cover.md)
 - Date: 2026-10-21
 - Extends: [0009](0009-vehicle-model-conventions.md)
 - Extends: [0067](0067-camper.md)

@@ -1,6 +1,8 @@
 # 0080. A beached sports boat can only reverse
 
 - Status: Accepted
+- Superseded in part by: [0150](0150-run-the-sports-boat-on-lava.md): water-only afloat sensing
+- Extended by: [0175](0175-keep-the-icebreaker-cut-above-the-hull-floor.md)
 - Date: 2026-10-20
 - Supersedes in part: [0051](0051-sports-boat.md): a beached boat coasting to a stop, and the boat never leaving the water by itself
 

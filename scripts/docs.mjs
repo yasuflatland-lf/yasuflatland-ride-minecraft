@@ -3,18 +3,26 @@ import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+const KINDS = ["Supersedes", "Supersedes in part", "Extends", "Related"];
+// Generated from the outgoing relations of newer ADRs, ordered as superseded,
+// superseded in part, and extended, so an agent that opens an older ADR
+// through grep sees that it no longer applies in full.
+const INVERSES = [
+  ["Supersedes", "Superseded by"],
+  ["Supersedes in part", "Superseded in part by"],
+  ["Extends", "Extended by"],
+];
+const INVERSE_FIELDS = INVERSES.map(([, inverse]) => inverse);
 const FIELDS = [
   "Status",
   "Acceptance condition",
   "Decided in",
+  ...INVERSE_FIELDS,
   "Date",
-  "Supersedes",
-  "Supersedes in part",
-  "Extends",
-  "Related",
+  ...KINDS,
   "Pull requests",
 ];
-const KINDS = FIELDS.slice(4, 8);
+const RELATION_VALUE = /^\[(\d{4})\]\(([^)]+)\)(?:: (.+))?$/;
 const START = "<!-- adr-index:start -->";
 const END = "<!-- adr-index:end -->";
 const INDEX = "docs/adr/README.md";
@@ -410,7 +418,7 @@ export function parseAdr(path, text) {
   const relations = fields
     .filter((field) => KINDS.includes(field.name))
     .map((field) => {
-      const match = /^\[(\d{4})\]\(([^)]+)\)(?:: (.+))?$/.exec(field.value);
+      const match = RELATION_VALUE.exec(field.value);
       return {
         ...field,
         target: match?.[1],
@@ -476,7 +484,11 @@ export function checkMetadata(adrs) {
       }
       if (rank < previous) fail(field.line, "Metadata fields are out of order");
       previous = rank;
-      if (!KINDS.includes(field.name) && seen.has(field.name))
+      if (
+        !KINDS.includes(field.name) &&
+        !INVERSE_FIELDS.includes(field.name) &&
+        seen.has(field.name)
+      )
         fail(field.line, `Duplicate ${field.name}`);
       seen.add(field.name);
       let valid = field.value.trim().length > 0;
@@ -502,6 +514,13 @@ export function checkMetadata(adrs) {
           !!relation?.target &&
           (field.name !== "Supersedes in part" || !!relation.scope?.trim()) &&
           (field.name !== "Supersedes" || relation.scope === undefined);
+      }
+      if (INVERSE_FIELDS.includes(field.name)) {
+        const match = RELATION_VALUE.exec(field.value);
+        valid =
+          !!match &&
+          (field.name !== "Superseded in part by" || !!match[3]?.trim()) &&
+          (field.name !== "Superseded by" || match[3] === undefined);
       }
       if (!valid) fail(field.line, `Invalid ${field.name} value`);
     }
@@ -591,20 +610,16 @@ export function generateIndex(adrs) {
     const status = [
       adr.fields.find((field) => field.name === "Status")?.value ?? "",
     ];
-    for (const [kind, inverse] of [
-      ["Supersedes", "superseded by"],
-      ["Supersedes in part", "superseded in part by"],
-      ["Extends", "extended by"],
-    ]) {
-      const sources = sorted.filter((source) =>
-        source.relations.some(
-          (relation) =>
-            relation.name === kind && relation.target === adr.number,
-        ),
-      );
-      if (sources.length)
-        status.push(`${inverse} ${sources.map(link).join(", ")}`);
-    }
+    // Only a whole supersession marks an ADR as no longer live; partial
+    // supersessions and extensions are listed in the ADR's own metadata.
+    const sources = sorted.filter((source) =>
+      source.relations.some(
+        (relation) =>
+          relation.name === "Supersedes" && relation.target === adr.number,
+      ),
+    );
+    if (sources.length)
+      status.push(`superseded by ${sources.map(link).join(", ")}`);
     return `| ${link(adr)} | ${cell(adr.title ?? "")} | ${cell(status.join("; "))} |`;
   });
   return ["| No. | Decision | Status |", "| --- | --- | --- |", ...rows].join(
@@ -623,6 +638,56 @@ export function writeIndex(text, adrs) {
   )
     throw new Error("Expected one ordered pair of ADR index markers");
   return `${text.slice(0, start + START.length)}\n${generateIndex(adrs)}\n${text.slice(end)}`;
+}
+
+export function inverseRelationLines(adr, adrs) {
+  const sorted = [...adrs].sort((a, b) =>
+    (a.number ?? "").localeCompare(b.number ?? ""),
+  );
+  return INVERSES.flatMap(([kind, inverse]) =>
+    sorted.flatMap((source) =>
+      source.relations
+        .filter(
+          (relation) =>
+            relation.name === kind && relation.target === adr.number,
+        )
+        .map(
+          (relation) =>
+            `- ${inverse}: [${source.number}](${basename(source.path)})${relation.scope ? `: ${relation.scope}` : ""}`,
+        ),
+    ),
+  );
+}
+
+export function writeInverseRelations(text, adr, adrs) {
+  const metadataEnd = (lines) => {
+    const heading = lines.findIndex((line) => /^## /.test(line));
+    return heading < 0 ? lines.length : heading;
+  };
+  const lines = text.split("\n");
+  const end = metadataEnd(lines);
+  const inverse = new RegExp(`^- (?:${INVERSE_FIELDS.join("|")}): `);
+  const kept = lines.filter(
+    (line, i) => i === 0 || i >= end || !inverse.test(line),
+  );
+  const date = kept
+    .slice(0, metadataEnd(kept))
+    .findIndex((line, i) => i > 0 && /^- Date: /.test(line));
+  if (date < 0) return kept.join("\n");
+  kept.splice(date, 0, ...inverseRelationLines(adr, adrs));
+  return kept.join("\n");
+}
+
+export function checkInverseRelations(files, adrs) {
+  return adrs
+    .filter(
+      (adr) =>
+        writeInverseRelations(files[adr.path] ?? "", adr, adrs) !==
+        files[adr.path],
+    )
+    .map((adr) =>
+      problem(adr.path, 1, "Inverse relations are stale; run pnpm run docs"),
+    );
 }
 
 export function checkIndex(files, adrs) {
@@ -785,6 +850,10 @@ function main(mode) {
   const specs = parseSpecs(files);
   if (mode === "--write") {
     writeFileSync(join(root, INDEX), writeIndex(files[INDEX], adrs));
+    for (const adr of adrs) {
+      const text = writeInverseRelations(files[adr.path], adr, adrs);
+      if (text !== files[adr.path]) writeFileSync(join(root, adr.path), text);
+    }
     return;
   }
   const errors = [
@@ -792,6 +861,7 @@ function main(mode) {
     ...checkMetadata(adrs),
     ...checkRelationTargets(adrs),
     ...checkRelationConflicts(adrs),
+    ...checkInverseRelations(files, adrs),
     ...checkIndex(files, adrs),
     ...checkLinks(files),
     ...checkSpecFormat(specs),

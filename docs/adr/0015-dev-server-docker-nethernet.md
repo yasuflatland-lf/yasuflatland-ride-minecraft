@@ -1,6 +1,8 @@
 # 0015. Run the development server as BDS in Docker with NetherNet
 
 - Status: Accepted
+- Extended by: [0062](0062-fresh-dev-pack-version-on-every-start.md)
+- Extended by: [0194](0194-enlarge-the-suv-for-seated-head-clearance.md)
 - Date: 2026-10-11
 - Supersedes: [0011](0011-dev-server-docker-raknet.md)
 - Supersedes: [0014](0014-opt-in-nethernet-dev-server.md)

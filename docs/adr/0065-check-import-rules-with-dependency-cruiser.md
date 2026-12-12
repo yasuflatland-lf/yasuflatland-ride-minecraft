@@ -1,6 +1,7 @@
 # 0065. Check the import rules with dependency-cruiser
 
 - Status: Accepted
+- Extended by: [0072](0072-keep-motion-behind-the-kinds.md)
 - Date: 2026-10-13
 - Extends: [0012](0012-ddd-layered-architecture.md)
 - Extends: [0046](0046-organize-each-layer-by-feature.md)

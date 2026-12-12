@@ -1,6 +1,8 @@
 # 0018. Treat a sideways stick as a slow forward turn
 
 - Status: Accepted
+- Extended by: [0074](0074-light-braking-at-least-coasting.md)
+- Extended by: [0089](0089-per-kind-control-mapping.md)
 - Date: 2026-10-11
 - Supersedes: [0005](0005-touch-throttle-compensation.md)
 

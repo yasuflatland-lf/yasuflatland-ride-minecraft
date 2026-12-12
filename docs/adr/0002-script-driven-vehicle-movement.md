@@ -1,6 +1,7 @@
 # 0002. Drive vehicles by setting their velocity from the script
 
 - Status: Accepted
+- Extended by: [0074](0074-light-braking-at-least-coasting.md)
 - Date: 2026-10-10
 
 ## Context

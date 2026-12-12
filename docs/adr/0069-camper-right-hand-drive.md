@@ -1,6 +1,7 @@
 # 0069. Seat the camper's driver on the right like the SUV
 
 - Status: Accepted
+- Superseded in part by: [0070](0070-raise-the-camper-front-seats.md): the front seat heights
 - Date: 2026-10-20
 - Supersedes in part: [0067](0067-camper.md): the seat layout
 

@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the tent property tests and in-game scenarios pass, and the owner confirms the matching model after #1227 and #1228
+- Superseded in part by: [0211](0211-derive-the-ground-tent-lean-from-the-reference-photos.md): lean value, side-wall widths, body ceiling, side flaps, rooms, cell counts, and layout version
 - Date: 2026-11-03
 - Supersedes in part: [0130](0130-a-tent-entity-whose-hits-land-on-its-blocks.md): ground-tent layout dimensions and cell positions
 - Supersedes in part: [0131](0131-pitch-a-tent-in-the-camp.md): footprint, room membership, and tunnel cell layout

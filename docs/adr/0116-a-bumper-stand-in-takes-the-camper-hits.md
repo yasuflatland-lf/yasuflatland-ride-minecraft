@@ -2,6 +2,10 @@
 
 - Status: Proposed
 - Acceptance condition: the phone check under Consequences passes on all four headings (#446, #448)
+- Superseded in part by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md): the bumper stand-in boards the camper with `addRider` directly
+- Extended by: [0119](0119-park-the-camper-over-natural-ground.md): the bumper stand-in
+- Extended by: [0131](0131-pitch-a-tent-in-the-camp.md): hit boxes fixed from spawn
+- Extended by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md): the stand-in boards through the chosen-seat mechanism
 - Date: 2026-10-22
 - Supersedes in part: [0068](0068-park-the-camper-with-room-blocks.md): the bumper hitbox on the camper entity
 - Supersedes in part: [0084](0084-camper-hitbox-spans-the-bumper.md): the three boxes fixed at z 3.7 on the camper

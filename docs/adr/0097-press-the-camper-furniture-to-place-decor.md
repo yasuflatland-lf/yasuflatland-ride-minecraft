@@ -1,6 +1,9 @@
 # 0097. Press the camper furniture to place decor
 
 - Status: Accepted
+- Superseded in part by: [0103](0103-raise-the-camper-wall-cabinet-to-the-ceiling.md): the wall cabinet halves among the standing slots
+- Superseded in part by: [0107](0107-stand-stove-gear-on-a-burner.md): a decor block's selection box at the item's footprint
+- Extended by: [0104](0104-refuse-a-press-on-a-taken-seat.md): a press on a taken dinette seat is refused
 - Date: 2026-10-21
 - Supersedes in part: [0093](0093-decorate-the-parked-camper.md): the press on a model-only top, the per-item places, and the cargo check of decor slot cells
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md)

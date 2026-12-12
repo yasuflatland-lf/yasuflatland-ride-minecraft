@@ -1,6 +1,8 @@
 # 0052. Retry camera switches in both directions, and break seat ties toward the lower index
 
 - Status: Accepted
+- Superseded in part by: [0117](0117-move-the-suv-front-seats-back.md): the front seats' z in its seat table
+- Extended by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): camera switching
 - Date: 2026-10-12
 - Supersedes in part: [0028](0028-third-person-camera-in-flight.md): the rule for retrying a failed camera clear
 

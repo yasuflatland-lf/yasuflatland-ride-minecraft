@@ -1,6 +1,11 @@
 # 0094. The camper's shower-toilet door and shower
 
 - Status: Accepted
+- Superseded in part by: [0098](0098-a-block-for-the-camper-shower-toilet.md): the floor-tap trigger of the shower door and the shower
+- Extended by: [0105](0105-toggle-a-camper-door-once-per-swing.md)
+- Extended by: [0114](0114-open-the-camper-wall-cabinet.md): a door swung by an entity property
+- Extended by: [0118](0118-close-the-camper-shower-door-from-either-side.md)
+- Extended by: [0242](0242-dining-table-top-interactions.md)
 - Date: 2026-10-21
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md)
 - Extends: [0093](0093-decorate-the-parked-camper.md)

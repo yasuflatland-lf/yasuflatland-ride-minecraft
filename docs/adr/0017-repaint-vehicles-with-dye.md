@@ -1,6 +1,7 @@
 # 0017. Repaint vehicles with dye
 
 - Status: Accepted
+- Superseded by: [0031](0031-repaint-with-all-sixteen-dyes.md)
 - Date: 2026-10-11
 
 ## Context

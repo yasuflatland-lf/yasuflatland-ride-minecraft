@@ -1,6 +1,7 @@
 # 0058. Refine the sports boat interior from reference photos
 
 - Status: Accepted
+- Extended by: [0176](0176-move-the-sports-boat-front-seats-back.md)
 - Date: 2026-10-12
 - Extends: [0051](0051-sports-boat.md)
 

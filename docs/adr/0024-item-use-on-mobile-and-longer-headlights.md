@@ -1,6 +1,10 @@
 # 0024. Make the vehicle item and the headlight switch work on mobile, and light the road three times farther
 
 - Status: Accepted
+- Extended by: [0115](0115-camper-ceiling-lights.md): the switch cooldown
+- Extended by: [0129](0129-share-room-primitives-between-features.md): the switch cooldown is shared
+- Extended by: [0134](0134-switch-the-tent-lantern-with-the-headlight-switch.md): the switch cooldown
+- Extended by: [0138](0138-raise-and-lower-the-bulldozer-blade.md): switch items on mobile and their cooldown
 - Date: 2026-10-11
 - Supersedes in part: [0020](0020-headlights.md): switch cooldown and reach
 

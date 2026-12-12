@@ -1,6 +1,11 @@
 # 0010. Testing strategy
 
 - Status: Accepted
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md)
+- Extended by: [0186](0186-stream-in-game-results-and-bound-runs-by-progress.md)
+- Extended by: [0188](0188-fuse-in-game-scenarios-and-keep-only-engine-facts-in-game.md)
+- Extended by: [0205](0205-structured-adr-metadata-and-current-specs.md): docs checks in CI
+- Extended by: [0255](0255-forbid-visible-coplanar-faces-with-a-ratcheted-model-test.md): generated model regression checks
 - Date: 2026-10-10
 
 ## Context

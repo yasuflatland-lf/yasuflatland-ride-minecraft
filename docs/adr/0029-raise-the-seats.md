@@ -1,6 +1,7 @@
 # 0029. Raise the seats so riders' legs stay inside the body
 
 - Status: Accepted
+- Superseded in part by: [0170](0170-measure-suv-side-view-proportions.md): the seat height
 - Date: 2026-10-11
 
 ## Context

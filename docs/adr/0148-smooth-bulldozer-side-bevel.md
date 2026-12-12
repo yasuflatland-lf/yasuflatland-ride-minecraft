@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the owner checks the panel and door clearance in game (#605)
+- Extended by: [0151](0151-enclose-the-bulldozer-blade-supports.md)
 - Date: 2026-10-25
 - Extends: [0136](0136-bulldozer.md)
 - Extends: [0138](0138-raise-and-lower-the-bulldozer-blade.md)

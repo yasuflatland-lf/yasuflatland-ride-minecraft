@@ -1,6 +1,12 @@
 # 0040. Submarine form
 
 - Status: Accepted
+- Superseded in part by: [0042](0042-bronze-four-blade-propellers.md): propeller shape and color
+- Superseded in part by: [0044](0044-bank-under-water.md): banking under water
+- Superseded in part by: [0045](0045-submarine-preview.md): README previews
+- Superseded in part by: [0078](0078-wait-for-a-passenger-before-landing.md): what counts as controlled
+- Extended by: [0043](0043-wheel-arms.md): turned rear wheels
+- Extended by: [0251](0251-add-the-scooter-kind.md): the surface water policy
 - Date: 2026-10-11
 - Extends: [0009](0009-vehicle-model-conventions.md): bones
 - Extends: [0022](0022-fold-wheels-and-glow-in-flight.md): transform animations

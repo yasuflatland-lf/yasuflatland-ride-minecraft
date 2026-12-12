@@ -1,6 +1,16 @@
 # 0063. Walk on a stopped sports boat
 
 - Status: Accepted
+- Superseded in part by: [0120](0120-choose-a-sports-boat-seat-by-aiming-at-it.md): a deck-seat rider can land in a lower seat on departure
+- Extended by: [0064](0064-dock-step.md)
+- Extended by: [0093](0093-decorate-the-parked-camper.md)
+- Extended by: [0095](0095-sit-on-the-camper-toilet-while-parked.md)
+- Extended by: [0096](0096-keep-the-dock-blocks-whole.md)
+- Extended by: [0101](0101-give-invisible-blocks-a-hidden-cube.md)
+- Extended by: [0109](0109-stand-up-inside-the-parked-camper.md)
+- Extended by: [0150](0150-run-the-sports-boat-on-lava.md): docking on a liquid surface
+- Extended by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md)
+- Extended by: [0177](0177-drive-text-on-the-sports-boat-driver-deck-seat.md)
 - Date: 2026-10-13
 - Extends: [0051](0051-sports-boat.md)
 

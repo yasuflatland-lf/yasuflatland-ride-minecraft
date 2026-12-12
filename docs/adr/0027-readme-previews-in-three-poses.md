@@ -1,6 +1,8 @@
 # 0027. Render the README previews in three poses
 
 - Status: Accepted
+- Superseded in part by: [0045](0045-submarine-preview.md): a fourth, submarine pose
+- Extended by: [0136](0136-bulldozer.md)
 - Date: 2026-10-11
 - Supersedes: [0016](0016-readme-preview-rendered-from-model.md)
 

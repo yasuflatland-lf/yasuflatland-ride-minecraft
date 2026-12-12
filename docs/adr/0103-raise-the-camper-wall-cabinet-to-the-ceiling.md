@@ -1,6 +1,8 @@
 # 0103. Raise the camper wall cabinet to the ceiling
 
 - Status: Accepted
+- Superseded in part by: [0114](0114-open-the-camper-wall-cabinet.md): the wall cabinet's 7 px height and "it has no decor slot"
+- Extended by: [0113](0113-a-window-over-the-camper-counter.md): the wall cabinet at the ceiling
 - Date: 2026-10-21
 - Supersedes in part: [0093](0093-decorate-the-parked-camper.md): the wall cabinet slots, and dropping a saved entry with an unknown slot on load
 - Supersedes in part: [0097](0097-press-the-camper-furniture-to-place-decor.md): the wall cabinet halves among the standing slots

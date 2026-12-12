@@ -1,6 +1,7 @@
 # 0128. Settle every crew's seats by the rider list
 
 - Status: Accepted
+- Superseded in part by: [0223](0223-require-a-rider-list-slot-on-every-rider.md): optional slots, position-only driver selection, and the motion argument
 - Date: 2026-10-23
 - Supersedes in part: [0019](0019-passengers-move-up-to-the-driver-seat.md): seat readings and door events
 - Supersedes in part: [0025](0025-jump-on-touch-and-a-sticky-driver.md): sticky drivers with an index

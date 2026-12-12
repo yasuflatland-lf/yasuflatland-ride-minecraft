@@ -1,6 +1,7 @@
 # 0060. Sports boat engine sound
 
 - Status: Accepted
+- Extended by: [0140](0140-bulldozer-sounds.md)
 - Date: 2026-10-12
 
 ## Context

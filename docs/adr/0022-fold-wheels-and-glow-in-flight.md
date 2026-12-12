@@ -1,6 +1,9 @@
 # 0022. Fold the wheels and light their undersides in flight
 
 - Status: Accepted
+- Superseded in part by: [0033](0033-lower-the-wheels-before-touchdown.md): when the wheels unfold
+- Superseded in part by: [0043](0043-wheel-arms.md): where the folded wheels hang
+- Extended by: [0040](0040-submarine.md): transform animations
 - Date: 2026-10-11
 
 ## Context
