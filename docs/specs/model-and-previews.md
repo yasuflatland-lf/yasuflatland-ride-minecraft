@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,979,644 bytes (52.43 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,691,676 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,912,996 bytes (52.37 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,625,028 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -139,7 +139,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The final paint atlas measures 1039 x 163 (0252).
+  and absolute UV sizes. The final paint atlas measures 1999 x 89 (0252).
   The fixed colour and MER are stored once; one shaded ivory paint atlas stores the uniform
   paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG.
   Paint, MER and lit-mask writers
@@ -198,11 +198,11 @@ pivot lies on the 20.9-degree axis through the grounded front hub; axles are 23.
 model pixels apart. The running area supplies both wheels and suspension.
 Both side discs use four quadrants at 34 texels per front-wheel pixel. Mirrored tiles share atlas space.
 The polished chrome bead sits 0.04 px proud of the exposed side disc. The rear uses the same raster
-dimensions as the front. The exposed dish and axle cap sample at 24 texels per front-wheel pixel,
-the exposed hub at 32 and the plain suspension-side hub at 16. The fork leg and leading link sample at 7 texels per model pixel on their side faces and 6 on their edges.
+dimensions as the front. The axle cap samples at 24 texels per front-wheel pixel,
+the exposed hub at 32 and the plain suspension-side hub at 16. The fork leg and leading link sample at 7 texels per model pixel on their side faces. Each uniform edge plate stores a single texel.
 The metal pedal parts, pins and spring seats use the shared 16-row chrome gradient. The seven-turn coil uses eight segments per turn and samples the darker bands.
-Each wheel uses 160 plates. The fork uses 28 cubes, the spring and its mounts use 59, and the pedal uses three.
-The running area uses 410 of its 420 allocated cubes. Wheel and
+Each wheel uses 159 plates. The fork uses 26 cubes, the spring and its mounts use 59, and the pedal uses three.
+The running area uses 406 of its 420 allocated cubes. Wheel and
 fold bones retain their axle pivots. Each fixed or paint atlas across the running, stand, body, rear, engine, head, and shield areas stays within 2048 by 2048
 texels. The scooter requests this side limit from the shared packer, which searches
 wider layouts and rejects regions that cannot fit without reducing texture detail.
@@ -219,20 +219,30 @@ full drop, and the stem stays anchored in the cowl.
 
 The body area builds the tail, cowls, tunnel and running board on the body bone.
 Its four registered assemblies (`body_tail`, `body_cowl`, `body_frame` and
-`body_floor`) use 512 of their 520 allocated cubes. The rear shell and
+`body_floor`) use 519 of their 520 allocated cubes. The rear shell and
 tunnel share profile vertices. Each outside plate places its visible face on
 those vertices. The tunnel skirts taper into the column below the handlebar.
 The column back joins the outer edges of its arched cover. At the front of each
 cowl, the underside turns rearward inside the lip as it meets the body wall.
-The cowl has a raised arched seam and a rolled lower lip.
+Twisted cowl cells split into outward-wound triangles at the measured vertices.
+The projected corners of neighboring plates agree within 0.025 px. The arched seam
+bead touches the crown, and the rolled lower lip follows the same stations.
+The tail underside follows the bottom wall edges to the front of the rear tyre
+at z = 7.5 px.
 One plate on the rider's right carries seven parallel vent slots, with
 complementary fixed and ivory texels on the same polygon. Shared corner normals
-shade the shell before dye tinting. The cowls and exposed rear wall sample at
-11 texels per model pixel, the tunnel and deck at 6, and the inner cowls,
-saddle plate and floor underside at 3. The respective raster density limits
+correct Bedrock's directional facet lighting before dye tinting. The height gradient
+spans y = 5.5 to 13 px, with at least 0.08 between the low and high base
+factors. Opaque body paint averages 94% to 98% of ivory by surface area. The outer cowls
+and the first strip of each side wall sample at 11 texels per model pixel.
+The remaining side walls, rear closing face, cowl-to-wall joins, cowl tip caps, tunnel and deck
+sample at 6. The inner cowls, lip returns, saddle plate, tail and floor undersides, and floor
+end cap sample at 3. Each painted triangle retains its taper in the opaque mask. The deck camber tapers to zero at the rear edge, where each roll closes with two facets.
+The raster density limits
 are 12 for exterior plates and 4 for inner faces and the underside. A grey
 rail follows the widest part of each rolled board edge. Four grey strips sit
-on the shallow cross-slope of each footboard, outside the tunnel. Their dark
+on the shallow cross-slope of each footboard. The innermost strips are centred
+at x = ±2.30 px to clear the tunnel. Their dark
 rubber treads follow the straight run, and the rail ends curve up the shield.
 
 The rear area supplies the seat, lamp housing, tail lens, and plate through
@@ -280,12 +290,12 @@ material samples opaque colour across every face.
 
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
-1,902-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
+1,905-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
 The individual allocations total 1,953 cubes and allow tradeoffs within that global ceiling.
 The stand, struts and hover glow share a 45-cube allocation and use 29 source cubes.
-The three geometries ship 1,055 fixed, 845 paint and 47 lit cubes, for 1,947
-cubes and 3,634 UV-bound faces. The repeated lit cubes are 17 headlamp, 16 tail
-lamp and 14 glow cubes. Scooter textures decode to 2,691,676 bytes (2.567 MiB).
+The three geometries ship 1,051 fixed, 852 paint and 47 lit cubes, for 1,950
+cubes and 3,637 UV-bound faces. The repeated lit cubes are 17 headlamp, 16 tail
+lamp and 14 glow cubes. Scooter textures decode to 2,625,028 bytes (2.503 MiB).
 See the measured area allocation in [ADR 0251](../adr/0251-add-the-scooter-kind.md).
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total
 below the 2,000-cube target. The render-budget fixtures record cubes and faces
@@ -335,8 +345,9 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   and sampled texels through the fixed, paint and lit passes.
   `tests/tools/scooterPaintRegions.test.ts` verifies pass ownership and ivory face samples.
   `tests/packs/scooterModel.test.ts` pins the bone contract, assembly membership,
-  whitewall circularity and tyre clearance, atlas bounds, and per-area budgets
-  against the generated model and Python builders.
+  atlas bounds, and per-area budgets against the generated model and Python builders.
+  `tests/tools/scooterWheelDetail.test.ts` checks the rolling radii, hub contact, disc hardware,
+  whitewall circularity, tyre clearance, and fork leg paint coverage.
   `tests/packs/scooterBudget.test.ts` pins the exact shipped cube count.
   `pnpm model:check` checks
   `docs/images/scooter-side.png` and `scooter-front-left.png` freshness.
@@ -687,7 +698,7 @@ interleaved cubes. No ownership field enters a cube.
 ### Scooter wheel geometry and texture detail
 
 - Applies to: Both wheels generated by `tools/scooter_running.py`.
-- Rule: Each wheel uses 160 cubes, including 24 tread plates, 24 plates per bevelled shoulder, and two flat, alpha-cut side discs with four plates each. The front rolling radius is 4.3 px and all rear radial dimensions are scaled by 0.96. The radial dimensions below are for the front wheel. Both tyres have a 1.05 px half-width. The exposed dish is blue-grey chrome out to 2.2 px, bordered by a beige screw rim and a polished chrome bead. The suspension face has a tan dish around a plain chrome hub and a muted bead. The exposed negative-x face carries four bevelled hex nuts over dark washers on a 0.82 px bolt circle, spaced 90 degrees apart with a 45-degree phase. Six slotted screws run around the beige rim at a radius of 2.43 px. A short tapered axle boss preserves the hover disc position. The painted fork leg and its fixed rivets share complementary masks. The leading link and seven-turn spring stay on the steering bone, and the brake pedal stays on the body.
+- Rule: Each wheel uses 159 cubes, including 24 tread plates, 24 plates per bevelled shoulder, and two flat, alpha-cut side discs with four plates each. The front rolling radius is 4.3 px and all rear radial dimensions are scaled by 0.96. The radial dimensions below are for the front wheel. Both tyres have a 1.05 px half-width. The exposed dish is blue-grey chrome out to 2.2 px, bordered by a beige screw rim and a polished chrome bead. The suspension face has a tan dish around a plain chrome hub and a muted bead. The exposed negative-x face carries four bevelled hex nuts over dark washers on a 0.82 px bolt circle, spaced 90 degrees apart with a 45-degree phase. Six slotted screws run around the beige rim at a radius of 2.43 px. A short tapered axle boss preserves the hover disc position. The hub cone starts on the side disc on both faces of each wheel. Shaded paint covers both sides of the fork leg. The leading link and seven-turn spring stay on the steering bone, and the brake pedal stays on the body.
 - Agreement: Proposed
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Wheels."
 - Implementation: `tools/scooter_running.py` (`_wheel`, `_disc_color`, `ALLOCATION`).

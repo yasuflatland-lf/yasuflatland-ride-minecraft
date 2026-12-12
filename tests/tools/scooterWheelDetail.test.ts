@@ -99,6 +99,35 @@ for side,axle,scale,outer in [('front',-11.8,1,-1.833),('rear',11.8,.96,-1.818)]
 `);
 });
 
+it("seats every hub cone on its side disc and leaves no flat chrome lip below the cap", async () => {
+  await python.run(`${setup}
+area = r.build()
+for bone in ('wheel_front','wheel_rear'):
+    for sign in (-1,1):
+        def spans(material):
+            for cube in area[bone]:
+                face = cube['uv']['south']
+                if r.atlas.REGISTRY._regions[face.region].material == material:
+                    xs = [sign*p[0] for p in t.corners(cube)[4:]]
+                    if min(xs) > 0:
+                        yield min(xs),max(xs)
+        discs = list(spans(r.M.WHITEWALL))
+        assert len(discs) == 4
+        plane = r.dims.TYRE_HALF_WIDTH
+        assert all(abs(x-plane) < 1e-5 for disc in discs for x in disc)
+        bead,cap = plane+.04,1.40
+        cones = []
+        for lo,hi in spans(r.M.CHROME):
+            if hi-lo < 1e-5:
+                assert not bead+1e-5 < lo < cap-1e-5, (bone,sign,lo)
+            # Export rounds plate transforms to model precision.
+            elif abs(hi-cap) < .002:
+                cones.append(lo)
+        assert len(cones) == r.TYRE_FACETS
+        assert all(abs(x-plane) < .002 for x in cones), (bone,sign,cones)
+`);
+});
+
 it("draws the lug washers, four nuts and six slotted screws on the exposed disc", async () => {
   await python.run(`${setup}
 for side,axle,scale in [('front',-11.8,1),('rear',11.8,.96)]:
@@ -129,7 +158,7 @@ for side,axle,scale in [('front',-11.8,1),('rear',11.8,.96)]:
             else:
                 assert sample(hubs,y,z) == r.CHROME
         if sign < 0:
-            assert sample(chrome,1.95,0) == r.CHROME
+            assert sample(discs,1.95,0) == r.CHROME
         else:
             assert sample(discs,1.95,0) == (183,174,152)
         assert sample(discs,3.55,3.55) is None
@@ -149,7 +178,7 @@ for side,axle,scale in [('front',-11.8,1),('rear',11.8,.96)]:
 `);
 });
 
-it("bounds the plate density and partitions the fork rivets from shaded ivory", async () => {
+it("bounds plate density and covers both fork leg sides with shaded paint inside the leg outline", async () => {
   await python.run(`${setup}
 groups = r._surfaces()
 shades = set()
@@ -167,17 +196,18 @@ for (bone,assembly,material),sheet in groups.items():
 assert len(shades) > 8
 for shade in shades:
     assert all(round(v*r.atlas.PAINT_EDGE_FACTOR) <= s <= v for s,v in zip(shade,r.atlas.PAINT_IVORY))
-paint = {c[:4]:c.tex for c in groups['steer','running_fork',r.M.PAINT].cubes}
-pairs = 0
-for c in groups['steer','running_fork',r.M.CHROME].cubes:
-    if c[:4] in paint:
-        tile = paint[c[:4]]
-        assert tile[:2] == c.tex[:2]
-        for a,b in zip(tile.rgba[3::4],c.tex.rgba[3::4]):
-            assert not (a and b)
-        assert any(c.tex.rgba[3::4])
-        pairs += 1
-assert pairs == 2
+sides = [c for c in groups['steer','running_fork',r.M.PAINT].cubes if abs(c.basis[2][0]) > .999]
+assert sorted(round(c.basis[2][0]) for c in sides) == [-1,1]
+for c in sides:
+    w,h,rgba = c.tex
+    assert rgba[3::4].count(255) > 50
+    for v in range(h):
+        for u in range(w):
+            du = ((u+.5)/w-.5)*c.size[0]
+            dv = ((v+.5)/h-.5)*c.size[1]
+            _,y,z = r.plates.add(c.center,r.plates.add(r.plates.mul(c.basis[0],du),r.plates.mul(c.basis[1],dv)))
+            inside = r.plates.in_poly(z,y,r.LEG)
+            assert rgba[4*(v*w+u)+3] == (255 if inside else 0), (u,v,y,z,inside)
 area = r.build()
 for assembly in ('running_pedal','running_fork','running_spring'):
     hardware = [c for c in area.assemblies[assembly] if len(c['uv']) == 6
