@@ -12,6 +12,13 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 
 AREA = "running"
+ALLOCATION: int = 1695
+ASSEMBLIES: dict[str, int] = {
+    "running_wheel_front": 777,
+    "running_wheel_rear": 777,
+    "running_spring": 112,
+    "running_pedal": 3,
+}
 
 RING_SEGMENTS = 64
 HUB_SEGMENTS = 40
