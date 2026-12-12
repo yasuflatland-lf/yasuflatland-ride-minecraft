@@ -161,12 +161,12 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   `scooter_kit.py` builds panels and tubes in the spike frame, then mirrors their x
   coordinates and rotations into Bedrock coordinates without replacing cube objects.
   Compound rotations require named assemblies under ADR 0167.
-  The rear saddle uses thin, planar triangular panels with alpha-cut outlines in one
-  leather region; cube bounding rectangles and panel margins must not extend its visible
-  silhouette. Its 162 cubes belong to `rear_seat`. The south-facing licence plate reads
-  `MDR` over `39` from behind. On the device a side face runs U the other way than the
-  generators assume, so `mirror_to_game` flips U on each north, south, east or west face present.
-  The alpha-cut panel masks and the licence plate raster keep their authored orientation.
+  The rear saddle joins lofted leather plates around the measured rider contact
+  heights. The texture retains the leather colour and draws the lower seam.
+  The seat's closed underside meets the pilot body's saddle above the rear stem.
+  The south-facing licence plate reads `MDR` over `39` from behind. Side-face U
+  runs in the opposite direction in Bedrock, so `mirror_to_game` flips U on each
+  north, south, east or west face present.
   Plate-kit plates have only north and south faces. `tools/scooter_plates.py` reverses their local U
   rectangles before the mirror so both final faces follow
   `plate_export.face_rects` and display each texel at its x-mirrored source position,
@@ -175,19 +175,16 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   outer face textured (`profile_plate(..., outer=...)`), because the inner face would show
   through as a mirrored ghost. The scooter preview poses flip the side faces back because the
   preview renderer reads them the other way round (`flip_side_u` in `tools/render_preview.py`).
-  The rear lamp uses the spike's 0.9 group scale and 16-point, n=3 superellipse
-  housing rings, with half-widths 0.82 to 1.21 and half-heights 0.46 to 0.69 before
-  scaling. Its broad red lens has a vertical gradient and top highlight, a pale
-  bezel with a dark outline, and a closed chrome tube rim. The short ribbed grey
-  housing has a contact skirt embedded 0.1 units into the calibrated cowl wall.
-  A separate eight-segment red dome sits on a chrome base above the lens, with
-  two chrome cage arcs. Side flanges have dark insets, and two thin chrome
-  straps trim the tapered lower housing. Chrome stays on `body`; the red lens
-  and dome stay on `tail_lights`. The main face uses `lens_tail_glow`.
-  The 3.0 by 3.3 plate sits directly below the housing and tilts by -0.36 radians,
-  with its bottom projecting backwards clear of the cowl. Its 128 by 140 texture
-  carries a blue border and large `MDR` over `39`, with four chrome corner studs
-  and a thin chrome lower tube bracket.
+  The rear lamp uses the spike's 0.9 group scale. A ribbed chrome drum
+  projects from the black backing flanges, which have chrome edges. The red
+  main lens sits in a pale bezel. The raised amber dome is a short, bevelled
+  barrel on a chrome shoe between two chrome cage arcs. Opaque faces on
+  `tail_lights` use the `lens_tail_glow` and `lens_amber` region prefixes and
+  repeat in the lit pass. Fixed plates on `body` finish the rounded outlines.
+  The 3.0 by 3.3 plate tilts by -0.36 radians so its bottom clears the cowl.
+  Its texture keeps the original `MDR` over `39` glyphs, placement and stroke
+  proportions and draws the blue border and four corner fasteners. Short
+  chrome lugs fasten the backed plate to the lamp above its chrome lower rail.
 
 The fixed bone order is `root`, `body`, `steer`, `wheel_front_fold`, `wheel_front`,
 `glow_front`, `wheel_front_strut`, `headlights`, `wheel_rear_fold`, `wheel_rear`,
@@ -230,10 +227,14 @@ rubber treads follow the straight run, and the rail ends curve up the shield.
 
 The rear area supplies the seat, lamp housing, tail lens, and plate through
 `rear_seat`, `rear_lamp`, `rear_dome`, `rear_cage`, `rear_flange`, and
-`rear_plate`. Only the red lens and dome belong to
-`tail_lights`; the remaining rear geometry stays on `body`. Seat alpha masks use
-24 texels per model unit and pack in descending height order so the combined
-atlas fits the 2048-texel side limit. The rear allocation is 370 cubes, of which 363 are used.
+`rear_plate`. It uses 183 of its 200 allocated source cubes, including 16 on
+`tail_lights` that repeat in the lit pass. Each shoulder band carries a dark seam between leather edges. Adjacent bands
+share their end vertices. The bands sample at 20 texels per model pixel and
+the surrounding seat at 14. The exposed lens and ribbed drum sample at 18,
+the flanges at 12, the housing transition at 8, and the seat underside and
+cowl contact at 4. The plate face uses the original 128 by 140 texel grid.
+The rear area uses fixed finishes and emissive lens
+texels. The adjacent painted cowl stays in the body area.
 
 The engine area supplies 319 cubes on `body`: the compact
 cast housing, slotted fan disc, tilted cylinder fins, kick lever and rubber pad,
@@ -251,9 +252,9 @@ mirror glass, and chrome mirror backs.
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-4,057 cubes, and the source model has 4,026 cubes, including 32 glow cubes.
+3,887 cubes, and the source model has 3,846 cubes, including 32 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-4,175 cubes across the fixed, paint and lit geometries. Lower the ratchet as
+3,961 cubes across the fixed, paint and lit geometries. Lower the ratchet as
 the count falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
@@ -286,8 +287,9 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   whitewall circularity and tyre clearance, atlas bounds, and per-area budgets
   against the generated model and Python builders. `pnpm model:check` checks
   `docs/images/scooter-side.png` and `scooter-front-left.png` freshness.
-  `tests/tools/scooterRear.test.ts` projects the generated plate face corners through its
-  rotation and checks every rear-view texel against the expected upright lettering.
+  `tests/tools/scooterRear.test.ts` pins the rotated rear bounds and rider contact
+  heights, verifies the lens masks and projects the generated plate UVs into a
+  rear view to check the upright lettering.
   `tests/tools/scooterShield.test.ts` checks symmetry, the flaring spine, standalone
   deterministic builds, region registration, finite geometry, compound membership,
   the horn scale, fender bolts, and continuous crown texture coverage.
@@ -632,7 +634,7 @@ interleaved cubes. No ownership field enters a cube.
 ### Scooter wheel geometry and texture detail
 
 - Applies to: Both wheels generated by `tools/scooter_running.py`.
-- Rule: Both wheels retain white tyre walls, beige discs and chrome dishes. Four raised chrome hex nuts sit at 90-degree intervals with a 45-degree phase on a 0.82 px bolt circle on each exposed negative-x face, opposite the fork and spring. Each 0.32 px-deep nut rises over a wider dark round washer and has a dark hexagonal bevel border around its light face. Each raised part uses one cutout face, avoiding crossed reflection bands. The centre has a 0.55 px-radius round boss, a 0.43 px-radius washer step and a 0.30 px-radius hex nut. Six 0.19 px-radius dark slotted screw heads sit on a distinct painted outer rim ring. Revolved skins form the exposed dish's raised inner hub, recessed step and rolled outer lip, plus a wider polished bead beside a dark line; new relief stays on the negative-x face clear of the fixed suspension. The tyre is a smooth 64-segment carcass with no tread pattern or grooves; its trapezoidal section has a flat, solid-black crown reaching the 4.3 px rolling radius, and its inner side, hidden behind the whitewall disc, has no cubes. Rear radial and hardware dimensions scale by 0.96. No bones, paint regions or material types are added, and roll and fold retain their clearance. Each running wheel assembly contains 777 cubes; their wheel bones contain 780 including the discs and hub plates. The running allocation and usage are both 1,695; total allocation is 4,057 under the 6,000 ceiling. The geometry size guard remains twice the main baseline. Hub hardware stays within a 1.5 px radial envelope and |x| below 1.95 in the generator frame.
+- Rule: Both wheels retain white tyre walls, beige discs and chrome dishes. Four raised chrome hex nuts sit at 90-degree intervals with a 45-degree phase on a 0.82 px bolt circle on each exposed negative-x face, opposite the fork and spring. Each 0.32 px-deep nut rises over a wider dark round washer and has a dark hexagonal bevel border around its light face. Each raised part uses one cutout face, avoiding crossed reflection bands. The centre has a 0.55 px-radius round boss, a 0.43 px-radius washer step and a 0.30 px-radius hex nut. Six 0.19 px-radius dark slotted screw heads sit on a distinct painted outer rim ring. Revolved skins form the exposed dish's raised inner hub, recessed step and rolled outer lip, plus a wider polished bead beside a dark line; new relief stays on the negative-x face clear of the fixed suspension. The tyre is a smooth 64-segment carcass with no tread pattern or grooves; its trapezoidal section has a flat, solid-black crown reaching the 4.3 px rolling radius, and its inner side, hidden behind the whitewall disc, has no cubes. Rear radial and hardware dimensions scale by 0.96. No bones, paint regions or material types are added, and roll and fold retain their clearance. Each running wheel assembly contains 777 cubes; their wheel bones contain 780 including the discs and hub plates. The running allocation and usage are both 1,695; total allocation is 3,887 under the 6,000 ceiling. The geometry size guard remains twice the main baseline. Hub hardware stays within a 1.5 px radial envelope and |x| below 1.95 in the generator frame.
 - Agreement: Proposed
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Wheels."
 - Implementation: `tools/scooter_running.py` (`_wheel`, `_wheel_pixel`, `ALLOCATION`).
