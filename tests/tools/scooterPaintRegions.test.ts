@@ -4,7 +4,8 @@ import { startPythonWorker } from "../support/pythonWorker";
 const python = startPythonWorker({ hashSeed: 0 });
 afterAll(() => python.close());
 
-const setup = `import sys
+it("preserves every retained fixed and ivory paint face in sampling order", async () => {
+  await python.run(`import sys
 from pathlib import Path
 sys.path.insert(0, "tools")
 from tool_loader import load_tool
@@ -18,10 +19,7 @@ def rows(image, face):
         start = (y * image.width + rect.x0) * 4
         row = image.pixels[start:start + (rect.x1 - rect.x0) * 4]
         yield b"".join(row[i:i + 4] for i in range(len(row) - 4, -1, -4)) if uv.w < 0 else row
-`;
 
-it("preserves every retained fixed and ivory paint face in sampling order", async () => {
-  await python.run(`${setup}
 built = load_tool("gen_scooter").build()
 face_crop = load_tool("face_crop")
 preview = load_tool("render_preview")

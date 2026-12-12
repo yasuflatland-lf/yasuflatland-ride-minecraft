@@ -75,9 +75,14 @@ it("assigns material finishes and lights exactly the opaque lamp texels", () => 
     "glow",
   ]);
   const mer = readRgbaPng(`${directory}scooter_fixed_mer.png`);
-  const paintMer = JSON.parse(
-    readFileSync(`${directory}scooter_paint.texture_set.json`, "utf8"),
-  )["minecraft:texture_set"].metalness_emissive_roughness;
+  expect(
+    JSON.parse(
+      readFileSync(`${directory}scooter_paint.texture_set.json`, "utf8"),
+    )["minecraft:texture_set"],
+  ).toEqual({
+    color: "scooter_paint",
+    metalness_emissive_roughness: [0, 0, 90],
+  });
   const base = readRgbaPng(`${directory}scooter_fixed.png`);
   const lit = readRgbaPng(`${directory}scooter_lit.png`);
   const litMer = readRgbaPng(`${directory}scooter_lit_mer.png`);
@@ -92,19 +97,13 @@ it("assigns material finishes and lights exactly the opaque lamp texels", () => 
     metalness_emissive_roughness: "scooter_lit_mer",
   });
   const mask = new Uint8Array(lit.width * lit.height);
-  for (const r of [...metadata.fixedRegions, ...metadata.regions]) {
-    if (r.material === "paint") {
-      expect(paintMer).toEqual([0, 0, 90]);
-      continue;
-    }
-    const image = mer;
-    const p = (r.y * image.width + r.x) * 4;
+  for (const r of metadata.fixedRegions) {
+    const p = (r.y * mer.width + r.x) * 4;
     if (r.material === "chrome") {
-      expect(image.pixels[p]).toBeGreaterThan(200);
-      expect(image.pixels[p + 2]).toBeLessThan(90);
+      expect(mer.pixels[p]).toBeGreaterThan(200);
+      expect(mer.pixels[p + 2]).toBeLessThan(90);
     }
-    if (r.material === "rubber")
-      expect(image.pixels[p + 2]).toBeGreaterThan(220);
+    if (r.material === "rubber") expect(mer.pixels[p + 2]).toBeGreaterThan(220);
   }
   for (const r of metadata.litRegions) {
     if (!metadata.lit.includes(r.name.split("_panel_")[0] ?? "")) continue;
@@ -250,7 +249,7 @@ it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
   expect([fixed.width, fixed.height]).toEqual([1408, 661]);
-  expect([paint.width, paint.height]).toEqual([1551, 199]);
+  expect([paint.width, paint.height]).toEqual([2048, 154]);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
   expect(after).toBeLessThan(before * 0.85);
