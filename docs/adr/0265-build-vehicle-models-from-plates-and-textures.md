@@ -47,7 +47,7 @@ Textures:
 
 5. Draw small detail (tread, seams, bolts, grilles, gauges) in the texture instead of building it as cubes.
 6. Set texel density per region, highest where the player looks from close range (doors, fenders, grille, dashboard, seats) and lower on surfaces that are rarely seen. Raising density across the whole atlas grows every paint copy at once.
-7. Split paintable and fixed texels into separate passes so that each paint repeats only its paintable atlas (0252, 0264). Share identical and mirrored regions, including left-right pairs, once in the atlas.
+7. Split paintable and fixed texels into separate passes so all paints share the fixed atlas (0252). The sports boat uses separate atlases for its distinct paint colours (0264), and the scooter tints one paint atlas (0266). Share identical and mirrored regions, including left-right pairs, once in the atlas.
 8. Keep alpha-tested atlases binary: every texel is alpha 0 or 255. Use blending only for glass.
 
 Materials:

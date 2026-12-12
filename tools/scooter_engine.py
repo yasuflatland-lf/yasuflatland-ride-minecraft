@@ -13,6 +13,14 @@ atlas = load_tool("scooter_atlas")
 tilt = load_tool("cube_tilt")
 
 AREA = "engine"
+ALLOCATION: int = 320
+ASSEMBLIES: dict[str, int] = {
+    "engine_casting": 42,
+    "engine_fan": 32,
+    "engine_kick": 18,
+    "engine_muffler": 114,
+    "engine_header": 66,
+}
 BONE = "body"
 CAST_OFFSET_X = 0.8
 PANEL_THICKNESS = 0.04

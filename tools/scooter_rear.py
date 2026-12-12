@@ -12,6 +12,15 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 
 AREA = "rear"
+ALLOCATION: int = 370
+ASSEMBLIES: dict[str, int] = {
+    "rear_seat": 162,
+    "rear_lamp": 130,
+    "rear_dome": 48,
+    "rear_cage": 10,
+    "rear_flange": 4,
+    "rear_plate": 4,
+}
 SEAT_ASSEMBLY = "rear_seat"
 LAMP_ASSEMBLY = "rear_lamp"
 PLATE_ASSEMBLY = "rear_plate"

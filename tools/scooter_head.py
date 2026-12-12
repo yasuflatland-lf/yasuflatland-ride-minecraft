@@ -13,6 +13,17 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 tilt = load_tool("cube_tilt")
 AREA = "head"
+ALLOCATION: int = 510
+ASSEMBLIES: dict[str, int] = {
+    "head_collar": 36,
+    "head_headset": 120,
+    "head_bib": 120,
+    "head_meter": 24,
+    "head_lamp": 72,
+    "head_controls": 64,
+    "head_levers": 6,
+    "head_mirrors": 52,
+}
 
 COLLAR = ((17.25, -6.65, .56), (17.35, -6.65, .65),
           (18.35, -6.35, .64), (18.5, -6.3, .52))

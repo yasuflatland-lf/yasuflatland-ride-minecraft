@@ -46,40 +46,22 @@ AREA_ORDER = (
     "glow",
 )
 
-ASSEMBLIES = {
-    "running_wheel_front": {"owner": "scooter", "cubes": 777},
-    "running_wheel_rear": {"owner": "scooter", "cubes": 777},
-    "running_spring": {"owner": "scooter", "cubes": 112},
-    "running_stand": {"owner": "scooter", "cubes": 2},
-    "running_pedal": {"owner": "scooter", "cubes": 3},
-    "shield_face": {"owner": "scooter", "cubes": 105},
-    "shield_trim": {"owner": "scooter", "cubes": 66},
-    "shield_ridge": {"owner": "scooter", "cubes": 110},
-    "shield_fender": {"owner": "scooter", "cubes": 295},
-    "body_cowl": {"owner": "scooter", "cubes": 594},
-    "body_tail": {"owner": "scooter", "cubes": 216},
-    "body_frame": {"owner": "scooter", "cubes": 148},
-    "body_floor": {"owner": "scooter", "cubes": 164},
-    "rear_seat": {"owner": "scooter", "cubes": 162},
-    "rear_lamp": {"owner": "scooter", "cubes": 130},
-    "rear_dome": {"owner": "scooter", "cubes": 48},
-    "rear_cage": {"owner": "scooter", "cubes": 10},
-    "rear_flange": {"owner": "scooter", "cubes": 4},
-    "rear_plate": {"owner": "scooter", "cubes": 4},
-    "engine_casting": {"owner": "scooter", "cubes": 42},
-    "engine_fan": {"owner": "scooter", "cubes": 32},
-    "engine_kick": {"owner": "scooter", "cubes": 18},
-    "engine_muffler": {"owner": "scooter", "cubes": 114},
-    "engine_header": {"owner": "scooter", "cubes": 66},
-    "head_collar": {"owner": "scooter", "cubes": 36},
-    "head_headset": {"owner": "scooter", "cubes": 120},
-    "head_bib": {"owner": "scooter", "cubes": 120},
-    "head_meter": {"owner": "scooter", "cubes": 24},
-    "head_lamp": {"owner": "scooter", "cubes": 72},
-    "head_controls": {"owner": "scooter", "cubes": 64},
-    "head_levers": {"owner": "scooter", "cubes": 6},
-    "head_mirrors": {"owner": "scooter", "cubes": 52},
-}
+
+def _collect_assemblies():
+    assemblies = {}
+    for name in AREA_ORDER:
+        area = load_tool(f"scooter_{name}")
+        for declaration in ("ALLOCATION", "ASSEMBLIES"):
+            if not hasattr(area, declaration):
+                raise ValueError(f"Scooter area {name} must declare {declaration}")
+        for assembly, cubes in area.ASSEMBLIES.items():
+            if assembly in assemblies:
+                raise ValueError(f"Duplicate scooter assembly {assembly!r} in area {name}")
+            assemblies[assembly] = {"owner": "scooter", "cubes": cubes}
+    return assemblies
+
+
+ASSEMBLIES = _collect_assemblies()
 
 BONES = (
     ("root", None, (0, 0, 0)),
@@ -147,22 +129,22 @@ def build():
             if ancestor.endswith("_fold"):
                 raise ValueError(f"Strut bone {strut} must not descend from fold bone {ancestor}")
             ancestor = parents[ancestor]
-    if set(AREA_ORDER) != set(dims.AREA_CUBE_ALLOCATION):
-        raise ValueError("Scooter area order and allocation keys differ")
+    assemblies = _collect_assemblies()
     merged = kit.AreaCubes()
     for name in AREA_ORDER:
-        area = load_tool(f"scooter_{name}").build()
-        if sum(map(len, area.values())) > dims.AREA_CUBE_ALLOCATION[name]:
+        area = load_tool(f"scooter_{name}")
+        area_cubes = area.build()
+        if sum(map(len, area_cubes.values())) > area.ALLOCATION:
             raise ValueError(f"Scooter area {name} exceeds its cube allocation")
         if name == "floor":
             # Body inner plates followed the floor solids before the areas were split.
             trailing = load_tool("scooter_body").trailing_cube_count()
             plates = merged["body"][-trailing:]
             del merged["body"][-trailing:]
-            merged.merge(area)
+            merged.merge(area_cubes)
             merged["body"].extend(plates)
         else:
-            merged.merge(area)
+            merged.merge(area_cubes)
     allowed = {name for name, _, _ in BONES}
     for name, cubes in merged.items():
         if name not in allowed:
@@ -202,7 +184,7 @@ def build():
                    "visible_bounds_height": dims.VISIBLE_BOUNDS_HEIGHT,
                    "visible_bounds_offset": dims.VISIBLE_BOUNDS_OFFSET}
     geometry = {"description": description, "bones": bones}
-    cube_tilt.assert_axes(all_cubes, merged.assemblies, ASSEMBLIES)
+    cube_tilt.assert_axes(all_cubes, merged.assemblies, assemblies)
     kit.mirror_to_game(bones)
     source = rounded({"format_version": "1.12.0", "minecraft:geometry": [geometry]})
     uncull = source["minecraft:geometry"][0]
