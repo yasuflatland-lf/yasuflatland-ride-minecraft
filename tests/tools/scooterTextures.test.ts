@@ -311,7 +311,7 @@ print(json.dumps(counts))
   );
   // Each pair counts registered regions and occupied atlas slots.
   expect(counts).toEqual({
-    shield: [288, 166],
+    shield: [289, 166],
     head: [208, 148],
     engine: [104, 102],
   });

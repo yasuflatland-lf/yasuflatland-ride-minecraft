@@ -11,6 +11,7 @@ kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
 plates = load_tool("plate_kit")
 adapter = load_tool("scooter_plates")
+shade = load_tool("render_preview").shade
 Material = atlas.Material
 AREA = "shield"
 ALLOCATION: int = 330
@@ -40,11 +41,10 @@ BOLT_COLOR = (184,190,194)
 
 
 def _bead(u,v):
-    # The dark stripe separates the two highlights at this narrow bead width.
-    return atlas._chrome(u,(1,3,5,2)[v%4])
+    return atlas._chrome(0,(2,1,2,3)[u])
 
 
-atlas.register("shield_bead",1,32,Material.CHROME,_bead)
+atlas.register("shield_bead",4,1,Material.CHROME,_bead)
 
 
 def _shield_top(x):
@@ -84,14 +84,12 @@ def _fender_rings():
         arch = []
         for u in (-1, -.84, -.5, 0, .5, .84, 1):
             drop = D.SHIELD_FENDER_ARCH_DROP*(1-math.sqrt(max(0,1-u*u)))
-            arch.append((u*w,y-drop*_lip_drop(xi),z))
+            arch_y = y-drop*_lip_drop(xi)
+            # Leave room for the chord and opaque texels between shield stations.
+            arch_z = min(z,kit.shield_z(u*w,arch_y)-.14) if xi <= 583 else z
+            arch.append((u*w,arch_y,arch_z))
         rings.append([(-w,bottom,z),*arch,(w,bottom,z)])
     return rings
-
-
-def _diffuse(normal):
-    x, y, z = normal
-    return .6*x*x + (.5 if y > 0 else 1)*y*y + .8*z*z
 
 
 def _ivory(point, normal, smooth=None):
@@ -100,9 +98,18 @@ def _ivory(point, normal, smooth=None):
     factor = atlas.PAINT_EDGE_FACTOR + (1-atlas.PAINT_EDGE_FACTOR)*light
     if smooth is not None:
         # Match the diffuse light across the curved pressings within the available ivory range.
-        factor *= _diffuse(smooth)/_diffuse(normal)
+        correction = factor*(shade(smooth)/shade(normal)-1)
+        room = 1-factor if correction > 0 else factor-atlas.PAINT_EDGE_FACTOR
+        factor += room*math.tanh(correction/room)
     factor = min(1, max(atlas.PAINT_EDGE_FACTOR, factor))
     return tuple(round(c*factor) for c in atlas.PAINT_IVORY)
+
+
+def _plane_normal(points):
+    winding = (0,0,0)
+    for p,q in zip(points,points[1:]+points[:1]):
+        winding = plates.add(winding,plates.cross(p,q))
+    return plates.norm(winding)
 
 
 class _Panels(defaultdict):
@@ -112,23 +119,20 @@ class _Panels(defaultdict):
     def panel(self, points, assembly, normal, density, axis, detail=None, shading=None,
               margin=.07, surface=None, bleed=.065, thickness=D.SHIELD_PANEL_THICKNESS):
         sheet = plates.Kit()
-        winding = (0,0,0)
-        for p,q in zip(points,points[1:]+points[:1]):
-            winding = plates.add(winding,plates.cross(p,q))
-        if plates.dot(winding, normal) < 0:
+        plane = _plane_normal(points)
+        if plates.dot(plane, normal) < 0:
             points = list(reversed(points))
-            winding = plates.mul(winding,-1)
-        plane = plates.norm(winding)
+            plane = plates.mul(plane,-1)
 
-        def face_color(p, side):
+        def face_color(p, side, face_normal):
             if surface is None:
-                return _ivory(p, normal, shading(p) if shading else None)
+                return _ivory(p, plane, shading(p) if shading else None)
             # Both skins sample one continuous pressing. Undo each actual plate's
             # directional light before applying the light of the smooth surface.
-            factor = max(atlas.PAINT_EDGE_FACTOR,min(1,surface(p,side)/_diffuse(plates.mul(plane,side))))
+            factor = max(atlas.PAINT_EDGE_FACTOR,min(1,surface(p,side,face_normal)/shade(face_normal)))
             return tuple(round(c*factor) for c in atlas.PAINT_IVORY)
 
-        sheet.flat(points, lambda p: (detail(p) if detail else None) or face_color(p,1),
+        sheet.flat(points, lambda p: (detail(p) if detail else None) or face_color(p,1,plane),
                    res=density, axis=axis, bleed=bleed, margin=margin, thick=thickness)
         for cube in sheet.cubes:
             if assembly == "shield_face":
@@ -138,7 +142,8 @@ class _Panels(defaultdict):
                 span = D.SHIELD_HALF_WIDTH-D.SHIELD_CORNER_RADIUS
                 inner = [(x,y,z+D.SHIELD_WEB_CLEARANCE*max(0,1-abs(x)/span))
                          for x,y,z in reversed(points)]
-                back.flat(inner, lambda p: face_color(p,-1), res=8,
+                inner_normal = _plane_normal(inner)
+                back.flat(inner, lambda p: face_color(p,-1,inner_normal), res=8,
                           axis=axis, bleed=.065, margin=.07, thick=D.SHIELD_PANEL_THICKNESS)
                 self[assembly,Material.PAINT].extend(back.cubes)
             if not detail:
@@ -156,12 +161,12 @@ class _Panels(defaultdict):
                     self[assembly,material].append(cube._replace(tex=tile._replace(rgba=bytes(pixels))))
 
     def skin(self, rows, assembly, density, axis, shading=None, surface=None):
+        outside = (0, 1, 0) if assembly == "shield_fender" else (0, 0, -1)
         for a,b in zip(rows,rows[1:]):
             for j in range(len(a)-1):
                 points = [a[j],a[j+1],b[j+1],b[j]]
                 normal = plates.norm(plates.cross(plates.sub(points[2],points[0]),
                                                   plates.sub(points[3],points[1])))
-                outside = (0, 1, 0) if assembly == "shield_fender" else (0, 0, -1)
                 if plates.dot(normal, outside) < 0:
                     normal = plates.mul(normal,-1)
                 warp = abs(plates.dot(plates.sub(points[1],points[0]),normal))
@@ -172,16 +177,17 @@ class _Panels(defaultdict):
 
 
 def _leg_shield(panels):
-    def shield_light(p,side):
+    def shield_light(p,side,face_normal):
         x,y,_ = p
         dx = kit.shield_z(x+.01,y)-kit.shield_z(x-.01,y)
         dy = kit.shield_z(x,y+.01)-kit.shield_z(x,y-.01)
         normal = plates.norm((dx,dy,-.02))
         height = kit.clamp((y-D.SHIELD_BOTTOM)/(D.SHIELD_TOP-D.SHIELD_BOTTOM))
-        ivory = .955 - .045*(x/D.SHIELD_HALF_WIDTH)**2 + .025*(1-height)
         if side > 0:
-            ivory = .965 - .065*(x/D.SHIELD_HALF_WIDTH)**2 + .018*(1-height)
-        return ivory*_diffuse(plates.mul(normal,side))
+            ivory = .935 - .065*(x/D.SHIELD_HALF_WIDTH)**2 + .018*(1-height)
+        else:
+            ivory = .935 - .045*(x/D.SHIELD_HALF_WIDTH)**2 + .025*(1-height)
+        return ivory*shade(plates.mul(normal,side))
 
     w,r = D.SHIELD_HALF_WIDTH,D.SHIELD_CORNER_RADIUS
 
@@ -228,10 +234,12 @@ def _spine(panels,horn):
     def width(t):
         return top_width+(foot_width-top_width)*(.23*t+.77*t*t)
 
-    def light(p,side):
+    def light(p,side,face_normal):
         t = kit.clamp((top_y-p[1])/(top_y-foot_y))
         u = min(1,abs(p[0])/width(t))
-        return .612+.065*(1-u*u)**2
+        # Retain some directional light on the steep web and folded returns.
+        ivory = .88+.07*(1-u*u)**2-.025*t
+        return .25*(.612+.065*(1-u*u)**2)+.75*ivory*shade(face_normal)
 
     rows = []
     for i in range(SPINE_STATIONS+1):
@@ -247,16 +255,14 @@ def _spine(panels,horn):
         for j in range(len(a)-1):
             outer,inner = (j,j+1) if j < len(a)//2 else (j+1,j)
             p,q,r,s = a[outer],b[outer],b[inner],a[inner]
-            axis = plates.sub(q,p)
             if b is rows[-1]:
                 # At the foot both the longitudinal edge and the hem are exposed.
                 # Each triangle puts one of those edges on a texture boundary.
-                panels.panel([p,q,s],"shield_ridge",(0,0,-1),16,axis,
-                             surface=light,margin=.045)
-                panels.panel([q,r,s],"shield_ridge",(0,0,-1),16,plates.sub(r,q),
-                             surface=light,margin=.045)
+                faces = (([p,q,s],plates.sub(q,p)),([q,r,s],plates.sub(r,q)))
             else:
-                panels.panel([p,q,r,s],"shield_ridge",(0,0,-1),16,axis,
+                faces = (([p,q,r,s],plates.sub(q,p)),)
+            for points,axis in faces:
+                panels.panel(points,"shield_ridge",(0,0,-1),16,axis,
                              surface=light,margin=.045)
     for end in (0,-1):
         for a,b in zip(rows,rows[1:]):
@@ -282,7 +288,7 @@ def _spine(panels,horn):
     front = [(0,y,z+.045) for _,y,z in centerline]
     radius = horn.size[1]/2
     up = (0, math.cos(D.SHIELD_HORN_PITCH), math.sin(D.SHIELD_HORN_PITCH))
-    lip = [plates.add(horn.center,plates.mul(up,h*radius)) for h in (.94,-.94)]
+    lip = [plates.add(plates.add(horn.center,(0,0,.045)),plates.mul(up,h*radius)) for h in (.94,-.94)]
     front = [p for p in front if not lip[1][1] <= p[1] <= lip[0][1]]
     front = sorted([*front,*lip],key=lambda p:-p[1])
     for side in (-1,1):
@@ -329,6 +335,10 @@ def _fender(panels):
             panels.panel([p,q,top_b,top_a],"shield_fender",normal,14,plates.sub(q,p),
                          bolt if end==-1 else None, shading=hem_shading, margin=0)
     for ring,sign in ((rings[0],-1),(rings[-1],1)):
+        if sign < 0:
+            # The return folds inside the pointed hem. Its cutout needs room for bleed.
+            ring = [(x,y+.22 if i in (0,len(ring)-1) else y,z)
+                    for i,(x,y,z) in enumerate(ring)]
         lip = [[p,(p[0]*D.SHIELD_FENDER_END_SCALE,p[1]+D.SHIELD_FENDER_END_RISE,
                    p[2]+sign*D.SHIELD_FENDER_END_OFFSET)] for p in ring]
         panels.skin(lip,"shield_fender",8,None)
@@ -387,8 +397,7 @@ def build() -> kit.AreaCubes:
         adapter.add_plates(result,bone,cubes,material,assembly,assembly)
         for cube in result[bone][-len(cubes):]:
             if assembly == "shield_trim":
-                repeats = max(1,round(cube["size"][1]/.36))
-                uv = atlas.faces("shield_bead",0,0,1,4*repeats)
+                uv = atlas.faces("shield_bead",0,0,4,1)
                 for cap in ("up","down"):
                     uv[cap] = atlas.face("shield_bead",0,0,1,1)
                 cube["uv"] = uv

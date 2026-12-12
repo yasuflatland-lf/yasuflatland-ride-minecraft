@@ -319,10 +319,11 @@ and the valance uses 14. Both shield skins sample a continuous normal and height
 field. Each plate compensates for its own orientation before storing its ivory
 texels. The rider-facing skin clears the central web by 0.12 model pixels at
 the centreline and meets the front skin at the shoulders. A blue-grey chrome
-strip repeats whole highlight and shadow cycles along each perimeter bar at a
-pitch of about 0.36 model pixels. The spine flares along curved rails with
-tucked returns. Its highlight follows the width of the pressing. The spine
+strip carries a continuous highlight with a soft shadow across its width.
+The spine flares along curved rails with tucked returns. Its highlight follows the width of the pressing. The spine
 uses 16 texels per pixel on its face and 20 on its central web.
+The centred fender arch clears the outer shield skin. The trailing returns end
+above the pointed hem, and the central web sits behind the horn grille.
 The wheel-facing underside is open.
 The four assemblies are `shield_face` (124), `shield_trim` (40),
 `shield_ridge` (55) and `shield_fender` (111).
@@ -356,7 +357,8 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   rear view to check the upright lettering.
   `tests/tools/scooterShield.test.ts` pins both rotated bone envelopes and checks
   assembly ownership, valance edge alignment, paint shading, complementary
-  hardware masks, grille slots, crown coverage, inner web clearance and the trim palette and pitch.
+  hardware masks, grille slots, crown coverage, web and arch clearance, the trailing
+  tip and the continuous chrome highlight.
 
 ### Camper generator modules
 
@@ -720,6 +722,7 @@ interleaved cubes. No ownership field enters a cube.
 
 ## Open issues
 
+- Scooter previews use inward normals for lighting because mirroring x reverses the face winding and the scooter poses omit `outward_normals`. The body and shield paint compensate for outward normals, so tilted plates can show facets in the previews. Their shading on a device remains unverified.
 - Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body and running gear expose the south face of their textured plates. North face orientation still needs a device check.
 - `tools/monitor.py` still validates east/west viewer normals with the old x convention. This generator validator is outside issue #2244's cull/renderer/test scope and needs a follow-up correction to use `tools/face_sides.py`. Current layouts use `south` and `down`, so they are unaffected.
 

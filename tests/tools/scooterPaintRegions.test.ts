@@ -122,6 +122,9 @@ assert set(region_for_rect.values()) == {r.name for r in built.paint.layout.regi
 def stored_rectangles(layout):
     return {(layout.placement(r.name).x, layout.placement(r.name).y, r.width, r.height)
             for r in layout.regions}
+from math import prod
+# The packed atlas can be about 2% larger than its source. Limit further growth.
+assert prod(built.paint.layout.size) <= 1.05*prod(built.paint_source.layout.size)
 slots = stored_rectangles(built.paint.layout)
 assert len(slots) <= len(region_for_rect) == len(built.paint.layout.regions)
 # Compare occupied texels because repacking can change the empty space between rectangles.
