@@ -319,13 +319,16 @@ def pack(registry: RegionRegistry, gutter_px: int = 2, max_side: int | None = No
     regions = sorted(registry.regions(), key=lambda r: r.name)
     cache = Layout(regions, (0, 0), {})
     plan = SharingPlan.plan(regions, share_key, lambda region: _pixel_rows(cache, region))
+    reduced = len(plan.representatives) < len(regions)
     try:
         packed = _pack(plan.registry(), gutter_px, max_side)
     except ValueError:
+        if not reduced:
+            raise
         packed = _pack(registry, gutter_px, max_side)
     else:
         # Removing rectangles can make the heuristic choose a larger atlas.
-        if plain_pack_can_win(packed.size, regions):
+        if reduced and plain_pack_can_win(packed.size, regions):
             with suppress(ValueError):
                 plain = _pack(registry, gutter_px, max_side)
                 if math.prod(plain.size) < math.prod(packed.size):

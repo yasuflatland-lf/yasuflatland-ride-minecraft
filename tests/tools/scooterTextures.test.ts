@@ -285,8 +285,8 @@ assert faces[0]["uv_size"] == faces[1]["uv_size"]
 it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
-  expect([fixed.width, fixed.height]).toEqual([640, 370]);
-  expect([paint.width, paint.height]).toEqual([1807, 99]);
+  expect([fixed.width, fixed.height]).toEqual([1600, 148]);
+  expect([paint.width, paint.height]).toEqual([1022, 176]);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
   expect(after).toBeLessThan(before * 0.85);

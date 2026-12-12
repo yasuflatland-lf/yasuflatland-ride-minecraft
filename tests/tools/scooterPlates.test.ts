@@ -197,13 +197,23 @@ def with_plates():
             kit.box((x-1,39,-0.06), (x+3,43,0.06), (60,40,20))
     adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
     return glows
+from contextlib import ExitStack
 fixture_cubes = 7
+registry = atlas.RegionRegistry()
+registry.register(atlas.REGISTRY._regions["glow"])
 with (
     patch.object(glow, "build", with_plates),
     patch.object(glow, "ALLOCATION", glow.ALLOCATION + fixture_cubes),
-    patch.object(generator.dims, "CUBE_BUDGET_CEILING", generator.dims.CUBE_BUDGET_CEILING + fixture_cubes),
+    patch.object(atlas, "REGISTRY", registry),
+    patch.object(adapter, "_panel_regions", {}),
+    ExitStack() as areas,
     patch.dict(glow.ASSEMBLIES, test_shell=3),
 ):
+    for name in generator.AREA_ORDER:
+        if name != "glow":
+            module = load_tool(f"scooter_{name}")
+            areas.enter_context(patch.object(module, "build", generator.kit.AreaCubes))
+            areas.enter_context(patch.object(module, "ASSEMBLIES", {}))
     built = generator.build()
 body = next(b for b in built.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
 def box_faces(x):
@@ -229,4 +239,4 @@ print(json.dumps([plates(p) for p in (built.fixed, built.paint, built.lit)]))`);
     [["body", -42]],
     [["headlights", -43]],
   ]);
-}, 180_000);
+});

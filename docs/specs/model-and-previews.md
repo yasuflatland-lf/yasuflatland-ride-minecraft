@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,936,420 bytes (52.39 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,648,452 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,940,336 bytes (52.40 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,652,368 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -112,7 +112,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
 ### Scooter README previews
 
 - Applies to: The five `scooter-*.png` previews only.
-- Rule: The front-left, side and rear views share a daylight road frame with lamps and hover discs hidden. The running-board close-up (`scooter-floor.png`) uses the road pose and an independent `frame_box` in Bedrock model coordinates before the renderer mirrors x. The flying front-left view has its own frame, fitted to the folded wheels, vehicle and ground glow pools. At dusk it draws the switched lamps and raises the stand. `build_flight_pose` reads the wheel folds from `animation.yasu_ride.scooter.wheels_folded` and lifts the model by 24 model pixels.
+- Rule: The front-left, side and rear views share a daylight road frame with the headlamp and tail lamps drawn unlit and the hover discs hidden. The running-board close-up (`scooter-floor.png`) uses the road pose and an independent `frame_box` in Bedrock model coordinates before the renderer mirrors x. The flying front-left view has its own frame, fitted to the folded wheels, vehicle and ground glow pools. At dusk it draws the switched lamps and raises the stand. `build_flight_pose` reads the wheel folds from `animation.yasu_ride.scooter.wheels_folded` and lifts the model by 24 model pixels.
 - The renderer uses `build().full_geometry` to rejoin the shipped fixed and paint faces in source order. It stacks their textures and multiplies the ivory paint texels by the white dye RGB while preserving alpha. The fixed texture keeps its original RGB. The lit geometry and compact lit texture supply a separate projection through texel centres, including mirrored UVs. Only the sampled head and tail lenses and the deployed hover discs glow. The previews merge adjacent texels, cap dense faces at 16 cells per model unit and flip side-face U for the preview renderer.
 - Agreement: Proposed
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Previews"; [0067](../adr/0067-camper.md) Decision, texel subdivision cap; [0266](../adr/0266-tint-the-scooter-paint-with-the-engine-dye-colour.md) Decision, white dye tint.
@@ -139,8 +139,8 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The final paint atlas measures 1807 x 99 (0252).
-  The fixed colour and MER atlases each measure 640 x 370. One shaded ivory paint atlas stores the uniform
+  and absolute UV sizes. The final paint atlas measures 1022 x 176 (0252).
+  The fixed colour and MER atlases each measure 1600 x 148. One shaded ivory paint atlas stores the uniform
   paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG. The lit colour and MER atlases each measure 370 x 13.
   Paint, MER and lit-mask writers
   visit each unique storage rectangle once. Audits verify every bound face's covered
@@ -307,7 +307,7 @@ The stand, struts and hover glow share a 45-cube allocation and use 29 source cu
 The three geometries ship 1,050 fixed, 855 paint and 50 lit cubes, for 1,955
 cubes and 3,577 UV-bound faces. The fixed, paint and lit geometries bind 2,630,
 855 and 92 faces respectively. Each geometry has zero visible coplanar face pairs. The repeated lit cubes are 17 headlamp, 19 tail
-lamp and 14 glow cubes. Scooter textures decode to 2,648,452 bytes (2.526 MiB).
+lamp and 14 glow cubes. Scooter textures decode to 2,652,368 bytes (2.529 MiB).
 See the measured area allocation in [ADR 0251](../adr/0251-add-the-scooter-kind.md).
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total
 below the 2,000-cube target. The render-budget fixtures record cubes and faces

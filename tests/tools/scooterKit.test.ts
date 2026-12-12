@@ -57,7 +57,7 @@ for side, other in (("east", "west"), ("west", "east")):
         fc.integer({ min: 1, max: 20 }),
         async (u, du) => {
           await python.run(`${setup}
-c=k.box([0,0,0],[1,1,1],a.faces('paint',${u},3,${du},5))
+c=k.box([0,0,0],[1,1,1],a.faces('chrome',${u},3,${du},5))
 k.mirror_to_game([dict(name='body',pivot=[0,0,0],cubes=[c])])
 for name in ('north','south','east','west'):
     assert c['uv'][name]['uv']==[${u}+${du},3] and c['uv'][name]['uv_size']==[-${du},5], name

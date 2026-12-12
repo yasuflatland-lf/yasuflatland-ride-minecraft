@@ -599,6 +599,24 @@ assert actual.placement(str(len(sizes))) == plain.placement(str(len(sizes) - 1))
   },
 );
 
+it("searches once when all regions have distinct texels", async () => {
+  expect(
+    await run(
+      `from unittest.mock import patch
+registry = m.RegionRegistry()
+for shade in (1, 2):
+    registry.register(m.Region(str(shade), 2, 2, M.WOOD, lambda u,v,s=shade: (s,u,v,255)))
+plain = m.pack(registry)
+with patch.object(m.atlas_pack, "search", wraps=m.atlas_pack.search) as search:
+    shared = m.pack(registry, share_key=lambda r: r.material)
+assert shared.size == plain.size
+assert all(shared.placement(r.name) == plain.placement(r.name) for r in shared.regions)
+assert m.render_atlas(shared) == m.render_atlas(plain)`,
+      "search.call_count",
+    ),
+  ).toBe(1);
+});
+
 it("keeps shared representative slots when the plain pack ties on area", async () => {
   expect(
     await run(

@@ -19,6 +19,6 @@ Ship one shaded ivory paint atlas with binary alpha and uniform MER [0, 0, 90]. 
 
 ## Consequences
 
-Paint is the vanilla dye colour multiplied by ivory. It differs from SUV paint, particularly the darker, more saturated blue. Fourteen fewer atlases save 87,786,048 decoded bytes. Microsoft's [component documentation](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_color) describes vanilla entity use only. An engine update could break tint on custom entities.
+Paint is the vanilla dye colour multiplied by ivory. It differs from SUV paint, particularly the darker, more saturated blue. Removing fourteen of the original atlases saved 87,786,048 decoded bytes. The plate model now stores the ivory shading for every dye in one 1022 x 176 atlas (719,488 decoded bytes). Microsoft's [component documentation](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_color) describes vanilla entity use only. An engine update could break tint on custom entities.
 
 Tint has been verified on the iPad only. On the spike, previously painted red, blue and black scooters retained their colours on an uncleared world. Checking an uncleared world with this build and checking Vibrant Visuals off are still open. PC is out of scope by owner decision.
