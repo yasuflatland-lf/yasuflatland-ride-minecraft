@@ -77,13 +77,19 @@ print(json.dumps([
 );
 
 it("gives every solid face the inner 2x2 of its swatch", async () => {
-  expect(
+  const [rects, width, height, rgba] =
     await run(`basis = ((1,0,0), (0,1,0), (0,0,1))
 source = Cube('block', (0,0,0), (2,2,2), basis, (1,2,3), None)
 art = tile(source, False)
 faces = face_rects(art, plate=False)
-print(json.dumps({side: [r.u,r.v,r.w,r.h] for side,r in faces.items()}))`),
-  ).toEqual({
+print(json.dumps([
+    {side: [r.u,r.v,r.w,r.h] for side,r in faces.items()},
+    art.w, art.h, list(art.rgba),
+]))`);
+  expect(width).toBe(4);
+  expect(height).toBe(4);
+  expect(rgba).toEqual(Array.from({ length: 16 }, () => [1, 2, 3, 255]).flat());
+  expect(rects).toEqual({
     north: [1, 1, 2, 2],
     south: [1, 1, 2, 2],
     east: [1, 1, 2, 2],

@@ -22,7 +22,7 @@ STAND_PIXEL = (400, 462)
 STAND_PIVOT_BACK = 0.2
 STAND_FOOT = (3.8, 0.7, -0.6)
 FOLD_DEGREES = 90
-# Retain the 3.5 px fold envelope; round dish corners now require only 3.216401 px of drop.
+# Retain the 3.5 px fold envelope; round dish corners now require only 3.153363 px of drop.
 FOLD_DROP = 3.5
 FOLD_LAY_START = 0.4
 FOLD_SECONDS = 1.0
@@ -220,7 +220,7 @@ BODY_DECK_Y = 5.32
 BODY_ROLL_X = 3.8
 BODY_FLOOR_EDGE_SIZE = .09
 BODY_DECK_CAMBER = .11
-BODY_RAIL_X = (-3.7,-3.18,-2.67,-2.15,2.15,2.67,3.18,3.7)
+BODY_RAIL_X = (-3.7,-3.18,-2.67,-2.30,2.30,2.67,3.18,3.7)
 BODY_RAIL_Y = 5.46
 BODY_RAIL_RISE = 2.19
 BODY_RAIL_SHIELD_OFFSET = .6
@@ -233,7 +233,8 @@ BODY_TREAD_TOP = 5.55
 BODY_TREAD_FRONT = -4.65
 BODY_TREAD_REAR = 2.3
 
-BODY_PAINT_HEIGHT = 13
+BODY_PAINT_LOW = 5.5
+BODY_PAINT_HIGH = 13
 
 
 HEAD_RING_SIDES = 12

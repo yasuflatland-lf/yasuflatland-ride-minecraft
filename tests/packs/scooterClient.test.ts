@@ -206,7 +206,8 @@ describe("scooter client references", () => {
       fixed: "textures/entity/yasu_ride/scooter_fixed",
       lit: "textures/entity/yasu_ride/scooter_lit",
     });
-    expect(paintRenderOf("scooter")).toMatchObject({
+    const paintRender = paintRenderOf("scooter");
+    expect(paintRender).toMatchObject({
       kind: "tinted",
       texture: client.textures.paint,
       material: "entity_alphatest_change_color",

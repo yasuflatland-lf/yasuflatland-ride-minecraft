@@ -117,12 +117,12 @@ class Kit:
         for a, b in zip(pts, pts[1:]):
             self.bar(a, b, w, w, color)
 
-    def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12, axis=None, margin=None, min_extent=0):
+    def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12, axis=None, margin=None, min_extent=0, min_area=.025):
         edges = [(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)]
         n = (0, 0, 0)
         for p, q in edges:
             n = add(n, cross(p, q))
-        if length(n) < 0.05:
+        if length(n) < 2 * min_area:
             return
         ez = norm(n)
         direction = axis or max((sub(q, p) for p, q in edges), key=length)
