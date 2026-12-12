@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   checkAdrIdentity,
   checkIndex,
+  checkInverseRelations,
   checkLinks,
   checkMetadata,
   checkRelationConflicts,
@@ -15,12 +16,14 @@ import {
   checkSpecIndex,
   checkSpecLinks,
   generateIndex,
+  inverseRelationLines,
   loadFiles,
   parseAdr,
   parseAdrs,
   parseSpec,
   parseSpecs,
   writeIndex,
+  writeInverseRelations,
 } from "../../scripts/docs.mjs";
 
 const number = (value: number) => String(value).padStart(4, "0");
@@ -577,7 +580,7 @@ describe("ADR documentation properties", () => {
     );
   });
 
-  it("sorts random graphs and derives each inverse relation in the required order", () => {
+  it("sorts random graphs and lists only whole supersession in the index", () => {
     fc.assert(
       fc.property(graph, ({ files, relations, size, statuses }) => {
         const adrs = parseAdrs(files);
@@ -585,23 +588,82 @@ describe("ADR documentation properties", () => {
         expect(rows).toHaveLength(size);
         for (let value = 1; value <= size; value++) {
           const status: string[] = [statuses[value - 1] ?? ""];
-          for (const [kind, inverse] of [
-            ["Supersedes", "superseded by"],
-            ["Supersedes in part", "superseded in part by"],
-            ["Extends", "extended by"],
-          ]) {
-            const sources = relations
-              .filter((edge) => edge.target === value && edge.kind === kind)
-              .map((edge) => edge.source)
-              .sort((a, b) => a - b);
-            if (sources.length)
-              status.push(`${inverse} ${sources.map(link).join(", ")}`);
-          }
+          const sources = relations
+            .filter(
+              (edge) => edge.target === value && edge.kind === "Supersedes",
+            )
+            .map((edge) => edge.source)
+            .sort((a, b) => a - b);
+          if (sources.length)
+            status.push(`superseded by ${sources.map(link).join(", ")}`);
           expect(rows[value - 1]).toBe(
             `| ${link(value)} | Decision | ${status.join("; ")} |`,
           );
         }
         expect(generateIndex([...adrs].reverse())).toBe(generateIndex(adrs));
+      }),
+    );
+  });
+
+  it("writes each inverse relation into the target's metadata before Date, idempotently", () => {
+    fc.assert(
+      fc.property(graph, ({ files, relations, size }) => {
+        const adrs = parseAdrs(files);
+        const written: Record<string, string> = {};
+        for (const adr of adrs)
+          written[adr.path] = writeInverseRelations(
+            files[adr.path] ?? "",
+            adr,
+            adrs,
+          );
+        const reparsed = parseAdrs(written);
+        for (let value = 1; value <= size; value++) {
+          const expected = (
+            [
+              ["Supersedes", "Superseded by", ""],
+              [
+                "Supersedes in part",
+                "Superseded in part by",
+                ": replaced rule",
+              ],
+              ["Extends", "Extended by", ""],
+            ] as const
+          ).flatMap(([kind, inverse, scope]) =>
+            relations
+              .filter((edge) => edge.target === value && edge.kind === kind)
+              .map((edge) => edge.source)
+              .sort((a, b) => a - b)
+              .map((source) => `- ${inverse}: ${link(source)}${scope}`),
+          );
+          const text = written[path(value)] ?? "";
+          const lines = text.split("\n");
+          const date = lines.indexOf("- Date: 2026-10-22");
+          expect(lines.slice(date - expected.length, date)).toEqual(expected);
+          expect(text.replace(/^- (Superseded|Extended).*\n/gm, "")).toBe(
+            files[path(value)],
+          );
+        }
+        // Outgoing relations, and therefore the graph, survive the rewrite.
+        expect(reparsed.map((adr) => adr.relations.length)).toEqual(
+          adrs.map((adr) => adr.relations.length),
+        );
+        for (const adr of reparsed) {
+          expect(
+            writeInverseRelations(written[adr.path] ?? "", adr, reparsed),
+          ).toBe(written[adr.path]);
+          expect(inverseRelationLines(adr, reparsed)).toEqual(
+            inverseRelationLines(adr, [...reparsed].reverse()),
+          );
+        }
+        expect(checkMetadata(reparsed)).toEqual([]);
+        expect(checkInverseRelations(written, reparsed)).toEqual([]);
+        expect(checkInverseRelations(files, adrs)).toHaveLength(
+          new Set(
+            relations
+              .filter((edge) => edge.kind !== "Related")
+              .map((edge) => edge.target),
+          ).size,
+        );
       }),
     );
   });
@@ -640,9 +702,16 @@ describe("ADR documentation properties", () => {
     ]);
   });
 
-  it("keeps all six checks silent on valid graphs and rejects a stale index", () => {
+  it("keeps all seven checks silent on valid graphs and rejects a stale index", () => {
     fc.assert(
-      fc.property(graph, ({ files }) => {
+      fc.property(graph, ({ files: outgoing }) => {
+        const unwritten = parseAdrs(outgoing);
+        const files = Object.fromEntries(
+          unwritten.map((adr) => [
+            adr.path,
+            writeInverseRelations(outgoing[adr.path] ?? "", adr, unwritten),
+          ]),
+        );
         const adrs = parseAdrs(files);
         const readme = writeIndex(
           "Before\n<!-- adr-index:start -->\n<!-- adr-index:end -->\nAfter\n",
@@ -653,6 +722,7 @@ describe("ADR documentation properties", () => {
         expect(checkMetadata(adrs)).toEqual([]);
         expect(checkRelationTargets(adrs)).toEqual([]);
         expect(checkRelationConflicts(adrs)).toEqual([]);
+        expect(checkInverseRelations(valid, adrs)).toEqual([]);
         expect(checkIndex(valid, adrs)).toEqual([]);
         expect(checkLinks(valid)).toEqual([]);
         expect(
@@ -716,6 +786,9 @@ describe("ADR validation edge cases", () => {
     "- Status: Accepted\n- Date: 2026-10-22\n- Supersedes in part: [0001](0001-decision.md)",
     "- Status: Accepted\n- Date: 2026-10-22\n- Supersedes: [0001](0001-decision.md): scope",
     "- Status: Accepted\n- Date: 2026-10-22\n- Extended by: [0003](0003-decision.md)",
+    "- Status: Accepted\n- Amended by: [0003](0003-decision.md)\n- Date: 2026-10-22",
+    "- Status: Accepted\n- Superseded by: [0003](0003-decision.md): scope\n- Date: 2026-10-22",
+    "- Status: Accepted\n- Superseded in part by: [0003](0003-decision.md)\n- Date: 2026-10-22",
     "- Status: Accepted\n- Date: 2026-10-22\n- Invalid metadata",
   ])("rejects invalid metadata: %s", (block) => {
     expect(
@@ -759,6 +832,43 @@ describe("ADR validation edge cases", () => {
         ),
       ]),
     ).toEqual([]);
+  });
+
+  it("rewrites only the metadata block and leaves an ADR without Date alone", () => {
+    const older = `# 0001. Decision\n\n- Status: Accepted\n- Extended by: [0009](0009-decision.md)\n- Date: 2026-10-22\n\n## Context\n\n- Superseded by: body text\n- Date: body text\n`;
+    const newer = parseAdr(
+      path(2),
+      document(2, `- Supersedes in part: ${link(1)}: the old rule\n`),
+    );
+    const target = parseAdr(path(1), older);
+    expect(writeInverseRelations(older, target, [target, newer])).toBe(
+      older.replace(
+        "- Extended by: [0009](0009-decision.md)",
+        `- Superseded in part by: ${link(2)}: the old rule`,
+      ),
+    );
+    expect(
+      checkInverseRelations(
+        {
+          [path(1)]: older,
+          [path(2)]: document(
+            2,
+            `- Supersedes in part: ${link(1)}: the old rule\n`,
+          ),
+        },
+        [target, newer],
+      ),
+    ).toEqual([
+      {
+        path: path(1),
+        line: 1,
+        message: "Inverse relations are stale; run pnpm run docs",
+      },
+    ]);
+    const undated = "# 0001. Decision\n\n- Status: Accepted\n\n## Context\n";
+    expect(
+      writeInverseRelations(undated, parseAdr(path(1), undated), [newer]),
+    ).toBe(undated);
   });
 
   it("preserves surrounding prose and rejects absent, reversed, or duplicate markers", () => {
