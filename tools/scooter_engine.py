@@ -194,7 +194,10 @@ def _fan(mesh):
     _rim(mesh, face, back, lambda p: _shade(CAST, .73 + .12 * (p[1] - 4) / 2.6))
     _inner_cover(mesh, FAN_X[0], back_outline, FAN_CENTER, FIN)
     _cap(mesh, face[::-1], _fan_face, (0, 0, 1))
+    _cylinder(mesh)
 
+
+def _cylinder(mesh):
     sin, cos = math.sin(CYLINDER_TILT), math.cos(CYLINDER_TILT)
     basis = ((1, 0, 0), (0, cos, sin), (0, -sin, cos))
 
