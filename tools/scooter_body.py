@@ -1,7 +1,7 @@
 """Pressed scooter body in the spike frame (+x is the rider's right)."""
 
-import copy
 import math
+from collections import defaultdict
 from functools import cache
 
 from tool_loader import load_tool
@@ -9,13 +9,15 @@ from tool_loader import load_tool
 D = load_tool("scooter_dims")
 kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
-tilt = load_tool("cube_tilt")
+plates = load_tool("plate_kit")
+adapter = load_tool("scooter_plates")
 AREA = "body"
-ALLOCATION: int = 1005
+ALLOCATION: int = 520
 ASSEMBLIES: dict[str, int] = {
-    "body_cowl": 594,
-    "body_tail": 216,
-    "body_frame": 148,
+    "body_cowl": 233,
+    "body_tail": 90,
+    "body_frame": 103,
+    "body_floor": 86,
 }
 
 # Side-photo control points from the frozen scooter spike, before perspective correction.
@@ -26,14 +28,12 @@ COWL_OUTLINE = ((48,415),(65,392),(80,367),(100,344),(125,324),(150,310),
 COWL_WIDTH = ((48,2.05),(95,3.35),(145,3.96),(205,4.1),(260,3.9),
               (300,3.2),(312,2.65),(323,2.22))
 COWL_BASE = ((48,1.58),(95,1.95),(145,2.25),(205,2.42),(260,2.5),(323,2.15))
-COWL_STATIONS = (48.2,54,65,82,105,130,155,180,205,230,255,278,296,309,317,320.8)
+COWL_STATIONS = (48.2, 62, 82, 105, 132, 160, 190, 220, 250, 278, 299, 313, 320.8)
 COWL_CROSS = ((0,1,0,0),(.15,.28,.72,0),(.4,0,1,.12),
               (.65,0,1,.5),(.84,0,1,.48),(.94,0,1,.35),(1,0,1,.3))
-COWL_SECTIONS = (0,.07,.15,.25,.4,.55,.68,.8,.89,.95,1)
-JOINT_ROUTE = ((48.4,.025),(65,.025),(80,.025),(100,.025),(125,.025),
-    (150,.025),(175,.025),(200,.025),(223,.025),(248,.025),(270,.025),
-    (290,.025),(305,.025),(315,.045),(318.8,.13),(320.6,.29),(320.7,.46),
-    (319.2,.65),(315,.8),(305,.9),(293,.98))
+COWL_SECTIONS = (0, .12, .30, .52, .75, 1)
+
+
 VENTS = ((154,221,371),(149,224,379.4),(146,225,388),(144,225,396.6),
          (144,223,405.4),(145,221,414.2),(148,218,423))
 FRAME_FRONT = ((262,397),(279,380),(297,363),(319,348),(345,340),
@@ -46,12 +46,12 @@ SEAT_OUTLINE = ((165,267),(165,240),(170,224),(180,214),(193,216),
 SEAT_WIDTH = ((165,1.86),(170,2.2),(182,2.32),(240,2.32),(270,2.26),
               (310,1.83),(350,1.31),(382,.9),(392,.82),(396,.74),(397,.65))
 TUNNEL_EXTENSION = ((0,5.6,2.1,.8),(-2.3,5.6,1.85,.8),(-4.25,5.95,1.6,.9),
-    (-5.45,6.95,1.35,1),(-6.35,8.65,1.15,.95),(-7,10.8,.95,.8),
+    (-5.45,6.95,1.35,1),(-6.35,8.65,1.15,.95))
+COLUMN_ROWS = ((-7,10.8,.95,.8),
     (-6.9,12.4,.78,.65),(-6.45,14.2,.65,.5),(-5.85,16.1,.58,.4),(-5.65,17.35,.54,.32))
-COVER_SECTIONS = (-1,-.72,0,.72,1)
-WALL_SECTIONS = (0,.3,.6,.84,1)
-DECK_ROWS = ((4.75,5.32),(2.7,5.32),(-3.8,5.32),(-4.65,5.32),(-5.15,5.42))
-ROLL_STATIONS = ((4,0),(3.7,.5),(3,1),(0,1),(-3,1),(-4.5,1))
+COVER_SECTIONS = (-1, -.65, 0, .65, 1)
+WALL_SECTIONS = (0, .6, .96, 1)
+FLOOR_STATIONS = ((4.75, 0, 0), (3.7, .5, 0), (3, 1, 0), (-4.5, 1, 0), (-5.15, .55, .1))
 ROLL_PROFILE = ((3.8,5.38),(4.02,5.24),(4.12,4.95),(4.02,4.63),(3.92,4.5))
 
 
@@ -64,8 +64,6 @@ def _span(poly, x):
 
 def _cos_steps(a,b,n):
     return [a+(b-a)*(1-math.cos(math.pi*i/n))/2 for i in range(n+1)]
-
-
 
 
 @cache
@@ -117,49 +115,197 @@ def _cowl_point(xi,t,side):
     return p
 
 
+def _camera_point(point):
+    x,y,z = [p-o for p,o in zip(point,D.BODY_PHOTO_ORIGIN)]
+    rx,ry,rz = D.BODY_PHOTO_ROTATION
+    x,z = math.cos(ry)*x-math.sin(ry)*z,math.sin(ry)*x+math.cos(ry)*z
+    y,z = math.cos(rx)*y+math.sin(rx)*z,-math.sin(rx)*y+math.cos(rx)*z
+    x,y = math.cos(rz)*x+math.sin(rz)*y,-math.sin(rz)*x+math.cos(rz)*y
+    return x,y,z
 
 
-def _geometry():
-    panels, solids, plates = [], [], []
+def _photo(point):
+    x,y,z = _camera_point(point)
+    return D.BODY_PHOTO_CENTER[0]-D.BODY_PHOTO_FOCAL*x/z,D.BODY_PHOTO_CENTER[1]+D.BODY_PHOTO_FOCAL*y/z
 
-    def skin(rings,assembly,inside,material="paint"):
-        for k,(a,b) in enumerate(zip(rings,rings[1:])):
+
+def _interpolate_normal(p, points, corners):
+    # Mean value coordinates interpolate linearly on shared edges.
+    offsets = [plates.sub(q, p) for q in points]
+    lengths = [max(.00001, plates.length(d)) for d in offsets]
+    tangents = []
+    for k in range(4):
+        h = (k+1)%4
+        tangents.append(plates.length(plates.cross(offsets[k], offsets[h])) /
+                        max(.000001, lengths[k]*lengths[h]+plates.dot(offsets[k], offsets[h])))
+    weights = [(tangents[k-1]+tangents[k])/lengths[k] for k in range(4)]
+    return plates.norm(tuple(sum(w*n[k] for w,n in zip(weights, corners))
+                             for k in range(3)))
+
+
+def _diffuse(normal):
+    x,y,z = normal
+    return .6*x*x + (.5 if y > 0 else 1)*y*y + .8*z*z
+
+
+def _paint(point, normal, face):
+    height = kit.clamp((point[1] - 4.5) / D.BODY_PAINT_HEIGHT)
+    light = kit.clamp(.60 * height + .40 * (.5 + .5 * normal[1]))
+    factor = atlas.PAINT_EDGE_FACTOR + (1 - atlas.PAINT_EDGE_FACTOR) * light
+    # Bake the change from the flat facet normal to the interpolated normal
+    # within the ivory range available to every dye.
+    factor = max(atlas.PAINT_EDGE_FACTOR, min(1, factor*_diffuse(normal)/_diffuse(face)))
+    return tuple(round(channel * factor) for channel in atlas.PAINT_IVORY)
+
+
+def _bounded_tile(cube, limit):
+    # Kit rounds raster dimensions up. Narrow returns must still meet the density cap.
+    tile = cube.tex
+    width = min(tile.w, max(1, int(cube.size[0] * limit)))
+    height = min(tile.h, max(1, int(cube.size[1] * limit)))
+    if (width, height) == (tile.w, tile.h):
+        return tile
+    pixels = bytearray()
+    for y in range(height):
+        row = int((y + .5) * tile.h / height)
+        for x in range(width):
+            column = int((x + .5) * tile.w / width)
+            start = 4 * (row * tile.w + column)
+            pixels.extend(tile.rgba[start:start + 4])
+    return plates.Tex(width, height, bytes(pixels))
+
+
+@cache
+def _surfaces():
+    groups = defaultdict(list)
+
+    def panel(points, assembly, density, outside, detail=None, mask=None,
+              thickness=D.BODY_PANEL_THICKNESS, axis=None, shading=None, margin=0):
+        edges = zip(points, [*points[1:], points[0]])
+        normal = plates.norm(tuple(map(sum, zip(*(plates.cross(a,b) for a,b in edges)))))
+        if plates.dot(normal, outside) < 0:
+            points = list(reversed(points))
+            normal = plates.mul(normal, -1)
+        sheet = plates.Kit()
+        def color(point):
+            if mask and not mask(point):
+                return None
+            trim = detail(point) if detail else None
+            return trim or _paint(point, shading(point) if shading else normal, normal)
+        sheet.flat(points, color, res=density, thick=thickness, axis=axis, margin=margin, min_extent=.251 if density == 3 else .084,
+                   bleed=.20 if density == 3 else .75/density)
+        for cube in sheet.cubes:
+            # Put the visible face through the section vertices on either side of a bend.
+            cube = cube._replace(center=plates.sub(cube.center, plates.mul(cube.basis[2], thickness/2)))
+            tile = _bounded_tile(cube, 4 if density == 3 else 12)
+            if not detail:
+                if any(tile.rgba[3::4]):
+                    groups[assembly, atlas.Material.PAINT].append(cube._replace(tex=tile))
+                continue
+            # Partition one rasterization so the two passes meet at the same texel.
+            paint = bytearray(tile.rgba)
+            trim = bytearray(len(paint))
+            for i in range(0, len(paint), 4):
+                if paint[i+3] and tuple(paint[i:i+3]) == D.BODY_SLOT_COLOR:
+                    trim[i:i+4] = paint[i:i+4]
+                    paint[i:i+4] = bytes(4)
+            for pixels, material in ((paint, atlas.Material.PAINT), (trim, atlas.Material.RUBBER)):
+                if any(pixels[3::4]):
+                    groups[assembly, material].append(cube._replace(tex=tile._replace(rgba=bytes(pixels))))
+
+    def skin(rows, assembly, outside, density=6, cowl=False, wall=False, skip=None, axis_hint=None):
+        rows = list(rows)
+        last = len(rows[0])-2
+        normals = defaultdict(list)
+        cells = []
+        for i, (a, b) in enumerate(zip(rows, rows[1:])):
             for j in range(len(a)-1):
-                corners = (a[j],a[j+1],b[j],b[j+1])
-                cube = kit.quad(*corners,D.BODY_PANEL_THICKNESS,{},inside(k,j),assembly=assembly)
-                if cube is not None:
-                    matrix = tilt.cube_matrix(cube.get("rotation",(0,0,0)))
-                    normal = [row[2] for row in matrix]
-                    distances = [sum((p[i]-cube["pivot"][i])*normal[i] for i in range(3)) for p in corners]
-                    poly = [tuple(sum(matrix[i][j]*p[i] for i in range(3)) for j in range(2))
-                            for p in (corners[0],corners[1],corners[3],corners[2])]
-                    turns = []
-                    for i,p in enumerate(poly):
-                        q,r = poly[(i+1)%len(poly)],poly[(i+2)%len(poly)]
-                        turns.append((q[0]-p[0])*(r[1]-q[1])-(q[1]-p[1])*(r[0]-q[0]))
-                    concave = min(turns) < -kit.FRAME_EPSILON and max(turns) > kit.FRAME_EPSILON
-                    # Twisted faces cannot share four edges; concave cutouts need separate convex masks.
-                    if concave or max(distances)-min(distances) > D.BODY_PANEL_WARP_LIMIT:
-                        A,B,C,E = corners
-                        for triangle in ((A,B,C,C),(B,E,C,C)):
-                            panel = kit.quad(*triangle,D.BODY_PANEL_THICKNESS,{},inside(k,j),assembly=assembly)
-                            if panel is not None:
-                                panels.append((panel,triangle,material))
-                    else:
-                        panels.append((cube,corners,material))
+                if skip and skip(i,j):
+                    continue
+                points = [a[j], a[j+1], b[j+1], b[j]]
+                outward = outside(a, b, j)
+                normal = plates.norm(plates.cross(plates.sub(points[2], points[0]),
+                                                  plates.sub(points[3], points[1])))
+                if plates.dot(normal, outward) < 0:
+                    normal = plates.mul(normal, -1)
+                for point in points:
+                    normals[tuple(point)].append(normal)
+                cells.append((points, outward, normal, i, j))
+        for points, outward, normal, i, j in cells:
+            corners = [plates.norm(tuple(map(sum, zip(*normals[tuple(q)])))) for q in points]
+            axis = plates.sub(points[3], points[0])
+            if j == last and last > 0:
+                axis = plates.sub(points[2], points[1])
+            elif wall and (j != 0 or i >= 5):
+                # Long, shallow tail panels pack tightly along their longest edge.
+                axis = None
+            if wall and i == len(rows)-2:
+                axis = plates.sub(points[2], points[3])
+            twist = abs(plates.dot(plates.sub(points[1], points[0]), normal))
+            tolerance = .025 if (wall and j > 0) or (cowl and j == last) else .09
+            if twist > tolerance:
+                polys = [points[:3], [points[0], points[2], points[3]]]
+            else:
+                polys = [points]
+            overlap = 0
+            if wall and j > 0:
+                overlap = .07
+            elif cowl and 0 < j < last:
+                overlap = .035
+            res = 11 if cowl or (wall and j == 0) else density
+            for poly in polys:
+                panel(poly, assembly, res, outward,
+                      axis=axis_hint or (axis if axis and plates.length(axis) > .01 else None),
+                      shading=lambda p: _interpolate_normal(p, points, corners), margin=overlap)
 
-    def tube(points,size,material,assembly):
-        solids.extend((cube,material) for cube in kit.tube(points,size,{},assembly=assembly))
+    _shell(groups, panel, skin)
+    _floor(groups, panel, skin)
+    return groups
 
+
+def _vent_panel(rings, first, last, panel):
+    # One pressed flat on the bulging flank carries the entire vent field.
+    # Keeping its long edge parallel to the slots preserves thin binary lines.
+    def slot_corner(xi):
+        return _surface(xi, 358+(xi-COWL_STATIONS[first])*D.BODY_VENT_SLOPE, D.BODY_VENT_X)
+    start, end = slot_corner(COWL_STATIONS[first]), slot_corner(COWL_STATIONS[last])
+    along = plates.norm(plates.sub(end, start))
+    down = (0, along[2], -along[1])
+    depth = math.dist(start, _surface(COWL_STATIONS[first], 429, D.BODY_VENT_X))
+    for i in range(first, last+1):
+        weight = (COWL_STATIONS[i]-COWL_STATIONS[first])/(COWL_STATIONS[last]-COWL_STATIONS[first])
+        top = plates.add(start, plates.mul(plates.sub(end,start),weight))
+        for j in (2,3,4):
+            rings[i][j] = plates.add(top, plates.mul(down, depth*(j-2)/2))
+    corners = [rings[first][2], rings[last][2], rings[last][4], rings[first][4]]
+    def slots(p):
+        # Sample the row at the centre of the field, independent of column.
+        middle = plates.add(p, plates.mul(along, plates.dot(plates.sub(start,p),along)
+                                           + math.dist(start,end)/2))
+        x, _ = _photo(p)
+        mid_x, mid_y = _photo(middle)
+        for xa, xb, yi in VENTS:
+            if xa <= x <= xb and abs(mid_y-yi-(mid_x-xa)*D.BODY_VENT_SLOPE) < D.BODY_VENT_HALF_HEIGHT:
+                return D.BODY_SLOT_COLOR
+    panel(corners, "body_cowl", 11, (1,0,0), slots, axis=along)
+
+
+def _shell(groups, panel, skin):
     frame_ys = _cos_steps(FRAME_FRONT[0][0],FRAME_FRONT[-1][0],D.BODY_FRAME_STEPS)
+    # The first two photo samples double back beneath the saddle. Bridge them
+    # from the actual saddle contact to the descending part of the frame.
+    frame_steps = [0, *range(2,D.BODY_FRAME_STEPS+1)]
+    frame_ys = [frame_ys[i] for i in frame_steps]
     tunnel = []
-    for i,yi in enumerate(frame_ys):
+    for step,yi in zip(frame_steps,frame_ys):
         xi = kit.smooth(FRAME_FRONT,yi)
         p = _blend_saddle(_surface(xi,yi,D.BODY_FRAME_PHOTO_X),xi,yi)
-        t = i/D.BODY_FRAME_STEPS
+        t = step/D.BODY_FRAME_STEPS
         tunnel.append((p[2],p[1],D.BODY_FRAME_WIDTH+D.BODY_FRAME_FLARE*t**D.BODY_FRAME_FLARE_POWER,
                        D.BODY_FRAME_RISE+D.BODY_FRAME_RISE_GAIN*math.sin(t*math.pi/2)))
     tunnel.extend(TUNNEL_EXTENSION)
+    column_start = len(tunnel)-1
+    tunnel.extend(COLUMN_ROWS)
     cover = []
     for i,(z,y,w,rise) in enumerate(tunnel):
         prev,nxt = tunnel[max(0,i-1)],tunnel[min(len(tunnel)-1,i+1)]
@@ -167,8 +313,27 @@ def _geometry():
         length = math.hypot(dy,dz)
         cover.append([(u*w,y-math.cos(u*math.pi/2)*rise*dz/length,
                        z+math.cos(u*math.pi/2)*rise*dy/length) for u in COVER_SECTIONS])
-    skin(cover,"body_frame",lambda k,j:(0,tunnel[k][1]-1,tunnel[k][0]+1))
+    def tunnel_outside(a, b, j):
+        # The arched spine runs up the shield at one end and the seat at the other.
+        dy, dz = b[0][1]-a[0][1], b[0][2]-a[0][2]
+        return (0, -dz, dy)
+    skin(cover, "body_frame", tunnel_outside)
+    # Above the bend the two edges of the arched cover form the column silhouette.
+    # Close its back along the same edges to keep the side silhouette continuous.
+    skin([[row[0], row[-1]] for row in cover[column_start:]], "body_frame",
+         lambda *_: (0, 0, -1), axis_hint=(1,0,0))
+    for j, side in ((0,-1), (-1,1)):
+        skirt = []
+        for row in cover[len(frame_ys)-1:column_start+1]:
+            x,y,z = row[j]
+            inset = kit.clamp((-z-4.5)/2)
+            bend_y, column_y = TUNNEL_EXTENSION[-2][1], TUNNEL_EXTENSION[-1][1]
+            depth = 1-kit.clamp((y-bend_y)/(column_y-bend_y))
+            foot = (x, y-depth*(1-inset)*max(.34,y-D.BODY_DECK_Y+.05), z-depth*inset*.60)
+            skirt.append([row[j], foot])
+        skin(skirt, "body_frame", lambda *_: (side,0,0))
     walls = []
+    opening = plates.Kit()
     for side in (-1,1):
         rings = []
         for i,yi in enumerate(frame_ys):
@@ -185,31 +350,79 @@ def _geometry():
                 p[0] *= side
                 ring.append(p)
             rings.append(ring)
+        opening.tube([(side*(row[-1][0]+D.BODY_EDGE_OFFSET), *row[-1][1:])
+                      for row in cover[:len(frame_ys)]], D.BODY_FRAME_EDGE_SIZE, D.BODY_EDGE_COLOR)
+        # Close the lower frame against the skirt at the front and the deck at
+        # the rear. Its long straight bottom edge stays on an actual plate edge.
+        far, near, front = rings[-1][-3:]
+        at_deck_end = (FLOOR_STATIONS[0][0]-front[2])/(far[2]-front[2])
+        rear_foot = plates.add(front,plates.mul(plates.sub(far,front), at_deck_end))
+        deck_y = D.BODY_DECK_Y-.05
+        feet = [(rear_foot[0],deck_y,rear_foot[2]), (front[0],deck_y,front[2])]
+        panel([front,near,far,*feet], "body_tail", 6, (side,0,0),
+              axis=plates.sub(feet[0], feet[1]))
         walls.append(rings)
-        skin(rings,"body_tail",lambda k,j:(0,rings[k][0][1],rings[k][0][2]))
-        tube([(side*(r[-1][0]+D.BODY_EDGE_OFFSET),r[-1][1],r[-1][2])
-              for r in cover[:len(frame_ys)]],D.BODY_FRAME_EDGE_SIZE,"body_edge","body_frame")
-    back = [[a[0],b[0]] for a,b in zip(*walls)]
-    skin(back,"body_tail",lambda k,j:(0,back[k][0][1],back[k][0][2]-1))
+        skin(rings, "body_tail", lambda *_: (side, 0, 0), wall=True)
+    groups["body_frame", atlas.Material.CHROME].extend(opening.cubes)
+    for wall in walls:
+        back = [[row[0],(0,*row[0][1:])] for row in wall]
+        skin(back, "body_tail", lambda *_: (0, 0, 1))
+    bottom = list(zip(walls[0][-1], walls[1][-1]))
+    skin(bottom, "body_tail", lambda *_: (0,-1,0), density=3)
     top = list(zip(walls[0][0],walls[1][0]))
-    skin(top,"body_tail",lambda k,j:D.BODY_TAIL_INSIDE)
+    # The rear stem terminates within the first saddle plate at y=13.26 (ADR 0251).
+    for (left, right), (next_left, next_right) in zip(top, top[1:]):
+        panel([left, right, next_right, next_left], "body_tail", 3, (0, 1, 0),
+              thickness=D.BODY_SADDLE_THICKNESS)
 
     for side in (-1,1):
         rings = [[_cowl_point(xi,t,side) for t in COWL_SECTIONS] for xi in COWL_STATIONS]
-        skin(rings,"body_cowl",lambda k,j:(0,D.BODY_COWL_INSIDE_Y,rings[k][0][2]),
-             "body_cowl_right" if side == 1 else "paint")
+        # At each tip the crown and rolled lip meet on one straight edge.
+        # Projecting every section of the bulge here folds the cap over itself.
+        for ring in (rings[0], rings[-1]):
+            tip = plates.sub(ring[-1], ring[0])
+            ring[:] = [plates.add(ring[0], plates.mul(tip,t)) for t in COWL_SECTIONS]
+        first, last = COWL_STATIONS.index(132), COWL_STATIONS.index(250)
+        if side == 1:
+            _vent_panel(rings, first, last, panel)
+        skin(rings, "body_cowl", lambda *_: (side, 0, 0), cowl=True,
+             skip=lambda i,j: side == 1 and first <= i < last and j in (2,3))
+        piping = plates.Kit()
+        seam = []
+        for i, row in enumerate(rings):
+            along = plates.sub(rings[min(i+1,len(rings)-1)][0], rings[max(0,i-1)][0])
+            across = plates.sub(row[1],row[0])
+            normal = plates.norm(plates.cross(along,across))
+            if normal[1] < 0:
+                normal = plates.mul(normal,-1)
+            seam.append(plates.add(plates.add(row[0],plates.mul(across,.45)),plates.mul(normal,.09)))
+        piping.tube(seam, D.BODY_SEAM_SIZE, D.BODY_PIPE_COLOR)
+        groups["body_cowl", atlas.Material.RUBBER].extend(piping.cubes)
         returns = []
         for ring in rings:
             p = ring[-1]
-            xi = D.I2M_ORIGIN_X-p[2]/D.I2M_SCALE
-            arch = D.BODY_RETURN_ARCH*math.sin(math.pi*kit.clamp((xi-D.BODY_COWL_REAR)/D.BODY_COWL_LENGTH))
-            q = [side*min(abs(p[0])-D.BODY_RETURN_INSET,D.BODY_COWL_INNER_X),
-                 p[1]+D.BODY_RETURN_RISE+arch*D.BODY_RETURN_ARCH_GAIN,p[2]-D.BODY_RETURN_FORWARD]
+            width = abs(p[0])-D.BODY_COWL_INNER_X
+            # Sweep the inner edge behind the front lip as the opening turns upward.
+            sweep = kit.clamp((D.BODY_RETURN_SWEEP_END-p[2])/D.BODY_RETURN_SWEEP_RUN)
+            q = [side*D.BODY_COWL_INNER_X, p[1]+width*D.BODY_RETURN_RISE, p[2]+width*sweep]
             returns.append([p,q])
-        skin(returns,"body_cowl",lambda k,j:(0,D.BODY_COWL_INSIDE_Y,rings[k][0][2]))
-        for ring in (rings[0],rings[-1]):
-            skin([[p,[side*D.BODY_COWL_INNER_X,p[1],p[2]]] for p in ring],
-                 "body_cowl",lambda k,j:(0,D.BODY_COWL_INSIDE_Y,ring[0][2]))
+        skin(returns, "body_cowl", lambda *_: (0, -1, 0), density=3)
+        lip = plates.Kit()
+        lip.tube([row[-1] for row in rings], D.BODY_LIP_SIZE, D.BODY_LIP_COLOR)
+        groups["body_cowl", atlas.Material.CHROME].extend(lip.cubes)
+        inner = [p for _, p in returns]
+        crown = [(side*D.BODY_COWL_INNER_X, row[0][1], row[0][2]) for row in rings]
+        profile = [(p[2], p[1]) for p in inner + list(reversed(crown))]
+        zs, ys = zip(*profile)
+        rectangle = [(side*D.BODY_COWL_INNER_X, y, z)
+                     for z, y in ((min(zs), min(ys)), (min(zs), max(ys)),
+                                  (max(zs), max(ys)), (max(zs), min(ys)))]
+        panel(rectangle, "body_cowl", 3, (-side, 0, 0),
+              mask=lambda p: plates.in_poly(p[2], p[1], profile))
+        for index, direction in ((0, 1), (-1, -1)):
+            top, lip = rings[index][0], rings[index][-1]
+            for triangle in ([top, lip, inner[index]], [top, inner[index], crown[index]]):
+                panel(triangle, "body_cowl", 3, (0,0,direction), axis=plates.sub(lip,top))
         joins = []
         for ring in rings:
             p = ring[0]
@@ -226,209 +439,56 @@ def _geometry():
                         if u >= 0 and v >= 0 and u+v <= 1:
                             x = abs(u*A[0]+v*B[0]+(1-u-v)*C[0])
             joins.append([p,[side*x,p[1],p[2]]])
-        skin(joins,"body_cowl",lambda k,j:(0,joins[k][0][1]-1,joins[k][0][2]))
-        poly = []
-        for xi in _cos_steps(D.BODY_INNER_REAR,D.BODY_INNER_FRONT,D.BODY_INNER_STEPS):
-            p = _surface(xi,_span(_outline(),xi)[0]+D.BODY_INNER_TOP_INSET,D.BODY_TAIL_WIDTH)
-            poly.append((p[2],p[1]))
-        poly.extend((r[-1][2],r[-1][1]+D.BODY_INNER_LIP) for r in reversed(returns))
-        plates.append((poly,side*D.BODY_COWL_INNER_X))
-        rim = []
-        for xi,t in kit.spline(JOINT_ROUTE,D.BODY_JOINT_STEPS):
-            p = _cowl_point(xi,t,side)
-            rim.append([p[0]+side*D.BODY_PIPE_OFFSET,p[1]+D.BODY_PIPE_LIFT,p[2]])
-        for i,(a,b) in enumerate(zip(rim,rim[1:])):
-            fade = kit.clamp(((i+1)/(len(rim)-1)-D.BODY_PIPE_FADE_START)/D.BODY_PIPE_FADE_SPAN)
-            tube([a,b],D.BODY_PIPE_SIZE*(1-D.BODY_PIPE_FADE_GAIN*fade),"body_pipe","body_cowl")
-
-    tube([(x,D.BODY_REAR_PIPE_Y+D.BODY_REAR_PIPE_RISE*(x/D.BODY_REAR_PIPE_WIDTH)**2,
-           D.BODY_REAR_PIPE_Z-D.BODY_REAR_PIPE_SWEEP*(x/D.BODY_REAR_PIPE_WIDTH)**2)
-          for x in _cos_steps(-D.BODY_REAR_PIPE_WIDTH,D.BODY_REAR_PIPE_WIDTH,D.BODY_REAR_PIPE_STEPS)],
-         D.BODY_REAR_PIPE_SIZE,"body_pipe","body_tail")
-    skin([[(-D.BODY_DECK_HALF_WIDTH,y,z),(D.BODY_DECK_HALF_WIDTH,y,z)] for z,y in DECK_ROWS],
-         "body_floor",lambda k,j:(0,DECK_ROWS[k][1]-1,DECK_ROWS[k][0]))
-    for side in (-1,1):
-        roll = [[(side*(D.BODY_ROLL_X+(x-D.BODY_ROLL_X)*radius),
-                  D.BODY_DECK_Y+(y-D.BODY_DECK_Y)*radius,z) for x,y in ROLL_PROFILE]
-                for z,radius in ROLL_STATIONS]
-        skin(roll,"body_floor",lambda k,j:(side*D.BODY_ROLL_INSIDE_X,D.BODY_ROLL_INSIDE_Y,ROLL_STATIONS[k][0]))
-    return panels,solids,plates
+        skin(joins, "body_cowl", lambda *_: (0, 1, 0))
 
 
-@cache
-def _prepared():
-    panels,solids,plates = _geometry()
-    regions = []
-    masks = {"paint": [], "body_cowl_right": []}
-    panel_uv = []
-    for index,(cube,corners,material) in enumerate(panels):
-        name = f"body_panel_{index}"
-        matrix = tilt.cube_matrix(cube.get("rotation",(0,0,0)))
-        pivot = cube.get("pivot",(0,0,0))
-        poly = [tuple(sum(matrix[i][j]*(p[i]-pivot[i]) for i in range(3))+pivot[j]
-                      for j in range(2)) for p in (corners[0],corners[1],corners[3],corners[2])]
-        lo = cube["origin"]
-        width,height = cube["size"][:2]
-        normalized = [((x-lo[0])/width,(y-lo[1])/height) for x,y in poly]
-        region = _panel_region(name,normalized,material,cube)
-        slot = len(masks[material])
-        masks[material].append(bytes(channel for v in range(region.height) for u in range(region.width)
-                                     for channel in region.pixel(u,v)))
-        panel_uv.append(("body_panels" if material == "paint" else "body_cowl_right",slot))
-    # Packing each mask independently makes MaxRects quadratic in the panel count.
-    for material,masked in masks.items():
-        name = "body_panels" if material == "paint" else "body_cowl_right"
-        # Left and right panels mirror each other inside one sheet; store each once.
-        stored,shares = atlas.region_atlas.share_tiles(
-            [(D.BODY_PANEL_TEXELS,D.BODY_PANEL_TEXELS,tile) for tile in masked])
-        tiles = [masked[i] for i in stored]
-        # Neighboring tiles each supply half of the two-texel transparent gutter.
-        gutter = atlas.GUTTER_TEXELS // 2
-        stride = D.BODY_PANEL_TEXELS + 2*gutter
-        columns = math.ceil(math.sqrt(len(tiles)))
-        rows = math.ceil(len(tiles)/columns)
-        def pixel(u,v,tiles=tiles,columns=columns,stride=stride,gutter=gutter):
-            column,x = divmod(u,stride)
-            row,y = divmod(v,stride)
-            x,y = x-gutter,y-gutter
-            index = row*columns+column
-            if index >= len(tiles) or not (0 <= x < D.BODY_PANEL_TEXELS and 0 <= y < D.BODY_PANEL_TEXELS):
-                return atlas.CLEAR
-            offset = (y*D.BODY_PANEL_TEXELS+x)*4
-            return tuple(tiles[index][offset:offset+4])
-        regions.append((name,atlas.Region(name,columns*stride,rows*stride,
-            atlas.Material.PAINT,pixel)))
-        for i,entry in enumerate(panel_uv):
-            if entry[0] == name:
-                sheet,share = entry[0],shares[entry[1]]
-                panel_uv[i] = (sheet,(share.slot%columns)*stride+gutter,
-                               (share.slot//columns)*stride+gutter,share)
-    for index,(poly,x) in enumerate(plates):
-        name = f"body_inner_{index}"
-        w,h,pixel = atlas.outline_pixel(poly,D.BODY_PLATE_DENSITY,
-                                       atlas.paint_pixel(D.BODY_PLATE_TEXELS,D.BODY_PLATE_TEXELS))
-        regions.append((name,atlas.Region(name,w,h,atlas.Material.PAINT,pixel)))
-    return panels,solids,plates,regions,panel_uv
+def _floor(groups, panel, skin):
+    # Each station supplies both lips, so the underside closes against the rolled edge.
+    right = []
+    for z, radius, lift in FLOOR_STATIONS:
+        right.append([(D.BODY_ROLL_X + (x-D.BODY_ROLL_X)*radius,
+                       D.BODY_DECK_Y + (y-D.BODY_DECK_Y)*radius + lift, z)
+                      for x, y in ROLL_PROFILE])
+    left = [[plates.mirror_x(p) for p in row] for row in right]
+    skin(right, "body_floor", lambda *_: (1, 0, 0))
+    skin(left, "body_floor", lambda *_: (-1, 0, 0))
+    ridge = [(0, row[0][1]+D.BODY_ROLL_X*D.BODY_DECK_CAMBER, row[0][2]) for row in right]
+    for roll in (left, right):
+        skin([(row[0], mid) for row,mid in zip(roll,ridge)], "body_floor",
+             lambda *_: (0,1,0), axis_hint=(1,0,0))
+    # Across-board texel rows end exactly at each station. A lengthwise
+    # raster lets the low-density underside show past the tapered rear edge.
+    skin([(a[-1], b[-1]) for a,b in zip(left,right)], "body_floor",
+         lambda *_: (0,-1,0), density=3, axis_hint=(1,0,0))
+    panel([*left[-1], *reversed(right[-1]), ridge[-1]], "body_floor", 3, (0,0,-1), axis=(1,0,0))
+    panel([left[0][0], ridge[0], right[0][0]], "body_floor", 3, (0,0,1), axis=(1,0,0))
 
-
-def _camera_point(point):
-    x,y,z = [p-o for p,o in zip(point,D.BODY_PHOTO_ORIGIN)]
-    rx,ry,rz = D.BODY_PHOTO_ROTATION
-    x,z = math.cos(ry)*x-math.sin(ry)*z,math.sin(ry)*x+math.cos(ry)*z
-    y,z = math.cos(rx)*y+math.sin(rx)*z,-math.sin(rx)*y+math.cos(rx)*z
-    x,y = math.cos(rz)*x+math.sin(rz)*y,-math.sin(rz)*x+math.cos(rz)*y
-    return x,y,z
-
-
-def _photo(point):
-    x,y,z = _camera_point(point)
-    return D.BODY_PHOTO_CENTER[0]-D.BODY_PHOTO_FOCAL*x/z,D.BODY_PHOTO_CENTER[1]+D.BODY_PHOTO_FOCAL*y/z
-
-
-def _is_vent(x,y):
-    for xa,xb,yi in VENTS:
-        u = (x-xa)/(xb-xa)
-        if not 0 < u < 1:
-            continue
-        cap = min(1,u/D.BODY_VENT_CAP,(1-u)/D.BODY_VENT_CAP)
-        half = D.BODY_VENT_HALF_HEIGHT*math.sqrt(max(0,1-(1-cap)**2))
-        mid = yi+D.BODY_VENT_SLOPE*u+D.BODY_VENT_BOW*math.sin(math.pi*u)
-        if abs(y-mid) < half:
-            return True
-    return False
-
-
-def _panel_region(name,poly,material,cube):
-    size = D.BODY_PANEL_TEXELS
-    color = atlas.paint_pixel(D.BODY_PAINT_TEXELS,D.BODY_PAINT_TEXELS)
-    matrix = tilt.cube_matrix(cube.get("rotation",(0,0,0)))
-    pivot = cube.get("pivot",(0,0,0))
-
-    lo = cube["origin"]
-    width,height,depth = cube["size"]
-    corner = [pivot[i]+sum(matrix[i][j]*(lo[j]-pivot[j]) for j in range(3))
-              + matrix[i][2]*depth for i in range(3)]
-    dx = [row[0]*width for row in matrix]
-    dy = [row[1]*height for row in matrix]
-    camera = _camera_point(corner)
-    camera_x = [p-a for p,a in zip(_camera_point([p+d for p,d in zip(corner,dx)]),camera)]
-    camera_y = [p-a for p,a in zip(_camera_point([p+d for p,d in zip(corner,dy)]),camera)]
-    colors = []
-    for v in range(size):
-        y = 1-(v+.5)/size
-        shade_v = kit.clamp((D.BODY_PAINT_TOP-corner[1]-dy[1]*y)/D.BODY_PAINT_HEIGHT)*(D.BODY_PAINT_TEXELS-1)
-        rgb = color(0,shade_v)[:3]
-        row = []
-        for u in range(size):
-            x = (u+.5)/size
-            value = rgb
-            if material == "body_cowl_right":
-                cx,cy,cz = [a+b*x+c*y for a,b,c in zip(camera,camera_x,camera_y)]
-                if _is_vent(D.BODY_PHOTO_CENTER[0]-D.BODY_PHOTO_FOCAL*cx/cz,
-                            D.BODY_PHOTO_CENTER[1]+D.BODY_PHOTO_FOCAL*cy/cz):
-                    value = D.BODY_SLOT_COLOR
-            row.append(value)
-        colors.append(row)
-
-    winding = sum(a[0]*b[1]-b[0]*a[1] for a,b in zip(poly,(*poly[1:],poly[0])))
-    direction = 1 if winding >= 0 else -1
-    spans = []
-    for v in range(size):
-        y = 1-(v+.5)/size
-        left,right = 0,1
-        for a,b in zip(poly,(*poly[1:],poly[0])):
-            coefficient = -direction*(b[1]-a[1])
-            constant = direction*((b[0]-a[0])*(y-a[1])+(b[1]-a[1])*a[0])
-            if abs(coefficient) < kit.FRAME_EPSILON:
-                if constant < -D.BODY_MASK_OVERLAP:
-                    left,right = 1,0
-            else:
-                bound = (-D.BODY_MASK_OVERLAP-constant)/coefficient
-                if coefficient > 0:
-                    left = max(left,bound)
-                else:
-                    right = min(right,bound)
-        spans.append((left,right))
-
-    def pixel(u,v):
-        left,right = spans[v]
-        return (*colors[v][u],255 if left <= (u+.5)/size <= right else 0)
-    return atlas.Region(name,size,size,atlas.Material.PAINT,pixel)
-
-
-def register_regions(registry):
-    existing = {r.name for r in registry.regions()}
-    extra = [(name,atlas.Region(name,atlas.SMALL_TEXELS,atlas.SMALL_TEXELS,material,
-                               lambda u,v,c=color:(*c,255)))
-             for name,material,color in (("body_pipe",atlas.Material.RUBBER,D.BODY_PIPE_COLOR),
-                ("body_slot",atlas.Material.RUBBER,D.BODY_SLOT_COLOR),
-                ("body_edge",atlas.Material.CHROME,D.BODY_EDGE_COLOR))]
-    for name,region in [*extra,*_prepared()[3]]:
-        if name not in existing:
-            registry.register(region)
+    chrome, rubber = plates.Kit(), plates.Kit()
+    for roll in (left, right):
+        side = math.copysign(1, roll[0][0][0])
+        chrome.tube([(side * (abs(row[2][0]) + .035), row[2][1], row[2][2])
+                     for row in roll], D.BODY_FLOOR_EDGE_SIZE, D.BODY_RAIL_COLOR)
+    for x in D.BODY_RAIL_X:
+        lift = (D.BODY_ROLL_X-abs(x))*D.BODY_DECK_CAMBER
+        rail_y = D.BODY_RAIL_Y+lift
+        rise = []
+        for t in (0, .5, 1):
+            y = rail_y + D.BODY_RAIL_RISE*t*t
+            rise.append((x,y,kit.shield_z(x,y)+D.BODY_RAIL_SHIELD_OFFSET))
+        chrome.tube([(x,rail_y,D.BODY_RAIL_REAR),*rise],
+                    D.BODY_RAIL_SIZE, D.BODY_RAIL_COLOR)
+        rubber.box((x-D.BODY_TREAD_HALF_WIDTH,D.BODY_TREAD_BOTTOM+lift,D.BODY_TREAD_FRONT),
+                   (x+D.BODY_TREAD_HALF_WIDTH,D.BODY_TREAD_TOP+lift,D.BODY_TREAD_REAR), D.BODY_TREAD_COLOR)
+    groups["body_floor",atlas.Material.CHROME].extend(chrome.cubes)
+    groups["body_floor",atlas.Material.RUBBER].extend(rubber.cubes)
 
 
 def build() -> kit.AreaCubes:
-    register_regions(atlas.REGISTRY)
-    panels,solids,plates,_,panel_uv = _prepared()
     result = kit.AreaCubes()
-    for index,(template,_,material) in enumerate(panels):
-        cube = copy.deepcopy(template)
-        cube["uv"] = atlas.faces("clear")
-        name,u,v,share = panel_uv[index]
-        size = D.BODY_PANEL_TEXELS
-        # The final x mirror reverses the local horizontal axis of both panel faces.
-        for side in ("south","north"):
-            cube["uv"][side] = atlas.tile_face(name,(u,v),share,size,size,size,0,-size,size)
-        result.add("body",cube)
-    for template,material in solids:
-        cube = copy.deepcopy(template)
-        cube["uv"] = atlas.faces(material)
-        result.add("body",cube)
-    for index,(poly,x) in enumerate(plates):
-        result.add("body",kit.profile_plate(poly,x,D.BODY_INNER_THICKNESS,f"body_inner_{index}"),"body_cowl")
+    for (assembly, material), cubes in _surfaces().items():
+        adapter.add_plates(result, "body", cubes, material, assembly, assembly)
+        # A closed shell only exposes the outward face of each textured plate.
+        for source, cube in zip(cubes, result["body"][-len(cubes):], strict=True):
+            if source.tex is not None:
+                del cube["uv"]["north"]
     return result
-
-
-def trailing_cube_count():
-    return len(_prepared()[2])

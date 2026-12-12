@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 /** Shipped cubes over geometry.yasu_ride.scooter, .scooter_paint and .scooter_lit. */
-const SHIPPED_CUBES = { ceiling: 4785, target: 2000 } as const;
+const SHIPPED_CUBES = { ceiling: 4175, target: 2000 } as const;
 
 it("ships exactly the ratchet's scooter cube count", () => {
   const cubes = ["scooter", "scooter_paint", "scooter_lit"].flatMap((name) => {

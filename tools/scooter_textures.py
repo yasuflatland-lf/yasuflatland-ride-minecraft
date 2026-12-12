@@ -1,4 +1,4 @@
-"""Scooter paint variants, material finishes, switched lamps and inventory icon."""
+"""Scooter paint atlas, material finishes, switched lamps and inventory icon."""
 
 import sys
 from pathlib import Path
@@ -12,24 +12,23 @@ texture_io = load_tool("texture_io")
 lit_textures = load_tool("lit_textures")
 texture_variants = load_tool("texture_variants")
 
-DEFAULT_PAINT = "white"
-PAINTS = {
-    "khaki": atlas.PAINT_IVORY,
-    "green": (75, 117, 87),
-    "red": (198, 66, 55),
-    "white": atlas.PAINT_IVORY,
-    "light_gray": (176, 183, 180),
-    "gray": (101, 111, 116),
-    "black": (49, 53, 56),
-    "orange": (222, 125, 66),
-    "yellow": (232, 194, 89),
-    "lime": (160, 187, 106),
-    "cyan": (64, 151, 153),
-    "light_blue": (139, 188, 210),
-    "blue": (62, 98, 161),
-    "purple": (119, 94, 157),
-    "magenta": (177, 88, 139),
-    "pink": (224, 157, 164),
+PAINT_DYES: dict[str, str] = {
+    "khaki": "white",
+    "green": "green",
+    "red": "red",
+    "white": "white",
+    "light_gray": "light_gray",
+    "gray": "gray",
+    "black": "black",
+    "orange": "orange",
+    "yellow": "yellow",
+    "lime": "lime",
+    "cyan": "cyan",
+    "light_blue": "light_blue",
+    "blue": "blue",
+    "purple": "purple",
+    "magenta": "magenta",
+    "pink": "pink",
 }
 
 CHANNEL_MAX = 255
@@ -67,26 +66,6 @@ def _unique_regions(layout):
         if slot not in seen:
             seen.add(slot)
             yield region, p
-
-
-def recolor(layout, pixels, color):
-    if color == atlas.PAINT_IVORY:
-        return pixels
-    tables = [bytes(min(CHANNEL_MAX, round(target * old / ivory))
-                    for old in range(CHANNEL_MAX + 1))
-              for target, ivory in zip(color, atlas.PAINT_IVORY)]
-    result = bytearray(pixels)
-    width, _ = layout.size
-    for region, placement in _unique_regions(layout):
-        if region.material != atlas.Material.PAINT:
-            continue
-        ox, oy = placement.x, placement.y
-        for y in range(oy, oy + region.height):
-            start = (y * width + ox) * RGBA_CHANNELS
-            end = start + region.width * RGBA_CHANNELS
-            for channel, table in enumerate(tables):
-                result[start + channel:end:RGBA_CHANNELS] = pixels[start + channel:end:RGBA_CHANNELS].translate(table)
-    return bytes(result)
 
 
 def mer_bytes(layout):
@@ -139,7 +118,7 @@ def icon(x, y):
 def write(outputs, rp, fixed_layout, fixed_pixels, layout, pixels, lit_layout, lit_pixels):
     directory = rp / "textures/entity/yasu_ride"
     # Packaging walks the whole pack, including generated outputs from earlier builds.
-    for name in ("scooter", *(f"scooter_{paint}" for paint in PAINTS)):
+    for name in ("scooter", *(f"scooter_{paint}" for paint in PAINT_DYES)):
         for suffix in (".png", "_mer.png", ".texture_set.json"):
             obsolete = directory / (name + suffix)
             if obsolete.exists():
@@ -151,12 +130,13 @@ def write(outputs, rp, fixed_layout, fixed_pixels, layout, pixels, lit_layout, l
                                     [texture_variants.Variant("scooter_fixed", fixed_pixels, mer_bytes(fixed_layout))])
     width, height = layout.size
     material = texture_variants.UniformMer(MER_BY_MATERIAL[atlas.Material.PAINT])
-    variants = []
-    for paint, color in PAINTS.items():
-        name = "scooter_paint" if paint == "khaki" else f"scooter_paint_{paint}"
-        color_pixels = pixels if color == atlas.PAINT_IVORY else recolor(layout, pixels, color)
-        variants.append(texture_variants.Variant(name, color_pixels, material))
-    paint_textures = texture_variants.write_variants(outputs, directory, "scooter_paint", width, height, variants)
+    retired = [f"scooter_paint_{paint}" for paint in PAINT_DYES]
+    for name in retired:
+        outputs.remove(directory / f"{name}.texture_set.json")
+    texture_variants.write_variants(
+        outputs, directory, "scooter_paint", width, height,
+        [texture_variants.Variant("scooter_paint", pixels, material)],
+        retired=[stem for name in retired for stem in (name, name + "_mer")])
     width, height = lit_layout.size
     mask = bytearray(width * height)
     for region, placement in _unique_regions(lit_layout):
@@ -171,4 +151,3 @@ def write(outputs, rp, fixed_layout, fixed_pixels, layout, pixels, lit_layout, l
         texture_io.texel_reader(width, lit_pixels), lambda x, y: mask[y * width + x],
         opaque_unlit_cutouts=True)
     outputs.png(rp / "textures/items/yasu_ride/scooter_item.png", ICON_SIZE, ICON_SIZE, icon)
-    return paint_textures

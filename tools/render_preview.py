@@ -56,6 +56,7 @@ from tool_loader import load_tool
 
 texture_io = load_tool("texture_io")
 face_sides = load_tool("face_sides")
+dye_palette = load_tool("dye_palette")
 
 GEOMETRY = "models/entity/yasu_ride/suv.geo.json"
 TEXTURE = "textures/entity/yasu_ride/suv.png"
@@ -1366,13 +1367,16 @@ def project_lit_texture(geo, lit_geo, lit_texture):
     return projected
 
 
-def load_scooter_model(rp: Path, built=None):
+def load_scooter_model(rp: Path, built=None, dye=None):
     """Rejoin serialized passes in shipped cube order, retaining their atlas sampling."""
     built = built or load_tool("gen_scooter").build()
     passes = [json.loads((rp / path).read_text())["minecraft:geometry"][0]
               for path in (SCOOTER_GEOMETRY, SCOOTER_PAINT_GEOMETRY)]
     layouts = [built.fixed.layout, built.paint.layout]
     textures = [read_png(rp / path) for path in (SCOOTER_TEXTURE, SCOOTER_PAINT_TEXTURE)]
+    if dye is not None:
+        textures[1] = [[(*dye_palette.tint(pixel[:3], dye), pixel[3]) for pixel in row]
+                       for row in textures[1]]
     width = max(len(t[0]) for t in textures)
     offsets = [0, len(textures[0])]
     texture = [row + [(0, 0, 0, 0)] * (width - len(row)) for t in textures for row in t]
@@ -1414,7 +1418,7 @@ def load_scooter_model(rp: Path, built=None):
 
 
 def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
-    geo, texture = load_scooter_model(rp)
+    geo, texture = load_scooter_model(rp, dye=dye_palette.dye("white"))
     # The road pose has no hover discs: the render controller hides the glow bones on the ground,
     # and the rear stem is squashed flat against the cowl by the ground animation.
     ground_geo = {**geo, "bones": [b for b in geo["bones"]
