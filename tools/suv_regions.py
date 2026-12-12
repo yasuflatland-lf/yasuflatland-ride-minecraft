@@ -219,7 +219,8 @@ def _tinted_layers(image, swatch, opacity, lamp, fixed_only=False):
             if any(layer[3::4])}
 
 def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=None,
-         maps: Mapping[str, Image] | None = None) -> RegionPlan:
+         maps: Mapping[str, Image] | None = None,
+         bone_paint_density: Mapping[str, float] | None = None) -> RegionPlan:
     passes = {material: _PassPlan(material, {}, {}) for material in _Material}
     maps = maps or {}
 
@@ -266,6 +267,8 @@ def plan(cubes: Sequence[SnapshotCube], density=TEXELS_PER_PIXEL, paint_density=
                 if material == _Material.LIT and not switched:
                     continue
                 pixel_density = (paint_density or density) if material == _Material.PAINT else density
+                if material == _Material.PAINT and bone_paint_density:
+                    pixel_density = bone_paint_density.get(cube.bone, pixel_density)
                 if lamp:
                     pixel_density = max(pixel_density, LAMP_TEXELS_PER_PIXEL)
                 size = ((image.width, image.height) if face.map in maps

@@ -42,6 +42,9 @@ ATLAS = source_atlas.ATLAS
 RULES = atlas_passes.AtlasRules(1, 384, None, region_atlas.render_atlas, region_atlas.audit)
 FIXED_DENSITY = 2.5
 PAINT_DENSITY = 1.5
+# Experiment: the door skins sample the paint at 3 texels per model pixel; the study found door mottling
+# only falls at that density. Fenders have no bone of their own, so they stay at PAINT_DENSITY.
+DOOR_PAINT_DENSITY = dict.fromkeys(bones.DOORS, 3.0)
 # Experiment ceiling: 6 MiB of decoded texels, up from the 735,744-byte allocation of the 1.25/0.5 build.
 DECODED_TEXTURE_LIMIT = 6_291_456
 BLENDED_BONES = ("rear_glass", "windows_sealed", "window_door_*")
@@ -200,7 +203,8 @@ def _exterior_model(exterior, reduced):
     retained = _retained_parts(pivots, offsets, wheel_bounds)
     # With sixteen paint variants and three fixed maps, the densities must fit DECODED_TEXTURE_LIMIT
     # even after region sharing.
-    plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY, maps=tread.MAPS)
+    plan = regions.plan(samples, FIXED_DENSITY, PAINT_DENSITY, maps=tread.MAPS,
+                        bone_paint_density=DOOR_PAINT_DENSITY)
     next_index = _lit_lenses(plan, by_name, indices, game_cubes, len(samples))
     _retained_samples(plan.fixed, retained.geometry, indices, next_index)
     for bone in retained.geometry["bones"]:
@@ -257,7 +261,7 @@ def _build_assets():
     retained_counts = (kept_faces + retained.removed_faces, kept_cubes + retained.removed_cubes)
     original = regions.plan(
         [cube._replace(bone=bones.bone_of(cube)) for cube in exterior.cubes],
-        FIXED_DENSITY, PAINT_DENSITY, maps=tread.MAPS,
+        FIXED_DENSITY, PAINT_DENSITY, maps=tread.MAPS, bone_paint_density=DOOR_PAINT_DENSITY,
     )
     culls = []
     for before, after, legacy in (
