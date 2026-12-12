@@ -112,6 +112,17 @@ with patch.object(atlas, "REGISTRY", registry), patch.object(adapter, "_panel_re
   ).rejects.toThrow(/ValueError: .*lens_tail_glow_panel_0/);
 });
 
+it("rejects an identical rear lamp tile registered through the adapter without an owner", async () => {
+  await expect(
+    run(`rear = load_tool("scooter_rear")
+with patch.object(atlas, "REGISTRY", atlas.RegionRegistry()), patch.object(adapter, "_panel_regions", {}):
+    bone, model, material, assembly, prefix = next(surface for surface in rear._surfaces()
+                                                 if surface[-1] == "lens_tail_glow")
+    adapter.add_plates(area, bone, model.cubes[:1], material, assembly, prefix)
+    rear.build()`),
+  ).rejects.toThrow(/ValueError: .*lens_tail_glow_panel_0/);
+});
+
 const panelFixture = `
 def panel(x, handedness=1):
     axes = list(zip(*adapter.cube_tilt.cube_matrix((17, 23, 31))))

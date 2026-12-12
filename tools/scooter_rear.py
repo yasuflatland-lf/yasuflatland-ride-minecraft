@@ -15,8 +15,8 @@ body = load_tool("scooter_body")
 ALLOCATION: int = 200
 ASSEMBLIES: dict[str, int] = {
     "rear_seat": 102,
-    "rear_lamp": 42,
-    "rear_dome": 19,
+    "rear_lamp": 59,
+    "rear_dome": 15,
     "rear_cage": 10,
     "rear_flange": 2,
     "rear_plate": 8,
@@ -47,8 +47,10 @@ LAMP_TILT = -.23
 LAMP_OFFSET = .45
 LAMP_EMBED = .13
 LAMP_SQUARENESS = 3
-LAMP_HOUSING = ((.97, .48, -.46), (1.15, .48, -.06), (1.19, .56, .68), (1.13, .61, .98))
+LAMP_HOUSING = ((.82, .46, -.48), (1.12, .66, .02), (1.21, .68, .48), (1.13, .61, .72))
 LAMP_LOWER = ((.82, .10, -.72, -.62), (1.08, .13, .10, -.61), (.92, .09, .75, -.54))
+SHOE_BOTTOM = .59
+SHOE_TOP = .80
 CHROME = (185, 194, 197)
 DARK_CHROME = (77, 85, 89)
 LAMP_STOPS = ((0, (63, 5, 8)), (.57, (124, 13, 17)), (1, (180, 58, 48)))
@@ -89,10 +91,14 @@ def _seat_profile():
         yield z, lower, upper, kit.smooth(SEAT_WIDTH, x)
 
 
-def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED, margin=None, thick=PLATE_SKIN, twist=.027):
-    normal = plates.cross(plates.sub(points[1], points[0]), plates.sub(points[2], points[0]))
-    if plates.dot(normal, outer) < 0:
-        points = points[::-1]
+def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED, margin=None,
+           thick=PLATE_SKIN, twist=.027, min_area=.025):
+    def outward(polygon):
+        edges = zip(polygon, [*polygon[1:], polygon[0]])
+        normal = tuple(map(sum, zip(*(plates.cross(a, b) for a, b in edges))))
+        return polygon[::-1] if plates.dot(normal, outer) < 0 else polygon
+
+    points = outward(points)
     before = len(model.cubes)
     polygons = [points]
     if len(points) == 4:
@@ -100,11 +106,11 @@ def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED,
         a, b, c, d = points
         normal = plates.norm(plates.cross(plates.sub(b, a), plates.sub(c, a)))
         if abs(plates.dot(plates.sub(d, a), normal)) > twist:
-            polygons = [[a, b, c], [a, c, d]]
+            polygons = [outward([a, b, c]), outward([a, c, d])]
     hidden = density == HIDDEN_DENSITY
     for polygon in polygons:
         model.flat(polygon, pixel, res=density, thick=thick, bleed=bleed, margin=margin, axis=axis,
-                   min_extent=1/HIDDEN_DENSITY if hidden else 0)
+                   min_extent=1/HIDDEN_DENSITY if hidden else 0, min_area=min_area)
     # The normal points outside the shell. Keep the textured surface on the measured plane.
     for i in range(before, len(model.cubes)):
         cube = model.cubes[i]
@@ -113,8 +119,9 @@ def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED,
         model.cubes[i] = cube._replace(center=center, tex=tile)
 
 
-def _band(model, front, back, center, pixel, density, **options):
-    for i in range(len(front)):
+def _band(model, front, back, pixel, density, *, sides=None, **options):
+    center = kit._centroid(front+back)
+    for i in range(len(front)) if sides is None else sides:
         j = (i+1) % len(front)
         points = [front[i], front[j], back[j], back[i]]
         outside = plates.sub(kit._centroid(points), center)
@@ -220,9 +227,14 @@ def _rim_texture(y):
     return tuple(round(a+(b-a)*y) for a, b in zip(DARK_CHROME, CHROME))
 
 
+def _lower_ring(w, h, z, cy):
+    return [(x*w, cy+y*h, z) for x, y in
+            ((1, 0), (.88, 1), (-.88, 1), (-1, 0), (-.82, -1), (.82, -1))]
+
+
 def _lamp():
     place = _lamp_frame()
-    housing, lens, dome, dome_lens, cage, flanges = (plates.Kit() for _ in range(6))
+    housing, lower, lens, dome, dome_lens, cage, flanges = (plates.Kit() for _ in range(7))
     rearward = plates.sub(place((0, 0, 1)), place((0, 0, 0)))
     origin = place((0, 0, 0))
     c, s = math.cos(LAMP_TILT), math.sin(LAMP_TILT)
@@ -237,22 +249,20 @@ def _lamp():
         return [place(p) for p in _ring(*args)]
 
     def ribbed(p):
-        # Turn the stripes around the drum. The red shoulder is the edge of the lens.
-        z = local_z(p)
-        if z > .54:
-            return atlas.TAIL_LENS
-        return (210, 221, 225) if (z / .16) % 1 < .60 else (120, 129, 133)
+        return (210, 221, 225) if (local_z(p) / .16) % 1 < .60 else (120, 129, 133)
 
     def chrome(p):
         return _rim_texture(kit.clamp(.87 + .23*local_y(p)))
 
-    front, start, shoulder, rim = [ring(*row) for row in LAMP_HOUSING]
+    front, start, drum, shoulder = [ring(*row) for row in LAMP_HOUSING]
+    rim = ring(1.13, .61, .98)
     wall = _tail_wall()
-    contact = [(x, y, plates.lerp(wall, y)-LAMP_EMBED) for x, y, _ in front]
-    _band(housing, contact, front, kit._centroid(contact+front), chrome, HIDDEN_DENSITY)
-    _band(housing, front, start, kit._centroid(front+start), lambda _: (145, 155, 158), 8, bleed=.02)
-    _band(housing, start, shoulder, kit._centroid(start+shoulder), ribbed, LAMP_DENSITY, bleed=.02)
-    _band(housing, shoulder, rim, kit._centroid(shoulder+rim), chrome, LAMP_DENSITY, bleed=.02)
+    contact = [(x, y, min(z-.08, plates.lerp(wall, y)-LAMP_EMBED)) for x, y, z in front]
+    _band(housing, contact, front, chrome, HIDDEN_DENSITY)
+    _band(housing, front, start, lambda _: (145, 155, 158), 8, bleed=.02)
+    _band(housing, start, drum, ribbed, LAMP_DENSITY, bleed=.02)
+    _band(housing, drum, shoulder, ribbed, LAMP_DENSITY, bleed=.02)
+    _band(lens, shoulder, rim, lambda _: atlas.TAIL_LENS, LAMP_DENSITY, bleed=0)
 
     def glass(p):
         y = local_y(p)
@@ -261,8 +271,6 @@ def _lamp():
     def bezel(p):
         x, y = p[0]/LAMP_SCALE, local_y(p)
         radius = abs(x/1.13)**3 + abs(y/.61)**3
-        if abs(x/.96)**3 + abs(y/.48)**3 <= 1:
-            return glass(p)
         return (69, 67, 63) if radius > .86 else (226, 230, 227)
 
     _panel(housing, rim, rearward, bezel, LAMP_DENSITY, axis=(1, 0, 0))
@@ -271,14 +279,16 @@ def _lamp():
         _panel(model, [place(p) for p in ((-x, bottom, z), (x, bottom, z), (x, top, z), (-x, top, z))],
                rearward, pixel, LAMP_DENSITY, axis=(1, 0, 0), bleed=0)
 
-    # The lamp materials draw opaque rectangles. Inset each insert inside a matching
-    # fixed lens surround so the full rounded silhouette has no clear lamp texels.
-    for bottom, top, half in ((-.46, -.38, .52), (-.38, -.26, .73), (-.26, .26, .89),
-                            (.26, .38, .73), (.38, .46, .52)):
-        insert(lens, half, bottom, top, .99, glass)
+    # The lamp material draws opaque rectangles. Stagger the depth where they meet.
+    insert(lens, .96, -.29, .29, .99, glass)
+    for bottom, top in ((-.46, -.285), (.285, .46)):
+        insert(lens, .72, bottom, top, .985, glass)
 
-    # A shallow chrome crosspiece joins the flanges beneath the drum.
-    _box(housing, place, LAMP_TILT, (-.88, -.71, -.44), (.88, -.49, .75), CHROME, LAMP_SCALE)
+    front, middle, back = ([place(p) for p in _lower_ring(*row)] for row in LAMP_LOWER)
+    _band(lower, front, middle, ribbed, LAMP_DENSITY, bleed=.025)
+    _band(lower, middle, back, ribbed, LAMP_DENSITY, bleed=.025)
+    _panel(lower, front, plates.mul(rearward, -1), chrome, LAMP_DENSITY, axis=(1, 0, 0))
+    _panel(lower, back, rearward, chrome, LAMP_DENSITY, axis=(1, 0, 0))
 
     def hood_ring(z, scale=1):
         return [place((.45*scale*math.cos(a), max(.72, .925+.50*scale*math.sin(a)), z))
@@ -287,19 +297,17 @@ def _lamp():
     def amber(_):
         return atlas.AMBER_LENS
 
-    # An octagonal barrel with bevelled ends keeps the dome rounded in profile.
-    # Its straight faces are opaque rectangles, so they can glow in their entirety.
-    nose, first, last, cap = (hood_ring(z, scale) for z, scale in
-                              ((-.14, .79), (.01, 1), (.58, 1), (.65, .94)))
-    _band(dome, nose, first, kit._centroid(nose+first), amber, LAMP_DENSITY, bleed=.018, margin=0)
-    _band(dome_lens, first, last, kit._centroid(first+last), amber, LAMP_DENSITY, bleed=0)
-    _band(dome, last, cap, kit._centroid(last+cap), amber, LAMP_DENSITY, bleed=.018, margin=0)
-    _panel(dome, cap, rearward, amber, LAMP_DENSITY, axis=(1, 0, 0), bleed=.018, margin=0)
-    _panel(dome, nose, plates.mul(rearward, -1), amber, 8, axis=(1, 0, 0), bleed=.018, margin=0)
+    nose, first, cap = (hood_ring(z, scale) for z, scale in ((-.14, .79), (.01, 1), (.65, 1)))
+    # The shoe closes the three bottom faces. The straight barrel runs up to the rear cap.
+    above_shoe = (7, 0, 1, 2, 3)
+    _band(dome, nose, first, chrome, LAMP_DENSITY, sides=above_shoe, bleed=.024, margin=0, min_area=.01)
+    _band(dome_lens, first, cap, amber, LAMP_DENSITY, sides=above_shoe, bleed=0)
+    _panel(dome, cap, rearward, chrome, LAMP_DENSITY, axis=(1, 0, 0), bleed=.025, margin=0)
+    _panel(dome, nose, plates.mul(rearward, -1), chrome, LAMP_DENSITY, axis=(1, 0, 0), bleed=.025, margin=0)
     for bottom, top, half in ((.73, 1.105, .378), (1.105, 1.22, .277), (1.22, 1.32, .18)):
         insert(dome_lens, half, bottom, top, .652, amber)
 
-    _box(housing, place, LAMP_TILT, (-.42, .72, -.18), (.42, .80, .66), CHROME, LAMP_SCALE)
+    _box(housing, place, LAMP_TILT, (-.42, SHOE_BOTTOM, -.18), (.42, SHOE_TOP, .66), CHROME, LAMP_SCALE)
     for sign in (-1, 1):
         cage.tube([place((sign*x, y, z)) for x, y, z in
                    ((.95, .42, .87), (.85, .66, .25), (.6, 1.29, -.03), (.35, 1.35, -.03))], .061, CHROME)
@@ -322,16 +330,15 @@ def _lamp():
     for sign in (-1, 1):
         _panel(flanges, [place((sign*1.043, fcos*v+fsin*u, fcos*u-fsin*v)) for u, v in flange],
                (sign, 0, 0), flange_pixel, 12, axis=axis, bleed=.035, margin=0)
-    return housing, lens, dome, dome_lens, cage, flanges
+    return housing, lower, lens, dome, dome_lens, cage, flanges
 
 
 def _plate_frame():
     lamp = _lamp_frame()
-    top = lamp((0, -.72, .75))
-    # Overlap the lower housing. A thin air gap here reads like a detached sign from below.
-    y = min(lamp(p)[1] for row in LAMP_LOWER for p in _ring(*row)) + .035
+    _, half_height, end_z, center_y = LAMP_LOWER[-1]
+    top = lamp((0, center_y-half_height+.045, end_z-.025))
     offset = _frame((0, 0, 0), PLATE_TILT)((0, PLATE_HEIGHT/2, 0))
-    return _frame(plates.sub((0, y, top[2]), offset), PLATE_TILT)
+    return _frame(plates.sub(top, offset), PLATE_TILT)
 
 
 def _plate():
@@ -363,7 +370,6 @@ def _plate():
     _box(sign, place, PLATE_TILT, (-w, -h, -PLATE_SKIN), (w, h, 0), PLATE_PAPER)
     rgba = bytes(c for v in reversed(range(height)) for u in range(width) for c in (*print_plate(u, v), 255))
     sign.cubes[0] = sign.cubes[0]._replace(color=None, tex=plates.Tex(width, height, rgba))
-    # The top of the backing meets the lower chrome shell. The cowl is visible below it.
     _box(bracket, place, PLATE_TILT, (-w, -h, -.15), (w, h, -PLATE_SKIN), CHROME)
     lamp = _lamp_frame()
     for x in (-.60, .60):
@@ -375,14 +381,15 @@ def _plate():
 
 @cache
 def _surfaces():
-    housing, lens, dome, dome_lens, cage, flanges = _lamp()
+    housing, lower, lens, dome, dome_lens, cage, flanges = _lamp()
     sign, bracket = _plate()
     material = atlas.Material
     return (
         ("body", _seat(), material.LEATHER, "rear_seat", "rear_leather"),
         ("body", housing, material.CHROME, "rear_lamp", "rear_housing"),
+        ("body", lower, material.CHROME, "rear_lamp", "rear_lower"),
         ("tail_lights", lens, material.LENS, "rear_lamp", "lens_tail_glow"),
-        ("body", dome, material.LENS, "rear_dome", "rear_dome_glass"),
+        ("body", dome, material.CHROME, "rear_dome", "rear_dome_chrome"),
         ("tail_lights", dome_lens, material.LENS, "rear_dome", "lens_amber"),
         ("body", cage, material.CHROME, "rear_cage", "rear_cage"),
         ("body", flanges, material.CHROME, "rear_flange", "rear_flange"),
@@ -394,7 +401,7 @@ def _surfaces():
 def build() -> kit.AreaCubes:
     result = kit.AreaCubes()
     for bone, model, material, assembly, prefix in _surfaces():
-        adapter.add_plates(result, bone, model.cubes, material, assembly, prefix, exclusive_prefix=True)
+        adapter.add_plates(result, bone, model.cubes, material, assembly, prefix, owner="rear")
         for source, cube in zip(model.cubes, result[bone][-len(model.cubes):], strict=True):
             # The shell plates face outward and the sign has a chrome backing.
             if source.tex is not None:

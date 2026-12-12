@@ -34,6 +34,122 @@ for name, cubes in area.items():
 `);
 }, 90_000);
 
+it("emits every submitted rear polygon with an outward-facing normal", async () => {
+  await runWithScooterBuild(`${rear}
+from unittest.mock import patch
+from plate_kit import dot, mul, sub
+import math
+
+flat = r.plates.Kit.flat
+emitted = []
+def check(model, points, *args, **options):
+    start = len(model.cubes)
+    flat(model, points, *args, **options)
+    assert len(model.cubes) == start+1, ("Dropped rear polygon", points)
+    emitted.append((model, points, model.cubes[-1].basis[2]))
+
+with patch.object(r.plates.Kit, "flat", check):
+    seat = r._seat()
+    drum, lower, red, dome, amber, cage, flanges = r._lamp()
+    r._plate()
+
+place = r._lamp_frame()
+origin = place((0,0,0))
+up = (0, math.cos(r.LAMP_TILT), math.sin(r.LAMP_TILT))
+rearward = (0, -up[2], up[1])
+seat_profile = sorted(r._seat_profile())
+seat_axis = [(z, (top+bottom)/2-.15) for z,bottom,top,_ in seat_profile]
+for model, points, normal in emitted:
+    x,y,z = (sum(axis)/len(points) for axis in zip(*points))
+    if model is seat:
+        if max(p[2] for p in points)-min(p[2] for p in points) < 1e-6:
+            outside = (0,0,1 if z > (seat_axis[0][0]+seat_axis[-1][0])/2 else -1)
+        else:
+            outside = (x,y-r.plates.lerp(seat_axis,z),0)
+    elif model is flanges:
+        outside = (x,0,0)
+    else:
+        delta = sub((x,y,z), origin)
+        local_z = dot(delta,rearward)/r.LAMP_SCALE
+        depths = [dot(sub(p,origin),rearward) for p in points]
+        if max(depths)-min(depths) < 1e-6:
+            midpoint = .015 if model is lower else .25 if model in (dome,amber) else .90
+            outside = mul(rearward, 1 if local_z > midpoint else -1)
+        else:
+            cy = 0
+            if model is lower:
+                cy = r.plates.lerp([(z,cy) for _,_,z,cy in r.LAMP_LOWER],local_z)
+            elif model in (dome,amber):
+                cy = .925
+            outside = sub(delta, sub(place((0,cy,local_z)),origin))
+    assert dot(normal,outside) > 0, (points,normal,outside)
+`);
+}, 90_000);
+
+it("joins the drum, shoe and dome and seats the plate backing inside the lower shell", async () => {
+  await runWithScooterBuild(`${rear}
+import math
+from plate_kit import add, dot, mul, norm, sub
+
+drum, lower, _, dome, amber, _, _ = r._lamp()
+shoe, = (cube for cube in drum.cubes if cube.tex is None)
+backing = r._plate()[1].cubes[0]
+place = r._lamp_frame()
+up = shoe.basis[1]
+
+def hit(cube, point, direction, axis=2, sign=1):
+    normal = mul(cube.basis[axis],sign)
+    slope = dot(direction,normal)
+    if abs(slope) < 1e-9:
+        return None
+    face = add(cube.center,mul(normal,cube.size[axis]/2))
+    distance = dot(sub(face,point),normal)/slope
+    delta = sub(add(point,mul(direction,distance)),face)
+    coords = [dot(delta,cube.basis[i])/cube.size[i]+.5 for i in range(3) if i != axis]
+    if any(not 0 <= q < 1 for q in coords):
+        return None
+    if cube.tex:
+        u,v = (int(q*n) for q,n in zip(coords,(cube.tex.w,cube.tex.h)))
+        if not cube.tex.rgba[4*(v*cube.tex.w+u)+3]:
+            return None
+    return distance
+
+def crossings(cubes, point, direction):
+    return [d for cube in cubes if (d := hit(cube,point,direction)) is not None]
+
+for x in (-.30,0,.30):
+    for z in (.02,.30,.55):
+        point = place((x,0,z))
+        top = max(crossings([c for c in drum.cubes if c.tex],point,up))
+        assert top >= hit(shoe,point,up,1,-1), (x,z)
+
+for x in (-.55,0,.55):
+    top_midline = add(backing.center, add((x,0,0),mul(backing.basis[1],backing.size[1]/2)))
+    hits = crossings(lower.cubes,top_midline,up)
+    assert hits and min(hits) < 0 < max(hits), ("Plate backing misses lower shell",x)
+
+# Rays from inside sample both ends and the collar, barrel and shoe joins in between.
+shell = dome.cubes + amber.cubes
+shoe_top = add(shoe.center,mul(up,shoe.size[1]/2))
+for z in (-.12,.008,.012,.30,.64):
+    point = place((0,1,z))
+    for i in range(120):
+        angle = math.tau*i/120
+        direction = norm(sub(place((math.cos(angle),1+math.sin(angle),z)),place((0,1,z))))
+        hits = crossings(shell,point,direction) + [
+            d for axis in range(3) for sign in (-1,1)
+            if (d := hit(shoe,point,direction,axis,sign)) is not None]
+        assert any(d > 0 for d in hits), ("Open dome side",z,angle)
+    centerline = place((0,0,z))
+    seam = add(centerline,mul(up,dot(sub(shoe_top,centerline),up)+.002))
+    hits = crossings(shell,seam,(1,0,0))
+    assert hits and min(hits) < 0 < max(hits), ("Dome misses shoe",z)
+for x,y in ((0,1),(-.22,1.10),(.22,1.10),(0,1.25)):
+    hits = crossings(shell,place((x,y,.32)),shoe.basis[2])
+    assert hits and min(hits) < 0 < max(hits), ("Open dome end",x,y)
+`);
+}, 90_000);
+
 it("preserves the rider contact heights and closes the saddle over the stem", async () => {
   await runWithScooterBuild(`${rear}
 import math
@@ -106,6 +222,19 @@ for name, render_pass in (("fixed",built.fixed),("lit",built.lit)):
     assert colors["lens_amber"] == {r.atlas.AMBER_LENS}
     assert colors["lens_tail_glow"] and all(red > 3*green and red > 3*blue
                                           for red,green,blue in colors["lens_tail_glow"])
+    if name == "fixed":
+        for cube in bones(render_pass.geometry)["body"]["cubes"]:
+            for face in cube["uv"].values():
+                if not face.region.startswith(("rear_housing_", "rear_lower_", "rear_dome_",
+                                               "rear_cage_", "rear_flange_")):
+                    continue
+                u,v = face["uv"]
+                w,h = face["uv_size"]
+                for y in range(min(v,v+h),max(v,v+h)):
+                    for red,green,blue,alpha in texture[y][min(u,u+w):max(u,u+w)]:
+                        red_glass = red > 2*green and red > 2*blue
+                        amber_glass = red > 1.3*green and green > 2*blue
+                        assert not alpha or not (red_glass or amber_glass), face.region
 assert not r.atlas.is_lit_region("rear_cage_panel_0")
 assert not r.atlas.is_lit_region("rear_housing_panel_0")
 `);

@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,913,340 bytes (52.37 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,625,372 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 54,936,420 bytes (52.39 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 56 MiB. Scooter textures use 2,648,452 bytes, rounded up to a 2.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to region sharing and pass separation preserve sampled texels and committed preview pixels. Regenerate previews when changing appearance (0251, 0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -174,15 +174,18 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   Up and down faces are untouched. The scooter preview poses flip the side faces back because the
   preview renderer reads them the other way round (`flip_side_u` in `tools/render_preview.py`).
   The rear lamp uses the spike's 0.9 group scale. A ribbed chrome drum
-  projects from the black backing flanges, which have chrome edges. The red
-  main lens sits in a pale bezel. The raised amber dome is a short, bevelled
-  barrel on a chrome shoe between two chrome cage arcs. Opaque faces on
+  projects from the chrome-edged black flanges. A red band wraps the drum
+  at the rear, around the red main lens and its chrome bezel. The dome's
+  amber barrel rests on a chrome shoe that overlaps the drum and closes the
+  barrel underneath. A chrome bevel and cap close the forward end. The barrel
+  runs to a chrome rear cap with amber inserts. All glass faces on
   `tail_lights` use the `lens_tail_glow` and `lens_amber` region prefixes and
-  repeat in the lit pass. Fixed plates on `body` finish the rounded outlines.
+  repeat in the lit pass.
   The 3.0 by 3.3 plate tilts by -0.36 radians so its bottom clears the cowl.
   Its texture keeps the original `MDR` over `39` glyphs, placement and stroke
   proportions and draws the blue border and four corner fasteners. Short
-  chrome lugs fasten the backed plate to the lamp above its chrome lower rail.
+  chrome lugs fasten the backed plate to the lamp. The ribbed lower housing
+  has chrome end caps and meets the top of the plate backing.
   The rear plates reuse their own atlas region names across builds, and a build
   fails if another owner already registered one of those names.
 
@@ -247,7 +250,7 @@ rubber treads follow the straight run, and the rail ends curve up the shield.
 
 The rear area supplies the seat, lamp housing, tail lens, and plate through
 `rear_seat`, `rear_lamp`, `rear_dome`, `rear_cage`, `rear_flange`, and
-`rear_plate`. It uses 183 of its 200 allocated source cubes, including 16 on
+`rear_plate`. It uses 196 of its 200 allocated source cubes, including 19 on
 `tail_lights` that repeat in the lit pass. Each shoulder band carries a dark seam between leather edges. Adjacent bands
 share their end vertices. The bands sample at 20 texels per model pixel and
 the surrounding seat at 14. The exposed lens and ribbed drum sample at 18,
@@ -294,12 +297,12 @@ material samples opaque colour across every face.
 
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
-1,893-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
+1,906-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
 The individual allocations total 1,941 cubes and allow tradeoffs within that global ceiling.
 The stand, struts and hover glow share a 45-cube allocation and use 29 source cubes.
-The three geometries ship 1,037 fixed, 854 paint and 47 lit cubes, for 1,938
-cubes and 3,625 UV-bound faces. The repeated lit cubes are 17 headlamp, 16 tail
-lamp and 14 glow cubes. Scooter textures decode to 2,625,372 bytes (2.504 MiB).
+The three geometries ship 1,051 fixed, 854 paint and 50 lit cubes, for 1,955
+cubes and 3,639 UV-bound faces. The repeated lit cubes are 17 headlamp, 19 tail
+lamp and 14 glow cubes. Scooter textures decode to 2,648,452 bytes (2.526 MiB).
 See the measured area allocation in [ADR 0251](../adr/0251-add-the-scooter-kind.md).
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total
 below the 2,000-cube target. The render-budget fixtures record cubes and faces
