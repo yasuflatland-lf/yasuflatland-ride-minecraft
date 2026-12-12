@@ -102,7 +102,6 @@ def counts_table(base: ScooterCounts, head: ScooterCounts) -> str:
 
 def _render(tree: Path, out: Path) -> None:
     _run_tree(tree / "tools", """
-from functools import partial
 from unittest.mock import patch
 
 renderer_tools, rp, out = map(Path, sys.argv[1:])
@@ -116,7 +115,15 @@ for name, module in list(sys.modules.items()):
 sys.path[:] = [str(renderer_tools), *original_path]
 import render_preview as preview
 
-with patch.object(preview, "load_scooter_model", partial(preview.load_scooter_model, built=built)):
+entity = json.loads((rp / "entity/yasu_ride/scooter.ce.json").read_text(encoding="utf-8"))
+materials = entity["minecraft:client_entity"]["description"]["materials"]
+uses_tint = materials.get("paint") == "entity_alphatest_change_color"
+load_model = preview.load_scooter_model
+
+def load_revision_model(rp, dye=None):
+    return load_model(rp, built=built, dye=dye if uses_tint else None)
+
+with patch.object(preview, "load_scooter_model", load_revision_model):
     scene = preview.render_scooter(rp, None)
 jobs = list(scene.images.values())
 for job, pixels in zip(jobs, preview.rasterize_all(jobs, workers=len(jobs)), strict=True):

@@ -5,26 +5,12 @@
       "identifier": "yasu_ride:scooter",
       "materials": {
         "default": "entity_alphatest",
+        "paint": "entity_alphatest_change_color",
         "lamp": "entity",
         "lamp_lit": "entity_emissive"
       },
       "textures": {
-        "default": "textures/entity/yasu_ride/scooter_paint",
-        "green": "textures/entity/yasu_ride/scooter_paint_green",
-        "red": "textures/entity/yasu_ride/scooter_paint_red",
-        "white": "textures/entity/yasu_ride/scooter_paint",
-        "light_gray": "textures/entity/yasu_ride/scooter_paint_light_gray",
-        "gray": "textures/entity/yasu_ride/scooter_paint_gray",
-        "black": "textures/entity/yasu_ride/scooter_paint_black",
-        "orange": "textures/entity/yasu_ride/scooter_paint_orange",
-        "yellow": "textures/entity/yasu_ride/scooter_paint_yellow",
-        "lime": "textures/entity/yasu_ride/scooter_paint_lime",
-        "cyan": "textures/entity/yasu_ride/scooter_paint_cyan",
-        "light_blue": "textures/entity/yasu_ride/scooter_paint_light_blue",
-        "blue": "textures/entity/yasu_ride/scooter_paint_blue",
-        "purple": "textures/entity/yasu_ride/scooter_paint_purple",
-        "magenta": "textures/entity/yasu_ride/scooter_paint_magenta",
-        "pink": "textures/entity/yasu_ride/scooter_paint_pink",
+        "paint": "textures/entity/yasu_ride/scooter_paint",
         "lit": "textures/entity/yasu_ride/scooter_lit",
         "fixed": "textures/entity/yasu_ride/scooter_fixed"
       },

@@ -31,32 +31,10 @@
       ]
     },
     "controller.render.yasu_ride.scooter.paint": {
-      "arrays": {
-        "textures": {
-          "Array.paints": [
-            "Texture.default",
-            "Texture.green",
-            "Texture.red",
-            "Texture.white",
-            "Texture.light_gray",
-            "Texture.gray",
-            "Texture.black",
-            "Texture.orange",
-            "Texture.yellow",
-            "Texture.lime",
-            "Texture.cyan",
-            "Texture.light_blue",
-            "Texture.blue",
-            "Texture.purple",
-            "Texture.magenta",
-            "Texture.pink"
-          ]
-        }
-      },
       "geometry": "Geometry.paint",
       "materials": [
         {
-          "*": "Material.default"
+          "*": "Material.paint"
         },
         {
           "headlights": "Material.lamp"
@@ -65,7 +43,7 @@
           "tail_lights": "Material.lamp"
         }
       ],
-      "textures": ["Array.paints[query.variant]"],
+      "textures": ["Texture.paint"],
       "part_visibility": [
         {
           "*": true

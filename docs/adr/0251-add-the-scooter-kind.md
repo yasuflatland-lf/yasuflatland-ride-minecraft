@@ -3,6 +3,7 @@
 - Status: Proposed
 - Acceptance condition: the manual Scooter checks in manual-test.md pass on PC and mobile (#1766)
 - Extended by: [0252](0252-budget-client-entity-texture-memory.md): appearance-preserving scooter texture allocation
+- Extended by: [0266](0266-tint-the-scooter-paint-with-the-engine-dye-colour.md): scooter paint rendering
 - Date: 2026-11-16
 - Extends: [0009](0009-vehicle-model-conventions.md): the front direction and bone names
 - Extends: [0040](0040-submarine.md): the surface water policy
@@ -38,6 +39,8 @@ Add the kind `scooter`: entity `yasu_ride:scooter`, item `yasu_ride:scooter_item
 **Water.** The kind declares `waterPolicy: "surface"`. It never enters the submarine form, runs on the surface at its ground speed, floats level and still with no driver, is pushed back up when it is submerged, and can take off from the surface.
 
 **Step probe.** The step-up probe lane offset is a per-kind value (`stepLaneOffset`, 0.25 blocks for the scooter), so a narrow body does not step up on blocks beside it.
+
+**Paint.** Each group sets the saved variant and an engine dye index. The paint material tints one shaded ivory atlas, with white as the default and brown dye restoring white (0266).
 
 **Everything else is shared.** Paint, the headlight switch (headlight, tail light and amber lamp on one `yasu_ride:headlights` property), ramming, fleet limits, placement, and the engine and hover sounds use the existing mechanisms. The scooter engine plays its own recorded Vespa clips (`yasu_ride.scooter_engine_0..5`), idle at band 0 and revving slices ordered from low to high above it, with animation cycle lengths, Ogg lengths, overlap and volumes owned by `tools/scooter_sound.py`. Rev animations repeat every 1.0 s and their raw clips last 1.05 s, without edge fades, to test the unverified sound restart-gap hypothesis. Consecutive instances overlap for 50 ms; reduced clip gain reserves headroom, but the relative overlap loudness bump remains a listening risk. Idle is unchanged. Hover sounds remain shared.
 
