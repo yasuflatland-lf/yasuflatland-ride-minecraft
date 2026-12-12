@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 60,643,680 bytes (57.83 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 8,355,712 bytes, rounded up to an 8 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 60,677,600 bytes (57.87 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 8,389,632 bytes, rounded up to an 8.25 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -142,7 +142,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The paint atlas measures 180 x 1944 after the body and head rebuilds (0252).
+  and absolute UV sizes. The paint atlas measures 2048 x 175 after the body and head rebuilds (0252).
   The fixed colour and MER are stored once; one shaded ivory paint atlas stores the uniform
   paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG.
   Paint, MER and lit-mask writers
@@ -214,20 +214,30 @@ Scooter previews merge adjacent texels and cap dense faces at 16 cells per model
 
 The body area builds the tail, cowls, tunnel and running board on the body bone.
 Its four registered assemblies (`body_tail`, `body_cowl`, `body_frame` and
-`body_floor`) use 512 of their 520 allocated cubes. The rear shell and
+`body_floor`) use 519 of their 520 allocated cubes. The rear shell and
 tunnel share profile vertices. Each outside plate places its visible face on
 those vertices. The tunnel skirts taper into the column below the handlebar.
 The column back joins the outer edges of its arched cover. At the front of each
 cowl, the underside turns rearward inside the lip as it meets the body wall.
-The cowl has a raised arched seam and a rolled lower lip.
+Twisted cowl cells split into outward-wound triangles at the measured vertices.
+The projected corners of neighboring plates agree within 0.025 px. The arched seam
+bead touches the crown, and the rolled lower lip follows the same stations.
+The tail underside follows the bottom wall edges to the front of the rear tyre
+at z = 7.5 px.
 One plate on the rider's right carries seven parallel vent slots, with
 complementary fixed and ivory texels on the same polygon. Shared corner normals
-shade the shell before dye tinting. The cowls and exposed rear wall sample at
-11 texels per model pixel, the tunnel and deck at 6, and the inner cowls,
-saddle plate and floor underside at 3. The respective raster density limits
+correct Bedrock's directional facet lighting before dye tinting. The height gradient
+spans y = 5.5 to 13 px, with at least 0.08 between the low and high base
+factors. Opaque body paint averages 94% to 98% of ivory by surface area. The outer cowls
+and the first strip of each side wall sample at 11 texels per model pixel.
+The remaining side walls, rear closing face, cowl-to-wall joins, cowl tip caps, tunnel and deck
+sample at 6. The inner cowls, lip returns, saddle plate, tail and floor undersides, and floor
+end cap sample at 3. Each painted triangle retains its taper in the opaque mask. The deck camber tapers to zero at the rear edge, where each roll closes with two facets.
+The raster density limits
 are 12 for exterior plates and 4 for inner faces and the underside. A grey
 rail follows the widest part of each rolled board edge. Four grey strips sit
-on the shallow cross-slope of each footboard, outside the tunnel. Their dark
+on the shallow cross-slope of each footboard. The innermost strips are centred
+at x = ±2.30 px to clear the tunnel. Their dark
 rubber treads follow the straight run, and the rail ends curve up the shield.
 
 The rear area supplies the seat, lamp housing, tail lens, and plate through
@@ -263,9 +273,9 @@ material samples opaque colour across every face.
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-3,855 cubes, and the source model has 3,824 cubes, including 32 glow cubes.
+3,855 cubes, and the source model has 3,831 cubes, including 32 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the count
-at 3,917 cubes across the fixed, paint and lit geometries. Lower the ratchet as
+at 3,924 cubes across the fixed, paint and lit geometries. Lower the ratchet as
 the count falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
@@ -668,7 +678,7 @@ interleaved cubes. No ownership field enters a cube.
 
 ## Open issues
 
-- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For plate-kit plates added through `tools/scooter_plates.py`, the preview mirrors north faces horizontally relative to the sports boat plate convention in `tools/plate_export.py`. South faces match that convention. The body and floor now use the adapter, and the north face orientation still needs a device check.
+- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For plate-kit plates added through `tools/scooter_plates.py`, the preview mirrors north faces horizontally relative to the sports boat plate convention in `tools/plate_export.py`. South faces match that convention. The body and floor drop the north face of every textured plate. The head's chrome rims retain their north faces and need a device orientation check, as do future adapter users that retain north faces.
 - `tools/monitor.py` still validates east/west viewer normals with the old x convention. This generator validator is outside issue #2244's cull/renderer/test scope and needs a follow-up correction to use `tools/face_sides.py`. Current layouts use `south` and `down`, so they are unaffected.
 
 Where an ADR and the implementation differ, this spec states the implementation and lists the difference here.
