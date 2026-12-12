@@ -44,6 +44,7 @@
         "packs/yasu_ride_rp/entity/yasu_ride/player.ce.json",
         "tools/sportsboat_*.py",
         "tools/plate_kit.py",
+        "tools/plate_export.py",
         "tools/monitor_screens.json"
       ]
     },
@@ -651,6 +652,7 @@
       "afterGenerators": true,
       "outputs": ["docs/images/scooter-*.png"],
       "reads": [
+        "tools/dye_palette.py",
         "packs/yasu_ride_bp/manifest.json",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/scooter.geo.json",

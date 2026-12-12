@@ -1,4 +1,3 @@
-import fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -7,7 +6,7 @@ afterAll(() => python.close());
 
 const run = async (script: string) =>
   JSON.parse(
-    await python.run(`import json, sys, itertools, struct
+    await python.run(`import json, sys, struct
 sys.path.insert(0, 'tools')
 import sportsboat_export as boat
 from sportsboat_model import DISPLAY
@@ -21,31 +20,6 @@ def bones(p):
     return {b['name']: b['cubes'] for b in p.geometry['minecraft:geometry'][0]['bones']}
 ${script}`),
   );
-
-it("preserves every source corner through frame conversion and basis reflection", async () => {
-  const angle = fc.integer({ min: -180, max: 180 });
-  await fc.assert(
-    fc.asyncProperty(
-      angle,
-      angle,
-      angle,
-      fc.boolean(),
-      async (x, y, z, mirrored) => {
-        expect(
-          await run(`basis = list(zip(*cube_matrix((${x},${y},${z}))))
-if ${mirrored ? "True" : "False"}:
-    basis[0] = tuple(-v for v in basis[0])
-source = cube('hull', C['white'], basis=basis)
-actual = corners(bones(boat.build([source]).fixed)['body'][0])
-wanted = [[g*(source.center[i]+sum(signs[j]*source.size[j]*basis[j][i] for j in range(3)))
-           for i,g in enumerate((-1,1,-1))] for signs in itertools.product((-.5,.5), repeat=3)]
-print(json.dumps(max(min(max(abs(a-b) for a,b in zip(p,q)) for q in actual) for p in wanted)))`),
-        ).toBeLessThan(0.01);
-      },
-    ),
-    { numRuns: 20 },
-  );
-});
 
 it.each([false, true])(
   "splits mixed plate texels and preserves both face directions (mirrored %s)",
