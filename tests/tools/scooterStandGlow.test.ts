@@ -4,27 +4,28 @@ import { startPythonWorker } from "../support/pythonWorker";
 const python = startPythonWorker();
 afterAll(() => python.close());
 
-it("preserves the generated hover particle locators", async () => {
-  await python.run(`
-import json
+const run = (script: string) =>
+  python.run(`import json
+import math
+import sys
 from pathlib import Path
-bones = {b["name"]: b for b in json.loads(
-    Path(".cache/generated/scooter_source.geo.json").read_text())["bones"]}
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+def source_bones():
+    geo = json.loads(Path(".cache/generated/scooter_source.geo.json").read_text())
+    return {b["name"]: b for b in geo["bones"]}
+${script}`);
+
+it("preserves the generated hover particle locators", async () => {
+  await run(`bones = source_bones()
 assert bones["glow_front"]["locators"] == {"hover_front": [2.433, 4.3, -11.8]}
 assert bones["glow_rear"]["locators"] == {"hover_rear": [2.418, 4.3, 11.8]}
 `);
 });
 
 it("keeps both wheels clear of the inner faces of their hover discs", async () => {
-  await python.run(`
-import json
-import sys
-from pathlib import Path
-sys.path.insert(0, "tools")
-from tool_loader import load_tool
-tilt = load_tool("cube_tilt")
-bones = {b["name"]: b for b in json.loads(
-    Path(".cache/generated/scooter_source.geo.json").read_text())["bones"]}
+  await run(`tilt = load_tool("cube_tilt")
+bones = source_bones()
 for side in ("front", "rear"):
     _, wheel_outer = tilt.bounds(bones["wheel_" + side]["cubes"])
     disc_inner, _ = tilt.bounds(bones["glow_" + side]["cubes"])
@@ -33,16 +34,9 @@ for side in ("front", "rear"):
 });
 
 it("keeps the stand, struts and glow inside their original per-bone envelopes", async () => {
-  await python.run(`
-import json
-import sys
-from collections import defaultdict
-from pathlib import Path
-sys.path.insert(0, "tools")
-from tool_loader import load_tool
+  await run(`from collections import defaultdict
 gen = load_tool("gen_scooter")
-bones = {b["name"]: b for b in json.loads(
-    Path(".cache/generated/scooter_source.geo.json").read_text())["bones"]}
+bones = source_bones()
 old = {
     "stand": ([-4.043062, 0, -0.95], [4.043062, 5.34, 1.675]),
     "steer": ([-1, 4.3, -13], [1, 8, -10.6]),
@@ -76,11 +70,7 @@ for name, bounds in measured.items():
 });
 
 it("limits the area to 45 source cubes and the glow to 15 cubes per pass", async () => {
-  await python.run(`
-import sys
-sys.path.insert(0, "tools")
-from tool_loader import load_tool
-modules = [load_tool("scooter_" + name) for name in ("stand", "struts", "glow")]
+  await run(`modules = [load_tool("scooter_" + name) for name in ("stand", "struts", "glow")]
 assert sum(module.ALLOCATION for module in modules) <= 45
 glow = modules[-1].build()
 assert sum(map(len, glow.values())) <= 15
@@ -88,14 +78,7 @@ assert sum(map(len, glow.values())) <= 15
 });
 
 it("shares a compact, solid-blue lens tile for both discs in the fixed and lit passes", async () => {
-  await python.run(`
-import json
-import math
-import sys
-from pathlib import Path
-sys.path.insert(0, "tools")
-from tool_loader import load_tool
-glow = load_tool("scooter_glow")
+  await run(`glow = load_tool("scooter_glow")
 tilt = load_tool("cube_tilt")
 area = glow.build()
 assert not area.assemblies

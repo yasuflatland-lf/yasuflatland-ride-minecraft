@@ -27,10 +27,9 @@ STAND_PIVOT_HALF_LENGTH = 0.24
 
 def build() -> kit.AreaCubes:
     result = kit.AreaCubes()
-    mount, legs, pads = plate_kit.Kit(), plate_kit.Kit(), plate_kit.Kit()
+    mount, lugs, legs, pads = plate_kit.Kit(), plate_kit.Kit(), plate_kit.Kit(), plate_kit.Kit()
     pivot_z, pivot_y = dims.i2m(*dims.STAND_PIXEL)
     bar_z = dims.STAND_PIVOT[2]
-    lugs = plate_kit.Kit()
     placeholder = plates.SHARED_REGION_PLACEHOLDER
     half_x, floor_lo, floor_hi, (back, front) = STAND_BRACKET
     mount.box((-half_x, floor_lo, pivot_z + back), (half_x, floor_hi, pivot_z + front), placeholder)

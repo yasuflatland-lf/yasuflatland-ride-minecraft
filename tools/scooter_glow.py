@@ -23,10 +23,10 @@ def build() -> kit.AreaCubes:
     half_angle = math.pi / (2 * count)
     apothem = dims.TYRE_RADIUS * math.cos(half_angle)
     half_edge = dims.TYRE_RADIUS * math.sin(half_angle)
+    y = dims.AXLE_Y
     for side, z in (("front", dims.FRONT_AXLE_Z), ("rear", dims.REAR_AXLE_Z)):
         disc = plate_kit.Kit()
         x = dims.HOVER_LOCATOR_X[side]
-        y = dims.AXLE_Y
         # Each plate joins opposite edges of the same polygon. All contain the
         # centre, so their union fills the disc without alpha in the emissive pass.
         for i in range(count):

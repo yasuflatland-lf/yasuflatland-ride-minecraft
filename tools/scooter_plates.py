@@ -54,16 +54,15 @@ def add_plates(area: scooter_kit.AreaCubes, bone: str, cubes: Sequence[plate_kit
     for shape, tile, plate in prepared:
         if tile is None:
             shape["uv"] = scooter_atlas.faces(solid_region, *solid_rect)
-            area.add(bone, shape, assembly)
-            continue
-        name = _region(region_prefix, material, tile)
-        faces = {}
-        for side, rect in plate_export.face_rects(tile, plate).items():
-            u, w = rect.u, rect.w
-            if plate:
-                # mirror_to_game reverses side U; restore the plate-export mapping in the game frame.
-                u, w = u + w, -w
-            faces[side] = scooter_atlas.face(name, u, rect.v, w, rect.h)
-        shape["uv"] = faces
+        else:
+            name = _region(region_prefix, material, tile)
+            faces = {}
+            for side, rect in plate_export.face_rects(tile, plate).items():
+                u, w = rect.u, rect.w
+                if plate:
+                    # mirror_to_game reverses side U; restore the plate-export mapping in the game frame.
+                    u, w = u + w, -w
+                faces[side] = scooter_atlas.face(name, u, rect.v, w, rect.h)
+            shape["uv"] = faces
         area.add(bone, shape, assembly)
     return len(prepared)
