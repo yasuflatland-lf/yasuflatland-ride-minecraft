@@ -1,6 +1,6 @@
 # Model conventions and rendered previews
 
-- Scope: The rules every vehicle model file follows (front direction, bone names, rotation assemblies), the block geometry rule for invisible blocks, the shared texture tooling the generators use, the camper preview texture density limit, and how the SUV, sports boat, camper, bulldozer and scooter README previews and the pack icons are rendered from the model files and kept fresh.
+- Scope: The rules every vehicle model file follows (front direction, bone names, rotation assemblies), the block geometry rule for invisible blocks, the shared texture tooling the generators use, the camper preview texture density limit, the plate, texture and measurement guidelines for the SUV, camper, sports boat and scooter models, and how the SUV, sports boat, camper, bulldozer and scooter README previews and the pack icons are rendered from the model files and kept fresh.
 - Verified at: 7267bd8a
 - Source: [0255](../adr/0255-forbid-visible-coplanar-faces-with-a-ratcheted-model-test.md)
 - Source: [0252](../adr/0252-budget-client-entity-texture-memory.md)
@@ -28,6 +28,7 @@
 - Source: [0256](../adr/0256-cull-buried-faces-at-generation.md)
 - Source: [0259](../adr/0259-bedrock-draws-east-on-the-minimum-x-side.md)
 - Source: [0264](../adr/0264-sports-boat-plate-model.md)
+- Source: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md)
 - Excluded: [0241](../adr/0241-dining-table-top-blocks.md): Dining Table physics and hosted-item clearance belong to the resort gear topic
 - Excluded: [0166](../adr/0166-tilted-two-axis-sports-boat-helm-assemblies.md): the sports boat helm assembly and its wheel exception; 0167 replaces its one-assembly limit, and the helm geometry belongs to the sports boat topic
 - Excluded: [0170](../adr/0170-measure-suv-side-view-proportions.md): replaces the SUV collision dimensions of 0009, which the SUV body and seats topic states
@@ -68,6 +69,33 @@
 - Verification: `pnpm exec vitest run tests/packs/textureMemory.test.ts` and the normal `pnpm test` suite. Temporarily enlarging one scooter paint texture to 2048 x 2048 must exceed the budget; restore it after checking the diagnostic.
 
 The camping gear item texture atlas generation and ordering are specified in [Camper interior](camper-interior.md#item-texture-generation).
+
+### Vehicle model geometry guidelines
+
+- Applies to: pull requests that add or rework geometry of the SUV, camper, sports boat or scooter; a model the pull request does not otherwise touch need not be reworked.
+- Rule: Build flat and gently curved surfaces from thin plates with UVs only on faces that can be seen, not from solid blocks. Cover each large surface with as few plates as its silhouette allows, approximating a curve with a few large plates rather than many narrow strips. Do not rotate cubes merely to step along a curve; every cube with two or more rotated axes belongs to a registered assembly (0167), and those assemblies stay few and large. Run the generator through `face_cull` and drop fully transparent faces after packing. Because culling only compares cubes in the same bone, do not split one surface across bones unless a part moves or toggles.
+- Agreement: Proposed
+- Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Build flat and gently curved surfaces from thin plates (`tools/plate_kit.py`), not from solid blocks."; [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Cover each large surface with as few plates as its silhouette allows."
+- Implementation: `tools/plate_kit.py`, `tools/face_cull.py` (`cull_buried_faces`), `tools/face_crop.py` (`is_visible`), `tools/geometry_passes.py` (`partition_geometry`, `select_faces`), `tools/cube_tilt.py`
+- Verification: This is a contributor workflow rule; no test enforces it. `tests/packs/renderBudget.test.ts` reports cube and face changes against the fixtures, and the compound rotation checks of 0167 reject unregistered multi-axis cubes. Not verified: no check measures plate size or the number of plates per surface.
+
+### Vehicle model texture and material guidelines
+
+- Applies to: pull requests that add or rework textures, texture sets or MER values of the SUV, camper, sports boat or scooter.
+- Rule: Draw small detail such as tread, seams, bolts, grilles and gauges in the texture instead of building it as cubes. Set texel density per region, highest on surfaces seen from close range (doors, fenders, grille, dashboard, seats) and lower on rarely seen surfaces. Split paintable and fixed texels into separate passes so that each paint repeats only its paintable atlas, and store identical and mirrored regions, including left-right pairs, once. Keep alpha-tested atlases binary, with every texel at alpha 0 or 255, and use blending only for glass. Set gloss through MER roughness and judge it on a device. Put emissive parts in their own lit pass with a compact atlas.
+- Agreement: Proposed
+- Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Draw small detail (tread, seams, bolts, grilles, gauges) in the texture instead of building it as cubes."; [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Keep alpha-tested atlases binary: every texel is alpha 0 or 255."
+- Implementation: `tools/atlas_passes.py` (`pack_regions`, `finish_pass`), `tools/texture_variants.py` (`write_variants`), `tools/region_atlas.py`, `tools/suv_material.py`, `tools/scooter_textures.py`, `tools/sportsboat_export.py`
+- Verification: This is a contributor workflow rule. `tests/packs/textureMemory.test.ts` enforces the decoded byte budget and rejects duplicate colour and MER content. Not verified: no test checks per-region density, binary alpha or roughness, and the preview renderer has no PBR, so gloss is checked only on a device.
+
+### Vehicle model measurement and order of work
+
+- Applies to: redesigns and detail changes of the SUV, camper, sports boat or scooter model.
+- Rule: Before building, set the vehicle's cube and face budget in its render-budget fixture and a texel density per region chosen from the iPad viewing distance of a few blocks, and record the density in the vehicle's spec. For every change, compare the cube, face and decoded byte counts and the same preview camera images before and after. Build within the budgets from the start with plates and textures; do not build an unconstrained high-detail source and reduce it afterwards. Check device-only behaviour (gloss, mipmapping, PBR, alpha edges) on an iPad once, early in a redesign.
+- Agreement: Proposed
+- Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Build within the budgets from the start, with plates and textures."
+- Implementation: `tests/packs/fixtures/render-budget/`, `tests/packs/textureMemory.test.ts`, `tools/render_preview.py`
+- Verification: This is a contributor workflow rule; no test enforces the order of work. `pnpm model:check` compares committed previews with the model, and the render budget and texture memory tests report the counts.
 
 ### Camper preview texture density
 
@@ -646,3 +674,4 @@ Where an ADR and the implementation differ, this spec states the implementation 
 - ADR 0101 asks for a manual check that no hidden-bone dot shows on a client; the manual-test rows that mention it (SB17, C72, C73) have empty result cells: `docs/manual-test.md`.
 - ADR 0193 says every generated file stays byte-identical when a generator adopts the modules; no test compares bytes, and `pnpm model:check` compares decoded PNG pixels and parsed JSON only (`tools/texture_io.py`).
 - The renderer also writes the camper, bulldozer, camping gear, chair, tent and item previews, and `README.md` shows the camper and bulldozer tables; apart from camper texture density and the gear rules above, these preview sets are not specified here: `tools/render_preview.py`, `README.md`.
+- ADR 0265 records the iPad gloss observations at paint roughness 16 (sports boat and the closed SUV density spike) and 90 (flat); the shipped SUV paint uses metalness 110 and roughness 60 (`tools/suv_material.py`) and the scooter paint uses roughness 90 (`tools/scooter_textures.py`), neither checked on a device against these guidelines, and the cause of the dark dithered smears seen on the spike SUV is not isolated.
