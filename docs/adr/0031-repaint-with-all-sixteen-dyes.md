@@ -1,6 +1,11 @@
 # 0031. Repaint vehicles with all sixteen dyes
 
 - Status: Accepted
+- Superseded in part by: [0036](0036-paint-by-hitting-with-a-dye.md): painting by interacting
+- Superseded in part by: [0192](0192-suv-detailed-body.md): texture dimensions and paint-dependent regions
+- Extended by: [0076](0076-per-kind-default-paint.md)
+- Extended by: [0135](0135-repaint-the-tent-with-dyes.md): sixteen paints in a fixed variant order
+- Extended by: [0136](0136-bulldozer.md)
 - Date: 2026-10-11
 - Supersedes: [0017](0017-repaint-vehicles-with-dye.md)
 

@@ -1,6 +1,7 @@
 # 0184. Light the camper's roof and tail lamps with the headlights
 
 - Status: Accepted
+- Extended by: [0197](0197-emit-camper-hover-particles-below-the-discs.md)
 - Date: 2026-10-29
 - Extends: [0020](0020-headlights.md)
 - Extends: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)

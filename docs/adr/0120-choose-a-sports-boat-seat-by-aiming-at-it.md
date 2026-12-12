@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md): the statements that the SUV and the camper keep the engine's order and read positions; the camper now chooses seats
+- Extended by: [0128](0128-settle-every-crews-seats-by-rider-list.md): index readings for every kind
+- Extended by: [0154](0154-keep-camper-passengers-in-their-seats-on-departure.md): which applies the same mechanism to the camper
 - Date: 2026-10-22
 - Supersedes in part: [0019](0019-passengers-move-up-to-the-driver-seat.md): for the sports boat: the script now keeps riders in their seats
 - Supersedes in part: [0025](0025-jump-on-touch-and-a-sticky-driver.md): for the sports boat: the driver is the player at rider-list index 0, without the sticky driver

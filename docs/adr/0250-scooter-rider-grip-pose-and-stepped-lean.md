@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the owner records the PC and mobile results of the checks below in this ADR and accepts it in #1750
+- Extended by: [0251](0251-add-the-scooter-kind.md): the riders' pose and lean wiring
 - Date: 2026-11-16
 - Extends: [0238](0238-lounge-pose-by-overriding-the-player-client-entity.md): the player client override and `Entity.playAnimation` method
 - Related: [0001](0001-bedrock-addon-with-stable-script-api.md): stable APIs only

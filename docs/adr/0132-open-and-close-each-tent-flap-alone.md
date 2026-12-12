@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: the Tent flap checks T11 to T14 in manual-test.md pass (#520)
+- Superseded in part by: [0212](0212-close-a-tent-flap-beside-a-neighbouring-body.md): the player-or-mob closing blocker rule in Decision and the neighbouring-body blocker statement in Consequences
+- Extended by: [0209](0209-lay-the-ground-tent-as-a-trapezoid-of-stepped-cells.md): flap positions and a three-column front opening
 - Date: 2026-10-23
 - Extends: [0101](0101-give-invisible-blocks-a-hidden-cube.md): invisible blocks
 - Extends: [0105](0105-toggle-a-camper-door-once-per-swing.md): one toggle per tap window

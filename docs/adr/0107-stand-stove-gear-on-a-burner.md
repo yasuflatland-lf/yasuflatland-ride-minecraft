@@ -1,6 +1,9 @@
 # 0107. Stand stove gear on a burner, and widen the standing decor box
 
 - Status: Accepted
+- Superseded in part by: [0108](0108-two-items-on-each-shelf-board-and-the-table.md): on the shelf boards and the table: a cell holding one item, an empty-hand press taking back whichever slot's item, one decor block per occupied slot cell, and a standing box that ends at the item's top
+- Superseded in part by: [0110](0110-pick-decor-slots-along-the-line-of-sight.md): measuring a slot's nearness from the hit point
+- Superseded in part by: [0112](0112-one-burner-on-the-camper-stove.md): the stove's four burners and their four slots
 - Date: 2026-10-22
 - Supersedes in part: [0097](0097-press-the-camper-furniture-to-place-decor.md): a decor block's selection box at the item's footprint
 - Supersedes in part: [0100](0100-swap-the-camper-stove-and-sink.md): stove decor standing on the bare plate in the middle of the cooktop

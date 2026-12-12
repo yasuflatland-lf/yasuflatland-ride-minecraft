@@ -1,6 +1,13 @@
 # 0147. Light the lamps with a PBR emissive layer
 
 - Status: Accepted
+- Superseded in part by: [0192](0192-suv-detailed-body.md): lamp geometry, bones, extraction, the SUV table row and the tail/brake exclusion
+- Superseded in part by: [0193](0193-shared-texture-tooling.md): the rationale for copying texture tooling into each generator
+- Extended by: [0153](0153-a-polished-folding-fire-pit.md)
+- Extended by: [0159](0159-a-pbr-rear-view-mirror-on-the-sports-boat.md)
+- Extended by: [0163](0163-a-glossy-clear-coat-sports-boat-hull.md)
+- Extended by: [0184](0184-light-the-camper-roof-and-tail-lamps.md)
+- Extended by: [0197](0197-emit-camper-hover-particles-below-the-discs.md)
 - Date: 2026-10-25
 - Extends: [0020](0020-headlights.md)
 - Extends: [0115](0115-camper-ceiling-lights.md)

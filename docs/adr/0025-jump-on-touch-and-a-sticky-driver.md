@@ -1,6 +1,11 @@
 # 0025. Keep a touch rider's Jump from dismounting them, and keep the driver while they ride
 
 - Status: Accepted
+- Superseded in part by: [0120](0120-choose-a-sports-boat-seat-by-aiming-at-it.md): for the sports boat: the driver is the player at rider-list index 0, without the sticky driver
+- Superseded in part by: [0126](0126-choose-a-new-driver-with-one-tick-of-motion.md): choosing a driver when no sticky driver remains
+- Superseded in part by: [0128](0128-settle-every-crews-seats-by-rider-list.md): sticky drivers with an index
+- Superseded in part by: [0223](0223-require-a-rider-list-slot-on-every-rider.md): remaining sticky driver selection
+- Extended by: [0136](0136-bulldozer.md)
 - Date: 2026-10-11
 - Supersedes in part: [0019](0019-passengers-move-up-to-the-driver-seat.md): the driver stays the driver while riding
 

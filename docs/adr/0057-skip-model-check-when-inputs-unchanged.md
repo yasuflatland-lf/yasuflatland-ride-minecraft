@@ -1,6 +1,7 @@
 # 0057. Skip model:check on pull requests that leave the renderer's files alone
 
 - Status: Accepted
+- Superseded in part by: [0193](0193-shared-texture-tooling.md): the model CI path filter that left out tools/gen_model.py and tools/gen_sportsboat.py
 - Date: 2026-10-12
 
 ## Context

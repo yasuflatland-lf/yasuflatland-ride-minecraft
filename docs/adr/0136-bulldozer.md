@@ -2,6 +2,20 @@
 
 - Status: Proposed
 - Acceptance condition: the manual Bulldozer checks in manual-test.md pass on PC and mobile (#533, #542)
+- Superseded in part by: [0138](0138-raise-and-lower-the-bulldozer-blade.md): its `stepUp: false` rule: a raised blade climbs steps
+- Superseded in part by: [0155](0155-cut-under-water-and-dig-a-shaft-when-rising.md): its rule that the submarine form does not cut
+- Superseded in part by: [0195](0195-cut-the-body-height-ahead-of-a-grounded-blade.md): a ground cut stops at the first air gap
+- Extended by: [0138](0138-raise-and-lower-the-bulldozer-blade.md): the bulldozer kind and its bone contract
+- Extended by: [0140](0140-bulldozer-sounds.md)
+- Extended by: [0141](0141-put-a-bulldozer-driver-out-beside-the-left-door.md)
+- Extended by: [0142](0142-place-the-bulldozer-in-the-suvs-space.md)
+- Extended by: [0146](0146-wire-mesh-bulldozer-steps-and-a-camper-vent-cover.md)
+- Extended by: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)
+- Extended by: [0148](0148-smooth-bulldozer-side-bevel.md)
+- Extended by: [0151](0151-enclose-the-bulldozer-blade-supports.md)
+- Extended by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the bulldozer kind
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): bulldozer
+- Extended by: [0181](0181-a-road-paver-on-the-bulldozer.md): row rounding, shared with `bladeColumns` through `feetRow`
 - Date: 2026-10-24
 - Extends: [0009](0009-vehicle-model-conventions.md)
 - Extends: [0020](0020-headlights.md)

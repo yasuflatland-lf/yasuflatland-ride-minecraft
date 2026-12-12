@@ -2,6 +2,10 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0168](0168-a-dutch-oven-and-a-grill-for-the-fire-pit.md): the top holds a Dutch oven
+- Superseded in part by: [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md): the two seats, the Sit interaction, and "does not accept placed items"
+- Extended by: [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md)
+- Extended by: [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md): the camp table
 - Date: 2026-10-26
 - Extends: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md): outside camping gear
 - Extends: [0144](0144-split-camping-gear-into-inside-and-outside-groups.md): inside and outside catalog groups

@@ -1,6 +1,23 @@
 # 0051. Sports boat
 
 - Status: Accepted
+- Superseded in part by: [0066](0066-limit-vehicles-per-player-and-kind.md): counting boats under the world limit of 10
+- Superseded in part by: [0080](0080-beached-sports-boat-can-reverse.md): a beached boat coasting to a stop, and the boat never leaving the water by itself
+- Superseded in part by: [0150](0150-run-the-sports-boat-on-lava.md): water-only buoyancy and placement
+- Superseded in part by: [0175](0175-keep-the-icebreaker-cut-above-the-hull-floor.md): the rule that the script never pushes the hull vertically
+- Extended by: [0058](0058-refine-the-sports-boat-interior.md)
+- Extended by: [0063](0063-walk-on-a-stopped-sports-boat.md)
+- Extended by: [0089](0089-per-kind-control-mapping.md)
+- Extended by: [0120](0120-choose-a-sports-boat-seat-by-aiming-at-it.md)
+- Extended by: [0158](0158-a-slanted-pane-sports-boat-windshield.md): windshield construction
+- Extended by: [0159](0159-a-pbr-rear-view-mirror-on-the-sports-boat.md)
+- Extended by: [0161](0161-smooth-sports-boat-hull-planking.md): hull construction
+- Extended by: [0162](0162-smooth-the-sports-boat-bows-inner-outline.md): open-bow interior
+- Extended by: [0163](0163-a-glossy-clear-coat-sports-boat-hull.md)
+- Extended by: [0164](0164-long-sports-boat-bimini-panels.md): bimini construction
+- Extended by: [0165](0165-cylindrical-sports-boat-tower-speakers.md): tower speakers
+- Extended by: [0166](0166-tilted-two-axis-sports-boat-helm-assemblies.md): x rotation sign
+- Extended by: [0176](0176-move-the-sports-boat-front-seats-back.md)
 - Date: 2026-10-12
 
 ## Context

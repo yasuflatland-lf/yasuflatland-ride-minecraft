@@ -1,6 +1,10 @@
 # 0115. Ceiling lights in the parked camper
 
 - Status: Accepted
+- Superseded in part by: [0149](0149-route-the-parked-camper-wheel-seat-to-headlights.md): the wheel deck seat's switch target
+- Extended by: [0123](0123-a-fridge-in-place-of-the-camper-shelf.md): the front ceiling light's cell
+- Extended by: [0134](0134-switch-the-tent-lantern-with-the-headlight-switch.md): ceiling lights switched from inside a room
+- Extended by: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)
 - Date: 2026-10-22
 - Extends: [0020](0020-headlights.md): the headlight switch and light blocks
 - Extends: [0024](0024-item-use-on-mobile-and-longer-headlights.md): the switch cooldown

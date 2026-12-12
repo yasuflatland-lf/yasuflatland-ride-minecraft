@@ -1,6 +1,9 @@
 # 0129. Share room primitives between features
 
 - Status: Accepted
+- Extended by: [0131](0131-pitch-a-tent-in-the-camp.md): camp space checked by the vehicles
+- Extended by: [0134](0134-switch-the-tent-lantern-with-the-headlight-switch.md): the shared switch router
+- Extended by: [0200](0200-roof-tent-as-a-host-bound-camp-entity.md): host-state port next to SpaceCheck
 - Date: 2026-10-23
 - Extends: [0024](0024-item-use-on-mobile-and-longer-headlights.md): the switch cooldown is shared
 - Extends: [0046](0046-organize-each-layer-by-feature.md)

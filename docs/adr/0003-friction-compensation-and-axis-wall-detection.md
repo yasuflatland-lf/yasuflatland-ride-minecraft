@@ -1,6 +1,9 @@
 # 0003. Estimate and compensate for ground friction, and detect wall collisions per axis
 
 - Status: Accepted
+- Superseded in part by: [0077](0077-never-reverse-the-internal-speed-on-a-wall-hit.md): lowering the internal speed to a backward actual forward speed after a wall hit, and the reverse-limit clamp that came with it
+- Superseded in part by: [0081](0081-slide-along-walls.md): the speed kept along a wall hit at an angle
+- Superseded in part by: [0082](0082-learn-strongly-slowing-surfaces.md): which axes count as a wall on the ground, and the lower clamp of the friction estimate
 - Date: 2026-10-10
 
 ## Context

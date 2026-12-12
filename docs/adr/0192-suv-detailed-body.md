@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: the owner approves or declines the ADR 0009 bone contract extension (tail_lights, headlight_bezels) requested in PR #993 under issue #976; the SUV detail series #987 and #992 follow
+- Superseded in part by: [0214](0214-replace-the-suv-with-the-rubicon-shape.md): the painted steel body regions and the lamp pieces other than the headlight lens and bezel and the tail lamp faces
+- Superseded in part by: [0219](0219-remove-the-suv-headlight-bezel-plate.md): the `headlight_bezels` bone and its `entity_alphatest` cutout material
+- Extended by: [0194](0194-enlarge-the-suv-for-seated-head-clearance.md)
 - Date: 2026-10-30
 - Supersedes in part: [0020](0020-headlights.md): lamp geometry, the sole SUV lamp bone, and extraction by colour
 - Supersedes in part: [0031](0031-repaint-with-all-sixteen-dyes.md): texture dimensions and paint-dependent regions

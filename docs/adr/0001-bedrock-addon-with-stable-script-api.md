@@ -1,6 +1,7 @@
 # 0001. Build a Bedrock add-on and use only the stable Script API
 
 - Status: Accepted
+- Extended by: [0179](0179-support-realms-as-a-second-play-environment.md)
 - Date: 2026-10-10
 
 ## Context

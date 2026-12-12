@@ -2,6 +2,10 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md): rule 5: a missing host no longer drops the oven to the ground; rule 1: new ovens on a table no longer use two fixed spots; rule 8: an overlap and limit check replaces the occupied-spot refusal on a table; Out of scope: the table may now hold Gas Lanterns
+- Superseded in part by: [0191](0191-press-camp-gear-without-the-light-tool.md): rule 2 and the `isSimmering` note (simmering depends only on the host kind).
+- Extended by: [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md)
+- Extended by: [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md): the Dutch oven and its hosts
 - Date: 2026-10-27
 - Supersedes in part: [0152](0152-a-two-seat-folding-camp-table.md): the top holds a Dutch oven
 - Extends: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md)

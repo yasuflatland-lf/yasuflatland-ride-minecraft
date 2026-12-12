@@ -1,6 +1,7 @@
 # 0099. Hang the camper planter inside its cell
 
 - Status: Accepted
+- Superseded in part by: [0102](0102-lift-the-hanging-planter-from-its-cell-bottom.md): where a hanging item's model starts and ends, and its decor block's selection box
 - Date: 2026-10-21
 - Supersedes in part: [0093](0093-decorate-the-parked-camper.md): where a hanging item's model ends
 

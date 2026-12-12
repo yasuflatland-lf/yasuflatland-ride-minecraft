@@ -1,6 +1,9 @@
 # 0039. Vehicle forms
 
 - Status: Accepted
+- Superseded in part by: [0075](0075-name-the-medium-step-after-the-medium.md): keeping the name `stepFlightMotion`
+- Extended by: [0040](0040-submarine.md): forms
+- Extended by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): vehicle forms
 - Date: 2026-10-11
 - Supersedes in part: [0021](0021-flight-mode.md): the vocabulary, the property, and the component group and event names
 

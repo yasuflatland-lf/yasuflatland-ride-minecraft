@@ -1,6 +1,10 @@
 # 0054. Shard the in-game tests across four CI jobs and run model:check beside the unit tests
 
 - Status: Accepted
+- Extended by: [0186](0186-stream-in-game-results-and-bound-runs-by-progress.md)
+- Extended by: [0187](0187-run-in-game-scenarios-in-concurrent-lanes.md)
+- Extended by: [0189](0189-run-only-impacted-in-game-scenarios-locally.md)
+- Extended by: [0204](0204-shard-unit-tests-across-ci-jobs.md)
 - Date: 2026-10-12
 
 ## Context

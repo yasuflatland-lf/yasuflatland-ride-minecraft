@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the manual Scooter checks in manual-test.md pass on PC and mobile (#1766)
+- Extended by: [0252](0252-budget-client-entity-texture-memory.md): appearance-preserving scooter texture allocation
 - Date: 2026-11-16
 - Extends: [0009](0009-vehicle-model-conventions.md): the front direction and bone names
 - Extends: [0040](0040-submarine.md): the surface water policy

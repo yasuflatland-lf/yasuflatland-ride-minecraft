@@ -1,6 +1,8 @@
 # 0030. Engine and hover sounds from client animations, stepped by speed
 
 - Status: Accepted
+- Extended by: [0073](0073-hover-sound-on-a-riderless-vehicle.md)
+- Extended by: [0140](0140-bulldozer-sounds.md)
 - Date: 2026-10-11
 
 ## Context

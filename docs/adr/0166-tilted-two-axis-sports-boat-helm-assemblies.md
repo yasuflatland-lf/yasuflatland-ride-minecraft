@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner confirms helm clearance and display readability from the driver seat
+- Superseded in part by: [0167](0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md): the one-assembly limit
+- Extended by: [0171](0171-sports-boat-equipment-and-icebreaker-mode.md): helm display
 - Date: 2026-10-26
 - Extends: [0009](0009-vehicle-model-conventions.md): one rotation axis per cube
 - Extends: [0051](0051-sports-boat.md): x rotation sign

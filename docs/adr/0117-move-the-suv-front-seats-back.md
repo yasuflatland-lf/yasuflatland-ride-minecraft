@@ -1,6 +1,10 @@
 # 0117. Move the SUV's front seats back
 
 - Status: Accepted
+- Superseded in part by: [0170](0170-measure-suv-side-view-proportions.md): the front seats' and front riders' z
+- Superseded in part by: [0176](0176-move-the-sports-boat-front-seats-back.md): the original sports boat front-row offset
+- Superseded in part by: [0215](0215-fit-the-suv-interior-to-the-rubicon-cabin.md): seat positions
+- Extended by: [0176](0176-move-the-sports-boat-front-seats-back.md)
 - Date: 2026-10-22
 - Supersedes in part: [0052](0052-retry-camera-switches-and-break-seat-ties-low.md): the front seats' z in its seat table
 

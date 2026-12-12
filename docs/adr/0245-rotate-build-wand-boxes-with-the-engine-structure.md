@@ -1,6 +1,7 @@
 # 0245. Rotate Build Wand boxes with the engine structure
 
 - Status: Accepted
+- Superseded in part by: [0253](0253-persistent-build-selection-and-tool-swapping.md): rotate mode and the Rotate box menu entry
 - Date: 2026-11-10
 - Supersedes in part: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md): the line that excludes rotation, flip and stacking, for horizontal quarter turns only
 - Extends: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md)

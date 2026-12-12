@@ -2,6 +2,15 @@
 
 - Status: Proposed
 - Acceptance condition: the Build Wand series is finished and its touch verification passes (#1038)
+- Superseded in part by: [0233](0233-round-shapes-and-terrain-operations.md): Decision 11's single edit limit for terrain operations
+- Superseded in part by: [0257](0257-tap-the-build-wand-virtual-block-through-an-invisible-target-entity.md): Decision 3's touch air-tap and long-press rules
+- Extended by: [0201](0201-build-wand-cylinder-and-cube.md): the shape menu and the roof height step
+- Extended by: [0202](0202-build-wand-copy-and-continuous-paste.md): Decision 10: one paste, then done
+- Extended by: [0229](0229-open-build-utilities-with-a-plain-air-press.md): Decision 10, the utility menu gesture
+- Extended by: [0230](0230-cut-a-selection-with-the-build-wand.md): shape menu and inventory-free edits
+- Extended by: [0253](0253-persistent-build-selection-and-tool-swapping.md)
+- Extended by: [0254](0254-build-wand-stairs-and-terrace.md)
+- Extended by: [0258](0258-build-undo-steps-back-fresh-selection.md): Decision 7, Build Undo reverses selection steps before edit history
 - Date: 2026-10-31
 - Supersedes in part: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the bulldozer requirement in Decisions 3 and 4, the two items in Decisions 3, 8, and 13, the third-person build camera in Decision 5, the bulldozer-relative paste offset and moving preview in Decision 7, the hit and use mapping in Decision 8, and the Build Tool form in Decision 11
 - Extends: [0137](0137-clear-block-columns-with-the-blade.md): the kept block list

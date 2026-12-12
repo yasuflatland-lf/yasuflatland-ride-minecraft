@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: review of issue #1441
+- Extended by: [0240](0240-resort-furniture-family.md): dining table hosting
+- Extended by: [0242](0242-dining-table-top-interactions.md)
 - Date: 2026-11-09
 - Supersedes in part: [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md): rule 11, tabletop entity lookup and aiming live in shared infrastructure
 - Related: [0046](0046-organize-each-layer-by-feature.md): features exchange dependencies through bootstrap

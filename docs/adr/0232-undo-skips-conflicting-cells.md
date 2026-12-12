@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Decided in: #1383
+- Superseded in part by: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md): conflict-skipping cell restoration for undo of paste and cut only
 - Date: 2026-11-06
 - Supersedes in part: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): unconditional restoration of recorded before states in build undo behavior
 - Supersedes in part: [0203](0203-build-wand-paste-aiming.md): unconditional restoration when Undo reverts the last paste

@@ -1,6 +1,7 @@
 # 0014. Offer NetherNet on the dev server as an opt-in transport
 
 - Status: Accepted
+- Superseded by: [0015](0015-dev-server-docker-nethernet.md)
 - Date: 2026-10-11
 
 ## Context

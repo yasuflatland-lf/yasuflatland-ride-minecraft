@@ -1,6 +1,15 @@
 # 0067. Camper
 
 - Status: Accepted
+- Superseded in part by: [0068](0068-park-the-camper-with-room-blocks.md): the hitboxes
+- Superseded in part by: [0069](0069-camper-right-hand-drive.md): the seat layout
+- Superseded in part by: [0199](0199-square-the-camper-front-and-fold-the-grille.md): the camper front geometry
+- Superseded in part by: [0226](0226-lean-and-fold-the-camper-front-panels.md): the cab-over and the windshield lean
+- Extended by: [0091](0091-alpha-blend-only-the-camper-glass.md)
+- Extended by: [0093](0093-decorate-the-parked-camper.md)
+- Extended by: [0113](0113-a-window-over-the-camper-counter.md): the camper's look
+- Extended by: [0143](0143-place-the-camper-in-the-suvs-space.md)
+- Extended by: [0145](0145-move-camper-side-lamp-and-door-handle.md)
 - Date: 2026-10-19
 
 ## Context

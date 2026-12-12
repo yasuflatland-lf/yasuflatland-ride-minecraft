@@ -1,6 +1,8 @@
 # 0201. Build Wand cylinder and cube
 
 - Status: Accepted
+- Superseded in part by: [0233](0233-round-shapes-and-terrain-operations.md): Decision 6's exclusion of spheres and sideways cylinders
+- Extended by: [0202](0202-build-wand-copy-and-continuous-paste.md): shared volume and placement registries
 - Date: 2026-11-01
 - Extends: [0198](0198-one-build-wand-without-a-bulldozer.md): the shape menu and the roof height step
 

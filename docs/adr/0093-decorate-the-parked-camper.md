@@ -1,6 +1,27 @@
 # 0093. Decorate the parked camper
 
 - Status: Accepted
+- Superseded in part by: [0097](0097-press-the-camper-furniture-to-place-decor.md): the press on a model-only top, the per-item places, and the cargo check of decor slot cells
+- Superseded in part by: [0098](0098-a-block-for-the-camper-shower-toilet.md): the floor-tap trigger of the shower-toilet
+- Superseded in part by: [0099](0099-hang-the-camper-planter-inside-its-cell.md): where a hanging item's model ends
+- Superseded in part by: [0100](0100-swap-the-camper-stove-and-sink.md): the stove and counter cells
+- Superseded in part by: [0102](0102-lift-the-hanging-planter-from-its-cell-bottom.md): the ceiling hook slot's height of 0
+- Superseded in part by: [0103](0103-raise-the-camper-wall-cabinet-to-the-ceiling.md): the wall cabinet slots, and dropping a saved entry with an unknown slot on load
+- Superseded in part by: [0106](0106-raise-the-camper-dashboard-to-the-windshield.md): the dashboard cells and the rows of `dashboard_center` and `dashboard_left` in its slot table
+- Superseded in part by: [0108](0108-two-items-on-each-shelf-board-and-the-table.md): one slot on each shelf board and on the table
+- Superseded in part by: [0123](0123-a-fridge-in-place-of-the-camper-shelf.md): the tall open shelf behind the driver
+- Extended by: [0094](0094-the-camper-shower-toilet-door-and-shower.md)
+- Extended by: [0095](0095-sit-on-the-camper-toilet-while-parked.md)
+- Extended by: [0096](0096-keep-the-dock-blocks-whole.md)
+- Extended by: [0101](0101-give-invisible-blocks-a-hidden-cube.md)
+- Extended by: [0113](0113-a-window-over-the-camper-counter.md): the right-hand furniture
+- Extended by: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md): the Camping Gear group
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md)
+- Extended by: [0144](0144-split-camping-gear-into-inside-and-outside-groups.md)
+- Extended by: [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md)
+- Extended by: [0171](0171-sports-boat-equipment-and-icebreaker-mode.md): placement gifts
+- Extended by: [0174](0174-show-only-the-icebreaker-switch-in-the-equipment-group.md): placement gifts
+- Extended by: [0247](0247-precise-camping-gear-rotations-textures-and-cube-budget.md): the gear atlas, render methods, and decor block geometry
 - Date: 2026-10-21
 - Extends: [0009](0009-vehicle-model-conventions.md)
 - Extends: [0063](0063-walk-on-a-stopped-sports-boat.md)

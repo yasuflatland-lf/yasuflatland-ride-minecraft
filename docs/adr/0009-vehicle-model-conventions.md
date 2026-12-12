@@ -1,6 +1,22 @@
 # 0009. Vehicle model conventions, and accepting a square collision box
 
 - Status: Accepted
+- Superseded in part by: [0167](0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md): the reading of the one-axis convention
+- Superseded in part by: [0170](0170-measure-suv-side-view-proportions.md): SUV collision dimensions
+- Extended by: [0040](0040-submarine.md): bones
+- Extended by: [0043](0043-wheel-arms.md): bones
+- Extended by: [0091](0091-alpha-blend-only-the-camper-glass.md)
+- Extended by: [0093](0093-decorate-the-parked-camper.md)
+- Extended by: [0130](0130-a-tent-entity-whose-hits-land-on-its-blocks.md): front at -z
+- Extended by: [0136](0136-bulldozer.md)
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md)
+- Extended by: [0166](0166-tilted-two-axis-sports-boat-helm-assemblies.md): one rotation axis per cube
+- Extended by: [0170](0170-measure-suv-side-view-proportions.md): model conventions
+- Extended by: [0192](0192-suv-detailed-body.md): bone contract
+- Extended by: [0214](0214-replace-the-suv-with-the-rubicon-shape.md): the bone contract stays and the doors, windows and spare are rebuilt
+- Extended by: [0251](0251-add-the-scooter-kind.md): the front direction and bone names
+- Extended by: [0255](0255-forbid-visible-coplanar-faces-with-a-ratcheted-model-test.md): visible coplanar faces
+- Extended by: [0259](0259-bedrock-draws-east-on-the-minimum-x-side.md): face side convention
 - Date: 2026-10-10
 
 ## Context

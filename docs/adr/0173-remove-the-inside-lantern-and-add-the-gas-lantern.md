@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0191](0191-press-camp-gear-without-the-light-tool.md): rule 12 (a press with another item or an empty hand does not switch)
+- Extended by: [0185](0185-put-things-on-the-camp-table-instead-of-sitting-at-it.md): the Gas Lantern, which now may stand on a table
 - Date: 2026-10-28
 - Supersedes in part: [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md): section 1's `oil_lamp -> lantern` legacy entry and section 2's Lantern
 

@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending on the retained PBR mirror mechanism
+- Extended by: [0163](0163-a-glossy-clear-coat-sports-boat-hull.md)
+- Extended by: [0234](0234-plated-camper-mirrors-and-a-simpler-camper-exterior.md): the same separate PBR pass, now for the camper's mirrors
 - Date: 2026-10-26
 - Extends: [0051](0051-sports-boat.md)
 - Extends: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)

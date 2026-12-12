@@ -1,6 +1,8 @@
 # 0113. A window over the camper counter
 
 - Status: Accepted
+- Extended by: [0114](0114-open-the-camper-wall-cabinet.md): the window under the cabinet
+- Extended by: [0146](0146-wire-mesh-bulldozer-steps-and-a-camper-vent-cover.md)
 - Date: 2026-10-22
 - Extends: [0067](0067-camper.md): the camper's look
 - Extends: [0093](0093-decorate-the-parked-camper.md): the right-hand furniture

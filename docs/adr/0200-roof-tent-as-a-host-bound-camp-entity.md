@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: the roof tent checks in docs/manual-test.md pass on PC and mobile
+- Superseded in part by: [0207](0207-lay-a-rain-ceiling-over-an-occupied-roof-tent.md): only the clause "Roof tents lay no room blocks and claim no camp-space cells", for a temporary rain ceiling while occupied
+- Extended by: [0206](0206-seat-the-roof-tent-occupant-on-a-rideable-seat.md): roof tent occupant seating and dismount detection
+- Extended by: [0231](0231-release-every-roof-tent-spawn-setter.md): removal releases every recorded spawn setter
 - Date: 2026-11-02
 - Extends: [0129](0129-share-room-primitives-between-features.md): host-state port next to SpaceCheck
 - Extends: [0130](0130-a-tent-entity-whose-hits-land-on-its-blocks.md): separate roof tent entity

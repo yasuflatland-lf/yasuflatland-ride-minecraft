@@ -2,6 +2,16 @@
 
 - Status: Proposed
 - Acceptance condition: the in-game checks under Consequences pass: place, sit, and three-hit fold-up of the low chair (#464, #467)
+- Extended by: [0129](0129-share-room-primitives-between-features.md): camp space checked by the vehicles
+- Extended by: [0130](0130-a-tent-entity-whose-hits-land-on-its-blocks.md): camp and the Camping Gear group
+- Extended by: [0131](0131-pitch-a-tent-in-the-camp.md): the camp feature and three hits
+- Extended by: [0144](0144-split-camping-gear-into-inside-and-outside-groups.md): its own creative group, Proposed
+- Extended by: [0152](0152-a-two-seat-folding-camp-table.md): outside camping gear
+- Extended by: [0153](0153-a-polished-folding-fire-pit.md)
+- Extended by: [0168](0168-a-dutch-oven-and-a-grill-for-the-fire-pit.md)
+- Extended by: [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md)
+- Extended by: [0170](0170-measure-suv-side-view-proportions.md): footprint
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): `footprint`
 - Date: 2026-10-22
 - Extends: [0008](0008-vehicle-item-and-breaking.md): placing from an item and taking back with three hits
 - Extends: [0046](0046-organize-each-layer-by-feature.md): feature folders

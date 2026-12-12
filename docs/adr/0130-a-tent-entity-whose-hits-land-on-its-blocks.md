@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0209](0209-lay-the-ground-tent-as-a-trapezoid-of-stepped-cells.md): ground-tent layout dimensions and cell positions
+- Extended by: [0131](0131-pitch-a-tent-in-the-camp.md): the tent's cells, entity, and hit surfaces
+- Extended by: [0200](0200-roof-tent-as-a-host-bound-camp-entity.md): separate roof tent entity
 - Date: 2026-10-23
 - Extends: [0009](0009-vehicle-model-conventions.md): front at -z
 - Extends: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md): camp and the Camping Gear group

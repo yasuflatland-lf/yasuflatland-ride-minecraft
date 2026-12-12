@@ -1,6 +1,22 @@
 # 0055. Kind-neutral vehicle core
 
 - Status: Accepted
+- Superseded in part by: [0083](0083-ram-targets-are-a-core-sensor.md): targets() in TickContext
+- Superseded in part by: [0087](0087-sports-boat-spec-table.md): the boat keeping its tuning in its profile and drive
+- Extended by: [0064](0064-dock-step.md)
+- Extended by: [0065](0065-check-import-rules-with-dependency-cruiser.md)
+- Extended by: [0072](0072-keep-motion-behind-the-kinds.md)
+- Extended by: [0089](0089-per-kind-control-mapping.md)
+- Extended by: [0090](0090-group-the-vehicle-core-by-subcontext.md)
+- Extended by: [0127](0127-resend-every-synced-entity-value-after-a-failed-send.md): step command delivery
+- Extended by: [0128](0128-settle-every-crews-seats-by-rider-list.md): crew ownership
+- Extended by: [0136](0136-bulldozer.md)
+- Extended by: [0137](0137-clear-block-columns-with-the-blade.md): the DriveStep/TickOutcome contract and the order of the world calls in a tick
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md)
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): `DriveStep`
+- Extended by: [0181](0181-a-road-paver-on-the-bulldozer.md): `TickContext`, `DriveStep`, `TickOutcome`, world call order
+- Extended by: [0221](0221-organize-infrastructure-vehicle-code-by-kind.md): infrastructure kind folders
+- Extended by: [0251](0251-add-the-scooter-kind.md): a fifth kind on the kind-neutral core
 - Date: 2026-10-12
 - Supersedes in part: [0050](0050-vehicle-kinds-and-per-kind-profiles.md): the flat layout, SUV-only tuning in SPEC, motion limits in VehicleProfile, and aggregate-owned motion state
 - Extends: [0046](0046-organize-each-layer-by-feature.md)

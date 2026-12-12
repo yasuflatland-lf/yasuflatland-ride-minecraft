@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0173](0173-remove-the-inside-lantern-and-add-the-gas-lantern.md): section 1's `oil_lamp -> lantern` legacy entry and section 2's Lantern
+- Extended by: [0247](0247-precise-camping-gear-rotations-textures-and-cube-budget.md): the one-axis rule for gear cubes
 - Date: 2026-10-27
 - Extends: [0093](0093-decorate-the-parked-camper.md)
 - Extends: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md)

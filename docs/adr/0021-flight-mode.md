@@ -1,6 +1,11 @@
 # 0021. Flight mode: toggle with a double tap, climb with the view pitch, and switch gravity with a component group
 
 - Status: Accepted
+- Superseded in part by: [0032](0032-climb-with-jump-and-sink-with-the-stick.md): the vertical speed while flying
+- Superseded in part by: [0034](0034-touch-down-from-flight.md): how flight ends
+- Superseded in part by: [0039](0039-vehicle-forms.md): the vocabulary, the property, and the component group and event names
+- Superseded in part by: [0078](0078-wait-for-a-passenger-before-landing.md): a flying vehicle without a driver lands at once, when riders remain
+- Extended by: [0260](0260-toggle-flight-boost-with-a-booster.md): flight speed and climb
 - Date: 2026-10-11
 
 ## Context

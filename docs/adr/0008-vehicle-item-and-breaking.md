@@ -1,6 +1,8 @@
 # 0008. Placing and picking up vehicles
 
 - Status: Accepted
+- Superseded in part by: [0036](0036-paint-by-hitting-with-a-dye.md): hits made while holding a dye
+- Extended by: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md): placing from an item and taking back with three hits
 - Date: 2026-10-10
 
 ## Context

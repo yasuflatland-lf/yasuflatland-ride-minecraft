@@ -1,6 +1,8 @@
 # 0047. Rename to Yasuflatland Ride
 
 - Status: Accepted
+- Extended by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the `yasu_ride` namespace
+- Extended by: [0263](0263-player-wardrobe-as-wearable-attachables.md): attachables folder and suffix
 - Date: 2026-10-12
 
 ## Context

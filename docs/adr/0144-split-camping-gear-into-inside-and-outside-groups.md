@@ -2,6 +2,11 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the separate Bulldozer Switches creative group
+- Extended by: [0152](0152-a-two-seat-folding-camp-table.md): inside and outside catalog groups
+- Extended by: [0153](0153-a-polished-folding-fire-pit.md)
+- Extended by: [0168](0168-a-dutch-oven-and-a-grill-for-the-fire-pit.md)
+- Extended by: [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md)
 - Date: 2026-10-25
 - Extends: [0093](0093-decorate-the-parked-camper.md)
 - Extends: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md): its own creative group, Proposed

@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: owner confirms in game
+- Extended by: [0235](0235-share-convex-rain-ceiling-geometry-and-placement.md): reusable geometry and block placement
 - Date: 2026-11-03
 - Supersedes in part: [0200](0200-roof-tent-as-a-host-bound-camp-entity.md): only the clause "Roof tents lay no room blocks and claim no camp-space cells", for a temporary rain ceiling while occupied
 - Extends: [0131](0131-pitch-a-tent-in-the-camp.md): reuse the invisible tent ceiling for roof tent rain shelter

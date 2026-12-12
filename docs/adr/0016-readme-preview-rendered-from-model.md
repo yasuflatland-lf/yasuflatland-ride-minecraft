@@ -1,6 +1,7 @@
 # 0016. Render the README preview from the model files
 
 - Status: Accepted
+- Superseded by: [0027](0027-readme-previews-in-three-poses.md)
 - Date: 2026-10-11
 
 ## Context

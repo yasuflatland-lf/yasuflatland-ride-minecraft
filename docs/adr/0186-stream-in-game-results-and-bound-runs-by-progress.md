@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0244](0244-gate-structure-decor-checks-on-a-player.md): the 300-tick declared budget for the four player-driven structure decor scenarios only
 - Date: 2026-10-30
 - Extends: [0010](0010-testing-strategy.md)
 - Extends: [0054](0054-shard-in-game-tests-in-ci.md)

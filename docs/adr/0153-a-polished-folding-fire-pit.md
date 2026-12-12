@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Extended by: [0168](0168-a-dutch-oven-and-a-grill-for-the-fire-pit.md)
+- Extended by: [0169](0169-a-lantern-for-the-oil-lamp-and-a-noga-chair.md)
 - Date: 2026-10-26
 - Extends: [0122](0122-a-low-chair-to-sit-on-outside-the-vehicles.md)
 - Extends: [0144](0144-split-camping-gear-into-inside-and-outside-groups.md)

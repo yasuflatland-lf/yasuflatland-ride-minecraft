@@ -1,6 +1,7 @@
 # 0007. Seats and choosing the driver
 
 - Status: Accepted
+- Superseded by: [0019](0019-passengers-move-up-to-the-driver-seat.md)
 - Date: 2026-10-10
 
 ## Context

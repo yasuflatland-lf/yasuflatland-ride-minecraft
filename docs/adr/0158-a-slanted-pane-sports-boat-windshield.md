@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Extended by: [0161](0161-smooth-sports-boat-hull-planking.md): one-axis flat panels
 - Date: 2026-10-26
 - Extends: [0051](0051-sports-boat.md): windshield construction
 

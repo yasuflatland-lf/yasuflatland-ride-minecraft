@@ -1,6 +1,7 @@
 # 0004. Climb two-block steps by looking ahead in the script
 
 - Status: Accepted
+- Superseded in part by: [0035](0035-jump-one-block-steps-in-the-script.md): leaving one-block steps to the engine
 - Date: 2026-10-10
 
 ## Context

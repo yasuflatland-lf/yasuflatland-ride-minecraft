@@ -1,6 +1,8 @@
 # 0243. Copy the Build Wand box as an engine structure
 
 - Status: Accepted
+- Superseded in part by: [0245](0245-rotate-build-wand-boxes-with-the-engine-structure.md): the line that excludes rotation, flip and stacking, for horizontal quarter turns only
+- Extended by: [0245](0245-rotate-build-wand-boxes-with-the-engine-structure.md)
 - Date: 2026-11-09
 - Supersedes in part: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): Decisions 6 and 7, kept-block exclusions for copy, paste and cut, and optional skip-air paste
 - Supersedes in part: [0202](0202-build-wand-copy-and-continuous-paste.md): Decision 11 excludes block entity contents from the clipboard; Decision 9 keeps ten paste undo entries

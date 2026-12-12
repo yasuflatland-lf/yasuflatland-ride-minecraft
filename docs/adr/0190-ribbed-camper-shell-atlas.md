@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0197](0197-emit-camper-hover-particles-below-the-discs.md): hover glow addendum
+- Superseded in part by: [0199](0199-square-the-camper-front-and-fold-the-grille.md): front geometry
 - Date: 2026-10-30
 - Related: [0067](0067-camper.md)
 - Related: [0076](0076-per-kind-default-paint.md)

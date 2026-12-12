@@ -1,6 +1,7 @@
 # 0037. Use one dye per repaint within a tick
 
 - Status: Accepted
+- Extended by: [0135](0135-repaint-the-tent-with-dyes.md): one dye per repaint within a tick
 - Date: 2026-10-11
 
 ## Context

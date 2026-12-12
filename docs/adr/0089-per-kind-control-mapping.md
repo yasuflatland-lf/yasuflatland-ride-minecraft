@@ -1,6 +1,7 @@
 # 0089. Each kind maps the stick to handbrake and creep
 
 - Status: Accepted
+- Extended by: [0136](0136-bulldozer.md)
 - Date: 2026-10-21
 - Supersedes in part: [0087](0087-sports-boat-spec-table.md): the boat's handbrakeGrip
 - Extends: [0018](0018-sideways-stick-creeps-forward.md)

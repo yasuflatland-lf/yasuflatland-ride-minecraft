@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the owner checks the squared camper front and the folded grille on a client and sees no shimmer or z-fighting (#1077)
+- Superseded in part by: [0226](0226-lean-and-fold-the-camper-front-panels.md): the rolled grille halves, the 175-degree angle seen from the front, the dark-run cap, and the snapshot boundary
 - Date: 2026-11-01
 - Supersedes in part: [0067](0067-camper.md): the camper front geometry
 - Supersedes in part: [0091](0091-alpha-blend-only-the-camper-glass.md): corner glass, now removed

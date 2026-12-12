@@ -1,6 +1,7 @@
 # 0071. Pull the camper's chase camera back
 
 - Status: Accepted
+- Extended by: [0224](0224-third-person-switch-feedback-and-bulldozer-camera.md): bulldozer uses the existing mid preset
 - Date: 2026-10-20
 - Supersedes in part: [0028](0028-third-person-camera-in-flight.md): the one camera preset for every vehicle
 

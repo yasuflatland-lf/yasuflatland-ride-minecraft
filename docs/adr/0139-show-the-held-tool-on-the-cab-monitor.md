@@ -2,6 +2,12 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0171](0171-sports-boat-equipment-and-icebreaker-mode.md): Decision 9, catalog consistency: a group may hold items that are not monitor tools
+- Superseded in part by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the monitor tools equal the whole creative group
+- Extended by: [0171](0171-sports-boat-equipment-and-icebreaker-mode.md): cab monitors
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): cab monitor
+- Extended by: [0181](0181-a-road-paver-on-the-bulldozer.md): the held tool becomes part of one held item value
+- Extended by: [0224](0224-third-person-switch-feedback-and-bulldozer-camera.md): localized confirmation when the cab monitor is out of view
 - Date: 2026-10-24
 - Extends: [0009](0009-vehicle-model-conventions.md)
 - Extends: [0010](0010-testing-strategy.md)

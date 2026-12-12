@@ -2,6 +2,14 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0198](0198-one-build-wand-without-a-bulldozer.md): the bulldozer requirement in Decisions 3 and 4, the two items in Decisions 3, 8, and 13, the third-person build camera in Decision 5, the bulldozer-relative paste offset and moving preview in Decision 7, the hit and use mapping in Decision 8, and the Build Tool form in Decision 11
+- Superseded in part by: [0232](0232-undo-skips-conflicting-cells.md): unconditional restoration of recorded before states in build undo behavior
+- Superseded in part by: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md): Decisions 6 and 7, kept-block exclusions for copy, paste and cut, and optional skip-air paste
+- Extended by: [0180](0180-a-wide-bulldozer-blade.md): the Building Tools group
+- Extended by: [0181](0181-a-road-paver-on-the-bulldozer.md): the shared placement-kept list
+- Extended by: [0183](0183-mark-a-lone-selection-corner.md): the bulldozer build tools and their selection
+- Extended by: [0230](0230-cut-a-selection-with-the-build-wand.md): protected edit jobs and in-memory undo history
+- Extended by: [0249](0249-shared-warp-points-with-a-block-and-a-tool.md): the `yasu_build:` namespace and the Building Tools group
 - Date: 2026-10-29
 - Supersedes in part: [0138](0138-raise-and-lower-the-bulldozer-blade.md): the separate Bulldozer Switches creative group
 - Supersedes in part: [0139](0139-show-the-held-tool-on-the-cab-monitor.md): the monitor tools equal the whole creative group

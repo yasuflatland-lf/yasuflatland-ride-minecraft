@@ -1,6 +1,14 @@
 # 0020. Headlights that light up the road
 
 - Status: Accepted
+- Superseded in part by: [0024](0024-item-use-on-mobile-and-longer-headlights.md): switch cooldown and reach
+- Superseded in part by: [0192](0192-suv-detailed-body.md): lamp geometry, the sole SUV lamp bone, and extraction by colour
+- Extended by: [0115](0115-camper-ceiling-lights.md): the headlight switch and light blocks
+- Extended by: [0136](0136-bulldozer.md)
+- Extended by: [0139](0139-show-the-held-tool-on-the-cab-monitor.md)
+- Extended by: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)
+- Extended by: [0184](0184-light-the-camper-roof-and-tail-lamps.md)
+- Extended by: [0224](0224-third-person-switch-feedback-and-bulldozer-camera.md): action-bar confirmation for chase-camera riders
 - Date: 2026-10-11
 
 ## Context

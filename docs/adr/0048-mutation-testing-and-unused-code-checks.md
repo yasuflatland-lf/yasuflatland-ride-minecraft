@@ -1,6 +1,7 @@
 # 0048. Mutation testing with Stryker, and unused code checks with knip
 
 - Status: Accepted
+- Extended by: [0088](0088-keep-the-in-game-test-fixtures-out-of-mutation.md): the files Stryker does not mutate
 - Date: 2026-10-12
 
 ## Context

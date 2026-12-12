@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the Tent mattress checks T15 to T21 in manual-test.md pass (#521)
+- Extended by: [0209](0209-lay-the-ground-tent-as-a-trapezoid-of-stepped-cells.md): mattress positions in the shortened bedroom
 - Date: 2026-10-23
 - Extends: [0092](0092-a-bed-in-the-parked-camper.md): the 9 px bed block and the shared sleep rule
 - Extends: [0131](0131-pitch-a-tent-in-the-camp.md): the tent's laid cells, its hit rule, and the hitbox that keeps taps inside off the entity

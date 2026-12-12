@@ -1,6 +1,7 @@
 # 0100. Swap the camper stove and sink
 
 - Status: Accepted
+- Superseded in part by: [0107](0107-stand-stove-gear-on-a-burner.md): stove decor standing on the bare plate in the middle of the cooktop
 - Date: 2026-10-21
 - Supersedes in part: [0093](0093-decorate-the-parked-camper.md): the stove and counter cells
 

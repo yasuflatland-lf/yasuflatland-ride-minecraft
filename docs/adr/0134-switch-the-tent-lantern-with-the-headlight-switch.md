@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: the Tent lantern checks T22 to T27 in manual-test.md pass (#522)
+- Extended by: [0138](0138-raise-and-lower-the-bulldozer-blade.md): the single switch router
+- Extended by: [0209](0209-lay-the-ground-tent-as-a-trapezoid-of-stepped-cells.md): lantern position in the shortened front room
 - Date: 2026-10-23
 - Extends: [0024](0024-item-use-on-mobile-and-longer-headlights.md): the switch cooldown
 - Extends: [0115](0115-camper-ceiling-lights.md): ceiling lights switched from inside a room

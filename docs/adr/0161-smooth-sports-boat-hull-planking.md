@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner confirms the hull outline and seams on PC and mobile
+- Superseded in part by: [0172](0172-smooth-sports-boat-headlight-lenses.md): the original plank-mounted lens construction
+- Extended by: [0162](0162-smooth-the-sports-boat-bows-inner-outline.md): plan chains and seams
 - Date: 2026-10-26
 - Extends: [0051](0051-sports-boat.md): hull construction
 - Extends: [0158](0158-a-slanted-pane-sports-boat-windshield.md): one-axis flat panels

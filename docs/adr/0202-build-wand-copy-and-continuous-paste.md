@@ -1,6 +1,9 @@
 # 0202. Build Wand Copy and continuous Paste
 
 - Status: Accepted
+- Superseded in part by: [0203](0203-build-wand-paste-aiming.md): Decision 8 originally specified the paste menu
+- Superseded in part by: [0230](0230-cut-a-selection-with-the-build-wand.md): Decision 11 excludes Cut
+- Superseded in part by: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md): Decision 11 excludes block entity contents from the clipboard; Decision 9 keeps ten paste undo entries
 - Date: 2026-11-01
 - Extends: [0198](0198-one-build-wand-without-a-bulldozer.md): Decision 10: one paste, then done
 - Extends: [0201](0201-build-wand-cylinder-and-cube.md): shared volume and placement registries

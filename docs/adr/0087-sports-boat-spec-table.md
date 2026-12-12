@@ -1,6 +1,7 @@
 # 0087. Keep the sports boat tuning in one spec table
 
 - Status: Accepted
+- Superseded in part by: [0089](0089-per-kind-control-mapping.md): the boat's handbrakeGrip
 - Date: 2026-10-20
 - Supersedes in part: [0055](0055-kind-neutral-vehicle-core.md): the boat keeping its tuning in its profile and drive
 

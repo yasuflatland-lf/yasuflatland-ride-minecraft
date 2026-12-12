@@ -1,6 +1,7 @@
 # 0096. Keep a parked vehicle's dock blocks whole
 
 - Status: Accepted
+- Extended by: [0115](0115-camper-ceiling-lights.md): lost cells are laid again
 - Date: 2026-10-21
 - Extends: [0063](0063-walk-on-a-stopped-sports-boat.md)
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md)

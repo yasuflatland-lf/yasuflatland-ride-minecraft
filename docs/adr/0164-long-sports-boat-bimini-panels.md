@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: owner confirms the canopy profile and seams on PC and mobile
+- Extended by: [0165](0165-cylindrical-sports-boat-tower-speakers.md): tower and canopy layout
 - Date: 2026-10-26
 - Extends: [0051](0051-sports-boat.md): bimini construction
 

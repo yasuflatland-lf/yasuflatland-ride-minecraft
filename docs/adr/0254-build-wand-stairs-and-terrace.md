@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: the stairs and terrace series is finished and its device check passes
+- Superseded in part by: [0262](0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md): Decision 3's gaze goal
 - Date: 2026-11-21
 - Extends: [0198](0198-one-build-wand-without-a-bulldozer.md)
 - Related: [0233](0233-round-shapes-and-terrain-operations.md): terrain operations

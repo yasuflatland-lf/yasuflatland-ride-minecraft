@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Superseded in part by: [0174](0174-show-only-the-icebreaker-switch-in-the-equipment-group.md): Decision 1: the group's items and icon; Decision 2: the box is no longer a creative item
+- Superseded in part by: [0175](0175-keep-the-icebreaker-cut-above-the-hull-floor.md): Decision 7: the three-block downward margin
+- Superseded in part by: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the Sports Boat Equipment group sits directly after the Bulldozer Switches group
 - Date: 2026-10-28
 - Supersedes in part: [0139](0139-show-the-held-tool-on-the-cab-monitor.md): Decision 9, catalog consistency: a group may hold items that are not monitor tools
 - Extends: [0093](0093-decorate-the-parked-camper.md): placement gifts

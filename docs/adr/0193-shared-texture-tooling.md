@@ -2,6 +2,8 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Extended by: [0248](0248-treat-generated-pack-files-as-build-outputs.md): generated asset ownership and command integration
+- Extended by: [0252](0252-budget-client-entity-texture-memory.md): decoded texture memory and content deduplication
 - Date: 2026-10-30
 - Supersedes in part: [0057](0057-skip-model-check-when-inputs-unchanged.md): the model CI path filter that left out tools/gen_model.py and tools/gen_sportsboat.py
 - Supersedes in part: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md): the rationale for copying texture tooling into each generator

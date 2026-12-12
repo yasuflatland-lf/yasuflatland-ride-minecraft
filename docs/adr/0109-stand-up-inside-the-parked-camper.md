@@ -1,6 +1,7 @@
 # 0109. Stand up inside the parked camper
 
 - Status: Accepted
+- Extended by: [0141](0141-put-a-bulldozer-driver-out-beside-the-left-door.md)
 - Date: 2026-10-22
 - Extends: [0063](0063-walk-on-a-stopped-sports-boat.md)
 - Extends: [0068](0068-park-the-camper-with-room-blocks.md)

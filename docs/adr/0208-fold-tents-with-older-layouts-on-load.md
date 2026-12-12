@@ -2,6 +2,9 @@
 
 - Status: Proposed
 - Acceptance condition: the layout-version property tests and the tent_fold_legacy in-game scenario pass (#1225)
+- Extended by: [0209](0209-lay-the-ground-tent-as-a-trapezoid-of-stepped-cells.md): activate legacy folding with layout version 2
+- Extended by: [0210](0210-defer-legacy-tent-folding-in-unloaded-chunks.md): loaded-anchor guard, deferred retries, and shared cell-layer cleanup
+- Extended by: [0211](0211-derive-the-ground-tent-lean-from-the-reference-photos.md): fold version-2 trapezoid tents when loading layout version 3
 - Date: 2026-11-03
 - Extends: [0131](0131-pitch-a-tent-in-the-camp.md): registry layout versions and load-time folding
 - Related: [0012](0012-ddd-layered-architecture.md)

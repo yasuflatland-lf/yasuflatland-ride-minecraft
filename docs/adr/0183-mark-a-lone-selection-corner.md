@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: owner decision pending (see #1193)
+- Extended by: [0198](0198-one-build-wand-without-a-bulldozer.md): the first-point marker
 - Date: 2026-10-29
 - Extends: [0178](0178-bulldozer-build-tools-in-a-separate-namespace.md): the bulldozer build tools and their selection
 

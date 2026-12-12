@@ -1,6 +1,9 @@
 # 0066. Limit vehicles per player and per kind
 
 - Status: Accepted
+- Extended by: [0124](0124-take-back-an-eviction-when-a-slot-frees.md): the fleet limit per owner and kind
+- Extended by: [0125](0125-forget-a-vehicle-removed-from-a-loaded-chunk.md): the per-owner and per-kind fleet limits
+- Extended by: [0136](0136-bulldozer.md)
 - Date: 2026-10-13
 - Supersedes: [0038](0038-keep-at-most-ten-vehicles-in-a-world.md)
 - Supersedes in part: [0051](0051-sports-boat.md): counting boats under the world limit of 10
