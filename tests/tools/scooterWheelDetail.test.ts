@@ -4,139 +4,188 @@ import { startPythonWorker } from "../support/pythonWorker";
 const python = startPythonWorker();
 afterAll(() => python.close());
 const setup = `import math, sys
+from unittest.mock import patch
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
-r=load_tool('scooter_running')
-d=load_tool('scooter_dims')
-t=load_tool('cube_tilt')
-built=r.build()
+r = load_tool('scooter_running')
+t = load_tool('cube_tilt')
 `;
 
-it("raises four bevelled hex nuts over washers around a two-step centre cap", async () => {
+it("exports every running cube once through its bone, material and assembly", async () => {
   await python.run(`${setup}
-for side, axle, scale in (('front', -11.8, 1), ('rear', 11.8, 0.96)):
-    cubes=built['wheel_'+side]
-    faces=[c for c in cubes if c['uv']['east'].region=='running_nut']
-    assert len(faces)==4
-    centres=[(c['origin'][1]+c['size'][1]/2,c['origin'][2]+c['size'][2]/2) for c in faces]
-    angles=sorted(math.atan2(z-axle,y-4.3)%(2*math.pi) for y,z in centres)
-    for a,b in zip(angles,angles[1:]+[angles[0]+2*math.pi]):
-        assert abs(b-a-math.pi/2)<1e-5
-    for y,z in centres:
-        assert 0.75*scale<math.hypot(y-4.3,z-axle)<0.85*scale
-    assert all(abs(math.cos(a))>0.6 and abs(math.sin(a))>0.6 for a in angles)
-    assert r.NUT_DEPTH>=0.3
-    washers=[c for c in cubes if c["uv"]["east"].region=="running_nut_washer"]
-    assert len(washers)==4
-    for nut,washer in zip(faces,washers):
-        assert washer["size"][1]>nut["size"][1]
-        assert nut["origin"][0]<washer["origin"][0]
-    region=r.atlas.REGISTRY._regions['running_nut']
-    opaque=[region.pixel(u,v)[:3] for u in range(region.width) for v in range(region.height) if region.pixel(u,v)[3]]
-    assert set(opaque)=={r.NUT_BORDER_COLOR,r.CAP_COLOR}
-    assert region.pixel(region.width//2,region.height//2)[:3]==r.CAP_COLOR
-    for u in range(region.width):
-        colors=[region.pixel(u,v)[:3] for v in range(region.height) if region.pixel(u,v)[3]]
-        if colors:
-            assert colors[0]==r.NUT_BORDER_COLOR and colors[-1]==r.NUT_BORDER_COLOR
-    assert region.pixel(0,0)[3]==0 and region.pixel(region.width//2,region.height//2)[3]==255
-    caps=[c for c in cubes if c['uv']['east'].region=='running_centre']
-    assert len(caps)==1 and 0.8*scale<max(caps[0]['size'][1:])<0.9*scale
-    bosses=[c for c in cubes if c['uv']['east'].region=='running_centre_boss']
-    assert len(bosses)==1 and max(bosses[0]['size'][1:])>=1.09*scale
-    assert caps[0]['origin'][0]<bosses[0]['origin'][0]
-    small=[c for c in cubes if c['uv']['east'].region=='running_centre_nut']
-    assert len(small)==1 and 0.59*scale<=max(small[0]['size'][1:])<=0.61*scale
-    assert small[0]['origin'][0]<caps[0]['origin'][0]
+seen = set()
+exported = []
+add = r.adapter.add_plates
+def record(area, bone, cubes, material, assembly, prefix):
+    key = bone, material, assembly
+    assert key not in seen
+    seen.add(key)
+    count = add(area, bone, cubes, material, assembly, prefix)
+    exported.extend(area[bone][-count:])
+    return count
+with patch.object(r.adapter, 'add_plates', record):
+    area = r.build()
+assert sorted(map(id, exported)) == sorted(id(c) for cs in area.values() for c in cs)
+assert len(exported) <= r.ALLOCATION == 420
+assert {k:len(v) for k,v in area.assemblies.items()} == r.ASSEMBLIES
+# First area in the base source geometry: 780 cubes per wheel, 132 on steer and 3 on body.
+old = {
+    'wheel_front': ((-1.517166,-.000899,-16.100899),(1.833,8.600899,-7.499101)),
+    'wheel_rear': ((-1.520015,.171727,7.671725),(1.818,8.428273,15.928226)),
+    'steer': ((-2.289,3.65,-14.02),(-.813056,8.6,-9.912)),
+    'body': ((-2.05,5.32,-4.482),(-1.25,6.526,-1.992)),
+}
+assert area.keys() == old.keys()
+r.kit.mirror_to_game([dict(name=n,pivot=[0,0,0],cubes=cs) for n,cs in area.items()])
+for n,cs in area.items():
+    for actual,expected in zip(t.bounds(cs),old[n]):
+        assert max(abs(a-b) for a,b in zip(actual,expected)) <= .5, (n,actual,expected)
 `);
 });
 
-it("keeps a smooth tyre without tread blocks, reaching the rolling radius", async () => {
+it("rolls both tyre crowns on the axle circle and retains the hover locator depth", async () => {
   await python.run(`${setup}
-for side, axle, scale in (('front', -11.8, 1), ('rear', 11.8, 0.96)):
-    assert not [c for c in built['wheel_'+side] if c['uv']['east'].region=='rubber'
-                and c['uv']['east']['uv_size']==[1,1]]
-    for c in [c for c in built['wheel_'+side] if c['uv']['east'].region=='rubber']:
-        for p in t.corners(c):
-            assert abs(p[0])<1.15
-            assert math.hypot(p[1]-4.3,p[2]-axle)<=4.3*scale+1e-6
-assert r.RING_SEGMENTS>=64
-assert max(radius for x,radius in r.TYRE_PROFILE)<=4.3
-assert min(radius for x,radius in r.TYRE_PROFILE)>=3.4
+area = r.build()
+for side,axle,scale,outer in [('front',-11.8,1,-1.833),('rear',11.8,.96,-1.818)]:
+    wheel = area['wheel_'+side]
+    rubber = [c for c in wheel if r.atlas.REGISTRY._regions[c['uv']['south'].region].material == r.M.RUBBER]
+    assert 16 <= len(rubber)/3 <= 24
+    # The opaque outward face of each crown plate spans one chord of the rolling circle.
+    radius = 4.3*scale
+    radii = []
+    bearings = []
+    for cube in rubber:
+        face, = cube['uv'].values()
+        region = r.atlas.REGISTRY._regions[face.region]
+        assert region.pixel(0,0)[3] == 255
+        # The south face is local +z (corners 4..7); only this face carries tyre texels.
+        points = t.corners(cube)[4:]
+        radii.extend(math.hypot(y-4.3,z-axle) for _,y,z in points)
+        if min(x for x,_,_ in points) < 0 < max(x for x,_,_ in points):
+            y = sum(p[1] for p in points)/4-4.3
+            z = sum(p[2] for p in points)/4-axle
+            assert abs(math.hypot(y,z)-radius) < .1
+            bearings.append(math.atan2(y,z) % math.tau)
+    assert abs(max(radii)-radius) <= .1
+    assert 16 <= len(bearings) <= 24
+    bearings.sort()
+    for a,b in zip(bearings,bearings[1:]+[bearings[0]+math.tau]):
+        assert abs(b-a-math.tau/len(bearings)) < .002
+    assert abs(t.bounds(wheel)[0][0]-outer) < 1e-6
+    # Roll about x leaves lateral separation invariant. The exposed cap lies opposite the fork.
+    assert t.bounds(area['steer'])[0][0] > 0
+    cap = [c for c in wheel if r.atlas.REGISTRY._regions[c['uv']['south'].region].material == r.M.CHROME]
+    exposed = [c for c in cap if c["pivot"][0] < 0]
+    assert t.bounds(exposed)[1][0] < 0
+    # Rotation preserves distance to the dropped axle at every angle of the fold.
+    surface = r._surfaces()['wheel_'+side,'running_wheel_'+side,r.M.CHROME]
+    def swept_radius(cube, plate):
+        if plate.tex.w == 1 or plate.tex.h == 1:
+            return max(math.dist(p,(0,4.3,axle)) for p in t.corners(cube))
+        # Rectangular cutout corners have no surface. Bound the entire visible texel by its diagonal.
+        w,h,rgba = plate.tex
+        dx,dy = plate.size[0]/w,plate.size[1]/h
+        origin = (0,4.3,axle)
+        cy,cz = [r.plates.dot(r.plates.sub(plate.center,origin),axis) for axis in plate.basis[:2]]
+        max_radius = max(math.hypot(cy+(u+.5-w/2)*dx,cz+(v+.5-h/2)*dy)
+                         for v in range(h) for u in range(w) if rgba[(w*v+u)*4+3])
+        return math.hypot(abs(plate.center[0])+.008, max_radius+math.hypot(dx,dy)/2)
+    sweep = max(swept_radius(c,p) for c,p in zip(cap,surface.cubes,strict=True))
+    dropped = (0,4.3-r.dims.FOLD_DROP,axle)
+    for fixed in area['steer']:
+        lo,hi = t.bounds([fixed])
+        nearest = [max(a,min(b,v)) for a,b,v in zip(lo,hi,dropped)]
+        assert sweep < math.dist(dropped,nearest)
 `);
 });
 
-it("keeps raised front hardware opposite the fork, spring and link throughout wheel roll", async () => {
+it("draws the lug washers, four nuts and six slotted screws on the exposed disc", async () => {
   await python.run(`${setup}
-raised_regions=('running_nut','running_nut_washer','running_centre','running_centre_nut','running_centre_boss')
-hardware=[c for c in built['wheel_front'] if c['uv']['east'].region in raised_regions]
-assert all(max(p[0] for p in t.corners(c))<=-1.429 for c in hardware)
-hardware += [c for c in built['wheel_front'] if c['uv']['east'].region=='running_dish'
-             or (c['uv']['east'].region=='running_polished' and c['pivot'][0]<0)]
-assert hardware
-fork_low=min(p[0] for c in built['steer'] for p in t.corners(c))
-assert fork_low>0
-dish=[c for c in built['wheel_front'] if c['uv']['east'].region=='running_dish']
-assert dish and all(max(p[0] for p in t.corners(c))<0 for c in dish), 'Raised dish must stay opposite the fixed suspension'
-for step in range(72):
-    matrix=t.cube_matrix([step*5,0,0])
-    for c in hardware:
-        for p in t.corners(c):
-            q=t.apply_matrix(matrix,[p[0],p[1]-4.3,p[2]+11.8])
-            assert q[0]<fork_low, 'Hardware intersects fixed suspension during roll'
+for side,axle,scale in [('front',-11.8,1),('rear',11.8,.96)]:
+    bone = 'wheel_'+side
+    discs = r._surfaces()[bone,'running_'+bone,r.M.WHITEWALL].cubes
+    chrome = r._surfaces()[bone,'running_'+bone,r.M.CHROME].cubes
+    beads = [p for p in chrome if abs(p.center[0]+1.082) < .001]
+    hubs = [p for p in chrome if abs(abs(p.center[0])-1.392) < .001]
+    assert (len(discs),len(beads),len(hubs)) == (8,4,2)
+    for sign in (-1,1):
+        def sample(panels,y,z):
+            for c in panels:
+                if c.center[0]*sign <= 0:
+                    continue
+                p = r.plates.sub((c.center[0],4.3+y*scale,axle+z*scale),c.center)
+                uv = [r.plates.dot(p,c.basis[i])/c.size[i]+.5 for i in (0,1)]
+                if all(-1e-8 <= value <= 1+1e-8 for value in uv):
+                    u,v = [min(c.tex[i]-1,max(0,math.floor(value*c.tex[i]))) for i,value in enumerate(uv)]
+                    start = 4*(v*c.tex.w+u)
+                    if c.tex.rgba[start+3]:
+                        return tuple(c.tex.rgba[start:start+3])
+        for i in range(4):
+            a = math.pi/4 + math.tau*i/4
+            y,z = .82*math.cos(a),.82*math.sin(a)
+            if sign < 0:
+                assert sample(hubs,y,z) == r.NUT_FACE
+                assert sample(hubs,y+.28,z) == r.WASHER
+            else:
+                assert sample(hubs,y,z) == r.CHROME
+        if sign < 0:
+            assert sample(chrome,1.95,0) == r.CHROME
+        else:
+            assert sample(discs,1.95,0) == (183,174,152)
+        assert sample(discs,3.55,3.55) is None
+        assert sample(discs,3.3,0) == (230,228,221)
+        for i in range(6):
+            a = math.tau*i/6
+            y,z = 2.43*math.sin(a),2.43*math.cos(a)
+            assert sample(discs,y,z) == r.SHADOW
+            assert sample(discs,y+.1*math.cos(a),z-.1*math.sin(a)) == r.SCREW
+        for i in range(360):
+            y,z = math.sin(math.radians(i)),math.cos(math.radians(i))
+            assert max(sample(discs,2.96*y,2.96*z)) < 90
+            if sign < 0:
+                assert min(sample(beads,2.82*y,2.82*z)) >= 235
+            else:
+                assert sample(discs,2.82*y,2.82*z) == (219,220,212)
 `);
 });
 
-it("gives the exposed dish a boss, recess and rolled lip beside a wide polished bead", async () => {
+it("bounds the plate density and partitions the fork rivets from shaded ivory", async () => {
   await python.run(`${setup}
-for side, axle, scale in (('front', -11.8, 1), ('rear', 11.8, 0.96)):
-    cubes=built['wheel_'+side]
-    for sign in (-1,):
-        bead=[c for c in cubes if c['uv']['east'].region=='running_polished'
-              and min(math.hypot(p[1]-4.3,p[2]-axle)/scale for p in t.corners(c))>2.6
-              and sign*c['pivot'][0]>0]
-        assert len(bead)>=128
-        assert max(sign*p[0] for c in bead for p in t.corners(c))<1.31
-        angles=sorted(set(round(math.atan2(c['pivot'][2]-axle,c['pivot'][1]-4.3)%(2*math.pi),5) for c in bead))
-        assert max(b-a for a,b in zip(angles,angles[1:]+[angles[0]+2*math.pi]))<0.11
-    dish=[c for c in cubes if c['uv']['east'].region=='running_dish']
-    points=[p for c in dish for p in t.corners(c)]
-    assert min(p[0] for p in points)<-1.38 and max(p[0] for p in points)>-1.19
-    assert len(r.DISH_PROFILE)>=5 and len(r.DISH_LIP_PROFILE)>=3
-    assert r.DISH_LIP_PROFILE[1][0]>r.DISH_PROFILE[1][0]<r.DISH_PROFILE[-1][0]
-    assert r.DISH_PROFILE[0][1]<r.SCREW_CIRCLE-r.SCREW_RADIUS
-    assert r.DISH_LIP_PROFILE[-1][1]>r.SCREW_CIRCLE+r.SCREW_RADIUS
-    assert r.LINE_INNER-r.BEAD_INNER>=0.2
-    assert max(radius for x,radius in r.BEAD_PROFILE)-min(radius for x,radius in r.BEAD_PROFILE)>=0.2
-    radii=[math.hypot(p[1]-4.3,p[2]-axle)/scale for p in points]
-    assert min(radii)<1.4 and max(radii)>2.6
-    cap=[c for c in cubes if c['uv']['east'].region=='running_cap_'+side and c['origin'][0]<0]
-    assert len(cap)==1 and cap[0]['origin'][0]<min(p[0] for p in points)
-    region=r.atlas.REGISTRY._regions['running_cap_'+side]
-    for i in range(72):
-        a=2*math.pi*i/72
-        for radius,opaque in ((0.94,True),(1.06,False)):
-            u=round((1+radius*math.cos(a))*(region.width-1)/2)
-            v=round((1+radius*math.sin(a))*(region.height-1)/2)
-            if 0<=u<region.width and 0<=v<region.height:
-                assert bool(region.pixel(u,v)[3])==opaque
-`);
-});
-
-it("paints six larger dark slotted screws on a distinct rim ring", async () => {
-  await python.run(`${setup}
-for side in ('front','rear'):
-    pixel=r._wheel_pixel(r.CAP_RADIUS[side])
-    def sample(y,z):
-        return pixel(round((y+3.74)/7.48*256-0.5),round((z+3.74)/7.48*256-0.5))[:3]
-    assert 5<=r.SCREW_COUNT<=6 and 0.18<=r.SCREW_RADIUS<=0.2
-    for i in range(r.SCREW_COUNT):
-        a=2*math.pi*i/r.SCREW_COUNT
-        y,z=r.SCREW_CIRCLE*math.cos(a),r.SCREW_CIRCLE*math.sin(a)
-        assert sample(y,z)==r.LINE_COLOR
-        for tangent in (-0.09,0.09):
-            assert sample(y-tangent*math.sin(a),z+tangent*math.cos(a))==r.SCREW_COLOR
-        assert sample(y+0.23*math.cos(a),z+0.23*math.sin(a))!=r.SCREW_COLOR
-    assert sample(r.SCREW_CIRCLE*math.cos(0.3),r.SCREW_CIRCLE*math.sin(0.3))==r.RIM_PAINT_COLOR
+groups = r._surfaces()
+shades = set()
+for (bone,assembly,material),sheet in groups.items():
+    for c in sheet.cubes:
+        if c.tex is None:
+            continue
+        cap = 8 if bone == 'steer' else 4 if material == r.M.RUBBER else 36
+        assert all(c.tex[i] <= c.size[i]*cap for i in (0,1))
+        assert set(c.tex.rgba[3::4]) <= {0,255}
+        if material == r.M.PAINT:
+            for i in range(0,len(c.tex.rgba),4):
+                if c.tex.rgba[i+3]:
+                    shades.add(tuple(c.tex.rgba[i:i+3]))
+assert len(shades) > 8
+for shade in shades:
+    assert all(round(v*r.atlas.PAINT_EDGE_FACTOR) <= s <= v for s,v in zip(shade,r.atlas.PAINT_IVORY))
+paint = {c[:4]:c.tex for c in groups['steer','running_fork',r.M.PAINT].cubes}
+pairs = 0
+for c in groups['steer','running_fork',r.M.CHROME].cubes:
+    if c[:4] in paint:
+        tile = paint[c[:4]]
+        assert tile[:2] == c.tex[:2]
+        for a,b in zip(tile.rgba[3::4],c.tex.rgba[3::4]):
+            assert not (a and b)
+        assert any(c.tex.rgba[3::4])
+        pairs += 1
+assert pairs == 2
+area = r.build()
+for assembly in ('running_pedal','running_fork','running_spring'):
+    hardware = [c for c in area.assemblies[assembly] if len(c['uv']) == 6
+                and r.atlas.REGISTRY._regions[c['uv']['up'].region].material == r.M.CHROME]
+    assert hardware
+    for cube in hardware:
+        for face in cube['uv'].values():
+            assert face.region == 'chrome'
+            assert face['uv_size'][1] >= 8
 `);
 });

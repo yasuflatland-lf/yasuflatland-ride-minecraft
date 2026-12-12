@@ -1,338 +1,346 @@
-"""Scooter running gear: both wheels, the leading-link front suspension."""
+"""Plate-built scooter wheels, leading-link suspension and brake pedal."""
 
 import math
-import sys
-from pathlib import Path
+from collections import defaultdict
+from functools import cache
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 dims = load_tool("scooter_dims")
 kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
+plates = load_tool("plate_kit")
+adapter = load_tool("scooter_plates")
+M = atlas.Material
 
-AREA = "running"
-ALLOCATION: int = 1695
+ALLOCATION: int = 420
 ASSEMBLIES: dict[str, int] = {
-    "running_wheel_front": 777,
-    "running_wheel_rear": 777,
-    "running_spring": 112,
+    "running_wheel_front": 160,
+    "running_wheel_rear": 160,
+    "running_fork": 28,
+    "running_spring": 59,
     "running_pedal": 3,
 }
 
-RING_SEGMENTS = 64
-HUB_SEGMENTS = 40
-CIRCLE_SEGMENTS = 64
-CAP_TEXELS_PER_UNIT = 32
-HARDWARE_TEXELS_PER_UNIT = 64
+TYRE_FACETS = 24
 REAR_WHEEL_SCALE = 0.96
-TYRE_THICKNESS = 0.3
-HUB_THICKNESS = 0.035
-# Revolved tyre profile (x across the tread, radius from the axle); the bead and the inner side are hidden by the rim disc.
-# The smooth crown reaches the 4.3 rolling radius.
-TYRE_PROFILE = ((-1.05, 3.4), (-0.7, 4.3), (0.7, 4.3), (1.05, 3.4))
-DISC_HALF_WIDTH = 1.15
-DISC_HALF_SIZE = 3.74
-# Keep whitewall boundary error below 0.04 model units without adding wheel cubes.
-DISC_TEXELS = 256
-# Photo radii in px of the front wheel: whitewall 2.98..3.71, dark line, bead ring, rim dish, lug circle.
-WALL_OUTER, WALL_INNER = 3.71, 2.98
-LINE_OUTER, LINE_INNER, BEAD_INNER, DISH_OUTER = 3.0, 2.94, 2.72, 2.68
-DISH_RING = 2.12
-SCREW_CIRCLE, SCREW_RADIUS, SCREW_COUNT = 2.43, 0.19, 6
-SCREW_SLOT_HALF_WIDTH = 0.035
-RIM_RING_INNER, RIM_RING_OUTER = 2.24, 2.69
-NUT_COUNT, NUT_CIRCLE, NUT_RADIUS, NUT_DEPTH = 4, 0.82, 0.25, 0.32
-NUT_PHASE = math.pi / 4
-NUT_WASHER_RADIUS, NUT_WASHER_DEPTH = 0.32, 0.065
-NUT_FACE_TAPER = 0.73
-HARDWARE_SEGMENTS = 16
-HARDWARE_SKIN_THICKNESS = 0.012
-CENTRE_RADIUS, CENTRE_DEPTH = 0.30, 0.16
-CENTRE_RING_RADIUS, CENTRE_RING_DEPTH = 0.43, 0.07
-CENTRE_BOSS_RADIUS, CENTRE_BOSS_DEPTH = 0.55, 0.14
-BEAD_PROFILE = ((1.16, 2.72), (1.28, 2.82), (1.16, 2.94))
-DISH_LIP_PROFILE = ((1.16, 2.68), (1.31, 2.66), (1.31, 2.64))
-DISH_PROFILE = ((1.16, 2.21), (1.18, 2.18), (1.18, 1.83), (1.39, 1.63), (1.39, 1.32))
-DISH_STEP_WIDTH, DISH_STEP_HIGHLIGHT = 0.15, 0.04
-FLANGE_RADIUS, FLANGE_HALF_WIDTH = 2.77, 0.045
-HUB_SIDE = 1
-HUB_PLATE_X = 1.4
-HUB_RING_X = (1.26, 1.39)
-HUB_TAPER = 0.81
-CAP_RADIUS = {"front": 1.65, "rear": 1.65}
-CAP_THICKNESS = 0.06
-
-WALL_COLOR = (230, 228, 221)
-WALL_EDGE_COLOR = (199, 198, 191)
-LINE_COLOR = (55, 59, 57)
-BEAD_COLOR = (219, 220, 212)
-DISH_COLOR = (183, 174, 152)
-DISH_EDGE_COLOR = (147, 138, 118)
-DISH_RING_COLOR = (115, 113, 103)
-LUG_COLOR = (102, 106, 101)
-CAP_COLOR = (238, 242, 244)
-CAP_RIM_COLOR = (170, 183, 190)
-NUT_BORDER_COLOR = (87, 96, 98)
-WASHER_COLOR = (109, 118, 120)
-RIM_PAINT_COLOR = (151, 145, 128)
-SCREW_COLOR = (105, 113, 114)
-LINK_SHADE_COLOR = (75, 83, 84)
-
-STEER_LEAN = 0.4
-SUSPENSION_X = 1.22
-LEG_X = (0.98, 1.66)
-LEG_PLATE_X, LEG_PLATE_THICKNESS = 1.32, 0.68
-LEG_AXIS_Z0, LEG_AXIS_Y0 = -13.05, 5.35
-SPRING_Y0, SPRING_Y1 = 4.45, 7.95
-SPRING_TURNS, SPRING_SEGMENTS_PER_TURN = 7, 8
-SPRING_RADIUS, SPRING_WIRE = 0.31, 0.13
-SPRING_TILT_Y, SPRING_TILT_Z = 0.3714, 0.9285
-SPRING_ROD = ((4.3, 8.05), 0.18)
-LINK_X, LINK_THICKNESS = 2.04, 0.2
-LINK_SHADE_X, LINK_SHADE_THICKNESS = 2.155, 0.025
-PIN_SIZE, PIN_X = 0.23, (1.2, 2.22)
-PIN_HEADS = (2.13, 2.25)
-PIN_HEAD_HALF = 0.27
-PINS = ((4.3, -11.8), (5.35, -13.05))
-FORK_TABS = (((1.5, 8.45), (1.75, 8.6), 8.55, 0.12), ((1.18, 7.98), (1.69, 8.13), 8.02, 0.12))
-SEAT_HALF = (0.3, 0.12, 0.4)
-SEAT_YS = (4.38, 8.02)
-
-LEG_OUTLINE_OFFSETS = (0.3, -0.38, -0.34, -0.34)
-LINK_OUTLINE = ((-11.45, 3.65), (-11.04, 3.75), (-10.99, 4.13), (-13.45, 6.03),
-                (-13.85, 6.02), (-14.02, 5.69), (-13.77, 5.32), (-11.82, 3.73))
-LINK_SHADE_OUTLINE = ((-11.35, 3.95), (-11.3, 4.13), (-13.65, 5.84), (-13.74, 5.69))
-
-
-def _axis_z(y):
-    return LEG_AXIS_Z0 + STEER_LEAN * (y - LEG_AXIS_Y0)
-
-
-def _spring_z(y):
-    return dims.FRONT_AXLE_Z + STEER_LEAN * (y - dims.AXLE_Y)
-
-
-def _leg_outline():
-    top_a, top_b, mid, low = LEG_OUTLINE_OFFSETS
-    return [(_axis_z(8.55) + top_a, 8.55), (_axis_z(8.55) + top_b, 8.55), (_axis_z(7.5) + mid, 7.5),
-            (_axis_z(5.2) + low, 5.2), (-13.37, 5.32), (-13.03, 5.03), (-12.67, 5.37),
-            (_axis_z(7.3) + 0.32, 7.3)]
-
-
-def _circle(radius, center=(0, 0)):
-    return [(center[0] + radius * math.cos(2 * math.pi * i / CIRCLE_SEGMENTS),
-             center[1] + radius * math.sin(2 * math.pi * i / CIRCLE_SEGMENTS)) for i in range(CIRCLE_SEGMENTS)]
+WALL_RADIUS = 3.71
+NUT_CENTRES = tuple(
+    (0.82 * math.cos(a), 0.82 * math.sin(a)) for a in (math.pi / 4 + i * math.pi / 2 for i in range(4))
+)
+SCREW_AXES = tuple((math.cos(i * math.tau / 6), math.sin(i * math.tau / 6)) for i in range(6))
+CHROME = (170, 183, 190)
+NUT_FACE = (237, 242, 244)
+WASHER = (113, 125, 130)
+SHADOW = (70, 79, 81)
+SCREW = (101, 110, 115)
+LINK = (
+    (-11.45, 3.65),
+    (-11.04, 3.75),
+    (-10.99, 4.13),
+    (-13.45, 6.03),
+    (-13.85, 6.02),
+    (-14.02, 5.69),
+    (-13.77, 5.32),
+    (-11.82, 3.73),
+)
+LEG = (
+    (-11.47, 8.55),
+    (-12.15, 8.55),
+    (-12.53, 7.5),
+    (-13.45, 5.2),
+    (-13.37, 5.32),
+    (-13.03, 5.03),
+    (-12.67, 5.37),
+    (-11.95, 7.3),
+)
 
 
 def _blend(a, b, t):
     return tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
-def _wheel_pixel(cap_radius):
-    def pixel(u, v):
-        dy = (u + 0.5) / DISC_TEXELS * 2 * DISC_HALF_SIZE - DISC_HALF_SIZE
-        dz = (v + 0.5) / DISC_TEXELS * 2 * DISC_HALF_SIZE - DISC_HALF_SIZE
-        r = math.hypot(dy, dz)
-        angle = math.atan2(dz, dy)
-        if r > WALL_OUTER:
-            return atlas.CLEAR
-        if r > LINE_OUTER:
-            edge = max(0.0, (r - WALL_INNER) / (WALL_OUTER - WALL_INNER) - 0.78) / 0.22
-            return (*_blend(WALL_COLOR, WALL_EDGE_COLOR, min(1.0, edge)), 255)
-        if r > LINE_INNER:
-            return (*LINE_COLOR, 255)
-        if r > BEAD_INNER:
-            return (*BEAD_COLOR, 255)
-        if r > DISH_OUTER:
-            return (*LINE_COLOR, 255)
-        if r > cap_radius:
-            for k in range(SCREW_COUNT):
-                a = 2 * math.pi * k / SCREW_COUNT
-                radial = dy * math.cos(a) + dz * math.sin(a) - SCREW_CIRCLE
-                tangent = -dy * math.sin(a) + dz * math.cos(a)
-                if math.hypot(radial, tangent) < SCREW_RADIUS:
-                    return (*(LINE_COLOR if abs(tangent) < SCREW_SLOT_HALF_WIDTH else SCREW_COLOR), 255)
-            if RIM_RING_INNER < r < RIM_RING_OUTER:
-                return (*RIM_PAINT_COLOR, 255)
-            if abs(r - DISH_RING) < FLANGE_HALF_WIDTH or abs(r - FLANGE_RADIUS) < FLANGE_HALF_WIDTH:
-                return (*DISH_RING_COLOR, 255)
-            if cap_radius < r < cap_radius + DISH_STEP_WIDTH:
-                return (*DISH_RING_COLOR, 255)
-            if cap_radius + DISH_STEP_WIDTH < r < cap_radius + DISH_STEP_WIDTH + DISH_STEP_HIGHLIGHT:
-                return (*BEAD_COLOR, 255)
-            shade = (r - cap_radius) / (DISH_OUTER - cap_radius)
-            shade = shade + 0.15 * math.cos(angle - math.pi * 1.25)
-            return (*_blend(DISH_COLOR, DISH_EDGE_COLOR, max(0.0, min(1.0, shade))), 255)
-        return (*(CAP_COLOR if r < cap_radius * HUB_TAPER else CAP_RIM_COLOR), 255)
-    return pixel
+def _hex(y, z):
+    return max(abs(y), abs(0.5 * y + 0.8660254 * z), abs(0.5 * y - 0.8660254 * z))
 
 
-def _outline_region(name, polygon, material, color, density=dims.OUTLINE_TEXELS_PER_PX):
-    width, height, pixel = atlas.outline_pixel(polygon, density, lambda u, v: color)
-    return atlas.register(name, width, height, material, pixel)
+def _disc_color(y, z, exposed):
+    r = math.hypot(y, z)
+    if r > 3:
+        return _blend((230, 228, 221), (193, 192, 185), max(0, min(1, (r - 3.53) / 0.18)))
+    if r > 2.91:
+        return (55, 59, 57)
+    if r > 2.72:
+        if not exposed:
+            return (219, 220, 212)
+        return _blend((241, 243, 236), (255, 255, 251), (r - 2.72) / 0.19)
+    if r > 2.65:
+        return CHROME if exposed else (55, 59, 57)
+    if r > 2.20:
+        for c, s in SCREW_AXES:
+            radial, tangent = z * c + y * s - 2.43, y * c - z * s
+            if math.hypot(radial, tangent) < 0.19:
+                return SHADOW if abs(tangent) < 0.045 else SCREW
+        return (151, 145, 128)
+    if not exposed:
+        if r > 2.05 or 1.72 < r < 1.8:
+            return (115, 113, 103)
+        if r > 1.8:
+            return (183, 174, 152)
+        if r > 1.58:
+            return (219, 220, 212)
+        return CHROME
+    if r > 1.65:
+        return CHROME
+    for cy, cz in NUT_CENTRES:
+        dy, dz = y - cy, z - cz
+        if _hex(dy, dz) <= 0.16:
+            return NUT_FACE
+        if _hex(dy, dz) <= 0.22:
+            return SHADOW
+        if math.hypot(dy, dz) <= 0.32:
+            return WASHER
+    if r < 0.32:
+        return SHADOW if _hex(y, z) > 0.20 else (102, 106, 101)
+    if r < 0.44:
+        return (143, 157, 164)
+    if r < 0.55:
+        return WASHER
+    return CHROME
 
 
-def register_regions(registry=None):
-    registry = atlas.REGISTRY if registry is None else registry
-    if "running_disc_front" in registry._regions:
-        return
-    for side, cap in CAP_RADIUS.items():
-        atlas.register(f"running_disc_{side}", DISC_TEXELS, DISC_TEXELS, atlas.Material.WHITEWALL,
-                       _wheel_pixel(cap))
-        _outline_region(f"running_cap_{side}", _circle(cap * HUB_TAPER), atlas.Material.CHROME, CAP_RIM_COLOR, CAP_TEXELS_PER_UNIT)
-    hexagon = [(math.cos(i * math.pi / 3), math.sin(i * math.pi / 3)) for i in range(6)]
-    # One cutout face per prism avoids crossed chrome bands from overlapping faces.
-    for name, radius, border, centre, points in (
-            ("running_nut", NUT_RADIUS, NUT_BORDER_COLOR, CAP_COLOR, hexagon),
-            ("running_nut_washer", NUT_WASHER_RADIUS, LINE_COLOR, WASHER_COLOR, _circle(1)),
-            ("running_centre_nut", CENTRE_RADIUS, LINE_COLOR, LUG_COLOR, hexagon),
-            ("running_centre", CENTRE_RING_RADIUS, LINE_COLOR, CAP_RIM_COLOR, _circle(1)),
-            ("running_centre_boss", CENTRE_BOSS_RADIUS, WASHER_COLOR, CAP_RIM_COLOR, _circle(1))):
-        polygon = [(z * radius, y * radius) for z, y in points]
-        def face_color(u, v, r=radius, outer=border, inner=centre, shape=points,
-                       half_y=max(y for z, y in polygon)):
-            width = math.ceil(2 * r * HARDWARE_TEXELS_PER_UNIT)
-            height = math.ceil(2 * half_y * HARDWARE_TEXELS_PER_UNIT)
-            z = -r + (u + 0.5) * 2 * r / width
-            y = half_y - (v + 0.5) * 2 * half_y / height
-            if shape is hexagon:
-                distance = max(abs(y), abs(z * math.sqrt(3) / 2 + y / 2),
-                               abs(z * math.sqrt(3) / 2 - y / 2)) / (r * math.sqrt(3) / 2)
-            else:
-                distance = math.hypot(z, y) / r
-            return inner if distance < NUT_FACE_TAPER else outer
-        width, height, pixel = atlas.outline_pixel(polygon, HARDWARE_TEXELS_PER_UNIT, face_color)
-        atlas.register(name, width, height, atlas.Material.CHROME, pixel)
-    atlas.register("running_polished", 4, 4, atlas.Material.CHROME, lambda u, v: (*BEAD_COLOR, 255))
-    atlas.register("running_dish", 4, 4, atlas.Material.CHROME, lambda u, v: (*CAP_RIM_COLOR, 255))
-    _outline_region("running_leg", _leg_outline(), atlas.Material.PAINT, atlas.PAINT_IVORY)
-    _outline_region("running_link", list(LINK_OUTLINE), atlas.Material.CHROME, dims.LINK_COLOR)
-    _outline_region("running_link_shade", list(LINK_SHADE_OUTLINE), atlas.Material.CHROME, LINK_SHADE_COLOR)
+def _panel(sheet, points, color, density, outward, axis, bleed=0):
+    edges = zip(points, (*points[1:], points[0]))
+    normal = tuple(map(sum, zip(*(plates.cross(a, b) for a, b in edges))))
+    if plates.dot(normal, outward) < 0:
+        points = points[::-1]
+    sheet.flat(points, color, res=density, thick=0.016, axis=axis, bleed=bleed, margin=0)
+    c = sheet.cubes[-1]
+    pixel = c.tex.rgba[:4]
+    if c.tex.rgba == pixel * (c.tex.w * c.tex.h):
+        c = c._replace(tex=plates.Tex(1, 1, pixel))
+    sheet.cubes[-1] = c._replace(center=plates.sub(c.center, plates.mul(c.basis[2], 0.008)))
 
 
-register_regions()
+def _wheel(groups, side, axle, scale, boss_x):
+    bone = "wheel_" + side
+    assembly = "running_" + bone
+    tyre = groups[bone, assembly, M.RUBBER]
+    disc = groups[bone, assembly, M.WHITEWALL]
+    hub = groups[bone, assembly, M.CHROME]
+    half = dims.TYRE_HALF_WIDTH
+
+    def ring(x, r, facets=TYRE_FACETS):
+        return [
+            (
+                x,
+                dims.AXLE_Y + scale * r * math.cos(a * math.tau / facets),
+                axle + scale * r * math.sin(a * math.tau / facets),
+            )
+            for a in range(facets)
+        ]
+
+    def join(sheet, first, second, color):
+        for i in range(len(first)):
+            j = (i + 1) % len(first)
+            points = [first[i], first[j], second[j], second[i]]
+            y, z = first[i][1:]
+            tint = color(y, z) if callable(color) else color
+            _panel(
+                sheet,
+                points,
+                lambda p: tint,
+                3,
+                (0, y - dims.AXLE_Y, z - axle),
+                plates.sub(first[j], first[i]),
+            )
+
+    # The revolving shoulders meet the disc circumference and the tread on shared rings.
+    profile = [
+        ring(x, r)
+        for x, r in (
+            (-half, WALL_RADIUS),
+            (-0.70, dims.TYRE_RADIUS),
+            (0.70, dims.TYRE_RADIUS),
+            (half, WALL_RADIUS),
+        )
+    ]
+    for a, b in zip(profile, profile[1:]):
+        join(tyre, a, b, atlas.RUBBER)
+
+    def face(sheet, x, radius, sign, density, inner=0, facets=TYRE_FACETS, quadrant=None, bead=False):
+        def pixel(point):
+            # Equal front and rear samples must land on the same side of a radial boundary.
+            y = round((point[1] - dims.AXLE_Y) / scale, 9)
+            z = round((point[2] - axle) / scale, 9)
+            r = math.hypot(y, z)
+            if bead and not 2.65 < r <= 2.91:
+                return None
+            if inner <= r:
+                # Average colour within each texel while leaving the silhouette alpha binary.
+                offset = 0.25 / density
+                samples = [_disc_color(y + dy, z + dz, sign < 0)
+                           for dy in (-offset, offset) for dz in (-offset, offset)]
+                return tuple(round(sum(channel) / 4) for channel in zip(*samples))
+            return None
+
+        points = ring(x, radius, facets)
+        if quadrant is not None:
+            start = quadrant * facets // 4
+            points = [(x, dims.AXLE_Y, axle), *(points + points[:1])[start:start + facets // 4 + 1]]
+        # Cover the half-cell rounding at a disc edge where it meets the tilted shoulder.
+        _panel(sheet, points, pixel, density / scale, (sign, 0, 0), (0, 1, 0), bleed=0.055 * scale)
+
+    for sign in (-1, 1):
+        # Quadrants share mirrored tiles. The raised bead uses the disc lattice to
+        # keep its polished edge aligned with the dark line beneath it.
+        for quadrant in range(4):
+            face(disc, sign * half, WALL_RADIUS, sign, 34, inner=1.57, quadrant=quadrant)
+            if sign < 0:
+                face(hub, -half - 0.04, WALL_RADIUS, sign, 34, inner=1.57, quadrant=quadrant, bead=True)
+        if sign < 0:
+            face(hub, -1.18, 2.24, sign, 24, inner=1.56, facets=48)
+        radius = 1.83 if sign < 0 else 1.65
+        x = 1.18 if sign < 0 else half
+        end = 1.63 if sign < 0 else 1.32
+
+        def reflection(y, z):
+            t = 0.5 - 0.5 * (y - dims.AXLE_Y) / (radius * scale)
+            return _blend((149, 163, 170), (202, 214, 221), t) if sign < 0 else (225, 225, 215)
+
+        join(hub, ring(sign * x, radius), ring(sign * 1.40, end), reflection)
+        face(hub, sign * 1.40, end, sign, 32 if sign < 0 else 16, inner=0.50 if sign < 0 else 0)
+
+    # The axle ends fix the hover disc locators through scooter_glow.
+    neck = ring(boss_x + 0.16, 0.43, 12)
+    join(hub, ring(-1.40, 0.55, 12), neck, CHROME)
+    join(hub, neck, ring(boss_x, 0.43, 12), CHROME)
+    face(hub, boss_x, 0.43, -1, 24, facets=12)
 
 
-def _wheel(result, side, axle_z, scale):
-    cy = dims.AXLE_Y
-    name = f"running_wheel_{side}"
-    rings = []
-    for i in range(RING_SEGMENTS + 1):
-        a = 2 * math.pi * i / RING_SEGMENTS
-        rings.append([[x, cy + r * scale * math.cos(a), axle_z + r * scale * math.sin(a)]
-                      for x, r in TYRE_PROFILE])
+def _fork(groups):
+    assembly = "running_fork"
+    chrome = groups["steer", assembly, M.CHROME]
+    paint = groups["steer", assembly, M.PAINT]
+    spring = groups["steer", "running_spring", M.CHROME]
 
-    def inside(k, j):
-        a = 2 * math.pi * (k + 0.5) / RING_SEGMENTS
-        return [0, cy + 2.0 * scale * math.cos(a), axle_z + 2.0 * scale * math.sin(a)]
-    bone = f"wheel_{side}"
-    result.add(bone, kit.skin(rings, TYRE_THICKNESS, atlas.faces("rubber"), inside,
-                              assembly=name, tangent_frame=True))
-    half = DISC_HALF_SIZE * scale
-    result.add(bone, kit.box((-DISC_HALF_WIDTH, cy - half, axle_z - half),
-                             (DISC_HALF_WIDTH, cy + half, axle_z + half),
-                             atlas.plate_faces(f"running_disc_{side}")))
-    cap = CAP_RADIUS[side] * scale
-    for face in (HUB_SIDE, -HUB_SIDE):
-        hub = [[[face * x, cy + radius * math.sin(2 * math.pi * i / HUB_SEGMENTS),
-                 axle_z + radius * math.cos(2 * math.pi * i / HUB_SEGMENTS)] for i in range(HUB_SEGMENTS + 1)]
-               for x, radius in zip(HUB_RING_X, (cap, cap * HUB_TAPER))]
-        result.add(bone, kit.skin(hub, HUB_THICKNESS, atlas.faces("running_polished"), [0, cy, axle_z],
-                                  assembly=name, tangent_frame=face < 0))
-        result.add(bone, kit.profile_plate(_circle(cap * HUB_TAPER, (axle_z, cy)), face * HUB_PLATE_X,
-                                           CAP_THICKNESS, f"running_cap_{side}"))
+    def shell(outline, lo, hi, sheet, surface):
+        rows = [[(x, y, z) for z, y in outline] for x in (lo, hi)]
+        for sign, row in zip((-1, 1), rows):
+            surface(row, sign)
+        for i in range(len(outline)):
+            j = (i + 1) % len(outline)
+            a, b = rows[0][i], rows[0][j]
+            # The (z,y) outlines wind counterclockwise around the outside.
+            outward = (0, -(b[2] - a[2]), b[1] - a[1])
+            _panel(
+                sheet,
+                [a, b, rows[1][j], rows[1][i]],
+                lambda p: atlas.PAINT_IVORY if sheet is paint else dims.LINK_COLOR,
+                6,
+                outward,
+                (1, 0, 0),
+            )
 
-    for face in (-HUB_SIDE,):
-        bead = [[[face * x, cy + radius * scale * math.cos(2 * math.pi * i / RING_SEGMENTS),
-                  axle_z + radius * scale * math.sin(2 * math.pi * i / RING_SEGMENTS)]
-                 for x, radius in BEAD_PROFILE] for i in range(RING_SEGMENTS + 1)]
-        result.add(bone, kit.skin(bead, HUB_THICKNESS, atlas.faces("running_polished"), [0, cy, axle_z],
-                                  assembly=name, tangent_frame=True))
+    def leg(row, sign):
+        def pigment(p):
+            t = min(
+                1,
+                max(
+                    0, (p[1] - 5) / 3.55 * 0.6 + 0.4 * (p[2] + 13.05 - 0.4 * (p[1] - 5.35) + 0.38) / 0.68
+                ),
+            )
+            return tuple(
+                round(v * (atlas.PAINT_EDGE_FACTOR + (1 - atlas.PAINT_EDGE_FACTOR) * t))
+                for v in atlas.PAINT_IVORY
+            )
 
-    # The fixed spring occupies the other face; only the exposed dish gains depth.
-    for face in (-HUB_SIDE,):
-        # Leave the painted screw flange exposed between the rolled lip and inner dish.
-        for profile in (DISH_LIP_PROFILE, DISH_PROFILE):
-            dish = [[[face * x, cy + radius * scale * math.cos(2 * math.pi * i / HUB_SEGMENTS),
-                      axle_z + radius * scale * math.sin(2 * math.pi * i / HUB_SEGMENTS)]
-                     for x, radius in profile] for i in range(HUB_SEGMENTS + 1)]
-            result.add(bone, kit.skin(dish, HUB_THICKNESS, atlas.faces("running_dish"), [0, cy, axle_z],
-                                      assembly=name, tangent_frame=True))
+        def rivet(p):
+            return math.hypot(p[1] - 5.35, p[2] + 13.05) < 0.18
 
-    def raised_face(y, z, radius, depth, region, base, segments):
-        polygon = [(z + radius * scale * math.cos(i * 2 * math.pi / segments),
-                    y + radius * scale * math.sin(i * 2 * math.pi / segments)) for i in range(segments)]
-        rings = [[(x, py, pz) for pz, py in (*polygon, polygon[0])] for x in (base, base - depth * scale)]
-        result.add(bone, kit.skin(rings, HARDWARE_SKIN_THICKNESS, atlas.faces("running_polished"), [0, y, z],
-                                  assembly=name, tangent_frame=True))
-        result.add(bone, kit.profile_plate(polygon, base - depth * scale, HARDWARE_SKIN_THICKNESS, region), name)
+        for sheet, trim in ((paint, False), (chrome, True)):
+            _panel(
+                sheet,
+                row,
+                lambda p: (CHROME if trim else pigment(p)) if rivet(p) == trim else None,
+                7,
+                (sign, 0, 0),
+                (0, 1, 0),
+            )
 
-    base = -HUB_PLATE_X - CAP_THICKNESS / 2
-    raised_face(cy, axle_z, CENTRE_BOSS_RADIUS, CENTRE_BOSS_DEPTH, "running_centre_boss", base, HARDWARE_SEGMENTS)
-    washer_base = base - CENTRE_BOSS_DEPTH * scale - HARDWARE_SKIN_THICKNESS
-    raised_face(cy, axle_z, CENTRE_RING_RADIUS, CENTRE_RING_DEPTH, "running_centre", washer_base, HARDWARE_SEGMENTS)
-    raised_face(cy, axle_z, CENTRE_RADIUS, CENTRE_DEPTH, "running_centre_nut",
-                washer_base - CENTRE_RING_DEPTH * scale - HARDWARE_SKIN_THICKNESS, 6)
-    for i in range(NUT_COUNT):
-        a = 2 * math.pi * i / NUT_COUNT + NUT_PHASE
-        y, z = cy + NUT_CIRCLE * scale * math.cos(a), axle_z + NUT_CIRCLE * scale * math.sin(a)
-        raised_face(y, z, NUT_WASHER_RADIUS, NUT_WASHER_DEPTH, "running_nut_washer", base, HARDWARE_SEGMENTS)
-        raised_face(y, z, NUT_RADIUS, NUT_DEPTH, "running_nut", base - NUT_WASHER_DEPTH * scale - HARDWARE_SKIN_THICKNESS, 6)
+    def link(row, sign):
+        def color(p):
+            z, y = p[2], p[1]
+            return (
+                SHADOW
+                if sign > 0 and 4.02 < y < 5.78 and abs(z + 11.39 + 1.32 * (y - 4.02)) < 0.13
+                else dims.LINK_COLOR
+            )
 
+        _panel(chrome, row, color, 7, (sign, 0, 0), (0, 1, 0))
 
-def _fork(result):
-    chrome = atlas.faces("chrome")
-    leg = _leg_outline()
-    result.add("steer", kit.profile_plate(leg, LEG_PLATE_X, LEG_PLATE_THICKNESS, "running_leg"))
-    result.add("steer", kit.skin([[(x, y, z) for z, y in leg] for x in LEG_X], 0.045, atlas.faces("paint"),
-                                 [LEG_PLATE_X, 6.5, -13.0], closed=True))
-    for lo, hi, y, half in FORK_TABS:
-        result.add("steer", kit.box((lo[0], lo[1], _axis_z(y) - half), (hi[0], hi[1], _axis_z(y) + half), chrome))
-    (rod_lo, rod_hi), rod_size = SPRING_ROD
-    result.add("steer", kit.tube([(SUSPENSION_X, rod_lo, _spring_z(rod_lo)), (SUSPENSION_X, rod_hi, _spring_z(rod_hi))],
-                                 rod_size, chrome))
-    coil = []
-    steps = SPRING_TURNS * SPRING_SEGMENTS_PER_TURN
-    for i in range(steps + 1):
-        u = i / steps
-        a = u * SPRING_TURNS * 2 * math.pi
-        y = SPRING_Y0 + (SPRING_Y1 - SPRING_Y0) * u
-        coil.append((SUSPENSION_X + SPRING_RADIUS * math.cos(a), y - SPRING_RADIUS * SPRING_TILT_Y * math.sin(a),
-                     _spring_z(y) + SPRING_RADIUS * SPRING_TILT_Z * math.sin(a)))
-    # Two crossed square sections, the second rolled 45 degrees about the segment axis, read as a round wire.
-    for roll in (0, 45):
-        result.add("steer", kit.tube(coil, SPRING_WIRE, chrome, assembly="running_spring", roll=roll))
-    for y in SEAT_YS:
-        z = _spring_z(y)
-        result.add("steer", kit.box((SUSPENSION_X - SEAT_HALF[0], y - SEAT_HALF[1], z - SEAT_HALF[2]),
-                                    (SUSPENSION_X + SEAT_HALF[0], y + SEAT_HALF[1], z + SEAT_HALF[2]), chrome))
-    for y, z in PINS:
-        result.add("steer", kit.tube([(PIN_X[0], y, z), (PIN_X[1], y, z)], PIN_SIZE, chrome))
-        result.add("steer", kit.box((PIN_HEADS[0], y - PIN_HEAD_HALF, z - PIN_HEAD_HALF),
-                                    (PIN_HEADS[1], y + PIN_HEAD_HALF, z + PIN_HEAD_HALF), chrome))
-    result.add("steer", kit.profile_plate(list(LINK_OUTLINE), LINK_X, LINK_THICKNESS, "running_link", outer="east"))
-    result.add("steer", kit.profile_plate(list(LINK_SHADE_OUTLINE), LINK_SHADE_X, LINK_SHADE_THICKNESS,
-                                          "running_link_shade", outer="east"))
+    shell(LEG, 0.98, 1.66, paint, leg)
+    shell(LINK, 1.94, 2.14, chrome, link)
+    for y, z in ((4.3, -11.8), (5.35, -13.05)):
+        chrome.bar((1.20, y, z), (2.22, y, z), 0.23, 0.23, CHROME)
+        chrome.box((2.14, y - 0.27, z - 0.27), (2.25, y + 0.27, z + 0.27), CHROME)
+    for x, y, w in ((1.5, 8.45, 0.25), (1.18, 7.98, 0.51)):
+        z = -13.05 + 0.4 * (y + 0.08 - 5.35)
+        chrome.box((x, y, z - 0.12), (x + w, y + 0.15, z + 0.12), CHROME)
+
+    def rod_z(y):
+        return dims.FRONT_AXLE_Z + 0.4 * (y - dims.AXLE_Y)
+
+    # The lower turns clear the hub while the upper seat tucks beneath the fender.
+    def rod_x(y):
+        return 1.22 + 0.34 * (8.05 - y) / 3.75
+
+    spring.bar((rod_x(4.3), 4.3, rod_z(4.3)), (rod_x(8.05), 8.05, rod_z(8.05)), 0.18, 0.18, CHROME)
+    points = []
+    for i in range(57):
+        a = -i * math.tau / 8
+        y = 4.45 + 3.5 * i / 56
+        points.append(
+            (
+                rod_x(y) + 0.31 * math.cos(a),
+                y - 0.31 * 0.3714 * math.sin(a),
+                rod_z(y) + 0.31 * 0.9285 * math.sin(a),
+            )
+        )
+    spring.group("coil")
+    for a, b in zip(points, points[1:]):
+        spring.bar(a, b, 0.13, 0.13, CHROME)
+    spring.group("seat")
+    for y in (4.38, 8.02):
+        z = rod_z(y)
+        spring.box((rod_x(y) - 0.3, y - 0.12, z - 0.4), (rod_x(y) + 0.3, y + 0.12, z + 0.4), CHROME)
 
 
-def _pedal(result):
-    z0, y0 = dims.i2m(465, 415)
+@cache
+def _surfaces():
+    groups = defaultdict(plates.Kit)
+    _wheel(groups, "front", dims.FRONT_AXLE_Z, 1, -1.833)
+    _wheel(groups, "rear", dims.REAR_AXLE_Z, REAR_WHEEL_SCALE, -1.818)
+    _fork(groups)
+    chrome = groups["body", "running_pedal", M.CHROME]
+    rubber = groups["body", "running_pedal", M.RUBBER]
+    z0, y = dims.i2m(465, 415)
     z1, _ = dims.i2m(515, 415)
-    # The pivot starts on the deck; final x mirroring puts it on the rider's right.
-    result.add("body", kit.box((1.4, 5.32, z0 - 0.6), (1.9, y0 + 0.02, z0),
-                               atlas.faces("chrome")), "running_pedal")
-    result.add("body", kit.box((1.3, y0 - 0.15, z1), (2.0, y0 + 0.25, z0),
-                               atlas.faces("chrome")), "running_pedal")
-    result.add("body", kit.box((1.25, y0 + 0.2, z1 + 0.2), (2.05, y0 + 0.45, z1 + 1.4),
-                               atlas.faces("rubber")), "running_pedal")
+    chrome.box((1.4, 5.32, z0 - 0.6), (1.9, y + 0.02, z0), CHROME)
+    chrome.box((1.3, y - 0.15, z1), (2, y + 0.25, z0), CHROME)
+    rubber.box((1.25, y + 0.2, z1 + 0.2), (2.05, y + 0.45, z1 + 1.4), atlas.RUBBER)
+    return groups
 
 
-def build():
-    register_regions()
+def build() -> kit.AreaCubes:
     result = kit.AreaCubes()
-    _wheel(result, "front", dims.FRONT_AXLE_Z, 1.0)
-    _wheel(result, "rear", dims.REAR_AXLE_Z, REAR_WHEEL_SCALE)
-    _fork(result)
-    _pedal(result)
+    for (bone, assembly, material), sheet in _surfaces().items():
+        adapter.add_plates(result, bone, sheet.cubes, material, assembly, assembly)
+        for source, cube in zip(sheet.cubes, result[bone][-len(sheet.cubes) :], strict=True):
+            if source.tex:
+                del cube["uv"]["north"]
+            elif source.group == "coil":
+                cube["uv"] = atlas.faces("chrome", v=3, h=8)
+            elif material is M.CHROME:
+                cube["uv"] = atlas.faces("chrome")
     return result
