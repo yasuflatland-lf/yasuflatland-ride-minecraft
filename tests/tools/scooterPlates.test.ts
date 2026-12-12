@@ -95,6 +95,24 @@ add(kit.cubes, "invalid_alpha")`),
   ).rejects.toThrow(/ValueError: .*invalid_alpha/);
 });
 
+it("forwards the solid rectangle to every face of an untextured box", async () => {
+  const result =
+    await run(`kit.box((0,0,0), (1,1,1), adapter.SHARED_REGION_PLACEHOLDER)
+adapter.add_plates(area, "body", kit.cubes, atlas.Material.CHROME, None, "box",
+                   solid_region="chrome", solid_rect=(2, 3, 4, 5))
+box, = area["body"]
+print(json.dumps(box["uv"]))`);
+  const face = { uv: [2, 3], uv_size: [4, 5] };
+  expect(result).toEqual({
+    north: face,
+    south: face,
+    east: face,
+    west: face,
+    up: face,
+    down: face,
+  });
+});
+
 it("requires an assembly for a compound plate rotation", async () => {
   await expect(
     run(`flat((50,60,70))

@@ -18,6 +18,8 @@ ASSEMBLIES: dict[str, int] = {}
 REAR_ROD_HALF = 0.25
 REAR_SLEEVE_HALF = 0.5
 REAR_STEM_HALF = 0.3
+# The rod top clears the collar bottom by REAR_SLIDE_OVERLAP after the fold drop,
+# so the rod never leaves the collar in flight.
 REAR_SLIDE_OVERLAP = 0.4
 REAR_COLLAR_BOTTOM = 4.6
 
