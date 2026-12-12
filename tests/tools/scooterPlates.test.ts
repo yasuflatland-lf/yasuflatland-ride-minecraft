@@ -61,6 +61,31 @@ print(json.dumps([count, names, all(atlas.is_lit_region(n) for n in names),
   ]);
 });
 
+it("binds every box face to the shared region and registers only the textured plate", async () => {
+  const result =
+    await run(`kit.box((0,0,0), (1,1,1), adapter.SHARED_REGION_PLACEHOLDER)
+flat((20,40,60))
+before = set(atlas.REGISTRY._regions)
+adapter.add_plates(area, "body", kit.cubes, atlas.Material.CHROME, "shell", "mixed",
+                   solid_region="chrome")
+box, plate = area["body"]
+print(json.dumps([sorted(set(atlas.REGISTRY._regions) - before),
+                  {side: face.region for side, face in box["uv"].items()},
+                  {side: face.region for side, face in plate["uv"].items()}]))`);
+  expect(result).toEqual([
+    ["mixed_panel_0"],
+    {
+      north: "chrome",
+      south: "chrome",
+      east: "chrome",
+      west: "chrome",
+      up: "chrome",
+      down: "chrome",
+    },
+    { north: "mixed_panel_0", south: "mixed_panel_0" },
+  ]);
+});
+
 it("rejects a non-binary texel and identifies its region prefix", async () => {
   await expect(
     run(`flat((50,60,70,128))
@@ -142,7 +167,11 @@ def with_plates():
                                       (43, "headlights", atlas.Material.LENS, "lens_head")]:
         adapter.add_plates(glows, bone, [panel(x)], material, "test_shell", prefix)
     return glows
-with patch.object(glow, "build", with_plates), patch.dict(glow.ASSEMBLIES, test_shell=3):
+with (
+    patch.object(glow, "build", with_plates),
+    patch.object(glow, "ALLOCATION", glow.ALLOCATION + 3),
+    patch.dict(glow.ASSEMBLIES, test_shell=3),
+):
     built = generator.build()
 def plates(render_pass):
     found = []

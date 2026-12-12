@@ -42,6 +42,9 @@ let metadata: {
   litSize: number[];
   fixedRegions: Region[];
 };
+const isLitRegion = (name: string) =>
+  metadata.lit.includes(name.replace(/_panel_\d+$/, ""));
+
 const directory = "packs/yasu_ride_rp/textures/entity/yasu_ride/";
 beforeAll(async () => {
   metadata = JSON.parse(
@@ -107,7 +110,7 @@ it("assigns material finishes and lights exactly the opaque lamp texels", () => 
       expect(image.pixels[p + 2]).toBeGreaterThan(220);
   }
   for (const r of metadata.litRegions) {
-    if (!metadata.lit.includes(r.name.split("_panel_")[0] ?? "")) continue;
+    if (!isLitRegion(r.name)) continue;
     const original = metadata.fixedRegions.find(
       (region) => region.name === r.name,
     );
@@ -249,7 +252,7 @@ assert faces[0]["uv_size"] == faces[1]["uv_size"]
 it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
-  expect([fixed.width, fixed.height]).toEqual([1022, 910]);
+  expect([fixed.width, fixed.height]).toEqual([1024, 906]);
   expect(paint.width * paint.height).toBeLessThan(1168 * 1992);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
@@ -288,7 +291,7 @@ it("shares storage only within matching finishes and lit membership", () => {
   const slots = new Map<string, string>();
   for (const region of [...metadata.regions, ...metadata.fixedRegions]) {
     const slot = `${region.material === "paint"},${region.x},${region.y},${region.width},${region.height}`;
-    const key = `${region.material},${metadata.lit.includes(region.name)}`;
+    const key = `${region.material},${isLitRegion(region.name)}`;
     expect(slots.get(slot) ?? key).toBe(key);
     slots.set(slot, key);
   }

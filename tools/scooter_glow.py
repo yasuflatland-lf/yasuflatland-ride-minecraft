@@ -5,26 +5,35 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plate_kit
 from tool_loader import load_tool
 
 dims = load_tool("scooter_dims")
 kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
-tilt = load_tool("cube_tilt")
+plates = load_tool("scooter_plates")
 
-ALLOCATION: int = 35
+ALLOCATION: int = 15
 ASSEMBLIES: dict[str, int] = {}
 
 
-def build():
-    wheels = load_tool("scooter_running").build()
+def build() -> kit.AreaCubes:
     result = kit.AreaCubes()
-    half = dims.TYRE_RADIUS / math.sqrt(2)
+    count = dims.GLOW_PLATES_PER_WHEEL
+    half_angle = math.pi / (2 * count)
+    apothem = dims.TYRE_RADIUS * math.cos(half_angle)
+    half_edge = dims.TYRE_RADIUS * math.sin(half_angle)
     for side, z in (("front", dims.FRONT_AXLE_Z), ("rear", dims.REAR_AXLE_Z)):
-        outer = tilt.bounds(wheels["wheel_" + side])[0][0] - dims.GLOW_GAP
-        for i in range(dims.GLOW_SEGMENTS):
-            cube = kit.box((outer - dims.GLOW_DEPTH, dims.AXLE_Y - half, z - half),
-                           (outer, dims.AXLE_Y + half, z + half), atlas.faces("glow"))
-            cube.update(pivot=[0, dims.AXLE_Y, z], rotation=[i * 90 / dims.GLOW_SEGMENTS, 0, 0])
-            result.add("glow_" + side, cube)
+        disc = plate_kit.Kit()
+        x = dims.HOVER_LOCATOR_X[side]
+        y = dims.AXLE_Y
+        # Each plate joins opposite edges of the same polygon. All contain the
+        # centre, so their union fills the disc without alpha in the emissive pass.
+        for i in range(count):
+            angle = (2 * i + 1) * half_angle
+            c, s = math.cos(angle), math.sin(angle)
+            disc.box((x, y - apothem, z - half_edge),
+                     (x + dims.GLOW_DEPTH, y + apothem, z + half_edge),
+                     atlas.GLOW_RGB, basis=((1, 0, 0), (0, c, s), (0, -s, c)))
+        plates.add_plates(result, "glow_" + side, disc.cubes, atlas.Material.LENS, None, "glow")
     return result
