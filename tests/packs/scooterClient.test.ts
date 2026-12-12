@@ -2,7 +2,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
-import { PAINT_VARIANT } from "../../src/test-pack/scenarios/support/paintContract";
 import { defined } from "../support/defined";
 import {
   type Bone,
@@ -10,6 +9,7 @@ import {
   turn,
   turnedCorners,
 } from "../support/geometry";
+import { paintRenderOf } from "../support/paintRender";
 import { readRgbaPng } from "../support/png";
 import { loadScooterGeo } from "../tools/helpers/scooterGeo";
 
@@ -209,11 +209,7 @@ describe("scooter client references", () => {
       renders[`${renderId}.paint`].arrays.textures["Array.paints"];
     expect(slots).toHaveLength(PAINTS.length);
     for (const paint of PAINTS) {
-      const key = defined(slots[PAINT_VARIANT[paint]], paint).replace(
-        "Texture.",
-        "",
-      );
-      expect(client.textures[key]).toBe(
+      expect(paintRenderOf("scooter").textureOf(paint)).toBe(
         `textures/entity/yasu_ride/scooter_paint${paint === "khaki" || paint === "white" ? "" : `_${paint}`}`,
       );
     }
