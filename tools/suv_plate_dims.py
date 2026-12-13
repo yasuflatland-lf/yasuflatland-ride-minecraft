@@ -19,6 +19,30 @@ WHEEL_FL_CENTRE = WHEEL_CENTRES["wheel_fl"]
 TRACK = 16.9  # wheel centre |x|
 AXLE = 31.55  # wheel centre |z|
 
+# Beam and case outlines from 02_front and 09_rear_3q_right_b, at frozen ground clearance.
+BEAM_HALF = (0.8, 0.72)
+CASE_DROP = (0.42, 0.1)
+CASE_OFFSET = 0.55
+CASE_RADIUS = 2.72
+CASE_HALF_DEPTH = 1.75
+TRACK_BAR = ((-14, 0.6), (13, 2.8))
+TRACK_BAR_OFFSET = 1.2
+ROD_WIDTH = 0.6
+TIE_ROD = ((-14.5, 7.91, -34.65), (14.5, 7.91, -34.65))
+
+# 04_side_left and 12_cu_wheel_front_b locate the collar. The tyre hides the lower mount.
+DAMPER_X = -TRACK + 2.9
+MOUNT_OFFSET = 3.4
+MOUNT_RISE = 0.7
+MOUNT_SIZE = (1.32, 1.28)
+DAMPER_HALF = 0.51
+DAMPER_LEAN = 0.22
+DAMPER_HEIGHTS = (0.55, 13.1)
+# Spring envelope behind the beam in 02_front and 09_rear_3q_right_b.
+SPRING_X = -TRACK + 6.2
+SPRING_HALF = 1.45
+SPRING_HEIGHTS = (0.6, 9)
+
 # Door hinge pivots (front hinge edge) and the other frozen bone pivots.
 DOOR_PIVOTS = {
     "door_fl": (-18, 0, -15.5),
