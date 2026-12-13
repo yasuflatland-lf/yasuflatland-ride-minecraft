@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from plate_kit import Cube, Kit, mirror_x, mul
+from plate_kit import Cube, Kit, Tex, mirror_x, mul
 from plate_passes import Pass
 import area_budget
 
@@ -24,29 +24,31 @@ class Tag(NamedTuple):
     density: float
 
 
+def _reverse_u(tex: Tex | None) -> Tex | None:
+    if tex is None:
+        return None
+    stride = 4 * tex.w
+    return tex._replace(rgba=b"".join(
+        tex.rgba[i:i+4] for row in range(0, len(tex.rgba), stride)
+        for i in range(row + stride - 4, row - 1, -4)))
+
+
 def _forward_depth(cube: Cube) -> Cube:
     # Bedrock decomposes a backward Z axis into two Euler turns. Reverse U
     # along with the basis so every painted texel stays at its source point.
     x, y, z = cube.basis
-    tex = cube.tex
-    if tex:
-        stride = 4 * tex.w
-        tex = tex._replace(rgba=b"".join(
-            tex.rgba[i:i+4] for row in range(0, len(tex.rgba), stride)
-            for i in range(row + stride - 4, row - 1, -4)))
-    return cube._replace(basis=(mul(x, -1), y, mul(z, -1)), tex=tex)
+    return cube._replace(basis=(mul(x, -1), y, mul(z, -1)), tex=_reverse_u(cube.tex))
 
 
 def _mirror(cube: Cube) -> Cube:
     x, y, z = map(mirror_x, cube.basis)
+    center = mirror_x(cube.center)
     # Reverse one local axis to preserve handedness and identical broad-face UVs.
     # Local X keeps forward depth upright and follows the endpoints of X bars.
     # Tilted plates retain their original in-plane axes by reversing depth.
     if (z[:2] == (0, 0) and z[2] > 0) or (cube.tex is None and z[1:] == (0, 0)):
-        basis = (mul(x, -1), y, z)
-    else:
-        basis = (x, y, mul(z, -1))
-    return cube._replace(center=mirror_x(cube.center), basis=basis)
+        return cube._replace(center=center, basis=(mul(x, -1), y, z), tex=_reverse_u(cube.tex))
+    return cube._replace(center=center, basis=(x, y, mul(z, -1)))
 
 
 class SuvKit(Kit):
