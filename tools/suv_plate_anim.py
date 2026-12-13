@@ -27,9 +27,4 @@ def animation(dims=plate, scaled=list):
 
 
 def sync_animation(out, path):
-    doc = animation()
-    # Test and release packs coexist on the dev server. Bedrock resolves
-    # animation identifiers globally, so the probe needs its own namespace.
-    doc["animations"] = {name.replace("yasu_ride.suv.", "yasu_ride_test.suv_plate."): clip
-                         for name, clip in doc["animations"].items()}
-    out.fixture_json(path, doc)
+    out.fixture_json(path, animation())

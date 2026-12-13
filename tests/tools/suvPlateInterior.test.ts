@@ -76,7 +76,7 @@ it("keeps seated heads under the lining and the driver's eye above the dashboard
     interior +
       `
 from suv_plate_dims import roof, ROOF_LINING_DROP, CUSHION_Y
-geometry = json.loads(Path("packs/yasu_ride_test_rp/models/entity/yasu_ride_test/suv_plate.geo.json").read_text())
+geometry = json.loads(Path("packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json").read_text())
 seats = {b["name"]: b["locators"][b["name"]] for b in geometry["minecraft:geometry"][0]["bones"]
          if b["name"].startswith("seat_")}
 assert seats == {"seat_0": [-7.3,12.8,-2.4], "seat_1": [7.3,12.8,-2.4],

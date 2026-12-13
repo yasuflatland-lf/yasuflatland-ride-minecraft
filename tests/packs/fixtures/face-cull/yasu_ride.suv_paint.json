@@ -3,8 +3,8 @@
     "headlights"
   ],
   "textures": [
-    "textures/yasu_ride_test/suv_plate_paint",
-    "textures/yasu_ride_test/suv_plate_khaki"
+    "textures/entity/yasu_ride/suv_paint",
+    "textures/entity/yasu_ride/suv_khaki"
   ],
   "removedFaces": 0,
   "removedCubes": 0

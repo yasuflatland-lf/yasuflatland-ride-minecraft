@@ -9,7 +9,7 @@ import plate_kit as kit
 import plate_passes as passes
 import suv_plate_palette as palette
 from plate_passes import Bone, Pass, Piece
-from suv_plate_dims import ARM_ROOTS, SUB_ARM_ROOTS, FORM_SPAN, HOVER_Y, DISC_Y
+from suv_plate_dims import BANK_PIVOT, ARM_ROOTS, SUB_ARM_ROOTS, FORM_SPAN, HOVER_Y, DISC_Y
 from suv_plate_dims import DOOR_PIVOTS, EXHAUST_PIVOT, SEAT_PIVOTS, WHEEL_CENTRES
 from suv_plate_model import AREAS
 import area_budget
@@ -56,7 +56,7 @@ def _form_bones():
 
 
 BONES = (
-    Bone("root", None, ORIGIN),
+    Bone("root", None, BANK_PIVOT),
     Bone("body", "root", ORIGIN, {"exhaust": kit.mirror_x(EXHAUST_PIVOT)}),
     *(Bone(name, "body", ORIGIN) for name in ("headlights", "tail_lights", "rear_glass", "windows_sealed")),
     *(Bone(name, "root", pivot) for name, pivot in WHEEL_CENTRES.items()),
@@ -139,7 +139,7 @@ def write_textures(outputs, directory, stem, built, paint_roughness):
         outputs, directory, stem, width, height,
         [texture_variants.Variant(f"{stem}_paint", built.paint_pixels, coat),
          texture_variants.Variant(f"{stem}_khaki", built.khaki_pixels, coat)])
-    fixed = texture_variants.Variant(f"{stem}_fixed", built.fixed.pixels, built.fixed_mer)
+    fixed = texture_variants.Variant(stem, built.fixed.pixels, built.fixed_mer)
     texture_variants.write_variants(outputs, directory, fixed.name, *built.fixed.layout.size, [fixed])
     glass = texture_variants.Variant(f"{stem}_glass", built.glass.pixels, texture_variants.UniformMer(GLASS_MER))
     texture_variants.write_variants(outputs, directory, glass.name, *built.glass.layout.size, [glass])
