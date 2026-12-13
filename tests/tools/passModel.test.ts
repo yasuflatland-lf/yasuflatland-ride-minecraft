@@ -1,24 +1,25 @@
-import { execFileSync } from "node:child_process";
-import { expect, it } from "vitest";
+import fc from "fast-check";
+import { afterAll, expect, it } from "vitest";
+import { startPythonWorker } from "../support/pythonWorker";
 
-const preview = (body: string) =>
+const python = startPythonWorker();
+afterAll(() => python.close());
+
+const preview = async (body: string) =>
   JSON.parse(
-    execFileSync(
-      "python3",
-      [
-        "-I",
-        "-c",
-        `
+    await python.run(`
 import json, sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 sys.path.insert(0, 'tools')
 import render_preview as r
 
-def layer(rp, name, shading, z, *pixels):
+def layer(rp, name, shading, z, *pixels, plate=False):
     width = len(pixels)
     cube = {"origin": [0, 0, z], "size": [width, 1, 1],
             "uv": {"north": {"uv": [0, 0], "uv_size": [width, 1]}}}
+    if plate:
+        cube["uv"]["south"] = {"uv": [width, 0], "uv_size": [-width, 1]}
     geo = {"description": {"texture_width": width, "texture_height": 1},
            "bones": [{"name": "body", "cubes": [cube]}]}
     paths = r.PassLayer(f"{name}.geo.json", f"{name}.png", shading)
@@ -26,22 +27,19 @@ def layer(rp, name, shading, z, *pixels):
     r.write_png(rp / paths.texture, width, 1, bytes(channel for pixel in pixels for channel in pixel))
     return paths
 
-def pixel(model):
+def pixel(model, lamps=False):
     def project(quad):
         return [(-x * r.SUPERSAMPLE, y * r.SUPERSAMPLE, 1 / (1 + z)) for x, y, z in quad]
-    opaque, glass = model.collect({"lamps": False, "dusk": False})
+    opaque, glass = model.collect({"lamps": lamps, "dusk": False})
     return list(r.rasterize(opaque, [], project, 1, 1, bloom={}, see_through=glass))
 
 ${body}
-`,
-      ],
-      { encoding: "utf8" },
-    ),
+`),
   );
 
-it("blends a glass cube over an opaque cube and clips glass behind it", () => {
+it("blends a glass cube over an opaque cube and clips glass behind it", async () => {
   expect(
-    preview(`
+    await preview(`
 with TemporaryDirectory() as path:
     rp = Path(path)
     solid = layer(rp, "solid", "opaque", 1, (0, 0, 200, 255))
@@ -60,9 +58,9 @@ with TemporaryDirectory() as path:
   ]);
 });
 
-it("sorts overlapping blend layers by depth and skips zero-alpha texels", () => {
+it("sorts overlapping blend layers by depth and skips zero-alpha texels", async () => {
   expect(
-    preview(`
+    await preview(`
 with TemporaryDirectory() as path:
     rp = Path(path)
     front = layer(rp, "front", "blend", 1, (200, 0, 0, 128))
@@ -78,9 +76,9 @@ with TemporaryDirectory() as path:
   ).toEqual([[80, 40, 40, 255], 0, [1]]);
 });
 
-it("multiplies tinted RGB by the dye and preserves each pass's alpha", () => {
+it("multiplies tinted RGB by the dye and preserves each pass's alpha", async () => {
   expect(
-    preview(`
+    await preview(`
 with TemporaryDirectory() as path:
     rp = Path(path)
     rgb = (128, 64, 240)
@@ -113,9 +111,9 @@ with TemporaryDirectory() as path:
   ]);
 });
 
-it("draws the lit atlas at full color when the lamps are on", () => {
+it("draws the lit atlas at full color when the lamps are on", async () => {
   expect(
-    preview(`
+    await preview(`
 with TemporaryDirectory() as path:
     rp = Path(path)
     lamp = layer(rp, "lamp", "lit", 1, (200, 60, 14, 255), (0, 0, 0, 0))
@@ -126,4 +124,61 @@ with TemporaryDirectory() as path:
     ]))
 `),
   ).toEqual([[], [[[200, 60, 14], "lamp"]]]);
+});
+
+it("shows lit texels over coincident fixed faces only with lamps on", async () => {
+  expect(
+    await preview(`
+with TemporaryDirectory() as path:
+    rp = Path(path)
+    fixed = layer(rp, "fixed", "opaque", 1, (0, 0, 200, 255))
+    lamp = layer(rp, "lamp", "lit", 1, (200, 60, 14, 255))
+    model = r.load_pass_model(rp, [fixed, lamp], None)
+    print(json.dumps([pixel(model), pixel(model, lamps=True)]))
+`),
+  ).toEqual([
+    [0, 0, 160, 255],
+    [200, 60, 14, 255],
+  ]);
+});
+
+const plateStrips = (width: number, offset: number) =>
+  preview(`
+with TemporaryDirectory() as path:
+    pixels = [(0, 0, 0, 0)] * ${width}
+    pixels[${offset}] = (200, 60, 14, 255)
+    rp = Path(path)
+    plate = layer(rp, "plate", "opaque", 0, *pixels, plate=True)
+    model = r.load_pass_model(rp, [plate], None)
+    opaque, _ = model.collect({"lamps": False, "dusk": False})
+    print(json.dumps([[quad[0][2], min(-x for x, _, _ in quad), max(-x for x, _, _ in quad)]
+                      for quad, _, _ in opaque]))
+`);
+
+it("keeps the first opaque texel on the same edge of a four-texel plate", async () => {
+  expect(await plateStrips(4, 0)).toEqual([
+    [0, 0, 1],
+    [1, 0, 1],
+  ]);
+});
+
+it("aligns mirrored south cutouts with north across plate widths and offsets", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.integer({ min: 1, max: 64 }).chain((width) =>
+        fc.record({
+          width: fc.constant(width),
+          offset: fc.integer({ min: 0, max: width - 1 }),
+        }),
+      ),
+      async ({ width, offset }) => {
+        const strips = await plateStrips(width, offset);
+        expect(strips).toHaveLength(2);
+        for (const [, left, right] of strips) {
+          expect(left).toBeCloseTo(offset);
+          expect(right).toBeCloseTo(offset + 1);
+        }
+      },
+    ),
+  );
 });

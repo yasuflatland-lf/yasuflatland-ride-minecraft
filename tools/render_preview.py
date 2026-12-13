@@ -952,14 +952,15 @@ class Model:
         brightness when the pose has its lamps on.
         """
         polygons, glass = [], []
-        for layer, geo, texture in self.layers:
+        # The first polygon wins depth ties, and lit cubes duplicate fixed cubes.
+        for layer, geo, texture in sorted(self.layers, key=lambda part: part.layer.shading != "lit"):
             lit = layer.shading == "lit"
             if lit and not pose["lamps"]:
                 continue
             opaque, translucent = collect_faces(
                 geo, texture, pose, lit={}, texture_mapping=True, cutout_alpha=1,
                 face_cache=face_cache, flight=flight, hidden_bones=hidden_bones,
-                emissive_pass=lit)
+                flip_south_u=True, emissive_pass=lit)
             glass.extend(translucent)
             if layer.shading == "blend":
                 # Even alpha-255 glass texels belong to the sorted blend pass.
