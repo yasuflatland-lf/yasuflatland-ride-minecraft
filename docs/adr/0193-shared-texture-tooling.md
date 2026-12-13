@@ -32,7 +32,7 @@ Generators load shared modules with `tool_loader.load_tool`:
 
 7. `region_atlas` loads the deterministic MaxRects packer in `tools/atlas_pack.py` through `tool_loader` with no reverse dependency. It retains registry validation, sharing, layout construction, rendering and audits. The packer delegates each width to `tools/atlas_pack_width.py`, which uses `tools/atlas_pack_free_space.py` for placement. `search(PackRequest)` returns a frozen `PackResult` with gutter-trimmed dimensions and origins in input order.
 
-   `atlas_pack_free_space` defines tuple-ordered `Size` and `Rect` values and the two scoring rules in `ScoreMode`. `FreeSpace` scores fits, splits intersecting rectangles and prunes contained pieces to retain maximal free rectangles. `attempt` packs one order with one scoring rule.
+   `atlas_pack_free_space` defines tuple-ordered `Size` and `Rect` values and the two scoring rules in `ScoreMode`. `FreeSpace` scores fits and splits intersecting rectangles. It removes duplicates and checks containment separately on each side of the placement. It stores maximal free rectangles in an unordered list and returns them sorted through `rects()`. `attempt` packs one order with one scoring rule.
 
    `atlas_pack_width.search_width` runs a binary search on height for one width. The first successful entry in the ordered plan wins each probe. The smallest `Candidate` wins across successful probes, comparing area, gutter-trimmed width and height, then origins in input order.
 
