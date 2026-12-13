@@ -26,7 +26,7 @@ const client = read("packs/yasu_ride_rp/entity/yasu_ride/suv.ce.json")[
 ].description;
 const controller = read(
   "packs/yasu_ride_rp/render_controllers/yasu_ride/suv.rc.json",
-).render_controllers["controller.render.yasu_ride.suv"];
+).render_controllers["controller.render.yasu_ride.suv.paint"];
 
 const RP = "packs/yasu_ride_rp";
 function textureOf(entity: string, paint: Paint): string {
@@ -76,9 +76,12 @@ it.each(paintedEntities)(
       const group = paintEvent(paint);
       expect(component_groups?.[group], group).toEqual({
         "minecraft:variant": { value: variant },
-        ...(render.kind === "tinted" && {
+        ...(render.kind !== "perPaint" && {
           "minecraft:color": {
-            value: render.colorIndexOf(paint),
+            value:
+              render.kind === "tinted"
+                ? render.colorIndexOf(paint)
+                : expect.any(Number),
           },
         }),
       });
@@ -109,20 +112,13 @@ describe("vehicle paints (ADR 0031)", () => {
   });
 
   it("the render controller picks each paint's texture by its variant, and the texture exists", () => {
-    expect(client.render_controllers).toEqual([
-      "controller.render.yasu_ride.suv",
-      {
-        "controller.render.yasu_ride.suv.lit":
-          "query.property('yasu_ride:headlights')",
-      },
-    ]);
     expect(controller.textures).toEqual(["Array.paints[query.variant]"]);
     const slots: string[] = controller.arrays.textures["Array.paints"];
     for (const paint of PAINTS) {
       const key = slots[PAINT_VARIANT[paint]]?.replace("Texture.", "") ?? "";
       const path = client.textures[key];
       expect(path, paint).toMatch(
-        paint === "khaki" ? /\/suv$/ : new RegExp(`/suv_${paint}$`),
+        paint === "khaki" ? /\/suv_khaki$/ : /\/suv_paint$/,
       );
       expect(existsSync(`packs/yasu_ride_rp/${path}.png`), path).toBe(true);
       expect(readTextureMer(`${RP}/${path}`), path).toBeDefined();

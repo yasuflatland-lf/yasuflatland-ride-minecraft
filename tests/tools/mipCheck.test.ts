@@ -72,30 +72,27 @@ assert m.swatch_mip_error(chain, (4, 0, 5, 5), 1) == 0`);
 // Largest per-channel drift allowed between a flat swatch and its mip texel.
 const MIP_TOLERANCE = 8;
 
-// requiredThrough is the deepest mip level that must be within tolerance (levels 0-2 for both; camper level 3 still blends neighbouring cells).
-it.each([
-  { vehicle: "suv", atlas: "suv_atlas", requiredThrough: 2, failures: [] },
-  {
-    vehicle: "camper",
-    atlas: "camper_kit",
-    requiredThrough: 2,
-    failures: [],
-  },
-])(
-  "checks every $vehicle swatch against the mip tolerance",
-  async ({ vehicle, atlas, requiredThrough, failures }) => {
-    const output = await run(`import json
-rects = m.swatch_rects(load_tool('${atlas}').ATLAS)
-chain = m.mip_chain(*m.read_texture('${vehicle}'), 3)
+it("checks every camper swatch through mip level two", async () => {
+  const errors: number[] = JSON.parse(
+    await run(`import json
+rects=m.swatch_rects(load_tool("camper_kit").ATLAS)
+chain=m.mip_chain(*m.read_texture("camper"),2)
 print(json.dumps([max(m.swatch_mip_error(chain, rect, level) for rect in rects.values())
-                  for level in range(4)]))`);
-    const errors: number[] = JSON.parse(output);
-    const failedLevels = errors.flatMap((error, level) =>
-      level <= requiredThrough && error > MIP_TOLERANCE ? [level] : [],
-    );
-    expect(
-      failedLevels,
-      `Maximum errors by level: ${errors.join(", ")}`,
-    ).toEqual(failures);
-  },
-);
+                  for level in range(3)]))`),
+  );
+  expect(Math.max(...errors)).toBeLessThanOrEqual(MIP_TOLERANCE);
+});
+
+it("keeps the SUV khaki and tinted masks aligned through mip level two", async () => {
+  await run(`
+paint = m.mip_chain(*m.read_texture("suv_paint"),2)
+khaki = m.mip_chain(*m.read_texture("suv_khaki"),2)
+for (a,w,h),(b,x,y) in zip(paint,khaki,strict=True):
+    assert (w,h)==(x,y)
+    assert any(p[3] for p in a)
+    assert all(p[3]==q[3] for p,q in zip(a,b,strict=True))
+    for p,q in zip(a,b,strict=True):
+        if p[3]:
+            assert all(abs(round(c*t/255)-k)<=2 for c,t,k in zip(p,(142,128,88),q))
+`);
+});
