@@ -161,28 +161,7 @@ GROUND_DIMS = Dims(
 )
 
 
-def suv_host() -> RoofTentHost:
-    dims = load_tool("suv_dims")
-    front = dims.HARDTOP_FRONT_Z * dims.SIZE_SCALE
-    rear = dims.HARDTOP_REAR_Z * dims.SIZE_SCALE
-    shell_half_width = 1.968 * 16
-    return RoofTentHost(
-        half_width=dims.CABIN_HALF_WIDTH * dims.SIZE_SCALE,
-        half_depth=(front - rear) / 2,
-        shell_lift=5,
-        roof_height=dims.ROOF_TOP * dims.SIZE_SCALE,
-        # The outer bar sits inward to fit the CAB-based hardtop support (ADR 0217).
-        mount_bar_x=(-26, -7),
-        # Model +x is vehicle left; +z is the rear half.
-        ladder_pivot=(shell_half_width + 0.5, 2, 6),
-        shell_half_width=shell_half_width,
-        # Rotation puts the former 32-pixel width along z, enlarged by 1.2.
-        shell_half_depth=1.2 * 32 / 2,
-        hardtop_center_z=(front + rear) / 2,
-    )
-
-
-SUV_HOST: RoofTentHost = suv_host()
+SUV_HOST: RoofTentHost = load_tool("suv_plate_envelope").envelope().roof_tent
 
 
 def mounted_dims(host: RoofTentHost) -> Dims:
@@ -208,7 +187,7 @@ def mounted_dims(host: RoofTentHost) -> Dims:
         ladder_pivot=host.ladder_pivot,
         # Rail length and tilt retain the outward reach while compensating for the shell lift.
         ladder_first_rung=-39,
-        ladder_rails_z=(1, 12), ladder_lower=(31, -38, 1), ladder_upper_x=42,
+        ladder_rails_z=(1, 12), ladder_lower=(31, -host.roof_height - 0.01, 1), ladder_upper_x=42,
         # Eight blocks enclose the widened shell and outward ladder; five enclose its height.
         visible_bounds_width=8, visible_bounds_height=5,
         visible_bounds_offset=(0, -0.45, 0),

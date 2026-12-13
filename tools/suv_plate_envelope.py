@@ -1,4 +1,4 @@
-"""Measure the staged SUV in final model pixels and return gameplay distances in blocks."""
+"""Measure the assembled SUV in final model pixels and return gameplay distances in blocks."""
 
 from math import ceil, floor, hypot
 from pathlib import Path
