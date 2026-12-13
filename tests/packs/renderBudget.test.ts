@@ -1,8 +1,6 @@
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
-import { geometryLabel, readAttachables } from "../support/attachables";
-
 type Bone = { cubes?: { uv: number[] | Record<string, unknown> }[] };
 type Geometry = { description: { identifier: string }; bones: Bone[] };
 
@@ -28,7 +26,6 @@ it("counts three per-face UVs and six box UV faces across two cubes", () => {
 });
 
 for (const pack of ["packs/yasu_ride_rp", "packs/yasu_ride_test_rp"]) {
-  const attachables = readAttachables(pack);
   for (const path of globSync(`${pack}/**/*.geo.json`)) {
     const file: { "minecraft:geometry": Geometry[] } = JSON.parse(
       readFileSync(path, "utf8"),
@@ -40,7 +37,7 @@ for (const pack of ["packs/yasu_ride_rp", "packs/yasu_ride_test_rp"]) {
         const actual = renderBudget(bones);
         expect(
           existsSync(fixture),
-          `${geometryLabel(attachables, description.identifier)}: commit ${fixture} with ${JSON.stringify(actual)}`,
+          `${description.identifier}: commit ${fixture} with ${JSON.stringify(actual)}`,
         ).toBe(true);
         expect(actual).toEqual(JSON.parse(readFileSync(fixture, "utf8")));
       });
