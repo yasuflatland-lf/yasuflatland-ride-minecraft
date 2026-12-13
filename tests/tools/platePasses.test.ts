@@ -76,3 +76,13 @@ it("rejects two finishes for one fixed RGB", async () => {
 passes.fixed_mer(b'', [(rgb, passes.mer.MER_OFF), (rgb, passes.mer.Mer(0,0,24))])`),
   ).rejects.toThrow(/Conflicting MER.*1, 2, 3/);
 });
+
+it("checks compound rotation counts before a plate is split", async () => {
+  await expect(
+    run(`from cube_tilt import cube_matrix
+basis = tuple(zip(*cube_matrix((15,30,0))))
+cube = Cube("hinge", (0,0,0), (1,1,1), basis, (1,2,3), None)
+passes.check_assemblies([cube], {"hinge": 1})
+passes.check_assemblies([cube], {"hinge": 2})`),
+  ).rejects.toThrow(/assembly 'hinge' does not match/);
+});
