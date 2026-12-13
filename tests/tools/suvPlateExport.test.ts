@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -30,6 +31,101 @@ def built_car():
     return car
 ${script}`),
   );
+
+it("exports the mirrored grille rectangle without an assembly", async () => {
+  expect(
+    await run(`from suv_plate_model import SuvKit
+kit = SuvKit()
+kit.mirrored().flat([(2,0,-5),(6,0,-5),(6,3,-5),(2,3,-5)], lambda p: P.TYRE)
+part = bones(exp.build(kit.cubes, kit.tags, 'geometry.test').fixed)['body'][0]
+print(json.dumps(part.get('rotation', [0,0,0])))`),
+  ).toEqual([0, 0, 0]);
+});
+
+it.each([false, true])(
+  "mirrors grille texels with reversed winding %s",
+  async (reverse) => {
+    expect(
+      await run(`from suv_plate_model import SuvKit
+pts = [(2,0,-5),(6,0,-5),(6,3,-5),(2,3,-5)]
+if ${reverse ? "True" : "False"}:
+    pts.reverse()
+def paint(p):
+    return (int(abs(p[0])*20)%256, 9, 7)
+right, hand = SuvKit(), SuvKit()
+right.mirrored().flat(pts, paint, res=1)
+hand.flat([(-x,y,z) for x,y,z in pts], paint, res=1)
+def fixed(k):
+    return exp.build(k.cubes, k.tags, 'geometry.test').fixed
+actual, expected = fixed(right), fixed(hand)
+assert actual.geometry == expected.geometry
+assert actual.layout.size == expected.layout.size
+assert actual.pixels == expected.pixels
+print(json.dumps(list(right.cubes[0].tex.rgba[:20:4])))`),
+    ).toEqual(reverse ? [46, 63, 80, 96, 113] : [113, 96, 80, 63, 46]);
+  },
+);
+
+it("exports mirrored boxes, bars and both plate windings like hand-built reflections", async () => {
+  const coordinate = fc.integer({ min: -20, max: 20 });
+  const extent = fc.integer({ min: 1, max: 8 });
+  await fc.assert(
+    fc.asyncProperty(
+      extent,
+      coordinate,
+      coordinate,
+      extent,
+      extent,
+      extent,
+      async (x, y, z, w, h, d) => {
+        await run(`from suv_plate_model import SuvKit
+from plate_kit import cross, dot
+from itertools import product
+from math import isclose
+x,y,z,w,h,d = ${[x, y, z, w, h, d]}
+def corners(c, sign):
+    return {tuple(round(scale * (v + sum(s * length * axis[i] / 2
+            for s, length, axis in zip(signs, c.size, c.basis))), 7)
+            for i, (v, scale) in enumerate(zip(c.center, (sign,1,1))))
+            for signs in product((-1,1), repeat=3)}
+def exported(kit):
+    return bones(exp.build(kit.cubes, kit.tags, 'geometry.test').fixed)['body'][0]
+def check(make, shared=False):
+    left, right, hand = SuvKit(), SuvKit(), SuvKit()
+    make(left, 1)
+    make(right.mirrored(), 1)
+    make(hand, -1)
+    actual = exported(right)
+    expected = exported(hand)
+    assert actual == expected, (actual, expected)
+    a,b = left.cubes[0], right.cubes[0]
+    assert corners(a, -1) == corners(b, 1)
+    u,v,n = b.basis
+    assert isclose(dot(cross(u,v),n), 1)
+    if a.tex:
+        assert b.tex == hand.cubes[0].tex
+        assert set(actual['uv']) == {'north', 'south'}
+    if shared:
+        assert a.tex == b.tex
+        pair = exp.build([a,b], left.tags + right.tags, 'geometry.test')
+        first, second = bones(pair.fixed)['body']
+        assert first['uv'] == second['uv']
+check(lambda k,s: k.box((s*x,y,z),(s*(x+w),y+h,z+d),P.TYRE))
+for dx,dy,dz in ((w,0,0),(0,h,0),(0,0,d)):
+    for direction in (1,-1):
+        check(lambda k,s: k.bar((s*x,y,z),(s*(x+direction*dx),y+direction*dy,z+direction*dz),1,2,P.TYRE))
+pts = [(x,y,z),(x+w,y,z),(x+w,y+h,z),(x,y+h,z)]
+for winding in (pts, pts[::-1]):
+    def plate(k,s,paint):
+        k.flat([(s*a,b,c) for a,b,c in winding], paint, res=1)
+    check(lambda k,s: plate(k,s,lambda p: (int(abs(p[0])*10),int(abs(p[1])*10),67)))
+    check(lambda k,s: plate(k,s,lambda p: P.TYRE), shared=True)
+print(json.dumps(True))`);
+      },
+    ),
+    { numRuns: 30 },
+  );
+});
 
 it.each([false, true])(
   "splits a mixed plate between paint and fixed, visible from both sides (mirrored %s)",
