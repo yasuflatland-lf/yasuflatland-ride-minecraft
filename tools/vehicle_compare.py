@@ -237,6 +237,7 @@ TARGETS: dict[str, CompareTarget] = {
         "suv", "gen_suv_plate.py", ("suv", "suv_paint", "suv_lit", "suv_glass"),
         _suv_area_counts, _render_suv, "suv*.png",
         show_pass_totals=True,
+        # The historical revision supplies its own generator and preview loader.
         previous=CompareTarget("suv", "gen_model.py", ("suv",), _legacy_suv_counts, _render_suv, "suv*.png"),
         uses_previous=lambda tree: "suv_paint" not in (tree / RP_PATH / "entity/yasu_ride/suv.ce.json").read_text(),
     ),

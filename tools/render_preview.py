@@ -31,7 +31,7 @@ Each camping gear item in tools/camping_gear.json gets its own 128-pixel square 
 its longer side filling 80 percent of the square, for its row in docs/items/camping-gear.md
 (ADR 0093). The low chair and tent get previews the same way from their entity models (ADR 0122, 0130).
 
-Only the standard library is used, like gen_model.py. The arithmetic avoids math.sin/cos (their
+Only the standard library is used. The arithmetic avoids math.sin/cos (their
 last bit can differ between platforms' libm) so the same model renders to the same pixels on a Mac
 and on the Linux CI runner. --check compares decoded pixels rather than PNG bytes, because zlib
 builds do not all compress identically.
@@ -440,7 +440,7 @@ def _sample_index(position, limit, flipped=False, snap=False):
     return max(0, min(limit - 1, index))
 
 
-# Correct only for single-color faces (as gen_model.py paints them); nonuniform UVs use textured_face.
+# A single sample suffices for uniform faces; nonuniform UVs use textured_face.
 def face_color(texture, face, tex_w, tex_h):
     (u, v), (du, dv) = face["uv"], face["uv_size"]
     x = _sample_index((u + du / 2) * len(texture[0]) / tex_w, len(texture[0]),

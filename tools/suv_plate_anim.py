@@ -1,4 +1,4 @@
-"""Derive the form translations without changing the shared template's timing or rotations."""
+"""Derive the form translations while preserving the animation template's timing and rotations."""
 
 import json
 from pathlib import Path
@@ -6,8 +6,7 @@ from pathlib import Path
 import suv_plate_dims as plate
 
 
-def animation(dims=plate, scaled=list):
-    # Rebuild translations from construction lengths on every run, avoiding cumulative scaling.
+def animation():
     animation = json.loads((Path(__file__).resolve().parent / "templates/suv.anim.json").read_text())
     for name, clip in animation["animations"].items():
         for member, channels in clip.get("bones", {}).items():
@@ -15,8 +14,8 @@ def animation(dims=plate, scaled=list):
                 continue
             side = 1 if member.endswith("l") else -1
             folded = "wheels_" in name
-            offset = scaled([side * (dims.FOLD_OUT if folded else dims.SUB_OUT),
-                             -dims.FOLD_DROP if folded else 0, 0 if folded else dims.SUB_AFT])
+            offset = ([side * plate.FOLD_OUT, -plate.FOLD_DROP, 0] if folded
+                      else [side * plate.SUB_OUT, 0, plate.SUB_AFT])
             position = channels["position"]
             if isinstance(position, list):
                 channels["position"] = offset
