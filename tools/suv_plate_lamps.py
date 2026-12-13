@@ -1,7 +1,7 @@
 from suv_plate_lamp import front, rear
 
 ALLOCATION = 40
-ASSEMBLIES = {"lamps_head": 6, "lamps_fender": 3, "lamps_tail": 17}
+ASSEMBLIES = {"lamps_head": 0, "lamps_fender": 2, "lamps_tail": 14}
 
 
 def build(kit) -> None:
