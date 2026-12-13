@@ -8,7 +8,7 @@ afterAll(() => python.close());
 const setup = `
 import json, sys
 sys.path.insert(0, "tools")
-import scooter_compare as compare
+import vehicle_compare as compare
 `;
 
 it("puts differently sized previews side by side with transparent padding", async () => {
@@ -55,11 +55,11 @@ base, current = json.loads(input())
 def counts(data, area):
     passes = {name: compare.PassCounts(cubes, faces, (width, height))
               for name, (cubes, faces, width, height) in data["passes"].items()}
-    return compare.ScooterCounts({area: data["area"], "shared": data["area"]},
-                                 passes, data["textureBytes"])
+    count = compare.AreaCount(data["area"])
+    return compare.RevisionCounts({area: count, "shared": count}, passes, data["textureBytes"])
 
 print(compare.counts_table(
-    counts(base, "removed"), counts(current, "added"),
+    compare.TARGETS["scooter"], counts(base, "removed"), counts(current, "added"),
 ), end="")
 `,
         JSON.stringify([base, current]),
@@ -150,8 +150,8 @@ def write_png(out, width, height, pixels):
         ({"default": "entity_alphatest", "paint": "entity_alphatest_change_color"}, b"tinted"),
     ):
         entity.write_text(json.dumps({"minecraft:client_entity": {"description": {"materials": materials}}}))
-        with patch.object(compare, "__file__", str(current / "tools/scooter_compare.py")):
-            compare._render(base, root)
+        with patch.object(compare, "__file__", str(current / "tools/vehicle_compare.py")):
+            compare.TARGETS["scooter"].render(base, root)
         assert (root / "checked").read_bytes() == expected
 `);
 });
@@ -181,14 +181,13 @@ with TemporaryDirectory() as directory:
         raise KeyboardInterrupt
 
     with (
-        patch.object(compare, "__file__", str(root / "tools/scooter_compare.py")),
-        patch.object(sys, "argv", ["scooter_compare.py"]),
+        patch.object(compare, "__file__", str(root / "tools/vehicle_compare.py")),
         patch.object(compare.signal, "signal"),
         patch.object(compare.subprocess, "check_output", return_value=str(texture).encode() + bytes(1)),
         patch.object(compare.subprocess, "run", side_effect=run),
     ):
         try:
-            compare.main()
+            compare.main(["scooter"])
         except KeyboardInterrupt:
             pass
         else:

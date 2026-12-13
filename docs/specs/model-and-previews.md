@@ -82,7 +82,9 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
 
 The [vehicle modeling guide](../vehicle-modeling.md) describes the reduction and new-model workflows.
 
-For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out DIR]` from the repository root. It builds the base revision first, then clears the current pack's ignored scooter PNGs and regenerates the current model. If current generation fails, it restores the cleared PNGs. On success, it renders the same five preview views with the base on the left, applying the white dye only for revisions that use the tint material. It writes `counts.md` with source cubes by area, shipped cubes, faces and atlas sizes by pass, and decoded texture bytes. The defaults are `origin/main` and `.cache/scooter-compare`.
+Run `python3 tools/vehicle_compare.py <kind> [--base REF] [--out DIR]` from the repository root to compare a vehicle model with a Git revision. The defaults are `origin/main` and `.cache/<kind>-compare`. The command builds the base first and uses the registered target to measure areas and render matching views with the base on the left.
+
+Use `python3 tools/vehicle_compare.py scooter --base REF` for the scooter. The command clears the current pack's ignored scooter PNGs before regenerating and restores them if current generation fails. It renders the five scooter preview views, applying the white dye only for revisions that use the tint material. It writes `counts.md` with source cube counts by area and their total, shipped cubes, faces and atlas sizes by pass, and decoded texture bytes.
 
 ### Vehicle model texture and material guidelines
 
