@@ -6,14 +6,16 @@ import {
   turn,
   turnedCorners,
 } from "../support/geometry";
-import { dimension } from "../support/suvDimensions";
 
-const bones = JSON.parse(
-  readFileSync(
-    "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
-    "utf8",
-  ),
-)["minecraft:geometry"][0].bones as Bone[];
+const bones = ["", "_paint", "_glass"].flatMap(
+  (suffix): Bone[] =>
+    JSON.parse(
+      readFileSync(
+        `packs/yasu_ride_rp/models/entity/yasu_ride/suv${suffix}.geo.json`,
+        "utf8",
+      ),
+    )["minecraft:geometry"][0].bones,
+);
 type Channels = { rotation?: Triple; position?: Triple; scale?: Triple };
 type Keyframes = {
   rotation: Record<string, Triple>;
@@ -147,7 +149,15 @@ describe("SUV wheel fold clearance", () => {
         if (t === 1) {
           const side = Math.sign(pivot[0]);
           const inner = Math.min(...points.flat().map((p) => p[0] * side));
-          expect(inner).toBeGreaterThan(dimension("OVERFENDER_HALF_WIDTH"));
+          expect(inner).toBeGreaterThan(
+            Math.max(
+              ...body
+                .filter((b) => b.name.startsWith("body/"))
+                .map(({ bounds }) =>
+                  Math.max(Math.abs(bounds.min[0]), Math.abs(bounds.max[0])),
+                ),
+            ),
+          );
         }
       }
     });

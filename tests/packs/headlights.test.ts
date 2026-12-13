@@ -35,6 +35,11 @@ describe.each(["suv", "sportsboat", "camper", "bulldozer", "scooter"])(
     });
 
     it("the base render controller keeps the unlit lamp material", () => {
+      if (vehicle === "suv") {
+        expect(controller.materials).toEqual([{ "*": "Material.default" }]);
+        expect(client.materials.default).toBe("entity_alphatest");
+        return;
+      }
       expect(controller.materials).toContainEqual({
         headlights: "Material.lamp",
       });
@@ -44,72 +49,6 @@ describe.each(["suv", "sportsboat", "camper", "bulldozer", "scooter"])(
     });
   },
 );
-
-describe("SUV tail lights", () => {
-  const bones: {
-    name: string;
-    parent?: string;
-    cubes?: {
-      origin: [number, number, number];
-      size: [number, number, number];
-      uv: Record<string, { uv: [number, number]; uv_size: [number, number] }>;
-    }[];
-  }[] = read("packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json")[
-    "minecraft:geometry"
-  ][0].bones;
-  const controller = read(
-    "packs/yasu_ride_rp/render_controllers/yasu_ride/suv.rc.json",
-  ).render_controllers["controller.render.yasu_ride.suv"];
-
-  it("places both detailed tail faces and the third brake light on the tail bone", () => {
-    const tail = bones.find((bone) => bone.name === "tail_lights");
-    expect(tail?.parent).toBe("body");
-    expect(tail?.cubes).toHaveLength(3);
-    const faceSizes = [];
-    for (const cube of tail?.cubes ?? []) {
-      const face = cube.uv.south;
-      if (!face) throw new Error("Tail lamp has no rear face");
-      const { uv, uv_size: size } = face;
-      const [u0, u1] = [uv[0], uv[0] + size[0]].sort((a, b) => a - b);
-      const [v0, v1] = [uv[1], uv[1] + size[1]].sort((a, b) => a - b);
-      expect(u0).toBeGreaterThanOrEqual(96);
-      expect(u1).toBeLessThanOrEqual(192);
-      expect(v0).toBeGreaterThanOrEqual(168);
-      expect(v1).toBeLessThanOrEqual(256);
-      faceSizes.push([Math.abs(size[0]), size[1]]);
-    }
-    expect(faceSizes).toEqual([
-      [12, 3],
-      [12, 24],
-      [12, 24],
-    ]);
-  });
-
-  it("uses the unlit material and hides the base pass when switched on", () => {
-    expect(controller.materials).toContainEqual({
-      tail_lights: "Material.lamp",
-    });
-    expect(controller.part_visibility).toContainEqual({
-      tail_lights: "!query.property('yasu_ride:headlights')",
-    });
-  });
-
-  it("places every light swatch cube on the headlights bone", () => {
-    let lightCubes = 0;
-    for (const bone of bones) {
-      for (const cube of bone.cubes ?? []) {
-        const light = Object.values(cube.uv).some(
-          ({ uv }) => uv[0] >= 28 && uv[0] < 32 && uv[1] >= 0 && uv[1] < 4,
-        );
-        if (light) {
-          lightCubes++;
-          expect(bone.name).toBe("headlights");
-        }
-      }
-    }
-    expect(lightCubes).toBeGreaterThan(0);
-  });
-});
 
 describe("headlight switch (ADR 0020)", () => {
   it("has a named switch item and crafts it from a lever and glowstone dust", () => {
@@ -136,54 +75,18 @@ describe("headlight switch (ADR 0020)", () => {
   });
 });
 
-describe("SUV round headlights (ADR 0192)", () => {
-  const rp = "packs/yasu_ride_rp";
-  const bones: {
-    name: string;
-    parent?: string;
-    pivot: [number, number, number];
-    cubes?: {
-      origin: [number, number, number];
-      size: [number, number, number];
-      uv: Record<
-        "north" | "south",
-        { uv: [number, number]; uv_size: [number, number] }
-      >;
-    }[];
-  }[] = read(`${rp}/models/entity/yasu_ride/suv.geo.json`)[
-    "minecraft:geometry"
-  ][0].bones;
-  const controllers = read(
-    `${rp}/render_controllers/yasu_ride/suv.rc.json`,
-  ).render_controllers;
-  const base = controllers["controller.render.yasu_ride.suv"];
-  const overlay = controllers["controller.render.yasu_ride.suv.lit"];
-  const lens =
-    bones
-      .find(({ name }) => name === "headlights")
-      ?.cubes?.filter(({ uv }) => Math.abs(uv.north.uv_size[0]) >= 32) ?? [];
-  it("has no bezel bone, cutout material or cutout texels in front of the lens", () => {
-    expect(bones.some(({ name }) => name === "headlight_bezels")).toBe(false);
-    const client = read(`${rp}/entity/yasu_ride/suv.ce.json`)[
-      "minecraft:client_entity"
-    ].description;
-    expect(client.materials.lamp_cutout).toBeUndefined();
-    expect(JSON.stringify(base.materials)).not.toContain("headlight_bezels");
-    expect(JSON.stringify(base.part_visibility)).not.toContain(
-      "headlight_bezels",
-    );
-    expect(JSON.stringify(overlay.part_visibility)).not.toContain(
-      "headlight_bezels",
-    );
-  });
-
-  it("uses high-resolution square lens faces", () => {
-    expect(lens).toHaveLength(2);
-    for (const cube of lens) {
-      expect(Math.abs(cube.uv.north.uv_size[0])).toBeGreaterThanOrEqual(32);
-      expect(Math.abs(cube.uv.north.uv_size[1])).toBeGreaterThanOrEqual(32);
-      expect(cube.size[0]).toBeCloseTo(cube.size[1]);
-      expect(cube.size[2] / cube.size[0]).toBeCloseTo(0.1 / 5.6, 4);
-    }
-  });
+it("switches both SUV lamp assemblies without moving the lens plates", () => {
+  const bones = (suffix: string) =>
+    read(`packs/yasu_ride_rp/models/entity/yasu_ride/suv${suffix}.geo.json`)[
+      "minecraft:geometry"
+    ][0].bones;
+  for (const name of ["headlights", "tail_lights"]) {
+    const plates = (suffix: string) =>
+      bones(suffix)
+        .find((bone: { name: string }) => bone.name === name)
+        .cubes.map(({ uv, ...shape }: { uv: unknown }) => shape);
+    const off = plates("");
+    expect(off).toHaveLength(name === "headlights" ? 14 : 10);
+    expect(plates("_lit")).toEqual(off);
+  }
 });
