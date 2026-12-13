@@ -10,8 +10,8 @@
 
 Add --icons <pack dir> ... to either command to also write or check pack_icon.png in each pack: a
 256-pixel RGB icon of the flying pose with the lamps on, framed on its own, with a cyan glow behind
-each folded wheel over a charcoal and orange background. yasu_ride_test_bp gets it in grayscale, so
-the test pack stands out in the pack list.
+each folded wheel over a charcoal and orange background. Both test packs get it in grayscale, so
+they stand out in the pack list.
 
 Four SUV pictures share one scale, so they line up side by side in the README: front-left on the
 ground and flying with the headlights on at dusk in one frame, side, and rear under water as a
@@ -2078,7 +2078,7 @@ def main():
     for job, rgba in zip(jobs, pixel_sets):
         if job.name == pack_icon:
             for pack in args.icons:
-                pixels = grayscale(rgba) if pack.name == ICON_GRAYSCALE_PACK else rgba
+                pixels = grayscale(rgba) if pack.name in (ICON_GRAYSCALE_PACK, "yasu_ride_test_rp") else rgba
                 targets.append((pack / "pack_icon.png", ICON_SIZE, ICON_SIZE, pixels, True))
         else:
             targets.append((Path(job.name), job.width, job.height, rgba, False))

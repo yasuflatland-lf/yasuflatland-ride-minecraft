@@ -410,6 +410,7 @@
         "packs/yasu_ride_rp",
         "packs/yasu_ride_bp",
         "packs/yasu_ride_test_bp",
+        "packs/yasu_ride_test_rp",
         "--scene",
         "suv"
       ],
@@ -418,7 +419,8 @@
         "docs/images/suv-*.png",
         "packs/yasu_ride_rp/pack_icon.png",
         "packs/yasu_ride_bp/pack_icon.png",
-        "packs/yasu_ride_test_bp/pack_icon.png"
+        "packs/yasu_ride_test_bp/pack_icon.png",
+        "packs/yasu_ride_test_rp/pack_icon.png"
       ],
       "reads": [
         "packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json",
@@ -432,7 +434,8 @@
         "packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_bp/manifest.json",
-        "packs/yasu_ride_test_bp/manifest.json"
+        "packs/yasu_ride_test_bp/manifest.json",
+        "packs/yasu_ride_test_rp/manifest.json"
       ],
       "tracked": true,
       "after": [
@@ -469,6 +472,7 @@
         "packs/yasu_ride_rp",
         "packs/yasu_ride_bp",
         "packs/yasu_ride_test_bp",
+        "packs/yasu_ride_test_rp",
         "--scene",
         "boat"
       ],
@@ -483,7 +487,8 @@
         "packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat_lit.png",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_bp/manifest.json",
-        "packs/yasu_ride_test_bp/manifest.json"
+        "packs/yasu_ride_test_bp/manifest.json",
+        "packs/yasu_ride_test_rp/manifest.json"
       ],
       "tracked": true,
       "after": [
@@ -520,6 +525,7 @@
         "packs/yasu_ride_rp",
         "packs/yasu_ride_bp",
         "packs/yasu_ride_test_bp",
+        "packs/yasu_ride_test_rp",
         "--scene",
         "camper"
       ],
@@ -530,7 +536,8 @@
         "packs/yasu_ride_rp/textures/entity/yasu_ride/camper.png",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_bp/manifest.json",
-        "packs/yasu_ride_test_bp/manifest.json"
+        "packs/yasu_ride_test_bp/manifest.json",
+        "packs/yasu_ride_test_rp/manifest.json"
       ],
       "tracked": true,
       "after": [
@@ -567,6 +574,7 @@
         "packs/yasu_ride_rp",
         "packs/yasu_ride_bp",
         "packs/yasu_ride_test_bp",
+        "packs/yasu_ride_test_rp",
         "--scene",
         "bulldozer"
       ],
@@ -577,7 +585,8 @@
         "packs/yasu_ride_rp/textures/entity/yasu_ride/bulldozer.png",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_bp/manifest.json",
-        "packs/yasu_ride_test_bp/manifest.json"
+        "packs/yasu_ride_test_bp/manifest.json",
+        "packs/yasu_ride_test_rp/manifest.json"
       ],
       "tracked": true,
       "after": [
@@ -614,6 +623,7 @@
         "packs/yasu_ride_rp",
         "packs/yasu_ride_bp",
         "packs/yasu_ride_test_bp",
+        "packs/yasu_ride_test_rp",
         "--scene",
         "scooter"
       ],
@@ -628,6 +638,7 @@
         "packs/yasu_ride_rp/textures/entity/yasu_ride/scooter_fixed.png",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/scooter_lit.png",
         "packs/yasu_ride_test_bp/manifest.json",
+        "packs/yasu_ride_test_rp/manifest.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/scooter_paint.geo.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/scooter_paint.png"
       ],
@@ -666,6 +677,7 @@
         "packs/yasu_ride_rp",
         "packs/yasu_ride_bp",
         "packs/yasu_ride_test_bp",
+        "packs/yasu_ride_test_rp",
         "--scene",
         "gear"
       ],
@@ -766,7 +778,8 @@
         "packs/yasu_ride_rp/animations/yasu_ride/toilet.anim.json",
         "packs/yasu_ride_rp/manifest.json",
         "packs/yasu_ride_bp/manifest.json",
-        "packs/yasu_ride_test_bp/manifest.json"
+        "packs/yasu_ride_test_bp/manifest.json",
+        "packs/yasu_ride_test_rp/manifest.json"
       ],
       "tracked": true,
       "after": [
