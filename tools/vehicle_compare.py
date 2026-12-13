@@ -231,6 +231,10 @@ def _suv_pose(model, pose, flight, turns):
                 bone = {**bone, "pivot": moved(bone["pivot"]), "rotation": preview.game_turn(rotation),
                         "cubes": cubes}
             bones.append(bone)
+        if pose["lamps"] and part.layer.shading == "lit":
+            # The probe's entity_emissive alpha marks glow, so even alpha-zero RGB is visible.
+            texture = [[(*pixel[:3], 255) for pixel in row] for row in part.texture]
+            part = part._replace(texture=texture)
         layers.append(part._replace(geometry={**part.geometry, "bones": bones}))
     return preview.Model(tuple(layers)).collect(pose, flight=flight)
 

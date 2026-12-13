@@ -152,13 +152,12 @@ describe("SUV plate probe", () => {
       textures: ["Texture.glass"],
       materials: [{ "*": "Material.glass" }],
     });
-    const hidden = {
-      headlights: "!query.property('yasu_ride_test:headlights')",
-    };
-    expect(controllers[RENDER]?.part_visibility).toContainEqual(hidden);
-    expect(controllers[`${RENDER}.paint`]?.part_visibility).toContainEqual(
-      hidden,
-    );
+    for (const bone of ["headlights", "tail_lights"]) {
+      const hidden = { [bone]: "!query.property('yasu_ride_test:headlights')" };
+      for (const pass of [RENDER, `${RENDER}.paint`]) {
+        expect(controllers[pass]?.part_visibility).toContainEqual(hidden);
+      }
+    }
     expect(controllers[`${RENDER}.lit`]).toEqual({
       geometry: "Geometry.lit",
       materials: [{ "*": "Material.lamp_lit" }],
@@ -166,6 +165,7 @@ describe("SUV plate probe", () => {
       part_visibility: [
         { "*": false },
         { headlights: "query.property('yasu_ride_test:headlights')" },
+        { tail_lights: "query.property('yasu_ride_test:headlights')" },
       ],
     });
   });
