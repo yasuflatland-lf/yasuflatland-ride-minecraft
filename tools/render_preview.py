@@ -60,6 +60,14 @@ face_sides = load_tool("face_sides")
 dye_palette = load_tool("dye_palette")
 
 
+class LampOverlay(NamedTuple):
+    """Full-bright RGB from a pass that duplicates a fixed surface."""
+
+    red: int
+    green: int
+    blue: int
+
+
 class PassLayer(NamedTuple):
     """Pack-relative geometry and texture paths with their preview material."""
 
@@ -831,6 +839,10 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
     desc = geo["description"]
     tint = NIGHT_TINT if pose["dusk"] else (1.0, 1.0, 1.0)
     polygons, glass = [], []
+    # entity_emissive uses alpha zero for light (ADR 0147). Plain RGBA overlays
+    # have only transparent black padding and use the ordinary cutout convention.
+    masked = emissive_pass and any(a == 0 and (r or g or b)
+                                   for row in texture for r, g, b, a in row)
     opacity = {}
     turns = bone_motions(geo["bones"], flight)
     for bone in geo["bones"]:
@@ -912,10 +924,12 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                         framed.extend(patch for patch, pixel in patches if pixel[3] == 255)
                 for patch, texel in patches:
                     r, g, b, a = texel[:4]
-                    if cutout_alpha is not None and a < cutout_alpha:
-                        continue
                     if emissive_pass:
-                        polygons.append((patch, (r, g, b), "lamp"))
+                        emits = a == 0 and any((r, g, b)) if masked else a > 0
+                        if emits:
+                            polygons.append((patch, LampOverlay(r, g, b), "lamp"))
+                        continue
+                    if cutout_alpha is not None and a < cutout_alpha:
                         continue
                     if pose["lamps"] and texel_lit and texel[7] == 0:
                         polygons.append((patch, texel_glow(texel), "lamp"))
@@ -952,14 +966,15 @@ class Model:
         brightness when the pose has its lamps on.
         """
         polygons, glass = [], []
-        for layer, geo, texture in self.layers:
+        # Compare overlays against the completed opaque depth buffer.
+        for layer, geo, texture in sorted(self.layers, key=lambda part: part.layer.shading == "lit"):
             lit = layer.shading == "lit"
             if lit and not pose["lamps"]:
                 continue
             opaque, translucent = collect_faces(
-                geo, texture, pose, lit={}, texture_mapping=True, cutout_alpha=1,
+                geo, texture, pose, lit={}, texture_mapping=True, cutout_alpha=None if lit else 1,
                 face_cache=face_cache, flight=flight, hidden_bones=hidden_bones,
-                emissive_pass=lit)
+                flip_south_u=True, emissive_pass=lit)
             glass.extend(translucent)
             if layer.shading == "blend":
                 # Even alpha-255 glass texels belong to the sorted blend pass.
@@ -1201,9 +1216,13 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
 
     for quad, rgb, _ in visible_patches():
 
+        # Separately merged texel patches interpolate the same plane with
+        # slightly different rounding. Keep the true depth for bloom and glass.
+        overlay = isinstance(rgb, LampOverlay)
+
         def paint(px, py, q, rgb=rgb):
             i = py * w + px
-            if q > depth[i]:
+            if q > depth[i] or (overlay and math.isclose(q, depth[i], rel_tol=1e-10)):
                 depth[i] = q
                 color[i] = rgb
 
