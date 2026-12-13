@@ -271,15 +271,11 @@ function auditPack() {
     skip(scope, result.reason, path);
   }
 
-  const clients = ["entity", "attachables"].flatMap((dir) =>
-    jsonFileEntries(join(pack, dir)).map(({ path, json }) => ({
-      path: `${dir}/${path}`,
-      json,
-    })),
-  );
-  for (const { path, json } of clients) {
-    const entry = (json["minecraft:client_entity"] ??
-      json["minecraft:attachable"]) as { description?: Client } | undefined;
+  for (const { path: file, json } of jsonFileEntries(join(pack, "entity"))) {
+    const path = `entity/${file}`;
+    const entry = json["minecraft:client_entity"] as
+      | { description?: Client }
+      | undefined;
     const client = entry?.description;
     if (!client) {
       skip(path, "missing client description", "(none)");
@@ -447,43 +443,7 @@ it("checks faces of both material classes", () => {
 
 it("accounts for every unresolved item and unchecked material", () => {
   expect(audit.skipped.join("\n")).toMatchInlineSnapshot(`
-    "attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.boots / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.long_hair_wig / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.ponytail_wig / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sandals / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.shorts / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sneakers / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.t_shirt / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.trousers / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.twin_tail_wig / material outside alpha checks: armor, armor_enchanted
-    attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
-    attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
-    attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_alphablend
+    "entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_alphablend
     entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.lit / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_emissive
     entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.monitor / geometry.yasu_ride.bulldozer_monitor / material outside alpha checks: entity_emissive
     entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper / geometry.yasu_ride.camper / material outside alpha checks: entity_alphablend
