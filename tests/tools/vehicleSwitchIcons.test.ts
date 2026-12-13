@@ -1,20 +1,25 @@
-import { execFileSync } from "node:child_process";
 import { expect, it } from "vitest";
+import { readRgbaPng } from "../support/png";
 
 type Pixel = [number, number, number, number];
 
-const pixels = (name: string): Pixel[][] =>
-  JSON.parse(
-    execFileSync(
-      "python3",
-      [
-        "-I",
-        "-c",
-        `import json, sys; sys.path.insert(0, 'tools'); import suv_export as s; print(json.dumps([[s.${name}(x, y) for x in range(16)] for y in range(16)]))`,
-      ],
-      { encoding: "utf8" },
-    ),
+function iconGrid(name: string): Pixel[][] {
+  const { width, height, pixels } = readRgbaPng(
+    `packs/yasu_ride_rp/textures/items/yasu_ride/${name}.png`,
   );
+  expect([width, height]).toEqual([16, 16]);
+  return Array.from({ length: height }, (_, y) =>
+    Array.from({ length: width }, (_, x) => {
+      const offset = (y * width + x) * 4;
+      return [
+        pixels.readUInt8(offset),
+        pixels.readUInt8(offset + 1),
+        pixels.readUInt8(offset + 2),
+        pixels.readUInt8(offset + 3),
+      ];
+    }),
+  );
+}
 
 const box = (grid: Pixel[][], keep: (p: Pixel) => boolean) => {
   const xs: number[] = [];
@@ -38,7 +43,7 @@ const box = (grid: Pixel[][], keep: (p: Pixel) => boolean) => {
 };
 
 it("draws the headlight switch symbol at about 0.85 scale, centered on an opaque black tile", () => {
-  const grid = pixels("switch_icon");
+  const grid = iconGrid("headlight_switch");
   expect(grid.flat().every((p) => p[3] === 255)).toBe(true);
   const symbol = box(grid, (p) => p[0] + p[1] + p[2] > 0);
   expect(symbol.width).toBeGreaterThanOrEqual(13);
@@ -51,7 +56,7 @@ it("draws the headlight switch symbol at about 0.85 scale, centered on an opaque
 it("centers the booster rocket body, flame excluded, on the tile", () => {
   const flame = new Set(["255,248,215", "255,214,55", "255,130,30"]);
   const rocket = box(
-    pixels("booster_icon"),
+    iconGrid("booster"),
     (p) => p[3] > 0 && !flame.has(p.slice(0, 3).join(",")),
   );
   expect(Math.abs(rocket.cx - 8)).toBeLessThanOrEqual(0.5);
