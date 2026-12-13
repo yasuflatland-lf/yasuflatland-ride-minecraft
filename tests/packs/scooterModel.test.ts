@@ -166,7 +166,7 @@ describe("scooter generated foundation", () => {
       (a, b) => a + b,
       0,
     );
-    expect(budget).toBe(2530);
+    expect(budget).toBe(2316);
     expect(cubes.length).toBeLessThanOrEqual(budget);
     expect(budget).toBeLessThanOrEqual(metadata.ceiling);
   });
@@ -392,37 +392,34 @@ for strut in d.STRUT_BONES.values():
     );
   });
 
-  it("keeps head paint cutouts attached to their panels after the final mirror", async () => {
-    const checked = Number(
-      await python.run(`${setup}
-h=load_tool('scooter_head')
-a=load_tool('scooter_atlas')
-registry=a.RegionRegistry()
-h.register_regions(registry)
-registered=registry.regions()
-h.register_regions(registry)
-assert registry.regions()==registered
-built=h.build()
-assert built==h.build()
-panels=[c for c in built['steer'] if c['uv']['south'].region=='head_panels']
-k.mirror_to_game([dict(name='steer',pivot=[0,0,0],cubes=panels)])
-region=next(r for r in registered if r.name=='head_panels')
-tile=d.HEAD_PANEL_TEXELS
-checked=0
-# Mirrored panels share one stored tile, so compare against each panel's own unshared texels.
-for panel,cube in zip(h._paint_panels(),panels,strict=True):
-    u,v=cube['uv']['south']['uv']
-    du,dv=cube['uv']['south']['uv_size']
-    for x in range(tile):
-        for y in range(tile):
-            actual=region.pixel(int(u+(x+.5)*du/tile),int(v+(y+.5)*dv/tile))
-            expected=h._panel_texel(panel,x,y)
-            assert actual==expected, (index,x,y,actual,expected)
-            checked+=1
-print(checked)
-`),
-    );
-    expect(checked).toBeGreaterThan(0);
+  it("keeps head paint cutouts attached to their plates after the final mirror", async () => {
+    await python.run(`${setup}
+head = load_tool("scooter_head")
+atlas = load_tool("scooter_atlas")
+area = head.build()
+regions = {r.name: r for r in atlas.REGISTRY.regions()}
+assert area == head.build()
+assert regions == {r.name: r for r in atlas.REGISTRY.regions()}
+k.mirror_to_game([dict(name="steer", pivot=[0, 0, 0], cubes=area["steer"])])
+
+for (assembly, material), sheet in head._surfaces().items():
+    if material != atlas.Material.PAINT:
+        continue
+    faces = [cube["uv"]["south"] for cube in area.assemblies[assembly]
+             if regions[cube["uv"]["south"].region].material == material]
+    for plate, face in zip(sheet.cubes, faces, strict=True):
+        width, height, rgba = plate.tex
+        u, v = face["uv"]
+        du, dv = face["uv_size"]
+        region = regions[face.region]
+        for y in range(height):
+            for x in range(width):
+                sample_u = int(u + du * (x + .5) / width)
+                sample_v = int(v + dv * (1 - (y + .5) / height))
+                offset = 4 * (y * width + x)
+                actual = tuple(region.pixel(sample_u, sample_v))
+                assert actual == tuple(rgba[offset:offset + 4]), (assembly, x, y)
+`);
   });
 
   for (const row of AREAS) {
