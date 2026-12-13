@@ -17,7 +17,6 @@ sys.path.insert(0, str(TOOLS))
 from tool_loader import load_tool
 
 texture_io = load_tool("texture_io")
-wardrobe_spec = load_tool("wardrobe_spec")
 
 GEAR_SPEC = TOOLS / "camping_gear.json"
 ITEM_TEXTURE_BASE = TOOLS / "item_texture_base.json"
@@ -26,10 +25,7 @@ ITEM_TEXTURES = "textures/item_texture.json"
 
 def owned_icon_ids() -> list[str]:
     gear = json.loads(GEAR_SPEC.read_text())
-    wardrobe = [piece.id for piece in wardrobe_spec.load_pieces()]
-    # Later features append their icons at the end so the existing atlas entries keep their order.
-    return ["camping_gear_box", *(item["id"] for item in gear),
-            *wardrobe, *(f"{piece_id}_dyed" for piece_id in wardrobe), "wardrobe_icon"]
+    return ["camping_gear_box", *(item["id"] for item in gear)]
 
 
 def item_textures(base: dict, icon_ids: Sequence[str]) -> dict:

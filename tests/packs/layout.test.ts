@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -45,7 +44,6 @@ const ENGINE_FIXED_FILES = new Set([
 const versionsBySuffix = new Map<string, string | number>([
   [".ac.json", "1.10.0"],
   [".anim.json", "1.8.0"],
-  [".attachable.json", "1.10.0"],
   [".block.json", "1.21.80"],
   [".ce.json", "1.10.0"],
   [".geo.json", "1.12.0"],
@@ -61,21 +59,7 @@ const versionsBySuffix = new Map<string, string | number>([
   ["sounds/sound_definitions.json", "1.14.0"],
 ]);
 
-const wardrobePieces: { id: string }[] = JSON.parse(
-  readFileSync(join(REPO_ROOT, "tools/wardrobe.json"), "utf8"),
-);
-
 const versionOverrides = new Map<string, string>([
-  // Fire resistance uses the value field required by Bedrock 1.21.120.
-  ...wardrobePieces.map(({ id }): [string, string] => [
-    `yasu_ride_bp/items/yasu_ride/${id}.item.json`,
-    "1.21.120",
-  ]),
-  // Slot-specific armor color queries use the 1.21.30 attachable format.
-  ...wardrobePieces.map(({ id }): [string, string] => [
-    `yasu_ride_rp/attachables/yasu_ride/${id}.attachable.json`,
-    "1.21.30",
-  ]),
   // Custom billboard direction requires particle format 1.20.0.
   ["yasu_ride_rp/particles/yasu_build/marker.particle.json", "1.20.0"],
   // ADR 0238 keeps the vanilla player definition at its upstream format.
@@ -109,8 +93,8 @@ const versionedFiles = PACKS.flatMap(({ folder }) =>
   ),
 );
 
-it("checks format versions for at least 354 pack files", () => {
-  expect(versionedFiles.length).toBeGreaterThanOrEqual(354);
+it("checks format versions for at least 325 pack files", () => {
+  expect(versionedFiles.length).toBeGreaterThanOrEqual(325);
   expect(versionedFiles.map(({ path }) => path)).toEqual(
     expect.arrayContaining([...versionOverrides.keys()]),
   );
@@ -148,11 +132,7 @@ function definitions(
   };
   for (const [key, value] of Object.entries(json)) {
     if (resource) {
-      if (
-        key === "minecraft:attachable" ||
-        key === "minecraft:client_entity" ||
-        key === "particle_effect"
-      ) {
+      if (key === "minecraft:client_entity" || key === "particle_effect") {
         addDescription(key, value);
       } else if (key === "minecraft:geometry") {
         for (const geometry of value as unknown[]) {
