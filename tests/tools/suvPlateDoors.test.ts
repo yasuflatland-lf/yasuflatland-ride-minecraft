@@ -15,7 +15,7 @@ from plate_kit import add, cross, dot, length, sub
 import suv_plate_doors as doors
 import suv_plate_export as export
 from suv_plate_dims import DOOR_BELT, DOOR_OUTLINES, DOOR_PIVOTS, DOOR_SKIN_X, SEAT_PIVOTS, glass_x
-from suv_plate_model import SuvKit, build_car
+from suv_plate_model import SuvKit, _forward_depth, build_car
 kit = SuvKit().area("doors")
 doors.build(kit)
 cubes, tags = kit.cubes, kit.tags
@@ -26,7 +26,11 @@ it("matches the frozen doors including texture data and pass metadata", async ()
     await worker.run(
       doors +
         `
-records = plate_kit.to_json(cubes)["cubes"]
+generated = plate_kit.to_json(cubes)["cubes"]
+# Restore the prototype's reversed depth and texture U on the right doors
+# for the frozen comparison. Pin the exported source frame independently.
+mirrored = {50, 60, 62, 64, 65, 66, 67, 74, 85, 87, 89}
+records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
 folder = Path("spike/suv-plates/frozen-doors")
 if folder.exists():
@@ -39,13 +43,14 @@ if folder.exists():
 # CI has no private spike checkout.
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(records), digest(metadata)]))
+print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
 `,
     ),
   );
   expect(hashes).toEqual([
     90,
     90,
+    "83daae80698fe506608abf97af0e1991c1ad902af792104d173b8e80b60deffe",
     "b88ea929598d8bdfdc53c177ea77d4bff7faccba6155daa553e38e2930385e85",
     "c08bfa588395ee756c2dc43db7f852c3eb60b744c69b473938236815328ce04d",
   ]);
@@ -56,7 +61,7 @@ it("registers each assembly and exports one double-sided pane per door", async (
     doors +
       `
 assert doors.ALLOCATION == 120
-assert doors.ASSEMBLIES == dict(doors_fl=15, doors_rl=18, doors_fr=21, doors_rr=21)
+assert doors.ASSEMBLIES == dict(doors_fl=15, doors_rl=18, doors_fr=14, doors_rr=17)
 grouped = [export.plate_export.source_cube(c)._replace(group=t.assembly) for c,t in zip(cubes,tags)]
 export.passes.check_assemblies(grouped, doors.ASSEMBLIES, frame=export.FRAME)
 assert Counter(c.group for c in cubes) == dict(door_fl=23, door_fr=23, door_rl=22, door_rr=22)

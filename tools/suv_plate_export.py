@@ -24,7 +24,7 @@ mer = load_tool("mer")
 ATLAS_RULES = atlas_passes.AtlasRules(
     gutter_px=2,
     max_side=1024,
-    share_key=None,
+    share_key=lambda region: region.material,
     render_atlas=region_atlas.render_atlas,
     audit=region_atlas.audit,
 )
