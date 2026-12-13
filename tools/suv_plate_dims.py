@@ -1,6 +1,6 @@
-"""Frozen-export dimensions of the SUV in Bedrock px (16 px = 1 block, y = 0 on the ground, front = -z, +x
-the car's right). Overall outline and these anchors are binding; the photos only override the fender flares
-and fender tops."""
+"""Frozen-export dimensions of the SUV in the prototype frame: Bedrock px (16 px = 1 block, y = 0 on the ground,
+front = -z, +x the car's right). The exporter mirrors x on export (see `suv_plate_export.FRAME`). Overall
+outline and these anchors are binding; the photos only override the fender flares and fender tops."""
 
 TYRE_D = 18.34  # tyre outside diameter (315/70R17 = 34.4 in; 1 in = 0.5331 px)
 TYRE_R = TYRE_D / 2

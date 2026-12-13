@@ -1,7 +1,8 @@
 """Shared shape helpers for the SUV plate parts.
 
-Only plain arithmetic and math.sqrt are used, never sin, cos or atan2, so the numbers stay bit for bit
-reproducible against the prototype the pilot was approved from.
+Only plain arithmetic, math.sqrt and math.hypot are used, never sin, cos or atan2. The prototype's kit.js
+implements Python's hypot exactly, so the numbers stay bit for bit reproducible against the prototype the
+pilot was approved from.
 """
 
 import math
