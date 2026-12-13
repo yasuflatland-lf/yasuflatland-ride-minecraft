@@ -82,25 +82,31 @@ def suspension(kit, y, z, sign):
         kit.flat([lower[i], lower[j], upper[j], upper[i]], finish,
                  axis=(0, 1, -sign * dims.DAMPER_LEAN), res=2.5, region="wheels.damper")
 
+
+def spring(kit, y, z, side):
+    # Mirror the spring in its source coordinates so both sides share the
+    # same coil texels and U direction in the atlas.
+    kit.group("body")
+    kit.assembly("wheels_suspension")
     # Cross the same cutout at right angles so the coil survives side views.
-    sx = dims.SPRING_X
+    sx = side * dims.SPRING_X
     wire = (26, 27, 29)
     half = dims.SPRING_HALF
     low, high = dims.SPRING_HEIGHTS
-    for axis, centre, direction in ((0, sx, (1, 0, 0)), (2, z, (0, 0, 1))):
+    for dx, dz in ((side, 0), (0, 1)):
         def point(u, h):
-            return (sx + u, y + h, z) if axis == 0 else (sx, y + h, z + u)
+            return (sx + dx * u, y + h, z + dz * u)
 
         def coil(p):
             rise = p[1] - y
             if rise < 1.3 or rise > 8.4:
                 return wire
             phase = (rise - 1.3) % 2.9
-            along = p[axis] - centre + half
+            along = dx * (p[0] - sx) + dz * (p[2] - z) + half
             return wire if abs(min(phase, 2.9 - phase) - along / 2) < 0.24 else None
 
         kit.flat([point(-half, low), point(half, low), point(half, high), point(-half, high)],
-                 coil, axis=direction, res=4, region="wheels.spring")
+                 coil, axis=(dx, 0, dz), res=4, region="wheels.spring")
 
 
 def build(kit) -> None:
@@ -123,4 +129,6 @@ def build(kit) -> None:
             left.bar(*dims.TIE_ROD, dims.ROD_WIDTH, dims.ROD_WIDTH, IRON)
         differential(left, y - dims.CASE_DROP[index], z + sign * dims.CASE_OFFSET)
         suspension(left, y, z, sign)
+        spring(kit, y, z, 1)
         suspension(right, y, z, sign)
+        spring(kit, y, z, -1)
