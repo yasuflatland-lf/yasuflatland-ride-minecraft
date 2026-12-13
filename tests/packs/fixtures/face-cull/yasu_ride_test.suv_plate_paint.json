@@ -1,0 +1,11 @@
+{
+  "excludedBones": [
+    "headlights"
+  ],
+  "textures": [
+    "textures/yasu_ride_test/suv_plate_paint",
+    "textures/yasu_ride_test/suv_plate_khaki"
+  ],
+  "removedFaces": 0,
+  "removedCubes": 0
+}

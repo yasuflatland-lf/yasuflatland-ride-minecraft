@@ -128,15 +128,13 @@ def build(cubes: list, tags: list, identifier: str, *, complete=False) -> SuvPla
     return SuvPlateBuild(fixed, paint, lit, glass, paint.pixels, khaki.rgba, _fixed_mer(fixed.pixels), tuple(culls))
 
 
-def write_textures(outputs, directory, stem, built, paint_roughness, paint_only=False):
+def write_textures(outputs, directory, stem, built, paint_roughness):
     coat = texture_variants.UniformMer(mer.Mer(0, 0, paint_roughness))
     width, height = built.paint.layout.size
     texture_variants.write_variants(
         outputs, directory, stem, width, height,
         [texture_variants.Variant(f"{stem}_paint", built.paint_pixels, coat),
          texture_variants.Variant(f"{stem}_khaki", built.khaki_pixels, coat)])
-    if paint_only:
-        return
     fixed = texture_variants.Variant(f"{stem}_fixed", built.fixed.pixels, built.fixed_mer)
     texture_variants.write_variants(outputs, directory, fixed.name, *built.fixed.layout.size, [fixed])
     glass = texture_variants.Variant(f"{stem}_glass", built.glass.pixels, texture_variants.UniformMer(GLASS_MER))

@@ -2,7 +2,7 @@
   "format_version": "1.21.80",
   "minecraft:entity": {
     "description": {
-      "identifier": "yasu_ride_test:suv_pilot_matte",
+      "identifier": "yasu_ride_test:suv_plate",
       "is_spawnable": false,
       "is_summonable": true,
       "properties": {
