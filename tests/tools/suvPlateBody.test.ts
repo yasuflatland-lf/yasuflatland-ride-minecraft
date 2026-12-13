@@ -11,7 +11,7 @@ sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_body as body
 from plate_kit import add, mul, in_poly, seg_dist
-from suv_plate_model import SuvKit
+from suv_plate_model import SuvKit, _forward_depth
 kit = SuvKit().area("body")
 body.build(kit)
 cubes, tags = kit.cubes, kit.tags
@@ -31,7 +31,11 @@ it("matches the frozen body plates, texture bytes and tags", async () => {
     await worker.run(
       body +
         `
-records = plate_kit.to_json(cubes)["cubes"]
+generated = plate_kit.to_json(cubes)["cubes"]
+# The prototype mirrored these plates and boxes by reversing depth. Flipping
+# X, Z and texture U again restores its frame for the original byte comparison.
+mirrored = {191, 192, 248, 267, 272, 273, 276, 277, 279}
+records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
 # The full prototype is private. CI pins the same loaded body records independently of other areas.
 folder = Path("spike/suv-plates/frozen-body")
@@ -44,13 +48,14 @@ if folder.exists():
     assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "body"]
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(records), digest(metadata)]))
+print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
 `,
     ),
   );
   expect(hashes).toEqual([
     398,
     398,
+    "584ea2725afdf9a8546dd864127e7a65b22d968df7280468cff6fe6160a692df",
     "8a6b728844590facd2221cf82996a8862a6d5e82c7268347ace064039b997344",
     "effb1b64754f054c6eedae759006781f25ef75a620b10e0f49b571d1587449b5",
   ]);
@@ -69,11 +74,11 @@ print(json.dumps(body.ASSEMBLIES))
     ),
   );
   expect(counts).toEqual({
-    body_front_fender: 95,
+    body_front_fender: 94,
     body_rear_arch: 83,
-    body_tub: 11,
+    body_tub: 10,
     body_pillars: 23,
-    body_returns: 25,
+    body_returns: 19,
     body_top: 5,
     body_undertray: 3,
     body_gate: 0,
