@@ -1,6 +1,10 @@
+import suvRoofTentHost from "./roofTentHost.json";
+
 export const SUV_PACK_CONTRACT = {
-  roofTentShellHalfWidth: 1.968,
-  roofTentHardtopHalfWidth: (0.7 * (26.1 / 2.064) * 1.45) / 16,
+  roofTentShellHalfWidth: suvRoofTentHost.shell_half_width / 16,
+  roofTentHardtopHalfWidth: suvRoofTentHost.half_width / 16,
+  roofTentHardtopHalfDepth: suvRoofTentHost.half_depth / 16,
+  roofTentHardtopCenterZ: suvRoofTentHost.hardtop_center_z / 16,
 } as const;
 
 export const CAMPER_PACK_CONTRACT = {
