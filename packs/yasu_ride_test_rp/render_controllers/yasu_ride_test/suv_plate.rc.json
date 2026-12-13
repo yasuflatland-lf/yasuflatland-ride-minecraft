@@ -1,7 +1,7 @@
 {
   "format_version": "1.8.0",
   "render_controllers": {
-    "controller.render.yasu_ride_test.suv_pilot": {
+    "controller.render.yasu_ride_test.suv_plate": {
       "geometry": "Geometry.default",
       "materials": [
         {
@@ -18,7 +18,7 @@
         }
       ]
     },
-    "controller.render.yasu_ride_test.suv_pilot.paint": {
+    "controller.render.yasu_ride_test.suv_plate.paint": {
       "arrays": {
         "textures": {
           "Array.paints": [
@@ -77,7 +77,7 @@
         }
       ]
     },
-    "controller.render.yasu_ride_test.suv_pilot.glass": {
+    "controller.render.yasu_ride_test.suv_plate.glass": {
       "geometry": "Geometry.glass",
       "materials": [
         {
@@ -86,7 +86,7 @@
       ],
       "textures": ["Texture.glass"]
     },
-    "controller.render.yasu_ride_test.suv_pilot.lit": {
+    "controller.render.yasu_ride_test.suv_plate.lit": {
       "geometry": "Geometry.lit",
       "materials": [
         {

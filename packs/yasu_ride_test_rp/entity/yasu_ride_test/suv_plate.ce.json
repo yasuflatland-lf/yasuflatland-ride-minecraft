@@ -1,0 +1,36 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "yasu_ride_test:suv_plate",
+      "materials": {
+        "default": "entity_alphatest",
+        "khaki": "entity_alphatest",
+        "paint": "entity_alphatest_change_color",
+        "lamp_lit": "entity_emissive",
+        "glass": "entity_alphablend"
+      },
+      "textures": {
+        "fixed": "textures/yasu_ride_test/suv_plate_fixed",
+        "khaki": "textures/yasu_ride_test/suv_plate_khaki",
+        "paint": "textures/yasu_ride_test/suv_plate_paint",
+        "lit": "textures/yasu_ride_test/suv_plate_lit",
+        "glass": "textures/yasu_ride_test/suv_plate_glass"
+      },
+      "geometry": {
+        "default": "geometry.yasu_ride_test.suv_plate",
+        "paint": "geometry.yasu_ride_test.suv_plate_paint",
+        "lit": "geometry.yasu_ride_test.suv_plate_lit",
+        "glass": "geometry.yasu_ride_test.suv_plate_glass"
+      },
+      "render_controllers": [
+        "controller.render.yasu_ride_test.suv_plate",
+        "controller.render.yasu_ride_test.suv_plate.paint",
+        "controller.render.yasu_ride_test.suv_plate.glass",
+        {
+          "controller.render.yasu_ride_test.suv_plate.lit": "query.property('yasu_ride_test:headlights')"
+        }
+      ]
+    }
+  }
+}
