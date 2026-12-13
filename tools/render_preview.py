@@ -50,6 +50,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
+from typing import Literal, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
@@ -57,6 +58,15 @@ from tool_loader import load_tool
 texture_io = load_tool("texture_io")
 face_sides = load_tool("face_sides")
 dye_palette = load_tool("dye_palette")
+
+
+class PassLayer(NamedTuple):
+    """Pack-relative geometry and texture paths with their preview material."""
+
+    geometry: str
+    texture: str
+    shading: Literal["opaque", "tinted", "lit", "blend"]
+
 
 GEOMETRY = "models/entity/yasu_ride/suv.geo.json"
 TEXTURE = "textures/entity/yasu_ride/suv.png"
@@ -203,6 +213,10 @@ SCOOTER_POOL_ALPHA = 0.07
 SCOOTER_POOL_COLOR = GLOW_LIT
 SCOOTER_LIT_GEOMETRY = "models/entity/yasu_ride/scooter_lit.geo.json"
 SCOOTER_LIT_TEXTURE = "textures/entity/yasu_ride/scooter_lit.png"
+SCOOTER_LAYERS = (
+    PassLayer(SCOOTER_GEOMETRY, SCOOTER_TEXTURE, "opaque"),
+    PassLayer(SCOOTER_PAINT_GEOMETRY, SCOOTER_PAINT_TEXTURE, "tinted"),
+)
 # frame_bones selects whole bones; frame_box = ((x0,y0,z0), (x1,y1,z1)) overrides
 # framing with a region in Bedrock model coordinates (before the renderer mirrors x).
 # frame_pad expands either frame about its center. Each close-up has its own scale.
@@ -811,7 +825,7 @@ def opaque_region(texture, uv, width, height):
 
 
 
-def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
+def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None, emissive_pass=False):
     """Return opaque faces as (quad, rgb, bloom group or None) and see-through faces as
     (quad, rgb, alpha). Bones named in lit glow in their color while the lamps are on."""
     desc = geo["description"]
@@ -900,6 +914,9 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                     r, g, b, a = texel[:4]
                     if cutout_alpha is not None and a < cutout_alpha:
                         continue
+                    if emissive_pass:
+                        polygons.append((patch, (r, g, b), "lamp"))
+                        continue
                     if pose["lamps"] and texel_lit and texel[7] == 0:
                         polygons.append((patch, texel_glow(texel), "lamp"))
                         continue
@@ -912,6 +929,57 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                     else:
                         polygons.append((patch, rgb, None))
     return polygons, glass
+
+
+class LoadedPass(NamedTuple):
+    layer: PassLayer
+    geometry: dict
+    texture: list
+
+
+@dataclass(frozen=True)
+class Model:
+    """A model with independent geometry, UV space and texture for each pass."""
+
+    layers: tuple[LoadedPass, ...]
+
+    def collect(self, pose, *, flight: FlightPose | None = None, hidden_bones=(),
+                face_cache=None):
+        """Return opaque polygons and straight-alpha patches for `rasterize(see_through=...)`.
+
+        The rasterizer rejects patches behind opaque geometry and sorts the remaining
+        patches back to front at each pixel. Lit passes use the atlas RGB at full
+        brightness when the pose has its lamps on.
+        """
+        polygons, glass = [], []
+        for layer, geo, texture in self.layers:
+            lit = layer.shading == "lit"
+            if lit and not pose["lamps"]:
+                continue
+            opaque, translucent = collect_faces(
+                geo, texture, pose, lit={}, texture_mapping=True, cutout_alpha=1,
+                face_cache=face_cache, flight=flight, hidden_bones=hidden_bones,
+                emissive_pass=lit)
+            glass.extend(translucent)
+            if layer.shading == "blend":
+                # Even alpha-255 glass texels belong to the sorted blend pass.
+                glass.extend((quad, rgb, 1.0) for quad, rgb, _ in opaque)
+            else:
+                polygons.extend(opaque)
+        return polygons, glass
+
+
+def load_pass_model(rp: Path, layers: Sequence[PassLayer], dye: dye_palette.Dye | None) -> Model:
+    """Load passes in caller order, multiplying tinted RGB by dye when supplied."""
+    loaded = []
+    for layer in layers:
+        geo = json.loads((rp / layer.geometry).read_text())["minecraft:geometry"][0]
+        texture = read_png(rp / layer.texture)
+        if dye is not None and layer.shading == "tinted":
+            texture = [[(*dye_palette.tint(pixel[:3], dye), pixel[3]) for pixel in row]
+                       for row in texture]
+        loaded.append(LoadedPass(layer, geo, texture))
+    return Model(tuple(loaded))
 
 
 def water_layers(polygons, pose):
@@ -1290,10 +1358,11 @@ def collect_boat(layers, pose, *, face_cache=None):
 
 
 def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
-    model_layers = [
-        (json.loads((rp / geometry).read_text())["minecraft:geometry"][0], read_png(rp / texture))
-        for geometry, texture in BOAT_LAYERS
-    ]
+    fixed, paint, lit = BOAT_LAYERS
+    model = load_pass_model(rp, (
+        PassLayer(*fixed, "opaque"), PassLayer(*paint, "opaque"), PassLayer(*lit, "lit"),
+    ), dye=None)
+    model_layers = [(part.geometry, part.texture) for part in model.layers]
     face_cache = {}
     scenes = {name: collect_boat(model_layers, pose, face_cache=face_cache) for name, pose in BOAT_POSES.items()}
     layers = {name: water_layers(scenes[name][0], pose) for name, pose in BOAT_POSES.items()}
@@ -1372,13 +1441,10 @@ def project_lit_texture(geo, lit_geo, lit_texture):
 def load_scooter_model(rp: Path, built=None, dye=None):
     """Rejoin serialized passes in shipped cube order, retaining their atlas sampling."""
     built = built or load_tool("gen_scooter").build()
-    passes = [json.loads((rp / path).read_text())["minecraft:geometry"][0]
-              for path in (SCOOTER_GEOMETRY, SCOOTER_PAINT_GEOMETRY)]
+    model = load_pass_model(rp, SCOOTER_LAYERS, dye)
+    passes = [part.geometry for part in model.layers]
     layouts = [built.fixed.layout, built.paint.layout]
-    textures = [read_png(rp / path) for path in (SCOOTER_TEXTURE, SCOOTER_PAINT_TEXTURE)]
-    if dye is not None:
-        textures[1] = [[(*dye_palette.tint(pixel[:3], dye), pixel[3]) for pixel in row]
-                       for row in textures[1]]
+    textures = [part.texture for part in model.layers]
     width = max(len(t[0]) for t in textures)
     offsets = [0, len(textures[0])]
     texture = [row + [(0, 0, 0, 0)] * (width - len(row)) for t in textures for row in t]
@@ -1426,9 +1492,9 @@ def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
     ground_geo = {**geo, "bones": [b for b in geo["bones"]
                                    if not b["name"].startswith("glow_") and b["name"] != "wheel_rear_stem"]}
     # Only the texels the lit texture marks glow, so the lens stays round and the rim stays chrome.
-    lit_geo = json.loads((rp / SCOOTER_LIT_GEOMETRY).read_text())["minecraft:geometry"][0]
-    lit_texture = read_png(rp / SCOOTER_LIT_TEXTURE)
-    texture = combine_textures(texture, project_lit_texture(geo, lit_geo, lit_texture))
+    lit_model = load_pass_model(rp, (PassLayer(SCOOTER_LIT_GEOMETRY, SCOOTER_LIT_TEXTURE, "lit"),), dye=None)
+    lit_pass, = lit_model.layers
+    texture = combine_textures(texture, project_lit_texture(geo, lit_pass.geometry, lit_pass.texture))
     flight_name = "scooter-flying-headlights.png"
     close = {n: p for n, p in SCOOTER_POSES.items() if "frame_bones" in p or "frame_box" in p}
     shared = {n: p for n, p in SCOOTER_POSES.items() if n not in close and n != flight_name}
