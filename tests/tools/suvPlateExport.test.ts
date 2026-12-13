@@ -146,8 +146,8 @@ it("keeps the lamp lens in the lit pass and the glass pane out of culling", asyn
     await run(`cubes, tags, built = built_pilot()
 assert sum(len(c) for c in bones(built.lit).values()) == sum(t.pass_ == 'lit' for t in tags)
 assert [b for b, c in bones(built.lit).items() if c] == ['headlights']
-assert [b for b, c in bones(built.glass).items() if c] == ['door_fl']
-assert all(len(c['uv']) == 2 for c in bones(built.glass)['door_fl'])
+assert [b for b, c in bones(built.glass).items() if c] == ['body', 'door_fl']
+assert all(len(c['uv']) == 2 for group in bones(built.glass).values() for c in group)
 print(json.dumps([len(built.culls), all(c is not None for c in built.culls)]))`),
   ).toEqual([2, true]);
 });
@@ -156,7 +156,7 @@ it("rejects a compound rotation outside a declared assembly and an unknown bone"
   expect(
     await run(`from cube_tilt import cube_matrix
 basis = tuple(zip(*cube_matrix((15,30,0))))
-exp.build([cube('body', P.TYRE, basis=basis)], [tag()._replace(assembly='body_fender_fl')], 'geometry.yasu_ride.t')
+exp.build([cube('body', P.TYRE, basis=basis)], [tag()._replace(assembly='body_front_fender')], 'geometry.yasu_ride.t')
 errors = []
 for group in ('root', 'unknown'):
     try:

@@ -14,6 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import suv_plate_palette as P
 from plate_kit import lerp, seg_dist
+from suv_plate_dims import FRONT_DOOR
 from suv_plate_shape import COPLANAR_STEP, curve_normals, curve_y, mix, monotone_curve, nearest_index, plane_error
 
 S = -1
@@ -45,7 +46,7 @@ NOSE_AX = 20.2  # outer face of the nose and lamp housing
 BODY_AX = 18.0  # body side plane, flush with the door skin
 HOUSING_FLOOR = 19.5
 LAMP_TOP = 22.55  # lamp housing top: body colour above, black housing below
-DOOR_Z = -15.5
+DOOR_Z = FRONT_DOOR[0][0]
 SILL_Y = 12.4
 SHUT_Y = 25.2  # hood shut line along the side, top of the fender's rear panel
 COWL_Z = -22.3

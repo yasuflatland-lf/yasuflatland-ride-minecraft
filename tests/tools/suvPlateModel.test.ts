@@ -39,6 +39,10 @@ from suv_plate_model import AREAS, build_car
 from suv_plate_palette import KHAKI, PAINT_SHADES
 
 cubes, tags = build_car()
+# Keep the original v3 quarter pinned independently of later area additions.
+pilot = [(c,t) for c,t in zip(cubes,tags) if t.area != 'body' or
+         (t.assembly == 'body_front_fender' and c.center[0] < 0)]
+cubes, tags = zip(*pilot)
 text = json.dumps(plate_kit.to_json(cubes), sort_keys=True, separators=(",", ":"))
 wheel = [c for c, t in zip(cubes, tags) if c.group == "wheel_fl"]
 corners = [
@@ -92,7 +96,7 @@ from suv_plate_model import SuvKit
 import suv_plate_export as export
 from plate_kit import mirror_x, mul
 from plate_passes import Pass
-kit = SuvKit().area("body").assembly("body_fender_fl").pass_(Pass.FIXED).region("side", 3)
+kit = SuvKit().area("body").assembly("body_front_fender").pass_(Pass.FIXED).region("side", 3)
 for view in (kit, kit.mirrored()):
     view.flat([(2,0,0),(3,1,0),(3,1,4),(2,0,4)], lambda p: (int(p[0]*30),45,67))
 left, right = kit.cubes
@@ -101,7 +105,7 @@ assert right == left._replace(center=mirror_x(left.center), basis=(x,y,mul(z,-1)
 fixed = export.build(kit.cubes, kit.tags, "geometry.test").fixed
 body = next(b for b in fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
 assert body["cubes"][0]["uv"] == body["cubes"][1]["uv"]
-assert kit.tags[0] == kit.tags[1] == ("body","body_fender_fl",Pass.FIXED,"side",3)
+assert kit.tags[0] == kit.tags[1] == ("body","body_front_fender",Pass.FIXED,"side",3)
 `);
 });
 
@@ -148,7 +152,7 @@ from vehicle_compare import TARGETS, _measure
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv_plate"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 166
+assert sum(area.cubes for area in counts.areas.values()) == 509
 assert len(counts.passes) == 4 and counts.texture_bytes > 0
 `);
 });
