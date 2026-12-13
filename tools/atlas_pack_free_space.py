@@ -57,41 +57,65 @@ class FreeSpace:
         x, y, w, h = rect
         right, bottom = x + w, y + h
         survivors = []
-        pieces = []
+        left_pieces, right_pieces, top_pieces, bottom_pieces = [], [], [], []
+        left_neighbors, right_neighbors, top_neighbors, bottom_neighbors = [], [], [], []
         for free in self._rects:
             a, b, c, d = free
-            # Inlined Rect.overlaps: this loop dominates the build time.
-            if not (a < right and x < a + c and b < bottom and y < b + d):
-                survivors.append(free)
-                continue
-            if a < x:
-                pieces.append(Rect(a, b, x - a, d))
-            if right < a + c:
-                pieces.append(Rect(right, b, a + c - right, d))
-            if b < y:
-                pieces.append(Rect(a, b, c, y - b))
-            if bottom < b + d:
-                pieces.append(Rect(a, bottom, c, b + d - bottom))
-        # The old list is maximal, so no survivor contains another. Each new piece
-        # is a subset of an old rectangle that overlapped the placement, whereas
-        # survivors are disjoint from it. If a piece contained a survivor, its
-        # distinct parent would have contained that survivor in the old list,
-        # contradicting maximality. Only new pieces need containment checks
-        # against the survivors and the other new pieces.
-        candidates = survivors + pieces
-        for piece in pieces:
-            a, b, c, d = piece
             end_x, end_y = a + c, b + d
-            for other in candidates:
-                x, y, w, h = other
-                if x <= a and y <= b and end_x <= x + w and end_y <= y + h and other != piece:
-                    break
-            else:
-                survivors.append(piece)
-        self._rects = sorted(set(survivors))
+            # Inlined Rect.overlaps: this loop dominates the build time.
+            if not (a < right and x < end_x and b < bottom and y < end_y):
+                survivors.append(free)
+                if end_x == x:
+                    left_neighbors.append(free)
+                if a == right:
+                    right_neighbors.append(free)
+                if end_y == y:
+                    top_neighbors.append(free)
+                if b == bottom:
+                    bottom_neighbors.append(free)
+                continue
+            # The free list stores plain (x, y, w, h) tuples. Building a Rect
+            # for every piece in this loop cost much of the speedup (35 s
+            # versus 26 s across all requests).
+            if a < x:
+                left_pieces.append((a, b, x - a, d))
+            if right < end_x:
+                right_pieces.append((right, b, end_x - right, d))
+            if b < y:
+                top_pieces.append((a, b, c, y - b))
+            if bottom < end_y:
+                bottom_pieces.append((a, bottom, c, end_y - bottom))
+
+        # A piece ends at a placement edge and overlaps the placement on the
+        # other axis, so any free rectangle containing it ends at the same edge.
+        # A piece cannot contain a survivor because its parent would already
+        # have contained that survivor in the old maximal list.
+        for pieces, neighbors in (
+            (left_pieces, left_neighbors),
+            (right_pieces, right_neighbors),
+            (top_pieces, top_neighbors),
+            (bottom_pieces, bottom_neighbors),
+        ):
+            if not pieces:
+                continue
+            unique = dict.fromkeys(pieces)
+            neighbors.extend(unique)
+            for piece in unique:
+                a, b, c, d = piece
+                end_x, end_y = a + c, b + d
+                for other in neighbors:
+                    x, y, w, h = other
+                    if x <= a and y <= b and end_x <= x + w and end_y <= y + h and other != piece:
+                        break
+                else:
+                    survivors.append(piece)
+        # #1997 kept sorted(set(...)) to preserve iteration order. Order no
+        # longer matters because the best_fit score key ends in the position,
+        # which fully determines the returned rectangle for a given size.
+        self._rects = survivors
 
     def rects(self) -> list[Rect]:
-        return list(self._rects)
+        return sorted(Rect(*r) for r in self._rects)
 
 
 def attempt(sizes, width, height, order, mode: ScoreMode) -> dict[int, Rect] | None:
