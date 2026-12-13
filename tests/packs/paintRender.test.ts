@@ -3,9 +3,9 @@ import { paintRenderOf } from "../support/paintRender";
 
 it("resolves SUV paint textures", () => {
   const render = paintRenderOf("suv");
-  assert(render.kind === "perPaint");
-  expect(render.textureOf("khaki")).toBe("textures/entity/yasu_ride/suv");
-  expect(render.textureOf("red")).toBe("textures/entity/yasu_ride/suv_red");
+  assert(render.kind === "tintedVariants");
+  expect(render.textureOf("khaki")).toBe("textures/entity/yasu_ride/suv_khaki");
+  expect(render.textureOf("red")).toBe("textures/entity/yasu_ride/suv_paint");
 });
 
 it("resolves tent paint textures", () => {

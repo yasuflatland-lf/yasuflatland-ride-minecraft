@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Superseded in part by: [0225](0225-match-the-suv-rear-corner-to-the-rubicon.md): the rear overhang, rear bumper, and bumper height rows, and the rear bumper, rear overfender, fuel door, and spare height
+- Superseded in part by: [0267](0267-derive-the-suv-envelope-from-plates.md): body construction, dimensions and seat landmarks for the plate SUV
 - Extended by: [0217](0217-derive-the-suv-spec-from-the-rubicon-body.md): derive the gameplay dimensions and roof tent mounts deferred by point 13
 - Date: 2026-11-04
 - Supersedes in part: [0170](0170-measure-suv-side-view-proportions.md): the body outline, the road wheel as size anchor in the generator, and the thirteen side-view targets

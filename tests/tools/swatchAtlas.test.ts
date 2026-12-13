@@ -152,27 +152,6 @@ for y in range(a.height + 2):
         assert a.atlas_swatch_at(x, y) == a.swatch_at(x, y)`);
 });
 
-it("preserves the original SUV swatch layout and pixels for every paint", async () => {
-  await run(`suv_atlas = load_tool('suv_atlas')
-suv_palette = load_tool('suv_palette')
-assert suv_atlas.ATLAS.width == 512 and suv_atlas.ATLAS.height == 256
-for i, name in enumerate(suv_palette.NAMES):
-    faces = suv_atlas.uv(name)
-    assert set(faces) == {'north', 'south', 'east', 'west', 'up', 'down'}
-    assert all(face == {'uv': [i * 4 + 1, 1], 'uv_size': [2, 2]} for face in faces.values())
-    assert len({id(face) for face in faces.values()}) == 6
-for paint in suv_palette.BODY_PAINTS:
-    colors = {**suv_palette.PALETTE, 'body': paint.body}
-    pixel = load_tool("suv_texture").paint_pixel(paint)
-    for y in range(8):
-        for x in range(128):
-            expected = (0, 0, 0, 255)
-            if y < 4 and x // 4 < len(suv_palette.NAMES):
-                name = suv_palette.NAMES[x // 4]
-                expected = (*colors[name], suv_palette.ALPHA.get(name, 255))
-            assert pixel(x, y) == expected`);
-});
-
 it("pins camper defaults and rejects invalid placements without mutation", async () => {
   await run(`a = m.Atlas(['a', 'b'])
 assert (a.width, a.height) == (2, 1)

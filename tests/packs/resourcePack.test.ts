@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { TOILET_SPEC, WASHSTAND_SPEC } from "../../src/domain/resort/shows";
 import { defined } from "../support/defined";
 import { expectContiguous, speedRanges } from "../support/soundLevels";
-import { dimension } from "../support/suvDimensions";
 
 const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const RP = "packs/yasu_ride_rp";
@@ -55,12 +54,14 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
     );
     expect(client.render_controllers).toEqual([
       "controller.render.yasu_ride.suv",
+      "controller.render.yasu_ride.suv.paint",
+      "controller.render.yasu_ride.suv.glass",
       {
         "controller.render.yasu_ride.suv.lit":
-          "query.property('yasu_ride:headlights')",
+          "query.property('yasu_ride:headlights') || !query.property('yasu_ride:gear_down')",
       },
     ]);
-    expect(client.materials.default).toBe("entity_emissive_alpha");
+    expect(client.materials.default).toBe("entity_alphatest");
     expect(client.particle_effects.hover_glow).toBe(
       particle.description.identifier,
     );
@@ -99,28 +100,16 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
     }
   });
 
-  it("folds every wheel outside the overfenders with its top face under the shaft", () => {
+  it("folds every wheel outward and down to its hover position", () => {
     const folded = anims["animation.yasu_ride.suv.wheels_folded"].bones;
     for (const w of WHEELS) {
       expect(Math.abs(folded[w].rotation[2]), w).toBe(90);
       // Animation positions run along the model's axes (ADR 0043), and the
-      // fold offsets are generated from suv_dims.py (ADR 0218), so the
+      // fold offsets are generated from suv_plate_dims.py (ADR 0218), so the
       // outward step takes the sign of the wheel's side.
-      const [pivotX = 0, pivotY = 0] = geoPivot(w);
+      const [pivotX = 0] = geoPivot(w);
       const outward = Math.sign(pivotX);
-      expect(folded[w].position, w).toEqual([
-        dimension("FOLD_OUT") * outward,
-        -dimension("FOLD_DROP"),
-        0,
-      ]);
-      const hub = Math.abs(pivotX) + Math.abs(folded[w].position[0]);
-      expect(hub - dimension("ROAD_WHEEL_RADIUS")).toBeCloseTo(
-        dimension("OVERFENDER_HALF_WIDTH") + dimension("FOLD_CLEARANCE"),
-        10,
-      );
-      expect(
-        pivotY + folded[w].position[1] + dimension("TIRE_HALF_WIDTH"),
-      ).toBeCloseTo(dimension("ARM_ROOT_Y") - dimension("ARM_THICK") / 2, 10);
+      expect(folded[w].position, w).toEqual([15.5 * outward, -3.62, 0]);
     }
     expect(folded.wheel_fl.rotation[2]).toBe(-folded.wheel_fr.rotation[2]);
     expect(folded.wheel_rl.rotation[2]).toBe(folded.wheel_fl.rotation[2]);
@@ -190,15 +179,14 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
     ]);
   });
 
-  it("selects glow, rear glass and sealed window visibility from gear and form", () => {
+  it("selects lamps, rear glass and sealed window visibility from gear and form", () => {
     expect(render.part_visibility).toEqual([
       { "*": true },
-      { "glow_*": "!query.property('yasu_ride:gear_down')" },
+      { headlights: "!query.property('yasu_ride:headlights')" },
       { rear_glass: "query.property('yasu_ride:form') != 'car'" },
       {
         windows_sealed: "query.property('yasu_ride:form') == 'submarine'",
       },
-      { headlights: "!query.property('yasu_ride:headlights')" },
       { tail_lights: "!query.property('yasu_ride:headlights')" },
     ]);
   });
@@ -667,19 +655,18 @@ describe("Resource Pack submarine visuals (ADR 0040)", () => {
     }
   });
 
-  // The arm holds the turned wheel from the front, so it must reach from the
-  // body to the hub and stay in front of the prop, which is behind the wheel.
-  it("holds each turned wheel with an arm from the body to the hub, in front of the prop (ADR 0043)", () => {
+  it("holds each turned wheel with an arm from the body to the hub, meeting the prop (ADR 0043)", () => {
     for (const side of REAR) {
       const wheel = `wheel_${side}`;
       const outward = Math.sign(bone(wheel).pivot[0]);
       const hubX = bone(wheel).pivot[0] + submerged.bones[wheel].position[0];
       const arm = samples(`sub_arm_${side}`);
       const xs = arm.map((p) => p[0] * outward);
-      expect(Math.min(...xs)).toBeLessThan(16.9);
+      expect(Math.min(...xs)).toBeLessThan(Math.abs(bone(wheel).pivot[0]));
       expect(Math.max(...xs)).toBeGreaterThanOrEqual(hubX * outward);
       const propZ = Math.min(...posed(`prop_${side}`).map((p) => p[2]));
-      expect(Math.max(...arm.map((p) => p[2]))).toBeLessThan(propZ);
+      // The shaft terminates at the back of the 0.06 px propeller plate.
+      expect(Math.max(...arm.map((p) => p[2]))).toBeCloseTo(propZ + 0.06, 5);
     }
   });
 

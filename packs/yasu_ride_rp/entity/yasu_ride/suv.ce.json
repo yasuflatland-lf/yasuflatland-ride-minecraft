@@ -4,30 +4,25 @@
     "description": {
       "identifier": "yasu_ride:suv",
       "materials": {
-        "default": "entity_emissive_alpha",
-        "lamp": "entity",
-        "lamp_lit": "entity_emissive"
+        "default": "entity_alphatest",
+        "khaki": "entity_alphatest",
+        "paint": "entity_alphatest_change_color",
+        "lamp_lit": "entity_emissive",
+        "glass": "entity_alphablend"
       },
       "textures": {
-        "default": "textures/entity/yasu_ride/suv",
-        "green": "textures/entity/yasu_ride/suv_green",
-        "red": "textures/entity/yasu_ride/suv_red",
-        "white": "textures/entity/yasu_ride/suv_white",
-        "light_gray": "textures/entity/yasu_ride/suv_light_gray",
-        "gray": "textures/entity/yasu_ride/suv_gray",
-        "black": "textures/entity/yasu_ride/suv_black",
-        "orange": "textures/entity/yasu_ride/suv_orange",
-        "yellow": "textures/entity/yasu_ride/suv_yellow",
-        "lime": "textures/entity/yasu_ride/suv_lime",
-        "cyan": "textures/entity/yasu_ride/suv_cyan",
-        "light_blue": "textures/entity/yasu_ride/suv_light_blue",
-        "blue": "textures/entity/yasu_ride/suv_blue",
-        "purple": "textures/entity/yasu_ride/suv_purple",
-        "magenta": "textures/entity/yasu_ride/suv_magenta",
-        "pink": "textures/entity/yasu_ride/suv_pink",
-        "lit": "textures/entity/yasu_ride/suv_lit"
+        "fixed": "textures/entity/yasu_ride/suv",
+        "khaki": "textures/entity/yasu_ride/suv_khaki",
+        "paint": "textures/entity/yasu_ride/suv_paint",
+        "lit": "textures/entity/yasu_ride/suv_lit",
+        "glass": "textures/entity/yasu_ride/suv_glass"
       },
-      "geometry": { "default": "geometry.yasu_ride.suv" },
+      "geometry": {
+        "default": "geometry.yasu_ride.suv",
+        "paint": "geometry.yasu_ride.suv_paint",
+        "lit": "geometry.yasu_ride.suv_lit",
+        "glass": "geometry.yasu_ride.suv_glass"
+      },
       "animations": {
         "dive": "animation.yasu_ride.suv.dive",
         "submerged": "animation.yasu_ride.suv.submerged",
@@ -76,7 +71,9 @@
         "animate": [
           "form",
           "bank",
-          { "exhaust": "query.has_rider" },
+          {
+            "exhaust": "query.has_rider"
+          },
           {
             "engine_sound_0": "query.has_rider && query.property('yasu_ride:form') == 'car' && query.ground_speed < 1"
           },
@@ -99,8 +96,10 @@
       },
       "render_controllers": [
         "controller.render.yasu_ride.suv",
+        "controller.render.yasu_ride.suv.paint",
+        "controller.render.yasu_ride.suv.glass",
         {
-          "controller.render.yasu_ride.suv.lit": "query.property('yasu_ride:headlights')"
+          "controller.render.yasu_ride.suv.lit": "query.property('yasu_ride:headlights') || !query.property('yasu_ride:gear_down')"
         }
       ]
     }

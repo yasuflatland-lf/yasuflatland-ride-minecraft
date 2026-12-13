@@ -37,6 +37,7 @@
 - Excluded: [0233](../adr/0233-round-shapes-and-terrain-operations.md): round shapes and terrain operations belong to the build tools spec.
 
 - Excluded: [0243](../adr/0243-copy-the-build-wand-box-as-an-engine-structure.md): proposed structure copy and undo belong to build tools; the namespace and layer rules are unchanged.
+- Excluded: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md): the plate envelope is covered by the SUV body spec.
 
 ## Rules
 

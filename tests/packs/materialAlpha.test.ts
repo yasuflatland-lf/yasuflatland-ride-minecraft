@@ -461,8 +461,8 @@ it("accounts for every unresolved item and unchecked material", () => {
     entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat / geometry.yasu_ride.sportsboat / material outside alpha checks: entity_alphablend
     entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.lit / geometry.yasu_ride.sportsboat_lit / material outside alpha checks: entity_emissive
     entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.monitor / geometry.yasu_ride.sportsboat_monitor / material outside alpha checks: entity_emissive
-    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv / geometry.yasu_ride.suv / material outside alpha checks: entity_emissive_alpha
-    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv.lit / geometry.yasu_ride.suv / material outside alpha checks: entity_emissive
+    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv.glass / geometry.yasu_ride.suv_glass / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv.lit / geometry.yasu_ride.suv_lit / material outside alpha checks: entity_emissive
     entity/yasu_ride/tent.ce.json / controller.render.yasu_ride.tent / geometry.yasu_ride.tent / material outside alpha checks: entity_emissive
     entity/yasu_ride/toilet.ce.json / controller.render.yasu_ride.toilet / geometry.yasu_ride.toilet / material outside alpha checks: entity_alphablend
     entity/yasu_ride/washstand.ce.json / controller.render.yasu_ride.washstand.water / geometry.yasu_ride.washstand / material outside alpha checks: entity_alphablend"

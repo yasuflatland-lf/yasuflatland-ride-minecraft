@@ -6,7 +6,7 @@ import { defined } from "./defined";
 /** How a painted entity's client shows a paint. */
 export type PaintRender =
   | {
-      kind: "perPaint";
+      kind: "perPaint" | "tintedVariants";
       /** Pack-relative texture path without extension. */
       textureOf(paint: Paint): string;
     }
@@ -36,9 +36,10 @@ export function paintRenderOf(entity: string): PaintRender {
       textures: string[];
     }
   > = read(`render_controllers/yasu_ride/${entity}.rc.json`).render_controllers;
-  const slots = Object.values(controllers).find(
+  const paintController = Object.values(controllers).find(
     (controller) => controller.arrays?.textures?.["Array.paints"] !== undefined,
-  )?.arrays?.textures?.["Array.paints"];
+  );
+  const slots = paintController?.arrays?.textures?.["Array.paints"];
   if (slots === undefined) {
     const controller =
       controllers[`controller.render.yasu_ride.${entity}.paint`];
@@ -62,7 +63,11 @@ export function paintRenderOf(entity: string): PaintRender {
     };
   }
   return {
-    kind: "perPaint",
+    kind: paintController?.materials.some(
+      (entry) => entry["*"] === "Array.paint_materials[query.variant]",
+    )
+      ? "tintedVariants"
+      : "perPaint",
     textureOf(paint) {
       const slot = defined(
         slots[PAINT_VARIANT[paint]],

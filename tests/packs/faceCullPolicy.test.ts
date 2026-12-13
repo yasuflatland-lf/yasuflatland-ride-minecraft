@@ -7,6 +7,8 @@ import { startPythonWorker } from "../support/pythonWorker";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const rp = join(root, "packs/yasu_ride_rp");
+// The test pack's probes record their culling like shipped geometry.
+const resourcePacks = [rp, join(root, "packs/yasu_ride_test_rp")];
 const bp = join(root, "packs/yasu_ride_bp");
 const fixtures = join(root, "tests/packs/fixtures/face-cull");
 
@@ -232,17 +234,19 @@ it("matches each recorded face-culling policy to its render bindings", async () 
   const files = existsSync(fixtures) ? jsonFileEntries(fixtures) : [];
   if (!files.length) return;
 
-  const clients = jsonFiles(join(rp, "entity")).map(
+  const packJson = (folder: string) =>
+    resourcePacks.flatMap((pack) => jsonFiles(join(pack, folder)));
+  const clients = packJson("entity").map(
     (file) =>
       (file["minecraft:client_entity"] as { description: Client }).description,
   );
   const controllers = Object.assign(
     {},
-    ...jsonFiles(join(rp, "render_controllers")).map(
+    ...packJson("render_controllers").map(
       (file) => file.render_controllers as Record<string, Controller>,
     ),
   ) as Record<string, Controller>;
-  const models = jsonFiles(join(rp, "models")).flatMap(
+  const models = packJson("models").flatMap(
     (file) => (file["minecraft:geometry"] as Geo[] | undefined) ?? [],
   );
   const blocks = jsonFiles(join(bp, "blocks")).map(

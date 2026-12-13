@@ -81,7 +81,7 @@ jobs:
 
       - uses: ./.github/actions/generated-files
 
-      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/2 --reporter=default --reporter=blob --reporter=junit --outputFile.blob=.vitest-reports/blob-${{ matrix.shard }}.json --outputFile.junit=test-results/junit-${{ matrix.shard }}.xml --coverage '--coverage.include=src/**' '--exclude=tests/tools/**' '--exclude=tests/support/pythonWorker.test.ts' '--exclude=tests/packs/{litTextures,model,sportsboat,sportsboatModel,camper,camperDecorFit,suvPbr,headlights,scooterModel}.test.ts'
+      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/2 --reporter=default --reporter=blob --reporter=junit --outputFile.blob=.vitest-reports/blob-${{ matrix.shard }}.json --outputFile.junit=test-results/junit-${{ matrix.shard }}.xml --coverage '--coverage.include=src/**' '--exclude=tests/tools/**' '--exclude=tests/support/pythonWorker.test.ts' '--exclude=tests/packs/{litTextures,model,sportsboat,sportsboatModel,camper,camperDecorFit,suvPlateTextures,headlights,scooterModel}.test.ts'
 
       - uses: actions/upload-artifact@v7
         if: always()
@@ -114,7 +114,7 @@ jobs:
 
       - uses: ./.github/actions/generated-files
 
-      - run: pnpm exec vitest run tests/tools/ tests/support/pythonWorker.test.ts tests/packs/litTextures tests/packs/model.test tests/packs/sportsboat tests/packs/camper.test tests/packs/camperDecorFit.test tests/packs/suvPbr tests/packs/headlights tests/packs/scooterModel.test.ts --reporter=default --reporter=junit --outputFile.junit=test-results/junit-tools.xml
+      - run: pnpm exec vitest run tests/tools/ tests/support/pythonWorker.test.ts tests/packs/litTextures tests/packs/model.test tests/packs/sportsboat tests/packs/camper.test tests/packs/camperDecorFit.test tests/packs/suvPlateTextures tests/packs/headlights tests/packs/scooterModel.test.ts --reporter=default --reporter=junit --outputFile.junit=test-results/junit-tools.xml
 
       # Test Analytics: failure rates and flaky tests. Not a gate, so a missing token or an outage cannot fail the job.
       - name: Upload test results to Codecov
@@ -203,7 +203,7 @@ jobs:
       - uses: jdx/mise-action@236a21c3b91f5db6d4e174b348674a0f0caac06d # v5.2.9
       - uses: ./.github/actions/generated-files
       - if: github.event_name == 'pull_request'
-        run: python3 -I tools/run_generators.py --check --only gen_model.py gen_sportsboat.py gen_camper.py gen_bulldozer.py gen_scooter.py gen_vehicle_switch_docs.py gen_build_tools.py gen_build_particles.py gen_warp_art.py gen_camping_gear.py gen_item_textures.py gen_item_catalog.py gen_low_chair.py gen_sofa.py gen_noga_chair.py gen_camp_table.py gen_fire_pit.py gen_dutch_oven.py gen_gas_lantern.py gen_tent.py gen_beach_parasol.py gen_beach_chair.py gen_dining_table.py gen_dining_chair.py gen_roof_tent.py gen_toilet.py gen_washstand.py
+        run: python3 -I tools/run_generators.py --check --only gen_sportsboat.py gen_camper.py gen_bulldozer.py gen_scooter.py gen_suv_plate.py gen_vehicle_switch_docs.py gen_build_tools.py gen_build_particles.py gen_warp_art.py gen_camping_gear.py gen_item_textures.py gen_item_catalog.py gen_low_chair.py gen_sofa.py gen_noga_chair.py gen_camp_table.py gen_fire_pit.py gen_dutch_oven.py gen_gas_lantern.py gen_tent.py gen_beach_parasol.py gen_beach_chair.py gen_dining_table.py gen_dining_chair.py gen_roof_tent.py gen_toilet.py gen_washstand.py
       - if: github.event_name == 'push'
         run: pnpm run model:check
 

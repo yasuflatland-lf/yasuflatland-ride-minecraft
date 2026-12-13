@@ -1,6 +1,7 @@
 # 0217. Derive the SUV spec from the Rubicon body
 
 - Status: Accepted
+- Superseded in part by: [0267](0267-derive-the-suv-envelope-from-plates.md): source geometry, envelope values and hardtop support for the plate SUV
 - Date: 2026-11-04
 - Supersedes in part: [0194](0194-enlarge-the-suv-for-seated-head-clearance.md): collision box, carHeight, hitboxFront, floatDraft, gearProbeOffset and enclosing probe values
 - Extends: [0214](0214-replace-the-suv-with-the-rubicon-shape.md): derive the gameplay dimensions and roof tent mounts deferred by point 13

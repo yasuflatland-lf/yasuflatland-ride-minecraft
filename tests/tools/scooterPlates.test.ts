@@ -188,7 +188,7 @@ def with_plates():
     for x, bone, material, prefix in [(41, "body", atlas.Material.PLATE, "trim"),
                                       (42, "body", atlas.Material.PAINT, "coat"),
                                       (43, "headlights", atlas.Material.LENS, "lens_head")]:
-        adapter.add_plates(glows, bone, [panel(x)], material, "test_shell", prefix)
+        adapter.add_plates(glows, bone, [panel(x)], material, "glow_test_shell", prefix)
     for x in (60, 70):
         kit.box((x,40,0), (x+2,42,2), (20,40,60))
         if x == 60:
@@ -209,7 +209,7 @@ with (
     patch.object(atlas, "REGISTRY", registry),
     patch.object(adapter, "_panel_regions", {}),
     ExitStack() as areas,
-    patch.dict(glow.ASSEMBLIES, test_shell=3),
+    patch.dict(glow.ASSEMBLIES, glow_test_shell=3),
 ):
     atlas.register("test_clear", 1, 1, atlas.Material.CUTOUT, lambda u, v: (0, 0, 0, 0))
     for name in generator.AREA_ORDER:

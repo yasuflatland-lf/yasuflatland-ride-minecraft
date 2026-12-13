@@ -15,6 +15,7 @@ const oldOutputs = [
   "packs/yasu_ride_rp/pack_icon.png",
   "packs/yasu_ride_bp/pack_icon.png",
   "packs/yasu_ride_test_bp/pack_icon.png",
+  "packs/yasu_ride_test_rp/pack_icon.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/potted_plant.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/macrame_planter.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/cactus_pot.png",
@@ -120,6 +121,7 @@ const oldReads = [
   "packs/yasu_ride_rp/manifest.json",
   "packs/yasu_ride_bp/manifest.json",
   "packs/yasu_ride_test_bp/manifest.json",
+  "packs/yasu_ride_test_rp/manifest.json",
 ];
 
 it("partitions the original preview outputs and preserves all reads", () => {
@@ -139,6 +141,9 @@ old_outputs, old_reads = json.loads(sys.argv[1])
 assert {p for e in entries for p in e['outputs']} == set(old_outputs)
 vehicle_reads = {
     'suv': ['models/entity/yasu_ride/suv.geo.json', 'textures/entity/yasu_ride/suv.png',
+            'models/entity/yasu_ride/suv_paint.geo.json', 'models/entity/yasu_ride/suv_glass.geo.json',
+            'models/entity/yasu_ride/suv_lit.geo.json', 'textures/entity/yasu_ride/suv_khaki.png',
+            'textures/entity/yasu_ride/suv_glass.png',
             'textures/entity/yasu_ride/suv_lit.png', 'animations/yasu_ride/suv.anim.json'],
     'boat': [path for layer in BOAT_LAYERS for path in layer],
     'camper': ['models/entity/yasu_ride/camper.geo.json', 'textures/entity/yasu_ride/camper.png'],

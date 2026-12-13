@@ -10,8 +10,8 @@
 
 Add --icons <pack dir> ... to either command to also write or check pack_icon.png in each pack: a
 256-pixel RGB icon of the flying pose with the lamps on, framed on its own, with a cyan glow behind
-each folded wheel over a charcoal and orange background. yasu_ride_test_bp gets it in grayscale, so
-the test pack stands out in the pack list.
+each folded wheel over a charcoal and orange background. Both test packs get it in grayscale, so
+they stand out in the pack list.
 
 Four SUV pictures share one scale, so they line up side by side in the README: front-left on the
 ground and flying with the headlights on at dusk in one frame, side, and rear under water as a
@@ -31,7 +31,7 @@ Each camping gear item in tools/camping_gear.json gets its own 128-pixel square 
 its longer side filling 80 percent of the square, for its row in docs/items/camping-gear.md
 (ADR 0093). The low chair and tent get previews the same way from their entity models (ADR 0122, 0130).
 
-Only the standard library is used, like gen_model.py. The arithmetic avoids math.sin/cos (their
+Only the standard library is used. The arithmetic avoids math.sin/cos (their
 last bit can differ between platforms' libm) so the same model renders to the same pixels on a Mac
 and on the Linux CI runner. --check compares decoded pixels rather than PNG bytes, because zlib
 builds do not all compress identically.
@@ -50,6 +50,7 @@ from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import MappingProxyType
+from typing import Literal, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
@@ -57,6 +58,23 @@ from tool_loader import load_tool
 texture_io = load_tool("texture_io")
 face_sides = load_tool("face_sides")
 dye_palette = load_tool("dye_palette")
+
+
+class LampOverlay(NamedTuple):
+    """Full-bright RGB from a pass that duplicates a fixed surface."""
+
+    red: int
+    green: int
+    blue: int
+
+
+class PassLayer(NamedTuple):
+    """Pack-relative geometry and texture paths with their preview material."""
+
+    geometry: str
+    texture: str
+    shading: Literal["opaque", "tinted", "lit", "blend"]
+
 
 GEOMETRY = "models/entity/yasu_ride/suv.geo.json"
 TEXTURE = "textures/entity/yasu_ride/suv.png"
@@ -107,7 +125,7 @@ BEAM_COLOR = (255, 232, 160)
 SUV_FLIGHT_LIFT = 24.0
 GLOW_LIT = (130, 205, 255)
 GLOW_POOL_LAYERS = 10
-GLOW_POOL_ALPHA = 0.03
+GLOW_POOL_ALPHA = 0.14
 GLOW_POOL_SIZE = 1.0
 GLOW_POOL_GROWTH = 0.6
 FLIGHT_SHADOW_ALPHA = 0.012  # the shadow of a hovering vehicle is fainter
@@ -203,6 +221,10 @@ SCOOTER_POOL_ALPHA = 0.07
 SCOOTER_POOL_COLOR = GLOW_LIT
 SCOOTER_LIT_GEOMETRY = "models/entity/yasu_ride/scooter_lit.geo.json"
 SCOOTER_LIT_TEXTURE = "textures/entity/yasu_ride/scooter_lit.png"
+SCOOTER_LAYERS = (
+    PassLayer(SCOOTER_GEOMETRY, SCOOTER_TEXTURE, "opaque"),
+    PassLayer(SCOOTER_PAINT_GEOMETRY, SCOOTER_PAINT_TEXTURE, "tinted"),
+)
 # frame_bones selects whole bones; frame_box = ((x0,y0,z0), (x1,y1,z1)) overrides
 # framing with a region in Bedrock model coordinates (before the renderer mirrors x).
 # frame_pad expands either frame about its center. Each close-up has its own scale.
@@ -426,7 +448,7 @@ def _sample_index(position, limit, flipped=False, snap=False):
     return max(0, min(limit - 1, index))
 
 
-# Correct only for single-color faces (as gen_model.py paints them); nonuniform UVs use textured_face.
+# A single sample suffices for uniform faces; nonuniform UVs use textured_face.
 def face_color(texture, face, tex_w, tex_h):
     (u, v), (du, dv) = face["uv"], face["uv_size"]
     x = _sample_index((u + du / 2) * len(texture[0]) / tex_w, len(texture[0]),
@@ -718,11 +740,14 @@ def ground_layers(polygons, pose, ground_y, *, flight: FlightPose | None = None,
     if glow_pools is not None:
         layers.extend(glow_pools)
     elif flight is not None:
+        # Each disc spans many textured patches. Draw one pool per wheel.
+        discs = {}
         for quad, _, emissive in polygons:
-            if emissive != "disc" or quad[0][1] != min(p[1] for p in quad):
-                continue
-            cx = sum(p[0] for p in quad) / 4
-            cz = sum(p[2] for p in quad) / 4
+            if emissive == "disc":
+                discs.setdefault((quad[0][0] > 0, quad[0][2] > 0), []).extend(quad)
+        for points in discs.values():
+            xs, _, zs = zip(*points)
+            cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
             for layer in range(GLOW_POOL_LAYERS):
                 s = GLOW_POOL_SIZE + layer * GLOW_POOL_GROWTH
                 pool = [(cx - s, ground_y, cz - s), (cx + s, ground_y, cz - s), (cx + s, ground_y, cz + s), (cx - s, ground_y, cz + s)]
@@ -811,12 +836,16 @@ def opaque_region(texture, uv, width, height):
 
 
 
-def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None):
+def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None, emissive_pass=False):
     """Return opaque faces as (quad, rgb, bloom group or None) and see-through faces as
     (quad, rgb, alpha). Bones named in lit glow in their color while the lamps are on."""
     desc = geo["description"]
-    tint = NIGHT_TINT if pose["dusk"] else (1.0, 1.0, 1.0)
+    tint = NIGHT_TINT if pose["dusk"] else WATER_TINT if pose.get("submarine") else (1.0, 1.0, 1.0)
     polygons, glass = [], []
+    # entity_emissive uses alpha zero for light (ADR 0147). Plain RGBA overlays
+    # have only transparent black padding and use the ordinary cutout convention.
+    masked = emissive_pass and any(a == 0 and (r or g or b)
+                                   for row in texture for r, g, b, a in row)
     opacity = {}
     turns = bone_motions(geo["bones"], flight)
     for bone in geo["bones"]:
@@ -838,7 +867,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                 normal = cross(sub(quad[1], quad[0]), sub(quad[3], quad[0]))
                 if dot(normal, normal) == 0:
                     continue
-                if flight is not None and bone["name"].startswith("glow_"):
+                if flight is not None and bone["name"].startswith("glow_") and not emissive_pass:
                     polygons.append((quad, GLOW_LIT, "disc"))
                     if framed is not None:
                         framed.append(quad)
@@ -898,6 +927,12 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                         framed.extend(patch for patch, pixel in patches if pixel[3] == 255)
                 for patch, texel in patches:
                     r, g, b, a = texel[:4]
+                    if emissive_pass:
+                        emits = a == 0 and any((r, g, b)) if masked else a > 0
+                        if emits:
+                            group = "disc" if bone["name"].startswith("glow_") else "lamp"
+                            polygons.append((patch, LampOverlay(r, g, b), group))
+                        continue
                     if cutout_alpha is not None and a < cutout_alpha:
                         continue
                     if pose["lamps"] and texel_lit and texel[7] == 0:
@@ -912,6 +947,58 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                     else:
                         polygons.append((patch, rgb, None))
     return polygons, glass
+
+
+class LoadedPass(NamedTuple):
+    layer: PassLayer
+    geometry: dict
+    texture: list
+
+
+@dataclass(frozen=True)
+class Model:
+    """A model with independent geometry, UV space and texture for each pass."""
+
+    layers: tuple[LoadedPass, ...]
+
+    def collect(self, pose, *, flight: FlightPose | None = None, hidden_bones=(),
+                face_cache=None):
+        """Return opaque polygons and straight-alpha patches for `rasterize(see_through=...)`.
+
+        The rasterizer rejects patches behind opaque geometry and sorts the remaining
+        patches back to front at each pixel. Lit passes use the atlas RGB at full
+        brightness when the pose has its lamps on.
+        """
+        polygons, glass = [], []
+        # Compare overlays against the completed opaque depth buffer.
+        for layer, geo, texture in sorted(self.layers, key=lambda part: part.layer.shading == "lit"):
+            lit = layer.shading == "lit"
+            if lit and not pose["lamps"]:
+                continue
+            opaque, translucent = collect_faces(
+                geo, texture, pose, lit={}, texture_mapping=True, cutout_alpha=None if lit else 1,
+                face_cache=face_cache, flight=flight, hidden_bones=hidden_bones,
+                flip_south_u=True, emissive_pass=lit)
+            glass.extend(translucent)
+            if layer.shading == "blend":
+                # Even alpha-255 glass texels belong to the sorted blend pass.
+                glass.extend((quad, rgb, 1.0) for quad, rgb, _ in opaque)
+            else:
+                polygons.extend(opaque)
+        return polygons, glass
+
+
+def load_pass_model(rp: Path, layers: Sequence[PassLayer], dye: dye_palette.Dye | None) -> Model:
+    """Load passes in caller order, multiplying tinted RGB by dye when supplied."""
+    loaded = []
+    for layer in layers:
+        geo = json.loads((rp / layer.geometry).read_text())["minecraft:geometry"][0]
+        texture = read_png(rp / layer.texture)
+        if dye is not None and layer.shading == "tinted":
+            texture = [[(*dye_palette.tint(pixel[:3], dye), pixel[3]) for pixel in row]
+                       for row in texture]
+        loaded.append(LoadedPass(layer, geo, texture))
+    return Model(tuple(loaded))
 
 
 def water_layers(polygons, pose):
@@ -1133,9 +1220,13 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
 
     for quad, rgb, _ in visible_patches():
 
+        # Separately merged texel patches interpolate the same plane with
+        # slightly different rounding. Keep the true depth for bloom and glass.
+        overlay = isinstance(rgb, LampOverlay)
+
         def paint(px, py, q, rgb=rgb):
             i = py * w + px
-            if q > depth[i]:
+            if q > depth[i] or (overlay and math.isclose(q, depth[i], rel_tol=1e-10)):
                 depth[i] = q
                 color[i] = rgb
 
@@ -1164,7 +1255,9 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
                 for sx in range(ox * SUPERSAMPLE, (ox + 1) * SUPERSAMPLE):
                     i = sy * w + sx
                     if i in coats:
-                        cr, cg, cb, ca = (*color[i], 1.0) if color[i] is not None else (0.0, 0.0, 0.0, 0.0)
+                        # The icon is RGB, so even a view through two panes needs an opaque backdrop.
+                        backdrop = background[i] if background is not None else (0.0, 0.0, 0.0, 0.0)
+                        cr, cg, cb, ca = (*color[i], 1.0) if color[i] is not None else backdrop
                         for _, rgb, alpha in sorted(coats[i], key=lambda c: c[0]):
                             cr, cg, cb = (rgb[c] * alpha + v * (1 - alpha) for c, v in enumerate((cr, cg, cb)))
                             ca = alpha + ca * (1 - alpha)
@@ -1206,16 +1299,61 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
     return out
 
 
-def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
-    geo = json.loads((rp / GEOMETRY).read_text())["minecraft:geometry"][0]
-    texture = read_png(rp / TEXTURE)
-    lit_texture = read_png(rp / LIT_TEXTURE)
+def suv_pose(model, pose, flight, turns):
+    layers = []
+    for part in model.layers:
+        bones = []
+        for bone in part.geometry["bones"]:
+            name = bone["name"]
+            if name.startswith(("glow_", "arm_")) and not flight:
+                continue
+            if name == "rear_glass" and not (flight or pose["submarine"]):
+                continue
+            if (name == "windows_sealed" or name.startswith(("prop_", "sub_arm_"))) and not pose["submarine"]:
+                continue
+            if name in SUV_LIT_BONES and pose["lamps"] != (part.layer.shading == "lit"):
+                continue
+            if pose["submarine"] and name in turns:
+                rotation, offset = turns[name]
+                # A translated pivot and translated cubes rotate together around the moved axle.
+                def moved(point):
+                    return [v + delta for v, delta in zip(point, offset)]
+                cubes = [{**c, "origin": moved(c["origin"]), "pivot": moved(c.get("pivot", [0, 0, 0]))}
+                         for c in bone["cubes"]]
+                bone = {**bone, "pivot": moved(bone["pivot"]), "rotation": game_turn(rotation),
+                        "cubes": cubes}
+            bones.append(bone)
+
+        layers.append(part._replace(geometry={**part.geometry, "bones": bones}))
+    # A folded wheel still glows with the headlight switch off.
+    return Model(tuple(layers)).collect({**pose, "lamps": pose["lamps"] or flight is not None,
+                                        "merge_texels": True}, flight=flight)
+
+
+def load_suv_model(rp, dye=None):
+    layers = (
+        PassLayer(GEOMETRY, TEXTURE, "opaque"),
+        PassLayer("models/entity/yasu_ride/suv_paint.geo.json",
+                  "textures/entity/yasu_ride/suv_paint.png" if dye else "textures/entity/yasu_ride/suv_khaki.png", "tinted"),
+        PassLayer("models/entity/yasu_ride/suv_glass.geo.json", "textures/entity/yasu_ride/suv_glass.png", "blend"),
+        PassLayer("models/entity/yasu_ride/suv_lit.geo.json", LIT_TEXTURE, "lit"),
+    )
+    model = load_pass_model(rp, layers, dye)
+    # entity_emissive marks full brightness with alpha zero. The collector needs opacity.
+    lit = model.layers[-1]
+    texture = [[(r, g, b, 255 - a) for r, g, b, a in row] for row in lit.texture]
+    return Model((*model.layers[:-1], lit._replace(texture=texture)))
+
+
+def render_suv(rp: Path, icon_path: Path | None, *, dye=None) -> SceneResult:
+    model = load_suv_model(rp, dye)
     animations = json.loads((rp / ANIMATIONS).read_text())
     flight = build_flight_pose(animations, "animation.yasu_ride.suv.wheels_folded", lift=SUV_FLIGHT_LIFT)
     turns = submerged_parts(animations)
 
-    scenes = {name: collect(geo, texture, turns, pose, lit_texture, flight=flight if pose["hover"] else None)
-              for name, pose in POSES.items()}
+    scenes, glass = {}, {}
+    for name, pose in POSES.items():
+        scenes[name], glass[name] = suv_pose(model, pose, flight if pose["hover"] else None, turns)
     ground_y = min(p[1] for quad, _, _ in scenes["suv-front-left.png"] for p in quad)
     layers = {name: ground_layers(scenes[name], pose, ground_y, flight=flight if pose["hover"] else None) for name, pose in POSES.items()}
 
@@ -1227,17 +1365,17 @@ def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
     frames = {}
     for name, pose in POSES.items():
         frames.setdefault(pose["view"], []).append(name)
-    views = [(Camera(points, view), [q for name in names for q, _, _ in scenes[name] + frame_layers[name]])
+    views = [(Camera(points, view), [q for name in names for q, _, _ in scenes[name] + glass[name] + frame_layers[name]])
              for view, names in frames.items()]
     images = {}
     for names, to_screen in zip(frames.values(), fit_views(views)):
         for name in names:
-            images[name] = RasterJob(name, scenes[name], layers[name], to_screen, WIDTH, HEIGHT, None, BLOOM, ())
+            images[name] = RasterJob(name, scenes[name], layers[name], to_screen, WIDTH, HEIGHT, None, BLOOM, glass[name])
     images = {name: images[name] for name in POSES}
     icon = None
     if icon_path is not None:
-        polygons = collect(geo, texture, turns, SUV_ICON_POSE, lit_texture, flight=flight)
-        icon = render_icon(geo, polygons, Camera(points), str(icon_path), flight)
+        polygons, panes = suv_pose(model, SUV_ICON_POSE, flight, turns)
+        icon = render_icon(model.layers[0].geometry, polygons, Camera(points), str(icon_path), flight, panes)
     return SceneResult(images, icon)
 
 
@@ -1290,10 +1428,11 @@ def collect_boat(layers, pose, *, face_cache=None):
 
 
 def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
-    model_layers = [
-        (json.loads((rp / geometry).read_text())["minecraft:geometry"][0], read_png(rp / texture))
-        for geometry, texture in BOAT_LAYERS
-    ]
+    fixed, paint, lit = BOAT_LAYERS
+    model = load_pass_model(rp, (
+        PassLayer(*fixed, "opaque"), PassLayer(*paint, "opaque"), PassLayer(*lit, "lit"),
+    ), dye=None)
+    model_layers = [(part.geometry, part.texture) for part in model.layers]
     face_cache = {}
     scenes = {name: collect_boat(model_layers, pose, face_cache=face_cache) for name, pose in BOAT_POSES.items()}
     layers = {name: water_layers(scenes[name][0], pose) for name, pose in BOAT_POSES.items()}
@@ -1372,13 +1511,10 @@ def project_lit_texture(geo, lit_geo, lit_texture):
 def load_scooter_model(rp: Path, built=None, dye=None):
     """Rejoin serialized passes in shipped cube order, retaining their atlas sampling."""
     built = built or load_tool("gen_scooter").build()
-    passes = [json.loads((rp / path).read_text())["minecraft:geometry"][0]
-              for path in (SCOOTER_GEOMETRY, SCOOTER_PAINT_GEOMETRY)]
+    model = load_pass_model(rp, SCOOTER_LAYERS, dye)
+    passes = [part.geometry for part in model.layers]
     layouts = [built.fixed.layout, built.paint.layout]
-    textures = [read_png(rp / path) for path in (SCOOTER_TEXTURE, SCOOTER_PAINT_TEXTURE)]
-    if dye is not None:
-        textures[1] = [[(*dye_palette.tint(pixel[:3], dye), pixel[3]) for pixel in row]
-                       for row in textures[1]]
+    textures = [part.texture for part in model.layers]
     width = max(len(t[0]) for t in textures)
     offsets = [0, len(textures[0])]
     texture = [row + [(0, 0, 0, 0)] * (width - len(row)) for t in textures for row in t]
@@ -1426,9 +1562,9 @@ def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
     ground_geo = {**geo, "bones": [b for b in geo["bones"]
                                    if not b["name"].startswith("glow_") and b["name"] != "wheel_rear_stem"]}
     # Only the texels the lit texture marks glow, so the lens stays round and the rim stays chrome.
-    lit_geo = json.loads((rp / SCOOTER_LIT_GEOMETRY).read_text())["minecraft:geometry"][0]
-    lit_texture = read_png(rp / SCOOTER_LIT_TEXTURE)
-    texture = combine_textures(texture, project_lit_texture(geo, lit_geo, lit_texture))
+    (lit_pass,) = load_pass_model(
+        rp, (PassLayer(SCOOTER_LIT_GEOMETRY, SCOOTER_LIT_TEXTURE, "lit"),), dye=None).layers
+    texture = combine_textures(texture, project_lit_texture(geo, lit_pass.geometry, lit_pass.texture))
     flight_name = "scooter-flying-headlights.png"
     close = {n: p for n, p in SCOOTER_POSES.items() if "frame_bones" in p or "frame_box" in p}
     shared = {n: p for n, p in SCOOTER_POSES.items() if n not in close and n != flight_name}
@@ -1687,7 +1823,7 @@ def image_size(name):
     return (GEAR_SIZE, GEAR_SIZE) if name.startswith(f"{GEAR_DIR}/") else (WIDTH, HEIGHT)
 
 
-def render_icon(geo, polygons, camera, target_name, flight: FlightPose):
+def render_icon(geo, polygons, camera, target_name, flight: FlightPose, panes):
     """Fit the vehicle to ICON_FILL of the width over the background and the wheel discs."""
     size = ICON_SIZE
     w = h = size * SUPERSAMPLE
@@ -1713,9 +1849,8 @@ def render_icon(geo, polygons, camera, target_name, flight: FlightPose):
     for name, bone in bones.items():
         if not name.startswith("glow_"):
             continue
-        cube = bone["cubes"][0]
-        origin, extent = cube["origin"], cube["size"]
-        cx, cy, cz = -(origin[0] + extent[0] / 2), origin[1] + flight.lift, origin[2] + extent[2] / 2
+        x, y, z = bone["pivot"]
+        cx, cy, cz = -x, y + flight.lift, z
         wheel = bones[name.replace("glow_", "wheel_")]
         # The tire is a ring of rotated cubes, so its radius is the farthest rotated corner from the hub
         hub = wheel["pivot"]
@@ -1739,7 +1874,7 @@ def render_icon(geo, polygons, camera, target_name, flight: FlightPose):
                     i = py * w + px
                     background[i] = (*(background[i][c] * (1 - alpha) + GLOW_DISC_COLOR[c] * alpha for c in range(3)), 1.0)
     # Bloom would wash the lamp and disc halos over the orange band and blur the small icon.
-    return RasterJob(target_name, polygons, [], to_screen, size, size, background, {}, ())
+    return RasterJob(target_name, polygons, [], to_screen, size, size, background, {}, panes)
 
 
 @dataclass(frozen=True)
@@ -1943,7 +2078,7 @@ def main():
     for job, rgba in zip(jobs, pixel_sets):
         if job.name == pack_icon:
             for pack in args.icons:
-                pixels = grayscale(rgba) if pack.name == ICON_GRAYSCALE_PACK else rgba
+                pixels = grayscale(rgba) if pack.name in (ICON_GRAYSCALE_PACK, "yasu_ride_test_rp") else rgba
                 targets.append((pack / "pack_icon.png", ICON_SIZE, ICON_SIZE, pixels, True))
         else:
             targets.append((Path(job.name), job.width, job.height, rgba, False))

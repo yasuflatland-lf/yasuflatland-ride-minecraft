@@ -39,7 +39,7 @@ type TexturedBone = Omit<Bone, "cubes"> & {
   })[];
 };
 const geometry = geometries[0];
-const [groundDims, suvDims, bodyDims] = JSON.parse(
+const [groundDims, suvDims] = JSON.parse(
   execFileSync(
     "python3",
     [
@@ -51,11 +51,9 @@ from dataclasses import asdict
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
 m = load_tool('gen_roof_tent')
-d = load_tool('suv_dims')
 geo_doc = load_tool('geo_doc')
-print(json.dumps([*geo_doc.rounded(json.loads(json.dumps([asdict(m.GROUND_DIMS), asdict(m.SUV_DIMS)]))),
-                  {k: getattr(d, k)*d.SIZE_SCALE/16
-                   for k in ('CABIN_HALF_WIDTH', 'HARDTOP_FRONT_Z', 'HARDTOP_REAR_Z')}]))
+dims = [asdict(m.GROUND_DIMS), asdict(m.mounted_dims(m.SUV_HOST))]
+print(json.dumps(geo_doc.rounded(json.loads(json.dumps(dims)))))
 `,
     ],
     { encoding: "utf8" },
@@ -112,7 +110,8 @@ describe("roof tent asset contract", () => {
         16,
     );
     expect(SUV_SPEC.roofTentAnchorX - suvDims.half_width / 16).toBeCloseTo(
-      -bodyDims.CABIN_HALF_WIDTH,
+      -SUV_PACK_CONTRACT.roofTentHardtopHalfWidth,
+      12,
     );
     expect(
       SUV_SPEC.roofTentAnchorX +
@@ -136,12 +135,12 @@ describe("roof tent asset contract", () => {
   });
 
   it("keeps every SUV rack bar on the hardtop and under the platform", () => {
-    expect(SUV_PACK_CONTRACT.roofTentShellHalfWidth).toBe(
-      suvDims.half_width / 16,
+    const body: TexturedBone = geometries[1].bones.find(
+      (bone: TexturedBone) => bone.name === "body",
     );
-    expect(SUV_PACK_CONTRACT.roofTentHardtopHalfWidth).toBeCloseTo(
-      bodyDims.CABIN_HALF_WIDTH,
-      12,
+    const platform = body.cubes?.[0];
+    expect(platform?.size[0]).toBe(
+      2 * SUV_PACK_CONTRACT.roofTentShellHalfWidth * 16,
     );
     for (const x of suvDims.mount_bar_x as number[]) {
       for (const edge of [
@@ -151,22 +150,21 @@ describe("roof tent asset contract", () => {
         expect(Math.abs(edge)).toBeLessThanOrEqual(suvDims.half_width);
         expect(
           Math.abs(SUV_SPEC.roofTentAnchorX + edge / 16),
-        ).toBeLessThanOrEqual(bodyDims.CABIN_HALF_WIDTH);
+        ).toBeLessThanOrEqual(SUV_PACK_CONTRACT.roofTentHardtopHalfWidth);
       }
     }
   });
 
   it("keeps both tent depth edges over the hardtop and the ladder outside the wheels", () => {
+    const { roofTentHardtopCenterZ, roofTentHardtopHalfDepth } =
+      SUV_PACK_CONTRACT;
     expect(
       SUV_SPEC.roofTentAnchorZ + suvDims.half_depth / 16,
-    ).toBeLessThanOrEqual(bodyDims.HARDTOP_FRONT_Z);
+    ).toBeLessThanOrEqual(roofTentHardtopCenterZ + roofTentHardtopHalfDepth);
     expect(
       SUV_SPEC.roofTentAnchorZ - suvDims.half_depth / 16,
-    ).toBeGreaterThanOrEqual(bodyDims.HARDTOP_REAR_Z);
-    expect(SUV_SPEC.roofTentAnchorZ).toBeCloseTo(
-      (bodyDims.HARDTOP_FRONT_Z + bodyDims.HARDTOP_REAR_Z) / 2,
-      12,
-    );
+    ).toBeGreaterThanOrEqual(roofTentHardtopCenterZ - roofTentHardtopHalfDepth);
+    expect(SUV_SPEC.roofTentAnchorZ).toBeCloseTo(roofTentHardtopCenterZ, 12);
     expect(SUV_SPEC.roofTentEntranceX).toBeGreaterThan(SUV_SPEC.bodyHalfWidth);
   });
 
@@ -656,10 +654,13 @@ describe("roof tent asset contract", () => {
       3,
     );
     expect(d.ladder_pivot[0]).toBeGreaterThan(d.half_width);
-    expect(Math.min(...corners.map(([, y]) => y))).toBeCloseTo(
-      d.ladder_foot[1],
-      3,
-    );
+    // Rail length and tilt are independently rounded to three decimals on export.
+    expect(
+      Math.abs(
+        Math.min(...corners.map(([, y]) => y)) +
+          SUV_SPEC.roofTentRoofHeight * 16,
+      ),
+    ).toBeLessThan(0.001);
     expect(d.ladder_foot[1] + d.host_roof_height).toBeCloseTo(0, 3);
     expect(SUV_SPEC.roofTentRoofHeight * 16).toBeCloseTo(d.host_roof_height);
     expect(SUV_SPEC.roofTentEntranceX).toBeCloseTo(

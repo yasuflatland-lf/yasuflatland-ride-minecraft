@@ -11,7 +11,7 @@ const ROOT = join(
   "../../packs/yasu_ride_rp",
 );
 const MIB = 1024 * 1024;
-const ENTITY_TEXTURE_BUDGET_BYTES = 56 * MIB;
+const ENTITY_TEXTURE_BUDGET_BYTES = 48 * MIB;
 const SCOOTER_TEXTURES = {
   ceilingBytes: 11 * 256 * 1024,
   targetBytes: 10 * MIB,
@@ -94,7 +94,9 @@ describe("client entity texture memory (ADR 0252)", () => {
     const report = `Decoded entity textures: ${total} bytes (${(total / MIB).toFixed(3)} MiB); budget: ${ENTITY_TEXTURE_BUDGET_BYTES / MIB} MiB; device ceiling: 208 MiB.\n${largestFiles(files)}`;
     expect(ENTITY_TEXTURE_BUDGET_BYTES, report).toBeLessThanOrEqual(208 * MIB);
     expect(ENTITY_TEXTURE_BUDGET_BYTES % (8 * MIB), report).toBe(0);
-    expect(total, report).toBeLessThanOrEqual(ENTITY_TEXTURE_BUDGET_BYTES);
+    expect(Math.ceil(total / (8 * MIB)) * 8 * MIB, report).toBe(
+      ENTITY_TEXTURE_BUDGET_BYTES,
+    );
   });
 
   it("ratchets decoded scooter textures in 256 KiB steps", () => {

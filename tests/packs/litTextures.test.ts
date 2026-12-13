@@ -23,47 +23,6 @@ function texels(name: string) {
   };
 }
 
-const suvLampRegions: {
-  rect: [number, number, number, number];
-  lit: [number, number, number, number, number][];
-}[] = JSON.parse(
-  execFileSync(
-    "python3",
-    [
-      "-I",
-      "-c",
-      `import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-atlas = load_tool('suv_atlas')
-texture = load_tool('suv_texture')
-lit_rgb = texture.lit_pixel(load_tool('suv_palette').BODY_PAINTS[0])
-result = []
-for name in ('headlight', 'tail_lamp'):
-    r = atlas.BLOCKS[name].region
-    result.append({'rect': list(r[1:]), 'lit': [[x, y, *lit_rgb(x, y)] for y in range(r.y, r.y + r.h) for x in range(r.x, r.x + r.w) if texture.is_lit(x, y)]})
-print(json.dumps(result))`,
-    ],
-    { encoding: "utf8" },
-  ),
-);
-const suvLit = (x: number, y: number) =>
-  (y < 4 && [7].includes(Math.floor(x / 4))) ||
-  suvLampRegions.some(
-    ({ rect: [bx, by, w, h], lit }) =>
-      x >= bx &&
-      x < bx + w &&
-      y >= by &&
-      y < by + h &&
-      lit.some(([lx, ly]) => lx === x && ly === y),
-  );
-
-const suvLitRgb = (x: number, y: number) =>
-  suvLampRegions
-    .flatMap(({ lit }) => lit)
-    .find(([lx, ly]) => lx === x && ly === y)
-    ?.slice(2);
-
 const boatLamps = boatFaceTexels("lit", "headlights");
 const scooterPython = startPythonWorker();
 afterAll(() => scooterPython.close());
@@ -93,56 +52,6 @@ const scooterLit = (x: number, y: number) =>
     ([bx, by, w, h]) => x >= bx && x < bx + w && y >= by && y < by + h,
   );
 
-describe("SUV tail lamp lit texels", () => {
-  it("lights exactly the painter's LED, reverse and complete third brake regions", () => {
-    const expected: {
-      rect: [number, number, number, number];
-      lit: number[];
-      third: number[];
-    } = JSON.parse(
-      execFileSync(
-        "python3",
-        [
-          "-I",
-          "-c",
-          `import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-atlas = load_tool('suv_atlas')
-tail = load_tool('suv_paint_tail')
-expected, third = [], []
-for spec in tail.REGIONS:
-    r = atlas.region('tail_lamp', spec.name)
-    for v in range(r.h):
-        for u in range(r.w):
-            i = (r.y + v) * atlas.ATLAS.width + r.x + u
-            if tail.lit(spec.name, u, v): expected.append(i)
-            if spec.name == 'third_brake': third.append(i)
-print(json.dumps({'rect': list(atlas.BLOCKS['tail_lamp'].region[1:]), 'lit': sorted(expected), 'third': third}))`,
-        ],
-        { encoding: "utf8" },
-      ),
-    );
-    const color = texels("suv_lit");
-    const mer = texels("suv_lit_mer");
-    const [x, y, w, h] = expected.rect;
-    const alphaLit: number[] = [];
-    const emissiveLit: number[] = [];
-    for (let v = y; v < y + h; v++) {
-      for (let u = x; u < x + w; u++) {
-        const i = v * color.width + u;
-        if (color.pixels[i]?.[3] === 0) alphaLit.push(i);
-        if (mer.pixels[i]?.[1] === 255) emissiveLit.push(i);
-      }
-    }
-    expect(expected.lit.length).toBeGreaterThan(0);
-    expect(expected.third).toHaveLength(12 * 3);
-    expect(expected.lit).toEqual(expect.arrayContaining(expected.third));
-    expect(alphaLit).toEqual(expected.lit);
-    expect(emissiveLit).toEqual(expected.lit);
-  });
-});
-
 const headlights = "query.property('yasu_ride:headlights')";
 const ceiling = "query.property('yasu_ride:ceiling_lights')";
 const camperLitCells = [
@@ -156,15 +65,8 @@ const camperLitCells = [
 // The slot indices below follow the generators' palette order.
 const kinds = [
   {
-    kind: "suv",
-    slots: [7],
-    regionRule: suvLit,
-    bones: { headlights, tail_lights: headlights },
-    condition: headlights,
-  },
-  {
     kind: "scooter",
-    slots: [],
+    slots: [] as number[],
     regionRule: scooterLit,
     bones: { headlights, tail_lights: headlights },
     condition: headlights,
@@ -189,7 +91,7 @@ const kinds = [
   },
   {
     kind: "scooter",
-    slots: [],
+    slots: [] as number[],
     regionRule: (x: number, y: number) =>
       scooterLitRects.some(
         ([u, v, w, h]) => x >= u && x < u + w && y >= v && y < v + h,
@@ -209,20 +111,9 @@ const kinds = [
 describe.each(kinds)(
   "$kind lit textures (ADR 0147)",
   ({ kind, slots, cell, regionRule, bones, condition }) => {
-    function expectedColorTexel(
-      pixel: number[],
-      on: boolean,
-      x: number,
-      y: number,
-    ) {
-      // The SUV lens takes its own lamp colours in the lit pass; see suvLitRgb.
-      if (on)
-        return [
-          ...((kind === "suv" && suvLitRgb(x, y)) || pixel.slice(0, 3)),
-          0,
-        ];
-      // Both generators pass opaque_unlit_cutouts, so a cutout hole stays out of the lit pass.
-      if ((kind === "suv" || kind === "scooter") && pixel[3] === 0)
+    function expectedColorTexel(pixel: number[], on: boolean) {
+      if (on) return [...pixel.slice(0, 3), 0];
+      if (kind === "scooter" && pixel[3] === 0)
         return [...pixel.slice(0, 3), 255];
       return pixel;
     }
@@ -277,15 +168,7 @@ describe.each(kinds)(
             slots.includes(Math.floor((i % base.width) / (cell ?? 1))));
         // The clear corners of a round scooter lens must not glow as a square plate.
         const on = inRegion && !(kind === "scooter" && pixel[3] === 0);
-        expectedColor.set(
-          expectedColorTexel(
-            pixel,
-            on,
-            i % base.width,
-            Math.floor(i / base.width),
-          ),
-          offset,
-        );
+        expectedColor.set(expectedColorTexel(pixel, on), offset);
         expectedMer.set([0, on ? 255 : 0, 255, 255], offset);
       }
       expect(Buffer.from(lit.pixels).equals(expectedColor), "color atlas").toBe(
@@ -351,77 +234,6 @@ it("requires the approved PBR engine version", () => {
   const rp = read("manifest.json");
   expect(rp.capabilities).toEqual(["pbr"]);
   expect(rp.header.min_engine_version).toEqual([1, 21, 120]);
-});
-
-describe("SUV round headlight glow", () => {
-  it("marks exactly the lens circle as full-bright and emissive inside the headlight block", () => {
-    const [x0, y0, w, h]: [number, number, number, number] = JSON.parse(
-      execFileSync(
-        "python3",
-        [
-          "-I",
-          "-c",
-          `import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-print(json.dumps(list(load_tool('suv_atlas').region('headlight', 'lens')[1:])))`,
-        ],
-        { encoding: "utf8" },
-      ),
-    );
-    const lit = texels("suv_lit");
-    const mer = texels("suv_lit_mer");
-    const block = suvLampRegions[0];
-    if (!block) throw new Error("Missing headlight block");
-    const [bx, by, bw, bh] = block.rect;
-    for (let y = by; y < by + bh; y++) {
-      for (let x = bx; x < bx + bw; x++) {
-        const inside =
-          x >= x0 &&
-          x < x0 + w &&
-          y >= y0 &&
-          y < y0 + h &&
-          (x + 0.5 - x0 - w / 2) ** 2 + (y + 0.5 - y0 - h / 2) ** 2 <=
-            (w / 2) ** 2;
-        expect(lit.pixels[y * lit.width + x]?.[3]).toBe(inside ? 0 : 255);
-        expect(mer.pixels[y * mer.width + x]?.[1]).toBe(inside ? 255 : 0);
-      }
-    }
-  });
-
-  it("draws the lens inside its chrome bezel in bright lamp colours only when lit", () => {
-    const [x0, y0, w, h]: [number, number, number, number] = JSON.parse(
-      execFileSync(
-        "python3",
-        [
-          "-I",
-          "-c",
-          `import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-print(json.dumps(list(load_tool('suv_atlas').region('headlight', 'lens')[1:])))`,
-        ],
-        { encoding: "utf8" },
-      ),
-    );
-    const lit = texels("suv_lit");
-    const base = texels("suv");
-    // Rec. 601 luma; the unlit glass and trim sit far below this, the lamp colours above it.
-    const luma = ([r = 0, g = 0, b = 0]: number[]) =>
-      0.299 * r + 0.587 * g + 0.114 * b;
-    let darkUnlit = 0;
-    for (let y = y0; y < y0 + h; y++) {
-      for (let x = x0; x < x0 + w; x++) {
-        const radius = Math.hypot(x + 0.5 - x0 - w / 2, y + 0.5 - y0 - h / 2);
-        if (radius > w / 2 - 4) continue;
-        expect(
-          luma(lit.pixels[y * lit.width + x] ?? []),
-        ).toBeGreaterThanOrEqual(180);
-        if (luma(base.pixels[y * base.width + x] ?? []) < 100) darkUnlit++;
-      }
-    }
-    expect(darkUnlit).toBeGreaterThan(0);
-  });
 });
 
 it("binds an opaque non-emissive camper interior MER without changing the base pass", () => {
@@ -503,4 +315,24 @@ print(json.dumps([x+r.x,y+r.y,r.w,r.h]))
     textures: ["Texture.mirror"],
     part_visibility: [{ "*": false }, { mirror: true }],
   });
+});
+
+it("matches every full-bright SUV lamp and disc texel to the emissive MER mask", () => {
+  const lit = texels("suv_lit"),
+    mer = texels("suv_lit_mer");
+  expect(
+    read("textures/entity/yasu_ride/suv_lit.texture_set.json")[
+      "minecraft:texture_set"
+    ],
+  ).toEqual({ color: "suv_lit", metalness_emissive_roughness: "suv_lit_mer" });
+  expect([mer.width, mer.height]).toEqual([lit.width, lit.height]);
+  let count = 0;
+  for (const [i, [r, g, b, a]] of lit.pixels.entries()) {
+    expect(mer.pixels[i]).toEqual([0, a === 0 ? 255 : 0, 255, 255]);
+    if (a === 0) {
+      expect([r, g, b]).not.toEqual([0, 0, 0]);
+      count++;
+    }
+  }
+  expect(count).toBeGreaterThan(0);
 });
