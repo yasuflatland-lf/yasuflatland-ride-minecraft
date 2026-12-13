@@ -123,15 +123,11 @@ add(kit.cubes, "compound", assembly=None)`),
 it("rejects a rear lamp panel name already registered by the adapter", async () => {
   await expect(
     run(`rear = load_tool("scooter_rear")
-registry = atlas.RegionRegistry()
-for name in ("clear", "chrome"):
-    registry.register(atlas.REGISTRY._regions[name])
-with (patch.object(atlas, "REGISTRY", registry), patch.object(adapter, "_panel_regions", {}),
-      patch.object(rear, "_lamp_panel_names", set())):
+with patch.object(atlas, "REGISTRY", atlas.RegionRegistry()), patch.object(adapter, "_panel_regions", {}):
     flat((20,40,60))
-    add(kit.cubes, "chrome")
-    rear._lamp(area)`),
-  ).rejects.toThrow(/ValueError: .*chrome_panel_0/);
+    add(kit.cubes, "lens_tail_glow")
+    rear.build()`),
+  ).rejects.toThrow(/ValueError: .*lens_tail_glow_panel_0/);
 });
 
 const panelFixture = `
@@ -175,6 +171,22 @@ it("keeps plate texels across atlas passes and culls box faces only behind solid
   const passes = await run(`${panelFixture}
 generator = load_tool("gen_scooter")
 glow = load_tool("scooter_glow")
+atlas_pack = load_tool("atlas_pack")
+def shelf_pack(request):
+    limit = (request.max_side or 2048) + request.gutter
+    origins = [None] * len(request.sizes)
+    x = y = row_height = used_width = 0
+    for i in sorted(range(len(request.sizes)), key=lambda i: -request.sizes[i].h):
+        w, h = request.sizes[i]
+        if x + w > limit:
+            x, y, row_height = 0, y + row_height, 0
+        if w > limit or y + h > limit:
+            raise ValueError("Shelf packing exceeds maximum atlas side")
+        origins[i] = (x, y)
+        x += w
+        used_width = max(used_width, x)
+        row_height = max(row_height, h)
+    return atlas_pack.PackResult((used_width - request.gutter, y + row_height - request.gutter), tuple(origins))
 build_glow = glow.build
 def with_plates():
     glows = build_glow()
@@ -189,17 +201,24 @@ def with_plates():
         else:
             kit.box((x-1,39,-0.06), (x+3,43,0.06), (60,40,20))
     adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
+    test_box = next(c for c in glows["body"] if c["origin"] == [60,40,0])
+    test_box["uv"]["down"] = atlas.face("clear")
     return glows
 with (
     patch.object(glow, "build", with_plates),
     patch.object(glow, "ALLOCATION", glow.ALLOCATION + 7),
     patch.dict(glow.ASSEMBLIES, test_shell=3),
+    patch.object(atlas_pack, "search", shelf_pack),
 ):
     built = generator.build()
 body = next(b for b in built.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
 def box_faces(x):
     box, = (c for c in body["cubes"] if c["origin"] == [-x-2,40,0])
     return box["uv"]
+source_body = next(b for b in built.source_geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
+source_box, = (c for c in source_body["cubes"] if c["origin"] == [-62,40,0])
+assert source_box["uv"]["down"].region == "clear"
+assert "down" not in box_faces(60), "Kept a fully transparent face"
 assert "north" in box_faces(60), "Plate culled the box face"
 assert "north" not in box_faces(70), "Solid cover failed to cull the box face"
 def plates(render_pass):

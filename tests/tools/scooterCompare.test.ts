@@ -93,7 +93,7 @@ print(compare.counts_table(
   );
 });
 
-it("passes the base build to the current renderer with current tool imports", async () => {
+it("renders the base build with current tool imports and the base paint material", async () => {
   await python.run(`${setup}
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -126,25 +126,33 @@ from tool_loader import load_tool
 
 base_rp = Path(__file__).resolve().parents[2] / "base/packs/yasu_ride_rp"
 
-def load_scooter_model(rp, built):
+def load_scooter_model(rp, built, dye):
     assert rp.resolve() == base_rp.resolve()
     assert helper.name == load_tool("helper").name == "current"
     assert built.revision() == "base"
+    return b"tinted" if dye == "white" else b"plain"
 
 def render_scooter(rp, icon):
     assert rp.resolve() == base_rp.resolve()
-    load_scooter_model(rp)
-    job = SimpleNamespace(name="checked", width=1, height=1)
+    pixels = load_scooter_model(rp, dye="white")
+    job = SimpleNamespace(name="checked", width=1, height=1, pixels=pixels)
     return SimpleNamespace(images={job.name: job})
 
-rasterize_all = lambda jobs, workers: [b"checked"]
+rasterize_all = lambda jobs, workers: [job.pixels for job in jobs]
 
 def write_png(out, width, height, pixels):
     out.write_bytes(pixels)
 """)
-    with patch.object(compare, "__file__", str(current / "tools/scooter_compare.py")):
-        compare._render(base, root)
-    assert (root / "checked").read_bytes() == b"checked"
+    entity = base / compare.RP_PATH / "entity/yasu_ride/scooter.ce.json"
+    entity.parent.mkdir(parents=True)
+    for materials, expected in (
+        ({"default": "entity_alphatest"}, b"plain"),
+        ({"default": "entity_alphatest", "paint": "entity_alphatest_change_color"}, b"tinted"),
+    ):
+        entity.write_text(json.dumps({"minecraft:client_entity": {"description": {"materials": materials}}}))
+        with patch.object(compare, "__file__", str(current / "tools/scooter_compare.py")):
+            compare._render(base, root)
+        assert (root / "checked").read_bytes() == expected
 `);
 });
 

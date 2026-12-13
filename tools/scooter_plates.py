@@ -20,14 +20,16 @@ SHARED_REGION_PLACEHOLDER = (0, 0, 0)
 _panel_regions = {}
 
 
-def _region(prefix, material, tile):
-    panels = _panel_regions.setdefault(prefix, {})
+def _region(prefix, material, tile, owner):
+    panels = _panel_regions.setdefault((owner, prefix), {})
     key = (material, tile)
     if key in panels:
         return panels[key]
     index = len(panels)
     name = f"{prefix}_panel_{index}"
     while name in scooter_atlas.REGISTRY._regions:
+        if owner is not None:
+            raise ValueError(f"Panel {name} is already registered by another owner")
         index += 1
         name = f"{prefix}_panel_{index}"
     scooter_atlas.register(name, tile.w, tile.h, material, texture_io.texel_reader(tile.w, tile.rgba))
@@ -37,7 +39,8 @@ def _region(prefix, material, tile):
 
 def add_plates(area: scooter_kit.AreaCubes, bone: str, cubes: Sequence[plate_kit.Cube],
                material: scooter_atlas.Material, assembly: str | None, region_prefix: str,
-               *, solid_region: str | None = None, solid_rect: tuple[int, int, int, int] | tuple[()] = ()) -> int:
+               *, solid_region: str | None = None, solid_rect: tuple[int, int, int, int] | tuple[()] = (),
+               owner: str | None = None) -> int:
     prepared = []
     for source in cubes:
         shape, mirrored = plate_export.convert(source, (1, 1, 1))
@@ -55,7 +58,7 @@ def add_plates(area: scooter_kit.AreaCubes, bone: str, cubes: Sequence[plate_kit
         if tile is None:
             shape["uv"] = scooter_atlas.faces(solid_region, *solid_rect)
         else:
-            name = _region(region_prefix, material, tile)
+            name = _region(region_prefix, material, tile, owner)
             faces = {}
             for side, rect in plate_export.face_rects(tile, plate).items():
                 u, w = rect.u, rect.w

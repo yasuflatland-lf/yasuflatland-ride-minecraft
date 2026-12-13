@@ -1,387 +1,340 @@
-"""Compact casting and pressed exhaust in the frozen scooter spike frame."""
+"""Plate-built scooter engine and exhaust in source coordinates."""
 
 import math
+from functools import partial
 import sys
-from functools import cache
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plate_kit as plates
 from tool_loader import load_tool
 
 kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
-tilt = load_tool("cube_tilt")
+adapter = load_tool("scooter_plates")
+export = load_tool("plate_export")
 
-AREA = "engine"
-ALLOCATION: int = 320
-ASSEMBLIES: dict[str, int] = {
-    "engine_casting": 42,
-    "engine_fan": 32,
-    "engine_kick": 18,
-    "engine_muffler": 114,
-    "engine_header": 66,
-}
 BONE = "body"
-CAST_OFFSET_X = 0.8
-PANEL_THICKNESS = 0.04
-CAST_COLOR = (179, 187, 183)
-FIN_COLOR = (38, 42, 42)
-STEEL_COLOR = (57, 60, 62)
-SEAM_COLOR = (66, 70, 72)
-SURFACE_COLORS = {"engine_cast": CAST_COLOR, "engine_fin": FIN_COLOR,
-                  "engine_steel": STEEL_COLOR, "engine_seam": SEAM_COLOR,
-                  "chrome": CAST_COLOR}
-TEXELS = 32
+ALLOCATION: int = 130
+ASSEMBLIES: dict[str, int] = {
+    "engine_casting": 20,
+    "engine_fan": 30,
+    "engine_kick": 8,
+    "engine_muffler": 37,
+    "engine_header": 35,
+}
+
+THICKNESS = .04
+COVER_RECESS = .065
+HIDDEN_DENSITY = 4
 OUTLINE_DENSITY = 24
-MASK_COLUMNS = 8
-MASK_GUTTER = 2
-SHADE_BASE = 0.75
-SHADE_RANGE = 0.25
+PIPE_DENSITY = 17
+RIM_JOIN_OVERLAP = .018
+CAST = (179, 187, 183)
+FIN = (38, 42, 42)
+STEEL = (57, 60, 62)
 CRANK = ((8.65, 4.02), (8.8, 4.62), (9.25, 4.85), (9.65, 4.81),
-         (9.82, 5.09), (10.22, 5.02), (10.48, 4.58), (11.1, 4.43),
-         (11.7, 4.54), (12.02, 4.35), (12.85, 4.28), (13.12, 3.9),
-         (12.91, 3.31), (12.51, 3.19), (12.31, 2.91), (11.92, 2.82),
-         (11.7, 3.16), (10.84, 3.39), (10.22, 3.23), (9.48, 3.32), (8.85, 3.61))
+         (9.82, 5.09), (10.22, 5.02), (10.48, 4.58), (11.7, 4.54),
+         (12.85, 4.28), (13.12, 3.9), (12.91, 3.31), (12.31, 2.91),
+         (11.92, 2.82), (11.7, 3.16), (10.22, 3.23), (8.85, 3.61))
 CASE_CENTER = (11.0, 3.95)
-CASE_SCALE = (0.94, 0.87)
-CAST_RING_X = (0.6, 1.45, 1.97)
-CAST_FACE_X = (0.62, 1.98)
-BOSSES = ((12.15, 3.82, 0.44, 2.03), (12.15, 3.82, 0.16, 2.16),
-          (9.25, 4.15, 0.29, 2.03), (9.98, 4.88, 0.17, 1.93),
-          (11.98, 3.0, 0.18, 1.98), (12.2, 3.02, 0.14, 1.6))
-BOLT_CENTERS = ((9.05, 3.72), (10.1, 3.45), (12.62, 3.48), (12.8, 4.05))
-BOLT_RADIUS = 0.15
-BOLT_X = 2.03
-BOSS_THICKNESS = 0.16
-BOLT_SLOT_LO_X = 2.12
-BOLT_SLOT_HI_X = 2.19
-BOLT_SLOT_HALF = 0.045
-RIB_COUNT = 4
-RIB_START_Z = 8.95
-RIB_STEP_Z = 0.25
-RIB_X = 1.98
-RIB_Y = (3.68, 4.43)
-RIB_LEAN_Z = 0.18
-RIB_SIZE = 0.07
-DRAIN_BOX = ((0.5, 2.88, 11.8), (1.55, 3.14, 12.65))
+CASE_SCALE = .92
+CASE_X = (1.4, 2.78)
+BOSSES = ((12.15, 3.82, .44), (9.25, 4.15, .29), (9.98, 4.88, .17),
+          (11.98, 3.0, .18))
+BOLTS = ((9.05, 3.72), (10.1, 3.45), (12.62, 3.48), (12.8, 4.05))
+
 FAN_CENTER = (10.65, 5.25)
-FAN_RINGS = ((0.75, 1.38), (1.55, 1.35), (1.86, 1.15))
-FAN_SEGMENTS = 16
-FAN_BACK_X = 0.77
-FAN_FACE_X = 1.89
-FAN_RADIUS = 1.15
-FAN_TEXELS = 128
+FAN_X = (1.55, 2.75)
+FAN_RADII = (1.38, 1.15)
+FAN_SIDES = 15
 FAN_SLOTS = 20
-FAN_SLOT_INNER = 0.42
-FAN_SLOT_OUTER = 0.85
-FAN_SLOT_WIDTH = 0.055
-FAN_HUB_RADIUS = 0.24
-CIRCLE_SEGMENTS = 24
-CYLINDER_POSITION = (1.35 + CAST_OFFSET_X, 5.72, 9.02)
-CYLINDER_TILT = math.degrees(0.52)
-CYLINDER_CORE = ((-0.4, -0.4, -0.48), (0.4, 0.95, 0.48))
-CYLINDER_HEAD = ((-0.43, 0.96, -0.48), (0.43, 1.09, 0.48))
+CYLINDER_POSITION = (2.15, 5.72, 9.02)
+CYLINDER_TILT = .52
+CYLINDER_CORE = ((-.4, -.4, -.48), (.4, .97, .48))
+CYLINDER_HEAD = ((-.43, .96, -.49), (.43, 1.09, .49))
 FIN_COUNT = 7
-FIN_HALF_X = 0.56
-FIN_HALF_Z = 0.62
-FIN_START_Y = -0.3
-FIN_STEP = 0.19
-FIN_THICKNESS = 0.07
+FIN_HALF_X = .56
+FIN_HALF_Z = .62
+FIN_START_Y = -.3
+FIN_STEP = .19
+FIN_THICKNESS = .07
 FLANGE = ((1.84, 5.88, 8.4), (2.62, 6.24, 8.75))
-FLANGE_STUD_X = (1.92, 2.53)
-FLANGE_STUD_HALF = 0.07
-FLANGE_STUD_YZ = ((5.98, 8.32), (6.14, 8.46))
+FLANGE_STUD = ((1.85, 5.98, 8.32), (1.99, 6.14, 8.46))
+FLANGE_STUD_X = (0, .61)
+
 KICK_POINTS = ((2.65, 3.65, 10.0), (2.95, 3.7, 8.85), (3.22, 3.98, 7.7),
                (3.46, 4.55, 6.55), (3.6, 5.02, 5.9), (3.85, 5.03, 5.7))
-KICK_STEPS = 18
-KICK_SIZE = 0.18
+KICK_SIZE = .18
 KICK_PAD = ((3.35, 4.84, 5.35), (4.35, 5.26, 6.03))
 KICK_ENDS = (((3.28, 4.82, 5.32), (3.39, 5.28, 6.06)),
              ((4.31, 4.82, 5.32), (4.42, 5.28, 6.06)))
-KIDNEY = ((-1.6, 4.6), (0, 4.9), (1.2, 5.6), (1.15, 6.5), (0.1, 7.1),
-          (-1.15, 7.75), (-1.55, 8.6), (-1.6, 9.8), (-2.15, 10.8),
-          (-3.2, 10.5), (-3.7, 9.4), (-3.85, 7.6), (-3.45, 5.8), (-2.7, 4.8))
-PAN_CENTER = (-1.25, 4.35, 7.65)
-PAN_SEGMENTS = 18
-PAN_RINGS = ((3.65, 0.82), (3.79, 0.95), (4.03, 1), (4.63, 1),
-             (4.91, 0.94), (5.04, 0.8))
-PAN_SEAM_Y = (4.31, 4.35)
-PAN_SEAM_SCALE = 1.002
+
+KIDNEY = ((-1.6, 4.6), (0, 4.9), (1.0, 5.42), (1.22, 6.13), (.61, 6.88),
+          (-1.15, 7.75), (-1.6, 9.8), (-2.15, 10.8), (-3.2, 10.5),
+          (-3.78, 9.03), (-3.85, 7.6), (-3.32, 5.54))
+PAN_CENTER = (-1.25, 7.65)
+PAN_RINGS = ((3.65, .82), (4.33, 1), (5.04, .80))
+PAN_SEAM_Y = 4.33
+MOUNTS = ((6.5, 5.9), (9.8, 6.25))
+MOUNT_X = (-2.57, -2.43)
+MOUNT_HALF_Z = .22
+MOUNT_BOTTOM = 4.77
+MOUNT_BOLT_Y = (5.12, 5.29)
+MOUNT_BOLT_HALF_Z = .08
+MOUNT_FOOT_X = (-2.88, -2.12)
+MOUNT_FOOT_HALF_Z = .24
+
 HEADER_POINTS = ((2.25, 6.1, 8.65), (2.65, 5.45, 7.9), (2.8, 4.9, 6.75),
                  (2.7, 4.85, 5.2), (2.2, 4.95, 4.5), (1.25, 5.2, 4.55),
-                 (0.8, 5.5, 5.35), (0.45, 5.5, 6.1), (0.2, 4.8, 6.45))
-HEADER_STEPS = 10
-PIPE_SIDES = 6
-PIPE_RADIUS = 0.28
-PIPE_SWELL = 0.16
-JOINT_OFFSETS = (0.11, 0.33)
-JOINT_RADIUS = 0.32
+                 (.45, 5.5, 6.1), (.2, 4.8, 6.45))
+PIPE_RADIUS = .28
+PIPE_SWELL = .16
 OUTLET_CENTER = (-2.65, 4.18)
 OUTLET_Z = (10.35, 11.15)
 OUTLET_END = (*OUTLET_CENTER, max(OUTLET_Z))
-OUTLET_RADIUS = 0.15
-OUTLET_CAP_Z = 11.13
-MOUNTS = ((6.5, 5.9), (9.8, 6.25))
-MOUNT_X = (-2.57, -2.43)
-MOUNT_HALF_Z = 0.22
-MOUNT_BOTTOM = 4.77
-MOUNT_FOOT_X = (-3.03, -1.97)
-MOUNT_FOOT_Y = (4.74, 4.87)
-MOUNT_BOLT_LO = (-2.66, 5.12)
-MOUNT_BOLT_HI = (-2.35, 5.29)
-MOUNT_BOLT_HALF_Z = 0.08
+OUTLET_RADIUS = .15
+OUTLET_DENSITY = 19
 
 
-def catmull_rom(points, steps, closed=False):
-    """Sample a uniform Catmull-Rom spline, duplicating open endpoints."""
-    count = len(points)
-    segments = count if closed else count - 1
-    def point(index):
-        return points[index % count if closed else max(0, min(index, count - 1))]
-    result = []
-    for sample in range(steps + (not closed)):
-        position = sample * segments / steps
-        index = min(int(position), segments - 1)
-        t = position - index
-        a, b, c, d = (point(index + offset) for offset in (-1, 0, 1, 2))
-        result.append(tuple((2*b[j] + (-a[j]+c[j])*t
-                             + (2*a[j]-5*b[j]+4*c[j]-d[j])*t*t
-                             + (-a[j]+3*b[j]-3*c[j]+d[j])*t*t*t)/2
-                            for j in range(len(b))))
-    return result
+def _shade(color, factor):
+    return tuple(round(channel * factor) for channel in color)
 
 
-def _circle(center, radius, segments=CIRCLE_SEGMENTS):
-    return [(center[0]+radius*math.cos(math.tau*j/segments),
-             center[1]+radius*math.sin(math.tau*j/segments)) for j in range(segments)]
+def _circle(radius, sides):
+    return [(radius * math.cos(math.tau * i / sides), radius * math.sin(math.tau * i / sides))
+            for i in range(sides)]
 
 
-def _case_face():
-    return [tuple(c+(p-c)*s for p, c, s in zip(point, CASE_CENTER, CASE_SCALE))
-            for point in CRANK]
+def _profile(points, center, scale):
+    return [tuple(c + (p - c) * scale for p, c in zip(point, center)) for point in points]
 
 
-def _pan_ring(y, scale):
-    return [(PAN_CENTER[0]+(x-PAN_CENTER[0])*scale, y,
-             PAN_CENTER[2]+(z-PAN_CENTER[2])*scale)
-            for x, z in catmull_rom(KIDNEY, PAN_SEGMENTS, closed=True)]
+def _side_ring(x, outline):
+    return [(x, y, z) for z, y in outline]
 
 
-def _shade(color):
-    return lambda u, v: tuple(round(c*(SHADE_BASE+SHADE_RANGE*(1-v/TEXELS)))
-                              for c in color) + (255,)
+def _rim(mesh, a, b, paint, density=OUTLINE_DENSITY, overlap=0):
+    draw = partial(mesh.quad, paint=paint, res=density, thick=THICKNESS,
+                   margin=overlap, bleed=.5 / density + overlap, density_limit=OUTLINE_DENSITY)
+    for i, start in enumerate(a):
+        j = (i + 1) % len(a)
+        if overlap:
+            draw(start, a[j], b[j], b[i])
+            continue
+        # Parallel cap seams follow the plate bounds. Extend along those seams
+        # by less than half a texel to close the joins between rim plates.
+        axis = plates.sub(a[j], start)
+        join = plates.mul(plates.norm(axis), RIM_JOIN_OVERLAP)
+        draw(plates.sub(start, join), plates.add(a[j], join),
+             plates.add(b[j], join), plates.sub(b[i], join), axis=axis)
 
 
-def _fan_pixel(u, v):
-    x, y = (2*(n+0.5)/FAN_TEXELS-1 for n in (u, v))
-    radius = math.hypot(x, y)
-    angle = math.atan2(y, x)
-    slot = abs(math.sin(angle*FAN_SLOTS/2))
-    if radius > 1 or (FAN_SLOT_INNER < radius < FAN_SLOT_OUTER
-                      and slot < FAN_SLOT_WIDTH*FAN_SLOTS/2):
-        return atlas.CLEAR
-    return (*CAST_COLOR, 255) if radius < FAN_HUB_RADIUS else _shade(CAST_COLOR)(u*TEXELS/FAN_TEXELS, v*TEXELS/FAN_TEXELS)
+def _cap(mesh, ring, paint, axis, density=OUTLINE_DENSITY):
+    mesh.flat(ring, paint, res=density, thick=THICKNESS, margin=0,
+              bleed=.5 / density if density == OUTLINE_DENSITY else 0,
+              axis=axis, density_limit=density)
 
 
-def register_regions(registry):
-    def register(name, width, height, material, pixel):
-        if name not in registry._regions:
-            registry.register(atlas.Region(name, width, height, material, pixel))
-    for name, color in (("engine_cast", CAST_COLOR), ("engine_fin", FIN_COLOR),
-                        ("engine_steel", STEEL_COLOR), ("engine_seam", SEAM_COLOR)):
-        register(name, TEXELS, TEXELS, atlas.Material.CHROME, _shade(color))
-    outlines = [("engine_case_back", CRANK, CAST_COLOR),
-                ("engine_case_face", _case_face(), CAST_COLOR),
-                ("engine_boss", _circle((0, 0), 1), CAST_COLOR),
-                ("engine_fan_back", _circle(FAN_CENTER, FAN_RINGS[0][1]), FIN_COLOR),
-                ("engine_outlet", _circle(OUTLET_CENTER, OUTLET_RADIUS), FIN_COLOR)]
-    for index in (0, -1):
-        ring = _pan_ring(*PAN_RINGS[index])
-        outlines.append((f"engine_pan_{index}", [(p[2], -p[0]) for p in ring], STEEL_COLOR))
-    for name, polygon, color in outlines:
-        width, height, pixel = atlas.outline_pixel(polygon, OUTLINE_DENSITY,
-                                                 lambda u, v, c=color: (*c, 255))
-        register(name, width, height, atlas.Material.CUTOUT, pixel)
-    register("engine_fan", FAN_TEXELS, FAN_TEXELS, atlas.Material.CUTOUT, _fan_pixel)
-    for name, rings, _, assembly in _surfaces():
-        width, height, pixel, _ = _surface_sheet(name, rings, assembly)
-        register(name, width, height, atlas.Material.CUTOUT, pixel)
+def _inner_cover(mesh, x, outline, center, color):
+    # The visible lip masks the coarse edge of the recessed cover behind it.
+    opening = _profile(outline, center, .63)
+    cover = _profile(outline, center, .85)
+    _cap(mesh, _side_ring(x, outline),
+         lambda p: None if plates.in_poly(p[2], p[1], opening) else color,
+         (0, 0, 1))
+    _cap(mesh, _side_ring(x + COVER_RECESS, cover), lambda _: color, (0, 0, 1), HIDDEN_DENSITY)
 
 
-def _pipe_rings(points, radius):
+def _case_face(point):
+    _, y, z = point
+    color = _shade(CAST, .79 + .19 * (y - 2.9) / 2.2)
+    for bz, by, radius in BOSSES:
+        distance = math.hypot(z - bz, y - by) / radius
+        if distance < 1:
+            return _shade(color, .97 if distance > .85 else 1.035)
+    for bz, by in BOLTS:
+        if math.hypot(z - bz, y - by) < .115:
+            return FIN if abs(y - by - (z - bz) / 2) < .034 else CAST
+    if 3.68 < y < 4.43 and 8.93 < z < 9.91:
+        rib = (z - 8.95 - .18 * (y - 3.68) / .75) % .25
+        if rib < .07:
+            return _shade(CAST, 1.08)
+    return color
+
+
+def _casting(mesh):
+    outline = CRANK[::-1]
+    back = _side_ring(CASE_X[0], outline)
+    face = _side_ring(CASE_X[1], _profile(outline, CASE_CENTER, CASE_SCALE))
+    _rim(mesh, face, back, lambda p: _shade(CAST, .77 + .17 * (p[1] - 2.8) / 2.3))
+    _inner_cover(mesh, CASE_X[0], outline, CASE_CENTER, _shade(CAST, .75))
+    _cap(mesh, face[::-1], _case_face, (0, 0, 1))
+    mesh.box((1.3, 2.88, 11.8), (2.35, 3.14, 12.65), CAST)
+
+
+def _fan_face(point):
+    _, y, z = point
+    h, v = (z - FAN_CENTER[0]) / FAN_RADII[1], (y - FAN_CENTER[1]) / FAN_RADII[1]
+    radius = math.hypot(h, v)
+    slot = abs(math.sin(math.atan2(v, h) * FAN_SLOTS / 2))
+    if .42 < radius < .85 and slot < .55:
+        return _shade(FIN, .7 + .2 * radius)
+    if radius < .24:
+        return _shade(CAST, 1.04 if radius < .19 else .69)
+    return _shade(CAST, .88 + .11 * v)
+
+
+def _fan(mesh):
+    back_outline, face_outline = [[(FAN_CENTER[0] + z, FAN_CENTER[1] + y)
+                                   for z, y in _circle(radius, FAN_SIDES)]
+                                  for radius in FAN_RADII]
+    back = _side_ring(FAN_X[0], back_outline)
+    face = _side_ring(FAN_X[1], face_outline)
+    _rim(mesh, face, back, lambda p: _shade(FIN, .73 + .12 * (p[1] - 4) / 2.6))
+    _inner_cover(mesh, FAN_X[0], back_outline, FAN_CENTER, FIN)
+    _cap(mesh, face[::-1], _fan_face, (0, 0, 1))
+
+
+def _cylinder(mesh):
+    sin, cos = math.sin(CYLINDER_TILT), math.cos(CYLINDER_TILT)
+    basis = ((1, 0, 0), (0, cos, -sin), (0, sin, cos))
+
+    def cylinder_box(bounds, color):
+        center = plates.mul(plates.add(*bounds), .5)
+        shifted = CYLINDER_POSITION
+        for axis, distance in zip(basis, center, strict=True):
+            shifted = plates.add(shifted, plates.mul(axis, distance))
+        half = plates.mul(plates.sub(bounds[1], bounds[0]), .5)
+        mesh.box(plates.sub(shifted, half), plates.add(shifted, half), color, basis)
+
+    cylinder_box(CYLINDER_CORE, FIN)
+    cylinder_box(CYLINDER_HEAD, CAST)
+    for i in range(FIN_COUNT):
+        y = FIN_START_Y + i * FIN_STEP
+        cylinder_box(((-FIN_HALF_X, y, -FIN_HALF_Z),
+                      (FIN_HALF_X, y + FIN_THICKNESS, FIN_HALF_Z)), CAST)
+    mesh.box(*FLANGE, FIN)
+    for dx in FLANGE_STUD_X:
+        mesh.box(*(plates.add(p, (dx, 0, 0)) for p in FLANGE_STUD), CAST)
+
+
+def _kick(result):
+    mesh = plates.Kit()
+    for a, b in zip(KICK_POINTS, KICK_POINTS[1:]):
+        mesh.bar(a, b, KICK_SIZE, KICK_SIZE, CAST)
+    for bounds in KICK_ENDS:
+        mesh.box(*bounds, CAST)
+    for source in mesh.cubes:
+        cube, _ = export.convert(source, (1, 1, 1))
+        cube["uv"] = atlas.faces("chrome")
+        result.add(BONE, cube, "engine_kick")
+    result.add(BONE, kit.box(*KICK_PAD, atlas.faces("rubber")), "engine_kick")
+
+
+def _pan_skin(point):
+    x, y, z = point
+    if abs(y - PAN_SEAM_Y) < .055:
+        return _shade(STEEL, 1.25)
+    return _shade(STEEL, .72 + .27 * (y - 3.65) / 1.39 + .07 * (x + z - 5) / 6)
+
+
+def _pipe_rings(points, sizes, sides):
     rings = []
-    for i, point in enumerate(points):
+    for i, (point, radius) in enumerate(zip(points, sizes, strict=True)):
         a, b = points[max(0, i-1)], points[min(len(points)-1, i+1)]
-        direction = kit._unit(kit._sub(b, a))
-        u = kit._unit((direction[2], 0, -direction[0]))
-        v = (direction[1]*u[2], direction[2]*u[0]-direction[0]*u[2], -direction[1]*u[0])
-        r = radius(i) if callable(radius) else radius
-        rings.append([tuple(point[k]+r*(u[k]*math.cos(math.tau*j/PIPE_SIDES)
-                                         +v[k]*math.sin(math.tau*j/PIPE_SIDES))
-                            for k in range(3)) for j in range(PIPE_SIDES)])
+        tangent = plates.norm(plates.sub(b, a))
+        u = plates.norm(plates.cross((0, 1, 0), tangent))
+        v = plates.cross(tangent, u)
+        rings.append([plates.add(point, plates.add(plates.mul(u, rx), plates.mul(v, ry)))
+                      for rx, ry in _circle(radius, sides)])
     return rings
 
 
-def _surfaces():
-    casting = [[(x+CAST_OFFSET_X, y, z) for z, y in outline]
-               for x, outline in zip(CAST_RING_X, (CRANK, CRANK, _case_face()))]
-    fan = [[(x+CAST_OFFSET_X, y, z) for z, y in _circle(FAN_CENTER, r, FAN_SEGMENTS)]
-           for x, r in FAN_RINGS]
-    pan = [_pan_ring(y, scale) for y, scale in PAN_RINGS]
-    seam = [_pan_ring(y, PAN_SEAM_SCALE) for y in PAN_SEAM_Y]
-    path = catmull_rom(HEADER_POINTS, HEADER_STEPS)
-    header = _pipe_rings(path, lambda i: PIPE_RADIUS+PIPE_SWELL*math.sin(math.pi*i/HEADER_STEPS))
-    axis = kit._unit(kit._sub(path[1], path[0]))
-    joint = _pipe_rings([tuple(p+t*d for p, d in zip(path[0], axis))
-                         for t in JOINT_OFFSETS], JOINT_RADIUS)
-    outlet = _pipe_rings([(*OUTLET_CENTER, z) for z in OUTLET_Z], OUTLET_RADIUS)
-    return (("engine_cast_patch", casting, "engine_cast", "engine_casting"),
-            ("engine_fan_patch", fan, "engine_fin", "engine_fan"),
-            ("engine_pan_patch", pan, "engine_steel", "engine_muffler"),
-            ("engine_seam_patch", seam, "engine_seam", "engine_muffler"),
-            ("engine_header_patch", header, "engine_steel", "engine_header"),
-            ("engine_joint_patch", joint, "chrome", "engine_header"),
-            ("engine_outlet_patch", outlet, "engine_steel", "engine_muffler"))
+def _muffler(mesh):
+    bottom, middle, top = [[(x, y, z) for x, z in _profile(KIDNEY, PAN_CENTER, scale)]
+                           for y, scale in PAN_RINGS]
+    _rim(mesh, middle, bottom, _pan_skin)
+    _rim(mesh, top, middle, _pan_skin)
+    _cap(mesh, bottom, _pan_skin, (0, 0, 1))
+    _cap(mesh, top[::-1], _pan_skin, (0, 0, 1))
+    outlet = [(*OUTLET_CENTER, z) for z in OUTLET_Z]
+    start, end = _pipe_rings(outlet, (OUTLET_RADIUS, OUTLET_RADIUS), 6)
+    _rim(mesh, start, end, lambda _: STEEL, OUTLET_DENSITY)
+    _cap(mesh, end, lambda _: FIN, (1, 0, 0))
 
 
-def _patches(rings, assembly):
+def _mount_face(index, top_y):
+    width = math.floor(2 * MOUNT_HALF_Z * OUTLINE_DENSITY)
+    height = math.floor((top_y - MOUNT_BOTTOM) * OUTLINE_DENSITY)
+
+    def pixel(u, v):
+        z = abs((2 * (u + .5) / width - 1) * MOUNT_HALF_Z)
+        y = top_y - (v + .5) / height * (top_y - MOUNT_BOTTOM)
+        if z < MOUNT_BOLT_HALF_Z and MOUNT_BOLT_Y[0] < y < MOUNT_BOLT_Y[1]:
+            color = _shade(CAST, 1.12 if y > MOUNT_BOLT_Y[1] - .045 else .91)
+        else:
+            color = FIN
+        return (*color, 255)
+
+    name = f"engine_mount_bolt_{index}"
+    if name not in atlas.REGISTRY._regions:
+        atlas.register(name, width, height, atlas.Material.CUTOUT, pixel)
+    return atlas.face(name)
+
+
+def _mounts(result):
+    foot = plates.Kit()
+    for i, (z, top_y) in enumerate(MOUNTS):
+        bolt = _mount_face(i, top_y)
+        flat = atlas.face(bolt.region, 0, 0, 1, 1)
+        faces = {side: bolt if side in ("east", "west") else flat for side in atlas.FACE_NAMES}
+        result.add(BONE, kit.box((MOUNT_X[0], MOUNT_BOTTOM, z - MOUNT_HALF_Z),
+                                 (MOUNT_X[1], top_y, z + MOUNT_HALF_Z), faces), "engine_muffler")
+        foot.box((MOUNT_FOOT_X[0], 4.74, z - MOUNT_FOOT_HALF_Z),
+                 (MOUNT_FOOT_X[1], 4.87, z + MOUNT_FOOT_HALF_Z), CAST)
+    adapter.add_plates(result, BONE, foot.cubes, atlas.Material.CUTOUT, "engine_muffler", "engine_mount_foot")
+
+
+def _header(mesh):
+    sizes = [PIPE_RADIUS + PIPE_SWELL * math.sin(math.pi * i / (len(HEADER_POINTS) - 1))
+             for i in range(len(HEADER_POINTS))]
+    rings = _pipe_rings(HEADER_POINTS, sizes, 5)
+    joint_origin = HEADER_POINTS[0]
+    joint_axis = plates.norm(plates.sub(HEADER_POINTS[1], joint_origin))
+    chrome = atlas.REGISTRY._regions["chrome"]
+
+    def paint(point):
+        along = plates.dot(plates.sub(point, joint_origin), joint_axis)
+        if .11 < along < .33:
+            radial_y = point[1] - joint_origin[1] - along * joint_axis[1]
+            row = int((radial_y / PIPE_RADIUS + 1) * chrome.height / 2)
+            return chrome.pixel(0, max(0, min(chrome.height - 1, row)))
+        return _shade(STEEL, .85 + .15 * (point[1] - 4))
+
     for a, b in zip(rings, rings[1:]):
-        inside = kit._centroid((*a, *b))
-        for j in range(len(a)):
-            following = (j+1) % len(a)
-            cube = kit.quad(a[j], a[following], b[j], b[following], PANEL_THICKNESS,
-                            atlas.faces("clear"), inside, assembly=assembly)
-            if cube is None:
-                continue
-            matrix = tilt.cube_matrix(cube.get("rotation", (0, 0, 0)))
-            pivot = cube.get("pivot", (0, 0, 0))
-            polygon = []
-            for point in (a[j], a[following], b[following], b[j]):
-                offset = kit._sub(point, pivot)
-                polygon.append(tuple(pivot[k]+sum(matrix[i][k]*offset[i] for i in range(3))
-                                     for k in range(2)))
-            yield cube, polygon
-
-
-def _patch_pixel(cube, polygon, color):
-    # Tangent panels need cutouts: their axis-aligned local bounds overhang the curved skin.
-    x0, y0 = cube["origin"][:2]
-    dx, dy = cube["size"][:2]
-    width, height = (max(1, math.ceil(length*OUTLINE_DENSITY)) for length in (dx, dy))
-    def pixel(u, v):
-        x, y = x0+(u+0.5)*dx/width, y0+dy-(v+0.5)*dy/height
-        inside = False
-        for (ax, ay), (bx, by) in zip(polygon, (*polygon[1:], polygon[0])):
-            if (ay > y) != (by > y) and x < ax+(y-ay)*(bx-ax)/(by-ay):
-                inside = not inside
-        return (*color, 255) if inside else atlas.CLEAR
-    return width, height, pixel
-
-
-@cache
-def _surface_masks(name):
-    rings, material, assembly = next((r, m, a) for n, r, m, a in _surfaces() if n == name)
-    masks = []
-    for cube, polygon in _patches(rings, assembly):
-        width, height, sample = _patch_pixel(cube, polygon, SURFACE_COLORS[material])
-        masks.append((width, height, bytes(c for v in range(height) for u in range(width)
-                                           for c in sample(u, v))))
-    # Rotationally symmetric skins repeat their patches; store each once.
-    stored, shares = atlas.region_atlas.share_tiles(masks)
-    return [masks[i] for i in stored], shares
-
-
-def _surface_sheet(name, rings, assembly):
-    masks, shares = _surface_masks(name)
-    cell_width = max(w for w, _, _ in masks)+2*MASK_GUTTER
-    cell_height = max(h for _, h, _ in masks)+2*MASK_GUTTER
-    rows = math.ceil(len(masks)/MASK_COLUMNS)
-    def pixel(u, v):
-        index = (v//cell_height)*MASK_COLUMNS+u//cell_width
-        x, y = u % cell_width-MASK_GUTTER, v % cell_height-MASK_GUTTER
-        if index >= len(masks):
-            return atlas.CLEAR
-        width, height, data = masks[index]
-        if not (0 <= x < width and 0 <= y < height):
-            return atlas.CLEAR
-        offset = (y*width+x)*4
-        return tuple(data[offset:offset+4])
-    placed = [(cube, (share.slot % MASK_COLUMNS)*cell_width+MASK_GUTTER,
-               (share.slot//MASK_COLUMNS)*cell_height+MASK_GUTTER, *masks[share.slot][:2], share)
-              for (cube, _), share in zip(_patches(rings, assembly), shares, strict=True)]
-    return cell_width*MASK_COLUMNS, cell_height*rows, pixel, placed
+        # Consecutive swept sections meet at a bend. Cover the sub-texel gap
+        # from projecting the twisted quad onto a flat plate.
+        _rim(mesh, a, b, paint, PIPE_DENSITY, overlap=.027)
 
 
 def build() -> kit.AreaCubes:
-    register_regions(atlas.REGISTRY)
     result = kit.AreaCubes()
-    def add(cubes):
-        result.add(BONE, cubes)
-    def box(bounds, material):
-        add(kit.box(*bounds, atlas.faces(material)))
-    for name, rings, _, assembly in _surfaces():
-        _, _, _, patches = _surface_sheet(name, rings, assembly)
-        for cube, u, v, width, height, share in patches:
-            cube["uv"] = {face: (atlas.tile_face(name, (u, v), share, width, height, 0, 0, width, height)
-                                  if face in ("north", "south") else atlas.face("clear"))
-                          for face in atlas.FACE_NAMES}
-            add(cube)
-    for x, outline, name in zip(CAST_FACE_X, (CRANK, _case_face()),
-                                ("engine_case_back", "engine_case_face")):
-        add(kit.profile_plate(outline, x+CAST_OFFSET_X, PANEL_THICKNESS, name))
-    for z, y, radius, x in (*BOSSES, *((z, y, BOLT_RADIUS, BOLT_X) for z, y in BOLT_CENTERS)):
-        add(kit.profile_plate(_circle((z, y), radius), x+CAST_OFFSET_X,
-                              BOSS_THICKNESS, "engine_boss"))
-    for z, y in BOLT_CENTERS:
-        box(((BOLT_SLOT_LO_X+CAST_OFFSET_X, y-BOLT_SLOT_HALF, z-BOLT_SLOT_HALF),
-             (BOLT_SLOT_HI_X+CAST_OFFSET_X, y+BOLT_SLOT_HALF, z+BOLT_SLOT_HALF)), "engine_fin")
-    for i in range(RIB_COUNT):
-        z = RIB_START_Z+i*RIB_STEP_Z
-        add(kit.tube(((RIB_X+CAST_OFFSET_X, RIB_Y[0], z),
-                      (RIB_X+CAST_OFFSET_X, RIB_Y[1], z+RIB_LEAN_Z)), RIB_SIZE, atlas.faces("engine_cast")))
-    box(tuple((x+CAST_OFFSET_X, y, z) for x, y, z in DRAIN_BOX), "engine_cast")
-    add(kit.profile_plate(_circle(FAN_CENTER, FAN_RINGS[0][1]), FAN_BACK_X+CAST_OFFSET_X,
-                          PANEL_THICKNESS, "engine_fan_back"))
-    add(kit.profile_plate(_circle(FAN_CENTER, FAN_RADIUS), FAN_FACE_X+CAST_OFFSET_X,
-                          PANEL_THICKNESS, "engine_fan"))
-    cylinder = [kit.box(*CYLINDER_CORE, atlas.faces("engine_fin")),
-                kit.box(*CYLINDER_HEAD, atlas.faces("engine_cast"))]
-    for i in range(FIN_COUNT):
-        y = FIN_START_Y+i*FIN_STEP
-        cylinder.append(kit.box((-FIN_HALF_X, y, -FIN_HALF_Z),
-                                (FIN_HALF_X, y+FIN_THICKNESS, FIN_HALF_Z), atlas.faces("engine_cast")))
-    cylinder = tilt.tilt_assembly(cylinder, (0, 0, 0), "x", CYLINDER_TILT)
-    for cube in cylinder:
-        for key in ("origin", "pivot"):
-            cube[key] = [a+b for a, b in zip(cube[key], CYLINDER_POSITION)]
-    add(cylinder)
-    box(FLANGE, "engine_fin")
-    for x in FLANGE_STUD_X:
-        box(((x-FLANGE_STUD_HALF, *FLANGE_STUD_YZ[0]),
-             (x+FLANGE_STUD_HALF, *FLANGE_STUD_YZ[1])), "engine_cast")
-    add(kit.tube(catmull_rom(KICK_POINTS, KICK_STEPS), KICK_SIZE,
-                 atlas.faces("chrome"), assembly="engine_kick"))
-    box(KICK_PAD, "rubber")
-    for bounds in KICK_ENDS:
-        box(bounds, "chrome")
-    pan_rings = [_pan_ring(y, scale) for y, scale in PAN_RINGS]
-    # Rotate alpha-cut side plates into horizontal pressed faces; no tiled fill.
-    for index in (0, -1):
-        ring = pan_rings[index]
-        cap = kit.profile_plate([(p[2], -p[0]) for p in ring], ring[0][1],
-                                PANEL_THICKNESS, f"engine_pan_{index}")
-        cap.update(pivot=[0, 0, 0], rotation=[0, 0, -90])
-        add(cap)
-    cap = kit.profile_plate(_circle(OUTLET_CENTER, OUTLET_RADIUS), 0,
-                            PANEL_THICKNESS, "engine_outlet")
-    cap["origin"][2] += OUTLET_CAP_Z
-    cap.update(pivot=[0, 0, OUTLET_CAP_Z], rotation=[0, 90, 0])
-    add(cap)
-    for z, top in MOUNTS:
-        box(((MOUNT_X[0], MOUNT_BOTTOM, z-MOUNT_HALF_Z),
-             (MOUNT_X[1], top, z+MOUNT_HALF_Z)), "engine_fin")
-        box(((MOUNT_FOOT_X[0], MOUNT_FOOT_Y[0], z-MOUNT_HALF_Z),
-             (MOUNT_FOOT_X[1], MOUNT_FOOT_Y[1], z+MOUNT_HALF_Z)), "engine_cast")
-        box(((*MOUNT_BOLT_LO, z-MOUNT_BOLT_HALF_Z),
-             (*MOUNT_BOLT_HI, z+MOUNT_BOLT_HALF_Z)), "engine_cast")
+    for name, draw in (("engine_casting", _casting), ("engine_fan", _fan), ("engine_muffler", _muffler),
+                       ("engine_header", _header)):
+        mesh = plates.Kit()
+        draw(mesh)
+        # Put the outward face on the shared contour so plate thickness goes inward.
+        cubes = [cube._replace(center=plates.sub(cube.center, plates.mul(cube.basis[2], THICKNESS / 2)))
+                 if cube.tex is not None else cube for cube in mesh.cubes]
+        adapter.add_plates(result, BONE, cubes, atlas.Material.CUTOUT, name, name)
+        for source, cube in zip(cubes, result.assemblies[name], strict=True):
+            if source.tex is not None:
+                del cube["uv"]["north"]
+        if name == "engine_fan":
+            cylinder = plates.Kit()
+            _cylinder(cylinder)
+            adapter.add_plates(result, BONE, cylinder.cubes, atlas.Material.CHROME, name, "engine_cylinder")
+    _kick(result)
+    _mounts(result)
     return result

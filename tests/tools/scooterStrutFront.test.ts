@@ -28,7 +28,7 @@ result=k.AreaCubes()
 s._front(result)
 assert not result.assemblies
 assert set(result)<= {'steer', 'wheel_front_strut'}
-assert all(a.REGISTRY._regions[face.region].material==a.Material.CHROME for cubes in result.values() for c in cubes for face in c['uv'].values())
+assert all(face.region=='chrome' and a.REGISTRY._regions[face.region].material==a.Material.CHROME for cubes in result.values() for c in cubes for face in c['uv'].values())
 a.resolve([c for cubes in result.values() for c in cubes],a.pack_layout())
 bones=[dict(name=name,pivot=[0,0,0],cubes=cubes) for name,cubes in result.items()]
 k.mirror_to_game(bones)
@@ -82,6 +82,8 @@ it("keeps the rod on the hub and inside the wider collar throughout the drop", (
           rod.origin[2],
         ] as Cube["origin"],
       };
+      // The rod is axis-aligned. Its origin gives the lower bound without pivot roundoff.
+      expect(moved.origin[1]).toBeLessThanOrEqual(front.axleY - drop);
       expect(bounds(moved)[0][1]).toBeCloseTo(front.axleY - drop, 6);
       expect(
         front.collars.some(
@@ -115,7 +117,7 @@ it("anchors each collar top inside a fixed fork cube", () => {
     expect(
       fixed.some(
         (cube) =>
-          !cube.rotation &&
+          (cube.rotation ?? []).every((angle) => angle === 0) &&
           overlaps(collar, cube) &&
           bounds(cube)[0][1] < bounds(collar)[1][1] &&
           bounds(cube)[1][1] >= bounds(collar)[1][1],
@@ -125,19 +127,25 @@ it("anchors each collar top inside a fixed fork cube", () => {
 });
 
 it("hides every front strut cube inside the wheel disc bounds at rest", () => {
-  const discs = boneCubes("wheel_front").filter(
-    (cube) => !cube.rotation && cube.size[1] > 7 && cube.size[2] > 7,
-  );
-  expect(discs).toHaveLength(1);
-  const disc = discs[0];
-  if (!disc) throw new Error("Missing front wheel disc");
-  const [lo, hi] = bounds(disc);
+  const discs = boneCubes("wheel_front")
+    .map(bounds)
+    .filter(
+      ([lo, hi]) =>
+        hi[0] - lo[0] < 0.02 &&
+        hi[1] - lo[1] > 3.5 &&
+        hi[2] - lo[2] > 3.5 &&
+        Math.abs(Math.abs(lo[0]) - 1.05) < 0.02,
+    );
+  expect(discs).toHaveLength(8);
   for (const cube of [...front.collars, ...front.rods]) {
     const [min, max] = bounds(cube);
-    expect(
-      ([0, 1, 2] as const).every(
-        (axis) => min[axis] >= lo[axis] && max[axis] <= hi[axis],
-      ),
-    ).toBe(true);
+    for (const axis of [0, 1, 2] as const) {
+      expect(min[axis]).toBeGreaterThanOrEqual(
+        Math.min(...discs.map(([lo]) => lo[axis])),
+      );
+      expect(max[axis]).toBeLessThanOrEqual(
+        Math.max(...discs.map(([, hi]) => hi[axis])),
+      );
+    }
   }
 });

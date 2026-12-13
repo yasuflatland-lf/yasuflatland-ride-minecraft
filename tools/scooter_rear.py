@@ -1,109 +1,72 @@
-"""Scooter seat, tail light and plate, ported from the agreed spike shape."""
+"""Plate-built scooter saddle, tail light and number plate."""
 
 import math
-import sys
-from pathlib import Path
+from functools import cache
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 dims = load_tool("scooter_dims")
 kit = load_tool("scooter_kit")
 atlas = load_tool("scooter_atlas")
+plates = load_tool("plate_kit")
+adapter = load_tool("scooter_plates")
+body = load_tool("scooter_body")
 
-AREA = "rear"
-ALLOCATION: int = 370
+ALLOCATION: int = 200
 ASSEMBLIES: dict[str, int] = {
-    "rear_seat": 162,
-    "rear_lamp": 130,
-    "rear_dome": 48,
+    "rear_seat": 102,
+    "rear_lamp": 59,
+    "rear_dome": 15,
     "rear_cage": 10,
-    "rear_flange": 4,
-    "rear_plate": 4,
+    "rear_flange": 2,
+    "rear_plate": 8,
 }
-SEAT_ASSEMBLY = "rear_seat"
-LAMP_ASSEMBLY = "rear_lamp"
-PLATE_ASSEMBLY = "rear_plate"
-PLATE_NAME = "plate_text"
 
-# Seat side outline and plan width, in pixels of the calibrated side photo.
-SEAT_OUTLINE = [(165, 267), (165, 240), (170, 224), (180, 214), (193, 216), (212, 226), (260, 231),
+# Profile and half-width measured in the calibrated side view of the spike.
+SEAT_OUTLINE = ((165, 267), (165, 240), (170, 224), (180, 214), (193, 216), (212, 226), (260, 231),
                 (310, 230), (354, 226), (386, 220), (393, 229), (397, 242), (391, 251), (360, 258),
-                (280, 265), (200, 269)]
-SEAT_WIDTH = [(165, 1.86), (170, 2.2), (182, 2.32), (240, 2.32), (270, 2.26), (310, 1.83),
-              (350, 1.31), (382, 0.9), (392, 0.82), (396, 0.74), (397, 0.65)]
+                (280, 265), (200, 269))
+SEAT_WIDTH = ((165, 1.86), (170, 2.2), (182, 2.32), (240, 2.32), (270, 2.26), (310, 1.83),
+              (350, 1.31), (382, 0.9), (392, 0.82), (396, 0.74), (397, 0.65))
 SEAT_RING_PHOTO_X = (165.05, 170, 182, 205, 240, 295, 345, 382, 396.95)
-SEAT_X_MIN, SEAT_X_MAX = 165.05, 396.95
-SEAT_ARC_STEPS = 6
-SEAT_BELLY_DROP = 0.06
-SEAT_BELLY_WIDTH = 0.8
-SEAT_SKIN = 0.012
-SEAT_CAP_SKIN = 0.012
-SEAT_CAP_SCALE = 0.0
-SEAT_MASK_DENSITY = 24
-SEAT_MASK_OVERLAP = 0.12
-SEAT_ATLAS_WIDTH = 512
-SEAT_MASK_GUTTER = 2
 
-# Side-photo calibration of the spike (camera ray and plane intersection).
-SIDE_ORIGIN = (67.06044586721978, 19.658432367867558, -9.293375316273526)
-SIDE_EULER_YXZ = (0.009094408239098302, 1.5530540217458202, 0.013353457932479265)
-SIDE_FOCAL = 1341.9033074952995
-SIDE_CENTER = (637.4085583675401, 133.03247667128977)
+SEAT_CROWN_ARC = (.3, .5, .7)
+SEAT_SHOULDER_ARC = .125
+SEAT_SIDE_SLOPE = .19
+SEAT_SEAM_BAND = .14
+SEAT_BELLY_DROP = .145
+SEAT_DENSITY = 14
+HIDDEN_DENSITY = 4
+LAMP_DENSITY = 18
+PLATE_SKIN = .018
+EDGE_BLEED = .043
 
 LAMP_CENTER_Y = 9.774
-LAMP_SCALE = 0.9
-LAMP_TILT = -0.23
-LAMP_OFFSET = 0.45
-LAMP_EMBED = 0.10
-LAMP_WALL_TOLERANCE = 0.1
-LAMP_WALL_EMBED_LIMIT = 0.2
-LAMP_PANEL_MARGIN = 0.01
-LAMP_MASK_DENSITY = 32
-LAMP_MASK_OVERLAP = 0.03
-LAMP_RING_POINTS = 16
-LAMP_SQUARENESS = 3.0
-LAMP_SKIN = 0.04
-LAMP_RIM_SIZE = 0.065
-LAMP_RIM_LIFT = 0.94
-LAMP_DOME_ASSEMBLY = "rear_dome"
-LAMP_CAGE_ASSEMBLY = "rear_cage"
-LAMP_FLANGE_ASSEMBLY = "rear_flange"
-LAMP_HOUSING = ((0.82, 0.46, -0.48), (1.12, 0.66, 0.02),
-                (1.21, 0.68, 0.48), (1.13, 0.61, 0.72))
-LAMP_HOOD = ((0.03, 0.03, -0.03, 0.82), (0.46, 0.49, -0.12, 0.91),
-             (0.44, 0.55, 0.22, 0.91), (0.33, 0.45, 0.65, 0.86),
-             (0.01, 0.01, 0.72, 0.8))
-LAMP_LOWER = ((0.82, 0.10, -0.72, -0.62), (1.08, 0.13, 0.10, -0.61),
-              (0.92, 0.09, 0.75, -0.54))
-LAMP_FACE_TEXELS = (128, 80)
-LAMP_GRADIENT = ((0.0, (180, 58, 48)), (0.38, (124, 13, 17)), (1.0, (63, 5, 8)))
+LAMP_SCALE = .9
+LAMP_TILT = -.23
+LAMP_OFFSET = .45
+LAMP_EMBED = .13
+LAMP_SQUARENESS = 3
+LAMP_HOUSING = ((.82, .46, -.48), (1.12, .66, .02), (1.21, .68, .48), (1.13, .61, .72))
+LAMP_LOWER = ((.82, .10, -.72, -.62), (1.08, .13, .10, -.61), (.92, .09, .75, -.54))
+SHOE_BOTTOM = .59
+SHOE_TOP = .80
+CHROME = (185, 194, 197)
+DARK_CHROME = (77, 85, 89)
+LAMP_STOPS = ((0, (63, 5, 8)), (.57, (124, 13, 17)), (1, (180, 58, 48)))
 
-PLATE_TILT = -0.36
-PLATE_WIDTH = 3.0
+PLATE_TILT = -.36
+PLATE_WIDTH = 3.
 PLATE_HEIGHT = 3.3
-PLATE_THICK = 0.15
-PLATE_BRACKET_Y = -1.72
-PLATE_BRACKET_SAG = 0.035
-PLATE_BRACKET_HALF = 1.56
-PLATE_BRACKET_POINTS = 5
-PLATE_BRACKET_SIZE = 0.055
-PLATE_BRACKET_Z = 0.09
-FASTENER_X = 1.32
-FASTENER_Y = 1.47
-FASTENER_HALF = 0.065
-FASTENER_THICK = 0.04
-FASTENER_LIFT = 0.04
-
-PLATE_TEXELS = (128, 140)
 PLATE_INK = (29, 60, 107)
 PLATE_PAPER = (242, 242, 238)
 PLATE_BORDER = 5
+FASTENER_X = 1.32
+FASTENER_Y = 1.47
+FASTENER_HALF = .065
+PLATE_GRID = (128, 140)
 LINE_ROWS = ((18, 64), (78, 124))
 GLYPH_SCALE = 6
-GLYPH_ROWS = 7
-GLYPH_COLS = 5
-GLYPH_GAP = 1
 GLYPHS = {
     "M": ("10001", "11011", "10101", "10101", "10001", "10001", "10001"),
     "D": ("11110", "10001", "10001", "10001", "10001", "10001", "11110"),
@@ -111,367 +74,336 @@ GLYPHS = {
     "3": ("01110", "10001", "00001", "00110", "00001", "10001", "01110"),
     "9": ("01110", "10001", "10001", "01111", "00001", "10001", "01110"),
 }
-PLATE_LINES = ("MDR", "39")
 
 
-def _plate_pixel(u, v):
-    width, height = PLATE_TEXELS
-    # Bedrock rear-view screen right runs toward -x on the south face.
-    u = width - 1 - u
-    if min(u, v, width - 1 - u, height - 1 - v) < PLATE_BORDER:
-        return (*PLATE_INK, 255)
-    for text, (top, bottom) in zip(PLATE_LINES, LINE_ROWS):
-        if top <= v <= bottom:
-            span = len(text) * GLYPH_COLS + (len(text) - 1) * GLYPH_GAP
-            column = (u - (width - span * GLYPH_SCALE) // 2) // GLYPH_SCALE
-            if 0 <= column < span:
-                index, within = divmod(column, GLYPH_COLS + GLYPH_GAP)
-                if within < GLYPH_COLS:
-                    row = (v - top) * GLYPH_ROWS // (bottom - top + 1)
-                    if GLYPHS[text[index]][row][within] == "1":
-                        return (*PLATE_INK, 255)
-    return (*PLATE_PAPER, 255)
-
-
-def _lamp_face_pixel(u, v, bezel=False):
-    x, y = (u + 0.5) / 64 - 1, (v + 0.5) / 40 - 1
-    radius = abs(x) ** LAMP_SQUARENESS + abs(y) ** LAMP_SQUARENESS
-    inner = abs(x / 0.84) ** LAMP_SQUARENESS + abs(y / 0.76) ** LAMP_SQUARENESS
-    if bezel:
-        if radius > 1 or inner <= 1:
-            return atlas.CLEAR
-        color = (59, 55, 50) if radius > 0.85 else (224, 227, 223)
-        return (*color, 255)
-    if inner > 1:
-        return atlas.CLEAR
-    if 29 <= u <= 94 and 19 <= v <= 22:
-        return (184, 58, 58, 255)
-    t = max(0, min(1, (v - 12) / 56))
-    for (a, ca), (b, cb) in zip(LAMP_GRADIENT, LAMP_GRADIENT[1:]):
-        if a <= t <= b:
-            return tuple(round(x + (y - x) * (t - a) / (b - a)) for x, y in zip(ca, cb)) + (255,)
-
-
-def register_regions(registry):
-    if PLATE_NAME in registry._regions:
-        return
-    registry.register(atlas.Region(PLATE_NAME, *PLATE_TEXELS, atlas.Material.PLATE, _plate_pixel))
-    registry.register(atlas.Region("tail_bezel", *LAMP_FACE_TEXELS, atlas.Material.CHROME,
-                                   lambda u, v: _lamp_face_pixel(u, v, True)))
-    registry._regions["lens_tail_glow"] = atlas.Region(
-        "lens_tail_glow", *LAMP_FACE_TEXELS, atlas.Material.LENS, _lamp_face_pixel)
-    registry._layout = None
-    registry.register(atlas.Region("tail_housing", 16, 16, atlas.Material.CHROME,
-                                   lambda u, v: (*( (115, 123, 125) if v % 4 < 2 else (169, 178, 180)), 255)))
-
-
-def _smooth_at(points, x):
-    i = 0
-    while i < len(points) - 2 and x > points[i + 1][0]:
-        i += 1
-    a, b = points[i], points[i + 1]
-    prev, nxt = points[max(0, i - 1)], points[min(len(points) - 1, i + 2)]
-    t = max(0, min(1, (x - a[0]) / (b[0] - a[0])))
-    ma = (b[1] - prev[1]) / (b[0] - prev[0])
-    mb = (nxt[1] - a[1]) / (nxt[0] - a[0])
-    return ((2*t**3 - 3*t*t + 1) * a[1] + (t**3 - 2*t*t + t) * (b[0] - a[0]) * ma
-            + (-2*t**3 + 3*t*t) * b[1] + (t**3 - t*t) * (b[0] - a[0]) * mb)
-
-
-def _span_at(poly, xi):
-    ys = []
-    for (x0, y0), (x1, y1) in zip(poly, (*poly[1:], poly[0])):
-        if (x0 - xi) * (x1 - xi) <= 0 and x0 != x1:
-            ys.append(y0 + (xi - x0) / (x1 - x0) * (y1 - y0))
+def _span_at(x):
+    ys = [a[1] + (x-a[0])*(b[1]-a[1])/(b[0]-a[0])
+          for a, b in zip(SEAT_OUTLINE, (*SEAT_OUTLINE[1:], SEAT_OUTLINE[0]))
+          if min(a[0], b[0]) <= x <= max(a[0], b[0]) and a[0] != b[0]]
     return min(ys), max(ys)
 
 
-def _rot_x(point, angle):
-    x, y, z = point
+def _seat_profile():
+    for x in SEAT_RING_PHOTO_X:
+        top, bottom = _span_at(x)
+        z, upper = dims.i2m(x, top)
+        _, lower = dims.i2m(x, bottom)
+        yield z, lower, upper, kit.smooth(SEAT_WIDTH, x)
+
+
+def _panel(model, points, outer, pixel, density, *, axis=None, bleed=EDGE_BLEED, margin=None,
+           thick=PLATE_SKIN, twist=.027, min_area=.025):
+    def outward(polygon):
+        edges = zip(polygon, [*polygon[1:], polygon[0]])
+        normal = tuple(map(sum, zip(*(plates.cross(a, b) for a, b in edges))))
+        return polygon[::-1] if plates.dot(normal, outer) < 0 else polygon
+
+    points = outward(points)
+    before = len(model.cubes)
+    polygons = [points]
+    if len(points) == 4:
+        # A twisted strip segment needs a real diagonal to keep its shared edges in 3D.
+        a, b, c, d = points
+        normal = plates.norm(plates.cross(plates.sub(b, a), plates.sub(c, a)))
+        if abs(plates.dot(plates.sub(d, a), normal)) > twist:
+            polygons = [outward([a, b, c]), outward([a, c, d])]
+    hidden = density == HIDDEN_DENSITY
+    for polygon in polygons:
+        model.flat(polygon, pixel, res=density, thick=thick, bleed=bleed, margin=margin, axis=axis,
+                   min_extent=1/HIDDEN_DENSITY if hidden else 0, min_area=min_area)
+    # The normal points outside the shell. Keep the textured surface on the measured plane.
+    for i in range(before, len(model.cubes)):
+        cube = model.cubes[i]
+        tile = body._bounded_tile(cube, HIDDEN_DENSITY) if hidden else cube.tex
+        center = plates.add(cube.center, plates.mul(cube.basis[2], -thick/2))
+        model.cubes[i] = cube._replace(center=center, tex=tile)
+
+
+def _band(model, front, back, pixel, density, *, sides=None, **options):
+    center = kit._centroid(front+back)
+    for i in range(len(front)) if sides is None else sides:
+        j = (i+1) % len(front)
+        points = [front[i], front[j], back[j], back[i]]
+        outside = plates.sub(kit._centroid(points), center)
+        _panel(model, points, outside, pixel, density, axis=plates.sub(front[j], front[i]), **options)
+
+
+def _seat():
+    model = plates.Kit()
+    profile = list(_seat_profile())
+    rings = []
+    rear_z = profile[0][0]
+    for z, lower, upper, half in profile:
+        cap_z = z + .11*kit.clamp(1-(rear_z-z)/.45)
+        crown = [(half*math.cos(a), lower+(upper-lower)*math.sin(a), cap_z)
+                 for a in (math.pi*section for section in SEAT_CROWN_ARC)]
+        drop = SEAT_BELLY_DROP + .08*kit.clamp(1-(rear_z-z)/.65)
+        hem = lower-drop
+        shoulder_y = lower+(upper-lower)*math.sin(math.pi*SEAT_SHOULDER_ARC)
+        shoulder_x = half - SEAT_SIDE_SLOPE*(shoulder_y-hem)
+        band_y = shoulder_y-SEAT_SEAM_BAND
+        band_x = shoulder_x+SEAT_SIDE_SLOPE*SEAT_SEAM_BAND
+        ring = [(shoulder_x, shoulder_y, cap_z), *crown, (-shoulder_x, shoulder_y, cap_z),
+                (-band_x, band_y, cap_z), (-half, hem, cap_z), (half, hem, cap_z), (band_x, band_y, cap_z)]
+        rings.append(ring)
+
+    def leather(_):
+        return atlas.LEATHER
+
+    left_shoulder = len(SEAT_CROWN_ARC)+1
+    for a, b in zip(rings, rings[1:]):
+        inside = kit._centroid(a+b)
+        for i in range(len(a)):
+            j = (i+1) % len(a)
+            points = [a[i], a[j], b[j], b[i]]
+            outer = plates.sub(kit._centroid(points), inside)
+            edge = plates.sub(b[i], a[i])
+            if i in (left_shoulder, len(a)-1):
+                k = left_shoulder if i == left_shoulder else 0
+                edge = plates.sub(b[k], a[k])
+                along = plates.norm(edge)
+                band_offset = plates.sub(a[i if k == 0 else j], a[k])
+                band_width = plates.length(plates.cross(band_offset, along))
+
+                def skirt(p):
+                    # The band edges are parallel. Only its middle raster row carries stitching.
+                    distance = plates.length(plates.cross(plates.sub(p, a[k]), along))
+                    return atlas.LEATHER_SEAM if band_width/3 < distance < band_width*2/3 else atlas.LEATHER
+
+                _panel(model, points, outer, skirt, 20, axis=edge, bleed=.032, margin=0)
+            else:
+                if i < left_shoulder//2 or i == left_shoulder+1:
+                    edge = plates.sub(b[j], a[j])
+                underside = i == left_shoulder+2
+                _panel(model, points, outer, leather, HIDDEN_DENSITY if underside else SEAT_DENSITY,
+                       axis=(1, 0, 0) if underside else edge,
+                       bleed=0 if underside else .037, margin=0, twist=.012)
+    for ring, sign in ((rings[0], 1), (rings[-1], -1)):
+        _panel(model, ring, (0, 0, sign), leather, SEAT_DENSITY, axis=(1, 0, 0), bleed=.015, margin=0)
+    return model
+
+
+def _frame(origin, angle, scale=1):
     c, s = math.cos(angle), math.sin(angle)
-    return [x, y*c - z*s, y*s + z*c]
 
-
-def _side_surface(xi, yi):
-    a, b, c = SIDE_EULER_YXZ
-    ray = [(xi - SIDE_CENTER[0]) / SIDE_FOCAL, (SIDE_CENTER[1] - yi) / SIDE_FOCAL, -1]
-    ca, sa, cb, sb, cc, sc = math.cos(b), math.sin(b), math.cos(a), math.sin(a), math.cos(c), math.sin(c)
-    # Euler order YXZ: R = Ry(b) Rx(a) Rz(c)
-    rz = [ray[0]*cc - ray[1]*sc, ray[0]*sc + ray[1]*cc, ray[2]]
-    rx = [rz[0], rz[1]*cb - rz[2]*sb, rz[1]*sb + rz[2]*cb]
-    ry = [rx[0]*ca + rx[2]*sa, rx[1], -rx[0]*sa + rx[2]*ca]
-    t = -SIDE_ORIGIN[0] / ry[0]
-    return [SIDE_ORIGIN[i] + ry[i] * t for i in range(3)]
-
-
-FRAME_REAR = ((262,165),(270,164),(279,156),(297,128),(319,105),(345,88),(370,74),(393,61),(413,50))
-# Centre-line ray casts of the tail cowl put its wall 0.45 units forward of the photo silhouette.
-BODY_WALL_BOW = 0.45
-TAIL_WALL = tuple(sorted((_side_surface(x, y)[1], _side_surface(x, y)[2] - BODY_WALL_BOW)
-                         for y, x in FRAME_REAR))
-
-
-def _wall_z(y):
-    a, b = next((a, b) for a, b in zip(TAIL_WALL, TAIL_WALL[1:]) if a[0] <= y <= b[0])
-    return a[1] + (y - a[0]) * (b[1] - a[1]) / (b[0] - a[0])
-
-
-_lamp_panel_names: set[str] = set()
-
-
-def _lamp_panel(a0, a1, b0, b1, thick, faces, inside, panel_name):
-    u = [(a1[i] - a0[i] + b1[i] - b0[i]) / 2 for i in range(3)]
-    v = [(b0[i] - a0[i] + b1[i] - a1[i]) / 2 for i in range(3)]
-    if min(kit._length(u), kit._length(v)) < kit.EDGE_EPSILON:
-        return None
-    ex = kit._unit(u)
-    ey = kit._unit([v[i] - ex[i] * kit._dot(v, ex) for i in range(3)])
-    normal = [ex[1]*ey[2]-ex[2]*ey[1], ex[2]*ey[0]-ex[0]*ey[2], ex[0]*ey[1]-ex[1]*ey[0]]
-    center = kit._centroid((a0, a1, b0, b1))
-    if kit._dot(normal, kit._sub(center, inside)) < 0:
-        ey, normal = ([-c for c in axis] for axis in (ey, normal))
-    matrix = [[ex[i], ey[i], normal[i]] for i in range(3)]
-    projected = [[kit._dot(kit._sub(p, center), axis) for axis in (ex, ey)]
-                 for p in (a0, a1, b0, b1)]
-    lo = [center[i] + min(p[i] for p in projected) - LAMP_PANEL_MARGIN for i in range(2)]
-    hi = [center[i] + max(p[i] for p in projected) + LAMP_PANEL_MARGIN for i in range(2)]
-    cube = kit._oriented([*lo, center[2] - thick], [*hi, center[2]], center,
-                         kit.tilt._rotation_of(matrix), atlas.faces("clear"), LAMP_ASSEMBLY)
-    poly = [projected[i] for i in (0, 1, 3, 2)]
-    x0, y0 = lo[0] - center[0], lo[1] - center[1]
-    w, h = hi[0] - lo[0], hi[1] - lo[1]
-    width, height = math.ceil(w*LAMP_MASK_DENSITY), math.ceil(h*LAMP_MASK_DENSITY)
-    source = atlas.REGISTRY._regions[faces["south"].region]
-    if panel_name not in atlas.REGISTRY._regions:
-        def pixel(u, v):
-            # The final x mirror reverses south-face UVs; cut away the rectangle's tapered wedges.
-            x, y = x0 + (1-(u+0.5)/width)*w, y0 + (1-(v+0.5)/height)*h
-            crosses = [((q[0]-p[0])*(y-p[1])-(q[1]-p[1])*(x-p[0]))/math.dist(p,q)
-                       for p,q in zip(poly, (*poly[1:],poly[0])) if math.dist(p,q)>kit.FRAME_EPSILON]
-            if min(crosses) < -LAMP_MASK_OVERLAP and max(crosses) > LAMP_MASK_OVERLAP:
-                return atlas.CLEAR
-            return source.pixel(u*source.width//width, v*source.height//height)
-        atlas.register(panel_name, width, height, source.material, pixel)
-        _lamp_panel_names.add(panel_name)
-    elif panel_name not in _lamp_panel_names:
-        raise ValueError(f"Rear lamp panel {panel_name} is already registered by another owner")
-    cube["uv"]["south"] = atlas.face(panel_name)
-    return cube
-
-
-def _superellipse(t, n):
-    return math.copysign(abs(t) ** (2 / n), t)
-
-
-def _ring(w, h, z, cy=0.0, n=LAMP_SQUARENESS, points=LAMP_RING_POINTS):
-    out = []
-    for j in range(points):
-        a = 2 * math.pi * j / points
-        out.append([w * _superellipse(math.cos(a), n), cy + h * _superellipse(math.sin(a), n), z])
-    return out
-
-
-def _lamp_frame():
-    tilt = LAMP_TILT
-    origin = [0, LAMP_CENTER_Y, _wall_z(LAMP_CENTER_Y) + LAMP_OFFSET]
-
-    def place(point):
-        rotated = _rot_x(point, tilt)
-        return [origin[i] + rotated[i] for i in range(3)]
+    def place(p):
+        x, y, z = p
+        return plates.add(origin, (scale*x, scale*(c*y-s*z), scale*(s*y+c*z)))
     return place
 
 
-def _seat_skin(rings, thick, panels, interior=None):
-    cubes = []
-    for a, b in zip(rings, rings[1:]):
-        inside = interior if interior is not None else kit._centroid(a + b)
-        for j in range(len(a)):
-            n = (j + 1) % len(a)
-            # Twisted ring quads leave cracks when flattened; triangles share exact edges.
-            for points in ((a[j], a[n], b[j], b[j]), (a[n], b[n], b[j], b[j])):
-                cube = kit.quad(*points, thick, atlas.faces("clear"), inside, SEAT_ASSEMBLY)
-                if cube is None:
-                    continue
-                matrix = kit.tilt.cube_matrix(cube.get("rotation", [0, 0, 0]))
-                pivot = cube.get("pivot", [0, 0, 0])
-                local = [[sum(matrix[i][axis] * (p[i] - pivot[i]) for i in range(3)) + pivot[axis]
-                          for axis in range(2)] for p in points]
-                # A quad's rotated bounding rectangle includes wedges outside its tapered outline.
-                # Cut those wedges away instead of exposing overlapping rectangular corners.
-                poly = [(p[0], p[1]) for p in (local[0], local[1], local[3], local[2])]
-                x0, y0 = cube["origin"][:2]
-                w, h = cube["size"][:2]
-                bounds = [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)]
-                width, height, _ = atlas.outline_pixel(bounds, SEAT_MASK_DENSITY, lambda u, v: (*atlas.LEATHER, 255))
-
-                def pixel(u, v, poly=poly, x0=x0, y0=y0, w=w, h=h, width=width, height=height):
-                    # Final x mirroring reverses the south face's local horizontal coordinate.
-                    x, y = x0 + (1 - (u + 0.5) / width) * w, y0 + (1 - (v + 0.5) / height) * h
-                    crosses = [((q[0]-p[0])*(y-p[1]) - (q[1]-p[1])*(x-p[0])) / math.dist(p, q)
-                               for p, q in zip(poly, (*poly[1:], poly[0])) if math.dist(p, q) > kit.FRAME_EPSILON]
-                    # Transparent texels keep the leather colour so mipmaps and bilinear filtering blend leather, not black, at the cut edge.
-                    inside = min(crosses) >= -SEAT_MASK_OVERLAP or max(crosses) <= SEAT_MASK_OVERLAP
-                    return (*atlas.LEATHER, 255 if inside else 0)
-
-                data = (bytes(c for v in range(height) for u in range(width) for c in pixel(u, v))
-                        if "seat_panels" not in atlas.REGISTRY._regions else None)
-                panels.append((cube, width, height, data))
-                cubes.append(cube)
-    return cubes
+def _box(model, place, angle, lo, hi, color, scale=1):
+    c, s = math.cos(angle), math.sin(angle)
+    size = plates.mul(plates.sub(hi, lo), scale)
+    model.box((0, 0, 0), size, color, basis=((1, 0, 0), (0, c, s), (0, -s, c)))
+    cube = model.cubes[-1]
+    center = place(plates.mul(plates.add(lo, hi), .5))
+    model.cubes[-1] = cube._replace(center=center)
 
 
-def _seat(result):
-    panels = []
-    rings = []
-    for xi in SEAT_RING_PHOTO_X:
-        top, bottom = _span_at(SEAT_OUTLINE, xi)
-        z, y_top = dims.i2m(xi, top)
-        _, y_bottom = dims.i2m(xi, bottom)
-        half = _smooth_at(SEAT_WIDTH, xi)
-        ring = []
-        for j in range(SEAT_ARC_STEPS + 1):
-            a = math.pi * j / SEAT_ARC_STEPS
-            ring.append([half * math.cos(a), y_bottom + (y_top - y_bottom) * math.sin(a), z])
-        ring += [[-half * SEAT_BELLY_WIDTH, y_bottom - SEAT_BELLY_DROP, z],
-                 [half * SEAT_BELLY_WIDTH, y_bottom - SEAT_BELLY_DROP, z]]
-        rings.append(ring)
-    result.add("body", _seat_skin(rings, SEAT_SKIN, panels))
-    for ring in (rings[0], rings[-1]):
-        cy = sum(p[1] for p in ring) / len(ring)
-        cap = [[p[0] * SEAT_CAP_SCALE, cy + (p[1] - cy) * SEAT_CAP_SCALE, p[2]] for p in ring]
-        interior = [0, cy, (rings[0][0][2] + rings[-1][0][2]) / 2]
-        result.add("body", _seat_skin([ring, cap], SEAT_CAP_SKIN, panels, interior))
-
-    x, y, row_height = 0, 0, 0
-    placements = []
-    # Group equal-height masks to avoid wasting atlas rows when all areas are combined.
-    for cube, width, height, data in sorted(panels, key=lambda p: p[2], reverse=True):
-        if x + width > SEAT_ATLAS_WIDTH:
-            x, y, row_height = 0, y + row_height + SEAT_MASK_GUTTER, 0
-        placements.append((cube, x, y, width, height, data))
-        row_height = max(row_height, height)
-        x += width + SEAT_MASK_GUTTER
-    if "seat_panels" not in atlas.REGISTRY._regions:
-        height = y + row_height
-        pixels = bytearray(SEAT_ATLAS_WIDTH * height * 4)
-        for _, x, y, w, h, data in placements:
-            for v in range(h):
-                offset = ((y + v) * SEAT_ATLAS_WIDTH + x) * 4
-                pixels[offset:offset + w * 4] = data[v * w * 4:(v + 1) * w * 4]
-        data = bytes(pixels)
-
-        def texel(u, v):
-            offset = (v * SEAT_ATLAS_WIDTH + u) * 4
-            return tuple(data[offset:offset + 4])
-        atlas.register("seat_panels", SEAT_ATLAS_WIDTH, height, atlas.Material.LEATHER, texel)
-    for cube, x, y, w, h, _ in placements:
-        cube["uv"]["south"] = atlas.face("seat_panels", x, y, w, h)
+def _tail_wall():
+    # Same calibrated cowl section as the pilot body. Keep the lamp skirt inside the wall.
+    return tuple(sorted((p[1], p[2]-.45) for p in
+                        (body._surface(x, y, 0) for y, x in body.FRAME_REAR[:-1])))
 
 
-def _lamp(result):
-    register_regions(atlas.REGISTRY)
-    frame = _lamp_frame()
-
-    def place(p):
-        return frame([v * LAMP_SCALE for v in p])
-
-    chrome = atlas.faces("chrome")
-    panel_index = 0
-
-    def skin(rings, faces, bone="body", assembly=LAMP_ASSEMBLY):
-        nonlocal panel_index
-        cubes = []
-        for a, b in zip(rings, rings[1:]):
-            for j in range(len(a)):
-                cube = _lamp_panel(a[j], a[(j+1) % len(a)], b[j], b[(j+1) % len(a)],
-                                   LAMP_SKIN, faces, kit._centroid(a+b),
-                                   f"{faces['south'].region}_panel_{panel_index}")
-                panel_index += 1
-                if cube is not None:
-                    cubes.append(cube)
-        result.add(bone, cubes, assembly)
-
-    def rings(spec, points=LAMP_RING_POINTS, n=LAMP_SQUARENESS):
-        return [[place(p) for p in _ring(*row, n=n, points=points)] for row in spec]
-
-    housing = rings(LAMP_HOUSING)
-    contact = [[x, y, _wall_z(y) - LAMP_EMBED] for x, y, _ in housing[0]]
-    skin([contact, housing[0]], chrome)
-    skin(housing, atlas.faces("tail_housing"))
-    rim = rings(((1.17, 0.65, LAMP_RIM_LIFT),))[0]
-    result.add("body", kit.tube([*rim, rim[0]], LAMP_RIM_SIZE, chrome, LAMP_ASSEMBLY))
-    skin(rings(((1.13, 0.61, 0.72), (1.10, 0.58, LAMP_RIM_LIFT))),
-         atlas.faces("lens_tail"), "tail_lights")
-    for region, bone in (("tail_bezel", "body"), ("lens_tail_glow", "tail_lights")):
-        corners = [place([x, y, 0.98]) for y in (-0.61, 0.61) for x in (-1.13, 1.13)]
-        faces = {**atlas.faces("clear"), "south": atlas.face(region)}
-        result.add(bone, kit.quad(*corners, 0.015, faces, place([0, 0, 0]), LAMP_ASSEMBLY))
-
-    hood = rings(LAMP_HOOD, points=8, n=2)
-    skin(hood, atlas.faces("lens_amber"), "tail_lights", LAMP_DOME_ASSEMBLY)
-    base = [[place([0.5 * math.cos(j*math.pi/4), y, 0.2 + 0.48 * math.sin(j*math.pi/4)])
-             for j in range(8)] for y in (0.66, 0.8)]
-    skin(base, chrome, assembly=LAMP_DOME_ASSEMBLY)
-    result.add("body", kit.tube([*hood[1], hood[1][0]], 0.055, chrome, LAMP_DOME_ASSEMBLY))
-    for sx in (-1, 1):
-        arc = [place([sx*x, y, z]) for x, y, z in
-               ((0.95, 0.42, 0.87), (0.85, 0.66, 0.25), (0.6, 1.29, -0.03), (0.35, 1.35, -0.03))]
-        result.add("body", kit.tube(arc, 0.06, chrome, LAMP_CAGE_ASSEMBLY))
-    skin(rings(LAMP_LOWER), atlas.faces("tail_housing"))
-    for sx in (-1, 1):
-        strap = [place([sx*w, cy, z]) for w, _, z, cy in LAMP_LOWER]
-        result.add("body", kit.tube(strap, 0.045, chrome, LAMP_CAGE_ASSEMBLY))
-
-    for name, x, outline, material in (
-        ("tail_flange", 1.03, ((-0.85,-0.6),(-0.78,0.48),(-0.37,0.63),(0.65,0.31),
-                               (0.85,-0.22),(0.45,-0.66),(-0.15,-0.78)), "chrome"),
-        ("tail_flange_inset", 1.065, ((-0.66,-0.47),(-0.57,0.33),(-0.31,0.45),
-                                     (0.45,0.18),(0.62,-0.18),(0.27,-0.49)), "rubber")):
-        if name not in atlas.REGISTRY._regions:
-            width, height, pixel = atlas.outline_pixel(outline, 48, atlas.REGISTRY._regions[material].pixel)
-            atlas.register(name, width, height, atlas.REGISTRY._regions[material].material, pixel)
-        z0, z1 = min(p[0] for p in outline), max(p[0] for p in outline)
-        y0, y1 = min(p[1] for p in outline), max(p[1] for p in outline)
-        for sx in (-1, 1):
-            corners = [place([sx*x, y, z]) for z in (z0, z1) for y in (y0, y1)]
-            result.add("body", kit.quad(*corners, 0.025, {**atlas.faces("clear"), "south": atlas.face(name)},
-                                       place([0, 0, 0]), LAMP_FLANGE_ASSEMBLY))
+def _lamp_frame():
+    origin = (0, LAMP_CENTER_Y, plates.lerp(_tail_wall(), LAMP_CENTER_Y)+LAMP_OFFSET)
+    return _frame(origin, LAMP_TILT, LAMP_SCALE)
 
 
-def _plate(result):
-    top = _lamp_frame()([0, -0.72 * LAMP_SCALE, 0.75 * LAMP_SCALE])
-    top[1] = min(_lamp_frame()([v * LAMP_SCALE for v in p])[1]
-                 for row in LAMP_LOWER for p in _ring(*row)) - 0.02
-    offset = _rot_x([0, PLATE_HEIGHT/2, PLATE_THICK/2], PLATE_TILT)
-    base = [top[i] - offset[i] for i in range(3)]
-
-    def place(x, y, z):
-        local = _rot_x([x, y, z], PLATE_TILT)
-        return [base[i] + local[i] for i in range(3)]
-    half_w, half_h = PLATE_WIDTH / 2, PLATE_HEIGHT / 2
-    chrome = atlas.faces("chrome")
-    faces = {**chrome, "south": atlas.face(PLATE_NAME)}
-    corners = [place(x, y, PLATE_THICK / 2) for y in (-half_h, half_h) for x in (-half_w, half_w)]
-    inside = place(0, 0, -PLATE_THICK)
-    result.add("body", kit.quad(corners[0], corners[1], corners[2], corners[3], PLATE_THICK, faces, inside))
-    bracket = []
-    for i in range(PLATE_BRACKET_POINTS):
-        x = -PLATE_BRACKET_HALF + 2 * PLATE_BRACKET_HALF * i / (PLATE_BRACKET_POINTS - 1)
-        bracket.append(place(x, PLATE_BRACKET_Y + PLATE_BRACKET_SAG * (x / PLATE_BRACKET_HALF) ** 2,
-                             PLATE_BRACKET_Z))
-    result.add("body", kit.tube(bracket, PLATE_BRACKET_SIZE, chrome, PLATE_ASSEMBLY))
-    z = PLATE_THICK / 2 + FASTENER_LIFT
-    for x in (-FASTENER_X, FASTENER_X):
-        for y in (-FASTENER_Y, FASTENER_Y):
-            fx = [place(x + dx, y + dy, z) for dy in (-FASTENER_HALF, FASTENER_HALF)
-                  for dx in (-FASTENER_HALF, FASTENER_HALF)]
-            result.add("body", kit.quad(fx[0], fx[1], fx[2], fx[3], FASTENER_THICK, chrome, place(x, y, 0)))
+def _ring(w, h, z, cy=0, *, steps=8):
+    def component(t):
+        return math.copysign(abs(t)**(2/LAMP_SQUARENESS), t)
+    return [(w*component(math.cos(a)), cy+h*component(math.sin(a)), z)
+            for a in (math.tau*(i+.5)/steps for i in range(steps))]
 
 
-def build():
-    register_regions(atlas.REGISTRY)
+def _rgb(stops, t):
+    return tuple(round(plates.lerp([(pos, rgb[i]) for pos, rgb in stops], t)) for i in range(3))
+
+
+def _rim_texture(y):
+    return tuple(round(a+(b-a)*y) for a, b in zip(DARK_CHROME, CHROME))
+
+
+def _lower_ring(w, h, z, cy):
+    return [(x*w, cy+y*h, z) for x, y in
+            ((1, 0), (.88, 1), (-.88, 1), (-1, 0), (-.82, -1), (.82, -1))]
+
+
+def _lamp():
+    place = _lamp_frame()
+    housing, lower, lens, dome, dome_lens, cage, flanges = (plates.Kit() for _ in range(7))
+    rearward = plates.sub(place((0, 0, 1)), place((0, 0, 0)))
+    origin = place((0, 0, 0))
+    c, s = math.cos(LAMP_TILT), math.sin(LAMP_TILT)
+
+    def local_y(p):
+        return (c*(p[1]-origin[1])+s*(p[2]-origin[2]))/LAMP_SCALE
+
+    def local_z(p):
+        return (-s*(p[1]-origin[1])+c*(p[2]-origin[2]))/LAMP_SCALE
+
+    def ring(*args):
+        return [place(p) for p in _ring(*args)]
+
+    def ribbed(p):
+        return (210, 221, 225) if (local_z(p) / .16) % 1 < .60 else (120, 129, 133)
+
+    def chrome(p):
+        return _rim_texture(kit.clamp(.87 + .23*local_y(p)))
+
+    front, start, drum, shoulder = [ring(*row) for row in LAMP_HOUSING]
+    rim = ring(1.13, .61, .98)
+    wall = _tail_wall()
+    contact = [(x, y, min(z-.08, plates.lerp(wall, y)-LAMP_EMBED)) for x, y, z in front]
+    _band(housing, contact, front, chrome, HIDDEN_DENSITY)
+    _band(housing, front, start, lambda _: (145, 155, 158), 8, bleed=.02)
+    _band(housing, start, drum, ribbed, LAMP_DENSITY, bleed=.02)
+    _band(housing, drum, shoulder, ribbed, LAMP_DENSITY, bleed=.02)
+    _band(lens, shoulder, rim, lambda _: atlas.TAIL_LENS, LAMP_DENSITY, bleed=0)
+
+    def glass(p):
+        y = local_y(p)
+        return (184, 58, 58) if .28 < y < .34 else _rgb(LAMP_STOPS, (y+.47)/.94)
+
+    def bezel(p):
+        x, y = p[0]/LAMP_SCALE, local_y(p)
+        radius = abs(x/1.13)**3 + abs(y/.61)**3
+        return (69, 67, 63) if radius > .86 else (226, 230, 227)
+
+    _panel(housing, rim, rearward, bezel, LAMP_DENSITY, axis=(1, 0, 0))
+
+    def insert(model, x, bottom, top, z, pixel):
+        _panel(model, [place(p) for p in ((-x, bottom, z), (x, bottom, z), (x, top, z), (-x, top, z))],
+               rearward, pixel, LAMP_DENSITY, axis=(1, 0, 0), bleed=0)
+
+    # The lamp material draws opaque rectangles. Stagger the depth where they meet.
+    insert(lens, .96, -.29, .29, .99, glass)
+    for bottom, top in ((-.46, -.285), (.285, .46)):
+        insert(lens, .72, bottom, top, .985, glass)
+
+    front, middle, back = ([place(p) for p in _lower_ring(*row)] for row in LAMP_LOWER)
+    _band(lower, front, middle, ribbed, LAMP_DENSITY, bleed=.025)
+    _band(lower, middle, back, ribbed, LAMP_DENSITY, bleed=.025)
+    _panel(lower, front, plates.mul(rearward, -1), chrome, LAMP_DENSITY, axis=(1, 0, 0))
+    _panel(lower, back, rearward, chrome, LAMP_DENSITY, axis=(1, 0, 0))
+
+    def hood_ring(z, scale=1):
+        return [place((.45*scale*math.cos(a), max(.72, .925+.50*scale*math.sin(a)), z))
+                for a in (math.tau*(i+.5)/8 for i in range(8))]
+
+    def amber(_):
+        return atlas.AMBER_LENS
+
+    nose, first, cap = (hood_ring(z, scale) for z, scale in ((-.14, .79), (.01, 1), (.65, 1)))
+    # The shoe closes the three bottom faces. The straight barrel runs up to the rear cap.
+    above_shoe = (7, 0, 1, 2, 3)
+    _band(dome, nose, first, chrome, LAMP_DENSITY, sides=above_shoe, bleed=.024, margin=0, min_area=.01)
+    _band(dome_lens, first, cap, amber, LAMP_DENSITY, sides=above_shoe, bleed=0)
+    _panel(dome, cap, rearward, chrome, LAMP_DENSITY, axis=(1, 0, 0), bleed=.025, margin=0)
+    _panel(dome, nose, plates.mul(rearward, -1), chrome, LAMP_DENSITY, axis=(1, 0, 0), bleed=.025, margin=0)
+    for bottom, top, half in ((.73, 1.105, .378), (1.105, 1.22, .277), (1.22, 1.32, .18)):
+        insert(dome_lens, half, bottom, top, .652, amber)
+
+    _box(housing, place, LAMP_TILT, (-.42, SHOE_BOTTOM, -.18), (.42, SHOE_TOP, .66), CHROME, LAMP_SCALE)
+    for sign in (-1, 1):
+        cage.tube([place((sign*x, y, z)) for x, y, z in
+                   ((.95, .42, .87), (.85, .66, .25), (.6, 1.29, -.03), (.35, 1.35, -.03))], .061, CHROME)
+        cage.tube([place((sign*w, cy, z)) for w, _, z, cy in LAMP_LOWER], .045, CHROME)
+
+    # Align the long chrome edges and the dark inset to the same raster axes.
+    # Only the two short bevels behind the drum need a cutout.
+    angle = -.115
+    fcos, fsin = math.cos(angle), math.sin(angle)
+    flange = ((-.81, -.60), (.39, -.60), (.73, -.38), (.73, .32),
+              (.50, .50), (-.81, .50))
+
+    def flange_pixel(p):
+        z, y = local_z(p), local_y(p)
+        u, v = fcos*z+fsin*y, fcos*y-fsin*z
+        edge = min(plates.seg_dist(u, v, a, b) for a, b in zip(flange, flange[1:]+flange[:1]))
+        return (208, 217, 222) if edge < .12 else atlas.RUBBER_DARK
+
+    axis = plates.sub(place((0, fsin, fcos)), origin)
+    for sign in (-1, 1):
+        _panel(flanges, [place((sign*1.043, fcos*v+fsin*u, fcos*u-fsin*v)) for u, v in flange],
+               (sign, 0, 0), flange_pixel, 12, axis=axis, bleed=.035, margin=0)
+    return housing, lower, lens, dome, dome_lens, cage, flanges
+
+
+def _plate_frame():
+    lamp = _lamp_frame()
+    _, half_height, end_z, center_y = LAMP_LOWER[-1]
+    top = lamp((0, center_y-half_height+.045, end_z-.025))
+    offset = _frame((0, 0, 0), PLATE_TILT)((0, PLATE_HEIGHT/2, 0))
+    return _frame(plates.sub(top, offset), PLATE_TILT)
+
+
+def _plate():
+    sign, bracket = plates.Kit(), plates.Kit()
+    place = _plate_frame()
+    w, h = PLATE_WIDTH/2, PLATE_HEIGHT/2
+
+    width, height = PLATE_GRID
+
+    def print_plate(u, v):
+        x = ((u+.5)/width-.5)*PLATE_WIDTH
+        y = (.5-(v+.5)/height)*PLATE_HEIGHT
+        if abs(abs(x)-FASTENER_X) <= FASTENER_HALF and abs(abs(y)-FASTENER_Y) <= FASTENER_HALF:
+            return CHROME
+        if min(u, v, width-1-u, height-1-v) < PLATE_BORDER:
+            return PLATE_INK
+        for line, (top, bottom) in zip(("MDR", "39"), LINE_ROWS):
+            if top <= v <= bottom:
+                span = len(line)*6-1
+                column = (u-(width-span*GLYPH_SCALE)//2)//GLYPH_SCALE
+                if 0 <= column < span:
+                    index, within = divmod(column, 6)
+                    row = (v-top)*7//(bottom-top+1)
+                    if within < 5 and GLYPHS[line[index]][row][within] == "1":
+                        return PLATE_INK
+        return PLATE_PAPER
+
+    # Chrome around the flat sign gives the backing the same silhouette as the paper.
+    _box(sign, place, PLATE_TILT, (-w, -h, -PLATE_SKIN), (w, h, 0), PLATE_PAPER)
+    rgba = bytes(c for v in reversed(range(height)) for u in range(width) for c in (*print_plate(u, v), 255))
+    sign.cubes[0] = sign.cubes[0]._replace(color=None, tex=plates.Tex(width, height, rgba))
+    _box(bracket, place, PLATE_TILT, (-w, -h, -.15), (w, h, -PLATE_SKIN), CHROME)
+    lamp = _lamp_frame()
+    for x in (-.60, .60):
+        bracket.bar(place((x, h-.08, -.10)), lamp((x, -.63, .63)), .12, .12, CHROME)
+    bracket.tube([place((x, -1.71+.035*(x/1.56)**2, .015))
+                  for x in (-1.56, -.78, 0, .78, 1.56)], .055, CHROME)
+    return sign, bracket
+
+
+@cache
+def _surfaces():
+    housing, lower, lens, dome, dome_lens, cage, flanges = _lamp()
+    sign, bracket = _plate()
+    material = atlas.Material
+    return (
+        ("body", _seat(), material.LEATHER, "rear_seat", "rear_leather"),
+        ("body", housing, material.CHROME, "rear_lamp", "rear_housing"),
+        ("body", lower, material.CHROME, "rear_lamp", "rear_lower"),
+        ("tail_lights", lens, material.LENS, "rear_lamp", "lens_tail_glow"),
+        ("body", dome, material.CHROME, "rear_dome", "rear_dome_chrome"),
+        ("tail_lights", dome_lens, material.LENS, "rear_dome", "lens_amber"),
+        ("body", cage, material.CHROME, "rear_cage", "rear_cage"),
+        ("body", flanges, material.CHROME, "rear_flange", "rear_flange"),
+        ("body", sign, material.PLATE, "rear_plate", "rear_plate_text"),
+        ("body", bracket, material.CHROME, "rear_plate", "rear_plate_mount"),
+    )
+
+
+def build() -> kit.AreaCubes:
     result = kit.AreaCubes()
-    _seat(result)
-    _lamp(result)
-    _plate(result)
+    for bone, model, material, assembly, prefix in _surfaces():
+        adapter.add_plates(result, bone, model.cubes, material, assembly, prefix, owner="rear")
+        for source, cube in zip(model.cubes, result[bone][-len(model.cubes):], strict=True):
+            # The shell plates face outward and the sign has a chrome backing.
+            if source.tex is not None:
+                del cube["uv"]["north"]
     return result
