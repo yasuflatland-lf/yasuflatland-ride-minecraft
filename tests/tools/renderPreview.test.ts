@@ -530,6 +530,18 @@ print(json.dumps([[min(x for x,y,z in quad), max(x for x,y,z in quad),
     ]);
   });
 
+  it("blends glass over the solid RGB icon background when no body plate is behind it", () => {
+    expect(
+      previewPython(`
+s = r.SUPERSAMPLE
+pane = [(0,0,1), (s,0,1), (s,s,1), (0,s,1)]
+pixels = r.rasterize([], [], lambda quad: quad, 1, 1, background=[(100,0,0,1.0)]*(s*s),
+                     bloom={}, see_through=[(pane,(0,0,200),0.5)])
+print(json.dumps(list(pixels)))
+`),
+    ).toEqual([50, 0, 100, 255]);
+  });
+
   it("draws partial alpha and cuts alpha zero using each layer's own texture", () => {
     expect(
       previewPython(`
