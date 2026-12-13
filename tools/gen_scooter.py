@@ -18,6 +18,7 @@ region_atlas = load_tool("region_atlas")
 geometry_passes = load_tool("geometry_passes")
 atlas_passes = load_tool("atlas_passes")
 face_cull = load_tool("face_cull")
+area_budget = load_tool("area_budget")
 
 AtlasPass = atlas_passes.AtlasPass
 rounded = atlas_passes.rounded
@@ -46,21 +47,18 @@ AREA_ORDER = (
 )
 
 
-def _collect_assemblies():
-    assemblies = {}
-    for name in AREA_ORDER:
-        area = load_tool(f"scooter_{name}")
-        for declaration in ("ALLOCATION", "ASSEMBLIES"):
-            if not hasattr(area, declaration):
-                raise ValueError(f"Scooter area {name} must declare {declaration}")
-        for assembly, cubes in area.ASSEMBLIES.items():
-            if assembly in assemblies:
-                raise ValueError(f"Duplicate scooter assembly {assembly!r} in area {name}")
-            assemblies[assembly] = {"owner": "scooter", "cubes": cubes}
-    return assemblies
+AREAS = area_budget.load_areas("scooter_", AREA_ORDER)
+OWNER = "scooter"
 
 
-ASSEMBLIES = _collect_assemblies()
+def _assembly_rules():
+    return {
+        name: {"owner": OWNER, "cubes": count}
+        for name, count in area_budget.collect_assemblies(AREAS, OWNER).items()
+    }
+
+
+ASSEMBLIES = _assembly_rules()
 
 BONES = (
     ("root", None, (0, 0, 0)),
@@ -117,13 +115,12 @@ def build():
             if ancestor.endswith("_fold"):
                 raise ValueError(f"Strut bone {strut} must not descend from fold bone {ancestor}")
             ancestor = parents[ancestor]
-    assemblies = _collect_assemblies()
+    assemblies = _assembly_rules()
     merged = kit.AreaCubes()
-    for name in AREA_ORDER:
-        area = load_tool(f"scooter_{name}")
+    for name, area in AREAS.items():
         area_cubes = area.build()
-        if sum(map(len, area_cubes.values())) > area.ALLOCATION:
-            raise ValueError(f"Scooter area {name} exceeds its cube allocation")
+        count = sum(map(len, area_cubes.values()))
+        area_budget.check_allocation({name: count}, AREAS, OWNER)
         merged.merge(area_cubes)
     allowed = {name for name, _, _ in BONES}
     for name, cubes in merged.items():
