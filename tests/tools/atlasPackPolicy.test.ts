@@ -15,6 +15,13 @@ from tool_loader import load_tool
 m = load_tool('atlas_pack')
 os.environ['YASU_ATLAS_PACK_CACHE'] = '0'
 cases = json.loads(input())
+
+def assert_default_plan(plan, count):
+    assert len(plan) == 10
+    for (order, first), (other, second) in zip(plan[::2], plan[1::2]):
+        assert (first, second) == (m.ScoreMode.BEST_SHORT_SIDE, m.ScoreMode.BOTTOM_LEFT)
+        assert order == other and sorted(order) == list(range(count))
+
 ${script}`,
     JSON.stringify(cases),
   );
@@ -54,12 +61,18 @@ it.each([512, 513])(
   "selects the expected plan for %i regions",
   async (count) => {
     await run(
-      `sizes = (m.Size(2, 2),) * cases
+      `sizes = tuple(m.Size(2, 2 + i % 2) for i in range(cases))
 request = m.PackRequest(sizes, 0, 256)
-expected = m.default_plan(m.search_orders(sizes)) if cases == 512 else m.single_plan(sizes)
 with patch.object(m, '_best_over_widths', wraps=m._best_over_widths) as search:
     m.search(request)
-    search.assert_called_once_with(request, expected)`,
+    search.assert_called_once()
+    actual_request, plan = search.call_args.args
+    assert actual_request == request
+    if cases == 512:
+        assert_default_plan(plan, cases)
+    else:
+        tallest_first = [*range(1, cases, 2), *range(0, cases, 2)]
+        assert plan == [(tallest_first, m.ScoreMode.BOTTOM_LEFT)]`,
       count,
     );
   },
@@ -69,12 +82,24 @@ it("falls back to the default plan when the single plan finds no layout", async 
   await run(
     `sizes = (m.Size(2, 2),) * 513
 request = m.PackRequest(sizes, 0, 256)
-default = m.default_plan(m.search_orders(sizes))
 with patch.object(m, 'SINGLE_PLAN_ABOVE_REGIONS', len(sizes)):
     expected = m.search(request)
 with patch.object(m, 'single_plan', return_value=[]), patch.object(m, '_best_over_widths', wraps=m._best_over_widths) as search:
     assert m.search(request) == expected
-    assert [call.args for call in search.call_args_list] == [(request, []), (request, default)]`,
+    first, fallback = search.call_args_list
+    assert first.args == (request, [])
+    assert fallback.args[0] == request
+    assert_default_plan(fallback.args[1], len(sizes))`,
+    null,
+  );
+});
+
+it("fits 513 regions within 48 pixels only after falling back", async () => {
+  await run(
+    `sizes = ((44, 10), (18, 8), (24, 17), (14, 22), (40, 10)) + ((1, 1),) * 508
+request = m.PackRequest(sizes, 0, 48)
+assert m._best_over_widths(request, m.single_plan(sizes)) is None
+assert m.search(request).size == (48, 46)`,
     null,
   );
 });
