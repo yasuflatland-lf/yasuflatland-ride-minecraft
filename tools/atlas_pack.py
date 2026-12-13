@@ -51,6 +51,7 @@ PACK_WIDTHS = (416, 448, 480, 512, 576, 640, 704, 768, 896, 1024)
 PACK_SEED = 27729
 PACK_RANDOM_ORDERS = 40
 FULL_SEARCH_MAX_REGIONS = 256
+SINGLE_PLAN_ABOVE_REGIONS = 512
 PACK_ORDER_WEIGHT_RANGE = (0.65, 1.4)
 
 
@@ -63,6 +64,7 @@ def cache_key(request: PackRequest) -> str:
         "PACK_SEED": PACK_SEED,
         "PACK_RANDOM_ORDERS": PACK_RANDOM_ORDERS,
         "PACK_ORDER_WEIGHT_RANGE": PACK_ORDER_WEIGHT_RANGE,
+        "SINGLE_PLAN_ABOVE_REGIONS": SINGLE_PLAN_ABOVE_REGIONS,
     }
     digest = hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8"))
     for path in SEARCH_SOURCES:
@@ -159,6 +161,11 @@ def default_plan(orders) -> Plan:
             for mode in (ScoreMode.BEST_SHORT_SIDE, ScoreMode.BOTTOM_LEFT)]
 
 
+def single_plan(sizes: Sequence[Size]) -> Plan:
+    order = sorted(range(len(sizes)), key=lambda i: sizes[i][1], reverse=True)
+    return [(order, ScoreMode.BOTTOM_LEFT)]
+
+
 def _best_over_widths(request: PackRequest, plan: Plan) -> Candidate | None:
     sizes, gutter, max_side = request.sizes, request.gutter, request.max_side
     area = sum(math.prod(s) for s in sizes)
@@ -177,7 +184,11 @@ def _best_over_widths(request: PackRequest, plan: Plan) -> Candidate | None:
 
 
 def _search_uncached(request: PackRequest) -> PackResult:
-    best = _best_over_widths(request, default_plan(search_orders(request.sizes)))
+    best = None
+    if len(request.sizes) > SINGLE_PLAN_ABOVE_REGIONS:
+        best = _best_over_widths(request, single_plan(request.sizes))
+    if best is None:
+        best = _best_over_widths(request, default_plan(search_orders(request.sizes)))
     if best is None:
         max_side = request.max_side
         raise ValueError(f"Regions do not fit within a {max_side} by {max_side} atlas")
