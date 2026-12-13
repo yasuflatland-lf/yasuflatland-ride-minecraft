@@ -20,6 +20,9 @@ and [measurement](specs/model-and-previews.md#vehicle-model-measurement-and-orde
    it on a device before applying the technique to the rest of the model.
 6. Compare the assembled model with the baseline. Use fixed cameras where possible and include close-ups,
    underside and rider views. When the camera refits each model, compare dimensions separately.
+   The [vehicle compare command](../tools/vehicle_compare.py) provides these measurements and
+   side-by-side previews for registered targets. Run `python3 tools/vehicle_compare.py scooter --base REF`
+   for the scooter.
 7. Check the joints between areas and bones at rest, partway through travel and at full travel. A bounding
    box can miss a reversed tilt, squared-off silhouette or a new collision halfway through a fold.
 
@@ -125,7 +128,7 @@ unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ri
 
 ## Open work
 
-- [The compare command](../tools/scooter_compare.py) and [plate adapter](../tools/scooter_plates.py) are
-  scooter-specific. Other vehicles can reuse the techniques with their own generator and review views.
+- The [plate adapter](../tools/scooter_plates.py) is scooter-specific. Other vehicles can reuse the
+  techniques with their own generator and review views.
 - Frame rate remains unmeasured.
 - The hole probe still requires assembling a scene by hand. The repository has no command for it.
