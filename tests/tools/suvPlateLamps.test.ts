@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_lamps as lamps
-from suv_plate_model import SuvKit
+from suv_plate_model import SuvKit, _forward_depth
 kit = SuvKit().area("lamps")
 lamps.build(kit)
 cubes, tags = kit.cubes, kit.tags
@@ -21,7 +21,10 @@ it("matches the frozen lamp plates, texture bytes and tags", async () => {
     await worker.run(
       lamps +
         `
-records = plate_kit.to_json(cubes)["cubes"]
+generated = plate_kit.to_json(cubes)["cubes"]
+# Restore the prototype's reversed depth and texture U on forward-facing mirrors.
+mirrored = {20, 21, 22, 23, 24, 25, 26, 28, 37, 38}
+records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
 # The full prototype is private. CI pins the same loaded lamp records independently of other areas.
 folder = Path("spike/suv-plates/frozen-lamps")
@@ -34,13 +37,14 @@ if folder.exists():
     assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "lamps"]
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(records), digest(metadata)]))
+print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
 `,
     ),
   );
   expect(hashes).toEqual([
     40,
     40,
+    "6cf22d9700a5daa71dd9f1070ca0d4bca1ada46c307d8ed9255df5643b3bdaa9",
     "6e4c9556a337aa9bc171e3e28af25192148b9fe6b56f5076bcf794ceb842d0d2",
     "498f8d71856f636fc3466d12c2109ae265631ab5170124208cdcf58887028d75",
   ]);
@@ -59,9 +63,9 @@ print(json.dumps(lamps.ASSEMBLIES))
     ),
   );
   expect(counts).toEqual({
-    lamps_head: 6,
-    lamps_fender: 3,
-    lamps_tail: 17,
+    lamps_head: 0,
+    lamps_fender: 2,
+    lamps_tail: 14,
   });
 });
 
@@ -77,7 +81,10 @@ assert len(set(t.region for t in tags)) == 20
 assert tags[:20] == tags[20:]
 for left, right in zip(cubes[:20], cubes[20:]):
     x, y, z = map(mirror_x, left.basis)
-    assert right == left._replace(center=mirror_x(left.center), basis=(x, y, mul(z, -1)))
+    expected = left._replace(center=mirror_x(left.center), basis=(x, y, mul(z, -1)))
+    if z == (0, 0, 1):
+        expected = _forward_depth(expected)
+    assert right == expected
 for c,t in zip(cubes,tags):
     assert t.pass_ == ("fixed" if c.group == "body" else "lit")
     if t.pass_ == "lit":
@@ -87,6 +94,28 @@ for half in (cubes[:20], cubes[20:]):
     assert all(c.group == "headlights" for c in strips)
     for a,b in zip(strips,strips[1:]):
         assert abs(a.center[1]+a.size[1]/2 - (b.center[1]-b.size[1]/2)) < 1e-10
+`,
+  );
+});
+
+it("shares mirrored bar and reflector tiles with opposite U directions", async () => {
+  await worker.run(
+    lamps +
+      `
+import suv_plate_export as export
+built = export.build(cubes, tags, "geometry.test")
+def check_pair(layer, bone, region):
+    parts = next(b["cubes"] for b in layer.geometry["minecraft:geometry"][0]["bones"] if b["name"] == bone)
+    names = [t.region for c,t in zip(cubes,tags) if c.group == bone]
+    left, right = [part["uv"] for part,name in zip(parts,names,strict=True) if name == region]
+    for side in ("north", "south"):
+        u,v = left[side]["uv"]
+        w,h = left[side]["uv_size"]
+        assert right[side]["uv"] == [u+w,v]
+        assert right[side]["uv_size"] == [-w,h]
+check_pair(built.fixed, "body", "lamps.reflector")
+for layer in (built.fixed, built.lit):
+    check_pair(layer, "headlights", "lamps.bar")
 `,
   );
 });
