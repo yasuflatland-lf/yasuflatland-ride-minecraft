@@ -10,7 +10,7 @@ const worker = startPythonWorker();
 afterAll(() => worker.close());
 
 type Vector = [number, number, number];
-type Pilot = {
+type Skeleton = {
   sha256: string;
   tagHash: string;
   allocation: Record<string, number>;
@@ -25,22 +25,22 @@ type Pilot = {
   khaki: number[];
 };
 
-let pilot: Pilot;
+let skeleton: Skeleton;
 
 beforeAll(async () => {
-  pilot = JSON.parse(
+  skeleton = JSON.parse(
     await worker.run(`
 import hashlib, itertools, json, sys
 from collections import Counter
 sys.path.insert(0, "tools")
 import plate_kit
 from suv_plate_dims import WHEEL_FL_CENTRE
-from suv_plate_model import AREAS, build_car, SuvKit
+from suv_plate_model import AREAS, build_car
 from suv_plate_palette import KHAKI, PAINT_SHADES
 
 cubes, tags = build_car()
 text = json.dumps(plate_kit.to_json(cubes), sort_keys=True, separators=(",", ":"))
-wheel = [c for c, t in zip(cubes, tags) if t.area == "wheels"]
+wheel = [c for c, t in zip(cubes, tags) if c.group == "wheel_fl"]
 corners = [
     tuple(c.center[i] + sum(s * size * axis[i] / 2 for s, size, axis in zip(signs, c.size, c.basis))
           for i in range(3))
@@ -65,12 +65,12 @@ print(json.dumps({
   );
 });
 
-it("matches the ported pilot", () => {
-  expect(pilot.sha256).toBe(PILOT_SHA256);
+it("preserves the frozen v3 cube hash", () => {
+  expect(skeleton.sha256).toBe(PILOT_SHA256);
 });
 
 it("sets the seven area budgets in build order", () => {
-  expect(Object.keys(pilot.allocation)).toEqual([
+  expect(Object.keys(skeleton.allocation)).toEqual([
     "wheels",
     "body",
     "front",
@@ -79,34 +79,40 @@ it("sets the seven area budgets in build order", () => {
     "forms",
     "lamps",
   ]);
-  expect(Object.values(pilot.allocation)).toEqual([
+  expect(Object.values(skeleton.allocation)).toEqual([
     400, 420, 180, 120, 250, 150, 40,
   ]);
 });
 
 it("mirrors a tilted plate without changing its art or region", async () => {
   await worker.run(`
+import sys
+sys.path.insert(0, "tools")
 from suv_plate_model import SuvKit
+import suv_plate_export as export
 from plate_kit import mirror_x, mul
 from plate_passes import Pass
-kit = SuvKit().area("body").assembly("body_test").pass_(Pass.FIXED).region("side", 3)
+kit = SuvKit().area("body").assembly("body_fender_fl").pass_(Pass.FIXED).region("side", 3)
 for view in (kit, kit.mirrored()):
-    view.flat([(2,0,0),(3,1,0),(3,1,4),(2,0,4)], lambda *args: (123,45,67))
+    view.flat([(2,0,0),(3,1,0),(3,1,4),(2,0,4)], lambda p: (int(p[0]*30),45,67))
 left, right = kit.cubes
 x,y,z = map(mirror_x, left.basis)
 assert right == left._replace(center=mirror_x(left.center), basis=(x,y,mul(z,-1)))
-assert kit.tags[0] == kit.tags[1] == ("body","body_test",Pass.FIXED,"side",3)
+fixed = export.build(kit.cubes, kit.tags, "geometry.test").fixed
+body = next(b for b in fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
+assert body["cubes"][0]["uv"] == body["cubes"][1]["uv"]
+assert kit.tags[0] == kit.tags[1] == ("body","body_fender_fl",Pass.FIXED,"side",3)
 `);
 });
 
 it("tags every cube like the prototype", () => {
-  expect(pilot.tagHash).toBe(
+  expect(skeleton.tagHash).toBe(
     "f884fe33a2c520624aaf5a027d3a6b924c15014ceb05e6e19c279b9445ecc088",
   );
-  expect(pilot.tagCount).toBe(pilot.cubeCount);
-  expect(pilot.cubeCount).toBe(166);
-  expect(pilot.passes).toEqual({ fixed: 123, paint: 39, lit: 3, glass: 1 });
-  expect(pilot.areas).toEqual({
+  expect(skeleton.tagCount).toBe(skeleton.cubeCount);
+  expect(skeleton.cubeCount).toBe(166);
+  expect(skeleton.passes).toEqual({ fixed: 123, paint: 39, lit: 3, glass: 1 });
+  expect(skeleton.areas).toEqual({
     wheels: 88,
     doors: 19,
     body: 55,
@@ -115,9 +121,9 @@ it("tags every cube like the prototype", () => {
 });
 
 it("pivots wheel_fl at the frozen wheel centre", () => {
-  const [, centreY, centreZ] = pilot.wheelCentre;
-  const [minX, minY, minZ] = pilot.wheelMin;
-  const [maxX, maxY, maxZ] = pilot.wheelMax;
+  const [, centreY, centreZ] = skeleton.wheelCentre;
+  const [minX, minY, minZ] = skeleton.wheelMin;
+  const [maxX, maxY, maxZ] = skeleton.wheelMax;
   expect(Math.abs((minY + maxY) / 2 - centreY)).toBeLessThan(TOLERANCE_PX);
   expect(Math.abs((minZ + maxZ) / 2 - centreZ)).toBeLessThan(TOLERANCE_PX);
   // The visible tyre plane sits 1.7 px outboard of the bone pivot; the wheel turns about x, so only y and z must match.
@@ -127,8 +133,22 @@ it("pivots wheel_fl at the frozen wheel centre", () => {
 });
 
 it("exposes the paint greys and khaki for the export", () => {
-  expect(pilot.paintShades.map(([grey]) => grey)).toEqual([
+  expect(skeleton.paintShades.map(([grey]) => grey)).toEqual([
     240, 226, 212, 196, 178, 160, 140,
   ]);
-  expect(pilot.khaki).toEqual([142, 128, 88]);
+  expect(skeleton.khaki).toEqual([142, 128, 88]);
+});
+
+it("measures the test pack and all seven areas for vehicle comparison", async () => {
+  await worker.run(`
+import sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+from vehicle_compare import TARGETS, _measure
+from suv_plate_model import AREA_ORDER
+counts = _measure(Path.cwd(), TARGETS["suv_plate"])
+assert tuple(counts.areas) == AREA_ORDER
+assert sum(area.cubes for area in counts.areas.values()) == 166
+assert len(counts.passes) == 4 and counts.texture_bytes > 0
+`);
 });
