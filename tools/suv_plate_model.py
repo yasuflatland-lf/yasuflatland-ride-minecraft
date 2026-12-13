@@ -40,13 +40,17 @@ def _forward_depth(cube: Cube) -> Cube:
     return cube._replace(basis=(mul(x, -1), y, mul(z, -1)), tex=_reverse_u(cube.tex))
 
 
-def _mirror(cube: Cube) -> Cube:
+def _mirror(cube: Cube, assembled: bool) -> Cube:
     x, y, z = map(mirror_x, cube.basis)
     center = mirror_x(cube.center)
-    # Reverse one local axis to preserve handedness and identical broad-face UVs.
-    # Local X keeps forward depth upright and follows the endpoints of X bars.
+    # Reverse one local axis to preserve handedness. Reversing local X reverses the texels
+    # too; the atlas still stores both sides once by flipping the UVs.
+    # Local X keeps forward depth and horizontal plates from gaining a second turn,
+    # and follows the endpoints of X bars.
     # Tilted plates retain their original in-plane axes by reversing depth.
-    if (z[:2] == (0, 0) and z[2] > 0) or (cube.tex is None and z[1:] == (0, 0)):
+    forward = z[:2] == (0, 0) and z[2] > 0
+    horizontal = not assembled and (z[0], z[2]) == (0, 0)
+    if forward or horizontal or (cube.tex is None and z[1:] == (0, 0)):
         return cube._replace(center=center, basis=(mul(x, -1), y, z), tex=_reverse_u(cube.tex))
     return cube._replace(center=center, basis=(x, y, mul(z, -1)))
 
@@ -92,7 +96,7 @@ class SuvKit(Kit):
         # Declared assemblies count rotations in their measured source frames.
         if not self._assembly and z[:2] == (0, 0) and z[2] < 0:
             cube = _forward_depth(cube)
-        self.cubes[-1] = _mirror(cube) if self._mirrored else cube
+        self.cubes[-1] = _mirror(cube, bool(self._assembly)) if self._mirrored else cube
         kind = self._pass if pass_ is None else Pass.parse(pass_)
         self.tags.append(Tag(self._area if area is None else area, self._assembly, kind,
                              self._region if region is None else region,

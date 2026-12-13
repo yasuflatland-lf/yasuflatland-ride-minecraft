@@ -105,6 +105,8 @@ def check(make, shared=False):
     if a.tex:
         assert b.tex == hand.cubes[0].tex
         assert set(actual['uv']) == {'north', 'south'}
+        pair = exp.build([a,b], left.tags + right.tags, 'geometry.test').fixed
+        assert pair.layout.size == exp.build([a], left.tags, 'geometry.test').fixed.layout.size
     if shared:
         assert a.tex == b.tex
         pair = exp.build([a,b], left.tags + right.tags, 'geometry.test')
@@ -120,6 +122,47 @@ for winding in (pts, pts[::-1]):
         k.flat([(s*a,b,c) for a,b,c in winding], paint, res=1)
     check(lambda k,s: plate(k,s,lambda p: (int(abs(p[0])*10),int(abs(p[1])*10),67)))
     check(lambda k,s: plate(k,s,lambda p: P.TYRE), shared=True)
+print(json.dumps(True))`);
+      },
+    ),
+    { numRuns: 30 },
+  );
+});
+
+it("mirrors horizontal plates without a second turn and shares their art", async () => {
+  const coordinate = fc.integer({ min: -20, max: 20 });
+  const short = fc.integer({ min: 1, max: 6 });
+  await fc.assert(
+    fc.asyncProperty(
+      coordinate,
+      coordinate,
+      coordinate,
+      short,
+      short,
+      fc.boolean(),
+      async (x, y, z, depth, extra, flipped) => {
+        await run(`from suv_plate_model import SuvKit
+import cube_tilt, plate_export
+x,y,z = ${[x, y, z]}
+depth, width = ${depth}, ${depth + extra}
+near, far = (z+depth, z) if ${flipped ? "True" : "False"} else (z, z+depth)
+kit = SuvKit()
+for view in (kit, kit.mirrored()):
+    view.flat([(x,y,near),(x+width,y,near),(x+width,y,far),(x,y,far)],
+              lambda p: (int(abs(p[0])*10)%256, int(abs(p[2])*10)%256, 67), res=1)
+left, right = kit.cubes
+def turns(c):
+    return cube_tilt.axis_count(plate_export.convert(c, exp.FRAME)[0])
+def art(c, sign):
+    w, h, data = c.tex
+    ex, ey, _ = c.basis
+    return {tuple(round(scale*(v + ex[i]*((col+.5)/w-.5)*c.size[0] + ey[i]*((row+.5)/h-.5)*c.size[1]), 7)
+                  for i, (v, scale) in enumerate(zip(c.center, (sign,1,1)))):
+            data[4*(row*w+col):4*(row*w+col+1)] for row in range(h) for col in range(w)}
+assert turns(left) == turns(right) == 1, (turns(left), turns(right))
+assert art(left, -1) == art(right, 1)
+pair = exp.build(kit.cubes, kit.tags, 'geometry.test').fixed
+assert pair.layout.size == exp.build([left], kit.tags[:1], 'geometry.test').fixed.layout.size
 print(json.dumps(True))`);
       },
     ),
