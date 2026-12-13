@@ -104,7 +104,7 @@ MARKER_DEPTH = 1.35
 TAIL_BACK = (-16.1, -10.9, 20.83, 25.3, TAIL_LIGHT_OPENING[2])
 TAIL_RIM = (-16.67, -11.57, 20.83, 25.3, 44.59)
 TAIL_LENS = (-16.43, -11.74, 20.97, 25.15, 45.29)
-TAIL_CENTRE = (-14.085, 23.06)
+TAIL_CENTRE = ((TAIL_LENS[0] + TAIL_LENS[1]) / 2, (TAIL_LENS[2] + TAIL_LENS[3]) / 2)
 # Camera 13 shows the rubber pad across the outer return.
 TAIL_PAD = (
     (-16.71, 21.83, 44.59), (-16.48, 21.83, 45.26),
