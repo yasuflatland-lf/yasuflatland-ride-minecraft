@@ -48,10 +48,9 @@ in every pull request. Consider having the generator delete the textures it reti
 
 - Try a flat alpha-cut disc for concentric rings, screws and painted relief. Quadrants can share mirrored
   tiles. Keep the revolved bands that change the outline or add depth visible from an angle.
-  Both alpha-cut discs and cut-out rims need an alpha-tested material on their bones. The SUV default
-  (`entity_emissive_alpha`) reads alpha 0 as glow and cannot cut holes. Move camper cut-outs to a pass
-  that binds its `cutout` material (`entity_alphatest`).
-  [ADR 0192](adr/0192-suv-detailed-body.md)
+  Both alpha-cut discs and cut-out rims need an alpha-tested material on their bones. The SUV fixed
+  pass binds `entity_alphatest`. Its lit pass uses `entity_emissive_alpha`, which reads alpha 0
+  as glow. Move camper cut-outs to a pass that binds its `cutout` material (`entity_alphatest`).
 - Facets multiply the cost of each profile band. Choose both from the visible chord length and cross
   section. A cut-out rim can use a plate per chord with the inner gap hidden by the inset part.
 - For a round lamp on an opaque material, fit opaque strips behind a bezel and hide their ends under it.
@@ -125,6 +124,15 @@ over budget. [Series plan #2694](https://github.com/yasuflatland-lf/yasuflatland
 
 The final iPad check recorded a general verdict on 2026-12-13. Individual checklist results were
 unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2723)
+
+## Worked example: SUV glass and paint
+
+Keep translucent windows on the same door bones and pivots as the cards and skins. In the SUV, the
+glass pass blends over the fixed interior, while the form animations reveal opaque seals behind the
+glass underwater. That lets a single door animation serve both surfaces and keeps partial alpha out
+of the paint atlas. Compare the baked khaki and engine-tinted white in all four poses with
+`python3 tools/vehicle_compare.py suv --base REF`. In game, watch the panes and trim while opening
+each door and switching forms. [SUV plate model](specs/model-and-previews.md#suv-plate-model)
 
 ## Open work
 

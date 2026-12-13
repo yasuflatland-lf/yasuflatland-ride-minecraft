@@ -1,7 +1,7 @@
 # SUV body and seats
 
 - Scope: The SUV's model contract, size, collision box, body proportions, and seat positions.
-- Verified at: fd83ec4e
+- Verified at: 03527836c
 - Source: [0009](../adr/0009-vehicle-model-conventions.md)
 - Source: [0029](../adr/0029-raise-the-seats.md)
 - Source: [0117](../adr/0117-move-the-suv-front-seats-back.md)
@@ -14,6 +14,7 @@
 - Source: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md)
 - Source: [0219](../adr/0219-remove-the-suv-headlight-bezel-plate.md)
 - Source: [0225](../adr/0225-match-the-suv-rear-corner-to-the-rubicon.md)
+- Source: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md)
 - Source: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md)
 - Excluded: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md): rotation assemblies, covered by the model-conventions topic
 - Excluded: [0176](../adr/0176-move-the-sports-boat-front-seats-back.md): sports boat seat positions, not the SUV
@@ -23,11 +24,11 @@
 ### Model orientation and bone contract
 
 - Applies to: SUV model (`geometry.yasu_ride.suv`), all modes.
-- Rule: The front of the SUV is the model's -z side. The model has the bones `root`, `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`, `door_fl`, `door_fr`, `door_rl`, `door_rr`, and `seat_0` to `seat_3`. Each wheel bone pivots at the center of its axle and each door bone at its hinge (front edge). The locator `exhaust` marks the exhaust position on `body`.
+- Rule: The front of the SUV is the model's -z side. The model has the bones `root`, `body`, `wheel_fl`, `wheel_fr`, `wheel_rl`, `wheel_rr`, `door_fl`, `door_fr`, `door_rl`, `door_rr`, and `seat_0` to `seat_3`. All four render passes retain the same hierarchy. Each wheel bone pivots at the center of its axle and each door bone at its hinge (front edge). The locator `exhaust` marks the exhaust position on `body`.
 - Agreement: Accepted
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md) Decision, "The front of the entity is the model's -z side"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Standardize the bone names as follows: `root`, `body`, `wheel_fl` / `wheel_fr` / `wheel_rl` / `wheel_rr`, `door_fl` / `door_fr` / `door_rl` / `door_rr`, `seat_0`–`seat_3`"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Put each wheel bone's pivot at the center of its axle and each door bone's pivot at its hinge (front edge)"; [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Mark the exhaust position with the locator `exhaust`"
 - Implementation: `packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json`; `tools/gen_suv_plate.py`
-- Verification: `tests/packs/model.test.ts` "has all the conventional bones", "faces -z: front wheels, front doors and front seats sit at lower z than the rear ones", "has the exhaust locator on body". `tests/tools/suvProportions.test.ts` and `tests/tools/suvPlateDoors.test.ts` check pivots.
+- Verification: `tests/packs/model.test.ts` "has all the conventional bones", "faces -z: front wheels, front doors and front seats sit at lower z than the rear ones", "has the exhaust locator on body". `tests/tools/suvPlateProportions.test.ts` and `tests/tools/suvPlateDoors.test.ts` check pivots.
 
 ### Seat and door side
 
@@ -54,7 +55,7 @@
 - Agreement: Accepted
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md) Decision, "Give the grille eight slots, with no logo or vehicle name."
 - Implementation: `tools/suv_plate_front.py`
-- Verification: `tests/tools/suvPlateFront.test.ts` counts the eight enclosed slots. Check marks visually.
+- Verification: `tests/tools/suvPlateFront.test.ts` counts the eight enclosed slots. Inspect the grille and exterior for marks during the device review.
 
 ### Plate body, dimensions and wheels
 
@@ -63,7 +64,7 @@
 - Agreement: Proposed
 - Basis: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md) sets the final coordinate frame and reference dimensions.
 - Implementation: `tools/suv_plate_dims.py`, `tools/suv_plate_model.py`, `tools/suv_plate_export.py`
-- Verification: `tests/tools/suvProportions.test.ts`, `tests/tools/suvPlateBody.test.ts`, `tests/tools/suvPlateWheels.test.ts` and `tests/packs/suvFold.test.ts` check the outline, wheel centres, road clearance and folds.
+- Verification: `tests/tools/suvPlateProportions.test.ts`, `tests/tools/suvPlateBody.test.ts`, `tests/tools/suvPlateWheels.test.ts` and `tests/packs/suvFold.test.ts` check the outline, wheel centres, road clearance and folds.
 
 ### Collision box and placement clearance
 
@@ -72,7 +73,7 @@
 - Agreement: Proposed
 - Basis: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md) defines rounding, probe offsets and draft.
 - Implementation: `tools/suv_plate_envelope.py`, `src/domain/vehicle/kinds/suv/spec.ts`, `src/domain/vehicle/kinds/suv/profile.ts`, `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json`
-- Verification: `tests/tools/suvDimensions.test.ts` compares the pack and spec with the measured envelope. `tests/packs/placementClearance.test.ts` checks placement.
+- Verification: `tests/tools/suvPlateDimensions.test.ts` compares the pack and spec with the measured envelope. `tests/packs/placementClearance.test.ts` checks placement.
 
 ### Enclosing probes and roof margin
 
@@ -81,7 +82,7 @@
 - Agreement: Proposed
 - Basis: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md) defines the measured bounds and rack contact.
 - Implementation: `tools/suv_plate_envelope.py`, `tools/gen_roof_tent.py`, `src/domain/vehicle/kinds/suv/spec.ts`
-- Verification: `tests/tools/suvPlateEnvelope.test.ts`, `tests/packs/model.test.ts`, `tests/tools/suvProportions.test.ts` and `tests/packs/roofTent.test.ts` check the corners, rack and ladder.
+- Verification: `tests/tools/suvPlateEnvelope.test.ts`, `tests/packs/model.test.ts`, `tests/tools/suvPlateProportions.test.ts` and `tests/packs/roofTent.test.ts` check the corners, rack and ladder.
 
 ### Seats and head clearance
 
@@ -90,8 +91,8 @@
 - Agreement: Proposed
 - Basis: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md) sets the seat coordinates. [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) describes the seated player assumptions.
 - Implementation: `tools/suv_plate_dims.py`, `tools/suv_plate_interior.py`, `src/domain/vehicle/kinds/suv/profile.ts`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
-- Verification: `tests/packs/entityContract.test.ts`, `tests/tools/suvDimensions.test.ts` and `tests/tools/suvPlateInterior.test.ts` check the coordinates, head clearance and sightline.
+- Verification: `tests/packs/entityContract.test.ts`, `tests/tools/suvPlateDimensions.test.ts` and `tests/tools/suvPlateInterior.test.ts` check the coordinates, head clearance and sightline.
 
 ## Open issues
 
-- The owner still needs to check all four seats, head clearance, first-person views, door travel and roof tent access on the iPad. The seated player dimensions remain an estimate.
+- The owner still needs to check all four seats, head clearance, first-person views, door travel and roof tent access on the iPad. The seated player dimensions remain an estimate. Check the lower door cards as they pass the inner sills early in opening. See the [SUV manual checks](../manual-test.md#suv).

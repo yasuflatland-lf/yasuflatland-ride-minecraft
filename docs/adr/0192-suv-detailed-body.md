@@ -44,7 +44,9 @@ The owner approved the following design points on 2026-10-30; the bone contract 
 
 7. **Panel-line relief.** An in-game test in part 12 of the SUV detail series (#987) decides whether the texture sets carry a `heightmap` or a `normal` map. Bedrock `texture_set` 1.16.100 accepts one of the two at the colour texture's resolution. That part records the test result back in this ADR.
 
-   Status of point 7: Part 12 ships both variants behind `RELIEF_KIND` in `tools/suv_material.py`, with heightmap as the default. The final choice and its reason are pending the owner's in-game comparison.
+   Part 12 shipped both relief variants with heightmap as the default. The
+   [plate SUV](../specs/model-and-previews.md#suv-plate-model) draws those details in the colour
+   texture and ships neither relief map. The planned comparison of the earlier variants is closed.
 
 8. **Round headlight.** The lens is one flat face on the `headlights` bone, with a high-resolution circular texture; the whole lens glows softly when lit. A body-coloured bezel panel in front of the lens supplies the round outline. Put the panel on a new `headlight_bezels` bone using a new `lamp_cutout` material (`entity_alphatest`), with texture alpha 0 inside the circle. A separate bone is necessary because the SUV default material, `entity_emissive_alpha`, reads alpha 0 as glow and cannot cut holes. If the in-game test in part 13 of the SUV detail series (#988) forces a different stable material, that part updates this ADR.
 
