@@ -208,7 +208,6 @@ def solid(colour):
 
 def build_fender(kit):
     kit.group("body")
-    kit.area("fender_fl")
 
     # Flare: black lip, body-colour band, rolled top (none on the front leg, where the nose covers it).
     for span in range(len(STATIONS) - 1):

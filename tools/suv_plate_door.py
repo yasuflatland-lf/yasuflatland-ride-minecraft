@@ -45,7 +45,6 @@ def door_card_paint(p):
 
 def build_door(kit):
     kit.group("door_fl")
-    kit.area("door_fl")
 
     # Skin: rounded lower rear corner, a darker roll along the bottom.
     kit.pass_("paint")

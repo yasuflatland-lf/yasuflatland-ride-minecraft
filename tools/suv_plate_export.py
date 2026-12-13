@@ -1,4 +1,4 @@
-"""Export the SUV plate pilot cubes as independently textured fixed, paint, khaki, lit and glass passes."""
+"""Export the SUV plate cubes as independently textured fixed, paint, khaki, lit and glass passes."""
 
 import sys
 from pathlib import Path
@@ -9,7 +9,9 @@ import plate_kit as kit
 import plate_passes as passes
 import suv_plate_palette as palette
 from plate_passes import Bone, Pass, Piece
-from suv_plate_dims import DOOR_PIVOTS, WHEEL_FL_CENTRE
+from suv_plate_dims import DOOR_PIVOTS, EXHAUST_PIVOT, SEAT_PIVOTS, WHEEL_CENTRES
+from suv_plate_model import AREAS
+import area_budget
 from tool_loader import load_tool
 
 plate_export = load_tool("plate_export")
@@ -35,19 +37,32 @@ PAINT_RGB = frozenset(palette.PAINT_SHADES)
 GLASS_MER = mer.Mer(0, 0, 32)
 CHROME_MER = mer.Mer(255, 0, 40)
 MIRROR_MER = mer.Mer(0, 0, 24)
-# Visible bounds of the shipped SUV, so the pilot is never culled earlier than the car it replaces.
-BOUNDS = {"visible_bounds_width": 7.25, "visible_bounds_height": 4.35, "visible_bounds_offset": [0.0, 1.45, 0.0]}
-# Bone pivots in the prototype frame; every other bone turns about the origin.
+# Frozen world-space corners span +/-22.942 x, 0..39.45 y and -50.57..52.73 z.
+# Round the horizontal diameter up to cover any yaw around the origin.
+BOUNDS = {"visible_bounds_width": 7.25, "visible_bounds_height": 2.5, "visible_bounds_offset": [0, 1.25, 0]}
+ORIGIN = (0, 0, 0)
+
+
+def _form_bones():
+    for wheel, pivot in WHEEL_CENTRES.items():
+        corner = wheel.removeprefix("wheel_")
+        yield Bone(f"arm_{corner}", "root", pivot)
+        yield Bone(f"glow_{corner}", "root", pivot, {f"hover_{corner}": kit.mirror_x(pivot)})
+        if corner.startswith("r"):
+            yield Bone(f"sub_arm_{corner}", "root", pivot)
+            yield Bone(f"prop_{corner}", "root", pivot)
+
+
 BONES = (
-    Bone("root", None, (0, 0, 0)),
-    Bone("body", "root", (0, 0, 0)),
-    Bone("headlights", "body", (0, 0, 0)),
-    Bone("wheel_fl", "root", WHEEL_FL_CENTRE),
-    Bone("door_fl", "body", DOOR_PIVOTS["door_fl"]),
+    Bone("root", None, ORIGIN),
+    Bone("body", "root", ORIGIN, {"exhaust": kit.mirror_x(EXHAUST_PIVOT)}),
+    *(Bone(name, "body", ORIGIN) for name in ("headlights", "tail_lights", "rear_glass", "windows_sealed")),
+    *(Bone(name, "root", pivot) for name, pivot in WHEEL_CENTRES.items()),
+    *_form_bones(),
+    *(Bone(name, "body", pivot) for name, pivot in DOOR_PIVOTS.items()),
+    *(Bone(name, "body", pivot, {name: kit.mirror_x(pivot)}) for name, pivot in SEAT_PIVOTS.items()),
 )
-# Every pilot bone holds plates tilted about more than one axis (tyre ring, fender, lens), so each is an
-# assembly of its own and a compound rotation on any other group is still rejected.
-ASSEMBLIES = tuple(bone.name for bone in BONES[1:])
+ASSEMBLIES = area_budget.collect_assemblies(AREAS, "SUV")
 
 
 class SuvPlateBuild(NamedTuple):
@@ -72,7 +87,7 @@ def _fixed_mer(pixels):
     return passes.fixed_mer(pixels, colors)
 
 
-def build(cubes: list, tags: list, identifier: str) -> SuvPlateBuild:
+def build(cubes: list, tags: list, identifier: str, *, complete=False) -> SuvPlateBuild:
     if len(cubes) != len(tags):
         raise ValueError("Every cube needs exactly one tag")
     sources = list(map(plate_export.source_cube, cubes))
@@ -88,7 +103,11 @@ def build(cubes: list, tags: list, identifier: str) -> SuvPlateBuild:
             if paint and fixed:
                 kind = Pass.PAINT
         pieces.append(Piece(source, source.group, kind, tag.region or tag.area, tag.density))
-    passes.assembly_counts(sources, ASSEMBLIES, FRAME)
+    grouped = [source._replace(group=tag.assembly or source.group) for source, tag in zip(sources, tags)]
+    if complete:
+        passes.check_assemblies(grouped, ASSEMBLIES, frame=FRAME)
+    else:
+        passes.assembly_counts(grouped, ASSEMBLIES, FRAME)
     layers = passes.split_pieces(pieces, PAINT_RGB)
     culls = []
 

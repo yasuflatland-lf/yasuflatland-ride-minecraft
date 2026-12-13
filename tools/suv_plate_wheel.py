@@ -201,7 +201,6 @@ def shoulder(kit, k, side):
 
 def build_wheel(kit):
     kit.group("wheel_fl")
-    kit.area("wheel_fl")
     kit.pass_("fixed")
     for k in range(24):
         a = dir24(k)

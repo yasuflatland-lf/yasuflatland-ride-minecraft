@@ -22,7 +22,7 @@ MODELS = RP / "models/entity/yasu_ride_test"
 TEXTURES = RP / TEXTURE_FOLDER
 
 outputs = texture_io.Outputs("--check" in sys.argv[2:])
-built = export.build(*model.build_pilot(), IDENTIFIER)
+built = export.build(*model.build_car(), IDENTIFIER, complete=True)
 for render_pass in (built.fixed, built.paint, built.lit, built.glass):
     identifier = render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
     outputs.json(MODELS / f"{identifier.removeprefix('geometry.yasu_ride_test.')}.geo.json", render_pass.geometry)
