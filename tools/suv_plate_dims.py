@@ -175,11 +175,14 @@ def hundredths(value):
     return js_round(value * 100) / 100
 
 
-# The shared baseline comes from camera 04's shell half-width, the largest wheel
+# The submarine span comes from camera 04's shell half-width, the largest wheel
 # plate radius (including clear corners) and the prototype's folded clearance.
 SUB_SPAN = hundredths(21.04 + 10.85 + 0.51)  # hub |x| of the turned rear wheels under water
-FLIGHT_SPAN = SUB_SPAN  # hub |x| of the folded wheels in flight
-FOLD_OUT = hundredths(FLIGHT_SPAN - TRACK)
+FOLD_OUT = 7.75
+FLIGHT_SPAN = hundredths(TRACK + FOLD_OUT)
+# Preserve the original first quarter of travel so the rear tyres clear the body.
+FOLD_MID_TIME = 0.25
+FOLD_MID_OUT = 3.875
 DISC_RADIUS = 5
 DISC_Y = 0
 HOVER_Y = -0.38

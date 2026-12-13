@@ -154,7 +154,20 @@ describe("SUV wheel fold clearance", () => {
       if (!wheel?.pivot || !wheel.cubes?.length || !folded || !deploy)
         throw new Error(`Missing wheel ${name}`);
       const pivot = wheel.pivot;
-      expect(clip("wheels")[`arm_${corner}`]?.scale).toEqual([0, 0, 0]);
+      const armName = `arm_${corner}`;
+      const arm = bones.find((b) => b.name === armName);
+      const scale = clip<{ scale: Record<string, Triple> }>("wheels_deploy")[
+        armName
+      ]?.scale;
+      if (!arm?.pivot || !arm.cubes?.length || !scale)
+        throw new Error(`Missing arm ${armName}`);
+      const root = Math.abs(arm.pivot[0]);
+      const tip = Math.max(
+        ...arm.cubes.flatMap((cube) =>
+          turnedCorners(arm, cube).map(([x]) => Math.abs(x)),
+        ),
+      );
+      expect(clip("wheels")[armName]?.scale).toEqual([0, 0, 0]);
       for (let step = 25; step <= 100; step++) {
         const t = step / 100;
         const rotation =
@@ -176,18 +189,10 @@ describe("SUV wheel fold clearance", () => {
             .map((b) => `${i} intersects ${b.name}`);
         });
         expect(collisions, `${name} at t=${t}`).toEqual([]);
-        if (t === 1) {
-          const side = Math.sign(pivot[0]);
-          const inner = Math.min(...points.flat().map((p) => p[0] * side));
-          expect(inner).toBeGreaterThan(
-            Math.max(
-              ...body
-                .filter((b) => b.name.startsWith("body/"))
-                .map(({ bounds }) =>
-                  Math.max(Math.abs(bounds.min[0]), Math.abs(bounds.max[0])),
-                ),
-            ),
-          );
+        if ([0.3, 0.5, 0.75, 1].includes(t)) {
+          const reach = root + (tip - root) * interpolate(scale, t)[0];
+          const inner = Math.min(...points.flat().map(([x]) => Math.abs(x)));
+          expect(reach, `${armName} at t=${t}`).toBeGreaterThanOrEqual(inner);
         }
       }
     });

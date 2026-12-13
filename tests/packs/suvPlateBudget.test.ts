@@ -14,7 +14,7 @@ const SOURCE_CUBES = {
 };
 // The switched lens plates are exported to both fixed and lit geometry.
 const SHIPPED_CUBES = { measured: 1401, target: 1600 } as const;
-const DECODED_BYTES = { measured: 1_643_744, target: 4 * 1024 ** 2 } as const;
+const DECODED_BYTES = { measured: 1_637_808, target: 4 * 1024 ** 2 } as const;
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 

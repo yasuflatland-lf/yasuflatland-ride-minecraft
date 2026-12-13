@@ -109,7 +109,7 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
       // outward step takes the sign of the wheel's side.
       const [pivotX = 0] = geoPivot(w);
       const outward = Math.sign(pivotX);
-      expect(folded[w].position, w).toEqual([15.5 * outward, -3.62, 0]);
+      expect(folded[w].position, w).toEqual([7.75 * outward, -3.62, 0]);
     }
     expect(folded.wheel_fl.rotation[2]).toBe(-folded.wheel_fr.rotation[2]);
     expect(folded.wheel_rl.rotation[2]).toBe(folded.wheel_fl.rotation[2]);
@@ -124,6 +124,10 @@ describe("Resource Pack flight visuals (ADR 0022)", () => {
       expect(deploy.bones[w].rotation["1.0"]).toEqual(folded[w].rotation);
       expect(retract.bones[w].rotation["0.0"]).toEqual(folded[w].rotation);
       expect(retract.bones[w].rotation["1.0"]).toEqual([0, 0, 0]);
+      const [pivotX = 0] = geoPivot(w);
+      const mid = [3.875 * Math.sign(pivotX), -0.905, 0];
+      expect(deploy.bones[w].position["0.25"], w).toEqual(mid);
+      expect(retract.bones[w].position["0.75"], w).toEqual(mid);
       expect(deploy.bones[w].position["1.0"]).toEqual(folded[w].position);
       expect(retract.bones[w].position["0.0"]).toEqual(folded[w].position);
       expect(retract.bones[w].position["1.0"]).toEqual([0, 0, 0]);

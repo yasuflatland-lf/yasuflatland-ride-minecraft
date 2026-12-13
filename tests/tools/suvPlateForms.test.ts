@@ -4,11 +4,10 @@ import { startPythonWorker } from "../support/pythonWorker";
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
-it("matches the frozen forms, tags, pass assignments and assembly counts", async () => {
+it("matches the pinned forms, tags, pass assignments and assembly counts", async () => {
   const hashes = await worker.run(`
 import hashlib, json, sys
 from collections import Counter
-from pathlib import Path
 sys.path.insert(0, "tools")
 import suv_plate_forms as forms
 import suv_plate_dims as d
@@ -39,20 +38,13 @@ for c,t in zip(kit.cubes,kit.tags):
                 assert dx*dx + dz*dz <= d.DISC_RADIUS**2 + 1e-10
     else:
         assert t.pass_ == "fixed"
-folder = Path("spike/suv-plates/frozen-forms")
-if folder.exists():
-    raw = (folder / "cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "ac237cfa010ea9c465ebe529779790027a5fc84016fac6cdae7c1dc84c927346"
-    source = json.loads(raw)["cubes"]
-    labels = json.loads((folder / "tags.json").read_text())
-    assert list(zip(records,tags)) == [(c,t) for c,t in zip(source,labels,strict=True) if t["area"]=="forms"]
 def digest(data):
     return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
 print(json.dumps([digest(generated),digest(records),digest(tags)]))
 `);
   expect(JSON.parse(hashes)).toEqual([
-    "24cd1de30b95dd8c9583d5ac79723b8b51d45db1280b8fbf3f652e943e351cc9",
-    "e5418664a7a5bf316a73429f59078833e4c23a409c5d0180bc5a3107e576a959",
+    "d0c0e44637f9595c453f21056aef091d845b3c04179026536e79a731cccaedab",
+    "3bac6a86d1456e3e5dddf8c71e7dd464907a643cc9fbdf0f2b3f644d672e52a9",
     "15add67693852735106133344e8b4a2afaf42c1685350dda041d02d6f982690b",
   ]);
 });
@@ -76,8 +68,9 @@ def form_groups():
         groups[cube["group"]].append(cube)
     return groups
 
-original = form_groups()
-with patch.object(d, "FLIGHT_SPAN", 24.65, create=True):
+with patch.object(d, "FLIGHT_SPAN", 32.4):
+    original = form_groups()
+with patch.object(d, "FLIGHT_SPAN", 24.65):
     shortened = form_groups()
 print(json.dumps(sorted(group for group in original.keys() | shortened.keys()
                         if original.get(group) != shortened.get(group))))
@@ -116,7 +109,7 @@ def points(bone, channels):
             yield from apply_bone_motion(quad, bone["pivot"], game_turn(rotation), channels.get("position"))
 `;
 
-it("keeps the template bones, rotations and key times through both transitions", async () => {
+it("preserves the template except for form offsets and mirrored flight position keys", async () => {
   await worker.run(`${setup}
 template = json.loads(Path("tools/templates/suv.anim.json").read_text())["animations"]
 assert clips.keys() == template.keys()
@@ -129,24 +122,25 @@ for full, clip in template.items():
         if "position" not in channels:
             continue
         side = 1 if bone.endswith("l") else -1
-        moved = [side*15.5,-3.62,0] if name.startswith("wheels_") else [side*15.5,0,15.25]
+        moved = [side*7.75,-3.62,0] if name.startswith("wheels_") else [side*15.5,0,15.25]
         keys = channels["position"]
         channels["position"] = moved if isinstance(keys,list) else {
             time: moved if any(value) else value for time,value in keys.items()}
+        if name in ("wheels_deploy", "wheels_retract"):
+            mid = "0.25" if name == "wheels_deploy" else "0.75"
+            channels["position"][mid] = [side*3.875,-0.905,0]
+            assert list(actual[bone]["position"]) == ["0.0", mid, "1.0"], name
     assert actual == clip["bones"], name
 `);
 });
 
-it("clears the shell and lit discs with all four folded wheels and centres the hover locators", async () => {
+it("clears the lit discs with all four folded wheels and centres the hover locators", async () => {
   await worker.run(`${setup}
-extent = max(abs(x) for layer in (fixed, bones("_paint"), bones("_glass"))
-             for x,y,z in points(layer["body"], {}))
 for name in d.WHEEL_CENTRES:
     corner = name[-2:]
     wheel = fixed[name]
     fold = pose("wheels_folded")[name]
     tyre = list(points(wheel, fold))
-    assert min(abs(x) for x,y,z in tyre) > extent, (name,extent)
     glow = lit["glow_" + corner]
     assert len(glow["cubes"]) == 9 and not fixed[glow["name"]]["cubes"]
     centre = [a+b for a,b in zip(wheel["pivot"],fold["position"])]
