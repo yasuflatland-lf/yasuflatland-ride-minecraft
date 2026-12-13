@@ -292,3 +292,25 @@ def door_hinge_bounds(a, y):
 
 def door_handle_bounds(z):
     return (-18.42, 24.36, z - DOOR_HANDLE_HALF_LENGTH), (-18, 24.8, z + DOOR_HANDLE_HALF_LENGTH)
+
+# Camera 02 resolves the frozen projector as five chords under the chrome bezel.
+BEAM_ROWS = (-1.95, -1.5, -0.8, 0.8, 1.5, 1.95)
+BEAM_WIDTHS = (1.25, 1.72, 1.95, 1.72, 1.25)
+LAMP_OFFSET = 0.06  # half a plate separates the fixed masks from the lit faces
+# Camera 02 puts the bar 0.85 below the projector. Camera 06 shows its amber return.
+BAR_Y = 20.85
+BAR_HALF_HEIGHT = 0.75
+BAR_INNER = -14.75
+BAR_AMBER = -19.2
+MARKER_DEPTH = 1.35
+
+# Camera 09 and frozen tail pod sections, from the socket out to the red lens.
+TAIL_BACK = (-16.1, -10.9, 20.83, 25.3, TAIL_LIGHT_OPENING[2])
+TAIL_RIM = (-16.67, -11.57, 20.83, 25.3, 44.59)
+TAIL_LENS = (-16.43, -11.74, 20.97, 25.15, 45.29)
+TAIL_CENTRE = (-14.085, 23.06)
+# Camera 13 shows the rubber pad across the outer return.
+TAIL_PAD = (
+    (-16.71, 21.83, 44.59), (-16.48, 21.83, 45.26),
+    (-16.48, 24.29, 45.26), (-16.71, 24.29, 44.59),
+)

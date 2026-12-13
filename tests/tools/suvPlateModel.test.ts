@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const PILOT_SHA256 =
-  "2e04d17bdc5bba7df66510b1d00ec0bcf0c5d1375e4f5fc7a300ac295b8d7250";
+  "f8904a4bf2fc2c6890b7062031f68dfe79d7c6582ca7972f7941e1ce023b2068";
 const TOLERANCE_PX = 0.01;
 const VISIBLE_TYRE_X = -18.6;
 
@@ -39,8 +39,8 @@ from suv_plate_model import AREAS, build_car
 from suv_plate_palette import KHAKI, PAINT_SHADES
 
 cubes, tags = build_car()
-# Keep the original v3 wheel, fender and lamp pinned independently of later area additions.
-pilot = [(c,t) for c,t in zip(cubes,tags) if t.area in ('wheels', 'lamps') or
+# Keep the unchanged v3 wheel and fender pinned independently of later area additions.
+pilot = [(c,t) for c,t in zip(cubes,tags) if t.area == 'wheels' or
          (t.assembly == 'body_front_fender' and c.center[0] < 0)]
 cubes, tags = zip(*pilot)
 text = json.dumps(plate_kit.to_json(cubes), sort_keys=True, separators=(",", ":"))
@@ -69,7 +69,7 @@ print(json.dumps({
   );
 });
 
-it("preserves the frozen v3 wheel, fender and lamp", () => {
+it("preserves the frozen v3 wheel and fender", () => {
   expect(skeleton.sha256).toBe(PILOT_SHA256);
 });
 
@@ -111,15 +111,14 @@ assert kit.tags[0] == kit.tags[1] == ("body","body_front_fender",Pass.FIXED,"sid
 
 it("tags every cube like the prototype", () => {
   expect(skeleton.tagHash).toBe(
-    "7a9f22f162873e0e7cc29e8ee5e6bbbb0c99a831dbf35df0dabc25db32464e2e",
+    "573747d0be9cf1e3ad9bd5a566e2c856b8df3c81f451e15338ef8e098c695c99",
   );
   expect(skeleton.tagCount).toBe(skeleton.cubeCount);
-  expect(skeleton.cubeCount).toBe(464);
-  expect(skeleton.passes).toEqual({ fixed: 430, paint: 31, lit: 3 });
+  expect(skeleton.cubeCount).toBe(460);
+  expect(skeleton.passes).toEqual({ fixed: 429, paint: 31 });
   expect(skeleton.areas).toEqual({
     wheels: 405,
     body: 55,
-    lamps: 4,
   });
 });
 
@@ -151,7 +150,7 @@ from vehicle_compare import TARGETS, _measure
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv_plate"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 1341
+assert sum(area.cubes for area in counts.areas.values()) == 1377
 assert len(counts.passes) == 4 and counts.texture_bytes > 0
 `);
 });

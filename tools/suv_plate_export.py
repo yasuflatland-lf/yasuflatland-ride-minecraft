@@ -143,5 +143,4 @@ def write_textures(outputs, directory, stem, built, paint_roughness):
     texture_variants.write_variants(outputs, directory, fixed.name, *built.fixed.layout.size, [fixed])
     glass = texture_variants.Variant(f"{stem}_glass", built.glass.pixels, texture_variants.UniformMer(GLASS_MER))
     texture_variants.write_variants(outputs, directory, glass.name, *built.glass.layout.size, [glass])
-    # [13/17] replaces the pilot lens and removes this exception for its 216 transparent texels.
-    passes.write_lit(outputs, directory, stem, built.lit, allow_lit_cutouts=True)
+    passes.write_lit(outputs, directory, stem, built.lit)

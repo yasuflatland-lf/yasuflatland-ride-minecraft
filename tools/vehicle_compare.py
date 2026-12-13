@@ -236,6 +236,9 @@ def _suv_pose(model, pose, flight, turns):
             # entity_emissive encodes full brightness as alpha zero. The
             # preview collector expects opacity, including on the pilot lens.
             texture = [[(r, g, b, 255 - a) for r, g, b, a in row] for row in texture]
+        if pose["lamps"] and part.layer.shading == "lit":
+            # The probe's entity_emissive alpha marks glow, so even alpha-zero RGB is visible.
+            texture = [[(*pixel[:3], 255) for pixel in row] for row in part.texture]
         layers.append(part._replace(geometry={**part.geometry, "bones": bones}, texture=texture))
     return preview.Model(tuple(layers)).collect(pose, flight=flight)
 
