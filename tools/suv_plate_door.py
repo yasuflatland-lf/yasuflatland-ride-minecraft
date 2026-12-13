@@ -7,7 +7,7 @@ import suv_plate_palette as P
 from suv_plate_palette import PAINT as C
 
 
-def frame(points):
+def on_glass_plane(points):
     return [(D.glass_x(y), y, z) for z, y in points]
 
 
@@ -22,9 +22,9 @@ def build_door(kit, corner):
     b, top = opening[3 if rear else 2]
     handle = D.DOOR_HANDLES[rear]
     belt = D.DOOR_BELT
+    prefix = "doors.rear." if rear else "doors.front."
 
     def plate(name, points, layer, paint, *, res=3, **opts):
-        prefix = "doors.rear." if rear else "doors.front."
         kit.flat(points, paint if callable(paint) else lambda p: paint,
                  pass_=layer, region=prefix + name, res=res, margin=0, **opts)
 
@@ -42,7 +42,11 @@ def build_door(kit, corner):
             return C["seam"]
         if hypot((z - handle) / 1.85, (y - D.DOOR_HANDLE_Y) / 0.86) < 1:
             return C["roll"] if y < D.DOOR_HANDLE_Y else C["shadow"]
-        return C["roll"] if y > 26.25 else C["lower"] if y < low + 0.7 else C["side"]
+        if y > 26.25:
+            return C["roll"]
+        if y < low + 0.7:
+            return C["lower"]
+        return C["side"]
 
     def card_art(point):
         _, y, z = point
@@ -70,13 +74,13 @@ def build_door(kit, corner):
     # Separate bleed faces at the mitres without moving their shared vertices.
     for i in range(4):
         j = (i + 1) % 4
-        plate(f"frame.{i}", frame([outer[i], outer[j], seal[j], seal[i]]),
+        plate(f"frame.{i}", on_glass_plane([outer[i], outer[j], seal[j], seal[i]]),
               "paint", C["side"], thick=0.16 if i % 2 else 0.14)
-        plate(f"seal.{i}", frame([seal[i], seal[j], pane[j], pane[i]]),
+        plate(f"seal.{i}", on_glass_plane([seal[i], seal[j], pane[j], pane[i]]),
               "fixed", P.SEAL, thick=0.24 if i % 2 else 0.2)
-    plate("glass", frame(pane), "glass", P.GLASS, res=1, bleed=0.45, thick=0.04)
+    plate("glass", on_glass_plane(pane), "glass", P.GLASS, res=1, bleed=0.45, thick=0.04)
     if rear:
-        plate("divider", frame(D.DOOR_DIVIDER), "fixed", P.SEAL, thick=0.1)
+        plate("divider", on_glass_plane(D.DOOR_DIVIDER), "fixed", P.SEAL, thick=0.1)
 
     kit.pass_("paint")
     for y in D.DOOR_HINGES[rear]:
