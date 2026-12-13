@@ -1,6 +1,7 @@
 # Vehicle modeling guide
 
-Use these techniques to reduce an existing vehicle model or build a new one within its budget.
+Use these techniques to reduce an existing vehicle model, build a new one, or rebuild a shipped one
+within its budget.
 [ADR 0265](adr/0265-build-vehicle-models-from-plates-and-textures.md) and the model and previews spec
 define the [geometry](specs/model-and-previews.md#vehicle-model-geometry-guidelines),
 [texture and material](specs/model-and-previews.md#vehicle-model-texture-and-material-guidelines),
@@ -42,6 +43,42 @@ in every pull request. Consider having the generator delete the textures it reti
 4. Assemble the moving parts and inspect their joins and clearances. Check asymmetric art on exported
    faces and include the moving poses and lamp states in the device checklist.
 
+## Rebuilding a shipped model
+
+Rebuild rather than reduce when the source has defects in its shape or alpha masks, which no texel
+density repairs. The SUV was rebuilt after a plan to reduce a frozen 4,553-cube export was dropped.
+
+1. Give each area a cube allocation before modeling and declare it in the area module.
+   [The area budget check](../tools/area_budget.py) fails generation above it, so moving reserve cubes
+   to an area is a visible edit. Treat the numbers as targets: the look wins, and the owner decides on
+   an area more than 10% over.
+2. Build one slice to final quality and check it on a device before the rest. The SUV pilot was the
+   front-left quarter, with a wheel, a fender, a door, a headlight and a sample of every pass. It ran
+   as test pack entities side by side, one per paint roughness.
+   [Pilot #2736](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2736)
+3. Shape the model wherever iteration is fastest. The SUV used an untracked browser prototype with a
+   copy of the plate kit, judged against reference photos through fixed cameras with 50% blends.
+   - Make both sides compute the same numbers. `plate_kit.js_round` reproduces `Math.round`, and the
+     prototype carried its own copy of Python's `hypot`.
+   - Freeze each approved area with its SHA-256, port it line by line, and compare cube records, tags
+     and texture bytes. Pin a digest of the Python records in a test, so CI holds the port without the
+     prototype. [Example](../tests/tools/suvPlateBody.test.ts)
+   - Git does not carry untracked prototypes and freezes, so each worktree holds its own copy. Copy
+     them back and archive them before removing a worktree.
+4. Build the new model beside the shipped one, as a test pack entity, with one generator module per
+   area. Shipped packs and previews stay unchanged while areas land separately.
+5. Sweep the moving parts before freezing the shell they move against, ignoring transparent texels.
+   The SUV froze its body before its doors. A one-degree sweep then found the lower door cards meeting
+   the floor and sill, which stayed an open issue because fixing it meant reopening the shell.
+   [Open issues](specs/model-and-previews.md#open-issues)
+6. Derive what depends on the shape from the model: collision box, probes, seats, mounted accessories
+   and animation offsets. Search for other generators that import the old dimensions.
+   [Envelope](../tools/suv_plate_envelope.py), [animation](../tools/suv_plate_anim.py),
+   [ADR 0267](adr/0267-derive-the-suv-envelope-from-plates.md)
+7. Switch in one pull request: geometry, textures, render controller, Behavior Pack paint groups,
+   envelope, accessories, animations, previews and icons. Check the whole vehicle on a device. Then
+   delete the old generator, pin the final budgets and update the docs.
+
 ## Techniques
 
 ### Discs, rims and parts seen against the background
@@ -49,8 +86,9 @@ in every pull request. Consider having the generator delete the textures it reti
 - Try a flat alpha-cut disc for concentric rings, screws and painted relief. Quadrants can share mirrored
   tiles. Keep the revolved bands that change the outline or add depth visible from an angle.
   Both alpha-cut discs and cut-out rims need an alpha-tested material on their bones. The SUV fixed
-  pass binds `entity_alphatest`. Its lit pass uses `entity_emissive_alpha`, which reads alpha 0
-  as glow. Move camper cut-outs to a pass that binds its `cutout` material (`entity_alphatest`).
+  pass binds `entity_alphatest`. Its lit pass uses `entity_emissive`, which reads alpha as the
+  glow mask and does not cut out, so keep lit faces free of cut-outs. Move camper cut-outs to a pass
+  that binds its `cutout` material (`entity_alphatest`).
 - Facets multiply the cost of each profile band. Choose both from the visible chord length and cross
   section. A cut-out rim can use a plate per chord with the inner gap hidden by the inset part.
 - For a round lamp on an opaque material, fit opaque strips behind a bezel and hide their ends under it.
@@ -77,6 +115,10 @@ submitted and what was emitted when a bevel or end cap disappears. The default b
 the outline. Where shared corners are important, try triangulation and check the exported corners.
 `Kit.quad` can project a slightly nonplanar quad onto a single plane, moving those corners.
 
+Bleed margins can make two plates coplanar where their outlines only touch. Set `margin=0` on plates
+that butt together, or move one by 0.02 px.
+[Coplanar faces](specs/model-and-previews.md#coplanar-faces)
+
 After assembly, look inside seams, tube ends and junctions between moving and fixed parts. Try a
 magenta background and a brightly coloured marker inside a suspect shell. Check that the marker
 appears when the cover is removed. Inspect steering and folding positions from several directions.
@@ -84,6 +126,27 @@ appears when the cover is removed. Inspect steering and folding positions from s
 The scooter's buried-face policy needs opaque cubes with all faces present as occluders, so it removes
 little from cut-out plates. Inspect the back faces and parts inside closed cases in the builder.
 [Buried-face pass](../tools/face_cull.py), [scooter generator](../tools/gen_scooter.py)
+
+### Shapes can crease, serrate or merge
+
+These came from the SUV plate series.
+[Pilot #2736](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2736)
+
+- Splitting a twisted facet into triangles left a jagged crease along the flare top. Subdividing it
+  across removed the crease.
+- Angled tyre shoulders serrated the silhouette until they became rectangles aligned to the texel
+  grid. A rounded alpha-cut window opening stair-stepped until its frame became grid-aligned strips.
+- The grille slots use density 3 with one-texel rims and webs. A review of preview crops read the
+  eight slots as about sixteen thin bars, although the owner accepted the car on an iPad. Try two
+  texels or more when repeated frames must read separately.
+  [Front #2766](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2766)
+
+### Mirroring can add a rotation axis
+
+When mirroring a plate across x, choose the local axis to reverse so the copy gains no second
+rotation, and flip its UVs when the reversal flips the texels. A horizontal SUV plate reversed on the
+wrong axis became a compound rotation. [`_mirror`](../tools/suv_plate_model.py),
+[compound rotations](specs/model-and-previews.md#compound-rotations-only-in-registered-assemblies)
 
 ### A clean preview can hide a material or UV problem
 
@@ -124,6 +187,17 @@ over budget. [Series plan #2694](https://github.com/yasuflatland-lf/yasuflatland
 
 The final iPad check recorded a general verdict on 2026-12-13. Individual checklist results were
 unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2723)
+
+## Measured values (SUV, 2026-12)
+
+| Measurement           | Before     | After     | Source                                                                                      |
+| --------------------- | ---------- | --------- | ------------------------------------------------------------------------------------------- |
+| Shipped cubes         | 2,100      | 1,401     | [Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770) |
+| UV-bound faces        | 11,197     | 3,150     | [Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770) |
+| Decoded texture bytes | 10,485,760 | 1,643,744 | [SUV plate model](specs/model-and-previews.md#suv-plate-model)                              |
+
+The owner checked the whole car on an iPad and reported no problems.
+[Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770)
 
 ## Worked example: SUV glass and paint
 
