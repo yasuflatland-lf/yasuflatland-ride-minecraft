@@ -20,7 +20,7 @@ it("lists registered kinds when the CLI rejects an unknown kind", () => {
   );
   expect(result.status).toBe(2);
   expect(result.stderr).toContain("invalid choice: 'unknown-kind'");
-  expect(result.stderr).toContain("'scooter'");
+  expect(result.stderr).toMatch(/^usage:.*\{(?:[^,{}]+,)*scooter(?:,|\})/m);
 });
 
 it("writes one row per scooter source area and a total to counts.md", async () => {
