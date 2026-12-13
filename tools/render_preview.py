@@ -213,6 +213,10 @@ SCOOTER_POOL_ALPHA = 0.07
 SCOOTER_POOL_COLOR = GLOW_LIT
 SCOOTER_LIT_GEOMETRY = "models/entity/yasu_ride/scooter_lit.geo.json"
 SCOOTER_LIT_TEXTURE = "textures/entity/yasu_ride/scooter_lit.png"
+SCOOTER_LAYERS = (
+    PassLayer(SCOOTER_GEOMETRY, SCOOTER_TEXTURE, "opaque"),
+    PassLayer(SCOOTER_PAINT_GEOMETRY, SCOOTER_PAINT_TEXTURE, "tinted"),
+)
 # frame_bones selects whole bones; frame_box = ((x0,y0,z0), (x1,y1,z1)) overrides
 # framing with a region in Bedrock model coordinates (before the renderer mirrors x).
 # frame_pad expands either frame about its center. Each close-up has its own scale.
@@ -1354,10 +1358,11 @@ def collect_boat(layers, pose, *, face_cache=None):
 
 
 def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
-    model_layers = [
-        (json.loads((rp / geometry).read_text())["minecraft:geometry"][0], read_png(rp / texture))
-        for geometry, texture in BOAT_LAYERS
-    ]
+    fixed, paint, lit = BOAT_LAYERS
+    model = load_pass_model(rp, (
+        PassLayer(*fixed, "opaque"), PassLayer(*paint, "opaque"), PassLayer(*lit, "lit"),
+    ), dye=None)
+    model_layers = [(part.geometry, part.texture) for part in model.layers]
     face_cache = {}
     scenes = {name: collect_boat(model_layers, pose, face_cache=face_cache) for name, pose in BOAT_POSES.items()}
     layers = {name: water_layers(scenes[name][0], pose) for name, pose in BOAT_POSES.items()}
@@ -1436,13 +1441,10 @@ def project_lit_texture(geo, lit_geo, lit_texture):
 def load_scooter_model(rp: Path, built=None, dye=None):
     """Rejoin serialized passes in shipped cube order, retaining their atlas sampling."""
     built = built or load_tool("gen_scooter").build()
-    passes = [json.loads((rp / path).read_text())["minecraft:geometry"][0]
-              for path in (SCOOTER_GEOMETRY, SCOOTER_PAINT_GEOMETRY)]
+    model = load_pass_model(rp, SCOOTER_LAYERS, dye)
+    passes = [part.geometry for part in model.layers]
     layouts = [built.fixed.layout, built.paint.layout]
-    textures = [read_png(rp / path) for path in (SCOOTER_TEXTURE, SCOOTER_PAINT_TEXTURE)]
-    if dye is not None:
-        textures[1] = [[(*dye_palette.tint(pixel[:3], dye), pixel[3]) for pixel in row]
-                       for row in textures[1]]
+    textures = [part.texture for part in model.layers]
     width = max(len(t[0]) for t in textures)
     offsets = [0, len(textures[0])]
     texture = [row + [(0, 0, 0, 0)] * (width - len(row)) for t in textures for row in t]
@@ -1490,9 +1492,9 @@ def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
     ground_geo = {**geo, "bones": [b for b in geo["bones"]
                                    if not b["name"].startswith("glow_") and b["name"] != "wheel_rear_stem"]}
     # Only the texels the lit texture marks glow, so the lens stays round and the rim stays chrome.
-    lit_geo = json.loads((rp / SCOOTER_LIT_GEOMETRY).read_text())["minecraft:geometry"][0]
-    lit_texture = read_png(rp / SCOOTER_LIT_TEXTURE)
-    texture = combine_textures(texture, project_lit_texture(geo, lit_geo, lit_texture))
+    lit_model = load_pass_model(rp, (PassLayer(SCOOTER_LIT_GEOMETRY, SCOOTER_LIT_TEXTURE, "lit"),), dye=None)
+    lit_pass, = lit_model.layers
+    texture = combine_textures(texture, project_lit_texture(geo, lit_pass.geometry, lit_pass.texture))
     flight_name = "scooter-flying-headlights.png"
     close = {n: p for n, p in SCOOTER_POSES.items() if "frame_bones" in p or "frame_box" in p}
     shared = {n: p for n, p in SCOOTER_POSES.items() if n not in close and n != flight_name}
