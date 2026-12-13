@@ -49,7 +49,7 @@ class SuvKit(Kit):
         self._pass = Pass.parse(p)
         return self
 
-    def region(self, name: str, density: float) -> "SuvKit":
+    def region(self, name: str, density: float | None = None) -> "SuvKit":
         self._region = name
         self._density = density
         return self
