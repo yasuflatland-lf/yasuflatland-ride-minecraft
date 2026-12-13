@@ -136,7 +136,7 @@ def write_textures(outputs, directory, stem, built, paint_roughness):
     coat = texture_variants.UniformMer(mer.Mer(0, 0, paint_roughness))
     width, height = built.paint.layout.size
     texture_variants.write_variants(
-        outputs, directory, stem, width, height,
+        outputs, directory, f"{stem}_paint", width, height,
         [texture_variants.Variant(f"{stem}_paint", built.paint_pixels, coat),
          texture_variants.Variant(f"{stem}_khaki", built.khaki_pixels, coat)])
     fixed = texture_variants.Variant(stem, built.fixed.pixels, built.fixed_mer)
