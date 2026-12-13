@@ -1,0 +1,89 @@
+"""Draw the SUV item and shared vehicle control icons."""
+
+# Preserve the item's colors independently of the SUV model's swatches.
+PALETTE = {"tire": (20, 20, 20), "body": (142, 128, 88), "glass": (40, 52, 60)}
+
+
+def icon(x, y):
+    # 16x16 icon: khaki body and black tires
+    if 9 <= y <= 12 and (3 <= x <= 5 or 10 <= x <= 12):
+        return (*PALETTE["tire"], 255)
+    if 4 <= y <= 9 and 1 <= x <= 14:
+        return (*PALETTE["body"], 255)
+    if 1 <= y <= 3 and 4 <= x <= 11:
+        return (*PALETTE["glass"], 255)
+    return (0, 0, 0, 255)
+
+
+def _high_beam_lamp(x, y):
+    reach = abs(y - 7)
+    return reach <= 4 and 6 <= x < 6 + (8, 8, 8, 6, 5)[reach]
+
+
+def switch_icon(x, y):
+    # 16x16 headlight switch icon: the blue dashboard high-beam symbol, an outlined D-shaped lamp
+    # with light bars, drawn at about 0.85 of the full tile on an opaque black background.
+    blue = (40, 110, 255, 255)
+    if y in (3, 5, 7, 9, 11) and 1 <= x <= 4:
+        return blue
+    if _high_beam_lamp(x, y) and not all(
+            _high_beam_lamp(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+        return blue
+    return (0, 0, 0, 255)
+
+
+def booster_icon(x, y):
+    # 16x16 booster icon: a red and white rocket climbing to the upper right with a flame trail.
+    # u runs along the rocket toward its nose, v across it toward the lower right.
+    root = 2 ** 0.5
+    dx, dy = x + 0.5 - 8, 8 - (y + 0.5)
+    u, v = (dx + dy) / root - 0.2, (dx - dy) / root
+    reach = abs(v)
+    if -3.4 <= u <= 5.6:
+        half = 2.3 if u <= 2.6 else 2.3 * ((5.8 - u) / 3.2) ** 0.5
+        if reach <= half:
+            if u >= 5.0:
+                return (45, 45, 52, 255)
+            if u > 2.6:
+                return (150, 25, 28, 255) if v > 0.6 else (215, 45, 38, 255)
+            if (u - 0.4) ** 2 + v ** 2 <= 1.1:
+                return (70, 120, 160, 255) if v < 0.2 else (45, 80, 115, 255)
+            return (165, 172, 184, 255) if v > 0.9 else (240, 240, 244, 255)
+    if -4.4 <= u <= -0.6 and 2.3 < reach <= 4.2 and u <= -0.6 - (reach - 2.3) * 1.3:
+        return (150, 25, 28, 255) if v > 0 else (215, 45, 38, 255)
+    if -4.4 <= u < -3.4 and reach <= 1.3:
+        return (70, 72, 80, 255)
+    if -9 <= u < -4.4:
+        taper = 1 - (-4.4 - u) / 4.6
+        if reach <= 1.9 * taper:
+            if reach <= 0.7 * taper or u > -5.6:
+                return (255, 248, 215, 255)
+            return (255, 214, 55, 255)
+        if reach <= 2.5 * taper:
+            return (255, 130, 30, 255)
+    return (0, 0, 0, 0)
+
+
+def nav_icon(x, y):
+    if not 1 <= x <= 14:
+        return (0, 0, 0, 0)
+    top = (5, 5, 4, 4, 3, 3, 4, 4, 5, 5, 4, 4, 3, 3)[x - 1]
+    row = y - top
+    if not 0 <= row <= 9:
+        return (0, 0, 0, 0)
+    if row in (0, 9) or x in (1, 14):
+        return (107, 85, 58, 255)
+    if 9 <= x <= 13 and abs(x - 11) == abs(y - 8):
+        return (192, 43, 40, 255)
+    if row == 2 + x // 3:
+        return (99, 160, 180, 255)
+    if 6 <= x <= 9:
+        return (204, 185, 139, 255)
+    return (249, 232, 180, 255)
+
+
+def write(outputs, directory):
+    outputs.png(directory / "suv_item.png", 16, 16, icon)
+    outputs.png(directory / "headlight_switch.png", 16, 16, switch_icon)
+    outputs.png(directory / "booster.png", 16, 16, booster_icon)
+    outputs.png(directory / "nav.png", 16, 16, nav_icon)

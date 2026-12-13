@@ -159,7 +159,7 @@ result = face_cull.cull_buried_faces(geometry, policy)
 geo["minecraft:geometry"][0] = result.geometry
 out.json(MODELS / "suv.geo.json", geo)
 face_cull.write_record(out, geometry["description"]["identifier"], texture_paths, result, policy.excluded_bones)
-export.item_icons(out, ITEM_TEXTURES)
+load_tool("vehicle_item_icons").write(out, ITEM_TEXTURES)
 print("cubes:", len(model_cubes) - result.removed_cubes)
 
 if out.check:
