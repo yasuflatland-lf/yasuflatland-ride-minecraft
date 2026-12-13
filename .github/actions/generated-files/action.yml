@@ -13,14 +13,20 @@ runs:
         echo 'paths<<GENERATED_OUTPUTS' >> "$GITHUB_OUTPUT"
         python3 -I -B tools/run_generators.py --list-outputs --untracked >> "$GITHUB_OUTPUT"
         echo 'GENERATED_OUTPUTS' >> "$GITHUB_OUTPUT"
+        layouts=pack
+        if [ "${YASU_ATLAS_PACK_CACHE:-}" = 0 ]; then
+          layouts=nopack
+        fi
+        echo "layouts=$layouts" >> "$GITHUB_OUTPUT"
 
     - id: cache
       uses: actions/cache@v6
       with:
-        key: ${{ runner.os }}-generated-${{ hashFiles('tools/**', 'mise.toml') }}
+        key: ${{ runner.os }}-generated-${{ steps.paths.outputs.layouts }}-${{ hashFiles('tools/**', 'mise.toml') }}
         path: |
           ${{ steps.paths.outputs.paths }}
           .cache/generated
+          .cache/atlas-pack
 
     - shell: bash
       env:
