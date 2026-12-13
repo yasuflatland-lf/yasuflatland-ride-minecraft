@@ -35,8 +35,12 @@ class Envelope(NamedTuple):
     roof_tent_roof_height: float
 
 
-def _up(pixels):
+def _blocks_up(pixels):
     return ceil(pixels / PX * 100) / 100
+
+
+def _blocks_down(pixels):
+    return floor(pixels / PX * 100) / 100
 
 
 def _host(crown):
@@ -68,30 +72,30 @@ def envelope() -> Envelope:
     seats = tuple((-x / PX, y / PX, -z / PX) for x, y, z in
                   (SEAT_PIVOTS[f"seat_{i}"] for i in range(4)))
 
-    shell_width = front = width = radius = 0
+    shell_half_width = front = half_width = radius = 0
     for cube in cubes:
-        shell = cube.group == "body" or cube.group.startswith("door_")
-        body = shell or cube.group in ("headlights", "tail_lights")
+        is_shell = cube.group == "body" or cube.group.startswith("door_")
+        is_body = is_shell or cube.group in ("headlights", "tail_lights")
         for x, _, z in corners(convert(cube, FRAME)[0]):
-            if shell:
-                shell_width = max(shell_width, abs(x))
-            if body:
+            if is_shell:
+                shell_half_width = max(shell_half_width, abs(x))
+            if is_body:
                 front = max(front, -z)
-            if body or cube.group.startswith("wheel_"):
-                width = max(width, abs(x))
+            if is_body or cube.group.startswith("wheel_"):
+                half_width = max(half_width, abs(x))
             radius = max(radius, hypot(x, z))
 
-    half = _up(shell_width)
-    height = floor(host.roof_height / PX * 100) / 100
+    box_half_width = _blocks_up(shell_half_width)
+    height = _blocks_down(host.roof_height)
     return Envelope(
-        collision_width=2 * half,
+        collision_width=2 * box_half_width,
         collision_height=height,
-        hitbox_front=half,
+        hitbox_front=box_half_width,
         step_lane_offset=0.8,
-        gear_probe_offset=half * (1 - 0.1 / 0.9),
-        body_front=_up(front),
-        body_half_width=_up(width),
-        footprint=_up(radius),
+        gear_probe_offset=box_half_width * (1 - 0.1 / 0.9),
+        body_front=_blocks_up(front),
+        body_half_width=_blocks_up(half_width),
+        footprint=_blocks_up(radius),
         float_draft=height * 0.75,
         submarine_step_probe_drop=0.5,
         gear_down_height=4,

@@ -1,13 +1,9 @@
 """Fixed cabin surfaces and door trim from the approved interior prototype."""
 
 from math import atan2, cos, floor, hypot, pi, sin
-from typing import TYPE_CHECKING
 
 import suv_plate_dims as D
 from plate_kit import js_round
-
-if TYPE_CHECKING:
-    from suv_plate_model import SuvKit
 
 ALLOCATION = 250
 ASSEMBLIES = {
@@ -131,7 +127,9 @@ def fascia(p):
     for u in (-13.95, -5.1, 13.95):
         r = hypot(x - u, y - 24.25)
         if r < 1.55:
-            return STEEL if r > 1.22 else BLACK if floor(y * 3) % 2 else EDGE
+            if r > 1.22:
+                return STEEL
+            return BLACK if floor(y * 3) % 2 else EDGE
     if d < 3.6:
         if 24.7 < y < 28.1:
             if d > 3.15 or y < 25.1 or y > 27.75:
@@ -237,7 +235,7 @@ def cage(kit):
     k.solid(EDGE).bar(c, *D.CAGE_DIAGONAL, EDGE)
 
 
-def build(kit: "SuvKit") -> None:
+def build(kit) -> None:
     for view, side in [(kit, "l"), (kit.mirrored(), "r")]:
         seat(view, False)
         seat(view, True)

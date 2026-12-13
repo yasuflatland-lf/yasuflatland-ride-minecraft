@@ -5,11 +5,13 @@ from pathlib import Path
 
 import suv_plate_dims as plate
 
+TEMPLATE = Path(__file__).resolve().parent / "templates/suv.anim.json"
+
 
 def animation(dims=plate, scaled=list):
     # Rebuild translations from construction lengths on every run, avoiding cumulative scaling.
-    animation = json.loads((Path(__file__).resolve().parent / "templates/suv.anim.json").read_text())
-    for name, clip in animation["animations"].items():
+    doc = json.loads(TEMPLATE.read_text())
+    for name, clip in doc["animations"].items():
         for member, channels in clip.get("bones", {}).items():
             if "position" not in channels:
                 continue
@@ -23,7 +25,7 @@ def animation(dims=plate, scaled=list):
             else:
                 channels["position"] = {t: offset if any(v) else [0, 0, 0]
                                         for t, v in position.items()}
-    return animation
+    return doc
 
 
 def sync_animation(out, path):
