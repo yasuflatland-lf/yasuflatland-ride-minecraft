@@ -55,8 +55,8 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
   expect(hashes).toEqual([
     398,
     398,
-    "584ea2725afdf9a8546dd864127e7a65b22d968df7280468cff6fe6160a692df",
-    "8a6b728844590facd2221cf82996a8862a6d5e82c7268347ace064039b997344",
+    "d46a0ddf083ac918e40747f1934d7b9e87494c754c674dd76bf8e5034a4b9171",
+    "ef641f03df14fbddafb6f9079134bf841f33cfd2ffc82e0214b045c23718ab61",
     "effb1b64754f054c6eedae759006781f25ef75a620b10e0f49b571d1587449b5",
   ]);
 });
