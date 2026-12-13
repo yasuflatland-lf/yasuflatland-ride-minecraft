@@ -285,8 +285,11 @@ assert faces[0]["uv_size"] == faces[1]["uv_size"]
 it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
+  const lit = readRgbaPng(`${directory}scooter_lit.png`);
   expect([fixed.width, fixed.height]).toEqual([1600, 148]);
   expect([paint.width, paint.height]).toEqual([1022, 176]);
+  expect([lit.width, lit.height]).toEqual([370, 13]);
+  expect(paint.width * paint.height).toBeLessThan(1168 * 1992);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
   expect(after).toBeLessThan(before * 0.85);
@@ -316,6 +319,27 @@ print(json.dumps(counts))
     engine: [104, 103],
   });
 }, 180_000);
+
+it("stores repeated head and shield plate textures in shared atlas slots", async () => {
+  const counts = JSON.parse(
+    await python.run(`${built}
+def counts(layout, prefix):
+    regions = [r for r in layout.regions
+               if r.name.startswith(prefix) and "_panel_" in r.name]
+    slots = {(layout.placement(r.name).x, layout.placement(r.name).y, r.width, r.height)
+             for r in regions}
+    return [len(regions), len(slots)]
+
+print(json.dumps({area: dict(fixed=counts(fl, area + "_"),
+                            paint=counts(result.paint_source.layout, area + "_"))
+                  for area in ("head", "shield")}))
+`),
+  );
+  expect(counts).toEqual({
+    head: { fixed: [66, 51], paint: [142, 104] },
+    shield: { fixed: [5, 5], paint: [284, 161] },
+  });
+});
 
 it("shares storage only within matching finishes and lit membership", () => {
   const slots = new Map<string, string>();

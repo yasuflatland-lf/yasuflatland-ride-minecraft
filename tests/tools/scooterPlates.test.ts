@@ -196,6 +196,8 @@ def with_plates():
         else:
             kit.box((x-1,39,-0.06), (x+3,43,0.06), (60,40,20))
     adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
+    test_box = next(c for c in glows["body"] if c["origin"] == [60,40,0])
+    test_box["uv"]["down"] = atlas.face("test_clear")
     return glows
 from contextlib import ExitStack
 fixture_cubes = 7
@@ -209,6 +211,7 @@ with (
     ExitStack() as areas,
     patch.dict(glow.ASSEMBLIES, test_shell=3),
 ):
+    atlas.register("test_clear", 1, 1, atlas.Material.CUTOUT, lambda u, v: (0, 0, 0, 0))
     for name in generator.AREA_ORDER:
         if name != "glow":
             module = load_tool(f"scooter_{name}")
@@ -219,6 +222,10 @@ body = next(b for b in built.fixed.geometry["minecraft:geometry"][0]["bones"] if
 def box_faces(x):
     box, = (c for c in body["cubes"] if c["origin"] == [-x-2,40,0])
     return box["uv"]
+source_body = next(b for b in built.source_geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
+source_box, = (c for c in source_body["cubes"] if c["origin"] == [-62,40,0])
+assert source_box["uv"]["down"].region == "test_clear"
+assert "down" not in box_faces(60), "Kept a fully transparent face"
 assert "north" in box_faces(60), "Plate culled the box face"
 assert "north" not in box_faces(70), "Solid cover failed to cull the box face"
 def plates(render_pass):

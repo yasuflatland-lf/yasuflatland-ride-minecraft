@@ -22,7 +22,7 @@ STAND_PIXEL = (400, 462)
 STAND_PIVOT_BACK = 0.2
 STAND_FOOT = (3.8, 0.7, -0.6)
 FOLD_DEGREES = 90
-# Keep the 3.5 px fold envelope. The merged wheel corners need more than 2.903068 px of drop.
+# Fully turned wheel corners need more than 2.903068 px of drop to clear the fixed bodywork.
 FOLD_DROP = 3.5
 FOLD_LAY_START = 0.4
 FOLD_SECONDS = 1.0

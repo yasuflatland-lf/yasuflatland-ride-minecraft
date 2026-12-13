@@ -47,7 +47,7 @@ Textures:
 
 5. Draw small detail (tread, seams, bolts, grilles, gauges) in the texture instead of building it as cubes.
 6. Set texel density per region, highest where the player looks from close range (doors, fenders, grille, dashboard, seats) and lower on surfaces that are rarely seen. Raising density across the whole atlas grows every paint copy at once.
-7. Split paintable and fixed texels into separate passes so that each paint repeats only its paintable atlas (0252, 0264). Share identical and mirrored regions, including left-right pairs, once in the atlas.
+7. Split paintable and fixed texels into separate passes so all paints share the fixed atlas (0252). The sports boat uses separate atlases for its distinct paint colours (0264), and the scooter tints one paint atlas (0266). Share identical and mirrored regions, including left-right pairs, once in the atlas.
 8. Keep alpha-tested atlases binary: every texel is alpha 0 or 255. Use blending only for glass.
 
 Materials:
@@ -64,7 +64,7 @@ Measurement and order of work:
 
 ## Consequences
 
-The sports boat shows how to partition fixed, painted and lit surfaces. The scooter shows how to apply that split to engine-tinted paint (0251, 0266). Its ivory atlas stores shared curvature shading, which the dye colour multiplies. A vent panel uses complementary alpha masks on the same polygon so the chrome and tinted bodywork meet without doubling the visible surface. The wheel discs draw the whitewalls, nuts, washers and dish relief into alpha-cut quadrants. The headlamp uses opaque plates behind the fixed bezel to fit the round opening with the existing lamp material. The plate rebuild reduced the tinted baseline from 4,785 to 1,955 shipped cubes and from 13,983,200 to 2,652,368 decoded texture bytes. The finished model ships 3,577 UV-bound faces with zero visible coplanar pairs across its three geometries. The tint evidence is from the iPad. The final plate model's iPad appearance check remains open.
+The sports boat shows how to partition fixed, painted and lit surfaces. The scooter shows how to apply that split to engine-tinted paint (0251, 0266). Its ivory atlas stores shared curvature shading, which the dye colour multiplies. A vent panel uses complementary alpha masks on the same polygon so the chrome and tinted bodywork meet without doubling the visible surface. The wheel discs draw the whitewalls, nuts, washers and dish relief into alpha-cut quadrants. The headlamp uses opaque plates behind the fixed bezel to fit the round opening with the existing lamp material. The plate rebuild reduced the tinted baseline from 4,785 to 1,955 shipped cubes and from 13,983,200 to 2,652,368 decoded texture bytes. The finished model ships 3,577 UV-bound faces with zero visible coplanar pairs across its three geometries. The owner checked the final plate build on an iPad on 2026-12-13 and reported no problem. Individual manual checks have no recorded results.
 
 The camper has the largest geometry, 12,795 cubes and 1,739 compound-rotated cubes; plate merging and fewer compound assemblies (guidelines 2 and 3) apply first. Its single texture means paint splitting does not apply. The SUV has no separate paint pass, and its paint roughness is 60 with metalness 110 (`tools/suv_material.py`), a value no device check has confirmed; the spike's tread painting, binary alpha and gloss findings apply when the Rubicon series reaches those parts.
 

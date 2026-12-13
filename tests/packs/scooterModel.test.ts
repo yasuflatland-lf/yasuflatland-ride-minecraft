@@ -385,6 +385,36 @@ for strut in d.STRUT_BONES.values():
     );
   });
 
+  it("keeps head paint cutouts attached to their plates after the final mirror", async () => {
+    await python.run(`${setup}
+head = load_tool("scooter_head")
+atlas = load_tool("scooter_atlas")
+area = head.build()
+regions = {r.name: r for r in atlas.REGISTRY.regions()}
+assert area == head.build()
+assert regions == {r.name: r for r in atlas.REGISTRY.regions()}
+k.mirror_to_game([dict(name="steer", pivot=[0, 0, 0], cubes=area["steer"])])
+
+for (assembly, material), sheet in head._surfaces().items():
+    if material != atlas.Material.PAINT:
+        continue
+    faces = [cube["uv"]["south"] for cube in area.assemblies[assembly]
+             if regions[cube["uv"]["south"].region].material == material]
+    for plate, face in zip(sheet.cubes, faces, strict=True):
+        width, height, rgba = plate.tex
+        u, v = face["uv"]
+        du, dv = face["uv_size"]
+        region = regions[face.region]
+        for y in range(height):
+            for x in range(width):
+                sample_u = int(u + du * (x + .5) / width)
+                sample_v = int(v + dv * (1 - (y + .5) / height))
+                offset = 4 * (y * width + x)
+                actual = tuple(region.pixel(sample_u, sample_v))
+                assert actual == tuple(rgba[offset:offset + 4]), (assembly, x, y)
+`);
+  });
+
   for (const row of AREAS) {
     it(`keeps ${row.area} within its bone, assembly, and cube allocation`, async () => {
       const area: { bones: string[]; assemblies: string[]; cubes: number } =

@@ -28,10 +28,18 @@ result=k.AreaCubes()
 s._front(result)
 assert not result.assemblies
 assert set(result)<= {'steer', 'wheel_front_strut'}
-assert all(a.REGISTRY._regions[face.region].material==a.Material.CHROME for cubes in result.values() for c in cubes for face in c['uv'].values())
+generator=load_tool('gen_scooter')
+chrome=a.REGISTRY._regions['chrome']
+assert chrome.material==a.Material.CHROME
+layout=generator.atlas_passes.pack_regions([chrome], generator.ATLAS_RULES)
+for cubes in result.values():
+    for cube in cubes:
+        for face in cube['uv'].values():
+            assert face.region=='chrome'
+            generator.relocate_face(generator.region_atlas.UvRect.of(face), chrome, layout, face)
 bones=[dict(name=name,pivot=[0,0,0],cubes=cubes) for name,cubes in result.items()]
 k.mirror_to_game(bones)
-budget=sum(load_tool('scooter_'+name).ALLOCATION for name in load_tool('gen_scooter').AREA_ORDER)
+budget=sum(load_tool('scooter_'+name).ALLOCATION for name in generator.AREA_ORDER)
 print(json.dumps(dict(collars=result.get('steer',[]),rods=result.get('wheel_front_strut',[]),
                      axleY=d.AXLE_Y,axleZ=d.FRONT_AXLE_Z,drop=d.FOLD_DROP,budget=budget)))`,
     ],
@@ -81,6 +89,8 @@ it("keeps the rod on the hub and inside the wider collar throughout the drop", (
           rod.origin[2],
         ] as Cube["origin"],
       };
+      // The rod is axis-aligned. Its origin gives the lower bound without pivot roundoff.
+      expect(moved.origin[1]).toBeLessThanOrEqual(front.axleY - drop);
       expect(bounds(moved)[0][1]).toBeCloseTo(front.axleY - drop, 6);
       expect(
         front.collars.some(

@@ -99,6 +99,57 @@ for side,axle,scale,outer in [('front',-11.8,1,-1.833),('rear',11.8,.96,-1.818)]
 `);
 });
 
+it("keeps the tyre shoulders inside the whitewall outline on both wheel faces", async () => {
+  await python.run(`${setup}
+groups = r._surfaces()
+half = r.dims.TYRE_HALF_WIDTH
+for side, axle, scale in ('front', r.dims.FRONT_AXLE_Z, 1), ('rear', r.dims.REAR_AXLE_Z, .96):
+    wheel = 'wheel_' + side
+    def cubes(material):
+        return groups[wheel, 'running_' + wheel, material].cubes
+    def point(plate, u, v):
+        k = r.plates
+        origin = k.add(plate.center, k.mul(plate.basis[2], plate.size[2]/2))
+        return k.add(origin, k.add(k.mul(plate.basis[0], u), k.mul(plate.basis[1], v)))
+
+    for sign in (-1, 1):
+        rim = []
+        for plate in cubes(r.M.RUBBER):
+            edge = [p for u in (-1, 1) for v in (-1, 1)
+                    if sign*(p := point(plate, u*plate.size[0]/2, v*plate.size[1]/2))[0] >= half - 1e-6]
+            if not edge:
+                continue
+            assert len(edge) == 2
+            assert all(abs(x - sign*half) < 1e-6 for x, _, _ in edge)
+            rim.extend(edge)
+        assert len(rim) == 2*r.TYRE_FACETS
+        assert all(abs(math.hypot(y-r.dims.AXLE_Y, z-axle)/scale - r.WALL_RADIUS) < .02
+                   for _, y, z in rim)
+
+        discs = [plate for plate in cubes(r.M.WHITEWALL) if plate.basis[2][0]*sign > .99]
+        assert len(discs) == 4
+        for degree in range(360):
+            angle = math.radians(degree + .5)
+            for radius, pale in ((2.96, False), (3.04, True), (3.68, True), (3.81, None)):
+                point_at_radius = (sign*half,
+                                   r.dims.AXLE_Y + scale*radius*math.cos(angle),
+                                   axle + scale*radius*math.sin(angle))
+                colors = []
+                for plate in discs:
+                    offset = r.plates.sub(point_at_radius, plate.center)
+                    u, v = (r.plates.dot(offset, axis)/span + .5
+                            for axis, span in zip(plate.basis[:2], plate.size))
+                    w, h, rgba = plate.tex
+                    if 0 <= u < 1 and 0 <= v < 1:
+                        index = 4*(int(v*h)*w + int(u*w))
+                        if rgba[index+3]:
+                            colors.append(rgba[index:index+3])
+                assert bool(colors) == (pale is not None), (side, sign, degree, radius, colors)
+                if pale is not None:
+                    assert all((min(rgb) >= 185) == pale for rgb in colors), (side, sign, degree, radius, colors)
+`);
+});
+
 it("seats every hub cone on its side disc and leaves no flat chrome lip below the cap", async () => {
   await python.run(`${setup}
 area = r.build()
