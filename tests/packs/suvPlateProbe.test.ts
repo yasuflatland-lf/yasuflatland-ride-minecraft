@@ -130,7 +130,7 @@ describe("SUV plate probe", () => {
   });
 
   it("draws the fixed, paint, lit and blended glass passes", () => {
-    const client = clientOf("suv_plate");
+    const client = clientOf(probe);
     expect(client.materials).toMatchObject({
       default: "entity_alphatest",
       lamp_lit: "entity_emissive",
