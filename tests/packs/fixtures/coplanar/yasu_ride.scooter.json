@@ -1,3 +1,4 @@
 {
-  "pairs": 1
+  "pairs": 0,
+  "cleanBones": ["steer", "headlights"]
 }
