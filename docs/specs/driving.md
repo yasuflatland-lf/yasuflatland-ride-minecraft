@@ -15,6 +15,7 @@
 - Source: [0089](../adr/0089-per-kind-control-mapping.md)
 - Source: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md)
 - Excluded: [0005](../adr/0005-touch-throttle-compensation.md): fully superseded by 0018, which keeps its throttle mapping and states it again
+- Excluded: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md): the staged plate envelope is covered by the SUV body spec. The shipped SUV is unchanged.
 
 ## Rules
 

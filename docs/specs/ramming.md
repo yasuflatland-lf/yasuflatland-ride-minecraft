@@ -16,6 +16,7 @@
 - Excluded: [0119](../adr/0119-park-the-camper-over-natural-ground.md): lifting the stand-in over ground belongs to the camper topic; this spec names its lift definitions only.
 - Excluded: [0170](../adr/0170-measure-suv-side-view-proportions.md): extends 0006's body probes, but SUV body dimensions belong to the SUV body topic; their definitions are read here by name only.
 - Excluded: [0180](../adr/0180-a-wide-bulldozer-blade.md): extends 0006's ram box, but blade dimensions and switching belong to the bulldozer topic; the shared ram reads the blade width and cap by name only.
+- Excluded: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md): the staged plate envelope is covered by the SUV body spec. The shipped SUV is unchanged.
 
 ## Rules
 

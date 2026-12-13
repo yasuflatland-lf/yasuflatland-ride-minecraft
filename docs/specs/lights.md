@@ -20,6 +20,7 @@
 - Excluded: [0173](../adr/0173-remove-the-inside-lantern-and-add-the-gas-lantern.md): removal of Lantern decor and the separate outdoor Gas Lantern, neither of which removes the tent lantern
 - Excluded: [0197](../adr/0197-emit-camper-hover-particles-below-the-discs.md): camper hover discs, their separate glow pass, and particles are covered by camper-hover-display
 - Excluded: [0225](../adr/0225-match-the-suv-rear-corner-to-the-rubicon.md): rear bumper, overfender, fuel door, and spare shape; no lamp changes
+- Excluded: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md): the staged plate envelope is covered by the SUV body spec. The shipped SUV is unchanged.
 
 ## Rules
 

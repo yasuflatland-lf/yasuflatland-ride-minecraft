@@ -32,6 +32,7 @@
 - Excluded: [0134](../adr/0134-switch-the-tent-lantern-with-the-headlight-switch.md): tent lantern switching is specified in the lights spec; the shelter's ceiling contract is included here
 - Excluded: [0135](../adr/0135-repaint-the-tent-with-dyes.md): tent paint is specified in the paint spec; differences from the earlier entity contract are recorded below
 - Excluded: [0178](../adr/0178-bulldozer-build-tools-in-a-separate-namespace.md): replaces 0144's separate Bulldozer Switches group; build tools and their behavior belong to another spec
+- Excluded: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md): the staged plate envelope is covered by the SUV body spec. The shipped SUV is unchanged.
 
 ## Rules
 

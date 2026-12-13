@@ -14,6 +14,7 @@
 - Source: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md)
 - Source: [0219](../adr/0219-remove-the-suv-headlight-bezel-plate.md)
 - Source: [0225](../adr/0225-match-the-suv-rear-corner-to-the-rubicon.md)
+- Source: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md)
 - Excluded: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md): rotation assemblies, covered by the model-conventions topic
 - Excluded: [0176](../adr/0176-move-the-sports-boat-front-seats-back.md): sports boat seat positions, not the SUV
 
@@ -144,6 +145,15 @@
 - Basis: [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) Decision, "Require at least 5 entity pixels below the roof underside and strictly between the turned windshield glass's lower and upper edges"; "Make the belt shell hollow."; "Refit interior x to the cabin."
 - Implementation: `tools/suv_dims.py`; `tools/suv_cab.py`; `tools/suv_dash.py`; `tools/suv_gauges.py`; `tools/suv_cabin.py`
 - Verification: `tests/packs/model.test.ts` "keeps every rider's eye at least 5 entity pixels below the roof with an unobstructed windshield horizon" and "keeps every seated torso clear of the body and doors except seat upholstery". Not verified: first-person camera and visibility on PC and touch clients.
+
+### Staged plate SUV envelope
+
+- Applies to: the plate model measurements for #2751. The shipped SUV retains the rules above.
+- Rule: Measure the rotated shell, lamp and wheel corners in final pixels. Round the shell half width up before doubling it for the box. Include the wheels in the body half width and every bone in the footprint. Floor the rack mount height for the collision height to hundredths of a block. Convert the four seat pivots to rideable coordinates and centre the tent along the crown with its feet on the sloping roof and its entrance beyond the wheels.
+- Agreement: Proposed
+- Basis: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md) Decision, "Measure all eight corners of each cube in its exported orientation, including transparent margins."
+- Implementation: `tools/suv_plate_envelope.py`
+- Verification: `tests/tools/suvPlateEnvelope.test.ts` checks the bounds, probes, seats, rack and ladder against the assembled model.
 
 ## Open issues
 

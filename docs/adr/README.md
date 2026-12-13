@@ -270,6 +270,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0264](0264-sports-boat-plate-model.md) | Build the sports boat from painted plates | Accepted |
 | [0265](0265-build-vehicle-models-from-plates-and-textures.md) | Build vehicle models from plates and textures | Proposed |
 | [0266](0266-tint-the-scooter-paint-with-the-engine-dye-colour.md) | Tint the scooter paint with the engine dye colour | Accepted |
+| [0267](0267-derive-the-suv-envelope-from-plates.md) | Derive the SUV gameplay envelope from the plate model | Proposed |
 <!-- adr-index:end -->
 
 The measurements and in-game tests behind these decisions are in [the driving-core spike findings](../spikes/driving-core.md).
