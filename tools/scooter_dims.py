@@ -20,6 +20,7 @@ DRIVER_SEAT_Z = 3.5
 PASSENGER_SEAT_Z = 9.5
 STAND_PIXEL = (400, 462)
 STAND_PIVOT_BACK = 0.2
+STAND_FOOT = (3.8, 0.7, -0.6)
 FOLD_DEGREES = 90
 # Fully turned wheel corners need more than 2.903068 px of drop to clear the fixed bodywork.
 FOLD_DROP = 3.5
@@ -35,8 +36,9 @@ REAR_STEM_TOP = 13.26
 # more to the front lays the legs horizontal, parallel to the floor, pointing at the front tyre.
 STAND_UP_DEGREES = -62
 GLOW_DEPTH = 0.5
-GLOW_GAP = 0.1
-GLOW_SEGMENTS = 16
+# Source-frame particle anchors on the outside of the original discs.
+HOVER_LOCATOR_X = {"front": -2.433, "rear": -2.418}
+GLOW_PLATES_PER_WHEEL = 7
 GLOW_SECONDS = 0.1
 HOVER_LOOP_SECONDS = 1.0
 MODEL_PIXELS_PER_BLOCK = 16

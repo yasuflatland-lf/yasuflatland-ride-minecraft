@@ -28,7 +28,7 @@ result=k.AreaCubes()
 s._front(result)
 assert not result.assemblies
 assert set(result)<= {'steer', 'wheel_front_strut'}
-assert all(face.region=='chrome' for cubes in result.values() for c in cubes for face in c['uv'].values())
+assert all(face.region=='chrome' and a.REGISTRY._regions[face.region].material==a.Material.CHROME for cubes in result.values() for c in cubes for face in c['uv'].values())
 a.resolve([c for cubes in result.values() for c in cubes],a.pack_layout())
 bones=[dict(name=name,pivot=[0,0,0],cubes=cubes) for name,cubes in result.items()]
 k.mirror_to_game(bones)
@@ -82,7 +82,9 @@ it("keeps the rod on the hub and inside the wider collar throughout the drop", (
           rod.origin[2],
         ] as Cube["origin"],
       };
-      expect(bounds(moved)[0][1]).toBeLessThanOrEqual(front.axleY - drop);
+      // The rod is axis-aligned. Its origin gives the lower bound without pivot roundoff.
+      expect(moved.origin[1]).toBeLessThanOrEqual(front.axleY - drop);
+      expect(bounds(moved)[0][1]).toBeCloseTo(front.axleY - drop, 6);
       expect(
         front.collars.some(
           (collar) =>

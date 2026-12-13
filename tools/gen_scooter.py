@@ -173,8 +173,7 @@ def build():
             bone["locators"] = {"exhaust": list(scooter_engine.OUTLET_END)}
         if bone["name"].startswith("glow_"):
             side = bone["name"].removeprefix("glow_")
-            outer = min(cube["origin"][0] for cube in bone["cubes"])
-            bone["locators"] = {"hover_" + side: [outer, *bone["pivot"][1:]]}
+            bone["locators"] = {"hover_" + side: [dims.HOVER_LOCATOR_X[side], *bone["pivot"][1:]]}
     description = {"identifier": "geometry.yasu_ride.scooter",
                    "texture_width": fixed_layout.size[0], "texture_height": fixed_layout.size[1],
                    "visible_bounds_width": dims.VISIBLE_BOUNDS_WIDTH,
