@@ -50,15 +50,15 @@ SCOOTER_GENERATOR = "gen_scooter.py"
 
 def _run_scooter(tree: Path, code: str, *args: Path, **kwargs):
     return subprocess.run(
-        ["python3", "-I", "-c", """
+        ["python3", "-I", "-c", f"""
 import json, sys
 from pathlib import Path
 
 original_path = sys.path[:]
 sys.path.insert(0, ".")
 from tool_loader import load_tool
-scooter = load_tool(Path(sys.argv.pop(1)).stem)
-""" + code, SCOOTER_GENERATOR, *args], cwd=tree / "tools", check=True, text=True, **kwargs,
+scooter = load_tool("{Path(SCOOTER_GENERATOR).stem}")
+""" + code, *args], cwd=tree / "tools", check=True, text=True, **kwargs,
     )
 
 
