@@ -115,12 +115,7 @@ const bpItems = jsonFiles(join(BP, "items")).map(
   (f) =>
     f["minecraft:item"] as {
       description: { identifier: string };
-      components: {
-        "minecraft:icon"?:
-          | string
-          | { texture: string }
-          | { textures: { default: string; dyed?: string } };
-      };
+      components: { "minecraft:icon"?: string | { texture?: string } };
     },
 );
 
@@ -184,19 +179,10 @@ describe("Resource Pack and Behavior Pack references", () => {
   it("every item icon is a key in item_texture.json", () => {
     for (const item of bpItems) {
       const icon = item.components["minecraft:icon"];
-      const keys =
-        typeof icon === "string"
-          ? [icon]
-          : icon && "textures" in icon
-            ? Object.values(icon.textures)
-            : [icon?.texture];
-      expect(keys.length, item.description.identifier).toBeGreaterThan(0);
-      for (const key of keys) {
-        expect(
-          Object.keys(itemTextures),
-          item.description.identifier,
-        ).toContain(key);
-      }
+      const key = typeof icon === "string" ? icon : icon?.texture;
+      expect(Object.keys(itemTextures), item.description.identifier).toContain(
+        key,
+      );
     }
   });
 

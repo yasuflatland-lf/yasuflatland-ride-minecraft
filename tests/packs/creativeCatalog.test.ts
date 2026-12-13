@@ -84,7 +84,7 @@ it("lists all five creative groups and their items in order", () => {
 
   const items = groups.flatMap((group) => group.items);
   expect(groups).toHaveLength(5);
-  expect(items.length).toBeGreaterThanOrEqual(38);
+  expect(items.length).toBeGreaterThanOrEqual(47);
   expect(new Set(items).size).toBe(items.length);
   const available = new Set(
     [

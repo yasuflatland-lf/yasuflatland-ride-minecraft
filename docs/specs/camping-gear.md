@@ -62,7 +62,7 @@ The Low Chair, Noga Chair, Camp Table, Fire Pit, Gas Lantern, and Dutch Oven use
 - Agreement: Proposed
 - Basis: [0236](../adr/0236-a-beach-parasol-in-a-new-resort-gear-group.md) Decision, Resort Gear catalog; [0144](../adr/0144-split-camping-gear-into-inside-and-outside-groups.md) Decision, "Keep `OUTSIDE_IDS` separate from `GEAR_IDS`"; [0173](../adr/0173-remove-the-inside-lantern-and-add-the-gas-lantern.md) Decision 7, "The group icon stays `low_chair_item`."
 - Implementation: `tools/gen_item_catalog.py`; `tools/camping_gear.json`; `packs/yasu_ride_bp/item_catalog/crafting_item_catalog.json`; `packs/yasu_ride_rp/texts/en_US.lang`; `packs/yasu_ride_rp/texts/ja_JP.lang`
-- Verification: `tests/packs/creativeCatalog.test.ts` "lists all six creative groups and their items in order" checks the complete catalog, including the separate inside and outside groups and unique entries. Not verified: generator rejection cases by those assertions, and the client inventory order (manual-test C159/C160 have no recorded result).
+- Verification: `tests/packs/creativeCatalog.test.ts` "lists all five creative groups and their items in order" checks the complete catalog, including the separate inside and outside groups and unique entries. Not verified: generator rejection cases by those assertions, and the client inventory order (manual-test C159/C160 have no recorded result).
 
 ### Inside gear dimensions
 
