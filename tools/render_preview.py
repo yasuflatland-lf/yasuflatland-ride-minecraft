@@ -1236,7 +1236,9 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
                 for sx in range(ox * SUPERSAMPLE, (ox + 1) * SUPERSAMPLE):
                     i = sy * w + sx
                     if i in coats:
-                        cr, cg, cb, ca = (*color[i], 1.0) if color[i] is not None else (0.0, 0.0, 0.0, 0.0)
+                        # The icon is RGB, so even a view through two panes needs an opaque backdrop.
+                        backdrop = background[i] if background is not None else (0.0, 0.0, 0.0, 0.0)
+                        cr, cg, cb, ca = (*color[i], 1.0) if color[i] is not None else backdrop
                         for _, rgb, alpha in sorted(coats[i], key=lambda c: c[0]):
                             cr, cg, cb = (rgb[c] * alpha + v * (1 - alpha) for c, v in enumerate((cr, cg, cb)))
                             ca = alpha + ca * (1 - alpha)
