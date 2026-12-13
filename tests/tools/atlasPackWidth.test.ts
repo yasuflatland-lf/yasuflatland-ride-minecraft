@@ -13,13 +13,7 @@ const widthCase = fc.record({
   limit: fc.integer({ min: 6, max: 48 }),
 });
 
-it("matches the first successful attempt at each height and the best layout across probes", async () => {
-  await fc.assert(
-    fc.asyncProperty(
-      fc.array(widthCase, { minLength: 6, maxLength: 6 }),
-      async (cases) => {
-        await python.run(
-          `import json, sys
+const referenceSource = `import json, sys
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
 m = load_tool('atlas_pack_width')
@@ -42,7 +36,15 @@ def reference(sizes, gutter, width, limit, plan):
         h = max(r.y + r.h - gutter for r in placed)
         layouts.append((w * h, w, h, tuple((r.x, r.y) for r in placed)))
         heights = heights[:mid]
-    return min(layouts, default=None)
+    return min(layouts, default=None)`;
+
+it("matches the first successful attempt at each height and the best layout across probes", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(widthCase, { minLength: 6, maxLength: 6 }),
+      async (cases) => {
+        await python.run(
+          `${referenceSource}
 
 for case in json.loads(input()):
     gutter = case['gutter']
@@ -65,4 +67,78 @@ print('ok')`,
     ),
     { numRuns: 10 },
   );
+});
+
+it("matches per-probe bottom-left layouts with zero extents", async () => {
+  await python.run(`${referenceSource}
+
+for regions, width, limit, first, second in (
+    ([(0, 0), (0, 1), (1, 1)], 1, 2, (2, 0, 1), (1, 2, 0)),
+    ([(1, 1), (1, 1), (1, 1), (1, 0)], 3, 3, (0, 1, 2, 3), (0, 1, 2, 3)),
+):
+    sizes = [m.free_space.Size(w, h) for w, h in regions]
+    plan = [(first, m.ScoreMode.BEST_SHORT_SIDE), (second, m.ScoreMode.BOTTOM_LEFT)]
+    expected = reference(sizes, 0, width, limit, plan)
+    actual = m.search_width(sizes, 0, width, limit, plan)
+    assert actual == expected, (regions, actual, expected)`);
+});
+
+it("reuses bottom-left attempts at the initial height bound", async () => {
+  await python.run(`import sys
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+m = load_tool('atlas_pack_width')
+
+sizes = [m.free_space.Size(1, 2), m.free_space.Size(3, 1), m.free_space.Size(2, 4)]
+width = 3
+bottom_left = m.ScoreMode.BOTTOM_LEFT
+short_side = m.ScoreMode.BEST_SHORT_SIDE
+attempt = m.attempt
+calls = []
+
+def record(sizes, width, height, order, mode):
+    calls.append((order, mode, height))
+    return attempt(sizes, width, height, order, mode)
+
+def reference_calls(plan):
+    calls.clear()
+    high = upper_bound
+    low = max(max(s.h for s in sizes), (sum(s.w * s.h for s in sizes) + width - 1) // width)
+    while low <= high:
+        height = (low + high) // 2
+        if any(m.attempt(sizes, width, height, order, mode) is not None for order, mode in plan):
+            high = height - 1
+        else:
+            low = height + 1
+    return calls.copy()
+
+order = (2, 0, 1)
+upper_bound = sum(s.h for s in sizes)
+# The first probe reaches two bottom-left entries and stops before the third.
+plan = [(order, short_side), ((0, 1, 2), bottom_left), ((0, 2, 1), bottom_left), ((1, 0, 2), bottom_left)]
+m.attempt = record
+try:
+    for limit, high in ((None, upper_bound), (upper_bound - 1, upper_bound - 1)):
+        calls.clear()
+        m.search_width(sizes, 0, width, limit, [(order, bottom_left)])
+        expected = [(order, bottom_left, high)]
+        assert calls == expected, (limit, calls, expected)
+
+    calls.clear()
+    m.search_width(sizes, 0, width, 6, [((0, 1, 2), bottom_left)])
+    assert calls == [((0, 1, 2), bottom_left, 6)], calls
+
+    reference = reference_calls(plan)
+    calls.clear()
+    m.search_width(sizes, 0, width, None, plan)
+    expected_short = [call for call in reference if call[1] == short_side]
+    actual_short = [call for call in calls if call[1] == short_side]
+    assert expected_short and actual_short == expected_short, (actual_short, expected_short)
+    expected_bottom = list(dict.fromkeys(
+        (indices, mode, upper_bound) for indices, mode, _ in reference if mode == bottom_left
+    ))
+    actual_bottom = [call for call in calls if call[1] == bottom_left]
+    assert actual_bottom == expected_bottom, (actual_bottom, expected_bottom)
+finally:
+    m.attempt = attempt`);
 });
