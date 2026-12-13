@@ -123,10 +123,10 @@ it.each(VEHICLE_KINDS)(
         aimRadius: halfSmallestSeatGap(profile.seats.positions),
       });
     }
-    if (kind === "scooter") {
+    if (kind === "scooter" || kind === "suv") {
       const [geometry] = JSON.parse(
         readFileSync(
-          "packs/yasu_ride_rp/models/entity/yasu_ride/scooter.geo.json",
+          `packs/yasu_ride_rp/models/entity/yasu_ride/${kind}.geo.json`,
           "utf8",
         ),
       )["minecraft:geometry"];
@@ -136,7 +136,7 @@ it.each(VEHICLE_KINDS)(
             (bone: { name: string; pivot: number[] }) =>
               bone.name === `seat_${index}`,
           ),
-          `scooter seat_${index} locator`,
+          `${kind} seat_${index} locator`,
         ) as { pivot: [number, number, number] };
         expect(seat.position[1]).toBe(locator.pivot[1] / 16);
       }

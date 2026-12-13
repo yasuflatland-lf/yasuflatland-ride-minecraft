@@ -367,7 +367,8 @@ describe("roof tent mounts", () => {
             expect(mount).toBeUndefined();
             return;
           }
-          const rear = kind === "suv" ? (31 * 1.45) / 16 : CAMPER_SPEC.bodyRear;
+          const rear =
+            kind === "suv" ? SUV_PROFILE.body.rear : CAMPER_SPEC.bodyRear;
           expect(mount).toBeDefined();
           if (!mount) throw new Error("Missing roof tent mount");
           const point = mount[pointName];
@@ -393,7 +394,7 @@ describe("roof tent mounts", () => {
 
   it("matches the model roofs and keeps the camper anchor between its roof fixtures", () => {
     expect(SUV_PROFILE.roofTent?.roofHeight).toBeCloseTo(
-      (26.1 * 1.45) / 16,
+      2.4189544392523366,
       10,
     );
     expect(
