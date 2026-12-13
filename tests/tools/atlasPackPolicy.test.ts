@@ -1,0 +1,106 @@
+import fc from "fast-check";
+import { afterAll, it } from "vitest";
+import { startPythonWorker } from "../support/pythonWorker";
+
+const python = startPythonWorker();
+afterAll(() => python.close());
+
+const run = (script: string, cases: unknown) =>
+  python.run(
+    `import json, os, sys
+from itertools import combinations
+from unittest.mock import patch
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+m = load_tool('atlas_pack')
+os.environ['YASU_ATLAS_PACK_CACHE'] = '0'
+cases = json.loads(input())
+${script}`,
+    JSON.stringify(cases),
+  );
+
+const side = fc.constantFrom(2, 4, 8);
+const smallRect = fc.tuple(side, side);
+
+it("packs requests above 512 regions repeatably within 10% of the default plan's area", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(smallRect, { minLength: 513, maxLength: 540 }),
+      async (sizes) => {
+        await run(
+          `sizes = tuple(m.Size(*size) for size in cases)
+request = m.PackRequest(sizes, 0, 256)
+result = m.search(request)
+assert result == m.search(request)
+width, height = result.size
+assert 0 < width <= request.max_side and 0 < height <= request.max_side
+assert len(result.origins) == len(sizes)
+bounds = m.Rect(0, 0, width, height)
+placed = [m.Rect(*origin, *size) for origin, size in zip(result.origins, sizes)]
+assert all(bounds.contains(rect) for rect in placed)
+assert not any(a.overlaps(b) for a, b in combinations(placed, 2))
+with patch.object(m, 'SINGLE_PLAN_ABOVE_REGIONS', len(sizes)):
+    ref_width, ref_height = m.search(request).size
+assert width * height * 10 <= ref_width * ref_height * 11`,
+          sizes,
+        );
+      },
+    ),
+    { numRuns: 3 },
+  );
+});
+
+it.each([512, 513])(
+  "selects the expected plan for %i regions",
+  async (count) => {
+    await run(
+      `sizes = (m.Size(4, 2), m.Size(2, 4)) * (cases // 2) + (m.Size(2, 2),) * (cases % 2)
+request = m.PackRequest(sizes, 0, 256)
+expected = m.default_plan(m.search_orders(sizes)) if cases == 512 else m.single_plan(sizes)
+with patch.object(m, '_best_over_widths', wraps=m._best_over_widths) as search:
+    m.search(request)
+    search.assert_called_once_with(request, expected)`,
+      count,
+    );
+  },
+);
+
+it("falls back to the default plan when the single plan finds no layout", async () => {
+  await run(
+    `sizes = (m.Size(2, 2),) * 513
+request = m.PackRequest(sizes, 0, 256)
+default = m.default_plan(m.search_orders(sizes))
+with patch.object(m, 'SINGLE_PLAN_ABOVE_REGIONS', len(sizes)):
+    expected = m.search(request)
+with patch.object(m, 'single_plan', return_value=[]), patch.object(m, '_best_over_widths', wraps=m._best_over_widths) as search:
+    assert m.search(request) == expected
+    assert [call.args for call in search.call_args_list] == [(request, []), (request, default)]`,
+    null,
+  );
+});
+
+it("uses the same stable height order as the default search with bottom-left scoring", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(smallRect, { minLength: 4, maxLength: 40 }),
+      async (sizes) => {
+        await run(
+          `sizes = tuple(m.Size(*size) for size in cases)
+assert m.single_plan(sizes) == [(m.search_orders(sizes)[2], m.ScoreMode.BOTTOM_LEFT)]`,
+          sizes,
+        );
+      },
+    ),
+    { numRuns: 16 },
+  );
+});
+
+it("includes the single-plan threshold in the cache key", async () => {
+  await run(
+    `request = m.PackRequest((m.Size(2, 2),), 0, 256)
+key = m.cache_key(request)
+with patch.object(m, 'SINGLE_PLAN_ABOVE_REGIONS', 513):
+    assert m.cache_key(request) != key`,
+    null,
+  );
+});
