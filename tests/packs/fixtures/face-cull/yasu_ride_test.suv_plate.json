@@ -5,6 +5,6 @@
   "textures": [
     "textures/yasu_ride_test/suv_plate_fixed"
   ],
-  "removedFaces": 1,
+  "removedFaces": 3,
   "removedCubes": 0
 }
