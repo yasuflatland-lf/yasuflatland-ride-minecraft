@@ -109,11 +109,40 @@ const body = bones.filter(descendsFromBody).flatMap((bone) =>
   })),
 );
 const interpolate = (frames: Record<string, Triple>, t: number): Triple => {
-  const start = frames["0.0"];
-  const end = frames["1.0"];
-  if (!start || !end) throw new Error("Missing fold endpoint");
-  return vec((i) => (start[i] ?? 0) + ((end[i] ?? 0) - (start[i] ?? 0)) * t);
+  const keyframes = Object.entries(frames)
+    .map(([time, value]) => ({ time: Number(time), value }))
+    .sort((a, b) => a.time - b.time);
+  const nextIndex = keyframes.findIndex((frame) => frame.time >= t);
+  const end = keyframes[nextIndex];
+  if (end?.time === t) return end.value;
+  const start = keyframes[nextIndex - 1];
+  if (!start || !end)
+    throw new Error(`Time ${t} is outside the keyframe range`);
+
+  const fraction = (t - start.time) / (end.time - start.time);
+  return vec((i) => {
+    const from = start.value[i] ?? 0;
+    return from + ((end.value[i] ?? 0) - from) * fraction;
+  });
 };
+
+describe("interpolate", () => {
+  const frames: Record<string, Triple> = {
+    "1.0": [8, -4, 0],
+    "0.0": [0, 0, 0],
+    "0.25": [4, 0, 0],
+  };
+
+  it("interpolates between consecutive keyframes", () => {
+    expect(interpolate(frames, 0.25)).toEqual([4, 0, 0]);
+    expect(interpolate(frames, 0.625)).toEqual([6, -2, 0]);
+  });
+
+  it("throws outside the keyframe range", () => {
+    expect(() => interpolate(frames, -0.01)).toThrow();
+    expect(() => interpolate(frames, 1.01)).toThrow();
+  });
+});
 
 describe("SUV wheel fold clearance", () => {
   for (const corner of ["fl", "fr", "rl", "rr"]) {
@@ -126,7 +155,8 @@ describe("SUV wheel fold clearance", () => {
         throw new Error(`Missing wheel ${name}`);
       const pivot = wheel.pivot;
       expect(clip("wheels")[`arm_${corner}`]?.scale).toEqual([0, 0, 0]);
-      for (const t of [0.25, 0.5, 0.75, 1]) {
+      for (let step = 25; step <= 100; step++) {
+        const t = step / 100;
         const rotation =
           t === 1 ? folded.rotation : interpolate(deploy.rotation, t);
         const position =
