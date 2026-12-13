@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_interior as interior
-from suv_plate_model import SuvKit
+from suv_plate_model import SuvKit, _forward_depth
 kit = SuvKit().area("interior")
 interior.build(kit)
 cubes, tags = kit.cubes, kit.tags
@@ -22,7 +22,10 @@ it("matches the frozen interior plates, texture bytes and tags", async () => {
     await worker.run(
       interior +
         `
-records = plate_kit.to_json(cubes)["cubes"]
+generated = plate_kit.to_json(cubes)["cubes"]
+# Restore the prototype's reversed depth and texture U for the frozen comparison.
+mirrored = {79, 80, 106, 107, 125, 131}
+records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
 # The full prototype is private. CI pins the same loaded interior records independently of other areas.
 folder = Path("spike/suv-plates/frozen-interior")
@@ -35,13 +38,14 @@ if folder.exists():
     assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "interior"]
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(records), digest(metadata)]))
+print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
 `,
     ),
   );
   expect(hashes).toEqual([
     189,
     189,
+    "9e2315729d8bcf8732fb96641b6407781470fa78e8b1dac598250887bcfa3d5a",
     "0a7a13861391939db88d78590092606a331ac55796d1adf19651fa47fdc2051a",
     "1b931b07795495070d420ea88e7793ee71dee9cf10198bb8149c03852ba9894f",
   ]);
@@ -60,11 +64,11 @@ print(json.dumps(interior.ASSEMBLIES))
     ),
   );
   expect(counts).toEqual({
-    interior_bucket: 25,
-    interior_bench: 31,
+    interior_bucket: 23,
+    interior_bench: 29,
     interior_cage: 15,
-    interior_front_card: 6,
-    interior_rear_card: 10,
+    interior_front_card: 5,
+    interior_rear_card: 9,
     interior_dash: 7,
     interior_steering: 16,
     interior_console: 4,

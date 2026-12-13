@@ -15,6 +15,7 @@ const oldOutputs = [
   "packs/yasu_ride_rp/pack_icon.png",
   "packs/yasu_ride_bp/pack_icon.png",
   "packs/yasu_ride_test_bp/pack_icon.png",
+  "packs/yasu_ride_test_rp/pack_icon.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/potted_plant.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/macrame_planter.png",
   "packs/yasu_ride_rp/textures/items/yasu_ride/cactus_pot.png",
@@ -120,6 +121,7 @@ const oldReads = [
   "packs/yasu_ride_rp/manifest.json",
   "packs/yasu_ride_bp/manifest.json",
   "packs/yasu_ride_test_bp/manifest.json",
+  "packs/yasu_ride_test_rp/manifest.json",
 ];
 
 it("partitions the original preview outputs and preserves all reads", () => {

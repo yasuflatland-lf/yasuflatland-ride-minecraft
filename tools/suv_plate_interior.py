@@ -7,11 +7,11 @@ from plate_kit import js_round
 
 ALLOCATION = 250
 ASSEMBLIES = {
-    "interior_bucket": 25,
-    "interior_bench": 31,
+    "interior_bucket": 23,
+    "interior_bench": 29,
     "interior_cage": 15,
-    "interior_front_card": 6,
-    "interior_rear_card": 10,
+    "interior_front_card": 5,
+    "interior_rear_card": 9,
     "interior_dash": 7,
     "interior_steering": 16,
     "interior_console": 4,
