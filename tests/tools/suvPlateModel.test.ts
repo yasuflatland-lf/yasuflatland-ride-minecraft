@@ -152,7 +152,7 @@ from vehicle_compare import TARGETS, _measure
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv_plate"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 1099
+assert sum(area.cubes for area in counts.areas.values()) == 1270
 assert len(counts.passes) == 4 and counts.texture_bytes > 0
 `);
 });

@@ -4,8 +4,8 @@ import { startPythonWorker } from "../support/pythonWorker";
 
 const RP = "packs/yasu_ride_test_rp";
 // Each lamp has both an unlit surface and an emissive surface.
-const SHIPPED_CUBES = { ceiling: 1102, target: 1600 } as const;
-const DECODED_BYTES = { ceiling: 1455816, target: 4 * 1024 ** 2 } as const;
+const SHIPPED_CUBES = { ceiling: 1273, target: 1600 } as const;
+const DECODED_BYTES = { ceiling: 1571240, target: 4 * 1024 ** 2 } as const;
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 

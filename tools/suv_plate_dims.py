@@ -218,3 +218,48 @@ SIDE_SEALS = {
 SCREEN_INSET = 0.34
 SCREEN_SEAL = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
 HATCH = ((-14.5, 27.65, 42.8), (14.5, 27.65, 42.8), (14.5, 37.85, 42.8), (-14.5, 37.85, 42.8))
+
+# Camera 02, in model pixels. The grille spans 15.48 between the two lens openings.
+GRILLE_Z = -43.48
+GRILLE_HALF = 7.74
+GRILLE_BOTTOM = 17
+GRILLE_TOP = 24.04
+GRILLE_MESH_Z = -42.65
+GRILLE_BROW = (13.3, 24.45, GRILLE_Z)
+GRILLE_CHIN = (11.8, 16.65, GRILLE_Z)
+GRILLE_FOOT = (11.8, 16.3, -42.3)
+GRILLE_EDGE = ((13.2, GRILLE_TOP), (13.35, 23.5), (13, 19), (12.45, 17.45), (12, GRILLE_BOTTOM))
+GRILLE_RETURN = ((13.85, GRILLE_TOP), (14, 23.5), (13.65, 19), (13.1, 17.45), (12.65, GRILLE_BOTTOM))
+GRILLE_BACK_Z = -41
+CHEEK_SEAM = ((-11, 19, GRILLE_Z), (-9.9, 17.7, GRILLE_Z))
+# Camera 06 shows the sleeve behind the chrome crest. Radii are facet apothems.
+BEZEL = ((HEADLIGHT_OPENING[1] + 0.065, -42.8), (HEADLIGHT_OPENING[1] + 0.065, GRILLE_Z - 0.1),
+         (2.4, GRILLE_Z - 0.26), (2.48, GRILLE_Z - 0.04))
+LENS_MASK = (HEADLIGHT_OPENING[0][2] - 0.14, -12.75, -7.35, 19, 24.4)
+
+# Cameras 05 and 11, half-width, height and depth along the bonnet.
+SCOOP = ((6.4, hood_y(-41.4), -41.4), (6.4, 25.62, -39.6), (6.4, 26.65, -39.15),
+         (6.8, 26.85, -33), (6.9, hood_y(-24), -24))
+SCOOP_FLARE = 1.25
+EXTRACTOR = tuple((x, hood_y(z) + 0.14, z) for x, z in ((-11, -32), (-9, -32), (-9, -27), (-11, -27)))
+
+# Low camera 00 and front view 02. The wing tips follow the frozen span at 03 and 12.
+BUMPER = ((7.9, 15.9, -43), (7.9, 15.9, -48), (8, 15.5, -48.8),
+          (8, 12, -48.8), (8, 11.7, -47.65), (7.9, 11.7, -43))
+SKID = ((11, 11.95, -47.7), (10.6, 10.9, -47.4), (8.8, 9.6, -46.2), (8, 9.2, -40))
+WINCH_BASE = ((-5, 15.96, -46.8), (5, 17.1, -44.7))
+WINCH_CASE = ((-1.9, 15.98, -47.35), (1.9, 17.86, -45))
+WINCH_CONTROL = (-47.44, -1.8, 1.8, 16.1, 17.75)
+FAIRLEAD_BASE = ((-4.25, 13.05, -49.38), (4.25, 14.95, -48.77))
+FAIRLEAD = (-49.47, -4.25, 4.25, 13.05, 14.95)
+WINCH_BAR = ((-1, 14, -49.6), (1.7, 14, -49.6), 0.25, 0.25)
+WING = ((7.9, 16.3), (18.6, 16.3), (19.1, 15.7), (18.6, 13.7), (16.3, 12), (7.9, 12))
+WING_BACK_Z = -43.2
+FOG_POD = ((-7.8, 15.52, -49.6), (-13.7, 15.52, -48.84),
+           (-13.7, 12.88, -48.84), (-7.8, 12.88, -49.6))
+FOG_CENTRE = (-12.225, 14.365)
+TOW_HOOK = ((-9.3, 16, -45.5), (-9.3, 17.18, -45.5), (-9.3, 17.18, -46.8), (-9.3, 16.73, -47.2))
+
+
+def wing_front(x, y):
+    return (-x, y, -48.6 + (x - 8) * 0.29)
