@@ -11,12 +11,7 @@ function iconGrid(name: string): Pixel[][] {
   return Array.from({ length: height }, (_, y) =>
     Array.from({ length: width }, (_, x) => {
       const offset = (y * width + x) * 4;
-      return [
-        pixels.readUInt8(offset),
-        pixels.readUInt8(offset + 1),
-        pixels.readUInt8(offset + 2),
-        pixels.readUInt8(offset + 3),
-      ];
+      return [...pixels.subarray(offset, offset + 4)] as Pixel;
     }),
   );
 }
