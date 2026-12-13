@@ -126,6 +126,7 @@
       "outputs": [
         "tests/packs/fixtures/face-cull/yasu_ride_test.suv_plate.json",
         "tests/packs/fixtures/face-cull/yasu_ride_test.suv_plate_paint.json",
+        "packs/yasu_ride_test_rp/animations/yasu_ride_test/suv_plate.anim.json",
         "packs/yasu_ride_test_rp/models/entity/yasu_ride_test/suv_plate*.geo.json",
         "packs/yasu_ride_test_rp/textures/yasu_ride_test/suv_plate*.png",
         "packs/yasu_ride_test_rp/textures/yasu_ride_test/suv_plate*.texture_set.json"
@@ -136,6 +137,7 @@
       ],
       "reads": [
         "tools/suv_plate_*.py",
+        "tools/templates/suv.anim.json",
         "tools/area_budget.py",
         "tools/plate_passes.py",
         "tools/plate_kit.py",

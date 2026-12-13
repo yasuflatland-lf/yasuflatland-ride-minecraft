@@ -1,0 +1,163 @@
+import { afterAll, expect, it } from "vitest";
+import { startPythonWorker } from "../support/pythonWorker";
+
+const worker = startPythonWorker();
+afterAll(() => worker.close());
+
+it("matches the frozen forms, tags, pass assignments and assembly counts", async () => {
+  const hashes = await worker.run(`
+import hashlib, json, sys
+from collections import Counter
+from pathlib import Path
+sys.path.insert(0, "tools")
+import suv_plate_forms as forms
+import suv_plate_dims as d
+from suv_plate_model import SuvKit
+from plate_kit import to_json
+
+kit = SuvKit().area("forms")
+forms.build(kit)
+records = to_json(kit.cubes)["cubes"]
+tags = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in kit.tags]
+assert len(records) == len(tags) == 84 <= forms.ALLOCATION
+assert forms.ASSEMBLIES == dict(forms_arms=12, forms_discs=18, forms_sub_arms=11,
+                                forms_props=4, forms_seals=6, forms_hatch=0)
+assert Counter(t.assembly for t in kit.tags) == dict(forms_arms=24, forms_discs=36,
+    forms_sub_arms=12, forms_props=4, forms_seals=7, forms_hatch=1)
+for c,t in zip(kit.cubes,kit.tags):
+    if c.group.startswith("glow_"):
+        assert t.pass_ == "lit" and all(a == 255 for a in c.tex.rgba[3::4])
+        z = d.WHEEL_CENTRES["wheel_"+c.group[-2:]][2]
+        for x in (-1,1):
+            for w in (-1,1):
+                dx = abs(c.center[0]) - d.FORM_SPAN + x*c.size[0]/2
+                dz = c.center[2] - z + w*c.size[1]/2
+                assert dx*dx + dz*dz <= d.DISC_RADIUS**2 + 1e-10
+    else:
+        assert t.pass_ == "fixed"
+folder = Path("spike/suv-plates/frozen-forms")
+if folder.exists():
+    raw = (folder / "cubes.json").read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == "ac237cfa010ea9c465ebe529779790027a5fc84016fac6cdae7c1dc84c927346"
+    source = json.loads(raw)["cubes"]
+    labels = json.loads((folder / "tags.json").read_text())
+    assert list(zip(records,tags)) == [(c,t) for c,t in zip(source,labels,strict=True) if t["area"]=="forms"]
+def digest(data):
+    return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+print(json.dumps([digest(records),digest(tags)]))
+`);
+  expect(JSON.parse(hashes)).toEqual([
+    "e5418664a7a5bf316a73429f59078833e4c23a409c5d0180bc5a3107e576a959",
+    "15add67693852735106133344e8b4a2afaf42c1685350dda041d02d6f982690b",
+  ]);
+});
+
+const setup = `
+import json, math, sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+import suv_plate_dims as d
+from render_preview import cube_faces, game_turn, apply_bone_motion
+rp = Path("packs/yasu_ride_test_rp")
+def bones(suffix):
+    doc = json.loads((rp / f"models/entity/yasu_ride_test/suv_plate{suffix}.geo.json").read_text())
+    return {b["name"]: b for b in doc["minecraft:geometry"][0]["bones"]}
+fixed, lit = bones(""), bones("_lit")
+clips = json.loads((rp / "animations/yasu_ride_test/suv_plate.anim.json").read_text())["animations"]
+def pose(name):
+    return clips["animation.yasu_ride_test.suv_plate." + name]["bones"]
+def points(bone, channels):
+    rotation = [v if isinstance(v, (int,float)) else 0 for v in channels.get("rotation", [0]*3)]
+    for cube in bone["cubes"]:
+        turned = dict(cube, rotation=game_turn(cube.get("rotation", [0]*3)))
+        for face,quad in cube_faces(turned):
+            yield from apply_bone_motion(quad, bone["pivot"], game_turn(rotation), channels.get("position"))
+`;
+
+it("keeps the template bones, rotations and key times through both transitions", async () => {
+  await worker.run(`${setup}
+template = json.loads(Path("tools/templates/suv.anim.json").read_text())["animations"]
+assert {n.replace("yasu_ride_test.suv_plate.", "yasu_ride.suv.") for n in clips} == template.keys()
+for full, clip in template.items():
+    name = full.split(".")[-1]
+    if "bones" not in clip:
+        continue
+    actual = pose(name)
+    for bone, channels in clip["bones"].items():
+        if "position" not in channels:
+            continue
+        side = 1 if bone.endswith("l") else -1
+        moved = [side*15.5,-3.62,0] if name.startswith("wheels_") else [side*15.5,0,15.25]
+        keys = channels["position"]
+        channels["position"] = moved if isinstance(keys,list) else {
+            time: moved if any(value) else value for time,value in keys.items()}
+    assert actual == clip["bones"], name
+`);
+});
+
+it("clears the shell and lit discs with all four folded wheels and centres the hover locators", async () => {
+  await worker.run(`${setup}
+extent = max(abs(x) for layer in (fixed, bones("_paint"), bones("_glass"))
+             for x,y,z in points(layer["body"], {}))
+for name in d.WHEEL_CENTRES:
+    corner = name[-2:]
+    wheel = fixed[name]
+    fold = pose("wheels_folded")[name]
+    tyre = list(points(wheel, fold))
+    assert min(abs(x) for x,y,z in tyre) > extent, (name,extent)
+    glow = lit["glow_" + corner]
+    assert len(glow["cubes"]) == 9 and not fixed[glow["name"]]["cubes"]
+    centre = [a+b for a,b in zip(wheel["pivot"],fold["position"])]
+    x,y,z = glow["locators"]["hover_" + corner]
+    assert math.hypot(x-centre[0], z-centre[2]) <= 0.1 and y < centre[1]
+    disc = list(points(glow, {}))
+    # atlas_passes rounds origins and dimensions independently to three decimals.
+    assert max(math.hypot(a-x,c-z) for a,b,c in disc) <= d.DISC_RADIUS + 0.001
+    assert min(p[1] for p in tyre) > max(p[1] for p in disc)
+    arm = "arm_" + corner
+    a,b,c = d.ARM_ROOTS[arm]
+    assert fixed[arm]["pivot"] == [-a,b,c]
+`);
+});
+
+it("turns both propellers behind the bumper and outboard of the shell", async () => {
+  await worker.run(`${setup}
+for arm,(a,b,c) in d.SUB_ARM_ROOTS.items():
+    assert fixed[arm]["pivot"] == [-a,b,c]
+    prop = "prop_" + arm[-2:]
+    submerged = pose("submerged")
+    assert submerged[prop]["position"] == submerged["wheel_" + arm[-2:]]["position"]
+    blades = list(points(fixed[prop], submerged[prop]))
+    assert min(z for x,y,z in blades) > d.BUMPER_Z
+    assert min(abs(x) for x,y,z in blades) > max(abs(x) for x,y,z in points(fixed["body"], {}))
+assert len(fixed["windows_sealed"]["cubes"]) == 7
+assert len(fixed["rear_glass"]["cubes"]) == 1
+# Compare the actual pane planes, including rear doors as they become available.
+from suv_plate_model import build_car
+from plate_kit import dot, sub
+items = list(zip(*build_car()))
+seals = [c for c,t in items if c.group == "windows_sealed"]
+for pane,tag in items:
+    if tag.pass_ == "glass":
+        seal = min(seals, key=lambda s: math.dist(s.center, pane.center))
+        assert abs(dot(sub(seal.center, pane.center), pane.basis[2])) >= 0.05, tag
+`);
+});
+
+it("renders the emissive atlas rings and hides the discs on the road", async () => {
+  await worker.run(`${setup}
+import render_preview as preview
+from vehicle_compare import _suv_pose
+layer = preview.PassLayer("models/entity/yasu_ride_test/suv_plate_lit.geo.json",
+                          "textures/yasu_ride_test/suv_plate_lit.png", "lit")
+model = preview.load_pass_model(rp, [layer], None)
+flight = preview.build_flight_pose({"animations": clips}, "animation.yasu_ride_test.suv_plate.wheels_folded",
+                                   lift=preview.SUV_FLIGHT_LIFT)
+view = preview.POSES["suv-flying-headlights.png"]
+flying, _ = _suv_pose(model, view, flight, {})
+assert {rgb for _,rgb,group in flying if group=="disc"} == {
+    (217,248,255), (99,201,255), (41,121,238), (147,230,255)}
+road, _ = _suv_pose(model, dict(view,hover=False), None, {})
+assert road and all(group=="lamp" for _,rgb,group in road)
+`);
+});

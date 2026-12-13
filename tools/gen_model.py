@@ -139,7 +139,8 @@ geo = {
 geometry = geo["minecraft:geometry"][0]
 export.scale_geometry(geometry)
 export.turn_around(geometry["bones"])
-export.sync_animation(out, RP / "animations/yasu_ride/suv.anim.json", export.scaled)
+out.fixture_json(RP / "animations/yasu_ride/suv.anim.json",
+                 load_tool("suv_plate_anim").animation(export, export.scaled))
 
 model_cubes = [cube for bone in geometry["bones"] for cube in bone.get("cubes", [])]
 hull_turns = [cube for cube in compound_cubes(model_cubes) if id(cube) in hull_turn_ids]

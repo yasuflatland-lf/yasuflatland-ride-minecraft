@@ -15,6 +15,12 @@
         },
         {
           "headlights": "!query.property('yasu_ride_test:headlights')"
+        },
+        {
+          "rear_glass": "query.property('yasu_ride_test:form') != 'car'"
+        },
+        {
+          "windows_sealed": "query.property('yasu_ride_test:form') == 'submarine'"
         }
       ]
     },
@@ -100,6 +106,9 @@
         },
         {
           "headlights": "query.property('yasu_ride_test:headlights')"
+        },
+        {
+          "glow_*": "!query.property('yasu_ride_test:gear_down')"
         }
       ]
     }

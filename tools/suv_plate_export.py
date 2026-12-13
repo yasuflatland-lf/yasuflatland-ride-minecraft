@@ -9,6 +9,7 @@ import plate_kit as kit
 import plate_passes as passes
 import suv_plate_palette as palette
 from plate_passes import Bone, Pass, Piece
+from suv_plate_dims import ARM_ROOTS, SUB_ARM_ROOTS, FORM_SPAN, HOVER_Y, DISC_Y
 from suv_plate_dims import DOOR_PIVOTS, EXHAUST_PIVOT, SEAT_PIVOTS, WHEEL_CENTRES
 from suv_plate_model import AREAS
 import area_budget
@@ -37,19 +38,20 @@ PAINT_RGB = frozenset(palette.PAINT_SHADES)
 GLASS_MER = mer.Mer(0, 0, 32)
 CHROME_MER = mer.Mer(255, 0, 40)
 MIRROR_MER = mer.Mer(0, 0, 24)
-# Frozen world-space corners span +/-22.942 x, 0..39.45 y and -50.57..52.73 z.
-# Round the horizontal diameter up to cover any yaw around the origin.
-BOUNDS = {"visible_bounds_width": 7.25, "visible_bounds_height": 2.5, "visible_bounds_offset": [0, 1.25, 0]}
+# Submerged wheel corners reach |x| 43.25 and z 51.93. Allow 68 px
+# around the origin at any yaw and include the underside of the discs.
+BOUNDS = {"visible_bounds_width": 8.5, "visible_bounds_height": 2.6, "visible_bounds_offset": [0, 1.25, 0]}
 ORIGIN = (0, 0, 0)
 
 
 def _form_bones():
     for wheel, pivot in WHEEL_CENTRES.items():
         corner = wheel.removeprefix("wheel_")
-        yield Bone(f"arm_{corner}", "root", pivot)
-        yield Bone(f"glow_{corner}", "root", pivot, {f"hover_{corner}": kit.mirror_x(pivot)})
+        x = FORM_SPAN if pivot[0] > 0 else -FORM_SPAN
+        yield Bone(f"arm_{corner}", "root", ARM_ROOTS[f"arm_{corner}"])
+        yield Bone(f"glow_{corner}", "root", (x, DISC_Y, pivot[2]), {f"hover_{corner}": (-x, HOVER_Y, pivot[2])})
         if corner.startswith("r"):
-            yield Bone(f"sub_arm_{corner}", "root", pivot)
+            yield Bone(f"sub_arm_{corner}", "root", SUB_ARM_ROOTS[f"sub_arm_{corner}"])
             yield Bone(f"prop_{corner}", "root", pivot)
 
 
@@ -109,6 +111,8 @@ def build(cubes: list, tags: list, identifier: str, *, complete=False) -> SuvPla
     else:
         passes.assembly_counts(grouped, ASSEMBLIES, FRAME)
     layers = passes.split_pieces(pieces, PAINT_RGB)
+    # Unlike lamps, hover discs have no unlit state.
+    layers[Pass.FIXED] = [p for p in layers[Pass.FIXED] if not p.bone.startswith("glow_")]
     culls = []
 
     def export(kind, suffix):

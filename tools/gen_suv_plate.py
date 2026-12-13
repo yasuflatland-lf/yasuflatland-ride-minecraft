@@ -32,4 +32,5 @@ for render_pass, names, result in zip((built.fixed, built.paint), cull_textures,
     identifier = render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
     face_cull.write_record(outputs, identifier, (f"{TEXTURE_FOLDER}/{name}" for name in names),
                            result, export.UNCULLED_BONES)
+load_tool("suv_plate_anim").sync_animation(outputs, RP / "animations/yasu_ride_test/suv_plate.anim.json")
 outputs.finish("Stale SUV plate outputs:", "SUV plate probe is up to date")

@@ -852,7 +852,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                 normal = cross(sub(quad[1], quad[0]), sub(quad[3], quad[0]))
                 if dot(normal, normal) == 0:
                     continue
-                if flight is not None and bone["name"].startswith("glow_"):
+                if flight is not None and bone["name"].startswith("glow_") and not emissive_pass:
                     polygons.append((quad, GLOW_LIT, "disc"))
                     if framed is not None:
                         framed.append(quad)
@@ -915,7 +915,8 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                     if cutout_alpha is not None and a < cutout_alpha:
                         continue
                     if emissive_pass:
-                        polygons.append((patch, (r, g, b), "lamp"))
+                        group = "disc" if bone["name"].startswith("glow_") else "lamp"
+                        polygons.append((patch, (r, g, b), group))
                         continue
                     if pose["lamps"] and texel_lit and texel[7] == 0:
                         polygons.append((patch, texel_glow(texel), "lamp"))

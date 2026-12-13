@@ -146,6 +146,7 @@ ARM_ROOT_Y = HUB_Y
 FOLD_DROP = TIRE_HALF_WIDTH + ARM_THICK / 2
 FOLDED_WHEEL_TOP_Y = HUB_Y - FOLD_DROP + TIRE_HALF_WIDTH
 # Submarine wheels already clear the larger overfenders with this independent offset (ADR 0214).
+SUB_AFT = 0
 SUB_OUT = 8
 # Radius of the disc under each folded wheel; it sets how far the hover glow reaches (ADR 0122).
 GLOW_RADIUS = 5

@@ -140,7 +140,10 @@ describe("SUV plate probe", () => {
       RENDER,
       `${RENDER}.paint`,
       `${RENDER}.glass`,
-      { [`${RENDER}.lit`]: "query.property('yasu_ride_test:headlights')" },
+      {
+        [`${RENDER}.lit`]:
+          "query.property('yasu_ride_test:headlights') || !query.property('yasu_ride_test:gear_down')",
+      },
     ]);
     expect(controllers[RENDER]).toMatchObject({
       geometry: "Geometry.default",
@@ -166,8 +169,43 @@ describe("SUV plate probe", () => {
       part_visibility: [
         { "*": false },
         { headlights: "query.property('yasu_ride_test:headlights')" },
+        { "glow_*": "!query.property('yasu_ride_test:gear_down')" },
       ],
     });
+  });
+
+  it("selects the form clips and closes the cabin in submarine mode", () => {
+    const entity = serverOf(probe);
+    const client = read(`${RP}/entity/yasu_ride_test/suv_plate.ce.json`)[
+      "minecraft:client_entity"
+    ].description;
+    for (const [name, clip] of Object.entries({
+      car: "wheels",
+      flight: "wheels_folded",
+      submarine: "submerged",
+    })) {
+      expect(entity.events[`yasu_ride_test:${name}`]).toEqual({
+        set_property: {
+          "yasu_ride_test:form": name,
+          "yasu_ride_test:gear_down": name !== "flight",
+        },
+      });
+      expect(client.animations[clip]).toBe(
+        `animation.yasu_ride_test.suv_plate.${clip}`,
+      );
+      expect(client.scripts.animate).toContainEqual({
+        [clip]: `query.property('yasu_ride_test:form') == '${name}'`,
+      });
+    }
+    expect(controllers[RENDER]?.part_visibility).toEqual(
+      expect.arrayContaining([
+        { rear_glass: "query.property('yasu_ride_test:form') != 'car'" },
+        {
+          windows_sealed:
+            "query.property('yasu_ride_test:form') == 'submarine'",
+        },
+      ]),
+    );
   });
 
   it("keeps the probe stationary, summon-only and switchable to lit lamps", () => {
@@ -177,6 +215,17 @@ describe("SUV plate probe", () => {
       is_spawnable: false,
       is_summonable: true,
       properties: {
+        "yasu_ride_test:form": {
+          type: "enum",
+          values: ["car", "flight", "submarine"],
+          default: "car",
+          client_sync: true,
+        },
+        "yasu_ride_test:gear_down": {
+          type: "bool",
+          default: true,
+          client_sync: true,
+        },
         "yasu_ride_test:headlights": {
           type: "bool",
           default: false,

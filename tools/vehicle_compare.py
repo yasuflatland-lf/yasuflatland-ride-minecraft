@@ -231,13 +231,21 @@ def _suv_pose(model, pose, flight, turns):
                 bone = {**bone, "pivot": moved(bone["pivot"]), "rotation": preview.game_turn(rotation),
                         "cubes": cubes}
             bones.append(bone)
-        layers.append(part._replace(geometry={**part.geometry, "bones": bones}))
+        texture = part.texture
+        if part.layer.shading == "lit":
+            # entity_emissive encodes full brightness as alpha zero. The
+            # preview collector expects opacity, including on the pilot lens.
+            texture = [[(r, g, b, 255 - a) for r, g, b, a in row] for row in texture]
+        layers.append(part._replace(geometry={**part.geometry, "bones": bones}, texture=texture))
     return preview.Model(tuple(layers)).collect(pose, flight=flight)
 
 
 def _render_suv_plate(tree: Path, out: Path) -> list[Path]:
     stem = "suv_plate" if (tree / "tools/gen_suv_plate.py").exists() else "suv_pilot"
-    animations = json.loads((tree / "tools/templates/suv.anim.json").read_text())
+    probe = tree / PROBE_RP / "animations/yasu_ride_test/suv_plate.anim.json"
+    animations = json.loads((probe if probe.exists() else tree / "tools/templates/suv.anim.json").read_text())
+    animations["animations"] = {name.replace("yasu_ride_test.suv_plate.", "yasu_ride.suv."): clip
+                                for name, clip in animations["animations"].items()}
     folded = preview.build_flight_pose(animations, "animation.yasu_ride.suv.wheels_folded",
                                        lift=preview.SUV_FLIGHT_LIFT)
     turns = preview.submerged_parts(animations)

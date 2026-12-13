@@ -16,17 +16,17 @@ import suv_plate_dims as dims
 import suv_plate_palette as P
 from suv_plate_shape import PI, atan2a, dir24, hash2
 
-CX = -18.6  # visible tyre centre plane (the bone stays at the frozen pivot x -16.9)
+CX = dims.TYRE_CENTRE_X  # visible tyre centre plane (the bone stays at the frozen pivot x -16.9)
 _, CY, CZ = dims.WHEEL_CENTRES["wheel_fl"]
 OUT = -1  # outboard is -x
 R = dims.TYRE_R  # 9.17
-HALF = 3.3  # half the tyre section width (6.6)
+HALF = dims.TYRE_HALF_WIDTH  # half the tyre section width (6.6)
 TREAD = 2.2  # half width of the tread face; the shoulders turn down from here
 SHOULDER_DROP = 0.97  # radial drop over a shoulder
 SIDEWALL_R = 8.25
 BEAD_R = 5.25  # beadlock ring outer radius (04_side_left: about 0.56 of the tyre diameter)
 LIP_R = 4.35  # wheel opening inside the beadlock ring
-SPOKE_OFF = 2.15  # spoke face, outboard offset from the centre plane
+SPOKE_OFF = dims.SPOKE_OFFSET  # spoke face, outboard offset from the centre plane
 BACK_OFF = 0.3
 RES = 3  # the wheel is seen close in 03_cu_wheel_front_a and 12_cu_wheel_front_b
 TWO_PI = 2 * PI

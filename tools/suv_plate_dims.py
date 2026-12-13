@@ -2,6 +2,8 @@
 front = -z, +x the car's right). The exporter mirrors x on export (see `suv_plate_export.FRAME`). Overall
 outline and these anchors are binding; the photos only override the fender flares and fender tops."""
 
+from plate_kit import js_round
+
 TYRE_D = 18.34  # tyre outside diameter (315/70R17 = 34.4 in; 1 in = 0.5331 px)
 TYRE_R = TYRE_D / 2
 WHEELBASE = 63.1  # 118.4 in
@@ -112,3 +114,54 @@ def screen_z(y):
 
 def hood_y(z):
     return 25 + (2 * (z + 43.39)) / 27.39
+
+
+def hundredths(value):
+    return js_round(value * 100) / 100
+
+
+# Camera 04 shell half-width, the largest wheel plate radius (including clear
+# corners) and the prototype's half-pixel clearance in the folded pose.
+FORM_SPAN = hundredths(21.04 + 10.85 + 0.51)
+FOLD_OUT = hundredths(FORM_SPAN - TRACK)
+# The frozen outer shoulder reaches 5.13 beyond the pivot. Leave 0.36
+# above the 0.12 thick light at ground level in the underside view.
+DISC_RADIUS = 5
+DISC_Y = 0
+HOVER_Y = -0.38
+TYRE_CENTRE_X = -18.6
+TYRE_HALF_WIDTH = 3.3
+SPOKE_OFFSET = 2.15
+OUTBOARD = abs(TYRE_CENTRE_X) - TRACK
+SHOULDER_OFFSET = hundredths(OUTBOARD + TYRE_HALF_WIDTH + 0.13)
+FOLDED_Y = hundredths(DISC_Y + 0.06 + 0.36 + SHOULDER_OFFSET)
+FOLD_DROP = hundredths(TYRE_R - FOLDED_Y)
+# In camera 09 the turned tyre centre plane is 0.42 inside a half-width
+# aft of the bumper. Subtract the 1.7 pivot eccentricity to locate the axle.
+# Set the blades 0.31 beyond the outer wheel face, inside the 4.35 opening.
+BUMPER_Z = 45.62
+SUB_Z = hundredths(BUMPER_Z + TYRE_HALF_WIDTH - 0.42 - OUTBOARD)
+SUB_AFT = hundredths(SUB_Z - AXLE)
+SUB_OUT = FOLD_OUT
+PROP_OFFSET = hundredths(OUTBOARD + SPOKE_OFFSET + 0.31)
+PROP_RADIUS = 4.25
+BOSS_OFFSET = 0.22
+BOSS_RADIUS = 1.23
+# Mount dimensions from the underside and turned hub close-ups.
+BEAM_RADIUS = 0.84
+BEAM_ASPECT = 0.94
+SPINDLE_RADIUS = 0.86
+SPINDLE_DROP = 2.02
+SHAFT_RADIUS = 0.83
+SHAFT_Z = SUB_Z - 2.8
+
+# Frozen apertures in cameras 04 and 09, inset behind the outer glass.
+SEAL_INSET = 0.32
+SIDE_SEALS = {
+    "front": ((-14.62, 26.95), (4.2, 26.95), (4.2, 37.16), (-8.49, 37.16)),
+    "rear": ((5.9, 26.95), (22.1, 26.95), (22.1, 37.4), (5.9, 37.16)),
+    "quarter": ((24.2, 28.35), (40.55, 28.35), (40.55, 37.05), (24.2, 36.74)),
+}
+SCREEN_INSET = 0.34
+SCREEN_SEAL = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
+HATCH = ((-14.5, 27.65, 42.8), (14.5, 27.65, 42.8), (14.5, 37.85, 42.8), (-14.5, 37.85, 42.8))

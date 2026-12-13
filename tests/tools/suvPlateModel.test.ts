@@ -40,7 +40,7 @@ from suv_plate_palette import KHAKI, PAINT_SHADES
 
 cubes, tags = build_car()
 # Keep the original v3 quarter pinned independently of later area additions.
-pilot = [(c,t) for c,t in zip(cubes,tags) if t.area != 'body' or
+pilot = [(c,t) for c,t in zip(cubes,tags) if t.area not in ('body', 'forms') or
          (t.assembly == 'body_front_fender' and c.center[0] < 0)]
 cubes, tags = zip(*pilot)
 text = json.dumps(plate_kit.to_json(cubes), sort_keys=True, separators=(",", ":"))
@@ -152,7 +152,7 @@ from vehicle_compare import TARGETS, _measure
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv_plate"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 826
+assert sum(area.cubes for area in counts.areas.values()) == 910
 assert len(counts.passes) == 4 and counts.texture_bytes > 0
 `);
 });

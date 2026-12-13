@@ -10,6 +10,17 @@
           "type": "bool",
           "default": false,
           "client_sync": true
+        },
+        "yasu_ride_test:form": {
+          "type": "enum",
+          "values": ["car", "flight", "submarine"],
+          "default": "car",
+          "client_sync": true
+        },
+        "yasu_ride_test:gear_down": {
+          "type": "bool",
+          "default": true,
+          "client_sync": true
         }
       }
     },
@@ -567,6 +578,24 @@
       "yasu_ride_test:lights_off": {
         "set_property": {
           "yasu_ride_test:headlights": false
+        }
+      },
+      "yasu_ride_test:car": {
+        "set_property": {
+          "yasu_ride_test:form": "car",
+          "yasu_ride_test:gear_down": true
+        }
+      },
+      "yasu_ride_test:flight": {
+        "set_property": {
+          "yasu_ride_test:form": "flight",
+          "yasu_ride_test:gear_down": false
+        }
+      },
+      "yasu_ride_test:submarine": {
+        "set_property": {
+          "yasu_ride_test:form": "submarine",
+          "yasu_ride_test:gear_down": true
         }
       }
     }
