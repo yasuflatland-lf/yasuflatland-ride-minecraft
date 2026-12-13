@@ -16,11 +16,11 @@ C = P.PAINT
 ALLOCATION = 420
 # ADR 0167 counts only cubes rotated about multiple axes, before pass splitting.
 ASSEMBLIES = {
-    "body_front_fender": 95,
+    "body_front_fender": 94,
     "body_rear_arch": 83,
-    "body_tub": 11,
+    "body_tub": 10,
     "body_pillars": 23,
-    "body_returns": 25,
+    "body_returns": 19,
     "body_top": 5,
     "body_undertray": 3,
     "body_gate": 0,

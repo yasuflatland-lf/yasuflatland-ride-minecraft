@@ -6,7 +6,7 @@ from plate_kit import add, cross, mul, norm, sub
 import suv_plate_dims as d
 
 ALLOCATION = 150
-ASSEMBLIES = dict(forms_arms=12, forms_discs=18, forms_sub_arms=11, forms_props=4, forms_seals=6, forms_hatch=0)
+ASSEMBLIES = dict(forms_arms=10, forms_discs=18, forms_sub_arms=10, forms_props=4, forms_seals=6, forms_hatch=0)
 STEEL = (72, 76, 82)
 BAND = (38, 44, 52)
 

@@ -12,15 +12,19 @@ from pathlib import Path
 sys.path.insert(0, "tools")
 import suv_plate_forms as forms
 import suv_plate_dims as d
-from suv_plate_model import SuvKit
+from suv_plate_model import SuvKit, _forward_depth
 from plate_kit import to_json
 
 kit = SuvKit().area("forms")
 forms.build(kit)
-records = to_json(kit.cubes)["cubes"]
+generated = to_json(kit.cubes)["cubes"]
+# Restore the prototype's reversed depth and texture U for the five right-hand
+# mounts that now mirror across local X. Pin both frames independently.
+mirrored = {44, 46, 59, 61, 76}
+records = to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(kit.cubes)])["cubes"]
 tags = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in kit.tags]
 assert len(records) == len(tags) == 84 <= forms.ALLOCATION
-assert forms.ASSEMBLIES == dict(forms_arms=12, forms_discs=18, forms_sub_arms=11,
+assert forms.ASSEMBLIES == dict(forms_arms=10, forms_discs=18, forms_sub_arms=10,
                                 forms_props=4, forms_seals=6, forms_hatch=0)
 assert Counter(t.assembly for t in kit.tags) == dict(forms_arms=24, forms_discs=36,
     forms_sub_arms=12, forms_props=4, forms_seals=7, forms_hatch=1)
@@ -44,9 +48,10 @@ if folder.exists():
     assert list(zip(records,tags)) == [(c,t) for c,t in zip(source,labels,strict=True) if t["area"]=="forms"]
 def digest(data):
     return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-print(json.dumps([digest(records),digest(tags)]))
+print(json.dumps([digest(generated),digest(records),digest(tags)]))
 `);
   expect(JSON.parse(hashes)).toEqual([
+    "24cd1de30b95dd8c9583d5ac79723b8b51d45db1280b8fbf3f652e943e351cc9",
     "e5418664a7a5bf316a73429f59078833e4c23a409c5d0180bc5a3107e576a959",
     "15add67693852735106133344e8b4a2afaf42c1685350dda041d02d6f982690b",
   ]);
