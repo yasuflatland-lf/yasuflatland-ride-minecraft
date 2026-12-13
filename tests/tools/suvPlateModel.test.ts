@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
-const PILOT_SHA256 =
+const FROZEN_V3_SHA256 =
   "f8904a4bf2fc2c6890b7062031f68dfe79d7c6582ca7972f7941e1ce023b2068";
 const TOLERANCE_PX = 0.01;
 const VISIBLE_TYRE_X = -18.6;
@@ -70,7 +70,7 @@ print(json.dumps({
 });
 
 it("preserves the frozen v3 wheel and fender", () => {
-  expect(skeleton.sha256).toBe(PILOT_SHA256);
+  expect(skeleton.sha256).toBe(FROZEN_V3_SHA256);
 });
 
 it("sets the seven area budgets in build order", () => {

@@ -110,7 +110,7 @@ FRONT_CROSSBAR = ((-14.65, 36.36, 4.62), (14.65, 37.56, 6.18))
 REAR_CROSSBAR = ((-15.2, 36.78, 27.13), (15.2, 37.76, 28.47))
 REAR_MIRROR_ARM = ((0, 37.9, -10.8), (0, 35.2, -10.4), 0.42, 0.42)
 REAR_MIRROR_CASE = ((-2.38, 34.58, -10.65), (2.38, 35.78, -10.13))
-REAR_MIRROR_FACE = ((-2.2, 34.78, -10.05), (2.2, 34.78, -10.05),   (2.2, 35.58, -10.05), (-2.2, 35.58, -10.05))
+REAR_MIRROR_FACE = ((-2.2, 34.78, -10.05), (2.2, 34.78, -10.05), (2.2, 35.58, -10.05), (-2.2, 35.58, -10.05))
 
 EXHAUST_PIVOT = (9.7, 8.6, 49.8)
 
@@ -122,14 +122,15 @@ def roof(z):
     return 38.4 + ((z + 10.8) * 1.1) / 53.5
 
 
-# Frozen side elevations (z, y). Photo 04 places the quarter skin just beyond
-# the rear door's diagonal, leaving the same narrow reveal as the front jamb.
 # Intersection of the windscreen rake with the lower edge of the rail.
 FRONT_TOP_Y = (roof(-15.5) - ROOF_RAIL_DROP - 26.8 * 0.6 * 1.1 / 53.5) / (1 - 0.6 * 1.1 / 53.5)
+# Frozen side elevations (z, y).
 FRONT_DOOR = ((-15.5, 14.05), (4.9, 14.05), (4.9, roof(4.9) - ROOF_RAIL_DROP),
               (-15.5 + 0.6 * (FRONT_TOP_Y - 26.8), FRONT_TOP_Y), (-15.5, 26.8))
 REAR_DOOR = ((5.2, 14.19), (16.55, 14.19), (22.8, 23.65), (22.8, 38.1), (5.2, roof(5.2) - ROOF_RAIL_DROP))
 DOOR_OUTLINES = {"door_fl": FRONT_DOOR, "door_fr": FRONT_DOOR, "door_rl": REAR_DOOR, "door_rr": REAR_DOOR}
+# Photo 04 places the quarter skin just beyond the rear door's diagonal,
+# leaving the same narrow reveal as the front jamb.
 QUARTER_CUT = ((16.6, 14.05), (22.91, 23.65), (22.91, 26.8))
 CABIN_FLOOR_Y = 14.94  # frozen floor centre plane
 ROOF_LINING_DROP = 0.52  # frozen underside 0.58 below the crown including half a plate
@@ -178,8 +179,6 @@ def hundredths(value):
 # corners) and the prototype's half-pixel clearance in the folded pose.
 FORM_SPAN = hundredths(21.04 + 10.85 + 0.51)
 FOLD_OUT = hundredths(FORM_SPAN - TRACK)
-# The frozen outer shoulder reaches 5.13 beyond the pivot. Leave 0.36
-# above the 0.12 thick light at ground level in the underside view.
 DISC_RADIUS = 5
 DISC_Y = 0
 HOVER_Y = -0.38
@@ -187,6 +186,8 @@ TYRE_CENTRE_X = -18.6
 TYRE_HALF_WIDTH = 3.3
 SPOKE_OFFSET = 2.15
 OUTBOARD = abs(TYRE_CENTRE_X) - TRACK
+# The frozen outer shoulder reaches 5.13 beyond the pivot. Leave 0.36
+# above the 0.12 thick light at ground level in the underside view.
 SHOULDER_OFFSET = hundredths(OUTBOARD + TYRE_HALF_WIDTH + 0.13)
 FOLDED_Y = hundredths(DISC_Y + 0.06 + 0.36 + SHOULDER_OFFSET)
 FOLD_DROP = hundredths(TYRE_R - FOLDED_Y)
@@ -309,7 +310,7 @@ MARKER_DEPTH = 1.35
 TAIL_BACK = (-16.1, -10.9, 20.83, 25.3, TAIL_LIGHT_OPENING[2])
 TAIL_RIM = (-16.67, -11.57, 20.83, 25.3, 44.59)
 TAIL_LENS = (-16.43, -11.74, 20.97, 25.15, 45.29)
-TAIL_CENTRE = (-14.085, 23.06)
+TAIL_CENTRE = ((TAIL_LENS[0] + TAIL_LENS[1]) / 2, (TAIL_LENS[2] + TAIL_LENS[3]) / 2)
 # Camera 13 shows the rubber pad across the outer return.
 TAIL_PAD = (
     (-16.71, 21.83, 44.59), (-16.48, 21.83, 45.26),

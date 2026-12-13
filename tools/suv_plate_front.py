@@ -21,6 +21,7 @@ C = P.PAINT
 HEAD, RADIUS = D.HEADLIGHT_OPENING
 Z = D.GRILLE_Z
 X_AXIS = (1, 0, 0)
+GRID = dict(res=3, axis=X_AXIS, margin=0)
 
 
 def plate(kit, name, points, colour, pass_="fixed", **options):
@@ -73,13 +74,13 @@ def grille(k):
     plate(k, "mesh", face(D.GRILLE_MESH_Z, -7.75, 7.75, D.GRILLE_BOTTOM, D.GRILLE_TOP),
           lambda p: P.SEAL if (floor(p[0] * 3) + floor(p[1] * 3)) % 2 else (10, 12, 15))
     plate(k, "slots", face(Z, -D.GRILLE_HALF, D.GRILLE_HALF, D.GRILLE_BOTTOM, D.GRILLE_TOP),
-          slots, res=3, axis=X_AXIS, margin=0)
+          slots, **GRID)
     plate(k, "upperRail", join(BROW, row(*D.GRILLE_EDGE[0], Z)), C["side"], "paint", thick=0.09)
     plate(k, "lowerRail", join(CHIN, row(*D.GRILLE_EDGE[-1], Z)), C["lower"], "paint",
           axis=X_AXIS, margin=0, thick=0.09)
 
 
-def distance(p):
+def lens_distance(p):
     return hypot(p[0] - HEAD[0], p[1] - HEAD[1])
 
 
@@ -98,29 +99,28 @@ def surround(k):
         if 0 < i < 5:
             plate(k, f"return{i}", [a, b, c, d], C["lower"], "paint",
                   axis=(-0.65, 0, 2.48), res=3, margin=0)
-            continue
-        plate(k, f"returnA{i}", [a, b, c], C["lower"], "paint")
-        plate(k, f"returnB{i}", [a, c, d], C["lower"], "paint")
+        else:
+            plate(k, f"returnA{i}", [a, b, c], C["lower"], "paint")
+            plate(k, f"returnB{i}", [a, c, d], C["lower"], "paint")
 
     def inside(y):
         return (-D.GRILLE_HALF, y, Z)
 
     a, b = D.CHEEK_SEAM
     upper = [inside(a[1]), inside(D.GRILLE_TOP), *outer[1:4], a]
-    grid = dict(res=3, axis=X_AXIS, margin=0)
-    plate(k, "socket", upper, lambda p: C["side"] if distance(p) >= RADIUS and p[0] < a[0] else None,
-          "paint", **grid, thick=0.08)
-    plate(k, "recess", upper, lambda p: None if distance(p) < RADIUS or p[0] < a[0] else P.LAMP_BUCKET,
-          **grid, thick=0.15)
+    plate(k, "socket", upper, lambda p: C["side"] if lens_distance(p) >= RADIUS and p[0] < a[0] else None,
+          "paint", **GRID, thick=0.08)
+    plate(k, "recess", upper, lambda p: None if lens_distance(p) < RADIUS or p[0] < a[0] else P.LAMP_BUCKET,
+          **GRID, thick=0.15)
     k.quad(inside(a[1]), a, b, inside(b[1]), lambda p: P.LAMP_BUCKET,
-           **grid, pass_="fixed", region="front.innerCheek", thick=0.1)
+           **GRID, pass_="fixed", region="front.innerCheek", thick=0.1)
     plate(k, "cheek", [a, *outer[3:6], b], C["side"], "paint", axis=(1.1, -1.3, 0),
           res=3, margin=0, thick=0.17)
     plate(k, "lowerLip", [outer[5], inside(D.GRILLE_BOTTOM), inside(b[1]), b],
-          C["lower"], "paint", **grid, thick=0.12)
+          C["lower"], "paint", **GRID, thick=0.12)
 
     # Mask the lens corners near the lens plane to prevent parallax at oblique angles.
-    plate(k, "cornerFill", face(*D.LENS_MASK), lambda p: None if distance(p) < RADIUS else P.SEAL, **grid)
+    plate(k, "cornerFill", face(*D.LENS_MASK), lambda p: None if lens_distance(p) < RADIUS else P.SEAL, **GRID)
     sleeve, mouth, crest, lip = [ring(*section) for section in D.BEZEL]
     for i in range(12):
         j = (i + 1) % 12
@@ -147,9 +147,9 @@ def scoop(k):
             plate(k, f"scoop{i}", surface, inlet)
         else:
             plate(k, f"scoop{i}", surface, lambda p: C["roll"] if abs(p[0]) > 5.95 else C["top"], "paint")
+    foot = [(x if i in (0, 4) else x - D.SCOOP_FLARE, D.hood_y(z), z)
+            for i, ((x, _, z), _) in enumerate(sections)]
     for side in (k, k.mirrored()):
-        foot = [(x if i in (0, 4) else x - D.SCOOP_FLARE, D.hood_y(z), z)
-                for i, ((x, _, z), _) in enumerate(sections)]
         for i in range(4):
             a, b = sections[i][0], sections[i+1][0]
             plate(side, f"slopeA{i}", [a, b, foot[i+1]], C["side"], "paint")
