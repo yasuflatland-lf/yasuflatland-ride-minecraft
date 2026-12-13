@@ -12,6 +12,7 @@ afterAll(() => worker.close());
 type Vector = [number, number, number];
 type Pilot = {
   sha256: string;
+  tagHash: string;
   allocation: Record<string, number>;
   areas: Record<string, number>;
   passes: Record<string, number>;
@@ -34,12 +35,12 @@ from collections import Counter
 sys.path.insert(0, "tools")
 import plate_kit
 from suv_plate_dims import WHEEL_FL_CENTRE
-from suv_plate_model import ALLOCATION, build_pilot
+from suv_plate_model import AREAS, build_car, SuvKit
 from suv_plate_palette import KHAKI, PAINT_SHADES
 
-cubes, tags = build_pilot()
+cubes, tags = build_car()
 text = json.dumps(plate_kit.to_json(cubes), sort_keys=True, separators=(",", ":"))
-wheel = [c for c, t in zip(cubes, tags) if t.area == "wheel_fl"]
+wheel = [c for c, t in zip(cubes, tags) if t.area == "wheels"]
 corners = [
     tuple(c.center[i] + sum(s * size * axis[i] / 2 for s, size, axis in zip(signs, c.size, c.basis))
           for i in range(3))
@@ -47,7 +48,9 @@ corners = [
 ]
 print(json.dumps({
     "sha256": hashlib.sha256(text.encode()).hexdigest(),
-    "allocation": ALLOCATION,
+    "allocation": {name:m.ALLOCATION for name,m in AREAS.items()},
+    "tagHash": hashlib.sha256(json.dumps([{"area": t.area, "pass": t.pass_, "region": t.region, "density": t.density}
+                                         for t in tags], sort_keys=True).encode()).hexdigest(),
     "areas": Counter(t.area for t in tags),
     "passes": Counter(t.pass_ for t in tags),
     "tagCount": len(tags),
@@ -66,26 +69,48 @@ it("matches the ported pilot", () => {
   expect(pilot.sha256).toBe(PILOT_SHA256);
 });
 
-it("keeps every pilot area within ten percent of its allocation", () => {
-  expect(Object.keys(pilot.areas).sort()).toEqual(
-    Object.keys(pilot.allocation).sort(),
-  );
-  for (const [area, count] of Object.entries(pilot.areas)) {
-    expect(count, area).toBeLessThanOrEqual(
-      (pilot.allocation[area] ?? 0) * 1.1,
-    );
-  }
+it("sets the seven area budgets in build order", () => {
+  expect(Object.keys(pilot.allocation)).toEqual([
+    "wheels",
+    "body",
+    "front",
+    "doors",
+    "interior",
+    "forms",
+    "lamps",
+  ]);
+  expect(Object.values(pilot.allocation)).toEqual([
+    400, 420, 180, 120, 250, 150, 40,
+  ]);
+});
+
+it("mirrors a tilted plate without changing its art or region", async () => {
+  await worker.run(`
+from suv_plate_model import SuvKit
+from plate_kit import mirror_x, mul
+from plate_passes import Pass
+kit = SuvKit().area("body").assembly("body_test").pass_(Pass.FIXED).region("side", 3)
+for view in (kit, kit.mirrored()):
+    view.flat([(2,0,0),(3,1,0),(3,1,4),(2,0,4)], lambda *args: (123,45,67))
+left, right = kit.cubes
+x,y,z = map(mirror_x, left.basis)
+assert right == left._replace(center=mirror_x(left.center), basis=(x,y,mul(z,-1)))
+assert kit.tags[0] == kit.tags[1] == ("body","body_test",Pass.FIXED,"side",3)
+`);
 });
 
 it("tags every cube like the prototype", () => {
+  expect(pilot.tagHash).toBe(
+    "f884fe33a2c520624aaf5a027d3a6b924c15014ceb05e6e19c279b9445ecc088",
+  );
   expect(pilot.tagCount).toBe(pilot.cubeCount);
   expect(pilot.cubeCount).toBe(166);
   expect(pilot.passes).toEqual({ fixed: 123, paint: 39, lit: 3, glass: 1 });
   expect(pilot.areas).toEqual({
-    wheel_fl: 88,
-    door_fl: 19,
-    fender_fl: 55,
-    headlight_l: 4,
+    wheels: 88,
+    doors: 19,
+    body: 55,
+    lamps: 4,
   });
 });
 

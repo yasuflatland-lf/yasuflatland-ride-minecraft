@@ -64,7 +64,6 @@ def marker_paint(p):
 
 
 def build_lamps(kit):
-    kit.area("headlight_l")
     kit.group("headlights")
     kit.pass_("lit")
     kit.flat(disc(HEAD, LENS_R + 0.05, 0), lens_paint, res=RES, region="lamp.head")

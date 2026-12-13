@@ -10,13 +10,13 @@ const run = async (script: string) =>
 sys.path.insert(0, 'tools')
 import suv_plate_export as exp
 import suv_plate_palette as P
-from suv_plate_model import Tag, build_pilot
+from suv_plate_model import Tag, build_car
 from plate_kit import Cube, Tex
 identity = ((1,0,0),(0,1,0),(0,0,1))
 def cube(group='body', color=None, tex=None, basis=identity):
     return Cube(group, (3,5,7), (2,4,6), basis, color, tex)
 def tag(pass_='fixed'):
-    return Tag('test', pass_, '', 4)
+    return Tag('test', '', pass_, '', 4)
 def bones(p):
     return {b['name']: b['cubes'] for b in p.geometry['minecraft:geometry'][0]['bones']}
 def pixels(data):
@@ -25,7 +25,7 @@ pilot = None
 def built_pilot():
     global pilot
     if pilot is None:
-        cubes, tags = build_pilot()
+        cubes, tags = build_car()
         pilot = (cubes, tags, exp.build(cubes, tags, 'geometry.yasu_ride.suv_plate_pilot'))
     return pilot
 ${script}`),
@@ -133,8 +133,12 @@ assert z < 0
 assert abs(abs(x) - 16.9) < 1e-6 and abs(y - 9.17) < 1e-6 and abs(z + 31.55) < 1e-6
 assert sign(ours['door_fl']['pivot'][0]) == sign(shipped['door_fl']['pivot'][0])
 assert ours['door_fl']['pivot'][2] == -15.5
-print(json.dumps(sorted(ours)))`),
-  ).toEqual(["body", "door_fl", "headlights", "root", "wheel_fl"]);
+for layer in (built.fixed, built.paint, built.lit, built.glass):
+    bones_by_name = {b["name"]: b for b in layer.geometry["minecraft:geometry"][0]["bones"]}
+    assert {k:b.get("parent") for k,b in bones_by_name.items()} == {k:b.get("parent") for k,b in shipped.items()}
+    assert all(set(b.get("locators", {})) <= set(bones_by_name[k].get("locators", {})) for k,b in shipped.items())
+print(json.dumps(True))`),
+  ).toBe(true);
 });
 
 it("keeps the lamp lens in the lit pass and the glass pane out of culling", async () => {
@@ -148,13 +152,13 @@ print(json.dumps([len(built.culls), all(c is not None for c in built.culls)]))`)
   ).toEqual([2, true]);
 });
 
-it("rejects a compound rotation outside the pilot bones and an unknown bone", async () => {
+it("rejects a compound rotation outside a declared assembly and an unknown bone", async () => {
   expect(
     await run(`from cube_tilt import cube_matrix
 basis = tuple(zip(*cube_matrix((15,30,0))))
-exp.build([cube('body', P.TYRE, basis=basis)], [tag()], 'geometry.yasu_ride.t')
+exp.build([cube('body', P.TYRE, basis=basis)], [tag()._replace(assembly='body_fender_fl')], 'geometry.yasu_ride.t')
 errors = []
-for group in ('root', 'wheel_fr'):
+for group in ('root', 'unknown'):
     try:
         exp.build([cube(group, P.TYRE, basis=basis)], [tag()], 'geometry.yasu_ride.t')
     except ValueError as e:
@@ -162,7 +166,7 @@ for group in ('root', 'wheel_fr'):
 print(json.dumps(errors))`),
   ).toEqual([
     "compound rotation outside a declared assembly: root",
-    "Unknown bone: wheel_fr",
+    "Unknown bone: unknown",
   ]);
 });
 
