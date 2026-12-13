@@ -107,9 +107,9 @@ CAGE_BRACE = ((-15.55, 22.35, 23.6), 1.28, 1.28)
 CAGE_DIAGONAL = ((-15.6, 25.35, 40.25), 1.15, 1.24)
 FRONT_CROSSBAR = ((-14.65, 36.36, 4.62), (14.65, 37.56, 6.18))
 REAR_CROSSBAR = ((-15.2, 36.78, 27.13), (15.2, 37.76, 28.47))
-MIRROR_ARM = ((0, 37.9, -10.8), (0, 35.2, -10.4), 0.42, 0.42)
-MIRROR_CASE = ((-2.38, 34.58, -10.65), (2.38, 35.78, -10.13))
-MIRROR_FACE = ((-2.2, 34.78, -10.05), (2.2, 34.78, -10.05),   (2.2, 35.58, -10.05), (-2.2, 35.58, -10.05))
+REAR_MIRROR_ARM = ((0, 37.9, -10.8), (0, 35.2, -10.4), 0.42, 0.42)
+REAR_MIRROR_CASE = ((-2.38, 34.58, -10.65), (2.38, 35.78, -10.13))
+REAR_MIRROR_FACE = ((-2.2, 34.78, -10.05), (2.2, 34.78, -10.05),   (2.2, 35.58, -10.05), (-2.2, 35.58, -10.05))
 
 EXHAUST_PIVOT = (9.7, 8.6, 49.8)
 
@@ -263,3 +263,32 @@ TOW_HOOK = ((-9.3, 16, -45.5), (-9.3, 17.18, -45.5), (-9.3, 17.18, -46.8), (-9.3
 
 def wing_front(x, y):
     return (-x, y, -48.6 + (x - 8) * 0.29)
+
+
+# Camera 04 side elevation, in model pixels. The front pane follows the
+# windscreen rake from the hinge. Camera 10 sets the mirror's outboard reach.
+DOOR_BELT = FRONT_DOOR[-1][1]
+DOOR_SKIN_X = -18.02  # pilot's 0.02 px offset from the cowl
+DOOR_CARD_X = glass_x(DOOR_BELT)
+DOOR_HANDLES = (2, 17.94)
+DOOR_HANDLE_Y = 24.58
+DOOR_HANDLE_HALF_LENGTH = 1.6
+DOOR_HINGE_LEAF = ((0.38, -0.72), (2.95, -0.53), (2.95, 0.53), (0.38, 0.72))
+DOOR_HINGES = ((17.48, 23.78), (17.77, 24.02))
+DOOR_PANES = (
+    ((FRONT_DOOR[0][0] + 1.312, 28.02), (FRONT_DOOR[0][0] + 6.64, 36.9), (3.39, 36.96), (3.57, 28.02)),
+    ((7.42, 28.01), (7.05, 37.04), (20.73, 37.31), (21.45, 28.01)),
+)
+DOOR_DIVIDER = ((17.13, 28.19), (17.13, 37.24), (17.35, 37.24), (17.35, 28.19))
+MIRROR_ARM = ((-19.2, 26.81, -14.9), (-16.96, 27.7, -13.6))
+MIRROR_CASE = ((-21.78, 27.7, -14.8), (-18.26, 30.5, -12.72))
+MIRROR_FACE_Z = -12.68
+MIRROR_FACE = ((-21.6, 27.9), (-18.45, 27.9), (-18.45, 30.3), (-21.6, 30.3))
+
+
+def door_hinge_bounds(a, y):
+    return (-18.55, y - 0.9, a), (-18.05, y + 0.9, a + 0.48)
+
+
+def door_handle_bounds(z):
+    return (-18.42, 24.36, z - DOOR_HANDLE_HALF_LENGTH), (-18, 24.8, z + DOOR_HANDLE_HALF_LENGTH)

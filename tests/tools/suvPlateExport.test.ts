@@ -146,7 +146,7 @@ it("keeps the lamp lens in the lit pass and the glass pane out of culling", asyn
     await run(`cubes, tags, built = built_pilot()
 assert sum(len(c) for c in bones(built.lit).values()) == sum(t.pass_ == 'lit' for t in tags)
 assert [b for b, c in bones(built.lit).items() if c] == ['headlights', 'glow_fl', 'glow_fr', 'glow_rl', 'glow_rr']
-assert [b for b, c in bones(built.glass).items() if c] == ['body', 'door_fl']
+assert [b for b, c in bones(built.glass).items() if c] == ['body', 'door_fl', 'door_fr', 'door_rl', 'door_rr']
 assert all(len(c['uv']) == 2 for group in bones(built.glass).values() for c in group)
 print(json.dumps([len(built.culls), all(c is not None for c in built.culls)]))`),
   ).toEqual([2, true]);

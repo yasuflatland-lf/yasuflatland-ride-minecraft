@@ -1,8 +1,10 @@
 from suv_plate_door import build_door
 
 ALLOCATION = 120
-ASSEMBLIES = {"doors_door_fl": 9}
+ASSEMBLIES = {"doors_fl": 15, "doors_rl": 18, "doors_fr": 21, "doors_rr": 21}
 
 
 def build(kit) -> None:
-    build_door(kit.assembly("doors_door_fl"))
+    for side, suffix in ((kit, "l"), (kit.mirrored(), "r")):
+        build_door(side, "f" + suffix)
+        build_door(side, "r" + suffix)
