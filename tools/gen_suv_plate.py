@@ -25,8 +25,7 @@ for render_pass in (built.fixed, built.paint, built.lit, built.glass):
     identifier = render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
     outputs.json(MODELS / f"{identifier.removeprefix('geometry.yasu_ride.')}.geo.json", render_pass.geometry)
 export.write_textures(outputs, TEXTURES, "suv", built, GLOSS_ROUGHNESS)
-cull_textures = (("suv",),
-                 ("suv_paint", "suv_khaki"))
+cull_textures = (("suv",), ("suv_paint", "suv_khaki"))
 for render_pass, names, result in zip((built.fixed, built.paint), cull_textures, built.culls, strict=True):
     identifier = render_pass.geometry["minecraft:geometry"][0]["description"]["identifier"]
     face_cull.write_record(outputs, identifier, (f"{TEXTURE_FOLDER}/{name}" for name in names),
