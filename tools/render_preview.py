@@ -1492,8 +1492,8 @@ def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
     ground_geo = {**geo, "bones": [b for b in geo["bones"]
                                    if not b["name"].startswith("glow_") and b["name"] != "wheel_rear_stem"]}
     # Only the texels the lit texture marks glow, so the lens stays round and the rim stays chrome.
-    lit_model = load_pass_model(rp, (PassLayer(SCOOTER_LIT_GEOMETRY, SCOOTER_LIT_TEXTURE, "lit"),), dye=None)
-    lit_pass, = lit_model.layers
+    (lit_pass,) = load_pass_model(
+        rp, (PassLayer(SCOOTER_LIT_GEOMETRY, SCOOTER_LIT_TEXTURE, "lit"),), dye=None).layers
     texture = combine_textures(texture, project_lit_texture(geo, lit_pass.geometry, lit_pass.texture))
     flight_name = "scooter-flying-headlights.png"
     close = {n: p for n, p in SCOOTER_POSES.items() if "frame_bones" in p or "frame_box" in p}
