@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
-const PILOT_SHA256 =
+const FROZEN_V3_SHA256 =
   "d18481b468c6a2efa427efefdf8a8b0c9bbd1b7ce02426cfbb429593140c9aa8";
 const TOLERANCE_PX = 0.01;
 const VISIBLE_TYRE_X = -18.6;
@@ -66,7 +66,7 @@ print(json.dumps({
 });
 
 it("preserves the frozen v3 cube hash", () => {
-  expect(skeleton.sha256).toBe(PILOT_SHA256);
+  expect(skeleton.sha256).toBe(FROZEN_V3_SHA256);
 });
 
 it("sets the seven area budgets in build order", () => {
