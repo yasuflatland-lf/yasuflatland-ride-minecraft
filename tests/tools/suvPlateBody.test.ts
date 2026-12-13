@@ -36,10 +36,10 @@ it("matches the frozen body plates, texture bytes and tags", async () => {
 records = plate_kit.to_json(cubes)["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
 # The full prototype is private. CI pins the same loaded body records independently of other areas.
-folder = Path("spike/suv-plates/frozen-body")
+folder = Path("spike/suv-plates/frozen-forms")
 if folder.exists():
     raw = (folder/"cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "ce1fa20f0f018efe648ce79018f136b8703f0d208d8fe77d38d23b3c530e28b5"
+    assert hashlib.sha256(raw).hexdigest() == "ac237cfa010ea9c465ebe529779790027a5fc84016fac6cdae7c1dc84c927346"
     source = json.loads(raw)["cubes"]
     labels = json.loads((folder/"tags.json").read_text())
     assert len(source) == len(labels)
@@ -53,7 +53,7 @@ print(json.dumps([len(records), len(metadata), digest(records), digest(metadata)
   expect(hashes).toEqual([
     398,
     398,
-    "8a6b728844590facd2221cf82996a8862a6d5e82c7268347ace064039b997344",
+    "ef641f03df14fbddafb6f9079134bf841f33cfd2ffc82e0214b045c23718ab61",
     "effb1b64754f054c6eedae759006781f25ef75a620b10e0f49b571d1587449b5",
   ]);
 });

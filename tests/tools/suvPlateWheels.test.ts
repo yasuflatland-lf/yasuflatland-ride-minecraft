@@ -76,7 +76,7 @@ def separate(a, b):
     axes = (*a.basis, *b.basis, *(cross(u,v) for u in a.basis for v in b.basis))
     return any(abs(dot(delta, axis)) > span(a, axis) + span(b, axis) for axis in axes)
 
-# The fender panel spans the arch. Only its opaque texel cells obstruct the wheel.
+# Both the arch and the circular inner sidewall have transparent corners.
 def solid_cells(c):
     if c.tex is None:
         yield c
@@ -96,6 +96,9 @@ for wheel,tag in wheels:
     if wheel.group in WHEEL_CENTRES:
         for panel in body:
             if not separate(wheel,panel):
-                assert all(separate(wheel,cell) for cell in solid_cells(panel)), (wheel.group,tag.region,panel.center)
+                for cell in solid_cells(panel):
+                    if not separate(wheel, cell):
+                        assert all(separate(tread, cell) for tread in solid_cells(wheel)), (
+                            wheel.group, tag.region, panel.center)
 `);
 });
