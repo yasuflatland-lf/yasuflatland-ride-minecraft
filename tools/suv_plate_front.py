@@ -9,13 +9,13 @@ from suv_plate_shape import dir24
 
 ALLOCATION = 180
 ASSEMBLIES = {
-    "front_grille": 88,
+    "front_grille": 82,
     "front_scoop": 16,
     "front_bumper": 15,
     "front_skid": 0,
     "front_winch": 0,
     "front_fog": 10,
-    "front_tow": 4,
+    "front_tow": 2,
 }
 C = P.PAINT
 HEAD, RADIUS = D.HEADLIGHT_OPENING
