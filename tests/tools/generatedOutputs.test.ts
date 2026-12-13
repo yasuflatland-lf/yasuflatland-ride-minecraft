@@ -160,7 +160,9 @@ action = Path('.github/actions/generated-files/action.yml').read_text()
 cache = action.split('    - id: cache\\n', 1)[1].split('\\n    - ', 1)[0]
 key = re.search(r'^        key: (.+)$', cache, re.M).group(1)
 paths = cache.split('        path: |\\n', 1)[1]
-assert 'steps.paths.outputs.layouts' in key
+assert '\${{ steps.paths.outputs.layouts }}' in key
+assert any(line.startswith('      uses: actions/cache@') for line in cache.splitlines())
+assert not any(line.lstrip().startswith('restore-keys:') for line in cache.splitlines())
 assert '          .cache/atlas-pack' in paths.splitlines()
 `);
 });
