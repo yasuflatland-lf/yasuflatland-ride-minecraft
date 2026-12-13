@@ -199,11 +199,13 @@ print(json.dumps(only))`),
 });
 
 it("stays within the pilot share of the texture budget", async () => {
-  const [decoded, sizes] = await run(`cubes, tags, built = built_pilot()
+  const [decoded, glass] = await run(`cubes, tags, built = built_pilot()
 total = (len(built.fixed.pixels) * 2 + len(built.paint_pixels) + len(built.khaki_pixels)
          + len(built.lit.pixels) * 2)
-print(json.dumps([total, {n: getattr(built, n).layout.size for n in ('fixed','paint','lit','glass')}]))`);
+print(json.dumps([total, [len(built.glass.pixels), *built.glass.layout.size]]))`);
   // 4 MiB for the whole car, shared by cube count: the pilot holds 200 of 1,600 cubes.
   expect(decoded).toBeLessThanOrEqual((4 * 1024 ** 2 * 200) / 1600);
-  expect(sizes.glass).toBeDefined();
+  // The blended glass atlas is a separate texture, so its bytes are not part of the sum above.
+  const [bytes, width, height] = glass;
+  expect(bytes).toBe(4 * width * height);
 });

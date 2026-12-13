@@ -1,6 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startPythonWorker } from "../support/pythonWorker";
 
 const RP = "packs/yasu_ride_test_rp";
 const BP = "packs/yasu_ride_test_bp";
@@ -45,20 +45,17 @@ const SUV_PAINTS: string[] = read(
   texture === "Texture.default" ? "khaki" : texture.replace(/^Texture\./, ""),
 );
 
-const DYE_INDEX: Record<string, number> = JSON.parse(
-  execFileSync(
-    "python3",
-    [
-      "-I",
-      "-c",
-      `import json, sys
+const worker = startPythonWorker();
+afterAll(() => worker.close());
+let DYE_INDEX: Record<string, number> = {};
+beforeAll(async () => {
+  DYE_INDEX = JSON.parse(
+    await worker.run(`import json, sys
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
-print(json.dumps({d.name: d.index for d in load_tool('dye_palette').DYES}))`,
-    ],
-    { encoding: "utf8" },
-  ),
-);
+print(json.dumps({d.name: d.index for d in load_tool('dye_palette').DYES}))`),
+  );
+});
 
 const textureSet = (path: string) =>
   read(`${RP}/${path}.texture_set.json`)["minecraft:texture_set"];
@@ -138,6 +135,9 @@ describe("SUV plate pilot probes", () => {
     for (const shared of ["fixed", "lit", "glass"]) {
       expect(matte.textures[shared], shared).toBe(gloss.textures[shared]);
     }
+    for (const coat of ["paint", "khaki"]) {
+      expect(matte.textures[coat], coat).not.toBe(gloss.textures[coat]);
+    }
     for (const [client, roughness] of [
       [gloss, 16],
       [matte, 90],
@@ -145,7 +145,6 @@ describe("SUV plate pilot probes", () => {
       for (const coat of ["paint", "khaki"]) {
         const path = client.textures[coat];
         expect(path, `${client.identifier} ${coat}`).toBeDefined();
-        expect(matte.textures[coat]).not.toBe(gloss.textures[coat]);
         expect(
           textureSet(path as string).metalness_emissive_roughness,
           `${client.identifier} ${coat}`,
