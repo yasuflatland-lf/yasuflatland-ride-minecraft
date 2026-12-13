@@ -11,7 +11,7 @@
 
 The plate SUV uses a 63.1 px wheelbase, a nominal 39.4 px body width and a sloping hardtop. The fenders, door mirrors, tyre shoulders and form assemblies extend beyond the nominal body. Scaling the old box by the wheelbase ratio would widen it past the three-block placement clearance. Measuring only the shell would miss the rear submarine shaft.
 
-The existing pack still uses the earlier body. Issue #2751 stages the measurements separately so the entity, profile, tent and model can switch together in #2752.
+Issue #2751 measured the staged assembly. The completed front in #2752 extends the forward probe from 2.76 to 3.17 blocks.
 
 ## Decision
 
@@ -23,16 +23,16 @@ Round each enclosing distance up to hundredths. Measure forward reach on the she
 
 Use the central `body.roof` plate for rack support. Project its centre plane onto the ground. Align the platform's right edge with the plate's right edge and centre it fore and aft. The two level bars retain their original offsets. Set the mount at the crown centre plane under the front feet, 12 px forward of the midpoint. The rear feet overlap the rising roof by about 0.49 px more than the front feet. Using midpoint height would leave the front pair floating. Offset the entrance from the anchor by the ladder pivot and its 7.3 px outward reach.
 
-These values compare the shipped SUV with the assembled probe at this stage. Distances are in blocks except where marked. Displayed decimals are rounded.
+These values compare the previous SUV with the shipped plate model. Distances are in blocks except where marked. Displayed decimals are rounded.
 
-| Value                        |                     Shipped |                   Plate |
+| Value                        |                    Previous |                   Plate |
 | ---------------------------- | --------------------------: | ----------------------: |
 | Collision width              |                        2.68 |                    2.74 |
 | Collision height / carHeight |                        2.36 |                    2.41 |
 | hitboxFront                  |                        1.34 |                    1.37 |
 | stepLaneOffset               |                         0.8 |                     0.8 |
 | gearProbeOffset              |                 1.191111111 |             1.217777778 |
-| bodyFront                    |                        2.68 |                    2.76 |
+| bodyFront                    |                        2.68 |                    3.17 |
 | bodyHalfWidth                |                        1.43 |                    1.38 |
 | footprint                    |                        3.18 |                    3.81 |
 | floatDraft                   |                        1.77 |                  1.8075 |
@@ -59,4 +59,4 @@ These values compare the shipped SUV with the assembled probe at this stage. Dis
 
 The box still fits three cells along each axis. The larger footprint reserves more horizontal space around the SUV. The platform overhang keeps the ladder clear of the tyres without resizing the tent. The level mount depends on the slope staying within the foot height.
 
-Run `tests/tools/suvPlateEnvelope.test.ts` against the assembled model and mounted tent. Remeasure before switching the pack because the front, doors and lamps can change the extrema as their full assemblies replace the pilot geometry. Revisit the mount if the roof slope or rack changes.
+Run `tests/tools/suvPlateEnvelope.test.ts` against the assembled model and mounted tent. Remeasure after changes to any of the seven areas. Revisit the mount if the roof slope or rack changes.
