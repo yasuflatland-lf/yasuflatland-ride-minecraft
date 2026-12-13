@@ -29,7 +29,7 @@
 - Rule: The single-stack `yasu_ride:booster` is available in the Creative Items category alongside the headlight switch. It has no recipe. While riding, the driver can use the item or press the ridden vehicle to toggle [flight boost](flight-and-submarine.md#flight-boost). Block presses keep their normal behavior. A successful toggle plays the headlight switch click and shows the new state in the third-person camera. A sports boat driver sees the unavailable message in any camera.
 - Agreement: Accepted
 - Basis: [0260](../adr/0260-toggle-flight-boost-with-a-booster.md) Decision.
-- Implementation: `packs/yasu_ride_bp/items/yasu_ride/booster.item.json`, `tools/suv_export.py`, `packs/yasu_ride_rp/texts/`, and `src/infrastructure/vehicle/bedrock/handlers/boosterSwitch.ts`.
+- Implementation: `packs/yasu_ride_bp/items/yasu_ride/booster.item.json`, `tools/vehicle_item_icons.py`, `packs/yasu_ride_rp/texts/`, and `src/infrastructure/vehicle/bedrock/handlers/boosterSwitch.ts`.
 - Verification: `tests/packs/booster.test.ts` checks the item and locale entries. `tests/infrastructure/vehicle/bedrock/subscriptions.test.ts` checks event claims and click playback. `tests/application/vehicle/switchBoost.test.ts` checks action-bar messages.
 
 ### Crafted vehicle items

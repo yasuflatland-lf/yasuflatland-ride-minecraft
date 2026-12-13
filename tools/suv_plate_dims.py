@@ -107,9 +107,9 @@ CAGE_BRACE = ((-15.55, 22.35, 23.6), 1.28, 1.28)
 CAGE_DIAGONAL = ((-15.6, 25.35, 40.25), 1.15, 1.24)
 FRONT_CROSSBAR = ((-14.65, 36.36, 4.62), (14.65, 37.56, 6.18))
 REAR_CROSSBAR = ((-15.2, 36.78, 27.13), (15.2, 37.76, 28.47))
-MIRROR_ARM = ((0, 37.9, -10.8), (0, 35.2, -10.4), 0.42, 0.42)
-MIRROR_CASE = ((-2.38, 34.58, -10.65), (2.38, 35.78, -10.13))
-MIRROR_FACE = ((-2.2, 34.78, -10.05), (2.2, 34.78, -10.05),   (2.2, 35.58, -10.05), (-2.2, 35.58, -10.05))
+REAR_MIRROR_ARM = ((0, 37.9, -10.8), (0, 35.2, -10.4), 0.42, 0.42)
+REAR_MIRROR_CASE = ((-2.38, 34.58, -10.65), (2.38, 35.78, -10.13))
+REAR_MIRROR_FACE = ((-2.2, 34.78, -10.05), (2.2, 34.78, -10.05),   (2.2, 35.58, -10.05), (-2.2, 35.58, -10.05))
 
 EXHAUST_PIVOT = (9.7, 8.6, 49.8)
 
@@ -218,3 +218,99 @@ SIDE_SEALS = {
 SCREEN_INSET = 0.34
 SCREEN_SEAL = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
 HATCH = ((-14.5, 27.65, 42.8), (14.5, 27.65, 42.8), (14.5, 37.85, 42.8), (-14.5, 37.85, 42.8))
+
+# Camera 02, in model pixels. The grille spans 15.48 between the two lens openings.
+GRILLE_Z = -43.48
+GRILLE_HALF = 7.74
+GRILLE_BOTTOM = 17
+GRILLE_TOP = 24.04
+GRILLE_MESH_Z = -42.65
+GRILLE_BROW = (13.3, 24.45, GRILLE_Z)
+GRILLE_CHIN = (11.8, 16.65, GRILLE_Z)
+GRILLE_FOOT = (11.8, 16.3, -42.3)
+GRILLE_EDGE = ((13.2, GRILLE_TOP), (13.35, 23.5), (13, 19), (12.45, 17.45), (12, GRILLE_BOTTOM))
+GRILLE_RETURN = ((13.85, GRILLE_TOP), (14, 23.5), (13.65, 19), (13.1, 17.45), (12.65, GRILLE_BOTTOM))
+GRILLE_BACK_Z = -41
+CHEEK_SEAM = ((-11, 19, GRILLE_Z), (-9.9, 17.7, GRILLE_Z))
+# Camera 06 shows the sleeve behind the chrome crest. Radii are facet apothems.
+BEZEL = ((HEADLIGHT_OPENING[1] + 0.065, -42.8), (HEADLIGHT_OPENING[1] + 0.065, GRILLE_Z - 0.1),
+         (2.4, GRILLE_Z - 0.26), (2.48, GRILLE_Z - 0.04))
+LENS_MASK = (HEADLIGHT_OPENING[0][2] - 0.14, -12.75, -7.35, 19, 24.4)
+
+# Cameras 05 and 11, half-width, height and depth along the bonnet.
+SCOOP = ((6.4, hood_y(-41.4), -41.4), (6.4, 25.62, -39.6), (6.4, 26.65, -39.15),
+         (6.8, 26.85, -33), (6.9, hood_y(-24), -24))
+SCOOP_FLARE = 1.25
+EXTRACTOR = tuple((x, hood_y(z) + 0.14, z) for x, z in ((-11, -32), (-9, -32), (-9, -27), (-11, -27)))
+
+# Low camera 00 and front view 02. The wing tips follow the frozen span at 03 and 12.
+BUMPER = ((7.9, 15.9, -43), (7.9, 15.9, -48), (8, 15.5, -48.8),
+          (8, 12, -48.8), (8, 11.7, -47.65), (7.9, 11.7, -43))
+SKID = ((11, 11.95, -47.7), (10.6, 10.9, -47.4), (8.8, 9.6, -46.2), (8, 9.2, -40))
+WINCH_BASE = ((-5, 15.96, -46.8), (5, 17.1, -44.7))
+WINCH_CASE = ((-1.9, 15.98, -47.35), (1.9, 17.86, -45))
+WINCH_CONTROL = (-47.44, -1.8, 1.8, 16.1, 17.75)
+FAIRLEAD_BASE = ((-4.25, 13.05, -49.38), (4.25, 14.95, -48.77))
+FAIRLEAD = (-49.47, -4.25, 4.25, 13.05, 14.95)
+WINCH_BAR = ((-1, 14, -49.6), (1.7, 14, -49.6), 0.25, 0.25)
+WING = ((7.9, 16.3), (18.6, 16.3), (19.1, 15.7), (18.6, 13.7), (16.3, 12), (7.9, 12))
+WING_BACK_Z = -43.2
+FOG_POD = ((-7.8, 15.52, -49.6), (-13.7, 15.52, -48.84),
+           (-13.7, 12.88, -48.84), (-7.8, 12.88, -49.6))
+FOG_CENTRE = (-12.225, 14.365)
+TOW_HOOK = ((-9.3, 16, -45.5), (-9.3, 17.18, -45.5), (-9.3, 17.18, -46.8), (-9.3, 16.73, -47.2))
+
+
+def wing_front(x, y):
+    return (-x, y, -48.6 + (x - 8) * 0.29)
+
+
+# Camera 04 side elevation, in model pixels. The front pane follows the
+# windscreen rake from the hinge. Camera 10 sets the mirror's outboard reach.
+DOOR_BELT = FRONT_DOOR[-1][1]
+DOOR_SKIN_X = -18.02  # pilot's 0.02 px offset from the cowl
+DOOR_CARD_X = glass_x(DOOR_BELT)
+DOOR_HANDLES = (2, 17.94)
+DOOR_HANDLE_Y = 24.58
+DOOR_HANDLE_HALF_LENGTH = 1.6
+DOOR_HINGE_LEAF = ((0.38, -0.72), (2.95, -0.53), (2.95, 0.53), (0.38, 0.72))
+DOOR_HINGES = ((17.48, 23.78), (17.77, 24.02))
+DOOR_PANES = (
+    ((FRONT_DOOR[0][0] + 1.312, 28.02), (FRONT_DOOR[0][0] + 6.64, 36.9), (3.39, 36.96), (3.57, 28.02)),
+    ((7.42, 28.01), (7.05, 37.04), (20.73, 37.31), (21.45, 28.01)),
+)
+DOOR_DIVIDER = ((17.13, 28.19), (17.13, 37.24), (17.35, 37.24), (17.35, 28.19))
+MIRROR_ARM = ((-19.2, 26.81, -14.9), (-16.96, 27.7, -13.6))
+MIRROR_CASE = ((-21.78, 27.7, -14.8), (-18.26, 30.5, -12.72))
+MIRROR_FACE_Z = -12.68
+MIRROR_FACE = ((-21.6, 27.9), (-18.45, 27.9), (-18.45, 30.3), (-21.6, 30.3))
+
+
+def door_hinge_bounds(a, y):
+    return (-18.55, y - 0.9, a), (-18.05, y + 0.9, a + 0.48)
+
+
+def door_handle_bounds(z):
+    return (-18.42, 24.36, z - DOOR_HANDLE_HALF_LENGTH), (-18, 24.8, z + DOOR_HANDLE_HALF_LENGTH)
+
+# Camera 02 resolves the frozen projector as five chords under the chrome bezel.
+BEAM_ROWS = (-1.95, -1.5, -0.8, 0.8, 1.5, 1.95)
+BEAM_WIDTHS = (1.25, 1.72, 1.95, 1.72, 1.25)
+LAMP_OFFSET = 0.06  # half a plate separates the fixed masks from the lit faces
+# Camera 02 puts the bar 0.85 below the projector. Camera 06 shows its amber return.
+BAR_Y = 20.85
+BAR_HALF_HEIGHT = 0.75
+BAR_INNER = -14.75
+BAR_AMBER = -19.2
+MARKER_DEPTH = 1.35
+
+# Camera 09 and frozen tail pod sections, from the socket out to the red lens.
+TAIL_BACK = (-16.1, -10.9, 20.83, 25.3, TAIL_LIGHT_OPENING[2])
+TAIL_RIM = (-16.67, -11.57, 20.83, 25.3, 44.59)
+TAIL_LENS = (-16.43, -11.74, 20.97, 25.15, 45.29)
+TAIL_CENTRE = (-14.085, 23.06)
+# Camera 13 shows the rubber pad across the outer return.
+TAIL_PAD = (
+    (-16.71, 21.83, 44.59), (-16.48, 21.83, 45.26),
+    (-16.48, 24.29, 45.26), (-16.71, 24.29, 44.59),
+)
