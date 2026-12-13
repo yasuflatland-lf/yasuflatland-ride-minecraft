@@ -46,6 +46,12 @@ assert ASSEMBLIES == dict(wheels_fl=76, wheels_fr=64, wheels_rl=76, wheels_rr=64
 assert Counter(t.assembly for c,t in wheels if c.group == "body") == dict(wheels_axles=25, wheels_suspension=28)
 fixed = export.build(cubes,tags,"geometry.test",complete=True).fixed
 uv = {b["name"]: [c["uv"] for c in b["cubes"]] for b in fixed.geometry["minecraft:geometry"][0]["bones"]}
+def corners(c):
+    for signs in itertools.product((-1,1),repeat=3):
+        p = c.center
+        for sign,size,axis in zip(signs,c.size,c.basis):
+            p = add(p,mul(axis,sign*size/2))
+        yield p
 for bone, (x,y,z) in WHEEL_CENTRES.items():
     plates = [(c,t) for c,t in wheels if c.group == bone]
     assert len(plates) == len(uv[bone]) == 88
@@ -54,12 +60,6 @@ for bone, (x,y,z) in WHEEL_CENTRES.items():
     tread = [c for c,t in plates if t.region == "wheel.tread"]
     assert len(tread) == 24
     assert all(math.isclose(c.center[0], math.copysign(18.6,x)) for c in tread)
-    def corners(c):
-        for signs in itertools.product((-1,1),repeat=3):
-            p = c.center
-            for sign,size,axis in zip(signs,c.size,c.basis):
-                p = add(p,mul(axis,sign*size/2))
-            yield p
     radius = max(math.hypot(h-y,d-z) for c in tread for _,h,d in corners(c))
     assert abs(radius - TYRE_R) < 0.1, (bone,radius)
 `);

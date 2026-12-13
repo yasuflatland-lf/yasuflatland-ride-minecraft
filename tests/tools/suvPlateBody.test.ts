@@ -5,18 +5,16 @@ const worker = startPythonWorker();
 afterAll(() => worker.close());
 
 const body = `
-import hashlib, itertools, json, sys
+import hashlib, itertools, json, math, sys
 from pathlib import Path
 sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_body as body
+from plate_kit import add, mul, in_poly, seg_dist
 from suv_plate_model import SuvKit
 kit = SuvKit().area("body")
 body.build(kit)
 cubes, tags = kit.cubes, kit.tags
-
-from plate_kit import add, mul, in_poly, seg_dist
-import math
 
 def visible_centres(c):
     w, h, rgba = c.tex
@@ -142,15 +140,16 @@ from suv_plate_dims import CABIN_FLOOR_Y, CUSHION_Y, SEAT_PIVOTS, roof
 by_region = {t.region:c for t,c in zip(tags,cubes)}
 floor = by_region["body.floor"]
 assert floor.center[1] == CABIN_FLOOR_Y == 14.94
+underside = 0.58
 lining = by_region["body.lining"]
-assert abs(roof(lining.center[2]) - lining.center[1] + lining.size[2]/2 - 0.58) < 0.001
-for _,_,z in SEAT_PIVOTS.values():
-    assert CABIN_FLOOR_Y < CUSHION_Y < roof(z) - 0.58
+assert abs(roof(lining.center[2]) - lining.center[1] + lining.size[2]/2 - underside) < 0.001
+for x,y,z in SEAT_PIVOTS.values():
+    assert CABIN_FLOOR_Y < y < roof(z) - underside
 for c,t in zip(cubes,tags):
     if c.tex:
         for x,y,z in visible_centres(c):
             if abs(x) < 10 and -9 < z < 20:
-                assert y <= CABIN_FLOOR_Y + 0.001 or y >= roof(z) - 0.58, t.region
+                assert y <= CABIN_FLOOR_Y + 0.001 or y >= roof(z) - underside, t.region
 `,
   );
 });

@@ -121,14 +121,15 @@ def roof(z):
     return 38.4 + ((z + 10.8) * 1.1) / 53.5
 
 
-# Frozen side elevations (z, y). Photo 04 places the quarter skin just beyond
-# the rear door's diagonal, leaving the same narrow reveal as the front jamb.
 # Intersection of the windscreen rake with the lower edge of the rail.
 FRONT_TOP_Y = (roof(-15.5) - ROOF_RAIL_DROP - 26.8 * 0.6 * 1.1 / 53.5) / (1 - 0.6 * 1.1 / 53.5)
+# Frozen side elevations (z, y).
 FRONT_DOOR = ((-15.5, 14.05), (4.9, 14.05), (4.9, roof(4.9) - ROOF_RAIL_DROP),
               (-15.5 + 0.6 * (FRONT_TOP_Y - 26.8), FRONT_TOP_Y), (-15.5, 26.8))
 REAR_DOOR = ((5.2, 14.19), (16.55, 14.19), (22.8, 23.65), (22.8, 38.1), (5.2, roof(5.2) - ROOF_RAIL_DROP))
 DOOR_OUTLINES = {"door_fl": FRONT_DOOR, "door_fr": FRONT_DOOR, "door_rl": REAR_DOOR, "door_rr": REAR_DOOR}
+# Photo 04 places the quarter skin just beyond the rear door's diagonal,
+# leaving the same narrow reveal as the front jamb.
 QUARTER_CUT = ((16.6, 14.05), (22.91, 23.65), (22.91, 26.8))
 CABIN_FLOOR_Y = 14.94  # frozen floor centre plane
 ROOF_LINING_DROP = 0.52  # frozen underside 0.58 below the crown including half a plate
@@ -177,8 +178,6 @@ def hundredths(value):
 # corners) and the prototype's half-pixel clearance in the folded pose.
 FORM_SPAN = hundredths(21.04 + 10.85 + 0.51)
 FOLD_OUT = hundredths(FORM_SPAN - TRACK)
-# The frozen outer shoulder reaches 5.13 beyond the pivot. Leave 0.36
-# above the 0.12 thick light at ground level in the underside view.
 DISC_RADIUS = 5
 DISC_Y = 0
 HOVER_Y = -0.38
@@ -186,6 +185,8 @@ TYRE_CENTRE_X = -18.6
 TYRE_HALF_WIDTH = 3.3
 SPOKE_OFFSET = 2.15
 OUTBOARD = abs(TYRE_CENTRE_X) - TRACK
+# The frozen outer shoulder reaches 5.13 beyond the pivot. Leave 0.36
+# above the 0.12 thick light at ground level in the underside view.
 SHOULDER_OFFSET = hundredths(OUTBOARD + TYRE_HALF_WIDTH + 0.13)
 FOLDED_Y = hundredths(DISC_Y + 0.06 + 0.36 + SHOULDER_OFFSET)
 FOLD_DROP = hundredths(TYRE_R - FOLDED_Y)

@@ -79,7 +79,7 @@ const anims = JSON.parse(
 ).animations;
 
 // How far the hover animation moves each folded wheel out (ADR 0218). The
-// translations are generated from suv_dims.py by sync_animation, so the glow
+// translations are generated from suv_dims.py by suv_plate_anim.py, so the glow
 // and arms must follow the generated animation.
 const FOLD_OUT = Math.abs(
   anims["animation.yasu_ride.suv.wheels_folded"].bones.wheel_fl.position[0],
