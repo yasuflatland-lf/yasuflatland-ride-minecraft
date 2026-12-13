@@ -165,3 +165,8 @@ def hash2(i, j):
     b = (a * a + 12345) % HASH_M
     c = (b * 31337 + a) % HASH_M
     return (c % 1000) / 1000
+
+
+# Offset between plates that would otherwise share a plane where their bleed margins overlap: the
+# coplanar-faces rule (ADR 0255) needs at least 0.01 px.
+COPLANAR_STEP = 0.02

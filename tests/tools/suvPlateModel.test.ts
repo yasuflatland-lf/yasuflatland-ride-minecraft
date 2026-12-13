@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const PILOT_SHA256 =
-  "561c4cc6ef70f4ce1e93506e1cce78a9fbe50a7ed0b621a817cb305931235cf3";
+  "d18481b468c6a2efa427efefdf8a8b0c9bbd1b7ce02426cfbb429593140c9aa8";
 const TOLERANCE_PX = 0.01;
 const VISIBLE_TYRE_X = -18.6;
 
@@ -79,12 +79,12 @@ it("keeps every pilot area within ten percent of its allocation", () => {
 
 it("tags every cube like the prototype", () => {
   expect(pilot.tagCount).toBe(pilot.cubeCount);
-  expect(pilot.cubeCount).toBe(164);
-  expect(pilot.passes).toEqual({ fixed: 123, paint: 37, lit: 3, glass: 1 });
+  expect(pilot.cubeCount).toBe(166);
+  expect(pilot.passes).toEqual({ fixed: 123, paint: 39, lit: 3, glass: 1 });
   expect(pilot.areas).toEqual({
     wheel_fl: 88,
     door_fl: 19,
-    fender_fl: 53,
+    fender_fl: 55,
     headlight_l: 4,
   });
 });

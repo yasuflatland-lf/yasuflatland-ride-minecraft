@@ -14,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import suv_plate_palette as P
 from plate_kit import lerp, seg_dist
-from suv_plate_shape import curve_normals, curve_y, mix, monotone_curve, nearest_index, plane_error
+from suv_plate_shape import COPLANAR_STEP, curve_normals, curve_y, mix, monotone_curve, nearest_index, plane_error
 
 S = -1
 RES = 3  # close-range density (front fenders and arches)
@@ -55,18 +55,61 @@ def hood_wall(z):
     return 13.85 + ((15.3 - 13.85) * (z + 43.39)) / (-22.3 + 43.39)
 
 
-# Deck height (|x| <= BODY_AX): low at the nose, flat over the wheel, rising to the shut line at the cowl
-# (photos 04_side_left, 06_front_3q_left_b, 21_fender_top: the frozen deck dropped with the flare here).
+# Deck height (the fender top, |x| <= BODY_AX): low at the nose and flat over the wheel and behind it (photos
+# 04_side_left, 06_front_3q_left_b, 21_fender_top: the frozen deck dropped with the flare here).
 DECK = (
     (-43.35, 23.0),
     (-36.65, 23.9),
     (-28.85, 23.9),
-    (COWL_Z, SHUT_Y),
 )
 
 
 def deck_y(z):
     return lerp(DECK, z)
+
+
+# Engine bay shoulder (owner fix 2026-12-13, photos 05 and 19, wireframes 15/16/19): the body's outer edge
+# beside the hood follows the hood's trapezoid seen from above, straight from the hood's front corner out to
+# the A-pillar base, near hood height. Below it a body flank leans out and down to the fender top, which it
+# meets along the fender attach line; behind the fender the flank comes down on to the body side, and that
+# line is the top of the body side. Flank plane: x = shoulder(z) + FLANK_LEAN * (shoulder_y(z) - y).
+SHOULDER_FRONT = (-43.39, 13.85, 25.0)  # z, |x|, y: the hood's front corner
+SHOULDER_REAR = (-16.0, 17.8, 27.0)  # the A-pillar base, at the cowl top
+FLANK_LEAN = 0.6  # px out per px down
+
+
+def along(z):
+    return (z - SHOULDER_FRONT[0]) / (SHOULDER_REAR[0] - SHOULDER_FRONT[0])
+
+
+def shoulder_ax(z):
+    return mix(SHOULDER_FRONT[1], SHOULDER_REAR[1], along(z))
+
+
+def shoulder_y(z):
+    return mix(SHOULDER_FRONT[2], SHOULDER_REAR[2], along(z))
+
+
+def flank_ax(z, y):
+    return shoulder_ax(z) + FLANK_LEAN * (shoulder_y(z) - y)
+
+
+def _flank_on_side_z():
+    """Where the flank's foot on the flat rear deck reaches the body side plane (both sides are linear in z)."""
+    y = DECK[-1][1]
+    f0 = flank_ax(SHOULDER_FRONT[0], y)
+    f1 = flank_ax(SHOULDER_REAR[0], y)
+    return SHOULDER_FRONT[0] + ((BODY_AX - f0) * (SHOULDER_REAR[0] - SHOULDER_FRONT[0])) / (f1 - f0)
+
+
+FLANK_ON_SIDE_Z = _flank_on_side_z()
+
+
+def side_top(z):
+    """Top of the body side: the deck up to where the flank comes down on to the side, then the flank's foot."""
+    if z <= FLANK_ON_SIDE_Z:
+        return deck_y(z)
+    return shoulder_y(z) - (BODY_AX - shoulder_ax(z)) / FLANK_LEAN
 
 
 # Flare stations along the arch and the section at each: lip edge |x|, bulge (d, |x|), crest (d, |x|), root.
@@ -202,7 +245,9 @@ def build_fender(kit):
                 lift = h
         nz = -(y1 - y0) / length
         ny = (z1 - z0) / length
-        d = lift + 0.06
+        # Every other liner plate sits 0.02 px higher, so neighbours on the flat crown never share a plane where
+        # their bleed margins overlap (ADR 0255).
+        d = lift + 0.06 + (span % 2) * COPLANAR_STEP
         pa = (y0 + ny * d, z0 + nz * d)
         pb = (y1 + ny * d, z1 + nz * d)
         lip_a = STATIONS[span]["lip"]
@@ -222,38 +267,52 @@ def build_fender(kit):
     pts.extend([(side_x(inner_ax), 11.0, ARCH[-1][0]), (side_x(inner_ax), 11.0, -31.5), (side_x(inner_ax), 18.2, ARCH[0][0])])
     kit.flat(pts[::-1], solid(P.LINER), res=2.5, pass_="fixed", region="fender.liner.wall")
 
-    # Deck: a sloped nose part to the crown start, the flat crown, and the rear part rising to the cowl. Each
-    # is planar: the deck height depends on z only, linearly within each part.
+    # Deck (the fender top): a sloped nose part to the crown start and the flat crown, which runs on to where
+    # the flank meets the body side. Its inboard edge is the fender attach line, the flank's foot. Each part is
+    # planar: the deck height depends on z only, linearly within each part.
     i_s1 = IDX[1]
     i_s2 = IDX[3]
     i_s4 = IDX[5]
+
+    def attach(z):
+        return (side_x(flank_ax(z, deck_y(z))), deck_y(z), z)
+
+    z_end = DOOR_Z - 0.1
     z1 = root(i_s1)[2]
     front = [root(i) for i in range(i_s1 + 1, i_s2 + 1)]
     z_a = front[-1][2]
     kit.flat(
-        [
-            (side_x(hood_wall(NOSE_Z)), deck_y(NOSE_Z), NOSE_Z),
-            (side_x(NOSE_AX), deck_y(NOSE_Z), NOSE_Z),
-            (side_x(NOSE_AX), deck_y(z1), z1),
-            *front,
-            (side_x(hood_wall(z_a)), deck_y(z_a), z_a),
-        ],
+        [attach(NOSE_Z), (side_x(NOSE_AX), deck_y(NOSE_Z), NOSE_Z), (side_x(NOSE_AX), deck_y(z1), z1), *front,
+         attach(z_a)],
         solid(P.PAINT["top"]), res=RES, pass_="paint", region="fender.deck.nose",
     )
     edge = [root(i) for i in range(i_s2, i_s4 + 1)]
-    z_b = edge[-1][2]
     kit.flat(
-        [*edge, (side_x(hood_wall(z_b)), deck_y(z_b), z_b), (side_x(hood_wall(z_a)), deck_y(z_a), z_a)],
+        [*edge, (side_x(BODY_AX), deck_y(FLANK_ON_SIDE_Z), FLANK_ON_SIDE_Z), attach(z_a)],
         solid(P.PAINT["top"]), res=RES, pass_="paint", region="fender.deck.crown",
     )
+    # Flank: one plane from the shoulder down to the attach line and, behind the fender, to the body side.
     kit.flat(
         [
-            (side_x(BODY_AX), deck_y(z_b), z_b),
-            (side_x(hood_wall(z_b)), deck_y(z_b), z_b),
-            (side_x(hood_wall(COWL_Z)), SHUT_Y, COWL_Z),
-            (side_x(BODY_AX), SHUT_Y, COWL_Z),
+            (side_x(shoulder_ax(NOSE_Z)), shoulder_y(NOSE_Z), NOSE_Z),
+            attach(NOSE_Z),
+            attach(-36.65),
+            (side_x(BODY_AX), deck_y(FLANK_ON_SIDE_Z), FLANK_ON_SIDE_Z),
+            (side_x(BODY_AX), side_top(z_end), z_end),
+            (side_x(shoulder_ax(z_end)), shoulder_y(z_end), z_end),
         ],
-        solid(P.PAINT["top"]), res=RES, pass_="paint", region="fender.deck.rear",
+        solid(P.PAINT["roll"]), res=RES, pass_="paint", region="fender.flank",
+    )
+    # Shoulder top: level across, from the hood edge out to the shoulder line, rising with the hood to the
+    # A-pillar base. Planar: its height depends on z only, linearly.
+    kit.flat(
+        [
+            (side_x(hood_wall(NOSE_Z)), shoulder_y(NOSE_Z), NOSE_Z),
+            (side_x(shoulder_ax(NOSE_Z)), shoulder_y(NOSE_Z), NOSE_Z),
+            (side_x(shoulder_ax(z_end)), shoulder_y(z_end), z_end),
+            (side_x(hood_wall(z_end)), shoulder_y(z_end), z_end),
+        ],
+        solid(P.PAINT["top"]), res=RES, pass_="paint", region="fender.shoulder",
     )
 
     # Rear panel on the body side plane, from the flare's root back to the door shut line.
@@ -262,26 +321,68 @@ def build_fender(kit):
         r = root(i)
         pts.append((side_x(BODY_AX), r[1], r[2]))
     last = pts[-1]
-    pts.extend([(side_x(BODY_AX), SILL_Y, last[2]), (side_x(BODY_AX), SILL_Y, DOOR_Z - 0.1),
-                (side_x(BODY_AX), SHUT_Y, DOOR_Z - 0.1)])
-    pts.append((side_x(BODY_AX), SHUT_Y, COWL_Z))
+    pts.extend([(side_x(BODY_AX), SILL_Y, last[2]), (side_x(BODY_AX), SILL_Y, DOOR_Z - 0.1)])
+    pts.extend([(side_x(BODY_AX), side_top(DOOR_Z - 0.1), DOOR_Z - 0.1),
+                (side_x(BODY_AX), deck_y(FLANK_ON_SIDE_Z), FLANK_ON_SIDE_Z)])
 
     def shut(p):
-        return P.PAINT["seam"] if SHUT_Y - p[1] < 0.18 or p[2] > DOOR_Z - 0.28 else P.PAINT["side"]
+        # Seam shade only along the door shut line: along the sloped top edge it would stair-step.
+        return P.PAINT["seam"] if p[2] > DOOR_Z - 0.28 else P.PAINT["side"]
 
     kit.flat(pts, shut, res=RES, pass_="paint", region="fender.panel")
 
-    # Vent: black insert with a mesh corner and a bronze trim along its rear edge (drawn, not built).
-    outline = (
-        (-26.6, 24.75),
-        (-19.2, 24.75),
-        (-18.75, 24.35),
+    # Vent: black insert on the body side, flush with the panel. Its front edge runs along the flare's rear
+    # root line (it touches the fender) and its top stays under the fender line; a mesh corner and a bronze
+    # trim along its rear edge are drawn, not built. Owner fix 2026-12-13: the earlier outline (traced from
+    # photo 04) rose above the fender line near the front.
+    vent_bottom = 20.7
+
+    def vent_top(z):
+        # A body-colour band about 0.9 px deep stays above the vent, as in photo 04.
+        return side_top(z) - 0.9
+
+    # Flare root line on the body side plane, front (top) to rear (bottom), as [z, y].
+    root_line = []
+    for i in range(i_s4, IDX[-1] + 1):
+        r = root(i)
+        root_line.append((r[2], r[1]))
+
+    def below(q):  # > 0 under the top line
+        return vent_top(q[0]) - q[1]
+
+    def above(q):  # > 0 over the bottom
+        return q[1] - vent_bottom
+
+    def crossing(p, q, f):
+        t = f(p) / (f(p) - f(q))
+        return (mix(p[0], q[0], t), mix(p[1], q[1], t))
+
+    front = []
+    for k in range(len(root_line) - 1):
+        p = root_line[k]
+        q = root_line[k + 1]
+        if below(p) > 0 and above(p) > 0:
+            front.append(p)
+        if below(p) <= 0 and below(q) > 0:
+            front.append(crossing(p, q, below))
+        if above(p) > 0 and above(q) <= 0:
+            front.append(crossing(p, q, above))
+            break
+    z_vtop = front[0][0]
+    rear = [
+        (-19.2, vent_top(-19.2)),
+        (-18.75, vent_top(-18.75) - 0.4),
         (-20.9, 21.05),
-        (-21.5, 20.65),
-        (-23.6, 20.65),
-        (-26.6, 23.6),
-    )
-    rear = (outline[1], outline[2], outline[3], outline[4])
+        (-21.5, vent_bottom),
+    ]
+    flank_corner = ([(FLANK_ON_SIDE_Z, vent_top(FLANK_ON_SIDE_Z))]
+                    if z_vtop + 0.05 < FLANK_ON_SIDE_Z < rear[0][0] else [])
+    outline = [
+        *[(z + 0.05, y) for z, y in front],
+        *rear[::-1],
+        *flank_corner,
+        (z_vtop + 0.05, vent_top(z_vtop + 0.05)),
+    ]
 
     def vent_paint(p):
         z = p[2]
@@ -298,18 +399,22 @@ def build_fender(kit):
             return P.VENT_MESH if (u + v) % 2 == 0 else P.VENT
         return P.VENT
 
+    # Texel rows run along the top edge, so the long edge under the fender line does not stair-step.
+    top_run = (0, rear[0][1] - vent_top(z_vtop + 0.05), rear[0][0] - (z_vtop + 0.05))
     kit.flat([(side_x(BODY_AX + 0.05), y, z) for z, y in outline], vent_paint, res=4, pass_="fixed",
-             region="fender.vent")
+             region="fender.vent", axis=top_run)
 
     # Nose: body-colour lip over the lamp, black lamp housing face, side faces and the housing floor.
     hw = hood_wall(NOSE_Z)
     zf = NOSE_Z
     kit.flat(
+        # Up to the shoulder and down the flank's front end, so the flank is closed at the front.
         [
-            (side_x(hw), deck_y(zf), zf),
+            (side_x(hw), LAMP_TOP, zf),
+            (side_x(hw), shoulder_y(zf), zf),
+            attach(zf),
             (side_x(NOSE_AX), deck_y(zf), zf),
             (side_x(NOSE_AX), LAMP_TOP, zf),
-            (side_x(hw), LAMP_TOP, zf),
         ],
         solid(P.PAINT["roll"]), res=RES, pass_="paint", region="fender.nose.lip",
     )
@@ -333,12 +438,15 @@ def build_fender(kit):
     z_lamp = curve_y([(p[1], p[2]) for p in crest_front][::-1], LAMP_TOP)
     upper.extend([(side_x(NOSE_AX), LAMP_TOP, z_lamp), (side_x(NOSE_AX), LAMP_TOP, zf)])
     kit.flat(upper, solid(P.PAINT["side"]), res=RES, pass_="paint", region="fender.nose.side")
+    # The black housing side sits 0.02 px inboard of the body-colour side above it: their bleed margins
+    # overlap at LAMP_TOP, and the coplanar-faces rule (ADR 0255) wants at least 0.01 px between them.
+    hx = side_x(NOSE_AX - COPLANAR_STEP)
     lower = [
-        (side_x(NOSE_AX), LAMP_TOP, zf),
-        (side_x(NOSE_AX), LAMP_TOP, z_lamp),
-        *[(side_x(NOSE_AX), p[1], p[2]) for p in crest_front if p[1] < LAMP_TOP],
-        (side_x(NOSE_AX), HOUSING_FLOOR, ARCH[0][0]),
-        (side_x(NOSE_AX), HOUSING_FLOOR, zf),
+        (hx, LAMP_TOP, zf),
+        (hx, LAMP_TOP, z_lamp),
+        *[(hx, p[1], p[2]) for p in crest_front if p[1] < LAMP_TOP],
+        (hx, HOUSING_FLOOR, ARCH[0][0]),
+        (hx, HOUSING_FLOOR, zf),
     ]
     kit.flat(lower, solid(P.HOUSING), res=RES, pass_="fixed", region="fender.nose.housing_side")
     z_back = ARCH[0][0]

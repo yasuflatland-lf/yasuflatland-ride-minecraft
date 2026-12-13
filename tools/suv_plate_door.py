@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import suv_plate_palette as P
+from suv_plate_shape import COPLANAR_STEP
 
 SKIN_X = -18.0
 Z0 = -15.5  # front (hinge) edge
@@ -57,7 +58,9 @@ def build_door(kit):
         (Z1, BELT),
         (Z0, BELT),
     ]
-    kit.flat([(SKIN_X, y, z) for z, y in skin],
+    # The skin plate stands 0.02 px proud of the body side plane: its front bleed margin overlaps the fender's
+    # rear panel at the shut line, and the coplanar-faces rule (ADR 0255) needs at least 0.01 px between them.
+    kit.flat([(SKIN_X - COPLANAR_STEP, y, z) for z, y in skin],
              lambda p: P.PAINT["lower"] if p[1] < BOTTOM + 0.35 else P.PAINT["side"],
              res=RES, region="door.skin")
 
@@ -92,7 +95,10 @@ def build_door(kit):
     )
     for name, zy in strips:
         kit.pass_("paint")
-        kit.flat([at(z, y) for z, y in zy], lambda p: P.PAINT["side"], res=RES, region=f"door.frame.{name}")
+        # The top strip sits 0.02 px outboard of the pillar strips it overlaps at the corners (ADR 0255).
+        inset = -COPLANAR_STEP if name == "top" else 0
+        kit.flat([at(z, y, inset) for z, y in zy], lambda p: P.PAINT["side"], res=RES,
+                 region=f"door.frame.{name}")
     # Seal strips: the inner edge of each frame strip moved into the opening by `seal`, just inboard.
     kit.pass_("fixed")
     zf0 = Z0 + 0.05 + w * 1.17
@@ -118,7 +124,8 @@ def build_door(kit):
         ],
     )
     for i, zy in enumerate(seals):
-        kit.flat([at(z, y, 0.06) for z, y in zy], lambda p: P.SEAL, res=RES, region=f"door.seal.{i}")
+        inset = 0.06 + COPLANAR_STEP if i == 1 else 0.06
+        kit.flat([at(z, y, inset) for z, y in zy], lambda p: P.SEAL, res=RES, region=f"door.seal.{i}")
     # Window glass: one translucent plate filling the opening, its edges hidden under the seals, a little
     # inboard of them. Flat colour, so 1 texel per px is enough.
     kit.pass_("glass")
