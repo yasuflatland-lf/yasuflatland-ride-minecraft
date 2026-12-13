@@ -58,14 +58,14 @@ from pathlib import Path
 sys.path.insert(0, "tools")
 import suv_plate_dims as d
 from render_preview import cube_faces, game_turn, apply_bone_motion
-rp = Path("packs/yasu_ride_test_rp")
+rp = Path("packs/yasu_ride_rp")
 def bones(suffix):
-    doc = json.loads((rp / f"models/entity/yasu_ride_test/suv_plate{suffix}.geo.json").read_text())
+    doc = json.loads((rp / f"models/entity/yasu_ride/suv{suffix}.geo.json").read_text())
     return {b["name"]: b for b in doc["minecraft:geometry"][0]["bones"]}
 fixed, lit = bones(""), bones("_lit")
-clips = json.loads((rp / "animations/yasu_ride_test/suv_plate.anim.json").read_text())["animations"]
+clips = json.loads((rp / "animations/yasu_ride/suv.anim.json").read_text())["animations"]
 def pose(name):
-    return clips["animation.yasu_ride_test.suv_plate." + name]["bones"]
+    return clips["animation.yasu_ride.suv." + name]["bones"]
 def points(bone, channels):
     rotation = [v if isinstance(v, (int,float)) else 0 for v in channels.get("rotation", [0]*3)]
     for cube in bone["cubes"]:
@@ -77,7 +77,7 @@ def points(bone, channels):
 it("keeps the template bones, rotations and key times through both transitions", async () => {
   await worker.run(`${setup}
 template = json.loads(Path("tools/templates/suv.anim.json").read_text())["animations"]
-assert {n.replace("yasu_ride_test.suv_plate.", "yasu_ride.suv.") for n in clips} == template.keys()
+assert clips.keys() == template.keys()
 for full, clip in template.items():
     name = full.split(".")[-1]
     if "bones" not in clip:
@@ -147,17 +147,17 @@ for pane,tag in items:
 it("renders the emissive atlas rings and hides the discs on the road", async () => {
   await worker.run(`${setup}
 import render_preview as preview
-from vehicle_compare import _suv_pose
-layer = preview.PassLayer("models/entity/yasu_ride_test/suv_plate_lit.geo.json",
-                          "textures/yasu_ride_test/suv_plate_lit.png", "lit")
-model = preview.load_pass_model(rp, [layer], None)
-flight = preview.build_flight_pose({"animations": clips}, "animation.yasu_ride_test.suv_plate.wheels_folded",
+from render_preview import suv_pose
+model = preview.Model((preview.load_suv_model(Path("packs/yasu_ride_rp")).layers[-1],))
+flight = preview.build_flight_pose({"animations": clips}, "animation.yasu_ride.suv.wheels_folded",
                                    lift=preview.SUV_FLIGHT_LIFT)
 view = preview.POSES["suv-flying-headlights.png"]
-flying, _ = _suv_pose(model, view, flight, {})
+flying, _ = suv_pose(model, view, flight, {})
 assert {rgb for _,rgb,group in flying if group=="disc"} == {
     (217,248,255), (99,201,255), (41,121,238), (147,230,255)}
-road, _ = _suv_pose(model, dict(view,hover=False), None, {})
+dark, _ = suv_pose(model, dict(view,lamps=False), flight, {})
+assert dark and all(group=="disc" for _,rgb,group in dark)
+road, _ = suv_pose(model, dict(view,hover=False), None, {})
 assert road and all(group=="lamp" for _,rgb,group in road)
 `);
 });

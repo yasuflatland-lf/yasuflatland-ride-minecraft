@@ -121,13 +121,10 @@ it("shows both projectors in the lamp-on comparison with the exported glow mask"
 import sys
 from pathlib import Path
 sys.path.insert(0, "tools")
-import vehicle_compare as compare
-from vehicle_compare import preview
-layer = preview.PassLayer(str(compare.PROBE_MODELS / "suv_plate_lit.geo.json"),
-                          str(compare.PROBE_TEXTURES / "suv_plate_lit.png"), "lit")
-model = preview.load_pass_model(Path(compare.PROBE_RP), [layer], None)
+import render_preview as preview
+model = preview.Model((preview.load_suv_model(Path("packs/yasu_ride_rp")).layers[-1],))
 pose = preview.POSES["suv-flying-headlights.png"]
-polygons, _ = compare._suv_pose(model, pose, None, {})
+polygons, _ = preview.suv_pose(model, pose, None, {})
 halos = [quad for quad,rgb,group in polygons if group == "lamp" and rgb == (255,255,255)]
 assert {quad[0][0] > 0 for quad in halos} == {False, True}
 `);
