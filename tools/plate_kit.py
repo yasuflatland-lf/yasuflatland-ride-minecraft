@@ -123,6 +123,7 @@ class Kit:
         n = (0, 0, 0)
         for p, q in edges:
             n = add(n, cross(p, q))
+        # Small bevels and end caps can disappear without an error when their area is below min_area.
         if length(n) < 2 * min_area:
             return
         ez = norm(n)
@@ -132,6 +133,7 @@ class Kit:
         c = mul(reduce(add, pts), 1 / len(pts))
         poly = [(dot(sub(p, c), ex), dot(sub(p, c), ey)) for p in pts]
         us, vs = zip(*poly)
+        # The default bleed can paint beyond the outline and make a small silhouette ragged.
         margin = bleed if margin is None else margin
         u0, u1 = min(us) - margin, max(us) + margin
         v0, v1 = min(vs) - margin, max(vs) + margin
@@ -166,6 +168,8 @@ class Kit:
 
     def quad(self, a, b, c, d, paint, **opt):
         normal = norm(cross(sub(c, a), sub(d, b)))
+        # Below 0.12 px of separation between the diagonals, flat projects the quad as one plate.
+        # Adjacent plates can project their shared corners to different positions.
         if abs(dot(sub(b, a), normal)) < 0.12:
             self.flat([a, b, c, d], paint, **opt)
         else:
