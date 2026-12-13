@@ -128,6 +128,22 @@ it("keeps plate texels across atlas passes and culls box faces only behind solid
   const passes = await run(`${panelFixture}
 generator = load_tool("gen_scooter")
 glow = load_tool("scooter_glow")
+atlas_pack = load_tool("atlas_pack")
+def shelf_pack(request):
+    limit = (request.max_side or 2048) + request.gutter
+    origins = [None] * len(request.sizes)
+    x = y = row_height = used_width = 0
+    for i in sorted(range(len(request.sizes)), key=lambda i: -request.sizes[i].h):
+        w, h = request.sizes[i]
+        if x + w > limit:
+            x, y, row_height = 0, y + row_height, 0
+        if w > limit or y + h > limit:
+            raise ValueError("Shelf packing exceeds maximum atlas side")
+        origins[i] = (x, y)
+        x += w
+        used_width = max(used_width, x)
+        row_height = max(row_height, h)
+    return atlas_pack.PackResult((used_width - request.gutter, y + row_height - request.gutter), tuple(origins))
 build_glow = glow.build
 def with_plates():
     glows = build_glow()
@@ -144,7 +160,7 @@ def with_plates():
     adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
     return glows
 with (patch.object(glow, "build", with_plates), patch.dict(glow.ASSEMBLIES, test_shell=3),
-      patch.object(glow, "ALLOCATION", glow.ALLOCATION + 4)):
+      patch.object(glow, "ALLOCATION", glow.ALLOCATION + 4), patch.object(atlas_pack, "search", shelf_pack)):
     built = generator.build()
 body = next(b for b in built.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
 def box_faces(x):
