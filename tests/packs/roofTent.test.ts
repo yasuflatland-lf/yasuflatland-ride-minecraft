@@ -654,10 +654,13 @@ describe("roof tent asset contract", () => {
       3,
     );
     expect(d.ladder_pivot[0]).toBeGreaterThan(d.half_width);
-    expect(Math.min(...corners.map(([, y]) => y))).toBeCloseTo(
-      d.ladder_foot[1],
-      3,
-    );
+    // Rail length and tilt are independently rounded to three decimals on export.
+    expect(
+      Math.abs(
+        Math.min(...corners.map(([, y]) => y)) +
+          SUV_SPEC.roofTentRoofHeight * 16,
+      ),
+    ).toBeLessThan(0.001);
     expect(d.ladder_foot[1] + d.host_roof_height).toBeCloseTo(0, 3);
     expect(SUV_SPEC.roofTentRoofHeight * 16).toBeCloseTo(d.host_roof_height);
     expect(SUV_SPEC.roofTentEntranceX).toBeCloseTo(

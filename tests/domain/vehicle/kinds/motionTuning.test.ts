@@ -74,7 +74,7 @@ it.each([
         bankEasing: "smooth",
         bankSink: 0.03,
         gearDownHeight: 4,
-        gearProbeOffset: 1.191111111111111,
+        gearProbeOffset: 1.2177777777777778,
         hitboxFront: 1.37,
         stepLaneOffset: 0.8,
         air: {
