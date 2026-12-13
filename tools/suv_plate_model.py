@@ -24,6 +24,31 @@ class Tag(NamedTuple):
     density: float
 
 
+def _forward_depth(cube: Cube) -> Cube:
+    # Bedrock decomposes a backward Z axis into two Euler turns. Reverse U
+    # along with the basis so every painted texel stays at its source point.
+    x, y, z = cube.basis
+    tex = cube.tex
+    if tex:
+        stride = 4 * tex.w
+        tex = tex._replace(rgba=b"".join(
+            tex.rgba[i:i+4] for row in range(0, len(tex.rgba), stride)
+            for i in range(row + stride - 4, row - 1, -4)))
+    return cube._replace(basis=(mul(x, -1), y, mul(z, -1)), tex=tex)
+
+
+def _mirror(cube: Cube) -> Cube:
+    x, y, z = map(mirror_x, cube.basis)
+    # Reverse one local axis to preserve handedness and identical broad-face UVs.
+    # Local X keeps forward depth upright and follows the endpoints of X bars.
+    # Tilted plates retain their original in-plane axes by reversing depth.
+    if (z[:2] == (0, 0) and z[2] > 0) or (cube.tex is None and z[1:] == (0, 0)):
+        basis = (mul(x, -1), y, z)
+    else:
+        basis = (x, y, mul(z, -1))
+    return cube._replace(center=mirror_x(cube.center), basis=basis)
+
+
 class SuvKit(Kit):
     """A Kit that records the area, pass, region and texel density of every cube it appends."""
 
@@ -60,11 +85,12 @@ class SuvKit(Kit):
         return view
 
     def _tag(self, density, area=None, pass_=None, region=None):
-        if self._mirrored:
-            cube = self.cubes[-1]
-            x, y, z = map(mirror_x, cube.basis)
-            # Reverse local depth to keep handedness and identical UVs on both broad faces.
-            self.cubes[-1] = cube._replace(center=mirror_x(cube.center), basis=(x, y, mul(z, -1)))
+        cube = self.cubes[-1]
+        z = cube.basis[2]
+        # Declared assemblies count rotations in their measured source frames.
+        if not self._assembly and z[:2] == (0, 0) and z[2] < 0:
+            cube = _forward_depth(cube)
+        self.cubes[-1] = _mirror(cube) if self._mirrored else cube
         kind = self._pass if pass_ is None else Pass.parse(pass_)
         self.tags.append(Tag(self._area if area is None else area, self._assembly, kind,
                              self._region if region is None else region,
@@ -76,6 +102,12 @@ class SuvKit(Kit):
 
     def bar(self, a, b, w, h, color):
         super().bar(a, b, w, h, color)
+        if a[0] == b[0] and a[2] == b[2] and a[1] != b[1]:
+            # Kit.bar uses world Z for vertical bars' width and X for their height.
+            # Express those extents directly to avoid a two-axis rotation.
+            cube = self.cubes[-1]
+            self.cubes[-1] = cube._replace(size=(h, cube.size[2], w),
+                                          basis=((1, 0, 0), (0, 1, 0), (0, 0, 1)))
         self._tag(0)
 
     def flat(self, pts, paint, *, area=None, pass_=None, region=None, density=None, **opt):
