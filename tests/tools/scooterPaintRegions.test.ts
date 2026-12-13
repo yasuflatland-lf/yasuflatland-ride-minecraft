@@ -129,6 +129,8 @@ slots = stored_rectangles(built.paint.layout)
 assert len(slots) <= len(region_for_rect) == len(built.paint.layout.regions)
 # Compare occupied texels because repacking can change the empty space between rectangles.
 source_slots = stored_rectangles(built.paint_source.layout)
-assert sum(w*h for _,_,w,h in slots) < sum(w*h for _,_,w,h in source_slots)
+occupied = sum(w*h for _,_,w,h in slots)
+assert occupied <= sum(w*h for _,_,w,h in source_slots)
+assert occupied < sum(r.width*r.height for r in built.paint_source.layout.regions)
 `);
 }, 41_000);

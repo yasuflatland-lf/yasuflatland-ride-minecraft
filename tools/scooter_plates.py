@@ -29,7 +29,7 @@ def _region(prefix, material, tile, owner):
     name = f"{prefix}_panel_{index}"
     while name in scooter_atlas.REGISTRY._regions:
         if owner is not None:
-            raise ValueError(f"Panel {name} is already registered by another owner")
+            raise ValueError(f"Plate panel {name} is already registered by another owner")
         index += 1
         name = f"{prefix}_panel_{index}"
     scooter_atlas.register(name, tile.w, tile.h, material, texture_io.texel_reader(tile.w, tile.rgba))

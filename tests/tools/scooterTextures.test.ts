@@ -219,7 +219,7 @@ for cube in headlights["cubes"]:
 
 it("keeps the reflector shadow on the viewer's right in front view", async () => {
   await python.run(`${built}
-# Front-view samples from the replaced head model in Bedrock model coordinates, after the game mirror.
+# Front-view samples in Bedrock model coordinates, after the game mirror.
 bone = next(b for b in result.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "headlights")
 for y in (20.01, 20.16, 20.30):
     strip = next(c for c in bone["cubes"] if abs(c["pivot"][1]-y) < c["size"][1]/2)
@@ -286,10 +286,10 @@ it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
   const lit = readRgbaPng(`${directory}scooter_lit.png`);
-  expect([fixed.width, fixed.height]).toEqual([640, 370]);
+  expect([fixed.width, fixed.height]).toEqual([1600, 148]);
+  expect([paint.width, paint.height]).toEqual([1022, 176]);
   expect([lit.width, lit.height]).toEqual([370, 13]);
   expect(paint.width * paint.height).toBeLessThan(1168 * 1992);
-  expect([paint.width, paint.height]).toEqual([1807, 99]);
   const before = 1754 * 1696 * 4 * 15;
   const after = (fixed.width * fixed.height + paint.width * paint.height) * 4;
   expect(after).toBeLessThan(before * 0.85);

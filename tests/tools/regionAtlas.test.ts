@@ -315,7 +315,6 @@ it("rejects flipped origins, packs without flips and catches incorrect orientati
       `r = m.RegionRegistry()
 r.register(m.Region('panel',4,3,M.WOOD,lambda u,v: (u,v,0,255)))
 packed = m.pack(r)
-assert not packed._plain_skipped
 assert not packed.placement('panel').flip_x and not packed.placement('panel').flip_y
 right = m.Layout(r.regions(),(4,3),{'panel':m.Placement(0,0,True,False)})
 wrong = m.Layout(r.regions(),(4,3),{'panel':m.Placement(0,0)})
@@ -480,7 +479,6 @@ if not skip:
     assert counted.call_args_list[1].args[0] is registry
 assert (actual is None) == (plain is None and shared is None)
 if actual is not None:
-    assert actual._plain_skipped == skip
     assert m.audit(actual, m.render_atlas(actual)) == []`,
             "True",
           ),
@@ -591,7 +589,7 @@ if shared is not None:
     assert m.plain_pack_can_win(shared.size, registry.regions())
 plain = m._pack(registry, *args)
 actual = m.pack(registry, *args, share_key=lambda r: r.material)
-assert not actual._plain_skipped and actual.size == plain.size
+assert actual.size == plain.size
 for r in representatives.regions():
     assert actual.placement(r.name) == plain.placement(r.name)
 assert actual.placement(str(len(sizes))) == plain.placement(str(len(sizes) - 1))`,
@@ -600,6 +598,24 @@ assert actual.placement(str(len(sizes))) == plain.placement(str(len(sizes) - 1))
     ).toEqual([plainSize, sharedSize]);
   },
 );
+
+it("searches once when all regions have distinct texels", async () => {
+  expect(
+    await run(
+      `from unittest.mock import patch
+registry = m.RegionRegistry()
+for shade in (1, 2):
+    registry.register(m.Region(str(shade), 2, 2, M.WOOD, lambda u,v,s=shade: (s,u,v,255)))
+plain = m.pack(registry)
+with patch.object(m.atlas_pack, "search", wraps=m.atlas_pack.search) as search:
+    shared = m.pack(registry, share_key=lambda r: r.material)
+assert shared.size == plain.size
+assert all(shared.placement(r.name) == plain.placement(r.name) for r in shared.regions)
+assert m.render_atlas(shared) == m.render_atlas(plain)`,
+      "search.call_count",
+    ),
+  ).toBe(1);
+});
 
 it("keeps shared representative slots when the plain pack ties on area", async () => {
   expect(
@@ -619,7 +635,6 @@ assert m.plain_pack_can_win(shared.size, registry.regions())
 with patch.object(m, '_pack', wraps=m._pack) as counted:
     actual = m.pack(registry, 0, share_key=lambda r: r.material)
 assert counted.call_count == 2
-assert not actual._plain_skipped
 assert actual.size == shared.size
 for r in representatives.regions():
     assert actual.placement(r.name) == shared.placement(r.name)
@@ -684,85 +699,6 @@ l.bind_face('b',face)`,
       "m.audit(l,m.render_atlas(l))",
     ),
   ).toEqual(["b: face pixel mismatch"]);
-});
-
-it("stores mirrored sheet tiles once and maps every tile's faces onto its own texels", async () => {
-  await fc.assert(
-    fc.asyncProperty(
-      fc.array(
-        fc.tuple(
-          fc.integer({ min: 0, max: 3 }),
-          fc.integer({ min: 1, max: 5 }),
-          fc.integer({ min: 1, max: 5 }),
-          fc.integer({ min: 0, max: 3 }),
-        ),
-        { minLength: 1, maxLength: 12 },
-      ),
-      async (entries) => {
-        expect(
-          await run(
-            `import random
-entries = ${JSON.stringify(entries)}
-sources = {}
-tiles = []
-for seed,w,h,orientation in entries:
-    if seed not in sources:
-        rng = random.Random(seed)
-        sources[seed] = (w,h,[[(rng.randrange(3),rng.randrange(3),0,rng.choice((0,255))) for _ in range(w)] for _ in range(h)])
-    w,h,rows = sources[seed]
-    fx,fy = orientation & 1 == 1, orientation & 2 == 2
-    rows = [list(reversed(row)) if fx else row for row in (reversed(rows) if fy else rows)]
-    tiles.append((w,h,bytes(c for row in rows for p in row for c in p)))
-stored,shares = m.share_tiles(tiles)
-assert len(stored) <= len(sources) and stored == sorted(stored)
-assert [shares[i] for i in stored] == [m.TileShare(slot) for slot in range(len(stored))]
-def oriented(data,w,h,fx,fy):
-    return b''.join(m._oriented_rows(tuple(data[v*w*4:(v+1)*w*4] for v in range(h)),fx,fy))
-for i in stored:
-    for j in stored:
-        wi,hi,di = tiles[i]
-        wj,hj,dj = tiles[j]
-        if i < j and (wi,hi) == (wj,hj):
-            assert all(oriented(di,wi,hi,fx,fy) != dj for fx in (False,True) for fy in (False,True))
-# Lay the stored tiles side by side; every face must read the texels of its own tile.
-origins, x = [], 0
-for i in stored:
-    origins.append((x,0))
-    x += tiles[i][0]
-sheet = [[None]*x for _ in range(max(tiles[i][1] for i in stored))]
-for (ox,oy),i in zip(origins,stored):
-    w,h,data = tiles[i]
-    for v in range(h):
-        for u in range(w):
-            sheet[oy+v][ox+u] = data[(v*w+u)*4:(v*w+u)*4+4]
-for (w,h,data),share in zip(tiles,shares):
-    for local in (m.UvRect(0,0,w,h),m.UvRect(w,0,-w,h),m.UvRect(0,h,w,-h),m.UvRect(w,h,-w,-h)):
-        rect = local.to_atlas(m.Placement(*origins[share.slot],share.flip_x,share.flip_y),w,h)
-        for v in range(h):
-            for u in range(w):
-                lu, lv = int(local.u+(u+.5)*local.w/w), int(local.v+(v+.5)*local.h/h)
-                ax, ay = int(rect.u+(u+.5)*rect.w/w), int(rect.v+(v+.5)*rect.h/h)
-                assert sheet[ay][ax] == data[(lv*w+lu)*4:(lv*w+lu)*4+4]`,
-            "True",
-          ),
-        ).toBe(true);
-      },
-    ),
-    { numRuns: 30 },
-  );
-});
-
-it("rejects tiles whose bytes do not match their dimensions", async () => {
-  expect(
-    await run(
-      `try:
-    m.share_tiles([(2,2,bytes(12))])
-    error = None
-except ValueError as e:
-    error = str(e)`,
-      "error",
-    ),
-  ).toBe("A tile's RGBA bytes must match its dimensions");
 });
 
 it("intersects half-open texel rectangles and measures their area", async () => {

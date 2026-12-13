@@ -118,7 +118,7 @@ class Kit:
             self.bar(a, b, w, w, color)
 
     def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12, axis=None, margin=None, min_extent=0,
-             density_limit=None, min_area=.025):
+             density_limit=None, min_area=0.025):
         edges = [(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)]
         n = (0, 0, 0)
         for p, q in edges:

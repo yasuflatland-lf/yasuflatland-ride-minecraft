@@ -156,6 +156,68 @@ for ribs in returns:
 `);
 });
 
+it("overlaps the shared section edges of every arch cell at the column rim", async () => {
+  await checkBody(`
+strips = []
+body._shell(defaultdict(list), lambda *args, **kwargs: None,
+            lambda rows, assembly, *args, **kwargs: strips.append(rows) if assembly == "body_frame" else None)
+lower, rim = strips[0][-2:]
+cells = [frozenset((a,b,c,d)) for a,b,c,d in zip(lower,lower[1:],rim,rim[1:])]
+covered = defaultdict(set)
+flat = p.Kit.flat
+def record(sheet, points, *args, **kwargs):
+    flat(sheet, points, *args, **kwargs)
+    vertices = frozenset(map(tuple,points))
+    for cell in cells:
+        if vertices <= cell:
+            cube, = sheet.cubes
+            for axis, size in zip(cube.basis[:2], cube.size):
+                for q in points:
+                    gap = size/2 - abs(p.dot(p.sub(q,cube.center),axis))
+                    assert gap >= .035 - 1e-8, (q,gap)
+            covered[cell].update(vertices)
+with patch.object(p.Kit, "flat", record):
+    body._surfaces.__wrapped__()
+assert all(covered[cell] == cell for cell in cells)
+`);
+});
+
+it("caps the static upper column with one outward-facing paint plate at the rim", async () => {
+  await checkBody(`
+strips = defaultdict(list)
+def record(rows, assembly, outside, **options):
+    strips[assembly].append(list(rows))
+body._shell(defaultdict(list), lambda *args, **kwargs: None, record)
+arch, back, *_ = strips["body_frame"]
+rim = arch[-1]
+run = p.sub(back[-1][0], back[-2][0])
+paint = body._surfaces()["body_frame", body.atlas.Material.PAINT]
+cap, = [c for c in paint if p.dot(c.basis[2], p.norm(run)) > .99 and
+        math.dist(c.center, rim[2]) < .6]
+across, depth, normal = cap.basis
+face = p.add(cap.center, p.mul(normal, cap.size[2]/2))
+assert all(abs(p.dot(p.sub(q,face),normal)) < 1e-6 for q in rim)
+assert math.isclose(cap.size[0], math.dist(rim[0],rim[-1]))
+polygon = [(p.dot(p.sub(q,face),across), p.dot(p.sub(q,face),depth)) for q in rim]
+w,h = cap.size[:2]
+tw,th = cap.tex.w,cap.tex.h
+# The bounded tile samples the nearest centre in the original Kit.flat raster.
+sw,sh = (max(2,math.ceil(size*body.TEXEL_LIMIT)) for size in (w,h))
+checked = 0
+for y in range(th):
+    for x in range(tw):
+        u,v = (x+.5)/tw, (y+.5)/th
+        if not p.in_poly((u-.5)*w,(v-.5)*h,polygon):
+            continue
+        sx,sy = (int(u*sw)+.5)/sw, (int(v*sh)+.5)/sh
+        q = p.add(face,p.add(p.mul(across,(sx-.5)*w),p.mul(depth,(sy-.5)*h)))
+        i = 4*(y*tw+x)
+        assert tuple(cap.tex.rgba[i:i+4]) == (*body._paint(q,normal,normal),255), (x,y)
+        checked += 1
+assert checked > 4
+`);
+});
+
 it("winds adjacent cowl cells outward, joins projected corners and seats the bead", async () => {
   await checkBody(`
 shell = body._shell

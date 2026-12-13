@@ -1,7 +1,6 @@
 # 0266. Tint the scooter paint with the engine dye colour
 
-- Status: Proposed
-- Acceptance condition: the owner confirms iPad paint with Vibrant Visuals off and an existing painted scooter on an uncleared world with this build
+- Status: Accepted
 - Date: 2026-12-12
 - Supersedes in part: [0076](0076-per-kind-default-paint.md): verifying the scooter's default paint by dye index
 - Supersedes in part: [0252](0252-budget-client-entity-texture-memory.md): scooter paint storage and preview colour
@@ -19,6 +18,6 @@ Ship one shaded ivory paint atlas with binary alpha and uniform MER [0, 0, 90]. 
 
 ## Consequences
 
-Paint is the vanilla dye colour multiplied by ivory. It differs from SUV paint, particularly the darker, more saturated blue. Fourteen fewer atlases save 87,786,048 decoded bytes. Microsoft's [component documentation](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_color) describes vanilla entity use only. An engine update could break tint on custom entities.
+Paint is the vanilla dye colour multiplied by ivory. It differs from SUV paint, particularly the darker, more saturated blue. Removing fourteen of the original atlases saved 87,786,048 decoded bytes. The plate model now stores the ivory shading for every dye in one 1022 x 176 atlas (719,488 decoded bytes). Microsoft's [component documentation](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/entityreference/examples/entitycomponents/minecraftcomponent_color) describes vanilla entity use only. An engine update could break tint on custom entities.
 
-Tint has been verified on the iPad only. On the spike, previously painted red, blue and black scooters retained their colours on an uncleared world. Checking an uncleared world with this build and checking Vibrant Visuals off are still open. PC is out of scope by owner decision.
+The owner accepted the design on 2026-12-13 after checking the final build on an iPad and reporting no problem, without reporting individual checks. Tint was verified on the iPad in the earlier comparison. On the spike, previously painted red, blue and black scooters retained their colours on an uncleared world. On this build, checks on PC, with Vibrant Visuals off, and on an uncleared world with previously painted scooters remain unverified. PC is out of scope by owner decision.

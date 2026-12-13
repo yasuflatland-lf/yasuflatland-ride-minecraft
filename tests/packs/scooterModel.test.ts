@@ -160,7 +160,7 @@ describe("scooter generated foundation", () => {
     ).toBeLessThanOrEqual(2 * MAIN_GEOMETRY_BYTES);
   });
 
-  it("derives the budget from all area allocations under the ceiling", () => {
+  it("keeps the source cube ceiling at the measured count within the area allocations", () => {
     expect(Object.keys(metadata.allocation)).toEqual(metadata.areas);
     const budget = Object.values(metadata.allocation).reduce(
       (a, b) => a + b,
@@ -168,7 +168,7 @@ describe("scooter generated foundation", () => {
     );
     expect(budget).toBe(1941);
     expect(cubes.length).toBeLessThanOrEqual(budget);
-    expect(budget).toBeLessThanOrEqual(metadata.ceiling);
+    expect(cubes.length).toBe(metadata.ceiling);
   });
 
   it("rejects an overallocated area and names it", async () => {

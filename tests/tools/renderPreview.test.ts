@@ -1084,10 +1084,6 @@ for name, job in result.images.items():
         with_beam = r.fit(job.to_screen.camera, [q for q, _, _ in job.polygons + job.layers])
         assert job.to_screen.scale > with_beam.scale * 1.2
         lamps = [q for q, _, group in job.polygons if group == "lamp"]
-        # The opaque tail plates defer their texel masks until rasterization.
-        for quad, color, _ in job.polygons:
-            if isinstance(color, r.TextureFace) and color.lit_texels and all(p[2] > 0 for p in quad):
-                lamps.extend(patch for patch, _, group in color.patches(quad) if group == "lamp")
         assert any(all(p[2] < 0 for p in q) for q in lamps)
         assert any(all(p[2] > 0 for p in q) for q in lamps)
     else:

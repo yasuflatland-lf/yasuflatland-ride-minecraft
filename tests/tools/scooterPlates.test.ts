@@ -120,12 +120,23 @@ add(kit.cubes, "compound", assembly=None)`),
   ).rejects.toThrow(/ValueError: .*assembly/);
 });
 
-it("rejects a rear lamp panel name already registered by the adapter", async () => {
+it("rejects a rear lamp panel name already registered by another owner", async () => {
+  await expect(
+    run(`rear = load_tool("scooter_rear")
+registry = atlas.RegionRegistry()
+with patch.object(atlas, "REGISTRY", registry), patch.object(adapter, "_panel_regions", {}):
+    atlas.register("lens_tail_glow_panel_0", 1, 1, atlas.Material.LENS, lambda u, v: (0,0,0,255))
+    rear.build()`),
+  ).rejects.toThrow(/ValueError: .*lens_tail_glow_panel_0/);
+});
+
+it("rejects an identical rear lamp tile registered through the adapter without an owner", async () => {
   await expect(
     run(`rear = load_tool("scooter_rear")
 with patch.object(atlas, "REGISTRY", atlas.RegionRegistry()), patch.object(adapter, "_panel_regions", {}):
-    flat((20,40,60))
-    add(kit.cubes, "lens_tail_glow")
+    bone, model, material, assembly, prefix = next(surface for surface in rear._surfaces()
+                                                 if surface[-1] == "lens_tail_glow")
+    adapter.add_plates(area, bone, model.cubes[:1], material, assembly, prefix)
     rear.build()`),
   ).rejects.toThrow(/ValueError: .*lens_tail_glow_panel_0/);
 });
@@ -171,22 +182,6 @@ it("keeps plate texels across atlas passes and culls box faces only behind solid
   const passes = await run(`${panelFixture}
 generator = load_tool("gen_scooter")
 glow = load_tool("scooter_glow")
-atlas_pack = load_tool("atlas_pack")
-def shelf_pack(request):
-    limit = (request.max_side or 2048) + request.gutter
-    origins = [None] * len(request.sizes)
-    x = y = row_height = used_width = 0
-    for i in sorted(range(len(request.sizes)), key=lambda i: -request.sizes[i].h):
-        w, h = request.sizes[i]
-        if x + w > limit:
-            x, y, row_height = 0, y + row_height, 0
-        if w > limit or y + h > limit:
-            raise ValueError("Shelf packing exceeds maximum atlas side")
-        origins[i] = (x, y)
-        x += w
-        used_width = max(used_width, x)
-        row_height = max(row_height, h)
-    return atlas_pack.PackResult((used_width - request.gutter, y + row_height - request.gutter), tuple(origins))
 build_glow = glow.build
 def with_plates():
     glows = build_glow()
@@ -202,14 +197,26 @@ def with_plates():
             kit.box((x-1,39,-0.06), (x+3,43,0.06), (60,40,20))
     adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
     test_box = next(c for c in glows["body"] if c["origin"] == [60,40,0])
-    test_box["uv"]["down"] = atlas.face("clear")
+    test_box["uv"]["down"] = atlas.face("test_clear")
     return glows
+from contextlib import ExitStack
+fixture_cubes = 7
+registry = atlas.RegionRegistry()
+registry.register(atlas.REGISTRY._regions["glow"])
 with (
     patch.object(glow, "build", with_plates),
-    patch.object(glow, "ALLOCATION", glow.ALLOCATION + 7),
+    patch.object(glow, "ALLOCATION", glow.ALLOCATION + fixture_cubes),
+    patch.object(atlas, "REGISTRY", registry),
+    patch.object(adapter, "_panel_regions", {}),
+    ExitStack() as areas,
     patch.dict(glow.ASSEMBLIES, test_shell=3),
-    patch.object(atlas_pack, "search", shelf_pack),
 ):
+    atlas.register("test_clear", 1, 1, atlas.Material.CUTOUT, lambda u, v: (0, 0, 0, 0))
+    for name in generator.AREA_ORDER:
+        if name != "glow":
+            module = load_tool(f"scooter_{name}")
+            areas.enter_context(patch.object(module, "build", generator.kit.AreaCubes))
+            areas.enter_context(patch.object(module, "ASSEMBLIES", {}))
     built = generator.build()
 body = next(b for b in built.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
 def box_faces(x):
@@ -217,7 +224,7 @@ def box_faces(x):
     return box["uv"]
 source_body = next(b for b in built.source_geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
 source_box, = (c for c in source_body["cubes"] if c["origin"] == [-62,40,0])
-assert source_box["uv"]["down"].region == "clear"
+assert source_box["uv"]["down"].region == "test_clear"
 assert "down" not in box_faces(60), "Kept a fully transparent face"
 assert "north" in box_faces(60), "Plate culled the box face"
 assert "north" not in box_faces(70), "Solid cover failed to cull the box face"
@@ -239,4 +246,4 @@ print(json.dumps([plates(p) for p in (built.fixed, built.paint, built.lit)]))`);
     [["body", -42]],
     [["headlights", -43]],
   ]);
-}, 180_000);
+});

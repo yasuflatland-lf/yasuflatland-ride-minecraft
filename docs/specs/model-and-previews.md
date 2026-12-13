@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude absent vanilla player textures (`steve` and `cape_invisible`) and vanilla attachable glint textures. Missing pack assets fail the test. The measured total is 54,936,420 bytes (52.39 MiB), including 11,794,816 bytes for the boat and its monitor. The 56 MiB budget leaves 3,783,836 bytes of headroom. Scooter textures use 2,648,452 bytes (2.53 MiB), rounded up to a 2.75 MiB (2,883,584-byte) ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and byte-identical previews. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude absent vanilla player textures (`steve` and `cape_invisible`) and vanilla attachable glint textures. Missing pack assets fail the test. The measured total is 54,940,336 bytes (52.40 MiB), including 11,794,816 bytes for the boat and its monitor. The 56 MiB budget leaves 3,779,920 bytes of headroom. Scooter textures use 2,652,368 bytes (2.53 MiB), rounded up to a 2.75 MiB (2,883,584-byte) ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and committed preview pixels. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -112,15 +112,16 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
 ### Scooter README previews
 
 - Applies to: The five `scooter-*.png` previews only.
-- Rule: `render_scooter` draws the default white paint by passing `dye_palette.dye("white")` to the loader. It reads `scooter.geo.json`, `scooter_paint.geo.json`, `scooter_fixed.png` and `scooter_paint.png`. It uses `build().full_geometry` to rejoin the shipped fixed and paint faces in source order, then stacks the textures. `load_scooter_model` can optionally multiply paint texel RGB by a dye palette color while preserving alpha; its default leaves both textures unchanged. `scooter_lit.geo.json` and `scooter_lit.png` supply the separate lit projection through texel centres, including oppositely mirrored UVs. The front-left, side and rear views stay in the road pose with the hover glow bones left out, as the render controller hides them on the ground. Only `scooter-flying-headlights.png` uses the flying pose: `build_flight_pose` reads the wheel folds from `animation.yasu_ride.scooter.wheels_folded` into a `FlightPose` with `SCOOTER_FLIGHT_LIFT` (24.0 model pixels), and `static_pose` raises the stand. The wheels are folded, the `glow_*` discs are drawn, rounded pools of light lie on the ground, and the shadow is fainter (`FLIGHT_SHADOW_ALPHA`). The `headlights` and `tail_lights` are on at dusk. These four views reuse the bulldozer's camera directions. Flight has its own frame, fitted to the vehicle and glow pools without the headlight beam, so it does not rescale the road views. The fifth preview, `scooter-floor.png`, shows the running board from above at the front-left, with white paint in the road pose, lamps and hover discs off, daylight and `MAIN_BRIGHTNESS`. Its `frame_box = ((x0,y0,z0), (x1,y1,z1))` selects a region in Bedrock model coordinates before the renderer mirrors x. The close-up renders separately from the other views. Only the lit lens glows: the lit texture and MER mask follow the opaque texels of the head lens and tail lens regions, so no bezel, hood, plate or rectangular panel glows. Faces use the camper's texel mapping with merged texels and the same 16-cells-per-unit cap, so the alpha-cut panels keep their silhouettes. The scene is part of the shared renderer; there is no scooter pack icon.
-- Agreement: Proposed
-- Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Generate it with `tools/gen_scooter.py`"; [0067](../adr/0067-camper.md) Decision, "Limit each face axis to `max(1, ceil(edge length * 16))` cells, replacing excessive texel breaks with uniform breaks and sampling each cell center."
-- Implementation: `tools/render_preview.py` (`render_scooter`, `load_scooter_model`, `FlightPose`, `build_flight_pose`, `static_pose`, `SCOOTER_POSES`, `SCOOTER_FLIGHT_LIFT`, `SCOOTER_LIT_TEXTURE`, `SCOOTER_LIT_GEOMETRY`, `project_lit_texture`, `scooter_glow_pools`, `ground_layers`, `Scene`, `SCENES`); `tools/dye_palette.py`; `docs/images/scooter-front-left.png`; `docs/images/scooter-flying-headlights.png`; `docs/images/scooter-side.png`; `docs/images/scooter-rear.png`; `docs/images/scooter-floor.png`
-- Verification: `tests/tools/renderPreview.test.ts` "renders the flying headlights from the camper's front angle plus four ground previews", "raises the stand, folds the wheels and frames flight with rounded pools instead of the beam" and "returns every scene in order for None and keeps SCENES order for any subset"; `tests/tools/dyePalette.test.ts` "tints only the paint texture and preserves its alpha"; `tests/tools/previewManifest.test.ts` checks all five files are owned by the scooter preview generator; `pnpm model:check` checks their freshness. Not verified: how the curved panels compare with the photos beyond the rendered images.
+- Rule: The front-left, side and rear views share a daylight road frame with the headlamp and tail lamps drawn unlit and the hover discs hidden. The running-board close-up (`scooter-floor.png`) uses the road pose and an independent `frame_box` in Bedrock model coordinates before the renderer mirrors x. The flying front-left view has its own frame, fitted to the folded wheels, vehicle and rounded ground glow pools, with the headlight beam outside the framing calculation. The ground shadow is fainter in flight. At dusk it draws the switched lamps and raises the stand. `build_flight_pose` reads the wheel folds from `animation.yasu_ride.scooter.wheels_folded` and lifts the model by 24 model pixels.
+- The renderer uses `build().full_geometry` to rejoin the shipped fixed and paint faces in source order. It stacks their textures and multiplies the ivory paint texels by the white dye RGB while preserving alpha. The fixed texture keeps its original RGB. Calls to `load_scooter_model` without a dye preserve the original paint RGB as well. The lit geometry and compact lit texture supply a separate projection through texel centres, including mirrored UVs. Only the sampled head and tail lenses and the deployed hover discs glow. The previews merge adjacent texels, cap dense faces at 16 cells per model unit and flip side-face U for the preview renderer.
+- Agreement: Accepted
+- Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Previews"; [0067](../adr/0067-camper.md) Decision, texel subdivision cap; [0266](../adr/0266-tint-the-scooter-paint-with-the-engine-dye-colour.md) Decision, white dye tint.
+- Implementation: `tools/render_preview.py` (`render_scooter`, `load_scooter_model`, `SCOOTER_POSES`, `build_flight_pose`, `project_lit_texture`); `tools/dye_palette.py`; `docs/images/scooter-*.png`.
+- Verification: `tests/tools/renderPreview.test.ts` checks the five views, wheel folds, stand pose, flight frame and glow pools. `tests/tools/dyePalette.test.ts` checks paint tint and alpha. `tests/tools/previewManifest.test.ts` checks ownership and `pnpm model:check` checks freshness. The owner checked the final build on an iPad on 2026-12-13 and reported no problem, without reporting individual appearance checks.
 
 ### Scooter generator foundation
 
-- Applies to: Scooter generator primitives, area geometry, placeholders, and texture regions.
+- Applies to: Scooter plates, area geometry, and texture regions.
 - Rule: `tools/gen_scooter.py` exposes an importable `build()` and writes the generated
   fixed `scooter.geo.json`, paint-only `scooter_paint.geo.json`, lit-only `scooter_lit.geo.json`, the ivory paint atlas, material maps, compact lit textures, and item icon. Dimensions live in `scooter_dims.py`;
   `scooter_atlas.py` classifies paint separately from other materials and reuses the
@@ -139,12 +140,12 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The paint atlas measures 1807 x 99 after the body, running gear, shield, front fender, head, rear and engine rebuilds (0252).
-  The fixed colour and MER are stored once; one shaded ivory paint atlas stores the uniform
-  paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG.
+  and absolute UV sizes. The final paint atlas measures 1022 x 176 (0252).
+  The fixed colour and MER atlases each measure 1600 x 148. One shaded ivory paint atlas stores the uniform
+  paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG. The lit colour and MER atlases each measure 370 x 13.
   Paint, MER and lit-mask writers
   visit each unique storage rectangle once. Audits verify every bound face's covered
-  texels against its local region pixels; sharing preserves all preview bytes.
+  texels against its local region pixels.
   `UvRect.texels()` returns half-open `TexelRect` cell bounds for signed UV sizes,
   rounding all edges, including collapsed origins, to six decimals before floor/ceil.
   A collapsed axis selects exactly one cell. Audits clamp those bounds locally.
@@ -155,12 +156,13 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   Nonserialized region metadata supplies placement and tile flips to the preview sampler;
   mirrored integer ties select the reflected texel cell, while pack geometry and
   UV values remain the rendered inputs.
-  `scooter_kit.py` builds panels and tubes in the spike frame, then mirrors their x
-  coordinates and rotations into Bedrock coordinates without replacing cube objects.
+  `plate_kit.py` builds the plates in the source frame and `scooter_plates.py` attaches them
+  to scooter bones and atlas regions. `scooter_kit.py` mirrors x coordinates and rotations
+  into Bedrock coordinates without replacing cube objects.
   Compound rotations require named assemblies under ADR 0167.
   The rear saddle joins lofted leather plates around the measured rider contact
   heights. The texture retains the leather colour and draws the lower seam.
-  The seat's closed underside meets the pilot body's saddle above the rear stem.
+  The seat's closed underside meets the body's saddle above the rear stem.
   The south-facing licence plate reads `MDR` over `39` from behind. Side-face U
   runs in the opposite direction in Bedrock, so `mirror_to_game` flips U on each
   north, south, east or west face present.
@@ -170,9 +172,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   rectangles before the mirror so both final faces follow
   `plate_export.face_rects` and display each texel at its x-mirrored source position,
   as verified by `tests/tools/scooterPlates.test.ts`.
-  Up and down faces are untouched. A cut-out profile plate keeps only its
-  outer face textured (`profile_plate(..., outer=...)`), because the inner face would show
-  through as a mirrored ghost. The scooter preview poses flip the side faces back because the
+  Up and down faces are untouched. The scooter preview poses flip the side faces back because the
   preview renderer reads them the other way round (`flip_side_u` in `tools/render_preview.py`).
   The rear lamp uses the spike's 0.9 group scale. A ribbed chrome drum
   projects from the chrome-edged black flanges. A red band wraps the drum
@@ -185,9 +185,10 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   The 3.0 by 3.3 plate tilts by -0.36 radians so its bottom clears the cowl.
   Its texture keeps the original `MDR` over `39` glyphs, placement and stroke
   proportions and draws the blue border and four corner fasteners. Short
-  chrome lugs fasten the backed plate to the lamp above its chrome lower rail.
-  The ribbed lower housing has chrome end caps and meets the top of the plate backing.
-  Lamp panels reuse their own atlas names across builds and reject names registered by another owner.
+  chrome lugs fasten the backed plate to the lamp. The ribbed lower housing
+  has chrome end caps and meets the top of the plate backing.
+  The rear plates reuse their own atlas region names across builds, and a build
+  fails if another owner already registered one of those names.
 
 The fixed bone order is `root`, `body`, `steer`, `wheel_front_fold`, `wheel_front`,
 `glow_front`, `wheel_front_strut`, `headlights`, `wheel_rear_fold`, `wheel_rear`,
@@ -212,8 +213,7 @@ wider layouts and rejects regions that cannot fit without reducing texture detai
 Scooter previews merge adjacent texels and cap dense faces at 16 cells per model unit.
 
 `tools/scooter_stand.py` builds the centre stand from two hinge lug plates, a thin
-mounting bracket, hinge bars, paired steel legs and rubber feet that sample the shared
-`rubber` swatch. Each lug is a solid plate that samples one pale texel from the shared chrome region.
+mounting bracket, hinge bars, paired steel legs and feet that sample the shared `rubber` swatch. Each lug is a solid plate that samples one pale texel from the shared chrome region.
 The mounting bracket, hinge bars, legs and struts sample the shared banded chrome region. The stand uses 10
 of its 15 allocated cubes, with both angled legs in `stand_legs`.
 The front collar and rod and the rear sleeve, stem and rod use five of the
@@ -223,11 +223,15 @@ full drop, and the stem stays anchored in the cowl.
 
 The body area builds the tail, cowls, tunnel and running board on the body bone.
 Its four registered assemblies (`body_tail`, `body_cowl`, `body_frame` and
-`body_floor`) use 519 of their 520 allocated cubes. The rear shell and
+`body_floor`) use all 520 allocated cubes. The rear shell and
 tunnel share profile vertices. Each outside plate places its visible face on
 those vertices. The tunnel skirts taper into the column below the handlebar.
-The column back joins the outer edges of its arched cover. At the front of each
-cowl, the underside turns rearward inside the lip as it meets the body wall.
+The column back joins the outer edges of its arched cover. The upper arch has
+fuller shoulders and overlapping seams where its plates meet on different planes.
+One outward-facing paint plate closes the static column on the plane of its top
+rim. Its cutout follows the arch and straight back at up to 12 texels per model
+pixel. At the front of each cowl, the underside turns rearward inside the lip as
+it meets the body wall.
 Twisted cowl cells split into outward-wound triangles at the measured vertices.
 The projected corners of neighboring plates agree within 0.025 px. The arched seam
 bead touches the crown, and the rolled lower lip follows the same stations.
@@ -272,8 +276,8 @@ and both pad caps use the shared chrome gradient, and the collar samples that
 gradient into its plate texture. The seven-fin cylinder tilts forward toward
 negative z and uses chrome atlas regions for its core, head, fins, flange and
 studs. The fan rim and outlet cap use dark FIN shades. The outlet retains the
-exhaust locator. The engine ships 128 cubes and 234 UV-bound faces. Distinct referenced engine
-colour regions use 332,576 decoded bytes before packing.
+exhaust locator. The engine ships 128 cubes and 234 UV-bound faces.
+Distinct referenced engine colour regions use 332,576 decoded bytes before packing.
 
 The head uses all 296 allocated cubes across eight assemblies. The original target was 280.
 The flared lamp neck meets the handlebar wings at a narrow waist with shared
@@ -285,7 +289,7 @@ rim underside is embedded in the casting all round.
 The collar follows the steering axis. Its joint crosses the chrome shield
 bead and continues down the front of the column. The fixed rubber ferrules and
 tinted bib ends share polygons with complementary masks. The grips retain
-their measured axes and octagonal end caps. Chrome ribs are drawn across the
+their measured axes and use one plate per octagonal end cap. Chrome ribs are drawn across the
 switch housings. The mirror backs carry a dark upper reflection band, with
 near-black lens-material glass (MER 0, 0, 35) on the rider side. The reflector shadow falls on the
 viewer’s right in front view. The casting samples at 12–20 texels per
@@ -298,14 +302,17 @@ material samples opaque colour across every face.
 
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
-6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-1,941 cubes, and the source model has 1,906 cubes. The stand, struts and
-hover discs use 29 of their 45 allocated cubes, including 14 glow cubes.
-The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-1,954 cubes across 3,576 UV-bound faces. The fixed pass ships 1,050 cubes and
-2,630 faces, the paint pass 854 cubes and 854 faces, and the lit pass 50 cubes
-and 92 faces. The ratchet is below the 2,000-cube target and drops as the
-count falls. Raising it requires owner approval.
+1,907-cube source ceiling in `tools/scooter_dims.py`, equal to the measured source count.
+The individual allocations total 1,941 cubes and allow tradeoffs within that global ceiling.
+The stand, struts and hover glow share a 45-cube allocation and use 29 source cubes.
+The three geometries ship 1,050 fixed, 855 paint and 50 lit cubes, for 1,955
+cubes and 3,577 UV-bound faces. The fixed, paint and lit geometries bind 2,630,
+855 and 92 faces respectively. Each geometry has zero visible coplanar face pairs. The repeated lit cubes are 17 headlamp, 19 tail
+lamp and 14 glow cubes. Scooter textures decode to 2,652,368 bytes (2.529 MiB).
+See the measured area allocation in [ADR 0251](../adr/0251-add-the-scooter-kind.md).
+The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` pins the total
+below the 2,000-cube target. The render-budget fixtures record cubes and faces
+per geometry. Lower the ratchet when the count falls. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
 The shield area uses 330 of its 330 cubes. On `body`, plates follow the rounded
@@ -325,8 +332,8 @@ and the valance uses 14. Both shield skins sample a continuous normal and height
 field. Each plate compensates for its own orientation before storing its ivory
 texels. The rider-facing skin clears the central web by 0.12 model pixels at
 the centreline and meets the front skin at the shoulders. A blue-grey chrome
-strip carries a continuous highlight with a soft shadow across its width. The spine flares along curved rails with
-tucked returns. Its highlight follows the width of the pressing. The spine
+strip carries a continuous highlight with a soft shadow across its width.
+The spine flares along curved rails with tucked returns. Its highlight follows the width of the pressing. The spine
 uses 16 texels per pixel on its face and 20 on its central web.
 The centred fender arch clears the outer shield skin, and the fender clears the front tyre, fork and spring in the road pose. The trailing returns end above the pointed hem, and the central web sits behind the horn grille.
 The wheel-facing underside is open.
@@ -344,25 +351,26 @@ A transparent 16 by 16 item icon shows the scooter facing right.
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md), front direction and model bones; [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md), named compound assemblies and the pending device confirmation of rotation order.
 - Implementation: `tools/scooter_textures.py`, `tools/gen_scooter.py`, `tools/atlas_passes.py`, `tools/face_crop.py`, `tools/scooter_dims.py`, `tools/scooter_atlas.py`, `tools/scooter_kit.py`, `tools/generators.json`.
 - Verification: `tests/tools/scooterTextures.test.ts` checks binary alpha, retired files, fixed and paint region separation, material finishes, lamp masks, texture sets, and icon transparency,
-  plus the atlas sizes, decoded colour storage, shield, head and engine plate region sharing;
-  `tests/tools/regionAtlas.test.ts` checks that `share_tiles` stores no mirrored
-  pair twice and maps every tile's faces onto its own texels.
-  `tests/tools/scooterKit.test.ts` checks panel planes, tube alignment, mirrored
-  corners, local UV resolution, measured dimensions, and deterministic builds.
+  plus atlas sizes, decoded colour storage, and repeated shield, head and engine plate regions. `tests/tools/regionAtlas.test.ts`
+  checks mirrored region sharing and signed UV placement.
+  `tests/tools/scooterKit.test.ts` checks mirrored corners, measured dimensions and
+  deterministic builds. `tests/tools/scooterPlates.test.ts` checks plate orientation, sampled texels through the fixed, paint and lit passes,
+  and the removal of fully transparent faces.
   `tests/tools/scooterPaintRegions.test.ts` verifies pass ownership and ivory face samples.
   `tests/packs/scooterModel.test.ts` pins the bone contract, assembly membership,
-  atlas bounds, and per-area budgets
-  against the generated model and Python builders.
-  `tests/tools/scooterWheelDetail.test.ts` checks the rolling radii, whitewall and shoulder alignment, hub contact, disc hardware and fork leg paint coverage.
+  atlas bounds, head paint cutouts, and per-area budgets against the generated model and Python builders.
+  `tests/tools/scooterWheelDetail.test.ts` checks the rolling radii, hub contact, disc hardware,
+  whitewall circularity, shoulder alignment, tyre clearance, and fork leg paint coverage.
   `tests/packs/scooterBudget.test.ts` pins the exact shipped cube count.
   `pnpm model:check` checks
   `docs/images/scooter-side.png` and `scooter-front-left.png` freshness.
-  `tests/tools/scooterRear.test.ts` checks rotated rear bounds, outward normals,
-  shell joins, rider contact heights and lamp masks. It projects the plate
-  face through its rotation and checks each texel of the upright lettering.
+  `tests/tools/scooterRear.test.ts` pins the rotated rear bounds and rider contact
+  heights, verifies the lens masks and projects the generated plate UVs into a
+  rear view to check the upright lettering.
   `tests/tools/scooterShield.test.ts` pins both rotated bone envelopes and checks
   assembly ownership, valance edge alignment, paint shading, complementary
-  hardware masks, grille slots, crown coverage, web and arch clearance, the trailing tip and the continuous chrome highlight.
+  hardware masks, grille slots, crown coverage, web and arch clearance, the trailing
+  tip and the continuous chrome highlight.
 
 ### Camper generator modules
 
@@ -704,16 +712,16 @@ interleaved cubes. No ownership field enters a cube.
 ### Scooter wheel geometry and texture detail
 
 - Applies to: Both wheels generated by `tools/scooter_running.py`.
-- Rule: Each wheel uses 24 black tread plates with bevelled shoulders and two flat, alpha-cut side discs. The front rolling radius is 4.3 px and all rear radial dimensions are scaled by 0.96. The radial dimensions below are for the front wheel. Both tyres have a 1.05 px half-width. The exposed dish is blue-grey chrome out to 2.2 px, bordered by a beige screw rim and a polished chrome bead. The suspension face has a tan dish around a plain chrome hub and a muted bead. The exposed negative-x face carries four bevelled hex nuts over dark washers on a 0.82 px bolt circle, spaced 90 degrees apart with a 45-degree phase. Six slotted screws run around the beige rim at a radius of 2.43 px. A short tapered axle boss preserves the hover disc position. On both faces of each wheel the hub cone starts on the side disc. Shaded paint covers both sides of the fork leg. The leading link and seven-turn spring stay on the steering bone, and the brake pedal stays on the body.
-- Agreement: Proposed
+- Rule: Each wheel uses 159 cubes, including 24 tread plates, 24 plates per bevelled shoulder, and two flat, alpha-cut side discs with four plates each. The front rolling radius is 4.3 px and all rear radial dimensions are scaled by 0.96. The radial dimensions below are for the front wheel. Both tyres have a 1.05 px half-width. The exposed dish is blue-grey chrome out to 2.2 px, bordered by a beige screw rim and a polished chrome bead. The suspension face has a tan dish around a plain chrome hub and a muted bead. The exposed negative-x face carries four bevelled hex nuts over dark washers on a 0.82 px bolt circle, spaced 90 degrees apart with a 45-degree phase. Six slotted screws run around the beige rim at a radius of 2.43 px. A short tapered axle boss preserves the hover disc position. The hub cone starts on the side disc on both faces of each wheel. Shaded paint covers both sides of the fork leg. The leading link and seven-turn spring stay on the steering bone, and the brake pedal stays on the body.
+- Agreement: Accepted
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Wheels."
 - Implementation: `tools/scooter_running.py` (`_wheel`, `_disc_color`, `ALLOCATION`).
-- Verification: `tests/tools/scooterWheelDetail.test.ts`; `tests/packs/scooterModel.test.ts`; `tests/tools/scooterStrutFront.test.ts`; `tests/tools/scooterStrutRear.test.ts`; `tests/packs/scooterClient.test.ts`. `pnpm model:check` checks generated previews. Device appearance remains unverified.
+- Verification: `tests/tools/scooterWheelDetail.test.ts`; `tests/packs/scooterModel.test.ts`; `tests/tools/scooterStrutFront.test.ts`; `tests/tools/scooterStrutRear.test.ts`; `tests/packs/scooterClient.test.ts`. `pnpm model:check` checks generated previews. The final iPad check reported no problem, with no separate result for the wheel detail.
 
 ### Scooter flight geometry and generated animations
 
 - Applies to: The scooter generator and Resource Pack client entity.
-- Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. The wheels and hubs drop and fold. The strut rods follow the drop, and the fender, fork and front suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. At full turn the wheel corners need more than 2.903068 px of drop to clear the lowest fixed bodywork corner at y = 2.797720 px, excluding the stand. The stand rotates -62 degrees about game x at its hinge bar (0, 3.735, 1.045), lifting both feet above y = 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each 0.5 px-thick disc is a filled 14-sided polygon made of seven overlapping plates spanning opposite edges, with a corner radius of 4.3 px. Each plate has UVs for its two disc faces and two rim ends. Its long sides run along interior chords and have no UVs. The outermost corner of each wheel stays at or inboard of the inner face of its disc. The `hover_front` and `hover_rear` locators are pinned at (2.433, 4.3, -11.8) and (2.418, 4.3, 11.8) in game coordinates, centred on the face that faces down after folding. The plates share the solid 4 by 4 texel `glow` lens region in the fixed and lit atlases. Its blue (80, 170, 255) texels participate in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
+- Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. The wheels and hubs drop and fold. The strut rods follow the drop. The fender, fork and front suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. Turned cube corners require a drop strictly greater than 2.903068 px to clear the lowest fixed corner at y 2.797720 px, excluding the stand. The stand rotates -62 degrees about its hinge bar at (0, 3.735, 1.045), lifting both feet above y 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each 0.5 px-thick disc is a filled 14-sided polygon made of seven overlapping plates spanning opposite edges, with a corner radius of 4.3 px. Each plate has UVs for its two disc faces and two rim ends. Its long sides run along interior chords and have no UVs. The outermost corner of each wheel stays at or inboard of the inner face of its disc. The `hover_front` and `hover_rear` locators are pinned at (2.433, 4.3, -11.8) and (2.418, 4.3, 11.8) in game coordinates, centred on the face that faces down after folding. The plates share the solid 4 by 4 texel `glow` lens region in the fixed and lit atlases. Its blue (80, 170, 255) texels participate in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
 
   The fixed pass uses `entity_alphatest` for cutout surfaces. The paint pass uses `entity_alphatest_change_color` to tint the single shaded ivory `scooter_paint` atlas with the dye index each paint group sets in `minecraft:color`. The groups store `minecraft:variant` in the shared 16-paint order. Both passes use `entity` for the lamp bones and hide them when the headlights are on. Both hide `glow_*`. Two `entity_emissive` overlays draw the glow discs with the gear retracted and the lamps with the headlights on, respectively. The form controller has ground, deploy, hover and retract states with the SUV's engine and hover sound gates and no submarine mode. The independent stand controller blends between the resting stand and `stand_up` over 0.3 seconds.
 
@@ -726,9 +734,9 @@ interleaved cubes. No ownership field enters a cube.
 
 ## Open issues
 
-- Scooter previews shade each face with its inward normal, because the x mirror reverses the winding and the scooter poses in `tools/render_preview.py` do not set `outward_normals`, so an upward face is drawn darker than a downward one. The body, shield, fender and head paint compensate for outward normals, so tilted plates can show facets in `docs/images/scooter-*.png`. How they shade on a device is unverified.
-- The rear wheel sweep intersects the inboard muffler shell partway through the fold. The same overlap is present with the legacy muffler on the plate-built running gear. The wheel clears the muffler at full fold. This is an offline geometry finding and still needs a device check.
-- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body, floor, running gear, rear shells and engine expose the south face of their textured plates. The shield and fender use outward-facing south faces for their paint, and the symmetric crown shadow retains both faces. The head's chrome rims retain their north faces. Their orientation and that of asymmetric north-face textures still need a device check.
+- Scooter previews shade each face with its inward normal, because the x mirror reverses the winding and the scooter poses in `tools/render_preview.py` do not set `outward_normals`, so an upward face is drawn darker than a downward one. The body, shield, fender and head paint compensate for outward normals, so tilted plates can show facets in `docs/images/scooter-*.png`. The final iPad check reported no problem, with no result specific to face lighting.
+- The rear wheel sweep intersects the inboard muffler shell partway through the fold. The same overlap is present with the legacy muffler on the plate-built running gear. The wheel clears the muffler at full fold. The final iPad check reported no problem, with no result specific to the fold sweep.
+- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body, floor, running gear, rear shells and engine expose the south face of their textured plates. The shield and fender use outward-facing south faces for their paint, and the symmetric crown shadow retains both faces. The head's chrome rims retain their north faces. The final iPad check did not report a separate result for north-face texture orientation.
 - `tools/monitor.py` still validates east/west viewer normals with the old x convention. This generator validator is outside issue #2244's cull/renderer/test scope and needs a follow-up correction to use `tools/face_sides.py`. Current layouts use `south` and `down`, so they are unaffected.
 
 Where an ADR and the implementation differ, this spec states the implementation and lists the difference here.
