@@ -100,6 +100,15 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
 - Implementation: `tests/packs/fixtures/render-budget/`, `tests/packs/textureMemory.test.ts`, `tools/render_preview.py`
 - Verification: This is a contributor workflow rule; no test enforces the order of work. `pnpm model:check` compares committed previews with the model, and the render budget and texture memory tests report the counts.
 
+### SUV plate pilot probes
+
+- Applies to: manual device verification of the SUV plate pilot quarter before the full model is built.
+- Rule: The dev-only `yasu_ride_test:suv_pilot` (paint roughness 16) and `yasu_ride_test:suv_pilot_matte` (paint roughness 90) render the pilot quarter in fixed, paint, lit and alpha-blended glass passes that share one set of geometries. Their paint groups and events `yasu_ride_test:paint_<name>` follow the SUV's paint order with khaki at variant 0: khaki draws a baked texture with `entity_alphatest`, and every other paint tints one neutral atlas with `entity_alphatest_change_color` and the dye's `minecraft:color`. The events `yasu_ride_test:lights_on` and `yasu_ride_test:lights_off` switch the lamps. Summon them with a spawn event, for example `/summon yasu_ride_test:suv_pilot ~ ~ ~4 0 0 yasu_ride_test:paint_blue`. Their textures live in `textures/yasu_ride_test/` so the texture set paths stay within the console path limit.
+- Agreement: Proposed
+- Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md), plates and textures.
+- Implementation: `tools/gen_suv_pilot.py`, `tools/suv_plate_export.py`, and the test packs.
+- Verification: `tests/packs/suvPilot.test.ts` checks the paint order, dye indices, events, passes and paint roughness of both probes. Not verified: owner device check of tint, khaki, gloss, smears, alpha edges and glass pending.
+
 ### Camper preview texture density
 
 - Applies to: The four `camper-*.png` README previews only.

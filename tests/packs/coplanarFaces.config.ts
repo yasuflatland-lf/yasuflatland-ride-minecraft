@@ -6,6 +6,7 @@ export const RGB_TOLERANCE = 12;
 const campingGear = "textures/blocks/yasu_ride/camping_gear";
 const entity = "textures/entity/yasu_ride";
 const wardrobe = `${entity}/wardrobe`;
+const pilot = "textures/yasu_ride_test/suv_pilot";
 
 export const EQUIPPED_GEOMETRY_PAIRS = [
   ["geometry.yasu_ride.t_shirt", "geometry.yasu_ride.shorts"],
@@ -78,6 +79,10 @@ export const GEOMETRY_TEXTURES: Record<string, string> = {
     "textures/entity/yasu_ride_test/cutout_probe",
   "geometry.yasu_ride_test.rotation_probe":
     "textures/entity/yasu_ride_test/rotation_probe",
+  "geometry.yasu_ride_test.suv_pilot": `${pilot}_fixed`,
+  "geometry.yasu_ride_test.suv_pilot_glass": `${pilot}_glass`,
+  "geometry.yasu_ride_test.suv_pilot_lit": `${pilot}_lit`,
+  "geometry.yasu_ride_test.suv_pilot_paint": `${pilot}_paint`,
 };
 
 export type ExclusiveOption = { slot: string; option: string };

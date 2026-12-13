@@ -1,0 +1,107 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.yasu_ride_test.suv_pilot": {
+      "geometry": "Geometry.default",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": ["Texture.fixed"],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "headlights": "!query.property('yasu_ride_test:headlights')"
+        }
+      ]
+    },
+    "controller.render.yasu_ride_test.suv_pilot.paint": {
+      "arrays": {
+        "textures": {
+          "Array.paints": [
+            "Texture.khaki",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint"
+          ]
+        },
+        "materials": {
+          "Array.paint_materials": [
+            "Material.khaki",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint"
+          ]
+        }
+      },
+      "geometry": "Geometry.paint",
+      "materials": [
+        {
+          "*": "Array.paint_materials[query.variant]"
+        }
+      ],
+      "textures": ["Array.paints[query.variant]"],
+      "part_visibility": [
+        {
+          "*": true
+        },
+        {
+          "headlights": "!query.property('yasu_ride_test:headlights')"
+        }
+      ]
+    },
+    "controller.render.yasu_ride_test.suv_pilot.glass": {
+      "geometry": "Geometry.glass",
+      "materials": [
+        {
+          "*": "Material.glass"
+        }
+      ],
+      "textures": ["Texture.glass"]
+    },
+    "controller.render.yasu_ride_test.suv_pilot.lit": {
+      "geometry": "Geometry.lit",
+      "materials": [
+        {
+          "*": "Material.lamp_lit"
+        }
+      ],
+      "textures": ["Texture.lit"],
+      "part_visibility": [
+        {
+          "*": false
+        },
+        {
+          "headlights": "query.property('yasu_ride_test:headlights')"
+        }
+      ]
+    }
+  }
+}

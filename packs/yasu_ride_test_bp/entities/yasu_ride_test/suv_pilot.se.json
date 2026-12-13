@@ -1,0 +1,574 @@
+{
+  "format_version": "1.21.80",
+  "minecraft:entity": {
+    "description": {
+      "identifier": "yasu_ride_test:suv_pilot",
+      "is_spawnable": false,
+      "is_summonable": true,
+      "properties": {
+        "yasu_ride_test:headlights": {
+          "type": "bool",
+          "default": false,
+          "client_sync": true
+        }
+      }
+    },
+    "component_groups": {
+      "yasu_ride_test:paint_khaki": {
+        "minecraft:variant": {
+          "value": 0
+        },
+        "minecraft:color": {
+          "value": 0
+        }
+      },
+      "yasu_ride_test:paint_green": {
+        "minecraft:variant": {
+          "value": 1
+        },
+        "minecraft:color": {
+          "value": 13
+        }
+      },
+      "yasu_ride_test:paint_red": {
+        "minecraft:variant": {
+          "value": 2
+        },
+        "minecraft:color": {
+          "value": 14
+        }
+      },
+      "yasu_ride_test:paint_white": {
+        "minecraft:variant": {
+          "value": 3
+        },
+        "minecraft:color": {
+          "value": 0
+        }
+      },
+      "yasu_ride_test:paint_light_gray": {
+        "minecraft:variant": {
+          "value": 4
+        },
+        "minecraft:color": {
+          "value": 8
+        }
+      },
+      "yasu_ride_test:paint_gray": {
+        "minecraft:variant": {
+          "value": 5
+        },
+        "minecraft:color": {
+          "value": 7
+        }
+      },
+      "yasu_ride_test:paint_black": {
+        "minecraft:variant": {
+          "value": 6
+        },
+        "minecraft:color": {
+          "value": 15
+        }
+      },
+      "yasu_ride_test:paint_orange": {
+        "minecraft:variant": {
+          "value": 7
+        },
+        "minecraft:color": {
+          "value": 1
+        }
+      },
+      "yasu_ride_test:paint_yellow": {
+        "minecraft:variant": {
+          "value": 8
+        },
+        "minecraft:color": {
+          "value": 4
+        }
+      },
+      "yasu_ride_test:paint_lime": {
+        "minecraft:variant": {
+          "value": 9
+        },
+        "minecraft:color": {
+          "value": 5
+        }
+      },
+      "yasu_ride_test:paint_cyan": {
+        "minecraft:variant": {
+          "value": 10
+        },
+        "minecraft:color": {
+          "value": 9
+        }
+      },
+      "yasu_ride_test:paint_light_blue": {
+        "minecraft:variant": {
+          "value": 11
+        },
+        "minecraft:color": {
+          "value": 3
+        }
+      },
+      "yasu_ride_test:paint_blue": {
+        "minecraft:variant": {
+          "value": 12
+        },
+        "minecraft:color": {
+          "value": 11
+        }
+      },
+      "yasu_ride_test:paint_purple": {
+        "minecraft:variant": {
+          "value": 13
+        },
+        "minecraft:color": {
+          "value": 10
+        }
+      },
+      "yasu_ride_test:paint_magenta": {
+        "minecraft:variant": {
+          "value": 14
+        },
+        "minecraft:color": {
+          "value": 2
+        }
+      },
+      "yasu_ride_test:paint_pink": {
+        "minecraft:variant": {
+          "value": 15
+        },
+        "minecraft:color": {
+          "value": 6
+        }
+      }
+    },
+    "components": {
+      "minecraft:type_family": {
+        "family": ["inanimate"]
+      },
+      "minecraft:collision_box": {
+        "width": 0.1,
+        "height": 0.1
+      },
+      "minecraft:physics": {
+        "has_gravity": false,
+        "has_collision": false
+      },
+      "minecraft:pushable": {
+        "is_pushable": false,
+        "is_pushable_by_piston": false
+      },
+      "minecraft:damage_sensor": {
+        "triggers": [
+          {
+            "cause": "all",
+            "deals_damage": "no"
+          }
+        ]
+      },
+      "minecraft:persistent": {}
+    },
+    "events": {
+      "minecraft:entity_spawned": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_khaki"]
+        }
+      },
+      "yasu_ride_test:paint_khaki": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_khaki"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_green": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_green"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_red": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_red"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_white": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_white"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_light_gray": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_light_gray"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_gray": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_gray"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_black": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_black"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_orange": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_orange"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_yellow": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_yellow"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_lime": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_lime"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_cyan": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_cyan"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_light_blue": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_light_blue"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_blue": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_blue"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_purple": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_purple"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_magenta",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_magenta": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_magenta"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_pink"
+          ]
+        }
+      },
+      "yasu_ride_test:paint_pink": {
+        "add": {
+          "component_groups": ["yasu_ride_test:paint_pink"]
+        },
+        "remove": {
+          "component_groups": [
+            "yasu_ride_test:paint_khaki",
+            "yasu_ride_test:paint_green",
+            "yasu_ride_test:paint_red",
+            "yasu_ride_test:paint_white",
+            "yasu_ride_test:paint_light_gray",
+            "yasu_ride_test:paint_gray",
+            "yasu_ride_test:paint_black",
+            "yasu_ride_test:paint_orange",
+            "yasu_ride_test:paint_yellow",
+            "yasu_ride_test:paint_lime",
+            "yasu_ride_test:paint_cyan",
+            "yasu_ride_test:paint_light_blue",
+            "yasu_ride_test:paint_blue",
+            "yasu_ride_test:paint_purple",
+            "yasu_ride_test:paint_magenta"
+          ]
+        }
+      },
+      "yasu_ride_test:lights_on": {
+        "set_property": {
+          "yasu_ride_test:headlights": true
+        }
+      },
+      "yasu_ride_test:lights_off": {
+        "set_property": {
+          "yasu_ride_test:headlights": false
+        }
+      }
+    }
+  }
+}

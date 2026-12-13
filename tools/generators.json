@@ -121,6 +121,26 @@
       ]
     },
     {
+      "script": "gen_suv_pilot.py",
+      "args": ["packs/yasu_ride_test_rp"],
+      "outputs": [
+        "tests/packs/fixtures/face-cull/yasu_ride_test.suv_pilot.json",
+        "tests/packs/fixtures/face-cull/yasu_ride_test.suv_pilot_paint.json",
+        "packs/yasu_ride_test_rp/models/entity/yasu_ride_test/suv_pilot*.geo.json",
+        "packs/yasu_ride_test_rp/textures/yasu_ride_test/suv_pilot*.png",
+        "packs/yasu_ride_test_rp/textures/yasu_ride_test/suv_pilot*.texture_set.json"
+      ],
+      "trackedOutputs": [
+        "tests/packs/fixtures/face-cull/yasu_ride_test.suv_pilot.json",
+        "tests/packs/fixtures/face-cull/yasu_ride_test.suv_pilot_paint.json"
+      ],
+      "reads": [
+        "tools/suv_plate_*.py",
+        "tools/plate_kit.py",
+        "tools/plate_export.py"
+      ]
+    },
+    {
       "script": "gen_vehicle_switch_docs.py",
       "args": ["docs/images/items/vehicle-switches"],
       "outputs": ["docs/images/items/vehicle-switches/*.png"],

@@ -1,0 +1,10 @@
+{
+  "excludedBones": [
+    "headlights"
+  ],
+  "textures": [
+    "textures/yasu_ride_test/suv_pilot_fixed"
+  ],
+  "removedFaces": 1,
+  "removedCubes": 0
+}
