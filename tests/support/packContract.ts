@@ -1,26 +1,4 @@
-import { execFileSync } from "node:child_process";
-
-const suvRoofTentHost: {
-  half_width: number;
-  half_depth: number;
-  shell_half_width: number;
-  hardtop_center_z: number;
-} = JSON.parse(
-  execFileSync(
-    "python3",
-    [
-      "-I",
-      "-c",
-      `
-import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-print(json.dumps(load_tool('gen_roof_tent').SUV_HOST._asdict()))
-`,
-    ],
-    { encoding: "utf8" },
-  ),
-);
+import suvRoofTentHost from "./roofTentHost.json";
 
 export const SUV_PACK_CONTRACT = {
   roofTentShellHalfWidth: suvRoofTentHost.shell_half_width / 16,

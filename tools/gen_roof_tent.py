@@ -1,6 +1,6 @@
 """Generate roof tent geometry and sixteen fabric paints, without script behavior.
 
-    python3 -I tools/gen_roof_tent.py packs/yasu_ride_rp [--check]
+    python3 -I tools/gen_roof_tent.py packs/yasu_ride_rp [--host-fixture PATH] [--check]
 
 Front is -z. Both soft shells have their ridge along x and slope toward +/-z.
 The ground/camper shell spans 32 x 40 pixels, with a 2 px platform, 12 px eaves,
@@ -576,10 +576,19 @@ def texture_pixel(paint):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("resource_pack", type=Path)
+    parser.add_argument("--host-fixture", type=Path, help="export fit values for the pack tests")
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     out = texture_io.Outputs(args.check, report_writes=True)
     out.json(args.resource_pack / GEOMETRY, build(SUV_HOST))
+    if args.host_fixture:
+        # The in-game tests consume these values in Bedrock, where Python is unavailable.
+        out.fixture_json(args.host_fixture, {
+            "half_width": SUV_HOST.half_width,
+            "half_depth": SUV_HOST.half_depth,
+            "shell_half_width": SUV_HOST.shell_half_width,
+            "hardtop_center_z": SUV_HOST.hardtop_center_z,
+        })
     for paint in FLY_PAINTS:
         path = TEXTURE if paint == "khaki" else TEXTURE.replace(".png", f"_{paint}.png")
         out.png(args.resource_pack / path, 16, 16, texture_pixel(paint), compress_level=9)

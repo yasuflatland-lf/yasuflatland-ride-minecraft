@@ -358,11 +358,17 @@
     },
     {
       "script": "gen_roof_tent.py",
-      "args": ["packs/yasu_ride_rp"],
+      "args": [
+        "packs/yasu_ride_rp",
+        "--host-fixture",
+        "tests/support/roofTentHost.json"
+      ],
       "outputs": [
+        "tests/support/roofTentHost.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/roof_tent.geo.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/roof_tent*.png"
       ],
+      "trackedOutputs": ["tests/support/roofTentHost.json"],
       "reads": []
     },
     {
