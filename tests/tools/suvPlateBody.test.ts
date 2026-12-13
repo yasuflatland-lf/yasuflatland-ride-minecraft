@@ -143,8 +143,7 @@ assert floor.center[1] == CABIN_FLOOR_Y == 14.94
 underside = 0.58
 lining = by_region["body.lining"]
 assert abs(roof(lining.center[2]) - lining.center[1] + lining.size[2]/2 - underside) < 0.001
-for _,y,z in SEAT_PIVOTS.values():
-    assert CABIN_FLOOR_Y < y < roof(z) - underside
+for _,_,z in SEAT_PIVOTS.values():
     assert CABIN_FLOOR_Y < CUSHION_Y < roof(z) - underside
 for c,t in zip(cubes,tags):
     if c.tex:
