@@ -117,7 +117,7 @@ BEAM_COLOR = (255, 232, 160)
 SUV_FLIGHT_LIFT = 24.0
 GLOW_LIT = (130, 205, 255)
 GLOW_POOL_LAYERS = 10
-GLOW_POOL_ALPHA = 0.03
+GLOW_POOL_ALPHA = 0.14
 GLOW_POOL_SIZE = 1.0
 GLOW_POOL_GROWTH = 0.6
 FLIGHT_SHADOW_ALPHA = 0.012  # the shadow of a hovering vehicle is fainter
@@ -732,11 +732,14 @@ def ground_layers(polygons, pose, ground_y, *, flight: FlightPose | None = None,
     if glow_pools is not None:
         layers.extend(glow_pools)
     elif flight is not None:
+        # Each disc spans many textured patches. Draw one pool per wheel.
+        discs = {}
         for quad, _, emissive in polygons:
-            if emissive != "disc" or quad[0][1] != min(p[1] for p in quad):
-                continue
-            cx = sum(p[0] for p in quad) / 4
-            cz = sum(p[2] for p in quad) / 4
+            if emissive == "disc":
+                discs.setdefault((quad[0][0] > 0, quad[0][2] > 0), []).extend(quad)
+        for points in discs.values():
+            xs, _, zs = zip(*points)
+            cx, cz = (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2
             for layer in range(GLOW_POOL_LAYERS):
                 s = GLOW_POOL_SIZE + layer * GLOW_POOL_GROWTH
                 pool = [(cx - s, ground_y, cz - s), (cx + s, ground_y, cz - s), (cx + s, ground_y, cz + s), (cx - s, ground_y, cz + s)]
@@ -829,7 +832,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
     """Return opaque faces as (quad, rgb, bloom group or None) and see-through faces as
     (quad, rgb, alpha). Bones named in lit glow in their color while the lamps are on."""
     desc = geo["description"]
-    tint = NIGHT_TINT if pose["dusk"] else (1.0, 1.0, 1.0)
+    tint = NIGHT_TINT if pose["dusk"] else WATER_TINT if pose.get("submarine") else (1.0, 1.0, 1.0)
     polygons, glass = [], []
     opacity = {}
     turns = bone_motions(geo["bones"], flight)
@@ -1275,16 +1278,61 @@ def rasterize(polygons, layers, to_screen, width=WIDTH, height=HEIGHT, backgroun
     return out
 
 
-def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
-    geo = json.loads((rp / GEOMETRY).read_text())["minecraft:geometry"][0]
-    texture = read_png(rp / TEXTURE)
-    lit_texture = read_png(rp / LIT_TEXTURE)
+def suv_pose(model, pose, flight, turns):
+    layers = []
+    for part in model.layers:
+        bones = []
+        for bone in part.geometry["bones"]:
+            name = bone["name"]
+            if name.startswith(("glow_", "arm_")) and not flight:
+                continue
+            if name == "rear_glass" and not (flight or pose["submarine"]):
+                continue
+            if (name == "windows_sealed" or name.startswith(("prop_", "sub_arm_"))) and not pose["submarine"]:
+                continue
+            if name in SUV_LIT_BONES and pose["lamps"] != (part.layer.shading == "lit"):
+                continue
+            if pose["submarine"] and name in turns:
+                rotation, offset = turns[name]
+                # A translated pivot and translated cubes rotate together around the moved axle.
+                def moved(point):
+                    return [v + delta for v, delta in zip(point, offset)]
+                cubes = [{**c, "origin": moved(c["origin"]), "pivot": moved(c.get("pivot", [0, 0, 0]))}
+                         for c in bone["cubes"]]
+                bone = {**bone, "pivot": moved(bone["pivot"]), "rotation": game_turn(rotation),
+                        "cubes": cubes}
+            bones.append(bone)
+
+        layers.append(part._replace(geometry={**part.geometry, "bones": bones}))
+    # A folded wheel still glows with the headlight switch off.
+    return Model(tuple(layers)).collect({**pose, "lamps": pose["lamps"] or flight is not None,
+                                        "merge_texels": True}, flight=flight)
+
+
+def load_suv_model(rp, dye=None):
+    layers = (
+        PassLayer(GEOMETRY, TEXTURE, "opaque"),
+        PassLayer("models/entity/yasu_ride/suv_paint.geo.json",
+                  "textures/entity/yasu_ride/suv_paint.png" if dye else "textures/entity/yasu_ride/suv_khaki.png", "tinted"),
+        PassLayer("models/entity/yasu_ride/suv_glass.geo.json", "textures/entity/yasu_ride/suv_glass.png", "blend"),
+        PassLayer("models/entity/yasu_ride/suv_lit.geo.json", LIT_TEXTURE, "lit"),
+    )
+    model = load_pass_model(rp, layers, dye)
+    # entity_emissive marks full brightness with alpha zero. The collector needs opacity.
+    lit = model.layers[-1]
+    texture = [[(r, g, b, 255 - a) for r, g, b, a in row] for row in lit.texture]
+    return Model((*model.layers[:-1], lit._replace(texture=texture)))
+
+
+def render_suv(rp: Path, icon_path: Path | None, *, dye=None) -> SceneResult:
+    model = load_suv_model(rp, dye)
     animations = json.loads((rp / ANIMATIONS).read_text())
     flight = build_flight_pose(animations, "animation.yasu_ride.suv.wheels_folded", lift=SUV_FLIGHT_LIFT)
     turns = submerged_parts(animations)
 
-    scenes = {name: collect(geo, texture, turns, pose, lit_texture, flight=flight if pose["hover"] else None)
-              for name, pose in POSES.items()}
+    scenes, glass = {}, {}
+    for name, pose in POSES.items():
+        scenes[name], glass[name] = suv_pose(model, pose, flight if pose["hover"] else None, turns)
     ground_y = min(p[1] for quad, _, _ in scenes["suv-front-left.png"] for p in quad)
     layers = {name: ground_layers(scenes[name], pose, ground_y, flight=flight if pose["hover"] else None) for name, pose in POSES.items()}
 
@@ -1296,17 +1344,17 @@ def render_suv(rp: Path, icon_path: Path | None) -> SceneResult:
     frames = {}
     for name, pose in POSES.items():
         frames.setdefault(pose["view"], []).append(name)
-    views = [(Camera(points, view), [q for name in names for q, _, _ in scenes[name] + frame_layers[name]])
+    views = [(Camera(points, view), [q for name in names for q, _, _ in scenes[name] + glass[name] + frame_layers[name]])
              for view, names in frames.items()]
     images = {}
     for names, to_screen in zip(frames.values(), fit_views(views)):
         for name in names:
-            images[name] = RasterJob(name, scenes[name], layers[name], to_screen, WIDTH, HEIGHT, None, BLOOM, ())
+            images[name] = RasterJob(name, scenes[name], layers[name], to_screen, WIDTH, HEIGHT, None, BLOOM, glass[name])
     images = {name: images[name] for name in POSES}
     icon = None
     if icon_path is not None:
-        polygons = collect(geo, texture, turns, SUV_ICON_POSE, lit_texture, flight=flight)
-        icon = render_icon(geo, polygons, Camera(points), str(icon_path), flight)
+        polygons, panes = suv_pose(model, SUV_ICON_POSE, flight, turns)
+        icon = render_icon(model.layers[0].geometry, polygons, Camera(points), str(icon_path), flight, panes)
     return SceneResult(images, icon)
 
 
@@ -1754,7 +1802,7 @@ def image_size(name):
     return (GEAR_SIZE, GEAR_SIZE) if name.startswith(f"{GEAR_DIR}/") else (WIDTH, HEIGHT)
 
 
-def render_icon(geo, polygons, camera, target_name, flight: FlightPose):
+def render_icon(geo, polygons, camera, target_name, flight: FlightPose, panes):
     """Fit the vehicle to ICON_FILL of the width over the background and the wheel discs."""
     size = ICON_SIZE
     w = h = size * SUPERSAMPLE
@@ -1780,9 +1828,8 @@ def render_icon(geo, polygons, camera, target_name, flight: FlightPose):
     for name, bone in bones.items():
         if not name.startswith("glow_"):
             continue
-        cube = bone["cubes"][0]
-        origin, extent = cube["origin"], cube["size"]
-        cx, cy, cz = -(origin[0] + extent[0] / 2), origin[1] + flight.lift, origin[2] + extent[2] / 2
+        x, y, z = bone["pivot"]
+        cx, cy, cz = -x, y + flight.lift, z
         wheel = bones[name.replace("glow_", "wheel_")]
         # The tire is a ring of rotated cubes, so its radius is the farthest rotated corner from the hub
         hub = wheel["pivot"]
@@ -1806,7 +1853,7 @@ def render_icon(geo, polygons, camera, target_name, flight: FlightPose):
                     i = py * w + px
                     background[i] = (*(background[i][c] * (1 - alpha) + GLOW_DISC_COLOR[c] * alpha for c in range(3)), 1.0)
     # Bloom would wash the lamp and disc halos over the orange band and blur the small icon.
-    return RasterJob(target_name, polygons, [], to_screen, size, size, background, {}, ())
+    return RasterJob(target_name, polygons, [], to_screen, size, size, background, {}, panes)
 
 
 @dataclass(frozen=True)

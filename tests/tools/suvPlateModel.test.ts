@@ -141,16 +141,19 @@ it("exposes the paint greys and khaki for the export", () => {
   expect(skeleton.khaki).toEqual([142, 128, 88]);
 });
 
-it("measures the test pack and all seven areas for vehicle comparison", async () => {
+it("measures the shipped pack and all seven areas for vehicle comparison", async () => {
   await worker.run(`
 import sys
 from pathlib import Path
 sys.path.insert(0, "tools")
-from vehicle_compare import TARGETS, _measure
+from vehicle_compare import TARGETS, _measure, counts_table
 from suv_plate_model import AREA_ORDER
-counts = _measure(Path.cwd(), TARGETS["suv_plate"])
+counts = _measure(Path.cwd(), TARGETS["suv"])
 assert tuple(counts.areas) == AREA_ORDER
 assert sum(area.cubes for area in counts.areas.values()) == 1377
-assert len(counts.passes) == 4 and counts.texture_bytes > 0
+assert len(counts.passes) == 4 and counts.texture_bytes == 1654568
+table = counts_table(TARGETS["suv"], counts, counts)
+assert "| Shipped cubes | 1401 | 1401 | 0 |" in table
+assert "| UV-bound faces | 3150 | 3150 | 0 |" in table
 `);
 });
