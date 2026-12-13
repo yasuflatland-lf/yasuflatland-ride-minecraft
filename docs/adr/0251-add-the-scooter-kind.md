@@ -53,6 +53,8 @@ The shipped ratchet is 1,955 cubes and the render-budget fixtures record 3,577 U
 
 **Previews.** Five README previews show the white scooter: front-left, flying with headlights, side, rear, and the running board from above front-left. The running board close-up has its own frame; a model-space box selects a region inside a bone without changing the model or the existing preview frames. It uses the road pose with lamps off and no hover discs. The owner checked the final build on an iPad on 2026-12-13 and reported no problem, without reporting individual manual Scooter checks.
 
+**Model comparison.** The scooter is a target of `python3 tools/vehicle_compare.py scooter --base REF`. The target supplies the scooter generator, source area measurements, three shipped passes and five preview views. The command renders the base revision on the left and uses each revision's paint material to determine whether to apply the preview dye.
+
 **Per-kind values.** `SCOOTER_SPEC` holds every number. The ground speeds are copies of the SUV's, not imports (0050). The collision box is 0.8125 blocks wide and 1.5625 high, with a 1.3-block footprint.
 
 **Lean and steer.** The drive eases a lean angle toward the steering input scaled by speed, up to 20 degrees at 2 degrees per tick, and writes `yasu_ride:lean`. It writes `yasu_ride:steer` (up to 30 degrees) from the stick. The client turns the steer bone about the measured 20.9-degree inclined axis and rolls the root by lean minus bank. Hover and landing use the same lean sign, levels and speed scaling as car form. Releasing steering, take-off and a missing driver ease the lean back to upright. The riders' lean is stepped (0250): the drive reports a signed level of -5 to 5, taken from the total body roll `lean - bank`.
