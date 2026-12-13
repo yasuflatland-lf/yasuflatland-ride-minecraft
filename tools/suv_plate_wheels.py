@@ -87,20 +87,20 @@ def suspension(kit, y, z, sign):
     wire = (26, 27, 29)
     half = dims.SPRING_HALF
     low, high = dims.SPRING_HEIGHTS
-    for axis in (0, 2):
+    for axis, centre, direction in ((0, sx, (1, 0, 0)), (2, z, (0, 0, 1))):
         def point(u, h):
-            return (sx + (u if axis == 0 else 0), y + h, z + (u if axis == 2 else 0))
+            return (sx + u, y + h, z) if axis == 0 else (sx, y + h, z + u)
 
         def coil(p):
             rise = p[1] - y
             if rise < 1.3 or rise > 8.4:
                 return wire
             phase = (rise - 1.3) % 2.9
-            along = p[axis] - (sx if axis == 0 else z) + half
+            along = p[axis] - centre + half
             return wire if abs(min(phase, 2.9 - phase) - along / 2) < 0.24 else None
 
         kit.flat([point(-half, low), point(half, low), point(half, high), point(-half, high)],
-                 coil, axis=(1, 0, 0) if axis == 0 else (0, 0, 1), res=4, region="wheels.spring")
+                 coil, axis=direction, res=4, region="wheels.spring")
 
 
 def build(kit) -> None:
@@ -119,7 +119,7 @@ def build(kit) -> None:
         left.region("wheels.track")
         ends = [(x, y + h, z + sign * dims.TRACK_BAR_OFFSET) for x, h in dims.TRACK_BAR]
         left.bar(*ends, dims.ROD_WIDTH, dims.ROD_WIDTH, IRON)
-        if sign < 0:
+        if axle == "f":
             left.bar(*dims.TIE_ROD, dims.ROD_WIDTH, dims.ROD_WIDTH, IRON)
         differential(left, y - dims.CASE_DROP[index], z + sign * dims.CASE_OFFSET)
         suspension(left, y, z, sign)
