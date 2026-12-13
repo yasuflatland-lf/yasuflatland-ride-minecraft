@@ -68,14 +68,15 @@ def roof(z):
     return 38.4 + ((z + 10.8) * 1.1) / 53.5
 
 
-# Frozen side elevations (z, y). Photo 04 places the quarter skin just beyond
-# the rear door's diagonal, leaving the same narrow reveal as the front jamb.
 # Intersection of the windscreen rake with the lower edge of the rail.
 FRONT_TOP_Y = (roof(-15.5) - ROOF_RAIL_DROP - 26.8 * 0.6 * 1.1 / 53.5) / (1 - 0.6 * 1.1 / 53.5)
+# Frozen side elevations (z, y).
 FRONT_DOOR = ((-15.5, 14.05), (4.9, 14.05), (4.9, roof(4.9) - ROOF_RAIL_DROP),
               (-15.5 + 0.6 * (FRONT_TOP_Y - 26.8), FRONT_TOP_Y), (-15.5, 26.8))
 REAR_DOOR = ((5.2, 14.19), (16.55, 14.19), (22.8, 23.65), (22.8, 38.1), (5.2, roof(5.2) - ROOF_RAIL_DROP))
 DOOR_OUTLINES = {"door_fl": FRONT_DOOR, "door_fr": FRONT_DOOR, "door_rl": REAR_DOOR, "door_rr": REAR_DOOR}
+# Photo 04 places the quarter skin just beyond the rear door's diagonal,
+# leaving the same narrow reveal as the front jamb.
 QUARTER_CUT = ((16.6, 14.05), (22.91, 23.65), (22.91, 26.8))
 CABIN_FLOOR_Y = 14.94  # frozen floor centre plane
 ROOF_LINING_DROP = 0.52  # frozen underside 0.58 below the crown including half a plate
