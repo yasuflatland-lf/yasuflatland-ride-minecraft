@@ -66,3 +66,58 @@ print('ok')`,
     { numRuns: 10 },
   );
 });
+
+it("reuses bottom-left attempts at the initial height bound", async () => {
+  await python.run(`import sys
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+m = load_tool('atlas_pack_width')
+
+sizes = [m.free_space.Size(1, 2), m.free_space.Size(3, 1), m.free_space.Size(2, 4)]
+width = 3
+bottom_left = m.ScoreMode.BOTTOM_LEFT
+short_side = m.ScoreMode.BEST_SHORT_SIDE
+attempt = m.attempt
+calls = []
+
+def record(sizes, width, height, order, mode):
+    calls.append((order, mode, height))
+    return attempt(sizes, width, height, order, mode)
+
+def reference_calls(plan, high):
+    calls.clear()
+    low = max(max(s.h for s in sizes), (sum(s.w * s.h for s in sizes) + width - 1) // width)
+    while low <= high:
+        height = (low + high) // 2
+        if any(m.attempt(sizes, width, height, order, mode) is not None for order, mode in plan):
+            high = height - 1
+        else:
+            low = height + 1
+    return calls.copy()
+
+order = (2, 0, 1)
+upper_bound = sum(s.h for s in sizes)
+# The first probe reaches two bottom-left entries and stops before the third.
+plan = [(order, short_side), ((0, 1, 2), bottom_left), ((0, 2, 1), bottom_left), ((1, 0, 2), bottom_left)]
+m.attempt = record
+try:
+    for limit, high in ((None, upper_bound), (upper_bound - 1, upper_bound - 1)):
+        calls.clear()
+        m.search_width(sizes, 0, width, limit, [(order, bottom_left)])
+        expected = [(order, bottom_left, high)]
+        assert calls == expected, (limit, calls, expected)
+
+    reference = reference_calls(plan, upper_bound)
+    calls.clear()
+    m.search_width(sizes, 0, width, None, plan)
+    expected_short = [call for call in reference if call[1] == short_side]
+    actual_short = [call for call in calls if call[1] == short_side]
+    assert expected_short and actual_short == expected_short, (actual_short, expected_short)
+    expected_bottom = list(dict.fromkeys(
+        (indices, mode, upper_bound) for indices, mode, _ in reference if mode == bottom_left
+    ))
+    actual_bottom = [call for call in calls if call[1] == bottom_left]
+    assert actual_bottom == expected_bottom, (actual_bottom, expected_bottom)
+finally:
+    m.attempt = attempt`);
+});

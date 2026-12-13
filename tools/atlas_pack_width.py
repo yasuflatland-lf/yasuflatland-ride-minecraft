@@ -31,11 +31,24 @@ def search_width(sizes, gutter: int, width: int, max_height: int | None, plan: P
     high = sum(h for _, h in sizes)
     if max_height is not None:
         high = min(high, max_height)
+    initial_high = high
+    bottom_left_attempts = {}
     best = None
     while low <= high:
         height = (low + high) // 2
-        for order, mode in plan:
-            found = attempt(sizes, width, height, order, mode)
+        for index, (order, mode) in enumerate(plan):
+            if mode == ScoreMode.BOTTOM_LEFT:
+                # Bottom-left orders positions by (y + h, x). Extra height only
+                # adds positions that lose to every position that already fit.
+                if index not in bottom_left_attempts:
+                    found = attempt(sizes, width, initial_high, order, mode)
+                    needed = max(r.y + r.h for r in found.values()) if found is not None else 0
+                    bottom_left_attempts[index] = found, needed
+                found, needed = bottom_left_attempts[index]
+                if needed > height:
+                    continue
+            else:
+                found = attempt(sizes, width, height, order, mode)
             if found is not None:
                 break
         else:
