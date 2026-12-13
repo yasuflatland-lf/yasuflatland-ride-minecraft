@@ -1,7 +1,7 @@
 from suv_plate_door import build_door
 
 ALLOCATION = 120
-ASSEMBLIES = {"doors_fl": 15, "doors_rl": 18, "doors_fr": 21, "doors_rr": 21}
+ASSEMBLIES = {"doors_fl": 15, "doors_rl": 18, "doors_fr": 14, "doors_rr": 17}
 
 
 def build(kit) -> None:
