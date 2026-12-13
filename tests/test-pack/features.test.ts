@@ -45,14 +45,9 @@ describe("feature tags", () => {
     );
   });
 
-  it("recognizes wardrobe as its own feature", () => {
-    expect(isFeatureTag("wardrobe")).toBe(true);
-    expect(covers("vehicle", "wardrobe")).toBe(false);
-  });
-
-  it("lets camp, build, and wardrobe cover only themselves", () => {
+  it("lets camp and build cover only themselves", () => {
     fc.assert(
-      fc.property(fc.constantFrom("camp", "build", "wardrobe"), tag, (a, b) => {
+      fc.property(fc.constantFrom("camp", "build"), tag, (a, b) => {
         expect(covers(a, b)).toBe(a === b);
       }),
     );

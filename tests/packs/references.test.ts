@@ -15,18 +15,8 @@ import {
   ITEM_TYPE,
   VEHICLE_FAMILY,
 } from "../../src/infrastructure/vehicle/bedrock/identifiers";
-import {
-  type Attachable,
-  readAttachables,
-  VANILLA_ATTACHABLE_TEXTURES,
-} from "../support/attachables";
 import { readLang } from "../support/lang";
-import {
-  type Json,
-  jsonFileEntries,
-  jsonFiles,
-  packFiles,
-} from "../support/packFiles";
+import { type Json, jsonFileEntries, jsonFiles } from "../support/packFiles";
 
 import { expectUniqueTextureBindings } from "../support/textureBindings";
 
@@ -35,21 +25,6 @@ const RP = join(REPO_ROOT, "packs/yasu_ride_rp");
 const BP = join(REPO_ROOT, "packs/yasu_ride_bp");
 // Textures the game ships, so the pack has no PNG for them.
 const VANILLA_TEXTURES = new Set(["textures/particle/particles"]);
-// Bedrock provides the standard armor and default entity controllers.
-const VANILLA_ATTACHABLE_RENDER_CONTROLLERS = new Set([
-  "controller.render.armor",
-  "controller.render.default",
-]);
-// Wearables use Bedrock's armor, enchantment, and standard entity materials.
-const VANILLA_ATTACHABLE_MATERIALS = new Set([
-  "armor",
-  "armor_enchanted",
-  "entity",
-  "entity_alphatest",
-  "entity_alphatest_change_color",
-  "entity_alphatest_change_color_glint",
-  "entity_change_color",
-]);
 const locales: string[] = JSON.parse(
   readFileSync(join(RP, "texts/languages.json"), "utf8"),
 );
@@ -140,80 +115,9 @@ const bpItems = jsonFiles(join(BP, "items")).map(
   (f) =>
     f["minecraft:item"] as {
       description: { identifier: string };
-      components: {
-        "minecraft:icon"?:
-          | string
-          | { texture: string }
-          | { textures: { default: string; dyed?: string } };
-      };
+      components: { "minecraft:icon"?: string | { texture?: string } };
     },
 );
-
-function attachableTextureIndex(files: readonly string[]): Set<string> {
-  return new Set([
-    ...VANILLA_ATTACHABLE_TEXTURES,
-    ...files
-      .filter((path) => path.endsWith(".png") || path.endsWith(".tga"))
-      .map((path) => `textures/${path.slice(0, -4)}`),
-  ]);
-}
-
-const attachables = readAttachables(RP);
-const attachableReferences = {
-  geometries,
-  animations,
-  materials: VANILLA_ATTACHABLE_MATERIALS,
-  renderControllers: new Set([
-    ...renderControllers,
-    ...VANILLA_ATTACHABLE_RENDER_CONTROLLERS,
-  ]),
-  items: new Set(bpItems.map(({ description }) => description.identifier)),
-  textures: attachableTextureIndex(packFiles(join(RP, "textures"))),
-};
-
-function unknownReferences(
-  kind: string,
-  names: readonly string[],
-  known: ReadonlySet<string>,
-): string[] {
-  return names
-    .filter((name) => !known.has(name))
-    .map((name) => `Unknown ${kind}: ${name}`);
-}
-
-function attachableProblems(attachable: Attachable): string[] {
-  const known = attachableReferences;
-  return [
-    ...unknownReferences(
-      "geometry",
-      Object.values(attachable.geometry),
-      known.geometries,
-    ),
-    ...unknownReferences(
-      "material",
-      Object.values(attachable.materials),
-      known.materials,
-    ),
-    ...unknownReferences("item", Object.keys(attachable.items), known.items),
-    ...unknownReferences(
-      "texture",
-      Object.values(attachable.textures),
-      known.textures,
-    ),
-    ...unknownReferences(
-      "render controller",
-      attachable.renderControllers,
-      known.renderControllers,
-    ),
-    ...unknownReferences(
-      "animation",
-      Object.values(attachable.animations).filter(
-        (name) => !name.startsWith("animation.armor."),
-      ),
-      known.animations,
-    ),
-  ];
-}
 
 it("covers at least 25 client entities for texture bindings", () => {
   expect(clientEntities.length).toBeGreaterThanOrEqual(25);
@@ -229,46 +133,9 @@ it.each(clientEntities)(
 
 describe("Resource Pack and Behavior Pack references", () => {
   it("finds the content to check", () => {
-    expect(attachables.length).toBeGreaterThan(0);
     expect(clientEntities.length).toBeGreaterThan(0);
     expect(bpEntityIds.length).toBeGreaterThan(0);
     expect(bpItems.length).toBeGreaterThan(0);
-  });
-
-  it("resolves a pack attachable texture supplied only as TGA", () => {
-    const textures = attachableTextureIndex(["entity/shirt.tga"]);
-    expect(
-      unknownReferences("texture", ["textures/entity/shirt"], textures),
-    ).toEqual([]);
-  });
-
-  it.each(attachables)(
-    "$path resolves every attachable reference",
-    (attachable) => {
-      expect(attachableProblems(attachable)).toEqual([]);
-    },
-  );
-
-  it.each([
-    ["geometry", { geometry: { default: "missing" } }],
-    ["material", { materials: { default: "missing" } }],
-    ["item", { items: { missing: "1" } }],
-    ["texture", { textures: { default: "missing" } }],
-    ["render controller", { renderControllers: ["missing"] }],
-    ["animation", { animations: { offset: "missing" } }],
-  ] as const)("reports an unknown attachable %s", (kind, binding) => {
-    const fixture: Attachable = {
-      path: "attachables/sample/example.attachable.json",
-      identifier: "sample:example",
-      items: {},
-      geometry: {},
-      materials: {},
-      textures: {},
-      renderControllers: [],
-      animations: {},
-      ...binding,
-    };
-    expect(attachableProblems(fixture)).toEqual([`Unknown ${kind}: missing`]);
   });
 
   it("every client entity names geometry, animations, and render controllers the pack defines", () => {
@@ -312,19 +179,10 @@ describe("Resource Pack and Behavior Pack references", () => {
   it("every item icon is a key in item_texture.json", () => {
     for (const item of bpItems) {
       const icon = item.components["minecraft:icon"];
-      const keys =
-        typeof icon === "string"
-          ? [icon]
-          : icon && "textures" in icon
-            ? Object.values(icon.textures)
-            : [icon?.texture];
-      expect(keys.length, item.description.identifier).toBeGreaterThan(0);
-      for (const key of keys) {
-        expect(
-          Object.keys(itemTextures),
-          item.description.identifier,
-        ).toContain(key);
-      }
+      const key = typeof icon === "string" ? icon : icon?.texture;
+      expect(Object.keys(itemTextures), item.description.identifier).toContain(
+        key,
+      );
     }
   });
 

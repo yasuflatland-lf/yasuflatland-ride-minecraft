@@ -101,6 +101,38 @@ ${script}`,
   );
 
 describe("atlas packing cache", () => {
+  it("includes every atlas packer module in the cache key sources", async () => {
+    expect(
+      await run(
+        `names = {p.name for p in m.SEARCH_SOURCES}
+assert names == {p.name for p in Path('tools').glob('atlas_pack*.py')}
+print(json.dumps(sorted(names)))`,
+        null,
+      ),
+    ).toEqual(
+      expect.arrayContaining([
+        "atlas_pack.py",
+        "atlas_pack_free_space.py",
+        "atlas_pack_width.py",
+      ]),
+    );
+  });
+
+  it("changes the key when any packer source changes", async () => {
+    expect(
+      await runWithCache(`        sources = tuple(cache / p.name for p in m.SEARCH_SOURCES)
+        for source in sources:
+            source.write_bytes(b'original')
+        with patch.object(m, 'SEARCH_SOURCES', sources):
+            key = m.cache_key(request)
+            for source in sources:
+                source.write_bytes(b'changed')
+                assert m.cache_key(request) != key, source
+                source.write_bytes(b'original')
+            print(json.dumps(m.cache_key(request) == key))`),
+    ).toBe(true);
+  });
+
   it("returns the same PackResult on a miss and a hit", async () => {
     expect(
       await runWithCache(`        miss = m.search(request)

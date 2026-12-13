@@ -5,108 +5,32 @@ import json
 import math
 import os
 import random
+import sys
 from collections.abc import Sequence
 from contextlib import suppress
 from dataclasses import dataclass
-from enum import IntEnum
 from itertools import combinations
 from pathlib import Path
 from tempfile import NamedTemporaryFile
-from typing import NamedTuple
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from tool_loader import load_tool
+
+width_search = load_tool("atlas_pack_width")
+free_space = width_search.free_space
+Size = free_space.Size
+Rect = free_space.Rect
+ScoreMode = free_space.ScoreMode
+FreeSpace = free_space.FreeSpace
+attempt = free_space.attempt
+Candidate = width_search.Candidate
+Plan = width_search.Plan
 
 
 ROOT = Path(__file__).resolve().parents[1]
 PACK_CACHE_DIR = ROOT / ".cache/atlas-pack"
-
-
-class Size(NamedTuple):
-    """Texel dimensions including the trailing gutter."""
-
-    w: int
-    h: int
-
-
-class Rect(NamedTuple):
-    x: int
-    y: int
-    w: int
-    h: int
-
-    def overlaps(self, other: "Rect") -> bool:
-        x, y, w, h = self
-        xx, yy, ww, hh = other
-        return x < xx + ww and xx < x + w and y < yy + hh and yy < y + h
-
-    def contains(self, other: "Rect") -> bool:
-        x, y, w, h = self
-        xx, yy, ww, hh = other
-        return x <= xx and y <= yy and xx + ww <= x + w and yy + hh <= y + h
-
-
-class ScoreMode(IntEnum):
-    BEST_SHORT_SIDE = 0
-    BOTTOM_LEFT = 1
-
-
-class FreeSpace:
-    def __init__(self, width: int, height: int):
-        self._rects = [Rect(0, 0, width, height)]
-
-    def best_fit(self, size: Size, mode: ScoreMode) -> Rect | None:
-        w, h = size
-        best = None
-        short_side = mode == ScoreMode.BEST_SHORT_SIDE
-        for x, y, fw, fh in self._rects:
-            if w <= fw and h <= fh:
-                score = ((min(fw - w, fh - h), max(fw - w, fh - h), y, x)
-                         if short_side else (y + h, x, fw * fh - w * h))
-                candidate = (score, x, y)
-                if best is None or candidate < best:
-                    best = candidate
-        if best is None:
-            return None
-        _, x, y = best
-        return Rect(x, y, w, h)
-
-    def place(self, rect: Rect) -> None:
-        x, y, w, h = rect
-        right, bottom = x + w, y + h
-        survivors = []
-        pieces = []
-        for free in self._rects:
-            a, b, c, d = free
-            # Inlined Rect.overlaps: this loop dominates the build time.
-            if not (a < right and x < a + c and b < bottom and y < b + d):
-                survivors.append(free)
-                continue
-            if a < x:
-                pieces.append(Rect(a, b, x - a, d))
-            if right < a + c:
-                pieces.append(Rect(right, b, a + c - right, d))
-            if b < y:
-                pieces.append(Rect(a, b, c, y - b))
-            if bottom < b + d:
-                pieces.append(Rect(a, bottom, c, b + d - bottom))
-        # The old list is maximal, so no survivor contains another. Each new piece
-        # is a subset of an old rectangle that overlapped the placement, whereas
-        # survivors are disjoint from it. If a piece contained a survivor, its
-        # distinct parent would have contained that survivor in the old list,
-        # contradicting maximality. Only new pieces need containment checks
-        # against the survivors and the other new pieces.
-        candidates = survivors + pieces
-        for piece in pieces:
-            a, b, c, d = piece
-            end_x, end_y = a + c, b + d
-            for other in candidates:
-                x, y, w, h = other
-                if x <= a and y <= b and end_x <= x + w and end_y <= y + h and other != piece:
-                    break
-            else:
-                survivors.append(piece)
-        self._rects = sorted(set(survivors))
-
-    def rects(self) -> list[Rect]:
-        return list(self._rects)
+SEARCH_SOURCES: tuple[Path, ...] = tuple(sorted(Path(__file__).resolve().parent.glob("atlas_pack*.py")))
 
 
 @dataclass(frozen=True)
@@ -127,6 +51,7 @@ PACK_WIDTHS = (416, 448, 480, 512, 576, 640, 704, 768, 896, 1024)
 PACK_SEED = 27729
 PACK_RANDOM_ORDERS = 40
 FULL_SEARCH_MAX_REGIONS = 256
+SINGLE_PLAN_ABOVE_REGIONS = 512
 PACK_ORDER_WEIGHT_RANGE = (0.65, 1.4)
 
 
@@ -139,9 +64,12 @@ def cache_key(request: PackRequest) -> str:
         "PACK_SEED": PACK_SEED,
         "PACK_RANDOM_ORDERS": PACK_RANDOM_ORDERS,
         "PACK_ORDER_WEIGHT_RANGE": PACK_ORDER_WEIGHT_RANGE,
+        "SINGLE_PLAN_ABOVE_REGIONS": SINGLE_PLAN_ABOVE_REGIONS,
     }
     digest = hashlib.sha256(json.dumps(inputs, sort_keys=True, separators=(",", ":")).encode("utf-8"))
-    digest.update(Path(__file__).read_bytes())
+    for path in SEARCH_SOURCES:
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
     return digest.hexdigest()
 
 
@@ -208,18 +136,6 @@ def search(request: PackRequest) -> PackResult:
     return result
 
 
-def attempt(sizes, width, height, order, mode: ScoreMode) -> dict[int, Rect] | None:
-    free = FreeSpace(width, height)
-    placed = {}
-    for i in order:
-        rect = free.best_fit(sizes[i], mode)
-        if rect is None:
-            return None
-        placed[i] = rect
-        free.place(rect)
-    return placed
-
-
 @dataclass(frozen=True)
 class SearchEffort:
     random_orders: int
@@ -240,46 +156,40 @@ def search_orders(sizes: Sequence[Size]) -> list[list[int]]:
     return orders
 
 
-def _search_uncached(request: PackRequest) -> PackResult:
+def default_plan(orders) -> Plan:
+    return [(order, mode) for order in orders
+            for mode in (ScoreMode.BEST_SHORT_SIDE, ScoreMode.BOTTOM_LEFT)]
+
+
+def single_plan(sizes: Sequence[Size]) -> Plan:
+    order = sorted(range(len(sizes)), key=lambda i: sizes[i][1], reverse=True)
+    return [(order, ScoreMode.BOTTOM_LEFT)]
+
+
+def _best_over_widths(request: PackRequest, plan: Plan) -> Candidate | None:
     sizes, gutter, max_side = request.sizes, request.gutter, request.max_side
-    orders = search_orders(sizes)
     area = sum(math.prod(s) for s in sizes)
     min_width = max(w for w, _ in sizes)
     widths = sorted({min_width, max(min_width, math.ceil(math.sqrt(area))),
                      *(w for w in PACK_WIDTHS if w >= min_width)})
+    limit = None
     if max_side is not None:
         # Minimum area alone can pick a tall narrow atlas that exceeds a texture limit.
         # Packing includes a trailing gutter that is omitted from the final atlas.
         limit = max_side + gutter
         widths = sorted({*widths, *range(min_width, limit + 1, 64), limit})
         widths = [w for w in widths if w <= limit]
+    candidates = (width_search.search_width(sizes, gutter, width, limit, plan) for width in widths)
+    return min((candidate for candidate in candidates if candidate is not None), default=None)
+
+
+def _search_uncached(request: PackRequest) -> PackResult:
     best = None
-    for width in widths:
-        low = max(max(h for _, h in sizes), math.ceil(area / width))
-        high = sum(h for _, h in sizes)
-        if max_side is not None:
-            high = min(high, limit)
-        while low <= high:
-            height = (low + high) // 2
-            found = None
-            for order in orders:
-                for mode in (ScoreMode.BEST_SHORT_SIDE, ScoreMode.BOTTOM_LEFT):
-                    found = attempt(sizes, width, height, order, mode)
-                    if found is not None:
-                        break
-                if found is not None:
-                    break
-            if found is None:
-                low = height + 1
-                continue
-            used_w = max(x + w for x, y, w, h in found.values()) - gutter
-            used_h = max(y + h for x, y, w, h in found.values()) - gutter
-            origins = tuple(found[i][:2] for i in range(len(sizes)))
-            candidate = (used_w * used_h, used_w, used_h, origins)
-            if best is None or candidate < best:
-                best = candidate
-            high = height - 1
+    if len(request.sizes) > SINGLE_PLAN_ABOVE_REGIONS:
+        best = _best_over_widths(request, single_plan(request.sizes))
     if best is None:
+        best = _best_over_widths(request, default_plan(search_orders(request.sizes)))
+    if best is None:
+        max_side = request.max_side
         raise ValueError(f"Regions do not fit within a {max_side} by {max_side} atlas")
-    _, width, height, origins = best
-    return PackResult((width, height), origins)
+    return PackResult((best.width, best.height), best.origins)
