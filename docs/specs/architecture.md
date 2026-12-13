@@ -26,6 +26,7 @@
 - Source: [0220](../adr/0220-separate-room-capability-from-drive.md)
 - Source: [0221](../adr/0221-organize-infrastructure-vehicle-code-by-kind.md)
 - Source: [0222](../adr/0222-split-the-drive-world-port-by-role.md)
+- Source: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md)
 - Excluded: [0257](../adr/0257-tap-the-build-wand-virtual-block-through-an-invisible-target-entity.md): touch input and marker placement belong to the build tools spec
 - Excluded: [0154](../adr/0154-keep-camper-passengers-in-their-seats-on-departure.md): camper seat choice and departure belong to the seating topic; vehicle release remains based on 0120.
 - Excluded: [0179](../adr/0179-support-realms-as-a-second-play-environment.md): Realms support belongs to the dev-environment topic.
@@ -230,11 +231,20 @@
 ### Pack content paths
 
 - Applies to: `yasu_ride_bp`, `yasu_ride_rp`, and development-only `yasu_ride_test_bp` and `yasu_ride_test_rp`.
-- Rule: Content files sit flat below `<type>/yasu_ride/`, including attachables below `attachables/yasu_ride/`, or `<type>/yasu_build/` for build content inside the same shipped packs; test server entities sit below `entities/yasu_ride_test/`, and test client assets sit flat below their type directories and `yasu_ride_test/` in the test Resource Pack. The two test packs are dev-only and excluded from the `.mcaddon` and Realms (ADR [0246](../adr/0246-toilet-and-washstand-shows-and-cutouts.md)). Bump the test Resource Pack header and module versions by hand when its files change; ADR 0062 rewrites only the main Resource Pack. Entity, item, recipe, client entity, animation, animation controller, render controller, particle, geometry and attachable files use `.se.json`, `.item.json`, `.recipe.json`, `.ce.json`, `.anim.json`, `.ac.json`, `.rc.json`, `.particle.json`, `.geo.json`, and `.attachable.json` respectively. Engine-fixed paths stay outside content namespace folders as enumerated by `ENGINE_FIXED_FILES` and the texts locale exception in the layout test. The maximum path length, counted from the pack folder, is `MAX_PATH_LENGTH` in that test.
+- Rule: Content files sit flat below `<type>/yasu_ride/` or `<type>/yasu_build/` for build content inside the same shipped packs; test server entities sit below `entities/yasu_ride_test/`, and test client assets sit flat below their type directories and `yasu_ride_test/` in the test Resource Pack. The two test packs are dev-only and excluded from the `.mcaddon` and Realms (ADR [0246](../adr/0246-toilet-and-washstand-shows-and-cutouts.md)). Bump the test Resource Pack header and module versions by hand when its files change; ADR 0062 rewrites only the main Resource Pack. Entity, item, recipe, client entity, animation, animation controller, render controller, particle and geometry files use `.se.json`, `.item.json`, `.recipe.json`, `.ce.json`, `.anim.json`, `.ac.json`, `.rc.json`, `.particle.json`, and `.geo.json` respectively. Engine-fixed paths stay outside content namespace folders as enumerated by `ENGINE_FIXED_FILES` and the texts locale exception in the layout test. The maximum path length, counted from the pack folder, is `MAX_PATH_LENGTH` in that test.
 - Agreement: Proposed
 - Basis: [0047](../adr/0047-rename-to-yasuflatland-ride.md) Decision, "Keep content files flat under `<type>/yasu_ride/<file>` in both packs"; [0047](../adr/0047-rename-to-yasuflatland-ride.md) Decision, "Test entities use `entities/yasu_ride_test/`."; [0178](../adr/0178-bulldozer-build-tools-in-a-separate-namespace.md) Decision, "Pack files go under `<type>/yasu_build/` inside `yasu_ride_bp` and `yasu_ride_rp`."
 - Implementation: `packs/yasu_ride_bp`; `packs/yasu_ride_rp`; `packs/yasu_ride_test_bp`; `packs/yasu_ride_test_rp`; `tests/packs/layout.test.ts`
 - Verification: `tests/packs/layout.test.ts` "keeps content files flat under the namespace folder" and "keeps every path within the console limit". Not verified: suffixes are conventions observed in paths, not assertions in that test; console loading and cross-add-on resource collisions were not tested.
+
+### Player wardrobe removal
+
+- Applies to: The main Behavior Pack and Resource Pack.
+- Rule: The add-on ships no player wardrobe.
+- Agreement: Accepted
+- Basis: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md) Decision, "The add-on ships no player wardrobe."
+- Implementation: `tools/generators.json`; `tools/gen_item_catalog.py`; `packs/yasu_ride_bp`; `packs/yasu_ride_rp`
+- Verification: Compare generated pack paths and hashes before and after the removal. The fate of existing items after updating a world has not been checked on a device.
 
 ### Host-state port
 

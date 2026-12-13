@@ -3,13 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import {
-  readAttachables,
-  VANILLA_ATTACHABLE_TEXTURES,
-} from "../support/attachables";
 import { jsonFileEntries } from "../support/packFiles";
 import { readRgbaPng } from "../support/png";
-import { readGrayscaleTga } from "../support/tga";
 
 const ROOT = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -23,7 +18,6 @@ const SCOOTER_TEXTURES = {
 };
 // Bedrock supplies these assets unless the pack overrides them.
 const VANILLA_TEXTURES = new Set([
-  ...VANILLA_ATTACHABLE_TEXTURES,
   "textures/entity/steve",
   "textures/entity/cape_invisible",
 ]);
@@ -48,14 +42,9 @@ function collectTextures() {
     };
     return entity.description.textures;
   });
-  const attachableTextures = readAttachables(ROOT).map(
-    ({ textures }) => textures,
-  );
-  for (const textures of [...entityTextures, ...attachableTextures]) {
+  for (const textures of entityTextures) {
     for (const path of Object.values(textures)) {
-      const colourPath = existsSync(join(ROOT, `${path}.tga`))
-        ? `${path}.tga`
-        : `${path}.png`;
+      const colourPath = `${path}.png`;
       if (VANILLA_TEXTURES.has(path) && !existsSync(join(ROOT, colourPath)))
         continue;
       add(colourPath, "colour");
@@ -81,13 +70,6 @@ function collectTextures() {
   }
   return [...files]
     .map(([path, roles]) => {
-      if (path.endsWith(".tga")) {
-        return {
-          path,
-          roles,
-          bytes: readGrayscaleTga(join(ROOT, path)).pixels.length,
-        };
-      }
       const png = readFileSync(join(ROOT, path));
       return {
         path,
@@ -105,7 +87,7 @@ function largestFiles(files: ReturnType<typeof collectTextures>) {
     .join("\n")}`;
 }
 
-describe("client entity and attachable texture memory (ADR 0252)", () => {
+describe("client entity texture memory (ADR 0252)", () => {
   it("fits the measured budget and keeps the budget within the device ceiling", () => {
     const files = collectTextures();
     const total = files.reduce((sum, file) => sum + file.bytes, 0);
@@ -132,11 +114,7 @@ describe("client entity and attachable texture memory (ADR 0252)", () => {
     const files = collectTextures();
     const hashOf = (path: string) =>
       createHash("sha256")
-        .update(
-          (path.endsWith(".tga") ? readGrayscaleTga : readRgbaPng)(
-            join(ROOT, path),
-          ).pixels,
-        )
+        .update(readRgbaPng(join(ROOT, path)).pixels)
         .digest("hex");
     const groups = new Map<string, string[]>();
     const group = (key: string, path: string) =>
