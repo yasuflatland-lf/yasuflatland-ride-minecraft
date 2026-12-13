@@ -20,7 +20,10 @@ it("lists registered kinds when the CLI rejects an unknown kind", () => {
   );
   expect(result.status).toBe(2);
   expect(result.stderr).toContain("invalid choice: 'unknown-kind'");
-  expect(result.stderr).toContain("'scooter'");
+  // argparse started quoting the choices in Python 3.13.
+  expect(result.stderr.replaceAll("'", "")).toContain(
+    "(choose from scooter, suv_plate)",
+  );
 });
 
 it("writes one row per scooter source area and a total to counts.md", async () => {
