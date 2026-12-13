@@ -3,7 +3,7 @@ import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const RP = "packs/yasu_ride_test_rp";
-// A mixed plate contributes to both fixed and paint geometry.
+// Each lamp has both an unlit surface and an emissive surface.
 const SHIPPED_CUBES = { ceiling: 169, target: 1600 } as const;
 const DECODED_BYTES = { ceiling: 225784, target: 4 * 1024 ** 2 } as const;
 const worker = startPythonWorker();
