@@ -101,6 +101,23 @@ it("matches maximal free rectangles and fits after overlapping or clipped placem
                 [5, 5, 6, 6],
               ],
             ],
+            // Random runs can miss a surviving neighbor that contains the new left or top piece.
+            [
+              4,
+              4,
+              [
+                [1, 0, 1, 1],
+                [1, 0, 1, 2],
+              ],
+            ],
+            [
+              4,
+              4,
+              [
+                [0, 1, 1, 1],
+                [0, 1, 2, 1],
+              ],
+            ],
           ],
         ],
       ],
