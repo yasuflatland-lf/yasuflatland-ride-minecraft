@@ -152,6 +152,39 @@ for command in commands:
 `);
 });
 
+it("caches atlas layouts under the selected namespace", () => {
+  python(`
+import re
+from pathlib import Path
+action = Path('.github/actions/generated-files/action.yml').read_text()
+cache = action.split('    - id: cache\\n', 1)[1].split('\\n    - ', 1)[0]
+key = re.search(r'^        key: (.+)$', cache, re.M).group(1)
+paths = cache.split('        path: |\\n', 1)[1]
+assert 'steps.paths.outputs.layouts' in key
+assert '          .cache/atlas-pack' in paths.splitlines()
+`);
+});
+
+it("selects the layout namespace from the packer cache setting", () => {
+  python(`
+import os, subprocess, tempfile, textwrap
+from pathlib import Path
+action = Path('.github/actions/generated-files/action.yml').read_text()
+step = action.split('    - id: paths\\n', 1)[1].split('\\n    - ', 1)[0]
+script = textwrap.dedent(step.split('      run: |\\n', 1)[1])
+with tempfile.TemporaryDirectory() as directory:
+    output = Path(directory) / 'output'
+    for value, expected in [(None, 'pack'), ('1', 'pack'), ('0', 'nopack')]:
+        output.write_text('')
+        env = dict(os.environ, GITHUB_OUTPUT=str(output))
+        env.pop('YASU_ATLAS_PACK_CACHE', None)
+        if value is not None:
+            env['YASU_ATLAS_PACK_CACHE'] = value
+        subprocess.run(['bash', '-e', '-c', script], env=env, check=True)
+        assert f'layouts={expected}' in output.read_text().splitlines(), value
+`);
+});
+
 it("reports ownership errors with exact, sorted, deduplicated messages", () => {
   python(`
 import sys, unittest
