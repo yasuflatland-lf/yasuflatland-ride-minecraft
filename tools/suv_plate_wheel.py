@@ -137,8 +137,8 @@ def face_paint(p):
     """Five split spokes: each leaves the hub as one bar and splits into two blades towards the rim, swept a
     little; a machined face with one dark edge."""
     dz, dy, r, _ = local(p)
-    if r > 3.95:
-        return P.RIM_DARK if r > 4.18 else P.RIM_DEEP
+    if r > LIP_R + 0.07:
+        return P.RIM_DARK
     if r < 0.5:
         return P.RIM if r < 0.3 else P.HUB  # plain centre cap, no emblem
     if r < 1.3:
@@ -147,9 +147,9 @@ def face_paint(p):
                 return P.RIM_HI  # nuts between the spokes
         return P.RIM_DARK if r > 1.15 else P.HUB
     phi = atan2a(dy, dz)
-    t = (r - 1.3) / 2.65
+    t = min(1, (r - 1.3) / (LIP_R - 1.3))
     sweep = 0.22 * t
-    width = 0.5 + 0.2 * t  # half width of the spoke envelope, px
+    width = 0.5 + 0.3 * t  # half width of the spoke envelope, px
     notch = 0.06 + (0.3 * (t - 0.3)) / 0.7 if t > 0.3 else 0  # the split between the two blades
     for a in SPOKE_ANGLES:
         lateral = r * wrap(phi - a - sweep)
@@ -159,6 +159,21 @@ def face_paint(p):
             return None
         return P.RIM_DARK if lateral > width - 0.26 else P.RIM
     return None
+
+
+def inner_paint(p):
+    dz, dy, r, _ = local(p)
+    if r > BEAD_R:
+        return P.TYRE
+    if r > LIP_R:
+        return (100, 102, 106)
+    if r < 1.5:
+        return P.HUB if r < 1.1 else P.TYRE_HI
+    phi = atan2a(dy, dz)
+    for a in SPOKE_ANGLES:
+        if abs(r * wrap(phi - a)) < 0.65:
+            return P.RIM_DARK
+    return (132, 135, 139)
 
 
 def back_paint(p):
@@ -210,7 +225,7 @@ def build_wheel(kit):
         shoulder(kit, k, 1)
         shoulder(kit, k, -1)
     kit.flat(ring(HALF, SIDEWALL_R), sidewall_paint, res=RES, region="wheel.sidewall")
-    kit.flat(ring(-HALF, SIDEWALL_R), solid(P.TYRE), res=2.5, region="wheel.inner")
+    kit.flat(ring(-HALF, SIDEWALL_R), inner_paint, res=2.5, region="wheel.inner")
     # Barrel inside the beadlock ring, 12 sides, from the ring back to the rotor plate.
     for k in range(0, 24, 2):
         a = dir24(k)

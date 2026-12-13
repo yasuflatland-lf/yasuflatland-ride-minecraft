@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
-const PILOT_SHA256 =
-  "d18481b468c6a2efa427efefdf8a8b0c9bbd1b7ce02426cfbb429593140c9aa8";
+const MODEL_SHA256 =
+  "f0378a1445490a0eeb65adf4aaa083937c9247db56e0300b8771075b4c03c946";
 const TOLERANCE_PX = 0.01;
 const VISIBLE_TYRE_X = -18.6;
 
@@ -65,8 +65,8 @@ print(json.dumps({
   );
 });
 
-it("preserves the frozen v3 cube hash", () => {
-  expect(skeleton.sha256).toBe(PILOT_SHA256);
+it("preserves the frozen wheels prototype cube hash", () => {
+  expect(skeleton.sha256).toBe(MODEL_SHA256);
 });
 
 it("sets the seven area budgets in build order", () => {
@@ -80,7 +80,7 @@ it("sets the seven area budgets in build order", () => {
     "lamps",
   ]);
   expect(Object.values(skeleton.allocation)).toEqual([
-    400, 420, 180, 120, 250, 150, 40,
+    405, 420, 180, 120, 250, 150, 40,
   ]);
 });
 
@@ -107,13 +107,13 @@ assert kit.tags[0] == kit.tags[1] == ("body","body_fender_fl",Pass.FIXED,"side",
 
 it("tags every cube like the prototype", () => {
   expect(skeleton.tagHash).toBe(
-    "f884fe33a2c520624aaf5a027d3a6b924c15014ceb05e6e19c279b9445ecc088",
+    "7430fd2fb6962efabbed651fc3b164d6e018dbfc3d5291666bd83f0da3b745cd",
   );
   expect(skeleton.tagCount).toBe(skeleton.cubeCount);
-  expect(skeleton.cubeCount).toBe(166);
-  expect(skeleton.passes).toEqual({ fixed: 123, paint: 39, lit: 3, glass: 1 });
+  expect(skeleton.cubeCount).toBe(483);
+  expect(skeleton.passes).toEqual({ fixed: 440, paint: 39, lit: 3, glass: 1 });
   expect(skeleton.areas).toEqual({
-    wheels: 88,
+    wheels: 405,
     doors: 19,
     body: 55,
     lamps: 4,
@@ -148,7 +148,7 @@ from vehicle_compare import TARGETS, _measure
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv_plate"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 166
+assert sum(area.cubes for area in counts.areas.values()) == 483
 assert len(counts.passes) == 4 and counts.texture_bytes > 0
 `);
 });
