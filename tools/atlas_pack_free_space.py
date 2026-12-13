@@ -74,8 +74,8 @@ class FreeSpace:
                 if b == bottom:
                     bottom_neighbors.append(free)
                 continue
-            # The free list stores plain (x, y, w, h) tuples. Building a Rect
-            # for every piece in this loop cost much of the speedup (35 s
+            # place appends plain (x, y, w, h) tuples to the free list. Building
+            # a Rect for every piece in this loop cost much of the speedup (35 s
             # versus 26 s across all requests).
             if a < x:
                 left_pieces.append((a, b, x - a, d))
