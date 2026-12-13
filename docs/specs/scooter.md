@@ -100,6 +100,15 @@ The five scooter README previews include a running-board close-up; its framing i
 - Implementation: `tools/scooter_rear.py`, `tools/gen_scooter.py`.
 - Verification: `tests/tools/scooterRear.test.ts` checks the per-bone bounds, plate winding, saddle heights, lamp joins, lens masks and upright plate lettering. Device appearance remains unverified.
 
+### Plate-built engine and exhaust
+
+- Applies to: The engine, kick start and exhaust on `body`.
+- Rule: One-sided plates form the cast housing, fan, muffler and looping header. The forward-leaning seven-fin cylinder, kick lever and pad caps use chrome, and the header collar samples the same chrome gradient. Dark shades distinguish the fan rim and outlet cap. The exhaust outlet ends at the body-mounted particle locator. The engine uses all 130 allocated source cubes. [Model and previews](model-and-previews.md#scooter-generator-foundation) specifies the plate and texture construction.
+- Agreement: Proposed
+- Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Engine."
+- Implementation: `tools/scooter_engine.py`, `tools/gen_scooter.py`.
+- Verification: `tests/tools/scooterEngine.test.ts` checks geometry, density and finishes. `tests/packs/scooterModel.test.ts` checks the outlet locator.
+
 ### Flat-wheel flight
 
 - Applies to: Scooter in take-off, hover and landing forms.

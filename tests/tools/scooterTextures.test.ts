@@ -283,7 +283,7 @@ it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
   const lit = readRgbaPng(`${directory}scooter_lit.png`);
-  expect([fixed.width, fixed.height]).toEqual([574, 873]);
+  expect([fixed.width, fixed.height]).toEqual([192, 1236]);
   expect([lit.width, lit.height]).toEqual([370, 13]);
   expect(paint.width * paint.height).toBeLessThan(1168 * 1992);
   expect([paint.width, paint.height]).toEqual([1807, 99]);
@@ -292,25 +292,28 @@ it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   expect(after).toBeLessThan(before * 0.85);
 });
 
-it("stores mirrored panel tiles once inside the legacy engine sheets", async () => {
-  const sheets = JSON.parse(
-    await python.run(`${setup}
-e=load_tool("scooter_engine")
-shares={}
-for name,*_ in e._surfaces():
-    shares[name]=e._surface_masks(name)[1]
-print(json.dumps({name:[len(values),len({v.slot for v in values})] for name,values in shares.items()}))
+it("shares mirrored panel regions in the scooter atlases", async () => {
+  const counts = JSON.parse(
+    await python.run(`${built}
+counts = {}
+for area in ("shield", "head", "engine"):
+    regions = 0
+    slots = set()
+    for layout in (fl, result.paint_source.layout):
+        for region in layout.regions:
+            if region.name.startswith(area + "_") and "_panel_" in region.name:
+                regions += 1
+                placement = layout.placement(region.name)
+                slots.add((layout, placement.x, placement.y, region.width, region.height))
+    counts[area] = [regions, len(slots)]
+print(json.dumps(counts))
 `),
   );
-  // [tiles, stored tiles] per sheet; left-right pairs dominate the savings.
-  expect(sheets).toEqual({
-    engine_cast_patch: [42, 33],
-    engine_fan_patch: [32, 8],
-    engine_pan_patch: [90, 80],
-    engine_seam_patch: [18, 12],
-    engine_header_patch: [60, 60],
-    engine_joint_patch: [6, 2],
-    engine_outlet_patch: [6, 2],
+  // Each pair counts registered regions and occupied atlas slots.
+  expect(counts).toEqual({
+    shield: [289, 166],
+    head: [208, 155],
+    engine: [104, 103],
   });
 }, 180_000);
 
