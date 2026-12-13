@@ -10,11 +10,11 @@ from suv_plate_fender import NOSE_AX, NOSE_Z
 RED = (170, 30, 30)  # Shipped SUV tail swatch.
 
 
-def plate(kit, name, pts, paint, res=2.5, bone="body"):
+def plate(kit, name, pts, paint, res=2.5, bone="body", thick=0.12):
     kit.group(bone)
     kit.flat(pts, paint if callable(paint) else lambda p: paint,
              pass_="fixed" if bone == "body" else "lit", region="lamps." + name,
-             thick=0.08 if name == "back" else 0.12, res=res, margin=0, bleed=0)
+             thick=thick, res=res, margin=0, bleed=0)
 
 
 def face(x0, x1, y0, y1, z):
@@ -64,19 +64,18 @@ def bar_paint(p):
 def front(kit):
     kit.assembly("lamps_head")
     # Opaque chords extend under the bezel so the emissive material never samples a cut-out.
-    for i, w in enumerate(D.BEAM_WIDTHS):
-        pts = face(X - w, X + w, Y + D.BEAM_ROWS[i], Y + D.BEAM_ROWS[i + 1], Z)
-        plate(kit, f"beam{i}", pts, projector, 6, "headlights")
+    for i, (w, y0, y1) in enumerate(zip(D.BEAM_WIDTHS, D.BEAM_ROWS, D.BEAM_ROWS[1:])):
+        plate(kit, f"beam{i}", face(X - w, X + w, Y + y0, Y + y1, Z), projector, res=6, bone="headlights")
     plate(kit, "bezel", face(X - RADIUS, X + RADIUS, Y - RADIUS, Y + RADIUS,
-                             Z - D.LAMP_OFFSET), bezel, 6)
+                             Z - D.LAMP_OFFSET), bezel, res=6)
 
     kit.assembly("lamps_fender")
     bounds = (-NOSE_AX - D.LAMP_OFFSET, D.BAR_INNER,
               D.BAR_Y - D.BAR_HALF_HEIGHT, D.BAR_Y + D.BAR_HALF_HEIGHT)
     bar = face(*bounds, NOSE_Z - D.LAMP_OFFSET)
-    plate(kit, "bar", bar, bar_paint, 3, "headlights")
+    plate(kit, "bar", bar, bar_paint, res=3, bone="headlights")
     plate(kit, "marker", join(bar, face(*bounds, NOSE_Z + D.MARKER_DEPTH), 3),
-          lambda p: P.AMBER_DIM if p[2] > NOSE_Z + 1.15 else P.AMBER, 3, "headlights")
+          lambda p: P.AMBER_DIM if p[2] > NOSE_Z + 1.15 else P.AMBER, res=3, bone="headlights")
 
 
 def reflector(p):
@@ -111,11 +110,11 @@ def side_trim(p):
 def rear(kit):
     kit.assembly("lamps_tail")
     back, rim, lens = face(*D.TAIL_BACK), face(*D.TAIL_RIM), face(*D.TAIL_LENS)
-    plate(kit, "back", back, P.LAMP_BUCKET)
+    plate(kit, "back", back, P.LAMP_BUCKET, thick=0.08)
     for i in range(4):
         plate(kit, f"shell{i}", join(back, rim, i), side_trim if i == 3 else P.HOUSING)
-        plate(kit, f"edge{i}", join(rim, lens, i), RED, 2.5, "tail_lights")
-    plate(kit, "tail", lens, RED, 2.5, "tail_lights")
+        plate(kit, f"edge{i}", join(rim, lens, i), RED, bone="tail_lights")
+    plate(kit, "tail", lens, RED, bone="tail_lights")
     mask = face(*D.TAIL_LENS[:4], D.TAIL_LENS[4] + D.LAMP_OFFSET)
-    plate(kit, "reflector", mask, reflector, 6)
+    plate(kit, "reflector", mask, reflector, res=6)
     plate(kit, "pad", D.TAIL_PAD, side_trim)

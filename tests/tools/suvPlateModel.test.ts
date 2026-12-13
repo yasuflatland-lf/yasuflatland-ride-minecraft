@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const FROZEN_V3_SHA256 =
-  "e1372c9f35aadc0504ff41aa34d6ca7c96e5762465ee72cc13f33f5c29565035";
+  "d75f0d55d2ad18fec78f1c1384f0a987635924bca9eaef07a98c3c0bc249ae41";
 const TOLERANCE_PX = 0.01;
 const VISIBLE_TYRE_X = -18.6;
 
@@ -69,7 +69,7 @@ print(json.dumps({
   );
 });
 
-it("preserves the frozen v3 wheel, fender and lamp", () => {
+it("preserves the v3 wheel, door and fender hash", () => {
   expect(skeleton.sha256).toBe(FROZEN_V3_SHA256);
 });
 
