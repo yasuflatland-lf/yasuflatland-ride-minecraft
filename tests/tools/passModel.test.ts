@@ -14,17 +14,17 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, 'tools')
 import render_preview as r
 
-def layer(rp, name, shading, z, *pixels, plate=False):
-    width = len(pixels)
-    cube = {"origin": [0, 0, z], "size": [width, 1, 1],
-            "uv": {"north": {"uv": [0, 0], "uv_size": [width, 1]}}}
+def layer(rp, name, shading, z, *pixels, plate=False, height=1):
+    width = len(pixels) // height
+    cube = {"origin": [0, 0, z], "size": [width, height, 1],
+            "uv": {"north": {"uv": [0, 0], "uv_size": [width, height]}}}
     if plate:
-        cube["uv"]["south"] = {"uv": [width, 0], "uv_size": [-width, 1]}
-    geo = {"description": {"texture_width": width, "texture_height": 1},
+        cube["uv"]["south"] = {"uv": [width, 0], "uv_size": [-width, height]}
+    geo = {"description": {"texture_width": width, "texture_height": height},
            "bones": [{"name": "body", "cubes": [cube]}]}
     paths = r.PassLayer(f"{name}.geo.json", f"{name}.png", shading)
     (rp / paths.geometry).write_text(json.dumps({"minecraft:geometry": [geo]}))
-    r.write_png(rp / paths.texture, width, 1, bytes(channel for pixel in pixels for channel in pixel))
+    r.write_png(rp / paths.texture, width, height, bytes(channel for pixel in pixels for channel in pixel))
     return paths
 
 def pixel(model, lamps=False):
@@ -140,6 +140,82 @@ with TemporaryDirectory() as path:
     [0, 0, 160, 255],
     [200, 60, 14, 255],
   ]);
+});
+
+it("lights the sports boat's alpha-zero lenses at full brightness", async () => {
+  expect(
+    await preview(`
+lamp = r.PassLayer(*r.BOAT_LAYERS[-1], "lit")
+model = r.load_pass_model(Path("packs/yasu_ride_rp"), [lamp], None)
+faces, glass = model.collect({"lamps": True, "dusk": True})
+print(json.dumps([bool(faces), all(rgb == (214, 217, 220) and group == "lamp"
+                                  for _, rgb, group in faces), glass]))
+`),
+  ).toEqual([true, true, []]);
+});
+
+it.each([false, true])(
+  "preserves every projected lamp sample over a uniform face with merge_texels=%s",
+  async (merge) => {
+    expect(
+      await preview(`
+with TemporaryDirectory() as path:
+    rp = Path(path)
+    fixed = layer(rp, "fixed", "opaque", 1, *([(0, 0, 200, 255)] * 18), height=3)
+    pose = {"lamps": True, "dusk": False, "merge_texels": ${merge ? "True" : "False"}}
+    def render(faces):
+        return r.rasterize(faces, [], screen, 80, 60, bloom={},
+                           background=[(0, 0, 0, 1)] * (80 * 60 * r.SUPERSAMPLE**2))
+    results = []
+    for alpha in (255, 0):
+        pixels = [(240, 0, 0, alpha) if i in (1, 2, 7, 8, 14) else (0, 0, 0, 255-alpha)
+                  for i in range(18)]
+        lamp = layer(rp, "lamp", "lit", 1, *pixels, height=3)
+        faces, _ = r.load_pass_model(rp, [fixed, lamp], None).collect(pose)
+        lamps = [p for p in faces if p[2] == "lamp"]
+        quads = [q for q, _, _ in faces]
+        camera = r.Camera([v for q in quads for v in q], r.VIEW_DIRECTION)
+        fit = r.fit(camera, quads)
+        screen = r.ScreenFit(camera, fit.scale / 10, fit.off_x / 10, fit.off_y / 10)
+        combined = render(faces)
+        reference = render(lamps)
+        results.append([any(reference[0::4]), combined[0::4] == reference[0::4],
+                        any(combined[2::4]), all(rgb == (240, 0, 0) for _, rgb, _ in lamps)])
+    print(json.dumps(results))
+`),
+    ).toEqual([
+      [true, true, true, true],
+      [true, true, true, true],
+    ]);
+  },
+);
+
+it("keeps masked lamps behind nearer faces in either layer order", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.integer({ min: 1, max: 100 }),
+      fc.boolean(),
+      async (depth, reverse) => {
+        expect(
+          await preview(`
+with TemporaryDirectory() as path:
+    rp = Path(path)
+    lamp = layer(rp, "lamp", "lit", ${depth}, (200, 60, 14, 0))
+    colors = []
+    for z in (${depth} - 0.001, ${depth}, ${depth} + 0.001):
+        fixed = layer(rp, "fixed", "opaque", z, (0, 0, 200, 255))
+        layers = ${reverse ? "[lamp, fixed]" : "[fixed, lamp]"}
+        colors.append(pixel(r.load_pass_model(rp, layers, None), lamps=True))
+    print(json.dumps(colors))
+`),
+        ).toEqual([
+          [0, 0, 160, 255],
+          [200, 60, 14, 255],
+          [200, 60, 14, 255],
+        ]);
+      },
+    ),
+  );
 });
 
 const plateStrips = (width: number, offset: number) =>
