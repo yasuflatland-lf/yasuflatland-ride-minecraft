@@ -86,7 +86,7 @@
 - Agreement: Proposed
 - Basis: [0205](../adr/0205-structured-adr-metadata-and-current-specs.md) Decision, "Keep spike findings in `docs/spikes/`. Owner-local design drafts stay uncommitted."
 - Implementation: `docs/spikes/`, `docs/adr/0205-structured-adr-metadata-and-current-specs.md` (Decision), `scripts/docs.mjs` (`main`)
-- Verification: Listed the spike directory and `docs/`. Root-level documents are `docs/installing-on-a-realm.md`, `docs/installing-on-ipad.md`, `docs/manual-test.md`, `docs/releasing.md` and `docs/upgrading.md`; their titles and opening text describe installation, testing, releases or upgrades, rather than misplaced spike or design notes. `docs/specs/README.md` describes the separate topic-spec location. Not verified: no check enforces note placement or that owner-local drafts remain uncommitted; no audit of owner-local files was performed.
+- Verification: Listed the spike directory and `docs/`. Root-level documents are `docs/installing-on-a-realm.md`, `docs/installing-on-ipad.md`, `docs/manual-test.md`, `docs/releasing.md`, `docs/upgrading.md` and [the vehicle modeling guide](../vehicle-modeling.md). Their titles and opening text describe installation, testing, releases, upgrades or vehicle modeling. `docs/specs/README.md` describes the separate topic-spec location. Not verified: no check enforces note placement or that owner-local drafts remain uncommitted; no audit of owner-local files was performed.
 
 ### Current topic specs
 
