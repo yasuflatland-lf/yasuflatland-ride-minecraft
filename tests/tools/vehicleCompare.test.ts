@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
@@ -10,6 +11,65 @@ import json, sys
 sys.path.insert(0, "tools")
 import vehicle_compare as compare
 `;
+
+it("lists registered kinds when the CLI rejects an unknown kind", () => {
+  const result = spawnSync(
+    "python3",
+    ["tools/vehicle_compare.py", "unknown-kind"],
+    { encoding: "utf8" },
+  );
+  expect(result.status).toBe(2);
+  expect(result.stderr).toContain("invalid choice: 'unknown-kind'");
+  expect(result.stderr).toContain("'scooter'");
+});
+
+it("writes one row per scooter source area and a total to counts.md", async () => {
+  const result = await python.run(`${setup}
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+from gen_scooter import AREA_ORDER
+
+target = compare.TARGETS["scooter"]
+counts = compare.RevisionCounts(
+    {name: compare.AreaCount(index) for index, name in enumerate(AREA_ORDER, start=1)},
+    {name: compare.PassCounts(1, 1, (1, 1)) for name in target.pass_names},
+    4,
+)
+with (
+    TemporaryDirectory() as directory,
+    patch.dict(compare.TARGETS, scooter=target._replace(render=lambda tree, out: [])),
+    patch.object(compare, "_measure", return_value=counts),
+    patch.object(compare, "_generate"),
+    patch.object(compare, "_generate_current"),
+    patch.object(compare.signal, "signal"),
+    patch.object(compare.subprocess, "run"),
+):
+    out = Path(directory) / "report"
+    assert compare.main(["scooter", "--out", str(out)]) == 0
+    print((out / "counts.md").read_text(), end="")
+`);
+  const rows = result.trim().split("\n").slice(2);
+  const areaRows = rows.slice(0, -5);
+  const areaNames = [
+    "body",
+    "engine",
+    "glow",
+    "head",
+    "rear",
+    "running",
+    "shield",
+    "stand",
+    "struts",
+  ];
+  expect(areaRows.map((row) => row.split("|")[1]?.trim())).toEqual(areaNames);
+  const total = areaRows.reduce(
+    (sum, row) => sum + Number(row.split("|")[2]),
+    0,
+  );
+  expect(total).toBeGreaterThan(0);
+  expect(rows.at(-5)).toBe(`| Total | ${total} | ${total} | 0 |`);
+});
 
 it("puts differently sized previews side by side with transparent padding", async () => {
   await python.run(`${setup}
@@ -72,6 +132,9 @@ print(compare.counts_table(
       );
       expect(result).toContain(
         `| shared | ${base.area} | ${current.area} | ${current.area - base.area} |`,
+      );
+      expect(result).toContain(
+        `| Total | ${base.area * 2} | ${current.area * 2} | ${(current.area - base.area) * 2} |`,
       );
       for (const name of ["scooter", "scooter_paint", "scooter_lit"] as const) {
         const old = base.passes[name];
