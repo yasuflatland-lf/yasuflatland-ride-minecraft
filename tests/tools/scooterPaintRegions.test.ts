@@ -115,7 +115,7 @@ for original_bone, culled_bone, full_bone, fixed_bone, paint_bone in zip(
             assert list(rejoined["uv"]) == [name for name in original["uv"] if name in shipped_faces]
     assert all(next(cursor, None) is None for cursor in cursors)
     assert next(full_cubes, None) is None
-assert clear_count > 0
+assert clear_count == 0
 assert buried_count == sum(count.removed_faces for count in built.removals)
 assert source_count == clear_count + buried_count + shipped_count
 assert set(region_for_rect.values()) == {r.name for r in built.paint.layout.regions}

@@ -35,7 +35,7 @@ const AREAS: readonly AreaRow[] = [
       "running_pedal",
     ],
   },
-  { area: "stand", bones: ["stand"], assemblies: ["running_stand"] },
+  { area: "stand", bones: ["stand"], assemblies: ["stand_legs"] },
   {
     area: "struts",
     bones: [
@@ -166,7 +166,7 @@ describe("scooter generated foundation", () => {
       (a, b) => a + b,
       0,
     );
-    expect(budget).toBe(1956);
+    expect(budget).toBe(1941);
     expect(cubes.length).toBeLessThanOrEqual(budget);
     expect(budget).toBeLessThanOrEqual(metadata.ceiling);
   });

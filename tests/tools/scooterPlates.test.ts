@@ -63,11 +63,54 @@ with patch.object(atlas, "REGISTRY", atlas.RegionRegistry()), patch.object(adapt
   ]);
 });
 
+it("binds every box face to the shared region and registers only the textured plate", async () => {
+  const result =
+    await run(`kit.box((0,0,0), (1,1,1), adapter.SHARED_REGION_PLACEHOLDER)
+flat((20,40,60))
+before = set(atlas.REGISTRY._regions)
+adapter.add_plates(area, "body", kit.cubes, atlas.Material.CHROME, "shell", "mixed",
+                   solid_region="chrome")
+box, plate = area["body"]
+print(json.dumps([sorted(set(atlas.REGISTRY._regions) - before),
+                  {side: face.region for side, face in box["uv"].items()},
+                  {side: face.region for side, face in plate["uv"].items()}]))`);
+  expect(result).toEqual([
+    ["mixed_panel_0"],
+    {
+      north: "chrome",
+      south: "chrome",
+      east: "chrome",
+      west: "chrome",
+      up: "chrome",
+      down: "chrome",
+    },
+    { north: "mixed_panel_0", south: "mixed_panel_0" },
+  ]);
+});
+
 it("rejects a non-binary texel and identifies its region prefix", async () => {
   await expect(
     run(`flat((50,60,70,128))
 add(kit.cubes, "invalid_alpha")`),
   ).rejects.toThrow(/ValueError: .*invalid_alpha/);
+});
+
+it("forwards the solid rectangle to every face of an untextured box", async () => {
+  const result =
+    await run(`kit.box((0,0,0), (1,1,1), adapter.SHARED_REGION_PLACEHOLDER)
+adapter.add_plates(area, "body", kit.cubes, atlas.Material.CHROME, None, "box",
+                   solid_region="chrome", solid_rect=(2, 3, 4, 5))
+box, = area["body"]
+print(json.dumps(box["uv"]))`);
+  const face = { uv: [2, 3], uv_size: [4, 5] };
+  expect(result).toEqual({
+    north: face,
+    south: face,
+    east: face,
+    west: face,
+    up: face,
+    down: face,
+  });
 });
 
 it("requires an assembly for a compound plate rotation", async () => {
@@ -158,14 +201,24 @@ def with_plates():
         else:
             kit.box((x-1,39,-0.06), (x+3,43,0.06), (60,40,20))
     adapter.add_plates(glows, "body", kit.cubes, atlas.Material.PLATE, None, "cull")
+    test_box = next(c for c in glows["body"] if c["origin"] == [60,40,0])
+    test_box["uv"]["down"] = atlas.face("clear")
     return glows
-with (patch.object(glow, "build", with_plates), patch.dict(glow.ASSEMBLIES, test_shell=3),
-      patch.object(glow, "ALLOCATION", glow.ALLOCATION + 4), patch.object(atlas_pack, "search", shelf_pack)):
+with (
+    patch.object(glow, "build", with_plates),
+    patch.object(glow, "ALLOCATION", glow.ALLOCATION + 7),
+    patch.dict(glow.ASSEMBLIES, test_shell=3),
+    patch.object(atlas_pack, "search", shelf_pack),
+):
     built = generator.build()
 body = next(b for b in built.fixed.geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
 def box_faces(x):
     box, = (c for c in body["cubes"] if c["origin"] == [-x-2,40,0])
     return box["uv"]
+source_body = next(b for b in built.source_geometry["minecraft:geometry"][0]["bones"] if b["name"] == "body")
+source_box, = (c for c in source_body["cubes"] if c["origin"] == [-62,40,0])
+assert source_box["uv"]["down"].region == "clear"
+assert "down" not in box_faces(60), "Kept a fully transparent face"
 assert "north" in box_faces(60), "Plate culled the box face"
 assert "north" not in box_faces(70), "Solid cover failed to cull the box face"
 def plates(render_pass):

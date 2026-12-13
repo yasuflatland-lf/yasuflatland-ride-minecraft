@@ -79,36 +79,6 @@ assert sum(len(b['cubes']) for b in bones.values())<=budget
 `);
 });
 
-it("centres single-axis glow squares at the axles with radius-sized corners and lower-face locators", () => {
-  python(`
-glow=load_tool('scooter_glow').build()
-running=load_tool('scooter_running').build()
-assert not glow.assemblies
-atlas=load_tool('scooter_atlas')
-region=next(r for r in atlas.REGISTRY.regions() if r.name=='glow')
-assert region.material==atlas.Material.LENS
-for x in range(region.width):
-    for y in range(region.height): assert region.pixel(x,y)==(80,170,255,255)
-bones=source_bones()
-for side,z in (('front',d.FRONT_AXLE_Z),('rear',d.REAR_AXLE_Z)):
-    cubes=glow['glow_'+side]
-    assert len(cubes)==d.GLOW_SEGMENTS
-    outer=min(p[0] for c in running['wheel_'+side] for p in t.corners(c))
-    for c in cubes:
-        assert c.get('rotation',[0,0,0])[1:]==[0,0]
-        assert abs(c['origin'][0]+c['size'][0]-(outer-d.GLOW_GAP))<1e-6
-        assert abs(c['size'][0]-d.GLOW_DEPTH)<1e-9
-        for p in t.corners(c): assert abs(math.hypot(p[1]-d.AXLE_Y,p[2]-z)-d.TYRE_RADIUS)<1e-6
-        assert all(face.region=='glow' for face in c['uv'].values())
-    bone=bones['glow_'+side]
-    assert bone['parent']=='wheel_'+side+'_fold'
-    locator=bone['locators']['hover_'+side]
-    assert abs(locator[0]-(-outer+d.GLOW_GAP+d.GLOW_DEPTH))<.001
-    assert locator[1:]==[d.AXLE_Y,z]
-    assert locator[0]>0
-`);
-});
-
 it("generates reversible staged folds, wheel travel, lean, particles and per-clip engine sounds", () => {
   python(`
 output=load_tool('scooter_anim').build()

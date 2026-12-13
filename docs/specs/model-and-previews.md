@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude absent vanilla player textures (`steve` and `cape_invisible`) and vanilla attachable glint textures. Missing pack assets fail the test. The measured total is 54,940,516 bytes (52.40 MiB), including 11,794,816 bytes for the boat and its monitor. The 56 MiB budget leaves 3,779,740 bytes of headroom. Scooter textures use 2,652,548 bytes (2.53 MiB), rounded up to a 2.75 MiB (2,883,584-byte) ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and byte-identical previews. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude absent vanilla player textures (`steve` and `cape_invisible`) and vanilla attachable glint textures. Missing pack assets fail the test. The measured total is 54,936,420 bytes (52.39 MiB), including 11,794,816 bytes for the boat and its monitor. The 56 MiB budget leaves 3,783,836 bytes of headroom. Scooter textures use 2,648,452 bytes (2.53 MiB), rounded up to a 2.75 MiB (2,883,584-byte) ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and byte-identical previews. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -211,7 +211,15 @@ texels. The scooter requests this side limit from the shared packer, which searc
 wider layouts and rejects regions that cannot fit without reducing texture detail.
 Scooter previews merge adjacent texels and cap dense faces at 16 cells per model unit.
 
-`tools/scooter_stand.py` builds the centre stand independently of the wheel and fork area.
+`tools/scooter_stand.py` builds the centre stand from two hinge lug plates, a thin
+mounting bracket, hinge bars, paired steel legs and rubber feet that sample the shared
+`rubber` swatch. Each lug is a solid plate that samples one pale texel from the shared chrome region.
+The mounting bracket, hinge bars, legs and struts sample the shared banded chrome region. The stand uses 10
+of its 15 allocated cubes, with both angled legs in `stand_legs`.
+The front collar and rod and the rear sleeve, stem and rod use five of the
+15 cubes allocated to `scooter_struts`. Each is an axis-aligned chrome member.
+The rods remain engaged by 0.15 px at the front and 0.4 px at the rear after the
+full drop, and the stem stays anchored in the cowl.
 
 The body area builds the tail, cowls, tunnel and running board on the body bone.
 Its four registered assemblies (`body_tail`, `body_cowl`, `body_frame` and
@@ -291,11 +299,12 @@ material samples opaque colour across every face.
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-1,956 cubes, and the source model has 1,924 cubes, including 32 glow cubes.
+1,941 cubes, and the source model has 1,906 cubes. The stand, struts and
+hover discs use 29 of their 45 allocated cubes, including 14 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-1,990 cubes across 3,844 UV-bound faces. The fixed pass ships 1,068 cubes and
-2,762 faces, the paint pass 854 cubes and 854 faces, and the lit pass 68 cubes
-and 228 faces. The ratchet is below the 2,000-cube target and drops as the
+1,954 cubes across 3,576 UV-bound faces. The fixed pass ships 1,050 cubes and
+2,630 faces, the paint pass 854 cubes and 854 faces, and the lit pass 50 cubes
+and 92 faces. The ratchet is below the 2,000-cube target and drops as the
 count falls. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
@@ -704,7 +713,7 @@ interleaved cubes. No ownership field enters a cube.
 ### Scooter flight geometry and generated animations
 
 - Applies to: The scooter generator and Resource Pack client entity.
-- Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. The wheels and hubs drop and fold. The strut rods follow the drop, and the fender, fork and front suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. At full turn the wheel corners need more than 2.903068 px of drop to clear the lowest fixed bodywork corner at y = 2.797720 px, excluding the stand. The stand rotates -62 degrees about game x at its hinge bar (0, 3.735, 1.045), lifting both feet above y = 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each disc has 16 squares rotated about x, corner radius 4.3 px and depth 0.5 px, separated from the wheel's game +x outer face by 0.1 px. Its `hover_front` or `hover_rear` locator is centred on the outer face, which faces down after folding. The solid (80, 170, 255) glow region participates in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
+- Rule: `gen_scooter.py` writes the geometry, textures and `scooter.anim.json`. The wheels and hubs drop and fold. The strut rods follow the drop, and the fender, fork and front suspension remain on `steer`. Both fold bones drop 3.5 px before turning +90 degrees about game z, with the drop complete at 0.4 seconds of the one-second deployment. Retraction reverses those stages. At full turn the wheel corners need more than 2.903068 px of drop to clear the lowest fixed bodywork corner at y = 2.797720 px, excluding the stand. The stand rotates -62 degrees about game x at its hinge bar (0, 3.735, 1.045), lifting both feet above y = 1 px. `glow_front` and `glow_rear` are children of the corresponding fold bones. Each 0.5 px-thick disc is a filled 14-sided polygon made of seven overlapping plates spanning opposite edges, with a corner radius of 4.3 px. Each plate has UVs for its two disc faces and two rim ends. Its long sides run along interior chords and have no UVs. The outermost corner of each wheel stays at or inboard of the inner face of its disc. The `hover_front` and `hover_rear` locators are pinned at (2.433, 4.3, -11.8) and (2.418, 4.3, 11.8) in game coordinates, centred on the face that faces down after folding. The plates share the solid 4 by 4 texel `glow` lens region in the fixed and lit atlases. Its blue (80, 170, 255) texels participate in both the legacy lit alpha mask and the emissive MER mask, following the [camper hover display](camper-hover-display.md) approach. Steering rotates about the measured 20.9-degree inclined axis using the game Euler convention of ADR 0166. Positive steering moves the front of the wheel left. Root roll is lean minus bank; wheel roll uses distance travelled and the tyre radius. The generated animations also provide the shared engine and hover sound loops and hover particles at the two disc locators.
 
   The fixed pass uses `entity_alphatest` for cutout surfaces. The paint pass uses `entity_alphatest_change_color` to tint the single shaded ivory `scooter_paint` atlas with the dye index each paint group sets in `minecraft:color`. The groups store `minecraft:variant` in the shared 16-paint order. Both passes use `entity` for the lamp bones and hide them when the headlights are on. Both hide `glow_*`. Two `entity_emissive` overlays draw the glow discs with the gear retracted and the lamps with the headlights on, respectively. The form controller has ground, deploy, hover and retract states with the SUV's engine and hover sound gates and no submarine mode. The independent stand controller blends between the resting stand and `stand_up` over 0.3 seconds.
 
@@ -713,7 +722,7 @@ interleaved cubes. No ownership field enters a cube.
 - Agreement: Proposed
 - Basis: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md), [0197](../adr/0197-emit-camper-hover-particles-below-the-discs.md); scooter generator requirements (#1762).
 - Implementation: `tools/scooter_dims.py`, `tools/scooter_glow.py`, `tools/scooter_anim.py`, `tools/gen_scooter.py`; `packs/yasu_ride_rp/entity/yasu_ride/scooter.ce.json`, `packs/yasu_ride_rp/animation_controllers/yasu_ride/scooter.ac.json`, `packs/yasu_ride_rp/render_controllers/yasu_ride/scooter.rc.json`.
-- Verification: `tests/tools/scooterAnim.test.ts` checks steering matrices, axis invariance, clearance, stand feet, glow radius and locators, fold reversal and shared sounds. `tests/tools/scooterTextures.test.ts` checks lit masks. `tests/packs/scooterClient.test.ts` checks client references, the tinted paint atlas binding, controller gates and overlays, and transformed fold, glow, steering and stand geometry. In-game appearance remains unverified.
+- Verification: `tests/tools/scooterAnim.test.ts` checks steering matrices, axis invariance, clearance, stand motion, fold reversal and shared sounds. `tests/tools/scooterStandGlow.test.ts` pins the original per-bone envelopes, the feet and hinge lug UVs, and the particle locators at the centres of the outer disc faces. It checks wheel clearance, the disc outline vertices, the shared blue swatch and the four faces per plate in both passes. `tests/tools/scooterStrutFront.test.ts` and `tests/tools/scooterStrutRear.test.ts` check collar engagement and the fixed anchors. `tests/tools/scooterTextures.test.ts` checks lit masks. `tests/packs/scooterClient.test.ts` checks client references, the tinted paint atlas binding, controller gates and overlays, and transformed fold, glow, steering and stand geometry. In-game appearance remains unverified.
 
 ## Open issues
 
