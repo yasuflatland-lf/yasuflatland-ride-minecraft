@@ -180,14 +180,14 @@ with TemporaryDirectory() as temp:
     directory = Path(temp)
     exp.write_textures(exp.texture_io.Outputs(False), directory, 'suv_plate', built, 16)
     names = {p.stem for p in directory.glob('*.png')}
-    assert names == {'suv_plate_paint','suv_plate_khaki','suv_plate_fixed','suv_plate_fixed_mer',
+    assert names == {'suv_plate_paint','suv_plate_khaki','suv_plate','suv_plate_mer',
                      'suv_plate_glass','suv_plate_lit','suv_plate_lit_mer'}, names
     def doc(stem):
         return json.loads((directory / (stem+'.texture_set.json')).read_text())['minecraft:texture_set']
     assert doc('suv_plate_paint')['metalness_emissive_roughness'] == [0,0,16]
     assert doc('suv_plate_khaki')['metalness_emissive_roughness'] == [0,0,16]
     assert doc('suv_plate_glass')['metalness_emissive_roughness'] == [0,0,32]
-    assert doc('suv_plate_fixed')['metalness_emissive_roughness'] == 'suv_plate_fixed_mer'
+    assert doc('suv_plate')['metalness_emissive_roughness'] == 'suv_plate_mer'
     w, h, glass = read_png_bytes(directory / 'suv_plate_glass.png')
     assert (w, h) == built.glass.layout.size and glass == built.glass.pixels
     w, h, tint = read_png_bytes(directory / 'suv_plate_paint.png')

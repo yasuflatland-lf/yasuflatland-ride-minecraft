@@ -6,6 +6,7 @@ from plate_kit import js_round
 
 TYRE_D = 18.34  # tyre outside diameter (315/70R17 = 34.4 in; 1 in = 0.5331 px)
 TYRE_R = TYRE_D / 2
+BANK_PIVOT = (0, 12, 0)
 WHEELBASE = 63.1  # 118.4 in
 BODY_WIDTH = 39.4  # 73.9 in, body without mirrors
 ROOF_HEIGHT = 39.7  # hardtop height, 74.5 in

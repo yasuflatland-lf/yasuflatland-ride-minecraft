@@ -21,7 +21,7 @@ __pycache__/
 
 # Generated outputs (tools/generators.json)
 packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json
-packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json
+packs/yasu_ride_rp/models/entity/yasu_ride/suv*.geo.json
 packs/yasu_ride_rp/textures/entity/yasu_ride/suv*.png
 packs/yasu_ride_rp/textures/entity/yasu_ride/suv*.texture_set.json
 packs/yasu_ride_rp/textures/items/yasu_ride/suv_item.png
@@ -62,10 +62,6 @@ packs/yasu_ride_rp/animations/yasu_ride/scooter.anim.json
 packs/yasu_ride_rp/textures/entity/yasu_ride/scooter*.png
 packs/yasu_ride_rp/textures/entity/yasu_ride/scooter*.texture_set.json
 packs/yasu_ride_rp/textures/items/yasu_ride/scooter_item.png
-packs/yasu_ride_test_rp/animations/yasu_ride_test/suv_plate.anim.json
-packs/yasu_ride_test_rp/models/entity/yasu_ride_test/suv_plate*.geo.json
-packs/yasu_ride_test_rp/textures/yasu_ride_test/suv_plate*.png
-packs/yasu_ride_test_rp/textures/yasu_ride_test/suv_plate*.texture_set.json
 packs/yasu_ride_rp/textures/yasu_build/marker_particle.png
 packs/yasu_ride_rp/textures/items/yasu_build/selection_wand.png
 packs/yasu_ride_rp/textures/items/yasu_build/paste_rotate.png
