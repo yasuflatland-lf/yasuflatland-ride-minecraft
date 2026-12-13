@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 61,834,384 bytes (58.97 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 9,546,416 bytes, rounded up to a 9.25 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Shared and mirrored regions and separate lit, fixed and paint geometries must preserve sampled texels and byte-identical committed previews except for the scooter dye tint (0266).
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 61,108,816 bytes (58.28 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 8,820,848 bytes (8.41 MiB), rounded up to an 8.50 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and byte-identical previews. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -129,7 +129,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   `region_atlas.SharingPlan` matches exact and mirrored pixel rows within equal
   material and lit-membership keys. The first region in name order owns the slot.
   Copies use its position and placement flips, expressed as signed face UV sizes. Most repeated content is a
-  mirrored panel tile inside a sheet region (shield, head and engine
+  mirrored panel tile inside a sheet region (head and engine
   patch sheets), which region sharing cannot see, so each sheet first passes its
   tiles through `region_atlas.share_tiles` and lays out only the stored ones; a
   face on a copy samples the stored tile through the same `UvRect.to_atlas` flip
@@ -142,7 +142,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The paint atlas measures 2036 x 244 after the running gear rebuild (0252).
+  and absolute UV sizes. The paint atlas measures 2048 x 154 after the body, running gear, shield and front fender rebuilds (0252).
   The fixed colour and MER are stored once; one shaded ivory paint atlas stores the uniform
   paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG.
   Paint, MER and lit-mask writers
@@ -266,19 +266,36 @@ mirror glass, and chrome mirror backs.
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-2,782 cubes, and the source model has 2,744 cubes, including 32 glow cubes.
+2,530 cubes, and the source model has 2,494 cubes, including 32 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-2,893 cubes across the fixed, paint and lit geometries. Lower the ratchet as
+2,643 cubes (1,499 fixed, 990 paint and 154 lit). Lower the ratchet as
 the count falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
-`tools/scooter_shield.py` contributes 580 cubes: 282 on `body` and 298 on `steer`,
-within a 582-cube allocation. The crowned shield, shoulder, side plates, chrome
-outline, flaring spine and 0.8-scale horn stay on `body`;
-the valanced front fender, curled lips, two bolts and crown shadow stay on `steer`.
-Broad panels use shaded alpha-cut masks, with twisted patches split at their
-measured vertices. The registered assemblies are `shield_face` (105),
-`shield_trim` (66), `shield_ridge` (110), and `shield_fender` (295).
+The shield area uses 330 of its 330 cubes. On `body`, plates follow the rounded
+shield and its flaring spine, with raised chrome edging and a pitched, slotted
+horn cover. On `steer`, the front fender's arch and valances share the same
+stations along the wheel. At the trailing station the upper and lower valance plates
+share their cut edge. The upper paint face sits 0.015 model pixels behind
+the hem so the overlapping texels have distinct depths.
+Each plate along the lower hem places that edge on a horizontal
+texture boundary, so the wheel opening follows the geometry between stations.
+The fender ends turn inward at the first and last stations.
+Two fasteners occupy complementary chrome and ivory texels in the valance.
+The crown shadow follows a curved binary mask at up to 32 texels per pixel.
+The rider-facing shield uses 8 texels per pixel, the front face uses 10,
+the shoulder and fender arch use 12,
+and the valance uses 14. Both shield skins sample a continuous normal and height
+field. Each plate compensates for its own orientation before storing its ivory
+texels. The rider-facing skin clears the central web by 0.12 model pixels at
+the centreline and meets the front skin at the shoulders. A blue-grey chrome
+strip carries a continuous highlight with a soft shadow across its width. The spine flares along curved rails with
+tucked returns. Its highlight follows the width of the pressing. The spine
+uses 16 texels per pixel on its face and 20 on its central web.
+The centred fender arch clears the outer shield skin, and the fender clears the front tyre, fork and spring in the road pose. The trailing returns end above the pointed hem, and the central web sits behind the horn grille.
+The wheel-facing underside is open.
+The four assemblies are `shield_face` (124), `shield_trim` (40),
+`shield_ridge` (55) and `shield_fender` (111).
 Floor runs, rails, floor-edge tubes, treads, the rider-side frame cover and suspension remain outside this area. The body area builds the rails, edge tubes, treads, deck, roll skins and frame cover, and the running area builds the suspension.
 
 The sixteen paints follow the shared dye order. Each group sets the vanilla dye index for the paint material (0266). Khaki and white both select white, the default paint (0076). Dye colour multiplies the ivory texels, preserving shading and binary alpha.
@@ -291,7 +308,7 @@ A transparent 16 by 16 item icon shows the scooter facing right.
 - Basis: [0009](../adr/0009-vehicle-model-conventions.md), front direction and model bones; [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md), named compound assemblies and the pending device confirmation of rotation order.
 - Implementation: `tools/scooter_textures.py`, `tools/gen_scooter.py`, `tools/atlas_passes.py`, `tools/face_crop.py`, `tools/scooter_dims.py`, `tools/scooter_atlas.py`, `tools/scooter_kit.py`, `tools/generators.json`.
 - Verification: `tests/tools/scooterTextures.test.ts` checks binary alpha, retired files, fixed and paint region separation, material finishes, lamp masks, texture sets, and icon transparency,
-  plus the separate atlas sizes and decoded colour storage and the stored tile count of every panel sheet;
+  plus the atlas sizes, decoded colour storage, shield region sharing, and stored tile counts for legacy head and engine sheets;
   `tests/tools/regionAtlas.test.ts` checks that `share_tiles` stores no mirrored
   pair twice and maps every tile's faces onto its own texels.
   `tests/tools/scooterKit.test.ts` checks panel planes, tube alignment, mirrored
@@ -300,15 +317,15 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   `tests/packs/scooterModel.test.ts` pins the bone contract, assembly membership,
   atlas bounds, and per-area budgets
   against the generated model and Python builders.
-  `tests/tools/scooterWheelDetail.test.ts` checks the rolling radii, hub contact, and disc hardware.
+  `tests/tools/scooterWheelDetail.test.ts` checks the rolling radii, whitewall and shoulder alignment, hub contact, disc hardware and fork leg paint coverage.
   `tests/packs/scooterBudget.test.ts` pins the exact shipped cube count.
   `pnpm model:check` checks
   `docs/images/scooter-side.png` and `scooter-front-left.png` freshness.
   `tests/tools/scooterRear.test.ts` projects the generated plate face corners through its
   rotation and checks every rear-view texel against the expected upright lettering.
-  `tests/tools/scooterShield.test.ts` checks symmetry, the flaring spine, standalone
-  deterministic builds, region registration, finite geometry, compound membership,
-  the horn scale, fender bolts, and continuous crown texture coverage.
+  `tests/tools/scooterShield.test.ts` pins both rotated bone envelopes and checks
+  assembly ownership, valance edge alignment, paint shading, complementary
+  hardware masks, grille slots, crown coverage, web and arch clearance, the trailing tip and the continuous chrome highlight.
 
 ### Camper generator modules
 
@@ -672,7 +689,8 @@ interleaved cubes. No ownership field enters a cube.
 
 ## Open issues
 
-- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body, floor and running gear drop the north face of every textured plate. Future adapter users that retain north faces need a device orientation check.
+- Scooter previews shade each face with its inward normal, because the x mirror reverses the winding and the scooter poses in `tools/render_preview.py` do not set `outward_normals`, so an upward face is drawn darker than a downward one. The body and shield paint compensates for the outward normal, so tilted body, shield and fender plates show as facets in `docs/images/scooter-*.png`. How they shade on a device is unverified.
+- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body, floor and running gear expose the south face of their textured plates. The shield and fender use outward-facing south faces for their paint, and the symmetric crown shadow retains both faces. The orientation of asymmetric north-face textures still needs a device check.
 - `tools/monitor.py` still validates east/west viewer normals with the old x convention. This generator validator is outside issue #2244's cull/renderer/test scope and needs a follow-up correction to use `tools/face_sides.py`. Current layouts use `south` and `down`, so they are unaffected.
 
 Where an ADR and the implementation differ, this spec states the implementation and lists the difference here.

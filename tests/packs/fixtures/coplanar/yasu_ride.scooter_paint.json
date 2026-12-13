@@ -1,1 +1,4 @@
-{ "pairs": 0 }
+{
+  "pairs": 0,
+  "cleanBones": ["body"]
+}
