@@ -138,14 +138,14 @@ it("leaves the seat bay open between the frozen floor and roof lining", async ()
   await worker.run(
     body +
       `
-from suv_plate_dims import CABIN_FLOOR_Y, SEAT_PIVOTS, roof
+from suv_plate_dims import CABIN_FLOOR_Y, CUSHION_Y, SEAT_PIVOTS, roof
 by_region = {t.region:c for t,c in zip(tags,cubes)}
 floor = by_region["body.floor"]
 assert floor.center[1] == CABIN_FLOOR_Y == 14.94
 lining = by_region["body.lining"]
 assert abs(roof(lining.center[2]) - lining.center[1] + lining.size[2]/2 - 0.58) < 0.001
-for x,y,z in SEAT_PIVOTS.values():
-    assert CABIN_FLOOR_Y < y < roof(z) - 0.58
+for _,_,z in SEAT_PIVOTS.values():
+    assert CABIN_FLOOR_Y < CUSHION_Y < roof(z) - 0.58
 for c,t in zip(cubes,tags):
     if c.tex:
         for x,y,z in visible_centres(c):

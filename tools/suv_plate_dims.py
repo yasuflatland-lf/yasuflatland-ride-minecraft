@@ -26,12 +26,65 @@ DOOR_PIVOTS = {
     "door_rl": (-18, 0, 5.2),
     "door_rr": (18, 0, 5.2),
 }
+# Front edge of the grown head under the sloping lining (camera 04).
+# Floor (37.90 - 1 px reserve - (32.5 * 0.9375 - 0.4 * 16)) / 16
+# to hundredths of a block. The hip sits 0.3 px into the upholstery.
+SEAT_Y = 0.80 * 16
+CUSHION_Y = SEAT_Y - 6.4 + 11.25 - 1.875 + 0.3
+# Camera 02 centres the wheel and front buckets at |x| 7.3. The lowered
+# half-bench between the tubs leaves 10.85 - 3.75 torso - 0.5 clearance.
+BENCH_HALF = 10.85
 SEAT_PIVOTS = {
-    "seat_0": (7.3, 20.6, -2.4),
-    "seat_1": (-7.3, 20.6, -2.4),
-    "seat_2": (9.8, 22, 17.8),
-    "seat_3": (-9.8, 22, 17.8),
+    "seat_0": (7.3, SEAT_Y, -2.4),
+    "seat_1": (-7.3, SEAT_Y, -2.4),
+    "seat_2": (6.6, SEAT_Y, 17.8),
+    "seat_3": (-6.6, SEAT_Y, 17.8),
 }
+
+# Camera 04 and rear quarter 17 place the shoulders above the 23.05 shelf
+# and the headrests below the lining. Profiles use (z, y) in model pixels.
+BACK_TOP = 28.5
+WING_Y = 23.2
+WING_X = -14.55
+BENCH_BACK_X = -10.7
+BUCKET_EDGES = (-12, -2.6)
+HEADREST_PROFILE = ((-0.25, 29.25), (-0.12, 32.06), (0.32, 32.55),
+                    (1.62, 32.55), (1.95, 32.1), (1.85, 29.25))
+# Dash and column behind the windscreen rake in views 02 and 15.
+DASH_PROFILE = ((-18, 19.6), (-18, 26.6), (-15.55, 26.6), (-15.55, 19.6))
+CLUSTER_PROFILE = ((-16.85, 26.6), (-16.1, 28.85), (-15.32, 28.85), (-15.32, 25.4))
+STACK_PROFILE = ((-16.6, 19), (-16.6, 28.3), (-14.58, 28.3), (-14.58, 19))
+STEERING_CENTRE = (SEAT_PIVOTS["seat_0"][0], 25, -11.2)
+STEERING_COLUMN = ((STEERING_CENTRE[0], 23.6, -15.65), (*STEERING_CENTRE[:2], -11.35), 1.45, 1.4)
+STEERING_RADII = (3.45, 3.2)
+STEERING_SLOPE = 0.39
+STEERING_RIM = 0.63
+SPOKE_BOUNDS = ((-3.5, -3.4), (3.5, -3.4), (3.5, 1.3), (-3.5, 1.3))
+TUNNEL_PROFILE = ((-16, 15), (-15, 19.2), (-8, 17.8), (2, 17.8), (2, 15))
+LID_PROFILE = ((-3, 17.8), (-2.6, 19.35), (1.8, 19.35), (2, 17.8))
+SHIFTER = ((0, 18, -9), (0, 21.4, -8.5), 0.55, 0.55)
+SHIFT_KNOB = ((-0.69, 21, -9.2), (0.69, 22.3, -7.8))
+DASH_EDGES = (-16.45, 16.45)
+CLUSTER_EDGES = (3.8, 10.8)
+STACK_EDGES = (-3.62, 3.62)
+TUNNEL_EDGES = (-2.35, 2.35)
+LID_EDGES = (-2.42, 2.42)
+# Inset from the door openings in view 04, following the rear arch cut.
+FRONT_CARD = ((-15.25, 14.4), (4.65, 14.4), (4.65, 26.6), (-15.25, 26.6))
+REAR_CARD = ((5.45, 14.5), (16.4, 14.5), (22.5, 23.8), (22.5, 26.6), (5.45, 26.6))
+CARD_PLANES = (-16.95, -17.94)
+# Rear quarter diagonal and roll bar junctions in views 04 and 17.
+CAGE_RAIL = ((-15.85, 27, -16.3), (-14.6, 36.8, -10.8), (-14.65, 36.96, 5.4), (-15.2, 37.27, 27.8))
+KICK_PANEL = ((-16.6, 15, -20.4), (-16.6, 15, -15.2), (-16.6, 26.5, -15.2), (-16.6, 26.5, -20.4))
+CAGE_POST = ((-15.8, 15, 5.25), 1.31, 1.31)
+CAGE_BRACE = ((-15.55, 22.35, 23.6), 1.28, 1.28)
+CAGE_DIAGONAL = ((-15.6, 25.35, 40.25), 1.15, 1.24)
+FRONT_CROSSBAR = ((-14.65, 36.36, 4.62), (14.65, 37.56, 6.18))
+REAR_CROSSBAR = ((-15.2, 36.78, 27.13), (15.2, 37.76, 28.47))
+MIRROR_ARM = ((0, 37.9, -10.8), (0, 35.2, -10.4), 0.42, 0.42)
+MIRROR_CASE = ((-2.38, 34.58, -10.65), (2.38, 35.78, -10.13))
+MIRROR_FACE = ((-2.2, 34.78, -10.05), (2.2, 34.78, -10.05),   (2.2, 35.58, -10.05), (-2.2, 35.58, -10.05))
+
 EXHAUST_PIVOT = (9.7, 8.6, 49.8)
 
 # The door frame tucks under the roof rail. The clear aperture ends at its lower edge.
