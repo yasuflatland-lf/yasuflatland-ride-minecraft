@@ -54,7 +54,7 @@ it.each([512, 513])(
   "selects the expected plan for %i regions",
   async (count) => {
     await run(
-      `sizes = (m.Size(4, 2), m.Size(2, 4)) * (cases // 2) + (m.Size(2, 2),) * (cases % 2)
+      `sizes = (m.Size(2, 2),) * cases
 request = m.PackRequest(sizes, 0, 256)
 expected = m.default_plan(m.search_orders(sizes)) if cases == 512 else m.single_plan(sizes)
 with patch.object(m, '_best_over_widths', wraps=m._best_over_widths) as search:

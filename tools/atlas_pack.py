@@ -161,7 +161,7 @@ def default_plan(orders) -> Plan:
             for mode in (ScoreMode.BEST_SHORT_SIDE, ScoreMode.BOTTOM_LEFT)]
 
 
-def single_plan(sizes: Sequence[Size]) -> width_search.Plan:
+def single_plan(sizes: Sequence[Size]) -> Plan:
     order = sorted(range(len(sizes)), key=lambda i: sizes[i][1], reverse=True)
     return [(order, ScoreMode.BOTTOM_LEFT)]
 
