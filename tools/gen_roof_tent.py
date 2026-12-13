@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from roof_tent_host import RoofTentHost
 from tool_loader import load_tool
 
 geo_doc = load_tool("geo_doc")
@@ -158,38 +159,60 @@ GROUND_DIMS = Dims(
     end_window_bottom=6, end_window_top=10, end_window_half_depth=7,
     pole_x=(), mount_bar_x=(), ladder_style="ground",
 )
-# The SUV tent owns this platform span, independent of vehicle body probes.
-SUV_SHELL_HALF_WIDTH = 1.968 * 16
-SUV_DIMS = Dims(
-    half_width=SUV_SHELL_HALF_WIDTH,
-    # Rotation puts the former 32-pixel width along z, enlarged by 1.2.
-    half_depth=1.2 * 32 / 2,
-    shell_lift=5, host_roof_height=26.1 * 1.45,
-    mount_bar_width=2, mount_bar_drop=3.5, mount_foot_drop=5,
-    # Only the outer bar moves inward to fit the CAB-based hardtop support (ADR 0217).
-    mount_bar_x=(-26, -7),
-    platform_height=1.2, wall_height=1.2 * 12, ridge_height=1.2 * 12 + 6.6,
-    end_window_half_depth=12.5, end_window_top=12,
-    ridge_cap_half_depth=5, ridge_cap_thickness=0.12,
-    zip_chamfer=3, zip_chamfer_steps=10,
-    # The eaves span the depth; the end taper continues above them toward the ridge.
-    half_roof=1.2 * 16, end_inset=9,
-    # Posts sit one scaled pixel inside the narrower eaves, with room for their thickness.
-    pole_x=(-(SUV_SHELL_HALF_WIDTH-9-1.2), SUV_SHELL_HALF_WIDTH-9-2.4),
-    window_bottom=6, window_top=12,
-    window_half_depth=19, doorway_half_width=6.5,
-    frame_thickness=0.4, ridge_cap_rise=0.15,
-    toggle_length=1.2, toggle_height=0.8,
-    ladder_tape_length=2.2, ladder_tape_thickness=0.3,
-    # Model +x is vehicle left; +z is the rear half.
-    ladder_pivot=(SUV_SHELL_HALF_WIDTH + 0.5, 2, 6),
-    # Rail length and tilt retain the outward reach while compensating for the shell lift.
-    ladder_first_rung=-39,
-    ladder_rails_z=(1, 12), ladder_lower=(31, -38, 1), ladder_upper_x=42,
-    # Eight blocks enclose the widened shell and outward ladder; five enclose its height.
-    visible_bounds_width=8, visible_bounds_height=5,
-    visible_bounds_offset=(0, -0.45, 0),
-)
+
+
+def suv_host() -> RoofTentHost:
+    dims = load_tool("suv_dims")
+    front = dims.HARDTOP_FRONT_Z * dims.SIZE_SCALE
+    rear = dims.HARDTOP_REAR_Z * dims.SIZE_SCALE
+    shell_half_width = 1.968 * 16
+    return RoofTentHost(
+        half_width=dims.CABIN_HALF_WIDTH * dims.SIZE_SCALE,
+        half_depth=(front - rear) / 2,
+        shell_lift=5,
+        roof_height=dims.ROOF_TOP * dims.SIZE_SCALE,
+        # The outer bar sits inward to fit the CAB-based hardtop support (ADR 0217).
+        mount_bar_x=(-26, -7),
+        # Model +x is vehicle left; +z is the rear half.
+        ladder_pivot=(shell_half_width + 0.5, 2, 6),
+        shell_half_width=shell_half_width,
+        # Rotation puts the former 32-pixel width along z, enlarged by 1.2.
+        shell_half_depth=1.2 * 32 / 2,
+        hardtop_center_z=(front + rear) / 2,
+    )
+
+
+SUV_HOST: RoofTentHost = suv_host()
+
+
+def mounted_dims(host: RoofTentHost) -> Dims:
+    end_inset = 9
+    return Dims(
+        half_width=host.shell_half_width, half_depth=host.shell_half_depth,
+        shell_lift=host.shell_lift, host_roof_height=host.roof_height,
+        mount_bar_x=host.mount_bar_x,
+        mount_bar_width=2, mount_bar_drop=3.5, mount_foot_drop=5,
+        platform_height=1.2, wall_height=1.2 * 12, ridge_height=1.2 * 12 + 6.6,
+        end_window_half_depth=12.5, end_window_top=12,
+        ridge_cap_half_depth=5, ridge_cap_thickness=0.12,
+        zip_chamfer=3, zip_chamfer_steps=10,
+        # The eaves span the depth; the end taper continues above them toward the ridge.
+        half_roof=host.shell_half_depth, end_inset=end_inset,
+        # Posts sit one scaled pixel inside the narrower eaves, with room for their thickness.
+        pole_x=(-(host.shell_half_width-end_inset-1.2), host.shell_half_width-end_inset-2.4),
+        window_bottom=6, window_top=12,
+        window_half_depth=19, doorway_half_width=6.5,
+        frame_thickness=0.4, ridge_cap_rise=0.15,
+        toggle_length=1.2, toggle_height=0.8,
+        ladder_tape_length=2.2, ladder_tape_thickness=0.3,
+        ladder_pivot=host.ladder_pivot,
+        # Rail length and tilt retain the outward reach while compensating for the shell lift.
+        ladder_first_rung=-39,
+        ladder_rails_z=(1, 12), ladder_lower=(31, -38, 1), ladder_upper_x=42,
+        # Eight blocks enclose the widened shell and outward ladder; five enclose its height.
+        visible_bounds_width=8, visible_bounds_height=5,
+        visible_bounds_offset=(0, -0.45, 0),
+    )
 
 
 @dataclass(frozen=True)
@@ -221,7 +244,7 @@ def reflective_ladder(d: Dims):
     ladder = [box(x, d.ladder_bottom, z, x+d.ladder_rail_width, y, z+d.ladder_rail_width, "strap",
                   pivot=d.ladder_pivot, rotation=(0, 0, d.ladder_tilt))
               for z in d.ladder_rails_z]
-    for rung_y in range(d.ladder_first_rung, y, d.ladder_rung_spacing):
+    for rung_y in range(d.ladder_first_rung, math.ceil(y), d.ladder_rung_spacing):
         ladder.append(box(x, rung_y, near+d.ladder_rail_width,
                           x+d.ladder_rail_width, rung_y+d.ladder_rung_height, far, "strap",
                           pivot=d.ladder_pivot, rotation=(0, 0, d.ladder_tilt)))
@@ -483,8 +506,7 @@ def soft_shell(d: Dims) -> Shell:
                  ladder, d.ladder_pivot, flap_pivot)
 
 
-def parts(suv=False):
-    d = SUV_DIMS if suv else GROUND_DIMS
+def parts(d: Dims):
     shell = soft_shell(d)
     rack_start = 1+2*len(d.pole_x)
     for cubes in (shell.body[:rack_start], shell.fabric, shell.flap, shell.sleeping_bag, shell.ladder):
@@ -504,11 +526,11 @@ def parts(suv=False):
             bone("ladder", shell.ladder, lifted(shell.ladder_pivot))]
 
 
-def geometry():
+def build(host: RoofTentHost) -> dict:
+    """Build the ground/camper and host-mounted geometries for the roof tent."""
     geometries = []
-    for suv in (False, True):
-        d = SUV_DIMS if suv else GROUND_DIMS
-        bones = geo_doc.rounded(parts(suv=suv))
+    for suffix, d in (("", GROUND_DIMS), ("_suv", mounted_dims(host))):
+        bones = geo_doc.rounded(parts(d))
         cubes = [c for bone in bones for c in bone.get("cubes", [])]
         cube_tilt.assert_axes(cubes, {})
         for bone in bones:
@@ -522,7 +544,7 @@ def geometry():
                     slot = int(u // 4 + 4 * (v // 4))
                     assert slot > 1 or bone["name"] in ("fabric", "flap"), bone["name"]
         geometries.append({
-            "description": {"identifier": "geometry.yasu_ride.roof_tent" + ("_suv" if suv else ""),
+            "description": {"identifier": "geometry.yasu_ride.roof_tent" + suffix,
                             "texture_width": 16, "texture_height": 16,
                             "visible_bounds_width": d.visible_bounds_width,
                             "visible_bounds_height": d.visible_bounds_height,
@@ -557,7 +579,7 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     out = texture_io.Outputs(args.check, report_writes=True)
-    out.json(args.resource_pack / GEOMETRY, geometry())
+    out.json(args.resource_pack / GEOMETRY, build(SUV_HOST))
     for paint in FLY_PAINTS:
         path = TEXTURE if paint == "khaki" else TEXTURE.replace(".png", f"_{paint}.png")
         out.png(args.resource_pack / path, 16, 16, texture_pixel(paint), compress_level=9)

@@ -1,6 +1,32 @@
+import { execFileSync } from "node:child_process";
+
+const suvRoofTentHost: {
+  half_width: number;
+  half_depth: number;
+  shell_half_width: number;
+  hardtop_center_z: number;
+} = JSON.parse(
+  execFileSync(
+    "python3",
+    [
+      "-I",
+      "-c",
+      `
+import json, sys
+sys.path.insert(0, 'tools')
+from tool_loader import load_tool
+print(json.dumps(load_tool('gen_roof_tent').SUV_HOST._asdict()))
+`,
+    ],
+    { encoding: "utf8" },
+  ),
+);
+
 export const SUV_PACK_CONTRACT = {
-  roofTentShellHalfWidth: 1.968,
-  roofTentHardtopHalfWidth: (0.7 * (26.1 / 2.064) * 1.45) / 16,
+  roofTentShellHalfWidth: suvRoofTentHost.shell_half_width / 16,
+  roofTentHardtopHalfWidth: suvRoofTentHost.half_width / 16,
+  roofTentHardtopHalfDepth: suvRoofTentHost.half_depth / 16,
+  roofTentHardtopCenterZ: suvRoofTentHost.hardtop_center_z / 16,
 } as const;
 
 export const CAMPER_PACK_CONTRACT = {
