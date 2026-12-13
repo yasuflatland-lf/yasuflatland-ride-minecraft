@@ -124,8 +124,6 @@ def hundredths(value):
 # corners) and the prototype's half-pixel clearance in the folded pose.
 FORM_SPAN = hundredths(21.04 + 10.85 + 0.51)
 FOLD_OUT = hundredths(FORM_SPAN - TRACK)
-# The frozen outer shoulder reaches 5.13 beyond the pivot. Leave 0.36
-# above the 0.12 thick light at ground level in the underside view.
 DISC_RADIUS = 5
 DISC_Y = 0
 HOVER_Y = -0.38
@@ -133,6 +131,8 @@ TYRE_CENTRE_X = -18.6
 TYRE_HALF_WIDTH = 3.3
 SPOKE_OFFSET = 2.15
 OUTBOARD = abs(TYRE_CENTRE_X) - TRACK
+# The frozen outer shoulder reaches 5.13 beyond the pivot. Leave 0.36
+# above the 0.12 thick light at ground level in the underside view.
 SHOULDER_OFFSET = hundredths(OUTBOARD + TYRE_HALF_WIDTH + 0.13)
 FOLDED_Y = hundredths(DISC_Y + 0.06 + 0.36 + SHOULDER_OFFSET)
 FOLD_DROP = hundredths(TYRE_R - FOLDED_Y)

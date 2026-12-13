@@ -122,10 +122,10 @@ for name in d.WHEEL_CENTRES:
 
 it("turns both propellers behind the bumper and outboard of the shell", async () => {
   await worker.run(`${setup}
+submerged = pose("submerged")
 for arm,(a,b,c) in d.SUB_ARM_ROOTS.items():
     assert fixed[arm]["pivot"] == [-a,b,c]
     prop = "prop_" + arm[-2:]
-    submerged = pose("submerged")
     assert submerged[prop]["position"] == submerged["wheel_" + arm[-2:]]["position"]
     blades = list(points(fixed[prop], submerged[prop]))
     assert min(z for x,y,z in blades) > d.BUMPER_Z
