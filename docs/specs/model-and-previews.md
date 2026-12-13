@@ -63,7 +63,7 @@
 ### Client entity texture memory
 
 - Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 59,785,492 bytes (57.02 MiB), including 11,794,816 bytes for the boat and its monitor. The budget is 64 MiB. Scooter textures use 7,497,524 bytes (7.15 MiB), rounded up to an 7.25 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and byte-identical previews. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
+- Rule: Collect texture bindings from every client entity and attachable and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct file once, using four decoded bytes per pixel for both PNG and 32-bit grayscale TGA files. Exclude the two absent vanilla player textures (`steve` and `cape_invisible`), not missing pack assets. The measured total is 57,050,836 bytes (54.41 MiB), including 11,794,816 bytes for the boat and its monitor. The 56 MiB budget leaves 1,669,420 bytes of headroom. Scooter textures use 4,762,868 bytes (4.54 MiB), rounded up to a 4.75 MiB ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and byte-identical previews. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
 - Agreement: Accepted
 - Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
 - Implementation: `tests/packs/textureMemory.test.ts`.
@@ -141,7 +141,7 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   dropping unreferenced texels inside sheets. Identical or mirrored rectangles within
   a `share_key` group occupy one slot. Relocating the UVs preserves the sampled texels
   of every shipped face, including transparent borders, with the same geometry, quads
-  and absolute UV sizes. The paint atlas measures 1807 x 99 after the body, running gear, shield, front fender and head rebuilds (0252).
+  and absolute UV sizes. The paint atlas measures 1807 x 99 after the body, running gear, shield, front fender, head and rear rebuilds (0252).
   The fixed colour and MER are stored once; one shaded ivory paint atlas stores the uniform
   paint MER value `[0, 0, 90]` in its texture set, with no paint MER PNG.
   Paint, MER and lit-mask writers
@@ -160,11 +160,12 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   `scooter_kit.py` builds panels and tubes in the spike frame, then mirrors their x
   coordinates and rotations into Bedrock coordinates without replacing cube objects.
   Compound rotations require named assemblies under ADR 0167.
-  The rear saddle uses thin, planar triangular panels with alpha-cut outlines in one
-  leather region; cube bounding rectangles and panel margins must not extend its visible
-  silhouette. Its 162 cubes belong to `rear_seat`. The south-facing licence plate reads
-  `MDR` over `39` from behind. On the device a side face runs U the other way than the
-  generators assume, so `mirror_to_game` flips U on each north, south, east or west face present.
+  The rear saddle joins lofted leather plates around the measured rider contact
+  heights. The texture retains the leather colour and draws the lower seam.
+  The seat's closed underside meets the pilot body's saddle above the rear stem.
+  The south-facing licence plate reads `MDR` over `39` from behind. Side-face U
+  runs in the opposite direction in Bedrock, so `mirror_to_game` flips U on each
+  north, south, east or west face present.
   It also exchanges east and west, including on a cube that has only one of the two.
   The alpha-cut panel masks and the licence plate raster keep their authored orientation.
   Plate-kit plates have only north and south faces. `tools/scooter_plates.py` reverses their local U
@@ -175,20 +176,20 @@ For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out D
   outer face textured (`profile_plate(..., outer=...)`), because the inner face would show
   through as a mirrored ghost. The scooter preview poses flip the side faces back because the
   preview renderer reads them the other way round (`flip_side_u` in `tools/render_preview.py`).
-  The rear lamp uses the spike's 0.9 group scale and 16-point, n=3 superellipse
-  housing rings, with half-widths 0.82 to 1.21 and half-heights 0.46 to 0.69 before
-  scaling. Its broad red lens has a vertical gradient and top highlight, a pale
-  bezel with a dark outline, and a closed chrome tube rim. The short ribbed grey
-  housing has a contact skirt embedded 0.1 units into the calibrated cowl wall.
-  A separate eight-segment red dome sits on a chrome base above the lens, with
-  two chrome cage arcs. Side flanges have dark insets, and two thin chrome
-  straps trim the tapered lower housing. Chrome stays on `body`; the red lens
-  and dome stay on `tail_lights`. The main face uses `lens_tail_glow`.
-  The 3.0 by 3.3 plate sits directly below the housing and tilts by -0.36 radians,
-  with its bottom projecting backwards clear of the cowl. Its 128 by 140 texture
-  carries a blue border and large `MDR` over `39`, with four chrome corner studs
-  and a thin chrome lower tube bracket. The lamp skin panels reuse their own atlas region
-  names across builds, and a build fails if something else already registered one of them.
+  The rear lamp uses the spike's 0.9 group scale. A ribbed chrome drum
+  projects from the chrome-edged black flanges. A red band wraps the drum
+  at the rear, around the red main lens and its chrome bezel. The dome's
+  amber barrel rests on a chrome shoe that overlaps the drum and closes the
+  barrel underneath. A chrome bevel and cap close the forward end. The barrel
+  runs to a chrome rear cap with amber inserts. All glass faces on
+  `tail_lights` use the `lens_tail_glow` and `lens_amber` region prefixes and
+  repeat in the lit pass.
+  The 3.0 by 3.3 plate tilts by -0.36 radians so its bottom clears the cowl.
+  Its texture keeps the original `MDR` over `39` glyphs, placement and stroke
+  proportions and draws the blue border and four corner fasteners. Short
+  chrome lugs fasten the backed plate to the lamp above its chrome lower rail.
+  The ribbed lower housing has chrome end caps and meets the top of the plate backing.
+  Lamp panels reuse their own atlas names across builds and reject names registered by another owner.
 
 The fixed bone order is `root`, `body`, `steer`, `wheel_front_fold`, `wheel_front`,
 `glow_front`, `wheel_front_strut`, `headlights`, `wheel_rear_fold`, `wheel_rear`,
@@ -244,10 +245,14 @@ rubber treads follow the straight run, and the rail ends curve up the shield.
 
 The rear area supplies the seat, lamp housing, tail lens, and plate through
 `rear_seat`, `rear_lamp`, `rear_dome`, `rear_cage`, `rear_flange`, and
-`rear_plate`. Only the red lens and dome belong to
-`tail_lights`; the remaining rear geometry stays on `body`. Seat alpha masks use
-24 texels per model unit and pack in descending height order so the combined
-atlas fits the 2048-texel side limit. The rear allocation is 370 cubes, of which 363 are used.
+`rear_plate`. It uses 196 of its 200 allocated source cubes, including 19 on
+`tail_lights` that repeat in the lit pass. Each shoulder band carries a dark seam between leather edges. Adjacent bands
+share their end vertices. The bands sample at 20 texels per model pixel and
+the surrounding seat at 14. The exposed lens and ribbed drum sample at 18,
+the flanges at 12, the housing transition at 8, and the seat underside and
+cowl contact at 4. The plate face uses the original 128 by 140 texel grid.
+The rear area uses fixed finishes and emissive lens
+texels. The adjacent painted cowl stays in the body area.
 
 The engine area supplies 319 cubes on `body`: the compact
 cast housing, slotted fan disc, tilted cylinder fins, kick lever and rubber pad,
@@ -279,9 +284,9 @@ material samples opaque colour across every face.
 Each area module declares its source cube `ALLOCATION` and exact `ASSEMBLIES`
 counts. The generator enforces each allocation, unique assembly names and the
 6,000-cube source ceiling in `tools/scooter_dims.py`. The allocations total
-2,316 cubes, and the source model has 2,280 cubes, including 32 glow cubes.
+2,146 cubes, and the source model has 2,113 cubes, including 32 glow cubes.
 The shipped-cube ratchet in `tests/packs/scooterBudget.test.ts` requires exactly
-2,373 cubes (1,421 fixed, 854 paint and 98 lit). Lower the ratchet as
+2,176 cubes (1,254 fixed, 854 paint and 68 lit). Lower the ratchet as
 the count falls toward the 2,000-cube target. Raising it requires owner approval.
 The kind's entity and driving rules are in [Scooter](scooter.md).
 
@@ -334,8 +339,9 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   `tests/packs/scooterBudget.test.ts` pins the exact shipped cube count.
   `pnpm model:check` checks
   `docs/images/scooter-side.png` and `scooter-front-left.png` freshness.
-  `tests/tools/scooterRear.test.ts` projects the generated plate face corners through its
-  rotation and checks every rear-view texel against the expected upright lettering.
+  `tests/tools/scooterRear.test.ts` checks rotated rear bounds, outward normals,
+  shell joins, rider contact heights and lamp masks. It projects the plate
+  face through its rotation and checks each texel of the upright lettering.
   `tests/tools/scooterShield.test.ts` pins both rotated bone envelopes and checks
   assembly ownership, valance edge alignment, paint shading, complementary
   hardware masks, grille slots, crown coverage, web and arch clearance, the trailing tip and the continuous chrome highlight.
@@ -703,7 +709,7 @@ interleaved cubes. No ownership field enters a cube.
 ## Open issues
 
 - Scooter previews shade each face with its inward normal, because the x mirror reverses the winding and the scooter poses in `tools/render_preview.py` do not set `outward_normals`, so an upward face is drawn darker than a downward one. The body, shield, fender and head paint compensate for outward normals, so tilted plates can show facets in `docs/images/scooter-*.png`. How they shade on a device is unverified.
-- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body, floor and running gear expose the south face of their textured plates. The shield and fender use outward-facing south faces for their paint, and the symmetric crown shadow retains both faces. The head's chrome rims retain their north faces. Their orientation and that of asymmetric north-face textures still need a device check.
+- Scooter preview poses reverse U on all four side faces (`flip_side_u` in `tools/render_preview.py`). For a plate-kit plate added through `tools/scooter_plates.py`, the preview would mirror the north face horizontally relative to the pack's sports boat plate convention (`tools/plate_export.py`). The south face would match. The body, floor, running gear and rear shells expose the south face of their textured plates. The shield and fender use outward-facing south faces for their paint, and the symmetric crown shadow retains both faces. The head's chrome rims retain their north faces. Their orientation and that of asymmetric north-face textures still need a device check.
 - `tools/monitor.py` still validates east/west viewer normals with the old x convention. This generator validator is outside issue #2244's cull/renderer/test scope and needs a follow-up correction to use `tools/face_sides.py`. Current layouts use `south` and `down`, so they are unaffected.
 
 Where an ADR and the implementation differ, this spec states the implementation and lists the difference here.

@@ -80,15 +80,11 @@ add(kit.cubes, "compound", assembly=None)`),
 it("rejects a rear lamp panel name already registered by the adapter", async () => {
   await expect(
     run(`rear = load_tool("scooter_rear")
-registry = atlas.RegionRegistry()
-for name in ("clear", "chrome"):
-    registry.register(atlas.REGISTRY._regions[name])
-with (patch.object(atlas, "REGISTRY", registry), patch.object(adapter, "_panel_regions", {}),
-      patch.object(rear, "_lamp_panel_names", set())):
+with patch.object(atlas, "REGISTRY", atlas.RegionRegistry()), patch.object(adapter, "_panel_regions", {}):
     flat((20,40,60))
-    add(kit.cubes, "chrome")
-    rear._lamp(area)`),
-  ).rejects.toThrow(/ValueError: .*chrome_panel_0/);
+    add(kit.cubes, "lens_tail_glow")
+    rear.build()`),
+  ).rejects.toThrow(/ValueError: .*lens_tail_glow_panel_0/);
 });
 
 const panelFixture = `

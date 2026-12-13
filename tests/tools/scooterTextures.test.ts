@@ -283,8 +283,8 @@ it("reduces decoded colour storage with a separate, shared paint atlas", () => {
   const fixed = readRgbaPng(`${directory}scooter_fixed.png`);
   const paint = readRgbaPng(`${directory}scooter_paint.png`);
   const lit = readRgbaPng(`${directory}scooter_lit.png`);
-  expect([fixed.width, fixed.height]).toEqual([1024, 805]);
-  expect([lit.width, lit.height]).toEqual([128, 183]);
+  expect([fixed.width, fixed.height]).toEqual([574, 873]);
+  expect([lit.width, lit.height]).toEqual([370, 13]);
   expect(paint.width * paint.height).toBeLessThan(1168 * 1992);
   expect([paint.width, paint.height]).toEqual([1807, 99]);
   const before = 1754 * 1696 * 4 * 15;

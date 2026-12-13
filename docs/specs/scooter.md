@@ -91,6 +91,15 @@ The five scooter README previews include a running-board close-up; its framing i
 - Implementation: `tools/scooter_running.py` (`_wheel`, `_disc_color`, `ALLOCATION`), `tools/scooter_shield.py` for the shield and fender.
 - Verification: `tests/tools/scooterWheelDetail.test.ts` checks plate export, bone envelopes, rolling radii, whitewall and shoulder alignment, hub contact, disc hardware, fork leg paint coverage and texel density; `tests/packs/scooterModel.test.ts` checks size, ancestry and budget; the strut and fold tests retain their clearance checks. Generated previews support visual review; device appearance remains unverified.
 
+### Plate-built seat, tail lamp and number plate
+
+- Applies to: The seat and rear trim on `body` and the switched rear lenses on `tail_lights`.
+- Rule: A closed leather saddle keeps the measured driver and passenger contact heights. The chrome lamp drum carries the red lens and side band beneath a chrome-caged amber barrel. The chrome-backed 3.0 by 3.3 model pixel number plate attaches to the lower shell and carries `MDR` over `39` in its texture. The red and amber lens plates repeat in the lit pass. The rear uses fixed finishes and leaves the adjacent cowl paintable.
+- Agreement: Proposed
+- Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, “Rear.”
+- Implementation: `tools/scooter_rear.py`, `tools/gen_scooter.py`.
+- Verification: `tests/tools/scooterRear.test.ts` checks the per-bone bounds, plate winding, saddle heights, lamp joins, lens masks and upright plate lettering. Device appearance remains unverified.
+
 ### Flat-wheel flight
 
 - Applies to: Scooter in take-off, hover and landing forms.
