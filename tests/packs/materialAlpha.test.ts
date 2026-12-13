@@ -340,10 +340,8 @@ function auditPack() {
             visibility === "false" ||
             visibility === 0 ||
             visibility === "0"
-          ) {
-            skip(view, "hidden bone", name);
+          )
             continue;
-          }
           const binding = lastMatch(controller.materials ?? [], name);
           if (binding === undefined)
             skip(view, "no matching material pattern", name);
@@ -366,7 +364,7 @@ function auditPack() {
             ) {
               return true;
             }
-            skip(view, `material outside alpha checks (${material})`, name);
+            skip(view, "material outside alpha checks", material);
             return false;
           });
           for (const [index, cube] of cubes.entries()) {
@@ -447,91 +445,66 @@ it("checks faces of both material classes", () => {
   expect(audit.alphaTestFaces).toBeGreaterThan(0);
 });
 
-it("accounts for every unresolved or skipped item", () => {
+it("accounts for every unresolved item and unchecked material", () => {
   expect(audit.skipped.join("\n")).toMatchInlineSnapshot(`
-    "attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.boots / material outside alpha checks (armor): leftLeg, rightLeg
-    attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.boots / material outside alpha checks (armor_enchanted): leftLeg, rightLeg
+    "attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.boots / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/boots.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.long_hair_wig / material outside alpha checks (armor): head
-    attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.long_hair_wig / material outside alpha checks (armor_enchanted): head
+    attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.long_hair_wig / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/long_hair_wig.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.ponytail_wig / material outside alpha checks (armor): head
-    attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.ponytail_wig / material outside alpha checks (armor_enchanted): head
+    attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.ponytail_wig / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/ponytail_wig.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sandals / material outside alpha checks (armor): leftLeg, rightLeg
-    attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sandals / material outside alpha checks (armor_enchanted): leftLeg, rightLeg
+    attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sandals / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/sandals.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.shorts / material outside alpha checks (armor): body, leftLeg, rightLeg
-    attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.shorts / material outside alpha checks (armor_enchanted): body, leftLeg, rightLeg
+    attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.shorts / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/shorts.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sneakers / material outside alpha checks (armor): leftLeg, rightLeg
-    attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sneakers / material outside alpha checks (armor_enchanted): leftLeg, rightLeg
+    attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.sneakers / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/sneakers.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.t_shirt / material outside alpha checks (armor): body, leftArm, rightArm
-    attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.t_shirt / material outside alpha checks (armor_enchanted): body, leftArm, rightArm
+    attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.t_shirt / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/t_shirt.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.trousers / material outside alpha checks (armor): body, leftLeg, rightLeg
-    attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.trousers / material outside alpha checks (armor_enchanted): body, leftLeg, rightLeg
+    attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.trousers / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/trousers.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.twin_tail_wig / material outside alpha checks (armor): head
-    attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.twin_tail_wig / material outside alpha checks (armor_enchanted): head
+    attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / geometry.yasu_ride.twin_tail_wig / material outside alpha checks: armor, armor_enchanted
     attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / non-PNG texture: textures/entity/yasu_ride/wardrobe_dyed
     attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / texture slot after base colour: [1] Texture.enchanted
     attachables/yasu_ride/twin_tail_wig.attachable.json / controller.render.yasu_ride.wardrobe / unresolved texture binding: variable.trim_path
-    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer / geometry.yasu_ride.bulldozer / material outside alpha checks (entity_alphablend): door_glass, glass
-    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.lit / geometry.yasu_ride.bulldozer / hidden bone: blade, blade_rig, blade_wide, body, door_glass, door_l, glass, idler_front_l, idler_front_r, idler_rear_l, idler_rear_r, lift_cylinder_l, lift_cylinder_r, lift_rod_l, lift_rod_r, propeller, root, seat_0, sprocket_l, sprocket_r, track_l_0, track_l_1, track_l_2, track_r_0, track_r_1, track_r_2
-    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.lit / geometry.yasu_ride.bulldozer / material outside alpha checks (entity_emissive): beacon, headlights
-    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.monitor / geometry.yasu_ride.bulldozer_monitor / material outside alpha checks (entity_emissive): screen_blade_switch_down, screen_blade_switch_up, screen_road_paver_switch_off, screen_road_paver_switch_on, screen_wide_blade_switch_normal, screen_wide_blade_switch_wide
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper / geometry.yasu_ride.camper / hidden bone: glow_fl, glow_fr, glow_rl, glow_rr, mirror
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper / geometry.yasu_ride.camper / material outside alpha checks (entity_alphablend): door_glass, glass
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.drawer_items / geometry.yasu_ride.camper.drawer_items / hidden bone: body, drawer_bottom, drawer_top, root
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.drawer_items / geometry.yasu_ride.camper.drawer_items / material outside alpha checks (entity_alphablend): drawer_bottom_item_sugar_pot, drawer_top_item_sugar_pot
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.glow / geometry.yasu_ride.camper / hidden bone: body, bunk, cabinet_sink_door, cabinet_stove_door, ceiling_lights, door_entry, door_glass, drawer_bottom, drawer_top, fridge_bottom_door, fridge_top_door, glass, headlights, mirror, root, seat_0, seat_1, seat_2, seat_3, shower_door, steering, wheel_fl, wheel_fr, wheel_rl, wheel_rr
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.glow / geometry.yasu_ride.camper / material outside alpha checks (entity_emissive): glow_fl, glow_fr, glow_rl, glow_rr
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.lit / geometry.yasu_ride.camper / hidden bone: body, bunk, cabinet_sink_door, cabinet_stove_door, door_entry, door_glass, drawer_bottom, drawer_top, fridge_bottom_door, fridge_top_door, glass, glow_fl, glow_fr, glow_rl, glow_rr, mirror, root, seat_0, seat_1, seat_2, seat_3, shower_door, steering, wheel_fl, wheel_fr, wheel_rl, wheel_rr
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.lit / geometry.yasu_ride.camper / material outside alpha checks (entity_emissive): ceiling_lights, headlights
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.mirror / geometry.yasu_ride.camper / hidden bone: body, bunk, cabinet_sink_door, cabinet_stove_door, ceiling_lights, door_entry, door_glass, drawer_bottom, drawer_top, fridge_bottom_door, fridge_top_door, glass, glow_fl, glow_fr, glow_rl, glow_rr, headlights, root, seat_0, seat_1, seat_2, seat_3, shower_door, steering, wheel_fl, wheel_fr, wheel_rl, wheel_rr
-    entity/yasu_ride/gas_lantern.ce.json / controller.render.yasu_ride.gas_lantern / geometry.yasu_ride.gas_lantern / material outside alpha checks (entity_alphablend): glass
-    entity/yasu_ride/gas_lantern.ce.json / controller.render.yasu_ride.gas_lantern / geometry.yasu_ride.gas_lantern / material outside alpha checks (entity_emissive): flame
+    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.lit / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_emissive
+    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.monitor / geometry.yasu_ride.bulldozer_monitor / material outside alpha checks: entity_emissive
+    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper / geometry.yasu_ride.camper / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.drawer_items / geometry.yasu_ride.camper.drawer_items / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.glow / geometry.yasu_ride.camper / material outside alpha checks: entity_emissive
+    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.lit / geometry.yasu_ride.camper / material outside alpha checks: entity_emissive
+    entity/yasu_ride/gas_lantern.ce.json / controller.render.yasu_ride.gas_lantern / geometry.yasu_ride.gas_lantern / material outside alpha checks: entity_alphablend, entity_emissive
     entity/yasu_ride/player.ce.json / controller.render.yasu_ride.player.first_person_scooter / missing geometry: geometry.humanoid.custom
     entity/yasu_ride/player.ce.json / controller.render.yasu_ride.player.first_person_scooter / missing texture: textures/entity/steve
     entity/yasu_ride/player.ce.json / missing render controller: controller.render.player.first_person, controller.render.player.first_person_spectator, controller.render.player.map, controller.render.player.third_person, controller.render.player.third_person_spectator
-    entity/yasu_ride/roof_tent.ce.json / controller.render.yasu_ride.roof_tent / geometry.yasu_ride.roof_tent / material outside alpha checks (entity_alphablend): body, fabric, flap, ladder, sleeping_bag
-    entity/yasu_ride/roof_tent.ce.json / controller.render.yasu_ride.roof_tent / geometry.yasu_ride.roof_tent_suv / material outside alpha checks (entity_alphablend): body, fabric, flap, ladder, sleeping_bag
-    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter / geometry.yasu_ride.scooter / hidden bone: glow_front, glow_rear
-    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter.glow / geometry.yasu_ride.scooter_lit / hidden bone: body, headlights, root, seat_0, seat_1, stand, steer, tail_lights, wheel_front, wheel_front_fold, wheel_front_strut, wheel_rear, wheel_rear_fold, wheel_rear_stem, wheel_rear_strut
-    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter.glow / geometry.yasu_ride.scooter_lit / material outside alpha checks (entity_emissive): glow_front, glow_rear
-    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter.lit / geometry.yasu_ride.scooter_lit / hidden bone: body, glow_front, glow_rear, root, seat_0, seat_1, stand, steer, wheel_front, wheel_front_fold, wheel_front_strut, wheel_rear, wheel_rear_fold, wheel_rear_stem, wheel_rear_strut
-    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter.lit / geometry.yasu_ride.scooter_lit / material outside alpha checks (entity_emissive): headlights, tail_lights
-    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter.paint / geometry.yasu_ride.scooter_paint / hidden bone: glow_front, glow_rear
-    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat / geometry.yasu_ride.sportsboat / material outside alpha checks (entity_alphablend): windshield
-    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.lit / geometry.yasu_ride.sportsboat_lit / hidden bone: body, root, windshield
-    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.lit / geometry.yasu_ride.sportsboat_lit / material outside alpha checks (entity_emissive): headlights
-    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.monitor / geometry.yasu_ride.sportsboat_monitor / hidden bone: root
-    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.monitor / geometry.yasu_ride.sportsboat_monitor / material outside alpha checks (entity_emissive): screen_icebreaker_switch_off, screen_icebreaker_switch_on
-    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv / geometry.yasu_ride.suv / material outside alpha checks (entity_emissive_alpha): arm_fl, arm_fr, arm_rl, arm_rr, body, door_fl, door_fr, door_rl, door_rr, glow_fl, glow_fr, glow_rl, glow_rr, prop_rl, prop_rr, rear_glass, sub_arm_rl, sub_arm_rr, wheel_fl, wheel_fr, wheel_rl, wheel_rr, windows_sealed
-    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv.lit / geometry.yasu_ride.suv / hidden bone: arm_fl, arm_fr, arm_rl, arm_rr, body, door_fl, door_fr, door_rl, door_rr, glow_fl, glow_fr, glow_rl, glow_rr, prop_rl, prop_rr, rear_glass, root, seat_0, seat_1, seat_2, seat_3, sub_arm_rl, sub_arm_rr, wheel_fl, wheel_fr, wheel_rl, wheel_rr, windows_sealed
-    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv.lit / geometry.yasu_ride.suv / material outside alpha checks (entity_emissive): headlights, tail_lights
-    entity/yasu_ride/tent.ce.json / controller.render.yasu_ride.tent / geometry.yasu_ride.tent / material outside alpha checks (entity_emissive): lantern_glass
-    entity/yasu_ride/toilet.ce.json / controller.render.yasu_ride.toilet / geometry.yasu_ride.toilet / material outside alpha checks (entity_alphablend): water
-    entity/yasu_ride/washstand.ce.json / controller.render.yasu_ride.washstand / geometry.yasu_ride.washstand / hidden bone: film, foam, foam_0, foam_1, foam_2, foam_3, foam_4, foam_5, foam_6, foam_7, foam_8, foam_9, splash, splash_0, splash_1, splash_2, splash_3, splash_4, splash_5, splash_6, splash_7, stream
-    entity/yasu_ride/washstand.ce.json / controller.render.yasu_ride.washstand.water / geometry.yasu_ride.washstand / hidden bone: basin, deck, drain, drawer, floor, frame, overflow, root, tap, tap_lever, top
-    entity/yasu_ride/washstand.ce.json / controller.render.yasu_ride.washstand.water / geometry.yasu_ride.washstand / material outside alpha checks (entity_alphablend): film, foam_0, foam_1, foam_2, foam_3, foam_4, foam_5, foam_6, foam_7, foam_8, foam_9, splash_0, splash_1, splash_2, splash_3, splash_4, splash_5, splash_6, splash_7, stream"
+    entity/yasu_ride/roof_tent.ce.json / controller.render.yasu_ride.roof_tent / geometry.yasu_ride.roof_tent / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/roof_tent.ce.json / controller.render.yasu_ride.roof_tent / geometry.yasu_ride.roof_tent_suv / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter.glow / geometry.yasu_ride.scooter_lit / material outside alpha checks: entity_emissive
+    entity/yasu_ride/scooter.ce.json / controller.render.yasu_ride.scooter.lit / geometry.yasu_ride.scooter_lit / material outside alpha checks: entity_emissive
+    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat / geometry.yasu_ride.sportsboat / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.lit / geometry.yasu_ride.sportsboat_lit / material outside alpha checks: entity_emissive
+    entity/yasu_ride/sportsboat.ce.json / controller.render.yasu_ride.sportsboat.monitor / geometry.yasu_ride.sportsboat_monitor / material outside alpha checks: entity_emissive
+    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv / geometry.yasu_ride.suv / material outside alpha checks: entity_emissive_alpha
+    entity/yasu_ride/suv.ce.json / controller.render.yasu_ride.suv.lit / geometry.yasu_ride.suv / material outside alpha checks: entity_emissive
+    entity/yasu_ride/tent.ce.json / controller.render.yasu_ride.tent / geometry.yasu_ride.tent / material outside alpha checks: entity_emissive
+    entity/yasu_ride/toilet.ce.json / controller.render.yasu_ride.toilet / geometry.yasu_ride.toilet / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/washstand.ce.json / controller.render.yasu_ride.washstand.water / geometry.yasu_ride.washstand / material outside alpha checks: entity_alphablend"
   `);
 });

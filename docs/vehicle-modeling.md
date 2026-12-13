@@ -23,9 +23,10 @@ and [measurement](specs/model-and-previews.md#vehicle-model-measurement-and-orde
 7. Check the joints between areas and bones at rest, partway through travel and at full travel. A bounding
    box can miss a reversed tilt, squared-off silhouette or a new collision halfway through a fold.
 
-For a series of area changes, generator modules can land unwired and switch over together. Another option
-is to integrate the source and tests before regenerating the shared previews and pack files. Both approaches
-reduce collisions in generated files and version bumps. Let the generator remove any textures it retires.
+For a series of area changes, generator modules can land unwired and switch over together, which keeps
+previews and pack outputs unchanged until the switch. Each pull request that touches `tools/` still
+needs a Resource Pack version bump, and CI checks that committed generated outputs match the source
+in every pull request. Consider having the generator delete the textures it retires.
 
 ## Building a new model
 
@@ -44,6 +45,10 @@ reduce collisions in generated files and version bumps. Let the generator remove
 
 - Try a flat alpha-cut disc for concentric rings, screws and painted relief. Quadrants can share mirrored
   tiles. Keep the revolved bands that change the outline or add depth visible from an angle.
+  Both alpha-cut discs and cut-out rims need an alpha-tested material on their bones. The SUV default
+  (`entity_emissive_alpha`) reads alpha 0 as glow and cannot cut holes. Move camper cut-outs to a pass
+  that binds its `cutout` material (`entity_alphatest`).
+  [ADR 0192](adr/0192-suv-detailed-body.md)
 - Facets multiply the cost of each profile band. Choose both from the visible chord length and cross
   section. A cut-out rim can use a plate per chord with the inner gap hidden by the inset part.
 - For a round lamp on an opaque material, fit opaque strips behind a bezel and hide their ends under it.
@@ -95,9 +100,9 @@ Check distinctive asymmetric texels, such as lettering or a gradient, against th
 For textured plates that overlap, inspect the colours where the faces actually meet. The
 [coplanar test](../tests/packs/coplanarFaces.test.ts) compares mean face colours and can miss local differences.
 
-Use shipped pack files and literal expectations for feature checks. Where two passes use complementary
+Prefer shipped pack files and literal expectations for feature checks. Where two passes use complementary
 masks, check for holes as well as overlaps. A deliberate in-memory change can show which defect an
-assertion detects. Use close-ups from the final revision and record device checklist results item by item.
+assertion detects. Use close-ups from the final revision. It helps to record each device checklist result.
 
 ## Measured values (scooter, 2026-12)
 
@@ -109,12 +114,14 @@ assertion detects. Use close-ups from the final revision and record device check
 | Shipped faces, running gear            | 9,696      | 744       | [Running gear #2717](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2717) |
 
 Each wheel went from 777 to 159 cubes. The finished wheel uses 72 tread and shoulder plates.
-Wheel rings broke into dashes at 14–19 texels per model pixel in previews and were clean at about 34.
+The running gear disc hardware is drawn at 34 texels per front-wheel pixel.
 [Running gear #2717](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2717)
 
 The scooter series planned an owner choice between side-by-side versions for an area more than 10%
-over budget. The final iPad check recorded a general verdict on 2026-12-13. Individual checklist
-results were unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2723)
+over budget. [Series plan #2694](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2694)
+
+The final iPad check recorded a general verdict on 2026-12-13. Individual checklist results were
+unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2723)
 
 ## Open work
 
