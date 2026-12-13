@@ -104,14 +104,14 @@ Use `python3 tools/vehicle_compare.py scooter --base REF` for the scooter. The c
 - Implementation: `tests/packs/fixtures/render-budget/`, `tests/packs/textureMemory.test.ts`, `tools/render_preview.py`
 - Verification: This is a contributor workflow rule; no test enforces the order of work. `pnpm model:check` compares committed previews with the model, and the render budget and texture memory tests report the counts.
 
-### SUV plate pilot probes
+### SUV plate model
 
-- Applies to: manual device verification of the SUV plate pilot quarter before the full model is built.
-- Rule: The dev-only `yasu_ride_test:suv_pilot` (paint roughness 16) and `yasu_ride_test:suv_pilot_matte` (paint roughness 90) render the pilot quarter in fixed, paint, lit and alpha-blended glass passes that share one set of geometries. Their paint groups and events `yasu_ride_test:paint_<name>` follow the SUV's paint order with khaki at variant 0: khaki draws a baked texture with `entity_alphatest`, and every other paint tints one neutral atlas with `entity_alphatest_change_color` and the dye's `minecraft:color`. The events `yasu_ride_test:lights_on` and `yasu_ride_test:lights_off` switch the lamps. Summon them with a spawn event, for example `/summon yasu_ride_test:suv_pilot ~ ~ ~4 0 0 yasu_ride_test:paint_blue`. Their textures live in `textures/yasu_ride_test/` so the texture set paths stay within the console path limit.
+- Applies to: the dev-only `yasu_ride_test:suv_plate` probe. The shipped SUV keeps its existing model.
+- Rule: Build seven areas in order with these source cube allocations: wheels 400, body 420, front 180, doors 120, interior 250, forms 150 and lamps 40. Reserve 40 of the 1,600 cubes. Count compound rotations by declared assembly before splitting passes. Mirror the left side across x in the build frame, sharing its texture regions. Keep the complete SUV bone hierarchy in each pass even while only the front-left quarter has geometry. The four passes are fixed, paint, lit and alpha-blended glass. Only glass allows partial alpha. Limit decoded textures including material maps to 4 MiB. The probe uses paint roughness 16. Its sixteen `yasu_ride_test:paint_<name>` events follow SUV variant order. Khaki (0) uses a baked atlas with `entity_alphatest`. The other variants tint one shaded atlas with `entity_alphatest_change_color` and the dye's `minecraft:color`. Use `/summon yasu_ride_test:suv_plate ~ ~ ~4 0 0 yasu_ride_test:paint_blue` and switch lamps with `yasu_ride_test:lights_on` and `yasu_ride_test:lights_off`. Textures live in `textures/yasu_ride_test/` for the console path limit.
 - Agreement: Proposed
 - Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md), plates and textures.
-- Implementation: `tools/gen_suv_pilot.py`, `tools/suv_plate_export.py`, and the test packs.
-- Verification: `tests/packs/suvPilot.test.ts` checks the paint order, dye indices, events, passes and paint roughness of both probes. Not verified: owner device check of tint, khaki, gloss, smears, alpha edges and glass pending.
+- Implementation: `tools/suv_plate_model.py`, `tools/gen_suv_plate.py`, `tools/suv_plate_export.py` and the test packs.
+- Verification: `tests/tools/suvPlateModel.test.ts` and `tests/tools/suvPlateExport.test.ts` cover frozen geometry, tags, mirroring and bones. `tests/packs/suvPlateProbe.test.ts` checks paint order, dye indices, events, passes and roughness. `tests/packs/suvPlateBudget.test.ts` measures area counts, exported cubes and decoded bytes. Compare the four README views in khaki and white with `python3 tools/vehicle_compare.py suv_plate --base <ref>`.
 
 ### Camper preview texture density
 

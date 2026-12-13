@@ -27,6 +27,10 @@ class AreaCount(NamedTuple):
     texture_bytes: int | None = None
 
 
+RP_PATH = Path("packs/yasu_ride_rp")
+TEXTURE_PATH = Path("textures/entity/yasu_ride")
+
+
 class CompareTarget(NamedTuple):
     kind: str
     generator: str
@@ -34,6 +38,10 @@ class CompareTarget(NamedTuple):
     area_counts: Callable[[Path], Mapping[str, AreaCount]]
     render: Callable[[Path, Path], list[Path]]
     texture_glob: str | None = None
+    pack: Path = RP_PATH
+    models: Path = Path("models/entity/yasu_ride")
+    textures: Path = TEXTURE_PATH
+    previous: "CompareTarget | None" = None
 
 
 class RevisionCounts(NamedTuple):
@@ -42,8 +50,6 @@ class RevisionCounts(NamedTuple):
     texture_bytes: int
 
 
-RP_PATH = Path("packs/yasu_ride_rp")
-TEXTURE_PATH = Path("textures/entity/yasu_ride")
 GAP = 8
 SCOOTER_GENERATOR = "gen_scooter.py"
 
@@ -72,10 +78,10 @@ print(json.dumps({name: sum(map(len, load_tool(f"scooter_{name}").build().values
 
 
 def _measure(tree: Path, target: CompareTarget) -> RevisionCounts:
-    rp = tree / RP_PATH
+    rp = tree / target.pack
     passes = {}
     for name in target.pass_names:
-        path = rp / f"models/entity/yasu_ride/{name}.geo.json"
+        path = rp / target.models / f"{name}.geo.json"
         geo = json.loads(path.read_text(encoding="utf-8"))["minecraft:geometry"][0]
         cubes = [cube for bone in geo["bones"] for cube in bone.get("cubes", [])]
         desc = geo["description"]
@@ -84,7 +90,7 @@ def _measure(tree: Path, target: CompareTarget) -> RevisionCounts:
                                   (desc["texture_width"], desc["texture_height"]))
     texture_bytes = 0
     if target.texture_glob is not None:
-        for path in (rp / TEXTURE_PATH).glob(target.texture_glob):
+        for path in (rp / target.textures).glob(target.texture_glob):
             width, height, _ = preview.read_png_bytes(path)
             texture_bytes += width * height * 4
     return RevisionCounts(target.area_counts(tree), passes, texture_bytes)
@@ -177,7 +183,104 @@ for job, pixels in zip(jobs, preview.rasterize_all(jobs, workers=len(jobs)), str
     return [out / name for name in preview.SCOOTER_POSES]
 
 
+PROBE_RP = Path("packs/yasu_ride_test_rp")
+PROBE_MODELS = Path("models/entity/yasu_ride_test")
+PROBE_TEXTURES = Path("textures/yasu_ride_test")
+
+
+def _suv_area_counts(tree: Path) -> dict[str, AreaCount]:
+    # The first comparison spans the pilot rename. Map its quarter labels onto the new areas.
+    code = """
+import sys, json
+from collections import Counter
+sys.path.insert(0, ".")
+import suv_plate_model as model
+if hasattr(model, "build_car"):
+    counts = Counter(dict.fromkeys(model.AREA_ORDER, 0))
+    counts.update(tag.area for tag in model.build_car()[1])
+else:
+    areas = {"wheel_fl": "wheels", "door_fl": "doors", "fender_fl": "body", "headlight_l": "lamps"}
+    counts = Counter(areas[tag.area] for tag in model.build_pilot()[1])
+print(json.dumps(counts))
+"""
+    counts = subprocess.check_output(["python3", "-I", "-c", code], cwd=tree / "tools")
+    return {area: AreaCount(count) for area, count in json.loads(counts).items()}
+
+
+def _suv_pose(model, pose, flight, turns):
+    layers = []
+    for part in model.layers:
+        bones = []
+        for bone in part.geometry["bones"]:
+            name = bone["name"]
+            if name.startswith(("glow_", "arm_")) and not flight:
+                continue
+            if name == "rear_glass" and not (flight or pose["submarine"]):
+                continue
+            if (name == "windows_sealed" or name.startswith(("prop_", "sub_arm_"))) and not pose["submarine"]:
+                continue
+            if pose["lamps"] and name in preview.SUV_LIT_BONES and part.layer.shading != "lit":
+                continue
+            if pose["submarine"] and name in turns:
+                rotation, offset = turns[name]
+                # A translated pivot and translated cubes rotate together around the moved axle.
+                def moved(point):
+                    return [v + delta for v, delta in zip(point, offset)]
+                cubes = [{**c, "origin": moved(c["origin"]), "pivot": moved(c.get("pivot", [0, 0, 0]))}
+                         for c in bone["cubes"]]
+                bone = {**bone, "pivot": moved(bone["pivot"]), "rotation": preview.game_turn(rotation),
+                        "cubes": cubes}
+            bones.append(bone)
+        layers.append(part._replace(geometry={**part.geometry, "bones": bones}))
+    return preview.Model(tuple(layers)).collect(pose, flight=flight)
+
+
+def _render_suv_plate(tree: Path, out: Path) -> list[Path]:
+    stem = "suv_plate" if (tree / "tools/gen_suv_plate.py").exists() else "suv_pilot"
+    animations = json.loads((tree / "tools/templates/suv.anim.json").read_text())
+    folded = preview.build_flight_pose(animations, "animation.yasu_ride.suv.wheels_folded",
+                                       lift=preview.SUV_FLIGHT_LIFT)
+    turns = preview.submerged_parts(animations)
+
+    def layer(suffix, texture, shading):
+        return preview.PassLayer(str(PROBE_MODELS / f"{stem}{suffix}.geo.json"),
+                                 str(PROBE_TEXTURES / f"{stem}_{texture}.png"), shading)
+
+    paths = []
+    white = next(dye for dye in preview.dye_palette.DYES if dye.name == "white")
+    for paint, dye in (("khaki", None), ("white", white)):
+        model = preview.load_pass_model(tree / PROBE_RP, (
+            layer("", "fixed", "opaque"), layer("_paint", "paint" if dye else "khaki", "tinted"),
+            layer("_glass", "glass", "blend"), layer("_lit", "lit", "lit"),
+        ), dye)
+        scenes = []
+        views = []
+        for filename, pose in preview.POSES.items():
+            flight = folded if pose["hover"] else None
+            polygons, glass = _suv_pose(model, pose, flight, turns)
+            ground = preview.ground_layers(polygons, pose, 0, flight=flight)
+            quads = [q for q, _, _ in polygons + glass]
+            camera = preview.Camera([p for quad in quads for p in quad], pose["view"])
+            views.append((camera, quads))
+            scenes.append((f"{paint}-{filename}", polygons, ground, glass))
+        jobs = [preview.RasterJob(name, polygons, ground, screen, preview.WIDTH, preview.HEIGHT,
+                                  None, preview.BLOOM, glass)
+                for (name, polygons, ground, glass), screen in zip(scenes, preview.fit_views(views))]
+        for job, pixels in zip(jobs, preview.rasterize_all(jobs, workers=len(jobs)), strict=True):
+            preview.write_png(out / job.name, job.width, job.height, pixels)
+            paths.append(out / job.name)
+    return paths
+
+
+def _probe_target(stem):
+    return CompareTarget("suv_plate", f"gen_{stem}.py",
+                         tuple(stem + suffix for suffix in ("", "_paint", "_lit", "_glass")),
+                         _suv_area_counts, _render_suv_plate, f"{stem}_*.png",
+                         PROBE_RP, PROBE_MODELS, PROBE_TEXTURES)
+
+
 TARGETS: dict[str, CompareTarget] = {
+    "suv_plate": _probe_target("suv_plate")._replace(previous=_probe_target("suv_pilot")),
     "scooter": CompareTarget(
         "scooter", SCOOTER_GENERATOR, ("scooter", "scooter_paint", "scooter_lit"),
         _scooter_area_counts, _render_scooter, "scooter_*.png",
@@ -186,7 +289,7 @@ TARGETS: dict[str, CompareTarget] = {
 
 
 def _generate(tree: Path, target: CompareTarget) -> None:
-    subprocess.run(["python3", "-I", tree / "tools" / target.generator, tree / RP_PATH],
+    subprocess.run(["python3", "-I", tree / "tools" / target.generator, tree / target.pack],
                    cwd=tree, check=True)
 
 
@@ -196,7 +299,7 @@ def _generate_current(root: Path, target: CompareTarget) -> None:
         return
     paths = subprocess.check_output(
         ["git", "ls-files", "--others", "--ignored", "--exclude-standard", "-z", "--",
-         f":(glob){RP_PATH / TEXTURE_PATH / target.texture_glob}"], cwd=root,
+         f":(glob){target.pack / target.textures / target.texture_glob}"], cwd=root,
     )
     textures = [root / os.fsdecode(path) for path in paths.split(b"\0")[:-1]]
     originals = {path: path.read_bytes() for path in textures}
@@ -230,7 +333,10 @@ def main(argv: list[str] | None = None) -> int:
         try:
             subprocess.run(["git", "worktree", "add", "--detach", "--", base, args.base],
                            cwd=root, check=True)
-            _generate(base, target)
+            base_target = target
+            if target.previous and not (base / "tools" / target.generator).exists():
+                base_target = target.previous
+            _generate(base, base_target)
             _generate_current(root, target)
             left, right = scratch / "left", scratch / "right"
             left.mkdir()
@@ -244,7 +350,12 @@ def main(argv: list[str] | None = None) -> int:
             counts_path.unlink(missing_ok=True)
             for name, path in base_images.items():
                 side_by_side(path, head_images[name], out / name)
-            base_counts, head_counts = (_measure(tree, target) for tree in (base, root))
+            base_counts = _measure(base, base_target)
+            if base_target is not target:
+                renamed = {new: base_counts.passes[old] for new, old in
+                           zip(target.pass_names, base_target.pass_names, strict=True)}
+                base_counts = base_counts._replace(passes=renamed)
+            head_counts = _measure(root, target)
             counts_path.write_text(counts_table(target, base_counts, head_counts), encoding="utf-8")
         finally:
             if (base / ".git").is_file():
