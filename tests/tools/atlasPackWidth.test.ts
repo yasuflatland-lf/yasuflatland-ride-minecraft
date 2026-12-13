@@ -13,13 +13,7 @@ const widthCase = fc.record({
   limit: fc.integer({ min: 6, max: 48 }),
 });
 
-it("matches the first successful attempt at each height and the best layout across probes", async () => {
-  await fc.assert(
-    fc.asyncProperty(
-      fc.array(widthCase, { minLength: 6, maxLength: 6 }),
-      async (cases) => {
-        await python.run(
-          `import json, sys
+const referenceSource = `import json, sys
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
 m = load_tool('atlas_pack_width')
@@ -42,7 +36,15 @@ def reference(sizes, gutter, width, limit, plan):
         h = max(r.y + r.h - gutter for r in placed)
         layouts.append((w * h, w, h, tuple((r.x, r.y) for r in placed)))
         heights = heights[:mid]
-    return min(layouts, default=None)
+    return min(layouts, default=None)`;
+
+it("matches the first successful attempt at each height and the best layout across probes", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(widthCase, { minLength: 6, maxLength: 6 }),
+      async (cases) => {
+        await python.run(
+          `${referenceSource}
 
 for case in json.loads(input()):
     gutter = case['gutter']
@@ -65,6 +67,20 @@ print('ok')`,
     ),
     { numRuns: 10 },
   );
+});
+
+it("matches per-probe bottom-left layouts with zero extents", async () => {
+  await python.run(`${referenceSource}
+
+for regions, width, limit, first, second in (
+    ([(0, 0), (0, 1), (1, 1)], 1, 2, (2, 0, 1), (1, 2, 0)),
+    ([(1, 1), (1, 1), (1, 1), (1, 0)], 3, 3, (0, 1, 2, 3), (0, 1, 2, 3)),
+):
+    sizes = [m.free_space.Size(w, h) for w, h in regions]
+    plan = [(first, m.ScoreMode.BEST_SHORT_SIDE), (second, m.ScoreMode.BOTTOM_LEFT)]
+    expected = reference(sizes, 0, width, limit, plan)
+    actual = m.search_width(sizes, 0, width, limit, plan)
+    assert actual == expected, (regions, actual, expected)`);
 });
 
 it("reuses bottom-left attempts at the initial height bound", async () => {
@@ -107,6 +123,10 @@ try:
         m.search_width(sizes, 0, width, limit, [(order, bottom_left)])
         expected = [(order, bottom_left, high)]
         assert calls == expected, (limit, calls, expected)
+
+    calls.clear()
+    m.search_width(sizes, 0, width, 6, [((0, 1, 2), bottom_left)])
+    assert calls == [((0, 1, 2), bottom_left, 6)], calls
 
     reference = reference_calls(plan)
     calls.clear()

@@ -32,14 +32,16 @@ def search_width(sizes, gutter: int, width: int, max_height: int | None, plan: P
     if max_height is not None:
         high = min(high, max_height)
     initial_high = high
+    positive_extents = all(w > 0 and h > 0 for w, h in sizes)
     bottom_left_attempts = {}
     best = None
     while low <= high:
         height = (low + high) // 2
         for index, (order, mode) in enumerate(plan):
-            if mode == ScoreMode.BOTTOM_LEFT:
+            if mode == ScoreMode.BOTTOM_LEFT and positive_extents:
                 # Bottom-left orders positions by (y + h, x). Extra height only
                 # adds positions that lose to every position that already fit.
+                # A zero extent can fit at the edge only if free space remains.
                 if index not in bottom_left_attempts:
                     found = attempt(sizes, width, initial_high, order, mode)
                     needed = max(r.y + r.h for r in found.values()) if found is not None else 0
