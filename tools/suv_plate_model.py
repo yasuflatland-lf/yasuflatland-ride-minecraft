@@ -6,6 +6,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from plate_kit import Cube, Kit
+from plate_passes import Pass
 from suv_plate_door import build_door
 from suv_plate_fender import build_fender
 from suv_plate_lamp import build_lamps
@@ -18,7 +19,7 @@ DEFAULT_RES = 4
 
 class Tag(NamedTuple):
     area: str
-    pass_: str
+    pass_: Pass
     region: str
     density: float
 
@@ -30,21 +31,21 @@ class SuvKit(Kit):
         super().__init__()
         self.tags: list[Tag] = []
         self._area = "unassigned"
-        self._pass = "fixed"
+        self._pass = Pass.FIXED
         self._region = ""
 
     def area(self, name):
         self._area = name
 
     def pass_(self, name):
-        self._pass = name
+        self._pass = Pass.parse(name)
 
     def region(self, name):
         self._region = name
 
     def _tag(self, density, area=None, pass_=None, region=None):
-        self.tags.append(Tag(self._area if area is None else area,
-                             self._pass if pass_ is None else pass_,
+        kind = self._pass if pass_ is None else Pass.parse(pass_)
+        self.tags.append(Tag(self._area if area is None else area, kind,
                              self._region if region is None else region,
                              density))
 

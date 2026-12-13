@@ -86,3 +86,24 @@ passes.check_assemblies([cube], {"hinge": 1})
 passes.check_assemblies([cube], {"hinge": 2})`),
   ).rejects.toThrow(/assembly 'hinge' does not match/);
 });
+
+it("rejects an unknown SUV pass before it can enter the colour split", async () => {
+  await expect(
+    run(`from suv_plate_model import SuvKit
+SuvKit().pass_("fiixed")`),
+  ).rejects.toThrow(/TypeError: Unknown plate pass.*fiixed/);
+});
+
+it("enforces fixed tags emitted by the SUV kit", async () => {
+  await expect(
+    run(`import suv_plate_export
+from suv_plate_model import SuvKit
+from suv_plate_palette import PAINT_SHADES
+kit = SuvKit()
+kit.area("trim")
+kit.region("trim.panel")
+kit.box((0,0,0), (1,1,1), PAINT_SHADES[0])
+assert kit.tags[0].pass_ is passes.Pass.FIXED
+suv_plate_export.build(kit.cubes, kit.tags, "geometry.test")`),
+  ).rejects.toThrow(/trim.panel.*paint shade/);
+});
