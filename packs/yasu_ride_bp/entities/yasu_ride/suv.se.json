@@ -427,7 +427,7 @@
       "minecraft:type_family": {
         "family": ["yasu_ride_vehicle", "inanimate"]
       },
-      "minecraft:collision_box": { "width": 2.68, "height": 2.36 },
+      "minecraft:collision_box": { "width": 2.74, "height": 2.41 },
       "minecraft:health": { "value": 20, "max": 20 },
       "minecraft:physics": {},
       "minecraft:pushable": {
@@ -454,12 +454,12 @@
         "interact_text": "action.interact.yasu_ride.drive",
         "seats": [
           {
-            "position": [-0.463, 0.74, -0.089],
+            "position": [-0.45625, 0.8, 0.15],
             "lock_rider_rotation": 90
           },
-          { "position": [0.463, 0.74, -0.089] },
-          { "position": [-0.463, 0.74, -0.974] },
-          { "position": [0.463, 0.74, -0.974] }
+          { "position": [0.45625, 0.8, 0.15] },
+          { "position": [-0.4125, 0.8, -1.1125] },
+          { "position": [0.4125, 0.8, -1.1125] }
         ]
       }
     }

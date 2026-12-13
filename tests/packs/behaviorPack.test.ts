@@ -13,8 +13,8 @@ const entity = read("packs/yasu_ride_bp/entities/yasu_ride/suv.se.json")[
 const c = entity.components;
 
 describe("packs/yasu_ride_bp", () => {
-  it("derives the square collision envelope from the SUV shell (ADR 0217)", () => {
-    expect(c["minecraft:collision_box"]).toEqual({ width: 2.68, height: 2.36 });
+  it("derives the square collision envelope from the SUV shell (ADR 0267)", () => {
+    expect(c["minecraft:collision_box"]).toEqual({ width: 2.74, height: 2.41 });
   });
 
   it("takes Jump as a zero-strength power jump, so a touch rider's Jump does not dismount them (ADR 0025)", () => {
