@@ -84,8 +84,9 @@ def record(sizes, width, height, order, mode):
     calls.append((order, mode, height))
     return attempt(sizes, width, height, order, mode)
 
-def reference_calls(plan, high):
+def reference_calls(plan):
     calls.clear()
+    high = upper_bound
     low = max(max(s.h for s in sizes), (sum(s.w * s.h for s in sizes) + width - 1) // width)
     while low <= high:
         height = (low + high) // 2
@@ -107,7 +108,7 @@ try:
         expected = [(order, bottom_left, high)]
         assert calls == expected, (limit, calls, expected)
 
-    reference = reference_calls(plan, upper_bound)
+    reference = reference_calls(plan)
     calls.clear()
     m.search_width(sizes, 0, width, None, plan)
     expected_short = [call for call in reference if call[1] == short_side]
