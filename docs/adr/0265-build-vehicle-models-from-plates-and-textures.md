@@ -1,7 +1,6 @@
 # 0265. Build vehicle models from plates and textures
 
-- Status: Proposed
-- Acceptance condition: the owner approves these modeling guidelines for the SUV, camper, sports boat, scooter and future vehicle kinds in the pull request that adds the guide
+- Status: Accepted
 - Date: 2026-12-12
 - Related: [0009](0009-vehicle-model-conventions.md)
 - Related: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)
