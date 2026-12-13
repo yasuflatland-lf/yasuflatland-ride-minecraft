@@ -1,7 +1,7 @@
 # 0265. Build vehicle models from plates and textures
 
 - Status: Proposed
-- Acceptance condition: the owner approves these modeling guidelines for the SUV, camper, sports boat and scooter in the pull request that adds them
+- Acceptance condition: the owner approves these modeling guidelines for the SUV, camper, sports boat, scooter and future vehicle kinds in the pull request that adds the guide
 - Date: 2026-12-12
 - Related: [0009](0009-vehicle-model-conventions.md)
 - Related: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)
@@ -34,7 +34,7 @@ The SUV Rubicon spike first froze an unconstrained export of 4,553 cubes with re
 
 ## Decision
 
-Apply these guidelines whenever a pull request adds or reworks geometry or textures of the SUV, camper, sports boat or scooter. They do not require reworking a model that a pull request does not otherwise touch.
+Apply these guidelines whenever a pull request adds or reworks geometry or textures of the SUV, camper, sports boat, scooter or a vehicle kind added later. They do not require reworking a model that a pull request does not otherwise touch.
 
 Geometry:
 
@@ -68,4 +68,4 @@ The sports boat shows how to partition fixed, painted and lit surfaces. The scoo
 
 The camper has the largest geometry, 12,795 cubes and 1,739 compound-rotated cubes; plate merging and fewer compound assemblies (guidelines 2 and 3) apply first. Its single texture means paint splitting does not apply. The SUV has no separate paint pass, and its paint roughness is 60 with metalness 110 (`tools/suv_material.py`), a value no device check has confirmed; the spike's tread painting, binary alpha and gloss findings apply when the Rubicon series reaches those parts.
 
-The guidelines are a contributor workflow; no test enforces them. The existing render budget, texture memory, coplanar face and compound rotation tests catch regressions in the quantities they measure. The 3 texels per pixel and roughness 16 values come from one spike and one device; record a vehicle's chosen values in its spec rather than treating them as universal. Revisit the gloss guideline if the dithered smears seen in the spike SUV turn out to come from low roughness.
+The [vehicle modeling guide](../vehicle-modeling.md) describes how to apply the guidelines to reductions and new models. [The material alpha test](../../tests/packs/materialAlpha.test.ts) rejects partial alpha sampled by alpha-tested materials and transparent black sampled by `entity` on resolved per-face UVs. The render budget, texture memory, coplanar face and compound rotation tests check their respective limits. The 3 texels per pixel and roughness 16 values come from one spike and one device; record a vehicle's chosen values in its spec rather than treating them as universal. Revisit the gloss guideline if the dithered smears seen in the spike SUV turn out to come from low roughness.

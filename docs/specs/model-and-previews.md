@@ -73,27 +73,29 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
 
 ### Vehicle model geometry guidelines
 
-- Applies to: pull requests that add or rework geometry of the SUV, camper, sports boat or scooter; a model the pull request does not otherwise touch need not be reworked.
+- Applies to: pull requests that add or rework geometry of the SUV, camper, sports boat, scooter or a vehicle kind added later. A model the pull request does not otherwise touch need not be reworked.
 - Rule: Build flat and gently curved surfaces from thin plates with UVs only on faces that can be seen, not from solid blocks. Cover each large surface with as few plates as its silhouette allows, approximating a curve with a few large plates rather than many narrow strips. Do not rotate cubes merely to step along a curve; every cube with two or more rotated axes belongs to a registered assembly (0167), and those assemblies stay few and large. Run the generator through `face_cull` and drop fully transparent faces after packing. Because culling only compares cubes in the same bone, do not split one surface across bones unless a part moves or toggles.
 - Agreement: Proposed
 - Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Build flat and gently curved surfaces from thin plates (`tools/plate_kit.py`), not from solid blocks."; [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Cover each large surface with as few plates as its silhouette allows."
 - Implementation: `tools/plate_kit.py`, `tools/plate_export.py` (`face_rects`), `tools/face_cull.py` (`cull_buried_faces`), `tools/face_crop.py` (`is_visible`), `tools/geometry_passes.py` (`partition_geometry`, `select_faces`), `tools/cube_tilt.py`
 - Verification: This is a contributor workflow rule; no test enforces it. `tests/packs/renderBudget.test.ts` reports cube and face changes against the fixtures, and the compound rotation checks of 0167 reject unregistered multi-axis cubes. Not verified: no check measures plate size or the number of plates per surface.
 
+The [vehicle modeling guide](../vehicle-modeling.md) describes the reduction and new-model workflows.
+
 For scooter changes, run `python3 tools/scooter_compare.py [--base REF] [--out DIR]` from the repository root. It builds the base revision first, then clears the current pack's ignored scooter PNGs and regenerates the current model. If current generation fails, it restores the cleared PNGs. On success, it renders the same five preview views with the base on the left, applying the white dye only for revisions that use the tint material. It writes `counts.md` with source cubes by area, shipped cubes, faces and atlas sizes by pass, and decoded texture bytes. The defaults are `origin/main` and `.cache/scooter-compare`.
 
 ### Vehicle model texture and material guidelines
 
-- Applies to: pull requests that add or rework textures, texture sets or MER values of the SUV, camper, sports boat or scooter.
+- Applies to: pull requests that add or rework textures, texture sets or MER values of the SUV, camper, sports boat, scooter or a vehicle kind added later.
 - Rule: Draw small detail such as tread, seams, bolts, grilles and gauges in the texture instead of building it as cubes. Set texel density per region, highest on surfaces seen from close range (doors, fenders, grille, dashboard, seats) and lower on rarely seen surfaces. Split paintable and fixed texels into separate passes so all paints share the fixed atlas. The scooter tints one paint atlas, and the sports boat uses separate atlases for its distinct paint colours. Store identical and mirrored regions, including left-right pairs, once. Keep alpha-tested atlases binary, with every texel at alpha 0 or 255, and use blending only for glass. Set gloss through MER roughness and judge it on a device. Put emissive parts in their own lit pass with a compact atlas.
 - Agreement: Proposed
 - Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Draw small detail (tread, seams, bolts, grilles, gauges) in the texture instead of building it as cubes."; [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Keep alpha-tested atlases binary: every texel is alpha 0 or 255."
 - Implementation: `tools/atlas_passes.py` (`pack_regions`, `finish_pass`), `tools/texture_variants.py` (`write_variants`), `tools/region_atlas.py`, `tools/suv_material.py`, `tools/scooter_textures.py`, `tools/plate_export.py` (`tile`, `half`), `tools/sportsboat_export.py`
-- Verification: This is a contributor workflow rule. `tests/packs/textureMemory.test.ts` enforces the decoded byte budget and rejects duplicate colour and MER content. The scooter plate adapter rejects non-binary tile alpha in `tests/tools/scooterPlates.test.ts`. Per-region density, binary alpha across all vehicle atlases, and roughness still lack test coverage. The preview renderer has no PBR, so gloss is checked on a device.
+- Verification: This is a contributor workflow rule. `tests/packs/textureMemory.test.ts` enforces the decoded byte budget and rejects duplicate colour and MER content. The scooter plate adapter rejects non-binary tile alpha in `tests/tools/scooterPlates.test.ts`. [The material alpha test](../../tests/packs/materialAlpha.test.ts) rejects partial alpha sampled by alpha-tested materials and transparent black sampled by `entity` on resolved per-face UVs. Per-region density and roughness still lack test coverage. The preview renderer has no PBR, so gloss is checked on a device.
 
 ### Vehicle model measurement and order of work
 
-- Applies to: redesigns and detail changes of the SUV, camper, sports boat or scooter model.
+- Applies to: new models, redesigns and detail changes for the SUV, camper, sports boat, scooter or a vehicle kind added later.
 - Rule: Before building, set the vehicle's cube and face budget in its render-budget fixture and a texel density per region chosen from the iPad viewing distance of a few blocks, and record the density in the vehicle's spec. For every change, compare the cube, face and decoded byte counts and the same preview camera images before and after. Build within the budgets from the start with plates and textures; do not build an unconstrained high-detail source and reduce it afterwards. Check device-only behaviour (gloss, mipmapping, PBR, alpha edges) on an iPad once, early in a redesign.
 - Agreement: Proposed
 - Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Build within the budgets from the start, with plates and textures."
