@@ -66,6 +66,7 @@ const groups = [
     PASTE_ROTATE_TYPE,
     PASTE_PLACE_TYPE,
     BUILD_UNDO_TYPE,
+    "yasu_build:spawn_glass",
     ...BULLDOZER_EQUIPMENT.switches.map(({ item }) => id(item)),
     WARP_TOOL_TYPE,
     WARP_BLOCK_TYPE,

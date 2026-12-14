@@ -71,6 +71,9 @@
     "yasu_build_build_undo": {
       "textures": "textures/items/yasu_build/build_undo"
     },
+    "yasu_build_spawn_glass": {
+      "textures": "textures/items/yasu_build/spawn_glass"
+    },
     "yasu_build_selection_wand": {
       "textures": "textures/items/yasu_build/selection_wand"
     },

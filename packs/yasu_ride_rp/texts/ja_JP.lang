@@ -123,6 +123,7 @@ item.yasu_build:selection_wand.name=範囲選択ワンド
 item.yasu_build:paste_rotate.name=貼り付け回転
 item.yasu_build:paste_place.name=貼り付け配置
 item.yasu_build:build_undo.name=ビルド取り消し
+item.yasu_build:spawn_glass.name=ガラス設置
 yasu_build:building_tools=建築ツール
 
 yasu_build.message.end_cleared=終点を解除しました。もう一度狙ってください。

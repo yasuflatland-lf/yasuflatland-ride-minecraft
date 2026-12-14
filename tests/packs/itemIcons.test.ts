@@ -51,6 +51,13 @@ const cornerExceptions = new Map<string, { opacity: number[]; reason: string }>(
         reason: "The glyph is drawn on a solid yellow control tile.",
       },
     ],
+    [
+      "yasu_build_spawn_glass",
+      {
+        opacity: [255, 255, 255, 255],
+        reason: "The glyph is drawn on a solid yellow control tile.",
+      },
+    ],
   ],
 );
 

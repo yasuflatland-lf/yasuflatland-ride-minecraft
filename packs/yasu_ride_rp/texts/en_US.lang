@@ -123,6 +123,7 @@ item.yasu_build:selection_wand.name=Selection Wand
 item.yasu_build:paste_rotate.name=Paste Rotate
 item.yasu_build:paste_place.name=Paste Place
 item.yasu_build:build_undo.name=Build Undo
+item.yasu_build:spawn_glass.name=Spawn Glass
 yasu_build:building_tools=Building Tools
 
 yasu_build.message.end_cleared=End point cleared. Aim again.
