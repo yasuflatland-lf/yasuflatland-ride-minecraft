@@ -24,7 +24,8 @@ stack = build(center)
 it("keeps the fixed centre plates inside their zones and ahead of the dash", async () => {
   await worker.run(`${setup}
 from suv_plate_cockpit import SCREEN, SLOT_VENT, CLIMATE, SWITCHES, DASH_FACE_Z
-zones = (SCREEN, SLOT_VENT, CLIMATE, SWITCHES)
+zones = dict(screen=SCREEN, vent=SLOT_VENT, climate=CLIMATE, switches=SWITCHES,
+             backing=(SCREEN.x0, SCREEN.x1, SWITCHES.y0, SCREEN.y1))
 eps = 1e-6
 assert len(stack) <= center.ALLOCATION == 36
 grouped = [cube._replace(group=tag.assembly) for cube, tag in stack]
@@ -32,9 +33,11 @@ assert export.passes.assembly_counts(grouped, center.ASSEMBLIES, export.FRAME) =
 for cube, tag in stack:
     assert tag.pass_ == export.Pass.FIXED
     assert set(cube.tex.rgba[3::4]) <= {0, 255}
+    x0, x1, y0, y1 = next(zone for name, zone in zones.items()
+                           if tag.region.startswith("interior.center." + name))
     for x, y, z in points(cube):
         assert z > DASH_FACE_Z, (tag, z)
-        assert any(a-eps <= x <= b+eps and c-eps <= y <= d+eps for a,b,c,d in zones), (tag, x, y)
+        assert x0-eps <= x <= x1+eps and y0-eps <= y <= y1+eps, (tag, x, y)
 `);
 });
 

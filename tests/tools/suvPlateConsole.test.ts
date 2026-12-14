@@ -2,13 +2,13 @@ import { it } from "vitest";
 import { CABIN, checkComponent } from "./suvPlateComponent";
 
 const worker = checkComponent("console", {
-  count: 15,
-  allocation: 15,
+  count: 16,
+  allocation: 16,
   assemblies: {
     interior_console: 1,
   },
-  cubes: "9c444835d02ba22186d499f0748434df0bc574aac946ec3298293ae3a1061754",
-  tags: "f8e49fca033cec884b57538ef3d9985d4c28cb41f826a7930571e4c46e5b61a9",
+  cubes: "f205a4fa4fc4f58c50cce08b12b02fd9e6642a3b15a8c58b5f65a8492ebc0457",
+  tags: "4ac3b272d141ca4320965e6022a4136e418108ecbcc51ab1c601aba9653d793c",
 });
 
 const setup = `${CABIN}

@@ -24,7 +24,7 @@ names = "seats cage cards dash cluster center steering console".split()
 modules = [import_module("suv_plate_" + name) for name in names]
 `;
 
-it("interleaves the 220 component records in the original cabin order", async () => {
+it("interleaves the 221 component records in the original cabin order", async () => {
   await worker.run(
     interior +
       components +
@@ -36,7 +36,7 @@ def records(pairs):
 seats, cage, cards, dash, cluster, center, steering, console = (records(build(m)) for m in modules)
 left = seats[:49] + cage[:7] + cards[:11]
 right = seats[49:] + cage[7:14] + cards[11:]
-assert len(cubes) == 220
+assert len(cubes) == 221
 assert records(zip(cubes, tags)) == left + right + cage[14:] + dash + cluster + center + steering + console
 `,
   );

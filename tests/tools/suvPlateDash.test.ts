@@ -3,11 +3,11 @@ import { CABIN, checkComponent } from "./suvPlateComponent";
 
 const worker = checkComponent("dash", {
   count: 13,
-  allocation: 18,
+  allocation: 17,
   assemblies: {
     interior_dash: 2,
   },
-  cubes: "3674664bac86c75284429424012d362b64bd0bf5066bef567dd5898a0a893a7b",
+  cubes: "2cf3d35520422e814190d6cd5553c79c85508a43ec69524e923b42ad2190a31a",
   tags: "8e2a3831bbd711638983f406f92db3ae74d34ea17acc21c570777c65f963d199",
 });
 

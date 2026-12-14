@@ -6,7 +6,7 @@ from suv_plate_cockpit import DASH_FACE, DASH_FACE_Z, START_BUTTON
 from suv_plate_dims import DASH_EDGES, DASH_PROFILE
 from suv_plate_interior_kit import BLACK, RED, RUBBER, STEEL, TRIM
 
-ALLOCATION = 18
+ALLOCATION = 17
 ASSEMBLIES = {"interior_dash": 2}
 
 DENSITY = 10
@@ -114,7 +114,7 @@ def _shell(kit):
 
 
 def _vent_rims(kit):
-    face = FRONT._replace(origin=(0, 0, DASH_FACE_Z + 0.22))
+    face = FRONT._replace(origin=(0, 0, DASH_FACE_Z + 0.15))
     rim = Ring(VENT_X, VENT_Y, VENT_INNER, VENT_OUTER)
 
     def paint(p):

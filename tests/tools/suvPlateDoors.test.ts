@@ -46,8 +46,8 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
   expect(hashes).toEqual([
     98,
     98,
-    "840f312dc74c62674f7cac8e9a2f29503f144f6faa3f58129b71db7749e243ad",
-    "ed29ef2b9a701e51c41327c75ecabb2ac68a54ccc009d22089a2dc28e22555da",
+    "1dccaf8732140d1b543d9c185f80d929951676f8b31693785cf0758e1ebed85e",
+    "5b5e467185ef240c742266ec31873dcea40ed9d3c478afbd81bb2137a1e07fff",
     "d660b6dacb0e778062c29dd0ad67527b9857b5b719ea5ee2534fb57a7519e449",
   ]);
 });
@@ -110,6 +110,17 @@ for bone in DOOR_PIVOTS:
     z,top = opening[3 if rear else 2]
     outer = on_door(bone, [(opening[0][0], DOOR_BELT), opening[-1 if rear else -2],
                            (z,top), (z,DOOR_BELT)])
+    if not rear:
+        for c,tag in bars:
+            if ".frame." not in tag.region:
+                continue
+            for u in (-0.5, 0.5):
+                for v in (-0.5, 0.5):
+                    corner = add(c.center, add(mul(c.basis[0], u*c.size[0]), mul(c.basis[1], v*c.size[1])))
+                    _,y,z = corner
+                    if not plate_kit.in_poly(z,y,opening):
+                        gap = min(plate_kit.seg_dist(z,y,a,opening[i-1]) for i,a in enumerate(opening))
+                        assert gap <= 0.1, (bone,tag.region,corner,gap)
     def mix(a,b,t):
         return add(mul(a,1-t),mul(b,t))
     def inside(c,p):

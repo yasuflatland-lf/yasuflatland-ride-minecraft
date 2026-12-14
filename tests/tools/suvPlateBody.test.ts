@@ -66,11 +66,11 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
   ]);
 });
 
-it("keeps the windscreen outlines and blades opaque and parallel to their segments", async () => {
+it("covers the windscreen frame with opaque texels and aligns the bars and blades", async () => {
   await worker.run(
     body +
       `
-from plate_kit import dot, norm, sub
+from plate_kit import cross, dot, norm, sub
 from suv_plate_dims import SCREEN_APERTURE, glass_x, screen_z
 
 def corner(y, sign):
@@ -78,6 +78,32 @@ def corner(y, sign):
 
 outer = [corner(26.8, 1), corner(26.8, -1), corner(37.9, -1), corner(37.9, 1)]
 inner = [(x, y, screen_z(y)) for x, y in SCREEN_APERTURE]
+
+normal = norm(cross(sub(outer[1],outer[0]), sub(outer[3],outer[0])))
+plates = [c for c,t in zip(cubes,tags) if c.tex and t.pass_ != "glass" and abs(dot(normal,c.basis[2])) >= 0.99]
+
+def opaque(c, point):
+    delta = sub(point,c.center)
+    if abs(dot(delta,c.basis[2])) > 0.6:
+        return False
+    u,v = [dot(delta,axis)/size + 0.5 for axis,size in zip(c.basis[:2],c.size)]
+    if not (-1e-8 <= u <= 1+1e-8 and -1e-8 <= v <= 1+1e-8):
+        return False
+    w,h,rgba = c.tex
+    i,j = min(int(u*w),w-1), min(int(v*h),h-1)
+    return rgba[4*(j*w+i)+3] == 255
+
+def mix(a,b,t):
+    return add(a,mul(sub(b,a),t))
+
+for i in range(4):
+    for step in range(401):
+        start = mix(outer[i-1],outer[i],step/400)
+        end = mix(inner[i-1],inner[i],step/400)
+        for row in range(1,40):
+            point = mix(start,end,row/40)
+            assert any(opaque(c,point) for c in plates), (i,point)
+
 def check(region, direction, sign=None):
     bar, = [c for c,t in zip(cubes,tags) if t.region == "body." + region
             and (sign is None or c.center[0] * sign < 0)]

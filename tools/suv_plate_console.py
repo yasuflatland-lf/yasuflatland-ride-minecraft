@@ -2,7 +2,7 @@ import suv_plate_dims as D
 from plate_marks import Face, Label, Line, Mark, Rect, Ring, painter
 from suv_plate_interior_kit import BLACK, EDGE, HIDE, PIPING, RED, RUBBER, SHADOW, STEEL, TRIM, Part
 
-ALLOCATION = 15
+ALLOCATION = 16
 ASSEMBLIES = {"interior_console": 1}
 WHITE = (250, 250, 244)
 STITCH = (242, 68, 44)
@@ -18,7 +18,7 @@ def top(kit, key, points, ink, *, res=10):
 def tunnel(kit, k):
     left, right = D.TUNNEL_EDGES
     profile = D.TUNNEL_PROFILE
-    k.shell("tunnel", left, right, profile, [None, None, None, BLACK, None], RUBBER)
+    k.shell("tunnel", left, right, profile, [BLACK, None, None, BLACK, None], RUBBER)
     marks = [
         Mark(Rect(-2.22, 3.1, 2.22, 13, 0.42), EDGE),
         Mark(Rect(-2.09, 3.2, 2.09, 12.87, 0.36), BLACK),

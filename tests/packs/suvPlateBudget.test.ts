@@ -8,13 +8,13 @@ const SOURCE_CUBES = {
   doors: 98,
   forms: 96,
   front: 171,
-  interior: 220,
+  interior: 221,
   lamps: 40,
   wheels: 405,
 };
 // The switched lens plates are exported to both fixed and lit geometry.
-const SHIPPED_CUBES = { measured: 1459, target: 1600 } as const;
-const DECODED_BYTES = { measured: 2_655_320, target: 4 * 1024 ** 2 } as const;
+const SHIPPED_CUBES = { measured: 1460, target: 1600 } as const;
+const DECODED_BYTES = { measured: 2_658_976, target: 4 * 1024 ** 2 } as const;
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
