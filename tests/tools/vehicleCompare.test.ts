@@ -24,6 +24,29 @@ it("lists registered kinds when the CLI rejects an unknown kind", () => {
   expect(result.stderr).toMatch(/^usage:.*\{(?:[^,{}]+,)*scooter(?:,|\})/m);
 });
 
+it("registers level and pitch-only SUV views at the shipped seat's eye position", async () => {
+  const { eye, views } = JSON.parse(
+    await python.run(`${setup}
+from pathlib import Path
+
+target = compare.TARGETS["suv"]
+path = Path(target.pack) / compare.preview.GEOMETRY
+geometry = json.loads(path.read_text())["minecraft:geometry"][0]
+print(json.dumps({"eye": compare.driver_eye(geometry), "views": compare.SUV_DRIVER_VIEWS}))
+`),
+  );
+  expect(Object.keys(views)).toEqual(["suv-driver.png", "suv-driver-down.png"]);
+  expect(views["suv-driver.png"]).toEqual([0, 0, -1]);
+  const [x, y, z] = views["suv-driver-down.png"];
+  expect(x).toBe(0);
+  expect(y).toBeLessThan(0);
+  expect(z).toBeLessThan(0);
+  expect(eye).toHaveLength(3);
+  for (const [index, coordinate] of [-7.3, 32.32, -2.4].entries()) {
+    expect(Math.abs(eye[index] - coordinate)).toBeLessThan(0.01);
+  }
+});
+
 it("registers the eleven camper comparison views", async () => {
   const names = JSON.parse(
     await python.run(`${setup}
@@ -94,15 +117,21 @@ with TemporaryDirectory() as directory:
   ]);
 });
 
-it("reports zero for passes missing from the previous compare target", async () => {
+it("shares the current seat's eye with the previous SUV target and preserves the counts report", async () => {
   const result = await python.run(`${setup}
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 target = compare.TARGETS["suv"]
-previous = target.previous._replace(render=lambda tree, out: [])
-target = target._replace(previous=previous, uses_previous=lambda tree: True, render=lambda tree, out: [])
+eyes = []
+
+def render(tree, out, *, eye):
+    eyes.append(eye)
+    return []
+
+previous = target.previous._replace(render=render)
+target = target._replace(previous=previous, uses_previous=lambda tree: True, render=render)
 
 def measure(tree, selected_target):
     counts = {name: compare.PassCounts(2, 3, (16, 32)) for name in selected_target.pass_names}
@@ -119,11 +148,21 @@ with (
 ):
     out = Path(directory) / "report"
     assert compare.main(["suv", "--out", str(out)]) == 0
+    assert len(eyes) == 2 and eyes[0] is eyes[1]
     print((out / "counts.md").read_text(), end="")
 `);
-  expect(result).toContain(
+  expect(result.trim().split("\n")).toEqual([
+    "| Item | Base | Current | Change |",
+    "| --- | --- | --- | --- |",
+    "| Total | 0 | 0 | 0 |",
+    "| Shipped cubes | 2 | 8 | 6 |",
+    "| UV-bound faces | 3 | 12 | 9 |",
+    "| suv | 2 cubes, 3 faces, 16 x 32 atlas | 2 cubes, 3 faces, 16 x 32 atlas | 0 |",
     "| suv_paint | 0 cubes, 0 faces, 0 x 0 atlas | 2 cubes, 3 faces, 16 x 32 atlas | 2 cubes, 3 faces, 16 x 32 atlas |",
-  );
+    "| suv_lit | 0 cubes, 0 faces, 0 x 0 atlas | 2 cubes, 3 faces, 16 x 32 atlas | 2 cubes, 3 faces, 16 x 32 atlas |",
+    "| suv_glass | 0 cubes, 0 faces, 0 x 0 atlas | 2 cubes, 3 faces, 16 x 32 atlas | 2 cubes, 3 faces, 16 x 32 atlas |",
+    "| Texture bytes | 0 | 0 | 0 |",
+  ]);
 });
 
 it("keeps exactly the selected camper cubes in order and preserves every bone", async () => {
