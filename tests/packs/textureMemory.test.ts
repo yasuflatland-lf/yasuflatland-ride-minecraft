@@ -16,6 +16,10 @@ const SCOOTER_TEXTURES = {
   ceilingBytes: 11 * 256 * 1024,
   targetBytes: 10 * MIB,
 };
+const CAMPER_TEXTURES = {
+  ceilingBytes: 19 * 256 * 1024,
+  targetBytes: 6 * MIB,
+};
 // Bedrock supplies these assets unless the pack overrides them.
 const VANILLA_TEXTURES = new Set([
   "textures/entity/steve",
@@ -109,6 +113,17 @@ describe("client entity texture memory (ADR 0252)", () => {
     expect(Math.ceil(bytes / step) * step).toBe(SCOOTER_TEXTURES.ceilingBytes);
     expect(SCOOTER_TEXTURES.ceilingBytes).toBeLessThanOrEqual(
       SCOOTER_TEXTURES.targetBytes,
+    );
+  });
+
+  it("ratchets decoded camper textures in 256 KiB steps", () => {
+    const bytes = collectTextures()
+      .filter(({ path }) => path.startsWith("textures/entity/yasu_ride/camper"))
+      .reduce((sum, file) => sum + file.bytes, 0);
+    const step = 256 * 1024;
+    expect(Math.ceil(bytes / step) * step).toBe(CAMPER_TEXTURES.ceilingBytes);
+    expect(CAMPER_TEXTURES.ceilingBytes).toBeLessThanOrEqual(
+      CAMPER_TEXTURES.targetBytes,
     );
   });
 

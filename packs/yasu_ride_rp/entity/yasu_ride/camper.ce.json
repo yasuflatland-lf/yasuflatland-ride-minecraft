@@ -17,6 +17,7 @@
       },
       "geometry": {
         "default": "geometry.yasu_ride.camper",
+        "lit": "geometry.yasu_ride.camper_lit",
         "drawer_items": "geometry.yasu_ride.camper.drawer_items"
       },
       "render_controllers": [

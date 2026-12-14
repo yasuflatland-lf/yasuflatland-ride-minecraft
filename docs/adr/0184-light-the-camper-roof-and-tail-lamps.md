@@ -12,14 +12,14 @@ The owner wants the camper's amber roof clearance lamps on the front roof lip (t
 
 ## Decision
 
-Give these lamps their own palette swatches in `tools/gen_camper.py`, with the same RGB as `amber` and `red`. Append them at the end of the palette so no existing swatch index moves and the unlit paint atlases look the same. Add the new swatches to the camper's `LIT_SLOTS` alongside `lens` and `dome`, and put their cubes in the existing `headlights` bone so the existing `.lit` render controller and `yasu_ride:headlights` switch cover them.
+Give these lamps their own palette swatches in `tools/camper_kit.py`, with the same RGB as `amber` and `red`. Append them at the end of the palette so no existing swatch index moves and the unlit paint atlases look the same. Add the new swatches to the camper's `LIT_SLOTS` alongside `lens` and `dome`, and put their cubes in the existing `headlights` bone so the existing `.lit` render controller and `yasu_ride:headlights` switch cover them.
 
-Everything else in 0147 applies unchanged: lit atlas alpha 0, MER emissive 255, the `.lit` render controller, and the switch. Pack changes require a Resource Pack version bump and a server restart (0015).
+The `.lit` and `.glow` controllers share `geometry.yasu_ride.camper_lit`. Copy the culled lamp and hover disc faces into this geometry while preserving the entire skeleton and visible bounds. Pack six 8 x 8 swatch cells into an 8 x 58 colour and MER pair. The five emissive swatches use alpha 0 and MER emissivity 255. The chrome ceiling rim stays opaque and non-emissive. Pack changes require a Resource Pack version bump and a server restart (0015).
 
 The side marker lamps, rear amber turn signals (0145), oval red side marker, and dashboard lamps stay unlit and keep sharing `amber` and `red`.
 
 ## Consequences
 
-Existing swatch indices and the unlit look do not change, but every camper atlas (paint, lit, and MER) and the geometry's `texture_width` grow by two texels, so all of them are regenerated. Tail lamps glow with the headlights, not with braking; there is no brake light. There is no new switch, property, script, light block, or light-reach change. Revisit this decision if a brake light or a separate marker switch is wanted.
+The base geometry keeps all 10,801 cubes and the original swatch indices. Each overlay uses the shared 149-cube, 888-face geometry. Culling against the base colour map alone removes four more buried headlight faces because `entity_emissive` uses alpha 0 for glow and still draws the covering surfaces opaque. Tail lamps glow with the headlights, not with braking; there is no brake light. There is no new switch, property, script, light block, or light-reach change. Revisit this decision if a brake light or a separate marker switch is wanted.
 
 Rendering is client side, so verification is manual: row L10 in [the manual checklist](../manual-test.md).

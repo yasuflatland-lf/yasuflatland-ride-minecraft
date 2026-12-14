@@ -4,9 +4,8 @@
     "door_glass"
   ],
   "textures": [
-    "textures/entity/yasu_ride/camper",
-    "textures/entity/yasu_ride/camper_lit"
+    "textures/entity/yasu_ride/camper"
   ],
-  "removedFaces": 14820,
+  "removedFaces": 14824,
   "removedCubes": 28
 }

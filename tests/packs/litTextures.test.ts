@@ -53,13 +53,34 @@ const scooterLit = (x: number, y: number) =>
 
 const headlights = "query.property('yasu_ride:headlights')";
 const ceiling = "query.property('yasu_ride:ceiling_lights')";
-const camperLitCells = [
-  "lens",
+// Six 8 x 8 cells in packing order, with two transparent rows between cells.
+const camperCells = [
+  "chrome",
   "dome",
+  "glow",
+  "lens",
   "marker_amber",
   "marker_red",
-  "glow",
-].map(swatchCell);
+];
+function camperAtlas() {
+  const base = readRgbaPng(`${RP}/textures/entity/yasu_ride/camper.png`);
+  const width = 8;
+  const height = 58;
+  const pixels = Buffer.alloc(width * height * 4);
+  for (const [index, name] of camperCells.entries()) {
+    const [u, v, cell] = swatchCell(name);
+    for (let y = 0; y < cell; y++) {
+      const start = ((v + y) * base.width + u) * 4;
+      base.pixels.copy(
+        pixels,
+        (index * 10 + y) * width * 4,
+        start,
+        start + cell * 4,
+      );
+    }
+  }
+  return { width, height, pixels };
+}
 
 // The slot indices below follow the generators' palette order.
 const kinds = [
@@ -81,10 +102,7 @@ const kinds = [
   {
     kind: "camper",
     slots: [] as number[],
-    regionRule: (x: number, y: number) =>
-      camperLitCells.some(
-        ([u, v, cell]) => x >= u && x < u + cell && y >= v && y < v + cell,
-      ),
+    regionRule: (_x: number, y: number) => y >= 10 && y % 10 < 8,
     bones: { headlights, ceiling_lights: ceiling },
     condition: `${headlights} || ${ceiling}`,
   },
@@ -153,7 +171,12 @@ describe.each(kinds)(
         }
         return;
       }
-      const base = kind === "scooter" ? scooterAtlas : texture(kind);
+      const base =
+        kind === "scooter"
+          ? scooterAtlas
+          : kind === "camper"
+            ? camperAtlas()
+            : texture(kind);
       for (const image of [lit, mer])
         expect([image.width, image.height]).toEqual([base.width, base.height]);
       const expectedColor = Buffer.from(base.pixels);
@@ -196,7 +219,8 @@ describe.each(kinds)(
       expect(client.render_controllers.at(-1)).toEqual({
         [`${id}.lit`]: condition,
       });
-      const litGeometry = kind === "scooter" || kind === "sportsboat";
+      const litGeometry =
+        kind === "scooter" || kind === "sportsboat" || kind === "camper";
       expect(controllers[`${id}.lit`]).toEqual({
         geometry: litGeometry ? "Geometry.lit" : "Geometry.default",
         materials: [{ "*": "Material.lamp_lit" }],
