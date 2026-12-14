@@ -836,7 +836,7 @@ def opaque_region(texture, uv, width, height):
 
 
 
-def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None, emissive_pass=False):
+def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cutout_alpha=None, opaque_bones=(), face_cache=None, flip_south_u=False, hidden_bones=(), frame_quads=None, defer_textures=False, texel_lit=False, flight: FlightPose | None = None, emissive_pass=False):
     """Return opaque faces as (quad, rgb, bloom group or None) and see-through faces as
     (quad, rgb, alpha). Bones named in lit glow in their color while the lamps are on."""
     desc = geo["description"]
@@ -920,7 +920,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                     patches = [(quad, face_color(texture, uv, desc["texture_width"], desc["texture_height"]))]
                 if framed is not None:
                     patches = list(patches)
-                    if patches and all(pixel[3] == 255 for _, pixel in patches):
+                    if patches and (bone["name"] in opaque_bones or all(pixel[3] == 255 for _, pixel in patches)):
                         # Perspective extrema of an opaque planar face occur at its corners.
                         framed.append(quad)
                     else:
@@ -942,7 +942,7 @@ def collect_faces(geo, texture, pose, lit=HEADLIGHTS_LIT, texture_mapping=False,
                         polygons.append((patch, color, "lamp"))
                         continue
                     rgb = (r * k * tint[0] + face_lift, g * k * tint[1] + face_lift, b * k * tint[2] + face_lift)
-                    if a < 255:
+                    if a < 255 and bone["name"] not in opaque_bones:
                         glass.append((patch, rgb, a / 255))
                     else:
                         polygons.append((patch, rgb, None))
@@ -1457,14 +1457,21 @@ def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
 def load_camper_scene(rp: Path) -> tuple[dict, object]:
     geo = json.loads((rp / CAMPER_GEOMETRY).read_text())["minecraft:geometry"][0]
     texture = read_png(rp / CAMPER_TEXTURE)
+    controllers = json.loads((rp / "render_controllers/yasu_ride/camper.rc.json").read_text())
+    materials = controllers["render_controllers"]["controller.render.yasu_ride.camper"]["materials"]
+    geo["materials"] = {bone: material for entry in materials for bone, material in entry.items()}
     # Camper previews use the ground pose, where the render controller hides hover glows.
     geo = {**geo, "bones": [b for b in geo["bones"] if not b["name"].startswith("glow_")]}
     return geo, texture
 
 
 def render_camper_poses(geo: dict, texture, poses: Mapping[str, dict]) -> dict[str, RasterJob]:
-    # Other atlases intentionally use center sampling in their established previews.
-    return render_poses(geo, texture, poses, texture_mapping=True, cache_faces=True, defer_textures=True)
+    materials = geo["materials"]
+    cutouts = {name for name, material in materials.items() if material == "Material.cutout"}
+    opaque = {b["name"] for b in geo["bones"]
+              if materials.get(b["name"], materials["*"]) == "Material.default"}
+    return render_poses(geo, texture, poses, texture_mapping=True, cache_faces=True,
+                        defer_textures=True, cutout_bones=cutouts, opaque_bones=opaque)
 
 
 def render_camper(rp: Path, icon_path: Path | None) -> SceneResult:
@@ -1619,13 +1626,24 @@ def render_bulldozer(rp: Path, icon_path: Path | None) -> SceneResult:
     return SceneResult(images, None)
 
 
-def render_poses(geo, texture, poses, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cache_faces=False, defer_textures=False, texel_lit=False):
+def render_poses(geo, texture, poses, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cache_faces=False, defer_textures=False, texel_lit=False,
+                 cutout_bones=(), opaque_bones=()):
     face_cache = {} if cache_faces else None
     bounds = {name: [] for name in poses} if cache_faces else None
-    scenes = {name: collect_faces(geo, texture, pose, lit, texture_mapping, face_cache=face_cache,
-                                  frame_quads=bounds[name] if bounds is not None else None,
-                                  defer_textures=defer_textures, texel_lit=texel_lit)
-              for name, pose in poses.items()}
+    scenes = {}
+    other_bones = {b["name"] for b in geo["bones"]} - set(cutout_bones)
+    for name, pose in poses.items():
+        frame = bounds[name] if bounds is not None else None
+        polygons, glass = collect_faces(
+            geo, texture, pose, lit, texture_mapping, face_cache=face_cache, frame_quads=frame,
+            defer_textures=defer_textures, texel_lit=texel_lit, hidden_bones=cutout_bones,
+            opaque_bones=opaque_bones)
+        if cutout_bones:
+            plates, _ = collect_faces(geo, texture, pose, lit, texture_mapping, cutout_alpha=1,
+                                      hidden_bones=other_bones, face_cache=face_cache, frame_quads=frame,
+                                      flip_south_u=True)
+            polygons.extend(plates)
+        scenes[name] = polygons, glass
     frame_faces = bounds if bounds is not None else {name: [q for q, _, _ in scene[0]] for name, scene in scenes.items()}
     for name, pose in poses.items():
         if "frame_box" in pose:

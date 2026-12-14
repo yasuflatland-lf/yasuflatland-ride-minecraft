@@ -29,6 +29,7 @@ describe("camper model assets (ADR 0067)", () => {
       [
         "root",
         "body",
+        "body_cutout",
         "bunk",
         "headlights",
         "ceiling_lights",
