@@ -214,12 +214,12 @@ The owner checked the whole car on an iPad and reported no problems.
 
 ## Measured values (SUV cockpit, 2026-12)
 
-| Measurement           | Before    | After     | Source                                                                                        |
-| --------------------- | --------- | --------- | --------------------------------------------------------------------------------------------- |
-| Interior source cubes | 189       | 220       | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
-| Shipped cubes         | 1,401     | 1,459     | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
-| UV-bound faces        | 3,150     | 3,331     | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
-| Decoded texture bytes | 1,637,808 | 2,655,320 | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
+| Measurement           | Before    | After     | Source                                                                                      |
+| --------------------- | --------- | --------- | ------------------------------------------------------------------------------------------- |
+| Interior source cubes | 189       | 220       | [Close-out #2825](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2825) |
+| Shipped cubes         | 1,401     | 1,459     | [Close-out #2825](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2825) |
+| UV-bound faces        | 3,150     | 3,331     | [Close-out #2825](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2825) |
+| Decoded texture bytes | 1,637,808 | 2,655,320 | [Close-out #2825](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2825) |
 
 The counts and the two driver views come from `python3 tools/vehicle_compare.py suv --base REF`
 against the baseline `21dcd3b00`.
