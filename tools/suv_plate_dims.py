@@ -79,19 +79,21 @@ HEADREST_PROFILE = ((-0.25, 29.25), (-0.12, 32.06), (0.32, 32.55),
                     (1.62, 32.55), (1.95, 32.1), (1.85, 29.25))
 # Dash and column behind the windscreen rake in views 02 and 15.
 DASH_PROFILE = ((-18, 19.6), (-18, 26.6), (-15.55, 26.6), (-15.55, 19.6))
-CLUSTER_PROFILE = ((-16.85, 26.6), (-16.1, 28.85), (-15.32, 28.85), (-15.32, 25.4))
+CLUSTER_FACE_Z = -14.85
 STEERING_CENTRE = (SEAT_PIVOTS["seat_0"][0], 25, -11.2)
-STEERING_COLUMN = ((STEERING_CENTRE[0], 23.6, -15.65), (*STEERING_CENTRE[:2], -11.35), 1.45, 1.4)
+STEERING_COLUMN = ((STEERING_CENTRE[0], 22.1, -15.65), (STEERING_CENTRE[0], 24.84, -11.55), 1.45, 1.2)
 STEERING_RADII = (3.45, 3.2)
 STEERING_SLOPE = 0.39
 STEERING_RIM = 0.63
-SPOKE_BOUNDS = ((-3.5, -3.4), (3.5, -3.4), (3.5, 1.3), (-3.5, 1.3))
+STEERING_SEGMENTS = 24
+STEERING_DEPTH = 0.52
+STEERING_HUB = 1.06
+SPOKE_BOUNDS = (-3.35, -3.3, 3.35, 1.1)
 TUNNEL_PROFILE = ((-16, 15), (-15, 19.2), (-8, 17.8), (2, 17.8), (2, 15))
 LID_PROFILE = ((-3, 17.8), (-2.6, 19.35), (1.8, 19.35), (2, 17.8))
 SHIFTER = ((0, 18, -9), (0, 21.4, -8.5), 0.55, 0.55)
 SHIFT_KNOB = ((-0.69, 21, -9.2), (0.69, 22.3, -7.8))
 DASH_EDGES = (-16.45, 16.45)
-CLUSTER_EDGES = (3.8, 10.8)
 TUNNEL_EDGES = (-2.35, 2.35)
 LID_EDGES = (-2.42, 2.42)
 # Inset from the door openings in view 04, following the rear arch cut.

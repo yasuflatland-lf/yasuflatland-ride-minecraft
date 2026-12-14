@@ -1,11 +1,11 @@
 import { checkComponent } from "./suvPlateComponent";
 
 checkComponent("cluster", {
-  count: 6,
+  count: 4,
   allocation: 14,
   assemblies: {
-    interior_cluster: 2,
+    interior_cluster: 0,
   },
-  cubes: "13dcd402aea0f575bc03adc0ab563a93d58bea4c0eb46de27b7e02f08d3cc2c2",
-  tags: "c92032d40a96e8f2116c265f6a11d64307aad963300cbcf6bb4af3af32728462",
+  cubes: "bc326830e1a21e61975d98181ac11cb4047b32a3bfc7693c821a0a2e2c8c85e0",
+  tags: "75518c34516a579c435edbfd77a5fba8e9b276f94eac6f6540325455f1dfa073",
 });
