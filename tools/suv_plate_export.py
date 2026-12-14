@@ -9,7 +9,7 @@ import plate_kit as kit
 import plate_passes as passes
 import suv_plate_palette as palette
 from plate_passes import Bone, Pass, Piece
-from suv_plate_dims import BANK_PIVOT, ARM_ROOTS, SUB_ARM_ROOTS, FORM_SPAN, HOVER_Y, DISC_Y
+from suv_plate_dims import BANK_PIVOT, ARM_ROOTS, SUB_ARM_ROOTS, FLIGHT_SPAN, HOVER_Y, DISC_Y
 from suv_plate_dims import DOOR_PIVOTS, EXHAUST_PIVOT, SEAT_PIVOTS, WHEEL_CENTRES
 from suv_plate_model import AREAS
 import area_budget
@@ -47,7 +47,7 @@ ORIGIN = (0, 0, 0)
 def _form_bones():
     for wheel, pivot in WHEEL_CENTRES.items():
         corner = wheel.removeprefix("wheel_")
-        x = FORM_SPAN if pivot[0] > 0 else -FORM_SPAN
+        x = FLIGHT_SPAN if pivot[0] > 0 else -FLIGHT_SPAN
         yield Bone(f"arm_{corner}", "root", ARM_ROOTS[f"arm_{corner}"])
         yield Bone(f"glow_{corner}", "root", (x, DISC_Y, pivot[2]), {f"hover_{corner}": (-x, HOVER_Y, pivot[2])})
         if corner.startswith("r"):

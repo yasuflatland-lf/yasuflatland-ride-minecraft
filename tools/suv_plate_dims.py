@@ -175,10 +175,11 @@ def hundredths(value):
     return js_round(value * 100) / 100
 
 
-# Camera 04 shell half-width, the largest wheel plate radius (including clear
-# corners) and the prototype's half-pixel clearance in the folded pose.
-FORM_SPAN = hundredths(21.04 + 10.85 + 0.51)
-FOLD_OUT = hundredths(FORM_SPAN - TRACK)
+# The shared baseline comes from camera 04's shell half-width, the largest wheel
+# plate radius (including clear corners) and the prototype's folded clearance.
+SUB_SPAN = hundredths(21.04 + 10.85 + 0.51)  # hub |x| of the turned rear wheels under water
+FLIGHT_SPAN = SUB_SPAN  # hub |x| of the folded wheels in flight
+FOLD_OUT = hundredths(FLIGHT_SPAN - TRACK)
 DISC_RADIUS = 5
 DISC_Y = 0
 HOVER_Y = -0.38
@@ -197,7 +198,7 @@ FOLD_DROP = hundredths(TYRE_R - FOLDED_Y)
 BUMPER_Z = 45.62
 SUB_Z = hundredths(BUMPER_Z + TYRE_HALF_WIDTH - 0.42 - OUTBOARD)
 SUB_AFT = hundredths(SUB_Z - AXLE)
-SUB_OUT = FOLD_OUT
+SUB_OUT = hundredths(SUB_SPAN - TRACK)
 PROP_OFFSET = hundredths(OUTBOARD + SPOKE_OFFSET + 0.31)
 PROP_RADIUS = 4.25
 BOSS_OFFSET = 0.22
