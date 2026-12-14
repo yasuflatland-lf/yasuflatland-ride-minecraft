@@ -84,6 +84,32 @@ it("preserves the shower envelope and keeps every rotated corner in its cell", (
   }
 });
 
+it("keeps every rotated tile and fixture corner inside the shower cell", () => {
+  const tolerance = 0.002;
+  // Only the room structure touches the floor, aisle or front partition.
+  const fixtures = shower.filter(
+    ({ box: [x, y, z] }) =>
+      y &&
+      y[0] > 16 + tolerance &&
+      x &&
+      x[1] < -8 - tolerance &&
+      z &&
+      z[0] > 40.5 + tolerance,
+  );
+  expect(fixtures.length).toBeGreaterThan(40);
+  for (const { cube, points } of fixtures) {
+    const label = JSON.stringify(cube.origin);
+    for (const [x, y, z] of points) {
+      expect(x, label).toBeGreaterThanOrEqual(-22.8 - tolerance);
+      expect(x, label).toBeLessThanOrEqual(-8.6 + tolerance);
+      expect(y, label).toBeGreaterThanOrEqual(16.3 - tolerance);
+      expect(y, label).toBeLessThanOrEqual(60.5 + tolerance);
+      expect(z, label).toBeGreaterThanOrEqual(41.1 - tolerance);
+      expect(z, label).toBeLessThanOrEqual(55.53 + tolerance);
+    }
+  }
+});
+
 it("centres the shower underside at the spray locator", () => {
   expect(bone("body").locators?.shower_head).toEqual([-20.5, 44.5, 53.75]);
   expect(
