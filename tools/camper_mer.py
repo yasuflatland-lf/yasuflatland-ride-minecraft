@@ -12,6 +12,11 @@ kit = load_tool("camper_kit")
 
 MER_BY_MATERIAL: dict[Material, tuple[int, int, int]] = {
     Material.METAL: (255, 0, 60),
+    Material.CHROME: (255, 0, 50),
+    Material.BRUSHED_STEEL: (255, 0, 75),
+    Material.SLAT: (255, 0, 80),
+    Material.SKIRT: (0, 0, 100),
+    Material.MATTE: (0, 0, 255),
     Material.LACQUER: (0, 0, 80),
     Material.GLASS_COAT: (0, 0, 65),
     Material.VINYL: (0, 0, 180),

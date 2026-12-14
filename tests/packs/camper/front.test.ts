@@ -2,10 +2,13 @@ import fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../../support/pythonWorker";
 import {
+  areaCubes,
   bone,
   type Cube,
+  cubeCenter,
   end,
   loadAtlas,
+  swatch,
   swatchName,
   swatchUv,
 } from "./helpers";
@@ -46,17 +49,22 @@ describe("camper front panels (ADR 0226)", () => {
   };
   const near = (a: number, b: number, tolerance = 0.01) =>
     Math.abs(a - b) <= tolerance;
-  const faceCubes = (bone("body").cubes ?? []).filter(
-    (cube) =>
-      near(cube.rotation?.[0] ?? 0, LEAN) &&
-      near(Math.abs(cube.rotation?.[1] ?? 0), YAW) &&
-      near(cube.rotation?.[2] ?? 0, 0),
-  );
+  const front = areaCubes("front");
+  const cubes = (name: string) =>
+    front.filter(({ owner }) => owner.name === name).map(({ cube }) => cube);
+  const faceCubes = front
+    .map(({ cube }) => cube)
+    .filter(
+      (cube) =>
+        near(cube.rotation?.[0] ?? 0, LEAN) &&
+        near(Math.abs(cube.rotation?.[1] ?? 0), YAW) &&
+        near(cube.rotation?.[2] ?? 0, 0),
+    );
   const sideOf = (cube: Cube) =>
     Math.sign((cube.origin[0] ?? 0) + (cube.size[0] ?? 0) / 2);
 
   it("leans both panels at one slope and folds them like the windshield, nose forward", () => {
-    expect(faceCubes.length).toBeGreaterThan(100);
+    expect(faceCubes).toHaveLength(4);
     fc.assert(
       fc.property(fc.constantFrom(...faceCubes), (cube) => {
         // Both rows of a panel turn the outer end back: the plan view is an obtuse isosceles triangle.
@@ -79,7 +87,6 @@ describe("camper front panels (ADR 0226)", () => {
       fc.property(fc.constantFrom(...faceCubes), (cube) => {
         for (const [x, y, z] of corners(cube)) {
           const depth = z - planeZ(x, y);
-          // The lamp bezels are the proudest cubes, 0.8 px in front of the plane.
           expect(depth).toBeGreaterThan(-0.85);
           expect(depth).toBeLessThan(1.1);
           expect(Math.abs(x)).toBeLessThan(24.2);
@@ -92,19 +99,127 @@ describe("camper front panels (ADR 0226)", () => {
     expect(Math.max(...ys)).toBeLessThan(34.3);
   });
 
+  it("keeps the source allocation, binary tiles and exact front_panels membership", async () => {
+    await python.run(`
+import sys
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+front = load_tool("camper_front")
+built = front.build()
+assert front.ALLOCATION == 400
+assert all(set(c["uv"]) == {"north"} for c in built.assemblies["front_panels"])
+bezels = [p.cube for p in front._pieces() if p.cube.group == "bezels"]
+assert len(bezels) == 4
+for side in (-1, 1):
+    for x, h, lens, outer, _ in front.PODS:
+        cx, cy, cz = front.panel_point(side, x, h, -.65)
+        disc, = [c for c in bezels if c.center[:2] == (cx, cy)]
+        assert cz - .15 < disc.center[2] < cz + .15
+        tile = disc.tex
+        for j in range(tile.h):
+            for i in range(tile.w):
+                dx = ((i + .5) / tile.w - .5) * disc.size[0]
+                dy = ((j + .5) / tile.h - .5) * disc.size[1]
+                if lens < (dx * dx + dy * dy) ** .5 < outer:
+                    pixel = 4 * (j * tile.w + i)
+                    assert min(tile.rgba[pixel:pixel + 4]) >= 190
+assert sum(map(len, built.values())) <= front.ALLOCATION
+assert front.ASSEMBLIES == {"front_panels": 4}
+assert {name: len(cubes) for name, cubes in built.assemblies.items()} == front.ASSEMBLIES
+compound = [c for cubes in built.values() for c in cubes if front.cube_tilt.axis_count(c) > 1]
+assert compound == built.assemblies["front_panels"]
+for piece in front._pieces():
+    tile = piece.cube.tex
+    if tile:
+        assert set(tile.rgba[3::4]) <= {0, 255}
+    if piece.assembly:
+        assert piece.cube.group == "panels"
+    if piece.material == front.Material.SLAT:
+        # Count separate light runs in the tile between the fold and divider.
+        def runs(low, high):
+            lit = [tile.rgba[4 * (j * tile.w + tile.w // 4)] > 130 for j in range(tile.h)
+                   if low <= 8 + (j + .5) * piece.cube.size[1] / tile.h < high]
+            return sum(value and not previous for previous, value in zip([False] + lit, lit))
+        assert (runs(8, 19), runs(19, 33)) == (12, 15)
+`);
+    expect(
+      front
+        .map(({ cube }) => cube)
+        .filter((c) => (c.rotation ?? []).filter(Boolean).length > 1),
+    ).toEqual(faceCubes);
+  });
+
+  it("preserves the body and mirror envelopes within a quarter pixel", () => {
+    for (const [name, expected] of Object.entries({
+      body: [-24.5, 24.5, 3, 64.1, -62.218, -47.5],
+      mirror: [-30.3, 30.3, 35.2, 49.8, -50.9, -49.2],
+    })) {
+      const points = cubes(name).flatMap(corners);
+      const bounds = [0, 1, 2].flatMap((axis) => {
+        const values = points.map((p) => p[axis] ?? 0);
+        return [Math.min(...values), Math.max(...values)];
+      });
+      for (const [i, value] of expected.entries())
+        expect(Math.abs((bounds[i] ?? NaN) - value), name).toBeLessThanOrEqual(
+          0.25,
+        );
+    }
+  });
+
+  it("keeps lamp boxes at their original centres and sizes in the switched and unlit groups", () => {
+    const lamps = bone("headlights").cubes ?? [];
+    for (const [name, count] of Object.entries({
+      lens: 32,
+      marker_amber: 9,
+      marker_red: 40,
+    }))
+      expect(lamps.filter((c) => swatch(c, name))).toHaveLength(count);
+    const check = (
+      slot: string,
+      at: number[],
+      size: number[],
+      count: number,
+    ) => {
+      const group = cubes(slot === "amber" ? "body" : "headlights").filter(
+        (c) => swatch(c, slot) && at.every((v, i) => near(cubeCenter(c, i), v)),
+      );
+      expect(group, slot).toHaveLength(count);
+      for (const c of group) expect(c.size).toEqual(size);
+    };
+    for (const sign of [-1, 1]) {
+      check("lens", [sign * 17.716, 12.848, -56.774], [4.2, 0.414, 0.3], 16);
+      check("amber", [sign * 13.854, 12.453, -57.257], [2.2, 0.217, 0.3], 16);
+      check("amber", [sign * 24.125, 61.1, -50.5], [0.25, 1.4, 2.6], 1);
+    }
+    for (const x of [-21.5, -6, 0, 6, 21.5]) {
+      check("marker_amber", [x, 64.3, -52.5], [x === 0 ? 2.4 : 1.4, 0.8, 1], 1);
+      if (x !== 0) check("marker_amber", [x, 64.85, -52.5], [0.8, 0.3, 0.6], 1);
+    }
+  });
+
   it("drops the sill from the windshield base to the panels' top edge", () => {
-    const strips = (bone("body").cubes ?? []).filter(
-      (cube) =>
-        (cube.rotation?.[0] ?? 0) > 15 &&
-        cube.size[0] === 0.5 &&
-        cube.size[1] === 0.25,
-    );
-    expect(strips).toHaveLength(96);
-    for (const cube of strips) {
-      const ys = corners(cube).map(([, y]) => y);
-      expect(Math.min(...ys)).toBeLessThan(34.1);
-      expect(Math.max(...ys)).toBeGreaterThan(35.6);
-      expect(Math.max(...ys)).toBeLessThan(36);
+    const points = cubes("body")
+      .filter(
+        (c) =>
+          Math.abs(c.rotation?.[0] ?? 0) > 15 &&
+          cubeCenter(c, 1) > 34 &&
+          cubeCenter(c, 1) < 36,
+      )
+      .flatMap(corners);
+    for (const x of [-23, 0, 23]) {
+      const local = points.filter(([px]) => Math.abs(px - x) < 1.1);
+      expect(
+        local.some(
+          ([, y, z]) =>
+            near(y, 34, 0.4) && near(z, -61.773 + Math.abs(x) * YAW_TAN, 0.6),
+        ),
+      ).toBe(true);
+      expect(
+        local.some(
+          ([, y, z]) =>
+            near(y, 35.9, 0.3) && near(z, -56.873 + Math.abs(x) * YAW_TAN, 0.6),
+        ),
+      ).toBe(true);
     }
   });
 
@@ -114,6 +229,14 @@ describe("camper front panels (ADR 0226)", () => {
     );
     expect(panes).toHaveLength(2);
     for (const cube of panes ?? []) {
+      expect(cube.size).toEqual([22.519, 13.5, 0.2]);
+      expect(cube.origin).toEqual([
+        sideOf(cube) > 0
+          ? Number((0.7 / Math.cos(rad(YAW))).toFixed(3))
+          : -23.226,
+        36,
+        -56.673,
+      ]);
       expect(cube.rotation?.[0]).toBe(0);
       expect(cube.rotation?.[2]).toBe(0);
       const points = corners(cube);
@@ -127,30 +250,24 @@ describe("camper front panels (ADR 0226)", () => {
     }
   });
 
-  it("runs the cab-over's upper panel flat down to a V on the centre line", () => {
-    const body = bone("body").cubes ?? [];
-    const zAt = (cube: Cube) =>
-      Math.min(...corners(cube).map(([, , z]) => z ?? 0));
-    const skin = body.filter(
-      (cube) =>
-        cube.size[1] === 0.25 &&
-        (cube.origin[1] ?? 0) >= 49.5 &&
-        (cube.origin[1] ?? 0) < 64 &&
-        (cube.origin[2] ?? 0) < -50 &&
-        !cube.rotation?.[0],
+  it("follows the cab-over profile from the roof to the curved cream band", () => {
+    const upper = [...cubes("body_cutout"), ...cubes("body")].filter(
+      (c) => near(c.rotation?.[0] ?? 0, -36.87) && c.size[0] === 48,
     );
-    const point = skin.reduce((a, b) => (zAt(a) < zAt(b) ? a : b));
-    expect(point.origin[1]).toBeGreaterThanOrEqual(51.5);
-    expect(point.origin[1]).toBeLessThan(52.5);
-    expect(zAt(point)).toBeCloseTo(-62, 0);
-    const upper = skin.filter(
-      (cube) => cube.size[0] === 48 && (cube.origin[1] ?? 0) >= 56,
-    );
-    expect(upper.length).toBeGreaterThan(20);
-    for (const cube of upper) {
-      const y = (cube.origin[1] ?? 0) + 0.125;
-      expect(cube.origin[2]).toBeCloseTo(-53 - 0.75 * (64 - y), 2);
-    }
+    expect(upper).toHaveLength(2);
+    const points = upper.flatMap(corners);
+    for (const [, y, z] of points)
+      expect(Math.abs(z - (-53 - 0.75 * (64 - y)))).toBeLessThan(0.1);
+    expect(Math.min(...points.map(([, y]) => y))).toBeCloseTo(52, 1);
+    expect(Math.max(...points.map(([, y]) => y))).toBeCloseTo(64, 1);
+    expect(
+      cubes("body")
+        .flatMap(corners)
+        .some(
+          ([x, y, z]) =>
+            Math.abs(x) < 0.4 && near(y, 52, 0.2) && near(z, -62, 0.2),
+        ),
+    ).toBe(true);
   });
 
   it("replaces the plain square behind the door with the water fill, placard, and lamp", () => {
@@ -297,7 +414,16 @@ describe("camper front panels (ADR 0226)", () => {
     const mirror = bone("mirror");
     expect(mirror.parent).toBe("body");
     expect(mirror.cubes).toHaveLength(2 * 6);
-    expect(regions.some(([name]) => name === "mirror_chrome")).toBe(true);
+    const chrome = regions.find(([name]) => name === "mirror_chrome");
+    if (!chrome) throw new Error("Missing mirror chrome");
+    const [, u, v, w, h] = chrome;
+    for (const cube of cubes("mirror"))
+      for (const face of Object.values(cube.uv)) {
+        expect(face.uv[0]).toBeGreaterThanOrEqual(u);
+        expect(face.uv[1]).toBeGreaterThanOrEqual(v);
+        expect(face.uv[0] + face.uv_size[0]).toBeLessThanOrEqual(u + w);
+        expect(face.uv[1] + face.uv_size[1]).toBeLessThanOrEqual(v + h);
+      }
   });
 
   it("paints the wall below the entry door like the skirt beside it", () => {
@@ -322,19 +448,16 @@ describe("camper front panels (ADR 0226)", () => {
   });
 
   it("starts every grille row exactly on the nose so the panels leave no gap", () => {
-    const rows = faceCubes.filter(
-      (cube) =>
-        swatchName(cube.uv.north) === "slat" &&
-        Math.abs(
-          (cube.origin[0] ?? 0) +
-            (sideOf(cube) > 0 ? 0 : (cube.size[0] ?? 0)) -
-            (cube.pivot?.[0] ?? 0),
-        ) < 1e-6,
-    );
-    expect(rows.length).toBeGreaterThan(20);
-    for (const cube of rows) {
-      const inner = Math.min(...corners(cube).map(([x]) => Math.abs(x ?? 0)));
-      expect(inner).toBeLessThan(0.05);
+    for (const cube of faceCubes) {
+      const points = corners(cube);
+      for (const y of [8, 34]) {
+        const edge = points.filter(([, py]) => near(py, y, 0.25));
+        const xs = edge.map(([x]) => x * sideOf(cube));
+        expect(Math.min(...xs)).toBeLessThanOrEqual(0);
+        expect(Math.max(...xs)).toBeGreaterThan(23.4);
+        const nose = edge.find(([x]) => Math.abs(x) < 1);
+        expect(nose?.[2]).toBeCloseTo(-54.5 - 0.15 * (y - 8) - 24 * YAW_TAN, 0);
+      }
     }
   });
 

@@ -44,7 +44,7 @@ const areas = {
   curtains: { max: 446, zone: interior },
   door: { max: 361, zone: { ...exterior, width: width + 6 } }, // Fold-out entry step.
   front: {
-    max: 1565,
+    max: 297,
     zone: {
       ...exterior,
       width: width + 6.3,
