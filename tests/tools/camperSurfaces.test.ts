@@ -15,6 +15,7 @@ sys.path.insert(0, 'tools')
 from tool_loader import load_tool
 k = load_tool('camper_kit')
 s = load_tool('camper_surfaces')
+shared = k.REGISTRY.regions()
 a = s.build_surfaces(k.REGISTRY)
 ${setup}
 print(json.dumps(${expression}))
@@ -54,7 +55,7 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
   it("registers opaque materials at their native texture resolution", () => {
     expect(
       inspect(
-        "[[r.name,r.width,r.height,r.material.value,all(r.pixel(x,y)[3] == 255 for y in range(r.height) for x in range(r.width))] for r in k.REGISTRY.regions() if r.name != 'base']",
+        "[[r.name,r.width,r.height,r.material.value,all(r.pixel(x,y)[3] == 255 for y in range(r.height) for x in range(r.width))] for r in shared if r.name != 'base']",
       ),
     ).toEqual([
       ["olive looped tweed", 192, 256, "fabric", true],
@@ -77,12 +78,6 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
       ["door marble", 101, 41, "stone", true],
       ["door kick", 101, 44, "metal", true],
       ["door cloth", 16, 104, "fabric", true],
-      ["cab SPEED", 128, 128, "glass_coat", true],
-      ["cab QUAD", 128, 128, "glass_coat", true],
-      ["cab PAD", 184, 48, "vinyl", true],
-      ["cab RADIO", 144, 40, "metal", true],
-      ["cab SMALL", 128, 60, "glass_coat", true],
-      ["cab DARK19", 1, 1, "dark_lacquer", true],
     ]);
   });
   it("paints native materials independently of sampling order", () => {

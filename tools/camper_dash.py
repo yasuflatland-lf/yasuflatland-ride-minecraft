@@ -1,24 +1,14 @@
 """Build the sill-height cab dashboard and its registered instrument textures."""
 
 import math
-import json
-from copy import deepcopy
 import random
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from plate_kit import Tex
 from tool_loader import load_tool
-
-region_atlas = load_tool("region_atlas")
-camper_frames = load_tool("camper_frames")
-
-if TYPE_CHECKING:
-    from camper_kit import AreaCubes
-    from region_atlas import RegionRegistry, RegionRef
 
 Pixel = tuple[int, int, int, int]
 Image = list[list[Pixel]]
-Cube = dict
-PAL: dict[str, Pixel] = {}
+PAL = load_tool("camper_kit").PALETTE
 DIAL_TEXELS = 128
 PAD_SIZE = (184, 48)
 RADIO_SIZE = (144, 40)
@@ -50,16 +40,6 @@ def patch(w: int, h: int, color: str | Pixel) -> Image:
 def snap(value: float, decimals: int = 6) -> float:
     # macOS and Linux libm differ by one ulp; discrete decisions must ignore those last bits.
     return round(value, decimals) + 0.0
-
-
-def grouping_value(value):
-    if isinstance(value, float):
-        return snap(value, 9)
-    if isinstance(value, (list, tuple)):
-        return [grouping_value(v) for v in value]
-    if isinstance(value, dict):
-        return {k: grouping_value(v) for k, v in value.items()}
-    return value
 
 
 def dot(im: Image, x: float, y: float, c: str | Pixel) -> None:
@@ -138,18 +118,13 @@ def dial(kind: str) -> Image:
         circle(im, cx, cy, 14, 'steel')
     return im
 
-def vinyl(color: str, w: int, h: int, ribs: bool) -> Image:
+def vinyl(color: str, w: int, h: int) -> Image:
     im = patch(w, h, color)
     base = PAL[color]
     rng = random.Random(VINYL_SEED)
     for y in range(h):
         for x in range(w):
             d = rng.choice((-3, 0, 0, 0, 3))
-            if ribs:
-                phase = x % 12
-                d += -15 if phase < 1 else 7 if phase < 3 else 0
-                if phase == 2 and y % 6 < 2:
-                    d += 18
             if y in (3, h - 4) and x % 6 < 3:
                 d += 15
             im[y][x] = tuple((max(0, min(255, c + d)) for c in base[:3])) + (255,)
@@ -178,28 +153,18 @@ def instrument_images() -> dict[str, Image]:
         line(small, x, 30, x - 13, 18, 'red', 2)
     text(small, 'OIL', 26, 40, 'ivory')
     text(small, 'TEMP', 88, 40, 'ivory')
-    return {'SPEED': dial('speed'), 'QUAD': dial('quad'), 'PAD': vinyl('dash_pad', *PAD_SIZE, False), 'RADIO': radio, 'SMALL': small, 'DARK19': [[DARK_LACQUER_PIXEL]]}
-
-
-def register_regions(registry: 'RegionRegistry', palette: dict[str, Pixel] | None=None) -> dict[str, 'RegionRef']:
-    global PAL
-    PAL = palette if palette is not None else load_tool('camper_kit').PALETTE
-    regions = load_tool('camper_regions')
-    materials = (regions.Material.GLASS_COAT, regions.Material.GLASS_COAT, regions.Material.VINYL, regions.Material.METAL, regions.Material.GLASS_COAT, regions.Material.DARK_LACQUER)
-    return {name: registry.register(region_atlas.Region('cab ' + name, len(image[0]), len(image), material, lambda x, y, image=image: image[y][x])) for (name, image), material in zip(instrument_images().items(), materials)}
+    return {'SPEED': dial('speed'), 'QUAD': dial('quad'), 'PAD': vinyl('dash_pad', *PAD_SIZE), 'RADIO': radio, 'SMALL': small}
 
 
 # The traced profile is measured from the owner's approved cab study (ADR 0106).
 SILL_Y = 35.0
 DASH_SHIFT = 6.0
-DASH_HALF_WIDTH = 23.2
-MASS_STRIPS = 96
-SHELF_STRIPS = 192
+DASH_HALF_WIDTH = 23.0
 TRACE_SCALE = 28
 TRACE_REFERENCE = (360, 300)
 TRACE_Z = -50.7
-TRACE_POINTS = ((195, 301), (352, 401), (347, 417), (219, 640))
-TOP, TRACE_END, TRACE_EDGE, TRACE_CHIN = tuple(
+TRACE_POINTS = ((195, 301), (352, 401), (219, 640))
+TOP, TRACE_END, TRACE_CHIN = tuple(
     (TRACE_Z + (x - TRACE_REFERENCE[0]) / TRACE_SCALE,
      SILL_Y - (y - TRACE_REFERENCE[1]) / TRACE_SCALE) for x, y in TRACE_POINTS)
 TOP = (TOP[0], SILL_Y)
@@ -214,35 +179,8 @@ WINDSHIELD_Z = -53.5
 CAB_HALF_WIDTH = 24.0
 FRONT_WALL_Z = -61.738
 FRONT_WALL_Y = 34.05
-HOOD_SLOPE_ANGLE = 20.684
-HOOD_LIMIT_Y = 35.62
 WALL_BASE_Y = 15.7
-WALL_STRIPS = 48
-WALL_INSET = .2
-SHELF_FRONT_GAP = .02
-FACE_START_GAP = .1
-FACE_EDGE_GAP = .01
-END_X = (-23.25,22.65)
-END_PROFILE_X = 22.95
-END_WALL_OVERLAP = .3
-CLOSURE_X = -23.25
-CLOSURE_WIDTH = 46.5
-CLOSURE_RECESS = .09
-CLOSURE_DEPTH = .12
-SWITCH_ROW = ((-1,.55),(0,.55),(1,.55),(-1,-.5),(0,-.5),(1,-.5))
-GAUGES = ((-18.8,2.85,'QUAD'),(-12.7,3.05,'SPEED'))
-FASCIA_FITTINGS = (
-    (11.3,31.65,10.1,2.7,.08,'dark_dash',0),
-    (11.45,31.8,9.8,2.4,.08,'wood',.1),
-    (15.7,33.5,1.3,.3,.15,'chrome',.22),
-    (-14.59,30.17,.6,.6,.15,'chrome',.01),
-    (-14.34,30.32,.15,.4,.25,'steel',.18),
-    (-14.44,29.72,.35,.6,.1,'steel',.44),
-    (-1.1,33.55,2.5,.9,.1,'chrome',0))
 CORE_TOP_Y = 34.89999
-SHELF_THICKNESS = .1
-FACE_THICKNESS = .065
-END_THICKNESS = .6
 LOWER_ANGLE = 35.0
 CONTROL_SHIFT = -3.0
 CLUSTER_REFERENCE_X = -4.523374167805887
@@ -284,230 +222,150 @@ def front_wall(x: float, y: float) -> float:
     return FRONT_WALL_Z + abs(x) * math.tan(math.radians(FRONT_YAW)) + FRONT_SLOPE * (FRONT_WALL_Y - y)
 
 
-def clip_hood(poly: list[tuple[float, float]], x: float) -> list[tuple[float, float]]:
-    v = windshield_v(x)
-    slope = math.tan(math.radians(HOOD_SLOPE_ANGLE))
-    front = FRONT_WALL_Z + abs(x) * math.tan(math.radians(FRONT_YAW))
-    for distance in (lambda p: p[1] - HOOD_LIMIT_Y - (p[0] - v) * slope,
-                     lambda p: front + FRONT_SLOPE * (FRONT_WALL_Y - p[1]) + .1 - p[0]):
-        out = []
-        for a, b in zip(poly, poly[1:] + poly[:1]):
-            da, db = distance(a), distance(b)
-            if (da <= 0) != (db <= 0):
-                t = da / (da - db)
-                out.append(tuple(a[j] + t * (b[j] - a[j]) for j in range(2)))
-            if db <= 0:
-                out.append(b)
-        poly = out
-    return poly
+X = (1, 0, 0)
+HALF = 23.25
+TOP_Z = DASH_GEOMETRY.face_origin[2]
+ENTRY_X, _, END_Z = DASH_GEOMETRY.column_entry
+BOTTOM_Z = DASH_GEOMETRY.chin_line[0][0]
+BUTTON_X = -(CLUSTER_X + CONTROL_SHIFT)
 
 
-def intersections(poly: list[tuple[float, float]], y: float) -> tuple[float, float]:
-    zs = [a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1])
-          for a, b in zip(poly, poly[1:] + poly[:1])
-          if min(a[1], b[1]) - 1e-8 <= y <= max(a[1], b[1]) + 1e-8 and abs(a[1] - b[1]) > 1e-8]
-    return min(zs), max(zs)
+def fascia_point(x, distance, lift=0):
+    _, ny, nz = DASH_GEOMETRY.face_normal
+    return (x, SILL_Y - distance * nz + lift * ny, TOP_Z + distance * ny + lift * nz)
 
 
-class DashBuilder:
-    def __init__(self, registry: "RegionRegistry") -> None:
-        self.registry = registry
-        self.kit = load_tool("camper_kit")
-        self.refs = {r.name: region_atlas.RegionRef(registry, r) for r in registry.regions()}
+def fascia(k, images):
+    pad = images['PAD']
 
-    def swatch(self, name: str) -> dict:
-        x, y, w, h = self.kit.ATLAS.grid.sample_rect(self.kit.SLOTS.index(name))
-        return {'uv': list(self.refs['base'].uv(x, y)), 'uv_size': [w, h]}
+    def paint(p):
+        x, _, z = p
+        d = (z - TOP_Z + .035 * DASH_GEOMETRY.face_normal[2]) / DASH_GEOMETRY.face_normal[1]
+        if abs(x - BUTTON_X) < 1.5 and d < 3:
+            dx = abs(x - BUTTON_X - round(x - BUTTON_X))
+            dy = min(abs(d - 1.4), abs(d - 2.45))
+            if max(dx, dy) < .26:
+                return PAL['black' if max(dx, dy) < .17 else 'chrome']
+        if abs(x + .15) < 1.25 and .55 < d < 1.45:
+            return PAL['dark_dash' if abs(x + .15) < 1.07 and int(d * 12) % 2 else 'chrome']
+        if abs(x - ENTRY_X) < .32 and d > 4.25:
+            return PAL['steel' if abs(x - ENTRY_X) < .12 else 'chrome']
+        return pad[int(d / FACE_LENGTH * len(pad))][int((HALF - x) / (2 * HALF) * len(pad[0]))]
 
-    def box(self, x: float, y: float, z: float, w: float, h: float, d: float, color: str) -> Cube:
-        return {'origin': [x, y, z], 'size': [w, h, d],
-                'uv': {f: self.swatch(color) for f in ('north', 'south', 'east', 'west', 'up', 'down')}}
-
-    def texture(self, cube: Cube, name: str, face: str = 'south') -> Cube:
-        ref = self.refs['cab ' + name]
-        w, h = ref.region.width, ref.region.height
-        cube['uv'][face] = {'uv': list(ref.uv(w if face == 'south' else 0, 0)),
-                            'uv_size': [-w if face == 'south' else w, h]}
-        return cube
-
-    def green(self, cube: Cube) -> Cube:
-        for f in cube['uv']:
-            self.texture(cube, 'PAD', f)
-        return cube
-
-    def mass(self, poly: list[tuple[float, float]], x: float, width: float,
-             color: str, core_gap: bool = False) -> list[Cube]:
-        cubes = []
-        ys = sorted(set(round(v[1], 9) for v in poly))
-        for ya, yb in zip(ys, ys[1:]):
-            if yb - ya < 1e-6:
-                continue
-            za, ra = intersections(poly, ya + 1e-8)
-            zb, rb = intersections(poly, yb - 1e-8)
-            front, rear = max(za, zb), min(ra, rb)
-            if not core_gap and abs(yb - SILL_Y) < 1e-6:
-                # The side-wall overlap closes the clipped cap's top-front corner.
-                front = min(za, zb)
-            if rear > front:
-                height = yb - ya + (.00001 if core_gap else .002)
-                cubes.append(self.box(x, ya, front, width, height,
-                                      rear - front + (.00001 if core_gap else .015), color))
-            for z0, z1, side in ((ra, rb, 1), (za, zb, -1)):
-                dy, dz = yb - ya, z1 - z0
-                if abs(dz) < 1e-6:
-                    continue
-                length = math.hypot(dy, dz)
-                thick = max(.1, abs(dz) * dy / length + .03)
-                c = self.box(x, ya, z0 - thick if side == 1 else z0, width, length, thick, color)
-                c['pivot'], c['rotation'] = [0, ya, z0], [math.degrees(math.atan2(-dz, dy)), 0, 0]
-                cubes.append(c)
-        return cubes
-
-    def panel(self, cube: Cube) -> Cube:
-        cube['pivot'] = list(DASH_GEOMETRY.face_origin)
-        cube['rotation'] = [FACE_ANGLE, 0, 0]
-        return cube
-
-    def fittings(self) -> list[Cube]:
-        out = []
-        z = TOP[0] + DASH_SHIFT + .02
-        def add(x: float, y: float, w: float, h: float, d: float, color: str,
-                dz: float = 0, region: str | None = None) -> None:
-            c = self.panel(self.box(x, y, z + dz, w, h, d, color))
-            if region:
-                self.texture(c, region)
-            out.append(c)
-        for x, size, region in GAUGES:
-            add(x-size/2, 33.05-size/2, size, size, .1, 'dash_pad', region=region)
-        for dx, dy in SWITCH_ROW:
-            x, y = CLUSTER_X + CONTROL_SHIFT + dx, 33.05 + dy
-            add(x-.25,y-.25,.5,.5,.13,'chrome')
-            add(x-.16,y-.16,.32,.32,.25,'black',.13)
-        add(2,32.225,7.6,1.65,.25,'chrome',region='RADIO')
-        for args in FASCIA_FITTINGS:
-            add(*args)
-        for i in range(4):
-            add(-.92,33.65+i*.17,2.14,.09,.1,'dark_dash',.13)
-        lower_x = CLUSTER_X + CONTROL_SHIFT
-        lower = self.texture(self.box(lower_x-2.7, END_Y-2.18, END[0]+DASH_SHIFT+.12,
-                                     5.4,2.18,.12,'chrome'), 'SMALL')
-        # The spike translates the panel toward the wheel while retaining its mounting pivot.
-        lower['pivot'] = [lower_x - CONTROL_SHIFT, END_Y, END[0]+DASH_SHIFT+.12]
-        lower['rotation'] = [LOWER_ANGLE,0,0]
-        out.append(lower)
-        for x in (lower_x-2.35, lower_x+2.35):
-            out.append(self.box(x-.12, END_Y-.12, END[0]+DASH_SHIFT-.25,.24,.24,.55,'chrome'))
-        return out
+    k.group('fascia')
+    # Centre each asymmetric group on its own tile so the preview's reversed
+    # south U and the game agree on the positions of the controls.
+    edges = (-HALF, -1.4, 1.1, BUTTON_X - 1.5, BUTTON_X + 1.5, ENTRY_X - .3, ENTRY_X + .3, HALF)
+    for left, right in zip(edges, edges[1:]):
+        # Leave the shaft opening at the traced intersection.
+        length = FACE_LENGTH - (.3 if left < ENTRY_X < right else 0)
+        density = 16 if left < BUTTON_X < right or left < 0 < right else 3
+        k.strip([fascia_point(left, d, -.035) for d in (0, length)],
+                [fascia_point(right, d, -.035) for d in (0, length)],
+                paint, res=density, axis=X, thick=.06, margin=0)
 
 
-def tile_mass(cubes: list[Cube]) -> list[Cube]:
-    """Preserve the exact uniform-solid union while sweeping its shared boundaries."""
-    groups: dict[str, list[Cube]] = {}
-    rest = []
-    for c in cubes:
-        if c.get('rotation'):
-            rest.append(c)
-        else:
-            key = json.dumps(grouping_value([c['origin'][1],c['size'][1],c['uv']]),sort_keys=True)
-            groups.setdefault(key,[]).append(c)
-    out = []
-    for group in groups.values():
-        zs = sorted({round(c['origin'][2]+s*c['size'][2],9) for c in group for s in (0,1)})
-        for z0,z1 in zip(zs,zs[1:]):
-            mid = (z0+z1)/2
-            intervals = sorted((round(c['origin'][0],9),round(c['origin'][0]+c['size'][0],9))
-                               for c in group if c['origin'][2]-1e-9 < mid < c['origin'][2]+c['size'][2]+1e-9)
-            spans = []
-            for lo,hi in intervals:
-                if spans and lo <= spans[-1][1]+1e-9:
-                    spans[-1][1] = max(spans[-1][1],hi)
-                else:
-                    spans.append([lo,hi])
-            for lo,hi in spans:
-                c = deepcopy(group[0])
-                c['origin'][0],c['origin'][2] = lo,z0
-                c['size'][0],c['size'][2] = hi-lo,z1-z0
-                out.append(c)
-    # Adjacent strips with an identical swatch can join along their local x axis.
-    groups = {}
-    for c in out+rest:
-        key = json.dumps(grouping_value([{k:v for k,v in c.items() if k not in ('origin','size')},
-                                         c['origin'][1:]+c['size'][1:]]),sort_keys=True)
-        groups.setdefault(key,[]).append(c)
-    out = []
-    for group in groups.values():
-        previous = None
-        for c in sorted(group,key=lambda c:c['origin'][0]):
-            if previous is not None and abs(previous['origin'][0]+previous['size'][0]-c['origin'][0])<1e-8:
-                previous['size'][0] += c['size'][0]
-            else:
-                out.append(c)
-                previous = c
-    return out
+def instrument(k, name, image, x, d, width, height, lift):
+    k.group(name)
+    if name == 'SMALL':
+        angle = math.radians(LOWER_ANGLE)
+        def point(u, v):
+            return (x + u, END_Y - v * math.cos(angle), END_Z + .16 + v * math.sin(angle))
+    else:
+        def point(u, v):
+            return fascia_point(x + u, d + v, lift)
+    k.flat([point(u, v) for u, v in ((-width/2, height), (width/2, height),
+                                      (width/2, 0), (-width/2, 0))],
+           lambda p: PAL['chrome'], res=3, axis=X, margin=0, thick=.04)
+    # The original dial markings are one texel wide. Keep the native bitmap through
+    # the build-to-game x mirror and the plate exporter's bottom-up row conversion.
+    data = bytes(c for row in reversed(image) for pixel in reversed(row) for c in pixel)
+    k.cubes[-1] = k.cubes[-1]._replace(tex=Tex(len(image[0]), len(image), data))
 
 
-def build_dash(registry: "RegionRegistry") -> "AreaCubes":
-    b = DashBuilder(registry)
-    cubes = b.fittings()
-    mass = []
-    for i in range(MASS_STRIPS):
-        width = 2 * DASH_HALF_WIDTH / MASS_STRIPS
-        x = -DASH_HALF_WIDTH + i * width
-        center = x + width / 2
-        poly = [(front_wall(center,BOTTOM_Y)-.2,BOTTOM_Y),
-                (column_axis(BOTTOM_Y),BOTTOM_Y),END,TOP,(front_wall(center,SILL_Y)-.2,SILL_Y)]
-        for c in b.mass(clip_hood(poly,center),x,width,'dark_dash',True):
-            c['origin'][2] += DASH_SHIFT
-            if 'pivot' in c:
-                c['pivot'][2] += DASH_SHIFT
-            mass.append(c)
-        start = max(TOP[0],windshield_v(x),windshield_v(x+width)) + FACE_START_GAP
-        y = SILL_Y - (start-TOP[0]) * FACE_SLOPE
-        if y > END_Y + FACE_EDGE_GAP:
-            length = (y-END_Y) / math.cos(math.radians(FACE_ANGLE))
-            c = b.green(b.box(x,END_Y,END[0]+DASH_SHIFT,width,length,FACE_THICKNESS,'dash_pad'))
-            c['pivot'],c['rotation'] = [0,END_Y,END[0]+DASH_SHIFT],[FACE_ANGLE,0,0]
-            cubes.append(c)
-    for c in tile_mass(mass):
-        if not c.get('rotation') and abs(c['origin'][1]+c['size'][1]-SILL_Y)<.0001:
-            c['size'][1] = CORE_TOP_Y - c['origin'][1]
-        cubes.append(c)
-    for i in range(SHELF_STRIPS):
-        width = 2 * DASH_HALF_WIDTH / SHELF_STRIPS
-        x = -DASH_HALF_WIDTH + i * width
-        front = max(windshield_v(x),windshield_v(x+width)) + SHELF_FRONT_GAP
-        cubes.append(b.green(b.box(x,SILL_Y-SHELF_THICKNESS,front,width,SHELF_THICKNESS,
-                                   TOP[0]+DASH_SHIFT-front,'dash_pad')))
-    # Retain the front-wall return beneath the chin, as in build18.
-    for i in range(WALL_STRIPS):
-        width = 2 * DASH_HALF_WIDTH / WALL_STRIPS
-        x = -DASH_HALF_WIDTH + i * width
-        z = front_wall(x+width/2,WALL_BASE_Y)-WALL_INSET+DASH_SHIFT
-        c = b.box(x,WALL_BASE_Y,z,width,(BOTTOM_Y-WALL_BASE_Y)*math.sqrt(1+FRONT_SLOPE**2),1,'dark_dash')
-        c['pivot'],c['rotation'] = [0,WALL_BASE_Y,z],[math.degrees(math.atan(FRONT_SLOPE)),0,0]
-        cubes.append(c)
-    c = b.green(b.box(CLOSURE_X,END_Y,END[0]+DASH_SHIFT-CLOSURE_RECESS,CLOSURE_WIDTH,FACE_LENGTH - (CLOSURE_DEPTH-CLOSURE_RECESS) * math.tan(math.radians(FACE_ANGLE)),CLOSURE_DEPTH,'dash_pad'))
-    c['pivot'],c['rotation'] = [0,END_Y,END[0]+DASH_SHIFT],[FACE_ANGLE,0,0]
-    cubes.append(c)
-    for x in END_X:
-        poly = [(front_wall(END_PROFILE_X,BOTTOM_Y)+DASH_SHIFT-END_WALL_OVERLAP,BOTTOM_Y),
-                (column_axis(BOTTOM_Y)+DASH_SHIFT,BOTTOM_Y),
-                (END[0]+DASH_SHIFT,END_Y),(TOP[0]+DASH_SHIFT,SILL_Y),
-                (front_wall(END_PROFILE_X,SILL_Y)+DASH_SHIFT-END_WALL_OVERLAP,SILL_Y)]
-        cubes.extend(b.mass(poly,x,END_THICKNESS,'dash'))
-    # Thickness at a tilted cap must terminate below the horizontal sill datum.
-    for c in cubes:
-        if 'rotation' not in c:
-            c['size'][1] = min(c['size'][1],SILL_Y-c['origin'][1])
-            continue
-        angle = math.radians(c['rotation'][0])
-        co, si = math.cos(angle), math.sin(angle)
-        py, pz = c['pivot'][1:]
-        top = max(py + (y-py)*co + (z-pz)*si
-                  for y in (c['origin'][1],c['origin'][1]+c['size'][1])
-                  for z in (c['origin'][2],c['origin'][2]+c['size'][2]))
-        if top > SILL_Y:
-            c['size'][1] -= (top-SILL_Y)/co
-    # Area modules build +x right; the spike's traced coordinates are already game-facing.
-    camper_frames.from_game_trace(cubes)
-    return b.kit.AreaCubes({'body':cubes})
+def glove_box(k):
+    def paint(p):
+        x, _, z = p
+        d = (z - TOP_Z - .03 * DASH_GEOMETRY.face_normal[2]) / DASH_GEOMETRY.face_normal[1]
+        if abs(x + 16.35) < .65 and 1.2 < d < 1.5:
+            return PAL['chrome']
+        if min(x + 21.4, -11.3 - x, d - .65, 3.35 - d) < .15:
+            return PAL['dark_dash']
+        return PAL['wood']
+    k.group('glove box')
+    k.flat([fascia_point(x, d, .03) for x, d in
+            ((-21.4, 3.35), (-11.3, 3.35), (-11.3, .65), (-21.4, .65))],
+           paint, res=6, axis=X, margin=0, thick=.04)
+
+
+def shell(k):
+    # Zero density selects Kit.flat's minimum 2 x 2 tile for plain vinyl.
+    k.group('chin')
+    # Extend the chin into the underside of the face to close the outer bend.
+    path = [(y, column_axis(y) + DASH_SHIFT) for y in (BOTTOM_Y - .02, END_Y + .02)]
+    def row(x):
+        return [(x, y, z) for y, z in path]
+    for left, right in ((-HALF, ENTRY_X - .52), (ENTRY_X + .52, HALF)):
+        k.strip(row(left), row(right), lambda p: PAL['dark_dash'], axis=X,
+                thick=.08, margin=0, res=0)
+
+    k.group('underside')
+    k.flat([(-HALF, BOTTOM_Y, BOTTOM_Z + .03), (HALF, BOTTOM_Y, BOTTOM_Z + .03),
+            (0, BOTTOM_Y, front_wall(0, BOTTOM_Y) + DASH_SHIFT + .5)],
+           lambda p: PAL['dark_dash'], axis=X, margin=0, bleed=.12, thick=.06, res=3)
+
+
+def shelf_edges(box):
+    # The yawed edges give the V a straight silhouette independent of texel density.
+    tip = windshield_v(0)
+    length = HALF / math.cos(math.radians(FRONT_YAW))
+    for side in (-1, 1):
+        rim = box(side * .085, 34.88, tip, side * length, SILL_Y, tip + .6,
+                  "dash_pad", [0, -side * FRONT_YAW, 0], [0, SILL_Y, tip])
+        del rim["uv"]["south"]
+        yield rim
+    yield box(-DASH_HALF_WIDTH, 34.87, -53.035, DASH_HALF_WIDTH, SILL_Y, TOP_Z + .035, "dash_pad")
+
+
+def shelf(k):
+    k.group('windshield shelf')
+    # Bury the raster edge between the two faces of the windshield trim.
+    y = SILL_Y - .06
+    k.flat([(-HALF, y, TOP_Z), (-HALF, y, windshield_v(HALF) + .25),
+            (0, y, windshield_v(0) + .25), (HALF, y, windshield_v(HALF) + .25),
+            (HALF, y, TOP_Z)], lambda p: PAL['dash_pad'],
+           axis=X, thick=.06, margin=0, bleed=0, res=4)
+
+
+def end_edges(box):
+    # Cover the raster ends with straight rims along the fascia and chin.
+    for side in (-1, 1):
+        inner, outer = side * 22.88, side * (HALF + .04)
+        yield box(inner, SILL_Y - FACE_LENGTH, TOP_Z - .32, outer, SILL_Y, TOP_Z - .01,
+                  "dash", [FACE_ANGLE, 0, 0], [0, SILL_Y, TOP_Z])
+        length = math.hypot(END_Y - BOTTOM_Y, END_Z - BOTTOM_Z)
+        yield box(inner, END_Y - length, END_Z - .35, outer, END_Y, END_Z + .02,
+                  "dash", [-30, 0, 0], [0, END_Y, END_Z])
+
+
+def end_caps(k):
+    k.group('end cap')
+    for x in (-23.1, 23.1):
+        profile = [(BOTTOM_Y, front_wall(x, BOTTOM_Y) + DASH_SHIFT - .4),
+                   (BOTTOM_Y, BOTTOM_Z), (END_Y, END_Z), (SILL_Y, TOP_Z),
+                   (SILL_Y, windshield_v(x))]
+        k.flat([(x, y, z) for y, z in profile], lambda p: PAL['dash'],
+               axis=(0, 0, 1), margin=0, bleed=.04, res=4, thick=.3)
+
+
+def firewall(k):
+    k.group('firewall')
+    # Each half has both the windshield yaw and the firewall lean. The projected
+    # rectangle extends across the centre joint, hiding the inside of the V.
+    for left, right in ((-DASH_HALF_WIDTH, 0), (0, DASH_HALF_WIDTH)):
+        def point(x, y):
+            return (x, y, front_wall(x, y) + DASH_SHIFT + .7)
+        k.flat([point(left, WALL_BASE_Y), point(right, WALL_BASE_Y),
+                point(right, CORE_TOP_Y - .02), point(left, CORE_TOP_Y - .02)],
+               lambda p: PAL['dark_dash'], axis=(1, 0, math.copysign(math.tan(math.radians(FRONT_YAW)), right + left)),
+               thick=.08, margin=0, bleed=.43, res=0)

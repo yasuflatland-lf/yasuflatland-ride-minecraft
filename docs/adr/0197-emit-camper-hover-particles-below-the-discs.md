@@ -42,7 +42,7 @@ RGB (80, 170, 255), and paint-atlas alpha (40) unchanged. The lit atlas sets
 its alpha to 0 for legacy full-bright rendering, and the MER atlas gives it
 (0, 255, 255, 255), matching the lamps' maximum emissivity. All other MER
 texels in the lit MER stay (0, 0, 255, 255). The fixed-colour base atlas has a separate non-emissive interior texture set: every interior MER G channel is zero, so the base pass cannot replace the switched glow.
-Only `camper.png` and `camper_mer.png` keep the 570 x 1162 base layout.
+Only `camper.png` and `camper_mer.png` keep the 416 x 1586 base layout.
 The 8 x 58 pair `camper_lit.png` and `camper_lit_mer.png` packs each sampled
 8 x 8 swatch once as `lit_<swatch>`. Each face keeps its offset within the cell.
 

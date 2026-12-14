@@ -76,7 +76,7 @@ assert k.SWATCH_INSET == 2
 assert Path('tools/camper_mer.py').exists(), 'Interior MER builder is missing'
 c = load_tool('camper_mer')
 l = load_tool('lit_textures')
-expected = {'METAL': (255,0,60), 'LACQUER': (0,0,80), 'GLASS_COAT': (0,0,65), 'VINYL': (0,0,180), 'WOOD': (0,0,150), 'FABRIC': (0,0,245), 'CARPET': (0,0,250), 'TILE': (0,0,80), 'STONE': (0,0,85), 'DARK_LACQUER': (0,0,85)}
+expected = {'METAL': (255,0,60), 'LACQUER': (0,0,80), 'GLASS_COAT': (0,0,65), 'VINYL': (0,0,180), 'DARK_VINYL': (0,0,190), 'WOOD': (0,0,150), 'FABRIC': (0,0,245), 'CARPET': (0,0,250), 'TILE': (0,0,80), 'STONE': (0,0,85), 'DARK_LACQUER': (0,0,85)}
 regions = [load_tool('region_atlas').Region('base', k.ATLAS.width, k.ATLAS.height, r.Material.SWATCHES_MIXED, lambda x,y: (12,34,56,255))]
 origins = {'base': (${dx}, ${dy})}
 for i, name in enumerate(expected):

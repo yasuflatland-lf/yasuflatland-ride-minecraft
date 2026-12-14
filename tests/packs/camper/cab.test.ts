@@ -1,51 +1,75 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type Triple, turn } from "../../support/geometry";
-import { bone, extent, near, swatch } from "./helpers";
+import { type Triple, turn, turnedCorners } from "../../support/geometry";
+import { areaCubes, bone, extent, near, registry, swatch } from "./helpers";
 
 describe("camper model assets (ADR 0067)", () => {
-  it("keeps every shipped cab body cube below the sill after numeric serialization", () => {
-    const selection = (
-      JSON.parse(
-        readFileSync("tests/packs/fixtures/camper-areas.json", "utf8"),
-      ) as { cab: { body: [number, number] | [number, number][] } }
-    ).cab.body;
-    const ranges =
-      typeof selection[0] === "number"
-        ? [selection as [number, number]]
-        : (selection as [number, number][]);
-    const body = bone("body").cubes ?? [];
-    expect(ranges.length).toBeGreaterThan(0);
-    for (const [first, last] of ranges)
-      for (let index = first; index <= last; index++) {
-        const c = body[index];
-        if (!c) throw new Error("Missing cab cube");
-        const top = Math.max(
-          ...extent(c, 0).flatMap((x) =>
-            extent(c, 1).flatMap((y) =>
-              extent(c, 2).map(
-                (z) =>
-                  turn(
-                    [x, y, z],
-                    (c.pivot ?? [0, 0, 0]) as Triple,
-                    (c.rotation ?? [0, 0, 0]) as Triple,
-                  )[1] ?? 0,
-              ),
-            ),
-          ),
-        );
-        expect(top, JSON.stringify(c.origin)).toBeLessThanOrEqual(35 + 1e-8);
-      }
+  const cab = areaCubes("cab");
+  it("keeps the shipped body envelope and the windshield sill", () => {
+    const points = cab
+      .filter(({ owner }) => owner.name === "body")
+      .flatMap(({ owner, cube }) => turnedCorners(owner, cube));
+    const bounds = [0, 1, 2].flatMap((axis) => {
+      const values = points.map((p) => p[axis] ?? NaN);
+      return [Math.min(...values), Math.max(...values)];
+    });
+    for (const [i, v] of [-23.25, 23.25, 15.7, 35, -56.819, -41].entries())
+      expect(Math.abs((bounds[i] ?? NaN) - v)).toBeLessThanOrEqual(0.25);
+    const heights = cab.flatMap(({ owner, cube }) =>
+      turnedCorners(owner, cube).map((p) => p[1]),
+    );
+    expect(Math.max(...heights)).toBeCloseTo(35, 8);
+    expect(heights.some((y) => Math.abs(y - 34.89999) < 1e-8)).toBe(true);
   });
 
-  it("preserves the 34.89999 core datum in the shipped geometry", () => {
+  it("preserves every steering cube and signed region-relative face rectangle across repacks", () => {
+    const records = areaCubes("steering").map(({ owner, cube }) => {
+      const faces = Object.entries(cube.uv).map(
+        ([
+          side,
+          {
+            uv: [u, v],
+            uv_size: [w, h],
+          },
+        ]) => {
+          const region = registry.regions.find(
+            ([, x, y, width, height]) =>
+              x <= Math.min(u, u + w) &&
+              Math.max(u, u + w) <= x + width &&
+              y <= Math.min(v, v + h) &&
+              Math.max(v, v + h) <= y + height,
+          );
+          if (!region) throw new Error(`Unmapped steering face at ${u},${v}`);
+          const [name, x, y] = region;
+          return [side, name, u - x, v - y, w, h];
+        },
+      );
+      return { bone: owner.name, ...cube, uv: faces };
+    });
+    // Pinned from the 147 shipped steering cubes before the dashboard rebuild.
+    expect(records).toHaveLength(147);
     expect(
-      (bone("body").cubes ?? []).filter(
-        (c) =>
-          !c.rotation &&
-          Math.abs((c.origin[1] ?? 0) + (c.size[1] ?? 0) - 34.89999) < 1e-8,
-      ),
-    ).toHaveLength(28);
+      createHash("sha256").update(JSON.stringify(records)).digest("hex"),
+    ).toBe("85fb1e8dbc8d17b104a94e3c505d4587682051bdf30771b36a9749c56d239de9");
+  });
+
+  it("keeps both pedals at the driver's feet", () => {
+    const pedals = cab.map((e) => e.cube).filter((c) => swatch(c, "black"));
+    expect(pedals).toMatchObject([
+      {
+        origin: [-15, 17, -47.5],
+        size: [2.5, 2.5, 0.5],
+        rotation: [-25, 0, 0],
+        pivot: [0, 17, -47],
+      },
+      {
+        origin: [-10.5, 16.5, -47],
+        size: [2, 4.5, 0.4],
+        rotation: [-30, 0, 0],
+        pivot: [0, 16.5, -46.8],
+      },
+    ]);
   });
 
   it("removes the obsolete black ledge above the new dashboard shelf", () => {

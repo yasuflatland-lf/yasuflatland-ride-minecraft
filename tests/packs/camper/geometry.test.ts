@@ -58,7 +58,7 @@ const areas = {
   }, // Bumper ends and ladder rails.
   roof: { max: 51, zone: { ...exterior, width: width + 0.4, top: roof + 4 } }, // Edge trim and roof fixtures.
   running: { max: 283, zone: exterior, symmetric: true },
-  cab: { max: 1022, zone: exterior }, // The dash follows the windshield beyond the room cells.
+  cab: { max: 43, zone: exterior }, // The dash follows the windshield beyond the room cells.
   bed_bunk: { max: 7, zone: interior },
   steering: { max: 162, zone: interior },
   cab_seats: { max: 1103, zone: interior },

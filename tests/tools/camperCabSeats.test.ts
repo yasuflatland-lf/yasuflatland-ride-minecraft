@@ -14,6 +14,8 @@ from tool_loader import load_tool
 assert Path('tools/camper_cab_seats.py').exists(), 'rounded cab seat builder is missing'
 kit = load_tool('camper_kit')
 seats = load_tool('camper_cab_seats')
+# Both builders must use the complete shared layout, as in gen_camper.
+kit.prepare_layout()
 first = seats.build_cab_seats(kit.REGISTRY)
 assert isinstance(first, kit.AreaCubes)
 assert list(first) == ['seat_0', 'seat_1']

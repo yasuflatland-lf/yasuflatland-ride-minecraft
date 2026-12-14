@@ -58,6 +58,7 @@ export const end = (cube: Cube, axis: number) =>
 export const readPng = (path: string) => readRgbaPng(`${RP}/${path}.png`);
 
 export const registry: {
+  regions: [string, number, number, number, number][];
   base: [number, number];
   layoutSize: [number, number];
   atlasWidth: number;
@@ -83,6 +84,7 @@ kit = load_tool('camper_kit')
 layout = kit.LAYOUT
 grid = kit.ATLAS.grid
 print(json.dumps(dict(
+    regions=[(r.name, *layout.origin(r.name), r.width, r.height) for r in kit.REGISTRY.regions()],
     base=layout.origin('base'), layoutSize=layout.size, atlasWidth=kit.ATLAS.width,
     swatchRows=kit.ATLAS.swatch_rows, cell=kit.SWATCH_CELL, inset=kit.SWATCH_INSET,
     columns=kit.SWATCH_COLUMNS, faces={name: kit.ATLAS.face(name) for name in kit.SLOTS},

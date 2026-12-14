@@ -14,6 +14,7 @@ MER_BY_MATERIAL: dict[Material, tuple[int, int, int]] = {
     Material.METAL: (255, 0, 60),
     Material.LACQUER: (0, 0, 80),
     Material.GLASS_COAT: (0, 0, 65),
+    Material.DARK_VINYL: (0, 0, 190),
     Material.VINYL: (0, 0, 180),
     Material.WOOD: (0, 0, 150),
     Material.FABRIC: (0, 0, 245),
