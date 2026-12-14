@@ -90,7 +90,7 @@
 - Rule: Use seat order front right, front left, rear right, rear left. Convert the model locators to blocks with x left and z forward. The front seats have x -0.45625 and +0.45625 at z 0.15. Rear seats have x -0.4125 and +0.4125 at z -1.1125. All seats use y 0.8. Keep the seated head at least 0.5 px below the lining and the driver's eye above the instrument cluster. The assumed eye height is (0.8 - 0.4 + 1.62) times 16, or 32.32 px.
 - Agreement: Proposed
 - Basis: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md) sets the seat coordinates. [0215](../adr/0215-fit-the-suv-interior-to-the-rubicon-cabin.md) describes the seated player assumptions.
-- Implementation: `tools/suv_plate_dims.py`, `tools/suv_plate_interior.py`, `src/domain/vehicle/kinds/suv/profile.ts`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
+- Implementation: `tools/suv_plate_dims.py`, `tools/suv_plate_interior.py`, `tools/suv_plate_seats.py`, `tools/suv_plate_dash.py`, `tools/suv_plate_cluster.py`, `tools/suv_plate_center.py`, `tools/suv_plate_steering.py`, `src/domain/vehicle/kinds/suv/profile.ts`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
 - Verification: `tests/packs/entityContract.test.ts`, `tests/tools/suvPlateDimensions.test.ts` and `tests/tools/suvPlateInterior.test.ts` check the coordinates, head clearance and sightline.
 
 ## Open issues
