@@ -179,8 +179,10 @@ Use `python3 tools/vehicle_compare.py camper --base REF` with a base revision th
   mirrored integer ties select the reflected texel cell, while pack geometry and
   UV values remain the rendered inputs.
   `plate_kit.py` builds the plates in the source frame and `scooter_plates.py` attaches them
-  to scooter bones and atlas regions. `scooter_kit.py` mirrors x coordinates and rotations
-  into Bedrock coordinates without replacing cube objects.
+  to scooter bones and atlas regions using `tools/plate_regions.py`. Area builders collect
+  bone cubes and assembly members in `AreaCubes` from `tools/area_cubes.py`.
+  `scooter_kit.py` mirrors x coordinates and rotations into Bedrock coordinates without
+  replacing cube objects.
   Compound rotations require named assemblies under ADR 0167.
   The rear saddle joins lofted leather plates around the measured rider contact
   heights. The texture retains the leather colour and draws the lower seam.
@@ -190,8 +192,8 @@ Use `python3 tools/vehicle_compare.py camper --base REF` with a base revision th
   north, south, east or west face present.
   It also exchanges east and west, including on a cube that has only one of the two.
   The alpha-cut panel masks and the licence plate raster keep their authored orientation.
-  Plate-kit plates have only north and south faces. `tools/scooter_plates.py` reverses their local U
-  rectangles before the mirror so both final faces follow
+  Plate-kit plates have only north and south faces. The scooter adapter asks `tools/plate_regions.py`
+  to reverse their local U rectangles before the mirror so both final faces follow
   `plate_export.face_rects` and display each texel at its x-mirrored source position,
   as verified by `tests/tools/scooterPlates.test.ts`.
   Up and down faces are untouched. The scooter preview poses flip the side faces back because the
@@ -406,9 +408,9 @@ A transparent 16 by 16 item icon shows the scooter facing right.
 `tools/gen_camper.py` loads the following area builders through `tool_loader.load_tool`,
 then performs wheel-well cuts on the merged body and dinette seats, extracts lamps and
 glass, mirrors the model, and writes the existing assets. Each builder exposes `AREA`
-and `build() -> AreaCubes`, and loads only shared tools. `tools/camper_kit.py` owns
+and `build() -> AreaCubes` (with `AreaCubes` from `tools/area_cubes.py`), and loads only shared tools. `tools/camper_kit.py` owns
 shared dimensions, cube helpers, the palette, and base atlas allocations. It registers the
-soft area's fabric regions before packing. `AreaCubes.merge` concatenates cube lists in call order and preserves bone insertion
+soft area's fabric regions before packing. `AreaCubes.merge` concatenates cube lists and assembly member lists in call order and preserves bone insertion
 order; the orchestrator separately retains the existing bone draw order.
 
 | Build order | Module                           | Geometry area                                                    |
