@@ -19,15 +19,13 @@ photos of a square-fronted camper-van.
 
 Generate the front with `tools/gen_camper.py` without 45-degree corners. The
 windshield and grilles run edge to edge, and the black panel around the lights
-reaches the edge. The upper and lower grilles each consist of two thin panels
-meeting at a crease, at 175 degrees seen from the front. Each half is rolled
-2.5 degrees. The lower louvers are laid out from the upper frame's bottom edge
-downward, so no black gap shows under it. The outer trim keeps a 0.4 px inset
-(`EDGE_INSET`). A property test in `tests/packs/camper/front.test.ts` caps any dark run
-under the upper frame at 0.5 px (the model measures 0.45 px).
+reaches the edge. The upper and lower grilles share one textured plate per side.
+Each chrome frame uses a second plate. A round cutout behind each lens carries its bezel. The outer
+trim keeps a 0.4 px inset (`EDGE_INSET`). Follow 0226 for the forward crease,
+level slats and sill.
 
 Remove the corner glass from 0091's `glass` bone. The windshield, side windows,
-mirror, and rear window stay in that alpha-blended bone.
+and rear window stay in that alpha-blended bone. The plated mirrors use the opaque `mirror` bone (0234).
 
 The squaring changed only cubes whose origins were ahead of z = -47.5; every
 previous cube at or behind that boundary remained unchanged. The front tests
@@ -40,5 +38,5 @@ commit as described in the [camper spec](../specs/camper.md).
 Use Resource Pack version 0.1.225 so clients refresh the assets (0015).
 Regenerate the previews in `docs/images` and the pack icons with `pnpm model`.
 
-The panels are thin, so the crease is only visible head-on. The client look
+The grille and windshield share the same fold in plan view. The client look
 needs an owner check. Revisit the panels if the crease shimmers or z-fights.

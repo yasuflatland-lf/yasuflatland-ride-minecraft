@@ -13,8 +13,8 @@ The owner compared the camper with photos and asked for four changes. The left r
 ## Decision
 
 - Build the storage hatch on the right wall only.
-- Remove the aluminium roof lip across the front. The side rails and every amber lamp stay. The bolt region shrinks to the side rails' length.
-- Keep both mirrors, brackets, rods, housings, and straps in the `mirror` bone (parent `body`). The base render pass draws the existing housing shape with `Texture.default`. The 16 x 32 `mirror_chrome` tile in `camper_mer.png` supplies metalness 255, emissive 0, and roughness 26 through the packed `base` origin. The colour tile in `camper.png` bakes sky, horizon, and ground bands with narrow dark streaks for a plated look without PBR.
+- Remove the aluminium roof lip across the front. The side rails and every amber lamp stay. The cab-over plate ends below the five chrome lamp bases. Nine amber boxes form the four domes and the flat centre lens. The bolt region shrinks to the side rails' length.
+- Keep all twelve cubes for the mirrors, brackets, rods, housings, and straps in the `mirror` bone (parent `body`). The base render pass draws the existing housing shape with `Texture.default`. The 16 x 32 `mirror_chrome` tile in `camper_mer.png` supplies metalness 255, emissive 0, and roughness 26 through the packed `base` origin. The colour tile in `camper.png` bakes sky, horizon, and ground bands with narrow dark streaks for a plated look without PBR.
 - Make the inlet's ring and lamp true circles, add the thin plate above the lamp and a metal cap in the ring, as on the photo.
 - Raise the Resource Pack and the Behavior Pack's dependency to 0.1.268 (0015).
 

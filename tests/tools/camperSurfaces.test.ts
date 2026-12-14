@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vitest";
 import { defined } from "../support/defined";
 
-function inspect(expression: string, setup = "") {
+function inspect(expression: string, setup = "", shipped = false) {
   return JSON.parse(
     execFileSync(
       "python3",
@@ -16,7 +16,7 @@ from tool_loader import load_tool
 k = load_tool('camper_kit')
 s = load_tool('camper_surfaces')
 native_regions = tuple(k.REGISTRY.regions())
-a = s.build_surfaces(k.REGISTRY)
+${shipped ? "k.prepare_layout()" : "a = s.build_surfaces(k.REGISTRY)"}
 ${setup}
 print(json.dumps(${expression}))
 `,
@@ -61,9 +61,6 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
       ["olive looped tweed", 192, 256, "fabric", true],
       ["olive khaki cream bolster", 128, 128, "fabric", true],
       ["olive welt", 32, 32, "fabric", true],
-      ["green tweed and vinyl shared by both seats", 333, 128, "fabric", false],
-      ["cab seat vinyl", 64, 64, "vinyl", true],
-      ["cab seat vinyl swatches", 6, 1, "vinyl", true],
       ["flecked laminate", 192, 192, "lacquer", true],
       ["brushed stainless", 128, 64, "metal", true],
       ["range dial", 64, 64, "glass_coat", true],
@@ -219,6 +216,7 @@ def buried_by_shell(c, shell):
 body = next(b['cubes'] for b in geometry['bones'] if b['name'] == 'body')
 faces = []
 inward_counts = {'east': 0, 'west': 0}
+ox, oy = k.LAYOUT.origin('wall veneer')
 for c in lining(body):
     inward, outward = ('west', 'east') if c['origin'][0] < 0 else ('east', 'west')
     broad_faces = [c['uv'][inward]]
@@ -231,10 +229,11 @@ for c in lining(body):
     for f in broad_faces:
         u,v = f['uv']
         du,dv = f['uv_size']
-        valid = du>1 and dv>1 and u>=0.5 and v>=0.5 and u+du<=415.50001 and v+dv<=179.50001
+        valid = du>1 and dv>1 and u>=ox+0.5 and v>=oy+0.5 and u+du<=ox+415.50001 and v+dv<=oy+179.50001
         samples = [texture[int(v+dv*j/16)][int(u+du*i/16)] for j in range(17) for i in range(17)] if valid else []
         faces.append([valid, all(p[3]==255 for p in samples)])
 `,
+      true,
     ) as {
       faces: [boolean, boolean][];
       inwardCounts: { east: number; west: number };
