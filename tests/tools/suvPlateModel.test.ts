@@ -150,10 +150,10 @@ from vehicle_compare import TARGETS, _measure, counts_table
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 1384
-assert len(counts.passes) == 4 and counts.texture_bytes == 1621048
+assert sum(area.cubes for area in counts.areas.values()) == 1404
+assert len(counts.passes) == 4 and counts.texture_bytes == 1705720
 table = counts_table(TARGETS["suv"], counts, counts)
-assert "| Shipped cubes | 1408 | 1408 | 0 |" in table
-assert "| UV-bound faces | 3164 | 3164 | 0 |" in table
+assert "| Shipped cubes | 1428 | 1428 | 0 |" in table
+assert "| UV-bound faces | 3204 | 3204 | 0 |" in table
 `);
 });

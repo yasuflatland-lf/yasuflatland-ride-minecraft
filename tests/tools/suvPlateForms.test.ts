@@ -19,14 +19,14 @@ forms.build(kit)
 generated = to_json(kit.cubes)["cubes"]
 # Restore the prototype's reversed depth and texture U for the five right-hand
 # mounts that now mirror across local X. Pin both frames independently.
-mirrored = {44, 46, 59, 61, 76}
+mirrored = {49, 51, 64, 66, 81}
 records = to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(kit.cubes)])["cubes"]
 tags = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in kit.tags]
-assert len(records) == len(tags) == 84 <= forms.ALLOCATION
+assert len(records) == len(tags) == 96 <= forms.ALLOCATION
 assert forms.ASSEMBLIES == dict(forms_arms=10, forms_discs=18, forms_sub_arms=10,
-                                forms_props=4, forms_seals=6, forms_hatch=0)
+                                forms_props=4, forms_seals=18, forms_hatch=0)
 assert Counter(t.assembly for t in kit.tags) == dict(forms_arms=24, forms_discs=36,
-    forms_sub_arms=12, forms_props=4, forms_seals=7, forms_hatch=1)
+    forms_sub_arms=12, forms_props=4, forms_seals=19, forms_hatch=1)
 for c,t in zip(kit.cubes,kit.tags):
     if c.group.startswith("glow_"):
         assert t.pass_ == "lit" and all(a == 255 for a in c.tex.rgba[3::4])
@@ -43,9 +43,9 @@ def digest(data):
 print(json.dumps([digest(generated),digest(records),digest(tags)]))
 `);
   expect(JSON.parse(hashes)).toEqual([
-    "d0c0e44637f9595c453f21056aef091d845b3c04179026536e79a731cccaedab",
-    "3bac6a86d1456e3e5dddf8c71e7dd464907a643cc9fbdf0f2b3f644d672e52a9",
-    "15add67693852735106133344e8b4a2afaf42c1685350dda041d02d6f982690b",
+    "e4374be5e8426d51ed8af8346fa84f8dd31e446362552ea2ee5ad3bd3fcbd5fc",
+    "f5aa79c75c54af2ab8e70038fdcd4e9aae6640b638d02e11836701577acb4fc5",
+    "305f39fe1955ff9bd1c848503e28b4c0a3e874d3621e9317f6f5141b66b3141d",
   ]);
 });
 
@@ -166,7 +166,7 @@ for arm,(a,b,c) in d.SUB_ARM_ROOTS.items():
     blades = list(points(fixed[prop], submerged[prop]))
     assert min(z for x,y,z in blades) > d.BUMPER_Z
     assert min(abs(x) for x,y,z in blades) > max(abs(x) for x,y,z in points(fixed["body"], {}))
-assert len(fixed["windows_sealed"]["cubes"]) == 7
+assert len(fixed["windows_sealed"]["cubes"]) == 19
 assert len(fixed["rear_glass"]["cubes"]) == 1
 # Compare the actual pane planes, including rear doors as they become available.
 from suv_plate_model import build_car
@@ -177,6 +177,77 @@ for pane,tag in items:
     if tag.pass_ == "glass":
         seal = min(seals, key=lambda s: math.dist(s.center, pane.center))
         assert abs(dot(sub(seal.center, pane.center), pane.basis[2])) >= 0.05, tag
+`);
+});
+
+it("covers every projected window opening with opaque underwater plates", async () => {
+  await worker.run(`${setup}
+from plate_kit import add, cross, dot, mirror_x, mul, norm, sub
+from suv_plate_model import SuvKit
+import suv_plate_forms as forms
+kit = SuvKit().area("forms")
+forms.build(kit)
+seals = [c for c in kit.cubes if c.group == "windows_sealed"]
+for seal, tag in zip(kit.cubes, kit.tags):
+    if seal.group != "windows_sealed":
+        continue
+    w,h,rgba = seal.tex
+    if tag.region not in ("forms.front.rake", "forms.screen.left", "forms.screen.right"):
+        assert set(rgba[3::4]) == {255}
+        continue
+    assert set(rgba[3::4]) == {0,255}
+    screen = tag.region.startswith("forms.screen.")
+    outline = d.SCREEN_SEAL if screen else d.SIDE_SEALS["front"]
+    bottom = outline[0][1] - (0.2 if screen else 0.1)
+    top = outline[2][1]
+    # Check the full extent of every opaque texel, including the cut ends.
+    dy = [axis[1]*size/n for axis,size,n in zip(seal.basis,seal.size,(w,h))]
+    radius = sum(map(abs,dy))/2
+    for j in range(h):
+        for i in range(w):
+            if rgba[4*(j*w+i)+3]:
+                y = seal.center[1] + (i+0.5-w/2)*dy[0] + (j+0.5-h/2)*dy[1]
+                assert bottom-1e-8 <= y-radius and y+radius <= top+1e-8, (tag,y)
+
+def mix(a, b, t):
+    return add(mul(a, 1-t), mul(b, t))
+
+def check(opening):
+    a,b,c,d = opening
+    normal = norm(cross(sub(b,a), sub(d,a)))
+    parallel = [s for s in seals if abs(dot(normal, s.basis[2])) > 0.999999]
+    # Projection along the normal preserves both in-plane coordinates.
+    def covered(point):
+        for seal in parallel:
+            delta = sub(point, seal.center)
+            if all(abs(dot(delta, axis)) <= span/2 + 1e-8
+                   for axis,span in zip(seal.basis[:2], seal.size)):
+                w,h,rgba = seal.tex
+                u,v = [dot(delta,axis)/size + 0.5 for axis,size in zip(seal.basis[:2],seal.size)]
+                if rgba[4*(min(int(v*h),h-1)*w + min(int(u*w),w-1))+3] == 255:
+                    return True
+        return False
+    for i in range(65):
+        start, end = mix(a,b,i/64), mix(d,c,i/64)
+        for j in range(65):
+            point = mix(start,end,j/64)
+            assert covered(point), point
+
+for name, points in d.SIDE_SEALS.items():
+    if name == "front":
+        (z0,y0),(z1,y1) = d.DOOR_PANES[0][:2]
+        points = [(z0 + (y-y0)*(z1-z0)/(y1-y0) - 0.1 if i in (0,3) else z, y)
+                  for i,(z,y) in enumerate(points)]
+    pane = [(d.glass_x(y) + d.SEAL_INSET, y, z) for z,y in points]
+    check(pane)
+    check(list(map(mirror_x, pane)))
+for points in (*d.DOOR_PANES, d.SIDE_SEALS["quarter"]):
+    inset = 0.14 if points == d.SIDE_SEALS["quarter"] else 0
+    pane = [(d.glass_x(y) + inset, y, z) for z,y in points]
+    check(pane)
+    check(list(map(mirror_x, pane)))
+check([(x, y, d.screen_z(y) + d.SCREEN_INSET) for x,y in d.SCREEN_SEAL])
+check([(x, y, d.screen_z(y) + 0.14) for x,y in d.SCREEN_APERTURE])
 `);
 });
 

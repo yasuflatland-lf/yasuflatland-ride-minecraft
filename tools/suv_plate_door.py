@@ -2,6 +2,8 @@
 
 from math import floor, hypot
 
+from plate_edges import edge_bar
+from plate_kit import add, cross, dot, length, mul, norm, sub
 import suv_plate_dims as D
 import suv_plate_palette as P
 from suv_plate_palette import PAINT as C
@@ -9,6 +11,95 @@ from suv_plate_palette import PAINT as C
 
 def on_glass_plane(points):
     return [(D.glass_x(y), y, z) for z, y in points]
+
+
+# The glass alpha cutout recedes up to 0.20 px inside the pane.
+SEAL_IN = -0.20
+SEAL_OUT = 0.08
+MARGIN = 0.02
+
+
+def corner_angle(pane, i):
+    a = norm(sub(pane[i-1], pane[i]))
+    b = norm(sub(pane[(i+1) % 4], pane[i]))
+    return dot(a, b), length(cross(a, b))
+
+
+def seal_extension(angle, low, high):
+    cosine, sine = angle
+    # The mitre projects by offset * cot(angle/2). At the square end of
+    # the bar, the neighbouring side sees extension * sin - offset * cos.
+    cot = (1 + cosine) / sine
+    limit = (SEAL_OUT + MARGIN + min(low * cosine, high * cosine)) / sine
+    if limit < min(high, SEAL_OUT - MARGIN) * cot:
+        return None
+    return min(high * cot, limit)
+
+
+def seal(kit, region, a, b, outward, angles, thick):
+    # At the acute hinge corner a full-width end would stick through the
+    # adjacent seal. Split lengthwise so the inner strip can stop sooner.
+    cuts = [SEAL_IN, SEAL_OUT]
+    acute = max(angles)
+    if seal_extension(acute, *cuts) is None:
+        # Solve the two extension limits for the shared strip boundary.
+        c, _ = acute
+        cap = SEAL_OUT + MARGIN
+        lower = ((SEAL_OUT - MARGIN) * (1 + c) - cap) / c
+        upper = (cap + SEAL_IN * c) / (1 + c)
+        if lower > upper:
+            raise ValueError(f"{region} cannot close the mitre with two strips")
+        cuts.insert(1, (lower + upper) / 2)
+    for k, (low, high) in enumerate(zip(cuts, cuts[1:])):
+        extensions = tuple(seal_extension(angle, low, high) for angle in angles)
+        if None in extensions:
+            raise ValueError(f"{region} cannot close the mitre within the seal band")
+        offset = mul(outward, low)
+        edge_bar(kit, add(b, offset), add(a, offset), outward, high - low,
+                 lambda p: P.SEAL, extend=extensions, region=region + (".outer" if k else ""),
+                 pass_="fixed", res=3, thick=thick)
+
+
+def window(kit, prefix, outer, pane, rear):
+    normal = norm(cross(sub(outer[1], outer[0]), sub(outer[3], outer[0])))
+    corners = [corner_angle(pane, i) for i in range(4)]
+    if any(sine <= 0 for _, sine in corners):
+        raise ValueError(f"{prefix}degenerate pane corner")
+    for i, a in enumerate(outer):
+        j = (i + 1) % 4
+        b = outer[j]
+        inward = norm(cross(normal, sub(b, a)))
+        outward = norm(cross(sub(pane[j], pane[i]), normal))
+        # Project both ends onto the pane normal in the glass plane. The
+        # offset varies linearly, so these bound the entire inner edge.
+        near, far = sorted(dot(sub(p, pane[i]), outward) for p in (a, b))
+        scale = -dot(inward, outward)
+        mid = (SEAL_IN + SEAL_OUT) / 2
+        taper = far - near
+        double = taper > SEAL_OUT - SEAL_IN - 2 * MARGIN
+        if scale <= 0 or near <= SEAL_OUT:
+            raise ValueError(f"{prefix}frame.{i} cannot cover the pane edge")
+        width = (near + (0 if double else taper / 2) - mid) / scale
+        if not rear and i == 3:
+            # Stop the belt inside the raked upright at the hinge.
+            b = add(b, mul(norm(sub(a, b)), 0.55))
+        edge_bar(kit, a, b, inward, width, lambda p: C["side"], res=3,
+                 region=prefix + f"frame.{i}", pass_="paint", thick=0.16 if i % 2 else 0.14)
+
+        a, b = pane[i], pane[j]
+        angles = corners[j], corners[i]  # Reversed pane edge keeps the frame winding.
+        if double:
+            # Follow the pane from the middle of the rubber to the widest
+            # gap, overlapping the outline bar and both adjoining frames.
+            end = mid + taper + MARGIN
+            if end >= near:
+                raise ValueError(f"{prefix}frame.{i}.inner would cross the outline")
+            extend = tuple((max(mid * c, end * c) + MARGIN) / s for c, s in angles)
+            offset = mul(outward, mid)
+            edge_bar(kit, add(b, offset), add(a, offset), outward, end - mid, lambda p: C["side"],
+                     extend=extend, region=prefix + f"frame.{i}.inner",
+                     pass_="paint", res=3, thick=0.1)
+        seal(kit, prefix + f"seal.{i}", a, b, outward, angles, 0.24 if i % 2 else 0.2)
 
 
 def build_door(kit, corner):
@@ -69,15 +160,7 @@ def build_door(kit, corner):
 
     outer = [(a, belt), opening[-1 if rear else -2], (b, top), (b, belt)]
     pane = D.DOOR_PANES[rear]
-    seal = [(z + (-0.29 if i < 2 else 0.29), y + (-0.26 if i in (0, 3) else 0.26))
-            for i, (z, y) in enumerate(pane)]
-    # Separate bleed faces at the mitres without moving their shared vertices.
-    for i in range(4):
-        j = (i + 1) % 4
-        plate(f"frame.{i}", on_glass_plane([outer[i], outer[j], seal[j], seal[i]]),
-              "paint", C["side"], thick=0.16 if i % 2 else 0.14)
-        plate(f"seal.{i}", on_glass_plane([seal[i], seal[j], pane[j], pane[i]]),
-              "fixed", P.SEAL, thick=0.24 if i % 2 else 0.2)
+    window(kit, prefix, on_glass_plane(outer), on_glass_plane(pane), rear)
     plate("glass", on_glass_plane(pane), "glass", P.GLASS, res=1, bleed=0.45, thick=0.04)
     if rear:
         plate("divider", on_glass_plane(D.DOOR_DIVIDER), "fixed", P.SEAL, thick=0.1)
