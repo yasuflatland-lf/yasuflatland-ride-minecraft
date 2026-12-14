@@ -28,7 +28,9 @@ texture_io = load_tool("texture_io")
 texture_variants = load_tool("texture_variants")
 face_cull = load_tool("face_cull")
 outputs = texture_io.Outputs("--check" in sys.argv[2:])
-build_layout_lit_textures = load_tool("lit_textures").build_layout_lit_textures
+atlas_passes = load_tool("atlas_passes")
+geometry_passes = load_tool("geometry_passes")
+lit_textures = load_tool("lit_textures")
 
 RP = Path(sys.argv[1])
 MODELS = RP / "models/entity/yasu_ride"
@@ -286,13 +288,54 @@ if atlas_errors:
     raise ValueError("Camper atlas audit failed: " + "; ".join(atlas_errors))
 
 
-def atlas_pixel(x, y):
-    offset = (y * LAYOUT.size[0] + x) * 4
-    return tuple(atlas_pixels[offset:offset + 4])
+def write_lit_pass(geometry):
+    lit = geometry_passes.select_faces(geometry, geometry_passes.PassSpec(
+        "geometry.yasu_ride.camper_lit",
+        lambda name, cube, side: name in LAMP_GROUPS or name.startswith("glow_")))
+    base = kit.BASE_REF.region
+    bx, by = LAYOUT.origin("base")
+    cell = ATLAS.grid.cell
+    regions = {}
+    faces = []
+    for bone in lit["bones"]:
+        for cube in bone.get("cubes", []):
+            for face in cube["uv"].values():
+                uv = region_atlas.UvRect.of(face)
+                rect = uv.texels()
+                slot = ATLAS.swatch_at(rect.x0 - bx, rect.y0 - by)
+                if slot is None or slot != ATLAS.swatch_at(rect.x1 - 1 - bx, rect.y1 - 1 - by):
+                    raise ValueError(f"Camper lit face outside a single base swatch: {face}")
+                x, y = ATLAS.grid.origin(slot)
+                if slot not in regions:
+                    regions[slot] = region_atlas.Region(
+                        f"lit_{ATLAS.swatches[slot]}", cell, cell, base.material,
+                        lambda u, v, x=x, y=y: base.pixel(x + u, y + v))
+                local = region_atlas.UvRect(uv.u - bx - x, uv.v - by - y, uv.w, uv.h)
+                faces.append((local, regions[slot], face))
 
+    rules = atlas_passes.AtlasRules(2, 1024, None, region_atlas.render_atlas, region_atlas.audit)
+    layout = atlas_passes.pack_regions(regions.values(), rules, shared=False)
+    for local, region, face in faces:
+        atlas_passes.relocate_face(local, region, layout, face)
+    result = atlas_passes.finish_pass(lit, layout, rules)
+    outputs.json(MODELS / "camper_lit.geo.json", result.geometry)
 
-lit_pixels = build_layout_lit_textures(outputs, ENTITY_TEXTURES, "camper", LAYOUT,
-                                       atlas_pixel, "base", lambda x, y: ATLAS.swatch_at(x, y) in LIT_SLOTS)
+    emissive = set()
+    for slot, region in regions.items():
+        x, y = ATLAS.grid.origin(slot)
+        u, v = layout.origin(region.name)
+        for dy in range(cell):
+            for dx in range(cell):
+                if ATLAS.swatch_at(x + dx, y + dy) in LIT_SLOTS:
+                    emissive.add((u + dx, v + dy))
+
+    def pixel(x, y):
+        offset = (y * layout.size[0] + x) * 4
+        return result.pixels[offset:offset + 4]
+
+    lit_textures.build_lit_textures(outputs, ENTITY_TEXTURES, "camper", *layout.size,
+                                    pixel, lambda x, y: (x, y) in emissive)
+
 
 interior_mer = load_tool("camper_mer").build_interior_mer(LAYOUT)
 texture_variants.write_variants(outputs, ENTITY_TEXTURES, "camper", *LAYOUT.size, [
@@ -315,8 +358,8 @@ glass_bones = ("glass", "door_glass")
 camper_texture = (*LAYOUT.size, atlas_pixels)
 camper = cull_geometry(geo["minecraft:geometry"][0], {
     "textures/entity/yasu_ride/camper": camper_texture,
-    "textures/entity/yasu_ride/camper_lit": (*LAYOUT.size, lit_pixels),
 }, glass_bones)
+write_lit_pass(camper.geometry)
 
 # The drawer builders already populated their disjoint cells in the gear atlas.
 gear_atlas = load_tool("gear_atlas")

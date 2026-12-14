@@ -41,11 +41,15 @@ Add the existing `glow` swatch to the camper's lit slots alongside `lens`,
 RGB (80, 170, 255), and paint-atlas alpha (40) unchanged. The lit atlas sets
 its alpha to 0 for legacy full-bright rendering, and the MER atlas gives it
 (0, 255, 255, 255), matching the lamps' maximum emissivity. All other MER
-texels in the lit MER stay (0, 0, 255, 255). The fixed-colour base atlas has a separate non-emissive interior texture set: every interior MER G channel is zero, so the base pass cannot replace the switched glow. Lit and glow companions use the full registry layout size.
+texels in the lit MER stay (0, 0, 255, 255). The fixed-colour base atlas has a separate non-emissive interior texture set: every interior MER G channel is zero, so the base pass cannot replace the switched glow.
+Only `camper.png` and `camper_mer.png` keep the 1020 x 587 base layout.
+The 8 x 58 pair `camper_lit.png` and `camper_lit_mer.png` packs each sampled
+8 x 8 swatch once as `lit_<swatch>`. Each face keeps its offset within the cell.
 
 Hide `glow_*` in the base pass to avoid double drawing. Add a separate `.glow`
-render controller using the same geometry, `Texture.lit`, and `Material.lamp_lit`
-(`entity_emissive`). Hide all bones by default and show only `glow_*` when
+render controller that shares `Geometry.lit` (`geometry.yasu_ride.camper_lit`),
+`Texture.lit`, and `Material.lamp_lit` (`entity_emissive`) with the `.lit` lamp pass.
+Hide all bones by default and show only `glow_*` when
 `!query.property('yasu_ride:gear_down')`, the discs' existing visibility rule.
 Use the same condition for the client entity's controller entry. This keeps
 the discs hidden with the gear down and independent of both lamp switches;

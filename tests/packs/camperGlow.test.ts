@@ -2,25 +2,31 @@ import { readFileSync } from "node:fs";
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { CAMPER_SPEC } from "../../src/domain/vehicle/kinds/camper/spec";
-import { type Bone, turnedCorners } from "../support/geometry";
+import { turnedCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
-import { swatchUv } from "./camper/helpers";
+import {
+  type Bone,
+  bones,
+  type Cube,
+  geometry,
+  swatchName,
+  swatchUv,
+} from "./camper/helpers";
 
 const RP = "packs/yasu_ride_rp";
 const read = (path: string) =>
   JSON.parse(readFileSync(`${RP}/${path}`, "utf8"));
-interface GlowBone extends Bone {
-  pivot: [number, number, number];
-  locators?: Record<string, number[]>;
-  cubes: NonNullable<Bone["cubes"]>;
-}
-const bones: GlowBone[] = read("models/entity/yasu_ride/camper.geo.json")[
+const litGeometry = read("models/entity/yasu_ride/camper_lit.geo.json")[
   "minecraft:geometry"
-][0].bones;
+][0];
+const litBones: Bone[] = litGeometry.bones;
+const lit = readRgbaPng(`${RP}/textures/entity/yasu_ride/camper_lit.png`);
+const mer = readRgbaPng(`${RP}/textures/entity/yasu_ride/camper_lit_mer.png`);
+const base = readRgbaPng(`${RP}/textures/entity/yasu_ride/camper.png`);
 const bone = (name: string) => {
   const found = bones.find((b) => b.name === name);
-  if (!found) throw new Error(`Missing ${name}`);
-  return found;
+  if (!found?.cubes) throw new Error(`Missing ${name}`);
+  return { ...found, cubes: found.cubes };
 };
 const glows = ["fl", "fr", "rl", "rr"].map((w) => bone(`glow_${w}`));
 const controllers = read(
@@ -82,6 +88,10 @@ it("draws only the flight discs in their own emissive overlay independently of t
     "minecraft:client_entity"
   ].description;
   const condition = "!query.property('yasu_ride:gear_down')";
+  expect(client.geometry.lit).toBe("geometry.yasu_ride.camper_lit");
+  expect(controllers["controller.render.yasu_ride.camper.lit"].geometry).toBe(
+    "Geometry.lit",
+  );
   expect(client.materials.lamp_lit).toBe("entity_emissive");
   expect(client.textures.lit).toBe("textures/entity/yasu_ride/camper_lit");
   expect(client.render_controllers).toEqual([
@@ -94,7 +104,7 @@ it("draws only the flight discs in their own emissive overlay independently of t
     },
   ]);
   expect(controllers["controller.render.yasu_ride.camper.glow"]).toEqual({
-    geometry: "Geometry.default",
+    geometry: "Geometry.lit",
     materials: [{ "*": "Material.lamp_lit" }],
     textures: ["Texture.lit"],
     part_visibility: [{ "*": false }, { "glow_*": condition }],
@@ -113,33 +123,87 @@ it("draws only the flight discs in their own emissive overlay independently of t
   ]);
 });
 
-it("keeps the paint glow swatch and UVs unchanged and makes its lit texel fully emissive", () => {
-  const lit = readRgbaPng(`${RP}/textures/entity/yasu_ride/camper_lit.png`);
-  const mer = readRgbaPng(`${RP}/textures/entity/yasu_ride/camper_lit_mer.png`);
-  const { width, height, pixels } = readRgbaPng(
-    `${RP}/textures/entity/yasu_ride/camper.png`,
-  );
-  for (const image of [lit, mer])
-    expect([image.width, image.height]).toEqual([width, height]);
-  for (const glow of glows) {
-    const cubes = glow.cubes as (GlowBone["cubes"][number] & {
-      uv: Record<string, { uv: number[] }>;
-    })[];
-    for (const cube of cubes) {
-      for (const face of Object.values(cube.uv)) {
-        const [u, v] = swatchUv("glow");
-        const slot = v * lit.width + u;
-        expect(face.uv).toEqual([u, v]);
-        expect(Array.from(lit.pixels.slice(slot * 4, slot * 4 + 4))).toEqual([
-          80, 170, 255, 0,
-        ]);
-        expect(Array.from(mer.pixels.slice(slot * 4, slot * 4 + 4))).toEqual([
-          0, 255, 255, 255,
-        ]);
-        expect(Array.from(pixels.slice(slot * 4, slot * 4 + 4))).toEqual([
-          80, 170, 255, 40,
-        ]);
+it("retains the base skeleton, bounds and only the lamp and disc cubes", () => {
+  expect(litGeometry.description).toEqual({
+    ...geometry.description,
+    identifier: "geometry.yasu_ride.camper_lit",
+    texture_width: lit.width,
+    texture_height: lit.height,
+  });
+  for (const image of [lit, mer]) {
+    expect([image.width, image.height]).toEqual([lit.width, lit.height]);
+    expect(image.width).toBeLessThan(64);
+    expect(image.height).toBeLessThan(64);
+  }
+  const skeleton = ({ cubes: _, ...rest }: Bone) => rest;
+  const shape = ({ uv, ...cube }: Cube) => ({
+    ...cube,
+    faces: Object.keys(uv).sort(),
+  });
+  expect(litBones.map(skeleton)).toEqual(bones.map(skeleton));
+  for (const { name, cubes } of litBones) {
+    const selected =
+      name === "headlights" ||
+      name === "ceiling_lights" ||
+      name.startsWith("glow_");
+    expect((cubes ?? []).map(shape), name).toEqual(
+      selected ? bone(name).cubes.map(shape) : [],
+    );
+  }
+});
+
+const faces = litBones.flatMap(({ name, cubes }) =>
+  (cubes ?? []).flatMap((cube, i) =>
+    Object.entries(cube.uv).map(([side, face]) => ({
+      name,
+      face,
+      source: bone(name).cubes[i]?.uv[side],
+    })),
+  ),
+);
+
+function pixel(image: typeof lit, x: number, y: number) {
+  return image.pixels.readUInt32BE((y * image.width + x) * 4);
+}
+
+it("preserves every face's swatch offset and full-size lit texels", () => {
+  const emissive = new Set([
+    "lens",
+    "dome",
+    "marker_amber",
+    "marker_red",
+    "glow",
+  ]);
+  const check = ({ face, source }: (typeof faces)[number]) => {
+    const slot = swatchName(source);
+    if (!source || !slot) throw new Error("Missing source swatch");
+    const [u, v] = face.uv;
+    const [w, h] = face.uv_size;
+    const [x, y] = source.uv;
+    expect(face.uv_size).toEqual(source.uv_size);
+    expect([u, v % 10]).toEqual([2, 2]);
+    expect(u + w).toBeLessThanOrEqual(8);
+    expect((v % 10) + h).toBeLessThanOrEqual(8);
+    expect(v + h).toBeLessThanOrEqual(lit.height);
+    for (let dy = 0; dy < h; dy++)
+      for (let dx = 0; dx < w; dx++) {
+        const rgba = pixel(base, x + dx, y + dy);
+        const expected = emissive.has(slot) ? rgba - (rgba & 255) : rgba;
+        expect(pixel(lit, u + dx, v + dy)).toBe(expected);
       }
-    }
+  };
+  fc.assert(fc.property(fc.constantFrom(...faces), check), {
+    examples: faces.map((face) => [face]),
+  });
+});
+
+it("keeps the paint glow swatch and UVs unchanged and makes its lit texel fully emissive", () => {
+  const [x, y] = swatchUv("glow");
+  expect(pixel(base, x, y)).toBe(0x50aaff28);
+  for (const { name, face, source } of faces) {
+    if (!name.startsWith("glow_")) continue;
+    expect(source?.uv).toEqual([x, y]);
+    expect(pixel(lit, ...face.uv)).toBe(0x50aaff00);
+    expect(pixel(mer, ...face.uv)).toBe(0x00ffffff);
   }
 });

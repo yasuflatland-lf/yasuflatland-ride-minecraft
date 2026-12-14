@@ -341,20 +341,13 @@ describe("camper rib atlas (ADR 0190)", () => {
     }
   });
 
-  it("preserves hardware pixels in lit textures and keeps their MER non-emissive", () => {
-    const base = readPng("textures/entity/yasu_ride/camper");
-    const lit = readPng("textures/entity/yasu_ride/camper_lit");
-    const mer = readPng("textures/entity/yasu_ride/camper_lit_mer");
+  it("keeps hardware non-emissive in the base MER map", () => {
+    const mer = readPng("textures/entity/yasu_ride/camper_mer");
     for (const [, x, y, w, h] of regions)
       for (let dy = 0; dy < h; dy++)
         for (let dx = 0; dx < w; dx++) {
           const offset = ((y + dy) * width + x + dx) * 4;
-          expect(lit.pixels.subarray(offset, offset + 4)).toEqual(
-            base.pixels.subarray(offset, offset + 4),
-          );
-          expect([...mer.pixels.subarray(offset, offset + 4)]).toEqual([
-            0, 0, 255, 255,
-          ]);
+          expect(mer.pixels[offset + 1]).toBe(0);
         }
   });
 });

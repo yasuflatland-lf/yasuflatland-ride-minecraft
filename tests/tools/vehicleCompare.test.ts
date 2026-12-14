@@ -62,16 +62,23 @@ geo = {
 ranges = {"shell": {"body": [[0, 0], [2, 2]]}, "fridge": {"body": [1, 1], "door": [0, 0]}}
 with TemporaryDirectory() as directory:
     root = Path(directory)
+    client = root / target.pack / "entity/yasu_ride/camper.ce.json"
+    client.parent.mkdir(parents=True)
+    client.write_text('{"default":"geometry.yasu_ride.camper"}')
+    assert target.uses_previous(root)
+    assert not target.uses_previous(Path.cwd())
     for relative, contents in (
         (target.pack / target.models / "camper.geo.json", {"minecraft:geometry": [geo]}),
+        (target.pack / target.models / "camper_lit.geo.json", {"minecraft:geometry": [geo]}),
         (compare.CAMPER_AREAS, ranges),
     ):
         path = root / relative
-        path.parent.mkdir(parents=True)
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(contents))
     with (
         patch.object(compare, "__file__", str(root / "tools/vehicle_compare.py")),
-        patch.dict(compare.TARGETS, camper=target._replace(render=lambda tree, out: [])),
+        patch.dict(compare.TARGETS, camper=target._replace(
+            render=lambda tree, out: [], previous=target.previous._replace(render=lambda tree, out: []))),
         patch.object(compare, "_generate"),
         patch.object(compare, "_generate_current"),
         patch.object(compare.signal, "signal"),
@@ -85,7 +92,10 @@ with TemporaryDirectory() as directory:
     "| shell | 2, 3 faces | 2, 3 faces | 0, 0 faces |",
     "| fridge | 2, 7 faces | 2, 7 faces | 0, 0 faces |",
     "| Total | 4, 10 faces | 4, 10 faces | 0, 0 faces |",
+    "| Shipped cubes | 4 | 8 | 4 |",
+    "| UV-bound faces | 10 | 20 | 10 |",
     "| camper | 4 cubes, 10 faces, 16 x 32 atlas | 4 cubes, 10 faces, 16 x 32 atlas | 0 |",
+    "| camper_lit | 0 cubes, 0 faces, 0 x 0 atlas | 4 cubes, 10 faces, 16 x 32 atlas | 4 cubes, 10 faces, 16 x 32 atlas |",
     "| Texture bytes | 0 | 0 | 0 |",
   ]);
 });

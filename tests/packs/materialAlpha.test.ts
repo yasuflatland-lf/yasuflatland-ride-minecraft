@@ -448,8 +448,8 @@ it("accounts for every unresolved item and unchecked material", () => {
     entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.monitor / geometry.yasu_ride.bulldozer_monitor / material outside alpha checks: entity_emissive
     entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper / geometry.yasu_ride.camper / material outside alpha checks: entity_alphablend
     entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.drawer_items / geometry.yasu_ride.camper.drawer_items / material outside alpha checks: entity_alphablend
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.glow / geometry.yasu_ride.camper / material outside alpha checks: entity_emissive
-    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.lit / geometry.yasu_ride.camper / material outside alpha checks: entity_emissive
+    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.glow / geometry.yasu_ride.camper_lit / material outside alpha checks: entity_emissive
+    entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper.lit / geometry.yasu_ride.camper_lit / material outside alpha checks: entity_emissive
     entity/yasu_ride/gas_lantern.ce.json / controller.render.yasu_ride.gas_lantern / geometry.yasu_ride.gas_lantern / material outside alpha checks: entity_alphablend, entity_emissive
     entity/yasu_ride/player.ce.json / controller.render.yasu_ride.player.first_person_scooter / missing geometry: geometry.humanoid.custom
     entity/yasu_ride/player.ce.json / controller.render.yasu_ride.player.first_person_scooter / missing texture: textures/entity/steve
