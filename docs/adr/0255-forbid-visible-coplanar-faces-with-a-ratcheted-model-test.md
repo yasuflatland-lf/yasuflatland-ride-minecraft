@@ -28,4 +28,4 @@ A Python check in `pnpm model:check` was rejected because the unit tests already
 
 ## Consequences
 
-Existing findings can be fixed per geometry. The test covers per-face UV-mapped faces with positive geometric area in the model's unanimated pose. Cross-geometry overlays, such as `scooter_lit` over `scooter`, are outside its scope. The fridge test still rejects any qualifying overlap above 0.0001 square model pixels regardless of texture color.
+The four SUV geometries have no visible coplanar pairs at the end of the cockpit series. Existing findings can be fixed per geometry. The test covers per-face UV-mapped faces with positive geometric area in the model's unanimated pose. Cross-geometry overlays, such as `scooter_lit` over `scooter`, are outside its scope. The fridge test still rejects any qualifying overlap above 0.0001 square model pixels regardless of texture color.
