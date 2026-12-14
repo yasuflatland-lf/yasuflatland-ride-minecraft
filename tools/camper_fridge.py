@@ -12,6 +12,8 @@ AreaCubes = kit.AreaCubes
 Cube = dict[str, Any]
 Profile = tuple[float, float, float, float, float]
 AREA = "fridge"
+ALLOCATION: int = 3188
+ASSEMBLIES: dict[str, int] = {}
 
 FRIDGE_HINGE = [8.3, 0, -23.3]
 FRIDGE_X = (9.0, 22.4)

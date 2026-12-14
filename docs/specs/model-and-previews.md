@@ -408,10 +408,15 @@ A transparent 16 by 16 item icon shows the scooter facing right.
 `tools/gen_camper.py` loads the following area builders through `tool_loader.load_tool`,
 then performs wheel-well cuts on the merged body and dinette seats, extracts lamps and
 glass, mirrors the model, and writes the existing assets. Each builder exposes `AREA`
-and `build() -> AreaCubes` (with `AreaCubes` from `tools/area_cubes.py`), and loads only shared tools. `tools/camper_kit.py` owns
-shared dimensions, cube helpers, the palette, and base atlas allocations. It registers the
-soft area's fabric regions before packing. `AreaCubes.merge` concatenates cube lists and assembly member lists in call order and preserves bone insertion
-order; the orchestrator separately retains the existing bone draw order.
+and `build() -> AreaCubes` (with `AreaCubes` from `tools/area_cubes.py`), and loads
+only shared tools. The fridge, front, cab seats, shower, and cab builders also declare
+`ALLOCATION` and `ASSEMBLIES`. The generator checks their source cube counts after
+building the areas and validates their declared compound-rotation assemblies before
+writing. `tools/camper_kit.py` owns shared dimensions, cube helpers, the palette, and
+base atlas allocations. It registers the soft area's fabric regions before packing.
+`AreaCubes.merge` concatenates cube lists and assembly member lists in call order and
+preserves bone insertion order; the orchestrator separately retains the existing bone
+draw order.
 
 | Build order | Module                           | Geometry area                                                    |
 | ----------- | -------------------------------- | ---------------------------------------------------------------- |
