@@ -396,6 +396,15 @@ A transparent 16 by 16 item icon shows the scooter facing right.
   hardware masks, grille slots, crown coverage, web and arch clearance, the trailing
   tip and the continuous chrome highlight.
 
+### Camper plate areas
+
+- Applies to: Camper areas that build plates with `tools/plate_kit.py`.
+- Rule: Register pieces before packing the camper atlas. Assign each distinct material and tile pair a region named `<area> plate <index>` in first-use order, including uniform tiles for solids. Emit region-bound cubes in the build frame so the final x mirror moves each texel with its plate. Reject unpacked registries and unregistered tiles at emission. Alpha must be 0 or 255. Only `CUTOUT_BONES` (currently `body_cutout`) may sample alpha 0. The base controller binds them to `Material.cutout`, and previews skip transparent texels on those bones. The camper preview reads bone material bindings from the base controller. It draws bones bound to `Material.default` as opaque regardless of texel alpha. Plates cannot use lamp or glow bones or overlap wheel wells or the drawer cavity. Compound rotations require an assembly. Assembly names start with `<area>_`. Budgeted areas with explicit `AreaCubes.assemblies` use those members in place of automatic assignment to a single assembly.
+- Agreement: Proposed
+- Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision on plate geometry and binary alpha. [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md) Decision on assembly membership.
+- Implementation: `tools/camper_plates.py`, `tools/gen_camper.py`, `tools/render_preview.py`, `packs/yasu_ride_rp/render_controllers/yasu_ride/camper.rc.json`
+- Verification: `tests/tools/camperPlates.test.ts`, `tests/packs/camper/cutout.test.ts`, `tests/tools/renderPreview.test.ts`
+
 ### Camper generator modules
 
 - Applies to: Camper geometry generation and the final cube ownership fixture.

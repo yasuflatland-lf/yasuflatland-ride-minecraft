@@ -19,6 +19,7 @@ region_atlas = load_tool("region_atlas")
 area_budget = load_tool("area_budget")
 
 cube_tilt = load_tool("cube_tilt")
+camper_plates = load_tool("camper_plates")
 camper_frames = load_tool("camper_frames")
 assert_axes, compound_cubes = cube_tilt.assert_axes, cube_tilt.compound_cubes
 STEERING = load_tool("camper_steering")
@@ -79,6 +80,9 @@ ASSEMBLIES = {
 merged = AreaCubes()
 owners = {}
 counts = {}
+explicit_members = {}
+holes = [("wheel well", hole) for hole in kit.wheel_well_holes()]
+holes.append(("drawer cavity", areas["kitchen_fronts"].CAVITY))
 
 for name, module in areas.items():
     if name == "kitchen":
@@ -88,9 +92,15 @@ for name, module in areas.items():
     else:
         built = module.build()
     if name in budgeted:
+        if built.assemblies:
+            explicit_members[name] = built.assemblies
         counts[name] = sum(len(cubes) for cubes in built.values())
-    for cubes in built.values():
+    for bone, cubes in built.items():
         for cube in cubes:
+            if isinstance(cube, camper_plates.PlateCube):
+                for opening, hole in holes:
+                    if cube.overlaps(hole):
+                        raise ValueError(f"{name} plate on {bone} ({cube.group}) overlaps {opening}")
             owners[id(cube)] = module.area_of(cube) if name in ("kitchen", "surfaces") else name
     if name == "curtains":
         # Side curtains originally followed their individual panes inside the wall loop.
@@ -154,6 +164,7 @@ camper_bones = [
     {"name": "root", "pivot": [0, 0, 0]},
     {"name": "body", "parent": "root", "pivot": [0, 0, 0], "cubes": body,
      "locators": {**hover, "exhaust": [-12, 4, REAR - 4], "shower_head": SHOWER_HEAD}},
+    {"name": "body_cutout", "parent": "body", "pivot": [0, 0, 0], "cubes": merged.get("body_cutout", [])},
     {"name": "bunk", "parent": "body", "pivot": [0, 0, 0], "cubes": merged["bunk"]},
     {"name": "headlights", "parent": "body", "pivot": [0, 0, 0], "cubes": headlights},
     {"name": "ceiling_lights", "parent": "body", "pivot": [0, 0, 0], "cubes": merged["ceiling_lights"]},
@@ -237,7 +248,7 @@ compound_by_area = {}
 slanted = []
 for cube in compound_cubes(model_cubes):
     owner = owners[id(cube)]
-    if owner == "steering":
+    if owner == "steering" or owner in explicit_members:
         continue
     if cube["rotation"][0] == 45:
         slanted.append(cube)
@@ -245,8 +256,10 @@ for cube in compound_cubes(model_cubes):
         compound_by_area.setdefault(owner, []).append(cube)
 area_members = {
     next(iter(module.ASSEMBLIES)): compound_by_area.get(name, [])
-    for name, module in budgeted.items() if len(module.ASSEMBLIES) == 1
+    for name, module in budgeted.items() if name not in explicit_members and len(module.ASSEMBLIES) == 1
 }
+for members in explicit_members.values():
+    area_members.update(members)
 assert_axes(model_cubes, {"slanted": slanted, **area_members, **steering_members}, ASSEMBLIES)
 drawer_items = load_tool("camper_drawer_items").geometry(
     [bone for bone in camper_bones if bone["name"] in areas["kitchen_fronts"].DRAWER_PIVOTS])

@@ -1113,6 +1113,38 @@ print(json.dumps(True))
 });
 
 describe("render_preview.py textured faces", () => {
+  it("cuts holes only on bones assigned the camper cutout material", () => {
+    expect(
+      previewPython(`
+from unittest.mock import patch
+cube = dict(origin=[0,0,0], size=[2,1,.1], uv={"north": dict(uv=[0,0],uv_size=[2,1])})
+bone = dict(name="panel", pivot=[0,0,0], cubes=[cube])
+model = dict(description=dict(texture_width=2,texture_height=1),bones=[bone])
+controller = {"materials":[{"*":"Material.default"},{"panel":"Material.cutout"}]}
+files = {r.CAMPER_GEOMETRY: {"minecraft:geometry":[model]},
+         "render_controllers/yasu_ride/camper.rc.json": {
+             "render_controllers":{"controller.render.yasu_ride.camper":controller}}}
+texture = [[(255,0,0,0),(0,255,0,255)]]
+pose = dict(lamps=False,dusk=False,view=(0,0,-1),screen_up=None,frame_box=((0,0,0),(2,1,.1)))
+with patch.object(Path,"read_text",lambda path: json.dumps(files[str(path)])), patch.object(r,"read_png",return_value=texture):
+    geo, texture = r.load_camper_scene(Path("."))
+r.WIDTH, r.HEIGHT = 64,32
+def sample(name):
+    geo["bones"][0]["name"] = name
+    job = r.render_camper_poses(geo,texture,{"test":pose})["test"]
+    pixels = r.rasterize_job(job)
+    def alpha(x):
+        u,v,_ = job.to_screen([(-x,.5,0)])[0]
+        return pixels[4*(int(v/r.SUPERSAMPLE)*job.width+int(u/r.SUPERSAMPLE))+3]
+    return [alpha(.5),alpha(1.5)]
+print(json.dumps([sample("panel"),sample("body")]))
+`),
+    ).toEqual([
+      [0, 255],
+      [255, 255],
+    ]);
+  });
+
   it("fits cached camper views from opaque face corners with identical framing", () => {
     const result = previewPython(`
 texture = [[(c,c,c,255)] * 16 for c in [10]*8+[20]*8]
