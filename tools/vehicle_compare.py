@@ -3,6 +3,7 @@
 import argparse
 from collections.abc import Callable, Mapping, Sequence
 import json
+from math import radians, tan
 import os
 from pathlib import Path
 import signal
@@ -13,6 +14,7 @@ from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render_preview as preview
+from sportsboat_model import PIXELS_PER_BLOCK, RIDER_EYE_HEIGHT, RIDER_FEET_DROP
 
 
 class PassCounts(NamedTuple):
@@ -36,7 +38,7 @@ class CompareTarget(NamedTuple):
     generator: str
     pass_names: tuple[str, ...]
     area_counts: Callable[[Path], Mapping[str, AreaCount]]
-    render: Callable[[Path, Path], list[Path]]
+    render: Callable[..., list[Path]]
     texture_glob: str | None = None
     pack: Path = RP_PATH
     models: Path = Path("models/entity/yasu_ride")
@@ -85,6 +87,20 @@ CAMPER_VIEWS: dict[str, CamperView] = {
     "camper-shower.png": CamperView(("shower",), _camper_close_up((-1.0, 0.3, -0.4))),
     "camper-cab.png": CamperView(("cab", "steering"), _camper_close_up((0.4, 0.6, 1.0))),
 }
+
+
+SUV_DRIVER_DOWN_PITCH_DEGREES = 50
+SUV_DRIVER_VIEWS = {
+    "suv-driver.png": (0, 0, -1),
+    "suv-driver-down.png": (0, -tan(radians(SUV_DRIVER_DOWN_PITCH_DEGREES)), -1),
+}
+
+
+def driver_eye(geometry: dict) -> tuple[float, float, float]:
+    """Return the seated eye position in exported model pixels."""
+    seat = next(bone for bone in geometry["bones"] if bone["name"] == "seat_0")
+    x, y, z = seat["locators"]["seat_0"]
+    return x, y + (RIDER_EYE_HEIGHT - RIDER_FEET_DROP) * PIXELS_PER_BLOCK, z
 
 
 def keep_areas(geo: dict, ranges: Mapping[str, Mapping[str, list]], areas: Sequence[str]) -> dict:
@@ -277,14 +293,17 @@ print(json.dumps(counts))
     return {area: AreaCount(count) for area, count in json.loads(counts).items()}
 
 
-def _render_suv(tree: Path, out: Path) -> list[Path]:
+def _render_suv(tree: Path, out: Path, *, eye: tuple[float, float, float]) -> list[Path]:
     # Render the old single-atlas SUV with its own loader when crossing the switch.
     code = """
-import sys
+import json, sys
+from dataclasses import replace
 from pathlib import Path
 sys.path.insert(0, "tools")
 import render_preview as preview
 rp = Path("packs/yasu_ride_rp")
+out = Path(sys.argv[1])
+eye, driver_views = json.loads(sys.argv[2])
 for paint in ("khaki", "white"):
     if hasattr(preview, "load_suv_model"):
         scene = preview.render_suv(rp, None, dye=preview.dye_palette.dye(paint) if paint == "white" else None)
@@ -294,9 +313,28 @@ for paint in ("khaki", "white"):
         scene = preview.render_suv(rp, None)
     jobs = list(scene.images.values())
     for job, pixels in zip(jobs, preview.rasterize_all(jobs, workers=len(jobs)), strict=True):
-        preview.write_png(Path(sys.argv[1]) / f"{paint}-{job.name}", job.width, job.height, pixels)
+        preview.write_png(out / f"{paint}-{job.name}", job.width, job.height, pixels)
+    if paint == "khaki":
+        # Both loaders expose the parked SUV through the daylight exterior job.
+        parked = scene.images["suv-front-left.png"]
+
+# The renderer mirrors exported geometry across x before projecting it.
+eye, = preview.mirror([eye])
+width, height = 640, 480
+jobs = []
+for name, direction in driver_views.items():
+    target = tuple(a + b for a, b in zip(eye, direction, strict=True))
+    camera = preview.Camera.looking_at(eye, target)
+    fit = preview.PhotoScreenFit.for_fov(camera, 70, height)
+    # The vertical FOV sets the scale. Shift only the horizontal centre for 4:3.
+    fit = replace(fit, off_x=width * preview.SUPERSAMPLE / 2)
+    jobs.append(replace(parked, name=name, to_screen=fit, width=width, height=height,
+                        layers=[], bloom={}))
+for job, pixels in zip(jobs, preview.rasterize_all(jobs, workers=len(jobs)), strict=True):
+    preview.write_png(out / job.name, job.width, job.height, pixels)
 """
-    subprocess.run(["python3", "-I", "-c", code, out.resolve()], cwd=tree, check=True)
+    subprocess.run(["python3", "-I", "-c", code, out.resolve(), json.dumps((eye, SUV_DRIVER_VIEWS))],
+                   cwd=tree, check=True)
     return sorted(out.glob("*.png"))
 
 
@@ -405,11 +443,15 @@ def main(argv: list[str] | None = None) -> int:
                 base_target = target.previous
             _generate(base, base_target)
             _generate_current(root, target)
+            render_options = {}
+            if target.kind == "suv":
+                geometry = json.loads((root / target.pack / preview.GEOMETRY).read_text(encoding="utf-8"))
+                render_options["eye"] = driver_eye(geometry["minecraft:geometry"][0])
             left, right = scratch / "left", scratch / "right"
             left.mkdir()
             right.mkdir()
-            base_images = {path.name: path for path in base_target.render(base, left)}
-            head_images = {path.name: path for path in target.render(root, right)}
+            base_images = {path.name: path for path in base_target.render(base, left, **render_options)}
+            head_images = {path.name: path for path in target.render(root, right, **render_options)}
             if base_images.keys() != head_images.keys():
                 raise ValueError("The base and current renders must have the same image names")
             out.mkdir(parents=True, exist_ok=True)

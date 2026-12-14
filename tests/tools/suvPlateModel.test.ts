@@ -73,6 +73,23 @@ it("preserves the frozen v3 wheel and fender", () => {
   expect(skeleton.sha256).toBe(FROZEN_V3_SHA256);
 });
 
+it("preserves SUV geometry, texture dimensions and tags without painting", async () => {
+  await worker.run(`
+import sys
+sys.path.insert(0, "tools")
+from suv_plate_model import build_car
+
+painted, tags = build_car()
+blank, blank_tags = build_car(textures=False)
+assert blank_tags == tags
+for cube, expected in zip(blank, painted, strict=True):
+    if expected.tex is not None:
+        tex = expected.tex
+        expected = expected._replace(tex=tex._replace(rgba=bytes(tex.w * tex.h * 4)))
+    assert cube == expected
+`);
+});
+
 it("sets the seven area budgets in build order", () => {
   expect(Object.keys(skeleton.allocation)).toEqual([
     "wheels",
@@ -150,10 +167,10 @@ from vehicle_compare import TARGETS, _measure, counts_table
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 1377
-assert len(counts.passes) == 4 and counts.texture_bytes == 1637808
+assert sum(area.cubes for area in counts.areas.values()) == 1435
+assert len(counts.passes) == 4 and counts.texture_bytes == 2655320
 table = counts_table(TARGETS["suv"], counts, counts)
-assert "| Shipped cubes | 1401 | 1401 | 0 |" in table
-assert "| UV-bound faces | 3150 | 3150 | 0 |" in table
+assert "| Shipped cubes | 1459 | 1459 | 0 |" in table
+assert "| UV-bound faces | 3331 | 3331 | 0 |" in table
 `);
 });

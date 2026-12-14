@@ -23,6 +23,9 @@
         "tools/suv_plate_*.py",
         "tools/templates/suv.anim.json",
         "tools/area_budget.py",
+        "tools/pixel_font.py",
+        "tools/plate_marks.py",
+        "tools/plate_edges.py",
         "tools/plate_passes.py",
         "tools/plate_kit.py",
         "tools/plate_export.py"

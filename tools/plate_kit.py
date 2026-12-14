@@ -92,7 +92,8 @@ def seg_dist(x, y, a, b):
 
 
 class Kit:
-    def __init__(self):
+    def __init__(self, *, textures: bool = True):
+        self.textures = textures
         self.cubes: list[Cube] = []
         self._group = "body"
 
@@ -118,7 +119,9 @@ class Kit:
             self.bar(a, b, w, w, color)
 
     def flat(self, pts, paint, res=4, thick=0.12, bleed=0.12, axis=None, margin=None, min_extent=0,
-             density_limit=None, min_area=0.025):
+             density_limit=None, min_area=0.025, *, samples: int = 1):
+        if type(samples) is not int or samples < 1:
+            raise ValueError("samples must be a positive integer")
         edges = [(p, pts[(i + 1) % len(pts)]) for i, p in enumerate(pts)]
         n = (0, 0, 0)
         for p, q in edges:
@@ -148,20 +151,39 @@ class Kit:
             th = min(th, max(1, math.floor(h * density_limit)))
         rgba = bytearray(tw * th * 4)
         outline = list(zip(poly, poly[1:] + poly[:1]))
-        for j in range(th):
-            v = v0 + ((j + 0.5) / th) * h
-            for i in range(tw):
-                u = u0 + ((i + 0.5) / tw) * w
-                if not in_poly(u, v, poly) and not any(
-                    seg_dist(u, v, a, b) <= bleed for a, b in outline
-                ):
-                    continue
-                col = paint(add(c, add(mul(ex, u), mul(ey, v))))
-                if col is not None:
-                    alpha = col[3] if len(col) > 3 and col[3] is not None else 255
-                    offset = (j * tw + i) * 4
-                    # The prototype's Uint8Array truncates each channel and wraps it modulo 256.
-                    rgba[offset:offset + 4] = bytes(int(v) % 256 for v in (*col[:3], alpha))
+
+        def sample(u, v):
+            if in_poly(u, v, poly) or any(seg_dist(u, v, a, b) <= bleed for a, b in outline):
+                return paint(add(c, add(mul(ex, u), mul(ey, v))))
+            return None
+
+        def mean_rgb(i, j, fallback):
+            colors = []
+            for y in range(samples):
+                v = v0 + ((j + (y + 0.5) / samples) / th) * h
+                for x in range(samples):
+                    u = u0 + ((i + (x + 0.5) / samples) / tw) * w
+                    color = sample(u, v)
+                    if color is not None:
+                        colors.append(color[:3])
+            if not colors:
+                return fallback
+            return tuple(js_round(sum(channel) / len(colors)) for channel in zip(*colors))
+
+        if self.textures:
+            for j in range(th):
+                v = v0 + ((j + 0.5) / th) * h
+                for i in range(tw):
+                    u = u0 + ((i + 0.5) / tw) * w
+                    col = sample(u, v)
+                    if col is not None:
+                        alpha = col[3] if len(col) > 3 and col[3] is not None else 255
+                        # Only the fixed pass can mix colours. Paint passes need exact palette greys.
+                        if samples > 1:
+                            col = mean_rgb(i, j, col)
+                        offset = (j * tw + i) * 4
+                        # The prototype's Uint8Array truncates each channel and wraps it modulo 256.
+                        rgba[offset:offset + 4] = bytes(int(v) % 256 for v in (*col[:3], alpha))
         center = add(c, add(mul(ex, (u0 + u1) / 2), mul(ey, (v0 + v1) / 2)))
         self.cubes.append(Cube(self._group, center, (w, h, thick), (ex, ey, ez),
                                None, Tex(tw, th, bytes(rgba))))

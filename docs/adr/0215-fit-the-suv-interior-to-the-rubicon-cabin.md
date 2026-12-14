@@ -14,6 +14,8 @@
 
 ## Context
 
+This record describes the pre-plate interior. The [plate SUV envelope](0267-derive-the-suv-envelope-from-plates.md) records the current seat positions. The [SUV plate model](../specs/model-and-previews.md#suv-plate-model) records the current cockpit. The rider size and seated drop below still inform the clearance tests. With the shipped seat height of 0.8 blocks, the estimated driver eye is 32.32 model pixels above the ground.
+
 Issue #1279 fits the interior left over from 0214 to its Rubicon cabin. Construction coordinates are pixels before the uniform 1.45 export scale: +x is the driver side, +z is forward, and D = 26.1 / 2.064 = 12.6453488372093 px. Export turns x and z by 180 degrees; entity seat x is therefore negative on the driver side, while rideable z is forward positive.
 
 The new floor is 10.116279 px high, the hardtop underside is 25.518314 px, and the windshield plane runs from (y, z_d) = (1.47, 0.77) to (2.025, 1.17), with frame depth 0.018 D. Behind its base the door skin's inner face is 0.69 * K_REAR * D = 10.227659 px from the centre, where K_REAR = (0.755 + 0.13) / 0.755. The old cushions start below the floor, passenger fittings cross the closed door, and a full-width belt slab intersects every rider's chest.

@@ -1,27 +1,31 @@
 """Body shell in the prototype frame. Each pair shares the left side's art."""
 
 import math
+from copy import copy
 from functools import partial
 
 import suv_plate_palette as P
-from plate_kit import js_round
+from plate_edges import edge_bar
+from plate_kit import cross, js_round, length, mul, norm, sub
 from suv_plate_dims import (
     CABIN_FLOOR_Y, FRONT_DOOR, QUARTER_CUT, REAR_ARCH, REAR_DOOR, ROOF_LINING_DROP,
-    ROOF_RAIL_DROP, SPARE_Y, SPARE_Z, TYRE_R, glass_x, hood_y, quarter_x, roof, screen_z,
+    ROOF_RAIL_DROP, SCREEN_APERTURE, SPARE_Y, SPARE_Z, TYRE_R, glass_x, hood_y, quarter_x, roof, screen_z,
 )
 from suv_plate_fender import NOSE_Z, build_fender, hood_wall
 from suv_plate_shape import atan2a, curve_normals, dir24
 
 C = P.PAINT
 ALLOCATION = 420
+ROOF_ROLL_X = 15.22
 # ADR 0167 counts only cubes rotated about multiple axes, before pass splitting.
 ASSEMBLIES = {
     "body_front_fender": 94,
     "body_rear_arch": 83,
     "body_tub": 10,
-    "body_pillars": 23,
+    "body_pillars": 25,
     "body_returns": 19,
-    "body_top": 5,
+    "body_top": 2,
+    "body_windscreen": 8,
     "body_undertray": 3,
     "body_gate": 0,
     "body_spare": 84,
@@ -99,12 +103,23 @@ def frame(add, name, outer, inner, colour, **options):
         add(f"{name}.{i}", [outer[i], outer[j], inner[j], inner[i]], colour, thick=0.12 + i * 0.024, **options)
 
 
+def perpendicular_width(a, b, offset):
+    # Dimensions are measured along a model axis, but edge_bar measures
+    # across the strip at right angles to its long edge.
+    return length(cross(norm(sub(b, a)), offset))
+
+
 def pillars(kit):
     add = partial(plate, kit.assembly("body_pillars"))
     base, top = 26.8, 37.9
-    a = [(screen_z(base), base), FRONT_DOOR[-1], (-15.5 + 0.6 * (top - base), top), (screen_z(top), top)]
-    add("a", side(glass_x, a), lambda p: C["seam"] if p[2] > screen_z(p[1]) + 1.75 else C["side"],
-        res=3, margin=0, thick=0.18)
+    # Split the rake across two overlapping strips so their square ends
+    # tuck under the roof rail without projecting above the roof.
+    depth = FRONT_DOOR[-1][0] - screen_z(base)
+    for i, (start, end) in enumerate(((0, 1.22), (1.14, depth))):
+        a, b = [(glass_x(y), y, screen_z(y) + start) for y in (base, top)]
+        edge_bar(kit, a, b, (0, 0, 1), perpendicular_width(a, b, (0, 0, end - start)),
+                 lambda p: C["seam"] if p[2] > screen_z(p[1]) + 1.75 else C["side"],
+                 extend=(0, 0.16), res=3, thick=0.18 - i * 0.03, pass_="paint", region=f"body.a.{i}")
     add("b", side(glass_x, [(4.9, base), (5.2, base), (REAR_DOOR[0][0], 38.1), (4.9, 38.1)]),
         P.SEAL, "fixed", margin=0, thick=0.18)
     pane = side(glass_x, [(24.2, 28.35), (40.55, 28.35), (40.55, 37.05), (24.2, 36.74)])
@@ -128,11 +143,42 @@ def pillars(kit):
         return [a(-10.8), a(42.7), b(42.7), b(-10.8)]
 
     def roll(z):
-        return (-15.22, roof(z) - 0.19, z)
+        return (-ROOF_ROLL_X, roof(z) - 0.19, z)
 
     add("roofRoll", strip(lambda z: (-14.23, roof(z), z), roll), C["roll"])
     add("roofEdge", strip(roll, eave), C["side"])
     add("rail", strip(eave, lambda z: eave(z, ROOF_RAIL_DROP)), C["crease"], thick=0.09)
+
+
+def windscreen(kit, top):
+    kit = copy(kit).assembly("body_windscreen")
+    outer = bridge(span(-glass_x(26.8), 26.8, screen_z(26.8)), top)
+    inner = [(x, y, screen_z(y)) for x, y in SCREEN_APERTURE]
+    up = (0, 1, screen_z(28) - screen_z(27))
+    for i, inward in enumerate((up, (-1, 0, 0), mul(up, -1), (1, 0, 0))):
+        j = (i + 1) % 4
+        a, b = outer[i], outer[j]
+        c, d = inner[i], inner[j]
+        # The sides taper slightly faster at the aperture. Run the paint
+        # under the thicker seal, which defines the visible inner edge.
+        width = max(perpendicular_width(a, b, sub(c, a)), perpendicular_width(a, b, sub(d, b)))
+        edge_bar(kit, a, b, inward, width + 0.09, lambda p: C["roll"],
+                 extend=(-0.16, -0.16) if i == 0 else (0.03, 0.03), thick=0.12 + i * 0.024, res=1.5,
+                 pass_="paint", region=f"body.screenFrame.{i}")
+        edge_bar(kit, c, d, inward, 0.39 * perpendicular_width(c, d, inward), lambda p: P.SEAL,
+                 extend=(0, 0) if i == 0 else (0.03, 0.03), thick=0.24 if i % 2 else 0.27, res=3,
+                 pass_="fixed", region=f"body.rubber.{i}")
+
+    for i, (left, right, pivot) in enumerate(((-13.6, 0, -7), (0, 13.8, 7))):
+        def blade(x):
+            y = 28.85 + 0.053 * (x - pivot) - 0.2
+            return (x, y, screen_z(y) - 0.23)
+
+        a, b = blade(left), blade(right)
+        edge_bar(kit, a, b, up, 0.4 * perpendicular_width(a, b, up), lambda p: P.HINGE,
+                 thick=0.08, res=3, pass_="fixed", region=f"body.wiper.{i}")
+
+    plate(kit, "screen", [(x, y, z + 0.14) for x, y, z in inner], P.GLASS, "glass")
 
 
 def upper(kit):
@@ -157,22 +203,8 @@ def upper(kit):
     add("vents", bridge(span(12, hood_y(-21.6) + 0.13, -21.6), span(12, hood_y(-18.9) + 0.13, -18.9)),
         vents, "fixed", res=3)
 
-    def wind(w, y):
-        return span(w, y, screen_z(y))
-
-    def rubber(p):
-        x, y, _ = p
-        if abs(x) > 15.43 - (y - 27.85) * 0.123 or y < 28.24 or y > 36.71:
-            return P.SEAL
-        if abs(x - 0.1) < 13.7 and abs(y - 28.85 - 0.053 * (x + 7 if x < 0 else x - 7)) < 0.2:
-            return P.HINGE
-
-    top = wind(-glass_x(37.9), 37.9)
-    outer = bridge(wind(-glass_x(26.8), 26.8), top)
-    inner = bridge(wind(15.82, 27.85), wind(14.68, 37.1))
-    frame(add, "screenFrame", outer, inner, C["roll"])
-    add("rubber", inner, rubber, "fixed", res=3, axis=(1, 0, 0), thick=0.24)
-    add("screen", [(x, y, z + 0.14) for x, y, z in inner], P.GLASS, "glass")
+    top = span(-glass_x(37.9), 37.9, screen_z(37.9))
+    windscreen(kit, top)
 
     def crown(z):
         return span(14.23, roof(z), z)
@@ -187,7 +219,8 @@ def upper(kit):
     def lining(z):
         return span(14.35, roof(z) - ROOF_LINING_DROP, z)
 
-    add("header", bridge(top, crown(-10.8)), C["roll"])
+    # Carry the header out to the roof roll so the tapered ends cover the rails.
+    add("header", bridge(top, span(ROOF_ROLL_X, roof(-10.8), -10.8)), C["roll"])
     add("roof", bridge(crown(-10.8), crown(42.7)), ribs, axis=(1, 0, 0))
     add("lining", bridge(lining(-9.15), lining(40.94)), P.HINGE, "fixed")
     add("backRoll", bridge(crown(42.7), span(15.54, 38.8, 42.8)), C["roll"])

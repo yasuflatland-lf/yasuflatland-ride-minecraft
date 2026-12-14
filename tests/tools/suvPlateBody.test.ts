@@ -34,7 +34,7 @@ it("matches the frozen body plates, texture bytes and tags", async () => {
 generated = plate_kit.to_json(cubes)["cubes"]
 # The prototype mirrored these plates and boxes by reversing depth. Flipping
 # X, Z and texture U again restores its frame for the original byte comparison.
-mirrored = {191, 192, 248, 267, 272, 273, 276, 277, 279}
+mirrored = {192, 193, 249, 269, 274, 275, 278, 279, 281}
 records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
 # The full prototype is private. CI pins the same loaded body records independently of other areas.
@@ -45,7 +45,12 @@ if folder.exists():
     source = json.loads(raw)["cubes"]
     labels = json.loads((folder/"tags.json").read_text())
     assert len(source) == len(labels)
-    assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "body"]
+    replaced = {"a", "screenFrame", "rubber", "wiper", "header"}
+    def unchanged(rows):
+        for c,t in rows:
+            if t["area"] == "body" and t["region"].removeprefix("body.").split(".")[0] not in replaced:
+                yield c,t
+    assert list(unchanged(zip(records, metadata))) == list(unchanged(zip(source, labels)))
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
 print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
@@ -53,12 +58,49 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
     ),
   );
   expect(hashes).toEqual([
-    398,
-    398,
-    "d46a0ddf083ac918e40747f1934d7b9e87494c754c674dd76bf8e5034a4b9171",
-    "ef641f03df14fbddafb6f9079134bf841f33cfd2ffc82e0214b045c23718ab61",
-    "effb1b64754f054c6eedae759006781f25ef75a620b10e0f49b571d1587449b5",
+    405,
+    405,
+    "3a4fc5a491932be796a9d667ffb2571d236893d273863c050516a12fb1534b90",
+    "fd438dcdb79abf33f17f551adcbad77ce0e4cf59cb42613100b7be3d27955038",
+    "415cc0fae66f1fb5dc7d79190e25fd9dbccbd4611fc0d3f87e8fc8c7dc3b145d",
   ]);
+});
+
+it("keeps the windscreen outlines and blades opaque and parallel to their segments", async () => {
+  await worker.run(
+    body +
+      `
+from plate_kit import dot, norm, sub
+from suv_plate_dims import SCREEN_APERTURE, glass_x, screen_z
+
+def corner(y, sign):
+    return (sign * glass_x(y), y, screen_z(y))
+
+outer = [corner(26.8, 1), corner(26.8, -1), corner(37.9, -1), corner(37.9, 1)]
+inner = [(x, y, screen_z(y)) for x, y in SCREEN_APERTURE]
+def check(region, direction, sign=None):
+    bar, = [c for c,t in zip(cubes,tags) if t.region == "body." + region
+            and (sign is None or c.center[0] * sign < 0)]
+    assert bar.size[0] > bar.size[1]
+    assert abs(dot(bar.basis[0], norm(direction))) > 1 - 1e-9, region
+    assert set(bar.tex.rgba[3::4]) == {255}, region
+    return bar
+
+for i in range(4):
+    j = (i + 1) % 4
+    check(f"screenFrame.{i}", sub(outer[j], outer[i]))
+    check(f"rubber.{i}", sub(inner[j], inner[i]))
+for i in range(2):
+    check(f"wiper.{i}", (1, 0.053, screen_z(0.053) - screen_z(0)))
+    for sign in (1, -1):
+        direction = sub(corner(37.9, sign), corner(26.8, sign))
+        pillar = check(f"a.{i}", direction, sign)
+        w, h, rgba = pillar.tex
+        for row in range(h):
+            start = 4 * w * row
+            assert rgba[start:start+4*w] == rgba[start:start+4] * w
+`,
+  );
 });
 
 it("registers compound rotations before pass splitting", async () => {
@@ -77,9 +119,10 @@ print(json.dumps(body.ASSEMBLIES))
     body_front_fender: 94,
     body_rear_arch: 83,
     body_tub: 10,
-    body_pillars: 23,
+    body_pillars: 25,
     body_returns: 19,
-    body_top: 5,
+    body_top: 2,
+    body_windscreen: 8,
     body_undertray: 3,
     body_gate: 0,
     body_spare: 84,

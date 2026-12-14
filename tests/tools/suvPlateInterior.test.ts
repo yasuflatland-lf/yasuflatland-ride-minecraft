@@ -1,78 +1,134 @@
-import { afterAll, expect, it } from "vitest";
+import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
-const interior = `
-import hashlib, json, sys
+const setup = `
+import json, sys
 from pathlib import Path
 sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_interior as interior
-from suv_plate_model import SuvKit, _forward_depth
+from suv_plate_model import SuvKit
+`;
+
+const interior =
+  setup +
+  `
 kit = SuvKit().area("interior")
 interior.build(kit)
 cubes, tags = kit.cubes, kit.tags
-
 `;
 
-it("matches the frozen interior plates, texture bytes and tags", async () => {
-  const hashes = JSON.parse(
-    await worker.run(
-      interior +
-        `
-generated = plate_kit.to_json(cubes)["cubes"]
-# Restore the prototype's reversed depth and texture U for the frozen comparison.
-mirrored = {79, 80, 106, 107, 125, 131}
-records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
-metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
-# The full prototype is private. CI pins the same loaded interior records independently of other areas.
-folder = Path("spike/suv-plates/frozen-interior")
-if folder.exists():
-    raw = (folder/"cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "361469d03c34f8679450d826a8471755aefd70883c32fcc392853d0084e15e16"
-    source = json.loads(raw)["cubes"]
-    labels = json.loads((folder/"tags.json").read_text())
-    assert len(source) == len(labels)
-    assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "interior"]
-def digest(data):
-    return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
+const components = `
+from importlib import import_module
+names = "seats cage cards dash cluster center steering console".split()
+modules = [import_module("suv_plate_" + name) for name in names]
+`;
+
+it("interleaves the 220 component records in the original cabin order", async () => {
+  await worker.run(
+    interior +
+      components +
+      `
+def records(kit):
+    return list(zip(plate_kit.to_json(kit.cubes)["cubes"], kit.tags, strict=True))
+
+def build(module):
+    part = SuvKit().area("interior")
+    module.build(part)
+    return records(part)
+
+seats, cage, cards, dash, cluster, center, steering, console = map(build, modules)
+left = seats[:49] + cage[:7] + cards[:11]
+right = seats[49:] + cage[7:14] + cards[11:]
+assert len(cubes) == 220
+assert records(kit) == left + right + cage[14:] + dash + cluster + center + steering + console
 `,
-    ),
   );
-  expect(hashes).toEqual([
-    189,
-    189,
-    "9e2315729d8bcf8732fb96641b6407781470fa78e8b1dac598250887bcfa3d5a",
-    "0a7a13861391939db88d78590092606a331ac55796d1adf19651fa47fdc2051a",
-    "1b931b07795495070d420ea88e7793ee71dee9cf10198bb8149c03852ba9894f",
-  ]);
+});
+
+it("shares the windscreen opening with its seal", async () => {
+  await worker.run(
+    setup +
+      `
+from suv_plate_dims import SCREEN_APERTURE, SCREEN_SEAL
+assert SCREEN_SEAL == SCREEN_APERTURE
+`,
+  );
+});
+
+it("keeps component imports independent", async () => {
+  await worker.run(
+    setup +
+      components +
+      `
+import ast
+for module in modules:
+    tree = ast.parse(Path(module.__file__).read_text())
+    imports = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imports.update(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom):
+            imports.add(node.module or "")
+            imports.update(alias.name for alias in node.names)
+    forbidden = {other.__name__ for other in modules if other != module}
+    for name in imports:
+        assert not forbidden.intersection(name.split(".")), (module.__name__, name)
+`,
+  );
+});
+
+it("limits each component to its own cockpit zones", async () => {
+  await worker.run(
+    setup +
+      components +
+      `
+import ast
+import suv_plate_cockpit as cockpit
+owned = {
+    "center": {"SCREEN", "SLOT_VENT", "CLIMATE", "SWITCHES"},
+    "cluster": {"CLUSTER"},
+    "dash": {"START_BUTTON", "DASH_FACE"},
+}
+zones = {key for key, value in vars(cockpit).items() if isinstance(value, cockpit.Zone)}
+assert zones == set().union(*owned.values()), zones
+for name, module in zip(names, modules, strict=True):
+    nodes = list(ast.walk(ast.parse(Path(module.__file__).read_text())))
+    aliases = {a.asname or a.name for n in nodes if isinstance(n, ast.Import)
+               for a in n.names if a.name == cockpit.__name__}
+    used = {a.name for n in nodes if isinstance(n, ast.ImportFrom)
+            and n.module == cockpit.__name__ for a in n.names}
+    used.update(n.attr for n in nodes if isinstance(n, ast.Attribute)
+                and isinstance(n.value, ast.Name) and n.value.id in aliases)
+    forbidden = used - {"Zone", "DASH_FACE_Z"} - owned.get(name, set())
+    assert not forbidden, (module.__name__, forbidden)
+`,
+  );
+});
+
+it("combines the component budgets and assembly registrations", async () => {
+  await worker.run(
+    setup +
+      components +
+      `
+assert sum(m.ALLOCATION for m in modules) <= interior.ALLOCATION == 250
+assert interior.ASSEMBLIES == {key: count for m in modules for key, count in m.ASSEMBLIES.items()}
+`,
+  );
 });
 
 it("registers compound rotations before pass splitting", async () => {
-  const counts = JSON.parse(
-    await worker.run(
-      interior +
-        `
+  await worker.run(
+    interior +
+      `
 import suv_plate_export as export
 grouped = [export.plate_export.source_cube(c)._replace(group=t.assembly) for c,t in zip(cubes,tags)]
 export.passes.check_assemblies(grouped, interior.ASSEMBLIES, frame=export.FRAME)
-print(json.dumps(interior.ASSEMBLIES))
 `,
-    ),
   );
-  expect(counts).toEqual({
-    interior_bucket: 23,
-    interior_bench: 29,
-    interior_cage: 15,
-    interior_front_card: 5,
-    interior_rear_card: 9,
-    interior_dash: 7,
-    interior_steering: 16,
-    interior_console: 4,
-  });
 });
 
 it("keeps seated heads under the lining and the driver's eye above the dashboard", async () => {
@@ -94,7 +150,7 @@ for x,y,z in seats.values():
 driver, height, _ = seats["seat_0"]
 def top(c):
     return c.center[1] + sum(abs(axis[1]) * width / 2 for axis,width in zip(c.basis,c.size))
-assert height + (1.62 - 0.4) * 16 > max(top(c) for c,t in zip(cubes,tags) if t.assembly == "interior_dash")
+assert height + (1.62 - 0.4) * 16 > max(top(c) for c,t in zip(cubes,tags) if t.assembly in {"interior_dash", "interior_cluster", "interior_center"})
 wheel = next(c for c,t in zip(cubes,tags) if t.region == "interior.steering.spokes")
 assert abs(wheel.center[0] + driver) < 1e-6
 pads = [c for c,t in zip(cubes,tags) if t.region.endswith(".base2")]

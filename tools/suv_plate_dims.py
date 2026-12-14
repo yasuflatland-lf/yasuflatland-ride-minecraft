@@ -7,9 +7,6 @@ from plate_kit import js_round
 TYRE_D = 18.34  # tyre outside diameter (315/70R17 = 34.4 in; 1 in = 0.5331 px)
 TYRE_R = TYRE_D / 2
 BANK_PIVOT = (0, 12, 0)
-WHEELBASE = 63.1  # 118.4 in
-BODY_WIDTH = 39.4  # 73.9 in, body without mirrors
-ROOF_HEIGHT = 39.7  # hardtop height, 74.5 in
 
 # Wheel centres (the wheel bones pivot here).
 WHEEL_CENTRES = {
@@ -79,21 +76,26 @@ HEADREST_PROFILE = ((-0.25, 29.25), (-0.12, 32.06), (0.32, 32.55),
                     (1.62, 32.55), (1.95, 32.1), (1.85, 29.25))
 # Dash and column behind the windscreen rake in views 02 and 15.
 DASH_PROFILE = ((-18, 19.6), (-18, 26.6), (-15.55, 26.6), (-15.55, 19.6))
-CLUSTER_PROFILE = ((-16.85, 26.6), (-16.1, 28.85), (-15.32, 28.85), (-15.32, 25.4))
-STACK_PROFILE = ((-16.6, 19), (-16.6, 28.3), (-14.58, 28.3), (-14.58, 19))
+CLUSTER_FACE_Z = -14.85
 STEERING_CENTRE = (SEAT_PIVOTS["seat_0"][0], 25, -11.2)
-STEERING_COLUMN = ((STEERING_CENTRE[0], 23.6, -15.65), (*STEERING_CENTRE[:2], -11.35), 1.45, 1.4)
+STEERING_COLUMN = ((STEERING_CENTRE[0], 22.1, -15.65), (STEERING_CENTRE[0], 24.84, -11.55), 1.45, 1.2)
 STEERING_RADII = (3.45, 3.2)
 STEERING_SLOPE = 0.39
 STEERING_RIM = 0.63
-SPOKE_BOUNDS = ((-3.5, -3.4), (3.5, -3.4), (3.5, 1.3), (-3.5, 1.3))
+STEERING_SEGMENTS = 24
+STEERING_DEPTH = 0.52
+STEERING_HUB = 1.06
+SPOKE_BOUNDS = (-3.35, -3.3, 3.35, 1.1)
 TUNNEL_PROFILE = ((-16, 15), (-15, 19.2), (-8, 17.8), (2, 17.8), (2, 15))
-LID_PROFILE = ((-3, 17.8), (-2.6, 19.35), (1.8, 19.35), (2, 17.8))
-SHIFTER = ((0, 18, -9), (0, 21.4, -8.5), 0.55, 0.55)
-SHIFT_KNOB = ((-0.69, 21, -9.2), (0.69, 22.3, -7.8))
+LID_Z = (-3, 2)
+LID_TOP = 19.35
+SHIFTER = ((0.32, 18.2, -9.7), (0.32, 21.6, -9.2), 0.5, 0.5)
+SHIFT_KNOB = ((-0.18, 21.25, -9.7), (0.82, 22.55, -8.7))
+SHIFT_CAP_RADIUS = 0.55
+TRANSFER = ((-1.42, 17.78, -7.35), (-1.42, 20, -7.35), 0.32, 0.32)
+TRANSFER_KNOB = ((-1.71, 19.85, -7.64), (-1.13, 20.8, -7.06))
+TRANSFER_CAP_RADIUS = 0.3995
 DASH_EDGES = (-16.45, 16.45)
-CLUSTER_EDGES = (3.8, 10.8)
-STACK_EDGES = (-3.62, 3.62)
 TUNNEL_EDGES = (-2.35, 2.35)
 LID_EDGES = (-2.42, 2.42)
 # Inset from the door openings in view 04, following the rear arch cut.
@@ -222,7 +224,8 @@ SIDE_SEALS = {
     "quarter": ((24.2, 28.35), (40.55, 28.35), (40.55, 37.05), (24.2, 36.74)),
 }
 SCREEN_INSET = 0.34
-SCREEN_SEAL = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
+SCREEN_APERTURE = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
+SCREEN_SEAL = SCREEN_APERTURE
 HATCH = ((-14.5, 27.65, 42.8), (14.5, 27.65, 42.8), (14.5, 37.85, 42.8), (-14.5, 37.85, 42.8))
 
 # Camera 02, in model pixels. The grille spans 15.48 between the two lens openings.

@@ -58,8 +58,8 @@ def _mirror(cube: Cube, assembled: bool) -> Cube:
 class SuvKit(Kit):
     """A Kit that records the area, pass, region and texel density of every cube it appends."""
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, *, textures: bool = True):
+        super().__init__(textures=textures)
         self.tags: list[Tag] = []
         self._area = "unassigned"
         self._assembly = ""
@@ -130,8 +130,8 @@ class SuvKit(Kit):
         self._tag(density, area, pass_, region)
 
 
-def build_car() -> tuple[list[Cube], list[Tag]]:
-    kit = SuvKit()
+def build_car(*, textures: bool = True) -> tuple[list[Cube], list[Tag]]:
+    kit = SuvKit(textures=textures)
     for name, module in AREAS.items():
         module.build(copy(kit).area(name))
     area_budget.check_allocation(Counter(tag.area for tag in kit.tags), AREAS, "SUV")
