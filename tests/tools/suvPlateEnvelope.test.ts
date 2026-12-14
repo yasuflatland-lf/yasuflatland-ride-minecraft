@@ -15,7 +15,7 @@ from suv_plate_model import build_car
 from suv_plate_envelope import envelope
 
 e = envelope()
-cubes, tags = build_car()
+cubes, tags = build_car(textures=False)
 
 # Measure in the prototype basis independently of the Bedrock Euler conversion.
 def vertices(c):
