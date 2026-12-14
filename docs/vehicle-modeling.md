@@ -212,6 +212,18 @@ unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ri
 The owner checked the whole car on an iPad and reported no problems.
 [Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770)
 
+## Measured values (SUV cockpit, 2026-12)
+
+| Measurement           | Before    | After     | Source                                                                                        |
+| --------------------- | --------- | --------- | --------------------------------------------------------------------------------------------- |
+| Interior source cubes | 189       | 220       | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
+| Shipped cubes         | 1,401     | 1,459     | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
+| UV-bound faces        | 3,150     | 3,331     | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
+| Decoded texture bytes | 1,637,808 | 2,655,320 | [Close-out #2814](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2814) |
+
+The counts and the two driver views come from `python3 tools/vehicle_compare.py suv --base REF`
+against the baseline `21dcd3b00`.
+
 ## Measured values (camper, 2026-12)
 
 The baseline is `458cd30bc`. Area counts come from the base geometry. Each per-face UV entry
@@ -235,9 +247,10 @@ At the baseline the mirror, lit and glow passes all reused the base geometry, so
 counts it once. The lit and glow passes now draw the separate lit geometry, and the mirror pass is
 gone.
 
-The final Resource Pack uses 37,604,384 decoded bytes for its client entity textures, including
-the camper. The [camper render budget](specs/camper.md#camper-render-budget) records each area's
-source allocation and plate densities.
+At the end of the camper series, the Resource Pack used 37,604,384 decoded bytes for its client
+entity textures, including the camper. The
+[camper render budget](specs/camper.md#camper-render-budget) records each area's source allocation
+and plate densities.
 
 ## Worked example: SUV glass and paint
 

@@ -4,9 +4,9 @@ HIDE, PIPING, SHADOW = (73, 76, 80), (112, 114, 116), (49, 52, 56)
 
 
 class Part:
-    def __init__(self, kit, name, assembly=None):
+    def __init__(self, kit, name):
         self.name = name
-        self.kit = kit.assembly(assembly or "interior_" + name)
+        self.kit = kit.assembly("interior_" + name)
 
     def solid(self, color):
         return self.kit.region(f"interior_{self.name}.solid." + "_".join(map(str, color)))
