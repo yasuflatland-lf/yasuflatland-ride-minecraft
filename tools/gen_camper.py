@@ -21,7 +21,6 @@ area_budget = load_tool("area_budget")
 cube_tilt = load_tool("cube_tilt")
 camper_plates = load_tool("camper_plates")
 camper_frames = load_tool("camper_frames")
-assert_axes, compound_cubes = cube_tilt.assert_axes, cube_tilt.compound_cubes
 STEERING = load_tool("camper_steering")
 
 texture_io = load_tool("texture_io")
@@ -72,7 +71,6 @@ areas = {name: load_tool(f"camper_{name}") for name in AREA_ORDER}
 BUDGETED_AREAS = ("fridge", "front", "cab_seats", "shower", "cab")
 budgeted = {name: areas[name] for name in BUDGETED_AREAS}
 ASSEMBLIES = {
-    "slanted": {"owner": "camper", "cubes": 0},
     **{name: {"owner": "camper", "cubes": count}
        for name, count in area_budget.collect_assemblies(budgeted, "camper").items()},
     **STEERING.ASSEMBLIES,
@@ -80,7 +78,6 @@ ASSEMBLIES = {
 merged = AreaCubes()
 owners = {}
 counts = {}
-explicit_members = {}
 holes = [("wheel well", hole) for hole in kit.wheel_well_holes()]
 holes.append(("drawer cavity", areas["kitchen_fronts"].CAVITY))
 
@@ -92,8 +89,6 @@ for name, module in areas.items():
     else:
         built = module.build()
     if name in budgeted:
-        if built.assemblies:
-            explicit_members[name] = built.assemblies
         counts[name] = sum(len(cubes) for cubes in built.values())
     for bone, cubes in built.items():
         for cube in cubes:
@@ -244,23 +239,7 @@ steering_members = {
     "steering_spokes": steering_cubes[STEERING.WHEEL_CUBES:],
     "steering_lever": [cube for cube in body if owners.get(id(cube)) == "steering"][2:],
 }
-compound_by_area = {}
-slanted = []
-for cube in compound_cubes(model_cubes):
-    owner = owners[id(cube)]
-    if owner == "steering" or owner in explicit_members:
-        continue
-    if cube["rotation"][0] == 45:
-        slanted.append(cube)
-    else:
-        compound_by_area.setdefault(owner, []).append(cube)
-area_members = {
-    next(iter(module.ASSEMBLIES)): compound_by_area.get(name, [])
-    for name, module in budgeted.items() if name not in explicit_members and len(module.ASSEMBLIES) == 1
-}
-for members in explicit_members.values():
-    area_members.update(members)
-assert_axes(model_cubes, {"slanted": slanted, **area_members, **steering_members}, ASSEMBLIES)
+cube_tilt.assert_axes(model_cubes, {**merged.assemblies, **steering_members}, ASSEMBLIES)
 drawer_items = load_tool("camper_drawer_items").geometry(
     [bone for bone in camper_bones if bone["name"] in areas["kitchen_fronts"].DRAWER_PIVOTS])
 geo["minecraft:geometry"].append(drawer_items)

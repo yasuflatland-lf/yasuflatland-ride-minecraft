@@ -29,20 +29,13 @@ PALETTE = {
     "red": (200, 30, 30, 255),
     "dash": (78, 104, 52, 255),
     "dark_dash": (58, 80, 40, 255),
-    "gauge": (20, 20, 20, 255),
-    "seat": (150, 92, 50, 255),
     "wood": (176, 136, 92, 255),
     "wall_in": (196, 170, 128, 255),
     "curtain": (196, 120, 60, 255),
     "ivory": (232, 226, 204, 255),
     "dash_pad": (88, 118, 60, 255),
-    "tweed": (104, 116, 58, 255),
-    "tweed_line": (78, 88, 42, 255),
-    "piping": (128, 140, 78, 255),
-    "needle": (245, 245, 245, 255),
     "hub": (196, 192, 176, 255),
     "harvest": (214, 160, 48, 255),
-    "avocado": (120, 132, 54, 255),
     # The ceiling light lenses: alpha 0, so the emissive material lights them fully while the
     # lights are on, and the plain entity material, which ignores alpha, shows them unlit (ADR 0020, 0115).
     "dome": (250, 244, 218, 0),
@@ -205,7 +198,7 @@ STRIPE_Y = (29.5, 31.5)
 # The rear seen from the side, from the rear-corner photo: the top leans out to the roof
 # edge, the window band sits back, and the body below it steps out again and leans in
 # toward the bottom.
-REAR_TOP_LEAN, REAR_BAND_Y, REAR_BAND_DEPTH = (52, 4.5), (37, 52), 4.5
+REAR_BAND_Y, REAR_BAND_DEPTH = (37, 52), 4.5
 REAR_LOW_STEP, REAR_LOW_LEAN = 1.0, 1.7
 
 
@@ -380,9 +373,9 @@ def register_kitchen_materials(registry):
 
 KITCHEN_REGIONS = kitchen.register_kitchen(REGISTRY)
 load_tool("camper_surfaces").register_surfaces(REGISTRY)
-CURTAIN_REF = REGISTRY.register(region_atlas.Region(
+REGISTRY.register(region_atlas.Region(
     "light curtain fabric", 96, 120, regions.Material.FABRIC, regions.curtain_pixel))
-DOOR_REFS = load_tool("camper_door_materials").register(REGISTRY, PALETTE)
+load_tool("camper_door_materials").register(REGISTRY, PALETTE)
 ATLAS.base_ref = BASE_REF
 
 AREA_ORDER = (

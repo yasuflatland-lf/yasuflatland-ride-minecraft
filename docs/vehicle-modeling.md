@@ -79,6 +79,19 @@ density repairs. The SUV was rebuilt after a plan to reduce a frozen 4,553-cube 
    envelope, accessories, animations, previews and icons. Check the whole vehicle on a device. Then
    delete the old generator, pin the final budgets and update the docs.
 
+The camper generator already separated the model into areas. The fridge piloted the plate adapter,
+then the front, cab seats, shower and dashboard landed one area at a time on `main`. Each merge
+shipped the lighter model. The areas were built directly in Python and reviewed with the camper's
+comparison cameras. This approach fits a rebuild that preserves the existing entity, dimensions,
+animations and gameplay.
+
+Keep the camper's opaque `entity` base material and assign `entity_alphatest` to the bones that
+need binary cutouts. The base render controller gives `body_cutout`, the fridge doors and the cab
+seats that material. Opening or moving the doors still carries the cutout artwork with them.
+The front's bezels can use cutout plates while the lenses stay radial swatch boxes. Keeping the
+lamp faces on solid swatches lets the lit pass copy them with their UV offsets into its compact
+atlas, where alpha controls glow. [Camper render budget](specs/camper.md#camper-render-budget)
+
 ## Techniques
 
 ### Discs, rims and parts seen against the background
@@ -198,6 +211,33 @@ unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ri
 
 The owner checked the whole car on an iPad and reported no problems.
 [Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770)
+
+## Measured values (camper, 2026-12)
+
+The baseline is `458cd30bc`. Area counts come from the base geometry. Each per-face UV entry
+counts as one face, and each box UV counts as six. The separate drawer-item geometry is outside
+these counts. [Series close-out #2789](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2789)
+
+| Measurement                      |          Before |          After |
+| -------------------------------- | --------------: | -------------: |
+| Fridge cubes / faces             |  3,193 / 12,433 |       89 / 454 |
+| Front cubes / faces              |   1,422 / 7,157 |    270 / 1,182 |
+| Cab seat cubes / faces           |   1,002 / 5,472 |      116 / 550 |
+| Shower cubes / faces             |     965 / 5,179 |       54 / 193 |
+| Cab cubes / faces                |     925 / 4,625 |       39 / 140 |
+| Five rebuilt areas               |  7,507 / 34,866 |    568 / 2,519 |
+| Whole base geometry              | 10,801 / 50,154 | 3,862 / 17,838 |
+| Separate lit geometry            |               — |      149 / 888 |
+| Base and lit geometries combined | 10,801 / 50,154 | 4,011 / 18,726 |
+| Decoded camper texture bytes     |      14,369,760 |      6,012,832 |
+
+At the baseline the mirror, lit and glow passes all reused the base geometry, so the combined row
+counts it once. The lit and glow passes now draw the separate lit geometry, and the mirror pass is
+gone.
+
+The final Resource Pack uses 37,604,384 decoded bytes for its client entity textures, including
+the camper. The [camper render budget](specs/camper.md#camper-render-budget) records each area's
+source allocation and plate densities.
 
 ## Worked example: SUV glass and paint
 

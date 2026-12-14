@@ -2,7 +2,15 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { type Triple, turn, turnedCorners } from "../../support/geometry";
-import { areaCubes, bone, extent, near, registry, swatch } from "./helpers";
+import {
+  areaCubes,
+  bone,
+  extent,
+  near,
+  registry,
+  swatch,
+  swatchName,
+} from "./helpers";
 
 describe("camper model assets (ADR 0067)", () => {
   const cab = areaCubes("cab");
@@ -23,35 +31,33 @@ describe("camper model assets (ADR 0067)", () => {
     expect(heights.some((y) => Math.abs(y - 34.89999) < 1e-8)).toBe(true);
   });
 
-  it("preserves every steering cube and signed region-relative face rectangle across repacks", () => {
+  it("preserves steering cubes, swatches, and signed region-relative faces across repacks", () => {
     const records = areaCubes("steering").map(({ owner, cube }) => {
-      const faces = Object.entries(cube.uv).map(
-        ([
-          side,
-          {
-            uv: [u, v],
-            uv_size: [w, h],
-          },
-        ]) => {
-          const region = registry.regions.find(
-            ([, x, y, width, height]) =>
-              x <= Math.min(u, u + w) &&
-              Math.max(u, u + w) <= x + width &&
-              y <= Math.min(v, v + h) &&
-              Math.max(v, v + h) <= y + height,
-          );
-          if (!region) throw new Error(`Unmapped steering face at ${u},${v}`);
-          const [name, x, y] = region;
-          return [side, name, u - x, v - y, w, h];
-        },
-      );
+      const faces = Object.entries(cube.uv).map(([side, face]) => {
+        const {
+          uv: [u, v],
+          uv_size: [w, h],
+        } = face;
+        const swatch = swatchName(face);
+        if (swatch) return [side, swatch, 0, 0, w, h];
+        const region = registry.regions.find(
+          ([, x, y, width, height]) =>
+            x <= Math.min(u, u + w) &&
+            Math.max(u, u + w) <= x + width &&
+            y <= Math.min(v, v + h) &&
+            Math.max(v, v + h) <= y + height,
+        );
+        if (!region) throw new Error(`Unmapped steering face at ${u},${v}`);
+        const [name, x, y] = region;
+        return [side, name, u - x, v - y, w, h];
+      });
       return { bone: owner.name, ...cube, uv: faces };
     });
     // Pinned from the 147 shipped steering cubes before the dashboard rebuild.
     expect(records).toHaveLength(147);
     expect(
       createHash("sha256").update(JSON.stringify(records)).digest("hex"),
-    ).toBe("85fb1e8dbc8d17b104a94e3c505d4587682051bdf30771b36a9749c56d239de9");
+    ).toBe("edd6350be08b139211f337d3167b32263947c6458890be0a0bf0ff7d39ed3c89");
   });
 
   it("keeps both pedals at the driver's feet", () => {

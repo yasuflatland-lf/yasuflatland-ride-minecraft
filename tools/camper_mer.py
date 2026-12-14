@@ -34,10 +34,7 @@ MER_BY_SWATCH = {
     "steel": (255, 0, 75), "chrome": (255, 0, 50),
     "slat": (255, 0, 80), "aluminium": (255, 0, 80),
     "dash": (0, 0, 185), "dark_dash": (0, 0, 190), "dash_pad": (0, 0, 175),
-    "gauge": (0, 0, 65), "needle": (0, 0, 65),
-    "wood": (0, 0, 155), "wall_in": (0, 0, 160),
-    "tweed": (0, 0, 245), "tweed_line": (0, 0, 245), "curtain": (0, 0, 245),
-    "piping": (0, 0, 235), "carpet_beige": (0, 0, 250),
+    "wood": (0, 0, 155), "wall_in": (0, 0, 160), "curtain": (0, 0, 245),
     "khaki": (0, 0, 100), "stripe": (0, 0, 100), "tan": (0, 0, 100),
 }
 MER_BY_HARDWARE = {
