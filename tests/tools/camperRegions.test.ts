@@ -46,7 +46,7 @@ for region in regions:
     if region.name == "base":
         continue
     alphas = {region.pixel(x, y)[3] for y in range(region.height) for x in range(region.width)}
-    if region.name.startswith(("fridge plate ", "front plate ", "cab_seats plate ", "shower plate ")):
+    if region.name.startswith(("fridge plate ", "front plate ", "cab_seats plate ", "shower plate ", "cab plate ")):
         assert 255 in alphas and alphas <= {0, 255}, (region.name, alphas)
         continue
     assert alphas == {255}, (region.name, alphas)

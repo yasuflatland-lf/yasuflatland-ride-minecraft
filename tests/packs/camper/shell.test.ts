@@ -18,6 +18,11 @@ describe("camper model assets (ADR 0067)", () => {
       front_panels: areaCubes("front")
         .map((e) => e.cube)
         .filter((c) => c.rotation?.[0] !== 45),
+      cab_firewall: areaCubes("cab")
+        .map((e) => e.cube)
+        .filter(
+          (c) => Math.abs(c.rotation?.[1] ?? 0) === 8 && c.rotation?.[0] !== 0,
+        ),
       steering: areaCubes("steering").map((e) => e.cube),
       cab_seats_back_rim: areaCubes("cab_seats")
         .map((e) => e.cube)

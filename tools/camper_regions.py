@@ -15,6 +15,7 @@ class Material(Enum):
     MATTE = "matte"
     LACQUER = "lacquer"
     GLASS_COAT = "glass_coat"
+    DARK_VINYL = "dark_vinyl"
     VINYL = "vinyl"
     WOOD = "wood"
     FABRIC = "fabric"

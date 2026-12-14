@@ -75,12 +75,6 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
       ["door marble", 101, 41, "stone", true],
       ["door kick", 101, 44, "metal", true],
       ["door cloth", 16, 104, "fabric", true],
-      ["cab SPEED", 128, 128, "glass_coat", true],
-      ["cab QUAD", 128, 128, "glass_coat", true],
-      ["cab PAD", 184, 48, "vinyl", true],
-      ["cab RADIO", 144, 40, "metal", true],
-      ["cab SMALL", 128, 60, "glass_coat", true],
-      ["cab DARK19", 1, 1, "dark_lacquer", true],
     ]);
   });
   it("paints native materials independently of sampling order", () => {

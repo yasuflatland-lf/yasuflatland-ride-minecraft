@@ -1,39 +1,38 @@
-import { readFileSync } from "node:fs";
-import fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { type Triple, turn, turnedCorners } from "../support/geometry";
+import { areaCubes } from "../packs/camper/helpers";
+import {
+  type Cube,
+  type Triple,
+  turn,
+  turnedCorners,
+} from "../support/geometry";
 import { startPythonWorker } from "../support/pythonWorker";
 
-type Face = { uv: number[]; uv_size: number[] };
-type Cube = {
-  origin: Triple;
-  size: Triple;
-  pivot?: Triple;
-  rotation?: Triple;
-  uv: Record<string, Face>;
-};
-type Region = { name: string; origin: number[]; size: number[] };
-type Dash = {
-  cubes: Cube[];
-  fittings: Cube[];
-  geometry: { face_origin: Triple; face_normal: Triple; shelf_y: number };
-  regions: Region[];
-  black: number[];
-};
 const python = startPythonWorker();
 afterAll(() => python.close());
-let dash: Dash;
+let dash: {
+  cubes: Cube[];
+  groups: Record<string, Cube[]>;
+  geometry: {
+    face_origin: Triple;
+    face_normal: Triple;
+    column_entry: Triple;
+    shelf_y: number;
+  };
+};
 beforeAll(async () => {
   dash = JSON.parse(
-    await python.run(`import json, sys
+    await python.run(`import json,sys
 from dataclasses import asdict
-sys.path.insert(0, 'tools')
+sys.path.insert(0,"tools")
 from tool_loader import load_tool
-m = load_tool('camper_dash')
-kit = load_tool('camper_kit')
-layout = kit.LAYOUT
-area = m.build_dash(kit.REGISTRY)
-print(json.dumps(dict(cubes=area['body'], fittings=m.DashBuilder(kit.REGISTRY).fittings(), geometry=asdict(m.DASH_GEOMETRY), regions=[dict(name=r.name, origin=kit.LAYOUT.origin(r.name), size=[r.width,r.height]) for r in kit.REGISTRY.regions()], black=kit.ATLAS.face('black')['uv'])))`),
+cab=load_tool("camper_cab")
+area=cab.build()
+groups={}
+cubes=[c for cs in area.values() for c in cs]
+for c in cubes:
+    groups.setdefault(getattr(c,"group","hardware"),[]).append(c)
+print(json.dumps(dict(cubes=cubes,groups=groups,geometry=asdict(cab.dash.DASH_GEOMETRY))))`),
   );
 });
 const sub = (a: Triple, b: Triple): Triple => [
@@ -42,18 +41,6 @@ const sub = (a: Triple, b: Triple): Triple => [
   a[2] - b[2],
 ];
 const dot = (a: Triple, b: Triple) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const regionFor = (face: Face) =>
-  dash.regions.find((r) => {
-    const [u = 0, v = 0] = face.uv;
-    const [w = 0, h = 0] = face.uv_size;
-    const [x = 0, y = 0] = r.origin;
-    return (
-      Math.min(u, u + w) >= x &&
-      Math.max(u, u + w) <= x + (r.size[0] ?? 0) &&
-      Math.min(v, v + h) >= y &&
-      Math.max(v, v + h) <= y + (r.size[1] ?? 0)
-    );
-  });
 const rotated = (cube: Cube, p: Triple) =>
   turn(p, cube.pivot ?? [0, 0, 0], cube.rotation ?? [0, 0, 0]);
 
@@ -105,7 +92,6 @@ sys.path.insert(0, 'tools')
 from tool_loader import load_tool
 m = load_tool('camper_dash')
 kit = load_tool('camper_kit')
-m.PAL = kit.PALETTE
 expected = m.instrument_images()
 functions = {name: getattr(math, name) for name in ('sin', 'cos', 'hypot')}
 results = []
@@ -122,171 +108,126 @@ print(json.dumps(results))`),
     ).toEqual([true, true]);
   });
 
-  it("merges equivalent rotated strips despite one-ulp pivot and rotation differences", async () => {
-    expect(
-      JSON.parse(
-        await python.run(`import json, math, sys
-sys.path.insert(0, 'tools')
+  it("uses binary plates within the cab allocation and declares the two leaning wall halves", async () => {
+    await python.run(`
+import sys
+sys.path.insert(0,"tools")
 from tool_loader import load_tool
-m = load_tool('camper_dash')
-kit = load_tool('camper_kit')
-from copy import deepcopy
-builder = m.DashBuilder(kit.REGISTRY)
-a = builder.box(0, 1, 2, 1, 3, 4, 'dash')
-a.update(pivot=[0, 1.25, 2.5], rotation=[30.0, 0, 0])
-results = []
-for direction in (-math.inf, math.inf):
-    b = deepcopy(a)
-    b['origin'][0] = 1
-    b['pivot'][1] = math.nextafter(b['pivot'][1], direction)
-    b['rotation'][0] = math.nextafter(b['rotation'][0], direction)
-    merged = m.tile_mass([deepcopy(a), b])
-    results.append([len(merged), merged[0]['size'][0]])
-    b['rotation'][0] = 30.000001
-    results.append([len(m.tile_mass([deepcopy(a), b]))])
-print(json.dumps(results))`),
-      ),
-    ).toEqual([[1, 2], [2], [1, 2], [2]]);
+cab=load_tool("camper_cab")
+area=cab.build()
+assert sum(map(len,area.values())) <= cab.ALLOCATION == 250
+assert cab.ASSEMBLIES == {k:len(v) for k,v in area.assemblies.items()} == {"cab_firewall":2}
+assert all(c.group=="firewall" for c in area.assemblies["cab_firewall"])
+images=cab.dash.instrument_images()
+for piece in cab._pieces():
+    tile=piece.cube.tex
+    alpha=set(tile.rgba[3::4])
+    assert 255 in alpha and alpha <= {0,255}
+    assert piece.bone == ("body_cutout" if 0 in alpha else "body")
+    if piece.cube.group in images:
+        image=images[piece.cube.group]
+        assert tile.rgba==bytes(c for row in reversed(image) for pixel in reversed(row) for c in pixel)
+assert cab.dash.CORE_TOP_Y==34.89999
+assert cab.dash.COLUMN_HUB==(-14.29,35.2,-50.7)
+assert cab.dash.DASH_SHIFT==6
+`);
   });
 
-  it("preserves every occupied cell when sweeping overlapping uniform cores", async () => {
-    await fc.assert(
-      fc.asyncProperty(
-        fc.array(
-          fc.tuple(
-            fc.integer({ min: -3, max: 3 }),
-            fc.integer({ min: -3, max: 3 }),
-            fc.integer({ min: 1, max: 4 }),
-            fc.integer({ min: 1, max: 4 }),
-          ),
-          { minLength: 1, maxLength: 10 },
-        ),
-        async (rectangles) => {
-          const result = await python.run(`import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-m=load_tool('camper_dash')
-cs=[dict(origin=[x,0,z],size=[w,1,d],uv={'north':{'uv':[0,0],'uv_size':[1,1]}}) for x,z,w,d in ${JSON.stringify(rectangles)}]
-def occupied(cubes):
-    return {(x,z) for x in range(-3,8) for z in range(-3,8) if any(c['origin'][0] <= x+.5 < c['origin'][0]+c['size'][0] and c['origin'][2] <= z+.5 < c['origin'][2]+c['size'][2] for c in cubes)}
-print(json.dumps(occupied(cs)==occupied(m.tile_mass(cs))))`);
-          expect(JSON.parse(result)).toBe(true);
-        },
-      ),
-      { numRuns: 30 },
-    );
-  });
-
-  it("keeps the dark core tops below the shelf in 28 lossless strips", async () => {
-    const result = await python.run(`import sys, json
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-kit = load_tool('camper_kit')
-dash = load_tool('camper_dash')
-cs = dash.build_dash(kit.REGISTRY)['body']
-print(json.dumps(len([c for c in cs if not c.get('rotation') and abs(c['origin'][1]+c['size'][1]-34.89999)<1e-7])))`);
-    expect(JSON.parse(result)).toBe(28);
-  });
-
-  it("keeps the instrument normals parallel to the sloping face within half a degree", () => {
-    const instruments = dash.fittings.filter((c) => {
-      const face = c.uv.south;
-      return c.rotation && face && regionFor(face)?.name !== "cab SMALL";
-    });
-    expect(instruments).toHaveLength(26);
-    const normal = dash.geometry.face_normal;
-    expect((Math.atan2(normal[1], normal[2]) * 180) / Math.PI).toBeCloseTo(
-      57.5,
-      0,
-    );
-    for (const cube of instruments) {
-      const actual = sub(rotated(cube, [0, 0, 1]), rotated(cube, [0, 0, 0]));
-      const degrees =
-        (Math.acos(Math.min(1, dot(actual, normal))) * 180) / Math.PI;
-      expect(degrees, JSON.stringify(cube.origin)).toBeLessThanOrEqual(0.5);
-      const center = rotated(cube, cube.origin);
-      const distance = dot(sub(center, dash.geometry.face_origin), normal);
-      expect(distance).toBeGreaterThanOrEqual(-0.01);
-      expect(distance).toBeLessThan(0.5);
-      for (const corner of turnedCorners({ name: "body" }, cube)) {
-        expect(Math.abs(corner[0])).toBeLessThanOrEqual(23.25);
-        expect(corner[1]).toBeGreaterThanOrEqual(32.2899);
-        expect(corner[1]).toBeLessThanOrEqual(35);
-      }
-    }
-  });
-
-  it("keeps every dash cube below the windshield sill, with a shelf at y35", () => {
-    expect(dash.cubes.length).toBeGreaterThan(100);
-    expect(dash.geometry.shelf_y).toBe(35);
-    let shelf = 0;
-    for (const cube of dash.cubes) {
-      const top = Math.max(
-        ...turnedCorners({ name: "body" }, cube).map((p) => p[1]),
+  it("follows the windshield V with straight edges and seats both armrests flush", () => {
+    const edges = (dash.groups.hardware ?? []).filter((c) => c.rotation?.[1]);
+    expect(edges).toHaveLength(2);
+    const ends = edges.flatMap((c) => {
+      const [x, y, z] = c.origin;
+      const points = [x, x + c.size[0]].map((u) =>
+        rotated(c, [u, y + c.size[1], z]),
       );
-      expect(top, JSON.stringify(cube.origin)).toBeLessThanOrEqual(35.0001);
-      if (!cube.rotation && Math.abs(top - 35) < 1e-6 && cube.size[2] > 2)
-        shelf++;
-    }
-    expect(shelf).toBeGreaterThan(0);
-  });
-
-  it("hangs the lower gauges at 35 degrees below the six-button cluster", () => {
-    const lower = dash.cubes.find(
-      (c) => c.uv.south && regionFor(c.uv.south)?.name === "cab SMALL",
-    );
-    expect(lower).toBeDefined();
-    expect(lower?.rotation).toEqual([35, 0, 0]);
-    const buttons = dash.cubes.filter(
-      (c) => c.size[0] === 0.32 && c.size[1] === 0.32 && c.size[2] === 0.25,
-    );
-    expect(buttons).toHaveLength(6);
-    const middle =
-      buttons.reduce((sum, c) => sum + c.origin[0] + c.size[0] / 2, 0) /
-      buttons.length;
-    expect(middle).toBeCloseTo(3.523374167805887, 6);
-    expect((lower?.origin[0] ?? 0) + (lower?.size[0] ?? 0) / 2).toBeCloseTo(
-      middle,
-      6,
-    );
-  });
-
-  it("uses green material for the dash mass instead of black palette slabs", () => {
-    const masses = dash.cubes.filter(
-      (cube) => cube.size[0] * cube.size[1] * cube.size[2] > 1,
-    );
-    expect(masses.length).toBeGreaterThan(10);
-    for (const cube of masses)
-      for (const face of Object.values(cube.uv)) {
-        expect(face.uv, JSON.stringify(cube.origin)).not.toEqual(dash.black);
+      for (const [u, v, w] of points) {
+        expect(v).toBeCloseTo(35, 5);
+        expect(w).toBeCloseTo(
+          -56.873 + Math.abs(u) * Math.tan((8 * Math.PI) / 180),
+          3,
+        );
       }
+      return points;
+    });
+    expect(Math.min(...ends.map((p) => p[0]))).toBeCloseTo(-23.25, 2);
+    expect(Math.max(...ends.map((p) => p[0]))).toBeCloseTo(23.25, 2);
+
+    for (const side of [-1, 1]) {
+      const trim = dash.cubes.filter(
+        (c) => Math.sign(c.origin[0]) === side && !c.rotation,
+      );
+      const panel = trim.find((c) => c.origin[1] === 16);
+      const arms = trim.filter((c) => c.origin[1] === 22);
+      expect(arms).toHaveLength(1);
+      const arm = arms[0];
+      if (!panel || !arm) throw new Error("Missing door trim");
+      const range = (c: Cube) =>
+        [c.origin[0], c.origin[0] + c.size[0]].map(Math.abs);
+      expect(Math.max(...range(arm))).toBeCloseTo(Math.min(...range(panel)), 5);
+    }
   });
 
-  it("closes the passenger end without ray leaks through the solid dash envelope", () => {
-    const model = JSON.parse(
-      readFileSync(
-        "packs/yasu_ride_rp/models/entity/yasu_ride/camper.geo.json",
-        "utf8",
-      ),
-    ) as {
-      "minecraft:geometry": { bones: { name: string; cubes?: Cube[] }[] }[];
-    };
-    const area = (
-      JSON.parse(
-        readFileSync("tests/packs/fixtures/camper-areas.json", "utf8"),
-      ) as { cab: { body: [number, number] | [number, number][] } }
-    ).cab.body;
-    const ranges =
-      typeof area[0] === "number"
-        ? [area as [number, number]]
-        : (area as [number, number][]);
-    const body =
-      model["minecraft:geometry"][0]?.bones.find((b) => b.name === "body")
-        ?.cubes ?? [];
-    const shipped = ranges.flatMap(([first, last]) =>
-      body.slice(first, last + 1),
+  it("keeps the gauges on the right and the radio and glove box on the left of the traced face", () => {
+    const { face_normal: normal, face_origin: origin, shelf_y } = dash.geometry;
+    expect(shelf_y).toBe(35);
+    expect(origin[2]).toBeCloseTo(-50.592857, 5);
+    expect((Math.atan2(normal[1], normal[2]) * 180) / Math.PI).toBeCloseTo(
+      57.25,
+      1,
     );
-    expect(shipped.length).toBeGreaterThan(0);
+    for (const [name, x] of [
+      ["SPEED", 12.7],
+      ["QUAD", 18.8],
+      ["RADIO", -5.8],
+      ["glove box", -16.35],
+      ["SMALL", 3.523374],
+    ] as const) {
+      const cube = dash.groups[name]?.[0];
+      if (!cube?.pivot) throw new Error(name);
+      expect(cube.pivot[0]).toBeCloseTo(x, 3);
+      if (name === "SMALL") {
+        expect(cube.rotation).toEqual([35, 0, 0]);
+        continue;
+      }
+      const actual = sub(rotated(cube, [0, 0, 1]), rotated(cube, [0, 0, 0]));
+      expect(dot(actual, normal)).toBeGreaterThan(Math.cos(Math.PI / 360));
+      for (const p of turnedCorners({ name: "body" }, cube)) {
+        expect(Math.abs(dot(sub(p, origin), normal))).toBeLessThan(0.5);
+        expect(Math.abs(p[0])).toBeLessThanOrEqual(23.25);
+        expect(p[1]).toBeGreaterThanOrEqual(32.2899);
+      }
+    }
+  });
+
+  it("opens the face at the right-hand column and closes it on either side", () => {
+    const {
+      column_entry: [x, y, z],
+      face_normal: [, ny, nz],
+    } = dash.geometry;
+    expect(x).toBe(14.29);
+    expect(y).toBeCloseTo(32.289909, 5);
+    expect(z).toBeCloseTo(-46.380142, 5);
+    const face = (dash.groups.fascia ?? []).map(prepare);
+    const covered = (dx: number) =>
+      face.some((box) =>
+        hit(
+          [x + dx, y + ny + 0.12 * nz, z + nz - 0.12 * ny],
+          [x + dx, y - ny + 0.12 * nz, z - nz - 0.12 * ny],
+          box,
+        ),
+      );
+    expect([-0.4, -0.25, 0, 0.25, 0.4].map(covered)).toEqual([
+      true,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it("closes the passenger end and shelf seam from the cabin and outside", () => {
+    const shipped = areaCubes("cab").map((e) => e.cube);
     // These independent section datums come from the approved cab profile; they
     // include the shelf seam and the thin cap at the passenger side wall.
     const topZ = -50.59285714285714;
