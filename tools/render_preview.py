@@ -1454,14 +1454,21 @@ def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
     return SceneResult({name: images[name] for name in BOAT_POSES}, None)
 
 
-def render_camper(rp: Path, icon_path: Path | None) -> SceneResult:
+def load_camper_scene(rp: Path) -> tuple[dict, object]:
     geo = json.loads((rp / CAMPER_GEOMETRY).read_text())["minecraft:geometry"][0]
     texture = read_png(rp / CAMPER_TEXTURE)
     # Camper previews use the ground pose, where the render controller hides hover glows.
     geo = {**geo, "bones": [b for b in geo["bones"] if not b["name"].startswith("glow_")]}
+    return geo, texture
+
+
+def render_camper_poses(geo: dict, texture, poses: Mapping[str, dict]) -> dict[str, RasterJob]:
     # Other atlases intentionally use center sampling in their established previews.
-    images = render_poses(geo, texture, CAMPER_POSES, texture_mapping=True, cache_faces=True, defer_textures=True)
-    return SceneResult(images, None)
+    return render_poses(geo, texture, poses, texture_mapping=True, cache_faces=True, defer_textures=True)
+
+
+def render_camper(rp: Path, icon_path: Path | None) -> SceneResult:
+    return SceneResult(render_camper_poses(*load_camper_scene(rp), CAMPER_POSES), None)
 
 
 def scooter_glow_pools(geo, texture, pose, flight, ground_y):

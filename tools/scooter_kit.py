@@ -8,24 +8,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
+AreaCubes = load_tool("area_cubes").AreaCubes
 FRAME_EPSILON = 1e-9
-
-
-class AreaCubes(dict):
-    def __init__(self):
-        super().__init__()
-        self.assemblies = {}
-
-    def merge(self, other):
-        for bone, cubes in other.items():
-            self.setdefault(bone, []).extend(cubes)
-        for name, cubes in other.assemblies.items():
-            self.assemblies.setdefault(name, []).extend(cubes)
-
-    def add(self, bone, cube, assembly=None):
-        self.setdefault(bone, []).append(cube)
-        if assembly is not None:
-            self.assemblies.setdefault(assembly, []).append(cube)
 
 
 def _sub(a, b):

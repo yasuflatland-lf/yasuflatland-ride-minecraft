@@ -4,6 +4,7 @@ import json
 import math
 from tool_loader import load_tool
 
+AreaCubes = load_tool("area_cubes").AreaCubes
 region_atlas = load_tool("region_atlas")
 
 camper_atlas = load_tool("camper_atlas")
@@ -267,15 +268,6 @@ def carve(cube, hole):
         out.append(piece)
     return out
 
-
-
-class AreaCubes(dict):
-    """Bone cube lists, concatenated without changing bone insertion order."""
-
-    def merge(self, other: "AreaCubes") -> "AreaCubes":
-        for bone, cubes in other.items():
-            self.setdefault(bone, []).extend(cubes)
-        return self
 
 
 def window_glass(x0, window):
