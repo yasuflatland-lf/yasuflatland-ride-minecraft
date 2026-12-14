@@ -25,6 +25,7 @@ export type BuildMessage =
   | "busy"
   | "noClipboard"
   | "noGround"
+  | "spawnGlassRefused"
   | "nothingToUndo"
   | "pasteFailed"
   | "pasteBlocked"

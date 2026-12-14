@@ -546,6 +546,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "build_spawn_glass",
+    file: "buildSpawnGlass",
+    ticks: 2,
+    features: ["build"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "build_warp_block_guard",
     file: "buildWarpBlockGuard",
     ticks: 2, // Estimate until the first BDS run.

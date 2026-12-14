@@ -8,6 +8,7 @@ import {
   PASTE_PLACE_TYPE,
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
+  SPAWN_GLASS_TYPE,
   TEST_EDIT_EVENT,
   TEST_MODE_EVENT,
   TEST_RESULT_EVENT,
@@ -26,6 +27,7 @@ it("defines items and test events in the build namespace", () => {
       PASTE_PLACE_TYPE,
       PASTE_ROTATE_TYPE,
       SELECTION_WAND_TYPE,
+      SPAWN_GLASS_TYPE,
       TEST_TAP_EVENT,
       TEST_MODE_EVENT,
       TEST_EDIT_EVENT,
@@ -39,6 +41,7 @@ it.each([
   ["yasu_build:paste_rotate", "pasteRotate"],
   ["yasu_build:paste_place", "pastePlace"],
   ["yasu_build:build_undo", "undo"],
+  ["yasu_build:spawn_glass", undefined],
   ["minecraft:stick", undefined],
   [undefined, undefined],
 ] as const)("classifies build item %s as %s", (typeId, role) => {

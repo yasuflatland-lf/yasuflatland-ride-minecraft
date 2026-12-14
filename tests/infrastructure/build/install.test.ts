@@ -12,6 +12,7 @@ import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import {
   BUILD_UNDO_TYPE,
   SELECTION_WAND_TYPE,
+  SPAWN_GLASS_TYPE,
   TEST_EDIT_EVENT,
   TEST_INPUT_EVENT,
   TEST_RESULT_EVENT,
@@ -117,9 +118,10 @@ it.each([false, true])(
     });
     const start = { ...feet, y: feet.y - 1 };
     states.set(start.y, stone);
-    function select(cell: typeof feet) {
+    function pressBlock(cell: typeof feet) {
       const event = {
         player,
+        itemStack: { typeId: heldItem },
         isFirstEvent: true,
         block: { dimension: player.dimension, location: cell },
       } as PlayerInteractWithBlockBeforeEvent;
@@ -129,14 +131,24 @@ it.each([false, true])(
       ).mock.calls)
         interact(event);
       for (const [act] of vi.mocked(system.run).mock.calls) act();
+      return event;
     }
+    heldItem = SPAWN_GLASS_TYPE;
+    expect(pressBlock(start).cancel).toBe(true);
+    expect(build.repo.get(playerId)).toBeUndefined();
+    expect(states.get(feet.y)?.typeId).toBe(
+      protectedCell ? undefined : "minecraft:glass",
+    );
+    states.delete(feet.y);
+    isProtected.mockClear();
+    heldItem = SELECTION_WAND_TYPE;
     build.pressUndo.execute({ playerId });
     expect(build.repo.get(playerId)).toBeUndefined();
     expect(setActionBar).toHaveBeenLastCalledWith({
       translate: "yasu_build.message.nothing_to_undo",
       with: [],
     });
-    select(start);
+    pressBlock(start);
     heldItem = BUILD_UNDO_TYPE;
     build.routes.itemUse(player);
     expect(build.repo.get(playerId)?.flow.kind).toBe("idle");
@@ -145,8 +157,8 @@ it.each([false, true])(
       with: [],
     });
     heldItem = SELECTION_WAND_TYPE;
-    select(start);
-    select(feet);
+    pressBlock(start);
+    pressBlock(feet);
     build.menuCases.confirmShape.execute({ playerId, style: "fill" });
     for (const [tick] of vi.mocked(system.runInterval).mock.calls) tick();
     const session = build.repo.get(playerId);

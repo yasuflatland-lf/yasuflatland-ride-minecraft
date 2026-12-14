@@ -133,6 +133,7 @@ yasu_build.message.too_large=The shape has %s blocks and is too large (edit limi
 yasu_build.message.busy=An edit is already running.
 yasu_build.message.no_ground=No solid ground found below the paste target.
 yasu_build.message.no_clipboard=Copy a selection first.
+yasu_build.message.spawn_glass_refused=Cannot place glass here: the block is protected or outside the world.
 yasu_build.message.nothing_to_undo=There is nothing to undo.
 yasu_build.message.paste_blocked=The paste overlaps protected blocks.
 yasu_build.message.rotate_too_large=Cannot rotate this area (%s blocks): volume or structure size limit exceeded.
