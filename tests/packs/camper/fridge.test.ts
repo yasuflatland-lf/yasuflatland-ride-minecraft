@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CAMPER_FURNITURE } from "../../../src/domain/vehicle/kinds/camper/furniture";
+import { turnedCorners } from "../../support/geometry";
 import {
   modelFaces,
   overlapArea,
@@ -8,9 +8,9 @@ import {
 } from "../../support/modelFaces";
 import { MIN_OVERLAP_AREA } from "../coplanarFaces.config";
 import {
+  areaCubes,
   bone,
   bones,
-  type Cube,
   end,
   readPng,
   slotXZ,
@@ -19,34 +19,67 @@ import {
   turn,
 } from "./helpers";
 
-const { fridge: fridgeRanges } = JSON.parse(
-  readFileSync("tests/packs/fixtures/camper-areas.json", "utf8"),
-) as { fridge: Record<string, [number, number]> };
+const fridge = areaCubes("fridge");
+const fridgeCubes = (name: string) =>
+  fridge.filter(({ owner }) => owner.name === name).map(({ cube }) => cube);
+const doors = ["fridge_bottom_door", "fridge_top_door"];
 
-const fridgeCubes = (name: string) => {
-  const range = fridgeRanges[name];
-  return range ? (bone(name).cubes ?? []).slice(range[0], range[1] + 1) : [];
-};
+describe("fridge plates", () => {
+  it("preserves the shipped envelope of each bone within a quarter pixel", () => {
+    for (const [name, expected] of Object.entries({
+      body: [-22.4, -8.4, 16, 49, -23.5, -8.5],
+      fridge_top_door: [-10.1, -7.6, 35.8, 48.8, -23.3, -8.6],
+      fridge_bottom_door: [-10.1, -7.6, 16.5, 35.2, -23.3, -8.6],
+    })) {
+      const cubes = fridgeCubes(name);
+      if (doors.includes(name)) expect(cubes).toEqual(bone(name).cubes);
+      const points = cubes.flatMap((c) => turnedCorners(bone(name), c));
+      const actual = [0, 1, 2].flatMap((axis) => {
+        const values = points.map((p) => p[axis] ?? 0);
+        return [Math.min(...values), Math.max(...values)];
+      });
+      for (const [i, value] of expected.entries())
+        expect(Math.abs((actual[i] ?? NaN) - value), name).toBeLessThanOrEqual(
+          0.25,
+        );
+    }
+    for (const { cube } of fridge)
+      expect((cube.rotation ?? []).filter(Boolean).length).toBeLessThanOrEqual(
+        1,
+      );
+  });
 
-describe("fridge surface continuity", () => {
-  it("joins slab slices without cracks and keeps corner steps below 0.15 px", () => {
-    for (const name of ["fridge_top_door", "fridge_bottom_door"]) {
-      const slabs = (bone(name).cubes ?? [])
-        .filter((c) => (c.origin[0] ?? 0) < -8.75 && end(c, 0) > -8.75)
-        .sort((a, b) => (a.origin[1] ?? 0) - (b.origin[1] ?? 0));
-      expect(slabs.length).toBeGreaterThan(0);
-      for (const [i, slab] of slabs.entries()) {
-        const next = slabs[i + 1];
-        if (!next) continue;
-        expect(
-          Math.abs(end(slab, 1) - (next.origin[1] ?? 0)),
-          name,
-        ).toBeLessThanOrEqual(1e-6);
-        for (const z of [0, 1]) {
-          const edge = (c: Cube) => (c.origin[2] ?? 0) + z * (c.size[2] ?? 0);
-          expect(Math.abs(edge(slab) - edge(next)), name).toBeLessThan(0.15);
-        }
-      }
+  it("keeps the white back liner and both decor floors at their slot heights", () => {
+    const panels = fridgeCubes("body").map((c) =>
+      turnedCorners(bone("body"), c),
+    );
+    expect(
+      panels.some(
+        (points) =>
+          Math.abs(Math.max(...points.map((p) => p[0])) + 21.9) < 1e-6 &&
+          Math.min(...points.map((p) => p[1])) === 19 &&
+          Math.max(...points.map((p) => p[1])) === 48,
+      ),
+    ).toBe(true);
+    const slots = CAMPER_FURNITURE.flatMap((f) => f.slots).filter((s) =>
+      s.id.startsWith("fridge_"),
+    );
+    expect(slots).toHaveLength(4);
+    for (const slot of slots) {
+      const { x, z } = slotXZ(slot);
+      const top = 16 * slot.cell.layer + slot.height;
+      expect(top).toBe(slot.id.startsWith("fridge_top") ? 36 : 19);
+      expect(
+        panels.some(
+          (points) =>
+            Math.abs(Math.max(...points.map((p) => p[1])) - top) < 1e-6 &&
+            Math.min(...points.map((p) => p[0])) < x &&
+            Math.max(...points.map((p) => p[0])) > x &&
+            Math.min(...points.map((p) => p[2])) < z &&
+            Math.max(...points.map((p) => p[2])) > z,
+        ),
+        slot.id,
+      ).toBe(true);
     }
   });
 
@@ -81,53 +114,45 @@ describe("fridge surface continuity", () => {
     }
     expect(conflicts).toEqual([]);
   });
-
-  it("keeps every face's filtering footprint inside a light opaque texel", () => {
-    const atlas = readPng("textures/entity/yasu_ride/camper");
-    const bad: string[] = [];
-    for (const [i, cube] of Object.keys(fridgeRanges)
-      .flatMap(fridgeCubes)
-      .entries()) {
-      for (const [name, face] of Object.entries(cube.uv)) {
-        const [u = 0, v = 0] = face.uv;
-        const [du = 0, dv = 0] = face.uv_size;
-        // Linear filtering reaches half a texel beyond each UV endpoint.
-        for (
-          let y = Math.floor(Math.min(v, v + dv) - 0.5 + 1e-6);
-          y <= Math.ceil(Math.max(v, v + dv) - 0.5 - 1e-6);
-          y++
-        ) {
-          for (
-            let x = Math.floor(Math.min(u, u + du) - 0.5 + 1e-6);
-            x <= Math.ceil(Math.max(u, u + du) - 0.5 - 1e-6);
-            x++
-          ) {
-            const offset = 4 * (y * atlas.width + x);
-            const rgba = [...atlas.pixels.subarray(offset, offset + 4)];
-            if (
-              rgba.length !== 4 ||
-              rgba.slice(0, 3).some((c) => c < 160) ||
-              rgba[3] !== 255
-            )
-              bad.push(`${i} ${name}: ${x},${y} ${rgba}`);
-          }
-        }
-      }
-    }
-    expect(bad).toEqual([]);
-  });
 });
 
-const corners = (cube: Pick<Cube, "origin" | "size">) =>
-  [0, 1].flatMap((x) =>
-    [0, 1].flatMap((y) =>
-      [0, 1].map((z) =>
-        [x, y, z].map(
-          (n, axis) => (cube.origin[axis] ?? 0) + n * (cube.size[axis] ?? 0),
-        ),
-      ),
-    ),
-  );
+// A frame surrounds both openings. Only its opaque texels can block a bin.
+function frameObstacles() {
+  const atlas = readPng("textures/entity/yasu_ride/camper");
+  return fridgeCubes("body_cutout").flatMap((c) => {
+    const face = c.uv.north;
+    if (!face) throw new Error("Missing aisle frame");
+    const {
+      uv: [u, v],
+      uv_size: [w, h],
+    } = face;
+    const [x, y, z] = c.origin;
+    const [width, height, depth] = c.size;
+    const strips = [];
+    for (let j = 0; j < h; j++) {
+      let start = 0;
+      for (let i = 0; i <= w; i++) {
+        if (i < w && atlas.pixels[4 * ((v + j) * atlas.width + u + i) + 3])
+          continue;
+        if (i > start)
+          strips.push({
+            name: "frame",
+            points: turnedCorners(bone("body_cutout"), {
+              ...c,
+              origin: [
+                x + (width * start) / w,
+                y + (height * (h - j - 1)) / h,
+                z,
+              ],
+              size: [(width * (i - start)) / w, height / h, depth],
+            }),
+          });
+        start = i + 1;
+      }
+    }
+    return strips;
+  });
+}
 
 // Separating axes of both horizontal rectangles, plus their vertical intervals.
 const overlaps = (a: number[][], b: number[][]) => {
@@ -146,12 +171,13 @@ const overlaps = (a: number[][], b: number[][]) => {
   if (separated([0, 1, 0])) return false;
   for (const points of [a, b]) {
     const p = points[0] ?? [];
-    for (const index of [1, 4]) {
+    for (const index of [1, 2, 4]) {
       const q = points[index] ?? [];
       const dx = (q[0] ?? 0) - (p[0] ?? 0);
       const dz = (q[2] ?? 0) - (p[2] ?? 0);
       const length = Math.hypot(dx, dz);
-      if (length > 0 && separated([-dz / length, 0, dx / length])) return false;
+      if (length > 1e-8 && separated([-dz / length, 0, dx / length]))
+        return false;
     }
   }
   return true;
@@ -160,7 +186,7 @@ const overlaps = (a: number[][], b: number[][]) => {
 describe("camper furniture model (ADR 0093)", () => {
   it("hinges both fridge doors at the fridge's front end on its aisle face, the shorter top door over the taller bottom one, and swings each open into the aisle cell beside the fridge (ADR 0123)", () => {
     const heights: number[] = [];
-    for (const name of ["fridge_bottom_door", "fridge_top_door"]) {
+    for (const name of doors) {
       const door = bone(name);
       expect(door.pivot).toEqual([-8.3, 0, -23.3]);
       expect(door.parent).toBe("body");
@@ -168,16 +194,7 @@ describe("camper furniture model (ADR 0093)", () => {
       expect(door.cubes?.length).toBeGreaterThan(0);
       const ys: number[] = [];
       for (const cube of door.cubes ?? [])
-        for (const corner of [0, 1].flatMap((i) =>
-          [0, 1].flatMap((j) =>
-            [0, 1].map((k) =>
-              [i, j, k].map(
-                (n, axis) =>
-                  (cube.origin[axis] ?? 0) + n * (cube.size[axis] ?? 0),
-              ),
-            ),
-          ),
-        )) {
+        for (const corner of turnedCorners(door, cube)) {
           const [cx = 0, cy = 0, cz = 0] = corner;
           ys.push(cy);
           // Shut, the door covers the fridge's aisle face, in the fridge's cell row (z = 1).
@@ -200,32 +217,43 @@ describe("camper furniture model (ADR 0093)", () => {
     const [bottom = 0, top = 0] = heights;
     expect(top).toBeLessThan(bottom);
   });
-  // The door sweep took up to 4.788 s on main (three runs); 4x rounds up to 30 s, covered by the global default.
-  it("sweeps both fridge doors through the aisle beside the fridge without hitting the cab seat or standing decor", () => {
+  it("sweeps each door clear of the carcass, kitchen, cab seat and standing decor at every degree", () => {
     const items = standingItems();
     const slots = CAMPER_FURNITURE.flatMap((f) => f.slots).filter(
       (s) => !s.hanging,
     );
     const obstacles = [
+      ...frameObstacles(),
+      ...["fridge", "counter", "range", "burner", "kitchen_fronts"].flatMap(
+        (area) =>
+          areaCubes(area)
+            .filter(({ owner }) => area !== "fridge" || owner.name === "body")
+            .map(({ owner, cube, index }) => ({
+              name: `${area} ${index}`,
+              points: turnedCorners(owner, cube),
+            })),
+      ),
+
       ...(bone("seat_0").cubes ?? []).map((cube) => ({
         name: "cab seat_0",
-        points: corners(cube).map((p) =>
-          cube.rotation && cube.pivot ? turn(p, cube.pivot, cube.rotation) : p,
-        ),
+        points: turnedCorners(bone("seat_0"), cube),
       })),
       ...slots.flatMap((slot) =>
         items.map((item) => {
           const { x, z } = slotXZ(slot);
           return {
             name: `${slot.id} ${item.id}`,
-            points: corners({
-              origin: [
-                x - item.halfX,
-                16 * slot.cell.layer + slot.height,
-                z - item.halfZ,
-              ],
-              size: [2 * item.halfX, item.height, 2 * item.halfZ],
-            }),
+            points: turnedCorners(
+              { name: slot.id },
+              {
+                origin: [
+                  x - item.halfX,
+                  16 * slot.cell.layer + slot.height,
+                  z - item.halfZ,
+                ],
+                size: [2 * item.halfX, item.height, 2 * item.halfZ],
+              },
+            ),
           };
         }),
       ),
@@ -237,11 +265,11 @@ describe("camper furniture model (ADR 0093)", () => {
         Math.max(...points.map((p) => p[2] ?? 0)) > -24 &&
         Math.min(...points.map((p) => p[2] ?? 0)) < -8,
     );
-    for (const name of ["fridge_bottom_door", "fridge_top_door"]) {
+    for (const name of doors) {
       const door = bone(name);
-      for (let angle = 0; angle <= 90; angle += 2) {
+      for (let angle = 0; angle <= 90; angle++) {
         for (const cube of door.cubes ?? []) {
-          const points = corners(cube).map((p) =>
+          const points = turnedCorners(door, cube).map((p) =>
             turn(p, door.pivot, [0, angle, 0]),
           );
           const outside = points.filter(
@@ -263,7 +291,7 @@ describe("camper furniture model (ADR 0093)", () => {
   });
 
   it("rounds the photo-shaped door tops and puts horizontal chrome levers by the free edge toward the entry", () => {
-    for (const name of ["fridge_bottom_door", "fridge_top_door"]) {
+    for (const name of doors) {
       const cubes = bone(name).cubes ?? [];
       const levers = cubes.filter(
         (c) =>
@@ -277,13 +305,20 @@ describe("camper furniture model (ADR 0093)", () => {
         expect(lever.origin[2]).toBeGreaterThan(-16);
         expect(end(lever, 0)).toBeGreaterThan(-8.3);
       }
-      const top = Math.max(...cubes.map((c) => end(c, 1)));
-      const width =
-        Math.max(...cubes.map((c) => end(c, 2))) -
-        Math.min(...cubes.map((c) => c.origin[2] ?? 0));
-      for (const cube of cubes.filter((c) => end(c, 1) > top - 0.01)) {
-        expect(cube.size[2]).toBeLessThan(width - 0.1);
-      }
+      const atlas = readPng("textures/entity/yasu_ride/camper");
+      const front = cubes.find(
+        (c) => c.pivot && Math.abs(c.pivot[0] + 8.31) < 0.01,
+      )?.uv.north;
+      if (!front) throw new Error(name);
+      const {
+        uv: [u, v],
+        uv_size: [w, h],
+      } = front;
+      const alpha = (x: number, y: number) =>
+        atlas.pixels[4 * ((v + y) * atlas.width + u + x) + 3];
+      for (const x of [0, w - 1])
+        for (const y of [0, h - 1]) expect(alpha(x, y)).toBe(0);
+      expect(alpha(Math.floor(w / 2), 0)).toBe(255);
     }
   });
 });

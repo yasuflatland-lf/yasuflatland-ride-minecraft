@@ -6,6 +6,7 @@ import {
   DRAWER_HIT_PROFILE,
   DRAWER_SLIDE_PX,
 } from "../../../src/domain/vehicle/kinds/camper/spec";
+import { turnedCorners } from "../../support/geometry";
 import {
   bodyPoints,
   bone,
@@ -25,10 +26,29 @@ describe("camper furniture model (ADR 0093)", () => {
       (f) => f.slots,
     );
     expect(slots).toHaveLength(18);
-    const unrotatedCubes = bones
+    const axisAlignedCubes = bones
       .filter((b) => b.rotation === undefined)
-      .flatMap((b) => b.cubes ?? [])
-      .filter((cube) => cube.rotation === undefined);
+      .flatMap((b) =>
+        (b.cubes ?? [])
+          .filter(
+            (cube) =>
+              !cube.rotation ||
+              cube.rotation.every((angle) => angle % 90 === 0),
+          )
+          .map((cube) => {
+            // A horizontal plate carries its top surface on a quarter-turned local face.
+            if (!cube.rotation) return cube;
+            const points = turnedCorners(b, cube);
+            const axes = [0, 1, 2] as const;
+            const origin = axes.map((i) =>
+              Math.min(...points.map((p) => p[i])),
+            );
+            const size = axes.map(
+              (i) => Math.max(...points.map((p) => p[i])) - (origin[i] ?? 0),
+            );
+            return { origin, size };
+          }),
+      );
     for (const slot of slots) {
       const { x, z } = slotXZ(slot);
       const bottom = 16 * slot.cell.layer;
@@ -49,7 +69,7 @@ describe("camper furniture model (ADR 0093)", () => {
         );
         continue;
       }
-      const covering = unrotatedCubes.filter((cube) => {
+      const covering = axisAlignedCubes.filter((cube) => {
         const [ox = 0, , oz = 0] = cube.origin;
         const [sx = 0, , sz = 0] = cube.size;
         return ox <= x && x <= ox + sx && oz <= z && z <= oz + sz;

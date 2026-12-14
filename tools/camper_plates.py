@@ -12,7 +12,7 @@ camper_regions = load_tool("camper_regions")
 plate_regions = load_tool("plate_regions")
 region_atlas = load_tool("region_atlas")
 
-CUTOUT_BONES: tuple[str, ...] = ("body_cutout",)
+CUTOUT_BONES: tuple[str, ...] = ("body_cutout", "fridge_top_door", "fridge_bottom_door")
 LAMP_BONES = ("headlights", "ceiling_lights", "glow_fr", "glow_fl", "glow_rr", "glow_rl")
 
 

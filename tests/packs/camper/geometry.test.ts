@@ -63,7 +63,7 @@ const areas = {
   steering: { max: 162, zone: interior },
   cab_seats: { max: 1103, zone: interior },
   room: { max: 13, zone: interior },
-  fridge: { max: 3513, zone: interior },
+  fridge: { max: 98, zone: interior },
   shower: { max: 1062, zone: interior },
   counter: { max: 22, zone: interior },
   range: { max: 40, zone: interior },
