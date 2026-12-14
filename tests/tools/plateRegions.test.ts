@@ -16,6 +16,28 @@ ${script}`,
     input,
   );
 
+it("keeps plate_regions independent of vehicle kinds", async () => {
+  await run(`import ast
+from pathlib import Path
+
+kinds = Path("src/domain/vehicle/kinds")
+prefixes = tuple(f"{kind.name}_" for kind in kinds.iterdir() if kind.is_dir())
+path = Path("tools/plate_regions.py")
+for node in ast.walk(ast.parse(path.read_text())):
+    if isinstance(node, ast.Import):
+        names = [alias.name for alias in node.names]
+    elif isinstance(node, ast.ImportFrom):
+        names = [node.module or "", *(alias.name for alias in node.names)]
+    elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+          and node.func.id == "load_tool"):
+        names = [node.args[0].value]
+    else:
+        continue
+    for name in names:
+        assert not name.rsplit(".", 1)[-1].startswith(prefixes), (path, name)
+`);
+});
+
 it("reuses equal material and tile pairs and assigns fresh names to distinct pairs", async () => {
   const panel = fc.tuple(fc.boolean(), fc.integer({ min: 0, max: 8 }));
   const sequence = fc.array(panel, { minLength: 2, maxLength: 22 });

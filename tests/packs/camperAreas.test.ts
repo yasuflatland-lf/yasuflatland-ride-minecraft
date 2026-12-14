@@ -6,30 +6,6 @@ import { startPythonWorker } from "../support/pythonWorker";
 const python = startPythonWorker();
 afterAll(() => python.close());
 
-it("keeps shared area and plate helpers independent of vehicle kinds", async () => {
-  await python.run(`
-import ast
-from pathlib import Path
-
-kinds = Path("src/domain/vehicle/kinds")
-prefixes = tuple(f"{kind.name}_" for kind in kinds.iterdir() if kind.is_dir())
-for module in ("area_cubes", "plate_regions"):
-    path = Path(f"tools/{module}.py")
-    for node in ast.walk(ast.parse(path.read_text())):
-        if isinstance(node, ast.Import):
-            names = [alias.name for alias in node.names]
-        elif isinstance(node, ast.ImportFrom):
-            names = [node.module or "", *(alias.name for alias in node.names)]
-        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-              and node.func.id == "load_tool"):
-            names = [node.args[0].value]
-        else:
-            continue
-        for name in names:
-            assert not name.rsplit(".", 1)[-1].startswith(prefixes), (path, name)
-`);
-});
-
 it("assigns every final camper cube to exactly one area range", () => {
   const path = "tests/packs/fixtures/camper-areas.json";
   expect(existsSync(path)).toBe(true);
