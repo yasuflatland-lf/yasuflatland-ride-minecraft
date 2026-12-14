@@ -4,7 +4,7 @@ import { startPythonWorker } from "../support/pythonWorker";
 
 const RP = "packs/yasu_ride_rp";
 const SOURCE_CUBES = {
-  body: 398,
+  body: 405,
   doors: 90,
   forms: 84,
   front: 171,
@@ -13,8 +13,8 @@ const SOURCE_CUBES = {
   wheels: 405,
 };
 // The switched lens plates are exported to both fixed and lit geometry.
-const SHIPPED_CUBES = { measured: 1401, target: 1600 } as const;
-const DECODED_BYTES = { measured: 1_637_808, target: 4 * 1024 ** 2 } as const;
+const SHIPPED_CUBES = { measured: 1408, target: 1600 } as const;
+const DECODED_BYTES = { measured: 1_621_048, target: 4 * 1024 ** 2 } as const;
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
