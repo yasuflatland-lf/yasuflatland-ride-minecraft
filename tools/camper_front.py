@@ -193,12 +193,11 @@ def sill(k):
 def cab_over(k):
     def skin(p):
         x, y, _ = p
-        # Round the transition into the cream band near the centre.
-        edge = 52 + 4 * (x / HW) ** 2
+        edge = 52 + 4 * abs(x) / HW
         if y < edge - .08:
             return None
         line = int((ROOF - y) * 8) % 2
-        return (255, 252, 243) if line or y < min(56, edge + .32) else (225, 222, 213)
+        return (255, 255, 247) if line or y < edge else (242, 240, 231)
 
     def profile(x):
         return [(x, 52, -62), (x, 56, -59), (x, ROOF, TOP_FRONT)]
@@ -209,7 +208,11 @@ def cab_over(k):
     tile = upper.tex
     rows = b"".join(tile.rgba[i:i + 8] for i in range(0, len(tile.rgba), 4 * tile.w))
     k.cubes.append(upper._replace(tex=Tex(2, tile.h, rows)))
-    band(k, -HW, HW, [(64, TOP_FRONT), (64, -47.52), (49.52, -47.52), (49.52, -53.5)], WHITE)
+    # Plates are centred on the profile. Align the exposed faces with the roof.
+    cap_back = WS_Z + 6
+    top = ROOF - .02
+    band(k, -HW, HW, [(top, TOP_FRONT), (top, cap_back)], WHITE)
+    band(k, -HW, HW, [(ROOF, cap_back - .02), (49.52, cap_back - .02), (49.52, WS_Z)], WHITE)
     k.flat([(-HW, 49.56, -53.5), (0, 49.56, WS_APEX), (HW, 49.56, -53.5)],
            lambda p: WHITE, axis=X, margin=0, thick=.04, res=2)
     # Level chords follow the old nose and wall profiles independently.
@@ -217,11 +220,12 @@ def cab_over(k):
     for side in (-1, 1):
         for i in range(13):
             y = 49.75 + .5 * i
-            x = HW * math.sqrt(max(0, y - 52.25) / 4)
+            x = HW * max(0, y - 52.25) / 4
             if y < 52:
                 z = WS_APEX - .5 + (-62 - WS_APEX + .5) * (y - 49.5) / 2.5
             else:
-                z = -62 + .75 * (y - 52) + .52
+                # Keep the top corner behind the sloping skin by one plate thickness.
+                z = -62 + .75 * (y + .25 - 52) + .04
             edge = -54 - 5 * (y - 49.5) / 6.5
             axis = norm((HW - x, 0, side * (edge - z)))
             normal = (-axis[2], 0, axis[0])

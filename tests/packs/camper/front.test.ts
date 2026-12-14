@@ -8,6 +8,7 @@ import {
   cubeCenter,
   end,
   loadAtlas,
+  readPng,
   swatch,
   swatchName,
   swatchUv,
@@ -250,7 +251,7 @@ for piece in front._pieces():
     }
   });
 
-  it("follows the cab-over profile from the roof to the curved cream band", () => {
+  it("ends the cab-over in a straight V from the centre at (52, -62) to both walls at (56, -59)", () => {
     const upper = [...cubes("body_cutout"), ...cubes("body")].filter(
       (c) => near(c.rotation?.[0] ?? 0, -36.87) && c.size[0] === 48,
     );
@@ -260,14 +261,61 @@ for piece in front._pieces():
       expect(Math.abs(z - (-53 - 0.75 * (64 - y)))).toBeLessThan(0.1);
     expect(Math.min(...points.map(([, y]) => y))).toBeCloseTo(52, 1);
     expect(Math.max(...points.map(([, y]) => y))).toBeCloseTo(64, 1);
+    const mask = upper.find((c) => cubes("body_cutout").includes(c));
+    const face = mask?.uv.north;
+    if (!face) throw new Error("Missing cab-over V cutout");
+    const {
+      uv: [u, v],
+      uv_size: [w, h],
+    } = face;
+    const { pixels, width } = readPng("textures/entity/yasu_ride/camper");
+    // Check the visible edge, since the plate's rectangular bounds include transparent corners.
+    for (let col = 0; col < w; col++) {
+      let rows = 0;
+      while (rows < h && pixels[((v + rows) * width + u + col) * 4 + 3]) rows++;
+      const x = 48 * ((col + 0.5) / w - 0.5);
+      const y = 56 - (4 * rows) / h;
+      expect(Math.abs(y - (52 + Math.abs(x) / 6))).toBeLessThan(0.16);
+    }
+    const band = cubes("body").flatMap(corners);
     expect(
-      cubes("body")
-        .flatMap(corners)
-        .some(
-          ([x, y, z]) =>
-            Math.abs(x) < 0.4 && near(y, 52, 0.2) && near(z, -62, 0.2),
-        ),
+      band.some(
+        ([x, y, z]) =>
+          Math.abs(x) < 0.4 && near(y, 52, 0.2) && near(z, -62, 0.2),
+      ),
     ).toBe(true);
+    for (const side of [-1, 1]) {
+      for (let rise = 0; rise < 4; rise += 0.5) {
+        // The skin slopes back, so the top of each chord has the least clearance.
+        const top = 52 + rise + 0.5;
+        const skinZ = -62 + 0.75 * (top - 52);
+        const inner = band.filter(
+          ([x, y]) => near(x, side * 6 * rise) && near(y, top),
+        );
+        const clearance = Math.min(...inner.map(([, , z]) => z)) - skinZ;
+        expect(clearance).toBeGreaterThan(0);
+        expect(clearance).toBeLessThan(0.2);
+      }
+      expect(
+        points.some(
+          ([x, y, z]) =>
+            near(x, side * 24) && near(y, 56, 0.03) && near(z, -59, 0.03),
+        ),
+      ).toBe(true);
+    }
+  });
+
+  it("meets the roof at the same height without a slit", () => {
+    const roofLip = cubes("body").find(
+      (c) =>
+        c.size[0] === 48 && near(c.rotation?.[0] ?? 0, 90) && end(c, 1) > 64,
+    );
+    if (!roofLip) throw new Error("Missing cab-over roof plate");
+    expect(Math.max(...corners(roofLip).map(([, y]) => y))).toBeCloseTo(64, 3);
+    expect(Math.max(...corners(roofLip).map(([, , z]) => z))).toBeCloseTo(
+      -47.5,
+      3,
+    );
   });
 
   it("replaces the plain square behind the door with the water fill, placard, and lamp", () => {
