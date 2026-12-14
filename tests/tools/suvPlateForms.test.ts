@@ -34,7 +34,7 @@ for c,t in zip(kit.cubes,kit.tags):
         z = d.WHEEL_CENTRES["wheel_"+c.group[-2:]][2]
         for x in (-1,1):
             for w in (-1,1):
-                dx = abs(c.center[0]) - d.FORM_SPAN + x*c.size[0]/2
+                dx = abs(c.center[0]) - d.FLIGHT_SPAN + x*c.size[0]/2
                 dz = c.center[2] - z + w*c.size[1]/2
                 assert dx*dx + dz*dz <= d.DISC_RADIUS**2 + 1e-10
     else:
@@ -54,6 +54,43 @@ print(json.dumps([digest(generated),digest(records),digest(tags)]))
     "24cd1de30b95dd8c9583d5ac79723b8b51d45db1280b8fbf3f652e943e351cc9",
     "e5418664a7a5bf316a73429f59078833e4c23a409c5d0180bc5a3107e576a959",
     "15add67693852735106133344e8b4a2afaf42c1685350dda041d02d6f982690b",
+  ]);
+});
+
+it("changes only the flight arm and glow cubes when the flight span shrinks", async () => {
+  const changedGroups = await worker.run(`
+import json, sys
+from collections import defaultdict
+from unittest.mock import patch
+sys.path.insert(0, "tools")
+import suv_plate_dims as d
+import suv_plate_forms as forms
+from suv_plate_model import SuvKit
+from plate_kit import to_json
+
+def form_groups():
+    kit = SuvKit().area("forms")
+    forms.build(kit)
+    groups = defaultdict(list)
+    for cube in to_json(kit.cubes)["cubes"]:
+        groups[cube["group"]].append(cube)
+    return groups
+
+original = form_groups()
+with patch.object(d, "FLIGHT_SPAN", 24.65, create=True):
+    shortened = form_groups()
+print(json.dumps(sorted(group for group in original.keys() | shortened.keys()
+                        if original.get(group) != shortened.get(group))))
+`);
+  expect(JSON.parse(changedGroups)).toEqual([
+    "arm_fl",
+    "arm_fr",
+    "arm_rl",
+    "arm_rr",
+    "glow_fl",
+    "glow_fr",
+    "glow_rl",
+    "glow_rr",
   ]);
 });
 

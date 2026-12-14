@@ -21,6 +21,8 @@ def plate(kit, region, points, paint, **options):
 
 
 def beam(kit, name, root, end):
+    span = abs(end[0])
+    length = span - abs(root[0])
     axis = norm(sub(end, root))
     u = mul(norm(cross(axis, (0, 1, 0))), d.BEAM_RADIUS)
     v = mul(cross(u, axis), d.BEAM_ASPECT)
@@ -29,10 +31,10 @@ def beam(kit, name, root, end):
         return [add(p, delta) for delta in (add(u, v), sub(v, u), mul(add(u, v), -1), sub(u, v))]
 
     def finish(p):
-        distance = d.FORM_SPAN + p[0]
-        if distance < 1.4 or 3 < distance < 3.6 or distance > 19:
+        distance = span + p[0]
+        if distance < 1.4 or 3 < distance < 3.6 or distance > length - 2.4:
             return BAND
-        if distance < 2 or 17 < distance < 18:
+        if distance < 2 or length - 4.4 < distance < length - 3.4:
             return (155, 167, 177)
         return STEEL
 
@@ -47,10 +49,10 @@ def disc(kit, z):
     r, count = d.DISC_RADIUS, 9
 
     def point(x, depth):
-        return (-d.FORM_SPAN + x, d.DISC_Y, z + depth)
+        return (-d.FLIGHT_SPAN + x, d.DISC_Y, z + depth)
 
     def glow(p):
-        radius = math.hypot(p[0] + d.FORM_SPAN, p[2] - z)
+        radius = math.hypot(p[0] + d.FLIGHT_SPAN, p[2] - z)
         if radius < 1.5:
             return (217, 248, 255)
         if radius < 3.6:
@@ -105,22 +107,25 @@ def tint(p):
 
 
 def side(kit, suffix):
-    x = -d.FORM_SPAN
+    flight_x = -d.FLIGHT_SPAN
     for axle in ("f", "r"):
         corner = axle + suffix
         pivot = d.WHEEL_CENTRES["wheel_" + axle + "l"]
         _, y, z = pivot
         part(kit, "arm_" + corner, "arms")
-        beam(kit, "flight", d.ARM_ROOTS["arm_" + axle + "l"], (x, y, z))
+        beam(kit, "flight", d.ARM_ROOTS["arm_" + axle + "l"], (flight_x, y, z))
         r = d.SPINDLE_RADIUS
-        kit.region("forms.spindle").box((x-r, d.FOLDED_Y-d.SPINDLE_DROP, z-r), (x+r, y, z+r), STEEL)
+        kit.region("forms.spindle").box((flight_x-r, d.FOLDED_Y-d.SPINDLE_DROP, z-r),
+                                       (flight_x+r, y, z+r), STEEL)
         part(kit, "glow_" + corner, "discs")
         disc(kit, z)
         if axle == "r":
+            sub_x = -d.SUB_SPAN
             part(kit, "sub_arm_" + corner, "sub_arms")
-            beam(kit, "dive", d.SUB_ARM_ROOTS["sub_arm_rl"], (x, y, d.SHAFT_Z))
+            beam(kit, "dive", d.SUB_ARM_ROOTS["sub_arm_rl"], (sub_x, y, d.SHAFT_Z))
             r = d.SHAFT_RADIUS
-            kit.region("forms.shaft").box((x-r, y-r, d.SHAFT_Z), (x+r, y+r, d.SUB_Z+d.PROP_OFFSET), STEEL)
+            kit.region("forms.shaft").box((sub_x-r, y-r, d.SHAFT_Z),
+                                         (sub_x+r, y+r, d.SUB_Z+d.PROP_OFFSET), STEEL)
             part(kit, "prop_" + corner, "props")
             propeller(kit, pivot)
 
