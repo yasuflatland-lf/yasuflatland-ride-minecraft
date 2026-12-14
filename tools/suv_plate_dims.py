@@ -222,7 +222,8 @@ SIDE_SEALS = {
     "quarter": ((24.2, 28.35), (40.55, 28.35), (40.55, 37.05), (24.2, 36.74)),
 }
 SCREEN_INSET = 0.34
-SCREEN_SEAL = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
+SCREEN_APERTURE = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
+SCREEN_SEAL = SCREEN_APERTURE
 HATCH = ((-14.5, 27.65, 42.8), (14.5, 27.65, 42.8), (14.5, 37.85, 42.8), (-14.5, 37.85, 42.8))
 
 # Camera 02, in model pixels. The grille spans 15.48 between the two lens openings.

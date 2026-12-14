@@ -7,7 +7,7 @@ import suv_plate_palette as P
 from plate_kit import js_round
 from suv_plate_dims import (
     CABIN_FLOOR_Y, FRONT_DOOR, QUARTER_CUT, REAR_ARCH, REAR_DOOR, ROOF_LINING_DROP,
-    ROOF_RAIL_DROP, SPARE_Y, SPARE_Z, TYRE_R, glass_x, hood_y, quarter_x, roof, screen_z,
+    ROOF_RAIL_DROP, SCREEN_APERTURE, SPARE_Y, SPARE_Z, TYRE_R, glass_x, hood_y, quarter_x, roof, screen_z,
 )
 from suv_plate_fender import NOSE_Z, build_fender, hood_wall
 from suv_plate_shape import atan2a, curve_normals, dir24
@@ -169,7 +169,7 @@ def upper(kit):
 
     top = wind(-glass_x(37.9), 37.9)
     outer = bridge(wind(-glass_x(26.8), 26.8), top)
-    inner = bridge(wind(15.82, 27.85), wind(14.68, 37.1))
+    inner = [(x, y, screen_z(y)) for x, y in SCREEN_APERTURE]
     frame(add, "screenFrame", outer, inner, C["roll"])
     add("rubber", inner, rubber, "fixed", res=3, axis=(1, 0, 0), thick=0.24)
     add("screen", [(x, y, z + 0.14) for x, y, z in inner], P.GLASS, "glass")
