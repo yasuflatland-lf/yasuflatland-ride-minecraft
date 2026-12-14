@@ -96,4 +96,4 @@
 ## Open issues
 
 - The owner still needs to check all four seats, head clearance, first-person views, door travel and roof tent access on the iPad. The seated player dimensions remain an estimate. Check the lower door cards as they pass the inner sills early in opening. See the [SUV manual checks](../manual-test.md#suv).
-- The level comparison view at 70 degrees vertical field of view crops the climate controls and the lower edges of both gauges. The pitched-down view shows them. Check the level view on the iPad in row 66.
+- The level comparison view at 70 degrees vertical field of view crops the climate controls and the lower edges of both gauges. The pitched-down view shows them. At 4:3, the level driver view also cuts off the left part of the centre screen (x below -4.0 px). Check the level view on the iPad in row 66.

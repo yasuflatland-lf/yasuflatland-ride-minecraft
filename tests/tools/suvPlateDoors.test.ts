@@ -15,10 +15,15 @@ from plate_kit import add, cross, dot, length, sub
 import suv_plate_doors as doors
 import suv_plate_export as export
 from suv_plate_dims import CUSHION_Y, DOOR_BELT, DOOR_OUTLINES, DOOR_PIVOTS, DOOR_SKIN_X, SEAT_PIVOTS, glass_x
+from suv_plate_door import on_glass_plane
 from suv_plate_model import SuvKit, _forward_depth, build_car
 kit = SuvKit().area("doors")
 doors.build(kit)
 cubes, tags = kit.cubes, kit.tags
+
+def on_door(bone, points):
+    points = on_glass_plane(points)
+    return list(map(plate_kit.mirror_x, points)) if bone.endswith("r") else points
 `;
 
 it("pins the doors including texture data and pass metadata", async () => {
@@ -41,8 +46,8 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
   expect(hashes).toEqual([
     98,
     98,
-    "840f312dc74c62674f7cac8e9a2f29503f144f6faa3f58129b71db7749e243ad",
-    "ed29ef2b9a701e51c41327c75ecabb2ac68a54ccc009d22089a2dc28e22555da",
+    "1dccaf8732140d1b543d9c185f80d929951676f8b31693785cf0758e1ebed85e",
+    "5b5e467185ef240c742266ec31873dcea40ed9d3c478afbd81bb2137a1e07fff",
     "d660b6dacb0e778062c29dd0ad67527b9857b5b719ea5ee2534fb57a7519e449",
   ]);
 });
@@ -75,13 +80,10 @@ it("keeps opaque frames and seals on each door and covers the taper", async () =
     doors +
       `
 from suv_plate_dims import DOOR_PANES
-from suv_plate_door import on_glass_plane
-from plate_kit import mirror_x, mul
+from plate_kit import mul
 for bone in DOOR_PIVOTS:
     rear = bone.startswith("door_r")
-    pane = on_glass_plane(DOOR_PANES[rear])
-    if bone.endswith("r"):
-        pane = list(map(mirror_x, pane))
+    pane = on_door(bone, DOOR_PANES[rear])
     bars = [(c,t) for c,t in zip(cubes,tags) if c.group == bone and
             (".frame." in t.region or ".seal." in t.region)]
     assert len(bars) == 10
@@ -106,10 +108,19 @@ for bone in DOOR_PIVOTS:
 
     opening = DOOR_OUTLINES[bone]
     z,top = opening[3 if rear else 2]
-    outer = on_glass_plane([(opening[0][0], DOOR_BELT), opening[-1 if rear else -2],
-                            (z,top), (z,DOOR_BELT)])
-    if bone.endswith("r"):
-        outer = list(map(mirror_x, outer))
+    outer = on_door(bone, [(opening[0][0], DOOR_BELT), opening[-1 if rear else -2],
+                           (z,top), (z,DOOR_BELT)])
+    if not rear:
+        for c,tag in bars:
+            if ".frame." not in tag.region:
+                continue
+            for u in (-0.5, 0.5):
+                for v in (-0.5, 0.5):
+                    corner = add(c.center, add(mul(c.basis[0], u*c.size[0]), mul(c.basis[1], v*c.size[1])))
+                    _,y,z = corner
+                    if not plate_kit.in_poly(z,y,opening):
+                        gap = min(plate_kit.seg_dist(z,y,a,opening[i-1]) for i,a in enumerate(opening))
+                        assert gap <= 0.1, (bone,tag.region,corner,gap)
     def mix(a,b,t):
         return add(mul(a,1-t),mul(b,t))
     def inside(c,p):
@@ -130,7 +141,7 @@ it("rejects a taper that would put the second painted bar outside the door", asy
   await worker.run(
     doors +
       `
-from suv_plate_door import on_glass_plane, window
+from suv_plate_door import window
 outer = on_glass_plane([(0,27), (0,38), (15,38), (15,27)])
 pane = on_glass_plane([(1,28), (4,37), (14,37), (14,28)])
 try:
@@ -147,13 +158,10 @@ it("bounds every rubber texel and fills the mitred band through all four corners
   await worker.run(
     doors +
       `
-from plate_kit import mirror_x, mul, norm
+from plate_kit import mul, norm
 from suv_plate_dims import DOOR_PANES
-from suv_plate_door import on_glass_plane
 for bone in DOOR_PIVOTS:
-    pane = on_glass_plane(DOOR_PANES[bone.startswith("door_r")])
-    if bone.endswith("r"):
-        pane = list(map(mirror_x, pane))
+    pane = on_door(bone, DOOR_PANES[bone.startswith("door_r")])
     normal = norm(cross(sub(pane[1],pane[0]), sub(pane[3],pane[0])))
     normals = [norm(cross(sub(pane[(i+1)%4],a),normal)) for i,a in enumerate(pane)]
     seals = [c for c,t in zip(cubes,tags) if c.group == bone and ".seal." in t.region]

@@ -164,7 +164,7 @@ class Kit:
                 for x in range(samples):
                     u = u0 + ((i + (x + 0.5) / samples) / tw) * w
                     color = sample(u, v)
-                    if color is not None:
+                    if color is not None and (len(color) < 4 or color[3] != 0):
                         colors.append(color[:3])
             if not colors:
                 return fallback
