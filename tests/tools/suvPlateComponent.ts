@@ -1,5 +1,22 @@
 import { afterAll, expect, it } from "vitest";
-import { startPythonWorker } from "../support/pythonWorker";
+import { type PythonWorker, startPythonWorker } from "../support/pythonWorker";
+
+// Python preamble for scripts that build cabin components on their own.
+export const CABIN = `
+import sys
+sys.path.insert(0, "tools")
+from suv_plate_model import SuvKit
+
+def build(module):
+    kit = SuvKit().area("interior")
+    module.build(kit)
+    return list(zip(kit.cubes, kit.tags, strict=True))
+
+def bounds(cube):
+    for i, center in enumerate(cube.center):
+        radius = sum(abs(axis[i]) * width / 2 for axis, width in zip(cube.basis, cube.size))
+        yield center - radius, center + radius
+`;
 
 export function checkComponent(
   name: string,
@@ -10,17 +27,15 @@ export function checkComponent(
     cubes: string;
     tags: string;
   },
-) {
+): PythonWorker {
   const worker = startPythonWorker();
   afterAll(() => worker.close());
 
   it(`keeps the SUV ${name} records and stays within allocation`, async () => {
-    const output = await worker.run(`
-import hashlib, json, sys
-sys.path.insert(0, "tools")
+    const output = await worker.run(`${CABIN}
+import hashlib, json
 import plate_kit
 import suv_plate_${name} as component
-from suv_plate_model import SuvKit
 
 kit = SuvKit().area("interior")
 component.build(kit)
@@ -38,4 +53,6 @@ print(json.dumps(result))
 `);
     expect(JSON.parse(output)).toEqual(expected);
   });
+
+  return worker;
 }

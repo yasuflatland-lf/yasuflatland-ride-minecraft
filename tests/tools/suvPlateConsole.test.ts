@@ -1,8 +1,7 @@
-import { afterAll, it } from "vitest";
-import { startPythonWorker } from "../support/pythonWorker";
-import { checkComponent } from "./suvPlateComponent";
+import { it } from "vitest";
+import { CABIN, checkComponent } from "./suvPlateComponent";
 
-checkComponent("console", {
+const worker = checkComponent("console", {
   count: 15,
   allocation: 15,
   assemblies: {
@@ -12,24 +11,8 @@ checkComponent("console", {
   tags: "f8e49fca033cec884b57538ef3d9985d4c28cb41f826a7930571e4c46e5b61a9",
 });
 
-const worker = startPythonWorker();
-afterAll(() => worker.close());
-
-const setup = `
-import sys
-sys.path.insert(0, "tools")
+const setup = `${CABIN}
 import suv_plate_interior as cabin
-from suv_plate_model import SuvKit
-
-def build(module):
-    kit = SuvKit().area("interior")
-    module.build(kit)
-    return list(zip(kit.cubes, kit.tags, strict=True))
-
-def bounds(cube):
-    for i, center in enumerate(cube.center):
-        radius = sum(abs(axis[i]) * width / 2 for axis, width in zip(cube.basis, cube.size))
-        yield center - radius, center + radius
 
 console = build(cabin.console)
 `;

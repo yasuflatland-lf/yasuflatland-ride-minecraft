@@ -1,21 +1,19 @@
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
+import { CABIN } from "./suvPlateComponent";
 
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
 it("keeps the gauges and display in sight through the wheel and below the visor", async () => {
-  await worker.run(`
-import sys
+  await worker.run(`${CABIN}
 from itertools import product
 from math import cos, radians, sin
-sys.path.insert(0, "tools")
 import suv_plate_cluster as cluster
 import suv_plate_dash as dash
 import suv_plate_steering as steering
 from plate_kit import dot, sub
 from suv_plate_cockpit import CLUSTER, DASH_FACE_Z
-from suv_plate_model import SuvKit
 
 eye = (7.3, 32.32, -2.4)
 
@@ -43,21 +41,16 @@ def blocks(cube, target):
             return True
     return False
 
-panel = SuvKit().area("interior")
-dash.build(panel)
-dash_face, = [c for c, t in zip(panel.cubes, panel.tags) if t.region == "interior.dash.dash2"]
+dash_face, = [c for c, t in build(dash) if t.region == "interior.dash.dash2"]
 dash_front = DASH_FACE_Z + dash_face.size[2] / 2
 
 kit = SuvKit().area("interior")
 cluster.build(kit)
 for cube in kit.cubes:
-    for i, (low, high) in enumerate(((CLUSTER.x0, CLUSTER.x1), (CLUSTER.y0, CLUSTER.y1),
-                                     (dash_front, float("inf")))):
-        extent = sum(abs(axis[i]) * width / 2 for axis, width in zip(cube.basis, cube.size))
-        if i == 2:
-            assert cube.center[i] - extent > low
-        else:
-            assert low - 1e-8 <= cube.center[i] - extent and cube.center[i] + extent <= high + 1e-8
+    (left, right), (bottom, top), (back, _) = bounds(cube)
+    assert CLUSTER.x0 - 1e-8 <= left and right <= CLUSTER.x1 + 1e-8
+    assert CLUSTER.y0 - 1e-8 <= bottom and top <= CLUSTER.y1 + 1e-8
+    assert back > dash_front
 
 steering.build(kit)
 face, = [c for c, t in zip(kit.cubes, kit.tags) if t.region == "interior.cluster.face"]
@@ -89,7 +82,6 @@ from itertools import combinations
 from math import cos, hypot, radians, sin
 sys.path.insert(0, "tools")
 import suv_plate_cluster as cluster
-import suv_plate_dash as dash
 
 density = cluster.DENSITY
 zero = radians(222)

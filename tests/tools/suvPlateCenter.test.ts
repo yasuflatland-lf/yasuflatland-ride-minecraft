@@ -1,8 +1,7 @@
-import { afterAll, it } from "vitest";
-import { startPythonWorker } from "../support/pythonWorker";
-import { checkComponent } from "./suvPlateComponent";
+import { it } from "vitest";
+import { CABIN, checkComponent } from "./suvPlateComponent";
 
-checkComponent("center", {
+const worker = checkComponent("center", {
   count: 22,
   allocation: 36,
   assemblies: {},
@@ -10,21 +9,10 @@ checkComponent("center", {
   tags: "e0b11bad552aed85e5954a5175ce1d60c3477bfca9f29a3209c0fa2b59424021",
 });
 
-const worker = startPythonWorker();
-afterAll(() => worker.close());
-
-const setup = `
-import sys
-sys.path.insert(0, "tools")
+const setup = `${CABIN}
 import suv_plate_center as center
 import suv_plate_export as export
-from suv_plate_model import SuvKit
 from cube_tilt import corners
-
-def build(module):
-    kit = SuvKit().area("interior")
-    module.build(kit)
-    return list(zip(kit.cubes, kit.tags, strict=True))
 
 def points(cube):
     shape, _ = export.plate_export.convert(cube, export.FRAME)
@@ -54,15 +42,15 @@ it("keeps exported centre plates clear of the dashboard", async () => {
   await worker.run(`${setup}
 import suv_plate_dash as dash
 
-def bounds(cube):
+def exported_bounds(cube):
     return [(min(axis), max(axis)) for axis in map(tuple, zip(*points(cube)))]
 
 for dash_cube, dash_tag in build(dash):
-    dash_bounds = bounds(dash_cube)
+    dash_bounds = exported_bounds(dash_cube)
     for stack_cube, stack_tag in stack:
         assert any(
             dash_max < stack_min - 1e-6 or stack_max < dash_min - 1e-6
-            for (dash_min, dash_max), (stack_min, stack_max) in zip(dash_bounds, bounds(stack_cube))
+            for (dash_min, dash_max), (stack_min, stack_max) in zip(dash_bounds, exported_bounds(stack_cube))
         ), (dash_tag.region, stack_tag.region)
 `);
 });

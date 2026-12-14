@@ -1,24 +1,21 @@
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
+import { CABIN } from "./suvPlateComponent";
 
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
-const setup = `
-import json, sys
+const setup = `${CABIN}
+import json
 from pathlib import Path
-sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_interior as interior
-from suv_plate_model import SuvKit
 `;
 
 const interior =
   setup +
   `
-kit = SuvKit().area("interior")
-interior.build(kit)
-cubes, tags = kit.cubes, kit.tags
+cubes, tags = zip(*build(interior))
 `;
 
 const components = `
@@ -32,19 +29,15 @@ it("interleaves the 220 component records in the original cabin order", async ()
     interior +
       components +
       `
-def records(kit):
-    return list(zip(plate_kit.to_json(kit.cubes)["cubes"], kit.tags, strict=True))
+def records(pairs):
+    cubes, tags = zip(*pairs)
+    return list(zip(plate_kit.to_json(cubes)["cubes"], tags, strict=True))
 
-def build(module):
-    part = SuvKit().area("interior")
-    module.build(part)
-    return records(part)
-
-seats, cage, cards, dash, cluster, center, steering, console = map(build, modules)
+seats, cage, cards, dash, cluster, center, steering, console = (records(build(m)) for m in modules)
 left = seats[:49] + cage[:7] + cards[:11]
 right = seats[49:] + cage[7:14] + cards[11:]
 assert len(cubes) == 220
-assert records(kit) == left + right + cage[14:] + dash + cluster + center + steering + console
+assert records(zip(cubes, tags)) == left + right + cage[14:] + dash + cluster + center + steering + console
 `,
   );
 });
@@ -149,7 +142,8 @@ for x,y,z in seats.values():
     assert abs(CUSHION_Y - (y - 6.4 + 11.25 - 1.875 + 0.3)) < 1e-6
 driver, height, _ = seats["seat_0"]
 def top(c):
-    return c.center[1] + sum(abs(axis[1]) * width / 2 for axis,width in zip(c.basis,c.size))
+    _, (_, high), _ = bounds(c)
+    return high
 assert height + (1.62 - 0.4) * 16 > max(top(c) for c,t in zip(cubes,tags) if t.assembly in {"interior_dash", "interior_cluster", "interior_center"})
 wheel = next(c for c,t in zip(cubes,tags) if t.region == "interior.steering.spokes")
 assert abs(wheel.center[0] + driver) < 1e-6
