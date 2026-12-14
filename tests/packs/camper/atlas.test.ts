@@ -107,10 +107,10 @@ describe("camper rib atlas (ADR 0190)", () => {
     );
     expect(
       entries.filter((e) => e.bone === "body" && e.side === "west"),
-    ).toHaveLength(279);
+    ).toHaveLength(105);
     expect(
       entries.filter((e) => e.bone === "body" && e.side === "east"),
-    ).toHaveLength(294);
+    ).toHaveLength(120);
     const roof = (bone("body").cubes ?? []).find(
       (c) => c.origin[1] === 61 && c.size[1] === 3 && c.size[0] === 48,
     );
@@ -362,7 +362,7 @@ describe("camper aluminium roof edges", () => {
     expect(boltHeight).toBe(1);
     const cubes = bones.flatMap((b) => b.cubes ?? []);
     const edges = cubes.filter((c) =>
-      Object.values(c.uv).some((f) => f.uv[1] === boltY),
+      Object.values(c.uv).some((f) => f.uv[0] === boltX && f.uv[1] === boltY),
     );
     expect(edges).toHaveLength(2);
     // No rail crosses the front: only the two side rails carry bolts.

@@ -42,7 +42,7 @@ for region in regions:
     if region.name == "base":
         continue
     alphas = {region.pixel(x, y)[3] for y in range(region.height) for x in range(region.width)}
-    if region.name.startswith("fridge plate "):
+    if region.name.startswith(("fridge plate ", "front plate ")):
         assert 255 in alphas and alphas <= {0, 255}, (region.name, alphas)
         continue
     # The shared cab-seat slab includes transparent padding around its swatches.
