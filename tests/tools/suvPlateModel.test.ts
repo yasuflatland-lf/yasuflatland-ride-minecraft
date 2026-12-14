@@ -73,6 +73,23 @@ it("preserves the frozen v3 wheel and fender", () => {
   expect(skeleton.sha256).toBe(FROZEN_V3_SHA256);
 });
 
+it("preserves SUV geometry, texture dimensions and tags without painting", async () => {
+  await worker.run(`
+import sys
+sys.path.insert(0, "tools")
+from suv_plate_model import build_car
+
+painted, tags = build_car()
+blank, blank_tags = build_car(textures=False)
+assert blank_tags == tags
+for cube, expected in zip(blank, painted, strict=True):
+    if expected.tex is not None:
+        tex = expected.tex
+        expected = expected._replace(tex=tex._replace(rgba=bytes(tex.w * tex.h * 4)))
+    assert cube == expected
+`);
+});
+
 it("sets the seven area budgets in build order", () => {
   expect(Object.keys(skeleton.allocation)).toEqual([
     "wheels",

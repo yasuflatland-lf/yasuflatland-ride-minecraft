@@ -6,6 +6,6 @@ checkComponent("steering", {
   assemblies: {
     interior_steering: 24,
   },
-  cubes: "4618add8b775a1cf1a9d79fd8555c6a583b2bb3c4e8ed378f049199c2edb528d",
+  cubes: "73411d45c8f87381ec8fa62dae33d2df0d3ba45d4b3e621b83e3be6e3449ede6",
   tags: "89bd55ce8458ae25997bb6438cf3f7d645b69b32bbf7bf368f325bfaec29d8b6",
 });
