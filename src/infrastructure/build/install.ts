@@ -35,6 +35,7 @@ import { RotatePasteAim } from "../../application/build/rotatePasteAim";
 import { RotateSelection } from "../../application/build/rotateSelection";
 import { SetPoint } from "../../application/build/setPoint";
 import { ShowPreview } from "../../application/build/showPreview";
+import { SpawnGlass } from "../../application/build/spawnGlass";
 import { StepBackSelection } from "../../application/build/stepBackSelection";
 import { SyncTapTarget } from "../../application/build/syncTapTarget";
 import { TapAir } from "../../application/build/tapAir";
@@ -46,6 +47,7 @@ import { BUILD_SPEC } from "../../domain/build/spec";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
 import { consoleLogger } from "../shared/consoleLogger";
+import { registerSwitchRouter } from "../shared/switchRouter";
 import { type AimOverride, BedrockAimReader } from "./bedrock/bedrockAimReader";
 import { BedrockBlockWorld } from "./bedrock/bedrockBlockWorld";
 import { BedrockBuildPlayers } from "./bedrock/bedrockBuildPlayers";
@@ -60,8 +62,10 @@ import { registerModeTick } from "./bedrock/handlers/modeTick";
 import { registerOutlineTick } from "./bedrock/handlers/outlineTick";
 import { registerPasteControls } from "./bedrock/handlers/pasteControls";
 import { registerSessions } from "./bedrock/handlers/sessions";
+import { spawnGlassTarget } from "./bedrock/handlers/spawnGlass";
 import { registerTapTarget } from "./bedrock/handlers/tapTarget";
 import { registerWand } from "./bedrock/handlers/wand";
+import { SPAWN_GLASS_TYPE } from "./identifiers";
 import { InMemorySessionRepository } from "./persistence/inMemorySessionRepository";
 
 export function installBuild(deps: {
@@ -179,6 +183,13 @@ export function installBuild(deps: {
     new StepBackSelection(repo, feedback),
     cases.undo,
   );
+  const glassDebounce = new Debounces<PlayerId>(BUILD_SPEC.pasteRepeatTicks);
+  const glassTarget = spawnGlassTarget({
+    spawnGlass: new SpawnGlass(blocks, feedback),
+    debounce: glassDebounce,
+  });
+  registerSwitchRouter({ [SPAWN_GLASS_TYPE]: () => [glassTarget] });
+  onPlayerLeave.add((id) => glassDebounce.forget(id));
   const routes = registerPasteControls({
     pressUndo,
     undoDebounce,
