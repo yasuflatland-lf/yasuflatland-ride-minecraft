@@ -80,7 +80,6 @@ HEADREST_PROFILE = ((-0.25, 29.25), (-0.12, 32.06), (0.32, 32.55),
 # Dash and column behind the windscreen rake in views 02 and 15.
 DASH_PROFILE = ((-18, 19.6), (-18, 26.6), (-15.55, 26.6), (-15.55, 19.6))
 CLUSTER_PROFILE = ((-16.85, 26.6), (-16.1, 28.85), (-15.32, 28.85), (-15.32, 25.4))
-STACK_PROFILE = ((-16.6, 19), (-16.6, 28.3), (-14.58, 28.3), (-14.58, 19))
 STEERING_CENTRE = (SEAT_PIVOTS["seat_0"][0], 25, -11.2)
 STEERING_COLUMN = ((STEERING_CENTRE[0], 23.6, -15.65), (*STEERING_CENTRE[:2], -11.35), 1.45, 1.4)
 STEERING_RADII = (3.45, 3.2)
@@ -93,7 +92,6 @@ SHIFTER = ((0, 18, -9), (0, 21.4, -8.5), 0.55, 0.55)
 SHIFT_KNOB = ((-0.69, 21, -9.2), (0.69, 22.3, -7.8))
 DASH_EDGES = (-16.45, 16.45)
 CLUSTER_EDGES = (3.8, 10.8)
-STACK_EDGES = (-3.62, 3.62)
 TUNNEL_EDGES = (-2.35, 2.35)
 LID_EDGES = (-2.42, 2.42)
 # Inset from the door openings in view 04, following the rear arch cut.
@@ -222,7 +220,8 @@ SIDE_SEALS = {
     "quarter": ((24.2, 28.35), (40.55, 28.35), (40.55, 37.05), (24.2, 36.74)),
 }
 SCREEN_INSET = 0.34
-SCREEN_SEAL = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
+SCREEN_APERTURE = ((-15.82, 27.85), (15.82, 27.85), (14.68, 37.1), (-14.68, 37.1))
+SCREEN_SEAL = SCREEN_APERTURE
 HATCH = ((-14.5, 27.65, 42.8), (14.5, 27.65, 42.8), (14.5, 37.85, 42.8), (-14.5, 37.85, 42.8))
 
 # Camera 02, in model pixels. The grille spans 15.48 between the two lens openings.

@@ -62,7 +62,7 @@ def _host(crown):
 
 
 def envelope() -> Envelope:
-    cubes, tags = build_car()
+    cubes, tags = build_car(textures=False)
     crown, = (c for c, t in zip(cubes, tags, strict=True) if t.region == "body.roof")
     host = _host(crown)
     # Rideable and mount coordinates use forward-positive z (ADRs 0215, 0217).
