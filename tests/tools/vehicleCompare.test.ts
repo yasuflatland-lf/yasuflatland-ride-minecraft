@@ -94,6 +94,38 @@ with TemporaryDirectory() as directory:
   ]);
 });
 
+it("reports zero for passes missing from the previous compare target", async () => {
+  const result = await python.run(`${setup}
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+target = compare.TARGETS["suv"]
+previous = target.previous._replace(render=lambda tree, out: [])
+target = target._replace(previous=previous, uses_previous=lambda tree: True, render=lambda tree, out: [])
+
+def measure(tree, selected_target):
+    counts = {name: compare.PassCounts(2, 3, (16, 32)) for name in selected_target.pass_names}
+    return compare.RevisionCounts({}, counts, 0)
+
+with (
+    TemporaryDirectory() as directory,
+    patch.dict(compare.TARGETS, suv=target),
+    patch.object(compare, "_measure", side_effect=measure),
+    patch.object(compare, "_generate"),
+    patch.object(compare, "_generate_current"),
+    patch.object(compare.signal, "signal"),
+    patch.object(compare.subprocess, "run"),
+):
+    out = Path(directory) / "report"
+    assert compare.main(["suv", "--out", str(out)]) == 0
+    print((out / "counts.md").read_text(), end="")
+`);
+  expect(result).toContain(
+    "| suv_paint | 0 cubes, 0 faces, 0 x 0 atlas | 2 cubes, 3 faces, 16 x 32 atlas | 2 cubes, 3 faces, 16 x 32 atlas |",
+  );
+});
+
 it("keeps exactly the selected camper cubes in order and preserves every bone", async () => {
   const areaNames = ["shell", "fridge", "cab"];
   const bone = fc.record({
