@@ -92,7 +92,7 @@ def separated(a, b):
 
 region = "interior_steering.solid." + "_".join(map(str, RUBBER))
 rim = [list(map(project, points(c))) for c,t in build(steering) if t.region == region]
-assert len(rim) == 16
+assert len(rim) == 24
 previous = None
 for name in ("screen", "vent", "climate", "switches"):
     panel, = [c for c,t in stack if t.region == "interior.center." + name]
