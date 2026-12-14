@@ -1,7 +1,7 @@
 """Compare a vehicle model with one from another Git revision."""
 
 import argparse
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 import json
 import os
 from pathlib import Path
@@ -44,6 +44,7 @@ class CompareTarget(NamedTuple):
     previous: "CompareTarget | None" = None
     uses_previous: Callable[[Path], bool] | None = None
     show_pass_totals: bool = False
+    sort_areas: bool = True
 
 
 class RevisionCounts(NamedTuple):
@@ -54,6 +55,77 @@ class RevisionCounts(NamedTuple):
 
 GAP = 8
 SCOOTER_GENERATOR = "gen_scooter.py"
+CAMPER_AREAS = Path("tests/packs/fixtures/camper-areas.json")
+
+
+class CamperView(NamedTuple):
+    areas: tuple[str, ...]
+    pose: dict
+    turned: tuple[tuple[str, float], ...] = ()
+
+
+def _camper_close_up(view: tuple[float, float, float]) -> dict:
+    return {
+        "lamps": False, "dusk": False, "view": view, "screen_up": None,
+        "merge_texels": True, "cells_per_unit": preview.CAMPER_CELLS_PER_UNIT,
+        "brightness": preview.MAIN_BRIGHTNESS,
+    }
+
+
+CAMPER_VIEWS: dict[str, CamperView] = {
+    **{name: CamperView((), pose) for name, pose in preview.CAMPER_POSES.items()},
+    "camper-nose.png": CamperView(("front",), _camper_close_up((0.0001, 0.2, -1.0))),
+    "camper-fridge.png": CamperView(("fridge",), _camper_close_up((-1.0, 0.3, 0.4))),
+    "camper-fridge-open.png": CamperView(
+        ("fridge",), _camper_close_up((-1.0, 0.5, 0.4)),
+        (("fridge_top_door", 90), ("fridge_bottom_door", 90)),
+    ),
+    "camper-cab-seats-front.png": CamperView(("cab_seats",), _camper_close_up((-0.5, 0.6, -1.0))),
+    "camper-cab-seats-rear.png": CamperView(("cab_seats",), _camper_close_up((0.5, 0.5, 1.0))),
+    "camper-shower.png": CamperView(("shower",), _camper_close_up((-1.0, 0.3, -0.4))),
+    "camper-cab.png": CamperView(("cab", "steering"), _camper_close_up((0.4, 0.6, 1.0))),
+}
+
+
+def keep_areas(geo: dict, ranges: Mapping[str, Mapping[str, list]], areas: Sequence[str]) -> dict:
+    indices: dict[str, set[int]] = {}
+    for area in areas:
+        for name, spans in ranges[area].items():
+            if spans and isinstance(spans[0], int):
+                spans = [spans]
+            kept = indices.setdefault(name, set())
+            for first, last in spans:
+                kept.update(range(first, last + 1))
+
+    bones = []
+    for bone in geo["bones"]:
+        copied = dict(bone)
+        if "cubes" in bone:
+            kept = indices.get(bone["name"], set())
+            copied["cubes"] = [cube for index, cube in enumerate(bone["cubes"])
+                               if not areas or index in kept]
+        bones.append(copied)
+    return {**geo, "bones": bones}
+
+
+def _load_camper_areas(tree: Path) -> dict:
+    return json.loads((tree / CAMPER_AREAS).read_text(encoding="utf-8"))
+
+
+def _face_count(cubes: Sequence[dict]) -> int:
+    return sum(len(cube["uv"]) if isinstance(cube["uv"], dict) else 6 for cube in cubes)
+
+
+def _camper_area_counts(tree: Path) -> dict[str, AreaCount]:
+    ranges = _load_camper_areas(tree)
+    path = tree / RP_PATH / preview.CAMPER_GEOMETRY
+    geo = json.loads(path.read_text(encoding="utf-8"))["minecraft:geometry"][0]
+    counts = {}
+    for area in ranges:
+        filtered = keep_areas(geo, ranges, (area,))
+        cubes = [cube for bone in filtered["bones"] for cube in bone.get("cubes", [])]
+        counts[area] = AreaCount(len(cubes), _face_count(cubes))
+    return counts
 
 
 def _run_scooter(tree: Path, code: str, *args: Path, **kwargs):
@@ -87,7 +159,7 @@ def _measure(tree: Path, target: CompareTarget) -> RevisionCounts:
         geo = json.loads(path.read_text(encoding="utf-8"))["minecraft:geometry"][0]
         cubes = [cube for bone in geo["bones"] for cube in bone.get("cubes", [])]
         desc = geo["description"]
-        faces = sum(len(cube["uv"]) if isinstance(cube["uv"], dict) else 6 for cube in cubes)
+        faces = _face_count(cubes)
         passes[name] = PassCounts(len(cubes), faces,
                                   (desc["texture_width"], desc["texture_height"]))
     texture_bytes = 0
@@ -138,7 +210,8 @@ def counts_table(target: CompareTarget, base: RevisionCounts, head: RevisionCoun
                            for values in zip(*areas.values(), strict=True)))
 
     rows = ["| Item | Base | Current | Change |", "| --- | --- | --- | --- |"]
-    for area in sorted(base.areas.keys() | head.areas.keys()):
+    areas = {**base.areas, **head.areas}
+    for area in sorted(areas) if target.sort_areas else areas:
         rows.append(area_row(area, base.areas.get(area), head.areas.get(area)))
     rows.append(area_row("Total", area_total(base.areas), area_total(head.areas)))
     if target.show_pass_totals:
@@ -227,6 +300,36 @@ for paint in ("khaki", "white"):
     return sorted(out.glob("*.png"))
 
 
+def _render_camper(tree: Path, out: Path) -> list[Path]:
+    code = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0, "tools")
+import vehicle_compare as compare
+import render_preview as preview
+
+out = Path(sys.argv[1])
+views = json.loads(sys.argv[2])
+geo, texture = preview.load_camper_scene(compare.RP_PATH)
+ranges = compare._load_camper_areas(Path.cwd())
+for name, (areas, pose, turned) in views.items():
+    view_geo = compare.keep_areas(geo, ranges, areas)
+    if turned:
+        view_geo = preview.static_pose(view_geo, {
+            "bones": {bone: {"rotation": [0, degrees, 0]} for bone, degrees in turned},
+        })
+    pose["view"] = tuple(pose["view"])
+    if pose["screen_up"] is not None:
+        pose["screen_up"] = tuple(pose["screen_up"])
+    job = preview.render_camper_poses(view_geo, texture, {name: pose})[name]
+    pixels, = preview.rasterize_all([job], workers=1)
+    preview.write_png(out / name, job.width, job.height, pixels)
+"""
+    subprocess.run(["python3", "-I", "-c", code, out.resolve(), json.dumps(CAMPER_VIEWS)],
+                   cwd=tree, check=True)
+    return [out / name for name in CAMPER_VIEWS]
+
+
 def _legacy_suv_counts(tree):
     geo = json.loads((tree / RP_PATH / preview.GEOMETRY).read_text())["minecraft:geometry"][0]
     return {"single atlas": AreaCount(sum(len(b.get("cubes", [])) for b in geo["bones"]))}
@@ -244,6 +347,10 @@ TARGETS: dict[str, CompareTarget] = {
     "scooter": CompareTarget(
         "scooter", SCOOTER_GENERATOR, ("scooter", "scooter_paint", "scooter_lit"),
         _scooter_area_counts, _render_scooter, "scooter_*.png",
+    ),
+    "camper": CompareTarget(
+        "camper", "gen_camper.py", ("camper",),
+        _camper_area_counts, _render_camper, "camper*.png", sort_areas=False,
     ),
 }
 
