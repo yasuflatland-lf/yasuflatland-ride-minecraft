@@ -1,8 +1,7 @@
-import { afterAll, it } from "vitest";
-import { startPythonWorker } from "../support/pythonWorker";
-import { checkComponent } from "./suvPlateComponent";
+import { it } from "vitest";
+import { CABIN, checkComponent } from "./suvPlateComponent";
 
-checkComponent("cards", {
+const worker = checkComponent("cards", {
   count: 22,
   allocation: 22,
   assemblies: {
@@ -13,23 +12,14 @@ checkComponent("cards", {
   tags: "4a57b1c28ef63e7c79e938b6fa100f6ba12a4f4656cb9cb751cc735cc0ba656c",
 });
 
-const worker = startPythonWorker();
-afterAll(() => worker.close());
-
 it("keeps each card on its door and shares fixed art across mirrored pairs", async () => {
-  await worker.run(`
+  await worker.run(`${CABIN}
 from math import ceil
-import sys
-sys.path.insert(0, "tools")
 from plate_passes import Pass
-from suv_plate_cards import build
-from suv_plate_model import SuvKit
+import suv_plate_cards as cards
 
-kit = SuvKit().area("interior")
-build(kit)
-assert len(kit.cubes) == len(kit.tags) <= 22
-
-pairs = list(zip(kit.cubes, kit.tags))
+pairs = build(cards)
+assert len(pairs) <= 22
 for name, left_bone, right_bone, start, end, tile_bytes in (
     ("front_card", "door_fl", "door_fr", 0, 5, 97_908),
     ("rear_card", "door_rl", "door_rr", 5, 11, 83_448),

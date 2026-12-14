@@ -17,6 +17,7 @@ def on_glass_plane(points):
 SEAL_IN = -0.20
 SEAL_OUT = 0.08
 MARGIN = 0.02
+FRONT_BELT_TRIM = 0.7
 
 
 def corner_angle(pane, i):
@@ -80,9 +81,13 @@ def window(kit, prefix, outer, pane, rear):
         if scale <= 0 or near <= SEAL_OUT:
             raise ValueError(f"{prefix}frame.{i} cannot cover the pane edge")
         width = (near + (0 if double else taper / 2) - mid) / scale
+        if not rear and i == 0:
+            # Reach the trimmed belt end at the foot of the rake.
+            belt = norm(sub(outer[3], a))
+            width = max(width, FRONT_BELT_TRIM * dot(belt, inward))
         if not rear and i == 3:
             # Stop the belt inside the raked upright at the hinge.
-            b = add(b, mul(norm(sub(a, b)), 0.55))
+            b = add(b, mul(norm(sub(a, b)), FRONT_BELT_TRIM))
         edge_bar(kit, a, b, inward, width, lambda p: C["side"], res=3,
                  region=prefix + f"frame.{i}", pass_="paint", thick=0.16 if i % 2 else 0.14)
 

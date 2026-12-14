@@ -21,7 +21,7 @@ class Part:
         if x1 != 0:  # The bench halves meet without a centre cap.
             self.panel(key + "R", b, cap)
         for i, ink in enumerate(inks):
-            if ink is None:  # The tunnel already closes the lid.
+            if ink is None:  # None skips a face the caller omits or paints itself.
                 continue
             j = (i + 1) % len(a)
             self.panel(key + str(i), [a[i], b[i], b[j], a[j]], ink)

@@ -76,7 +76,12 @@ def screen():
         marks.append(Mark(Line((side * 0.23, 0.7), (0, 0.98), 0.13), LIGHT))
         for i in range(7):
             y = -0.5 + i * 0.23
-            colour = ORANGE if i == level else LIGHT if i < level else EDGE
+            if i == level:
+                colour = ORANGE
+            elif i < level:
+                colour = LIGHT
+            else:
+                colour = EDGE
             marks.append(Mark(Rect(side * 0.41, y, side * 0.58, y + 0.13), colour))
     return painter(FACE, BLACK, marks)
 
@@ -97,7 +102,11 @@ def build(kit) -> None:
 
     def paint(p):
         u, _ = FACE.local(p)
-        return (tach if u < DISPLAY.u0 else speed if u > DISPLAY.u1 else display)(p)
+        if u < DISPLAY.u0:
+            return tach(p)
+        if u > DISPLAY.u1:
+            return speed(p)
+        return display(p)
 
     # Keep the projected height just below 40 texels so ceil cannot add a row.
     bounds = FACE.quad(-46 / DENSITY, -17 / DENSITY, 46 / DENSITY, 22.999 / DENSITY)

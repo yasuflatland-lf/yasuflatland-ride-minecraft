@@ -3,6 +3,7 @@ front = -z, +x the car's right). The exporter mirrors x on export (see `suv_plat
 outline and these anchors are binding; the photos only override the fender flares and fender tops."""
 
 from plate_kit import js_round
+from suv_plate_cockpit import DASH_FACE, DASH_FACE_Z
 
 TYRE_D = 18.34  # tyre outside diameter (315/70R17 = 34.4 in; 1 in = 0.5331 px)
 TYRE_R = TYRE_D / 2
@@ -75,7 +76,8 @@ BUCKET_EDGES = (-12, -2.6)
 HEADREST_PROFILE = ((-0.25, 29.25), (-0.12, 32.06), (0.32, 32.55),
                     (1.62, 32.55), (1.95, 32.1), (1.85, 29.25))
 # Dash and column behind the windscreen rake in views 02 and 15.
-DASH_PROFILE = ((-18, 19.6), (-18, 26.6), (-15.55, 26.6), (-15.55, 19.6))
+DASH_PROFILE = ((-18, DASH_FACE.y0), (-18, DASH_FACE.y1),
+                (DASH_FACE_Z, DASH_FACE.y1), (DASH_FACE_Z, DASH_FACE.y0))
 CLUSTER_FACE_Z = -14.85
 STEERING_CENTRE = (SEAT_PIVOTS["seat_0"][0], 25, -11.2)
 STEERING_COLUMN = ((STEERING_CENTRE[0], 22.1, -15.65), (STEERING_CENTRE[0], 24.84, -11.55), 1.45, 1.2)
@@ -95,7 +97,7 @@ SHIFT_CAP_RADIUS = 0.55
 TRANSFER = ((-1.42, 17.78, -7.35), (-1.42, 20, -7.35), 0.32, 0.32)
 TRANSFER_KNOB = ((-1.71, 19.85, -7.64), (-1.13, 20.8, -7.06))
 TRANSFER_CAP_RADIUS = 0.3995
-DASH_EDGES = (-16.45, 16.45)
+DASH_EDGES = (DASH_FACE.x0, DASH_FACE.x1)
 TUNNEL_EDGES = (-2.35, 2.35)
 LID_EDGES = (-2.42, 2.42)
 # Inset from the door openings in view 04, following the rear arch cut.
@@ -219,6 +221,7 @@ SHAFT_Z = SUB_Z - 2.8
 # Frozen apertures in cameras 04 and 09, inset behind the outer glass.
 SEAL_INSET = 0.32
 SIDE_SEALS = {
+    # The front seal uses only point 0 y, point 1 z and point 2 y. DOOR_PANES supplies the rake.
     "front": ((-14.62, 26.95), (4.2, 26.95), (4.2, 37.16), (-8.49, 37.16)),
     "rear": ((5.9, 26.95), (22.1, 26.95), (22.1, 37.4), (5.9, 37.16)),
     "quarter": ((24.2, 28.35), (40.55, 28.35), (40.55, 37.05), (24.2, 36.74)),
