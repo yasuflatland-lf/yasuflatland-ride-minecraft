@@ -21,6 +21,8 @@ rib_sides = kit.rib_sides
 shift_in_slices = kit.shift_in_slices
 
 AREA = "front"
+ALLOCATION: int = 1422
+ASSEMBLIES: dict[str, int] = {"front_panels": 518}
 
 
 def build() -> AreaCubes:
