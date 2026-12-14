@@ -351,10 +351,6 @@ TARGETS: dict[str, CompareTarget] = {
     "camper": CompareTarget(
         "camper", "gen_camper.py", ("camper", "camper_lit"),
         _camper_area_counts, _render_camper, "camper*.png", sort_areas=False, show_pass_totals=True,
-        previous=CompareTarget("camper", "gen_camper.py", ("camper",),
-                               _camper_area_counts, _render_camper, "camper*.png", sort_areas=False),
-        uses_previous=lambda tree: "geometry.yasu_ride.camper_lit" not in (
-            tree / RP_PATH / "entity/yasu_ride/camper.ce.json").read_text(),
     ),
 }
 
