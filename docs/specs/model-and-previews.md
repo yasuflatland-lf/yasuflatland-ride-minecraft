@@ -88,6 +88,8 @@ Use `python3 tools/vehicle_compare.py scooter --base REF` for the scooter. The c
 
 Use `python3 tools/vehicle_compare.py camper --base REF` with a base revision that includes the camper compare target and the separate `camper_lit` geometry added by the compact lit pass in commit `4e16a700d`. The command pairs the four exterior preview views with close-ups of the nose, the fridge with its doors closed and open, the cab seats from the front and rear, the shower, and the dashboard with the steering wheel. Each revision uses the same cameras and its own area fixture to isolate the close-ups. The report lists shipped cubes and UV-bound faces in fixture order, totals across the base and lit geometries, each pass's atlas size, and the decoded bytes of the camper textures.
 
+Use `python3 tools/vehicle_compare.py suv --base REF` to render the four exterior views in khaki and white and two driver-seat views in khaki only. `suv-driver.png` looks straight ahead, and `suv-driver-down.png` pitches down 50 degrees. Both views use a perspective camera with a 70-degree vertical field of view and a 4:3 frame. The command derives the eye position from the current tree's `seat_0` locator and uses it for both revisions.
+
 ### Vehicle model texture and material guidelines
 
 - Applies to: pull requests that add or rework textures, texture sets or MER values of the SUV, camper, sports boat, scooter or a vehicle kind added later.
