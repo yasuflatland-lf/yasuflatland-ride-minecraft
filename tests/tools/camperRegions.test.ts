@@ -31,18 +31,22 @@ it("registers unique regions with valid materials and audits every shower face",
 kit = load_tool('camper_kit')
 shower = load_tool('camper_shower')
 layout = kit.LAYOUT
-built = shower.build_shower(kit.REGISTRY)
+built = shower.build()
 regions = kit.REGISTRY.regions()
 names = [region.name for region in regions]
 assert len(names) == len(set(names))
-assert {"routed cream panel", "shower glaze", "shower head", "shower grip", "shower hose"} <= set(names)
+assert "routed cream panel" in names
+assert {r.material for r in regions if r.name.startswith("shower plate ")} == {
+    materials.Material.TILE, materials.Material.METAL, materials.Material.STONE,
+    materials.Material.LACQUER, materials.Material.CARPET,
+}
 for region in regions:
     assert region.width > 0 and region.height > 0, region.name
     assert isinstance(region.material, materials.Material), region.name
     if region.name == "base":
         continue
     alphas = {region.pixel(x, y)[3] for y in range(region.height) for x in range(region.width)}
-    if region.name.startswith("fridge plate "):
+    if region.name.startswith(("fridge plate ", "shower plate ")):
         assert 255 in alphas and alphas <= {0, 255}, (region.name, alphas)
         continue
     # The shared cab-seat slab includes transparent padding around its swatches.
@@ -57,39 +61,41 @@ for cubes in built.values():
   expect(result).toEqual([]);
 });
 
-it("matches the catalogue's 950 shower additions after lossless cleanup", async () => {
-  expect(
-    await run(
-      `kit = load_tool('camper_kit')
-layout = kit.LAYOUT
-shower = load_tool('camper_shower')
-built = shower.build_shower(kit.REGISTRY)
-door = load_tool('camper_door').build_shower_door(kit.REGISTRY)`,
-      "[len(built['body']) - len(shower.room_base()['body']), len(door['shower_door'])]",
-    ),
-  ).toEqual([950, 3]);
+it("keeps shower plates inside the source budget without compound rotations", async () => {
+  await python.run(`
+import sys
+sys.path.insert(0, "tools")
+from tool_loader import load_tool
+shower = load_tool("camper_shower")
+built = shower.build()
+assert sum(map(len, built.values())) <= shower.ALLOCATION == 250
+assert shower.ASSEMBLIES == built.assemblies == {}
+assert set(built) == {"body", "body_cutout"}
+for piece in shower._pieces():
+    assert piece.assembly is None
+    if piece.cube.tex:
+        alpha = set(piece.cube.tex.rgba[3::4])
+        assert alpha <= {0, 255}
+        assert (0 in alpha) == (piece.bone == "body_cutout")
+`);
 });
 
-it("builds shower faces against a caller's packed registry when its base origin moves", async () => {
+it("maps shower plates into a caller's relocated atlas", async () => {
   expect(
     await run(
       `kit = load_tool('camper_kit')
 shower = load_tool('camper_shower')
-shared = kit.LAYOUT
 registry = m.RegionRegistry()
 registry.register(kit.BASE_REF.region)
 shower.register_regions(registry)
 registry.register(m.Region('other area', 200, 800, materials.Material.WOOD, lambda x, y: (1, 2, 3, 255)))
 layout = m.pack(registry)
-assert layout.origin('base') != shared.origin('base')
-built = shower.build_shower(registry)
-x,y,w,h = kit.ATLAS.grid.sample_rect(kit.SLOTS.index('ivory'))
-ox,oy = layout.origin('base')
-assert built['body'][0]['uv']['north'] == dict(uv=[ox+x,oy+y], uv_size=[w,h])
+assert layout.origin('base') != kit.LAYOUT.origin('base')
+built = shower.camper_plates.emit(registry, shower.AREA, shower._pieces())
 for cubes in built.values():
     for cube in cubes:
-        for face in cube['uv'].values(): layout.bind_face(layout.face_region(face), face)
-`,
+        for face in cube['uv'].values():
+            layout.bind_face(layout.face_region(face), face)`,
       "m.audit(layout, m.render_atlas(layout))",
     ),
   ).toEqual([]);

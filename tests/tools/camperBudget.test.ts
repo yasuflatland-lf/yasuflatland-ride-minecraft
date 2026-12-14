@@ -19,7 +19,7 @@ for name, module in areas.items():
     assert type(module.ALLOCATION) is int, name
     assert isinstance(module.ASSEMBLIES, dict), name
     counts[name] = sum(len(cubes) for cubes in module.build().values())
-    if name != "fridge":
+    if name not in ("fridge", "shower"):
         assert counts[name] == module.ALLOCATION, (name, counts[name], module.ALLOCATION)
 check_allocation(counts, areas, "camper")
 
