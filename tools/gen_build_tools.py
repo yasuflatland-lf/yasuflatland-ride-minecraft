@@ -86,13 +86,31 @@ UNDO_GLYPH = [
     "....#######.",
     "....######..",
 ]
+SPAWN_GLASS_GLYPH = [
+    ".############.",
+    "##############",
+    "###........###",
+    "##....##....##",
+    "##....##....##",
+    "####..##..####",
+    "##....##....##",
+    "##.##.##.##.##",
+    "##..######..##",
+    "##...####...##",
+    "##....##....##",
+    "###........###",
+    "##############",
+    ".############.",
+]
 
 
 def glyph_tile(glyph):
-    assert len(glyph) == 12 and all(len(row) == 12 for row in glyph)
+    size = len(glyph)
+    assert 0 < size <= 16 and all(len(row) == size for row in glyph)
+    offset = (16 - size) // 2
     rows = [["Y"] * 16 for _ in range(16)]
-    for y, row in enumerate(glyph, start=2):
-        for x, pixel in enumerate(row, start=2):
+    for y, row in enumerate(glyph, start=offset):
+        for x, pixel in enumerate(row, start=offset):
             if pixel == "#":
                 rows[y][x] = "K0"
     return rows
@@ -101,7 +119,8 @@ def glyph_tile(glyph):
 for name, rows in (("selection_wand", SELECTION_WAND),
                    ("paste_rotate", glyph_tile(ROTATE_GLYPH)),
                    ("paste_place", glyph_tile(PLACE_GLYPH)),
-                   ("build_undo", glyph_tile(UNDO_GLYPH))):
+                   ("build_undo", glyph_tile(UNDO_GLYPH)),
+                   ("spawn_glass", glyph_tile(SPAWN_GLASS_GLYPH))):
     assert len(rows) == 16 and all(len(row) == 16 for row in rows), name
     out.png(ITEM_TEXTURES / f"{name}.png", 16, 16, lambda x, y: COLORS[rows[y][x]])
 

@@ -30,27 +30,15 @@ const cornerExceptions = new Map<string, { opacity: number[]; reason: string }>(
         reason: "The ice extends through the lower corners.",
       },
     ],
-    [
-      "yasu_build_paste_rotate",
-      {
-        opacity: [255, 255, 255, 255],
-        reason: "The glyph is drawn on a solid yellow control tile.",
-      },
-    ],
-    [
-      "yasu_build_paste_place",
-      {
-        opacity: [255, 255, 255, 255],
-        reason: "The glyph is drawn on a solid yellow control tile.",
-      },
-    ],
-    [
-      "yasu_build_build_undo",
-      {
-        opacity: [255, 255, 255, 255],
-        reason: "The glyph is drawn on a solid yellow control tile.",
-      },
-    ],
+    ...["paste_rotate", "paste_place", "build_undo", "spawn_glass"].map(
+      (name): [string, { opacity: number[]; reason: string }] => [
+        `yasu_build_${name}`,
+        {
+          opacity: [255, 255, 255, 255],
+          reason: "The glyph is drawn on a solid yellow control tile.",
+        },
+      ],
+    ),
   ],
 );
 
