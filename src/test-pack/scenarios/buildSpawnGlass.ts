@@ -20,38 +20,39 @@ export async function buildSpawnGlass(a: Arena): Promise<Outcome> {
   const place = (cell: Cell) =>
     spawnGlass.execute({ playerId, dimensionId, cell });
   const read = (cell: Cell) => blocks.stateAt(dimensionId, cell);
-  const originals = [air, chest, protectedCell].map((cell) => ({
+  const setup = [
+    [air, "minecraft:air"],
+    [chest, "minecraft:chest"],
+    [protectedCell, "minecraft:stone"],
+  ] as const;
+  const originals = setup.map(([cell]) => ({
     cell,
     state: read(cell),
   }));
   if (originals.some(({ state }) => !state))
     return { pass: false, detail: "Unreadable test cell" };
   const failures: string[] = [];
+  const expectPlace = (
+    name: string,
+    cell: Cell,
+    result: ReturnType<SpawnGlass["execute"]>,
+    typeId: string,
+  ) => {
+    if (place(cell) !== result || read(cell)?.typeId !== typeId)
+      failures.push(name);
+  };
   try {
     if (
-      !blocks.setState(dimensionId, air, blockStateOf("minecraft:air")) ||
-      !blocks.setState(dimensionId, chest, blockStateOf("minecraft:chest")) ||
-      !blocks.setState(
-        dimensionId,
-        protectedCell,
-        blockStateOf("minecraft:stone"),
+      !setup.every(([cell, typeId]) =>
+        blocks.setState(dimensionId, cell, blockStateOf(typeId)),
       )
     ) {
       failures.push("setup");
     } else {
-      if (place(air) !== "placed" || read(air)?.typeId !== "minecraft:glass")
-        failures.push("air");
-      if (place(air) !== "unchanged") failures.push("already glass");
-      if (
-        place(chest) !== "refused" ||
-        read(chest)?.typeId !== "minecraft:chest"
-      )
-        failures.push("chest");
-      if (
-        place(protectedCell) !== "refused" ||
-        read(protectedCell)?.typeId !== "minecraft:stone"
-      )
-        failures.push("protected");
+      expectPlace("air", air, "placed", "minecraft:glass");
+      expectPlace("already glass", air, "unchanged", "minecraft:glass");
+      expectPlace("chest", chest, "refused", "minecraft:chest");
+      expectPlace("protected", protectedCell, "refused", "minecraft:stone");
     }
   } finally {
     for (const { cell, state } of originals) {
