@@ -61,7 +61,7 @@ const areas = {
   cab: { max: 1022, zone: exterior }, // The dash follows the windshield beyond the room cells.
   bed_bunk: { max: 7, zone: interior },
   steering: { max: 162, zone: interior },
-  cab_seats: { max: 1103, zone: interior },
+  cab_seats: { max: 128, zone: interior },
   room: { max: 13, zone: interior },
   fridge: { max: 98, zone: interior },
   shower: { max: 1062, zone: interior },
