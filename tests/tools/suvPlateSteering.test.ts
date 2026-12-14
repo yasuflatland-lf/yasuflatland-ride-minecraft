@@ -1,11 +1,11 @@
 import { checkComponent } from "./suvPlateComponent";
 
 checkComponent("steering", {
-  count: 18,
+  count: 27,
   allocation: 28,
   assemblies: {
-    interior_steering: 16,
+    interior_steering: 24,
   },
-  cubes: "615b01c001354c48325ec78f47db9357219e70378f532473479dd26b14d43128",
-  tags: "68b1d1c4f8d675d6f4f4c0ca813b50ea1585b2172815484bd117eafd4647e555",
+  cubes: "73411d45c8f87381ec8fa62dae33d2df0d3ba45d4b3e621b83e3be6e3449ede6",
+  tags: "89bd55ce8458ae25997bb6438cf3f7d645b69b32bbf7bf368f325bfaec29d8b6",
 });
