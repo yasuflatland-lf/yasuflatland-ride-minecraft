@@ -127,6 +127,7 @@ import {
   buildGroundSnapWater,
 } from "./buildGroundSnap";
 import { buildRotateBox } from "./buildRotateBox";
+import { buildSpawnGlass } from "./buildSpawnGlass";
 import {
   buildStructureDecorProbe,
   buildStructureProbe,
@@ -537,6 +538,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   warp_engine_probes: warpEngineProbes,
   warp_flow: warpFlow,
   build_structure_store: buildStructureStore,
+  build_spawn_glass: buildSpawnGlass,
   build_warp_block_guard: buildWarpBlockGuard,
   build_rotate_box: buildRotateBox,
   build_structure_rotation: buildStructureRotation,

@@ -8,6 +8,7 @@ export const TAP_TARGET_TYPE = buildId("tap_target");
 export const SELECTION_WAND_TYPE = buildId("selection_wand");
 export const PASTE_ROTATE_TYPE = buildId("paste_rotate");
 export const PASTE_PLACE_TYPE = buildId("paste_place");
+export const SPAWN_GLASS_TYPE = buildId("spawn_glass");
 export const BUILD_UNDO_TYPE = buildId("build_undo");
 
 export function buildItemRole(
@@ -59,6 +60,7 @@ export const BUILD_MESSAGE: Readonly<
   busy: "yasu_build.message.busy",
   noGround: "yasu_build.message.no_ground",
   noClipboard: "yasu_build.message.no_clipboard",
+  spawnGlassRefused: "yasu_build.message.spawn_glass_refused",
   nothingToUndo: "yasu_build.message.nothing_to_undo",
   pasteFailed: "yasu_build.message.paste_failed",
   pasteBlocked: "yasu_build.message.paste_blocked",

@@ -133,6 +133,7 @@ yasu_build.message.too_large=ブロック数 %s は上限を超えています�
 yasu_build.message.busy=編集中です。
 yasu_build.message.no_ground=貼り付け先の下に固い地面が見つかりません。
 yasu_build.message.no_clipboard=先に選択範囲をコピーしてください。
+yasu_build.message.spawn_glass_refused=ここは保護されているか、ワールドの外なのでガラスを置けません。
 yasu_build.message.nothing_to_undo=元に戻す編集がありません。
 yasu_build.message.paste_blocked=貼り付け先に保護されたブロックがあります。
 yasu_build.message.rotate_too_large=回転範囲（%s ブロック）が体積または構造物のサイズ上限を超えているため、回転できません。

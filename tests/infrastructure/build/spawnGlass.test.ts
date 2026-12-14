@@ -1,0 +1,52 @@
+import type { Block, Entity, Player } from "@minecraft/server";
+import { expect, it, vi } from "vitest";
+import { BUILD_SPEC } from "../../../src/domain/build/spec";
+import { Debounces } from "../../../src/domain/shared/debounce";
+import { spawnGlassTarget } from "../../../src/infrastructure/build/bedrock/handlers/spawnGlass";
+
+const system = vi.hoisted(() => ({ currentTick: 0 }));
+vi.mock("@minecraft/server", () => ({ system }));
+
+const player = {
+  id: "builder",
+  dimension: { id: "minecraft:nether" },
+  location: { x: -0.5, y: 63.9375, z: 2.2 },
+} as Player;
+
+function setup() {
+  const execute = vi.fn(() => "placed" as const);
+  const target = spawnGlassTarget({
+    spawnGlass: { execute },
+    debounce: new Debounces(BUILD_SPEC.pasteRepeatTicks),
+  });
+  return { target, execute };
+}
+
+it("floors the player's feet in their current dimension", () => {
+  const { target, execute } = setup();
+  target.switchFor(player);
+  expect(execute).toHaveBeenCalledExactlyOnceWith({
+    playerId: player.id,
+    dimensionId: player.dimension.id,
+    cell: { x: -1, y: 63, z: 2 },
+  });
+});
+
+it("requires a quiet gap after the most recent press", () => {
+  const { target, execute } = setup();
+  system.currentTick = 0;
+  target.switchFor(player);
+  system.currentTick += BUILD_SPEC.pasteRepeatTicks - 1;
+  target.switchFor(player);
+  expect(execute).toHaveBeenCalledTimes(1);
+  system.currentTick += BUILD_SPEC.pasteRepeatTicks + 1;
+  target.switchFor(player);
+  expect(execute).toHaveBeenCalledTimes(2);
+});
+
+it("claims air and block presses and leaves entities alone", () => {
+  const { target } = setup();
+  expect(target.claimsItemUse(player)).toBe(true);
+  expect(target.claimsBlockPress(player, {} as Block)).toBe(true);
+  expect(target.claimsEntityPress(player, {} as Entity)).toBe(false);
+});
