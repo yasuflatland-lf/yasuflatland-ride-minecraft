@@ -17,17 +17,23 @@ WHEEL = Face(D.STEERING_CENTRE, (1, 0, 0), UP)
 RX, RY = D.STEERING_RADII[0], D.STEERING_RADII[1] / UP[1]
 
 
+def _geometry_trig(value):
+    # Libm trig can differ by an ulp across platforms. With correctly rounded IEEE
+    # arithmetic and sqrt, rounding the trig results keeps the cube records identical.
+    return round(value, 12)
+
+
 def rim(k):
     step = pi / D.STEERING_SEGMENTS
     # Extend chords to the outer corners. Stagger the depth at overlapping joints.
     half = D.STEERING_RIM / 2
-    points = [WHEEL.at(RX * cos(2 * i * step), RY * sin(2 * i * step))
+    points = [WHEEL.at(RX * _geometry_trig(cos(2 * i * step)), RY * _geometry_trig(sin(2 * i * step)))
               for i in range(D.STEERING_SEGMENTS + 1)]
     for i, (a, b) in enumerate(zip(points, points[1:])):
         centre = mul(add(a, b), 0.5)
         tangent = norm(sub(b, a))
         axes = (cross(tangent, NORMAL), tangent, NORMAL)
-        extent = (half, length(sub(b, a)) / 2 + half * tan(step) + 0.005,
+        extent = (half, length(sub(b, a)) / 2 + half * _geometry_trig(tan(step)) + 0.005,
                   D.STEERING_DEPTH / 2 + 0.02 * (i % 2))
         k.solid(RUBBER).box(sub(centre, extent), add(centre, extent), RUBBER, axes)
 
