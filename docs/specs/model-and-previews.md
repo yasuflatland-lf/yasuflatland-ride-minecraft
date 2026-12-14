@@ -86,6 +86,8 @@ Run `python3 tools/vehicle_compare.py <kind> [--base REF] [--out DIR]` from the 
 
 Use `python3 tools/vehicle_compare.py scooter --base REF` for the scooter. The command clears the current pack's ignored scooter PNGs before regenerating and restores them if current generation fails. It renders the five scooter preview views, applying the white dye only for revisions that use the tint material. It writes `counts.md` with source cube counts by area and their total, shipped cubes, faces and atlas sizes by pass, and decoded texture bytes.
 
+Use `python3 tools/vehicle_compare.py camper --base REF` with a base revision that includes the camper compare target. The command pairs the four exterior preview views with close-ups of the nose, the fridge with its doors closed and open, the cab seats from the front and rear, the shower, and the dashboard with the steering wheel. Each revision uses the same cameras and its own area fixture to isolate the close-ups. The report lists shipped cubes and UV-bound faces in fixture order, the main geometry's atlas size, and the decoded bytes of the camper textures.
+
 ### Vehicle model texture and material guidelines
 
 - Applies to: pull requests that add or rework textures, texture sets or MER values of the SUV, camper, sports boat, scooter or a vehicle kind added later.
