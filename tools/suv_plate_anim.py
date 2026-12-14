@@ -23,8 +23,13 @@ def animation():
             if isinstance(position, list):
                 channels["position"] = offset
             else:
-                channels["position"] = {t: offset if any(v) else [0, 0, 0]
-                                        for t, v in position.items()}
+                frames = {t: offset if any(v) else [0, 0, 0] for t, v in position.items()}
+                if folded and member.startswith("wheel_"):
+                    mid = plate.FOLD_MID_TIME
+                    time = mid if name.endswith("wheels_deploy") else clip["animation_length"] - mid
+                    frames[str(time)] = [side * plate.FOLD_MID_OUT, -plate.FOLD_DROP * mid, 0]
+                    frames = dict(sorted(frames.items(), key=lambda item: float(item[0])))
+                channels["position"] = frames
     return doc
 
 

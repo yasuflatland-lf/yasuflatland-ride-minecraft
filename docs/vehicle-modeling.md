@@ -194,7 +194,7 @@ unrecorded. [Close-out #2723](https://github.com/yasuflatland-lf/yasuflatland-ri
 | --------------------- | ---------- | --------- | ------------------------------------------------------------------------------------------- |
 | Shipped cubes         | 2,100      | 1,401     | [Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770) |
 | UV-bound faces        | 11,197     | 3,150     | [Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770) |
-| Decoded texture bytes | 10,485,760 | 1,643,744 | [SUV plate model](specs/model-and-previews.md#suv-plate-model)                              |
+| Decoded texture bytes | 10,485,760 | 1,637,808 | [SUV plate model](specs/model-and-previews.md#suv-plate-model)                              |
 
 The owner checked the whole car on an iPad and reported no problems.
 [Close-out #2770](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/pull/2770)

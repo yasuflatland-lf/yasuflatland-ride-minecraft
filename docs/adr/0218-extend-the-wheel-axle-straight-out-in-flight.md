@@ -10,21 +10,18 @@
 
 ## Context
 
-The Rubicon wheels have construction radius D/2, where D = 26.1/2.064 = 12.645 px. The old 6 px outward travel and 4 px drop were chosen for the smaller model. The body side is 0.885 D from the centre, but its overfenders and mirrors reach about 1.16 D. At each axle the side wall is an open wheel well: a flight shaft must continue the solid axle beam, which ends at the tyre's inner face, rather than emerge from a side wall above the axle.
+The SUV's open wheel wells leave the axle beam as the natural support for a folded wheel. The plate model originally moved each wheel 15.5 px outward in both flight and submarine mode. After comparing flight previews at 15.5, 7.75 and 4.8 px, the owner chose 7.75 px. The rear tyres clip the body at 0.25 s if they travel outward at a constant speed over the shorter distance.
 
 ## Decision
 
-- Keep the four `arm_*` bones parented to `root`. Each contains one unrotated gunmetal shaft along x, `ARM_THICK` = 1.4 px square in y and z. Its pivot is at `ARM_ROOT_X` = `HUB_X - TIRE_HALF_WIDTH`, `ARM_ROOT_Y` = `HUB_Y`, at the wheel's axle z. The cube starts 0.2 px inside the beam end and finishes at the folded hub centre.
-- In `tools/suv_dims.py`, set `OVERFENDER_HALF_WIDTH` = 1.16 D and `FOLD_CLEARANCE` = 0.5 px. Derive `FOLD_OUT` = `OVERFENDER_HALF_WIDTH + FOLD_CLEARANCE + ROAD_WHEEL_RADIUS - HUB_X` (9.1621 px). The folded tyre clears the overfenders in plan. If collision tests require more travel, extend the axle farther out.
-- Derive `FOLD_DROP` = `TIRE_HALF_WIDTH + ARM_THICK / 2` (3.4188 px) and `FOLDED_WHEEL_TOP_Y` = `HUB_Y - FOLD_DROP + TIRE_HALF_WIDTH`. The tyre hangs directly below the shaft. Its tread face stays about 0.185 px above the ground; its hub cap reaches about 0.495 px below it, retaining the old folded pose's ground relationship.
-- Keep the hand-authored one-second timing and opposite 90-degree z rotations. `sync_animation()` rebuilds translations from the dimensions on every model generation. Deploy scales each flight shaft from `[0, 1, 1]` to `[1, 1, 1]`; retract reverses it. Hover holds `[1, 1, 1]`; ground, dive, submerged and surface pin `[0, 0, 0]`.
-- Keep the existing form controller: its states already serialize wheel spin, fold and submarine transforms, and each state selects exactly one animation that controls the arms. Keep `SUB_OUT` = 8 px, submarine arms and props, and the rear wheels' submarine y rotations unchanged.
-- Verify each wheel's cubes after cube rotation, wheel rotation about its pivot and animation translation, using the game's x/z rotation signs. An exact oriented-box separating-axis test against every body and descendant cube checks the folded pose and deploy at t = 0.25, 0.5 and 0.75. Keep road shafts invisible and existing seat and head clearance tests intact.
+- Keep the four `arm_*` bones parented to `root`. Each arm extends straight along x from the axle at |x| = 11 px. Five beam plates support a spindle at the folded hub.
+- In `tools/suv_plate_dims.py`, set `FOLD_OUT` to 7.75 px. Adding it to the 16.9 px track offset puts each folded hub at |x| = 24.65 px. Centre the glow disc and hover locator under that hub so the particles follow it.
+- Keep the 3.62 px drop and opposite 90-degree turns about z over one second. In `tools/suv_plate_anim.py`, preserve the first quarter of the original movement with a position key 3.875 px out and 0.905 px down at 0.25 s. Mirror that key at 0.75 s during retraction. Keep the template rotations and arm scale keys.
+- Deploy scales each arm from `[0, 1, 1]` to `[1, 1, 1]` and retract reverses it. Hover holds full scale. Ground, dive, submerged and surface pin the flight arms to zero. The form controller keeps wheel spin, folding and submarine transforms separate.
+- A folded tyre may sit partly under the body when viewed from above. From 0.25 s through the folded pose, no tyre may intersect any body or door cube. Sample every 0.01 s, interpolating between adjacent keys and testing oriented boxes after cube rotation, wheel rotation and translation.
 
 ## Consequences
 
-The SUV loses 32 cubes: four nine-cube diagonal assemblies become four single shafts. Its folded hubs sit about 21.491 px out, close to the old model's 21.5 px. The generated preview shows straight shafts without a renderer special case. Resource Pack version 0.1.250 invalidates cached assets.
+At 0.25 s the shorter arm leaves a 0.46 px gap inside the wheel arch. It catches up with the tyre at about 0.27 s. Accept this brief gap and check that each arm reaches the tyre's inner edge at 0.30, 0.50, 0.75 and 1.00 s. The owner checks folding, unfolding and hover appearance on an iPad before merge.
 
-The geometric samples and existing submarine clearance tests pass without additional outward travel or submarine changes. They do not replace a client check of attachment and appearance during animation. Revisit the axle travel if a future wheel or body change fails these collision checks; keep the drop tied to the shaft underside.
-
-The extended axle moves the farthest rotated model corner to 3.175 blocks, past the 3.12 footprint that ADR 0217 derived for the unfolded model. `SUV_SPEC.footprint` is therefore 3.18 (rounded upward). This supersedes the 3.12 figure in ADR 0217 for the footprint only.
+The rear wheels still travel 15.5 px out and 15.25 px aft underwater. The submarine shafts still set the footprint at 3.81 blocks (ADR 0267). The road pose and gameplay values stay unchanged.
