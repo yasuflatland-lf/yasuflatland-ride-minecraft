@@ -131,9 +131,10 @@ def panel(part, name, zone: Zone, depth, marks, *, density=10, closed=False):
 
 def build(kit) -> None:
     part = Part(kit, "center")
-    # Mask the old dash artwork between controls until the dashboard is rebuilt.
+    # Keep the dark surround clear of the dash face and the backs of the controls.
     backing = Face((SCREEN.x0, SWITCHES.y0, DASH_FACE_Z + 0.09), (1, 0, 0), (0, 1, 0))
-    part.panel("backing", backing.quad(0, 0, SCREEN.x1 - SCREEN.x0, 26.6 - SWITCHES.y0), RUBBER)
+    part.kit.flat(backing.quad(0, 0, SCREEN.x1 - SCREEN.x0, 26.6 - SWITCHES.y0),
+                  lambda p: RUBBER, margin=0, region="interior.center.backing", res=3, thick=0.04)
     # The rim crosses the lower right corner at full width from seat_0.
     axis = -2.02
     for name, zone, width, depth, marks in (

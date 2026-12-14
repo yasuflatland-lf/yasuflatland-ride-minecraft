@@ -6,7 +6,7 @@ checkComponent("center", {
   count: 22,
   allocation: 36,
   assemblies: {},
-  cubes: "211a3dc22401e789f89c80c22b7090e08ab71d5a97b06184c323e1ae3e8bfb89",
+  cubes: "21aac32041179e4dbec9a10c1fd78b2c468ab59916444bb5af6f12ea2fb56366",
   tags: "e0b11bad552aed85e5954a5175ce1d60c3477bfca9f29a3209c0fa2b59424021",
 });
 
@@ -47,6 +47,23 @@ for cube, tag in stack:
     for x, y, z in points(cube):
         assert z > DASH_FACE_Z, (tag, z)
         assert any(a-eps <= x <= b+eps and c-eps <= y <= d+eps for a,b,c,d in zones), (tag, x, y)
+`);
+});
+
+it("keeps exported centre plates clear of the dashboard", async () => {
+  await worker.run(`${setup}
+import suv_plate_dash as dash
+
+def bounds(cube):
+    return [(min(axis), max(axis)) for axis in map(tuple, zip(*points(cube)))]
+
+for dash_cube, dash_tag in build(dash):
+    dash_bounds = bounds(dash_cube)
+    for stack_cube, stack_tag in stack:
+        assert any(
+            dash_max < stack_min - 1e-6 or stack_max < dash_min - 1e-6
+            for (dash_min, dash_max), (stack_min, stack_max) in zip(dash_bounds, bounds(stack_cube))
+        ), (dash_tag.region, stack_tag.region)
 `);
 });
 
