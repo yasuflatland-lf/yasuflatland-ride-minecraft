@@ -30,7 +30,7 @@ it("keeps seat_0 and seat_1 bones attached to the body at floor height", () => {
   }
 });
 
-// Measured on the shipped tangent patches before the plate rebuild (ADR 0070).
+// Measured on the shipped model at commit c613e9bec before the plate rebuild (ADR 0070).
 it.each([
   ["seat_0", -12.5, [-19.435152, -5.564034]],
   ["seat_1", 12.5, [5.564848, 19.435966]],
@@ -60,11 +60,13 @@ it.each([
     expect(Math.abs(top(points) - 43.864136)).toBeLessThanOrEqual(0.1);
     // Sample ahead of the belt and hinges, including the raised sides.
     const pan = boxes.filter((box) => box.some((p) => p[2] < -35));
-    expect(Math.abs(top(pan.flat()) - 28.093074)).toBeLessThanOrEqual(0.1);
-    const middle = pan.filter(
-      (box) => box.some((p) => p[0] < center) && box.some((p) => p[0] > center),
+    expect(Math.abs(top(pan.flat()) - 28.050598)).toBeLessThanOrEqual(0.1);
+    const spans = (box: typeof points, axis: 0 | 2, value: number) =>
+      box.some((p) => p[axis] <= value) && box.some((p) => p[axis] >= value);
+    const cushion = boxes.filter(
+      (box) => top(box) < 29 && spans(box, 0, center) && spans(box, 2, -35.1),
     );
-    expect(Math.abs(top(middle.flat()) - 27.555)).toBeLessThanOrEqual(0.1);
+    expect(Math.abs(top(cushion.flat()) - 27.555)).toBeLessThanOrEqual(0.1);
   },
 );
 

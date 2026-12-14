@@ -98,6 +98,19 @@ for name in ('seat_0','seat_1'):
     from copy import deepcopy
     lap = deepcopy(belt)
     anchor_length = 1.6
+    bottom = min(y for _,y,_ in points(belt, seat))
+    supports = [tuple(zip(*box)) for box,c in zip(boxes, seat['cubes'])
+                if c is not belt and abs(max(y for _,y,_ in box) - bottom) <= .01]
+    for offset in (0, belt['size'][0] - anchor_length):
+        end = deepcopy(belt)
+        end['origin'][0] += offset
+        end['size'][0] = anchor_length
+        xs, _, zs = zip(*points(end, seat))
+        assert any(
+            max(x) > min(xs) and min(x) < max(xs) and
+            max(z) > min(zs) and min(z) < max(zs)
+            for x, _, z in supports
+        ), (name, 'unsupported belt end', offset)
     lap['origin'][0] += anchor_length
     lap['size'][0] -= 2 * anchor_length
     exposed = points(lap, seat)
