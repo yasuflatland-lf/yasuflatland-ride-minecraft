@@ -11,6 +11,12 @@
           "body_cutout": "Material.cutout"
         },
         {
+          "fridge_top_door": "Material.cutout"
+        },
+        {
+          "fridge_bottom_door": "Material.cutout"
+        },
+        {
           "headlights": "Material.lamp"
         },
         {
