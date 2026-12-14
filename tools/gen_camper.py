@@ -26,7 +26,6 @@ STEERING = load_tool("camper_steering")
 texture_io = load_tool("texture_io")
 texture_variants = load_tool("texture_variants")
 face_cull = load_tool("face_cull")
-mer = load_tool("mer")
 outputs = texture_io.Outputs("--check" in sys.argv[2:])
 build_layout_lit_textures = load_tool("lit_textures").build_layout_lit_textures
 
@@ -282,18 +281,10 @@ def atlas_pixel(x, y):
 lit_pixels = build_layout_lit_textures(outputs, ENTITY_TEXTURES, "camper", LAYOUT,
                                        atlas_pixel, "base", lambda x, y: ATLAS.swatch_at(x, y) in LIT_SLOTS)
 
-# Polished plate, not a perfect mirror: Vibrant Visuals keeps a soft highlight along the housing.
-MER_MIRROR_CHROME = mer.Mer(255, 0, 26)
-mirror_mask = mer.layout_mask(LAYOUT, "base", lambda x, y:
-    MIRROR_CHROME_REGION.x <= x < MIRROR_CHROME_REGION.x + MIRROR_CHROME_REGION.w
-    and MIRROR_CHROME_REGION.y <= y < MIRROR_CHROME_REGION.y + MIRROR_CHROME_REGION.h)
 interior_mer = load_tool("camper_mer").build_interior_mer(LAYOUT)
-mirror_mer = texture_io.rgba_bytes(*LAYOUT.size, mer.mer_painter(
-    lambda x, y: MER_MIRROR_CHROME if mirror_mask(x, y) else None))
 texture_variants.write_variants(outputs, ENTITY_TEXTURES, "camper", *LAYOUT.size, [
     texture_variants.Variant("camper", atlas_pixels, interior_mer),
-    texture_variants.Variant("camper_mirror", atlas_pixels, mirror_mer),
-], retired=("camper_interior_mer",))
+], retired=("camper_interior_mer", "camper_mirror", "camper_mirror_mer"))
 
 
 def cull_geometry(geometry, textures, excluded_bones):
@@ -312,7 +303,6 @@ camper_texture = (*LAYOUT.size, atlas_pixels)
 camper = cull_geometry(geo["minecraft:geometry"][0], {
     "textures/entity/yasu_ride/camper": camper_texture,
     "textures/entity/yasu_ride/camper_lit": (*LAYOUT.size, lit_pixels),
-    "textures/entity/yasu_ride/camper_mirror": camper_texture,
 }, glass_bones)
 
 # The drawer builders already populated their disjoint cells in the gear atlas.

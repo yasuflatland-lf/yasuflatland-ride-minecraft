@@ -1,5 +1,12 @@
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fc from "fast-check";
@@ -36,22 +43,27 @@ describe("camper atlas", () => {
     try {
       cpSync("tools", join(temporary, "tools"), { recursive: true });
       const pack = join(temporary, "pack");
+      const textures = join(pack, "textures/entity/yasu_ride");
+      mkdirSync(textures, { recursive: true });
+      for (const name of [
+        "camper_mirror.png",
+        "camper_mirror_mer.png",
+        "camper_mirror.texture_set.json",
+      ]) {
+        writeFileSync(join(textures, name), "");
+      }
       execFileSync("python3", [
         "-I",
         join(temporary, "tools/gen_camper.py"),
         pack,
       ]);
-      expect(
-        readdirSync(join(pack, "textures/entity/yasu_ride"))
-          .filter((name) => name.endsWith(".png"))
-          .sort(),
-      ).toEqual([
+      expect(readdirSync(textures).sort()).toEqual([
         "camper.png",
+        "camper.texture_set.json",
         "camper_lit.png",
+        "camper_lit.texture_set.json",
         "camper_lit_mer.png",
         "camper_mer.png",
-        "camper_mirror.png",
-        "camper_mirror_mer.png",
       ]);
     } finally {
       rmSync(temporary, { recursive: true, force: true });

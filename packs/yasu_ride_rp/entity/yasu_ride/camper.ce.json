@@ -13,7 +13,6 @@
       "textures": {
         "default": "textures/entity/yasu_ride/camper",
         "lit": "textures/entity/yasu_ride/camper_lit",
-        "mirror": "textures/entity/yasu_ride/camper_mirror",
         "drawer_items": "textures/blocks/yasu_ride/camping_gear"
       },
       "geometry": {
@@ -23,7 +22,6 @@
       "render_controllers": [
         "controller.render.yasu_ride.camper.drawer_items",
         "controller.render.yasu_ride.camper",
-        "controller.render.yasu_ride.camper.mirror",
         {
           "controller.render.yasu_ride.camper.glow": "!query.property('yasu_ride:gear_down')"
         },

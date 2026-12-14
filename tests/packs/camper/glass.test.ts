@@ -80,7 +80,6 @@ it("keeps the camper atlas separate from the drawer gear atlas", () => {
   expect(client.textures).toEqual({
     default: "textures/entity/yasu_ride/camper",
     lit: "textures/entity/yasu_ride/camper_lit",
-    mirror: "textures/entity/yasu_ride/camper_mirror",
     drawer_items: "textures/blocks/yasu_ride/camping_gear",
   });
 });

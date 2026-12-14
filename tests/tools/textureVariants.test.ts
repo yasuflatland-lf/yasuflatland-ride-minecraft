@@ -293,8 +293,10 @@ describe("texture variants writer", () => {
           "b_mer.png",
           "b.texture_set.json",
           "old_mer.png",
+          "old.png",
+          "old.texture_set.json",
         ],
-        retired: ["old_mer"],
+        retired: ["old_mer", "old"],
       },
     );
     expect(Object.keys(result.files).sort()).toEqual(["a", "kind_mer"]);
@@ -308,9 +310,17 @@ describe("texture variants writer", () => {
         { name: "a", color: "00000000", mer: null },
         { name: "b", color: "00000000", mer: null },
       ],
-      { seed: ["a.png", "b.png"], check: true },
+      {
+        seed: ["a.png", "b.png", "old.texture_set.json"],
+        check: true,
+        retired: ["old"],
+      },
     );
-    expect(result.stale).toEqual(["b.png (no longer generated)"]);
+    expect(result.stale).toEqual([
+      "b.png (no longer generated)",
+      "old.texture_set.json (no longer generated)",
+    ]);
     expect(Object.keys(result.files)).toEqual(["a", "b"]);
+    expect(Object.keys(result.sets)).toEqual(["old"]);
   });
 });
