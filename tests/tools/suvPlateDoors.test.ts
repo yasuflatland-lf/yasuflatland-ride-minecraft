@@ -21,26 +21,17 @@ doors.build(kit)
 cubes, tags = kit.cubes, kit.tags
 `;
 
-it("matches the frozen doors including texture data and pass metadata", async () => {
+it("pins the doors including texture data and pass metadata", async () => {
   const hashes = JSON.parse(
     await worker.run(
       doors +
         `
 generated = plate_kit.to_json(cubes)["cubes"]
 # Restore the prototype's reversed depth and texture U on the right doors
-# for the frozen comparison. Pin the exported source frame independently.
-mirrored = {50, 60, 62, 64, 65, 66, 67, 74, 85, 87, 89}
+# for comparison. Pin the exported source frame independently.
+mirrored = {54, 66, 68, 70, 71, 72, 73, 80, 93, 95, 97}
 records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
-folder = Path("spike/suv-plates/frozen-doors")
-if folder.exists():
-    raw = (folder / "cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "a3b73c0c6b6e7c38f3b015116d6a4e5a0f67e45a27f0bf592ec7141b3561ff9b"
-    source = json.loads(raw)["cubes"]
-    labels = json.loads((folder / "tags.json").read_text())
-    assert len(source) == len(labels)
-    assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "doors"]
-# CI has no private spike checkout.
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
 print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
@@ -48,11 +39,11 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
     ),
   );
   expect(hashes).toEqual([
-    90,
-    90,
-    "83daae80698fe506608abf97af0e1991c1ad902af792104d173b8e80b60deffe",
-    "b88ea929598d8bdfdc53c177ea77d4bff7faccba6155daa553e38e2930385e85",
-    "c08bfa588395ee756c2dc43db7f852c3eb60b744c69b473938236815328ce04d",
+    98,
+    98,
+    "840f312dc74c62674f7cac8e9a2f29503f144f6faa3f58129b71db7749e243ad",
+    "ed29ef2b9a701e51c41327c75ecabb2ac68a54ccc009d22089a2dc28e22555da",
+    "d660b6dacb0e778062c29dd0ad67527b9857b5b719ea5ee2534fb57a7519e449",
   ]);
 });
 
@@ -61,10 +52,10 @@ it("registers each assembly and exports one double-sided pane per door", async (
     doors +
       `
 assert doors.ALLOCATION == 120
-assert doors.ASSEMBLIES == dict(doors_fl=15, doors_rl=18, doors_fr=14, doors_rr=17)
+assert doors.ASSEMBLIES == dict(doors_fl=17, doors_rl=20, doors_fr=16, doors_rr=19)
 grouped = [export.plate_export.source_cube(c)._replace(group=t.assembly) for c,t in zip(cubes,tags)]
 export.passes.check_assemblies(grouped, doors.ASSEMBLIES, frame=export.FRAME)
-assert Counter(c.group for c in cubes) == dict(door_fl=23, door_fr=23, door_rl=22, door_rr=22)
+assert Counter(c.group for c in cubes) == dict(door_fl=25, door_fr=25, door_rl=24, door_rr=24)
 assert Counter(c.group for c,t in zip(cubes,tags) if t.pass_ == "glass") == Counter(DOOR_PIVOTS.keys())
 glass = export.build(cubes, tags, "geometry.test").glass
 for bone in glass.geometry["minecraft:geometry"][0]["bones"]:
@@ -75,6 +66,160 @@ for bone in glass.geometry["minecraft:geometry"][0]["bones"]:
         assert set(pane["uv"]) == {"north", "south"}
     else:
         assert not bone["cubes"]
+`,
+  );
+});
+
+it("keeps opaque frames and seals on each door and covers the taper", async () => {
+  await worker.run(
+    doors +
+      `
+from suv_plate_dims import DOOR_PANES
+from suv_plate_door import on_glass_plane
+from plate_kit import mirror_x, mul
+for bone in DOOR_PIVOTS:
+    rear = bone.startswith("door_r")
+    pane = on_glass_plane(DOOR_PANES[rear])
+    if bone.endswith("r"):
+        pane = list(map(mirror_x, pane))
+    bars = [(c,t) for c,t in zip(cubes,tags) if c.group == bone and
+            (".frame." in t.region or ".seal." in t.region)]
+    assert len(bars) == 10
+    normal = plate_kit.norm(cross(sub(pane[1],pane[0]), sub(pane[3],pane[0])))
+    for c,t in bars:
+        assert t.assembly == "doors_" + bone[-2:]
+        assert set(c.tex.rgba[3::4]) == {255}
+        assert t.pass_ == ("fixed" if ".seal." in t.region else "paint")
+        i = int(t.region.split(".")[3])
+        a,b = pane[i], pane[(i+1)%4]
+        outward = plate_kit.norm(cross(sub(b,a),normal))
+        if ".frame." in t.region:
+            edge = dot(sub(c.center,a),outward) - abs(dot(c.basis[1],outward))*c.size[1]/2
+            spread = abs(dot(c.basis[0],outward))*c.size[0]/2
+            assert edge - spread > -0.20
+            farthest = edge + spread
+            if rear and i in (0,2) and not t.region.endswith(".inner"):
+                inner, = [bar for bar,tag in bars if tag.region == t.region + ".inner"]
+                assert dot(sub(inner.center,a),outward) + inner.size[1]/2 > farthest
+            else:
+                assert farthest < 0.08
+
+    opening = DOOR_OUTLINES[bone]
+    z,top = opening[3 if rear else 2]
+    outer = on_glass_plane([(opening[0][0], DOOR_BELT), opening[-1 if rear else -2],
+                            (z,top), (z,DOOR_BELT)])
+    if bone.endswith("r"):
+        outer = list(map(mirror_x, outer))
+    def mix(a,b,t):
+        return add(mul(a,1-t),mul(b,t))
+    def inside(c,p):
+        return all(abs(dot(sub(p,c.center),axis)) <= size/2 + 1e-8
+                   for axis,size in zip(c.basis[:2],c.size))
+    for i in range(4):
+        for step in range(65):
+            start = mix(outer[i-1],outer[i],step/64)
+            end = mix(pane[i-1],pane[i],step/64)
+            for row in range(17):
+                point = mix(start,end,row/16)
+                assert any(inside(c,point) for c,t in bars), (bone,point)
+`,
+  );
+});
+
+it("rejects a taper that would put the second painted bar outside the door", async () => {
+  await worker.run(
+    doors +
+      `
+from suv_plate_door import on_glass_plane, window
+outer = on_glass_plane([(0,27), (0,38), (15,38), (15,27)])
+pane = on_glass_plane([(1,28), (4,37), (14,37), (14,28)])
+try:
+    window(kit, "doors.rear.", outer, pane, True)
+except ValueError as error:
+    assert "frame.0.inner would cross the outline" in str(error)
+else:
+    raise AssertionError("Impossible taper accepted")
+`,
+  );
+});
+
+it("bounds every rubber texel and fills the mitred band through all four corners", async () => {
+  await worker.run(
+    doors +
+      `
+from plate_kit import mirror_x, mul, norm
+from suv_plate_dims import DOOR_PANES
+from suv_plate_door import on_glass_plane
+for bone in DOOR_PIVOTS:
+    pane = on_glass_plane(DOOR_PANES[bone.startswith("door_r")])
+    if bone.endswith("r"):
+        pane = list(map(mirror_x, pane))
+    normal = norm(cross(sub(pane[1],pane[0]), sub(pane[3],pane[0])))
+    normals = [norm(cross(sub(pane[(i+1)%4],a),normal)) for i,a in enumerate(pane)]
+    seals = [c for c,t in zip(cubes,tags) if c.group == bone and ".seal." in t.region]
+    for c in seals:
+        w,h,rgba = c.tex
+        assert set(rgba[3::4]) == {255}
+        for x in range(w+1):
+            for y in range(h+1):
+                p = add(c.center, add(mul(c.basis[0], (x/w-0.5)*c.size[0]),
+                                      mul(c.basis[1], (y/h-0.5)*c.size[1])))
+                offset = max(dot(sub(p,a),n) for a,n in zip(pane,normals))
+                assert -0.22-1e-8 <= offset <= 0.10+1e-8, (bone,p,offset)
+
+    # Intersect adjoining offset lines independently of the bar lengths.
+    def mitre(i,d):
+        n,m = normals[i-1],normals[i]
+        return add(pane[i],mul(add(n,m),d/(1+dot(n,m))))
+    def covered(c,p):
+        delta = sub(p,c.center)
+        return (abs(dot(delta,c.basis[2])) < 1e-8 and
+                abs(dot(delta,c.basis[0])) <= c.size[0]/2+1e-8 and
+                abs(dot(delta,c.basis[1])) <= c.size[1]/2+1e-8)
+    for row in range(49):
+        d = -0.18 + row*0.005
+        for i in range(4):
+            a,b = mitre(i-1,d),mitre(i,d)
+            steps = math.ceil(length(sub(b,a))*50)
+            for k in range(steps+1):
+                p = add(a,mul(sub(b,a),k/steps))
+                assert any(covered(c,p) for c in seals), (bone,p,d)
+`,
+  );
+});
+
+it("covers the full window above each belt with visible texels on that door", async () => {
+  await worker.run(
+    doors +
+      `
+def visible(c, point):
+    delta = sub(point, c.center)
+    if abs(dot(delta,c.basis[2])) > 0.1:
+        return False
+    w,h,rgba = c.tex
+    u,v = [dot(delta,axis)/size + 0.5 for axis,size in zip(c.basis[:2],c.size)]
+    if not (-1e-8 <= u <= 1+1e-8 and -1e-8 <= v <= 1+1e-8):
+        return False
+    i,j = min(int(u*w),w-1), min(int(v*h),h-1)
+    return rgba[4*(j*w+i)+3] > 0
+
+for bone, opening in DOOR_OUTLINES.items():
+    sign = 1 if bone.endswith("l") else -1
+    rear = bone.startswith("door_r")
+    plates = [c for c,t in zip(cubes,tags) if c.group == bone and
+              (t.pass_ == "glass" or ".seal." in t.region or ".frame." in t.region)]
+    plates.reverse()
+    left = opening[0][0]
+    front, shoulder = opening[-1 if rear else -2]
+    right, top = opening[3 if rear else 2]
+    for row in range(221):
+        t = row/220
+        start = left + t*(front-left)
+        for column in range(411):
+            u = column/410
+            y = DOOR_BELT + t*(shoulder + u*(top-shoulder) - DOOR_BELT)
+            point = (sign*glass_x(y), y, start + u*(right-start))
+            assert any(visible(c,point) for c in plates), (bone,point)
 `,
   );
 });
