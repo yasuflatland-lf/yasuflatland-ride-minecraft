@@ -210,7 +210,8 @@ each door and switching forms. [SUV plate model](specs/model-and-previews.md#suv
 
 ## Open work
 
-- The [plate adapter](../tools/scooter_plates.py) is scooter-specific. Other vehicles can reuse the
-  techniques with their own generator and review views.
+- [Plate regions](../tools/plate_regions.py) provides the shared core for preparing cubes, naming tiles,
+  and mapping face rectangles. The [scooter adapter](../tools/scooter_plates.py) binds them to its atlas.
+  Other vehicles can use the shared core with their own atlas adapter, generator, and review views.
 - Frame rate remains unmeasured.
 - The hole probe still requires assembling a scene by hand. The repository has no command for it.
