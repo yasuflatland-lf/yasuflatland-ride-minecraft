@@ -1,9 +1,8 @@
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readRgbaPng } from "../support/png";
 import { startPythonWorker } from "../support/pythonWorker";
-import { swatchCell } from "./camper/helpers";
+import { bone, swatchCell } from "./camper/helpers";
 import { boatFaceTexels } from "./sportsboatFixtures";
 
 const RP = "packs/yasu_ride_rp";
@@ -236,13 +235,9 @@ it("requires the approved PBR engine version", () => {
   expect(rp.header.min_engine_version).toEqual([1, 21, 120]);
 });
 
-it("binds an opaque non-emissive camper interior MER without changing the base pass", () => {
+it("binds an opaque non-emissive camper MER map to the base pass", () => {
   const base = texels("camper");
   const interior = texels("camper_mer");
-  for (const name of ["camper_mirror", "camper_mirror_mer"]) {
-    const image = texels(name);
-    expect([image.width, image.height]).toEqual([base.width, base.height]);
-  }
   expect([interior.width, interior.height]).toEqual([base.width, base.height]);
   expect(
     interior.pixels.every((pixel) => pixel[1] === 0 && pixel[3] === 255),
@@ -267,54 +262,55 @@ it("binds an opaque non-emissive camper interior MER without changing the base p
   ).toEqual(["Texture.default"]);
 });
 
-// Main maximum 11.099 s (three runs); 4 x 11.099 = 44.396 s, rounded up to 60 s.
-it("keeps the camper mirror MER confined to the relocated chrome tile and its own pass", {
-  timeout: 60_000,
-}, () => {
-  const [x, y, w, h]: number[] = JSON.parse(
-    execFileSync(
-      "python3",
-      [
-        "-I",
-        "-c",
-        `
-import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-k = load_tool('camper_kit')
-x,y = k.LAYOUT.origin('base')
-r = k.MIRROR_CHROME_REGION
-print(json.dumps([x+r.x,y+r.y,r.w,r.h]))
-`,
-      ],
-      { encoding: "utf8" },
-    ),
-  );
-  expect([w, h]).toEqual([16, 32]);
-  if (x === undefined || y === undefined)
-    throw new Error("Missing mirror origin");
-  const base = texels("camper");
-  const color = texels("camper_mirror");
-  const mer = texels("camper_mirror_mer");
-  expect(color).toEqual(base);
-  for (const [i, pixel] of mer.pixels.entries()) {
-    const u = i % mer.width;
-    const v = Math.floor(i / mer.width);
-    const inside = x <= u && u < x + 16 && y <= v && v < y + 32;
-    expect(pixel).toEqual(inside ? [255, 0, 26, 255] : [0, 0, 255, 255]);
-  }
+it("draws every camper mirror face with chrome MER in the base pass", () => {
+  const client = read("entity/yasu_ride/camper.ce.json")[
+    "minecraft:client_entity"
+  ].description;
+  const baseId = "controller.render.yasu_ride.camper";
+  const mirrorId = `${baseId}.mirror`;
   const controllers = read(
     "render_controllers/yasu_ride/camper.rc.json",
   ).render_controllers;
-  expect(
-    controllers["controller.render.yasu_ride.camper"].part_visibility,
-  ).toContainEqual({ mirror: false });
-  expect(controllers["controller.render.yasu_ride.camper.mirror"]).toEqual({
-    geometry: "Geometry.default",
-    materials: [{ "*": "Material.default" }],
-    textures: ["Texture.mirror"],
-    part_visibility: [{ "*": false }, { mirror: true }],
+  expect(client.textures).not.toHaveProperty("mirror");
+  const bindings = client.render_controllers.flatMap(
+    (binding: string | Record<string, string>) =>
+      typeof binding === "string" ? [binding] : Object.keys(binding),
+  );
+  expect(bindings).toContain(baseId);
+  expect(bindings).not.toContain(mirrorId);
+  expect(Object.keys(controllers)).not.toContain(mirrorId);
+  expect(controllers[baseId].part_visibility).toContainEqual({ "*": true });
+  expect(controllers[baseId].part_visibility).not.toContainEqual({
+    mirror: false,
   });
+
+  const mer = readRgbaPng(`${RP}/textures/entity/yasu_ride/camper_mer.png`);
+  const faces = (bone("mirror").cubes ?? []).flatMap(({ uv }) =>
+    Object.values(uv),
+  );
+  expect(faces.length).toBeGreaterThan(0);
+  for (const {
+    uv: [u, v],
+    uv_size: [w, h],
+  } of faces) {
+    for (
+      let y = Math.floor(Math.min(v, v + h));
+      y < Math.ceil(Math.max(v, v + h));
+      y++
+    ) {
+      for (
+        let x = Math.floor(Math.min(u, u + w));
+        x < Math.ceil(Math.max(u, u + w));
+        x++
+      ) {
+        const offset = (y * mer.width + x) * 4;
+        expect(
+          [...mer.pixels.subarray(offset, offset + 4)],
+          `${x},${y}`,
+        ).toEqual([255, 0, 26, 255]);
+      }
+    }
+  }
 });
 
 it("matches every full-bright SUV lamp and disc texel to the emissive MER mask", () => {

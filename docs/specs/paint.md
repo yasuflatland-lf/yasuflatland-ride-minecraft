@@ -60,7 +60,7 @@
 ### Fixed camper paint on load
 
 - Applies to: Camper entities loaded or re-adopted through `entityLoad` or `entitySpawn` with cause `Loaded`.
-- Rule: `NormalizePaint.normalizeFixedPaint` resets a fixed-policy vehicle with a stored nonzero paint to `PAINTS[0]`. It returns true only when it requests that change. Variant 0, missing vehicles, and dyeable vehicles are untouched. Normalization consumes no dye and plays no sound. The camper retains `minecraft:variant` for saved entities but removes its paint events and groups. `BedrockPaintWorld.paint` selects `yasu_ride:normalize_paint` for a fixed policy; it adds `yasu_ride:normalized_paint` with variant 0. The base pass always uses `Texture.default` and the single khaki `camper.png`; lit, glow, and mirror passes are unchanged.
+- Rule: `NormalizePaint.normalizeFixedPaint` resets a fixed-policy vehicle with a stored nonzero paint to `PAINTS[0]`. It returns true only when it requests that change. Variant 0, missing vehicles, and dyeable vehicles are untouched. Normalization consumes no dye and plays no sound. The camper retains `minecraft:variant` for saved entities but removes its paint events and groups. `BedrockPaintWorld.paint` selects `yasu_ride:normalize_paint` for a fixed policy; it adds `yasu_ride:normalized_paint` with variant 0. The base pass always uses `Texture.default` and the single khaki `camper.png`.
 - Agreement: Proposed
 - Basis: [0076](../adr/0076-per-kind-default-paint.md) Decision; [0190](../adr/0190-ribbed-camper-shell-atlas.md) Decision, the single khaki colour atlas.
 - Implementation: `src/application/vehicle/normalizePaint.ts`; `src/infrastructure/vehicle/kinds/camper/handlers/normalizePaint.ts`.

@@ -3,7 +3,7 @@
 - Status: Proposed
 - Acceptance condition: owner decision pending on the retained PBR mirror mechanism
 - Extended by: [0163](0163-a-glossy-clear-coat-sports-boat-hull.md)
-- Extended by: [0234](0234-plated-camper-mirrors-and-a-simpler-camper-exterior.md): the same separate PBR pass, now for the camper's mirrors
+- Extended by: [0234](0234-plated-camper-mirrors-and-a-simpler-camper-exterior.md): a baked gradient and PBR finish for the camper's mirrors
 - Date: 2026-10-26
 - Extends: [0051](0051-sports-boat.md)
 - Extends: [0147](0147-light-the-lamps-with-a-pbr-emissive-layer.md)
@@ -16,7 +16,7 @@ The original sports boat mirror used a baked gradient on clients without PBR. Vi
 
 For a vehicle with mirrors, isolate the mirror surfaces in a bone drawn by a dedicated, always-on pass. Hide that bone in the base pass. Bind a fixed color atlas with a sky-to-horizon gradient and a matching MER texture that confines high metalness and low roughness to the reflective area. This keeps the mirror independent of paint and lamp state.
 
-The camper applies this mechanism to its plated mirrors ([0234](0234-plated-camper-mirrors-and-a-simpler-camper-exterior.md)). The sports boat no longer has a rear-view mirror, mirror bone, textures, or render controller ([0264](0264-sports-boat-plate-model.md)).
+The camper draws its plated mirrors with the baked gradient and MER from its base atlas ([0234](0234-plated-camper-mirrors-and-a-simpler-camper-exterior.md)). The sports boat no longer has a rear-view mirror, mirror bone, textures, or render controller ([0264](0264-sports-boat-plate-model.md)).
 
 ## Consequences
 

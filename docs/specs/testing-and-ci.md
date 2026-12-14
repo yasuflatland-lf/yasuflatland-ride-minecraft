@@ -225,7 +225,6 @@ The table records the earlier CI measurements and the limits in effect at that t
 | suvProportions preserves ratios and rake under uniform scaling and reversed cube order                          | Test maximum 16.961 s                           | 67.844 s → 90 s        | Explicit 90 s     |
 | litTextures generates a matching color atlas, maximum-emissive MER mask, and exact texture set                  | Test maximum 15.209 s                           | 60.836 s → 90 s        | Explicit 90 s     |
 | gearKit closes constant lofts in both modes and builds local pitch before yaw                                   | Test maximum 11.712 s                           | 46.848 s → 60 s        | Explicit 60 s     |
-| litTextures keeps the camper mirror MER confined to the relocated chrome tile and its own pass                  | Test maximum 11.099 s                           | 44.396 s → 60 s        | Explicit 60 s     |
 | gearKit extrudes convex and concave profiles without gaps and with exact bounds                                 | Test maximum 10.528 s                           | 42.112 s → 60 s        | Explicit 60 s     |
 | suvProportions measures wheelbase from the wheel bones when the rear axle moves                                 | Test maximum 8.542 s                            | 34.168 s → 60 s        | Explicit 60 s     |
 | suvProportions turns corners around offset pivots in the game rotation convention                               | Test maximum 8.413 s                            | 33.652 s → 60 s        | Explicit 60 s     |
