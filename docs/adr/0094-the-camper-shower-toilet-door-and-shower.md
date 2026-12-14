@@ -16,7 +16,7 @@
 
 ## Decision
 
-- The shower model has three glazed tile walls with a raised 0.035 px tile grid, a wide drilled head with a tapered grip, wall plate and screws, and a U-shaped stainless hose. There is no shower curtain or rail. The head underside is centred at the unchanged body locator `shower_head`, `[-20.5, 44.5, 53.75]`, so the existing spray binding stays aligned. `tools/camper_shower.py` registers `shower glaze` (128 x 354, TILE), `shower head` (64 x 64, METAL), `shower grip` (16 x 80, METAL) and `shower hose` (16 x 256, METAL) before the shared atlas pack.
+- The shower model uses three glazed walls with a 1.6 px grid. Paint grout, relief, nozzles and screw slots into plate textures (ADR 0265). Short lower strips follow the wheel-well opening on the front and side walls. The head face, cap and wall bracket use binary cutouts on `body_cutout`. The ivory grip has a dark inset and the stainless hose follows a U-shaped path. There is no curtain or rail. Centre the head underside at the body locator `shower_head`, `[-20.5, 44.5, 53.75]`, to align the spray.
 - `tools/camper_door.py` builds the three shower-door cubes. The panel uses the registered `door wood` region on both upright faces and all four edges at eight texels per model pixel, with UV v following height on upright faces. Both handles remain chrome. The hinge stays `[-8, 0, 54]`; panel bounds, spray locator and swing behavior are unchanged.
 
 - Two new entity properties, both client-synced:

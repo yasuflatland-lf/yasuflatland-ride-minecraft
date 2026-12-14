@@ -1,6 +1,6 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { bone, turn } from "./helpers";
+import { type Triple, turnedCorners } from "../../support/geometry";
+import { areaCubes, bone, turn } from "./helpers";
 
 describe("camper furniture model (ADR 0093)", () => {
   it("hinges the closed shower-toilet door on its rear edge at the aisle", () => {
@@ -53,74 +53,111 @@ describe("camper furniture model (ADR 0093)", () => {
   });
 });
 
-const showerRanges = JSON.parse(
-  readFileSync("tests/packs/fixtures/camper-areas.json", "utf8"),
-).shower.body as number[];
-const showerBody = () =>
-  (bone("body").cubes ?? []).slice(
-    showerRanges[0] ?? 0,
-    (showerRanges[1] ?? -1) + 1,
-  );
+function bounds(points: Triple[]) {
+  return ([0, 1, 2] as const).map((axis) => {
+    const values = points.map((p) => p[axis]);
+    return [Math.min(...values), Math.max(...values)] as const;
+  });
+}
 
-it("centres the wide shower underside at the unchanged spray locator", () => {
+const shower = areaCubes("shower").map(({ owner, cube }) => {
+  const points = turnedCorners(owner, cube);
+  return { owner, cube, points, box: bounds(points) };
+});
+
+it("preserves the shower envelope and keeps every rotated corner in its cell", () => {
+  const body = shower.filter(({ owner }) => owner.name === "body");
+  const expected = [-22.8, -8, 16, 60.8, 40.5, 55.53];
+  const actual = bounds(body.flatMap(({ points }) => points)).flat();
+  for (const [i, value] of expected.entries())
+    expect(Math.abs((actual[i] ?? NaN) - value)).toBeLessThanOrEqual(0.25);
+  for (const { cube, box } of shower) {
+    expect((cube.rotation ?? []).filter(Boolean).length).toBeLessThanOrEqual(1);
+    for (const [axis, low, high] of [
+      [0, -22.8, -8],
+      [1, 16, 60.8],
+      [2, 40.5, 55.53],
+    ] as const) {
+      expect(box[axis]?.[0]).toBeGreaterThanOrEqual(low - 0.002);
+      expect(box[axis]?.[1]).toBeLessThanOrEqual(high + 0.002);
+    }
+  }
+});
+
+it("keeps every rotated tile and fixture corner inside the shower cell", () => {
+  const tolerance = 0.002;
+  // Only the room structure touches the floor, aisle or front partition.
+  const fixtures = shower.filter(
+    ({ box: [x, y, z] }) =>
+      y &&
+      y[0] > 16 + tolerance &&
+      x &&
+      x[1] < -8 - tolerance &&
+      z &&
+      z[0] > 40.5 + tolerance,
+  );
+  expect(fixtures.length).toBeGreaterThan(40);
+  for (const { cube, points } of fixtures) {
+    const label = JSON.stringify(cube.origin);
+    for (const [x, y, z] of points) {
+      expect(x, label).toBeGreaterThanOrEqual(-22.8 - tolerance);
+      expect(x, label).toBeLessThanOrEqual(-8.6 + tolerance);
+      expect(y, label).toBeGreaterThanOrEqual(16.3 - tolerance);
+      expect(y, label).toBeLessThanOrEqual(60.5 + tolerance);
+      expect(z, label).toBeGreaterThanOrEqual(41.1 - tolerance);
+      expect(z, label).toBeLessThanOrEqual(55.53 + tolerance);
+    }
+  }
+});
+
+it("centres the shower underside at the spray locator", () => {
   expect(bone("body").locators?.shower_head).toEqual([-20.5, 44.5, 53.75]);
-  const underside = showerBody().filter(
-    (c) => c.origin[1] === 44.5 && c.size[1] === 0.13,
-  );
-  expect(underside).toHaveLength(32);
-  const bounds = [0, 2].map((axis) => [
-    Math.min(...underside.map((c) => c.origin[axis] ?? 0)),
-    Math.max(
-      ...underside.map((c) => (c.origin[axis] ?? 0) + (c.size[axis] ?? 0)),
+  expect(
+    shower.some(
+      ({ owner, box: [x, y, z] }) =>
+        owner.name === "body_cutout" &&
+        y &&
+        Math.abs(y[0] - 44.5) < 0.001 &&
+        x &&
+        z &&
+        Math.abs(x[0] + x[1] + 41) < 0.001 &&
+        Math.abs(z[0] + z[1] - 107.5) < 0.001,
     ),
-  ]);
-  // Each emitted origin and size is rounded independently to 0.001 model px.
-  expect(
-    Math.abs(((bounds[0]?.[0] ?? 0) + (bounds[0]?.[1] ?? 0)) / 2 + 20.5),
-  ).toBeLessThanOrEqual(0.001);
-  expect(
-    Math.abs(((bounds[1]?.[0] ?? 0) + (bounds[1]?.[1] ?? 0)) / 2 - 53.75),
-  ).toBeLessThanOrEqual(0.001);
+  ).toBe(true);
 });
 
-it("keeps every new tile and handset corner inside the shower cell", () => {
-  const fixtures = showerBody().slice(10);
-  expect(fixtures.length).toBeGreaterThan(900);
-  for (const cube of fixtures)
-    for (let i = 0; i < 8; i++) {
-      const p = cube.origin.map(
-        (v, axis) => v + ((i >> axis) & 1) * (cube.size[axis] ?? 0),
-      );
-      const corner =
-        cube.rotation && cube.pivot ? turn(p, cube.pivot, cube.rotation) : p;
-      for (const [axis, lo, hi] of [
-        [0, -22.8, -8.6],
-        [1, 16.3, 60.5],
-        [2, 41.1, 55.53],
-      ]) {
-        expect(corner[axis ?? 0]).toBeGreaterThanOrEqual((lo ?? 0) - 0.002);
-        expect(corner[axis ?? 0]).toBeLessThanOrEqual((hi ?? 0) + 0.002);
-      }
-    }
+it("keeps the inner tile planes and the full toilet seat surface", () => {
+  const boxes = shower.map(({ box }) =>
+    box.flat().map((v) => Number(v.toFixed(3))),
+  );
+  expect(boxes).toContainEqual([-20, -13, 22, 23, 45, 51]);
+  for (const [axis, plane] of [
+    [1, -22.705],
+    [4, 55.455],
+    [5, 41.195],
+  ] as const) {
+    const wall = boxes.filter(
+      (b) => Math.abs((b[axis] ?? NaN) - plane) <= 0.002,
+    );
+    expect(Math.min(...wall.map((b) => b[2] ?? NaN))).toBe(16.3);
+    expect(Math.max(...wall.map((b) => b[3] ?? NaN))).toBe(60.5);
+  }
 });
 
-it("keeps all shower-owned cubes inside the camper shell", () => {
-  for (const cube of showerBody())
-    for (let i = 0; i < 8; i++) {
-      const point = cube.origin.map(
-        (value, axis) => value + ((i >> axis) & 1) * (cube.size[axis] ?? 0),
+it("clears the door and both handles through the entire swing", () => {
+  const door = bone("shower_door");
+  for (let angle = 0; angle >= -90; angle--) {
+    for (const cube of door.cubes ?? []) {
+      const moving = bounds(
+        turnedCorners({ ...door, rotation: [0, angle, 0] as Triple }, cube),
       );
-      const corner =
-        cube.rotation && cube.pivot
-          ? turn(point, cube.pivot, cube.rotation)
-          : point;
-      for (const [axis, lo, hi] of [
-        [0, -24, 24],
-        [1, 16, 61],
-        [2, 40.5, 56],
-      ] as const) {
-        expect(corner[axis]).toBeGreaterThanOrEqual(lo - 0.002);
-        expect(corner[axis]).toBeLessThanOrEqual(hi + 0.002);
-      }
+      const overlap = shower.find(({ box }) =>
+        box.every(([lo, hi], i) => {
+          const span = moving[i];
+          return span && span[0] < hi - 0.001 && span[1] > lo + 0.001;
+        }),
+      );
+      expect(overlap, String(angle)).toBeUndefined();
     }
+  }
 });

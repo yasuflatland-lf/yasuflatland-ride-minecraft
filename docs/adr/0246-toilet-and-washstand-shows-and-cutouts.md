@@ -24,6 +24,8 @@ A synchronized boolean entity property, `yasu_ride:flushing` for the Toilet or `
 
 ### Cut-out textures and the probe
 
+The camper uses binary cutouts for the shower head and wall bracket (0094). Its rectangular toilet remains fixed furniture with a parked deck seat (0095). The shows and water passes here apply only to the separate Toilet and Washstand entities.
+
 Make a flat plate or disc from one textured cube. Its top face carries an alpha-cut texture; the other five faces map to a fully transparent texel region. Use `entity_alphatest` for hard cutouts with alpha 0 or 255. Preserve the nearest opaque region's RGB beneath every alpha-zero texel to avoid black or white filtering fringes. The probe uses uniform warm plate and grey disc regions, so that preservation is exact across their outlines and the plate's rounded-rectangle hole.
 
 Give translucent water `entity_alphablend` in its own bones, listed after all opaque bones. The render controller applies `Material.default` to `*`, then overrides the water bones with `Material.water`. The probe uses a single `water` bone and atlas. The Washstand uses `stream`, `film`, `foam`, and `splash` groups and their children. Its body and water passes share geometry with complementary part visibility and separate texture bindings, preserving binary alpha throughout the body atlas while water uses translucent texels. Explicit idle animation scales and property-gated water visibility prevent idle water from appearing before or after a show. The probe has a blue-green water plate at alpha 140 above an opaque pool floor; its non-top faces also map to transparent texels. Geometry order and material assignment are an assumption to verify, not a recorded engine success.

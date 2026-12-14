@@ -20,6 +20,6 @@ The side marker lamps, rear amber turn signals (0145), oval red side marker, and
 
 ## Consequences
 
-The base geometry keeps all 5,659 cubes and the original swatch indices. Each overlay uses the shared 149-cube, 888-face geometry. Culling against the base colour map alone removes four more buried headlight faces because `entity_emissive` uses alpha 0 for glow and still draws the covering surfaces opaque. Tail lamps glow with the headlights, not with braking; there is no brake light. There is no new switch, property, script, light block, or light-reach change. Revisit this decision if a brake light or a separate marker switch is wanted.
+The base geometry keeps all 4,748 cubes and the original swatch indices. Each overlay uses the shared 149-cube, 888-face geometry. Culling against the base colour map alone removes four more buried headlight faces because `entity_emissive` uses alpha 0 for glow and still draws the covering surfaces opaque. Tail lamps glow with the headlights, not with braking; there is no brake light. There is no new switch, property, script, light block, or light-reach change. Revisit this decision if a brake light or a separate marker switch is wanted.
 
 Rendering is client side, so verification is manual: row L10 in [the manual checklist](../manual-test.md).

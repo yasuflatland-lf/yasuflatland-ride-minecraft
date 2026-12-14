@@ -17,7 +17,7 @@ const SCOOTER_TEXTURES = {
   targetBytes: 10 * MIB,
 };
 const CAMPER_TEXTURES = {
-  ceilingBytes: 22 * 256 * 1024,
+  ceilingBytes: 23 * 256 * 1024,
   targetBytes: 6 * MIB,
 };
 // Bedrock supplies these assets unless the pack overrides them.

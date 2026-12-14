@@ -15,6 +15,7 @@ sys.path.insert(0, 'tools')
 from tool_loader import load_tool
 k = load_tool('camper_kit')
 s = load_tool('camper_surfaces')
+native_regions = tuple(k.REGISTRY.regions())
 ${shipped ? "k.prepare_layout()" : "a = s.build_surfaces(k.REGISTRY)"}
 ${setup}
 print(json.dumps(${expression}))
@@ -54,7 +55,7 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
   it("registers opaque materials at their native texture resolution", () => {
     expect(
       inspect(
-        "[[r.name,r.width,r.height,r.material.value,all(r.pixel(x,y)[3] == 255 for y in range(r.height) for x in range(r.width))] for r in k.REGISTRY.regions() if r.name != 'base']",
+        "[[r.name,r.width,r.height,r.material.value,all(r.pixel(x,y)[3] == 255 for y in range(r.height) for x in range(r.width))] for r in native_regions if r.name != 'base']",
       ),
     ).toEqual([
       ["olive looped tweed", 192, 256, "fabric", true],
@@ -87,7 +88,7 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
       inspect(
         "all(sample(r) == original[r.name] for r in regions)",
         `
-regions = [r for r in k.REGISTRY.regions() if r.name != 'base']
+regions = [r for r in native_regions if r.name != 'base']
 def sample(r):
     return bytes(c for y in range(r.height) for x in range(r.width) for c in r.pixel(x,y))
 original = {r.name: sample(r) for r in regions}

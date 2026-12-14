@@ -76,10 +76,18 @@
   },
   "camper routed cream panel source": "8cca841df51ba96803304b6dd1fa7ae65862963449f629613cc4118056d3dcff",
   "camper shower atlas regions": {
-    "shower glaze": "131787556502c48acfaaf05d8cdb57f05be43af874278b10fcf8a8e7d0fe00e5",
-    "shower grip": "c1422dd8a8b163b3bdb090517ea085fbd75ad7c8af2184b4a13804df96fec7ee",
-    "shower head": "da2c3a7bb66e447063774c8af11daed25f1c8241e2ceb1aba032b66211dfcfdb",
-    "shower hose": "45e3c718c89eba216b3fcc0db49046cdc148c8ff264f57ee0b17f557de0267cd"
+    "shower plate 0": "4981317bef7952bb0a027599e5d00794044f69fa48b42e36f8134c140601ed72",
+    "shower plate 1": "6a2a1e887dedbcab468e286d6a62550034f84333e910c5456e2b6490ea6843ff",
+    "shower plate 10": "fc8590a63b30334a7b84b34288f72329f8d7ef3ac522950c406319eef9b02aee",
+    "shower plate 11": "411af9fadc6ef8c98093594ab44817647ed91def87b11d3300b878d4ab55e29c",
+    "shower plate 2": "67b4e1763afca798bffec82712366a66f8fada4992c8aa84a6bd8975447eecfa",
+    "shower plate 3": "d1e5f0b27d7e69ce923fbd2caf9a3f86ffc4c1615dae83468f5c61e5d6a2812d",
+    "shower plate 4": "3693c5835992634a967e29237a30333081cd130abfa2e458be17b1fee0bee2e0",
+    "shower plate 5": "8c66fee26d12897779a6225fde58a6b11a579d53d9735def814f893245220ff1",
+    "shower plate 6": "ef1364d59336cf1a570c4b37076a6e2d3f474c24e0e88093860110502eb2c331",
+    "shower plate 7": "7fc622dab8ceca8c2c97368da2e4157b9c0f4f1f70309e07bc3dfe8e7121a692",
+    "shower plate 8": "ab265de21a313d7be76fe35a16096f8ea0f7763ce3b26ff97dbc04ec3db9dd57",
+    "shower plate 9": "c50bcf57f6aebea4f098d2299c98cd373117d3bd2f7ba086aadfcb5bd77be6d8"
   },
   "camper wall veneer rails": "194ce457ce21b5ff395b457381ae1d2f72ecfcd2217836e6d075d704f13c4098",
   "scooter_engine_0.ogg": "d59d23f4e76c5939ef0a92a2f48effdd4a0243774517303acfca1216bc770605"

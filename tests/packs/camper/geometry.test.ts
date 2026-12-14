@@ -64,7 +64,7 @@ const areas = {
   cab_seats: { max: 128, zone: interior },
   room: { max: 13, zone: interior },
   fridge: { max: 98, zone: interior },
-  shower: { max: 1062, zone: interior },
+  shower: { max: 60, zone: interior },
   counter: { max: 22, zone: interior },
   range: { max: 40, zone: interior },
   burner: { max: 230, zone: interior },
