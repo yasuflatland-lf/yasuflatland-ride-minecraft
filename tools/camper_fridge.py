@@ -106,12 +106,13 @@ def frame(p):
         # Leave one texel over the liner so its thin edges stay behind the frame.
         if opening > 1 / FRAME_DENSITY:
             return None
-    return shade(IVORY, .78) if 35 < y < 36 else IVORY
+    if BACK_LINER[2] <= z <= BACK_LINER[5] and (y < BOTTOM_PANEL[4] or DIVIDER[1] <= y < DIVIDER[4]):
+        return WHITE
+    return IVORY
 
 
-def interior(k):
+def back_liner(k):
     x, low, front, _, high, rear = BACK_LINER
-    aisle = FRAME_X
     # The back of the liner is visible through the window behind the curtain.
     thickness = BACK_LINER[3] - x
     def liner(p):
@@ -119,9 +120,18 @@ def interior(k):
         return shade(WHITE, .91 if edge < .5 else 1)
 
     face(k, x + thickness / 2, low, high, front, rear, liner, 3, thickness)
+
+
+def inner_walls(k):
+    x, low, front, _, high, rear = BACK_LINER
     for z in (front, rear):
-        band(k, aisle, x, [(low, z), (high, z)], lambda p: WHITE)
-    band(k, aisle, x, [(high, front), (high, rear)], lambda p: WHITE)
+        band(k, FRAME_X, x, [(low, z), (high, z)], lambda p: IVORY)
+    band(k, FRAME_X, x, [(high, front), (high, rear)], lambda p: IVORY)
+
+
+def interior_panels(k):
+    x, _, front, _, _, rear = BACK_LINER
+    aisle = FRAME_X
     for panel in (BOTTOM_PANEL, DIVIDER):
         y = panel[4] - .02
         band(k, aisle, x, [(y, front), (y, rear)],
@@ -187,7 +197,9 @@ def _pieces() -> tuple[camper_plates.Piece, ...]:
 
     add("body", Material.LACQUER, shell)
     add("body_cutout", Material.LACQUER, face, FRAME_X, *FRIDGE_Y, *FRIDGE_Z, frame, FRAME_DENSITY)
-    add("body", Material.STONE, interior)
+    add("body", Material.STONE, back_liner)
+    add("body", Material.LACQUER, inner_walls)
+    add("body", Material.STONE, interior_panels)
     for bone, dimensions, radius, bins in DOORS:
         add(bone, Material.LACQUER, door, dimensions, radius, False)
         add(bone, Material.STONE, door, dimensions, radius, True)
