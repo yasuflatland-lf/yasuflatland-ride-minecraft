@@ -18,6 +18,7 @@ export const GEOMETRY_TEXTURES: Record<string, string> = {
   "geometry.yasu_ride.cactus_pot": campingGear,
   "geometry.yasu_ride.camp_table": `${entity}/camp_table`,
   "geometry.yasu_ride.camper": `${entity}/camper`,
+  "geometry.yasu_ride.camper_lit": `${entity}/camper_lit`,
   "geometry.yasu_ride.camper.drawer_items": campingGear,
   "geometry.yasu_ride.cushion": campingGear,
   "geometry.yasu_ride.desk_fan": campingGear,

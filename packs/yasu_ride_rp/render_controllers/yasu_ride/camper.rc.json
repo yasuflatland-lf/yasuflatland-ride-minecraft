@@ -37,7 +37,7 @@
       ]
     },
     "controller.render.yasu_ride.camper.lit": {
-      "geometry": "Geometry.default",
+      "geometry": "Geometry.lit",
       "materials": [
         {
           "*": "Material.lamp_lit"
@@ -57,7 +57,7 @@
       ]
     },
     "controller.render.yasu_ride.camper.glow": {
-      "geometry": "Geometry.default",
+      "geometry": "Geometry.lit",
       "materials": [
         {
           "*": "Material.lamp_lit"

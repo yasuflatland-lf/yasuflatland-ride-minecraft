@@ -67,6 +67,7 @@
         "tests/packs/fixtures/face-cull/yasu_ride.camper.json",
         "tests/packs/fixtures/face-cull/yasu_ride.camper.drawer_items.json",
         "packs/yasu_ride_rp/models/entity/yasu_ride/camper.geo.json",
+        "packs/yasu_ride_rp/models/entity/yasu_ride/camper_lit.geo.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/camper*.png",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/camper*.texture_set.json",
         "packs/yasu_ride_rp/textures/items/yasu_ride/camper_item.png",
