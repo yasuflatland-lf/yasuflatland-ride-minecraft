@@ -34,12 +34,15 @@ it("floors the player's feet in their current dimension", () => {
 
 it("requires a quiet gap after the most recent press", () => {
   const { target, execute } = setup();
+  const R = BUILD_SPEC.pasteRepeatTicks;
   system.currentTick = 0;
   target.switchFor(player);
-  system.currentTick += BUILD_SPEC.pasteRepeatTicks - 1;
+  system.currentTick = R - 1;
+  target.switchFor(player);
+  system.currentTick = 2 * R - 2;
   target.switchFor(player);
   expect(execute).toHaveBeenCalledTimes(1);
-  system.currentTick += BUILD_SPEC.pasteRepeatTicks + 1;
+  system.currentTick = 3 * R - 2;
   target.switchFor(player);
   expect(execute).toHaveBeenCalledTimes(2);
 });
