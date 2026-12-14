@@ -92,7 +92,8 @@ def seg_dist(x, y, a, b):
 
 
 class Kit:
-    def __init__(self):
+    def __init__(self, *, textures: bool = True):
+        self.textures = textures
         self.cubes: list[Cube] = []
         self._group = "body"
 
@@ -169,19 +170,20 @@ class Kit:
                 return fallback
             return tuple(js_round(sum(channel) / len(colors)) for channel in zip(*colors))
 
-        for j in range(th):
-            v = v0 + ((j + 0.5) / th) * h
-            for i in range(tw):
-                u = u0 + ((i + 0.5) / tw) * w
-                col = sample(u, v)
-                if col is not None:
-                    alpha = col[3] if len(col) > 3 and col[3] is not None else 255
-                    # Only the fixed pass can mix colours. Paint passes need exact palette greys.
-                    if samples > 1:
-                        col = mean_rgb(i, j, col)
-                    offset = (j * tw + i) * 4
-                    # The prototype's Uint8Array truncates each channel and wraps it modulo 256.
-                    rgba[offset:offset + 4] = bytes(int(v) % 256 for v in (*col[:3], alpha))
+        if self.textures:
+            for j in range(th):
+                v = v0 + ((j + 0.5) / th) * h
+                for i in range(tw):
+                    u = u0 + ((i + 0.5) / tw) * w
+                    col = sample(u, v)
+                    if col is not None:
+                        alpha = col[3] if len(col) > 3 and col[3] is not None else 255
+                        # Only the fixed pass can mix colours. Paint passes need exact palette greys.
+                        if samples > 1:
+                            col = mean_rgb(i, j, col)
+                        offset = (j * tw + i) * 4
+                        # The prototype's Uint8Array truncates each channel and wraps it modulo 256.
+                        rgba[offset:offset + 4] = bytes(int(v) % 256 for v in (*col[:3], alpha))
         center = add(c, add(mul(ex, (u0 + u1) / 2), mul(ey, (v0 + v1) / 2)))
         self.cubes.append(Cube(self._group, center, (w, h, thick), (ex, ey, ez),
                                None, Tex(tw, th, bytes(rgba))))
