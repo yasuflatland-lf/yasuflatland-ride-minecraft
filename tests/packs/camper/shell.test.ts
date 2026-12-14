@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { type Triple, turn } from "../../support/geometry";
-import { assertOneAxis } from "../oneAxis";
+import { assertOneAxis, multipleAxes } from "../oneAxis";
 import {
   areaCubes,
   bone,
@@ -24,8 +24,11 @@ describe("camper model assets (ADR 0067)", () => {
           (c) => Math.abs(c.rotation?.[1] ?? 0) === 8 && c.rotation?.[0] !== 0,
         ),
       steering: areaCubes("steering").map((e) => e.cube),
-      cab_seats: areaCubes("cab_seats").map((e) => e.cube),
+      cab_seats_back_rim: areaCubes("cab_seats")
+        .map((e) => e.cube)
+        .filter(multipleAxes),
     };
+    expect(assemblies.cab_seats_back_rim).toHaveLength(24);
     expect(() => assertOneAxis(cubes, assemblies)).not.toThrow();
   });
 

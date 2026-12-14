@@ -8,6 +8,11 @@ from enum import Enum
 class Material(Enum):
     SWATCHES_MIXED = "swatches_mixed"
     METAL = "metal"
+    CHROME = "chrome"
+    BRUSHED_STEEL = "brushed_steel"
+    SLAT = "slat"
+    SKIRT = "skirt"
+    MATTE = "matte"
     LACQUER = "lacquer"
     GLASS_COAT = "glass_coat"
     DARK_VINYL = "dark_vinyl"

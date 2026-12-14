@@ -219,7 +219,9 @@ def build_surfaces(registry: RegionRegistry) -> AreaCubes:
     if not any(r.name == 'base' for r in registry.regions()):
         registry.register(kit.BASE_REF.region)
     refs = register_surfaces(registry)
-    if registry._layout is None:
+    if registry is kit.REGISTRY:
+        kit.prepare_layout()
+    elif registry._layout is None:
         region_atlas.pack(registry)
     def face(name: str, uv: tuple[float, float], size: tuple[float, float]) -> Face:
         result = {'uv': list(refs[name].uv(*uv)), 'uv_size': list(size)}
