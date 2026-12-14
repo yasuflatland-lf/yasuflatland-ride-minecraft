@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { turnedCorners } from "../../support/geometry";
 import { bones, swatch, swatchUv } from "./helpers";
 
 describe("camper model assets (ADR 0067)", () => {
@@ -25,11 +26,14 @@ describe("camper model assets (ADR 0067)", () => {
               })
             )
               continue;
-            const overlaps = cube.origin.every(
-              (start, axis) =>
-                start < (high[axis] ?? 0) - 0.001 &&
-                start + (cube.size[axis] ?? 0) > (low[axis] ?? 0) + 0.001,
-            );
+            const corners = turnedCorners(b, cube);
+            const overlaps = ([0, 1, 2] as const).every((axis) => {
+              const values = corners.map((point) => point[axis]);
+              return (
+                Math.min(...values) < (high[axis] ?? 0) - 0.001 &&
+                Math.max(...values) > (low[axis] ?? 0) + 0.001
+              );
+            });
             expect(overlaps, `${b.name}: ${cube.origin}`).toBe(false);
           }
         }

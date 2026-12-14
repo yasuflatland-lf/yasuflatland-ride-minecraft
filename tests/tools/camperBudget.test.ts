@@ -12,14 +12,14 @@ sys.path.insert(0, "tools")
 from area_budget import AreaOverBudget, check_allocation, collect_assemblies, load_areas
 
 areas = load_areas("camper_", ("fridge", "front", "cab_seats", "shower", "cab"))
-assert collect_assemblies(areas, "camper") == {"front_panels": 4, "cab_seats_patches": 464}
+assert collect_assemblies(areas, "camper") == {"front_panels": 4, "cab_seats_back_rim": 24}
 
 counts = {}
 for name, module in areas.items():
     assert type(module.ALLOCATION) is int, name
     assert isinstance(module.ASSEMBLIES, dict), name
     counts[name] = sum(len(cubes) for cubes in module.build().values())
-    if name not in ("fridge", "front"):
+    if name not in ("fridge", "front", "cab_seats"):
         assert counts[name] == module.ALLOCATION, (name, counts[name], module.ALLOCATION)
 check_allocation(counts, areas, "camper")
 

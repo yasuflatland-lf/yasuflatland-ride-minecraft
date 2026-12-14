@@ -11,27 +11,36 @@ import sys, json
 from pathlib import Path
 sys.path.insert(0, str(Path('tools').resolve()))
 from tool_loader import load_tool
-assert Path('tools/camper_cab_seats.py').exists(), 'rounded cab seat builder is missing'
 kit = load_tool('camper_kit')
 seats = load_tool('camper_cab_seats')
-first = seats.build_cab_seats(kit.REGISTRY)
+first = seats.build()
 assert isinstance(first, kit.AreaCubes)
 assert list(first) == ['seat_0', 'seat_1']
-assert all(len(cubes) == 501 for cubes in first.values())
-assert 'seat_0' not in load_tool('camper_cab').build()
-regions = {r.name: r for r in kit.REGISTRY.regions()}
-cloth = regions['green tweed and vinyl shared by both seats']
-assert (cloth.width, cloth.height, cloth.material) == (333, 128, kit.regions.Material.FABRIC)
-assert any(r.material == kit.regions.Material.VINYL for r in regions.values())
-assert len({cloth.pixel(x, y) for x in range(128) for y in range(128)}) == 7
+assert sum(map(len, first.values())) <= seats.ALLOCATION == 200
+assert seats.ASSEMBLIES == {name:len(cubes) for name,cubes in first.assemblies.items()} == {'cab_seats_back_rim':24}
+assert set(first) <= set(seats.camper_plates.CUTOUT_BONES)
+cutouts = set()
+for piece in seats._pieces():
+    if piece.assembly:
+        assert piece.cube.group == 'cab_seats_back_rim' and piece.cube.tex is None
+    tile = piece.cube.tex
+    if tile:
+        alpha = set(tile.rgba[3::4])
+        assert alpha <= {0,255}
+        if 0 in alpha:
+            cutouts.add(piece.bone)
+assert cutouts == set(first)
+def regions(cubes):
+    return {kit.LAYOUT.face_region(f) for c in cubes for f in c["uv"].values()}
+assert regions(first['seat_0']) == regions(first['seat_1'])
 snapshot = json.dumps(first)
 first['seat_0'][0]['origin'][0] += 100
-assert json.dumps(seats.build_cab_seats(kit.REGISTRY)) == snapshot
+assert json.dumps(seats.build()) == snapshot
 assert load_tool('region_atlas').audit(kit.LAYOUT, load_tool('region_atlas').render_atlas(kit.LAYOUT)) == []
 `);
 });
 
-it("keeps transformed seat boxes clear of the wheel, door armrests, and lap belts", async () => {
+it("keeps transformed seat boxes clear of the dash, wheel, door armrests, and exposed lap belts", async () => {
   await python.run(`
 import json, sys, math
 from pathlib import Path
@@ -52,6 +61,8 @@ def sub(a, b): return [x-y for x,y in zip(a,b)]
 def dot(a, b): return sum(x*y for x,y in zip(a,b))
 def cross(a,b): return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
 def overlap(a, b):
+    for aa, bb in zip(zip(*a), zip(*b)):
+        if max(aa) <= min(bb) or max(bb) <= min(aa): return False
     ae = [sub(a[i], a[0]) for i in (1,2,4)]
     be = [sub(b[i], b[0]) for i in (1,2,4)]
     for axis in ae + be + [cross(x,y) for x in ae for y in be]:
@@ -70,26 +81,40 @@ b['origin'][1] = 3
 assert not overlap(points(a, {}), points(b, {}))
 armrests = [c for c in bones['body']['cubes'] if c['origin'][1] == 22 and c['size'][1:] == [1.4,8]]
 assert len(armrests) == 2
-obstacles = [points(c, bones['body']) for c in armrests]
+ranges = json.loads(Path('tests/packs/fixtures/camper-areas.json').read_text())['cab']['body']
+if isinstance(ranges[0], int): ranges = [ranges]
+dash = [c for start,end in ranges for c in bones['body']['cubes'][start:end+1] if c['origin'][2] < -42]
+assert dash
+obstacles = [points(c, bones['body']) for c in armrests + dash]
 obstacles += [points(c, bones['steering']) for c in bones['steering']['cubes']]
 for name in ('seat_0','seat_1'):
     seat = bones[name]
-    assert len(seat['cubes']) == 501
+    assert min(p[1] for c in seat['cubes'] for p in points(c, seat)) >= 16
     boxes = [points(c, seat) for c in seat['cubes']]
     for i, box in enumerate(boxes):
         assert not any(overlap(box, obstacle) for obstacle in obstacles), (name, i, 'cab clearance')
-    belt = boxes[-3]
-    assert seat['cubes'][-3]['rotation'] == [0,7,0]
-    # The golden belt's outboard end attaches through the lower bolster and piping.
-    contacts = [i for i, box in enumerate(boxes[:-3]) if overlap(box, belt)]
-    assert contacts == [23, 32], (name, contacts)
+    belt, = [c for c in seat['cubes'] if c['size'] == [12.2,.16,1]]
+    assert belt['rotation'] == [0,7 if name == 'seat_0' else -7,0]
     from copy import deepcopy
-    lap = deepcopy(seat['cubes'][-3])
+    lap = deepcopy(belt)
     anchor_length = 1.6
+    bottom = min(y for _,y,_ in points(belt, seat))
+    supports = [tuple(zip(*box)) for box,c in zip(boxes, seat['cubes'])
+                if c is not belt and abs(max(y for _,y,_ in box) - bottom) <= .01]
+    for offset in (0, belt['size'][0] - anchor_length):
+        end = deepcopy(belt)
+        end['origin'][0] += offset
+        end['size'][0] = anchor_length
+        xs, _, zs = zip(*points(end, seat))
+        assert any(
+            max(x) > min(xs) and min(x) < max(xs) and
+            max(z) > min(zs) and min(z) < max(zs)
+            for x, _, z in supports
+        ), (name, 'unsupported belt end', offset)
     lap['origin'][0] += anchor_length
     lap['size'][0] -= 2 * anchor_length
     exposed = points(lap, seat)
-    assert not any(overlap(box, exposed) for box in boxes[:-3]), (name, 'exposed belt clearance')
+    assert not any(overlap(box, exposed) for box,c in zip(boxes, seat['cubes']) if c is not belt), (name, 'exposed belt clearance')
 `);
 });
 
@@ -107,10 +132,11 @@ from tool_loader import load_tool
 kit = load_tool('camper_kit')
 seats = load_tool('camper_cab_seats')
 r = load_tool('region_atlas').RegionRegistry()
-r.register(kit.BASE_REF.region)
+
 r.register(load_tool('region_atlas').Region('other', ${width}, ${height}, kit.regions.Material.WOOD, lambda x,y: (1,2,3,255)))
-area = seats.build_cab_seats(r)
-assert len(area['seat_0']) == len(area['seat_1']) == 501
+seats.register_regions(r)
+load_tool('region_atlas').pack(r)
+area = seats.camper_plates.emit(r, seats.AREA, seats._pieces())
 assert load_tool('region_atlas').audit(r._layout, load_tool('region_atlas').render_atlas(r._layout)) == []
 for cubes in area.values():
     used = set()
@@ -125,7 +151,7 @@ for cubes in area.values():
                     owners.append(region.material)
             assert len(owners) == 1
             used.update(owners)
-    assert used == {kit.regions.Material.FABRIC, kit.regions.Material.VINYL, kit.regions.Material.SWATCHES_MIXED}
+    assert used == {kit.regions.Material.FABRIC, kit.regions.Material.VINYL}
 `);
       },
     ),
