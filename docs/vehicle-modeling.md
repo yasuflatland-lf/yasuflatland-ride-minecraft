@@ -23,7 +23,7 @@ and [measurement](specs/model-and-previews.md#vehicle-model-measurement-and-orde
    underside and rider views. When the camera refits each model, compare dimensions separately.
    The [vehicle compare command](../tools/vehicle_compare.py) provides these measurements and
    side-by-side previews for registered targets. Run `python3 tools/vehicle_compare.py scooter --base REF`
-   for the scooter.
+   for the scooter or `python3 tools/vehicle_compare.py camper --base REF` for the camper.
 7. Check the joints between areas and bones at rest, partway through travel and at full travel. A bounding
    box can miss a reversed tilt, squared-off silhouette or a new collision halfway through a fold.
 
@@ -210,7 +210,8 @@ each door and switching forms. [SUV plate model](specs/model-and-previews.md#suv
 
 ## Open work
 
-- The [plate adapter](../tools/scooter_plates.py) is scooter-specific. Other vehicles can reuse the
-  techniques with their own generator and review views.
+- [Plate regions](../tools/plate_regions.py) provides the shared core for preparing cubes, naming tiles,
+  and mapping face rectangles. The [scooter adapter](../tools/scooter_plates.py) binds them to its atlas.
+  Other vehicles can use the shared core with their own atlas adapter, generator, and review views.
 - Frame rate remains unmeasured.
 - The hole probe still requires assembling a scene by hand. The repository has no command for it.

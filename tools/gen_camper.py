@@ -16,12 +16,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 region_atlas = load_tool("region_atlas")
+area_budget = load_tool("area_budget")
 
 cube_tilt = load_tool("cube_tilt")
 camper_frames = load_tool("camper_frames")
 assert_axes, compound_cubes = cube_tilt.assert_axes, cube_tilt.compound_cubes
 STEERING = load_tool("camper_steering")
-ASSEMBLIES = {"slanted": {"owner": "camper", "cubes": 0}, "front_panels": {"owner": "camper", "cubes": 518}, "cab_seats": {"owner": "camper", "cubes": 464}, **STEERING.ASSEMBLIES}
 
 texture_io = load_tool("texture_io")
 texture_variants = load_tool("texture_variants")
@@ -66,8 +66,17 @@ take_slots = kit.take_slots
 AREA_ORDER = tuple(name for area in kit.AREA_ORDER
                    for name in ((area, "steering") if area == "cab" else (area,)))
 areas = {name: load_tool(f"camper_{name}") for name in AREA_ORDER}
+BUDGETED_AREAS = ("fridge", "front", "cab_seats", "shower", "cab")
+budgeted = {name: areas[name] for name in BUDGETED_AREAS}
+ASSEMBLIES = {
+    "slanted": {"owner": "camper", "cubes": 0},
+    **{name: {"owner": "camper", "cubes": count}
+       for name, count in area_budget.collect_assemblies(budgeted, "camper").items()},
+    **STEERING.ASSEMBLIES,
+}
 merged = AreaCubes()
 owners = {}
+counts = {}
 
 for name, module in areas.items():
     if name == "kitchen":
@@ -76,6 +85,8 @@ for name, module in areas.items():
         built = module.build_surfaces(REGISTRY)
     else:
         built = module.build()
+    if name in budgeted:
+        counts[name] = sum(len(cubes) for cubes in built.values())
     for cubes in built.values():
         for cube in cubes:
             owners[id(cube)] = module.area_of(cube) if name in ("kitchen", "surfaces") else name
@@ -101,6 +112,7 @@ for name, module in areas.items():
                         cut.append(piece)
                 merged[bone] = cut
     merged.merge(built)
+area_budget.check_allocation(counts, budgeted, "camper")
 
 # Carve after the arches as their inner trim also crosses the drawer cavity.
 cut = []
@@ -219,13 +231,21 @@ steering_members = {
     "steering_spokes": steering_cubes[STEERING.WHEEL_CUBES:],
     "steering_lever": [cube for cube in body if owners.get(id(cube)) == "steering"][2:],
 }
-seat_compound = compound_cubes(merged["seat_0"] + merged["seat_1"])
-seat_ids = {id(cube) for cube in seat_compound}
-other_compound = compound_cubes([cube for cube in model_cubes if owners.get(id(cube)) != "steering" and id(cube) not in seat_ids])
-slanted = [cube for cube in other_compound if cube["rotation"][0] == 45]
-assert_axes(model_cubes, {"slanted": slanted,
-                         "front_panels": [cube for cube in other_compound if cube not in slanted],
-                         "cab_seats": seat_compound, **steering_members}, ASSEMBLIES)
+compound_by_area = {}
+slanted = []
+for cube in compound_cubes(model_cubes):
+    owner = owners[id(cube)]
+    if owner == "steering":
+        continue
+    if cube["rotation"][0] == 45:
+        slanted.append(cube)
+    else:
+        compound_by_area.setdefault(owner, []).append(cube)
+area_members = {
+    next(iter(module.ASSEMBLIES)): compound_by_area.get(name, [])
+    for name, module in budgeted.items() if len(module.ASSEMBLIES) == 1
+}
+assert_axes(model_cubes, {"slanted": slanted, **area_members, **steering_members}, ASSEMBLIES)
 drawer_items = load_tool("camper_drawer_items").geometry(
     [bone for bone in camper_bones if bone["name"] in areas["kitchen_fronts"].DRAWER_PIVOTS])
 geo["minecraft:geometry"].append(drawer_items)

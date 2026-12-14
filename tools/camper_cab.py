@@ -10,6 +10,8 @@ HW = kit.HW
 box = kit.box
 
 AREA = "cab"
+ALLOCATION: int = 927
+ASSEMBLIES: dict[str, int] = {}
 
 
 def build() -> AreaCubes:

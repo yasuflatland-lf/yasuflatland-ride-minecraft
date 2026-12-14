@@ -13,6 +13,8 @@ FLOOR = kit.FLOOR
 box = kit.box
 
 AREA = "shower"
+ALLOCATION: int = 960
+ASSEMBLIES: dict[str, int] = {}
 
 
 SHOWER_HINGE = [8, 0, 54]

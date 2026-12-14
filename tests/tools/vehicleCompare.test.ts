@@ -20,7 +20,139 @@ it("lists registered kinds when the CLI rejects an unknown kind", () => {
   );
   expect(result.status).toBe(2);
   expect(result.stderr).toContain("invalid choice: 'unknown-kind'");
+  expect(result.stderr).toMatch(/^usage:.*\{(?:[^,{}]+,)*camper(?:,|\})/m);
   expect(result.stderr).toMatch(/^usage:.*\{(?:[^,{}]+,)*scooter(?:,|\})/m);
+});
+
+it("registers the eleven camper comparison views", async () => {
+  const names = JSON.parse(
+    await python.run(`${setup}
+print(json.dumps(list(compare.CAMPER_VIEWS)))
+`),
+  );
+  expect(names).toEqual([
+    "camper-front-left.png",
+    "camper-headlights.png",
+    "camper-side.png",
+    "camper-rear.png",
+    "camper-nose.png",
+    "camper-fridge.png",
+    "camper-fridge-open.png",
+    "camper-cab-seats-front.png",
+    "camper-cab-seats-rear.png",
+    "camper-shower.png",
+    "camper-cab.png",
+  ]);
+});
+
+it("writes camper area counts in fixture order and accounts for the entire pass", async () => {
+  const result = await python.run(`${setup}
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+target = compare.TARGETS["camper"]
+geo = {
+    "description": {"texture_width": 16, "texture_height": 32},
+    "bones": [
+        {"name": "body", "cubes": [{"uv": {"north": {}}}, {"uv": [0, 0]}, {"uv": {"up": {}, "down": {}}}]},
+        {"name": "door", "cubes": [{"uv": {"west": {}}}]},
+    ],
+}
+ranges = {"shell": {"body": [[0, 0], [2, 2]]}, "fridge": {"body": [1, 1], "door": [0, 0]}}
+with TemporaryDirectory() as directory:
+    root = Path(directory)
+    for relative, contents in (
+        (target.pack / target.models / "camper.geo.json", {"minecraft:geometry": [geo]}),
+        (compare.CAMPER_AREAS, ranges),
+    ):
+        path = root / relative
+        path.parent.mkdir(parents=True)
+        path.write_text(json.dumps(contents))
+    with (
+        patch.object(compare, "__file__", str(root / "tools/vehicle_compare.py")),
+        patch.dict(compare.TARGETS, camper=target._replace(render=lambda tree, out: [])),
+        patch.object(compare, "_generate"),
+        patch.object(compare, "_generate_current"),
+        patch.object(compare.signal, "signal"),
+        patch.object(compare.subprocess, "run", side_effect=lambda cmd, **_: Path(cmd[-2]).symlink_to(root)),
+    ):
+        out = root / "report"
+        assert compare.main(["camper", "--out", str(out)]) == 0
+        print((out / "counts.md").read_text(), end="")
+`);
+  expect(result.trim().split("\n").slice(2)).toEqual([
+    "| shell | 2, 3 faces | 2, 3 faces | 0, 0 faces |",
+    "| fridge | 2, 7 faces | 2, 7 faces | 0, 0 faces |",
+    "| Total | 4, 10 faces | 4, 10 faces | 0, 0 faces |",
+    "| camper | 4 cubes, 10 faces, 16 x 32 atlas | 4 cubes, 10 faces, 16 x 32 atlas | 0 |",
+    "| Texture bytes | 0 | 0 | 0 |",
+  ]);
+});
+
+it("keeps exactly the selected camper cubes in order and preserves every bone", async () => {
+  const areaNames = ["shell", "fridge", "cab"];
+  const bone = fc.record({
+    pivot: fc.tuple(fc.integer(), fc.integer(), fc.integer()),
+    owners: fc.option(
+      fc.array(fc.constantFrom(null, ...areaNames), { maxLength: 35 }),
+      { nil: null },
+    ),
+  });
+  await fc.assert(
+    fc.asyncProperty(
+      fc.array(bone, { minLength: 1, maxLength: 8 }),
+      fc.shuffledSubarray(areaNames),
+      async (bones, areas) => {
+        await python.run(
+          `${setup}
+from copy import deepcopy
+from itertools import groupby
+
+specs, areas, names = json.loads(input())
+geo = {"bones": []}
+ranges = {name: {} for name in names}
+for index, spec in enumerate(specs):
+    name = f"bone_{index}"
+    bone = {"name": name, "pivot": spec["pivot"], "locators": {"mount": spec["pivot"]}}
+    if index:
+        bone["parent"] = f"bone_{index - 1}"
+    geo["bones"].append(bone)
+    owners = spec["owners"]
+    if owners is None:
+        continue
+    bone["cubes"] = [{"index": i} for i in range(len(owners))]
+    for owner, group in groupby(enumerate(owners), key=lambda item: item[1]):
+        indices = [i for i, _ in group]
+        if owner is not None:
+            ranges[owner].setdefault(name, []).append([indices[0], indices[-1]])
+for selections in ranges.values():
+    for name, spans in selections.items():
+        if len(spans) == 1:
+            selections[name] = spans[0]
+
+original = deepcopy(geo)
+kept = compare.keep_areas(geo, ranges, areas)
+assert geo == original
+assert kept is not geo
+assert len(kept["bones"]) == len(specs)
+for before, after, spec in zip(original["bones"], kept["bones"], specs, strict=True):
+    assert {k: v for k, v in after.items() if k != "cubes"} == {
+        k: v for k, v in before.items() if k != "cubes"
+    }
+    if spec["owners"] is None:
+        assert "cubes" not in after
+    else:
+        assert after["cubes"] == [
+            cube for cube, owner in zip(before["cubes"], spec["owners"], strict=True)
+            if not areas or owner in areas
+        ]
+`,
+          JSON.stringify([bones, areas, areaNames]),
+        );
+      },
+    ),
+  );
 });
 
 it("writes one row per scooter source area and a total to counts.md", async () => {
