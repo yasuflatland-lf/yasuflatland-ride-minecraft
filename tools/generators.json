@@ -21,6 +21,8 @@
       ],
       "reads": [
         "tools/suv_plate_*.py",
+        "tools/dye_palette.py",
+        "tools/tinted_paint.py",
         "tools/templates/suv.anim.json",
         "tools/area_budget.py",
         "tools/pixel_font.py",

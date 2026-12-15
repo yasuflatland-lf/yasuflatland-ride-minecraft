@@ -35,5 +35,9 @@ def dye(name: str) -> Dye:
     return _BY_NAME[name]
 
 
+def multiply(a: tuple[int, int, int], b: tuple[int, int, int]) -> tuple[int, int, int]:
+    return tuple(round(c * d / 255) for c, d in zip(a, b))
+
+
 def tint(rgb: tuple[int, int, int], dye: Dye) -> tuple[int, int, int]:
-    return tuple(round(c * d / 255) for c, d in zip(rgb, dye.rgb))
+    return multiply(rgb, dye.rgb)
