@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { assert, beforeAll, describe, expect, it, vi } from "vitest";
 import { TENT_SPEC } from "../../src/domain/camp/spec";
 import { PAINTS, type Paint } from "../../src/domain/shared/paint";
 import { VEHICLE_KINDS } from "../../src/domain/vehicle/kind";
@@ -11,8 +11,9 @@ import {
 import { PAINT_BY_DYE, paintEvent } from "../../src/infrastructure/shared/dyes";
 import { ENTITY_TYPE } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { PAINT_VARIANT } from "../../src/test-pack/scenarios/support/paintContract";
+import { loadDyeIndex } from "../support/dyeIndex";
 import { type Json, jsonFileEntries } from "../support/packFiles";
-import { paintRenderOf } from "../support/paintRender";
+import { type PaintRender, paintRenderOf } from "../support/paintRender";
 import { readTextureMer } from "../support/textureBindings";
 
 vi.mock("@minecraft/server", () => ({}));
@@ -21,16 +22,8 @@ const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const entity = read("packs/yasu_ride_bp/entities/yasu_ride/suv.se.json")[
   "minecraft:entity"
 ];
-const client = read("packs/yasu_ride_rp/entity/yasu_ride/suv.ce.json")[
-  "minecraft:client_entity"
-].description;
-const controller = read(
-  "packs/yasu_ride_rp/render_controllers/yasu_ride/suv.rc.json",
-).render_controllers["controller.render.yasu_ride.suv.paint"];
-
 const RP = "packs/yasu_ride_rp";
-function textureOf(entity: string, paint: Paint): string {
-  const render = paintRenderOf(entity);
+function texturePath(render: PaintRender, paint: Paint): string {
   return `${RP}/${render.kind === "tinted" ? render.texture : render.textureOf(paint)}.png`;
 }
 
@@ -60,6 +53,11 @@ const paintedEntities = jsonFileEntries("packs/yasu_ride_bp/entities")
       ].some((name) => name.startsWith("yasu_ride:paint_")),
   );
 
+let dyeIndex: Record<string, number>;
+beforeAll(async () => {
+  dyeIndex = await loadDyeIndex();
+});
+
 it("covers at least seven paintable entities, including every dyeable vehicle", () => {
   const ids = paintedEntities.map(({ description }) => description.identifier);
   expect(ids.length).toBeGreaterThanOrEqual(7);
@@ -74,15 +72,13 @@ it.each(paintedEntities)(
     );
     for (const [variant, paint] of PAINTS.entries()) {
       const group = paintEvent(paint);
+      const colorIndex = paint === "khaki" ? 0 : dyeIndex[paint];
+      if (render.kind !== "perPaint")
+        expect(colorIndex, paint).toBeTypeOf("number");
       expect(component_groups?.[group], group).toEqual({
         "minecraft:variant": { value: variant },
         ...(render.kind !== "perPaint" && {
-          "minecraft:color": {
-            value:
-              render.kind === "tinted"
-                ? render.colorIndexOf(paint)
-                : expect.any(Number),
-          },
+          "minecraft:color": { value: colorIndex },
         }),
       });
       const event = events?.[group] as {
@@ -104,6 +100,33 @@ it.each(paintedEntities)(
   },
 );
 
+it("variant tinting uses a baked first slot and one separate tinted texture", () => {
+  const bakedMaterial = "entity_alphatest";
+  const tintedMaterial = "entity_alphatest_change_color";
+  for (const { description } of paintedEntities) {
+    const entity = description.identifier.replace("yasu_ride:", "");
+    const render = paintRenderOf(entity);
+    if (render.kind !== "tintedVariants") continue;
+
+    expect(render.materialOf(PAINTS[0]), entity).toBe(bakedMaterial);
+    const bakedTextures = new Set<string>();
+    const tintedTextures = new Set<string>();
+    for (const paint of PAINTS) {
+      const material = render.materialOf(paint);
+      expect([bakedMaterial, tintedMaterial], `${entity} ${paint}`).toContain(
+        material,
+      );
+      const textures =
+        material === bakedMaterial ? bakedTextures : tintedTextures;
+      textures.add(render.textureOf(paint));
+    }
+    expect(tintedTextures.size, entity).toBe(1);
+    for (const texture of tintedTextures) {
+      expect(bakedTextures.has(texture), `${entity} ${texture}`).toBe(false);
+    }
+  }
+});
+
 describe("vehicle paints (ADR 0031)", () => {
   it("a new SUV starts at variant 0, its khaki default paint", () => {
     expect(entity.components["minecraft:variant"].value).toBe(
@@ -112,17 +135,16 @@ describe("vehicle paints (ADR 0031)", () => {
   });
 
   it("the render controller picks each paint's texture by its variant, and the texture exists", () => {
-    expect(controller.textures).toEqual(["Array.paints[query.variant]"]);
-    const slots: string[] = controller.arrays.textures["Array.paints"];
+    const render = paintRenderOf("suv");
+    assert(render.kind === "tintedVariants");
     for (const paint of PAINTS) {
-      const key = slots[PAINT_VARIANT[paint]]?.replace("Texture.", "") ?? "";
-      const path = client.textures[key];
+      const path = `${RP}/${render.textureOf(paint)}`;
       expect(path, paint).toMatch(
         paint === "khaki" ? /\/suv_khaki$/ : /\/suv_paint$/,
       );
-      expect(existsSync(`packs/yasu_ride_rp/${path}.png`), path).toBe(true);
-      expect(readTextureMer(`${RP}/${path}`), path).toBeDefined();
-      expect(existsSync(`${RP}/${path}.texture_set.json`), path).toBe(true);
+      expect(existsSync(`${path}.png`), path).toBe(true);
+      expect(readTextureMer(path), path).toBeDefined();
+      expect(existsSync(`${path}.texture_set.json`), path).toBe(true);
     }
   });
 
@@ -167,11 +189,12 @@ describe("vehicle paints (ADR 0031)", () => {
       { entity: "tent", defaultPaint: TENT_SPEC.defaultPaint },
     ];
     for (const { entity, defaultPaint } of painted) {
-      for (const paint of PAINTS)
-        expect(existsSync(textureOf(entity, paint)), `${entity} ${paint}`).toBe(
-          true,
-        );
       const render = paintRenderOf(entity);
+      for (const paint of PAINTS)
+        expect(
+          existsSync(texturePath(render, paint)),
+          `${entity} ${paint}`,
+        ).toBe(true);
       if (render.kind === "tinted") {
         const components = read(
           `packs/yasu_ride_bp/entities/yasu_ride/${entity}.se.json`,
@@ -183,9 +206,19 @@ describe("vehicle paints (ADR 0031)", () => {
         expect(render.colorIndexOf(PAINTS[0])).toBe(white);
         continue;
       }
-      const base = readFileSync(textureOf(entity, PAINTS[0]));
+      if (render.kind === "tintedVariants") {
+        // Black dye on a new black boat is a no-op because both slots look alike (ADR 0076).
+        expect(render.textureOf(defaultPaint), entity).toBe(
+          render.textureOf(PAINTS[0]),
+        );
+        expect(render.materialOf(defaultPaint), entity).toBe(
+          render.materialOf(PAINTS[0]),
+        );
+        continue;
+      }
+      const base = readFileSync(texturePath(render, PAINTS[0]));
       const same = PAINTS.slice(1).filter((p) =>
-        readFileSync(textureOf(entity, p)).equals(base),
+        readFileSync(texturePath(render, p)).equals(base),
       );
       if (same.length === 0) expect(defaultPaint, entity).toBe(PAINTS[0]);
       else expect(same, entity).toEqual([defaultPaint]);
@@ -230,9 +263,10 @@ describe("tent paints (ADR 0031, 0135)", () => {
   });
 
   it("variant 0's texture matches no other paint's, so the default paint is khaki (ADR 0076)", () => {
-    const base = readFileSync(textureOf("tent", PAINTS[0]));
+    const render = paintRenderOf("tent");
+    const base = readFileSync(texturePath(render, PAINTS[0]));
     for (const paint of PAINTS.slice(1))
-      expect(readFileSync(textureOf("tent", paint)).equals(base), paint).toBe(
+      expect(readFileSync(texturePath(render, paint)).equals(base), paint).toBe(
         false,
       );
     expect(TENT_SPEC.defaultPaint).toBe("khaki");

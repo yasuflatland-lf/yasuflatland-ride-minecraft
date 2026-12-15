@@ -1,8 +1,7 @@
 import { readFileSync } from "node:fs";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
 import { readRgbaPng } from "../support/png";
-import { startPythonWorker } from "../support/pythonWorker";
 
 const RP = "packs/yasu_ride_rp";
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
@@ -37,18 +36,6 @@ const controllers: Record<string, Controller> = read(
 ).render_controllers;
 const RENDER = "controller.render.yasu_ride.suv";
 
-const worker = startPythonWorker();
-afterAll(() => worker.close());
-let DYE_INDEX: Record<string, number> = {};
-beforeAll(async () => {
-  DYE_INDEX = JSON.parse(
-    await worker.run(`import json, sys
-sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-print(json.dumps({d.name: d.index for d in load_tool('dye_palette').DYES}))`),
-  );
-});
-
 const textureSet = (path: string) =>
   read(`${RP}/${path}.texture_set.json`)["minecraft:texture_set"];
 
@@ -74,17 +61,6 @@ describe("SUV plate textures", () => {
       expect(textures[variant], name).toBe(`Texture.${binding}`);
       expect(materials[variant], name).toBe(`Material.${binding}`);
     });
-  });
-
-  it("sets the dye index of every tinted paint", () => {
-    for (const name of PAINTS) {
-      const expected = name === "khaki" ? 0 : DYE_INDEX[name];
-      expect(expected, name).toBeTypeOf("number");
-      expect(
-        paintGroups[`yasu_ride:paint_${name}`]["minecraft:color"],
-        name,
-      ).toEqual({ value: expected });
-    }
   });
 
   it("uses glossy paint for both khaki and tinted variants", () => {
