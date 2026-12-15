@@ -58,6 +58,8 @@ class RevisionCounts(NamedTuple):
 GAP = 8
 SCOOTER_GENERATOR = "gen_scooter.py"
 CAMPER_AREAS = Path("tests/packs/fixtures/camper-areas.json")
+BOAT_PAINTS = ("khaki", "black", "white", "gray", "green", "light_blue", "purple", "red")
+BOAT_VIEWS = {view: f"sportsboat-{view}.png" for view in ("afloat", "rear")}
 
 
 class CamperView(NamedTuple):
@@ -368,6 +370,49 @@ for name, (areas, pose, turned) in views.items():
     return [out / name for name in CAMPER_VIEWS]
 
 
+def _boat_area_counts(tree: Path) -> dict[str, AreaCount]:
+    code = """
+import json, sys
+from collections import Counter
+sys.path.insert(0, ".")
+from sportsboat_export import GROUPS, plate_export
+from sportsboat_model import build_cubes
+
+counts = Counter(dict.fromkeys(GROUPS, 0))
+counts.update(plate_export.source_cube(cube).group for cube in build_cubes())
+if "console" not in GROUPS:
+    # The passenger console uses its own source tag within the helm assembly.
+    counts["helm"] += counts.pop("console", 0)
+print(json.dumps(counts))
+"""
+    counts = subprocess.check_output(["python3", "-I", "-c", code], cwd=tree / "tools")
+    return {area: AreaCount(count) for area, count in json.loads(counts).items()}
+
+
+def _render_boat(tree: Path, out: Path) -> list[Path]:
+    code = """
+import json, sys
+from pathlib import Path
+
+renderer_tools, rp, out = map(Path, sys.argv[1:4])
+sys.path.insert(0, str(renderer_tools))
+import render_preview as preview
+
+paints, views = json.loads(sys.argv[4])
+for paint in paints:
+    scene = preview.render_boat(rp, None, paint=paint)
+    jobs = [scene.images[name] for name in views.values()]
+    for view, job, pixels in zip(views, jobs, preview.rasterize_all(jobs, workers=len(jobs)), strict=True):
+        preview.write_png(out / f"{paint}-{view}.png", job.width, job.height, pixels)
+"""
+    subprocess.run(
+        ["python3", "-I", "-c", code, Path(__file__).resolve().parent, (tree / RP_PATH).resolve(),
+         out.resolve(), json.dumps((BOAT_PAINTS, BOAT_VIEWS))],
+        check=True,
+    )
+    return [out / f"{paint}-{view}.png" for paint in BOAT_PAINTS for view in BOAT_VIEWS]
+
+
 def _legacy_suv_counts(tree):
     geo = json.loads((tree / RP_PATH / preview.GEOMETRY).read_text())["minecraft:geometry"][0]
     return {"single atlas": AreaCount(sum(len(b.get("cubes", [])) for b in geo["bones"]))}
@@ -389,6 +434,10 @@ TARGETS: dict[str, CompareTarget] = {
     "camper": CompareTarget(
         "camper", "gen_camper.py", ("camper", "camper_lit"),
         _camper_area_counts, _render_camper, "camper*.png", sort_areas=False, show_pass_totals=True,
+    ),
+    "sportsboat": CompareTarget(
+        "sportsboat", "gen_sportsboat.py", ("sportsboat", "sportsboat_paint", "sportsboat_lit"),
+        _boat_area_counts, _render_boat, "sportsboat*.png", show_pass_totals=True,
     ),
 }
 
