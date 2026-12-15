@@ -4,7 +4,7 @@ import { it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 // These lists preserve the manifest before the per-scene split (#1877), with
-// boat reads supplied by BOAT_LAYERS.
+// boat reads supplied by the preview renderer.
 const oldOutputs = [
   "docs/images/suv-*.png",
   "docs/images/sportsboat-*.png",
@@ -132,7 +132,8 @@ it("partitions the original preview outputs and preserves all reads", () => {
 import json, fnmatch, sys
 sys.path.insert(0, 'tools')
 from run_generators import matching_paths
-from render_preview import BOAT_LAYERS
+from pathlib import Path
+from render_preview import BOAT_CONTROLLER, BOAT_ENTITY, BOAT_LAYERS, BOAT_PAINT_GEOMETRY, boat_paint_binding
 plan = json.load(open('tools/generators.json'))
 entries = [e for e in plan['generators'] if e['script'] == 'render_preview.py']
 scenes = ['suv', 'boat', 'camper', 'bulldozer', 'scooter', 'gear']
@@ -145,7 +146,9 @@ vehicle_reads = {
             'models/entity/yasu_ride/suv_lit.geo.json', 'textures/entity/yasu_ride/suv_khaki.png',
             'textures/entity/yasu_ride/suv_glass.png',
             'textures/entity/yasu_ride/suv_lit.png', 'animations/yasu_ride/suv.anim.json'],
-    'boat': [path for layer in BOAT_LAYERS for path in layer],
+    'boat': [BOAT_CONTROLLER, BOAT_ENTITY, BOAT_PAINT_GEOMETRY,
+             boat_paint_binding(Path('packs/yasu_ride_rp'), 'khaki').texture,
+             *(path for layer in BOAT_LAYERS for path in layer)],
     'camper': ['models/entity/yasu_ride/camper.geo.json', 'textures/entity/yasu_ride/camper.png',
                'render_controllers/yasu_ride/camper.rc.json'],
     'bulldozer': ['models/entity/yasu_ride/bulldozer.geo.json', 'textures/entity/yasu_ride/bulldozer.png'],
@@ -154,7 +157,7 @@ vehicle_reads = {
 }
 manifest_reads = {p for p in old_reads if p.endswith('/manifest.json')}
 vehicle_paths = {'packs/yasu_ride_rp/' + p for paths in vehicle_reads.values() for p in paths}
-extra_reads = {'scooter': {'tools/dye_palette.py'}}
+extra_reads = {scene: {'tools/dye_palette.py'} for scene in ('boat', 'scooter')}
 assert {p for e in entries for p in e['reads']} == set(old_reads) | vehicle_paths | set().union(*extra_reads.values())
 for entry, scene in zip(entries, scenes):
     expected = ({'packs/yasu_ride_rp/' + p for p in vehicle_reads[scene]} | manifest_reads

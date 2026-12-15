@@ -159,8 +159,15 @@ ICON_GRAYSCALE_PACK = "yasu_ride_test_bp"
 # The sports boat floats with its feet about 0.45 blocks under the surface (docs/spikes/sportsboat.md)
 BOAT_LAYERS = (
     ("models/entity/yasu_ride/sportsboat.geo.json", "textures/entity/yasu_ride/sportsboat_fixed.png"),
-    ("models/entity/yasu_ride/sportsboat_paint.geo.json", "textures/entity/yasu_ride/sportsboat.png"),
     ("models/entity/yasu_ride/sportsboat_lit.geo.json", "textures/entity/yasu_ride/sportsboat_lit.png"),
+)
+BOAT_PAINT_GEOMETRY = "models/entity/yasu_ride/sportsboat_paint.geo.json"
+BOAT_ENTITY = "entity/yasu_ride/sportsboat.ce.json"
+BOAT_CONTROLLER = "render_controllers/yasu_ride/sportsboat.rc.json"
+# Variant indices follow src/domain/shared/paint.ts independently of the atlas layout.
+PAINT_VARIANTS = (
+    "khaki", "green", "red", "white", "light_gray", "gray", "black", "orange",
+    "yellow", "lime", "cyan", "light_blue", "blue", "purple", "magenta", "pink",
 )
 # Dense paint atlases map onto thin plates, so cap sampling before creating polygons.
 BOAT_CELLS_PER_UNIT = 16
@@ -1427,11 +1434,32 @@ def collect_boat(layers, pose, *, face_cache=None):
     return polygons, glass
 
 
-def render_boat(rp: Path, icon_path: Path | None) -> SceneResult:
-    fixed, paint, lit = BOAT_LAYERS
+class PaintBinding(NamedTuple):
+    texture: str
+    dye: dye_palette.Dye | None
+
+
+def boat_paint_binding(rp: Path, paint: str) -> PaintBinding:
+    variant = PAINT_VARIANTS.index(paint)
+    controllers = json.loads((rp / BOAT_CONTROLLER).read_text(encoding="utf-8"))["render_controllers"]
+    arrays = controllers["controller.render.yasu_ride.sportsboat.paint"]["arrays"]
+    entity = json.loads((rp / BOAT_ENTITY).read_text(encoding="utf-8"))
+    description = entity["minecraft:client_entity"]["description"]
+    texture = arrays["textures"]["Array.paints"][variant].removeprefix("Texture.")
+    materials = arrays.get("materials", {}).get("Array.paint_materials")
+    material = materials[variant].removeprefix("Material.") if materials is not None else "default"
+    dye = dye_palette.dye(paint) if description["materials"][material] == "entity_alphatest_change_color" else None
+    return PaintBinding(description["textures"][texture] + ".png", dye)
+
+
+def render_boat(rp: Path, icon_path: Path | None, paint: str = "khaki") -> SceneResult:
+    fixed, lit = BOAT_LAYERS
+    binding = boat_paint_binding(rp, paint)
     model = load_pass_model(rp, (
-        PassLayer(*fixed, "opaque"), PassLayer(*paint, "opaque"), PassLayer(*lit, "lit"),
-    ), dye=None)
+        PassLayer(*fixed, "opaque"),
+        PassLayer(BOAT_PAINT_GEOMETRY, binding.texture, "tinted" if binding.dye is not None else "opaque"),
+        PassLayer(*lit, "lit"),
+    ), dye=binding.dye)
     model_layers = [(part.geometry, part.texture) for part in model.layers]
     face_cache = {}
     scenes = {name: collect_boat(model_layers, pose, face_cache=face_cache) for name, pose in BOAT_POSES.items()}
