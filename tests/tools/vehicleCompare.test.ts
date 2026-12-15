@@ -20,8 +20,85 @@ it("lists registered kinds when the CLI rejects an unknown kind", () => {
   );
   expect(result.status).toBe(2);
   expect(result.stderr).toContain("invalid choice: 'unknown-kind'");
-  expect(result.stderr).toMatch(/^usage:.*\{(?:[^,{}]+,)*camper(?:,|\})/m);
-  expect(result.stderr).toMatch(/^usage:.*\{(?:[^,{}]+,)*scooter(?:,|\})/m);
+  expect(result.stderr).toMatch(/^usage:[^{}]*\{(?:[^,{}]+,)*camper(?:,|\})/m);
+  expect(result.stderr).toMatch(/^usage:[^{}]*\{(?:[^,{}]+,)*scooter(?:,|\})/m);
+  expect(result.stderr).toMatch(
+    /^usage:[^{}]*\{(?:[^,{}]+,)*sportsboat(?:,|\})/m,
+  );
+});
+
+it("renders sixteen sports boat comparisons with the current renderer and the base pack", async () => {
+  const names = JSON.parse(
+    await python.run(`${setup}
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+with TemporaryDirectory() as directory:
+    out = Path(directory).resolve()
+    base = out / "base"
+    current_tools = out / "current/tools"
+    current_tools.mkdir(parents=True)
+    (current_tools / "render_preview.py").write_text("""
+from pathlib import Path
+from types import SimpleNamespace
+
+def render_boat(rp, icon, paint):
+    assert rp == Path(__file__).resolve().parents[2] / "base/packs/yasu_ride_rp"
+    return SimpleNamespace(images={
+        f"sportsboat-{view}.png": SimpleNamespace(width=1, height=1, pixels=f"{paint}-{view}".encode())
+        for view in ("afloat", "rear")
+    })
+
+def fake_rasterize(jobs, workers):
+    assert workers == len(jobs) == 2
+    return [job.pixels for job in jobs]
+
+rasterize_all = fake_rasterize
+
+def write_png(out, width, height, pixels):
+    assert out.stem.encode() == pixels
+    out.write_bytes(pixels)
+""")
+    with patch.object(compare, "__file__", str(current_tools / "vehicle_compare.py")):
+        paths = compare.TARGETS["sportsboat"].render(base, out)
+    assert set(paths) == set(out.glob("*.png"))
+    print(json.dumps([path.name for path in paths]))
+`),
+  );
+  expect(names).toEqual(
+    [
+      "khaki",
+      "black",
+      "white",
+      "gray",
+      "green",
+      "light_blue",
+      "purple",
+      "red",
+    ].flatMap((paint) => [`${paint}-afloat.png`, `${paint}-rear.png`]),
+  );
+});
+
+it("counts every sports boat source cube by group", async () => {
+  await python.run(`${setup}
+from pathlib import Path
+from sportsboat_model import build_cubes
+
+target = compare.TARGETS["sportsboat"]
+assert target.kind == "sportsboat"
+assert target.generator == "gen_sportsboat.py"
+assert target.pass_names == ("sportsboat", "sportsboat_paint", "sportsboat_lit")
+assert target.texture_glob == "sportsboat*.png"
+assert target.show_pass_totals
+counts = target.area_counts(Path.cwd())
+assert tuple(counts) == ("hull", "deck", "stern", "windshield", "tower", "canopy", "seats", "helm", "headlights")
+cubes = build_cubes()
+assert sum(count.cubes for count in counts.values()) == len(cubes)
+for group, count in counts.items():
+    source_groups = ("helm", "console") if group == "helm" else (group,)
+    assert count.cubes == sum(cube.group in source_groups for cube in cubes) > 0
+`);
 });
 
 it("registers level and pitch-only SUV views at the shipped seat's eye position", async () => {

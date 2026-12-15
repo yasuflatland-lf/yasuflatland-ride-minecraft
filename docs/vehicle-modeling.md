@@ -23,7 +23,8 @@ and [measurement](specs/model-and-previews.md#vehicle-model-measurement-and-orde
    underside and rider views. When the camera refits each model, compare dimensions separately.
    The [vehicle compare command](../tools/vehicle_compare.py) provides these measurements and
    side-by-side previews for registered targets. Run `python3 tools/vehicle_compare.py scooter --base REF`
-   for the scooter or `python3 tools/vehicle_compare.py camper --base REF` for the camper.
+   for the scooter, `python3 tools/vehicle_compare.py camper --base REF` for the camper, or
+   `python3 tools/vehicle_compare.py sportsboat --base REF` for the sports boat.
 7. Check the joints between areas and bones at rest, partway through travel and at full travel. A bounding
    box can miss a reversed tilt, squared-off silhouette or a new collision halfway through a fold.
 
