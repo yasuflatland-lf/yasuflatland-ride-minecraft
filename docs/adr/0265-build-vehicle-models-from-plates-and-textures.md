@@ -18,7 +18,7 @@ The four driven vehicles grew under separate decisions, and each paid for detail
 | ------------------ | ------ | ------ | ---------------------------- | --------------------------------- | ------------------ |
 | `suv`              | 2,100  | 11,197 | 51%                          | 34                                | 10.0 MiB, 20 files |
 | `camper`           | 12,795 | 61,488 | 92%                          | 1,739                             | 13.7 MiB, 6 files  |
-| `sportsboat`       | 1,294  | 5,261  | 84%                          | 1,067                             | 11.2 MiB, 20 files |
+| `sportsboat`       | 1,294  | 5,261  | 84%                          | 1,067                             | 4.75 MiB, 9 files  |
 | `sportsboat_paint` | 193    | 406    | 97%                          | 180                               | (included above)   |
 | `scooter`          | 2,990  | 14,940 | 100%                         | 2,481                             | 97.1 MiB, 19 files |
 | `scooter_paint`    | 1,641  | 3,034  | 100%                         | 1,494                             | (included above)   |
