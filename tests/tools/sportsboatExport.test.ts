@@ -12,7 +12,7 @@ import sportsboat_export as boat
 from sportsboat_model import DISPLAY
 from plate_kit import Cube, Tex
 from cube_tilt import cube_matrix, corners
-from sportsboat_palette import C, HELM_C, HULL_PAINTS, PROTOTYPE_PAINT, paint_shades
+from sportsboat_palette import BAKED_HULL, C, HELM_C, PROTOTYPE_PAINT, TINT_SHADES, paint_shades
 identity = ((1,0,0),(0,1,0),(0,0,1))
 def cube(group, color=None, tex=None, basis=identity):
     return Cube(group, (3,5,7), (2,4,6), basis, color, tex)
@@ -26,7 +26,7 @@ it.each([false, true])(
   async (mirrored) => {
     expect(
       await run(`basis = ((${mirrored ? -1 : 1},0,0),*identity[1:])
-tex = Tex(2,2,bytes((*C['blue'],255,*C['white'],255,*C['groove'],180,*C['gloss'],255)))
+tex = Tex(2,2,bytes((*C['blue'],255,*C['white'],180,*C['groove'],255,*C['gloss'],255)))
 built = boat.build([cube('deck', tex=tex, basis=basis),cube('headlights',C['white'])])
 def sample(p, data, side):
     faces = bones(p)['windshield'][0]['uv']
@@ -38,7 +38,7 @@ def sample(p, data, side):
 for side in ('north','south'):
     f = sample(built.fixed,built.fixed.pixels,side)
     p = sample(built.paint,built.paint.pixels,side)
-    expected = [(*C['groove'],180),(*C['gloss'],255),(*C['blue'],255),(*C['white'],255)]
+    expected = [(*C['groove'],255),(*C['gloss'],255),(*C['blue'],255),(*C['white'],180)]
     if (side == 'north') != ${mirrored ? "True" : "False"}:
         expected = [expected[i] for i in (1,0,3,2)]
     for i,col in enumerate(expected):
@@ -94,25 +94,32 @@ boat.build([lamp, cube('console', C['gloss'], basis=basis)])`),
   ).rejects.toThrow(/compound rotation outside a declared assembly/);
 });
 
-it("recolours only paint RGB across every texel of every variant and preserves alpha", async () => {
+it("preserves the shipped black atlas pixel for pixel", async () => {
   expect(
-    await run(`source = [(*C['blue'],255), (*C['blueLight'],128), (*C['groove'],0), (*C['white'],0)]
+    await run(`from hashlib import sha256
+from pathlib import Path
+from render_preview import read_png_bytes
+_, _, pixels = read_png_bytes(Path('packs/yasu_ride_rp/textures/entity/yasu_ride/sportsboat.png'))
+print(json.dumps(sha256(pixels).hexdigest()))`),
+  ).toBe("87ac1d11ff1842ce953fa19abd7ff335216124e0d9f5a2e245786521f39d90fd");
+});
+
+it("recolours only paint RGB and preserves both finishes' cutouts", async () => {
+  expect(
+    await run(`source = [(*rgb,255) for rgb in PROTOTYPE_PAINT] + [(*C['white'],0)]
 tile = Tex(2,2,b''.join(bytes(px) for px in source))
-built = boat.build([cube('deck',tex=tile), cube('hull', C['groove'])])
-def pixels(data):
-    return list(struct.iter_unpack('4B',data))
-original = pixels(built.paint.pixels)
+built = boat.build([cube('deck',tex=tile)])
+original = list(struct.iter_unpack('4B',built.paint.pixels))
 assert set(source) <= set(original)
-variants = {}
-for (name,base), variant in zip(HULL_PAINTS.items(),built.paint_variants,strict=True):
-    assert variant.name == ('sportsboat' if name == 'khaki' else 'sportsboat_'+name)
-    shades = dict(zip(PROTOTYPE_PAINT,paint_shades(base),strict=True))
-    variants[name] = pixels(variant.color)
-    assert variants[name] == [(*shades.get(px[:3],px[:3]),px[3]) for px in original], name
-for px, red, green in zip(original, variants['red'], variants['green'], strict=True):
-    assert (red != green) == (px[:3] in PROTOTYPE_PAINT)
-print(len(variants))`),
-  ).toBe(16);
+for variant, colors in [(built.atlases.baked, paint_shades(BAKED_HULL)), (built.atlases.tinted, TINT_SHADES)]:
+    shades = dict(zip(PROTOTYPE_PAINT,colors,strict=True))
+    assert list(struct.iter_unpack('4B',variant.color)) == [(*shades.get(px[:3],px[:3]),px[3]) for px in original]
+print(json.dumps(TINT_SHADES))`),
+  ).toEqual([
+    [207, 207, 207],
+    [234, 234, 234],
+    [114, 114, 114],
+  ]);
 });
 
 it("writes the paint, fixed and lit textures with their material maps", async () => {
@@ -124,9 +131,15 @@ built = boat.build([cube('hull',C['blue']), cube('helm',HELM_C['gloss']),
                    cube('deck',C['gloss']), cube('headlights',C['white'])])
 with TemporaryDirectory() as temp:
     directory = Path(temp)
+    from dye_palette import DYES
+    for dye in DYES:
+        for suffix in ('.png', '.texture_set.json'):
+            (directory / ('sportsboat_'+dye.name+suffix)).touch()
     textures = boat.write_textures(boat.texture_io.Outputs(False), directory, built)
-    stems = {'sportsboat' if name in ('khaki','black') else 'sportsboat_'+name for name in HULL_PAINTS}
-    assert textures.color_of['sportsboat_black'] == 'sportsboat'
+    stems = {'sportsboat','sportsboat_paint'}
+    assert set(textures.color_of.values()) == stems
+    assert {p.name for p in directory.glob('*.texture_set.json')} == {
+        stem+'.texture_set.json' for stem in stems | {'sportsboat_fixed','sportsboat_lit'}}
     assert {p.stem for p in directory.glob('*.png')} == stems | {
         'sportsboat_fixed','sportsboat_fixed_mer','sportsboat_lit','sportsboat_lit_mer'}
     for stem in stems | {'sportsboat_fixed','sportsboat_lit'}:
@@ -143,7 +156,7 @@ with TemporaryDirectory() as temp:
         assert coat == ((0,0,24,255) if px[:3] in gloss else boat.mer.MER_OFF.rgba())
     assert gloss | {C['white']} <= seen
 print(len(stems))`),
-  ).toBe(15);
+  ).toBe(2);
 });
 
 it("keeps full paint density when the minimum-area layout is too tall", async () => {

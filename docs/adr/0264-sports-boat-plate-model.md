@@ -14,11 +14,11 @@ The redesign joins a 7.56-block hull, a stepped deck and stern platform, a wrapa
 
 Build the assemblies in `tools/sportsboat_model.py` and export them through `tools/sportsboat_export.py`. Use `tools/plate_export.py` for frame conversion, texture tiling and plate face UVs. Split each plate's paintable and fixed texels before packing the atlases. Retain the alpha mask around each polygon so dye changes preserve the outline and fixed detailing. Keep the bow at model -z. A central passage connects the cockpit and bow lounge. The swim platform extends aft of the walkable floor. The tower carries the canopy and speakers. Omit the rear-view mirror.
 
-| Geometry           | Atlas                             | Contents                                                                                                                                                                                      |
-| ------------------ | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sportsboat`       | `sportsboat_fixed.png`, 944 x 518 | Fixed surfaces, painted helm gauges, two unlit headlamps and windshield glass. Only the glass uses alpha blending.                                                                            |
-| `sportsboat_paint` | 512 x 256 for each paint          | Alpha-tested painted surfaces. Default and black bind `sportsboat.png`; the other 14 colour files use the `sportsboat_<paint>.png` pattern. Each texture set declares uniform MER [0, 0, 16]. |
-| `sportsboat_lit`   | `sportsboat_lit.png`, 4 x 4       | Two headlamps fitted to the bow flanks. The headlight property hides the unlit lamps in the fixed pass and enables the emissive pass.                                                         |
+| Geometry           | Atlas                             | Contents                                                                                                                                                   |
+| ------------------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sportsboat`       | `sportsboat_fixed.png`, 944 x 518 | Fixed surfaces, painted helm gauges, two unlit headlamps and windshield glass. Only the glass uses alpha blending.                                         |
+| `sportsboat_paint` | Two 512 x 256 atlases             | Default and black use baked `sportsboat.png`. The other 14 variants tint `sportsboat_paint.png` (0266). Both use alpha testing and uniform MER [0, 0, 16]. |
+| `sportsboat_lit`   | `sportsboat_lit.png`, 4 x 4       | Two headlamps fitted to the bow flanks. The headlight property hides the unlit lamps in the fixed pass and enables the emissive pass.                      |
 
 Draw the conditional equipment monitor first, followed by fixed, paint and conditional lit controllers. Show the two painted helm gauges in the fixed pass when the equipment monitor is inactive. Use the 4.8 x 2.7 px `DISPLAY` anchor to place the overlay in front of the painted face and bezel, with orientation checked from seat 0 plus 1.62 blocks. The three model passes contain 1,294, 193 and 2 cubes respectively, below the combined ceiling of 1,600. The monitor geometry has two additional cubes, one per switch state.
 
@@ -26,7 +26,7 @@ Use a 2.4 x 1.2 block collision box and four 2.4 x 1.4 hit boxes at z -2.55, -0.
 
 ## Consequences
 
-The preview renderer combines the same fixed, paint and lit geometries as the pack. Separate passes keep the boat's decoded textures, including the monitor, to 11,794,816 bytes. A mixed plate can contribute a cube to both fixed and paint passes, so render budgets count the exported cubes after splitting and culling.
+The preview renderer combines the same fixed, paint and lit geometries as the pack. Separate passes keep the boat's decoded textures, including the monitor, to 4,979,072 bytes. The three passes use 4,960,640 bytes of their 5 MiB budget. A mixed plate can contribute a cube to both fixed and paint passes, so render budgets count the exported cubes after splitting and culling.
 
 Pack tests check geometry, seats, materials and controllers. Part 15 (#2631) measured draft, deck footing and surfacing on the dev BDS.
 

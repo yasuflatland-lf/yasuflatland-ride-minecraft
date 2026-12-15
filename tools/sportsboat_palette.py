@@ -81,24 +81,6 @@ def deck_mat(p):
     return U["floorLine"] if inside < 0.07 else U["floor"]
 
 
-# Hull colors follow paint variant order (ADR 0031). Variant 0 (khaki on the SUV)
-# is black here so newly placed boats start black (ADR 0051). The explicit black
-# variant shares the default's color texture and uniform clear coat.
-HULL_PAINTS = {
-    "khaki": (20, 20, 22),
-    "green": (62, 96, 56),
-    "red": (128, 22, 26),
-    "white": (222, 222, 216),
-    "light_gray": (156, 156, 152),
-    "gray": (92, 94, 98),
-    "black": (20, 20, 22),
-    "orange": (190, 92, 28),
-    "yellow": (214, 178, 44),
-    "lime": (112, 160, 42),
-    "cyan": (30, 118, 124),
-    "light_blue": (92, 150, 204),
-    "blue": (34, 70, 170),
-    "purple": (94, 46, 128),
-    "magenta": (160, 52, 140),
-    "pink": (214, 132, 162),
-}
+# Bake both black slots to preserve the highlight that black dye would darken (ADR 0076).
+BAKED_HULL = (20, 20, 22)
+TINT_SHADES = ((207, 207, 207), (234, 234, 234), (114, 114, 114))
