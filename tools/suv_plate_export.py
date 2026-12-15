@@ -19,6 +19,8 @@ plate_export = load_tool("plate_export")
 atlas_passes = load_tool("atlas_passes")
 region_atlas = load_tool("region_atlas")
 texture_variants = load_tool("texture_variants")
+tinted_paint = load_tool("tinted_paint")
+dye_palette = load_tool("dye_palette")
 texture_io = load_tool("texture_io")
 mer = load_tool("mer")
 
@@ -35,6 +37,7 @@ FRAME = (-1, 1, 1)
 # A plate is open on four sides, so only the lamp bone is kept out of culling; glass is never culled.
 UNCULLED_BONES = ("headlights",)
 PAINT_RGB = frozenset(palette.PAINT_SHADES)
+GLOSS_ROUGHNESS = 16
 GLASS_MER = mer.Mer(0, 0, 32)
 CHROME_MER = mer.Mer(255, 0, 40)
 MIRROR_MER = mer.Mer(0, 0, 24)
@@ -72,14 +75,17 @@ class SuvPlateBuild(NamedTuple):
     paint: atlas_passes.AtlasPass
     lit: atlas_passes.AtlasPass
     glass: atlas_passes.AtlasPass
-    paint_pixels: bytes
-    khaki_pixels: bytes
+    atlases: tinted_paint.PaintAtlases
     fixed_mer: bytes
     culls: tuple
 
+    @property
+    def paint_pixels(self):
+        return self.atlases.tinted.color
 
-def _scale(shade, tint):
-    return tuple(round(c * t / 255) for c, t in zip(shade, tint))
+    @property
+    def khaki_pixels(self):
+        return self.atlases.baked.color
 
 
 def _fixed_mer(pixels):
@@ -87,6 +93,14 @@ def _fixed_mer(pixels):
     colors = ((rgb, finishes.get(name, mer.MER_OFF)) for name, rgb in vars(palette).items()
               if name.isupper() and isinstance(rgb, tuple) and len(rgb) == 3 and name != "KHAKI")
     return passes.fixed_mer(pixels, colors)
+
+
+def _paint_atlases(paint, stem, roughness):
+    coat = texture_variants.UniformMer(mer.Mer(0, 0, roughness))
+    khaki = {rgb: dye_palette.multiply(rgb, palette.KHAKI) for rgb in palette.PAINT_SHADES}
+    shaded = {rgb: rgb for rgb in palette.PAINT_SHADES}
+    return tinted_paint.paint_atlases(
+        paint, tinted_paint.Finish(f"{stem}_khaki", khaki), tinted_paint.Finish(f"{stem}_paint", shaded), coat)
 
 
 def build(cubes: list, tags: list, identifier: str, *, complete=False) -> SuvPlateBuild:
@@ -124,21 +138,19 @@ def build(cubes: list, tags: list, identifier: str, *, complete=False) -> SuvPla
     lit = export(Pass.LIT, "_lit")
     glass = export(Pass.GLASS, "_glass")
     # Cut-out materials are alpha tested, so a partial alpha texel would flicker or vanish on devices.
-    for name, data in (("fixed", fixed.pixels), ("paint", paint.pixels), ("lit", lit.pixels)):
+    for name, data in (("fixed", fixed.pixels), ("lit", lit.pixels)):
         if any(0 < a < 255 for a in data[3::4]):
             raise ValueError(f"The {name} pass has a partial-alpha texel")
-    shades = {rgb: _scale(rgb, palette.KHAKI) for rgb in palette.PAINT_SHADES}
-    khaki = passes.recolor(kit.Tex(*paint.layout.size, paint.pixels), lambda rgb: shades.get(rgb, rgb))
-    return SuvPlateBuild(fixed, paint, lit, glass, paint.pixels, khaki.rgba, _fixed_mer(fixed.pixels), tuple(culls))
+    stem = identifier.rsplit(".", 1)[-1]
+    atlases = _paint_atlases(paint, stem, GLOSS_ROUGHNESS)
+    return SuvPlateBuild(fixed, paint, lit, glass, atlases, _fixed_mer(fixed.pixels), tuple(culls))
 
 
-def write_textures(outputs, directory, stem, built, paint_roughness):
-    coat = texture_variants.UniformMer(mer.Mer(0, 0, paint_roughness))
-    width, height = built.paint.layout.size
-    texture_variants.write_variants(
-        outputs, directory, f"{stem}_paint", width, height,
-        [texture_variants.Variant(f"{stem}_paint", built.paint_pixels, coat),
-         texture_variants.Variant(f"{stem}_khaki", built.khaki_pixels, coat)])
+def write_textures(outputs, directory, stem, built, paint_roughness=GLOSS_ROUGHNESS, *, retired=()):
+    atlases = built.atlases
+    if atlases.tinted.name != f"{stem}_paint" or paint_roughness != GLOSS_ROUGHNESS:
+        atlases = _paint_atlases(built.paint, stem, paint_roughness)
+    tinted_paint.write(outputs, directory, f"{stem}_paint", atlases, retired=retired)
     fixed = texture_variants.Variant(stem, built.fixed.pixels, built.fixed_mer)
     texture_variants.write_variants(outputs, directory, fixed.name, *built.fixed.layout.size, [fixed])
     glass = texture_variants.Variant(f"{stem}_glass", built.glass.pixels, texture_variants.UniformMer(GLASS_MER))
