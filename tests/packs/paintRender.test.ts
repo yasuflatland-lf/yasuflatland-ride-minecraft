@@ -20,6 +20,17 @@ it("resolves the SUV's baked khaki and tinted red materials and dye indices", as
   expect(render.colorIndexOf("red")).toBe(dyeIndex.red);
 });
 
+it("resolves both black sports boat slots and the shared tinted finish", () => {
+  const render = paintRenderOf("sportsboat");
+  assert(render.kind === "tintedVariants");
+  expect(render.colorIndexOf("khaki")).toBe(0);
+  expect(render.colorIndexOf("black")).toBe(15);
+  expect(render.textureOf("black")).toBe(render.textureOf("khaki"));
+  expect(render.textureOf("red")).toBe(
+    "textures/entity/yasu_ride/sportsboat_paint",
+  );
+});
+
 it("resolves tent paint textures", () => {
   const render = paintRenderOf("tent");
   assert(render.kind === "perPaint");

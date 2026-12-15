@@ -13,7 +13,7 @@ A glossy near-black hull should reflect its surroundings. A metallic finish take
 
 ## Decision
 
-Use a dielectric clear coat on every dyeable hull region. The 16 paint choices share 15 distinct color atlases. All paints in the separate paint pass ([0264](0264-sports-boat-plate-model.md)) use uniform MER `(0, 0, 16)` for zero metalness, zero emission and low roughness. The texture sets store this constant directly (0252). The old hull swatch and shared paint MER image are gone. The fixed pass has its own gloss mask, and the lit pass controls the lamps independently.
+Use a dielectric clear coat on every dyeable hull region. The 16 paint choices share two color atlases, one baked black and one shaded for dye tinting. All paints in the separate paint pass ([0264](0264-sports-boat-plate-model.md)) use uniform MER `(0, 0, 16)` for zero metalness, zero emission and low roughness. The texture sets store this constant directly (0252). The old hull swatch and shared paint MER image are gone. The fixed pass has its own gloss mask, and the lit pass controls the lamps independently.
 
 ## Consequences
 

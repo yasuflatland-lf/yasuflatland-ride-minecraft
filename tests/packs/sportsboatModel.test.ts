@@ -154,14 +154,22 @@ describe("sports boat model", () => {
   it("maps every paint variant and ships black for the default hull", () => {
     const slots: string[] =
       controllers[`${controller}.paint`].arrays.textures["Array.paints"];
+    const materials: string[] =
+      controllers[`${controller}.paint`].arrays.materials[
+        "Array.paint_materials"
+      ];
     expect(slots).toHaveLength(16);
+    expect(materials).toHaveLength(16);
     for (const paint of PAINTS) {
-      const alias = paint === "khaki" ? "default" : paint;
+      const baked = paint === "khaki" || paint === "black";
+      const alias = baked ? "default" : "paint";
       expect(slots[PAINT_VARIANT[paint]]).toBe(`Texture.${alias}`);
-      const stem =
-        paint === "khaki" || paint === "black"
-          ? "sportsboat"
-          : `sportsboat_${paint}`;
+      expect(materials[PAINT_VARIANT[paint]]).toBe(`Material.${alias}`);
+    }
+    for (const [alias, stem] of Object.entries({
+      default: "sportsboat",
+      paint: "sportsboat_paint",
+    })) {
       expect(client.textures[alias]).toBe(`textures/entity/yasu_ride/${stem}`);
       expect(existsSync(`${directory}/${stem}.png`)).toBe(true);
       expect(
@@ -173,21 +181,21 @@ describe("sports boat model", () => {
     }
     const paint = boatFaceTexels("paint");
     const black = readRgbaPng(`${RP}/${client.textures.default}.png`);
-    const red = readRgbaPng(`${RP}/${client.textures.red}.png`);
-    for (const image of [black, red])
+    const tinted = readRgbaPng(`${RP}/${client.textures.paint}.png`);
+    for (const image of [black, tinted])
       expect([image.width, image.height]).toEqual([paint.width, paint.height]);
     const shades = new Set<string>();
     for (const i of paint.texels) {
       const offset = i * 4;
-      if (black.pixels[offset + 3] === 0 && red.pixels[offset + 3] === 0)
+      if (black.pixels[offset + 3] === 0 && tinted.pixels[offset + 3] === 0)
         continue;
       shades.add(
-        `${black.pixels.readUInt32BE(offset).toString(16)}/${red.pixels.readUInt32BE(offset).toString(16)}`,
+        `${black.pixels.readUInt32BE(offset).toString(16)}/${tinted.pixels.readUInt32BE(offset).toString(16)}`,
       );
     }
-    // Base, highlight and groove for the black and red hull paints.
+    // Base, highlight and groove for the black and tinted hull paints.
     expect(shades).toEqual(
-      new Set(["141416ff/80161aff", "303032ff/8f3235ff", "b0b0cff/460c0eff"]),
+      new Set(["141416ff/cfcfcfff", "303032ff/eaeaeaff", "b0b0cff/727272ff"]),
     );
   });
 
@@ -211,6 +219,7 @@ describe("sports boat model", () => {
   it("uses alpha blending only for windshield glass", () => {
     expect(client.materials).toEqual({
       default: "entity_alphatest",
+      paint: "entity_alphatest_change_color",
       glass: "entity_alphablend",
       lamp: "entity",
       lamp_lit: "entity_emissive",
@@ -221,7 +230,7 @@ describe("sports boat model", () => {
       { windshield: "Material.glass" },
     ]);
     expect(controllers[`${controller}.paint`].materials).toEqual([
-      { "*": "Material.default" },
+      { "*": "Array.paint_materials[query.variant]" },
     ]);
     for (const pass of passes.filter((pass) => pass.alias !== "lit")) {
       const { pixels } = readRgbaPng(`${directory}/${pass.texture}.png`);

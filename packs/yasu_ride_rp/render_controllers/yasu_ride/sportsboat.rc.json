@@ -19,26 +19,46 @@
         "textures": {
           "Array.paints": [
             "Texture.default",
-            "Texture.green",
-            "Texture.red",
-            "Texture.white",
-            "Texture.light_gray",
-            "Texture.gray",
-            "Texture.black",
-            "Texture.orange",
-            "Texture.yellow",
-            "Texture.lime",
-            "Texture.cyan",
-            "Texture.light_blue",
-            "Texture.blue",
-            "Texture.purple",
-            "Texture.magenta",
-            "Texture.pink"
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.default",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint",
+            "Texture.paint"
+          ]
+        },
+        "materials": {
+          "Array.paint_materials": [
+            "Material.default",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.default",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint",
+            "Material.paint"
           ]
         }
       },
       "geometry": "Geometry.paint",
-      "materials": [{ "*": "Material.default" }],
+      "materials": [{ "*": "Array.paint_materials[query.variant]" }],
       "textures": ["Array.paints[query.variant]"]
     },
     "controller.render.yasu_ride.sportsboat.lit": {

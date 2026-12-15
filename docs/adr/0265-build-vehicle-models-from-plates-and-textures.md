@@ -25,7 +25,7 @@ The four driven vehicles grew under separate decisions, and each paid for detail
 
 Decoded bytes count every PNG whose name starts with the vehicle name, at four bytes per texel (0252).
 
-The sports boat redesign (0264) built the hull, deck and helm from alpha-cut plates, split paintable and fixed texels into separate passes, and fits in 1,489 cubes and 11.2 MiB. The owner accepted it on an iPad. Removing the scooter's modeled tyre tread, hidden tyre sides and fender bead cut 950 cubes (b304f3489).
+The sports boat redesign (0264) built the hull, deck and helm from alpha-cut plates, split paintable and fixed texels into separate passes, and originally fit in 1,489 cubes and 11.2 MiB. The owner accepted it on an iPad. Removing the scooter's modeled tyre tread, hidden tyre sides and fender bead cut 950 cubes (b304f3489).
 
 The unmerged SUV density spike (`spike/suv-density-experiment`, closed draft #2691) tried the remaining levers on the SUV. It painted the tyre tread on the carcass crown instead of building tread blocks. It made the alpha-tested atlases binary, because faint partial-alpha decals drew as blotches under `entity_alphatest`. It sampled the door paint at 3 texels per model pixel. It lowered the paint roughness to 16. On 2026-12-12 the owner saw a gloss highlight on the iPad at roughness 16 on both the boat and the spike SUV, while roughness 90 looked flat. The spike build also showed dark diagonal dithered smears on the body whose cause was not isolated. The preview renderer has no PBR, so it cannot show gloss.
 
@@ -46,7 +46,7 @@ Textures:
 
 5. Draw small detail (tread, seams, bolts, grilles, gauges) in the texture instead of building it as cubes.
 6. Set texel density per region, highest where the player looks from close range (doors, fenders, grille, dashboard, seats) and lower on surfaces that are rarely seen. Raising density across the whole atlas grows every paint copy at once.
-7. Split paintable and fixed texels into separate passes so all paints share the fixed atlas (0252). The sports boat uses separate atlases for its distinct paint colours (0264), and the scooter tints one paint atlas (0266). Share identical and mirrored regions, including left-right pairs, once in the atlas.
+7. Split paintable and fixed texels into separate passes so all paints share the fixed atlas (0252). Tint a shared shaded atlas with the engine dye colour (0266). Bake a separate atlas when the default needs a custom colour, as on the SUV and sports boat (0264). Share identical and mirrored regions, including left-right pairs, once in the atlas.
 8. Keep alpha-tested atlases binary: every texel is alpha 0 or 255. Use blending only for glass.
 
 Materials:

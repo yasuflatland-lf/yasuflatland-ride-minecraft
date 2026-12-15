@@ -8,13 +8,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import plate_kit as kit
 import plate_passes as passes
 from plate_passes import Bone, Pass, Piece
-from sportsboat_palette import C, HELM_C, U, HULL_PAINTS, PROTOTYPE_PAINT, paint_shades
+from sportsboat_palette import BAKED_HULL, C, HELM_C, PROTOTYPE_PAINT, TINT_SHADES, U, paint_shades
 from tool_loader import load_tool
 
 plate_export = load_tool("plate_export")
 atlas_passes = load_tool("atlas_passes")
 region_atlas = load_tool("region_atlas")
 texture_variants = load_tool("texture_variants")
+tinted_paint = load_tool("tinted_paint")
 texture_io = load_tool("texture_io")
 mer = load_tool("mer")
 
@@ -48,7 +49,7 @@ class BoatBuild(NamedTuple):
     fixed: atlas_passes.AtlasPass
     paint: atlas_passes.AtlasPass
     lit: atlas_passes.AtlasPass
-    paint_variants: list
+    atlases: tinted_paint.PaintAtlases
     fixed_mer: bytes
     assemblies: dict
     culls: tuple
@@ -90,27 +91,25 @@ def build(cubes: list) -> BoatBuild:
                               fixed_regions={p.region for p in layers[Pass.FIXED]})
     lit = passes.build_pass(layers[Pass.LIT], ATLAS_RULES, IDENTIFIER + "_lit", BONES, BOUNDS, FRAME,
                             material=Pass.LIT)
-    # Fixed and lit each decode colour and MER images. Counting every paint entry, including
-    # those that share a file, gives an upper bound.
-    if 2*len(fixed.pixels) + len(HULL_PAINTS)*len(paint.pixels) + 2*len(lit.pixels) > 16*1024**2:
-        raise ValueError("Decoded sports boat entity textures exceed 16 MiB")
-    variants = []
-    coat = texture_variants.UniformMer(mer.Mer(0, 0, 16))
-    for name, base in HULL_PAINTS.items():
-        shades = dict(zip(PROTOTYPE_PAINT, paint_shades(base)))
-        data = passes.recolor(kit.Tex(*paint.layout.size, paint.pixels), lambda rgb: shades.get(rgb, rgb)).rgba
-        stem = "sportsboat" if name == "khaki" else f"sportsboat_{name}"
-        variants.append(texture_variants.Variant(stem, data, coat))
+    # Fixed and lit each have a colour and MER map. Both paint colours use uniform MER.
+    if 2 * (len(fixed.pixels) + len(paint.pixels) + len(lit.pixels)) > 5 * 1024**2:
+        raise ValueError("Decoded sports boat entity textures exceed 5 MiB")
+    atlases = tinted_paint.paint_atlases(
+        paint,
+        tinted_paint.Finish("sportsboat", dict(zip(PROTOTYPE_PAINT, paint_shades(BAKED_HULL), strict=True))),
+        tinted_paint.Finish("sportsboat_paint", dict(zip(PROTOTYPE_PAINT, TINT_SHADES, strict=True))),
+        texture_variants.UniformMer(mer.Mer(0, 0, 16)),
+    )
     finishes = [(rgb[:3], mer.Mer(0, 0, 24) if name == "gloss" else mer.MER_OFF)
                 for palette in (C, HELM_C, U) for name, rgb in palette.items() if rgb not in PROTOTYPE_PAINT]
-    return BoatBuild(fixed, paint, lit, variants, passes.fixed_mer(fixed.pixels, finishes), assemblies, tuple(culls))
+    return BoatBuild(fixed, paint, lit, atlases, passes.fixed_mer(fixed.pixels, finishes), assemblies, tuple(culls))
 
 
 def write_textures(outputs, directory, built):
     fixed = texture_variants.Variant("sportsboat_fixed", built.fixed.pixels, built.fixed_mer)
     texture_variants.write_variants(outputs, directory, fixed.name, *built.fixed.layout.size, [fixed])
-    variants = texture_variants.write_variants(outputs, directory, "sportsboat", *built.paint.layout.size,
-                                               built.paint_variants, retired=("sportsboat_mirror", "sportsboat_mirror_mer"))
+    retired = tinted_paint.retired_dye_stems("sportsboat") + ("sportsboat_mirror", "sportsboat_mirror_mer")
+    variants = tinted_paint.write(outputs, directory, "sportsboat", built.atlases, retired=retired)
     outputs.remove(directory / "sportsboat_mirror.texture_set.json")
     passes.write_lit(outputs, directory, "sportsboat", built.lit)
     return variants
