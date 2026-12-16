@@ -10,10 +10,7 @@ import {
 } from "../../identifiers";
 
 export type RoofTentMenuResult =
-  | "answered"
-  | "dismissed"
-  | "busy"
-  | "unavailable";
+  "answered" | "dismissed" | "busy" | "unavailable";
 
 export function createRoofTentMenu(
   menu: RoofTentMenu,

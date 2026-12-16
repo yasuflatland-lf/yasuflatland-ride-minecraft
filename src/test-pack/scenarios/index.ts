@@ -227,6 +227,7 @@ import {
   suvRadarVillage,
 } from "./radar";
 import { resortGearOverlap } from "./resortGearOverlap";
+import { riderResistanceLevel } from "./riderResistance";
 import {
   bulldozerPaveCourse,
   bulldozerPaveFlight,
@@ -275,6 +276,7 @@ import {
   flightLand,
   flightTouchdown,
   headlightsFollowAndClear,
+  mobRepel,
   paintEvents,
   passableNoHop,
   ramCow,
@@ -284,6 +286,7 @@ import {
   submarineShallow,
   submarineShore,
   submarineUnmanned,
+  suvRainShelter,
   suvSoulSand,
   turnAndHandbrake,
   vehicleLimit,
@@ -398,12 +401,15 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   accel_and_step1: accelAndStep1,
   passable_no_hop: passableNoHop,
   turn_and_handbrake: turnAndHandbrake,
+  mob_repel: mobRepel,
   ram_cow: ramCow,
+  rider_resistance_level: riderResistanceLevel,
   wall_diagonal: wallDiagonal,
   step2_front: (a) => step2(a, 8, -90, 100),
   step2_diagonal: (a) => step2(a, 30, -60, 100),
   seats_after_driver_leaves: seatsAfterDriverLeaves,
   paint_events: paintEvents,
+  suv_rain_shelter: suvRainShelter,
   headlights_follow_and_clear: headlightsFollowAndClear,
   flight_course: flightCourse,
   flight_bank: flightBank,

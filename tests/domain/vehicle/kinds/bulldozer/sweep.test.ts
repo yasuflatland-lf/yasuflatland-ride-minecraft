@@ -96,7 +96,7 @@ it("cuts under server test input with no driver", () => {
       solidAt: () => false,
       waterAt: () => false,
       blockTypes: () => [],
-      targets: () => [],
+      nearby: () => [],
     });
     if (v.speed <= 0.02) expect(out.cut).toEqual([]);
     if (tick >= 9) expect(out.cut.length).toBeGreaterThan(0);
