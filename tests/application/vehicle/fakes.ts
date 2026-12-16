@@ -27,6 +27,10 @@ import {
 } from "../../../src/domain/shared/ids";
 import type { Paint } from "../../../src/domain/shared/paint";
 import type { Vec3 } from "../../../src/domain/shared/vec";
+import type {
+  ContactHit,
+  NearbyEntity,
+} from "../../../src/domain/vehicle/contact";
 import type { CutColumn } from "../../../src/domain/vehicle/cut";
 import type {
   ClearCell,
@@ -53,7 +57,6 @@ import type { LitCell } from "../../../src/domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../src/domain/vehicle/pave";
 import type { PlacementGift } from "../../../src/domain/vehicle/placement/gift";
 import type { ChaseCamera } from "../../../src/domain/vehicle/profile";
-import type { RamHit, RamTarget } from "../../../src/domain/vehicle/ram";
 import type { StandInPose } from "../../../src/domain/vehicle/standIn";
 import type { Vehicle } from "../../../src/domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../src/domain/vehicle/vehicleRepository";
@@ -114,7 +117,7 @@ export class FakeWorld
   }
   snapshots: VehicleSnapshot[] = [];
   loaded: FleetEntry[] = [];
-  targets: RamTarget[] = [];
+  targets: NearbyEntity[] = [];
   readonly paints = new Map<string, Paint>();
   readonly kinds = new Map<string, VehicleKind>();
   readonly owners = new Map<string, string>();
@@ -244,7 +247,7 @@ export class FakeWorld
         })
       : false;
   }
-  targetsNear() {
+  nearbyEntities() {
     return this.targets;
   }
   holdAt(id: string, pose: HoldPose | undefined) {
@@ -322,7 +325,7 @@ export class FakeWorld
     if (id === this.failFireProtectionOn) throw new Error("fire");
     this.calls.push(`fire:${id}`);
   }
-  damage(hit: RamHit, attackerId: string | undefined) {
+  damage(hit: ContactHit, attackerId: string | undefined) {
     this.calls.push(`damage:${hit.id}:${attackerId ?? "-"}`);
   }
   shineHeadlights(id: string, cells: readonly LitCell[]) {
@@ -485,7 +488,7 @@ export function stillTick(vehicle: Vehicle, time: number, deckDriver?: string) {
     onGround: true,
     solidAt: () => false,
     waterAt: () => false,
-    targets: () => [],
+    nearby: () => [],
     blockTypes: (cells) => cells.map(() => "minecraft:air"),
   });
 }

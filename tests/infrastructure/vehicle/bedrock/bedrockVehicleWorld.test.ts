@@ -440,7 +440,7 @@ describe("BedrockVehicleWorld ram targets (ADR 0006)", () => {
       near("deckRider", 1, { entityRidingOn: { typeId: DECK_SEAT_TYPE } }),
       near("walker", 2, undefined),
     ]);
-    expect(world.targetsNear(asVehicleId("car"))).toEqual([
+    expect(world.nearbyEntities(asVehicleId("car"))).toEqual([
       {
         id: "boatRider",
         offset: { x: 1.25, y: 0.25, z: 0.25 },
@@ -456,7 +456,7 @@ describe("BedrockVehicleWorld ram targets (ADR 0006)", () => {
     expect(dimension.getEntities).toHaveBeenCalledWith(
       expect.objectContaining({ location: car.location }),
     );
-    expect(world.targetsNear(asVehicleId("missing"))).toEqual([]);
+    expect(world.nearbyEntities(asVehicleId("missing"))).toEqual([]);
   });
 });
 
@@ -1057,7 +1057,7 @@ describe("BedrockVehicleWorld with a missing vehicle", () => {
     expect(world.solidAt(asVehicleId("missing"), { x: 0, y: 0, z: -1 })).toBe(
       false,
     );
-    expect(world.targetsNear(asVehicleId("missing"))).toEqual([]);
+    expect(world.nearbyEntities(asVehicleId("missing"))).toEqual([]);
     expect(dimension.getBlock).not.toHaveBeenCalled();
     expect(dimension.getEntities).not.toHaveBeenCalled();
   });
@@ -1128,7 +1128,7 @@ describe("BedrockVehicleWorld solid and ram queries around a loaded vehicle", ()
     };
     const walker = { ...rider, id: "pig", getComponent: vi.fn() };
     entities.push(rider, walker);
-    expect(world.targetsNear(asVehicleId(car.id))).toEqual([
+    expect(world.nearbyEntities(asVehicleId(car.id))).toEqual([
       { id: "zombie", offset: { x: 2, y: 1, z: -2 }, mount: "vehicle" },
       { id: "pig", offset: { x: 2, y: 1, z: -2 }, mount: undefined },
     ]);

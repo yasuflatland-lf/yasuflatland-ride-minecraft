@@ -1368,7 +1368,7 @@ it("stands each leaving rider at their exit after the final commands", () => {
     solidAt: () => false,
     ownsLaidBlock: () => false,
     blockTypes: () => [],
-    targets: () => [],
+    nearby: () => [],
   });
   const exits: readonly SeatExit[] = [
     { playerId: asPlayerId("a"), at: { x: 1, y: 64, z: 2 } },

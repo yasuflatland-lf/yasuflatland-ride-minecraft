@@ -10,13 +10,14 @@
 
 ## Decision
 
-- `TickContext` no longer has `targets()`. `VehicleTickInput` declares `targets(): readonly RamTarget[]`, still lazy and still called only when the speed is fast enough to ram (`ramsAt`, ADR 0006)
-- `Vehicle.tick` removes `riders`, `testInput`, and `targets` from its input before it calls `Drive.step`, and passes `targets` to the ram step itself
-- A kind that needs nearby entities for its own movement asks for a new, kind-specific sensor in a new ADR instead of reading the ram query
-- This replaces the part of 0055's Drive contract that lists `targets()` in `TickContext`; the rest of 0055 stands
+- `TickContext` no longer has `targets()`. The core owns the query as `VehicleTickInput.nearby(): readonly NearbyEntity[]`.
+- `Vehicle.tick` removes `riders`, `testInput`, `testHeld`, `deckSeatRiders` and `nearby` before calling `Drive.step`.
+- `Vehicle.tick` queries nearby entities on first use and shares the result for the rest of that tick. Only `RamSensor` requests it, and only when `ramsAt` allows a hit (0006).
+- A kind that needs nearby entities for its own movement asks for a new, kind-specific sensor in a new ADR instead of reading the core query.
+- This replaces the part of 0055's Drive contract that lists `targets()` in `TickContext`. The rest of 0055 stands.
 
 ## Consequences
 
-- Drives and their tests no longer see or stub the ram query; only tests that call `Vehicle.tick` provide it
-- `DriveVehicles` keeps building the query from `targetsNear`, so the application and infrastructure layers do not change
-- No behaviour change: the query runs on the same ticks and the same hits follow
+- Drives and their tests no longer see or stub the query. Only tests that call `Vehicle.tick` provide it.
+- The original move to the core kept the application and infrastructure interfaces unchanged. The shared contact API now connects `DriveVehicles` to `world.nearbyEntities` and passes each `ContactHit` to `world.damage`.
+- The query runs on the same ticks and the same hits follow.

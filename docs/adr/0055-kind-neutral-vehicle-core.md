@@ -104,7 +104,7 @@ The domain knows engine names (properties, events, animations), as it already kn
 
 The trace test pins exact behavior, which 0010 avoids for lasting tests, so it was removed (#173) once step 7 completed the refactoring.
 
-Two notes on the result. The SUV's seat layout moved out of the core's `seats.ts` into `SUV_PROFILE` in `kinds/suv/profile.ts`, and `nearestSeat` and `occupiedSeats` take the positions without a default (#185). `kinds/index.ts` also exports `KINDS`, so a test can check that its rows are frozen, and `RAM_QUERY_RADIUS`, the radius the infrastructure searches for ram targets, computed from every kind's profile.
+Two notes on the result. The SUV's seat layout moved out of the core's `seats.ts` into `SUV_PROFILE` in `kinds/suv/profile.ts`, and `nearestSeat` and `occupiedSeats` take the positions without a default (#185). `kinds/index.ts` also exports `KINDS`, so a test can check that its rows are frozen, and `RAM_QUERY_RADIUS` (now `CONTACT_QUERY_RADIUS`), the radius the infrastructure searches for ram targets, computed from every kind's profile.
 
 0055 supersedes 0050's flat layout, SUV-only tuning in `SPEC`, motion limits in `VehicleProfile`, and aggregate-owned motion state, and extends 0046. Step 7 also updated the architecture rules in AGENTS.md. Revisit the command vocabulary if it grows past eight operations, or if the add-on is ported away from Bedrock.
 
