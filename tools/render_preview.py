@@ -17,8 +17,9 @@ Four SUV pictures share one scale, so they line up side by side in the README: f
 ground and flying with the headlights on at dusk in one frame, side, and rear under water as a
 submarine (ADR 0027, ADR 0045). Four sports boat pictures share another scale: afloat in its default
 black and with the headlights on at night from the SUV's angle, from the side, and from its
-rear-right corner (ADR 0056). Four camper pictures share a third scale: front-left,
-headlights at dusk, side, and rear, without water layers (ADR 0067).
+rear-right corner (ADR 0056). The camper's front-left, side and rear
+pictures share a third scale, without water layers; flying with the headlights on at dusk has its
+own frame (ADR 0067).
 Four bulldozer pictures share a fourth scale: front-left, headlights at dusk, side, and rear,
 showing only the first grouser phase and no propeller (ADR 0136). The beacon stays unlit: it faces
 backward on the cab roof, so the cab hides it from the front-left dusk view.
@@ -128,6 +129,12 @@ GLOW_POOL_LAYERS = 10
 GLOW_POOL_ALPHA = 0.14
 GLOW_POOL_SIZE = 1.0
 GLOW_POOL_GROWTH = 0.6
+# The scooter and camper draw round pools sized from their own discs.
+ROUND_POOL_LAYERS = 20
+ROUND_POOL_SEGMENTS = 48
+ROUND_POOL_RADIUS_RATIO = 1.6
+ROUND_POOL_ALPHA = 0.07
+ROUND_POOL_COLOR = GLOW_LIT
 FLIGHT_SHADOW_ALPHA = 0.012  # the shadow of a hovering vehicle is fainter
 
 # Bloom around emissive faces, in output pixels. The lamps glow where they can be seen. The discs
@@ -194,9 +201,12 @@ CAMPER_TEXTURE = "textures/entity/yasu_ride/camper.png"
 # sub-unit strips exceed CI memory without a sampling cap. 16 cells/unit
 # keeps >2 cells per final pixel (max 5.55 px/unit).
 CAMPER_CELLS_PER_UNIT = 16
+CAMPER_ANIMATIONS = "animations/yasu_ride/camper.anim.json"
+# CAMPER_SPEC.takeoffTicks * CAMPER_SPEC.takeoffClimb * 16 model pixels.
+CAMPER_FLIGHT_LIFT = 24.0
 CAMPER_POSES = {
     "camper-front-left.png": {"lamps": False, "dusk": False, "view": (-1.0, 0.65, -1.0), "screen_up": None, "merge_texels": True, "cells_per_unit": CAMPER_CELLS_PER_UNIT, "brightness": MAIN_BRIGHTNESS},
-    "camper-headlights.png": {"lamps": True, "dusk": True, "view": (-1.0, 0.65, -1.0), "screen_up": None, "merge_texels": True, "cells_per_unit": CAMPER_CELLS_PER_UNIT},
+    "camper-flying-headlights.png": {"lamps": True, "dusk": True, "view": (-1.0, 0.65, -1.0), "screen_up": None, "merge_texels": True, "cells_per_unit": CAMPER_CELLS_PER_UNIT},
     "camper-side.png": {"lamps": False, "dusk": False, "view": (1.0, 0.15, 0.0001), "screen_up": None, "merge_texels": True, "cells_per_unit": CAMPER_CELLS_PER_UNIT, "brightness": SIDE_BRIGHTNESS},
     "camper-rear.png": {"lamps": False, "dusk": False, "view": (1.0, 0.6, 1.0), "screen_up": None, "merge_texels": True, "cells_per_unit": CAMPER_CELLS_PER_UNIT, "brightness": MAIN_BRIGHTNESS},
 }
@@ -221,11 +231,6 @@ SCOOTER_CELLS_PER_UNIT = 16
 SCOOTER_ANIMATIONS = "animations/yasu_ride/scooter.anim.json"
 # SCOOTER_SPEC.takeoffTicks * SCOOTER_SPEC.takeoffClimb * 16 model pixels (ADR 0251).
 SCOOTER_FLIGHT_LIFT = 24.0
-SCOOTER_POOL_LAYERS = 20
-SCOOTER_POOL_SEGMENTS = 48
-SCOOTER_POOL_RADIUS_RATIO = 1.6
-SCOOTER_POOL_ALPHA = 0.07
-SCOOTER_POOL_COLOR = GLOW_LIT
 SCOOTER_LIT_GEOMETRY = "models/entity/yasu_ride/scooter_lit.geo.json"
 SCOOTER_LIT_TEXTURE = "textures/entity/yasu_ride/scooter_lit.png"
 SCOOTER_LAYERS = (
@@ -1482,31 +1487,64 @@ def render_boat(rp: Path, icon_path: Path | None, paint: str = "khaki") -> Scene
     return SceneResult({name: images[name] for name in BOAT_POSES}, None)
 
 
-def load_camper_scene(rp: Path) -> tuple[dict, object]:
+def load_camper_scene(rp: Path, *, glow: bool = False) -> tuple[dict, object]:
     geo = json.loads((rp / CAMPER_GEOMETRY).read_text())["minecraft:geometry"][0]
     texture = read_png(rp / CAMPER_TEXTURE)
     controllers = json.loads((rp / "render_controllers/yasu_ride/camper.rc.json").read_text())
     materials = controllers["render_controllers"]["controller.render.yasu_ride.camper"]["materials"]
     geo["materials"] = {bone: material for entry in materials for bone, material in entry.items()}
-    # Camper previews use the ground pose, where the render controller hides hover glows.
-    geo = {**geo, "bones": [b for b in geo["bones"] if not b["name"].startswith("glow_")]}
+    if not glow:
+        # The render controller hides the hover glows on the ground.
+        geo = {**geo, "bones": [b for b in geo["bones"] if not b["name"].startswith("glow_")]}
     return geo, texture
 
 
-def render_camper_poses(geo: dict, texture, poses: Mapping[str, dict]) -> dict[str, RasterJob]:
+def camper_bone_passes(geo: dict) -> tuple[set[str], set[str]]:
+    """Return the names of the cutout bones and of the bones drawn opaque."""
     materials = geo["materials"]
     cutouts = {name for name, material in materials.items() if material == "Material.cutout"}
     opaque = {b["name"] for b in geo["bones"]
               if materials.get(b["name"], materials["*"]) == "Material.default"}
+    return cutouts, opaque
+
+
+def render_camper_poses(geo: dict, texture, poses: Mapping[str, dict]) -> dict[str, RasterJob]:
+    cutouts, opaque = camper_bone_passes(geo)
     return render_poses(geo, texture, poses, texture_mapping=True, cache_faces=True,
                         defer_textures=True, cutout_bones=cutouts, opaque_bones=opaque)
 
 
 def render_camper(rp: Path, icon_path: Path | None) -> SceneResult:
-    return SceneResult(render_camper_poses(*load_camper_scene(rp), CAMPER_POSES), None)
+    geo, texture = load_camper_scene(rp, glow=True)
+    ground_geo = {**geo, "bones": [b for b in geo["bones"] if not b["name"].startswith("glow_")]}
+    flight_name = "camper-flying-headlights.png"
+    images = render_camper_poses(ground_geo, texture, {n: p for n, p in CAMPER_POSES.items() if n != flight_name})
+    flight = build_flight_pose(json.loads((rp / CAMPER_ANIMATIONS).read_text()),
+                               "animation.yasu_ride.camper.wheels_folded", lift=CAMPER_FLIGHT_LIFT)
+    pose = CAMPER_POSES[flight_name]
+    cutouts, opaque = camper_bone_passes(geo)
+    polygons, glass = collect_faces(geo, texture, pose, texture_mapping=True, defer_textures=True,
+                                    hidden_bones=cutouts, opaque_bones=opaque, flight=flight)
+    plates, _ = collect_faces(geo, texture, pose, texture_mapping=True, cutout_alpha=1, flip_south_u=True,
+                              hidden_bones={b["name"] for b in geo["bones"]} - cutouts, flight=flight)
+    polygons.extend(plates)
+    ground_y = min(p[1] for quad, _, _ in images["camper-front-left.png"].polygons for p in quad)
+    images[flight_name] = flight_job(flight_name, pose, polygons, glass, ground_y, flight,
+                                     round_glow_pools(geo, texture, pose, flight, ground_y))
+    return SceneResult({name: images[name] for name in CAMPER_POSES}, None)
 
 
-def scooter_glow_pools(geo, texture, pose, flight, ground_y):
+def flight_job(name, pose, polygons, glass, ground_y, flight, pools) -> RasterJob:
+    layers = ground_layers(polygons, pose, ground_y, flight=flight, glow_pools=pools)
+    # Flight gets its own frame so its lift and light pools cannot rescale the ground previews.
+    camera = Camera([p for quad, _, _ in polygons for p in quad], pose["view"], pose["screen_up"])
+    # The headlight beam can leave the picture without shrinking the vehicle.
+    frame_layers = ground_layers(polygons, {**pose, "lamps": False}, ground_y, flight=flight, glow_pools=pools)
+    to_screen = fit(camera, [q for q, _, _ in polygons + frame_layers])
+    return RasterJob(name, polygons, layers, to_screen, WIDTH, HEIGHT, None, BLOOM, glass)
+
+
+def round_glow_pools(geo, texture, pose, flight, ground_y):
     layers = []
     for bone in geo["bones"]:
         if not bone["name"].startswith("glow_"):
@@ -1518,14 +1556,14 @@ def scooter_glow_pools(geo, texture, pose, flight, ground_y):
         x_lo, x_hi = min(p[0] for p in points), max(p[0] for p in points)
         z_lo, z_hi = min(p[2] for p in points), max(p[2] for p in points)
         cx, cz = (x_lo + x_hi) / 2, (z_lo + z_hi) / 2
-        radius = max(x_hi - x_lo, z_hi - z_lo) / 2 * SCOOTER_POOL_RADIUS_RATIO
-        for layer in range(SCOOTER_POOL_LAYERS):
-            fraction = (layer + 1) / SCOOTER_POOL_LAYERS
+        radius = max(x_hi - x_lo, z_hi - z_lo) / 2 * ROUND_POOL_RADIUS_RATIO
+        for layer in range(ROUND_POOL_LAYERS):
+            fraction = (layer + 1) / ROUND_POOL_LAYERS
             ring = []
-            for segment in range(SCOOTER_POOL_SEGMENTS):
-                sine, cosine = sin_cos(360 * segment / SCOOTER_POOL_SEGMENTS - 180)
+            for segment in range(ROUND_POOL_SEGMENTS):
+                sine, cosine = sin_cos(360 * segment / ROUND_POOL_SEGMENTS - 180)
                 ring.append((cx + radius * fraction * cosine, ground_y, cz + radius * fraction * sine))
-            layers.append((ring, SCOOTER_POOL_ALPHA * (1 - fraction), SCOOTER_POOL_COLOR))
+            layers.append((ring, ROUND_POOL_ALPHA * (1 - fraction), ROUND_POOL_COLOR))
     return layers
 
 
@@ -1623,14 +1661,8 @@ def render_scooter(rp: Path, icon_path: Path | None) -> SceneResult:
     polygons, glass = collect_faces(flight_geo, texture, pose, {}, texture_mapping=True, face_cache={},
                                     defer_textures=True, texel_lit=True, flight=flight)
     ground_y = min(p[1] for quad, _, _ in images["scooter-front-left.png"].polygons for p in quad)
-    pools = scooter_glow_pools(flight_geo, texture, pose, flight, ground_y)
-    layers = ground_layers(polygons, pose, ground_y, flight=flight, glow_pools=pools)
-    # Flight gets its own frame so its lift and light pools cannot rescale the ground previews.
-    camera = Camera([p for quad, _, _ in polygons for p in quad], pose["view"], pose["screen_up"])
-    # The headlight beam can leave the picture without shrinking the vehicle.
-    frame_layers = ground_layers(polygons, {**pose, "lamps": False}, ground_y, flight=flight, glow_pools=pools)
-    to_screen = fit(camera, [q for q, _, _ in polygons + frame_layers])
-    images[flight_name] = RasterJob(flight_name, polygons, layers, to_screen, WIDTH, HEIGHT, None, BLOOM, glass)
+    pools = round_glow_pools(flight_geo, texture, pose, flight, ground_y)
+    images[flight_name] = flight_job(flight_name, pose, polygons, glass, ground_y, flight, pools)
     return SceneResult({name: images[name] for name in SCOOTER_POSES}, None)
 
 
