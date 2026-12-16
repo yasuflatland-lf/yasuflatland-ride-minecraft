@@ -64,6 +64,14 @@ def box(x0, y0, z0, x1, y1, z1, color, rotation=None, pivot=None):
     return c
 
 
+def painted(plates, color) -> list:
+    cubes = []
+    for plate in plates:
+        end = tuple(a + b for a, b in zip(plate.origin, plate.size))
+        cubes.append(box(*plate.origin, *end, color, plate.rotation, plate.pivot))
+    return cubes
+
+
 def mirrored(cube):
     """The cube reflected through x = 0, in the build frame."""
     c = json.loads(json.dumps(cube))

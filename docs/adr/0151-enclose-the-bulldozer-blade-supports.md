@@ -1,7 +1,7 @@
 # 0151. Enclose the bulldozer blade supports
 
 - Status: Proposed
-- Acceptance condition: the owner checks the new shape in game (#608)
+- Acceptance condition: the owner checks the new shape on iPad with the blade lowered and raised (#608, #2855)
 - Date: 2026-10-26
 - Extends: [0136](0136-bulldozer.md)
 - Extends: [0138](0138-raise-and-lower-the-bulldozer-blade.md)
@@ -9,14 +9,20 @@
 
 ## Context
 
-The open space below each blade lift actuator shows through from the side. The owner wants a triangular side panel like the reference dozer, with rectangular panels closing its rear and underside, on both sides of the vehicle and both sides of each actuator.
+The owner wants enclosed triangular supports below the lift rods. The narrow side strips extended past the sloped front plate in visible steps, especially when viewed beside the hood on iPad.
+
+Clipping the slopes level with the angle cylinder's underside keeps the support base from hanging below the cylinder over the track. The push arm slopes down toward the front under that level base. The foot fills the resulting gap, which reaches 1.747 px at the front (base y 12.64, arm top y 10.893).
 
 ## Decision
 
-Keep the existing front slope from `(z, y) = (-19.5, 9.5)` to `(-13.9, 22.2)`. Set the rear lower corner to `(-10.0, 9.5)`, close to the apex so the rear slope is steep as in the owner's marked view. Close the triangle with yellow side skins at both x edges of each push arm. Use 0.4 px strips so the sloped outline stays close to straight. Span the arm's 7.5 to 9.5 px width with 0.4 px rectangular plates along the rear and lower edges. Cut both slopes off level with the angle cylinder's underside at y 12.6, so the support's flat bottom lies flush with it and no yellow hangs below it over the track: the lower corners move along their slopes to `(-18.133, 12.6)` and `(-10.952, 12.6)`, and the bottom plate spans between them. Mirror the complete support to the opposite side through `both()`. Keep every panel in `blade_rig` so it follows the blade lift, and bump the Resource Pack to 0.1.134.
+Build two yellow panels per arm with `outline_plates` in the (z, y) plane. Use 0.4 px thick plates along the sloping edges so the interior strips stop behind a straight face.
+
+- For the support, draw lines from the apex (-13.9, 22.2) toward (-19.5, 9.5) and (-10.0, 9.5). Clip both at the angle cylinder's underside, y 12.6. Keep the resulting z coordinates and raise both lower corners to y 12.64 so the yellow underside clears the black cylinder's bottom face. The triangle spans x 7.1 to 9.9 with fill strips running along z. Where the builder trims the lower ends of the sloping plates, fill the corners from the base up in 0.06 px layers. Stop each layer at the slope at its upper edge and recess its sides by 0.02 px to avoid coplanar faces.
+- For the foot, follow the arm's top with 0.02 px clearance up to the flat base of the triangle across x 7.5 to 9.5. Run fill strips along y. Add a 0.4 px deep cap below the first strip to close the gap at the trimmed front corner. Inset the cap 0.02 px on each side to avoid coplanar faces with the sloping plate.
+- Make the steel rod flange 0.5 px deep. Its outer face stands 0.1 px proud of the support to prevent flicker at the joint.
+
+Mirror both panels and the flange with `both()`. Keep every panel in `blade_rig` so it follows the blade lift.
 
 ## Consequences
 
-The push arm slopes down toward the front under that level bottom, which left a gap of up to 1.5 px between the bottom plate and the arm's top. A yellow foot of 0.4 px strips across the arm's 7.5 to 9.5 px width fills it: each strip stands on the arm's top surface at its rear, higher end and rises to y 12.6 inside the bottom plate, so at most 0.07 px of the gap remains and nothing reaches below the arm's top line. The Resource Pack goes to 0.1.140 for it.
-
-Each support reads as an enclosed triangular housing from either side. The panels move with the blade and do not change its reach, collision, or control. Keep this decision Proposed until the owner checks the new shape in game.
+The slopes are straight across the full width. The builder blunts the apex at the rod flange. The foot stays above the arm and leaves at most 0.1 px of clearance. Blade reach, collision and controls stay unchanged. Keep this decision Proposed until the owner checks the joint and both slopes on iPad (B76).
