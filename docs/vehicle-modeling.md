@@ -109,6 +109,15 @@ atlas, where alpha controls glow. [Camper render budget](specs/camper.md#camper-
   Keep the silhouette of wires, springs and toothed fins with bars or boxes.
   [Wheel construction](../tools/scooter_running.py), [bezel and lens construction](../tools/scooter_head.py)
 
+For slanted or curved silhouettes, use [smooth panels](../tools/smooth_panels.py) in the `zy` or `xy` plane.
+Strips alone leave visible steps. Reduce a sampled curve to chords with `simplify`, then use `edge_plates`
+for an open skin with material to the right as you trace it. For a filled panel, trace the outline
+counterclockwise and choose a strip direction that crosses the panel in one interval per line.
+`outline_plates` hides the strip ends inside the slanted plates and reports the maximum thickness if
+the requested thickness exceeds it. At a corner sharper than 90 degrees, the tip is blunted by at most
+`thickness / sin(corner angle)`, so a thinner plate keeps the tip sharper.
+Angles use the build frame (+x right). The bulldozer generator's `mirror_x` converts the plates to the game frame.
+
 ### Surface detail, density and finish
 
 - Use the thinnest painted stroke to pick a starting density. Compare it with the original art and raise
