@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import {
   dot,
@@ -10,6 +10,7 @@ import {
   type Vec3,
 } from "../../../src/domain/shared/vec";
 import { BOOST_CONTROL } from "../../../src/domain/vehicle/boost";
+import type { NearbyEntity } from "../../../src/domain/vehicle/contact";
 import type { Drive } from "../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../src/domain/vehicle/driveInput";
 import { HINTS } from "../../../src/domain/vehicle/hints";
@@ -33,7 +34,7 @@ import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights"
 import { MOTION } from "../../../src/domain/vehicle/motion/constants";
 import { stepLanes } from "../../../src/domain/vehicle/motion/stepUp";
 import type { VehicleProfile } from "../../../src/domain/vehicle/profile";
-import type { RamTarget } from "../../../src/domain/vehicle/ram";
+import { RamSensor } from "../../../src/domain/vehicle/ram";
 import { Seating } from "../../../src/domain/vehicle/seating";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import {
@@ -123,7 +124,7 @@ class Sim {
   yaw = 0;
   riders: { id: string; seat: number; yaw: number; raw: RawInput }[] = [];
   testInput: RawInput | undefined;
-  targets: RamTarget[] = [];
+  nearby: NearbyEntity[] = [];
   hits: string[] = [];
   events: string[] = [];
   impulseY: number[] = [];
@@ -151,7 +152,7 @@ class Sim {
         blockTypes: () => [],
         solidAt: (o) =>
           this.solid({ x: this.pos.x + o.x, y: o.y, z: this.pos.z + o.z }),
-        targets: () => this.targets,
+        nearby: () => this.nearby,
       };
       const out = v.tick(ctx);
       const r = engineStep(
@@ -263,7 +264,7 @@ describe("Vehicle (aggregate)", () => {
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(out.driverId).toBe("driver");
         expect(vehicle.speed).toBeGreaterThan(0);
@@ -417,6 +418,36 @@ describe("Vehicle (aggregate)", () => {
     );
   });
 
+  it("shares one nearby query between two consumers per tick", () => {
+    const vehicle = createVehicle("suv", asVehicleId("car"), 0);
+    const nearby = vi.fn(() => []);
+    const hits = vi
+      .spyOn(RamSensor.prototype, "hits")
+      .mockImplementation((_tick, _speed, read) => {
+        const first = read();
+        expect(read()).toBe(first);
+        return [];
+      });
+    try {
+      for (const tick of [1, 2]) {
+        vehicle.tick({
+          tick,
+          riders: [],
+          deckSeatInputs: [],
+          velocity: { x: 0, y: 0, z: 0 },
+          onGround: true,
+          ...waterSensors(),
+          blockTypes: () => [],
+          solidAt: () => false,
+          nearby,
+        });
+        expect(nearby).toHaveBeenCalledTimes(tick);
+      }
+    } finally {
+      hits.mockRestore();
+    }
+  });
+
   it("does not query nearby targets at exactly ramMinSpeed, as when creeping up a step (ADR 0006)", () => {
     // A step jump raises a slower vehicle to stepMinSpeed, which equals
     // ramMinSpeed, so creeping up a step reaches the threshold exactly.
@@ -437,7 +468,7 @@ describe("Vehicle (aggregate)", () => {
         ...waterSensors(),
         blockTypes: () => [],
         solidAt: (o) => step({ x: at.x + o.x, y: o.y, z: at.z + o.z }),
-        targets: () => {
+        nearby: () => {
           queried = true;
           return [];
         },
@@ -492,7 +523,7 @@ describe("Vehicle (aggregate)", () => {
               ...waterSensors(),
               blockTypes: () => [],
               solidAt: () => false,
-              targets: () => {
+              nearby: () => {
                 queried = true;
                 return [];
               },
@@ -547,7 +578,7 @@ describe("Vehicle (aggregate)", () => {
   it("rams a target ahead, and does not hit the same target again within 10 ticks", () => {
     const sim = new Sim();
     sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
-    sim.targets = [{ id: "cow", offset: { x: 0, y: 0, z: 1.5 } }];
+    sim.nearby = [{ id: "cow", offset: { x: 0, y: 0, z: 1.5 } }];
     sim.run(createVehicle("suv", asVehicleId("car"), 0), 40);
     expect(sim.hits.length).toBeGreaterThan(0);
     expect(sim.hits.length).toBeLessThanOrEqual(4);
@@ -750,7 +781,7 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
           location: at,
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(out.driverId).toBe("d");
         expect(v.headlightCells(at)).toEqual(
@@ -787,7 +818,7 @@ describe("Vehicle water depth context", () => {
             ...waterSensors(waterDepth),
             blockTypes: () => [],
             solidAt: () => false,
-            targets: () => [],
+            nearby: () => [],
           };
           const out = vehicle.tick(ctx);
           expect(propertyValue(out.stepCommands, "form")).toBe("submarine");
@@ -818,7 +849,7 @@ describe("Vehicle water depth context", () => {
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         }).stepCommands,
         "form",
       ),
@@ -879,7 +910,7 @@ it("passes cut columns and paving through unchanged, including when omitted (ADR
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(outcome.cut).toEqual(cut ?? []);
         expect(outcome.pave).toEqual(pave);
@@ -931,7 +962,7 @@ it("blanks exactly the occupied dock seats in the outcome", () => {
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(outcome.dock?.seats).toEqual(
           seats.map((pose, seat) =>
@@ -995,7 +1026,7 @@ describe("seat-taken hook", () => {
     ...waterSensors(),
     blockTypes: () => [],
     solidAt: () => false,
-    targets: () => [],
+    nearby: () => [],
   });
 
   it("orders vacated and newly taken seat commands before mounting and stepping", () => {
@@ -1131,7 +1162,7 @@ describe("hints (ADR 0086)", () => {
       ...waterSensors(),
       blockTypes: () => [],
       solidAt: () => false,
-      targets: () => [],
+      nearby: () => [],
     });
   }
 
@@ -1270,7 +1301,7 @@ it("K5 plays the front-right door after a lagged driver leaves", () => {
       ...waterSensors(),
       blockTypes: () => [],
       solidAt: () => false,
-      targets: () => [],
+      nearby: () => [],
     });
   tick([d, p], 0);
   tick([{ ...d, offset: seatOffset(0, 2) }, p], 1);
@@ -1310,7 +1341,7 @@ describe("drive-reported ram half width", () => {
         ...waterSensors(),
         blockTypes: () => [],
         solidAt: () => false,
-        targets: () => [
+        nearby: () => [
           {
             id: "target",
             offset: {

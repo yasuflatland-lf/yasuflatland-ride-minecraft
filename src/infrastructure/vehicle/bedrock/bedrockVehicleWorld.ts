@@ -15,6 +15,7 @@ import type {
 } from "../../../domain/shared/ids";
 import type { Ticks } from "../../../domain/shared/ticks";
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { ContactHit, NearbyEntity } from "../../../domain/vehicle/contact";
 import type { CutColumn } from "../../../domain/vehicle/cut";
 import type {
   ClearCell,
@@ -27,7 +28,6 @@ import type { RawInput } from "../../../domain/vehicle/driveInput";
 import type { LitCell } from "../../../domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
-import type { RamHit, RamTarget } from "../../../domain/vehicle/ram";
 import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
@@ -214,8 +214,8 @@ export class BedrockVehicleWorld implements DriveWorld {
     this.riders.seatStandingPlayers(vehicleId, departure);
   }
 
-  targetsNear(vehicleId: VehicleId): RamTarget[] {
-    return this.surroundings.targetsNear(vehicleId);
+  nearbyEntities(vehicleId: VehicleId): NearbyEntity[] {
+    return this.surroundings.nearbyEntities(vehicleId);
   }
 
   holdAt(vehicleId: VehicleId, pose: HoldPose | undefined): void {
@@ -278,7 +278,7 @@ export class BedrockVehicleWorld implements DriveWorld {
     this.effects.protect(playerId, protection);
   }
 
-  damage(hit: RamHit, attackerId: PlayerId | undefined): void {
+  damage(hit: ContactHit, attackerId: PlayerId | undefined): void {
     this.impulse.damage(hit, attackerId);
   }
 

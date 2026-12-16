@@ -162,6 +162,21 @@ describe("parasolPose", () => {
       }),
     );
   });
+
+  it("uses the first block layer above the canopy top for the rain ceiling", () => {
+    fc.assert(
+      fc.property(cellArb, yawArb, (pressed, yaw) => {
+        const pose = parasolPose(cellOf(pressed), yaw);
+        const cells = parasolCeilingCells(pose);
+        const expectedY =
+          Math.floor(pose.canopyCenter.y + PARASOL_SPEC.canopyTop) + 1;
+        expect(cells.length).toBeGreaterThan(0);
+        for (const cell of cells) {
+          expect(cell.y).toBe(expectedY);
+        }
+      }),
+    );
+  });
 });
 
 describe("tooCloseToOtherBase", () => {

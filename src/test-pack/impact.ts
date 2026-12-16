@@ -90,6 +90,7 @@ export const HARNESS_IMPORTS: readonly string[] = [
   "src/domain/shared/vec.ts",
   "src/domain/vehicle/boost.ts",
   "src/domain/vehicle/capability.ts",
+  "src/domain/vehicle/contact.ts",
   "src/domain/vehicle/controls.ts",
   "src/domain/vehicle/cooldowns.ts",
   "src/domain/vehicle/crew.ts",
@@ -381,7 +382,7 @@ const IMPACT_RULES: readonly ImpactRule[] = [
   { rule: "test-pack", test: /^packs\/yasu_ride_test_bp\//, impact: "all" },
   {
     rule: "dependencies",
-    test: /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.pnpmfile\.cjs|mise\.toml|tsconfig\.json)$|^patches\//,
+    test: /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|mise\.toml|tsconfig\.json)$|^patches\//,
     impact: "all",
   },
   {

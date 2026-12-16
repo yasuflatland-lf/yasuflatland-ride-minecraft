@@ -1,8 +1,7 @@
 import { WASHSTAND_SPEC } from "./shows";
 
 export type WashstandState =
-  | { phase: "idle" }
-  | { phase: "running"; endsAt: number };
+  { phase: "idle" } | { phase: "running"; endsAt: number };
 
 export type WashstandEffect = "start_run" | "end_run" | "none";
 
