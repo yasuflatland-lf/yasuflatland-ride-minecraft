@@ -192,13 +192,13 @@ importers:
         version: 2.6.8
       '@minecraft/server':
         specifier: 2.12.0
-        version: 2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.60)
+        version: 2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.70)
       '@minecraft/server-ui':
         specifier: 2.4.0
-        version: 2.4.0(@minecraft/common@1.3.0)(@minecraft/server@2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.60))
+        version: 2.4.0(@minecraft/common@1.3.0)(@minecraft/server@2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.70))
       '@minecraft/vanilla-data':
-        specifier: 1.26.60
-        version: 1.26.60
+        specifier: 1.26.70
+        version: 1.26.70
       '@stryker-mutator/core':
         specifier: 10.1.1
         version: 10.1.1(@types/node@26.6.12)
@@ -840,8 +840,8 @@ packages:
       '@minecraft/common': ^1.2.0
       '@minecraft/vanilla-data': '>=1.20.70'
 
-  '@minecraft/vanilla-data@1.26.60':
-    resolution: {integrity: sha512-6ARh4/fbNRA4XRRrMO3ys0ldO208ipcpyLAf4tpc3KXw/E6EUeaFKuFqJ2ESMQ6sSUUIfK1dNXm9MtFdWj9BPg==}
+  '@minecraft/vanilla-data@1.26.70':
+    resolution: {integrity: sha512-LAAogBCLjHxLHzseAeZffEB8za5eK+vJ6V8H0g5hYjCsDi+9UQR/uFrt3azSMc5nUVEb/S/sqvGrHItNd6Q/xw==}
 
   '@napi-rs/wasm-runtime@1.2.7':
     resolution: {integrity: sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ==}
@@ -2871,17 +2871,17 @@ snapshots:
 
   '@minecraft/common@1.3.0': {}
 
-  '@minecraft/server-ui@2.4.0(@minecraft/common@1.3.0)(@minecraft/server@2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.60))':
+  '@minecraft/server-ui@2.4.0(@minecraft/common@1.3.0)(@minecraft/server@2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.70))':
     dependencies:
       '@minecraft/common': 1.3.0
-      '@minecraft/server': 2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.60)
+      '@minecraft/server': 2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.70)
 
-  '@minecraft/server@2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.60)':
+  '@minecraft/server@2.12.0(@minecraft/common@1.3.0)(@minecraft/vanilla-data@1.26.70)':
     dependencies:
       '@minecraft/common': 1.3.0
-      '@minecraft/vanilla-data': 1.26.60
+      '@minecraft/vanilla-data': 1.26.70
 
-  '@minecraft/vanilla-data@1.26.60': {}
+  '@minecraft/vanilla-data@1.26.70': {}
 
   '@napi-rs/wasm-runtime@1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)':
     dependencies:
