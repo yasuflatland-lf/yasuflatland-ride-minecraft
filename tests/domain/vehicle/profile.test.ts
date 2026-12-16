@@ -65,7 +65,9 @@ describe("vehicle profiles (ADR 0050)", () => {
   it("protects riders from fire only for the sports boat", () => {
     fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
-        expect(profileOf(kind).ridersFireProof).toBe(kind === "sportsboat");
+        expect(profileOf(kind).riderProtections).toEqual(
+          kind === "sportsboat" ? ["fire"] : [],
+        );
       }),
     );
   });
