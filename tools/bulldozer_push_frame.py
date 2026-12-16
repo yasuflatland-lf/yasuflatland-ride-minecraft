@@ -93,11 +93,16 @@ def build() -> AreaCubes:
     span = panels.Span(ARM_IN - GUSSET_THICKNESS, ARM_OUT + GUSSET_THICKNESS)
     arms += kit.painted(panels.outline_plates(support, GUSSET_THICKNESS, span, "zy", "z"), "yellow")
 
-    # Split the flat edge above the trimmed front corner so the first fill strip
-    # reaches within 0.1 px of the arm even at the very front (ADR 0151).
     foot = [(z, arm_top_y(z) + 0.02) for z, _ in (front, rear)]
-    foot += [rear, (front[0] + GUSSET_THICKNESS, SUPPORT_BASE_Y), front]
-    arms += kit.painted(panels.outline_plates(foot, GUSSET_THICKNESS, panels.Span(ARM_IN, ARM_OUT), "zy", "y"), "yellow")
+    foot += [rear, front]
+    foot_plates = panels.outline_plates(foot, GUSSET_THICKNESS, panels.Span(ARM_IN, ARM_OUT), "zy", "y")
+    arms += kit.painted(foot_plates, "yellow")
+    # Cap the trimmed front corner below the first fill strip (ADR 0151).
+    # Inset the cap's sides so they clear the sloping plate's side planes.
+    front_strip = next(plate for plate in foot_plates if plate.rotation is None)
+    cap_end = front[0] + GUSSET_THICKNESS
+    arms.append(box(ARM_IN + 0.02, arm_top_y(cap_end) + 0.02, front[0],
+                    ARM_OUT - 0.02, front_strip.origin[1], cap_end, "yellow"))
     # Stand proud of the yellow side to avoid coplanar steel and paint.
     arms += disc("x", ARM_OUT, LIFT_Y, LIFT_ROD_END, 1.1, GUSSET_THICKNESS + 0.1, "steel", STEPS_8)
     for zb in (-17.0, -6.0, 3.6):  # yellow clamp brackets along the arms
