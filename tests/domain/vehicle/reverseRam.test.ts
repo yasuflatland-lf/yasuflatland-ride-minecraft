@@ -133,7 +133,7 @@ describe("reverse ram threshold per kind (ADR 0006, 0050)", () => {
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => {
+          nearby: () => {
             const f = forward(v.yaw);
             return [
               {

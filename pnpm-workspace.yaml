@@ -2,3 +2,18 @@ allowBuilds:
   # Its postinstall only checks the native binary, which comes from the platform package.
   "@swc/core": false
   esbuild: true
+# TypeScript 7 ships no JavaScript compiler API, but Stryker's core rewrites
+# tsconfig.json with it and its checker type-checks mutants with it, so both get
+# the last 6.x release as their own dependency. The override removes only the
+# checker's peer range, which would otherwise resolve to the project's
+# TypeScript 7. This stays out of .pnpmfile.cjs because Renovate regenerates the
+# lockfile with --ignore-pnpmfile (ADR 0048).
+packageExtensions:
+  "@stryker-mutator/core":
+    dependencies:
+      typescript: "6.0.3"
+  "@stryker-mutator/typescript-checker":
+    dependencies:
+      typescript: "6.0.3"
+overrides:
+  "@stryker-mutator/typescript-checker>typescript@7": "-"

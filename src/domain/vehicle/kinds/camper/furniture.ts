@@ -42,8 +42,7 @@ type FurnitureKind =
  * or a storage compartment, whose own block draws its two (ADR 0114, 0121).
  */
 type DecorPairKind =
-  | Extract<CamperRoomBlock, { type: "decorPair" }>["pair"]
-  | StoragePairKind;
+  Extract<CamperRoomBlock, { type: "decorPair" }>["pair"] | StoragePairKind;
 
 /** The pair kind of a storage compartment, whose block compartmentCells lays (ADR 0114, 0121). */
 type StoragePairKind = "cabinet" | "fridge" | "drawers";

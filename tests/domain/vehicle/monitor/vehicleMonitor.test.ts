@@ -64,7 +64,7 @@ function tickInput(
     ...waterSensors(),
     blockTypes: () => [],
     solidAt: () => false,
-    targets: () => [],
+    nearby: () => [],
   };
 }
 

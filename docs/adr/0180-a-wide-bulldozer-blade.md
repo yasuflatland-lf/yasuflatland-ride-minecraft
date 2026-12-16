@@ -23,7 +23,7 @@ The design asked for the label NORMAL; it needs 35 px against the bulldozer's 25
 The existing code provides these building blocks:
 
 - `BULLDOZER_SPEC.blade`, `BULLDOZER_SPEC.bodyHalfWidth`, and `bladeColumns` in `src/domain/vehicle/kinds/bulldozer/` define the cut width, ram body width, and touching-cell selection (0136). The width is fixed today.
-- `DriveStep` in `src/domain/vehicle/drive.ts`, `VehicleProfile.body` in `profile.ts`, and `RAM_QUERY_RADIUS` define the kind-neutral drive output and ram envelope (0006, 0050, 0055).
+- `DriveStep` in `src/domain/vehicle/drive.ts`, `VehicleProfile.body` in `profile.ts`, and `CONTACT_QUERY_RADIUS` define the kind-neutral drive output and ram envelope (0006, 0050, 0055).
 - `BULLDOZER_EQUIPMENT` and `Drive.equipmentState` supply the blade switch's down/up screens (0138, 0139). `GROUPS` in `tools/gen_item_catalog.py` places `yasu_ride:blade_switch` in `yasu_build:building_tools` by its full ID (0178). The tests look up the group using `tests/support/packContract.ts`.
 - `tools/bulldozer_blade.py` draws `blade` using `BLADE_HALF` and `BLADE_TOP`. `tools/gen_bulldozer.py` places it under `blade_rig` and `bulldozer.rc.json` controls bone visibility. The drive animation moves `blade_rig` when the blade lifts.
 - `VehicleProfile.footprint` and `isVehicleSpace` reserve space around a vehicle (0122); the bulldozer's footprint is 3.35, while placement clearance excludes the blade and tracks (0142).
@@ -47,7 +47,7 @@ The existing code provides these building blocks:
 
 ## Consequences
 
-- `RAM_QUERY_RADIUS` is one value for all kinds, so once the bulldozer cap exists every kind's ram query reaches about `hypot(2.4 + t, 4.64 + t, dy)`.
+- `CONTACT_QUERY_RADIUS` is one value for all kinds, so once the bulldozer cap exists every kind's ram query reaches about `hypot(2.4 + t, 4.64 + t, dy)`.
 - A wide ram hits mobs beside the tracks.
 - The wide blade can poke into walls when the bulldozer is placed beside them.
 - `footprint` (0122) no longer covers the whole model while the wide blade is shown. `isVehicleSpace` lets camping gear, tents, and placements into the wide blade's reach (up to about 5.22 blocks). This is accepted, because the blade is model only, as it already is for placement (0142).

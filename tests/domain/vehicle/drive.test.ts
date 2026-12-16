@@ -138,6 +138,6 @@ it("aligns a stopped SUV but keeps a moving SUV's heading and speed on mounting 
 });
 
 it("keeps the ram target query out of the drive's sensors (ADR 0083)", () => {
-  expectTypeOf<TickContext>().not.toHaveProperty("targets");
-  expectTypeOf<VehicleTickInput>().toHaveProperty("targets");
+  expectTypeOf<TickContext>().not.toHaveProperty("nearby");
+  expectTypeOf<VehicleTickInput>().toHaveProperty("nearby");
 });

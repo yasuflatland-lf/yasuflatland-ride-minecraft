@@ -16,7 +16,7 @@ The vitest runner 10.0.0 was built against Vitest 4. Under Vitest 5 its per-test
 
 - Run StrykerJS with the vitest runner and the TypeScript checker through `pnpm test:mutation`, configured in `stryker.config.mjs`. Mutate everything in `src/` except `src/main.ts` and `src/test-pack/runner.ts`, which only wire up `@minecraft/server`. The HTML report goes to `reports/mutation/`
 - List the Stryker plugins explicitly in `plugins`, because pnpm keeps them out of core's own `node_modules`, where the default glob looks
-- Give `@stryker-mutator/core` and `@stryker-mutator/typescript-checker` TypeScript 6.0.3 through a `readPackage` hook in `.pnpmfile.cjs`, which drops their `typescript` peer and adds it as a dependency. The project itself stays on TypeScript 7
+- Give `@stryker-mutator/core` and `@stryker-mutator/typescript-checker` TypeScript 6.0.3 as a dependency through `packageExtensions` in `pnpm-workspace.yaml`, and drop the checker's `typescript` peer through an `overrides` entry there. The `typescript@7` selector of that entry matches the peer range and not the added 6.0.3 dependency, so only the peer goes. Do not use a `.pnpmfile.cjs` hook: Renovate regenerates the lockfile with `--ignore-pnpmfile`, which reverts the hook's changes and fails the frozen install on every npm update. The project itself stays on TypeScript 7
 - Patch `@stryker-mutator/vitest-runner` 10.0.0 (`patches/`) to join suite and test names with `>`, trimming each part, as #6214 does. Stryker runs each mutant only against the tests that cover it, selected through Vitest's `testNamePattern`, and Vitest 5 matches that pattern against the names joined with `>`. Unpatched, the runner joins them with spaces, no test matches, and every mutant survives
 - Do not run mutation testing in CI. Run it by hand when changing tests or domain logic
 - Fail the run below a 60% score (`thresholds.break`). The first run scored 69%, so a far lower score more likely means the runner patch stopped working than that the tests got worse
@@ -27,10 +27,10 @@ The vitest runner 10.0.0 was built against Vitest 4. Under Vitest 5 its per-test
 
 ## Consequences
 
-- Stryker 10.1.1 includes the Vitest 5 test-name separator fix, so the local vitest runner patch was removed when upgrading to that release. The TypeScript 6 hook remains necessary
+- Stryker 10.1.1 includes the Vitest 5 test-name separator fix, so the local vitest runner patch was removed when upgrading to that release. The TypeScript 6 settings remain necessary
 
-- The checker type-checks mutants with TypeScript 6, so it can disagree with `pnpm typecheck` on TypeScript 7 behavior. Renovate does not update the 6.0.3 pin in `.pnpmfile.cjs`; bump it by hand
-- Drop the hook once #6110 is resolved and Stryker can use TypeScript 7
+- The checker type-checks mutants with TypeScript 6, so it can disagree with `pnpm typecheck` on TypeScript 7 behavior. Renovate does not update the 6.0.3 pin in `pnpm-workspace.yaml`; bump it by hand
+- Drop both settings once #6110 is resolved and Stryker can use TypeScript 7
 - A Renovate update of the vitest runner fails `pnpm install` until the patch is moved to the new version or dropped. Drop it once a fix for #6210 is released. A score below the break threshold with "0.00 tests per mutant" means the patch no longer matches Vitest's naming
 - knip fails CI on a new unused file, export, or dependency, including release code used only by tests. Move helpers or expected values shared with in-game scenarios to `src/test-pack/`. Put unit-test-only helpers in their consuming test or `tests/support/`.
 - The first run (2026-10-12) took about 1.5 minutes for 1,830 mutants. The checker dropped 598 of them, 248 had no unit test coverage (mostly `src/infrastructure/bedrock`), and the score was 69% overall and 86% of the covered mutants (domain 87%, application 92%)

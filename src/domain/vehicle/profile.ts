@@ -7,6 +7,7 @@ import type { VehicleKind } from "./kind";
 import type { PlacementGift } from "./placement/gift";
 import type { PlacementRule } from "./placement/placement";
 import type { RiderPoseTable } from "./riderPose";
+import type { RiderProtection } from "./riderProtection";
 import type { StandInRule } from "./standIn";
 
 /** Front and half width from the center, height from the feet to the collision box top, in blocks. */
@@ -59,6 +60,8 @@ export interface VehicleProfile {
   /** Most vehicles of this kind one player keeps; one more removes their oldest (ADR 0066). */
   readonly fleetLimit: number;
   readonly body: VehicleBody;
+  /** A rain ceiling over the body while resting and occupied; absent for kinds without one (ADR 0270). */
+  readonly rainShelter?: { readonly roofHeight: number };
   /** The widest ram half width any step of this kind may report; absent = body.halfWidth. The ram query radius covers it (ADR 0180). */
   readonly maxRamHalfWidth?: number;
   /**
@@ -66,14 +69,15 @@ export interface VehicleProfile {
    * reverse speed; moving forward always uses SPEC.ramMinSpeed (ADR 0006).
    */
   readonly ramMinReverseSpeed: number;
+  readonly repelsHostiles: boolean;
   /**
    * The farthest any part of the body, or a stand-in box, reaches from the center
    * across the ground, in blocks: a circle the vehicle covers at any heading. Things
    * placed beside vehicles keep out of it (ADR 0122).
    */
   readonly footprint: number;
-  /** Riders of this kind are kept fire-protected while aboard (ADR 0050). */
-  readonly ridersFireProof: boolean;
+  /** Refreshed every tick on each seated rider and deck-seat player of this kind (ADR 0150). */
+  readonly riderProtections: readonly RiderProtection[];
   /** Per-seat grip and stepped lean poses; absent for kinds without them (ADR 0250). */
   readonly riderPose?: RiderPoseTable;
   readonly seats: SeatLayout;
@@ -122,4 +126,20 @@ export function ramHalfWidthLimit(profile: VehicleProfile): number {
     profile.body.halfWidth,
     profile.maxRamHalfWidth ?? profile.body.halfWidth,
   );
+}
+
+/** The body box that ramming and repelling measure targets against. */
+export type ContactBody = Pick<VehicleBody, "front" | "rear" | "halfWidth">;
+
+/** The profile's body with the drive-reported half width, capped at the ram limit (ADR 0180). */
+export function contactBody(
+  profile: VehicleProfile,
+  reportedWidth: number | undefined,
+): ContactBody {
+  const { front, rear, halfWidth } = profile.body;
+  return {
+    front,
+    rear,
+    halfWidth: Math.min(reportedWidth ?? halfWidth, ramHalfWidthLimit(profile)),
+  };
 }
