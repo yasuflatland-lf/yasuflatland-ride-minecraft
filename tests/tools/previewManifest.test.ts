@@ -150,7 +150,7 @@ vehicle_reads = {
              boat_paint_binding(Path('packs/yasu_ride_rp'), 'khaki').texture,
              *(path for layer in BOAT_LAYERS for path in layer)],
     'camper': ['models/entity/yasu_ride/camper.geo.json', 'textures/entity/yasu_ride/camper.png',
-               'render_controllers/yasu_ride/camper.rc.json'],
+               'render_controllers/yasu_ride/camper.rc.json', 'animations/yasu_ride/camper.anim.json'],
     'bulldozer': ['models/entity/yasu_ride/bulldozer.geo.json', 'textures/entity/yasu_ride/bulldozer.png'],
     'scooter': ['models/entity/yasu_ride/scooter_paint.geo.json', 'textures/entity/yasu_ride/scooter_paint.png', 'models/entity/yasu_ride/scooter.geo.json', 'models/entity/yasu_ride/scooter_lit.geo.json', 'textures/entity/yasu_ride/scooter_fixed.png',
                 'textures/entity/yasu_ride/scooter_lit.png'],

@@ -13,6 +13,7 @@
 - Source: [0057](../adr/0057-skip-model-check-when-inputs-unchanged.md)
 - Source: [0056](../adr/0056-sports-boat-previews.md)
 - Source: [0067](../adr/0067-camper.md)
+- Source: [0136](../adr/0136-bulldozer.md)
 - Source: [0251](../adr/0251-add-the-scooter-kind.md)
 - Source: [0101](../adr/0101-give-invisible-blocks-a-hidden-cube.md)
 - Source: [0108](../adr/0108-two-items-on-each-shelf-board-and-the-table.md)
@@ -39,6 +40,9 @@
 - Excluded: [0199](../adr/0199-square-the-camper-front-and-fold-the-grille.md): front geometry belongs to the camper topic
 - Excluded: [0226](../adr/0226-lean-and-fold-the-camper-front-panels.md): front panel shape belongs to the camper topic
 - Excluded: [0192](../adr/0192-suv-detailed-body.md): SUV texture regions and materials are outside the camper companion-map scope
+- Excluded: [0138](../adr/0138-raise-and-lower-the-bulldozer-blade.md): blade control belongs to the bulldozer spec; the previews show the blade lowered.
+- Excluded: [0155](../adr/0155-cut-under-water-and-dig-a-shaft-when-rising.md): cutting behavior belongs to the bulldozer spec.
+- Excluded: [0195](../adr/0195-cut-the-body-height-ahead-of-a-grounded-blade.md): cutting behavior belongs to the bulldozer spec.
 
 ## Rules
 
@@ -126,6 +130,24 @@ Use `python3 tools/vehicle_compare.py sportsboat --base REF` for the sports boat
 - Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md), plates and textures.
 - Implementation: `tools/suv_plate_body.py`, `tools/suv_plate_dims.py`, `tools/suv_plate_front.py`, `tools/suv_plate_lamps.py`, `tools/suv_plate_lamp.py`, `tools/suv_plate_doors.py`, `tools/suv_plate_door.py`, `tools/suv_plate_interior.py`, `tools/suv_plate_interior_kit.py`, `tools/suv_plate_cockpit.py`, `tools/suv_plate_seats.py`, `tools/suv_plate_cage.py`, `tools/suv_plate_cards.py`, `tools/suv_plate_dash.py`, `tools/suv_plate_cluster.py`, `tools/suv_plate_center.py`, `tools/suv_plate_steering.py`, `tools/suv_plate_console.py`, `tools/suv_plate_forms.py`, `tools/suv_plate_anim.py`, `tools/suv_plate_wheels.py`, `tools/suv_plate_wheel.py`, `tools/suv_plate_model.py`, `tools/gen_suv_plate.py`, `tools/suv_plate_export.py`, `tools/tinted_paint.py`, `tools/suv_plate_palette.py`, `tools/plate_kit.py`, `tools/plate_edges.py`, `tools/plate_marks.py`, `tools/pixel_font.py` and the main packs.
 - Verification: `tests/tools/suvPlateForms.test.ts` checks the pinned forms, folded wheel and disc clearance, hover locators, transition channels and submerged propellers. `tests/tools/suvPlateBody.test.ts` checks the body freeze, assemblies, outline and openings. `tests/tools/suvPlateDoors.test.ts` checks the door freeze, assemblies, opening coverage, glass, pivots, seat mapping, clearance between doors during travel and new body contacts at full travel. `tests/tools/suvPlateLamps.test.ts` checks the lamp freeze, assemblies, mirrored pairs and opaque lens texels. `tests/tools/suvPlateFront.test.ts` checks the front freeze, assemblies, eight enclosed slots and lens clearance. `tests/tools/suvPlateInterior.test.ts` checks build order, module imports, the combined budget and assemblies, the windscreen opening, door cards, head clearance and driver sightline. `tests/tools/suvPlateClusterView.test.ts` checks cluster bounds and traces rays from the seated eye to both dials, their numerals and the display through the built wheel and visor. `tests/tools/suvPlateSeats.test.ts`, `tests/tools/suvPlateCage.test.ts`, `tests/tools/suvPlateCards.test.ts`, `tests/tools/suvPlateDash.test.ts`, `tests/tools/suvPlateCluster.test.ts`, `tests/tools/suvPlateCenter.test.ts`, `tests/tools/suvPlateSteering.test.ts` and `tests/tools/suvPlateConsole.test.ts` pin each component's cubes, tags, assembly counts and allocation. The door-card test also checks the door bones, densities, binary alpha and shared tile bytes. `tests/tools/suvPlateWheels.test.ts` checks the frozen wheels, assembly counts, tread radius, shared UVs and deployed clearance. `tests/tools/suvPlateModel.test.ts` and `tests/tools/suvPlateExport.test.ts` cover frozen geometry, tags, mirroring and bones. `tests/packs/suvPlateTextures.test.ts` checks paint order, dye indices, passes and roughness. `tests/packs/suvPlateBudget.test.ts` pins the measured count for each area and the shipped cube and decoded byte totals. The render-budget fixtures pin cube and UV-bound face counts for each pass. `tests/packs/coplanarFaces.test.ts` checks that all four SUV geometries have zero visible coplanar pairs. `tests/tools/plateEdges.test.ts`, `tests/tools/plateKitSamples.test.ts` and `tests/tools/plateMarks.test.ts` check edge alignment, binary alpha during supersampling and the painted marks. `tests/tools/vehicleCompare.test.ts` checks the driver camera and comparison output. Compare the four README views in khaki and white and both driver views with `python3 tools/vehicle_compare.py suv --base REF`. Check the final cockpit on an iPad using the [SUV checklist](../manual-test.md#suv).
+
+### Camper README previews
+
+- Applies to: The four `camper-*.png` README previews only.
+- Rule: The front-left, side and rear views share a daylight ground scale with the lamps unlit and the hover discs hidden. `camper-flying-headlights.png` shows the front-left view in flight at dusk, with the lamps lit, the wheels folded, the hover discs drawn, and a fainter shadow, the headlight beam and round glow pools on the ground. `build_flight_pose` reads the wheel folds from `animation.yasu_ride.camper.wheels_folded` and lifts the model by 24 model pixels. The flying view has its own frame, with the headlight beam outside the framing calculation. `tools/vehicle_compare.py` draws the lit view on the ground as `camper-headlights.png`. The README shows the four in one row, headed "Camper", "Flying with headlights on", "From the side" and "From the rear".
+- Agreement: Accepted
+- Basis: [0067](../adr/0067-camper.md) Decision, "Camper README previews show the front-left, side and rear on the ground, and the front-left view in flight with the headlights on at dusk."
+- Implementation: `tools/render_preview.py` (`render_camper`, `flight_job`, `round_glow_pools`, `CAMPER_POSES`, `CAMPER_FLIGHT_LIFT`); `docs/images/camper-*.png`; `README.md`.
+- Verification: `tests/tools/renderPreview.test.ts` "folds the wheels, lights the discs and lamps, and leaves the ground views unlit" checks the poses and the flight frame. `tests/tools/previewManifest.test.ts` checks the declared reads and `pnpm model:check` checks freshness. Not verified: the README headings.
+
+### Bulldozer README previews
+
+- Applies to: The four `bulldozer-*.png` README previews only.
+- Rule: The front-left, side and rear views share a daylight ground scale with the lamps unlit. `bulldozer-flying-headlights.png` shows the front-left view at dusk, lifted 24 model pixels with the headlights lit, a fainter ground shadow and the headlight beam, in its own frame that leaves the beam out of the framing calculation. It has no hover discs or glow pools: the only hover glow is the rear thruster particle, which the body hides from the front. All four draw the first grouser phase and the normal blade, without the propeller. The README shows the four in one row, headed "Bulldozer", "Flying with headlights on", "From the side" and "From the rear".
+- Agreement: Proposed
+- Basis: [0136](../adr/0136-bulldozer.md) Decision, "Show four README previews (0027, 0045): front-left, side and rear on the ground, and the front-left view in flight with the headlights on at dusk, in its own frame."
+- Implementation: `tools/render_preview.py` (`render_bulldozer`, `flight_job`, `BULLDOZER_POSES`, `BULLDOZER_HIDDEN`, `BULLDOZER_FLIGHT_LIFT`); `docs/images/bulldozer-*.png`; `README.md`.
+- Verification: `tests/tools/renderPreview.test.ts` "lifts the lit bulldozer off the ground and leaves the ground views unlit" checks the lift, lamps and layers, and other tests there check the hidden bones and views. `pnpm model:check` checks freshness. Not verified: the README headings.
 
 ### Camper preview texture density
 
@@ -816,5 +838,5 @@ Where an ADR and the implementation differ, this spec states the implementation 
 - ADR 0101 Decision lists eight invisible blocks; the test lists seventeen, including the tent blocks and extra camper blocks added by later ADRs (`tests/packs/blockGeometry.test.ts`, `INVISIBLE_BLOCKS`); the ADR needs an edit, or the later ADRs should say they extend the list.
 - ADR 0101 asks for a manual check that no hidden-bone dot shows on a client; the manual-test rows that mention it (SB17, C72, C73) have empty result cells: `docs/manual-test.md`.
 - ADR 0193 says every generated file stays byte-identical when a generator adopts the modules; no test compares bytes, and `pnpm model:check` compares decoded PNG pixels and parsed JSON only (`tools/texture_io.py`).
-- The renderer also writes the camper, bulldozer, camping gear, chair, tent and item previews, and `README.md` shows the camper and bulldozer tables; apart from camper texture density and the gear rules above, these preview sets are not specified here: `tools/render_preview.py`, `README.md`.
+- The renderer also writes the camper, bulldozer, camping gear, chair, tent and item previews, and `README.md` shows the camper and bulldozer tables; apart from the camper, bulldozer and gear rules above, these preview sets are not specified here: `tools/render_preview.py`, `README.md`.
 - The owner still needs to check gloss, alpha edges, mipmaps and the absence of dark smears on the complete plate SUV. The pilot covered only the front-left quarter.

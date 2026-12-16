@@ -77,7 +77,8 @@ def _camper_close_up(view: tuple[float, float, float]) -> dict:
 
 
 CAMPER_VIEWS: dict[str, CamperView] = {
-    **{name: CamperView((), pose) for name, pose in preview.CAMPER_POSES.items()},
+    # The comparison draws every view on the ground, including the one the README shows in flight.
+    **{name.replace("flying-", ""): CamperView((), pose) for name, pose in preview.CAMPER_POSES.items()},
     "camper-nose.png": CamperView(("front",), _camper_close_up((0.0001, 0.2, -1.0))),
     "camper-fridge.png": CamperView(("fridge",), _camper_close_up((-1.0, 0.3, 0.4))),
     "camper-fridge-open.png": CamperView(

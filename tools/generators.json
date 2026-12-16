@@ -545,6 +545,7 @@
       "outputs": ["docs/images/camper-*.png"],
       "reads": [
         "packs/yasu_ride_rp/models/entity/yasu_ride/camper.geo.json",
+        "packs/yasu_ride_rp/animations/yasu_ride/camper.anim.json",
         "packs/yasu_ride_rp/render_controllers/yasu_ride/camper.rc.json",
         "packs/yasu_ride_rp/textures/entity/yasu_ride/camper.png",
         "packs/yasu_ride_rp/manifest.json",

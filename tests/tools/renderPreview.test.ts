@@ -2,6 +2,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { BULLDOZER_SPEC } from "../../src/domain/vehicle/kinds/bulldozer/spec";
+import { CAMPER_SPEC } from "../../src/domain/vehicle/kinds/camper/spec";
 import { SCOOTER_SPEC } from "../../src/domain/vehicle/kinds/scooter/spec";
 import { SPORTSBOAT_SPEC } from "../../src/domain/vehicle/kinds/sportsboat/spec";
 import { RESORT_GEAR } from "../support/resortGear";
@@ -977,6 +979,29 @@ print(json.dumps({"all": [b["name"] for b in geo["bones"]], "kept": [b["name"] f
     expect(result.kept).toContain("track_r_0");
     expect(result.kept).toContain("track_l_0");
   });
+  it("lifts the lit bulldozer off the ground and leaves the ground views unlit", () => {
+    expect(
+      previewPython(`
+assert r.BULLDOZER_FLIGHT_LIFT == ${BULLDOZER_SPEC.takeoffTicks * BULLDOZER_SPEC.takeoffClimb * 16}
+images = r.render_bulldozer(Path("packs/yasu_ride_rp"), None).images
+assert list(images) == list(r.BULLDOZER_POSES)
+def lowest(job):
+    return min(p[1] for q, _, _ in job.polygons for p in q)
+ground = images["bulldozer-front-left.png"]
+for name, job in images.items():
+    groups = {group for _, _, group in job.polygons}
+    if name != "bulldozer-flying-headlights.png":
+        assert groups == {None} and not job.layers
+        continue
+    assert groups == {None, "lamp"}
+    assert abs(lowest(job) - lowest(ground) - r.BULLDOZER_FLIGHT_LIFT) < 1e-9
+    assert job.layers[0][0][0][1] == lowest(ground)
+    assert job.layers[0][1] == r.FLIGHT_SHADOW_ALPHA
+    assert {color for _, _, color in job.layers} == {(0, 0, 0), r.BEAM_COLOR}
+print(json.dumps(True))
+`),
+    ).toBe(true);
+  }, 60_000);
   it("draws alpha-0 lens swatches opaque and keeps the glass see-through", () => {
     expect(
       previewPython(
@@ -996,7 +1021,7 @@ print(json.dumps({"all": [b["name"] for b in geo["bones"]], "kept": [b["name"] f
     );
     expect(result.names).toEqual([
       "bulldozer-front-left.png",
-      "bulldozer-headlights.png",
+      "bulldozer-flying-headlights.png",
       "bulldozer-side.png",
       "bulldozer-rear.png",
     ]);
@@ -1077,14 +1102,14 @@ for name, job in result.images.items():
         assert max(p[0] for p in points) - min(p[0] for p in points) > 5
         assert min(p[1] for q in discs for p in q) > 16
         assert job.layers[0][1] == r.FLIGHT_SHADOW_ALPHA
-        pools = [(q, alpha) for q, alpha, color in job.layers if color == r.SCOOTER_POOL_COLOR]
-        assert len(pools) == 2 * r.SCOOTER_POOL_LAYERS
-        for start in range(0, len(pools), r.SCOOTER_POOL_LAYERS):
-            stack = pools[start:start + r.SCOOTER_POOL_LAYERS]
+        pools = [(q, alpha) for q, alpha, color in job.layers if color == r.ROUND_POOL_COLOR]
+        assert len(pools) == 2 * r.ROUND_POOL_LAYERS
+        for start in range(0, len(pools), r.ROUND_POOL_LAYERS):
+            stack = pools[start:start + r.ROUND_POOL_LAYERS]
             assert sum(alpha for _, alpha in stack) < 1
             assert all(a > b for (_, a), (_, b) in zip(stack, stack[1:]))
             ring = stack[-1][0]
-            assert len(ring) == r.SCOOTER_POOL_SEGMENTS
+            assert len(ring) == r.ROUND_POOL_SEGMENTS
             cx = sum(p[0] for p in ring) / len(ring)
             cz = sum(p[2] for p in ring) / len(ring)
             radii = [((p[0] - cx)**2 + (p[2] - cz)**2)**0.5 for p in ring]
@@ -1106,6 +1131,38 @@ for name, job in result.images.items():
             assert not pose['lamps'] and not pose['dusk']
             assert pose['merge_texels'] and pose['brightness'] == r.MAIN_BRIGHTNESS
             assert not any(group == 'lamp' for _, _, group in job.polygons)
+print(json.dumps(True))
+`),
+    ).toBe(true);
+  }, 120_000);
+});
+
+describe("camper flying preview", () => {
+  it("folds the wheels, lights the discs and lamps, and leaves the ground views unlit", () => {
+    expect(
+      previewPython(`
+from pathlib import Path
+# This checks pose geometry, not atlas detail; model:check covers the full-density previews.
+for pose in r.CAMPER_POSES.values():
+    pose["cells_per_unit"] = 1
+assert r.CAMPER_FLIGHT_LIFT == ${CAMPER_SPEC.takeoffTicks * CAMPER_SPEC.takeoffClimb * 16}
+images = r.render_camper(Path("packs/yasu_ride_rp"), None).images
+assert list(images) == list(r.CAMPER_POSES)
+for name, job in images.items():
+    groups = {group for _, _, group in job.polygons}
+    if name != "camper-flying-headlights.png":
+        assert groups == {None} and not job.layers
+        continue
+    assert groups == {None, "disc", "lamp"}
+    ground_y = job.layers[0][0][0][1]
+    discs = [p for q, _, group in job.polygons if group == "disc" for p in q]
+    # Flat discs under folded wheels, above the ground.
+    assert max(p[1] for p in discs) - min(p[1] for p in discs) < 2
+    assert min(p[1] for p in discs) > ground_y + 16
+    assert job.layers[0][1] == r.FLIGHT_SHADOW_ALPHA
+    assert sum(color == r.ROUND_POOL_COLOR for _, _, color in job.layers) == 4 * r.ROUND_POOL_LAYERS
+    framing = [q for q, _, color in job.layers if color != r.BEAM_COLOR]
+    assert job.to_screen == r.fit(job.to_screen.camera, [q for q, _, _ in job.polygons] + framing)
 print(json.dumps(True))
 `),
     ).toBe(true);
