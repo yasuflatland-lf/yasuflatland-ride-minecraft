@@ -324,7 +324,7 @@ export class FakeWorld
   }
   protect(id: PlayerId, protection: RiderProtection) {
     if (id === this.failProtectionOn) throw new Error(protection);
-    this.calls.push(`${protection}:${id}`);
+    this.calls.push(`protect:${protection}:${id}`);
   }
   damage(hit: ContactHit, attackerId: string | undefined) {
     this.calls.push(`damage:${hit.id}:${attackerId ?? "-"}`);

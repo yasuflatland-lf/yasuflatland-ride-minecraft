@@ -227,6 +227,7 @@ import {
   suvRadarVillage,
 } from "./radar";
 import { resortGearOverlap } from "./resortGearOverlap";
+import { riderResistanceLevel } from "./riderResistance";
 import {
   bulldozerPaveCourse,
   bulldozerPaveFlight,
@@ -399,6 +400,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   passable_no_hop: passableNoHop,
   turn_and_handbrake: turnAndHandbrake,
   ram_cow: ramCow,
+  rider_resistance_level: riderResistanceLevel,
   wall_diagonal: wallDiagonal,
   step2_front: (a) => step2(a, 8, -90, 100),
   step2_diagonal: (a) => step2(a, 30, -60, 100),
