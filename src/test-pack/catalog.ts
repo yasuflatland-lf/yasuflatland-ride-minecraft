@@ -1273,6 +1273,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "mob_repel",
+    file: "suv",
+    ticks: 28,
+    features: ["vehicle:suv"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
     name: "ram_cow",
     file: "suv",
     ticks: 44,
@@ -1281,6 +1291,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     needsArena: true,
     needsPlayer: false,
     vehicles: 1,
+  },
+  {
+    name: "rider_resistance_level",
+    file: "riderResistance",
+    ticks: 1,
+    features: ["vehicle:suv", "vehicle:camper", "vehicle:bulldozer"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
   },
   {
     name: "wall_diagonal",

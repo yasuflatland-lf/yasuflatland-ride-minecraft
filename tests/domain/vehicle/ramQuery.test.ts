@@ -4,8 +4,8 @@ import { forward, rightOf } from "../../../src/domain/shared/vec";
 import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
 import { BULLDOZER_WIDE_BLADE } from "../../../src/domain/vehicle/kinds/bulldozer/spec";
 import {
+  CONTACT_QUERY_RADIUS,
   profileOf,
-  RAM_QUERY_RADIUS,
 } from "../../../src/domain/vehicle/kinds/index";
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
 import {
@@ -47,7 +47,7 @@ const kindTarget = fc
     });
   });
 
-describe("RAM_QUERY_RADIUS", () => {
+describe("CONTACT_QUERY_RADIUS", () => {
   it("contains every target that selectHits would hit", () => {
     fc.assert(
       fc.property(
@@ -73,7 +73,7 @@ describe("RAM_QUERY_RADIUS", () => {
           );
           fc.pre(hits.length === 1);
           expect(Math.hypot(offset.x, offset.y, offset.z)).toBeLessThanOrEqual(
-            RAM_QUERY_RADIUS + 1e-9,
+            CONTACT_QUERY_RADIUS + 1e-9,
           );
         },
       ),
@@ -164,10 +164,23 @@ describe("ramQueryRadius", () => {
 });
 
 it("reaches the wide bulldozer ram corner", () => {
-  expect(RAM_QUERY_RADIUS).toBeGreaterThanOrEqual(
+  expect(CONTACT_QUERY_RADIUS).toBeGreaterThanOrEqual(
     cornerReach(
       profileOf("bulldozer").body.front,
       BULLDOZER_WIDE_BLADE.halfWidth,
     ),
   );
+});
+
+it("covers the farthest expanded corner of each repelling profile", () => {
+  for (const kind of ["suv", "camper", "bulldozer"] as const) {
+    const profile = profileOf(kind);
+    expect(CONTACT_QUERY_RADIUS).toBeGreaterThanOrEqual(
+      Math.hypot(
+        Math.max(profile.body.front, profile.body.rear) + SPEC.repelMargin,
+        ramHalfWidthLimit(profile) + SPEC.repelMargin,
+        height,
+      ),
+    );
+  }
 });

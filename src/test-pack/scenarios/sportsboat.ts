@@ -693,7 +693,7 @@ export function boatMonitor(a: Arena): Promise<Outcome> {
       waterAt: () => true,
       solidAt: () => false,
       blockTypes: () => [],
-      targets: () => [],
+      nearby: () => [],
       testHeld: { tool: "icebreaker_switch" },
     }).stepCommands;
     const restoredOn = commands.some(

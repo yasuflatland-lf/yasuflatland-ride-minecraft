@@ -1,9 +1,10 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { forward } from "../../../src/domain/shared/vec";
+import type { NearbyEntity } from "../../../src/domain/vehicle/contact";
 import { RamCooldowns } from "../../../src/domain/vehicle/cooldowns";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
-import { type RamTarget, selectHits } from "../../../src/domain/vehicle/ram";
+import { selectHits } from "../../../src/domain/vehicle/ram";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 
 /** Ticks from gaps: the first tick is `gaps[0]`, each next one adds its gap. */
@@ -54,7 +55,7 @@ describe("RamCooldowns (ADR 0006)", () => {
   });
 
   it("with selectHits, hits one target again exactly once its cooldown has run out", () => {
-    const target: RamTarget = {
+    const target: NearbyEntity = {
       id: "t",
       offset: { x: 0, y: 0, z: 1 },
     };

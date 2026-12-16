@@ -52,6 +52,7 @@ export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   fleetLimit: 1, // Per player (ADR 0066).
   body,
   footprint: SPORTSBOAT_SPEC.hull.footprint,
+  repelsHostiles: false,
   ramMinReverseSpeed: SPORTSBOAT_SPEC.ramMinReverseSpeed,
   seats: Object.freeze({ positions }),
   // A player can pick a seat by aiming at it (ADR 0120).

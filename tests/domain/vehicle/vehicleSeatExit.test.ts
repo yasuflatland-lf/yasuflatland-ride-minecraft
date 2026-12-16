@@ -76,7 +76,7 @@ it("places only leaving riders at the configured exit in the post-step frame", (
           waterAt: () => false,
           solidAt: () => false,
           blockTypes: () => [],
-          targets: () => [],
+          nearby: () => [],
         });
         for (const configured of [true, false]) {
           const profile = {

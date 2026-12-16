@@ -3,9 +3,9 @@ import { EntityDamageCause, world } from "@minecraft/server";
 import type { ImpulseWorld } from "../../../application/vehicle/ports/drive";
 import type { PlayerId, VehicleId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { ContactHit } from "../../../domain/vehicle/contact";
 import type { HoldPose } from "../../../domain/vehicle/dock/floor";
 import type { EngineCommand } from "../../../domain/vehicle/drive";
-import type { RamHit } from "../../../domain/vehicle/ram";
 import type { EntityIndex } from "./entityIndex";
 import {
   entityAnimationId,
@@ -67,7 +67,7 @@ export class BedrockVehicleImpulse implements ImpulseWorld {
     }
   }
 
-  damage(hit: RamHit, attackerId: PlayerId | undefined): void {
+  damage(hit: ContactHit, attackerId: PlayerId | undefined): void {
     const target = world.getEntity(hit.id);
     if (!target?.isValid) return;
     const attacker = attackerId ? world.getEntity(attackerId) : undefined;

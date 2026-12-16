@@ -7,6 +7,7 @@ import type {
 import type { Ticks } from "../../../domain/shared/ticks";
 // Ports the per-tick drive requires from the game; implemented in the infrastructure layer (ADR 0012).
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { ContactHit, NearbyEntity } from "../../../domain/vehicle/contact";
 import type { InputControls } from "../../../domain/vehicle/controls";
 import type { CutColumn } from "../../../domain/vehicle/cut";
 import type {
@@ -27,7 +28,6 @@ import type { NavDestination } from "../../../domain/vehicle/navigation/destinat
 import type { RadarReport } from "../../../domain/vehicle/navigation/radar";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
-import type { RamHit, RamTarget } from "../../../domain/vehicle/ram";
 import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
@@ -80,7 +80,7 @@ export interface SurroundingsWorld {
 
   ownsLaidBlock(vehicleId: VehicleId, cell: Cell, typeId: string): boolean;
 
-  targetsNear(vehicleId: VehicleId): RamTarget[];
+  nearbyEntities(vehicleId: VehicleId): NearbyEntity[];
 }
 
 export interface ImpulseWorld {
@@ -91,7 +91,7 @@ export interface ImpulseWorld {
 
   run(vehicleId: VehicleId, commands: readonly EngineCommand[]): void;
 
-  damage(hit: RamHit, attackerId: PlayerId | undefined): void;
+  damage(hit: ContactHit, attackerId: PlayerId | undefined): void;
 }
 
 export interface VehicleBlockWorld {

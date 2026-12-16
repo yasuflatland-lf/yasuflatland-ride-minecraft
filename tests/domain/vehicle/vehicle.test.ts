@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import {
   dot,
@@ -10,6 +10,7 @@ import {
   type Vec3,
 } from "../../../src/domain/shared/vec";
 import { BOOST_CONTROL } from "../../../src/domain/vehicle/boost";
+import type { NearbyEntity } from "../../../src/domain/vehicle/contact";
 import type { Drive } from "../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../src/domain/vehicle/driveInput";
 import { HINTS } from "../../../src/domain/vehicle/hints";
@@ -33,7 +34,7 @@ import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights"
 import { MOTION } from "../../../src/domain/vehicle/motion/constants";
 import { stepLanes } from "../../../src/domain/vehicle/motion/stepUp";
 import type { VehicleProfile } from "../../../src/domain/vehicle/profile";
-import type { RamTarget } from "../../../src/domain/vehicle/ram";
+import { RamSensor } from "../../../src/domain/vehicle/ram";
 import { Seating } from "../../../src/domain/vehicle/seating";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import {
@@ -123,7 +124,7 @@ class Sim {
   yaw = 0;
   riders: { id: string; seat: number; yaw: number; raw: RawInput }[] = [];
   testInput: RawInput | undefined;
-  targets: RamTarget[] = [];
+  nearby: NearbyEntity[] = [];
   hits: string[] = [];
   events: string[] = [];
   impulseY: number[] = [];
@@ -151,7 +152,7 @@ class Sim {
         blockTypes: () => [],
         solidAt: (o) =>
           this.solid({ x: this.pos.x + o.x, y: o.y, z: this.pos.z + o.z }),
-        targets: () => this.targets,
+        nearby: () => this.nearby,
       };
       const out = v.tick(ctx);
       const r = engineStep(
@@ -263,7 +264,7 @@ describe("Vehicle (aggregate)", () => {
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(out.driverId).toBe("driver");
         expect(vehicle.speed).toBeGreaterThan(0);
@@ -417,6 +418,36 @@ describe("Vehicle (aggregate)", () => {
     );
   });
 
+  it("shares one nearby query between two consumers per tick", () => {
+    const vehicle = createVehicle("suv", asVehicleId("car"), 0);
+    const nearby = vi.fn(() => []);
+    const hits = vi
+      .spyOn(RamSensor.prototype, "hits")
+      .mockImplementation((_tick, _speed, read) => {
+        const first = read();
+        expect(read()).toBe(first);
+        return [];
+      });
+    try {
+      for (const tick of [1, 2]) {
+        vehicle.tick({
+          tick,
+          riders: [],
+          deckSeatInputs: [],
+          velocity: { x: 0, y: 0, z: 0 },
+          onGround: true,
+          ...waterSensors(),
+          blockTypes: () => [],
+          solidAt: () => false,
+          nearby,
+        });
+        expect(nearby).toHaveBeenCalledTimes(tick);
+      }
+    } finally {
+      hits.mockRestore();
+    }
+  });
+
   it("does not query nearby targets at exactly ramMinSpeed, as when creeping up a step (ADR 0006)", () => {
     // A step jump raises a slower vehicle to stepMinSpeed, which equals
     // ramMinSpeed, so creeping up a step reaches the threshold exactly.
@@ -437,7 +468,7 @@ describe("Vehicle (aggregate)", () => {
         ...waterSensors(),
         blockTypes: () => [],
         solidAt: (o) => step({ x: at.x + o.x, y: o.y, z: at.z + o.z }),
-        targets: () => {
+        nearby: () => {
           queried = true;
           return [];
         },
@@ -458,7 +489,7 @@ describe("Vehicle (aggregate)", () => {
     expect.unreachable("the vehicle never jumped the step");
   });
 
-  it("queries nearby targets only while faster than ramMinSpeed (ADR 0006)", () => {
+  it("with repelling disabled, queries nearby targets only while faster than ramMinSpeed (ADR 0006)", () => {
     fc.assert(
       fc.property(
         // Each throttle is held for a while, so runs reach both sides of
@@ -477,7 +508,11 @@ describe("Vehicle (aggregate)", () => {
           const moveYs = phases.flatMap((p) =>
             Array<number>(p.ticks).fill(p.moveY),
           );
-          const v = createVehicle("suv", asVehicleId("car"), 0);
+          const v = new Vehicle(
+            asVehicleId("car"),
+            { ...SUV_PROFILE, repelsHostiles: false },
+            new SuvDrive(0, {}),
+          );
           let vel: Vec2 = { x: 0, z: 0 };
           let pos: Vec2 = { x: 0, z: 0 };
           moveYs.forEach((moveY, tick) => {
@@ -492,7 +527,7 @@ describe("Vehicle (aggregate)", () => {
               ...waterSensors(),
               blockTypes: () => [],
               solidAt: () => false,
-              targets: () => {
+              nearby: () => {
                 queried = true;
                 return [];
               },
@@ -547,7 +582,7 @@ describe("Vehicle (aggregate)", () => {
   it("rams a target ahead, and does not hit the same target again within 10 ticks", () => {
     const sim = new Sim();
     sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
-    sim.targets = [{ id: "cow", offset: { x: 0, y: 0, z: 1.5 } }];
+    sim.nearby = [{ id: "cow", offset: { x: 0, y: 0, z: 1.5 } }];
     sim.run(createVehicle("suv", asVehicleId("car"), 0), 40);
     expect(sim.hits.length).toBeGreaterThan(0);
     expect(sim.hits.length).toBeLessThanOrEqual(4);
@@ -750,7 +785,7 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
           location: at,
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(out.driverId).toBe("d");
         expect(v.headlightCells(at)).toEqual(
@@ -787,7 +822,7 @@ describe("Vehicle water depth context", () => {
             ...waterSensors(waterDepth),
             blockTypes: () => [],
             solidAt: () => false,
-            targets: () => [],
+            nearby: () => [],
           };
           const out = vehicle.tick(ctx);
           expect(propertyValue(out.stepCommands, "form")).toBe("submarine");
@@ -818,7 +853,7 @@ describe("Vehicle water depth context", () => {
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         }).stepCommands,
         "form",
       ),
@@ -879,7 +914,7 @@ it("passes cut columns and paving through unchanged, including when omitted (ADR
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(outcome.cut).toEqual(cut ?? []);
         expect(outcome.pave).toEqual(pave);
@@ -931,7 +966,7 @@ it("blanks exactly the occupied dock seats in the outcome", () => {
           ...waterSensors(),
           blockTypes: () => [],
           solidAt: () => false,
-          targets: () => [],
+          nearby: () => [],
         });
         expect(outcome.dock?.seats).toEqual(
           seats.map((pose, seat) =>
@@ -995,7 +1030,7 @@ describe("seat-taken hook", () => {
     ...waterSensors(),
     blockTypes: () => [],
     solidAt: () => false,
-    targets: () => [],
+    nearby: () => [],
   });
 
   it("orders vacated and newly taken seat commands before mounting and stepping", () => {
@@ -1131,7 +1166,7 @@ describe("hints (ADR 0086)", () => {
       ...waterSensors(),
       blockTypes: () => [],
       solidAt: () => false,
-      targets: () => [],
+      nearby: () => [],
     });
   }
 
@@ -1270,7 +1305,7 @@ it("K5 plays the front-right door after a lagged driver leaves", () => {
       ...waterSensors(),
       blockTypes: () => [],
       solidAt: () => false,
-      targets: () => [],
+      nearby: () => [],
     });
   tick([d, p], 0);
   tick([{ ...d, offset: seatOffset(0, 2) }, p], 1);
@@ -1310,7 +1345,7 @@ describe("drive-reported ram half width", () => {
         ...waterSensors(),
         blockTypes: () => [],
         solidAt: () => false,
-        targets: () => [
+        nearby: () => [
           {
             id: "target",
             offset: {
@@ -1396,7 +1431,7 @@ it("shelters only a resting, occupied vehicle with a shelter profile", () => {
           testInput: moving ? FORWARD : source === "test" ? IDLE : undefined,
           solidAt: () => false,
           blockTypes: () => [],
-          targets: () => [],
+          nearby: () => [],
         });
         const expected =
           kind === "suv" &&
@@ -1409,4 +1444,129 @@ it("shelters only a resting, occupied vehicle with a shelter profile", () => {
     ),
     { numRuns: 300 },
   );
+});
+
+describe("hostile mob contacts", () => {
+  const mob = { id: "husk", hostile: true, offset: { x: 0, y: 0, z: 1 } };
+  function stopped() {
+    return {
+      tick: SPEC.repelInterval,
+      riders: [],
+      deckSeatInputs: [],
+      velocity: { x: 0, y: 0, z: 0 },
+      onGround: true,
+      ...waterSensors(),
+      blockTypes: () => [],
+      solidAt: () => false,
+      nearby: vi.fn(() => [mob]),
+    };
+  }
+  it.each(VEHICLE_KINDS)(
+    "checks nearby only on occupied repel ticks for %s at rest",
+    (kind) => {
+      const v = createVehicle(kind, asVehicleId("car"), 0);
+      const input = stopped();
+      expect(v.tick(input).hits).toEqual([]);
+      expect(input.nearby).not.toHaveBeenCalled();
+      const enabled = ["suv", "camper", "bulldozer"].includes(kind);
+      for (
+        let tick = SPEC.repelInterval + 1;
+        tick <= 2 * SPEC.repelInterval;
+        tick++
+      ) {
+        const out = v.tick({ ...input, tick, testInput: IDLE });
+        const expected = enabled && tick === 2 * SPEC.repelInterval;
+        expect(input.nearby).toHaveBeenCalledTimes(expected ? 1 : 0);
+        expect(out.hits.map((h) => h.id)).toEqual(expected ? ["husk"] : []);
+      }
+    },
+  );
+  it("extends the stopped bulldozer's reach to the active blade edge plus the margin", () => {
+    const x = profileOf("bulldozer").maxRamHalfWidth;
+    if (x === undefined) expect.unreachable();
+    for (const wide of [false, true]) {
+      const v = rebuildVehicle("bulldozer", asVehicleId("dozer"), 0, [], {
+        wide_blade: wide,
+      });
+      const out = v.tick({
+        ...stopped(),
+        testInput: IDLE,
+        nearby: () => [
+          { ...mob, offset: { x: x + SPEC.repelMargin, y: 0, z: 0 } },
+        ],
+      });
+      expect(out.hits).toHaveLength(wide ? 1 : 0);
+    }
+  });
+  it("counts a passenger alone in either a direct or deck seat", () => {
+    for (const seats of [
+      { riders: [riderView("p", { seat: 1 })] },
+      { deckSeatRiders: [undefined, asPlayerId("p")] },
+    ]) {
+      const v = createVehicle("camper", asVehicleId("car"), 0);
+      const out = v.tick({ ...stopped(), ...seats });
+      expect(out.hits.map((h) => h.id)).toEqual(["husk"]);
+      expect(out.driverId).toBeUndefined();
+    }
+  });
+  function driveOnRepelTick(nearby: () => NearbyEntity[]) {
+    const v = createVehicle("suv", asVehicleId("car"), 0);
+    const sim = new Sim();
+    sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
+    const tick = 4 * SPEC.repelInterval;
+    sim.run(v, tick);
+    return v.tick({
+      ...stopped(),
+      tick,
+      velocity: { ...sim.vel, y: 0 },
+      riders: [riderView("d", { seat: 0, raw: FORWARD })],
+      nearby,
+    });
+  }
+  it("a ram and a repel never hit one ID twice in a tick", () => {
+    const { halfWidth, front, rear } = SUV_PROFILE.body;
+    const offsets = (min: number, max: number) =>
+      fc.array(
+        fc.record({
+          x: fc.double({ min: -halfWidth, max: halfWidth, noNaN: true }),
+          y: fc.constant(0),
+          z: fc.double({ min, max, noNaN: true }),
+        }),
+        { minLength: 1, maxLength: 5 },
+      );
+    fc.assert(
+      fc.property(
+        offsets(0.1, front),
+        offsets(-rear, -0.1),
+        (ahead, behind) => {
+          const targets = [...ahead, ...behind].map((offset, i) => ({
+            ...mob,
+            id: `mob-${i}`,
+            offset,
+          }));
+          const { hits } = driveOnRepelTick(() => targets);
+          const pushById = new Map(hits.map((hit) => [hit.id, hit.pushUp]));
+          expect(pushById.size).toBe(hits.length);
+          for (const { id, offset } of targets) {
+            expect(pushById.get(id)).toBe(
+              offset.z > 0 ? SPEC.ramPushUp : SPEC.repelPushUp,
+            );
+          }
+        },
+      ),
+    );
+  });
+  it("shares a query and credits the driver with a ram ahead and a repel behind", () => {
+    const nearby = vi.fn(() => [
+      mob,
+      { ...mob, id: "behind", offset: { x: 0, y: 0, z: -1 } },
+    ]);
+    const out = driveOnRepelTick(nearby);
+    expect(nearby).toHaveBeenCalledTimes(1);
+    expect(out.driverId).toBe(asPlayerId("d"));
+    expect(out.hits.map((h) => [h.id, h.pushUp])).toEqual([
+      ["husk", SPEC.ramPushUp],
+      ["behind", SPEC.repelPushUp],
+    ]);
+  });
 });

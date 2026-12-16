@@ -424,6 +424,27 @@ describe("BedrockVehicleWorld snapshots", () => {
 describe("BedrockVehicleWorld ram targets (ADR 0006)", () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it("flags only monsters other than endermen and zombie pigmen as hostile", () => {
+    const { dimension, car, world } = fixture();
+    dimension.getEntities.mockReturnValue(
+      ["husk", "enderman", "zombie_pigman", "cow"].map((id) => ({
+        id,
+        typeId: `minecraft:${id}`,
+        location: car.location,
+        getComponent: (name: string) =>
+          name === "minecraft:type_family"
+            ? {
+                hasTypeFamily: (family: string) =>
+                  family === "monster" && id !== "cow",
+              }
+            : undefined,
+      })),
+    );
+    expect(
+      world.nearbyEntities(asVehicleId("car")).map((t) => t.hostile),
+    ).toEqual([true, false, false, false]);
+  });
+
   it("reports what each nearby entity rides as its ram mount", () => {
     const { dimension, car, world } = fixture();
     const near = (id: string, x: number, riding: unknown) => ({
@@ -440,23 +461,30 @@ describe("BedrockVehicleWorld ram targets (ADR 0006)", () => {
       near("deckRider", 1, { entityRidingOn: { typeId: DECK_SEAT_TYPE } }),
       near("walker", 2, undefined),
     ]);
-    expect(world.targetsNear(asVehicleId("car"))).toEqual([
+    expect(world.nearbyEntities(asVehicleId("car"))).toEqual([
       {
+        hostile: false,
         id: "boatRider",
         offset: { x: 1.25, y: 0.25, z: 0.25 },
         mount: "vehicle",
       },
       {
+        hostile: false,
         id: "deckRider",
         offset: { x: 2.25, y: 0.25, z: 0.25 },
         mount: "deckSeat",
       },
-      { id: "walker", offset: { x: 3.25, y: 0.25, z: 0.25 }, mount: undefined },
+      {
+        hostile: false,
+        id: "walker",
+        offset: { x: 3.25, y: 0.25, z: 0.25 },
+        mount: undefined,
+      },
     ]);
     expect(dimension.getEntities).toHaveBeenCalledWith(
       expect.objectContaining({ location: car.location }),
     );
-    expect(world.targetsNear(asVehicleId("missing"))).toEqual([]);
+    expect(world.nearbyEntities(asVehicleId("missing"))).toEqual([]);
   });
 });
 
@@ -1057,7 +1085,7 @@ describe("BedrockVehicleWorld with a missing vehicle", () => {
     expect(world.solidAt(asVehicleId("missing"), { x: 0, y: 0, z: -1 })).toBe(
       false,
     );
-    expect(world.targetsNear(asVehicleId("missing"))).toEqual([]);
+    expect(world.nearbyEntities(asVehicleId("missing"))).toEqual([]);
     expect(dimension.getBlock).not.toHaveBeenCalled();
     expect(dimension.getEntities).not.toHaveBeenCalled();
   });
@@ -1128,9 +1156,19 @@ describe("BedrockVehicleWorld solid and ram queries around a loaded vehicle", ()
     };
     const walker = { ...rider, id: "pig", getComponent: vi.fn() };
     entities.push(rider, walker);
-    expect(world.targetsNear(asVehicleId(car.id))).toEqual([
-      { id: "zombie", offset: { x: 2, y: 1, z: -2 }, mount: "vehicle" },
-      { id: "pig", offset: { x: 2, y: 1, z: -2 }, mount: undefined },
+    expect(world.nearbyEntities(asVehicleId(car.id))).toEqual([
+      {
+        hostile: false,
+        id: "zombie",
+        offset: { x: 2, y: 1, z: -2 },
+        mount: "vehicle",
+      },
+      {
+        hostile: false,
+        id: "pig",
+        offset: { x: 2, y: 1, z: -2 },
+        mount: undefined,
+      },
     ]);
   });
 

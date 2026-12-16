@@ -16,10 +16,10 @@ const body = Object.freeze({
 });
 
 // Frozen because this one object is shared by every SUV; a write would change
-// all of them at once and leave RAM_QUERY_RADIUS, computed at load, stale.
+// all of them at once and leave CONTACT_QUERY_RADIUS, computed at load, stale.
 export const SUV_PROFILE: VehicleProfile = Object.freeze({
   kind: "suv",
-  riderProtections: Object.freeze([]),
+  riderProtections: Object.freeze(["damage"] as const),
   fleetLimit: 10, // Per player (ADR 0066).
   body,
   rainShelter: Object.freeze({ roofHeight: SUV_SPEC.roofTentRoofHeight }),
@@ -37,6 +37,7 @@ export const SUV_PROFILE: VehicleProfile = Object.freeze({
     }),
   }),
   footprint: SUV_SPEC.footprint,
+  repelsHostiles: true,
   ramMinReverseSpeed: SUV_SPEC.ramMinReverseSpeed,
   /**
    * Coordinates aligned with the vehicle's facing (x = left, z = forward).

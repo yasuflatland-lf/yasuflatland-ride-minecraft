@@ -1,12 +1,13 @@
-// Reads the blocks and targets surrounding a vehicle (ADR 0012).
+// Reads the blocks and entities surrounding a vehicle (ADR 0012).
 
+import type { Entity } from "@minecraft/server";
 import type { SurroundingsWorld } from "../../../application/vehicle/ports/drive";
 import type { Cell } from "../../../domain/shared/cells";
 import { asDimensionId, type VehicleId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { add3, sub3 } from "../../../domain/shared/vec";
-import { RAM_QUERY_RADIUS } from "../../../domain/vehicle/kinds/index";
-import type { RamTarget } from "../../../domain/vehicle/ram";
+import type { NearbyEntity } from "../../../domain/vehicle/contact";
+import { CONTACT_QUERY_RADIUS } from "../../../domain/vehicle/kinds/index";
 import { AIR_BLOCK } from "../../shared/identifiers";
 import { isLightBlock } from "../../shared/lightBlocks";
 import { mountOf } from "../../shared/mount";
@@ -14,6 +15,20 @@ import type { DockLayer } from "./dockLayer";
 import type { EntityIndex } from "./entityIndex";
 import { ramMountOf } from "./identifiers";
 import { isLavaAt, isWaterAt } from "./water";
+
+/** Members of the `monster` family that start neutral, so they are never repelled (ADR 0269). */
+const NEUTRAL_MONSTERS: ReadonlySet<string> = new Set([
+  "minecraft:enderman",
+  "minecraft:zombie_pigman",
+]);
+
+function isHostile(entity: Entity): boolean {
+  return (
+    !NEUTRAL_MONSTERS.has(entity.typeId) &&
+    entity.getComponent("minecraft:type_family")?.hasTypeFamily("monster") ===
+      true
+  );
+}
 
 export class BedrockSurroundings implements SurroundingsWorld {
   constructor(
@@ -90,13 +105,13 @@ export class BedrockSurroundings implements SurroundingsWorld {
     });
   }
 
-  targetsNear(vehicleId: VehicleId): RamTarget[] {
+  nearbyEntities(vehicleId: VehicleId): NearbyEntity[] {
     const vehicle = this.index.entity(vehicleId);
     if (!vehicle) return [];
     return vehicle.dimension
       .getEntities({
         location: vehicle.location,
-        maxDistance: RAM_QUERY_RADIUS,
+        maxDistance: CONTACT_QUERY_RADIUS,
         excludeFamilies: ["inanimate"],
         excludeTypes: ["minecraft:item", "minecraft:xp_orb"],
       })
@@ -104,6 +119,7 @@ export class BedrockSurroundings implements SurroundingsWorld {
       .map((e) => ({
         id: e.id,
         offset: sub3(e.location, vehicle.location),
+        hostile: isHostile(e),
         mount: ramMountOf(mountOf(e)?.typeId),
       }));
   }

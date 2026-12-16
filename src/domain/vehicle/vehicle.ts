@@ -8,6 +8,7 @@ import { isDyeable } from "../shared/paint";
 import { forward, type Vec2, type Vec3 } from "../shared/vec";
 import { BOOST_CONTROL } from "./boost";
 import type { CapabilityKey } from "./capability";
+import type { ContactHit, NearbyEntity } from "./contact";
 import type { InputControls } from "./controls";
 import { Crew } from "./crew";
 import type { CutColumn } from "./cut";
@@ -39,8 +40,9 @@ import {
 import { CabMonitor } from "./monitor/monitor";
 import { occupantsOf } from "./occupants";
 import type { Pave } from "./pave";
-import type { ChaseCamera, VehicleProfile } from "./profile";
-import { type RamHit, RamSensor, type RamTarget } from "./ram";
+import { type ChaseCamera, contactBody, type VehicleProfile } from "./profile";
+import { RamSensor } from "./ram";
+import { selectRepels } from "./repel";
 import { type RiderPoseCommand, RiderPoseState } from "./riderPose";
 import type { SeatAssignment } from "./seatChoice";
 import type { SeatLeaver } from "./seating";
@@ -76,8 +78,8 @@ export interface VehicleTickInput extends Omit<TickContext, "heldBlock"> {
   testHeld?: RiderHeld;
   /** The player on each deck seat, in deck seat order (ADR 0063, 0120). */
   deckSeatRiders?: readonly (PlayerId | undefined)[];
-  /** Nearby targets. Called only when the speed exceeds the ram threshold (ADR 0083). */
-  targets(): readonly RamTarget[];
+  /** Queried lazily at most once per tick (ADR 0083). */
+  nearby(): readonly NearbyEntity[];
 }
 
 /** A player who left a seat with an exit this tick, and the world point to put them (ADR 0141). */
@@ -105,7 +107,8 @@ export interface TickOutcome {
   yaw: number;
   /** Where the kind's stand-in stands; undefined for a kind without one (ADR 0116). */
   standIn?: StandInPose;
-  hits: RamHit[];
+  occupied: ReadonlySet<PlayerId>;
+  hits: ContactHit[];
   driverId?: PlayerId;
   stepCommands: readonly EngineCommand[];
   /** Own riders' pose changes and refreshes, applied after stepCommands within the resync boundary (ADR 0250). */
@@ -277,8 +280,16 @@ export class Vehicle {
   }
 
   tick(input: VehicleTickInput): TickOutcome {
-    const { riders, testInput, testHeld, deckSeatRiders, targets, ...sensors } =
-      input;
+    const {
+      riders,
+      testInput,
+      testHeld,
+      deckSeatRiders,
+      nearby: queryNearby,
+      ...sensors
+    } = input;
+    let entities: readonly NearbyEntity[] | undefined;
+    const nearby = () => (entities ??= queryNearby());
     const previousDriver = this.crew.driver;
     const seated = this.crew.update(riders, forward(this.drive.yaw));
     const vacatedCommands = seated.left.flatMap(({ seat }) =>
@@ -319,6 +330,31 @@ export class Vehicle {
     this.driverSeatFree =
       !taken.has(DRIVER_SEAT) && deckSeatInputs[DRIVER_SEAT] === undefined;
 
+    const occupied = occupantsOf(riders, deckSeatRiders ?? []);
+    const isOccupied = occupied.size > 0 || testInput !== undefined;
+    const hits = this.ram.hits(
+      sensors.tick,
+      this.drive.speed,
+      nearby,
+      step.forward,
+      step.ramHalfWidth,
+    );
+    if (
+      this.profile.repelsHostiles &&
+      sensors.tick % SPEC.repelInterval === 0 &&
+      isOccupied
+    ) {
+      const rammed = new Set(hits.map((hit) => hit.id));
+      const targets = nearby().filter((target) => !rammed.has(target.id));
+      hits.push(
+        ...selectRepels(
+          step.forward,
+          targets,
+          contactBody(this.profile, step.ramHalfWidth),
+        ),
+      );
+    }
+
     return {
       dock: step.dock && {
         ...step.dock,
@@ -328,7 +364,7 @@ export class Vehicle {
       },
       clear: step.clear ?? [],
       cut: step.cut ?? [],
-      shelter: this.shelter(input, step),
+      shelter: this.shelter(sensors.location, step, isOccupied),
       pave: step.pave,
       message: step.message,
       depart: step.depart,
@@ -337,13 +373,8 @@ export class Vehicle {
       impulse: step.impulse,
       yaw: this.drive.yaw,
       standIn: this.standIn?.pose(this.drive.yaw, step.dock?.hold, sensors),
-      hits: this.ram.hits(
-        sensors.tick,
-        this.drive.speed,
-        targets,
-        step.forward,
-        step.ramHalfWidth,
-      ),
+      occupied,
+      hits,
       driverId: driver?.id,
       stepCommands:
         monitor.length === 0 ? step.commands : [...step.commands, ...monitor],
@@ -379,15 +410,15 @@ export class Vehicle {
   }
 
   /** The rain ceiling over a resting vehicle with a player aboard or test input (ADR 0270). */
-  private shelter(input: VehicleTickInput, step: DriveStep): Cell[] {
+  private shelter(
+    location: Vec3,
+    step: DriveStep,
+    isOccupied: boolean,
+  ): Cell[] {
     const rainShelter = this.profile.rainShelter;
-    if (rainShelter === undefined || !step.resting) return [];
-    const occupied =
-      input.testInput !== undefined ||
-      occupantsOf(input.riders, input.deckSeatRiders ?? []).size > 0;
-    if (!occupied) return [];
+    if (!isOccupied || !step.resting || rainShelter === undefined) return [];
     return shelterCells(
-      input.location,
+      location,
       this.drive.yaw,
       this.profile.body,
       rainShelter.roofHeight,

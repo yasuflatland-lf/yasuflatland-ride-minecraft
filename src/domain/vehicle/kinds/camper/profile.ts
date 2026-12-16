@@ -23,7 +23,7 @@ const body = Object.freeze({
 
 export const CAMPER_PROFILE: VehicleProfile = Object.freeze({
   kind: "camper",
-  riderProtections: Object.freeze([]),
+  riderProtections: Object.freeze(["damage"] as const),
   fleetLimit: 1, // Per player (ADR 0066, 0067).
   body,
   roofTent: Object.freeze({
@@ -40,6 +40,7 @@ export const CAMPER_PROFILE: VehicleProfile = Object.freeze({
     }),
   }),
   footprint: CAMPER_SPEC.footprint,
+  repelsHostiles: true,
   ramMinReverseSpeed: CAMPER_SPEC.ramMinReverseSpeed,
   /**
    * x = left, z = forward. 0 = driver (front right, right-hand drive like the SUV),

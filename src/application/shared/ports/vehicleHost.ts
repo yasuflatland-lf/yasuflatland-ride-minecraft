@@ -5,8 +5,7 @@ import type {
 } from "../../../domain/shared/hostPresence";
 
 export type VehicleHostState =
-  | PresentVehicleHost
-  | { readonly status: Exclude<HostPresence, "present"> };
+  PresentVehicleHost | { readonly status: Exclude<HostPresence, "present"> };
 
 /** A pure read: it changes no block or entity. Unknown includes unloaded hosts; removed requires positive evidence. */
 export type VehicleHostLookup = (vehicleId: string) => VehicleHostState;

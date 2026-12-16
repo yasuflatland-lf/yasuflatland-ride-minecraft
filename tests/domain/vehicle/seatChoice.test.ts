@@ -468,7 +468,7 @@ function input(
     solidAt: () => false,
     waterAt: () => true,
     blockTypes: (cells) => cells.map(() => "minecraft:air"),
-    targets: () => [],
+    nearby: () => [],
     ...over,
   };
 }
