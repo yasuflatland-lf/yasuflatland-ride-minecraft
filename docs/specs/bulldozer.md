@@ -151,6 +151,15 @@
 - Implementation: `tools/bulldozer_frame.py` (`side`, `bevel_front`, `bevel_thickness`); `tools/bulldozer_push_frame.py` (`gusset_corner`, `arm_top_y`, `build`), `tools/smooth_panels.py` (`outline_plates`), `tools/bulldozer_kit.py` (`painted`, `both`); `packs/yasu_ride_rp/models/entity/yasu_ride/bulldozer.geo.json`
 - Verification: `tests/packs/bulldozerModel.test.ts` uses `tests/support/outline.ts` to probe 0.06 px inside and outside both slopes at absolute x 7.3 and 9.7 on both sides. It checks that every support cube stays above the arm and that the foot covers points 0.1 px above it across the span. No dedicated test pins all bevel planes, closure strip counts, or door clearance. Not verified: owner inspection of panel continuity and door clearance (0148, #605), support edges, flange flicker and arm clearance in both blade positions (0151, B76, #2855), or the related door/exit device checks B5 and B23; exit behavior itself is in seats-and-driver.
 
+### Hood and access doors
+
+- Applies to: Bulldozer hood and the equipment in front of the windshield.
+- Rule: The yellow hood has vertical sides and a straight top edge sloping toward the radiator. Each side carries a dark access panel with a straight front edge that leans rearward toward the top. One raised yellow brace runs from the upper front corner to the lower rear corner. The intake, sensor and exhaust sit as close as their widths allow to the driver's sight lines past the windshield center posts.
+- Agreement: Proposed
+- Basis: [0138](../adr/0138-raise-and-lower-the-bulldozer-blade.md) Decision, "each lift cylinder now lies along the hood side"
+- Implementation: `tools/bulldozer_hood.py` (`build`); `tools/smooth_panels.py` (`outline_plates`); `packs/yasu_ride_rp/models/entity/yasu_ride/bulldozer.geo.json`
+- Verification: `tests/packs/bulldozerModel.test.ts` checks both sloping edges, the hood width, the mirrored diagonal braces, and the equipment positions. B79 covers appearance, cylinder clearance through blade travel, and the view from the driver's seat on iPad.
+
 ### Track animation
 
 - Applies to: Bulldozer track phase and wheel spin properties.
