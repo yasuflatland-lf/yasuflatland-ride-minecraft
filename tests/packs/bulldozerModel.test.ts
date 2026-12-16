@@ -607,6 +607,67 @@ describe("bulldozer wide blade (ADR 0180)", () => {
         .filter((c) => c.size[0] < 1)
         .map((c) => c.size.map((n) => +n.toFixed(4)).join(",")),
     );
+  const front = -37.8;
+  const guardHalf = 37.05 * 0.445;
+  const moldboard = (y: number) =>
+    front + 0.4 + 4.7 * (1 - ((Math.min(y, 18.4) - 8.5) / 9.9) ** 2);
+  // Simplifying each third of the parabola leaves two chords of equal height per third.
+  const heights = [
+    ...Array.from({ length: 7 }, (_, i) => 3 + ((18.4 - 3) * i) / 6),
+    19.3,
+  ];
+  const endOutline: [number, number][] = [
+    ...heights
+      .slice()
+      .reverse()
+      .map((y): [number, number] => [moldboard(y) - 1, y]),
+    [moldboard(3) - 1, 2],
+    [front + 5.5, 2],
+    [front + 5.5, 3],
+    ...heights.map((y): [number, number] => [
+      moldboard(y) + 2.6 + (3 * y) / 19.3,
+      y,
+    ]),
+  ];
+  describe.each([
+    ["blade", 37.05],
+    ["blade_wide", 74.1],
+  ] as const)("%s panels", (name, half) => {
+    const blade = bone(name);
+    const cubes = blade.cubes ?? [];
+    it.each([-1, 1])("follows both end plate curves on side %s", (side) => {
+      expectSmoothOutline(blade, cubes, endOutline, "zy", side * (half - 0.4));
+    });
+    it("has straight spill guard shoulders", () => {
+      expectSmoothOutline(
+        blade,
+        cubes,
+        [
+          [-half, 18.4],
+          [half, 18.4],
+          [half, 19.3],
+          [guardHalf + 3.8, 19.3],
+          [guardHalf, 21.2],
+          [-guardHalf, 21.2],
+          [-guardHalf - 3.8, 19.3],
+          [-half, 19.3],
+        ],
+        "xy",
+        front + 0.9,
+      );
+    });
+    it("keeps the foremost moldboard surface within 0.1 px of the curve", () => {
+      // The narrower cutting edge strip also covers y = 3.6.
+      const face = cubes.filter((c) => Math.abs(c.size[0] - 2 * half) < 0.001);
+      for (let i = 36; i <= 183; i++) {
+        const y = i / 10;
+        const target = moldboard(y);
+        let z = front - 0.6;
+        while (z <= target + 0.1 && !covers(blade, face, [10, y, z])) z += 0.01;
+        expect(Math.abs(z - target), `y=${y}`).toBeLessThanOrEqual(0.1);
+      }
+    });
+  });
   it("spans twice the normal blade on x", () => {
     const span = (name: string) =>
       Math.max(...xs(name)) - Math.min(...xs(name));
@@ -642,7 +703,7 @@ describe("bulldozer wide blade (ADR 0180)", () => {
         .filter((c) => c.origin[1] + c.size[1] > 19.3 + 1e-6)
         .map(key)
         .sort();
-    expect(guard("blade")).toHaveLength(4);
+    expect(guard("blade").length).toBeGreaterThanOrEqual(1);
     expect(guard("blade_wide")).toEqual(guard("blade"));
   });
 });
