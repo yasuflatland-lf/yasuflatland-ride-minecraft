@@ -26,6 +26,8 @@ const bone = (name: string): ModelBone => {
   expect(found, name).toBeDefined();
   return found as ModelBone;
 };
+const hasSwatch = (cube: ModelCube, slot: number) =>
+  Object.values(cube.uv).some((face) => face.uv[0] === slot);
 const points = (b: Bone) => (b.cubes ?? []).flatMap((c) => turnedCorners(b, c));
 const textureDir = `${RP}/textures/entity/yasu_ride`;
 const clientTextures: Record<string, string> = JSON.parse(
@@ -70,13 +72,24 @@ function expectedAlpha(slot: number): number {
 describe("bulldozer model (ADR 0009, 0136)", () => {
   it("has no yellow fender slice below CAB_SILL overlapping the dark band", () => {
     const body = bone("body");
-    const fender = body.cubes?.filter(
-      ({ origin: [x, , z], size: [width, , depth] }) => {
-        const innerEdge = Math.min(Math.abs(x), Math.abs(x + width));
-        return Math.abs(innerEdge - 9.8) < 1e-6 && z >= 7.4 && depth <= 0.5;
-      },
-    );
+    const fender = body.cubes?.filter(({ origin: [x, , z], size: [width] }) => {
+      const innerEdge = Math.min(Math.abs(x), Math.abs(x + width));
+      return Math.abs(innerEdge - 9.8) <= 0.05 && z >= 7.4;
+    });
     expect(fender?.length).toBeGreaterThan(0);
+    for (const sign of [-1, 1]) {
+      const side = fender?.filter((cube) => Math.sign(cube.origin[0]) === sign);
+      expect(
+        side?.some(
+          (cube) => Math.abs(cube.size[0] - 2.76) < 1e-6 && hasSwatch(cube, 0),
+        ),
+      ).toBe(true);
+      expect(
+        side?.some(
+          (cube) => Math.abs(cube.size[0] - 6.8) < 1e-6 && hasSwatch(cube, 1),
+        ),
+      ).toBe(true);
+    }
     const findings = findCoplanarFaces(
       { ...geometry(), bones: [bone("root"), { ...body, cubes: fender }] },
       texture(),
@@ -86,6 +99,135 @@ describe("bulldozer model (ADR 0009, 0136)", () => {
         a.side === b.side && (a.side === "north" || a.side === "south"),
     );
     expect(conflicts.map(({ a, b }) => [a.cubeIndex, b.cubeIndex])).toEqual([]);
+  });
+
+  describe("smooth side covers (ADR 0148)", () => {
+    // The cover clears the straight track runs and rounds into the 5 px tail radius.
+    const sprocket = Array.from({ length: 14 }, (_, i) => {
+      const angle = ((i * 5 - 15) * Math.PI) / 180;
+      return [
+        21.5 + 6.7 * Math.sin(angle),
+        17.4 + 6.7 * Math.cos(angle),
+      ] as const;
+    });
+    const tail = Array.from({ length: 19 }, (_, i) => {
+      const angle = (i * Math.PI) / 36;
+      return [32.1 + 5 * Math.sin(angle), 23.5 - 5 * Math.cos(angle)] as const;
+    });
+    const runs = [
+      [
+        [8, 20.063],
+        [18, 23.308],
+      ],
+      sprocket,
+      [
+        [27, 21.229],
+        [28.9, 18.656],
+      ],
+      tail,
+    ] as const;
+
+    const platesAtEdge = (body: ModelBone, edge: number, slot: number) =>
+      (body.cubes ?? []).filter(
+        (c) =>
+          c.size[0] >= 5 &&
+          Math.abs(
+            Math.max(Math.abs(c.origin[0]), Math.abs(c.origin[0] + c.size[0])) -
+              edge,
+          ) < 1e-6 &&
+          hasSwatch(c, slot),
+      );
+
+    const ribbons = [
+      { layer: "lip", edge: 15.6, rise: 0, slot: 1 },
+      { layer: "band", edge: 16.6, rise: 1, slot: 1 },
+    ];
+
+    it.each([
+      ...ribbons,
+      { layer: "outer skin", edge: 17.6, rise: 2, slot: 0 },
+    ])("smooths the $layer on both sides", ({ edge, rise, slot }) => {
+      const body = bone("body");
+      const plates = platesAtEdge(body, edge, slot);
+      for (const sign of [-1, 1]) {
+        const x = sign * (edge - 0.1);
+        for (const run of runs) {
+          for (const [i, [z1, y1]] of run.entries()) {
+            if (i === 0) continue;
+            const previous = run[i - 1];
+            if (!previous) throw Error("missing cover sample");
+            const [z0, y0] = previous;
+            expectSmoothOutline(
+              body,
+              plates,
+              [
+                [z0, y0 + rise],
+                [z1, y1 + rise],
+                [y1 > y0 ? z0 : z1, Math.max(y0, y1) + rise],
+              ],
+              "zy",
+              x,
+            );
+          }
+        }
+      }
+    });
+
+    it.each(ribbons)(
+      "closes the $layer at the curved rear and flush at the front on both sides",
+      ({ edge, rise, slot }) => {
+        const body = bone("body");
+        const plates = platesAtEdge(body, edge, slot);
+        for (const sign of [-1, 1]) {
+          const x = sign * (edge - 0.1);
+          for (const [z, y] of tail) {
+            for (const height of [0.25, 0.5, 0.75]) {
+              // Only probes on the vertical rear segment follow its recessed face.
+              const probeZ = z > 37.06 && y + height >= 23.5 ? z - 0.04 : z;
+              const point: [number, number, number] = [
+                x,
+                y + rise + height,
+                probeZ,
+              ];
+              expect(covers(body, plates, point), `tail at [${point}]`).toBe(
+                true,
+              );
+            }
+          }
+          for (const z of [7.4, 7.55, 7.7, 7.85]) {
+            expect(covers(body, plates, [x, 20.37 + rise, z])).toBe(true);
+          }
+          expect(
+            Math.min(...points({ ...body, cubes: plates }).map((p) => p[2])),
+          ).toBeCloseTo(7.4, 3);
+        }
+      },
+    );
+
+    it("overlaps the dark recess with the lip on both sides", () => {
+      const body = bone("body");
+      const lip = (body.cubes ?? []).filter(
+        (c) => Math.abs(c.size[0] - 5.8) < 1e-6 && hasSwatch(c, 1),
+      );
+      const recess = (body.cubes ?? []).filter(
+        (c) => Math.abs(c.size[0] - 1.24) < 1e-6 && hasSwatch(c, 6),
+      );
+      expect(recess.some((c) => c.origin[0] > 0)).toBe(true);
+      expect(recess.some((c) => c.origin[0] < 0)).toBe(true);
+      for (const {
+        origin: [x, y, z],
+        size: [width, height, depth],
+      } of recess) {
+        for (const end of [0.02, depth - 0.02]) {
+          const point: [number, number, number] = [
+            x + width / 2,
+            y + height - 0.03,
+            z + end,
+          ];
+          expect(covers(body, lip, point), `recess at [${point}]`).toBe(true);
+        }
+      }
+    });
   });
 
   it("checks the cab monitor's compound rotations (ADR 0167)", () => {
