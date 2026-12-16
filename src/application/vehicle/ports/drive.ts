@@ -101,6 +101,9 @@ export interface VehicleBlockWorld {
   /** Clears each column in the vehicle's dimension, keeping `KEPT_BLOCKS` and laid blocks; skips columns in unloaded chunks (ADR 0137). */
   cutColumns(vehicleId: VehicleId, columns: readonly CutColumn[]): void;
 
+  /** Called every tick. Clears the shelter for an empty set, lays changed sets immediately and rechecks unchanged sets every 20 ticks (ADR 0270). */
+  keepShelter(vehicleId: VehicleId, cells: readonly Cell[]): void;
+
   /** Lays road blocks; a cell that fails is skipped, and the drive retries on a later tick (ADR 0181). */
   pave(vehicleId: VehicleId, pave: Pave): void;
 

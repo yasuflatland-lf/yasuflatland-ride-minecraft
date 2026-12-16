@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: shared ceiling extraction is reviewed and roof tent regression checks pass
+- Extended by: [0270](0270-shelter-a-parked-occupied-suv.md): apply shared ceiling geometry to a vehicle
 - Date: 2026-11-09
 - Extends: [0207](0207-lay-a-rain-ceiling-over-an-occupied-roof-tent.md): reusable geometry and block placement
 

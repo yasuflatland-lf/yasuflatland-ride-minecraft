@@ -50,6 +50,7 @@ import { HeadlightBlocks } from "./headlightBlocks";
 import type { RestoredReaders } from "./restoredReaders";
 import { RoadPaver } from "./roadPaver";
 import { SeatFillers } from "./seatFillers";
+import { ShelterBlocks } from "./shelterBlocks";
 import { StandIns } from "./standIns";
 import { systemClock } from "./systemClock";
 import { VehicleReleaser } from "./vehicleReleaser";
@@ -63,6 +64,7 @@ export class BedrockVehicleWorld implements DriveWorld {
   private readonly effects: BedrockRiderEffects;
   private readonly poses: BedrockRiderPose;
   private readonly space: BedrockVehicleSpace;
+  readonly shelter: Pick<ShelterBlocks, "ownerOf">;
   /** Shared with BedrockFleetWorld so a removed vehicle releases the same blocks, seats, stand-in and hold. */
   readonly releaser: VehicleReleaser;
 
@@ -84,7 +86,9 @@ export class BedrockVehicleWorld implements DriveWorld {
     const roadPaver = new RoadPaver(drops, campSpace);
     const headlightBlocks = new HeadlightBlocks(campSpace);
     const deckSeats = new DeckSeats(isStandableRoomBlock);
-    const helpers = [deckSeats, standIns, seatFillers];
+    const shelter = new ShelterBlocks(campSpace);
+    this.shelter = shelter;
+    const helpers = [deckSeats, standIns, seatFillers, shelter];
     this.releaser = new VehicleReleaser(
       headlightBlocks,
       dockBlocks,
@@ -112,6 +116,7 @@ export class BedrockVehicleWorld implements DriveWorld {
       roadPaver,
       dockBlocks,
       headlightBlocks,
+      shelter,
     );
     this.riders = new BedrockVehicleRiders(
       index,
@@ -280,6 +285,10 @@ export class BedrockVehicleWorld implements DriveWorld {
 
   damage(hit: ContactHit, attackerId: PlayerId | undefined): void {
     this.impulse.damage(hit, attackerId);
+  }
+
+  keepShelter(vehicleId: VehicleId, cells: readonly Cell[]): void {
+    this.blocks.keepShelter(vehicleId, cells);
   }
 
   shineHeadlights(vehicleId: VehicleId, cells: readonly LitCell[]): void {

@@ -28,6 +28,7 @@ import { NavGuideThrottle } from "../../domain/vehicle/navigation/navGuide";
 import { STARTER_KINDS } from "../../domain/vehicle/placement/starter";
 import { consoleLogger as log } from "../shared/consoleLogger";
 import { id } from "../shared/identifiers";
+import { registerLaidBlockGuard } from "../shared/laidBlockGuard";
 import {
   BedrockStarterItemWorld,
   registerStarterItem,
@@ -108,6 +109,9 @@ export function installVehicles(deps: {
     },
     isStandableRoomBlock,
     actionBar,
+  );
+  registerLaidBlockGuard((dimensionId, cell, typeId) =>
+    bedrock.shelter.ownerOf(dimensionId, cell, typeId),
   );
   const fleetWorld = new BedrockFleetWorld(
     index,

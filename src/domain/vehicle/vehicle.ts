@@ -1,5 +1,6 @@
 // Aggregate for one vehicle: wires its drive to its seating, cooldowns, and hit count.
 
+import type { Cell } from "../shared/cells";
 import { Debounce } from "../shared/debounce";
 import { HitCounters, hitRule } from "../shared/hitCounter";
 import type { PlayerId, VehicleId } from "../shared/ids";
@@ -12,7 +13,13 @@ import type { InputControls } from "./controls";
 import { Crew } from "./crew";
 import type { CutColumn } from "./cut";
 import type { ClearCell, Departure, Dock } from "./dock/dock";
-import type { Drive, EngineCommand, RiderState, TickContext } from "./drive";
+import type {
+  Drive,
+  DriveStep,
+  EngineCommand,
+  RiderState,
+  TickContext,
+} from "./drive";
 import type { RawInput } from "./driveInput";
 import {
   type EquipmentSwitch,
@@ -40,6 +47,7 @@ import { type RiderPoseCommand, RiderPoseState } from "./riderPose";
 import type { SeatAssignment } from "./seatChoice";
 import type { SeatLeaver } from "./seating";
 import { DRIVER_SEAT, seatWorldPositions, toLocal } from "./seats";
+import { shelterCells } from "./shelter";
 import { SPEC } from "./spec";
 import { StandInKeeper, type StandInPose } from "./standIn";
 
@@ -88,6 +96,7 @@ export interface TickOutcome {
   dock?: Dock;
   clear: readonly ClearCell[];
   cut: readonly CutColumn[];
+  shelter: readonly Cell[];
   pave?: Pave;
   message?: string;
   depart?: Departure;
@@ -322,6 +331,7 @@ export class Vehicle {
       !taken.has(DRIVER_SEAT) && deckSeatInputs[DRIVER_SEAT] === undefined;
 
     const occupied = occupantsOf(riders, deckSeatRiders ?? []);
+    const isOccupied = occupied.size > 0 || testInput !== undefined;
     const hits = this.ram.hits(
       sensors.tick,
       this.drive.speed,
@@ -332,7 +342,7 @@ export class Vehicle {
     if (
       this.profile.repelsHostiles &&
       sensors.tick % SPEC.repelInterval === 0 &&
-      (testInput !== undefined || occupied.size > 0)
+      isOccupied
     ) {
       const rammed = new Set(hits.map((hit) => hit.id));
       const targets = nearby().filter((target) => !rammed.has(target.id));
@@ -354,6 +364,7 @@ export class Vehicle {
       },
       clear: step.clear ?? [],
       cut: step.cut ?? [],
+      shelter: this.shelter(sensors.location, step, isOccupied),
       pave: step.pave,
       message: step.message,
       depart: step.depart,
@@ -396,6 +407,22 @@ export class Vehicle {
       if (at) exits.push({ playerId: id, at });
     }
     return exits;
+  }
+
+  /** The rain ceiling over a resting vehicle with a player aboard or test input (ADR 0270). */
+  private shelter(
+    location: Vec3,
+    step: DriveStep,
+    isOccupied: boolean,
+  ): Cell[] {
+    const rainShelter = this.profile.rainShelter;
+    if (!isOccupied || !step.resting || rainShelter === undefined) return [];
+    return shelterCells(
+      location,
+      this.drive.yaw,
+      this.profile.body,
+      rainShelter.roofHeight,
+    );
   }
 
   /**

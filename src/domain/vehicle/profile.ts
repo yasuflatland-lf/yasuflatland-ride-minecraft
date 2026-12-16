@@ -60,6 +60,8 @@ export interface VehicleProfile {
   /** Most vehicles of this kind one player keeps; one more removes their oldest (ADR 0066). */
   readonly fleetLimit: number;
   readonly body: VehicleBody;
+  /** A rain ceiling over the body while resting and occupied; absent for kinds without one (ADR 0270). */
+  readonly rainShelter?: { readonly roofHeight: number };
   /** The widest ram half width any step of this kind may report; absent = body.halfWidth. The ram query radius covers it (ADR 0180). */
   readonly maxRamHalfWidth?: number;
   /**

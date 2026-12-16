@@ -28,6 +28,7 @@
 - Source: [0221](../adr/0221-organize-infrastructure-vehicle-code-by-kind.md)
 - Source: [0222](../adr/0222-split-the-drive-world-port-by-role.md)
 - Source: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md)
+- Source: [0270](../adr/0270-shelter-a-parked-occupied-suv.md)
 - Excluded: [0257](../adr/0257-tap-the-build-wand-virtual-block-through-an-invisible-target-entity.md): touch input and marker placement belong to the build tools spec
 - Excluded: [0154](../adr/0154-keep-camper-passengers-in-their-seats-on-departure.md): camper seat choice and departure belong to the seating topic; vehicle release remains based on 0120.
 - Excluded: [0179](../adr/0179-support-realms-as-a-second-play-environment.md): Realms support belongs to the dev-environment topic.
@@ -69,7 +70,7 @@
 ### Vehicle drive world roles
 
 - Applies to: `src/application/vehicle/ports/drive.ts`, `src/application/vehicle/riderEffects.ts`, and `src/infrastructure/vehicle/bedrock/bedrockVehicleWorld.ts`.
-- Rule: `DriveWorld` is the intersection of loaded vehicle, surroundings, impulse, vehicle block, rider and rider effect roles. `DriveVehicles` consumes the intersection; `RiderEffects` consumes only `RiderEffectWorld`. `DriveVehicles` uses `TickOutcome.occupied` to collect rider protections per player and forwards each vehicle contact in `TickOutcome.hits` to `world.damage` with the driver ID when present. `BedrockVehicleWorld` delegates to six role classes and a vehicle space class, sharing one set of stateful managers and preserving its constructor, public methods and releaser. Each role implementation file is below 300 lines.
+- Rule: `DriveWorld` is the intersection of loaded vehicle, surroundings, impulse, vehicle block (including `keepShelter` under [0270](../adr/0270-shelter-a-parked-occupied-suv.md)), rider and rider effect roles. `DriveVehicles` consumes the intersection; `RiderEffects` consumes only `RiderEffectWorld`. `DriveVehicles` uses `TickOutcome.occupied` to collect rider protections per player and forwards each vehicle contact in `TickOutcome.hits` to `world.damage` with the driver ID when present. `BedrockVehicleWorld` delegates to six role classes and a vehicle space class, sharing one set of stateful managers and preserving its constructor, public methods and releaser. Each role implementation file is below 300 lines.
 - Agreement: Accepted
 - Basis: [0222](../adr/0222-split-the-drive-world-port-by-role.md) Decision
 - Implementation: `src/application/vehicle/ports/drive.ts`; `src/application/vehicle/riderEffects.ts`; `src/infrastructure/vehicle/bedrock/bedrockVehicleWorld.ts`; `src/infrastructure/vehicle/bedrock/bedrockLoadedVehicles.ts`; `src/infrastructure/vehicle/bedrock/bedrockSurroundings.ts`; `src/infrastructure/vehicle/bedrock/bedrockVehicleImpulse.ts`; `src/infrastructure/vehicle/bedrock/bedrockVehicleBlocks.ts`; `src/infrastructure/vehicle/bedrock/bedrockVehicleRiders.ts`; `src/infrastructure/vehicle/bedrock/bedrockRiderEffects.ts`; `src/infrastructure/vehicle/bedrock/bedrockVehicleSpace.ts`
@@ -180,7 +181,7 @@
 ### Step and seat command order
 
 - Applies to: Application processing of a vehicle tick.
-- Rule: `DriveVehicles` sends `stepCommands` in its first world run, before holds, clearing, cutting, paving, movement, seating, laid cells, headlights and damage. It sends `finalCommands` later, with vacated-seat commands followed by taken-seat commands in ascending seat order; rider exits follow this run. A thrown operation skips the rest of that vehicle's tick while per-vehicle isolation lets other vehicles continue.
+- Rule: `DriveVehicles` sends `stepCommands` in its first world run, before holds, clearing, cutting, paving, shelter updates, movement, seating, laid cells, headlights and damage. It sends `finalCommands` later, with vacated-seat commands followed by taken-seat commands in ascending seat order; rider exits follow this run. A thrown operation skips the rest of that vehicle's tick while per-vehicle isolation lets other vehicles continue.
 - Agreement: Accepted
 - Basis: [0055](../adr/0055-kind-neutral-vehicle-core.md) Decision, "`DriveVehicles` runs the step's commands first, in order, and the seat commands last, through `DriveWorld.run(vehicleId, commands)`."; [0055](../adr/0055-kind-neutral-vehicle-core.md) Decision, "A throw skips the rest of that vehicle's tick"
 - Implementation: `src/domain/vehicle/vehicle.ts`; `src/application/vehicle/driveVehicles.ts`; `src/application/vehicle/isolated.ts`

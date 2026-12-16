@@ -67,6 +67,7 @@ export class DriveVehicles {
    *    body moves into the cleared strip on the same tick (ADR 0137).
    * 7. `pave`, when it has cells, right after `cut` and before the move, so the
    *    body moves onto a road laid on the same tick (ADR 0181).
+   *    Then sync `shelter` every tick so moving clears the roof before motion (ADR 0270).
    * 8. `riders` is collected. After every vehicle has ticked, the chase
    *    cameras are synced (ADR 0028, 0071), and water breathing is refreshed
    *    every `SPEC.waterBreathingInterval` ticks (ADR 0040). Rider protections
@@ -154,6 +155,7 @@ export class DriveVehicles {
     if (out.cut.length > 0) this.world.cutColumns(snap.id, out.cut);
     if (out.pave !== undefined && out.pave.cells.length > 0)
       this.world.pave(snap.id, out.pave);
+    this.world.keepShelter(snap.id, out.shelter);
     const camera = vehicle.chaseCamera;
     if (out.riders.thirdPerson)
       for (const rider of snap.riders) thirdPersonRiders.set(rider.id, camera);

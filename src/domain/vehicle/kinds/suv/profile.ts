@@ -22,6 +22,7 @@ export const SUV_PROFILE: VehicleProfile = Object.freeze({
   riderProtections: Object.freeze(["damage"] as const),
   fleetLimit: 10, // Per player (ADR 0066).
   body,
+  rainShelter: Object.freeze({ roofHeight: SUV_SPEC.roofTentRoofHeight }),
   roofTent: Object.freeze({
     roofHeight: SUV_SPEC.roofTentRoofHeight,
     anchor: Object.freeze({

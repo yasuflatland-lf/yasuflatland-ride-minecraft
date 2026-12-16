@@ -1078,3 +1078,95 @@ it("takes off from the float line and stays in hover with dry feet", () => {
   expect(drive.form).toBe("hover");
   expect(y).toBeGreaterThanOrEqual(0);
 });
+
+it.each([
+  ["forward", FORWARD],
+  ["sideways", { ...IDLE, moveX: 1 }],
+] as const)("never rests while holding %s against a wall", (_, raw) => {
+  const drive = new SuvDrive(0, {});
+  let stopped = false;
+  for (let tick = 0; tick < 12; tick++) {
+    expect(drive.step(raw, { ...context(), tick }).resting).toBe(false);
+    stopped ||= drive.speed === 0;
+  }
+  expect(stopped).toBe(true);
+});
+
+it("never rests while braking through zero into reverse", () => {
+  const drive = new SuvDrive(0, {});
+  drive.step(FORWARD, context());
+  expect(drive.speed).toBeGreaterThan(0);
+  const reverse = { ...IDLE, moveY: -1 };
+  for (let tick = 1; tick <= 2; tick++) {
+    const velocity = { x: 0, y: 0, z: drive.speed };
+    expect(drive.step(reverse, { ...context(), tick, velocity }).resting).toBe(
+      false,
+    );
+    if (tick === 1) expect(drive.speed).toBe(0);
+  }
+  expect(drive.speed).toBeLessThan(0);
+});
+
+it("waits for a step hop to finish even when stopped on the ground", () => {
+  const drive = new SuvDrive(0, {});
+  const hop = drive.step(FORWARD, {
+    ...context(),
+    solidAt: (o) =>
+      o.y < 0 || (o.z >= SUV_TRANSFORMING.hitboxFront + 0.1 && o.y < 1),
+  });
+  expect(hop.impulse.y).toBe(MOTION.oneStepVelocity);
+  expect(hop.resting).toBe(false);
+  for (let tick = 1; tick < MOTION.stepTicks; tick++) {
+    const step = drive.step(IDLE, { ...context(), tick });
+    expect(drive.speed).toBe(0);
+    expect(step.resting).toBe(tick === MOTION.stepTicks - 1);
+  }
+});
+
+it("rests under the handbrake only once the sideways slide settles", () => {
+  const drive = new SuvDrive(0, {});
+  let body: Body = { pos: { x: 0, z: 0 }, vel: { x: 0.1, z: 0 } };
+  for (let tick = 0; tick < 100; tick++) {
+    const velocity = { ...body.vel, y: 0 };
+    const step = drive.step(
+      { ...IDLE, jump: true },
+      { ...context(), tick, velocity },
+    );
+    expect(drive.speed).toBe(0);
+    expect(step.resting).toBe(
+      Math.hypot(velocity.x, velocity.z) < MOTION.restMaxSlide,
+    );
+    body = engineStep(body, step.impulse, { mu: MOTION.defaultFriction }).body;
+  }
+  expect(Math.hypot(body.vel.x, body.vel.z)).toBeLessThan(MOTION.restMaxSlide);
+});
+
+it("rests on flat ground only in car form without drive demand or movement", () => {
+  fc.assert(
+    fc.property(
+      fc.constantFrom(...FORMS),
+      fc.boolean(),
+      fc.constantFrom(IDLE, FORWARD, { ...IDLE, moveY: -1 }),
+      fc.constantFrom(0, 0.8 * MOTION.restMaxSlide, MOTION.restMaxSlide),
+      fc.constantFrom(0, 0.8 * MOTION.restMaxSlide, MOTION.restMaxSlide),
+      (form, onGround, raw, x, z) => {
+        const drive = new SuvDrive(0, { form });
+        const step = drive.step(raw, {
+          ...context(),
+          onGround,
+          velocity: { x, y: 0, z },
+        });
+        const input = groundInputFor(raw, drive.form);
+        expect(step.resting).toBe(
+          drive.form === "car" &&
+            onGround &&
+            drive.speed === 0 &&
+            input.throttle === 0 &&
+            !input.creep &&
+            Math.hypot(x, z) < MOTION.restMaxSlide,
+        );
+      },
+    ),
+    { examples: [["car", true, IDLE, MOTION.restMaxSlide, 0]] },
+  );
+});

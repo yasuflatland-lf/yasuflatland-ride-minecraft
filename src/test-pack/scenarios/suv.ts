@@ -15,6 +15,7 @@ import type { Form } from "../../domain/vehicle/motion/forms";
 import { nearestSeat, toLocal } from "../../domain/vehicle/seats";
 import { SPEC } from "../../domain/vehicle/spec";
 import { paintEvent } from "../../infrastructure/shared/dyes";
+import { OPEN_RAIN_BLOCK } from "../../infrastructure/shared/identifiers";
 import { LIGHT_BLOCK } from "../../infrastructure/shared/lightBlocks";
 import { HEADLIGHTS_PROPERTY } from "../../infrastructure/vehicle/bedrock/identifiers";
 import {
@@ -402,6 +403,52 @@ export function paintEvents(a: Arena): Promise<Outcome> {
     }
     return { pass, detail: seen.join(" ") };
   });
+}
+
+export async function suvRainShelter(a: Arena): Promise<Outcome> {
+  const x = 20;
+  const z = 20;
+  const y = Math.floor(a.gy + SUV_SPEC.roofTentRoofHeight) + 1;
+  const count = () => {
+    let total = 0;
+    for (let dx = -6; dx <= 6; dx++)
+      for (let dz = -5; dz <= 5; dz++)
+        if (a.dim.getBlock(a.at(x + dx, y, z + dz))?.typeId === OPEN_RAIN_BLOCK)
+          total++;
+    return total;
+  };
+  const samples = await withCar(a, x + 0.5, z + 0.5, -90, async (car) => {
+    await wait(4);
+    const empty = count();
+    drive(car, 0, 0);
+    await wait(3);
+    const parked = count();
+    clearInput(car);
+    await wait(3);
+    const left = count();
+    drive(car, 0, 0);
+    await wait(3);
+    const back = count();
+    drive(car, 0, 1);
+    await wait(3);
+    const moving = count();
+    drive(car, 0, 0);
+    await wait(12);
+    return { empty, parked, left, back, moving, stopped: count() };
+  });
+  await wait(3);
+  const removed = count();
+  return {
+    pass:
+      samples.empty === 0 &&
+      samples.parked === 21 &&
+      samples.left === 0 &&
+      samples.back === 21 &&
+      samples.moving === 0 &&
+      samples.stopped > 0 &&
+      removed === 0,
+    detail: JSON.stringify({ ...samples, removed }),
+  };
 }
 
 // The switch item needs a player, so this sets the property the switch flips

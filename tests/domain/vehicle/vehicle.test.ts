@@ -1400,6 +1400,52 @@ describe("drive-reported ram half width", () => {
   });
 });
 
+it("shelters only a resting, occupied vehicle with a shelter profile", () => {
+  fc.assert(
+    fc.property(
+      fc.constantFrom("suv", "bulldozer"),
+      fc.constantFrom("empty", "passenger", "test", "deck"),
+      fc.boolean(),
+      fc.boolean(),
+      fc.integer({ min: -180, max: 180 }),
+      (kind, source, onGround, moving, yaw) => {
+        const v = createVehicle(kind, asVehicleId("car"), yaw);
+        const out = v.tick({
+          ...waterSensors(),
+          tick: 0,
+          onGround,
+          velocity: { x: 0, y: 0, z: 0 },
+          riders:
+            source === "passenger"
+              ? [
+                  riderView("passenger", {
+                    seat: 2,
+                    offset: seatOffset(yaw, 2),
+                    yaw,
+                    raw: IDLE,
+                  }),
+                ]
+              : [],
+          deckSeatInputs: [],
+          deckSeatRiders: source === "deck" ? [asPlayerId("deck")] : [],
+          testInput: moving ? FORWARD : source === "test" ? IDLE : undefined,
+          solidAt: () => false,
+          blockTypes: () => [],
+          nearby: () => [],
+        });
+        const expected =
+          kind === "suv" &&
+          onGround &&
+          v.speed === 0 &&
+          (moving || source !== "empty");
+        expect(out.shelter.length > 0).toBe(expected);
+        if (expected) expect(out.shelter).toContainEqual({ x: 0, y: 3, z: 0 });
+      },
+    ),
+    { numRuns: 300 },
+  );
+});
+
 describe("hostile mob contacts", () => {
   const mob = { id: "husk", hostile: true, offset: { x: 0, y: 0, z: 1 } };
   function stopped() {
