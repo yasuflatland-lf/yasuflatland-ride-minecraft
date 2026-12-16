@@ -31,7 +31,7 @@ it("includes both contact height bounds and rejects offsets beyond them", () => 
   fc.assert(
     fc.property(
       fc.double({ min, max, noNaN: true }),
-      fc.integer({ min: 1, max: 100 }),
+      fc.double({ min: 1e-6, max: 100, noNaN: true }),
       (dy, gap) => {
         expect(withinContactHeight(dy)).toBe(true);
         expect(withinContactHeight(min - gap)).toBe(false);
@@ -41,4 +41,6 @@ it("includes both contact height bounds and rejects offsets beyond them", () => 
   );
   expect(withinContactHeight(min)).toBe(true);
   expect(withinContactHeight(max)).toBe(true);
+  expect(withinContactHeight(min - 1e-6)).toBe(false);
+  expect(withinContactHeight(max + 1e-6)).toBe(false);
 });

@@ -20,5 +20,5 @@
 ## Consequences
 
 - Drives and their tests no longer see or stub the query. Only tests that call `Vehicle.tick` provide it.
-- The original move to the core kept the application and infrastructure interfaces unchanged. The shared contact API now connects `DriveVehicles` to `world.nearbyEntities` and passes each `ContactHit` to `world.damage`.
-- Ramming and repelling share one query even when both run on the same tick.
+- The original move to the core kept the application and infrastructure interfaces unchanged. `DriveVehicles` supplies the query as `() => this.world.nearbyEntities(snap.id)` and passes each `ContactHit` in `out.hits` to `world.damage` with `out.driverId`.
+- Ramming and repelling share one query even when both run on the same tick. Sharing the query does not change which entities the ram hits.
