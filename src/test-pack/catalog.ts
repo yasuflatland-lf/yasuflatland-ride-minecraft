@@ -1283,6 +1283,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "rider_resistance_level",
+    file: "riderResistance",
+    ticks: 1,
+    features: ["vehicle:suv", "vehicle:camper", "vehicle:bulldozer"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "wall_diagonal",
     file: "suv",
     ticks: 70,

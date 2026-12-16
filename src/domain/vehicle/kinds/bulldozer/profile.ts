@@ -17,7 +17,7 @@ const body = Object.freeze({
 });
 export const BULLDOZER_PROFILE: VehicleProfile = Object.freeze({
   kind: "bulldozer",
-  riderProtections: [],
+  riderProtections: Object.freeze(["damage"] as const),
   fleetLimit: 1,
   body,
   maxRamHalfWidth: BULLDOZER_WIDE_BLADE.halfWidth,

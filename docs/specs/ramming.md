@@ -12,6 +12,7 @@
 - Source: [0217](../adr/0217-derive-the-suv-spec-from-the-rubicon-body.md)
 - Source: [0264](../adr/0264-sports-boat-plate-model.md)
 - Source: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md)
+- Source: [0268](../adr/0268-give-seated-riders-resistance.md)
 - Excluded: [0055](../adr/0055-kind-neutral-vehicle-core.md): partly superseded by 0083; the kind-neutral core is the architecture topic.
 - Excluded: [0068](../adr/0068-park-the-camper-with-room-blocks.md): parking, room blocks and deck seats belong to the camper topic; its old bumper box is superseded by 0084 and 0116.
 - Excluded: [0119](../adr/0119-park-the-camper-over-natural-ground.md): lifting the stand-in over ground belongs to the camper topic; this spec names its lift definitions only.
@@ -53,11 +54,20 @@
 ### Occupant protection and vehicle immunity
 
 - Applies to: Ram targets and the five vehicle entity types.
-- Rule: `isProtectedFromRam` protects only a target whose mount is `vehicle`. `ramMountOf` classifies a recognized vehicle entity as `vehicle` and a deck seat as `deckSeat`; the latter is treated like a target on foot. This protects direct riders of either the attacking vehicle or another vehicle from the scripted ram. The SUV, camper, sports boat, bulldozer and scooter each have a base `minecraft:damage_sensor` with cause `all` and `deals_damage: no`. That sensor protects the vehicle entity. Rider immunity to collision, falling and other engine damage is left to the engine.
+- Rule: `isProtectedFromRam` protects only a target whose mount is `vehicle`. `ramMountOf` classifies a recognized vehicle entity as `vehicle` and a deck seat as `deckSeat`; the latter is treated like a target on foot. This protects direct riders of either the attacking vehicle or another vehicle from the scripted ram. The SUV, camper, sports boat, bulldozer and scooter each have a base `minecraft:damage_sensor` with cause `all` and `deals_damage: no`. That sensor protects the vehicle entity.
 - Agreement: Accepted
-- Basis: [0006](../adr/0006-ram-damage-and-occupant-protection.md) Decision, "Always protect riders."; [0006](../adr/0006-ram-damage-and-occupant-protection.md) Decision, "Make the vehicle immune to all damage with `minecraft:damage_sensor`"; [0006](../adr/0006-ram-damage-and-occupant-protection.md) Decision, "Leave rider damage immunity to the engine's behavior and catch regressions with in-game tests."
+- Basis: [0006](../adr/0006-ram-damage-and-occupant-protection.md) Decision, "Always protect riders."; [0006](../adr/0006-ram-damage-and-occupant-protection.md) Decision, "Make the vehicle immune to all damage with `minecraft:damage_sensor`".
 - Implementation: `src/domain/vehicle/ram.ts` (`isProtectedFromRam`); `src/infrastructure/vehicle/bedrock/identifiers.ts` (`ramMountOf`); `packs/yasu_ride_bp/entities/yasu_ride/suv.se.json` (damage sensor, lines 446-448); `packs/yasu_ride_bp/entities/yasu_ride/camper.se.json` (lines 522-524); `packs/yasu_ride_bp/entities/yasu_ride/sportsboat.se.json`; `packs/yasu_ride_bp/entities/yasu_ride/bulldozer.se.json` (lines 613-618); `packs/yasu_ride_bp/entities/yasu_ride/scooter.se.json` (lines 451-453)
 - Verification: `tests/domain/vehicle/ram.test.ts` "protects only a target that rides a vehicle" and "treats a deck-seat rider like a target on foot". `tests/packs/entityComponents.test.ts` checks damage immunity for all five vehicles. `tests/packs/layout.test.ts` checks the entity format version required for the sensor. `boat_ram` in `src/test-pack/scenarios/sportsboat.ts` also checks unchanged boat health; `bulldozer_fall_survives` in `src/test-pack/scenarios/bulldozer.ts` checks bulldozer health and hurt events. Not verified: rider health after collision, falling or another vehicle's ram; no rider-health regression scenario was found in `src/test-pack/catalog.ts` or `src/test-pack/scenarios/`, and no in-game tests were run here.
+
+### Seated rider resistance
+
+- Applies to: Players seated directly in the SUV, camper or bulldozer, and players in occupied deck seats of a parked camper.
+- Rule: Only those three profiles declare `"damage"`. Each tick the existing rider protection flow grants those occupants Resistance V (amplifier 4) without particles for `SPEC.damageResistanceTicks` (12 seconds). The adapter refreshes only a shorter, finite effect of the same amplifier. An existing resistance effect with another amplifier, such as a potion or beacon effect, is preserved and can leave the rider with less protection. Equal, longer and infinite effects are also preserved. Resistance V blocks damage from melee attacks, arrows, explosions and other sources. Knockback still applies and the badge appears in the HUD. Leaving the seat stops refreshes, and the granted effect can linger for up to 12 seconds. Standing or sleeping in the parked camper gives no grant.
+- Agreement: Accepted
+- Basis: [0268](../adr/0268-give-seated-riders-resistance.md) Decision.
+- Implementation: `src/domain/vehicle/riderProtection.ts`; `src/domain/vehicle/spec.ts` (`SPEC.damageResistanceTicks`); the SUV, camper and bulldozer profiles; `src/domain/vehicle/occupants.ts`; `src/application/vehicle/driveVehicles.ts`; `src/application/vehicle/riderEffects.ts`; `src/infrastructure/vehicle/bedrock/bedrockRiderEffects.ts` (`PROTECTION_GRANTS`).
+- Verification: `tests/domain/vehicle/profile.test.ts` checks the profile assignments, `tests/application/vehicle/driveVehicles.test.ts` checks a parked camper's deck-seat passenger, and `tests/infrastructure/vehicle/bedrock/bedrockRiderEffects.test.ts` checks the grant and refresh rules. The `rider_resistance_level` scenario checks Resistance V against a scripted husk attack on a cow. Seated player damage, the HUD badge and expiry after dismount are [manual checks](../manual-test.md#seated-rider-resistance-adr-0268).
 
 ### Core-only target sensor and world query
 

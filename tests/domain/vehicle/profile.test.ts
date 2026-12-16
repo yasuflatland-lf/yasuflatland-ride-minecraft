@@ -62,12 +62,17 @@ const input = fc.record({
 const velocity = fc.record({ x: number(-5, 5), z: number(-5, 5) });
 
 describe("vehicle profiles (ADR 0050)", () => {
-  it("protects riders from fire only for the sports boat", () => {
+  it("declares exactly the rider protections assigned to each kind", () => {
+    const protections = {
+      suv: ["damage"],
+      camper: ["damage"],
+      bulldozer: ["damage"],
+      sportsboat: ["fire"],
+      scooter: [],
+    };
     fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
-        expect(profileOf(kind).riderProtections).toEqual(
-          kind === "sportsboat" ? ["fire"] : [],
-        );
+        expect(profileOf(kind).riderProtections).toEqual(protections[kind]);
       }),
     );
   });

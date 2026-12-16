@@ -116,20 +116,40 @@ describe("DriveVehicles", () => {
     ];
     uc.execute(0);
     uc.execute(1);
-    expect(world.calls.filter((call) => call.startsWith("fire:"))).toEqual([
-      "fire:driver",
-      "fire:passenger",
-      "fire:deck",
-      "fire:driver",
-      "fire:passenger",
-      "fire:deck",
+    const fireCalls = () =>
+      world.calls.filter((call) => call.startsWith("protect:fire:"));
+    expect(fireCalls()).toEqual([
+      "protect:fire:driver",
+      "protect:fire:passenger",
+      "protect:fire:deck",
+      "protect:fire:driver",
+      "protect:fire:passenger",
+      "protect:fire:deck",
     ]);
     world.snapshots = [snapshot("boat", { kind: "sportsboat" })];
     uc.execute(2);
-    expect(world.calls.filter((call) => call.startsWith("fire:"))).toHaveLength(
-      6,
-    );
+    expect(fireCalls()).toHaveLength(6);
   });
+  it("protects a parked camper's deck-seat passenger until they leave the seat", () => {
+    const world = new FakeWorld();
+    const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
+    const protect = vi.spyOn(world, "protect");
+    const parked = snapshot("camper", {
+      kind: "camper",
+      restored: () => ({ docked: true }),
+      deckSeatRiders: [undefined, asPlayerId("passenger")],
+    });
+    world.snapshots = [parked];
+    uc.execute(0);
+    uc.execute(1);
+    world.snapshots = [{ ...parked, deckSeatRiders: [] }];
+    uc.execute(2);
+    expect(protect.mock.calls).toEqual([
+      ["passenger", "damage"],
+      ["passenger", "damage"],
+    ]);
+  });
+
   it("holds a vehicle and lays its requested floor instead of applying motion", () => {
     fc.assert(
       fc.property(
