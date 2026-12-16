@@ -6,6 +6,7 @@ from tool_loader import load_tool
 
 kit = load_tool("bulldozer_kit")
 layout = load_tool("bulldozer_layout")
+panels = load_tool("smooth_panels")
 AreaCubes = kit.AreaCubes
 STEPS_8 = kit.STEPS_8
 bar = kit.bar
@@ -25,11 +26,117 @@ TRACK_IN = layout.TRACK_IN
 TRACK_OUT = layout.TRACK_OUT
 loop_top = layout.loop_top
 
-ALLOCATION: int = 837
+ALLOCATION: int = 713
 
 COVER = (0.0, 12.4, 34.8, 4.6)  # x, y, z of its face, radius
 PROP_PIVOT = [0.0, COVER[1], COVER[2] + 1.6]
 THRUSTER = [0.0, COVER[1], COVER[2] + 1.4]
+
+
+SIDE_IN, SIDE_OUT = TRACK_IN, TRACK_OUT - 1.2
+SIDE_REAR = 37.1
+TAIL_RADIUS = 5.0
+TAIL_START = SIDE_REAR - TAIL_RADIUS
+TAIL_BASE = 18.5
+BEVEL = 3.0
+FACE_CLEARANCE = 0.04
+TIER_HEIGHT = 1.0
+INNER_SKIN_THICKNESS = 0.4
+SILL_CHORD_TOLERANCE = 0.16
+# At (13.2, 24.0) the deck corner is only 0.241533 px from the lower chord.
+OUTER_SKIN_THICKNESS = 0.24
+
+
+def track_cover_bottom(z):
+    return max(loop_top(z) + 1.6, TAIL_BASE)
+
+
+def side_lower_curve():
+    pitch = 0.05
+    stations = (SIDE_FRONT + i * pitch for i in range(round((TAIL_START - SIDE_FRONT) / pitch)))
+    samples = [(z, track_cover_bottom(z)) for z in stations]
+    # Uniform angles keep sampling dense where the tangent approaches vertical.
+    for i in range(181):
+        angle = math.radians(i / 2)
+        samples.append((TAIL_START + TAIL_RADIUS * math.sin(angle),
+                        TAIL_BASE + TAIL_RADIUS * (1 - math.cos(angle))))
+    return panels.simplify(samples, 0.06)
+
+
+def raised_curve(curve, rise):
+    return [(z, y + rise) for z, y in curve]
+
+
+def cover_plates(outline, thickness, x0, x1, color):
+    plates = panels.outline_plates(outline, thickness, panels.Span(x0, x1), "zy", "y")
+    return kit.painted(plates, color)
+
+
+def dark_ribbon(line, x1):
+    z0, y0 = line[0]
+    z1, y1 = line[1]
+    dz, dy = z1 - z0, y1 - y0
+    # Round the setback outward to the cube grid so the slanted end stays behind SIDE_FRONT.
+    setback = math.ceil(1000 * TIER_HEIGHT * dy / math.hypot(dz, dy)) / 1000
+    front = (z0 + setback, y0 + setback * dy / dz)
+    rear_z, rear_y = line[-1]
+    # The nearly vertical chords run into the rear face at the next tier's height.
+    path = [(rear_z, rear_y + TIER_HEIGHT), *reversed(line[1:]), front]
+    plates = panels.edge_plates(path, TIER_HEIGHT, panels.Span(SIDE_IN, x1), "zy")
+    # Only the part behind the cab shares a rear plane with the housing.
+    width, height, depth = plates[0].size
+    plates[0] = plates[0]._replace(size=(width, height, depth - FACE_CLEARANCE))
+    return kit.painted(plates, "yellow_dark") + [
+        box(CAB_HALF, rear_y, rear_z - FACE_CLEARANCE, x1, rear_y + height, rear_z, "yellow_dark"),
+        box(SIDE_IN, y0, z0, x1, y0 + TIER_HEIGHT, front[0], "yellow_dark"),
+    ]
+
+
+def inner_skin(lower):
+    # The sill cuts the skin into runs on either side of the sprocket arch.
+    # Inset the inner face where the dark plates rise into the yellow skin.
+    run = [(SIDE_FRONT, CAB_SILL)]
+    cubes = []
+    for (z0, y0), (z1, y1) in zip(lower, lower[1:]):
+        if y0 < CAB_SILL:
+            run.append((z0, y0))
+        if (y0 < CAB_SILL) != (y1 < CAB_SILL):
+            intersection = (z0 + (z1 - z0) * (CAB_SILL - y0) / (y1 - y0), CAB_SILL)
+            if y0 < CAB_SILL:
+                # Merge the short rear tip into its preceding chord so a 0.4 px plate fits.
+                if math.dist(run[-1], intersection) < SILL_CHORD_TOLERANCE:
+                    run.pop()
+                inner = SIDE_IN + FACE_CLEARANCE
+                skin = cover_plates(run + [intersection], INNER_SKIN_THICKNESS, inner, CAB_HALF, "yellow")
+                # The acute corners trim the sloping plates short of the sill. Extend
+                # the end strips into the band, which conceals their square bottoms.
+                strips = [cube for cube in skin if not cube.get("rotation")]
+                first, last = strips[0], strips[-1]
+                start = round(run[0][0], 3)
+                first["size"][2] = round(first["origin"][2] + first["size"][2] - start, 3)
+                first["origin"][2] = start
+                last["size"][2] = round(intersection[0] - last["origin"][2], 3)
+                cubes += skin
+            run = [intersection]
+    return cubes
+
+
+def outer_skin(lower):
+    (z0, y0), (z1, y1) = DOOR_DIAGONAL
+    diagonal_run = (z1 - z0) / (y1 - y0)
+    deck_top = DECK - 0.5
+    bevel_bottom = BELT_LINE - BEVEL
+    bevel_join = z0 + (bevel_bottom + 0.5 - y0) * diagonal_run
+    top = [(SIDE_REAR, bevel_bottom), (bevel_join, bevel_bottom), (z0, deck_top), (SIDE_FRONT, deck_top)]
+    return cover_plates(lower + top, OUTER_SKIN_THICKNESS, CAB_HALF, SIDE_OUT, "yellow")
+
+
+def side_covers():
+    lower = side_lower_curve()
+    skin_bottom = raised_curve(lower, 2 * TIER_HEIGHT)
+    return (dark_ribbon(lower, SIDE_OUT - 2)
+            + dark_ribbon(raised_curve(lower, TIER_HEIGHT), SIDE_OUT - 1)
+            + inner_skin(skin_bottom) + outer_skin(skin_bottom))
 
 
 def build() -> AreaCubes:
@@ -52,9 +159,6 @@ def build() -> AreaCubes:
     STEP_MESH_PITCH = 1.0
     STEP_MESH_BAR = 0.4
     STEP_MESH_FRAME = 0.5
-    SIDE_IN, SIDE_OUT = TRACK_IN, TRACK_OUT - 1.2
-    SIDE_REAR = 37.1
-    BEVEL = 3.0  # the rear side panels' top outer edge is beveled in toward the cab, as seen from behind
 
     def step_mesh(x0, z0, x1, z1):
         ix0, ix1 = x0 + STEP_MESH_FRAME, x1 - STEP_MESH_FRAME
@@ -80,41 +184,14 @@ def build() -> AreaCubes:
             *(box(ix0, lower_top, z - half, ix1, top, z + half, "yellow") for z in bar_centers(iz0, iz1)),
         ]
 
-    def side_top(z):
-        (z0, y0), (z1, y1) = DOOR_DIAGONAL
-        if z <= z0:
-            return DECK
-        if z >= z1:
-            return BELT_LINE
-        return y0 + (y1 - y0) * (z - z0) / (z1 - z0)
-
-    TAIL_RADIUS = 5.0  # the rear housing's lower back corner is rounded, seen from the side
-
-    def side_bottom(z):
-        # The rear housing hangs no lower than 18.5 px behind the sprocket.
-        bottom = max(loop_top(min(max(z, -13.0), 35.0)) + 1.6, 18.5)
-        cz, cy = SIDE_REAR - TAIL_RADIUS, 18.5 + TAIL_RADIUS
-        if z > cz:
-            bottom = max(bottom, cy - math.sqrt(max(TAIL_RADIUS ** 2 - (z - cz) ** 2, 0.0)))
-        return bottom
-
-    side = []
+    side = side_covers()
     z = SIDE_FRONT
-    while z < SIDE_REAR - 1e-6:
-        z1 = min(z + 0.5, SIDE_REAR)
-        zm = (z + z1) / 2
-        top, bottom = side_top(zm), side_bottom(zm)
-        skin_top = min(top, CAB_SILL)
-        if skin_top > bottom + 2.0:
-            side.append(box(SIDE_IN, bottom + 2.0, z, SIDE_OUT, skin_top, z1, "yellow"))
-        side.append(box(SIDE_IN, bottom + 1.0, z, SIDE_OUT - 1.0, bottom + 2.0, z1, "yellow_dark"))
-        if top > CAB_SILL:  # beside the cab the body stays outside its wall
-            side.append(box(CAB_HALF, CAB_SILL, z, SIDE_OUT,
-                            min(max(CAB_SILL, side_top(z) - 0.5), BELT_LINE - BEVEL), z1, "yellow"))
-        side.append(box(SIDE_IN, bottom, z, SIDE_OUT - 2.0, bottom + 1.0, z1, "yellow_dark"))  # undercut lip
-        if zm < REAR_FRAME_Z:  # recess; behind the sprocket the space stays open and deep
-            side.append(box(SIDE_IN, loop_top(min(zm, 35.0)) - 0.2, z, SIDE_IN + 1.2, bottom, z1, "under"))
-        z = z1
+    while z + 0.25 < REAR_FRAME_Z:
+        zm = z + 0.25
+        # Sink the recess under the lip, with its inner face offset from the yellow tiers.
+        side.append(box(SIDE_IN - FACE_CLEARANCE, loop_top(zm) - 0.2, z + FACE_CLEARANCE,
+                        SIDE_IN + 1.2, track_cover_bottom(zm) + 0.5, z + 0.5 + FACE_CLEARANCE, "under"))
+        z += 0.5
     # The upper skin overlaps the tapered front closure, hiding its clipped upper edge.
     bevel_front = DOOR_DIAGONAL[0][0] + (BELT_LINE - BEVEL - DECK) / (BELT_LINE - DECK) * (DOOR_REAR - DOOR_DIAGONAL[0][0])
     bevel_run = SIDE_OUT - CAB_HALF - 1.0

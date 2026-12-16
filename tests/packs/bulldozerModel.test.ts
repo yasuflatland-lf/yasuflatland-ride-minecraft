@@ -26,6 +26,8 @@ const bone = (name: string): ModelBone => {
   expect(found, name).toBeDefined();
   return found as ModelBone;
 };
+const hasSwatch = (cube: ModelCube, slot: number) =>
+  Object.values(cube.uv).some((face) => face.uv[0] === slot);
 const points = (b: Bone) => (b.cubes ?? []).flatMap((c) => turnedCorners(b, c));
 const textureDir = `${RP}/textures/entity/yasu_ride`;
 const clientTextures: Record<string, string> = JSON.parse(
@@ -70,13 +72,24 @@ function expectedAlpha(slot: number): number {
 describe("bulldozer model (ADR 0009, 0136)", () => {
   it("has no yellow fender slice below CAB_SILL overlapping the dark band", () => {
     const body = bone("body");
-    const fender = body.cubes?.filter(
-      ({ origin: [x, , z], size: [width, , depth] }) => {
-        const innerEdge = Math.min(Math.abs(x), Math.abs(x + width));
-        return Math.abs(innerEdge - 9.8) < 1e-6 && z >= 7.4 && depth <= 0.5;
-      },
-    );
+    const fender = body.cubes?.filter(({ origin: [x, , z], size: [width] }) => {
+      const innerEdge = Math.min(Math.abs(x), Math.abs(x + width));
+      return Math.abs(innerEdge - 9.8) <= 0.05 && z >= 7.4;
+    });
     expect(fender?.length).toBeGreaterThan(0);
+    for (const sign of [-1, 1]) {
+      const side = fender?.filter((cube) => Math.sign(cube.origin[0]) === sign);
+      expect(
+        side?.some(
+          (cube) => Math.abs(cube.size[0] - 2.76) < 1e-6 && hasSwatch(cube, 0),
+        ),
+      ).toBe(true);
+      expect(
+        side?.some(
+          (cube) => Math.abs(cube.size[0] - 6.8) < 1e-6 && hasSwatch(cube, 1),
+        ),
+      ).toBe(true);
+    }
     const findings = findCoplanarFaces(
       { ...geometry(), bones: [bone("root"), { ...body, cubes: fender }] },
       texture(),
@@ -86,6 +99,285 @@ describe("bulldozer model (ADR 0009, 0136)", () => {
         a.side === b.side && (a.side === "north" || a.side === "south"),
     );
     expect(conflicts.map(({ a, b }) => [a.cubeIndex, b.cubeIndex])).toEqual([]);
+  });
+
+  describe("smooth side covers (ADR 0148)", () => {
+    const front = 7.4;
+    const rear = 37.1;
+    const tailHeight = 23.5;
+    const tailRadius = 5;
+    const deck = 24.5;
+    const doorInset = 0.5;
+    const cabHalf = 12.6;
+    const sill = 23.9;
+    const clearance = 0.04;
+    const tier = 1;
+    const skinRise = 2 * tier;
+    // Stations on the simplified track and tail chords, rounded to the export grid.
+    const curve = [
+      [front, 19.868],
+      [19.75, 23.867],
+      [20.65, 24.045],
+      [21.95, 24.085],
+      [22.85, 23.961],
+      [24.05, 23.595],
+      [24.85, 23.202],
+      [25.6, 22.698],
+      [26.8, 21.498],
+      [29, 18.521],
+      [32.709, 18.537],
+      [33.562, 18.718],
+      [34.409, 19.065],
+      [35.178, 19.56],
+      [35.845, 20.187],
+      [36.386, 20.925],
+      [36.783, 21.749],
+      [37.024, 22.632],
+      [rear, tailHeight],
+    ] as const;
+    const chords = curve.slice(1).map((end, i) => {
+      const start = curve[i];
+      if (!start) throw Error("missing station");
+      return { start, end };
+    });
+    const lower = (z: number) => {
+      const chord = chords.find(({ end }) => z <= end[0]);
+      if (!chord) throw Error("past rear face");
+      const {
+        start: [a, b],
+        end: [c, d],
+      } = chord;
+      return b + ((d - b) * (z - a)) / (c - a);
+    };
+    const diagonal = (z: number) => deck + ((z - 13.2) * 8) / 3 - doorInset;
+    const top = (z: number) =>
+      Math.min(29.5, Math.max(deck - doorInset, diagonal(z)));
+    const tail = Array.from({ length: 19 }, (_, i) => {
+      const angle = (i * Math.PI) / 36;
+      return [
+        rear - tailRadius + tailRadius * Math.sin(angle),
+        tailHeight - tailRadius * Math.cos(angle),
+      ] as const;
+    });
+
+    const platesAtEdge = (body: ModelBone, edge: number, slot: number) =>
+      (body.cubes ?? []).filter(
+        (c) =>
+          c.size[0] >= edge - cabHalf - 1e-6 &&
+          Math.abs(
+            Math.max(Math.abs(c.origin[0]), Math.abs(c.origin[0] + c.size[0])) -
+              edge,
+          ) < 1e-6 &&
+          hasSwatch(c, slot),
+      );
+
+    const ribbons = [
+      { layer: "lip", edge: 15.6, rise: 0, slot: 1 },
+      { layer: "band", edge: 16.6, rise: tier, slot: 1 },
+    ];
+
+    it.each([
+      ...ribbons,
+      { layer: "outer skin", edge: 17.6, rise: skinRise, slot: 0 },
+    ])("smooths the $layer on both sides", ({ edge, rise, slot }) => {
+      const body = bone("body");
+      const plates = platesAtEdge(body, edge, slot);
+      for (const sign of [-1, 1]) {
+        const x = sign * (edge - 0.1);
+        for (const {
+          start: [z0, y0],
+          end: [z1, y1],
+        } of chords) {
+          expectSmoothOutline(
+            body,
+            plates,
+            [
+              [z0, y0 + rise],
+              [z1, y1 + rise],
+              [y1 > y0 ? z0 : z1, Math.max(y0, y1) + rise],
+            ],
+            "zy",
+            x,
+          );
+          const steps = Math.ceil(Math.hypot(z1 - z0, y1 - y0) / 0.1);
+          for (let i = 0; i < steps; i++) {
+            const z = z0 + ((z1 - z0) * (i + 0.5)) / steps;
+            const y = lower(z) + rise;
+            const ceiling = slot === 0 ? top(z) : y + tier;
+            for (const fraction of [0.2, 0.5, 0.8]) {
+              const point: [number, number, number] = [
+                x,
+                y + (ceiling - y) * fraction,
+                z,
+              ];
+              expect(
+                covers(body, plates, point),
+                `interior at [${point}]`,
+              ).toBe(true);
+            }
+          }
+        }
+      }
+    });
+
+    it("fills the outer skin through every strip joint up to the deck, door diagonal and bevel", () => {
+      const body = bone("body");
+      const plates = platesAtEdge(body, 17.6, 0);
+      for (const sign of [-1, 1]) {
+        const x = sign * 17.5;
+        for (const [z, y] of [
+          [10, 23],
+          [25, 27],
+          [34, 27],
+        ] as const) {
+          expect(covers(body, plates, [x, y, z])).toBe(true);
+        }
+        for (const z of [10, 14, 25, 36]) {
+          for (const offset of [-0.05, 0.05]) {
+            expect(
+              covers(body, plates, [x, top(z) + offset, z]),
+              `top at ${x}, ${z}`,
+            ).toBe(offset < 0);
+          }
+        }
+        const boundaries = new Set(
+          plates
+            .filter((c) => !c.rotation && Math.sign(c.origin[0]) === sign)
+            .flatMap((c) => [c.origin[2], c.origin[2] + c.size[2]]),
+        );
+        for (const boundary of boundaries) {
+          if (boundary <= front || boundary >= rear) continue;
+          for (const z of [boundary - 0.01, boundary + 0.01]) {
+            for (let y = lower(z) + skinRise + 0.05; y < top(z); y += 0.1) {
+              expect(
+                covers(body, plates, [x, y, z]),
+                `join at [${x},${y},${z}]`,
+              ).toBe(true);
+            }
+          }
+        }
+      }
+    });
+
+    it("fills both inner runs to each crossing of the cab sill", () => {
+      const body = bone("body");
+      const inner = (body.cubes ?? []).filter(
+        (c) => Math.abs(c.size[0] - 2.76) < 1e-6 && hasSwatch(c, 0),
+      );
+      for (const x of [-10, 10]) {
+        expect(covers(body, inner, [x, 23, 10])).toBe(true);
+        expect(covers(body, inner, [x, sill - 0.01, 13])).toBe(true);
+        expect(covers(body, inner, [x, 22, 32])).toBe(true);
+        for (const {
+          start: [a, b],
+          end: [c, d],
+        } of chords) {
+          const level = sill - skinRise;
+          if ((b - level) * (d - level) >= 0) continue;
+          const crossing = a + ((c - a) * (level - b)) / (d - b);
+          for (let distance = 0.005; distance < 1.5; distance += 0.025) {
+            const z = crossing + Math.sign(b - d) * distance;
+            const y = sill - Math.min(0.01, (level - lower(z)) / 2);
+            expect(
+              covers(body, inner, [x, y, z]),
+              `sill at [${x},${y},${z}]`,
+            ).toBe(true);
+          }
+        }
+      }
+    });
+
+    it.each(ribbons)(
+      "closes the $layer at the curved rear and flush at the front on both sides",
+      ({ edge, rise, slot }) => {
+        const body = bone("body");
+        const plates = platesAtEdge(body, edge, slot);
+        for (const sign of [-1, 1]) {
+          const x = sign * (edge - 0.1);
+          for (const [z, y] of tail) {
+            for (const height of [0.25, 0.5, 0.75]) {
+              const point: [number, number, number] = [x, y + rise + height, z];
+              expect(covers(body, plates, point), `tail at [${point}]`).toBe(
+                true,
+              );
+            }
+          }
+          for (const fraction of [0.05, 0.3, 0.5, 0.75, 0.95]) {
+            const height = rise + fraction * tier;
+            for (const z of [front, front + 0.15, front + 0.3]) {
+              expect(covers(body, plates, [x, curve[0][1] + height, z])).toBe(
+                true,
+              );
+            }
+            for (const z of [rear - clearance, rear - clearance / 2, rear]) {
+              expect(
+                covers(body, plates, [sign * 15, tailHeight + height, z]),
+                `rear at ${z}`,
+              ).toBe(true);
+            }
+          }
+          for (const [probeX, plane] of [
+            [10, rear - clearance],
+            [15, rear],
+          ] as const) {
+            const segments = plates.filter(
+              (c) =>
+                !c.rotation &&
+                covers(
+                  body,
+                  [c],
+                  [
+                    sign * probeX,
+                    tailHeight + rise + tier / 2,
+                    plane - clearance / 2,
+                  ],
+                ),
+            );
+            expect(segments.map((c) => c.origin[2] + c.size[2])).toEqual([
+              expect.closeTo(plane, 3),
+            ]);
+          }
+          expect(
+            Math.min(...points({ ...body, cubes: plates }).map((p) => p[2])),
+          ).toBeCloseTo(front, 3);
+        }
+      },
+    );
+
+    it("overlaps the dark recess with the lip on both sides", () => {
+      const body = bone("body");
+      const lip = (body.cubes ?? []).filter(
+        (c) => Math.abs(c.size[0] - 5.8) < 1e-6 && hasSwatch(c, 1),
+      );
+      const recess = (body.cubes ?? []).filter(
+        (c) => Math.abs(c.size[0] - 1.24) < 1e-6 && hasSwatch(c, 6),
+      );
+      const rearFrameZ = 28;
+      for (const sign of [-1, 1]) {
+        const columns = recess
+          .filter((c) => Math.sign(c.origin[0]) === sign)
+          .sort((a, b) => a.origin[2] - b.origin[2]);
+        let end = front + clearance;
+        for (const c of columns) {
+          expect(c.origin[2]).toBeCloseTo(end, 3);
+          end = c.origin[2] + c.size[2];
+        }
+        expect(Math.abs(end - rearFrameZ)).toBeLessThanOrEqual(0.5);
+      }
+      for (const {
+        origin: [x, y, z],
+        size: [width, height, depth],
+      } of recess) {
+        for (const end of [0.02, depth - 0.02]) {
+          const point: [number, number, number] = [
+            x + width / 2,
+            y + height - 0.03,
+            z + end,
+          ];
+          expect(covers(body, lip, point), `recess at [${point}]`).toBe(true);
+        }
+      }
+    });
   });
 
   it("checks the cab monitor's compound rotations (ADR 0167)", () => {
