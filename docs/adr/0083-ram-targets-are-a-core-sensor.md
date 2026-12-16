@@ -19,5 +19,5 @@
 ## Consequences
 
 - Drives and their tests no longer see or stub the query. Only tests that call `Vehicle.tick` provide it.
-- The original move to the core kept the application and infrastructure interfaces unchanged. The shared contact API now connects `DriveVehicles` to `world.nearbyEntities` and passes each `ContactHit` to `world.damage`.
-- The query runs on the same ticks and the same hits follow.
+- `DriveVehicles` supplies the query as `() => this.world.nearbyEntities(snap.id)` and passes each `ContactHit` in `out.hits` to `world.damage` with `out.driverId`.
+- Sharing the query does not change which ticks query the world or which entities the ram hits.
