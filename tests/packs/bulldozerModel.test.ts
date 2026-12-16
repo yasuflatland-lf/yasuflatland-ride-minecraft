@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
 import { BULLDOZER_SPEC } from "../../src/domain/vehicle/kinds/bulldozer/spec";
 import { type Bone, turnedCorners } from "../support/geometry";
+import { covers, expectSmoothOutline } from "../support/outline";
 import { readRgbaPng } from "../support/png";
 import { findCoplanarFaces } from "./coplanarFaces.support";
 import { assertOneAxis } from "./oneAxis";
@@ -462,14 +463,14 @@ describe("bulldozer blade rig (ADR 0138)", () => {
     const rig = bone("blade_rig");
     const arms = (rig.cubes ?? []).filter((c) => c.size[1] === 4.2);
     const yellow = arms[0]?.uv.north?.uv[0];
-    const supports = (rig.cubes ?? [])
+    const supportCubes = (rig.cubes ?? [])
       .filter(
         (c) =>
           c.size[1] !== 4.2 &&
           Object.values(c.uv).some((face) => face.uv[0] === yellow),
       )
-      .map((c) => turnedCorners(rig, c))
-      .filter((ps) => {
+      .filter((c) => {
+        const ps = turnedCorners(rig, c);
         const ax = ps.map((p) => Math.abs(p[0]));
         return (
           lowest(ps, 2) > spanFront - 0.01 &&
@@ -478,6 +479,23 @@ describe("bulldozer blade rig (ADR 0138)", () => {
           Math.max(...ax) < 10
         );
       });
+    const supports = supportCubes.map((c) => turnedCorners(rig, c));
+    it.each([-9.7, -7.3, 7.3, 9.7])(
+      "has straight lift support slopes at x = %s",
+      (x) => {
+        expectSmoothOutline(
+          rig,
+          supportCubes,
+          [
+            [spanFront, 12.64],
+            [spanRear, 12.64],
+            [-13.9, 22.2],
+          ],
+          "zy",
+          x,
+        );
+      },
+    );
     it("finds both arms and their supports", () => {
       expect(arms).toHaveLength(2);
       expect(supports.length).toBeGreaterThan(0);
@@ -488,22 +506,19 @@ describe("bulldozer blade rig (ADR 0138)", () => {
           expect(y).toBeGreaterThanOrEqual(armTop(z) - 0.001);
     });
     it("leaves at most 0.1 px between the arm's top and the bottom plate", () => {
+      const check = (z: number) => {
+        for (const x of [-8.5, 8.5])
+          expect(
+            covers(rig, supportCubes, [x, armTop(z) + 0.1, z]),
+            `x=${x}, z=${z}`,
+          ).toBe(true);
+      };
+      check(spanFront);
+      check(spanRear);
       fc.assert(
         fc.property(
           fc.double({ min: spanFront, max: spanRear, noNaN: true }),
-          fc.constantFrom(-1, 1),
-          (z, side) => {
-            const feet = supports.filter(
-              (ps) =>
-                Math.sign(ps[0]?.[0] ?? 0) === side &&
-                lowest(ps, 2) <= z &&
-                highest(ps, 2) >= z &&
-                highest(ps, 1) >= 12.4,
-            );
-            const gap =
-              Math.min(...feet.map((ps) => lowest(ps, 1))) - armTop(z);
-            expect(gap).toBeLessThanOrEqual(0.1);
-          },
+          check,
         ),
       );
     });

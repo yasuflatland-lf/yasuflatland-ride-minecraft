@@ -6,6 +6,7 @@ from tool_loader import load_tool
 
 kit = load_tool("bulldozer_kit")
 layout = load_tool("bulldozer_layout")
+panels = load_tool("smooth_panels")
 AreaCubes = kit.AreaCubes
 STEPS_8 = kit.STEPS_8
 bar = kit.bar
@@ -18,7 +19,7 @@ DECK = layout.DECK
 HOOD_FRONT = layout.HOOD_FRONT
 SIDE_FRONT = layout.SIDE_FRONT
 
-ALLOCATION: int = 196
+ALLOCATION: int = 116
 
 # Push arms: long beams from trunnions on the main frame beside the cab front, running forward
 # between the hood and the tracks and sloping down to the C-frame, a ring in front of the hood
@@ -74,6 +75,8 @@ def arm_top_y(z):
 GUSSET_BOTTOM = gusset_corner((-19.5, 9.5), ANGLE_CYLINDER_BOTTOM)  # lower end of the sloped front face
 GUSSET_REAR = gusset_corner((-10.0, 9.5), ANGLE_CYLINDER_BOTTOM)
 GUSSET_THICKNESS = 0.4
+# Keep the clipped footprint but separate the yellow underside from the black cylinder.
+SUPPORT_BASE_Y = ANGLE_CYLINDER_BOTTOM + 0.04
 
 
 def build() -> AreaCubes:
@@ -84,34 +87,19 @@ def build() -> AreaCubes:
             *disc("x", ARM_OUT + 0.5, ARM_REAR[1], ARM_REAR[0], 0.8, 0.3, "bolt", STEPS_8),
             box(ARM_IN - 0.2, ANGLE_CYLINDER_BOTTOM, -25.4, ARM_OUT + 0.2, 15.0, -15.6, "black"),  # angle cylinder
             box(ARM_IN + 0.4, 13.2, -30.2, ARM_OUT - 0.4, 14.4, -25.4, "chrome")]
-    # Keep the former stepped front face as one thin plate, with its thickness behind that face.
-    arms.append(bar(GUSSET_BOTTOM, GUSSET_TOP, ARM_IN, ARM_OUT,
-                    GUSSET_THICKNESS, "yellow", offset=-GUSSET_THICKNESS / 2))
-    # The side skins close the triangular space below the lift rod. Short strips keep the
-    # two sloping edges within 0.2 px of their straight lines while presenting flat sides.
-    for side_x0, side_x1 in ((ARM_IN - 0.4, ARM_IN), (ARM_OUT, ARM_OUT + 0.4)):
-        z = GUSSET_BOTTOM[0]
-        while z < GUSSET_REAR[0] - 1e-6:
-            z1 = min(z + 0.4, GUSSET_REAR[0])
-            mid = (z + z1) / 2
-            lower = GUSSET_BOTTOM[1] + (GUSSET_REAR[1] - GUSSET_BOTTOM[1]) * (mid - GUSSET_BOTTOM[0]) / (GUSSET_REAR[0] - GUSSET_BOTTOM[0])
-            edge0, edge1 = ((GUSSET_BOTTOM, GUSSET_TOP) if mid < GUSSET_TOP[0]
-                            else (GUSSET_TOP, GUSSET_REAR))
-            upper = edge0[1] + (edge1[1] - edge0[1]) * (mid - edge0[0]) / (edge1[0] - edge0[0])
-            arms.append(box(side_x0, lower, z, side_x1, upper, z1, "yellow"))
-            z = z1
-    # These two rectangular plates close the rear slope and underside across the arm.
-    arms.append(bar(GUSSET_TOP, GUSSET_REAR, ARM_IN, ARM_OUT, GUSSET_THICKNESS, "yellow"))
-    arms.append(bar(GUSSET_REAR, GUSSET_BOTTOM, ARM_IN, ARM_OUT, GUSSET_THICKNESS, "yellow"))
-    # The arm slopes down under that flat underside, so a foot of short strips fills the gap: each
-    # strip stands on the arm's top at its higher rear end and rises into the plate, leaving at most
-    # 0.07 px of daylight at its front end and nothing below the arm's top line (ADR 0151).
-    z = GUSSET_BOTTOM[0]
-    while z < GUSSET_REAR[0] - 1e-6:
-        z1 = min(z + 0.4, GUSSET_REAR[0])
-        arms.append(box(ARM_IN, arm_top_y(z1), z, ARM_OUT, ANGLE_CYLINDER_BOTTOM, z1, "yellow"))
-        z = z1
-    arms += disc("x", ARM_OUT, LIFT_Y, LIFT_ROD_END, 1.1, 0.4, "steel", STEPS_8)  # the rod's end flange
+    front = (GUSSET_BOTTOM[0], SUPPORT_BASE_Y)
+    rear = (GUSSET_REAR[0], SUPPORT_BASE_Y)
+    support = [front, rear, GUSSET_TOP]
+    span = panels.Span(ARM_IN - GUSSET_THICKNESS, ARM_OUT + GUSSET_THICKNESS)
+    arms += kit.painted(panels.outline_plates(support, GUSSET_THICKNESS, span, "zy", "z"), "yellow")
+
+    # Split the flat edge above the trimmed front corner so the first fill strip
+    # reaches within 0.1 px of the arm even at the very front (ADR 0151).
+    foot = [(z, arm_top_y(z) + 0.02) for z, _ in (front, rear)]
+    foot += [rear, (front[0] + GUSSET_THICKNESS, SUPPORT_BASE_Y), front]
+    arms += kit.painted(panels.outline_plates(foot, GUSSET_THICKNESS, panels.Span(ARM_IN, ARM_OUT), "zy", "y"), "yellow")
+    # Stand proud of the yellow side to avoid coplanar steel and paint.
+    arms += disc("x", ARM_OUT, LIFT_Y, LIFT_ROD_END, 1.1, GUSSET_THICKNESS + 0.1, "steel", STEPS_8)
     for zb in (-17.0, -6.0, 3.6):  # yellow clamp brackets along the arms
         yb = arm_center_y(zb)
         arms.append(box(ARM_IN - 0.4, yb + 1.6, zb - 0.6, ARM_OUT + 0.4, yb + 2.6, zb + 0.6, "yellow_dark"))
