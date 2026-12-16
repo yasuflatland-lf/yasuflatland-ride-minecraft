@@ -320,9 +320,6 @@ export class Vehicle {
     this.driverSeatFree =
       !taken.has(DRIVER_SEAT) && deckSeatInputs[DRIVER_SEAT] === undefined;
 
-    const occupied =
-      testInput !== undefined ||
-      occupantsOf(riders, deckSeatRiders ?? []).size > 0;
     const hits = this.ram.hits(
       sensors.tick,
       this.drive.speed,
@@ -333,7 +330,8 @@ export class Vehicle {
     if (
       this.profile.repelsHostiles &&
       sensors.tick % SPEC.repelInterval === 0 &&
-      occupied
+      (testInput !== undefined ||
+        occupantsOf(riders, deckSeatRiders ?? []).size > 0)
     ) {
       const rammed = new Set(hits.map((hit) => hit.id));
       const targets = nearby().filter((target) => !rammed.has(target.id));

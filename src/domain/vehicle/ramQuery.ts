@@ -7,9 +7,10 @@ const RAM_HEIGHT_REACH = Math.max(
 );
 
 /**
- * Reaches the far corners of every profile's ram hit box at either height
- * bound and its maximum ram half width, so every drive-reported width is
- * covered by the world query (ADR 0006, 0180).
+ * Reaches the far corners of every profile's contact box, widened by `margin`
+ * on each side, at either height bound and its maximum ram half width, so
+ * every drive-reported width is covered by the world query (ADR 0006, 0180,
+ * 0269).
  */
 export function ramQueryRadius(
   profiles: readonly VehicleProfile[],

@@ -7,7 +7,7 @@ import {
   withinContactHeight,
 } from "./contact";
 import { RamCooldowns } from "./cooldowns";
-import { contactBody, type VehicleBody, type VehicleProfile } from "./profile";
+import { type ContactBody, contactBody, type VehicleProfile } from "./profile";
 import { SPEC } from "./spec";
 
 /**
@@ -38,7 +38,7 @@ export function selectHits(
   targets: readonly NearbyEntity[],
   lastHit: ReadonlyMap<string, number>,
   tick: number,
-  body: Pick<VehicleBody, "front" | "rear" | "halfWidth">,
+  body: ContactBody,
   minReverseSpeed: number,
 ): ContactHit[] {
   if (!ramsAt(speed, minReverseSpeed)) return [];

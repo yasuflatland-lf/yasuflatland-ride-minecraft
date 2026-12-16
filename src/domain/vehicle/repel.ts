@@ -5,14 +5,14 @@ import {
   type NearbyEntity,
   withinContactHeight,
 } from "./contact";
-import type { VehicleBody } from "./profile";
+import type { ContactBody } from "./profile";
 import { isProtectedFromRam } from "./ram";
 import { SPEC } from "./spec";
 
 export function selectRepels(
   forward: Vec2,
   targets: readonly NearbyEntity[],
-  body: Pick<VehicleBody, "front" | "rear" | "halfWidth">,
+  body: ContactBody,
 ): ContactHit[] {
   const hits: ContactHit[] = [];
   for (const target of targets) {

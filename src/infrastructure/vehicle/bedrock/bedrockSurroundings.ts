@@ -1,5 +1,6 @@
 // Reads the blocks and entities surrounding a vehicle (ADR 0012).
 
+import type { Entity } from "@minecraft/server";
 import type { SurroundingsWorld } from "../../../application/vehicle/ports/drive";
 import type { Cell } from "../../../domain/shared/cells";
 import { asDimensionId, type VehicleId } from "../../../domain/shared/ids";
@@ -14,6 +15,20 @@ import type { DockLayer } from "./dockLayer";
 import type { EntityIndex } from "./entityIndex";
 import { ramMountOf } from "./identifiers";
 import { isLavaAt, isWaterAt } from "./water";
+
+/** Members of the `monster` family that start neutral, so they are never repelled (ADR 0269). */
+const NEUTRAL_MONSTERS: ReadonlySet<string> = new Set([
+  "minecraft:enderman",
+  "minecraft:zombie_pigman",
+]);
+
+function isHostile(entity: Entity): boolean {
+  return (
+    !NEUTRAL_MONSTERS.has(entity.typeId) &&
+    entity.getComponent("minecraft:type_family")?.hasTypeFamily("monster") ===
+      true
+  );
+}
 
 export class BedrockSurroundings implements SurroundingsWorld {
   constructor(
@@ -104,11 +119,7 @@ export class BedrockSurroundings implements SurroundingsWorld {
       .map((e) => ({
         id: e.id,
         offset: sub3(e.location, vehicle.location),
-        hostile:
-          e.typeId !== "minecraft:enderman" &&
-          e.typeId !== "minecraft:zombie_pigman" &&
-          e.getComponent("minecraft:type_family")?.hasTypeFamily("monster") ===
-            true,
+        hostile: isHostile(e),
         mount: ramMountOf(mountOf(e)?.typeId),
       }));
   }

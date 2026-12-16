@@ -126,10 +126,14 @@ export function ramHalfWidthLimit(profile: VehicleProfile): number {
   );
 }
 
+/** The body box that ramming and repelling measure targets against. */
+export type ContactBody = Pick<VehicleBody, "front" | "rear" | "halfWidth">;
+
+/** The profile's body with the drive-reported half width, capped at the ram limit (ADR 0180). */
 export function contactBody(
   profile: VehicleProfile,
   reportedWidth: number | undefined,
-) {
+): ContactBody {
   const { front, rear, halfWidth } = profile.body;
   return {
     front,
