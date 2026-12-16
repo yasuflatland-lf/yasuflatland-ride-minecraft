@@ -12,7 +12,13 @@ import type { InputControls } from "./controls";
 import { Crew } from "./crew";
 import type { CutColumn } from "./cut";
 import type { ClearCell, Departure, Dock } from "./dock/dock";
-import type { Drive, EngineCommand, RiderState, TickContext } from "./drive";
+import type {
+  Drive,
+  DriveStep,
+  EngineCommand,
+  RiderState,
+  TickContext,
+} from "./drive";
 import type { RawInput } from "./driveInput";
 import {
   type EquipmentSwitch,
@@ -273,9 +279,6 @@ export class Vehicle {
   tick(input: VehicleTickInput): TickOutcome {
     const { riders, testInput, testHeld, deckSeatRiders, targets, ...sensors } =
       input;
-    const occupied =
-      testInput !== undefined ||
-      occupantsOf(riders, deckSeatRiders ?? []).size > 0;
     const previousDriver = this.crew.driver;
     const seated = this.crew.update(riders, forward(this.drive.yaw));
     const vacatedCommands = seated.left.flatMap(({ seat }) =>
@@ -325,15 +328,7 @@ export class Vehicle {
       },
       clear: step.clear ?? [],
       cut: step.cut ?? [],
-      shelter:
-        this.profile.rainShelter && step.resting && occupied
-          ? shelterCells(
-              sensors.location,
-              this.drive.yaw,
-              this.profile.body,
-              this.profile.rainShelter.roofHeight,
-            )
-          : [],
+      shelter: this.shelter(input, step),
       pave: step.pave,
       message: step.message,
       depart: step.depart,
@@ -381,6 +376,22 @@ export class Vehicle {
       if (at) exits.push({ playerId: id, at });
     }
     return exits;
+  }
+
+  /** The rain ceiling over a resting vehicle with a player aboard or test input (ADR 0270). */
+  private shelter(input: VehicleTickInput, step: DriveStep): Cell[] {
+    const rainShelter = this.profile.rainShelter;
+    if (rainShelter === undefined || !step.resting) return [];
+    const occupied =
+      input.testInput !== undefined ||
+      occupantsOf(input.riders, input.deckSeatRiders ?? []).size > 0;
+    if (!occupied) return [];
+    return shelterCells(
+      input.location,
+      this.drive.yaw,
+      this.profile.body,
+      rainShelter.roofHeight,
+    );
   }
 
   /**

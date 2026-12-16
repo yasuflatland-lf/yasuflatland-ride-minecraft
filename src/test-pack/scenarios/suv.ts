@@ -338,11 +338,11 @@ export function paintEvents(a: Arena): Promise<Outcome> {
 }
 
 export async function suvRainShelter(a: Arena): Promise<Outcome> {
-  const x = 20,
-    z = 20;
+  const x = 20;
+  const z = 20;
+  const y = Math.floor(a.gy + SUV_SPEC.roofTentRoofHeight) + 1;
   const count = () => {
     let total = 0;
-    const y = Math.floor(a.gy + SUV_SPEC.roofTentRoofHeight) + 1;
     for (let dx = -6; dx <= 6; dx++)
       for (let dz = -5; dz <= 5; dz++)
         if (a.dim.getBlock(a.at(x + dx, y, z + dz))?.typeId === OPEN_RAIN_BLOCK)

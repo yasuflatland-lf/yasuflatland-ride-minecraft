@@ -1,7 +1,7 @@
 // Releases what a vehicle keeps in the world: light blocks (ADR 0020, 0038),
-// rain shelter (ADR 0270), dock cells such as a boat's deck floor and a parked camper's room (ADR 0063,
-// 0064, 0068), deck seats (ADR 0063), seat fillers (ADR 0120), its stand-in
-// (ADR 0116) and its hold pose. Used when a vehicle is removed and when it is no longer loaded.
+// its rain shelter (ADR 0270), dock cells such as a boat's deck floor and a
+// parked camper's room (ADR 0063, 0064, 0068), deck seats (ADR 0063), seat
+// fillers (ADR 0120), its stand-in (ADR 0116) and its hold pose. Used when a vehicle is removed and when it is no longer loaded.
 import type { Entity } from "@minecraft/server";
 import type { VehicleId } from "../../../domain/shared/ids";
 import type { HoldPose } from "../../../domain/vehicle/dock/floor";

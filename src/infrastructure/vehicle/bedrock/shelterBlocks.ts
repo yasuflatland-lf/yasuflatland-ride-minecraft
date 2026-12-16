@@ -11,6 +11,7 @@ import { SingleBlockLayer } from "../../shared/laidBlockLayer";
 import type { PerVehicleState } from "./ownedEntities";
 
 const RECHECK_TICKS = 20;
+
 interface ShelterState {
   dimension: DimensionId | undefined;
   keys: ReadonlySet<string>;
@@ -36,7 +37,7 @@ export class ShelterBlocks implements PerVehicleState {
   ): void {
     const dimension = vehicle && asDimensionId(vehicle.dimension.id);
     const wanted =
-      dimension && cells.length
+      dimension && cells.length > 0
         ? cells.filter((cell) => !this.campSpace(dimension, cell))
         : [];
     const prior = this.states.get(vehicleId);
@@ -46,11 +47,14 @@ export class ShelterBlocks implements PerVehicleState {
       prior.keys.size === wanted.length &&
       wanted.every((cell) => prior.keys.has(cellKey(cell)))
     ) {
-      if (prior.remaining === 0 || --prior.remaining > 0) return;
+      if (prior.remaining === 0) return;
+      prior.remaining--;
+      if (prior.remaining > 0) return;
     }
     // Even an empty first tick must restore and clear a saved ceiling.
     let remaining = RECHECK_TICKS;
-    if (vehicle && wanted.length) this.layer.lay(vehicleId, vehicle, wanted);
+    if (vehicle && wanted.length > 0)
+      this.layer.lay(vehicleId, vehicle, wanted);
     else if (this.layer.clear(vehicleId, vehicle).length === 0) remaining = 0;
     if (!vehicle && remaining === 0) {
       this.states.delete(vehicleId);
