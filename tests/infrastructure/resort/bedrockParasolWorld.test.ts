@@ -10,10 +10,10 @@ import { BedrockParasolWorld } from "../../../src/infrastructure/resort/bedrock/
 import {
   BEACH_PARASOL,
   BEACH_PARASOL_ITEM,
-  PARASOL_CEILING_BLOCK,
   PARASOL_CEILING_PROPERTY,
 } from "../../../src/infrastructure/resort/identifiers";
 import * as blocks from "../../../src/infrastructure/shared/blocks";
+import { OPEN_RAIN_BLOCK } from "../../../src/infrastructure/shared/identifiers";
 
 const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
 vi.mock("@minecraft/server", () => ({
@@ -135,11 +135,9 @@ it("saves laid cells, restores them in a fresh adapter, and preserves replacemen
   b.isAir = false;
   const restored = new BedrockParasolWorld(f.deps);
   restored.layCeiling(id);
-  expect(a.typeId).toBe(PARASOL_CEILING_BLOCK);
+  expect(a.typeId).toBe(OPEN_RAIN_BLOCK);
   expect(b.typeId).toBe("minecraft:stone");
-  expect(restored.ceilingOwner(dimensionId, first, PARASOL_CEILING_BLOCK)).toBe(
-    id,
-  );
+  expect(restored.ceilingOwner(dimensionId, first, OPEN_RAIN_BLOCK)).toBe(id);
   restored.clearCeiling(id);
   expect(a.isAir).toBe(true);
   expect(b.typeId).toBe("minecraft:stone");
@@ -157,14 +155,12 @@ it("retains unloaded cells for cleanup after the entity has gone", () => {
   f.dimension.getBlock.mockClear();
   expect(f.adapter.clearCeiling(id)).toBe(false);
   expect(f.dimension.getBlock).toHaveBeenCalledTimes(f.wanted.length);
-  expect(f.adapter.ceilingOwner(dimensionId, cell, PARASOL_CEILING_BLOCK)).toBe(
-    id,
-  );
+  expect(f.adapter.ceilingOwner(dimensionId, cell, OPEN_RAIN_BLOCK)).toBe(id);
   f.blocks.set(f.key(cell), block);
   expect(f.adapter.clearCeiling(id)).toBe(true);
   expect(block.isAir).toBe(true);
   expect(
-    f.adapter.ceilingOwner(dimensionId, cell, PARASOL_CEILING_BLOCK),
+    f.adapter.ceilingOwner(dimensionId, cell, OPEN_RAIN_BLOCK),
   ).toBeUndefined();
 });
 it("skips vehicle space and never claims an unrelated ceiling", () => {
@@ -175,12 +171,12 @@ it("skips vehicle space and never claims an unrelated ceiling", () => {
   f.deps.isVehicleSpace.mockReturnValue(false);
   for (const block of f.blocks.values()) {
     block.isAir = false;
-    block.typeId = PARASOL_CEILING_BLOCK;
+    block.typeId = OPEN_RAIN_BLOCK;
   }
   f.adapter.layCeiling(id);
   f.adapter.clearCeiling(id);
   expect(
-    [...f.blocks.values()].every((b) => b.typeId === PARASOL_CEILING_BLOCK),
+    [...f.blocks.values()].every((b) => b.typeId === OPEN_RAIN_BLOCK),
   ).toBe(true);
 });
 it("rolls back an entity when rotation fails and refunds one parasol item", () => {
@@ -208,7 +204,7 @@ it("clears stale saved cells outside the current footprint after restoration", (
   const f = fixture();
   const stale = { x: 100, y: 100, z: 100 };
   const block = {
-    typeId: PARASOL_CEILING_BLOCK,
+    typeId: OPEN_RAIN_BLOCK,
     isAir: false,
     setPermutation: vi.fn((p: { typeId: string }) => {
       block.typeId = p.typeId;

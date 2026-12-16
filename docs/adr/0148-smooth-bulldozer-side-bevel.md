@@ -1,7 +1,7 @@
 # 0148. Smooth the bulldozer side bevel
 
 - Status: Proposed
-- Acceptance condition: the owner checks the panel, the lower cover edge and tail corner, and door clearance in game (#605, #2857 / B77)
+- Acceptance condition: the owner checks the panel, the lower cover edge and tail corner, and door clearance in game (#605, #2857 / B78)
 - Extended by: [0151](0151-enclose-the-bulldozer-blade-supports.md)
 - Date: 2026-10-25
 - Extends: [0136](0136-bulldozer.md)
@@ -31,4 +31,4 @@ Raise the recess column tops by 0.5 px so they overlap the lip. Shift their tran
 
 ## Consequences
 
-The bevel and front closure meet continuously. The lower edge follows the track, and the tail rounds into the rear closure. Bones, paint swatches, and collision behavior are unchanged. Keep this decision Proposed until the owner checks the panel, the lower cover edge and tail corner, and door clearance in game (#605, #2857 / B77).
+The bevel and front closure meet continuously. The lower edge follows the track, and the tail rounds into the rear closure. Bones, paint swatches, and collision behavior are unchanged. Keep this decision Proposed until the owner checks the panel, the lower cover edge and tail corner, and door clearance in game (#605, #2857 / B78).

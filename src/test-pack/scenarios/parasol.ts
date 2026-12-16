@@ -11,11 +11,11 @@ import { PAINTS } from "../../domain/shared/paint";
 import {
   BEACH_PARASOL,
   BEACH_PARASOL_ITEM,
-  PARASOL_CEILING_BLOCK,
   TEST_PARASOL_HIT,
   TEST_PARASOL_PLACE,
 } from "../../infrastructure/resort/identifiers";
 import { paintEvent } from "../../infrastructure/shared/dyes";
+import { OPEN_RAIN_BLOCK } from "../../infrastructure/shared/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
 import { PAINT_VARIANT } from "./support/paintContract";
@@ -50,7 +50,7 @@ async function course(a: Arena, rain: boolean): Promise<Outcome> {
       entity.location.z === pose.base.z + 0.5 &&
       snapYaw4(entity.getRotation().y) === pose.yaw;
     const covered = cells.every(
-      (cell) => a.dim.getBlock(cell)?.typeId === PARASOL_CEILING_BLOCK,
+      (cell) => a.dim.getBlock(cell)?.typeId === OPEN_RAIN_BLOCK,
     );
     let restored = true;
     if (rain) {
@@ -58,7 +58,7 @@ async function course(a: Arena, rain: boolean): Promise<Outcome> {
       if (!cell) return { pass: false, detail: "empty canopy footprint" };
       a.dim.getBlock(cell)?.setType("minecraft:air");
       await wait(PARASOL_SPEC.ceilingSyncTicks + 2);
-      restored = a.dim.getBlock(cell)?.typeId === PARASOL_CEILING_BLOCK;
+      restored = a.dim.getBlock(cell)?.typeId === OPEN_RAIN_BLOCK;
     }
     for (let hit = 0; hit < PARASOL_SPEC.recovery.hits - 1; hit++) {
       system.sendScriptEvent(TEST_PARASOL_HIT, entity.id);
@@ -83,7 +83,7 @@ async function course(a: Arena, rain: boolean): Promise<Outcome> {
     for (const entity of [...near(BEACH_PARASOL), ...drops()]) entity.remove();
     await wait(2);
     for (const cell of cells)
-      if (a.dim.getBlock(cell)?.typeId === PARASOL_CEILING_BLOCK)
+      if (a.dim.getBlock(cell)?.typeId === OPEN_RAIN_BLOCK)
         a.dim.getBlock(cell)?.setType("minecraft:air");
   }
 }
@@ -124,7 +124,7 @@ export async function parasolPaint(a: Arena): Promise<Outcome> {
     for (const entity of near()) entity.remove();
     await wait(2);
     for (const cell of cells)
-      if (a.dim.getBlock(cell)?.typeId === PARASOL_CEILING_BLOCK)
+      if (a.dim.getBlock(cell)?.typeId === OPEN_RAIN_BLOCK)
         a.dim.getBlock(cell)?.setType("minecraft:air");
   }
 }

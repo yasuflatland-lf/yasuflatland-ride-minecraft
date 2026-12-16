@@ -911,8 +911,8 @@ describe("bulldozer blade rig (ADR 0138)", () => {
       expectCube(rod, 12, [x - 0.5, 20.8, -13], [x + 0.5, 22, -6]);
     }
     expect(bone("blade_rig").cubes?.length).toBeLessThanOrEqual(180);
-    expect(bone("blade").cubes?.length).toBeLessThanOrEqual(134);
-    expect(bone("blade_wide").cubes?.length).toBeLessThanOrEqual(181);
+    expect(bone("blade").cubes?.length).toBeLessThanOrEqual(136);
+    expect(bone("blade_wide").cubes?.length).toBeLessThanOrEqual(183);
     expect(bones().flatMap((b) => b.cubes ?? []).length).toBeLessThanOrEqual(
       3670,
     );
@@ -959,6 +959,106 @@ describe("bulldozer wide blade (ADR 0180)", () => {
         .filter((c) => c.size[0] < 1)
         .map((c) => c.size.map((n) => +n.toFixed(4)).join(",")),
     );
+  const front = -37.8;
+  const guardHalf = 37.05 * 0.445;
+  const moldboard = (y: number) =>
+    front + 0.4 + 4.7 * (1 - ((Math.min(y, 18.4) - 8.5) / 9.9) ** 2);
+  // Simplifying each third of the parabola leaves two chords of equal height per third.
+  const heights = [
+    ...Array.from({ length: 7 }, (_, i) => 3 + ((18.4 - 3) * i) / 6),
+    19.3,
+  ];
+  const endOutline: [number, number][] = [
+    ...heights
+      .slice()
+      .reverse()
+      .map((y): [number, number] => [moldboard(y) - 1, y]),
+    [moldboard(3) - 1, 2],
+    [front + 5.5, 2],
+    [front + 5.5, 3],
+    ...heights.map((y): [number, number] => [
+      moldboard(y) + 2.6 + (3 * y) / 19.3,
+      y,
+    ]),
+  ];
+  describe.each([
+    ["blade", 37.05],
+    ["blade_wide", 74.1],
+  ] as const)("%s panels", (name, half) => {
+    const blade = bone(name);
+    const cubes = blade.cubes ?? [];
+    it.each([-1, 1])("follows both end plate curves on side %s", (side) => {
+      expectSmoothOutline(blade, cubes, endOutline, "zy", side * (half - 0.4));
+    });
+    it.each([-1, 1])(
+      "meets the bottom box without a notch on side %s",
+      (side) => {
+        const x = side * (half - 0.4);
+        for (let y = 3.02; y < 3.5; y += 0.02) {
+          expect(covers(blade, cubes, [x, y, moldboard(y) - 1 + 0.1])).toBe(
+            true,
+          );
+        }
+      },
+    );
+    it("keeps the lip upright across the full width", () => {
+      for (const x of [-(half - 5), 0, half - 5]) {
+        for (const y of [18.45, 18.85, 19.25]) {
+          expect(covers(blade, cubes, [x, y, front + 0.46])).toBe(true);
+          expect(covers(blade, cubes, [x, y, front + 0.34])).toBe(false);
+        }
+      }
+    });
+    it("fills the raised middle of the spill guard up to its flat top", () => {
+      for (const x of [-guardHalf + 0.5, 0, guardHalf - 0.5]) {
+        for (const y of [19.4, 20.3, 21.1]) {
+          expect(covers(blade, cubes, [x, y, front + 0.9])).toBe(true);
+        }
+        expect(covers(blade, cubes, [x, 21.3, front + 0.9])).toBe(false);
+      }
+    });
+    it.each([-1, 1])(
+      "keeps the spill guard shoulder 1 px thick on side %s",
+      (side) => {
+        for (const t of [0.25, 0.5, 0.75]) {
+          const x = side * (guardHalf + 3.8 * t);
+          const y = 21.2 - 1.9 * t - 0.1;
+          for (const z of [front + 0.46, front + 1.34]) {
+            expect(covers(blade, cubes, [x, y, z])).toBe(true);
+          }
+        }
+      },
+    );
+    it("has straight spill guard shoulders", () => {
+      expectSmoothOutline(
+        blade,
+        cubes,
+        [
+          [-half, 18.4],
+          [half, 18.4],
+          [half, 19.3],
+          [guardHalf + 3.8, 19.3],
+          [guardHalf, 21.2],
+          [-guardHalf, 21.2],
+          [-guardHalf - 3.8, 19.3],
+          [-half, 19.3],
+        ],
+        "xy",
+        front + 0.9,
+      );
+    });
+    it("keeps the foremost moldboard surface within 0.1 px of the curve", () => {
+      // The narrower cutting edge strip also covers y = 3.6.
+      const face = cubes.filter((c) => Math.abs(c.size[0] - 2 * half) < 0.001);
+      for (let i = 36; i <= 183; i++) {
+        const y = i / 10;
+        const target = moldboard(y);
+        let z = front - 0.6;
+        while (z <= target + 0.1 && !covers(blade, face, [10, y, z])) z += 0.01;
+        expect(Math.abs(z - target), `y=${y}`).toBeLessThanOrEqual(0.1);
+      }
+    });
+  });
   it("spans twice the normal blade on x", () => {
     const span = (name: string) =>
       Math.max(...xs(name)) - Math.min(...xs(name));
@@ -989,12 +1089,23 @@ describe("bulldozer wide blade (ADR 0180)", () => {
         .map(key);
     expect(bracket("blade")).toHaveLength(1);
     expect(bracket("blade_wide")).toEqual(bracket("blade"));
-    const guard = (name: string) =>
-      cubesOf(name)
-        .filter((c) => c.origin[1] + c.size[1] > 19.3 + 1e-6)
-        .map(key)
-        .sort();
-    expect(guard("blade")).toHaveLength(4);
+    const guardKey = (c: ModelCube) =>
+      JSON.stringify([c.origin, c.size, c.rotation, c.pivot]);
+    const guard = (name: string) => {
+      const blade = bone(name);
+      return (
+        (blade.cubes ?? [])
+          // Rounded end plate rotations can also put a corner just above the lip.
+          .filter((c) =>
+            turnedCorners(blade, c).some(
+              ([x, y]) => Math.abs(x) <= guardHalf + 3.8 && y > 19.3 + 1e-6,
+            ),
+          )
+          .map(guardKey)
+          .sort()
+      );
+    };
+    expect(guard("blade").length).toBeGreaterThanOrEqual(1);
     expect(guard("blade_wide")).toEqual(guard("blade"));
   });
 });

@@ -45,7 +45,7 @@ function fixture(top = false, bottom = true, full = false, location = pose) {
   const step = (tick: number) =>
     camper.tick({
       riders: [],
-      targets: () => [],
+      nearby: () => [],
       tick,
       location,
       velocity: { x: 0, y: 0, z: 0 },
