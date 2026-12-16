@@ -26,7 +26,7 @@ TRACK_IN = layout.TRACK_IN
 TRACK_OUT = layout.TRACK_OUT
 loop_top = layout.loop_top
 
-ALLOCATION: int = 709
+ALLOCATION: int = 713
 
 COVER = (0.0, 12.4, 34.8, 4.6)  # x, y, z of its face, radius
 PROP_PIVOT = [0.0, COVER[1], COVER[2] + 1.6]
@@ -83,10 +83,11 @@ def dark_ribbon(line, x1):
     # The nearly vertical chords run into the rear face at the next tier's height.
     path = [(rear_z, rear_y + TIER_HEIGHT), *reversed(line[1:]), front]
     plates = panels.edge_plates(path, TIER_HEIGHT, panels.Span(SIDE_IN, x1), "zy")
-    # Keep the tail joint fitted while clearing the rear housing plane.
+    # Only the part behind the cab shares a rear plane with the housing.
     width, height, depth = plates[0].size
     plates[0] = plates[0]._replace(size=(width, height, depth - FACE_CLEARANCE))
     return kit.painted(plates, "yellow_dark") + [
+        box(CAB_HALF, rear_y, rear_z - FACE_CLEARANCE, x1, rear_y + height, rear_z, "yellow_dark"),
         box(SIDE_IN, y0, z0, x1, y0 + TIER_HEIGHT, front[0], "yellow_dark"),
     ]
 
@@ -105,8 +106,17 @@ def inner_skin(lower):
                 # Merge the short rear tip into its preceding chord so a 0.4 px plate fits.
                 if math.dist(run[-1], intersection) < SILL_CHORD_TOLERANCE:
                     run.pop()
-                cubes += cover_plates(run + [intersection], INNER_SKIN_THICKNESS,
-                                      SIDE_IN + FACE_CLEARANCE, CAB_HALF, "yellow")
+                inner = SIDE_IN + FACE_CLEARANCE
+                skin = cover_plates(run + [intersection], INNER_SKIN_THICKNESS, inner, CAB_HALF, "yellow")
+                # The acute corners trim the sloping plates short of the sill. Extend
+                # the end strips into the band, which conceals their square bottoms.
+                strips = [cube for cube in skin if not cube.get("rotation")]
+                first, last = strips[0], strips[-1]
+                start = round(run[0][0], 3)
+                first["size"][2] = round(first["origin"][2] + first["size"][2] - start, 3)
+                first["origin"][2] = start
+                last["size"][2] = round(intersection[0] - last["origin"][2], 3)
+                cubes += skin
             run = [intersection]
     return cubes
 
@@ -226,7 +236,7 @@ def build() -> AreaCubes:
     side += step_mesh(CAB_HALF + 0.2, SIDE_FRONT, SIDE_OUT - 0.3, DOOR_DIAGONAL[0][0] - 0.2)
     side.append(box(CAB_HALF, BELT_LINE, 17.2, CAB_HALF + 0.8, BELT_LINE + 0.3, 36.4, "yellow_dark"))  # ledge
     body += both(side)
-    # Extend the yellow housing face past the dark ribbon ends while keeping the lamp backs buried.
+    # Rear housing under the back of the cab
     body.append(box(-CAB_HALF, CAB_SILL, CAB_REAR, CAB_HALF, BELT_LINE, 37.1, "yellow"))
     body.append(box(-CAB_HALF + 0.6, 26.0, 37.1, CAB_HALF - 0.6, 31.8, 37.4, "yellow_dark"))
     body += both([box(8.6, 28.2, 37.1, 11.0, 30.8, 37.7, "red"),
