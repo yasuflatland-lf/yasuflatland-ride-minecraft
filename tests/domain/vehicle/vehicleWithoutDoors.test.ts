@@ -45,7 +45,7 @@ it("emits no seat commands when the drive has no doors", () => {
     ...waterSensors(),
     blockTypes: () => [],
     solidAt: () => false,
-    targets: () => [],
+    nearby: () => [],
   });
   expect(out.finalCommands).toStrictEqual([]);
 });

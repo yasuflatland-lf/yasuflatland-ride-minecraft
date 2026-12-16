@@ -39,7 +39,7 @@ function departure(
     solidAt: (p) => p.y < 0,
     waterAt: () => false,
     blockTypes: (cells) => cells.map(() => "minecraft:air"),
-    targets: () => [],
+    nearby: () => [],
   };
   for (let tick = 0; tick <= DOCK.ticks; tick++) {
     input.tick = tick;

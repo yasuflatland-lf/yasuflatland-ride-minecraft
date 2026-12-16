@@ -58,7 +58,7 @@ it.each(VEHICLE_KINDS)(
               ...waterSensors(s.depth, s.below),
               blockTypes: (cells) => cells.map(() => "minecraft:air"),
               solidAt: () => s.solid,
-              targets: () => [],
+              nearby: () => [],
             });
 
             expect(vehicle.speed).toBeGreaterThanOrEqual(

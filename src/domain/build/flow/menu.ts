@@ -18,12 +18,7 @@ export type BuildEntryId =
   | Exclude<HeightedKind, "sideCylinderX" | "sideCylinderZ">
   | "sideCylinder";
 export type RootEntryId =
-  | EditEntryId
-  | "adjustHeight"
-  | StairOp
-  | "buildShape"
-  | "fill"
-  | "cancel";
+  EditEntryId | "adjustHeight" | StairOp | "buildShape" | "fill" | "cancel";
 export type BuildMenuEntryId = BuildEntryId | "back";
 /** What a shape-menu (root or build level) entry asks for. */
 export type ShapeChoice =

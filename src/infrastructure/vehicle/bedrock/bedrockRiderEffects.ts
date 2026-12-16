@@ -1,15 +1,28 @@
 // Applies camera and status effects to vehicle riders (ADR 0012).
 
+import type { Player } from "@minecraft/server";
 import type { RiderEffectWorld } from "../../../application/vehicle/ports/drive";
 import type { PlayerId } from "../../../domain/shared/ids";
 import type { Ticks } from "../../../domain/shared/ticks";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
+import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import { SPEC } from "../../../domain/vehicle/spec";
 import type { EntityIndex } from "./entityIndex";
 import { CHASE_CAMERAS } from "./identifiers";
 
-const FIRE_RESISTANCE = "fire_resistance";
-const FIRE_RESISTANCE_AMPLIFIER = 0;
+interface EffectGrant {
+  effect: string;
+  amplifier: number;
+  duration: Ticks;
+}
+
+const PROTECTION_GRANTS: Readonly<Record<RiderProtection, EffectGrant>> = {
+  fire: {
+    effect: "fire_resistance",
+    amplifier: 0,
+    duration: SPEC.fireResistanceTicks,
+  },
+};
 
 export class BedrockRiderEffects implements RiderEffectWorld {
   constructor(private readonly index: Pick<EntityIndex, "player">) {}
@@ -27,22 +40,26 @@ export class BedrockRiderEffects implements RiderEffectWorld {
     });
   }
 
-  protectFromFire(playerId: PlayerId): void {
+  protect(playerId: PlayerId, protection: RiderProtection): void {
     const player = this.index.player(playerId);
     if (!player) return;
-    const effect = player.getEffect(FIRE_RESISTANCE);
+    this.refresh(player, PROTECTION_GRANTS[protection]);
+    if (protection === "fire") player.extinguishFire(false);
+  }
+
+  private refresh(player: Player, grant: EffectGrant): void {
+    const effect = player.getEffect(grant.effect);
     // addEffect can update an existing effect. Only refresh shorter, finite effects at our level.
     if (
       !effect ||
-      (effect.amplifier === FIRE_RESISTANCE_AMPLIFIER &&
+      (effect.amplifier === grant.amplifier &&
         effect.duration > 0 &&
-        effect.duration < SPEC.fireResistanceTicks)
+        effect.duration < grant.duration)
     ) {
-      player.addEffect(FIRE_RESISTANCE, SPEC.fireResistanceTicks, {
-        amplifier: FIRE_RESISTANCE_AMPLIFIER,
+      player.addEffect(grant.effect, grant.duration, {
+        amplifier: grant.amplifier,
         showParticles: false,
       });
     }
-    player.extinguishFire(false);
   }
 }

@@ -9,8 +9,7 @@ import type { PlacementGift } from "../../../domain/vehicle/placement/gift";
 
 /** A failed spawn is cleaned only when no entity remains in the world. */
 export type VehicleSpawnResult =
-  | { status: "spawned"; id: VehicleId }
-  | { status: "failed"; cleaned: boolean };
+  { status: "spawned"; id: VehicleId } | { status: "failed"; cleaned: boolean };
 
 export interface PlacementWorld {
   /** Whether another feature holds `at`, such as a pitched tent's cell (ADR 0129). */

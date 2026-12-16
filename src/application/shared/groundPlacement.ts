@@ -21,8 +21,7 @@ type PlacementCells = Pick<
 };
 
 type CellPlacement<Id> =
-  | { readonly placed: true; readonly id: Id }
-  | { readonly placed: false };
+  { readonly placed: true; readonly id: Id } | { readonly placed: false };
 
 export function placeOnCells<Id>(
   world: {

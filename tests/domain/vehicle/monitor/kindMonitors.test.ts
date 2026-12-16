@@ -47,7 +47,7 @@ it.each(VEHICLE_KINDS)(
               ...waterSensors(sample.depth, sample.below),
               blockTypes: () => [],
               solidAt: () => sample.solid,
-              targets: () => [],
+              nearby: () => [],
             });
             const commands = out.stepCommands.filter(
               (c) =>

@@ -259,11 +259,7 @@ export interface PitchSurvey {
 }
 
 export type PitchRefusal =
-  | "limit"
-  | "vehicle"
-  | "crowded"
-  | "blocked"
-  | "ground";
+  "limit" | "vehicle" | "crowded" | "blocked" | "ground";
 
 type PitchPlan =
   | { readonly ok: true; readonly clearTopFirst: readonly Cell[] }
