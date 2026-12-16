@@ -37,7 +37,7 @@ function tickVehicle(vehicle: Vehicle, tick: number) {
     onGround: true,
     solidAt: () => false,
     waterAt: () => false,
-    targets: () => [],
+    nearby: () => [],
     blockTypes: (cells) => cells.map(() => "minecraft:air"),
   });
 }

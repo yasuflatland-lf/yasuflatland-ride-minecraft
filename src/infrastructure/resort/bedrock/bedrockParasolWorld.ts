@@ -24,11 +24,11 @@ import {
   spawnIn,
 } from "../../shared/gearEntity";
 import { BedrockPaidGroundCells } from "../../shared/groundCells";
+import { OPEN_RAIN_BLOCK } from "../../shared/identifiers";
 import { SingleBlockLayer } from "../../shared/laidBlockLayer";
 import {
   BEACH_PARASOL,
   BEACH_PARASOL_ITEM,
-  PARASOL_CEILING_BLOCK,
   PARASOL_CEILING_PROPERTY,
 } from "../identifiers";
 
@@ -60,7 +60,7 @@ export class BedrockParasolWorld
       gearGroundChecks(deps));
 
     this.layer = new SingleBlockLayer(
-      PARASOL_CEILING_BLOCK,
+      OPEN_RAIN_BLOCK,
       PARASOL_CEILING_PROPERTY,
       deps.isVehicleSpace,
       "parasol ceiling",

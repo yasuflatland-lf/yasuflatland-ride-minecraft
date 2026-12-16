@@ -15,6 +15,7 @@ import type {
 } from "../../../domain/shared/ids";
 import type { Ticks } from "../../../domain/shared/ticks";
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { ContactHit, NearbyEntity } from "../../../domain/vehicle/contact";
 import type { CutColumn } from "../../../domain/vehicle/cut";
 import type {
   ClearCell,
@@ -27,7 +28,7 @@ import type { RawInput } from "../../../domain/vehicle/driveInput";
 import type { LitCell } from "../../../domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
-import type { RamHit, RamTarget } from "../../../domain/vehicle/ram";
+import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
 import type { VehicleTestStore } from "../testInput/vehicleTestStore";
@@ -49,6 +50,7 @@ import { HeadlightBlocks } from "./headlightBlocks";
 import type { RestoredReaders } from "./restoredReaders";
 import { RoadPaver } from "./roadPaver";
 import { SeatFillers } from "./seatFillers";
+import { ShelterBlocks } from "./shelterBlocks";
 import { StandIns } from "./standIns";
 import { systemClock } from "./systemClock";
 import { VehicleReleaser } from "./vehicleReleaser";
@@ -62,6 +64,7 @@ export class BedrockVehicleWorld implements DriveWorld {
   private readonly effects: BedrockRiderEffects;
   private readonly poses: BedrockRiderPose;
   private readonly space: BedrockVehicleSpace;
+  readonly shelter: Pick<ShelterBlocks, "ownerOf">;
   /** Shared with BedrockFleetWorld so a removed vehicle releases the same blocks, seats, stand-in and hold. */
   readonly releaser: VehicleReleaser;
 
@@ -83,7 +86,9 @@ export class BedrockVehicleWorld implements DriveWorld {
     const roadPaver = new RoadPaver(drops, campSpace);
     const headlightBlocks = new HeadlightBlocks(campSpace);
     const deckSeats = new DeckSeats(isStandableRoomBlock);
-    const helpers = [deckSeats, standIns, seatFillers];
+    const shelter = new ShelterBlocks(campSpace);
+    this.shelter = shelter;
+    const helpers = [deckSeats, standIns, seatFillers, shelter];
     this.releaser = new VehicleReleaser(
       headlightBlocks,
       dockBlocks,
@@ -111,6 +116,7 @@ export class BedrockVehicleWorld implements DriveWorld {
       roadPaver,
       dockBlocks,
       headlightBlocks,
+      shelter,
     );
     this.riders = new BedrockVehicleRiders(
       index,
@@ -213,8 +219,8 @@ export class BedrockVehicleWorld implements DriveWorld {
     this.riders.seatStandingPlayers(vehicleId, departure);
   }
 
-  targetsNear(vehicleId: VehicleId): RamTarget[] {
-    return this.surroundings.targetsNear(vehicleId);
+  nearbyEntities(vehicleId: VehicleId): NearbyEntity[] {
+    return this.surroundings.nearbyEntities(vehicleId);
   }
 
   holdAt(vehicleId: VehicleId, pose: HoldPose | undefined): void {
@@ -273,12 +279,16 @@ export class BedrockVehicleWorld implements DriveWorld {
     this.effects.giveWaterBreathing(playerId, duration);
   }
 
-  protectFromFire(playerId: PlayerId): void {
-    this.effects.protectFromFire(playerId);
+  protect(playerId: PlayerId, protection: RiderProtection): void {
+    this.effects.protect(playerId, protection);
   }
 
-  damage(hit: RamHit, attackerId: PlayerId | undefined): void {
+  damage(hit: ContactHit, attackerId: PlayerId | undefined): void {
     this.impulse.damage(hit, attackerId);
+  }
+
+  keepShelter(vehicleId: VehicleId, cells: readonly Cell[]): void {
+    this.blocks.keepShelter(vehicleId, cells);
   }
 
   shineHeadlights(vehicleId: VehicleId, cells: readonly LitCell[]): void {

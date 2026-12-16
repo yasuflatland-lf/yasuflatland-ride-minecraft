@@ -8,6 +8,7 @@ import { VEHICLE_KINDS, type VehicleKind } from "../kind";
 import type { VehicleProfile } from "../profile";
 import { ramQueryRadius } from "../ramQuery";
 import { farthestSeatReach } from "../seats";
+import { SPEC } from "../spec";
 import { type RiderView, Vehicle } from "../vehicle";
 import { BulldozerDrive } from "./bulldozer/drive";
 import { BULLDOZER_ENTITY } from "./bulldozer/entity";
@@ -118,8 +119,13 @@ export function equipmentSwitchOf(item: string): EquipmentSwitch | undefined {
 export const fleetLimitOf: FleetLimitOf = (kind) =>
   KINDS[kind].profile.fleetLimit;
 
-export const RAM_QUERY_RADIUS = ramQueryRadius(
-  Object.values(KINDS).map(({ profile }) => profile),
+const profiles = Object.values(KINDS).map(({ profile }) => profile);
+export const CONTACT_QUERY_RADIUS = Math.max(
+  ramQueryRadius(profiles),
+  ramQueryRadius(
+    profiles.filter((profile) => profile.repelsHostiles),
+    SPEC.repelMargin,
+  ),
 );
 
 /** How far any kind's deck seat can stand from its vehicle, parked seats included; every kind is included so a new kind with farther seats is covered (ADR 0063, 0095). */

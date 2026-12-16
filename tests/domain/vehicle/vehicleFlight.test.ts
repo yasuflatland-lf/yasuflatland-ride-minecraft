@@ -107,7 +107,7 @@ class FlightSim {
       blockTypes: () => [],
       // The ground is solid below y = 0.
       solidAt: (offset) => this.y + offset.y < 0,
-      targets: () => [],
+      nearby: () => [],
     });
     const gearDown = propertyValue(out.stepCommands, "gear_down");
     if (typeof gearDown === "boolean") {
@@ -324,7 +324,7 @@ describe("Vehicle in flight (ADR 0021)", () => {
         ...waterSensors(),
         blockTypes: () => [],
         solidAt: () => false,
-        targets: () => [
+        nearby: () => [
           {
             id: "mob",
             offset: { x: f.x * 1.5, y: 0, z: f.z * 1.5 },
