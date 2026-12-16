@@ -3,7 +3,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
 import { BULLDOZER_SPEC } from "../../src/domain/vehicle/kinds/bulldozer/spec";
-import { type Bone, turnedCorners } from "../support/geometry";
+import { type Bone, turn, turnedCorners } from "../support/geometry";
 import { covers, expectSmoothOutline } from "../support/outline";
 import { readRgbaPng } from "../support/png";
 import { findCoplanarFaces } from "./coplanarFaces.support";
@@ -545,6 +545,142 @@ describe("bulldozer model (ADR 0009, 0136)", () => {
     );
     expect(reach).toBeCloseTo(3.335, 3);
     expect(reach).toBeLessThanOrEqual(3.35);
+  });
+});
+
+describe("bulldozer hood", () => {
+  const body = bone("body");
+  const modelCubes = body.cubes ?? [];
+  const hasSwatch = (cube: ModelCube, slot: number) =>
+    Object.values(cube.uv).some((face) => face.uv[0] === slot);
+  const yellow = modelCubes.filter((cube) => hasSwatch(cube, 0));
+  const accessPanel = modelCubes.filter(
+    (cube) =>
+      hasSwatch(cube, 1) &&
+      turnedCorners(body, cube).every(
+        ([, y, z]) => y >= 22.899 && y <= 29.101 && z >= -7.001 && z <= 2.601,
+      ),
+  );
+
+  it.each([-7.19, 7.19])("has a straight hood top edge at x = %s", (x) => {
+    expectSmoothOutline(
+      body,
+      yellow,
+      [
+        [-13.3, 22.0],
+        [7.4, 22.0],
+        [7.4, 35.3],
+        [-13.3, 30.7],
+      ],
+      "zy",
+      x,
+    );
+  });
+
+  it.each([-6, 0, 6])("closes the rear hood corner at x = %s", (x) => {
+    for (const z of [7.3, 7.39]) {
+      const top = 35.3 - ((7.4 - z) * (35.3 - 30.7)) / (7.4 + 13.3);
+      expect(covers(body, yellow, [x, top - 0.06, z])).toBe(true);
+      expect(covers(body, yellow, [x, top + 0.06, z])).toBe(false);
+    }
+  });
+
+  it.each([-7.245, 7.245])(
+    "has a straight access-panel front edge at x = %s",
+    (x) => {
+      expectSmoothOutline(
+        body,
+        accessPanel,
+        [
+          [-7.0, 22.9],
+          [2.6, 22.9],
+          [2.6, 29.1],
+          [-5.3, 29.1],
+        ],
+        "zy",
+        x,
+      );
+    },
+  );
+
+  it.each([-7.245, 7.245])("fills the access panel at x = %s", (x) => {
+    for (const [y, z] of [
+      [24, -4],
+      [24, -1],
+      [28, 1],
+      [28, 2.5],
+    ] as const) {
+      expect(covers(body, accessPanel, [x, y, z])).toBe(true);
+    }
+    expect(covers(body, accessPanel, [x, 26, 2.66])).toBe(false);
+    expect(covers(body, accessPanel, [x, 29.16, 1])).toBe(false);
+  });
+
+  it.each([-1, 1])("keeps the yellow hood side vertical on side %s", (side) => {
+    const edges = yellow.flatMap((cube) => {
+      const corners = turnedCorners(body, cube);
+      const edge = Math.max(...corners.map(([x]) => side * x));
+      return covers(body, [cube], [side * edge, 25, 5]) ? [edge] : [];
+    });
+    const outer = Math.max(...edges);
+    expect(outer).toBeCloseTo(7.2, 3);
+    for (const y of [22.5, 23, 24, 25, 26, 27, 28]) {
+      expect(covers(body, yellow, [side * outer, y, 5])).toBe(true);
+      expect(covers(body, yellow, [side * (outer + 0.001), y, 5])).toBe(false);
+    }
+  });
+
+  it.each([-1, 1])("has one diagonal yellow brace on side %s", (side) => {
+    const braces = yellow.filter(
+      (cube) =>
+        cube.rotation?.[0] &&
+        turnedCorners(body, cube).every(
+          ([x, y, z]) =>
+            side * x > 7 && y > 22.6 && y < 29.4 && z > -5.6 && z < 2.9,
+        ),
+    );
+    expect(braces).toHaveLength(1);
+    const brace = braces[0];
+    if (!brace?.pivot || !brace.rotation)
+      throw new Error("Expected a turned brace");
+    const [x, y, z] = brace.origin;
+    const [width, thickness, length] = brace.size;
+    expect(thickness).toBeCloseTo(0.56, 3);
+    expect(covers(body, [brace], [side * 7.275, 26, -1.35])).toBe(true);
+    expect(covers(body, accessPanel, [side * 7.26, 26, -1.35])).toBe(false);
+    for (const [end, expectedY, expectedZ] of [
+      [z, 29.1, -5.3],
+      [z + length, 22.9, 2.6],
+    ] as const) {
+      const [faceX, faceY, faceZ] = turn(
+        [x + width / 2, y + thickness / 2, end],
+        brace.pivot,
+        brace.rotation,
+      );
+      expect(faceX + (side * width) / 2).toBeCloseTo(side * 7.28, 3);
+      expect(faceY).toBeCloseTo(expectedY, 2);
+      expect(faceZ).toBeCloseTo(expectedZ, 2);
+    }
+  });
+
+  it.each([
+    { name: "intake stalk", z: -5.5, x: -4.6, slot: 5 },
+    { name: "sensor post", z: -11.1, x: 4.5, slot: 5 },
+    { name: "exhaust stack", z: -0.7, x: 5.05, slot: 4 },
+  ])("keeps the $name behind the windshield post", ({ z, x, slot }) => {
+    const equipment = modelCubes.filter(
+      (cube) =>
+        hasSwatch(cube, slot) &&
+        cube.origin[1] > 30 &&
+        Math.abs((cube.pivot?.[2] ?? cube.origin[2] + cube.size[2] / 2) - z) <
+          0.001,
+    );
+    const bottom = Math.min(...equipment.map(({ origin }) => origin[1]));
+    const base = equipment.filter(({ origin }) => origin[1] === bottom);
+    expect(base.length).toBeGreaterThan(0);
+    for (const { origin, size } of base) {
+      expect(origin[0] + size[0] / 2).toBeCloseTo(x, 3);
+    }
   });
 });
 
