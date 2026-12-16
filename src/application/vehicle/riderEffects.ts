@@ -1,6 +1,8 @@
 import type { PlayerId } from "../../domain/shared/ids";
-// The effects a drive puts on its riders: the chase camera (ADR 0028) and water breathing.
+// The effects a drive puts on its riders: the chase camera (ADR 0028),
+// water breathing, and rider protections.
 import type { ChaseCamera } from "../../domain/vehicle/profile";
+import type { RiderProtection } from "../../domain/vehicle/riderProtection";
 import { SPEC } from "../../domain/vehicle/spec";
 import { forEachIsolated } from "../shared/isolated";
 import type { Logger } from "../shared/ports/logger";
@@ -47,13 +49,15 @@ export class RiderEffects {
     );
   }
 
-  protectFromFire(riders: ReadonlySet<PlayerId>): void {
-    forEachIsolated(
-      riders,
-      (id) => this.world.protectFromFire(id),
-      this.log,
-      (id) => `fire protection ${id}`,
-    );
+  protect(wanted: ReadonlyMap<PlayerId, ReadonlySet<RiderProtection>>): void {
+    for (const [id, protections] of wanted) {
+      forEachIsolated(
+        protections,
+        (protection) => this.world.protect(id, protection),
+        this.log,
+        (protection) => `${protection} protection ${id}`,
+      );
+    }
   }
 
   private switchCamera(id: PlayerId, camera: ChaseCamera | undefined): boolean {

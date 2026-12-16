@@ -25,7 +25,7 @@ describe("BedrockRiderEffects", () => {
     "applies or refreshes 12 seconds of fire resistance given %j",
     (effect) => {
       const { effects, player } = fixture(effect);
-      effects.protectFromFire(rider);
+      effects.protect(rider, "fire");
       expect(player.getEffect).toHaveBeenCalledWith("fire_resistance");
       expect(player.addEffect).toHaveBeenCalledExactlyOnceWith(
         "fire_resistance",
@@ -43,7 +43,7 @@ describe("BedrockRiderEffects", () => {
     { amplifier: 0, duration: -1 },
   ])("preserves fire resistance %j and still extinguishes fire", (effect) => {
     const { effects, player } = fixture(effect);
-    effects.protectFromFire(rider);
+    effects.protect(rider, "fire");
     expect(player.addEffect).not.toHaveBeenCalled();
     expect(player.extinguishFire).toHaveBeenCalledExactlyOnceWith(false);
   });

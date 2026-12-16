@@ -71,7 +71,7 @@ function ramAhead(over: Parameters<typeof snapshot>[1]): string[] {
   const world = new FakeWorld();
   const repo = new InMemoryRepo();
   const uc = new DriveVehicles(world, repo, logger());
-  world.targets = [{ id: "cow", offset: { x: 0, y: 0, z: 1 } }];
+  world.nearby = [{ id: "cow", offset: { x: 0, y: 0, z: 1 } }];
   for (let tick = 0; tick < 200; tick++) {
     const speed = repo.get(asVehicleId("a"))?.speed ?? 0;
     world.snapshots = [
@@ -108,6 +108,10 @@ describe("DriveVehicles", () => {
           }),
         ],
         deckSeatRiders: [undefined, undefined, asPlayerId("deck")],
+      }),
+      snapshot("other-boat", {
+        kind: "sportsboat",
+        deckSeatRiders: [asPlayerId("passenger")],
       }),
     ];
     uc.execute(0);

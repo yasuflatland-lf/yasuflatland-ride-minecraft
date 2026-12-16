@@ -28,6 +28,7 @@ import type { RawInput } from "../../../domain/vehicle/driveInput";
 import type { LitCell } from "../../../domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
+import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
 import type { VehicleTestStore } from "../testInput/vehicleTestStore";
@@ -273,8 +274,8 @@ export class BedrockVehicleWorld implements DriveWorld {
     this.effects.giveWaterBreathing(playerId, duration);
   }
 
-  protectFromFire(playerId: PlayerId): void {
-    this.effects.protectFromFire(playerId);
+  protect(playerId: PlayerId, protection: RiderProtection): void {
+    this.effects.protect(playerId, protection);
   }
 
   damage(hit: ContactHit, attackerId: PlayerId | undefined): void {
