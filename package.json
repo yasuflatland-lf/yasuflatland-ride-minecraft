@@ -37,7 +37,7 @@
     "@swc/core": "1.16.22",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.0",
-    "dependency-cruiser": "18.7.2",
+    "dependency-cruiser": "18.9.1",
     "esbuild": "0.28.2",
     "fast-check": "4.11.0",
     "knip": "6.55.0",
