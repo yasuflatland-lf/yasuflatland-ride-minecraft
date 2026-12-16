@@ -30,19 +30,20 @@ def moldboard_front(y):
     return LIP_Z + 4.7 * (1 - t * t) if y < LIP_Y else LIP_Z
 
 
+def moldboard_curve(offset):
+    # Split at thirds before simplification so the parabola needs six chords within tolerance.
+    steps = 52
+    line = []
+    for third in range(3):
+        heights = (3.0 + (LIP_Y - 3.0) * (third + i / steps) / 3 for i in range(steps + 1))
+        segment = [(moldboard_front(y) + offset(y), y) for y in heights]
+        line.extend(panels.simplify(segment, TOLERANCE)[1 if third else 0:])
+    return line
+
+
 def blade_cubes(half: float) -> list:
     """The blade at half width `half` px: the plate spans it, the fittings keep their size (ADR 0180)."""
-    # Split at thirds before simplification so the parabola needs six chords within tolerance.
-    def curve(offset):
-        steps = 52
-        line = []
-        for third in range(3):
-            heights = (3.0 + (LIP_Y - 3.0) * (third + i / steps) / 3 for i in range(steps + 1))
-            segment = [(moldboard_front(y) + offset(y), y) for y in heights]
-            line.extend(panels.simplify(segment, TOLERANCE)[1 if third else 0:])
-        return line
-
-    face = curve(lambda y: 0)
+    face = moldboard_curve(lambda y: 0)
     blade = kit.painted(panels.edge_plates(face, 1.0, panels.Span(-half, half), "zy"), "yellow")
     shoulder = GUARD + 3.8
     lip = [(-half, LIP_Y), (half, LIP_Y), (half, BLADE_TOP), (shoulder, BLADE_TOP),
@@ -63,8 +64,8 @@ def blade_cubes(half: float) -> list:
             blade.append(box(bx - 0.25, 1.3, BLADE_FRONT - 0.1, bx + 0.25, 1.8, BLADE_FRONT, "bolt"))
     blade.append(box(-half + SIDE_PLATE_THICKNESS, 3.0, BLADE_FRONT + 0.6,
                      half - SIDE_PLATE_THICKNESS, 3.6, BLADE_FRONT + 2.2, "yellow_dark"))
-    front = curve(lambda y: -1.0) + [(LIP_Z - 1.0, BLADE_TOP)]
-    rear = curve(lambda y: 2.6 + 3.0 * y / BLADE_TOP) + [(LIP_Z + 5.6, BLADE_TOP)]
+    front = moldboard_curve(lambda y: -1.0) + [(LIP_Z - 1.0, BLADE_TOP)]
+    rear = moldboard_curve(lambda y: 2.6 + 3.0 * y / BLADE_TOP) + [(LIP_Z + 5.6, BLADE_TOP)]
     # Bury the lower front corner in the bottom box so the corner trim cannot leave a notch.
     bottom = 2.0
     end = [*reversed(front), (front[0][0], bottom), (BLADE_FRONT + 5.5, bottom),
