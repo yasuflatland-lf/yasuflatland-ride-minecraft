@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { BULLDOZER_SPEC } from "../../src/domain/vehicle/kinds/bulldozer/spec";
 import { CAMPER_SPEC } from "../../src/domain/vehicle/kinds/camper/spec";
 import { SCOOTER_SPEC } from "../../src/domain/vehicle/kinds/scooter/spec";
 import { SPORTSBOAT_SPEC } from "../../src/domain/vehicle/kinds/sportsboat/spec";
@@ -978,6 +979,29 @@ print(json.dumps({"all": [b["name"] for b in geo["bones"]], "kept": [b["name"] f
     expect(result.kept).toContain("track_r_0");
     expect(result.kept).toContain("track_l_0");
   });
+  it("lifts the lit bulldozer off the ground and leaves the ground views unlit", () => {
+    expect(
+      previewPython(`
+assert r.BULLDOZER_FLIGHT_LIFT == ${BULLDOZER_SPEC.takeoffTicks * BULLDOZER_SPEC.takeoffClimb * 16}
+images = r.render_bulldozer(Path("packs/yasu_ride_rp"), None).images
+assert list(images) == list(r.BULLDOZER_POSES)
+def lowest(job):
+    return min(p[1] for q, _, _ in job.polygons for p in q)
+ground = images["bulldozer-front-left.png"]
+for name, job in images.items():
+    groups = {group for _, _, group in job.polygons}
+    if name != "bulldozer-flying-headlights.png":
+        assert groups == {None} and not job.layers
+        continue
+    assert groups == {None, "lamp"}
+    assert abs(lowest(job) - lowest(ground) - r.BULLDOZER_FLIGHT_LIFT) < 1e-9
+    assert job.layers[0][0][0][1] == lowest(ground)
+    assert job.layers[0][1] == r.FLIGHT_SHADOW_ALPHA
+    assert {color for _, _, color in job.layers} == {(0, 0, 0), r.BEAM_COLOR}
+print(json.dumps(True))
+`),
+    ).toBe(true);
+  }, 60_000);
   it("draws alpha-0 lens swatches opaque and keeps the glass see-through", () => {
     expect(
       previewPython(
@@ -997,7 +1021,7 @@ print(json.dumps({"all": [b["name"] for b in geo["bones"]], "kept": [b["name"] f
     );
     expect(result.names).toEqual([
       "bulldozer-front-left.png",
-      "bulldozer-headlights.png",
+      "bulldozer-flying-headlights.png",
       "bulldozer-side.png",
       "bulldozer-rear.png",
     ]);

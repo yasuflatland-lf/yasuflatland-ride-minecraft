@@ -20,8 +20,8 @@ black and with the headlights on at night from the SUV's angle, from the side, a
 rear-right corner (ADR 0056). The camper's front-left, side and rear
 pictures share a third scale, without water layers; flying with the headlights on at dusk has its
 own frame (ADR 0067).
-Four bulldozer pictures share a fourth scale: front-left, headlights at dusk, side, and rear,
-showing only the first grouser phase and no propeller (ADR 0136). The beacon stays unlit: it faces
+The bulldozer's front-left, side and rear pictures share a fourth scale; flying with the headlights
+on at dusk has its own frame. All four show only the first grouser phase and no propeller (ADR 0136). The beacon stays unlit: it faces
 backward on the cab roof, so the cab hides it from the front-left dusk view.
 Five scooter pictures show the default white paint (ADR 0251). The front-left, side and rear
 road views share a scale; flying headlights have their own frame. The running board close-up
@@ -215,9 +215,11 @@ BULLDOZER_GEOMETRY = "models/entity/yasu_ride/bulldozer.geo.json"
 BULLDOZER_TEXTURE = "textures/entity/yasu_ride/bulldozer.png"
 # Only the first grouser phase is drawn, and the propeller only shows under water (ADR 0136)
 BULLDOZER_HIDDEN = ("track_r_1", "track_r_2", "track_l_1", "track_l_2", "propeller", "blade_wide")
+# BULLDOZER_SPEC.takeoffTicks * BULLDOZER_SPEC.takeoffClimb * 16 model pixels.
+BULLDOZER_FLIGHT_LIFT = 24.0
 BULLDOZER_POSES = {
     "bulldozer-front-left.png": {"lamps": False, "dusk": False, "view": (-1.0, 0.65, -1.0), "screen_up": None, "brightness": MAIN_BRIGHTNESS},
-    "bulldozer-headlights.png": {"lamps": True, "dusk": True, "view": (-1.0, 0.65, -1.0), "screen_up": None},
+    "bulldozer-flying-headlights.png": {"lamps": True, "dusk": True, "view": (-1.0, 0.65, -1.0), "screen_up": None},
     "bulldozer-side.png": {"lamps": False, "dusk": False, "view": (1.0, 0.15, 0.0001), "screen_up": None, "brightness": SIDE_BRIGHTNESS},
     "bulldozer-rear.png": {"lamps": False, "dusk": False, "view": (1.0, 0.6, 1.0), "screen_up": None, "brightness": MAIN_BRIGHTNESS},
 }
@@ -1678,12 +1680,18 @@ def opaque_lenses(texture):
 def render_bulldozer(rp: Path, icon_path: Path | None) -> SceneResult:
     geo = json.loads((rp / BULLDOZER_GEOMETRY).read_text())["minecraft:geometry"][0]
     texture = read_png(rp / BULLDOZER_TEXTURE)
-    images = render_poses(
-        {**geo, "bones": bulldozer_bones(geo["bones"])},
-        opaque_lenses(texture),
-        BULLDOZER_POSES,
-    )
-    return SceneResult(images, None)
+    geo = {**geo, "bones": bulldozer_bones(geo["bones"])}
+    texture = opaque_lenses(texture)
+    flight_name = "bulldozer-flying-headlights.png"
+    images = render_poses(geo, texture, {n: p for n, p in BULLDOZER_POSES.items() if n != flight_name})
+    # Nothing folds in flight and the only glow is the rear thruster's particle, which the body hides
+    # from the front (ADR 0136), so there are no discs or pools to draw.
+    flight = FlightPose({}, BULLDOZER_FLIGHT_LIFT)
+    pose = BULLDOZER_POSES[flight_name]
+    polygons, glass = collect_faces(geo, texture, pose, flight=flight)
+    ground_y = min(p[1] for quad, _, _ in images["bulldozer-front-left.png"].polygons for p in quad)
+    images[flight_name] = flight_job(flight_name, pose, polygons, glass, ground_y, flight, [])
+    return SceneResult({name: images[name] for name in BULLDOZER_POSES}, None)
 
 
 def render_poses(geo, texture, poses, lit=HEADLIGHTS_LIT, texture_mapping=False, *, cache_faces=False, defer_textures=False, texel_lit=False,

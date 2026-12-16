@@ -13,6 +13,7 @@
 - Source: [0057](../adr/0057-skip-model-check-when-inputs-unchanged.md)
 - Source: [0056](../adr/0056-sports-boat-previews.md)
 - Source: [0067](../adr/0067-camper.md)
+- Source: [0136](../adr/0136-bulldozer.md)
 - Source: [0251](../adr/0251-add-the-scooter-kind.md)
 - Source: [0101](../adr/0101-give-invisible-blocks-a-hidden-cube.md)
 - Source: [0108](../adr/0108-two-items-on-each-shelf-board-and-the-table.md)
@@ -135,6 +136,15 @@ Use `python3 tools/vehicle_compare.py sportsboat --base REF` for the sports boat
 - Basis: [0067](../adr/0067-camper.md) Decision, "Camper README previews show the front-left, side and rear on the ground, and the front-left view in flight with the headlights on at dusk."
 - Implementation: `tools/render_preview.py` (`render_camper`, `flight_job`, `round_glow_pools`, `CAMPER_POSES`, `CAMPER_FLIGHT_LIFT`); `docs/images/camper-*.png`; `README.md`.
 - Verification: `tests/tools/renderPreview.test.ts` "folds the wheels, lights the discs and lamps, and leaves the ground views unlit" checks the poses and the flight frame. `tests/tools/previewManifest.test.ts` checks the declared reads and `pnpm model:check` checks freshness. Not verified: the README headings.
+
+### Bulldozer README previews
+
+- Applies to: The four `bulldozer-*.png` README previews only.
+- Rule: The front-left, side and rear views share a daylight ground scale with the lamps unlit. `bulldozer-flying-headlights.png` shows the front-left view at dusk, lifted 24 model pixels with the headlights lit, a fainter ground shadow and the headlight beam, in its own frame that leaves the beam out of the framing calculation. It has no hover discs or glow pools: the only hover glow is the rear thruster particle, which the body hides from the front. All four draw the first grouser phase and the normal blade, without the propeller. The README shows the four in one row, headed "Bulldozer", "Flying with headlights on", "From the side" and "From the rear".
+- Agreement: Proposed
+- Basis: [0136](../adr/0136-bulldozer.md) Decision, "Show four README previews (0027, 0045): front-left, side and rear on the ground, and the front-left view in flight with the headlights on at dusk, in its own frame."
+- Implementation: `tools/render_preview.py` (`render_bulldozer`, `flight_job`, `BULLDOZER_POSES`, `BULLDOZER_HIDDEN`, `BULLDOZER_FLIGHT_LIFT`); `docs/images/bulldozer-*.png`; `README.md`.
+- Verification: `tests/tools/renderPreview.test.ts` "lifts the lit bulldozer off the ground and leaves the ground views unlit" checks the lift, lamps and layers, and other tests there check the hidden bones and views. `pnpm model:check` checks freshness. Not verified: the README headings.
 
 ### Camper preview texture density
 
@@ -825,5 +835,5 @@ Where an ADR and the implementation differ, this spec states the implementation 
 - ADR 0101 Decision lists eight invisible blocks; the test lists seventeen, including the tent blocks and extra camper blocks added by later ADRs (`tests/packs/blockGeometry.test.ts`, `INVISIBLE_BLOCKS`); the ADR needs an edit, or the later ADRs should say they extend the list.
 - ADR 0101 asks for a manual check that no hidden-bone dot shows on a client; the manual-test rows that mention it (SB17, C72, C73) have empty result cells: `docs/manual-test.md`.
 - ADR 0193 says every generated file stays byte-identical when a generator adopts the modules; no test compares bytes, and `pnpm model:check` compares decoded PNG pixels and parsed JSON only (`tools/texture_io.py`).
-- The renderer also writes the camper, bulldozer, camping gear, chair, tent and item previews, and `README.md` shows the camper and bulldozer tables; apart from the camper and gear rules above, these preview sets are not specified here: `tools/render_preview.py`, `README.md`.
+- The renderer also writes the camper, bulldozer, camping gear, chair, tent and item previews, and `README.md` shows the camper and bulldozer tables; apart from the camper, bulldozer and gear rules above, these preview sets are not specified here: `tools/render_preview.py`, `README.md`.
 - The owner still needs to check gloss, alpha edges, mipmaps and the absence of dark smears on the complete plate SUV. The pilot covered only the front-left quarter.
