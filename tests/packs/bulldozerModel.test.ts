@@ -576,29 +576,28 @@ describe("bulldozer blade rig (ADR 0138)", () => {
     const rig = bone("blade_rig");
     const arms = (rig.cubes ?? []).filter((c) => c.size[1] === 4.2);
     const yellow = arms[0]?.uv.north?.uv[0];
-    const supportCubes = (rig.cubes ?? [])
-      .filter(
-        (c) =>
-          c.size[1] !== 4.2 &&
-          Object.values(c.uv).some((face) => face.uv[0] === yellow),
-      )
-      .filter((c) => {
-        const ps = turnedCorners(rig, c);
-        const ax = ps.map((p) => Math.abs(p[0]));
-        return (
-          lowest(ps, 2) > spanFront - 0.01 &&
-          highest(ps, 2) < spanRear + 0.01 &&
-          Math.min(...ax) > 7 &&
-          Math.max(...ax) < 10
-        );
-      });
+    const yellowWithoutArms = (rig.cubes ?? []).filter(
+      (c) =>
+        c.size[1] !== 4.2 &&
+        Object.values(c.uv).some((face) => face.uv[0] === yellow),
+    );
+    const supportCubes = yellowWithoutArms.filter((c) => {
+      const ps = turnedCorners(rig, c);
+      const ax = ps.map((p) => Math.abs(p[0]));
+      return (
+        lowest(ps, 2) > spanFront - 0.01 &&
+        highest(ps, 2) < spanRear + 0.01 &&
+        Math.min(...ax) > 7 &&
+        Math.max(...ax) < 10
+      );
+    });
     const supports = supportCubes.map((c) => turnedCorners(rig, c));
     it.each([-9.7, -7.3, 7.3, 9.7])(
       "has straight lift support slopes at x = %s",
       (x) => {
         expectSmoothOutline(
           rig,
-          supportCubes,
+          yellowWithoutArms,
           [
             [spanFront, 12.64],
             [spanRear, 12.64],
@@ -607,6 +606,67 @@ describe("bulldozer blade rig (ADR 0138)", () => {
           "zy",
           x,
         );
+      },
+    );
+    it.each([-9.7, -7.3, 7.3, 9.7])(
+      "fills the support triangle at x = %s",
+      (x) => {
+        for (const [z, y] of [
+          [-14, 15],
+          [-16, 13.5],
+          [-12.5, 13.5],
+          [-14, 19],
+        ] as const)
+          expect(covers(rig, supportCubes, [x, y, z]), `y=${y}, z=${z}`).toBe(
+            true,
+          );
+      },
+    );
+    it.each([-1, 1])(
+      "joins the foot to both clipped corners on side %s",
+      (side) => {
+        for (const x of [7.15, 7.55, 8.5, 9.45, 9.85]) {
+          for (const z of [-18.1, -18, -11.05, -10.99]) {
+            const top = Math.min(
+              12.9,
+              12.64 + ((22.2 - 12.64) * (z - spanFront)) / (-13.9 - spanFront),
+              12.64 + ((22.2 - 12.64) * (spanRear - z)) / (spanRear + 13.9),
+            );
+            const bottom = x >= 7.5 && x <= 9.5 ? 12.6 : 12.64;
+            for (let y = bottom; y < top - 0.005; y += 0.01)
+              expect(
+                covers(rig, supportCubes, [side * x, y, z]),
+                `x=${x}, y=${y}, z=${z}`,
+              ).toBe(true);
+          }
+        }
+      },
+    );
+    it.each([-1, 1])(
+      "joins adjacent support and foot strips on side %s",
+      (side) => {
+        for (const [width, axis] of [
+          [2.8, 1],
+          [2, 2],
+        ] as const) {
+          const strips = supportCubes
+            .filter(
+              (c) =>
+                !c.rotation &&
+                Math.sign(c.origin[0]) === side &&
+                c.size[0] === width,
+            )
+            .sort((a, b) => a.origin[axis] - b.origin[axis]);
+          expect(strips.length).toBeGreaterThan(1);
+          for (const [i, strip] of strips.entries()) {
+            const next = strips[i + 1];
+            if (next)
+              expect(strip.origin[axis] + strip.size[axis]).toBeCloseTo(
+                next.origin[axis],
+                9,
+              );
+          }
+        }
       },
     );
     it("finds both arms and their supports", () => {
@@ -618,9 +678,9 @@ describe("bulldozer blade rig (ADR 0138)", () => {
         for (const [, y, z] of ps)
           expect(y).toBeGreaterThanOrEqual(armTop(z) - 0.001);
     });
-    it("leaves at most 0.1 px between the arm's top and the bottom plate", () => {
+    it("leaves at most 0.1 px open above each push arm", () => {
       const check = (z: number) => {
-        for (const x of [-8.5, 8.5])
+        for (const x of [-9.45, -8.5, -7.55, 7.55, 8.5, 9.45])
           expect(
             covers(rig, supportCubes, [x, armTop(z) + 0.1, z]),
             `x=${x}, z=${z}`,

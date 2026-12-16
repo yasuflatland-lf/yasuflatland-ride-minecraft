@@ -42,12 +42,14 @@ export function expectSmoothOutline(
   const offset = 0.06;
   // The panel builder trims the ends of plates at acute corners.
   const corner = 0.5;
+  let probed = 0;
   for (const [i, [u, y]] of outline.entries()) {
     const next = outline[(i + 1) % outline.length];
     if (!next) throw Error("missing vertex");
     const du = next[0] - u;
     const dy = next[1] - y;
     if (!du || !dy) continue;
+    probed++;
     const length = Math.hypot(du, dy);
     for (
       let d = Math.min(corner, length / 2);
@@ -64,4 +66,5 @@ export function expectSmoothOutline(
       }
     }
   }
+  expect(probed).toBeGreaterThan(0);
 }
