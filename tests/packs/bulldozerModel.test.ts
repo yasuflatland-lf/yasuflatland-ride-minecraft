@@ -391,7 +391,7 @@ describe("bulldozer blade rig (ADR 0138)", () => {
   it("drives blade_rig 3 px up and 3 px rearward at blade = 1, as the generator says", () => {
     expect(drive.blade_rig.position[0]).toBe(0);
     expect([ky, kz]).toEqual([3, 3]);
-    const generator = readFileSync("tools/gen_bulldozer.py", "utf8");
+    const generator = readFileSync("tools/bulldozer_push_frame.py", "utf8");
     const constant = (name: string) =>
       capture(
         new RegExp(`^${name} = (\\d+(?:\\.\\d+)?)$`, "m"),
@@ -450,7 +450,7 @@ describe("bulldozer blade rig (ADR 0138)", () => {
     }
   });
   describe("seats each lift support on its push arm (ADR 0151)", () => {
-    // tools/gen_bulldozer.py's arm_top_y(): the arm runs between these (z, y) centerline
+    // tools/bulldozer_push_frame.py's arm_top_y(): the arm runs between these (z, y) centerline
     // points, 4.2 px thick across its slope.
     const [frontZ, frontY, rearZ, rearY] = [-22.9, 8, 2, 12];
     const slope = Math.atan2(rearY - frontY, rearZ - frontZ);
@@ -547,7 +547,7 @@ describe("bulldozer blade rig (ADR 0138)", () => {
     expect(bone("blade").cubes?.length).toBeLessThanOrEqual(134);
     expect(bone("blade_wide").cubes?.length).toBeLessThanOrEqual(181);
     expect(bones().flatMap((b) => b.cubes ?? []).length).toBeLessThanOrEqual(
-      3746,
+      3670,
     );
     expect(Math.min(...points(bone("blade")).map((p) => p[1]))).toBeCloseTo(
       0,
@@ -649,7 +649,7 @@ it("keeps the exit beside the positive-x left door in the Bedrock frame", () => 
 });
 
 describe("bulldozer step mesh (ADR 0146)", () => {
-  // The PALETTE order in tools/gen_bulldozer.py puts yellow in slot 0 and hole in slot 18.
+  // The PALETTE order in tools/bulldozer_kit.py puts yellow in slot 0 and hole in slot 18.
   const YELLOW_SLOT = 0;
   const HOLE_SLOT = 18;
   const mesh = () =>
