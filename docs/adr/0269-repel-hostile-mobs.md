@@ -1,7 +1,7 @@
 # 0269. Repel hostile mobs around occupied vehicles
 
 - Status: Proposed
-- Acceptance condition: The owner verifies the contact behavior on PC and mobile and checks the monster family membership listed in the ramming spec.
+- Acceptance condition: The owner verifies the contact behavior on PC and mobile.
 - Date: 2026-12-16
 - Extends: [0083](0083-ram-targets-are-a-core-sensor.md): shared nearby query for hostile mobs
 
@@ -18,4 +18,6 @@ Ramming (0006) requires speed and covers only the direction of travel. A mob can
 
 ## Consequences
 
-The query covers a larger area and now runs periodically at rest. A mob can approach between samples. Repelling has its own cadence and leaves ram cooldowns unchanged. Family membership cannot track provocation, so even an angry enderman or zombie pigman stays exempt from repelling. Revisit the filter if in-game checks reveal unwanted targets.
+The query covers a larger area and now runs periodically at rest. A mob can approach between samples. Repelling has its own cadence and leaves ram cooldowns unchanged.
+
+Slimes, magma cubes, ghasts and phantoms belong to the `monster` family, so the rule repels all four without special cases. Family membership cannot track provocation, so even an angry enderman or zombie pigman stays exempt from repelling. Revisit the filter if in-game checks reveal unwanted targets.

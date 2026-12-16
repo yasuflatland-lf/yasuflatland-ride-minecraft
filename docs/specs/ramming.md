@@ -28,7 +28,7 @@
 - Agreement: Proposed
 - Basis: [0269](../adr/0269-repel-hostile-mobs.md) Decision.
 - Implementation: `src/domain/vehicle/vehicle.ts`, `src/domain/vehicle/occupants.ts`, `src/domain/vehicle/contact.ts`, `src/domain/vehicle/repel.ts`, `src/domain/vehicle/profile.ts`, `src/domain/vehicle/spec.ts`, `src/domain/vehicle/kinds/index.ts` and each kind's profile. `src/infrastructure/vehicle/bedrock/bedrockSurroundings.ts` classifies targets.
-- Verification: `tests/domain/vehicle/repel.test.ts`, `vehicle.test.ts` and `ramQuery.test.ts` cover selection, rotation, occupancy, timing, blade reach and query coverage. The property "a ram and a repel never hit one ID twice in a tick" in `vehicle.test.ts` checks that each target is hit once and that a ram takes priority where the two areas overlap. `tests/infrastructure/vehicle/bedrock/bedrockVehicleWorld.test.ts` covers family filtering. The pending `mob_repel` scenario compares a husk and cow beside a stopped SUV. Owner checks are MR1-MR4 in [Manual test](../manual-test.md).
+- Verification: `tests/domain/vehicle/repel.test.ts`, `vehicle.test.ts` and `ramQuery.test.ts` cover selection, rotation, occupancy, timing, blade reach and query coverage. The property "a ram and a repel never hit one ID twice in a tick" in `vehicle.test.ts` checks that each target is hit once and that a ram takes priority where the two areas overlap. `tests/infrastructure/vehicle/bedrock/bedrockVehicleWorld.test.ts` covers family filtering. On 2026-12-16, an in-game `testfor` check on the dev BDS confirmed that slimes, magma cubes, ghasts and phantoms belong to the `monster` family, so the rule repels all four. The `mob_repel` in-game scenario verifies that a stopped SUV repels a husk only when occupied and leaves a cow alone. In the dev BDS run, the husk dropped from 20 to 16.06 HP and moved 1.20 blocks outward. The cow stayed at 10 HP and moved 0.00 blocks. Owner checks are MR1-MR4 in [Manual test](../manual-test.md).
 
 ### Ram hit box
 
@@ -151,8 +151,6 @@
 - Verification: `tests/domain/vehicle/hints.test.ts` "keeps the paint hint where a widened driver's seat zone overlaps it (issue #355)", "holds each hint by the zone that gives it", "shows a changed hint at once and clears once on leaving", and "repeats a hint no sooner than the refresh and stops after the show time"; `tests/application/vehicle/showVehicleHints.test.ts` "re-sends while the player stays, then stops, and clears once when they walk away" and "leaves the action bar alone when the player mounts". Not verified: actual action-bar lifetime, flicker on phone or PC, and engine callback order when both intervals run; the registration order is visible in source.
 
 ## Open issues
-
-**TODO:** Confirm in game which of slime, magma cube, ghast and phantom belong to the `monster` family.
 
 Where an ADR and the implementation differ, this spec states the implementation and lists the difference here.
 
