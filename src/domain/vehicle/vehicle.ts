@@ -31,9 +31,11 @@ import {
   type LitCell,
 } from "./lighting/headlights";
 import { CabMonitor } from "./monitor/monitor";
+import { occupantsOf } from "./occupants";
 import type { Pave } from "./pave";
-import type { ChaseCamera, VehicleProfile } from "./profile";
+import { type ChaseCamera, contactBody, type VehicleProfile } from "./profile";
 import { RamSensor } from "./ram";
+import { selectRepels } from "./repel";
 import { type RiderPoseCommand, RiderPoseState } from "./riderPose";
 import type { SeatAssignment } from "./seatChoice";
 import type { SeatLeaver } from "./seating";
@@ -318,6 +320,32 @@ export class Vehicle {
     this.driverSeatFree =
       !taken.has(DRIVER_SEAT) && deckSeatInputs[DRIVER_SEAT] === undefined;
 
+    const occupied =
+      testInput !== undefined ||
+      occupantsOf(riders, deckSeatRiders ?? []).size > 0;
+    const hits = this.ram.hits(
+      sensors.tick,
+      this.drive.speed,
+      nearby,
+      step.forward,
+      step.ramHalfWidth,
+    );
+    if (
+      this.profile.repelsHostiles &&
+      sensors.tick % SPEC.repelInterval === 0 &&
+      occupied
+    ) {
+      const rammed = new Set(hits.map((hit) => hit.id));
+      const targets = nearby().filter((target) => !rammed.has(target.id));
+      hits.push(
+        ...selectRepels(
+          step.forward,
+          targets,
+          contactBody(this.profile, step.ramHalfWidth),
+        ),
+      );
+    }
+
     return {
       dock: step.dock && {
         ...step.dock,
@@ -335,13 +363,7 @@ export class Vehicle {
       impulse: step.impulse,
       yaw: this.drive.yaw,
       standIn: this.standIn?.pose(this.drive.yaw, step.dock?.hold, sensors),
-      hits: this.ram.hits(
-        sensors.tick,
-        this.drive.speed,
-        nearby,
-        step.forward,
-        step.ramHalfWidth,
-      ),
+      hits,
       driverId: driver?.id,
       stepCommands:
         monitor.length === 0 ? step.commands : [...step.commands, ...monitor],

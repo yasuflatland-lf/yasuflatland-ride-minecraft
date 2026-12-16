@@ -67,6 +67,7 @@ export interface VehicleProfile {
    * reverse speed; moving forward always uses SPEC.ramMinSpeed (ADR 0006).
    */
   readonly ramMinReverseSpeed: number;
+  readonly repelsHostiles: boolean;
   /**
    * The farthest any part of the body, or a stand-in box, reaches from the center
    * across the ground, in blocks: a circle the vehicle covers at any heading. Things
@@ -122,4 +123,16 @@ export function ramHalfWidthLimit(profile: VehicleProfile): number {
     profile.body.halfWidth,
     profile.maxRamHalfWidth ?? profile.body.halfWidth,
   );
+}
+
+export function contactBody(
+  profile: VehicleProfile,
+  reportedWidth: number | undefined,
+) {
+  const { front, rear, halfWidth } = profile.body;
+  return {
+    front,
+    rear,
+    halfWidth: Math.min(reportedWidth ?? halfWidth, ramHalfWidthLimit(profile)),
+  };
 }

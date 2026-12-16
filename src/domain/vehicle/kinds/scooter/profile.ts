@@ -57,6 +57,7 @@ export const SCOOTER_PROFILE: VehicleProfile = Object.freeze({
   fleetLimit: SCOOTER_SPEC.fleetLimit,
   body,
   footprint: SCOOTER_SPEC.footprint,
+  repelsHostiles: false,
   ramMinReverseSpeed: SCOOTER_SPEC.ramMinReverseSpeed,
   seats: Object.freeze({
     positions: Object.freeze([

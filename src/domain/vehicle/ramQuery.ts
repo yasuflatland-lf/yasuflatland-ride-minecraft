@@ -11,12 +11,15 @@ const RAM_HEIGHT_REACH = Math.max(
  * bound and its maximum ram half width, so every drive-reported width is
  * covered by the world query (ADR 0006, 0180).
  */
-export function ramQueryRadius(profiles: readonly VehicleProfile[]): number {
+export function ramQueryRadius(
+  profiles: readonly VehicleProfile[],
+  margin: number = SPEC.targetHalfWidth,
+): number {
   return Math.max(
     ...profiles.map((profile) =>
       Math.hypot(
-        Math.max(profile.body.front, profile.body.rear) + SPEC.targetHalfWidth,
-        ramHalfWidthLimit(profile) + SPEC.targetHalfWidth,
+        Math.max(profile.body.front, profile.body.rear) + margin,
+        ramHalfWidthLimit(profile) + margin,
         RAM_HEIGHT_REACH,
       ),
     ),

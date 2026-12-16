@@ -7,11 +7,7 @@ import {
   withinContactHeight,
 } from "./contact";
 import { RamCooldowns } from "./cooldowns";
-import {
-  ramHalfWidthLimit,
-  type VehicleBody,
-  type VehicleProfile,
-} from "./profile";
+import { contactBody, type VehicleBody, type VehicleProfile } from "./profile";
 import { SPEC } from "./spec";
 
 /**
@@ -82,7 +78,7 @@ export class RamSensor {
   ): ContactHit[] {
     this.cooldowns.prune(tick);
     // selectHits checks the speed too; checking here skips the nearby() query.
-    const { body, ramMinReverseSpeed } = this.profile;
+    const { ramMinReverseSpeed } = this.profile;
     if (!ramsAt(speed, ramMinReverseSpeed)) return [];
     const hits = selectHits(
       f,
@@ -90,14 +86,7 @@ export class RamSensor {
       nearby(),
       this.cooldowns.recent,
       tick,
-      {
-        front: body.front,
-        rear: body.rear,
-        halfWidth: Math.min(
-          halfWidth ?? body.halfWidth,
-          ramHalfWidthLimit(this.profile),
-        ),
-      },
+      contactBody(this.profile, halfWidth),
       ramMinReverseSpeed,
     );
     this.cooldowns.record(hits, tick);

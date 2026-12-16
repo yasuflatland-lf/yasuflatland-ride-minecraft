@@ -104,6 +104,11 @@ export class BedrockSurroundings implements SurroundingsWorld {
       .map((e) => ({
         id: e.id,
         offset: sub3(e.location, vehicle.location),
+        hostile:
+          e.typeId !== "minecraft:enderman" &&
+          e.typeId !== "minecraft:zombie_pigman" &&
+          e.getComponent("minecraft:type_family")?.hasTypeFamily("monster") ===
+            true,
         mount: ramMountOf(mountOf(e)?.typeId),
       }));
   }

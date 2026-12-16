@@ -22,6 +22,12 @@ export const SPEC = Object.freeze({
   ramPushUp: 0.35,
   ramMinDy: -0.5,
   ramMaxDy: 1.8,
+  // Hostile mobs near occupied vehicles (ADR 0269)
+  repelMargin: 1.5,
+  repelInterval: ticks(10),
+  repelDamage: 4,
+  repelPush: 0.8,
+  repelPushUp: 0.3,
   // Placing and picking up vehicles (ADR 0008)
   placementWaterClimb: 16, // cells a placement climbs a water column to find its surface (ADR 0051)
   hitsToBreak: 3,

@@ -8,6 +8,7 @@ export interface NearbyEntity {
   readonly id: string;
   /** World-space offset from the vehicle's feet. */
   readonly offset: Vec3;
+  readonly hostile?: boolean;
   /** Undefined when the target rides nothing, or something that is neither a vehicle nor a deck seat. */
   readonly mount?: RamMount;
 }

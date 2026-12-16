@@ -1273,6 +1273,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "mob_repel",
+    file: "suv",
+    ticks: 28,
+    features: ["vehicle:suv"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
     name: "ram_cow",
     file: "suv",
     ticks: 44,

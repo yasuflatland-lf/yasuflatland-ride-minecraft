@@ -36,6 +36,7 @@ export const SUV_PROFILE: VehicleProfile = Object.freeze({
     }),
   }),
   footprint: SUV_SPEC.footprint,
+  repelsHostiles: true,
   ramMinReverseSpeed: SUV_SPEC.ramMinReverseSpeed,
   /**
    * Coordinates aligned with the vehicle's facing (x = left, z = forward).

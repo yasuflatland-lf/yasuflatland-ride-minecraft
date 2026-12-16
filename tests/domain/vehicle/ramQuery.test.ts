@@ -171,3 +171,16 @@ it("reaches the wide bulldozer ram corner", () => {
     ),
   );
 });
+
+it("covers the farthest expanded corner of each repelling profile", () => {
+  for (const kind of ["suv", "camper", "bulldozer"] as const) {
+    const profile = profileOf(kind);
+    expect(CONTACT_QUERY_RADIUS).toBeGreaterThanOrEqual(
+      Math.hypot(
+        Math.max(profile.body.front, profile.body.rear) + SPEC.repelMargin,
+        ramHalfWidthLimit(profile) + SPEC.repelMargin,
+        height,
+      ),
+    );
+  }
+});
