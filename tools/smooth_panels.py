@@ -4,6 +4,10 @@ import math
 from typing import NamedTuple
 
 
+_MAX_TURN_DEGREES = 170
+_COLLINEAR_SINE = 1e-12
+
+
 class _Span(NamedTuple):
     low: float
     high: float
@@ -108,7 +112,12 @@ def edge_plates(line, thickness, span, plane):
     trims = [0]
     for a, b, c in zip(line, line[1:], line[2:]):
         before, after = _delta(a, b), _delta(b, c)
-        turn = math.atan2(_cross(before, after), _dot(before, after))
+        cross, dot = _cross(before, after), _dot(before, after)
+        if cross == 0 and dot < 0:
+            raise ValueError("backtracking line")
+        turn = math.atan2(cross, dot)
+        if abs(turn) > math.radians(_MAX_TURN_DEGREES):
+            raise ValueError(f"line turn exceeds {_MAX_TURN_DEGREES} degrees")
         trims.append(-thickness * math.tan(max(0, turn) / 2))
     trims.append(0)
     return [_plate(a, b, thickness, span, plane, trims[i], trims[i + 1])
@@ -116,7 +125,11 @@ def edge_plates(line, thickness, span, plane):
 
 
 def _clearance(edges):
-    """Validate simplicity and bound the depth before a plate hits a nonadjacent edge."""
+    """Validate simplicity and return a conservative depth limit.
+
+    Use the smallest gap inside or outside the outline between nonadjacent
+    edges where at least one edge is slanted.
+    """
     clearance = math.inf
     if len(edges) < 3 or sum(_cross(a, b) for a, b in edges) <= 0:
         raise ValueError("expected a counterclockwise outline")
@@ -156,6 +169,8 @@ def _strips(edges, thickness, width):
 
     cuts = sorted({a[width] for a, b in edges})
     result = []
+    previous_sine = 0
+    inset = 0.95 * thickness
     for left, right in zip(cuts, cuts[1:]):
         bounds = [(a, b) for a, b in edges
                   if min(a[width], b[width]) <= left and max(a[width], b[width]) >= right]
@@ -163,19 +178,35 @@ def _strips(edges, thickness, width):
             raise ValueError("strip line crosses multiple intervals")
         lower, upper = sorted(bounds, key=lambda edge: height(edge, (left + right) / 2))
         sine = max(abs(b[along] - a[along]) / math.dist(a, b) for a, b in bounds)
-        count = max(1, math.ceil((right - left) * sine / (0.95 * thickness)))
+        count = max(1, math.ceil((right - left) * sine / inset))
         step = (right - left) / count
         for i in range(count):
             x, y = left + i * step, left + (i + 1) * step
             low = max(height(lower, x), height(lower, y))
             high = min(height(upper, x), height(upper, y))
-            if round(y - x, 3) <= 0 or round(high - low, 3) <= 0:
+            # Round shared boundaries before subtraction so adjacent strips meet.
+            x, y = round(x, 3), round(y, 3)
+            if y <= x or round(high - low, 3) <= 0:
                 continue
-            if result and all(round(a, 3) == round(b, 3)
-                              for a, b in zip(result[-1][1:], (x, low, high))):
+            merged_sine = max(previous_sine, sine)
+            if (result and (y - result[-1][0]) * merged_sine <= inset
+                    and all(round(a, 3) == round(b, 3)
+                            for a, b in zip(result[-1][1:], (x, low, high)))):
                 x = result.pop()[0]
+                previous_sine = merged_sine
+            else:
+                previous_sine = sine
             result.append((x, y, low, high))
     return result
+
+
+def _corners(points):
+    for i, point in enumerate(points):
+        before = _delta(points[i - 1], point)
+        after = _delta(point, points[(i + 1) % len(points)])
+        scale = math.hypot(*before) * math.hypot(*after)
+        if _dot(before, after) <= 0 or abs(_cross(before, after)) > _COLLINEAR_SINE * scale:
+            yield point
 
 
 def outline_plates(outline, thickness, span, plane, strips):
@@ -183,6 +214,7 @@ def outline_plates(outline, thickness, span, plane, strips):
     points = list(map(tuple, outline))
     if len(points) > 1 and points[0] == points[-1]:
         points.pop()
+    points = list(_corners(points))
     edges = _edges(points + points[:1], thickness, plane)
     limit = _clearance(edges)
     if strips not in (plane[0], "y"):
@@ -197,8 +229,8 @@ def outline_plates(outline, thickness, span, plane, strips):
             limit = min(limit, 0.99 * math.dist(a, b) / trim)
     if thickness > limit:
         # Keep the reported limit usable even when decimal formatting rounds up.
-        maximum = min(limit, float(f"{limit:.15g}"))
-        raise ValueError(f"thickness {thickness} exceeds {maximum} for this outline")
+        reported_limit = min(limit, float(f"{limit:.15g}"))
+        raise ValueError(f"thickness {thickness} exceeds {reported_limit} for this outline")
 
     # Reverse each boundary edge to put the interior on its right.
     plates = [_plate(b, a, thickness, span, plane,

@@ -25,7 +25,7 @@ CENTER_GAP = layout.CENTER_GAP
 CHAMFER_X = layout.CHAMFER_X
 CHAMFER_Z = layout.CHAMFER_Z
 CONSOLE_TOP = layout.CONSOLE_TOP
-DOOR_FRONT = layout.DOOR_FRONT
+DOOR_FRONT = CHAMFER_Z  # the door wraps round the corner: the angled pane is part of it
 DOOR_REAR = layout.DOOR_REAR
 REAR_WIN_Z = layout.REAR_WIN_Z
 WIN_TOP = layout.WIN_TOP
@@ -33,7 +33,7 @@ floor_half = layout.floor_half
 
 ALLOCATION: int = 303
 
-CONSOLE_BOTTOM = CAB_FLOOR + 0.2  # glass above, down to the lower display
+CONSOLE_BOTTOM = CAB_FLOOR + 0.2  # the console's foot, just above the floor
 # Display console between the center posts, after the owner's photo: below the center window it
 # widens toward the floor and leans out toward the driver, so it reads as a trapezoid from the seat.
 # The small upper display and the larger lower one sit on its slanted face; the lower part is a

@@ -121,6 +121,36 @@ function checkFill(points: Point[], plates: Point[][], depth: number) {
   }
 }
 
+function checkStrips(
+  points: Point[],
+  cubes: Cube[],
+  depth: number,
+  horizontal: boolean,
+) {
+  const axis = horizontal ? 1 : 2;
+  const width = horizontal ? 1 : 0;
+  const along = horizontal ? 0 : 1;
+  let previousEnd: number | undefined;
+  for (const cube of cubes) {
+    if (cube.rotation) continue;
+    const start = cube.origin[axis];
+    const size = cube.size[axis];
+    if (previousEnd !== undefined) expect(start + 0).toBe(previousEnd + 0);
+    previousEnd = Math.round((start + size) * 1000) / 1000;
+    for (const [i, a] of points.entries()) {
+      const b = at(points, i + 1);
+      if (
+        previousEnd <= Math.min(a[width], b[width]) + 0.0005 ||
+        start >= Math.max(a[width], b[width]) - 0.0005
+      )
+        continue;
+      const sine = Math.abs(b[along] - a[along]) / Math.hypot(...delta(a, b));
+      // Each boundary can round by half a thousandth of a pixel.
+      expect(size * sine).toBeLessThanOrEqual(0.95 * depth + 0.001);
+    }
+  }
+}
+
 const convex = fc
   .tuple(
     fc.integer({ min: 3, max: 9 }),
@@ -178,6 +208,7 @@ for (const [name, shape] of [
               ),
             ).toBe(true);
           }
+          checkStrips(points, zy, depth, horizontal);
           checkFill(points, faces, depth);
         },
       ),
@@ -185,6 +216,58 @@ for (const [name, shape] of [
     );
   });
 }
+
+it("fills narrow trapezoids with an acute tip up to their clearance limit", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      fc.integer({ min: 2, max: 8 }),
+      fc.integer({ min: 2, max: 8 }),
+      fc.integer({ min: 2, max: 6 }),
+      fc.boolean(),
+      async (gap, d, run, horizontal) => {
+        // The slant rises 2 over at least 4. Its nearest nonadjacent edge is the left side.
+        const limit = gap / 10;
+        const depth = d / 10;
+        let points: Point[] = [
+          [0, 0],
+          [limit + 2 * run, 0],
+          [limit, 2],
+          [0, 2],
+        ];
+        if (horizontal) points = points.map(([x, y]) => [-y, x]);
+        if (depth > limit) {
+          await expect(fill(points, depth, horizontal)).rejects.toThrow(
+            `ValueError: thickness ${depth} exceeds ${limit} for this outline`,
+          );
+        }
+        const accepted = Math.min(depth, limit);
+        const [plates] = await fill(points, accepted, horizontal);
+        checkStrips(points, plates, accepted, horizontal);
+        checkFill(
+          points,
+          plates.map((p) => project(p, "zy")),
+          accepted,
+        );
+      },
+    ),
+    { numRuns: 40 },
+  );
+});
+
+it("drops a shallow bend and keeps the peak above tolerance", async () => {
+  expect(
+    await run("simplify(args,.5)", [
+      [0, 0],
+      [1, 1.2],
+      [2, 2],
+      [4, 0],
+    ]),
+  ).toEqual([
+    [0, 0],
+    [2, 2],
+    [4, 0],
+  ]);
+});
 
 it("keeps every sample within tolerance and reduces a straight line to its endpoints", async () => {
   await fc.assert(
@@ -232,6 +315,7 @@ it("closes the back of every concave joint and leaves convex joints unextended",
         for (const [k, cubes] of groups.entries()) {
           const faces = cubes.map((c) => project(c, k < 2 ? "zy" : "xy"));
           expect(faces).toHaveLength(line.length - 1);
+          let previousExtension = 0;
           for (const [i, p] of line.entries()) {
             if (i === 0 || i === line.length - 1) continue;
             if (k % 2) {
@@ -250,6 +334,16 @@ it("closes the back of every concave joint and leaves convex joints unextended",
             ];
             const a = normal(delta(at(line, i - 1), p)),
               b = normal(delta(p, at(line, i + 1)));
+            const turn = Math.atan2(cross(a, b), dot(a, b));
+            const extension = depth * Math.tan(turn / 2);
+            const length = Math.hypot(...delta(at(line, i - 1), p));
+            const run = at(cubes, i - 1).size[k < 2 ? 2 : 0];
+            expect(run - length - previousExtension).toBeCloseTo(extension, 3);
+            previousExtension = extension;
+            expect(Math.hypot(...delta(p, at(at(faces, i), 3)))).toBeCloseTo(
+              extension,
+              3,
+            );
             for (const t of [0.05, 0.5, 0.99]) {
               const scale = (t * depth) / (1 + dot(a, b));
               const q: Point = [
@@ -303,14 +397,14 @@ it("builds the lift support and a six-chord blade end plate", async () => {
     ...sides.map(({ y, right }): Point => [right, y]),
     ...sides.reverse().map(({ y, left }): Point => [left, y]),
   ];
-  for (const [points, depth, turned, min, max] of [
-    [triangle, 0.4, 2, 9, 11],
-    [blade, 0.8, 14, 10, 16],
+  for (const [points, depth, turned, strips] of [
+    [triangle, 0.4, 2, 10],
+    [blade, 0.8, 14, 14],
   ] as const) {
     const [plates] = await fill(points, depth, true);
     expect(plates.filter((p) => p.rotation)).toHaveLength(turned);
-    expect(plates.length - turned).toBeGreaterThanOrEqual(min);
-    expect(plates.length - turned).toBeLessThanOrEqual(max);
+    expect(plates.length - turned).toBe(strips);
+    checkStrips(points, plates, depth, true);
     checkFill(
       points,
       plates.map((p) => project(p, "zy")),
@@ -349,7 +443,7 @@ it("merges strip ends that agree at plate precision", async () => {
       [0, 0],
       [4, 0],
       [4, 4.0002],
-      [2, 4.0001],
+      [2, 4.00015],
       [0, 4],
     ],
     0.4,
@@ -358,6 +452,19 @@ it("merges strip ends that agree at plate precision", async () => {
   expect(plates.filter((p) => !p.rotation)).toEqual([
     { origin: [-2, 0, 0], size: [5, 4, 4] },
   ]);
+});
+
+it("keeps equal-ended strips separate when a merge would exceed the width limit", async () => {
+  const points: Point[] = [
+    [0, 0],
+    [6, 0],
+    [6, 2],
+    [3, 3],
+    [0, 2],
+  ];
+  const [plates] = await fill(points, 0.2, false);
+  checkStrips(points, plates, 0.2, false);
+  expect(plates.filter((p) => !p.rotation)).toHaveLength(10);
 });
 
 it("reports the thickness limit for close slants and short trimmed edges", async () => {
@@ -372,55 +479,172 @@ it("reports the thickness limit for close slants and short trimmed edges", async
     [0.75, 0],
     [0, 1],
   ];
-  for (const [points, limit] of [
-    [narrow, 0.5],
-    [short, 0.594],
+  const tapered: Point[] = [
+    [0, 0],
+    [0.3, 0],
+    [0.5, 3],
+    [0, 3],
+  ];
+  for (const [points, depth, limit] of [
+    [narrow, 0.8, 0.5],
+    [short, 0.8, 0.594],
+    [tapered, 0.5, 0.3],
   ] as const) {
-    await expect(fill(points, 0.8, false)).rejects.toThrow(
-      `ValueError: thickness 0.8 exceeds ${limit} for this outline`,
+    await expect(fill(points, depth, false)).rejects.toThrow(
+      `ValueError: thickness ${depth} exceeds ${limit} for this outline`,
     );
     const [plates] = await fill(points, limit, false);
     expect(plates.find((p) => p.rotation)?.size[1]).toBe(limit);
+    checkStrips(points, plates, limit, false);
+    checkFill(
+      points,
+      plates.map((p) => project(p, "zy")),
+      limit,
+    );
   }
 });
 
-it("rejects invalid outlines, thicknesses and spans", async () => {
-  const square = [
+it("ignores closing and collinear vertices before measuring clearance", async () => {
+  const triangle: Point[] = [
+    [0, 0],
+    [8, 0],
+    [0, 6],
+  ];
+  const expected = await fill(triangle, 0.8, false);
+  expect(await fill([...triangle, [0, 0]], 0.8, false)).toEqual(expected);
+  expect(
+    await fill(
+      [
+        [0, 0],
+        [8, 0],
+        [4, 3],
+        [3.92, 3.06],
+        [0, 6],
+      ],
+      0.8,
+      false,
+    ),
+  ).toEqual(expected);
+});
+
+it("rejects invalid outlines, lines, axes, tolerances, thicknesses and spans", async () => {
+  const square: Point[] = [
     [0, 0],
     [4, 0],
     [4, 4],
     [0, 4],
   ];
-  for (const points of [
-    square.slice().reverse(),
+  const outline = "outline_plates(args,.4,span,'zy','y')";
+  const line = "edge_plates(args,.4,span,'zy')";
+  const invalid = "expected a positive thickness and plane zy or xy";
+  for (const [expression, input, message] of [
     [
-      [0, 0],
-      [5, 4],
-      [0, 4],
-      [2, 0],
+      line,
+      [
+        [0, 0],
+        [0, 0],
+      ],
+      "expected nonzero segments",
     ],
     [
-      [0, 0],
-      [4, 0],
-      [4, 1],
-      [1, 1],
-      [1, 3],
-      [4, 3],
-      [4, 4],
-      [0, 4],
+      outline,
+      [
+        [0, 0],
+        [4, 0],
+        [2, 0],
+        [2, 4],
+        [0, 4],
+      ],
+      "backtracking outline",
     ],
-  ]) {
-    await expect(
-      run("outline_plates(args,.4,span,'xy','y')", points),
-    ).rejects.toThrow("ValueError");
+    [
+      outline,
+      [
+        [0, 0],
+        [4, 0],
+        [4, 4],
+        [4, 0],
+        [0, 4],
+      ],
+      "repeated outline vertex",
+    ],
+    [outline, square.slice().reverse(), "expected a counterclockwise outline"],
+    [
+      outline,
+      [
+        [0, 0],
+        [4, 4],
+        [8, 0],
+        [8, 5],
+        [4, 1],
+        [0, 5],
+      ],
+      "self-crossing outline",
+    ],
+    [
+      outline,
+      [
+        [0, 0],
+        [4, 0],
+        [4, 1],
+        [1, 1],
+        [1, 3],
+        [4, 3],
+        [4, 4],
+        [0, 4],
+      ],
+      "strip line crosses multiple intervals",
+    ],
+    [
+      line,
+      [
+        [0, 0],
+        [2, 0],
+        [0, 0],
+      ],
+      "backtracking line",
+    ],
+    [
+      line,
+      [
+        [0, 0],
+        [2, 1],
+        [0, 0.0001],
+      ],
+      "line turn exceeds 170 degrees",
+    ],
+    [
+      line,
+      [
+        [0, 0],
+        [2, 1],
+        [0, -0.0001],
+      ],
+      "line turn exceeds 170 degrees",
+    ],
+    ["outline_plates(args,.4,span,'yz','y')", square, invalid],
+    [
+      "outline_plates(args,.4,span,'zy','x')",
+      square,
+      "strip axis must be in the panel plane",
+    ],
+    ["simplify(args,-1)", square, "negative tolerance"],
+  ] as const) {
+    await expect(run(expression, input)).rejects.toThrow(
+      `ValueError: ${message}`,
+    );
   }
   for (const d of [0, -1]) {
     for (const fn of [
       "outline_plates(args[0],args[1],span,'zy','z')",
       "edge_plates(args[0],args[1],span,'zy')",
-      "Span(0,args[1])",
     ]) {
-      await expect(run(fn, [square, d])).rejects.toThrow("ValueError");
+      await expect(run(fn, [square, d])).rejects.toThrow(
+        `ValueError: ${invalid}`,
+      );
     }
+    await expect(run("Span(0,args)", d)).rejects.toThrow(
+      "ValueError: empty span",
+    );
   }
 });
