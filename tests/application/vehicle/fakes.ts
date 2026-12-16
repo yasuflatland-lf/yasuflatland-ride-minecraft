@@ -57,6 +57,7 @@ import type { LitCell } from "../../../src/domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../src/domain/vehicle/pave";
 import type { PlacementGift } from "../../../src/domain/vehicle/placement/gift";
 import type { ChaseCamera } from "../../../src/domain/vehicle/profile";
+import type { RiderProtection } from "../../../src/domain/vehicle/riderProtection";
 import type { StandInPose } from "../../../src/domain/vehicle/standIn";
 import type { Vehicle } from "../../../src/domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../src/domain/vehicle/vehicleRepository";
@@ -153,7 +154,7 @@ export class FakeWorld
   failRunOn: { id: string; name: string } | undefined;
   failCameraOn: string | undefined;
   failBreathingOn: string | undefined;
-  failFireProtectionOn: string | undefined;
+  failProtectionOn: string | undefined;
   failRemoveOn: string | undefined;
   failReleaseOn: string | undefined;
   /**
@@ -321,9 +322,9 @@ export class FakeWorld
     if (id === this.failBreathingOn) throw new Error("breathing");
     this.calls.push(`breathing:${id}:${ticks}`);
   }
-  protectFromFire(id: string) {
-    if (id === this.failFireProtectionOn) throw new Error("fire");
-    this.calls.push(`fire:${id}`);
+  protect(id: PlayerId, protection: RiderProtection) {
+    if (id === this.failProtectionOn) throw new Error(protection);
+    this.calls.push(`${protection}:${id}`);
   }
   damage(hit: ContactHit, attackerId: string | undefined) {
     this.calls.push(`damage:${hit.id}:${attackerId ?? "-"}`);

@@ -28,6 +28,7 @@ import type { NavDestination } from "../../../domain/vehicle/navigation/destinat
 import type { RadarReport } from "../../../domain/vehicle/navigation/radar";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
+import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
 import type { RiderHeld, RiderView } from "../../../domain/vehicle/vehicle";
@@ -163,7 +164,7 @@ export interface RiderEffectWorld {
   /** Refreshes water breathing; does nothing for a missing player (ADR 0040). */
   giveWaterBreathing(playerId: PlayerId, duration: Ticks): void;
 
-  protectFromFire(playerId: PlayerId): void;
+  protect(playerId: PlayerId, protection: RiderProtection): void;
 }
 
 export interface RiderPose {

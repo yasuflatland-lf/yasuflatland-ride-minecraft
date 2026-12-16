@@ -29,7 +29,7 @@ const positions = Object.freeze([
 /** The sports boat's own values (ADR 0051), written out even where they equal the SUV's today. */
 export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   kind: "sportsboat",
-  ridersFireProof: true,
+  riderProtections: Object.freeze(["fire"] as const),
   riderPose: Object.freeze({
     refreshTicks: ticks(SPORTSBOAT_SPEC.riderPoseRefreshTicks),
     seats: Object.freeze(

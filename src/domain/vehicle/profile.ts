@@ -7,6 +7,7 @@ import type { VehicleKind } from "./kind";
 import type { PlacementGift } from "./placement/gift";
 import type { PlacementRule } from "./placement/placement";
 import type { RiderPoseTable } from "./riderPose";
+import type { RiderProtection } from "./riderProtection";
 import type { StandInRule } from "./standIn";
 
 /** Front and half width from the center, height from the feet to the collision box top, in blocks. */
@@ -72,8 +73,7 @@ export interface VehicleProfile {
    * placed beside vehicles keep out of it (ADR 0122).
    */
   readonly footprint: number;
-  /** Riders of this kind are kept fire-protected while aboard (ADR 0050). */
-  readonly ridersFireProof: boolean;
+  readonly riderProtections: readonly RiderProtection[];
   /** Per-seat grip and stepped lean poses; absent for kinds without them (ADR 0250). */
   readonly riderPose?: RiderPoseTable;
   readonly seats: SeatLayout;

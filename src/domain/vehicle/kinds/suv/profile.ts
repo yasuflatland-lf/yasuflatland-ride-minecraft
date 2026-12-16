@@ -19,7 +19,7 @@ const body = Object.freeze({
 // all of them at once and leave CONTACT_QUERY_RADIUS, computed at load, stale.
 export const SUV_PROFILE: VehicleProfile = Object.freeze({
   kind: "suv",
-  ridersFireProof: false,
+  riderProtections: [],
   fleetLimit: 10, // Per player (ADR 0066).
   body,
   roofTent: Object.freeze({

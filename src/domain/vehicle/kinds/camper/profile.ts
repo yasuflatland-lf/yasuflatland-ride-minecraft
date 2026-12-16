@@ -23,7 +23,7 @@ const body = Object.freeze({
 
 export const CAMPER_PROFILE: VehicleProfile = Object.freeze({
   kind: "camper",
-  ridersFireProof: false,
+  riderProtections: [],
   fleetLimit: 1, // Per player (ADR 0066, 0067).
   body,
   roofTent: Object.freeze({
