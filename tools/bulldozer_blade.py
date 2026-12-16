@@ -64,6 +64,7 @@ def blade_cubes(half: float) -> list:
             blade.append(box(bx - 0.25, 1.3, BLADE_FRONT - 0.1, bx + 0.25, 1.8, BLADE_FRONT, "bolt"))
     blade.append(box(-half + SIDE_PLATE_THICKNESS, 3.0, BLADE_FRONT + 0.6,
                      half - SIDE_PLATE_THICKNESS, 3.6, BLADE_FRONT + 2.2, "yellow_dark"))
+    # The upright top vertex, 1 px ahead of the lip, is the foremost point (z -38.4) that the profile's reach depends on.
     front = moldboard_curve(lambda y: -1.0) + [(LIP_Z - 1.0, BLADE_TOP)]
     rear = moldboard_curve(lambda y: 2.6 + 3.0 * y / BLADE_TOP) + [(LIP_Z + 5.6, BLADE_TOP)]
     # Bury the lower front corner in the bottom box so the corner trim cannot leave a notch.

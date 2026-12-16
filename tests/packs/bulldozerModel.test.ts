@@ -698,6 +698,45 @@ describe("bulldozer wide blade (ADR 0180)", () => {
     it.each([-1, 1])("follows both end plate curves on side %s", (side) => {
       expectSmoothOutline(blade, cubes, endOutline, "zy", side * (half - 0.4));
     });
+    it.each([-1, 1])(
+      "meets the bottom box without a notch on side %s",
+      (side) => {
+        const x = side * (half - 0.4);
+        for (let y = 3.02; y < 3.5; y += 0.02) {
+          expect(covers(blade, cubes, [x, y, moldboard(y) - 1 + 0.1])).toBe(
+            true,
+          );
+        }
+      },
+    );
+    it("keeps the lip upright across the full width", () => {
+      for (const x of [-(half - 5), 0, half - 5]) {
+        for (const y of [18.45, 18.85, 19.25]) {
+          expect(covers(blade, cubes, [x, y, front + 0.46])).toBe(true);
+          expect(covers(blade, cubes, [x, y, front + 0.34])).toBe(false);
+        }
+      }
+    });
+    it("fills the raised middle of the spill guard up to its flat top", () => {
+      for (const x of [-guardHalf + 0.5, 0, guardHalf - 0.5]) {
+        for (const y of [19.4, 20.3, 21.1]) {
+          expect(covers(blade, cubes, [x, y, front + 0.9])).toBe(true);
+        }
+        expect(covers(blade, cubes, [x, 21.3, front + 0.9])).toBe(false);
+      }
+    });
+    it.each([-1, 1])(
+      "keeps the spill guard shoulder 1 px thick on side %s",
+      (side) => {
+        for (const t of [0.25, 0.5, 0.75]) {
+          const x = side * (guardHalf + 3.8 * t);
+          const y = 21.2 - 1.9 * t - 0.1;
+          for (const z of [front + 0.46, front + 1.34]) {
+            expect(covers(blade, cubes, [x, y, z])).toBe(true);
+          }
+        }
+      },
+    );
     it("has straight spill guard shoulders", () => {
       expectSmoothOutline(
         blade,
@@ -758,11 +797,22 @@ describe("bulldozer wide blade (ADR 0180)", () => {
         .map(key);
     expect(bracket("blade")).toHaveLength(1);
     expect(bracket("blade_wide")).toEqual(bracket("blade"));
-    const guard = (name: string) =>
-      cubesOf(name)
-        .filter((c) => c.origin[1] + c.size[1] > 19.3 + 1e-6)
-        .map(key)
-        .sort();
+    const guardKey = (c: ModelCube) =>
+      JSON.stringify([c.origin, c.size, c.rotation, c.pivot]);
+    const guard = (name: string) => {
+      const blade = bone(name);
+      return (
+        (blade.cubes ?? [])
+          // Rounded end plate rotations can also put a corner just above the lip.
+          .filter((c) =>
+            turnedCorners(blade, c).some(
+              ([x, y]) => Math.abs(x) <= guardHalf + 3.8 && y > 19.3 + 1e-6,
+            ),
+          )
+          .map(guardKey)
+          .sort()
+      );
+    };
     expect(guard("blade").length).toBeGreaterThanOrEqual(1);
     expect(guard("blade_wide")).toEqual(guard("blade"));
   });
