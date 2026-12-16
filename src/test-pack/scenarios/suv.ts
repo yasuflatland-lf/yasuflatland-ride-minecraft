@@ -1,7 +1,13 @@
 import type { Entity } from "@minecraft/server";
 import { cellOf } from "../../domain/shared/cells";
 import { PAINTS } from "../../domain/shared/paint";
-import { dot, forward, length, type Vec2 } from "../../domain/shared/vec";
+import {
+  distanceXZ,
+  dot,
+  forward,
+  length,
+  type Vec2,
+} from "../../domain/shared/vec";
 import { SUV_PROFILE } from "../../domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../domain/vehicle/lighting/headlights";
@@ -9,6 +15,7 @@ import type { Form } from "../../domain/vehicle/motion/forms";
 import { nearestSeat, toLocal } from "../../domain/vehicle/seats";
 import { SPEC } from "../../domain/vehicle/spec";
 import { paintEvent } from "../../infrastructure/shared/dyes";
+import { OPEN_RAIN_BLOCK } from "../../infrastructure/shared/identifiers";
 import { LIGHT_BLOCK } from "../../infrastructure/shared/lightBlocks";
 import { HEADLIGHTS_PROPERTY } from "../../infrastructure/vehicle/bedrock/identifiers";
 import {
@@ -122,6 +129,68 @@ export async function turnAndHandbrake(a: Arena): Promise<Outcome> {
       hb.maxSpeed <= SUV_SPEC.maxSpeed * 1.02,
     detail: `inside=${grip.inside && hb.inside} slip grip=${grip.maxSlip.toFixed(1)} hb=${hb.maxSlip.toFixed(1)} hbMaxSpeed=${hb.maxSpeed.toFixed(3)}`,
   };
+}
+
+export function mobRepel(a: Arena): Promise<Outcome> {
+  return withCar(a, 30.5, 20.5, 0, async (car) => {
+    a.dim.runCommand(`summon minecraft:husk ${a.xyz(32.9, a.gy, 20.5)}`);
+    const husk = a.dim.getEntities({
+      type: "minecraft:husk",
+      location: a.at(32.9, a.gy, 20.5),
+      maxDistance: 1,
+    })[0];
+    if (!husk) return { pass: false, detail: "husk not found" };
+    let cow: Entity | undefined;
+    try {
+      cow = summonCow(a, 28.1, 20.5);
+      if (!cow) return { pass: false, detail: "cow not found" };
+      for (const mob of [husk, cow])
+        mob.addEffect("slowness", 100, {
+          amplifier: 255,
+          showParticles: false,
+        });
+      const hp = (mob: Entity) =>
+        mob.getComponent("minecraft:health")?.currentValue;
+      const start = car.location;
+      const h0 = hp(husk);
+      const c0 = hp(cow);
+      const hPos = husk.location;
+      const cPos = cow.location;
+      await wait(SPEC.repelInterval + 2);
+      if (
+        !husk.isValid ||
+        hp(husk) !== h0 ||
+        distanceXZ(husk.location, hPos) > 0.1
+      )
+        return {
+          pass: false,
+          detail: "husk missing, hurt or moved beside empty SUV",
+        };
+      drive(car, 0, 0);
+      // Allow input delivery and several ticks of travel after the latest possible hit.
+      await wait(SPEC.repelInterval + 6);
+      if (!husk.isValid || !cow.isValid)
+        return { pass: false, detail: "mob disappeared" };
+      const h1 = hp(husk);
+      const moved = distanceXZ(husk.location, start) - distanceXZ(hPos, start);
+      const cowMoved = distanceXZ(cow.location, cPos);
+      return {
+        pass:
+          h0 !== undefined &&
+          h1 !== undefined &&
+          h1 < h0 &&
+          moved > 0.2 &&
+          c0 !== undefined &&
+          hp(cow) === c0 &&
+          cowMoved < 0.1 &&
+          distanceXZ(start, car.location) < 0.1,
+        detail: `husk hp=${h0}->${h1} outward=${moved.toFixed(2)} cow hp=${c0}->${hp(cow)} moved=${cowMoved.toFixed(2)}`,
+      };
+    } finally {
+      if (husk.isValid) husk.remove();
+      if (cow?.isValid) cow.remove();
+    }
+  });
 }
 
 export function ramCow(a: Arena): Promise<Outcome> {
@@ -334,6 +403,52 @@ export function paintEvents(a: Arena): Promise<Outcome> {
     }
     return { pass, detail: seen.join(" ") };
   });
+}
+
+export async function suvRainShelter(a: Arena): Promise<Outcome> {
+  const x = 20;
+  const z = 20;
+  const y = Math.floor(a.gy + SUV_SPEC.roofTentRoofHeight) + 1;
+  const count = () => {
+    let total = 0;
+    for (let dx = -6; dx <= 6; dx++)
+      for (let dz = -5; dz <= 5; dz++)
+        if (a.dim.getBlock(a.at(x + dx, y, z + dz))?.typeId === OPEN_RAIN_BLOCK)
+          total++;
+    return total;
+  };
+  const samples = await withCar(a, x + 0.5, z + 0.5, -90, async (car) => {
+    await wait(4);
+    const empty = count();
+    drive(car, 0, 0);
+    await wait(3);
+    const parked = count();
+    clearInput(car);
+    await wait(3);
+    const left = count();
+    drive(car, 0, 0);
+    await wait(3);
+    const back = count();
+    drive(car, 0, 1);
+    await wait(3);
+    const moving = count();
+    drive(car, 0, 0);
+    await wait(12);
+    return { empty, parked, left, back, moving, stopped: count() };
+  });
+  await wait(3);
+  const removed = count();
+  return {
+    pass:
+      samples.empty === 0 &&
+      samples.parked === 21 &&
+      samples.left === 0 &&
+      samples.back === 21 &&
+      samples.moving === 0 &&
+      samples.stopped > 0 &&
+      removed === 0,
+    detail: JSON.stringify({ ...samples, removed }),
+  };
 }
 
 // The switch item needs a player, so this sets the property the switch flips

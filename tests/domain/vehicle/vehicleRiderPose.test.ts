@@ -75,7 +75,7 @@ it("drives both scooter riders through grip, stepped lean, departure and resync"
       solidAt: () => false,
       waterAt: () => false,
       blockTypes: () => [],
-      targets: () => [],
+      nearby: () => [],
     });
     const lean = out.stepCommands.find(
       (c) => c.type === "setProperty" && c.name === "lean",
@@ -116,7 +116,7 @@ it("drives both scooter riders through grip, stepped lean, departure and resync"
     solidAt: () => false,
     waterAt: () => false,
     blockTypes: () => [],
-    targets: () => [],
+    nearby: () => [],
   };
   expect(vehicle.tick(input).riderPoses).toContainEqual({
     type: "clear",

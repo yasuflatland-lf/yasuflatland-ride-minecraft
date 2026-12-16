@@ -2,6 +2,7 @@ import type { PlayerId, VehicleId } from "../../domain/shared/ids";
 // Use case: every tick, move all loaded vehicles.
 import { profileOf, rebuildVehicle } from "../../domain/vehicle/kinds/index";
 import type { ChaseCamera } from "../../domain/vehicle/profile";
+import type { RiderProtection } from "../../domain/vehicle/riderProtection";
 import type { TickOutcome } from "../../domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../domain/vehicle/vehicleRepository";
 import { attempt, forEachIsolated } from "../shared/isolated";
@@ -24,7 +25,7 @@ export class DriveVehicles {
     const seen = new Set<VehicleId>();
     const thirdPersonRiders = new Map<PlayerId, ChaseCamera>();
     const underwater = new Set<PlayerId>();
-    const fireProtected = new Set<PlayerId>();
+    const protections = new Map<PlayerId, Set<RiderProtection>>();
     // A failure in one vehicle must not stop the others.
     forEachIsolated(
       this.world.loadedVehicles(),
@@ -35,7 +36,7 @@ export class DriveVehicles {
           tick,
           thirdPersonRiders,
           underwater,
-          fireProtected,
+          protections,
         );
       },
       this.log,
@@ -45,7 +46,7 @@ export class DriveVehicles {
     this.releaseGone(seen);
     this.riders.syncCameras(thirdPersonRiders);
     this.riders.refreshWaterBreathing(underwater, tick);
-    this.riders.protectFromFire(fireProtected);
+    this.riders.protect(protections);
   }
 
   /**
@@ -66,9 +67,11 @@ export class DriveVehicles {
    *    body moves into the cleared strip on the same tick (ADR 0137).
    * 7. `pave`, when it has cells, right after `cut` and before the move, so the
    *    body moves onto a road laid on the same tick (ADR 0181).
+   *    Then sync `shelter` every tick so moving clears the roof before motion (ADR 0270).
    * 8. `riders` is collected. After every vehicle has ticked, the chase
    *    cameras are synced (ADR 0028, 0071), and water breathing is refreshed
-   *    every `SPEC.waterBreathingInterval` ticks (ADR 0040).
+   *    every `SPEC.waterBreathingInterval` ticks (ADR 0040). Rider protections
+   *    refresh every tick (ADR 0150, 0268).
    * 9. `impulse` and `yaw`, only when there is no `dock`: a docked vehicle is
    *    held instead of moved (ADR 0063).
    * 10. `seatLayout`: for a kind whose players choose their seat, the
@@ -97,7 +100,7 @@ export class DriveVehicles {
     tick: number,
     thirdPersonRiders: Map<PlayerId, ChaseCamera>,
     underwater: Set<PlayerId>,
-    fireProtected: Set<PlayerId>,
+    protections: Map<PlayerId, Set<RiderProtection>>,
   ): void {
     let vehicle = this.repo.get(snap.id);
     if (!vehicle) {
@@ -132,7 +135,7 @@ export class DriveVehicles {
         blockTypes: (cells) => this.world.blockTypes(snap.id, cells),
         ownsLaidBlock: (cell, typeId) =>
           this.world.ownsLaidBlock(snap.id, cell, typeId),
-        targets: () => this.world.targetsNear(snap.id),
+        nearby: () => this.world.nearbyEntities(snap.id),
       });
       // Latches advance while building commands; a failed tick or send must retry every value (ADR 0127).
       this.world.run(snap.id, out.stepCommands);
@@ -152,15 +155,19 @@ export class DriveVehicles {
     if (out.cut.length > 0) this.world.cutColumns(snap.id, out.cut);
     if (out.pave !== undefined && out.pave.cells.length > 0)
       this.world.pave(snap.id, out.pave);
+    this.world.keepShelter(snap.id, out.shelter);
     const camera = vehicle.chaseCamera;
     if (out.riders.thirdPerson)
       for (const rider of snap.riders) thirdPersonRiders.set(rider.id, camera);
     if (out.riders.underwater)
       for (const rider of snap.riders) underwater.add(rider.id);
-    if (profileOf(snap.kind).ridersFireProof) {
-      for (const rider of snap.riders) fireProtected.add(rider.id);
-      for (const rider of snap.deckSeatRiders)
-        if (rider !== undefined) fireProtected.add(rider);
+    const riderProtections = profileOf(snap.kind).riderProtections;
+    if (riderProtections.length > 0) {
+      for (const id of out.occupied) {
+        const wanted = protections.get(id) ?? new Set<RiderProtection>();
+        for (const protection of riderProtections) wanted.add(protection);
+        protections.set(id, wanted);
+      }
     }
     if (!out.dock) this.world.applyMotion(snap.id, out.impulse, out.yaw);
     if (out.seatLayout) this.world.keepSeatLayout(snap.id, out.seatLayout);

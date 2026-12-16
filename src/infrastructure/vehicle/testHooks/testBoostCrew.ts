@@ -38,7 +38,7 @@ export function tickBoostCrew(
     velocity: entity.getVelocity(),
     onGround: entity.isOnGround,
     deckSeatInputs: [],
-    targets: () => [],
+    nearby: () => [],
     solidAt: (offset) =>
       sampleBlock(entity.dimension, cellOf(add3(location, offset)))?.solidTop ??
       false,

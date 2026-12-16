@@ -1,6 +1,7 @@
 // Applies vehicle block changes through shared block managers (ADR 0012).
 import type { Entity } from "@minecraft/server";
 import type { VehicleBlockWorld } from "../../../application/vehicle/ports/drive";
+import type { Cell } from "../../../domain/shared/cells";
 import type { VehicleId } from "../../../domain/shared/ids";
 import type { CutColumn } from "../../../domain/vehicle/cut";
 import type { ClearCell } from "../../../domain/vehicle/dock/dock";
@@ -13,6 +14,7 @@ import type { DockLayer } from "./dockLayer";
 import type { EntityIndex } from "./entityIndex";
 import type { HeadlightBlocks } from "./headlightBlocks";
 import type { RoadPaver } from "./roadPaver";
+import type { ShelterBlocks } from "./shelterBlocks";
 
 export class BedrockVehicleBlocks implements VehicleBlockWorld {
   constructor(
@@ -21,6 +23,7 @@ export class BedrockVehicleBlocks implements VehicleBlockWorld {
     private readonly roadPaver: RoadPaver,
     private readonly dockBlocks: DockLayer,
     private readonly headlightBlocks: HeadlightBlocks,
+    private readonly shelter: ShelterBlocks,
   ) {}
 
   clearBlocks(vehicleId: VehicleId, cells: readonly ClearCell[]): void {
@@ -49,6 +52,10 @@ export class BedrockVehicleBlocks implements VehicleBlockWorld {
 
   layDock(vehicleId: VehicleId, cells: readonly DockCell[]): void {
     this.dockBlocks.lay(vehicleId, this.index.entity(vehicleId), cells);
+  }
+
+  keepShelter(vehicleId: VehicleId, cells: readonly Cell[]): void {
+    this.shelter.keep(vehicleId, this.index.entity(vehicleId), cells);
   }
 
   shineHeadlights(vehicleId: VehicleId, cells: readonly LitCell[]): void {

@@ -22,6 +22,12 @@ export const SPEC = Object.freeze({
   ramPushUp: 0.35,
   ramMinDy: -0.5,
   ramMaxDy: 1.8,
+  // Hostile mobs near occupied vehicles (ADR 0269)
+  repelMargin: 1.5,
+  repelInterval: ticks(10),
+  repelDamage: 4,
+  repelPush: 0.8,
+  repelPushUp: 0.3,
   // Placing and picking up vehicles (ADR 0008)
   placementWaterClimb: 16, // cells a placement climbs a water column to find its surface (ADR 0051)
   hitsToBreak: 3,
@@ -32,6 +38,7 @@ export const SPEC = Object.freeze({
   waterBreathingInterval: ticks(20),
   waterBreathingTicks: ticks(60),
   fireResistanceTicks: seconds(12), // Keep the HUD badge above its 10-second blink window (ADR 0150).
+  damageResistanceTicks: seconds(12), // Same badge timing as fire resistance (ADR 0268).
   // Driver handover in flight (ADR 0078)
   driverHandoverTicks: ticks(6), // Bedrock moves a passenger into seat 0 within 5 ticks (ADR 0019), plus one of margin
   // Vehicle limit (ADR 0038, ADR 0066)

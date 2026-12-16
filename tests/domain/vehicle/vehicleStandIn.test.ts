@@ -50,7 +50,7 @@ function input(
     solidAt,
     waterAt: () => false,
     blockTypes: (cells) => cells.map(() => AIR),
-    targets: () => [],
+    nearby: () => [],
   };
 }
 

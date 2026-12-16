@@ -62,6 +62,8 @@ export interface RiderState {
 }
 
 export interface DriveStep {
+  /** Parked still on the ground, so a kind with `rainShelter` may cover it (ADR 0270). */
+  readonly resting?: boolean;
   /** The rider lean level this tick, positive to the left; absent means upright (ADR 0250). */
   readonly riderLean?: number;
   dock?: Dock;
