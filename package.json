@@ -29,7 +29,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.8",
     "@minecraft/server": "2.11.0",
-    "@minecraft/server-ui": "2.3.0",
+    "@minecraft/server-ui": "2.4.0",
     "@minecraft/vanilla-data": "1.26.60",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/typescript-checker": "10.1.1",
