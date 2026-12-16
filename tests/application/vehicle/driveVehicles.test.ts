@@ -109,6 +109,10 @@ describe("DriveVehicles", () => {
         ],
         deckSeatRiders: [undefined, undefined, asPlayerId("deck")],
       }),
+      snapshot("other-boat", {
+        kind: "sportsboat",
+        deckSeatRiders: [asPlayerId("passenger")],
+      }),
     ];
     uc.execute(0);
     uc.execute(1);
