@@ -379,7 +379,10 @@ export class TransformingDrive implements Drive {
       resting:
         form === "car" &&
         ctx.onGround &&
+        input.throttle === 0 &&
+        !input.creep &&
         this.speed === 0 &&
+        Math.hypot(ctx.velocity.x, ctx.velocity.z) < MOTION.restMaxSlide &&
         this.motion.stepTicks === 0 &&
         step.jumpVelocity === 0,
       impulse: { x: step.impulse.x, y: impulseY, z: step.impulse.z },

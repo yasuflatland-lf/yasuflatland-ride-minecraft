@@ -17,8 +17,11 @@ The bulldozer shares the drive, so the drive alone cannot opt into shelter.
 ## Decision
 
 Only the SUV profile sets `rainShelter`, using `SUV_SPEC.roofTentRoofHeight`.
-The transforming drive reports rest in car form on the ground at zero speed
-with no step jump in progress. A player aboard, including a deck rider, or
+The transforming drive reports rest only in car form on the ground with zero
+drive speed, no throttle or sideways creep input and no step jump in progress.
+Observed horizontal speed must also be below 0.01 blocks per tick
+(`MOTION.restMaxSlide`) because the SUV can still slide under the handbrake.
+A player aboard, including a deck rider, or
 defined test input counts as occupation. While occupied and resting, cover
 the yaw-rotated symmetric body rectangle at `floor(y + roofHeight) + 1`
 using `rainCeilingCells` regardless of weather. Otherwise request no cells.

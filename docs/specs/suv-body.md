@@ -96,7 +96,7 @@
 
 ### Rain shelter
 
-- Applies to: A stationary SUV in car form on the ground with no step jump in progress.
+- Applies to: A grounded SUV in car form with zero drive speed, no throttle or sideways creep input and no step jump in progress. Observed horizontal speed must be below 0.01 blocks per tick (`MOTION.restMaxSlide`).
 - Rule: While a player is aboard or test input is defined, cover every column overlapping the rotated body at `floor(y + SUV_SPEC.roofTentRoofHeight) + 1`. Fill only air outside camp space with `yasu_ride:parasol_ceiling`, even in clear weather. Recheck every 20 ticks. Clear recorded blocks before moving, when the last occupant leaves, on form change, on loss of ground contact and on removal or unload. Preserve replacements and retry inaccessible cells.
 - Agreement: Proposed
 - Basis: [0270](../adr/0270-shelter-a-parked-occupied-suv.md) defines occupancy, rest and block ownership.

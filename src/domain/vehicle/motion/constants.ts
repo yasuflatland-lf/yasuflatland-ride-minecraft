@@ -11,6 +11,8 @@ export const MOTION = Object.freeze({
     easeOutFraction: 0.5,
   }),
   mountAlignSpeed: 0.01, // Below this speed, align the vehicle with the driver's view on entry
+  // Handbrake slides decay gradually even at zero drive speed (ADR 0270).
+  restMaxSlide: 0.01, // Blocks per tick
   // Friction and walls (ADR 0003)
   defaultFriction: 0.69,
   frictionMin: 0.2, // Lowest surface the estimate learns (ADR 0082)
