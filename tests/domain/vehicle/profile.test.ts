@@ -73,6 +73,7 @@ describe("vehicle profiles (ADR 0050)", () => {
     fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
         expect(profileOf(kind).riderProtections).toEqual(protections[kind]);
+        expect(Object.isFrozen(profileOf(kind).riderProtections)).toBe(true);
       }),
     );
   });

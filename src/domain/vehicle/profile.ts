@@ -73,6 +73,7 @@ export interface VehicleProfile {
    * placed beside vehicles keep out of it (ADR 0122).
    */
   readonly footprint: number;
+  /** Refreshed every tick on each seated rider and deck-seat player of this kind (ADR 0150). */
   readonly riderProtections: readonly RiderProtection[];
   /** Per-seat grip and stepped lean poses; absent for kinds without them (ADR 0250). */
   readonly riderPose?: RiderPoseTable;
