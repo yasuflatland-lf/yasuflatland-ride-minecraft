@@ -18,6 +18,6 @@ Players seated in an SUV, camper or bulldozer need protection from mob melee att
 
 ## Consequences
 
-Resistance V also blocks other damage. Knockback can still move riders, the HUD shows the Resistance badge, and protection can linger for up to 12 seconds after leaving. A potion or beacon effect with another amplifier can leave a seated rider with less protection.
+Resistance V also blocks other damage. Knockback can still move riders, the HUD shows the Resistance badge, and protection can linger for up to 12 seconds after leaving. A ram still pushes a protected deck-seat rider or a rider who left a protected seat within the last 12 seconds, but Resistance V blocks the ram's `EntityDamageCause.entityAttack` damage. A potion or beacon effect with another amplifier can leave a seated rider with less protection.
 
-The `rider_resistance_level` in-game scenario checks the engine's damage response on a cow. Attacks against seated players, the HUD badge and dismount expiry are covered by the [manual checks](../manual-test.md#seated-rider-resistance-adr-0268).
+The `rider_resistance_level` in-game scenario checks the engine's damage response on cows with and without Resistance V. Attacks against seated players, the HUD badge and dismount expiry are covered by the [manual checks](../manual-test.md#seated-rider-resistance-adr-0268).
