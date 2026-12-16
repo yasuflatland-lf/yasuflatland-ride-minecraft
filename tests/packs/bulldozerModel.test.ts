@@ -285,6 +285,14 @@ describe("bulldozer hood", () => {
     );
   });
 
+  it.each([-6, 0, 6])("closes the rear hood corner at x = %s", (x) => {
+    for (const z of [7.3, 7.39]) {
+      const top = 35.3 - ((7.4 - z) * (35.3 - 30.7)) / (7.4 + 13.3);
+      expect(covers(body, yellow, [x, top - 0.06, z])).toBe(true);
+      expect(covers(body, yellow, [x, top + 0.06, z])).toBe(false);
+    }
+  });
+
   it.each([-7.245, 7.245])(
     "has a straight access-panel front edge at x = %s",
     (x) => {
@@ -302,6 +310,19 @@ describe("bulldozer hood", () => {
       );
     },
   );
+
+  it.each([-7.245, 7.245])("fills the access panel at x = %s", (x) => {
+    for (const [y, z] of [
+      [24, -4],
+      [24, -1],
+      [28, 1],
+      [28, 2.5],
+    ] as const) {
+      expect(covers(body, accessPanel, [x, y, z])).toBe(true);
+    }
+    expect(covers(body, accessPanel, [x, 26, 2.66])).toBe(false);
+    expect(covers(body, accessPanel, [x, 29.16, 1])).toBe(false);
+  });
 
   it.each([-1, 1])("keeps the yellow hood side vertical on side %s", (side) => {
     const edges = yellow.flatMap((cube) => {
@@ -333,6 +354,8 @@ describe("bulldozer hood", () => {
     const [x, y, z] = brace.origin;
     const [width, thickness, length] = brace.size;
     expect(thickness).toBeCloseTo(0.56, 3);
+    expect(covers(body, [brace], [side * 7.275, 26, -1.35])).toBe(true);
+    expect(covers(body, accessPanel, [side * 7.26, 26, -1.35])).toBe(false);
     for (const [end, expectedY, expectedZ] of [
       [z, 29.1, -5.3],
       [z + length, 22.9, 2.6],

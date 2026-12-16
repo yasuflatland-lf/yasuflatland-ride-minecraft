@@ -16,11 +16,13 @@ CENTER_GAP = layout.CENTER_GAP
 HOOD_FRONT = layout.HOOD_FRONT
 POST = layout.POST
 
-ALLOCATION: int = 98
+ALLOCATION: int = 99
 
 HOOD_REAR, HOOD_BOTTOM = CAB_FRONT, 15.0
 # The engine compartment is narrow, leaving room for the push arms between it and the tracks.
 HOOD_HALF = 7.2
+# Keep the old limit for the intake, sensor and exhaust. Using HOOD_HALF would
+# shift them in the driver's view (#2858).
 EQUIPMENT_HALF_WIDTH = 6.4
 # The hood top falls gently toward the radiator, about 12 degrees, as measured on the three-view.
 HOOD_TOP_FRONT, HOOD_TOP_REAR = 30.6, 35.2
@@ -38,8 +40,14 @@ def build() -> AreaCubes:
     body, lamps = [], []
     hood_outline = [(HOOD_FRONT, 22.0), (HOOD_REAR, 22.0),
                     (HOOD_REAR, hood_top(HOOD_REAR) + 0.1), (HOOD_FRONT, hood_top(HOOD_FRONT) + 0.1)]
-    body += kit.painted(panels.outline_plates(hood_outline, 1.0, panels.Span(-HOOD_HALF, HOOD_HALF),
-                                             "zy", "y"), "yellow")
+    hood = panels.outline_plates(hood_outline, 1.0, panels.Span(-HOOD_HALF, HOOD_HALF), "zy", "y")
+    body += kit.painted(hood, "yellow")
+    # The 1 px plate stops 0.217 px short at the acute corner. Inset the cap
+    # so its sides do not coincide with the sloping plate where they overlap.
+    last_strip = hood[-1]
+    cap_base = last_strip.origin[1] + last_strip.size[1]
+    body.append(box(-HOOD_HALF + 0.02, cap_base, HOOD_REAR - 0.23,
+                    HOOD_HALF - 0.02, hood_top(HOOD_REAR) + 0.1, HOOD_REAR, "yellow"))
     body.append(box(-HOOD_HALF, HOOD_BOTTOM, HOOD_FRONT, HOOD_HALF, 22.0, HOOD_REAR, "yellow"))
 
     # The owner's side photo shows a dark access panel with a front edge that leans back
@@ -92,7 +100,7 @@ def build() -> AreaCubes:
     # On the hood, front to rear as in the owner's side photo: a sensor box on a post near the front,
     # the air intake (a capped can on a stalk) at mid hood, and the tall exhaust stack, with a handrail
     # beside them. Each stands on the driver's line of sight past a windshield center post as far as
-    # the narrow hood allows, so from the seat it hides behind the post or close to it (the owner's
+    # EQUIPMENT_HALF_WIDTH allows, so from the seat it hides behind the post or close to it (the owner's
     # earlier request). The eye is at z 21.6 px; the posts are centered at x +-(CENTER_GAP + POST / 2), z 7.9.
     DRIVER_EYE_Z, POST_Z = 21.6, CAB_FRONT + 0.5
 

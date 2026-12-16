@@ -154,11 +154,11 @@
 ### Hood and access doors
 
 - Applies to: Bulldozer hood and the equipment in front of the windshield.
-- Rule: The yellow hood has vertical sides and a straight top edge sloping toward the radiator. Each side carries a dark access panel with a straight front edge that leans rearward toward the top. One raised yellow brace runs from the upper front corner to the lower rear corner. The intake, sensor and exhaust sit as close as their widths allow to the driver's sight lines past the windshield center posts.
+- Rule: The yellow hood has vertical sides and a straight top edge sloping toward the radiator. Each side carries a dark access panel with a straight front edge that leans rearward toward the top. One raised yellow brace runs from the upper front corner to the lower rear corner. The intake, sensor and exhaust sit toward the driver's sight lines past the windshield center posts. Each center's distance from the hood centerline is limited to `6.4 - half_width - 0.3` px, where `half_width` is the equipment's half-width in pixels. The hood itself extends 7.2 px on either side.
 - Agreement: Proposed
 - Basis: [0138](../adr/0138-raise-and-lower-the-bulldozer-blade.md) Decision, "each lift cylinder now lies along the hood side"
 - Implementation: `tools/bulldozer_hood.py` (`build`); `tools/smooth_panels.py` (`outline_plates`); `packs/yasu_ride_rp/models/entity/yasu_ride/bulldozer.geo.json`
-- Verification: `tests/packs/bulldozerModel.test.ts` checks both sloping edges, the hood width, the mirrored diagonal braces, and the equipment positions. B79 covers appearance, cylinder clearance through blade travel, and the view from the driver's seat on iPad.
+- Verification: `tests/packs/bulldozerModel.test.ts` checks both sloping edges, the hood width and rear top corner, the access panel fill and bounds, the raised braces on both sides, and the equipment positions. B79 covers appearance, cylinder clearance through blade travel, and the view from the driver's seat on iPad.
 
 ### Track animation
 
