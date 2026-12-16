@@ -12,7 +12,7 @@ disc = kit.disc
 BACK = layout.BACK
 BLADE_FRONT = layout.BLADE_FRONT
 
-ALLOCATION: int = 315
+ALLOCATION: int = 319
 
 BLADE_HALF = 37.05  # 1.5 times the spec's 3272 mm, at the owner's request
 BLADE_TOP = 19.3  # 1261 mm, plus the spill guard in the middle
