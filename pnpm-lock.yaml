@@ -181,7 +181,10 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-oY54qkziaWUR93Lzphi2gim6zV+aORbrQVd+v89wNSA=
+overrides:
+  '@stryker-mutator/typescript-checker>typescript@7': '-'
+
+packageExtensionsChecksum: sha256-fifAB9yYA2ule0dn7uuT4+Uhsc1385wwW04twGHh6a4=
 
 importers:
 

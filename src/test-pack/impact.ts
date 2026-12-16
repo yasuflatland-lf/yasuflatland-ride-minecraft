@@ -380,7 +380,7 @@ const IMPACT_RULES: readonly ImpactRule[] = [
   { rule: "test-pack", test: /^packs\/yasu_ride_test_bp\//, impact: "all" },
   {
     rule: "dependencies",
-    test: /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.pnpmfile\.cjs|mise\.toml|tsconfig\.json)$|^patches\//,
+    test: /^(?:package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|mise\.toml|tsconfig\.json)$|^patches\//,
     impact: "all",
   },
   {
