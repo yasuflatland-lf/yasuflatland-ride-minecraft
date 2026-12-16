@@ -120,7 +120,7 @@ describe("RiderEffects fire protection", () => {
         [asPlayerId("good"), new Set(["fire"])],
       ]),
     );
-    expect(world.calls).toEqual(["fire:good"]);
+    expect(world.calls).toEqual(["protect:fire:good"]);
     expect(log.lines).toEqual(["fire protection bad: Error: fire"]);
   });
 });

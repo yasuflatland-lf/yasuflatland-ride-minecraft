@@ -118,7 +118,7 @@ export class FakeWorld
   }
   snapshots: VehicleSnapshot[] = [];
   loaded: FleetEntry[] = [];
-  targets: NearbyEntity[] = [];
+  nearby: NearbyEntity[] = [];
   readonly paints = new Map<string, Paint>();
   readonly kinds = new Map<string, VehicleKind>();
   readonly owners = new Map<string, string>();
@@ -249,7 +249,7 @@ export class FakeWorld
       : false;
   }
   nearbyEntities() {
-    return this.targets;
+    return this.nearby;
   }
   holdAt(id: string, pose: HoldPose | undefined) {
     this.held.set(id, pose);
@@ -324,7 +324,7 @@ export class FakeWorld
   }
   protect(id: PlayerId, protection: RiderProtection) {
     if (id === this.failProtectionOn) throw new Error(protection);
-    this.calls.push(`${protection}:${id}`);
+    this.calls.push(`protect:${protection}:${id}`);
   }
   damage(hit: ContactHit, attackerId: string | undefined) {
     this.calls.push(`damage:${hit.id}:${attackerId ?? "-"}`);

@@ -1,7 +1,7 @@
 # 0055. Kind-neutral vehicle core
 
 - Status: Accepted
-- Superseded in part by: [0083](0083-ram-targets-are-a-core-sensor.md): targets() in TickContext
+- Superseded in part by: [0083](0083-ram-targets-are-a-core-sensor.md): nearby entity query in TickContext
 - Superseded in part by: [0087](0087-sports-boat-spec-table.md): the boat keeping its tuning in its profile and drive
 - Extended by: [0064](0064-dock-step.md)
 - Extended by: [0065](0065-check-import-rules-with-dependency-cruiser.md)
@@ -60,7 +60,7 @@ Three ways to carry per-kind visual state were compared: a typed state per kind 
 
 - `Vehicle` takes `(id, profile, drive)` with no defaults. It coordinates the drive with `Crew` for seating, `StandInKeeper` for stand-in placement, `RamSensor` for ramming, and `CabMonitor` for screen synchronization and tool switches. The aggregate keeps the hit counter and headlight switch
 - `Drive` exposes `speed` and `yaw`, `onDriverMounted(driverYaw): void`, `onSeatVacated(seat)`, which returns commands, and `step(raw: RawInput | undefined, ctx: TickContext)`, which returns `{ impulse, forward, commands, riders: { thirdPerson, underwater } }`. The drive owns its motion state and limits. The state of the shared motion functions stays a type in `motion/`; state only one kind uses, such as the boat's water drag estimate, lives in that kind's drive
-- `Vehicle.tick` takes the riders, the test input, and the sensors. `Drive.step` gets only the sensors: `TickContext` is `{ tick, location, velocity: Vec3, onGround, solidAt(offset), waterAt(offset), targets() }`, and the three queries are lazy
+- `Vehicle.tick` keeps the nearby entity query in the core (0083). `Drive.step` receives a `TickContext` with tick, location, velocity, onGround, deckSeatInputs, optional heldBlock and awaitingDriver, lazy solidAt, waterAt and blockTypes queries, and optional lavaAt and ownsLaidBlock queries.
 - `VehicleProfile` keeps only what the core reads: kind, seat positions, ram body, beams, and placement
 - `VehicleSnapshot` drops `form`, `waterDepth`, `waterBelow`, and `velocityY`, gains `velocity: Vec3`, and reads the restored properties lazily, only when the aggregate is rebuilt
 
@@ -104,7 +104,7 @@ The domain knows engine names (properties, events, animations), as it already kn
 
 The trace test pins exact behavior, which 0010 avoids for lasting tests, so it was removed (#173) once step 7 completed the refactoring.
 
-Two notes on the result. The SUV's seat layout moved out of the core's `seats.ts` into `SUV_PROFILE` in `kinds/suv/profile.ts`, and `nearestSeat` and `occupiedSeats` take the positions without a default (#185). `kinds/index.ts` also exports `KINDS`, so a test can check that its rows are frozen, and `RAM_QUERY_RADIUS` (now `CONTACT_QUERY_RADIUS`), the radius the infrastructure searches for ram targets, computed from every kind's profile.
+Two notes on the result. The SUV's seat layout moved out of the core's `seats.ts` into `SUV_PROFILE` in `kinds/suv/profile.ts`, and `nearestSeat` and `occupiedSeats` take the positions without a default (#185). `kinds/index.ts` also exports `KINDS`, so a test can check that its rows are frozen, and `CONTACT_QUERY_RADIUS`, the radius the infrastructure searches for ram targets, computed from every kind's profile.
 
 0055 supersedes 0050's flat layout, SUV-only tuning in `SPEC`, motion limits in `VehicleProfile`, and aggregate-owned motion state, and extends 0046. Step 7 also updated the architecture rules in AGENTS.md. Revisit the command vocabulary if it grows past eight operations, or if the add-on is ported away from Bedrock.
 

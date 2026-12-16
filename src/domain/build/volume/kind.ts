@@ -1,11 +1,7 @@
 import type { RoofKind } from "../roof/roof";
 
 export type SolidKind =
-  | "cylinder"
-  | "cube"
-  | "sideCylinderX"
-  | "sideCylinderZ"
-  | "sphere";
+  "cylinder" | "cube" | "sideCylinderX" | "sideCylinderZ" | "sphere";
 export type HeightedKind = RoofKind | SolidKind;
 export type HeightStepKind = HeightedKind;
 

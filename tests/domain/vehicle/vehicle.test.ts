@@ -124,7 +124,7 @@ class Sim {
   yaw = 0;
   riders: { id: string; seat: number; yaw: number; raw: RawInput }[] = [];
   testInput: RawInput | undefined;
-  targets: NearbyEntity[] = [];
+  nearby: NearbyEntity[] = [];
   hits: string[] = [];
   events: string[] = [];
   impulseY: number[] = [];
@@ -152,7 +152,7 @@ class Sim {
         blockTypes: () => [],
         solidAt: (o) =>
           this.solid({ x: this.pos.x + o.x, y: o.y, z: this.pos.z + o.z }),
-        nearby: () => this.targets,
+        nearby: () => this.nearby,
       };
       const out = v.tick(ctx);
       const r = engineStep(
@@ -582,7 +582,7 @@ describe("Vehicle (aggregate)", () => {
   it("rams a target ahead, and does not hit the same target again within 10 ticks", () => {
     const sim = new Sim();
     sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
-    sim.targets = [{ id: "cow", offset: { x: 0, y: 0, z: 1.5 } }];
+    sim.nearby = [{ id: "cow", offset: { x: 0, y: 0, z: 1.5 } }];
     sim.run(createVehicle("suv", asVehicleId("car"), 0), 40);
     expect(sim.hits.length).toBeGreaterThan(0);
     expect(sim.hits.length).toBeLessThanOrEqual(4);

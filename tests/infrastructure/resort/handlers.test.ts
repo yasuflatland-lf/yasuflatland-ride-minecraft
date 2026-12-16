@@ -27,9 +27,9 @@ import {
   BEACH_PARASOL_ITEM,
   DINING_TABLE_TOP,
   FURNITURE_IDS,
-  PARASOL_CEILING_BLOCK,
 } from "../../../src/infrastructure/resort/identifiers";
 import { installResort } from "../../../src/infrastructure/resort/install";
+import { OPEN_RAIN_BLOCK } from "../../../src/infrastructure/shared/identifiers";
 import { fakeBeachChairWorld } from "../../application/resort/fakeBeachChairWorld";
 import { fakeFurnitureWorld } from "../../application/resort/fakeFurnitureWorld";
 import { campTopHosts } from "../../support/campTopHosts";
@@ -308,7 +308,7 @@ it("wires the scan interval, shared block guard and both space checks", () => {
   expect(sync).toHaveBeenCalledWith(["p", "p", "p"]);
   const ev = {
     dimension: { id: "overworld" },
-    block: { location: { x: 0, y: 5, z: 0 }, typeId: PARASOL_CEILING_BLOCK },
+    block: { location: { x: 0, y: 5, z: 0 }, typeId: OPEN_RAIN_BLOCK },
     cancel: false,
   };
   game.handlers.get("playerBreakBlock")?.(ev);

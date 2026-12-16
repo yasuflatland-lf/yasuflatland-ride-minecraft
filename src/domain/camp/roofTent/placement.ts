@@ -34,10 +34,7 @@ export function groundRoofTentCells(clicked: Cell) {
 }
 
 export type RoofTentRefusal =
-  | "unsupported_vehicle"
-  | "roof_taken"
-  | "host_in_use"
-  | "blocked";
+  "unsupported_vehicle" | "roof_taken" | "host_in_use" | "blocked";
 
 export type RoofTentPlan = {
   readonly host: Host;

@@ -1,1 +1,1 @@
-export type RiderProtection = "fire";
+export type RiderProtection = "fire" | "damage";

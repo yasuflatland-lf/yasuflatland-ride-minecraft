@@ -38,6 +38,7 @@ export const SPEC = Object.freeze({
   waterBreathingInterval: ticks(20),
   waterBreathingTicks: ticks(60),
   fireResistanceTicks: seconds(12), // Keep the HUD badge above its 10-second blink window (ADR 0150).
+  damageResistanceTicks: seconds(12), // Same badge timing as fire resistance (ADR 0268).
   // Driver handover in flight (ADR 0078)
   driverHandoverTicks: ticks(6), // Bedrock moves a passenger into seat 0 within 5 ticks (ADR 0019), plus one of margin
   // Vehicle limit (ADR 0038, ADR 0066)

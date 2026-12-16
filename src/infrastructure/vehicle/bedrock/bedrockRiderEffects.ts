@@ -22,6 +22,11 @@ const PROTECTION_GRANTS: Readonly<Record<RiderProtection, EffectGrant>> = {
     amplifier: 0,
     duration: SPEC.fireResistanceTicks,
   },
+  damage: {
+    effect: "resistance",
+    amplifier: 4,
+    duration: SPEC.damageResistanceTicks,
+  },
 };
 
 export class BedrockRiderEffects implements RiderEffectWorld {

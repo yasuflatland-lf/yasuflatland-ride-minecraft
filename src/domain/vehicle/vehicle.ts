@@ -98,6 +98,7 @@ export interface TickOutcome {
   yaw: number;
   /** Where the kind's stand-in stands; undefined for a kind without one (ADR 0116). */
   standIn?: StandInPose;
+  occupied: ReadonlySet<PlayerId>;
   hits: ContactHit[];
   driverId?: PlayerId;
   stepCommands: readonly EngineCommand[];
@@ -320,6 +321,7 @@ export class Vehicle {
     this.driverSeatFree =
       !taken.has(DRIVER_SEAT) && deckSeatInputs[DRIVER_SEAT] === undefined;
 
+    const occupied = occupantsOf(riders, deckSeatRiders ?? []);
     const hits = this.ram.hits(
       sensors.tick,
       this.drive.speed,
@@ -330,8 +332,7 @@ export class Vehicle {
     if (
       this.profile.repelsHostiles &&
       sensors.tick % SPEC.repelInterval === 0 &&
-      (testInput !== undefined ||
-        occupantsOf(riders, deckSeatRiders ?? []).size > 0)
+      (testInput !== undefined || occupied.size > 0)
     ) {
       const rammed = new Set(hits.map((hit) => hit.id));
       const targets = nearby().filter((target) => !rammed.has(target.id));
@@ -361,6 +362,7 @@ export class Vehicle {
       impulse: step.impulse,
       yaw: this.drive.yaw,
       standIn: this.standIn?.pose(this.drive.yaw, step.dock?.hold, sensors),
+      occupied,
       hits,
       driverId: driver?.id,
       stepCommands:

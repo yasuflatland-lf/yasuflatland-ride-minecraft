@@ -1,13 +1,13 @@
 import type { FurnitureKind } from "../../domain/resort/furniture";
-import { id } from "../shared/identifiers";
+import { id, OPEN_RAIN_BLOCK } from "../shared/identifiers";
 
 export const BEACH_PARASOL = id("beach_parasol");
 export const BEACH_PARASOL_ITEM = id("beach_parasol_item");
 export const BEACH_PARASOL_STARTER_RECEIVED_PROPERTY = id(
   "beach_parasol_starter_received",
 );
-export const PARASOL_CEILING_BLOCK = id("parasol_ceiling");
-export const PARASOL_CEILING_PROPERTY = id("parasol_ceiling");
+/** Saved parasol ceilings use the block ID as their dynamic property key. */
+export const PARASOL_CEILING_PROPERTY = OPEN_RAIN_BLOCK;
 
 export const TEST_PARASOL_PLACE = id("test_parasol_place");
 export const TEST_PARASOL_HIT = id("test_parasol_hit");
