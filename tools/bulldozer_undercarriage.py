@@ -104,7 +104,7 @@ def build() -> AreaCubes:
     for zr in (-8.0, -3.4, 1.2, 5.8, 10.4, 15.0, 19.6, 24.2):
         track += disc("x", TRACK_IN + 1.8, 3.6, zr, 1.4, wheel_x - TRACK_IN - 1.4, "yellow_dark", STEPS_8)
         track.append(box(TRACK_IN + 2.4, 3.0, zr - 0.25, wheel_x - 0.2, 3.2, zr + 0.25, "under"))
-    for zb, label in ((-6.0, 0), (7.0, 1), (22.5, 2)):
+    for zb in (-6.0, 7.0, 22.5):
         track.append(box(wheel_x + 0.5, 7.4, zb - 0.4, wheel_x + 0.75, 8.0, zb + 0.4, "black"))
     track += disc("x", wheel_x + 0.4, 8.8, 9.0, 1.2, 0.4, "yellow_dark", STEPS_8)  # equalizer pin
     track += disc("x", wheel_x + 0.8, 8.8, 9.0, 0.5, 0.2, "bolt", STEPS_8)
