@@ -22,12 +22,17 @@ axes to test overlap with unit block columns, including touching boundaries.
 `Math.floor(origin.y + roofHeight) + 1`. The roof tent supplies its variant
 dimensions and ridge height in a thin wrapper.
 
-Move placement, clearing, and saved-cell parsing and writing to shared
-`RainCeilingLayer`. Configure the block ID, vehicle-space check, and warning label.
-Keep existing records, place only in air outside vehicle space, and clear only
-recorded blocks whose type still matches. An optional shared warning callback
-keeps failures in block operations and the caller's persistence step within one
-warning per operation. Camp retains snapshots, dynamic properties, and ownership.
+Use the shared `SingleBlockLayer` in `src/infrastructure/shared/laidBlockLayer.ts`
+for placement, clearing, and saved-cell parsing and writing. Configure it with the
+block ID, saved dynamic property key, vehicle-space check, and warning label.
+The layer tracks ownership per holder, reads existing records, and saves the flat
+cell array in the configured property. It places blocks only in air outside
+vehicle space and clears only recorded blocks whose type still matches. An optional
+shared warning callback keeps failures in the caller's pose reads and the layer's
+block operations and persistence within one warning per operation. Camp keeps the
+roof tent's block ID and saved property key, checks occupancy, and reads the tent
+pose and shell to compute its ceiling cells. The invisible rain block ID
+`OPEN_RAIN_BLOCK` is defined in shared code.
 
 ## Consequences
 
