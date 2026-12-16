@@ -62,6 +62,7 @@ export interface RiderState {
 }
 
 export interface DriveStep {
+  readonly resting?: boolean;
   /** The rider lean level this tick, positive to the left; absent means upright (ADR 0250). */
   readonly riderLean?: number;
   dock?: Dock;

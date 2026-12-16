@@ -1,5 +1,6 @@
 // Aggregate for one vehicle: wires its drive to its seating, cooldowns, and hit count.
 
+import type { Cell } from "../shared/cells";
 import { Debounce } from "../shared/debounce";
 import { HitCounters, hitRule } from "../shared/hitCounter";
 import type { PlayerId, VehicleId } from "../shared/ids";
@@ -30,6 +31,7 @@ import {
   type LitCell,
 } from "./lighting/headlights";
 import { CabMonitor } from "./monitor/monitor";
+import { occupantsOf } from "./occupants";
 import type { Pave } from "./pave";
 import type { ChaseCamera, VehicleProfile } from "./profile";
 import { type RamHit, RamSensor, type RamTarget } from "./ram";
@@ -37,6 +39,7 @@ import { type RiderPoseCommand, RiderPoseState } from "./riderPose";
 import type { SeatAssignment } from "./seatChoice";
 import type { SeatLeaver } from "./seating";
 import { DRIVER_SEAT, seatWorldPositions, toLocal } from "./seats";
+import { shelterCells } from "./shelter";
 import { SPEC } from "./spec";
 import { StandInKeeper, type StandInPose } from "./standIn";
 
@@ -85,6 +88,7 @@ export interface TickOutcome {
   dock?: Dock;
   clear: readonly ClearCell[];
   cut: readonly CutColumn[];
+  shelter: readonly Cell[];
   pave?: Pave;
   message?: string;
   depart?: Departure;
@@ -269,6 +273,9 @@ export class Vehicle {
   tick(input: VehicleTickInput): TickOutcome {
     const { riders, testInput, testHeld, deckSeatRiders, targets, ...sensors } =
       input;
+    const occupied =
+      testInput !== undefined ||
+      occupantsOf(riders, deckSeatRiders ?? []).size > 0;
     const previousDriver = this.crew.driver;
     const seated = this.crew.update(riders, forward(this.drive.yaw));
     const vacatedCommands = seated.left.flatMap(({ seat }) =>
@@ -318,6 +325,15 @@ export class Vehicle {
       },
       clear: step.clear ?? [],
       cut: step.cut ?? [],
+      shelter:
+        this.profile.rainShelter && step.resting && occupied
+          ? shelterCells(
+              sensors.location,
+              this.drive.yaw,
+              this.profile.body,
+              this.profile.rainShelter.roofHeight,
+            )
+          : [],
       pave: step.pave,
       message: step.message,
       depart: step.depart,

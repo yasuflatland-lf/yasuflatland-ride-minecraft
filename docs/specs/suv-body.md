@@ -1,6 +1,6 @@
 # SUV body and seats
 
-- Scope: The SUV's model contract, size, collision box, body proportions, and seat positions.
+- Scope: The SUV's model contract, size, collision box, body proportions, seat positions and parked rain shelter.
 - Verified at: 03527836c
 - Source: [0009](../adr/0009-vehicle-model-conventions.md)
 - Source: [0029](../adr/0029-raise-the-seats.md)
@@ -16,6 +16,7 @@
 - Source: [0225](../adr/0225-match-the-suv-rear-corner-to-the-rubicon.md)
 - Source: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md)
 - Source: [0267](../adr/0267-derive-the-suv-envelope-from-plates.md)
+- Source: [0270](../adr/0270-shelter-a-parked-occupied-suv.md)
 - Excluded: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md): rotation assemblies, covered by the model-conventions topic
 - Excluded: [0176](../adr/0176-move-the-sports-boat-front-seats-back.md): sports boat seat positions, not the SUV
 
@@ -93,7 +94,17 @@
 - Implementation: `tools/suv_plate_dims.py`, `tools/suv_plate_interior.py`, `tools/suv_plate_seats.py`, `tools/suv_plate_dash.py`, `tools/suv_plate_cluster.py`, `tools/suv_plate_center.py`, `tools/suv_plate_steering.py`, `src/domain/vehicle/kinds/suv/profile.ts`, `packs/yasu_ride_test_bp/entities/yasu_ride_test/seat_probe.se.json`
 - Verification: `tests/packs/entityContract.test.ts`, `tests/tools/suvPlateDimensions.test.ts` and `tests/tools/suvPlateInterior.test.ts` check the coordinates, head clearance and sightline. `tests/tools/suvPlateClusterView.test.ts` and `tests/tools/suvPlateCenter.test.ts` check steering rim clearance in front of the gauges and centre controls.
 
+### Rain shelter
+
+- Applies to: A stationary SUV in car form on the ground with no step jump in progress.
+- Rule: While a player is aboard or test input is defined, cover every column overlapping the rotated body at `floor(y + SUV_SPEC.roofTentRoofHeight) + 1`. Fill only air outside camp space with `yasu_ride:parasol_ceiling`, even in clear weather. Recheck every 20 ticks. Clear recorded blocks before moving, when the last occupant leaves, on form change, on loss of ground contact and on removal or unload. Preserve replacements and retry inaccessible cells.
+- Agreement: Proposed
+- Basis: [0270](../adr/0270-shelter-a-parked-occupied-suv.md) defines occupancy, rest and block ownership.
+- Implementation: `src/domain/vehicle/shelter.ts`, `src/domain/vehicle/vehicle.ts`, `src/domain/vehicle/motion/transformingDrive.ts`, `src/infrastructure/vehicle/bedrock/shelterBlocks.ts`
+- Verification: `tests/domain/vehicle/vehicle.test.ts`, `tests/domain/vehicle/motion/transformingDrive.test.ts`, `tests/infrastructure/vehicle/bedrock/shelterBlocks.test.ts`, in-game scenario `suv_rain_shelter` and [manual rows 67–70](../manual-test.md#suv).
+
 ## Open issues
 
+- The owner has not verified on the iPad that the Beach Parasol block stops rain. Check the parasol and the SUV in rain, then check snowfall, roof tent use and re-entry.
 - The owner still needs to check all four seats, head clearance, first-person views, door travel and roof tent access on the iPad. The seated player dimensions remain an estimate. Check the lower door cards as they pass the inner sills early in opening. See the [SUV manual checks](../manual-test.md#suv).
 - The level comparison view at 70 degrees vertical field of view crops the climate controls and the lower edges of both gauges. The pitched-down view shows them. At 4:3, the level driver view also cuts off the left part of the centre screen (x below -4.0 px). On the iPad, the level driver view shows the screen, both gauges and the climate controls (manual test row 66).

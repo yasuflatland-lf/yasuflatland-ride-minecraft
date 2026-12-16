@@ -18,7 +18,7 @@ import type {
 } from "../../../src/application/vehicle/ports/placement";
 import type { Clock } from "../../../src/application/vehicle/ports/shared";
 import type { DecorPlacingWorld } from "../../../src/application/vehicle/room/ports";
-import { cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import {
   asPlayerId,
   asVehicleId,
@@ -186,6 +186,9 @@ export class FakeWorld
   clearBlocks(vehicleId: string, cells: readonly ClearCell[]) {
     this.calls.push("clearBlocks");
     this.cleared.push({ vehicleId, cells });
+  }
+  keepShelter(_vehicleId: string, _cells: readonly Cell[]) {
+    this.calls.push("keepShelter");
   }
   cutColumns(vehicleId: string, columns: readonly CutColumn[]) {
     if (vehicleId === this.failCutOn) throw new Error("boom");

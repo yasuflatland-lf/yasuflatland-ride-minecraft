@@ -376,6 +376,12 @@ export class TransformingDrive implements Drive {
     );
     this.motion = step.state;
     return {
+      resting:
+        form === "car" &&
+        ctx.onGround &&
+        this.speed === 0 &&
+        this.motion.stepTicks === 0 &&
+        step.jumpVelocity === 0,
       impulse: { x: step.impulse.x, y: impulseY, z: step.impulse.z },
       forward: step.forward,
       commands: this.synced.next(this),

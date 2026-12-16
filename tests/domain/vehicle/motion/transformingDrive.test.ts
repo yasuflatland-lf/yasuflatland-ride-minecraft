@@ -1078,3 +1078,20 @@ it("takes off from the float line and stays in hover with dry feet", () => {
   expect(drive.form).toBe("hover");
   expect(y).toBeGreaterThanOrEqual(0);
 });
+
+it("rests only in grounded car form at zero speed", () => {
+  fc.assert(
+    fc.property(
+      fc.constantFrom(...FORMS),
+      fc.boolean(),
+      fc.constantFrom(IDLE, FORWARD, { ...IDLE, moveY: -1 }),
+      (form, onGround, raw) => {
+        const drive = new SuvDrive(0, { form });
+        const step = drive.step(raw, { ...context(), onGround });
+        expect(step.resting).toBe(
+          drive.form === "car" && onGround && drive.speed === 0,
+        );
+      },
+    ),
+  );
+});

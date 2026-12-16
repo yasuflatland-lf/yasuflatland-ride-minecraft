@@ -83,6 +83,23 @@ function ramAhead(over: Parameters<typeof snapshot>[1]): string[] {
 }
 
 describe("DriveVehicles", () => {
+  it("sends the parked ceiling and clears it as soon as the driver accelerates", () => {
+    const world = new FakeWorld();
+    const keep = vi.spyOn(world, "keepShelter");
+    const drive = new DriveVehicles(world, new InMemoryRepo(), logger());
+    world.snapshots = [
+      snapshot("a", { testInput: { ...FULL_THROTTLE, moveY: 0 } }),
+    ];
+    drive.execute(0);
+    expect(keep).toHaveBeenCalledWith(
+      "a",
+      expect.arrayContaining([{ x: 0, y: 3, z: 0 }]),
+    );
+    world.snapshots = [snapshot("a", { testInput: FULL_THROTTLE })];
+    drive.execute(1);
+    expect(keep).toHaveBeenLastCalledWith("a", []);
+  });
+
   it("protects sports boat riders and occupied deck seats from fire each tick", () => {
     const world = new FakeWorld();
     const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
@@ -1065,6 +1082,7 @@ describe("DriveVehicles dock ports", () => {
           ["clearBlocks", !!clear?.length],
           ["cutColumns", !!cut?.length],
           ["pave", !!pave?.cells.length],
+          ["keepShelter", true],
           ["motion:a:0", fields.dock === undefined],
           ["boardDeckRiders", boardDeckRiders === true],
           ["seatStandingPlayers", depart !== undefined],

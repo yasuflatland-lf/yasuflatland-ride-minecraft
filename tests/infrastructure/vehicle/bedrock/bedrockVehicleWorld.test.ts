@@ -1189,6 +1189,24 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
   beforeEach(() => vi.resetAllMocks());
   const OVERWORLD = asDimensionId("overworld");
 
+  it.each(["release", "unload"])(
+    "shelters the SUV inside its own space and clears on %s",
+    (mode) => {
+      const { world, car, dimension } = fixture();
+      const grid = blockGrid();
+      dimension.getBlock.mockImplementation(grid.getBlock);
+      const roof = cellOf({ x: -2, y: 67, z: 2 });
+      const id = asVehicleId(car.id);
+      world.loadedVehicles();
+      expect(world.isVehicleSpace(OVERWORLD, roof)).toBe(true);
+      world.keepShelter(id, [roof]);
+      expect(grid.typeAt(roof)).toBe("yasu_ride:parasol_ceiling");
+      if (mode === "release") world.releaseVehicle(id);
+      else world.sweepGone(new Set());
+      expect(grid.typeAt(roof)).toBe("minecraft:air");
+    },
+  );
+
   // The car stands at (-1.25, 64.25, 2.75), in cell (-2, 64, 2). The SUV's footprint
   // reaches 3.81 blocks at any heading, and its clearance three blocks up.
   it.each<[Vec3, boolean]>([
