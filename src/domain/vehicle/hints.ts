@@ -28,8 +28,7 @@ export type HintName = (typeof HINTS)[keyof typeof HINTS];
 
 /** One %s of a hint's text: a number, or the translated name of a vehicle kind. */
 export type HintArg =
-  | { readonly number: number }
-  | { readonly vehicle: VehicleKind };
+  { readonly number: number } | { readonly vehicle: VehicleKind };
 
 /** Shown as the lang key yasu_ride.hint.<name>, with `with` filling its %s in order. */
 export interface Hint {

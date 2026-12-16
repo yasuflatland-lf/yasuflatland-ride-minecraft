@@ -71,7 +71,7 @@ function ramAhead(over: Parameters<typeof snapshot>[1]): string[] {
   const world = new FakeWorld();
   const repo = new InMemoryRepo();
   const uc = new DriveVehicles(world, repo, logger());
-  world.targets = [{ id: "cow", offset: { x: 0, y: 0, z: 1 } }];
+  world.nearby = [{ id: "cow", offset: { x: 0, y: 0, z: 1 } }];
   for (let tick = 0; tick < 200; tick++) {
     const speed = repo.get(asVehicleId("a"))?.speed ?? 0;
     world.snapshots = [
@@ -83,6 +83,23 @@ function ramAhead(over: Parameters<typeof snapshot>[1]): string[] {
 }
 
 describe("DriveVehicles", () => {
+  it("sends the parked ceiling and clears it as soon as the driver accelerates", () => {
+    const world = new FakeWorld();
+    const keep = vi.spyOn(world, "keepShelter");
+    const drive = new DriveVehicles(world, new InMemoryRepo(), logger());
+    world.snapshots = [
+      snapshot("a", { testInput: { ...FULL_THROTTLE, moveY: 0 } }),
+    ];
+    drive.execute(0);
+    expect(keep).toHaveBeenCalledWith(
+      "a",
+      expect.arrayContaining([{ x: 0, y: 3, z: 0 }]),
+    );
+    world.snapshots = [snapshot("a", { testInput: FULL_THROTTLE })];
+    drive.execute(1);
+    expect(keep).toHaveBeenLastCalledWith("a", []);
+  });
+
   it("protects sports boat riders and occupied deck seats from fire each tick", () => {
     const world = new FakeWorld();
     const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
@@ -109,23 +126,53 @@ describe("DriveVehicles", () => {
         ],
         deckSeatRiders: [undefined, undefined, asPlayerId("deck")],
       }),
+      snapshot("other-boat", {
+        kind: "sportsboat",
+        deckSeatRiders: [asPlayerId("passenger")],
+      }),
     ];
     uc.execute(0);
     uc.execute(1);
-    expect(world.calls.filter((call) => call.startsWith("fire:"))).toEqual([
-      "fire:driver",
-      "fire:passenger",
-      "fire:deck",
-      "fire:driver",
-      "fire:passenger",
-      "fire:deck",
+    const fireCalls = () =>
+      world.calls.filter((call) => call.startsWith("protect:fire:"));
+    expect(fireCalls()).toEqual([
+      "protect:fire:driver",
+      "protect:fire:passenger",
+      "protect:fire:deck",
+      "protect:fire:driver",
+      "protect:fire:passenger",
+      "protect:fire:deck",
     ]);
     world.snapshots = [snapshot("boat", { kind: "sportsboat" })];
     uc.execute(2);
-    expect(world.calls.filter((call) => call.startsWith("fire:"))).toHaveLength(
-      6,
-    );
+    expect(fireCalls()).toHaveLength(6);
   });
+  it("protects a parked camper's passenger and repels hostiles until the seat empties", () => {
+    const world = new FakeWorld();
+    const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
+    const protect = vi.spyOn(world, "protect");
+    const parked = snapshot("camper", {
+      kind: "camper",
+      restored: () => ({ docked: true }),
+      deckSeatRiders: [undefined, asPlayerId("passenger")],
+    });
+    world.nearby = [
+      { id: "husk", hostile: true, offset: { x: 1, y: 0, z: 0 } },
+    ];
+    world.snapshots = [parked];
+    uc.execute(0);
+    uc.execute(1);
+    world.snapshots = [{ ...parked, deckSeatRiders: [] }];
+    uc.execute(SPEC.repelInterval);
+    expect(world.calls.filter((call) => call.startsWith("damage:"))).toEqual([
+      "damage:husk:-",
+    ]);
+    expect(protect.mock.calls).toEqual([
+      ["passenger", "damage"],
+      ["passenger", "damage"],
+    ]);
+  });
+
   it("holds a vehicle and lays its requested floor instead of applying motion", () => {
     fc.assert(
       fc.property(
@@ -1061,6 +1108,7 @@ describe("DriveVehicles dock ports", () => {
           ["clearBlocks", !!clear?.length],
           ["cutColumns", !!cut?.length],
           ["pave", !!pave?.cells.length],
+          ["keepShelter", true],
           ["motion:a:0", fields.dock === undefined],
           ["boardDeckRiders", boardDeckRiders === true],
           ["seatStandingPlayers", depart !== undefined],
@@ -1368,7 +1416,7 @@ it("stands each leaving rider at their exit after the final commands", () => {
     solidAt: () => false,
     ownsLaidBlock: () => false,
     blockTypes: () => [],
-    targets: () => [],
+    nearby: () => [],
   });
   const exits: readonly SeatExit[] = [
     { playerId: asPlayerId("a"), at: { x: 1, y: 64, z: 2 } },

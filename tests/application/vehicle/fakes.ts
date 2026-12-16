@@ -18,7 +18,7 @@ import type {
 } from "../../../src/application/vehicle/ports/placement";
 import type { Clock } from "../../../src/application/vehicle/ports/shared";
 import type { DecorPlacingWorld } from "../../../src/application/vehicle/room/ports";
-import { cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import {
   asPlayerId,
   asVehicleId,
@@ -27,6 +27,10 @@ import {
 } from "../../../src/domain/shared/ids";
 import type { Paint } from "../../../src/domain/shared/paint";
 import type { Vec3 } from "../../../src/domain/shared/vec";
+import type {
+  ContactHit,
+  NearbyEntity,
+} from "../../../src/domain/vehicle/contact";
 import type { CutColumn } from "../../../src/domain/vehicle/cut";
 import type {
   ClearCell,
@@ -53,7 +57,7 @@ import type { LitCell } from "../../../src/domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../src/domain/vehicle/pave";
 import type { PlacementGift } from "../../../src/domain/vehicle/placement/gift";
 import type { ChaseCamera } from "../../../src/domain/vehicle/profile";
-import type { RamHit, RamTarget } from "../../../src/domain/vehicle/ram";
+import type { RiderProtection } from "../../../src/domain/vehicle/riderProtection";
 import type { StandInPose } from "../../../src/domain/vehicle/standIn";
 import type { Vehicle } from "../../../src/domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../src/domain/vehicle/vehicleRepository";
@@ -114,7 +118,7 @@ export class FakeWorld
   }
   snapshots: VehicleSnapshot[] = [];
   loaded: FleetEntry[] = [];
-  targets: RamTarget[] = [];
+  nearby: NearbyEntity[] = [];
   readonly paints = new Map<string, Paint>();
   readonly kinds = new Map<string, VehicleKind>();
   readonly owners = new Map<string, string>();
@@ -150,7 +154,7 @@ export class FakeWorld
   failRunOn: { id: string; name: string } | undefined;
   failCameraOn: string | undefined;
   failBreathingOn: string | undefined;
-  failFireProtectionOn: string | undefined;
+  failProtectionOn: string | undefined;
   failRemoveOn: string | undefined;
   failReleaseOn: string | undefined;
   /**
@@ -185,6 +189,9 @@ export class FakeWorld
   clearBlocks(vehicleId: string, cells: readonly ClearCell[]) {
     this.calls.push("clearBlocks");
     this.cleared.push({ vehicleId, cells });
+  }
+  keepShelter(_vehicleId: string, _cells: readonly Cell[]) {
+    this.calls.push("keepShelter");
   }
   cutColumns(vehicleId: string, columns: readonly CutColumn[]) {
     if (vehicleId === this.failCutOn) throw new Error("boom");
@@ -244,8 +251,8 @@ export class FakeWorld
         })
       : false;
   }
-  targetsNear() {
-    return this.targets;
+  nearbyEntities() {
+    return this.nearby;
   }
   holdAt(id: string, pose: HoldPose | undefined) {
     this.held.set(id, pose);
@@ -318,11 +325,11 @@ export class FakeWorld
     if (id === this.failBreathingOn) throw new Error("breathing");
     this.calls.push(`breathing:${id}:${ticks}`);
   }
-  protectFromFire(id: string) {
-    if (id === this.failFireProtectionOn) throw new Error("fire");
-    this.calls.push(`fire:${id}`);
+  protect(id: PlayerId, protection: RiderProtection) {
+    if (id === this.failProtectionOn) throw new Error(protection);
+    this.calls.push(`protect:${protection}:${id}`);
   }
-  damage(hit: RamHit, attackerId: string | undefined) {
+  damage(hit: ContactHit, attackerId: string | undefined) {
     this.calls.push(`damage:${hit.id}:${attackerId ?? "-"}`);
   }
   shineHeadlights(id: string, cells: readonly LitCell[]) {
@@ -485,7 +492,7 @@ export function stillTick(vehicle: Vehicle, time: number, deckDriver?: string) {
     onGround: true,
     solidAt: () => false,
     waterAt: () => false,
-    targets: () => [],
+    nearby: () => [],
     blockTypes: (cells) => cells.map(() => "minecraft:air"),
   });
 }

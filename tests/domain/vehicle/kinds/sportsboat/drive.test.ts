@@ -10,6 +10,7 @@ import {
   type Vec2,
   type Vec3,
 } from "../../../../../src/domain/shared/vec";
+import type { NearbyEntity } from "../../../../../src/domain/vehicle/contact";
 import type { DeckSeatSpot } from "../../../../../src/domain/vehicle/dock/dock";
 import type { HoldPose } from "../../../../../src/domain/vehicle/dock/floor";
 import type {
@@ -56,7 +57,6 @@ import {
   undockCommands,
 } from "../../../../../src/domain/vehicle/motion/dockEntity";
 import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
-import type { RamTarget } from "../../../../../src/domain/vehicle/ram";
 import {
   DRIVER_SEAT,
   deckSeatRise,
@@ -127,10 +127,10 @@ class BoatSim {
   step(
     raw: RawInput | undefined,
     water: Water,
-    targets: () => readonly RamTarget[] = () => [],
+    nearby: () => readonly NearbyEntity[] = () => [],
   ): TickOutcome {
     const out = this.vehicle.tick(
-      context(this.tick++, raw, this.body.vel, water, targets),
+      context(this.tick++, raw, this.body.vel, water, nearby),
     );
     this.body = engineStep(
       this.body,
@@ -147,7 +147,7 @@ function context(
   raw: RawInput | undefined,
   velocity: Vec2,
   water: Water,
-  targets: () => readonly RamTarget[] = () => [],
+  nearby: () => readonly NearbyEntity[] = () => [],
 ): VehicleTickInput {
   return {
     tick,
@@ -159,7 +159,7 @@ function context(
     ...waterSensors(water.waterDepth, water.waterBelow),
     blockTypes: () => [],
     solidAt: () => false,
-    targets,
+    nearby,
   };
 }
 
@@ -1309,7 +1309,7 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
       for (let i = 0; i < ticks; i++) sim.step(FULL_THROTTLE, water);
       const f = forward(vehicle.yaw);
       const left = leftOf(f);
-      const ahead = (id: string, blocks: number, lateral = 0): RamTarget => {
+      const ahead = (id: string, blocks: number, lateral = 0): NearbyEntity => {
         const offset: Vec3 = {
           x: f.x * blocks + left.x * lateral,
           y: 0,

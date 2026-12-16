@@ -7,6 +7,7 @@ import type {
 import type { Ticks } from "../../../domain/shared/ticks";
 // Ports the per-tick drive requires from the game; implemented in the infrastructure layer (ADR 0012).
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { ContactHit, NearbyEntity } from "../../../domain/vehicle/contact";
 import type { InputControls } from "../../../domain/vehicle/controls";
 import type { CutColumn } from "../../../domain/vehicle/cut";
 import type {
@@ -27,7 +28,7 @@ import type { NavDestination } from "../../../domain/vehicle/navigation/destinat
 import type { RadarReport } from "../../../domain/vehicle/navigation/radar";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
-import type { RamHit, RamTarget } from "../../../domain/vehicle/ram";
+import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
 import type { RiderHeld, RiderView } from "../../../domain/vehicle/vehicle";
@@ -79,7 +80,7 @@ export interface SurroundingsWorld {
 
   ownsLaidBlock(vehicleId: VehicleId, cell: Cell, typeId: string): boolean;
 
-  targetsNear(vehicleId: VehicleId): RamTarget[];
+  nearbyEntities(vehicleId: VehicleId): NearbyEntity[];
 }
 
 export interface ImpulseWorld {
@@ -90,7 +91,7 @@ export interface ImpulseWorld {
 
   run(vehicleId: VehicleId, commands: readonly EngineCommand[]): void;
 
-  damage(hit: RamHit, attackerId: PlayerId | undefined): void;
+  damage(hit: ContactHit, attackerId: PlayerId | undefined): void;
 }
 
 export interface VehicleBlockWorld {
@@ -99,6 +100,9 @@ export interface VehicleBlockWorld {
 
   /** Clears each column in the vehicle's dimension, keeping `KEPT_BLOCKS` and laid blocks; skips columns in unloaded chunks (ADR 0137). */
   cutColumns(vehicleId: VehicleId, columns: readonly CutColumn[]): void;
+
+  /** Called every tick. Clears the shelter for an empty set, lays changed sets immediately and rechecks unchanged sets every 20 ticks (ADR 0270). */
+  keepShelter(vehicleId: VehicleId, cells: readonly Cell[]): void;
 
   /** Lays road blocks; a cell that fails is skipped, and the drive retries on a later tick (ADR 0181). */
   pave(vehicleId: VehicleId, pave: Pave): void;
@@ -163,7 +167,7 @@ export interface RiderEffectWorld {
   /** Refreshes water breathing; does nothing for a missing player (ADR 0040). */
   giveWaterBreathing(playerId: PlayerId, duration: Ticks): void;
 
-  protectFromFire(playerId: PlayerId): void;
+  protect(playerId: PlayerId, protection: RiderProtection): void;
 }
 
 export interface RiderPose {

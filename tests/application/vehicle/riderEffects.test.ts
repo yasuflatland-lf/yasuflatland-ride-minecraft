@@ -113,9 +113,14 @@ describe("RiderEffects water breathing", () => {
 describe("RiderEffects fire protection", () => {
   it("protects every rider and isolates a failing one", () => {
     const { world, log, riders } = setup();
-    world.failFireProtectionOn = "bad";
-    riders.protectFromFire(new Set([asPlayerId("bad"), asPlayerId("good")]));
-    expect(world.calls).toEqual(["fire:good"]);
+    world.failProtectionOn = "bad";
+    riders.protect(
+      new Map([
+        [asPlayerId("bad"), new Set(["fire"])],
+        [asPlayerId("good"), new Set(["fire"])],
+      ]),
+    );
+    expect(world.calls).toEqual(["protect:fire:good"]);
     expect(log.lines).toEqual(["fire protection bad: Error: fire"]);
   });
 });
