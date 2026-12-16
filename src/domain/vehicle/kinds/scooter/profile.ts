@@ -49,7 +49,7 @@ const passengerSeatPose = Object.freeze({
 
 export const SCOOTER_PROFILE: VehicleProfile = Object.freeze({
   kind: "scooter",
-  ridersFireProof: false,
+  riderProtections: Object.freeze([]),
   riderPose: Object.freeze({
     seats: Object.freeze([driverSeatPose, passengerSeatPose]),
     refreshTicks: SCOOTER_SPEC.riderPoseRefreshTicks,
