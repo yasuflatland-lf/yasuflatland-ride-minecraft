@@ -135,7 +135,7 @@ export class DriveVehicles {
         blockTypes: (cells) => this.world.blockTypes(snap.id, cells),
         ownsLaidBlock: (cell, typeId) =>
           this.world.ownsLaidBlock(snap.id, cell, typeId),
-        targets: () => this.world.targetsNear(snap.id),
+        nearby: () => this.world.nearbyEntities(snap.id),
       });
       // Latches advance while building commands; a failed tick or send must retry every value (ADR 0127).
       this.world.run(snap.id, out.stepCommands);

@@ -41,7 +41,7 @@ it("recognizes the driver and the enabled wheel deck seat while held", () => {
           onGround: true,
           solidAt: () => false,
           waterAt: () => false,
-          targets: () => [],
+          nearby: () => [],
           blockTypes: (cells) => cells.map(() => "minecraft:air"),
         });
         for (const player of [

@@ -7,6 +7,7 @@ import {
   length,
   type Vec3,
 } from "../../../src/domain/shared/vec";
+import type { NearbyEntity } from "../../../src/domain/vehicle/contact";
 import type { RawInput } from "../../../src/domain/vehicle/driveInput";
 import {
   createVehicle,
@@ -32,7 +33,6 @@ import {
   initialMotion,
   stepMediumMotion,
 } from "../../../src/domain/vehicle/motion/motion";
-import type { RamTarget } from "../../../src/domain/vehicle/ram";
 import { type TickOutcome, Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { propertyValue } from "../../support/engineCommands";
 import {
@@ -82,7 +82,7 @@ class DiveSim {
   body: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
   readonly changes: Form[] = [];
   obstacle: (offset: Vec3) => boolean = () => false;
-  targets: () => readonly RamTarget[] = () => [];
+  nearby: () => readonly NearbyEntity[] = () => [];
 
   constructor(
     readonly surface: number,
@@ -108,7 +108,7 @@ class DiveSim {
       ...waterSensors(this.waterDepth),
       blockTypes: () => [],
       solidAt: (offset) => this.y + offset.y < 0 || this.obstacle(offset),
-      targets: this.targets,
+      nearby: this.nearby,
     });
     const form = propertyValue(out.stepCommands, "form") as Form | undefined;
     if (form) {
@@ -484,7 +484,7 @@ describe("Vehicle as a submarine", () => {
   it("keeps ram damage enabled and lowers speed when a wall stops it", () => {
     const sim = new DiveSim(100);
     sim.run(FORWARD, 60);
-    sim.targets = () => [{ id: "mob", offset: { x: 0, y: 0, z: 1.5 } }];
+    sim.nearby = () => [{ id: "mob", offset: { x: 0, y: 0, z: 1.5 } }];
     expect(sim.step(FORWARD).hits).toHaveLength(1);
     sim.body.vel = { x: 0, z: 0 };
     const stopped = sim.step(FORWARD);

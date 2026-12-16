@@ -1,12 +1,12 @@
-// Reads the blocks and targets surrounding a vehicle (ADR 0012).
+// Reads the blocks and entities surrounding a vehicle (ADR 0012).
 
 import type { SurroundingsWorld } from "../../../application/vehicle/ports/drive";
 import type { Cell } from "../../../domain/shared/cells";
 import { asDimensionId, type VehicleId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { add3, sub3 } from "../../../domain/shared/vec";
-import { RAM_QUERY_RADIUS } from "../../../domain/vehicle/kinds/index";
-import type { RamTarget } from "../../../domain/vehicle/ram";
+import type { NearbyEntity } from "../../../domain/vehicle/contact";
+import { CONTACT_QUERY_RADIUS } from "../../../domain/vehicle/kinds/index";
 import { AIR_BLOCK } from "../../shared/identifiers";
 import { isLightBlock } from "../../shared/lightBlocks";
 import { mountOf } from "../../shared/mount";
@@ -90,13 +90,13 @@ export class BedrockSurroundings implements SurroundingsWorld {
     });
   }
 
-  targetsNear(vehicleId: VehicleId): RamTarget[] {
+  nearbyEntities(vehicleId: VehicleId): NearbyEntity[] {
     const vehicle = this.index.entity(vehicleId);
     if (!vehicle) return [];
     return vehicle.dimension
       .getEntities({
         location: vehicle.location,
-        maxDistance: RAM_QUERY_RADIUS,
+        maxDistance: CONTACT_QUERY_RADIUS,
         excludeFamilies: ["inanimate"],
         excludeTypes: ["minecraft:item", "minecraft:xp_orb"],
       })

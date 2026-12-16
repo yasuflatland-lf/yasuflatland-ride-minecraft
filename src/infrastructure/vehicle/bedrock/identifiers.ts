@@ -1,4 +1,5 @@
 import { asPlayerId, asVehicleId } from "../../../domain/shared/ids";
+import type { RamMount } from "../../../domain/vehicle/contact";
 import { HEADLIGHTS_PROPERTY_NAME } from "../../../domain/vehicle/entityContract";
 import type { FleetEntry } from "../../../domain/vehicle/fleet/fleet";
 import { VEHICLE_KINDS, type VehicleKind } from "../../../domain/vehicle/kind";
@@ -15,7 +16,6 @@ import {
 } from "../../../domain/vehicle/placement/gift";
 import type { StarterKind } from "../../../domain/vehicle/placement/starter";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
-import type { RamMount } from "../../../domain/vehicle/ram";
 import type { StandInAxis } from "../../../domain/vehicle/standIn";
 import { id, NAMESPACE } from "../../shared/identifiers";
 

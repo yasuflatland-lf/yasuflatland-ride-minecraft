@@ -118,7 +118,7 @@ export function equipmentSwitchOf(item: string): EquipmentSwitch | undefined {
 export const fleetLimitOf: FleetLimitOf = (kind) =>
   KINDS[kind].profile.fleetLimit;
 
-export const RAM_QUERY_RADIUS = ramQueryRadius(
+export const CONTACT_QUERY_RADIUS = ramQueryRadius(
   Object.values(KINDS).map(({ profile }) => profile),
 );
 

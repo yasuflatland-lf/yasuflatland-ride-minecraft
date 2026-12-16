@@ -7,6 +7,7 @@ import { isDyeable } from "../shared/paint";
 import { forward, type Vec2, type Vec3 } from "../shared/vec";
 import { BOOST_CONTROL } from "./boost";
 import type { CapabilityKey } from "./capability";
+import type { ContactHit, NearbyEntity } from "./contact";
 import type { InputControls } from "./controls";
 import { Crew } from "./crew";
 import type { CutColumn } from "./cut";
@@ -32,7 +33,7 @@ import {
 import { CabMonitor } from "./monitor/monitor";
 import type { Pave } from "./pave";
 import type { ChaseCamera, VehicleProfile } from "./profile";
-import { type RamHit, RamSensor, type RamTarget } from "./ram";
+import { RamSensor } from "./ram";
 import { type RiderPoseCommand, RiderPoseState } from "./riderPose";
 import type { SeatAssignment } from "./seatChoice";
 import type { SeatLeaver } from "./seating";
@@ -67,8 +68,8 @@ export interface VehicleTickInput extends Omit<TickContext, "heldBlock"> {
   testHeld?: RiderHeld;
   /** The player on each deck seat, in deck seat order (ADR 0063, 0120). */
   deckSeatRiders?: readonly (PlayerId | undefined)[];
-  /** Nearby targets. Called only when the speed exceeds the ram threshold (ADR 0083). */
-  targets(): readonly RamTarget[];
+  /** Queried lazily at most once per tick (ADR 0083). */
+  nearby(): readonly NearbyEntity[];
 }
 
 /** A player who left a seat with an exit this tick, and the world point to put them (ADR 0141). */
@@ -95,7 +96,7 @@ export interface TickOutcome {
   yaw: number;
   /** Where the kind's stand-in stands; undefined for a kind without one (ADR 0116). */
   standIn?: StandInPose;
-  hits: RamHit[];
+  hits: ContactHit[];
   driverId?: PlayerId;
   stepCommands: readonly EngineCommand[];
   /** Own riders' pose changes and refreshes, applied after stepCommands within the resync boundary (ADR 0250). */
@@ -267,8 +268,16 @@ export class Vehicle {
   }
 
   tick(input: VehicleTickInput): TickOutcome {
-    const { riders, testInput, testHeld, deckSeatRiders, targets, ...sensors } =
-      input;
+    const {
+      riders,
+      testInput,
+      testHeld,
+      deckSeatRiders,
+      nearby: queryNearby,
+      ...sensors
+    } = input;
+    let entities: readonly NearbyEntity[] | undefined;
+    const nearby = () => (entities ??= queryNearby());
     const previousDriver = this.crew.driver;
     const seated = this.crew.update(riders, forward(this.drive.yaw));
     const vacatedCommands = seated.left.flatMap(({ seat }) =>
@@ -329,7 +338,7 @@ export class Vehicle {
       hits: this.ram.hits(
         sensors.tick,
         this.drive.speed,
-        targets,
+        nearby,
         step.forward,
         step.ramHalfWidth,
       ),
