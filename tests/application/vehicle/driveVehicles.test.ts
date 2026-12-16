@@ -130,7 +130,7 @@ describe("DriveVehicles", () => {
     uc.execute(2);
     expect(fireCalls()).toHaveLength(6);
   });
-  it("protects a parked camper's deck-seat passenger until they leave the seat", () => {
+  it("protects a parked camper's passenger and repels hostiles until the seat empties", () => {
     const world = new FakeWorld();
     const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
     const protect = vi.spyOn(world, "protect");
@@ -139,11 +139,17 @@ describe("DriveVehicles", () => {
       restored: () => ({ docked: true }),
       deckSeatRiders: [undefined, asPlayerId("passenger")],
     });
+    world.nearby = [
+      { id: "husk", hostile: true, offset: { x: 1, y: 0, z: 0 } },
+    ];
     world.snapshots = [parked];
     uc.execute(0);
     uc.execute(1);
     world.snapshots = [{ ...parked, deckSeatRiders: [] }];
-    uc.execute(2);
+    uc.execute(SPEC.repelInterval);
+    expect(world.calls.filter((call) => call.startsWith("damage:"))).toEqual([
+      "damage:husk:-",
+    ]);
     expect(protect.mock.calls).toEqual([
       ["passenger", "damage"],
       ["passenger", "damage"],

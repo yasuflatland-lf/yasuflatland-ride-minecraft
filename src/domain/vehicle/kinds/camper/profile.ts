@@ -40,6 +40,7 @@ export const CAMPER_PROFILE: VehicleProfile = Object.freeze({
     }),
   }),
   footprint: CAMPER_SPEC.footprint,
+  repelsHostiles: true,
   ramMinReverseSpeed: CAMPER_SPEC.ramMinReverseSpeed,
   /**
    * x = left, z = forward. 0 = driver (front right, right-hand drive like the SUV),

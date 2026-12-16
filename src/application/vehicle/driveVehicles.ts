@@ -1,7 +1,6 @@
 import type { PlayerId, VehicleId } from "../../domain/shared/ids";
 // Use case: every tick, move all loaded vehicles.
 import { profileOf, rebuildVehicle } from "../../domain/vehicle/kinds/index";
-import { occupantsOf } from "../../domain/vehicle/occupants";
 import type { ChaseCamera } from "../../domain/vehicle/profile";
 import type { RiderProtection } from "../../domain/vehicle/riderProtection";
 import type { TickOutcome } from "../../domain/vehicle/vehicle";
@@ -71,7 +70,7 @@ export class DriveVehicles {
    * 8. `riders` is collected. After every vehicle has ticked, the chase
    *    cameras are synced (ADR 0028, 0071), and water breathing is refreshed
    *    every `SPEC.waterBreathingInterval` ticks (ADR 0040). Rider protections
-   *    refresh every tick (ADR 0150).
+   *    refresh every tick (ADR 0150, 0268).
    * 9. `impulse` and `yaw`, only when there is no `dock`: a docked vehicle is
    *    held instead of moved (ADR 0063).
    * 10. `seatLayout`: for a kind whose players choose their seat, the
@@ -162,7 +161,7 @@ export class DriveVehicles {
       for (const rider of snap.riders) underwater.add(rider.id);
     const riderProtections = profileOf(snap.kind).riderProtections;
     if (riderProtections.length > 0) {
-      for (const id of occupantsOf(snap.riders, snap.deckSeatRiders)) {
+      for (const id of out.occupied) {
         const wanted = protections.get(id) ?? new Set<RiderProtection>();
         for (const protection of riderProtections) wanted.add(protection);
         protections.set(id, wanted);
