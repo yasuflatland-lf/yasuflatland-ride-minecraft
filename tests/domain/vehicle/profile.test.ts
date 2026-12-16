@@ -68,6 +68,7 @@ describe("vehicle profiles (ADR 0050)", () => {
         expect(profileOf(kind).riderProtections).toEqual(
           kind === "sportsboat" ? ["fire"] : [],
         );
+        expect(Object.isFrozen(profileOf(kind).riderProtections)).toBe(true);
       }),
     );
   });
