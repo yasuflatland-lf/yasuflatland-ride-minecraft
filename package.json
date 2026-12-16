@@ -36,13 +36,13 @@
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@swc/core": "1.16.22",
     "@types/node": "26.6.12",
-    "@vitest/coverage-v8": "5.1.0",
+    "@vitest/coverage-v8": "5.1.2",
     "dependency-cruiser": "18.9.1",
     "esbuild": "0.28.2",
     "fast-check": "4.11.0",
     "knip": "6.55.0",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "packageManager": "pnpm@12.29.0"
 }
