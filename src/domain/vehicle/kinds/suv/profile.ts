@@ -19,7 +19,7 @@ const body = Object.freeze({
 // all of them at once and leave RAM_QUERY_RADIUS, computed at load, stale.
 export const SUV_PROFILE: VehicleProfile = Object.freeze({
   kind: "suv",
-  riderProtections: [],
+  riderProtections: Object.freeze([]),
   fleetLimit: 10, // Per player (ADR 0066).
   body,
   roofTent: Object.freeze({
