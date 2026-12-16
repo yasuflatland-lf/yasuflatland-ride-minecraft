@@ -19,7 +19,7 @@ DECK = layout.DECK
 HOOD_FRONT = layout.HOOD_FRONT
 SIDE_FRONT = layout.SIDE_FRONT
 
-ALLOCATION: int = 116
+ALLOCATION: int = 126
 
 # Push arms: long beams from trunnions on the main frame beside the cab front, running forward
 # between the hood and the tracks and sloping down to the C-frame, a ring in front of the hood
@@ -91,7 +91,22 @@ def build() -> AreaCubes:
     rear = (GUSSET_REAR[0], SUPPORT_BASE_Y)
     support = [front, rear, GUSSET_TOP]
     span = panels.Span(ARM_IN - GUSSET_THICKNESS, ARM_OUT + GUSSET_THICKNESS)
-    arms += kit.painted(panels.outline_plates(support, GUSSET_THICKNESS, span, "zy", "z"), "yellow")
+    support_plates = panels.outline_plates(support, GUSSET_THICKNESS, span, "zy", "z")
+    arms += kit.painted(support_plates, "yellow")
+
+    # The trimmed slopes leave wedges below their end faces. Step inward along
+    # each slope and recess the sides to avoid overlapping its paint (ADR 0151).
+    base = next(plate for plate in support_plates if plate.rotation is None)
+    for corner, join in ((front, base.origin[2]), (rear, base.origin[2] + base.size[2])):
+        run = GUSSET_TOP[0] - corner[0]
+        rise = GUSSET_TOP[1] - corner[1]
+        trim_height = GUSSET_THICKNESS * abs(run) / math.hypot(run, rise)
+        step = 0.06
+        for i in range(math.ceil(trim_height / step)):
+            height = (i + 1) * step
+            edge = round(corner[0] + run * height / rise, 3)
+            arms.append(box(span.low + 0.02, SUPPORT_BASE_Y + i * step, min(edge, join),
+                            span.high - 0.02, SUPPORT_BASE_Y + height, max(edge, join), "yellow"))
 
     foot = [(z, arm_top_y(z) + 0.02) for z, _ in (front, rear)]
     foot += [rear, front]

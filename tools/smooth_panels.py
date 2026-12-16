@@ -171,6 +171,8 @@ def _strips(edges, thickness, width):
     result = []
     previous_sine = 0
     inset = 0.95 * thickness
+    # Carry the exported boundary across subdivisions and polygon vertices.
+    boundary = round(cuts[0], 3)
     for left, right in zip(cuts, cuts[1:]):
         bounds = [(a, b) for a, b in edges
                   if min(a[width], b[width]) <= left and max(a[width], b[width]) >= right]
@@ -181,11 +183,12 @@ def _strips(edges, thickness, width):
         count = max(1, math.ceil((right - left) * sine / inset))
         step = (right - left) / count
         for i in range(count):
-            x, y = left + i * step, left + (i + 1) * step
-            low = max(height(lower, x), height(lower, y))
-            high = min(height(upper, x), height(upper, y))
-            # Round shared boundaries before subtraction so adjacent strips meet.
-            x, y = round(x, 3), round(y, 3)
+            start = left + i * step
+            end = right if i + 1 == count else left + (i + 1) * step
+            low = max(height(lower, start), height(lower, end))
+            high = min(height(upper, start), height(upper, end))
+            x, y = boundary, round(end, 3)
+            boundary = y
             if y <= x or round(high - low, 3) <= 0:
                 continue
             merged_sine = max(previous_sine, sine)

@@ -178,6 +178,22 @@ const fill = (points: Point[], depth: number, horizontal: boolean) =>
     [points, depth, horizontal],
   );
 
+it("joins fractional strip boundaries at export precision in both directions", async () => {
+  // Recomputing the peak from three equal steps gives 1.0034999999999998.
+  const outline: Point[] = [
+    [-3, 0],
+    [5, 0],
+    [5, 4],
+    [1.0035, 5],
+    [-3, 4],
+  ];
+  for (const horizontal of [true, false]) {
+    const [plates] = await fill(outline, 0.4, horizontal);
+    expect(plates.filter((p) => !p.rotation).length).toBeGreaterThan(1);
+    checkStrips(outline, plates, 0.4, horizontal);
+  }
+});
+
 for (const [name, shape] of [
   ["convex", convex],
   ["piecewise", curves],
