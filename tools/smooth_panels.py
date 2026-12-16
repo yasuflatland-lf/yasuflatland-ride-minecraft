@@ -39,9 +39,10 @@ def _dot(a, b):
 
 def _distance(p, a, b):
     ab, ap = _delta(a, b), _delta(a, p)
-    if _dot(ap, ab) <= 0:
+    along = _dot(ap, ab)
+    if along <= 0:
         return math.hypot(*ap)
-    if _dot(ap, ab) >= _dot(ab, ab):
+    if along >= _dot(ab, ab):
         return math.dist(p, b)
     return abs(_cross(ap, ab)) / math.hypot(*ab)
 
@@ -148,6 +149,11 @@ def _trim(a, b, c):
 
 def _strips(edges, thickness, width):
     along = 1 - width
+
+    def height(edge, x):
+        a, b = edge
+        return a[along] + (x - a[width]) * (b[along] - a[along]) / (b[width] - a[width])
+
     cuts = sorted({a[width] for a, b in edges})
     result = []
     for left, right in zip(cuts, cuts[1:]):
@@ -155,11 +161,6 @@ def _strips(edges, thickness, width):
                   if min(a[width], b[width]) <= left and max(a[width], b[width]) >= right]
         if len(bounds) != 2:
             raise ValueError("strip line crosses multiple intervals")
-
-        def height(edge, x):
-            a, b = edge
-            return a[along] + (x - a[width]) * (b[along] - a[along]) / (b[width] - a[width])
-
         lower, upper = sorted(bounds, key=lambda edge: height(edge, (left + right) / 2))
         sine = max(abs(b[along] - a[along]) / math.dist(a, b) for a, b in bounds)
         count = max(1, math.ceil((right - left) * sine / (0.95 * thickness)))
