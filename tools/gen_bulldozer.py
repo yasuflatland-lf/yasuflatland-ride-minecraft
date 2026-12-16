@@ -127,6 +127,11 @@ bones = mirror_x([
     {"name": "glass", "parent": "body", "pivot": [0, 0, 0], "cubes": merged["glass"]},
     {"name": "door_glass", "parent": "door_l", "pivot": DOOR_HINGE, "cubes": merged["door_glass"]},
 ])
+emitted = {bone["name"] for bone in bones}
+for name in merged:
+    if name not in emitted:
+        raise ValueError(f"Unknown bulldozer bone: {name}")
+
 geo = {
     "format_version": "1.12.0",
     "minecraft:geometry": [{

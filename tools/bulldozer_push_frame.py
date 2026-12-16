@@ -19,7 +19,7 @@ DECK = layout.DECK
 HOOD_FRONT = layout.HOOD_FRONT
 SIDE_FRONT = layout.SIDE_FRONT
 
-ALLOCATION: int = 116
+ALLOCATION: int = 126
 
 # Push arms: long beams from trunnions on the main frame beside the cab front, running forward
 # between the hood and the tracks and sloping down to the C-frame, a ring in front of the hood
@@ -91,13 +91,33 @@ def build() -> AreaCubes:
     rear = (GUSSET_REAR[0], SUPPORT_BASE_Y)
     support = [front, rear, GUSSET_TOP]
     span = panels.Span(ARM_IN - GUSSET_THICKNESS, ARM_OUT + GUSSET_THICKNESS)
-    arms += kit.painted(panels.outline_plates(support, GUSSET_THICKNESS, span, "zy", "z"), "yellow")
+    support_plates = panels.outline_plates(support, GUSSET_THICKNESS, span, "zy", "z")
+    arms += kit.painted(support_plates, "yellow")
 
-    # Split the flat edge above the trimmed front corner so the first fill strip
-    # reaches within 0.1 px of the arm even at the very front (ADR 0151).
+    # The trimmed slopes leave wedges below their end faces. Step inward along
+    # each slope and recess the sides to avoid overlapping its paint (ADR 0151).
+    base = next(plate for plate in support_plates if plate.rotation is None)
+    for corner, join in ((front, base.origin[2]), (rear, base.origin[2] + base.size[2])):
+        run = GUSSET_TOP[0] - corner[0]
+        rise = GUSSET_TOP[1] - corner[1]
+        trim_height = GUSSET_THICKNESS * abs(run) / math.hypot(run, rise)
+        step = 0.06
+        for i in range(math.ceil(trim_height / step)):
+            height = (i + 1) * step
+            edge = round(corner[0] + run * height / rise, 3)
+            arms.append(box(span.low + 0.02, SUPPORT_BASE_Y + i * step, min(edge, join),
+                            span.high - 0.02, SUPPORT_BASE_Y + height, max(edge, join), "yellow"))
+
     foot = [(z, arm_top_y(z) + 0.02) for z, _ in (front, rear)]
-    foot += [rear, (front[0] + GUSSET_THICKNESS, SUPPORT_BASE_Y), front]
-    arms += kit.painted(panels.outline_plates(foot, GUSSET_THICKNESS, panels.Span(ARM_IN, ARM_OUT), "zy", "y"), "yellow")
+    foot += [rear, front]
+    foot_plates = panels.outline_plates(foot, GUSSET_THICKNESS, panels.Span(ARM_IN, ARM_OUT), "zy", "y")
+    arms += kit.painted(foot_plates, "yellow")
+    # Cap the trimmed front corner below the first fill strip (ADR 0151).
+    # Inset the cap's sides so they clear the sloping plate's side planes.
+    front_strip = next(plate for plate in foot_plates if plate.rotation is None)
+    cap_end = front[0] + GUSSET_THICKNESS
+    arms.append(box(ARM_IN + 0.02, arm_top_y(cap_end) + 0.02, front[0],
+                    ARM_OUT - 0.02, front_strip.origin[1], cap_end, "yellow"))
     # Stand proud of the yellow side to avoid coplanar steel and paint.
     arms += disc("x", ARM_OUT, LIFT_Y, LIFT_ROD_END, 1.1, GUSSET_THICKNESS + 0.1, "steel", STEPS_8)
     for zb in (-17.0, -6.0, 3.6):  # yellow clamp brackets along the arms

@@ -26,7 +26,7 @@ TRACK_IN = layout.TRACK_IN
 TRACK_OUT = layout.TRACK_OUT
 loop_top = layout.loop_top
 
-ALLOCATION: int = 707
+ALLOCATION: int = 709
 
 COVER = (0.0, 12.4, 34.8, 4.6)  # x, y, z of its face, radius
 PROP_PIVOT = [0.0, COVER[1], COVER[2] + 1.6]
