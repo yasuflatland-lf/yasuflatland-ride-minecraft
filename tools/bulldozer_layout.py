@@ -6,11 +6,11 @@ import math
 LENGTH_HALF = 37.8  # 5000 mm with the blade
 TRACK_IN, TRACK_OUT = 9.8, 18.8  # 1890 mm gauge, 600 mm shoes, 2490 mm overall
 CAB_HALF = 12.6
-CAB_FLOOR, CAB_SILL, CAB_ROOF, CAB_TOP = 25.0, 23.9, 45.3, 46.6  # roof top 3085 mm
+CAB_FLOOR, CAB_SILL, CAB_ROOF = 25.0, 23.9, 45.3
 CAB_FRONT, CAB_REAR = 7.4, 32.3
 POST = 0.9
 CENTER_GAP = 2.86  # half the gap between the two center posts of the windshield
-CONSOLE_TOP = 34.2
+CONSOLE_TOP = 34.2  # the windshield glass starts here, above the console
 HOOD_FRONT = -13.3
 BLADE_FRONT = -LENGTH_HALF
 BACK = BLADE_FRONT + 6.6
@@ -67,7 +67,6 @@ WIN_TOP = 44.7
 # The cut runs back to the door's rear post at about 45 degrees, so the whole door is the angled pane
 # (the owner's top-view drawing).
 CHAMFER_X, CHAMFER_Z = CENTER_GAP + POST, DOOR_REAR - POST
-DOOR_FRONT = CHAMFER_Z  # the door wraps round the corner: the angled pane is part of it
 B_PILLAR = (DOOR_REAR, DOOR_REAR + 0.5)
 REAR_WIN_Z = (B_PILLAR[1], 29.4)
 
