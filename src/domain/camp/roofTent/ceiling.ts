@@ -1,5 +1,6 @@
 import type { Cell } from "../../shared/cells";
-import { footprintColumns, rectFootprint } from "../../shared/footprint";
+import { rectFootprint } from "../../shared/footprint";
+import { rainCeilingCells } from "../../shared/rainCeiling";
 import type { RoofTentShell } from "../../shared/roofTent";
 import type { Vec3 } from "../../shared/vec";
 import { ROOF_TENT_SPEC } from "../spec";
@@ -20,7 +21,6 @@ export const ROOF_TENT_CEILING_SHAPE = Object.freeze({
 /**
  * The cells of a rain-stopping ceiling just above a roof tent's ridge: every column the
  * shell footprint overlaps, rotated by the tent yaw, at the first cell above the ridge.
- * Rain is drawn per block column, and entities never occlude it (ADR 0207).
  */
 export function roofTentCeilingCells(
   origin: Vec3,
@@ -28,10 +28,10 @@ export function roofTentCeilingCells(
   variant: RoofTentShell,
 ): Cell[] {
   const shape = ROOF_TENT_CEILING_SHAPE[variant];
-  return footprintColumns(
+  return rainCeilingCells(
     origin,
     yawDeg,
     rectFootprint(shape.across, shape.along),
-    Math.floor(origin.y + shape.ridge) + 1,
+    shape.ridge,
   );
 }

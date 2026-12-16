@@ -18,7 +18,9 @@ regular octagon factories guarantee counterclockwise convex corners; a private
 brand prevents callers from supplying arbitrary polygons. Local x points left and
 local z points ahead. `footprintColumns` uses polygon edge normals and world x/z
 axes to test overlap with unit block columns, including touching boundaries.
-The roof tent keeps its variant dimensions and ridge-height rule in a thin wrapper.
+`rainCeilingCells` covers those columns at the first cell above the roof, at
+`Math.floor(origin.y + roofHeight) + 1`. The roof tent supplies its variant
+dimensions and ridge height in a thin wrapper.
 
 Move placement, clearing, and saved-cell parsing and writing to shared
 `RainCeilingLayer`. Configure the block ID, vehicle-space check, and warning label.

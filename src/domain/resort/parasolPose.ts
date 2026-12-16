@@ -1,7 +1,8 @@
 import { type Cell, cellCenter, cellKey, cellOf } from "../shared/cells";
 import { type Facing4, snapYaw4 } from "../shared/facing";
-import { footprintColumns, regularOctagonFootprint } from "../shared/footprint";
+import { regularOctagonFootprint } from "../shared/footprint";
 import { LocalFrame } from "../shared/frame";
+import { rainCeilingCells } from "../shared/rainCeiling";
 import { forward, type Vec3 } from "../shared/vec";
 import { PARASOL_SPEC } from "./spec";
 
@@ -84,11 +85,11 @@ export function parasolSupportCell(pose: ParasolPose): Cell {
 
 /** The columns that get a rain ceiling, in the first cell above the canopy's top (ADR 0207). */
 export function parasolCeilingCells(pose: ParasolPose): Cell[] {
-  return footprintColumns(
+  return rainCeilingCells(
     pose.canopyCenter,
     pose.yaw,
     regularOctagonFootprint(PARASOL_SPEC.canopyFlatHalfWidth),
-    Math.floor(pose.canopyCenter.y + PARASOL_SPEC.canopyTop) + 1,
+    PARASOL_SPEC.canopyTop,
   );
 }
 

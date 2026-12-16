@@ -16,6 +16,8 @@ export function bareId(typeId: string): string | undefined {
 }
 
 export const AIR_BLOCK = "minecraft:air";
+/** Keep the legacy ID so already-placed rain ceiling blocks still resolve. */
+export const OPEN_RAIN_BLOCK = id("parasol_ceiling");
 /** Block tag on every block the add-on lays; a blade cut keeps blocks with it (ADR 0137). */
 export const LAID_BLOCK_TAG = id("laid");
 
