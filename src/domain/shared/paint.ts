@@ -35,8 +35,7 @@ export function paintEventName(paint: Paint): string {
 }
 
 export type PaintPolicy =
-  | { kind: "dyeable"; defaultPaint: Paint }
-  | { kind: "fixed"; paint: Paint };
+  { kind: "dyeable"; defaultPaint: Paint } | { kind: "fixed"; paint: Paint };
 
 export function dyeable(defaultPaint: Paint): PaintPolicy {
   return { kind: "dyeable", defaultPaint };
