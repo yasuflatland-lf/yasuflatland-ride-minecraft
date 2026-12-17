@@ -5,7 +5,9 @@ import math
 from functools import reduce
 from typing import NamedTuple
 
-from plate_geometry import Face, add, cross, dot, in_poly, js_round, length, mul, norm, seg_dist, sub
+from plate_geometry import Face, add, cross, dot, length, mul, norm, sub
+# Generators still import these helpers from plate_kit, where they lived before plate_geometry.
+from plate_geometry import in_poly, js_round, seg_dist
 from plate_raster import Grid, Outline, Tex, rasterize
 
 

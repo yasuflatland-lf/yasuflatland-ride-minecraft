@@ -84,8 +84,7 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
 - Implementation: `tools/plate_kit.py`, `tools/plate_raster.py`, `tools/plate_geometry.py`, `tools/smooth_panels.py`, `tools/plate_export.py` (`face_rects`), `tools/face_cull.py` (`cull_buried_faces`), `tools/face_crop.py` (`is_visible`), `tools/geometry_passes.py` (`partition_geometry`, `select_faces`), `tools/cube_tilt.py`
 - Verification: This is a contributor workflow rule; no test enforces it. `tests/tools/smoothPanels.test.ts` checks only the panel builder's coverage and rotations. `tests/packs/renderBudget.test.ts` reports cube and face changes against the fixtures, and the compound rotation checks of 0167 reject unregistered multi-axis cubes. Not verified: no check measures plate size or the number of plates per surface.
 
-`plate_kit.py` calls `plate_raster.py` to paint texels. Both import geometry helpers from
-`plate_geometry.py`. `plate_marks.py` imports `Face` directly from `plate_geometry.py` to position marks.
+`plate_kit.py` calls `plate_raster.py` to paint texels. Both import geometry helpers from `plate_geometry.py`. `plate_marks.py` imports `Face` directly from `plate_geometry.py` to position marks.
 
 The [vehicle modeling guide](../vehicle-modeling.md) describes the reduction and new-model workflows.
 
