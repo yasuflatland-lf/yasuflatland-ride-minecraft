@@ -13,6 +13,8 @@ Hold it and right-click on PC or tap on iPad. Aim at air or a block. While ridin
 
 Choose a vehicle or Warp Block as often as you like. For other items, the toolbox checks your hotbar, inventory and offhand and skips anything you already carry. **Take all** gives you the missing Building Tools. If your inventory fills up, look at your feet for the remaining items.
 
+Choose **Put away** at the bottom of the first menu to free your slots. It clears every toolbox item you carry, including full stacks and items you obtained elsewhere. The toolbox you are holding stays, and any spare toolboxes are removed. The action bar counts the items put away and excludes spare toolboxes. Your other items, chest contents and placed vehicles stay where they are. You can take the stock items out again for free.
+
 **Before placing another vehicle**, remember that you can have one Bulldozer, one Camper and one Sports Boat at a time. Placing another of the same kind removes the previous one. Decorations in a removed Camper are lost.
 
 Back to [Items](README.md).

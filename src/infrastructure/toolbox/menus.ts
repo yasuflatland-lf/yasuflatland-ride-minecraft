@@ -7,10 +7,10 @@ import { itemEntry } from "./itemEntry";
 
 export const TOOLBOX_TYPE = id("toolbox");
 
-const groupEntries = TOOLBOX_GROUPS.map((id) => ({
-  id,
-  textKey: `yasu_ride.toolbox.${id}`,
-}));
+const groupEntries = [
+  ...TOOLBOX_GROUPS.map((id) => ({ id, textKey: `yasu_ride.toolbox.${id}` })),
+  { id: "putAway", textKey: "yasu_ride.toolbox.put_away" },
+] as const;
 
 export const toolboxMenus: ToolboxMenus = {
   async chooseGroup(playerId) {

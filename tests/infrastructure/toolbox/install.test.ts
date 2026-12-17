@@ -59,30 +59,41 @@ function press(route: "air" | "block" | "entity", riding = false) {
   const target = { id: "vehicle" };
   const slots = new Map([
     [0, "build:wand"],
+    [1, "yasu_ride:toolbox"],
+    [8, "yasu_ride:toolbox"],
+    [9, "minecraft:stone"],
     [35, "build:undo"],
   ]);
   const inventory = {
     size: 36,
     getItem: (slot: number) =>
-      slots.has(slot) ? { typeId: slots.get(slot) } : undefined,
+      slots.has(slot) ? { typeId: slots.get(slot), amount: 1 } : undefined,
+    setItem: vi.fn((slot: number) => slots.delete(slot)),
     addItem: vi.fn((item) => item),
+  };
+  let offhand: { typeId: string; amount: number } | undefined = {
+    typeId: "build:glass",
+    amount: 1,
+  };
+  const equippable = {
+    getEquipment: vi.fn((slot: string) =>
+      slot === "Offhand" ? offhand : undefined,
+    ),
+    setEquipment: vi.fn((slot: string) => {
+      if (slot === "Offhand") offhand = undefined;
+    }),
   };
   const spawnItem = vi.fn();
   const components = new Map<string, unknown>([
     ["minecraft:inventory", { container: inventory }],
-    [
-      "minecraft:equippable",
-      {
-        getEquipment: (slot: string) =>
-          slot === "Offhand" ? { typeId: "build:glass" } : undefined,
-      },
-    ],
+    ["minecraft:equippable", equippable],
     ["minecraft:riding", riding ? { entityRidingOn: target } : undefined],
   ]);
   const player = {
     isValid: true,
     id: "p",
     typeId: "minecraft:player",
+    selectedSlotIndex: 8,
     getComponent: (name: string) => components.get(name),
     dimension: { spawnItem },
     location: { x: 1, y: 2, z: 3 },
@@ -98,7 +109,7 @@ function press(route: "air" | "block" | "entity", riding = false) {
     cancel: false,
   };
   game[route].mock.calls[0]?.[0](event);
-  return { event, player, inventory, spawnItem };
+  return { event, player, inventory, equippable, slots, spawnItem };
 }
 
 it.each(["air", "block", "entity"] as const)(
@@ -122,7 +133,7 @@ it.each(["air", "block", "entity"] as const)(
       translate: "yasu_ride.toolbox.fleet_limits",
     });
     expect(game.button).toHaveBeenNthCalledWith(
-      5,
+      6,
       { translate: "item.ride:suv.name" },
       "textures/items/ride/suv",
     );
@@ -146,7 +157,7 @@ it("skips hotbar, last slot and offhand items when taking all", async () => {
     }),
   );
   expect(game.button).toHaveBeenNthCalledWith(
-    5,
+    6,
     { translate: "yasu_ride.toolbox.take_all" },
     undefined,
   );
@@ -165,7 +176,7 @@ it("uses the Warp Block top and tile translation", async () => {
     }),
   );
   expect(game.button).toHaveBeenNthCalledWith(
-    6,
+    7,
     { translate: "tile.yasu_build:warp_block.name" },
     "textures/blocks/yasu_build/warp_block_top",
   );
@@ -188,4 +199,30 @@ it("reports a duplicate and clears the press window on leave", async () => {
   game.leave.mock.calls[0]?.[0]({ playerId: player.id });
   press("air");
   expect(game.show).toHaveBeenCalledTimes(3);
+});
+
+it("puts away the offhand and inventory stock while keeping the held toolbox", async () => {
+  game.show.mockResolvedValueOnce({ selection: 4 });
+  const { player, equippable, slots } = press("air");
+  await vi.waitFor(() =>
+    expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledExactlyOnceWith(
+      {
+        translate: "yasu_ride.toolbox.put_away_count",
+        with: ["3"],
+      },
+    ),
+  );
+  expect(game.show).toHaveBeenCalledTimes(1);
+  expect(game.button).toHaveBeenCalledTimes(5);
+  expect(game.button).toHaveBeenLastCalledWith(
+    { translate: "yasu_ride.toolbox.put_away" },
+    undefined,
+  );
+  expect(equippable.getEquipment).toHaveBeenCalledExactlyOnceWith("Offhand");
+  expect(equippable.setEquipment).toHaveBeenCalledExactlyOnceWith("Offhand");
+  expect(equippable.getEquipment("Offhand")).toBeUndefined();
+  expect([...slots]).toEqual([
+    [8, "yasu_ride:toolbox"],
+    [9, "minecraft:stone"],
+  ]);
 });

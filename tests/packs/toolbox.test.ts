@@ -139,6 +139,9 @@ it.each(["en_US", "ja_JP"])(
       "take_all",
       "fleet_limits",
       "already_carried",
+      "put_away",
+      "put_away_count",
+      "nothing_to_put_away",
     ]) {
       const prefix = `yasu_ride.toolbox.${key}=`;
       expect(
