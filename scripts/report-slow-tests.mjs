@@ -7,7 +7,14 @@ const SHARD_MEDIAN_SECONDS = new Map([
   ["2", 65],
 ]);
 
+const SLOWEST_FILE_LIMIT = 10;
+
 const XML_ENTITIES = { amp: "&", apos: "'", gt: ">", lt: "<", quot: '"' };
+
+// Number("") is 0, so a blank value must not read as zero seconds.
+function parseSeconds(text) {
+  return text?.trim() ? Number(text) : NaN;
+}
 
 function readTestFiles(xml) {
   if (!xml.trim().endsWith("</testsuites>")) return [];
@@ -22,7 +29,7 @@ function readTestFiles(xml) {
       ]),
     );
     if (name === "vitest unhandled errors") continue;
-    const seconds = time?.trim() ? Number(time) : NaN;
+    const seconds = parseSeconds(time);
     if (!name || !Number.isFinite(seconds) || seconds < 0) return [];
     const file = name.replace(
       /&(amp|apos|gt|lt|quot);/g,
@@ -36,7 +43,7 @@ function readTestFiles(xml) {
 export function formatSlowTests(files) {
   const rows = files
     .toSorted((a, b) => b.seconds - a.seconds)
-    .slice(0, 10)
+    .slice(0, SLOWEST_FILE_LIMIT)
     .map(({ file, seconds }) => {
       // Entities render as literal punctuation, including pipes, backticks, and HTML.
       const label = file.replace(
@@ -61,7 +68,7 @@ function main(junitPath, elapsedSeconds, shard) {
   if (median === undefined) return;
 
   const budget = 1.5 * median;
-  const elapsed = elapsedSeconds?.trim() ? Number(elapsedSeconds) : NaN;
+  const elapsed = parseSeconds(elapsedSeconds);
   if (Number.isFinite(elapsed) && elapsed > budget) {
     console.log(
       `::warning::Tools shard ${shard} Vitest step took ${elapsed} s, exceeding its ${budget} s budget.`,
