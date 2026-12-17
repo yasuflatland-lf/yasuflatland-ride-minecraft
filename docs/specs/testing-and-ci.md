@@ -193,6 +193,17 @@ On BDS 1.26.66.1 (run `413605d3`), the SUV, camper, and scooter traveled 2.722, 
 - Implementation: `.github/workflows/unit-test.yml`; `.github/workflows/integration-test.yml`; `.github/actions/generated-files/action.yml`.
 - Verification: `tests/tools/generatedOutputs.test.ts` checks that integration jobs using the action need `generate` directly or transitively. The table records CI measurements from PRs #1720 and #1721 and the #1719 control.
 
+### Python test worker and painted SUV fixtures
+
+- Applies to: Python scripts run by the test worker and tests that import `suv_fixtures`.
+- Rule: Each request starts with fresh script globals and a fresh `sys.path` prefixed with the absolute paths to `tests/support` and `tools`, in that order. Imported modules persist across requests in the same worker process, so shared values live in the `suv_fixtures` module, outside script globals. Nothing under `tools/` imports `suv_fixtures`.
+  `painted_car()` builds and caches the painted SUV once per worker. `painted_component(name)` builds and caches each named cabin component once per worker by calling `suv_plate_<name>.build` in the interior area. Both return a `Model` with equal-length tuples of immutable cubes and tags, one tag per cube.
+  `exported_car(*, complete=False)` caches one export of the painted car under `geometry.yasu_ride.suv_plate` per value of `complete`. Each call returns a deep copy so edits to nested geometry stay local to the caller.
+- Agreement: Proposed
+- Basis: Implementation and tests for #2882. [0193](../adr/0193-shared-texture-tooling.md) Context describes importing shared Python helpers in isolated execution. No ADR decides the worker lifetime or fixture contracts.
+- Implementation: `tests/support/python_worker.py`, `tests/support/suv_fixtures.py`, `tests/tools/suvPlateExport.test.ts`
+- Verification: `tests/support/pythonWorker.test.ts` checks fresh globals, path isolation, and tool imports. `tests/tools/suvFixtures.test.ts` checks reuse across requests, isolation of nested geometry edits, and agreement with fresh car and dash builds. A search under `tools/` finds no references to `suv_fixtures`.
+
 ### Python test selection and coverage merge
 
 - Applies to: the unit workflow tools job, covered shards, and coverage job.
