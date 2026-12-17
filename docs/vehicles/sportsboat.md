@@ -8,6 +8,7 @@ A four-seat wake boat about 7.5 blocks long and 2.7 blocks wide that drives on w
 
 ## Getting one
 
+- Choose **Vehicles** then **Sports Boat** in the [Ride Toolbox](../items/ride-toolbox.md)
 - Craft the **Sports Boat** item at a crafting table from 5 iron ingots and an oak boat
 - Use the item on water or lava to place the boat at the liquid surface: tap the bed under it, the liquid itself (up to 12 blocks away), or the side of a shore block that has the liquid next to that side. Tapping the side of a block with no water or lava next to it places nothing
 - On land, use the item on the top of a block, as with the SUV

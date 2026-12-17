@@ -8,8 +8,8 @@ A four-seat camper with a facing dinette that drives, flies, and dives. Back to 
 
 ## Getting one
 
+- Choose **Vehicles** then **Camper** in the [Ride Toolbox](../items/ride-toolbox.md)
 - Combine an SUV item, a bed, a chest, and an oak door at a crafting table
-- The camper is not given as a starter item
 - Use the item on a block's top face with 9 x 9 x 4 clear cells around it
 - The first time you place a camper, you also get a Camping Gear Box; use it to unpack the 20 [camping gear](../items/camping-gear.md) items
 - Each player keeps one camper; placing another removes their previous camper

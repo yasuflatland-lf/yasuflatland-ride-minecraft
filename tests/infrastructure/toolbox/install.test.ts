@@ -3,6 +3,9 @@ import { installToolbox } from "../../../src/infrastructure/toolbox/install";
 import { toolboxStock } from "../../../src/infrastructure/toolbox/stock";
 
 const game = vi.hoisted(() => ({
+  spawn: vi.fn(),
+  change: vi.fn(),
+  run: vi.fn(),
   air: vi.fn(),
   block: vi.fn(),
   entity: vi.fn(),
@@ -21,9 +24,19 @@ vi.mock("@minecraft/server", () => ({
       playerInteractWithBlock: { subscribe: game.block },
       playerInteractWithEntity: { subscribe: game.entity },
     },
-    afterEvents: { playerLeave: { subscribe: game.leave } },
+    afterEvents: {
+      playerSpawn: { subscribe: game.spawn },
+      playerGameModeChange: { subscribe: game.change },
+      playerLeave: { subscribe: game.leave },
+    },
   },
-  system: { currentTick: 1, run: (fn: () => void) => fn() },
+  system: { currentTick: 1, run: game.run },
+  GameMode: {
+    Survival: "Survival",
+    Adventure: "Adventure",
+    Creative: "Creative",
+    Spectator: "Spectator",
+  },
   EquipmentSlot: { Offhand: "Offhand" },
   ItemStack: class {
     constructor(
@@ -52,6 +65,7 @@ const stock = toolboxStock({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  game.run.mockImplementation((fn) => fn());
   installToolbox({ stock });
 });
 
@@ -71,17 +85,17 @@ const defaultContents: Contents = {
 
 function press(
   route: "air" | "block" | "entity",
-  { riding = false, carryingTools = true, contents = defaultContents } = {},
+  { riding = false, contents = defaultContents } = {},
 ) {
   const target = { id: "vehicle" };
-  const slots = new Map(carryingTools ? contents.slots : []);
+  const slots = new Map(contents.slots);
   const inventory = {
     size: 36,
     getItem: (slot: number) => slots.get(slot),
     setItem: vi.fn((slot: number) => slots.delete(slot)),
     addItem: vi.fn((item) => item),
   };
-  let offhand = carryingTools ? contents.offhand : undefined;
+  let offhand = contents.offhand;
   const equippable = {
     getEquipment: vi.fn((slot: string) =>
       slot === "Offhand" ? offhand : undefined,
@@ -202,7 +216,7 @@ it("delivers Take all in menu order and drops overflow at the player's feet", as
     .mockResolvedValueOnce({ selection: 1 })
     .mockResolvedValueOnce({ selection: 0 });
   const { inventory, spawnItem, player } = press("air", {
-    carryingTools: false,
+    contents: { slots: [] },
   });
   inventory.addItem
     .mockReturnValueOnce(undefined)
@@ -261,6 +275,100 @@ it("reports a duplicate and clears the press window on leave", async () => {
   game.leave.mock.calls[0]?.[0]({ playerId: player.id });
   press("air");
   expect(game.show).toHaveBeenCalledTimes(3);
+});
+
+function joiningPlayer(mode: string) {
+  game.run.mockImplementation(() => {});
+  let held: typeof toolbox | undefined;
+  const addItem = vi.fn((item: typeof toolbox) => {
+    const previous = held;
+    held = item;
+    return previous;
+  });
+  const player = {
+    id: "p",
+    typeId: "minecraft:player",
+    isValid: true,
+    getGameMode: vi.fn(() => mode),
+    getComponent: (name: string) =>
+      name === "minecraft:inventory"
+        ? { container: { size: 1, getItem: () => held, addItem } }
+        : undefined,
+    location: { x: 1, y: 2, z: 3 },
+    dimension: { spawnItem: vi.fn() },
+  };
+  game.getEntity.mockReturnValue(player);
+  return { player, addItem };
+}
+
+const toolbox = { typeId: "yasu_ride:toolbox", amount: 1 };
+
+it("checks inventory again when spawn and mode change both schedule a grant", () => {
+  const { player, addItem } = joiningPlayer("Survival");
+  game.spawn.mock.calls[0]?.[0]({ player, initialSpawn: true });
+  game.change.mock.calls[0]?.[0]({
+    player,
+    fromGameMode: "Creative",
+    toGameMode: "Survival",
+  });
+  expect(game.run).toHaveBeenCalledTimes(2);
+  for (const [run] of game.run.mock.calls) run();
+  expect(addItem).toHaveBeenCalledExactlyOnceWith(toolbox);
+});
+
+it("skips a pending Survival grant if the player is now in Creative", () => {
+  const { player, addItem } = joiningPlayer("Creative");
+  game.change.mock.calls[0]?.[0]({
+    player,
+    fromGameMode: "Adventure",
+    toGameMode: "Survival",
+  });
+  game.run.mock.calls[0]?.[0]();
+  expect(player.getGameMode).toHaveBeenCalledOnce();
+  expect(addItem).not.toHaveBeenCalled();
+});
+
+it.each([true, false])(
+  "drops a toolbox at a full inventory on spawn (initialSpawn=%s)",
+  (initialSpawn) => {
+    const { player, addItem } = joiningPlayer("Survival");
+    addItem.mockImplementation((item) => item);
+    game.spawn.mock.calls[0]?.[0]({ player, initialSpawn });
+    expect(player.getGameMode).not.toHaveBeenCalled();
+    game.run.mock.calls[0]?.[0]();
+    expect(player.dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
+      toolbox,
+      player.location,
+    );
+  },
+);
+
+it.each([
+  ["Creative", "Survival", 1],
+  ["Spectator", "Adventure", 1],
+  ["Survival", "Creative", 0],
+  ["Adventure", "Spectator", 0],
+] as const)(
+  "checks the current mode after %s to %s",
+  (fromGameMode, toGameMode, count) => {
+    const { player, addItem } = joiningPlayer(fromGameMode);
+    game.change.mock.calls[0]?.[0]({ player, fromGameMode, toGameMode });
+    expect(player.getGameMode).not.toHaveBeenCalled();
+    player.getGameMode.mockReturnValue(toGameMode);
+    game.run.mock.calls[0]?.[0]();
+    expect(player.getGameMode).toHaveBeenCalledOnce();
+    expect(addItem).toHaveBeenCalledTimes(count);
+    if (count) expect(addItem).toHaveBeenCalledWith(toolbox);
+  },
+);
+
+it("skips a player who leaves before the scheduled grant", () => {
+  const { player, addItem } = joiningPlayer("Survival");
+  game.spawn.mock.calls[0]?.[0]({ player, initialSpawn: true });
+  game.getEntity.mockReturnValue(undefined);
+  game.run.mock.calls[0]?.[0]();
+  expect(game.getEntity).toHaveBeenCalledWith(player.id);
+  expect(addItem).not.toHaveBeenCalled();
 });
 
 it("puts away the offhand and inventory stock while keeping the held toolbox", async () => {

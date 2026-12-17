@@ -1,6 +1,7 @@
 # 0023. Give each player a vehicle item on their first join
 
 - Status: Accepted
+- Superseded by: [0271](0271-hand-out-rides-and-tools-from-a-toolbox.md)
 - Extended by: [0136](0136-bulldozer.md)
 - Date: 2026-10-11
 

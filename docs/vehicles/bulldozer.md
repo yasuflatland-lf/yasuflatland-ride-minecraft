@@ -2,7 +2,7 @@
 
 ## Getting one
 
-Every player receives one bulldozer item on joining, including players who already received their SUV. At a crafting table, combine an SUV item, an iron block, and an iron shovel, or use `/give @s yasu_ride:bulldozer_item`. Place it on top of a block with a clear 9 by 9 area, three blocks high. A placed bulldozer starts with its blade raised. One driver rides it. Each player can keep one bulldozer; placing another replaces that player's oldest bulldozer. Hit an empty vehicle three times with an empty hand to take its item back.
+Choose **Vehicles** then **Bulldozer** in the [Ride Toolbox](../items/ride-toolbox.md). At a crafting table, combine an SUV item, an iron block, and an iron shovel, or use `/give @s yasu_ride:bulldozer_item`. Place it on top of a block with a clear 9 by 9 area, three blocks high. A placed bulldozer starts with its blade raised. One driver rides it. Each player can keep one bulldozer; placing another replaces that player's oldest bulldozer. Hit an empty vehicle three times with an empty hand to take its item back.
 
 ## Controls
 

@@ -10,6 +10,7 @@ The plate-built scooter keeps its rounded cowls, deep front fender and tapering 
 
 ## Getting one
 
+- Choose **Vehicles** then **Scooter** in the [Ride Toolbox](../items/ride-toolbox.md)
 - Craft the **Scooter** item at a crafting table from 3 iron ingots and 2 coal, shaped like the recipe book shows
 - Use the item on the top of a block to place the scooter. It cannot be placed on a liquid
 - Hit an empty scooter 3 times, without a dye in hand, to break it back into the item

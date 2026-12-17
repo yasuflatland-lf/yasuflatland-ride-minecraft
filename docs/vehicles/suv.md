@@ -8,8 +8,8 @@ A four-seat SUV that drives on land, flies, and dives under water. Back to the [
 
 ## Getting one
 
-- Every player gets one **SUV** item the first time they join the world
-- More can be crafted at a crafting table from 5 iron ingots, 1 iron block, and 2 coal blocks
+- Choose **Vehicles** then **SUV** in the [Ride Toolbox](../items/ride-toolbox.md)
+- You can also craft one at a crafting table from 5 iron ingots, 1 iron block, and 2 coal blocks
 - Use the item on the top of a block to place the SUV
 - Hit an empty SUV 3 times, without a dye in hand, to break it back into the item
 - The **headlight switch** is crafted from a lever and glowstone dust

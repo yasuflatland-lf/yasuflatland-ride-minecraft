@@ -28,7 +28,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0020](0020-headlights.md) | Headlights that light up the road | Accepted |
 | [0021](0021-flight-mode.md) | Flight mode: toggle with a double tap, climb with the view pitch, and switch gravity with a component group | Accepted |
 | [0022](0022-fold-wheels-and-glow-in-flight.md) | Fold the wheels and light their undersides in flight | Accepted |
-| [0023](0023-starter-vehicle-on-first-join.md) | Give each player a vehicle item on their first join | Accepted |
+| [0023](0023-starter-vehicle-on-first-join.md) | Give each player a vehicle item on their first join | Accepted; superseded by [0271](0271-hand-out-rides-and-tools-from-a-toolbox.md) |
 | [0024](0024-item-use-on-mobile-and-longer-headlights.md) | Make the vehicle item and the headlight switch work on mobile, and light the road three times farther | Accepted |
 | [0025](0025-jump-on-touch-and-a-sticky-driver.md) | Keep a touch rider's Jump from dismounting them, and keep the driver while they ride | Accepted |
 | [0026](0026-bank-into-turns-in-flight.md) | Bank into turns in flight | Accepted |

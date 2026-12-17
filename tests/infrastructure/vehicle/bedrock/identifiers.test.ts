@@ -3,7 +3,6 @@ import { describe, expect, it, vi } from "vitest";
 import { PAINTS, paintEventName } from "../../../../src/domain/shared/paint";
 import { HEADLIGHTS_PROPERTY_NAME } from "../../../../src/domain/vehicle/entityContract";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
-import { STARTER_KINDS } from "../../../../src/domain/vehicle/placement/starter";
 import { paintEvent } from "../../../../src/infrastructure/shared/dyes";
 import {
   HEADLIGHT_SWITCH_TYPE,
@@ -26,7 +25,6 @@ import {
   LIT_CELLS_PROPERTY,
   OWNER_PROPERTY,
   ramMountOf,
-  STARTER_RECEIVED_PROPERTY,
   TEST_INPUT_EVENT,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { DECOR_PROPERTY } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
@@ -121,7 +119,6 @@ describe("identifiers (ADR 0047)", () => {
     const ids = [
       ...Object.values(ENTITY_TYPE),
       ...Object.values(ITEM_TYPE),
-      ...STARTER_KINDS.map((kind) => STARTER_RECEIVED_PROPERTY[kind]),
       FLEET_PROPERTY,
       OWNER_PROPERTY,
       HEADLIGHT_SWITCH_TYPE,

@@ -26,6 +26,7 @@
 - Excluded: [0116](../adr/0116-a-bumper-stand-in-takes-the-camper-hits.md): stand-in entities and their lifecycle are a separate topic; only the lift from 0119 is specified here
 - Excluded: [0192](../adr/0192-suv-detailed-body.md): SUV texture regions and materials are outside the camper companion-map scope
 - Excluded: [0266](../adr/0266-tint-the-scooter-paint-with-the-engine-dye-colour.md): scooter paint storage is outside the camper texture budget
+- Excluded: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md): vehicle item grants belong to the [Ride Toolbox](toolbox.md) spec.
 
 ## Rules
 

@@ -49,7 +49,7 @@ Historical ADRs, release summaries, and design documents retain the former name.
 
 - `mycar:*` vehicles and items disappear from existing worlds. Players get new ones with `/give @s yasu_ride:suv_item` or the recipe.
 - Switch the headlights off before upgrading. Light blocks left by a vehicle with its lights on stay in the world because its record of lit cells lives on the vanished entity. No cleanup or migration is added.
-- The fleet record starts empty, and every player receives the starter vehicle again on their next join because the dynamic property keys change.
+- The fleet record starts empty because the dynamic property keys change. For current join grants see ADR 0271.
 - The dev world starts fresh as `yasuflatland-ride-dev`. Leave `server/data/worlds/mycar-dev` alone; it can be deleted by hand. The test pack no longer removes the `mycartest` ticking area that older test runs left behind, because the fresh dev world never had it.
 - UUID continuity preserves world pack registration, but does not preserve content with the old IDs. Resource Pack changes require a server restart and a fresh client download (0015).
 - On a dedicated server, delete the old MyCar pack folders from `behavior_packs` and `resource_packs` before copying in `yasu_ride_bp` and `yasu_ride_rp`. The old and new folders share UUIDs; keeping both registers two packs under one UUID.

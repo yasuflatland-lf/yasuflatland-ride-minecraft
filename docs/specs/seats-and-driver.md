@@ -26,6 +26,7 @@
 - Excluded: [0138](../adr/0138-raise-and-lower-the-bulldozer-blade.md): bulldozer blade lift, not seating
 - Excluded: [0155](../adr/0155-cut-under-water-and-dig-a-shaft-when-rising.md): bulldozer cutting, not seating
 - Excluded: [0195](../adr/0195-cut-the-body-height-ahead-of-a-grounded-blade.md): bulldozer cutting, not seating
+- Excluded: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md): vehicle item grants belong to the [Ride Toolbox](toolbox.md) spec.
 
 ## Rules
 
