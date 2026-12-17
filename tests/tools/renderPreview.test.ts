@@ -678,7 +678,6 @@ print(json.dumps(views))
   it("uses glowing headlight patches to place the water beam", async () => {
     expect(
       await previewPython(`
-from pathlib import Path
 images = r.render_boat(Path("packs/yasu_ride_rp"), None).images
 lit = images["sportsboat-headlights.png"]
 unlit = images["sportsboat-afloat.png"]
