@@ -86,15 +86,9 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
 
 `plate_kit.py` calls `plate_raster.py` to paint texels. Both import geometry helpers from `plate_geometry.py`. `plate_marks.py` imports `Face` directly from `plate_geometry.py` to position marks.
 
-For `Kit.flat` and `rasterize`, `paint` is a pure function of the point. The rasterizer
-may reuse the centre colour for the middle sample of an odd grid. Call count and
-order must not affect colour or transparency. Keep the arithmetic that produces
-each sample point in the same order because rounding can move it across a boundary.
+For `Kit.flat` and `rasterize`, `paint` is a pure function of the point. The rasterizer may reuse the centre colour for the middle sample of an odd grid. Call count and order must not affect colour or transparency. Keep the arithmetic that produces each sample point in the same order because rounding can move it across a boundary.
 
-`tests/tools/plateRasterParity.test.ts` uses fast-check to compare dimensions and
-RGBA bytes with `tests/support/plate_raster_reference.py`. It varies polygon shape
-and winding, bleed, margins, density, samples from 1 to 4, mark layers and alpha.
-It also checks exact boundaries, degenerate edges and when invalid labels raise.
+`tests/tools/plateRasterParity.test.ts` uses fast-check to compare dimensions and RGBA bytes with `tests/support/plate_raster_reference.py`. It varies polygon shape and winding, bleed, margins, density, samples from 1 to 4, mark layers and alpha. It also checks exact boundaries, degenerate edges and when invalid labels raise.
 
 The [vehicle modeling guide](../vehicle-modeling.md) describes the reduction and new-model workflows.
 
