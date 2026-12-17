@@ -1,5 +1,5 @@
 import { it } from "vitest";
-import { checkComponent } from "./suvPlateComponent";
+import { CABIN, checkComponent } from "./suvPlateComponent";
 
 const worker = checkComponent("cards", {
   count: 22,
@@ -13,12 +13,12 @@ const worker = checkComponent("cards", {
 });
 
 it("keeps each card on its door and shares fixed art across mirrored pairs", async () => {
-  await worker.run(`
+  await worker.run(`${CABIN}
 from math import ceil
 from plate_passes import Pass
-from suv_fixtures import painted_component
+import suv_plate_cards as cards
 
-pairs = list(zip(*painted_component("cards"), strict=True))
+pairs = build(cards)
 assert len(pairs) <= 22
 for name, left_bone, right_bone, start, end, tile_bytes in (
     ("front_card", "door_fl", "door_fr", 0, 5, 97_908),
