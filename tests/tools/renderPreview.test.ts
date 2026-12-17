@@ -143,6 +143,8 @@ const previewScript = (body: string) =>
     body,
   ].join("\n");
 
+// Scripts share one worker, so r stays imported between tests: patch module
+// settings with unittest.mock, never assign them.
 const previewPython = async (body: string) =>
   JSON.parse(await python.run(previewScript(body)));
 
@@ -1132,8 +1134,8 @@ for name, job in result.images.items():
     else:
         assert not discs
         assert not job.layers
-        if 'frame_box' in r.SCOOTER_POSES[name]:
-            pose = r.SCOOTER_POSES[name]
+        if 'frame_box' in poses[name]:
+            pose = poses[name]
             assert not pose['lamps'] and not pose['dusk']
             assert pose['merge_texels'] and pose['brightness'] == r.MAIN_BRIGHTNESS
             assert not any(group == 'lamp' for _, _, group in job.polygons)
