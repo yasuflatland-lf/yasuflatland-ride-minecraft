@@ -7,10 +7,13 @@ import { itemEntry } from "./itemEntry";
 
 export const TOOLBOX_TYPE = id("toolbox");
 
-const groupEntries = TOOLBOX_GROUPS.map((group) => ({
-  id: group,
-  textKey: `yasu_ride.toolbox.${group}`,
-}));
+const groupEntries = [
+  ...TOOLBOX_GROUPS.map((group) => ({
+    id: group,
+    textKey: `yasu_ride.toolbox.${group}`,
+  })),
+  { id: "putAway", textKey: "yasu_ride.toolbox.put_away" },
+] as const;
 const takeAllEntry = {
   id: "all",
   textKey: "yasu_ride.toolbox.take_all",
