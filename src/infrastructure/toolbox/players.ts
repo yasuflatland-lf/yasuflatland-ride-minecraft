@@ -1,5 +1,5 @@
 import { GameMode } from "@minecraft/server";
-import type { ToolboxPlayers } from "../../application/toolbox/grantToolbox";
+import type { ToolboxPlayers } from "../../application/toolbox/ports";
 import { playerById } from "../shared/players";
 
 export const toolboxPlayers: ToolboxPlayers = {

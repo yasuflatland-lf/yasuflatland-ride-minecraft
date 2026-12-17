@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { GrantToolbox } from "../../../src/application/toolbox/grantToolbox";
+import type { ToolboxInventory } from "../../../src/application/toolbox/ports";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import type { PlayMode } from "../../../src/domain/toolbox/grant";
 import type { ToolItemId } from "../../../src/domain/toolbox/stock";
@@ -28,8 +29,7 @@ it("replaces missing toolboxes only on eligible joins, respawns and mode changes
         const grant = new GrantToolbox(
           { modeOf: () => mode },
           {
-            carried: () => new Set(items),
-            stacks: vi.fn(() => []),
+            stacks: () => items.map((id, slot) => ({ slot, id, amount: 1 })),
             heldSlot: vi.fn(() => 0),
             clear: vi.fn(),
             give(id, ids) {
@@ -59,15 +59,14 @@ it("skips missing inventory and retries a failed give on the next trigger", () =
   const give = vi.fn().mockImplementationOnce(() => {
     throw new Error("failed");
   });
-  const carried = vi
-    .fn()
+  const stacks = vi
+    .fn<ToolboxInventory["stacks"]>()
     .mockReturnValueOnce(undefined)
-    .mockReturnValue(new Set());
+    .mockReturnValue([]);
   const grant = new GrantToolbox(
     { modeOf: () => "survival" },
     {
-      carried,
-      stacks: vi.fn(() => []),
+      stacks,
       heldSlot: vi.fn(() => 0),
       clear: vi.fn(),
       give,

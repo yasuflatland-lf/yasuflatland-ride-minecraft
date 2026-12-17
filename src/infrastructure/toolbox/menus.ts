@@ -1,4 +1,4 @@
-import type { ToolboxMenus } from "../../application/toolbox/openToolbox";
+import type { ToolboxMenus } from "../../application/toolbox/ports";
 import { TOOLBOX_GROUPS, type ToolItemId } from "../../domain/toolbox/stock";
 import { chooseFromFormResult } from "../shared/choiceForm";
 import { id } from "../shared/identifiers";

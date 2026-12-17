@@ -6,7 +6,7 @@ import type {
   ToolItemId,
 } from "../../../src/domain/toolbox/stock";
 
-const boxId = "yasu_ride:toolbox";
+const boxId = "yasu_ride:toolbox" as ToolItemId;
 const stockIds = ["ride:suv", "build:wand", "build:warp_block", "ride:nav"];
 const stockItem = (id: string) => ({
   id: id as ToolItemId,

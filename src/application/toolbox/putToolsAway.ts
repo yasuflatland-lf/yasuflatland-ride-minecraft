@@ -1,12 +1,12 @@
 import type { PlayerId } from "../../domain/shared/ids";
 import { planPutAway } from "../../domain/toolbox/putAway";
-import type { ToolboxStock } from "../../domain/toolbox/stock";
-import type { ToolboxFeedback, ToolboxInventory } from "./openToolbox";
+import type { ToolboxStock, ToolItemId } from "../../domain/toolbox/stock";
+import type { ToolboxFeedback, ToolboxInventory } from "./ports";
 
 export class PutToolsAway {
   constructor(
     private readonly stock: ToolboxStock,
-    private readonly boxId: string,
+    private readonly boxId: ToolItemId,
     private readonly inventory: ToolboxInventory,
     private readonly feedback: ToolboxFeedback,
   ) {}

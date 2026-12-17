@@ -1,9 +1,7 @@
 import { world } from "@minecraft/server";
 import { GrantToolbox } from "../../application/toolbox/grantToolbox";
-import {
-  OpenToolbox,
-  type ToolboxFeedback,
-} from "../../application/toolbox/openToolbox";
+import { OpenToolbox } from "../../application/toolbox/openToolbox";
+import type { ToolboxFeedback } from "../../application/toolbox/ports";
 import { PutToolsAway } from "../../application/toolbox/putToolsAway";
 import { asPlayerId } from "../../domain/shared/ids";
 import { TOOLBOX_SPEC } from "../../domain/toolbox/spec";
@@ -35,12 +33,9 @@ const feedback: ToolboxFeedback = {
 };
 
 export function installToolbox({ stock }: { stock: ToolboxStock }): void {
+  const boxId = TOOLBOX_TYPE as ToolItemId;
   registerToolboxGrant(
-    new GrantToolbox(
-      toolboxPlayers,
-      toolboxInventory,
-      TOOLBOX_TYPE as ToolItemId,
-    ),
+    new GrantToolbox(toolboxPlayers, toolboxInventory, boxId),
   );
   const guard = new FormGuard({
     label: "Ride Toolbox",
@@ -48,7 +43,7 @@ export function installToolbox({ stock }: { stock: ToolboxStock }): void {
   });
   const putToolsAway = new PutToolsAway(
     stock,
-    TOOLBOX_TYPE,
+    boxId,
     toolboxInventory,
     feedback,
   );

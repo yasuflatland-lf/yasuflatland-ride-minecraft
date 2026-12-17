@@ -1,11 +1,8 @@
 import type { PlayerId } from "../../domain/shared/ids";
-import { owesToolbox, type PlayMode } from "../../domain/toolbox/grant";
+import { carriedIds } from "../../domain/toolbox/carried";
+import { owesToolbox } from "../../domain/toolbox/grant";
 import type { ToolItemId } from "../../domain/toolbox/stock";
-import type { ToolboxInventory } from "./openToolbox";
-
-export interface ToolboxPlayers {
-  modeOf(playerId: PlayerId): PlayMode | undefined;
-}
+import type { ToolboxInventory, ToolboxPlayers } from "./ports";
 
 export class GrantToolbox {
   constructor(
@@ -17,8 +14,8 @@ export class GrantToolbox {
   run(playerId: PlayerId): void {
     const mode = this.players.modeOf(playerId);
     if (!mode) return;
-    const carried = this.inventory.carried(playerId);
-    if (carried && owesToolbox(mode, carried.has(this.toolbox)))
+    const stacks = this.inventory.stacks(playerId);
+    if (stacks && owesToolbox(mode, carriedIds(stacks).has(this.toolbox)))
       this.inventory.give(playerId, [this.toolbox]);
   }
 }
