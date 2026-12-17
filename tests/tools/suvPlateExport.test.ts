@@ -7,11 +7,11 @@ afterAll(() => python.close());
 
 const run = async (script: string) =>
   JSON.parse(
-    await python.run(`import json, struct, sys
-sys.path.insert(0, 'tools')
+    await python.run(`import json, struct
+from suv_fixtures import exported_car, painted_car
 import suv_plate_export as exp
 import suv_plate_palette as P
-from suv_plate_model import Tag, build_car
+from suv_plate_model import Tag
 from plate_kit import Cube, Tex
 identity = ((1,0,0),(0,1,0),(0,0,1))
 def cube(group='body', color=None, tex=None, basis=identity):
@@ -22,13 +22,6 @@ def bones(p):
     return {b['name']: b['cubes'] for b in p.geometry['minecraft:geometry'][0]['bones']}
 def pixels(data):
     return list(struct.iter_unpack('4B', data))
-car = None
-def built_car():
-    global car
-    if car is None:
-        cubes, tags = build_car()
-        car = (cubes, tags, exp.build(cubes, tags, 'geometry.yasu_ride.suv_plate'))
-    return car
 ${script}`),
   );
 
@@ -200,7 +193,8 @@ print(json.dumps(1))`),
 
 it("keeps partial alpha only in the glass pass", async () => {
   expect(
-    await run(`cubes, tags, built = built_car()
+    await run(`built = exported_car()
+tags = painted_car().tags
 glass = [t for t in tags if t.pass_ == 'glass']
 panes = sum(len(c) for c in bones(built.glass).values())
 assert panes == len(glass) and panes > 0, (panes, len(glass))
@@ -214,7 +208,7 @@ print(json.dumps(sorted(set(partial(built.glass.pixels)))))`),
 
 it("keeps every alpha-tested texel binary", async () => {
   expect(
-    await run(`cubes, tags, built = built_car()
+    await run(`built = exported_car()
 for data in (built.fixed.pixels, built.paint_pixels, built.khaki_pixels):
     assert set(data[3::4]) <= {0, 255}
 try:
@@ -226,7 +220,7 @@ except ValueError as e:
 
 it("bakes khaki from the paint shades", async () => {
   expect(
-    await run(`cubes, tags, built = built_car()
+    await run(`built = exported_car()
 paint, khaki = pixels(built.paint_pixels), pixels(built.khaki_pixels)
 assert len(paint) == len(khaki) and any(px[3] for px in paint)
 shades = set()
@@ -242,7 +236,7 @@ print(json.dumps(len(shades) > 1))`),
 });
 
 it("pads every region with a two-texel gutter", async () => {
-  const gaps = await run(`cubes, tags, built = built_car()
+  const gaps = await run(`built = exported_car()
 assert exp.ATLAS_RULES.gutter_px == 2
 def gap(a, b):
     dx = max(a[0] - (b[0] + b[2]), b[0] - (a[0] + a[2]), 0)
@@ -263,7 +257,7 @@ it("puts wheel_fl on the same side as the shipped SUV, at the front", async () =
     await run(`from pathlib import Path
 shipped = json.loads(Path('packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json').read_text())
 shipped = {b['name']: b for b in shipped['minecraft:geometry'][0]['bones']}
-cubes, tags, built = built_car()
+built = exported_car()
 ours = {b['name']: b for b in built.fixed.geometry['minecraft:geometry'][0]['bones']}
 x, y, z = ours['wheel_fl']['pivot']
 sign = lambda v: (v > 0) - (v < 0)
@@ -282,7 +276,8 @@ print(json.dumps(True))`),
 
 it("keeps the lamp lens in the lit pass and the glass pane out of culling", async () => {
   expect(
-    await run(`cubes, tags, built = built_car()
+    await run(`built = exported_car()
+tags = painted_car().tags
 assert sum(len(c) for c in bones(built.lit).values()) == sum(t.pass_ == 'lit' for t in tags)
 assert [b for b, c in bones(built.lit).items() if c] == ['headlights', 'tail_lights', 'glow_fl', 'glow_fr', 'glow_rl', 'glow_rr']
 assert [b for b, c in bones(built.glass).items() if c] == ['body', 'door_fl', 'door_fr', 'door_rl', 'door_rr']
@@ -314,7 +309,7 @@ it("writes the paint, khaki, fixed, glass and lit textures with their material m
     await run(`from pathlib import Path
 from tempfile import TemporaryDirectory
 from render_preview import read_png_bytes
-cubes, tags, built = built_car()
+built = exported_car()
 with TemporaryDirectory() as temp:
     directory = Path(temp)
     exp.write_textures(exp.texture_io.Outputs(False), directory, 'suv_plate', built, 16)
