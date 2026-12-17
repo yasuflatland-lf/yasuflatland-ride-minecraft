@@ -14,6 +14,7 @@
     "src/test-pack/runner.ts!",
     "knip.production.mjs",
     "knip.release.mjs",
+    "scripts/check-python-tests.d.mts",
     "scripts/check-rp-version.d.mts",
     "scripts/dev-pack-version.d.mts",
     "scripts/docs.d.mts",
