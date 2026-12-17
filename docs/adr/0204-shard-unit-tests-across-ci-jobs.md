@@ -17,7 +17,7 @@ ADR 0054 separates the model check from the unit job and shards the in-game test
 - Split the unit job into `quick`, a two-shard `test` matrix, `tools`, and `coverage`. Keep `model` unchanged.
 - Run the Python-backed tests selected by `.github/workflows/unit-test.yml` in their own `tools` job, without coverage and without a blob report, in parallel with the covered shards. They add nothing to Codecov because coverage includes only `src/**`. The workflow selects `tests/tools/**`, `tests/support/pythonWorker.test.ts`, and `tests/packs/{litTextures,model,sportsboat,sportsboatModel,camper,camperDecorFit,suvPlateTextures,headlights,scooterModel}.test.ts`. About 25 other Python-backed files in `tests/packs/` stay in `test` because moving them would lengthen `tools`.
 - Pass the same set to the covered shards as additional `--exclude` globs (Vitest keeps its default excludes), so every test runs exactly once.
-- Keep Vitest's default worker count in `tools` until the CI comparison is complete. Run each configuration at least five times on the same commit with a warm generated-files cache. Keep four workers only if their median time is lower.
+- Use Vitest's default worker count in `tools` (three on the 4-vCPU runner).
 - Run formatting, language, unused-code, type, and dependency checks, build, and packaging in `quick`, retaining the source-presence conditions.
 - Run Vitest with coverage and the blob reporter in each `test` shard, with `fail-fast: false`. Write reports to `.vitest-reports/blob-<shard>.json` and upload `.vitest-reports` as one artifact per shard, including hidden files, with a one-day retention period.
 - Use `.vitest-reports` explicitly because Vitest's default blob directory is `.vitest/blob`. Ignore `.vitest-reports/` in Git.
@@ -26,7 +26,12 @@ ADR 0054 separates the model check from the unit job and shards the in-game test
 
 ## Consequences
 
-In run 49844145398, `tools` recorded 847 s of total test file time in 297 s of wall time on a 4-vCPU runner. That is about 2.9 files at a time, so Vitest used three workers. The four-worker configuration is pending measurement.
+The comparison measured the Vitest step of the `tools` job on GitHub-hosted 4-vCPU `ubuntu-26.04` runners with a warm generated-files cache in every run. Each configuration had its own commit, and repeats were single-job reruns.
+
+- The default (`a3b88ed67`) passed all five attempts in 216, 160, 302, 186, and 171 s, with a median of 186 s.
+- With `--maxWorkers=4` (`c8e028f2f`), five of nine attempts passed in 208, 181, 157, 143, and 170 s, with a median of 170 s. The other four attempts failed in 291, 290, 287, and 283 s. In every failure, "interleaves the 221 component records in the original cabin order" in `tests/tools/suvPlateInterior.test.ts` exceeded the 29 s global test timeout.
+
+The original rule was to keep four workers if the median was lower. The median of passing attempts was 16 s lower, but it excluded the four slowest attempts, which all failed. The median across all nine attempts was 208 s. Four workers were rejected because four of nine attempts failed.
 
 In a local comparison, the single run and merged reports had identical covered-line sets per file. LCOV `DA` hit counts differed because fast-check is random; in one earlier run, `menuChoices.ts:121` also flipped between covered and uncovered. The merged totals were 4313/6026 branches and 6241/9914 lines, equal to the single run. This fast-check nondeterminism is a known cause of tiny Codecov line deltas unrelated to sharding.
 
