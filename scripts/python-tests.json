@@ -1,0 +1,74 @@
+{
+  "note": "New or increased counts require cli (command line or exit code) or support (worker or test setup). Use existing only for the original limits in #2891. Lower or remove limits as launches disappear.",
+  "heavyBuilders": [
+    {
+      "name": "build_car",
+      "replacement": "painted_car()",
+      "allowedFiles": [
+        "tests/support/suv_fixtures.py",
+        "tests/tools/suvFixtures.test.ts"
+      ]
+    }
+  ],
+  "launches": {
+    "tests/packs/beachChair.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/beachParasol.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/camper/helpers.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/camper/soft.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/camperDecorFit.test.ts": { "count": 3, "reason": "cli" },
+    "tests/packs/diningChair.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/diningTable.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/roofTent.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/scooterClient.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/scooterEngineClips.test.ts": {
+      "count": 3,
+      "reason": "existing"
+    },
+    "tests/packs/sportsboatModel.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/vehicleMonitors.test.ts": { "count": 1, "reason": "existing" },
+    "tests/packs/washstand.test.ts": { "count": 1, "reason": "existing" },
+    "tests/support/generatedSetup.ts": { "count": 1, "reason": "support" },
+    "tests/support/pythonWorker.ts": { "count": 1, "reason": "support" },
+    "tests/tools/approvedAssets.test.ts": { "count": 1, "reason": "existing" },
+    "tests/tools/bulldozerAreas.test.ts": { "count": 1, "reason": "cli" },
+    "tests/tools/camperAtlas.test.ts": { "count": 1, "reason": "cli" },
+    "tests/tools/camperGolden.test.ts": { "count": 2, "reason": "cli" },
+    "tests/tools/diningChair.test.ts": { "count": 1, "reason": "existing" },
+    "tests/tools/ensureGenerated.test.ts": { "count": 1, "reason": "cli" },
+    "tests/tools/gearValidate.test.ts": { "count": 1, "reason": "existing" },
+    "tests/tools/genItemCatalog.test.ts": { "count": 2, "reason": "cli" },
+    "tests/tools/generatedOutputs.test.ts": {
+      "count": 1,
+      "reason": "existing"
+    },
+    "tests/tools/itemTexture.test.ts": { "count": 1, "reason": "existing" },
+    "tests/tools/monitor.test.ts": { "count": 3, "reason": "cli" },
+    "tests/tools/previewManifest.test.ts": { "count": 1, "reason": "existing" },
+    "tests/tools/renderPreview.test.ts": { "count": 7, "reason": "cli" },
+    "tests/tools/runGeneratorsOwnership.test.ts": {
+      "count": 1,
+      "reason": "cli"
+    },
+    "tests/tools/scooterAnim.test.ts": { "count": 1, "reason": "existing" },
+    "tests/tools/scooterSpeedBands.test.ts": {
+      "count": 1,
+      "reason": "existing"
+    },
+    "tests/tools/scooterStrutFront.test.ts": {
+      "count": 1,
+      "reason": "existing"
+    },
+    "tests/tools/scooterStrutRear.test.ts": {
+      "count": 1,
+      "reason": "existing"
+    },
+    "tests/tools/scooterVespaClips.test.ts": {
+      "count": 3,
+      "reason": "existing"
+    },
+    "tests/tools/selectModelScenes.test.ts": { "count": 2, "reason": "cli" },
+    "tests/tools/textureIo.test.ts": { "count": 5, "reason": "existing" },
+    "tests/tools/textureIoRgba.test.ts": { "count": 1, "reason": "existing" },
+    "tests/tools/vehicleCompare.test.ts": { "count": 1, "reason": "cli" }
+  }
+}
