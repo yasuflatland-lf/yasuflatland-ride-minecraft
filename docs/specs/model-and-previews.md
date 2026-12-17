@@ -81,8 +81,11 @@ The camping gear item texture atlas generation and ordering are specified in [Ca
 - Rule: Build flat and gently curved surfaces from thin plates with UVs only on faces that can be seen, not from solid blocks. Cover each large surface with as few plates as its silhouette allows, approximating a curve with a few large plates rather than many narrow strips. Do not rotate cubes merely to step along a curve; every cube with two or more rotated axes belongs to a registered assembly (0167), and those assemblies stay few and large. Run the generator through `face_cull` and drop fully transparent faces after packing. Because culling only compares cubes in the same bone, do not split one surface across bones unless a part moves or toggles.
 - Agreement: Accepted
 - Basis: [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Build flat and gently curved surfaces from thin plates (`tools/plate_kit.py`), not from solid blocks."; [0265](../adr/0265-build-vehicle-models-from-plates-and-textures.md) Decision, "Cover each large surface with as few plates as its silhouette allows."
-- Implementation: `tools/plate_kit.py`, `tools/smooth_panels.py`, `tools/plate_export.py` (`face_rects`), `tools/face_cull.py` (`cull_buried_faces`), `tools/face_crop.py` (`is_visible`), `tools/geometry_passes.py` (`partition_geometry`, `select_faces`), `tools/cube_tilt.py`
+- Implementation: `tools/plate_kit.py`, `tools/plate_raster.py`, `tools/plate_geometry.py`, `tools/smooth_panels.py`, `tools/plate_export.py` (`face_rects`), `tools/face_cull.py` (`cull_buried_faces`), `tools/face_crop.py` (`is_visible`), `tools/geometry_passes.py` (`partition_geometry`, `select_faces`), `tools/cube_tilt.py`
 - Verification: This is a contributor workflow rule; no test enforces it. `tests/tools/smoothPanels.test.ts` checks only the panel builder's coverage and rotations. `tests/packs/renderBudget.test.ts` reports cube and face changes against the fixtures, and the compound rotation checks of 0167 reject unregistered multi-axis cubes. Not verified: no check measures plate size or the number of plates per surface.
+
+`plate_kit.py` calls `plate_raster.py` to paint texels. Both import geometry helpers from
+`plate_geometry.py`. `plate_marks.py` imports `Face` directly from `plate_geometry.py` to position marks.
 
 The [vehicle modeling guide](../vehicle-modeling.md) describes the reduction and new-model workflows.
 

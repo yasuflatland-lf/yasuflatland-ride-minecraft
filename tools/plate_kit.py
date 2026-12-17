@@ -5,11 +5,8 @@ import math
 from functools import reduce
 from typing import NamedTuple
 
-
-class Tex(NamedTuple):
-    w: int
-    h: int
-    rgba: bytes
+from plate_geometry import Face, add, cross, dot, in_poly, js_round, length, mul, norm, seg_dist, sub
+from plate_raster import Grid, Outline, Tex, rasterize
 
 
 class Cube(NamedTuple):
@@ -19,41 +16,6 @@ class Cube(NamedTuple):
     basis: tuple
     color: tuple | None
     tex: Tex | None
-
-
-def js_round(x) -> int:
-    # Python rounds ties to even. The JS prototype uses Math.round, which rounds ties up.
-    return math.floor(x + 0.5)
-
-
-def add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def mul(a, s):
-    return (a[0] * s, a[1] * s, a[2] * s)
-
-
-def dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1],
-            a[2] * b[0] - a[0] * b[2],
-            a[0] * b[1] - a[1] * b[0])
-
-
-def length(a):
-    return math.hypot(*a)
-
-
-def norm(a):
-    return mul(a, 1 / (length(a) or 1))
 
 
 def mirror_x(p):
@@ -72,23 +34,6 @@ def lerp(table, t):
         if t <= t1:
             return v0 + (v1 - v0) * (t - t0) / (t1 - t0)
     return table[-1][1]
-
-
-def in_poly(x, y, poly):
-    inside = False
-    for i, (xi, yi) in enumerate(poly):
-        xj, yj = poly[i - 1]
-        if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / (yj - yi) + xi:
-            inside = not inside
-    return inside
-
-
-def seg_dist(x, y, a, b):
-    ax, ay = a
-    dx, dy = b[0] - ax, b[1] - ay
-    squared = dx * dx + dy * dy
-    t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / squared)) if squared else 0
-    return math.hypot(x - ax - t * dx, y - ay - t * dy)
 
 
 class Kit:
@@ -134,7 +79,8 @@ class Kit:
         ex = norm(sub(direction, mul(ez, dot(direction, ez))))
         ey = cross(ez, ex)
         c = mul(reduce(add, pts), 1 / len(pts))
-        poly = [(dot(sub(p, c), ex), dot(sub(p, c), ey)) for p in pts]
+        face = Face(c, ex, ey)
+        poly = [face.local(p) for p in pts]
         us, vs = zip(*poly)
         # The default bleed can paint beyond the outline and make a small silhouette ragged.
         margin = bleed if margin is None else margin
@@ -149,44 +95,13 @@ class Kit:
         if density_limit is not None:
             tw = min(tw, max(1, math.floor(w * density_limit)))
             th = min(th, max(1, math.floor(h * density_limit)))
-        rgba = bytearray(tw * th * 4)
-        outline = list(zip(poly, poly[1:] + poly[:1]))
-
-        def sample(u, v):
-            if in_poly(u, v, poly) or any(seg_dist(u, v, a, b) <= bleed for a, b in outline):
-                return paint(add(c, add(mul(ex, u), mul(ey, v))))
-            return None
-
-        def mean_rgb(i, j, fallback):
-            colors = []
-            for y in range(samples):
-                v = v0 + ((j + (y + 0.5) / samples) / th) * h
-                for x in range(samples):
-                    u = u0 + ((i + (x + 0.5) / samples) / tw) * w
-                    color = sample(u, v)
-                    if color is not None and (len(color) < 4 or color[3] != 0):
-                        colors.append(color[:3])
-            if not colors:
-                return fallback
-            return tuple(js_round(sum(channel) / len(colors)) for channel in zip(*colors))
-
         if self.textures:
-            for j in range(th):
-                v = v0 + ((j + 0.5) / th) * h
-                for i in range(tw):
-                    u = u0 + ((i + 0.5) / tw) * w
-                    col = sample(u, v)
-                    if col is not None:
-                        alpha = col[3] if len(col) > 3 and col[3] is not None else 255
-                        # Only the fixed pass can mix colours. Paint passes need exact palette greys.
-                        if samples > 1:
-                            col = mean_rgb(i, j, col)
-                        offset = (j * tw + i) * 4
-                        # The prototype's Uint8Array truncates each channel and wraps it modulo 256.
-                        rgba[offset:offset + 4] = bytes(int(v) % 256 for v in (*col[:3], alpha))
-        center = add(c, add(mul(ex, (u0 + u1) / 2), mul(ey, (v0 + v1) / 2)))
-        self.cubes.append(Cube(self._group, center, (w, h, thick), (ex, ey, ez),
-                               None, Tex(tw, th, bytes(rgba))))
+            grid = Grid(u0, v0, w, h, tw, th)
+            tex = rasterize(face, Outline(poly, bleed), grid, paint, samples)
+        else:
+            tex = Tex(tw, th, bytes(tw * th * 4))
+        center = face.at((u0 + u1) / 2, (v0 + v1) / 2)
+        self.cubes.append(Cube(self._group, center, (w, h, thick), (ex, ey, ez), None, tex))
 
     def quad(self, a, b, c, d, paint, **opt):
         normal = norm(cross(sub(c, a), sub(d, b)))
