@@ -2,9 +2,10 @@ import { Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { WARP_SPEC } from "../../../src/domain/warp/spec";
+import { FormGuard } from "../../../src/infrastructure/shared/formGuard";
 import { BedrockWarpBlockTaps } from "../../../src/infrastructure/warp/bedrock/bedrockWarpBlockTaps";
 import { registerWarpBlockHits } from "../../../src/infrastructure/warp/handlers/blockHits";
-import { WarpFormGuard } from "../../../src/infrastructure/warp/handlers/formGuard";
 import { WARP_BLOCK_TYPE } from "../../../src/infrastructure/warp/identifiers";
 import { WARP_MESSAGE } from "../../../src/infrastructure/warp/messages";
 
@@ -76,7 +77,10 @@ const flush = async () => {
 it("cancels creative breaks, defers the rename form and coalesces both paths", async () => {
   const f = fixture();
   const rename = { run: vi.fn().mockResolvedValue(undefined) };
-  const guard = new WarpFormGuard();
+  const guard = new FormGuard({
+    label: "Warp",
+    pressWindow: WARP_SPEC.pressDebounceTicks,
+  });
   registerWarpBlockHits(rename, guard);
   const event = { player: f.player, block: f.block, cancel: false };
   game.beforeBreak.mock.calls[0]?.[0](event);
@@ -98,7 +102,10 @@ it("cancels creative breaks, defers the rename form and coalesces both paths", a
 it("ignores hits while a warp form is open and skips a departed player", async () => {
   const f = fixture();
   const rename = { run: vi.fn().mockResolvedValue(undefined) };
-  const guard = new WarpFormGuard();
+  const guard = new FormGuard({
+    label: "Warp",
+    pressWindow: WARP_SPEC.pressDebounceTicks,
+  });
   registerWarpBlockHits(rename, guard);
   guard.hold(asPlayerId("player"), 0);
   game.hit.mock.calls[0]?.[0]({ damagingEntity: f.player, hitBlock: f.block });
@@ -114,7 +121,10 @@ it("ignores hits while a warp form is open and skips a departed player", async (
 });
 it("filters nonplayers, other blocks and noncreative break events", () => {
   const f = fixture();
-  registerWarpBlockHits({ run: vi.fn() }, new WarpFormGuard());
+  registerWarpBlockHits(
+    { run: vi.fn() },
+    new FormGuard({ label: "Warp", pressWindow: WARP_SPEC.pressDebounceTicks }),
+  );
   const hit = game.hit.mock.calls[0]?.[0];
   const before = game.beforeBreak.mock.calls[0]?.[0];
   hit({ damagingEntity: {}, hitBlock: f.block });

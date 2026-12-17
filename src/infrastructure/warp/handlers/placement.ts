@@ -2,13 +2,13 @@ import { ItemStack, system, world } from "@minecraft/server";
 import type { RegisterWarpPoint } from "../../../application/warp/registerWarpPoint";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../domain/shared/ids";
+import type { FormGuard } from "../../shared/formGuard";
 import { giveOrDrop, isCreative } from "../../shared/players";
 import { WARP_BLOCK_TYPE } from "../identifiers";
-import type { WarpFormGuard } from "./formGuard";
 
 export function registerWarpPlacement(
   register: Pick<RegisterWarpPoint, "run">,
-  guard: WarpFormGuard,
+  guard: FormGuard,
 ): void {
   world.afterEvents.playerPlaceBlock.subscribe(({ player, block }) => {
     if (block.typeId !== WARP_BLOCK_TYPE) return;

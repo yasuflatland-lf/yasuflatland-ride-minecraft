@@ -9,13 +9,13 @@ import {
 } from "../../../domain/shared/ids";
 import { TickScopedSet } from "../../../domain/shared/tickScoped";
 import { consoleLogger } from "../../shared/consoleLogger";
+import type { FormGuard } from "../../shared/formGuard";
 import { WARP_BLOCK_COMPONENT } from "../identifiers";
-import type { WarpFormGuard } from "./formGuard";
 
 export function registerWarpBlockInteract(
   tap: Pick<TapWarpBlock, "run">,
   list: Pick<OpenWarpList, "run">,
-  guard: WarpFormGuard,
+  guard: FormGuard,
 ): void {
   const tapped = new TickScopedSet<PlayerId>();
   system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
