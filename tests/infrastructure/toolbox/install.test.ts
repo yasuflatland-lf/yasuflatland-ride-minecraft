@@ -55,26 +55,31 @@ beforeEach(() => {
   installToolbox({ stock });
 });
 
-function press(route: "air" | "block" | "entity", riding = false) {
+type Stack = { typeId: string; amount: number };
+
+function press(
+  route: "air" | "block" | "entity",
+  riding = false,
+  contents: { slots: [number, Stack][]; offhand?: Stack } = {
+    slots: [
+      [0, { typeId: "build:wand", amount: 1 }],
+      [1, { typeId: "yasu_ride:toolbox", amount: 1 }],
+      [8, { typeId: "yasu_ride:toolbox", amount: 1 }],
+      [9, { typeId: "minecraft:stone", amount: 1 }],
+      [35, { typeId: "build:undo", amount: 7 }],
+    ],
+    offhand: { typeId: "build:glass", amount: 5 },
+  },
+) {
   const target = { id: "vehicle" };
-  const slots = new Map([
-    [0, "build:wand"],
-    [1, "yasu_ride:toolbox"],
-    [8, "yasu_ride:toolbox"],
-    [9, "minecraft:stone"],
-    [35, "build:undo"],
-  ]);
+  const slots = new Map(contents.slots);
   const inventory = {
     size: 36,
-    getItem: (slot: number) =>
-      slots.has(slot) ? { typeId: slots.get(slot), amount: 1 } : undefined,
+    getItem: (slot: number) => slots.get(slot),
     setItem: vi.fn((slot: number) => slots.delete(slot)),
     addItem: vi.fn((item) => item),
   };
-  let offhand: { typeId: string; amount: number } | undefined = {
-    typeId: "build:glass",
-    amount: 1,
-  };
+  let offhand = contents.offhand;
   const equippable = {
     getEquipment: vi.fn((slot: string) =>
       slot === "Offhand" ? offhand : undefined,
@@ -208,7 +213,7 @@ it("puts away the offhand and inventory stock while keeping the held toolbox", a
     expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledExactlyOnceWith(
       {
         translate: "yasu_ride.toolbox.put_away_count",
-        with: ["3"],
+        with: ["13"],
       },
     ),
   );
@@ -222,7 +227,22 @@ it("puts away the offhand and inventory stock while keeping the held toolbox", a
   expect(equippable.setEquipment).toHaveBeenCalledExactlyOnceWith("Offhand");
   expect(equippable.getEquipment("Offhand")).toBeUndefined();
   expect([...slots]).toEqual([
-    [8, "yasu_ride:toolbox"],
-    [9, "minecraft:stone"],
+    [8, { typeId: "yasu_ride:toolbox", amount: 1 }],
+    [9, { typeId: "minecraft:stone", amount: 1 }],
   ]);
+});
+
+it("reports nothing to put away when carrying no stock", async () => {
+  game.show.mockResolvedValueOnce({ selection: 4 });
+  const { player } = press("air", false, {
+    slots: [
+      [1, { typeId: "yasu_ride:toolbox", amount: 1 }],
+      [8, { typeId: "yasu_ride:toolbox", amount: 1 }],
+    ],
+  });
+  await vi.waitFor(() =>
+    expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledExactlyOnceWith(
+      { translate: "yasu_ride.toolbox.nothing_to_put_away" },
+    ),
+  );
 });
