@@ -28,6 +28,8 @@ def painted_car() -> Model:
 
 
 def painted_component(name: str) -> Model:
+    # functools.cache keys painted_component("dash") and painted_component(name="dash")
+    # apart, so the cached helper always receives the name positionally.
     return _component(name)
 
 
