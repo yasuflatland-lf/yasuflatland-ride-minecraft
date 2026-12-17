@@ -10,6 +10,8 @@ The unit job takes about 90 s. Its 340 test files contain about 3950 tests and c
 
 Sharding was first measured with N = 3. The unit side had a median of 77 s (runs of 77, 82, and 76 s), against 83 s for the single unit job on main. Three shards saved only about 6 s because each job pays about 25 s of setup. The shard count is therefore N = 2, which had a median of 89 s. The workflow then moved selected Python-backed tests into a separate `tools` job without coverage.
 
+Tests repeatedly painted the SUV and its cabin components, including for shape and tag checks. The SUV export tests reset their car cache on every request. Camper surface and preview helper checks started a Python process per check. Worker-local fixtures, untextured builds, faster plate painting and worker reuse reduced this work.
+
 After the tool test speed-ups, the single `tools` job still had a median of 193 s. That was above the 131 s target (half of the 262 s median over nine runs before the speed-ups, issue #2890), so the job is split into two shards.
 
 ADR 0054 separates the model check from the unit job and shards the in-game tests. This decision extends it by sharding the unit side.
@@ -22,7 +24,7 @@ ADR 0054 separates the model check from the unit job and shards the in-game test
 - After Vitest, summarize the ten slowest files from each tools shard's JUnit report. Warn when the Vitest step exceeds 1.5 times that shard's median Vitest step time (values in the testing and CI spec). Reporting and timing warnings do not affect the job result. Remeasure after three consecutive warnings for the same shard on `main`.
 - Pass the same set to the covered shards as additional `--exclude` globs (Vitest keeps its default excludes), so every test runs exactly once.
 - Use Vitest's default worker count in `tools` (three on the 4-vCPU runner).
-- Run formatting, language, unused-code, type, and dependency checks, build, and packaging in `quick`, retaining the source-presence conditions.
+- Run formatting, language, Python test lint, documentation, unused-code, type and dependency checks in `quick`. Build and package there too. Keep the source-presence conditions.
 - Run Vitest with coverage and the blob reporter in each `test` shard, with `fail-fast: false`. Write reports to `.vitest-reports/blob-<shard>.json` and upload `.vitest-reports` as one artifact per shard, including hidden files, with a one-day retention period.
 - Use `.vitest-reports` explicitly because Vitest's default blob directory is `.vitest/blob`. Ignore `.vitest-reports/` in Git.
 - After all test shards succeed, download and merge their artifacts in `coverage`, merge the Vitest reports, and produce text and LCOV coverage reports. Upload `coverage/lcov.info` to Codecov once with the `unit` flag. No `after_n_builds` setting is needed in `codecov.yml` because there is only one upload.
@@ -52,5 +54,16 @@ Whole-job timings came from GitHub-hosted `ubuntu-latest` runners with a warm ge
 The slower shard, `tools (1)`, had a median of 86 s and met the target of 131 s or less. Vitest splits by file without using durations. If the slower tools shard takes more than 30 s longer than the other, use two explicit file lists and update the partition test to verify both lists. The medians are 9 s apart, so `--shard` stays. The first attempt, the only one that ran both shards together, had a gap of 32 s (111 and 79 s). Reruns of the same files ranged from 74 to 107 s in `tools (1)` and from 66 to 104 s in `tools (2)`, which is a wider spread than that gap. An earlier set of five attempts at `5ad19bd5e` (run 49965207547), with the same test files, had a slower-shard median of 81 s and gaps of 18 s or less.
 
 With one temporary failing test in each shard, both tools shards failed and `check` was red (run 49964711562). After the tests were removed, `check` was green (run 49965207547).
+
+In the final workflow, `quick` also runs `pnpm lint:python-tests` and `pnpm lint:docs`. Both `tools` shards run alongside the two covered shards. Each tools shard reports its slowest files. The required `check` job needs both tools shards to succeed.
+
+The final whole-job timings come from successful attempts of run 49978317229 on `main` at `926247bb8`. Each attempt reran one shard job at a time.
+
+| Job         | Run durations (s)    | Median (s) |
+| ----------- | -------------------- | ---------- |
+| `tools (1)` | 60, 111, 80, 112, 61 | 80         |
+| `tools (2)` | 63, 84, 93, 109, 86  | 86         |
+
+The slower shard's median of 86 s meets the 131 s target and is 67% below the baseline median of 262 s. The two medians are 6 s apart, so `--shard` stays.
 
 The workflow uses more runners and repeats checkout, tool setup, and dependency installation. Coverage is available only after both shards succeed and their artifacts have been merged. Keeping one Codecov upload avoids partial uploads changing the reported unit coverage.

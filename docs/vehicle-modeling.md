@@ -93,6 +93,29 @@ The front's bezels can use cutout plates while the lenses stay radial swatch box
 lamp faces on solid swatches lets the lit pass copy them with their UV offsets into its compact
 atlas, where alpha controls glow. [Camper render budget](specs/camper.md#camper-render-budget)
 
+## Testing a new plate-built vehicle
+
+Start one Python worker per Vitest file with `startPythonWorker()`. Each request gets fresh script
+globals, but imported modules persist. Put the fixture in `tests/support/` and cache the painted
+vehicle in the module, as in `tests/support/suv_fixtures.py`. Each file that needs texels then
+paints the vehicle once. Return immutable values and deep-copy mutable results such as exported
+geometry. Keep fixture imports out of `tools/`. Compare the fixture with a fresh build as in
+`tests/tools/suvFixtures.test.ts`.
+
+Add the builder to `heavyBuilders` in `scripts/python-tests.json`. Set `name` to the builder's
+function name, which must not already be registered because `scripts/check-python-tests.mjs` matches
+the name regardless of the module (the SUV already registers `build_car`). Set `replacement` to the
+fixture call and `allowedFiles` to the fixture and its test. Make the builder accept `textures=False`
+and pass it literally on the builder call for shape, position and tag checks.
+Read texels, including alpha, only through the fixture.
+
+If a test changes a module-level registry or setting, give it a private copy, restore the state
+as `surfaces()` does in `tests/support/camper_surface_fixtures.py`, patch it for one request or
+use a separate worker.
+
+See [Python test worker and painted SUV fixtures](specs/testing-and-ci.md#python-test-worker-and-painted-suv-fixtures)
+and [Python test lint](specs/testing-and-ci.md#python-test-lint).
+
 ## Techniques
 
 ### Discs, rims and parts seen against the background
