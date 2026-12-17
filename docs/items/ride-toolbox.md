@@ -2,7 +2,7 @@
 
 Until [part 5, #2911](https://github.com/yasuflatland-lf/yasuflatland-ride-minecraft/issues/2911), use `/give @s yasu_ride:toolbox` to get the toolbox.
 
-Hold it and right-click on PC or tap on iPad. Aim at air or a block. While riding, you can also tap your vehicle. Choose a group, then an item. Closing either menu ends the selection. The toolbox stays in its slot and every choice is free in every game mode.
+Hold the toolbox and right-click on PC. On iPad, long press in air for about one second or tap a block. While riding on iPad, you can also long press your vehicle or use its interact button. Choose a group, then an item. Closing either menu ends the selection. The toolbox stays in its slot and every choice is free in every game mode.
 
 | Group             | Items                                                                                    |
 | ----------------- | ---------------------------------------------------------------------------------------- |
