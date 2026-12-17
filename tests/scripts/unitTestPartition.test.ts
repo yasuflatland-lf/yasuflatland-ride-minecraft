@@ -3,10 +3,15 @@ import { matchesGlob, sep } from "node:path";
 import { expect, it } from "vitest";
 import { parseCLI } from "vitest/node";
 
-function readSelection(workflow: string, job: string) {
+interface Selection {
+  filters: string[];
+  excludes: string[];
+}
+
+function readSelection(workflow: string, job: string): Selection {
   const section = workflow
     .split(/^ {2}(?=[\w-]+:)/m)
-    .find((section) => section.startsWith(`${job}:\n`));
+    .find((block) => block.startsWith(`${job}:\n`));
   const commands = [
     ...(section ?? "").matchAll(
       /^ {6}(?:- | {2})run: pnpm exec (vitest run .+)$/gm,
@@ -27,10 +32,7 @@ function readSelection(workflow: string, job: string) {
   };
 }
 
-function selects(
-  file: string,
-  { filters, excludes }: ReturnType<typeof readSelection>,
-) {
+function selects(file: string, { filters, excludes }: Selection): boolean {
   const path = file.toLocaleLowerCase();
   return (
     (filters.length === 0 || filters.some((filter) => path.includes(filter))) &&
