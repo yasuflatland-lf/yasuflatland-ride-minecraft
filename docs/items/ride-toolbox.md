@@ -4,6 +4,8 @@ In Survival and Adventure, you get one toolbox whenever you join, respawn or cha
 
 The Creative inventory does not list the toolbox, because Creative players take items directly. Creative and Spectator players never receive one automatically. `/give @s yasu_ride:toolbox` still works.
 
+Switching to Creative, or joining or respawning in Creative, removes every toolbox you carry. Chests and dropped toolboxes stay. You get a new one when you return to Survival or Adventure.
+
 Hold the toolbox and right-click on PC. On iPad, long press in air for about one second or tap a block. While riding on iPad, you can also long press your vehicle or use its interact button. To take an item, choose a group, then an item. Closing either menu ends the selection. The toolbox stays in its slot and every choice is free in every game mode.
 
 | Group             | Items                                                                                    |

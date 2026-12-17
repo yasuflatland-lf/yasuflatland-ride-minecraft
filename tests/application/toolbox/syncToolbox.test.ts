@@ -1,13 +1,14 @@
 import fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { GrantToolbox } from "../../../src/application/toolbox/grantToolbox";
 import type { ToolboxInventory } from "../../../src/application/toolbox/ports";
+import { SyncToolbox } from "../../../src/application/toolbox/syncToolbox";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import type { PlayMode } from "../../../src/domain/toolbox/grant";
 import type { ToolItemId } from "../../../src/domain/toolbox/stock";
+import type { PlayMode } from "../../../src/domain/toolbox/sync";
 
 const player = asPlayerId("p");
 const toolbox = "ride:toolbox" as ToolItemId;
+const suv = "ride:suv" as ToolItemId;
 const modes = fc.constantFrom<PlayMode>(
   "survival",
   "adventure",
@@ -15,23 +16,30 @@ const modes = fc.constantFrom<PlayMode>(
   "spectator",
 );
 
-it("replaces missing toolboxes only on eligible joins, respawns and mode changes", () => {
+it("syncs carried toolboxes on joins, respawns and mode changes", () => {
   fc.assert(
     fc.property(
       modes,
+      fc.integer({ min: 0, max: 3 }),
       fc.boolean(),
       fc.array(fc.oneof(modes, fc.constantFrom("join", "death", "loss")), {
         minLength: 1,
       }),
-      (initialMode, owned, events) => {
+      (initialMode, owned, carriesSuv, events) => {
         let mode = initialMode;
-        const items = owned ? [toolbox] : [];
-        const grant = new GrantToolbox(
+        let items = Array<ToolItemId>(owned).fill(toolbox);
+        if (carriesSuv) items.push(suv);
+        const sync = new SyncToolbox(
           { modeOf: () => mode },
           {
             stacks: () => items.map((id, slot) => ({ slot, id, amount: 1 })),
             heldSlot: vi.fn(() => 0),
-            clear: vi.fn(),
+            clear(id, slots) {
+              expect(id).toBe(player);
+              expect(mode).toBe("creative");
+              expect(slots.length).toBeGreaterThan(0);
+              items = items.filter((_, slot) => !slots.includes(slot));
+            },
             give(id, ids) {
               expect(id).toBe(player);
               expect(ids).toEqual([toolbox]);
@@ -41,14 +49,18 @@ it("replaces missing toolboxes only on eligible joins, respawns and mode changes
           toolbox,
         );
         for (const event of events) {
-          if (event === "loss" || event === "death") items.length = 0;
+          if (event === "loss" || event === "death") {
+            items = items.filter((id) => id !== toolbox);
+          }
           if (event === "loss") continue;
           if (event !== "join" && event !== "death") mode = event;
-          const before = items.length;
-          grant.run(player);
-          expect(items).toHaveLength(
-            mode === "creative" || mode === "spectator" ? before : 1,
-          );
+          const before = items.filter((id) => id === toolbox).length;
+          sync.run(player);
+          const after = items.filter((id) => id === toolbox).length;
+          if (mode === "creative") expect(after).toBe(0);
+          else if (mode === "spectator") expect(after).toBe(before);
+          else expect(after).toBe(Math.max(1, before));
+          expect(items.includes(suv)).toBe(carriesSuv);
         }
       },
     ),
@@ -63,7 +75,7 @@ it("skips missing inventory and retries a failed give on the next trigger", () =
     .fn<ToolboxInventory["stacks"]>()
     .mockReturnValueOnce(undefined)
     .mockReturnValue([]);
-  const grant = new GrantToolbox(
+  const sync = new SyncToolbox(
     { modeOf: () => "survival" },
     {
       stacks,
@@ -73,9 +85,9 @@ it("skips missing inventory and retries a failed give on the next trigger", () =
     },
     toolbox,
   );
-  grant.run(player);
+  sync.run(player);
   expect(give).not.toHaveBeenCalled();
-  expect(() => grant.run(player)).toThrow("failed");
-  grant.run(player);
+  expect(() => sync.run(player)).toThrow("failed");
+  sync.run(player);
   expect(give).toHaveBeenCalledTimes(2);
 });

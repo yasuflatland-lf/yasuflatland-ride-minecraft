@@ -1,8 +1,8 @@
 import { world } from "@minecraft/server";
-import { GrantToolbox } from "../../application/toolbox/grantToolbox";
 import { OpenToolbox } from "../../application/toolbox/openToolbox";
 import type { ToolboxFeedback } from "../../application/toolbox/ports";
 import { PutToolsAway } from "../../application/toolbox/putToolsAway";
+import { SyncToolbox } from "../../application/toolbox/syncToolbox";
 import { asPlayerId } from "../../domain/shared/ids";
 import { TOOLBOX_SPEC } from "../../domain/toolbox/spec";
 import type { ToolboxStock, ToolItemId } from "../../domain/toolbox/stock";
@@ -10,7 +10,7 @@ import { FormGuard } from "../shared/formGuard";
 import { registerFormItem } from "../shared/formItem";
 import { mountOf } from "../shared/mount";
 import { showActionBar } from "../shared/players";
-import { registerToolboxGrant } from "./handlers/grant";
+import { registerToolboxSync } from "./handlers/sync";
 import { toolboxInventory } from "./inventory";
 import { TOOLBOX_TYPE, toolboxMenus } from "./menus";
 import { toolboxPlayers } from "./players";
@@ -34,9 +34,7 @@ const feedback: ToolboxFeedback = {
 
 export function installToolbox({ stock }: { stock: ToolboxStock }): void {
   const boxId = TOOLBOX_TYPE as ToolItemId;
-  registerToolboxGrant(
-    new GrantToolbox(toolboxPlayers, toolboxInventory, boxId),
-  );
+  registerToolboxSync(new SyncToolbox(toolboxPlayers, toolboxInventory, boxId));
   const guard = new FormGuard({
     label: "Ride Toolbox",
     pressWindow: TOOLBOX_SPEC.pressWindow,
