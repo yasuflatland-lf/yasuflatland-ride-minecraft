@@ -20,6 +20,9 @@ it("defines the toolbox as a hidden single-stack item", () => {
     "minecraft:use_modifiers": { use_duration: 0.1, movement_modifier: 1.0 },
     "minecraft:display_name": { value: nameKey },
   });
+});
+
+it("registers the toolbox icon in the item atlas", () => {
   const atlas = JSON.parse(
     readFileSync(`${RP}/textures/item_texture.json`, "utf8"),
   );
