@@ -1,5 +1,6 @@
 import {
   defineStock,
+  type StockItem,
   type ToolboxStock,
   type ToolItemId,
 } from "../../domain/toolbox/stock";
@@ -12,14 +13,13 @@ interface ToolboxIds {
   equipment: readonly string[];
 }
 
-const each = (id: string) => ({
-  id: id as ToolItemId,
-  supply: "each" as const,
-});
-const single = (id: string) => ({
-  id: id as ToolItemId,
-  supply: "single" as const,
-});
+function each(id: string): StockItem {
+  return { id: id as ToolItemId, supply: "each" };
+}
+
+function single(id: string): StockItem {
+  return { id: id as ToolItemId, supply: "single" };
+}
 
 export function toolboxStock(ids: ToolboxIds): ToolboxStock {
   return defineStock({

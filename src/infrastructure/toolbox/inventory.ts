@@ -22,10 +22,10 @@ export const toolboxInventory: ToolboxInventory = {
   },
   give(playerId, ids) {
     const player = playerById(playerId);
-    if (player?.isValid)
-      giveOrDrop(
-        player,
-        ids.map((id) => new ItemStack(id, 1)),
-      );
+    if (!player?.isValid) return;
+    giveOrDrop(
+      player,
+      ids.map((id) => new ItemStack(id, 1)),
+    );
   },
 };
