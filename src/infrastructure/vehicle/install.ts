@@ -2,7 +2,6 @@
 // together.
 
 import { system } from "@minecraft/server";
-import { GiveStarterItem } from "../../application/shared/giveStarterItem";
 import type { SpaceCheck } from "../../application/shared/ports/space";
 import type { VehicleHostLookup } from "../../application/shared/ports/vehicleHost";
 import { BoardVehicle } from "../../application/vehicle/boardVehicle";
@@ -25,14 +24,9 @@ import { SwitchHeadlights } from "../../application/vehicle/switchHeadlights";
 import type { RawInput } from "../../domain/vehicle/driveInput";
 import { fleetLimitOf } from "../../domain/vehicle/kinds/index";
 import { NavGuideThrottle } from "../../domain/vehicle/navigation/navGuide";
-import { STARTER_KINDS } from "../../domain/vehicle/placement/starter";
 import { consoleLogger as log } from "../shared/consoleLogger";
 import { id } from "../shared/identifiers";
 import { registerLaidBlockGuard } from "../shared/laidBlockGuard";
-import {
-  BedrockStarterItemWorld,
-  registerStarterItem,
-} from "../shared/starterItem";
 import type { SwitchTarget } from "../shared/switchRouter";
 import { ActionBarLog } from "./bedrock/actionBarLog";
 import { BedrockFleetWorld } from "./bedrock/bedrockFleetWorld";
@@ -53,11 +47,7 @@ import {
 import { EntityIndex } from "./bedrock/entityIndex";
 import { registerCutDrops } from "./bedrock/handlers/cutDrops";
 import { registerDockGuard } from "./bedrock/handlers/dockGuard";
-import {
-  ITEM_TYPE,
-  isFleetEntityType,
-  STARTER_RECEIVED_PROPERTY,
-} from "./bedrock/identifiers";
+import { isFleetEntityType } from "./bedrock/identifiers";
 import { registerSubscriptions } from "./bedrock/subscriptions";
 import { systemClock } from "./bedrock/systemClock";
 import { CAMPER_ROOM_CODEC } from "./kinds/camper/dockBlocks";
@@ -176,17 +166,6 @@ export function installVehicles(deps: {
     deps.laterSwitchTargets,
   );
   registerCutDrops((entity) => bedrock.sweepCutDrop(entity));
-  for (const kind of STARTER_KINDS) {
-    registerStarterItem(
-      new GiveStarterItem(
-        new BedrockStarterItemWorld(
-          ITEM_TYPE[kind],
-          STARTER_RECEIVED_PROPERTY[kind],
-        ),
-        { skipCreative: false },
-      ),
-    );
-  }
   return {
     isFleetEntityType,
     testHooks: {

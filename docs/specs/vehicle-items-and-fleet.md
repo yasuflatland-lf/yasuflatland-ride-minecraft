@@ -3,7 +3,6 @@
 - Scope: How a vehicle is obtained as an item, placed, picked up, and limited in number (per player and kind), for all kinds.
 - Verified at: 4e679a0a
 - Source: [0008](../adr/0008-vehicle-item-and-breaking.md)
-- Source: [0023](../adr/0023-starter-vehicle-on-first-join.md)
 - Source: [0024](../adr/0024-item-use-on-mobile-and-longer-headlights.md)
 - Source: [0038](../adr/0038-keep-at-most-ten-vehicles-in-a-world.md)
 - Source: [0066](../adr/0066-limit-vehicles-per-player-and-kind.md)
@@ -15,7 +14,7 @@
 - Source: [0260](../adr/0260-toggle-flight-boost-with-a-booster.md)
 - Source: [0270](../adr/0270-shelter-a-parked-occupied-suv.md)
 - Excluded: [0036](../adr/0036-paint-by-hitting-with-a-dye.md): partly supersedes 0008 for dye hits, which repaint instead of counting toward pickup; covered by the paint topic.
-- Excluded: [0136](../adr/0136-bulldozer.md): second starter and bulldozer fleet limit, covered by the bulldozer topic.
+- Excluded: [0136](../adr/0136-bulldozer.md): bulldozer fleet limit, covered by the bulldozer topic.
 - Excluded: [0067](../adr/0067-camper.md): camper recipe and fleet limit, covered by the camper topic.
 - Excluded: [0051](../adr/0051-sports-boat.md): sports boat placement on liquids, covered by the sports boat topic.
 - Excluded: [0116](../adr/0116-a-bumper-stand-in-takes-the-camper-hits.md): the bumper stand-in that takes camper hits, covered by the camper topic.
@@ -36,9 +35,9 @@
 ### Crafted vehicle items
 
 - Applies to: SUV, camper, sports boat, bulldozer, and scooter items.
-- Rule: Each kind has a craftable item `yasu_ride:<kind>_item`, as mapped by `ITEM_TYPE`. The SUV uses a shaped `crafting_table` recipe; crafting remains available alongside starter items. The scooter recipe uses three iron ingots and two coal (`  I` / ` II` / `C C`) and is always unlocked; its item stacks to one and uses the scooter icon.
+- Rule: Each kind has a craftable item `yasu_ride:<kind>_item`, as mapped by `ITEM_TYPE`. The SUV uses a shaped `crafting_table` recipe. All five items are also available from the [Ride Toolbox](toolbox.md). The scooter recipe uses three iron ingots and two coal (`  I` / ` II` / `C C`) and is always unlocked; its item stacks to one and uses the scooter icon.
 - Agreement: Accepted
-- Basis: [0008](../adr/0008-vehicle-item-and-breaking.md) Decision, "The vehicle item is crafted. Using it on the ground consumes one item and places one vehicle"; [0023](../adr/0023-starter-vehicle-on-first-join.md) Decision, "Crafting (0008) stays, so more vehicles can still be crafted"
+- Basis: [0008](../adr/0008-vehicle-item-and-breaking.md) Decision, "The vehicle item is crafted. Using it on the ground consumes one item and places one vehicle".
 - Implementation: `packs/yasu_ride_bp/recipes/yasu_ride/suv_item.recipe.json`; `packs/yasu_ride_bp/items/yasu_ride/suv_item.item.json`; `packs/yasu_ride_bp/recipes/yasu_ride/camper_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/sportsboat_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/bulldozer_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/scooter_item.recipe.json`; `packs/yasu_ride_bp/items/yasu_ride/scooter_item.item.json`; `src/infrastructure/vehicle/bedrock/identifiers.ts` (`ITEM_TYPE`).
 - Verification: `tests/packs/references.test.ts` "defines the identifiers the script uses" checks that the vehicle item identifiers exist. `tests/packs/recipes.test.ts` checks crafting-table binding, unlock, result, and shaped recipe validity and uniqueness. Device crafting remains unverified. Test references throughout this spec describe existing coverage.
 
@@ -77,15 +76,6 @@
 - Basis: [0142](../adr/0142-place-the-bulldozer-in-the-suvs-space.md) Decision, "Set the bulldozer's placement clearance to `halfX` 1, `halfZ` 1, and height 3, the SUV's 3 x 3 footprint."; [0142](../adr/0142-place-the-bulldozer-in-the-suvs-space.md) Decision, "Leave the blade and tracks, which are model only, out of the check."; [0143](../adr/0143-place-the-camper-in-the-suvs-space.md) Decision, "Set the camper's placement clearance to `halfX` 1, `halfZ` 1, and height 4, the SUV's footprint with the camper's own height."
 - Implementation: `src/domain/vehicle/placement/placement.ts` (`canPlaceAt`, `clearanceHeight`); `src/application/vehicle/placeVehicle.ts` (`isFree`); `src/infrastructure/vehicle/bedrock/bedrockPlacementWorld.ts` (`isAir`); `src/domain/vehicle/kinds/suv/profile.ts`; `src/domain/vehicle/kinds/camper/profile.ts`; `src/domain/vehicle/kinds/sportsboat/profile.ts`; `src/domain/vehicle/kinds/bulldozer/profile.ts`; `src/domain/vehicle/kinds/scooter/profile.ts`.
 - Verification: `tests/packs/scooter.test.ts` clearance and footprint checks; `tests/packs/entityContract.test.ts` verifies scooter seat positions; `tests/packs/placementClearance.test.ts` "fits every %s collision box inside its placement clearance"; `tests/domain/vehicle/placement/placement.test.ts` `canPlaceAt` tests, including "checks only distinct clearance cells and stops at the first obstruction" and "uses every dimension of a kind's clearance"; `tests/application/vehicle/placeVehicle.test.ts` "refuses any camp cell inside the clearance before reading its block or consuming or spawning". In a channel 3 cells wide and 3 blocks deep with stone walls 3 blocks above the water (dev BDS, flat world, 2026-12-08 (#2631)), `placementCell` and `canPlaceAt` allowed sports boat placement at the center and rejected a cell one block off center where the 3 x 3 clearance hit a wall. A boat summoned at the center floated and drove 38.9 blocks in 60 ticks at full throttle, with 0.000 blocks of lateral offset at rest and during the run. Not verified: visible model overlap on a device.
-
-### Starter items once per kind
-
-- Applies to: all players joining a session, including Creative players and players who joined before starters were introduced.
-- Rule: On `playerSpawn` with `initialSpawn`, one shared `GiveStarterItem` instance per kind in `STARTER_KINDS` grants that kind's item. Vehicles set `skipCreative: false`. The beach parasol and [roof tent](camping-gear.md#roof-tent-starter-item) use the default `skipCreative: true`, so a Creative join leaves their receipt flags unset. For each missing vehicle starter, `giveOrDrop` adds the item to inventory or drops it at the player's feet when full. Only a successful give sets that kind's player dynamic property. A failed give can be retried on the next join. Losing a received item or respawning after death grants no replacement.
-- Agreement: Accepted
-- Basis: [0023](../adr/0023-starter-vehicle-on-first-join.md) covers per-kind grants, Creative eligibility, and receipt flags.
-- Implementation: `src/infrastructure/vehicle/install.ts` pairs `ITEM_TYPE[kind]` with `STARTER_RECEIVED_PROPERTY[kind]` from `src/infrastructure/vehicle/bedrock/identifiers.ts` for each kind in `src/domain/vehicle/placement/starter.ts`. The flow uses `src/application/shared/giveStarterItem.ts`, `src/infrastructure/shared/starterItem.ts`, and `giveOrDrop` in `src/infrastructure/shared/players.ts`.
-- Verification: `tests/infrastructure/vehicle/install.test.ts` covers Creative joins with existing per-kind flags, rejoining, and respawning. `tests/application/shared/giveStarterItem.test.ts` covers game mode eligibility across joins, missing players, and retries after failed grants. In-game tests have no players (0023).
 
 ### Repeated hits pick up an empty vehicle
 

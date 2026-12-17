@@ -16,6 +16,7 @@
 - Excluded: [0141](../adr/0141-put-a-bulldozer-driver-out-beside-the-left-door.md): driver exit is covered by seats-and-driver, rule "Bulldozer driver exit"; the seat and door behavior of 0136 also belongs there
 - Excluded: [0171](../adr/0171-sports-boat-equipment-and-icebreaker-mode.md): partly supersedes 0139's equality between equipment switches and the creative group; sports boat equipment is covered by the sports boat equipment spec, and shared switching changes are noted in Open issues
 - Excluded: [0178](../adr/0178-bulldozer-build-tools-in-a-separate-namespace.md): partly supersedes 0138 and 0139 by moving Bulldozer Switches into the yasu_build Building Tools group and relaxing group equality; build tools are covered by the build-tools spec
+- Excluded: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md): The [Ride Toolbox](toolbox.md) supplies the Bulldozer on request.
 
 ## Rules
 

@@ -69,10 +69,8 @@ cannot assume either vehicle's dimensions.
 
 - Give each Survival player one roof tent item on their first eligible join,
   including existing players without the receipt flag. Creative players receive
-  nothing and are not marked, so a later Survival join remains eligible. Unlike
-  the vehicle starter ([0023](0023-starter-vehicle-on-first-join.md)),
-  which also gives to Creative players, this grant supplies the recipe-free roof
-  tent to Survival players; Creative players already have it in their catalog.
+  nothing and are not marked, so a later Survival join remains eligible. Creative players
+  can take the recipe-free roof tent from their catalog.
 
 ### Crawl mechanism
 

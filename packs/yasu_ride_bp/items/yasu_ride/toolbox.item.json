@@ -3,7 +3,7 @@
   "minecraft:item": {
     "description": {
       "identifier": "yasu_ride:toolbox",
-      "menu_category": { "category": "none" }
+      "menu_category": { "category": "items" }
     },
     "components": {
       "minecraft:icon": "yasu_ride_toolbox",

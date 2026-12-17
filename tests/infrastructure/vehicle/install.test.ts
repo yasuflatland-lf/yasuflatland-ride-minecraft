@@ -10,12 +10,8 @@ import fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
-import { STARTER_KINDS } from "../../../src/domain/vehicle/placement/starter";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
-import {
-  ITEM_TYPE,
-  STARTER_RECEIVED_PROPERTY,
-} from "../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { ITEM_TYPE } from "../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../../src/infrastructure/vehicle/install";
 
 vi.mock("@minecraft/server", () => {
@@ -66,43 +62,41 @@ vi.mock("@minecraft/server-ui", () => ({}));
 
 beforeEach(() => vi.resetAllMocks());
 
-it("grants Creative players each missing starter vehicle once across joins", () => {
+it("gives no vehicle on join regardless of legacy receipt flags", () => {
   installVehicles({ isCampSpace: () => false, laterSwitchTargets: () => [] });
   fc.assert(
-    fc.property(fc.subarray([...STARTER_KINDS]), (received) => {
-      const flags = new Map(
-        received.map((kind) => [STARTER_RECEIVED_PROPERTY[kind], true]),
-      );
-      const addItem = vi.fn();
-      const player = {
-        id: "p",
-        typeId: "minecraft:player",
-        isValid: true,
-        getGameMode: () => "Creative",
-        getComponent: () => ({ container: { addItem } }),
-        getDynamicProperty: (key: string) => flags.get(key),
-        setDynamicProperty: (key: string, value: boolean) =>
-          flags.set(key, value),
-      } as unknown as Player;
-      vi.mocked(world.getEntity).mockReturnValue(player);
-      const spawn = (initialSpawn: boolean) => {
+    fc.property(
+      fc.subarray([
+        "yasu_ride:starter_received",
+        "yasu_ride:bulldozer_starter_received",
+      ]),
+      (received) => {
+        const addItem = vi.fn();
+        const getDynamicProperty = vi.fn(
+          (key: string) => received.includes(key) || undefined,
+        );
+        const player = {
+          id: "p",
+          typeId: "minecraft:player",
+          isValid: true,
+          getGameMode: () => "Survival",
+          getComponent: () => ({ container: { addItem } }),
+          getDynamicProperty,
+        } as unknown as Player;
+        vi.mocked(world.getEntity).mockReturnValue(player);
         for (const [onSpawn] of vi.mocked(
           world.afterEvents.playerSpawn.subscribe,
         ).mock.calls)
-          onSpawn({ player, initialSpawn });
-      };
-      spawn(false);
-      expect(addItem).not.toHaveBeenCalled();
-      spawn(true);
-      spawn(true);
-      expect(addItem.mock.calls).toEqual(
-        STARTER_KINDS.filter((kind) => !received.includes(kind)).map((kind) => [
-          { typeId: ITEM_TYPE[kind], amount: 1 },
-        ]),
-      );
-      for (const kind of STARTER_KINDS)
-        expect(flags.get(STARTER_RECEIVED_PROPERTY[kind])).toBe(true);
-    }),
+          onSpawn({ player, initialSpawn: true });
+        expect(addItem).not.toHaveBeenCalled();
+        expect(getDynamicProperty).not.toHaveBeenCalledWith(
+          "yasu_ride:starter_received",
+        );
+        expect(getDynamicProperty).not.toHaveBeenCalledWith(
+          "yasu_ride:bulldozer_starter_received",
+        );
+      },
+    ),
   );
 });
 

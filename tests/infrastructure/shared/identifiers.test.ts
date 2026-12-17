@@ -23,7 +23,6 @@ import {
   OWNER_PROPERTY,
   STAND_IN_OF_PROPERTY,
   STAND_IN_PROPERTY,
-  STARTER_RECEIVED_PROPERTY,
 } from "../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { DECOR_PROPERTY } from "../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import {
@@ -35,7 +34,6 @@ it("persisted identifiers stay stable (ADR 0047)", () => {
   expect({
     namespaces: { ride: NAMESPACE, build: BUILD_NAMESPACE },
     starters: {
-      ...STARTER_RECEIVED_PROPERTY,
       roofTent: ROOF_TENT_STARTER_RECEIVED_PROPERTY,
       beachParasol: BEACH_PARASOL_STARTER_RECEIVED_PROPERTY,
     },
@@ -80,9 +78,7 @@ it("persisted identifiers stay stable (ADR 0047)", () => {
       },
       "starters": {
         "beachParasol": "yasu_ride:beach_parasol_starter_received",
-        "bulldozer": "yasu_ride:bulldozer_starter_received",
         "roofTent": "yasu_ride:roof_tent_starter_received",
-        "suv": "yasu_ride:starter_received",
       },
       "world": {
         "fleet": "yasu_ride:fleet",

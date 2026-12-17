@@ -14,6 +14,7 @@
 - Excluded: [0195](../adr/0195-cut-the-body-height-ahead-of-a-grounded-blade.md): partly supersedes 0136's body-height cutting rules, not its sound rules
 - Excluded: [0094](../adr/0094-the-camper-shower-toilet-door-and-shower.md): the camper shower sound belongs to the camper interior spec; it shares `gen_sounds.py` and `sound_definitions.json` but is not described here
 - Excluded: [0047](../adr/0047-rename-to-yasuflatland-ride.md): the rename to yasuflatland-ride belongs to the architecture spec
+- Excluded: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md): vehicle item grants belong to the [Ride Toolbox](toolbox.md) spec.
 
 ## Rules
 
