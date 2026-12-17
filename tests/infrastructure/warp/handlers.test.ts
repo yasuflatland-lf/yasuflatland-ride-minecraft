@@ -7,6 +7,7 @@ import type {
   PlayerPlaceBlockAfterEvent,
 } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
+import { OpenWarpList } from "../../../src/application/warp/openWarpList";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { WARP_SPEC } from "../../../src/domain/warp/spec";
 import { FormGuard } from "../../../src/infrastructure/shared/formGuard";
@@ -353,6 +354,48 @@ it("installs all warp subscriptions without reading storage during startup", () 
   ])
     expect(subscribe).toHaveBeenCalledOnce();
   expect(game.getDynamicProperty).not.toHaveBeenCalled();
+});
+
+it("installs the Warp Tool with list opening, a failure label, and a press window", async () => {
+  const { player } = fixture();
+  const run = vi
+    .spyOn(OpenWarpList.prototype, "run")
+    .mockRejectedValue(Error("boom"));
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    installWarp();
+    const use = game.use.mock.calls[0]?.[0] as (ev: ItemUseBeforeEvent) => void;
+    const press = () =>
+      use({
+        source: player,
+        itemStack: { typeId: WARP_TOOL_TYPE },
+        cancel: false,
+      } as unknown as ItemUseBeforeEvent);
+
+    press();
+    expect(game.run).toHaveBeenCalledOnce();
+    game.run.mock.calls[0]?.[0]();
+    await flush();
+    expect(run).toHaveBeenCalledExactlyOnceWith("player");
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Warp flow failed: Error: boom"),
+    );
+
+    game.currentTick = WARP_SPEC.pressDebounceTicks - 1;
+    press();
+    expect(game.run).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledOnce();
+
+    game.currentTick = WARP_SPEC.pressDebounceTicks;
+    press();
+    expect(game.run).toHaveBeenCalledTimes(2);
+    game.run.mock.calls[1]?.[0]();
+    await flush();
+    expect(run).toHaveBeenCalledTimes(2);
+  } finally {
+    run.mockRestore();
+    warn.mockRestore();
+  }
 });
 
 it("skips a deferred tool flow after the player leaves and releases the lock", async () => {
