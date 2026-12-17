@@ -1,11 +1,11 @@
 import type { PlayerId } from "../../domain/shared/ids";
 import type { CarriedSlot, CarriedStack } from "../../domain/toolbox/carried";
-import type { PlayMode } from "../../domain/toolbox/grant";
 import type {
   StockItem,
   ToolboxGroup,
   ToolItemId,
 } from "../../domain/toolbox/stock";
+import type { PlayMode } from "../../domain/toolbox/sync";
 
 export interface ToolboxInventory {
   stacks(playerId: PlayerId): readonly CarriedStack[] | undefined;
