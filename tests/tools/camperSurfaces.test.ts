@@ -1,35 +1,54 @@
-import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import fc from "fast-check";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { defined } from "../support/defined";
+import { startPythonWorker } from "../support/pythonWorker";
 
-function inspect(expression: string, setup = "", shipped = false) {
+const python = startPythonWorker();
+afterAll(() => python.close());
+const support = fileURLToPath(new URL("../support/", import.meta.url));
+
+async function inspect(expression: string, setup = "", shipped = false) {
   return JSON.parse(
-    execFileSync(
-      "python3",
-      [
-        "-c",
-        `
+    await python.run(`
 import json, sys
 sys.path.insert(0, 'tools')
-from tool_loader import load_tool
-k = load_tool('camper_kit')
-s = load_tool('camper_surfaces')
-native_regions = tuple(k.REGISTRY.regions())
-${shipped ? "k.prepare_layout()" : "a = s.build_surfaces(k.REGISTRY)"}
+sys.path.insert(0, ${JSON.stringify(support)})
+from camper_surface_fixtures import k, s, load_tool, surfaces
+native_regions, a, build_count = surfaces(${shipped ? "True" : "False"})
 ${setup}
 print(json.dumps(${expression}))
-`,
-      ],
-      { encoding: "utf8" },
-    ),
+`),
   );
 }
 
 describe("camper interior surfaces", () => {
-  it("builds against an independent registry with relocated base swatches", () => {
+  it("prepares fixture state once per shipped value across worker requests", async () => {
+    const probe = (shipped: boolean) =>
+      inspect("[os.getpid(), build_count]", "import os", shipped);
+    const [pid, count] = await probe(false);
+    expect(count).toBe(1);
+    for (const shipped of [true, false, true]) {
+      expect(await probe(shipped)).toEqual([pid, 1]);
+    }
+  });
+  it("isolates surface edits, layout records and registry regions between requests", async () => {
+    const snapshot =
+      "[a['body'][0]['uv']['up']['uv'], len(k.LAYOUT._uvs), [r.name for r in k.REGISTRY.regions()]]";
+    const original = await inspect(snapshot);
+    await inspect(
+      "None",
+      `
+a['body'][0]['uv']['up']['uv'][0] = -1
+k.LAYOUT._uvs.clear()
+k.REGISTRY._regions.clear()
+`,
+    );
+    expect(await inspect(snapshot)).toEqual(original);
+  });
+  it("builds against an independent registry with relocated base swatches", async () => {
     expect(
-      inspect(
+      await inspect(
         "[sorted(v.name for v in r.regions()), load_tool('region_atlas').audit(r._layout,load_tool('region_atlas').render_atlas(r._layout)), a['body'][0]['uv']['north'] == dict(uv=[ox+x,oy+y], uv_size=[w,h])]",
         `
 r = load_tool('region_atlas').RegionRegistry()
@@ -52,9 +71,9 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
       true,
     ]);
   });
-  it("registers opaque materials at their native texture resolution", () => {
+  it("registers opaque materials at their native texture resolution", async () => {
     expect(
-      inspect(
+      await inspect(
         "[[r.name,r.width,r.height,r.material.value,all(r.pixel(x,y)[3] == 255 for y in range(r.height) for x in range(r.width))] for r in native_regions if r.name != 'base']",
       ),
     ).toEqual([
@@ -77,9 +96,9 @@ x,y,w,h = k.ATLAS.grid.sample_rect(k.SLOTS.index('wood'))
       ["door cloth", 16, 104, "fabric", true],
     ]);
   });
-  it("paints native materials independently of sampling order", () => {
+  it("paints native materials independently of sampling order", async () => {
     expect(
-      inspect(
+      await inspect(
         "all(sample(r) == original[r.name] for r in regions)",
         `
 regions = [r for r in native_regions if r.name != 'base']
@@ -103,8 +122,8 @@ for r in reversed(regions):
       period: number;
       correlations: [number, number][];
     };
-    beforeAll(() => {
-      cloth = inspect(
+    beforeAll(async () => {
+      cloth = await inspect(
         "{'base': s.WALL_BASE, 'mean': mean, 'nativeStd': pstdev(values), 'downsampleStd': pstdev(downsampled), 'period': s.WALL_WEAVE_PERIOD, 'correlations': correlations}",
         `
 from statistics import fmean, pstdev
@@ -156,8 +175,8 @@ correlations = [[correlation(4*dx,4*dy), correlation(2*dx,2*dy)]
       }
     });
   });
-  it("samples the veneer region on every large interior wall face", () => {
-    const faces = inspect(
+  it("samples the veneer region on every large interior wall face", async () => {
+    const faces = (await inspect(
       "faces",
       `
 faces = []
@@ -172,7 +191,7 @@ for c in a['body']:
     assert all(n > 0 for n in f['uv_size']), (c['origin'], f)
     faces.append([lo_u, hi_u, lo_v, hi_v])
 `,
-    ) as [number, number, number, number][];
+    )) as [number, number, number, number][];
     expect(faces.length).toBeGreaterThanOrEqual(10);
     for (const [loU, hiU, loV, hiV] of faces) {
       expect(loU).toBeGreaterThanOrEqual(0.5);
@@ -181,8 +200,8 @@ for c in a['body']:
       expect(hiV).toBeLessThanOrEqual(179.5);
     }
   });
-  it("exports positive, opaque veneer on the visible lining", () => {
-    const { faces, inwardCounts } = inspect(
+  it("exports positive, opaque veneer on the visible lining", async () => {
+    const { faces, inwardCounts } = (await inspect(
       "{'faces': faces, 'inwardCounts': inward_counts}",
       `
 from pathlib import Path
@@ -228,7 +247,7 @@ for c in lining(body):
         faces.append([valid, all(p[3]==255 for p in samples)])
 `,
       true,
-    ) as {
+    )) as {
       faces: [boolean, boolean][];
       inwardCounts: { east: number; west: number };
     };
@@ -238,9 +257,9 @@ for c in lining(body):
       expect(opaque).toBe(true);
     }
   });
-  it("keeps veneer on the backing of every tile fragment", () => {
+  it("keeps veneer on the backing of every tile fragment", async () => {
     expect(
-      inspect(`[
+      await inspect(`[
         [k.LAYOUT.face_region(c['uv']['east']),
          k.LAYOUT.face_region(c['uv']['west']),
          all(n > 0 for f in (c['uv']['east'], c['uv']['west']) for n in f['uv_size'])]
@@ -249,10 +268,10 @@ for c in lining(body):
       Array.from({ length: 4 }, () => ["wall veneer", "backsplash tile", true]),
     );
   });
-  it("samples the same veneer coordinates on either side of every fragment seam", () => {
-    const walls = inspect(
+  it("samples the same veneer coordinates on either side of every fragment seam", async () => {
+    const walls = (await inspect(
       "[[c['origin'],c['size'],[f['uv'][0]-k.LAYOUT.origin('wall veneer')[0],f['uv'][1]-k.LAYOUT.origin('wall veneer')[1]],f['uv_size']] for c in a['body'] if s.area_of(c)=='walls' for f in [c['uv']['east' if c['origin'][0]<0 else 'west']]]",
-    ) as [
+    )) as [
       [number, number, number],
       [number, number, number],
       [number, number],
@@ -280,9 +299,9 @@ for c in lining(body):
       ),
     );
   });
-  it("keeps carpet lengthwise on the single real-base centre floor", () => {
+  it("keeps carpet lengthwise on the single real-base centre floor", async () => {
     expect(
-      inspect(
+      await inspect(
         "[[c['origin'],c['size'],c['uv']['up']['uv_size']] for c in a['body'] if s.area_of(c) == 'floor']",
       ),
     ).toEqual([
@@ -293,9 +312,9 @@ for c in lining(body):
       ],
     ]);
   });
-  it("keeps veneer coordinates registered across all wall fragments", () => {
+  it("keeps veneer coordinates registered across all wall fragments", async () => {
     expect(
-      inspect(`all(
+      await inspect(`all(
       abs(f['uv'][0]-k.LAYOUT.origin('wall veneer')[0] - (0.5 + ((56-c['origin'][2]-c['size'][2]) if c['origin'][0]<0 else (c['origin'][2]+48))*4*415/416))<1e-8
       and abs(f['uv'][1]-k.LAYOUT.origin('wall veneer')[1]-(0.5+(61-c['origin'][1]-c['size'][1])*4*179/180))<1e-8
       and all(abs(a-b)<1e-8 for a,b in zip(f['uv_size'],[c['size'][2]*4*415/416,c['size'][1]*4*179/180]))
@@ -303,14 +322,14 @@ for c in lining(body):
       for f in [c['uv']['east' if c['origin'][0]<0 else 'west']])`),
     ).toBe(true);
     expect(
-      inspect(
+      await inspect(
         "{name:sum(s.area_of(c)==name for c in a['body']) for name in ('floor','walls','tile','table')}",
       ),
     ).toEqual({ floor: 1, walls: 97, tile: 4, table: 2 });
   });
-  it("splits tile to cover exactly the backsplash outside the counter window", () => {
+  it("splits tile to cover exactly the backsplash outside the counter window", async () => {
     expect(
-      inspect(
+      await inspect(
         "sorted([[c['origin'][1:],c['size'][1:]] for c in a['body'] if s.area_of(c)=='tile'])",
       ),
     ).toEqual([
@@ -332,9 +351,9 @@ for c in lining(body):
       ],
     ]);
   });
-  it("table leg is 1 x 1 px and preserves the 11 px height and decor top", () => {
+  it("table leg is 1 x 1 px and preserves the 11 px height and decor top", async () => {
     expect(
-      inspect(
+      await inspect(
         "[[c['origin'],c['size']] for c in a['body'] if s.area_of(c)=='table']",
       ),
     ).toEqual([
@@ -348,9 +367,9 @@ for c in lining(body):
       ],
     ]);
   });
-  it("keeps every mapped face within its registered region", () => {
+  it("keeps every mapped face within its registered region", async () => {
     expect(
-      inspect(
+      await inspect(
         "load_tool('region_atlas').audit(k.LAYOUT,load_tool('region_atlas').render_atlas(k.LAYOUT))",
       ),
     ).toEqual([]);
