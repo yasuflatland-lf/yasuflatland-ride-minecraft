@@ -21,13 +21,13 @@ const RP = "packs/yasu_ride_rp";
 const toolboxId = "yasu_ride:toolbox";
 const nameKey = `item.${toolboxId}.name`;
 
-it("defines the toolbox as a single-stack item in the Creative Items tab", () => {
+it("defines the toolbox as a single-stack item hidden from the Creative inventory", () => {
   const item = JSON.parse(
     readFileSync(`${BP}/items/yasu_ride/toolbox.item.json`, "utf8"),
   )["minecraft:item"];
   expect(item.description).toEqual({
     identifier: toolboxId,
-    menu_category: { category: "items" },
+    menu_category: { category: "none" },
   });
   expect(item.components).toEqual({
     "minecraft:icon": "yasu_ride_toolbox",

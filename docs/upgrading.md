@@ -1,6 +1,6 @@
 # Upgrading Yasuflatland Ride
 
-The [Ride Toolbox](items/ride-toolbox.md) update keeps your items and placed vehicles. On your next Survival or Adventure join, you get a toolbox if you carry none, even if you previously received an SUV or Bulldozer. Choose **Vehicles** to get either one. Creative players can take the toolbox from Items.
+The [Ride Toolbox](items/ride-toolbox.md) update keeps your items and placed vehicles. On your next Survival or Adventure join, you get a toolbox if you carry none, even if you previously received an SUV or Bulldozer. Choose **Vehicles** to get either one. Creative players take rides and tools from the Items tab instead.
 
 ## Upgrading from MyCar 0.5.0 and earlier
 

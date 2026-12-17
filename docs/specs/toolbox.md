@@ -9,10 +9,10 @@
 ### Automatic toolbox grants
 
 - Applies to: All players on join, respawn and game mode change.
-- Rule: On both `playerSpawn` and `playerGameModeChange`, defer the check with `system.run`. Skip players who have left. Give one single-stack toolbox only to players currently in Survival or Adventure who carry none in the hotbar, inventory or offhand. Ignore chests. Drop overflow at the player's feet. Each trigger checks again without a receipt flag, including after a failed give. Creative players can take it from Items outside any group. No mode receives a vehicle automatically.
+- Rule: On both `playerSpawn` and `playerGameModeChange`, defer the check with `system.run`. Skip players who have left. Give one single-stack toolbox only to players currently in Survival or Adventure who carry none in the hotbar, inventory or offhand. Ignore chests. Drop overflow at the player's feet. Each trigger checks again without a receipt flag, including after a failed give. The Creative inventory does not list the toolbox; `/give @s yasu_ride:toolbox` still works. No mode receives a vehicle automatically.
 - Agreement: Proposed
 - Basis: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md) Decisions 5 and 6.
-- Implementation: `src/domain/toolbox/grant.ts`, `src/domain/toolbox/carried.ts`, `src/application/toolbox/grantToolbox.ts`, `src/application/toolbox/ports.ts`, `src/infrastructure/toolbox/handlers/grant.ts`, `src/infrastructure/toolbox/players.ts`, `src/infrastructure/toolbox/install.ts`.
+- Implementation: `src/domain/toolbox/grant.ts`, `src/domain/toolbox/carried.ts`, `src/application/toolbox/grantToolbox.ts`, `src/application/toolbox/ports.ts`, `src/infrastructure/toolbox/handlers/grant.ts`, `src/infrastructure/toolbox/players.ts`, `src/infrastructure/toolbox/install.ts`, `packs/yasu_ride_bp/items/yasu_ride/toolbox.item.json`.
 - Verification: `tests/domain/toolbox/grant.test.ts` covers all eight cases. `tests/domain/toolbox/carried.test.ts` checks the slots that hold an ID and the set of carried IDs. `tests/application/toolbox/grantToolbox.test.ts` checks event sequences and retries. `tests/infrastructure/toolbox/install.test.ts` checks deferred grants and overflow. `tests/infrastructure/vehicle/install.test.ts` checks legacy flags. `tests/packs/toolbox.test.ts` checks Creative visibility.
 
 ### Opening and menus
