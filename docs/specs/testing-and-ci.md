@@ -241,7 +241,7 @@ On BDS 1.26.66.1 (run `413605d3`), the SUV, camper, and scooter traveled 2.722, 
 - Agreement: Accepted
 - Basis: [0054](../adr/0054-shard-in-game-tests-in-ci.md) Consequences, render-cost measurements and remeasurement thresholds; [0204](../adr/0204-shard-unit-tests-across-ci-jobs.md) Decision, selected tests run in the tools job without coverage.
 - Implementation: `vitest.config.ts`, `tests/tools/unitTestsDoNotRender.test.ts`, `tests/tools/`, `tests/packs/litTextures.test.ts`, `tests/packs/camperDecorFit.test.ts`, `tests/packs/camperAreas.test.ts`, the gear test files under `tests/packs/`, `tests/packs/enamelKettle.test.ts`, `tests/packs/campingGear.test.ts`, `.github/workflows/unit-test.yml`.
-- Verification: The guard scans test sources for all three rendering entry points. Timeout values use the maxima from successful main Unit Tests runs 43784775606, 43785539768, and 43786830193, after 3/6 and 4/6, using three runs instead of five by the owner decision on #1730. The camper surface tests share one Python worker and its module-level registry, and `surfaces()` in `tests/support/camper_surface_fixtures.py` restores the registry regions and layout before each request, so a request may change them without affecting the next, which `tests/tools/camperSurfaces.test.ts` checks.
+- Verification: The guard scans test sources for all three rendering entry points. Timeout values use the maxima from successful main Unit Tests runs 43784775606, 43785539768, and 43786830193, after parts 3/6 and 4/6 of the "render once, outside the unit tests" series, using three runs instead of five by the owner decision on #1730. The camper surface tests share one Python worker and its module-level registry, and `surfaces()` in `tests/support/camper_surface_fixtures.py` restores the registry regions and layout before each request, so a request may change them without affecting the next, which `tests/tools/camperSurfaces.test.ts` checks.
 
 The global test timeout is 29 s. The mug pair test took at most 7.209 s across main runs 44412388481, 44413366181, and 44422952312. The mug pair is the slowest test relying on the global timeout. The camper dashboard clearance test has an explicit 39 s timeout (maximum 9.556 s). The `render_preview` SUV-only check has an explicit 87 s timeout (maximum 21.724 s). The default hook timeout is 21 s. The largest measured bound for the shared setup hooks was 5.028 s in `camperDash.test.ts`, measured by subtracting the reported individual test times from the file duration. The scooter build and model metadata hooks have separate measured timeouts. The model metadata hook retains the lazy `runWithScooterBuild` helper for atlas layouts; reading source geometry through `loadScooterGeo` does not start its worker or build.
 
@@ -269,13 +269,13 @@ The table records the earlier CI measurements and the limits in effect at that t
 
 The renderer's phase durations (scene construction and rasterization) come from `python3 tools/render_preview.py --timing`, which prints a `PHASE_TIMING` line to stderr.
 
-The model job grew to 313–415 s after 3/6. The owner accepted this on #1727, with research tracked in #1737.
+The model job grew from 227 s (main run 43765838821) to 313–415 s after PR #1736, part 3/6 of the "render once, outside the unit tests" series, which moved the full generator check out of the unit tests. The owner accepted this on #1727, with research tracked in #1737.
 
 **Python tool test speed (#2893)**
 
 Three causes accounted for repeated work.
 
-- Tests painted the SUV repeatedly, even for shape and tag checks. Tests now reuse painted fixtures (#2882), pass `textures=False` for shape and tag checks (#2886) and paint each cabin component once per worker (#2887). Faster plate painting preserved the output bytes (#2888).
+- Tests painted the SUV repeatedly, even for shape and tag checks. Tests now reuse painted fixtures (#2882), pass `textures=False` for shape and tag checks (#2886) and build each named cabin component fixture once per worker (#2887). Faster plate painting preserved the output bytes (#2888).
 - In `tests/tools/suvPlateExport.test.ts`, the shared preamble set `car = None` on every request. Seven requests called `built_car()`, so it built the car seven times. Moving the cache into an imported fixture module fixed reuse across requests (#2882).
 - Camper surface checks and preview helper checks launched Python and reloaded modules for each check. They now reuse workers (#2884, #2885).
 
@@ -290,9 +290,9 @@ The median for `pnpm test` fell 34%, from 41.88 s to 27.73 s. The series missed 
 | Baseline `c560e5fa5` | 44.48, 41.88, 41.48 | 41.88      | 7,785     | 762                    |
 | Final `926247bb8`    | 31.07, 26.74, 27.73 | 27.73      | 7,849     | 781                    |
 
-All 64 additional tests came from eight files. Under `tests/scripts`, `checkPythonTests` added 27, `reportSlowTests` 17 and `unitTestPartition` 1. Under `tests/tools`, `camperSurfaces` added 2, `plateRaster` 6, `plateRasterParity` 4, `renderPreview` 3 and `suvFixtures` 4.
+All 64 additional tests came from eight files. Under `tests/scripts`, `checkPythonTests` added 27, `reportSlowTests` 17 and `unitTestPartition` 1. Under `tests/tools`, `camperSurfaces` added 2, `plateRaster` 6, `plateRasterParity` 4, `renderPreview` 3 and `suvFixtures` 4. Two of the `renderPreview` tests (the bulldozer and camper flying previews) come from feature PR #2880, outside this series.
 
-The JSON reporter recorded these file durations in one parallel run per revision. They cannot be compared with timings from running a file alone. Paths are relative to `tests/` and omit `.test.ts`.
+The JSON reporter recorded these file durations in one parallel run per revision. They cannot be compared with timings from running a file alone. The table lists the ten slowest files of the final run plus `tools/camperSurfaces`, which was the second slowest at baseline. Paths are relative to `tests/` and omit `.test.ts`.
 
 | File                           | Baseline (s) | Final (s) |
 | ------------------------------ | ------------ | --------- |
@@ -312,7 +312,7 @@ The JSON reporter recorded these file durations in one parallel run per revision
 
 The baseline `tools` job had a median of 262 s across nine runs (200 to 359 s). The target was 131 s. #2883 narrowed the sports boat filter so the deck and equipment tests no longer run in both `tools` and `test`. The four-worker trial had four timeouts in nine attempts, so CI kept Vitest's default worker count (#2883). The single job still took a median of 193 s before the split into two shards (#2890). Each shard now reports its slowest files (#2892).
 
-The final whole-job timings come from successful attempts of run 49978317229 on `main` at `926247bb8`.
+The final whole-job timings come from successful attempts of run 49978317229 on `main` at `926247bb8`. The job logs show a warm generated-files cache in all ten jobs.
 
 | Job         | Run durations (s)    | Median (s) |
 | ----------- | -------------------- | ---------- |
@@ -321,7 +321,7 @@ The final whole-job timings come from successful attempts of run 49978317229 on 
 
 The slower shard's median of 86 s meets the 131 s target and is 67% below the baseline median of 262 s. The two medians are 6 s apart, so `--shard` stays.
 
-In the same runs, the Vitest step had a median of 57 s in `tools (1)` (49, 94, 57, 93, 47) and 67 s in `tools (2)` (47, 66, 78, 90, 67). Both medians are within 20% of the respective 58 s and 65 s medians that `scripts/report-slow-tests.mjs` uses for its budgets, so the budget constants stay unchanged.
+In the same runs, the Vitest step had a median of 57 s in `tools (1)` (49, 94, 57, 93, 47) and 67 s in `tools (2)` (47, 66, 78, 90, 67). The budget medians in `scripts/report-slow-tests.mjs` are 58 s and 65 s, respectively. Two `tools (1)` runs (94 s and 93 s) exceeded the 87 s budget and triggered warnings. Remeasurement requires three consecutive warnings for the same shard on `main`, and these two were not consecutive, so none is due and the budget constants stay unchanged.
 
 ### Coverage totals and status scope
 
