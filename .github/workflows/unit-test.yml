@@ -107,6 +107,10 @@ jobs:
   tools:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - uses: actions/checkout@v7
 
@@ -116,7 +120,7 @@ jobs:
 
       - uses: ./.github/actions/generated-files
 
-      - run: pnpm exec vitest run tests/tools/ tests/support/pythonWorker.test.ts tests/packs/litTextures tests/packs/model.test tests/packs/sportsboat.test tests/packs/sportsboatModel.test tests/packs/camperDecorFit.test tests/packs/suvPlateTextures tests/packs/headlights tests/packs/scooterModel.test.ts --reporter=default --reporter=junit --outputFile.junit=test-results/junit-tools.xml
+      - run: pnpm exec vitest run tests/tools/ tests/support/pythonWorker.test.ts tests/packs/litTextures tests/packs/model.test tests/packs/sportsboat.test tests/packs/sportsboatModel.test tests/packs/camperDecorFit.test tests/packs/suvPlateTextures tests/packs/headlights tests/packs/scooterModel.test.ts --shard=${{ matrix.shard }}/2 --reporter=default --reporter=junit --outputFile.junit=test-results/junit-tools-${{ matrix.shard }}.xml
 
       # Test Analytics: failure rates and flaky tests. Not a gate, so a missing token or an outage cannot fail the job.
       - name: Upload test results to Codecov
@@ -124,7 +128,7 @@ jobs:
         uses: codecov/test-results-action@0fa95f0e1eeaafde2c782583b36b28ad0d8c77d3 # v1.2.1
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: test-results/junit-tools.xml
+          files: test-results/junit-tools-${{ matrix.shard }}.xml
           fail_ci_if_error: false
 
   coverage:
