@@ -10,11 +10,13 @@ The unit job takes about 90 s. Its 340 test files contain about 3950 tests and c
 
 Sharding was first measured with N = 3. The unit side had a median of 77 s (runs of 77, 82, and 76 s), against 83 s for the single unit job on main. Three shards saved only about 6 s because each job pays about 25 s of setup. The shard count is therefore N = 2, which had a median of 89 s. The workflow then moved selected Python-backed tests into a separate `tools` job without coverage.
 
+After the tool test speed-ups, the single `tools` job still had a median of 193 s. That was above the 131 s target (half of the 262 s median over nine runs before the speed-ups, issue #2890), so the job is split into two shards.
+
 ADR 0054 separates the model check from the unit job and shards the in-game tests. This decision extends it by sharding the unit side.
 
 ## Decision
 
-- Split the unit job into `quick`, two-shard `test` and `tools` matrices, and `coverage`. Keep `model` unchanged.
+- Split the unit job into `quick`, two-shard `test` and `tools` matrices, and `coverage`. Keep the model check jobs unchanged (ADR 0057).
 - Run the selected, mostly Python-backed tests in the `tools` matrix without coverage or blob reports, in parallel with the covered shards. The workflow selects `tests/tools/**`, `tests/support/pythonWorker.test.ts`, and `tests/packs/{litTextures,model,sportsboat,sportsboatModel,camperDecorFit,suvPlateTextures,headlights,scooterModel}.test.ts`. About 50 other Python-backed files in `tests/packs/` stay in `test` because moving them would lengthen `tools`. About half of them start Python through `tests/packs/camper/helpers.ts` or `tests/support/dyeIndex.ts`.
 - Set `fail-fast: false` in `tools` and use Vitest's `--shard` to split the selected files between shards `1/2` and `2/2`. Each shard writes `test-results/junit-tools-<shard>.xml` and uploads it to Codecov Test Analytics.
 - Pass the same set to the covered shards as additional `--exclude` globs (Vitest keeps its default excludes), so every test runs exactly once.
@@ -23,7 +25,7 @@ ADR 0054 separates the model check from the unit job and shards the in-game test
 - Run Vitest with coverage and the blob reporter in each `test` shard, with `fail-fast: false`. Write reports to `.vitest-reports/blob-<shard>.json` and upload `.vitest-reports` as one artifact per shard, including hidden files, with a one-day retention period.
 - Use `.vitest-reports` explicitly because Vitest's default blob directory is `.vitest/blob`. Ignore `.vitest-reports/` in Git.
 - After all test shards succeed, download and merge their artifacts in `coverage`, merge the Vitest reports, and produce text and LCOV coverage reports. Upload `coverage/lcov.info` to Codecov once with the `unit` flag. No `after_n_builds` setting is needed in `codecov.yml` because there is only one upload.
-- Keep the required job id `check`. It needs `quick`, `test`, `tools`, `coverage`, and `model`, echoes all five results, and fails unless every result is `success`. The job id `tools` names the matrix, so its result is `success` only when both shards succeed.
+- Keep the required job id `check`. It needs `quick`, `test`, `tools`, `coverage`, `model-plan`, `model-others`, and `model-scene`, echoes all seven results, and requires `success`, except that `model-others` and `model-scene` may be `skipped` (ADR 0057). The job id `tools` names the matrix, so its result is `success` only when both shards succeed.
 
 ## Consequences
 
@@ -46,7 +48,7 @@ Whole-job timings came from GitHub-hosted `ubuntu-latest` runners with a warm ge
 | `tools (1)`        | 111, 84, 77, 80, 88, 74, 107, 90 | 86         |
 | `tools (2)`        | 79, 69, 104, 77, 66              | 77         |
 
-The slower shard, `tools (1)`, had a median of 86 s and met the target of 131 s or less. Vitest splits by file without using durations. If the slower tools shard takes more than 30 s longer than the other, use two explicit file lists and update the partition test to verify both lists. The medians are 9 s apart, so `--shard` stays. The first attempt, the only one that ran both shards together, had a gap of 32 s (111 and 79 s). Reruns of the same files ranged from 74 to 111 s in `tools (1)` and from 66 to 104 s in `tools (2)`, which is a wider spread than that gap. An earlier set of five attempts at `5ad19bd5e` (run 49965207547), with the same test files, had a slower-shard median of 81 s and gaps of 18 s or less.
+The slower shard, `tools (1)`, had a median of 86 s and met the target of 131 s or less. Vitest splits by file without using durations. If the slower tools shard takes more than 30 s longer than the other, use two explicit file lists and update the partition test to verify both lists. The medians are 9 s apart, so `--shard` stays. The first attempt, the only one that ran both shards together, had a gap of 32 s (111 and 79 s). Reruns of the same files ranged from 74 to 107 s in `tools (1)` and from 66 to 104 s in `tools (2)`, which is a wider spread than that gap. An earlier set of five attempts at `5ad19bd5e` (run 49965207547), with the same test files, had a slower-shard median of 81 s and gaps of 18 s or less.
 
 With one temporary failing test in each shard, both tools shards failed and `check` was red (run 49964711562). After the tests were removed, `check` was green (run 49965207547).
 
