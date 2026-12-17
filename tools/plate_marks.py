@@ -4,26 +4,9 @@ import math
 from typing import Callable, NamedTuple, Sequence
 
 from pixel_font import FONT
-from plate_kit import add, dot, mul, seg_dist, sub
+from plate_geometry import Face, Vec3, seg_dist
 
-Vec3 = tuple[float, float, float]
 RGB = tuple
-
-
-class Face(NamedTuple):
-    origin: Vec3
-    u: Vec3
-    v: Vec3
-
-    def local(self, p: Vec3) -> tuple[float, float]:
-        delta = sub(p, self.origin)
-        return dot(delta, self.u), dot(delta, self.v)
-
-    def at(self, u: float, v: float) -> Vec3:
-        return add(self.origin, add(mul(self.u, u), mul(self.v, v)))
-
-    def quad(self, u0, v0, u1, v1) -> list[Vec3]:
-        return [self.at(u0, v0), self.at(u1, v0), self.at(u1, v1), self.at(u0, v1)]
 
 
 class Rect(NamedTuple):

@@ -1,18 +1,22 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BULLDOZER_SPEC } from "../../src/domain/vehicle/kinds/bulldozer/spec";
 import { CAMPER_SPEC } from "../../src/domain/vehicle/kinds/camper/spec";
 import { SCOOTER_SPEC } from "../../src/domain/vehicle/kinds/scooter/spec";
 import { SPORTSBOAT_SPEC } from "../../src/domain/vehicle/kinds/sportsboat/spec";
+import { startPythonWorker } from "../support/pythonWorker";
 import { RESORT_GEAR } from "../support/resortGear";
+
+const python = startPythonWorker();
+afterAll(() => python.close());
 
 type Point = [number, number, number];
 
 // Runs collect_faces from tools/render_preview.py on a geometry and returns the
 // center of every opaque face it draws, in the preview's mirrored frame.
-const faceCenters = (geometry: unknown): Point[] => {
+const faceCenters = async (geometry: unknown): Promise<Point[]> => {
   const script = [
     "import json, sys",
     "sys.path.insert(0, 'tools')",
@@ -22,10 +26,7 @@ const faceCenters = (geometry: unknown): Point[] => {
     "polygons, _ = render_preview.collect_faces(geo, [[(255, 255, 255, 255)]], pose)",
     "print(json.dumps([[sum(p[i] for p in quad) / len(quad) for i in range(3)] for quad, _, _ in polygons]))",
   ].join("\n");
-  const out = execFileSync("python3", ["-I", "-c", script], {
-    input: JSON.stringify(geometry),
-    encoding: "utf8",
-  });
+  const out = await python.run(script, JSON.stringify(geometry));
   return JSON.parse(out);
 };
 
@@ -70,7 +71,10 @@ const expectNear = (centers: Point[], [x, y, z]: Point) => {
 };
 
 describe("render_preview.py bone rotations", () => {
-  const centers = faceCenters(geometry);
+  let centers: Point[];
+  beforeAll(async () => {
+    centers = await faceCenters(geometry);
+  });
   const s = Math.sin((LEAN * Math.PI) / 180);
   const c = Math.cos((LEAN * Math.PI) / 180);
 
@@ -95,7 +99,7 @@ const pngSize = (path: string): [number, number] => {
 };
 
 describe("camping gear, low chair, and tent previews (ADR 0093, 0122, 0130)", () => {
-  it("keeps one 128 px preview per camping gear item and the vehicle frame for the rest", () => {
+  it("keeps one 128 px preview per camping gear item and the vehicle frame for the rest", async () => {
     const ids = (
       JSON.parse(readFileSync("tools/camping_gear.json", "utf8")) as {
         id: string;
@@ -123,44 +127,46 @@ describe("camping gear, low chair, and tent previews (ADR 0093, 0122, 0130)", ()
     }
     expect(pngSize("docs/images/camper-side.png")).toEqual([800, 600]);
     expect(
-      previewPython(
+      await previewPython(
         `print(json.dumps([r.image_size(n) for n in ${JSON.stringify(names.map((name) => `items/camping-gear/${name}.png`).concat("camper-side.png"))}]))`,
       ),
     ).toEqual([...names.map(() => [128, 128]), [800, 600]]);
   });
 });
 
-const previewPython = (body: string) =>
+const previewScript = (body: string) =>
+  [
+    "import json, sys",
+    "from pathlib import Path",
+    "sys.path.insert(0, 'tools')",
+    "import render_preview as r",
+    body,
+  ].join("\n");
+
+// Scripts share one worker, so r stays imported between tests: patch module
+// settings with unittest.mock, never assign them.
+const previewPython = async (body: string) =>
+  JSON.parse(await python.run(previewScript(body)));
+
+const previewCliPython = (body: string) =>
   JSON.parse(
-    execFileSync(
-      "python3",
-      [
-        "-I",
-        "-c",
-        [
-          "import json, sys",
-          "from pathlib import Path",
-          "sys.path.insert(0, 'tools')",
-          "import render_preview as r",
-          body,
-        ].join("\n"),
-      ],
-      { encoding: "utf8" },
-    ),
+    execFileSync("python3", ["-I", "-c", previewScript(body)], {
+      encoding: "utf8",
+    }),
   );
 
 describe("render_preview.py flight poses", () => {
-  it("builds wheel and fold transforms from the requested animation and lift", () => {
-    fc.assert(
-      fc.property(
+  it("builds wheel and fold transforms from the requested animation and lift", async () => {
+    await fc.assert(
+      fc.asyncProperty(
         fc.integer({ min: -180, max: 180 }),
         fc.tuple(
           ...Array.from({ length: 3 }, () => fc.integer({ min: -32, max: 32 })),
         ),
         fc.integer({ min: 0, max: 64 }),
-        (angle, position, lift) => {
+        async (angle, position, lift) => {
           expect(
-            previewPython(`
+            await previewPython(`
 transform = {"rotation": [13, 27, ${angle}], "position": ${JSON.stringify(position)}}
 animations = {"animations": {"animation.example.ride.wheels_folded": {"bones": {
     "wheel_left": transform, "wheel_front_fold": transform,
@@ -184,9 +190,9 @@ print(json.dumps({"folds": dict(flight.folds), "lift": flight.lift}))
     );
   });
 
-  it("owns immutable fold data independently of its animation input", () => {
+  it("owns immutable fold data independently of its animation input", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 from dataclasses import FrozenInstanceError
 bones = {"wheel_left": {"rotation": [0, 0, 90], "position": [6, -4, 0]}}
 flight = r.build_flight_pose({"animations": {"fold": {"bones": bones}}}, "fold", lift=24.0)
@@ -210,15 +216,15 @@ print(json.dumps(True))
     ).toBe(true);
   });
 
-  it("applies the specified fold about its pivot, then position, lift and mirror in both collectors", () => {
-    fc.assert(
-      fc.property(
+  it("applies the specified fold about its pivot, then position, lift and mirror in both collectors", async () => {
+    await fc.assert(
+      fc.asyncProperty(
         fc.integer({ min: -180, max: 180 }),
         fc.integer({ min: -8, max: 8 }),
         fc.integer({ min: 0, max: 48 }),
-        (angle, offset, lift) => {
+        async (angle, offset, lift) => {
           expect(
-            previewPython(`
+            await previewPython(`
 import math
 geo = ${JSON.stringify({ description: { texture_width: 1, texture_height: 1 }, bones: [{ name: "wheel_test", pivot: [1, 2, 3], cubes: [bar(4, -5, 1)] }] })}
 texture = [[(255, 255, 255, 255)]]
@@ -248,9 +254,9 @@ print(json.dumps(True))
     );
   });
 
-  it("translates position-only struts without turning them in both collectors", () => {
+  it("translates position-only struts without turning them in both collectors", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 geo = ${JSON.stringify({ description: { texture_width: 1, texture_height: 1 }, bones: [{ name: "strut", pivot: [1, 2, 3], cubes: [bar(4, -5, 1)] }] })}
 texture = [[(255, 255, 255, 255)]]
 pose = {"lamps": False, "dusk": False, "submarine": False, "hover": False}
@@ -270,9 +276,9 @@ print(json.dumps(True))
     ).toBe(true);
   });
 
-  it("keeps cached texture patches in their own flight pose", () => {
+  it("keeps cached texture patches in their own flight pose", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 geo = ${JSON.stringify({ description: { texture_width: 1, texture_height: 1 }, bones: [{ name: "wheel_test", pivot: [0, 0, 0], cubes: [bar(0, -5, 1)] }] })}
 texture = [[(255, 0, 0, 255), (0, 255, 0, 255)]]
 pose = {"lamps": False, "dusk": False}
@@ -291,9 +297,9 @@ print(json.dumps(True))
     ).toBe(true);
   });
 
-  it("carries a folded parent's transform to child discs and drives ground lighting without hover flags", () => {
+  it("carries a folded parent's transform to child discs and drives ground lighting without hover flags", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 geo = ${JSON.stringify({
         description: { texture_width: 1, texture_height: 1 },
         bones: [
@@ -329,9 +335,9 @@ print(json.dumps(True))
 });
 
 describe("render_preview.py scene selection", () => {
-  it("returns every scene in order for None and keeps SCENES order for any subset", () => {
+  it("returns every scene in order for None and keeps SCENES order for any subset", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 import itertools
 assert r.select_scenes(None) == r.SCENES
 assert r.SCENE_NAMES == ("suv", "boat", "camper", "bulldozer", "scooter", "gear")
@@ -346,9 +352,9 @@ print(json.dumps(True))
     ).toBe(true);
   });
 
-  it("raises naming the unknown scene and the valid names", () => {
+  it("raises naming the unknown scene and the valid names", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 try:
     r.select_scenes(["suv", "tractor"])
 except ValueError as error:
@@ -402,7 +408,7 @@ describe("render_preview.py --scene CLI", () => {
   // Three main runs peaked at 21.724 s, giving an 87 s timeout at 4x.
   it("checks only SUV images without writing or requiring other scenes", () => {
     expect(
-      previewPython(`
+      previewCliPython(`
 import contextlib, io, tempfile
 from unittest.mock import patch
 rp = Path('packs/yasu_ride_rp')
@@ -429,7 +435,7 @@ print(json.dumps(True))
 
   it("partitions checked outputs and owned icons across all six CLI selections", () => {
     expect(
-      previewPython(`
+      previewCliPython(`
 import contextlib, io, tempfile
 from unittest.mock import patch
 fit = r.ScreenFit(None, 1, 0, 0)
@@ -488,9 +494,9 @@ print(json.dumps(True))
   });
 });
 
-it("ScreenFit maps quads the same after pickling", () => {
+it("ScreenFit maps quads the same after pickling", async () => {
   expect(
-    previewPython(`
+    await previewPython(`
 import pickle
 quad = [(-2, 1, -3), (4, 1, -3), (4, 5, 2), (-2, 5, 2)]
 camera = r.Camera(quad)
@@ -504,15 +510,15 @@ print(json.dumps(True))
 });
 
 describe("render_preview.py sports boat layers", () => {
-  it("places the waterline at the sports boat's deck draft", () => {
-    expect(previewPython("print(json.dumps(r.BOAT_WATERLINE))")).toBe(
+  it("places the waterline at the sports boat's deck draft", async () => {
+    expect(await previewPython("print(json.dumps(r.BOAT_WATERLINE))")).toBe(
       SPORTSBOAT_SPEC.deckDraft * 16,
     );
   });
 
-  it("keeps the same cutout on both faces of a sports boat plate", () => {
+  it("keeps the same cutout on both faces of a sports boat plate", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 uv = {"north": {"uv": [0, 0], "uv_size": [2, 2]},
       "south": {"uv": [2, 0], "uv_size": [-2, 2]}}
 cube = {"origin": [0, 0, 0], "size": [2, 2, 0.1], "uv": uv}
@@ -532,9 +538,9 @@ print(json.dumps([[min(x for x,y,z in quad), max(x for x,y,z in quad),
     ]);
   });
 
-  it("blends glass over the solid RGB icon background when no body plate is behind it", () => {
+  it("blends glass over the solid RGB icon background when no body plate is behind it", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 s = r.SUPERSAMPLE
 pane = [(0,0,1), (s,0,1), (s,s,1), (0,s,1)]
 pixels = r.rasterize([], [], lambda quad: quad, 1, 1, background=[(100,0,0,1.0)]*(s*s),
@@ -544,9 +550,9 @@ print(json.dumps(list(pixels)))
     ).toEqual([50, 0, 100, 255]);
   });
 
-  it("draws partial alpha and cuts alpha zero using each layer's own texture", () => {
+  it("draws partial alpha and cuts alpha zero using each layer's own texture", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 face = {"uv": [0, 0], "uv_size": [4, 1]}
 def layer(z, texture):
     cube = {"origin": [0, 0, z], "size": [4, 1, 1], "uv": {"north": face}}
@@ -597,9 +603,9 @@ print(json.dumps({
     });
   });
 
-  it("aligns opaque texels on both sides of a boat plate", () => {
+  it("aligns opaque texels on both sides of a boat plate", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 cube = {"origin": [0, 0, 0], "size": [4, 1, 1], "uv": {
     "north": {"uv": [0, 0], "uv_size": [4, 1]},
     "south": {"uv": [4, 0], "uv_size": [-4, 1]},
@@ -623,9 +629,9 @@ print(json.dumps({"patches": sorted(patches), "glass": glass}))
     });
   });
 
-  it("cuts zero-alpha boat texels before making lamp patches", () => {
+  it("cuts zero-alpha boat texels before making lamp patches", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 cube = {"origin": [0, 0, 0], "size": [3, 1, 1], "uv": {
     "north": {"uv": [0, 0], "uv_size": [3, 1]},
 }}
@@ -648,9 +654,9 @@ print(json.dumps({
     });
   });
 
-  it("replaces the fixed headlights with uncut lit faces when the lamps turn on", () => {
+  it("replaces the fixed headlights with uncut lit faces when the lamps turn on", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 def headlight(identifier, z, alpha):
     cube = {"origin": [0, 0, z], "size": [1, 1, 1],
             "uv": {"north": {"uv": [0, 0], "uv_size": [1, 1]}}}
@@ -671,10 +677,9 @@ print(json.dumps(views))
     ).toEqual([[[1, null]], [[2, "lamp"]], [[1, null]]]);
   });
 
-  it("uses glowing headlight patches to place the water beam", () => {
+  it("uses glowing headlight patches to place the water beam", async () => {
     expect(
-      previewPython(`
-from pathlib import Path
+      await previewPython(`
 images = r.render_boat(Path("packs/yasu_ride_rp"), None).images
 lit = images["sportsboat-headlights.png"]
 unlit = images["sportsboat-afloat.png"]
@@ -691,8 +696,8 @@ print(json.dumps(True))
 });
 
 describe("render_preview.py resort cutout texels", () => {
-  it("discards texels below 128 only when opted in and preserves translucent water", () => {
-    const result = previewPython(`
+  it("discards texels below 128 only when opted in and preserves translucent water", async () => {
+    const result = await previewPython(`
 face = {"uv": [0, 0], "uv_size": [1, 1]}
 cube = {"origin": [0, 0, 0], "size": [1, 1, 1], "uv": {f: face for f in ("north", "south", "east", "west", "up", "down")}}
 geo = {"description": {"texture_width": 1, "texture_height": 1}, "bones": [{"name": "body", "cubes": [cube]}]}
@@ -723,9 +728,9 @@ print(json.dumps(result))
     }
   });
 
-  it("checks alpha after looking up each textured patch", () => {
+  it("checks alpha after looking up each textured patch", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 face = {"uv": [0, 0], "uv_size": [2, 1]}
 cube = {"origin": [0, 0, 0], "size": [2, 1, 1], "uv": {f: face for f in ("north", "south", "east", "west", "up", "down")}}
 geo = {"description": {"texture_width": 2, "texture_height": 1}, "bones": [{"name": "body", "cubes": [cube]}]}
@@ -740,9 +745,9 @@ print(json.dumps({"colors": [rgb for _, rgb, _ in polygons], "glass": glass}))
 });
 
 describe("render_preview.py photo views", () => {
-  it("centers targets, preserves vertical field of view and clips before projection", () => {
+  it("centers targets, preserves vertical field of view and clips before projection", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 import pickle
 for view in r.PHOTO_VIEWS.values():
     camera = r.Camera.looking_at(view["position"], view["target"])
@@ -769,8 +774,8 @@ print(json.dumps(True))
     ).toBe(true);
   });
 
-  it("opens the lid's front above its hinge without mutating the bind pose", () => {
-    const result = previewPython(`
+  it("opens the lid's front above its hinge without mutating the bind pose", async () => {
+    const result = await previewPython(`
 import copy
 geo = ${JSON.stringify({ ...geometry, bones: [{ name: "lid", pivot: [0, PIVOT_Y, 0], cubes: [bar(PIVOT_Y, -10, 10)] }] })}
 before = copy.deepcopy(geo)
@@ -782,43 +787,44 @@ print(json.dumps([[sum(p[i] for p in quad) / len(quad) for i in range(3)] for qu
     expectNear(result, [0, PIVOT_Y + 10, 0]);
   });
 
-  it("uses the view's lid default and lets an explicit angle override it", () => {
+  it("uses the view's lid default and lets an explicit angle override it", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 from unittest.mock import patch
 geo = ${JSON.stringify({ ...geometry, bones: [{ name: "lid", pivot: [0, PIVOT_Y, 0], cubes: [bar(PIVOT_Y, -10, 10)] }] })}
-r.RESORT_GEAR = [{"name": "toilet", "geometry": "test", "textured": True, "cutout": True}]
-with patch.object(Path, "read_text", return_value=json.dumps({"minecraft:geometry": [geo], "animations": {"animation.yasu_ride.toilet.rest": {"bones": {"swirl": {"scale": [0,0,0]}, "rim_jets": {"scale": [0,0,0]}}}}})), patch.object(r, "read_png", return_value=[[(255, 255, 255, 255)]]):
-    opened = r.render_photo_view(Path("unused"), "lidOpen")
-    closed = r.render_photo_view(Path("unused"), "lidOpen", lid=0)
-    assert max(p[1] for q, _, _ in opened.polygons for p in q) > 19
-    assert max(p[1] for q, _, _ in closed.polygons for p in q) == 10.5
-    assert opened.width == opened.height == 800
-    assert opened.layers == [] and opened.background is None and opened.bloom == {}
-    geo["bones"][0]["name"] = "body"
-with patch.object(Path, "read_text", return_value=json.dumps({"minecraft:geometry": [geo], "animations": {"animation.yasu_ride.toilet.rest": {"bones": {"swirl": {"scale": [0,0,0]}, "rim_jets": {"scale": [0,0,0]}}}}})):
-    try:
-        r.render_photo_view(Path("unused"), "lidOpen")
-    except ValueError as e:
-        assert "bone named 'lid'" in str(e)
-    else:
-        raise AssertionError("missing lid was accepted")
+with patch.object(r, "RESORT_GEAR", [{"name": "toilet", "geometry": "test", "textured": True, "cutout": True}]):
+    with patch.object(Path, "read_text", return_value=json.dumps({"minecraft:geometry": [geo], "animations": {"animation.yasu_ride.toilet.rest": {"bones": {"swirl": {"scale": [0,0,0]}, "rim_jets": {"scale": [0,0,0]}}}}})), patch.object(r, "read_png", return_value=[[(255, 255, 255, 255)]]):
+        opened = r.render_photo_view(Path("unused"), "lidOpen")
+        closed = r.render_photo_view(Path("unused"), "lidOpen", lid=0)
+        assert max(p[1] for q, _, _ in opened.polygons for p in q) > 19
+        assert max(p[1] for q, _, _ in closed.polygons for p in q) == 10.5
+        assert opened.width == opened.height == 800
+        assert opened.layers == [] and opened.background is None and opened.bloom == {}
+        geo["bones"][0]["name"] = "body"
+    with patch.object(Path, "read_text", return_value=json.dumps({"minecraft:geometry": [geo], "animations": {"animation.yasu_ride.toilet.rest": {"bones": {"swirl": {"scale": [0,0,0]}, "rim_jets": {"scale": [0,0,0]}}}}})):
+        try:
+            r.render_photo_view(Path("unused"), "lidOpen")
+        except ValueError as e:
+            assert "bone named 'lid'" in str(e)
+        else:
+            raise AssertionError("missing lid was accepted")
 print(json.dumps(True))
 `),
     ).toBe(true);
   });
 
-  it("rejects a missing photo-view piece independently of the shipped catalog", () => {
+  it("rejects a missing photo-view piece independently of the shipped catalog", async () => {
     expect(
-      previewPython(`
-for view, piece in (("topFront", "toilet"), ("sinkTap", "washstand")):
-    r.RESORT_GEAR = []
-    try:
-        r.render_photo_view(Path("unused"), view)
-    except ValueError as e:
-        assert piece in str(e) and "tools/resort_gear.json" in str(e)
-    else:
-        raise AssertionError("missing piece accepted")
+      await previewPython(`
+from unittest.mock import patch
+with patch.object(r, "RESORT_GEAR", []):
+    for view, piece in (("topFront", "toilet"), ("sinkTap", "washstand")):
+        try:
+            r.render_photo_view(Path("unused"), view)
+        except ValueError as e:
+            assert piece in str(e) and "tools/resort_gear.json" in str(e)
+        else:
+            raise AssertionError("missing piece accepted")
 print(json.dumps(True))
 `),
     ).toBe(true);
@@ -868,13 +874,13 @@ print(json.dumps(True))
 type LitFace = [number[], string | null];
 
 describe("render_preview.py lit bones", () => {
-  it("lights each bone named in lit in its own color only while the lamps are on", () => {
+  it("lights each bone named in lit in its own color only while the lamps are on", async () => {
     const result: {
       on: LitFace[];
       off: LitFace[];
       default: LitFace[];
       lamp: number[];
-    } = previewPython(`
+    } = await previewPython(`
 face = {"uv": [0, 0], "uv_size": [1, 1]}
 cube = {"origin": [0, 0, 0], "size": [1, 1, 1], "uv": {f: face for f in ("north", "south", "east", "west", "up", "down")}}
 geo = {"description": {"texture_width": 1, "texture_height": 1}, "bones": [{"name": name, "cubes": [cube]} for name in ("body", "headlights", "beacon")]}
@@ -906,12 +912,14 @@ print(json.dumps({"on": faces(True), "off": faces(False), "default": faces(True,
 });
 
 describe("render_preview.py SUV lit and cutout bones", () => {
-  const result: {
+  let result: {
     on: LitFace[][];
     off: LitFace[];
     opaqueBase: LitFace[];
     litColor: number[];
-  } = previewPython(`
+  };
+  beforeAll(async () => {
+    result = await previewPython(`
 face = {"uv": [0, 0], "uv_size": [2, 1]}
 uv = {f: face for f in ("north", "south", "east", "west", "up", "down")}
 geo = {"description": {"texture_width": 2, "texture_height": 1}, "bones": [
@@ -929,6 +937,7 @@ print(json.dumps({"on": [faces(bone) for bone in geo["bones"]],
                   "opaqueBase": faces(geo["bones"][0], [[(200, 100, 50, 255), (10, 20, 30, 255)]]),
                   "litColor": [c + (255 - c) * r.LIT_GAIN for c in (250, 10, 10)]}))
 `);
+  });
   // Mirroring reverses winding, so the down/up normals receive up/down shading.
   const shades = [0.8, 0.8, 0.6, 0.6, 1, 0.5];
   const shaded = (color: number[]): LitFace[] =>
@@ -959,8 +968,8 @@ print(json.dumps({"on": [faces(bone) for bone in geo["bones"]],
 });
 
 describe("bulldozer previews (ADR 0136)", () => {
-  it("draws only the first grouser phase and no propeller", () => {
-    const result = previewPython(`
+  it("draws only the first grouser phase and no propeller", async () => {
+    const result = await previewPython(`
 geo = json.loads(Path("packs/yasu_ride_rp/models/entity/yasu_ride/bulldozer.geo.json").read_text())["minecraft:geometry"][0]
 print(json.dumps({"all": [b["name"] for b in geo["bones"]], "kept": [b["name"] for b in r.bulldozer_bones(geo["bones"])]}))
 `);
@@ -979,9 +988,9 @@ print(json.dumps({"all": [b["name"] for b in geo["bones"]], "kept": [b["name"] f
     expect(result.kept).toContain("track_r_0");
     expect(result.kept).toContain("track_l_0");
   });
-  it("lifts the lit bulldozer off the ground and leaves the ground views unlit", () => {
+  it("lifts the lit bulldozer off the ground and leaves the ground views unlit", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 assert r.BULLDOZER_FLIGHT_LIFT == ${BULLDOZER_SPEC.takeoffTicks * BULLDOZER_SPEC.takeoffClimb * 16}
 images = r.render_bulldozer(Path("packs/yasu_ride_rp"), None).images
 assert list(images) == list(r.BULLDOZER_POSES)
@@ -1002,9 +1011,9 @@ print(json.dumps(True))
 `),
     ).toBe(true);
   }, 60_000);
-  it("draws alpha-0 lens swatches opaque and keeps the glass see-through", () => {
+  it("draws alpha-0 lens swatches opaque and keeps the glass see-through", async () => {
     expect(
-      previewPython(
+      await previewPython(
         "print(json.dumps(r.opaque_lenses([[(1,2,3,0),(4,5,6,96),(7,8,9,255)]])))",
       ),
     ).toEqual([
@@ -1015,8 +1024,8 @@ print(json.dumps(True))
       ],
     ]);
   });
-  it("renders four previews from the camper's angles in the vehicle frame", () => {
-    const result = previewPython(
+  it("renders four previews from the camper's angles in the vehicle frame", async () => {
+    const result = await previewPython(
       "print(json.dumps({'names': list(r.BULLDOZER_POSES), 'views': [p['view'] for p in r.BULLDOZER_POSES.values()], 'camper': [p['view'] for p in r.CAMPER_POSES.values()], 'size': r.image_size('bulldozer-side.png')}))",
     );
     expect(result.names).toEqual([
@@ -1031,8 +1040,8 @@ print(json.dumps(True))
 });
 
 describe("scooter previews (ADR 0251)", () => {
-  it("renders the flying headlights from the camper's front angle plus four ground previews", () => {
-    const result = previewPython(
+  it("renders the flying headlights from the camper's front angle plus four ground previews", async () => {
+    const result = await previewPython(
       "print(json.dumps({'names': list(r.SCOOTER_POSES), 'views': [p['view'] for p in r.SCOOTER_POSES.values()], 'bulldozer': [p['view'] for p in r.BULLDOZER_POSES.values()], 'size': r.image_size('scooter-side.png')}))",
     );
     expect(result.names).toEqual([
@@ -1046,9 +1055,9 @@ describe("scooter previews (ADR 0251)", () => {
     expect(result.views.slice(4)).toEqual([[-1.0, 1.8, -0.5]]);
     expect(result.size).toEqual([800, 600]);
   });
-  it("frames a model-space box independently of bone bounds without removing geometry", () => {
+  it("frames a model-space box independently of bone bounds without removing geometry", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 face = {'uv': [0, 0], 'uv_size': [1, 1]}
 cube = {'origin': [-10, -10, -10], 'size': [20, 20, 20], 'uv': {f: face for f in ('north','south','east','west','up','down')}}
 geo = {'description': {'texture_width': 1, 'texture_height': 1}, 'bones': [{'name': 'body', 'cubes': [cube]}]}
@@ -1069,15 +1078,14 @@ print(json.dumps(True))
 `),
     ).toBe(true);
   });
-  it("raises the stand, folds the wheels and frames flight with rounded pools instead of the beam", () => {
+  it("raises the stand, folds the wheels and frames flight with rounded pools instead of the beam", async () => {
     expect(
-      previewPython(`
-from pathlib import Path
+      await previewPython(`
+from unittest.mock import patch
 rp = Path("packs/yasu_ride_rp")
 # This checks pose geometry and framing, not atlas detail; full-density previews
 # are covered by model:check. Keep the real model and lit lens texels at a cheaper density.
-for pose in r.SCOOTER_POSES.values():
-    pose["cells_per_unit"] = 1
+poses = {name: {**pose, "cells_per_unit": 1} for name, pose in r.SCOOTER_POSES.items()}
 assert r.SCOOTER_FLIGHT_LIFT == ${SCOOTER_SPEC.takeoffTicks * SCOOTER_SPEC.takeoffClimb * 16}
 animations = json.loads((rp / r.SCOOTER_ANIMATIONS).read_text())["animations"]
 stand_rotation = animations["animation.yasu_ride.scooter.stand_up"]["bones"]["stand"]["rotation"]
@@ -1087,8 +1095,8 @@ def capture(geo, *args, **kwargs):
     stand = next(b for b in geo["bones"] if b["name"] == "stand")
     stand_poses.append((kwargs.get("flight") is not None, stand.get("rotation", [0, 0, 0])))
     return original_collect(geo, *args, **kwargs)
-r.collect_faces = capture
-result = r.render_scooter(rp, None)
+with patch.multiple(r, SCOOTER_POSES=poses, collect_faces=capture):
+    result = r.render_scooter(rp, None)
 assert any(flying for flying, _ in stand_poses)
 assert any(not flying for flying, _ in stand_poses)
 assert all(rotation == (stand_rotation if flying else [0, 0, 0]) for flying, rotation in stand_poses)
@@ -1126,8 +1134,8 @@ for name, job in result.images.items():
     else:
         assert not discs
         assert not job.layers
-        if 'frame_box' in r.SCOOTER_POSES[name]:
-            pose = r.SCOOTER_POSES[name]
+        if 'frame_box' in poses[name]:
+            pose = poses[name]
             assert not pose['lamps'] and not pose['dusk']
             assert pose['merge_texels'] and pose['brightness'] == r.MAIN_BRIGHTNESS
             assert not any(group == 'lamp' for _, _, group in job.polygons)
@@ -1138,15 +1146,15 @@ print(json.dumps(True))
 });
 
 describe("camper flying preview", () => {
-  it("folds the wheels, lights the discs and lamps, and leaves the ground views unlit", () => {
+  it("folds the wheels, lights the discs and lamps, and leaves the ground views unlit", async () => {
     expect(
-      previewPython(`
-from pathlib import Path
+      await previewPython(`
+from unittest.mock import patch
 # This checks pose geometry, not atlas detail; model:check covers the full-density previews.
-for pose in r.CAMPER_POSES.values():
-    pose["cells_per_unit"] = 1
+poses = {name: {**pose, "cells_per_unit": 1} for name, pose in r.CAMPER_POSES.items()}
 assert r.CAMPER_FLIGHT_LIFT == ${CAMPER_SPEC.takeoffTicks * CAMPER_SPEC.takeoffClimb * 16}
-images = r.render_camper(Path("packs/yasu_ride_rp"), None).images
+with patch.object(r, "CAMPER_POSES", poses):
+    images = r.render_camper(Path("packs/yasu_ride_rp"), None).images
 assert list(images) == list(r.CAMPER_POSES)
 for name, job in images.items():
     groups = {group for _, _, group in job.polygons}
@@ -1170,9 +1178,9 @@ print(json.dumps(True))
 });
 
 describe("render_preview.py textured faces", () => {
-  it("cuts holes only on bones assigned the camper cutout material", () => {
+  it("cuts holes only on bones assigned the camper cutout material", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 from unittest.mock import patch
 cube = dict(origin=[0,0,0], size=[2,1,.1], uv={"north": dict(uv=[0,0],uv_size=[2,1])})
 bone = dict(name="panel", pivot=[0,0,0], cubes=[cube])
@@ -1185,7 +1193,6 @@ texture = [[(255,0,0,0),(0,255,0,255)]]
 pose = dict(lamps=False,dusk=False,view=(0,0,-1),screen_up=None,frame_box=((0,0,0),(2,1,.1)))
 with patch.object(Path,"read_text",lambda path: json.dumps(files[str(path)])), patch.object(r,"read_png",return_value=texture):
     geo, texture = r.load_camper_scene(Path("."))
-r.WIDTH, r.HEIGHT = 64,32
 def sample(name):
     geo["bones"][0]["name"] = name
     job = r.render_camper_poses(geo,texture,{"test":pose})["test"]
@@ -1194,7 +1201,8 @@ def sample(name):
         u,v,_ = job.to_screen([(-x,.5,0)])[0]
         return pixels[4*(int(v/r.SUPERSAMPLE)*job.width+int(u/r.SUPERSAMPLE))+3]
     return [alpha(.5),alpha(1.5)]
-print(json.dumps([sample("panel"),sample("body")]))
+with patch.multiple(r, WIDTH=64, HEIGHT=32):
+    print(json.dumps([sample("panel"),sample("body")]))
 `),
     ).toEqual([
       [0, 255],
@@ -1202,8 +1210,9 @@ print(json.dumps([sample("panel"),sample("body")]))
     ]);
   });
 
-  it("fits cached camper views from opaque face corners with identical framing", () => {
-    const result = previewPython(`
+  it("fits cached camper views from opaque face corners with identical framing", async () => {
+    const result = await previewPython(`
+from unittest.mock import patch
 texture = [[(c,c,c,255)] * 16 for c in [10]*8+[20]*8]
 face = {'uv':[16,0], 'uv_size':[-16,16]}
 cube = {'origin':[0,0,0], 'size':[2,3,4], 'pivot':[1,2,3], 'rotation':[23,17,9], 'uv':{f:face for f in ('north','south','east','west','up','down')}}
@@ -1215,25 +1224,25 @@ class MeasuredCamera(original):
     def __init__(self,points,*args):
         counts.append(len(points))
         super().__init__(points,*args)
-r.Camera=MeasuredCamera
-cached=r.render_poses(geo,texture,r.CAMPER_POSES,texture_mapping=True,cache_faces=True)
-def framing(job):
-    fit=job.to_screen
-    return [fit.scale,fit.off_x,fit.off_y,fit.camera.eye,fit.camera.target]
-opaque_count=max(counts)
-opaque_equal=all(framing(baseline[n])==framing(cached[n]) and baseline[n].polygons==cached[n].polygons for n in cached)
-texture[:8]=[[(10,10,10,0)]*16 for _ in range(8)]
-transparent_baseline=r.render_poses(geo,texture,r.CAMPER_POSES,texture_mapping=True)
-transparent_cached=r.render_poses(geo,texture,r.CAMPER_POSES,texture_mapping=True,cache_faces=True)
-transparent_equal=all(framing(transparent_baseline[n])==framing(transparent_cached[n]) and transparent_baseline[n].see_through==transparent_cached[n].see_through and transparent_baseline[n].polygons==transparent_cached[n].polygons for n in transparent_cached)
+with patch.object(r, "Camera", MeasuredCamera):
+    cached=r.render_poses(geo,texture,r.CAMPER_POSES,texture_mapping=True,cache_faces=True)
+    def framing(job):
+        fit=job.to_screen
+        return [fit.scale,fit.off_x,fit.off_y,fit.camera.eye,fit.camera.target]
+    opaque_count=max(counts)
+    opaque_equal=all(framing(baseline[n])==framing(cached[n]) and baseline[n].polygons==cached[n].polygons for n in cached)
+    texture[:8]=[[(10,10,10,0)]*16 for _ in range(8)]
+    transparent_baseline=r.render_poses(geo,texture,r.CAMPER_POSES,texture_mapping=True)
+    transparent_cached=r.render_poses(geo,texture,r.CAMPER_POSES,texture_mapping=True,cache_faces=True)
+    transparent_equal=all(framing(transparent_baseline[n])==framing(transparent_cached[n]) and transparent_baseline[n].see_through==transparent_cached[n].see_through and transparent_baseline[n].polygons==transparent_cached[n].polygons for n in transparent_cached)
 print(json.dumps([opaque_count,opaque_equal and transparent_equal]))
 `);
     expect(result[0]).toBeLessThanOrEqual(96);
     expect(result[1]).toBe(true);
   });
 
-  it("reuses camper texture patches without changing any pose's faces or shading", () => {
-    const result = previewPython(`
+  it("reuses camper texture patches without changing any pose's faces or shading", async () => {
+    const result = await previewPython(`
 texture = [[(c,c,c,255)] * 4 for c in [10,10,20,20]]
 face = {'uv':[0,0], 'uv_size':[-4,4]}
 cube = {'origin':[0,0,0], 'size':[2,3,4], 'pivot':[1,2,3], 'rotation':[23,17,9], 'uv':{f:face for f in ('north','south','east','west','up','down')}}
@@ -1244,8 +1253,8 @@ print(json.dumps([r.collect_faces(geo,texture,pose,texture_mapping=True)==r.coll
     expect(result).toEqual([true, true, true, true]);
   });
 
-  it("keeps repeated texel bands compact in every camper preview", () => {
-    const result = previewPython(`
+  it("keeps repeated texel bands compact in every camper preview", async () => {
+    const result = await previewPython(`
 texture = [[(c,c,c,255)] * 16 for c in [10]*8+[20]*8]
 face = {'uv':[0,0], 'uv_size':[16,16]}
 cube = {'origin':[0,0,0], 'size':[1,1,1], 'uv':{f:face for f in ('north','south','east','west','up','down')}}
@@ -1255,8 +1264,8 @@ print(json.dumps([len(r.collect_faces(geo,texture,pose,texture_mapping=True)[0])
     expect(result).toEqual([12, 12, 12, 12]);
   });
 
-  it("preserves patches below the density cap and samples capped cells at their UV centers", () => {
-    const result = previewPython(`
+  it("preserves patches below the density cap and samples capped cells at their UV centers", async () => {
+    const result = await previewPython(`
 texture = [[(x,y,(x*17+y*31)%256,255) for x in range(32)] for y in range(32)]
 quad = dict(r.cube_faces({"origin": [0,0,0], "size": [1,0.5,0.25]}))["east"]
 results = []
@@ -1287,8 +1296,8 @@ print(json.dumps(results))
     }
   });
 
-  it("bounds dense face sampling and ignores rotation noise at integer cell counts", () => {
-    const result = previewPython(`
+  it("bounds dense face sampling and ignores rotation noise at integer cell counts", async () => {
+    const result = await previewPython(`
 texture = [[(x, y, 0, 255) for x in range(16)] for y in range(16)]
 face = {"uv": [0, 0], "uv_size": [16, 16]}
 counts = []
@@ -1300,8 +1309,8 @@ print(json.dumps(counts))
     expect(result).toEqual([4, 4, 4, 4]);
   });
 
-  it("merges adjacent equal texels into rectangles without changing their UV coverage", () => {
-    const result = previewPython(`
+  it("merges adjacent equal texels into rectangles without changing their UV coverage", async () => {
+    const result = await previewPython(`
 quad = dict(r.cube_faces({"origin": [0, 0, 0], "size": [4, 1, 4]}))["east"]
 texture = [[(v, v, v, 255)] * 4 for v in (10, 10, 20, 20)]
 patches = list(r.textured_face(texture, {"uv": [0, 0], "uv_size": [4, 4]}, quad, "east", 4, 4, merge=True))
@@ -1313,8 +1322,8 @@ print(json.dumps([[min(p[1] for p in q), max(p[1] for p in q), min(p[2] for p in
     ]);
   });
 
-  it("maps fractional UV rows to matching strips and preserves uniform faces", () => {
-    const result = previewPython(`
+  it("maps fractional UV rows to matching strips and preserves uniform faces", async () => {
+    const result = await previewPython(`
 cube = {"origin": [0, 0, 0], "size": [1, 1, 1]}
 quad = dict(r.cube_faces(cube))["east"]
 face = {"uv": [0, 0.5], "uv_size": [1, 2]}
@@ -1332,8 +1341,8 @@ print(json.dumps({"strips": [[min(p[1] for p in q), max(p[1] for p in q), color[
   });
 });
 
-it("maps up and down UVs along x with the same z direction", () => {
-  const result = previewPython(`
+it("maps up and down UVs along x with the same z direction", async () => {
+  const result = await previewPython(`
 cube = {"origin": [0, 0, 0], "size": [30, 1, 12]}
 texture = [[(10,0,0,255), (20,0,0,255)], [(30,0,0,255), (40,0,0,255)]]
 result = {}
@@ -1352,9 +1361,9 @@ print(json.dumps(result))
   expect(result.down).toEqual(expected);
 });
 
-it("applies the Beach Chair table animation relative to its bind pose without mutating it", () => {
+it("applies the Beach Chair table animation relative to its bind pose without mutating it", async () => {
   expect(
-    previewPython(`
+    await previewPython(`
 g = json.loads(Path('packs/yasu_ride_rp/models/entity/yasu_ride/beach_chair.geo.json').read_text())['minecraft:geometry'][0]
 a = json.loads(Path('packs/yasu_ride_rp/animations/yasu_ride/beach_chair.anim.json').read_text())['animations']['animation.yasu_ride.beach_chair.table']
 p = r.static_pose(g, a)
@@ -1367,9 +1376,9 @@ print(json.dumps([[b.get('rotation', [0,0,0]) for b in p['bones'] if b['name']==
 });
 
 describe("camping gear tiles and review views", () => {
-  it("cuts non-glass tile patches and retains translucent glass patches", () => {
+  it("cuts non-glass tile patches and retains translucent glass patches", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 face = {"uv": [16, 0], "uv_size": [2, 1]}
 cube = {"origin": [0, 0, 0], "size": [2, 1, 1], "uv": {f: face for f in ("north", "south", "east", "west", "up", "down")}}
 geo = {"description": {"texture_width": 32, "texture_height": 32}, "bones": [{"name": "body", "cubes": [cube]}]}
@@ -1389,9 +1398,9 @@ print(json.dumps(True))
     ).toBe(true);
   });
 
-  it("detects tiles in every ported gear model", () => {
+  it("detects tiles in every ported gear model", async () => {
     expect(
-      previewPython(`
+      await previewPython(`
 from tool_loader import load_tool
 cells = load_tool('gear_atlas').GEAR_TILES
 rp = Path('packs/yasu_ride_rp')
@@ -1440,46 +1449,56 @@ print(json.dumps(True))
   });
 });
 
-it("defers opaque texture patches without changing perspective, ties, glass or lighting", () => {
-  expect(
-    previewPython(`
+const deferredTexturesScript = `
 from copy import deepcopy
 import pickle
-r.WIDTH, r.HEIGHT, r.SUPERSAMPLE = 32, 32, 2
-for alpha in (255,110):
- for reversed_uv in (False,True):
-  for lamps in (False,True):
-    texture = [[(x*30,y*30,80,alpha if x%2 else 255) for x in range(8)] for y in range(8)]
-    face = {'uv':[8,8], 'uv_size':[-8,-8]} if reversed_uv else {'uv':[0,0], 'uv_size':[8,8]}
-    uv = {f:deepcopy(face) for f in ('north','south','east','west','up','down')}
-    cube = {'origin':[-2,-2,-2],'size':[4,4,4],'uv':uv}
-    geo = {'description':{'texture_width':8,'texture_height':8}, 'bones':[{'name':'body','pivot':[0,0,0], 'cubes':[
-        cube, deepcopy(cube), {'origin':[-1,-1,-1],'size':[2,2,2],'uv':uv},
-    ]}, {'name':'headlights','pivot':[0,0,0], 'cubes':[{'origin':[3,0,0],'size':[1,1,1],'uv':uv}]}]}
-    poses = {'test':{'lamps':lamps,'dusk':lamps,'view':(-1,.65,-1),'screen_up':None}}
-    a = r.render_poses(geo,texture,poses,texture_mapping=True)['test']
-    b = r.render_poses(geo,texture,poses,texture_mapping=True,defer_textures=True)['test']
-    assert r.rasterize_job(a) == r.rasterize_job(b), (alpha,reversed_uv,lamps)
-    assert r.rasterize_job(pickle.loads(pickle.dumps(b))) == r.rasterize_job(b)
-    if alpha == 255: assert len(b.polygons) < len(a.polygons)
+from unittest.mock import patch
+with patch.multiple(r, WIDTH=32, HEIGHT=32, SUPERSAMPLE=2):
+    for alpha in (255,110):
+        for reversed_uv in (False,True):
+            for lamps in (False,True):
+                texture = [[(x*30,y*30,80,alpha if x%2 else 255) for x in range(8)] for y in range(8)]
+                face = {'uv':[8,8], 'uv_size':[-8,-8]} if reversed_uv else {'uv':[0,0], 'uv_size':[8,8]}
+                uv = {f:deepcopy(face) for f in ('north','south','east','west','up','down')}
+                cube = {'origin':[-2,-2,-2],'size':[4,4,4],'uv':uv}
+                geo = {'description':{'texture_width':8,'texture_height':8}, 'bones':[{'name':'body','pivot':[0,0,0], 'cubes':[
+                    cube, deepcopy(cube), {'origin':[-1,-1,-1],'size':[2,2,2],'uv':uv},
+                ]}, {'name':'headlights','pivot':[0,0,0], 'cubes':[{'origin':[3,0,0],'size':[1,1,1],'uv':uv}]}]}
+                poses = {'test':{'lamps':lamps,'dusk':lamps,'view':(-1,.65,-1),'screen_up':None}}
+                a = r.render_poses(geo,texture,poses,texture_mapping=True)['test']
+                b = r.render_poses(geo,texture,poses,texture_mapping=True,defer_textures=True)['test']
+                assert r.rasterize_job(a) == r.rasterize_job(b), (alpha,reversed_uv,lamps)
+                assert r.rasterize_job(pickle.loads(pickle.dumps(b))) == r.rasterize_job(b)
+                if alpha == 255: assert len(b.polygons) < len(a.polygons)
 assert not r.opaque_region([[(0,0,0,110)]], {'uv':[0,0], 'uv_size':[0,0]},1,1)
 print(json.dumps(True))
-`),
-  ).toBe(true);
+`;
+
+it("defers opaque texture patches without changing perspective, ties, glass or lighting", async () => {
+  expect(await previewPython(deferredTexturesScript)).toBe(true);
+});
+
+it("restores default module settings after rendering with a patched raster size", async () => {
+  await previewPython(deferredTexturesScript);
+  expect(
+    await previewPython(
+      "print(json.dumps([r.WIDTH, r.HEIGHT, r.SUPERSAMPLE]))",
+    ),
+  ).toEqual([800, 600, 3]);
 });
 
 describe("--timing (phase durations on stderr)", () => {
-  it("keeps five key=value fields in order that parse back within 0.005", () => {
+  it("keeps five key=value fields in order that parse back within 0.005", async () => {
     const seconds = fc.double({ min: 0, max: 100000, noNaN: true });
     const count = fc.integer({ min: 1, max: 256 });
-    fc.assert(
-      fc.property(
+    await fc.assert(
+      fc.asyncProperty(
         fc.array(fc.tuple(seconds, seconds, seconds, count, count), {
           minLength: 1,
           maxLength: 25,
         }),
-        (rows) => {
-          const lines: string[] = previewPython(
+        async (rows) => {
+          const lines: string[] = await previewPython(
             `print(json.dumps([r.format_timing(*row) for row in ${JSON.stringify(rows)}]))`,
           );
           lines.forEach((line, i) => {
