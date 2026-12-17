@@ -69,6 +69,8 @@ const versionOverrides = new Map<string, string>([
   // Vehicle chase cameras use the preset schema added in 1.21.40.
   ["yasu_ride_bp/cameras/presets/yasu_ride/far_chase.json", "1.21.40"],
   ["yasu_ride_bp/cameras/presets/yasu_ride/mid_chase.json", "1.21.40"],
+  // A "none"-category item needs format 1.21.110 or later to be usable in commands (MCPE-177866).
+  ["yasu_ride_bp/items/yasu_ride/toolbox.item.json", "1.21.120"],
   // These recipes were authored against the newer version of the recipe schema.
   ...["fire_pit", "gas_lantern", "dutch_oven", "toilet"].map(
     (item) =>

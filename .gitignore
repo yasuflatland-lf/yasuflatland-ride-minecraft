@@ -72,6 +72,7 @@ packs/yasu_ride_rp/textures/items/yasu_build/spawn_glass.png
 packs/yasu_ride_rp/textures/items/yasu_build/warp_tool.png
 packs/yasu_ride_rp/textures/blocks/yasu_build/warp_block_top.png
 packs/yasu_ride_rp/textures/blocks/yasu_build/warp_block_side.png
+packs/yasu_ride_rp/textures/items/yasu_ride/toolbox.png
 packs/yasu_ride_rp/models/blocks/yasu_ride/potted_plant.geo.json
 packs/yasu_ride_rp/models/blocks/yasu_ride/macrame_planter.geo.json
 packs/yasu_ride_rp/models/blocks/yasu_ride/cactus_pot.geo.json

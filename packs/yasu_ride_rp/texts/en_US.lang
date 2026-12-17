@@ -1,4 +1,5 @@
 item.yasu_ride:booster.name=Booster
+item.yasu_ride:toolbox.name=Ride Toolbox
 item.yasu_ride:nav.name=Nav
 item.yasu_ride:suv_item.name=SUV
 entity.yasu_ride:suv.name=SUV

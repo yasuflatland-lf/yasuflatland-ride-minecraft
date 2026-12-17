@@ -175,6 +175,12 @@
       "reads": []
     },
     {
+      "script": "gen_toolbox_icon.py",
+      "args": ["packs/yasu_ride_rp"],
+      "outputs": ["packs/yasu_ride_rp/textures/items/yasu_ride/toolbox.png"],
+      "reads": []
+    },
+    {
       "script": "gen_camping_gear.py",
       "args": ["packs/yasu_ride_rp", "packs/yasu_ride_bp"],
       "trackedOutputs": ["tests/packs/fixtures/face-cull/*.json"],
