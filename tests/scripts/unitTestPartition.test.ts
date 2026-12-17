@@ -18,17 +18,36 @@ function readSelection(workflow: string, job: string): Selection {
     ),
   ];
   const command = commands[0]?.[1];
-  if (!command || commands.length !== 1) {
+  if (!section || !command || commands.length !== 1) {
     throw new Error(`Expected one Vitest run command in '${job}'`);
   }
 
-  // Expand matrix expressions so their whitespace does not become CLI arguments.
-  const { filter, options } = parseCLI(
-    command.replace(/\$\{\{[^}]+\}\}/g, "1"),
-  );
+  const shardList = section.match(/^ {8}shard: \[([\d, ]+)\]$/m)?.[1];
+  const shards = shardList?.split(",").map(Number) ?? [];
+  expect(shards.sort(), `Expected shards 1 and 2 in '${job}'`).toEqual([1, 2]);
+
+  const expand = (value: string, shard: number) =>
+    value.replaceAll(/\$\{\{ matrix\.shard \}\}/g, String(shard));
+  const first = parseCLI(expand(command, 1));
+  for (const shard of shards) {
+    const { filter, options } = parseCLI(expand(command, shard));
+    expect(options.shard, `Expected shard ${shard} in '${job}'`).toBe(
+      `${shard}/${shards.length}`,
+    );
+    expect(filter).toEqual(first.filter);
+    expect(options.exclude).toEqual(first.options.exclude);
+    if (job === "tools") {
+      const junit = `test-results/junit-tools-${shard}.xml`;
+      expect(options.reporter).toContain("junit");
+      expect(options.outputFile).toMatchObject({ junit });
+      expect(expand(section, shard).match(/^ {10}files: (.+)$/m)?.[1]).toBe(
+        junit,
+      );
+    }
+  }
   return {
-    filters: filter.map((value) => value.toLocaleLowerCase()),
-    excludes: options.exclude ?? [],
+    filters: first.filter.map((value) => value.toLocaleLowerCase()),
+    excludes: first.options.exclude ?? [],
   };
 }
 
@@ -40,7 +59,7 @@ function selects(file: string, { filters, excludes }: Selection): boolean {
   );
 }
 
-it("runs every unit test file in exactly one CI job", () => {
+it("runs every unit test file in exactly one CI shard", () => {
   const workflow = readFileSync(
     ".github/workflows/unit-test.yml",
     "utf8",
