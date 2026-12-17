@@ -9,8 +9,8 @@ export function planPutAway(
   const stockIds = new Set<string>(
     Object.values(stock).flatMap((items) => items.map((item) => item.id)),
   );
-  const boxes = slotsOf(stacks, box.id);
-  const keep = boxes.find((slot) => slot === box.heldSlot) ?? boxes[0];
+  const boxSlots = slotsOf(stacks, box.id);
+  const keep = boxSlots.find((slot) => slot === box.heldSlot) ?? boxSlots[0];
   const clear: CarriedSlot[] = [];
   let count = 0;
   for (const stack of stacks) {
