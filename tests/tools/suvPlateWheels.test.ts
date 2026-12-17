@@ -9,12 +9,11 @@ import sys, json, hashlib, itertools, math
 from pathlib import Path
 from collections import Counter
 sys.path.insert(0, "tools")
-from suv_plate_model import build_car
+from suv_fixtures import exported_car, painted_car
 from suv_plate_dims import WHEEL_CENTRES, TYRE_R
 from suv_plate_wheels import ASSEMBLIES
 from plate_kit import to_json, add, mul
-import suv_plate_export as export
-cubes, tags = build_car()
+cubes, tags = painted_car()
 wheels = [(c,t) for c,t in zip(cubes,tags) if t.area == "wheels"]
 `;
 
@@ -44,7 +43,7 @@ it("keeps the axles and shocks fixed and shares all four wheels' UVs", async () 
 assert ASSEMBLIES == dict(wheels_fl=76, wheels_fr=64, wheels_rl=76, wheels_rr=64,
                           wheels_axles=16, wheels_suspension=20)
 assert Counter(t.assembly for c,t in wheels if c.group == "body") == dict(wheels_axles=25, wheels_suspension=28)
-fixed = export.build(cubes,tags,"geometry.test",complete=True).fixed
+fixed = exported_car(complete=True).fixed
 uv = {b["name"]: [c["uv"] for c in b["cubes"]] for b in fixed.geometry["minecraft:geometry"][0]["bones"]}
 def corners(c):
     for signs in itertools.product((-1,1),repeat=3):
