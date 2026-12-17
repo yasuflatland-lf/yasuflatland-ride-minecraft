@@ -29,6 +29,9 @@ it("replaces missing toolboxes only on eligible joins, respawns and mode changes
           { modeOf: () => mode },
           {
             carried: () => new Set(items),
+            stacks: vi.fn(() => []),
+            heldSlot: vi.fn(() => 0),
+            clear: vi.fn(),
             give(id, ids) {
               expect(id).toBe(player);
               expect(ids).toEqual([toolbox]);
@@ -62,7 +65,13 @@ it("skips missing inventory and retries a failed give on the next trigger", () =
     .mockReturnValue(new Set());
   const grant = new GrantToolbox(
     { modeOf: () => "survival" },
-    { carried, give },
+    {
+      carried,
+      stacks: vi.fn(() => []),
+      heldSlot: vi.fn(() => 0),
+      clear: vi.fn(),
+      give,
+    },
     toolbox,
   );
   grant.run(player);

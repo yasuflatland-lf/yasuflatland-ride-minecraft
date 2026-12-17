@@ -4,6 +4,7 @@ import {
   OpenToolbox,
   type ToolboxFeedback,
 } from "../../application/toolbox/openToolbox";
+import { PutToolsAway } from "../../application/toolbox/putToolsAway";
 import { asPlayerId } from "../../domain/shared/ids";
 import { TOOLBOX_SPEC } from "../../domain/toolbox/spec";
 import type { ToolboxStock, ToolItemId } from "../../domain/toolbox/stock";
@@ -20,6 +21,17 @@ const feedback: ToolboxFeedback = {
   alreadyCarried(playerId) {
     showActionBar(playerId, { translate: "yasu_ride.toolbox.already_carried" });
   },
+  putAway(playerId, count) {
+    showActionBar(playerId, {
+      translate: "yasu_ride.toolbox.put_away_count",
+      with: [String(count)],
+    });
+  },
+  nothingToPutAway(playerId) {
+    showActionBar(playerId, {
+      translate: "yasu_ride.toolbox.nothing_to_put_away",
+    });
+  },
 };
 
 export function installToolbox({ stock }: { stock: ToolboxStock }): void {
@@ -34,7 +46,19 @@ export function installToolbox({ stock }: { stock: ToolboxStock }): void {
     label: "Ride Toolbox",
     pressWindow: TOOLBOX_SPEC.pressWindow,
   });
-  const open = new OpenToolbox(stock, toolboxMenus, toolboxInventory, feedback);
+  const putToolsAway = new PutToolsAway(
+    stock,
+    TOOLBOX_TYPE,
+    toolboxInventory,
+    feedback,
+  );
+  const open = new OpenToolbox(
+    stock,
+    toolboxMenus,
+    toolboxInventory,
+    feedback,
+    (playerId) => putToolsAway.run(playerId),
+  );
   registerFormItem({
     typeId: TOOLBOX_TYPE,
     guard,

@@ -4,6 +4,7 @@ import {
   type ToolboxInventory,
   type ToolboxMenus,
 } from "../../../src/application/toolbox/openToolbox";
+import { PutToolsAway } from "../../../src/application/toolbox/putToolsAway";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import {
   defineStock,
@@ -16,6 +17,8 @@ const wand = "wand" as ToolItemId;
 const undo = "undo" as ToolItemId;
 const glass = "glass" as ToolItemId;
 const ride = "ride" as ToolItemId;
+const warpBlock = "yasu_build:warp_block" as ToolItemId;
+const toolboxId = "yasu_ride:toolbox";
 const stock = defineStock({
   vehicles: [{ id: ride, supply: "each" }],
   building: [
@@ -23,7 +26,7 @@ const stock = defineStock({
     { id: undo, supply: "single" },
     { id: glass, supply: "single" },
   ],
-  warp: [{ id: "warp" as ToolItemId, supply: "single" }],
+  warp: [{ id: warpBlock, supply: "each" }],
   equipment: [{ id: "nav" as ToolItemId, supply: "single" }],
 });
 
@@ -37,11 +40,28 @@ function fixture() {
   const carried = new Set<string>();
   const inventory = {
     carried: vi.fn<ToolboxInventory["carried"]>(() => carried),
+    stacks: vi.fn<ToolboxInventory["stacks"]>(() => []),
+    heldSlot: vi.fn<ToolboxInventory["heldSlot"]>(() => 0),
+    clear: vi.fn<ToolboxInventory["clear"]>(),
     give: vi.fn(),
   };
-  const feedback = { alreadyCarried: vi.fn() };
-  const flow = new OpenToolbox(stock, menus, inventory, feedback);
-  return { menus, carried, inventory, feedback, run: () => flow.run(player) };
+  const feedback = {
+    alreadyCarried: vi.fn(),
+    putAway: vi.fn(),
+    nothingToPutAway: vi.fn(),
+  };
+  const putToolsAway = new PutToolsAway(stock, toolboxId, inventory, feedback);
+  const flow = new OpenToolbox(stock, menus, inventory, feedback, (playerId) =>
+    putToolsAway.run(playerId),
+  );
+  return {
+    menus,
+    carried,
+    inventory,
+    feedback,
+    putAway: () => putToolsAway.run(player),
+    run: () => flow.run(player),
+  };
 }
 
 it.each(["chooseGroup", "chooseItem"] as const)(
@@ -135,4 +155,49 @@ it("stops silently if the player left during the menu", async () => {
   await run();
   expect(inventory.give).not.toHaveBeenCalled();
   expect(feedback.alreadyCarried).not.toHaveBeenCalled();
+});
+
+it("routes Put away directly to clearing whole stacks and reporting their total", async () => {
+  const { menus, run, inventory, feedback } = fixture();
+  menus.chooseGroup.mockResolvedValue("putAway");
+  inventory.stacks.mockReturnValue([
+    { slot: 0, id: toolboxId, amount: 1 },
+    { slot: 2, id: warpBlock, amount: 64 },
+    { slot: 3, id: warpBlock, amount: 5 },
+    { slot: 4, id: wand, amount: 1 },
+  ]);
+  await run();
+  expect(menus.chooseItem).not.toHaveBeenCalled();
+  expect(inventory.clear).toHaveBeenCalledExactlyOnceWith(player, [2, 3, 4]);
+  expect(feedback.putAway).toHaveBeenCalledExactlyOnceWith(player, 70);
+  expect(feedback.nothingToPutAway).not.toHaveBeenCalled();
+});
+
+it.each([false, true])(
+  "reports nothing to put away with an extra toolbox present: %s",
+  (extraBox) => {
+    const { inventory, feedback, putAway } = fixture();
+    inventory.stacks.mockReturnValue([
+      { slot: 0, id: toolboxId, amount: 1 },
+      ...(extraBox ? [{ slot: 2, id: toolboxId, amount: 1 }] : []),
+    ]);
+    putAway();
+    if (extraBox) {
+      expect(inventory.clear).toHaveBeenCalledExactlyOnceWith(player, [2]);
+    } else {
+      expect(inventory.clear).not.toHaveBeenCalled();
+    }
+    expect(feedback.nothingToPutAway).toHaveBeenCalledExactlyOnceWith(player);
+    expect(feedback.putAway).not.toHaveBeenCalled();
+  },
+);
+
+it("stops putting items away if the player left", () => {
+  const { inventory, feedback, putAway } = fixture();
+  inventory.stacks.mockReturnValue(undefined);
+  putAway();
+  expect(inventory.heldSlot).not.toHaveBeenCalled();
+  expect(inventory.clear).not.toHaveBeenCalled();
+  expect(feedback.putAway).not.toHaveBeenCalled();
+  expect(feedback.nothingToPutAway).not.toHaveBeenCalled();
 });
