@@ -4,10 +4,11 @@ import rules from "./python-tests.json" with { type: "json" };
 
 const root = path.resolve(import.meta.dirname, "..");
 
-// Match strings before looking for comment markers inside them. Python embedded
-// in templates uses # for comments and // for floor division.
+// Keep regex literals intact so quotes and comment markers cannot hide later code.
+// Snippets can occur in any TypeScript string, so we scan all except "python3"
+// as Python. Even a test title mentioning build_car() can trigger the rule.
 const tsTokens =
-  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\\[\s\S]|\w+|\S/g;
+  /\/\/[^\n]*|\/\*[\s\S]*?\*\/|(?<=(?:^|[(=,:[!&|?{};]|=>|\breturn)\s*)\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\/|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\\[\s\S]|\w+|\S/g;
 const pythonTokens =
   /#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\w+|\S/g;
 const stringEscapes = { n: "\n", t: "\t", "\\": "\\" };

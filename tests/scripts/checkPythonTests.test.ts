@@ -42,6 +42,7 @@ describe("painted builds", () => {
     "",
     "\n textures=True,\n",
     "nested(textures=False)",
+    "nested(1, textures=False)",
     "textures=False or True",
     "name='textures=False'",
   ])("rejects a painted call with %j", (args) => {
@@ -79,6 +80,17 @@ describe("comments and strings", () => {
     expect(checkFile(file, source)).toHaveLength(1);
   });
 
+  it.each(['/["#]/', "/[/*]/", "/[`#]/"])(
+    "reports both violations after %s",
+    (regex) => {
+      const source = `const x = ${regex}; ${both}; /* end \` */`;
+      const messages = checkFile(file, source);
+      expect(messages).toHaveLength(2);
+      expect(messages.join("\n")).toContain("painted_car()");
+      expect(messages.join("\n")).toContain("startPythonWorker()");
+    },
+  );
+
   it("ignores both patterns in TypeScript and Python comments", () => {
     expect(checkFile(file, `// ${both}\n/*\n${both}\n*/`)).toEqual([]);
     expect(checkFile("tests/example.py", `# ${both}`)).toEqual([]);
@@ -105,6 +117,15 @@ describe("comments and strings", () => {
 });
 
 describe("launch limits", () => {
+  it.each([
+    [file, launch],
+    [file, "spawn('py" + "thon3', [])"],
+    [file, "spawn(`py" + "thon3`, [])"],
+    ["tests/example.py", "subprocess.run(['py" + "thon3'])"],
+  ])("counts a launch in %s using %s", (path, source) => {
+    expect(checkFile(path, source)[0]).toContain("1 direct python3 launches");
+  });
+
   it("defaults to zero and accepts exactly the listed count", () => {
     expect(checkFile(file, launch)[0]).toContain("startPythonWorker()");
     expect(checkFile(file, launch, limited)).toEqual([]);
@@ -149,6 +170,16 @@ it("checks only the edited test in the hook, including stale limits", () => {
     expect(missing.stderr).toContain(file);
     expect(missing.stderr).toContain("Remove");
     expect(missing.stderr).not.toContain("worker.pyc");
+    writeFileSync(join(root, file), launch);
+    const nested = "tests/sub/new.test.ts";
+    mkdirSync(join(root, "tests/sub"));
+    writeFileSync(join(root, nested), launch);
+    const unlisted = spawnSync(process.execPath, [script], {
+      cwd: root,
+      encoding: "utf8",
+    });
+    expect(unlisted.status).toBe(1);
+    expect(unlisted.stderr).toContain(nested);
     writeFileSync(join(root, file), launch.repeat(2));
     const extra = edit(file);
     expect(extra.status).toBe(2);
