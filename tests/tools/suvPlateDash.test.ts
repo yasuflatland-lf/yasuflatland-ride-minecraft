@@ -16,13 +16,13 @@ it("keeps raised parts in front of the dash and clear of neighboring zones", asy
 import suv_plate_dash as dash
 from suv_plate_cockpit import CLIMATE, CLUSTER, DASH_FACE, DASH_FACE_Z, SCREEN, SLOT_VENT, SWITCHES
 
-parts = build(dash)
+parts = build(dash, textures=False)
 shell = [cube for cube, tag in parts if tag.assembly == "interior_dash"]
 assert len(shell) == 6
 for cube, tag in parts:
     (left, right), (bottom, top), (back, _) = bounds(cube)
     assert top < 32.32, tag
-    if cube in shell:
+    if tag.assembly == "interior_dash":
         continue
     assert back > DASH_FACE_Z, tag
     assert DASH_FACE.x0 <= left <= right <= DASH_FACE.x1, tag

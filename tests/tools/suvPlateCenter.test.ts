@@ -17,13 +17,12 @@ from cube_tilt import corners
 def points(cube):
     shape, _ = export.plate_export.convert(cube, export.FRAME)
     return [(-x, y, z) for x, y, z in corners(shape)]
-
-stack = build(center)
 `;
 
 it("keeps the fixed centre plates inside their zones and ahead of the dash", async () => {
   await worker.run(`${setup}
 from suv_plate_cockpit import SCREEN, SLOT_VENT, CLIMATE, SWITCHES, DASH_FACE_Z
+stack = build(center)
 zones = dict(screen=SCREEN, vent=SLOT_VENT, climate=CLIMATE, switches=SWITCHES,
              backing=(SCREEN.x0, SCREEN.x1, SWITCHES.y0, SCREEN.y1))
 eps = 1e-6
@@ -48,7 +47,8 @@ import suv_plate_dash as dash
 def exported_bounds(cube):
     return [(min(axis), max(axis)) for axis in map(tuple, zip(*points(cube)))]
 
-for dash_cube, dash_tag in build(dash):
+stack = build(center, textures=False)
+for dash_cube, dash_tag in build(dash, textures=False):
     dash_bounds = exported_bounds(dash_cube)
     for stack_cube, stack_tag in stack:
         assert any(
@@ -82,7 +82,8 @@ def separated(a, b):
     return False
 
 region = "interior_steering.solid." + "_".join(map(str, RUBBER))
-rim = [list(map(project, points(c))) for c,t in build(steering) if t.region == region]
+stack = build(center, textures=False)
+rim = [list(map(project, points(c))) for c,t in build(steering, textures=False) if t.region == region]
 assert len(rim) == 24
 previous = None
 for name in ("screen", "vent", "climate", "switches"):

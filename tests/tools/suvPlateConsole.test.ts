@@ -13,16 +13,15 @@ const worker = checkComponent("console", {
 
 const setup = `${CABIN}
 import suv_plate_interior as cabin
-
-console = build(cabin.console)
 `;
 
 it("keeps the whole console clear of both buckets and the dashboard assemblies", async () => {
   await worker.run(
     setup +
       `
+console = build(cabin.console, textures=False)
 for module in (cabin.seats, cabin.dash, cabin.center, cabin.cluster, cabin.steering):
-    other = build(module)
+    other = build(module, textures=False)
     for cube, tag in console:
         limits = list(bounds(cube))
         assert max(map(abs, limits[0])) <= 2.5, tag
@@ -39,6 +38,7 @@ it("mounts a shorter, thinner transfer lever on the passenger side", async () =>
   await worker.run(
     setup +
       `
+console = build(cabin.console, textures=False)
 parts = {tag.region.removeprefix("interior.console."): list(bounds(cube))
          for cube, tag in console}
 for suffix in (".stem", ".grip", ""):
@@ -61,6 +61,7 @@ it("rasterizes the transfer labels in clean four-texel strokes", async () => {
 from pixel_font import FONT
 from suv_plate_console import BLACK, WHITE
 
+console = build(cabin.console)
 cap = next(cube for cube, tag in console if tag.region == "interior.console.transfer")
 width, height, rgba = cap.tex
 assert (width, height) == (64, 64)
