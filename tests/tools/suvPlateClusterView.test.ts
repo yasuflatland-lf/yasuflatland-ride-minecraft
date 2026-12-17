@@ -41,19 +41,18 @@ def blocks(cube, target):
             return True
     return False
 
-dash_face, = [c for c, t in build(dash) if t.region == "interior.dash.dash2"]
+dash_face, = [c for c, t in build(dash, textures=False) if t.region == "interior.dash.dash2"]
 dash_front = DASH_FACE_Z + dash_face.size[2] / 2
 
-kit = SuvKit().area("interior")
-cluster.build(kit)
-for cube in kit.cubes:
+cluster_parts = build(cluster)
+for cube, _ in cluster_parts:
     (left, right), (bottom, top), (back, _) = bounds(cube)
     assert CLUSTER.x0 - 1e-8 <= left and right <= CLUSTER.x1 + 1e-8
     assert CLUSTER.y0 - 1e-8 <= bottom and top <= CLUSTER.y1 + 1e-8
     assert back > dash_front
 
-steering.build(kit)
-face, = [c for c, t in zip(kit.cubes, kit.tags) if t.region == "interior.cluster.face"]
+occluders = cluster_parts + build(steering)
+face, = [c for c, t in occluders if t.region == "interior.cluster.face"]
 points = list(cluster.GAUGES)
 for labels in cluster.NUMERALS:
     for label in labels:
@@ -69,7 +68,7 @@ points.extend(product((d.u0 + 0.05, d.u1 - 0.05), (d.v0 + 0.05, d.v1 - 0.05)))
 for u, v in points:
     target = cluster.FACE.at(u, v)
     assert blocks(face, target), target
-    for cube, tag in zip(kit.cubes, kit.tags):
+    for cube, tag in occluders:
         if cube is not face:
             assert not blocks(cube, target), (target, tag.region, cube.center)
 `);

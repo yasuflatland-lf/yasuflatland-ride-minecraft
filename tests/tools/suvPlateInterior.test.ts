@@ -5,57 +5,52 @@ import { CABIN } from "./suvPlateComponent";
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
-const setup = `${CABIN}
-import json
-from pathlib import Path
-import plate_kit
+const cabin = `${CABIN}
 import suv_plate_interior as interior
 `;
 
-const interior =
-  setup +
-  `
-cubes, tags = zip(*build(interior))
+const paintedInterior = `${cabin}
+cubes, tags = painted_component("interior")
+`;
+
+const interiorGeometry = `${cabin}
+cubes, tags = zip(*build(interior, textures=False), strict=True)
 `;
 
 const components = `
 from importlib import import_module
+from pathlib import Path
 names = "seats cage cards dash cluster center steering console".split()
 modules = [import_module("suv_plate_" + name) for name in names]
 `;
 
 it("interleaves the 221 component records in the original cabin order", async () => {
-  await worker.run(
-    interior +
-      components +
-      `
-def records(pairs):
-    cubes, tags = zip(*pairs)
+  await worker.run(`${paintedInterior}${components}
+import plate_kit
+
+def records(cubes, tags):
     return list(zip(plate_kit.to_json(cubes)["cubes"], tags, strict=True))
 
-seats, cage, cards, dash, cluster, center, steering, console = (records(build(m)) for m in modules)
+seats, cage, cards, dash, cluster, center, steering, console = (
+    records(*painted_component(name)) for name in names
+)
 left = seats[:49] + cage[:7] + cards[:11]
 right = seats[49:] + cage[7:14] + cards[11:]
 assert len(cubes) == 221
-assert records(zip(cubes, tags)) == left + right + cage[14:] + dash + cluster + center + steering + console
-`,
-  );
+assert records(cubes, tags) == left + right + cage[14:] + dash + cluster + center + steering + console
+`);
 });
 
 it("shares the windscreen opening with its seal", async () => {
-  await worker.run(
-    setup +
-      `
+  await worker.run(`
 from suv_plate_dims import SCREEN_APERTURE, SCREEN_SEAL
 assert SCREEN_SEAL == SCREEN_APERTURE
-`,
-  );
+`);
 });
 
 it("keeps component imports independent", async () => {
   await worker.run(
-    setup +
-      components +
+    components +
       `
 import ast
 for module in modules:
@@ -76,8 +71,7 @@ for module in modules:
 
 it("limits each component to its own cockpit zones", async () => {
   await worker.run(
-    setup +
-      components +
+    components +
       `
 import ast
 import suv_plate_cockpit as cockpit
@@ -104,9 +98,10 @@ for name, module in zip(names, modules, strict=True):
 
 it("combines the component budgets and assembly registrations", async () => {
   await worker.run(
-    setup +
-      components +
+    components +
       `
+import suv_plate_interior as interior
+
 assert sum(m.ALLOCATION for m in modules) <= interior.ALLOCATION == 250
 assert interior.ASSEMBLIES == {key: count for m in modules for key, count in m.ASSEMBLIES.items()}
 `,
@@ -115,7 +110,7 @@ assert interior.ASSEMBLIES == {key: count for m in modules for key, count in m.A
 
 it("registers compound rotations before pass splitting", async () => {
   await worker.run(
-    interior +
+    interiorGeometry +
       `
 import suv_plate_export as export
 grouped = [export.plate_export.source_cube(c)._replace(group=t.assembly) for c,t in zip(cubes,tags)]
@@ -126,8 +121,10 @@ export.passes.check_assemblies(grouped, interior.ASSEMBLIES, frame=export.FRAME)
 
 it("keeps seated heads under the lining and the driver's eye above the dashboard", async () => {
   await worker.run(
-    interior +
+    interiorGeometry +
       `
+import json
+from pathlib import Path
 from suv_plate_dims import roof, ROOF_LINING_DROP, CUSHION_Y
 geometry = json.loads(Path("packs/yasu_ride_rp/models/entity/yasu_ride/suv.geo.json").read_text())
 seats = {b["name"]: b["locators"][b["name"]] for b in geometry["minecraft:geometry"][0]["bones"]
@@ -155,7 +152,7 @@ assert len(pads) == 4 and all(abs(c.center[1] - CUSHION_Y) < 1e-6 for c in pads)
 
 it("mounts each mirrored card on its moving door and shares its trim", async () => {
   await worker.run(
-    interior +
+    paintedInterior +
       `
 from collections import Counter
 cards = [(c,t) for c,t in zip(cubes,tags) if t.assembly.endswith("_card")]

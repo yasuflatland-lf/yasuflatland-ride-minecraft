@@ -1,6 +1,5 @@
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
-import { CABIN } from "./suvPlateComponent";
 
 const python = startPythonWorker();
 afterAll(() => python.close());
@@ -44,11 +43,13 @@ assert painted_car() == Model(tuple(cubes), tuple(tags))`);
 });
 
 it("matches the standalone cabin build for the dash", async () => {
-  await python.run(`${CABIN}
-import suv_plate_dash
+  await python.run(`import suv_plate_dash
 from suv_fixtures import painted_component
+from suv_plate_model import SuvKit
 
 dash = painted_component("dash")
 assert painted_component(name="dash") is dash
-assert list(zip(*dash, strict=True)) == build(suv_plate_dash)`);
+kit = SuvKit().area("interior")
+suv_plate_dash.build(kit)
+assert list(zip(*dash, strict=True)) == list(zip(kit.cubes, kit.tags, strict=True))`);
 });
