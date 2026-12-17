@@ -1,7 +1,7 @@
 # Ride Toolbox
 
 - Scope: Granting and opening the toolbox, choosing stock, receiving items and putting items away.
-- Verified at: 08c151962
+- Verified at: 9d47474fc
 - Source: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md)
 
 ## Rules
@@ -40,7 +40,7 @@
 - Agreement: Proposed
 - Basis: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md) Decision 4.
 - Implementation: `src/domain/toolbox/putAway.ts`, `src/application/toolbox/putToolsAway.ts`, `src/application/toolbox/openToolbox.ts`, `src/infrastructure/toolbox/inventory.ts`, `src/infrastructure/toolbox/install.ts`.
-- Verification: `tests/domain/toolbox/putAway.test.ts` checks which stacks survive and the total removed. The Put away implementation comes from `e7e82938a`. `tests/application/toolbox/openToolbox.test.ts` checks menu routing, whole stacks, zero-count feedback and player departure. `tests/infrastructure/toolbox/install.test.ts` checks the summed stack amounts, the nothing-to-put-away message, offhand removal and held-toolbox retention.
+- Verification: `tests/domain/toolbox/putAway.test.ts` checks which stacks survive and the total removed. `tests/application/toolbox/openToolbox.test.ts` checks menu routing, whole stacks, zero-count feedback and player departure. `tests/infrastructure/toolbox/install.test.ts` checks the summed stack amounts, the nothing-to-put-away message, offhand removal and held-toolbox retention.
 
 ## Open issues
 
