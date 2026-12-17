@@ -56,30 +56,32 @@ beforeEach(() => {
 });
 
 type Stack = { typeId: string; amount: number };
+type Contents = { slots: [number, Stack][]; offhand?: Stack };
+
+const defaultContents: Contents = {
+  slots: [
+    [0, { typeId: "build:wand", amount: 1 }],
+    [1, { typeId: "yasu_ride:toolbox", amount: 1 }],
+    [8, { typeId: "yasu_ride:toolbox", amount: 1 }],
+    [9, { typeId: "minecraft:stone", amount: 1 }],
+    [35, { typeId: "build:undo", amount: 7 }],
+  ],
+  offhand: { typeId: "build:glass", amount: 5 },
+};
 
 function press(
   route: "air" | "block" | "entity",
-  riding = false,
-  contents: { slots: [number, Stack][]; offhand?: Stack } = {
-    slots: [
-      [0, { typeId: "build:wand", amount: 1 }],
-      [1, { typeId: "yasu_ride:toolbox", amount: 1 }],
-      [8, { typeId: "yasu_ride:toolbox", amount: 1 }],
-      [9, { typeId: "minecraft:stone", amount: 1 }],
-      [35, { typeId: "build:undo", amount: 7 }],
-    ],
-    offhand: { typeId: "build:glass", amount: 5 },
-  },
+  { riding = false, carryingTools = true, contents = defaultContents } = {},
 ) {
   const target = { id: "vehicle" };
-  const slots = new Map(contents.slots);
+  const slots = new Map(carryingTools ? contents.slots : []);
   const inventory = {
     size: 36,
     getItem: (slot: number) => slots.get(slot),
     setItem: vi.fn((slot: number) => slots.delete(slot)),
     addItem: vi.fn((item) => item),
   };
-  let offhand = contents.offhand;
+  let offhand = carryingTools ? contents.offhand : undefined;
   const equippable = {
     getEquipment: vi.fn((slot: string) =>
       slot === "Offhand" ? offhand : undefined,
@@ -123,7 +125,9 @@ it.each(["air", "block", "entity"] as const)(
     game.show
       .mockResolvedValueOnce({ selection: 0 })
       .mockResolvedValueOnce({ selection: 0 });
-    const { event, spawnItem, player } = press(route, route === "entity");
+    const { event, spawnItem, player } = press(route, {
+      riding: route === "entity",
+    });
     expect(event.cancel).toBe(true);
     await vi.waitFor(() =>
       expect(spawnItem).toHaveBeenCalledExactlyOnceWith(
@@ -142,6 +146,30 @@ it.each(["air", "block", "entity"] as const)(
       { translate: "item.ride:suv.name" },
       "textures/items/ride/suv",
     );
+  },
+);
+
+it.each([
+  [0, "yasu_ride.toolbox.vehicles"],
+  [1, "yasu_ride.toolbox.building"],
+  [2, "yasu_ride.toolbox.warp"],
+  [3, "yasu_ride.toolbox.equipment"],
+])(
+  "shows the group buttons and opens group %i with title %s",
+  async (selection, title) => {
+    game.show
+      .mockResolvedValueOnce({ selection })
+      .mockResolvedValueOnce({ canceled: true });
+    press("air");
+    await vi.waitFor(() => expect(game.show).toHaveBeenCalledTimes(2));
+    expect(game.button.mock.calls.slice(0, 5)).toStrictEqual([
+      [{ translate: "yasu_ride.toolbox.vehicles" }, undefined],
+      [{ translate: "yasu_ride.toolbox.building" }, undefined],
+      [{ translate: "yasu_ride.toolbox.warp" }, undefined],
+      [{ translate: "yasu_ride.toolbox.equipment" }, undefined],
+      [{ translate: "yasu_ride.toolbox.put_away" }, undefined],
+    ]);
+    expect(game.title).toHaveBeenNthCalledWith(2, { translate: title });
   },
 );
 
@@ -167,6 +195,35 @@ it("skips hotbar, last slot and offhand items when taking all", async () => {
     undefined,
   );
   expect(game.body).not.toHaveBeenCalled();
+});
+
+it("delivers Take all in menu order and drops overflow at the player's feet", async () => {
+  game.show
+    .mockResolvedValueOnce({ selection: 1 })
+    .mockResolvedValueOnce({ selection: 0 });
+  const { inventory, spawnItem, player } = press("air", {
+    carryingTools: false,
+  });
+  inventory.addItem
+    .mockReturnValueOnce(undefined)
+    .mockReturnValueOnce(undefined);
+
+  await vi.waitFor(() => expect(inventory.addItem).toHaveBeenCalledTimes(4));
+  expect(inventory.addItem.mock.calls).toEqual([
+    [{ typeId: "build:wand", amount: 1 }],
+    [{ typeId: "build:undo", amount: 1 }],
+    [{ typeId: "build:glass", amount: 1 }],
+    [{ typeId: "build:paste", amount: 1 }],
+  ]);
+  expect(spawnItem.mock.calls).toEqual([
+    [{ typeId: "build:glass", amount: 1 }, player.location],
+    [{ typeId: "build:paste", amount: 1 }, player.location],
+  ]);
+  const [, , addGlass, addPaste] = inventory.addItem.mock.invocationCallOrder;
+  const [dropGlass, dropPaste] = spawnItem.mock.invocationCallOrder;
+  expect(addGlass).toBeLessThan(dropGlass ?? 0);
+  expect(dropGlass).toBeLessThan(addPaste ?? 0);
+  expect(addPaste).toBeLessThan(dropPaste ?? 0);
 });
 
 it("uses the Warp Block top and tile translation", async () => {
@@ -234,11 +291,13 @@ it("puts away the offhand and inventory stock while keeping the held toolbox", a
 
 it("reports nothing to put away when carrying no stock", async () => {
   game.show.mockResolvedValueOnce({ selection: 4 });
-  const { player } = press("air", false, {
-    slots: [
-      [1, { typeId: "yasu_ride:toolbox", amount: 1 }],
-      [8, { typeId: "yasu_ride:toolbox", amount: 1 }],
-    ],
+  const { player } = press("air", {
+    contents: {
+      slots: [
+        [1, { typeId: "yasu_ride:toolbox", amount: 1 }],
+        [8, { typeId: "yasu_ride:toolbox", amount: 1 }],
+      ],
+    },
   });
   await vi.waitFor(() =>
     expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledExactlyOnceWith(

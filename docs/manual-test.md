@@ -7,16 +7,16 @@ To use commands, run `docker exec yasuflatland-ride-bds send-command op <player 
 
 ## Ride Toolbox
 
-In Survival, run `/give @s yasu_ride:toolbox`. Use right-click on PC and tap on iPad. Repeat the item checks while driving. Confirm that the toolbox stays in its slot throughout.
+In Survival, run `/give @s yasu_ride:toolbox` and hold the toolbox. Repeat the item checks while driving. Confirm that the toolbox stays in its slot throughout.
 
-| Check               | Steps and pass condition                                                                                                                                                                                                                | PC  | iPad |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
-| Open on foot        | Use on air and a block. Each press opens one menu with four groups and Put away last. Cancel at either screen to close. A press on an entity keeps its usual effect.                                                                    |     |      |
-| Open while driving  | Use the toolbox while moving, including a press on the vehicle. The same menu opens once and you stay mounted.                                                                                                                          |     |      |
-| Take an item        | Check all 19 [choices](items/ride-toolbox.md) for names, icons and free delivery. Check the Vehicles warning. Repeat a vehicle and Warp Block for extra copies. Repeat a tool for feedback. Take all gives only missing Building Tools. |     |      |
-| Full inventory      | Fill every slot and choose an SUV. One item drops at your feet and no slot changes.                                                                                                                                                     |     |      |
-| Put away            | Empty your inventory. Give yourself one toolbox and hold it. Take all 19 items and a second Warp Block. Add a spare toolbox and a vanilla item. Choose Put away. The action bar shows 20. Only stock and the spare disappear.           |     |      |
-| Nothing to put away | With no stock items, run `/give @s yasu_ride:toolbox` for a new spare and keep holding the original toolbox. Choose Put away again. The spare disappears, the held toolbox stays, and the action bar reports nothing to put away.       |     |      |
+| Check               | Steps and pass condition                                                                                                                                                                                                                                             | PC  | iPad |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
+| Open on foot        | On PC, right-click in air and on a block. On iPad, long press in air for about one second, then try tapping a block. Each gesture opens one menu with four groups and Put away last. Cancel at either screen to close. An entity interaction keeps its usual effect. |     |      |
+| Open while driving  | Repeat the air and block gestures while moving. Also right-click your vehicle on PC. On iPad, long press your vehicle and try its interact button if available. Each gesture opens the menu once and you stay mounted.                                               |     |      |
+| Take an item        | Check all 19 [choices](items/ride-toolbox.md) for names, icons and free delivery. Check the Vehicles warning. Repeat a vehicle and Warp Block for extra copies. Repeat a tool for feedback. Take all gives only missing Building Tools.                              |     |      |
+| Full inventory      | Fill every slot and choose an SUV. One item drops at your feet and no slot changes.                                                                                                                                                                                  |     |      |
+| Put away            | Empty your inventory. Give yourself one toolbox and hold it. Take all 19 items and a second Warp Block. Add a spare toolbox and a vanilla item. Choose Put away. The action bar shows 20. Only stock and the spare disappear.                                        |     |      |
+| Nothing to put away | With no stock items, run `/give @s yasu_ride:toolbox` for a new spare and keep holding the original toolbox. Choose Put away again. The spare disappears, the held toolbox stays, and the action bar reports nothing to put away.                                    |     |      |
 
 ## SUV
 
