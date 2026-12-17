@@ -1,6 +1,7 @@
 export const FEATURE_TAGS = [
   "build",
   "warp",
+  "toolbox",
   "camp",
   "resort",
   "vehicle",

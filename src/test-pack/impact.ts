@@ -305,7 +305,7 @@ export const PACK_STEM_TAGS: Readonly<Record<string, Impact>> = {
   tent_lantern: ["camp"],
   tent_mattress: ["camp"],
   tent_wall: ["camp"],
-  toolbox: "none",
+  toolbox: ["toolbox"],
   warp_block: ["warp"],
   warp_tool: ["warp"],
   wide_blade_switch: ["vehicle:bulldozer"],
@@ -371,7 +371,7 @@ const IMPACT_RULES: readonly ImpactRule[] = [
   {
     rule: "toolbox",
     test: /^src\/(?:domain|application|infrastructure)\/toolbox\//,
-    impact: "none",
+    impact: ["toolbox"],
   },
   { rule: "install", test: /^src\/[^/]+\/[^/]+\/install\.ts$/, impact: "all" },
   {
