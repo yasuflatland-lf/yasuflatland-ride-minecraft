@@ -20,6 +20,7 @@
 - Excluded: [0116](../adr/0116-a-bumper-stand-in-takes-the-camper-hits.md): the bumper stand-in that takes camper hits, covered by the camper topic.
 - Excluded: [0093](../adr/0093-decorate-the-parked-camper.md): decor placement and the return of decor on pickup, covered by the camper topic.
 - Excluded: [0122](../adr/0122-a-low-chair-to-sit-on-outside-the-vehicles.md): low chair take-back shares the hit counter but belongs to the outside camping gear topic.
+- Excluded: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md): taking vehicle items from the [Ride Toolbox](toolbox.md) is covered by the toolbox spec.
 
 ## Rules
 
@@ -35,7 +36,7 @@
 ### Crafted vehicle items
 
 - Applies to: SUV, camper, sports boat, bulldozer, and scooter items.
-- Rule: Each kind has a craftable item `yasu_ride:<kind>_item`, as mapped by `ITEM_TYPE`. The SUV uses a shaped `crafting_table` recipe. All five items are also available from the [Ride Toolbox](toolbox.md). The scooter recipe uses three iron ingots and two coal (`  I` / ` II` / `C C`) and is always unlocked; its item stacks to one and uses the scooter icon.
+- Rule: Each kind has a craftable item `yasu_ride:<kind>_item`, as mapped by `ITEM_TYPE`. The SUV uses a shaped `crafting_table` recipe. The scooter recipe uses three iron ingots and two coal (`  I` / ` II` / `C C`) and is always unlocked; its item stacks to one and uses the scooter icon.
 - Agreement: Accepted
 - Basis: [0008](../adr/0008-vehicle-item-and-breaking.md) Decision, "The vehicle item is crafted. Using it on the ground consumes one item and places one vehicle".
 - Implementation: `packs/yasu_ride_bp/recipes/yasu_ride/suv_item.recipe.json`; `packs/yasu_ride_bp/items/yasu_ride/suv_item.item.json`; `packs/yasu_ride_bp/recipes/yasu_ride/camper_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/sportsboat_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/bulldozer_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/scooter_item.recipe.json`; `packs/yasu_ride_bp/items/yasu_ride/scooter_item.item.json`; `src/infrastructure/vehicle/bedrock/identifiers.ts` (`ITEM_TYPE`).
