@@ -1,6 +1,7 @@
 // Feature composition root (ADR 0046).
 // Only here may one feature's output reach another, in both directions (ADR 0122, 0129).
 import { excludedEntityType } from "./build/excludedEntityType";
+import { TOOLBOX_BUILD_ITEMS } from "./build/identifiers";
 import { installBuild } from "./build/install";
 import { installBuildTestHooks } from "./build/testHooks/install";
 import { installCamp } from "./camp/install";
@@ -9,9 +10,15 @@ import { installResort } from "./resort/install";
 import { installResortTestHooks } from "./resort/testHooks/install";
 import { NAMESPACE } from "./shared/identifiers";
 import { TopHostRegistry } from "./shared/tableTop/registry";
+import { installToolbox } from "./toolbox/install";
+import { toolboxStock } from "./toolbox/stock";
+import {
+  TOOLBOX_EQUIPMENT_ITEMS,
+  TOOLBOX_VEHICLE_ITEMS,
+} from "./vehicle/bedrock/identifiers";
 import { installVehicles } from "./vehicle/install";
 import { installVehicleTestHooks } from "./vehicle/testHooks/install";
-import { WARP_BLOCK_TYPE } from "./warp/identifiers";
+import { WARP_BLOCK_TYPE, WARP_TOOL_TYPE } from "./warp/identifiers";
 import { installWarp } from "./warp/install";
 
 export function bootstrap(): void {
@@ -51,5 +58,14 @@ export function bootstrap(): void {
     installVehicleTestHooks(vehicles.testHooks);
   }
   installWarp();
+  installToolbox({
+    stock: toolboxStock({
+      vehicles: TOOLBOX_VEHICLE_ITEMS,
+      building: TOOLBOX_BUILD_ITEMS,
+      warpTool: WARP_TOOL_TYPE,
+      warpBlock: WARP_BLOCK_TYPE,
+      equipment: TOOLBOX_EQUIPMENT_ITEMS,
+    }),
+  });
   console.warn(`[${NAMESPACE}] loaded`);
 }

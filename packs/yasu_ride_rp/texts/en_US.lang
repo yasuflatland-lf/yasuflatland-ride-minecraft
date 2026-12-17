@@ -1,5 +1,12 @@
 item.yasu_ride:booster.name=Booster
 item.yasu_ride:toolbox.name=Ride Toolbox
+yasu_ride.toolbox.vehicles=Vehicles
+yasu_ride.toolbox.building=Building Tools
+yasu_ride.toolbox.warp=Warp
+yasu_ride.toolbox.equipment=Vehicle Equipment
+yasu_ride.toolbox.take_all=Take all
+yasu_ride.toolbox.fleet_limits=You can have one Bulldozer, one Camper and one Sports Boat at a time. Placing another of the same kind removes your previous one. A removed Camper loses its decorations.
+yasu_ride.toolbox.already_carried=You already have everything you selected.
 item.yasu_ride:nav.name=Nav
 item.yasu_ride:suv_item.name=SUV
 entity.yasu_ride:suv.name=SUV

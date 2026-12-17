@@ -274,6 +274,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0268](0268-give-seated-riders-resistance.md) | Give seated riders Resistance V | Accepted |
 | [0269](0269-repel-hostile-mobs.md) | Repel hostile mobs around occupied vehicles | Proposed |
 | [0270](0270-shelter-a-parked-occupied-suv.md) | Shelter a parked, occupied SUV | Proposed |
+| [0271](0271-hand-out-rides-and-tools-from-a-toolbox.md) | Hand out rides and tools from a toolbox | Proposed |
 <!-- adr-index:end -->
 
 The measurements and in-game tests behind these decisions are in [the driving-core spike findings](../spikes/driving-core.md).

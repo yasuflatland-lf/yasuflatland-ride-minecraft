@@ -17,7 +17,7 @@ import {
 import type { StarterKind } from "../../../domain/vehicle/placement/starter";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
 import type { StandInAxis } from "../../../domain/vehicle/standIn";
-import { id, NAMESPACE } from "../../shared/identifiers";
+import { HEADLIGHT_SWITCH_TYPE, id, NAMESPACE } from "../../shared/identifiers";
 
 /**
  * Every ENTITY_TYPE entity must list this family in minecraft:type_family.
@@ -174,6 +174,23 @@ export const TEST_INPUT_EVENT = id("test_input");
 export const EQUIPMENT_SWITCH_TYPES = EQUIPMENT_SWITCH_ITEMS.map(id);
 export const BOOSTER_TYPE = id("booster");
 export const NAV_TYPE = id("nav");
+
+export const TOOLBOX_VEHICLE_ITEMS = [
+  ITEM_TYPE.suv,
+  ITEM_TYPE.bulldozer,
+  ITEM_TYPE.scooter,
+  ITEM_TYPE.camper,
+  ITEM_TYPE.sportsboat,
+] as const;
+
+const boatSwitches = new Set(SPORTSBOAT_EQUIPMENT_IDS.map(id));
+export const TOOLBOX_EQUIPMENT_ITEMS = [
+  ...EQUIPMENT_SWITCH_TYPES.filter((type) => !boatSwitches.has(type)),
+  ...EQUIPMENT_SWITCH_TYPES.filter((type) => boatSwitches.has(type)),
+  HEADLIGHT_SWITCH_TYPE,
+  BOOSTER_TYPE,
+  NAV_TYPE,
+] as const;
 
 const lootTableDirectory = "loot_tables/";
 const lootTableExtension = ".json";

@@ -369,6 +369,11 @@ const IMPACT_RULES: readonly ImpactRule[] = [
     test: /^src\/(?:buildFlags\.d|main|infrastructure\/bootstrap)\.ts$/,
     impact: "all",
   },
+  {
+    rule: "toolbox",
+    test: /^src\/(?:domain|application|infrastructure)\/toolbox\//,
+    impact: "none",
+  },
   { rule: "install", test: /^src\/[^/]+\/[^/]+\/install\.ts$/, impact: "all" },
   {
     rule: "shared",

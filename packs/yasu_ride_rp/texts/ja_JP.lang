@@ -1,5 +1,12 @@
 item.yasu_ride:booster.name=ブースター
 item.yasu_ride:toolbox.name=Ride 道具箱
+yasu_ride.toolbox.vehicles=乗り物
+yasu_ride.toolbox.building=建築ツール
+yasu_ride.toolbox.warp=ワープ
+yasu_ride.toolbox.equipment=乗り物の装備
+yasu_ride.toolbox.take_all=すべて取り出す
+yasu_ride.toolbox.fleet_limits=ブルドーザー、キャンピングカー、スポーツボートは、プレイヤーごとに各1台までです。同じ種類の乗り物を新しく置くと、前のものが消えます。キャンピングカーが消えると、車内の装飾も失われます。
+yasu_ride.toolbox.already_carried=選んだものはすべて持っています。
 item.yasu_ride:nav.name=ナビ
 item.yasu_ride:suv_item.name=SUV
 entity.yasu_ride:suv.name=SUV
