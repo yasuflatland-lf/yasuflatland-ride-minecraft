@@ -1,9 +1,10 @@
 import { EquipmentSlot, ItemStack } from "@minecraft/server";
 import type { ToolboxInventory } from "../../application/toolbox/openToolbox";
+import type { PlayerId } from "../../domain/shared/ids";
 import type { CarriedStack } from "../../domain/toolbox/putAway";
 import { giveOrDrop, playerById } from "../shared/players";
 
-const stacks: ToolboxInventory["stacks"] = (playerId) => {
+function stacks(playerId: PlayerId): CarriedStack[] | undefined {
   const player = playerById(playerId);
   if (!player?.isValid) return;
   const carried: CarriedStack[] = [];
@@ -25,7 +26,7 @@ const stacks: ToolboxInventory["stacks"] = (playerId) => {
     });
   }
   return carried;
-};
+}
 
 export const toolboxInventory: ToolboxInventory = {
   stacks,

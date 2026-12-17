@@ -48,7 +48,6 @@ function fixture() {
     nothingToPutAway: vi.fn(),
   };
   const putToolsAway = new PutToolsAway(stock, toolboxId, inventory, feedback);
-  const putAway = () => putToolsAway.run(player);
   const flow = new OpenToolbox(stock, menus, inventory, feedback, (playerId) =>
     putToolsAway.run(playerId),
   );
@@ -57,7 +56,7 @@ function fixture() {
     carried,
     inventory,
     feedback,
-    putAway,
+    putAway: () => putToolsAway.run(player),
     run: () => flow.run(player),
   };
 }
