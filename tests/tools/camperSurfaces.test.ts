@@ -45,6 +45,12 @@ k.REGISTRY._regions.clear()
 `,
     );
     expect(await inspect(snapshot)).toEqual(original);
+    expect(
+      await inspect(
+        "load_tool('region_atlas').audit(k.LAYOUT,load_tool('region_atlas').render_atlas(k.LAYOUT))",
+        "a['body'][0]['uv']['up']['uv'][0] = -1",
+      ),
+    ).not.toEqual([]);
   });
   it("builds against an independent registry with relocated base swatches", async () => {
     expect(
