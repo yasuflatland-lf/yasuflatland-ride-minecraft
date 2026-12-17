@@ -120,7 +120,17 @@ jobs:
 
       - uses: ./.github/actions/generated-files
 
+      - name: Record Vitest start time
+        id: vitest-start
+        run: echo "seconds=$(date +%s)" >> "$GITHUB_OUTPUT"
+
       - run: pnpm exec vitest run tests/tools/ tests/support/pythonWorker.test.ts tests/packs/litTextures tests/packs/model.test tests/packs/sportsboat.test tests/packs/sportsboatModel.test tests/packs/camperDecorFit.test tests/packs/suvPlateTextures tests/packs/headlights tests/packs/scooterModel.test.ts --shard=${{ matrix.shard }}/2 --reporter=default --reporter=junit --outputFile.junit=test-results/junit-tools-${{ matrix.shard }}.xml
+
+      - name: Report slow test files
+        if: always()
+        env:
+          VITEST_START: ${{ steps.vitest-start.outputs.seconds }}
+        run: 'node scripts/report-slow-tests.mjs test-results/junit-tools-${{ matrix.shard }}.xml "${VITEST_START:+$(( $(date +%s) - VITEST_START ))}" ${{ matrix.shard }}'
 
       # Test Analytics: failure rates and flaky tests. Not a gate, so a missing token or an outage cannot fail the job.
       - name: Upload test results to Codecov
