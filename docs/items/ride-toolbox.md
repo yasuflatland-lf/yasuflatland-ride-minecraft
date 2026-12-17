@@ -2,7 +2,7 @@
 
 In Survival and Adventure, you get one toolbox whenever you join, respawn or change modes without one in your inventory, hotbar or offhand. If your inventory is full, look at your feet. Leaving one in a chest lets you get another.
 
-The Creative inventory does not list the toolbox, because Creative players take items directly. Creative and Spectator players never receive one automatically. You can also use `/give @s yasu_ride:toolbox`.
+The Creative inventory does not list the toolbox, because Creative players take items directly. Creative and Spectator players never receive one automatically. `/give @s yasu_ride:toolbox` still works.
 
 Hold the toolbox and right-click on PC. On iPad, long press in air for about one second or tap a block. While riding on iPad, you can also long press your vehicle or use its interact button. To take an item, choose a group, then an item. Closing either menu ends the selection. The toolbox stays in its slot and every choice is free in every game mode.
 
