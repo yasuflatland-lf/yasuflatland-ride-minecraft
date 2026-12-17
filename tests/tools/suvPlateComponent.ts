@@ -7,6 +7,8 @@ from suv_fixtures import painted_component
 from suv_plate_model import SuvKit
 
 def build(module, *, textures=True):
+    # Textured builds return the per-process cached, unmodified component selected by module name.
+    # Tests that patch or change a component must build their own SuvKit.
     if textures:
         name = module.__name__.removeprefix("suv_plate_")
         return list(zip(*painted_component(name), strict=True))

@@ -22,7 +22,7 @@ assert len(shell) == 6
 for cube, tag in parts:
     (left, right), (bottom, top), (back, _) = bounds(cube)
     assert top < 32.32, tag
-    if cube in shell:
+    if tag.assembly == "interior_dash":
         continue
     assert back > DASH_FACE_Z, tag
     assert DASH_FACE.x0 <= left <= right <= DASH_FACE.x1, tag
