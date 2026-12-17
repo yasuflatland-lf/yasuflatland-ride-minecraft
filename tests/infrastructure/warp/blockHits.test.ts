@@ -71,16 +71,15 @@ function fixture() {
   dimension.getBlock.mockReturnValue(block);
   return { player, block, dimension, addItem };
 }
+const warpGuard = () =>
+  new FormGuard({ label: "Warp", pressWindow: WARP_SPEC.pressDebounceTicks });
 const flush = async () => {
   for (let n = 0; n < 5; n++) await Promise.resolve();
 };
 it("cancels creative breaks, defers the rename form and coalesces both paths", async () => {
   const f = fixture();
   const rename = { run: vi.fn().mockResolvedValue(undefined) };
-  const guard = new FormGuard({
-    label: "Warp",
-    pressWindow: WARP_SPEC.pressDebounceTicks,
-  });
+  const guard = warpGuard();
   registerWarpBlockHits(rename, guard);
   const event = { player: f.player, block: f.block, cancel: false };
   game.beforeBreak.mock.calls[0]?.[0](event);
@@ -102,10 +101,7 @@ it("cancels creative breaks, defers the rename form and coalesces both paths", a
 it("ignores hits while a warp form is open and skips a departed player", async () => {
   const f = fixture();
   const rename = { run: vi.fn().mockResolvedValue(undefined) };
-  const guard = new FormGuard({
-    label: "Warp",
-    pressWindow: WARP_SPEC.pressDebounceTicks,
-  });
+  const guard = warpGuard();
   registerWarpBlockHits(rename, guard);
   guard.hold(asPlayerId("player"), 0);
   game.hit.mock.calls[0]?.[0]({ damagingEntity: f.player, hitBlock: f.block });
@@ -121,10 +117,7 @@ it("ignores hits while a warp form is open and skips a departed player", async (
 });
 it("filters nonplayers, other blocks and noncreative break events", () => {
   const f = fixture();
-  registerWarpBlockHits(
-    { run: vi.fn() },
-    new FormGuard({ label: "Warp", pressWindow: WARP_SPEC.pressDebounceTicks }),
-  );
+  registerWarpBlockHits({ run: vi.fn() }, warpGuard());
   const hit = game.hit.mock.calls[0]?.[0];
   const before = game.beforeBreak.mock.calls[0]?.[0];
   hit({ damagingEntity: {}, hitBlock: f.block });
