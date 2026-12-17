@@ -106,8 +106,8 @@ Add the builder to `heavyBuilders` in `scripts/python-tests.json`. Set `name` to
 function name, which must not already be registered because `scripts/check-python-tests.mjs` matches
 the name regardless of the module (the SUV already registers `build_car`). Set `replacement` to the
 fixture call and `allowedFiles` to the fixture and its test. Make the builder accept `textures=False`
-and pass it literally on the builder call for shape, position and tag checks.
-Read texels, including alpha, only through the fixture.
+and pass it literally on the builder call for shape, position and tag checks. Read texels,
+including alpha, only through the fixture.
 
 If a test changes a module-level registry or setting, give it a private copy, restore the state
 as `surfaces()` does in `tests/support/camper_surface_fixtures.py`, patch it for one request or

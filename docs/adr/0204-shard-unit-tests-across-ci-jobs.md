@@ -55,9 +55,7 @@ The slower shard, `tools (1)`, had a median of 86 s and met the target of 131 s 
 
 With one temporary failing test in each shard, both tools shards failed and `check` was red (run 49964711562). After the tests were removed, `check` was green (run 49965207547).
 
-In the final workflow, `quick` also runs `pnpm lint:python-tests` and `pnpm lint:docs`. Both `tools` shards run alongside the two covered shards. Each tools shard reports its slowest files. The required `check` job needs both tools shards to succeed.
-
-The final whole-job timings come from successful attempts of run 49978317229 on `main` at `926247bb8`. Each attempt reran one shard job at a time.
+The final whole-job timings come from successful attempts of run 49978317229 on `main` at `926247bb8`. Attempt 1 ran both shards; each later attempt reran one shard job.
 
 | Job         | Run durations (s)    | Median (s) |
 | ----------- | -------------------- | ---------- |
