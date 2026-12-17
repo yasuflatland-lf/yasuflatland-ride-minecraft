@@ -10,6 +10,7 @@ const tsTokens =
   /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`|\\[\s\S]|\w+|\S/g;
 const pythonTokens =
   /#[^\n]*|"""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\w+|\S/g;
+const stringEscapes = { n: "\n", t: "\t", "\\": "\\" };
 
 function* tokens(text, python) {
   for (const [token] of text.matchAll(python ? pythonTokens : tsTokens)) {
@@ -17,9 +18,7 @@ function* tokens(text, python) {
     if (!python && /^['"`]/.test(token) && token.slice(1, -1) !== "python3") {
       const source = token
         .slice(1, -1)
-        .replace(/\\([nt\\])/g, (_, code) =>
-          code === "n" ? "\n" : code === "t" ? "\t" : "\\",
-        );
+        .replace(/\\([nt\\])/g, (_, code) => stringEscapes[code]);
       yield* tokens(source, true);
     } else {
       yield token;
@@ -53,11 +52,10 @@ function disablesTextures(words, start) {
 export function checkFile(file, text, config = rules) {
   const limit = config.launches[file]?.count ?? 0;
   if (text === undefined) {
-    return Object.hasOwn(config.launches, file)
-      ? [
-          `${file}: missing file. Remove the entry from scripts/python-tests.json.`,
-        ]
-      : [];
+    if (!Object.hasOwn(config.launches, file)) return [];
+    return [
+      `${file}: missing file. Remove the entry from scripts/python-tests.json.`,
+    ];
   }
   const builders = config.heavyBuilders.filter(
     ({ name, allowedFiles }) =>
@@ -68,30 +66,29 @@ export function checkFile(file, text, config = rules) {
   const violations = [];
   const words = [...tokens(text, file.endsWith(".py"))];
   for (const builder of builders) {
-    for (const [i, word] of words.entries()) {
-      if (
+    const painted = words.some(
+      (word, i) =>
         word === builder.name &&
         words[i - 1] !== "def" &&
         words[i + 1] === "(" &&
-        !disablesTextures(words, i + 2)
-      ) {
-        violations.push(
-          `${file}: use ${builder.replacement} or ${builder.name}(textures=False).`,
-        );
-        break;
-      }
+        !disablesTextures(words, i + 2),
+    );
+    if (painted) {
+      violations.push(
+        `${file}: use ${builder.replacement} or ${builder.name}(textures=False).`,
+      );
     }
   }
   const count = words.filter((word) =>
     /^("python3"|'python3'|`python3`)$/.test(word),
   ).length;
-  if (count > limit) {
+  if (count !== limit) {
+    const advice =
+      count > limit
+        ? "Use startPythonWorker()."
+        : "Lower or remove the entry in scripts/python-tests.json.";
     violations.push(
-      `${file}: ${count} direct python3 launches (limit ${limit}). Use startPythonWorker().`,
-    );
-  } else if (count < limit) {
-    violations.push(
-      `${file}: ${count} direct python3 launches (limit ${limit}). Lower or remove the entry in scripts/python-tests.json.`,
+      `${file}: ${count} direct python3 launches (limit ${limit}). ${advice}`,
     );
   }
   return violations;
