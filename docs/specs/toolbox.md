@@ -13,7 +13,7 @@
 - Agreement: Proposed
 - Basis: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md) Decisions 5 and 6.
 - Implementation: `src/domain/toolbox/sync.ts`, `src/domain/toolbox/carried.ts`, `src/application/toolbox/syncToolbox.ts`, `src/application/toolbox/ports.ts`, `src/infrastructure/toolbox/handlers/sync.ts`, `src/infrastructure/toolbox/inventory.ts`, `src/infrastructure/toolbox/players.ts`, `src/infrastructure/toolbox/install.ts`.
-- Verification: `tests/domain/toolbox/sync.test.ts` covers all eight cases. `tests/application/toolbox/syncToolbox.test.ts` checks event sequences and retries. `tests/infrastructure/toolbox/install.test.ts` checks deferred grants, Creative removal, Spectator retention and overflow. `tests/infrastructure/vehicle/install.test.ts` checks legacy flags. `tests/packs/toolbox.test.ts` checks Creative visibility.
+- Verification: `tests/domain/toolbox/sync.test.ts` covers all eight cases. `tests/domain/toolbox/carried.test.ts` checks the slots that hold an ID and the set of carried IDs. `tests/application/toolbox/syncToolbox.test.ts` checks event sequences and retries. `tests/infrastructure/toolbox/install.test.ts` checks deferred grants, Creative removal, Spectator retention and overflow. `tests/infrastructure/vehicle/install.test.ts` checks legacy flags. `tests/packs/toolbox.test.ts` checks Creative visibility.
 
 ### Opening and menus
 
