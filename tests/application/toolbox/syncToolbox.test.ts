@@ -8,6 +8,7 @@ import type { PlayMode } from "../../../src/domain/toolbox/sync";
 
 const player = asPlayerId("p");
 const toolbox = "ride:toolbox" as ToolItemId;
+const suv = "ride:suv" as ToolItemId;
 const modes = fc.constantFrom<PlayMode>(
   "survival",
   "adventure",
@@ -20,12 +21,14 @@ it("syncs carried toolboxes on joins, respawns and mode changes", () => {
     fc.property(
       modes,
       fc.integer({ min: 0, max: 3 }),
+      fc.boolean(),
       fc.array(fc.oneof(modes, fc.constantFrom("join", "death", "loss")), {
         minLength: 1,
       }),
-      (initialMode, owned, events) => {
+      (initialMode, owned, carriesSuv, events) => {
         let mode = initialMode;
         let items = Array<ToolItemId>(owned).fill(toolbox);
+        if (carriesSuv) items.push(suv);
         const sync = new SyncToolbox(
           { modeOf: () => mode },
           {
@@ -46,14 +49,18 @@ it("syncs carried toolboxes on joins, respawns and mode changes", () => {
           toolbox,
         );
         for (const event of events) {
-          if (event === "loss" || event === "death") items.length = 0;
+          if (event === "loss" || event === "death") {
+            items = items.filter((id) => id !== toolbox);
+          }
           if (event === "loss") continue;
           if (event !== "join" && event !== "death") mode = event;
-          const before = items.length;
+          const before = items.filter((id) => id === toolbox).length;
           sync.run(player);
-          if (mode === "creative") expect(items).toHaveLength(0);
-          else if (mode === "spectator") expect(items).toHaveLength(before);
-          else expect(items).toHaveLength(Math.max(1, before));
+          const after = items.filter((id) => id === toolbox).length;
+          if (mode === "creative") expect(after).toBe(0);
+          else if (mode === "spectator") expect(after).toBe(before);
+          else expect(after).toBe(Math.max(1, before));
+          expect(items.includes(suv)).toBe(carriesSuv);
         }
       },
     ),
