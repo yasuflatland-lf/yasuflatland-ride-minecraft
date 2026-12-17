@@ -38,16 +38,15 @@ In a local comparison, the single run and merged reports had identical covered-l
 
 The local shards took 8.7 s, 8.4 s, and 4.8 s of wall time under load. These measurements do not establish the CI speedup. With a single `tools` job and two covered shards, three runs measured the unit side (start to end of coverage) as 62 s, 71 s, and 76 s, median 71 s, against 83 s for the single `unit` job on main after 1/7 to 6/7. That is about 14 % faster; the 45 s target was not reached. For comparison, N = 3 had a median of 77 s, and N = 2 without the `tools` job had a median of 89 s. Failure propagation was checked with a throwaway failing test: placed under `tests/`, it failed a covered shard, skipped `coverage`, and turned `check` red; placed under `tests/tools/`, it failed the `tools` job and turned `check` red. After removal, `check` was green again. Codecov project and patch coverage on the pull request passed. Revisit the shard count if setup and artifact-transfer overhead outweigh the time saved or the shards become substantially unbalanced.
 
-Whole-job timings came from attempts 1–5 on GitHub-hosted `ubuntu-latest` runners with a warm generated-files cache in every attempt. The baseline was main at `195012e8c` (run 49961890798). The split was PR #2904 at `5ad19bd5e` (run 49965207547).
+Whole-job timings came from GitHub-hosted `ubuntu-latest` runners with a warm generated-files cache in every run. The baseline was attempts 1 to 5 on main at `195012e8c` (run 49961890798). The split was measured on PR #2904 at `12efc32c7` (run 49967592525) by rerunning one shard job at a time until each shard had at least five successful runs. Every successful run is listed in run order.
 
-| Measurement                  | Attempt durations (s)   | Median (s) |
-| ---------------------------- | ----------------------- | ---------- |
-| Single `tools` job           | 138, 199, 193, 193, 148 | 193        |
-| `tools (1)`                  | 73, 102, 81, 75, 79     | 79         |
-| `tools (2)`                  | 66, 84, 80, 83, 80      | 80         |
-| Slower shard in each attempt | 73, 102, 81, 83, 80     | 81         |
+| Measurement        | Run durations (s)                | Median (s) |
+| ------------------ | -------------------------------- | ---------- |
+| Single `tools` job | 138, 199, 193, 193, 148          | 193        |
+| `tools (1)`        | 111, 84, 77, 80, 88, 74, 107, 90 | 86         |
+| `tools (2)`        | 79, 69, 104, 77, 66              | 77         |
 
-The slower shard's median of 81 s met the target of 131 s or less. Vitest splits by file without using durations. If the slower tools shard takes more than 30 s longer than the other, use two explicit file lists and update the partition test to verify both lists. The measured gaps of 7, 18, 1, 8, and 1 s stayed within that limit, so `--shard` stays.
+The slower shard, `tools (1)`, had a median of 86 s and met the target of 131 s or less. Vitest splits by file without using durations. If the slower tools shard takes more than 30 s longer than the other, use two explicit file lists and update the partition test to verify both lists. The medians are 9 s apart, so `--shard` stays. The first attempt, the only one that ran both shards together, had a gap of 32 s (111 and 79 s). Reruns of the same files ranged from 74 to 111 s in `tools (1)` and from 66 to 104 s in `tools (2)`, which is a wider spread than that gap. An earlier set of five attempts at `5ad19bd5e` (run 49965207547), with the same test files, had a slower-shard median of 81 s and gaps of 18 s or less.
 
 With one temporary failing test in each shard, both tools shards failed and `check` was red (run 49964711562). After the tests were removed, `check` was green (run 49965207547).
 
