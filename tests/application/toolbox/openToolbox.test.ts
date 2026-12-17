@@ -1,11 +1,12 @@
 import { expect, it, vi } from "vitest";
-import {
-  OpenToolbox,
-  type ToolboxInventory,
-  type ToolboxMenus,
-} from "../../../src/application/toolbox/openToolbox";
+import { OpenToolbox } from "../../../src/application/toolbox/openToolbox";
+import type {
+  ToolboxInventory,
+  ToolboxMenus,
+} from "../../../src/application/toolbox/ports";
 import { PutToolsAway } from "../../../src/application/toolbox/putToolsAway";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import type { CarriedStack } from "../../../src/domain/toolbox/carried";
 import {
   defineStock,
   TOOLBOX_GROUPS,
@@ -18,7 +19,7 @@ const undo = "undo" as ToolItemId;
 const glass = "glass" as ToolItemId;
 const ride = "ride" as ToolItemId;
 const warpBlock = "yasu_build:warp_block" as ToolItemId;
-const toolboxId = "yasu_ride:toolbox";
+const toolboxId = "yasu_ride:toolbox" as ToolItemId;
 const stock = defineStock({
   vehicles: [{ id: ride, supply: "each" }],
   building: [
@@ -37,10 +38,9 @@ function fixture() {
       .mockResolvedValue("building"),
     chooseItem: vi.fn<ToolboxMenus["chooseItem"]>().mockResolvedValue("all"),
   };
-  const carried = new Set<string>();
+  const stacks: CarriedStack[] = [];
   const inventory = {
-    carried: vi.fn<ToolboxInventory["carried"]>(() => carried),
-    stacks: vi.fn<ToolboxInventory["stacks"]>(() => []),
+    stacks: vi.fn<ToolboxInventory["stacks"]>(() => stacks),
     heldSlot: vi.fn<ToolboxInventory["heldSlot"]>(() => 0),
     clear: vi.fn<ToolboxInventory["clear"]>(),
     give: vi.fn(),
@@ -56,7 +56,7 @@ function fixture() {
   );
   return {
     menus,
-    carried,
+    stacks,
     inventory,
     feedback,
     putAway: () => putToolsAway.run(player),
@@ -74,7 +74,7 @@ it.each(["chooseGroup", "chooseItem"] as const)(
     expect(menus.chooseItem).toHaveBeenCalledTimes(
       step === "chooseGroup" ? 0 : 1,
     );
-    expect(inventory.carried).not.toHaveBeenCalled();
+    expect(inventory.stacks).not.toHaveBeenCalled();
     expect(inventory.give).not.toHaveBeenCalled();
     expect(feedback.alreadyCarried).not.toHaveBeenCalled();
   },
@@ -101,10 +101,10 @@ it.each(TOOLBOX_GROUPS)("sets Take all availability for %s", async (group) => {
 });
 
 it("gives another copy of a carried vehicle item", async () => {
-  const { menus, run, inventory, carried } = fixture();
+  const { menus, run, inventory, stacks } = fixture();
   menus.chooseGroup.mockResolvedValue("vehicles");
   menus.chooseItem.mockResolvedValue(ride);
-  carried.add(ride);
+  stacks.push({ slot: 1, id: ride, amount: 1 });
   await run();
   expect(inventory.give).toHaveBeenCalledWith(player, [ride]);
 });
@@ -120,28 +120,32 @@ it("delivers every building tool in menu order with Take all when none are carri
 });
 
 it("takes only missing tools with Take all", async () => {
-  const { run, inventory, carried } = fixture();
-  carried.add(wand);
-  carried.add(glass);
+  const { run, inventory, stacks } = fixture();
+  stacks.push(
+    { slot: 1, id: wand, amount: 1 },
+    { slot: "offhand", id: glass, amount: 1 },
+  );
   await run();
   expect(inventory.give).toHaveBeenCalledWith(player, [undo]);
 });
 
 it("reports when all tools are carried", async () => {
-  const { run, inventory, feedback, carried } = fixture();
-  carried.add(wand);
-  carried.add(undo);
-  carried.add(glass);
+  const { run, inventory, feedback, stacks } = fixture();
+  stacks.push(
+    { slot: 1, id: wand, amount: 1 },
+    { slot: 2, id: undo, amount: 1 },
+    { slot: 3, id: glass, amount: 1 },
+  );
   await run();
   expect(inventory.give).not.toHaveBeenCalled();
   expect(feedback.alreadyCarried).toHaveBeenCalledWith(player);
 });
 
 it("checks for pickups after the answer", async () => {
-  const { run, inventory, menus, feedback, carried } = fixture();
+  const { run, inventory, menus, feedback, stacks } = fixture();
   menus.chooseItem.mockImplementation(async () => {
-    expect(inventory.carried).not.toHaveBeenCalled();
-    carried.add(undo);
+    expect(inventory.stacks).not.toHaveBeenCalled();
+    stacks.push({ slot: 1, id: undo, amount: 1 });
     return undo;
   });
   await run();
@@ -151,7 +155,7 @@ it("checks for pickups after the answer", async () => {
 
 it("stops silently if the player left during the menu", async () => {
   const { run, inventory, feedback } = fixture();
-  inventory.carried.mockReturnValue(undefined);
+  inventory.stacks.mockReturnValue(undefined);
   await run();
   expect(inventory.give).not.toHaveBeenCalled();
   expect(feedback.alreadyCarried).not.toHaveBeenCalled();
