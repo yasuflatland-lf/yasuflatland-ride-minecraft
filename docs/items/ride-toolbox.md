@@ -2,7 +2,7 @@
 
 In Survival and Adventure, you get one toolbox whenever you join, respawn or change modes without one in your inventory, hotbar or offhand. If your inventory is full, look at your feet. Leaving one in a chest lets you get another.
 
-The Creative inventory does not list the toolbox, because Creative players take items directly. Creative and Spectator players never receive one automatically. You can also use `/give @s yasu_ride:toolbox`.
+The Creative inventory does not list the toolbox, because Creative players take items directly. Creative and Spectator players never receive one automatically. `/give @s yasu_ride:toolbox` still works.
 
 Switching to Creative, or joining or respawning in Creative, removes every toolbox you carry. Chests and dropped toolboxes stay. You get a new one when you return to Survival or Adventure.
 
