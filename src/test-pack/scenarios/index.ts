@@ -306,6 +306,7 @@ import {
   tentRelayLostCell,
 } from "./tent";
 import { toiletFlushTiming, toiletPlaceTakeBack } from "./toilet";
+import { toolboxCreativeSwitch, toolboxSpectatorKeeps } from "./toolbox";
 import { warpEngineProbes, warpRegistryStore, warpWorld } from "./warp";
 import { warpFlow } from "./warpFlow";
 import { washstandPlaceTakeBack, washstandRunTiming } from "./washstand";
@@ -319,6 +320,8 @@ export const NO_ARENA_SCENARIOS: Readonly<Record<string, NoArenaRun>> = {
 };
 
 export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
+  toolbox_creative_switch: toolboxCreativeSwitch,
+  toolbox_spectator_keeps: toolboxSpectatorKeeps,
   suv_nav_passenger_allowed: suvNavPassengerAllowed,
   suv_boost_wall: suvBoostWall,
   camper_boost_wall: camperBoostWall,

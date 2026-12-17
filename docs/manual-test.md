@@ -7,6 +7,8 @@ To use commands, run `docker exec yasuflatland-ride-bds send-command op <player 
 
 ## Ride Toolbox
 
+With one player connected, `GAME_TEST_FEATURES=toolbox pnpm test:game` checks Creative removal, Survival grants and Spectator inventory retention. Leave three inventory slots free. Slots holding toolboxes count toward the three. Stay connected and idle while the scenarios teleport you to the arena, change your game mode and temporarily add named stone and toolboxes. They leave your other items in place. Check the Creative Items tab and Search on each device.
+
 Start in Survival with the toolbox from the join check. Hold the toolbox. Repeat the item checks while driving. Confirm that the toolbox stays in its slot throughout.
 
 | Check                       | Steps and pass condition                                                                                                                                                                                                                                             | PC  | iPad |

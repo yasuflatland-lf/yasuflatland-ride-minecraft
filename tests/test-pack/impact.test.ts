@@ -50,7 +50,7 @@ describe("impact reach", () => {
   it("selects the feature for a source file in any of its layers", () => {
     fc.assert(
       fc.property(
-        fc.constantFrom("warp", "resort"),
+        fc.constantFrom("warp", "resort", "toolbox"),
         fc.constantFrom("domain", "application", "infrastructure"),
         fc.stringMatching(/^[a-zA-Z][a-zA-Z0-9]{0,15}$/),
         (feature, layer, name) => {
@@ -68,6 +68,23 @@ describe("impact reach", () => {
     "packs/yasu_ride_bp/items/yasu_build/warp_tool.item.json",
   ])("selects warp scenarios for %s", (path) => {
     expect(impactOfPath(path)).toEqual({ rule: "warp-pack", impact: ["warp"] });
+  });
+
+  it.each([
+    "src/infrastructure/toolbox/install.ts",
+    "src/test-pack/scenarios/toolbox.ts",
+    "packs/yasu_ride_bp/items/yasu_ride/toolbox.item.json",
+  ])("selects both player-only toolbox scenarios for %s", (path) => {
+    const selection = selectionOf([path]);
+    expect(selection).toEqual({ all: false, features: ["toolbox"] });
+    if (selection.all) return;
+    const options = { shard: WHOLE_RUN, features: selection.features };
+    const names = ["toolbox_creative_switch", "toolbox_spectator_keeps"];
+    const connected = planOf(CATALOG, { ...options, playerConnected: true });
+    expect(connected.runs.map((s) => s.name)).toEqual(names);
+    const headless = planOf(CATALOG, { ...options, playerConnected: false });
+    expect(headless.runs).toEqual([]);
+    expect(headless.skipped.map((s) => s.name)).toEqual(names);
   });
 
   it("runs headless warp checks and serializes registry access across lanes", () => {

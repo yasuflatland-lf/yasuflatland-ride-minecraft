@@ -21,6 +21,26 @@ export interface ScenarioSpec {
 
 export const CATALOG: readonly ScenarioSpec[] = [
   {
+    name: "toolbox_creative_switch",
+    file: "toolbox",
+    ticks: 60,
+    features: ["toolbox"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    vehicles: 0,
+  },
+  {
+    name: "toolbox_spectator_keeps",
+    file: "toolbox",
+    ticks: 100,
+    features: ["toolbox"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    vehicles: 0,
+  },
+  {
     name: "suv_nav_passenger_allowed",
     file: "nav",
     ticks: 24,
