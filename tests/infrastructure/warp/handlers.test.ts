@@ -7,12 +7,14 @@ import type {
   PlayerPlaceBlockAfterEvent,
 } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
+import { OpenWarpList } from "../../../src/application/warp/openWarpList";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { WARP_SPEC } from "../../../src/domain/warp/spec";
+import { FormGuard } from "../../../src/infrastructure/shared/formGuard";
+import { registerFormItem } from "../../../src/infrastructure/shared/formItem";
 import { registerWarpBlockInteract } from "../../../src/infrastructure/warp/handlers/blockInteract";
-import { WarpFormGuard } from "../../../src/infrastructure/warp/handlers/formGuard";
 import { registerWarpPlacement } from "../../../src/infrastructure/warp/handlers/placement";
 import { registerWarpRemoval } from "../../../src/infrastructure/warp/handlers/removal";
-import { registerWarpTool } from "../../../src/infrastructure/warp/handlers/tool";
 import {
   WARP_BLOCK_COMPONENT,
   WARP_BLOCK_TYPE,
@@ -95,7 +97,16 @@ function fixture() {
     location: { x: 4, y: 5, z: 6 },
     setType: vi.fn(),
   };
-  return { player, block, dimension, addItem, guard: new WarpFormGuard() };
+  return {
+    player,
+    block,
+    dimension,
+    addItem,
+    guard: new FormGuard({
+      label: "Warp",
+      pressWindow: WARP_SPEC.pressDebounceTicks,
+    }),
+  };
 }
 
 it("filters placement and rolls back a full registry with inventory overflow", async () => {
@@ -257,7 +268,7 @@ it("logs a failed tap instead of throwing", async () => {
 it("cancels tool air and block actions, defers forms, and coalesces both event paths", async () => {
   const f = fixture();
   const list = { run: vi.fn().mockResolvedValue(undefined) };
-  registerWarpTool(list, f.guard);
+  registerFormItem({ typeId: WARP_TOOL_TYPE, guard: f.guard, open: list.run });
   const use = game.use.mock.calls[0]?.[0] as (ev: ItemUseBeforeEvent) => void;
   const interact = game.interact.mock.calls[0]?.[0] as (
     ev: PlayerInteractWithBlockBeforeEvent,
@@ -292,7 +303,7 @@ it("cancels tool air and block actions, defers forms, and coalesces both event p
 it("ignores other items, held tool repeats, and busy players on the tool path", () => {
   const f = fixture();
   const list = { run: vi.fn().mockResolvedValue(undefined) };
-  registerWarpTool(list, f.guard);
+  registerFormItem({ typeId: WARP_TOOL_TYPE, guard: f.guard, open: list.run });
   game.use.mock.calls[0]?.[0]({
     source: f.player,
     itemStack: { typeId: "minecraft:stick" },
@@ -345,10 +356,52 @@ it("installs all warp subscriptions without reading storage during startup", () 
   expect(game.getDynamicProperty).not.toHaveBeenCalled();
 });
 
+it("installs the Warp Tool with list opening, a failure label, and a press window", async () => {
+  const { player } = fixture();
+  const run = vi
+    .spyOn(OpenWarpList.prototype, "run")
+    .mockRejectedValue(Error("boom"));
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    installWarp();
+    const use = game.use.mock.calls[0]?.[0] as (ev: ItemUseBeforeEvent) => void;
+    const press = () =>
+      use({
+        source: player,
+        itemStack: { typeId: WARP_TOOL_TYPE },
+        cancel: false,
+      } as unknown as ItemUseBeforeEvent);
+
+    press();
+    expect(game.run).toHaveBeenCalledOnce();
+    game.run.mock.calls[0]?.[0]();
+    await flush();
+    expect(run).toHaveBeenCalledExactlyOnceWith("player");
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("Warp flow failed: Error: boom"),
+    );
+
+    game.currentTick = WARP_SPEC.pressDebounceTicks - 1;
+    press();
+    expect(game.run).toHaveBeenCalledOnce();
+    expect(run).toHaveBeenCalledOnce();
+
+    game.currentTick = WARP_SPEC.pressDebounceTicks;
+    press();
+    expect(game.run).toHaveBeenCalledTimes(2);
+    game.run.mock.calls[1]?.[0]();
+    await flush();
+    expect(run).toHaveBeenCalledTimes(2);
+  } finally {
+    run.mockRestore();
+    warn.mockRestore();
+  }
+});
+
 it("skips a deferred tool flow after the player leaves and releases the lock", async () => {
   const f = fixture();
   const list = { run: vi.fn().mockResolvedValue(undefined) };
-  registerWarpTool(list, f.guard);
+  registerFormItem({ typeId: WARP_TOOL_TYPE, guard: f.guard, open: list.run });
   game.use.mock.calls[0]?.[0]({
     source: f.player,
     itemStack: { typeId: WARP_TOOL_TYPE },

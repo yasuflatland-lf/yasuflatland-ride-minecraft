@@ -6,6 +6,9 @@ import { RenameWarpPoint } from "../../application/warp/renameWarpPoint";
 import { TapWarpBlock } from "../../application/warp/tapWarpBlock";
 import { WarpTo } from "../../application/warp/warpTo";
 import { asPlayerId } from "../../domain/shared/ids";
+import { WARP_SPEC } from "../../domain/warp/spec";
+import { FormGuard } from "../shared/formGuard";
+import { registerFormItem } from "../shared/formItem";
 import { BedrockWarpBlockTaps } from "./bedrock/bedrockWarpBlockTaps";
 import { BedrockWarpFeedback } from "./bedrock/bedrockWarpFeedback";
 import { BedrockWarpMenus } from "./bedrock/bedrockWarpMenus";
@@ -14,10 +17,9 @@ import { BedrockWarpWorld } from "./bedrock/bedrockWarpWorld";
 import { SystemWarpTicks } from "./bedrock/systemWarpTicks";
 import { registerWarpBlockHits } from "./handlers/blockHits";
 import { registerWarpBlockInteract } from "./handlers/blockInteract";
-import { WarpFormGuard } from "./handlers/formGuard";
 import { registerWarpPlacement } from "./handlers/placement";
 import { registerWarpRemoval } from "./handlers/removal";
-import { registerWarpTool } from "./handlers/tool";
+import { WARP_TOOL_TYPE } from "./identifiers";
 import { DynamicPropertyWarpRegistryStore } from "./persistence/dynamicPropertyWarpRegistryStore";
 
 export function installWarp(): void {
@@ -27,7 +29,10 @@ export function installWarp(): void {
   const menus = new BedrockWarpMenus();
   const feedback = new BedrockWarpFeedback();
   const ticks = new SystemWarpTicks();
-  const guard = new WarpFormGuard();
+  const guard = new FormGuard({
+    label: "Warp",
+    pressWindow: WARP_SPEC.pressDebounceTicks,
+  });
   const warpTo = new WarpTo(store, warpWorld, feedback, ticks);
   const list = new OpenWarpList(
     store,
@@ -52,7 +57,11 @@ export function installWarp(): void {
     list,
     guard,
   );
-  registerWarpTool(list, guard);
+  registerFormItem({
+    typeId: WARP_TOOL_TYPE,
+    guard,
+    open: (playerId) => list.run(playerId),
+  });
   world.afterEvents.playerLeave.subscribe(({ playerId }) =>
     guard.forget(asPlayerId(playerId)),
   );
