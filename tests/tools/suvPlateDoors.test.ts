@@ -316,7 +316,7 @@ def overlaps(a,b):
             return False
     return True
 
-car, labels = build_car()
+car, labels = build_car(textures=False)
 obstacles = [(c,t) for c,t in zip(car,labels) if t.area in ("doors","body")]
 for bone in DOOR_PIVOTS:
     angle = 70 if bone.endswith("l") else -70
