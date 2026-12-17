@@ -33,7 +33,7 @@
 - Agreement: Proposed
 - Basis: [0249](../adr/0249-shared-warp-points-with-a-block-and-a-tool.md) Decisions 1, 2, and 6.
 - Implementation: `src/application/warp/openWarpList.ts`, `src/domain/warp/warpOrder.ts`, `src/infrastructure/warp/bedrock/bedrockWarpMenus.ts`, `src/infrastructure/warp/handlers/blockInteract.ts`, `src/infrastructure/shared/formItem.ts`, `src/infrastructure/shared/formGuard.ts`, and `src/infrastructure/warp/install.ts`.
-- Verification: `tests/domain/warp/orderLanding.test.ts`, `tests/application/warp/openWarpList.test.ts`, and `tests/infrastructure/warp/menus.test.ts` cover ordering, pruning, paging, and labels. `tests/infrastructure/shared/formItem.test.ts` covers cancellation, deferral, duplicate events, held repeats, player departure, and optional entity routing. `tests/infrastructure/warp/handlers.test.ts` also covers the tool with the Warp guard and checks busy-player suppression. `warp_flow` checks the list entries and selection through scripted menus; paging and visible labels require the PC/touch check.
+- Verification: `tests/domain/warp/orderLanding.test.ts`, `tests/application/warp/openWarpList.test.ts`, and `tests/infrastructure/warp/menus.test.ts` cover ordering, pruning, paging, and labels. `tests/infrastructure/shared/formItem.test.ts` covers cancellation, deferral, duplicate events, held repeats, player departure, and optional entity routing. `tests/infrastructure/warp/handlers.test.ts` also covers the tool with the Warp guard and checks busy-player suppression. It also checks the tool wiring in `installWarp` (item ID, list opening, failure label, and press window). `warp_flow` checks the list entries and selection through scripted menus; paging and visible labels require the PC/touch check.
 
 ### Teleport
 

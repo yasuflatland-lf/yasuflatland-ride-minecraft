@@ -7,6 +7,7 @@
 - Supersedes in part: [0136](0136-bulldozer.md): Giving the Bulldozer as a second starter
 - Supersedes in part: [0067](0067-camper.md): Keeping the SUV as the starter item
 - Related: [0046](0046-organize-each-layer-by-feature.md)
+- Related: [0181](0181-a-road-paver-on-the-bulldozer.md)
 - Related: [0198](0198-one-build-wand-without-a-bulldozer.md)
 - Related: [0243](0243-copy-the-build-wand-box-as-an-engine-structure.md)
 
@@ -16,7 +17,7 @@ Survival players want to drive and build as soon as they start. Almost free reci
 
 ## Decision
 
-1. Use the single-stack Ride Toolbox in any mode to choose Vehicles, Building Tools, Warp or Vehicle Equipment, then an item. Only Building Tools offers **Take all**. Closing either form ends the interaction. The toolbox stays in its slot. Claim entity presses only while riding so a touch on the mount opens the menu.
+1. Use the single-stack Ride Toolbox in any mode to choose Vehicles, Building Tools, Warp or Vehicle Equipment, then an item. Only Building Tools offers **Take all**. Closing either form ends the interaction. The toolbox stays in its slot. Claim entity interaction events only while riding. On iPad, long press the vehicle or use its interact button.
 2. Give one vehicle item or Warp Block on every choice (`each`). Give each other item only if absent from the inventory and offhand after selection (`single`). Give missing items in menu order for **Take all**. Report an empty result and drop overflow at the player's feet. Charge nothing. Explain the three one-per-player limits and the loss of Camper decorations before the player chooses a vehicle.
 3. Each supplying feature exports its own IDs. Pass them through `bootstrap.ts` to the toolbox stock builder. Keep the supply policy and menu flow in the toolbox feature and reuse the shared form guard and item opener with a five-tick press window.
 4. On every `playerSpawn` (join or respawn) and `playerGameModeChange`, schedule a check with `system.run`. Look up the player by ID and read the current mode and carried items then. Give one toolbox to a Survival or Adventure player who carries none in the inventory, hotbar or offhand. Drop overflow at their feet. Skip absent players. Keep no receipt flag. Creative and Spectator receive no automatic toolbox. List it ungrouped in Creative Items and keep `/give @s yasu_ride:toolbox` available.
@@ -26,4 +27,4 @@ Survival players want to drive and build as soon as they start. Almost free reci
 
 Returning players qualify on their next join. A failed grant or a lost toolbox can be replaced at the next check. A toolbox in a chest or on the ground does not count as carried, so players can accumulate extras. We accept this to keep recovery simple.
 
-The build tools and Road Paver consume no blocks in Survival. Access to them makes block duplication possible from the start. The owner accepts this consequence on the home LAN server (0198, 0243). Revisit free access if the server needs a resource economy. Existing recipes and fleet limits still apply. Repeated choices can leave items on the ground when the inventory is full.
+The build tools and Road Paver consume no blocks in Survival. Access to them makes block duplication possible from the start. The owner accepts this consequence on the home LAN server (0181, 0198, 0243). Revisit free access if the server needs a resource economy. Existing recipes and fleet limits still apply. Repeated choices can leave items on the ground when the inventory is full.

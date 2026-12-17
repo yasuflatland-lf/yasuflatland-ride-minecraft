@@ -7,18 +7,21 @@ import {
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import {
   defineStock,
+  TOOLBOX_GROUPS,
   type ToolItemId,
 } from "../../../src/domain/toolbox/stock";
 
 const player = asPlayerId("player");
 const wand = "wand" as ToolItemId;
 const undo = "undo" as ToolItemId;
+const glass = "glass" as ToolItemId;
 const ride = "ride" as ToolItemId;
 const stock = defineStock({
   vehicles: [{ id: ride, supply: "each" }],
   building: [
     { id: wand, supply: "single" },
     { id: undo, supply: "single" },
+    { id: glass, supply: "single" },
   ],
   warp: [{ id: "warp" as ToolItemId, supply: "single" }],
   equipment: [{ id: "nav" as ToolItemId, supply: "single" }],
@@ -64,31 +67,43 @@ it("gives just the selected tool", async () => {
   expect(inventory.give).toHaveBeenCalledExactlyOnceWith(player, [undo]);
 });
 
-it("offers no Take all for vehicles and gives another copy", async () => {
+it.each(TOOLBOX_GROUPS)("sets Take all availability for %s", async (group) => {
+  const { menus, run } = fixture();
+  menus.chooseGroup.mockResolvedValue(group);
+  menus.chooseItem.mockResolvedValue(undefined);
+  await run();
+  expect(menus.chooseItem).toHaveBeenCalledExactlyOnceWith(
+    player,
+    group,
+    stock[group],
+    group === "building",
+  );
+});
+
+it("gives another copy of a carried vehicle item", async () => {
   const { menus, run, inventory, carried } = fixture();
   menus.chooseGroup.mockResolvedValue("vehicles");
   menus.chooseItem.mockResolvedValue(ride);
   carried.add(ride);
   await run();
-  expect(menus.chooseItem).toHaveBeenCalledWith(
-    player,
-    "vehicles",
-    stock.vehicles,
-    false,
-  );
   expect(inventory.give).toHaveBeenCalledWith(player, [ride]);
 });
 
-it("takes only missing tools with Take all", async () => {
-  const { run, inventory, menus, carried } = fixture();
-  carried.add(wand);
+it("delivers every building tool in menu order with Take all when none are carried", async () => {
+  const { run, inventory } = fixture();
   await run();
-  expect(menus.chooseItem).toHaveBeenCalledWith(
-    player,
-    "building",
-    stock.building,
-    true,
-  );
+  expect(inventory.give).toHaveBeenCalledExactlyOnceWith(player, [
+    wand,
+    undo,
+    glass,
+  ]);
+});
+
+it("takes only missing tools with Take all", async () => {
+  const { run, inventory, carried } = fixture();
+  carried.add(wand);
+  carried.add(glass);
+  await run();
   expect(inventory.give).toHaveBeenCalledWith(player, [undo]);
 });
 
@@ -96,6 +111,7 @@ it("reports when all tools are carried", async () => {
   const { run, inventory, feedback, carried } = fixture();
   carried.add(wand);
   carried.add(undo);
+  carried.add(glass);
   await run();
   expect(inventory.give).not.toHaveBeenCalled();
   expect(feedback.alreadyCarried).toHaveBeenCalledWith(player);

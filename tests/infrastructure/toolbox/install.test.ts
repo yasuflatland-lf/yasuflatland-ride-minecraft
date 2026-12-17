@@ -69,7 +69,10 @@ beforeEach(() => {
   installToolbox({ stock });
 });
 
-function press(route: "air" | "block" | "entity", riding = false) {
+function press(
+  route: "air" | "block" | "entity",
+  { riding = false, carryingTools = true } = {},
+) {
   const target = { id: "vehicle" };
   const slots = new Map([
     [0, "build:wand"],
@@ -78,7 +81,9 @@ function press(route: "air" | "block" | "entity", riding = false) {
   const inventory = {
     size: 36,
     getItem: (slot: number) =>
-      slots.has(slot) ? { typeId: slots.get(slot) } : undefined,
+      carryingTools && slots.has(slot)
+        ? { typeId: slots.get(slot) }
+        : undefined,
     addItem: vi.fn((item) => item),
   };
   const spawnItem = vi.fn();
@@ -88,7 +93,9 @@ function press(route: "air" | "block" | "entity", riding = false) {
       "minecraft:equippable",
       {
         getEquipment: (slot: string) =>
-          slot === "Offhand" ? { typeId: "build:glass" } : undefined,
+          carryingTools && slot === "Offhand"
+            ? { typeId: "build:glass" }
+            : undefined,
       },
     ],
     ["minecraft:riding", riding ? { entityRidingOn: target } : undefined],
@@ -121,7 +128,9 @@ it.each(["air", "block", "entity"] as const)(
     game.show
       .mockResolvedValueOnce({ selection: 0 })
       .mockResolvedValueOnce({ selection: 0 });
-    const { event, spawnItem, player } = press(route, route === "entity");
+    const { event, spawnItem, player } = press(route, {
+      riding: route === "entity",
+    });
     expect(event.cancel).toBe(true);
     await vi.waitFor(() =>
       expect(spawnItem).toHaveBeenCalledExactlyOnceWith(
@@ -140,6 +149,29 @@ it.each(["air", "block", "entity"] as const)(
       { translate: "item.ride:suv.name" },
       "textures/items/ride/suv",
     );
+  },
+);
+
+it.each([
+  [0, "yasu_ride.toolbox.vehicles"],
+  [1, "yasu_ride.toolbox.building"],
+  [2, "yasu_ride.toolbox.warp"],
+  [3, "yasu_ride.toolbox.equipment"],
+])(
+  "shows the group buttons and opens group %i with title %s",
+  async (selection, title) => {
+    game.show
+      .mockResolvedValueOnce({ selection })
+      .mockResolvedValueOnce({ canceled: true });
+    press("air");
+    await vi.waitFor(() => expect(game.show).toHaveBeenCalledTimes(2));
+    expect(game.button.mock.calls.slice(0, 4)).toStrictEqual([
+      [{ translate: "yasu_ride.toolbox.vehicles" }, undefined],
+      [{ translate: "yasu_ride.toolbox.building" }, undefined],
+      [{ translate: "yasu_ride.toolbox.warp" }, undefined],
+      [{ translate: "yasu_ride.toolbox.equipment" }, undefined],
+    ]);
+    expect(game.title).toHaveBeenNthCalledWith(2, { translate: title });
   },
 );
 
@@ -165,6 +197,35 @@ it("skips hotbar, last slot and offhand items when taking all", async () => {
     undefined,
   );
   expect(game.body).not.toHaveBeenCalled();
+});
+
+it("delivers Take all in menu order and drops overflow at the player's feet", async () => {
+  game.show
+    .mockResolvedValueOnce({ selection: 1 })
+    .mockResolvedValueOnce({ selection: 0 });
+  const { inventory, spawnItem, player } = press("air", {
+    carryingTools: false,
+  });
+  inventory.addItem
+    .mockReturnValueOnce(undefined)
+    .mockReturnValueOnce(undefined);
+
+  await vi.waitFor(() => expect(inventory.addItem).toHaveBeenCalledTimes(4));
+  expect(inventory.addItem.mock.calls).toEqual([
+    [{ typeId: "build:wand", amount: 1 }],
+    [{ typeId: "build:undo", amount: 1 }],
+    [{ typeId: "build:glass", amount: 1 }],
+    [{ typeId: "build:paste", amount: 1 }],
+  ]);
+  expect(spawnItem.mock.calls).toEqual([
+    [{ typeId: "build:glass", amount: 1 }, player.location],
+    [{ typeId: "build:paste", amount: 1 }, player.location],
+  ]);
+  const [, , addGlass, addPaste] = inventory.addItem.mock.invocationCallOrder;
+  const [dropGlass, dropPaste] = spawnItem.mock.invocationCallOrder;
+  expect(addGlass).toBeLessThan(dropGlass ?? 0);
+  expect(dropGlass).toBeLessThan(addPaste ?? 0);
+  expect(addPaste).toBeLessThan(dropPaste ?? 0);
 });
 
 it("uses the Warp Block top and tile translation", async () => {

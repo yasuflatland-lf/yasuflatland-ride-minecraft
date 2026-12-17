@@ -4,7 +4,7 @@ In Survival and Adventure, you get one toolbox whenever you join, respawn or cha
 
 In Creative, take it from the **Items** tab outside any group. Creative and Spectator players never receive one automatically. You can also use `/give @s yasu_ride:toolbox`.
 
-Hold it and right-click on PC or tap on iPad. Aim at air or a block. While riding, you can also tap your vehicle. Choose a group, then an item. Closing either menu ends the selection. The toolbox stays in its slot and every choice is free in every game mode.
+Hold the toolbox and right-click on PC. On iPad, long press in air for about one second or tap a block. While riding on iPad, you can also long press your vehicle or use its interact button. Choose a group, then an item. Closing either menu ends the selection. The toolbox stays in its slot and every choice is free in every game mode.
 
 | Group             | Items                                                                                    |
 | ----------------- | ---------------------------------------------------------------------------------------- |
