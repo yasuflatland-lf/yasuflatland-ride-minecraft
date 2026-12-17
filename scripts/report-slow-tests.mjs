@@ -17,7 +17,8 @@ function parseSeconds(text) {
 }
 
 function readTestFiles(xml) {
-  if (!xml.trim().endsWith("</testsuites>")) return [];
+  if (!xml.trim().endsWith("</testsuites>"))
+    throw new Error("truncated JUnit report");
 
   // Vitest escapes angle brackets in attribute values and test output.
   const files = [];
@@ -30,13 +31,17 @@ function readTestFiles(xml) {
     );
     if (name === "vitest unhandled errors") continue;
     const seconds = parseSeconds(time);
-    if (!name || !Number.isFinite(seconds) || seconds < 0) return [];
+    if (!name) throw new Error("missing suite name");
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      throw new Error(`invalid time for suite ${name}`);
+    }
     const file = name.replace(
       /&(amp|apos|gt|lt|quot);/g,
       (_, entity) => XML_ENTITIES[entity],
     );
     files.push({ file, seconds });
   }
+  if (!files.length) throw new Error("no test suites");
   return files;
 }
 
@@ -64,8 +69,15 @@ export function formatSlowTests(files) {
 }
 
 function main(junitPath, elapsedSeconds, shard) {
+  function notice(reason) {
+    const message = `Skipping slow test table for ${junitPath || "(missing)"}: ${reason}`;
+    console.log(
+      `::notice::${message.replaceAll("%", "%25").replaceAll("\r", "%0D").replaceAll("\n", "%0A")}`,
+    );
+  }
+
   const median = SHARD_MEDIAN_SECONDS.get(shard);
-  if (median === undefined) return;
+  if (median === undefined) return notice(`unknown shard ${shard}`);
 
   const budget = 1.5 * median;
   const elapsed = parseSeconds(elapsedSeconds);
@@ -76,12 +88,19 @@ function main(junitPath, elapsedSeconds, shard) {
   }
 
   const summaryPath = process.env.GITHUB_STEP_SUMMARY;
-  if (!junitPath || !summaryPath) return;
+  if (!junitPath) return notice("missing JUnit path");
+  if (!summaryPath) return notice("missing GITHUB_STEP_SUMMARY");
+
+  let files;
   try {
-    const files = readTestFiles(readFileSync(junitPath, "utf8"));
-    if (files.length) appendFileSync(summaryPath, formatSlowTests(files));
-  } catch {
-    // The report is optional even when Vitest couldn't finish writing it.
+    files = readTestFiles(readFileSync(junitPath, "utf8"));
+  } catch (error) {
+    return notice(`cannot read JUnit: ${error.message}`);
+  }
+  try {
+    appendFileSync(summaryPath, formatSlowTests(files));
+  } catch (error) {
+    notice(`cannot append summary: ${error.message}`);
   }
 }
 

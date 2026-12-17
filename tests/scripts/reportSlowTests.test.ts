@@ -27,6 +27,13 @@ Output including &lt;testsuite name=&quot;fake&quot; time=&quot;100&quot;&gt;
 </testsuites>
 `;
 
+function dataRows(summary: string) {
+  const lines = summary.split("\n");
+  const separator = lines.indexOf("| --- | ---: |");
+  expect(separator).toBeGreaterThanOrEqual(0);
+  return lines.slice(separator + 1).filter(Boolean);
+}
+
 describe("slow test table", () => {
   it.each([
     { minLength: 11, maxLength: 30 },
@@ -42,9 +49,7 @@ describe("slow test table", () => {
               file: `file${time}`,
               seconds: time / 1000,
             }));
-            const rows = formatSlowTests(files)
-              .split("\n")
-              .filter((line) => line.startsWith("| file"));
+            const rows = dataRows(formatSlowTests(files));
             expect(rows).toEqual(
               [...milliseconds]
                 .sort((a, b) => b - a)
@@ -89,17 +94,47 @@ describe("slow test report command", () => {
     return result.stdout;
   }
 
+  function notice(reason: string) {
+    return `::notice::Skipping slow test table for ${junitPath || "(missing)"}: ${reason}\n`;
+  }
+
+  const warning =
+    "::warning::Tools shard 1 Vitest step took 88 s, exceeding its 87 s budget.\n";
+
   it("appends the Vitest suite duration and escapes XML and Markdown characters", () => {
     writeFileSync(junitPath, junit);
     expect(run("not measured", "1")).toBe("");
     const summary = readFileSync(summaryPath, "utf8");
     expect(summary).toContain("Earlier summary\n\n### Slowest test files");
-    expect(
-      summary.split("\n").filter((line) => line.startsWith("| tests")),
-    ).toEqual([
+    expect(dataRows(summary)).toEqual([
       "| tests/foo&#124;bar&#38;baz&#96;&#95;&#60;em&#62;.test.ts | 1.250 |",
     ]);
   });
+
+  it.each(["1", "2"])(
+    "reports the ten slowest files over budget on shard %s",
+    (shard) => {
+      const suites = [4, 1, 10, 7, 3, 6, 9, 2, 11, 5, 8, 12].map(
+        (time) =>
+          `<testsuite name="tests/${time}.test.ts" time="${time}"></testsuite>`,
+      );
+      writeFileSync(
+        junitPath,
+        `<testsuites name="vitest tests" time="78">
+      <testsuite name="vitest unhandled errors" time="100"></testsuite>
+      ${suites.join("\n")}
+    </testsuites>`,
+      );
+      expect(run("100", shard)).toBe(
+        `::warning::Tools shard ${shard} Vitest step took 100 s, exceeding its ${shard === "1" ? "87" : "97.5"} s budget.\n`,
+      );
+      expect(dataRows(readFileSync(summaryPath, "utf8"))).toEqual(
+        [12, 11, 10, 9, 8, 7, 6, 5, 4, 3].map(
+          (time) => `| tests/${time}.test.ts | ${time}.000 |`,
+        ),
+      );
+    },
+  );
 
   it.each([
     { shard: "1", budget: "87", over: "87.001" },
@@ -107,9 +142,12 @@ describe("slow test report command", () => {
   ])(
     "warns only above shard $shard's budget even without JUnit",
     ({ shard, budget, over }) => {
-      expect(run(budget, shard)).toBe("");
-      expect(run(over, shard)).toContain(
-        `::warning::Tools shard ${shard} Vitest step took ${over} s, exceeding its ${budget} s budget.`,
+      const missing = notice(
+        `cannot read JUnit: ENOENT: no such file or directory, open '${junitPath}'`,
+      );
+      expect(run(budget, shard)).toBe(missing);
+      expect(run(over, shard)).toBe(
+        `::warning::Tools shard ${shard} Vitest step took ${over} s, exceeding its ${budget} s budget.\n${missing}`,
       );
       expect(readFileSync(summaryPath, "utf8")).toBe("Earlier summary\n");
     },
@@ -117,7 +155,49 @@ describe("slow test report command", () => {
 
   it("keeps the warning and leaves the summary intact when JUnit is truncated", () => {
     writeFileSync(junitPath, junit.replace("</testsuites>", ""));
-    expect(run("88", "1")).toContain("::warning::");
+    expect(run("88", "1")).toBe(
+      warning + notice("cannot read JUnit: truncated JUnit report"),
+    );
+    expect(readFileSync(summaryPath, "utf8")).toBe("Earlier summary\n");
+  });
+
+  it.each([
+    ['name="bad" time=""', "invalid time for suite bad"],
+    ['name="bad" time="-1"', "invalid time for suite bad"],
+    ['name="bad" time="abc"', "invalid time for suite bad"],
+    ['time="1"', "missing suite name"],
+  ])("rejects the entire report for %s", (attributes, reason) => {
+    writeFileSync(
+      junitPath,
+      junit.replace(
+        "</testsuites>",
+        `<testsuite ${attributes}></testsuite></testsuites>`,
+      ),
+    );
+    expect(run("1", "1")).toBe(notice(`cannot read JUnit: ${reason}`));
+    expect(readFileSync(summaryPath, "utf8")).toBe("Earlier summary\n");
+  });
+
+  it("reports zero suites", () => {
+    writeFileSync(junitPath, "<testsuites></testsuites>");
+    expect(run("1", "1")).toBe(notice("cannot read JUnit: no test suites"));
+    expect(readFileSync(summaryPath, "utf8")).toBe("Earlier summary\n");
+  });
+
+  it("escapes workflow command characters in notices", () => {
+    writeFileSync(
+      junitPath,
+      '<testsuites><testsuite name="bad%\r\nfile" time="-1"></testsuite></testsuites>',
+    );
+    expect(run("1", "1")).toBe(
+      notice("cannot read JUnit: invalid time for suite bad%25%0D%0Afile"),
+    );
+    expect(readFileSync(summaryPath, "utf8")).toBe("Earlier summary\n");
+  });
+
+  it("warns even when the JUnit path is missing", () => {
+    junitPath = "";
+    expect(run("88", "1")).toBe(warning + notice("missing JUnit path"));
     expect(readFileSync(summaryPath, "utf8")).toBe("Earlier summary\n");
   });
 
@@ -129,9 +209,16 @@ describe("slow test report command", () => {
 
   it("exits successfully for an unknown shard or an unavailable summary", () => {
     writeFileSync(junitPath, junit);
-    expect(run("200", "unknown")).toBe("");
-    expect(run("88", "1", "")).toContain("::warning::");
-    expect(run("88", "1", directory)).toContain("::warning::");
+    expect(run("200", "unknown")).toBe(notice("unknown shard unknown"));
+    expect(run("88", "1", "")).toBe(
+      warning + notice("missing GITHUB_STEP_SUMMARY"),
+    );
+    expect(run("88", "1", directory)).toBe(
+      warning +
+        notice(
+          `cannot append summary: EISDIR: illegal operation on a directory, open '${directory}'`,
+        ),
+    );
     expect(readFileSync(summaryPath, "utf8")).toBe("Earlier summary\n");
   });
 });

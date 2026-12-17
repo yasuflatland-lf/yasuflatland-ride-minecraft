@@ -40,9 +40,16 @@ function readSelection(workflow: string, job: string): Selection {
       const junit = `test-results/junit-tools-${shard}.xml`;
       expect(options.reporter).toContain("junit");
       expect(options.outputFile).toMatchObject({ junit });
-      expect(expand(section, shard).match(/^ {10}files: (.+)$/m)?.[1]).toBe(
-        junit,
+      const expanded = expand(section, shard);
+      expect(expanded.match(/^ {10}files: (.+)$/m)?.[1]).toBe(junit);
+      const report = expanded
+        .split(/^ {6}- /m)
+        .find((step) => step.includes("node scripts/report-slow-tests.mjs "));
+      expect(report).toMatch(/^ {8}if: always\(\)$/m);
+      const args = report?.match(
+        /^ {8}run: 'node scripts\/report-slow-tests\.mjs (\S+) ".+" (\S+)'$/m,
       );
+      expect(args?.slice(1)).toEqual([junit, String(shard)]);
     }
   }
   return {
