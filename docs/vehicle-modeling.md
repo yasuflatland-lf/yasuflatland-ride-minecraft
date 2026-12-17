@@ -93,6 +93,33 @@ The front's bezels can use cutout plates while the lenses stay radial swatch box
 lamp faces on solid swatches lets the lit pass copy them with their UV offsets into its compact
 atlas, where alpha controls glow. [Camper render budget](specs/camper.md#camper-render-budget)
 
+## Testing a new plate-built vehicle
+
+Start one Python worker per Vitest file with `startPythonWorker()`. Each request gets fresh script
+globals, but imported modules persist. Put the fixture in `tests/support/` and cache the painted
+vehicle in the module, as in `tests/support/suv_fixtures.py`. Each file that needs texels then
+paints the vehicle once. Return immutable values and deep-copy mutable results such as exported
+geometry. Keep fixture imports out of `tools/`. Compare the fixture with a fresh build as in
+`tests/tools/suvFixtures.test.ts`.
+
+Add the builder to `heavyBuilders` in `scripts/python-tests.json`. Set `name` to the builder's
+function name. Use a name unique across all function calls in `tests/`. The lint checks every file
+there and matches the bare name regardless of the module. Use `build_<vehicle>` and avoid `build`.
+The SUV already registers `build_car`. Set `replacement` to the fixture call and `allowedFiles` to
+the fixture and its test. Make the builder accept `textures=False` and pass it literally on the call
+for shape, position and tag checks. Add one test that compares the untextured build with the
+painted fixture. Compare the cubes, including texture sizes, and tags. Ignore only the texel
+bytes. This verifies that untextured builds are valid for shape checks. Follow the example in
+`tests/tools/suvPlateModel.test.ts`. Read texels, including alpha, only through the fixture.
+
+If a test changes a module-level registry or setting, give it a private copy, restore the state
+as `surfaces()` does in `tests/support/camper_surface_fixtures.py`, or patch it for one request.
+Use a separate worker if the test calls a cached fixture while the change is active, as in
+`tests/tools/suvFixtures.test.ts`. The cached result survives when the state is restored.
+
+See [Python test worker and painted SUV fixtures](specs/testing-and-ci.md#python-test-worker-and-painted-suv-fixtures)
+and [Python test lint](specs/testing-and-ci.md#python-test-lint).
+
 ## Techniques
 
 ### Discs, rims and parts seen against the background
