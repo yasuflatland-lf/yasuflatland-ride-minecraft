@@ -8,9 +8,16 @@ import { itemEntry } from "./itemEntry";
 export const TOOLBOX_TYPE = id("toolbox");
 
 const groupEntries = [
-  ...TOOLBOX_GROUPS.map((id) => ({ id, textKey: `yasu_ride.toolbox.${id}` })),
+  ...TOOLBOX_GROUPS.map((group) => ({
+    id: group,
+    textKey: `yasu_ride.toolbox.${group}`,
+  })),
   { id: "putAway", textKey: "yasu_ride.toolbox.put_away" },
 ] as const;
+const takeAllEntry = {
+  id: "all",
+  textKey: "yasu_ride.toolbox.take_all",
+} as const;
 
 export const toolboxMenus: ToolboxMenus = {
   async chooseGroup(playerId) {
@@ -27,11 +34,10 @@ export const toolboxMenus: ToolboxMenus = {
     const player = playerById(playerId);
     if (!player?.isValid) return;
     const entries = items.map((item) => itemEntry(item.id));
-    const all = { id: "all", textKey: "yasu_ride.toolbox.take_all" } as const;
     const result = await chooseFromFormResult<ToolItemId | "all">(
       player,
       `yasu_ride.toolbox.${group}`,
-      takeAll ? [all, ...entries] : entries,
+      takeAll ? [takeAllEntry, ...entries] : entries,
       group === "vehicles"
         ? { translate: "yasu_ride.toolbox.fleet_limits" }
         : undefined,

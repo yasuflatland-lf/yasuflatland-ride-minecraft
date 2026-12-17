@@ -42,8 +42,8 @@ PIXELS = (
     "................",
 )
 
-rp = Path(sys.argv[1])
+RP = Path(sys.argv[1])
 out = texture_io.Outputs("--check" in sys.argv[2:])
-out.png(rp / "textures/items/yasu_ride/toolbox.png", 16, 16,
+out.png(RP / "textures/items/yasu_ride/toolbox.png", 16, 16,
         lambda x, y: PALETTE[PIXELS[y][x]])
 out.finish("Toolbox icon is out of date with tools/gen_toolbox_icon.py. Run `pnpm generate`:")
