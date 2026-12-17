@@ -1,13 +1,17 @@
-import { Debounces } from "../../../domain/shared/debounce";
-import type { PlayerId } from "../../../domain/shared/ids";
-import { WARP_SPEC } from "../../../domain/warp/spec";
-import { consoleLogger } from "../../shared/consoleLogger";
+import { Debounces } from "../../domain/shared/debounce";
+import type { PlayerId } from "../../domain/shared/ids";
+import type { Ticks } from "../../domain/shared/ticks";
+import { consoleLogger } from "./consoleLogger";
 
-export class WarpFormGuard {
+export class FormGuard {
   private readonly active = new Map<PlayerId, number>();
-  private readonly presses = new Debounces<PlayerId>(
-    WARP_SPEC.pressDebounceTicks,
-  );
+  private readonly presses: Debounces<PlayerId>;
+  private readonly label: string;
+
+  constructor({ label, pressWindow }: { label: string; pressWindow: Ticks }) {
+    this.label = label;
+    this.presses = new Debounces(pressWindow);
+  }
 
   tryOpen(playerId: PlayerId, tick: number): boolean {
     if (this.active.has(playerId)) return false;
@@ -35,7 +39,7 @@ export class WarpFormGuard {
     try {
       await flow();
     } catch (error) {
-      consoleLogger.warn(`Warp flow failed: ${error}`);
+      consoleLogger.warn(`${this.label} flow failed: ${error}`);
     } finally {
       this.close(playerId);
     }
