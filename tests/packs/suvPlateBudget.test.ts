@@ -25,7 +25,7 @@ import sys, json
 from collections import Counter
 sys.path.insert(0, "tools")
 from suv_plate_model import AREAS, build_car
-counts = Counter(t.area for t in build_car()[1])
+counts = Counter(t.area for t in build_car(textures=False)[1])
 print(json.dumps({name: [counts[name], m.ALLOCATION] for name,m in AREAS.items()}))
 `),
   );

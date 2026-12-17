@@ -128,8 +128,8 @@ from tempfile import TemporaryDirectory
 sys.path.insert(0, "tools")
 import mer, region_atlas, suv_plate_export as export
 from render_preview import read_png_bytes
-from suv_plate_model import build_car
-lit = export.build(*build_car(), "geometry.test", complete=True).lit
+from suv_fixtures import exported_car
+lit = exported_car(complete=True).lit
 with TemporaryDirectory() as temp:
     path = Path(temp)
     export.passes.write_lit(export.texture_io.Outputs(False), path, "probe", lit)

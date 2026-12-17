@@ -171,7 +171,7 @@ assert len(fixed["rear_glass"]["cubes"]) == 1
 # Compare the actual pane planes, including rear doors as they become available.
 from suv_plate_model import build_car
 from plate_kit import dot, sub
-items = list(zip(*build_car()))
+items = list(zip(*build_car(textures=False)))
 seals = [c for c,t in items if c.group == "windows_sealed"]
 for pane,tag in items:
     if tag.pass_ == "glass":

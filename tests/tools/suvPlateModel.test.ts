@@ -34,11 +34,12 @@ import hashlib, itertools, json, sys
 from collections import Counter
 sys.path.insert(0, "tools")
 import plate_kit
+from suv_fixtures import painted_car
 from suv_plate_dims import WHEEL_FL_CENTRE
-from suv_plate_model import AREAS, build_car
+from suv_plate_model import AREAS
 from suv_plate_palette import KHAKI, PAINT_SHADES
 
-cubes, tags = build_car()
+cubes, tags = painted_car()
 # Keep the unchanged v3 wheel and fender pinned independently of later area additions.
 pilot = [(c,t) for c,t in zip(cubes,tags) if t.area == 'wheels' or
          (t.assembly == 'body_front_fender' and c.center[0] < 0)]
@@ -77,11 +78,12 @@ it("preserves SUV geometry, texture dimensions and tags without painting", async
   await worker.run(`
 import sys
 sys.path.insert(0, "tools")
+from suv_fixtures import painted_car
 from suv_plate_model import build_car
 
-painted, tags = build_car()
+painted, tags = painted_car()
 blank, blank_tags = build_car(textures=False)
-assert blank_tags == tags
+assert tuple(blank_tags) == tags
 for cube, expected in zip(blank, painted, strict=True):
     if expected.tex is not None:
         tex = expected.tex
