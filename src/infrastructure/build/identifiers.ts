@@ -11,6 +11,14 @@ export const PASTE_PLACE_TYPE = buildId("paste_place");
 export const SPAWN_GLASS_TYPE = buildId("spawn_glass");
 export const BUILD_UNDO_TYPE = buildId("build_undo");
 
+export const TOOLBOX_BUILD_ITEMS = [
+  SELECTION_WAND_TYPE,
+  PASTE_ROTATE_TYPE,
+  PASTE_PLACE_TYPE,
+  BUILD_UNDO_TYPE,
+  SPAWN_GLASS_TYPE,
+] as const;
+
 export function buildItemRole(
   typeId: string | undefined,
 ): PressRole | undefined {

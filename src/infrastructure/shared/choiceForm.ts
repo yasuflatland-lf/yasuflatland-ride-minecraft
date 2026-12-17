@@ -2,7 +2,7 @@ import type { Player, RawMessage } from "@minecraft/server";
 import { ActionFormData, FormCancelationReason } from "@minecraft/server-ui";
 
 type ChoiceEntry<Id extends string = string> = Readonly<
-  { id: Id } & ({ textKey: string } | { label: RawMessage })
+  { id: Id; iconPath?: string } & ({ textKey: string } | { label: RawMessage })
 >;
 
 function entryLabel(entry: ChoiceEntry): RawMessage {
@@ -36,7 +36,7 @@ export async function chooseFromFormResult<Id extends string>(
   if (entries.length === 0) return { status: "unavailable" };
   const form = new ActionFormData().title({ translate: titleKey });
   if (body) form.body(body);
-  for (const entry of entries) form.button(entryLabel(entry));
+  for (const entry of entries) form.button(entryLabel(entry), entry.iconPath);
   const answer = await form.show(player);
   if (!player.isValid) return { status: "unavailable" };
   if (answer.cancelationReason === FormCancelationReason.UserBusy)

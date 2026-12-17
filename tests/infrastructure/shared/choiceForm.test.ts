@@ -29,7 +29,9 @@ const ui = vi.hoisted(() => {
       this.message = value;
       return this;
     }
-    button(value: RawMessage) {
+    icons: (string | undefined)[] = [];
+    button(value: RawMessage, iconPath?: string) {
+      this.icons.push(iconPath);
       this.buttons.push(value);
       return this;
     }
@@ -145,4 +147,16 @@ it("shows a body only when one is given", async () => {
   expect(ui.forms.at(-1)?.message).toEqual(body);
   expect(await chooseFromForm(player, "title", entries)).toBe("a");
   expect(ui.forms.at(-1)?.message).toBeUndefined();
+});
+
+it("passes optional icon paths alongside translated buttons", async () => {
+  await chooseFromForm(player, "title", [
+    ...entries,
+    { id: "icon", textKey: "item", iconPath: "textures/items/tool" },
+  ]);
+  expect(ui.forms.at(-1)?.icons).toEqual([
+    undefined,
+    undefined,
+    "textures/items/tool",
+  ]);
 });

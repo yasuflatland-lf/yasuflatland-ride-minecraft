@@ -5,6 +5,17 @@ The server uses NetherNet (0015). Set `BDS_LAN_IP=<address>` if the script finds
 After a Resource Pack or entity definition change, restart with `pnpm server:restart` (not `docker restart`), so the packs are served under a new dev-only version and devices do not show a cached copy (0062).
 To use commands, run `docker exec yasuflatland-ride-bds send-command op <player name>`.
 
+## Ride Toolbox
+
+In Survival, run `/give @s yasu_ride:toolbox` and hold the toolbox. Repeat the item checks while driving. Confirm that the toolbox stays in its slot throughout.
+
+| Check              | Steps and pass condition                                                                                                                                                                                                                           | PC  | iPad |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
+| Open on foot       | On PC, right-click in air and on a block. On iPad, long press in air for about one second, then try tapping a block. Each gesture opens one menu with four groups. Cancel at either screen to close. An entity interaction keeps its usual effect. |     |      |
+| Open while driving | Repeat the air and block gestures while moving. Also right-click your vehicle on PC. On iPad, long press your vehicle and try its interact button if available. Each gesture opens the menu once and you stay mounted.                             |     |      |
+| Take an item       | Check all 19 [choices](items/ride-toolbox.md) for names, icons and free delivery. Check the Vehicles warning. Repeat a vehicle and Warp Block for extra copies. Repeat a tool for feedback. Take all gives only missing Building Tools.            |     |      |
+| Full inventory     | Fill every slot and choose an SUV. One item drops at your feet and no slot changes.                                                                                                                                                                |     |      |
+
 ## SUV
 
 For the plate model review, run the visual rows on an iPad in khaki and several dyes. Use both graphics modes where available. Repeat the driving and form checks with several SUVs in view and record whether the camera and animation stay smooth. Record each result separately.

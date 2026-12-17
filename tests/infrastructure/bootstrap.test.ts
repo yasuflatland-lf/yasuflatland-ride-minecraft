@@ -4,6 +4,7 @@ import type { SpaceCheck } from "../../src/application/shared/ports/space";
 import { cellOf } from "../../src/domain/shared/cells";
 import { asDimensionId } from "../../src/domain/shared/ids";
 import { bootstrap } from "../../src/infrastructure/bootstrap";
+import { TOOLBOX_BUILD_ITEMS } from "../../src/infrastructure/build/identifiers";
 import { installBuild } from "../../src/infrastructure/build/install";
 import { installBuildTestHooks } from "../../src/infrastructure/build/testHooks/install";
 import { CHAIR_KINDS } from "../../src/infrastructure/camp/identifiers";
@@ -13,8 +14,17 @@ import { installResort } from "../../src/infrastructure/resort/install";
 import { installResortTestHooks } from "../../src/infrastructure/resort/testHooks/install";
 import type { SwitchTarget } from "../../src/infrastructure/shared/switchRouter";
 import { TopHostRegistry } from "../../src/infrastructure/shared/tableTop/registry";
+import { installToolbox } from "../../src/infrastructure/toolbox/install";
+import {
+  TOOLBOX_EQUIPMENT_ITEMS,
+  TOOLBOX_VEHICLE_ITEMS,
+} from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../src/infrastructure/vehicle/install";
 import { installVehicleTestHooks } from "../../src/infrastructure/vehicle/testHooks/install";
+import {
+  WARP_BLOCK_TYPE,
+  WARP_TOOL_TYPE,
+} from "../../src/infrastructure/warp/identifiers";
 import { installWarp } from "../../src/infrastructure/warp/install";
 
 vi.mock("@minecraft/server-ui", () => ({
@@ -92,6 +102,9 @@ vi.mock("../../src/infrastructure/resort/testHooks/install", () => ({
 vi.mock("../../src/infrastructure/resort/install", () => ({
   installResort: vi.fn(() => ({ resort: true })),
 }));
+vi.mock("../../src/infrastructure/toolbox/install", () => ({
+  installToolbox: vi.fn(),
+}));
 vi.mock("../../src/infrastructure/warp/install", () => ({
   installWarp: vi.fn(),
 }));
@@ -115,6 +128,17 @@ it("wires space both ways through a late-bound camp reference (ADR 0129)", () =>
   });
   bootstrap();
   expect(installWarp).toHaveBeenCalledExactlyOnceWith();
+  expect(installToolbox).toHaveBeenCalledTimes(1);
+  const stock = vi.mocked(installToolbox).mock.lastCall?.[0].stock;
+  expect(stock?.vehicles.map((item) => item.id)).toEqual(TOOLBOX_VEHICLE_ITEMS);
+  expect(stock?.building.map((item) => item.id)).toEqual(TOOLBOX_BUILD_ITEMS);
+  expect(stock?.warp.map((item) => item.id)).toEqual([
+    WARP_TOOL_TYPE,
+    WARP_BLOCK_TYPE,
+  ]);
+  expect(stock?.equipment.map((item) => item.id)).toEqual(
+    TOOLBOX_EQUIPMENT_ITEMS,
+  );
   expect(installVehicles).toHaveBeenCalledTimes(1);
   expect(installCamp).toHaveBeenCalledExactlyOnceWith({
     topHosts: expect.any(TopHostRegistry),
