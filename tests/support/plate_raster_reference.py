@@ -1,4 +1,8 @@
-"""Paint polygon plates on a texel grid."""
+"""Frozen copy of the rasterizer and mark tests from before #2888.
+
+This is the oracle for tests/tools/plateRasterParity.test.ts.
+Do not optimize it. Change it only when the intended output changes.
+"""
 
 from dataclasses import dataclass, field
 from typing import NamedTuple, Sequence
@@ -79,9 +83,6 @@ def rasterize(face: Face, outline: Outline, grid: Grid, paint, samples=1) -> Tex
                 # The prototype's Uint8Array truncates each channel and wraps it modulo 256.
                 rgba[offset:offset + 4] = bytes(int(v) % 256 for v in (*col[:3], alpha))
     return Tex(tw, th, bytes(rgba))
-
-
-"""Paint shapes in the local coordinates of a flat plate."""
 
 import math
 from typing import Callable, NamedTuple, Sequence

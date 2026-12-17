@@ -27,7 +27,7 @@ def compare(poly, bleed, grid, samples, shapes):
             # Make a one-ulp change in the sampling lattice visible in RGB.
             u, v, _ = p
             x, y = struct.unpack("!QQ", struct.pack("!dd", u, v))
-            return (x & 255, y & 255, (x ^ y) & 255, 0 if u < v else 255)
+            return (x & 255, y & 255, (x ^ y) & 255, 1 if u < v else 255)
         return r.rasterize(face, r.Outline(poly, bleed), r.Grid(*grid), paint, samples)
     expected = render(ref, ref)
     actual = render(raster, marks)
@@ -104,6 +104,29 @@ for name, args, u in [
 ]:
     compare(poly, 0, (u, 0, 0, 0, 1, 1), 1, [(name, args, ink)])
 compare([(0,-1e16), (0,0)], 0, (0,1,0,0,1,1), 1, [])
+`,
+  );
+});
+
+it("preserves mark order and label errors at extreme coordinates", async () => {
+  await worker.run(
+    setup +
+      `
+for m in (ref, marks):
+    draw = m.painter(face, base, [
+        m.Mark(m.Rect(0, -1, 2e101, 1), None),
+        m.Mark(m.Rect(5e100, -1, 3e101, 1), ink),
+    ])
+    assert draw((1e101, 0, 0)) == ink
+
+    draw = m.painter(face, base, [m.Mark(m.Label("F", 0, 0, 1), ink)])
+    for u, error in [(1e308, OverflowError), (math.nan, ValueError)]:
+        try:
+            draw((u, 0, 0))
+        except error:
+            pass
+        else:
+            raise AssertionError((m.__name__, u, error))
 `,
   );
 });

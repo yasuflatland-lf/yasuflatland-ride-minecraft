@@ -4,7 +4,7 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from typing import Callable, NamedTuple, Sequence
 
-from plate_geometry import Face, in_poly, js_round, seg_dist
+from plate_geometry import Face, js_round, seg_dist
 
 
 class Tex(NamedTuple):
@@ -28,9 +28,8 @@ class Outline:
         object.__setattr__(self, "_edges", tuple(zip(points, points[1:] + points[:1])))
 
     def covers(self, u, v) -> bool:
-        return in_poly(u, v, self.points) or any(
-            seg_dist(u, v, a, b) <= self.bleed for a, b in self._edges
-        )
+        row = self._row(v, u, u)
+        return row is None or row(u)
 
     def _row(self, v, first, last) -> Callable[[float], bool] | None:
         crossings = []
