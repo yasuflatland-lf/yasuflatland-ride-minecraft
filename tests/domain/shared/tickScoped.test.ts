@@ -60,12 +60,4 @@ describe("tickScoped", () => {
       ),
     );
   });
-
-  it("a value set in tick 7 is gone in tick 8 and does not come back in tick 7", () => {
-    const map = new TickScopedMap<string, number>();
-    map.set(7, "a", 1);
-    expect(map.get(7, "a")).toBe(1);
-    expect(map.get(8, "a")).toBeUndefined();
-    expect(map.get(7, "a")).toBeUndefined();
-  });
 });

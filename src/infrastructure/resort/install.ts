@@ -20,6 +20,7 @@ import { Repaint } from "../../application/shared/repaint";
 import { FURNITURE_SPEC } from "../../domain/resort/furniture";
 import type { ParasolId } from "../../domain/resort/ids";
 import { BEACH_CHAIR_SPEC, PARASOL_SPEC } from "../../domain/resort/spec";
+import { consoleLogger } from "../shared/consoleLogger";
 import { BedrockVariantPaintWorld } from "../shared/dyes";
 import {
   BedrockStarterItemWorld,
@@ -102,6 +103,7 @@ export function installResort(deps: {
     states,
     sound,
     () => system.currentTick,
+    consoleLogger,
   );
   const useToilet = new UseToilet(toilet, states, watch);
   const useWashstand = new UseWashstand(washstand, states, sound);
@@ -113,7 +115,7 @@ export function installResort(deps: {
   registerBeachChairPlacement(new PlaceBeachChair(chair));
   const form = new SwitchBeachChairForm(chair);
   registerBeachChairHits(takeChair);
-  const lie = new LieOnBeachChair(chair);
+  const lie = new LieOnBeachChair(chair, consoleLogger);
   registerBeachChairInteraction(
     form,
     new BeachChairMenu(form, (cmd) => {

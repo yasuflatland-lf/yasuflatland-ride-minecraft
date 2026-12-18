@@ -34,6 +34,7 @@ interface Laid<B> {
   cells: LaidCell<B>[];
   /** Lays left until the laid cells are read again for blocks the world lost (ADR 0096). */
   recheckIn: number;
+  saveFailed: boolean;
 }
 
 // The cells a holder laid are saved on the entity, so a /reload or a restart
@@ -76,6 +77,7 @@ export class CellLayer<Owner extends string, B> {
         dimension: holder.dimension,
         cells,
         recheckIn: 0,
+        saveFailed: false,
       });
     return cells;
   }
@@ -137,20 +139,29 @@ export class CellLayer<Owner extends string, B> {
         dimension: holder.dimension,
         cells: savedLaidCells(holder, this.codec),
         recheckIn: 0,
+        saveFailed: false,
       };
     }
     const before = JSON.stringify(entry.cells);
     if (holder && holder.dimension.id !== entry.dimension.id) {
       this.update(entry, []);
       if (entry.cells.length > 0) this.stranded.push(entry);
-      entry = { dimension: holder.dimension, cells: [], recheckIn: 0 };
+      entry = {
+        dimension: holder.dimension,
+        cells: [],
+        recheckIn: 0,
+        saveFailed: entry.saveFailed,
+      };
     }
     const lost =
       holder && wanted.length > 0 ? this.lostCells(entry) : NONE_LOST;
     this.update(entry, holder ? wanted : [], lost);
-    if (entry.cells.length > 0) this.laid.set(owner, entry);
-    else this.laid.delete(owner);
-    if (holder?.isValid && JSON.stringify(entry.cells) !== before) {
+    this.laid.set(owner, entry);
+    if (
+      holder?.isValid &&
+      (entry.saveFailed || JSON.stringify(entry.cells) !== before)
+    ) {
+      entry.saveFailed = true;
       holder.setDynamicProperty(
         this.codec.property,
         entry.cells.length > 0
@@ -159,7 +170,10 @@ export class CellLayer<Owner extends string, B> {
             )
           : undefined,
       );
+      entry.saveFailed = false;
     }
+    if (entry.cells.length === 0 && (!entry.saveFailed || holder === undefined))
+      this.laid.delete(owner);
   }
 
   /**
