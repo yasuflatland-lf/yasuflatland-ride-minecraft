@@ -36,6 +36,15 @@
 
 The pack suite includes the [per-geometry visible coplanar face ratchet](../../tests/packs/coplanarFaces.test.ts) from [ADR 0255](../adr/0255-forbid-visible-coplanar-faces-with-a-ratcheted-model-test.md). The scooter's fixed, paint and lit geometries each have a zero-pair baseline.
 
+### Item contract table
+
+- Applies to: Behavior Pack items and their Resource Pack icons, names and recipes.
+- Rule: `tests/support/itemContract.ts` lists one `ItemRow` per hand-written Behavior Pack item with its identifier, icon key and texture, icon size, stack size, menu category, use modifiers, recipe kind, preview and English and Japanese names. Items generated from `tools/camping_gear.json` are excluded and checked by `tests/packs/campingGear.test.ts`. Adding, renaming or removing an item changes its row. Per-item pack tests check only what the row cannot state.
+- Agreement: Accepted
+- Basis: [0010](../adr/0010-testing-strategy.md) Decision, pack tests read the shipped files.
+- Implementation: `tests/support/itemContract.ts`, `tests/packs/itemContract.test.ts`
+- Verification: `tests/packs/itemContract.test.ts` fails when an item has no row or two rows, or when a row disagrees with the item file, the item atlas, a recipe file, a locale file or a preview.
+
 ### Generated assets before tests and dev commands
 
 - Applies to: Vitest runs, build, packaging, the dev server, and the in-game driver.
