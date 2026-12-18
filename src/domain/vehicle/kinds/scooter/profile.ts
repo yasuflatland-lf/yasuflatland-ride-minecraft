@@ -1,10 +1,6 @@
 import { dyeable } from "../../../shared/paint";
 import { motionLimitsOf, tyreLimitsOf } from "../../motion/limits";
-import {
-  clearanceHeight,
-  type PlacementLiquid,
-  type PlacementSurface,
-} from "../../placement/placement";
+import { landPlacement } from "../../placement/placement";
 import type { VehicleProfile } from "../../profile";
 import { SCOOTER_SPEC } from "./spec";
 
@@ -70,15 +66,7 @@ export const SCOOTER_PROFILE: VehicleProfile = Object.freeze({
     reach: SCOOTER_SPEC.headlightReach,
     lanes: Object.freeze([0]),
   }),
-  placement: Object.freeze({
-    liquids: Object.freeze(new Set<PlacementLiquid>()),
-    surfaces: Object.freeze<PlacementSurface[]>(["top"]),
-    clearance: Object.freeze({
-      halfX: Math.ceil(SCOOTER_SPEC.hitboxFront),
-      halfZ: Math.ceil(SCOOTER_SPEC.hitboxFront),
-      height: clearanceHeight(body),
-    }),
-  }),
+  placement: landPlacement(body, Math.ceil(SCOOTER_SPEC.hitboxFront)),
   chaseCamera: "near",
   paintPolicy: Object.freeze(dyeable("white")),
 });

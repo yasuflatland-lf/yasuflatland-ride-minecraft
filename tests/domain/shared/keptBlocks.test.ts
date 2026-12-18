@@ -1,7 +1,10 @@
 import { MinecraftBlockTypes } from "@minecraft/vanilla-data";
 import { expect, it } from "vitest";
 import { BUILD_KEPT_BLOCKS } from "../../../src/domain/build/edit/guard";
-import { KEPT_BLOCKS } from "../../../src/domain/shared/keptBlocks";
+import {
+  KEPT_BLOCKS,
+  PLACE_KEPT_BLOCKS,
+} from "../../../src/domain/shared/keptBlocks";
 
 it.each([
   { rule: "bulldozer protection (ADR 0137)", blocks: KEPT_BLOCKS },
@@ -14,6 +17,20 @@ it.each([
     for (const id of blocks) expect(vanilla.has(id), id).toBe(true);
   },
 );
+it("keeps every vanilla sign and shelf", () => {
+  for (const id of Object.values(MinecraftBlockTypes)) {
+    if (
+      id === "minecraft:standing_sign" ||
+      id === "minecraft:wall_sign" ||
+      id.endsWith("_standing_sign") ||
+      id.endsWith("_wall_sign") ||
+      id.endsWith("_hanging_sign")
+    ) {
+      expect(BUILD_KEPT_BLOCKS).toContain(id);
+    }
+    if (id.endsWith("_shelf")) expect(PLACE_KEPT_BLOCKS).toContain(id);
+  }
+});
 it("keeps air, the liquids, and every block that holds items (ADR 0137)", () => {
   expect(KEPT_BLOCKS).toEqual(
     expect.arrayContaining(
