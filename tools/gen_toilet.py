@@ -4,6 +4,7 @@ Photo units are scaled by 0.775. Reflect x before writing because Bedrock mirror
 model x; the lever must appear on the game's -x side in the photo review views.
 """
 import argparse
+import functools
 import math
 import sys
 from pathlib import Path
@@ -14,15 +15,18 @@ from tool_loader import load_tool
 panels = load_tool("panels")
 tilt = load_tool("cube_tilt")
 texture_io = load_tool("texture_io")
+geo_doc = load_tool("geo_doc")
 SCALE = 0.775
 ATLAS_SIZE = 512
 TILE = 128
 PLATE_GUTTER = 1
+# libm's sin, cos and pow may differ in the last bit between the Mac and the Linux CI
+# runner, so full-precision floats would make `pnpm model:check` fail there.
 DECIMALS = 4
+rounded = functools.partial(geo_doc.rounded, decimals=DECIMALS)
 GEOMETRY = "models/entity/yasu_ride/toilet.geo.json"
 TEXTURE = "textures/entity/yasu_ride/toilet.png"
 HINGE = (0, 11.6 * SCALE, 2.2 * SCALE)
-SEAT_TOP = 10.4 * SCALE
 PORCELAIN = (245, 247, 247)
 INNER = (230, 236, 238)
 WHITE = (255, 255, 255)
@@ -204,18 +208,6 @@ def geometry():
                         "texture_height": ATLAS_SIZE, "visible_bounds_width": 2,
                         "visible_bounds_height": 2, "visible_bounds_offset": [0, 1, 0]},
         "bones": rounded(bones)}]}
-
-
-def rounded(value):
-    # libm's sin, cos and pow may differ in the last bit between the Mac and the Linux CI
-    # runner, so full-precision floats would make `pnpm model:check` fail there.
-    if isinstance(value, float):
-        return round(value, DECIMALS) + 0.0
-    if isinstance(value, list):
-        return [rounded(v) for v in value]
-    if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
-    return value
 
 
 def inside(s, x, z):

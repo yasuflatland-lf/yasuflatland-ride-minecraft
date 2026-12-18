@@ -48,7 +48,15 @@ function fixture() {
   const choose = new ChooseStairs(repo, feedback);
   const tapGoal = new TapStairGoal(repo, feedback);
   const confirm = new ConfirmStairs(repo, feedback, jobs, world);
-  const undo = new UndoEdit(repo, feedback, jobs, world, structures, log);
+  const undo = new UndoEdit(
+    repo,
+    feedback,
+    jobs,
+    world,
+    structures,
+    log,
+    new FakeBuildPlayers(),
+  );
   const preview = new ShowPreview(
     repo,
     feedback,

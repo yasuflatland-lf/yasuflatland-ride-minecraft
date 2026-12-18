@@ -38,6 +38,8 @@ gear_model = load_tool("gear_model")
 gear_registry = load_tool("gear_registry")
 gear_atlas = load_tool("gear_atlas")
 gear_validate = load_tool("gear_validate")
+geo_doc = load_tool("geo_doc")
+rounded = geo_doc.rounded
 ATLAS_SIZE = gear_atlas.ATLAS_SIZE
 face = gear_atlas.face
 box = gear_atlas.box
@@ -141,18 +143,6 @@ MIN_STATE_VALUES = 2
 CELL_PX = 16
 DRAWER_IDS = load_tool("camper_drawer_items").DRAWER_IDS
 COUNTER_HEIGHT = 14
-
-
-def rounded(value):
-    """Drop floating-point noise and normalize negative zero before writing."""
-    if isinstance(value, float):
-        value = round(value, 3) + 0.0
-        return int(value) if value.is_integer() else value
-    if isinstance(value, list):
-        return [rounded(v) for v in value]
-    if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
-    return value
 
 
 def collect_assemblies(item_tables):
