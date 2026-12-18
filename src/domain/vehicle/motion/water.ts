@@ -1,3 +1,4 @@
+import type { Ticks } from "../../shared/ticks";
 import type { Vec3 } from "../../shared/vec";
 
 interface SubmergePolicy {
@@ -6,6 +7,7 @@ interface SubmergePolicy {
 
 interface SurfacePolicy {
   readonly kind: "surface";
+  readonly wetTakeoffLimit: Ticks;
 }
 
 /** Whether a transforming kind may dive or must stay on the surface (ADR 0050). */
@@ -13,8 +15,10 @@ export type WaterPolicy = SubmergePolicy | SurfacePolicy;
 
 export const SUBMERGE: WaterPolicy = Object.freeze({ kind: "submerge" });
 
-export function surfacePolicy(): SurfacePolicy {
-  return Object.freeze({ kind: "surface" });
+export function surfacePolicy(wetTakeoffLimit: Ticks): SurfacePolicy {
+  if (!Number.isInteger(wetTakeoffLimit) || wetTakeoffLimit <= 0)
+    throw new RangeError("Wet takeoff limit must be a positive integer");
+  return Object.freeze({ kind: "surface", wetTakeoffLimit });
 }
 
 export function floatsOnSurface(policy: WaterPolicy): policy is SurfacePolicy {
