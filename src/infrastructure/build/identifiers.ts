@@ -28,9 +28,6 @@ export function buildItemRole(
   if (typeId === PASTE_PLACE_TYPE) return "pastePlace";
 }
 
-// Copy of the vehicle protection tag; build cannot import that feature (ADR 0046, 0178).
-export const LAID_BLOCK_TAG = "yasu_ride:laid";
-
 export const BUILD_MESSAGE: Readonly<
   Record<
     | BuildMessage
