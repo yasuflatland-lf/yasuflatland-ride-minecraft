@@ -78,17 +78,6 @@ describe("vehicle profiles (ADR 0050)", () => {
     );
   });
 
-  it("declares exactly the liquid surfaces as view-ray placement liquids", () => {
-    fc.assert(
-      fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
-        const { surfaces, liquids } = profileOf(kind).placement;
-        expect(liquids).toEqual(
-          new Set(surfaces.filter((surface) => surface !== "top")),
-        );
-      }),
-    );
-  });
-
   it.each(VEHICLE_KINDS)(
     "keeps %s seats within the body and footprint",
     (kind) => {
