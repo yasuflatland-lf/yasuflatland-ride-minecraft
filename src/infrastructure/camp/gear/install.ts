@@ -22,6 +22,7 @@ import { BedrockDutchOvenWorld } from "../bedrock/bedrockDutchOvenWorld";
 import { BedrockFirePitWorld } from "../bedrock/bedrockFirePitWorld";
 import { BedrockGasLanternWorld } from "../bedrock/bedrockGasLanternWorld";
 import { BedrockTableWorld } from "../bedrock/bedrockTableWorld";
+import { FirePitCover } from "../bedrock/firePitCovered";
 import { createGasLanternLight } from "../bedrock/gasLanternLight";
 import { gasLanternSwitchTarget } from "../bedrock/gasLanternSwitch";
 import { registerDutchOven } from "../bedrock/handlers/dutchOven";
@@ -49,8 +50,9 @@ export function installCampGear(deps: {
   const tables = new BedrockTableWorld(deps);
   const hitTable = new HitTable(tables);
   registerTable(new PlaceTable(tables), hitTable);
-  const firePits = new FirePitActions(new BedrockFirePitWorld(deps));
-  const ovens = new BedrockDutchOvenWorld(deps);
+  const pitDeps = { ...deps, firePitCover: new FirePitCover() };
+  const firePits = new FirePitActions(new BedrockFirePitWorld(pitDeps));
+  const ovens = new BedrockDutchOvenWorld(pitDeps);
   const dutchOvens = new DutchOvenActions(ovens, DUTCH_OVEN_ON_TOP);
   const gasLanternWorld = new BedrockGasLanternWorld(
     deps,

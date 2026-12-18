@@ -20,19 +20,23 @@ import {
   FIRE_PIT_LIT_PROPERTY,
   FIRE_PIT_TYPE,
 } from "../identifiers";
-import { firePitEntity as firePit, isFirePitCovered } from "./firePitCovered";
+import { type FirePitCover, firePitEntity as firePit } from "./firePitCovered";
 
 export class BedrockFirePitWorld
   extends BedrockPaidGroundCells
   implements FirePitWorld
 {
-  constructor(vehicles: {
+  private readonly firePitCover: FirePitCover;
+
+  constructor(deps: {
+    firePitCover: FirePitCover;
     isVehicleSpace(dimension: DimensionId, cell: Vec3): boolean;
   }) {
     super(
-      (dimension, cell) => vehicles.isVehicleSpace(dimension, cell),
+      (dimension, cell) => deps.isVehicleSpace(dimension, cell),
       FIRE_PIT_ITEM,
     );
+    this.firePitCover = deps.firePitCover;
   }
 
   hasFirePitNear(dimension: DimensionId, at: Vec3): boolean {
@@ -56,7 +60,7 @@ export class BedrockFirePitWorld
   }
 
   isCovered(id: FirePitId): boolean {
-    return isFirePitCovered(id);
+    return this.firePitCover.isCovered(id);
   }
 
   showCoveredHint(player: PlayerId): void {

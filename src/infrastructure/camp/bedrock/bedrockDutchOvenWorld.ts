@@ -35,11 +35,7 @@ import {
   DUTCH_OVEN_TYPE,
   FIRE_PIT_TYPE,
 } from "../identifiers";
-import {
-  firePitEntity,
-  isFirePitCovered,
-  setFirePitCovered,
-} from "./firePitCovered";
+import { type FirePitCover, firePitEntity } from "./firePitCovered";
 import {
   hostExists,
   isHostAreaLoaded,
@@ -71,15 +67,19 @@ export class BedrockDutchOvenWorld
   readonly topHost: DutchOvenWorld["topHost"];
   readonly itemsOnTop: DutchOvenWorld["itemsOnTop"];
 
-  constructor(vehicles: {
+  private readonly firePitCover: FirePitCover;
+
+  constructor(deps: {
+    firePitCover: FirePitCover;
     topHosts: TopHostRegistry;
     isVehicleSpace(dimension: DimensionId, cell: Vec3): boolean;
   }) {
     super(
-      (dimension, cell) => vehicles.isVehicleSpace(dimension, cell),
+      (dimension, cell) => deps.isVehicleSpace(dimension, cell),
       DUTCH_OVEN_ITEM,
     );
-    const view = topHostView(vehicles.topHosts);
+    this.firePitCover = deps.firePitCover;
+    const view = topHostView(deps.topHosts);
     this.topHost = view.topHost;
     this.itemsOnTop = view.itemsOnTop;
   }
@@ -136,11 +136,11 @@ export class BedrockDutchOvenWorld
   }
 
   isCovered(id: FirePitId): boolean {
-    return isFirePitCovered(id);
+    return this.firePitCover.isCovered(id);
   }
 
   setCovered(id: FirePitId, covered: boolean): void {
-    setFirePitCovered(id, covered);
+    this.firePitCover.setCovered(id, covered);
   }
 
   simmering(id: DutchOvenId): boolean | undefined {
