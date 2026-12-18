@@ -1788,6 +1788,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "dutch_oven_one_per_pit",
+    file: "camp",
+    ticks: 8,
+    features: ["camp"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "camp_table_remove_oven",
     file: "camp",
     ticks: 15,

@@ -35,13 +35,57 @@ it("renames the current point while preserving concurrent additions", async () =
     playerId: player,
   });
   expect(e.menus.nameRequests).toEqual([
-    { playerId: player, current: target.name },
+    { playerId: player, current: target.name, taken: undefined },
   ]);
   expect(e.store.registry?.points.map((p) => p.name)).toEqual([
     "New name",
     "Warp 2",
   ]);
 });
+
+it("re-asks when another point takes the name while the form is open", async () => {
+  const target = point();
+  const other = { ...point(1), name: named("Home") };
+  const e = setup({ points: [target] });
+  e.menus.nameAnswers.push(
+    { kind: "name", name: named("HOME") },
+    { kind: "name", name: named("warp 1") },
+  );
+  e.menus.beforeNameAnswer = () => {
+    e.store.registry = { points: [target, other] };
+    expect(e.store.writes).toEqual([]);
+  };
+  await new RenameWarpPoint(e.store, e.menus, e.feedback, e.ticks).run({
+    ...target,
+    playerId: player,
+  });
+  expect(e.menus.nameRequests).toEqual([
+    { playerId: player, current: target.name, taken: undefined },
+    { playerId: player, current: target.name, taken: "HOME" },
+  ]);
+  expect(e.store.registry?.points).toEqual([
+    { ...target, name: "warp 1" },
+    other,
+  ]);
+  expect(e.store.writes).toHaveLength(1);
+});
+
+it.each(["Home", "HOME", "\uff28\uff4f\uff4d\uff45"])(
+  "allows a name shared by saved duplicate points: %s",
+  async (name) => {
+    const target = { ...point(), name: named("Home") };
+    const other = { ...point(1), name: target.name };
+    const e = setup({ points: [target, other] });
+    e.menus.nameAnswers.push({ kind: "name", name: named(name) });
+    await new RenameWarpPoint(e.store, e.menus, e.feedback, e.ticks).run({
+      ...target,
+      playerId: player,
+    });
+    expect(e.menus.nameRequests).toHaveLength(1);
+    expect(e.store.registry?.points).toEqual([{ ...target, name }, other]);
+    expect(e.store.writes).toHaveLength(1);
+  },
+);
 
 it("ignores cancelled and empty edits", async () => {
   await fc.assert(

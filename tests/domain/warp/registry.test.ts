@@ -7,7 +7,11 @@ import {
   pruneGone,
 } from "../../../src/domain/warp/presence";
 import { WARP_SPEC } from "../../../src/domain/warp/spec";
-import { parseWarpName } from "../../../src/domain/warp/warpName";
+import {
+  defaultWarpName,
+  type WarpName,
+  warpNameKey,
+} from "../../../src/domain/warp/warpName";
 import {
   addPoint,
   emptyRegistry,
@@ -35,7 +39,10 @@ it("preserves the registry when adding and then removing a fresh point", () => {
       expect(reg).toEqual(before);
       const missing = asWarpPointId("missing");
       expect(removePoint(reg, missing)).toEqual(reg);
-      expect(renamePoint(reg, missing, p.name)).toEqual(reg);
+      expect(renamePoint(reg, missing, p.name)).toEqual({
+        ok: false,
+        reason: "gone",
+      });
       expect(removeAt(reg, asDimensionId("missing"), p.cell)).toEqual(reg);
     }),
   );
@@ -94,18 +101,75 @@ it("caps capacity, rejects occupied cells and ids, and never mutates earlier val
 
 it("renames only the requested point without changing its position", () => {
   fc.assert(
-    fc.property(registry, (reg) => {
+    fc.property(registry, point, fc.nat(), (reg, candidate, index) => {
       const before = structuredClone(reg);
-      const name = parseWarpName("New name");
-      if (!name) throw Error("missing name");
-      for (const p of pointsOf(reg)) {
-        const renamed = renamePoint(reg, p.id, name);
-        expect(pointsOf(renamed)).toEqual(
-          pointsOf(reg).map((q) => (q.id === p.id ? { ...q, name } : q)),
-        );
+      const otherName =
+        reg.points[index % reg.points.length]?.name ?? candidate.name;
+      for (const id of [candidate.id, ...reg.points.map((p) => p.id)]) {
+        const target = reg.points.find((p) => p.id === id);
+        for (const name of [
+          candidate.name,
+          otherName,
+          otherName.toLowerCase() as WarpName,
+          target?.name ?? candidate.name,
+        ]) {
+          const renamed = renamePoint(reg, id, name);
+          if (!target) {
+            expect(renamed).toEqual({ ok: false, reason: "gone" });
+          } else if (
+            warpNameKey(target.name) !== warpNameKey(name) &&
+            reg.points.some(
+              (p) => p.id !== id && warpNameKey(p.name) === warpNameKey(name),
+            )
+          ) {
+            expect(renamed).toEqual({ ok: false, reason: "nameTaken" });
+          } else {
+            expect(renamed).toEqual({
+              ok: true,
+              registry: {
+                points: reg.points.map((p) =>
+                  p.id === id ? { ...p, name } : p,
+                ),
+              },
+            });
+          }
+          expect(reg).toEqual(before);
+        }
       }
-      expect(reg).toEqual(before);
     }),
+  );
+});
+
+it("keeps comparison keys distinct through registration and rename sequences", () => {
+  fc.assert(
+    fc.property(
+      fc.array(
+        fc.record({
+          add: fc.boolean(),
+          point,
+          index: fc.nat(),
+          useTaken: fc.boolean(),
+        }),
+      ),
+      (steps) => {
+        let reg = emptyRegistry();
+        for (const step of steps) {
+          const target = reg.points[step.index % reg.points.length];
+          const other = reg.points[(step.index + 1) % reg.points.length];
+          const name = step.useTaken && other ? other.name : step.point.name;
+          const result = step.add
+            ? addPoint(reg, {
+                ...step.point,
+                name: defaultWarpName(reg.points.map((p) => p.name)),
+              })
+            : renamePoint(reg, target?.id ?? step.point.id, name);
+          if (result.ok) reg = result.registry;
+          expect(new Set(reg.points.map((p) => warpNameKey(p.name))).size).toBe(
+            reg.points.length,
+          );
+        }
+      },
+    ),
   );
 });
 
