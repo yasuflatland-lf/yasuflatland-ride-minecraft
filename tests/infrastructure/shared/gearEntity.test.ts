@@ -18,6 +18,7 @@ import {
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import {
+  gearAdapter,
   gearEntities,
   gearFeedback,
   gearGroundChecks,
@@ -70,6 +71,55 @@ it("only finds and removes valid entities of the configured types", () => {
   expect(gear.entity(id)).toBe(entity);
   gear.remove(id);
   expect(remove).toHaveBeenCalledOnce();
+});
+
+it("gives back one item only for a loaded gear entity, by its policy", () => {
+  const playerId = asPlayerId("player");
+  const item = { typeId: itemId, amount: 1 };
+  fc.assert(
+    fc.property(
+      fc.constantFrom("matching", "other", "unloaded"),
+      fc.boolean(),
+      fc.constantFrom("hitter", "atGear"),
+      fc.constantFrom("none", "online", "offline"),
+      (state, hasItem, policy, hitter) => {
+        const spawnItem = vi.fn();
+        const addItem = vi.fn();
+        const entity = {
+          typeId: state === "matching" ? typeId : "minecraft:pig",
+          isValid: true,
+          dimension: { spawnItem },
+          location: at,
+        };
+        const player = {
+          typeId: "minecraft:player",
+          getComponent: () => ({ container: { addItem } }),
+        };
+        game.getEntity.mockImplementation((key) => {
+          if (key === id && state !== "unloaded") return entity;
+          if (key === playerId && hitter === "online") return player;
+        });
+        const giveBackOf = vi.fn(() =>
+          hasItem ? { item: itemId, policy } : undefined,
+        );
+        const gear = gearAdapter({ typeIds: typeId, giveBackOf });
+        gear.dropItem(id, hitter === "none" ? undefined : playerId);
+
+        const returnsItem = state === "matching" && hasItem;
+        const toPlayer = policy === "hitter" && hitter === "online";
+        expect(giveBackOf.mock.calls).toEqual(
+          state === "matching" ? [[entity]] : [],
+        );
+        expect(addItem.mock.calls).toEqual(
+          returnsItem && toPlayer ? [[item]] : [],
+        );
+        expect(spawnItem.mock.calls).toEqual(
+          returnsItem && !toPlayer ? [[item, at]] : [],
+        );
+      },
+    ),
+    { examples: [["matching", true, "hitter", "online"]] },
+  );
 });
 
 it("returns undefined when the requested dimension is unknown", () => {
