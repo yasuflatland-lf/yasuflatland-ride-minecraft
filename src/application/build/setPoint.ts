@@ -1,4 +1,6 @@
 import { volume } from "../../domain/build/box";
+import { isUsableMaterial } from "../../domain/build/edit/guard";
+import { takesPointTap } from "../../domain/build/flow/heightFlow";
 import { startOf } from "../../domain/build/flow/state";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { Cell } from "../../domain/shared/cells";
@@ -18,21 +20,13 @@ export class SetPoint {
     cell: Cell;
   }): void {
     const session = this.repo.getOrCreate(cmd.playerId);
-    const flow = session.flow;
-    if (
-      flow.kind === "baseHeight" ||
-      flow.kind === "selected" ||
-      flow.kind === "heightStep" ||
-      flow.kind === "pasteAim" ||
-      flow.kind === "terrainConfirm"
-    )
-      return;
-    const start = startOf(flow);
+    if (!takesPointTap(session.flow)) return;
+    const start = startOf(session.flow);
     const starting = start?.dimensionId !== cmd.dimensionId;
     const material = starting
-      ? this.world.materialOf(cmd.dimensionId, cmd.cell)
+      ? this.world.stateAt(cmd.dimensionId, cmd.cell)
       : start.material;
-    if (material === "refused") {
+    if (!isUsableMaterial(material)) {
       this.feedback.showMessage(cmd.playerId, "materialRefused");
       return;
     }
