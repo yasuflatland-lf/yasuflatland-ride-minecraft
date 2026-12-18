@@ -1,9 +1,7 @@
 # Testing and CI
 
-- Scope: Unit properties, mutation and unused-code checks, dependency updates, CI jobs and coverage, and the in-game test pack, runner protocol, scheduling, and local scenario selection.
+- Scope: Unit properties, mutation and unused-code checks, dependency updates, CI jobs and coverage, and the in-game test pack, runner protocol, scheduling, and local scenario selection. The client entity texture memory budget is specified in [Model and previews](model-and-previews.md#client-entity-texture-memory).
 - Verified at: 5ed1f579
-- Source: [0266](../adr/0266-tint-the-scooter-paint-with-the-engine-dye-colour.md)
-- Source: [0252](../adr/0252-budget-client-entity-texture-memory.md)
 - Source: [0167](../adr/0167-compound-rotation-assemblies-as-a-vehicle-neutral-rule.md)
 - Source: [0246](../adr/0246-toilet-and-washstand-shows-and-cutouts.md)
 - Source: [0010](../adr/0010-testing-strategy.md)
@@ -25,15 +23,6 @@
 - Excluded: [0205](../adr/0205-structured-adr-metadata-and-current-specs.md): ADR metadata, spec structure, and documentation checks belong to the documentation specification
 
 ## Rules
-
-### Client entity texture memory
-
-- Applies to: Resource Pack client entity textures and their texture-set companion maps.
-- Rule: Collect texture bindings from every client entity and the string-valued `metalness_emissive_roughness`, `heightmap` and `normal` companions. Count each distinct PNG once at four decoded bytes per pixel. Exclude absent vanilla player textures (`steve` and `cape_invisible`). Missing pack assets fail the test. The measured total is 54,809,264 bytes (52.27 MiB), including 11,794,816 bytes for the boat and its monitor. The 56 MiB budget leaves 3,910,992 bytes of headroom. Scooter textures use 2,652,368 bytes (2.53 MiB), rounded up to a 2.75 MiB (2,883,584-byte) ceiling in 256 KiB steps, below the 10 MiB target. To update the budget, measure again and round up to an 8 MiB multiple, never above 208 MiB. Stop and report measurements above that ceiling in the issue. Reject two files with identical decoded colour and MER pairs (MER pixels or uniform values), or identical MER pixels, regardless of PNG compression. Failures list the ten largest files with decoded MiB. Storage-only changes to shared regions and render passes preserve sampled texels and committed preview pixels. Deliberate changes to the scooter dye tint (0266) and plate geometry (0251) regenerate the previews.
-- Agreement: Accepted
-- Basis: [0252](../adr/0252-budget-client-entity-texture-memory.md) Decision; the iPad joined at view-distance 32 with about 162 MiB of scooter textures plus the rest of the pack without crashing.
-- Implementation: `tests/packs/textureMemory.test.ts`.
-- Verification: `pnpm exec vitest run tests/packs/textureMemory.test.ts` and the normal `pnpm test` suite. Temporarily enlarging one scooter paint texture to 2048 x 2048 must exceed the budget; restore it after checking the diagnostic.
 
 ### Pure logic and unit properties
 
