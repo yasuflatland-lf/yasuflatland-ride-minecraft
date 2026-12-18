@@ -512,9 +512,10 @@ const HOLD_JUMP: RawInput = { ...IDLE, jump: true };
 function riddenFlyingSim(
   kind: "suv" | "camper",
   extra: { id: string; seat: number }[] = [],
+  qSeat = 1,
 ): FlightSim {
   const sim = new FlightSim(createVehicle(kind, asVehicleId("car"), 0));
-  sim.riders = [{ id: "P", seat: 0 }, { id: "Q", seat: 1 }, ...extra];
+  sim.riders = [{ id: "P", seat: 0 }, { id: "Q", seat: qSeat }, ...extra];
   sim.doubleTap();
   sim.run(IDLE, TAKEOFF_TICKS[kind]);
   expect(sim.form).toBe("hover");
@@ -549,11 +550,14 @@ describe("Driver handover in flight (ADR 0078)", () => {
       fc.assert(
         fc.property(
           fc.integer({ min: 0, max: SPEC.driverHandoverTicks + 5 }),
-          fc.boolean(),
+          // A camper rider in seat 1 moves up at once (ADR 0120), so nobody
+          // moves up only when the one who stays sits in the rear.
+          kind === "camper" ? fc.constant(false) : fc.boolean(),
           (gap, movesUp) => {
-            const sim = riddenFlyingSim(kind);
+            const stay = kind === "camper" ? 2 : 1;
+            const sim = riddenFlyingSim(kind, [], stay);
             const before = sim.changes.length;
-            sim.riders = [{ id: "Q", seat: 1 }];
+            sim.riders = [{ id: "Q", seat: stay }];
             const wait = SPEC.driverHandoverTicks;
             for (let tick = 1; tick <= gap; tick++) {
               sim.step(undefined);
@@ -589,9 +593,10 @@ describe("Driver handover in flight (ADR 0078)", () => {
     });
 
     it(`starts landing on the tick after the handover ticks when nobody moves up (${kind})`, () => {
-      const sim = riddenFlyingSim(kind);
+      const stay = kind === "camper" ? 2 : 1;
+      const sim = riddenFlyingSim(kind, [], stay);
       const before = sim.changes.length;
-      sim.riders = [{ id: "Q", seat: 1 }];
+      sim.riders = [{ id: "Q", seat: stay }];
       sim.run(undefined, SPEC.driverHandoverTicks);
       expect(sim.changes.slice(before)).not.toContain("landing");
       expect(sim.form).toBe("hover");

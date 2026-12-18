@@ -74,11 +74,13 @@ it.each(VEHICLE_KINDS)(
     const crew = new Crew(profile);
     const deck = [asPlayerId("deck")];
     const rider = riderPos("rider", { slot: 0 });
-    const { chosen } = crew.update([rider], forward(0), deck);
+    const { chosen, driver } = crew.update([rider], forward(0), deck);
     if (kind === "sportsboat" || kind === "camper") {
+      expect(driver).toBeUndefined();
       expect(chosen?.held).toEqual(deck);
       expect(chosen?.seats[1]).toBe(rider.id);
     } else {
+      expect(driver).toBe(rider);
       expect(chosen).toBeUndefined();
     }
   },
