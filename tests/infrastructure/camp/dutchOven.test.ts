@@ -11,6 +11,7 @@ import {
 import type { SoundId } from "../../../src/domain/shared/soundId";
 import { BedrockDutchOvenWorld } from "../../../src/infrastructure/camp/bedrock/bedrockDutchOvenWorld";
 import { BedrockFirePitWorld } from "../../../src/infrastructure/camp/bedrock/bedrockFirePitWorld";
+import { FirePitCover } from "../../../src/infrastructure/camp/bedrock/firePitCovered";
 import { registerDutchOven } from "../../../src/infrastructure/camp/bedrock/handlers/dutchOven";
 import { registerFirePit } from "../../../src/infrastructure/camp/bedrock/handlers/firePit";
 import { DUTCH_OVEN_ON_TOP } from "../../../src/infrastructure/camp/bedrock/topHosts";
@@ -226,24 +227,26 @@ it("emits bubbles and steam only for simmering ovens", () => {
 });
 
 it("shares the covered property and returns the host's actual position and yaw", () => {
-  let covered = false;
+  const firePitCover = new FirePitCover(() => game.tick);
   const pit = {
     isValid: true,
     typeId: FIRE_PIT_TYPE,
     dimension: { id: "overworld" },
     location: { x: 1, y: 2, z: 3 },
     getRotation: () => ({ y: -45 }),
-    getProperty: (key: string) => key === FIRE_PIT_COVERED_PROPERTY && covered,
-    setProperty: (_key: string, value: boolean) => {
-      covered = value;
-    },
+    getProperty: () => false,
+    setProperty: vi.fn(),
   };
   game.entity.mockReturnValue(pit);
   const ovens = new BedrockDutchOvenWorld({
+    firePitCover,
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
-  const pits = new BedrockFirePitWorld({ isVehicleSpace: () => false });
+  const pits = new BedrockFirePitWorld({
+    firePitCover,
+    isVehicleSpace: () => false,
+  });
   const id = asFirePitId("pit");
   expect(ovens.firePit(id)).toEqual({
     dimension: "overworld",
@@ -251,6 +254,7 @@ it("shares the covered property and returns the host's actual position and yaw",
     yaw: -45,
   });
   ovens.setCovered(id, true);
+  expect(pit.setProperty).toHaveBeenCalledWith(FIRE_PIT_COVERED_PROPERTY, true);
   expect(pits.isCovered(id)).toBe(true);
   ovens.setCovered(id, false);
   expect(pits.isCovered(id)).toBe(false);
@@ -270,6 +274,7 @@ it("switches physics with the host and defers cleanup in unloaded blocks", () =>
   };
   game.entity.mockReturnValue(entity);
   const ovens = new BedrockDutchOvenWorld({
+    firePitCover: new FirePitCover(() => game.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -491,6 +496,7 @@ it("reads every oven hosted by this table, at its point or its legacy spot", () 
   };
   game.entity.mockReturnValue(table);
   const ovens = new BedrockDutchOvenWorld({
+    firePitCover: new FirePitCover(() => game.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -592,6 +598,7 @@ it("reads the persisted lid property and writes it with sound without changing t
   };
   game.entity.mockReturnValue(entity);
   const world = new BedrockDutchOvenWorld({
+    firePitCover: new FirePitCover(() => game.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -616,7 +623,9 @@ it("reads the persisted lid property and writes it with sound without changing t
   expect(entity.setProperty).toHaveBeenCalledTimes(1);
 });
 
-it("rolls back an oven when a fire pit host setter fails and leaves the pit uncovered", () => {
+function ovenPlacement() {
+  let applied = false;
+  let pending = false;
   const dimension = {
     id: "overworld",
     getBlock: () => ({ isAir: true }),
@@ -629,8 +638,10 @@ it("rolls back an oven when a fire pit host setter fails and leaves the pit unco
     dimension,
     location: { x: 1.5, y: 64, z: 2.5 },
     getRotation: () => ({ x: 0, y: 90 }),
-    getProperty: () => false,
-    setProperty: vi.fn(),
+    getProperty: () => applied,
+    setProperty: vi.fn((_key: string, value: boolean) => {
+      pending = value;
+    }),
   };
   const oven = {
     id: "oven",
@@ -638,25 +649,48 @@ it("rolls back an oven when a fire pit host setter fails and leaves the pit unco
     typeId: DUTCH_OVEN_TYPE,
     setRotation: vi.fn(),
     setDynamicProperty: vi.fn(),
-    setProperty: () => {
-      throw new Error("unloaded chunk");
-    },
+    setProperty: vi.fn(),
+    triggerEvent: vi.fn(),
+    clearVelocity: vi.fn(),
     remove: vi.fn(),
   };
   game.entity.mockImplementation((id: string) => (id === pit.id ? pit : oven));
   game.dimension.mockReturnValue(dimension);
   dimension.spawnEntity.mockReturnValue(oven);
   const world = new BedrockDutchOvenWorld({
+    firePitCover: new FirePitCover(() => game.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
 
-  expect(
-    new DutchOvenActions(world, DUTCH_OVEN_ON_TOP).placeOnFirePit({
-      pit: asFirePitId(pit.id),
-      slot: 0,
-    }),
-  ).toBe(false);
+  const actions = new DutchOvenActions(world, DUTCH_OVEN_ON_TOP);
+  return {
+    pit,
+    oven,
+    spawnEntity: dimension.spawnEntity,
+    place: () => actions.placeOnFirePit({ pit: asFirePitId(pit.id), slot: 0 }),
+    advance() {
+      game.tick++;
+      applied = pending;
+    },
+  };
+}
+
+it("places one oven when two presses reach one pit in the same tick", () => {
+  const { place, advance, spawnEntity } = ovenPlacement();
+  expect(place()).toBe(true);
+  expect(place()).toBe(false);
+  advance();
+  expect(place()).toBe(false);
+  expect(spawnEntity).toHaveBeenCalledOnce();
+});
+
+it("rolls back an oven when a fire pit host setter fails and leaves the pit uncovered", () => {
+  const { place, oven, pit } = ovenPlacement();
+  oven.setProperty.mockImplementation(() => {
+    throw new Error("unloaded chunk");
+  });
+  expect(place()).toBe(false);
   expect(oven.remove).toHaveBeenCalledOnce();
   expect(pit.setProperty).not.toHaveBeenCalled();
 });

@@ -285,6 +285,7 @@ yasu_ride.toilet.flushing=トイレを洗浄中です
 
 yasu_build.warp.name_title=ワープ地点の名前
 yasu_build.warp.name_label=名前（%1文字まで）
+yasu_build.warp.name_taken_label=別のワープ地点がすでに「%1」を使用しています。名前（%2文字まで）
 yasu_build.warp.list_title=ワープ地点
 yasu_build.warp.overworld=オーバーワールド
 yasu_build.warp.nether=ネザー
