@@ -1095,7 +1095,7 @@ it("skips occupied, missing, unloaded and vehicle-space cells without losing suc
     expect(blocks.get(cellKey(solid))).toBe("minecraft:stone");
     expect(blocks.has(cellKey(vehicle))).toBe(false);
     expect(space).toHaveBeenCalledWith(DIM, vehicle);
-    expect(warn).toHaveBeenCalledOnce();
+    expect(warn).not.toHaveBeenCalled();
   } finally {
     warn.mockRestore();
   }

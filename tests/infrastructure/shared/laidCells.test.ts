@@ -57,6 +57,7 @@ const cell = (x = 0, id: Block["id"] = "a", n = 0): LaidCell<Block> => ({
   block: { id, n },
 });
 function fakeDimension(id = "overworld") {
+  const unreadable = new Set<string>();
   const blocks = new Map<string, string>();
   const writes: { key: string; typeId: string; kind: string }[] = [];
   let unavailable: "throw" | "undefined" | undefined;
@@ -65,7 +66,8 @@ function fakeDimension(id = "overworld") {
     id,
     getBlock: (c: Cell) => {
       if (unavailable === "throw") throw new Error("unloaded");
-      if (unavailable === "undefined") return undefined;
+      if (unavailable === "undefined" || unreadable.has(cellKey(c)))
+        return undefined;
       return {
         get typeId() {
           return at(c);
@@ -86,6 +88,7 @@ function fakeDimension(id = "overworld") {
   } as unknown as Dimension;
   return {
     dimension,
+    unreadable,
     blocks,
     writes,
     at,
@@ -293,21 +296,144 @@ describe("CellLayer", () => {
     expect(f.at(cell(1))).toBe("test:a");
   });
 
-  it("clears the old dimension and retries stranded cells until readable", () => {
+  it.each(["lay", "live", "gone"])(
+    "keeps ownership until an old dimension is cleared by %s",
+    (retry) => {
+      const f = fixture();
+      const next = fakeDimension("nether");
+      const moved = { ...f.holder, dimension: next.dimension };
+      const home = asDimensionId(f.dimension.id);
+      f.layer.lay("one", f.holder, [cell()]);
+      f.unavailable("throw");
+      f.layer.lay("one", moved, [cell(1)]);
+      expect(f.layer.ownerOf(home, cell())).toBe("one");
+      expect(f.layer.laidBlockOwner(home, cell(), "test:a")).toBe("one");
+      expect(f.saved.get(codec.property)).toBe(JSON.stringify([cell(1)]));
+      f.unavailable(undefined);
+      if (retry === "lay") f.layer.lay("one", moved, [cell(1)]);
+      else f.layer.clearGone(new Set(retry === "live" ? ["one"] : []));
+      expect(f.at(cell())).toBe("minecraft:air");
+      expect(f.layer.ownerOf(home, cell())).toBeUndefined();
+      expect(next.at(cell(1))).toBe(
+        retry === "gone" ? "minecraft:air" : "test:a",
+      );
+    },
+  );
+
+  it("reads held cells from the save, then from each dimension until clear succeeds", () => {
     const f = fixture();
-    const next = fakeDimension("nether");
+    f.saved.set(codec.property, JSON.stringify([cell()]));
+    expect(f.layer.held("one", f.holder)).toEqual([cell()]);
     f.layer.lay("one", f.holder, [cell()]);
+    const next = fakeDimension("nether");
+    const moved = { ...f.holder, dimension: next.dimension };
     f.unavailable("throw");
-    f.layer.lay("one", { ...f.holder, dimension: next.dimension }, [cell(1)]);
-    expect(next.at(cell(1))).toBe("test:a");
-    f.layer.clearGone(new Set(["one"]));
-    expect(f.at(cell())).toBe("test:a");
+    f.layer.lay("one", moved, [cell(1)]);
+    expect(f.layer.held("one", f.holder)).toEqual([cell()]);
+    expect(f.layer.held("one", moved)).toEqual([cell(1)]);
+    next.unavailable("undefined");
+    expect(f.layer.clear("one", moved)).toEqual([cell(1), cell()]);
     f.unavailable(undefined);
-    f.layer.clearGone(new Set(["one"]));
-    expect(f.at(cell())).toBe("minecraft:air");
-    expect(next.at(cell(1))).toBe("test:a");
-    f.layer.lay("one", f.holder, []);
-    expect(next.at(cell(1))).toBe("minecraft:air");
+    next.unavailable(undefined);
+    expect(f.layer.clear("one", moved)).toEqual([]);
+  });
+
+  it("forgets ownership without touching the block or saved cells", () => {
+    const f = fixture();
+    f.layer.lay("one", f.holder, [cell()]);
+    f.layer.forget("one");
+    expect(
+      f.layer.ownerOf(asDimensionId(f.dimension.id), cell()),
+    ).toBeUndefined();
+    expect(f.at(cell())).toBe("test:a");
+    expect(f.layer.restore("one", f.holder)).toEqual([cell()]);
+  });
+
+  it("intoAirOnly skips new lights and does not count a held light as lost", () => {
+    const f = fixture();
+    const layer = new CellLayer<string, Block>(
+      { ...codec, intoAirOnly: true },
+      ticks(1),
+    );
+    layer.lay("one", f.holder, [cell()]);
+    const light = "minecraft:light_block_15";
+    f.blocks.set(cellKey(cell()), light);
+    f.blocks.set(cellKey(cell(1)), light);
+    const read = vi.spyOn(f.dimension, "getBlock");
+    layer.lay("one", f.holder, [cell(), cell(1)]);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(layer.held("one", f.holder)).toEqual([cell()]);
+    expect(f.at(cell())).toBe(light);
+    expect(f.at(cell(1))).toBe(light);
+  });
+
+  it("protects player blocks and tracks every placement through moves and unavailable chunks", () => {
+    const grid = Array.from({ length: 8 }, (_, x) => cell(x));
+    const operation = fc.oneof(
+      fc.record({ kind: fc.constant("lay"), wanted: fc.subarray(grid) }),
+      fc.record({ kind: fc.constantFrom("move", "clear") }),
+      fc.record({
+        kind: fc.constantFrom("hide", "show", "player"),
+        target: fc.constantFrom(...grid),
+      }),
+    );
+    fc.assert(
+      fc.property(
+        fc.array(operation, { minLength: 10, maxLength: 60 }),
+        (steps) => {
+          const f = fixture();
+          const other = fakeDimension("nether");
+          const worlds = [f, other];
+          let current = f.dimension.id;
+          const playerCells = new Set<string>();
+          for (const step of steps) {
+            const world = current === f.dimension.id ? f : other;
+            const holder = { ...f.holder, dimension: world.dimension };
+            switch (step.kind) {
+              case "move":
+                current = world === f ? other.dimension.id : f.dimension.id;
+                break;
+              case "lay":
+                f.layer.lay("one", holder, step.wanted);
+                break;
+              case "clear":
+                f.layer.clear("one", holder);
+                break;
+              case "hide":
+                world.unreadable.add(cellKey(step.target));
+                break;
+              case "show":
+                world.unreadable.delete(cellKey(step.target));
+                break;
+              case "player":
+                world.blocks.set(cellKey(step.target), "test:stone");
+                playerCells.add(current + cellKey(step.target));
+                break;
+            }
+            for (const w of worlds) {
+              const id = asDimensionId(w.dimension.id);
+              for (const c of grid) {
+                if (playerCells.has(id + cellKey(c)))
+                  expect(w.at(c)).toBe("test:stone");
+                if (w.at(c) === "test:a")
+                  expect(f.layer.ownerOf(id, c)).toBe("one");
+              }
+            }
+          }
+          for (const w of worlds) w.unreadable.clear();
+          const dimension =
+            current === f.dimension.id ? f.dimension : other.dimension;
+          expect(f.layer.clear("one", { ...f.holder, dimension })).toEqual([]);
+          for (const w of worlds)
+            for (const c of grid)
+              expect(w.at(c)).toBe(
+                playerCells.has(w.dimension.id + cellKey(c))
+                  ? "test:stone"
+                  : "minecraft:air",
+              );
+        },
+      ),
+    );
   });
 
   it("reports held keys from the save before the first lay, then from the laid cells in the holder's dimension only", () => {
