@@ -10,11 +10,9 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockBlockWorld } from "../../../src/infrastructure/build/bedrock/bedrockBlockWorld";
 import { BedrockFeedback } from "../../../src/infrastructure/build/bedrock/bedrockFeedback";
-import {
-  BUILD_MESSAGE,
-  LAID_BLOCK_TAG,
-} from "../../../src/infrastructure/build/identifiers";
+import { BUILD_MESSAGE } from "../../../src/infrastructure/build/identifiers";
 import { recordMessages } from "../../../src/infrastructure/build/testHooks/recordMessages";
+import { LAID_BLOCK_TAG } from "../../../src/infrastructure/shared/identifiers";
 
 const engine = vi.hoisted(() => ({
   getEntity: vi.fn(),
