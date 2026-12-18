@@ -32,7 +32,7 @@ const game = vi.hoisted(() => ({
     vi.fn<
       (handler: (ev: ScriptEventCommandMessageAfterEvent) => void) => void
     >(),
-  entity: { id: "lantern", typeId: "yasu_ride:gas_lantern" },
+  entity: { isValid: true, id: "lantern", typeId: "yasu_ride:gas_lantern" },
   Player: class {
     id = "player";
     isValid = true;
@@ -164,7 +164,7 @@ it("switches on tool hits without hints or progress toward taking back a lantern
   const strike = (typeId = GAS_LANTERN_TYPE, attacker: unknown = player) =>
     hit({
       damagingEntity: attacker,
-      hitEntity: { id: "lantern", typeId },
+      hitEntity: { isValid: true, id: "lantern", typeId },
     } as EntityHitEntityAfterEvent);
   for (const held of [
     HEADLIGHT_SWITCH_TYPE,
