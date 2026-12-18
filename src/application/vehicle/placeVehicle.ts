@@ -12,6 +12,7 @@ import { createVehicle, profileOf } from "../../domain/vehicle/kinds/index";
 import type { PlacementGift } from "../../domain/vehicle/placement/gift";
 import {
   canPlaceAt,
+  liquidSurfaces,
   type PlacementLiquid,
   placementCell,
 } from "../../domain/vehicle/placement/placement";
@@ -66,12 +67,12 @@ export class PlaceVehicle {
 
   /** Whether a view ray over an open liquid may place this kind (ADR 0051, 0149). */
   placesOnLiquid(kind: VehicleKind): boolean {
-    return profileOf(kind).placement.liquids.size > 0;
+    return liquidSurfaces(profileOf(kind).placement).length > 0;
   }
 
   /** Whether a view ray hit on this liquid may place this kind (ADR 0050, 0051). */
   placesOn(kind: VehicleKind, liquid: PlacementLiquid): boolean {
-    return profileOf(kind).placement.liquids.has(liquid);
+    return liquidSurfaces(profileOf(kind).placement).includes(liquid);
   }
 
   execute(cmd: PlaceVehicleCommand): boolean {
