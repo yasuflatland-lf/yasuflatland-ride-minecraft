@@ -15,7 +15,6 @@ import type {
 import { SyncTapTarget } from "../../../src/application/build/syncTapTarget";
 import type { Logger } from "../../../src/application/shared/ports/logger";
 import { AIR, type BlockState } from "../../../src/domain/build/blockState";
-import { isUsableMaterial } from "../../../src/domain/build/edit/guard";
 import type { HeightRange } from "../../../src/domain/build/heightRange";
 import type { PreviewSet } from "../../../src/domain/build/preview/preview";
 import type { Cell } from "../../../src/domain/shared/cells";
@@ -104,10 +103,6 @@ export class FakeWorld implements BuildBlockWorld {
   writes = 0;
   heightRange(dimensionId: DimensionId): HeightRange {
     return this.heightRanges.get(dimensionId) ?? OVERWORLD_RANGE;
-  }
-  materialOf(dimensionId: DimensionId, cell: Cell): BlockState | "refused" {
-    const state = this.stateAt(dimensionId, cell);
-    return isUsableMaterial(state) ? state : "refused";
   }
   stateAt(_d: DimensionId, cell: Cell) {
     if (this.unreadableCells.has(cellKey(cell))) return undefined;

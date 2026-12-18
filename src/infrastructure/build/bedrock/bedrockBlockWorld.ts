@@ -2,7 +2,6 @@ import { BlockPermutation, type Dimension, world } from "@minecraft/server";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import type { BlockState } from "../../../domain/build/blockState";
-import { isUsableMaterial } from "../../../domain/build/edit/guard";
 import type { HeightRange } from "../../../domain/build/heightRange";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
@@ -19,11 +18,6 @@ export class BedrockBlockWorld implements BuildBlockWorld {
 
   heightRange(dimensionId: DimensionId): HeightRange {
     return blockHeightRange(world.getDimension(dimensionId));
-  }
-
-  materialOf(dimensionId: DimensionId, cell: Cell): BlockState | "refused" {
-    const state = this.stateAt(dimensionId, cell);
-    return isUsableMaterial(state) ? state : "refused";
   }
 
   isAir(dimensionId: DimensionId, cell: Cell): boolean {
