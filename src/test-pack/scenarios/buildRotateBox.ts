@@ -60,6 +60,7 @@ export async function buildRotateBox(a: Arena): Promise<Outcome> {
     world,
     structures,
     log,
+    players,
   );
   const session = repo.getOrCreate(playerId);
   const results: string[] = [];

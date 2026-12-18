@@ -6,6 +6,7 @@ import { WatchToiletDismount } from "../../../application/resort/watchToiletDism
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import { asFurnitureId, type FurnitureId } from "../../../domain/resort/ids";
 import { asPlayerId } from "../../../domain/shared/ids";
+import { consoleLogger } from "../../shared/consoleLogger";
 import { BedrockToiletWorld } from "../bedrock/bedrockToiletWorld";
 import { TEST_TOILET } from "../identifiers";
 
@@ -26,6 +27,7 @@ export function registerTestToilet(
     states,
     sound,
     () => system.currentTick,
+    consoleLogger,
   );
   const useCase = new UseToilet(adapter, states, watch);
   system.afterEvents.scriptEventReceive.subscribe(
