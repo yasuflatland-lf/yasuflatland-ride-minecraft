@@ -1,4 +1,4 @@
-"""Measure colour loss at swatch centres in a box-filtered mip chain."""
+"""Offline mip oracle for tests/tools/mipCheck.test.ts."""
 
 from pathlib import Path
 from struct import iter_unpack
@@ -60,6 +60,6 @@ def swatch_rects(atlas):
 
 
 def read_texture(vehicle):
-    directory = Path(__file__).resolve().parents[1] / "packs/yasu_ride_rp/textures/entity/yasu_ride"
+    directory = Path(__file__).resolve().parents[2] / "packs/yasu_ride_rp/textures/entity/yasu_ride"
     width, height, rgba = load_tool("render_preview").read_png_bytes(directory / f"{vehicle}.png")
     return list(iter_unpack("4B", rgba)), width, height

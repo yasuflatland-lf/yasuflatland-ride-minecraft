@@ -6,16 +6,17 @@ import {
 } from "../../../../src/domain/vehicle/navigation/compass";
 import {
   clusterHits,
+  type RadarCluster,
   RadarMemory,
-  type RadarPlace,
 } from "../../../../src/domain/vehicle/navigation/radar";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
 
 const at = (x = 0, z = 0, y = 0) => ({ x, y, z });
 const points = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
-const village = (x: number): RadarPlace => ({
+const village = (x: number): RadarCluster => ({
   place: "village",
   center: at(x),
+  hits: [at(x)],
 });
 
 it("uses eight 45-degree sectors centered on the Minecraft compass points", () => {
@@ -75,8 +76,13 @@ it("groups a same-type disc while keeping other types separate", () => {
               locations.reduce((sum, p) => sum + p.z, 0) / locations.length,
               64,
             ),
+            hits: [locations[0], ...locations.slice(1).reverse()],
           },
-          { place: "witch_hut", center: at(100, 100, 64) },
+          {
+            place: "witch_hut",
+            center: at(100, 100, 64),
+            hits: [at(100, 100, 64)],
+          },
         ]);
       },
     ),
@@ -90,7 +96,7 @@ it("links neighbors transitively even when the first and last mobs are too far a
         clusterHits(
           [0, 2 * gap, gap].map((x) => ({ place: "village", location: at(x) })),
         ),
-      ).toEqual([village(gap)]);
+      ).toEqual([{ ...village(gap), hits: [at(), at(gap), at(2 * gap)] }]);
     }),
   );
 });
@@ -111,6 +117,128 @@ it("reports a place once even when its center shifts across a former cell edge",
       },
     ),
   );
+});
+
+it("reports a connected village once as more villagers come into range", () => {
+  fc.assert(
+    fc.property(
+      fc
+        .array(fc.integer({ min: 4, max: SPEC.radarClusterRadius }), {
+          minLength: 1,
+          maxLength: 6,
+        })
+        .filter(
+          (gaps) => gaps.reduce((sum, gap) => sum + gap, 0) <= SPEC.radarRadius,
+        ),
+      fc.integer({ min: 4, max: 30 }),
+      (gaps, step) => {
+        const villagers = [0];
+        let position = 0;
+        for (const gap of gaps) {
+          position += gap;
+          villagers.push(position);
+        }
+        const memory = new RadarMemory();
+        let reports = 0;
+        for (let x = -200; x <= 0; x += step) {
+          memory.offer(
+            clusterHits(
+              villagers
+                .filter((v) => v - x <= SPEC.radarRadius)
+                .map((v) => ({ place: "village", location: at(v) })),
+            ),
+          );
+          if (memory.next(at(x))) reports++;
+        }
+        expect(reports).toBe(1);
+      },
+    ),
+    { examples: [[[30, 27, 9, 22], 4]] },
+  );
+});
+
+it("keeps a reported place reported when its center moves", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: SPEC.radarClusterRadius }),
+      (shift) => {
+        const memory = new RadarMemory();
+        memory.offer([village(0)]);
+        expect(memory.next(at())).toBeDefined();
+        memory.offer([village(shift)]);
+        expect(memory.next(at(shift))).toBeUndefined();
+      },
+    ),
+  );
+});
+
+it("reports a pending place from its latest center", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: SPEC.radarClusterRadius }),
+      (shift) => {
+        const memory = new RadarMemory();
+        memory.offer([village(0)]);
+        memory.offer([village(shift)]);
+        const from = at(shift / 4);
+        expect(memory.next(from)).toEqual({
+          place: "village",
+          direction: "e",
+          distance: roundedDistance(from, at(shift)),
+        });
+        expect(memory.next(from)).toBeUndefined();
+      },
+    ),
+  );
+});
+
+it("matches a cluster through its hits even when its center is too far away", () => {
+  const radius = SPEC.radarClusterRadius;
+  const memory = new RadarMemory();
+  memory.offer([village(0)]);
+  expect(memory.next(at())).toBeDefined();
+  memory.offer(
+    clusterHits(
+      [0, radius, 2 * radius, 3 * radius].map((x) => ({
+        place: "village",
+        location: at(x),
+      })),
+    ),
+  );
+  expect(memory.next(at(radius))).toBeUndefined();
+});
+
+it("updates the nearest remembered center when several places match", () => {
+  const radius = SPEC.radarClusterRadius;
+  const memory = new RadarMemory();
+  memory.offer([village(0), village(2 * radius)]);
+  expect(memory.next(at())?.distance).toBe(0);
+  memory.offer(
+    clusterHits(
+      [0, radius, 2 * radius, 3 * radius].map((x) => ({
+        place: "village",
+        location: at(x),
+      })),
+    ),
+  );
+  expect(memory.next(at(radius))).toEqual({
+    place: "village",
+    direction: "e",
+    distance: roundedDistance(at(radius), at(1.5 * radius)),
+  });
+  expect(memory.next(at(radius))).toBeUndefined();
+});
+
+it("keeps a copy of an offered center", () => {
+  const center = at(10);
+  const memory = new RadarMemory();
+  memory.offer([{ place: "village", center, hits: [center] }]);
+  center.x = 100;
+  expect(memory.next(at())).toEqual({
+    place: "village",
+    direction: "e",
+    distance: 10,
+  });
 });
 
 it("picks the nearest report from the current position and measures it there", () => {

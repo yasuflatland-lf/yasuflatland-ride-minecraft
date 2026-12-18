@@ -4,7 +4,6 @@ import math
 from tool_loader import load_tool
 
 kit = load_tool("camper_kit")
-ARCHES = kit.ARCHES
 ARCH_INSET = kit.ARCH_INSET
 ARCH_SLOPE_Y = kit.ARCH_SLOPE_Y
 ARCH_STEP = kit.ARCH_STEP

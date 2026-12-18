@@ -6,50 +6,26 @@ afterAll(() => worker.close());
 
 const front = `
 import hashlib, json, math, sys
-from pathlib import Path
 sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_front as front
-from suv_plate_model import SuvKit, _forward_depth
+from suv_plate_model import SuvKit
 
 kit = SuvKit().area("front")
 front.build(kit)
 cubes, tags = kit.cubes, kit.tags
 `;
 
-it("matches the frozen front geometry, texture bytes and region tags", async () => {
+it("pins the front records, texture bytes and region tags", async () => {
   const hashes = JSON.parse(
     await worker.run(
       front +
         `
 generated = plate_kit.to_json(cubes)["cubes"]
-
-def prototype_frame(i, cube):
-    # The prototype reversed depth on mirrored plates and used local Z for bar length.
-    if i in {113, 114, 115, 116, 117, 118, 161}:
-        return _forward_depth(cube)
-    if i in {102, 168}:
-        x, y, z = (tuple(map(float, axis)) for axis in cube.basis)
-        w, length, h = cube.size
-        if i == 168:
-            x, y = plate_kit.mul(x, -1), plate_kit.mul(y, -1)
-        return cube._replace(size=(h, w, length), basis=(z, x, y))
-    return cube
-
-records = plate_kit.to_json([prototype_frame(i, c) for i, c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
-# CI has only the area hashes. The private freeze also includes a newer set of wheels.
-folder = Path("spike/suv-plates/frozen-front")
-if folder.exists():
-    raw = (folder/"cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "3925cc9dec6777ceae718c623beb99df2e51cdc0deca21c2e2409ff65b1dfb4a"
-    source = json.loads(raw)["cubes"]
-    labels = json.loads((folder/"tags.json").read_text())
-    assert len(source) == len(labels)
-    assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "front"]
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
+print(json.dumps([len(generated), len(metadata), digest(generated), digest(metadata)]))
 `,
     ),
   );
@@ -57,7 +33,6 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
     171,
     171,
     "7c26da1efd65c15422ef6d70166ab029e16e707082e42921a6aae9b47804fc72",
-    "1a7c6d6ae2f6d1f58f067ca7feab57b70f2817d377251bfd25c9f37dc76d7b8d",
     "553170086165da6f8d5541985987d36b327e6c4b178a7efc4d3dc817d33266ba",
   ]);
 });

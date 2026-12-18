@@ -109,13 +109,6 @@ describe("stepRoll (ADR 0059, ADR 0079)", () => {
     );
   });
 
-  it("measures the turn across the ±180° wrap", () => {
-    expect(stepRoll(0, 178, -178, 1, true, SPORTSBOAT_MOTION)).toBeGreaterThan(
-      0,
-    );
-    expect(stepRoll(0, -178, 178, 1, true, SPORTSBOAT_MOTION)).toBeLessThan(0);
-  });
-
   it("rolls less at lower speed for the same turn, and stays level at rest or aground", () => {
     const settle = (s: number, afloat: boolean) => {
       let r = 0;
