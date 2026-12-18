@@ -1,4 +1,4 @@
-import { ScriptEventSource, system, world } from "@minecraft/server";
+import { system, world } from "@minecraft/server";
 import { NavSelections } from "../../../application/vehicle/navSelections";
 import { OpenNav } from "../../../application/vehicle/openNav";
 import {
@@ -7,19 +7,19 @@ import {
   asVehicleId,
 } from "../../../domain/shared/ids";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
-import { NAMESPACE } from "../../shared/identifiers";
+import {
+  onServerScriptEvent,
+  rawMessage,
+} from "../../shared/serverScriptEvent";
 import { TEST_NAV_EVENT, TEST_NAV_RESULT } from "./identifiers";
 import { BOOST_RIDER_PROBE, tickBoostCrew } from "./testBoostCrew";
 
 export function registerTestNav(repo: VehicleRepository): void {
-  system.afterEvents.scriptEventReceive.subscribe(
-    async (event) => {
-      if (
-        event.id !== TEST_NAV_EVENT ||
-        event.sourceType !== ScriptEventSource.Server
-      )
-        return;
-      const [vehicleId, passengerId] = event.message.split(",");
+  onServerScriptEvent({
+    id: TEST_NAV_EVENT,
+    parse: rawMessage,
+    async handle(message) {
+      const [vehicleId, passengerId] = message.split(",");
       if (!vehicleId || !passengerId) return;
       const entity = world.getEntity(vehicleId);
       const vehicle = repo.get(asVehicleId(vehicleId));
@@ -78,6 +78,5 @@ export function registerTestNav(repo: VehicleRepository): void {
         vehicle.resync();
       }
     },
-    { namespaces: [NAMESPACE] },
-  );
+  });
 }

@@ -46,6 +46,61 @@ function setup(time = 13000) {
 }
 
 describe("roof tent occupant", () => {
+  it("records a player as the occupant of at most one tent", () => {
+    const size = fc.integer({ min: 2, max: 3 });
+    const sequences = fc.tuple(size, size).chain(([players, tents]) =>
+      fc.array(
+        fc.record({
+          entering: fc.boolean(),
+          playerId: fc
+            .integer({ min: 1, max: players })
+            .map((i) => asPlayerId(`player${i}`)),
+          tentId: fc
+            .integer({ min: 1, max: tents })
+            .map((i) => asRoofTentId(`tent${i}`)),
+        }),
+        { minLength: 10, maxLength: 50 },
+      ),
+    );
+    fc.assert(
+      fc.property(sequences, (steps) => {
+        const { world, leave } = setup();
+        const enter = new EnterRoofTent(world);
+        const held = new Map<typeof playerId, typeof cmd.tentId>();
+        for (const step of steps) {
+          const { playerId, tentId } = step;
+          if (step.entering) {
+            const allowed =
+              held.get(playerId) === tentId ||
+              ![...held.values()].includes(tentId);
+            const before = new Map(world.occupants);
+            expect(enter.execute(step)).toBe(allowed);
+            if (allowed) held.set(playerId, tentId);
+            else expect(world.occupants).toEqual(before);
+          } else {
+            leave.execute(step);
+            if (held.get(playerId) === tentId) held.delete(playerId);
+          }
+          expect(world.occupants).toEqual(
+            new Map([...held].map(([player, tent]) => [tent, player])),
+          );
+        }
+      }),
+    );
+  });
+
+  it("switches tents without placing the player outside or revealing them", () => {
+    const { world } = setup();
+    const enter = new EnterRoofTent(world);
+    const second = asRoofTentId("second");
+    enter.execute(cmd);
+    enter.execute({ playerId, tentId: second });
+    expect(world.occupantOf(cmd.tentId)).toBeUndefined();
+    expect(world.occupantOf(second)).toBe(playerId);
+    expect(world.placeOutside).not.toHaveBeenCalled();
+    expect(world.reveal).not.toHaveBeenCalled();
+  });
+
   it("enters an empty tent, permits the same player, and refuses a second player", () => {
     const { world } = setup();
     const enter = new EnterRoofTent(world);

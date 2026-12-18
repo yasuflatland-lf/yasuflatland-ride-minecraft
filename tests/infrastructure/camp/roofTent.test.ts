@@ -171,6 +171,24 @@ function fire(name: string, event: unknown) {
   if (!callback) throw new Error(`No handler: ${name}`);
   callback(event);
 }
+it("lists only loaded tents with a matching saved occupant", () => {
+  for (const id of ["first", "second", "unloaded"])
+    entity(id).setDynamicProperty(ids.ROOF_TENT_OCCUPANT_PROPERTY, PLAYER);
+  entity("other").setDynamicProperty(
+    ids.ROOF_TENT_OCCUPANT_PROPERTY,
+    "someone",
+  );
+  entity("empty");
+  expect(occupants.occupantOf(asRoofTentId("unloaded"))).toBe(PLAYER);
+  game.entities.delete("unloaded");
+  // The mock returns the same dimension for all three dimension ids.
+  game.dimension.getEntities
+    .mockReturnValueOnce([...game.entities.values()])
+    .mockReturnValueOnce([])
+    .mockReturnValueOnce([]);
+  expect(occupants.occupiedBy(PLAYER)).toEqual(["first", "second"]);
+});
+
 function registerLifecycle(
   guard = new RoofTentHostGuard(tents, host, leave),
   hosts = new RoofTentHosts(host, new Map()),

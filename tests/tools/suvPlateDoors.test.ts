@@ -16,7 +16,7 @@ import suv_plate_doors as doors
 import suv_plate_export as export
 from suv_plate_dims import CUSHION_Y, DOOR_BELT, DOOR_OUTLINES, DOOR_PIVOTS, DOOR_SKIN_X, SEAT_PIVOTS, glass_x
 from suv_plate_door import on_glass_plane
-from suv_plate_model import SuvKit, _forward_depth, build_car
+from suv_plate_model import SuvKit, build_car
 kit = SuvKit().area("doors")
 doors.build(kit)
 cubes, tags = kit.cubes, kit.tags
@@ -32,14 +32,10 @@ it("pins the doors including texture data and pass metadata", async () => {
       doors +
         `
 generated = plate_kit.to_json(cubes)["cubes"]
-# Restore the prototype's reversed depth and texture U on the right doors
-# for comparison. Pin the exported source frame independently.
-mirrored = {54, 66, 68, 70, 71, 72, 73, 80, 93, 95, 97}
-records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
+print(json.dumps([len(generated), len(metadata), digest(generated), digest(metadata)]))
 `,
     ),
   );
@@ -47,7 +43,6 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
     98,
     98,
     "1dccaf8732140d1b543d9c185f80d929951676f8b31693785cf0758e1ebed85e",
-    "5b5e467185ef240c742266ec31873dcea40ed9d3c478afbd81bb2137a1e07fff",
     "d660b6dacb0e778062c29dd0ad67527b9857b5b719ea5ee2534fb57a7519e449",
   ]);
 });
