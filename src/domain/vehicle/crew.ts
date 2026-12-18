@@ -1,7 +1,12 @@
 import type { PlayerId } from "../shared/ids";
 import type { Vec2 } from "../shared/vec";
 import type { VehicleProfile } from "./profile";
-import { ChosenSeats, type SeatAim, type SeatAssignment } from "./seatChoice";
+import {
+  type AboardSeats,
+  ChosenSeats,
+  type SeatAim,
+  type SeatAssignment,
+} from "./seatChoice";
 import { type RiderPos, Seating } from "./seating";
 import { SPEC } from "./spec";
 
@@ -33,14 +38,22 @@ export class Crew {
     return crew;
   }
 
-  update<R extends RiderPos>(riders: readonly R[], f: Vec2) {
+  update<R extends RiderPos>(
+    riders: readonly R[],
+    f: Vec2,
+    deckSeatRiders: readonly (PlayerId | undefined)[],
+  ) {
+    const chosen = this.chosenSeats?.seatAboard(
+      riders,
+      deckSeatRiders.slice(0, this.profile.seats.positions.length),
+    );
     const seated = this.seating.update(riders, f);
     this.driverlessTicks = seated.driver ? 0 : this.driverlessTicks + 1;
     const awaitingDriver =
       seated.driver === undefined &&
       riders.length > 0 &&
       this.driverlessTicks <= SPEC.driverHandoverTicks;
-    return { ...seated, awaitingDriver };
+    return { ...seated, awaitingDriver, chosen };
   }
 
   request(id: PlayerId, aim: SeatAim): boolean {
@@ -55,23 +68,22 @@ export class Crew {
    * away under them (ADR 0063). Deck-seat riders who board this tick ask for that seat.
    */
   layout(
-    riders: readonly RiderPos[],
-    deckSeatRiders: readonly (PlayerId | undefined)[],
+    chosen: AboardSeats | undefined,
     departing: boolean,
   ): SeatAssignment | undefined {
     const boarding = this.profile.boarding;
-    if (!this.chosenSeats || boarding.order !== "chosen") return undefined;
+    if (!chosen || !this.chosenSeats || boarding.order !== "chosen")
+      return undefined;
     const positions = this.profile.seats.positions;
-    const held = deckSeatRiders.slice(0, positions.length);
     if (departing)
-      for (const [seat, id] of held.entries()) {
+      for (const [seat, id] of chosen.held.entries()) {
         const at = positions[seat];
         if (id !== undefined && at)
           this.chosenSeats.request(id, {
             eye: { x: at.x, y: boarding.aimHeight, z: at.z },
           });
       }
-    return this.chosenSeats.settle(riders, held);
+    return this.chosenSeats.settle(chosen);
   }
 
   get driver(): PlayerId | undefined {
