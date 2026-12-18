@@ -178,7 +178,7 @@ describe.each(handlerCases)(
       const hit = game.handlers.get("entityHitEntity");
       const ev = {
         damagingEntity: new game.Player(),
-        hitEntity: { id: "furniture", typeId: entity },
+        hitEntity: { isValid: true, id: "furniture", typeId: entity },
       };
       hit?.({ ...ev, hitEntity: { typeId: "other" } });
       hit?.({ ...ev, damagingEntity: { id: "mob" } });
@@ -247,7 +247,11 @@ it("forwards owned block hits and Creative breaks with shared deduplication and 
   breaking();
   game.handlers.get("entityHitEntity")?.({
     damagingEntity: player,
-    hitEntity: { typeId: FURNITURE_IDS.dining_table.entity, id: "table" },
+    hitEntity: {
+      isValid: true,
+      typeId: FURNITURE_IDS.dining_table.entity,
+      id: "table",
+    },
   });
   expect(game.run).toHaveBeenCalledTimes(1);
   expect(hit).not.toHaveBeenCalled();
