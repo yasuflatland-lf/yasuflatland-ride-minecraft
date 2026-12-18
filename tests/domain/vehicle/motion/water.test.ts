@@ -2,9 +2,20 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import {
+  floatsOnSurface,
+  SUBMERGE,
+  surfacePolicy,
   waterBelowAt,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
+
+it("only the surface policy floats on water", () => {
+  const surface = surfacePolicy();
+  expect(floatsOnSurface(surface)).toBe(true);
+  expect(floatsOnSurface(SUBMERGE)).toBe(false);
+  expect(Object.isFrozen(surface)).toBe(true);
+  expect(Object.isFrozen(SUBMERGE)).toBe(true);
+});
 
 const fractionalFeet = fc.double({
   min: -256,

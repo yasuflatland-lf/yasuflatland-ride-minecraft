@@ -70,6 +70,49 @@ it("keeps the default after cancellation or exhausting busy retries", async () =
   );
 });
 
+it.each([true, false])(
+  "re-asks after a taken name and keeps the default until a free answer (cancelled: %s)",
+  async (cancelled) => {
+    const e = setup({ points: [{ ...point(), name: named("Home") }] });
+    const busy = Array.from({ length: WARP_SPEC.formMaxRetries }, () => ({
+      kind: "busy" as const,
+    }));
+    e.menus.nameAnswers.push(
+      ...busy,
+      { kind: "name", name: named("HOME") },
+      ...busy,
+      cancelled
+        ? { kind: "cancelled" }
+        : { kind: "name", name: named("Cabin") },
+    );
+    e.menus.beforeNameAnswer = () => {
+      expect(e.store.registry?.points.map((p) => p.name)).toEqual([
+        "Home",
+        "Warp 1",
+      ]);
+      expect(e.store.writes).toHaveLength(1);
+    };
+    expect(await register(e).run(command)).toBe("registered");
+    expect(e.menus.nameRequests).toEqual([
+      ...Array(busy.length + 1).fill({
+        playerId: player,
+        current: undefined,
+        taken: undefined,
+      }),
+      ...Array(busy.length + 1).fill({
+        playerId: player,
+        current: undefined,
+        taken: "HOME",
+      }),
+    ]);
+    expect(e.store.registry?.points.map((p) => p.name)).toEqual([
+      "Home",
+      cancelled ? "Warp 1" : "Cabin",
+    ]);
+    expect(e.store.writes).toHaveLength(cancelled ? 1 : 2);
+  },
+);
+
 it("never grows a full registry or asks for a name", async () => {
   await fc.assert(
     fc.asyncProperty(fc.integer({ min: -1000, max: -1 }), async (x) => {

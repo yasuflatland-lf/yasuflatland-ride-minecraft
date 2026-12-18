@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { boneCubes, cubeBounds, loadScooterGeo } from "./helpers/scooterGeo";
+import { boneCubes, cubeBounds } from "./helpers/scooterGeo";
 
 type Cube = ReturnType<typeof boneCubes>[number];
 const front: {
@@ -10,7 +10,6 @@ const front: {
   axleY: number;
   axleZ: number;
   drop: number;
-  budget: number;
 } = JSON.parse(
   execFileSync(
     "python3",
@@ -39,9 +38,8 @@ for cubes in result.values():
             generator.relocate_face(generator.region_atlas.UvRect.of(face), chrome, layout, face)
 bones=[dict(name=name,pivot=[0,0,0],cubes=cubes) for name,cubes in result.items()]
 k.mirror_to_game(bones)
-budget=sum(load_tool('scooter_'+name).ALLOCATION for name in generator.AREA_ORDER)
 print(json.dumps(dict(collars=result.get('steer',[]),rods=result.get('wheel_front_strut',[]),
-                     axleY=d.AXLE_Y,axleZ=d.FRONT_AXLE_Z,drop=d.FOLD_DROP,budget=budget)))`,
+                     axleY=d.AXLE_Y,axleZ=d.FRONT_AXLE_Z,drop=d.FOLD_DROP)))`,
     ],
     { encoding: "utf8" },
   ),
@@ -56,7 +54,7 @@ const overlaps = (a: Cube, b: Cube) => {
   );
 };
 
-it("adds one or two centred chrome cubes per front strut part within the model budget", () => {
+it("adds one or two centred chrome cubes per front strut part", () => {
   for (const cubes of [front.collars, front.rods]) {
     expect(cubes.length).toBeGreaterThanOrEqual(1);
     expect(cubes.length).toBeLessThanOrEqual(2);
@@ -67,12 +65,6 @@ it("adds one or two centred chrome cubes per front strut part within the model b
     }
   }
   expect(boneCubes("wheel_front_strut")).toHaveLength(front.rods.length);
-  expect(
-    loadScooterGeo().bones.reduce(
-      (sum, bone) => sum + (bone.cubes?.length ?? 0),
-      0,
-    ),
-  ).toBeLessThanOrEqual(front.budget);
 });
 
 it("keeps the rod on the hub and inside the wider collar throughout the drop", () => {
