@@ -68,9 +68,17 @@ function setup() {
       new FakeStructureStore(),
       new FakeBuildPlayers(),
     ),
-    undo: new UndoEdit(repo, feedback, jobs, world, new FakeStructureStore(), {
-      warn: () => {},
-    }),
+    undo: new UndoEdit(
+      repo,
+      feedback,
+      jobs,
+      world,
+      new FakeStructureStore(),
+      {
+        warn: () => {},
+      },
+      new FakeBuildPlayers(),
+    ),
   };
 }
 

@@ -11,13 +11,8 @@ import { SetDecor } from "../../../../application/vehicle/room/setDecor";
 import { SwitchCeilingLights } from "../../../../application/vehicle/room/switchCeilingLights";
 import { UseDockDoor } from "../../../../application/vehicle/room/useDockDoor";
 import { Debounces } from "../../../../domain/shared/debounce";
-import type {
-  DimensionId,
-  PlayerId,
-  VehicleId,
-} from "../../../../domain/shared/ids";
+import type { PlayerId } from "../../../../domain/shared/ids";
 import { ticks } from "../../../../domain/shared/ticks";
-import type { Vec3 } from "../../../../domain/shared/vec";
 import type { VehicleRepository } from "../../../../domain/vehicle/vehicleRepository";
 import { registerBedBlock } from "../../../shared/bedBlock";
 import { BedrockBedWorld } from "../../../shared/bedrockBedWorld";
@@ -31,16 +26,12 @@ import { registerDecorComponent } from "./handlers/decorComponent";
 import { registerDockDoor } from "./handlers/dockDoor";
 import { registerItemUse } from "./handlers/itemUse";
 import { registerNormalizePaint } from "./handlers/normalizePaint";
+import type { DockOwner } from "./handlers/roomComponent";
 import { registerSeatPress } from "./handlers/seatPress";
 import { registerShowerToilet } from "./handlers/showerToilet";
 import { registerStorage } from "./handlers/storage";
 import { CAMPER_BED_COMPONENT } from "./identifiers";
 import { registerTestDecor } from "./testHooks/testDecor";
-
-type DockOwner = (
-  dimensionId: DimensionId,
-  cell: Vec3,
-) => VehicleId | undefined;
 
 export function registerCamperHandlers(
   useCases: {

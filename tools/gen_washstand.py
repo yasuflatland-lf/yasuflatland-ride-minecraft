@@ -1,6 +1,7 @@
 """Generate the photo-based Washstand, in pixels with its front at -z (ADR 0246)."""
 
 import argparse
+import functools
 import math
 import sys
 from pathlib import Path
@@ -11,6 +12,7 @@ from tool_loader import load_tool
 panels = load_tool("panels")
 tilt = load_tool("cube_tilt")
 texture_io = load_tool("texture_io")
+geo_doc = load_tool("geo_doc")
 
 GEOMETRY = "models/entity/yasu_ride/washstand.geo.json"
 TEXTURE = "textures/entity/yasu_ride/washstand.png"
@@ -20,6 +22,7 @@ TILE = 128
 ATLAS = 1024
 # macOS and Linux libm sin/cos can differ in the last bit; --check compares parsed JSON exactly.
 DECIMALS = 4
+rounded = functools.partial(geo_doc.rounded, decimals=DECIMALS)
 SHELF_U, SHELF_V, SHELF_WIDTH, SHELF_HEIGHT = 512, 0, 512, 256
 LEG_HALF, LEG_X, LEG_Z = 0.28, 7.72, 4.45
 TOP_Y, TOP_THICKNESS = 14.6, 0.8
@@ -40,16 +43,6 @@ SLOTS = ("wood_top", "deck", "floor", "shelf", "drain", "overflow", "wood",
 CHROME = ((0, (139, 148, 154)), (0.22, (221, 227, 230)), (0.42, (255, 255, 255)),
           (0.58, (170, 179, 185)), (0.8, (227, 232, 235)), (1, (125, 135, 141)))
 ASSEMBLIES = {"basin": {"owner": "gen_washstand", "cubes": 60}}
-
-
-def rounded(value):
-    if isinstance(value, float):
-        return round(value, DECIMALS) + 0.0
-    if isinstance(value, list):
-        return [rounded(v) for v in value]
-    if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
-    return value
 
 
 def face(slot):
