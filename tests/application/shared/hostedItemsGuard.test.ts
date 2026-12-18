@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import type { HostedKindPort } from "../../../src/application/shared/ports/hostedKind";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
@@ -19,6 +19,7 @@ class FakeKind implements HostedKindPort {
   constructor(
     readonly items: Map<string, FakeItem>,
     private readonly hosts: ReadonlySet<string>,
+    private readonly failures: ReadonlySet<string> = new Set(),
   ) {}
 
   loaded(): readonly string[] {
@@ -34,6 +35,7 @@ class FakeKind implements HostedKindPort {
     return this.hosts.has(hostId);
   }
   remove(id: string): void {
+    if (this.failures.has(id)) throw new Error("Removal failed");
     this.removed.push(id);
     this.items.delete(id);
   }
@@ -82,7 +84,7 @@ it("removes exactly the hosted items whose host is gone from a loaded area", () 
   fc.assert(
     fc.property(items, existingHosts, (list, hosts) => {
       const kind = kindOf(list, hosts);
-      new HostedItemsGuard([kind]).check();
+      new HostedItemsGuard([kind], { warn: vi.fn() }).check();
       const expected = list.flatMap((item, i) =>
         missingHost(item, hosts) ? [`item${i}`] : [],
       );
@@ -97,7 +99,7 @@ it("checks every registered kind against its own hosts", () => {
       fc.array(fc.tuple(items, existingHosts), { maxLength: 3 }),
       (kinds) => {
         const fakes = kinds.map(([list, hosts]) => kindOf(list, hosts));
-        new HostedItemsGuard(fakes).check();
+        new HostedItemsGuard(fakes, { warn: vi.fn() }).check();
         kinds.forEach(([list, hosts], k) => {
           expect(fakes[k]?.removed.length).toBe(
             list.filter((item) => missingHost(item, hosts)).length,
@@ -112,7 +114,7 @@ it("removes nothing more on a second pass", () => {
   fc.assert(
     fc.property(items, existingHosts, (list, hosts) => {
       const kind = kindOf(list, hosts);
-      const guard = new HostedItemsGuard([kind]);
+      const guard = new HostedItemsGuard([kind], { warn: vi.fn() });
       guard.check();
       const first = kind.removed.length;
       guard.check();
@@ -132,7 +134,9 @@ it("skips vehicle hosts without querying ordinary hosted-item presence", () => {
   kind.hostExists = () => {
     throw new Error("Vehicle hosts need their own lookup");
   };
-  new HostedItemsGuard([kind]).check();
+  const warn = vi.fn();
+  new HostedItemsGuard([kind], { warn }).check();
+  expect(warn).not.toHaveBeenCalled();
   expect(kind.removed).toEqual([]);
 });
 
@@ -149,7 +153,7 @@ it("removes lanterns and ovens after a dining table is lost, but waits for its a
   };
   const lanterns = kindOf([item], hosts);
   const ovens = kindOf([{ ...item, areaLoaded: false }], hosts);
-  const guard = new HostedItemsGuard([lanterns, ovens]);
+  const guard = new HostedItemsGuard([lanterns, ovens], { warn: vi.fn() });
   guard.check();
   expect(lanterns.removed).toEqual([]);
   hosts.clear();
@@ -159,4 +163,67 @@ it("removes lanterns and ovens after a dining table is lost, but waits for its a
   ovens.items.set("item0", item);
   guard.check();
   expect(ovens.removed).toEqual(["item0"]);
+});
+
+const orphan: FakeItem = {
+  host: {
+    kind: "spot",
+    hostType: "fire_pit",
+    id: asFirePitId("gone"),
+    spot: 0,
+  },
+  areaLoaded: true,
+};
+
+it("removes every other orphan across both kinds and warns once per failed removal", () => {
+  const failures = fc.array(fc.boolean());
+  fc.assert(
+    fc.property(failures, failures, (ovens, lanterns) => {
+      const expectedWarnings: string[] = [];
+      const kinds = [ovens, lanterns].map((flags, index) => {
+        const items = new Map<string, FakeItem>();
+        const failed = new Set<string>();
+        const expected: string[] = [];
+        flags.forEach((fails, i) => {
+          const id = `${index}-${i}`;
+          items.set(id, orphan);
+          if (fails) {
+            failed.add(id);
+            expectedWarnings.push(`hosted item ${id}: Error: Removal failed`);
+          } else expected.push(id);
+        });
+        return { kind: new FakeKind(items, new Set(), failed), expected };
+      });
+      const warnings: string[] = [];
+      const guard = new HostedItemsGuard(
+        kinds.map(({ kind }) => kind),
+        {
+          warn: (message) => warnings.push(message),
+        },
+      );
+      guard.check();
+      for (const { kind, expected } of kinds)
+        expect(kind.removed).toEqual(expected);
+      expect(warnings).toEqual(expectedWarnings);
+    }),
+  );
+});
+
+it("continues after a failed kind scan and a failed host read", () => {
+  const unavailable = kindOf([], new Set());
+  unavailable.loaded = () => {
+    throw new Error("Scan failed");
+  };
+  const kind = kindOf([orphan, orphan], new Set());
+  kind.host = (id) => {
+    if (id === "item0") throw new Error("Read failed");
+    return orphan.host;
+  };
+  const warn = vi.fn();
+  new HostedItemsGuard([unavailable, kind], { warn }).check();
+  expect(kind.removed).toEqual(["item1"]);
+  expect(warn.mock.calls).toEqual([
+    ["load hosted items: Error: Scan failed"],
+    ["hosted item item0: Error: Read failed"],
+  ]);
 });

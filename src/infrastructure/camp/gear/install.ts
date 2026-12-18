@@ -14,6 +14,7 @@ import { PlaceTable } from "../../../application/camp/placeTable";
 import { HostedItemsGuard } from "../../../application/shared/hostedItemsGuard";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
+import { consoleLogger } from "../../shared/consoleLogger";
 import type { PlaceHostedOnTop } from "../../shared/tableTop/hosted";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { BedrockChairWorld } from "../bedrock/bedrockChairWorld";
@@ -57,10 +58,10 @@ export function installCampGear(deps: {
   );
   const placeOvenOnTop = registerDutchOven(
     dutchOvens,
-    new HostedItemsGuard([
-      dutchOvenHostedKind(ovens),
-      gasLanternHostedKind(gasLanternWorld),
-    ]),
+    new HostedItemsGuard(
+      [dutchOvenHostedKind(ovens), gasLanternHostedKind(gasLanternWorld)],
+      consoleLogger,
+    ),
     deps.topHosts,
   );
   registerFirePit(firePits);

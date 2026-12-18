@@ -1,6 +1,11 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import {
+  type Cell,
+  cellCenter,
+  cellKey,
+  cellOf,
+} from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { distanceSq } from "../../../src/domain/shared/vec";
 import { asWarpPointId } from "../../../src/domain/warp/ids";
@@ -23,7 +28,12 @@ it("orders a permutation by dimension, distance, name and id without mutating in
       );
       const keys = ordered.map((p) =>
         p.dimension === from.dimension
-          ? ([0, distanceSq(p.cell, from.position), p.name, p.id] as const)
+          ? ([
+              0,
+              distanceSq(cellCenter(p.cell, 0.5), from.position),
+              p.name,
+              p.id,
+            ] as const)
           : ([1, p.dimension, p.name, p.id] as const),
       );
       for (let i = 1; i < keys.length; i++) {
@@ -44,6 +54,60 @@ it("orders a permutation by dimension, distance, name and id without mutating in
       expect(orderForPlayer(ordered, from)).toEqual(ordered);
     }),
   );
+});
+
+it("orders points by nondecreasing distance to their block centres", () => {
+  const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
+  fc.assert(
+    fc.property(
+      fc.array(point, { minLength: 2, maxLength: 4 }),
+      point,
+      fc.record({ x: coordinate, y: coordinate, z: coordinate }),
+      (points, player, position) => {
+        const dimension = player.dimension;
+        const ordered = orderForPlayer(
+          points.map((p) => ({ ...p, dimension })),
+          { dimension, position },
+        );
+        const distances = ordered.map(({ cell }) =>
+          Math.hypot(
+            cell.x + 0.5 - position.x,
+            cell.y + 0.5 - position.y,
+            cell.z + 0.5 - position.z,
+          ),
+        );
+        for (const [index, distance] of distances.slice(1).entries()) {
+          const previous = distances[index];
+          if (previous === undefined) throw Error("missing previous distance");
+          expect(distance + 1e-9).toBeGreaterThanOrEqual(previous);
+        }
+      },
+    ),
+  );
+});
+
+it("lists the closer block centre first when corner distances favour the farther block", () => {
+  const dimension = asDimensionId("overworld");
+  const name = parseWarpName("Warp");
+  if (!name) throw Error("missing name");
+  const nearer = {
+    id: asWarpPointId("nearer"),
+    name,
+    owner: "Player",
+    dimension,
+    cell: cellOf({ x: 0, y: 0, z: -4 }),
+  };
+  const farther = {
+    ...nearer,
+    id: asWarpPointId("farther"),
+    cell: cellOf({ x: 0, y: 1, z: 4 }),
+  };
+  expect(
+    orderForPlayer([farther, nearer], {
+      dimension,
+      position: { x: 0, y: 1, z: 0 },
+    }),
+  ).toEqual([nearer, farther]);
 });
 
 it("breaks equal-distance ties by name then id and sorts other dimensions by id", () => {
@@ -70,7 +134,7 @@ it("breaks equal-distance ties by name then id and sorts other dimensions by id"
       expect(
         orderForPlayer(points, {
           dimension: p.dimension,
-          position: p.cell,
+          position: cellCenter(p.cell, 0.5),
         }).map((q) => q.id),
       ).toEqual(["a", "b", "c", "d", "e", "f"]);
     }),

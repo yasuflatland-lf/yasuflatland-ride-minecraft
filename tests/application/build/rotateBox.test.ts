@@ -69,7 +69,15 @@ function setup(box: CellBox = wideBox) {
   });
   const rotate = new RotateBox(repo, world, players, structures, feedback, log);
   const jobs = new EditJobs(repo, world, feedback, log, players);
-  const undo = new UndoEdit(repo, feedback, jobs, world, structures, log);
+  const undo = new UndoEdit(
+    repo,
+    feedback,
+    jobs,
+    world,
+    structures,
+    log,
+    players,
+  );
   return {
     repo,
     world,

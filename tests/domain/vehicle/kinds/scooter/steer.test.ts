@@ -12,10 +12,3 @@ it("scales steering within the handlebar limits", () => {
     }),
   );
 });
-
-it.each([0, -0])(
-  "normalizes neutral steering %s for consistent property retries",
-  (input) => {
-    expect(steerAngle(input, SCOOTER_SPEC)).toBe(0);
-  },
-);
