@@ -10,6 +10,7 @@ import {
   type AppliedChange,
   undoPlan,
 } from "../../../src/domain/build/edit/change";
+import { decideWrite } from "../../../src/domain/build/edit/decideWrite";
 import {
   BUILD_KEPT_BLOCKS,
   isKeptState,
@@ -124,6 +125,23 @@ describe("guard", () => {
       expect(isKeptState(blockStateOf(id)), id).toBe(true);
     for (const id of open)
       expect(isKeptState(blockStateOf(id)), id).toBe(false);
+  });
+  it("skips writes over poplar signs and shelves", () => {
+    const change = {
+      cell: cellOf({ x: 0, y: 0, z: 0 }),
+      after: blockStateOf("minecraft:stone"),
+    };
+    for (const id of [
+      "minecraft:poplar_standing_sign",
+      "minecraft:poplar_wall_sign",
+      "minecraft:poplar_hanging_sign",
+      "minecraft:poplar_shelf",
+    ]) {
+      expect(
+        decideWrite(blockStateOf(id), change, "undoable", () => true),
+        id,
+      ).toBe("skip");
+    }
   });
   it("keeps data blocks regardless of their states", () => {
     expect(
