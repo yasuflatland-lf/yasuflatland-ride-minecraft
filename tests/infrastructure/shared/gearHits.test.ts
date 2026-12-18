@@ -53,6 +53,7 @@ const swing = fc.record({
   ),
   creative: fc.boolean(),
   leaves: fc.boolean(),
+  gone: fc.boolean(),
   advance: fc.boolean(),
 });
 
@@ -77,6 +78,7 @@ it("routes every gear swing by the shared hit rule", () => {
         game.queue.length = 0;
         const actual: Delivery[] = [];
         const expected: Delivery[] = [];
+        const missing = new Set<number>();
         const slots = new Set<string>();
         let when: "now" | "later" = "now";
 
@@ -91,8 +93,8 @@ it("routes every gear swing by the shared hit rule", () => {
           defer,
           idOf: (entity) => (entity.typeId === gear ? entity.id : undefined),
           ownerOfBlock: blocks
-            ? (_dimension, _cell, typeId) =>
-                typeId === gear ? "tent" : undefined
+            ? (_dimension, cell, typeId) =>
+                typeId === gear && !missing.has(cell.x) ? "tent" : undefined
             : undefined,
           onHit: ({ player, tick }) =>
             actual.push(["hit", player, tick, undefined, when]),
@@ -102,15 +104,10 @@ it("routes every gear swing by the shared hit rule", () => {
             : undefined,
         });
 
-        for (const {
-          player,
-          path,
-          owned,
-          held,
-          creative,
-          leaves,
-          advance,
-        } of swings) {
+        for (const [
+          x,
+          { player, path, owned, held, creative, leaves, gone, advance },
+        ] of swings.entries()) {
           if (player === "mob" && path === "break") continue;
           const paint = held === "stick" ? undefined : held;
           let item =
@@ -134,17 +131,21 @@ it("routes every gear swing by the shared hit rule", () => {
           const block = {
             typeId,
             dimension: { id: "overworld" },
-            location: { x: 1, y: 2, z: 3 },
+            location: { x, y: 2, z: 3 },
           };
+          const hitEntity = { id: "tent", typeId, isValid: true };
           const send = game.handlers.get(path);
           if (path === "entity")
             send?.({
               damagingEntity: attacker,
-              hitEntity: { id: "tent", typeId },
+              hitEntity,
             });
           else if (path === "block")
             send?.({ damagingEntity: attacker, hitBlock: block });
           else send?.({ player: attacker, block });
+          hitEntity.isValid = !gone;
+          if (gone) missing.add(x);
+          block.typeId = "minecraft:air";
           attacker.isValid = !leaves;
           item = undefined;
 
@@ -160,7 +161,7 @@ it("routes every gear swing by the shared hit rule", () => {
           ) {
             slots.add(slot);
             const later = defer || path === "break";
-            if (!later || !leaves)
+            if (!later || (!leaves && !gone))
               expected.push([
                 kind,
                 player,

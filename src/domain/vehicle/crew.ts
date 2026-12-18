@@ -3,6 +3,7 @@ import type { Vec2 } from "../shared/vec";
 import type { VehicleProfile } from "./profile";
 import {
   type AboardSeats,
+  aboardSeatOf,
   ChosenSeats,
   type SeatAim,
   type SeatAssignment,
@@ -47,7 +48,11 @@ export class Crew {
       riders,
       deckSeatRiders.slice(0, this.profile.seats.positions.length),
     );
-    const seated = this.seating.update(riders, f);
+    const seated = this.seating.update(
+      riders,
+      f,
+      chosen ? aboardSeatOf(chosen) : undefined,
+    );
     this.driverlessTicks = seated.driver ? 0 : this.driverlessTicks + 1;
     const awaitingDriver =
       seated.driver === undefined &&

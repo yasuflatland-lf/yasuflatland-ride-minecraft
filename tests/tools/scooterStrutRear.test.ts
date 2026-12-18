@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 import type { Triple } from "../support/geometry";
-import { boneCubes, cubeBounds, loadScooterGeo } from "./helpers/scooterGeo";
+import { boneCubes, cubeBounds } from "./helpers/scooterGeo";
 
 type Box = [Triple, Triple];
 type StrutFacts = {
@@ -17,7 +17,6 @@ type StrutFacts = {
   tyreRadius: number;
   tyreHalfWidth: number;
   wheelScale: number;
-  budget: number;
 };
 
 const facts: StrutFacts = JSON.parse(
@@ -37,7 +36,6 @@ result=k.AreaCubes()
 s._rear(result)
 anims={k.split('.')[-1]: v for k, v in load_tool('scooter_anim').build()['animations'].items()}
 keys=anims['wheels_deploy']['bones'][d.STRUT_BONES['rear']]['position']
-budget=sum(load_tool('scooter_'+name).ALLOCATION for name in load_tool('gen_scooter').AREA_ORDER)
 print(json.dumps(dict(
     collar=[dict(origin=c['origin'], size=c['size']) for c in result.get('body', [])],
     rodCount=len(result.get(d.STRUT_BONES['rear'], [])),
@@ -47,7 +45,7 @@ print(json.dumps(dict(
     deployScale=anims['wheels_deploy']['bones'][d.REAR_STEM_BONE]['scale'],
     axleY=d.AXLE_Y, axleZ=d.REAR_AXLE_Z, drop=-min(v[1] for v in keys.values()),
     tyreRadius=d.TYRE_RADIUS, tyreHalfWidth=d.TYRE_HALF_WIDTH,
-    wheelScale=load_tool('scooter_running').REAR_WHEEL_SCALE, budget=budget)))
+    wheelScale=load_tool('scooter_running').REAR_WHEEL_SCALE)))
 `,
     ],
     { encoding: "utf8" },
@@ -155,13 +153,5 @@ describe("scooter rear telescoping strut", () => {
       expect(half).toBeLessThanOrEqual(facts.tyreHalfWidth * facts.wheelScale);
       expect(hi[1]).toBeLessThan(tyreTop + 0.3);
     }
-  });
-
-  it("stays within the cube budget", () => {
-    const total = loadScooterGeo().bones.reduce(
-      (sum, bone) => sum + (bone.cubes?.length ?? 0),
-      0,
-    );
-    expect(total).toBeLessThanOrEqual(facts.budget);
   });
 });

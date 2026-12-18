@@ -155,8 +155,11 @@ it("rotates any selection with one union snapshot and never writes outside the u
           dimensionId: overworld,
           box: plan.union,
           handle: snapshot,
-          selectionBefore: box,
-          selectionBeforeTaps: { from: box.min, to: box.max },
+          selection: {
+            before: box,
+            beforeTaps: { from: box.min, to: box.max },
+            after: plan.target,
+          },
         },
       });
       expect(e.session.takeUndo()).toBe("nothingToUndo");

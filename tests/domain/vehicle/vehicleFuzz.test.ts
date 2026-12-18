@@ -78,9 +78,12 @@ it.each(VEHICLE_KINDS)(
             if (ids.size === 0) expect(out.driverId).toBeUndefined();
             if (out.driverId !== undefined)
               expect(ids.has(out.driverId)).toBe(true);
-            expect(out.driverId).toBe(
-              ids.has(riderId(0)) ? riderId(0) : undefined,
-            );
+            // A chosen-seat kind seats a rider by their chosen seat, so the
+            // front rider drives after the driver leaves whatever their slot.
+            if (!chosen)
+              expect(out.driverId).toBe(
+                ids.has(riderId(0)) ? riderId(0) : undefined,
+              );
 
             // Only a departing rider vacates a seat (ADR 0128).
             if (

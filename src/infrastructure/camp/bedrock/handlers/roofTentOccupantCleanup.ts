@@ -3,15 +3,14 @@ import type { LeaveRoofTent } from "../../../../application/camp/leaveRoofTent";
 import type { RoofTentOccupantWorld } from "../../../../application/camp/ports/roofTentOccupant";
 import type { RoofTentId } from "../../../../domain/camp/ids";
 import { keptClaim } from "../../../../domain/camp/roofTent/occupancy";
+import {
+  NEW_OCCUPANT_WATCH,
+  type OccupantWatch,
+  watchOccupant,
+} from "../../../../domain/camp/roofTent/occupantWatch";
 import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
 import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
-import { seconds, ticks } from "../../../../domain/shared/ticks";
 import { playerById } from "../../../shared/players";
-
-const RESTORE_SCAN_TICKS = ticks(20);
-const ENTRY_GRACE_TICKS = ticks(10);
-const MAX_RESEAT_ATTEMPTS = 40;
-const OFFLINE_GRACE_TICKS = seconds(30);
 
 export function registerRoofTentOccupantCleanup(
   leave: LeaveRoofTent,
@@ -22,25 +21,13 @@ export function registerRoofTentOccupantCleanup(
   // a server restart loses it. The scan below rebuilds it from the loaded tents.
   const tracked = new Map<
     PlayerId,
-    {
-      tentId: RoofTentId;
-      released: boolean;
-      offlineTicks: number;
-      trackedTicks: number;
-      reseatAttempts: number;
-    }
+    { tentId: RoofTentId; watch: OccupantWatch }
   >();
   const track = (playerId: PlayerId, tentId: RoofTentId) => {
     if (tracked.get(playerId)?.tentId !== tentId)
-      tracked.set(playerId, {
-        tentId,
-        released: false,
-        offlineTicks: 0,
-        trackedTicks: 0,
-        reseatAttempts: 0,
-      });
+      tracked.set(playerId, { tentId, watch: NEW_OCCUPANT_WATCH });
   };
-  let ticks = 0;
+  let ticksUntilRestore: number | undefined;
   const restore = () => {
     for (const tentId of loadedTents()) {
       occupants.syncCeiling(tentId);
@@ -78,44 +65,29 @@ export function registerRoofTentOccupantCleanup(
     cleanup(asPlayerId(ev.player.id)),
   );
   system.runInterval(() => {
-    if (ticks++ % RESTORE_SCAN_TICKS === 0) restore();
+    if (!ticksUntilRestore) {
+      restore();
+      ticksUntilRestore = ROOF_TENT_SPEC.restoreScanTicks;
+    }
+    ticksUntilRestore--;
     for (const [playerId, entry] of tracked) {
-      if (occupants.occupantOf(entry.tentId) !== playerId) {
+      const { tentId } = entry;
+      const player = playerById(playerId);
+      const online = player?.isValid === true;
+      const { watch, effect } = watchOccupant(entry.watch, {
+        recorded: occupants.occupantOf(tentId) === playerId,
+        online,
+        sneaking: online && player.isSneaking,
+        seated: occupants.isSeated(playerId, tentId),
+      });
+      if (watch) entry.watch = watch;
+      if (effect === "drop") {
         occupants.reveal(playerId);
         tracked.delete(playerId);
-        continue;
-      }
-      const player = playerById(playerId);
-      if (!player?.isValid) {
-        // A restored occupant may still be joining; only a long absence frees the tent.
-        if (++entry.offlineTicks > OFFLINE_GRACE_TICKS) cleanup(playerId);
-        continue;
-      }
-      entry.offlineTicks = 0;
-      // Require release before another sneak so the entry gesture cannot eject.
-      if (!player.isSneaking) entry.released = true;
-      else if (entry.released) {
-        cleanup(playerId);
-        continue;
-      }
-      const seated = occupants.isSeated(playerId, entry.tentId);
-      if (seated === undefined) continue;
-      // A toggled mobile sneak button stays latched after the dismount press, so the
-      // grace must not wait for a release: an unseated rider leaves after it.
-      const inEntryGrace = entry.trackedTicks < ENTRY_GRACE_TICKS;
-      if (
-        seated &&
-        entry.trackedTicks % ROOF_TENT_SPEC.concealRefreshTicks === 0
-      )
-        occupants.conceal(playerId);
-      entry.trackedTicks++;
-      if (!seated) {
-        if (inEntryGrace && entry.reseatAttempts < MAX_RESEAT_ATTEMPTS) {
-          entry.reseatAttempts++;
-          occupants.moveInside(playerId, entry.tentId);
-        } else cleanup(playerId);
-      }
+      } else if (effect === "leave") cleanup(playerId);
+      else if (effect === "reseat") occupants.moveInside(playerId, tentId);
+      else if (effect === "conceal") occupants.conceal(playerId);
     }
-  }, 1);
+  });
   return track;
 }

@@ -9,6 +9,9 @@ import { SetPoint } from "../../../src/application/build/setPoint";
 import { TapAir } from "../../../src/application/build/tapAir";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
+import { takesPointTap } from "../../../src/domain/build/flow/heightFlow";
+import { beginPasteAim } from "../../../src/domain/build/flow/paste";
+import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { cancel } from "../../../src/domain/build/flow/stepBack";
 import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
@@ -21,6 +24,7 @@ import {
 } from "../../support/buildClipboard";
 import {
   selectedBetween,
+  selectionFlows,
   tapBlock,
   tappedSelection,
 } from "../../support/buildSelection";
@@ -87,11 +91,50 @@ function setup() {
   };
 }
 
+it("changes the flow and reports only accepted point taps or material refusals", () => {
+  const { selected, inProgress } = selectionFlows(from, overworld, stone);
+  const flows: BuildFlow[] = [
+    { kind: "idle" },
+    ...inProgress,
+    selected,
+    beginPasteAim(),
+  ];
+  fc.assert(
+    fc.property(
+      fc.constantFrom(overworld, nether),
+      fc.boolean(),
+      (dimensionId, usable) => {
+        for (const flow of flows) {
+          const { session, world, point, feedback } = setup();
+          session.setFlowForTest(flow);
+          world.put(to, usable ? dirt : blockStateOf("minecraft:water"));
+          const before = session.flow;
+          point.execute({ playerId, dimensionId, cell: to });
+
+          if (!takesPointTap(before)) {
+            expect(session.flow).toBe(before);
+            expect(feedback.messages).toHaveLength(0);
+            continue;
+          }
+          const endpoint =
+            before.kind === "point1" && dimensionId === overworld;
+          const refused = !endpoint && !usable;
+          expect(session.flow === before).toBe(refused);
+          expect(feedback.messages).toHaveLength(1);
+          expect(feedback.messages[0]?.message).toBe(
+            refused ? "materialRefused" : endpoint ? "heightAim" : "pointSet",
+          );
+        }
+      },
+    ),
+  );
+});
+
 it("samples material only for a new point 1, clears the confirmed box", () => {
   const e = setup();
   e.session.confirmBox(selectionOf(overworld, boxOf(from, to), stone));
   e.world.put(from, stone);
-  const material = vi.spyOn(e.world, "materialOf");
+  const material = vi.spyOn(e.world, "stateAt");
   e.point.execute({ playerId, dimensionId: overworld, cell: from });
   expect(e.session.confirmedBox).toBeUndefined();
   expect(e.session.flow).toEqual({

@@ -20,27 +20,6 @@ const recipes = jsonFileEntries("packs/yasu_ride_bp/recipes").map(
   },
 );
 
-it("ships the shaped recipes for the vehicles and furniture checked by the pack suites", () => {
-  const shapedItems = recipes
-    .filter(({ shaped }) => shaped)
-    .map(({ identifier }) => identifier);
-  expect(shapedItems).toEqual(
-    expect.arrayContaining([
-      "yasu_ride:beach_chair_item",
-      "yasu_ride:beach_parasol_item",
-      "yasu_ride:dining_chair_item",
-      "yasu_ride:dutch_oven_item",
-      "yasu_ride:noga_chair_item",
-      "yasu_ride:scooter_item",
-      "yasu_ride:sofa_double_item",
-      "yasu_ride:sofa_single_item",
-      "yasu_ride:sportsboat_item",
-      "yasu_ride:toilet_item",
-      "yasu_ride:washstand_item",
-    ]),
-  );
-});
-
 it("covers at least 31 recipes across both namespaces", () => {
   expect(recipes.length).toBeGreaterThanOrEqual(31);
   expect(

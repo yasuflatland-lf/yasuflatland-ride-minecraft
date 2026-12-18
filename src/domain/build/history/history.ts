@@ -2,13 +2,12 @@
 import type { DimensionId } from "../../shared/ids";
 import type { CellBox } from "../box";
 import type { EditRecord } from "../edit/change";
-import type { Taps } from "../flow/taps";
 import type { StructureHandle } from "../structure/handle";
+import type { SelectionChange } from "./selectionChange";
 
 export interface SnapshotRecord {
   readonly paste?: true;
-  readonly selectionBefore?: CellBox;
-  readonly selectionBeforeTaps?: Taps;
+  readonly selection?: SelectionChange;
   readonly dimensionId: DimensionId;
   /** The box that was overwritten. */
   readonly box: CellBox;

@@ -5,7 +5,7 @@ import type { GiveBackPolicy } from "../../domain/shared/giveBack";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import type { Vec3 } from "../../domain/shared/vec";
 import { isSolidTop } from "./blocks";
-import { entityOfType, spawnWithRollback } from "./entities";
+import { entityOfType, hasEntityNear, spawnWithRollback } from "./entities";
 import { NAMESPACE } from "./identifiers";
 import {
   giveOrDrop,
@@ -66,6 +66,15 @@ export function gearAdapter<Id extends string>(spec: {
         giveBack(entity, result.item, giveBackReceiver(result.policy, hitter));
     },
   };
+}
+
+export function isGearNear(
+  dimension: DimensionId,
+  typeId: string,
+  at: Vec3,
+  distance: number,
+): boolean {
+  return hasEntityNear(dimension, typeId, at, distance) ?? true;
 }
 
 export function spawnIn(

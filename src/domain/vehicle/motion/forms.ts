@@ -3,6 +3,7 @@
 import { clamp } from "../../shared/vec";
 import { type RawInput, toDriveInput } from "../driveInput";
 import type { TransformingSpec } from "./transforming";
+import { floatsOnSurface } from "./water";
 
 type FormSpec = Pick<
   TransformingSpec,
@@ -78,7 +79,7 @@ function nextForm(
   toggle: boolean,
   spec: FormSpec,
 ): Form {
-  const surface = spec.waterPolicy === "surface";
+  const surface = floatsOnSurface(spec.waterPolicy);
   if (surface && prev.form === "submarine") return "car";
   if (isSubmerged(input.waterDepth, spec)) return surface ? "car" : "submarine";
   const landed = input.onGround || (surface && !isDry(input.waterDepth));

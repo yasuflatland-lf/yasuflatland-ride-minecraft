@@ -53,6 +53,7 @@ import { SeatFillers } from "./seatFillers";
 import { ShelterBlocks } from "./shelterBlocks";
 import { StandIns } from "./standIns";
 import { systemClock } from "./systemClock";
+import { VehicleHolds } from "./vehicleHolds";
 import { VehicleReleaser } from "./vehicleReleaser";
 
 export class BedrockVehicleWorld implements DriveWorld {
@@ -80,7 +81,7 @@ export class BedrockVehicleWorld implements DriveWorld {
   ) {
     const standIns = new StandIns();
     const seatFillers = new SeatFillers();
-    const holds = new Map<VehicleId, HoldPose>();
+    const holds = new VehicleHolds();
     const drops = new DropSweep(systemClock);
     const bladeCuts = new BladeCuts(systemClock, drops);
     const roadPaver = new RoadPaver(drops, campSpace);
@@ -88,13 +89,8 @@ export class BedrockVehicleWorld implements DriveWorld {
     const deckSeats = new DeckSeats(isStandableRoomBlock);
     const shelter = new ShelterBlocks(campSpace);
     this.shelter = shelter;
-    const helpers = [deckSeats, standIns, seatFillers, shelter];
-    this.releaser = new VehicleReleaser(
-      headlightBlocks,
-      dockBlocks,
-      helpers,
-      holds,
-    );
+    const helpers = [deckSeats, standIns, seatFillers, shelter, holds];
+    this.releaser = new VehicleReleaser(headlightBlocks, dockBlocks, helpers);
     this.loaded = new BedrockLoadedVehicles(
       index,
       testInputs,
@@ -105,7 +101,6 @@ export class BedrockVehicleWorld implements DriveWorld {
       deckSeats,
       seatFillers,
       helpers,
-      holds,
       this.releaser,
     );
     this.surroundings = new BedrockSurroundings(index, dockBlocks);
