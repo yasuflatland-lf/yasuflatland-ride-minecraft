@@ -1,10 +1,6 @@
 import { dyeable } from "../../../shared/paint";
 import { motionLimitsOf, tyreLimitsOf } from "../../motion/limits";
-import {
-  clearanceHeight,
-  type PlacementLiquid,
-  type PlacementSurface,
-} from "../../placement/placement";
+import { landPlacement } from "../../placement/placement";
 import type { VehicleProfile } from "../../profile";
 import { BULLDOZER_EQUIPMENT } from "./equipment";
 import { BULLDOZER_SPEC, BULLDOZER_WIDE_BLADE } from "./spec";
@@ -34,15 +30,7 @@ export const BULLDOZER_PROFILE: VehicleProfile = Object.freeze({
   }),
   // The 2.4-wide collision box fits the same 3 x 3 cells as the SUV's; the blade and tracks
   // are model only. 3 cells high hold the 2.9-high box (ADR 0142).
-  placement: Object.freeze({
-    liquids: Object.freeze(new Set<PlacementLiquid>()),
-    surfaces: Object.freeze<PlacementSurface[]>(["top"]),
-    clearance: Object.freeze({
-      halfX: 1,
-      halfZ: 1,
-      height: clearanceHeight(body),
-    }),
-  }),
+  placement: landPlacement(body, 1),
   chaseCamera: "mid",
   paintPolicy: dyeable("yellow"),
   equipment: BULLDOZER_EQUIPMENT,
