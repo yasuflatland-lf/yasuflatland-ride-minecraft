@@ -56,7 +56,8 @@ cannot assume either vehicle's dimensions.
   spawn points and preserve any later spawn set elsewhere.
 - An immutable `RoofTentState` holds one occupant, the exit cell, and the spawn
   setters. Entry fails while occupied, and leaving by another player has no
-  effect. The entity hit handler routes dye to paint first, accepts one paint and
+  effect. A player occupies at most one roof tent; entering another releases
+  the first. The entity hit handler routes dye to paint first, accepts one paint and
   one fold request per player per tick, then defers each with `system.run`.
   Three hits within 100 ticks fold the tent. Host checks run every 4
   ticks, faster than ordinary hosted gear checks.

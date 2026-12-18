@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { DriveVehicles } from "../../../src/application/vehicle/driveVehicles";
+import { RiderEffects } from "../../../src/application/vehicle/riderEffects";
 import { SetDecor } from "../../../src/application/vehicle/room/setDecor";
 import { cellOf } from "../../../src/domain/shared/cells";
 import {
@@ -237,6 +238,117 @@ describe("DriveVehicles", () => {
     expect(holdAt).toHaveBeenCalledWith("a", undefined);
     expect(layDock).toHaveBeenCalledWith("a", []);
     expect(world.calls).toContain("motion:a:0");
+  });
+
+  it("moves only readable vehicles and releases only absent vehicles", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.constantFrom("readable", "unreadable", "absent"), {
+          maxLength: 10,
+        }),
+        (states) => {
+          const world = new FakeWorld();
+          const repo = new InMemoryRepo();
+          const move = vi.spyOn(world, "applyMotion");
+          const sweep = vi.spyOn(world, "sweepGone");
+          const release = vi.spyOn(world, "releaseVehicle");
+          const present = new Map<VehicleId, Vehicle>();
+          const readable: VehicleId[] = [];
+          const absent: VehicleId[] = [];
+          for (const [i, state] of states.entries()) {
+            const id = asVehicleId(`car-${i}`);
+            const vehicle = createVehicle("suv", id, 0);
+            repo.save(vehicle);
+            if (state === "absent") {
+              absent.push(id);
+              continue;
+            }
+            present.set(id, vehicle);
+            if (state === "readable") {
+              readable.push(id);
+              world.snapshots.push(snapshot(id));
+            } else {
+              world.unreadable.push({ id, error: new Error("invalid") });
+            }
+          }
+
+          new DriveVehicles(world, repo, logger()).execute(0);
+
+          expect(move.mock.calls.map(([id]) => id)).toEqual(readable);
+          expect(sweep).toHaveBeenCalledExactlyOnceWith(
+            new Set(present.keys()),
+          );
+          expect(release.mock.calls.map(([id]) => id)).toEqual(absent);
+          expect(new Set(repo.ids())).toEqual(new Set(present.keys()));
+          for (const [id, vehicle] of present)
+            expect(repo.get(id)).toBe(vehicle);
+        },
+      ),
+    );
+  });
+
+  it("warns once per unreadable vehicle until its next good read", () => {
+    const world = new FakeWorld();
+    const log = logger();
+    const drive = new DriveVehicles(world, new InMemoryRepo(), log);
+    const id = asVehicleId("a");
+    world.unreadable = [{ id, error: new Error("invalid") }];
+    for (let tick = 0; tick < 3; tick++) drive.execute(tick);
+    expect(log.lines).toEqual(["read vehicle a: Error: invalid"]);
+
+    world.unreadable = [];
+    world.snapshots = [snapshot(id)];
+    drive.execute(3);
+    world.snapshots = [];
+    world.unreadable = [{ id, error: "again" }];
+    drive.execute(4);
+    expect(log.lines).toEqual([
+      "read vehicle a: Error: invalid",
+      "read vehicle a: again",
+    ]);
+  });
+
+  it("cancels a pending release when an unreadable vehicle returns", () => {
+    const world = new FakeWorld();
+    const repo = new InMemoryRepo();
+    const id = asVehicleId("returning");
+    repo.save(createVehicle("suv", id, 0));
+    const drive = new DriveVehicles(world, repo, logger());
+    const release = vi.spyOn(world, "releaseVehicle");
+    world.failReleaseOn = id;
+    drive.execute(0);
+    world.unreadable = [{ id, error: "invalid" }];
+    drive.execute(1);
+    world.unreadable = [];
+    drive.execute(2);
+    expect(release.mock.calls).toEqual([[id]]);
+  });
+
+  it("skips cleanup and rider effects when the loaded vehicle query throws", () => {
+    const world = new FakeWorld();
+    const repo = new InMemoryRepo();
+    const log = logger();
+    const riders = new RiderEffects(world, log);
+    const vehicle = createVehicle("suv", asVehicleId("a"), 0);
+    repo.save(vehicle);
+    const read = vi.spyOn(world, "loadedVehicles").mockImplementation(() => {
+      throw new Error("query");
+    });
+    const skipped = [
+      vi.spyOn(world, "sweepGone"),
+      vi.spyOn(world, "releaseVehicle"),
+      vi.spyOn(riders, "syncCameras"),
+      vi.spyOn(riders, "refreshWaterBreathing"),
+      vi.spyOn(riders, "protect"),
+    ];
+
+    new DriveVehicles(world, repo, log, riders).execute(0);
+
+    expect(read).toHaveBeenCalledOnce();
+    expect(log.lines).toEqual(["read loaded vehicles: Error: query"]);
+    expect(repo.get(vehicle.id)).toBe(vehicle);
+    for (const operation of skipped) expect(operation).not.toHaveBeenCalled();
+    expect(world.calls).toEqual([]);
   });
 
   it("sweeps once after every snapshot tick, including one that failed, and before releasing gone vehicles", () => {

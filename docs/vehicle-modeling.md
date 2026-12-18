@@ -62,8 +62,11 @@ density repairs. The SUV was rebuilt after a plan to reduce a frozen 4,553-cube 
    - Make both sides compute the same numbers. `plate_kit.js_round` reproduces `Math.round`, and the
      prototype carried its own copy of Python's `hypot`.
    - Freeze each approved area with its SHA-256, port it line by line, and compare cube records, tags
-     and texture bytes. Pin a digest of the Python records in a test, so CI holds the port without the
-     prototype. [Example](../tests/tools/suvPlateBody.test.ts)
+     and texture bytes against the freeze. Pin a digest of the generated Python records and tags in
+     a test, so CI holds the port without the prototype. Once the port ships, delete the comparison
+     with the freeze and any digest taken in the prototype's frame. Keep the digest of the generated
+     records and tags: geometry outputs are untracked, so it is the only check that sees changes the
+     previews and render-budget counts miss. [Example](../tests/tools/suvPlateBody.test.ts)
    - Git does not carry untracked prototypes and freezes, so each worktree holds its own copy. Copy
      them back and archive them before removing a worktree.
 4. Build the new model beside the shipped one, as a test pack entity, with one generator module per

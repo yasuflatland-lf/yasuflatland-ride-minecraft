@@ -119,7 +119,7 @@ it.each(["lantern", "oven"] as const)(
               >[0],
               DUTCH_OVEN_ON_TOP,
             ),
-            new HostedItemsGuard([]),
+            new HostedItemsGuard([], { warn: vi.fn() }),
             registry,
           );
     const item = kind === "lantern" ? GAS_LANTERN_ITEM : DUTCH_OVEN_ITEM;

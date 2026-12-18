@@ -1,4 +1,4 @@
-import { ScriptEventSource, system, world } from "@minecraft/server";
+import { system, world } from "@minecraft/server";
 import { SwitchBoost } from "../../../application/vehicle/switchBoost";
 import { SwitchFeedback } from "../../../application/vehicle/switchFeedback";
 import {
@@ -9,25 +9,26 @@ import {
 import { BOOST_CONTROL } from "../../../domain/vehicle/boost";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
 import { NAMESPACE } from "../../shared/identifiers";
+import {
+  onServerScriptEvent,
+  rawMessage,
+} from "../../shared/serverScriptEvent";
 import { TEST_BOOST_EVENT, TEST_BOOST_RESULT_EVENT } from "./identifiers";
 import { tickBoostCrew } from "./testBoostCrew";
 
 export function registerTestBoost(repo: VehicleRepository): void {
-  system.afterEvents.scriptEventReceive.subscribe(
-    (ev) => {
-      if (
-        ev.id !== TEST_BOOST_EVENT ||
-        ev.sourceType !== ScriptEventSource.Server
-      )
-        return;
-      const [id, state, arg, extra] = ev.message.split(",");
+  onServerScriptEvent({
+    id: TEST_BOOST_EVENT,
+    parse: rawMessage,
+    handle(message) {
+      const [id, state, arg, extra] = message.split(",");
       const withDriver =
         (state === "use" || state === "seat") && arg === undefined;
       const set =
         (state === "on" || state === "off") &&
         (arg === undefined || arg === "report");
       if (!id || extra !== undefined || (!withDriver && !set)) {
-        console.warn(`[${NAMESPACE}] ignored test boost: ${ev.message}`);
+        console.warn(`[${NAMESPACE}] ignored test boost: ${message}`);
         return;
       }
       const vehicleId = asVehicleId(id);
@@ -67,6 +68,5 @@ export function registerTestBoost(repo: VehicleRepository): void {
           `${id},${control.isOn() ? "on" : "off"}`,
         );
     },
-    { namespaces: [NAMESPACE] },
-  );
+  });
 }

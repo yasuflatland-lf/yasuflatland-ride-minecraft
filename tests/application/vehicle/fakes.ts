@@ -3,6 +3,7 @@ import type {
   HintPlayerView,
   HintVehicleView,
   HintWorld,
+  UnreadableVehicle,
   VehicleSnapshot,
 } from "../../../src/application/vehicle/ports/drive";
 import type {
@@ -117,6 +118,7 @@ export class FakeWorld
     return this.creativePlayers.has(playerId);
   }
   snapshots: VehicleSnapshot[] = [];
+  unreadable: UnreadableVehicle[] = [];
   loaded: FleetEntry[] = [];
   nearby: NearbyEntity[] = [];
   readonly paints = new Map<string, Paint>();
@@ -227,7 +229,7 @@ export class FakeWorld
     this.calls.push("standRiderAt");
   }
   loadedVehicles() {
-    return this.snapshots;
+    return { snapshots: this.snapshots, unreadable: this.unreadable };
   }
   sweepGone(_live: ReadonlySet<VehicleId>) {}
   loadedFleetEntries() {
