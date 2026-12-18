@@ -4,14 +4,14 @@ export type ToolboxChange = "give" | "remove" | "keep";
 
 export function toolboxChange(
   mode: PlayMode,
-  hasToolbox: boolean,
+  toolbox: { carried: boolean; atFeet: boolean },
 ): ToolboxChange {
   switch (mode) {
     case "survival":
     case "adventure":
-      return hasToolbox ? "keep" : "give";
+      return toolbox.carried || toolbox.atFeet ? "keep" : "give";
     case "creative":
-      return hasToolbox ? "remove" : "keep";
+      return toolbox.carried ? "remove" : "keep";
     case "spectator":
       return "keep";
   }
