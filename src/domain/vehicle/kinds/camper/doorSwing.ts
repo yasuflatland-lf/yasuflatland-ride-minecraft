@@ -1,17 +1,17 @@
-// Opening progress shared by the entry door, shower door and hinged or sliding storage.
-import { clamp } from "../../../shared/vec";
+import { Swing } from "../../../shared/swing";
 import { CAMPER_SPEC } from "./spec";
 
-// Opening progress advances one step per tick (ADR 0068, 0121).
 export const DOOR_STEPS = CAMPER_SPEC.doorSwingTicks;
 
-/** Opening progress restored in DOOR_STEPS; a camper that was not parked starts with it shut. */
-export function restoredDoorStep(open: unknown, parked: boolean): number {
-  if (!parked || typeof open !== "number") return 0;
-  return clamp(Math.round(open * DOOR_STEPS), 0, DOOR_STEPS);
-}
-
-/** Advances opening progress one step toward open or shut. */
-export function stepOpening(step: number, open: boolean): number {
-  return step + Math.sign((open ? DOOR_STEPS : 0) - step);
+/** A camper that was not parked starts with every door shut. */
+export function restoreDoorSwing(
+  saved: unknown,
+  parked: boolean,
+  target?: boolean,
+): Swing {
+  return Swing.restore(
+    DOOR_STEPS,
+    parked ? saved : undefined,
+    parked ? target : undefined,
+  );
 }
