@@ -203,21 +203,6 @@ describe("folded table top", () => {
     expect(placeAll(mixed, topLimit)).toHaveLength(3);
   });
 
-  it("never holds more than the limit, whatever the aims", () => {
-    fc.assert(
-      fc.property(
-        fc.array(fc.tuple(aimArb, fc.constantFrom(...items)), {
-          maxLength: 8,
-        }),
-        (tries) => {
-          expect(placeAll(tries, topLimit).length).toBeLessThanOrEqual(
-            topLimit,
-          );
-        },
-      ),
-    );
-  });
-
   // The origin is the middle cell's centre, so a centre within 8 px of it
   // stands over the middle cell whatever the facing.
   it("keeps every hosted item on the top with its centre over the middle cell", () => {

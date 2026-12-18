@@ -1,42 +1,27 @@
-import { system } from "@minecraft/server";
 import type { PressStorage } from "../../../../../application/vehicle/room/pressStorage";
-import {
-  asDimensionId,
-  asPlayerId,
-  type DimensionId,
-  type VehicleId,
-} from "../../../../../domain/shared/ids";
-import type { Vec3 } from "../../../../../domain/shared/vec";
-import { heldTypeId } from "../../../../shared/heldItem";
+import { asPlayerId } from "../../../../../domain/shared/ids";
 import { componentPressPoint } from "../faceHeight";
 import { CAMPER_CABINET_COMPONENT } from "../identifiers";
+import { type DockOwner, registerRoomComponent } from "./roomComponent";
 
 export function registerStorage(
   press: PressStorage,
-  dockCellOwner: (
-    dimensionId: DimensionId,
-    cell: Vec3,
-  ) => VehicleId | undefined,
+  dockCellOwner: DockOwner,
 ): void {
   // Every storage unit's compartments and open doors' plates share one component. Held gear never gets
   // here: the decor handler cancels its press and places the gear (ADR 0093). Any other held
   // item is ignored, like on the shower-toilet (ADR 0098, 0114, 0121).
-  system.beforeEvents.startup.subscribe(({ blockComponentRegistry }) => {
-    blockComponentRegistry.registerCustomComponent(CAMPER_CABINET_COMPONENT, {
-      onPlayerInteract: (ev) => {
-        const { player } = ev;
-        if (!player) return;
-        if (heldTypeId(player) !== undefined) return;
-        const at = ev.block.location;
-        const vehicleId = dockCellOwner(asDimensionId(ev.dimension.id), at);
-        if (vehicleId === undefined) return;
-        press.execute({
-          playerId: asPlayerId(player.id),
-          vehicleId,
-          cell: at,
-          point: componentPressPoint(ev, player.inputInfo.lastInputModeUsed),
-        });
-      },
-    });
-  });
+  registerRoomComponent(
+    CAMPER_CABINET_COMPONENT,
+    dockCellOwner,
+    "emptyHand",
+    ({ player, vehicleId, cell, event }) => {
+      press.execute({
+        playerId: asPlayerId(player.id),
+        vehicleId,
+        cell,
+        point: componentPressPoint(event, player.inputInfo.lastInputModeUsed),
+      });
+    },
+  );
 }

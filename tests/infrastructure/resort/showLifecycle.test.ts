@@ -28,6 +28,7 @@ it("registers the rider scan and each-tick show completion with live ticks", () 
     states,
     { playAt: vi.fn() },
     () => game.tick,
+    { warn: vi.fn() },
   );
   const shows = new TickShows(world, fakeWashstandWorld(), states);
   const refresh = vi.spyOn(watch, "refresh").mockImplementation(() => {});
