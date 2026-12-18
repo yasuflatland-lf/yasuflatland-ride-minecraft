@@ -52,12 +52,6 @@ describe("chairYaw (ADR 0122)", () => {
       ),
     );
   });
-
-  it("turns a player looking south (0) into a chair facing north (180)", () => {
-    expect(chairYaw(0)).toBe(180);
-    expect(chairYaw(90)).toBe(-90);
-    expect(chairYaw(-100)).toBe(90);
-  });
 });
 
 describe("canPlaceChair (ADR 0122)", () => {

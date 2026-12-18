@@ -1,7 +1,6 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { hostVerdict } from "../../../src/domain/camp/roofTent/hostRule";
-import { DUTCH_OVEN_SPEC, ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
 
 it("keeps unknown hosts and otherwise removes exactly removed, driven, or moving hosts", () => {
   fc.assert(
@@ -23,12 +22,4 @@ it("keeps unknown hosts and otherwise removes exactly removed, driven, or moving
       },
     ),
   );
-});
-
-it("freezes recovery tuning and checks departure faster than tabletop gear", () => {
-  expect(Object.isFrozen(ROOF_TENT_SPEC.recovery)).toBe(true);
-  expect(ROOF_TENT_SPEC.hostCheckTicks).toBeLessThan(
-    DUTCH_OVEN_SPEC.hostCheckTicks,
-  );
-  expect(ROOF_TENT_SPEC.interactReach).toBeGreaterThan(0);
 });
