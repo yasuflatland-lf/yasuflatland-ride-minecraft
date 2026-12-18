@@ -13,14 +13,13 @@ import {
 } from "../../../domain/resort/parasolPose";
 import { PARASOL_SPEC } from "../../../domain/resort/spec";
 import type { Cell } from "../../../domain/shared/cells";
-import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
+import type { DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import {
-  gearEntities,
+  fixedGiveBack,
+  gearAdapter,
   gearFeedback,
   gearGroundChecks,
-  giveBack,
-  giveBackReceiver,
   spawnIn,
 } from "../../shared/gearEntity";
 import { BedrockPaidGroundCells } from "../../shared/groundCells";
@@ -32,15 +31,19 @@ import {
   PARASOL_CEILING_PROPERTY,
 } from "../identifiers";
 
-const entities = gearEntities<ParasolId>(BEACH_PARASOL);
+const adapter = gearAdapter<ParasolId>({
+  typeIds: BEACH_PARASOL,
+  giveBackOf: fixedGiveBack(BEACH_PARASOL_ITEM, PARASOL_SPEC.giveBack),
+});
 const feedback = gearFeedback("parasol");
 
 export class BedrockParasolWorld
   extends BedrockPaidGroundCells
   implements ParasolWorld, ParasolTakeBackWorld
 {
-  entity = entities.entity;
-  remove = entities.remove;
+  entity = adapter.entity;
+  remove = adapter.remove;
+  dropItem = adapter.dropItem;
   showBlocked = feedback.showBlocked;
   showHitsLeft = feedback.showHitsLeft;
   showTaken = feedback.showTaken;
@@ -115,11 +118,5 @@ export class BedrockParasolWorld
     typeId: string,
   ): string | undefined {
     return this.layer.ownerOf(dimension, cell, typeId);
-  }
-  dropItem(id: ParasolId, player: PlayerId | undefined): void {
-    const entity = this.entity(id);
-    if (!entity) return;
-    const receiver = giveBackReceiver(PARASOL_SPEC.giveBack, player);
-    giveBack(entity, BEACH_PARASOL_ITEM, receiver);
   }
 }
