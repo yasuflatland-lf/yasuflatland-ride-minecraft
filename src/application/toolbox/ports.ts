@@ -14,6 +14,10 @@ export interface ToolboxInventory {
   give(playerId: PlayerId, ids: readonly ToolItemId[]): void;
 }
 
+export interface ToolboxDrops {
+  liesNear(playerId: PlayerId, id: ToolItemId, radius: number): boolean;
+}
+
 export interface ToolboxMenus {
   chooseGroup(
     playerId: PlayerId,

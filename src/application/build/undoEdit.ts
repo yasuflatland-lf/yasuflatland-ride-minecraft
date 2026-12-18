@@ -5,12 +5,15 @@ import { selectionAfterUndo } from "../../domain/build/flow/selectionAfterUndo";
 import { isEditRefusal } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { PlayerId } from "../../domain/shared/ids";
+import { attempt } from "../shared/isolated";
 import type { Logger } from "../shared/ports/logger";
 import type { EditJobs } from "./editJobs";
 import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
+import type { BuildPlayers } from "./ports/players";
 import type { BuildStructureStore } from "./ports/structures";
 import { reportEditCompletion, SnapshotEdit } from "./snapshotEdit";
+import { unstuck } from "./unstuck";
 
 export class UndoEdit {
   constructor(
@@ -20,6 +23,7 @@ export class UndoEdit {
     private readonly world: BuildBlockWorld,
     private readonly structures: BuildStructureStore,
     private readonly log: Logger,
+    private readonly players: BuildPlayers,
   ) {}
 
   execute(cmd: { playerId: PlayerId }): void {
@@ -64,6 +68,11 @@ export class UndoEdit {
         this.feedback.showMessage(playerId, "undoFailed");
         return;
       }
+      attempt(
+        () => unstuck(this.world, this.players, playerId, dimensionId, box),
+        this.log,
+        () => `build undo unstuck for ${playerId} failed`,
+      );
     } else {
       const record = entry.record;
       const busy = session.beginEdit();

@@ -1,15 +1,27 @@
+import fc from "fast-check";
 import { expect, it } from "vitest";
-import { toolboxChange } from "../../../src/domain/toolbox/sync";
+import { type PlayMode, toolboxChange } from "../../../src/domain/toolbox/sync";
 
-it.each([
-  ["survival", false, "give"],
-  ["survival", true, "keep"],
-  ["adventure", false, "give"],
-  ["adventure", true, "keep"],
-  ["creative", false, "keep"],
-  ["creative", true, "remove"],
-  ["spectator", false, "keep"],
-  ["spectator", true, "keep"],
-] as const)("toolboxChange(%s, %s) is %s", (mode, carried, expected) => {
-  expect(toolboxChange(mode, carried)).toBe(expected);
+it("grants only when eligible and removes only carried toolboxes in Creative", () => {
+  fc.assert(
+    fc.property(
+      fc.constantFrom<PlayMode>(
+        "survival",
+        "adventure",
+        "creative",
+        "spectator",
+      ),
+      fc.boolean(),
+      fc.boolean(),
+      (mode, carried, atFeet) => {
+        const change = toolboxChange(mode, { carried, atFeet });
+        const give =
+          (mode === "survival" || mode === "adventure") && !carried && !atFeet;
+        const remove = mode === "creative" && carried;
+        expect(change === "give").toBe(give);
+        expect(change === "remove").toBe(remove);
+        expect(change === "keep").toBe(!give && !remove);
+      },
+    ),
+  );
 });

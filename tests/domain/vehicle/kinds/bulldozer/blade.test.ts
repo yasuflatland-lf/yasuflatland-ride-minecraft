@@ -1,8 +1,11 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import { dot, forward } from "../../../../../src/domain/shared/vec";
 import { rectCells } from "../../../../../src/domain/vehicle/cutArea";
 import {
   bladeColumns,
+  bladeEngaged,
+  bladeFar,
   type CutReach,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
 import {
@@ -130,5 +133,54 @@ it("includes every normal column in the wide cut at any pose", () => {
         expect.arrayContaining(bladeColumns(p, y, rule, r)),
       );
     }),
+  );
+});
+
+it("engages on a forward push or above coasting speed, never in reverse or a pivot", () => {
+  const signed = fc.double({ min: -1, max: 1, noNaN: true });
+  fc.assert(
+    fc.property(
+      signed,
+      fc.oneof(fc.constant(0), signed),
+      fc.oneof(fc.constantFrom(0, rule.minSpeed), signed),
+      (throttle, steer, speed) => {
+        const engaged = bladeEngaged({ throttle, steer }, speed, rule);
+        if (steer !== 0 || speed < 0) expect(engaged).toBe(false);
+        else if (throttle > 0) expect(engaged).toBe(true);
+        else expect(engaged).toBe(speed > rule.minSpeed);
+      },
+    ),
+  );
+});
+
+it("extends the far edge only as needed to cover every moving box corner", () => {
+  const distance = fc.double({ min: 0, max: 10, noNaN: true });
+  const component = fc.double({ min: -10, max: 10, noNaN: true });
+  fc.assert(
+    fc.property(
+      yaw,
+      fc.record({ x: component, z: component }),
+      distance,
+      distance,
+      fc.double({ min: 0, max: 1, noNaN: true }),
+      (heading, move, half, far, t) => {
+        const edge = bladeFar(far, heading, move, half);
+        const f = forward(heading);
+        expect(edge).toBeGreaterThanOrEqual(far);
+        let maxCorner = -Infinity;
+        for (const part of [0, t, 1])
+          for (const x of [-half, half])
+            for (const z of [-half, half]) {
+              const corner = { x: x + part * move.x, z: z + part * move.z };
+              maxCorner = Math.max(maxCorner, dot(corner, f));
+            }
+        expect(edge).toBeCloseTo(Math.max(far, maxCorner), 12);
+        if (
+          half * (Math.abs(f.x) + Math.abs(f.z)) + Math.max(0, dot(move, f)) <=
+          far
+        )
+          expect(edge).toBe(far);
+      },
+    ),
   );
 });
