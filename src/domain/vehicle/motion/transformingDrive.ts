@@ -44,7 +44,7 @@ import { submarineVerticalSpeed } from "./submarine";
 import { surfaceHold } from "./surface";
 import type { TransformingSpec } from "./transforming";
 import { bankCommand, formCommands, gearCommand } from "./transformingEntity";
-import { waterDepthAt } from "./water";
+import { floatsOnSurface, waterDepthAt } from "./water";
 
 const NO_STEP: StepProbe = () => 0;
 
@@ -154,7 +154,7 @@ export function transformingHorizontalStep(
         boostTouchdown: h.boostTouchdown,
         onGround:
           h.ctx.onGround ||
-          (h.spec.waterPolicy === "surface" && !isDry(h.waterDepth)),
+          (floatsOnSurface(h.spec.waterPolicy) && !isDry(h.waterDepth)),
       },
       h.probe,
       h.limits,
@@ -463,7 +463,7 @@ export class TransformingDrive implements Drive {
     climbScale: number,
   ): number {
     if (form === "car") {
-      if (this.spec.waterPolicy === "surface" && !isDry(waterDepth)) {
+      if (floatsOnSurface(this.spec.waterPolicy) && !isDry(waterDepth)) {
         if (step.jumpVelocity > 0) return step.jumpVelocity;
         return verticalImpulse(
           surfaceHold(

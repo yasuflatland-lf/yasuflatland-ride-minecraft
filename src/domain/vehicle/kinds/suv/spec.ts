@@ -1,6 +1,7 @@
 import { ticks } from "../../../shared/ticks";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
+import { SUBMERGE } from "../../motion/water";
 
 // Measured from the assembled plates by tools/suv_plate_envelope.py (ADR 0267).
 const HITBOX_FRONT = 1.37;
@@ -75,5 +76,5 @@ export const SUV_SPEC = Object.freeze({
 export const SUV_TRANSFORMING = transformingSpecOf(SUV_SPEC, {
   boost: Object.freeze({ flightScale: MOTION.boostFlightScale }),
   bankEasing: "smooth",
-  waterPolicy: "submerge",
+  waterPolicy: SUBMERGE,
 });

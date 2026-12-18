@@ -48,7 +48,10 @@ import {
   formCommands,
   gearCommand,
 } from "../../../../src/domain/vehicle/motion/transformingEntity";
-import { waterDepthAt } from "../../../../src/domain/vehicle/motion/water";
+import {
+  surfacePolicy,
+  waterDepthAt,
+} from "../../../../src/domain/vehicle/motion/water";
 import { type Body, engineStep } from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
@@ -936,7 +939,7 @@ it("waits for subclass fields to initialize before reading the step-up hook", ()
 
 const surfaceSpec: TransformingSpec = {
   ...SUV_TRANSFORMING,
-  waterPolicy: "surface",
+  waterPolicy: surfacePolicy(),
 };
 function surfaceDrive(options: TransformingOptions = {}): TransformingDrive {
   return new TransformingDrive(
