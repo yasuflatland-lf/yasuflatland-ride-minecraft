@@ -738,6 +738,53 @@ it.each([
   },
 );
 
+it.each(["removeAbove", "fillBelow"] as const)(
+  "resumes aiming and releases the lock when %s confirmation fails to show",
+  async (op) => {
+    const { menus, player, cases, session } = setup();
+    session.setFlowForTest(selected(to, from));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      ui.answers.push(
+        ...shapeAnswers(session.flow, op),
+        Promise.reject(new Error("form unavailable")),
+      );
+      await menus.showShapeMenu(player);
+      expect(warn).toHaveBeenCalledExactlyOnceWith(
+        expect.stringContaining("form unavailable"),
+      );
+      expect(cases.confirmTerrain.execute).not.toHaveBeenCalled();
+      expect(session.flow).toEqual({
+        kind: "point1",
+        start: { dimensionId: overworld, cell: to, material: stone },
+      });
+      await menus.showUtilityMenu(player);
+      expect(ui.forms).toHaveLength(3);
+    } finally {
+      warn.mockRestore();
+    }
+  },
+);
+
+it("ignores a terrain answer after another confirmation replaces the flow", async () => {
+  const { menus, player, cases, session } = setup();
+  let close!: (answer: Answer) => void;
+  ui.answers.push(
+    removeAboveAnswer(),
+    new Promise((resolve) => {
+      close = resolve;
+    }),
+  );
+  const pending = menus.showShapeMenu(player);
+  await vi.waitFor(() => expect(ui.forms).toHaveLength(2));
+  const replacement = { ...session.flow };
+  session.setFlowForTest(replacement);
+  close({ selection: 0 });
+  await pending;
+  expect(cases.confirmTerrain.execute).not.toHaveBeenCalled();
+  expect(session.flow).toBe(replacement);
+});
+
 it("opens no confirmation when the area is too large", async () => {
   const { menus, player, cases, session } = setup();
   const area: BuildFlow = selected(from, cellOf({ x: 32, y: 60, z: 0 }));
