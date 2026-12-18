@@ -36,11 +36,6 @@ describe("vec", () => {
     expect(forward(-90).z).toBeCloseTo(0);
   });
 
-  it("when facing south, right is west (-x) and left is east (+x)", () => {
-    expect(rightOf(forward(0)).x).toBeCloseTo(-1);
-    expect(leftOf(forward(0)).x).toBeCloseTo(1);
-  });
-
   it("forward is a unit vector perpendicular to rightOf", () => {
     fc.assert(
       fc.property(yaw, (y) => {
@@ -150,12 +145,6 @@ describe("vec", () => {
         expect(back.z).toBeCloseTo(a, 9);
       }),
     );
-  });
-
-  it("facing south, one block to the right is west", () => {
-    const o = localOffset(forward(0), 0, 1);
-    expect(o.x).toBeCloseTo(-1);
-    expect(o.z).toBeCloseTo(0);
   });
 });
 

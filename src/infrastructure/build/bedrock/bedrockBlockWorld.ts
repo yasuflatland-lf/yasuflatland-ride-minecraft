@@ -6,7 +6,7 @@ import { isUsableMaterial } from "../../../domain/build/edit/guard";
 import type { HeightRange } from "../../../domain/build/heightRange";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
-import { LAID_BLOCK_TAG } from "../identifiers";
+import { LAID_BLOCK_TAG } from "../../shared/identifiers";
 import { stateOfPermutation } from "./blockStates";
 
 export function blockHeightRange(dimension: Dimension): HeightRange {

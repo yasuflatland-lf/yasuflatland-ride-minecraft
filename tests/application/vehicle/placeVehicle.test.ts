@@ -240,12 +240,30 @@ describe("PlaceVehicle placement cell (ADR 0050, ADR 0051)", () => {
     );
     fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
-        const { liquids } = profileOf(kind).placement;
-        expect(placement.placesOnLiquid(kind)).toBe(liquids.size > 0);
+        const { surfaces } = profileOf(kind).placement;
+        expect(placement.placesOnLiquid(kind)).toBe(
+          surfaces.some((surface) => surface !== "top"),
+        );
         for (const liquid of ["water", "lava"] as const)
-          expect(placement.placesOn(kind, liquid)).toBe(liquids.has(liquid));
+          expect(placement.placesOn(kind, liquid)).toBe(
+            surfaces.includes(liquid),
+          );
       }),
     );
+  });
+
+  it("allows only the sports boat on liquids and accepts both water and lava", () => {
+    const placement = new PlaceVehicle(
+      new FakeWorld(),
+      new InMemoryRepo(),
+      log,
+    );
+    for (const kind of VEHICLE_KINDS) {
+      const isBoat = kind === "sportsboat";
+      expect(placement.placesOnLiquid(kind)).toBe(isBoat);
+      expect(placement.placesOn(kind, "water")).toBe(isBoat);
+      expect(placement.placesOn(kind, "lava")).toBe(isBoat);
+    }
   });
 });
 

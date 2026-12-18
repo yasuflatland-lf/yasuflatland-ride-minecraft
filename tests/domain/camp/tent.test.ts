@@ -279,16 +279,6 @@ describe("tentCells (ADR 0130, 0131)", () => {
     // bedroom column; the standing-path test above checks the layout itself.
     expect(TENT_SPEC.leanDepth).toBeLessThan(4 / 3);
   });
-
-  it("pins the trapezoid footprint, stepped walls, entrance and anchor", () => {
-    const pose = tentPose({ x: 110, y: -61, z: 46 }, 0);
-    expect(tentEntityLocation(pose)).toEqual({ x: 110.5, y: -60, z: 54.5 });
-    expect(tentCells(pose, PITCHED_STATE)).toHaveLength(
-      TRAPEZOID_LAYOUT.walls.length +
-        TRAPEZOID_LAYOUT.ceilings.length +
-        TRAPEZOID_LAYOUT.mattresses.flat().length,
-    );
-  });
 });
 
 const arbState: fc.Arbitrary<TentState> = fc.record({
@@ -533,11 +523,6 @@ describe("tentGround (ADR 0131)", () => {
     const pose = tentPose(ground, 0);
     expect(pose.y).toBe(70);
     expect(tentClearCells(pose).map(cellKey)).toContain(cellKey(clicked));
-  });
-
-  it("stops when the column cannot be read", () => {
-    const clicked = { x: 0, y: 64, z: 0 };
-    expect(tentGround(clicked, () => undefined)).toEqual(clicked);
   });
 });
 

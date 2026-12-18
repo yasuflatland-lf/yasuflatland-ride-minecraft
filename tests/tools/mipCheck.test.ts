@@ -11,7 +11,7 @@ const run = (script: string) =>
       "import sys",
       "sys.path.insert(0, 'tools')",
       "from tool_loader import load_tool",
-      "m = load_tool('mip_check')",
+      "import mip_check as m",
       script,
     ].join("\n"),
   );

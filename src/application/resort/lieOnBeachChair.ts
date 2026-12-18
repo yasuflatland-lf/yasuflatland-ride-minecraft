@@ -1,18 +1,23 @@
 import type { BeachChairId } from "../../domain/resort/ids";
 import type { PlayerId } from "../../domain/shared/ids";
+import type { Logger } from "../shared/ports/logger";
 import { RiderWatch } from "../shared/riderWatch";
 import type { BeachChairRiderWorld } from "./ports/beachChairRider";
 
 export class LieOnBeachChair {
   private readonly watch: RiderWatch<BeachChairId>;
 
-  constructor(private readonly world: BeachChairRiderWorld) {
+  constructor(
+    private readonly world: BeachChairRiderWorld,
+    log: Logger,
+  ) {
     this.watch = new RiderWatch(
       { riderOf: (id) => this.world.riderOf(id) },
       {
         onSeated: (_id, player) => this.world.playLounge(player),
         onGone: (id, player) => this.world.placeBeside(id, player),
       },
+      log,
     );
   }
 
