@@ -28,7 +28,9 @@ and allows tests to exercise states that production never supplies.
   rider positions to settle seats.
 - Read the seat from the slot when it is below the layout's seat count. Keep the
   nearest-seat fallback for an out-of-range slot and the deterministic unique
-  settlement of 0128.
+  settlement of 0128. In a chosen-seat kind (0120), a rider's chosen seat after
+  leaving is read instead, so a packed rider list cannot make a rear rider the
+  driver for a tick.
 - Select only the rider whose settled seat is `DRIVER_SEAT`. Retire position-only
   driver selection, the sticky driver, and the one-tick velocity correction.
 - Remove the motion argument from `Seating.update` and `Crew.update`.
@@ -38,7 +40,7 @@ and allows tests to exercise states that production never supplies.
 
 ## Consequences
 
-Production behavior does not change. Unit tests use riders with required slots;
+Unit tests use riders with required slots;
 tests solely for position-only selection and 0126's correction are removed.
 Indexed seating, lag stability, collision settlement, and out-of-range fallback
 remain covered.
