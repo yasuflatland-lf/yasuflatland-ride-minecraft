@@ -24,6 +24,7 @@ import {
   gearGroundChecks,
   giveBack,
   giveBackReceiver,
+  isGearNear,
   spawnIn,
 } from "../../../src/infrastructure/shared/gearEntity";
 
@@ -119,6 +120,31 @@ it("gives back one item only for a loaded gear entity, by its policy", () => {
       },
     ),
     { examples: [["matching", true, "hitter", "online"]] },
+  );
+});
+
+it("counts an unreadable area as near", () => {
+  fc.assert(
+    fc.property(
+      fc.constantFrom("some", "none", "throws"),
+      fc.double({ min: 0, max: 100, noNaN: true }),
+      (outcome, maxDistance) => {
+        const getEntities = vi.fn(() => {
+          if (outcome === "throws") throw new Error("unloaded chunk");
+          return outcome === "some" ? [{ typeId }] : [];
+        });
+        game.getDimension.mockReturnValue({ getEntities });
+
+        expect(isGearNear(dimension, typeId, at, maxDistance)).toBe(
+          outcome !== "none",
+        );
+        expect(getEntities).toHaveBeenCalledExactlyOnceWith({
+          type: typeId,
+          location: at,
+          maxDistance,
+        });
+      },
+    ),
   );
 });
 

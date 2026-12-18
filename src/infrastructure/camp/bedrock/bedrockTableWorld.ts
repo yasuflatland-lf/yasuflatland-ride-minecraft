@@ -1,15 +1,14 @@
-import { world } from "@minecraft/server";
 import type { TableWorld } from "../../../application/camp/ports/table";
 import { TABLE_SPEC } from "../../../domain/camp/spec";
 import { asTableId, type TableId } from "../../../domain/camp/table";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import {
-  entityOfType,
-  hasEntityNear,
-  spawnWithRollback,
-} from "../../shared/entities";
-import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
+  fixedGiveBack,
+  gearAdapter,
+  isGearNear,
+  spawnIn,
+} from "../../shared/gearEntity";
 import { BedrockPaidGroundCells } from "../../shared/groundCells";
 import { showActionBar, showHitsLeftHint } from "../../shared/players";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
@@ -20,9 +19,10 @@ import {
   TABLE_HITS_LEFT_HINT,
 } from "../identifiers";
 
-function tableOf(id: TableId) {
-  return entityOfType(world, id, CAMP_TABLE_TYPE);
-}
+const tables = gearAdapter<TableId>({
+  typeIds: CAMP_TABLE_TYPE,
+  giveBackOf: fixedGiveBack(CAMP_TABLE_ITEM, TABLE_SPEC.giveBack),
+});
 
 export class BedrockTableWorld
   extends BedrockPaidGroundCells
@@ -41,10 +41,7 @@ export class BedrockTableWorld
   }
 
   hasTableNear(dimensionId: DimensionId, at: Vec3): boolean {
-    return (
-      hasEntityNear(dimensionId, CAMP_TABLE_TYPE, at, TABLE_SPEC.spacing) ??
-      true
-    );
+    return isGearNear(dimensionId, CAMP_TABLE_TYPE, at, TABLE_SPEC.spacing);
   }
 
   spawnTable(
@@ -52,12 +49,7 @@ export class BedrockTableWorld
     at: Vec3,
     yaw: number,
   ): TableId | undefined {
-    const entity = spawnWithRollback(
-      world.getDimension(dimensionId),
-      CAMP_TABLE_TYPE,
-      at,
-      yaw,
-    );
+    const entity = spawnIn(dimensionId, CAMP_TABLE_TYPE, at, yaw);
     return entity && asTableId(entity.id);
   }
 
@@ -71,19 +63,8 @@ export class BedrockTableWorld
     });
   }
 
-  dropItem(tableId: TableId, hitter?: PlayerId): void {
-    const table = tableOf(tableId);
-    if (table)
-      giveBack(
-        table,
-        CAMP_TABLE_ITEM,
-        giveBackReceiver(TABLE_SPEC.giveBack, hitter),
-      );
-  }
-
-  removeTable(tableId: TableId): void {
-    tableOf(tableId)?.remove();
-  }
+  dropItem = tables.dropItem;
+  removeTable = tables.remove;
 
   showHitsLeft(playerId: PlayerId, hitsLeft: number): void {
     showHitsLeftHint(playerId, TABLE_HITS_LEFT_HINT, hitsLeft);
