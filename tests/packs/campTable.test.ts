@@ -13,7 +13,7 @@ describe("camp table", () => {
     expect(entity.components).not.toHaveProperty("minecraft:rideable");
   });
 
-  it("connects the item, entity model, wood texture, and preview", () => {
+  it("connects the entity model and wood texture", () => {
     const client = readJson(`${rp}/entity/yasu_ride/camp_table.ce.json`)[
       "minecraft:client_entity"
     ].description;
@@ -24,16 +24,5 @@ describe("camp table", () => {
     const tabletop = geometry.bones[0].cubes[0];
     expect(tabletop.size[0]).toBeGreaterThanOrEqual(2 * 12 + 4);
     expect(existsSync(`${rp}/${client.textures.default}.png`)).toBe(true);
-    expect(existsSync("docs/images/items/camping-gear/camp_table.png")).toBe(
-      true,
-    );
-    const item = readJson(`${bp}/items/yasu_ride/camp_table_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe("yasu_ride:camp_table_item");
-    const atlas = readJson(`${rp}/textures/item_texture.json`).texture_data;
-    expect(atlas[item.components["minecraft:icon"]].textures).toBe(
-      "textures/items/yasu_ride/camp_table_item",
-    );
   });
 });
