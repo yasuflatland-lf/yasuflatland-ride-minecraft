@@ -157,8 +157,7 @@ describe("selectHits (ADR 0006)", () => {
               forward(0),
               speed,
               [{ id: "t", offset: { x: 0, y: 0, z } }],
-              new Map(),
-              0,
+              () => true,
               body,
               SPEC.ramMinSpeed,
             );
@@ -212,8 +211,10 @@ describe("selectHits (ADR 0006)", () => {
             f,
             s,
             [{ id: "t", offset, mount: m }],
-            lastHit,
-            tick,
+            (id) => {
+              const last = lastHit.get(id);
+              return last === undefined || tick - last >= SPEC.ramCooldown;
+            },
             t.body,
             minRev,
           );
@@ -298,13 +299,18 @@ describe("selectHits (ADR 0006)", () => {
           (y, s, offset, last, now) => {
             const f = forward(y);
             const lastHit = lastHitOf(last);
+            const isReady = (id: string) => {
+              const previous = lastHit.get(id);
+              return (
+                previous === undefined || now - previous >= SPEC.ramCooldown
+              );
+            };
             expect(
               selectHits(
                 f,
                 s,
                 [{ id: "t", offset, mount: "deckSeat" }],
-                lastHit,
-                now,
+                isReady,
                 SUV_PROFILE.body,
                 SUV_PROFILE.ramMinReverseSpeed,
               ),
@@ -313,8 +319,7 @@ describe("selectHits (ADR 0006)", () => {
                 f,
                 s,
                 [{ id: "t", offset }],
-                lastHit,
-                now,
+                isReady,
                 SUV_PROFILE.body,
                 SUV_PROFILE.ramMinReverseSpeed,
               ),
@@ -323,5 +328,38 @@ describe("selectHits (ADR 0006)", () => {
         ),
       );
     });
+  });
+});
+
+describe("RamSensor (ADR 0006)", () => {
+  it("hits a target on a tick exactly when no earlier hit lies within SPEC.ramCooldown ticks", () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.integer({ min: 0, max: 10 * SPEC.ramCooldown }), {
+          minLength: 1,
+          maxLength: 40,
+        }),
+        fastSpeed,
+        (ticks, speed) => {
+          const sensor = new RamSensor(SUV_PROFILE);
+          const nearby = () => [{ id: "t", offset: { x: 0, y: 0, z: 1 } }];
+          const hitTicks: number[] = [];
+          for (const tick of [...ticks].sort((a, b) => a - b)) {
+            const expected = hitTicks.every(
+              (earlier) => tick - earlier >= SPEC.ramCooldown,
+            );
+            const hits = sensor.hits(
+              tick,
+              speed,
+              nearby,
+              forward(0),
+              undefined,
+            );
+            expect(hits.map(({ id }) => id)).toEqual(expected ? ["t"] : []);
+            if (expected) hitTicks.push(tick);
+          }
+        },
+      ),
+    );
   });
 });
