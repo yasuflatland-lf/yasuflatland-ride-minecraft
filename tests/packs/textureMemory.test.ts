@@ -12,14 +12,31 @@ const ROOT = join(
 );
 const MIB = 1024 * 1024;
 const ENTITY_TEXTURE_BUDGET_BYTES = 32 * MIB;
-const SCOOTER_TEXTURES = {
-  ceilingBytes: 11 * 256 * 1024,
-  targetBytes: 10 * MIB,
-};
-const CAMPER_TEXTURES = {
-  ceilingBytes: 23 * 256 * 1024,
-  targetBytes: 6 * MIB,
-};
+const VEHICLE_TEXTURE_RATCHETS: readonly {
+  name: string;
+  prefix: string;
+  ceilingBytes: number;
+  targetBytes: number;
+}[] = [
+  {
+    name: "scooter",
+    prefix: "textures/entity/yasu_ride/scooter_",
+    ceilingBytes: 11 * 256 * 1024,
+    targetBytes: 10 * MIB,
+  },
+  {
+    name: "camper",
+    prefix: "textures/entity/yasu_ride/camper",
+    ceilingBytes: 23 * 256 * 1024,
+    targetBytes: 6 * MIB,
+  },
+  {
+    name: "SUV",
+    prefix: "textures/entity/yasu_ride/suv",
+    ceilingBytes: 11 * 256 * 1024,
+    targetBytes: 4 * MIB,
+  },
+];
 // Bedrock supplies these assets unless the pack overrides them.
 const VANILLA_TEXTURES = new Set([
   "textures/entity/steve",
@@ -103,29 +120,17 @@ describe("client entity texture memory (ADR 0252)", () => {
     );
   });
 
-  it("ratchets decoded scooter textures in 256 KiB steps", () => {
-    const bytes = collectTextures()
-      .filter(({ path }) =>
-        path.startsWith("textures/entity/yasu_ride/scooter_"),
-      )
-      .reduce((sum, file) => sum + file.bytes, 0);
-    const step = 256 * 1024;
-    expect(Math.ceil(bytes / step) * step).toBe(SCOOTER_TEXTURES.ceilingBytes);
-    expect(SCOOTER_TEXTURES.ceilingBytes).toBeLessThanOrEqual(
-      SCOOTER_TEXTURES.targetBytes,
-    );
-  });
-
-  it("ratchets decoded camper textures in 256 KiB steps", () => {
-    const bytes = collectTextures()
-      .filter(({ path }) => path.startsWith("textures/entity/yasu_ride/camper"))
-      .reduce((sum, file) => sum + file.bytes, 0);
-    const step = 256 * 1024;
-    expect(Math.ceil(bytes / step) * step).toBe(CAMPER_TEXTURES.ceilingBytes);
-    expect(CAMPER_TEXTURES.ceilingBytes).toBeLessThanOrEqual(
-      CAMPER_TEXTURES.targetBytes,
-    );
-  });
+  it.each(VEHICLE_TEXTURE_RATCHETS)(
+    "ratchets decoded $name textures in 256 KiB steps",
+    ({ prefix, ceilingBytes, targetBytes }) => {
+      const bytes = collectTextures()
+        .filter(({ path }) => path.startsWith(prefix))
+        .reduce((sum, file) => sum + file.bytes, 0);
+      const step = 256 * 1024;
+      expect(Math.ceil(bytes / step) * step).toBe(ceilingBytes);
+      expect(ceilingBytes).toBeLessThanOrEqual(targetBytes);
+    },
+  );
 
   it("stores each distinct (colour, MER) content once and each MER content once", () => {
     const files = collectTextures();

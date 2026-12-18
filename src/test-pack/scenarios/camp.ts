@@ -635,6 +635,26 @@ export async function dutchOvenOnPit(a: Arena): Promise<Outcome> {
   }
 }
 
+export async function dutchOvenOnePerPit(a: Arena): Promise<Outcome> {
+  const at = firePitAt(a);
+  const pit = summonFirePit(a, at);
+  if (!pit) return { pass: false, detail: "fire pit not spawned" };
+  try {
+    system.sendScriptEvent(TEST_DUTCH_OVEN_ON_PIT_EVENT, pit.id);
+    system.sendScriptEvent(TEST_DUTCH_OVEN_ON_PIT_EVENT, pit.id);
+    await wait(4);
+    const count = ovensNear(a, at).length;
+    const covered = pit.getProperty(FIRE_PIT_COVERED_PROPERTY) === true;
+    return {
+      pass: count === 1 && covered,
+      detail: `ovens=${count} covered=${covered}`,
+    };
+  } finally {
+    for (const oven of ovensNear(a, at)) oven.remove();
+    if (pit.isValid) pit.remove();
+  }
+}
+
 /**
  * Removes a host and waits for the host check to remove every item standing
  * on it, with no dropped oven or lantern item (ADR 0185).

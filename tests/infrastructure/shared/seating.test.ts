@@ -89,15 +89,12 @@ it("returns failed mounts and lets the caller handle engine errors", () => {
 });
 
 it("requires a dry, non-decoration floor and two air cells outside vehicle and camp space", () => {
-  const acceptedFloors = [
-    "minecraft:stone",
-    "minecraft:torch",
-    "minecraft:magma",
-  ];
+  const acceptedFloors = ["minecraft:stone", "minecraft:torch"];
   fc.assert(
     fc.property(
       fc.constantFrom(
         ...acceptedFloors,
+        "minecraft:magma",
         "minecraft:air",
         "minecraft:water",
         ...CLEARABLE_DECORATIONS,
@@ -182,3 +179,25 @@ it("finds the first player among any mix of riders", () => {
     }),
   );
 });
+
+it.each([
+  ["minecraft:magma", "minecraft:air", false],
+  ["minecraft:stone", "minecraft:fire", false],
+  ["minecraft:stone", "minecraft:air", true],
+] as const)(
+  "checks a %s floor with %s at the feet",
+  (floor, feet, expected) => {
+    const dimension = {
+      id: "overworld",
+      getBlock({ y }: Cell) {
+        const typeId = y === -1 ? floor : y === 0 ? feet : "minecraft:air";
+        return { typeId, isAir: typeId === "minecraft:air", isLiquid: false };
+      },
+    };
+    const isSafe = makeSafeStand(dimension as unknown as Dimension, {
+      isVehicleSpace: () => false,
+      isCampSpace: () => false,
+    });
+    expect(isSafe(cellOf({ x: 0, y: 0, z: 0 }))).toBe(expected);
+  },
+);

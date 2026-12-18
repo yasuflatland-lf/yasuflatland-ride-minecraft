@@ -12,8 +12,12 @@ export function parseWarpName(raw: string): WarpName | undefined {
 }
 
 export function defaultWarpName(taken: readonly WarpName[]): WarpName {
-  const names = new Set<string>(taken);
+  const names = new Set(taken.map(warpNameKey));
   let n = 1;
-  while (names.has(`Warp ${n}`)) n++;
+  while (names.has(`warp ${n}`)) n++;
   return `Warp ${n}` as WarpName;
+}
+
+export function warpNameKey(name: WarpName): string {
+  return name.normalize("NFKC").toLowerCase();
 }

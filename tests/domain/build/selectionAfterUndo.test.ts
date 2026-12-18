@@ -20,7 +20,7 @@ const handle = structureHandle("undo");
 
 it("restores cell selections only for the active confirmed box and recorded bounds", () => {
   fc.assert(
-    fc.property(cell, cell, cell, cell, fc.boolean(), (a, b, c, d, hasTaps) => {
+    fc.property(cell, cell, cell, cell, fc.boolean(), (a, b, c, d, ordered) => {
       const before = boxOf(a, b);
       const after = boxOf(c, d);
       const selection = selectionOf(dim, after, material);
@@ -29,19 +29,17 @@ it("restores cell selections only for the active confirmed box and recorded boun
         menuLevel: "root",
         ...tappedSelection(selection, after.min, after.max),
       } as const;
-      const taps = { from: a, to: b };
+      const taps = ordered ? { from: a, to: b } : cornerTaps(before);
       const record = {
         dimensionId: dim,
         changes: [],
-        selectionBefore: before,
-        selectionAfter: after,
-        ...(hasTaps && { selectionBeforeTaps: taps }),
+        selection: { before, beforeTaps: taps, after },
       };
       const entry = { kind: "cells", record } as const;
       expect(selectionAfterUndo(entry, flow, selection, false)).toEqual({
         restore: {
           selection: selectionOf(dim, before, material),
-          taps: hasTaps ? taps : cornerTaps(before),
+          taps,
         },
       });
       const sameBounds = selectionOf(dim, after, material);
@@ -126,7 +124,12 @@ it("restores a rotation's selection during height aiming in the recorded dimensi
   } as const;
   const entry = {
     kind: "snapshot",
-    snapshot: { dimensionId: dim, handle, box: after, selectionBefore: before },
+    snapshot: {
+      dimensionId: dim,
+      handle,
+      box: after,
+      selection: { before, beforeTaps: cornerTaps(before), after },
+    },
   } as const;
   expect(selectionAfterUndo(entry, flow, undefined, false)).toEqual({
     restore: {

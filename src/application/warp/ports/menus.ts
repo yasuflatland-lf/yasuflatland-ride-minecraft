@@ -7,6 +7,7 @@ export interface WarpMenus {
   askName(
     playerId: PlayerId,
     current?: WarpName,
+    taken?: WarpName,
   ): Promise<
     { kind: "name"; name: WarpName } | { kind: "cancelled" } | { kind: "busy" }
   >;

@@ -4,7 +4,6 @@
 // fillers (ADR 0120), its stand-in (ADR 0116) and its hold pose. Used when a vehicle is removed and when it is no longer loaded.
 import type { Entity } from "@minecraft/server";
 import type { VehicleId } from "../../../domain/shared/ids";
-import type { HoldPose } from "../../../domain/vehicle/dock/floor";
 import type { DockLayer } from "./dockLayer";
 import type { HeadlightBlocks } from "./headlightBlocks";
 import type { PerVehicleState } from "./ownedEntities";
@@ -27,7 +26,6 @@ export class VehicleReleaser {
     private readonly headlightBlocks: Pick<HeadlightBlocks, "shine">,
     private readonly dockBlocks: Pick<DockLayer, "lay">,
     private readonly helpers: readonly PerVehicleState[],
-    private readonly holds: Map<VehicleId, HoldPose>,
   ) {}
 
   /**
@@ -40,7 +38,6 @@ export class VehicleReleaser {
       () => this.headlightBlocks.shine(vehicleId, vehicle, []),
       () => this.dockBlocks.lay(vehicleId, vehicle, []),
       ...this.helpers.map((helper) => () => helper.release(vehicleId, vehicle)),
-      () => this.holds.delete(vehicleId),
     ]);
   }
 }

@@ -15,6 +15,7 @@ import {
   confirmTappedSpan,
   enteredBaseHeight,
   setHeight,
+  takesPointTap,
   tapAir,
   tapBlock,
   tappedSpanHeight,
@@ -75,6 +76,7 @@ import {
   confirmEndpointHeight,
   heightAimingOver,
   selectedBetween,
+  selectionFlows,
   tappedSelection,
 } from "../../support/buildSelection";
 
@@ -107,6 +109,21 @@ const flows = fc
       selectedBetween({ from: a, to: b, dimensionId: dim, material: stone }),
     ),
   );
+
+it("keeps the same flow object exactly when it ignores a point tap", () => {
+  const { inProgress } = selectionFlows(
+    cellOf({ x: 0, y: 64, z: 0 }),
+    dim,
+    stone,
+  );
+  const flow = fc.oneof(flows, fc.constantFrom(...inProgress, beginPasteAim()));
+  fc.assert(
+    fc.property(flow, cell, fc.constantFrom(dim, other), (before, at, id) => {
+      const after = tapBlock(before, id, at, dirt, OVERWORLD_RANGE);
+      expect(after === before).toBe(!takesPointTap(before));
+    }),
+  );
+});
 
 it("selects the capped span immediately when the taps differ in height", () => {
   const overworldCell = fc
