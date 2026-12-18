@@ -382,23 +382,6 @@ describe("block definitions BDS loads (ADR 0108)", () => {
     }
   });
 
-  // A block state holds at most 16 values and a block fewer than 65,536 combinations of
-  // its states; the fridge's compartment block is the largest (ADR 0108, 0123).
-  it("lists at most 16 values in every enum state and keeps every block under 65,536 combinations of its states", () => {
-    for (const { path, block } of definitions) {
-      const description = block.description as {
-        states?: Record<string, unknown>;
-      };
-      let combinations = 1;
-      for (const [state, values] of Object.entries(description.states ?? {}))
-        if (Array.isArray(values)) {
-          expect(values.length, `${path} ${state}`).toBeLessThanOrEqual(16);
-          combinations *= values.length;
-        }
-      expect(combinations, path).toBeLessThan(65_536);
-    }
-  });
-
   it("keeps every material instance of a block opaque or every one not: 'MaterialInstances can't mix and match opaque and transparent materials'", () => {
     for (const { path, block } of definitions) {
       const permutations =

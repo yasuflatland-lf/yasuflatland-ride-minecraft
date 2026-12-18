@@ -220,7 +220,9 @@ it("removes an oven whose host vanished in loaded space with no drop, for either
         hostExists: () => false,
         isHostAreaLoaded: () => loaded,
       });
-      new HostedItemsGuard([dutchOvenHostedKind(world)]).check();
+      new HostedItemsGuard([dutchOvenHostedKind(world)], {
+        warn: vi.fn(),
+      }).check();
       expect(world.removeDutchOven).toHaveBeenCalledTimes(loaded ? 1 : 0);
       if (loaded) expect(world.removeDutchOven).toHaveBeenCalledWith(oven);
       expect(world.dropItem).not.toHaveBeenCalled();
@@ -248,7 +250,7 @@ it("leaves ground ovens alone and takes back ovens even if their host is gone", 
     loadedOvens: () => [oven],
     hostExists: () => false,
   });
-  new HostedItemsGuard([dutchOvenHostedKind(world)]).check();
+  new HostedItemsGuard([dutchOvenHostedKind(world)], { warn: vi.fn() }).check();
   expect(world.removeDutchOven).not.toHaveBeenCalled();
   const hosted = fixture({
     host: () => "fire_pit:pit:0",
