@@ -69,6 +69,22 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
     );
   });
 
+  it("a chosen seat overrides the slot reading", () => {
+    fc.assert(
+      fc.property(distinctSlots, yaw, (list, y) => {
+        const riders = list.map(({ id }, slot) => riderPos(id, { slot }));
+        const chosen = new Map(list.map((r) => [asPlayerId(r.id), r.seat]));
+        const seating = new Seating(P);
+        const f = forward(y);
+        const { driver } = seating.update(riders, f, chosen);
+        expect(driver?.id).toBe(list.find((r) => r.seat === 0)?.id);
+        expect(seating.update([], f).left).toEqual(
+          [...list].sort((a, b) => a.seat - b.seat),
+        );
+      }),
+    );
+  });
+
   it("restores the riders by slot without reporting a new driver", () => {
     fc.assert(
       fc.property(distinctSlots, yaw, (list, y) => {

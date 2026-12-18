@@ -101,6 +101,18 @@ it("starts with an empty field and truncates long names", async () => {
   });
   expect(ui.forms.at(-1)?.field?.options.defaultValue).toBe("");
 });
+it("prefills the rejected name and explains why it was refused", async () => {
+  const taken = parseWarpName("Cabin");
+  if (!taken) throw new Error("Invalid fixture name");
+  await menus.askName(playerId, point.name, taken);
+  expect(ui.forms.at(-1)?.field).toEqual({
+    label: {
+      translate: "yasu_build.warp.name_taken_label",
+      with: [taken, "32"],
+    },
+    options: { defaultValue: taken },
+  });
+});
 it.each([
   [{ canceled: true }, "cancelled"],
   [{ cancelationReason: "UserClosed" }, "cancelled"],

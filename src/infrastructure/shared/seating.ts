@@ -7,7 +7,7 @@ import {
   asPlayerId,
   type PlayerId,
 } from "../../domain/shared/ids";
-import { isStandable, type StandPolicy } from "../../domain/shared/standing";
+import { isStandable, SEAT_STAND_POLICY } from "../../domain/shared/standing";
 import type { Vec3 } from "../../domain/shared/vec";
 import { sampleBlock } from "./blocks";
 
@@ -28,13 +28,6 @@ export function seatRider(entity: Entity, player: Player, seat: Vec3): boolean {
   player.teleport(point, { dimension: entity.dimension });
   return entity.getComponent("minecraft:rideable")?.addRider(player) === true;
 }
-
-const SEAT_STAND_POLICY: StandPolicy = {
-  allowPassableBody: false,
-  hazards: new Set(),
-  rejectDecorationFloor: true,
-  requireSolidFloor: false,
-};
 
 interface StandSpaces {
   isVehicleSpace: SpaceCheck;

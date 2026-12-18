@@ -5,7 +5,6 @@ import type { DimensionId } from "../../../domain/shared/ids";
 
 export interface BuildBlockWorld {
   heightRange(dimensionId: DimensionId): HeightRange;
-  materialOf(dimensionId: DimensionId, cell: Cell): BlockState | "refused";
   /** False for unreadable cells. */
   isAir(dimensionId: DimensionId, cell: Cell): boolean;
   /** The block state at `cell`; undefined when unreadable (unloaded, outside the world). */

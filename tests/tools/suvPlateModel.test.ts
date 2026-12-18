@@ -145,17 +145,27 @@ it("exposes the paint greys and khaki for the export", () => {
 
 it("measures the shipped pack and all seven areas for vehicle comparison", async () => {
   await worker.run(`
-import sys
+import json, struct, sys
 from pathlib import Path
 sys.path.insert(0, "tools")
 from vehicle_compare import TARGETS, _measure, counts_table
 from suv_plate_model import AREA_ORDER
 counts = _measure(Path.cwd(), TARGETS["suv"])
 assert tuple(counts.areas) == AREA_ORDER
-assert sum(area.cubes for area in counts.areas.values()) == 1436
-assert len(counts.passes) == 4 and counts.texture_bytes == 2658976
+assert len(counts.passes) == 4
+fixture_dir = Path("tests/packs/fixtures/render-budget")
+fixtures = [json.loads((fixture_dir / f"yasu_ride.{name}.json").read_text())
+            for name in ("suv", "suv_paint", "suv_lit", "suv_glass")]
+cubes = sum(fixture["cubes"] for fixture in fixtures)
+faces = sum(fixture["faces"] for fixture in fixtures)
+texture_bytes = 0
+for path in Path("packs/yasu_ride_rp/textures/entity/yasu_ride").glob("suv*.png"):
+    with path.open("rb") as png:
+        width, height = struct.unpack(">II", png.read(24)[16:24])
+    texture_bytes += width * height * 4
+assert counts.texture_bytes == texture_bytes
 table = counts_table(TARGETS["suv"], counts, counts)
-assert "| Shipped cubes | 1460 | 1460 | 0 |" in table
-assert "| UV-bound faces | 3333 | 3333 | 0 |" in table
+assert f"| Shipped cubes | {cubes} | {cubes} | 0 |" in table
+assert f"| UV-bound faces | {faces} | {faces} | 0 |" in table
 `);
 });

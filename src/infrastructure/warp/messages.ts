@@ -4,6 +4,7 @@ export const WARP_MESSAGE = {
   blockBroken: "yasu_build.warp.block_broken",
   nameTitle: "yasu_build.warp.name_title",
   nameLabel: "yasu_build.warp.name_label",
+  nameTakenLabel: "yasu_build.warp.name_taken_label",
   listTitle: "yasu_build.warp.list_title",
   overworld: "yasu_build.warp.overworld",
   nether: "yasu_build.warp.nether",

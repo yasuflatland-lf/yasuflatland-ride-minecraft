@@ -12,15 +12,16 @@ import {
   entityEventId,
   entityPropertyId,
 } from "./identifiers";
+import type { VehicleHolds } from "./vehicleHolds";
 
 export class BedrockVehicleImpulse implements ImpulseWorld {
   constructor(
     private readonly index: EntityIndex,
-    private readonly holds: Map<VehicleId, HoldPose>,
+    private readonly holds: VehicleHolds,
   ) {}
 
   applyMotion(vehicleId: VehicleId, impulse: Vec3, yaw: number): void {
-    if (this.holds.has(vehicleId)) return;
+    if (this.holds.isHeld(vehicleId)) return;
     const vehicle = this.index.entity(vehicleId);
     if (!vehicle) return;
     vehicle.applyImpulse(impulse);
@@ -29,10 +30,10 @@ export class BedrockVehicleImpulse implements ImpulseWorld {
 
   holdAt(vehicleId: VehicleId, pose: HoldPose | undefined): void {
     if (!pose) {
-      this.holds.delete(vehicleId);
+      this.holds.clear(vehicleId);
       return;
     }
-    this.holds.set(vehicleId, pose);
+    this.holds.hold(vehicleId, pose);
     const vehicle = this.index.entity(vehicleId);
     if (!vehicle) return;
     vehicle.teleport(

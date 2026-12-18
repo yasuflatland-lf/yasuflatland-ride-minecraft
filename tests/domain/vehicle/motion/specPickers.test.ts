@@ -9,6 +9,11 @@ import {
   mediumsOf,
   transformingSpecOf,
 } from "../../../../src/domain/vehicle/motion/transforming";
+import {
+  floatsOnSurface,
+  SUBMERGE,
+  surfacePolicy,
+} from "../../../../src/domain/vehicle/motion/water";
 
 const tuning = fc.double({ noNaN: true, noDefaultInfinity: true });
 const duration = fc.nat().map(ticks);
@@ -70,7 +75,7 @@ it("builds the two media and combines them with the transforming fields and poli
   });
   const policies = fc.record({
     bankEasing: fc.constantFrom("smooth" as const, "constant" as const),
-    waterPolicy: fc.constantFrom("surface" as const, "submerge" as const),
+    waterPolicy: fc.constantFrom(surfacePolicy(), SUBMERGE),
   });
 
   fc.assert(
@@ -83,8 +88,9 @@ it("builds the two media and combines them with the transforming fields and poli
           ...values,
           ...media,
           bankEasing: options.bankEasing === "smooth" ? "constant" : "smooth",
-          waterPolicy:
-            options.waterPolicy === "surface" ? "submerge" : "surface",
+          waterPolicy: floatsOnSurface(options.waterPolicy)
+            ? SUBMERGE
+            : surfacePolicy(),
         };
         const mediums = {
           air: { drag: media.flightDrag, maxSpeed: media.maxSpeed },

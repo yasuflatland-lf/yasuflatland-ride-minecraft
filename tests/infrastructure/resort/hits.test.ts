@@ -62,7 +62,7 @@ it("does not count dye hits toward recovery and gates a second swing in the tick
   const hit = () =>
     game.hit?.({
       damagingEntity: new game.Player(),
-      hitEntity: { id: "parasol", typeId: BEACH_PARASOL },
+      hitEntity: { isValid: true, id: "parasol", typeId: BEACH_PARASOL },
     });
   game.tick = 1;
   game.dye = true;
