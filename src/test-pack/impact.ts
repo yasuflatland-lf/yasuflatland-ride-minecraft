@@ -91,6 +91,7 @@ export const HARNESS_IMPORTS: readonly string[] = [
   "src/domain/shared/tolerance.ts",
   "src/domain/shared/units.ts",
   "src/domain/shared/vec.ts",
+  "src/domain/shared/woodTypes.ts",
   "src/domain/vehicle/boost.ts",
   "src/domain/vehicle/capability.ts",
   "src/domain/vehicle/contact.ts",
