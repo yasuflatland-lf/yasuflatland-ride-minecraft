@@ -5,6 +5,8 @@ import type { Vec3 } from "../../../domain/shared/vec";
 export interface RoofTentOccupantWorld {
   /** The single player currently inside, if any. */
   occupantOf(tentId: RoofTentId): PlayerId | undefined;
+  /** Every loaded tent that records this player as its occupant. */
+  occupiedBy(playerId: PlayerId): readonly RoofTentId[];
   /** Stores occupancy and toggles the adapter's occupied and flap_open state. */
   setOccupant(tentId: RoofTentId, playerId: PlayerId | undefined): void;
   /** Lays the ceiling if occupied (idempotent), or removes it if not. */
