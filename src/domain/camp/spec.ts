@@ -4,7 +4,7 @@ import { GEAR_RECOVERY } from "../shared/hitCounter";
 import type { Paint } from "../shared/paint";
 import { soundId } from "../shared/soundId";
 import type { TopRect, TopSurface } from "../shared/tableTop";
-import { ticks } from "../shared/ticks";
+import { seconds, ticks } from "../shared/ticks";
 
 // Every tuning value of the low chair (ADR 0122).
 export const CHAIR_SPEC = Object.freeze({
@@ -167,6 +167,12 @@ export const ROOF_TENT_SPEC = Object.freeze({
   seatLift: (5 + 2.4) / 16,
   /** Raised shell ridge from tools/gen_roof_tent.py, in blocks above the tent origin. */
   shellRidge: (5 + 1.2 * 12 + 6.6) / 16,
+  /** Recover persisted occupants after reload without scanning all tents every tick. */
+  restoreScanTicks: ticks(20),
+  /** Holding sneak on entry can cause an immediate vanilla dismount. */
+  entryGraceTicks: ticks(10),
+  /** A restored occupant may still be joining, so only a long absence frees the tent. */
+  offlineGraceTicks: seconds(30),
   /** Short expiry bounds invisibility after a crash or lost tracking. */
   concealTicks: ticks(30),
   /** Refresh before expiry while the tracked occupant is seated. */
