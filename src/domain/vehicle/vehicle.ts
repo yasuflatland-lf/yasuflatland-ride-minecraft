@@ -291,7 +291,11 @@ export class Vehicle {
     let entities: readonly NearbyEntity[] | undefined;
     const nearby = () => (entities ??= queryNearby());
     const previousDriver = this.crew.driver;
-    const seated = this.crew.update(riders, forward(this.drive.yaw));
+    const seated = this.crew.update(
+      riders,
+      forward(this.drive.yaw),
+      deckSeatRiders ?? [],
+    );
     const vacatedCommands = seated.left.flatMap(({ seat }) =>
       this.drive.onSeatVacated(seat),
     );
@@ -322,8 +326,7 @@ export class Vehicle {
         ? deckSeatRiders?.[DRIVER_SEAT]
         : undefined;
     const seatLayout = this.crew.layout(
-      riders,
-      deckSeatRiders ?? [],
+      seated.chosen,
       step.boardDeckRiders ?? false,
     );
     // A deck seat's input is defined only while a player sits in it.
