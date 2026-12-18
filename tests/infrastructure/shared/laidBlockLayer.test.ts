@@ -76,7 +76,7 @@ it("round trips integer cells in the flat saved format and omits empty records",
   );
 });
 
-it("shares one warning across block failures and persistence failures for each operation", () => {
+it("warns once per operation for a failed save and stays silent for unreadable cells", () => {
   const warning = vi.spyOn(console, "warn").mockImplementation(() => {});
   const { holder, getBlock, layer } = fixture(JSON.stringify([first, second]));
   getBlock.mockImplementation(() => {
@@ -87,6 +87,9 @@ it("shares one warning across block failures and persistence failures for each o
   });
   try {
     layer.lay(OWNER, holder, [first, second]);
+    expect(warning).not.toHaveBeenCalled();
+    getBlock.mockReset();
+    layer.lay(OWNER, holder, [first, second, third]);
     expect(warning).toHaveBeenCalledExactlyOnceWith(
       expect.stringContaining("test shelter lay failed"),
     );
@@ -115,7 +118,7 @@ it("returns only unreadable recorded cells for a later clear", () => {
     expect(layer.clear(OWNER, holder)).toEqual([first, second]);
     expect(properties.get(PROPERTY)).toBe(JSON.stringify([first, second]));
     expect(blocks.get(cellKey(third))).toBe(STONE);
-    expect(warning).toHaveBeenCalledOnce();
+    expect(warning).not.toHaveBeenCalled();
   } finally {
     warning.mockRestore();
   }

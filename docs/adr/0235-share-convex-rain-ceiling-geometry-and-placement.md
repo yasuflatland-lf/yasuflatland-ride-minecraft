@@ -26,8 +26,10 @@ dimensions and ridge height in a thin wrapper.
 Use the shared `SingleBlockLayer` in `src/infrastructure/shared/laidBlockLayer.ts`
 for placement, clearing, and saved-cell parsing and writing. Configure it with the
 block ID, saved dynamic property key, vehicle-space check, and warning label.
-The layer tracks ownership per holder, reads existing records, and saves the flat
-cell array in the configured property. It places blocks only in air outside
+The layer is a thin adapter over the shared `CellLayer` in
+`src/infrastructure/shared/laidCells.ts` with a single-block codec, so ownership,
+saved records, save retries and cells left in another dimension live in one
+ledger. It saves the flat cell array in the configured property. It places blocks only in air outside
 vehicle space and clears only recorded blocks whose type still matches. An optional
 shared warning callback keeps failures in the caller's pose reads and the layer's
 block operations and persistence within one warning per operation. Camp keeps the
