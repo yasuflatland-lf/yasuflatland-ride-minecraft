@@ -41,7 +41,6 @@ import { distanceSq, type Vec3 } from "../../domain/shared/vec";
 import { blockHeightRange } from "../../infrastructure/build/bedrock/bedrockBlockWorld";
 import {
   BUILD_UNDO_TYPE,
-  LAID_BLOCK_TAG,
   PASTE_PLACE_TYPE,
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
@@ -54,6 +53,7 @@ import {
   TEST_TAP_EVENT,
   TEST_TAP_TARGET_EVENT,
 } from "../../infrastructure/build/identifiers";
+import { LAID_BLOCK_TAG } from "../../infrastructure/shared/identifiers";
 import { type Arena, wait } from "../arena";
 import {
   SETUP_LIMIT_TICKS,
