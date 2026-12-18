@@ -1,3 +1,4 @@
+import { cellCenter } from "../shared/cells";
 import type { DimensionId } from "../shared/ids";
 import { distanceSq, type Vec3 } from "../shared/vec";
 import type { WarpPoint } from "./warpPoint";
@@ -10,15 +11,25 @@ export function orderForPlayer(
   points: readonly WarpPoint[],
   from: { dimension: DimensionId; position: Vec3 },
 ): readonly WarpPoint[] {
-  return [...points].sort((a, b) => {
-    const aHere = a.dimension === from.dimension;
-    const bHere = b.dimension === from.dimension;
-    if (aHere !== bHere) return aHere ? -1 : 1;
-    const primary = aHere
-      ? distanceSq(a.cell, from.position) - distanceSq(b.cell, from.position)
-      : compareText(a.dimension, b.dimension);
-    return primary || compareText(a.name, b.name) || compareText(a.id, b.id);
-  });
+  return points
+    .map((point) => ({
+      point,
+      distance: distanceSq(cellCenter(point.cell, 0.5), from.position),
+    }))
+    .sort((a, b) => {
+      const aHere = a.point.dimension === from.dimension;
+      const bHere = b.point.dimension === from.dimension;
+      if (aHere !== bHere) return aHere ? -1 : 1;
+      const primary = aHere
+        ? a.distance - b.distance
+        : compareText(a.point.dimension, b.point.dimension);
+      return (
+        primary ||
+        compareText(a.point.name, b.point.name) ||
+        compareText(a.point.id, b.point.id)
+      );
+    })
+    .map(({ point }) => point);
 }
 
 export function pageOf<T>(

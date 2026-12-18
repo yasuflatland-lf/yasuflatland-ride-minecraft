@@ -54,7 +54,7 @@ Three ways to carry per-kind visual state were compared: a typed state per kind 
   - the core never imports `motion/`
   - the application and infrastructure layers import only `kinds/index.ts` from `kinds/`
 - `src/test-pack/` stays outside these rules, as it stays outside the layers
-- The application and infrastructure layers get no per-kind folders. The kind-to-entity and kind-to-item tables in `identifiers.ts` stay
+- The application layer gets no per-kind folders; infrastructure kind folders follow [0221](0221-organize-infrastructure-vehicle-code-by-kind.md). The kind-to-entity and kind-to-item tables in `identifiers.ts` stay
 
 ### Contracts
 

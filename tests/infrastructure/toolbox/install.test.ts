@@ -114,7 +114,7 @@ function playerWithInventory(contents: Contents, riding = false) {
     getGameMode: vi.fn(() => "Survival"),
     selectedSlotIndex: 8,
     getComponent: (name: string) => components.get(name),
-    dimension: { spawnItem },
+    dimension: { spawnItem, getEntities: vi.fn(() => []) },
     location: { x: 1, y: 2, z: 3 },
     onScreenDisplay: { setActionBar: vi.fn() },
   };
@@ -302,7 +302,10 @@ function joiningPlayer(mode: string) {
         ? { container: { size: 1, getItem: () => held, addItem } }
         : undefined,
     location: { x: 1, y: 2, z: 3 },
-    dimension: { spawnItem: vi.fn() },
+    dimension: {
+      spawnItem: vi.fn(),
+      getEntities: vi.fn<() => unknown[]>(() => []),
+    },
   };
   game.getEntity.mockReturnValue(player);
   return { player, addItem };
@@ -394,7 +397,7 @@ it("skips a pending Survival grant if the player is now in Creative", () => {
 });
 
 it.each([true, false])(
-  "drops a toolbox at a full inventory on spawn (initialSpawn=%s)",
+  "drops a toolbox once at a full inventory on spawn (initialSpawn=%s)",
   (initialSpawn) => {
     const { player, addItem } = joiningPlayer("Survival");
     addItem.mockImplementation((item) => item);
@@ -405,6 +408,18 @@ it.each([true, false])(
       toolbox,
       player.location,
     );
+    player.dimension.getEntities.mockReturnValue([
+      { getComponent: () => ({ itemStack: toolbox }) },
+    ]);
+    game.change.mock.calls[0]?.[0]({
+      player,
+      fromGameMode: "Creative",
+      toGameMode: "Adventure",
+    });
+    player.getGameMode.mockReturnValue("Adventure");
+    game.run.mock.calls[1]?.[0]();
+    expect(addItem).toHaveBeenCalledExactlyOnceWith(toolbox);
+    expect(player.dimension.spawnItem).toHaveBeenCalledTimes(1);
   },
 );
 

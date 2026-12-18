@@ -7,6 +7,8 @@ export class FakeRoofTentOccupantWorld implements RoofTentOccupantWorld {
   readonly occupants = new Map<RoofTentId, PlayerId>();
   readonly spawns = new Map<RoofTentId, readonly PlayerId[]>();
   readonly calls: unknown[][] = [];
+  occupiedBy = (player: PlayerId) =>
+    [...this.occupants.keys()].filter((id) => this.occupantOf(id) === player);
   occupantOf = (id: RoofTentId) => this.occupants.get(id);
   setOccupant = vi.fn<RoofTentOccupantWorld["setOccupant"]>((id, player) => {
     this.calls.push(["setOccupant", id, player]);

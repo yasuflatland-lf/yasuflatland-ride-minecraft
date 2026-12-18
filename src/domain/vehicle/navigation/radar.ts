@@ -18,15 +18,19 @@ export interface RadarPlace {
   center: Vec3;
 }
 
+export interface RadarCluster extends RadarPlace {
+  hits: readonly Vec3[];
+}
+
 export interface RadarReport {
   place: RadarPlaceType;
   direction: CompassPoint;
   distance: RoundedDistance;
 }
 
-export function clusterHits(hits: readonly RadarHit[]): RadarPlace[] {
+export function clusterHits(hits: readonly RadarHit[]): RadarCluster[] {
   const unassigned = [...hits];
-  const places: RadarPlace[] = [];
+  const places: RadarCluster[] = [];
   for (let seed = unassigned.shift(); seed; seed = unassigned.shift()) {
     const cluster = [seed];
     let x = 0;
@@ -55,6 +59,7 @@ export function clusterHits(hits: readonly RadarHit[]): RadarPlace[] {
         y: y / cluster.length,
         z: z / cluster.length,
       },
+      hits: cluster.map(({ location }) => location),
     });
   }
   return places;
@@ -64,18 +69,35 @@ export class RadarMemory {
   private readonly known: RadarPlace[] = [];
   private readonly pending = new Set<RadarPlace>();
 
-  offer(places: readonly RadarPlace[]): void {
-    for (const place of places) {
-      if (
-        this.known.some(
-          (known) =>
-            known.place === place.place &&
-            distanceXZ(known.center, place.center) <= SPEC.radarClusterRadius,
-        )
-      )
-        continue;
-      this.known.push(place);
-      this.pending.add(place);
+  offer(clusters: readonly RadarCluster[]): void {
+    for (const cluster of clusters) {
+      let nearest: RadarPlace | undefined;
+      let nearestDistance = Infinity;
+      for (const known of this.known) {
+        if (known.place !== cluster.place) continue;
+        const distance = distanceXZ(known.center, cluster.center);
+        if (
+          distance < nearestDistance &&
+          (distance <= SPEC.radarClusterRadius ||
+            cluster.hits.some(
+              (hit) => distanceXZ(known.center, hit) <= SPEC.radarClusterRadius,
+            ))
+        ) {
+          nearest = known;
+          nearestDistance = distance;
+        }
+      }
+      const place: RadarPlace = {
+        place: cluster.place,
+        center: { ...cluster.center },
+      };
+      if (nearest) {
+        this.known[this.known.indexOf(nearest)] = place;
+        if (this.pending.delete(nearest)) this.pending.add(place);
+      } else {
+        this.known.push(place);
+        this.pending.add(place);
+      }
     }
   }
 

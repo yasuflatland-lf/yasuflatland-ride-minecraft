@@ -7,10 +7,15 @@ import type { TickOutcome } from "../../domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../domain/vehicle/vehicleRepository";
 import { attempt, forEachIsolated } from "../shared/isolated";
 import type { Logger } from "../shared/ports/logger";
-import type { DriveWorld, VehicleSnapshot } from "./ports/drive";
+import type {
+  DriveWorld,
+  LoadedVehicleReads,
+  VehicleSnapshot,
+} from "./ports/drive";
 import { RiderEffects } from "./riderEffects";
 
 export class DriveVehicles {
+  private readonly warnedRead = new Set<VehicleId>();
   private readonly pendingRelease = new Set<VehicleId>();
   private readonly warnedRelease = new Set<VehicleId>();
 
@@ -22,15 +27,30 @@ export class DriveVehicles {
   ) {}
 
   execute(tick: number): void {
+    let reads: LoadedVehicleReads;
+    try {
+      reads = this.world.loadedVehicles();
+    } catch (error) {
+      this.log.warn(`read loaded vehicles: ${error}`);
+      return;
+    }
+
     const seen = new Set<VehicleId>();
+    for (const { id, error } of reads.unreadable) {
+      seen.add(id);
+      if (this.warnedRead.has(id)) continue;
+      this.warnedRead.add(id);
+      this.log.warn(`read vehicle ${id}: ${error}`);
+    }
     const thirdPersonRiders = new Map<PlayerId, ChaseCamera>();
     const underwater = new Set<PlayerId>();
     const protections = new Map<PlayerId, Set<RiderProtection>>();
     // A failure in one vehicle must not stop the others.
     forEachIsolated(
-      this.world.loadedVehicles(),
+      reads.snapshots,
       (snap) => {
         seen.add(snap.id);
+        this.warnedRead.delete(snap.id);
         this.tickVehicle(
           snap,
           tick,

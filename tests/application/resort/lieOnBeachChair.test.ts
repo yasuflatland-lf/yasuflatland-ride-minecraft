@@ -19,7 +19,7 @@ function fixture() {
     placeBeside: vi.fn(),
     showRefused: vi.fn(),
   };
-  return { world, action: new LieOnBeachChair(world) };
+  return { world, action: new LieOnBeachChair(world, { warn: vi.fn() }) };
 }
 it("refuses table form and another rider without seating or posing", () => {
   for (const reason of ["wrongForm", "occupied"] as const) {

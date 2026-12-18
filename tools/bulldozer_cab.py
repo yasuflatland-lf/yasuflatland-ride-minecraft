@@ -27,7 +27,6 @@ CENTER_GAP = layout.CENTER_GAP
 CHAMFER_X = layout.CHAMFER_X
 CHAMFER_Z = layout.CHAMFER_Z
 CONSOLE_TOP = layout.CONSOLE_TOP
-DOOR_DIAGONAL = layout.DOOR_DIAGONAL
 POST = layout.POST
 REAR_WIN_Z = layout.REAR_WIN_Z
 WIN_TOP = layout.WIN_TOP
@@ -35,18 +34,9 @@ floor_half = layout.floor_half
 
 ALLOCATION: int = 359
 
-WIN_FRONT_BOTTOM, WIN_SIDE_BOTTOM = 27.6, 25.8
+WIN_FRONT_BOTTOM = 27.6
 DOOR_A, DOOR_B = (CHAMFER_X, CAB_FRONT + 0.5), (CAB_HALF - 0.5, CHAMFER_Z)
 DOOR_HINGE = [-DOOR_B[0], 0.0, DOOR_B[1]]  # the door's rear edge
-
-
-def door_rear(y):
-    """The door's rear edge: upright down to the belt line, then leaning forward along the side
-    body's front edge to the door's foot."""
-    (z0, y0), (z1, y1) = DOOR_DIAGONAL
-    if y >= y1:
-        return z1
-    return z0 + (z1 - z0) * (max(y, y0) - y0) / (y1 - y0)
 
 
 def build() -> AreaCubes:
