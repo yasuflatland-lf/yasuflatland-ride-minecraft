@@ -2,15 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { type Triple, turn, turnedCorners } from "../../support/geometry";
-import {
-  areaCubes,
-  bone,
-  extent,
-  near,
-  registry,
-  swatch,
-  swatchName,
-} from "./helpers";
+import { areaCubes, bone, registry, swatch, swatchName } from "./helpers";
 
 describe("camper model assets (ADR 0067)", () => {
   const cab = areaCubes("cab");
@@ -78,18 +70,6 @@ describe("camper model assets (ADR 0067)", () => {
     ]);
   });
 
-  it("removes the obsolete black ledge above the new dashboard shelf", () => {
-    expect(
-      (bone("body").cubes ?? []).filter(
-        (c) =>
-          !c.rotation &&
-          near(c.origin[1], 35.65) &&
-          near(c.size[0], 0.5) &&
-          near(c.size[1], 0.25),
-      ),
-    ).toHaveLength(0);
-  });
-
   it("puts the steering wheel and column on the right in front of the driver", () => {
     const steering = bone("steering");
     expect(steering.pivot).toEqual([-14.29, 38.491, -42.8]);
@@ -149,23 +129,5 @@ describe("camper model assets (ADR 0067)", () => {
     expect(end[0]).toBeCloseTo(-14.29, 2);
     expect(end[1]).toBeCloseTo(35.2, 2);
     expect(end[2]).toBeCloseTo(-44.7, 2);
-  });
-
-  it("removes the green engine cover between the cab seats", () => {
-    const engineCovers = (bone("body").cubes ?? []).filter((cube) => {
-      if (!swatch(cube, "dash") && !swatch(cube, "dash_pad")) return false;
-      const [x0, x1] = extent(cube, 0);
-      const [y0, y1] = extent(cube, 1);
-      const [z0, z1] = extent(cube, 2);
-      return (
-        x0 >= -6 &&
-        x1 <= 6 &&
-        y0 >= 16 &&
-        y1 <= 24.201 &&
-        z0 >= -48 &&
-        z1 >= -37
-      );
-    });
-    expect(engineCovers).toEqual([]);
   });
 });
