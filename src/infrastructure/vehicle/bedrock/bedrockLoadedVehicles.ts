@@ -7,7 +7,9 @@ import {
 } from "@minecraft/server";
 import type { VehicleHostState } from "../../../application/shared/ports/vehicleHost";
 import type {
+  LoadedVehicleReads,
   LoadedVehicleWorld,
+  UnreadableVehicle,
   VehicleSnapshot,
 } from "../../../application/vehicle/ports/drive";
 import {
@@ -19,6 +21,7 @@ import {
 import type { HoldPose } from "../../../domain/vehicle/dock/floor";
 import type { RawInput } from "../../../domain/vehicle/driveInput";
 import { hostStateFrom } from "../../../domain/vehicle/hostState";
+import type { VehicleKind } from "../../../domain/vehicle/kind";
 import {
   entityContractOf,
   profileOf,
@@ -70,45 +73,58 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
     private readonly releaser: VehicleReleaser,
   ) {}
 
-  loadedVehicles(): VehicleSnapshot[] {
+  loadedVehicles(): LoadedVehicleReads {
     this.index.clear();
     const snapshots: VehicleSnapshot[] = [];
+    const unreadable: UnreadableVehicle[] = [];
     for (const vehicle of loadedVehicleEntities()) {
       const kind = kindOfEntity(vehicle.typeId);
       if (kind === undefined) continue;
       const id = asVehicleId(vehicle.id);
       this.index.track(vehicle);
-      const v = vehicle.getVelocity();
-      const deckRiders = this.deckSeats.riders(vehicle);
-      snapshots.push({
-        id,
-        kind,
-        location: vehicle.location,
-        yaw: vehicle.getRotation().y,
-        velocity: v,
-        onGround: vehicle.isOnGround,
-        riders: this.riders(vehicle, profileOf(kind).equipment !== undefined),
-        deckSeatInputs: deckRiders.map((player) =>
-          player ? rawInputOf(player) : undefined,
-        ),
-        deckSeatRiders: deckRiders.map((player) =>
-          player ? asPlayerId(player.id) : undefined,
-        ),
-        restored: () => ({
-          ...this.restoredReaders[kind]?.(vehicle),
-          ...Object.fromEntries(
-            entityContractOf(kind).restored.map((name) => [
-              name,
-              vehicle.getProperty(entityPropertyId(name)),
-            ]),
-          ),
-        }),
-        headlights: vehicle.getProperty(HEADLIGHTS_PROPERTY) === true,
-        testInput: this.testInputs.get(id),
-        testHeld: riderHeldOf(this.testHeldItems.get(id)),
-      });
+      try {
+        snapshots.push(this.snapshotOf(vehicle, id, kind));
+      } catch (error) {
+        unreadable.push({ id, error });
+      }
     }
-    return snapshots;
+    return { snapshots, unreadable };
+  }
+
+  private snapshotOf(
+    vehicle: Entity,
+    id: VehicleId,
+    kind: VehicleKind,
+  ): VehicleSnapshot {
+    const v = vehicle.getVelocity();
+    const deckRiders = this.deckSeats.riders(vehicle);
+    return {
+      id,
+      kind,
+      location: vehicle.location,
+      yaw: vehicle.getRotation().y,
+      velocity: v,
+      onGround: vehicle.isOnGround,
+      riders: this.riders(vehicle, profileOf(kind).equipment !== undefined),
+      deckSeatInputs: deckRiders.map((player) =>
+        player ? rawInputOf(player) : undefined,
+      ),
+      deckSeatRiders: deckRiders.map((player) =>
+        player ? asPlayerId(player.id) : undefined,
+      ),
+      restored: () => ({
+        ...this.restoredReaders[kind]?.(vehicle),
+        ...Object.fromEntries(
+          entityContractOf(kind).restored.map((name) => [
+            name,
+            vehicle.getProperty(entityPropertyId(name)),
+          ]),
+        ),
+      }),
+      headlights: vehicle.getProperty(HEADLIGHTS_PROPERTY) === true,
+      testInput: this.testInputs.get(id),
+      testHeld: riderHeldOf(this.testHeldItems.get(id)),
+    };
   }
 
   sweepGone(live: ReadonlySet<VehicleId>): void {
