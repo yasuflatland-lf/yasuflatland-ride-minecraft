@@ -2,7 +2,7 @@ import { type Cell, sameCell } from "../shared/cells";
 import type { DimensionId } from "../shared/ids";
 import type { WarpPointId } from "./ids";
 import { WARP_SPEC } from "./spec";
-import type { WarpName } from "./warpName";
+import { type WarpName, warpNameKey } from "./warpName";
 import type { WarpPoint } from "./warpPoint";
 
 export type WarpRegistry = Readonly<{ points: readonly WarpPoint[] }>;
@@ -42,8 +42,24 @@ export function renamePoint(
   reg: WarpRegistry,
   id: WarpPointId,
   name: WarpName,
-): WarpRegistry {
-  return { points: reg.points.map((p) => (p.id === id ? { ...p, name } : p)) };
+):
+  | { ok: true; registry: WarpRegistry }
+  | { ok: false; reason: "gone" | "nameTaken" } {
+  const point = findPoint(reg, id);
+  if (!point) return { ok: false, reason: "gone" };
+  const key = warpNameKey(name);
+  if (
+    key !== warpNameKey(point.name) &&
+    reg.points.some((p) => p.id !== id && warpNameKey(p.name) === key)
+  ) {
+    return { ok: false, reason: "nameTaken" };
+  }
+  return {
+    ok: true,
+    registry: {
+      points: reg.points.map((p) => (p.id === id ? { ...p, name } : p)),
+    },
+  };
 }
 
 export function findPoint(
