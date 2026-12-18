@@ -265,6 +265,7 @@ it.each([1, 5])(
       {
         warn: () => {},
       },
+      new FakeBuildPlayers(),
     );
     undo.execute({ playerId });
     e.jobs.step();

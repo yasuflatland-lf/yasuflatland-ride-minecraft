@@ -244,7 +244,7 @@ describe("EditJobs failure isolation", () => {
           });
           expect(undoRecord(a.takeUndo())).toBe("nothingToUndo");
           expect(b.isEditing).toBe(true);
-          expect(e.world.writes).toBe(applied + BUILD_SPEC.blocksPerTick);
+          expect(e.world.writes).toBe(BUILD_SPEC.blocksPerTick - 1);
           expect(e.log.warn).toHaveBeenCalledExactlyOnceWith(
             `build edit job for ${alex} failed: Error: world unavailable`,
           );
