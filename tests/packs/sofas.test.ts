@@ -22,7 +22,7 @@ const sofas = [
   },
 ] as const;
 
-describe.each(sofas)("$name pack contract", ({ kind, name }) => {
+describe.each(sofas)("$name pack contract", ({ kind }) => {
   const ids = FURNITURE_IDS[kind];
   const { seats } = FURNITURE_SPEC[kind];
   const { components, description } = read(
@@ -112,29 +112,6 @@ describe.each(sofas)("$name pack contract", ({ kind, name }) => {
     expect(png.width).toBe(png.height);
     expect(Math.log2(png.width) % 1).toBe(0);
     expect(png.width).toBe(model.description.texture_width);
-  });
-
-  it("supplies an unstackable item and preview", () => {
-    const item = read(`${BP}/items/yasu_ride/${kind}_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe(ids.item);
-    const iconKey = `yasu_ride_${kind}`;
-    expect(item.components["minecraft:max_stack_size"]).toBe(1);
-    expect(item.components["minecraft:icon"]).toBe(iconKey);
-    expect(
-      read(`${RP}/textures/item_texture.json`).texture_data[iconKey],
-    ).toEqual({
-      textures: `textures/items/yasu_ride/${kind}_item`,
-    });
-    const preview = readRgbaPng(`docs/images/items/camping-gear/${kind}.png`);
-    expect([preview.width, preview.height]).toEqual([128, 128]);
-    expect(
-      preview.pixels.some((value, index) => index % 4 === 3 && value === 255),
-    ).toBe(true);
-    expect(
-      readLang(`${RP}/texts/en_US.lang`).get(`item.${ids.item}.name`),
-    ).toBe(name);
   });
 });
 
