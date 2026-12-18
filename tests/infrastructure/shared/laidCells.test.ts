@@ -2,7 +2,7 @@ import type { BlockPermutation, Dimension } from "@minecraft/server";
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
-import { asDimensionId } from "../../../src/domain/shared/ids";
+import { asDimensionId, asVehicleId } from "../../../src/domain/shared/ids";
 import type { LaidCell } from "../../../src/domain/shared/laidCells";
 import { ticks } from "../../../src/domain/shared/ticks";
 import {
@@ -11,6 +11,16 @@ import {
   CellLayer,
   savedLaidCells,
 } from "../../../src/infrastructure/shared/laidCells";
+
+import {
+  createDockBlocks,
+  dockCodec,
+  dockFixture,
+} from "../../support/dockBlocks";
+
+vi.mock("@minecraft/server", () => ({
+  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
+}));
 
 type Block = { id: "a" | "b" | "glow"; n: number };
 const codec: CellCodec<Block> = {
@@ -191,6 +201,80 @@ describe("CellLayer", () => {
     const invalid = { ...f.holder, isValid: false };
     f.layer.lay("one", invalid, [cell()]);
     expect(f.holder.setDynamicProperty).toHaveBeenCalledTimes(2);
+  });
+
+  const deck = [0, 1, 2, 3].map((x) => ({
+    ...cellOf({ x, y: 0, z: 0 }),
+    block: { type: "deck" as const, height: 8 },
+  }));
+
+  it("retries failed writes on the next lay and saves the held cells", () => {
+    const step = fc.record({ wanted: fc.subarray(deck), fails: fc.boolean() });
+    fc.assert(
+      fc.property(fc.array(step, { minLength: 1, maxLength: 30 }), (steps) => {
+        const { car } = dockFixture();
+        const layer = createDockBlocks();
+        const owner = asVehicleId(car.id);
+        const save = car.setDynamicProperty;
+        const failure = new Error("save failed");
+        let retry = false;
+        for (const { wanted, fails } of steps) {
+          let attempted = false;
+          car.setDynamicProperty = (key, value) => {
+            attempted = true;
+            if (fails) throw failure;
+            if (wanted.length === 0) expect(value).toBeUndefined();
+            save(key, value);
+          };
+          let threw = false;
+          try {
+            layer.lay(owner, car, wanted);
+          } catch (error) {
+            expect(error).toBe(failure);
+            threw = true;
+          }
+          if (retry) expect(attempted).toBe(true);
+          expect(threw).toBe(attempted && fails);
+          retry = threw;
+          if (!threw) {
+            expect(new Set(savedLaidCells(car, dockCodec))).toEqual(
+              new Set(layer.restore(car)),
+            );
+          }
+        }
+      }),
+      {
+        examples: [
+          [
+            [
+              { wanted: deck, fails: true },
+              { wanted: [], fails: true },
+              { wanted: [], fails: false },
+            ],
+          ],
+        ],
+      },
+    );
+  });
+
+  it("saves once after a failure so a fresh layer can clear the block", () => {
+    const { car, at } = dockFixture();
+    const owner = asVehicleId(car.id);
+    const layer = createDockBlocks();
+    const wanted = deck.slice(0, 1);
+    const save = vi
+      .spyOn(car, "setDynamicProperty")
+      .mockImplementationOnce(() => {
+        throw new Error("save failed");
+      });
+    expect(() => layer.lay(owner, car, wanted)).toThrow("save failed");
+    save.mockClear();
+    for (let i = 0; i < 100; i++) layer.lay(owner, car, wanted);
+    expect(save).toHaveBeenCalledTimes(1);
+    const position = cellOf({ x: 0, y: 0, z: 0 });
+    expect(at(position).typeId).not.toBe("minecraft:air");
+    createDockBlocks().lay(owner, car, []);
+    expect(at(position).typeId).toBe("minecraft:air");
   });
 
   it("only clears gone holders and preserves live owners", () => {
