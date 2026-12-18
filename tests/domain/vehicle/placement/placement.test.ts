@@ -13,6 +13,8 @@ import { SUV_PROFILE } from "../../../../src/domain/vehicle/kinds/suv/profile";
 import {
   canPlaceAt,
   clearanceHeight,
+  landPlacement,
+  liquidSurfaces,
   placementCell,
   surfaceCellY,
 } from "../../../../src/domain/vehicle/placement/placement";
@@ -39,6 +41,45 @@ const onlyBlocked =
   (b: { dx: number; dy: number; dz: number }) =>
   (dx: number, dy: number, dz: number) =>
     !(dx === b.dx && dy === b.dy && dz === b.dz);
+
+it("keeps liquid surfaces in declared order", () => {
+  const clearance = SUV_PROFILE.placement.clearance;
+  fc.assert(
+    fc.property(
+      fc.array(fc.constantFrom("top", "water", "lava")),
+      (surfaces) => {
+        expect(liquidSurfaces({ surfaces, clearance })).toEqual(
+          surfaces.filter((surface) => surface !== "top"),
+        );
+      },
+    ),
+  );
+});
+
+it("freezes a top-only land rule with square clearance and rounded-up height", () => {
+  fc.assert(
+    fc.property(
+      fc.double({
+        min: Number.MIN_VALUE,
+        noNaN: true,
+        noDefaultInfinity: true,
+      }),
+      fc.integer({ min: 0, max: 4 }),
+      (height, half) => {
+        const rule = landPlacement({ height }, half);
+        expect(rule.surfaces).toEqual(["top"]);
+        expect(rule.clearance).toEqual({
+          halfX: half,
+          halfZ: half,
+          height: Math.ceil(height),
+        });
+        expect(Object.isFrozen(rule)).toBe(true);
+        expect(Object.isFrozen(rule.surfaces)).toBe(true);
+        expect(Object.isFrozen(rule.clearance)).toBe(true);
+      },
+    ),
+  );
+});
 
 describe("clearanceHeight", () => {
   it("rounds any positive finite body height up to the nearest whole cell", () => {
@@ -318,7 +359,6 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
           placementCell(
             {
               surfaces: ["top", "water"],
-              liquids: new Set(["water"]),
               clearance,
             },
             clicked,
@@ -330,7 +370,6 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
           placementCell(
             {
               surfaces: ["water", "top"],
-              liquids: new Set(["water"]),
               clearance,
             },
             clicked,
@@ -340,19 +379,14 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
         ).toEqual({ ...clicked, y: clicked.y + 16 });
         expect(
           placementCell(
-            { surfaces: ["water"], liquids: new Set(["water"]), clearance },
+            { surfaces: ["water"], clearance },
             clicked,
             "up",
             () => false,
           ),
         ).toBeUndefined();
         expect(
-          placementCell(
-            { surfaces: [], liquids: new Set(), clearance },
-            clicked,
-            "up",
-            () => true,
-          ),
+          placementCell({ surfaces: [], clearance }, clicked, "up", () => true),
         ).toBeUndefined();
       }),
     );
@@ -448,7 +482,6 @@ it("uses the SPEC water climb limit when placement omits maxClimb", () => {
       (start, depth, face) => {
         const rule = {
           surfaces: ["water"] as const,
-          liquids: SPORTSBOAT_PROFILE.placement.liquids,
           clearance: SPORTSBOAT_PROFILE.placement.clearance,
         };
         const isWater = (at: Vec3) =>
