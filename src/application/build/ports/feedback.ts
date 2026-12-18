@@ -22,6 +22,7 @@ export type BuildMessage =
   | "selectionCleared"
   | "noSelection"
   | "tooLarge"
+  | "roofAboveWorld"
   | "busy"
   | "noClipboard"
   | "noGround"
