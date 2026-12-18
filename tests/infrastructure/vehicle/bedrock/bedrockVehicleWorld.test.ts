@@ -8,6 +8,7 @@ import {
   asPlayerId,
   asVehicleId,
 } from "../../../../src/domain/shared/ids";
+import { soundId } from "../../../../src/domain/shared/soundId";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import type { Departure } from "../../../../src/domain/vehicle/dock/dock";
 import type { DockCell } from "../../../../src/domain/vehicle/dock/floor";
@@ -590,7 +591,7 @@ describe("BedrockVehicleWorld command interpreter", () => {
       { type: "setProperty", name: "bank", value: 12 },
       { type: "triggerEvent", name: "gravity_off" },
       { type: "playAnimation", name: "door_fr" },
-      { type: "playSound", name: "random.door_open" },
+      { type: "playSound", name: soundId("random.door_open") },
     ]);
     expect(car.setProperty.mock.calls).toEqual([[`${NAMESPACE}:bank`, 12]]);
     expect(car.triggerEvent.mock.calls).toEqual([[`${NAMESPACE}:gravity_off`]]);
@@ -615,7 +616,7 @@ describe("BedrockVehicleWorld command interpreter", () => {
       { type: "setProperty", name: "bank", value: 0 },
       { type: "triggerEvent", name: "gravity_on" },
       { type: "playAnimation", name: "door_fl" },
-      { type: "playSound", name: "random.door_open" },
+      { type: "playSound", name: soundId("random.door_open") },
     ]);
     for (const fn of [
       car.setProperty,
@@ -638,7 +639,7 @@ describe("BedrockVehicleWorld command interpreter", () => {
         { type: "triggerEvent", name: "gravity_off" },
         { type: "setProperty", name: "form", value: "hover" },
         { type: "playAnimation", name: "door_fr" },
-        { type: "playSound", name: "random.door_open" },
+        { type: "playSound", name: soundId("random.door_open") },
       ]),
     ).toThrow(failure);
     expect(car.setProperty.mock.calls).toEqual([[`${NAMESPACE}:bank`, 0]]);

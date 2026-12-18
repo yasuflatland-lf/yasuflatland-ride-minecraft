@@ -1,3 +1,4 @@
+import { soundId } from "../../../shared/soundId";
 import type { EngineCommand } from "../../drive";
 import type { EntityContract } from "../../entityContract";
 import {
@@ -17,12 +18,14 @@ export const SUV_ENTITY = {
 export const DOOR_BY_SEAT: readonly (typeof SUV_ENTITY.animations)[number][] =
   SUV_ENTITY.animations;
 
+const DOOR_OPEN_SOUND = soundId("random.door_open");
+
 export function doorCommands(seat: number): EngineCommand[] {
   const name = DOOR_BY_SEAT[seat];
   return name === undefined
     ? []
     : [
         { type: "playAnimation", name },
-        { type: "playSound", name: "random.door_open" },
+        { type: "playSound", name: DOOR_OPEN_SOUND },
       ];
 }
