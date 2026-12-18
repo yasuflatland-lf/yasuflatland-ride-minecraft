@@ -1,7 +1,29 @@
-import type { Vec3 } from "../../../shared/vec";
+import { dot, forward, type Vec2, type Vec3 } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
 import { rectCells } from "../../cutArea";
 import type { BladeRule } from "./spec";
+
+export function bladeEngaged(
+  input: { readonly throttle: number; readonly steer: number },
+  speed: number,
+  rule: BladeRule,
+): boolean {
+  return (
+    input.steer === 0 &&
+    (speed > rule.minSpeed || (input.throttle > 0 && speed >= 0))
+  );
+}
+
+export function bladeFar(
+  far: number,
+  yaw: number,
+  move: Vec2,
+  boxHalf: number,
+): number {
+  const f = forward(yaw);
+  const boxReach = boxHalf * (Math.abs(f.x) + Math.abs(f.z));
+  return Math.max(far, boxReach + Math.max(0, dot(move, f)));
+}
 
 export type CutReach =
   | { readonly kind: "run" }

@@ -920,6 +920,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "bulldozer_blade_wall_push",
+    file: "bulldozer",
+    ticks: 180,
+    features: ["vehicle:bulldozer"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
     name: "bulldozer_overhang",
     file: "bulldozer",
     ticks: 77,

@@ -143,6 +143,7 @@ import {
 import { buildBlockStates } from "./buildTools";
 import { buildWarpBlockGuard } from "./buildWarpBlockGuard";
 import {
+  bulldozerBladeWallPush,
   bulldozerClearHill,
   bulldozerDirtPath,
   bulldozerDive,
@@ -367,6 +368,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   bulldozer_wide_clear_hill: bulldozerWideClearHill,
   bulldozer_wide_ram: bulldozerWideRam,
   bulldozer_clear_hill: bulldozerClearHill,
+  bulldozer_blade_wall_push: bulldozerBladeWallPush,
   bulldozer_overhang: bulldozerOverhang,
   bulldozer_overhang_clear: bulldozerOverhangClear,
   bulldozer_dirt_path: bulldozerDirtPath,
