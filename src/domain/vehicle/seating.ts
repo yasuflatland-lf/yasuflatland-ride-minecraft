@@ -57,13 +57,18 @@ export class Seating {
    * seat go first, then ascending slot, then list order; each takes their reading, else their
    * previous seat, else the free seat nearest them.
    */
-  private seatsOf(riders: readonly RiderPos[], f: Vec2): Map<PlayerId, number> {
+  private seatsOf(
+    riders: readonly RiderPos[],
+    f: Vec2,
+    chosen?: ReadonlyMap<PlayerId, number>,
+  ): Map<PlayerId, number> {
     const readings = riders.map((rider, order) => {
       const local = toLocal(rider.offset, f);
       const reading =
-        rider.slot < this.positions.length
+        chosen?.get(rider.id) ??
+        (rider.slot < this.positions.length
           ? rider.slot
-          : nearestSeat(local, this.positions);
+          : nearestSeat(local, this.positions));
       return {
         rider,
         order,
@@ -128,8 +133,12 @@ export class Seating {
     return seating;
   }
 
-  update<R extends RiderPos>(riders: readonly R[], f: Vec2): SeatingUpdate<R> {
-    const seats = this.seatsOf(riders, f);
+  update<R extends RiderPos>(
+    riders: readonly R[],
+    f: Vec2,
+    chosen?: ReadonlyMap<PlayerId, number>,
+  ): SeatingUpdate<R> {
+    const seats = this.seatsOf(riders, f, chosen);
     const aboard = new Set(riders.map((r) => r.id));
     const left = ridersNotIn(this.seats, aboard);
     const boarded = seatsOfRidersNotIn(seats, this.seats);

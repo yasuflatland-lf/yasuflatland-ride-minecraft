@@ -38,7 +38,12 @@ export function subscribeGearHits<Id>(opts: {
   const hits = new TickScopedSet<PlayerId>();
   const dyes = new TickScopedSet<PlayerId>();
 
-  function hit(player: Player, id: Id | undefined, defer: boolean) {
+  function hit(
+    player: Player,
+    id: Id | undefined,
+    defer: boolean,
+    present: () => boolean,
+  ) {
     if (id === undefined) return;
     const paint = heldDye(player);
     if (paint !== undefined && !opts.onDye) return;
@@ -54,7 +59,8 @@ export function subscribeGearHits<Id>(opts: {
     const swings = paint === undefined ? hits : dyes;
     if (!swings.add(cmd.tick, cmd.player)) return;
     const dispatch = () => {
-      if (!player.isValid) return;
+      // Queued hits from the same tick could otherwise count against an already dismantled tent (FB-5).
+      if (!player.isValid || !present()) return;
       if (paint !== undefined) opts.onDye?.({ ...cmd, paint });
       else opts.onHit(cmd);
     };
@@ -65,25 +71,33 @@ export function subscribeGearHits<Id>(opts: {
   world.afterEvents.entityHitEntity.subscribe(
     ({ damagingEntity, hitEntity }) => {
       if (damagingEntity instanceof Player)
-        hit(damagingEntity, opts.idOf(hitEntity), opts.defer);
+        hit(
+          damagingEntity,
+          opts.idOf(hitEntity),
+          opts.defer,
+          () => hitEntity.isValid,
+        );
     },
   );
 
   const owner = opts.ownerOfBlock;
   if (!owner) return;
-  const blockOwner = (block: Block) =>
-    owner(
-      asDimensionId(block.dimension.id),
-      cellOf(block.location),
-      block.typeId,
-    );
-  world.afterEvents.entityHitBlock.subscribe(({ damagingEntity, hitBlock }) => {
-    if (damagingEntity instanceof Player)
-      hit(damagingEntity, blockOwner(hitBlock), opts.defer);
-  });
+  const hitBlock = (player: Player, block: Block, defer: boolean) => {
+    const dimension = asDimensionId(block.dimension.id);
+    const cell = cellOf(block.location);
+    const typeId = block.typeId;
+    const lookup = () => owner(dimension, cell, typeId);
+    hit(player, lookup(), defer, () => lookup() !== undefined);
+  };
+  world.afterEvents.entityHitBlock.subscribe(
+    ({ damagingEntity, hitBlock: block }) => {
+      if (damagingEntity instanceof Player)
+        hitBlock(damagingEntity, block, opts.defer);
+    },
+  );
   // The laid-block guard cancels the break. A before-event must always defer writes.
   world.beforeEvents.playerBreakBlock.subscribe(({ player, block }) => {
     if (player.getGameMode() === GameMode.Creative)
-      hit(player, blockOwner(block), true);
+      hitBlock(player, block, true);
   });
 }
