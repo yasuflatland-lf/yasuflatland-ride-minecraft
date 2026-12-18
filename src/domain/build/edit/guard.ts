@@ -1,21 +1,7 @@
 // Blocks cell-based build edits preserve (ADR 0137, 0178).
 import { PLACE_KEPT_BLOCKS } from "../../shared/keptBlocks";
+import { WOOD_TYPES } from "../../shared/woodTypes";
 import type { BlockState } from "../blockState";
-
-const WOODS = [
-  "oak",
-  "spruce",
-  "birch",
-  "jungle",
-  "acacia",
-  "dark_oak",
-  "mangrove",
-  "cherry",
-  "pale_oak",
-  "bamboo",
-  "crimson",
-  "warped",
-] as const;
 
 // Bedrock names the standing and wall signs of oak without a wood prefix and
 // those of dark oak "darkoak"; the other woods follow the pattern.
@@ -24,13 +10,13 @@ const SIGNS: readonly string[] = [
   "minecraft:wall_sign",
   "minecraft:darkoak_standing_sign",
   "minecraft:darkoak_wall_sign",
-  ...WOODS.filter((wood) => wood !== "oak" && wood !== "dark_oak").flatMap(
+  ...WOOD_TYPES.filter((wood) => wood !== "oak" && wood !== "dark_oak").flatMap(
     (wood) => [
       `minecraft:${wood}_standing_sign`,
       `minecraft:${wood}_wall_sign`,
     ],
   ),
-  ...WOODS.map((wood) => `minecraft:${wood}_hanging_sign`),
+  ...WOOD_TYPES.map((wood) => `minecraft:${wood}_hanging_sign`),
 ];
 
 /** Data-holding blocks cell-based build edits preserve, on top of PLACE_KEPT_BLOCKS (ADR 0137, 0178, 0181). */
@@ -285,7 +271,7 @@ export const UNSTABLE_MATERIALS: ReadonlySet<string> = new Set(
       `${color}_candle`,
       `${color}_candle_cake`,
     ]),
-    ...[...WOODS.filter((wood) => wood !== "oak"), "poplar"].flatMap((wood) => [
+    ...WOOD_TYPES.filter((wood) => wood !== "oak").flatMap((wood) => [
       `${wood}_door`,
       `${wood}_button`,
       `${wood}_pressure_plate`,
