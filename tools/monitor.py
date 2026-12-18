@@ -8,6 +8,8 @@ from cube_tilt import assert_axes, cube_matrix
 from tool_loader import load_tool
 
 texture_io = load_tool("texture_io")
+geo_doc = load_tool("geo_doc")
+rounded = geo_doc.rounded
 
 PixelMap = list[list[tuple[int, int, int, int]]]
 Vec = tuple[float, float, float]
@@ -134,16 +136,6 @@ def monitor_uv(k, layout):
             uv[axis] += uv_size[axis]
             uv_size[axis] *= -1
     return {layout.face: {"uv": uv, "uv_size": uv_size}}
-
-
-def rounded(value):
-    if isinstance(value, float):
-        return round(value, 3) + 0.0
-    if isinstance(value, list):
-        return [rounded(v) for v in value]
-    if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
-    return value
 
 
 def write_monitor(kind: str, layout: MonitorLayout, icons: dict[str, PixelMap],

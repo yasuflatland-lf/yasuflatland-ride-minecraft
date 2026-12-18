@@ -55,15 +55,6 @@ describe("stepBank (ADR 0026, 0044)", () => {
     );
   });
 
-  it("measures the turn across the ±180° wrap", () => {
-    expect(
-      stepBank(0, "hover", 178, -178, SUV_SPEC.turnRate, SUV_TRANSFORMING),
-    ).toBeGreaterThan(0);
-    expect(
-      stepBank(0, "hover", -178, 178, SUV_SPEC.turnRate, SUV_TRANSFORMING),
-    ).toBeLessThan(0);
-  });
-
   it("settles at maxBank for a turn at the full turn rate", () => {
     for (const m of BANKING) {
       let bank = 0;

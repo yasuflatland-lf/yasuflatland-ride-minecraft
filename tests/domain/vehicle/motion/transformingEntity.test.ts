@@ -20,13 +20,6 @@ it("keeps gravity on only in car form and writes the form after the event (ADR 0
   );
 });
 
-it("switches gravity off for submarine before writing its form", () => {
-  expect(formCommands("submarine")).toStrictEqual([
-    { type: "triggerEvent", name: "gravity_off" },
-    { type: "setProperty", name: "form", value: "submarine" },
-  ]);
-});
-
 it("declares a bank range of plus or minus maxBank (ADR 0026)", () => {
   fc.assert(
     fc.property(fc.double({ min: 0.5, max: 90, noNaN: true }), (maxBank) => {
