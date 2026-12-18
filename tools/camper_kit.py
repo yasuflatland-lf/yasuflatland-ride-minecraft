@@ -152,7 +152,6 @@ def panel(axis, p0, p1, u0, u1, v0, v1, holes, color):
 
 STEPS_32 = tuple(i * 11.25 for i in range(16))
 STEPS_16 = tuple(i * 22.5 for i in range(8))
-STEPS_8 = tuple(i * 45.0 for i in range(4))
 
 
 def disc(axis, cx, cy, cz, r, depth, color, steps=STEPS_32, square=False):
