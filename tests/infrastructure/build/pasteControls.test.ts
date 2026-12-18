@@ -119,7 +119,15 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
     log,
     new FakeBuildPlayers(),
   );
-  const undoEdit = new UndoEdit(repo, feedback, jobs, blocks, structures, log);
+  const undoEdit = new UndoEdit(
+    repo,
+    feedback,
+    jobs,
+    blocks,
+    structures,
+    log,
+    new FakeBuildPlayers(),
+  );
   const editUndo = vi.spyOn(undoEdit, "execute");
   const pressUndo = new PressUndo(
     new StepBackSelection(repo, feedback),

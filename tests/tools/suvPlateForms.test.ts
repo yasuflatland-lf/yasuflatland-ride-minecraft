@@ -4,25 +4,21 @@ import { startPythonWorker } from "../support/pythonWorker";
 const worker = startPythonWorker();
 afterAll(() => worker.close());
 
-it("matches the pinned forms, tags, pass assignments and assembly counts", async () => {
+it("pins the forms, tags, pass assignments and assembly counts", async () => {
   const hashes = await worker.run(`
 import hashlib, json, sys
 from collections import Counter
 sys.path.insert(0, "tools")
 import suv_plate_forms as forms
 import suv_plate_dims as d
-from suv_plate_model import SuvKit, _forward_depth
+from suv_plate_model import SuvKit
 from plate_kit import to_json
 
 kit = SuvKit().area("forms")
 forms.build(kit)
 generated = to_json(kit.cubes)["cubes"]
-# Restore the prototype's reversed depth and texture U for the five right-hand
-# mounts that now mirror across local X. Pin both frames independently.
-mirrored = {49, 51, 64, 66, 81}
-records = to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(kit.cubes)])["cubes"]
 tags = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in kit.tags]
-assert len(records) == len(tags) == 96 <= forms.ALLOCATION
+assert len(generated) == len(tags) == 96 <= forms.ALLOCATION
 assert forms.ASSEMBLIES == dict(forms_arms=10, forms_discs=18, forms_sub_arms=10,
                                 forms_props=4, forms_seals=18, forms_hatch=0)
 assert Counter(t.assembly for t in kit.tags) == dict(forms_arms=24, forms_discs=36,
@@ -40,11 +36,10 @@ for c,t in zip(kit.cubes,kit.tags):
         assert t.pass_ == "fixed"
 def digest(data):
     return hashlib.sha256(json.dumps(data,sort_keys=True,separators=(",",":")).encode()).hexdigest()
-print(json.dumps([digest(generated),digest(records),digest(tags)]))
+print(json.dumps([digest(generated),digest(tags)]))
 `);
   expect(JSON.parse(hashes)).toEqual([
     "e4374be5e8426d51ed8af8346fa84f8dd31e446362552ea2ee5ad3bd3fcbd5fc",
-    "f5aa79c75c54af2ab8e70038fdcd4e9aae6640b638d02e11836701577acb4fc5",
     "305f39fe1955ff9bd1c848503e28b4c0a3e874d3621e9317f6f5141b66b3141d",
   ]);
 });

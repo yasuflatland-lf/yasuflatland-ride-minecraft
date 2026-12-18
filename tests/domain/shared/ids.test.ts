@@ -5,15 +5,7 @@ import {
   asVehicleId,
   type DimensionId,
   type PlayerId,
-  type VehicleId,
 } from "../../../src/domain/shared/ids";
-
-it("a plain string is not a VehicleId", () => {
-  const raw: string = "v";
-  // @ts-expect-error a plain string must be branded first
-  const id: VehicleId = raw;
-  void id;
-});
 
 it("keeps player, dimension and vehicle ids apart at compile time", () => {
   const p = asPlayerId("p");

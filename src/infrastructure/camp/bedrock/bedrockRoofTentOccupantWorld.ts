@@ -42,6 +42,10 @@ export class BedrockRoofTentOccupantWorld implements RoofTentOccupantWorld {
     this.ceiling.forget(id);
   }
 
+  occupiedBy(playerId: PlayerId): readonly RoofTentId[] {
+    return this.occupants.occupiedBy(playerId);
+  }
+
   occupantOf(id: RoofTentId): PlayerId | undefined {
     return this.occupants.occupantOf(id);
   }
