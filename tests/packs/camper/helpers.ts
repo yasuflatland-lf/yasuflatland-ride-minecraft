@@ -120,10 +120,6 @@ export const cubeCenter = (c: Cube, axis: number) =>
 
 export const near = (a: number | undefined, b: number) =>
   Math.abs((a ?? Number.NaN) - b) < 1e-6;
-export const extent = (cube: Cube, axis: number) => {
-  const lo = cube.origin[axis] ?? 0;
-  return [lo, lo + (cube.size[axis] ?? 0)] as const;
-};
 
 export const WHEELS = ["wheel_fl", "wheel_fr", "wheel_rl", "wheel_rr"];
 

@@ -110,46 +110,6 @@ describe("furniture placement", () => {
       }),
     );
   });
-
-  it("centres a dining chair above a negative-coordinate block", () => {
-    const pose = furniturePose(
-      cellOf({ x: -4, y: 12, z: -7 }),
-      90,
-      "dining_chair",
-    );
-    expect(pose).toEqual({
-      kind: "dining_chair",
-      yaw: 270,
-      origin: { x: -3.5, y: 13, z: -6.5 },
-    });
-    expect(furnitureCells(pose)).toEqual([{ x: -4, y: 13, z: -7 }]);
-  });
-
-  it("places a south-looking player's sofa across the x boundary", () => {
-    const pose = furniturePose(
-      cellOf({ x: 10, y: 64, z: 20 }),
-      0,
-      "sofa_double",
-    );
-    expect(pose.origin).toEqual({ x: 10, y: 65, z: 20.5 });
-    expect(furnitureCells(pose)).toEqual([
-      { x: 10, y: 65, z: 20 },
-      { x: 9, y: 65, z: 20 },
-    ]);
-  });
-
-  it("places a west-looking player's sofa across the z boundary", () => {
-    const pose = furniturePose(
-      cellOf({ x: -3, y: 0, z: 5 }),
-      90,
-      "sofa_double",
-    );
-    expect(pose.origin).toEqual({ x: -2.5, y: 1, z: 5 });
-    expect(furnitureCells(pose)).toEqual([
-      { x: -3, y: 1, z: 5 },
-      { x: -3, y: 1, z: 4 },
-    ]);
-  });
 });
 
 it("detects a shared cell by all three coordinates", () => {

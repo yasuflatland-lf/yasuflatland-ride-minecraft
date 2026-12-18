@@ -30,6 +30,10 @@ type EditSelection = Pick<
   "selectionBefore" | "selectionAfter" | "selectionBeforeTaps" | "keepEmpty"
 >;
 
+interface TickBudget {
+  remaining: number;
+}
+
 interface Job {
   readonly playerId: PlayerId;
   readonly dimensionId: DimensionId;
@@ -80,11 +84,11 @@ export class EditJobs {
 
   /** Applies at most BUILD_SPEC.blocksPerTick plan steps (scans or writes) across all jobs, round robin, oldest job first. */
   step(): void {
-    let budget = BUILD_SPEC.blocksPerTick;
-    while (budget > 0 && this.jobs.length > 0) {
-      const share = Math.max(1, Math.ceil(budget / this.jobs.length));
+    const budget: TickBudget = { remaining: BUILD_SPEC.blocksPerTick };
+    while (budget.remaining > 0 && this.jobs.length > 0) {
+      const share = Math.max(1, Math.ceil(budget.remaining / this.jobs.length));
       for (const job of [...this.jobs]) {
-        if (budget <= 0) break;
+        if (budget.remaining <= 0) break;
         const session = this.repo.get(job.playerId);
         if (!session) {
           this.drop(job);
@@ -92,9 +96,7 @@ export class EditJobs {
         }
         this.repo.update(session, () => {
           const succeeded = attempt(
-            () => {
-              budget -= this.run(job, session, Math.min(share, budget));
-            },
+            () => this.run(job, session, budget, share),
             this.log,
             () => `build edit job for ${job.playerId} failed`,
           );
@@ -111,25 +113,28 @@ export class EditJobs {
     }
   }
 
-  /** Runs up to `limit` plan steps of one job and returns how many it consumed. */
-  private run(job: Job, session: BuildSession, limit: number): number {
+  private run(
+    job: Job,
+    session: BuildSession,
+    budget: TickBudget,
+    share: number,
+  ): void {
     const occupant = this.players.occupantOf(job.playerId);
     const feet =
       occupant?.dimensionId === job.dimensionId ? occupant.feet : undefined;
     const occupiedCells = feet
       ? [cellKey(feet), cellKey(cellOf({ ...feet, y: feet.y + 1 }))]
       : [];
-    let used = 0;
-    while (used < limit) {
+    const limit = Math.min(share, budget.remaining);
+    for (let used = 0; used < limit; used++) {
       const next = job.plan.next();
       if (next.done) {
         this.finishJob(job, session);
-        return used;
+        return;
       }
-      used++;
+      budget.remaining--;
       if (next.value !== SCAN_STEP) this.apply(job, next.value, occupiedCells);
     }
-    return used;
   }
 
   private finishJob(job: Job, session: BuildSession): void {

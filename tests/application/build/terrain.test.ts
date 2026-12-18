@@ -67,9 +67,17 @@ function setup(dimensionId = overworld) {
     choose: new ChooseTerrain(repo, feedback, world),
     confirm: new ConfirmTerrain(repo, feedback, jobs, world),
     fill: new ConfirmShape(repo, feedback, jobs),
-    undo: new UndoEdit(repo, feedback, jobs, world, new FakeStructureStore(), {
-      warn: () => {},
-    }),
+    undo: new UndoEdit(
+      repo,
+      feedback,
+      jobs,
+      world,
+      new FakeStructureStore(),
+      {
+        warn: () => {},
+      },
+      players,
+    ),
     setPoint: new SetPoint(repo, world, feedback),
     drain: () => {
       while (session.isEditing) jobs.step();
