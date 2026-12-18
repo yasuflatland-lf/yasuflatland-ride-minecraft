@@ -10,3 +10,6 @@ export function soundId(s: string): SoundId {
     throw new RangeError(`Invalid sound id: ${JSON.stringify(s)}`);
   return s as SoundId;
 }
+
+/** Every light and equipment switch plays this sound (ADR 0020, 0115). */
+export const SWITCH_CLICK_SOUND = soundId("random.click");

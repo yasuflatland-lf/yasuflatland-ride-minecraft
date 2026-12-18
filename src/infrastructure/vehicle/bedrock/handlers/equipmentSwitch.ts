@@ -1,13 +1,11 @@
 import type { SwitchEquipment } from "../../../../application/vehicle/switchEquipment";
 import { asPlayerId, asVehicleId } from "../../../../domain/shared/ids";
+import { SWITCH_CLICK_SOUND } from "../../../../domain/shared/soundId";
 import { equipmentSwitchOf } from "../../../../domain/vehicle/kinds/index";
 import { heldTypeId } from "../../../shared/heldItem";
 import { bareId } from "../../../shared/identifiers";
 import type { SwitchTarget } from "../../../shared/switchRouter";
 import { ridingItemTarget } from "./ridingItemTarget";
-
-// The headlight switch's click (bedrockHeadlightWorld.ts)
-const TOOL_SWITCH_SOUND = "random.click";
 
 export function equipmentSwitchTarget(
   switchEquipment: SwitchEquipment,
@@ -24,6 +22,6 @@ export function equipmentSwitchTarget(
       vehicleId: asVehicleId(vehicle.id),
     });
     if (switched)
-      vehicle.dimension.playSound(TOOL_SWITCH_SOUND, vehicle.location);
+      vehicle.dimension.playSound(SWITCH_CLICK_SOUND, vehicle.location);
   });
 }

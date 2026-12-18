@@ -1,7 +1,8 @@
 // Implements LanternWorld with @minecraft/server (ADR 0012).
 import type { LanternWorld } from "../../../application/camp/ports/lantern";
 import type { TentId } from "../../../domain/camp/tent";
-import { SWITCH_CLICK_SOUND, TENT_LANTERN_PROPERTY } from "../identifiers";
+import { SWITCH_CLICK_SOUND } from "../../../domain/shared/soundId";
+import { TENT_LANTERN_PROPERTY } from "../identifiers";
 import { isLanternOn, tentEntityOf } from "./tentEntity";
 
 export class BedrockLanternWorld implements LanternWorld {

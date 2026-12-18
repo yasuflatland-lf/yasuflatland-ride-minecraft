@@ -1,6 +1,7 @@
 // How one vehicle kind moves each tick, under the shared core in vehicle.ts (ADR 0050, 0055).
 
 import type { Cell } from "../shared/cells";
+import type { SoundId } from "../shared/soundId";
 import type { Vec2, Vec3 } from "../shared/vec";
 import type { CapabilityKey } from "./capability";
 import type { CutColumn } from "./cut";
@@ -45,7 +46,7 @@ export type EngineCommand =
   | { type: "setProperty"; name: string; value: number | boolean | string }
   | { type: "triggerEvent"; name: string }
   | { type: "playAnimation"; name: string }
-  | { type: "playSound"; name: string }; // at the vehicle's location
+  | { type: "playSound"; name: SoundId }; // at the vehicle's location
 
 /**
  * Values read back when an aggregate is rebuilt (ADR 0021, 0055): the entity

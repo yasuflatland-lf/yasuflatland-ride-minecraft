@@ -2,6 +2,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { asGasLanternId } from "../../../src/domain/camp/gasLantern";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { SWITCH_CLICK_SOUND } from "../../../src/domain/shared/soundId";
 import { BedrockGasLanternWorld } from "../../../src/infrastructure/camp/bedrock/bedrockGasLanternWorld";
 import { createGasLanternLight } from "../../../src/infrastructure/camp/bedrock/gasLanternLight";
 import { GAS_LANTERN_ON_TOP } from "../../../src/infrastructure/camp/bedrock/topHosts";
@@ -10,7 +11,6 @@ import {
   GAS_LANTERN_HOST_PROPERTY,
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
-  SWITCH_CLICK_SOUND,
 } from "../../../src/infrastructure/camp/identifiers";
 import { campTopHosts } from "../../support/campTopHosts";
 

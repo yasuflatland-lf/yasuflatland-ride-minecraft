@@ -9,6 +9,7 @@ import {
 } from "../../../domain/camp/gasLantern";
 import { GAS_LANTERN_SPEC } from "../../../domain/camp/spec";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
+import { SWITCH_CLICK_SOUND } from "../../../domain/shared/soundId";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { allDimensions } from "../../shared/dimensions";
 import {
@@ -31,7 +32,6 @@ import {
   GAS_LANTERN_ITEM,
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
-  SWITCH_CLICK_SOUND,
 } from "../identifiers";
 import {
   hostExists,

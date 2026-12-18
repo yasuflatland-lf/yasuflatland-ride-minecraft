@@ -1,6 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
+import { soundId } from "../../../src/domain/shared/soundId";
 import {
   dot,
   forward,
@@ -995,7 +996,9 @@ describe("seat-taken hook", () => {
         ? {
             onSeatTaken(seat: number) {
               log.push(`taken:${seat}`);
-              return [{ type: "playSound" as const, name: `taken_${seat}` }];
+              return [
+                { type: "playSound" as const, name: soundId(`taken_${seat}`) },
+              ];
             },
           }
         : {}),
