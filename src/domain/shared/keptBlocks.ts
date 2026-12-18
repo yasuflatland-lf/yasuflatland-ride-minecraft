@@ -1,3 +1,5 @@
+import { WOOD_TYPES } from "./woodTypes";
+
 // The blade cut keeps KEPT_BLOCKS so it never floods or drains, and every block that holds items, including item frames and campfires, is kept with its contents. Cell-based placement may write into air and fluids but never over PLACE_KEPT_BLOCKS (ADR 0137, 0178, 0181).
 const OPEN_BLOCKS: readonly string[] = [
   "minecraft:air",
@@ -53,18 +55,7 @@ export const PLACE_KEPT_BLOCKS: readonly string[] = [
   "minecraft:waxed_exposed_copper_chest",
   "minecraft:waxed_weathered_copper_chest",
   "minecraft:waxed_oxidized_copper_chest",
-  "minecraft:oak_shelf",
-  "minecraft:spruce_shelf",
-  "minecraft:birch_shelf",
-  "minecraft:jungle_shelf",
-  "minecraft:acacia_shelf",
-  "minecraft:dark_oak_shelf",
-  "minecraft:mangrove_shelf",
-  "minecraft:cherry_shelf",
-  "minecraft:pale_oak_shelf",
-  "minecraft:bamboo_shelf",
-  "minecraft:crimson_shelf",
-  "minecraft:warped_shelf",
+  ...WOOD_TYPES.map((wood) => `minecraft:${wood}_shelf`),
   "minecraft:frame",
   "minecraft:glow_frame",
   "minecraft:campfire",
