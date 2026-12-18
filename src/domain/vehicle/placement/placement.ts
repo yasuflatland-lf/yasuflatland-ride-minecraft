@@ -66,9 +66,33 @@ export type PlacementSurface = "top" | PlacementLiquid;
 export interface PlacementRule {
   /** Tried in order; the first that matches gives the placement cell. */
   readonly surfaces: readonly PlacementSurface[];
-  /** Liquids a view ray may place this kind on (ADR 0050). */
-  readonly liquids: ReadonlySet<PlacementLiquid>;
   readonly clearance: Clearance;
+}
+
+function isPlacementLiquid(
+  surface: PlacementSurface,
+): surface is PlacementLiquid {
+  return surface === "water" || surface === "lava";
+}
+
+export function liquidSurfaces(
+  rule: PlacementRule,
+): readonly PlacementLiquid[] {
+  return rule.surfaces.filter(isPlacementLiquid);
+}
+
+export function landPlacement(
+  body: Pick<VehicleBody, "height">,
+  half: number,
+): PlacementRule {
+  return Object.freeze({
+    surfaces: Object.freeze<PlacementSurface[]>(["top"]),
+    clearance: Object.freeze({
+      halfX: half,
+      halfZ: half,
+      height: clearanceHeight(body),
+    }),
+  });
 }
 
 /**

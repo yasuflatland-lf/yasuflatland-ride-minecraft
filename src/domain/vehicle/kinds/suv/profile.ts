@@ -1,10 +1,6 @@
 import { dyeable } from "../../../shared/paint";
 import { motionLimitsOf, tyreLimitsOf } from "../../motion/limits";
-import {
-  clearanceHeight,
-  type PlacementLiquid,
-  type PlacementSurface,
-} from "../../placement/placement";
+import { landPlacement } from "../../placement/placement";
 import type { VehicleProfile } from "../../profile";
 import { SUV_SPEC } from "./spec";
 
@@ -59,16 +55,8 @@ export const SUV_PROFILE: VehicleProfile = Object.freeze({
     lanes: Object.freeze([0]),
   }),
   // On the top face of a block only (ADR 0008).
-  placement: Object.freeze({
-    liquids: Object.freeze(new Set<PlacementLiquid>()),
-    surfaces: Object.freeze<PlacementSurface[]>(["top"]),
-    // 3 × 3 × 3 cells fit the 2.74-wide, 2.41-high collision box (ADR 0267).
-    clearance: Object.freeze({
-      halfX: 1,
-      halfZ: 1,
-      height: clearanceHeight(body),
-    }),
-  }),
+  // 3 × 3 × 3 cells fit the 2.74-wide, 2.41-high collision box (ADR 0267).
+  placement: landPlacement(body, 1),
   chaseCamera: "mid",
   paintPolicy: dyeable("khaki"),
 });

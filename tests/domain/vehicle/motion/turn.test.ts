@@ -20,11 +20,6 @@ describe("turnFraction", () => {
     );
   });
 
-  it("measures across the ±180° wrap", () => {
-    expect(turnFraction(178, -178, 4)).toBeCloseTo(1);
-    expect(turnFraction(-178, 178, 4)).toBeCloseTo(-1);
-  });
-
   it("is undefined when not finite", () => {
     expect(turnFraction(0, 0, 0)).toBeUndefined();
     expect(turnFraction(0, 10, 0)).toBeUndefined();

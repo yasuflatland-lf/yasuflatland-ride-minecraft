@@ -2,15 +2,15 @@
 from collections.abc import Sequence
 
 
-def rounded(value):
+def rounded(value, decimals: int = 3):
     """Drop floating-point noise and normalize negative zero before writing."""
     if isinstance(value, float):
-        value = round(value, 3) + 0.0
+        value = round(value, decimals) + 0.0
         return int(value) if value.is_integer() else value
     if isinstance(value, list):
-        return [rounded(v) for v in value]
+        return [rounded(v, decimals) for v in value]
     if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
+        return {k: rounded(v, decimals) for k, v in value.items()}
     return value
 
 
