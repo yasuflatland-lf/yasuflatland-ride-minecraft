@@ -1,5 +1,5 @@
 import { type Cell, cellOf } from "../shared/cells";
-import type { StandPolicy } from "../shared/standing";
+import { STAND_HAZARDS, type StandPolicy } from "../shared/standing";
 import { add3, type Vec3 } from "../shared/vec";
 import { WARP_SPEC } from "./spec";
 
@@ -46,14 +46,7 @@ export function chooseLanding(
 
 export const WARP_LANDING_POLICY: StandPolicy = {
   allowPassableBody: true,
-  hazards: new Set([
-    "minecraft:lava",
-    "minecraft:flowing_lava",
-    "minecraft:fire",
-    "minecraft:soul_fire",
-    "minecraft:cactus",
-    "minecraft:magma",
-  ]),
+  hazards: STAND_HAZARDS,
   rejectDecorationFloor: false,
   requireSolidFloor: true,
 };

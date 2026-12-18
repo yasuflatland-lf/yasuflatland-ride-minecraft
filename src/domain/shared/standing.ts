@@ -14,6 +14,22 @@ export interface StandPolicy {
   readonly requireSolidFloor: boolean;
 }
 
+export const STAND_HAZARDS: ReadonlySet<string> = new Set([
+  "minecraft:lava",
+  "minecraft:flowing_lava",
+  "minecraft:fire",
+  "minecraft:soul_fire",
+  "minecraft:cactus",
+  "minecraft:magma",
+]);
+
+export const SEAT_STAND_POLICY: StandPolicy = {
+  allowPassableBody: false,
+  hazards: STAND_HAZARDS,
+  rejectDecorationFloor: true,
+  requireSolidFloor: false,
+};
+
 export function isStandable(
   feet: StandSample | undefined,
   head: StandSample | undefined,
