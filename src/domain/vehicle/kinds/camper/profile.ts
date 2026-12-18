@@ -1,10 +1,6 @@
 import { fixed } from "../../../shared/paint";
 import { motionLimitsOf, tyreLimitsOf } from "../../motion/limits";
-import {
-  clearanceHeight,
-  type PlacementLiquid,
-  type PlacementSurface,
-} from "../../placement/placement";
+import { landPlacement } from "../../placement/placement";
 import type { SeatLayout, VehicleProfile } from "../../profile";
 import { CAMPER_SPEC } from "./spec";
 
@@ -71,15 +67,7 @@ export const CAMPER_PROFILE: VehicleProfile = Object.freeze({
   // The 3-wide collision box fits the same 3 x 3 cells as the SUV's. The 7.6-block body reaches
   // past them, so its ends can stand inside nearby blocks until the drive's end check
   // stops it (ADR 0143, superseding the 9 x 9 of ADR 0067).
-  placement: Object.freeze({
-    liquids: Object.freeze(new Set<PlacementLiquid>()),
-    surfaces: Object.freeze<PlacementSurface[]>(["top"]),
-    clearance: Object.freeze({
-      halfX: 1,
-      halfZ: 1,
-      height: clearanceHeight(body),
-    }),
-  }),
+  placement: landPlacement(body, 1),
   // The vanilla view from behind stays inside the 7.6-block body, which hides the camper
   // in flight (ADR 0071).
   chaseCamera: "far",

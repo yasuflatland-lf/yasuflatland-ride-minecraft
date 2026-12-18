@@ -3,7 +3,6 @@ import { ticks } from "../../../shared/ticks";
 import { motionLimitsOf } from "../../motion/limits";
 import {
   clearanceHeight,
-  type PlacementLiquid,
   type PlacementSurface,
 } from "../../placement/placement";
 import type { VehicleProfile } from "../../profile";
@@ -70,7 +69,6 @@ export const SPORTSBOAT_PROFILE: VehicleProfile = Object.freeze({
   }),
   // At the water surface from the bed, the water, or the side of a shore; on land from a top face (ADR 0051).
   placement: Object.freeze({
-    liquids: Object.freeze(new Set<PlacementLiquid>(["water", "lava"])),
     surfaces: Object.freeze<PlacementSurface[]>(["water", "lava", "top"]),
     // 3 × 2 × 3 cells fit the 2.4-wide, 1.2-high collision box (ADR 0051).
     clearance: Object.freeze({

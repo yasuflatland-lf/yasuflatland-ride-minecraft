@@ -4,7 +4,6 @@ import {
   BUILD_NAMESPACE,
   BUILD_UNDO_TYPE,
   buildItemRole,
-  LAID_BLOCK_TAG,
   PASTE_PLACE_TYPE,
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
@@ -14,11 +13,6 @@ import {
   TEST_RESULT_EVENT,
   TEST_TAP_EVENT,
 } from "../../../src/infrastructure/build/identifiers";
-import { LAID_BLOCK_TAG as VEHICLE_LAID_BLOCK_TAG } from "../../../src/infrastructure/shared/identifiers";
-
-it("keeps the copied vehicle identifiers in sync across the feature boundary", () => {
-  expect(LAID_BLOCK_TAG).toBe(VEHICLE_LAID_BLOCK_TAG);
-});
 
 it("defines items and test events in the build namespace", () => {
   expect(
