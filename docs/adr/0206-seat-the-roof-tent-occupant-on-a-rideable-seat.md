@@ -51,7 +51,7 @@ This ADR extends 0200 and replaces that roof tent spec rule.
 - The cleanup interval requires release of entry sneak before another sneak
   requests leaving. A dismounted occupant is re-seated once per tick while entry
   sneak has not been released or fewer than 10 loaded, valid-player tracking ticks
-  have elapsed. At most 40 re-seat attempts are allowed. After this grace, a
+  have elapsed. After this grace, a
   dismount invokes `LeaveRoofTent`, placing the player outside and clearing
   occupancy. Sneak after release still leaves immediately, before seating checks.
 - An unloaded tent produces an unknown seating state and skips dismount handling.
