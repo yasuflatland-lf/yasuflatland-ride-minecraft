@@ -8,6 +8,7 @@ import {
   boxOf,
   type CellBox,
   cellsOf,
+  contains,
   volume,
 } from "../../../src/domain/build/box";
 import { clipboardOf } from "../../../src/domain/build/clipboard/clipboard";
@@ -36,15 +37,25 @@ const boxArb = fc
   .tuple(cell, cell)
   .map(([a, b]) => boxOf(cellOf(a), cellOf(b)));
 
-function setup(box: CellBox) {
+function setup(box: CellBox, state = AIR) {
   const world = new FakeWorld();
   const feedback = new FakeFeedback();
   const structures = new FakeStructureStore(world);
   const repo = new FakeSessions(structures);
   const log = { warn: vi.fn() };
-  const jobs = new EditJobs(repo, world, feedback, log, new FakeBuildPlayers());
-  const undo = new UndoEdit(repo, feedback, jobs, world, structures, log);
+  const players = new FakeBuildPlayers();
+  const jobs = new EditJobs(repo, world, feedback, log, players);
+  const undo = new UndoEdit(
+    repo,
+    feedback,
+    jobs,
+    world,
+    structures,
+    log,
+    players,
+  );
   const session = repo.getOrCreate(playerId);
+  for (const c of cellsOf(box)) world.put(c, state);
   const handle = structures.capture(overworld, box, playerId, "exact");
   if (handle === "tooLarge" || handle === "unreadable") throw new Error(handle);
   session.recordSnapshot({ dimensionId: overworld, box, handle });
@@ -54,6 +65,7 @@ function setup(box: CellBox) {
   });
   structures.calls.length = 0;
   return {
+    players,
     repo,
     world,
     feedback,
@@ -308,4 +320,66 @@ it("retries a blocked newest snapshot before older snapshot and cell entries", (
   e.jobs.step();
   expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
   expect(e.session.takeUndo()).toBe("nothingToUndo");
+});
+
+it.each([
+  "undoDone",
+  "pasteBlocked",
+  "undoFailed",
+  "other dimension",
+  "open",
+] as const)(
+  "Undo of a Cut frees its owner only when buried by the restore (%s)",
+  (scenario) => {
+    fc.assert(
+      fc.property(
+        boxArb,
+        cell,
+        fc.constantFrom("minecraft:air", "minecraft:water", "minecraft:lava"),
+        (box, position, open) => {
+          const stone = blockStateOf("minecraft:stone");
+          const e = setup(
+            box,
+            scenario === "open" ? blockStateOf(open) : stone,
+          );
+          const feet = cellOf(position);
+          const head = cellOf({ ...feet, y: feet.y + 1 });
+          const dimensionId =
+            scenario === "other dimension" ? nether : overworld;
+          e.players.occupants.set(playerId, { dimensionId, feet });
+          for (const c of cellsOf(box)) e.world.put(c, AIR);
+          // A solid cell outside the restore or left by a failed Undo must not trigger escape.
+          if (scenario !== "undoDone" || !contains(box, feet))
+            e.world.put(feet, stone);
+          if (scenario === "pasteBlocked")
+            e.world.protectedCells.add(cellKey(box.min));
+          if (scenario === "undoFailed") e.structures.placeSucceeds = false;
+          e.undo.execute({ playerId });
+          const buried =
+            scenario === "undoDone" &&
+            (contains(box, feet) || contains(box, head));
+          expect(e.players.moves).toEqual(
+            buried
+              ? [{ playerId, cell: cellOf({ ...feet, y: box.max.y + 1 }) }]
+              : [],
+          );
+        },
+      ),
+    );
+  },
+);
+
+it("reports snapshot Undo completion even when escape fails", () => {
+  const feet = cellOf({ x: 0, y: 64, z: 0 });
+  const e = setup(boxOf(feet, feet), blockStateOf("minecraft:stone"));
+  e.world.put(feet, AIR);
+  e.players.occupants.set(playerId, { dimensionId: overworld, feet });
+  vi.spyOn(e.players, "moveTo").mockImplementation(() => {
+    throw new Error("teleport failed");
+  });
+  e.undo.execute({ playerId });
+  expect(e.log.warn).toHaveBeenCalledExactlyOnceWith(
+    `build undo unstuck for ${playerId} failed: Error: teleport failed`,
+  );
+  expect(e.feedback.messages).toEqual([{ message: "undoDone", count: 1 }]);
 });

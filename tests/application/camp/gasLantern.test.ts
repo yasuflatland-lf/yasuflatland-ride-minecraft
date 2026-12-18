@@ -271,7 +271,9 @@ it("keeps ground lanterns and removes each hosted one whose host is gone, light 
           const value = markerOf(id);
           return value !== "" && value !== "not a marker";
         });
-        new HostedItemsGuard([gasLanternHostedKind(world)]).check();
+        new HostedItemsGuard([gasLanternHostedKind(world)], {
+          warn: vi.fn(),
+        }).check();
         const gone = hosted.filter((id) => world.isHostAreaLoaded(id));
         expect(world.removeGasLantern.mock.calls.map(([id]) => id)).toEqual(
           gone,
@@ -301,7 +303,9 @@ it("keeps a hosted lantern whose host still exists", () => {
     }),
   );
   world.hostExists.mockImplementation((hostId) => hostId === "table");
-  new HostedItemsGuard([gasLanternHostedKind(world)]).check();
+  new HostedItemsGuard([gasLanternHostedKind(world)], {
+    warn: vi.fn(),
+  }).check();
   expect(world.removeGasLantern).not.toHaveBeenCalled();
   expect(world.clearLight).not.toHaveBeenCalled();
 });
