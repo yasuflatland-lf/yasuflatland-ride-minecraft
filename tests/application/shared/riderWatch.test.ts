@@ -31,7 +31,11 @@ it("reports each observed dismount exactly once and never reports unloaded ids",
       const onGone = vi.fn();
       const onSeated = vi.fn();
       const riderOf = vi.fn((id: number) => world.get(id));
-      const watch = new RiderWatch({ riderOf }, { onGone, onSeated });
+      const watch = new RiderWatch(
+        { riderOf },
+        { onGone, onSeated },
+        { warn: vi.fn() },
+      );
       const expectedGone: [number, PlayerId][] = [];
       const expectedSeated: [number, PlayerId][] = [];
 
@@ -88,13 +92,18 @@ it("forgets the previous rider before a throwing onGone so it cannot repeat", ()
   const onGone = vi.fn(() => {
     throw new Error("Exit failed");
   });
+  const warn = vi.fn();
   const watch = new RiderWatch<number>(
     { riderOf: () => undefined },
     { onGone },
+    { warn },
   );
   watch.note(0, player);
 
-  expect(() => watch.refresh([0])).toThrow("Exit failed");
+  watch.refresh([0]);
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    "rider watch 0: Error: Exit failed",
+  );
   expect(() => watch.refresh([0])).not.toThrow();
   expect(onGone).toHaveBeenCalledExactlyOnceWith(0, player);
 });
@@ -103,9 +112,11 @@ it("tracks riders discovered on refresh without an onSeated handler", () => {
   const player = asPlayerId("alice");
   const world = new Map([["seat", player]]);
   const onGone = vi.fn();
+  const warn = vi.fn();
   const watch = new RiderWatch<string>(
     { riderOf: (id) => world.get(id) },
     { onGone },
+    { warn },
   );
 
   watch.refresh(["seat"]);
@@ -122,6 +133,7 @@ it("reports the replaced rider before seating and remembers a rider even if onSe
   const current = asPlayerId("bob");
   const world = new Map([[0, current]]);
   const events: [string, number, PlayerId][] = [];
+  const warn = vi.fn();
   const watch = new RiderWatch<number>(
     { riderOf: (id) => world.get(id) },
     {
@@ -131,10 +143,14 @@ it("reports the replaced rider before seating and remembers a rider even if onSe
         throw new Error("Pose failed");
       },
     },
+    { warn },
   );
   watch.note(0, previous);
 
-  expect(() => watch.refresh([0])).toThrow("Pose failed");
+  watch.refresh([0]);
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    "rider watch 0: Error: Pose failed",
+  );
   world.clear();
   watch.refresh([0]);
   watch.refresh([0]);
@@ -143,4 +159,66 @@ it("reports the replaced rider before seating and remembers a rider even if onSe
     ["seated", 0, current],
     ["gone", 0, current],
   ]);
+});
+
+it("isolates failing rider handlers and never repeats a departure on the next refresh", () => {
+  const rider = fc.option(playerArb, { nil: undefined });
+  const seat = fc.record({
+    id: fc.integer(),
+    previous: rider,
+    current: rider,
+    failGone: fc.boolean(),
+    failSeated: fc.boolean(),
+  });
+  fc.assert(
+    fc.property(fc.uniqueArray(seat, { selector: (s) => s.id }), (seats) => {
+      const byId = new Map(seats.map((s) => [s.id, s]));
+      const loaded = [...byId.keys()];
+      const warnings: string[] = [];
+      const onGone = vi.fn((id: number, _player: PlayerId) => {
+        if (byId.get(id)?.failGone) throw new Error("Exit failed");
+      });
+      const onSeated = vi.fn((id: number, _player: PlayerId) => {
+        if (byId.get(id)?.failSeated) throw new Error("Pose failed");
+      });
+      const watch = new RiderWatch<number>(
+        { riderOf: (id) => byId.get(id)?.current },
+        { onGone, onSeated },
+        { warn: (message) => warnings.push(message) },
+      );
+      const gone: [number, PlayerId][] = [];
+      const seated: [number, PlayerId][] = [];
+      const expectedWarnings: string[] = [];
+      for (const { id, previous, current, failGone, failSeated } of seats) {
+        if (previous !== undefined) {
+          watch.note(id, previous);
+          if (previous !== current) {
+            gone.push([id, previous]);
+            if (failGone) {
+              expectedWarnings.push(`rider watch ${id}: Error: Exit failed`);
+              continue;
+            }
+          }
+        }
+        if (current !== undefined) {
+          seated.push([id, current]);
+          if (failSeated)
+            expectedWarnings.push(`rider watch ${id}: Error: Pose failed`);
+        }
+      }
+      watch.refresh(loaded);
+      expect(onGone.mock.calls).toEqual(gone);
+      expect(onSeated.mock.calls).toEqual(seated);
+      expect(warnings).toEqual(expectedWarnings);
+      onGone.mockClear();
+      onSeated.mockClear();
+      watch.refresh(loaded);
+      expect(onGone).not.toHaveBeenCalled();
+      expect(onSeated.mock.calls).toEqual(
+        seats.flatMap(({ id, current }) =>
+          current === undefined ? [] : [[id, current]],
+        ),
+      );
+    }),
+  );
 });

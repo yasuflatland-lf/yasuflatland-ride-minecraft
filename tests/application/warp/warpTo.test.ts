@@ -1,7 +1,11 @@
 import fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { WarpTo } from "../../../src/application/warp/warpTo";
-import { cellOf } from "../../../src/domain/shared/cells";
+import { cellOf, sameCell } from "../../../src/domain/shared/cells";
+import {
+  chooseLanding,
+  landingCandidates,
+} from "../../../src/domain/warp/landing";
 import { WARP_SPEC } from "../../../src/domain/warp/spec";
 import { nether, player, point, setup } from "./fakes";
 
@@ -36,6 +40,72 @@ it("teleports two blocks away in the target dimension or falls back above", asyn
       },
     ),
   );
+});
+
+it("moves from a blocked top to the open cell beside a far block once it loads", async () => {
+  const target = point();
+  const e = setup({ points: [target] });
+  const top = { ...target.cell, y: target.cell.y + 1 };
+  const beside = { ...target.cell, x: target.cell.x + 1 };
+  e.world.presences.set(target.id, "unloaded");
+  e.ticks.onWait = () => {
+    e.world.presences.set(target.id, "present");
+    e.world.standable.add(JSON.stringify([target.dimension, beside]));
+  };
+  await warp(e).run(player, target.id);
+  expect(e.world.teleports.map(({ feet }) => feet)).toEqual([top, beside]);
+  expect(e.ticks.waits).toEqual([WARP_SPEC.arrivalCheckTicks]);
+  expect(e.feedback.failed).toEqual([]);
+  expect(e.feedback.gone).toEqual([]);
+  expect(e.store.writes).toEqual([]);
+});
+
+it("only attempts a second teleport when loading changes the landing", async () => {
+  const target = point();
+  const top = cellOf({ ...target.cell, y: target.cell.y + 1 });
+  await fc.assert(
+    fc.asyncProperty(
+      fc.subarray([...landingCandidates(target.cell)]),
+      fc.boolean(),
+      async (standable, secondSucceeds) => {
+        const e = setup({ points: [target] });
+        e.world.presences.set(target.id, "unloaded");
+        e.ticks.onWait = () => {
+          e.world.presences.set(target.id, "present");
+          e.world.teleportSucceeds = secondSucceeds;
+          for (const feet of standable)
+            e.world.standable.add(JSON.stringify([target.dimension, feet]));
+        };
+        await warp(e).run(player, target.id);
+        const second = chooseLanding(target.cell, (feet) =>
+          standable.some((cell) => sameCell(cell, feet)),
+        );
+        expect(e.world.teleports.map(({ feet }) => feet)).toEqual(
+          sameCell(top, second) ? [top] : [top, second],
+        );
+        expect(e.feedback.failed).toEqual([]);
+        expect(e.feedback.gone).toEqual([]);
+        expect(e.store.writes).toEqual([]);
+      },
+    ),
+  );
+});
+
+it("skips arrival checks for a loaded block even if another cell opens", async () => {
+  const target = point();
+  const e = setup({ points: [target] });
+  const presence = vi.spyOn(e.world, "presence");
+  const beside = { ...target.cell, x: target.cell.x + 1 };
+  const teleport = e.world.teleport.bind(e.world);
+  e.world.teleport = (...args) => {
+    const result = teleport(...args);
+    e.world.standable.add(JSON.stringify([target.dimension, beside]));
+    return result;
+  };
+  await warp(e).run(player, target.id);
+  expect(presence).toHaveBeenCalledTimes(1);
+  expect(e.ticks.waits).toEqual([]);
+  expect(e.world.teleports).toHaveLength(1);
 });
 
 it("waits for an unverified arrival then removes only the gone point", async () => {
@@ -74,6 +144,7 @@ it("keeps an unverified point when it loads present or reaches the deadline", as
             e.world.presences.set(target.id, "present");
         };
         await warp(e).run(player, target.id);
+        expect(e.world.teleports).toHaveLength(1);
         expect(e.ticks.waits.reduce((sum, ticks) => sum + ticks, 0)).toBe(
           Math.min(
             loadAfter * WARP_SPEC.arrivalCheckTicks,
@@ -100,6 +171,7 @@ it("checks a gone block at the arrival deadline", async () => {
       e.world.presences.set(target.id, "gone");
   };
   await warp(e).run(player, target.id);
+  expect(e.world.teleports).toHaveLength(1);
   expect(e.store.registry?.points).toEqual([]);
   expect(e.feedback.gone).toEqual([{ playerId: player, point: target }]);
 });

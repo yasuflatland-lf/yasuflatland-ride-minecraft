@@ -7,9 +7,8 @@ import {
   findPoint,
   pointAt,
   pointsOf,
-  renamePoint,
 } from "../../domain/warp/warpRegistry";
-import { askWarpName } from "./askWarpName";
+import { type NameWarpPointPorts, nameWarpPoint } from "./nameWarpPoint";
 import type { WarpFeedback } from "./ports/feedback";
 import type { WarpMenus } from "./ports/menus";
 import type { WarpPlayers } from "./ports/players";
@@ -56,15 +55,9 @@ export class RegisterWarpPoint {
       return "full";
     }
     this.store.save(added.registry);
-    const answer = await askWarpName(this.menus, this.ticks, playerId);
-    if (!answer) return "registered";
-    const current = this.store.load();
-    if (!current) {
-      this.feedback.registryUnreadable(playerId);
-      return "unavailable";
-    }
-    if (findPoint(current, id))
-      this.store.save(renamePoint(current, id, answer));
-    return "registered";
+    const { store, menus, feedback, ticks } = this;
+    const ports: NameWarpPointPorts = { store, menus, feedback, ticks };
+    const result = await nameWarpPoint(ports, playerId, id);
+    return result === "unavailable" ? "unavailable" : "registered";
   }
 }

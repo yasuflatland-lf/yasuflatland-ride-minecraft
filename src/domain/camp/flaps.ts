@@ -1,7 +1,6 @@
 // Each tent flap's target, swing, and tap window, one flap at a time (ADR 0132).
+import { Swing } from "../shared/swing";
 import { SyncedValue } from "../shared/syncedValue";
-import { TapToggle } from "../shared/tapToggle";
-import { clamp } from "../shared/vec";
 import { TENT_SPEC } from "./spec";
 import type { FlapId } from "./tent";
 
@@ -26,17 +25,8 @@ interface FlapSwing {
 const STEPS = TENT_SPEC.flapSwingTicks;
 
 interface Flap {
-  open: boolean;
-  step: number;
-  readonly toggle: TapToggle;
+  readonly swing: Swing;
   readonly sent: SyncedValue<number>;
-}
-
-// The storage doors' rule (ADR 0121): a flap reloaded mid-swing ends on the nearer side.
-function restoredStep(saved: unknown): number {
-  return typeof saved === "number"
-    ? clamp(Math.round(saved * STEPS), 0, STEPS)
-    : 0;
 }
 
 /** The four flaps of one tent. Each has its own target, swing step, tap window, and synced value. */
@@ -46,41 +36,33 @@ export class TentFlaps {
   /** `restored(flap)` is the flap's saved float property, or undefined. */
   constructor(restored: (flap: FlapId) => unknown) {
     this.flaps = Object.fromEntries(
-      FLAP_IDS.map((id) => {
-        const step = restoredStep(restored(id));
-        return [
-          id,
-          {
-            open: step * 2 >= STEPS,
-            step,
-            toggle: new TapToggle(STEPS),
-            sent: new SyncedValue<number>(),
-          },
-        ];
-      }),
+      FLAP_IDS.map((id) => [
+        id,
+        {
+          swing: Swing.restore(STEPS, restored(id)),
+          sent: new SyncedValue<number>(),
+        },
+      ]),
     ) as Record<FlapId, Flap>;
   }
 
   isOpen(flap: FlapId): boolean {
-    return this.flaps[flap].open;
+    return this.flaps[flap].swing.isOpen;
   }
 
   /** The flaps whose target is open. The laid blocks follow this, not the swing. */
   open(): ReadonlySet<FlapId> {
-    return new Set(FLAP_IDS.filter((id) => this.flaps[id].open));
+    return new Set(FLAP_IDS.filter((id) => this.isOpen(id)));
   }
 
   /** Whether a tap at `tick` is within the window of this flap's last toggle. */
   withinWindow(flap: FlapId, tick: number): boolean {
-    return this.flaps[flap].toggle.withinWindow(tick);
+    return this.flaps[flap].swing.withinWindow(tick);
   }
 
   /** Flips this flap's target unless the tap is within its window. True when it flipped. */
   toggle(flap: FlapId, tick: number): boolean {
-    const f = this.flaps[flap];
-    if (!f.toggle.tryToggle(tick)) return false;
-    f.open = !f.open;
-    return true;
+    return this.flaps[flap].swing.toggle(tick);
   }
 
   /** Moves every flap one step toward its target, in FLAP_IDS order. Returns only the values that changed since the last send. */
@@ -88,8 +70,7 @@ export class TentFlaps {
     const changed: FlapSwing[] = [];
     for (const id of FLAP_IDS) {
       const f = this.flaps[id];
-      f.step += Math.sign((f.open ? STEPS : 0) - f.step);
-      const open = f.sent.next(f.step / STEPS);
+      const open = f.sent.next(f.swing.advance());
       if (open !== undefined) changed.push({ flap: id, open });
     }
     return changed;

@@ -1,12 +1,15 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import { asRoofTentId } from "../../../../src/domain/camp/ids";
 import {
   chooseExit,
   enter,
   fallbackExit,
+  keptClaim,
   leave,
   mergeSpawnSetters,
   type Occupancy,
+  releasedOnEntry,
   roofTentState,
   withOccupant,
   withoutSpawnSetters,
@@ -15,6 +18,49 @@ import {
 import { ROOF_TENT_SPEC } from "../../../../src/domain/camp/spec";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
+
+const tents = fc.string().map(asRoofTentId);
+
+it("releases each other recorded tent once in first-seen order", () => {
+  fc.assert(
+    fc.property(
+      tents.chain((entering) =>
+        fc.tuple(
+          fc.constant(entering),
+          fc.array(
+            fc.oneof(
+              fc.constant(entering),
+              tents,
+              fc.constantFrom("a", "b").map(asRoofTentId),
+            ),
+          ),
+        ),
+      ),
+      ([entering, recorded]) => {
+        const expected = recorded.filter(
+          (id, i) => id !== entering && recorded.indexOf(id) === i,
+        );
+        expect(releasedOnEntry(entering, recorded)).toEqual(expected);
+      },
+    ),
+  );
+});
+
+it("keeps the tracked claim unless the player rides the other tent", () => {
+  fc.assert(
+    fc.property(
+      tents,
+      tents,
+      fc.option(fc.boolean(), { nil: undefined }),
+      (tracked, found, riding) => {
+        fc.pre(tracked !== found);
+        const { keep, release } = keptClaim(tracked, found, riding);
+        expect(new Set([keep, release])).toEqual(new Set([tracked, found]));
+        expect(keep === found).toBe(riding === true);
+      },
+    ),
+  );
+});
 
 const players = fc.string().map(asPlayerId);
 

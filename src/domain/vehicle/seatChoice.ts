@@ -105,8 +105,23 @@ interface SettledSeats {
   readonly boarding: ReadonlySet<PlayerId>;
 }
 
+export interface AboardSeats {
+  readonly seats: SeatAssignment;
+  readonly aboard: ReadonlySet<PlayerId>;
+  readonly held: SeatAssignment;
+}
+
+export function aboardSeatOf(
+  aboardSeats: AboardSeats,
+): ReadonlyMap<PlayerId, number> {
+  const byRider = new Map<PlayerId, number>();
+  for (const [seat, id] of aboardSeats.seats.entries())
+    if (id !== undefined) byRider.set(id, seat);
+  return byRider;
+}
+
 /**
- * The seats after this tick's boarding and leaving. `previous` comes from the last settle,
+ * The seats before boarding requests. `previous` comes from the last settle,
  * whose `boarding` players were only about to get in. A seat `held` for a player, such as
  * by a player on its deck seat (ADR 0063), is free only to that player:
  * - A rider who stays keeps their seat. When the driver left, the rider of seat 1 moves
@@ -116,17 +131,13 @@ interface SettledSeats {
  * - A rider the engine seated without a request, such as by `/ride`, takes their
  *   rider-list slot when it is free to them, else the lowest seat free to them, in slot
  *   order. One who finds none goes without a seat, which leaves them off the rider list.
- * - A requested player who is not aboard yet takes the free seat they aim at, in request
- *   order; a request of a player already aboard is ignored, and one that finds every
- *   seat taken is dropped.
  */
-export function settleSeats(
+export function settleAboard(
   previous: SettledSeats,
   aboard: readonly AboardRider[],
-  requests: ReadonlyMap<PlayerId, SeatAim>,
   targets: SeatTargets,
   held: SeatAssignment = [],
-): SettledSeats {
+): AboardSeats {
   const { positions } = targets;
   const aboardIds = new Set(aboard.map((rider) => rider.id));
   const seats: (PlayerId | undefined)[] = positions.map((_, seat) => {
@@ -146,7 +157,8 @@ export function settleSeats(
     seats[DRIVER_SEAT] = front;
     seats[DRIVER_SEAT + 1] = undefined;
   }
-  const seated = new Set(seats.filter((id) => id !== undefined));
+  const aboardSeats = { seats, aboard: aboardIds, held };
+  const seated = aboardSeatOf(aboardSeats);
   const unseated = aboard
     .filter((rider) => !seated.has(rider.id))
     .sort(
@@ -162,9 +174,20 @@ export function settleSeats(
         : seats.findIndex((_, at) => freeTo(at, rider.id));
     if (seat >= 0) seats[seat] = rider.id;
   }
+  return aboardSeats;
+}
+
+/** Requests compete in order for free seats. Even unseated riders aboard skip this phase. */
+export function seatRequests(
+  aboardSeats: AboardSeats,
+  requests: ReadonlyMap<PlayerId, SeatAim>,
+  targets: SeatTargets,
+): SettledSeats {
+  const { aboard, held } = aboardSeats;
+  const seats = aboardSeats.seats.slice();
   const boarding = new Set<PlayerId>();
   for (const [id, aim] of requests) {
-    if (aboardIds.has(id)) continue;
+    if (aboard.has(id)) continue;
     const seat = chooseSeat(aim, targets, seats, held, id);
     if (seat === undefined) continue;
     seats[seat] = id;
@@ -195,22 +218,16 @@ export class ChosenSeats {
     this.requests.set(id, aim);
   }
 
-  /**
-   * Settles the seats with the riders aboard now and the requests since the last settle,
-   * which it then forgets, and returns the rider list to keep. Riders and requests skip
-   * the seats `held` for other players.
-   */
-  settle(
+  /** A failed drive step must leave the last layout and pending requests intact. */
+  seatAboard(
     aboard: readonly AboardRider[],
     held: SeatAssignment = [],
-  ): SeatAssignment {
-    this.settled = settleSeats(
-      this.settled,
-      aboard,
-      this.requests,
-      this.targets,
-      held,
-    );
+  ): AboardSeats {
+    return settleAboard(this.settled, aboard, this.targets, held);
+  }
+
+  settle(aboardSeats: AboardSeats): SeatAssignment {
+    this.settled = seatRequests(aboardSeats, this.requests, this.targets);
     this.requests.clear();
     return riderOrder(this.settled.seats);
   }

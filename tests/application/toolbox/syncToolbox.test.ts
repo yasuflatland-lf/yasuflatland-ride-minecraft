@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import type { ToolboxInventory } from "../../../src/application/toolbox/ports";
 import { SyncToolbox } from "../../../src/application/toolbox/syncToolbox";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { TOOLBOX_SPEC } from "../../../src/domain/toolbox/spec";
 import type { ToolItemId } from "../../../src/domain/toolbox/stock";
 import type { PlayMode } from "../../../src/domain/toolbox/sync";
 
@@ -16,19 +17,27 @@ const modes = fc.constantFrom<PlayMode>(
   "spectator",
 );
 
-it("syncs carried toolboxes on joins, respawns and mode changes", () => {
+it("syncs carried and nearby toolboxes on joins, respawns and mode changes", () => {
   fc.assert(
     fc.property(
       modes,
-      fc.integer({ min: 0, max: 3 }),
       fc.boolean(),
-      fc.array(fc.oneof(modes, fc.constantFrom("join", "death", "loss")), {
-        minLength: 1,
-      }),
-      (initialMode, owned, carriesSuv, events) => {
+      fc.boolean(),
+      fc.boolean(),
+      fc.array(
+        fc.oneof(
+          modes,
+          fc.constantFrom("join", "death", "loss", "walk away", "pick up"),
+        ),
+        { minLength: 1 },
+      ),
+      (initialMode, owned, carriesSuv, fullBag, events) => {
         let mode = initialMode;
-        let items = Array<ToolItemId>(owned).fill(toolbox);
+        let items = owned ? [toolbox] : [];
         if (carriesSuv) items.push(suv);
+        let full = fullBag;
+        let nearby = 0;
+        const liesNear = vi.fn(() => nearby > 0);
         const sync = new SyncToolbox(
           { modeOf: () => mode },
           {
@@ -43,23 +52,56 @@ it("syncs carried toolboxes on joins, respawns and mode changes", () => {
             give(id, ids) {
               expect(id).toBe(player);
               expect(ids).toEqual([toolbox]);
-              items.push(...ids);
+              if (full) nearby += ids.length;
+              else items.push(...ids);
             },
           },
+          { liesNear },
           toolbox,
         );
         for (const event of events) {
+          if (event === "walk away") {
+            nearby = 0;
+            continue;
+          }
+          if (event === "pick up") {
+            full = false;
+            items.push(...Array<ToolItemId>(nearby).fill(toolbox));
+            nearby = 0;
+            continue;
+          }
           if (event === "loss" || event === "death") {
             items = items.filter((id) => id !== toolbox);
           }
           if (event === "loss") continue;
+          if (event === "death") nearby = 0;
           if (event !== "join" && event !== "death") mode = event;
           const before = items.filter((id) => id === toolbox).length;
+          const groundBefore = nearby;
+          liesNear.mockClear();
           sync.run(player);
           const after = items.filter((id) => id === toolbox).length;
-          if (mode === "creative") expect(after).toBe(0);
-          else if (mode === "spectator") expect(after).toBe(before);
-          else expect(after).toBe(Math.max(1, before));
+          if (before > 0) expect(liesNear).not.toHaveBeenCalled();
+          else {
+            expect(liesNear).toHaveBeenCalledExactlyOnceWith(
+              player,
+              toolbox,
+              TOOLBOX_SPEC.atFeetRadius,
+            );
+          }
+          if (mode === "creative") {
+            expect(after).toBe(0);
+            expect(nearby).toBe(groundBefore);
+          } else if (mode === "spectator") {
+            expect(after).toBe(before);
+            expect(nearby).toBe(groundBefore);
+          } else {
+            expect(after + nearby).toBe(1);
+            if (before + groundBefore > 0) {
+              expect(after).toBe(before);
+              expect(nearby).toBe(groundBefore);
+            }
+          }
           expect(items.includes(suv)).toBe(carriesSuv);
         }
       },
@@ -83,6 +125,7 @@ it("skips missing inventory and retries a failed give on the next trigger", () =
       clear: vi.fn(),
       give,
     },
+    { liesNear: vi.fn(() => false) },
     toolbox,
   );
   sync.run(player);

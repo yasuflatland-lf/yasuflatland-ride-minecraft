@@ -66,8 +66,7 @@ describe("CONTACT_QUERY_RADIUS", () => {
             f,
             speed,
             [{ id: "t", offset }],
-            new Map(),
-            0,
+            () => true,
             body,
             SUV_SPEC.ramMinReverseSpeed,
           );

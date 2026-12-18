@@ -244,9 +244,17 @@ it("can paste at the same anchor after undo clears the next target", () => {
         expect(e.execute(true, "wand", delta)).toBe("ignored");
         expect(e.session.flow).toEqual(flow);
         expect(e.start).toHaveBeenCalledTimes(1);
-        new UndoEdit(e.repo, e.feedback, e.jobs, e.world, e.structures, {
-          warn: () => {},
-        }).execute({ playerId });
+        new UndoEdit(
+          e.repo,
+          e.feedback,
+          e.jobs,
+          e.world,
+          e.structures,
+          {
+            warn: () => {},
+          },
+          new FakeBuildPlayers(),
+        ).execute({ playerId });
         expect(e.session.flow).toEqual({
           kind: "pasteAim",
           manualTurn: 0,

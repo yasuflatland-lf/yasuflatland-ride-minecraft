@@ -2,11 +2,11 @@
 // only while their door is open. Each unit is a definition (furniture.ts); this module holds
 // the code every unit shares and no unit's data (ADR 0114, 0121).
 
-import { TapToggle } from "../../../shared/tapToggle";
+import type { Swing } from "../../../shared/swing";
 import type { EngineCommand } from "../../drive";
 import { SyncedCommands } from "../../syncedCommands";
 import type { DecorItemId, StoragePress } from "./decorData";
-import { DOOR_STEPS, restoredDoorStep, stepOpening } from "./doorSwing";
+import { restoreDoorSwing } from "./doorSwing";
 import type {
   DecorSlot,
   StorageCompartmentBlock,
@@ -14,7 +14,6 @@ import type {
 } from "./furniture";
 import { type LocalCell, sameLocalCell } from "./localCell";
 import type { Face } from "./roomBlocks";
-import { CAMPER_SPEC } from "./spec";
 
 /** A slot behind `door`; its pair end routes decor in the domain, including entity-only drawer items. */
 export type StorageSlot<Id extends string = string> = Omit<
@@ -136,13 +135,6 @@ export function usableBehindDoor<Id extends string>(
   return slot.door === undefined || open.has(slot.door);
 }
 
-/** One door's state: where it is heading, its opening progress, and its tap window. */
-interface DoorState {
-  open: boolean;
-  step: number;
-  readonly toggle: TapToggle;
-}
-
 type DoorCommand<Id> = (id: Id, open: number) => EngineCommand;
 
 /**
@@ -150,7 +142,7 @@ type DoorCommand<Id> = (id: Id, open: number) => EngineCommand;
  * most once per opening window (ADR 0105, 0114).
  */
 export class StorageDoors<Id extends string> {
-  private readonly states: ReadonlyMap<Id, DoorState>;
+  private readonly states: ReadonlyMap<Id, Swing>;
   private readonly openings = new SyncedCommands<DoorCommand<Id>>();
 
   /** `restoredOpen` gives a door's saved opening progress; a camper that was not `parked` starts with every door shut. */
@@ -160,25 +152,12 @@ export class StorageDoors<Id extends string> {
     parked: boolean,
   ) {
     this.states = new Map(
-      doors.map(({ id }) => {
-        const step = restoredDoorStep(restoredOpen(id), parked);
-        return [
-          id,
-          {
-            open: step * 2 >= DOOR_STEPS,
-            step,
-            toggle: new TapToggle(CAMPER_SPEC.doorSwingTicks),
-          },
-        ];
-      }),
+      doors.map(({ id }) => [id, restoreDoorSwing(restoredOpen(id), parked)]),
     );
     for (const [id, door] of this.states) {
       this.openings.add(
-        () => {
-          door.step = stepOpening(door.step, door.open);
-          return door.step;
-        },
-        (step, command) => command(id, step / DOOR_STEPS),
+        () => door.advance(),
+        (progress, command) => command(id, progress),
       );
     }
   }
@@ -190,23 +169,20 @@ export class StorageDoors<Id extends string> {
   /** The doors open or opening: their compartments take and give items. */
   open(): ReadonlySet<Id> {
     return new Set(
-      [...this.states].filter(([, d]) => d.open).map(([id]) => id),
+      [...this.states].filter(([, d]) => d.isOpen).map(([id]) => id),
     );
   }
 
   /** Openings above step zero; hinged contents use this to render at fixed block positions. */
   shown(): ReadonlySet<Id> {
     return new Set(
-      [...this.states].filter(([, d]) => d.step > 0).map(([id]) => id),
+      [...this.states].filter(([, d]) => d.shown).map(([id]) => id),
     );
   }
 
   /** Shuts every door at once, as the room folds away. */
   shutAll(): void {
-    for (const door of this.states.values()) {
-      door.open = false;
-      door.step = 0;
-    }
+    for (const door of this.states.values()) door.shut();
   }
 
   /** Advances opening progress one step, in door order, and returns commands the entity lacks. */
@@ -226,12 +202,12 @@ export class StorageDoors<Id extends string> {
     take: () => DecorItemId | undefined,
   ): StoragePress | undefined {
     const door = this.states.get(id);
-    if (!door?.toggle.tryToggle(tick)) return undefined;
-    if (door.open && onCompartment) {
+    if (!door?.tap(tick)) return undefined;
+    if (door.isOpen && onCompartment) {
       const item = take();
       if (item !== undefined) return { kind: "item", item };
     }
-    door.open = !door.open;
+    door.flip();
     return { kind: "door" };
   }
 }

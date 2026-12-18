@@ -3,6 +3,7 @@ import {
   clamp,
   distanceXZ,
   normalizeYaw,
+  type Vec2,
   type Vec3,
 } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
@@ -23,7 +24,13 @@ import {
 } from "../../motion/transformingDrive";
 import type { Pave } from "../../pave";
 import { SyncedCommands } from "../../syncedCommands";
-import { bladeColumns, type CutReach, shaftColumns } from "./blade";
+import {
+  bladeColumns,
+  bladeEngaged,
+  bladeFar,
+  type CutReach,
+  shaftColumns,
+} from "./blade";
 import {
   type BULLDOZER_ENTITY,
   bladeCommand,
@@ -251,7 +258,11 @@ export class BulldozerDrive extends TransformingDrive {
     const yawBefore = this.yaw;
     const out = super.step(raw, ctx);
     this.bladeSteps += Math.sign(this.bladeTargetSteps() - this.bladeSteps);
-    const cut = this.bladeCut(raw, ctx);
+    const move = {
+      x: ctx.velocity.x + out.impulse.x,
+      z: ctx.velocity.z + out.impulse.z,
+    };
+    const cut = this.bladeCut(raw, ctx, move);
     const pave =
       this.roadPaverOn && raw !== undefined ? this.lay(ctx) : undefined;
     this.lastPaveFeet = pave === undefined ? undefined : ctx.location;
@@ -278,10 +289,11 @@ export class BulldozerDrive extends TransformingDrive {
   private bladeCut(
     raw: RawInput | undefined,
     ctx: TickContext,
+    move: Vec2,
   ): CutColumn[] | undefined {
     if (raw === undefined || this.bladeTargetRaised || this.bladeSteps !== 0)
       return undefined;
-    const cut = [...this.forwardCut(ctx), ...this.shaftCut(raw, ctx)];
+    const cut = [...this.forwardCut(ctx, move), ...this.shaftCut(raw, ctx)];
     return cut.length === 0 ? undefined : cut;
   }
 
@@ -316,16 +328,16 @@ export class BulldozerDrive extends TransformingDrive {
     return this.wideBlade ? BULLDOZER_WIDE_BLADE : BULLDOZER_SPEC.blade;
   }
 
-  private forwardCut(ctx: TickContext): CutColumn[] {
+  private forwardCut(ctx: TickContext, move: Vec2): CutColumn[] {
     const rule = this.bladeRule();
     const reach = cutReach(this.form, ctx.onGround);
     if (
-      this.readings.input.steer === 0 &&
-      this.speed > rule.minSpeed &&
-      reach !== undefined
+      reach === undefined ||
+      !bladeEngaged(this.readings.input, this.speed, rule)
     )
-      return bladeColumns(ctx.location, this.yaw, rule, reach);
-    return [];
+      return [];
+    const far = bladeFar(rule.far, this.yaw, move, BULLDOZER_SPEC.hitboxFront);
+    return bladeColumns(ctx.location, this.yaw, { ...rule, far }, reach);
   }
 
   /** While rising with something solid over the footprint, the wide hole above the body (ADR 0155). */

@@ -1,11 +1,7 @@
 import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
-import {
-  findPoint,
-  pointAt,
-  renamePoint,
-} from "../../domain/warp/warpRegistry";
-import { askWarpName } from "./askWarpName";
+import { pointAt } from "../../domain/warp/warpRegistry";
+import { type NameWarpPointPorts, nameWarpPoint } from "./nameWarpPoint";
 import type { WarpFeedback } from "./ports/feedback";
 import type { WarpMenus } from "./ports/menus";
 import type { WarpRegistryStore } from "./ports/registryStore";
@@ -35,19 +31,8 @@ export class RenameWarpPoint {
     }
     const point = pointAt(registry, dimension, cell);
     if (!point) return;
-    const name = await askWarpName(
-      this.menus,
-      this.ticks,
-      playerId,
-      point.name,
-    );
-    if (!name) return;
-    const current = this.store.load();
-    if (!current) {
-      this.feedback.registryUnreadable(playerId);
-      return;
-    }
-    if (findPoint(current, point.id))
-      this.store.save(renamePoint(current, point.id, name));
+    const { store, menus, feedback, ticks } = this;
+    const ports: NameWarpPointPorts = { store, menus, feedback, ticks };
+    await nameWarpPoint(ports, playerId, point.id, point.name);
   }
 }
