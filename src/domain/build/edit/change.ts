@@ -2,8 +2,7 @@
 import type { Cell } from "../../shared/cells";
 import type { DimensionId } from "../../shared/ids";
 import type { BlockState } from "../blockState";
-import type { CellBox } from "../box";
-import type { Taps } from "../flow/taps";
+import type { SelectionChange } from "../history/selectionChange";
 
 export type EditKind = "undoable" | "undo" | "irreversible";
 
@@ -25,9 +24,7 @@ export interface AppliedChange {
 
 export interface EditRecord {
   readonly keepEmpty?: true;
-  readonly selectionBefore?: CellBox;
-  readonly selectionBeforeTaps?: Taps;
-  readonly selectionAfter?: CellBox;
+  readonly selection?: SelectionChange;
   readonly dimensionId: DimensionId;
   readonly changes: readonly AppliedChange[];
 }

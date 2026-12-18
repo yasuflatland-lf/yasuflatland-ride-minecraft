@@ -76,8 +76,11 @@ export class RotateBox {
     this.repo.update(session, () => {
       edit.commit({
         box: plan.union,
-        selectionBefore: selectedBox,
-        selectionBeforeTaps: flow.taps,
+        selection: {
+          before: selectedBox,
+          beforeTaps: flow.taps,
+          after: plan.target,
+        },
         handle: snapshot,
       });
     });

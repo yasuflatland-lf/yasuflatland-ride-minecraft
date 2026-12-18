@@ -195,7 +195,7 @@ describe("placeable camp gear hits", () => {
       const strike = (id: string, held?: string) =>
         handler({
           damagingEntity: playerWithId(id, held),
-          hitEntity: { id: "gear", typeId },
+          hitEntity: { isValid: true, id: "gear", typeId },
         });
       strike("p", dyeOf("blue"));
       expect(hit).not.toHaveBeenCalled();
@@ -215,7 +215,7 @@ describe("placeable camp gear hits", () => {
     const toggle = setupLantern(hit);
     subscribed(game.hit)({
       damagingEntity: playerWithId("p", HEADLIGHT_SWITCH_TYPE),
-      hitEntity: { id: "lantern", typeId: GAS_LANTERN_TYPE },
+      hitEntity: { isValid: true, id: "lantern", typeId: GAS_LANTERN_TYPE },
     });
     expect(toggle).toHaveBeenCalledExactlyOnceWith("lantern", 10);
     expect(hit).not.toHaveBeenCalled();
@@ -232,7 +232,11 @@ describe("registerChairHits (ADR 0122)", () => {
       const strike = (player: string, held?: string) =>
         handler({
           damagingEntity: playerWithId(player, held),
-          hitEntity: { id: "chair", typeId: CHAIR_KINDS[kind].typeId },
+          hitEntity: {
+            isValid: true,
+            id: "chair",
+            typeId: CHAIR_KINDS[kind].typeId,
+          },
         });
       strike("p", dyeOf("blue"));
       expect(game.run).not.toHaveBeenCalled();
@@ -257,11 +261,15 @@ describe("registerChairHits (ADR 0122)", () => {
     const handler = subscribed(game.hit);
     handler({
       damagingEntity: { id: "zombie" },
-      hitEntity: { id: "chair", typeId: CHAIR_KINDS.low_chair.typeId },
+      hitEntity: {
+        isValid: true,
+        id: "chair",
+        typeId: CHAIR_KINDS.low_chair.typeId,
+      },
     });
     handler({
       damagingEntity: playerWithId("p"),
-      hitEntity: { id: "car", typeId: "yasu_ride:suv" },
+      hitEntity: { isValid: true, id: "car", typeId: "yasu_ride:suv" },
     });
     expect(game.run).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
@@ -552,11 +560,15 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
     const handler = subscribed(game.hit);
     handler({
       damagingEntity: playerWithId("p"),
-      hitEntity: { id: "chair", typeId: CHAIR_KINDS.low_chair.typeId },
+      hitEntity: {
+        isValid: true,
+        id: "chair",
+        typeId: CHAIR_KINDS.low_chair.typeId,
+      },
     });
     handler({
       damagingEntity: playerWithId("p"),
-      hitEntity: { id: "t", typeId: TENT_TYPE },
+      hitEntity: { isValid: true, id: "t", typeId: TENT_TYPE },
     });
     defined(game.run.mock.calls[0]?.[0], "deferred hit")();
     expect(execute).toHaveBeenCalledExactlyOnceWith({
@@ -575,7 +587,7 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
         const { execute, paint: paintTent } = setup();
         subscribed(game.hit)({
           damagingEntity: playerWithId("p", dyeOf(paint)),
-          hitEntity: { id: "t", typeId: TENT_TYPE },
+          hitEntity: { isValid: true, id: "t", typeId: TENT_TYPE },
         });
         expect(paintTent).not.toHaveBeenCalled();
         defined(game.run.mock.calls[0]?.[0], "deferred paint")();

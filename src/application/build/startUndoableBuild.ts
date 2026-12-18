@@ -34,10 +34,12 @@ export function startUndoableBuild(
   const { plan, selectionBefore, selectionBeforeTaps, after, taps } = cmd;
   session.confirmBox(after, "selected", taps);
   deps.jobs.start(playerId, after.dimensionId, plan, "undoable", {
-    selectionBefore,
-    selectionBeforeTaps,
+    selection: {
+      before: selectionBefore,
+      beforeTaps: selectionBeforeTaps,
+      after: after.box,
+    },
     ...(cmd.keepEmpty && { keepEmpty: true }),
-    selectionAfter: after.box,
   });
   return true;
 }

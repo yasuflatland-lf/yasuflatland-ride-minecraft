@@ -25,6 +25,12 @@ export function heightStepBox(flow: HeightStepFlow): CellBox {
   return boxWithHeight(flow.base, flow.liveHeight);
 }
 
+export function takesPointTap(
+  flow: BuildFlow,
+): flow is Extract<BuildFlow, { kind: "idle" | "point1" }> {
+  return flow.kind === "idle" || flow.kind === "point1";
+}
+
 export function tapBlock(
   flow: BuildFlow,
   dimensionId: DimensionId,
@@ -32,16 +38,7 @@ export function tapBlock(
   material: BlockState,
   range: HeightRange,
 ): BuildFlow {
-  if (
-    flow.kind === "baseHeight" ||
-    flow.kind === "selected" ||
-    flow.kind === "heightStep" ||
-    flow.kind === "pasteAim" ||
-    flow.kind === "terrainConfirm" ||
-    flow.kind === "stairAim" ||
-    flow.kind === "stairContents"
-  )
-    return flow;
+  if (!takesPointTap(flow)) return flow;
   if (flow.kind === "idle" || flow.start.dimensionId !== dimensionId)
     return point1(
       Object.freeze({
