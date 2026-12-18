@@ -94,7 +94,6 @@ export const HARNESS_IMPORTS: readonly string[] = [
   "src/domain/vehicle/capability.ts",
   "src/domain/vehicle/contact.ts",
   "src/domain/vehicle/controls.ts",
-  "src/domain/vehicle/cooldowns.ts",
   "src/domain/vehicle/crew.ts",
   "src/domain/vehicle/cut.ts",
   "src/domain/vehicle/cutArea.ts",

@@ -55,11 +55,11 @@
 ### Ram cooldown
 
 - Applies to: Repeated hits on one target by one vehicle.
-- Rule: Each vehicle's `RamSensor` owns `RamCooldowns`, recording the hit tick by target ID. A recorded target is excluded while `tick - lastHit < SPEC.ramCooldown`; it becomes eligible at equality. Before selection the sensor prunes expired entries, and after selection it records the returned hits. Different vehicles keep separate maps.
+- Rule: Each vehicle's `RamSensor` owns a `Debounces<string>` keyed by target ID with the `SPEC.ramCooldown` window. A recorded target is excluded while `tick - lastHit < SPEC.ramCooldown`; it becomes eligible at equality. Before selection the sensor forgets idle entries, and after selection it records the returned hits. Different vehicles keep separate maps.
 - Agreement: Accepted
 - Basis: [0006](../adr/0006-ram-damage-and-occupant-protection.md) Decision, "Do not hit the same target again within 10 ticks"
-- Implementation: `src/domain/vehicle/cooldowns.ts` (`RamCooldowns`); `src/domain/vehicle/ram.ts` (`RamSensor`, `selectHits`)
-- Verification: `tests/domain/vehicle/cooldowns.test.ts` checks that `RamCooldowns` records each target's latest hit tick, prunes entries at expiry and lets `selectHits` hit the target again once its cooldown expires. `tests/domain/vehicle/ram.test.ts` "hits a target exactly when it is inside the hit box of any body, unprotected, and off cooldown" includes the expiry boundary; `tests/domain/vehicle/vehicle.test.ts` "rams a target ahead, and does not hit the same target again within 10 ticks". Not verified: repeated contact and cooldown timing on a live client in this documentation change.
+- Implementation: `src/domain/shared/debounce.ts` (`Debounces`); `src/domain/vehicle/ram.ts` (`RamSensor`, `selectHits`)
+- Verification: `tests/domain/vehicle/ram.test.ts` "hits a target on a tick exactly when no earlier hit lies within SPEC.ramCooldown ticks". `tests/domain/vehicle/ram.test.ts` "hits a target exactly when it is inside the hit box of any body, unprotected, and off cooldown" includes the expiry boundary; `tests/domain/vehicle/vehicle.test.ts` "rams a target ahead, and does not hit the same target again within 10 ticks". Not verified: repeated contact and cooldown timing on a live client in this documentation change.
 
 ### Occupant protection and vehicle immunity
 

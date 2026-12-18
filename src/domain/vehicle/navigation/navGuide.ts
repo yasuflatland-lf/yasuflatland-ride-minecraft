@@ -1,3 +1,4 @@
+import { Debounces } from "../../shared/debounce";
 import type { PlayerId } from "../../shared/ids";
 import type { InputControls } from "../controls";
 import { SPEC } from "../spec";
@@ -13,14 +14,13 @@ export const NAV_GUIDES: Readonly<
 export type NavGuideTrigger = "select" | "tap";
 
 export class NavGuideThrottle {
-  private readonly shownAt = new Map<PlayerId, number>();
+  private readonly cooldowns = new Debounces<PlayerId>(SPEC.navGuideInterval);
 
   allow(playerId: PlayerId, tick: number, trigger: NavGuideTrigger): boolean {
-    for (const [id, previousTick] of this.shownAt) {
-      if (tick - previousTick >= SPEC.navGuideInterval) this.shownAt.delete(id);
-    }
-    if (trigger === "tap" && this.shownAt.has(playerId)) return false;
-    this.shownAt.set(playerId, tick);
+    this.cooldowns.forgetIdle(tick);
+    if (trigger === "tap" && !this.cooldowns.ready(playerId, tick))
+      return false;
+    this.cooldowns.record(playerId, tick);
     return true;
   }
 }
