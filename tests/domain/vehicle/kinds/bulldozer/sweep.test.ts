@@ -3,12 +3,16 @@ import { expect, it } from "vitest";
 import { asVehicleId } from "../../../../../src/domain/shared/ids";
 import { forward, localPoint } from "../../../../../src/domain/shared/vec";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
-import { rebuildVehicle } from "../../../../../src/domain/vehicle/kinds";
+import {
+  BOOST_CONTROL,
+  rebuildVehicle,
+} from "../../../../../src/domain/vehicle/kinds";
 import { BulldozerDrive } from "../../../../../src/domain/vehicle/kinds/bulldozer/drive";
 import {
   BULLDOZER_SPEC,
   BULLDOZER_WIDE_BLADE,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
+import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
 import { type Body, engineStep } from "../../../../support/engineModel";
 
 function flatGround(tick: number, b: Body): TickContext {
@@ -98,8 +102,58 @@ it("cuts under server test input with no driver", () => {
       blockTypes: () => [],
       nearby: () => [],
     });
-    if (v.speed <= 0.02) expect(out.cut).toEqual([]);
-    if (tick >= 9) expect(out.cut.length).toBeGreaterThan(0);
+    expect(out.cut.length).toBeGreaterThan(0);
     b = engineStep(b, out.impulse, { mu: 0.69 }).body;
   }
+});
+
+it("clears the collision box throughout each move in flight, on ground and after landing", () => {
+  fc.assert(
+    fc.property(
+      fc.double({ min: 0, max: 90, noNaN: true }),
+      fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }),
+      fc.boolean(),
+      fc.constantFrom("hover", "ground", "landing"),
+      fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
+      (yaw, offset, boost, route, mu) => {
+        const airTicks = route === "ground" ? 0 : 200;
+        const ticks = route === "ground" ? 120 : route === "hover" ? 200 : 260;
+        const d = new BulldozerDrive(yaw, {
+          form: airTicks ? "hover" : "car",
+          blade: 0,
+        });
+        if (boost) expect(d.capability(BOOST_CONTROL)?.toggle()).toBe(true);
+        const cleared = new Set<string>();
+        for (let x = -4; x <= 4; x++)
+          for (let z = -4; z <= 4; z++) cleared.add(`${x},${z}`);
+        let b: Body = { pos: { x: offset, z: 0.5 }, vel: { x: 0, z: 0 } };
+        const half = BULLDOZER_SPEC.hitboxFront;
+        for (let tick = 0; tick < ticks; tick++) {
+          const onGround = tick >= airTicks;
+          const out = d.step(FORWARD, { ...flatGround(tick, b), onGround });
+          for (const c of out.cut ?? []) cleared.add(`${c.x},${c.z}`);
+          const next = engineStep(b, out.impulse, { mu }, onGround).body;
+          for (let i = 1; i <= 40; i++) {
+            const cx = b.pos.x + ((next.pos.x - b.pos.x) * i) / 40;
+            const cz = b.pos.z + ((next.pos.z - b.pos.z) * i) / 40;
+            for (let x = Math.ceil(cx - half) - 1; x <= cx + half; x++)
+              for (let z = Math.ceil(cz - half) - 1; z <= cz + half; z++)
+                if (!cleared.has(`${x},${z}`))
+                  throw new Error(
+                    `Uncut cell ${x},${z} at tick ${tick}, sample ${i}`,
+                  );
+          }
+          b = next;
+        }
+      },
+    ),
+    {
+      numRuns: 24,
+      examples: [
+        [45, 0.5, true, "hover", 0.69],
+        [0, 0.5, false, "ground", 0.22],
+        [45, 0.5, true, "landing", 0.22],
+      ],
+    },
+  );
 });

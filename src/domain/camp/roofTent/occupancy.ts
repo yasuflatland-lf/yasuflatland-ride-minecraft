@@ -1,6 +1,7 @@
 import { type Cell, cellOf } from "../../shared/cells";
 import type { PlayerId } from "../../shared/ids";
 import { forward, type Vec3 } from "../../shared/vec";
+import type { RoofTentId } from "../ids";
 import { ROOF_TENT_SPEC } from "../spec";
 
 export interface Occupancy {
@@ -74,6 +75,25 @@ export function mergeSpawnSetters(
   legacy: PlayerId | undefined,
 ): readonly PlayerId[] {
   return [...new Set(legacy === undefined ? stored : [...stored, legacy])];
+}
+
+export function releasedOnEntry(
+  entering: RoofTentId,
+  recorded: readonly RoofTentId[],
+): readonly RoofTentId[] {
+  const released = new Set(recorded);
+  released.delete(entering);
+  return [...released];
+}
+
+export function keptClaim(
+  tracked: RoofTentId,
+  found: RoofTentId,
+  ridingFound: boolean | undefined,
+): { readonly keep: RoofTentId; readonly release: RoofTentId } {
+  return ridingFound === true
+    ? { keep: found, release: tracked }
+    : { keep: tracked, release: found };
 }
 
 export function enter(

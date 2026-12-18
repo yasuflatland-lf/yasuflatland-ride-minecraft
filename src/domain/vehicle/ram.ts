@@ -1,4 +1,5 @@
 // Select targets in a rectangle in front of the vehicle (behind it when reversing) and decide the damage and push (ADR 0006).
+import { Debounces } from "../shared/debounce";
 import type { Vec2 } from "../shared/vec";
 import {
   bodyLocalOf,
@@ -6,7 +7,6 @@ import {
   type NearbyEntity,
   withinContactHeight,
 } from "./contact";
-import { RamCooldowns } from "./cooldowns";
 import { type ContactBody, contactBody, type VehicleProfile } from "./profile";
 import { SPEC } from "./spec";
 
@@ -36,8 +36,7 @@ export function selectHits(
   f: Vec2,
   speed: number,
   targets: readonly NearbyEntity[],
-  lastHit: ReadonlyMap<string, number>,
-  tick: number,
+  isReady: (id: string) => boolean,
   body: ContactBody,
   minReverseSpeed: number,
 ): ContactHit[] {
@@ -57,15 +56,14 @@ export function selectHits(
     if (ahead < 0 || ahead > reach || Math.abs(local.side) > halfWidth)
       continue;
     if (!withinContactHeight(t.offset.y)) continue;
-    const last = lastHit.get(t.id);
-    if (last !== undefined && tick - last < SPEC.ramCooldown) continue;
+    if (!isReady(t.id)) continue;
     hits.push({ id: t.id, damage, push, pushUp: SPEC.ramPushUp });
   }
   return hits;
 }
 
 export class RamSensor {
-  private readonly cooldowns = new RamCooldowns();
+  private readonly cooldowns = new Debounces<string>(SPEC.ramCooldown);
 
   constructor(private readonly profile: VehicleProfile) {}
 
@@ -76,7 +74,7 @@ export class RamSensor {
     f: Vec2,
     halfWidth: number | undefined,
   ): ContactHit[] {
-    this.cooldowns.prune(tick);
+    this.cooldowns.forgetIdle(tick);
     // selectHits checks the speed too; checking here skips the nearby() query.
     const { ramMinReverseSpeed } = this.profile;
     if (!ramsAt(speed, ramMinReverseSpeed)) return [];
@@ -84,12 +82,11 @@ export class RamSensor {
       f,
       speed,
       nearby(),
-      this.cooldowns.recent,
-      tick,
+      (id) => this.cooldowns.ready(id, tick),
       contactBody(this.profile, halfWidth),
       ramMinReverseSpeed,
     );
-    this.cooldowns.record(hits, tick);
+    for (const hit of hits) this.cooldowns.record(hit.id, tick);
     return hits;
   }
 }

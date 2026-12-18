@@ -25,11 +25,9 @@ import {
 } from "../../../domain/shared/tableTop";
 import { blockIn, safeBlockAt } from "../../shared/blocks";
 import {
-  gearEntities,
+  gearAdapter,
   gearFeedback,
   gearGroundChecks,
-  giveBack,
-  giveBackReceiver,
   spawnIn,
 } from "../../shared/gearEntity";
 import { BedrockGroundCells, paidItem } from "../../shared/groundCells";
@@ -45,8 +43,18 @@ import {
 } from "../identifiers";
 import { resortGearCells } from "./resortGearCells";
 
-const entities = gearEntities<FurnitureId>({
-  has: (typeId) => furnitureKindOf(typeId, "entity") !== undefined,
+const adapter = gearAdapter<FurnitureId>({
+  typeIds: {
+    has: (typeId) => furnitureKindOf(typeId, "entity") !== undefined,
+  },
+  giveBackOf(entity) {
+    const kind = furnitureKindOf(entity.typeId, "entity");
+    if (kind === undefined) return undefined;
+    return {
+      item: FURNITURE_IDS[kind].item,
+      policy: FURNITURE_SPEC[kind].giveBack,
+    };
+  },
 });
 const feedback = gearFeedback("furniture");
 
@@ -54,8 +62,9 @@ export class BedrockFurnitureWorld
   extends BedrockGroundCells
   implements FurnitureWorld, FurnitureTakeBackWorld, FurnitureTopBlocksWorld
 {
-  entity = entities.entity;
-  remove = entities.remove;
+  entity = adapter.entity;
+  remove = adapter.remove;
+  dropItem = adapter.dropItem;
   showBlocked = feedback.showBlocked;
   showHitsLeft = feedback.showHitsLeft;
   showTaken = feedback.showTaken;
@@ -206,13 +215,5 @@ export class BedrockFurnitureWorld
         safeBlockAt(entity.dimension, cellOf({ ...cell, y: cell.y + 1 }))
           ?.isAir !== true,
     );
-  }
-  dropItem(id: FurnitureId, player: PlayerId): void {
-    const entity = this.entity(id);
-    if (!entity) return;
-    const kind = this.kindOf(id);
-    if (kind === undefined) return;
-    const receiver = giveBackReceiver(FURNITURE_SPEC[kind].giveBack, player);
-    giveBack(entity, FURNITURE_IDS[kind].item, receiver);
   }
 }

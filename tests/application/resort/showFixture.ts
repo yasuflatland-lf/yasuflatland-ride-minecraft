@@ -25,6 +25,7 @@ export function showFixture() {
     states,
     sound,
     () => clock.now,
+    { warn: vi.fn() },
   );
   return {
     toilets,

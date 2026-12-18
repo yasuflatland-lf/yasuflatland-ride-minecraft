@@ -1,7 +1,10 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import { asPlayerId } from "../../../src/domain/shared/ids";
 import { forward } from "../../../src/domain/shared/vec";
 import { Crew } from "../../../src/domain/vehicle/crew";
+import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
+import { profileOf } from "../../../src/domain/vehicle/kinds/index";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { Seating } from "../../../src/domain/vehicle/seating";
 import { SPEC } from "../../../src/domain/vehicle/spec";
@@ -41,10 +44,11 @@ it("delegates seating and waits only within the driver handover window", () => {
             return riderPos(r.id, { slot: r.slot, offset });
           });
           const expected = seating.update(list, f);
-          const actual = crew.update(list, f);
+          const actual = crew.update(list, f, []);
           if (expected.driver) lastDriver = tick;
           expect(actual).toEqual({
             ...expected,
+            chosen: undefined,
             awaitingDriver:
               !expected.driver &&
               list.length > 0 &&
@@ -62,3 +66,20 @@ it("delegates seating and waits only within the driver handover window", () => {
     ),
   );
 });
+
+it.each(VEHICLE_KINDS)(
+  "reports chosen seats only for the sports boat and camper (%s)",
+  (kind) => {
+    const profile = profileOf(kind);
+    const crew = new Crew(profile);
+    const deck = [asPlayerId("deck")];
+    const rider = riderPos("rider", { slot: 0 });
+    const { chosen } = crew.update([rider], forward(0), deck);
+    if (kind === "sportsboat" || kind === "camper") {
+      expect(chosen?.held).toEqual(deck);
+      expect(chosen?.seats[1]).toBe(rider.id);
+    } else {
+      expect(chosen).toBeUndefined();
+    }
+  },
+);

@@ -85,9 +85,17 @@ function setup(block: Cell, turn: QuarterTurn) {
     sneaking: true,
   };
   const jobs = new EditJobs(repo, world, feedback, { warn: () => {} }, players);
-  const undo = new UndoEdit(repo, feedback, jobs, world, store, {
-    warn: () => {},
-  });
+  const undo = new UndoEdit(
+    repo,
+    feedback,
+    jobs,
+    world,
+    store,
+    {
+      warn: () => {},
+    },
+    players,
+  );
   return {
     repo,
     session,

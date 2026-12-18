@@ -49,6 +49,7 @@ import {
 } from "../../../../../src/domain/vehicle/motion/transformingDrive";
 import { formCommands } from "../../../../../src/domain/vehicle/motion/transformingEntity";
 import { ramHalfWidthLimit } from "../../../../../src/domain/vehicle/profile";
+import { SPEC } from "../../../../../src/domain/vehicle/spec";
 import { propertyValue } from "../../../../support/engineCommands";
 import { type Body, engineStep } from "../../../../support/engineModel";
 import { waterSensors } from "../../../../support/waterDepth";
@@ -414,7 +415,7 @@ it("cuts at speed with a fully lowered blade, a driver, and no pivot, including 
             const shouldCut =
               raw !== undefined &&
               frame.action !== "pivot" &&
-              d.speed > S.blade.minSpeed &&
+              (d.speed > S.blade.minSpeed || (raw.moveY > 0 && d.speed >= 0)) &&
               !bladeUp &&
               bladeHeight === 0 &&
               (underwater || onGround);
@@ -956,8 +957,7 @@ it("uses the current blade rule for cuts and ram width across toggles", () => {
           expect(out.ramHalfWidth).toBeLessThanOrEqual(
             ramHalfWidthLimit(BULLDOZER_PROFILE),
           );
-          if (raised || d.speed <= rule.minSpeed)
-            expect(out.cut).toBeUndefined();
+          if (raised || d.speed < 0) expect(out.cut).toBeUndefined();
           else
             expect(out.cut).toEqual(
               bladeColumns(ctx.location, d.yaw, rule, { kind: "run" }),
@@ -1144,3 +1144,52 @@ it("treats a waterlogged solid block as solid, so it needs no support", () => {
     supportAhead({ waterAt: (o) => o.y >= -1 && o.y < 0, lavaAt: () => false }),
   ).toBe(0);
 });
+
+it.each([false, true])(
+  "cuts from rest against a wall (keep free travel on contact=%s)",
+  (keepFree) => {
+    fc.assert(
+      fc.property(
+        fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
+        fc.double({
+          min: SPEC.throttleDeadzone,
+          minExcluded: true,
+          max: 1,
+          noNaN: true,
+        }),
+        (mu, stick) => {
+          const d = new BulldozerDrive(0, { blade: 1 });
+          const stop = 40 - S.hitboxFront;
+          const ctx = context();
+          let tick = 0;
+          let z = 0;
+          let velocity = 0;
+          function step(moveY: number) {
+            const out = d.step(
+              { ...IDLE, moveY },
+              {
+                ...ctx,
+                tick: tick++,
+                location: { x: 0, y: 64, z },
+                velocity: { x: 0, y: 0, z: velocity },
+              },
+            );
+            const move = velocity + out.impulse.z;
+            const free = stop - z;
+            z = Math.min(stop, z + move);
+            velocity = mu * (move < free ? move : keepFree ? free : 0);
+            return out.cut?.length;
+          }
+          for (let i = 0; i < 400; i++) step(1);
+          for (let i = 0; i < 20; i++) step(0);
+          expect(z).toBeCloseTo(stop);
+          d.forceEquipment(BLADE_SWITCH, "down");
+          for (let i = 0; i < S.bladeLiftTicks + 2; i++) step(0);
+          for (let i = 0; i < 200; i++) if (step(stick)) return true;
+          return false;
+        },
+      ),
+      { examples: [[0.22, 1]] },
+    );
+  },
+);

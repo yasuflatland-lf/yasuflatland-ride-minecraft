@@ -33,6 +33,41 @@ export function gearEntities<Id extends string>(
   };
 }
 
+interface GearGiveBack {
+  readonly item: string;
+  readonly policy: GiveBackPolicy;
+}
+
+interface GearAdapter<Id extends string> {
+  entity(id: Id): Entity | undefined;
+  remove(id: Id): void;
+  dropItem(id: Id, hitter?: PlayerId): void;
+}
+
+export function fixedGiveBack(
+  item: string,
+  policy: GiveBackPolicy,
+): () => GearGiveBack {
+  return () => ({ item, policy });
+}
+
+export function gearAdapter<Id extends string>(spec: {
+  typeIds: Parameters<typeof entityOfType>[2];
+  giveBackOf(entity: Entity): GearGiveBack | undefined;
+}): GearAdapter<Id> {
+  const entities = gearEntities<Id>(spec.typeIds);
+  return {
+    ...entities,
+    dropItem(id, hitter) {
+      const entity = entities.entity(id);
+      if (!entity) return;
+      const result = spec.giveBackOf(entity);
+      if (result)
+        giveBack(entity, result.item, giveBackReceiver(result.policy, hitter));
+    },
+  };
+}
+
 export function spawnIn(
   dimensionId: DimensionId,
   typeId: string,

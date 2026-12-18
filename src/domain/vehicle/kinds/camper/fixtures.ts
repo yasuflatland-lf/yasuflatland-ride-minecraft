@@ -1,12 +1,12 @@
 import { Debounce } from "../../../shared/debounce";
-import { TapToggle } from "../../../shared/tapToggle";
+import type { Swing } from "../../../shared/swing";
 import type { Vec3 } from "../../../shared/vec";
 import type { HoldPose } from "../../dock/floor";
 import type { EngineCommand } from "../../drive";
 import type { RestoredOf } from "../../entityContract";
 import { SPEC } from "../../spec";
 import { SyncedCommands } from "../../syncedCommands";
-import { DOOR_STEPS, restoredDoorStep, stepOpening } from "./doorSwing";
+import { restoreDoorSwing } from "./doorSwing";
 import {
   type CAMPER_ENTITY,
   ceilingLightsCommand,
@@ -19,38 +19,27 @@ import { inShowerToilet } from "./roomCells";
 import { CAMPER_SPEC } from "./spec";
 
 interface FixtureValues {
-  doorStep?: number;
-  showerDoorStep?: number;
+  doorProgress?: number;
+  showerDoorProgress?: number;
   showerRunning?: boolean;
   ceilingLights?: boolean;
 }
 
 export class CamperFixtures {
-  private readonly doorToggle = new TapToggle(CAMPER_SPEC.doorSwingTicks);
-  // The shower door swings in the entry door's DOOR_STEPS (ADR 0094).
-  private readonly showerDoorToggle = new TapToggle(CAMPER_SPEC.doorSwingTicks);
   private showerTicks = 0;
   private readonly ceilingLightSwitch = new Debounce(
     SPEC.headlightSwitchCooldown,
   );
   private readonly synced = new SyncedCommands<FixtureValues>()
-    .add(
-      (v) => v.doorStep,
-      (step) => doorCommand(step / DOOR_STEPS),
-    )
-    .add(
-      (v) => v.showerDoorStep,
-      (step) => showerDoorCommand(step / DOOR_STEPS),
-    )
+    .add((v) => v.doorProgress, doorCommand)
+    .add((v) => v.showerDoorProgress, showerDoorCommand)
     .add((v) => v.showerRunning, showerCommand)
     .add((v) => v.ceilingLights, ceilingLightsCommand);
   private clickPending = false;
 
   private constructor(
-    private entryOpen: boolean,
-    private doorStep: number,
-    private showerOpen: boolean,
-    private showerDoorStep: number,
+    private readonly entry: Swing,
+    private readonly shower: Swing,
     private lightsOn: boolean,
   ) {}
 
@@ -59,27 +48,23 @@ export class CamperFixtures {
     parked: boolean,
     savedDoorOpen: unknown,
   ): CamperFixtures {
-    const doorStep = restoredDoorStep(restored.door, parked);
-    const doorOpen =
-      parked && typeof savedDoorOpen === "boolean"
-        ? savedDoorOpen
-        : doorStep * 2 >= DOOR_STEPS;
-    const showerDoorStep = restoredDoorStep(restored.shower_door, parked);
     return new CamperFixtures(
-      doorOpen,
-      doorStep,
-      showerDoorStep * 2 >= DOOR_STEPS,
-      showerDoorStep,
+      restoreDoorSwing(
+        restored.door,
+        parked,
+        typeof savedDoorOpen === "boolean" ? savedDoorOpen : undefined,
+      ),
+      restoreDoorSwing(restored.shower_door, parked),
       parked && restored.ceiling_lights === true,
     );
   }
 
   get doorOpen(): boolean {
-    return this.entryOpen;
+    return this.entry.isOpen;
   }
 
   get showerDoorOpen(): boolean {
-    return this.showerOpen;
+    return this.shower.isOpen;
   }
 
   get ceilingLightsOn(): boolean {
@@ -87,15 +72,7 @@ export class CamperFixtures {
   }
 
   useDockDoor(tick: number): boolean {
-    if (!this.doorToggle.tryToggle(tick)) return false;
-    this.entryOpen = !this.entryOpen;
-    return true;
-  }
-
-  private useShowerDoor(tick: number): boolean {
-    if (!this.showerDoorToggle.tryToggle(tick)) return false;
-    this.showerOpen = !this.showerOpen;
-    return true;
+    return this.entry.toggle(tick);
   }
 
   private runShower(): boolean {
@@ -110,10 +87,10 @@ export class CamperFixtures {
    */
   pressShowerToilet(pose: HoldPose, feet: Vec3, tick: number): boolean {
     const doorTakesIt =
-      this.showerOpen ||
-      this.showerDoorToggle.withinWindow(tick) ||
+      this.shower.isOpen ||
+      this.shower.withinWindow(tick) ||
       !inShowerToilet(pose, feet);
-    return doorTakesIt ? this.useShowerDoor(tick) : this.runShower();
+    return doorTakesIt ? this.shower.toggle(tick) : this.runShower();
   }
 
   /** Even an unreachable use restarts the idle time of a held switch (ADR 0024, 0115). */
@@ -125,14 +102,12 @@ export class CamperFixtures {
   }
 
   doorCommands(): EngineCommand[] {
-    this.doorStep = stepOpening(this.doorStep, this.entryOpen);
-    return this.synced.next({ doorStep: this.doorStep });
+    return this.synced.next({ doorProgress: this.entry.advance() });
   }
 
   showerCommands(): EngineCommand[] {
-    this.showerDoorStep = stepOpening(this.showerDoorStep, this.showerOpen);
     const commands = this.synced.next({
-      showerDoorStep: this.showerDoorStep,
+      showerDoorProgress: this.shower.advance(),
       showerRunning: this.showerTicks > 0,
     });
     this.showerTicks = Math.max(this.showerTicks - 1, 0);
@@ -147,10 +122,8 @@ export class CamperFixtures {
   }
 
   shutForDeparture(): void {
-    this.entryOpen = false;
-    this.doorStep = 0;
-    this.showerOpen = false;
-    this.showerDoorStep = 0;
+    this.entry.shut();
+    this.shower.shut();
     this.showerTicks = 0;
     // The next park starts dark (ADR 0115).
     this.lightsOn = false;

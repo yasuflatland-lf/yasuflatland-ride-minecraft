@@ -30,6 +30,7 @@ import {
   ROOF_TENT_OCCUPIED_PROPERTY,
   ROOF_TENT_SPAWN_SET_BY_PROPERTY,
   ROOF_TENT_SPAWN_SETTERS_PROPERTY,
+  ROOF_TENT_TYPE,
 } from "../identifiers";
 import {
   decodeExit,
@@ -37,6 +38,8 @@ import {
   encodeExit,
 } from "../persistence/roofTentState";
 import { roofTentEntity } from "./bedrockRoofTentWorld";
+
+import { loadedEntityIds } from "./hostedEntities";
 
 interface RoofTentRecord {
   state: RoofTentState;
@@ -112,6 +115,12 @@ export class RoofTentOccupants {
     const occupant = this.peek(id)?.state.occupant;
     if (occupant !== undefined) this.reveal(occupant);
     this.records.delete(id);
+  }
+
+  occupiedBy(playerId: PlayerId): readonly RoofTentId[] {
+    return loadedEntityIds(ROOF_TENT_TYPE)
+      .map(asRoofTentId)
+      .filter((id) => this.occupantOf(id) === playerId);
   }
 
   occupantOf(id: RoofTentId): PlayerId | undefined {

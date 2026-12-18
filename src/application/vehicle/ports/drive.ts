@@ -50,9 +50,20 @@ export interface VehicleSnapshot {
   testHeld?: RiderHeld;
 }
 
+export interface UnreadableVehicle {
+  readonly id: VehicleId;
+  readonly error: unknown;
+}
+
+export interface LoadedVehicleReads {
+  readonly snapshots: readonly VehicleSnapshot[];
+  /** A loaded vehicle whose state threw while being read still counts as present. */
+  readonly unreadable: readonly UnreadableVehicle[];
+}
+
 export interface LoadedVehicleWorld {
-  /** Queries the loaded vehicles and their current state. */
-  loadedVehicles(): VehicleSnapshot[];
+  /** Report individual snapshot failures without aborting the query. */
+  loadedVehicles(): LoadedVehicleReads;
 
   /** Releases world state for vehicles absent from live, once per tick after the vehicles ticked. */
   sweepGone(live: ReadonlySet<VehicleId>): void;

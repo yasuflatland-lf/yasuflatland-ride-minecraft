@@ -1,3 +1,4 @@
+import { SWITCH_CLICK_SOUND } from "../../../shared/soundId";
 import type { EngineCommand } from "../../drive";
 import { commandsFor, type EntityContract } from "../../entityContract";
 import { DOCK_EVENTS, DOCK_PROPERTIES } from "../../motion/dockEntity";
@@ -93,7 +94,7 @@ export function ceilingLightsCommand(on: boolean): EngineCommand {
 /** The click of the light switch, as the headlight switch makes (ADR 0020, 0115). */
 export const SWITCH_CLICK: EngineCommand = Object.freeze({
   type: "playSound",
-  name: "random.click",
+  name: SWITCH_CLICK_SOUND,
 });
 
 /** Contents are independent of slide progress and derive from saved decor (ADR 0121). */

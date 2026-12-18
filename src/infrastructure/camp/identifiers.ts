@@ -153,8 +153,6 @@ export const TEST_TENT_FLAP_EVENT = /* @__PURE__ */ id("test_tent_flap");
 export const FLAP_BLOCKED_HINT = "yasu_ride.hint.tent_flap_blocked";
 /** Lets in-game tests switch a tent's lantern without a player: the message is the tent's entity id. */
 export const TEST_TENT_LANTERN_EVENT = /* @__PURE__ */ id("test_tent_lantern");
-/** The camper's switch click; camp cannot import the vehicle's constant (ADR 0046). */
-export const SWITCH_CLICK_SOUND = "random.click";
 export const TENT_HITS_LEFT_HINT = "yasu_ride.hint.tent_hits";
 export const TENT_OCCUPIED_HINT = "yasu_ride.hint.tent_occupied";
 export const PITCH_REFUSAL_MESSAGE: Readonly<Record<PitchRefusal, string>> = {

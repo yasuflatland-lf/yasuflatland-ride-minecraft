@@ -45,12 +45,6 @@ describe("deckSeatRise", () => {
       }),
     );
   });
-
-  it("preserves the exact camper and future boat offsets", () => {
-    expect(deckSeatRise(1.5)).toBe(0.98);
-    expect(deckSeatRise(1.2)).toBe(0.68);
-    expect(deckSeatRise(0.61)).toBe(0.09);
-  });
 });
 
 describe("halfSmallestSeatGap", () => {

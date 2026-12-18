@@ -1,10 +1,13 @@
-import { ScriptEventSource, system } from "@minecraft/server";
+import { system } from "@minecraft/server";
 import { ScanForPlaces } from "../../../application/vehicle/scanForPlaces";
 import { asPlayerId, asVehicleId } from "../../../domain/shared/ids";
 import { rebuildVehicle } from "../../../domain/vehicle/kinds/index";
 import { SPEC } from "../../../domain/vehicle/spec";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
-import { NAMESPACE } from "../../shared/identifiers";
+import {
+  onServerScriptEvent,
+  rawMessage,
+} from "../../shared/serverScriptEvent";
 import { ActionBarLog } from "../bedrock/actionBarLog";
 import { BedrockRadarWorld } from "../bedrock/bedrockRadarWorld";
 import type { EntityIndex } from "../bedrock/entityIndex";
@@ -18,14 +21,11 @@ export function registerTestRadar(
   repo: VehicleRepository,
   index: EntityIndex,
 ): void {
-  system.afterEvents.scriptEventReceive.subscribe(
-    (ev) => {
-      if (
-        ev.id !== TEST_RADAR_EVENT ||
-        ev.sourceType !== ScriptEventSource.Server
-      )
-        return;
-      const [id, mode, extra] = ev.message.split(",");
+  onServerScriptEvent({
+    id: TEST_RADAR_EVENT,
+    parse: rawMessage,
+    handle(message) {
+      const [id, mode, extra] = message.split(",");
       if (
         !id ||
         extra !== undefined ||
@@ -90,6 +90,5 @@ export function registerTestRadar(
         else system.clearRun(timer);
       }, SPEC.radarScanInterval);
     },
-    { namespaces: [NAMESPACE] },
-  );
+  });
 }

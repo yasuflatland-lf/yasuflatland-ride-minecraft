@@ -19,11 +19,10 @@ import { BEACH_CHAIR_SPEC } from "../../../domain/resort/spec";
 import { snapYaw4 } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import {
-  gearEntities,
+  fixedGiveBack,
+  gearAdapter,
   gearFeedback,
   gearGroundChecks,
-  giveBack,
-  giveBackReceiver,
   spawnIn,
 } from "../../shared/gearEntity";
 import { BedrockPaidGroundCells } from "../../shared/groundCells";
@@ -42,7 +41,10 @@ import {
 } from "../identifiers";
 import { resortGearCells } from "./resortGearCells";
 
-const entities = gearEntities<BeachChairId>(BEACH_CHAIR);
+const adapter = gearAdapter<BeachChairId>({
+  typeIds: BEACH_CHAIR,
+  giveBackOf: fixedGiveBack(BEACH_CHAIR_ITEM, BEACH_CHAIR_SPEC.giveBack),
+});
 const feedback = gearFeedback("beach_chair");
 
 export class BedrockBeachChairWorld
@@ -53,8 +55,9 @@ export class BedrockBeachChairWorld
     BeachChairFormWorld,
     BeachChairRiderWorld
 {
-  entity = entities.entity;
-  remove = entities.remove;
+  entity = adapter.entity;
+  remove = adapter.remove;
+  dropItem = adapter.dropItem;
   showBlocked = feedback.showBlocked;
   showHitsLeft = feedback.showHitsLeft;
   showTaken = feedback.showTaken;
@@ -174,11 +177,5 @@ export class BedrockBeachChairWorld
     } catch {
       // The entity can unload between lookup and holding its pose.
     }
-  }
-  dropItem(id: BeachChairId, player: PlayerId | undefined): void {
-    const entity = this.entity(id);
-    if (!entity) return;
-    const receiver = giveBackReceiver(BEACH_CHAIR_SPEC.giveBack, player);
-    giveBack(entity, BEACH_CHAIR_ITEM, receiver);
   }
 }

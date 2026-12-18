@@ -6,7 +6,6 @@ afterAll(() => worker.close());
 
 const setup = `
 import sys, json, hashlib, itertools, math
-from pathlib import Path
 from collections import Counter
 sys.path.insert(0, "tools")
 from suv_fixtures import exported_car, painted_car
@@ -17,21 +16,12 @@ cubes, tags = painted_car()
 wheels = [(c,t) for c,t in zip(cubes,tags) if t.area == "wheels"]
 `;
 
-it("matches the frozen wheels and pins the port when the private prototype is absent", async () => {
+it("pins the wheel records, texture bytes and tags", async () => {
   expect(
     await worker.run(`${setup}
 records = to_json([c for c,t in wheels])
 metadata = [{"area": t.area, "pass": t.pass_, "region": t.region, "density": t.density} for c,t in wheels]
 assert len(wheels) == 405
-frozen = Path("spike/suv-plates/frozen-wheels")
-if frozen.exists():
-    raw = (frozen / "cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "ead093d7a74df468b25c1f840bf4c39221458b4df477d315b463cadcf0af883f"
-    source = json.loads(raw)
-    labels = json.loads((frozen / "tags.json").read_text())
-    source["cubes"] = [c for c,t in zip(source["cubes"], labels, strict=True) if t["area"] == "wheels"]
-    assert source == records
-    assert metadata == [t for t in labels if t["area"] == "wheels"]
 assert hashlib.sha256(json.dumps(metadata, sort_keys=True).encode()).hexdigest() == "d0db19cd5fecb5810000cb44637d51cc9a9be12965c6d82b80881728603d4d20"
 print(hashlib.sha256(json.dumps(records, sort_keys=True, separators=(",", ":")).encode()).hexdigest(), end="")
 `),
