@@ -272,7 +272,7 @@ it.each(builds)(
           const entry = e.session.takeUndo();
           expect(entry).toMatchObject({
             kind: "cells",
-            record: { selectionBefore: before, selectionAfter: built },
+            record: { selection: { before, after: built } },
           });
           if (typeof entry === "string") throw new Error(entry);
           e.session.putBackUndo(entry);

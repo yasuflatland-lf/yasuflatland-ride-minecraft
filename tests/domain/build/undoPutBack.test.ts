@@ -59,17 +59,21 @@ it("take then put back restores every entry in order without trimming or replaci
 });
 
 it("retains optional pre-edit selections on the newest entries after eviction", () => {
-  const selection = fc.option(
-    fc.tuple(cell, cell).map(([a, b]) => boxOf(a, b)),
+  const selectionChange = fc.option(
+    fc.tuple(cell, cell, cell, cell).map(([a, b, c, d]) => ({
+      before: boxOf(a, b),
+      beforeTaps: { from: a, to: b },
+      after: boxOf(c, d),
+    })),
     { nil: undefined },
   );
   const historyEntry = fc
-    .tuple(entry, selection)
-    .map(([item, selectionBefore]): UndoEntry => {
-      if (!selectionBefore) return item;
+    .tuple(entry, selectionChange)
+    .map(([item, selection]): UndoEntry => {
+      if (!selection) return item;
       return item.kind === "cells"
-        ? { kind: "cells", record: { ...item.record, selectionBefore } }
-        : { kind: "snapshot", snapshot: { ...item.snapshot, selectionBefore } };
+        ? { kind: "cells", record: { ...item.record, selection } }
+        : { kind: "snapshot", snapshot: { ...item.snapshot, selection } };
     });
   const depth = BUILD_SPEC.undoDepth;
   fc.assert(
