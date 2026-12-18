@@ -3,14 +3,14 @@ import type { EngineCommand } from "./drive";
 
 type CommandOutput = EngineCommand | readonly EngineCommand[];
 
-interface CommandSource<Args extends unknown[]> {
-  next(...args: Args): CommandOutput | undefined;
+interface CommandSource<Values> {
+  next(values: Values): CommandOutput | undefined;
   resync(): void;
 }
 
 /** Registers command builders in send order and resets their latches together (ADR 0127). */
 export class SyncedCommands<Values> {
-  private readonly sources: CommandSource<[Values]>[] = [];
+  private readonly sources: CommandSource<Values>[] = [];
 
   /** An undefined selection leaves the latch untouched for passes that send only part of the group. */
   add<T>(
@@ -27,21 +27,6 @@ export class SyncedCommands<Values> {
         return changed === undefined ? undefined : build(changed, values);
       },
       resync: () => latch.resync(),
-    });
-    return this;
-  }
-
-  /** Includes a resend source whose send rules differ from change detection. */
-  include<Args extends unknown[]>(
-    source: CommandSource<Args>,
-    select: (values: Values) => Args | undefined,
-  ): this {
-    this.sources.push({
-      next(values) {
-        const args = select(values);
-        return args === undefined ? undefined : source.next(...args);
-      },
-      resync: () => source.resync(),
     });
     return this;
   }
