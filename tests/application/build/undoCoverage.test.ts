@@ -78,7 +78,15 @@ function setup() {
     log,
   );
   const session = repo.getOrCreate(playerId);
-  const undo = new UndoEdit(repo, feedback, jobs, world, structures, log);
+  const undo = new UndoEdit(
+    repo,
+    feedback,
+    jobs,
+    world,
+    structures,
+    log,
+    players,
+  );
   return {
     repo,
     world,

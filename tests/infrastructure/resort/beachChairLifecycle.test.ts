@@ -36,6 +36,7 @@ function fixture() {
       isVehicleSpace: () => false,
       isCampSpace: () => false,
     }),
+    { warn: vi.fn() },
   );
   const refresh = vi.spyOn(riders, "refresh").mockImplementation(() => {});
   registerBeachChairLifecycle(riders);

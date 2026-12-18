@@ -1,3 +1,4 @@
+import { type Cell, sameCell } from "../../domain/shared/cells";
 import type { PlayerId } from "../../domain/shared/ids";
 import { ticks } from "../../domain/shared/ticks";
 import type { WarpPointId } from "../../domain/warp/ids";
@@ -31,14 +32,22 @@ export class WarpTo {
       this.removeGone(playerId, point);
       return;
     }
-    const feet = chooseLanding(point.cell, (feet) =>
+    const first = chooseLanding(point.cell, (feet) =>
       this.world.isStandable(point.dimension, feet),
     );
-    if (!this.world.teleport(playerId, point.dimension, feet)) {
+    if (!this.world.teleport(playerId, point.dimension, first)) {
       this.feedback.teleportFailed(playerId);
       return;
     }
-    if (presence !== "unloaded") return;
+    if (presence === "unloaded")
+      await this.settleArrival(playerId, point, first);
+  }
+
+  private async settleArrival(
+    playerId: PlayerId,
+    point: WarpPoint,
+    first: Cell,
+  ): Promise<void> {
     let elapsed = 0;
     for (;;) {
       const arrival = this.world.presence(point);
@@ -46,8 +55,15 @@ export class WarpTo {
         this.removeGone(playerId, point);
         return;
       }
-      if (arrival === "present" || elapsed >= WARP_SPEC.arrivalCheckMaxTicks)
+      if (arrival === "present") {
+        const second = chooseLanding(point.cell, (feet) =>
+          this.world.isStandable(point.dimension, feet),
+        );
+        if (!sameCell(first, second))
+          this.world.teleport(playerId, point.dimension, second);
         return;
+      }
+      if (elapsed >= WARP_SPEC.arrivalCheckMaxTicks) return;
       const step = ticks(
         Math.min(
           WARP_SPEC.arrivalCheckTicks,

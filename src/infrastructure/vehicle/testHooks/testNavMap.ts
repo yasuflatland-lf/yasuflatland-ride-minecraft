@@ -1,11 +1,9 @@
-import {
-  type Player,
-  ScriptEventSource,
-  system,
-  world,
-} from "@minecraft/server";
+import { type Player, system, world } from "@minecraft/server";
 import { NAV_DESTINATIONS } from "../../../domain/vehicle/navigation/destinations";
-import { NAMESPACE } from "../../shared/identifiers";
+import {
+  onServerScriptEvent,
+  rawMessage,
+} from "../../shared/serverScriptEvent";
 import { giveExplorerMap } from "../bedrock/navMapDelivery";
 import { TEST_NAV_MAP_EVENT, TEST_NAV_MAP_RESULT } from "./identifiers";
 import { navMapReply } from "./navMapReply";
@@ -23,14 +21,11 @@ function observeFilledMaps(player: Player): number | undefined {
 }
 
 export function registerTestNavMap(): void {
-  system.afterEvents.scriptEventReceive.subscribe(
-    (event) => {
-      if (
-        event.id !== TEST_NAV_MAP_EVENT ||
-        event.sourceType !== ScriptEventSource.Server
-      )
-        return;
-      const [playerId, name, extra] = event.message.split(",");
+  onServerScriptEvent({
+    id: TEST_NAV_MAP_EVENT,
+    parse: rawMessage,
+    handle(message) {
+      const [playerId, name, extra] = message.split(",");
       if (!playerId) return;
       let reply: string;
       try {
@@ -39,7 +34,7 @@ export function registerTestNavMap(): void {
         );
         if (!destination || extra !== undefined)
           throw new Error(
-            `Invalid destination: ${event.message.slice(playerId.length + 1)}`,
+            `Invalid destination: ${message.slice(playerId.length + 1)}`,
           );
         const player = world
           .getAllPlayers()
@@ -59,6 +54,5 @@ export function registerTestNavMap(): void {
       }
       system.sendScriptEvent(TEST_NAV_MAP_RESULT, reply);
     },
-    { namespaces: [NAMESPACE] },
-  );
+  });
 }
