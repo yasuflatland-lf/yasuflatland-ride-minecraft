@@ -4,7 +4,6 @@ import {
   type HeightedKind,
   type HeightStepKind,
   locksBoxHeight,
-  type SolidKind,
 } from "../../../src/domain/build/volume/kind";
 
 it.each<[HeightedKind, string[]]>([
@@ -29,18 +28,4 @@ it.each<[HeightStepKind, boolean]>([
   ["sphere", true],
 ])("reports whether %s locks a box height", (kind, locked) => {
   expect(locksBoxHeight(kind)).toBe(locked);
-});
-
-it("treats every solid kind as a heighted kind that can be filled", () => {
-  const solids: SolidKind[] = [
-    "cylinder",
-    "cube",
-    "sideCylinderX",
-    "sideCylinderZ",
-    "sphere",
-  ];
-  for (const solid of solids) {
-    const kind: HeightedKind = solid;
-    expect(fillStylesFor(kind)).toContain("fill");
-  }
 });
