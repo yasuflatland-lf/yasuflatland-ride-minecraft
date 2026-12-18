@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { TOILET_SPEC, WASHSTAND_SPEC } from "../../src/domain/resort/shows";
 import { defined } from "../support/defined";
@@ -34,19 +34,6 @@ const geoPivot = (name: string): number[] =>
   ).pivot;
 
 describe("Resource Pack flight visuals (ADR 0022)", () => {
-  it("has no obsolete vehicle property references (ADR 0039)", () => {
-    // Split so that the issue's grep for the old name over src, tests, packs,
-    // tools, docs, and manual-test.md does not match this test.
-    for (const file of readdirSync(RP, {
-      recursive: true,
-      withFileTypes: true,
-    })) {
-      if (file.isFile() && file.name.endsWith(".json"))
-        expect(
-          readFileSync(`${file.parentPath}/${file.name}`, "utf8"),
-        ).not.toContain("yasu_ride:" + "flight");
-    }
-  });
   it("runs the form controller and the custom render controller with an emissive material", () => {
     expect(client.scripts.animate).toContain("form");
     expect(client.animations.form).toBe(

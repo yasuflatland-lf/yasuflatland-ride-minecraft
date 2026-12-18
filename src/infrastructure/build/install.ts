@@ -149,6 +149,7 @@ export function installBuild(deps: {
       blocks,
       ports.structures,
       consoleLogger,
+      players,
     ),
     clear,
   };

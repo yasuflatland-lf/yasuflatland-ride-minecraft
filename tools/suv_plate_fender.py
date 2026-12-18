@@ -48,8 +48,6 @@ HOUSING_FLOOR = 19.5
 LAMP_TOP = 22.55  # lamp housing top: body colour above, black housing below
 DOOR_Z = FRONT_DOOR[0][0]
 SILL_Y = 12.4
-SHUT_Y = 25.2  # hood shut line along the side, top of the fender's rear panel
-COWL_Z = -22.3
 
 
 def hood_wall(z):

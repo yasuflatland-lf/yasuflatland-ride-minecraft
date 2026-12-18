@@ -1,9 +1,4 @@
-import {
-  type Entity,
-  ScriptEventSource,
-  system,
-  world,
-} from "@minecraft/server";
+import { type Entity, system, world } from "@minecraft/server";
 import { cellOf } from "../../../domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../domain/shared/ids";
 import { add3 } from "../../../domain/shared/vec";
@@ -13,7 +8,11 @@ import { seatWorldPositions } from "../../../domain/vehicle/seats";
 import type { Vehicle } from "../../../domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
 import { sampleBlock } from "../../shared/blocks";
-import { id, NAMESPACE } from "../../shared/identifiers";
+import { id } from "../../shared/identifiers";
+import {
+  onServerScriptEvent,
+  rawMessage,
+} from "../../shared/serverScriptEvent";
 import { isWaterAt } from "../bedrock/water";
 
 export const BOOST_RIDER_PROBE = "yasu_ride_test:boost_rider";
@@ -167,16 +166,17 @@ async function probeCrew(vehicle: Vehicle, entity: Entity): Promise<void> {
 }
 
 export function registerTestBoostCrew(repo: VehicleRepository): void {
-  system.afterEvents.scriptEventReceive.subscribe(
-    (ev) => {
-      if (ev.sourceType !== ScriptEventSource.Server) return;
-      if (ev.id === TEST_BOOST_RIDER_EVENT) {
-        boardCamperProbe(repo, ev.message);
-        return;
-      }
-      if (ev.id !== TEST_BOOST_CREW_EVENT) return;
-      const vehicle = repo.get(asVehicleId(ev.message));
-      const entity = world.getEntity(ev.message);
+  onServerScriptEvent({
+    id: TEST_BOOST_RIDER_EVENT,
+    parse: rawMessage,
+    handle: (message) => boardCamperProbe(repo, message),
+  });
+  onServerScriptEvent({
+    id: TEST_BOOST_CREW_EVENT,
+    parse: rawMessage,
+    handle(message) {
+      const vehicle = repo.get(asVehicleId(message));
+      const entity = world.getEntity(message);
       if (!vehicle || !entity) return;
       void probeCrew(vehicle, entity).catch((error) => {
         system.sendScriptEvent(
@@ -185,6 +185,5 @@ export function registerTestBoostCrew(repo: VehicleRepository): void {
         );
       });
     },
-    { namespaces: [NAMESPACE] },
-  );
+  });
 }

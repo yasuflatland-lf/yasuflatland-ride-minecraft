@@ -1015,3 +1015,38 @@ export async function bulldozerTools(
     );
   });
 }
+
+export async function bulldozerBladeWallPush(a: Arena): Promise<Outcome> {
+  const floor = a.box(88, a.gy - 1, 80, 110, a.gy - 1, 87);
+  const wall = 100;
+  const column = () => [0, 1, 2].map((dy) => cellType(a, wall, a.gy + dy, 83));
+  try {
+    cleanup(a);
+    a.dim.runCommand(`fill ${floor} soul_sand`);
+    a.dim.runCommand(`fill ${a.box(wall, a.gy, 81, wall, a.gy + 2, 85)} stone`);
+    return await withBulldozer(a, 96.5, 83.5, -90, async (car) => {
+      await setBlade(car, true);
+      drive(car, 0, 1);
+      await wait(100);
+      drive(car, 0, 0);
+      await wait(20);
+      await setBlade(car, false);
+      const x = a.local(car.location).x;
+      const before = column();
+      drive(car, 0, 0.2);
+      await wait(20);
+      drive(car, 0, 0);
+      const after = column();
+      return {
+        pass:
+          Math.abs(x + BULLDOZER_SPEC.hitboxFront - wall) < 0.1 &&
+          before.every((type) => type === "minecraft:stone") &&
+          after.every((type) => type === "minecraft:air"),
+        detail: `x=${x.toFixed(2)} before=${before.join(",")} after=${after.join(",")}`,
+      };
+    });
+  } finally {
+    a.dim.runCommand(`fill ${floor} stone`);
+    cleanup(a);
+  }
+}

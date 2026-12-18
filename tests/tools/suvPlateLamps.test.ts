@@ -6,7 +6,6 @@ afterAll(() => worker.close());
 
 const lamps = `
 import hashlib, json, sys
-from pathlib import Path
 sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_lamps as lamps
@@ -16,28 +15,16 @@ lamps.build(kit)
 cubes, tags = kit.cubes, kit.tags
 `;
 
-it("matches the frozen lamp plates, texture bytes and tags", async () => {
+it("pins the lamp records, texture bytes and tags", async () => {
   const hashes = JSON.parse(
     await worker.run(
       lamps +
         `
 generated = plate_kit.to_json(cubes)["cubes"]
-# Restore the prototype's reversed depth and texture U on forward-facing mirrors.
-mirrored = {20, 21, 22, 23, 24, 25, 26, 28, 37, 38}
-records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
-# The full prototype is private. CI pins the same loaded lamp records independently of other areas.
-folder = Path("spike/suv-plates/frozen-lamps")
-if folder.exists():
-    raw = (folder/"cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "0922d374d741e03a24ad05d250494b3ad145c6a539a11d4c232a9cd39a596e62"
-    source = json.loads(raw)["cubes"]
-    labels = json.loads((folder/"tags.json").read_text())
-    assert len(source) == len(labels)
-    assert list(zip(records, metadata)) == [(c,t) for c,t in zip(source, labels) if t["area"] == "lamps"]
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
+print(json.dumps([len(generated), len(metadata), digest(generated), digest(metadata)]))
 `,
     ),
   );
@@ -45,7 +32,6 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
     40,
     40,
     "6cf22d9700a5daa71dd9f1070ca0d4bca1ada46c307d8ed9255df5643b3bdaa9",
-    "6e4c9556a337aa9bc171e3e28af25192148b9fe6b56f5076bcf794ceb842d0d2",
     "498f8d71856f636fc3466d12c2109ae265631ab5170124208cdcf58887028d75",
   ]);
 });

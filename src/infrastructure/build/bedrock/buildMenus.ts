@@ -18,6 +18,7 @@ import {
   type UtilityEntryId,
   utilityMenu,
 } from "../../../domain/build/flow/menu";
+import type { BuildFlow } from "../../../domain/build/flow/state";
 import { isRoofKind } from "../../../domain/build/roof/roof";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
 import { BUILD_SPEC } from "../../../domain/build/spec";
@@ -149,45 +150,62 @@ export class BedrockBuildMenus implements BuildMenus {
       const flow = this.repo.get(playerId)?.flow;
       if (flow?.kind !== "stairContents" || flow.op !== op) return;
       const terrace = op === "terrace";
-      let id: StairContents | "confirm" | "cancel" | undefined;
-      try {
-        id = await chooseFromForm(
-          player,
-          terrace ? BUILD_FORM.terraceTitle : BUILD_FORM.stairContentsTitle,
-          terrace
-            ? terraceMenu(flow).map((entry) => ({
-                id: entry.id,
-                textKey: menuLabel(entry),
-              }))
-            : stairContentsMenu(flow).map(({ id }) => ({
-                id,
-                textKey: stairLabels[id],
-              })),
-          terrace
-            ? {
-                translate: BUILD_FORM.terraceBody,
-                with: [
-                  String(
-                    stairCellCount(
-                      flow.staircase,
-                      TERRACE_ROLES,
-                      this.world.heightRange(flow.start.dimensionId),
+      await this.answerOrCancel(
+        player,
+        flow,
+        () =>
+          chooseFromForm(
+            player,
+            terrace ? BUILD_FORM.terraceTitle : BUILD_FORM.stairContentsTitle,
+            terrace
+              ? terraceMenu(flow).map((entry) => ({
+                  id: entry.id,
+                  textKey: menuLabel(entry),
+                }))
+              : stairContentsMenu(flow).map(({ id }) => ({
+                  id,
+                  textKey: stairLabels[id],
+                })),
+            terrace
+              ? {
+                  translate: BUILD_FORM.terraceBody,
+                  with: [
+                    String(
+                      stairCellCount(
+                        flow.staircase,
+                        TERRACE_ROLES,
+                        this.world.heightRange(flow.start.dimensionId),
+                      ),
                     ),
-                  ),
-                ],
-              }
-            : undefined,
-        );
-      } finally {
-        if (player.isValid && this.repo.get(playerId)?.flow === flow) {
+                  ],
+                }
+              : undefined,
+          ),
+        (id) => {
           const choose = terrace ? "chooseTerrace" : "chooseStairContents";
-          this.choices[choose](playerId, id ?? "cancel");
+          this.choices[choose](playerId, id);
           // A refused edit leaves the fixed goal in place, but the form has closed.
           if (this.repo.get(playerId)?.flow === flow)
             this.choices[choose](playerId, "cancel");
-        }
-      }
+        },
+      );
     });
+  }
+
+  private async answerOrCancel<Id extends string>(
+    player: Player,
+    flow: BuildFlow,
+    ask: () => Promise<Id | "cancel" | undefined>,
+    apply: (id: Id | "cancel") => void,
+  ): Promise<void> {
+    const playerId = asPlayerId(player.id);
+    let id: Id | "cancel" | undefined;
+    try {
+      id = await ask();
+    } finally {
+      if (player.isValid && this.repo.get(playerId)?.flow === flow)
+        apply(id ?? "cancel");
+    }
   }
 
   showUtilityMenu(player: Player): Promise<void> {
@@ -264,31 +282,34 @@ export class BedrockBuildMenus implements BuildMenus {
       return;
     }
     const sides = terrainSides(area);
-    const id = await chooseFromForm(
+    await this.answerOrCancel(
       player,
-      flow.op === "fillBelow"
-        ? BUILD_FORM.fillBelowTitle
-        : BUILD_FORM.removeAboveTitle,
-      terrainMenu(flow).map((entry) => ({
-        id: entry.id,
-        textKey: menuLabel(entry),
-      })),
-      {
-        translate:
+      flow,
+      () =>
+        chooseFromForm(
+          player,
           flow.op === "fillBelow"
-            ? BUILD_FORM.fillBelowBody
-            : BUILD_FORM.removeAboveBody,
-        with: [
-          String(sides.x),
-          String(sides.z),
-          String(box.min.y),
-          String(box.max.y),
-        ],
-      },
+            ? BUILD_FORM.fillBelowTitle
+            : BUILD_FORM.removeAboveTitle,
+          terrainMenu(flow).map((entry) => ({
+            id: entry.id,
+            textKey: menuLabel(entry),
+          })),
+          {
+            translate:
+              flow.op === "fillBelow"
+                ? BUILD_FORM.fillBelowBody
+                : BUILD_FORM.removeAboveBody,
+            with: [
+              String(sides.x),
+              String(sides.z),
+              String(box.min.y),
+              String(box.max.y),
+            ],
+          },
+        ),
+      (id) => this.choices.chooseTerrain(playerId, id),
     );
-    if (!player.isValid) return;
-    // An unanswered form must not leave the flow here, since taps do nothing in this state.
-    this.choices.chooseTerrain(playerId, id ?? "cancel");
   }
 
   private async heightSlider(player: Player): Promise<void> {

@@ -5,7 +5,7 @@ import type { SpaceCheck } from "../../../application/shared/ports/space";
 import type { VehicleHostState } from "../../../application/shared/ports/vehicleHost";
 import type {
   DriveWorld,
-  VehicleSnapshot,
+  LoadedVehicleReads,
 } from "../../../application/vehicle/ports/drive";
 import type { Cell } from "../../../domain/shared/cells";
 import type {
@@ -164,7 +164,7 @@ export class BedrockVehicleWorld implements DriveWorld {
     return this.loaded.hostState(vehicleId);
   }
 
-  loadedVehicles(): VehicleSnapshot[] {
+  loadedVehicles(): LoadedVehicleReads {
     return this.loaded.loadedVehicles();
   }
 
