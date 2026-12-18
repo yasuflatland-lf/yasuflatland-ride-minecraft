@@ -339,3 +339,54 @@ it("reports upright straight driving and signed rider lean in sustained turns", 
     ),
   );
 });
+
+function surfaceTakeoff(roof: number) {
+  const drive = new ScooterDrive(0, {});
+  const bed = -1;
+  const ceiling = roof - SCOOTER_SPEC.carHeight;
+  let body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
+  let y = bed;
+  let vy = 0;
+  let tick = 0;
+  function step(raw: RawInput) {
+    const { impulse } = drive.step(raw, {
+      ...context(),
+      tick: tick++,
+      location: { ...body.pos, y },
+      velocity: { ...body.vel, y: vy },
+      onGround: y === bed,
+      solidAt: (offset) => y + offset.y < bed || y + offset.y >= roof,
+      waterAt: (offset) => Math.floor(y + offset.y) === bed,
+    });
+    body = engineStep(body, impulse, { mu: 0.688 }).body;
+    vy += impulse.y;
+    y = Math.max(bed, Math.min(ceiling, y + vy));
+    if (y === bed || y === ceiling) vy = 0;
+    if (drive.form === "car") vy -= 0.08;
+  }
+  for (let i = 0; i < 20; i++) step(idle);
+  step({ ...idle, jump: true });
+  step(idle);
+  step({ ...idle, jump: true });
+  return { drive, throttle: () => step({ ...idle, moveY: 1 }) };
+}
+
+it("returns to floating when a low ceiling keeps the takeoff wet", () => {
+  const { drive, throttle } = surfaceTakeoff(1);
+  for (let i = 0; i < SCOOTER_SPEC.wetTakeoffLimitTicks; i++) {
+    expect(drive.form).toBe("takeoff");
+    throttle();
+  }
+  expect(drive.form).toBe("car");
+  for (let i = 0; i < 5; i++) throttle();
+  expect(drive.speed).toBeGreaterThan(0);
+});
+
+it("reaches hover when the roof leaves room to clear the water", () => {
+  const { drive, throttle } = surfaceTakeoff(2);
+  for (let i = 0; i < SCOOTER_SPEC.takeoffTicks; i++) {
+    expect(drive.form).toBe("takeoff");
+    throttle();
+  }
+  expect(drive.form).toBe("hover");
+});
