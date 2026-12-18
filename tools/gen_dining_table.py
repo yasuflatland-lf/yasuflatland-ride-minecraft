@@ -11,14 +11,10 @@ panels = load_tool("panels")
 tilt = load_tool("cube_tilt")
 texture_io = load_tool("texture_io")
 wicker = load_tool("wicker")
-# daining_table_whole.png outer top corners, clockwise from the left.
-REF_TOP_CORNERS = ((34, 83), (284, 66), (410, 107), (136, 128))
-# Square pinhole fit with the established azimuth: corner RMS error 0.081 px.
-REF_VIEW_AZIMUTH = 23.62
-REF_VIEW_ELEVATION = 9.42954
-REF_CAMERA_DISTANCE_WIDTHS = 8.00566
-# daining_table_whole.png floor contacts, in the same order as the corners.
-REF_FLOOR_CONTACTS = ((80, 354), (270, 333), (358, 385), (154, 410))
+# daining_table_whole.png outer top corners (34, 83), (284, 66), (410, 107), (136, 128),
+# clockwise from the left. A square pinhole fit at azimuth 23.62, elevation 9.42954
+# and 8.00566 widths away gives a corner RMS error of 0.081 px.
+# Floor contacts in the same order: (80, 354), (270, 333), (358, 385), (154, 410).
 # Joint fit of height and square foot spread through the calibrated camera.
 # Coordinate RMS error is 1.74 image px; hand-picked edges limit precision.
 REF_WIDTH_HEIGHT_RATIO = 1 / 0.995573
@@ -30,7 +26,6 @@ TOP_HALF = round(TOP_PX * REF_WIDTH_HEIGHT_RATIO) / 2
 TOP_LIMIT = 1
 # daining_table_whole.png front rim spans y=128..137; calibrated vertical
 # projection at that corner gives approximately 0.030 of the table height.
-REF_FRONT_RIM_Y = (128, 137)
 REF_RIM_HEIGHT_RATIO = 0.030
 RIM_DEPTH = TOP_PX * REF_RIM_HEIGHT_RATIO
 RIM_BOTTOM = TOP_PX - RIM_DEPTH
@@ -47,7 +42,6 @@ LEG_FOOT_OFFSET = TOP_HALF * REF_FOOT_TOP_RATIO
 # daining_table_whole.png ring centerline bounds x=133..299, y=217..253.
 # Fitting a horizontal circle through the same camera gives radius/width
 # 0.293337 and a drop below the top of 0.501818 tabletop widths.
-REF_RING_CENTERLINE_BOUNDS = (133, 299, 217, 253)
 REF_RING_DIAMETER_TOP_RATIO = 2 * 0.293337
 REF_RING_DROP_TOP_RATIO = 0.501818
 RING_RADIUS = TOP_HALF * REF_RING_DIAMETER_TOP_RATIO
@@ -68,7 +62,6 @@ LEG_TOP_WIDTH = TOP_PX * REF_LEG_HEIGHT_RATIO
 LEG_WAIST_WIDTH = TOP_PX * REF_WAIST_DIAMETER / REF_CLOSEUP_HEIGHT
 LEG_FOOT_WIDTH = TOP_PX * REF_FOOT_DIAMETER / REF_CLOSEUP_HEIGHT
 RING_HALF = TOP_PX * REF_RING_TUBE / REF_CLOSEUP_HEIGHT / 2
-RING_OUTER_RADIUS = RING_RADIUS + RING_HALF
 FOOT_Y = LEG_FOOT_WIDTH / 2
 PANEL_LEG_Y = RIM_BOTTOM
 LEG_WAIST = RING_RADIUS / math.sqrt(2)

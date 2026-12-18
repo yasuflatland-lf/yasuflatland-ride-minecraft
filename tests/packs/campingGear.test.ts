@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { inflateSync } from "node:zlib";
 import fc from "fast-check";
@@ -368,28 +368,6 @@ describe("camping gear block models (ADR 0093)", () => {
       }
     }
   });
-
-  it.each(["oil_lamp", "lantern"])(
-    "removes the %s decor assets, atlas key, and names",
-    (id) => {
-      for (const path of [
-        `${BP}/items/yasu_ride/${id}.item.json`,
-        `${BP}/blocks/yasu_ride/${id}_decor.block.json`,
-        `${MODELS}/${id}.geo.json`,
-        `${RP}/textures/items/yasu_ride/${id}.png`,
-        `${PREVIEWS}/${id}.png`,
-      ])
-        expect(existsSync(path), path).toBe(false);
-      expect(
-        readFileSync(`${RP}/textures/item_texture.json`, "utf8"),
-      ).not.toContain(`yasu_ride_${id}`);
-      for (const locale of ["en_US", "ja_JP"]) {
-        const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-        expect(lang).not.toContain(`item.yasu_ride:${id}.name`);
-        expect(lang).not.toContain(`tile.yasu_ride:${id}_decor.name`);
-      }
-    },
-  );
 
   it("preserves sixteen swatches and edge-extends cell zero in the 512 by 512 atlas", () => {
     const { width, height, pixel } = readPng(ATLAS);

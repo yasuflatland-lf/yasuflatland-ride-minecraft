@@ -5,6 +5,7 @@ import {
   toiletRiderSeen,
 } from "../../domain/resort/toiletShow";
 import type { PlayerId } from "../../domain/shared/ids";
+import type { Logger } from "../shared/ports/logger";
 import { RiderWatch } from "../shared/riderWatch";
 import type { ShowSound } from "./ports/showSound";
 import type { ToiletWorld } from "./ports/toiletWorld";
@@ -18,6 +19,7 @@ export class WatchToiletDismount {
     private readonly states: ShowStates,
     sound: ShowSound,
     now: () => number,
+    log: Logger,
   ) {
     this.watch = new RiderWatch(
       { riderOf: (id) => this.world.riderOf(id) },
@@ -45,6 +47,7 @@ export class WatchToiletDismount {
           this.world.placeBeside(id, player);
         },
       },
+      log,
     );
   }
 

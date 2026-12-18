@@ -25,6 +25,8 @@ from tool_loader import load_tool
 cube_tilt = load_tool("cube_tilt")
 face_cull = load_tool("face_cull")
 monitor = load_tool("monitor")
+geo_doc = load_tool("geo_doc")
+rounded = geo_doc.rounded
 assert_axes, compound_cubes = cube_tilt.assert_axes, cube_tilt.compound_cubes
 ASSEMBLIES = {
     "blade_arms": {"owner": "bulldozer", "cubes": 7},
@@ -88,16 +90,6 @@ def mirror_x(bones):
                 # with, so z stays as written (ADR 0058).
                 c["rotation"] = [rx, -ry, rz]
     return bones
-
-
-def rounded(value):
-    if isinstance(value, float):
-        return round(value, 3) + 0.0
-    if isinstance(value, list):
-        return [rounded(v) for v in value]
-    if isinstance(value, dict):
-        return {k: rounded(v) for k, v in value.items()}
-    return value
 
 
 bones = mirror_x([
