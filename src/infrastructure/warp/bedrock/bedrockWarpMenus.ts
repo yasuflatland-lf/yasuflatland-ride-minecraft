@@ -44,6 +44,7 @@ export class BedrockWarpMenus implements WarpMenus {
   async askName(
     playerId: PlayerId,
     current?: WarpName,
+    taken?: WarpName,
   ): ReturnType<WarpMenus["askName"]> {
     const player = playerById(playerId);
     if (!player?.isValid) return { kind: "cancelled" };
@@ -51,12 +52,17 @@ export class BedrockWarpMenus implements WarpMenus {
     const answer = await new ModalFormData()
       .title({ translate: WARP_MESSAGE.nameTitle })
       .textField(
-        {
-          translate: WARP_MESSAGE.nameLabel,
-          with: [String(WARP_SPEC.nameMaxLength)],
-        },
+        taken !== undefined
+          ? {
+              translate: WARP_MESSAGE.nameTakenLabel,
+              with: [taken, String(WARP_SPEC.nameMaxLength)],
+            }
+          : {
+              translate: WARP_MESSAGE.nameLabel,
+              with: [String(WARP_SPEC.nameMaxLength)],
+            },
         "",
-        { defaultValue: current ?? "" },
+        { defaultValue: taken ?? current ?? "" },
       )
       .show(player);
     if (!player.isValid) return { kind: "cancelled" };

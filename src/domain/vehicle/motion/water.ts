@@ -1,7 +1,25 @@
 import type { Vec3 } from "../../shared/vec";
 
+interface SubmergePolicy {
+  readonly kind: "submerge";
+}
+
+interface SurfacePolicy {
+  readonly kind: "surface";
+}
+
 /** Whether a transforming kind may dive or must stay on the surface (ADR 0050). */
-export type WaterPolicy = "submerge" | "surface";
+export type WaterPolicy = SubmergePolicy | SurfacePolicy;
+
+export const SUBMERGE: WaterPolicy = Object.freeze({ kind: "submerge" });
+
+export function surfacePolicy(): SurfacePolicy {
+  return Object.freeze({ kind: "surface" });
+}
+
+export function floatsOnSurface(policy: WaterPolicy): policy is SurfacePolicy {
+  return policy.kind === "surface";
+}
 
 /**
  * Blocks of water above the feet, counting contiguous full cells upward from

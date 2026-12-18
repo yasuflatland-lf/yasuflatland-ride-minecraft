@@ -285,6 +285,7 @@ yasu_ride.toilet.flushing=The Toilet is flushing
 
 yasu_build.warp.name_title=Warp name
 yasu_build.warp.name_label=Name (up to %1 characters)
+yasu_build.warp.name_taken_label=Another warp point already uses "%1". Name (up to %2 characters)
 yasu_build.warp.list_title=Warp points
 yasu_build.warp.overworld=Overworld
 yasu_build.warp.nether=Nether

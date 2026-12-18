@@ -91,12 +91,14 @@ describe("undo history", () => {
   });
 
   it("does not add an empty record", () => {
+    const before = boxOf(
+      cellOf({ x: 0, y: 0, z: 0 }),
+      cellOf({ x: 1, y: 0, z: 1 }),
+    );
     const empty: EditRecord = {
       dimensionId: dim,
       changes: [],
-      selectionBeforeTaps: cornerTaps(
-        boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 1 })),
-      ),
+      selection: { before, beforeTaps: cornerTaps(before), after: before },
     };
     expect(withEntry(EMPTY_HISTORY, cells(empty), 10).history).toBe(
       EMPTY_HISTORY,

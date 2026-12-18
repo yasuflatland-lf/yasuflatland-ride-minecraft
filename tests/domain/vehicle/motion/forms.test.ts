@@ -21,6 +21,7 @@ import {
   verticalSpeed,
 } from "../../../../src/domain/vehicle/motion/forms";
 import type { TransformingSpec } from "../../../../src/domain/vehicle/motion/transforming";
+import { surfacePolicy } from "../../../../src/domain/vehicle/motion/water";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
 import { shallowWaterDepth, waterDepth } from "../../../support/waterDepth";
 
@@ -583,7 +584,7 @@ describe("per-kind transforming values", () => {
 describe("surface water policy", () => {
   const spec: TransformingSpec = {
     ...SUV_TRANSFORMING,
-    waterPolicy: "surface",
+    waterPolicy: surfacePolicy(),
   };
   const wet = fc.double({
     min: 0.001,

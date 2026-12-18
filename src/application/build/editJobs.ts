@@ -25,10 +25,7 @@ import type { BuildPlayers } from "./ports/players";
 import { reportEditCompletion } from "./snapshotEdit";
 import { unstuck } from "./unstuck";
 
-type EditSelection = Pick<
-  EditRecord,
-  "selectionBefore" | "selectionAfter" | "selectionBeforeTaps" | "keepEmpty"
->;
+type EditSelection = Pick<EditRecord, "selection" | "keepEmpty">;
 
 interface TickBudget {
   remaining: number;

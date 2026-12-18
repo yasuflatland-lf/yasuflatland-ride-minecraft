@@ -2,6 +2,7 @@ import { ticks } from "../../../shared/ticks";
 import type { CutRect } from "../../cutArea";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
+import { SUBMERGE } from "../../motion/water";
 export interface BladeRule extends CutRect {
   readonly bodyHeight: number;
   readonly minSpeed: number;
@@ -121,5 +122,5 @@ export const BULLDOZER_WIDE_BLADE: BladeRule = Object.freeze({
 export const BULLDOZER_TRANSFORMING = transformingSpecOf(BULLDOZER_SPEC, {
   boost: Object.freeze({ flightScale: MOTION.boostFlightScale }),
   bankEasing: "constant",
-  waterPolicy: "submerge",
+  waterPolicy: SUBMERGE,
 });

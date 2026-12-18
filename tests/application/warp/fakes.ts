@@ -89,15 +89,19 @@ class FakePlayers implements WarpPlayers {
 class FakeMenus implements WarpMenus {
   nameAnswers: Awaited<ReturnType<WarpMenus["askName"]>>[] = [];
   listAnswers: Awaited<ReturnType<WarpMenus["chooseWarp"]>>[] = [];
-  nameRequests: { playerId: PlayerId; current: WarpName | undefined }[] = [];
+  nameRequests: {
+    playerId: PlayerId;
+    current: WarpName | undefined;
+    taken: WarpName | undefined;
+  }[] = [];
   pages: {
     playerId: PlayerId;
     page: Parameters<WarpMenus["chooseWarp"]>[1];
   }[] = [];
   beforeNameAnswer: () => void = () => {};
   beforeListAnswer: () => void = () => {};
-  async askName(playerId: PlayerId, current?: WarpName) {
-    this.nameRequests.push({ playerId, current });
+  async askName(playerId: PlayerId, current?: WarpName, taken?: WarpName) {
+    this.nameRequests.push({ playerId, current, taken });
     const answer = this.nameAnswers.shift() ?? { kind: "cancelled" as const };
     this.beforeNameAnswer();
     return answer;

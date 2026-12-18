@@ -18,7 +18,6 @@ import {
   asVehicleId,
   type VehicleId,
 } from "../../../domain/shared/ids";
-import type { HoldPose } from "../../../domain/vehicle/dock/floor";
 import type { RawInput } from "../../../domain/vehicle/driveInput";
 import { hostStateFrom } from "../../../domain/vehicle/hostState";
 import type { VehicleKind } from "../../../domain/vehicle/kind";
@@ -69,7 +68,6 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
     private readonly deckSeats: DeckSeats,
     private readonly seatFillers: SeatFillers,
     private readonly helpers: readonly PerVehicleState[],
-    private readonly holds: Map<VehicleId, HoldPose>,
     private readonly releaser: VehicleReleaser,
   ) {}
 
@@ -134,10 +132,6 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
       () => this.headlightBlocks.clearGone(live),
       () => this.dockBlocks.clearGone(live),
       ...this.helpers.map((helper) => () => helper.sweepGone(live)),
-      () => {
-        for (const id of this.holds.keys())
-          if (!live.has(id)) this.holds.delete(id);
-      },
     ]);
   }
 
