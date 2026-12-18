@@ -19,14 +19,22 @@ it("rounds nested floats idempotently and represents integral results as integer
         fc.integer({ min: -20000, max: 20000 }).map((n) => n / 10000),
         fc.constant(-0),
       ),
-      async (value) => {
+      fc.constantFrom(3, 4),
+      async (value, decimals) => {
         await run(`x = float('${Object.is(value, -0) ? "-0.0" : value}')
 doc = geo_doc.rounded({"point": [x]})
 result = doc["point"][0]
 assert result == round(x, 3)
 assert isinstance(result, int) == round(x, 3).is_integer()
 assert result != 0 or math.copysign(1, result) == 1
-assert geo_doc.rounded(doc) == doc`);
+assert geo_doc.rounded(doc) == doc
+decimals = ${decimals}
+doc = geo_doc.rounded({"point": [x]}, decimals)
+result = doc["point"][0]
+assert result == round(x, decimals)
+assert isinstance(result, int) == round(x, decimals).is_integer()
+assert result != 0 or math.copysign(1, result) == 1
+assert geo_doc.rounded(doc, decimals) == doc`);
       },
     ),
   );
