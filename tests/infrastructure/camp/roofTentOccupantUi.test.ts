@@ -106,6 +106,7 @@ const target = {
   dimension: { id: "overworld" },
   location: { x: 0, y: 0, z: 0 },
 };
+let loaded: RoofTentId[];
 let occupied: Map<RoofTentId, PlayerId>;
 let occupants: RoofTentOccupantWorld;
 let leave: LeaveRoofTent;
@@ -124,8 +125,8 @@ const foot = {
 function pollFoot() {
   game.interval.mock.calls[1]?.[0]();
 }
-function interact() {
-  const event = { player, target, cancel: false };
+function interact(tent = target) {
+  const event = { player, target: tent, cancel: false };
   game.interact.mock.calls[0]?.[0](event);
   return event;
 }
@@ -158,6 +159,8 @@ beforeEach(() => {
   );
   occupied = new Map();
   occupants = {
+    occupiedBy: (player) =>
+      [...occupied.keys()].filter((id) => occupied.get(id) === player),
     occupantOf: (id) => occupied.get(id),
     setOccupant: vi.fn((id, p) => {
       if (p) occupied.set(id, p);
@@ -184,7 +187,8 @@ beforeEach(() => {
   showMenu = createRoofTentMenu(
     new RoofTentMenu(occupants, sleep as unknown as SleepInRoofTent, leave),
   );
-  track = registerRoofTentOccupantCleanup(leave, occupants);
+  loaded = [];
+  track = registerRoofTentOccupantCleanup(leave, occupants, () => loaded);
   registerRoofTentEnter(
     new EnterRoofTent(occupants),
     occupants,
@@ -320,6 +324,60 @@ it.each(["leave", "death", "dimension"])(
     expect(occupants.reveal).toHaveBeenCalledExactlyOnceWith(pid);
   },
 );
+it("does not pull a player back after switching tents with sneak held and leaving", () => {
+  const second = {
+    ...target,
+    id: asRoofTentId("second"),
+    location: { x: 1, y: 0, z: 0 },
+  };
+  loaded = [target.id, second.id];
+  interact();
+  flush();
+  poll();
+  game.tick++;
+  interact(second);
+  flush();
+  poll();
+  expect(vi.mocked(occupants.moveInside).mock.calls).toEqual([
+    [pid, target.id],
+    [pid, second.id],
+  ]);
+  player.isSneaking = false;
+  poll();
+  player.isSneaking = true;
+  poll();
+  expect(occupants.placeOutside).toHaveBeenCalledExactlyOnceWith(
+    pid,
+    second.id,
+  );
+  expect(occupied.has(second.id)).toBe(false);
+  vi.mocked(occupants.isSeated).mockReturnValue(false);
+  vi.mocked(occupants.moveInside).mockClear();
+  for (let tick = 0; tick < 60; tick++) poll();
+  expect(occupants.moveInside).not.toHaveBeenCalled();
+  expect(occupied.has(target.id)).toBe(false);
+});
+
+it.each([true, undefined])(
+  "repairs duplicate claims when seating in the second tent is %s",
+  (riding) => {
+    const second = asRoofTentId("second");
+    loaded = [target.id, second];
+    for (const id of loaded) occupied.set(id, pid);
+    vi.mocked(occupants.isSeated).mockImplementation((_, id) =>
+      id === second ? riding : undefined,
+    );
+    poll();
+    const kept = riding ? second : target.id;
+    expect(occupied).toEqual(new Map([[kept, pid]]));
+    player.isSneaking = false;
+    poll();
+    player.isSneaking = true;
+    poll();
+    expect(occupants.placeOutside).toHaveBeenCalledExactlyOnceWith(pid, kept);
+  },
+);
+
 it("waits for the entry sneak to be released before sneak-dismounting", () => {
   interact();
   flush();

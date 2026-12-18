@@ -2,6 +2,7 @@ import { system, world } from "@minecraft/server";
 import type { LeaveRoofTent } from "../../../../application/camp/leaveRoofTent";
 import type { RoofTentOccupantWorld } from "../../../../application/camp/ports/roofTentOccupant";
 import type { RoofTentId } from "../../../../domain/camp/ids";
+import { keptClaim } from "../../../../domain/camp/roofTent/occupancy";
 import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
 import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
 import { seconds, ticks } from "../../../../domain/shared/ticks";
@@ -29,19 +30,33 @@ export function registerRoofTentOccupantCleanup(
       reseatAttempts: number;
     }
   >();
+  const track = (playerId: PlayerId, tentId: RoofTentId) => {
+    if (tracked.get(playerId)?.tentId !== tentId)
+      tracked.set(playerId, {
+        tentId,
+        released: false,
+        offlineTicks: 0,
+        trackedTicks: 0,
+        reseatAttempts: 0,
+      });
+  };
   let ticks = 0;
   const restore = () => {
     for (const tentId of loadedTents()) {
       occupants.syncCeiling(tentId);
       const occupant = occupants.occupantOf(tentId);
-      if (occupant !== undefined && !tracked.has(occupant))
-        tracked.set(occupant, {
+      if (occupant === undefined) continue;
+      const entry = tracked.get(occupant);
+      if (entry && entry.tentId !== tentId) {
+        const { keep, release } = keptClaim(
+          entry.tentId,
           tentId,
-          released: false,
-          offlineTicks: 0,
-          trackedTicks: 0,
-          reseatAttempts: 0,
-        });
+          occupants.isSeated(occupant, tentId),
+        );
+        occupants.setOccupant(release, undefined);
+        if (keep !== tentId) continue;
+      }
+      track(occupant, tentId);
     }
   };
   const cleanup = (playerId: PlayerId) => {
@@ -102,14 +117,5 @@ export function registerRoofTentOccupantCleanup(
       }
     }
   }, 1);
-  return (playerId, tentId) => {
-    if (tracked.get(playerId)?.tentId !== tentId)
-      tracked.set(playerId, {
-        tentId,
-        released: false,
-        offlineTicks: 0,
-        trackedTicks: 0,
-        reseatAttempts: 0,
-      });
-  };
+  return track;
 }
