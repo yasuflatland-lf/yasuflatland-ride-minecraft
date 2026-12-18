@@ -1,0 +1,15 @@
+export const WOOD_TYPES: readonly string[] = [
+  "oak",
+  "spruce",
+  "birch",
+  "jungle",
+  "acacia",
+  "dark_oak",
+  "mangrove",
+  "cherry",
+  "pale_oak",
+  "bamboo",
+  "crimson",
+  "warped",
+  "poplar",
+];
