@@ -43,7 +43,9 @@ const interactions = [
       const useCase = new UseToilet(
         world,
         states,
-        new WatchToiletDismount(world, states, sound, () => game.tick),
+        new WatchToiletDismount(world, states, sound, () => game.tick, {
+          warn: vi.fn(),
+        }),
       );
       const execute = vi.spyOn(useCase, "execute").mockImplementation(() => {});
       registerToiletInteraction(useCase);
