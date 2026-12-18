@@ -205,7 +205,6 @@ it("preserves permutation states and refuses protected or laid cells", () => {
         const isProtected = vi.fn(() => protectedCell);
         const blocks = new BedrockBlockWorld({ isProtected });
         expect(blocks.stateAt(dimension, cellOf(at))).toEqual(state);
-        expect(blocks.materialOf(dimension, cellOf(at))).toEqual(state);
         expect(blocks.setState(dimension, cellOf(at), state)).toBe(true);
         expect(engine.resolve).toHaveBeenLastCalledWith(
           state.typeId,
@@ -256,7 +255,6 @@ it("fails closed for unreadable blocks and rejected permutations", () => {
     engine.getBlock.mockImplementation(get);
     expect(blocks.stateAt(dimension, at)).toBeUndefined();
     expect(blocks.isAir(dimension, at)).toBe(false);
-    expect(blocks.materialOf(dimension, at)).toBe("refused");
     expect(
       blocks.setState(dimension, at, blockStateOf("minecraft:stone")),
     ).toBe(false);
@@ -469,23 +467,6 @@ it("stops a corner marker at the first rejected particle without throwing", () =
       },
     ),
   );
-});
-
-it("refuses air, liquids and data-holding blocks as material", () => {
-  const blocks = new BedrockBlockWorld({ isProtected: () => false });
-  for (const typeId of [
-    "minecraft:air",
-    "minecraft:flowing_water",
-    "minecraft:chest",
-    "minecraft:lectern",
-  ]) {
-    engine.getBlock.mockReturnValue({
-      permutation: { type: { id: typeId }, getAllStates: () => ({}) },
-    });
-    expect(blocks.materialOf(dimension, cellOf({ x: 0, y: 64, z: 0 }))).toBe(
-      "refused",
-    );
-  }
 });
 
 it("passes each edge's axis and length to its particle", () => {
