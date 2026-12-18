@@ -10,7 +10,7 @@ import {
 } from "../../../../src/domain/shared/ids";
 import { soundId } from "../../../../src/domain/shared/soundId";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
-import type { Departure } from "../../../../src/domain/vehicle/dock/dock";
+import type { OverflowExit } from "../../../../src/domain/vehicle/dock/dock";
 import type { DockCell } from "../../../../src/domain/vehicle/dock/floor";
 import type { EngineCommand } from "../../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
@@ -945,7 +945,18 @@ describe("BedrockVehicleWorld dock ports", () => {
     );
   });
 
-  function departWithRefusedDeckRider(exit: Departure["exit"]) {
+  const door = { x: 5.5, y: 64, z: 2.5 };
+  const exit: OverflowExit = {
+    origin: { ...door, yaw: 90 },
+    search: { radius: 2, up: 1, down: 1 },
+  };
+  function groundAt({ y }: Vec3) {
+    return y < 64
+      ? { isAir: false, isLiquid: false, typeId: "minecraft:stone" }
+      : { isAir: true, isLiquid: false, typeId: "minecraft:air" };
+  }
+
+  function departWithRefusedDeckRider(getBlock = groundAt) {
     const { world, car, dimension } = fixture();
     car.location = { x: 0, y: 64, z: 0 };
     const player = (id: string, location: Vec3) => ({
@@ -955,6 +966,7 @@ describe("BedrockVehicleWorld dock ports", () => {
       getComponent: vi.fn(() => undefined),
       teleport: vi.fn(),
     });
+    dimension.getBlock.mockImplementation(getBlock);
     const toilet = player("toilet", { x: 1, y: 64, z: 1 });
     const near = player("near", { x: 0, y: 64, z: 0 });
     const seatRiders: unknown[] = [toilet];
@@ -994,16 +1006,38 @@ describe("BedrockVehicleWorld dock ports", () => {
   }
 
   it("moves a deck rider the camper refused at departure to the exit before standing players (ADR 0095)", () => {
-    const exit = { x: 5, y: 64, z: 2, yaw: 90 };
-    const { toilet, near } = departWithRefusedDeckRider(exit);
+    const { toilet, near } = departWithRefusedDeckRider();
     for (const p of [toilet, near])
-      expect(p.teleport).toHaveBeenCalledExactlyOnceWith(exit, {
+      expect(p.teleport).toHaveBeenCalledExactlyOnceWith(door, {
         rotation: { x: 0, y: 90 },
       });
   });
 
-  it("leaves a refused deck rider standing when the exit is blocked (ADR 0095)", () => {
-    const { toilet, near } = departWithRefusedDeckRider(undefined);
+  it.each(["air", "sweet_berry_bush"])(
+    "moves refused riders to the nearest safe column when the door has %s",
+    (obstacle) => {
+      const { toilet, near } = departWithRefusedDeckRider((at) => {
+        if (at.x === 5 && at.z === 2) {
+          if (obstacle === "air") return groundAt(door);
+          if (at.y === 64)
+            return {
+              isAir: false,
+              isLiquid: false,
+              typeId: "minecraft:sweet_berry_bush",
+            };
+        }
+        return groundAt(at);
+      });
+      for (const p of [toilet, near])
+        expect(p.teleport).toHaveBeenCalledExactlyOnceWith(
+          { x: 4.5, y: 64, z: 1.5 },
+          { rotation: { x: 0, y: exit.origin.yaw } },
+        );
+    },
+  );
+
+  it("leaves refused riders standing when no cell is safe", () => {
+    const { toilet, near } = departWithRefusedDeckRider(() => groundAt(door));
     expect(toilet.teleport).not.toHaveBeenCalled();
     expect(near.teleport).not.toHaveBeenCalled();
   });
@@ -1017,6 +1051,7 @@ describe("BedrockVehicleWorld dock ports", () => {
       getComponent: vi.fn(() => undefined),
       teleport: vi.fn(),
     });
+    dimension.getBlock.mockImplementation(groundAt);
     const dinette = player("dinette");
     const bystander = player("bystander");
     dimension.getPlayers.mockReturnValue([dinette, bystander]);
@@ -1029,7 +1064,7 @@ describe("BedrockVehicleWorld dock ports", () => {
     );
     world.seatStandingPlayers(asVehicleId("car"), {
       boxes: [{ min: { x: 0, y: 64, z: 0 }, max: { x: 3, y: 67, z: 3 } }],
-      exit: { x: 5, y: 64, z: 2, yaw: 90 },
+      exit,
     });
     expect(addRider.mock.calls).toEqual([[bystander]]);
     expect(dinette.teleport).not.toHaveBeenCalled();
@@ -1052,6 +1087,7 @@ describe("BedrockVehicleWorld dock ports", () => {
       getComponent: vi.fn(() => (riding ? {} : undefined)),
       teleport: vi.fn(),
     });
+    dimension.getBlock.mockImplementation(groundAt);
     const far = player("far", 2, 66, 1);
     const near = player("near", 0, 64, 0);
     const middle = player("middle", 0, 65, 1);
@@ -1079,7 +1115,7 @@ describe("BedrockVehicleWorld dock ports", () => {
         { min: { x: 0, y: 64, z: 0 }, max: { x: 3, y: 67, z: 3 } },
         { min: { x: -3, y: 64, z: 0 }, max: { x: 0, y: 67, z: 3 } },
       ],
-      exit: { x: 5, y: 64, z: 2, yaw: 90 },
+      exit,
     };
     world.seatStandingPlayers(asVehicleId("missing"), departure);
     expect(dimension.getPlayers).not.toHaveBeenCalled();
@@ -1088,7 +1124,7 @@ describe("BedrockVehicleWorld dock ports", () => {
     for (const p of [near, middle, outside, riding])
       expect(p.teleport).not.toHaveBeenCalled();
     for (const p of [far, otherBox])
-      expect(p.teleport).toHaveBeenCalledExactlyOnceWith(departure.exit, {
+      expect(p.teleport).toHaveBeenCalledExactlyOnceWith(door, {
         rotation: { x: 0, y: 90 },
       });
     for (const p of [far, otherBox]) p.teleport.mockClear();
