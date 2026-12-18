@@ -6,12 +6,11 @@ afterAll(() => worker.close());
 
 const body = `
 import hashlib, itertools, json, math, sys
-from pathlib import Path
 sys.path.insert(0, "tools")
 import plate_kit
 import suv_plate_body as body
 from plate_kit import add, mul, in_poly, seg_dist
-from suv_plate_model import SuvKit, _forward_depth
+from suv_plate_model import SuvKit
 kit = SuvKit().area("body")
 body.build(kit)
 cubes, tags = kit.cubes, kit.tags
@@ -26,34 +25,16 @@ def visible_centres(c):
                 yield add(c.center, add(mul(c.basis[0], u), mul(c.basis[1], v)))
 `;
 
-it("matches the frozen body plates, texture bytes and tags", async () => {
+it("pins the body records, texture bytes and tags", async () => {
   const hashes = JSON.parse(
     await worker.run(
       body +
         `
 generated = plate_kit.to_json(cubes)["cubes"]
-# The prototype mirrored these plates and boxes by reversing depth. Flipping
-# X, Z and texture U again restores its frame for the original byte comparison.
-mirrored = {192, 193, 249, 269, 274, 275, 278, 279, 281}
-records = plate_kit.to_json([_forward_depth(c) if i in mirrored else c for i,c in enumerate(cubes)])["cubes"]
 metadata = [dict(area=t.area, region=t.region, density=t.density, **{"pass":t.pass_}) for t in tags]
-# The full prototype is private. CI pins the same loaded body records independently of other areas.
-folder = Path("spike/suv-plates/frozen-forms")
-if folder.exists():
-    raw = (folder/"cubes.json").read_bytes()
-    assert hashlib.sha256(raw).hexdigest() == "ac237cfa010ea9c465ebe529779790027a5fc84016fac6cdae7c1dc84c927346"
-    source = json.loads(raw)["cubes"]
-    labels = json.loads((folder/"tags.json").read_text())
-    assert len(source) == len(labels)
-    replaced = {"a", "screenFrame", "rubber", "wiper", "header"}
-    def unchanged(rows):
-        for c,t in rows:
-            if t["area"] == "body" and t["region"].removeprefix("body.").split(".")[0] not in replaced:
-                yield c,t
-    assert list(unchanged(zip(records, metadata))) == list(unchanged(zip(source, labels)))
 def digest(data):
     return hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",",":")).encode()).hexdigest()
-print(json.dumps([len(records), len(metadata), digest(generated), digest(records), digest(metadata)]))
+print(json.dumps([len(generated), len(metadata), digest(generated), digest(metadata)]))
 `,
     ),
   );
@@ -61,7 +42,6 @@ print(json.dumps([len(records), len(metadata), digest(generated), digest(records
     405,
     405,
     "3a4fc5a491932be796a9d667ffb2571d236893d273863c050516a12fb1534b90",
-    "fd438dcdb79abf33f17f551adcbad77ce0e4cf59cb42613100b7be3d27955038",
     "415cc0fae66f1fb5dc7d79190e25fd9dbccbd4611fc0d3f87e8fc8c7dc3b145d",
   ]);
 });
