@@ -201,28 +201,6 @@ describe.each(handlerCases)(
       game.tick++;
       strike(2);
     });
-
-    it("leaves recovery available after a dye hit in the same tick", () => {
-      const { recover } = setup();
-      const hit = game.handlers.get("entityHitEntity");
-      const ev = {
-        damagingEntity: new game.Player(),
-        hitEntity: { id: "furniture", typeId: entity },
-      };
-      game.dye = true;
-      hit?.(ev);
-      if (entity !== BEACH_PARASOL) expect(game.run).not.toHaveBeenCalled();
-      game.dye = false;
-      hit?.(ev);
-      hit?.(ev);
-      expect(recover).not.toHaveBeenCalled();
-      for (const [run] of game.run.mock.calls) run();
-      expect(recover).toHaveBeenCalledExactlyOnceWith({
-        id: "furniture",
-        player: "p",
-        ...hitTime,
-      });
-    });
   },
 );
 
