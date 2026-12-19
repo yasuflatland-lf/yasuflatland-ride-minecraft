@@ -319,7 +319,6 @@ it("departs on the stick press, undocks before properties, and boards deck rider
     ...cargoCells(f.pose),
     ...slotCells(f.pose),
     ...insidePlates(f.pose),
-    ...exitCells(f.pose),
   ]);
 });
 
@@ -533,7 +532,7 @@ it("keeps the snapped yaw when a parked driver's mount changes and boards from d
   expect(f.step().boardDeckRiders).toBe(false);
 });
 
-it("checks both exit cells before parking and leaves overflow standing when the exit later blocks", () => {
+it("checks both exit cells before parking and departs with the overflow exit even when they later block", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 1 }),
@@ -552,16 +551,13 @@ it("checks both exit cells before parking and leaves overflow standing when the 
         const out = f.step(PUSH);
         expect(out.dock).toBeUndefined();
         expect(out.depart).toBeDefined();
-        expect(out.depart?.exit).toEqual(
-          typeId === "minecraft:stone" ? undefined : departure(f.pose).exit,
-        );
+        expect(out.depart?.exit).toEqual(departure(f.pose).exit);
         expect(f.blockTypes).toHaveBeenLastCalledWith([
           ...cargoCells(f.pose),
           ...slotCells(f.pose),
           ...insidePlates(f.pose),
-          ...exitCells(f.pose),
         ]);
-        expect(f.blockTypes.mock.calls.at(-1)?.[0]).toHaveLength(61);
+        expect(f.blockTypes.mock.calls.at(-1)?.[0]).toHaveLength(59);
       },
     ),
   );
@@ -729,9 +725,8 @@ it("departs past its own decor blocks and refuses any other block in a slot cell
     ...cargoCells(f.pose),
     ...slotCells(f.pose),
     ...insidePlates(f.pose),
-    ...exitCells(f.pose),
   ]);
-  expect(f.blockTypes.mock.calls.at(-1)?.[0]).toHaveLength(61);
+  expect(f.blockTypes.mock.calls.at(-1)?.[0]).toHaveLength(59);
 
   const departs = (withDecor: boolean, typeId: string) => {
     const g = parked(withDecor);

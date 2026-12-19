@@ -9,13 +9,9 @@ import type { TickContext } from "../../../../../src/domain/vehicle/drive";
 
 import { slotCells } from "../../../../../src/domain/vehicle/kinds/camper/decorCells";
 import { STORAGE_DOORS } from "../../../../../src/domain/vehicle/kinds/camper/furniture";
-import {
-  isPassable,
-  parkCheckCells,
-} from "../../../../../src/domain/vehicle/kinds/camper/groundCheck";
+import { parkCheckCells } from "../../../../../src/domain/vehicle/kinds/camper/groundCheck";
 import { CamperParking } from "../../../../../src/domain/vehicle/kinds/camper/parking";
 import { parkPose } from "../../../../../src/domain/vehicle/kinds/camper/parkPose";
-import { exitCells } from "../../../../../src/domain/vehicle/kinds/camper/roomCells";
 import { AIR } from "../../../../../src/domain/vehicle/kinds/camper/roomGeometry";
 import {
   cargoCells,
@@ -75,7 +71,7 @@ it("allows an occupied parking cell only when the camper owns the observed block
   );
 });
 
-it("checks cargo, slot and plate ownership, and exit clearance in one departure batch", () => {
+it("checks only cargo, slot and plate ownership in one departure batch", () => {
   fc.assert(
     fc.property(
       pose.chain((p) => {
@@ -84,8 +80,7 @@ it("checks cargo, slot and plate ownership, and exit clearance in one departure 
         const plates = storagePlateChecks(p, STORAGE_DOORS).map(
           ({ cell }) => cell,
         );
-        const exits = exitCells(p);
-        const groups = { cargo, slots, plates, exits };
+        const groups = { cargo, slots, plates };
         return fc
           .constantFrom(...Object.entries(groups))
           .chain(([group, cells]) =>
@@ -93,7 +88,7 @@ it("checks cargo, slot and plate ownership, and exit clearance in one departure 
               fc.constant({
                 p,
                 group,
-                batch: [...cargo, ...slots, ...plates, ...exits],
+                batch: [...cargo, ...slots, ...plates],
               }),
               fc.constantFrom(...cells),
             ),
@@ -105,13 +100,10 @@ it("checks cargo, slot and plate ownership, and exit clearance in one departure 
         const ctx = context(at, observed, owned);
         const read = vi.spyOn(ctx, "blockTypes");
         const parking = new CamperParking(new Hold(false), false);
-        const isExit = group === "exits";
         expect(parking.departureCheck(p, ctx)).toEqual({
           blocked:
-            !isExit &&
             observed !== AIR &&
             !(group !== "cargo" && observed !== undefined && owned),
-          exitClear: !isExit || isPassable(observed),
         });
         expect(read).toHaveBeenCalledExactlyOnceWith(batch);
       },

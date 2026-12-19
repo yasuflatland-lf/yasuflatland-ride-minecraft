@@ -7,13 +7,11 @@ import { readBlockGroups } from "./blockGroups";
 import { slotCells } from "./decorCells";
 import { STORAGE_DOORS } from "./furniture";
 import {
-  isPassable,
   parkCheckCells,
   parkGround,
   planPark,
   wallFootCells,
 } from "./groundCheck";
-import { exitCells } from "./roomCells";
 import { AIR } from "./roomGeometry";
 import { cargoCells, holdsCargo, storagePlateChecks } from "./storagePlates";
 
@@ -96,23 +94,19 @@ export class CamperParking {
   departureCheck(
     pose: HoldPose,
     ctx: TickContext,
-  ): { readonly blocked: boolean; readonly exitClear: boolean } {
+  ): { readonly blocked: boolean } {
     const room = [
       ...slotCells(pose),
       ...storagePlateChecks(pose, STORAGE_DOORS).map(({ cell }) => cell),
     ];
-    // The same departure batch checks cargo, the room's own blocks, and the overflow exit
-    // (ADR 0093, 0097, 0105, 0121).
     const blocks = readBlockGroups(ctx, {
       cargo: cargoCells(pose),
       room,
-      exits: exitCells(pose),
     });
     return {
       blocked:
         holdsCargo(blocks.cargo) ||
         room.some((cell, i) => obstruction(ctx, cell, blocks.room[i]) !== AIR),
-      exitClear: blocks.exits.every(isPassable),
     };
   }
 
