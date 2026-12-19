@@ -1,9 +1,15 @@
 import { type Cell, cellOf } from "./cells";
 
+export interface ExitRing {
+  readonly radius: number;
+  readonly up: number;
+  readonly down: number;
+}
+
 export function searchExitCell(
   start: Cell,
   excluded: (c: Cell) => boolean,
-  ring: { radius: number; up: number; down: number },
+  ring: ExitRing,
   isSafe: (c: Cell) => boolean,
 ): Cell | undefined {
   for (let radius = 0; radius <= ring.radius; radius++)
