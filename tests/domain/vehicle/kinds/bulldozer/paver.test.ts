@@ -216,12 +216,17 @@ it("uses the minimum strip after a move beyond maxSweep", () =>
     ),
   ));
 
-it("allows the largest friction-compensated ground move and boosted hover move", () => {
+it("allows the largest one-tick move on the ground, after a boosted landing, and in boosted hover", () => {
   const boostedHoverSpeed =
     Math.min(BULLDOZER_MOTION.maxSpeed, BULLDOZER_TRANSFORMING.air.maxSpeed) *
     (BULLDOZER_TRANSFORMING.boost?.flightScale ?? 1);
   expect(rule.maxSweep).toBeGreaterThan(
     BULLDOZER_SPEC.maxSpeed / MOTION.frictionMin,
+  );
+  expect(rule.maxSweep).toBeGreaterThan(
+    (BULLDOZER_SPEC.maxSpeed *
+      (BULLDOZER_TRANSFORMING.boost?.flightScale ?? 1)) /
+      MOTION.frictionMin,
   );
   expect(rule.maxSweep).toBeGreaterThan(boostedHoverSpeed);
 });
