@@ -15,6 +15,7 @@ import { allDimensions } from "../../shared/dimensions";
 import {
   entityOfType,
   hasEntityNear,
+  loadedEntityIds,
   spawnWithRollback,
 } from "../../shared/entities";
 import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
@@ -33,11 +34,7 @@ import {
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
 } from "../identifiers";
-import {
-  hostExists,
-  isHostAreaLoaded,
-  loadedEntityIds,
-} from "./hostedEntities";
+import { hostExists, isHostAreaLoaded } from "./hostedEntities";
 
 function gasLantern(id: GasLanternId) {
   return entityOfType(world, id, GAS_LANTERN_TYPE);
