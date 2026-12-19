@@ -1,11 +1,9 @@
-import { world } from "@minecraft/server";
 import type { FirePitWorld } from "../../../application/camp/ports/firePit";
 import { asFirePitId, type FirePitId } from "../../../domain/camp/firePit";
 import { FIRE_PIT_SPEC } from "../../../domain/camp/spec";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { hasEntityNear, spawnWithRollback } from "../../shared/entities";
-import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
+import { isGearNear, spawnIn } from "../../shared/gearEntity";
 import { BedrockPaidGroundCells } from "../../shared/groundCells";
 import {
   playerById,
@@ -20,7 +18,7 @@ import {
   FIRE_PIT_LIT_PROPERTY,
   FIRE_PIT_TYPE,
 } from "../identifiers";
-import { type FirePitCover, firePitEntity as firePit } from "./firePitCovered";
+import { type FirePitCover, firePits } from "./firePitCovered";
 
 export class BedrockFirePitWorld
   extends BedrockPaidGroundCells
@@ -40,9 +38,7 @@ export class BedrockFirePitWorld
   }
 
   hasFirePitNear(dimension: DimensionId, at: Vec3): boolean {
-    return (
-      hasEntityNear(dimension, FIRE_PIT_TYPE, at, FIRE_PIT_SPEC.spacing) ?? true
-    );
+    return isGearNear(dimension, FIRE_PIT_TYPE, at, FIRE_PIT_SPEC.spacing);
   }
 
   spawnFirePit(
@@ -50,12 +46,7 @@ export class BedrockFirePitWorld
     at: Vec3,
     yaw: number,
   ): FirePitId | undefined {
-    const entity = spawnWithRollback(
-      world.getDimension(dimension),
-      FIRE_PIT_TYPE,
-      at,
-      yaw,
-    );
+    const entity = spawnIn(dimension, FIRE_PIT_TYPE, at, yaw);
     return entity && asFirePitId(entity.id);
   }
 
@@ -70,11 +61,11 @@ export class BedrockFirePitWorld
   }
 
   isLit(id: FirePitId): boolean {
-    return firePit(id)?.getProperty(FIRE_PIT_LIT_PROPERTY) === true;
+    return firePits.entity(id)?.getProperty(FIRE_PIT_LIT_PROPERTY) === true;
   }
 
   setLit(id: FirePitId, lit: boolean): void {
-    firePit(id)?.setProperty(FIRE_PIT_LIT_PROPERTY, lit);
+    firePits.entity(id)?.setProperty(FIRE_PIT_LIT_PROPERTY, lit);
   }
 
   wearFlintAndSteel(player: PlayerId, slot: number): void {
@@ -93,19 +84,8 @@ export class BedrockFirePitWorld
     }
   }
 
-  dropItem(id: FirePitId, hitter?: PlayerId): void {
-    const entity = firePit(id);
-    if (entity)
-      giveBack(
-        entity,
-        FIRE_PIT_ITEM,
-        giveBackReceiver(FIRE_PIT_SPEC.giveBack, hitter),
-      );
-  }
-
-  removeFirePit(id: FirePitId): void {
-    firePit(id)?.remove();
-  }
+  dropItem = firePits.dropItem;
+  removeFirePit = firePits.remove;
 
   showHitsLeft(player: PlayerId, hitsLeft: number): void {
     showHitsLeftHint(player, FIRE_PIT_HITS_LEFT_HINT, hitsLeft);
