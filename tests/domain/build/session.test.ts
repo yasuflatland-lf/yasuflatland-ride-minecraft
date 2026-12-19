@@ -1,10 +1,11 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
+import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf, boxWithHeight } from "../../../src/domain/build/box";
 import { clipboardOf } from "../../../src/domain/build/clipboard/clipboard";
 import type { EditRecord } from "../../../src/domain/build/edit/change";
-import type { BuildFlow } from "../../../src/domain/build/flow/state";
+import { shapeMenu } from "../../../src/domain/build/flow/menu";
 import { cornerTaps } from "../../../src/domain/build/flow/taps";
 import {
   EMPTY_HISTORY,
@@ -32,11 +33,7 @@ import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
-import {
-  chooseHeightedFlow,
-  selectionFlows,
-  tappedSelection,
-} from "../../support/buildSelection";
+import { tappedSelection } from "../../support/buildSelection";
 import {
   aimLiveHeight,
   holdClipboard as copyToClipboard,
@@ -414,84 +411,125 @@ const cellArb = fc
 const boxArb = fc.tuple(cellArb, cellArb).map(([a, b]) => boxOf(a, b));
 const dimensionArb = fc.string().map(asDimensionId);
 const clipboardArb = boxArb.map((box) => structureClipboard(box, () => stone));
-const flowArb: fc.Arbitrary<BuildFlow> = fc.oneof(
-  fc.constant({ kind: "idle" } as const),
-  fc.record({
-    kind: fc.constant("point1" as const),
-    start: fc.record({
-      dimensionId: dimensionArb,
-      cell: cellArb,
-      material: fc.constant(stone),
-    }),
-  }),
-  fc
-    .record({
-      kind: fc.constant("selected" as const),
-      menuLevel: fc.constantFrom("root" as const, "build" as const),
-      dimensionId: dimensionArb,
-      from: cellArb,
-      to: cellArb,
-    })
-    .map(({ dimensionId, from, to, ...flow }) => ({
-      ...flow,
-      ...tappedSelection(
-        selectionOf(dimensionId, boxOf(from, to), stone),
-        from,
-        to,
-      ),
-    })),
-  boxArb.map((box) => ({
-    kind: "baseHeight" as const,
-    ...tappedSelection(selectionOf(dim, box, stone), box.min, box.max),
-    baseBox: boxWithHeight(box, 1),
-    liveHeight: 5,
-  })),
-  fc
-    .record({
-      kind: fc.constant("heightStep" as const),
-      dimensionId: dimensionArb,
-      base: boxArb,
-      from: cellArb,
-      to: cellArb,
-      heightedKind: fc.constantFrom(
-        "cube" as const,
-        "cylinder" as const,
-        "sphere" as const,
-        "gable" as const,
-        "hip" as const,
-      ),
-      liveHeight: fc.integer({ min: 1, max: 100 }),
-      heightLocked: fc.boolean(),
-    })
-    .map(({ dimensionId, from, to, ...flow }) => ({
-      ...flow,
-      start: { dimensionId, cell: from, material: stone },
-      taps: { from, to },
-    })),
-  fc.record({
-    kind: fc.constant("pasteAim" as const),
-    manualTurn: fc.constant(0 as const),
-  }),
-);
+const flowKinds = [
+  "idle",
+  "point1",
+  "selected",
+  "baseHeight",
+  "heightStep",
+  "pasteAim",
+  "stairAim",
+  "stairContents",
+  "terrainConfirm",
+] as const;
+const flowArb = fc.record({
+  kind: fc.constantFrom(...flowKinds),
+  from: cellArb,
+  to: cellArb,
+  dimensionId: dimensionArb,
+  width: fc.integer({ min: 2, max: 10 }),
+  depth: fc.integer({ min: 2, max: 10 }),
+  height: fc.integer({ min: 1, max: 10 }),
+  heightedKind: fc.constantFrom(
+    "cube" as const,
+    "cylinder" as const,
+    "sphere" as const,
+    "gable" as const,
+    "hip" as const,
+  ),
+  buildMenu: fc.boolean(),
+});
+
+function setupFlow(
+  session: BuildSession,
+  input: ReturnType<typeof flowArb.generate>["value"],
+) {
+  const {
+    kind,
+    from,
+    dimensionId,
+    width,
+    depth,
+    height,
+    heightedKind,
+    buildMenu,
+  } = input;
+  const corners = {
+    from,
+    to: cellOf({ x: from.x + width - 1, y: from.y, z: from.z + depth - 1 }),
+    dimensionId,
+    material: stone,
+  };
+  switch (kind) {
+    case "idle":
+      break;
+    case "point1":
+      startAt(session, { dimensionId, cell: from, material: stone });
+      break;
+    case "selected":
+      selectBetween(session, { ...corners, to: input.to });
+      if (
+        buildMenu &&
+        shapeMenu(session.flow).some(({ id }) => id === "buildShape")
+      )
+        session.openBuildMenu();
+      break;
+    case "baseHeight":
+      aimLiveHeight(session, { ...corners, height });
+      break;
+    case "heightStep":
+      selectBetween(session, {
+        ...corners,
+        to: cellOf({ ...corners.to, y: from.y + height - 1 }),
+      });
+      enterHeightStep(session, heightedKind, { height });
+      break;
+    case "pasteAim":
+      expect(session.resumePasteAim()).toBe(true);
+      break;
+    case "stairAim":
+    case "stairContents":
+      selectBetween(session, {
+        ...corners,
+        to: cellOf({ ...from, x: from.x + width - 1 }),
+      });
+      if (kind === "stairAim")
+        expect(session.chooseStairs("stairs")).toBeUndefined();
+      else
+        enterStairContents(
+          session,
+          "stairs",
+          cellOf({ ...from, y: from.y + 2, z: from.z + 4 }),
+        );
+      break;
+    case "terrainConfirm":
+      selectBetween(session, corners);
+      enterTerrainConfirm(session, "fillBelow");
+      break;
+  }
+  expect(session.flow.kind).toBe(kind);
+  return session.flow;
+}
 
 it("resumes only idle and selected clipboards at the copied facing", () => {
   fc.assert(
-    fc.property(cellArb, dimensionArb, (from, dimensionId) => {
-      const { selected, inProgress } = selectionFlows(from, dimensionId, stone);
-      const flows: BuildFlow[] = [
-        { kind: "idle" },
-        selected,
-        ...inProgress,
-        { kind: "pasteAim", manualTurn: 3, facing: "west" },
-      ];
+    fc.property(flowArb, (input) => {
+      const { from, dimensionId } = input;
       const selection = selectionOf(dimensionId, boxOf(from, from), stone);
       const clipboard = structureClipboard(selection.box);
-      for (const held of [false, true]) {
-        for (const flow of flows) {
+      for (const kind of flowKinds) {
+        for (const held of [false, true]) {
+          if (!held && kind === "pasteAim") continue;
           const session = new BuildSession(asPlayerId("builder"));
           session.confirmBox(selection);
           if (held) holdClipboard(session, clipboard);
-          session.setFlowForTest(flow);
+          const flow = setupFlow(session, { ...input, kind });
+          if (flow.kind === "pasteAim") {
+            session.tapPaste(blockTapOf(dimensionId, from), 20, "west");
+            for (let i = 0; i < 3; i++) session.rotatePaste();
+          }
+          const before = session.flow;
+          const confirmed = session.confirmedBox;
           const allowed =
             held && (flow.kind === "idle" || flow.kind === "selected");
           expect(session.resumePasteAim()).toBe(allowed);
@@ -500,8 +538,8 @@ it("resumes only idle and selected clipboards at the copied facing", () => {
               kind: "pasteAim",
               manualTurn: NO_TURN,
             });
-          else expect(session.flow).toBe(flow);
-          expect(session.confirmedBox).toBe(selection);
+          else expect(session.flow).toBe(before);
+          expect(session.confirmedBox).toBe(confirmed);
           expect(session.clipboard).toBe(held ? clipboard : undefined);
         }
       }
@@ -549,7 +587,7 @@ it("completeCopy replaces the clipboard and box and enters paste aiming from any
           session,
           structureClipboard(box, () => AIR),
         );
-        session.setFlowForTest(flow);
+        setupFlow(session, flow);
         for (const record of records) session.finishEdit(record, "undoable");
         session.completeCopy(selectionOf(dimensionId, box, stone), clipboard);
         expect(session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
@@ -578,8 +616,9 @@ it("leaveBuildMode discards the clipboard in every flow and is idempotent", () =
         const session = new BuildSession(asPlayerId("p1"));
         if (box) session.confirmBox(selectionOf(dimensionId, box, stone));
         if (clipboard) holdClipboard(session, clipboard);
+        fc.pre(flow.kind !== "pasteAim" || !!clipboard);
+        setupFlow(session, flow);
         const confirmed = session.confirmedBox;
-        session.setFlowForTest(flow);
         session.leaveBuildMode();
         expect(session.flow).toEqual({ kind: "idle" });
         expect(session.clipboard).toBeUndefined();
@@ -606,7 +645,8 @@ it("endPasting clears every flow, clipboard and confirmed box without changing h
         const session = new BuildSession(asPlayerId("p1"));
         if (box) session.confirmBox(selectionOf(dimensionId, box, stone));
         if (clipboard) holdClipboard(session, clipboard);
-        session.setFlowForTest(flow);
+        fc.pre(flow.kind !== "pasteAim" || !!clipboard);
+        setupFlow(session, flow);
         session.finishEdit(record, "undoable");
         session.endPasting();
         expect(session.flow).toEqual({ kind: "idle" });
@@ -624,11 +664,8 @@ it("startNewCopy idles any paste aiming, clears the box, and keeps the clipboard
       const session = new BuildSession(asPlayerId("p1"));
       session.completeCopy(selectionOf(dim, box, stone), clipboard);
       session.finishEdit(record, "undoable");
-      session.setFlowForTest({
-        kind: "pasteAim",
-        manualTurn: 1,
-        facing: "north",
-      });
+      session.tapPaste(blockTapOf(dim, box.min), 20, "north");
+      session.rotatePaste();
       session.startNewCopy();
       expect(session.flow).toEqual({ kind: "idle" });
       expect(session.confirmedBox).toBeUndefined();
@@ -708,11 +745,14 @@ it("uses the supplied taps even when replacing a selected box, and defaults to i
       const box = boxOf(from, to);
       const session = new BuildSession(asPlayerId("p1"));
       const selection = selectionOf(dim, box, stone);
-      session.setFlowForTest({
-        kind: "selected",
-        menuLevel: "build",
-        ...tappedSelection(selection, box.min, box.max),
+      selectBetween(session, {
+        dimensionId: dim,
+        from: box.min,
+        to: box.max,
+        material: stone,
       });
+      if (shapeMenu(session.flow).some(({ id }) => id === "buildShape"))
+        session.openBuildMenu();
       session.confirmBox(selection, "selected", { from, to });
       expect(session.flow).toEqual({
         kind: "selected",
@@ -737,12 +777,14 @@ it("confirming a box from a selection or terrain confirmation keeps the tapped p
       (from, to, height, kind) => {
         const session = new BuildSession(asPlayerId("p1"));
         const selection = selectionOf(dim, boxOf(from, to), stone);
-        const fixed = tappedSelection(selection, from, to);
-        const flow =
-          kind === "selected"
-            ? { kind, menuLevel: "build" as const, ...fixed }
-            : { kind, op: "fillBelow" as const, ...fixed };
-        session.setFlowForTest(flow);
+        selectBetween(session, { dimensionId: dim, from, to, material: stone });
+        if (kind === "selected") {
+          if (shapeMenu(session.flow).some(({ id }) => id === "buildShape"))
+            session.openBuildMenu();
+        } else enterTerrainConfirm(session, "fillBelow");
+        const flow = session.flow;
+        if (flow.kind !== "selected" && flow.kind !== "terrainConfirm")
+          throw new Error("Expected selection or terrain confirmation");
         const next = selectionOf(
           dim,
           boxWithHeight(selection.box, height),
@@ -762,9 +804,11 @@ it("confirming a box from a selection or terrain confirmation keeps the tapped p
 
 it("replaces taps and bounds together only while selected or aiming height", () => {
   fc.assert(
-    fc.property(flowArb, boxArb, (flow, box) => {
+    fc.property(flowArb, boxArb, (input, box) => {
       const session = new BuildSession(asPlayerId("p1"));
-      session.setFlowForTest(flow);
+      if (input.kind === "pasteAim")
+        holdClipboard(session, structureClipboard(box));
+      const flow = setupFlow(session, input);
       const selection = selectionOf(dim, box, stone);
       const taps = { from: box.max, to: box.min };
       session.replaceSelection(selection, taps, OVERWORLD_RANGE);
@@ -801,12 +845,11 @@ it("advances rotation selections and only updates confirmed boxes in the same di
         const confirmedDimension = sameDimension
           ? dim
           : asDimensionId("nether");
-        session.confirmBox(selectionOf(confirmedDimension, box, stone));
-        session.setFlowForTest({
-          kind: "selected",
-          menuLevel: "root",
-          ...tappedSelection(selectionOf(dim, box, stone), box.min, box.max),
-        });
+        session.confirmBox(
+          selectionOf(confirmedDimension, box, stone),
+          "selected",
+          cornerTaps(box),
+        );
         const target = planRotationAboutCenter(box).target;
         session.replaceSelection(
           selectionOf(dim, target, stone),
@@ -816,17 +859,16 @@ it("advances rotation selections and only updates confirmed boxes in the same di
         expect(session.flow).toEqual({
           kind: "selected",
           menuLevel: "root",
+          rootShown: true,
           ...tappedSelection(
             selectionOf(dim, target, stone),
             target.min,
             target.max,
           ),
         });
-        expect(session.confirmedBox).toEqual({
-          material: stone,
-          dimensionId: confirmedDimension,
-          box: sameDimension ? target : box,
-        });
+        expect(session.confirmedBox).toEqual(
+          selectionOf(confirmedDimension, sameDimension ? target : box, stone),
+        );
       },
     ),
   );
@@ -842,12 +884,11 @@ it.each(["endPasting", "leaveBuildMode", "clearSelection"] as const)(
           cellOf({ x: 0, y: 0, z: 0 }),
           cellOf({ x: 4, y: 2, z: 1 }),
         );
-        session.confirmBox(selectionOf(dim, box, stone));
-        session.setFlowForTest({
-          kind: "selected",
-          menuLevel: "root",
-          ...tappedSelection(selectionOf(dim, box, stone), box.min, box.max),
-        });
+        session.confirmBox(
+          selectionOf(dim, box, stone),
+          "selected",
+          cornerTaps(box),
+        );
         session.finishEdit(record, "undoable");
         session[exit]();
         expect(session.flow).toEqual({ kind: "idle" });
@@ -865,26 +906,13 @@ it("keeps locked box heights unchanged when aiming", () => {
       fc.integer(),
       (height, requested) => {
         const session = new BuildSession(asPlayerId("builder"));
-        const flow = chooseHeightedFlow(
-          {
-            kind: "selected",
-            menuLevel: "root",
-            ...tappedSelection(
-              selectionOf(
-                dim,
-                boxOf(
-                  cellOf({ x: 0, y: 60, z: 0 }),
-                  cellOf({ x: 4, y: 60 + height - 1, z: 5 }),
-                ),
-                blockStateOf("minecraft:stone"),
-              ),
-              cellOf({ x: 0, y: 60, z: 0 }),
-              cellOf({ x: 4, y: 60 + height - 1, z: 5 }),
-            ),
-          },
-          "cylinder",
-        );
-        session.setFlowForTest(flow);
+        selectBetween(session, {
+          dimensionId: dim,
+          from: cellOf({ x: 0, y: 60, z: 0 }),
+          to: cellOf({ x: 4, y: 60 + height - 1, z: 5 }),
+          material: stone,
+        });
+        const flow = enterHeightStep(session, "cylinder");
         expect(
           session.aimHeight(
             {

@@ -7,7 +7,7 @@ import { BuildSession } from "../../../src/domain/build/session";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
-import { selectedBetween } from "../../support/buildSelection";
+import { selectBetween } from "../../support/buildSession";
 
 const dimension = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone");
@@ -41,9 +41,7 @@ const corners = (offset: typeof nonLine) =>
 
 function selectedSession({ from, to }: { from: Cell; to: Cell }) {
   const session = new BuildSession(asPlayerId("p1"));
-  session.setFlowForTest(
-    selectedBetween({ from, to, dimensionId: dimension, material: stone }),
-  );
+  selectBetween(session, { from, to, dimensionId: dimension, material: stone });
   return session;
 }
 

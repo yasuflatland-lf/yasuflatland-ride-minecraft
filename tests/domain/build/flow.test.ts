@@ -79,6 +79,11 @@ import {
   selectionFlows,
   tappedSelection,
 } from "../../support/buildSelection";
+import {
+  enterStairContents,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 
 const coord = fc.integer({ min: -100, max: 100 });
 const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
@@ -494,11 +499,9 @@ it("offers utility entries exactly when their prerequisites exist", () => {
             "undoable",
           );
         if (aiming)
-          session.setFlowForTest(
-            tapBlock(idle, dim, at, stone, OVERWORLD_RANGE),
-          );
+          startAt(session, { dimensionId: dim, cell: at, material: stone });
         expect(utilityMenu(session).map((e) => e.id)).toEqual([
-          ...(confirmed ? ["copy"] : []),
+          ...(confirmed && !aiming ? ["copy"] : []),
           ...(history ? ["undo"] : []),
           ...(confirmed || aiming ? ["clear"] : []),
         ]);
@@ -1024,7 +1027,13 @@ it("offers Stairs only for a horizontal row and returns from either stair flow t
   if (!staircase) throw new Error("Expected staircase");
   const contents = fixStairGoal(aim, staircase);
   const session = new BuildSession(asPlayerId("p"));
-  session.setFlowForTest(contents);
+  selectBetween(session, {
+    dimensionId: dim,
+    from,
+    to: cellOf({ ...from, x: 0 }),
+    material: stone,
+  });
+  enterStairContents(session, "stairs", cellOf({ x: 50, y: 7, z: -4 }));
   expect(session.isInBuildMode).toBe(true);
   expect(fixStairGoal(chosen, staircase)).toBe(chosen);
   expect(backToAiming(aim)).toEqual(point);
@@ -1119,9 +1128,8 @@ it("opens Terrace confirmation from a single-cell foot", () => {
 it("uses the rotated row for stairs and resumes aiming from its minimum corner", () => {
   const from = cellOf({ x: 3, y: 5, z: 0 });
   const to = cellOf({ ...from, x: 1 });
-  const point = tapBlock(idle, dim, from, stone, OVERWORLD_RANGE);
   const session = new BuildSession(asPlayerId("p"));
-  session.setFlowForTest(tapAir(point, to, OVERWORLD_RANGE));
+  selectBetween(session, { dimensionId: dim, from, to, material: stone });
   const rotated = boxOf(
     cellOf({ x: 2, y: 5, z: -1 }),
     cellOf({ x: 2, y: 5, z: 1 }),
@@ -1251,7 +1259,8 @@ it("keeps the fresh endpoint through live height updates but ends it on confirma
           "freshEnd",
         );
         const session = new BuildSession(asPlayerId("p"));
-        session.setFlowForTest(base);
+        startAt(session, base.start);
+        session.tapAir(base.taps.to, OVERWORLD_RANGE);
         session.confirmBox(confirmed.selection, "selected", base.taps);
         expect(session.flow).not.toHaveProperty("freshEnd");
       }

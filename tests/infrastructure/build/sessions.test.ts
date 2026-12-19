@@ -20,11 +20,10 @@ import {
 } from "../../application/build/fakes";
 import { FakeStructureStore } from "./../../application/build/fakes/structureStore";
 import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 
 const engine = vi.hoisted(() => {
   const handlers = new Map<string, (event: unknown) => void>();
@@ -51,17 +50,19 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
       const id = asPlayerId(name);
       const at = cellOf({ x, y: 10, z: 0 });
       const stone = blockStateOf("minecraft:stone");
-      const first = tapBlock({ kind: "idle" }, overworld, at, stone);
-      const endpoint = confirmEndpointHeight(
-        tapAir(first, cellOf({ ...at, x: x + 2, z: 2 })),
-      );
-      for (const flow of [
-        { kind: "idle" } as const,
-        first,
-        endpoint,
-        chooseHeightedFlow(endpoint, "hip"),
-        { kind: "pasteAim", manualTurn: 0 } as const,
-      ]) {
+      const corners = {
+        dimensionId: overworld,
+        from: at,
+        to: cellOf({ ...at, x: x + 2, z: 2 }),
+        material: stone,
+      };
+      for (const kind of [
+        "idle",
+        "point1",
+        "selected",
+        "heightStep",
+        "pasteAim",
+      ] as const) {
         for (const event of ["dimension", "die"]) {
           const structures = new FakeStructureStore();
           const repo = new FakeSessions(structures);
@@ -88,7 +89,22 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
             },
             "undoable",
           );
-          session.setFlowForTest(flow);
+          if (kind !== "pasteAim") {
+            if (kind === "idle")
+              session.confirmBox(selectionOf(overworld, boxOf(at, at), AIR));
+            else session.startNewCopy();
+            if (kind === "point1")
+              startAt(session, {
+                dimensionId: overworld,
+                cell: at,
+                material: stone,
+              });
+            if (kind === "selected" || kind === "heightStep") {
+              selectBetween(session, corners);
+              if (kind === "heightStep") enterHeightStep(session, "hip");
+            }
+          }
+          expect(session.flow.kind).toBe(kind);
           expect(debounce.press(id, 0)).toBe(true);
           expect(pasteDebounce.press(id, 0)).toBe(true);
           expect(rotateDebounce.press(id, 0)).toBe(true);
@@ -146,11 +162,13 @@ it("ignores non-player deaths and drops the session, history and all debounces o
   });
   expect(structures.live.size).toBe(2);
   const clipboard = session.clipboard;
-  session.setFlowForTest(
-    confirmEndpointHeight(
-      tapAir(tapBlock({ kind: "idle" }, overworld, at, AIR), at),
-    ),
-  );
+  session.startNewCopy();
+  selectBetween(session, {
+    dimensionId: overworld,
+    from: at,
+    to: at,
+    material: blockStateOf("minecraft:stone"),
+  });
   const targets = new FakeTapTargets();
   targets.show(id, { dimensionId: overworld, cell: at });
   const onPlayerLeave = vi.fn();
