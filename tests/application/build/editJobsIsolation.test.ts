@@ -191,9 +191,9 @@ describe("EditJobs failure isolation", () => {
     const show = e.feedback.showMessage.bind(e.feedback);
     const messages = vi
       .spyOn(e.feedback, "showMessage")
-      .mockImplementation((player, ...args) => {
+      .mockImplementation((player, message) => {
         if (player === alex) throw new Error("feedback unavailable");
-        show(player, ...args);
+        show(player, message);
       });
     const a = e.start(alex, plan(1));
     const b = e.start(blake, plan(1, 1));
@@ -202,7 +202,10 @@ describe("EditJobs failure isolation", () => {
     expect(b.isEditing).toBe(false);
     expect(a.hasHistory).toBe(true);
     expect(b.hasHistory).toBe(true);
-    expect(messages).toHaveBeenCalledWith(blake, "editDone", 1);
+    expect(messages).toHaveBeenCalledWith(blake, {
+      message: "editDone",
+      count: 1,
+    });
     expect(e.feedback.messages).toEqual([{ message: "editDone", count: 1 }]);
     expect(e.feedback.undoHints).toEqual([blake]);
   });

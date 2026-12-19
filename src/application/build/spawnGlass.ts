@@ -36,7 +36,7 @@ export class SpawnGlass {
       this.blocks.setState(dimensionId, cell, SPAWN_GLASS)
     )
       return "placed";
-    this.feedback.showMessage(playerId, "spawnGlassRefused");
+    this.feedback.showMessage(playerId, { message: "spawnGlassRefused" });
     return "refused";
   }
 }

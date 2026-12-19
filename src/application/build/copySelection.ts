@@ -19,7 +19,7 @@ export class CopySelection {
     const session = this.repo.getOrCreate(playerId);
     const confirmed = session.confirmedBox;
     if (!confirmed) {
-      this.feedback.showMessage(playerId, "noSelection");
+      this.feedback.showMessage(playerId, { message: "noSelection" });
       return;
     }
     this.copy.execute({

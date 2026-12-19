@@ -22,7 +22,7 @@ export class ConfirmShape {
     const session = this.repo.getOrCreate(cmd.playerId);
     const flow = session.flow;
     if (flow.kind !== "selected") {
-      this.feedback.showMessage(cmd.playerId, "noSelection");
+      this.feedback.showMessage(cmd.playerId, { message: "noSelection" });
       return;
     }
     const { box } = flow.selection;
@@ -50,11 +50,9 @@ export class ConfirmShape {
       )
     )
       return;
-    this.feedback.showMessage(
-      cmd.playerId,
-      "building",
-      undefined,
-      flow.selection.material,
-    );
+    this.feedback.showMessage(cmd.playerId, {
+      message: "building",
+      material: flow.selection.material,
+    });
   }
 }

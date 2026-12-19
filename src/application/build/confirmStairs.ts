@@ -35,7 +35,7 @@ abstract class StairEdit {
     const session = this.repo.getOrCreate(playerId);
     const flow = session.flow;
     if (flow.kind !== "stairContents" || flow.op !== op) {
-      this.feedback.showMessage(playerId, "noSelection");
+      this.feedback.showMessage(playerId, { message: "noSelection" });
       return;
     }
     const { staircase, start, selectionBefore } = flow;
@@ -59,8 +59,8 @@ abstract class StairEdit {
       )
     ) {
       if (op === "stairs")
-        this.feedback.showMessage(playerId, "building", undefined, material);
-      else this.feedback.showMessage(playerId, "removing");
+        this.feedback.showMessage(playerId, { message: "building", material });
+      else this.feedback.showMessage(playerId, { message: "removing" });
     }
   }
 }

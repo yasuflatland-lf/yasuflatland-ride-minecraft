@@ -208,10 +208,11 @@ it.each(["tooLarge", "unreadable"] as const)(
         false,
       );
       expect(e.world.writes).toBe(0);
-      expect(e.feedback.messages.at(-1)).toMatchObject({
-        message: refusal === "tooLarge" ? "tooLarge" : "copyUnreadable",
-        count: refusal === "tooLarge" ? 1 : undefined,
-      });
+      expect(e.feedback.messages.at(-1)).toStrictEqual(
+        refusal === "tooLarge"
+          ? { message: "tooLarge", count: 1 }
+          : { message: "copyUnreadable" },
+      );
     }
   },
 );

@@ -3,6 +3,7 @@ import type { BuildBlockWorld } from "../../../src/application/build/ports/block
 import type {
   BuildFeedback,
   BuildMessage,
+  BuildMessageId,
   BuildMode,
 } from "../../../src/application/build/ports/feedback";
 import type { GroundProbe } from "../../../src/application/build/ports/ground";
@@ -42,7 +43,7 @@ export class FakeFeedback implements BuildFeedback {
     this.undoHints.push(playerId);
   }
   messages: {
-    message: BuildMessage;
+    message: BuildMessageId;
     count?: number;
     material?: BlockState;
     skippedCount?: number;
@@ -67,22 +68,8 @@ export class FakeFeedback implements BuildFeedback {
     dimensionId: DimensionId | undefined;
     set: PreviewSet;
   }[] = [];
-  showMessage(
-    _player: PlayerId,
-    message: BuildMessage,
-    count?: number,
-    material?: BlockState,
-    skippedCount?: number,
-  ) {
-    if (skippedCount !== undefined) {
-      this.messages.push({ message, count, skippedCount });
-      return;
-    }
-    this.messages.push(
-      material === undefined
-        ? { message, count }
-        : { message, count, material },
-    );
+  showMessage(_player: PlayerId, message: BuildMessage) {
+    this.messages.push(message);
   }
   drawPreview(
     playerId: PlayerId,

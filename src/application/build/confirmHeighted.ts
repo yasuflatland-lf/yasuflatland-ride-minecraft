@@ -29,7 +29,7 @@ export class ConfirmHeighted {
       flow.liveHeight < 1 ||
       !fillStylesFor(flow.heightedKind).includes(cmd.fill)
     ) {
-      this.feedback.showMessage(cmd.playerId, "noSelection");
+      this.feedback.showMessage(cmd.playerId, { message: "noSelection" });
       return;
     }
     const { dimensionId, material } = flow.start;
