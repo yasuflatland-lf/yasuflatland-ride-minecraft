@@ -68,7 +68,6 @@ vi.mock("@minecraft/server", () => {
 });
 vi.mock("@minecraft/server-ui", () => ({
   ActionFormData: vi.fn(),
-  ModalFormData: vi.fn(),
 }));
 
 it.each([false, true])(

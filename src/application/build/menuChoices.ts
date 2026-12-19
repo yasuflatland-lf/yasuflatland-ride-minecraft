@@ -195,10 +195,6 @@ export class MenuChoices {
     return true;
   }
 
-  submitHeight(playerId: PlayerId, height: number): void {
-    this.repo.get(playerId)?.setHeight(height);
-  }
-
   private dispatchEditEntry(id: EditEntryId, playerId: PlayerId) {
     switch (id) {
       case "fillBelow":

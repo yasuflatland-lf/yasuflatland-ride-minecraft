@@ -8,6 +8,7 @@ import { contentsMenu } from "../../../src/domain/build/flow/menu";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { tappedSelection } from "../../support/buildSelection";
 import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
 
@@ -65,7 +66,13 @@ it("reads aim once at choice, ignores pitch, locks selected heights and retains 
           liveHeight: box ? 5 : 1,
         });
         currentDirection = { x: 1000, y: 0, z: 2000 };
-        session.setHeight(7);
+        session.aimHeight(
+          {
+            origin: { x: -5, y: 66.5, z: 4.5 },
+            direction: { x: 1, y: 0, z: 0 },
+          },
+          OVERWORLD_RANGE,
+        );
         choose.execute({ playerId });
         expect(aim.aim).toHaveBeenCalledTimes(1);
         expect(session.flow).toMatchObject({

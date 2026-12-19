@@ -25,8 +25,6 @@ export class ConfirmHeighted {
     const flow = session.flow;
     if (
       flow.kind !== "heightStep" ||
-      !Number.isInteger(flow.liveHeight) ||
-      flow.liveHeight < 1 ||
       !fillStylesFor(flow.heightedKind).includes(cmd.fill)
     ) {
       this.feedback.showMessage(cmd.playerId, { message: "noSelection" });

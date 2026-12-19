@@ -351,23 +351,6 @@ it("refuses oversized and busy roofs without consuming the height stage", () => 
   expect(e.world.writes).toBe(0);
 });
 
-it("refuses an invalid roof height without starting an edit", () => {
-  const e = setup();
-  roof(
-    e,
-    boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
-    "hip",
-  );
-  const flow = setHeight(e.session.flow, 0);
-  e.session.setFlowForTest(flow);
-  new ConfirmHeighted(e.repo, e.feedback, e.jobs).execute({
-    playerId,
-    fill: "fill",
-  });
-  expect(e.session.flow).toBe(flow);
-  expect(e.session.isEditing).toBe(false);
-});
-
 it("pastes clipboard-relative cells at the hit face including air", () => {
   fc.assert(
     fc.property(

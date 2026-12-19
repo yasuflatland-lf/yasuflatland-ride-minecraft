@@ -15,7 +15,6 @@ import { fixStairGoal } from "../../../src/domain/build/flow/stairFlow";
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { staircaseToward } from "../../../src/domain/build/stairs/staircase";
-import { volumeOf } from "../../../src/domain/build/volume/geometry";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockBuildMenus } from "../../../src/infrastructure/build/bedrock/buildMenus";
@@ -30,7 +29,7 @@ import {
   stone,
   to,
 } from "../../application/build/fakes/menuChoices";
-import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import {
   holdClipboard,
   structureClipboard,
@@ -46,15 +45,12 @@ type Answer = {
   canceled?: boolean;
   cancelationReason?: string;
   selection?: number;
-  formValues?: (number | boolean)[];
 };
 const ui = vi.hoisted(() => {
   const answers: (Answer | Promise<Answer>)[] = [];
   const forms: Form[] = [];
   class Form {
     buttons: RawMessage[] = [];
-    toggles: unknown[] = [];
-    sliders: unknown[] = [];
     heading: RawMessage | undefined;
     message: RawMessage | undefined;
     constructor() {
@@ -68,19 +64,8 @@ const ui = vi.hoisted(() => {
       this.message = label;
       return this;
     }
-    submitButton() {
-      return this;
-    }
     button(label: RawMessage) {
       this.buttons.push(label);
-      return this;
-    }
-    toggle(label: RawMessage, options: unknown) {
-      this.toggles.push({ label, options });
-      return this;
-    }
-    slider(label: RawMessage, min: number, max: number, options: unknown) {
-      this.sliders.push({ label, min, max, options });
       return this;
     }
     async show() {
@@ -100,7 +85,6 @@ vi.mock("@minecraft/server", () => ({
 vi.mock("@minecraft/server-ui", () => ({
   FormCancelationReason: { UserBusy: "UserBusy", UserClosed: "UserClosed" },
   ActionFormData: ui.Form,
-  ModalFormData: ui.Form,
 }));
 beforeEach(() => {
   engine.tick = 17;
@@ -115,15 +99,14 @@ const cell = fc
     z: fc.integer({ min: -20, max: 20 }),
   })
   .map(cellOf);
-function setup(fallback?: boolean) {
+function setup() {
   const { repo, world, session, cases, choices, refresh } = setupMenuChoices();
-  const submitHeight = vi.spyOn(choices, "submitHeight");
   const player = {
     id: playerId,
     isValid: true,
   } as unknown as Player;
-  const menus = new BedrockBuildMenus(repo, choices, world, fallback);
-  return { repo, world, session, cases, player, menus, refresh, submitHeight };
+  const menus = new BedrockBuildMenus(repo, choices, world);
+  return { repo, world, session, cases, player, menus, refresh };
 }
 function shapeAnswers(flow: BuildFlow, id: string): Answer[] {
   const root = shapeMenu(flow);
@@ -310,7 +293,7 @@ it("offers Fill directly on a line without opening the build submenu", async () 
 });
 
 it.each(["gable", "hip"] as const)(
-  "chooses %s without a slider by default",
+  "chooses %s and leaves height aiming active",
   async (kind) => {
     const { menus, player, cases } = setup();
     ui.answers.push(...shapeAnswers(endpoint, kind));
@@ -375,83 +358,12 @@ it("keeps the confirmed box after utility dismissal and forgets it on Clear", as
   expect(session.confirmedBox).toBeUndefined();
 });
 
-it("bounds the fallback slider, starts at the initial roof height and applies it before the roof menu", async () => {
-  await fc.assert(
-    fc.asyncProperty(
-      fc.integer({ min: 0, max: 127 }),
-      fc.constantFrom("gable" as const, "hip" as const),
-      async (y, kind) => {
-        const { session, menus, player, cases, world, submitHeight } =
-          setup(true);
-        world.heightRanges.set(overworld, NETHER_RANGE);
-        const selection = selected(
-          cellOf({ ...from, y }),
-          cellOf({ ...to, y }),
-        );
-        session.setFlowForTest(selection);
-        const flow = chooseHeightedFlow(selection, kind);
-        if (flow.kind !== "heightStep") throw new Error("Expected roof");
-        const max = volumeOf(kind).maxHeight(flow.base, NETHER_RANGE);
-        ui.forms.length = 0;
-        ui.answers.push(
-          ...shapeAnswers(selection, kind),
-          { formValues: [max] },
-          { selection: 1 },
-        );
-        await menus.showShapeMenu(player);
-        expect(ui.forms[2]?.heading).toEqual({
-          translate: BUILD_FORM.roofTitle,
-        });
-        expect(ui.forms[3]?.heading).toEqual({
-          translate: BUILD_FORM.roofTitle,
-        });
-        expect(ui.forms[2]?.sliders).toEqual([
-          {
-            label: { translate: BUILD_FORM.height },
-            min: 1,
-            max,
-            options: { defaultValue: flow.liveHeight, valueStep: 1 },
-          },
-        ]);
-        expect(submitHeight).toHaveBeenCalledExactlyOnceWith(playerId, max);
-        expect(session.flow).toEqual({ ...flow, liveHeight: max });
-        expect(ui.forms[3]?.buttons).toEqual(
-          labels(contentsMenu(session.flow)),
-        );
-        expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-          playerId,
-          fill: "hollow",
-        });
-      },
-    ),
-  );
-});
-
-it.each(["gable", "hip"] as const)(
-  "chains %s through the enabled slider to the roof menu",
-  async (kind) => {
-    const { menus, player, cases, submitHeight } = setup(true);
-    ui.answers.push(
-      ...shapeAnswers(endpoint, kind),
-      { formValues: [3] },
-      { selection: 0 },
-    );
-    await menus.showShapeMenu(player);
-    expect(ui.forms).toHaveLength(4);
-    expect(submitHeight).toHaveBeenCalledWith(playerId, 3);
-    expect(cases.confirmHeighted.execute).toHaveBeenCalledWith({
-      playerId,
-      fill: "fill",
-    });
-  },
-);
-
 it("holds one lock across nested forms, allows other players, and releases on dismissal", async () => {
-  const { repo, session, menus, player } = setup(true);
+  const { repo, session, menus, player } = setup();
   session.setFlowForTest(endpoint);
   let close!: (answer: Answer) => void;
   ui.answers.push(
-    ...shapeAnswers(endpoint, "hip"),
+    ...shapeAnswers(endpoint, "cylinder"),
     new Promise((resolve) => {
       close = resolve;
     }),
@@ -472,12 +384,11 @@ it("holds one lock across nested forms, allows other players, and releases on di
   expect(ui.forms).toHaveLength(5);
 });
 
-it.each(["shape", "roof", "paste", "slider"] as const)(
+it.each(["shape", "roof", "paste"] as const)(
   "ignores %s responses after disconnection",
   async (stage) => {
-    const { session, menus, player, cases } = setup(stage === "slider");
+    const { session, menus, player, cases } = setup();
     let close!: (answer: Answer) => void;
-    if (stage === "slider") ui.answers.push(...shapeAnswers(endpoint, "hip"));
     if (stage === "roof")
       session.setFlowForTest(chooseHeightedFlow(endpoint, "hip"));
     if (stage === "paste") {
@@ -493,17 +404,15 @@ it.each(["shape", "roof", "paste", "slider"] as const)(
       }),
     );
     const pending =
-      stage === "shape" || stage === "slider"
+      stage === "shape"
         ? menus.showShapeMenu(player)
         : stage === "roof"
           ? menus.showContentsMenu(player)
           : menus.showPasteMenu(player);
-    await vi.waitFor(() =>
-      expect(ui.forms).toHaveLength(stage === "slider" ? 3 : 1),
-    );
+    await vi.waitFor(() => expect(ui.forms).toHaveLength(1));
     vi.clearAllMocks();
     Object.assign(player, { isValid: false });
-    close({ selection: 0, formValues: [3] });
+    close({ selection: 0 });
     await pending;
     for (const action of Object.values(cases).filter(
       (action) => action !== cases.openSelectionMenu,
@@ -538,7 +447,7 @@ it.each([false, true])(
 it.each(["gable", "hip"] as const)(
   "opens locked stair %s contents under the roof title",
   async (kind) => {
-    const { session, menus, player, cases, submitHeight } = setup(true);
+    const { session, menus, player, cases } = setup();
     const box = boxOf(from, to);
     session.setFlowForTest({
       kind: "selected",
@@ -561,8 +470,6 @@ it.each(["gable", "hip"] as const)(
     expect(ui.forms).toHaveLength(3);
     expect(ui.forms[2]?.heading).toEqual({ translate: BUILD_FORM.roofTitle });
     expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(ui.forms[2]?.sliders).toEqual([]);
-    expect(submitHeight).not.toHaveBeenCalled();
     expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
       playerId,
       fill: "hollow",
@@ -571,14 +478,14 @@ it.each(["gable", "hip"] as const)(
 );
 
 it.each([
-  { kind: "cylinder", y: from.y, fallback: false },
-  { kind: "cube", y: from.y, fallback: true },
-  { kind: "cylinder", y: 71, fallback: true },
-  { kind: "cube", y: 71, fallback: false },
+  { kind: "cylinder", y: from.y },
+  { kind: "cube", y: from.y },
+  { kind: "cylinder", y: 71 },
+  { kind: "cube", y: 71 },
 ] as const)(
-  "opens locked $kind contents directly at y=$y with fallback=$fallback",
-  async ({ kind, y, fallback }) => {
-    const { session, menus, player, cases, submitHeight } = setup(fallback);
+  "opens locked $kind contents directly at y=$y",
+  async ({ kind, y }) => {
+    const { session, menus, player, cases } = setup();
     session.setFlowForTest(selected(from, cellOf({ ...to, y })));
     ui.answers.push(...shapeAnswers(session.flow, kind), {
       selection: 2,
@@ -591,7 +498,6 @@ it.each([
     expect(ui.forms).toHaveLength(3);
     expect(ui.forms[2]?.heading).toEqual({ translate: BUILD_FORM.solidTitle });
     expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(submitHeight).not.toHaveBeenCalled();
     expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
       playerId,
       fill: "tube",
@@ -600,14 +506,13 @@ it.each([
       heightLocked: true,
       liveHeight: y - from.y + 1,
     });
-    expect(ui.forms[2]?.sliders).toEqual([]);
   },
 );
 
 it.each([from.y, 71])(
   "opens locked sphere contents directly with top y=%s",
   async (y) => {
-    const { session, menus, player, cases, submitHeight } = setup(true);
+    const { session, menus, player, cases } = setup();
     session.setFlowForTest(selected(from, cellOf({ ...to, y })));
     ui.answers.push(...shapeAnswers(session.flow, "sphere"), { selection: 1 });
     await menus.showShapeMenu(player);
@@ -617,7 +522,6 @@ it.each([from.y, 71])(
     });
     expect(ui.forms).toHaveLength(3);
     expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(submitHeight).not.toHaveBeenCalled();
     expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
       playerId,
       fill: "hollow",
@@ -639,9 +543,9 @@ it("labels End pasting and applies the form response", async () => {
 });
 
 it.each(["copy", "cut"] as const)(
-  "enters paste aiming directly with %s when the fallback slider is enabled",
+  "enters paste aiming directly with %s",
   async (kind) => {
-    const { menus, player, session } = setup(true);
+    const { menus, player, session } = setup();
     ui.answers.push({
       selection: shapeMenu(endpoint).findIndex((e) => e.id === kind),
     });
@@ -872,32 +776,28 @@ it.each([
   },
 );
 
-it.each([false, true])(
-  "routes a sideways box directly to contents with fallback=%s",
-  async (fallback) => {
-    const { session, menus, player, cases, submitHeight } = setup(fallback);
-    session.setFlowForTest(selected(from, cellOf({ ...to, y: 64 })));
-    ui.answers.push(...shapeAnswers(session.flow, "sideCylinder"), {
-      selection: 2,
-    });
-    await menus.showShapeMenu(player);
-    expect(cases.chooseSideCylinder.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-    });
-    expect(session.flow).toMatchObject({
-      heightedKind: "sideCylinderX",
-      heightLocked: true,
-      liveHeight: 5,
-    });
-    expect(ui.forms).toHaveLength(3);
-    expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(submitHeight).not.toHaveBeenCalled();
-    expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      fill: "tube",
-    });
-  },
-);
+it("routes a sideways box directly to contents", async () => {
+  const { session, menus, player, cases } = setup();
+  session.setFlowForTest(selected(from, cellOf({ ...to, y: 64 })));
+  ui.answers.push(...shapeAnswers(session.flow, "sideCylinder"), {
+    selection: 2,
+  });
+  await menus.showShapeMenu(player);
+  expect(cases.chooseSideCylinder.execute).toHaveBeenCalledExactlyOnceWith({
+    playerId,
+  });
+  expect(session.flow).toMatchObject({
+    heightedKind: "sideCylinderX",
+    heightLocked: true,
+    liveHeight: 5,
+  });
+  expect(ui.forms).toHaveLength(3);
+  expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
+  expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
+    playerId,
+    fill: "tube",
+  });
+});
 
 it("returns to aiming when Fill below confirmation is dismissed", async () => {
   const { menus, player, cases, session } = setup();
@@ -912,28 +812,24 @@ it("returns to aiming when Fill below confirmation is dismissed", async () => {
   expect(session.flow.kind).toBe("point1");
 });
 
-it.each([false, true])(
-  "opens one-layer sideways cylinder contents directly with fallback=%s",
-  async (fallback) => {
-    const { session, menus, player, cases, submitHeight } = setup(fallback);
-    ui.answers.push(...shapeAnswers(session.flow, "sideCylinder"), {
-      selection: 0,
-    });
-    await menus.showShapeMenu(player);
-    expect(session.flow).toMatchObject({
-      heightedKind: "sideCylinderX",
-      heightLocked: true,
-      liveHeight: 1,
-    });
-    expect(ui.forms).toHaveLength(3);
-    expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(submitHeight).not.toHaveBeenCalled();
-    expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      fill: "fill",
-    });
-  },
-);
+it("opens one-layer sideways cylinder contents directly", async () => {
+  const { session, menus, player, cases } = setup();
+  ui.answers.push(...shapeAnswers(session.flow, "sideCylinder"), {
+    selection: 0,
+  });
+  await menus.showShapeMenu(player);
+  expect(session.flow).toMatchObject({
+    heightedKind: "sideCylinderX",
+    heightLocked: true,
+    liveHeight: 1,
+  });
+  expect(ui.forms).toHaveLength(3);
+  expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
+  expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
+    playerId,
+    fill: "fill",
+  });
+});
 
 it("Cancel closes the paste menu and keeps paste aiming", async () => {
   const { session, menus, player } = setup();
