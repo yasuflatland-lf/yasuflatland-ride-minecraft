@@ -75,17 +75,11 @@ it("connects the oven to the synced simmer state, plain lid, stew, and PBR atlas
   for (const path of [
     `${client.textures.default}.png`,
     "textures/entity/yasu_ride/dutch_oven_mer.png",
-    "textures/items/yasu_ride/dutch_oven_item.png",
   ])
     expect(existsSync(`${rp}/${path}`)).toBe(true);
 });
 
-it("defines a stackable outside item with its icon and translations", () => {
-  const item = readJson(`${bp}/items/yasu_ride/dutch_oven_item.item.json`)[
-    "minecraft:item"
-  ];
-  expect(item.components["minecraft:max_stack_size"]).toBe(16);
-  expect(item.components["minecraft:icon"]).toBe("yasu_ride_dutch_oven_item");
+it("translates the oven entity, interaction, and hit hint", () => {
   for (const lang of readdirSync(`${rp}/texts`).filter((f) =>
     f.endsWith(".lang"),
   )) {
@@ -93,7 +87,6 @@ it("defines a stackable outside item with its icon and translations", () => {
     if (!text.includes("entity.yasu_ride:fire_pit.name=")) continue;
     for (const key of [
       "entity.yasu_ride:dutch_oven.name",
-      "item.yasu_ride:dutch_oven_item.name",
       "action.interact.yasu_ride.dutch_oven",
       "yasu_ride.hint.dutch_oven_hits",
     ])

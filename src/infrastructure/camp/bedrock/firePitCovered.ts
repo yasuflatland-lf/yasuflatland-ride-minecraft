@@ -1,12 +1,18 @@
-import { system, world } from "@minecraft/server";
+import { system } from "@minecraft/server";
 import type { FirePitId } from "../../../domain/camp/firePit";
+import { FIRE_PIT_SPEC } from "../../../domain/camp/spec";
 import { TickScopedMap } from "../../../domain/shared/tickScoped";
-import { entityOfType } from "../../shared/entities";
-import { FIRE_PIT_COVERED_PROPERTY, FIRE_PIT_TYPE } from "../identifiers";
+import { fixedGiveBack, gearAdapter } from "../../shared/gearEntity";
+import {
+  FIRE_PIT_COVERED_PROPERTY,
+  FIRE_PIT_ITEM,
+  FIRE_PIT_TYPE,
+} from "../identifiers";
 
-export function firePitEntity(id: FirePitId) {
-  return entityOfType(world, id, FIRE_PIT_TYPE);
-}
+export const firePits = gearAdapter<FirePitId>({
+  typeIds: FIRE_PIT_TYPE,
+  giveBackOf: fixedGiveBack(FIRE_PIT_ITEM, FIRE_PIT_SPEC.giveBack),
+});
 
 // Entity.setProperty applies at the next tick, so reads need this tick's
 // writes just as relayLight does in bedrockGasLanternWorld.ts.
@@ -16,7 +22,7 @@ export class FirePitCover {
   constructor(private readonly now: () => number = () => system.currentTick) {}
 
   isCovered(id: FirePitId): boolean {
-    const pit = firePitEntity(id);
+    const pit = firePits.entity(id);
     if (!pit) return false;
     return (
       this.writes.get(this.now(), id) ??
@@ -25,7 +31,7 @@ export class FirePitCover {
   }
 
   setCovered(id: FirePitId, covered: boolean): void {
-    const pit = firePitEntity(id);
+    const pit = firePits.entity(id);
     if (!pit) return;
     pit.setProperty(FIRE_PIT_COVERED_PROPERTY, covered);
     this.writes.set(this.now(), id, covered);

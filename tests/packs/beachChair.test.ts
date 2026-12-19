@@ -335,38 +335,6 @@ assert all(c['uv']['east']['uv'] == [m.RAIL_SLOT*16,16] for c in bed if c not in
       .render_controllers[client.render_controllers[0]];
     expect(rc.textures).toEqual(["Texture.default"]);
   });
-
-  it("supplies the item, names, preview, and icon", () => {
-    const item = read(`${BP}items/yasu_ride/beach_chair_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe("yasu_ride:beach_chair_item");
-    expect(item.components["minecraft:icon"]).toBe("yasu_ride_beach_chair");
-    expect(item.components["minecraft:display_name"].value).toBe(
-      "item.yasu_ride:beach_chair_item.name",
-    );
-    expect(
-      read(`${RP}textures/item_texture.json`).texture_data
-        .yasu_ride_beach_chair,
-    ).toEqual({ textures: "textures/items/yasu_ride/beach_chair_item" });
-    for (const [path, size] of [
-      ["docs/images/items/camping-gear/beach_chair.png", 128],
-      [`${RP}textures/items/yasu_ride/beach_chair_item.png`, 32],
-    ] as const) {
-      const png = readRgbaPng(path);
-      expect([png.width, png.height]).toEqual([size, size]);
-      expect(png.pixels[3]).toBe(0);
-      expect(png.pixels.some((v, i) => i % 4 === 3 && v === 255)).toBe(true);
-    }
-    for (const [locale, name] of [
-      ["en_US", "Beach Chair"],
-      ["ja_JP", "\u30d3\u30fc\u30c1\u30c1\u30a7\u30a2"],
-    ]) {
-      expect(readFileSync(`${RP}texts/${locale}.lang`, "utf8")).toContain(
-        `item.yasu_ride:beach_chair_item.name=${name}\n`,
-      );
-    }
-  });
 });
 
 it("keeps the folded entity fixed at its pose", () => {

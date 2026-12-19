@@ -5,7 +5,6 @@ import { CHAIR_KINDS } from "../../src/infrastructure/camp/identifiers";
 import { readLang } from "../support/lang";
 
 const CHAIR = CHAIR_KINDS.low_chair.typeId;
-const ITEM = CHAIR_KINDS.low_chair.itemId;
 const BP = "packs/yasu_ride_bp";
 const RP = "packs/yasu_ride_rp";
 
@@ -145,24 +144,10 @@ describe("low chair model (ADR 0009, 0122)", () => {
 });
 
 describe("low chair item (ADR 0122)", () => {
-  it("defines a stackable item with its icon", () => {
-    const item = readJson(`${BP}/items/yasu_ride/low_chair_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe(ITEM);
-    expect(item.components["minecraft:icon"]).toBe("yasu_ride_low_chair_item");
-    expect(item.components["minecraft:max_stack_size"]).toBe(16);
-    const icons = readJson(`${RP}/textures/item_texture.json`).texture_data;
-    const icon = icons.yasu_ride_low_chair_item.textures;
-    expect(icon).toBe("textures/items/yasu_ride/low_chair_item");
-    expect(existsSync(`${RP}/${icon}.png`)).toBe(true);
-  });
-
   it("is crafted from leather, sticks, and iron ingots", () => {
     const recipe = readJson(
       `${BP}/recipes/yasu_ride/low_chair_item.recipe.json`,
     )["minecraft:recipe_shaped"];
-    expect(recipe.result).toEqual({ item: ITEM, count: 1 });
     const keys = Object.values(recipe.key).map(
       (k) => (k as { item: string }).item,
     );

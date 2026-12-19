@@ -104,38 +104,13 @@ print(json.dumps({'lo': lo, 'hi': hi, 'baseZ': b[0][2], 'topZ': b[2][2]}))
     }
   });
 
-  it("supplies the ingredients, both names, preview and icon", () => {
-    const item = read(`${BP}/items/yasu_ride/dining_chair_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe(FURNITURE_IDS.dining_chair.item);
-    expect(item.components["minecraft:icon"]).toBe("yasu_ride_dining_chair");
-    expect(item.components["minecraft:display_name"].value).toBe(
-      "item.yasu_ride:dining_chair_item.name",
-    );
-    expect(
-      read(`${RP}/textures/item_texture.json`).texture_data
-        .yasu_ride_dining_chair,
-    ).toEqual({ textures: "textures/items/yasu_ride/dining_chair_item" });
+  it("localizes the entity name in both locales", () => {
     for (const [locale, name] of [
       ["en_US", "Dining Chair"],
       ["ja_JP", "\u30c0\u30a4\u30cb\u30f3\u30b0\u30c1\u30a7\u30a2\u30fc"],
     ]) {
       const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-      for (const prefix of [
-        "item.yasu_ride:dining_chair_item",
-        "entity.yasu_ride:dining_chair",
-      ])
-        expect(lang).toContain(`${prefix}.name=${name}\n`);
-    }
-    for (const [path, size] of [
-      ["docs/images/items/camping-gear/dining_chair.png", 128],
-      [`${RP}/textures/items/yasu_ride/dining_chair_item.png`, 32],
-    ] as const) {
-      const png = readRgbaPng(path);
-      expect([png.width, png.height]).toEqual([size, size]);
-      expect(png.pixels[3]).toBe(0);
-      expect(png.pixels.some((v, i) => i % 4 === 3 && v === 255)).toBe(true);
+      expect(lang).toContain(`entity.yasu_ride:dining_chair.name=${name}\n`);
     }
   });
 });

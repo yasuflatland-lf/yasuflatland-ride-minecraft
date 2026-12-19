@@ -1,7 +1,12 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { ticks } from "../../../../src/domain/shared/ticks";
-import { clamp } from "../../../../src/domain/shared/vec";
+import {
+  clamp,
+  forward,
+  localOffset,
+  type Vec3,
+} from "../../../../src/domain/shared/vec";
 import type { TickContext } from "../../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
 import { BulldozerDrive } from "../../../../src/domain/vehicle/kinds/bulldozer/drive";
@@ -12,6 +17,7 @@ import {
 } from "../../../../src/domain/vehicle/kinds/camper/profile";
 import { CAMPER_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/camper/spec";
 import { ScooterDrive } from "../../../../src/domain/vehicle/kinds/scooter/drive";
+import { SCOOTER_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/scooter/spec";
 import { SuvDrive } from "../../../../src/domain/vehicle/kinds/suv/drive";
 import {
   SUV_MOTION,
@@ -1172,5 +1178,68 @@ it("rests on flat ground only in car form without drive demand or movement", () 
       },
     ),
     { examples: [["car", true, IDLE, MOTION.restMaxSlide, 0]] },
+  );
+});
+
+it("a surface kind lowers its wheels while landing once water or a solid block lies within gearDownHeight below the center or any corner, in any heading", () => {
+  const { gearProbeOffset: d, gearDownHeight } = SCOOTER_TRANSFORMING;
+  const spots = [
+    [0, 0],
+    [d, d],
+    [d, -d],
+    [-d, d],
+    [-d, -d],
+  ] as const;
+  fc.assert(
+    fc.property(
+      fc.integer({ min: -180, max: 179 }),
+      fc.constantFrom(...spots),
+      fc.integer({ min: 1, max: gearDownHeight }),
+      fc.boolean(),
+      (yaw, [ahead, side], depth, water) => {
+        const spot = localOffset(forward(yaw), ahead, side);
+        const hit = (o: Vec3) =>
+          o.y === -depth &&
+          Math.abs(o.x - spot.x) < 1e-9 &&
+          Math.abs(o.z - spot.z) < 1e-9;
+        const drive = new ScooterDrive(yaw, { form: "landing" });
+        drive.step(IDLE, {
+          ...context(),
+          onGround: false,
+          solidAt: () => false,
+          waterAt: (o) => o.y < -gearDownHeight,
+        });
+        expect(drive.inspect().wheelsDown).toBe(false);
+        drive.step(IDLE, {
+          ...context(),
+          tick: 1,
+          onGround: false,
+          solidAt: (o) => !water && hit(o),
+          waterAt: (o) => water && hit(o),
+        });
+        expect(drive.form).toBe("landing");
+        expect(drive.inspect().wheelsDown).toBe(true);
+      },
+    ),
+  );
+});
+
+it("a submerge kind keeps its wheels up while landing over water alone within gearDownHeight", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: -180, max: 179 }),
+      fc.integer({ min: 1, max: SUV_TRANSFORMING.gearDownHeight }),
+      (yaw, depth) => {
+        const drive = new SuvDrive(yaw, { form: "landing" });
+        drive.step(IDLE, {
+          ...context(),
+          onGround: false,
+          solidAt: () => false,
+          waterAt: (o) => o.y <= -depth,
+        });
+        expect(drive.form).toBe("landing");
+        expect(drive.inspect().wheelsDown).toBe(false);
+      },
+    ),
   );
 });

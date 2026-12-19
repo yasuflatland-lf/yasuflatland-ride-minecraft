@@ -1,4 +1,4 @@
-import { type Entity, world } from "@minecraft/server";
+import type { Entity } from "@minecraft/server";
 import type { DutchOvenWorld } from "../../../application/camp/ports/dutchOven";
 import type { HostedKindId } from "../../../application/shared/ports/hostedItem";
 import {
@@ -13,13 +13,13 @@ import {
   type PlayerId,
 } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import { loadedEntityIds } from "../../shared/entities";
 import {
-  entityOfType,
-  hasEntityNear,
-  loadedEntityIds,
-  spawnWithRollback,
-} from "../../shared/entities";
-import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
+  fixedGiveBack,
+  gearAdapter,
+  isGearNear,
+  spawnIn,
+} from "../../shared/gearEntity";
 import { BedrockPaidGroundCells } from "../../shared/groundCells";
 import { showHitsLeftHint } from "../../shared/players";
 import {
@@ -36,12 +36,13 @@ import {
   DUTCH_OVEN_TYPE,
   FIRE_PIT_TYPE,
 } from "../identifiers";
-import { type FirePitCover, firePitEntity } from "./firePitCovered";
+import { type FirePitCover, firePits } from "./firePitCovered";
 import { hostExists, isHostAreaLoaded } from "./hostedEntities";
 
-function dutchOven(id: DutchOvenId) {
-  return entityOfType(world, id, DUTCH_OVEN_TYPE);
-}
+const ovens = gearAdapter<DutchOvenId>({
+  typeIds: DUTCH_OVEN_TYPE,
+  giveBackOf: fixedGiveBack(DUTCH_OVEN_ITEM, DUTCH_OVEN_SPEC.giveBack),
+});
 
 export function setOvenHost(
   oven: Entity,
@@ -82,10 +83,7 @@ export class BedrockDutchOvenWorld
   }
 
   hasDutchOvenNear(dimension: DimensionId, at: Vec3): boolean {
-    return (
-      hasEntityNear(dimension, DUTCH_OVEN_TYPE, at, DUTCH_OVEN_SPEC.spacing) ??
-      true
-    );
+    return isGearNear(dimension, DUTCH_OVEN_TYPE, at, DUTCH_OVEN_SPEC.spacing);
   }
 
   spawnDutchOven(
@@ -94,8 +92,8 @@ export class BedrockDutchOvenWorld
     yaw: number,
     setup?: (id: DutchOvenId) => void,
   ): DutchOvenId | undefined {
-    const entity = spawnWithRollback(
-      world.getDimension(dimension),
+    const entity = spawnIn(
+      dimension,
       DUTCH_OVEN_TYPE,
       at,
       yaw,
@@ -111,18 +109,14 @@ export class BedrockDutchOvenWorld
     yaw: number,
     host: string,
   ): DutchOvenId | undefined {
-    const entity = spawnWithRollback(
-      world.getDimension(dimension),
-      DUTCH_OVEN_TYPE,
-      at,
-      yaw,
-      (oven) => setOvenHost(oven, host, false),
+    const entity = spawnIn(dimension, DUTCH_OVEN_TYPE, at, yaw, (oven) =>
+      setOvenHost(oven, host, false),
     );
     return entity && asDutchOvenId(entity.id);
   }
 
   firePit(id: FirePitId) {
-    const pit = firePitEntity(id);
+    const pit = firePits.entity(id);
     return pit
       ? {
           dimension: asDimensionId(pit.dimension.id),
@@ -141,26 +135,28 @@ export class BedrockDutchOvenWorld
   }
 
   simmering(id: DutchOvenId): boolean | undefined {
-    const oven = dutchOven(id);
+    const oven = ovens.entity(id);
     return oven
       ? oven.getProperty(DUTCH_OVEN_SIMMERING_PROPERTY) === true
       : undefined;
   }
 
   setSimmering(id: DutchOvenId, value: boolean): void {
-    const oven = dutchOven(id);
+    const oven = ovens.entity(id);
     if (!oven) return;
     oven.setProperty(DUTCH_OVEN_SIMMERING_PROPERTY, value);
     oven.dimension.playSound(DUTCH_OVEN_SPEC.lidSound, oven.location);
   }
 
   host(id: DutchOvenId): string {
-    const value = dutchOven(id)?.getDynamicProperty(DUTCH_OVEN_HOST_PROPERTY);
+    const value = ovens
+      .entity(id)
+      ?.getDynamicProperty(DUTCH_OVEN_HOST_PROPERTY);
     return typeof value === "string" ? value : "";
   }
 
   setHost(id: DutchOvenId, host: string, simmering: boolean): void {
-    const oven = dutchOven(id);
+    const oven = ovens.entity(id);
     if (oven) setOvenHost(oven, host, simmering);
   }
 
@@ -177,22 +173,11 @@ export class BedrockDutchOvenWorld
   }
 
   isHostAreaLoaded(id: DutchOvenId): boolean {
-    return isHostAreaLoaded(dutchOven(id));
+    return isHostAreaLoaded(ovens.entity(id));
   }
 
-  dropItem(id: DutchOvenId, hitter?: PlayerId): void {
-    const entity = dutchOven(id);
-    if (entity)
-      giveBack(
-        entity,
-        DUTCH_OVEN_ITEM,
-        giveBackReceiver(DUTCH_OVEN_SPEC.giveBack, hitter),
-      );
-  }
-
-  removeDutchOven(id: DutchOvenId): void {
-    dutchOven(id)?.remove();
-  }
+  dropItem = ovens.dropItem;
+  removeDutchOven = ovens.remove;
 
   showHitsLeft(player: PlayerId, hitsLeft: number): void {
     showHitsLeftHint(player, DUTCH_OVEN_HITS_LEFT_HINT, hitsLeft);
