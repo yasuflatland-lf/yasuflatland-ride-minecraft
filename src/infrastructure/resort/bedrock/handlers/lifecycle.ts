@@ -2,7 +2,7 @@ import { system, world } from "@minecraft/server";
 import type { SyncParasolCeilings } from "../../../../application/resort/syncParasolCeilings";
 import { asParasolId, type ParasolId } from "../../../../domain/resort/ids";
 import { PARASOL_SPEC } from "../../../../domain/resort/spec";
-import { allDimensions } from "../../../shared/dimensions";
+import { loadedEntityIds } from "../../../shared/entities";
 import { registerLaidBlockGuard } from "../../../shared/laidBlockGuard";
 import { BEACH_PARASOL } from "../../identifiers";
 import type { BedrockParasolWorld } from "../bedrockParasolWorld";
@@ -32,12 +32,7 @@ export function registerParasolLifecycle(
     });
   });
   system.runInterval(() => {
-    const loaded: ParasolId[] = [];
-    for (const dimension of allDimensions()) {
-      for (const entity of dimension.getEntities({ type: BEACH_PARASOL }))
-        loaded.push(asParasolId(entity.id));
-    }
-    sync.execute(loaded);
+    sync.execute(loadedEntityIds(BEACH_PARASOL).map(asParasolId));
     for (const id of removed) if (adapter.clearCeiling(id)) removed.delete(id);
   }, PARASOL_SPEC.ceilingSyncTicks);
   registerLaidBlockGuard((dimension, cell, typeId) =>

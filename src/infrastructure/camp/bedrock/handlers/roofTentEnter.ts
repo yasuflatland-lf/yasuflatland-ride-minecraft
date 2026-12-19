@@ -2,10 +2,14 @@ import { type Entity, Player, system, world } from "@minecraft/server";
 import type { EnterRoofTent } from "../../../../application/camp/enterRoofTent";
 import type { RoofTentOccupantWorld } from "../../../../application/camp/ports/roofTentOccupant";
 import { asRoofTentId, type RoofTentId } from "../../../../domain/camp/ids";
+import {
+  afterMenu,
+  FIRST_MENU_POLL,
+  pollMenu,
+} from "../../../../domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
 import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
 import { TickScopedSet } from "../../../../domain/shared/tickScoped";
-import { ticks } from "../../../../domain/shared/ticks";
 import { distance3 } from "../../../../domain/shared/vec";
 import { heldDye } from "../../../shared/dyes";
 import {
@@ -14,10 +18,6 @@ import {
   ROOF_TENT_TYPE,
 } from "../../identifiers";
 import type { RoofTentMenuResult } from "./roofTentMenu";
-
-const MENU_POLL_TICKS = ticks(5);
-const MAX_SEATING_POLLS = 20;
-const MAX_MENU_ATTEMPTS = 5;
 
 export interface RoofTentFootAccess {
   hostOf(tent: Entity): string | undefined;
@@ -43,8 +43,7 @@ export function registerRoofTentEnter(
     const playerId = asPlayerId(player.id);
     const entry = {};
     entries.set(playerId, entry);
-    let polls = 0;
-    let attempts = 0;
+    let state = FIRST_MENU_POLL;
     const current = () =>
       player.isValid &&
       entries.get(playerId) === entry &&
@@ -62,31 +61,23 @@ export function registerRoofTentEnter(
         if (entries.get(playerId) === entry) entries.delete(playerId);
         return;
       }
-      polls++;
-      const seated = occupants.isSeated(playerId, tentId);
-      if (attempts > 0 && seated !== true) {
-        finish(false);
-        return;
-      }
-      if (seated === true) {
-        attempts++;
+      let step = pollMenu(state, occupants.isSeated(playerId, tentId));
+      if (step.kind === "open") {
         const result = await showMenu(player, tentId);
         if (!current()) {
           if (entries.get(playerId) === entry) entries.delete(playerId);
           return;
         }
-        if (result !== "busy") {
-          finish(result === "dismissed" || result === "unavailable");
-          return;
-        }
+        step = afterMenu(step.poll, result);
       }
-      if (polls >= MAX_SEATING_POLLS || attempts >= MAX_MENU_ATTEMPTS) {
-        finish(true);
+      if (step.kind === "finish") {
+        finish(step.hint);
         return;
       }
-      system.runTimeout(poll, MENU_POLL_TICKS);
+      state = step.poll;
+      system.runTimeout(poll, ROOF_TENT_SPEC.menuPollTicks);
     };
-    system.runTimeout(poll, MENU_POLL_TICKS);
+    system.runTimeout(poll, ROOF_TENT_SPEC.menuPollTicks);
   };
   const enterAndTrack = (player: Player, tentId: RoofTentId): void => {
     const playerId = asPlayerId(player.id);
@@ -170,7 +161,8 @@ export function registerRoofTentEnter(
         const lastHint = hintedAt.get(playerId);
         if (
           tents.some((tent) => foot.canSeeEntryHint(tent, player)) &&
-          (lastHint === undefined || system.currentTick - lastHint >= 20)
+          (lastHint === undefined ||
+            system.currentTick - lastHint >= ROOF_TENT_SPEC.entryHintTicks)
         ) {
           player.onScreenDisplay.setActionBar({
             translate: ROOF_TENT_SNEAK_HINT,
@@ -186,5 +178,5 @@ export function registerRoofTentEnter(
       if (tent && pressed.add(system.currentTick, playerId))
         enterAndTrack(player, asRoofTentId(tent.id));
     }
-  }, 4);
+  }, ROOF_TENT_SPEC.footPollTicks);
 }

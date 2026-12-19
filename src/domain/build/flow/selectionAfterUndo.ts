@@ -29,12 +29,14 @@ export function selectionAfterUndo(
   const { selection } = edit;
   if (!selection || (flow.kind !== "selected" && flow.kind !== "baseHeight"))
     return undefined;
-  if (!inDimension(flow.selection, edit.dimensionId)) return undefined;
+  if (
+    !inDimension(flow.selection, edit.dimensionId) ||
+    !sameBox(flow.selection.box, selection.after)
+  )
+    return undefined;
   if (
     entry.kind === "cells" &&
-    (flow.kind !== "selected" ||
-      flow.selection !== confirmedBox ||
-      !sameBox(flow.selection.box, selection.after))
+    (flow.kind !== "selected" || flow.selection !== confirmedBox)
   )
     return undefined;
 

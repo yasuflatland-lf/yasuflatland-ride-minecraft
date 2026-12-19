@@ -6,7 +6,6 @@ import { slotCells } from "../../../../../src/domain/vehicle/kinds/camper/decorC
 import { CamperDrive } from "../../../../../src/domain/vehicle/kinds/camper/drive";
 import { STORAGE_DOORS } from "../../../../../src/domain/vehicle/kinds/camper/furniture";
 import { parkPose } from "../../../../../src/domain/vehicle/kinds/camper/parkPose";
-import { exitCells } from "../../../../../src/domain/vehicle/kinds/camper/roomCells";
 import { AIR } from "../../../../../src/domain/vehicle/kinds/camper/roomGeometry";
 import {
   cargoCells,
@@ -58,7 +57,7 @@ it("has the fridge's two plates in the inside layers", () => {
   ]);
 });
 
-it("reads the inside plate cells between the slot and exit cells on departure, and leaves only with air or the door's own plate there (ADR 0121)", () => {
+it("reads the inside plate cells after the slot cells on departure, and leaves only with air or the door's own plate there (ADR 0121)", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: -180, max: 179 }),
@@ -77,7 +76,6 @@ it("reads the inside plate cells between the slot and exit cells on departure, a
           ...cargoCells(f.pose),
           ...slotCells(f.pose),
           ...plates.map((p) => p.cell),
-          ...exitCells(f.pose),
         ]);
         const leaves = typeId === AIR || (laid && typeId === "test:door");
         expect(out.depart !== undefined).toBe(leaves);
