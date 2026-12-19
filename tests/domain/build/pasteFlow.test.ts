@@ -3,11 +3,7 @@ import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf } from "../../../src/domain/build/box";
-import {
-  openBuildMenu,
-  pasteMenu,
-  utilityMenu,
-} from "../../../src/domain/build/flow/menu";
+import { pasteMenu, utilityMenu } from "../../../src/domain/build/flow/menu";
 import {
   afterPaste,
   beginPasteAim,
@@ -15,7 +11,6 @@ import {
   rotatePasteAim,
   tapPasteAim,
 } from "../../../src/domain/build/flow/paste";
-import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import {
   effectiveTurn,
   FACINGS,
@@ -31,14 +26,17 @@ import {
   structureClipboard,
 } from "../../support/buildClipboard";
 import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 
 const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const cell = fc.record({
+  x: coordinate,
+  y: fc.integer({ min: -64, max: 100 }),
+  z: coordinate,
+});
 const dimensionId = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone");
 
@@ -52,7 +50,6 @@ it("offers ordered paste entries independent of history and never paste or endPa
       (at, confirmed, clipboard, history) => {
         const session = new BuildSession(asPlayerId("p"));
         const box = boxOf(cellOf(at), cellOf(at));
-        if (confirmed) session.confirmBox(selectionOf(dimensionId, box, stone));
         if (clipboard)
           holdClipboard(
             session,
@@ -66,21 +63,42 @@ it("offers ordered paste entries independent of history and never paste or endPa
             },
             "undoable",
           );
-        const idle: BuildFlow = { kind: "idle" };
-        const first = tapBlock(idle, dimensionId, cellOf(at), stone);
-        const endpoint = confirmEndpointHeight(
-          tapAir(first, cellOf({ ...at, x: at.x + 2, z: at.z + 2 })),
-        );
-        const height = chooseHeightedFlow(endpoint, "gable");
-        for (const flow of [
-          idle,
-          first,
-          endpoint,
-          openBuildMenu(endpoint),
-          height,
-          beginPasteAim(),
-        ]) {
-          session.setFlowForTest(flow);
+        const corners = {
+          dimensionId,
+          material: stone,
+          from: cellOf(at),
+          to: cellOf({ ...at, x: at.x + 2, z: at.z + 2 }),
+        };
+        const setups = [
+          () => {},
+          () =>
+            startAt(session, {
+              dimensionId,
+              cell: corners.from,
+              material: stone,
+            }),
+          () => selectBetween(session, corners),
+          () => {
+            selectBetween(session, corners);
+            session.openBuildMenu();
+          },
+          () => {
+            selectBetween(session, corners);
+            enterHeightStep(session, "gable");
+          },
+          ...(clipboard
+            ? [
+                () => {
+                  expect(session.resumePasteAim()).toBe(true);
+                },
+              ]
+            : []),
+        ];
+        for (const setup of setups) {
+          session.clearSelection();
+          if (confirmed)
+            session.confirmBox(selectionOf(dimensionId, box, stone));
+          setup();
           const entries = utilityMenu(session).map(({ id }) => id);
           expect(entries).not.toContain("endPaste");
           expect(entries).not.toContain("paste");
@@ -107,9 +125,6 @@ it("derives the session turn from copy and first tap facings", () => {
         const idle = session.flow;
         session.tapPaste(blockTapOf(dimensionId, cellOf(at)), 0, currentFacing);
         expect(session.flow).toBe(idle);
-        expect(session.pasteTurn).toBe(0);
-        session.setFlowForTest(beginPasteAim());
-        session.tapPaste(blockTapOf(dimensionId, cellOf(at)), 0, currentFacing);
         expect(session.pasteTurn).toBe(0);
         const box = boxOf(cellOf(at), cellOf(at));
         session.completeCopy(selectionOf(dimensionId, box, stone), {
@@ -155,8 +170,12 @@ it("retaps preserve the first facing and manual turn until paste clears the targ
 
 it("keeps the original face when a deliberate retap confirms the same block", () => {
   const session = new BuildSession(asPlayerId("p"));
-  session.setFlowForTest(beginPasteAim());
   const at = cellOf({ x: 1, y: 2, z: 3 });
+  const box = boxOf(at, at);
+  session.completeCopy(
+    selectionOf(dimensionId, box, stone),
+    structureClipboard(box, () => stone),
+  );
   const original = blockTapOf(dimensionId, at, "north");
   const retap = blockTapOf(dimensionId, at, "up");
   const quiet = BUILD_SPEC.tapConfirmQuietTicks;
@@ -221,22 +240,29 @@ it("resets manual rotation on a fresh copy and discards it on paste exits", () =
           session.completeCopy(selectionOf(dimensionId, box, stone), clipboard);
           expect(session.flow).toEqual(beginPasteAim());
         }
-        const first = tapBlock(
-          { kind: "idle" },
+        const corners = {
           dimensionId,
-          cellOf(at),
-          stone,
-        );
-        const endpoint = confirmEndpointHeight(
-          tapAir(first, cellOf({ ...at, x: at.x + 2, z: at.z + 2 })),
-        );
-        for (const flow of [
-          { kind: "idle" } as const,
-          first,
-          endpoint,
-          chooseHeightedFlow(endpoint, "hip"),
+          material: stone,
+          from: cellOf(at),
+          to: cellOf({ ...at, x: at.x + 2, z: at.z + 2 }),
+        };
+        for (const setup of [
+          () => {},
+          () =>
+            startAt(session, {
+              dimensionId,
+              cell: corners.from,
+              material: stone,
+            }),
+          () => selectBetween(session, corners),
+          () => {
+            selectBetween(session, corners);
+            enterHeightStep(session, "hip");
+          },
         ]) {
-          session.setFlowForTest(flow);
+          session.clearSelection();
+          setup();
+          const flow = session.flow;
           expect(session.rotatePaste()).toBe(false);
           expect(session.flow).toBe(flow);
         }

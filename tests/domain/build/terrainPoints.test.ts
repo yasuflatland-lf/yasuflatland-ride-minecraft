@@ -2,20 +2,13 @@ import fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
-import {
-  confirmLiveHeight,
-  setHeight,
-} from "../../../src/domain/build/flow/heightFlow";
 import { tapsForBox } from "../../../src/domain/build/flow/taps";
 import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import { BuildSession } from "../../../src/domain/build/session";
 import { terrainAreaOf } from "../../../src/domain/build/terrain/area";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
-import {
-  heightAimingOver,
-  selectedBetween,
-} from "../../support/buildSelection";
+import { aimLiveHeight } from "../../support/buildSession";
 
 const dim = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone", {});
@@ -52,20 +45,16 @@ it("fills the pit only up to the tapped edge even after a raised live height and
   const session = new BuildSession(asPlayerId("p1"));
   const edge = cellOf({ x: 0, y: 64, z: 0 });
   const pitBottom = cellOf({ x: 4, y: 60, z: 4 });
-  const aimed = setHeight(
-    heightAimingOver(
-      selectedBetween({
-        from: edge,
-        to: pitBottom,
-        dimensionId: dim,
-        material: stone,
-      }),
-    ),
-    7,
-  );
-  if (aimed.kind !== "baseHeight") throw new Error("expected live height");
-  const selected = confirmLiveHeight(aimed);
-  session.setFlowForTest(selected);
+  aimLiveHeight(session, {
+    from: edge,
+    to: pitBottom,
+    dimensionId: dim,
+    material: stone,
+    height: 7,
+  });
+  session.confirmLiveHeight();
+  const selected = session.flow;
+  if (selected.kind !== "selected") throw new Error("Expected selection");
   expect(selected.selection.box.max.y).toBe(66);
   for (let run = 0; run < 2; run++) {
     const terrain = chooseTerrain(session.flow, "fillBelow");

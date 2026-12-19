@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
-import { chooseStairs } from "../../../src/domain/build/flow/stairFlow";
+import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { Debounces } from "../../../src/domain/shared/debounce";
@@ -16,7 +16,10 @@ import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
-import { chooseHeightedFlow } from "../../support/buildSelection";
+import {
+  holdClipboard as copyToClipboard,
+  enterHeightStep,
+} from "../../support/buildSession";
 
 const menus = {
   showContentsMenu: vi.fn(),
@@ -167,10 +170,14 @@ it.each(["invalid", "changed intent"] as const)(
     const f = setup();
     f.interact();
     if (reason === "invalid") f.player.isValid = false;
-    else
-      f.repo
-        .getOrCreate(id)
-        .setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+    else {
+      const session = f.repo.getOrCreate(id);
+      copyToClipboard(
+        session,
+        selectionOf(nether, boxOf(start, start), stone),
+        structureClipboard(boxOf(start, start), () => stone),
+      );
+    }
     const before = f.flow();
     f.flush();
     expect(f.flow()).toBe(before);
@@ -239,7 +246,7 @@ it.each(["air", "block"] as const)(
     f.interact(end);
     f.flush();
     f.press.execute({ playerId: id, intent: "confirmLiveHeight", ray });
-    session.setFlowForTest(chooseHeightedFlow(session.flow, "gable"));
+    enterHeightStep(session, "gable");
     f.player.isSneaking = true;
     f.aim.target = {
       input: "touch",
@@ -264,7 +271,7 @@ it.each(["stairs", "terrace"] as const)(
     f.interact({ ...start, x: 2 });
     f.flush();
     const session = f.repo.getOrCreate(id);
-    session.setFlowForTest(chooseStairs(session.flow, op));
+    expect(session.chooseStairs(op)).toBeUndefined();
     const read = vi.spyOn(f.aim, "aim");
     const showMenu =
       op === "stairs" ? menus.showStairContentsMenu : menus.showTerraceMenu;

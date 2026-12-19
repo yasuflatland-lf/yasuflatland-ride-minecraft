@@ -43,12 +43,15 @@ import {
   selected,
 } from "../../application/build/fakes/menuChoices";
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
-
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { structureClipboard } from "../../support/buildClipboard";
+import { chooseHeightedFlow } from "../../support/buildSelection";
 import {
-  chooseHeightedFlow,
-  heightAimingOver,
-} from "../../support/buildSelection";
+  aimLiveHeight,
+  enterHeightStep,
+  holdClipboard,
+  selectBetween,
+} from "../../support/buildSession";
 
 vi.mock("@minecraft/server", () => ({
   ScriptEventSource: { Server: "Server" },
@@ -220,15 +223,19 @@ function snapshotHook() {
 it("aims an unlocked gable at layer 3 and leaves locked and base heights alone", () => {
   const { repo, send } = snapshotHook();
   const session = repo.getOrCreate(player);
-  session.setFlowForTest(chooseHeightedFlow(endpoint, "gable"));
+  selectBetween(session, { ...endpoint.taps, ...endpoint.start });
+  enterHeightStep(session, "gable");
   send("height 3");
   expect(session.flow).toMatchObject({ kind: "heightStep", liveHeight: 3 });
 
-  for (const flow of [
-    chooseHeightedFlow(endpoint, "cylinder"),
-    heightAimingOver(endpoint),
-  ]) {
-    session.setFlowForTest(flow);
+  for (const kind of ["cylinder", "baseHeight"] as const) {
+    session.clearSelection();
+    const corners = { ...endpoint.taps, ...endpoint.start };
+    if (kind === "cylinder") {
+      selectBetween(session, corners);
+      enterHeightStep(session, kind);
+    } else aimLiveHeight(session, { ...corners, height: 1 });
+    const flow = session.flow;
     send("height 3");
     expect(session.flow).toBe(flow);
   }
@@ -267,7 +274,11 @@ it("aims at every valid stepped roof layer", () => {
 it("applies an offered paste menu command and reports it in the reply", () => {
   const e = snapshotHook();
   const session = e.repo.getOrCreate(player);
-  session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+  holdClipboard(
+    session,
+    endpoint.selection,
+    structureClipboard(endpoint.selection.box, () => endpoint.start.material),
+  );
   e.send("menu paste endPaste");
   expect(session.flow).toEqual({ kind: "idle" });
   expect(

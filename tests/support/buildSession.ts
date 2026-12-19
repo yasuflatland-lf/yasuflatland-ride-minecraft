@@ -123,3 +123,10 @@ export function holdClipboard(
   session.completeCopy(selection, clipboard);
   return requireFlow(session, "pasteAim");
 }
+
+export function confirmStairContents(session: BuildSession, goal: Cell) {
+  const { start } = requireFlow(session, "stairAim");
+  session.tapStairGoal(blockTapOf(start.dimensionId, goal), 20);
+  session.confirmStairGoal(20);
+  return requireFlow(session, "stairContents");
+}
