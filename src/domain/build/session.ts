@@ -139,10 +139,6 @@ export class BuildSession {
       this.currentMode = { active: true, streak: 0 };
   }
 
-  setFlowForTest(flow: BuildFlow): void {
-    this.transition(flow);
-  }
-
   tapBlock(
     dimensionId: DimensionId,
     cell: Cell,
