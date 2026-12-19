@@ -39,8 +39,10 @@ or use the current layout to select cleanup cells.
 
 Use the same `itemReturnOf` and `returnItem` pair as `TakeDownTent`, with no player. It drops
 one plain tent item at the entity location, falling back to the registered pose
-when the entity is unavailable. Refund before removing the registry entry and
-entity, because that method needs their location. Share registry, flap-state,
+when the entity is unavailable. Read the item return before removing the registry entry and
+entity, because it needs their location, and give the item only after the
+removal returns, so a removal that throws and is retried never gives a second
+item. Share registry, flap-state,
 and entity removal with normal take-down. Removing the entry makes a second
 successful execution do nothing for that tent.
 

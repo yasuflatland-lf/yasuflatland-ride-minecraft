@@ -31,7 +31,6 @@ export class TapWarpBlock {
     feedback: {
       remaining: ({ effects }, _player, left) => effects.showRemaining(left),
     },
-    order: ["release", "remove", "giveBack"],
   });
 
   constructor(

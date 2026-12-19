@@ -11,7 +11,7 @@ import { fakeFurnitureWorld } from "./fakeFurnitureWorld";
 
 describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
   const spec = FURNITURE_SPEC[kind];
-  it("returns the item before clearing the top, removing the entity and announcing", () => {
+  it("clears the top, removes the entity, returns the item and announces", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 10000 }),
@@ -37,9 +37,9 @@ describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
           expect(world.clearTop).toHaveBeenCalledExactlyOnceWith(id);
           expect(world.remove).toHaveBeenCalledExactlyOnceWith(id);
           expect(world.showTaken).toHaveBeenCalledExactlyOnceWith(player);
-          expect(world.returnItem).toHaveBeenCalledBefore(world.clearTop);
           expect(world.clearTop).toHaveBeenCalledBefore(world.remove);
-          expect(world.remove).toHaveBeenCalledBefore(world.showTaken);
+          expect(world.remove).toHaveBeenCalledBefore(world.returnItem);
+          expect(world.returnItem).toHaveBeenCalledBefore(world.showTaken);
         },
       ),
     );

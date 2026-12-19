@@ -6,7 +6,7 @@ import { PARASOL_SPEC } from "../../../src/domain/resort/spec";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { fakeParasolWorld } from "./fakeParasolWorld";
 
-it("clears the ceiling, returns a plain item to the hitter, removes and announces on the third hit", () => {
+it("clears the ceiling, removes, returns a plain item to the hitter and announces on the third hit", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 10000 }),
@@ -30,9 +30,9 @@ it("clears the ceiling, returns a plain item to the hitter, removes and announce
         expect(world.clearCeiling).toHaveBeenCalledExactlyOnceWith(id);
         expect(world.remove).toHaveBeenCalledExactlyOnceWith(id);
         expect(world.showTaken).toHaveBeenCalledExactlyOnceWith(player);
-        expect(world.clearCeiling).toHaveBeenCalledBefore(world.returnItem);
-        expect(world.returnItem).toHaveBeenCalledBefore(world.remove);
-        expect(world.remove).toHaveBeenCalledBefore(world.showTaken);
+        expect(world.clearCeiling).toHaveBeenCalledBefore(world.remove);
+        expect(world.remove).toHaveBeenCalledBefore(world.returnItem);
+        expect(world.returnItem).toHaveBeenCalledBefore(world.showTaken);
       },
     ),
   );

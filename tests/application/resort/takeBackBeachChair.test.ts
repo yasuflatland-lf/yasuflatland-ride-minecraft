@@ -6,7 +6,7 @@ import { BEACH_CHAIR_SPEC } from "../../../src/domain/resort/spec";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { fakeBeachChairWorld } from "./fakeBeachChairWorld";
 
-it("returns a plain item to the hitter, removes and announces on the third hit", () => {
+it("removes, returns a plain item to the hitter and announces on the third hit", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 10000 }),
@@ -28,8 +28,8 @@ it("returns a plain item to the hitter, removes and announces on the third hit",
         expect(world.returnItem).toHaveBeenCalledOnce();
         expect(world.remove).toHaveBeenCalledExactlyOnceWith(id);
         expect(world.showTaken).toHaveBeenCalledExactlyOnceWith(player);
-        expect(world.returnItem).toHaveBeenCalledBefore(world.remove);
-        expect(world.remove).toHaveBeenCalledBefore(world.showTaken);
+        expect(world.remove).toHaveBeenCalledBefore(world.returnItem);
+        expect(world.returnItem).toHaveBeenCalledBefore(world.showTaken);
       },
     ),
   );

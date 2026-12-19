@@ -75,7 +75,7 @@ it("places on clear ground outside vehicle space and folds back after three hits
   expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(pit, player);
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeFirePit).toHaveBeenCalledExactlyOnceWith(pit);
-  expect(world.returnItem).toHaveBeenCalledBefore(world.removeFirePit);
+  expect(world.removeFirePit).toHaveBeenCalledBefore(world.returnItem);
 });
 
 it("refuses covered hits without advancing or resetting the fold counter", () => {

@@ -31,7 +31,6 @@ export class HitChair {
       remaining: ({ kind }, player, left) =>
         this.world.showHitsLeft(kind, player, left),
     },
-    order: ["giveBack", "remove"],
   });
 
   constructor(private readonly world: ChairWorld) {}

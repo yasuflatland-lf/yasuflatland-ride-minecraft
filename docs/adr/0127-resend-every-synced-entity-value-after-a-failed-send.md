@@ -21,12 +21,12 @@ Sending step commands first ([0055](0055-kind-neutral-vehicle-core.md)) prevents
 - Require `Drive.resync()` and delegate to it from `Vehicle.resync()`. Reset every synced value, including each storage door and the camper's inherited transforming values.
 - Wrap `Vehicle.tick` and the first world `run` together. If either throws, the application calls `Vehicle.resync()` and rethrows the same error for the existing per-vehicle isolation and logging. Later world calls stay outside this catch.
 - The next tick sends all current synced values again, preserving command order: gravity before form, then bank and gear. Resend even values delivered before a partial failure: setting a property to the same value and repeating gravity events are idempotent.
-- Dock and undock events, door sounds and animations, switch clicks, and final commands remain one-shot. The separate `docked` property follows the resend rules in [0156](0156-resend-the-docked-property-after-a-failed-send.md).
+- Dock and undock events, door sounds and animations, switch clicks, and final commands remain one-shot. The world orders that move players or change blocks (`clear`, `boardDeckRiders`, `depart`) are owed per vehicle from the moment `Vehicle.tick` returns until their world call returns, and are sent again at their usual place on the following ticks, for at most `SPEC.oneShotRetryTicks` ticks after they were last issued. The separate `docked` property follows the resend rules in [0156](0156-resend-the-docked-property-after-a-failed-send.md).
 
 ## Consequences
 
 A successful tick after a failed send brings the entity's synced values up to date even if they no longer change. Repeated failures cause repeated attempts. Successful delivery followed by a later world failure does not resend values.
 
-A partial failure can cause redundant property writes and gravity events on the next tick. This is accepted because delivery acknowledgements per command would complicate the domain and world port. One-shot events can still be lost, and resync does not roll back motion or seating state. Revisit if a synced command becomes non-idempotent or one-shot delivery needs retry guarantees.
+A partial failure can cause redundant property writes and gravity events on the next tick. This is accepted because delivery acknowledgements per command would complicate the domain and world port. Sounds, animations, dock events and final commands can still be lost, and resync does not roll back motion or seating state. Owed orders can be sent twice when a world call fails after it took effect; each is idempotent. Revisit if a synced command or an owed order becomes non-idempotent.
 
 Properties cover arbitrary resync points, unchanged command behavior, restored forms, each kind's values, and reference-versus-failing entity mirrors. A landing example checks gravity recovery and the single warning. These checks follow the property-based testing strategy (0010).

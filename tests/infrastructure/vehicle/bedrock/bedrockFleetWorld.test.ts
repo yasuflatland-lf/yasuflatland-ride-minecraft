@@ -4,6 +4,7 @@ import type { SpaceCheck } from "../../../../src/application/shared/ports/space"
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
+import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import { id } from "../../../../src/infrastructure/shared/identifiers";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
 import { BedrockFleetWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockFleetWorld";
@@ -109,24 +110,46 @@ describe("BedrockFleetWorld fleet entries", () => {
 describe("BedrockFleetWorld drop and removal (ADR 0038, 0063)", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("drops the item of the broken entity's kind at its location", () => {
-    const { car, dimension, fleet } = fixture();
-    fleet.dropVehicleItem(asVehicleId(car.id));
-    expect(dimension.spawnItem).toHaveBeenCalledWith(
-      expect.objectContaining({ typeId: ITEM_TYPE.suv, amount: 1 }),
-      car.location,
-    );
-  });
+  it.each(VEHICLE_KINDS)(
+    "reads the %s item at the entity's location",
+    (kind) => {
+      const { car, dimension, fleet } = fixture();
+      car.typeId = ENTITY_TYPE[kind];
+      expect(fleet.itemReturnOf(asVehicleId(car.id))).toEqual({
+        item: ITEM_TYPE[kind],
+        dimension: dimension.id,
+        at: car.location,
+        receiver: undefined,
+      });
+      expect(dimension.spawnItem).not.toHaveBeenCalled();
+    },
+  );
 
-  it("drops nothing for a missing entity or an entity of no vehicle kind", () => {
+  it("returns undefined for a missing entity or an entity of no vehicle kind", () => {
     const { car, entities, dimension, fleet } = fixture();
     game.getEntity.mockImplementation((id: string) =>
       id === "unknown" ? { ...car, typeId: "yasu_ride:unknown" } : undefined,
     );
     entities.length = 0;
-    fleet.dropVehicleItem(asVehicleId("missing"));
-    fleet.dropVehicleItem(asVehicleId("unknown"));
+    expect(fleet.itemReturnOf(asVehicleId("missing"))).toBeUndefined();
+    expect(fleet.itemReturnOf(asVehicleId("unknown"))).toBeUndefined();
     expect(dimension.spawnItem).not.toHaveBeenCalled();
+  });
+
+  it("returns the item at the captured location after the entity is gone", () => {
+    const { car, dimension, fleet } = fixture();
+    const at = { ...car.location };
+    const itemReturn = fleet.itemReturnOf(asVehicleId(car.id));
+    if (itemReturn === undefined) throw new Error("missing item return");
+    car.isValid = false;
+    car.location.x += 10;
+    game.getDimension.mockReturnValue(dimension);
+    fleet.returnItem(itemReturn);
+    expect(game.getDimension).toHaveBeenCalledWith(dimension.id);
+    expect(dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ typeId: ITEM_TYPE.suv, amount: 1 }),
+      at,
+    );
   });
 
   it("clears the floor and releases the hold of a removed vehicle", () => {
