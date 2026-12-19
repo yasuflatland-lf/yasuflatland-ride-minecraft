@@ -76,6 +76,7 @@ export interface VehicleTickInput extends Omit<TickContext, "heldBlock"> {
   testInput?: RawInput;
   /** Held item used only when there is no driver (for in-game tests, ADR 0139). */
   testHeld?: RiderHeld;
+  reboardDeckRiders?: boolean;
   /** The player on each deck seat, in deck seat order (ADR 0063, 0120). */
   deckSeatRiders?: readonly (PlayerId | undefined)[];
   /** Queried lazily at most once per tick (ADR 0083). */
@@ -330,7 +331,7 @@ export class Vehicle {
         : undefined;
     const seatLayout = this.crew.layout(
       seated.chosen,
-      step.boardDeckRiders ?? false,
+      step.boardDeckRiders || input.reboardDeckRiders === true,
     );
     // A deck seat's input is defined only while a player sits in it.
     this.driverSeatFree =

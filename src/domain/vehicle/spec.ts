@@ -5,6 +5,8 @@ import { seconds, ticks } from "../shared/ticks";
 const stoppedSpeed = 0.005; // blocks/tick below which a vehicle counts as stopped (ADR 0063)
 
 export const SPEC = Object.freeze({
+  // One second covers a transient engine failure. An older departure box no longer matches where players stand.
+  oneShotRetryTicks: ticks(20),
   // Input (ADR 0018)
   throttleDeadzone: 0.1,
   throttleFullAt: 0.5,
