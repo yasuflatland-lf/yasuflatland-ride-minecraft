@@ -14,7 +14,6 @@ import {
   TENT_FLAP_COMPONENT,
   TENT_FLAP_PROPERTY,
   TENT_HITS_LEFT_HINT,
-  TENT_ITEM,
   TENT_LANTERN_BLOCK,
   TENT_LANTERN_PROPERTY,
   TENT_LIT_STATE,
@@ -784,20 +783,6 @@ describe("tent geometry and texture", () => {
   });
 });
 describe("tent item", () => {
-  it("has a single-stack item with its own icon", () => {
-    const item = readJson(`${BP}/items/yasu_ride/tent_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description).toEqual({
-      identifier: TENT_ITEM,
-      menu_category: { category: "items" },
-    });
-    expect(item.components).toEqual({
-      "minecraft:icon": "yasu_ride_tent_item",
-      "minecraft:max_stack_size": 1,
-      "minecraft:display_name": { value: `item.${TENT_ITEM}.name` },
-    });
-  });
   it("uses the specified wool, stick, and string recipe", () => {
     const r = readJson(`${BP}/recipes/yasu_ride/tent_item.recipe.json`);
     expect(r).toMatchObject({
@@ -812,9 +797,8 @@ describe("tent item", () => {
       },
     });
   });
-  it("names the tent in English", () => {
+  it("names the tent entity in English", () => {
     const lang = readLang(`${RP}/texts/en_US.lang`);
-    expect(lang.get(`item.${TENT_ITEM}.name`)).toBe("Tent");
     expect(lang.get(`entity.${TENT_TYPE}.name`)).toBe("Tent");
   });
 });

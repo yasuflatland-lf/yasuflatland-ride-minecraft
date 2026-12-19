@@ -167,7 +167,7 @@ it("fits either item alone and limits the smaller top to one item", () => {
   ).toEqual({ ok: false, reason: "overlap" });
 });
 
-it("links the client, render controller, item icon, recipe and translations", () => {
+it("links the client and render controller, pins the recipe ingredients and pattern, and localizes hints", () => {
   const client = read(`${RP}entity/yasu_ride/dining_table.ce.json`)[
     "minecraft:client_entity"
   ].description;
@@ -186,24 +186,6 @@ it("links the client, render controller, item icon, recipe and translations", ()
     materials: [{ "*": "Material.default" }],
     textures: ["Texture.default"],
   });
-  const item = read(`${BP}items/yasu_ride/dining_table_item.item.json`)[
-    "minecraft:item"
-  ];
-  expect(item.description).toEqual({
-    identifier: "yasu_ride:dining_table_item",
-    menu_category: { category: "items" },
-  });
-  expect(item.components).toEqual({
-    "minecraft:icon": "yasu_ride_dining_table",
-    "minecraft:max_stack_size": 1,
-    "minecraft:display_name": {
-      value: "item.yasu_ride:dining_table_item.name",
-    },
-  });
-  expect(
-    read(`${RP}textures/item_texture.json`).texture_data.yasu_ride_dining_table
-      .textures,
-  ).toBe("textures/items/yasu_ride/dining_table_item");
   const recipe = read(`${BP}recipes/yasu_ride/dining_table_item.recipe.json`)[
     "minecraft:recipe_shaped"
   ];
@@ -222,10 +204,6 @@ it("links the client, render controller, item icon, recipe and translations", ()
       ),
     ])
       expect(lang).toContain(`${key}=`);
-    if (locale === "en_US")
-      expect(lang).toContain(
-        "item.yasu_ride:dining_table_item.name=Dining Table",
-      );
   }
 });
 

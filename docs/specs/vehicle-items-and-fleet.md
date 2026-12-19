@@ -31,7 +31,7 @@
 - Agreement: Accepted
 - Basis: [0260](../adr/0260-toggle-flight-boost-with-a-booster.md) Decision.
 - Implementation: `packs/yasu_ride_bp/items/yasu_ride/booster.item.json`, `tools/vehicle_item_icons.py`, `packs/yasu_ride_rp/texts/`, and `src/infrastructure/vehicle/bedrock/handlers/boosterSwitch.ts`.
-- Verification: `tests/packs/booster.test.ts` checks the item and locale entries. `tests/infrastructure/vehicle/bedrock/subscriptions.test.ts` checks event claims and click playback. `tests/application/vehicle/switchBoost.test.ts` checks action-bar messages.
+- Verification: `tests/packs/booster.test.ts` checks the localized messages. `tests/packs/itemContract.test.ts` checks the item definition, icon, recipe kind, localized names and preview. `tests/infrastructure/vehicle/bedrock/subscriptions.test.ts` checks event claims and click playback. `tests/application/vehicle/switchBoost.test.ts` checks action-bar messages.
 
 ### Crafted vehicle items
 
@@ -40,7 +40,7 @@
 - Agreement: Accepted
 - Basis: [0008](../adr/0008-vehicle-item-and-breaking.md) Decision, "The vehicle item is crafted. Using it on the ground consumes one item and places one vehicle".
 - Implementation: `packs/yasu_ride_bp/recipes/yasu_ride/suv_item.recipe.json`; `packs/yasu_ride_bp/items/yasu_ride/suv_item.item.json`; `packs/yasu_ride_bp/recipes/yasu_ride/camper_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/sportsboat_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/bulldozer_item.recipe.json`; `packs/yasu_ride_bp/recipes/yasu_ride/scooter_item.recipe.json`; `packs/yasu_ride_bp/items/yasu_ride/scooter_item.item.json`; `src/infrastructure/vehicle/bedrock/identifiers.ts` (`ITEM_TYPE`).
-- Verification: `tests/packs/references.test.ts` "defines the identifiers the script uses" checks that the vehicle item identifiers exist. `tests/packs/recipes.test.ts` checks crafting-table binding, unlock, result, and shaped recipe validity and uniqueness. Device crafting remains unverified. Test references throughout this spec describe existing coverage.
+- Verification: `tests/packs/references.test.ts` "defines the identifiers the script uses" checks that the vehicle item identifiers exist. `tests/packs/itemContract.test.ts` checks the item definition, icon, recipe kind, localized names and preview. `tests/packs/recipes.test.ts` checks crafting-table binding, unlock, result, and shaped recipe validity and uniqueness. Device crafting remains unverified. Test references throughout this spec describe existing coverage.
 
 ### Placement from the before-event
 

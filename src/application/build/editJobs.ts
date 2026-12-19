@@ -10,8 +10,10 @@ import {
 import {
   decideWrite,
   type EditTally,
+  keepsUndoEntry,
   tallyWrite,
 } from "../../domain/build/edit/decideWrite";
+import type { UndoEntry } from "../../domain/build/history/history";
 import type { BuildSession } from "../../domain/build/session";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { BUILD_SPEC } from "../../domain/build/spec";
@@ -25,6 +27,7 @@ import type { BuildPlayers } from "./ports/players";
 import { reportEditCompletion } from "./snapshotEdit";
 import { unstuck } from "./unstuck";
 
+type CellUndoEntry = Extract<UndoEntry, { kind: "cells" }>;
 type EditSelection = Pick<EditRecord, "selection" | "keepEmpty">;
 
 interface TickBudget {
@@ -37,6 +40,7 @@ interface Job {
   readonly selection: EditSelection;
   readonly plan: Iterator<PlanStep>;
   readonly kind: EditKind;
+  readonly undoEntry?: CellUndoEntry;
   readonly tally: EditTally;
   buriedOwner: boolean;
 }
@@ -67,6 +71,7 @@ export class EditJobs {
     plan: Iterable<PlanStep>,
     kind: EditKind,
     selection: EditSelection = {},
+    undoEntry?: CellUndoEntry,
   ): void {
     this.jobs.push({
       playerId,
@@ -74,7 +79,8 @@ export class EditJobs {
       plan: plan[Symbol.iterator](),
       kind,
       selection,
-      tally: { changed: 0, skipped: 0, applied: [] },
+      undoEntry,
+      tally: { changed: 0, skipped: 0, unreadable: 0, applied: [] },
       buriedOwner: false,
     });
   }
@@ -137,6 +143,9 @@ export class EditJobs {
   private finishJob(job: Job, session: BuildSession): void {
     this.drop(job);
     session.finishEdit(recordOf(job), job.kind);
+    const retry =
+      job.kind === "undo" && job.undoEntry && keepsUndoEntry(job.tally);
+    if (retry) session.putBackUndo(job.undoEntry);
     attempt(
       () => {
         if (job.buriedOwner)
@@ -146,7 +155,11 @@ export class EditJobs {
       () => `build edit unstuck for ${job.playerId} failed`,
     );
     attempt(
-      () =>
+      () => {
+        if (retry) {
+          this.feedback.showMessage(job.playerId, "undoFailed");
+          return;
+        }
         reportEditCompletion(
           session,
           this.feedback,
@@ -154,7 +167,8 @@ export class EditJobs {
           job.kind,
           job.tally.changed,
           job.tally.skipped,
-        ),
+        );
+      },
       this.log,
       () => `build edit feedback for ${job.playerId} failed`,
     );
@@ -177,7 +191,7 @@ export class EditJobs {
         : this.world.setState(dimensionId, cell, after)
           ? "written"
           : "skip";
-    const { changed, skipped, applied } = tallyWrite(
+    const { changed, skipped, unreadable, applied } = tallyWrite(
       kind,
       outcome,
       change,
@@ -185,6 +199,7 @@ export class EditJobs {
     );
     tally.changed += changed;
     tally.skipped += skipped;
+    tally.unreadable += unreadable;
     if (changed && occupiedCells.includes(cellKey(cell)))
       job.buriedOwner = true;
     if (applied) tally.applied.push(applied);
