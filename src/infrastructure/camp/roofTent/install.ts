@@ -78,7 +78,12 @@ export function installRoofTents(deps: {
   });
   const placeRoofTent = new PlaceRoofTent(roofTents, roofHosts.lookup);
   const foldRoofTent = new FoldRoofTent(roofTents);
-  const roofGuard = new RoofTentHostGuard(roofTents, roofHosts.lookup, leave);
+  const roofGuard = new RoofTentHostGuard(
+    roofTents,
+    roofHosts.lookup,
+    leave,
+    consoleLogger,
+  );
   const sleep = new SleepInRoofTent(roofOccupants, deps.sleep);
   const trackOccupant = registerRoofTentOccupantCleanup(
     leave,
