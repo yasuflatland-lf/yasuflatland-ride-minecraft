@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { type Ticks, ticks } from "../../../../src/domain/shared/ticks";
 import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import {
   floatsOnSurface,
@@ -10,11 +11,23 @@ import {
 } from "../../../../src/domain/vehicle/motion/water";
 
 it("only the surface policy floats on water", () => {
-  const surface = surfacePolicy();
+  const surface = surfacePolicy(ticks(45));
   expect(floatsOnSurface(surface)).toBe(true);
   expect(floatsOnSurface(SUBMERGE)).toBe(false);
   expect(Object.isFrozen(surface)).toBe(true);
   expect(Object.isFrozen(SUBMERGE)).toBe(true);
+});
+
+it.each([0, -1, 1.5])("rejects a wet takeoff limit of %s", (limit) => {
+  expect(() => surfacePolicy(limit as Ticks)).toThrow(RangeError);
+});
+
+it("keeps any positive integer wet takeoff limit", () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 1 }), (limit) => {
+      expect(surfacePolicy(ticks(limit)).wetTakeoffLimit).toBe(limit);
+    }),
+  );
 });
 
 const fractionalFeet = fc.double({

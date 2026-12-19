@@ -188,13 +188,13 @@ export class CamperDrive extends TransformingDrive {
     const parked = this.hold.held;
     if (parked) {
       if (!pressed) return this.parkedStep(parked, ctx);
-      const { blocked, exitClear } = this.parking.departureCheck(parked, ctx);
+      const { blocked } = this.parking.departureCheck(parked, ctx);
       if (blocked)
         return {
           ...this.parkedStep(parked, ctx),
           message: PARK_MESSAGES.clearCargo,
         };
-      return this.depart(parked, raw, ctx, exitClear);
+      return this.depart(parked, raw, ctx);
     }
     const step = super.step(raw, ctx);
     const still =
@@ -246,7 +246,6 @@ export class CamperDrive extends TransformingDrive {
     pose: HoldPose,
     raw: RawInput | undefined,
     ctx: TickContext,
-    exitClear: boolean,
   ): DriveStep {
     const undock = this.parking.leave();
     this.fixtures.shutForDeparture();
@@ -256,7 +255,7 @@ export class CamperDrive extends TransformingDrive {
       ...step,
       commands: [...undock, ...this.propertyCommands(), ...step.commands],
       boardDeckRiders: true,
-      depart: departure(pose, exitClear),
+      depart: departure(pose),
     };
   }
 

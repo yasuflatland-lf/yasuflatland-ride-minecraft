@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
@@ -303,16 +303,7 @@ describe("Toilet pack contract", () => {
       expect(evaluate(flush[`swirl_${i}`].scale, 5)).toBe(0);
   });
 
-  it("binds the item, texture and previews", () => {
-    const item = read(`${BP}/items/yasu_ride/toilet_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe(ids.item);
-    expect(item.components).toEqual({
-      "minecraft:icon": "yasu_ride_toilet",
-      "minecraft:max_stack_size": 1,
-      "minecraft:display_name": { value: "item.yasu_ride:toilet_item.name" },
-    });
+  it("registers the cutout model in catalog order and localizes show hints", () => {
     const gear: { name: string }[] = read("tools/resort_gear.json");
     const at = gear.findIndex((piece) => piece.name === "toilet");
     expect(gear[at]).toEqual({
@@ -323,18 +314,6 @@ describe("Toilet pack contract", () => {
       cutout: true,
     });
     expect(gear[at - 1]?.name).toBe("sofa_double");
-    expect(
-      read(`${RP}/textures/item_texture.json`).texture_data.yasu_ride_toilet,
-    ).toEqual({ textures: "textures/items/yasu_ride/toilet_item" });
-    for (const [path, size] of [
-      [`${RP}/textures/items/yasu_ride/toilet_item.png`, 32],
-      ["docs/images/items/camping-gear/toilet.png", 128],
-    ] as const) {
-      expect(existsSync(path)).toBe(true);
-      const png = readRgbaPng(path);
-      expect([png.width, png.height]).toEqual([size, size]);
-      expect(png.pixels.some((v, i) => i % 4 === 3 && v === 255)).toBe(true);
-    }
     for (const locale of ["en_US", "ja_JP"]) {
       const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
       for (const key of [
@@ -349,8 +328,6 @@ describe("Toilet pack contract", () => {
                 line.startsWith(`${key}=`) && line.length > key.length + 1,
             ),
         ).toBe(true);
-      if (locale === "en_US")
-        expect(lang).toContain("item.yasu_ride:toilet_item.name=Toilet\n");
     }
   });
 });

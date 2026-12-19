@@ -44,6 +44,7 @@ import {
 } from "../../../../../src/domain/vehicle/kinds/camper/roomCells";
 import { AIR } from "../../../../../src/domain/vehicle/kinds/camper/roomGeometry";
 import { seatSlotCell } from "../../../../../src/domain/vehicle/kinds/camper/seatPress";
+import { CAMPER_SPEC } from "../../../../../src/domain/vehicle/kinds/camper/spec";
 import {
   cargoCells,
   compartmentCells,
@@ -431,12 +432,12 @@ it("departs to the adjacent outside door cell facing away and encloses the floor
       );
       const dx = door.x + 0.5 - p.x,
         dz = door.z + 0.5 - p.z;
-      expect(out.exit).toMatchObject({
+      expect(out.exit?.origin).toMatchObject({
         x: door.x + 0.5 + dx / 2,
         y: p.y,
         z: door.z + 0.5 + dz / 2,
       });
-      const exit = defined(out.exit, "exit");
+      const exit = defined(out.exit, "exit").origin;
       const f = forward(exit.yaw);
       expect(f.x * (exit.x - p.x) + f.z * (exit.z - p.z)).toBeGreaterThan(0);
       expect(
@@ -450,10 +451,24 @@ it("departs to the adjacent outside door cell facing away and encloses the floor
   );
 });
 
+it("starts the overflow search outside both standing boxes at every parked yaw", () => {
+  fc.assert(
+    fc.property(location, (at) => {
+      for (const angle of [0, 90, 180, 270]) {
+        const out = departure(parkPose(at, angle));
+        const { origin, search } = defined(out.exit, "exit");
+        expect(search).toBe(CAMPER_SPEC.overflowExitSearch);
+        for (const box of out.boxes)
+          expect(inBox(box, { ...origin, y: box.min.y })).toBe(false);
+      }
+    }),
+  );
+});
+
 it("checks the feet and head cells of a player standing at the exit", () => {
   fc.assert(
     fc.property(pose, (p) => {
-      const exit = defined(departure(p).exit, "exit");
+      const exit = defined(departure(p).exit, "exit").origin;
       const feet = {
         x: Math.floor(exit.x),
         y: Math.floor(exit.y),
@@ -577,7 +592,7 @@ it("snaps the body and floor together above low ground and down through lower sn
             .every((c) => c.y === layer),
         ).toBe(true);
         expect(parkCheckCells(p).every((c) => c.y >= layer)).toBe(true);
-        expect(departure(p).exit?.y).toBe(layer);
+        expect(departure(p).exit?.origin.y).toBe(layer);
         expect(deckSeats(p)[0]?.y).toBeCloseTo(layer + 0.98);
       },
     ),

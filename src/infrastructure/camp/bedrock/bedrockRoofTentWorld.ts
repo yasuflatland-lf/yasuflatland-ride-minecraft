@@ -19,7 +19,11 @@ import type { RoofTentShell } from "../../../domain/shared/roofTent";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { blockIn } from "../../shared/blocks";
 import { paintEvent } from "../../shared/dyes";
-import { entityOfType, hasEntityNear } from "../../shared/entities";
+import {
+  entityOfType,
+  hasEntityNear,
+  loadedEntityIds,
+} from "../../shared/entities";
 import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
 import { paidItem } from "../../shared/groundCells";
 import {
@@ -38,7 +42,6 @@ import {
   ROOF_TENT_TYPE,
   TENT_HITS_LEFT_HINT,
 } from "../identifiers";
-import { loadedEntityIds } from "./hostedEntities";
 
 const ROOF_TENT_REFUSAL_MESSAGE: Readonly<Record<RoofTentRefusal, string>> = {
   blocked: PITCH_REFUSAL_MESSAGE.blocked,

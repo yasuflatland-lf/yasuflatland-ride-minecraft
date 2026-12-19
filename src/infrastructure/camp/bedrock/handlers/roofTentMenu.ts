@@ -1,6 +1,7 @@
 import type { Player } from "@minecraft/server";
 import type { RoofTentMenu } from "../../../../application/camp/roofTentMenu";
 import type { RoofTentId } from "../../../../domain/camp/ids";
+import type { MenuResult } from "../../../../domain/camp/roofTent/menuPoll";
 import { asPlayerId } from "../../../../domain/shared/ids";
 import { chooseFromFormResult } from "../../../shared/choiceForm";
 import { createExclusiveGuard } from "../../../shared/exclusiveForm";
@@ -9,8 +10,7 @@ import {
   ROOF_TENT_MENU_TITLE,
 } from "../../identifiers";
 
-export type RoofTentMenuResult =
-  "answered" | "dismissed" | "busy" | "unavailable";
+export type RoofTentMenuResult = MenuResult;
 
 export function createRoofTentMenu(
   menu: RoofTentMenu,

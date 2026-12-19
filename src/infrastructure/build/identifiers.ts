@@ -62,6 +62,7 @@ export const BUILD_MESSAGE: Readonly<
   selectionCleared: "yasu_build.message.selection_cleared",
   noSelection: "yasu_build.message.no_selection",
   tooLarge: "yasu_build.message.too_large",
+  roofAboveWorld: "yasu_build.message.roof_above_world",
   busy: "yasu_build.message.busy",
   noGround: "yasu_build.message.no_ground",
   noClipboard: "yasu_build.message.no_clipboard",
