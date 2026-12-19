@@ -1,7 +1,21 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { stepMode } from "../../../src/domain/build/mode";
+import { activatesBuildMode, stepMode } from "../../../src/domain/build/mode";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
+
+it.each([
+  ["idle", false],
+  ["point1", true],
+  ["baseHeight", true],
+  ["selected", true],
+  ["heightStep", false],
+  ["stairAim", true],
+  ["stairContents", true],
+  ["terrainConfirm", false],
+  ["pasteAim", false],
+] as const)("activatesBuildMode(%s) returns %s", (kind, expected) => {
+  expect(activatesBuildMode(kind)).toBe(expected);
+});
 
 it("leaves at the configured nonholding tick and resets the streak on holding", () => {
   const leaveTicks = BUILD_SPEC.modeLeaveTicks;
