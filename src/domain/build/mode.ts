@@ -1,3 +1,4 @@
+import type { BuildFlow } from "./flow/state";
 import { BUILD_SPEC } from "./spec";
 
 export interface BuildMode {
@@ -11,6 +12,22 @@ export interface ModeInput {
 }
 
 export const MODE_OFF: BuildMode = Object.freeze({ active: false, streak: 0 });
+
+const ACTIVATES_BUILD_MODE: Record<BuildFlow["kind"], boolean> = {
+  idle: false,
+  point1: true,
+  baseHeight: true,
+  selected: true,
+  heightStep: false,
+  stairAim: true,
+  stairContents: true,
+  terrainConfirm: false,
+  pasteAim: false,
+};
+
+export function activatesBuildMode(kind: BuildFlow["kind"]): boolean {
+  return ACTIVATES_BUILD_MODE[kind];
+}
 
 export function stepMode(mode: BuildMode, input: ModeInput): BuildMode {
   if (mode.active) {

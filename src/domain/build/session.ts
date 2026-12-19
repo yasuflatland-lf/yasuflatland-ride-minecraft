@@ -50,7 +50,13 @@ import {
   withEntry,
   withPutBack,
 } from "./history/history";
-import { type BuildMode, MODE_OFF, type ModeInput, stepMode } from "./mode";
+import {
+  activatesBuildMode,
+  type BuildMode,
+  MODE_OFF,
+  type ModeInput,
+  stepMode,
+} from "./mode";
 import { effectiveTurn, type Facing } from "./rotation/facing";
 import { NO_TURN, type QuarterTurn } from "./rotation/quarterTurn";
 import {
@@ -125,23 +131,16 @@ export class BuildSession {
   get hasHistory(): boolean {
     return this.history.entries.length > 0;
   }
-  private setFlow(flow: BuildFlow): void {
-    this.currentFlow = flow;
+  private transition(next: BuildFlow): void {
+    this.currentFlow = next;
     // A tap can arrive before the enter delay expires. Activate build mode
     // so the leave delay also applies to that tap.
-    if (
-      (flow.kind === "point1" ||
-        flow.kind === "baseHeight" ||
-        flow.kind === "selected" ||
-        flow.kind === "stairAim" ||
-        flow.kind === "stairContents") &&
-      !this.currentMode.active
-    )
+    if (activatesBuildMode(next.kind) && !this.currentMode.active)
       this.currentMode = { active: true, streak: 0 };
   }
 
   setFlowForTest(flow: BuildFlow): void {
-    this.setFlow(flow);
+    this.transition(flow);
   }
 
   tapBlock(
@@ -154,20 +153,20 @@ export class BuildSession {
     const next = tapBlock(flow, dimensionId, cell, material, range);
     if (next !== flow && next.kind === "point1")
       this.currentConfirmedBox = undefined;
-    this.setFlow(next);
+    this.transition(next);
     return next;
   }
 
   tapAir(end: Cell, range: HeightRange): BuildFlow | undefined {
     const next = tapAir(this.currentFlow, end, range);
     if (next === this.currentFlow) return undefined;
-    this.setFlow(next);
+    this.transition(next);
     return next;
   }
 
   confirmLiveHeight(): boolean {
     if (this.currentFlow.kind !== "baseHeight") return false;
-    this.setFlow(confirmLiveHeight(this.currentFlow));
+    this.transition(confirmLiveHeight(this.currentFlow));
     return true;
   }
 
@@ -177,7 +176,7 @@ export class BuildSession {
       flow.kind === "baseHeight" ||
       (flow.kind === "heightStep" && !flow.heightLocked)
     ) {
-      this.setFlow(setHeight(flow, aimedHeight(flow, ray, range)));
+      this.transition(setHeight(flow, aimedHeight(flow, ray, range)));
       return true;
     }
     return false;
@@ -186,7 +185,7 @@ export class BuildSession {
   adjustHeight(range: HeightRange): boolean {
     const flow = this.currentFlow;
     const next = adjustHeight(flow, range);
-    this.setFlow(next);
+    this.transition(next);
     return enteredBaseHeight(flow, next);
   }
 
@@ -194,31 +193,30 @@ export class BuildSession {
     const flow = this.currentFlow;
     if (flow.kind !== "selected" || flow.menuLevel !== "root") return [];
     const entries = shapeMenu(flow);
-    this.setFlow(Object.freeze({ ...withoutStepBack(flow), rootShown: true }));
+    this.transition(
+      Object.freeze({ ...withoutStepBack(flow), rootShown: true }),
+    );
     return entries;
   }
 
   openBuildMenu(): boolean {
     const flow = this.currentFlow;
     const next = openBuildMenu(flow);
-    this.setFlow(next);
+    this.transition(next);
     return next !== flow;
   }
 
   closeBuildMenu(): boolean {
     const flow = this.currentFlow;
     const next = closeBuildMenu(flow);
-    this.setFlow(next);
+    this.transition(next);
     return next !== flow;
   }
 
   chooseHeighted(kind: HeightStepKind, range: HeightRange) {
     const result = chooseHeighted(this.currentFlow, kind, range);
-    if ("refused" in result) {
-      if (result.refused === "shape") this.setFlow(this.currentFlow);
-      return result;
-    }
-    this.setFlow(result.flow);
+    if ("refused" in result) return result;
+    this.transition(result.flow);
     return { material: result.flow.start.material };
   }
 
@@ -228,7 +226,7 @@ export class BuildSession {
       return "noSelection";
     if (op === "stairs" && !isFillMaterial(next.start.material))
       return "fillMaterialRefused";
-    this.setFlow(next);
+    this.transition(next);
   }
 
   tapStairGoal(
@@ -248,7 +246,7 @@ export class BuildSession {
           !staircaseToward(flow.row, tap.cell)
         )
           return "noGoal";
-        this.setFlow(Object.freeze({ ...flow, goalTap: tap }));
+        this.transition(Object.freeze({ ...flow, goalTap: tap }));
         return "set";
     }
   }
@@ -260,7 +258,7 @@ export class BuildSession {
     if (!isDeliberate(quietTicks)) return "ignored";
     const staircase = staircaseToward(flow.row, flow.goalTap.cell);
     if (!staircase) return "noGoal";
-    this.setFlow(fixStairGoal(flow, staircase));
+    this.transition(fixStairGoal(flow, staircase));
     return "confirm";
   }
 
@@ -280,32 +278,32 @@ export class BuildSession {
         area,
         dimensionId: flow.selection.dimensionId,
       } as const;
-    this.setFlow(chooseTerrain(flow, op));
+    this.transition(chooseTerrain(flow, op));
   }
 
   backToAiming(): boolean {
     const flow = this.currentFlow;
     const next = backToAiming(flow);
-    this.setFlow(next);
+    this.transition(next);
     return next !== flow;
   }
 
   stepBack() {
     const step = stepBackSelection(this.currentFlow);
     if (!step) return undefined;
-    this.setFlow(step.flow);
+    this.transition(step.flow);
     return step.cleared;
   }
 
   confirmSpanForRotation(range: HeightRange): void {
     if (this.currentFlow.kind === "baseHeight")
-      this.setFlow(confirmTappedSpan(this.currentFlow, range));
+      this.transition(confirmTappedSpan(this.currentFlow, range));
   }
 
   retainRotatedSelection(box: CellBox, range: HeightRange): void {
     const flow = this.currentFlow;
     if (flow.kind !== "selected") return;
-    this.setFlow(withoutStepBack(flow));
+    this.transition(withoutStepBack(flow));
     this.replaceSelection(
       withBox(flow.selection, box),
       tapsForBox(box, flow.taps),
@@ -316,25 +314,29 @@ export class BuildSession {
   replaceSelection(selection: Selection, taps: Taps, range: HeightRange): void {
     const flow = this.currentFlow;
     if (flow.kind === "baseHeight") {
-      this.currentFlow = Object.freeze({
-        kind: "baseHeight",
-        selection,
-        start: selectionStart(flow, selection, taps),
-        taps,
-        baseBox: boxWithHeight(selection.box, 1),
-        liveHeight: clamp(
-          flow.liveHeight,
-          1,
-          selectionHeightLimit(selection.box, range),
-        ),
-      });
+      this.transition(
+        Object.freeze({
+          kind: "baseHeight",
+          selection,
+          start: selectionStart(flow, selection, taps),
+          taps,
+          baseBox: boxWithHeight(selection.box, 1),
+          liveHeight: clamp(
+            flow.liveHeight,
+            1,
+            selectionHeightLimit(selection.box, range),
+          ),
+        }),
+      );
     } else if (flow.kind === "selected") {
-      this.currentFlow = Object.freeze({
-        ...flow,
-        selection,
-        start: selectionStart(flow, selection, taps),
-        taps,
-      });
+      this.transition(
+        Object.freeze({
+          ...flow,
+          selection,
+          start: selectionStart(flow, selection, taps),
+          taps,
+        }),
+      );
     } else return;
     if (
       this.currentConfirmedBox &&
@@ -346,7 +348,7 @@ export class BuildSession {
   confirmBox(selection: Selection, next: "selected", taps: Taps): void;
   confirmBox(selection: Selection, _next?: "selected", taps?: Taps): void {
     this.currentConfirmedBox = selection;
-    this.setFlow(
+    this.transition(
       taps
         ? keptSelection({
             selection,
@@ -363,7 +365,7 @@ export class BuildSession {
     if (previous !== undefined && previous !== structureOf(clipboard))
       this.released.add(previous);
     this.confirmBox(selection);
-    this.currentFlow = beginPasteAim();
+    this.transition(beginPasteAim());
   }
 
   resumePasteAim(): boolean {
@@ -372,7 +374,7 @@ export class BuildSession {
       (this.currentFlow.kind !== "idle" && this.currentFlow.kind !== "selected")
     )
       return false;
-    this.currentFlow = beginPasteAim();
+    this.transition(beginPasteAim());
     return true;
   }
 
@@ -385,18 +387,18 @@ export class BuildSession {
     if (flow.kind !== "pasteAim") return "ignored";
     const decision = classifyTap(flow.tap, tap, quietTicks);
     if (decision === "ignore") return "ignored";
-    if (decision === "set") this.currentFlow = tapPasteAim(flow, tap, facing);
+    if (decision === "set") this.transition(tapPasteAim(flow, tap, facing));
     return decision;
   }
 
   pasted(): void {
     if (this.currentFlow.kind === "pasteAim")
-      this.currentFlow = afterPaste(this.currentFlow);
+      this.transition(afterPaste(this.currentFlow));
   }
 
   rotatePaste(): boolean {
     if (this.currentFlow.kind !== "pasteAim") return false;
-    this.currentFlow = rotatePasteAim(this.currentFlow);
+    this.transition(rotatePasteAim(this.currentFlow));
     return true;
   }
 
@@ -447,7 +449,7 @@ export class BuildSession {
   }
 
   clearSelection(): void {
-    this.currentFlow = cancel(this.currentFlow);
+    this.transition(cancel(this.currentFlow));
     this.currentConfirmedBox = undefined;
   }
 
