@@ -4,6 +4,7 @@ import type {
   BeachChairWorld,
 } from "../../../src/application/resort/ports/beachChairWorld";
 import { asBeachChairId } from "../../../src/domain/resort/ids";
+import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
 
 export function fakeBeachChairWorld() {
   return {
@@ -26,7 +27,13 @@ export function fakeBeachChairWorld() {
       somethingOnTop: false,
     })),
     showRefused: vi.fn(),
-    dropItem: vi.fn(),
+    itemReturnOf: vi.fn((item: string, receiver: PlayerId | undefined) => ({
+      item,
+      dimension: asDimensionId("overworld"),
+      at: { x: 0, y: 0, z: 0 },
+      receiver,
+    })),
+    returnItem: vi.fn(),
     remove: vi.fn(),
     showHitsLeft: vi.fn(),
     showTaken: vi.fn(),

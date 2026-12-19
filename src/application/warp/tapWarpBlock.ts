@@ -18,13 +18,16 @@ export class TapWarpBlock {
 
   private readonly takeBack = new TakeBackByHits<
     { key: string; effects: WarpBlockTapEffects },
-    PlayerId
+    PlayerId,
+    never,
+    WarpBlockTapEffects
   >({
     rule: WARP_SPEC.breakRule,
     key: ({ key }) => key,
     release: ({ key }) => this.lastTaps.delete(key),
     remove: ({ effects }) => effects.remove(),
-    giveBack: ({ effects }) => effects.drop(),
+    itemReturnOf: ({ effects }) => effects,
+    returnItem: (effects) => effects.drop(),
     feedback: {
       remaining: ({ effects }, _player, left) => effects.showRemaining(left),
     },

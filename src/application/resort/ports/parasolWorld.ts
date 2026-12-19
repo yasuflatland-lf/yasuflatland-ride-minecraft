@@ -6,6 +6,7 @@ import type { Vec3 } from "../../../domain/shared/vec";
 import type { GroundCellsWorld } from "../../shared/ports/groundCells";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
 export interface ParasolWorld extends GroundCellsWorld, ItemPayment {
   isSolidTop(dimension: DimensionId, cell: Cell): boolean;
@@ -15,8 +16,9 @@ export interface ParasolWorld extends GroundCellsWorld, ItemPayment {
   showBlocked(player: PlayerId): void;
   layCeiling(id: ParasolId): void;
 }
-export interface ParasolTakeBackWorld extends HitsLeftFeedback {
-  dropItem(id: ParasolId, player: PlayerId | undefined): void;
+export interface ParasolTakeBackWorld
+  extends HitsLeftFeedback,
+    ItemReturns<ParasolId> {
   remove(id: ParasolId): void;
   clearCeiling(id: ParasolId): void;
   showTaken(player: PlayerId): void;

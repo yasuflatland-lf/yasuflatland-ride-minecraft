@@ -10,10 +10,13 @@ import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Paint } from "../../../domain/shared/paint";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
-
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
-export interface RoofTentWorld extends ItemPayment, HitsLeftFeedback {
+export interface RoofTentWorld
+  extends ItemPayment,
+    HitsLeftFeedback,
+    ItemReturns<RoofTentId> {
   spawn(
     plan: RoofTentPlan,
     at: { dimensionId: DimensionId; location: Vec3; yaw: number },
@@ -23,8 +26,6 @@ export interface RoofTentWorld extends ItemPayment, HitsLeftFeedback {
   remove(tentId: RoofTentId): void;
   ownerOf(tentId: RoofTentId): PlayerId | undefined;
   hostOf(tentId: RoofTentId): Host;
-  /** Without an owner, drop the item at the tent before it is removed. */
-  returnItem(tentId: RoofTentId, ownerId: PlayerId | undefined): void;
   blockAt(dimensionId: DimensionId, cell: Cell): RoofTentBlock | undefined;
   isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean;
   isCampSpace(dimensionId: DimensionId, cell: Cell): boolean;

@@ -8,7 +8,8 @@ export class TakeBackParasol {
   private readonly takeBack = new TakeBackByHits<ParasolId, PlayerId>({
     rule: PARASOL_SPEC.recovery,
     release: (id) => this.world.clearCeiling(id),
-    giveBack: (id, player) => this.world.dropItem(id, player),
+    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: (id) => this.world.remove(id),
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),

@@ -29,11 +29,15 @@ describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
             [player, 1],
           ]);
           take.hit({ id, player, now: now + gap * 2 });
-          expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(id, player);
+          expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
+            id,
+            player,
+          );
+          expect(world.returnItem).toHaveBeenCalledOnce();
           expect(world.clearTop).toHaveBeenCalledExactlyOnceWith(id);
           expect(world.remove).toHaveBeenCalledExactlyOnceWith(id);
           expect(world.showTaken).toHaveBeenCalledExactlyOnceWith(player);
-          expect(world.dropItem).toHaveBeenCalledBefore(world.clearTop);
+          expect(world.returnItem).toHaveBeenCalledBefore(world.clearTop);
           expect(world.clearTop).toHaveBeenCalledBefore(world.remove);
           expect(world.remove).toHaveBeenCalledBefore(world.showTaken);
         },
@@ -70,17 +74,18 @@ describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
             reason === "blockAboveTop" ? "somethingOnTop" : reason,
           );
           expect(world.showHitsLeft).toHaveBeenCalledTimes(1);
-          expect(world.dropItem).not.toHaveBeenCalled();
+          expect(world.returnItem).not.toHaveBeenCalled();
           world.isOccupied.mockReturnValue(false);
           world.somethingOnTop.mockReturnValue(false);
           world.blockAboveTop.mockReturnValue(false);
           take.hit({ ...cmd, now: refusedHits + 1 });
           expect(world.showHitsLeft).toHaveBeenLastCalledWith(cmd.player, 1);
           take.hit({ ...cmd, now: refusedHits + 2 });
-          expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(
+          expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
             cmd.id,
             cmd.player,
           );
+          expect(world.returnItem).toHaveBeenCalledOnce();
         },
       ),
     );
@@ -96,6 +101,6 @@ describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
     });
     expect(world.showHitsLeft).not.toHaveBeenCalled();
     expect(world.showRefused).not.toHaveBeenCalled();
-    expect(world.dropItem).not.toHaveBeenCalled();
+    expect(world.returnItem).not.toHaveBeenCalled();
   });
 });

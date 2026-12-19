@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { TableWorld } from "../../../src/application/camp/ports/table";
 import { asTableId } from "../../../src/domain/camp/table";
+import { asDimensionId } from "../../../src/domain/shared/ids";
 
 export function fakeTableWorld(failSpawn = false) {
   return {
@@ -16,7 +17,13 @@ export function fakeTableWorld(failSpawn = false) {
     spawnTable: vi.fn<TableWorld["spawnTable"]>(() =>
       failSpawn ? undefined : asTableId("table"),
     ),
-    dropItem: vi.fn(),
+    itemReturnOf: vi.fn((item: string) => ({
+      item,
+      dimension: asDimensionId("overworld"),
+      at: { x: 0, y: 0, z: 0 },
+      receiver: undefined,
+    })),
+    returnItem: vi.fn(),
     removeTable: vi.fn(),
     showHitsLeft: vi.fn(),
   } satisfies TableWorld;

@@ -48,7 +48,13 @@ function fixture(failSpawn = false) {
     setLit: vi.fn(),
     relayLight: vi.fn(),
     clearLight: vi.fn(),
-    dropItem: vi.fn(),
+    itemReturnOf: vi.fn((item: string) => ({
+      item,
+      dimension: asDimensionId("overworld"),
+      at: { x: 0, y: 0, z: 0 },
+      receiver: undefined,
+    })),
+    returnItem: vi.fn(),
     removeGasLantern: vi.fn(),
     showHitsLeft: vi.fn(),
     topHost: () => ({ dimension, at: { x: 10.5, y: 64, z: 20.5 }, yaw: 90 }),
@@ -165,11 +171,12 @@ it.each([player, undefined])(
             [hitter, 1],
           ],
     );
-    expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(id, hitter);
+    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(id, hitter);
+    expect(world.returnItem).toHaveBeenCalledOnce();
     expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith(id);
     expect(world.clearLight).toHaveBeenCalledExactlyOnceWith(id);
-    expect(world.clearLight).toHaveBeenCalledBefore(world.dropItem);
-    expect(world.dropItem).toHaveBeenCalledBefore(world.removeGasLantern);
+    expect(world.clearLight).toHaveBeenCalledBefore(world.returnItem);
+    expect(world.returnItem).toHaveBeenCalledBefore(world.removeGasLantern);
   },
 );
 
@@ -284,7 +291,7 @@ it("keeps ground lanterns and removes each hosted one whose host is gone, light 
             world.removeGasLantern.mock.invocationCallOrder[i] ?? 0,
           );
         });
-        expect(world.dropItem).not.toHaveBeenCalled();
+        expect(world.returnItem).not.toHaveBeenCalled();
       },
     ),
   );

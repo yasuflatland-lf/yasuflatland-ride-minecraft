@@ -14,6 +14,7 @@ import {
 } from "../../../src/domain/camp/tentRegistry";
 import type { Cell } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
+import type { ItemReturn } from "../../../src/domain/shared/giveBack";
 import {
   asDimensionId,
   type DimensionId,
@@ -41,7 +42,14 @@ class FakeLegacyTentWorld implements LegacyTentWorld {
     (_dimensionId: DimensionId, _cells: readonly Cell[], _exit: Cell) => {},
   );
 
-  returnTentItem = vi.fn((tentId: TentId, _playerId: PlayerId | undefined) => {
+  itemReturnOf = vi.fn((item: TentId, receiver: PlayerId | undefined) => ({
+    item,
+    receiver,
+    at: { x: 0, y: 0, z: 0 },
+    dimension: asDimensionId("overworld"),
+  }));
+  returnItem = vi.fn(({ item }: ItemReturn) => {
+    const tentId = asTentId(item);
     if (this.failing.has(tentId)) throw new Error("fold failed");
     this.refunds.push(tentId);
   });
@@ -172,7 +180,8 @@ it.each([false, true])(
 
     const steps = [
       world.ejectPlayers,
-      world.returnTentItem,
+      world.itemReturnOf,
+      world.returnItem,
       world.entityLoaded,
       world.unlayBlocks,
       world.clearTentBlocks,
@@ -189,7 +198,7 @@ it.each([false, true])(
       cells,
       legacyTentExit(entry.pose),
     );
-    expect(world.returnTentItem).toHaveBeenCalledExactlyOnceWith(
+    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
       entry.id,
       undefined,
     );
@@ -202,6 +211,6 @@ it.each([false, true])(
     expect(world.removeTent).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(world.ejectPlayers).toHaveBeenCalledBefore(world.unlayBlocks);
     expect(world.ejectPlayers).toHaveBeenCalledBefore(world.clearTentBlocks);
-    expect(world.returnTentItem).toHaveBeenCalledBefore(world.removeTent);
+    expect(world.returnItem).toHaveBeenCalledBefore(world.removeTent);
   },
 );

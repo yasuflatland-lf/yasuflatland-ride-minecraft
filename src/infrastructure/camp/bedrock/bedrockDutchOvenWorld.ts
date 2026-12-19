@@ -176,7 +176,8 @@ export class BedrockDutchOvenWorld
     return isHostAreaLoaded(ovens.entity(id));
   }
 
-  dropItem = ovens.dropItem;
+  itemReturnOf = ovens.itemReturnOf;
+  returnItem = ovens.returnItem;
   removeDutchOven = ovens.remove;
 
   showHitsLeft(player: PlayerId, hitsLeft: number): void {

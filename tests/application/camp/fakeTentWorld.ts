@@ -9,7 +9,12 @@ import {
   tentGroundCells,
 } from "../../../src/domain/camp/tent";
 import type { Cell } from "../../../src/domain/shared/cells";
-import type { DimensionId, PlayerId } from "../../../src/domain/shared/ids";
+import type { ItemReturn } from "../../../src/domain/shared/giveBack";
+import {
+  asDimensionId,
+  type DimensionId,
+  type PlayerId,
+} from "../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../src/domain/shared/vec";
 
 /** Flat stone ground with air above it, nobody around, and no tents. */
@@ -71,8 +76,17 @@ export class FakeTentWorld implements TentWorld {
   isOccupied(): boolean {
     return this.occupied;
   }
-  returnTentItem(tentId: TentId, playerId: PlayerId | undefined): void {
-    this.calls.push(["returnTentItem", tentId, playerId]);
+  itemReturnOf(item: TentId, receiver: PlayerId | undefined): ItemReturn {
+    this.calls.push(["itemReturnOf", item, receiver]);
+    return {
+      item,
+      receiver,
+      at: { x: 0, y: 0, z: 0 },
+      dimension: asDimensionId("overworld"),
+    };
+  }
+  returnItem({ item, receiver }: ItemReturn): void {
+    this.calls.push(["returnItem", item, receiver]);
   }
   entityLoaded(tentId: TentId): boolean {
     this.calls.push(["entityLoaded", tentId]);

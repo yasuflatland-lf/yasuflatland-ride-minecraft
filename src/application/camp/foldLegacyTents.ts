@@ -27,7 +27,8 @@ export class FoldLegacyTents {
           legacyTentExit(entry.pose),
         );
         // The playerless refund needs the entity or registry location.
-        this.world.returnTentItem(entry.id, undefined);
+        const itemReturn = this.world.itemReturnOf(entry.id, undefined);
+        if (itemReturn !== undefined) this.world.returnItem(itemReturn);
         removeTent(this.world, entry.id, entry);
       } catch {
         // A failed tent must not prevent other loaded tents from folding.

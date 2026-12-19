@@ -74,7 +74,8 @@ export class BedrockChairWorld
   }
 
   removeChair = chairs.remove;
-  dropChairItem = chairs.dropItem;
+  itemReturnOf = chairs.itemReturnOf;
+  returnItem = chairs.returnItem;
 
   showHitsLeft(kind: ChairKindId, playerId: PlayerId, hitsLeft: number): void {
     showHitsLeftHint(playerId, CHAIR_KINDS[kind].hitsHint, hitsLeft);

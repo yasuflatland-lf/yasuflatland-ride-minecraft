@@ -28,7 +28,13 @@ function fixture(failSpawn = false) {
       lit = value;
     }),
     wearFlintAndSteel,
-    dropItem: vi.fn(),
+    itemReturnOf: vi.fn((item: string) => ({
+      item,
+      dimension: asDimensionId("overworld"),
+      at: { x: 0, y: 0, z: 0 },
+      receiver: undefined,
+    })),
+    returnItem: vi.fn(),
     removeFirePit: vi.fn(),
     showHitsLeft: vi.fn(),
   } satisfies FirePitWorld;
@@ -66,9 +72,10 @@ it("places on clear ground outside vehicle space and folds back after three hits
     [player, 2],
     [player, 1],
   ]);
-  expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(pit, player);
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(pit, player);
+  expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeFirePit).toHaveBeenCalledExactlyOnceWith(pit);
-  expect(world.dropItem).toHaveBeenCalledBefore(world.removeFirePit);
+  expect(world.returnItem).toHaveBeenCalledBefore(world.removeFirePit);
 });
 
 it("refuses covered hits without advancing or resetting the fold counter", () => {
@@ -81,7 +88,7 @@ it("refuses covered hits without advancing or resetting the fold counter", () =>
     for (let tick = 3; tick <= 5; tick++)
       expect(actions.hit(pit, player, tick)).toBe(false);
     expect(actions.hit(pit, undefined, 6)).toBe(false);
-    expect(world.dropItem).not.toHaveBeenCalled();
+    expect(world.returnItem).not.toHaveBeenCalled();
     expect(world.removeFirePit).not.toHaveBeenCalled();
     expect(world.showHitsLeft).not.toHaveBeenCalled();
     expect(world.showCoveredHint).toHaveBeenCalledTimes(3);
@@ -89,7 +96,8 @@ it("refuses covered hits without advancing or resetting the fold counter", () =>
     world.isCovered.mockReturnValue(false);
     for (let hit = 1; hit <= 3 - previousHits; hit++)
       expect(actions.hit(pit, player, 6 + hit)).toBe(hit === 3 - previousHits);
-    expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(pit, player);
+    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(pit, player);
+    expect(world.returnItem).toHaveBeenCalledOnce();
     expect(world.removeFirePit).toHaveBeenCalledExactlyOnceWith(pit);
   }
 });
