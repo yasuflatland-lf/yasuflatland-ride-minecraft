@@ -178,6 +178,7 @@ describe("BedrockTentWorld (ADR 0131)", () => {
             };
           });
           const forget = vi.spyOn(flaps, "forget");
+          const itemReturnOf = vi.spyOn(world, "itemReturnOf");
           const fold = new FoldLegacyTents(world, 2);
           expect(fold.execute()).toBe(0);
           for (const [cell, type] of original)
@@ -196,6 +197,8 @@ describe("BedrockTentWorld (ADR 0131)", () => {
           expect(blocks.lay).toHaveBeenCalledExactlyOnceWith(TENT, tent, []);
           expect(order[0]).toBe("lay");
           expect(order.slice(-2)).toEqual(["forget", "remove"]);
+          expect(itemReturnOf).toHaveBeenCalledBefore(blocks.lay);
+          expect(tent.remove).toHaveBeenCalledBefore(dimension.spawnItem);
           fold.execute();
           expect(dimension.spawnItem).toHaveBeenCalledTimes(1);
         },

@@ -20,7 +20,9 @@ import type {
 import type { Clock } from "../../../src/application/vehicle/ports/shared";
 import type { DecorPlacingWorld } from "../../../src/application/vehicle/room/ports";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import type { ItemReturn } from "../../../src/domain/shared/giveBack";
 import {
+  asDimensionId,
   asPlayerId,
   asVehicleId,
   type PlayerId,
@@ -191,6 +193,10 @@ export class FakeWorld
   clearBlocks(vehicleId: string, cells: readonly ClearCell[]) {
     this.calls.push("clearBlocks");
     this.cleared.push({ vehicleId, cells });
+    for (const cell of cells) {
+      const key = cellKey(cell);
+      if (this.typesAt.get(key) === cell.typeId) this.typesAt.delete(key);
+    }
   }
   keepShelter(_vehicleId: string, _cells: readonly Cell[]) {
     this.calls.push("keepShelter");
@@ -406,8 +412,17 @@ export class FakeWorld
   unpackGift(playerId: string, gift: PlacementGift) {
     this.calls.push(`unpack:${playerId}:${gift}`);
   }
-  dropVehicleItem(id: string) {
-    this.calls.push(`drop:${id}`);
+  itemReturnOf(id: string): ItemReturn {
+    this.calls.push(`itemReturnOf:${id}`);
+    return {
+      item: id,
+      dimension: asDimensionId("minecraft:overworld"),
+      at: { x: 1, y: 2, z: 3 },
+      receiver: undefined,
+    };
+  }
+  returnItem(itemReturn: ItemReturn) {
+    this.calls.push(`returnItem:${itemReturn.item}`);
   }
   removeVehicle(id: string) {
     if (id === this.failRemoveOn) throw new Error("remove");

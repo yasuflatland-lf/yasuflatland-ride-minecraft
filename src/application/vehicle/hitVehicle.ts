@@ -28,11 +28,12 @@ export class HitVehicle {
     if (!vehicle) return false;
     if (!vehicle.receiveHit(cmd.playerId, this.clock.now())) return false;
     const cargo = vehicle.cargo();
-    this.world.dropVehicleItem(cmd.vehicleId);
-    if (cargo.length > 0) this.world.giveDecorItems(cmd.playerId, cargo);
+    const itemReturn = this.world.itemReturnOf(cmd.vehicleId);
     const fleet = this.fleets.load();
     retireVehicle(this.world, this.repo, fleet, cmd.vehicleId);
     this.fleets.save(fleet);
+    if (itemReturn !== undefined) this.world.returnItem(itemReturn);
+    if (cargo.length > 0) this.world.giveDecorItems(cmd.playerId, cargo);
     return true;
   }
 }

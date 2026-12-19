@@ -1,10 +1,12 @@
 import fc from "fast-check";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { HitVehicle } from "../../../src/application/vehicle/hitVehicle";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
+import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
 import { DECOR_CELLS } from "../../../src/domain/vehicle/kinds/camper/decor";
 import {
   CAMPER_SAVED,
+  CAMPING_GEAR_IDS,
   createVehicle,
   fleetLimitOf,
   rebuildVehicle,
@@ -21,7 +23,7 @@ import {
 } from "./fakes";
 
 describe("HitVehicle (ADR 0008)", () => {
-  it("on the third hit, drops the item, removes the vehicle, and discards the aggregate", () => {
+  it("on the third hit, removes the vehicle, discards the aggregate, then drops the item", () => {
     const world = new FakeWorld();
     const repo = new InMemoryRepo();
     repo.save(createVehicle("suv", asVehicleId("a"), 0));
@@ -45,10 +47,81 @@ describe("HitVehicle (ADR 0008)", () => {
         });
       }),
     ).toEqual([false, false, true]);
-    expect(world.calls).toEqual(["drop:a", "remove:a"]);
+    expect(world.calls).toEqual(["itemReturnOf:a", "remove:a", "returnItem:a"]);
     expect(repo.get(asVehicleId("a"))).toBeUndefined();
     // A broken vehicle no longer counts toward the limit (ADR 0038).
     expect(fleets.state.order).toEqual([{ id: "b", kind: "suv" }]);
+  });
+
+  it("returns the vehicle item and cargo only after retirement, including after a removal retry", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...VEHICLE_KINDS),
+        fc.array(fc.constantFrom(...CAMPING_GEAR_IDS)),
+        fc.boolean(),
+        (kind, items, failRemove) => {
+          const vehicleId = asVehicleId("a");
+          const world = new FakeWorld();
+          const repo = new InMemoryRepo();
+          const vehicle = createVehicle(kind, vehicleId, 0);
+          const cargo = kind === "camper" ? items : [];
+          if (kind === "camper")
+            vi.spyOn(vehicle, "cargo").mockReturnValue(cargo);
+          repo.save(vehicle);
+          const fleets = new FakeFleetRepository(fleetLimitOf);
+          const initialState = {
+            order: [{ id: vehicleId, kind }],
+            evicted: [],
+          };
+          fleets.state = initialState;
+          const clock = new FakeClock();
+          const uc = new HitVehicle(world, repo, fleets, clock);
+          const hit = () => {
+            clock.tick++;
+            return uc.execute({
+              playerId: asPlayerId("p"),
+              vehicleId,
+              fromDeck: false,
+            });
+          };
+          const give = world.returnItem.bind(world);
+          const returnItem = vi
+            .spyOn(world, "returnItem")
+            .mockImplementation((item) => {
+              expect(repo.get(vehicleId)).toBeUndefined();
+              expect(fleets.state.order).toEqual([]);
+              expect(fleets.saves).toBe(1);
+              give(item);
+            });
+
+          if (failRemove) {
+            world.failRemoveOn = vehicleId;
+            expect([hit(), hit()]).toEqual([false, false]);
+            expect(hit).toThrow("remove");
+            expect(world.calls).toEqual(["itemReturnOf:a"]);
+            expect(repo.get(vehicleId)).toBe(vehicle);
+            expect(fleets.state).toEqual(initialState);
+            expect(fleets.saves).toBe(0);
+            world.failRemoveOn = undefined;
+          }
+
+          expect([hit(), hit(), hit()]).toEqual([false, false, true]);
+          expect(world.calls).toEqual([
+            ...(failRemove ? ["itemReturnOf:a"] : []),
+            "itemReturnOf:a",
+            "remove:a",
+            "returnItem:a",
+            ...(cargo.length > 0 ? [`giveDecor:p:${cargo.join(",")}`] : []),
+          ]);
+          expect(returnItem).toHaveBeenCalledExactlyOnceWith({
+            item: "a",
+            dimension: "minecraft:overworld",
+            at: { x: 1, y: 2, z: 3 },
+            receiver: undefined,
+          });
+        },
+      ),
+    );
   });
 
   it("takes three hits from the same player even when other players hit in between", () => {
@@ -85,7 +158,11 @@ describe("HitVehicle (ADR 0008)", () => {
           expect(hit("p1", secondHitTick)).toBe(false);
           expect(world.calls).toEqual([]);
           expect(hit("p1", secondHitTick + lastGap)).toBe(true);
-          expect(world.calls).toEqual(["drop:a", "remove:a"]);
+          expect(world.calls).toEqual([
+            "itemReturnOf:a",
+            "remove:a",
+            "returnItem:a",
+          ]);
         },
       ),
     );
@@ -175,9 +252,10 @@ describe("HitVehicle (ADR 0008)", () => {
       }),
     ).toEqual([false, false, true]);
     expect(world.calls).toEqual([
-      "drop:car",
-      "giveDecor:p:percolator,mug_pair,percolator",
+      "itemReturnOf:car",
       "remove:car",
+      "returnItem:car",
+      "giveDecor:p:percolator,mug_pair,percolator",
     ]);
   });
 
