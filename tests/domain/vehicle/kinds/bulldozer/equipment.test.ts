@@ -55,8 +55,8 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
       fc.property(fc.array(fc.boolean(), { maxLength: 20 }), (switches) => {
         const drive = new BulldozerDrive(0, {});
         for (const raised of switches)
-          drive.forceEquipment(BLADE_SWITCH, raised ? "up" : "down");
-        expect(drive.equipmentState(BLADE_SWITCH)).toBe(
+          drive.equipment.force(BLADE_SWITCH, raised ? "up" : "down");
+        expect(drive.equipment.state(BLADE_SWITCH)).toBe(
           switches.at(-1) === false ? "down" : "up",
         );
       }),
@@ -69,10 +69,10 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
       fc.assert(
         fc.property(fc.array(fc.constantFrom(...states)), (changes) => {
           const drive = new BulldozerDrive(0, {});
-          expect(drive.equipmentState(equipmentSwitch)).toBeDefined();
+          expect(drive.equipment.state(equipmentSwitch)).toBeDefined();
           for (const state of [...states, ...changes]) {
-            expect(drive.forceEquipment(equipmentSwitch, state)).toBe(true);
-            expect(drive.equipmentState(equipmentSwitch)).toBe(state);
+            expect(drive.equipment.force(equipmentSwitch, state)).toBe(true);
+            expect(drive.equipment.state(equipmentSwitch)).toBe(state);
           }
         }),
       );
@@ -82,7 +82,7 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
   it("leaves every switch unchanged after an invalid state or unknown item", () => {
     const switches = BULLDOZER_EQUIPMENT.switches;
     const statesOf = (drive: BulldozerDrive) =>
-      switches.map((equipmentSwitch) => drive.equipmentState(equipmentSwitch));
+      switches.map((equipmentSwitch) => drive.equipment.state(equipmentSwitch));
     fc.assert(
       fc.property(
         fc.tuple(
@@ -111,11 +111,11 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
           switches.forEach((equipmentSwitch, i) => {
             const state = initial[i];
             if (state !== undefined)
-              drive.forceEquipment(equipmentSwitch, state);
+              drive.equipment.force(equipmentSwitch, state);
           });
           const before = statesOf(drive);
           for (const equipmentSwitch of switches) {
-            expect(drive.forceEquipment(equipmentSwitch, invalidState)).toBe(
+            expect(drive.equipment.force(equipmentSwitch, invalidState)).toBe(
               false,
             );
             expect(statesOf(drive)).toEqual(before);
@@ -125,7 +125,7 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
             ...switches.flatMap((equipmentSwitch) => equipmentSwitch.states),
           ]) {
             expect(
-              drive.forceEquipment(
+              drive.equipment.force(
                 defineEquipmentSwitch(unknownItem, [state]),
                 state,
               ),
@@ -141,7 +141,7 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
     const drive = new BulldozerDrive(0, {});
     for (const item of ["stone", "toString", "constructor", ""])
       expect(
-        drive.equipmentState(defineEquipmentSwitch(item, ["up"])),
+        drive.equipment.state(defineEquipmentSwitch(item, ["up"])),
       ).toBeUndefined();
   });
 });
@@ -155,8 +155,8 @@ it("rejects unknown switches or states without changing the blade target", () =>
       (equipmentSwitch, state, raised) => {
         const drive = new BulldozerDrive(0, { blade: raised ? 1 : 0 });
         const valid = equipmentSwitch.states.some((name) => name === state);
-        expect(drive.forceEquipment(equipmentSwitch, state)).toBe(valid);
-        expect(drive.equipmentState(BLADE_SWITCH)).toBe(
+        expect(drive.equipment.force(equipmentSwitch, state)).toBe(valid);
+        expect(drive.equipment.state(BLADE_SWITCH)).toBe(
           valid && equipmentSwitch === BLADE_SWITCH
             ? state
             : raised

@@ -11,7 +11,7 @@ import {
 } from "../../driveInput";
 import type { RestoredOf } from "../../entityContract";
 import {
-  type EquipmentSwitch,
+  type EquipmentControls,
   equipmentBindings,
 } from "../../equipment/equipment";
 import { MOTION } from "../../motion/constants";
@@ -149,15 +149,18 @@ export class SportsboatDrive implements Drive {
   private roll = 0;
   private readonly hold: Hold;
   private lastCut: LastCut | undefined;
-  private readonly equipment = equipmentBindings(SPORTSBOAT_EQUIPMENT, [
-    {
-      switch: ICEBREAKER_SWITCH,
-      get: () => (this.icebreakerOn ? ICEBREAKER_ON : ICEBREAKER_OFF),
-      set: (state) => {
-        this.icebreakerOn = state === ICEBREAKER_ON;
+  readonly equipment: EquipmentControls = equipmentBindings(
+    SPORTSBOAT_EQUIPMENT,
+    [
+      {
+        switch: ICEBREAKER_SWITCH,
+        get: () => (this.icebreakerOn ? ICEBREAKER_ON : ICEBREAKER_OFF),
+        set: (state) => {
+          this.icebreakerOn = state === ICEBREAKER_ON;
+        },
       },
-    },
-  ]);
+    ],
+  );
 
   constructor(
     yaw: number,
@@ -216,20 +219,6 @@ export class SportsboatDrive implements Drive {
 
   onSeatVacated(_seat: number): readonly EngineCommand[] {
     return [];
-  }
-
-  equipmentState<S extends string>(
-    equipmentSwitch: EquipmentSwitch<S>,
-  ): S | undefined {
-    return this.equipment.equipmentState(equipmentSwitch);
-  }
-
-  cycleEquipment(equipmentSwitch: EquipmentSwitch): boolean {
-    return this.equipment.cycleEquipment(equipmentSwitch);
-  }
-
-  forceEquipment(equipmentSwitch: EquipmentSwitch, state: string): boolean {
-    return this.equipment.forceEquipment(equipmentSwitch, state);
   }
 
   resync(): void {

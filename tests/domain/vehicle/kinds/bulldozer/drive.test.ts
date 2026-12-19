@@ -389,7 +389,7 @@ it("cuts at speed with a fully lowered blade, a driver, and no pivot, including 
           let cutForward = false;
           for (const [tick, frame] of controls.entries()) {
             if (frame.blade !== undefined) {
-              d.forceEquipment(BLADE_SWITCH, frame.blade);
+              d.equipment.force(BLADE_SWITCH, frame.blade);
               bladeUp = frame.blade === "up";
             }
             bladeHeight += Math.sign(
@@ -690,7 +690,7 @@ it("starts at its saved blade, raised from 0.5 up, without moving it (ADR 0138)"
         const d = new BulldozerDrive(0, { blade, form });
         const raised =
           typeof blade === "number" ? blade >= 0.5 : S.bladeRaisedOnSpawn;
-        expect(d.equipmentState(BLADE_SWITCH) === "up").toBe(raised);
+        expect(d.equipment.state(BLADE_SWITCH) === "up").toBe(raised);
         expect(propertyValue(d.step(IDLE, context()).commands, "blade")).toBe(
           raised ? 1 : 0,
         );
@@ -700,7 +700,8 @@ it("starts at its saved blade, raised from 0.5 up, without moving it (ADR 0138)"
 
 it("reads a saved blade of exactly 0.5 as raised (ADR 0138)", () => {
   expect(
-    new BulldozerDrive(0, { blade: 0.5 }).equipmentState(BLADE_SWITCH) === "up",
+    new BulldozerDrive(0, { blade: 0.5 }).equipment.state(BLADE_SWITCH) ===
+      "up",
   ).toBe(true);
 });
 
@@ -717,7 +718,7 @@ it("moves the blade one step per tick toward the switched state and sends each h
       let sent: number | undefined;
       switches.forEach((set, tick) => {
         if (set !== undefined) {
-          d.forceEquipment(BLADE_SWITCH, set ? "up" : "down");
+          d.equipment.force(BLADE_SWITCH, set ? "up" : "down");
           target = set;
         }
         steps += Math.sign((target ? S.bladeLiftTicks : 0) - steps);
@@ -730,7 +731,7 @@ it("moves the blade one step per tick toward the switched state and sends each h
           expect(value).toBe(height);
           sent = height;
         } else expect(value).toBeUndefined();
-        expect(d.equipmentState(BLADE_SWITCH) === "up").toBe(target);
+        expect(d.equipment.state(BLADE_SWITCH) === "up").toBe(target);
       });
     }),
   ));
@@ -767,7 +768,7 @@ it.each([false, true])(
           let b: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
           switches.forEach((set, tick) => {
             if (set !== undefined) {
-              d.forceEquipment(BLADE_SWITCH, set ? "up" : "down");
+              d.equipment.force(BLADE_SWITCH, set ? "up" : "down");
               target = set;
             }
             steps += Math.sign((target ? S.bladeLiftTicks : 0) - steps);
@@ -829,8 +830,8 @@ it("switches step-up on the tick the blade's target changes (ADR 0138)", () => {
   let b: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
   const rises: boolean[] = [];
   for (let tick = 0; tick < 60; tick++) {
-    if (tick === 10) d.forceEquipment(BLADE_SWITCH, "up");
-    if (tick === 40) d.forceEquipment(BLADE_SWITCH, "down");
+    if (tick === 10) d.equipment.force(BLADE_SWITCH, "up");
+    if (tick === 40) d.equipment.force(BLADE_SWITCH, "down");
     const out = d.step(FORWARD, {
       ...context(),
       tick,
@@ -866,7 +867,7 @@ it("restores either tool flag, defaulting to its off state", () => {
       fc.option(fc.boolean(), { nil: undefined }),
       ({ property, item, off, on }, saved) => {
         expect(
-          new BulldozerDrive(0, { [property]: saved }).equipmentState(item),
+          new BulldozerDrive(0, { [property]: saved }).equipment.state(item),
         ).toBe(saved ? on : off);
       },
     ),
@@ -888,7 +889,7 @@ it("sends tool flags only when changed or resynced", () => {
         for (const [tick, action] of steps.entries()) {
           if (action === "toggle") {
             enabled = !enabled;
-            expect(drive.forceEquipment(item, enabled ? on : off)).toBe(true);
+            expect(drive.equipment.force(item, enabled ? on : off)).toBe(true);
           }
           if (action === "resync") {
             drive.resync();
@@ -924,16 +925,16 @@ it("keeps the blade, wide blade, and road paver tools independent", () => {
       (sets) => {
         const drive = new BulldozerDrive(0, {});
         const last = new Map<EquipmentSwitch, string | undefined>([
-          [BLADE_SWITCH, drive.equipmentState(BLADE_SWITCH)],
-          [WIDE_BLADE_SWITCH, drive.equipmentState(WIDE_BLADE_SWITCH)],
-          [ROAD_PAVER_SWITCH, drive.equipmentState(ROAD_PAVER_SWITCH)],
+          [BLADE_SWITCH, drive.equipment.state(BLADE_SWITCH)],
+          [WIDE_BLADE_SWITCH, drive.equipment.state(WIDE_BLADE_SWITCH)],
+          [ROAD_PAVER_SWITCH, drive.equipment.state(ROAD_PAVER_SWITCH)],
         ]);
         for (const [item, state] of sets) {
-          expect(drive.forceEquipment(item, state)).toBe(true);
+          expect(drive.equipment.force(item, state)).toBe(true);
           last.set(item, state);
         }
         for (const [item, state] of last)
-          expect(drive.equipmentState(item)).toBe(state);
+          expect(drive.equipment.state(item)).toBe(state);
       },
     ),
   );
@@ -949,7 +950,7 @@ it("uses the current blade rule for cuts and ram width across toggles", () => {
         const d = new BulldozerDrive(heading, { blade: raised ? 1 : 0 });
         let b: Body = { pos: { x: 0.5, z: 0.5 }, vel: { x: 0, z: 0 } };
         widths.forEach((wide, tick) => {
-          d.forceEquipment(WIDE_BLADE_SWITCH, wide ? "wide" : "normal");
+          d.equipment.force(WIDE_BLADE_SWITCH, wide ? "wide" : "normal");
           const rule = wide ? BULLDOZER_WIDE_BLADE : S.blade;
           const ctx = cutContext("car", tick, b);
           const out = d.step(FORWARD, ctx);
@@ -1183,7 +1184,7 @@ it.each([false, true])(
           for (let i = 0; i < 400; i++) step(1);
           for (let i = 0; i < 20; i++) step(0);
           expect(z).toBeCloseTo(stop);
-          d.forceEquipment(BLADE_SWITCH, "down");
+          d.equipment.force(BLADE_SWITCH, "down");
           for (let i = 0; i < S.bladeLiftTicks + 2; i++) step(0);
           for (let i = 0; i < 200; i++) if (step(stick)) return true;
           return false;

@@ -1,5 +1,4 @@
 import { Debounce } from "../../shared/debounce";
-import type { Drive } from "../drive";
 import { SPEC } from "../spec";
 
 declare const equipmentItemIdBrand: unique symbol;
@@ -64,35 +63,42 @@ export function nextEquipmentState<S extends string>(
   return states[(index + 1) % states.length] ?? states[0];
 }
 
+export interface EquipmentControls {
+  state<S extends string>(equipmentSwitch: EquipmentSwitch<S>): S | undefined;
+  cycle(equipmentSwitch: EquipmentSwitch): boolean;
+  /** Sets a declared state for the server-only test hook (ADR 0171). */
+  force(equipmentSwitch: EquipmentSwitch, state: string): boolean;
+}
+
 export function equipmentBindings<const States extends readonly string[]>(
   rule: EquipmentRule,
   bindings: { readonly [K in keyof States]: EquipmentBinding<States[K]> },
-) {
+): EquipmentControls {
   const bindingFor = (equipmentSwitch: EquipmentSwitch) =>
     rule.switches.includes(equipmentSwitch)
       ? bindings.find((binding) => binding.switch === equipmentSwitch)
       : undefined;
 
-  return {
-    equipmentState<S extends string>(
+  return Object.freeze({
+    state<S extends string>(
       equipmentSwitch: EquipmentSwitch<S>,
     ): S | undefined {
       const state = bindingFor(equipmentSwitch)?.get();
       return isEquipmentState(equipmentSwitch, state) ? state : undefined;
     },
-    cycleEquipment(equipmentSwitch: EquipmentSwitch): boolean {
+    cycle(equipmentSwitch: EquipmentSwitch): boolean {
       const binding = bindingFor(equipmentSwitch);
       if (!binding) return false;
       binding.set(nextEquipmentState(binding.switch, binding.get()));
       return true;
     },
-    forceEquipment(equipmentSwitch: EquipmentSwitch, state: string): boolean {
+    force(equipmentSwitch: EquipmentSwitch, state: string): boolean {
       const binding = bindingFor(equipmentSwitch);
       if (!binding || !isEquipmentState(binding.switch, state)) return false;
       binding.set(state);
       return true;
     },
-  };
+  });
 }
 
 export class EquipmentSwitchboard {
@@ -101,10 +107,7 @@ export class EquipmentSwitchboard {
 
   constructor(
     private readonly rule: EquipmentRule | undefined,
-    private readonly drive: Pick<
-      Drive,
-      "equipmentState" | "cycleEquipment" | "forceEquipment"
-    >,
+    private readonly controls: EquipmentControls | undefined,
   ) {}
 
   /** Only the driver may advance an equipment switch; all equipment switches share an idle cooldown (ADR 0024, 0171). */
@@ -116,22 +119,20 @@ export class EquipmentSwitchboard {
     if (
       !isDriver ||
       !this.rule?.switches.includes(equipmentSwitch) ||
-      !this.drive.cycleEquipment
+      !this.controls
     )
       return false;
-    return (
-      this.cooldown.press(tick) && this.drive.cycleEquipment(equipmentSwitch)
-    );
+    return this.cooldown.press(tick) && this.controls.cycle(equipmentSwitch);
   }
 
   equipmentState<S extends string>(
     equipmentSwitch: EquipmentSwitch<S>,
   ): S | undefined {
-    return this.drive.equipmentState?.(equipmentSwitch);
+    return this.controls?.state(equipmentSwitch);
   }
 
   /** Bypasses role and cooldown checks for the server-only test hook (ADR 0171). */
   forceEquipment(equipmentSwitch: EquipmentSwitch, state: string): boolean {
-    return this.drive.forceEquipment?.(equipmentSwitch, state) ?? false;
+    return this.controls?.force(equipmentSwitch, state) ?? false;
   }
 }

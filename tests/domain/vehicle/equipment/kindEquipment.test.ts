@@ -11,11 +11,9 @@ it.each(VEHICLE_KINDS)(
     const rule = profileOf(kind).equipment;
     if (!rule) return;
     const drive = KINDS[kind].createDrive(0, {});
-    const stateOf = defined(drive.equipmentState, "drive equipmentState").bind(
-      drive,
-    );
+    const controls = defined(drive.equipment, "drive equipment");
     for (const equipmentSwitch of rule.switches)
-      expect(equipmentSwitch.states).toContain(stateOf(equipmentSwitch));
+      expect(equipmentSwitch.states).toContain(controls.state(equipmentSwitch));
     const unknown = fc
       .oneof(fc.string(), fc.constantFrom("constructor", "__proto__"))
       .filter(
@@ -26,7 +24,9 @@ it.each(VEHICLE_KINDS)(
       );
     fc.assert(
       fc.property(unknown, (item) => {
-        expect(stateOf(defineEquipmentSwitch(item, ["off"]))).toBeUndefined();
+        expect(
+          controls.state(defineEquipmentSwitch(item, ["off"])),
+        ).toBeUndefined();
       }),
     );
   },

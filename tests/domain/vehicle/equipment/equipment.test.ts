@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   defineEquipmentSwitch,
+  EquipmentSwitchboard,
   equipmentBindings,
   nextEquipmentState,
 } from "../../../../src/domain/vehicle/equipment/equipment";
@@ -17,6 +18,19 @@ describe("equipment switch state", () => {
         expect(
           defineEquipmentSwitch("switch", [state]).messageFor(state),
         ).toBeUndefined();
+      }),
+    );
+  });
+
+  it("rejects every switch and reports no state without controls", () => {
+    fc.assert(
+      fc.property(equipmentRuleArbitrary, (rule) => {
+        const board = new EquipmentSwitchboard(rule, undefined);
+        for (const item of rule.switches) {
+          expect(board.switchEquipment(true, item, 0)).toBe(false);
+          expect(board.forceEquipment(item, item.states[0])).toBe(false);
+          expect(board.equipmentState(item)).toBeUndefined();
+        }
       }),
     );
   });
@@ -42,21 +56,22 @@ describe("equipment switch state", () => {
             { switch: extra, get: () => off, set: () => {} },
           ],
         );
+        expect(Object.isFrozen(switches)).toBe(true);
         const invalid = `${on}${off}invalid`;
         for (const [state, next] of [
           [off, on],
           [on, off],
         ] as const) {
-          expect(switches.forceEquipment(equipmentSwitch, state)).toBe(true);
-          expect(switches.equipmentState(equipmentSwitch)).toBe(state);
-          expect(switches.forceEquipment(equipmentSwitch, invalid)).toBe(false);
+          expect(switches.force(equipmentSwitch, state)).toBe(true);
+          expect(switches.state(equipmentSwitch)).toBe(state);
+          expect(switches.force(equipmentSwitch, invalid)).toBe(false);
           expect(current).toBe(state);
           for (const unsupported of [unbound, extra]) {
-            expect(switches.equipmentState(unsupported)).toBeUndefined();
-            expect(switches.forceEquipment(unsupported, state)).toBe(false);
-            expect(switches.cycleEquipment(unsupported)).toBe(false);
+            expect(switches.state(unsupported)).toBeUndefined();
+            expect(switches.force(unsupported, state)).toBe(false);
+            expect(switches.cycle(unsupported)).toBe(false);
           }
-          expect(switches.cycleEquipment(equipmentSwitch)).toBe(true);
+          expect(switches.cycle(equipmentSwitch)).toBe(true);
           expect(current).toBe(next);
         }
       }),
@@ -118,10 +133,10 @@ describe("equipment switch state", () => {
         },
       },
     ]);
-    expectTypeOf(switches.equipmentState(blade)).toEqualTypeOf<
+    expectTypeOf(switches.state(blade)).toEqualTypeOf<
       "down" | "up" | undefined
     >();
-    expect(switches.cycleEquipment(power)).toBe(true);
-    expect(switches.cycleEquipment(blade)).toBe(true);
+    expect(switches.cycle(power)).toBe(true);
+    expect(switches.cycle(blade)).toBe(true);
   });
 });
