@@ -64,7 +64,6 @@ export class DutchOvenActions extends HostedOnTopActions {
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
     },
-    order: ["release", "giveBack", "remove"],
   });
 
   private readonly switches = new Debounces<DutchOvenId>(

@@ -28,7 +28,6 @@ export class TakeBackBeachChair {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
       taken: (_id, player) => this.world.showTaken(player),
     },
-    order: ["giveBack", "remove"],
   });
 
   constructor(private readonly world: BeachChairTakeBackWorld) {}

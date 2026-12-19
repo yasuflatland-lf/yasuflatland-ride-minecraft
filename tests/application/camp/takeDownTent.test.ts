@@ -12,7 +12,7 @@ describe("TakeDownTent (ADR 0131)", () => {
     [PLAYER, true],
     [undefined, false],
   ] as const)(
-    "takes the tent down on the third hit, returning the item first, with 2 and 1 hits left before",
+    "takes the tent down on the third hit, returning the item last, with 2 and 1 hits left before",
     (playerId, loaded) => {
       const world = new FakeTentWorld();
       const take = new TakeDownTent(world);
@@ -33,10 +33,10 @@ describe("TakeDownTent (ADR 0131)", () => {
       expect(hit(2)).toBe(true);
       expect(world.calls.filter(([name]) => name !== "entityLoaded")).toEqual([
         ["itemReturnOf", TENT, playerId],
-        ["returnItem", TENT, playerId],
         ["unlayBlocks", TENT],
         ...(loaded ? [] : [["clearBlocksByPose", TENT]]),
         ["removeTent", TENT],
+        ["returnItem", TENT, playerId],
       ]);
     },
   );
