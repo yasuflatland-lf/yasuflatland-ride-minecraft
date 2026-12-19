@@ -1,8 +1,12 @@
 import type { Dimension } from "@minecraft/server";
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
+import { cellOf } from "../../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
-import { seatExitSpot } from "../../../../src/infrastructure/vehicle/bedrock/seatExitSpot";
+import {
+  overflowExitSpot,
+  seatExitSpot,
+} from "../../../../src/infrastructure/vehicle/bedrock/seatExitSpot";
 
 vi.mock("@minecraft/server", () => ({}));
 
@@ -103,5 +107,29 @@ describe("seatExitSpot", () => {
     expect(
       seatExitSpot(world({ "3,63,3": { type: "stone" } }), at),
     ).toBeUndefined();
+  });
+});
+
+describe("overflowExitSpot", () => {
+  const feet = cellOf({ x: 0, y: 64, z: 0 });
+  it.each(["magma", "cactus", "air", "water", "sweet_berry_bush"])(
+    "rejects %s underfoot",
+    (type) => {
+      expect(
+        overflowExitSpot(world({ "0,63,0": { type } }), feet),
+      ).toBeUndefined();
+    },
+  );
+
+  it("rejects a sweet berry bush at the feet", () => {
+    expect(
+      overflowExitSpot(world({ "0,64,0": { type: "sweet_berry_bush" } }), feet),
+    ).toBeUndefined();
+  });
+
+  it("centers the rider in air over grass", () => {
+    expect(
+      overflowExitSpot(world({ "0,63,0": { type: "grass_block" } }), feet),
+    ).toEqual({ x: 0.5, y: 64, z: 0.5 });
   });
 });

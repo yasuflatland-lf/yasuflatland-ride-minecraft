@@ -19,6 +19,7 @@ import { snapYaw4 } from "../../../domain/shared/facing";
 import { decodeHost } from "../../../domain/shared/hosted";
 import { asPlayerId, type PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import { loadedEntityIds } from "../../shared/entities";
 import { messageKey, NAMESPACE } from "../../shared/identifiers";
 import { playerById, showActionBar } from "../../shared/players";
 import { ejectTo, makeSafeStand } from "../../shared/seating";
@@ -38,8 +39,6 @@ import {
   encodeExit,
 } from "../persistence/roofTentState";
 import { roofTentEntity } from "./bedrockRoofTentWorld";
-
-import { loadedEntityIds } from "./hostedEntities";
 
 interface RoofTentRecord {
   state: RoofTentState;

@@ -6,7 +6,7 @@ import { toiletExit } from "../../../domain/resort/toiletExit";
 import { cellOf } from "../../../domain/shared/cells";
 import { snapYaw4 } from "../../../domain/shared/facing";
 import type { PlayerId } from "../../../domain/shared/ids";
-import { allDimensions } from "../../shared/dimensions";
+import { loadedEntityIds } from "../../shared/entities";
 import { gearEntities, gearFeedback } from "../../shared/gearEntity";
 import { playerRiderOf, seatPlayer, standBeside } from "../../shared/seating";
 import {
@@ -33,11 +33,7 @@ export class BedrockToiletWorld implements ToiletWorld {
   }
 
   loadedToilets(): readonly FurnitureId[] {
-    return allDimensions().flatMap((dimension) =>
-      dimension
-        .getEntities({ type: FURNITURE_IDS.toilet.entity })
-        .map((entity) => asFurnitureId(entity.id)),
-    );
+    return loadedEntityIds(FURNITURE_IDS.toilet.entity).map(asFurnitureId);
   }
 
   seat(id: FurnitureId, playerId: PlayerId): boolean {

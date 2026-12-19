@@ -204,6 +204,35 @@ it("rotates the selected box once per press, restores the box and taps for each 
   expect(e.session.hasHistory).toBe(false);
 });
 
+it("undo restores the rotated blocks and keeps an unrelated gold selection", () => {
+  const e = setup();
+  const { union } = planRotationAboutCenter(wideBox);
+  const states = () =>
+    [...cellsOf(union)].map((cell) => e.world.stateAt(overworld, cell));
+  e.world.put(wideBox.min, stone);
+  const original = states();
+  expect(e.rotateSelection.execute({ playerId, dimensionId: overworld })).toBe(
+    "rotated",
+  );
+  expect(states()).not.toEqual(original);
+
+  const box = boxOf(
+    cellOf({ x: 20, y: 64, z: 20 }),
+    cellOf({ x: 22, y: 65, z: 22 }),
+  );
+  const gold = blockStateOf("minecraft:gold_block");
+  const flow = {
+    kind: "selected",
+    menuLevel: "root",
+    ...tappedSelection(selectionOf(overworld, box, gold), box.min, box.max),
+  } as const;
+  e.session.setFlowForTest(flow);
+  e.undo.execute({ playerId });
+
+  expect(states()).toEqual(original);
+  expect(e.session.flow).toEqual(flow);
+});
+
 it("keeps a refused selection and reports the rotation guard's reason", () => {
   const e = setup();
   const before = e.session.flow;

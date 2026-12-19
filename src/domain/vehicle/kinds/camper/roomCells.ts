@@ -268,7 +268,7 @@ export function ceilingLightCells(
   );
 }
 
-export function departure(pose: HoldPose, exitClear = true): Departure {
+export function departure(pose: HoldPose): Departure {
   const exit = cellAt(pose, EXIT.x, EXIT.z, 0);
   return {
     boxes: [
@@ -276,14 +276,15 @@ export function departure(pose: HoldPose, exitClear = true): Departure {
       standingBox(pose, ROOF_FEET, ROOF_HALF_X, ROOF_HALF_Z),
     ],
     // Facing away from the body: the camper's right is its yaw plus a quarter turn.
-    exit: exitClear
-      ? {
-          x: exit.x + 0.5,
-          y: pose.y,
-          z: exit.z + 0.5,
-          yaw: normalizeYaw(pose.yaw + QUARTER_TURN),
-        }
-      : undefined,
+    exit: {
+      origin: {
+        x: exit.x + 0.5,
+        y: pose.y,
+        z: exit.z + 0.5,
+        yaw: normalizeYaw(pose.yaw + QUARTER_TURN),
+      },
+      search: CAMPER_SPEC.overflowExitSearch,
+    },
   };
 }
 
