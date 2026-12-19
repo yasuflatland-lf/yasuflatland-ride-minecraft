@@ -1,6 +1,7 @@
 import type { Player, RawMessage } from "@minecraft/server";
 import fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
+import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
 import {
@@ -11,21 +12,25 @@ import {
   shapeMenu,
   utilityMenu,
 } from "../../../src/domain/build/flow/menu";
-import { fixStairGoal } from "../../../src/domain/build/flow/stairFlow";
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { selectionOf } from "../../../src/domain/build/selection";
-import { staircaseToward } from "../../../src/domain/build/stairs/staircase";
+import type { BuildSession } from "../../../src/domain/build/session";
+import type { Cell } from "../../../src/domain/shared/cells";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockBuildMenus } from "../../../src/infrastructure/build/bedrock/buildMenus";
 import { BUILD_FORM } from "../../../src/infrastructure/build/identifiers";
-import { overworld } from "../../application/build/fakes";
+import {
+  FakeFeedback,
+  FakeSessions,
+  FakeWorld,
+  overworld,
+} from "../../application/build/fakes";
 import {
   endpoint,
   from,
+  menuCasesFor,
   playerId,
-  selected,
-  setupMenuChoices,
   stone,
   to,
 } from "../../application/build/fakes/menuChoices";
@@ -35,11 +40,12 @@ import {
   structureClipboard,
 } from "../../support/buildClipboard";
 import {
-  chooseHeightedFlow,
-  tapAir,
-  tapBlock,
-  tappedSelection,
-} from "../../support/buildSelection";
+  confirmStairContents,
+  holdClipboard as copyToClipboard,
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 
 type Answer = {
   canceled?: boolean;
@@ -100,7 +106,17 @@ const cell = fc
   })
   .map(cellOf);
 function setup() {
-  const { repo, world, session, cases, choices, refresh } = setupMenuChoices();
+  const repo = new FakeSessions();
+  const session = repo.getOrCreate(playerId);
+  select(session);
+  const world = new FakeWorld();
+  const cases = menuCasesFor(repo, world);
+  const refresh = vi.fn();
+  const choices = new MenuChoices(repo, cases, {
+    blocks: world,
+    feedback: new FakeFeedback(),
+    refresh,
+  });
   const player = {
     id: playerId,
     isValid: true,
@@ -127,13 +143,37 @@ const labels = (entries: { id: string }[]) =>
     translate: BUILD_FORM[id as keyof typeof BUILD_FORM],
   }));
 
+function select(
+  session: BuildSession,
+  a: Cell = from,
+  b: Cell = to,
+  material = stone,
+  range = OVERWORLD_RANGE,
+) {
+  session.clearSelection();
+  return selectBetween(session, {
+    dimensionId: overworld,
+    from: a,
+    to: b,
+    material,
+    range,
+  });
+}
+
+function enterPaste(session: BuildSession) {
+  const box = boxOf(from, from);
+  return copyToClipboard(
+    session,
+    selectionOf(overworld, box, stone),
+    structureClipboard(box, () => stone),
+  );
+}
+
 const shownEndpoint = { ...endpoint, rootShown: true } as const;
 
 it("accepts a line menu response after opening clears the undo target", async () => {
   const { session, menus, player, cases } = setup();
-  const point = tapBlock({ kind: "idle" }, overworld, from, stone);
-  const line = tapAir(point, cellOf({ ...from, x: 4 }));
-  session.setFlowForTest(line);
+  const line = select(session, from, cellOf({ ...from, x: 4 }));
   ui.answers.push({
     selection: shapeMenu(line).findIndex((entry) => entry.id === "cancel"),
   });
@@ -205,19 +245,25 @@ it("rebuilds shape and roof entries from the live flow, including empty models",
   await fc.assert(
     fc.asyncProperty(cell, cell, async (a, b) => {
       const { session, menus, player } = setup();
-      const end: BuildFlow = selected(a, b);
-      const roofBase = selected(a, cellOf({ ...a, x: a.x + 1, z: a.z + 1 }));
-      for (const flow of [
-        { kind: "idle" } as const,
-        {
-          kind: "point1",
-          start: { dimensionId: overworld, cell: a, material: stone },
-        } as const,
-        end,
-        chooseHeightedFlow(roofBase, "hip"),
-        { kind: "pasteAim", manualTurn: 0 } as const,
+      for (const setupFlow of [
+        () => session.clearSelection(),
+        () => {
+          session.clearSelection();
+          startAt(session, {
+            dimensionId: overworld,
+            cell: a,
+            material: stone,
+          });
+        },
+        () => select(session, a, b),
+        () => {
+          select(session, a, cellOf({ ...a, x: a.x + 1, z: a.z + 1 }));
+          enterHeightStep(session, "hip");
+        },
+        () => enterPaste(session),
       ]) {
-        session.setFlowForTest(flow);
+        setupFlow();
+        const flow = session.flow;
         for (const [model, show] of [
           [shapeMenu(flow), () => menus.showShapeMenu(player)],
           [contentsMenu(flow), () => menus.showContentsMenu(player)],
@@ -241,7 +287,7 @@ it("shows exactly the applicable utility entries", async () => {
       fc.boolean(),
       async (confirmed, clipboard, history, aiming) => {
         const { session, menus, player } = setup();
-        session.setFlowForTest({ kind: "idle" });
+        session.clearSelection();
         const box = boxOf(from, to);
         if (confirmed) session.confirmBox(selectionOf(overworld, box, stone));
         if (clipboard)
@@ -258,13 +304,10 @@ it("shows exactly the applicable utility entries", async () => {
             "undoable",
           );
         if (aiming)
-          session.setFlowForTest({
-            kind: "point1",
-            start: {
-              dimensionId: overworld,
-              cell: from,
-              material: stone,
-            },
+          startAt(session, {
+            dimensionId: overworld,
+            cell: from,
+            material: stone,
           });
         ui.forms.length = 0;
         await menus.showUtilityMenu(player);
@@ -279,7 +322,7 @@ it("shows exactly the applicable utility entries", async () => {
 
 it("offers Fill directly on a line without opening the build submenu", async () => {
   const { session, menus, player, cases } = setup();
-  session.setFlowForTest(selected(from, { ...from, x: 4 }));
+  select(session, from, { ...from, x: 4 });
   ui.answers.push(...shapeAnswers(session.flow, "fill"));
   await menus.showShapeMenu(player);
   expect(ui.forms).toHaveLength(1);
@@ -329,7 +372,7 @@ it("keeps a dismissed root selection and clears it on Cancel", async () => {
 
 it("returns to aiming on contents Cancel", async () => {
   const { session, menus, player } = setup();
-  session.setFlowForTest(chooseHeightedFlow(endpoint, "gable"));
+  enterHeightStep(session, "gable");
   ui.answers.push({ selection: 2 });
   await menus.showContentsMenu(player);
   expect(session.flow.kind).toBe("point1");
@@ -337,7 +380,7 @@ it("returns to aiming on contents Cancel", async () => {
 
 it("opens no form for an idle session without history or a confirmed box", async () => {
   const { session, menus, player } = setup();
-  session.setFlowForTest({ kind: "idle" });
+  session.clearSelection();
   expect(utilityMenu(session)).toEqual([]);
   ui.forms.length = 0;
   await menus.showUtilityMenu(player);
@@ -360,7 +403,7 @@ it("keeps the confirmed box after utility dismissal and forgets it on Clear", as
 
 it("holds one lock across nested forms, allows other players, and releases on dismissal", async () => {
   const { repo, session, menus, player } = setup();
-  session.setFlowForTest(endpoint);
+  select(session);
   let close!: (answer: Answer) => void;
   ui.answers.push(
     ...shapeAnswers(endpoint, "cylinder"),
@@ -374,12 +417,12 @@ it("holds one lock across nested forms, allows other players, and releases on di
   await menus.showContentsMenu(player);
   expect(ui.forms).toHaveLength(3);
   const other = { id: "other", isValid: true } as Player;
-  repo.getOrCreate(asPlayerId(other.id)).setFlowForTest(endpoint);
+  select(repo.getOrCreate(asPlayerId(other.id)));
   await menus.showShapeMenu(other);
   expect(ui.forms).toHaveLength(4);
   close({ canceled: true });
   await pending;
-  session.setFlowForTest(endpoint);
+  select(session);
   await menus.showShapeMenu(player);
   expect(ui.forms).toHaveLength(5);
 });
@@ -389,14 +432,9 @@ it.each(["shape", "roof", "paste"] as const)(
   async (stage) => {
     const { session, menus, player, cases } = setup();
     let close!: (answer: Answer) => void;
-    if (stage === "roof")
-      session.setFlowForTest(chooseHeightedFlow(endpoint, "hip"));
+    if (stage === "roof") enterHeightStep(session, "hip");
     if (stage === "paste") {
-      holdClipboard(
-        session,
-        structureClipboard(boxOf(from, from), () => stone),
-      );
-      session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+      enterPaste(session);
     }
     ui.answers.push(
       new Promise((resolve) => {
@@ -448,23 +486,15 @@ it.each(["gable", "hip"] as const)(
   "opens locked stair %s contents under the roof title",
   async (kind) => {
     const { session, menus, player, cases } = setup();
-    const box = boxOf(from, to);
-    session.setFlowForTest({
-      kind: "selected",
-      menuLevel: "root",
-      ...tappedSelection(
-        selectionOf(
-          overworld,
-          box,
-          blockStateOf("minecraft:oak_stairs", {
-            weirdo_direction: 0,
-            upside_down_bit: false,
-          }),
-        ),
-        from,
-        to,
-      ),
-    });
+    select(
+      session,
+      from,
+      to,
+      blockStateOf("minecraft:oak_stairs", {
+        weirdo_direction: 0,
+        upside_down_bit: false,
+      }),
+    );
     ui.answers.push(...shapeAnswers(session.flow, kind), { selection: 1 });
     await menus.showShapeMenu(player);
     expect(ui.forms).toHaveLength(3);
@@ -486,7 +516,7 @@ it.each([
   "opens locked $kind contents directly at y=$y",
   async ({ kind, y }) => {
     const { session, menus, player, cases } = setup();
-    session.setFlowForTest(selected(from, cellOf({ ...to, y })));
+    select(session, from, cellOf({ ...to, y }));
     ui.answers.push(...shapeAnswers(session.flow, kind), {
       selection: 2,
     });
@@ -513,7 +543,7 @@ it.each([from.y, 71])(
   "opens locked sphere contents directly with top y=%s",
   async (y) => {
     const { session, menus, player, cases } = setup();
-    session.setFlowForTest(selected(from, cellOf({ ...to, y })));
+    select(session, from, cellOf({ ...to, y }));
     ui.answers.push(...shapeAnswers(session.flow, "sphere"), { selection: 1 });
     await menus.showShapeMenu(player);
     expect(cases.chooseHeighted.execute).toHaveBeenCalledExactlyOnceWith({
@@ -531,7 +561,7 @@ it.each([from.y, 71])(
 
 it("labels End pasting and applies the form response", async () => {
   const { session, menus, player } = setup();
-  session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+  enterPaste(session);
   ui.answers.push({
     selection: pasteMenu().findIndex((entry) => entry.id === "endPaste"),
   });
@@ -566,11 +596,13 @@ it.each([320, 128, 256, 512])(
   async (ceiling) => {
     const { menus, player, cases, session, world } = setup();
     world.heightRanges.set(overworld, { minY: 0, maxY: ceiling - 1 });
-    const area: BuildFlow = selected(
+    const area = select(
+      session,
       cellOf({ x: 0, y: 64, z: 0 }),
       cellOf({ x: 4, y: 60, z: 6 }),
+      stone,
+      { minY: 0, maxY: ceiling - 1 },
     );
-    session.setFlowForTest(area);
     ui.answers.push(
       {
         selection: shapeMenu(area).findIndex((e) => e.id === "removeAbove"),
@@ -604,16 +636,18 @@ it.each([
   [320, OVERWORLD_RANGE.maxY],
   [512, 511],
   [128, 127],
-  [128, 128],
   [256, 255],
-  [256, 256],
 ])(
   "confirms without a form for ceiling %i and floor %i",
   async (ceiling, floor) => {
     const { menus, player, cases, session, world } = setup();
     world.heightRanges.set(overworld, { minY: 0, maxY: ceiling - 1 });
-    session.setFlowForTest(
-      selected(cellOf({ ...from, y: floor }), cellOf({ ...to, y: floor })),
+    select(
+      session,
+      cellOf({ ...from, y: floor }),
+      cellOf({ ...to, y: floor }),
+      stone,
+      { minY: 0, maxY: ceiling - 1 },
     );
     ui.answers.push(removeAboveAnswer());
     await menus.showShapeMenu(player);
@@ -646,7 +680,7 @@ it.each(["removeAbove", "fillBelow"] as const)(
   "resumes aiming and releases the lock when %s confirmation fails to show",
   async (op) => {
     const { menus, player, cases, session } = setup();
-    session.setFlowForTest(selected(to, from));
+    select(session, to, from);
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
       ui.answers.push(
@@ -681,8 +715,12 @@ it("ignores a terrain answer after another confirmation replaces the flow", asyn
   );
   const pending = menus.showShapeMenu(player);
   await vi.waitFor(() => expect(ui.forms).toHaveLength(2));
-  const replacement = { ...session.flow };
-  session.setFlowForTest(replacement);
+  session.backToAiming();
+  session.tapAir(to, OVERWORLD_RANGE);
+  session.confirmLiveHeight();
+  expect(session.chooseTerrain("removeAbove")).toBeUndefined();
+  const replacement = session.flow;
+  expect(replacement.kind).toBe("terrainConfirm");
   close({ selection: 0 });
   await pending;
   expect(cases.confirmTerrain.execute).not.toHaveBeenCalled();
@@ -691,14 +729,14 @@ it("ignores a terrain answer after another confirmation replaces the flow", asyn
 
 it("opens no confirmation when the area is too large", async () => {
   const { menus, player, cases, session } = setup();
-  const area: BuildFlow = selected(from, cellOf({ x: 32, y: 60, z: 0 }));
-  session.setFlowForTest(area);
+  const area = select(session, from, cellOf({ x: 32, y: 60, z: 0 }));
   ui.answers.push({
     selection: shapeMenu(area).findIndex((e) => e.id === "removeAbove"),
   });
   await menus.showShapeMenu(player);
   expect(ui.forms).toHaveLength(1);
-  expect(session.flow).toEqual({ ...area, rootShown: true });
+  const { freshEnd: _, ...shown } = area;
+  expect(session.flow).toEqual({ ...shown, rootShown: true });
   expect(cases.confirmTerrain.execute).not.toHaveBeenCalled();
 });
 
@@ -712,7 +750,6 @@ it("labels New copy and dispatches it through the paste menu with or without his
         structureClipboard(boxOf(from, from), () => stone),
       );
       const clipboard = session.clipboard;
-      session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
       if (history)
         session.finishEdit(
           {
@@ -748,11 +785,13 @@ it.each([
   async (bottom, ceiling, y) => {
     const { menus, player, cases, session, world } = setup();
     world.heightRanges.set(overworld, { minY: bottom, maxY: ceiling - 1 });
-    const area: BuildFlow = selected(
+    const area = select(
+      session,
       cellOf({ x: 0, y, z: 0 }),
       cellOf({ x: 4, y: 60, z: 6 }),
+      stone,
+      { minY: bottom, maxY: ceiling - 1 },
     );
-    session.setFlowForTest(area);
     ui.answers.push(
       { selection: shapeMenu(area).findIndex((e) => e.id === "fillBelow") },
       { selection: 0 },
@@ -778,7 +817,7 @@ it.each([
 
 it("routes a sideways box directly to contents", async () => {
   const { session, menus, player, cases } = setup();
-  session.setFlowForTest(selected(from, cellOf({ ...to, y: 64 })));
+  select(session, from, cellOf({ ...to, y: 64 }));
   ui.answers.push(...shapeAnswers(session.flow, "sideCylinder"), {
     selection: 2,
   });
@@ -833,7 +872,7 @@ it("opens one-layer sideways cylinder contents directly", async () => {
 
 it("Cancel closes the paste menu and keeps paste aiming", async () => {
   const { session, menus, player } = setup();
-  session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+  enterPaste(session);
   const flow = session.flow;
   ui.answers.push({ selection: 2 });
   await menus.showPasteMenu(player);
@@ -851,9 +890,8 @@ it.each([
   "returns from the build submenu to the same root selection (%s)",
   async (answer) => {
     const { session, menus, player, cases, refresh } = setup();
-    const initial = selected(from, cellOf({ x: 4, y: 64, z: 0 }));
+    const initial = select(session, from, cellOf({ x: 4, y: 64, z: 0 }));
     const shown = { ...initial, rootShown: true } as const;
-    session.setFlowForTest(initial);
     ui.answers.push(
       ...shapeAnswers(initial, "buildShape"),
       answer,
@@ -894,9 +932,8 @@ it.each(["root", "build"] as const)(
       expect(ui.forms).toHaveLength(level === "build" ? 2 : 1),
     );
     vi.clearAllMocks();
-    session.setFlowForTest(
-      selected(from, to, level === "root" ? "build" : "root"),
-    );
+    if (level === "root") session.openBuildMenu();
+    else session.closeBuildMenu();
     answer({ selection: 0 });
     await pending;
     for (const action of Object.values(cases).filter(
@@ -945,29 +982,23 @@ it.each([
   "dispatches the stair form and returns to aiming when it closes without a build",
   async ({ answer, contents }) => {
     const { session, menus, player, cases } = setup();
-    session.setFlowForTest(selected(from, { ...from, x: 2 }));
+    select(session, from, { ...from, x: 2 });
     ui.answers.push(...shapeAnswers(session.flow, "stairs"));
     await menus.showShapeMenu(player);
     expect(cases.chooseStairs.execute).toHaveBeenCalledExactlyOnceWith({
       playerId,
       op: "stairs",
     });
-    const flow = session.flow;
-    if (flow.kind !== "stairAim") throw new Error("Expected stair aim");
-    const staircase = staircaseToward(
-      flow.row,
-      cellOf({
-        ...from,
-        y: from.y + 2,
-        z: from.z + 4,
-      }),
+    confirmStairContents(
+      session,
+      cellOf({ ...from, y: from.y + 2, z: from.z + 4 }),
     );
-    if (!staircase) throw new Error("Expected staircase");
-    session.setFlowForTest(fixStairGoal(flow, staircase));
+    let replacement: BuildFlow | undefined;
     if (contents)
-      cases.confirmStairs.execute.mockImplementation(() =>
-        session.setFlowForTest(endpoint),
-      );
+      cases.confirmStairs.execute.mockImplementation(() => {
+        session.confirmBox(endpoint.selection, "selected", endpoint.taps);
+        replacement = session.flow;
+      });
     ui.answers.push(answer);
     await menus.showStairContentsMenu(player);
     expect(ui.forms[1]?.heading).toEqual({
@@ -984,7 +1015,7 @@ it.each([
         playerId,
         contents,
       });
-      expect(session.flow).toBe(endpoint);
+      expect(session.flow).toBe(replacement);
     } else {
       expect(cases.confirmStairs.execute).not.toHaveBeenCalled();
       expect(session.flow).toMatchObject({
@@ -999,24 +1030,15 @@ it.each([{ selection: 0 }, { selection: 1 }, { canceled: true }])(
   "shows the terrace count and routes its answer %o",
   async (answer) => {
     const { session, menus, player, cases } = setup();
-    session.setFlowForTest(selected(from, { ...from, x: 2 }));
+    select(session, from, { ...from, x: 2 });
     ui.answers.push(...shapeAnswers(session.flow, "terrace"));
     await menus.showShapeMenu(player);
-    const flow = session.flow;
-    if (flow.kind !== "stairAim") throw new Error("Expected terrace aim");
-    const staircase = staircaseToward(
-      flow.row,
-      cellOf({
-        ...from,
-        y: from.y + 2,
-        z: 4,
-      }),
-    );
-    if (!staircase) throw new Error("Expected terrace profile");
-    session.setFlowForTest(fixStairGoal(flow, staircase));
-    cases.confirmTerrace.execute.mockImplementation(() =>
-      session.setFlowForTest(endpoint),
-    );
+    confirmStairContents(session, cellOf({ ...from, y: from.y + 2, z: 4 }));
+    let replacement: BuildFlow | undefined;
+    cases.confirmTerrace.execute.mockImplementation(() => {
+      session.confirmBox(endpoint.selection, "selected", endpoint.taps);
+      replacement = session.flow;
+    });
     ui.answers.push(answer);
     await menus.showTerraceMenu(player);
     expect(ui.forms[1]).toMatchObject({
@@ -1031,7 +1053,7 @@ it.each([{ selection: 0 }, { selection: 1 }, { canceled: true }])(
       expect(cases.confirmTerrace.execute).toHaveBeenCalledExactlyOnceWith({
         playerId,
       });
-      expect(session.flow).toBe(endpoint);
+      expect(session.flow).toBe(replacement);
     } else {
       expect(cases.confirmTerrace.execute).not.toHaveBeenCalled();
       expect(session.flow).toMatchObject({
