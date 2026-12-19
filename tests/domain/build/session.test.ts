@@ -422,6 +422,25 @@ it("resumes only idle and selected clipboards at the copied facing", () => {
   );
 });
 
+it("activates paste aiming for a delayed Copy and leaves after six ticks without a build item", () => {
+  const session = new BuildSession(asPlayerId("builder"));
+  const point = cellOf({ x: 0, y: 64, z: 0 });
+  const box = boxOf(point, point);
+  session.completeCopy(selectionOf(dim, box, stone), structureClipboard(box));
+  expect(session.flow.kind).toBe("pasteAim");
+  expect(session.isInBuildMode).toBe(true);
+
+  for (let tick = 1; tick <= BUILD_SPEC.modeLeaveTicks; tick++) {
+    expect(session.tickMode({ holding: false })).toBe(
+      tick === BUILD_SPEC.modeLeaveTicks,
+    );
+  }
+  expect(session.isInBuildMode).toBe(false);
+  session.leaveBuildMode();
+  expect(session.flow.kind).toBe("idle");
+  expect(session.clipboard).toBeUndefined();
+});
+
 it("completeCopy replaces the clipboard and box and enters paste aiming from any flow without changing history", () => {
   fc.assert(
     fc.property(

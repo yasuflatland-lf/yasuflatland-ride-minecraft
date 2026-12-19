@@ -61,6 +61,8 @@ function command(
     run(model, session) {
       apply(session, model);
       drain(model, session);
+      if (session.flow.kind !== "idle")
+        expect(session.isInBuildMode).toBe(true);
       if (session.flow.kind === "pasteAim")
         expect(session.clipboard).toBeDefined();
       const current = structureOf(session.clipboard);

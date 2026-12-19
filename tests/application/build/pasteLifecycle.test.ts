@@ -320,9 +320,7 @@ it("preserves aiming through held controls and leaves after consecutive empty ti
         );
         for (let i = 1; i <= BUILD_SPEC.modeEnterTicks; i++) {
           modes.execute([{ playerId, held: "wand" }]);
-          expect(modes.isInBuildMode(playerId)).toBe(
-            i === BUILD_SPEC.modeEnterTicks,
-          );
+          expect(modes.isInBuildMode(playerId)).toBe(true);
         }
         const clipboard = e.session.clipboard;
         for (const held of items) {
@@ -344,21 +342,21 @@ it("preserves aiming through held controls and leaves after consecutive empty ti
   );
 });
 
-it("undo does not enter build mode in an existing inactive session", () => {
+it("holding Undo preserves build mode in idle and paste aiming sessions", () => {
   fc.assert(
     fc.property(
       fc.boolean(),
       fc.integer({ min: 1, max: 100 }),
       (aiming, count) => {
-        const e = setup();
-        e.session.setFlowForTest(aiming ? beginPasteAim() : { kind: "idle" });
+        const repo = aiming ? setup().repo : new FakeSessions();
+        const session = repo.getOrCreate(playerId);
         const modes = new UpdateBuildModes(
-          e.repo,
-          new LeaveBuild(e.repo, new FakeTapTargets()),
+          repo,
+          new LeaveBuild(repo, new FakeTapTargets()),
         );
         for (let i = 0; i < count; i++)
           modes.execute([{ playerId, held: "undo" }]);
-        expect(e.session.isInBuildMode).toBe(false);
+        expect(session.isInBuildMode).toBe(aiming);
       },
     ),
   );

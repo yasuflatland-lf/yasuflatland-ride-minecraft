@@ -573,7 +573,6 @@ it("never shows paste hints in other flows or outside build mode", () => {
     inactive.session,
     structureClipboard(boxOf(cell, end), () => material),
   );
-  inactive.session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
   inactive.preview.execute(0);
   expect(inactive.feedback.modes).toEqual([]);
 });
