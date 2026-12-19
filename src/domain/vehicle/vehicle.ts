@@ -141,7 +141,10 @@ export class Vehicle {
     private readonly drive: Drive,
   ) {
     this.crew = new Crew(profile);
-    this.equipment = new EquipmentSwitchboard(profile.equipment, drive);
+    this.equipment = new EquipmentSwitchboard(
+      profile.equipment,
+      drive.equipment,
+    );
     this.monitor = new CabMonitor(profile.equipment, (item) => {
       const equipmentSwitch = profile.equipment?.switches.find(
         (entry) => entry.item === item,

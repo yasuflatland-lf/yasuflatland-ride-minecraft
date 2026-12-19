@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { expect, expectTypeOf, it } from "vitest";
 import { forward, normalizeYaw } from "../../../src/domain/shared/vec";
-import type { TickContext } from "../../../src/domain/vehicle/drive";
+import type { Drive, TickContext } from "../../../src/domain/vehicle/drive";
 import { SportsboatDrive } from "../../../src/domain/vehicle/kinds/sportsboat/drive";
 import { SPORTSBOAT_MOTION } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
@@ -140,4 +140,12 @@ it("aligns a stopped SUV but keeps a moving SUV's heading and speed on mounting 
 it("keeps the ram target query out of the drive's sensors (ADR 0083)", () => {
   expectTypeOf<TickContext>().not.toHaveProperty("nearby");
   expectTypeOf<VehicleTickInput>().toHaveProperty("nearby");
+});
+
+it("requires a drive with equipment to provide all three controls", () => {
+  type PartialDrive = Omit<Drive, "equipment"> & {
+    equipment: { cycle: () => boolean };
+  };
+  // @ts-expect-error A cycle-only drive lacks state and force.
+  expectTypeOf<PartialDrive>().toMatchTypeOf<Drive>();
 });

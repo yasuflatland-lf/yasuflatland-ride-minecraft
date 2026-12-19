@@ -11,7 +11,7 @@ import type { DriveStep, EngineCommand, TickContext } from "../../drive";
 import { type RawInput, toDriveInput } from "../../driveInput";
 import type { RestoredOf } from "../../entityContract";
 import {
-  type EquipmentSwitch,
+  type EquipmentControls,
   equipmentBindings,
 } from "../../equipment/equipment";
 import { climbInput, type Form } from "../../motion/forms";
@@ -153,30 +153,33 @@ export class BulldozerDrive extends TransformingDrive {
     )
     .add((drive) => drive.wideBlade, wideBladeCommand)
     .add((drive) => drive.roadPaverOn, roadPaverCommand);
-  private readonly equipment = equipmentBindings(BULLDOZER_EQUIPMENT, [
-    {
-      switch: BLADE_SWITCH,
-      // The monitor shows the target before the blade finishes easing (ADR 0139).
-      get: () => (this.bladeTargetRaised ? BLADE_UP : BLADE_DOWN),
-      set: (state) => {
-        this.bladeTargetRaised = state === BLADE_UP;
+  readonly equipment: EquipmentControls = equipmentBindings(
+    BULLDOZER_EQUIPMENT,
+    [
+      {
+        switch: BLADE_SWITCH,
+        // The monitor shows the target before the blade finishes easing (ADR 0139).
+        get: () => (this.bladeTargetRaised ? BLADE_UP : BLADE_DOWN),
+        set: (state) => {
+          this.bladeTargetRaised = state === BLADE_UP;
+        },
       },
-    },
-    {
-      switch: ROAD_PAVER_SWITCH,
-      get: () => (this.roadPaverOn ? PAVER_ON : PAVER_OFF),
-      set: (state) => {
-        this.roadPaverOn = state === PAVER_ON;
+      {
+        switch: ROAD_PAVER_SWITCH,
+        get: () => (this.roadPaverOn ? PAVER_ON : PAVER_OFF),
+        set: (state) => {
+          this.roadPaverOn = state === PAVER_ON;
+        },
       },
-    },
-    {
-      switch: WIDE_BLADE_SWITCH,
-      get: () => (this.wideBlade ? BLADE_WIDE : BLADE_NORMAL),
-      set: (state) => {
-        this.wideBlade = state === BLADE_WIDE;
+      {
+        switch: WIDE_BLADE_SWITCH,
+        get: () => (this.wideBlade ? BLADE_WIDE : BLADE_NORMAL),
+        set: (state) => {
+          this.wideBlade = state === BLADE_WIDE;
+        },
       },
-    },
-  ]);
+    ],
+  );
 
   constructor(yaw: number, restored: RestoredOf<typeof BULLDOZER_ENTITY>) {
     super(
@@ -214,20 +217,6 @@ export class BulldozerDrive extends TransformingDrive {
     // Unlike the other kinds, a rebuilt bulldozer resends gravity and its restored
     // form on the first step instead of trusting ADR 0127's primed form (ADR 0136).
     this.resync();
-  }
-
-  equipmentState<S extends string>(
-    equipmentSwitch: EquipmentSwitch<S>,
-  ): S | undefined {
-    return this.equipment.equipmentState(equipmentSwitch);
-  }
-
-  cycleEquipment(equipmentSwitch: EquipmentSwitch): boolean {
-    return this.equipment.cycleEquipment(equipmentSwitch);
-  }
-
-  forceEquipment(equipmentSwitch: EquipmentSwitch, state: string): boolean {
-    return this.equipment.forceEquipment(equipmentSwitch, state);
   }
 
   private bladeTargetSteps(): number {

@@ -36,15 +36,15 @@ it("restores only literal true and round trips state changes with one command pe
       (restored, changes, docked) => {
         const drive = new SportsboatDrive(0, { icebreaker: restored, docked });
         let previous = restored === true;
-        expect(drive.equipmentState(ICEBREAKER_SWITCH)).toBe(
+        expect(drive.equipment.state(ICEBREAKER_SWITCH)).toBe(
           previous ? "on" : "off",
         );
         expect(step(drive)).toEqual([]);
         for (const on of changes) {
           expect(
-            drive.forceEquipment(ICEBREAKER_SWITCH, on ? "on" : "off"),
+            drive.equipment.force(ICEBREAKER_SWITCH, on ? "on" : "off"),
           ).toBe(true);
-          expect(drive.equipmentState(ICEBREAKER_SWITCH)).toBe(
+          expect(drive.equipment.state(ICEBREAKER_SWITCH)).toBe(
             on ? "on" : "off",
           );
           expect(step(drive)).toEqual(
@@ -76,10 +76,12 @@ it("rejects unrelated items and invalid states without changing the mode", () =>
           item !== ICEBREAKER_SWITCH || (state !== "off" && state !== "on"),
         );
         const drive = new SportsboatDrive(0, { icebreaker: on });
-        expect(drive.forceEquipment(item, state)).toBe(false);
+        expect(drive.equipment.force(item, state)).toBe(false);
         if (item !== ICEBREAKER_SWITCH)
-          expect(drive.equipmentState(item)).toBeUndefined();
-        expect(drive.equipmentState(ICEBREAKER_SWITCH)).toBe(on ? "on" : "off");
+          expect(drive.equipment.state(item)).toBeUndefined();
+        expect(drive.equipment.state(ICEBREAKER_SWITCH)).toBe(
+          on ? "on" : "off",
+        );
         expect(step(drive)).toEqual([]);
       },
     ),
@@ -108,7 +110,7 @@ it("lets only the boat driver toggle through off, on and off", () => {
         riders,
         0,
       );
-      expect(drive.equipmentState(ICEBREAKER_SWITCH)).toBe("off");
+      expect(drive.equipment.state(ICEBREAKER_SWITCH)).toBe("off");
       for (const state of ["on", "off"]) {
         expect(
           vehicle.switchEquipment(passenger.id, ICEBREAKER_SWITCH, tick),
@@ -116,7 +118,7 @@ it("lets only the boat driver toggle through off, on and off", () => {
         expect(
           vehicle.switchEquipment(driver.id, ICEBREAKER_SWITCH, tick),
         ).toBe(true);
-        expect(drive.equipmentState(ICEBREAKER_SWITCH)).toBe(state);
+        expect(drive.equipment.state(ICEBREAKER_SWITCH)).toBe(state);
         tick += SPEC.equipmentSwitchCooldown + 1;
       }
     }),

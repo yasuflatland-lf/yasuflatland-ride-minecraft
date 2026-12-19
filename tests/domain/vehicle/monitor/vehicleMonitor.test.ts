@@ -77,11 +77,15 @@ function setup() {
     resync() {},
     onDriverMounted() {},
     onSeatVacated: () => [],
-    equipmentState: (equipmentSwitch) =>
-      equipmentSwitch.item === monitorSwitch.item &&
-      isEquipmentState(equipmentSwitch, state)
-        ? state
-        : undefined,
+    equipment: {
+      cycle: () => false,
+      force: () => false,
+      state: (equipmentSwitch) =>
+        equipmentSwitch.item === monitorSwitch.item &&
+        isEquipmentState(equipmentSwitch, state)
+          ? state
+          : undefined,
+    },
     step: (_raw, sensors) => {
       context = sensors;
       expect(sensors).not.toHaveProperty("testHeld");
