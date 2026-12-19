@@ -9,6 +9,7 @@ import type { Vec3 } from "../../../domain/shared/vec";
 import type { GroundCellsWorld } from "../../shared/ports/groundCells";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
 import type { FurnitureTopBlocksWorld } from "./furnitureTopBlocks";
 
@@ -24,11 +25,11 @@ export interface FurnitureWorld
 }
 export interface FurnitureTakeBackWorld
   extends HitsLeftFeedback,
-    Pick<FurnitureTopBlocksWorld, "clearTop" | "blockAboveTop"> {
+    Pick<FurnitureTopBlocksWorld, "clearTop" | "blockAboveTop">,
+    ItemReturns<FurnitureId, PlayerId> {
   kindOf(id: FurnitureId): FurnitureKind | undefined;
   isOccupied(id: FurnitureId): boolean;
   somethingOnTop(id: FurnitureId): boolean;
-  dropItem(id: FurnitureId, player: PlayerId): void;
   remove(id: FurnitureId): void;
   showRefused(player: PlayerId, reason: "occupied" | "somethingOnTop"): void;
   showTaken(player: PlayerId): void;

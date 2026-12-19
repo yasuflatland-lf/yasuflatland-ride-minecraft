@@ -20,7 +20,8 @@ export class TakeDownTent {
     showRefusal: (player) => this.world.showOccupied(player),
     release: (id) => releaseTentBlocks(this.world, id),
     // The playerless refund needs the entity or registry location.
-    giveBack: (id, player) => this.world.returnTentItem(id, player),
+    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: (id) => this.world.removeTent(id),
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),

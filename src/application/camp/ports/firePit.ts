@@ -3,13 +3,14 @@ import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { GroundCellsWorld } from "../../shared/ports/groundCells";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
-
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
 export interface FirePitWorld
   extends HitsLeftFeedback,
     GroundCellsWorld,
-    ItemPayment {
+    ItemPayment,
+    ItemReturns<FirePitId> {
   hasFirePitNear(dimension: DimensionId, at: Vec3): boolean;
   spawnFirePit(
     dimension: DimensionId,
@@ -21,6 +22,5 @@ export interface FirePitWorld
   isLit(id: FirePitId): boolean;
   setLit(id: FirePitId, lit: boolean): void;
   wearFlintAndSteel(player: PlayerId, slot: number): void;
-  dropItem(id: FirePitId, hitter?: PlayerId): void;
   removeFirePit(id: FirePitId): void;
 }

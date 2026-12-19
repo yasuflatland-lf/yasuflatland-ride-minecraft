@@ -17,7 +17,8 @@ export class FirePitActions {
     refusal: (id) =>
       canFoldFirePit(this.world.isCovered(id)) ? undefined : "covered",
     showRefusal: (player) => this.world.showCoveredHint(player),
-    giveBack: (id, player) => this.world.dropItem(id, player),
+    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: (id) => this.world.removeFirePit(id),
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),

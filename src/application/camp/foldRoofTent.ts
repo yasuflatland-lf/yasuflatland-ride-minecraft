@@ -7,7 +7,8 @@ import type { RoofTentWorld } from "./ports/roofTent";
 export class FoldRoofTent {
   private readonly takeBack = new TakeBackByHits<RoofTentId>({
     rule: ROOF_TENT_SPEC.recovery,
-    giveBack: (id, player) => this.world.returnItem(id, player),
+    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: (id) => this.world.remove(id),
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),

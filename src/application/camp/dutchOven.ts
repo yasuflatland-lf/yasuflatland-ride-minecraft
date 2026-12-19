@@ -58,7 +58,8 @@ export class DutchOvenActions extends HostedOnTopActions {
       )
         this.world.setCovered(asFirePitId(host.id), false);
     },
-    giveBack: (id, player) => this.world.dropItem(id, player),
+    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: (id) => this.world.removeDutchOven(id),
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),

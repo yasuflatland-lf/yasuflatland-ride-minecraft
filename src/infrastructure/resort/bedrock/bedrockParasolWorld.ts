@@ -43,7 +43,8 @@ export class BedrockParasolWorld
 {
   entity = adapter.entity;
   remove = adapter.remove;
-  dropItem = adapter.dropItem;
+  itemReturnOf = adapter.itemReturnOf;
+  returnItem = adapter.returnItem;
   showBlocked = feedback.showBlocked;
   showHitsLeft = feedback.showHitsLeft;
   showTaken = feedback.showTaken;

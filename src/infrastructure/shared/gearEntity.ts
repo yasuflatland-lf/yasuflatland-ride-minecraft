@@ -1,5 +1,6 @@
-import { type Entity, ItemStack, type Player, world } from "@minecraft/server";
+import { type Entity, world } from "@minecraft/server";
 import type { HitsLeftFeedback } from "../../application/shared/ports/hitsLeft";
+import type { ItemReturns } from "../../application/shared/ports/itemReturns";
 import type { SpaceCheck } from "../../application/shared/ports/space";
 import type { GiveBackPolicy } from "../../domain/shared/giveBack";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
@@ -7,12 +8,8 @@ import type { Vec3 } from "../../domain/shared/vec";
 import { isSolidTop } from "./blocks";
 import { entityOfType, hasEntityNear, spawnWithRollback } from "./entities";
 import { NAMESPACE } from "./identifiers";
-import {
-  giveOrDrop,
-  playerById,
-  showActionBar,
-  showHitsLeftHint,
-} from "./players";
+import { giveItemReturn, itemReturnAt } from "./itemReturns";
+import { showActionBar, showHitsLeftHint } from "./players";
 
 export function gearEntities<Id extends string>(
   typeIds: Parameters<typeof entityOfType>[2],
@@ -38,10 +35,9 @@ interface GearGiveBack {
   readonly policy: GiveBackPolicy;
 }
 
-interface GearAdapter<Id extends string> {
+interface GearAdapter<Id extends string> extends ItemReturns<Id> {
   entity(id: Id): Entity | undefined;
   remove(id: Id): void;
-  dropItem(id: Id, hitter?: PlayerId): void;
 }
 
 export function fixedGiveBack(
@@ -58,13 +54,15 @@ export function gearAdapter<Id extends string>(spec: {
   const entities = gearEntities<Id>(spec.typeIds);
   return {
     ...entities,
-    dropItem(id, hitter) {
+    itemReturnOf(id, hitter) {
       const entity = entities.entity(id);
-      if (!entity) return;
+      if (!entity) return undefined;
       const result = spec.giveBackOf(entity);
-      if (result)
-        giveBack(entity, result.item, giveBackReceiver(result.policy, hitter));
+      return result
+        ? itemReturnAt(entity, result.item, result.policy, hitter)
+        : undefined;
     },
+    returnItem: giveItemReturn,
   };
 }
 
@@ -91,25 +89,6 @@ export function spawnIn(
     return undefined;
   }
   return spawnWithRollback(dimension, typeId, at, yaw, setup);
-}
-
-export function giveBackReceiver(
-  policy: GiveBackPolicy,
-  hitter: PlayerId | undefined,
-): Player | undefined {
-  return policy === "hitter" && hitter !== undefined
-    ? playerById(hitter)
-    : undefined;
-}
-
-export function giveBack(
-  entity: Pick<Entity, "dimension" | "location">,
-  itemId: string,
-  receiver?: Player,
-): void {
-  const item = new ItemStack(itemId, 1);
-  if (receiver) giveOrDrop(receiver, [item]);
-  else entity.dimension.spawnItem(item, entity.location);
 }
 
 interface GearFeedback extends HitsLeftFeedback {

@@ -136,7 +136,8 @@ export class BedrockGasLanternWorld
     this.light.clearGone(live);
   }
 
-  dropItem = lanterns.dropItem;
+  itemReturnOf = lanterns.itemReturnOf;
+  returnItem = lanterns.returnItem;
   removeGasLantern = lanterns.remove;
 
   loadedGasLanterns(): readonly GasLanternId[] {

@@ -36,7 +36,8 @@ describe("HitChair (ADR 0122)", () => {
     (kind, playerId) => {
       const world = new FakeChairWorld();
       world.kind = kind;
-      const drop = vi.spyOn(world, "dropChairItem");
+      const read = vi.spyOn(world, "itemReturnOf");
+      const drop = vi.spyOn(world, "returnItem");
       const remove = vi.spyOn(world, "removeChair");
       const hit = new HitChair(world);
       const results = [0, 10, 20].map((tick) =>
@@ -50,7 +51,7 @@ describe("HitChair (ADR 0122)", () => {
       expect(results).toEqual([false, false, true]);
       expect(world.dropped).toEqual([CHAIR]);
       expect(world.removed).toEqual([CHAIR]);
-      expect(drop).toHaveBeenCalledExactlyOnceWith(CHAIR, playerId);
+      expect(read).toHaveBeenCalledExactlyOnceWith(CHAIR, playerId);
       expect(drop).toHaveBeenCalledBefore(remove);
       expect(world.hints).toEqual(
         playerId

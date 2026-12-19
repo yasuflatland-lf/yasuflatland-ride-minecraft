@@ -37,7 +37,7 @@ these cells with `tentCellAt`. The Bedrock adapter clears a cell only when its
 block ID matches the camp infrastructure prefix `yasu_ride:tent_`. Do not reconstruct old geometry
 or use the current layout to select cleanup cells.
 
-Call the same `returnTentItem` method as `TakeDownTent`, with no player. It drops
+Use the same `itemReturnOf` and `returnItem` pair as `TakeDownTent`, with no player. It drops
 one plain tent item at the entity location, falling back to the registered pose
 when the entity is unavailable. Refund before removing the registry entry and
 entity, because that method needs their location. Share registry, flap-state,

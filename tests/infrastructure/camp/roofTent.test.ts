@@ -36,6 +36,7 @@ import {
   BedrockVariantPaintWorld,
   paintEvent,
 } from "../../../src/infrastructure/shared/dyes";
+import { defined } from "../../support/defined";
 
 const game = vi.hoisted(() => {
   const handlers = new Map<string, (ev: unknown) => void>();
@@ -334,11 +335,21 @@ it("returns an item to an online owner and drops it at the tent when offline", (
   const owner = player();
   const addItem = vi.fn();
   owner.getComponent.mockReturnValue({ container: { addItem } });
-  tents.returnItem(asRoofTentId("tent"), asPlayerId("player"));
+  tents.returnItem(
+    defined(
+      tents.itemReturnOf(asRoofTentId("tent"), asPlayerId("player")),
+      "item return",
+    ),
+  );
   expect(addItem).toHaveBeenCalledWith(
     expect.objectContaining({ typeId: ids.ROOF_TENT_ITEM, amount: 1 }),
   );
-  tents.returnItem(asRoofTentId("tent"), asPlayerId("offline"));
+  const drop = tents.itemReturnOf(asRoofTentId("tent"), asPlayerId("offline"));
+  game.entities.delete(tent.id);
+  expect(
+    tents.itemReturnOf(asRoofTentId("tent"), asPlayerId("player")),
+  ).toBeUndefined();
+  tents.returnItem(defined(drop, "offline owner return"));
   expect(game.dimension.spawnItem).toHaveBeenCalledWith(
     expect.objectContaining({ typeId: ids.ROOF_TENT_ITEM }),
     tent.location,

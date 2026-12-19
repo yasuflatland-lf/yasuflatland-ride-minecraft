@@ -35,6 +35,9 @@ describe("RoofTentHostGuard", () => {
           const remove =
             status === "removed" ||
             (status === "present" && (driverPresent || moving));
+          expect(world.itemReturnOf.mock.calls).toEqual(
+            remove ? [["tent", owned ? PLAYER : undefined]] : [],
+          );
           const owner = owned ? PLAYER : "drop";
           expect(world.calls).toEqual(
             remove ? ["eject:tent", `return:tent:${owner}`, "remove:tent"] : [],

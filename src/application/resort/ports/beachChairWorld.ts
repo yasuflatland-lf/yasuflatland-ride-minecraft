@@ -9,6 +9,7 @@ import type { Vec3 } from "../../../domain/shared/vec";
 import type { GroundCellsWorld } from "../../shared/ports/groundCells";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
 export interface BeachChairWorld extends GroundCellsWorld, ItemPayment {
   isSolidTop(dimension: DimensionId, cell: Cell): boolean;
@@ -17,10 +18,11 @@ export interface BeachChairWorld extends GroundCellsWorld, ItemPayment {
   spawn(dimension: DimensionId, pose: BeachChairPose): BeachChairId | undefined;
   showBlocked(player: PlayerId): void;
 }
-export interface BeachChairTakeBackWorld extends HitsLeftFeedback {
+export interface BeachChairTakeBackWorld
+  extends HitsLeftFeedback,
+    ItemReturns<BeachChairId> {
   state(id: BeachChairId): ChairState | undefined;
   showRefused(player: PlayerId, reason: "occupied" | "somethingOnTop"): void;
-  dropItem(id: BeachChairId, player: PlayerId | undefined): void;
   remove(id: BeachChairId): void;
   showTaken(player: PlayerId): void;
 }

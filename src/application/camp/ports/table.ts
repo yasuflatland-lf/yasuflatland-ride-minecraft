@@ -3,13 +3,14 @@ import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { GroundCellsWorld } from "../../shared/ports/groundCells";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
-
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
 export interface TableWorld
   extends HitsLeftFeedback,
     GroundCellsWorld,
-    ItemPayment {
+    ItemPayment,
+    ItemReturns<TableId> {
   /** How many items of any kind stand on the table. */
   itemsOnTable(id: TableId): number;
   showOvenOnTop(player: PlayerId): void;
@@ -19,6 +20,5 @@ export interface TableWorld
     at: Vec3,
     yaw: number,
   ): TableId | undefined;
-  dropItem(tableId: TableId, hitter?: PlayerId): void;
   removeTable(tableId: TableId): void;
 }

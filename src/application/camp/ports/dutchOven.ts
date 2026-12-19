@@ -1,11 +1,15 @@
 import type { DutchOvenId } from "../../../domain/camp/dutchOven";
 import type { FirePitId } from "../../../domain/camp/firePit";
-import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
+import type { DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { TopHostWorld } from "../../shared/placeOnTop";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
-export interface DutchOvenWorld extends HitsLeftFeedback, TopHostWorld {
+export interface DutchOvenWorld
+  extends HitsLeftFeedback,
+    TopHostWorld,
+    ItemReturns<DutchOvenId> {
   hasDutchOvenNear(dimension: DimensionId, at: Vec3): boolean;
   spawnDutchOven(
     dimension: DimensionId,
@@ -26,6 +30,5 @@ export interface DutchOvenWorld extends HitsLeftFeedback, TopHostWorld {
   loadedFirePits(): readonly FirePitId[];
   hostExists(id: string): boolean;
   isHostAreaLoaded(id: DutchOvenId): boolean;
-  dropItem(id: DutchOvenId, hitter?: PlayerId): void;
   removeDutchOven(id: DutchOvenId): void;
 }

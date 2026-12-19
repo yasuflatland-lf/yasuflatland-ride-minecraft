@@ -462,18 +462,29 @@ describe("BedrockTentWorld (ADR 0131)", () => {
 
   it("gives the item to the hitter, or drops it at the tent", () => {
     const { container, dimension, tent, world, registry } = fixture([ENTRY]);
-    world.returnTentItem(TENT, asPlayerId("player"));
+    world.returnItem(
+      defined(world.itemReturnOf(TENT, asPlayerId("player")), "item return"),
+    );
     expect(container.addItem).toHaveBeenCalledWith({
       typeId: TENT_ITEM,
       amount: 1,
     });
-    world.returnTentItem(TENT, undefined);
+    world.returnItem(
+      defined(world.itemReturnOf(TENT, undefined), "item return"),
+    );
     expect(dimension.spawnItem).toHaveBeenLastCalledWith(
       { typeId: TENT_ITEM, amount: 1 },
       tent.location,
     );
     game.getEntity.mockReturnValue(undefined);
-    world.returnTentItem(TENT, undefined);
+    const fallback = world.itemReturnOf(TENT, undefined);
+    expect(fallback).toEqual({
+      item: TENT_ITEM,
+      dimension: DIM,
+      at: tentEntityLocation(POSE),
+      receiver: undefined,
+    });
+    world.returnItem(defined(fallback, "registry return"));
     expect(dimension.spawnItem).toHaveBeenLastCalledWith(
       { typeId: TENT_ITEM, amount: 1 },
       tentEntityLocation(POSE),
@@ -969,9 +980,12 @@ describe("BedrockTentWorld (ADR 0131)", () => {
       ).toHaveBeenCalledWith("minecraft:air");
   });
 
-  it("drops no item for a tent with neither an entity nor an entry", () => {
+  it("answers undefined when neither the entity nor the registry entry exists", () => {
     const { dimension, world } = fixture();
-    world.returnTentItem(asTentId("gone"), undefined);
+    expect(
+      world.itemReturnOf(asTentId("gone"), asPlayerId("player")),
+    ).toBeUndefined();
+    expect(world.itemReturnOf(asTentId("gone"), undefined)).toBeUndefined();
     expect(dimension.spawnItem).not.toHaveBeenCalled();
   });
 });

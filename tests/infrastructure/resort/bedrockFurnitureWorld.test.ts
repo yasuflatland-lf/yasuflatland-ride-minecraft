@@ -16,8 +16,8 @@ import {
   FURNITURE_TOP_CELLS,
 } from "../../../src/infrastructure/resort/identifiers";
 import * as blocks from "../../../src/infrastructure/shared/blocks";
-
 import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import { defined } from "../../support/defined";
 
 const game = vi.hoisted(() => ({
   getEntity: vi.fn(),
@@ -98,7 +98,11 @@ it("rebuilds nearby footprints for every included entity type", () => {
 
 describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
   function fixture() {
-    const dimension = { spawnEntity: vi.fn(), spawnItem: vi.fn() };
+    const dimension = {
+      id: "overworld",
+      spawnEntity: vi.fn(),
+      spawnItem: vi.fn(),
+    };
     const entity = {
       id: "furniture",
       typeId: FURNITURE_IDS[kind].entity,
@@ -198,7 +202,9 @@ describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
       FURNITURE_IDS[kind].item,
       2,
     );
-    f.adapter.dropItem(id, player);
+    f.adapter.returnItem(
+      defined(f.adapter.itemReturnOf(id, player), "item return"),
+    );
     f.adapter.paymentFor(kind).refund(player, 2);
     expect(game.giveOrDrop).toHaveBeenCalledTimes(2);
     expect(game.giveOrDrop).toHaveBeenCalledWith(receiver, [
@@ -212,7 +218,9 @@ describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
     game.getEntity.mockImplementation((entityId) =>
       entityId === player ? undefined : f.entity,
     );
-    f.adapter.dropItem(id, player);
+    f.adapter.returnItem(
+      defined(f.adapter.itemReturnOf(id, player), "item return"),
+    );
     expect(f.dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
       { typeId: FURNITURE_IDS[kind].item, amount: 1 },
       f.entity.location,

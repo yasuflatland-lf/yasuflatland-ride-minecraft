@@ -89,7 +89,13 @@ function fixture() {
     relayLight: vi.fn(),
     clearLight: vi.fn(),
     relayLoaded: vi.fn(),
-    dropItem: vi.fn(),
+    itemReturnOf: vi.fn((item: string) => ({
+      item,
+      dimension: asDimensionId("overworld"),
+      at: { x: 0, y: 0, z: 0 },
+      receiver: undefined,
+    })),
+    returnItem: vi.fn(),
     removeGasLantern: vi.fn(),
     showHitsLeft: vi.fn(),
     topHost: () => ({
@@ -180,13 +186,17 @@ it("switches on tool hits without hints or progress toward taking back a lantern
   strike(GAS_LANTERN_TYPE, {});
   expect(world.setLit).toHaveBeenCalledExactlyOnceWith("lantern", true);
   expect(world.relayLight).toHaveBeenCalledExactlyOnceWith("lantern", true);
-  expect(world.dropItem).not.toHaveBeenCalled();
+  expect(world.returnItem).not.toHaveBeenCalled();
   expect(world.showHitsLeft.mock.calls).toEqual([
     ["player", 2],
     ["player", 1],
   ]);
   strike();
-  expect(world.dropItem).toHaveBeenCalledExactlyOnceWith("lantern", "player");
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
+    "lantern",
+    "player",
+  );
+  expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith("lantern");
 });
 
@@ -204,10 +214,14 @@ it("accepts the take-back test hook only from the server for a Gas Lantern", () 
   send("Server", "lantern", "yasu_ride:test_fire_pit_hit");
   send("Server");
   send("Server");
-  expect(world.dropItem).not.toHaveBeenCalled();
+  expect(world.returnItem).not.toHaveBeenCalled();
   send("Server");
   expect(world.showHitsLeft).not.toHaveBeenCalled();
-  expect(world.dropItem).toHaveBeenCalledExactlyOnceWith("lantern", undefined);
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
+    "lantern",
+    undefined,
+  );
+  expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith("lantern");
 });
 

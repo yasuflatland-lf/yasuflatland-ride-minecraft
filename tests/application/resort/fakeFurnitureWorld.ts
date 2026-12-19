@@ -5,6 +5,7 @@ import type {
 } from "../../../src/application/resort/ports/furnitureWorld";
 import type { FurnitureKind } from "../../../src/domain/resort/furniture";
 import { asFurnitureId } from "../../../src/domain/resort/ids";
+import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
 
 export function fakeFurnitureWorld(kind: FurnitureKind) {
   const payment = {
@@ -31,7 +32,13 @@ export function fakeFurnitureWorld(kind: FurnitureKind) {
     isOccupied: vi.fn(() => false),
     somethingOnTop: vi.fn(() => false),
     showRefused: vi.fn(),
-    dropItem: vi.fn(),
+    itemReturnOf: vi.fn((item: string, receiver: PlayerId | undefined) => ({
+      item,
+      dimension: asDimensionId("overworld"),
+      at: { x: 0, y: 0, z: 0 },
+      receiver,
+    })),
+    returnItem: vi.fn(),
     remove: vi.fn(),
     showHitsLeft: vi.fn(),
     showTaken: vi.fn(),

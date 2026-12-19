@@ -25,12 +25,13 @@ it("clears the ceiling, returns a plain item to the hitter, removes and announce
           [player, 1],
         ]);
         take.execute({ id, player, tick: tick + gap * 2 });
-        expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(id, player);
+        expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(id, player);
+        expect(world.returnItem).toHaveBeenCalledOnce();
         expect(world.clearCeiling).toHaveBeenCalledExactlyOnceWith(id);
         expect(world.remove).toHaveBeenCalledExactlyOnceWith(id);
         expect(world.showTaken).toHaveBeenCalledExactlyOnceWith(player);
-        expect(world.clearCeiling).toHaveBeenCalledBefore(world.dropItem);
-        expect(world.dropItem).toHaveBeenCalledBefore(world.remove);
+        expect(world.clearCeiling).toHaveBeenCalledBefore(world.returnItem);
+        expect(world.returnItem).toHaveBeenCalledBefore(world.remove);
         expect(world.remove).toHaveBeenCalledBefore(world.showTaken);
       },
     ),

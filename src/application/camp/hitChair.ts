@@ -23,8 +23,9 @@ export class HitChair {
       if (this.world.kindOf(chairId) !== kind) return "wrongKind";
       return this.world.isOccupied(chairId) ? "occupied" : undefined;
     },
-    giveBack: ({ chairId }, player) =>
-      this.world.dropChairItem(chairId, player),
+    itemReturnOf: ({ chairId }, player) =>
+      this.world.itemReturnOf(chairId, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: ({ chairId }) => this.world.removeChair(chairId),
     feedback: {
       remaining: ({ kind }, player, left) =>

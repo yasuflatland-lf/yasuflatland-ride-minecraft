@@ -5,6 +5,7 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockChairWorld } from "../../../src/infrastructure/camp/bedrock/bedrockChairWorld";
 import { CHAIR_KINDS } from "../../../src/infrastructure/camp/identifiers";
+import { defined } from "../../support/defined";
 
 const game = vi.hoisted(() => ({ getDimension: vi.fn(), getEntity: vi.fn() }));
 vi.mock("@minecraft/server", () => ({
@@ -208,7 +209,12 @@ describe("BedrockChairWorld (ADR 0122)", () => {
     (kind) => {
       const { dimension, chair, chairs, container } = fixture();
       chair.typeId = CHAIR_KINDS[kind].typeId;
-      chairs.dropChairItem(asChairId("chair"), asPlayerId("player"));
+      chairs.returnItem(
+        defined(
+          chairs.itemReturnOf(asChairId("chair"), asPlayerId("player")),
+          "item return",
+        ),
+      );
       chairs.removeChair(asChairId("chair"));
       expect(dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
         { typeId: CHAIR_KINDS[kind].itemId, amount: 1 },
@@ -221,7 +227,7 @@ describe("BedrockChairWorld (ADR 0122)", () => {
 
   it("ignores ids that are not chairs", () => {
     const { dimension, chairs } = fixture();
-    chairs.dropChairItem(asChairId("player"));
+    expect(chairs.itemReturnOf(asChairId("player"), undefined)).toBeUndefined();
     chairs.removeChair(asChairId("gone"));
     expect(dimension.spawnItem).not.toHaveBeenCalled();
   });
