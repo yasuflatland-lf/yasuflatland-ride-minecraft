@@ -2,8 +2,6 @@ import fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
-import { openBuildMenu } from "../../../src/domain/build/flow/menu";
-import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
@@ -12,11 +10,10 @@ import {
   structureClipboard,
 } from "../../support/buildClipboard";
 import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import { FakeSessions, overworld } from "./fakes";
 
 const playerId = asPlayerId("builder");
@@ -51,31 +48,39 @@ it("reports every flow, clipboard presence and domain paste entries without chan
             },
             "undoable",
           );
-        const idle: BuildFlow = { kind: "idle" };
-        const first = tapBlock(idle, overworld, cell, stone);
-        const endpoint = confirmEndpointHeight(
-          tapAir(
-            first,
-            cellOf({
-              ...cell,
-              x: cell.x + 2,
-              z: cell.z + 2,
-            }),
-          ),
-        );
-        const flows: BuildFlow[] = [
-          idle,
-          first,
-          endpoint,
-          openBuildMenu(endpoint),
-          chooseHeightedFlow(endpoint, "hip"),
-          { kind: "pasteAim", manualTurn: 0 },
-        ];
-        for (const flow of flows) {
-          session.setFlowForTest(flow);
+        const corners = {
+          dimensionId: overworld,
+          from: cell,
+          to: cellOf({ ...cell, x: cell.x + 2, z: cell.z + 2 }),
+          material: stone,
+        };
+        for (const kind of [
+          "idle",
+          "point1",
+          "selected",
+          "build",
+          "heightStep",
+          "pasteAim",
+        ] as const) {
+          if (kind === "pasteAim" && !clipboard) continue;
+          session.clearSelection();
+          if (kind === "point1")
+            startAt(session, { dimensionId: overworld, cell, material: stone });
+          if (kind === "selected" || kind === "build" || kind === "heightStep")
+            selectBetween(session, corners);
+          if (kind === "build") expect(session.openBuildMenu()).toBe(true);
+          if (kind === "heightStep") enterHeightStep(session, "hip");
+          if (kind === "pasteAim") expect(session.resumePasteAim()).toBe(true);
+          const flow = session.flow;
+          expect(flow.kind).toBe(kind === "build" ? "selected" : kind);
           expect(describe.execute(playerId)).toEqual({
             flow: flow.kind,
-            menuLevel: flow.kind === "selected" ? flow.menuLevel : undefined,
+            menuLevel:
+              kind === "build"
+                ? "build"
+                : kind === "selected"
+                  ? "root"
+                  : undefined,
             clipboardHeld: clipboard,
             pasteTurn: 0,
             pasteMenu: ["newCopy", "endPaste", "cancel"],

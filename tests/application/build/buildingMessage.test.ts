@@ -10,7 +10,7 @@ import { boxOf } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { selectedBetween, tappedSelection } from "../../support/buildSelection";
+import { selectBetween } from "../../support/buildSession";
 import {
   FakeBuildPlayers,
   FakeFeedback,
@@ -31,15 +31,7 @@ function setup(to = flat) {
   const feedback = new FakeFeedback();
   const world = new FakeWorld();
   const session = repo.getOrCreate(playerId);
-  session.setFlowForTest({
-    kind: "selected",
-    menuLevel: "root",
-    ...tappedSelection(
-      selectionOf(overworld, boxOf(from, to), material),
-      from,
-      to,
-    ),
-  });
+  selectBetween(session, { dimensionId: overworld, from, to, material });
   return { repo, feedback, world, session };
 }
 
@@ -85,7 +77,8 @@ it.each(["gable", "hip", "cylinder", "sphere", "cube"] as const)(
 it("reports a stair roof above the world height limit and preserves the selection", () => {
   const e = setup();
   const range = e.world.heightRange(overworld);
-  const selected = selectedBetween({
+  e.session.clearSelection();
+  const selected = selectBetween(e.session, {
     dimensionId: overworld,
     from: cellOf({ x: 0, y: range.maxY, z: 0 }),
     to: cellOf({ x: 6, y: range.maxY, z: 6 }),
@@ -95,7 +88,6 @@ it("reports a stair roof above the world height limit and preserves the selectio
     }),
     range,
   });
-  e.session.setFlowForTest(selected);
   new ChooseHeighted(e.repo, e.feedback, e.world).execute({
     playerId,
     kind: "gable",
