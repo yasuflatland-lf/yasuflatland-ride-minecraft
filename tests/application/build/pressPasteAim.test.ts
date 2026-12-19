@@ -14,18 +14,18 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { NETHER_RANGE } from "../../helpers/buildHeightRange";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
 import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  selectionFlows,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  aimLiveHeight,
+  enterHeightStep,
+  enterStairContents,
+  enterTerrainConfirm,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import { undoRecord } from "../../support/undoRecord";
 import {
   cellKey,
@@ -90,7 +90,7 @@ function setup(
     structures,
   );
   holdClipboard(session, clipboard);
-  session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+  expect(session.resumePasteAim()).toBe(true);
   const tap = blockTapOf(nether, cellOf(block), face);
   const setTarget = () => press.tap({ playerId, tap, tick, quietTicks: 0 });
   setTarget();
@@ -158,45 +158,40 @@ it("pastes at the tapped anchor and creates one undo record", () => {
   );
 });
 
-it("ignores every selection flow and preserves noClipboard feedback in paste aiming", () => {
+it("ignores selection flows and missing sessions", () => {
   fc.assert(
     fc.property(cell, face, tick, (block, face, tick) => {
       const e = setup(block, face, tick);
-      const first = tapBlock(
-        { kind: "idle" },
-        nether,
-        cellOf(block),
-        stone,
-        NETHER_RANGE,
-      );
-      const endpoint = confirmEndpointHeight(
-        tapAir(
-          first,
-          cellOf({
-            ...block,
-            x: block.x + 2,
-            z: block.z + 2,
-          }),
-          NETHER_RANGE,
-        ),
-      );
-      for (const flow of [
-        { kind: "idle" } as const,
-        first,
-        endpoint,
-        chooseHeightedFlow(endpoint, "hip"),
-      ]) {
-        e.session.setFlowForTest(flow);
+      const corners = {
+        dimensionId: nether,
+        from: cellOf(block),
+        to: cellOf({ ...block, x: block.x + 2, z: block.z + 2 }),
+        material: stone,
+      };
+      for (const kind of [
+        "idle",
+        "point1",
+        "selected",
+        "heightStep",
+      ] as const) {
+        e.session.clearSelection();
+        if (kind === "point1")
+          startAt(e.session, {
+            dimensionId: nether,
+            cell: corners.from,
+            material: stone,
+          });
+        if (kind === "selected" || kind === "heightStep")
+          selectBetween(e.session, corners);
+        if (kind === "heightStep") enterHeightStep(e.session, "hip");
+        const flow = e.session.flow;
         expect(e.execute()).toBe("ignored");
         expect(e.session.flow).toEqual(flow);
       }
       e.repo.remove(playerId);
       expect(e.execute()).toBe("ignored");
       expect(e.repo.get(playerId)).toBeUndefined();
-      const empty = e.repo.getOrCreate(playerId);
-      empty.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
-      expect(e.execute()).toBe("ignored");
-      expect(e.feedback.messages).toEqual([{ message: "noClipboard" }]);
+      expect(e.feedback.messages).toEqual([]);
       expect(e.start).not.toHaveBeenCalled();
     }),
   );
@@ -318,7 +313,13 @@ it("reports a missing target for a sneak press", () => {
 it("resumes a selected clipboard on the first Place and requires a block tap before placing", () => {
   const block = cellOf({ x: 3, y: 60, z: 1 });
   const e = setup(block, "up", 0);
-  e.session.setFlowForTest(selectionFlows(block, nether, stone).selected);
+  e.session.clearSelection();
+  selectBetween(e.session, {
+    dimensionId: nether,
+    from: block,
+    to: cellOf({ ...block, x: block.x + 1, z: block.z + 1 }),
+    material: stone,
+  });
   expect(e.execute(false, "place")).toBe("aiming");
   expect(e.feedback.messages).toEqual([{ message: "pasteTapPosition" }]);
   expect(e.start).not.toHaveBeenCalled();
@@ -337,19 +338,54 @@ it("place hints without starting a paste during selection work or without a clip
       fc.boolean(),
       (block, face, tick, sneaking) => {
         const e = setup(block, face, tick);
-        const { selected, inProgress } = selectionFlows(
-          cellOf(block),
-          nether,
-          stone,
-        );
-        for (const flow of inProgress) {
-          e.session.setFlowForTest(flow);
+        const corners = {
+          dimensionId: nether,
+          from: cellOf(block),
+          to: cellOf({ ...block, x: block.x + 1, z: block.z + 1 }),
+          material: stone,
+        };
+        const row = { ...corners, to: cellOf({ ...block, x: block.x + 1 }) };
+        for (const kind of [
+          "point1",
+          "baseHeight",
+          "heightStep",
+          "stairAim",
+          "stairContents",
+          "terrainConfirm",
+        ] as const) {
+          e.session.clearSelection();
+          if (kind === "point1")
+            startAt(e.session, {
+              dimensionId: nether,
+              cell: corners.from,
+              material: stone,
+            });
+          else if (kind === "baseHeight")
+            aimLiveHeight(e.session, { ...corners, height: 1 });
+          else {
+            selectBetween(
+              e.session,
+              kind === "stairAim" || kind === "stairContents" ? row : corners,
+            );
+            if (kind === "heightStep") enterHeightStep(e.session, "hip");
+            if (kind === "terrainConfirm")
+              enterTerrainConfirm(e.session, "fillBelow");
+            if (kind === "stairAim") e.session.chooseStairs("stairs");
+            if (kind === "stairContents")
+              enterStairContents(
+                e.session,
+                "stairs",
+                cellOf({ ...block, y: block.y + 1, z: block.z - 1 }),
+              );
+          }
+          const flow = e.session.flow;
           expect(e.execute(sneaking, "place")).toBe("ignored");
           expect(e.session.flow).toBe(flow);
           expect(e.feedback.messages.at(-1)?.message).toBe("pasteInactive");
         }
         e.session.clearClipboard();
-        e.session.setFlowForTest(selected);
+        e.session.clearSelection();
+        selectBetween(e.session, corners);
         expect(e.execute(sneaking, "place")).toBe("ignored");
         expect(e.feedback.messages.at(-1)?.message).toBe("pasteInactive");
         e.repo.remove(playerId);
@@ -357,7 +393,7 @@ it("place hints without starting a paste during selection work or without a clip
         expect(e.repo.get(playerId)).toBeUndefined();
         expect(e.feedback.messages.at(-1)?.message).toBe("pasteInactive");
         const empty = e.repo.getOrCreate(playerId);
-        empty.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+        expect(empty.flow.kind).toBe("idle");
         expect(e.execute(sneaking, "place")).toBe("ignored");
         expect(e.feedback.messages.at(-1)?.message).toBe("pasteInactive");
         expect(e.start).not.toHaveBeenCalled();

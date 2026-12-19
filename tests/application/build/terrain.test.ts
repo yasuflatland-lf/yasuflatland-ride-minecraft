@@ -9,17 +9,15 @@ import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, cellsOf } from "../../../src/domain/build/box";
 import { SCAN_STEP } from "../../../src/domain/build/edit/change";
-import { setHeight } from "../../../src/domain/build/flow/heightFlow";
-import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import {
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  aimLiveHeight,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -46,15 +44,8 @@ function setup(dimensionId = overworld) {
   const session = repo.getOrCreate(playerId);
   const range = world.heightRange(dimensionId);
   const select = (from: Cell, to: Cell) => {
-    session.setFlowForTest(
-      confirmEndpointHeight(
-        tapAir(
-          tapBlock({ kind: "idle" }, dimensionId, from, stone, range),
-          to,
-          range,
-        ),
-      ),
-    );
+    session.clearSelection();
+    selectBetween(session, { dimensionId, from, to, material: stone, range });
   };
   return {
     repo,
@@ -296,16 +287,18 @@ it("starts no edit when the floor is the world top", () => {
 });
 
 it("reports no selection and changes nothing outside its own flow state", () => {
-  const flows: BuildFlow[] = [
-    { kind: "idle" },
-    tapBlock({ kind: "idle" }, overworld, cellOf({ x: 0, y: 0, z: 0 }), stone),
-  ];
-  for (const flow of flows) {
+  for (const kind of ["idle", "point1"] as const) {
     const e = setup();
-    e.session.setFlowForTest(flow);
+    if (kind === "point1")
+      startAt(e.session, {
+        dimensionId: overworld,
+        cell: cellOf({ x: 0, y: 0, z: 0 }),
+        material: stone,
+      });
+    const before = e.session.flow;
     e.choose.execute({ playerId, op: "removeAbove" });
     e.confirm.execute({ playerId });
-    expect(e.session.flow).toBe(flow);
+    expect(e.session.flow).toBe(before);
     expect(e.session.isEditing).toBe(false);
     expect(e.feedback.messages.map((m) => m.message)).toEqual([
       "noSelection",
@@ -388,19 +381,12 @@ it("stops terrain edits at both Nether height limits", () => {
 
 it("refuses an unstable material at menu choice without changing flow", () => {
   const e = setup();
-  e.session.setFlowForTest(
-    confirmEndpointHeight(
-      tapAir(
-        tapBlock(
-          { kind: "idle" },
-          overworld,
-          cellOf({ x: 0, y: 0, z: 0 }),
-          blockStateOf("minecraft:sand"),
-        ),
-        cellOf({ x: 1, y: 0, z: 1 }),
-      ),
-    ),
-  );
+  selectBetween(e.session, {
+    dimensionId: overworld,
+    from: cellOf({ x: 0, y: 0, z: 0 }),
+    to: cellOf({ x: 1, y: 0, z: 1 }),
+    material: blockStateOf("minecraft:sand"),
+  });
   const flow = e.session.flow;
   e.choose.execute({ playerId, op: "fillBelow" });
   expect(e.session.flow).toBe(flow);
@@ -501,8 +487,13 @@ it("keeps the confirmed box for Copy while Fill below uses the original corners"
       const from = cellOf({ x: 0, y: 60, z: 0 });
       const to = cellOf({ x: 2, y: 60, z: 2 });
       const above = cellOf({ ...from, y: from.y + 1 });
-      const point = tapBlock({ kind: "idle" }, overworld, from, stone);
-      e.session.setFlowForTest(setHeight(tapAir(point, to), height));
+      aimLiveHeight(e.session, {
+        dimensionId: overworld,
+        from,
+        to,
+        material: stone,
+        height,
+      });
       e.session.confirmLiveHeight();
       e.choose.execute({ playerId, op: "fillBelow" });
       e.confirm.execute({ playerId });

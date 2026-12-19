@@ -10,35 +10,25 @@ import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, boxWithHeight, cellsOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
-import {
-  setHeight,
-  tapAir,
-  tapBlock,
-} from "../../../src/domain/build/flow/heightFlow";
 import { beginPasteAim } from "../../../src/domain/build/flow/paste";
-import { cancel } from "../../../src/domain/build/flow/stepBack";
 import {
   maxRoofHeight,
   roofCells,
   roofCount,
 } from "../../../src/domain/build/roof/roof";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
-import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { placementOf } from "../../../src/domain/build/volume/geometry";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { layerRay } from "../../../src/infrastructure/build/testHooks/layerRay";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
-import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  tappedSelection,
-} from "../../support/buildSelection";
+import { enterHeightStep, selectBetween } from "../../support/buildSession";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -91,14 +81,14 @@ function roof(
   dimensionId = overworld,
 ) {
   const range = e.world.heightRange(dimensionId);
-  const selected = confirmEndpointHeight(
-    tapAir(
-      tapBlock({ kind: "idle" }, dimensionId, base.min, material, range),
-      base.max,
-      range,
-    ),
-  );
-  e.session.setFlowForTest(selected);
+  e.session.clearSelection();
+  const selected = selectBetween(e.session, {
+    dimensionId,
+    from: base.min,
+    to: base.max,
+    material,
+    range,
+  });
   new ChooseHeighted(e.repo, e.feedback, e.world).execute({ playerId, kind });
   return selected;
 }
@@ -191,7 +181,7 @@ it("confirms roof cells and retains their bounding box for copying", () => {
           cellOf({ x: 8, y: 64, z: 9 }),
         );
         roof(e, base, kind);
-        e.session.setFlowForTest(setHeight(e.session.flow, height));
+        e.session.aimHeight(layerRay(base, height), OVERWORLD_RANGE);
         const spec = { base, kind, height, style: "stepped" as const };
         new ConfirmHeighted(e.repo, e.feedback, e.jobs).execute({
           playerId,
@@ -380,7 +370,7 @@ it("pastes clipboard-relative cells at the hit face including air", () => {
           e.structures,
         );
         holdClipboard(e.session, clip);
-        e.session.setFlowForTest(beginPasteAim());
+        expect(e.session.resumePasteAim()).toBe(true);
         const { anchor, box } = pasteTarget(
           clip,
           cellOf(block),
@@ -431,7 +421,7 @@ it("pastes clipboard-relative cells at the hit face including air", () => {
   );
 });
 
-it("preserves paste aiming on missing clipboard, busy jobs and protected holes", () => {
+it("preserves paste aiming on busy jobs and protected holes", () => {
   const e = setup();
   const paste = new PasteAt(
     e.repo,
@@ -461,10 +451,6 @@ it("preserves paste aiming on missing clipboard, busy jobs and protected holes",
   };
   paste.execute(cmd);
   expect(e.feedback.messages).toEqual([]);
-  e.session.setFlowForTest(beginPasteAim());
-  paste.execute(cmd);
-  expect(e.feedback.messages.at(-1)?.message).toBe("noClipboard");
-  expect(e.session.flow).toEqual(beginPasteAim());
   holdClipboard(
     e.session,
     structureClipboard(
@@ -472,6 +458,7 @@ it("preserves paste aiming on missing clipboard, busy jobs and protected holes",
       () => undefined,
     ),
   );
+  expect(e.session.resumePasteAim()).toBe(true);
   const flow = e.session.flow;
   e.world.protectedCells.add(cellKey(cellOf({ x: 1, y: 1, z: 0 })));
   paste.execute(cmd);
@@ -483,7 +470,7 @@ it("preserves paste aiming on missing clipboard, busy jobs and protected holes",
   expect(e.feedback.messages.at(-1)?.message).toBe("busy");
   expect(e.session.flow).toBe(flow);
   expect(e.world.writes).toBe(0);
-  e.session.setFlowForTest(cancel(e.session.flow));
+  e.session.clearSelection();
   expect(e.session.flow).toEqual({ kind: "idle" });
 });
 
@@ -522,20 +509,18 @@ it("confirms solid tubes and rejects oversized solids without consuming the flow
           cellOf({ x: 0, y: 60, z: 0 }),
           cellOf({ x: 4, y: 60, z: 5 }),
         );
-        const choose = (box: ReturnType<typeof boxOf>) =>
-          chooseHeightedFlow(
-            {
-              kind: "selected",
-              menuLevel: "build",
-              ...tappedSelection(
-                selectionOf(overworld, box, stone),
-                box.min,
-                box.max,
-              ),
-            },
-            kind,
-          );
-        e.session.setFlowForTest(choose(boxWithHeight(base, height)));
+        const choose = (box: ReturnType<typeof boxOf>) => {
+          e.session.clearSelection();
+          selectBetween(e.session, {
+            dimensionId: overworld,
+            from: box.min,
+            to: box.max,
+            material: stone,
+          });
+          e.session.openBuildMenu();
+          return enterHeightStep(e.session, kind);
+        };
+        choose(boxWithHeight(base, height));
         const spec = { base, kind, height };
         new ConfirmHeighted(e.repo, e.feedback, e.jobs).execute({
           playerId,
@@ -562,11 +547,13 @@ it("confirms solid tubes and rejects oversized solids without consuming the flow
         for (const at of placementOf(kind).cells(spec, "tube"))
           expect(e.world.stateAt(overworld, at)).toEqual(stone);
         for (const fill of ["fill", "hollow", "tube"] as const) {
-          const large = { ...base, max: cellOf({ x: 100, y: 60, z: 100 }) };
-          const flow = choose(boxWithHeight(large, 1000));
-          e.session.setFlowForTest(flow);
+          const large = {
+            ...base,
+            max: cellOf({ x: 1, y: 60, z: BUILD_SPEC.maxVolume }),
+          };
+          const flow = choose(large);
           const count = placementOf(kind).count(
-            { base: large, kind, height: 1000 },
+            { base: large, kind, height: 1 },
             fill,
           );
           expect(count).toBeGreaterThan(BUILD_SPEC.maxVolume);

@@ -19,6 +19,8 @@ import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { structureClipboard } from "../../support/buildClipboard";
+import { holdClipboard } from "../../support/buildSession";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -59,10 +61,11 @@ function setup(box: CellBox, state = AIR) {
   const handle = structures.capture(overworld, box, playerId, "exact");
   if (handle === "tooLarge" || handle === "unreadable") throw new Error(handle);
   session.recordSnapshot({ dimensionId: overworld, box, handle });
-  session.setFlowForTest({
-    kind: "pasteAim",
-    manualTurn: 0,
-  });
+  holdClipboard(
+    session,
+    selectionOf(overworld, box, state),
+    structureClipboard(box),
+  );
   structures.calls.length = 0;
   return {
     players,

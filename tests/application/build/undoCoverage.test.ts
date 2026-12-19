@@ -27,11 +27,7 @@ import {
   cellsOf,
   unionOf,
 } from "../../../src/domain/build/box";
-import {
-  adjustHeight,
-  confirmLiveHeight,
-  setHeight,
-} from "../../../src/domain/build/flow/heightFlow";
+import { confirmLiveHeight } from "../../../src/domain/build/flow/heightFlow";
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { cornerTaps, type Taps } from "../../../src/domain/build/flow/taps";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
@@ -40,14 +36,13 @@ import { fillStylesFor } from "../../../src/domain/build/volume/kind";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { tappedSelection } from "../../support/buildSelection";
 import {
-  chooseHeightedFlow,
-  heightAimingOver,
-  selectedBetween,
-  tapAir,
-  tapBlock,
-  tappedSelection,
-} from "../../support/buildSelection";
+  aimSelectedHeight,
+  enterHeightStep,
+  enterTerrainConfirm,
+  selectBetween,
+} from "../../support/buildSession";
 import {
   FakeBuildPlayers,
   FakeFeedback,
@@ -128,11 +123,14 @@ function seed(e: Env, box: CellBox) {
 }
 
 function select(e: Env, box: CellBox) {
-  e.session.setFlowForTest({
-    kind: "selected",
-    menuLevel: "build",
-    ...tappedSelection(selectionOf(overworld, box, stone), box.min, box.max),
+  e.session.clearSelection();
+  selectBetween(e.session, {
+    dimensionId: overworld,
+    from: box.min,
+    to: box.max,
+    material: stone,
   });
+  e.session.openBuildMenu();
 }
 
 function undoAndExpectEmpty(e: Env) {
@@ -155,8 +153,12 @@ it("Build Undo restores blocks after paste and clears the next target", () => {
     cellOf({ x: 7, y: 64, z: 0 }),
   );
   const before = seed(e, target);
-  const point = tapBlock({ kind: "idle" }, overworld, source.min, stone);
-  e.session.setFlowForTest(tapAir(point, source.max));
+  selectBetween(e.session, {
+    dimensionId: overworld,
+    from: source.min,
+    to: source.max,
+    material: stone,
+  });
   for (const cell of cellsOf(source)) e.world.put(cell, stone);
   expect(
     e.copy.execute({
@@ -235,23 +237,16 @@ it.each(builds)(
           const before = boxWithHeight(base, height);
           const region = boxWithHeight(base, Math.max(height, chosenHeight));
           const blocks = seed(e, region);
-          e.session.setFlowForTest(
-            selectedBetween({
-              from: before.max,
-              to: before.min,
-              dimensionId: overworld,
-              material: stone,
-            }),
-          );
+          selectBetween(e.session, {
+            from: before.max,
+            to: before.min,
+            dimensionId: overworld,
+            material: stone,
+          });
           if ("style" in build) {
             e.shape.execute({ playerId, style: build.style });
           } else {
-            e.session.setFlowForTest(
-              setHeight(
-                chooseHeightedFlow(e.session.flow, build.kind),
-                chosenHeight,
-              ),
-            );
+            enterHeightStep(e.session, build.kind, { height: chosenHeight });
             e.heighted.execute({ playerId, fill: build.fill });
           }
           e.drain();
@@ -308,9 +303,7 @@ it.each(["frame", "gable"] as const)(
     select(e, base);
     if (kind === "frame") e.shape.execute({ playerId, style: kind });
     else {
-      e.session.setFlowForTest(
-        setHeight(chooseHeightedFlow(e.session.flow, kind), 3),
-      );
+      enterHeightStep(e.session, kind, { height: 3 });
       e.heighted.execute({ playerId, fill: "fill" });
     }
     e.drain();
@@ -411,15 +404,13 @@ it.each(["Remove above", "Copy"] as const)(
     e.world.put(above, stone);
     const history = e.session.hasHistory;
     if (operation === "Remove above") {
-      e.session.setFlowForTest({
-        kind: "terrainConfirm",
-        op: "removeAbove",
-        ...tappedSelection(
-          selectionOf(overworld, boxOf(floor, floor), stone),
-          floor,
-          floor,
-        ),
+      selectBetween(e.session, {
+        dimensionId: overworld,
+        from: floor,
+        to: floor,
+        material: stone,
       });
+      enterTerrainConfirm(e.session, "removeAbove");
       e.terrain.execute({ playerId });
       e.drain();
       expect(e.world.stateAt(overworld, above)).toEqual(AIR);
@@ -461,22 +452,17 @@ it("Undo while editing height again restores the pre-turn taps and height aim", 
         const from = cellOf({ x: width, y: 65, z: 0 });
         const to = cellOf({ x: 0, y: 63, z: depth });
         const before = boxOf(from, to);
-        e.session.setFlowForTest(
-          heightAimingOver(
-            selectedBetween({
-              from,
-              to,
-              dimensionId: overworld,
-              material: stone,
-            }),
-          ),
-        );
+        selectBetween(e.session, {
+          from,
+          to,
+          dimensionId: overworld,
+          material: stone,
+        });
+        e.session.adjustHeight(OVERWORLD_RANGE);
         expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
           "rotated",
         );
-        e.session.setFlowForTest(
-          setHeight(adjustHeight(e.session.flow, OVERWORLD_RANGE), height),
-        );
+        aimSelectedHeight(e.session, height);
         expect(e.pressUndo.execute({ playerId })).toBe("undone");
         const restored = e.session.flow;
         expect(restored).toMatchObject({
@@ -502,13 +488,13 @@ it("Undo of a narrow sphere restores taps spanning the original footprint", () =
       const e = setup();
       const from = cellOf({ x: width, y: 61, z: 0 });
       const to = cellOf({ x: 0, y: 60, z: 1 });
-      const selected = selectedBetween({
+      selectBetween(e.session, {
         from,
         to,
         dimensionId: overworld,
         material: stone,
       });
-      e.session.setFlowForTest(chooseHeightedFlow(selected, "sphere"));
+      enterHeightStep(e.session, "sphere");
       e.heighted.execute({ playerId, fill: "fill" });
       e.drain();
       expect(e.pressUndo.execute({ playerId })).toBe("undone");
@@ -575,16 +561,13 @@ it("keeps taps spanning the selection through height, rotation, Undo and the bui
         const a = { x: -2, y: 65, z: 3 };
         const b = { x: a.x + width, y: 64, z: 4 };
         const [from, to] = reverse ? [b, a] : [a, b];
-        e.session.setFlowForTest(
-          heightAimingOver(
-            selectedBetween({
-              from: cellOf(from),
-              to: cellOf(to),
-              dimensionId: overworld,
-              material: stone,
-            }),
-          ),
-        );
+        selectBetween(e.session, {
+          from: cellOf(from),
+          to: cellOf(to),
+          dimensionId: overworld,
+          material: stone,
+        });
+        e.session.adjustHeight(OVERWORLD_RANGE);
         check();
         expect(e.session.confirmLiveHeight()).toBe(true);
         check();

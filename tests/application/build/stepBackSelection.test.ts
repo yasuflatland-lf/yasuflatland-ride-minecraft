@@ -5,19 +5,18 @@ import { boxOf } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE } from "../../helpers/buildHeightRange";
-import { tapAir, tapBlock } from "../../support/buildSelection";
+import { startAt } from "../../support/buildSession";
 import { FakeFeedback, FakeSessions, nether } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("alex");
 const start = cellOf({ x: 2, y: 60, z: 3 });
-const point = tapBlock(
-  { kind: "idle" },
-  nether,
-  start,
-  blockStateOf("minecraft:stone"),
-  NETHER_RANGE,
-);
+const markStart = (session: ReturnType<FakeSessions["getOrCreate"]>) =>
+  startAt(session, {
+    dimensionId: nether,
+    cell: start,
+    material: blockStateOf("minecraft:stone"),
+  });
 
 function setup() {
   const repo = new FakeSessions();
@@ -31,9 +30,10 @@ it.each([
 ] as const)("clears the end of a fresh %s", (kind, end) => {
   const { repo, feedback, stepBack } = setup();
   const session = repo.getOrCreate(playerId);
-  const flow = tapAir(point, end);
+  const point = markStart(session);
+  session.tapAir(cellOf(end), NETHER_RANGE);
+  const flow = session.flow;
   expect(flow.kind).toBe(kind);
-  session.setFlowForTest(flow);
   expect(stepBack.execute({ playerId })).toBe("stepped");
   expect(session.flow).toEqual(point);
   expect(feedback.messages).toEqual([
@@ -58,7 +58,7 @@ it("clears the start during a running edit and keeps all history entries", () =>
     throw new Error("Expected snapshots");
   for (const handle of [first, last])
     session.recordSnapshot({ dimensionId: nether, box, handle });
-  session.setFlowForTest(point);
+  markStart(session);
   session.beginEdit();
   expect(stepBack.execute({ playerId })).toBe("stepped");
   expect(session.flow).toEqual({ kind: "idle" });
@@ -99,7 +99,8 @@ it.each([
     };
     session.finishEdit(record, "undoable");
     session.beginEdit();
-    session.setFlowForTest(tapAir(point, end));
+    const point = markStart(session);
+    session.tapAir(cellOf(end), NETHER_RANGE);
     expect(stepBack.execute({ playerId })).toBe("stepped");
     expect(session.flow).toEqual(point);
     expect(session.isEditing).toBe(true);

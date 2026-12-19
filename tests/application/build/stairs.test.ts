@@ -16,7 +16,7 @@ import { boxOf } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { tapAir, tapBlock } from "../../support/buildSelection";
+import { selectBetween } from "../../support/buildSession";
 import {
   FakeAimReader,
   FakeBuildPlayers,
@@ -67,9 +67,8 @@ function fixture() {
   );
   const session = repo.getOrCreate(playerId);
   const select = (material = stone, end = to) => {
-    session.setFlowForTest(
-      tapAir(tapBlock({ kind: "idle" }, overworld, from, material), end),
-    );
+    session.clearSelection();
+    selectBetween(session, { dimensionId: overworld, from, to: end, material });
   };
   const aimAt = (cell = hit) => {
     aim.target = {

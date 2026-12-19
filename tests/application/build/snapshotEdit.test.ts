@@ -4,13 +4,17 @@ import {
   reportEditCompletion,
   SnapshotEdit,
 } from "../../../src/application/build/snapshotEdit";
+import { AIR } from "../../../src/domain/build/blockState";
 import { boxOf, cellsOf } from "../../../src/domain/build/box";
 import type { EditKind } from "../../../src/domain/build/edit/change";
+import { selectionOf } from "../../../src/domain/build/selection";
 import { BuildSession } from "../../../src/domain/build/session";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { structureClipboard } from "../../support/buildClipboard";
+import { holdClipboard } from "../../support/buildSession";
 import { overworld as dimensionId, FakeFeedback } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
@@ -183,7 +187,12 @@ it("reports the changed and skipped counts and spends the hint only on a qualify
       fc.boolean(),
       (count, skipped, kind, idle, hasHistory) => {
         const { session, feedback, edit } = setup();
-        if (!idle) session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+        if (!idle)
+          holdClipboard(
+            session,
+            selectionOf(dimensionId, box, AIR),
+            structureClipboard(box),
+          );
         if (hasHistory)
           edit.commit({ box, handle: structureHandle("history") });
         reportEditCompletion(session, feedback, playerId, kind, count, skipped);
@@ -205,7 +214,7 @@ it("reports the changed and skipped counts and spends the hint only on a qualify
                 count,
               },
         ]);
-        session.setFlowForTest({ kind: "idle" });
+        session.clearSelection();
         edit.commit({ box, handle: structureHandle("later") });
         reportEditCompletion(session, feedback, playerId, "undoable", 1, 0);
         reportEditCompletion(session, feedback, playerId, "undoable", 1, 0);
