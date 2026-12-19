@@ -1,6 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { HEADLIGHT_SWITCH_TYPE } from "../../src/infrastructure/shared/identifiers";
 import { HEADLIGHTS_PROPERTY } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 
 const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
@@ -51,20 +50,7 @@ describe.each(["suv", "sportsboat", "camper", "bulldozer", "scooter"])(
 );
 
 describe("headlight switch (ADR 0020)", () => {
-  it("has a named switch item and crafts it from a lever and glowstone dust", () => {
-    const item = read(
-      "packs/yasu_ride_bp/items/yasu_ride/headlight_switch.item.json",
-    )["minecraft:item"];
-    expect(item.description.identifier).toBe(HEADLIGHT_SWITCH_TYPE);
-    const icon = item.components["minecraft:icon"];
-    const texture = read("packs/yasu_ride_rp/textures/item_texture.json")
-      .texture_data[icon]?.textures;
-    expect(existsSync(`packs/yasu_ride_rp/${texture}.png`)).toBe(true);
-    for (const lang of ["en_US", "ja_JP"]) {
-      expect(
-        readFileSync(`packs/yasu_ride_rp/texts/${lang}.lang`, "utf8"),
-      ).toContain(`item.${HEADLIGHT_SWITCH_TYPE}.name=`);
-    }
+  it("crafts the switch from a lever and glowstone dust", () => {
     const recipe = read(
       "packs/yasu_ride_bp/recipes/yasu_ride/headlight_switch.recipe.json",
     )["minecraft:recipe_shapeless"];

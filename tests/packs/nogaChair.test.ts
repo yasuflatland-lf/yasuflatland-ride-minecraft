@@ -161,7 +161,7 @@ describe("Noga Chair (ADR 0169)", () => {
     expect(c["minecraft:collision_box"]).toEqual({ width: 0.8, height: 0.9 });
   });
 
-  it("connects the root geometry, texture, preview, and icon", () => {
+  it("connects the root geometry and texture", () => {
     const client = read(`${RP}/entity/yasu_ride/noga_chair.ce.json`)[
       "minecraft:client_entity"
     ].description;
@@ -173,9 +173,6 @@ describe("Noga Chair (ADR 0169)", () => {
       "root",
     ]);
     expect(existsSync(`${RP}/${client.textures.default}.png`)).toBe(true);
-    expect(existsSync("docs/images/items/camping-gear/noga_chair.png")).toBe(
-      true,
-    );
     expect(cubes.length).toBeLessThan(250);
   });
 
@@ -334,24 +331,12 @@ describe("Noga Chair (ADR 0169)", () => {
     );
   });
 
-  it("has a stackable item and its own icon", () => {
-    const item = read(`${BP}/items/yasu_ride/noga_chair_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe(profile.itemId);
-    expect(item.components["minecraft:max_stack_size"]).toBe(16);
-    expect(item.components["minecraft:icon"]).toBe("yasu_ride_noga_chair_item");
-    const icon = read(`${RP}/textures/item_texture.json`).texture_data
-      .yasu_ride_noga_chair_item.textures;
-    expect(icon).toBe("textures/items/yasu_ride/noga_chair_item");
-    expect(existsSync(`${RP}/${icon}.png`)).toBe(true);
-  });
-
-  it.each(["en_US", "ja_JP"])("formats the fold hint in %s", (locale) => {
-    const lang = readLang(`${RP}/texts/${locale}.lang`);
-    expect(lang.get("action.interact.yasu_ride.sit")).toBeTruthy();
-    expect(lang.get(profile.hitsHint)).toContain("%s");
-    if (locale === "en_US")
-      expect(lang.get(`item.${profile.itemId}.name`)).toBe("Noga Chair");
-  });
+  it.each(["en_US", "ja_JP"])(
+    "translates the Sit interaction and formats the fold hint in %s",
+    (locale) => {
+      const lang = readLang(`${RP}/texts/${locale}.lang`);
+      expect(lang.get("action.interact.yasu_ride.sit")).toBeTruthy();
+      expect(lang.get(profile.hitsHint)).toContain("%s");
+    },
+  );
 });

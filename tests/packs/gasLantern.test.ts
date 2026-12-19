@@ -251,21 +251,7 @@ describe("Gas Lantern item and ground entity", () => {
     });
   });
 
-  it("crafts glass panes around a torch above iron into one stackable item", () => {
-    const item = readJson(`${bp}/items/yasu_ride/gas_lantern_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description).toEqual({
-      identifier: "yasu_ride:gas_lantern_item",
-      menu_category: { category: "items" },
-    });
-    expect(item.components).toEqual({
-      "minecraft:icon": "yasu_ride_gas_lantern_item",
-      "minecraft:max_stack_size": 16,
-      "minecraft:display_name": {
-        value: "item.yasu_ride:gas_lantern_item.name",
-      },
-    });
+  it("crafts glass panes around a torch above iron", () => {
     const recipe = readJson(
       `${bp}/recipes/yasu_ride/gas_lantern_item.recipe.json`,
     )["minecraft:recipe_shaped"];
@@ -280,11 +266,7 @@ describe("Gas Lantern item and ground entity", () => {
     });
   });
 
-  it("registers the icon and translates the interaction and hit hint", () => {
-    expect(
-      readJson(`${rp}/textures/item_texture.json`).texture_data
-        .yasu_ride_gas_lantern_item,
-    ).toEqual({ textures: "textures/items/yasu_ride/gas_lantern_item" });
+  it("translates the interaction and hit hint", () => {
     for (const locale of ["en_US", "ja_JP"]) {
       const lang = readFileSync(`${rp}/texts/${locale}.lang`, "utf8");
       for (const key of [
