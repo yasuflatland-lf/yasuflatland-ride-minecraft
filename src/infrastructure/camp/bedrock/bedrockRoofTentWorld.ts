@@ -19,12 +19,13 @@ import type { RoofTentShell } from "../../../domain/shared/roofTent";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { blockIn } from "../../shared/blocks";
 import { paintEvent } from "../../shared/dyes";
+import { loadedEntityIds } from "../../shared/entities";
 import {
-  entityOfType,
-  hasEntityNear,
-  loadedEntityIds,
-} from "../../shared/entities";
-import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
+  gearEntities,
+  giveBack,
+  giveBackReceiver,
+  isGearNear,
+} from "../../shared/gearEntity";
 import { paidItem } from "../../shared/groundCells";
 import {
   playerById,
@@ -50,9 +51,7 @@ const ROOF_TENT_REFUSAL_MESSAGE: Readonly<Record<RoofTentRefusal, string>> = {
   unsupported_vehicle: PITCH_REFUSAL_MESSAGE.vehicle,
 };
 
-export function roofTentEntity(id: RoofTentId): Entity | undefined {
-  return entityOfType(world, id, ROOF_TENT_TYPE);
-}
+export const roofTentEntity = gearEntities<RoofTentId>(ROOF_TENT_TYPE).entity;
 
 export function roofTentShell(entity: Entity): RoofTentShell {
   const stored = entity.getDynamicProperty(ROOF_TENT_SHELL_PROPERTY);
@@ -147,13 +146,11 @@ export class BedrockRoofTentWorld implements RoofTentWorld {
     return this.deps.isCampSpace(dimension, cell);
   }
   hasRoofTentNear(dimension: DimensionId, at: Vec3): boolean {
-    return (
-      hasEntityNear(
-        dimension,
-        ROOF_TENT_TYPE,
-        at,
-        ROOF_TENT_SPEC.groundSpacing,
-      ) ?? true
+    return isGearNear(
+      dimension,
+      ROOF_TENT_TYPE,
+      at,
+      ROOF_TENT_SPEC.groundSpacing,
     );
   }
   loaded(): readonly RoofTentId[] {
