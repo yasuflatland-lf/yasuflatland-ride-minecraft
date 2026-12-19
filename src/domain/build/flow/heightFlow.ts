@@ -141,7 +141,7 @@ export function chooseHeighted(
   flow: BuildFlow,
   kind: HeightStepKind,
   range: HeightRange,
-): { flow: HeightStepFlow } | { refused: "tooLarge" | "shape" } {
+): { flow: HeightStepFlow } | { refused: "aboveWorld" | "shape" } {
   if (flow.kind !== "selected") return { refused: "shape" };
   const { box } = flow.selection;
   const shape = shapeOf(box.min, box.max);
@@ -156,7 +156,7 @@ export function chooseHeighted(
       ? sizeOf(box).y
       : 1;
   if (stairRoof && base.min.y + liveHeight - 1 > range.maxY)
-    return { refused: "tooLarge" };
+    return { refused: "aboveWorld" };
   return {
     flow: Object.freeze({
       kind: "heightStep",

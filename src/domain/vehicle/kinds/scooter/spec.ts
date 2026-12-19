@@ -30,6 +30,12 @@ export const SCOOTER_SPEC = Object.freeze({
   headlightReach: Object.freeze([4, 9, 15, 21, 27] as const),
   doubleTapTicks: ticks(8),
   takeoffTicks: ticks(20),
+  // verticalImpulse reaches takeoffClimb (0.075 blocks/tick) in one tick.
+  // Clearing floatDraft (0.4 blocks) takes about 6 ticks, or about 21 from
+  // just below carHeight (25/16), the deepest non-submerged start. Three
+  // times takeoffTicks (20) allows any normal climb and gives a blocked
+  // rider a noticeable 3-second wait before returning to floating.
+  wetTakeoffLimitTicks: ticks(60),
   takeoffClimb: 0.075,
   landingSink: 0.15,
   maxClimb: 0.3,
@@ -64,5 +70,5 @@ export const SCOOTER_SPEC = Object.freeze({
 export const SCOOTER_TRANSFORMING = transformingSpecOf(SCOOTER_SPEC, {
   boost: Object.freeze({ flightScale: MOTION.boostFlightScale }),
   bankEasing: "smooth",
-  waterPolicy: surfacePolicy(),
+  waterPolicy: surfacePolicy(SCOOTER_SPEC.wetTakeoffLimitTicks),
 });

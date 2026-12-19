@@ -63,7 +63,7 @@ The render-budget fixtures record 1,955 shipped cubes, within the 2,000-cube tar
 
 **Flat-wheel flight.** The scooter reuses the transforming drive (takeoff, hover, landing) without a submarine form. On take-off each wheel and hub drops 3.5 px and turns 90 degrees until its plane is horizontal, with a glow disc and hover particles underneath; landing reverses it before touch-down. The fender, fork and suspension stay in place, and a chrome strut rod on its own bone follows the drop (not the roll) so each hub stays joined to the body. Two parallel hinged links were rejected because they move the wheel about 2 px inward. The shared drive gains no scooter branch: the kind passes its own `TransformingSpec`.
 
-**Water.** The kind declares `waterPolicy: "surface"`. It never enters the submarine form, runs on the surface at its ground speed, floats level and still with no driver, is pushed back up when it is submerged, and can take off from the surface.
+**Water.** The kind declares `waterPolicy: "surface"`. It never enters the submarine form, runs on the surface at its ground speed, floats level and still with no driver, is pushed back up when it is submerged, and can take off from the surface. A take-off that a low ceiling keeps in the water returns to floating after `SCOOTER_SPEC.wetTakeoffLimitTicks`.
 
 **Step probe.** The step-up probe lane offset is a per-kind value (`stepLaneOffset`, 0.25 blocks for the scooter), so a narrow body does not step up on blocks beside it.
 

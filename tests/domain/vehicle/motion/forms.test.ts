@@ -582,13 +582,15 @@ describe("per-kind transforming values", () => {
 });
 
 describe("surface water policy", () => {
+  const wetTakeoffLimit = ticks(45);
   const spec: TransformingSpec = {
     ...SUV_TRANSFORMING,
-    waterPolicy: surfacePolicy(),
+    waterPolicy: surfacePolicy(wetTakeoffLimit),
   };
   const wet = fc.double({
-    min: 0.001,
-    max: spec.carHeight - 0.001,
+    min: Number.MIN_VALUE,
+    max: spec.carHeight,
+    maxExcluded: true,
     noNaN: true,
   });
 
@@ -661,10 +663,55 @@ describe("surface water policy", () => {
     );
   });
 
+  it("returns to car at the wet takeoff limit unless the feet are dry", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: wetTakeoffLimit }),
+        wet,
+        fc.boolean(),
+        fc.boolean(),
+        (formTicks, depth, controlled, jump) => {
+          const prev = { ...initialForm("takeoff"), formTicks, lastTap: 0 };
+          const input = { tick: 1, jump, controlled, onGround: false };
+          expect(
+            stepForm(prev, { ...input, waterDepth: depth }, spec),
+          ).toMatchObject({
+            form: "car",
+            formTicks: 1,
+            lastTap: undefined,
+          });
+          expect(stepForm(prev, { ...input, waterDepth: 0 }, spec).form).toBe(
+            "hover",
+          );
+        },
+      ),
+    );
+  });
+
+  it("enters hover after takeoffTicks at any non-submerged depth with the submerge policy", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: SUV_TRANSFORMING.takeoffTicks }),
+        shallowWaterDepth,
+        step,
+        (formTicks, depth, input) => {
+          const prev = { ...initialForm("takeoff"), formTicks };
+          expect(
+            stepForm(
+              prev,
+              { ...input, tick: 0, waterDepth: depth },
+              SUV_TRANSFORMING,
+            ).form,
+          ).toBe("hover");
+        },
+      ),
+    );
+  });
+
   it("holds takeoff past takeoffTicks until the feet are dry", () => {
     fc.assert(
       fc.property(
-        fc.integer({ min: spec.takeoffTicks, max: spec.takeoffTicks + 100 }),
+        fc.integer({ min: spec.takeoffTicks, max: wetTakeoffLimit - 1 }),
         wet,
         fc.boolean(),
         (formTicks, depth, controlled) => {

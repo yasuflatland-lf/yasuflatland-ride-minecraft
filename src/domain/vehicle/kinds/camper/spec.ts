@@ -1,3 +1,4 @@
+import type { ExitRing } from "../../../shared/exitSearch";
 import { ticks } from "../../../shared/ticks";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
@@ -107,6 +108,11 @@ export const CAMPER_SPEC = Object.freeze({
   bumperParkedMaxLift: 1,
   rideableSeatHeights: RIDEABLE_SEAT_HEIGHTS,
   roomFeet: ROOM_FEET,
+  overflowExitSearch: {
+    radius: 3, // Keep riders within a few steps of the door.
+    up: 1, // A walkable step stays below the roof at layer 4.
+    down: 3, // Deepest drop without fall damage.
+  } satisfies ExitRing,
   doorStepPx: 8,
   seatAimHeight:
     (RIDEABLE_SEAT_HEIGHTS.front + RIDEABLE_SEAT_HEIGHTS.dinette) / 2,
