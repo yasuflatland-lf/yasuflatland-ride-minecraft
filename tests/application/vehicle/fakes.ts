@@ -193,6 +193,10 @@ export class FakeWorld
   clearBlocks(vehicleId: string, cells: readonly ClearCell[]) {
     this.calls.push("clearBlocks");
     this.cleared.push({ vehicleId, cells });
+    for (const cell of cells) {
+      const key = cellKey(cell);
+      if (this.typesAt.get(key) === cell.typeId) this.typesAt.delete(key);
+    }
   }
   keepShelter(_vehicleId: string, _cells: readonly Cell[]) {
     this.calls.push("keepShelter");

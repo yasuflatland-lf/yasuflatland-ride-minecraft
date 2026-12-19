@@ -191,7 +191,7 @@ it("lists only loaded tents with a matching saved occupant", () => {
 });
 
 function registerLifecycle(
-  guard = new RoofTentHostGuard(tents, host, leave),
+  guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }),
   hosts = new RoofTentHosts(host, new Map()),
 ) {
   registerRoofTentLifecycle(occupants, guard, hosts, cleanup, (id) =>
@@ -524,7 +524,7 @@ it("keeps unknown hosts and ejects, returns and clears spawn before removing a m
   occupants.setOccupant(asRoofTentId("tent"), asPlayerId("cow"));
   occupants.addSpawnSetter(asRoofTentId("tent"), PLAYER);
   expect(tent.getProperty(ids.ROOF_TENT_OCCUPIED_PROPERTY)).toBe(true);
-  const guard = new RoofTentHostGuard(tents, host, leave);
+  const guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() });
   state = { status: "unknown" };
   guard.check();
   expect(tent.remove).not.toHaveBeenCalled();
@@ -547,7 +547,7 @@ it("keeps unknown hosts and ejects, returns and clears spawn before removing a m
   );
 });
 it("runs the host guard at the specified interval and preserves unload bookkeeping", () => {
-  const guard = new RoofTentHostGuard(tents, host, leave);
+  const guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() });
   const check = vi.spyOn(guard, "check");
   registerLifecycle(guard);
   expect(game.runInterval).toHaveBeenCalledWith(
@@ -608,7 +608,7 @@ it.each(["fold", "host removal", "external removal"] as const)(
 it("restricts test hooks to the server and seats stand-ins through the adapters", () => {
   const place = new PlaceRoofTent(tents, host);
   const execute = vi.spyOn(place, "execute").mockReturnValue(true);
-  const guard = new RoofTentHostGuard(tents, host, leave);
+  const guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() });
   const driverOverrides = new Map<string, string>();
   registerTestRoofTent(
     place,
@@ -642,7 +642,9 @@ it("restricts test hooks to the server and seats stand-ins through the adapters"
 
 it("converts a positively loaded host removal into guard evidence without treating unloads as removals", () => {
   const hosts = new RoofTentHosts(host, new Map());
-  const guard = new RoofTentHostGuard(tents, hosts.lookup, leave);
+  const guard = new RoofTentHostGuard(tents, hosts.lookup, leave, {
+    warn: vi.fn(),
+  });
   registerLifecycle(guard, hosts);
   const vehicle = entity("host", "yasu_ride:suv");
   const tent = spawn();
@@ -766,7 +768,7 @@ it.each(["moving", "driverPresent"] as const)(
   (flag) => {
     const tent = spawn();
     state = { ...state, [flag]: true } as VehicleHostState;
-    new RoofTentHostGuard(tents, host, leave).check();
+    new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }).check();
     expect(tent.remove).toHaveBeenCalledOnce();
   },
 );

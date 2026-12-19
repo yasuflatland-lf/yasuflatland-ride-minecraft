@@ -327,7 +327,9 @@ describe("roof tent occupant", () => {
     const tents = new FakeRoofTentWorld();
     tents.hosts.set(cmd.tentId, { kind: "vehicle", id: asVehicleId("host") });
     world.occupants.set(cmd.tentId, playerId);
-    new RoofTentHostGuard(tents, () => ({ status: "removed" }), leave).check();
+    new RoofTentHostGuard(tents, () => ({ status: "removed" }), leave, {
+      warn: vi.fn(),
+    }).check();
     expect(world.calls).toEqual([
       ["placeOutside", playerId, cmd.tentId],
       ["reveal", playerId],
@@ -336,6 +338,8 @@ describe("roof tent occupant", () => {
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();
     expect(world.placeOutside).toHaveBeenCalledBefore(tents.itemReturnOf);
     expect(tents.itemReturnOf).toHaveBeenCalledBefore(tents.returnItem);
+    expect(tents.itemReturnOf).toHaveBeenCalledBefore(tents.remove);
+    expect(tents.remove).toHaveBeenCalledBefore(tents.returnItem);
     expect(world.placeOutside).toHaveBeenCalledBefore(tents.remove);
     expect(tents.remove).toHaveBeenCalledExactlyOnceWith(cmd.tentId);
   });

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DriveVehicles } from "../../../src/application/vehicle/driveVehicles";
 import { RiderEffects } from "../../../src/application/vehicle/riderEffects";
 import { SetDecor } from "../../../src/application/vehicle/room/setDecor";
-import { cellOf } from "../../../src/domain/shared/cells";
+import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 import {
   asPlayerId,
   asVehicleId,
@@ -14,6 +14,8 @@ import type { Drive, DriveStep } from "../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../src/domain/vehicle/driveInput";
 import { MONITOR_PROPERTY_NAME } from "../../../src/domain/vehicle/entityContract";
 import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
+import { parkPose } from "../../../src/domain/vehicle/kinds/camper/parkPose";
+import { cargoCells } from "../../../src/domain/vehicle/kinds/camper/storagePlates";
 import {
   CAMPER_ROOM,
   CAMPER_SAVED,
@@ -26,6 +28,7 @@ import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights";
+import { DOCK } from "../../../src/domain/vehicle/motion/dock";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { type SeatExit, Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
@@ -1116,6 +1119,116 @@ it("clears deck seats without boarding for ordinary motion", () => {
   new DriveVehicles(world, new InMemoryRepo(), logger()).execute(0);
   expect(board).not.toHaveBeenCalled();
   expect(keep).toHaveBeenCalledWith("a", [], 0);
+});
+
+describe("owed camper orders", () => {
+  const location = { x: 0.5, y: 64, z: 0.5 };
+  const plant = {
+    ...defined(cargoCells(parkPose(location, 0))[0], "cargo cell"),
+    typeId: "minecraft:short_grass",
+  };
+
+  function camper(idleTicks = 30) {
+    const world = new FakeWorld();
+    const drive = new DriveVehicles(world, new InMemoryRepo(), logger());
+    world.typesAt.set(cellKey(plant), plant.typeId);
+    let tick = 0;
+    function step(raw?: RawInput, fail = false) {
+      world.snapshots = [
+        snapshot("c", {
+          kind: "camper",
+          location,
+          riders: [
+            riderView("driver", {
+              offset: defined(
+                profileOf("camper").seats.positions[0],
+                "driver seat",
+              ),
+              raw,
+            }),
+          ],
+          deckSeatRiders: [undefined, undefined, asPlayerId("rear")],
+        }),
+      ];
+      world.runFault = fail ? () => 0 : undefined;
+      drive.execute(tick++);
+    }
+    for (let i = 0; i < idleTicks; i++) step();
+    world.calls.length = 0;
+    return { world, step };
+  }
+
+  it("boards the deck riders and seats the standing players on the tick after a failed departure send", () => {
+    const { world, step } = camper();
+    step(FULL_THROTTLE, true);
+    const board = vi.spyOn(world, "boardDeckRiders");
+    const keep = vi.spyOn(world, "keepDeckSeats");
+    step(FULL_THROTTLE);
+    expect(board).toHaveBeenCalledTimes(1);
+    expect(world.departures).toHaveLength(1);
+    expect(board).toHaveBeenCalledBefore(keep);
+  });
+
+  it("clears the plants before laying the room on the tick after a failed laying send", () => {
+    const { world, step } = camper(DOCK.ticks);
+    step(undefined, true);
+    expect(world.cleared).toEqual([]);
+    step();
+    expect(world.cleared).toEqual([{ vehicleId: "c", cells: [plant] }]);
+    expect(
+      world.calls.filter((c) => c === "clearBlocks" || c === "layDock"),
+    ).toEqual(["clearBlocks", "layDock"]);
+    expect(world.docks.get("c")?.length).toBeGreaterThan(0);
+    step(FULL_THROTTLE);
+    expect(world.messages.map((m) => m.name)).not.toContain("clear_cargo");
+    expect(world.departures).toHaveLength(1);
+  });
+
+  it("seats a deck rider in the seat they chose when boarding is retried", () => {
+    const { world, step } = camper();
+    step(FULL_THROTTLE, true);
+    step(FULL_THROTTLE);
+    expect(world.seatLayouts.get("c")?.[2]).toBe("rear");
+    expect(
+      world.calls.filter(
+        (c) => c === "keepSeatLayout" || c === "boardDeckRiders",
+      ),
+    ).toEqual(["keepSeatLayout", "boardDeckRiders"]);
+  });
+
+  it("retries an order whose own world call threw", () => {
+    const { world, step } = camper(DOCK.ticks);
+    const clear = vi.spyOn(world, "clearBlocks").mockImplementationOnce(() => {
+      throw new Error("clear failed");
+    });
+    step();
+    expect(clear).toHaveBeenCalledTimes(1);
+    step();
+    expect(clear.mock.calls).toEqual([
+      ["c", [plant]],
+      ["c", [plant]],
+    ]);
+  });
+
+  it("delivers departure exactly once within the retry window and never after it", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: SPEC.oneShotRetryTicks + 5 }),
+        (k) => {
+          const { world, step } = camper();
+          for (let i = 0; i < k; i++) step(FULL_THROTTLE, true);
+          expect(world.departures).toHaveLength(0);
+          step(FULL_THROTTLE);
+          step(FULL_THROTTLE);
+          const expected = k <= SPEC.oneShotRetryTicks ? 1 : 0;
+          expect(world.departures).toHaveLength(expected);
+          expect(
+            world.calls.filter((c) => c === "boardDeckRiders"),
+          ).toHaveLength(expected);
+        },
+      ),
+    );
+  });
 });
 
 describe("DriveVehicles dock ports", () => {

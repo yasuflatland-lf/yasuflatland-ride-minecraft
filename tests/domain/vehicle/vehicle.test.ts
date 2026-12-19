@@ -1036,6 +1036,25 @@ describe("seat-taken hook", () => {
     nearby: () => [],
   });
 
+  it("queues deck riders' chosen seats again when reboardDeckRiders is set", () => {
+    const vehicle = new Vehicle(
+      asVehicleId("v"),
+      CAMPER_PROFILE,
+      recordingDrive([], false),
+    );
+    const deckSeatRiders = [undefined, undefined, asPlayerId("rear")];
+    expect(
+      vehicle.tick({ ...input(0, []), deckSeatRiders }).seatLayout?.[2],
+    ).toBeUndefined();
+    const retry = vehicle.tick({
+      ...input(1, []),
+      deckSeatRiders,
+      reboardDeckRiders: true,
+    });
+    expect(retry.seatLayout?.[2]).toBe("rear");
+    expect(retry.boardDeckRiders).toBe(false);
+  });
+
   it("orders vacated and newly taken seat commands before mounting and stepping", () => {
     const slots = SUV_PROFILE.seats.positions.map((_, seat) => seat);
     const assignments = fc
