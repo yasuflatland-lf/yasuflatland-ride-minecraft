@@ -4,7 +4,7 @@ import { asRoofTentId } from "../../../src/domain/camp/ids";
 import { FakeRoofTentWorld, PLAYER } from "./fakeRoofTentWorld";
 
 it.each([PLAYER, undefined])(
-  "returns the roof tent before removing it on the third hit (player %s)",
+  "removes the roof tent before returning its item on the third hit (player %s)",
   (playerId) => {
     const world = new FakeRoofTentWorld();
     const fold = new FoldRoofTent(world);
@@ -27,8 +27,8 @@ it.each([PLAYER, undefined])(
         : [],
     );
     expect(world.calls).toEqual([
-      `return:tent:${playerId ?? "drop"}`,
       "remove:tent",
+      `return:tent:${playerId ?? "drop"}`,
     ]);
     expect(world.showRefusal).not.toHaveBeenCalled();
   },

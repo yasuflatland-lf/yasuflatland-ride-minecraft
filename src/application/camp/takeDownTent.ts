@@ -26,7 +26,6 @@ export class TakeDownTent {
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
     },
-    order: ["giveBack", "release", "remove"],
   });
 
   constructor(private readonly world: TentWorld) {}

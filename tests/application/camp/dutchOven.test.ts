@@ -145,8 +145,8 @@ it("returns one oven on the third hit and hints after earlier hits", () => {
   expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(oven, player);
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeDutchOven).toHaveBeenCalledExactlyOnceWith(oven);
-  expect(world.returnItem).toHaveBeenCalledBefore(
-    vi.mocked(world.removeDutchOven),
+  expect(world.removeDutchOven).toHaveBeenCalledBefore(
+    vi.mocked(world.returnItem),
   );
 });
 
@@ -215,7 +215,12 @@ it("uncovers an existing fire pit only on the oven's third hit", () => {
   expect(world.setCovered).not.toHaveBeenCalled();
   actions.hit(oven, player, 3);
   expect(world.setCovered).toHaveBeenCalledExactlyOnceWith(pit, false);
-  expect(world.setCovered).toHaveBeenCalledBefore(vi.mocked(world.returnItem));
+  expect(world.setCovered).toHaveBeenCalledBefore(
+    vi.mocked(world.removeDutchOven),
+  );
+  expect(world.removeDutchOven).toHaveBeenCalledBefore(
+    vi.mocked(world.returnItem),
+  );
 });
 
 it("removes an oven whose host vanished in loaded space with no drop, for either host kind", () => {

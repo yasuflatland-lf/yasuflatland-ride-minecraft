@@ -2,16 +2,6 @@ import type { ItemReturn } from "../../domain/shared/giveBack";
 import { HitCounters, type HitRule } from "../../domain/shared/hitCounter";
 import type { PlayerId } from "../../domain/shared/ids";
 
-type TakeBackOrder<Id> =
-  | { order: readonly ["giveBack", "remove"]; release?: never }
-  | {
-      order:
-        | readonly ["giveBack", "release", "remove"]
-        | readonly ["release", "giveBack", "remove"]
-        | readonly ["release", "remove", "giveBack"];
-      release(id: Id): void;
-    };
-
 type TakeBackConfig<Id, Player, Reason, Return> = {
   rule: HitRule;
   /** Use a stable key when the target carries per-hit data. */
@@ -20,12 +10,13 @@ type TakeBackConfig<Id, Player, Reason, Return> = {
   showRefusal?(player: PlayerId, reason: Reason): void;
   itemReturnOf(id: Id, player: Player): Return | undefined;
   returnItem(itemReturn: Return): void;
+  release?(id: Id): void;
   remove(id: Id): void;
   feedback: {
     remaining(id: Id, player: PlayerId, left: number): void;
     taken?(id: Id, player: PlayerId): void;
   };
-} & TakeBackOrder<Id>;
+};
 
 export class TakeBackByHits<
   Id,
@@ -57,19 +48,9 @@ export class TakeBackByHits<
     }
 
     const itemReturn = config.itemReturnOf(id, player);
-    for (const step of config.order) {
-      switch (step) {
-        case "release":
-          config.release?.(id);
-          break;
-        case "giveBack":
-          if (itemReturn !== undefined) config.returnItem(itemReturn);
-          break;
-        case "remove":
-          config.remove(id);
-          break;
-      }
-    }
+    config.release?.(id);
+    config.remove(id);
+    if (itemReturn !== undefined) config.returnItem(itemReturn);
     if (player !== undefined) config.feedback.taken?.(id, player);
     return "taken";
   }

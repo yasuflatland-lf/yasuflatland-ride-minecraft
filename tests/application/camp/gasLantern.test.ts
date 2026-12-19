@@ -154,7 +154,7 @@ it("keeps cooldowns separate and records no use for a gone lantern", () => {
 });
 
 it.each([player, undefined])(
-  "clears a lit lantern's light before dropping its item and removing it (player %s)",
+  "clears a lit lantern's light before removing it and dropping its item (player %s)",
   (hitter) => {
     const { actions, world } = fixture();
     const id = asGasLanternId("lit");
@@ -175,8 +175,8 @@ it.each([player, undefined])(
     expect(world.returnItem).toHaveBeenCalledOnce();
     expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith(id);
     expect(world.clearLight).toHaveBeenCalledExactlyOnceWith(id);
-    expect(world.clearLight).toHaveBeenCalledBefore(world.returnItem);
-    expect(world.returnItem).toHaveBeenCalledBefore(world.removeGasLantern);
+    expect(world.clearLight).toHaveBeenCalledBefore(world.removeGasLantern);
+    expect(world.removeGasLantern).toHaveBeenCalledBefore(world.returnItem);
   },
 );
 

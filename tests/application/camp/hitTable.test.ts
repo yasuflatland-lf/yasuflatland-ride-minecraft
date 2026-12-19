@@ -24,7 +24,7 @@ describe("HitTable (ADR 0152)", () => {
       );
       expect(world.returnItem).toHaveBeenCalledOnce();
       expect(world.removeTable).toHaveBeenCalledExactlyOnceWith(TABLE);
-      expect(world.returnItem).toHaveBeenCalledBefore(world.removeTable);
+      expect(world.removeTable).toHaveBeenCalledBefore(world.returnItem);
       expect(vi.mocked(world.showHitsLeft).mock.calls).toEqual(
         playerId === undefined
           ? []

@@ -16,70 +16,111 @@ const itemReturn = {
 };
 
 describe("TakeBackByHits", () => {
-  it.each([
-    ["giveBack", "remove"],
-    ["release", "giveBack", "remove"],
-    ["giveBack", "release", "remove"],
-    ["release", "remove", "giveBack"],
-  ] as const)("runs the configured take-back order", (...order) => {
+  it("runs take-back in order and stops at the first failure, even on retry", () => {
     fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 6 }),
         fc.integer({ min: 0, max: 1000 }),
         fc.string(),
-        fc.boolean(),
-        (hits, start, id, available) => {
+        fc.option(fc.string().map(asPlayerId), { nil: undefined }),
+        fc.option(fc.constantFrom("itemReturnOf", "release", "remove"), {
+          nil: undefined,
+        }),
+        (hits, start, id, hitter, failure) => {
           const log: string[] = [];
+          const error = new Error("take-back failed");
+          const record = (step: string) => {
+            log.push(step);
+            if (step === failure) throw error;
+          };
           const itemReturnOf = vi.fn(() => {
-            log.push("read");
-            return available ? itemReturn : undefined;
+            record("itemReturnOf");
+            return itemReturn;
           });
+          const release = vi.fn(() => record("release"));
+          const remove = vi.fn(() => record("remove"));
           const returnItem = vi.fn((_value: ItemReturn) =>
-            log.push("giveBack"),
+            record("returnItem"),
           );
-          const remove = vi.fn(() => log.push("remove"));
-          const release = vi.fn(() => log.push("release"));
-          const remaining = vi.fn((_id, _player, left) =>
-            log.push(`left${left}`),
-          );
-          const taken = vi.fn(() => log.push("taken"));
+          const remaining = vi.fn();
+          const taken = vi.fn(() => record("taken"));
           const takeBack = new TakeBackByHits<string>({
             rule: hitRule(hits, ticks(40)),
             itemReturnOf,
-            returnItem,
+            release,
             remove,
+            returnItem,
             feedback: { remaining, taken },
-            ...(order.length === 2 ? { order } : { order, release }),
           });
           for (let i = 0; i < hits - 1; i++)
-            expect(takeBack.hit(id, start + i, player)).toBe("counted");
-          expect(takeBack.hit(id, start + hits - 1, player)).toBe("taken");
-          expect(log).toEqual([
-            ...Array.from(
-              { length: hits - 1 },
-              (_, i) => `left${hits - 1 - i}`,
-            ),
-            "read",
-            ...order.filter((step) => available || step !== "giveBack"),
-            "taken",
-          ]);
-          expect(itemReturnOf).toHaveBeenCalledExactlyOnceWith(id, player);
-          if (available) {
+            expect(takeBack.hit(id, start + i, hitter)).toBe("counted");
+          expect(log).toEqual([]);
+          expect(remaining.mock.calls).toEqual(
+            hitter === undefined
+              ? []
+              : Array.from({ length: hits - 1 }, (_, i) => [
+                  id,
+                  hitter,
+                  hits - 1 - i,
+                ]),
+          );
+          const breakingHit = () => takeBack.hit(id, start + hits - 1, hitter);
+          const sequence = ["itemReturnOf", "release", "remove", "returnItem"];
+          if (hitter !== undefined) sequence.push("taken");
+          if (failure === undefined) {
+            expect(breakingHit()).toBe("taken");
+            expect(log).toEqual(sequence);
             expect(returnItem).toHaveBeenCalledOnce();
             expect(returnItem.mock.calls[0]?.[0]).toBe(itemReturn);
-          } else expect(returnItem).not.toHaveBeenCalled();
-          expect(remove).toHaveBeenCalledExactlyOnceWith(id);
-          expect(taken).toHaveBeenCalledExactlyOnceWith(id, player);
-          for (let i = 0; i < hits - 1; i++)
-            expect(remaining).toHaveBeenNthCalledWith(
-              i + 1,
-              id,
-              player,
-              hits - 1 - i,
+            if (hitter === undefined) expect(taken).not.toHaveBeenCalled();
+            else expect(taken).toHaveBeenCalledExactlyOnceWith(id, hitter);
+          } else {
+            expect(breakingHit).toThrow(error);
+            expect(log).toEqual(
+              sequence.slice(0, sequence.indexOf(failure) + 1),
             );
+            expect(returnItem).not.toHaveBeenCalled();
+            expect(taken).not.toHaveBeenCalled();
+          }
+          expect(itemReturnOf).toHaveBeenCalledExactlyOnceWith(id, hitter);
+          if (failure !== "itemReturnOf")
+            expect(release).toHaveBeenCalledExactlyOnceWith(id);
+          if (failure === undefined || failure === "remove")
+            expect(remove).toHaveBeenCalledExactlyOnceWith(id);
+
+          if (failure === "remove") {
+            for (let i = 0; i < hits - 1; i++)
+              expect(takeBack.hit(id, start + hits + i, hitter)).toBe(
+                "counted",
+              );
+            expect(() =>
+              takeBack.hit(id, start + 2 * hits - 1, hitter),
+            ).toThrow(error);
+            expect(remove).toHaveBeenCalledTimes(2);
+            expect(returnItem).not.toHaveBeenCalled();
+            expect(taken).not.toHaveBeenCalled();
+          }
         },
       ),
     );
+  });
+
+  it("removes and shows feedback when no item is available to return", () => {
+    const remove = vi.fn();
+    const returnItem = vi.fn();
+    const taken = vi.fn();
+    const takeBack = new TakeBackByHits<string>({
+      rule: hitRule(1, ticks(40)),
+      itemReturnOf: () => undefined,
+      remove,
+      returnItem,
+      feedback: { remaining: vi.fn(), taken },
+    });
+    expect(takeBack.hit("a", 0, player)).toBe("taken");
+    expect(remove).toHaveBeenCalledExactlyOnceWith("a");
+    expect(returnItem).not.toHaveBeenCalled();
+    expect(taken).toHaveBeenCalledExactlyOnceWith("a", player);
+    expect(remove).toHaveBeenCalledBefore(taken);
   });
 
   it("resets the count exactly when a hit gap exceeds resetTicks", () => {
@@ -99,7 +140,6 @@ describe("TakeBackByHits", () => {
             returnItem: () => log.push(-1),
             remove: () => log.push(-2),
             feedback: { remaining: (_id, _player, left) => log.push(left) },
-            order: ["giveBack", "remove"],
           });
           let tick = 0;
           let runLength = 1;
@@ -136,7 +176,6 @@ describe("TakeBackByHits", () => {
             returnItem,
             remove: vi.fn(),
             feedback: { remaining },
-            order: ["giveBack", "remove"],
           });
           expect(takeBack.hit("a", 0, player)).toBe("counted");
           reason = "blocked";
@@ -175,7 +214,6 @@ describe("TakeBackByHits", () => {
           returnItem,
           remove: vi.fn(),
           feedback: { remaining: vi.fn() },
-          order: ["giveBack", "remove"],
         });
         const finalTarget = { key: first };
         expect(takeBack.hit({ key: first }, 0, player)).toBe("counted");
@@ -209,7 +247,6 @@ describe("TakeBackByHits", () => {
       returnItem,
       remove: vi.fn(),
       feedback: { remaining, taken },
-      order: ["giveBack", "remove"],
     });
     expect(takeBack.hit("a", 0, undefined)).toBe("counted");
     expect(takeBack.hit("blocked", 1, undefined)).toBe("refused");

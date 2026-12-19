@@ -23,7 +23,6 @@ export class FirePitActions {
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
     },
-    order: ["giveBack", "remove"],
   });
 
   constructor(private readonly world: FirePitWorld) {}
