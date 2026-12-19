@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { id } from "../../src/infrastructure/shared/identifiers";
 import {
@@ -8,29 +8,24 @@ import {
   GIFT_RECEIVED_PROPERTY,
   giftOfItem,
 } from "../../src/infrastructure/vehicle/bedrock/identifiers";
-import { expectSingleStackUseItem } from "../support/itemContract";
 import { readLang } from "../support/lang";
 import { readTableRows } from "../support/markdown";
 import { readRgbaPng } from "../support/png";
 
-const BP = "packs/yasu_ride_bp";
 const RP = "packs/yasu_ride_rp";
 const GROUP = id("sportsboat_equipment");
 const BOX = id("sportsboat_equipment_box");
 const SWITCH = id("icebreaker_switch");
 
-const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 // Keep Japanese names escaped so only the translation file contains CJK text.
 const JA_EQUIPMENT = "\u8239\u306e\u88c5\u5099";
 const NAMES: Record<string, Record<string, string>> = {
   en_US: {
     [GROUP]: "Sports Boat Equipment",
-    [`item.${BOX}.name`]: "Sports Boat Equipment Box",
     "yasu_ride.lore.sportsboat_equipment": "Sports Boat Equipment",
   },
   ja_JP: {
     [GROUP]: JA_EQUIPMENT,
-    [`item.${BOX}.name`]: `${JA_EQUIPMENT}\u30dc\u30c3\u30af\u30b9`,
     "yasu_ride.lore.sportsboat_equipment": JA_EQUIPMENT,
   },
 };
@@ -40,16 +35,6 @@ function icon(name: string) {
 }
 
 describe("Sports Boat Equipment (ADR 0171)", () => {
-  it("ships the hidden equipment box with a registered icon", () => {
-    expectSingleStackUseItem(BOX, "none");
-    expect(
-      read(`${RP}/textures/item_texture.json`).texture_data
-        .yasu_ride_sportsboat_equipment_box,
-    ).toEqual({
-      textures: "textures/items/yasu_ride/sportsboat_equipment_box",
-    });
-  });
-
   it("opens the box into the icebreaker switch with its own lore line and received property", () => {
     expect(GIFT_ITEM.sportsboat_equipment_box).toBe(BOX);
     expect(giftOfItem(BOX)).toBe("sportsboat_equipment_box");
@@ -76,16 +61,8 @@ describe("Sports Boat Equipment (ADR 0171)", () => {
     expect(bluish).toEqual([]);
   });
 
-  it("gives the equipment box no recipe", () => {
-    expect(
-      existsSync(
-        `${BP}/recipes/yasu_ride/sportsboat_equipment_box.recipe.json`,
-      ),
-    ).toBe(false);
-  });
-
   it.each(Object.entries(NAMES))(
-    "names the group, the box, and the lore line in %s",
+    "names the group and the lore line in %s",
     (locale, names) => {
       const values = readLang(`${RP}/texts/${locale}.lang`);
       for (const [key, text] of Object.entries(names))

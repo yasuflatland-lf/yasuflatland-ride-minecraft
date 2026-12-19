@@ -6,7 +6,7 @@ import {
 import type { AppliedChange, EditKind, PlannedChange } from "./change";
 import { isKeptState } from "./guard";
 
-type WriteDecision = "skip" | "conflict" | "unchanged" | "write";
+type WriteDecision = "unreadable" | "skip" | "conflict" | "unchanged" | "write";
 type WriteOutcome = Exclude<WriteDecision, "write"> | "written";
 
 export function decideWrite(
@@ -15,7 +15,7 @@ export function decideWrite(
   _kind: EditKind,
   mayEdit: () => boolean,
 ): WriteDecision {
-  if (!before) return "skip";
+  if (!before) return "unreadable";
   if (
     change.expected &&
     !sameBlockStateIgnoringDerived(before, change.expected)
@@ -29,7 +29,14 @@ export function decideWrite(
 export interface EditTally {
   changed: number;
   skipped: number;
+  unreadable: number;
   readonly applied: AppliedChange[];
+}
+
+export function keepsUndoEntry(
+  tally: Pick<EditTally, "changed" | "unreadable">,
+): boolean {
+  return tally.changed === 0 && tally.unreadable > 0;
 }
 
 export function tallyWrite(
@@ -37,11 +44,12 @@ export function tallyWrite(
   outcome: WriteOutcome,
   change: PlannedChange,
   before: BlockState | undefined,
-): { changed: number; skipped: number; applied?: AppliedChange } {
+): Omit<EditTally, "applied"> & { applied?: AppliedChange } {
   if (outcome === "written") {
     return {
       changed: 1,
       skipped: 0,
+      unreadable: 0,
       applied:
         kind === "undoable" && before
           ? { cell: change.cell, before, after: change.after }
@@ -50,7 +58,11 @@ export function tallyWrite(
   }
   return {
     changed: 0,
+    unreadable: outcome === "unreadable" ? 1 : 0,
     skipped:
-      outcome === "conflict" || (outcome === "skip" && kind === "undo") ? 1 : 0,
+      outcome === "conflict" ||
+      (kind === "undo" && (outcome === "skip" || outcome === "unreadable"))
+        ? 1
+        : 0,
   };
 }

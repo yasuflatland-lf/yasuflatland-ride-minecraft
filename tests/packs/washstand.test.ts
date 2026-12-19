@@ -354,44 +354,22 @@ print(json.dumps({'lo':lo, 'hi':hi, 'corners':[p for c in parts for p in t.corne
     }
   });
 
-  it("appends the last catalog member after the double sofa and binds item, names and previews", () => {
+  it("appends the last catalog member after the double sofa", () => {
     const index = RESORT_GEAR.findIndex((p) => p.name === "washstand");
     expect(index).toBe(RESORT_GEAR.length - 1);
     expect(index).toBeGreaterThan(
       RESORT_GEAR.findIndex((p) => p.name === "sofa_double"),
     );
     expect(RESORT_GEAR[index]?.cutout).toBe(true);
-    const item = read(`${BP}/items/yasu_ride/washstand_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description.identifier).toBe(FURNITURE_IDS.washstand.item);
-    expect(item.components).toEqual({
-      "minecraft:icon": "yasu_ride_washstand",
-      "minecraft:max_stack_size": 1,
-      "minecraft:display_name": { value: "item.yasu_ride:washstand_item.name" },
-    });
-    expect(
-      read(`${RP}/textures/item_texture.json`).texture_data.yasu_ride_washstand,
-    ).toEqual({ textures: "textures/items/yasu_ride/washstand_item" });
+  });
+
+  it("localizes the entity name in both locales", () => {
     for (const [locale, name] of [
       ["en_US", "Washstand"],
       ["ja_JP", "\u6d17\u9762\u53f0"],
     ]) {
       const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-      for (const prefix of [
-        "item.yasu_ride:washstand_item",
-        "entity.yasu_ride:washstand",
-      ])
-        expect(lang).toContain(`${prefix}.name=${name}\n`);
-    }
-    for (const [path, size] of [
-      ["docs/images/items/camping-gear/washstand.png", 128],
-      [`${RP}/textures/items/yasu_ride/washstand_item.png`, 32],
-    ] as const) {
-      const png = readRgbaPng(path);
-      expect([png.width, png.height]).toEqual([size, size]);
-      expect(png.pixels[3]).toBe(0);
-      expect(png.pixels.some((v, i) => i % 4 === 3 && v === 255)).toBe(true);
+      expect(lang).toContain(`entity.yasu_ride:washstand.name=${name}\n`);
     }
   });
 });

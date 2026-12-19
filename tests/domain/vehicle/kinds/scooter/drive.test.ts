@@ -390,3 +390,31 @@ it("reaches hover when the roof leaves room to clear the water", () => {
   }
   expect(drive.form).toBe("hover");
 });
+
+it("lowers the wheels on approach to deep water and returns to car on touchdown", () => {
+  const drive = new ScooterDrive(0, { form: "landing" });
+  const bed = -10;
+  let y = 10;
+  let vy = 0;
+  const ticksToWater = Math.ceil(y / SCOOTER_SPEC.landingSink);
+  for (let tick = 0; tick <= ticksToWater; tick++) {
+    const { impulse } = drive.step(idle, {
+      ...context(),
+      tick,
+      onGround: false,
+      location: { x: 0, y, z: 0 },
+      velocity: { x: 0, y: vy, z: 0 },
+      solidAt: (o) => y + o.y < bed,
+      waterAt: (o) => y + o.y >= bed && y + o.y < 0,
+    });
+    if (y < 0) {
+      expect(drive.form).toBe("car");
+      return;
+    }
+    expect(drive.form).toBe("landing");
+    expect(drive.inspect().wheelsDown).toBe(y < SCOOTER_SPEC.gearDownHeight);
+    vy += impulse.y;
+    y += vy;
+  }
+  throw new Error("Scooter did not reach the water");
+});
