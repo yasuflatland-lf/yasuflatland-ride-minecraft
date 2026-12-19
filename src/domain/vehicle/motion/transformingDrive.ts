@@ -68,12 +68,13 @@ function stepProbe(
     );
 }
 
-/** Whether there is a solid block within gearDownHeight below the center or a corner of the vehicle. */
-function groundNear(
+/** Whether a probed cell within gearDownHeight below the center or a corner is solid, or water for a surface kind. */
+function touchdownNear(
   ctx: TickContext,
   f: Vec2,
   spec: TransformingSpec,
 ): boolean {
+  const floats = floatsOnSurface(spec.waterPolicy);
   const d = spec.gearProbeOffset;
   const spots = [
     [0, 0],
@@ -85,7 +86,8 @@ function groundNear(
   for (let dy = 1; dy <= spec.gearDownHeight; dy++)
     for (const [ahead, side] of spots) {
       const o = localOffset(f, ahead, side);
-      if (ctx.solidAt({ x: o.x, y: -dy, z: o.z })) return true;
+      const offset = { x: o.x, y: -dy, z: o.z };
+      if (ctx.solidAt(offset) || (floats && ctx.waterAt(offset))) return true;
     }
   return false;
 }
@@ -372,7 +374,7 @@ export class TransformingDrive implements Drive {
       speedScale,
     );
     this.gearDown = nextGearDown(this.gearDown, form, () =>
-      groundNear(ctx, step.forward, this.spec),
+      touchdownNear(ctx, step.forward, this.spec),
     );
     this.motion = step.state;
     return {
