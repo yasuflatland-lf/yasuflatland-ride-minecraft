@@ -20,7 +20,9 @@ import type {
 import type { Clock } from "../../../src/application/vehicle/ports/shared";
 import type { DecorPlacingWorld } from "../../../src/application/vehicle/room/ports";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import type { ItemReturn } from "../../../src/domain/shared/giveBack";
 import {
+  asDimensionId,
   asPlayerId,
   asVehicleId,
   type PlayerId,
@@ -406,8 +408,17 @@ export class FakeWorld
   unpackGift(playerId: string, gift: PlacementGift) {
     this.calls.push(`unpack:${playerId}:${gift}`);
   }
-  dropVehicleItem(id: string) {
-    this.calls.push(`drop:${id}`);
+  itemReturnOf(id: string): ItemReturn {
+    this.calls.push(`itemReturnOf:${id}`);
+    return {
+      item: id,
+      dimension: asDimensionId("minecraft:overworld"),
+      at: { x: 1, y: 2, z: 3 },
+      receiver: undefined,
+    };
+  }
+  returnItem(itemReturn: ItemReturn) {
+    this.calls.push(`returnItem:${itemReturn.item}`);
   }
   removeVehicle(id: string) {
     if (id === this.failRemoveOn) throw new Error("remove");
