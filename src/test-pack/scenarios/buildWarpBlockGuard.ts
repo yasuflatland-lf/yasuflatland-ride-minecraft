@@ -78,13 +78,11 @@ export async function buildWarpBlockGuard(a: Arena): Promise<Outcome> {
       "minecraft:stone_bricks",
     );
     const before = states();
-    session.setFlowForTest({
-      kind: "selected",
-      menuLevel: "root",
-      selection,
-      start: { dimensionId, cell: source.min, material: selection.material },
-      taps: { from: source.min, to: source.max },
-    });
+    const material = selection.material;
+    const range = world.heightRange(dimensionId);
+    session.tapBlock(dimensionId, source.min, material, range);
+    session.tapBlock(dimensionId, source.max, material, range);
+    if (session.flow.kind === "baseHeight") session.confirmTappedSpan(range);
     check(
       "rotate_refused",
       rotate.execute({ playerId, dimensionId }) === "refused" &&

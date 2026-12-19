@@ -12,7 +12,6 @@ import { UndoEdit } from "../../application/build/undoEdit";
 import { blockStateOf } from "../../domain/build/blockState";
 import { cellBox, cellsOf, contains } from "../../domain/build/box";
 import { planRotationAboutCenter } from "../../domain/build/rotation/rotateBox";
-import { selectionOf } from "../../domain/build/selection";
 import { cellOf, sameCell } from "../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../domain/shared/ids";
 import { BedrockBlockWorld } from "../../infrastructure/build/bedrock/bedrockBlockWorld";
@@ -87,19 +86,14 @@ export async function buildRotateBox(a: Arena): Promise<Outcome> {
         "Rotate bungalow"
     );
   };
-  const selection = selectionOf(
-    dimensionId,
-    source,
-    blockStateOf("minecraft:stone"),
-  );
-  const select = () =>
-    session.setFlowForTest({
-      kind: "selected",
-      menuLevel: "root",
-      selection,
-      start: { dimensionId, cell: source.min, material: selection.material },
-      taps: { from: source.min, to: source.max },
-    });
+  const material = blockStateOf("minecraft:stone");
+  const select = () => {
+    session.clearSelection();
+    const range = world.heightRange(dimensionId);
+    session.tapBlock(dimensionId, source.min, material, range);
+    session.tapBlock(dimensionId, source.max, material, range);
+    if (session.flow.kind === "baseHeight") session.confirmTappedSpan(range);
+  };
   const turn = () =>
     check("rotate", rotate.execute({ playerId, dimensionId }) === "rotated");
   const originalChest = a.at(20, a.gy + 1, 20);

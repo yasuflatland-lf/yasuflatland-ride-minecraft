@@ -28,7 +28,7 @@ export class RotateSelection {
       return "noSelection";
     }
     if (flow.kind === "baseHeight")
-      session.confirmSpanForRotation(this.world.heightRange(cmd.dimensionId));
+      session.confirmTappedSpan(this.world.heightRange(cmd.dimensionId));
     return this.rotate.execute(cmd) === "rotated" ? "rotated" : "refused";
   }
 }

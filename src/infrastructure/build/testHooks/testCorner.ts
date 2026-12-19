@@ -10,8 +10,6 @@ import type {
 } from "../../../application/build/ports/feedback";
 import type { PressWand } from "../../../application/build/pressWand";
 import { blockTapOf } from "../../../domain/build/blockTap";
-import { sizeOf } from "../../../domain/build/box";
-import { confirmLiveHeight } from "../../../domain/build/flow/heightFlow";
 import { routePress } from "../../../domain/build/flow/press";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
 import { cellOf } from "../../../domain/shared/cells";
@@ -91,13 +89,9 @@ export function registerTestTap(
           new ClearSelection(repo, feedback).execute({ playerId });
         else if (tap === "fixHeight") {
           // Edit fixtures use the supplied corners independently of the client's gaze.
-          if (session && flow?.kind === "baseHeight")
-            session.setFlowForTest(
-              confirmLiveHeight({
-                ...flow,
-                liveHeight: sizeOf(flow.selection.box).y,
-              }),
-            );
+          repo.update(session, (current) => {
+            current.confirmTappedSpan(blocks.heightRange(dimensionId));
+          });
         } else {
           const intent = routePress({
             flow: flow ?? { kind: "idle" },
