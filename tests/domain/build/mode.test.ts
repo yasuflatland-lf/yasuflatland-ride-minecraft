@@ -8,11 +8,11 @@ it.each([
   ["point1", true],
   ["baseHeight", true],
   ["selected", true],
-  ["heightStep", false],
+  ["heightStep", true],
   ["stairAim", true],
   ["stairContents", true],
-  ["terrainConfirm", false],
-  ["pasteAim", false],
+  ["terrainConfirm", true],
+  ["pasteAim", true],
 ] as const)("activatesBuildMode(%s) returns %s", (kind, expected) => {
   expect(activatesBuildMode(kind)).toBe(expected);
 });
