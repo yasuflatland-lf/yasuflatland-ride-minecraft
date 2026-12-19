@@ -673,7 +673,7 @@ it.each(["gable", "hip"] as const)(
       ),
     };
     expect(chooseHeighted(aboveTop, kind, OVERWORLD_RANGE)).toEqual({
-      refused: "tooLarge",
+      refused: "aboveWorld",
     });
   },
 );
