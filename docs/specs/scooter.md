@@ -161,7 +161,7 @@ The five scooter README previews include a running-board close-up; its framing i
 - Agreement: Accepted
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "Add the kind `scooter`"
 - Implementation: `packs/yasu_ride_bp/recipes/yasu_ride/scooter_item.recipe.json`, `packs/yasu_ride_bp/items/yasu_ride/scooter_item.item.json`, `packs/yasu_ride_rp/texts/en_US.lang`, `packs/yasu_ride_rp/texts/ja_JP.lang`
-- Verification: `tests/packs/scooter.test.ts` "crafts a named single-stack scooter item using its registered icon". Tests were read, not run for this spec.
+- Verification: `tests/packs/itemContract.test.ts` checks the item definition, icon, recipe kind, localized names and preview. Tests were read, not run for this spec.
 
 ## Open issues
 
