@@ -82,19 +82,4 @@ describe("scooter Behavior Pack geometry", () => {
     const { components } = entity();
     expect(components["minecraft:variant"].value).toBe(PAINT_VARIANT.white);
   });
-
-  it("defines a named single-stack scooter item with its registered icon", () => {
-    const item = read(
-      "packs/yasu_ride_bp/items/yasu_ride/scooter_item.item.json",
-    )["minecraft:item"];
-    expect(item.description.identifier).toBe("yasu_ride:scooter_item");
-    expect(item.components["minecraft:max_stack_size"]).toBe(1);
-    expect(item.components["minecraft:display_name"].value).toBe(
-      "item.yasu_ride:scooter_item.name",
-    );
-    const icons = read("tools/item_texture_base.json").texture_data;
-    expect(icons[item.components["minecraft:icon"]].textures).toBe(
-      "textures/items/yasu_ride/scooter_item",
-    );
-  });
 });

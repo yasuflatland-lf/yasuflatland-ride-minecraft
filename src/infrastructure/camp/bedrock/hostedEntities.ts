@@ -1,13 +1,6 @@
 import { type Entity, world } from "@minecraft/server";
-import { allDimensions } from "../../shared/dimensions";
 
 const HOST_REACH_OFFSETS = [-1, 0, 1] as const;
-
-export function loadedEntityIds(type: string): string[] {
-  return allDimensions().flatMap((dimension) =>
-    dimension.getEntities({ type }).map((entity) => entity.id),
-  );
-}
 
 export function hostExists(id: string): boolean {
   return world.getEntity(id)?.isValid === true;

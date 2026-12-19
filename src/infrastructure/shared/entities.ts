@@ -6,6 +6,13 @@ import {
 } from "@minecraft/server";
 import type { DimensionId } from "../../domain/shared/ids";
 import type { Vec3 } from "../../domain/shared/vec";
+import { allDimensions } from "./dimensions";
+
+export function loadedEntityIds(type: string): string[] {
+  return allDimensions().flatMap((dimension) =>
+    dimension.getEntities({ type }).map((entity) => entity.id),
+  );
+}
 
 /** An unavailable dimension or chunk leaves proximity unknown. */
 export function hasEntityNear(

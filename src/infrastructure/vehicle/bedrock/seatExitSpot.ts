@@ -1,6 +1,7 @@
 import type { Block, Dimension } from "@minecraft/server";
-import { cellOf } from "../../../domain/shared/cells";
+import { type Cell, cellCenter, cellOf } from "../../../domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../domain/shared/decorations";
+import { STAND_HAZARDS } from "../../../domain/shared/standing";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { safeBlockAt } from "../../shared/blocks";
 import { isLightBlock } from "../../shared/lightBlocks";
@@ -76,4 +77,21 @@ export function seatExitSpot(dimension: Dimension, at: Vec3): Vec3 | undefined {
   )
     return { ...at, y: row + 1 };
   return undefined;
+}
+
+export function overflowExitSpot(
+  dimension: Dimension,
+  feet: Cell,
+): Vec3 | undefined {
+  const spot = seatExitSpot(dimension, cellCenter(feet));
+  if (!spot) return undefined;
+  const floor = safeBlockAt(dimension, cellOf({ ...spot, y: spot.y - 1 }));
+  // The search also tries the row above a bush, which ground() treats as support.
+  if (
+    !floor ||
+    STAND_HAZARDS.has(floor.typeId) ||
+    floor.typeId === "minecraft:sweet_berry_bush"
+  )
+    return undefined;
+  return spot;
 }

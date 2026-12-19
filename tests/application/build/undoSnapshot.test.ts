@@ -233,12 +233,13 @@ it("restores snapshots containing laid cells while retaining space protection", 
   );
 });
 
-it("discards a failed placement, consumes history and warns once without changing the flow", () => {
+it("releases a failed snapshot only after a successful retry", () => {
   const box = boxOf(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 2, y: 66, z: 2 }),
   );
   const e = setup(box);
+  for (const c of cellsOf(box)) e.world.put(c, blockStateOf("minecraft:stone"));
   const flow = e.session.flow;
   e.structures.placeSucceeds = false;
   e.undo.execute({ playerId });
@@ -249,12 +250,23 @@ it("discards a failed placement, consumes history and warns once without changin
     dimensionId: overworld,
     anchor: box.min,
   });
-  expect(e.structures.live.size).toBe(0);
+  expect(e.structures.live.has(e.handle)).toBe(true);
   expect(e.feedback.messages).toEqual([
     { message: "undoFailed", count: undefined },
   ]);
   expect(e.session.flow).toBe(flow);
-  expect(e.session.takeUndo()).toBe("nothingToUndo");
+  expect(e.session.hasHistory).toBe(true);
+
+  e.structures.placeSucceeds = true;
+  e.undo.execute({ playerId });
+  for (const c of cellsOf(box))
+    expect(e.world.stateAt(overworld, c)).toEqual(AIR);
+  expect(e.structures.live.size).toBe(0);
+  expect(e.session.hasHistory).toBe(false);
+  expect(e.feedback.messages.at(-1)).toEqual({
+    message: "undoDone",
+    count: volume(box),
+  });
   expect(e.log.warn).toHaveBeenCalledExactlyOnceWith(
     expect.stringContaining(e.handle),
   );

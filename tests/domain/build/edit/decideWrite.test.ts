@@ -3,9 +3,21 @@ import { describe, expect, it } from "vitest";
 import { blockStateOf } from "../../../../src/domain/build/blockState";
 import {
   decideWrite,
+  keepsUndoEntry,
   tallyWrite,
 } from "../../../../src/domain/build/edit/decideWrite";
 import { cellOf } from "../../../../src/domain/shared/cells";
+
+it("keeps Undo only with zero changes and unreadable cells", () => {
+  const count = fc.oneof(fc.constant(0), fc.integer({ min: 1 }));
+  fc.assert(
+    fc.property(count, count, (changed, unreadable) => {
+      expect(keepsUndoEntry({ changed, unreadable })).toBe(
+        changed === 0 && unreadable > 0,
+      );
+    }),
+  );
+});
 
 describe.each([
   { kind: "undoable", skippedOnFailure: 0, recordsWrite: true },
@@ -40,14 +52,14 @@ describe.each([
             current: undefined,
             after: before,
             expected: undefined,
-            decision: "skip",
+            decision: "unreadable",
             checks: 0,
           },
           {
             current: undefined,
             after: before,
             expected: before,
-            decision: "skip",
+            decision: "unreadable",
             checks: 0,
           },
           {
@@ -146,20 +158,29 @@ describe.each([
         const before = blockStateOf("minecraft:stone");
         const after = blockStateOf("minecraft:dirt");
         const change = { cell: cellOf({ x, y: 64, z }), after };
-        expect(tallyWrite(kind, "skip", change, undefined)).toEqual({
+        expect(tallyWrite(kind, "unreadable", change, undefined)).toEqual({
           changed: 0,
+          unreadable: 1,
+          skipped: skippedOnFailure,
+        });
+        expect(tallyWrite(kind, "skip", change, before)).toEqual({
+          changed: 0,
+          unreadable: 0,
           skipped: skippedOnFailure,
         });
         expect(tallyWrite(kind, "conflict", change, before)).toEqual({
           changed: 0,
+          unreadable: 0,
           skipped: 1,
         });
         expect(tallyWrite(kind, "unchanged", change, before)).toEqual({
           changed: 0,
+          unreadable: 0,
           skipped: 0,
         });
         expect(tallyWrite(kind, "written", change, before)).toEqual({
           changed: 1,
+          unreadable: 0,
           skipped: 0,
           applied: recordsWrite ? { ...change, before } : undefined,
         });

@@ -1,4 +1,3 @@
-import { world } from "@minecraft/server";
 import type { GasLanternWorld } from "../../../application/camp/ports/gasLantern";
 import type { HostedKindId } from "../../../application/shared/ports/hostedItem";
 import {
@@ -12,12 +11,13 @@ import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import { SWITCH_CLICK_SOUND } from "../../../domain/shared/soundId";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { allDimensions } from "../../shared/dimensions";
+import { loadedEntityIds } from "../../shared/entities";
 import {
-  entityOfType,
-  hasEntityNear,
-  spawnWithRollback,
-} from "../../shared/entities";
-import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
+  fixedGiveBack,
+  gearAdapter,
+  isGearNear,
+  spawnIn,
+} from "../../shared/gearEntity";
 import { BedrockPaidGroundCells } from "../../shared/groundCells";
 import type { CellLayer } from "../../shared/laidCells";
 import { showHitsLeftHint } from "../../shared/players";
@@ -33,15 +33,12 @@ import {
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
 } from "../identifiers";
-import {
-  hostExists,
-  isHostAreaLoaded,
-  loadedEntityIds,
-} from "./hostedEntities";
+import { hostExists, isHostAreaLoaded } from "./hostedEntities";
 
-function gasLantern(id: GasLanternId) {
-  return entityOfType(world, id, GAS_LANTERN_TYPE);
-}
+const lanterns = gearAdapter<GasLanternId>({
+  typeIds: GAS_LANTERN_TYPE,
+  giveBackOf: fixedGiveBack(GAS_LANTERN_ITEM, GAS_LANTERN_SPEC.giveBack),
+});
 
 export class BedrockGasLanternWorld
   extends BedrockPaidGroundCells
@@ -67,13 +64,11 @@ export class BedrockGasLanternWorld
   }
 
   hasGasLanternNear(dimension: DimensionId, at: Vec3): boolean {
-    return (
-      hasEntityNear(
-        dimension,
-        GAS_LANTERN_TYPE,
-        at,
-        GAS_LANTERN_SPEC.spacing,
-      ) ?? true
+    return isGearNear(
+      dimension,
+      GAS_LANTERN_TYPE,
+      at,
+      GAS_LANTERN_SPEC.spacing,
     );
   }
 
@@ -82,12 +77,7 @@ export class BedrockGasLanternWorld
     at: Vec3,
     yaw: number,
   ): GasLanternId | undefined {
-    const entity = spawnWithRollback(
-      world.getDimension(dimension),
-      GAS_LANTERN_TYPE,
-      at,
-      yaw,
-    );
+    const entity = spawnIn(dimension, GAS_LANTERN_TYPE, at, yaw);
     return entity && asGasLanternId(entity.id);
   }
 
@@ -98,30 +88,24 @@ export class BedrockGasLanternWorld
     yaw: number,
     host: string,
   ): GasLanternId | undefined {
-    const entity = spawnWithRollback(
-      world.getDimension(dimension),
-      GAS_LANTERN_TYPE,
-      at,
-      yaw,
-      (lantern) => {
-        lantern.setDynamicProperty(GAS_LANTERN_HOST_PROPERTY, host);
-        // Entities do not provide a supporting block surface for another entity.
-        lantern.triggerEvent(GAS_LANTERN_HOSTED_EVENT);
-        lantern.clearVelocity();
-      },
-    );
+    const entity = spawnIn(dimension, GAS_LANTERN_TYPE, at, yaw, (lantern) => {
+      lantern.setDynamicProperty(GAS_LANTERN_HOST_PROPERTY, host);
+      // Entities do not provide a supporting block surface for another entity.
+      lantern.triggerEvent(GAS_LANTERN_HOSTED_EVENT);
+      lantern.clearVelocity();
+    });
     return entity && asGasLanternId(entity.id);
   }
 
   isLit(id: GasLanternId): boolean | undefined {
-    const entity = gasLantern(id);
+    const entity = lanterns.entity(id);
     return entity
       ? entity.getProperty(GAS_LANTERN_LIT_PROPERTY) === true
       : undefined;
   }
 
   setLit(id: GasLanternId, on: boolean): void {
-    const entity = gasLantern(id);
+    const entity = lanterns.entity(id);
     if (!entity) return;
     entity.setProperty(GAS_LANTERN_LIT_PROPERTY, on);
     entity.dimension.playSound(SWITCH_CLICK_SOUND, entity.location);
@@ -130,14 +114,14 @@ export class BedrockGasLanternWorld
   // A property set this tick can still read back as the old value, so a
   // switch passes the state it just set instead of reading it again.
   relayLight(id: GasLanternId, lit?: boolean): void {
-    const entity = gasLantern(id);
+    const entity = lanterns.entity(id);
     if (!entity) return;
     const on = lit ?? entity.getProperty(GAS_LANTERN_LIT_PROPERTY) === true;
     this.light.lay(id, entity, gasLanternLightCells(on, entity.location));
   }
 
   clearLight(id: GasLanternId): void {
-    this.light.lay(id, gasLantern(id), []);
+    this.light.lay(id, lanterns.entity(id), []);
   }
 
   relayLoaded(): void {
@@ -152,31 +136,22 @@ export class BedrockGasLanternWorld
     this.light.clearGone(live);
   }
 
-  dropItem(id: GasLanternId, hitter?: PlayerId): void {
-    const entity = gasLantern(id);
-    if (entity)
-      giveBack(
-        entity,
-        GAS_LANTERN_ITEM,
-        giveBackReceiver(GAS_LANTERN_SPEC.giveBack, hitter),
-      );
-  }
-
-  removeGasLantern(id: GasLanternId): void {
-    gasLantern(id)?.remove();
-  }
+  dropItem = lanterns.dropItem;
+  removeGasLantern = lanterns.remove;
 
   loadedGasLanterns(): readonly GasLanternId[] {
     return loadedEntityIds(GAS_LANTERN_TYPE).map(asGasLanternId);
   }
 
   host(id: GasLanternId): string {
-    const value = gasLantern(id)?.getDynamicProperty(GAS_LANTERN_HOST_PROPERTY);
+    const value = lanterns
+      .entity(id)
+      ?.getDynamicProperty(GAS_LANTERN_HOST_PROPERTY);
     return typeof value === "string" ? value : "";
   }
 
   isHostAreaLoaded(id: GasLanternId): boolean {
-    return isHostAreaLoaded(gasLantern(id));
+    return isHostAreaLoaded(lanterns.entity(id));
   }
 
   hostExists(hostId: string): boolean {

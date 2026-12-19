@@ -315,7 +315,10 @@ it.each([
       dimensionId,
     );
     expect(e.session.flow).toBe(selected);
-    expect(e.feedback.messages.at(-1)?.message).toBe("tooLarge");
+    expect(e.feedback.messages.at(-1)).toEqual({
+      message: "roofAboveWorld",
+      count: undefined,
+    });
   },
 );
 

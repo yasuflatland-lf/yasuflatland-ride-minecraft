@@ -63,7 +63,8 @@ export class UndoEdit {
         )
       )
         return;
-      if (!snapshotEdit.rollback(box, handle)) {
+      if (!snapshotEdit.rollback(box, handle, { retainOnFailure: true })) {
+        session.putBackUndo(entry);
         this.log.warn(`Snapshot undo failed for ${playerId}: ${handle}`);
         this.feedback.showMessage(playerId, "undoFailed");
         return;
@@ -80,7 +81,14 @@ export class UndoEdit {
         this.feedback.showMessage(playerId, busy);
         return;
       }
-      this.jobs.start(playerId, record.dimensionId, undoPlan(record), "undo");
+      this.jobs.start(
+        playerId,
+        record.dimensionId,
+        undoPlan(record),
+        "undo",
+        {},
+        entry,
+      );
     }
     const decision = selectionAfterUndo(
       entry,
