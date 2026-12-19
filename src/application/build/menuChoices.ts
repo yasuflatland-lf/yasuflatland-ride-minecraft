@@ -101,7 +101,7 @@ export class MenuChoices {
             this.ui.blocks.heightRange(flow.selection.dimensionId),
           )
         )
-          this.ui.feedback.showMessage(playerId, "heightAim");
+          this.ui.feedback.showMessage(playerId, { message: "heightAim" });
         break;
       case "openBuild":
         session.openBuildMenu();

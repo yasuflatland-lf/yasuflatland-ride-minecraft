@@ -27,7 +27,7 @@ export class SetPoint {
       ? this.world.stateAt(cmd.dimensionId, cmd.cell)
       : start.material;
     if (!isUsableMaterial(material)) {
-      this.feedback.showMessage(cmd.playerId, "materialRefused");
+      this.feedback.showMessage(cmd.playerId, { message: "materialRefused" });
       return;
     }
     const next = session.tapBlock(
@@ -37,13 +37,14 @@ export class SetPoint {
       this.world.heightRange(cmd.dimensionId),
     );
     if (next.kind === "baseHeight") {
-      this.feedback.showMessage(cmd.playerId, "heightAim");
+      this.feedback.showMessage(cmd.playerId, { message: "heightAim" });
       return;
     }
     this.feedback.showMessage(
       cmd.playerId,
-      next.kind === "selected" ? "endSet" : "pointSet",
-      next.kind === "selected" ? volume(next.selection.box) : undefined,
+      next.kind === "selected"
+        ? { message: "endSet", count: volume(next.selection.box) }
+        : { message: "pointSet" },
     );
   }
 }

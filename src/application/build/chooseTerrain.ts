@@ -21,7 +21,7 @@ export class ChooseTerrain {
     const result = session.chooseTerrain(op);
     if (!result) return;
     if (result.refused !== "tooLarge") {
-      this.feedback.showMessage(playerId, result.refused);
+      this.feedback.showMessage(playerId, { message: result.refused });
       return;
     }
     const range = this.world.heightRange(result.dimensionId);
@@ -29,6 +29,9 @@ export class ChooseTerrain {
       op === "fillBelow"
         ? fillBelowBox(result.area, range)
         : removeAboveBox(result.area, range);
-    this.feedback.showMessage(playerId, result.refused, box ? volume(box) : 0);
+    this.feedback.showMessage(playerId, {
+      message: result.refused,
+      count: box ? volume(box) : 0,
+    });
   }
 }

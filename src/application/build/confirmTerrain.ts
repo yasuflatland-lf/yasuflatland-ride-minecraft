@@ -22,13 +22,13 @@ export class ConfirmTerrain {
     const session = this.repo.getOrCreate(playerId);
     const flow = session.flow;
     if (flow.kind !== "terrainConfirm") {
-      this.feedback.showMessage(playerId, "noSelection");
+      this.feedback.showMessage(playerId, { message: "noSelection" });
       return;
     }
     if (session.isEditing) {
       // The form has closed and taps do nothing in terrainConfirm, so do not stay there.
       session.backToAiming();
-      this.feedback.showMessage(playerId, "busy");
+      this.feedback.showMessage(playerId, { message: "busy" });
       return;
     }
     const { selection, taps } = flow;
@@ -38,7 +38,10 @@ export class ConfirmTerrain {
     const box = removeAboveBox(area, range);
     if (flow.op === "removeAbove" && !box) {
       session.confirmBox(selection, "selected", taps);
-      this.feedback.showMessage(playerId, "editDoneCount", 0);
+      this.feedback.showMessage(playerId, {
+        message: "editDoneCount",
+        count: 0,
+      });
       return;
     }
     // beginCheckedEdit applies maxVolume, which terrain operations replace with a side limit (ADR 0233).
@@ -46,9 +49,9 @@ export class ConfirmTerrain {
     session.confirmBox(selection, "selected", taps);
     this.feedback.showMessage(
       playerId,
-      flow.op === "fillBelow" ? "building" : "removing",
-      undefined,
-      material,
+      flow.op === "fillBelow"
+        ? { message: "building", material }
+        : { message: "removing" },
     );
     this.jobs.start(
       playerId,

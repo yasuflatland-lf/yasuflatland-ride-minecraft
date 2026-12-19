@@ -6,7 +6,7 @@ import type { AimReader } from "../../../application/build/ports/aim";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
 import type {
   BuildFeedback,
-  BuildMessage,
+  BuildMessageId,
 } from "../../../application/build/ports/feedback";
 import type { PressWand } from "../../../application/build/pressWand";
 import { blockTapOf } from "../../../domain/build/blockTap";
@@ -73,16 +73,16 @@ export function registerTestTap(
       const playerId = asPlayerId(player.id);
       const dimensionId = asDimensionId(player.dimension.id);
       const cell = cellOf({ x, y, z });
-      let message: BuildMessage | undefined;
+      let message: BuildMessageId | undefined;
       let count: number | undefined;
       const session = repo.get(playerId);
       const flow = session?.flow;
       let menu: ReturnType<OpenSelectionMenu["execute"]> | undefined;
       const listener = {
-        onMessage: ((id, name, volume) => {
+        onMessage: ((id, value) => {
           if (id !== playerId) return;
-          message = name;
-          count = volume;
+          message = value.message;
+          count = "count" in value ? value.count : undefined;
         }) satisfies BuildFeedback["showMessage"],
       };
       feedback.listeners.add(listener);

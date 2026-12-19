@@ -27,7 +27,7 @@ export class CutBox implements BoxAction {
     const { dimensionId, box } = selection;
     const count = volume(box);
     if (count > BUILD_SPEC.maxCopyVolume) {
-      this.feedback.showMessage(playerId, "tooLarge", count);
+      this.feedback.showMessage(playerId, { message: "tooLarge", count });
       return false;
     }
     const session = this.repo.getOrCreate(playerId);
@@ -42,14 +42,14 @@ export class CutBox implements BoxAction {
           allows: (cell) => this.world.mayEdit(dimensionId, cell),
           busy: "beforeProtection",
         },
-        () => this.feedback.showMessage(playerId, "pasteBlocked"),
+        () => this.feedback.showMessage(playerId, { message: "pasteBlocked" }),
       )
     )
       return false;
     const reportCaptureRefusal = (reason: CaptureRefusal) => {
       if (reason === "tooLarge")
-        this.feedback.showMessage(playerId, "tooLarge", count);
-      else this.feedback.showMessage(playerId, "copyUnreadable");
+        this.feedback.showMessage(playerId, { message: "tooLarge", count });
+      else this.feedback.showMessage(playerId, { message: "copyUnreadable" });
     };
     const handle = this.structures.capture(dimensionId, box, playerId, "copy");
     if (isCaptureRefusal(handle)) {
@@ -71,7 +71,7 @@ export class CutBox implements BoxAction {
       })
     ) {
       this.log.warn(`build cut for ${playerId} failed; area restored`);
-      this.feedback.showMessage(playerId, "cutRestored");
+      this.feedback.showMessage(playerId, { message: "cutRestored" });
       return false;
     }
     this.repo.update(session, (session) => {
@@ -90,7 +90,7 @@ export class CutBox implements BoxAction {
       this.log.warn(
         `build cut for ${playerId} could not clear all blocks; snapshot retained for undo`,
       );
-      this.feedback.showMessage(playerId, "cutIncomplete");
+      this.feedback.showMessage(playerId, { message: "cutIncomplete" });
       return true;
     }
     reportEditCompletion(

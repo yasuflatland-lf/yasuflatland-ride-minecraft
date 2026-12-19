@@ -157,7 +157,7 @@ export class EditJobs {
     attempt(
       () => {
         if (retry) {
-          this.feedback.showMessage(job.playerId, "undoFailed");
+          this.feedback.showMessage(job.playerId, { message: "undoFailed" });
           return;
         }
         reportEditCompletion(

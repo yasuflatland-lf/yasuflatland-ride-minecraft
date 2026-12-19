@@ -20,14 +20,12 @@ export class ChooseHeighted {
     );
     if ("refused" in result) {
       if (result.refused === "aboveWorld")
-        this.feedback.showMessage(cmd.playerId, "roofAboveWorld");
+        this.feedback.showMessage(cmd.playerId, { message: "roofAboveWorld" });
       return;
     }
-    this.feedback.showMessage(
-      cmd.playerId,
-      "building",
-      undefined,
-      result.material,
-    );
+    this.feedback.showMessage(cmd.playerId, {
+      message: "building",
+      material: result.material,
+    });
   }
 }

@@ -97,7 +97,7 @@ export class SnapshotEdit {
   }
 
   private reportBusy(): "busy" {
-    this.feedback.showMessage(this.context.playerId, "busy");
+    this.feedback.showMessage(this.context.playerId, { message: "busy" });
     return "busy";
   }
 }
@@ -116,8 +116,8 @@ export function reportEditCompletion(
     flowOffersUndo: airPressOffersUndo(session.flow) && session.hasHistory,
   });
   if (message === "undoDonePartial")
-    feedback.showMessage(playerId, message, count, undefined, skipped);
-  else feedback.showMessage(playerId, message, count);
+    feedback.showMessage(playerId, { message, count, skippedCount: skipped });
+  else feedback.showMessage(playerId, { message, count });
   if (takesUndoHint && count > 0 && session.takeUndoHint())
     feedback.showUndoHint(playerId);
 }

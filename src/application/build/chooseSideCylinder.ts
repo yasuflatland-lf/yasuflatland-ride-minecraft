@@ -17,7 +17,7 @@ export class ChooseSideCylinder {
   execute({ playerId }: { playerId: PlayerId }): void {
     const flow = this.repo.get(playerId)?.flow;
     if (!flow || !isShapeEntryOffered(flow, "sideCylinder")) {
-      this.feedback.showMessage(playerId, "noSelection");
+      this.feedback.showMessage(playerId, { message: "noSelection" });
       return;
     }
     const direction = this.aim.aim(playerId)?.ray.direction;

@@ -59,30 +59,41 @@ function setup() {
 
 const player = asPlayerId("player");
 const other = asPlayerId("other");
-const optionalCount = fc.option(fc.nat(), { nil: undefined });
 
 it("records only the latest message per player", () => {
   fc.assert(
     fc.property(
       fc.constantFrom("undoDonePartial", "undoDone", "building"),
-      optionalCount,
-      optionalCount,
+      fc.nat(),
+      fc.nat(),
       (message, count, skippedCount) => {
         const { feedback, messages } = setup();
         const material = blockStateOf("minecraft:oak_log", {
           pillar_axis: "x",
         });
         expect(messages.last(player)).toBeUndefined();
-        feedback.showMessage(player, "editDone", 12);
-        feedback.showMessage(other, "copied", 7);
-        feedback.showMessage(player, message, count, material, skippedCount);
-        expect(messages.last(player)).toEqual({ message, count, skippedCount });
+        feedback.showMessage(player, { message: "editDone", count: 12 });
+        feedback.showMessage(other, { message: "copied", count: 7 });
+        feedback.showMessage(
+          player,
+          message === "building"
+            ? { message, material }
+            : message === "undoDone"
+              ? { message, count }
+              : { message, count, skippedCount },
+        );
+        expect(messages.last(player)).toEqual({
+          message,
+          count: message === "building" ? undefined : count,
+          skippedCount:
+            message === "undoDonePartial" ? skippedCount : undefined,
+        });
         expect(messages.last(other)).toEqual({
           message: "copied",
           count: 7,
           skippedCount: undefined,
         });
-        feedback.showMessage(player, "selectionCleared");
+        feedback.showMessage(player, { message: "selectionCleared" });
         expect(messages.last(player)).toEqual({
           message: "selectionCleared",
           count: undefined,
@@ -98,8 +109,12 @@ it("counts undo hints per player and forgets only that player's records", () => 
     fc.property(fc.integer({ min: 1, max: 20 }), (count) => {
       const { feedback, messages } = setup();
       expect(messages.hints(player)).toBe(0);
-      feedback.showMessage(player, "undoDonePartial", 3, undefined, 2);
-      feedback.showMessage(other, "undoDone", 4);
+      feedback.showMessage(player, {
+        message: "undoDonePartial",
+        count: 3,
+        skippedCount: 2,
+      });
+      feedback.showMessage(other, { message: "undoDone", count: 4 });
       feedback.showUndoHint(other);
       for (let i = 0; i < count; i++) feedback.showUndoHint(player);
       expect(messages.hints(player)).toBe(count);

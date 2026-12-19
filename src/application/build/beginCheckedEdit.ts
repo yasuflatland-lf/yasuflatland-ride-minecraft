@@ -10,12 +10,12 @@ export function beginCheckedEdit(
   count: number,
 ): boolean {
   if (count > BUILD_SPEC.maxVolume) {
-    feedback.showMessage(playerId, "tooLarge", count);
+    feedback.showMessage(playerId, { message: "tooLarge", count });
     return false;
   }
   const refusal = session.beginEdit();
   if (refusal) {
-    feedback.showMessage(playerId, refusal);
+    feedback.showMessage(playerId, { message: refusal });
     return false;
   }
   return true;

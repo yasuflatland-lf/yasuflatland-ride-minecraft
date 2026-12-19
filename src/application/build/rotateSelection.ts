@@ -24,7 +24,7 @@ export class RotateSelection {
       (flow?.kind !== "selected" && flow?.kind !== "baseHeight") ||
       !inDimension(flow.selection, cmd.dimensionId)
     ) {
-      this.feedback.showMessage(cmd.playerId, "noSelection");
+      this.feedback.showMessage(cmd.playerId, { message: "noSelection" });
       return "noSelection";
     }
     if (flow.kind === "baseHeight")

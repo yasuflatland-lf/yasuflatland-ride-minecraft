@@ -1,4 +1,4 @@
-import type { BuildMessage } from "../../application/build/ports/feedback";
+import type { BuildMessageId } from "../../application/build/ports/feedback";
 
 import type { PressRole } from "../../domain/build/flow/press";
 
@@ -30,7 +30,7 @@ export function buildItemRole(
 
 export const BUILD_MESSAGE: Readonly<
   Record<
-    | BuildMessage
+    | BuildMessageId
     | "heightAimSize"
     | "heightSize"
     | "pasteInactive"
