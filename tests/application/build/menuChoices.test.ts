@@ -7,28 +7,27 @@ import {
   contentsMenu,
   shapeMenu,
 } from "../../../src/domain/build/flow/menu";
-import {
-  chooseStairs,
-  fixStairGoal,
-} from "../../../src/domain/build/flow/stairFlow";
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { backToAiming } from "../../../src/domain/build/flow/stepBack";
-import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
-import { staircaseToward } from "../../../src/domain/build/stairs/staircase";
+import type { BuildSession } from "../../../src/domain/build/session";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
-import { chooseHeightedFlow } from "../../support/buildSelection";
+import {
+  enterHeightStep,
+  enterStairContents,
+  enterTerrainConfirm,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import { overworld } from "./fakes";
 import {
-  endpoint,
   from,
   playerId,
-  selected,
   setupMenuChoices,
   stone,
   to,
@@ -85,23 +84,44 @@ const terrainRoutes = {
   cancel: undefined,
 } as const;
 
+function select(
+  session: BuildSession,
+  start = from,
+  end = to,
+  level: "root" | "build" = "root",
+) {
+  session.clearSelection();
+  selectBetween(session, {
+    dimensionId: overworld,
+    from: start,
+    to: end,
+    material: stone,
+  });
+  if (level === "build") session.openBuildMenu();
+  const flow = session.flow;
+  if (flow.kind !== "selected") throw new Error("Expected selected flow");
+  return flow;
+}
+
 function expectDispatch(
-  flow: BuildFlow,
+  prepare: (session: BuildSession) => void,
   method: Extract<keyof MenuChoices, `choose${string}`>,
-  offered: string[],
+  entries: string[] | ((flow: BuildFlow) => string[]),
   routes: Record<
     string,
     | readonly [keyof ReturnType<typeof setupMenuChoices>["cases"], object]
     | undefined
   >,
 ) {
-  expect(Object.keys(routes)).toEqual(expect.arrayContaining(offered));
   for (const [id, expected] of Object.entries({
     ...routes,
     invalid: undefined,
   })) {
     const { session, cases, choices } = setupMenuChoices();
-    session.setFlowForTest(flow);
+    prepare(session);
+    const flow = session.flow;
+    const offered = typeof entries === "function" ? entries(flow) : entries;
+    expect(Object.keys(routes)).toEqual(expect.arrayContaining(offered));
     const available = offered.includes(id);
     expect(choices[method](playerId, id, tick), id).toBe(available);
     const calls = Object.entries(cases).flatMap(([action, useCase]) => {
@@ -124,22 +144,30 @@ it("dispatches only entries offered by the current flow, including stale choices
       span,
       fc.constantFrom("root", "build"),
       (start, dx, dy, dz, level) => {
-        const flow = selected(
-          cellOf(start),
-          cellOf({ x: start.x + dx, y: start.y + dy, z: start.z + dz }),
-          level,
-        );
+        const prepare = (session: BuildSession) =>
+          select(
+            session,
+            cellOf(start),
+            cellOf({ x: start.x + dx, y: start.y + dy, z: start.z + dz }),
+            level,
+          );
         expectDispatch(
-          flow,
+          prepare,
           "chooseShape",
-          [...shapeMenu(flow), ...buildMenu(flow)].map(({ id }) => id),
+          (flow) =>
+            [...shapeMenu(flow), ...buildMenu(flow)].map(({ id }) => id),
           shapeRoutes,
         );
-        expectDispatch(flow, "chooseContents", [], contentsRoutes);
+        expectDispatch(prepare, "chooseContents", [], contentsRoutes);
       },
     ),
   );
-  expectDispatch({ kind: "idle" }, "chooseShape", [], shapeRoutes);
+  expectDispatch(
+    (session) => session.clearSelection(),
+    "chooseShape",
+    [],
+    shapeRoutes,
+  );
 });
 
 it.each([
@@ -149,7 +177,7 @@ it.each([
   "dispatches root Fill and rejects Place for a %s",
   (_shape, end) => {
     const { session, cases, choices } = setupMenuChoices();
-    session.setFlowForTest(selected(from, end));
+    select(session, from, end);
     expect(choices.chooseShape(playerId, "place", tick)).toBe(false);
     expect(cases.confirmShape.execute).not.toHaveBeenCalled();
     expect(choices.chooseShape(playerId, "fill", tick)).toBe(true);
@@ -162,11 +190,13 @@ it.each([
 
 it("dispatches only contents offered for the selected shape", () => {
   for (const kind of ["hip", "cube"] as const) {
-    const flow = chooseHeightedFlow(endpoint, kind);
     expectDispatch(
-      flow,
+      (session) => {
+        select(session);
+        enterHeightStep(session, kind);
+      },
       "chooseContents",
-      contentsMenu(flow).map(({ id }) => id),
+      (flow) => contentsMenu(flow).map(({ id }) => id),
       contentsRoutes,
     );
   }
@@ -179,13 +209,14 @@ it("dispatches stair and terrace choices only for the matching fixed goal", () =
       fc.constantFrom("stairs", "terrace"),
       fc.boolean(),
       (width, op, fixed) => {
-        const aim = chooseStairs(selected(from, { ...from, x: width - 1 }), op);
-        if (aim.kind !== "stairAim") throw new Error("Expected stair aim");
-        const goal = staircaseToward(aim.row, cellOf({ x: 0, y: 62, z: 4 }));
-        if (!goal) throw new Error("Expected staircase");
-        const flow = fixed ? fixStairGoal(aim, goal) : aim;
+        const prepare = (session: BuildSession) => {
+          select(session, from, cellOf({ ...from, x: width - 1 }));
+          if (fixed)
+            enterStairContents(session, op, cellOf({ x: 0, y: 62, z: 4 }));
+          else expect(session.chooseStairs(op)).toBeUndefined();
+        };
         expectDispatch(
-          flow,
+          prepare,
           "chooseStairContents",
           fixed && op === "stairs"
             ? ["passage", "fillBelow", "stepsOnly", "cancel"]
@@ -193,7 +224,7 @@ it("dispatches stair and terrace choices only for the matching fixed goal", () =
           { ...stairRoutes, confirm: undefined },
         );
         expectDispatch(
-          flow,
+          prepare,
           "chooseTerrace",
           fixed && op === "terrace" ? ["confirm", "cancel"] : [],
           { ...terraceRoutes, passage: undefined },
@@ -211,7 +242,7 @@ it("validates utility availability before dispatching", () => {
       fc.boolean(),
       (confirmed, clipboard, history) => {
         const { session, cases, choices } = setupMenuChoices();
-        session.setFlowForTest({ kind: "idle" });
+        session.clearSelection();
         const box = boxOf(from, to);
         if (confirmed) session.confirmBox(selectionOf(overworld, box, stone));
         if (clipboard)
@@ -246,16 +277,13 @@ it("validates utility availability before dispatching", () => {
 
 it("ends paste aiming and clears the clipboard and confirmed box", () => {
   const { session, choices, cases } = setupMenuChoices();
-  for (const flow of [
-    { kind: "idle" } as const,
-    {
-      kind: "point1",
-      start: { dimensionId: overworld, cell: from, material: stone },
-    } as const,
-    endpoint,
-    chooseHeightedFlow(endpoint, "hip"),
-  ]) {
-    session.setFlowForTest(flow);
+  for (const kind of ["idle", "point1", "selected", "heightStep"] as const) {
+    session.clearSelection();
+    if (kind === "point1")
+      startAt(session, { dimensionId: overworld, cell: from, material: stone });
+    if (kind === "selected" || kind === "heightStep") select(session);
+    if (kind === "heightStep") enterHeightStep(session, "hip");
+    expect(session.flow.kind).toBe(kind);
     expect(choices.choosePaste(playerId, "endPaste")).toBe(false);
   }
   expect(cases.endPasting.execute).not.toHaveBeenCalled();
@@ -263,7 +291,6 @@ it("ends paste aiming and clears the clipboard and confirmed box", () => {
     selectionOf(overworld, boxOf(from, to), stone),
     structureClipboard(boxOf(from, to), () => stone),
   );
-  session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
   expect(choices.choosePaste(playerId, "endPaste")).toBe(true);
   expect(cases.endPasting.execute).toHaveBeenCalledExactlyOnceWith(playerId);
   expect(session.flow.kind).toBe("idle");
@@ -274,9 +301,17 @@ it("ends paste aiming and clears the clipboard and confirmed box", () => {
 });
 
 it("offers terrain entries only during the confirmation", () => {
-  expectDispatch(endpoint, "chooseTerrain", [], terrainRoutes);
   expectDispatch(
-    chooseTerrain(endpoint, "removeAbove"),
+    (session) => select(session),
+    "chooseTerrain",
+    [],
+    terrainRoutes,
+  );
+  expectDispatch(
+    (session) => {
+      select(session);
+      enterTerrainConfirm(session, "removeAbove");
+    },
     "chooseTerrain",
     ["confirm", "cancel"],
     terrainRoutes,
@@ -318,9 +353,14 @@ it("dispatches each offered paste entry exactly once and ignores all unoffered i
       ),
       (history, aiming, entryId) => {
         const { session, choices, cases } = setupMenuChoices();
-        session.setFlowForTest(
-          aiming ? { kind: "pasteAim", manualTurn: 0 } : { kind: "idle" },
-        );
+        session.clearSelection();
+        if (aiming) {
+          const box = boxOf(from, to);
+          session.completeCopy(
+            selectionOf(overworld, box, stone),
+            structureClipboard(box, () => stone),
+          );
+        }
         if (history)
           session.finishEdit(
             {
@@ -356,11 +396,11 @@ it("refreshes the preview at the current tick after changing menu levels", () =>
   fc.assert(
     fc.property(fc.integer({ min: -100, max: 100 }), (x) => {
       const { session, choices, refresh } = setupMenuChoices();
-      const initial = selected(
+      const initial = select(
+        session,
         cellOf({ ...from, x }),
         cellOf({ ...to, x: x + 3 }),
       );
-      session.setFlowForTest(initial);
       const levels: unknown[] = [];
       refresh.mockImplementation(() => {
         levels.push(session.flow.kind === "selected" && session.flow.menuLevel);
@@ -384,8 +424,11 @@ it("reopens height aiming from the selected height and reports the change once",
   fc.assert(
     fc.property(fc.integer({ min: 1, max: 40 }), (height) => {
       const { session, choices, feedback } = setupMenuChoices();
-      const initial = selected(from, cellOf({ ...to, y: from.y + height - 1 }));
-      session.setFlowForTest(initial);
+      const initial = select(
+        session,
+        from,
+        cellOf({ ...to, y: from.y + height - 1 }),
+      );
       choices.openShapeMenu(playerId, tick);
       expect(choices.chooseShape(playerId, "adjustHeight", tick)).toBe(true);
       expect(choices.chooseShape(playerId, "adjustHeight", tick)).toBe(false);
@@ -395,7 +438,8 @@ it("reopens height aiming from the selected height and reports the change once",
       expect(flow.liveHeight).toBe(height);
       expect(flow.baseBox.max.y).toBe(from.y);
       expect(session.confirmLiveHeight()).toBe(true);
-      expect(session.flow).toEqual(initial);
+      const { freshEnd: _, ...expected } = initial;
+      expect(session.flow).toEqual(expected);
     }),
   );
 });

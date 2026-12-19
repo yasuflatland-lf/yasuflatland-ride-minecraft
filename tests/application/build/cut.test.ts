@@ -9,12 +9,10 @@ import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
-import {
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+import { tapAir, tapBlock } from "../../support/buildSelection";
+import { selectBetween } from "../../support/buildSession";
 import {
   cellKey,
   FakeFeedback,
@@ -299,17 +297,25 @@ it("restores failed cuts without changing the session or discarding prior handle
         const previousHandles = [...e.structures.live];
         const clipboard = e.session.clipboard;
         const confirmed = e.session.confirmedBox;
-        const flow = confirmEndpointHeight(
-          tapAir(
-            tapBlock({ kind: "idle" }, overworld, origin, stone),
-            cellOf({
-              x,
-              y: 65,
-              z: 1,
-            }),
-          ),
-        );
-        e.session.setFlowForTest(flow);
+        const end = cellOf({ x, y: 65, z: 1 });
+        if (confirmed) {
+          e.session.confirmBox(confirmed, "selected", {
+            from: origin,
+            to: origin,
+          });
+          e.session.chooseTerrain("removeAbove");
+          expect(e.session.backToAiming()).toBe(true);
+          e.session.tapAir(end, OVERWORLD_RANGE);
+        } else {
+          selectBetween(e.session, {
+            dimensionId: overworld,
+            from: origin,
+            to: end,
+            material: stone,
+          });
+        }
+        const flow = e.session.flow;
+        expect(flow.kind).toBe("selected");
         const before = structuredClone(e.session);
         e.structures.calls.length = 0;
         e.feedback.messages.length = 0;
@@ -431,14 +437,18 @@ it.each(["tooLarge", "busy"] as const)(
       x: refusal === "tooLarge" ? BUILD_SPEC.maxCopyVolume : 1,
       z: 1,
     });
-    const flow = confirmEndpointHeight(
-      tapAir(tapBlock({ kind: "idle" }, overworld, origin, stone), end),
-    );
     const previous = boxOf(origin, origin);
     const clipboard = structureClipboard(previous, () => stone);
     e.session.completeCopy(selectionOf(overworld, previous, stone), clipboard);
-    e.session.setFlowForTest(flow);
     const confirmed = e.session.confirmedBox;
+    if (!confirmed) throw new Error("Expected confirmed box");
+    e.session.confirmBox(confirmed, "selected", { from: origin, to: origin });
+    e.session.chooseTerrain("removeAbove");
+    expect(e.session.backToAiming()).toBe(true);
+    e.session.tapAir(end, OVERWORLD_RANGE);
+    e.session.confirmTappedSpan(OVERWORLD_RANGE);
+    const flow = e.session.flow;
+    expect(flow.kind).toBe("selected");
     if (refusal === "busy") e.session.beginEdit();
     e.choose.execute({ playerId, kind: "cut" });
     expect(e.feedback.messages.at(-1)?.message).toBe(refusal);
@@ -465,11 +475,12 @@ it("cuts every selected shape directly", () => {
         });
         const box = boxOf(origin, end);
         e.world.put(origin, stone);
-        e.session.setFlowForTest(
-          confirmEndpointHeight(
-            tapAir(tapBlock({ kind: "idle" }, overworld, origin, stone), end),
-          ),
-        );
+        selectBetween(e.session, {
+          dimensionId: overworld,
+          from: origin,
+          to: end,
+          material: stone,
+        });
         e.choose.execute({ playerId, kind: "cut" });
         expect(e.session.flow.kind).toBe("pasteAim");
         expect(e.session.isEditing).toBe(false);

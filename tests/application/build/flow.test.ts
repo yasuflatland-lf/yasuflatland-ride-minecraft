@@ -10,24 +10,20 @@ import { TapAir } from "../../../src/application/build/tapAir";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
 import { takesPointTap } from "../../../src/domain/build/flow/heightFlow";
-import { beginPasteAim } from "../../../src/domain/build/flow/paste";
-import type { BuildFlow } from "../../../src/domain/build/flow/state";
-import { cancel } from "../../../src/domain/build/flow/stepBack";
-import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { structureClipboard } from "../../support/buildClipboard";
+import { tappedSelection } from "../../support/buildSelection";
 import {
-  holdClipboard,
-  structureClipboard,
-} from "../../support/buildClipboard";
-import {
-  selectedBetween,
-  selectionFlows,
-  tapBlock,
-  tappedSelection,
-} from "../../support/buildSelection";
+  enterHeightStep,
+  enterStairContents,
+  enterTerrainConfirm,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -44,12 +40,16 @@ const from = cellOf({ x: 0, y: 64, z: 0 });
 const to = cellOf({ x: 2, y: 64, z: 2 });
 const stone = blockStateOf("minecraft:stone", { variant: "granite" });
 const dirt = blockStateOf("minecraft:dirt");
-function oversizedSelection(to: Cell) {
-  // Edit validation also handles boxes above the wand's copy-volume cap.
-  return {
-    ...selectedBetween({ from, to, dimensionId: overworld, material: stone }),
-    selection: selectionOf(overworld, boxOf(from, to), stone),
-  };
+function oversizedSelection(
+  session: ReturnType<typeof setup>["session"],
+  to: Cell,
+) {
+  selectBetween(session, { from, to, dimensionId: overworld, material: stone });
+  session.replaceSelection(
+    selectionOf(overworld, boxOf(from, to), stone),
+    { from, to },
+    OVERWORLD_RANGE,
+  );
 }
 
 function setup() {
@@ -73,10 +73,15 @@ function setup() {
     feedback,
     { facingOf: () => "east" },
   );
-  const endpoint = () =>
-    session.setFlowForTest(
-      selectedBetween({ from, to, dimensionId: overworld, material: stone }),
-    );
+  const endpoint = () => {
+    session.clearSelection();
+    return selectBetween(session, {
+      from,
+      to,
+      dimensionId: overworld,
+      material: stone,
+    });
+  };
   return {
     repo,
     world,
@@ -92,21 +97,65 @@ function setup() {
 }
 
 it("changes the flow and reports only accepted point taps or material refusals", () => {
-  const { selected, inProgress } = selectionFlows(from, overworld, stone);
-  const flows: BuildFlow[] = [
-    { kind: "idle" },
-    ...inProgress,
-    selected,
-    beginPasteAim(),
-  ];
   fc.assert(
     fc.property(
       fc.constantFrom(overworld, nether),
       fc.boolean(),
       (dimensionId, usable) => {
-        for (const flow of flows) {
+        for (const kind of [
+          "idle",
+          "point1",
+          "baseHeight",
+          "heightStep",
+          "stairAim",
+          "stairContents",
+          "terrainConfirm",
+          "selected",
+          "pasteAim",
+        ] as const) {
           const { session, world, point, feedback } = setup();
-          session.setFlowForTest(flow);
+          const corners = {
+            from,
+            to: cellOf({ ...from, x: from.x + 1, z: from.z + 1 }),
+            dimensionId: overworld,
+            material: stone,
+          };
+          if (kind === "point1" || kind === "baseHeight")
+            startAt(session, {
+              dimensionId: overworld,
+              cell: from,
+              material: stone,
+            });
+          if (kind === "baseHeight")
+            session.tapAir(corners.to, OVERWORLD_RANGE);
+          if (
+            kind === "heightStep" ||
+            kind === "terrainConfirm" ||
+            kind === "selected"
+          )
+            selectBetween(session, corners);
+          if (kind === "heightStep") enterHeightStep(session, "hip");
+          if (kind === "terrainConfirm")
+            enterTerrainConfirm(session, "fillBelow");
+          if (kind === "stairAim" || kind === "stairContents") {
+            selectBetween(session, {
+              ...corners,
+              to: cellOf({ ...from, x: from.x + 1 }),
+            });
+            if (kind === "stairAim") session.chooseStairs("stairs");
+            else
+              enterStairContents(
+                session,
+                "stairs",
+                cellOf({ ...from, y: from.y + 1, z: from.z - 1 }),
+              );
+          }
+          if (kind === "pasteAim")
+            session.completeCopy(
+              selectionOf(overworld, boxOf(from, to), stone),
+              structureClipboard(boxOf(from, to), () => stone),
+            );
+          expect(session.flow.kind).toBe(kind);
           world.put(to, usable ? dirt : blockStateOf("minecraft:water"));
           const before = session.flow;
           point.execute({ playerId, dimensionId, cell: to });
@@ -196,7 +245,7 @@ it("air taps require a valid endpoint and preserve the fixed selection", () => {
   const e = setup();
   e.air.execute({ playerId, end: to });
   expect(e.session.flow.kind).toBe("idle");
-  e.session.setFlowForTest(tapBlock(e.session.flow, overworld, from, stone));
+  startAt(e.session, { dimensionId: overworld, cell: from, material: stone });
   const first = e.session.flow;
   e.air.execute({ playerId });
   expect(e.session.flow).toBe(first);
@@ -254,7 +303,7 @@ it("confirms the chosen shape with the captured material, keeping its box select
 it("refuses oversized shapes with their count, unsupported styles, and busy jobs without changing the flow", () => {
   const e = setup();
   const end = cellOf({ x: 100, y: 164, z: 100 });
-  e.session.setFlowForTest(oversizedSelection(end));
+  oversizedSelection(e.session, end);
   const huge = e.session.flow;
   e.confirm.execute({ playerId, style: "fill" });
   expect(e.feedback.messages.at(-1)).toEqual({
@@ -278,7 +327,7 @@ it("refuses oversized shapes with their count, unsupported styles, and busy jobs
 it("applies the limit to the chosen style rather than the bounding volume", () => {
   const e = setup();
   const end = cellOf({ x: 49, y: 113, z: 49 });
-  e.session.setFlowForTest(oversizedSelection(end));
+  oversizedSelection(e.session, end);
   e.confirm.execute({ playerId, style: "faces" });
   expect(e.session.isEditing).toBe(true);
   expect(e.session.flow.kind).toBe("selected");
@@ -286,21 +335,30 @@ it("applies the limit to the chosen style rather than the bounding volume", () =
 
 it("Cancellation and returning to aiming preserve the confirmed box until Clear", () => {
   const e = setup();
-  e.session.confirmBox(selectionOf(nether, boxOf(from, to), stone));
-  e.endpoint();
+  e.session.confirmBox(
+    selectionOf(nether, boxOf(from, to), stone),
+    "selected",
+    { from, to },
+  );
+  e.session.replaceSelection(
+    selectionOf(overworld, boxOf(from, to), stone),
+    { from, to },
+    OVERWORLD_RANGE,
+  );
   const box = e.session.confirmedBox;
-  e.session.setFlowForTest(chooseTerrain(e.session.flow, "removeAbove"));
+  enterTerrainConfirm(e.session, "removeAbove");
   e.session.backToAiming();
   expect(e.session.flow).toEqual({
     kind: "point1",
     start: { dimensionId: overworld, cell: from, material: stone },
   });
-  e.session.setFlowForTest(cancel(e.session.flow));
+  expect(e.session.stepBack()).toBe("start");
   expect(e.session.flow.kind).toBe("idle");
   expect(e.session.confirmedBox).toBe(box);
-  e.endpoint();
   const clip = structureClipboard(boxOf(from, to), () => stone);
-  holdClipboard(e.session, clip);
+  if (!box) throw new Error("Expected confirmed box");
+  e.session.completeCopy(box, clip);
+  e.session.confirmBox(box, "selected", { from, to });
   new ClearSelection(e.repo, e.feedback).execute({ playerId });
   expect(e.session.flow.kind).toBe("idle");
   expect(e.session.confirmedBox).toBeUndefined();

@@ -5,22 +5,23 @@ import { CopyBox } from "../../../src/application/build/copyBox";
 import { CopySelection } from "../../../src/application/build/copySelection";
 import { CutBox } from "../../../src/application/build/cutBox";
 import { blockStateOf } from "../../../src/domain/build/blockState";
+import { blockTapOf } from "../../../src/domain/build/blockTap";
+import type { CellBox } from "../../../src/domain/build/box";
 import { boxOf, volume } from "../../../src/domain/build/box";
-import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
 import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import {
   FakeFeedback,
   FakeSessions,
@@ -60,18 +61,6 @@ function setup() {
     }),
   };
 }
-function endpoint(
-  from: { x: number; y: number; z: number },
-  to: { x: number; y: number; z: number },
-  dimensionId = overworld,
-) {
-  return confirmEndpointHeight(
-    tapAir(
-      tapBlock({ kind: "idle" }, dimensionId, cellOf(from), stone),
-      cellOf(to),
-    ),
-  );
-}
 
 it("copies every selected shape directly and confirms their bounding box", () => {
   fc.assert(
@@ -82,9 +71,12 @@ it("copies every selected shape directly and confirms their bounding box", () =>
         y: from.y + delta.y,
         z: from.z + delta.z,
       });
-      e.session.setFlowForTest(
-        endpoint(reverse ? to : from, reverse ? from : to),
-      );
+      selectBetween(e.session, {
+        dimensionId: overworld,
+        from: cellOf(reverse ? to : from),
+        to: cellOf(reverse ? from : to),
+        material: stone,
+      });
       const begin = vi.spyOn(e.session, "beginEdit");
       e.choose.execute({ playerId, kind: "copy" });
       const box = boxOf(cellOf(from), to);
@@ -124,7 +116,18 @@ it("preserves the clipboard, confirmed box, and flow on every over-limit copy pa
         );
         if (path === "selection")
           e.session.confirmBox(selectionOf(overworld, box, stone));
-        else e.session.setFlowForTest(endpoint(box.min, box.max));
+        else {
+          e.session.confirmBox(
+            selectionOf(nether, previous, stone),
+            "selected",
+            { from: previous.min, to: previous.max },
+          );
+          e.session.replaceSelection(
+            selectionOf(overworld, box, stone),
+            { from: box.min, to: box.max },
+            OVERWORLD_RANGE,
+          );
+        }
         const flow = e.session.flow;
         const confirmed = e.session.confirmedBox;
         const read = vi.spyOn(e.world, "stateAt");
@@ -154,21 +157,43 @@ it("refuses Copy when the selection is not confirmed", () => {
     fc.property(cell, (from) => {
       const e = setup();
       const to = cellOf({ x: from.x + 1, y: from.y, z: from.z + 1 });
-      const point = tapBlock({ kind: "idle" }, overworld, cellOf(from), stone);
-      const baseHeight = tapAir(point, to);
-      const roof = chooseHeightedFlow(endpoint(from, to), "gable");
-      for (const flow of [
-        { kind: "idle" },
-        point,
-        baseHeight,
-        roof,
-        { kind: "pasteAim", manualTurn: 0 },
-      ] as BuildFlow[]) {
-        e.session.setFlowForTest(flow);
+      const corners = {
+        dimensionId: overworld,
+        from: cellOf(from),
+        to,
+        material: stone,
+      };
+      for (const kind of [
+        "idle",
+        "point1",
+        "baseHeight",
+        "heightStep",
+        "pasteAim",
+      ] as const) {
+        e.session.clearSelection();
+        if (kind === "point1" || kind === "baseHeight")
+          startAt(e.session, {
+            dimensionId: overworld,
+            cell: cellOf(from),
+            material: stone,
+          });
+        if (kind === "baseHeight") e.session.tapAir(to, OVERWORLD_RANGE);
+        if (kind === "heightStep") {
+          selectBetween(e.session, corners);
+          enterHeightStep(e.session, "gable");
+        }
+        if (kind === "pasteAim")
+          e.session.completeCopy(
+            selectionOf(overworld, boxOf(cellOf(from), to), stone),
+            structureClipboard(boxOf(cellOf(from), to), () => stone),
+          );
+        const flow = e.session.flow;
+        const clipboard = e.session.clipboard;
+        expect(flow.kind).toBe(kind);
         e.choose.execute({ playerId, kind: "copy" });
         expect(e.feedback.messages.at(-1)?.message).toBe("noSelection");
         expect(e.session.flow).toBe(flow);
-        expect(e.session.clipboard).toBeUndefined();
+        expect(e.session.clipboard).toBe(clipboard);
       }
     }),
   );
@@ -182,18 +207,6 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
         cellOf(from),
         cellOf({ ...from, x: from.x + 1, z: from.z + 1 }),
       );
-      const selected = endpoint(box.min, box.max);
-      const flows: BuildFlow[] = [
-        { kind: "idle" },
-        tapBlock({ kind: "idle" }, overworld, cellOf(from), stone),
-        selected,
-        chooseHeightedFlow(selected, "hip"),
-        {
-          kind: "pasteAim",
-          manualTurn: 1,
-          facing: "north",
-        },
-      ];
       const copy = new CopySelection(
         e.repo,
         new CopyBox(e.repo, new FakeStructureStore(), e.feedback),
@@ -204,10 +217,39 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
         boxOf(cellOf(from), cellOf(from)),
         () => stone,
       );
-      for (const flow of flows) {
-        e.session.confirmBox(selectionOf(overworld, box, stone));
+      for (const kind of [
+        "idle",
+        "point1",
+        "selected",
+        "heightStep",
+        "pasteAim",
+      ] as const) {
+        const prepare = (confirmed: CellBox) => {
+          e.session.confirmBox(selectionOf(overworld, confirmed, stone));
+          if (kind === "pasteAim") {
+            expect(e.session.resumePasteAim()).toBe(true);
+            e.session.tapPaste(blockTapOf(overworld, box.min), 20, "north");
+            e.session.rotatePaste();
+          } else if (kind !== "idle") {
+            e.session.confirmBox(
+              selectionOf(overworld, confirmed, stone),
+              "selected",
+              { from: confirmed.min, to: confirmed.max },
+            );
+            if (confirmed === box) e.session.chooseTerrain("removeAbove");
+            else e.session.chooseStairs("stairs");
+            expect(e.session.backToAiming()).toBe(true);
+            if (kind !== "point1") {
+              e.session.tapAir(box.max, OVERWORLD_RANGE);
+              e.session.confirmTappedSpan(OVERWORLD_RANGE);
+            }
+            if (kind === "heightStep") enterHeightStep(e.session, "hip");
+          }
+          expect(e.session.flow.kind).toBe(kind);
+        };
+        e.session.clearSelection();
         holdClipboard(e.session, old);
-        e.session.setFlowForTest(flow);
+        prepare(box);
         copy.execute({ playerId });
         expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
         expect(e.session.clipboard).not.toBe(old);
@@ -224,8 +266,8 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
             x: from.x + BUILD_SPEC.maxCopyVolume,
           }),
         );
-        e.session.confirmBox(selectionOf(overworld, oversized, stone));
-        e.session.setFlowForTest(flow);
+        prepare(oversized);
+        const flow = e.session.flow;
         const clipboard = e.session.clipboard;
         const confirmed = e.session.confirmedBox;
         copy.execute({ playerId });
