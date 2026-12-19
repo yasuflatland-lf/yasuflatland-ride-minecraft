@@ -4,14 +4,13 @@ import { TrackGaze } from "../../../src/application/build/trackGaze";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf } from "../../../src/domain/build/box";
-import { chooseStairs } from "../../../src/domain/build/flow/stairFlow";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
-import { chooseHeightedFlow } from "../../support/buildSelection";
+import { enterHeightStep } from "../../support/buildSession";
 import { nether } from "./fakes";
 import { wandFixture } from "./fakes/pressWand";
 
@@ -173,7 +172,7 @@ it("samples the final ray before offering the shape or roof contents menu", () =
             box: boxOf(cell, cellOf({ ...end, y: cell.y + 3 })),
           },
         });
-        session.setFlowForTest(chooseHeightedFlow(session.flow, roof));
+        enterHeightStep(session, roof);
         expect(press.execute({ playerId, intent: "aimHeight" })).toBe("none");
         expect(
           press.execute({
@@ -225,7 +224,7 @@ it("fixes a virtual endpoint and offers the stair or terrace form only for a val
         expect(press.execute({ playerId, intent: "openUtilityMenu" })).toBe(
           "utilityMenu",
         );
-        session.setFlowForTest(chooseStairs(session.flow, op));
+        session.chooseStairs(op);
         expect(
           press.execute({
             playerId,
@@ -274,7 +273,7 @@ it("opens paste options on a plain press and refreshes only a completed paste", 
         session,
         structureClipboard(boxOf(cell, cell), () => stone, structures),
       );
-      session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
+      expect(session.resumePasteAim()).toBe(true);
       const paste = {
         ...player,
         intent: "pasteAim" as const,

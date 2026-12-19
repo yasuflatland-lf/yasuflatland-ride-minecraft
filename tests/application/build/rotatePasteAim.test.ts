@@ -4,27 +4,24 @@ import { RotatePasteAim } from "../../../src/application/build/rotatePasteAim";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf } from "../../../src/domain/build/box";
-import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 import { nextQuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { NETHER_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
 import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import { FakeFeedback, FakeSessions, nether } from "./fakes";
 
 const playerId = asPlayerId("p");
 const coordinate = fc.integer({ min: -100, max: 100 });
 const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 
-it("hints and preserves every inactive flow, including a missing session or clipboard", () => {
+it("hints and preserves every inactive flow, including a missing session", () => {
   fc.assert(
     fc.property(cell, fc.boolean(), (at, hasClipboard) => {
       const repo = new FakeSessions();
@@ -41,25 +38,25 @@ it("hints and preserves every inactive flow, including a missing session or clip
           structureClipboard(box),
         );
       const clipboard = session.clipboard;
-      const first = tapBlock(
-        { kind: "idle" },
-        nether,
-        cellOf(at),
-        blockStateOf("minecraft:stone"),
-        NETHER_RANGE,
-      );
-      const endpoint = confirmEndpointHeight(
-        tapAir(first, cellOf({ ...at, x: at.x + 2, z: at.z + 2 })),
-      );
-      const flows = [
-        { kind: "idle" } as const,
-        first,
-        endpoint,
-        chooseHeightedFlow(endpoint, "hip"),
-        ...(!hasClipboard ? [beginPasteAim()] : []),
-      ];
-      for (const flow of flows) {
-        session.setFlowForTest(flow);
+      const corners = {
+        dimensionId: nether,
+        from: cellOf(at),
+        to: cellOf({ ...at, x: at.x + 2, z: at.z + 2 }),
+        material: blockStateOf("minecraft:stone"),
+      };
+      const flows = ["idle", "point1", "selected", "heightStep"] as const;
+      for (const kind of flows) {
+        session.clearSelection();
+        if (kind === "point1")
+          startAt(session, {
+            dimensionId: nether,
+            cell: corners.from,
+            material: corners.material,
+          });
+        if (kind === "selected" || kind === "heightStep")
+          selectBetween(session, corners);
+        if (kind === "heightStep") enterHeightStep(session, "hip");
+        const flow = session.flow;
         expect(rotate.execute({ playerId })).toBe("ignored");
         expect(session.flow).toBe(flow);
         expect(session.clipboard).toBe(clipboard);

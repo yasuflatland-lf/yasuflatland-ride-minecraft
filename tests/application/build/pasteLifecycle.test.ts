@@ -10,7 +10,6 @@ import {
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
-import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -21,12 +20,11 @@ import {
   structureClipboard,
 } from "../../support/buildClipboard";
 import {
-  chooseHeightedFlow,
-  confirmEndpointHeight,
-  selectedBetween,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+  aimLiveHeight,
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import { undoRecord } from "../../support/undoRecord";
 import {
   FakeBuildPlayers,
@@ -53,7 +51,7 @@ function setup() {
     session,
     structureClipboard(boxOf(at, at), () => stone, structures),
   );
-  session.setFlowForTest(beginPasteAim());
+  expect(session.resumePasteAim()).toBe(true);
   const paste = new PasteAt(
     repo,
     world,
@@ -76,18 +74,19 @@ function setup() {
 it("leaves any flow after the exact grace delay and does not re-trigger", () => {
   fc.assert(
     fc.property(cell, fc.nat({ max: 30 }), (at, extraTicks) => {
-      const first = tapBlock({ kind: "idle" }, overworld, cellOf(at), stone);
-      const endpoint = confirmEndpointHeight(
-        tapAir(first, cellOf({ ...at, x: at.x + 2, z: at.z + 2 })),
-      );
-      const height = chooseHeightedFlow(endpoint, "gable");
-      for (const flow of [
-        { kind: "idle" } as const,
-        first,
-        endpoint,
-        height,
-        beginPasteAim(),
-      ]) {
+      const corners = {
+        dimensionId: overworld,
+        from: cellOf(at),
+        to: cellOf({ ...at, x: at.x + 2, z: at.z + 2 }),
+        material: stone,
+      };
+      for (const kind of [
+        "idle",
+        "point1",
+        "selected",
+        "heightStep",
+        "pasteAim",
+      ] as const) {
         const e = setup();
         const leave = new LeaveBuild(e.repo, new FakeTapTargets());
         const execute = vi.spyOn(leave, "execute");
@@ -97,7 +96,17 @@ it("leaves any flow after the exact grace delay and does not re-trigger", () => 
         e.session.confirmBox(
           selectionOf(overworld, boxOf(cellOf(at), cellOf(at)), stone),
         );
-        e.session.setFlowForTest(flow);
+        if (kind === "point1")
+          startAt(e.session, {
+            dimensionId: overworld,
+            cell: corners.from,
+            material: stone,
+          });
+        if (kind === "selected" || kind === "heightStep")
+          selectBetween(e.session, corners);
+        if (kind === "heightStep") enterHeightStep(e.session, "gable");
+        if (kind === "pasteAim") expect(e.session.resumePasteAim()).toBe(true);
+        const flow = e.session.flow;
         const clipboard = e.session.clipboard;
         const box = e.session.confirmedBox;
         // A one-tick item flicker must keep the copy (ADR 0203, Decision 5).
@@ -131,22 +140,33 @@ it("leaves any flow after the exact grace delay and does not re-trigger", () => 
 it("LeaveBuild twice has the same effect as once in every flow", () => {
   fc.assert(
     fc.property(cell, (at) => {
-      const first = tapBlock({ kind: "idle" }, overworld, cellOf(at), stone);
-      const endpoint = confirmEndpointHeight(
-        tapAir(first, cellOf({ ...at, x: at.x + 2, z: at.z + 2 })),
-      );
-      for (const flow of [
-        { kind: "idle" } as const,
-        first,
-        endpoint,
-        chooseHeightedFlow(endpoint, "hip"),
-        beginPasteAim(),
-      ]) {
+      const corners = {
+        dimensionId: overworld,
+        from: cellOf(at),
+        to: cellOf({ ...at, x: at.x + 2, z: at.z + 2 }),
+        material: stone,
+      };
+      for (const kind of [
+        "idle",
+        "point1",
+        "selected",
+        "heightStep",
+        "pasteAim",
+      ] as const) {
         const e = setup();
         e.session.confirmBox(
           selectionOf(overworld, boxOf(cellOf(at), cellOf(at)), stone),
         );
-        e.session.setFlowForTest(flow);
+        if (kind === "point1")
+          startAt(e.session, {
+            dimensionId: overworld,
+            cell: corners.from,
+            material: stone,
+          });
+        if (kind === "selected" || kind === "heightStep")
+          selectBetween(e.session, corners);
+        if (kind === "heightStep") enterHeightStep(e.session, "hip");
+        if (kind === "pasteAim") expect(e.session.resumePasteAim()).toBe(true);
         const leave = new LeaveBuild(e.repo, new FakeTapTargets());
         const end = vi.spyOn(e.session, "endPasting");
         leave.execute(playerId);
@@ -237,7 +257,10 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
         const clipboard = e.session.clipboard;
         let releases = 0;
         for (const { held, aiming } of steps) {
-          e.session.setFlowForTest(aiming ? beginPasteAim() : { kind: "idle" });
+          if (aiming) {
+            if (e.session.flow.kind !== "pasteAim")
+              expect(e.session.resumePasteAim()).toBe(true);
+          } else e.session.clearSelection();
           releases =
             held === "wand" ||
             held === "undo" ||
@@ -391,13 +414,13 @@ it("retains the selection across build tool swaps and resets the leave grace", (
         }
         const session = repo.getOrCreate(playerId);
 
-        const selection = selectedBetween({
+        selectBetween(session, {
           from: cellOf(a),
           to: cellOf(b),
           dimensionId: overworld,
           material: stone,
         });
-        session.setFlowForTest(selection);
+        const selection = session.flow;
         const tick = (held: HeldBuildItem) =>
           modes.execute([{ playerId, held }]);
         const almostLeave = () => {
@@ -428,13 +451,13 @@ it.each(["pasteRotate", "pastePlace"] as const)(
     );
     const session = repo.getOrCreate(playerId);
 
-    const first = tapBlock(
-      session.flow,
-      overworld,
-      cellOf({ x: 0, y: 0, z: 0 }),
-      stone,
-    );
-    session.setFlowForTest(tapAir(first, cellOf({ x: 2, y: 0, z: 2 })));
+    aimLiveHeight(session, {
+      dimensionId: overworld,
+      from: cellOf({ x: 0, y: 0, z: 0 }),
+      to: cellOf({ x: 2, y: 0, z: 2 }),
+      material: stone,
+      height: 1,
+    });
     for (let i = 0; i < BUILD_SPEC.modeLeaveTicks; i++)
       modes.execute([{ playerId, held }]);
     expect(session.flow.kind).toBe(

@@ -11,7 +11,6 @@ import { previewModel } from "../../../src/domain/build/preview/preview";
 import {
   effectiveTurn,
   FACINGS,
-  type Facing,
   turnBetween,
 } from "../../../src/domain/build/rotation/facing";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -52,21 +51,22 @@ const tapped = fc
   .map(({ cell, face }) => blockTapOf(nether, cell, face));
 const facing = fc.constantFrom(...FACINGS);
 
-function setup(facing?: Facing) {
+function setup() {
   const repo = new FakeSessions();
   const session = repo.getOrCreate(playerId);
   const clipboard = structureClipboard(
     boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 2, z: 3 })),
   );
   holdClipboard(session, clipboard);
-  session.setFlowForTest({ kind: "pasteAim", manualTurn: 0, facing });
+  expect(session.resumePasteAim()).toBe(true);
   return { repo, session, clipboard };
 }
 
 it("matches the domain target for every face and turn, including a tap without a face", () => {
   fc.assert(
     fc.property(tapped, facing, (tap, facing) => {
-      const { repo, clipboard } = setup(facing);
+      const { repo, session, clipboard } = setup();
+      session.tapPaste(tap, 0, facing);
       const resolver = new ResolvePasteTarget(repo, new FakeGroundProbe());
       expect(
         resolver.execute({ playerId, dimensionId: nether, tap, tick: 0 }),

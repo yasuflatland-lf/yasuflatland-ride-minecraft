@@ -123,3 +123,34 @@ export function holdClipboard(
   session.completeCopy(selection, clipboard);
   return requireFlow(session, "pasteAim");
 }
+
+export function aimSelectedHeight(
+  session: BuildSession,
+  height: number,
+  range = OVERWORLD_RANGE,
+) {
+  requireFlow(session, "selected");
+  session.adjustHeight(range);
+  const { baseBox, selection } = requireFlow(session, "baseHeight");
+  const size = sizeOf(baseBox);
+  const rise = height - sizeOf(selection.box).y;
+  session.aimHeight(
+    {
+      origin: {
+        x: baseBox.min.x + size.x / 2 - Math.abs(rise),
+        y: selection.box.max.y + 0.5,
+        z: baseBox.min.z + size.z / 2,
+      },
+      direction: {
+        x: rise === 0 ? 1 : Math.SQRT1_2,
+        y: Math.sign(rise) * Math.SQRT1_2,
+        z: 0,
+      },
+    },
+    range,
+  );
+  const flow = requireFlow(session, "baseHeight");
+  if (flow.liveHeight !== height)
+    throw new Error(`Expected height ${height}, got ${flow.liveHeight}`);
+  return flow;
+}

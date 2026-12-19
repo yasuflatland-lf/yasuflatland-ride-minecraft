@@ -4,20 +4,11 @@ import { RotateBox } from "../../../src/application/build/rotateBox";
 import { RotateSelection } from "../../../src/application/build/rotateSelection";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
-import {
-  adjustHeight,
-  confirmLiveHeight,
-  setHeight,
-} from "../../../src/domain/build/flow/heightFlow";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
-import {
-  heightAimingOver,
-  selectedBetween,
-  tappedSelection,
-} from "../../support/buildSelection";
+import { tappedSelection } from "../../support/buildSelection";
+import { aimLiveHeight, aimSelectedHeight } from "../../support/buildSession";
 import {
   FakeBuildPlayers,
   FakeFeedback,
@@ -39,10 +30,13 @@ function setup(liveHeight: number) {
   const structures = new FakeStructureStore(world);
   const repo = new FakeSessions(structures);
   const session = repo.getOrCreate(playerId);
-  const flow = heightAimingOver(
-    selectedBetween({ from, to, dimensionId: overworld, material }),
-  );
-  session.setFlowForTest({ ...flow, liveHeight });
+  aimLiveHeight(session, {
+    from,
+    to,
+    dimensionId: overworld,
+    material,
+    height: liveHeight,
+  });
   const feedback = new FakeFeedback();
   const core = new RotateBox(
     repo,
@@ -122,15 +116,13 @@ it("turns the current footprint and confirmed height when editing height again",
         const { session, rotate, structures } = setup(height);
         const flow = session.flow;
         if (flow.kind !== "baseHeight") throw new Error("Expected baseHeight");
-        session.setFlowForTest(confirmLiveHeight(flow));
+        session.confirmLiveHeight();
         const cmd = { playerId, dimensionId: overworld };
         if (turnFirst) expect(rotate.execute(cmd)).toBe("rotated");
         const selected = session.flow;
         if (selected.kind !== "selected") throw new Error("Expected selected");
         const before = selected.selection.box;
-        session.setFlowForTest(
-          setHeight(adjustHeight(selected, OVERWORLD_RANGE), 1),
-        );
+        aimSelectedHeight(session, 1);
         structures.calls.length = 0;
         expect(rotate.execute(cmd)).toBe("rotated");
         expect(structures.calls).toContainEqual({

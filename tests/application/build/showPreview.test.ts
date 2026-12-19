@@ -22,6 +22,7 @@ import {
 } from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
+import { locksBoxHeight } from "../../../src/domain/build/volume/kind";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE } from "../../helpers/buildHeightRange";
@@ -29,12 +30,14 @@ import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
+import { tappedSelection } from "../../support/buildSelection";
 import {
-  heightAimingOver,
-  selectedBetween,
-  tapAir,
-  tappedSelection,
-} from "../../support/buildSelection";
+  aimLiveHeight,
+  holdClipboard as copyToClipboard,
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import {
   FakeBuildPlayers,
   FakeFeedback,
@@ -97,11 +100,8 @@ it("shares one aim sample between the preview and tap target placement", () => {
     setup();
   blocks.heightRanges.set(nether, NETHER_RANGE);
   const clampedEnd = { ...end, y: NETHER_RANGE.maxY };
-  const flow = {
-    kind: "point1",
-    start: { dimensionId: nether, cell, material },
-  } as const;
-  session.setFlowForTest(flow);
+  startAt(session, { dimensionId: nether, cell, material });
+  const flow = session.flow;
   const sample = {
     input: "touch",
     ray: { ...ray, origin: { ...ray.origin, x: -2, y: NETHER_RANGE.maxY + 1 } },
@@ -134,10 +134,7 @@ it("hides an inactive player's target without reading aim", () => {
 
 it("hides a target when the marked dimension differs from the player's dimension", () => {
   const { session, preview, aim, targets } = setup();
-  session.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: overworld, cell, material },
-  });
+  startAt(session, { dimensionId: overworld, cell, material });
   targets.show(alex, { dimensionId: overworld, cell: end });
   aim.mockReturnValue({
     input: "touch",
@@ -151,10 +148,7 @@ it("hides a target when the marked dimension differs from the player's dimension
 
 it("draws the marker for its owner in the flow dimension on alternate redraws", () => {
   const { session, preview, feedback, aim } = setup();
-  session.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: nether, cell, material },
-  });
+  startAt(session, { dimensionId: nether, cell, material });
   preview.execute(0);
   preview.execute(interval);
   preview.execute(2 * interval);
@@ -171,10 +165,7 @@ it("draws the marker for its owner in the flow dimension on alternate redraws", 
 
 it("follows the aimed block and falls back to the air plane without changing the flow", () => {
   const { session, preview, feedback, aim } = setup();
-  session.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: overworld, cell, material },
-  });
+  startAt(session, { dimensionId: overworld, cell, material });
   const flow = session.flow;
   const hit = cellOf({ x: 4, y: 70, z: 2 });
   aim.mockReturnValue({
@@ -196,10 +187,7 @@ it("follows the aimed block and falls back to the air plane without changing the
 
 it("shows a virtual end marker beyond touch reach only for pointer aim", () => {
   const { session, preview, feedback, aim } = setup();
-  session.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: overworld, cell, material },
-  });
+  startAt(session, { dimensionId: overworld, cell, material });
   for (const input of ["touch", "pointer"] as const) {
     aim.mockReturnValue({ input, ray });
     preview.execute(0);
@@ -211,14 +199,11 @@ it("shows a virtual end marker beyond touch reach only for pointer aim", () => {
 
 it("keeps a fixed endpoint and does not preview an unrelated clipboard", () => {
   const { session, preview, feedback, aim } = setup();
-  session.setFlowForTest({
-    kind: "selected",
-    menuLevel: "root",
-    ...tappedSelection(
-      selectionOf(overworld, boxOf(cell, end), material),
-      cell,
-      end,
-    ),
+  selectBetween(session, {
+    from: cell,
+    to: end,
+    dimensionId: overworld,
+    material,
   });
   holdClipboard(
     session,
@@ -257,15 +242,13 @@ it("can draw the start marker before the enter delay and clears it with the sele
 
 it("uses the confirmation height calculation for roofs without mutating the session", () => {
   const { session, preview, feedback, aim, blocks } = setup();
-  session.setFlowForTest({
-    kind: "heightStep",
-    heightLocked: false,
-    base: boxOf(cell, cellOf({ x: 8, y: 64, z: 4 })),
-    heightedKind: "hip",
-    liveHeight: 3,
-    start: { dimensionId: nether, cell, material },
-    taps: { from: cell, to: cellOf({ x: 8, y: 64, z: 4 }) },
+  selectBetween(session, {
+    from: cell,
+    to: cellOf({ x: 8, y: 64, z: 4 }),
+    dimensionId: nether,
+    material,
   });
+  enterHeightStep(session, "hip", { height: 3 });
   const flow = session.flow;
   aim.mockReturnValue({ input: "pointer", ray });
   preview.execute(0);
@@ -309,14 +292,8 @@ it("keeps concurrent players and their aim targets separate", () => {
   const { session, repo, preview, feedback, aim } = setup();
   const bob = asPlayerId("bob");
   const other = repo.getOrCreate(bob);
-  session.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: overworld, cell, material },
-  });
-  other.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: nether, cell: end, material },
-  });
+  startAt(session, { dimensionId: overworld, cell, material });
+  startAt(other, { dimensionId: nether, cell: end, material });
   const modes = new UpdateBuildModes(
     repo,
     new LeaveBuild(repo, new FakeTapTargets()),
@@ -361,27 +338,10 @@ it("reports height-step sizes only on changes and resets each player's memo on e
     ),
     width: footprint,
     depth: footprint,
-    heightLocked: fc.boolean(),
     liveHeight: layer,
   });
   const players = [alex, asPlayerId("bob")] as const;
-  const otherFlow = fc.constantFrom(
-    { kind: "idle" } as const,
-    {
-      kind: "point1",
-      start: { dimensionId: overworld, cell, material },
-    } as const,
-    {
-      kind: "selected",
-      menuLevel: "root",
-      ...tappedSelection(
-        selectionOf(overworld, boxOf(cell, end), material),
-        cell,
-        end,
-      ),
-    } as const,
-    { kind: "pasteAim", manualTurn: 0 } as const,
-  );
+  const otherFlow = fc.constantFrom("idle", "point1", "selected", "pasteAim");
   const action = fc.oneof(
     shape.map((shape) => ({ kind: "shape", shape }) as const),
     fc
@@ -413,39 +373,32 @@ it("reports height-step sizes only on changes and resets each player's memo on e
           ray: { ...ray, origin: { ...ray.origin, y: cell.y + layer - 0.5 } },
         };
       });
-      function enterHeightStep(id: PlayerId) {
+      function enterShape(id: PlayerId) {
         const session = repo.getOrCreate(id);
-        for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
-          session.tickMode({ holding: true });
-        const { width, depth, heightedKind, liveHeight, heightLocked } =
+        const { width, depth, heightedKind, liveHeight } =
           shapes.get(id) ?? initial;
-        session.setFlowForTest({
-          kind: "heightStep",
-          heightedKind,
-          liveHeight,
-          heightLocked,
-          base: boxOf(cell, {
-            ...cell,
-            x: cell.x + width - 1,
-            z: cell.z + depth - 1,
-          }),
-          start: { dimensionId: overworld, cell, material },
-          taps: {
-            from: cell,
-            to: cellOf({
-              ...cell,
-              x: cell.x + width - 1,
-              z: cell.z + depth - 1,
-            }),
-          },
-        });
+        const heightLocked = locksBoxHeight(heightedKind);
+        session.clearSelection();
+        const corners = {
+          dimensionId: overworld,
+          from: cell,
+          to: cellOf({ ...cell, x: cell.x + width - 1, z: cell.z + depth - 1 }),
+          material,
+        };
+        if (heightLocked) {
+          aimLiveHeight(session, { ...corners, height: liveHeight });
+          session.confirmLiveHeight();
+        } else selectBetween(session, corners);
+        enterHeightStep(session, heightedKind, { height: liveHeight });
       }
       function recordExpectedSize(id: PlayerId) {
-        const { width, depth, heightLocked, liveHeight } =
+        const { width, depth, heightedKind, liveHeight } =
           shapes.get(id) ?? initial;
         const size = {
           x: width,
-          y: heightLocked ? liveHeight : (layers.get(id) ?? liveHeight),
+          y: locksBoxHeight(heightedKind)
+            ? liveHeight
+            : (layers.get(id) ?? liveHeight),
           z: depth,
         };
         const last = previousSizes.get(id);
@@ -461,7 +414,7 @@ it("reports height-step sizes only on changes and resets each player's memo on e
         }
       }
       for (const id of players) {
-        enterHeightStep(id);
+        enterShape(id);
         recordExpectedSize(id);
       }
       redraw();
@@ -469,14 +422,30 @@ it("reports height-step sizes only on changes and resets each player's memo on e
         if (action.kind === "shape") shapes.set(id, action.shape);
         if (action.kind === "aim") layers.set(id, action.layer);
         if (action.kind === "leave" || action.kind === "remove") {
-          if (action.kind === "leave")
-            repo.getOrCreate(id).setFlowForTest(action.flow);
-          else repo.remove(id);
+          if (action.kind === "leave") {
+            const session = repo.getOrCreate(id);
+            session.clearSelection();
+            if (action.flow === "point1")
+              startAt(session, { dimensionId: overworld, cell, material });
+            if (action.flow === "selected")
+              selectBetween(session, {
+                from: cell,
+                to: end,
+                dimensionId: overworld,
+                material,
+              });
+            if (action.flow === "pasteAim")
+              copyToClipboard(
+                session,
+                selectionOf(overworld, boxOf(cell, end), material),
+                structureClipboard(boxOf(cell, end)),
+              );
+          } else repo.remove(id);
           previousSizes.delete(id);
           if (betweenRedraws) preview.execute(tick - 1);
           else redraw();
         }
-        if (action.kind !== "aim") enterHeightStep(id);
+        if (action.kind !== "aim") enterShape(id);
         recordExpectedSize(id);
         redraw();
       }
@@ -487,15 +456,15 @@ it("reports height-step sizes only on changes and resets each player's memo on e
 
 it("reports a locked cylinder once and ignores changes in aim", () => {
   const { session, preview, feedback, aim } = setup();
-  session.setFlowForTest({
-    kind: "heightStep",
-    heightLocked: true,
-    base: boxOf(cell, cellOf({ x: 8, y: 64, z: 4 })),
-    heightedKind: "cylinder",
-    liveHeight: 12,
-    start: { dimensionId: overworld, cell, material },
-    taps: { from: cell, to: cellOf({ x: 8, y: 64, z: 4 }) },
+  aimLiveHeight(session, {
+    from: cell,
+    to: cellOf({ x: 8, y: 64, z: 4 }),
+    dimensionId: overworld,
+    material,
+    height: 12,
   });
+  session.confirmLiveHeight();
+  enterHeightStep(session, "cylinder");
   preview.execute(0);
   aim.mockReturnValue({ input: "pointer", ray });
   preview.execute(interval);
@@ -511,13 +480,16 @@ it("reports a locked cylinder once and ignores changes in aim", () => {
 
 it("refreshes the paste hint each interval without requiring an aimed block", () => {
   const { session, preview, feedback } = setup();
-  session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
   preview.execute(0);
   expect(feedback.modes).toEqual([]);
   const clipboard = structureClipboard(boxOf(cell, end), (at) =>
     at.y === cell.y ? material : undefined,
   );
-  holdClipboard(session, clipboard);
+  copyToClipboard(
+    session,
+    selectionOf(overworld, boxOf(cell, end), material),
+    clipboard,
+  );
   for (let tick = 1; tick <= 3 * interval; tick++) preview.execute(tick);
   expect(feedback.modes).toEqual(
     Array.from({ length: 3 }, () => ({
@@ -538,32 +510,26 @@ it("never shows paste hints in other flows or outside build mode", () => {
     session,
     structureClipboard(boxOf(cell, end), () => material),
   );
-  for (const flow of [
-    { kind: "idle" } as const,
-    {
-      kind: "point1",
-      start: { dimensionId: overworld, cell, material },
-    } as const,
-    {
-      kind: "selected",
-      menuLevel: "root",
-      ...tappedSelection(
-        selectionOf(overworld, boxOf(cell, end), material),
-        cell,
-        end,
-      ),
-    } as const,
-    {
-      kind: "heightStep",
-      base: boxOf(cell, end),
-      heightedKind: "cube",
-      liveHeight: 3,
-      heightLocked: false,
-      start: { dimensionId: overworld, cell, material },
-      taps: { from: cell, to: end },
-    } as const,
-  ]) {
-    session.setFlowForTest(flow);
+  for (const kind of ["idle", "point1", "selected", "heightStep"] as const) {
+    session.clearSelection();
+    if (kind === "point1")
+      startAt(session, { dimensionId: overworld, cell, material });
+    if (kind === "selected")
+      selectBetween(session, {
+        from: cell,
+        to: end,
+        dimensionId: overworld,
+        material,
+      });
+    if (kind === "heightStep") {
+      selectBetween(session, {
+        from: cell,
+        to: cellOf({ ...end, x: cell.x + 1 }),
+        dimensionId: overworld,
+        material,
+      });
+      enterHeightStep(session, "cube");
+    }
     preview.execute(0);
     preview.execute(interval);
   }
@@ -585,7 +551,6 @@ it("idle after New copy draws no paste layers or hints with a held clipboard", (
         selectionOf(overworld, boxOf(cell, end), AIR),
         structureClipboard(boxOf(cell, end), () => material),
       );
-      session.setFlowForTest({ kind: "pasteAim", manualTurn: 0 });
       session.startNewCopy();
       aim.mockReturnValue(
         hit
@@ -759,7 +724,7 @@ it("shows the effective degrees for every facing and manual turn, including no t
           ...structureClipboard(box),
           facing: copied,
         });
-        e.session.setFlowForTest({ kind: "pasteAim", manualTurn });
+        for (let i = 0; i < manualTurn; i++) e.session.rotatePaste();
         e.aim.mockReturnValue({
           input: "pointer",
           ray: { ...ray, direction: facingVector(gaze) },
@@ -799,15 +764,13 @@ it("redraws the live selection outline and retains its last height for a vertica
   const { session, preview, feedback, aim } = setup(false);
   const from = cellOf({ x: 0, y: 64, z: 0 });
   const to = cellOf({ x: 4, y: 64, z: 4 });
-  session.setFlowForTest(
-    tapAir(
-      {
-        kind: "point1",
-        start: { dimensionId: overworld, cell: from, material },
-      },
-      to,
-    ),
-  );
+  aimLiveHeight(session, {
+    from,
+    to,
+    dimensionId: overworld,
+    material,
+    height: 1,
+  });
   const origin = { x: -1.5, y: 80, z: 2.5 };
   aim.mockReturnValue({
     input: "pointer",
@@ -842,15 +805,13 @@ it("redraws faster while the gaze sets the height and at the usual pace otherwis
     input: "pointer",
     ray: { origin, direction: { x: 1, y: 0, z: 0 } },
   });
-  session.setFlowForTest(
-    tapAir(
-      {
-        kind: "point1",
-        start: { dimensionId: overworld, cell: from, material },
-      },
-      to,
-    ),
-  );
+  aimLiveHeight(session, {
+    from,
+    to,
+    dimensionId: overworld,
+    material,
+    height: 1,
+  });
   expect(session.flow.kind).toBe("baseHeight");
   const live = BUILD_SPEC.liveOutlineInterval;
   expect(live).toBeLessThan(interval);
@@ -859,10 +820,7 @@ it("redraws faster while the gaze sets the height and at the usual pace otherwis
   expect(feedback.previews).toHaveLength(2);
 
   feedback.previews.length = 0;
-  session.setFlowForTest({
-    kind: "point1",
-    start: { dimensionId: overworld, cell: from, material },
-  });
+  session.stepBack();
   preview.execute(live);
   expect(feedback.previews).toHaveLength(0);
   preview.execute(interval);
@@ -873,15 +831,13 @@ it("shows the live size while aiming the base height, once per change", () => {
   const { session, preview, feedback, aim } = setup(false);
   const from = cellOf({ x: 0, y: 64, z: 0 });
   const to = cellOf({ x: 4, y: 64, z: 2 });
-  session.setFlowForTest(
-    tapAir(
-      {
-        kind: "point1",
-        start: { dimensionId: overworld, cell: from, material },
-      },
-      to,
-    ),
-  );
+  aimLiveHeight(session, {
+    from,
+    to,
+    dimensionId: overworld,
+    material,
+    height: 1,
+  });
   const origin = { x: -1.5, y: 80, z: 1.5 };
   aim.mockReturnValue({
     input: "pointer",
@@ -897,17 +853,14 @@ it("shows the live size while aiming the base height, once per change", () => {
 
 it("redraws the rotated outline and tap markers on the next outline tick", () => {
   const { repo, feedback, session, preview } = setup();
-  const base = heightAimingOver(
-    selectedBetween({
-      from: cell,
-      to: end,
-      dimensionId: nether,
-      material,
-      range: NETHER_RANGE,
-    }),
-    NETHER_RANGE,
-  );
-  session.setFlowForTest({ ...base, liveHeight: 7 });
+  aimLiveHeight(session, {
+    from: cell,
+    to: end,
+    dimensionId: nether,
+    material,
+    height: 7,
+    range: NETHER_RANGE,
+  });
   preview.execute(0);
   const world = new FakeWorld();
   const core = new RotateBox(

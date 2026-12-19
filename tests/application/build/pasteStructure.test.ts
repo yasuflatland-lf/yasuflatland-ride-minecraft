@@ -8,7 +8,6 @@ import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxFromSize, boxOf, cellsOf } from "../../../src/domain/build/box";
 import { clipboardOf } from "../../../src/domain/build/clipboard/clipboard";
-import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 import { rotatedSize } from "../../../src/domain/build/rotation/quarterTurn";
 import { selectionOf } from "../../../src/domain/build/selection";
@@ -197,7 +196,7 @@ it.each(["idle", "noClipboard", "busy"] as const)(
   "does not touch structures for %s",
   (reason) => {
     const e = setup();
-    if (reason === "idle") e.session.setFlowForTest({ kind: "idle" });
+    if (reason === "idle") e.session.clearSelection();
     if (reason === "noClipboard") e.session.clearClipboard();
     if (reason === "busy") e.session.beginEdit();
     const flow = e.session.flow;
@@ -333,7 +332,6 @@ it("discards the clipboard and paste snapshot before removing the session, and t
 it("discards only the oldest snapshot on the eleventh paste", () => {
   const e = setup();
   for (let i = 0; i <= BUILD_SPEC.undoDepth; i++) {
-    e.session.setFlowForTest(beginPasteAim());
     expect(e.paste.execute(e.cmd)).toBe("pasted");
     expect(e.store.calls.filter((call) => call.kind === "discard")).toEqual(
       i < BUILD_SPEC.undoDepth

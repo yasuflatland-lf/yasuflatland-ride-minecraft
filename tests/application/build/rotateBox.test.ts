@@ -15,18 +15,15 @@ import {
   sameBox,
   volume,
 } from "../../../src/domain/build/box";
-import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { selectionBoxOf } from "../../../src/test-pack/scenarios/support/buildSelection";
-import {
-  tapAir,
-  tapBlock,
-  tappedSelection,
-} from "../../support/buildSelection";
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { tappedSelection } from "../../support/buildSelection";
+import { selectBetween, startAt } from "../../support/buildSession";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -62,11 +59,13 @@ function setup(box: CellBox = wideBox) {
   const feedback = new FakeFeedback();
   const log = { warn: vi.fn() };
   const session = repo.getOrCreate(playerId);
-  session.setFlowForTest({
-    kind: "selected",
-    menuLevel: "root",
-    ...tappedSelection(selectionOf(overworld, box, stone), box.min, box.max),
+  selectBetween(session, {
+    dimensionId: overworld,
+    from: box.min,
+    to: box.max,
+    material: stone,
   });
+  session.openSelectionMenu();
   const rotate = new RotateBox(repo, world, players, structures, feedback, log);
   const jobs = new EditJobs(repo, world, feedback, log, players);
   const undo = new UndoEdit(
@@ -221,12 +220,14 @@ it("undo restores the rotated blocks and keeps an unrelated gold selection", () 
     cellOf({ x: 22, y: 65, z: 22 }),
   );
   const gold = blockStateOf("minecraft:gold_block");
-  const flow = {
-    kind: "selected",
-    menuLevel: "root",
-    ...tappedSelection(selectionOf(overworld, box, gold), box.min, box.max),
-  } as const;
-  e.session.setFlowForTest(flow);
+  e.session.clearSelection();
+  selectBetween(e.session, {
+    dimensionId: overworld,
+    from: box.min,
+    to: box.max,
+    material: gold,
+  });
+  const flow = e.session.flow;
   e.undo.execute({ playerId });
 
   expect(states()).toEqual(original);
@@ -250,7 +251,7 @@ it("reports no selection outside selected flow or in a different dimension", () 
   expect(e.rotateSelection.execute({ playerId, dimensionId: nether })).toBe(
     "noSelection",
   );
-  e.session.setFlowForTest({ kind: "idle" });
+  e.session.clearSelection();
   expect(e.rotateSelection.execute({ playerId, dimensionId: overworld })).toBe(
     "noSelection",
   );
@@ -383,25 +384,23 @@ it("checks union size before busy and busy before protection", () => {
 });
 
 it("ignores idle, incomplete and other-dimension selections", () => {
-  const flows: BuildFlow[] = [
-    { kind: "idle" },
-    {
-      kind: "point1",
-      start: { dimensionId: overworld, cell: origin, material: stone },
-    },
-    {
-      kind: "selected",
-      menuLevel: "root",
-      ...tappedSelection(
-        selectionOf(nether, wideBox, stone),
-        wideBox.min,
-        wideBox.max,
-      ),
-    },
-  ];
-  for (const flow of flows) {
+  for (const kind of ["idle", "point1", "selected"] as const) {
     const e = setup();
-    e.session.setFlowForTest(flow);
+    e.session.clearSelection();
+    if (kind === "point1")
+      startAt(e.session, {
+        dimensionId: overworld,
+        cell: origin,
+        material: stone,
+      });
+    if (kind === "selected")
+      selectBetween(e.session, {
+        dimensionId: nether,
+        from: wideBox.min,
+        to: wideBox.max,
+        material: stone,
+      });
+    const beforeFlow = e.session.flow;
     const before = structuredClone(e.session);
     expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
       "ignored",
@@ -409,7 +408,7 @@ it("ignores idle, incomplete and other-dimension selections", () => {
     expect(e.structures.calls).toEqual([]);
     expect(e.feedback.messages).toEqual([]);
     expect(e.session).toEqual(before);
-    expect(e.session.flow).toBe(flow);
+    expect(e.session.flow).toBe(beforeFlow);
   }
 });
 
@@ -527,9 +526,13 @@ it.each([false, true])(
     const end = cellOf({ ...origin, x: origin.x + 4 });
     const box = boxOf(origin, end);
     const e = setup(box);
-    const point = tapBlock({ kind: "idle" }, overworld, origin, stone);
-    const fresh = tapAir(point, end);
-    e.session.setFlowForTest(fresh);
+    e.session.clearSelection();
+    const point = startAt(e.session, {
+      dimensionId: overworld,
+      cell: origin,
+      material: stone,
+    });
+    e.session.tapAir(end, OVERWORLD_RANGE);
     for (const cell of cellsOf(box)) e.world.put(cell, stone);
     const union = planRotationAboutCenter(box).union;
     const original = [...cellsOf(union)].map((cell) =>
