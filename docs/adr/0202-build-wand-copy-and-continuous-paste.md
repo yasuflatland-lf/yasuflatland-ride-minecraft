@@ -31,12 +31,12 @@ Paste:
 
 Structure:
 
-10. The height-step registry of 0201 Decision 9 is split: `HeightedVolume` (maximum height and wireframe) and `HeightedPlacement` (cells and count), reached through `volumeOf` and `placementOf`. The height step's kind becomes `HeightStepKind`, `HeightedKind` plus `rotate`. The preview, height aim, and slider use the volume; the edit plan and confirm use the placement. The split lands first as a refactor that changes no behavior.
+10. The height-step registry of 0201 Decision 9 is split: `HeightedVolume` (maximum height and wireframe) and `HeightedPlacement` (cells and count), reached through `volumeOf` and `placementOf`. The height step's kind becomes `HeightStepKind`, `HeightedKind` plus `rotate`. The preview and height aim use the volume; the edit plan and confirm use the placement. The split lands first as a refactor that changes no behavior.
 11. Not included: a second item, a mode toggle, a Resource Pack screen, rotation, flip, cut, stack, underground copy, and block entity contents in the clipboard.
 
 ## Consequences
 
-- A flat selection copies exactly one layer, including when the height slider fallback is enabled.
+- A flat selection copies exactly one layer.
 - Paste retains the clipboard and leaves the wand ready for another target (ADR 0262).
 - Touch behavior (live selection height, paste controls, the utility menu with sneak) is unverified until checked on the iPad.
 - `build_copy_shapes`, `build_paste_stays_aiming`, and `build_paste_blocked` cover real block permutations, continuous placement, exact undo restoration, and laid-block protection through the engine hooks, following [0188](0188-fuse-in-game-scenarios-and-keep-only-engine-facts-in-game.md) and [0010](0010-testing-strategy.md). Client taps, forms, outlines, and action-bar readability still require manual checks.

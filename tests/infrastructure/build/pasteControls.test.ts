@@ -1,5 +1,5 @@
 import { type Player, world } from "@minecraft/server";
-import { ActionFormData, ModalFormData } from "@minecraft/server-ui";
+import { ActionFormData } from "@minecraft/server-ui";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
@@ -74,7 +74,6 @@ vi.mock("@minecraft/server", () => ({
 
 vi.mock("@minecraft/server-ui", () => ({
   ActionFormData: vi.fn(),
-  ModalFormData: vi.fn(),
 }));
 
 function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
@@ -501,7 +500,6 @@ it("undoes once from a first block tap without itemUse or a menu", () => {
   flush();
   expect(e.undo).toHaveBeenCalledExactlyOnceWith({ playerId: e.id });
   expect(ActionFormData).not.toHaveBeenCalled();
-  expect(ModalFormData).not.toHaveBeenCalled();
   expect(e.place).not.toHaveBeenCalled();
   expect(e.rotate).not.toHaveBeenCalled();
 });

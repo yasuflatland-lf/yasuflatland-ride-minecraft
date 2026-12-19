@@ -171,7 +171,6 @@ yasu_build.form.new_copy=New copy
 yasu_build.form.end_paste=End pasting
 yasu_build.form.undo=Undo
 yasu_build.form.clear_selection=Clear selection
-yasu_build.form.submit=Apply
 
 yasu_build.message.point_set=Point 1 set.
 yasu_build.message.end_set=End point set (%s blocks).
@@ -179,7 +178,6 @@ yasu_build.message.building=Building with %s.
 yasu_build.message.material_refused=Tap a solid block without stored data to choose a material.
 yasu_build.form.shape_title=Build shape
 yasu_build.form.roof_title=Build roof
-yasu_build.form.height=Height
 yasu_build.form.frame=Frame
 yasu_build.form.faces=Faces only
 yasu_build.form.walls=Walls only

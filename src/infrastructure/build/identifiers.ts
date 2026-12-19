@@ -108,7 +108,6 @@ export const BUILD_FORM = {
   stairFillBelow: "yasu_build.form.stair_fill_below",
   stepsOnly: "yasu_build.form.stair_steps_only",
   utilityTitle: "yasu_build.form.title",
-  height: "yasu_build.form.height",
   frame: "yasu_build.form.frame",
   faces: "yasu_build.form.faces",
   walls: "yasu_build.form.walls",
@@ -137,5 +136,4 @@ export const BUILD_FORM = {
   newCopy: "yasu_build.form.new_copy",
   undo: "yasu_build.form.undo",
   clear: "yasu_build.form.clear_selection",
-  submit: "yasu_build.form.submit",
 } as const;

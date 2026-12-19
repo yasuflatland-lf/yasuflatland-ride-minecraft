@@ -22,12 +22,14 @@ import {
   asPlayerId,
   type PlayerId,
 } from "../../../domain/shared/ids";
+import { blockHeightRange } from "../bedrock/bedrockBlockWorld";
 import {
   BUILD_NAMESPACE,
   TEST_EDIT_EVENT,
   TEST_RESULT_EVENT,
 } from "../identifiers";
 import type { DescribeBuild } from "./describeBuild";
+import { layerRay } from "./layerRay";
 import type { recordMessages } from "./recordMessages";
 import type { TestAimReader } from "./testAim";
 
@@ -207,7 +209,14 @@ export function registerTestEdit(
           args.length === 1 &&
           Number.isInteger(Number(args[0]))
         ) {
-          choices.submitHeight(playerId, Number(args[0]));
+          const current = repo.get(playerId);
+          const flow = current?.flow;
+          if (current && flow?.kind === "heightStep") {
+            const range = blockHeightRange(player.dimension);
+            repo.update(current, (session) =>
+              session.aimHeight(layerRay(flow.base, Number(args[0])), range),
+            );
+          }
         } else if (
           command === "slot" &&
           args.length === 1 &&

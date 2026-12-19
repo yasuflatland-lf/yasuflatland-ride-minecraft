@@ -752,47 +752,7 @@ it.each(["endPasting", "leaveBuildMode", "clearSelection"] as const)(
   },
 );
 
-it("sets the form height only in an unlocked height step", () => {
-  fc.assert(
-    fc.property(
-      fc.integer({ min: 1, max: 15 }),
-      fc.constantFrom("gable" as const, "hip" as const),
-      (height, kind) => {
-        const session = new BuildSession(asPlayerId("builder"));
-        const endpoint: BuildFlow = {
-          kind: "selected",
-          menuLevel: "root",
-          ...tappedSelection(
-            selectionOf(
-              dim,
-              boxOf(
-                cellOf({ x: 0, y: 60, z: 0 }),
-                cellOf({ x: 3, y: 60, z: 4 }),
-              ),
-              blockStateOf("minecraft:stone"),
-            ),
-            cellOf({ x: 0, y: 60, z: 0 }),
-            cellOf({ x: 3, y: 60, z: 4 }),
-          ),
-        };
-        for (const flow of [
-          { kind: "idle" } as const,
-          endpoint,
-          chooseHeightedFlow(endpoint, kind),
-          { kind: "pasteAim", manualTurn: 0 } as const,
-        ]) {
-          session.setFlowForTest(flow);
-          expect(session.setHeight(height)).toBe(flow.kind === "heightStep");
-          expect(session.flow).toEqual(
-            flow.kind === "heightStep" ? { ...flow, liveHeight: height } : flow,
-          );
-        }
-      },
-    ),
-  );
-});
-
-it("keeps locked box heights unchanged for aiming and explicit heights", () => {
+it("keeps locked box heights unchanged when aiming", () => {
   fc.assert(
     fc.property(
       fc.integer({ min: 2, max: 40 }),
@@ -819,8 +779,6 @@ it("keeps locked box heights unchanged for aiming and explicit heights", () => {
           "cylinder",
         );
         session.setFlowForTest(flow);
-        expect(session.setHeight(requested)).toBe(false);
-        expect(session.flow).toBe(flow);
         expect(
           session.aimHeight(
             {

@@ -1,5 +1,4 @@
 import { type Player, system } from "@minecraft/server";
-import { ModalFormData } from "@minecraft/server-ui";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
 import {
@@ -21,7 +20,6 @@ import {
 import type { BuildFlow } from "../../../domain/build/flow/state";
 import { isRoofKind } from "../../../domain/build/roof/roof";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
-import { BUILD_SPEC } from "../../../domain/build/spec";
 import {
   type StairContents,
   type StairOp,
@@ -34,7 +32,6 @@ import {
   terrainAreaOf,
   terrainSides,
 } from "../../../domain/build/terrain/area";
-import { volumeOf } from "../../../domain/build/volume/geometry";
 import { asPlayerId } from "../../../domain/shared/ids";
 import { chooseFromForm, chooseFromFormResult } from "../../shared/choiceForm";
 import { createExclusiveGuard } from "../../shared/exclusiveForm";
@@ -75,7 +72,6 @@ export class BedrockBuildMenus implements BuildMenus {
     private readonly repo: BuildSessionRepository,
     private readonly choices: MenuChoices,
     private readonly world: Pick<BuildBlockWorld, "heightRange">,
-    private readonly heightSliderFallback: boolean = BUILD_SPEC.heightSliderFallback,
   ) {}
 
   showShapeMenu(player: Player): Promise<void> {
@@ -124,10 +120,8 @@ export class BedrockBuildMenus implements BuildMenus {
       }
       const next = this.repo.get(playerId)?.flow;
       if (next?.kind === "terrainConfirm") await this.terrainConfirm(player);
-      if (next?.kind === "heightStep") {
-        if (next.heightLocked) await this.contents(player);
-        else if (this.heightSliderFallback) await this.heightSlider(player);
-      }
+      if (next?.kind === "heightStep" && next.heightLocked)
+        await this.contents(player);
       return;
     }
   }
@@ -310,43 +304,5 @@ export class BedrockBuildMenus implements BuildMenus {
         ),
       (id) => this.choices.chooseTerrain(playerId, id),
     );
-  }
-
-  private async heightSlider(player: Player): Promise<void> {
-    const playerId = asPlayerId(player.id);
-    const flow = this.repo.get(playerId)?.flow;
-    if (flow?.kind !== "heightStep") return;
-    if (flow.heightLocked) {
-      await this.contents(player);
-      return;
-    }
-    // A modal cannot update the preview while the player adjusts its slider.
-    const answer = await new ModalFormData()
-      .title({
-        translate: isRoofKind(flow.heightedKind)
-          ? BUILD_FORM.roofTitle
-          : BUILD_FORM.solidTitle,
-      })
-      .slider(
-        { translate: BUILD_FORM.height },
-        1,
-        volumeOf(flow.heightedKind).maxHeight(
-          flow.base,
-          this.world.heightRange(flow.start.dimensionId),
-        ),
-        { defaultValue: flow.liveHeight, valueStep: 1 },
-      )
-      .submitButton({ translate: BUILD_FORM.submit })
-      .show(player);
-    if (
-      !player.isValid ||
-      answer.canceled ||
-      answer.cancelationReason !== undefined
-    )
-      return;
-    const height = answer.formValues?.[0];
-    if (typeof height !== "number") return;
-    this.choices.submitHeight(playerId, height);
-    await this.contents(player);
   }
 }

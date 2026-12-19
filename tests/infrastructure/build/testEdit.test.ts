@@ -6,8 +6,11 @@ import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
 import { ShowPreview } from "../../../src/application/build/showPreview";
+import { aimedHeight } from "../../../src/domain/build/aim/height";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
+import { volumeOf } from "../../../src/domain/build/volume/geometry";
+import { cellOf } from "../../../src/domain/shared/cells";
 import {
   asDimensionId,
   asPlayerId,
@@ -23,6 +26,7 @@ import {
   TEST_RESULT_EVENT,
 } from "../../../src/infrastructure/build/identifiers";
 import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
+import { layerRay } from "../../../src/infrastructure/build/testHooks/layerRay";
 import { recordMessages } from "../../../src/infrastructure/build/testHooks/recordMessages";
 import { TestAimReader } from "../../../src/infrastructure/build/testHooks/testAim";
 import { registerTestEdit } from "../../../src/infrastructure/build/testHooks/testEdit";
@@ -33,8 +37,18 @@ import {
   FakeWorld,
   fakeSyncTapTarget,
 } from "../../application/build/fakes";
-import { menuCasesFor } from "../../application/build/fakes/menuChoices";
+import {
+  endpoint,
+  menuCasesFor,
+  selected,
+} from "../../application/build/fakes/menuChoices";
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
+
+import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import {
+  chooseHeightedFlow,
+  heightAimingOver,
+} from "../../support/buildSelection";
 
 vi.mock("@minecraft/server", () => ({
   ScriptEventSource: { Server: "Server" },
@@ -140,7 +154,10 @@ function snapshotHook() {
     name: "Alex",
     typeId: "minecraft:player",
     isValid: true,
-    dimension: { id: "minecraft:overworld" },
+    dimension: {
+      id: "minecraft:overworld",
+      heightRange: { min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY + 1 },
+    },
     inputInfo: { lastInputModeUsed: "KeyboardAndMouse" },
     getHeadLocation: () => ({ x: 0, y: 5, z: 0 }),
     getViewDirection: () => ({ x: 1, y: 0, z: 0 }),
@@ -199,6 +216,53 @@ function snapshotHook() {
     undoItem,
   };
 }
+
+it("aims an unlocked gable at layer 3 and leaves locked and base heights alone", () => {
+  const { repo, send } = snapshotHook();
+  const session = repo.getOrCreate(player);
+  session.setFlowForTest(chooseHeightedFlow(endpoint, "gable"));
+  send("height 3");
+  expect(session.flow).toMatchObject({ kind: "heightStep", liveHeight: 3 });
+
+  for (const flow of [
+    chooseHeightedFlow(endpoint, "cylinder"),
+    heightAimingOver(endpoint),
+  ]) {
+    session.setFlowForTest(flow);
+    send("height 3");
+    expect(session.flow).toBe(flow);
+  }
+});
+
+it("aims at every valid stepped roof layer", () => {
+  const coordinate = fc.integer({ min: -10000, max: 10000 });
+  const span = fc.integer({ min: 1, max: 100 });
+  const roof = fc
+    .record({
+      x: coordinate,
+      y: fc.integer({ min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY }),
+      z: coordinate,
+      dx: span,
+      dz: span,
+      kind: fc.constantFrom("gable" as const, "hip" as const),
+    })
+    .chain(({ x, y, z, dx, dz, kind }) => {
+      const selection = selected(
+        cellOf({ x, y, z }),
+        cellOf({ x: x + dx, y, z: z + dz }),
+      );
+      const flow = chooseHeightedFlow(selection, kind);
+      const max = volumeOf(kind).maxHeight(flow.base, OVERWORLD_RANGE);
+      return fc.tuple(fc.constant(flow), fc.integer({ min: 1, max }));
+    });
+  fc.assert(
+    fc.property(roof, ([flow, height]) => {
+      expect(
+        aimedHeight(flow, layerRay(flow.base, height), OVERWORLD_RANGE),
+      ).toBe(height);
+    }),
+  );
+});
 
 it("applies an offered paste menu command and reports it in the reply", () => {
   const e = snapshotHook();

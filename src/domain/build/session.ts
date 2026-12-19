@@ -183,17 +183,6 @@ export class BuildSession {
     return false;
   }
 
-  setHeight(height: number): boolean {
-    if (
-      this.currentFlow.kind === "heightStep" &&
-      !this.currentFlow.heightLocked
-    ) {
-      this.setFlow(setHeight(this.currentFlow, height));
-      return true;
-    }
-    return false;
-  }
-
   adjustHeight(range: HeightRange): boolean {
     const flow = this.currentFlow;
     const next = adjustHeight(flow, range);

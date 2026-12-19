@@ -295,7 +295,6 @@ it("ignores responses for players without a session", () => {
   expect(choices.chooseUtility(absent, "clear")).toBe(false);
   expect(choices.choosePaste(absent, "endPaste")).toBe(false);
   expect(choices.choosePaste(absent, "newCopy")).toBe(false);
-  choices.submitHeight(absent, 3);
   expect(repo.get(absent)).toBeUndefined();
   expect(refresh).not.toHaveBeenCalled();
 });
