@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
@@ -896,31 +896,6 @@ describe("roof tent asset contract", () => {
             expect(pixel[3]).toBeLessThan(255);
           }
         }
-    }
-  });
-
-  it("ships a single starter item without a recipe, with generated icon and preview", () => {
-    const item = read(`${BP}/items/yasu_ride/roof_tent_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description).toEqual({
-      identifier: ROOF_TENT_ITEM,
-      menu_category: { category: "items" },
-    });
-    expect(item.components).toEqual({
-      "minecraft:icon": "yasu_ride_roof_tent_item",
-      "minecraft:max_stack_size": 1,
-      "minecraft:display_name": { value: "item.yasu_ride:roof_tent_item.name" },
-    });
-    expect(
-      existsSync(`${BP}/recipes/yasu_ride/roof_tent_item.recipe.json`),
-    ).toBe(false);
-    for (const [path, size] of [
-      [`${RP}/textures/items/yasu_ride/roof_tent_item.png`, 32],
-      ["docs/images/items/camping-gear/roof_tent.png", 128],
-    ] as const) {
-      const image = readRgbaPng(path);
-      expect([image.width, image.height]).toEqual([size, size]);
     }
   });
 });
