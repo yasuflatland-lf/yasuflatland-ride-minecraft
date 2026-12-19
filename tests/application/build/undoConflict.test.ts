@@ -52,11 +52,12 @@ function setup() {
   };
 }
 
-function oneCell() {
+function fill(cells = [cell]) {
   const e = setup();
-  e.world.put(cell, before);
+  for (const c of cells) e.world.put(c, before);
   e.session.beginEdit();
-  e.jobs.start(playerId, overworld, [{ cell, after }], "undoable");
+  const plan = cells.map((cell) => ({ cell, after }));
+  e.jobs.start(playerId, overworld, plan, "undoable");
   e.jobs.step();
   return e;
 }
@@ -125,11 +126,17 @@ describe("Undo conflicts", () => {
           const writes = e.world.writes;
           e.undo.execute({ playerId });
           e.jobs.step();
+          const retry = restored === 0 && e.world.unreadableCells.size > 0;
           e.world.unreadableCells.clear();
           changes.forEach((c, i) => {
             expect(e.world.stateAt(overworld, c.cell)).toEqual(expected[i]);
           });
           expect(e.world.writes - writes).toBe(restored);
+          expect(e.session.hasHistory).toBe(retry);
+          if (retry) {
+            expect(e.feedback.messages.at(-1)?.message).toBe("undoFailed");
+            return;
+          }
           expect(e.feedback.messages.at(-1)).toEqual(
             skipped > 0
               ? {
@@ -139,14 +146,49 @@ describe("Undo conflicts", () => {
                 }
               : { message: "undoDone", count: restored },
           );
-          expect(e.session.hasHistory).toBe(false);
         },
       ),
     );
   });
 
+  const row = [0, 1, 2].map((x) => cellOf({ x, y: 64, z: 0 }));
+
+  it("retries an unloaded build once its cells are readable again", () => {
+    const e = fill(row);
+    for (const c of row) e.world.unreadableCells.add(cellKey(c));
+    e.undo.execute({ playerId });
+    e.jobs.step();
+    expect(e.feedback.messages.at(-1)?.message).toBe("undoFailed");
+    expect(e.session.hasHistory).toBe(true);
+
+    e.world.unreadableCells.clear();
+    for (const c of row) expect(e.world.stateAt(overworld, c)).toEqual(after);
+    e.undo.execute({ playerId });
+    e.jobs.step();
+    for (const c of row) expect(e.world.stateAt(overworld, c)).toEqual(before);
+    expect(e.session.hasHistory).toBe(false);
+    expect(e.feedback.messages.at(-1)).toEqual({
+      message: "undoDone",
+      count: 3,
+    });
+  });
+
+  it("consumes a record after restoring one of three cells", () => {
+    const e = fill(row);
+    for (const c of row.slice(1)) e.world.unreadableCells.add(cellKey(c));
+    e.undo.execute({ playerId });
+    e.jobs.step();
+    expect(e.world.stateAt(overworld, cell)).toEqual(before);
+    expect(e.session.hasHistory).toBe(false);
+    expect(e.feedback.messages.at(-1)).toEqual({
+      message: "undoDonePartial",
+      count: 1,
+      skippedCount: 2,
+    });
+  });
+
   it("silently leaves an already reverted cell even when protected", () => {
-    const e = oneCell();
+    const e = fill();
     e.world.put(cell, before);
     e.world.protectedCells.add(cellKey(cell));
     const writes = e.world.writes;
@@ -159,12 +201,11 @@ describe("Undo conflicts", () => {
     });
   });
 
-  it.each(["protected", "unreadable", "failed", "kept", "conflict"])(
+  it.each(["protected", "failed", "kept", "conflict"])(
     "counts a %s cell and consumes its history",
     (reason) => {
-      const e = oneCell();
+      const e = fill();
       if (reason === "protected") e.world.protectedCells.add(cellKey(cell));
-      if (reason === "unreadable") e.world.unreadableCells.add(cellKey(cell));
       if (reason === "failed") e.world.refusedCells.add(cellKey(cell));
       if (reason === "kept") e.world.put(cell, blockStateOf("minecraft:chest"));
       if (reason === "conflict")
@@ -183,7 +224,7 @@ describe("Undo conflicts", () => {
   );
 
   it("keeps the original completion message when every cell is restored", () => {
-    const e = oneCell();
+    const e = fill();
     e.undo.execute({ playerId });
     e.jobs.step();
     expect(e.world.stateAt(overworld, cell)).toEqual(before);
