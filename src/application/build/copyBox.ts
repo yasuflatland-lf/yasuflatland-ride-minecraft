@@ -18,14 +18,14 @@ export class CopyBox implements BoxAction {
     const { dimensionId, box } = selection;
     const count = volume(box);
     if (count > BUILD_SPEC.maxCopyVolume) {
-      this.feedback.showMessage(playerId, "tooLarge", count);
+      this.feedback.showMessage(playerId, { message: "tooLarge", count });
       return false;
     }
     const handle = this.structures.capture(dimensionId, box, playerId, "copy");
     if (handle === "tooLarge" || handle === "unreadable") {
       if (handle === "tooLarge")
-        this.feedback.showMessage(playerId, "tooLarge", count);
-      else this.feedback.showMessage(playerId, "copyUnreadable");
+        this.feedback.showMessage(playerId, { message: "tooLarge", count });
+      else this.feedback.showMessage(playerId, { message: "copyUnreadable" });
       return false;
     }
     const clipboard = clipboardOf({
@@ -37,7 +37,10 @@ export class CopyBox implements BoxAction {
     this.repo.update(this.repo.getOrCreate(playerId), (session) => {
       session.completeCopy(selection, clipboard);
     });
-    this.feedback.showMessage(playerId, "copied", clipboard.blockCount);
+    this.feedback.showMessage(playerId, {
+      message: "copied",
+      count: clipboard.blockCount,
+    });
     return true;
   }
 }

@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import type { BuildMessage } from "../../../src/application/build/ports/feedback";
+import type { BuildMessageId } from "../../../src/application/build/ports/feedback";
 import type { EditKind } from "../../../src/domain/build/edit/change";
 import { completionMessage } from "../../../src/domain/build/edit/completion";
 
@@ -9,7 +9,7 @@ describe("completionMessage", () => {
     kind: EditKind;
     hasSkipped: boolean;
     flowOffersUndo: boolean;
-    message: BuildMessage;
+    message: BuildMessageId;
     takesUndoHint: boolean;
   }>([
     {
@@ -104,7 +104,7 @@ describe("completionMessage", () => {
           hasSkipped ? fc.integer({ min: 1 }) : fc.constant(0),
           (skipped) => {
             const result = completionMessage({ kind, skipped, flowOffersUndo });
-            const compatibleMessage: BuildMessage = result.message;
+            const compatibleMessage: BuildMessageId = result.message;
             expect(compatibleMessage).toBe(message);
             expect(result).toEqual({ message, takesUndoHint });
           },

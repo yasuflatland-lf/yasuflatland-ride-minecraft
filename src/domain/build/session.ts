@@ -470,7 +470,7 @@ export class BuildSession {
   }
 
   /** Marks an edit as running; "busy" if one already is. */
-  beginEdit(): EditRefusal | undefined {
+  beginEdit(): "busy" | undefined {
     if (this.editing) return "busy";
     this.editing = true;
     return undefined;
@@ -521,7 +521,7 @@ export class BuildSession {
   }
 
   /** The last entry, removed from the history, or a refusal ("busy" while editing). */
-  takeUndo(): UndoEntry | EditRefusal {
+  takeUndo(): UndoEntry | "busy" | "nothingToUndo" {
     if (this.editing) return "busy";
     const { entry, rest } = takeLast(this.history);
     if (!entry) return "nothingToUndo";

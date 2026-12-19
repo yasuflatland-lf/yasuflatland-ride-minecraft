@@ -27,7 +27,7 @@ export class PasteAt {
     if (session.flow.kind !== "pasteAim") return "ignored";
     const clipboard = session.clipboard;
     if (!clipboard) {
-      this.feedback.showMessage(playerId, "noClipboard");
+      this.feedback.showMessage(playerId, { message: "noClipboard" });
       return "refused";
     }
     const { anchor, box, turn } = cmd.target;
@@ -39,12 +39,12 @@ export class PasteAt {
           allows: (cell) => this.world.mayEdit(dimensionId, cell),
           busy: "afterProtection",
         },
-        () => this.feedback.showMessage(playerId, "pasteBlocked"),
+        () => this.feedback.showMessage(playerId, { message: "pasteBlocked" }),
       )
     )
       return "refused";
     const reportFailure = () =>
-      this.feedback.showMessage(playerId, "pasteFailed");
+      this.feedback.showMessage(playerId, { message: "pasteFailed" });
     const snapshot = edit.captureExact(box, reportFailure);
     if (snapshot === undefined) return "refused";
     this.structures.clearEntities(dimensionId, box);

@@ -22,7 +22,7 @@ export class ChooseBoxStep {
     const session = this.repo.getOrCreate(playerId);
     const flow = session.flow;
     if (flow.kind !== "selected") {
-      this.feedback.showMessage(playerId, "noSelection");
+      this.feedback.showMessage(playerId, { message: "noSelection" });
       return;
     }
     const facing = this.facing.facingOf(playerId);

@@ -21,12 +21,11 @@ export class TapAir {
       this.world.heightRange(flow.start.dimensionId),
     );
     if (next?.kind === "baseHeight")
-      this.feedback.showMessage(cmd.playerId, "heightAim");
+      this.feedback.showMessage(cmd.playerId, { message: "heightAim" });
     else if (next?.kind === "selected")
-      this.feedback.showMessage(
-        cmd.playerId,
-        "endSet",
-        volume(next.selection.box),
-      );
+      this.feedback.showMessage(cmd.playerId, {
+        message: "endSet",
+        count: volume(next.selection.box),
+      });
   }
 }

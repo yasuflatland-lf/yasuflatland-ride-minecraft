@@ -3,7 +3,7 @@ import { CutBox } from "../../application/build/cutBox";
 import { EndBuildSession } from "../../application/build/endBuildSession";
 import type {
   BuildFeedback,
-  BuildMessage,
+  BuildMessageId,
 } from "../../application/build/ports/feedback";
 import { PressGaps } from "../../application/build/pressGaps";
 import { RotateBox } from "../../application/build/rotateBox";
@@ -33,10 +33,10 @@ export async function buildWarpBlockGuard(a: Arena): Promise<Outcome> {
   const world = new BedrockBlockWorld({ isProtected: () => false });
   const structures = new BedrockStructureStore(() => false, [WARP_BLOCK_TYPE]);
   const players = { occupantOf: () => undefined, moveTo: () => {} };
-  let message: BuildMessage | undefined;
+  let message: BuildMessageId | undefined;
   const feedback: BuildFeedback = {
     showMessage: (_id, value) => {
-      message = value;
+      message = value.message;
     },
     showUndoHint: () => {},
     showSize: () => {},

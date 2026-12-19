@@ -13,14 +13,15 @@ export class TapStairGoal {
 
   tap({ playerId, tap, quietTicks }: StairPress & { tap: BlockTap }): boolean {
     const result = this.repo.get(playerId)?.tapStairGoal(tap, quietTicks);
-    if (result === "noGoal") this.feedback.showMessage(playerId, "noStairGoal");
+    if (result === "noGoal")
+      this.feedback.showMessage(playerId, { message: "noStairGoal" });
     return result === "confirm";
   }
 
   confirm({ playerId, quietTicks }: StairPress): boolean {
     const result = this.repo.get(playerId)?.confirmStairGoal(quietTicks);
     if (result === "noGoal")
-      this.feedback.showMessage(playerId, "stairTapGoal");
+      this.feedback.showMessage(playerId, { message: "stairTapGoal" });
     return result === "confirm";
   }
 }

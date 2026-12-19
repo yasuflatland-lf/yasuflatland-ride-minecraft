@@ -1,4 +1,9 @@
-import { MolangVariableMap, type Player, type RGB } from "@minecraft/server";
+import {
+  MolangVariableMap,
+  type Player,
+  type RawMessage,
+  type RGB,
+} from "@minecraft/server";
 import type {
   BuildFeedback,
   BuildMessage,
@@ -37,21 +42,61 @@ const OUTLINE_STYLES = {
   pasteVertical: "minecraft:basic_flame_particle",
 };
 
-function messageArgs(
-  message: BuildMessage,
-  count?: number,
-  skippedCount?: number,
-): string[] {
-  if (message === "undoDonePartial")
-    return [String(count ?? 0), String(skippedCount ?? 0)];
-  if (message === "tooLarge")
-    return [
-      String(count ?? 0),
-      String(BUILD_SPEC.maxVolume),
-      String(BUILD_SPEC.maxCopyVolume),
-    ];
-  if (count === undefined) return [];
-  return [String(count)];
+function messageArgs(message: BuildMessage): string[] | RawMessage {
+  switch (message.message) {
+    case "building":
+      return {
+        rawtext: [
+          {
+            translate: `tile.${message.material.typeId.replace(/^.*:/, "")}.name`,
+          },
+        ],
+      };
+    case "undoDonePartial":
+      return [String(message.count), String(message.skippedCount)];
+    case "tooLarge":
+      return [
+        String(message.count),
+        String(BUILD_SPEC.maxVolume),
+        String(BUILD_SPEC.maxCopyVolume),
+      ];
+    case "endSet":
+    case "copied":
+    case "editDone":
+    case "editDoneCount":
+    case "undoDone":
+    case "rotateTooLarge":
+    case "rotateDone":
+      return [String(message.count)];
+    case "pasteInactive":
+    case "pasteTapPosition":
+    case "cutRestored":
+    case "cutIncomplete":
+    case "removing":
+    case "pointSet":
+    case "heightAim":
+    case "stairTapGoal":
+    case "noStairGoal":
+    case "materialRefused":
+    case "fillMaterialRefused":
+    case "endCleared":
+    case "startCleared":
+    case "selectionCleared":
+    case "noSelection":
+    case "roofAboveWorld":
+    case "busy":
+    case "noClipboard":
+    case "noGround":
+    case "spawnGlassRefused":
+    case "nothingToUndo":
+    case "pasteFailed":
+    case "pasteBlocked":
+    case "rotateBlocked":
+    case "rotateFailed":
+    case "copyUnreadable":
+    case "undoFailed":
+      return [];
+  }
 }
 
 function viewerIn(
@@ -84,23 +129,14 @@ export class BedrockFeedback implements BuildFeedback {
     player.sendMessage({ translate: BUILD_MESSAGE.undoHint });
   }
 
-  showMessage(...args: Parameters<BuildFeedback["showMessage"]>): void {
-    for (const listener of this.listeners) listener.onMessage?.(...args);
-    const [playerId, message, count, material, skippedCount] = args;
+  showMessage(playerId: PlayerId, message: BuildMessage): void {
+    for (const listener of this.listeners)
+      listener.onMessage?.(playerId, message);
     const player = playerById(playerId);
     if (!player?.isValid) return;
     player.onScreenDisplay.setActionBar({
-      translate: BUILD_MESSAGE[message],
-      with:
-        message === "building" && material
-          ? {
-              rawtext: [
-                {
-                  translate: `tile.${material.typeId.replace(/^.*:/, "")}.name`,
-                },
-              ],
-            }
-          : messageArgs(message, count, skippedCount),
+      translate: BUILD_MESSAGE[message.message],
+      with: messageArgs(message),
     });
   }
 

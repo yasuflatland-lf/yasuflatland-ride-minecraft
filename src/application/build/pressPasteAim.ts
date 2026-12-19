@@ -43,17 +43,19 @@ export class PressPasteAim {
     const placing = cmd.intent === "place";
     if (session?.flow.kind !== "pasteAim") {
       if (placing && session?.resumePasteAim()) {
-        this.feedback.showMessage(cmd.playerId, "pasteTapPosition");
+        this.feedback.showMessage(cmd.playerId, {
+          message: "pasteTapPosition",
+        });
         return "aiming";
       }
-      if (placing) this.feedback.showMessage(cmd.playerId, "pasteInactive");
+      if (placing)
+        this.feedback.showMessage(cmd.playerId, { message: "pasteInactive" });
       return "ignored";
     }
     if (!session.clipboard) {
-      this.feedback.showMessage(
-        cmd.playerId,
-        placing ? "pasteInactive" : "noClipboard",
-      );
+      this.feedback.showMessage(cmd.playerId, {
+        message: placing ? "pasteInactive" : "noClipboard",
+      });
       return "ignored";
     }
     if (!placing && !cmd.sneaking) return "menu";
@@ -77,11 +79,11 @@ export class PressPasteAim {
         })
       : { kind: "noTarget" as const };
     if (result.kind === "noTarget") {
-      this.feedback.showMessage(playerId, "pasteTapPosition");
+      this.feedback.showMessage(playerId, { message: "pasteTapPosition" });
       return "ignored";
     }
     if (result.kind === "noGround") {
-      this.feedback.showMessage(playerId, "noGround");
+      this.feedback.showMessage(playerId, { message: "noGround" });
       return "refused";
     }
     return this.paste.execute({ playerId, dimensionId, target: result.target });

@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
+import type { BuildMessage } from "../../../src/application/build/ports/feedback";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
@@ -13,6 +14,7 @@ import { BedrockFeedback } from "../../../src/infrastructure/build/bedrock/bedro
 import { BUILD_MESSAGE } from "../../../src/infrastructure/build/identifiers";
 import { recordMessages } from "../../../src/infrastructure/build/testHooks/recordMessages";
 import { LAID_BLOCK_TAG } from "../../../src/infrastructure/shared/identifiers";
+import { readLang } from "../../support/lang";
 
 const engine = vi.hoisted(() => ({
   getEntity: vi.fn(),
@@ -80,10 +82,18 @@ it("keeps all production feedback calls identical with recording enabled", () =>
     fc.property(
       fc.record({
         id: fc.string(),
-        message: fc.constantFrom("endSet", "building", "undoDonePartial"),
-        count: fc.option(fc.nat(), { nil: undefined }),
-        material: fc.option(fc.string().map(blockStateOf), { nil: undefined }),
-        skippedCount: fc.option(fc.nat(), { nil: undefined }),
+        message: fc.oneof(
+          fc.record({ message: fc.constant("endSet"), count: fc.nat() }),
+          fc.record({
+            message: fc.constant("building"),
+            material: fc.string().map(blockStateOf),
+          }),
+          fc.record({
+            message: fc.constant("undoDonePartial"),
+            count: fc.nat(),
+            skippedCount: fc.nat(),
+          }),
+        ),
         size,
         aiming: fc.option(fc.boolean(), { nil: undefined }),
         blockCount: fc.nat(),
@@ -111,13 +121,7 @@ it("keeps all production feedback calls identical with recording enabled", () =>
           degrees: input.degrees,
         };
         const showFeedback = (feedback: BedrockFeedback) => {
-          feedback.showMessage(
-            id,
-            input.message,
-            input.count,
-            input.material,
-            input.skippedCount,
-          );
+          feedback.showMessage(id, input.message);
           feedback.showMode(id, mode);
           feedback.showUndoHint(id);
           feedback.showSize(id, input.size, input.aiming);
@@ -162,18 +166,12 @@ it("keeps all production feedback calls identical with recording enabled", () =>
             String(input.size.z),
           ],
         });
-        expect(onMessage).toHaveBeenCalledExactlyOnceWith(
-          id,
-          input.message,
-          input.count,
-          input.material,
-          input.skippedCount,
+        expect(onMessage).toHaveBeenCalledExactlyOnceWith(id, input.message);
+        expect(recorded.last(id)).toEqual(
+          input.message.message === "building"
+            ? { message: "building" }
+            : input.message,
         );
-        expect(recorded.last(id)).toEqual({
-          message: input.message,
-          count: input.count,
-          skippedCount: input.skippedCount,
-        });
         expect(recorded.lastMode(id)).toEqual(mode);
         expect(recorded.hints(id)).toBe(1);
       },
@@ -276,7 +274,97 @@ it("fails closed for unreadable blocks and rejected permutations", () => {
   );
 });
 
-it("sends translated counts and bounded player-only particles at block centers", () => {
+it("supplies the English action bar arguments for every build message", () => {
+  const english = readLang("packs/yasu_ride_rp/texts/en_US.lang");
+  fc.assert(
+    fc.property(
+      fc.nat(),
+      fc.nat(),
+      fc.constantFrom("stone", "oak_log", "glass"),
+      (count, skippedCount, block) => {
+        const setActionBar = vi.fn();
+        engine.getEntity.mockReturnValue({
+          typeId: "minecraft:player",
+          isValid: true,
+          onScreenDisplay: { setActionBar },
+        });
+        const feedback = new BedrockFeedback();
+        const check = (
+          message: BuildMessage,
+          args: string[] | { rawtext: { translate: string }[] },
+        ) => {
+          const translate = BUILD_MESSAGE[message.message];
+          setActionBar.mockClear();
+          feedback.showMessage(playerId, message);
+          expect(setActionBar).toHaveBeenCalledExactlyOnceWith({
+            translate,
+            with: args,
+          });
+          const line = english.get(translate);
+          expect(line).toBeDefined();
+          expect(Array.isArray(args) ? args : args.rawtext).toHaveLength(
+            line?.match(/%s/g)?.length ?? 0,
+          );
+        };
+        for (const message of [
+          "pasteInactive",
+          "pasteTapPosition",
+          "cutRestored",
+          "cutIncomplete",
+          "removing",
+          "pointSet",
+          "heightAim",
+          "stairTapGoal",
+          "noStairGoal",
+          "materialRefused",
+          "fillMaterialRefused",
+          "endCleared",
+          "startCleared",
+          "selectionCleared",
+          "noSelection",
+          "roofAboveWorld",
+          "busy",
+          "noClipboard",
+          "noGround",
+          "spawnGlassRefused",
+          "nothingToUndo",
+          "pasteFailed",
+          "pasteBlocked",
+          "rotateBlocked",
+          "rotateFailed",
+          "copyUnreadable",
+          "undoFailed",
+        ] as const)
+          check({ message }, []);
+        for (const message of [
+          "endSet",
+          "copied",
+          "editDone",
+          "editDoneCount",
+          "undoDone",
+          "rotateTooLarge",
+          "rotateDone",
+        ] as const)
+          check({ message, count }, [String(count)]);
+        check({ message: "tooLarge", count }, [
+          String(count),
+          String(BUILD_SPEC.maxVolume),
+          String(BUILD_SPEC.maxCopyVolume),
+        ]);
+        check({ message: "undoDonePartial", count, skippedCount }, [
+          String(count),
+          String(skippedCount),
+        ]);
+        check(
+          { message: "building", material: blockStateOf(`minecraft:${block}`) },
+          { rawtext: [{ translate: `tile.${block}.name` }] },
+        );
+      },
+    ),
+  );
+});
+
+it("sends translated sizes and bounded player-only particles at block centers", () => {
   fc.assert(
     fc.property(
       cell,
@@ -295,38 +383,6 @@ it("sends translated counts and bounded player-only particles at block centers",
         };
         engine.getEntity.mockReturnValue(player);
         const feedback = new BedrockFeedback();
-        feedback.showMessage(playerId, "endSet", count);
-        expect(setActionBar).toHaveBeenCalledWith({
-          translate: BUILD_MESSAGE.endSet,
-          with: [String(count)],
-        });
-        feedback.showMessage(playerId, "building", undefined, {
-          typeId: "minecraft:stone",
-          states: {},
-        });
-        expect(setActionBar).toHaveBeenLastCalledWith({
-          translate: BUILD_MESSAGE.building,
-          with: { rawtext: [{ translate: "tile.stone.name" }] },
-        });
-        feedback.showMessage(playerId, "undoDonePartial", count, undefined, 2);
-        expect(setActionBar).toHaveBeenLastCalledWith({
-          translate: BUILD_MESSAGE.undoDonePartial,
-          with: [String(count), "2"],
-        });
-        feedback.showMessage(playerId, "undoDonePartial");
-        expect(setActionBar).toHaveBeenLastCalledWith({
-          translate: BUILD_MESSAGE.undoDonePartial,
-          with: ["0", "0"],
-        });
-        feedback.showMessage(playerId, "tooLarge", count);
-        expect(setActionBar).toHaveBeenLastCalledWith({
-          translate: BUILD_MESSAGE.tooLarge,
-          with: [
-            String(count),
-            String(BUILD_SPEC.maxVolume),
-            String(BUILD_SPEC.maxCopyVolume),
-          ],
-        });
         feedback.showSize(playerId, { x: 9, y: 12, z: 5 });
         expect(setActionBar).toHaveBeenLastCalledWith({
           translate: BUILD_MESSAGE.heightSize,
@@ -386,7 +442,7 @@ it("sends translated counts and bounded player-only particles at block centers",
         expect(spawnParticle).not.toHaveBeenCalled();
         player.isValid = false;
         setActionBar.mockClear();
-        feedback.showMessage(playerId, "selectionCleared");
+        feedback.showMessage(playerId, { message: "selectionCleared" });
         feedback.showMode(playerId, {
           kind: "pasteReady",
           size: { x: 9, y: 12, z: 5 },

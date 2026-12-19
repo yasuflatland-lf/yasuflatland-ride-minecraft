@@ -11,7 +11,7 @@ export class RotatePasteAim {
   execute(cmd: { playerId: PlayerId }): "rotated" | "ignored" {
     const session = this.repo.get(cmd.playerId);
     if (session?.flow.kind !== "pasteAim" || !session.clipboard) {
-      this.feedback.showMessage(cmd.playerId, "pasteInactive");
+      this.feedback.showMessage(cmd.playerId, { message: "pasteInactive" });
       return "ignored";
     }
     session.rotatePaste();
