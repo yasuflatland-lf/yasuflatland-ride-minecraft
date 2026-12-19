@@ -17,6 +17,7 @@ import { selectionOf } from "../../../../src/domain/build/selection";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { tappedSelection } from "../../../support/buildSelection";
+import { selectBetween } from "../../../support/buildSession";
 import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "../fakes";
 import { FakeStructureStore } from "./structureStore";
 
@@ -115,7 +116,7 @@ export function menuCasesFor(repo: FakeSessions, world = new FakeWorld()) {
 export function setupMenuChoices() {
   const repo = new FakeSessions();
   const session = repo.getOrCreate(playerId);
-  session.setFlowForTest(endpoint);
+  selectBetween(session, { dimensionId: overworld, from, to, material: stone });
   const world = new FakeWorld();
   const cases = menuCasesFor(repo, world);
   const refresh = vi.fn();

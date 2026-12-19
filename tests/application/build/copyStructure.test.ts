@@ -11,6 +11,7 @@ import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
+import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf, volume } from "../../../src/domain/build/box";
 import {
   type Clipboard,
@@ -22,11 +23,8 @@ import type { StructureHandle } from "../../../src/domain/build/structure/handle
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { structureClipboard } from "../../support/buildClipboard";
-import {
-  confirmEndpointHeight,
-  tapAir,
-  tapBlock,
-} from "../../support/buildSelection";
+import { tapBlock } from "../../support/buildSelection";
+import { selectBetween } from "../../support/buildSession";
 import {
   FakeFeedback,
   FakeSessions,
@@ -402,11 +400,8 @@ function setupNewCopy(from: { x: number; y: number; z: number }) {
   const box = boxOf(cellOf(from), cellOf(from));
   const old = structureClipboard(box, () => stone);
   session.completeCopy(selectionOf(overworld, box, stone), old);
-  session.setFlowForTest({
-    kind: "pasteAim",
-    manualTurn: 1,
-    facing: "north",
-  });
+  session.tapPaste(blockTapOf(overworld, cellOf(from)), 20, "north");
+  session.rotatePaste();
   const choices = new MenuChoices(repo, menuCasesFor(repo, world), {
     blocks: world,
     feedback,
@@ -461,16 +456,12 @@ it("keeps the old clipboard and selection on an oversized new copy, and keeps it
     fc.property(cell, fc.integer({ min: 1, max: 100 }), (from, extra) => {
       const e = setupNewCopy(from);
       expect(e.choices.choosePaste(playerId, "newCopy")).toBe(true);
-      const selected = confirmEndpointHeight(
-        tapAir(
-          tapBlock(e.session.flow, overworld, cellOf(from), stone),
-          cellOf({
-            ...from,
-            x: from.x + BUILD_SPEC.maxCopyVolume + extra,
-          }),
-        ),
-      );
-      e.session.setFlowForTest(selected);
+      const selected = selectBetween(e.session, {
+        dimensionId: overworld,
+        from: cellOf(from),
+        to: cellOf({ ...from, x: from.x + BUILD_SPEC.maxCopyVolume + extra }),
+        material: stone,
+      });
       e.chooseBoxStep.execute({ playerId, kind: "copy" });
       expect(e.feedback.messages.at(-1)?.message).toBe("tooLarge");
       expect(e.session.flow).toBe(selected);

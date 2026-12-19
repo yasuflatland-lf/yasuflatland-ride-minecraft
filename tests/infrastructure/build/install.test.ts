@@ -20,6 +20,7 @@ import {
 } from "../../../src/infrastructure/build/identifiers";
 import { installBuild } from "../../../src/infrastructure/build/install";
 import { installBuildTestHooks } from "../../../src/infrastructure/build/testHooks/install";
+import { startAt } from "../../support/buildSession";
 
 const engine = vi.hoisted(() => ({
   getEntity: vi.fn(),
@@ -253,13 +254,10 @@ it("uses the supplied test corner and reports the selection menu only on a later
     uncopyableBlockTypes: [],
   });
   const session = build.repo.getOrCreate(playerId);
-  session.setFlowForTest({
-    kind: "point1",
-    start: {
-      dimensionId,
-      cell: start,
-      material: blockStateOf("minecraft:stone"),
-    },
+  startAt(session, {
+    dimensionId,
+    cell: start,
+    material: blockStateOf("minecraft:stone"),
   });
   installBuildTestHooks(build);
   const tap = (type: "air" | "block") => {

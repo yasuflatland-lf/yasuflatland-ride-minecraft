@@ -4,13 +4,13 @@ import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
-import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
-import { tappedSelection } from "../../support/buildSelection";
+import { structureClipboard } from "../../support/buildClipboard";
+import { selectBetween, startAt } from "../../support/buildSession";
 import { FakeSessions, FakeTapTargets, overworld } from "./fakes";
 
 it.each([
@@ -36,7 +36,15 @@ it.each([
     session.tapAir(cellOf({ x: 2, y: 64, z: 0 }), OVERWORLD_RANGE);
   if (kind === "baseHeight")
     session.tapAir(cellOf({ x: 2, y: 64, z: 2 }), OVERWORLD_RANGE);
-  if (kind === "pasteAim") session.setFlowForTest(beginPasteAim());
+  if (kind === "pasteAim") {
+    const cell = cellOf({ x: 0, y: 64, z: 0 });
+    const box = boxOf(cell, cell);
+    const stone = blockStateOf("minecraft:stone");
+    session.completeCopy(
+      selectionOf(overworld, box, stone),
+      structureClipboard(box, () => stone),
+    );
+  }
   expect(session.flow.kind).toBe(kind);
 
   for (let tick = 1; tick < leaveTick; tick++) {
@@ -63,14 +71,11 @@ it("clears the selection on an item switch while retaining history", () => {
         ],
       };
       session.finishEdit(history, "undoable");
-      session.setFlowForTest({
-        kind: "selected",
-        menuLevel: "root",
-        ...tappedSelection(
-          selectionOf(overworld, boxOf(cell, cell), stone),
-          cell,
-          cell,
-        ),
+      selectBetween(session, {
+        dimensionId: overworld,
+        from: cell,
+        to: cell,
+        material: stone,
       });
       const targets = new FakeTapTargets();
       targets.show(id, { dimensionId: overworld, cell });
@@ -91,13 +96,10 @@ it("hides on mode exit when the flow reached idle before the next preview", () =
     modes.execute([{ playerId, held: "wand" }]);
   const session = repo.getOrCreate(playerId);
   const cell = cellOf({ x: 0, y: 60, z: 0 });
-  session.setFlowForTest({
-    kind: "point1",
-    start: {
-      dimensionId: overworld,
-      cell,
-      material: blockStateOf("minecraft:stone"),
-    },
+  startAt(session, {
+    dimensionId: overworld,
+    cell,
+    material: blockStateOf("minecraft:stone"),
   });
   targets.show(playerId, { dimensionId: overworld, cell });
   session.clearSelection();

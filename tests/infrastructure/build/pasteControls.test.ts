@@ -10,7 +10,7 @@ import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteT
 import { RotatePasteAim } from "../../../src/application/build/rotatePasteAim";
 import { StepBackSelection } from "../../../src/application/build/stepBackSelection";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
-import { AIR } from "../../../src/domain/build/blockState";
+import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
@@ -39,11 +39,7 @@ import {
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
 import { NETHER_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
-import {
-  tapAir,
-  tapBlock,
-  tappedSelection,
-} from "../../support/buildSelection";
+import { selectBetween, startAt } from "../../support/buildSession";
 
 const engine = vi.hoisted(() => {
   const handlers = new Map<string, (event: unknown) => void>();
@@ -213,10 +209,13 @@ it("debounces Paste Rotate across block and item events for the selected box", (
     cellOf({ x: 0, y: 60, z: 0 }),
     cellOf({ x: 4, y: 60, z: 1 }),
   );
-  e.session.setFlowForTest({
-    kind: "selected",
-    menuLevel: "root",
-    ...tappedSelection(selectionOf(nether, box, AIR), box.min, box.max),
+  e.session.startNewCopy();
+  selectBetween(e.session, {
+    dimensionId: nether,
+    from: box.min,
+    to: box.max,
+    material: blockStateOf("minecraft:stone"),
+    range: NETHER_RANGE,
   });
   expect(e.interact().cancel).toBe(true);
   flush();
@@ -599,14 +598,12 @@ it.each([false, true])(
   "refreshes the stepped flow once across paired Undo events (block first: %s)",
   (blockFirst) => {
     const e = setup(BUILD_UNDO_TYPE, false);
-    const point = tapBlock(
-      { kind: "idle" },
-      nether,
-      cellOf({ x: 0, y: 60, z: 0 }),
-      AIR,
-      NETHER_RANGE,
-    );
-    e.session.setFlowForTest(tapAir(point, cellOf({ x: 4, y: 60, z: 4 })));
+    const point = startAt(e.session, {
+      dimensionId: nether,
+      cell: cellOf({ x: 0, y: 60, z: 0 }),
+      material: blockStateOf("minecraft:stone"),
+    });
+    e.session.tapAir(cellOf({ x: 4, y: 60, z: 4 }), NETHER_RANGE);
     if (blockFirst) e.interact();
     e.use();
     if (!blockFirst) e.interact();

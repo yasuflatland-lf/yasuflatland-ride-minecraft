@@ -154,3 +154,10 @@ export function aimSelectedHeight(
     throw new Error(`Expected height ${height}, got ${flow.liveHeight}`);
   return flow;
 }
+
+export function confirmStairContents(session: BuildSession, goal: Cell) {
+  const { start } = requireFlow(session, "stairAim");
+  session.tapStairGoal(blockTapOf(start.dimensionId, goal), 20);
+  session.confirmStairGoal(20);
+  return requireFlow(session, "stairContents");
+}

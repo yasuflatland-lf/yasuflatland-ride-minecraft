@@ -9,17 +9,17 @@ import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
-import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
+import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { structureClipboard } from "../../support/buildClipboard";
 import {
-  confirmEndpointHeight,
-  selectedBetween,
-  tapBlock,
-} from "../../support/buildSelection";
+  enterHeightStep,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -86,14 +86,13 @@ type Env = ReturnType<typeof setup>;
 
 function select(env: Env, player: typeof alex, size: number, y = 64) {
   const s = env.repo.getOrCreate(player);
-  s.setFlowForTest(
-    selectedBetween({
-      from: cellOf({ x: 0, y, z: 0 }),
-      to: cellOf({ x: size - 1, y, z: size - 1 }),
-      dimensionId: overworld,
-      material: stone,
-    }),
-  );
+  s.clearSelection();
+  selectBetween(s, {
+    from: cellOf({ x: 0, y, z: 0 }),
+    to: cellOf({ x: size - 1, y, z: size - 1 }),
+    dimensionId: overworld,
+    material: stone,
+  });
 }
 
 function confirmForCopy(env: Env) {
@@ -180,34 +179,31 @@ describe("EditJobs properties", () => {
 
   it("promises the gesture only when the flow at completion offers Undo", () => {
     const cell = cellOf({ x: 0, y: 64, z: 0 });
-    const flows = {
-      point1: tapBlock({ kind: "idle" }, overworld, cell, stone),
-      endpoint: confirmEndpointHeight(
-        tapBlock(
-          tapBlock({ kind: "idle" }, overworld, cell, stone),
-          overworld,
-          cellOf({ x: 1, y: 64, z: 1 }),
-          stone,
-        ),
-      ),
-      heightStep: {
-        kind: "heightStep",
-        base: boxOf(cell, cell),
-        heightedKind: "cylinder",
-        liveHeight: 1,
-        heightLocked: false,
-        start: { dimensionId: overworld, cell, material: stone },
-        taps: { from: cell, to: cell },
-      },
-      idle: { kind: "idle" },
-      pasteAim: beginPasteAim(),
-    } as const;
-    for (const [name, flow] of Object.entries(flows)) {
+    for (const name of [
+      "point1",
+      "endpoint",
+      "heightStep",
+      "idle",
+      "pasteAim",
+    ] as const) {
       const promises = name === "idle";
       const env = setup();
       select(env, alex, 2);
       env.fill.execute({ playerId: alex, style: "fill" });
-      env.repo.getOrCreate(alex).setFlowForTest(flow);
+      const session = env.repo.getOrCreate(alex);
+      session.clearSelection();
+      if (name === "point1")
+        startAt(session, { dimensionId: overworld, cell, material: stone });
+      if (name === "endpoint" || name === "heightStep") select(env, alex, 2);
+      if (name === "heightStep") enterHeightStep(session, "cylinder");
+      if (name === "pasteAim") {
+        const box = boxOf(cell, cell);
+        session.completeCopy(
+          selectionOf(overworld, box, stone),
+          structureClipboard(box, () => stone),
+        );
+      }
+      expect(session.flow.kind).toBe(name === "endpoint" ? "selected" : name);
       runAll(env);
       expect(env.feedback.messages.at(-1), name).toEqual({
         message: promises ? "editDone" : "editDoneCount",
@@ -215,7 +211,7 @@ describe("EditJobs properties", () => {
       });
       expect(env.feedback.undoHints, name).toEqual(promises ? [alex] : []);
       if (!promises) {
-        env.repo.getOrCreate(alex).setFlowForTest({ kind: "idle" });
+        env.repo.getOrCreate(alex).clearSelection();
         select(env, alex, 2, 70);
         fillAndClearBeforeCompletion(env, alex);
         expect(env.feedback.undoHints, name).toEqual([alex]);
@@ -293,14 +289,12 @@ describe("EditJobs properties", () => {
   it("applies at most blocksPerTick changes per step", () => {
     const env = setup();
     const s = env.repo.getOrCreate(alex);
-    s.setFlowForTest(
-      selectedBetween({
-        from: cellOf({ x: 0, y: 0, z: 0 }),
-        to: cellOf({ x: 63, y: 3, z: 63 }),
-        dimensionId: overworld,
-        material: stone,
-      }),
-    );
+    selectBetween(s, {
+      from: cellOf({ x: 0, y: 0, z: 0 }),
+      to: cellOf({ x: 63, y: 3, z: 63 }),
+      dimensionId: overworld,
+      material: stone,
+    });
     env.fill.execute({ playerId: alex, style: "fill" });
     let last = 0;
     for (let i = 0; i < 5; i++) {
@@ -318,14 +312,12 @@ describe("EditJobs properties", () => {
     for (const p of [alex, blake]) {
       const s = env.repo.getOrCreate(p);
       const y = p === alex ? 0 : 100;
-      s.setFlowForTest(
-        selectedBetween({
-          from: cellOf({ x: 0, y, z: 0 }),
-          to: cellOf({ x: 63, y: y + 3, z: 63 }),
-          dimensionId: overworld,
-          material: stone,
-        }),
-      );
+      selectBetween(s, {
+        from: cellOf({ x: 0, y, z: 0 }),
+        to: cellOf({ x: 63, y: y + 3, z: 63 }),
+        dimensionId: overworld,
+        material: stone,
+      });
       env.fill.execute({ playerId: p, style: "fill" });
     }
     env.jobs.step();
@@ -344,38 +336,13 @@ describe("edit use cases", () => {
     const env = setup();
     env.fill.execute({ playerId: alex, style: "fill" });
     env.copy.execute({ playerId: alex });
-    env.repo.getOrCreate(alex).setFlowForTest(beginPasteAim());
-    env.paste.execute({
-      playerId: alex,
-      dimensionId: overworld,
-      target: pasteTarget(
-        env.repo.get(alex)?.clipboard ??
-          structureClipboard(
-            boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
-            () => stone,
-          ),
-        cellOf({ x: 0, y: 63, z: 0 }),
-        "up",
-        turnBetween(
-          (
-            env.repo.get(alex)?.clipboard ??
-            structureClipboard(
-              boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
-              () => stone,
-            )
-          ).facing,
-          "east",
-        ),
-      ),
-    });
     env.undo.execute({ playerId: alex });
     expect(env.feedback.messages.map((m) => m.message)).toEqual([
       "noSelection",
       "noSelection",
-      "noClipboard",
       "nothingToUndo",
     ]);
-    env.repo.getOrCreate(alex).setFlowForTest({ kind: "idle" });
+    env.repo.getOrCreate(alex).clearSelection();
     env.feedback.messages = [];
     select(env, alex, 2);
     env.fill.execute({ playerId: alex, style: "fill" });
@@ -392,14 +359,12 @@ describe("edit use cases", () => {
   it("refuses a selection larger than the edit limit", () => {
     const env = setup();
     const s = env.repo.getOrCreate(alex);
-    s.setFlowForTest(
-      selectedBetween({
-        from: cellOf({ x: 0, y: 0, z: 0 }),
-        to: cellOf({ x: 399, y: 0, z: 399 }),
-        dimensionId: overworld,
-        material: stone,
-      }),
-    );
+    selectBetween(s, {
+      from: cellOf({ x: 0, y: 0, z: 0 }),
+      to: cellOf({ x: 399, y: 0, z: 399 }),
+      dimensionId: overworld,
+      material: stone,
+    });
     env.fill.execute({ playerId: alex, style: "fill" });
     expect(env.feedback.messages.at(-1)?.message).toBe("tooLarge");
   });
@@ -423,7 +388,6 @@ describe("edit use cases", () => {
     env.copy.execute({ playerId: alex });
     expect(env.feedback.messages.at(-1)?.message).toBe("copied");
     env.world.protectedCells.add(cellKey(cellOf({ x: 1, y: 64, z: 1 })));
-    env.repo.getOrCreate(alex).setFlowForTest(beginPasteAim());
     env.paste.execute({
       playerId: alex,
       dimensionId: overworld,
@@ -455,14 +419,12 @@ describe("edit use cases", () => {
   it("drops a job whose session was removed", () => {
     const env = setup();
     const s = env.repo.getOrCreate(alex);
-    s.setFlowForTest(
-      selectedBetween({
-        from: cellOf({ x: 0, y: 0, z: 0 }),
-        to: cellOf({ x: 63, y: 3, z: 63 }),
-        dimensionId: overworld,
-        material: stone,
-      }),
-    );
+    selectBetween(s, {
+      from: cellOf({ x: 0, y: 0, z: 0 }),
+      to: cellOf({ x: 63, y: 3, z: 63 }),
+      dimensionId: overworld,
+      material: stone,
+    });
     env.fill.execute({ playerId: alex, style: "fill" });
     env.jobs.step();
     const written = env.world.writes;

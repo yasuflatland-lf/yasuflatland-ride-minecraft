@@ -3,13 +3,11 @@ import { expect, it, vi } from "vitest";
 import { ChooseHeighted } from "../../../src/application/build/chooseHeighted";
 import { ChooseSideCylinder } from "../../../src/application/build/chooseSideCylinder";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
 import { contentsMenu } from "../../../src/domain/build/flow/menu";
-import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
-import { tappedSelection } from "../../support/buildSelection";
+import { selectBetween } from "../../support/buildSession";
 import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
 
 const playerId = asPlayerId("p");
@@ -24,22 +22,13 @@ it("reads aim once at choice, ignores pitch, locks selected heights and retains 
         const repo = new FakeSessions();
         const feedback = new FakeFeedback();
         const session = repo.getOrCreate(playerId);
-        session.setFlowForTest({
-          kind: "selected",
-          menuLevel: "build",
-          ...tappedSelection(
-            selectionOf(
-              overworld,
-              boxOf(
-                cellOf({ x: 0, y: 60, z: 0 }),
-                cellOf({ x: 6, y: box ? 64 : 60, z: 8 }),
-              ),
-              material,
-            ),
-            cellOf({ x: 0, y: 60, z: 0 }),
-            cellOf({ x: 6, y: box ? 64 : 60, z: 8 }),
-          ),
+        selectBetween(session, {
+          dimensionId: overworld,
+          from: cellOf({ x: 0, y: 60, z: 0 }),
+          to: cellOf({ x: 6, y: box ? 64 : 60, z: 8 }),
+          material,
         });
+        session.openBuildMenu();
         let currentDirection = direction;
         const aim = {
           aim: vi.fn(() => ({
@@ -92,19 +81,14 @@ it("reads aim once at choice, ignores pitch, locks selected heights and retains 
 
 it("falls back to x when aim is unavailable", () => {
   const repo = new FakeSessions();
-  repo.getOrCreate(playerId).setFlowForTest({
-    kind: "selected",
-    menuLevel: "build",
-    ...tappedSelection(
-      selectionOf(
-        overworld,
-        boxOf(cellOf({ x: 0, y: 60, z: 0 }), cellOf({ x: 4, y: 64, z: 4 })),
-        material,
-      ),
-      cellOf({ x: 0, y: 60, z: 0 }),
-      cellOf({ x: 4, y: 64, z: 4 }),
-    ),
+  const session = repo.getOrCreate(playerId);
+  selectBetween(session, {
+    dimensionId: overworld,
+    from: cellOf({ x: 0, y: 60, z: 0 }),
+    to: cellOf({ x: 4, y: 64, z: 4 }),
+    material,
   });
+  session.openBuildMenu();
   const delegate = { execute: vi.fn() };
   new ChooseSideCylinder(
     repo,
@@ -135,19 +119,15 @@ it("does not read aim or delegate for missing selections, unsupported shapes or 
     [{ x: 4, y: 60, z: 4 }, "root"],
     [{ x: 4, y: 64, z: 4 }, "root"],
   ] as const) {
-    repo.getOrCreate(playerId).setFlowForTest({
-      kind: "selected",
-      menuLevel,
-      ...tappedSelection(
-        selectionOf(
-          overworld,
-          boxOf(cellOf({ x: 0, y: 60, z: 0 }), cellOf(to)),
-          material,
-        ),
-        cellOf({ x: 0, y: 60, z: 0 }),
-        cellOf(to),
-      ),
+    const session = repo.getOrCreate(playerId);
+    session.clearSelection();
+    selectBetween(session, {
+      dimensionId: overworld,
+      from: cellOf({ x: 0, y: 60, z: 0 }),
+      to: cellOf(to),
+      material,
     });
+    if (menuLevel === "build") session.openBuildMenu();
     choose.execute({ playerId });
   }
   expect(aim.aim).not.toHaveBeenCalled();
@@ -159,19 +139,14 @@ it.each([
   { x: 0, y: -1, z: 0 },
 ])("chooses x for a horizontal tie with direction %j", (direction) => {
   const repo = new FakeSessions();
-  repo.getOrCreate(playerId).setFlowForTest({
-    kind: "selected",
-    menuLevel: "build",
-    ...tappedSelection(
-      selectionOf(
-        overworld,
-        boxOf(cellOf({ x: 0, y: 60, z: 0 }), cellOf({ x: 4, y: 64, z: 4 })),
-        material,
-      ),
-      cellOf({ x: 0, y: 60, z: 0 }),
-      cellOf({ x: 4, y: 64, z: 4 }),
-    ),
+  const session = repo.getOrCreate(playerId);
+  selectBetween(session, {
+    dimensionId: overworld,
+    from: cellOf({ x: 0, y: 60, z: 0 }),
+    to: cellOf({ x: 4, y: 64, z: 4 }),
+    material,
   });
+  session.openBuildMenu();
   const delegate = { execute: vi.fn() };
   new ChooseSideCylinder(
     repo,

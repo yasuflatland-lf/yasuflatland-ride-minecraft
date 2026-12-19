@@ -4,7 +4,7 @@ import { AIR } from "../../../src/domain/build/blockState";
 import { shapeMenu } from "../../../src/domain/build/flow/menu";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { tapAir, tapBlock } from "../../support/buildSelection";
+import { selectBetween } from "../../support/buildSession";
 import { FakeSessions, overworld } from "./fakes";
 
 it("clears a line's undo target when its root menu first opens", () => {
@@ -12,10 +12,13 @@ it("clears a line's undo target when its root menu first opens", () => {
   const playerId = asPlayerId("alex");
   const session = repo.getOrCreate(playerId);
   const from = cellOf({ x: 0, y: 60, z: 0 });
-  const point = tapBlock({ kind: "idle" }, overworld, from, AIR);
-  const line = tapAir(point, cellOf({ ...from, x: 2 }));
+  const line = selectBetween(session, {
+    dimensionId: overworld,
+    from,
+    to: cellOf({ ...from, x: 2 }),
+    material: AIR,
+  });
   expect(line).toHaveProperty("freshEnd", true);
-  session.setFlowForTest(line);
 
   const menu = new OpenSelectionMenu(repo);
   expect(menu.execute({ playerId })).toEqual(shapeMenu(line));
