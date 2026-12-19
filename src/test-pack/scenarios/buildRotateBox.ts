@@ -3,7 +3,7 @@ import { EditJobs } from "../../application/build/editJobs";
 import { EndBuildSession } from "../../application/build/endBuildSession";
 import type {
   BuildFeedback,
-  BuildMessage,
+  BuildMessageId,
 } from "../../application/build/ports/feedback";
 import { PressGaps } from "../../application/build/pressGaps";
 import { RotateBox } from "../../application/build/rotateBox";
@@ -39,10 +39,10 @@ export async function buildRotateBox(a: Arena): Promise<Outcome> {
   });
   const structures = new BedrockStructureStore(() => false);
   const players = { occupantOf: () => undefined, moveTo: () => {} };
-  let message: BuildMessage | undefined;
+  let message: BuildMessageId | undefined;
   const feedback: BuildFeedback = {
     showMessage: (_id, value) => {
-      message = value;
+      message = value.message;
     },
     showUndoHint: () => {},
     showSize: () => {},

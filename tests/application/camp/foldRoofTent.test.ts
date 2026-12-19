@@ -14,6 +14,10 @@ it.each([PLAYER, undefined])(
     expect(hit(1)).toBe(false);
     expect(world.returnItem).not.toHaveBeenCalled();
     expect(hit(2)).toBe(true);
+    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
+      tentId,
+      playerId,
+    );
     expect(world.showHitsLeft.mock.calls).toEqual(
       playerId
         ? [

@@ -11,6 +11,6 @@ export class ClearSelection {
 
   execute(cmd: { playerId: PlayerId }): void {
     this.repo.get(cmd.playerId)?.clearSelection();
-    this.feedback.showMessage(cmd.playerId, "selectionCleared");
+    this.feedback.showMessage(cmd.playerId, { message: "selectionCleared" });
   }
 }

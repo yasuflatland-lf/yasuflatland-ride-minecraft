@@ -1,20 +1,6 @@
-import type { Entity, Player } from "@minecraft/server";
+import type { Entity } from "@minecraft/server";
 import fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
-import {
-  CHAIR_SPEC,
-  DUTCH_OVEN_SPEC,
-  FIRE_PIT_SPEC,
-  GAS_LANTERN_SPEC,
-  ROOF_TENT_SPEC,
-  TABLE_SPEC,
-  TENT_SPEC,
-} from "../../../src/domain/camp/spec";
-import { FURNITURE_SPEC } from "../../../src/domain/resort/furniture";
-import {
-  BEACH_CHAIR_SPEC,
-  PARASOL_SPEC,
-} from "../../../src/domain/resort/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import {
@@ -22,8 +8,6 @@ import {
   gearEntities,
   gearFeedback,
   gearGroundChecks,
-  giveBack,
-  giveBackReceiver,
   isGearNear,
   spawnIn,
 } from "../../../src/infrastructure/shared/gearEntity";
@@ -89,10 +73,12 @@ it("gives back one item only for a loaded gear entity, by its policy", () => {
         const entity = {
           typeId: state === "matching" ? typeId : "minecraft:pig",
           isValid: true,
-          dimension: { spawnItem },
+          dimension: { id: dimension, spawnItem },
           location: at,
         };
+        game.getDimension.mockReturnValue(entity.dimension);
         const player = {
+          isValid: true,
           typeId: "minecraft:player",
           getComponent: () => ({ container: { addItem } }),
         };
@@ -104,7 +90,11 @@ it("gives back one item only for a loaded gear entity, by its policy", () => {
           hasItem ? { item: itemId, policy } : undefined,
         );
         const gear = gearAdapter({ typeIds: typeId, giveBackOf });
-        gear.dropItem(id, hitter === "none" ? undefined : playerId);
+        const itemReturn = gear.itemReturnOf(
+          id,
+          hitter === "none" ? undefined : playerId,
+        );
+        if (itemReturn) gear.returnItem(itemReturn);
 
         const returnsItem = state === "matching" && hasItem;
         const toPlayer = policy === "hitter" && hitter === "online";
@@ -170,60 +160,6 @@ it("rotates the entity before setup and rolls it back if setup fails", () => {
   expect(entity.setRotation).toHaveBeenCalledBefore(setup);
   expect(setup).toHaveBeenCalledExactlyOnceWith(entity);
   expect(entity.remove).toHaveBeenCalledOnce();
-});
-
-it("returns one item to the receiver or drops it at the gear", () => {
-  const spawnItem = vi.fn();
-  const entity = {
-    dimension: { spawnItem },
-    location: at,
-  } as unknown as Entity;
-  const addItem = vi.fn();
-  const receiver = {
-    getComponent: () => ({ container: { addItem } }),
-  } as unknown as Player;
-
-  giveBack(entity, itemId, receiver);
-  expect(addItem).toHaveBeenCalledExactlyOnceWith({
-    typeId: itemId,
-    amount: 1,
-  });
-  expect(spawnItem).not.toHaveBeenCalled();
-  giveBack(entity, itemId);
-  expect(spawnItem).toHaveBeenCalledExactlyOnceWith(
-    { typeId: itemId, amount: 1 },
-    at,
-  );
-});
-
-it("selects the hitter only for tents and resort gear", () => {
-  fc.assert(
-    fc.property(fc.string().map(asPlayerId), (id) => {
-      const player = { typeId: "minecraft:player" };
-      game.getEntity.mockImplementation((key) =>
-        key === id ? player : undefined,
-      );
-      for (const spec of [
-        CHAIR_SPEC,
-        TABLE_SPEC,
-        FIRE_PIT_SPEC,
-        GAS_LANTERN_SPEC,
-        DUTCH_OVEN_SPEC,
-      ]) {
-        expect(giveBackReceiver(spec.giveBack, id)).toBeUndefined();
-      }
-      for (const spec of [
-        TENT_SPEC,
-        ROOF_TENT_SPEC,
-        BEACH_CHAIR_SPEC,
-        PARASOL_SPEC,
-        ...Object.values(FURNITURE_SPEC),
-      ]) {
-        expect(giveBackReceiver(spec.giveBack, id)).toBe(player);
-        expect(giveBackReceiver(spec.giveBack, undefined)).toBeUndefined();
-      }
-    }),
-  );
 });
 
 it("sends the configured feedback keys with their translation arguments", () => {

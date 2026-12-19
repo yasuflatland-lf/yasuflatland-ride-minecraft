@@ -21,7 +21,8 @@ export class TakeBackBeachChair {
     showRefusal: (player, reason) => {
       if (reason !== "missing") this.world.showRefused(player, reason);
     },
-    giveBack: (id, player) => this.world.dropItem(id, player),
+    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: (id) => this.world.remove(id),
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),

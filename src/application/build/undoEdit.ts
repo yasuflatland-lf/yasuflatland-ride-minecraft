@@ -30,12 +30,12 @@ export class UndoEdit {
     const { playerId } = cmd;
     const session = this.repo.get(playerId);
     if (!session) {
-      this.feedback.showMessage(playerId, "nothingToUndo");
+      this.feedback.showMessage(playerId, { message: "nothingToUndo" });
       return;
     }
     const entry = session.takeUndo();
     if (isEditRefusal(entry)) {
-      this.feedback.showMessage(playerId, entry);
+      this.feedback.showMessage(playerId, { message: entry });
       return;
     }
     if (entry.kind === "snapshot") {
@@ -58,7 +58,7 @@ export class UndoEdit {
           },
           () => {
             session.putBackUndo(entry);
-            this.feedback.showMessage(playerId, "pasteBlocked");
+            this.feedback.showMessage(playerId, { message: "pasteBlocked" });
           },
         )
       )
@@ -66,7 +66,7 @@ export class UndoEdit {
       if (!snapshotEdit.rollback(box, handle, { retainOnFailure: true })) {
         session.putBackUndo(entry);
         this.log.warn(`Snapshot undo failed for ${playerId}: ${handle}`);
-        this.feedback.showMessage(playerId, "undoFailed");
+        this.feedback.showMessage(playerId, { message: "undoFailed" });
         return;
       }
       attempt(
@@ -78,7 +78,7 @@ export class UndoEdit {
       const record = entry.record;
       const busy = session.beginEdit();
       if (busy) {
-        this.feedback.showMessage(playerId, busy);
+        this.feedback.showMessage(playerId, { message: busy });
         return;
       }
       this.jobs.start(

@@ -16,6 +16,7 @@ import type {
 } from "../../../domain/camp/tent";
 import type { TentEntry } from "../../../domain/camp/tentRegistry";
 import type { Cell } from "../../../domain/shared/cells";
+import type { ItemReturn } from "../../../domain/shared/giveBack";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { paidItem } from "../../shared/groundCells";
@@ -142,8 +143,12 @@ export class BedrockTentWorld
     return this.takeDown.isOccupied(tentId);
   }
 
-  returnTentItem(tentId: TentId, playerId: PlayerId | undefined): void {
-    this.takeDown.returnTentItem(tentId, playerId);
+  returnItem(itemReturn: ItemReturn): void {
+    this.takeDown.returnItem(itemReturn);
+  }
+
+  itemReturnOf(tentId: TentId, playerId: PlayerId | undefined) {
+    return this.takeDown.itemReturnOf(tentId, playerId);
   }
 
   entityLoaded(tentId: TentId): boolean {

@@ -3,16 +3,14 @@ import type { PreviewSet } from "../../../domain/build/preview/preview";
 import type { Facing4 } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 
-export type BuildMessage =
+export type PlainMessage =
   | "pasteInactive"
   | "pasteTapPosition"
-  | "building"
   | "cutRestored"
   | "cutIncomplete"
   | "removing"
   | "pointSet"
   | "heightAim"
-  | "endSet"
   | "stairTapGoal"
   | "noStairGoal"
   | "materialRefused"
@@ -21,7 +19,6 @@ export type BuildMessage =
   | "startCleared"
   | "selectionCleared"
   | "noSelection"
-  | "tooLarge"
   | "roofAboveWorld"
   | "busy"
   | "noClipboard"
@@ -30,17 +27,33 @@ export type BuildMessage =
   | "nothingToUndo"
   | "pasteFailed"
   | "pasteBlocked"
-  | "rotateTooLarge"
   | "rotateBlocked"
   | "rotateFailed"
-  | "rotateDone"
   | "copyUnreadable"
+  | "undoFailed";
+
+export type CountedMessage =
+  | "tooLarge"
+  | "endSet"
   | "copied"
   | "editDone"
   | "editDoneCount"
-  | "undoFailed"
   | "undoDone"
-  | "undoDonePartial";
+  | "rotateTooLarge"
+  | "rotateDone";
+
+/** Action bar message. Partial Undo shows restored `count` then `skippedCount`. */
+export type BuildMessage =
+  | { readonly message: PlainMessage }
+  | { readonly message: CountedMessage; readonly count: number }
+  | { readonly message: "building"; readonly material: BlockState }
+  | {
+      readonly message: "undoDonePartial";
+      readonly count: number;
+      readonly skippedCount: number;
+    };
+
+export type BuildMessageId = BuildMessage["message"];
 
 export type BuildMode = {
   kind: "pasteReady";
@@ -52,14 +65,7 @@ export type BuildMode = {
 export interface BuildFeedback {
   /** Chat message so the undo gesture stays visible beyond the action bar. */
   showUndoHint(playerId: PlayerId): void;
-  /** Action bar message; partial Undo shows restored `count` then `skippedCount`. */
-  showMessage(
-    playerId: PlayerId,
-    message: BuildMessage,
-    count?: number,
-    material?: BlockState,
-    skippedCount?: number,
-  ): void;
+  showMessage(playerId: PlayerId, message: BuildMessage): void;
   showSize(
     playerId: PlayerId,
     size: { x: number; y: number; z: number },

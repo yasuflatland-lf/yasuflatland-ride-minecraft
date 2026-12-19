@@ -51,6 +51,8 @@ function hitTent(...playersPerTick: number[]) {
     id: "tent",
     typeId: TENT_TYPE,
     isValid: true,
+    dimension: { id: "minecraft:overworld" },
+    location: { x: 0, y: 64, z: 0 },
     remove() {
       this.isValid = false;
       game.entities.delete(this.id);

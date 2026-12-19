@@ -13,10 +13,9 @@ export class StepBackSelection {
     if (!session) return "none";
     const cleared = session.stepBack();
     if (!cleared) return "none";
-    this.feedback.showMessage(
-      playerId,
-      cleared === "end" ? "endCleared" : "startCleared",
-    );
+    this.feedback.showMessage(playerId, {
+      message: cleared === "end" ? "endCleared" : "startCleared",
+    });
     return "stepped";
   }
 }

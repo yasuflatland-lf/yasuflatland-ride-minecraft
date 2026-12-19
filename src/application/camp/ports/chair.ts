@@ -3,10 +3,10 @@ import type { ChairId, ChairKindId } from "../../../domain/camp/chair";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 
-export interface ChairWorld {
+export interface ChairWorld extends ItemReturns<ChairId> {
   kindOf(chairId: ChairId): ChairKindId | undefined;
   isAir(dimensionId: DimensionId, at: Cell): boolean;
   /** Whether a vehicle stands on `cell` or laid its room blocks there or in the block under it. */
@@ -25,7 +25,6 @@ export interface ChairWorld {
   /** Whether someone sits on the chair. */
   isOccupied(chairId: ChairId): boolean;
   removeChair(chairId: ChairId): void;
-  dropChairItem(chairId: ChairId, hitter?: PlayerId): void;
   /** Tells the player how many more hits take the chair back. */
   showHitsLeft(kind: ChairKindId, playerId: PlayerId, hitsLeft: number): void;
 }

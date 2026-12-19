@@ -24,10 +24,11 @@ it("returns a plain item to the hitter, removes and announces on the third hit",
           [player, 1],
         ]);
         take.execute({ id, player, tick: tick + gap * 2 });
-        expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(id, player);
+        expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(id, player);
+        expect(world.returnItem).toHaveBeenCalledOnce();
         expect(world.remove).toHaveBeenCalledExactlyOnceWith(id);
         expect(world.showTaken).toHaveBeenCalledExactlyOnceWith(player);
-        expect(world.dropItem).toHaveBeenCalledBefore(world.remove);
+        expect(world.returnItem).toHaveBeenCalledBefore(world.remove);
         expect(world.remove).toHaveBeenCalledBefore(world.showTaken);
       },
     ),
@@ -59,7 +60,7 @@ it("refused hits leave the counter unchanged in either form", () => {
         expect(world.showRefused).toHaveBeenCalledTimes(refusedHits);
         expect(world.showRefused).toHaveBeenLastCalledWith(cmd.player, reason);
         expect(world.showHitsLeft).toHaveBeenCalledTimes(1);
-        expect(world.dropItem).not.toHaveBeenCalled();
+        expect(world.returnItem).not.toHaveBeenCalled();
         world.state.mockReturnValue({
           form,
           occupied: false,
@@ -68,10 +69,11 @@ it("refused hits leave the counter unchanged in either form", () => {
         take.execute({ ...cmd, tick: refusedHits + 1 });
         expect(world.showHitsLeft).toHaveBeenLastCalledWith(cmd.player, 1);
         take.execute({ ...cmd, tick: refusedHits + 2 });
-        expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(
+        expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
           cmd.id,
           cmd.player,
         );
+        expect(world.returnItem).toHaveBeenCalledOnce();
       },
     ),
   );
@@ -86,5 +88,5 @@ it("ignores a chair that no longer exists", () => {
   });
   expect(world.showHitsLeft).not.toHaveBeenCalled();
   expect(world.showRefused).not.toHaveBeenCalled();
-  expect(world.dropItem).not.toHaveBeenCalled();
+  expect(world.returnItem).not.toHaveBeenCalled();
 });

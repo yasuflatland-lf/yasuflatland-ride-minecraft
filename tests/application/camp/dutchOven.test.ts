@@ -62,7 +62,13 @@ function fixture(
     loadedFirePits: () => [],
     hostExists: () => true,
     isHostAreaLoaded: () => true,
-    dropItem: vi.fn(),
+    itemReturnOf: vi.fn((item: string) => ({
+      item,
+      dimension: asDimensionId("overworld"),
+      at: { x: 0, y: 0, z: 0 },
+      receiver: undefined,
+    })),
+    returnItem: vi.fn(),
     removeDutchOven: vi.fn(),
     showHitsLeft: vi.fn(),
     ...overrides,
@@ -130,15 +136,16 @@ it("returns one oven on the third hit and hints after earlier hits", () => {
   const { actions, world } = fixture();
   expect(actions.hit(oven, player, 1)).toBe(false);
   expect(actions.hit(oven, player, 2)).toBe(false);
-  expect(world.dropItem).not.toHaveBeenCalled();
+  expect(world.returnItem).not.toHaveBeenCalled();
   expect(actions.hit(oven, player, 3)).toBe(true);
   expect(vi.mocked(world.showHitsLeft).mock.calls).toEqual([
     [player, 2],
     [player, 1],
   ]);
-  expect(world.dropItem).toHaveBeenCalledExactlyOnceWith(oven, player);
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(oven, player);
+  expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeDutchOven).toHaveBeenCalledExactlyOnceWith(oven);
-  expect(world.dropItem).toHaveBeenCalledBefore(
+  expect(world.returnItem).toHaveBeenCalledBefore(
     vi.mocked(world.removeDutchOven),
   );
 });
@@ -208,7 +215,7 @@ it("uncovers an existing fire pit only on the oven's third hit", () => {
   expect(world.setCovered).not.toHaveBeenCalled();
   actions.hit(oven, player, 3);
   expect(world.setCovered).toHaveBeenCalledExactlyOnceWith(pit, false);
-  expect(world.setCovered).toHaveBeenCalledBefore(vi.mocked(world.dropItem));
+  expect(world.setCovered).toHaveBeenCalledBefore(vi.mocked(world.returnItem));
 });
 
 it("removes an oven whose host vanished in loaded space with no drop, for either host kind", () => {
@@ -225,7 +232,7 @@ it("removes an oven whose host vanished in loaded space with no drop, for either
       }).check();
       expect(world.removeDutchOven).toHaveBeenCalledTimes(loaded ? 1 : 0);
       if (loaded) expect(world.removeDutchOven).toHaveBeenCalledWith(oven);
-      expect(world.dropItem).not.toHaveBeenCalled();
+      expect(world.returnItem).not.toHaveBeenCalled();
       expect(world.setHost).not.toHaveBeenCalled();
     }
   }
@@ -337,7 +344,8 @@ it("taking back an oven frees its place for a replacement", () => {
   expect(actions.placeOnTable(left)).toBe("overlap");
   for (let tick = 0; tick < 3; tick++)
     actions.hit(asDutchOvenId("oven0"), player, tick);
-  expect(world.dropItem).toHaveBeenCalledExactlyOnceWith("oven0", player);
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("oven0", player);
+  expect(world.returnItem).toHaveBeenCalledOnce();
   expect(actions.placeOnTable(left)).toBe("placed");
   expect(hosts.get("oven2")).toBe("camp_table:table:@-7.5,0");
 });

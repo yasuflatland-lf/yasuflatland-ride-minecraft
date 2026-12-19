@@ -1,4 +1,4 @@
-import { type Entity, world } from "@minecraft/server";
+import { type Entity, ItemStack, world } from "@minecraft/server";
 import type { RoofTentWorld } from "../../../application/camp/ports/roofTent";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import { asRoofTentId, type RoofTentId } from "../../../domain/camp/ids";
@@ -21,13 +21,13 @@ import { blockIn } from "../../shared/blocks";
 import { paintEvent } from "../../shared/dyes";
 import { loadedEntityIds } from "../../shared/entities";
 import {
-  gearEntities,
-  giveBack,
-  giveBackReceiver,
+  fixedGiveBack,
+  gearAdapter,
   isGearNear,
 } from "../../shared/gearEntity";
 import { paidItem } from "../../shared/groundCells";
 import {
+  giveOrDrop,
   playerById,
   showActionBar,
   showHitsLeftHint,
@@ -51,7 +51,11 @@ const ROOF_TENT_REFUSAL_MESSAGE: Readonly<Record<RoofTentRefusal, string>> = {
   unsupported_vehicle: PITCH_REFUSAL_MESSAGE.vehicle,
 };
 
-export const roofTentEntity = gearEntities<RoofTentId>(ROOF_TENT_TYPE).entity;
+const roofTents = gearAdapter<RoofTentId>({
+  typeIds: ROOF_TENT_TYPE,
+  giveBackOf: fixedGiveBack(ROOF_TENT_ITEM, ROOF_TENT_SPEC.giveBack),
+});
+export const roofTentEntity = roofTents.entity;
 
 export function roofTentShell(entity: Entity): RoofTentShell {
   const stored = entity.getDynamicProperty(ROOF_TENT_SHELL_PROPERTY);
@@ -132,12 +136,8 @@ export class BedrockRoofTentWorld implements RoofTentWorld {
     );
     return decodeHost(typeof value === "string" ? value : "");
   }
-  returnItem(id: RoofTentId, ownerId: PlayerId | undefined): void {
-    const player = giveBackReceiver(ROOF_TENT_SPEC.giveBack, ownerId);
-    const receiver = player?.isValid ? player : undefined;
-    const target = receiver ?? roofTentEntity(id);
-    if (target) giveBack(target, ROOF_TENT_ITEM, receiver);
-  }
+  itemReturnOf = roofTents.itemReturnOf;
+  returnItem = roofTents.returnItem;
   blockAt = blockIn;
   isVehicleSpace(dimension: DimensionId, cell: Cell): boolean {
     return this.deps.isVehicleSpace(dimension, cell);
@@ -161,7 +161,7 @@ export class BedrockRoofTentWorld implements RoofTentWorld {
   readonly consumeItem = this.payment.consumeItem;
   refund(id: PlayerId, _slot: number): void {
     const player = playerById(id);
-    if (player?.isValid) giveBack(player, ROOF_TENT_ITEM, player);
+    if (player?.isValid) giveOrDrop(player, [new ItemStack(ROOF_TENT_ITEM, 1)]);
   }
 
   showHitsLeft(id: PlayerId, hitsLeft: number): void {

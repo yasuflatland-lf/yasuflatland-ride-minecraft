@@ -37,7 +37,7 @@ export class RotateBox {
     const plan = planRotationAboutCenter(selectedBox);
     const count = volume(plan.union);
     if (count > BUILD_SPEC.maxCopyVolume) {
-      this.feedback.showMessage(playerId, "rotateTooLarge", count);
+      this.feedback.showMessage(playerId, { message: "rotateTooLarge", count });
       return "refused";
     }
     const edit = new SnapshotEdit(session, this.structures, this.feedback, cmd);
@@ -47,13 +47,16 @@ export class RotateBox {
         allows: (cell) => this.world.mayEdit(dimensionId, cell),
         busy: "beforeProtection",
       },
-      () => this.feedback.showMessage(playerId, "rotateBlocked"),
+      () => this.feedback.showMessage(playerId, { message: "rotateBlocked" }),
     );
     if (refusal) return refusal === "busy" ? "busy" : "refused";
     const reportCaptureRefusal = (reason: CaptureRefusal) => {
       if (reason === "tooLarge")
-        this.feedback.showMessage(playerId, "rotateTooLarge", count);
-      else this.feedback.showMessage(playerId, "copyUnreadable");
+        this.feedback.showMessage(playerId, {
+          message: "rotateTooLarge",
+          count,
+        });
+      else this.feedback.showMessage(playerId, { message: "copyUnreadable" });
     };
     const snapshot = edit.captureExact(plan.union, reportCaptureRefusal);
     if (snapshot === undefined) return "refused";
@@ -70,7 +73,7 @@ export class RotateBox {
       this.log.warn(
         `build rotation for ${playerId} failed; restoration attempted`,
       );
-      this.feedback.showMessage(playerId, "rotateFailed");
+      this.feedback.showMessage(playerId, { message: "rotateFailed" });
       return "refused";
     }
     this.repo.update(session, () => {
@@ -90,7 +93,10 @@ export class RotateBox {
       this.world.heightRange(dimensionId),
     );
     unstuck(this.world, this.players, playerId, dimensionId, plan.target);
-    this.feedback.showMessage(playerId, "rotateDone", volume(selectedBox));
+    this.feedback.showMessage(playerId, {
+      message: "rotateDone",
+      count: volume(selectedBox),
+    });
     return "rotated";
   }
 }

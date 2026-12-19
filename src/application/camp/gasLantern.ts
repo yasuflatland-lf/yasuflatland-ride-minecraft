@@ -35,7 +35,8 @@ export class GasLanternActions extends HostedOnTopActions {
   private readonly takeBack = new TakeBackByHits<GasLanternId>({
     rule: GAS_LANTERN_SPEC.recovery,
     release: (id) => this.world.clearLight(id),
-    giveBack: (id, player) => this.world.dropItem(id, player),
+    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
+    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
     remove: (id) => this.world.removeGasLantern(id),
     feedback: {
       remaining: (_id, player, left) => this.world.showHitsLeft(player, left),

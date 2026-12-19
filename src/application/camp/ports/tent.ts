@@ -10,12 +10,14 @@ import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
+import type { ItemReturns } from "../../shared/ports/itemReturns";
 import type { TentRemovalWorld } from "./tentRemoval";
 
 export interface TentWorld
   extends ItemPayment,
     HitsLeftFeedback,
-    TentRemovalWorld {
+    TentRemovalWorld,
+    ItemReturns<TentId> {
   /** Whether the block at `at` is one of this add-on's blocks (yasu_ride:*). */
   isOwnBlock(dimensionId: DimensionId, at: Vec3): boolean;
   /** The block type at `at`; undefined when unreadable (unloaded, outside the world). */
@@ -29,7 +31,5 @@ export interface TentWorld
   showPitchRefusal(playerId: PlayerId, reason: PitchRefusal): void;
   /** Whether any player's feet are insideTent; false for a tent not in the registry. */
   isOccupied(tentId: TentId): boolean;
-  /** One tent item to the player (inventory, else dropped at their feet); with no player, dropped at the tent. */
-  returnTentItem(tentId: TentId, playerId: PlayerId | undefined): void;
   showOccupied(playerId: PlayerId): void;
 }

@@ -334,6 +334,8 @@ describe("roof tent occupant", () => {
       ["setOccupant", cmd.tentId, undefined],
     ]);
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();
+    expect(world.placeOutside).toHaveBeenCalledBefore(tents.itemReturnOf);
+    expect(tents.itemReturnOf).toHaveBeenCalledBefore(tents.returnItem);
     expect(world.placeOutside).toHaveBeenCalledBefore(tents.remove);
     expect(tents.remove).toHaveBeenCalledExactlyOnceWith(cmd.tentId);
   });

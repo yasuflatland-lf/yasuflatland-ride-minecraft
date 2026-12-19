@@ -63,7 +63,8 @@ export class BedrockTableWorld
     });
   }
 
-  dropItem = tables.dropItem;
+  itemReturnOf = tables.itemReturnOf;
+  returnItem = tables.returnItem;
   removeTable = tables.remove;
 
   showHitsLeft(playerId: PlayerId, hitsLeft: number): void {

@@ -84,7 +84,8 @@ export class BedrockFirePitWorld
     }
   }
 
-  dropItem = firePits.dropItem;
+  itemReturnOf = firePits.itemReturnOf;
+  returnItem = firePits.returnItem;
   removeFirePit = firePits.remove;
 
   showHitsLeft(player: PlayerId, hitsLeft: number): void {

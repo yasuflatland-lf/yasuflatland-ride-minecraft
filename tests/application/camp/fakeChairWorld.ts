@@ -5,7 +5,12 @@ import {
   type ChairId,
   type ChairKindId,
 } from "../../../src/domain/camp/chair";
-import type { DimensionId, PlayerId } from "../../../src/domain/shared/ids";
+import type { ItemReturn } from "../../../src/domain/shared/giveBack";
+import {
+  asDimensionId,
+  type DimensionId,
+  type PlayerId,
+} from "../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../src/domain/shared/vec";
 
 const key = (at: Vec3) => `${at.x},${at.y},${at.z}`;
@@ -77,8 +82,16 @@ export class FakeChairWorld implements ChairWorld {
   removeChair(chairId: ChairId): void {
     this.removed.push(chairId);
   }
-  dropChairItem(chairId: ChairId): void {
-    this.dropped.push(chairId);
+  itemReturnOf(chairId: ChairId, _hitter: PlayerId | undefined): ItemReturn {
+    return {
+      item: chairId,
+      at: { x: 0, y: 0, z: 0 },
+      dimension: asDimensionId("overworld"),
+      receiver: undefined,
+    };
+  }
+  returnItem({ item }: ItemReturn): void {
+    this.dropped.push(asChairId(item));
   }
   showHitsLeft(kind: ChairKindId, playerId: PlayerId, hitsLeft: number): void {
     this.hints.push({ kind, playerId, hitsLeft });
