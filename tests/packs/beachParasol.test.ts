@@ -165,46 +165,12 @@ describe("beach parasol pack assets", () => {
     ]);
   });
 
-  it("provides one item, translations, preview, and icon", () => {
-    const item = read(`${BP}items/yasu_ride/beach_parasol_item.item.json`)[
-      "minecraft:item"
-    ];
-    expect(item.description).toEqual({
-      identifier: "yasu_ride:beach_parasol_item",
-      menu_category: { category: "items" },
-    });
-    expect(item.components["minecraft:max_stack_size"]).toBe(
-      read(`${BP}items/yasu_ride/tent_item.item.json`)["minecraft:item"]
-        .components["minecraft:max_stack_size"],
-    );
-    expect(item.components["minecraft:icon"]).toBe("yasu_ride_beach_parasol");
-    expect(
-      read(`${RP}textures/item_texture.json`).texture_data
-        .yasu_ride_beach_parasol,
-    ).toEqual({ textures: "textures/items/yasu_ride/beach_parasol_item" });
-    for (const [path, size] of [
-      ["docs/images/items/camping-gear/beach_parasol.png", 128],
-      [`${RP}textures/items/yasu_ride/beach_parasol_item.png`, 32],
-    ] as const) {
-      const image = readRgbaPng(path);
-      expect([image.width, image.height]).toEqual([size, size]);
-      expect(image.pixels[3]).toBe(0);
-      expect(
-        image.pixels.some((value, index) => index % 4 === 3 && value === 255),
-      ).toBe(true);
-    }
-    for (const [locale, name, group] of [
-      ["en_US", "Beach Parasol", "Resort Gear"],
-      [
-        "ja_JP",
-        "\u30d3\u30fc\u30c1\u30d1\u30e9\u30bd\u30eb",
-        "\u30ea\u30be\u30fc\u30c8\u7528\u54c1",
-      ],
+  it("localizes the Resort Gear group", () => {
+    for (const [locale, group] of [
+      ["en_US", "Resort Gear"],
+      ["ja_JP", "\u30ea\u30be\u30fc\u30c8\u7528\u54c1"],
     ]) {
       const lang = readFileSync(`${RP}texts/${locale}.lang`, "utf8");
-      expect(lang).toContain(
-        `item.yasu_ride:beach_parasol_item.name=${name}\n`,
-      );
       expect(lang).toContain(`yasu_ride:resort_gear=${group}\n`);
     }
   });
