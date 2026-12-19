@@ -11,27 +11,35 @@ import { type Cell, cellOf } from "../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../src/domain/shared/ids";
 import { FakeWorld } from "../application/build/fakes";
 import { FakeStructureStore } from "../application/build/fakes/structureStore";
+import {
+  holdClipboard as copyToClipboard,
+  selectBetween,
+} from "./buildSession";
 
 const COPY_DIMENSION = asDimensionId("minecraft:overworld");
 const ORIGIN = cellOf({ x: 0, y: 0, z: 0 });
 
-/**
- * Gives the session a clipboard the way a copy does (`completeCopy`), then puts
- * the selection and flow back as they were so a test can pick them separately.
- */
 export function holdClipboard(
   session: BuildSession,
   clipboard: Clipboard,
 ): void {
   const confirmed = session.confirmedBox;
   const flow = session.flow;
-  session.completeCopy(
-    selectionOf(COPY_DIMENSION, boxOf(ORIGIN, ORIGIN), AIR),
+  copyToClipboard(
+    session,
+    confirmed ??
+      selectionOf(COPY_DIMENSION, boxOf(ORIGIN, ORIGIN), clipboard.material),
     clipboard,
   );
-  session.clearSelection();
   if (confirmed) session.confirmBox(confirmed);
-  session.setFlowForTest(flow);
+  else session.clearSelection();
+  if (flow.kind === "pasteAim") session.resumePasteAim();
+  if (flow.kind === "selected")
+    selectBetween(session, {
+      ...flow.taps,
+      dimensionId: flow.start.dimensionId,
+      material: flow.start.material,
+    });
 }
 
 export function structureClipboard(

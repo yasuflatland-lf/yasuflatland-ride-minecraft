@@ -295,9 +295,10 @@ export class BuildSession {
     return step.cleared;
   }
 
-  confirmSpanForRotation(range: HeightRange): void {
-    if (this.currentFlow.kind === "baseHeight")
-      this.transition(confirmTappedSpan(this.currentFlow, range));
+  confirmTappedSpan(range: HeightRange): boolean {
+    if (this.currentFlow.kind !== "baseHeight") return false;
+    this.transition(confirmTappedSpan(this.currentFlow, range));
+    return true;
   }
 
   retainRotatedSelection(box: CellBox, range: HeightRange): void {

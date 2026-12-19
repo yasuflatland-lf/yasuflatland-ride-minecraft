@@ -37,6 +37,15 @@ import {
   selectionFlows,
   tappedSelection,
 } from "../../support/buildSelection";
+import {
+  aimLiveHeight,
+  holdClipboard as copyToClipboard,
+  enterHeightStep,
+  enterStairContents,
+  enterTerrainConfirm,
+  selectBetween,
+  startAt,
+} from "../../support/buildSession";
 import { undoRecord } from "../../support/undoRecord";
 
 const dim = asDimensionId("minecraft:overworld");
@@ -56,6 +65,84 @@ const snapshotAt = (n: number): UndoEntry => ({
     box: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 1, z: 1 })),
     handle: handleOf(n),
   },
+});
+
+describe("build session helpers", () => {
+  const from = cellOf({ x: 0, y: 10, z: 0 });
+  const to = cellOf({ x: 4, y: 10, z: 4 });
+  const corners = { dimensionId: dim, from, to, material: stone };
+  const builder = () => new BuildSession(asPlayerId("builder"));
+
+  it("startAt marks the first corner", () => {
+    const session = builder();
+    startAt(session, { dimensionId: dim, cell: from, material: stone });
+    expect(session.flow).toMatchObject({
+      kind: "point1",
+      start: { cell: from },
+    });
+  });
+
+  it("selectBetween confirms the tapped span of a level rectangle", () => {
+    const session = builder();
+    selectBetween(session, corners);
+    expect(session.flow).toMatchObject({
+      kind: "selected",
+      selection: { box: boxOf(from, to) },
+    });
+  });
+
+  it("aimLiveHeight leaves the requested height live until the tapped span is confirmed", () => {
+    const session = builder();
+    aimLiveHeight(session, { ...corners, height: 4 });
+    expect(session.flow).toMatchObject({ kind: "baseHeight", liveHeight: 4 });
+    expect(session.confirmTappedSpan(OVERWORLD_RANGE)).toBe(true);
+    expect(session.flow).toMatchObject({
+      kind: "selected",
+      selection: { box: boxOf(from, to) },
+    });
+    expect(session.confirmTappedSpan(OVERWORLD_RANGE)).toBe(false);
+  });
+
+  it("enterHeightStep aims an unlocked roof at the requested layer", () => {
+    const session = builder();
+    selectBetween(session, corners);
+    enterHeightStep(session, "hip", { height: 2 });
+    expect(session.flow).toMatchObject({
+      kind: "heightStep",
+      heightedKind: "hip",
+      liveHeight: 2,
+    });
+  });
+
+  it("enterTerrainConfirm requests confirmation of the chosen operation", () => {
+    const session = builder();
+    selectBetween(session, corners);
+    enterTerrainConfirm(session, "fillBelow");
+    expect(session.flow).toMatchObject({
+      kind: "terrainConfirm",
+      op: "fillBelow",
+    });
+  });
+
+  it("enterStairContents confirms a goal beyond the selected row", () => {
+    const session = builder();
+    selectBetween(session, { ...corners, to: cellOf({ ...to, z: 0 }) });
+    enterStairContents(session, "stairs", cellOf({ ...to, y: 12 }));
+    expect(session.flow).toMatchObject({
+      kind: "stairContents",
+      staircase: { rise: 2, run: 4 },
+    });
+  });
+
+  it("holdClipboard starts aiming the copied selection", () => {
+    const session = builder();
+    const selection = selectionOf(dim, boxOf(from, to), stone);
+    const clipboard = structureClipboard(selection.box, () => stone);
+    copyToClipboard(session, selection, clipboard);
+    expect(session.flow.kind).toBe("pasteAim");
+    expect(session.clipboard).toBe(clipboard);
+    expect(session.confirmedBox).toBe(selection);
+  });
 });
 
 describe("undo history", () => {

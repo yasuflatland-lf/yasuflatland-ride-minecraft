@@ -462,10 +462,9 @@ it("preserves paste aiming on missing clipboard, busy jobs and protected holes",
   paste.execute(cmd);
   expect(e.feedback.messages).toEqual([]);
   e.session.setFlowForTest(beginPasteAim());
-  const flow = e.session.flow;
   paste.execute(cmd);
   expect(e.feedback.messages.at(-1)?.message).toBe("noClipboard");
-  expect(e.session.flow).toBe(flow);
+  expect(e.session.flow).toEqual(beginPasteAim());
   holdClipboard(
     e.session,
     structureClipboard(
@@ -473,6 +472,7 @@ it("preserves paste aiming on missing clipboard, busy jobs and protected holes",
       () => undefined,
     ),
   );
+  const flow = e.session.flow;
   e.world.protectedCells.add(cellKey(cellOf({ x: 1, y: 1, z: 0 })));
   paste.execute(cmd);
   expect(e.feedback.messages.at(-1)?.message).toBe("pasteBlocked");
