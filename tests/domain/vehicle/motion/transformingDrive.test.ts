@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
+import { ticks } from "../../../../src/domain/shared/ticks";
 import { clamp } from "../../../../src/domain/shared/vec";
 import type { TickContext } from "../../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
@@ -939,7 +940,7 @@ it("waits for subclass fields to initialize before reading the step-up hook", ()
 
 const surfaceSpec: TransformingSpec = {
   ...SUV_TRANSFORMING,
-  waterPolicy: surfacePolicy(),
+  waterPolicy: surfacePolicy(ticks(45)),
 };
 function surfaceDrive(options: TransformingOptions = {}): TransformingDrive {
   return new TransformingDrive(

@@ -16,6 +16,7 @@ import type { Vec3 } from "../../../domain/shared/vec";
 import {
   entityOfType,
   hasEntityNear,
+  loadedEntityIds,
   spawnWithRollback,
 } from "../../shared/entities";
 import { giveBack, giveBackReceiver } from "../../shared/gearEntity";
@@ -36,11 +37,7 @@ import {
   FIRE_PIT_TYPE,
 } from "../identifiers";
 import { type FirePitCover, firePitEntity } from "./firePitCovered";
-import {
-  hostExists,
-  isHostAreaLoaded,
-  loadedEntityIds,
-} from "./hostedEntities";
+import { hostExists, isHostAreaLoaded } from "./hostedEntities";
 
 function dutchOven(id: DutchOvenId) {
   return entityOfType(world, id, DUTCH_OVEN_TYPE);

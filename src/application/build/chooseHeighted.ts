@@ -19,8 +19,8 @@ export class ChooseHeighted {
       this.world.heightRange(dimensionId),
     );
     if ("refused" in result) {
-      if (result.refused === "tooLarge")
-        this.feedback.showMessage(cmd.playerId, result.refused);
+      if (result.refused === "aboveWorld")
+        this.feedback.showMessage(cmd.playerId, "roofAboveWorld");
       return;
     }
     this.feedback.showMessage(
