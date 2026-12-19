@@ -10,7 +10,7 @@ import { boxOf } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { tappedSelection } from "../../support/buildSelection";
+import { selectedBetween, tappedSelection } from "../../support/buildSelection";
 import {
   FakeBuildPlayers,
   FakeFeedback,
@@ -81,6 +81,30 @@ it.each(["gable", "hip", "cylinder", "sphere", "cube"] as const)(
     ]);
   },
 );
+
+it("reports a stair roof above the world height limit and preserves the selection", () => {
+  const e = setup();
+  const range = e.world.heightRange(overworld);
+  const selected = selectedBetween({
+    dimensionId: overworld,
+    from: cellOf({ x: 0, y: range.maxY, z: 0 }),
+    to: cellOf({ x: 6, y: range.maxY, z: 6 }),
+    material: blockStateOf("minecraft:oak_stairs", {
+      weirdo_direction: 0,
+      upside_down_bit: false,
+    }),
+    range,
+  });
+  e.session.setFlowForTest(selected);
+  new ChooseHeighted(e.repo, e.feedback, e.world).execute({
+    playerId,
+    kind: "gable",
+  });
+  expect(e.feedback.messages).toEqual([
+    { message: "roofAboveWorld", count: undefined },
+  ]);
+  expect(e.session.flow).toBe(selected);
+});
 
 it("does not announce building when copying or clearing the selection", () => {
   const e = setup();

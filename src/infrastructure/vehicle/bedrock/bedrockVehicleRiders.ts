@@ -12,13 +12,14 @@ import {
   type Departure,
   inBox,
 } from "../../../domain/vehicle/dock/dock";
+import { overflowExitCell } from "../../../domain/vehicle/dock/overflowExit";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
 import { messageKey } from "../../shared/identifiers";
 import type { ActionBarLog } from "./actionBarLog";
 import type { DeckSeats } from "./deckSeats";
 import type { EntityIndex } from "./entityIndex";
-import { seatExitSpot } from "./seatExitSpot";
+import { overflowExitSpot, seatExitSpot } from "./seatExitSpot";
 import type { SeatFillers } from "./seatFillers";
 import type { StandIns } from "./standIns";
 import { standUp } from "./standUp";
@@ -96,11 +97,19 @@ export class BedrockVehicleRiders implements RiderWorld {
           distanceSq(a.location, vehicle.location) -
           distanceSq(b.location, vehicle.location),
       );
-    for (const p of [...refused, ...standing])
-      if (!rideable.addRider(p) && departure.exit)
-        p.teleport(departure.exit, {
-          rotation: { x: 0, y: departure.exit.yaw },
-        });
+    const overflow = [...refused, ...standing].filter(
+      (p) => !rideable.addRider(p),
+    );
+    if (!overflow.length || !departure.exit) return;
+    const feet = overflowExitCell(
+      departure,
+      (cell) => overflowExitSpot(vehicle.dimension, cell) !== undefined,
+    );
+    if (!feet) return;
+    const spot = overflowExitSpot(vehicle.dimension, feet);
+    if (!spot) return;
+    for (const p of overflow)
+      p.teleport(spot, { rotation: { x: 0, y: departure.exit.origin.yaw } });
   }
 
   showMessage(playerId: PlayerId, name: string): void {

@@ -1,12 +1,36 @@
 import type { Dimension, Entity } from "@minecraft/server";
+import fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { DIMENSION_IDS } from "../../../src/infrastructure/shared/dimensions";
 import * as entities from "../../../src/infrastructure/shared/entities";
 
 const game = vi.hoisted(() => ({ getDimension: vi.fn() }));
 vi.mock("@minecraft/server", () => ({ world: game }));
 
 const at = { x: 1, y: 64, z: 2 };
+
+it("lists loaded ids of one type across every dimension in order", () => {
+  const lists = fc.tuple(
+    ...DIMENSION_IDS.map(() => fc.array(fc.record({ id: fc.string() }))),
+  );
+  fc.assert(
+    fc.property(fc.string(), lists, (type, groups) => {
+      const dimensions = groups.map((group) => ({
+        getEntities: vi.fn(() => group),
+      }));
+      game.getDimension.mockImplementation(
+        (id) => dimensions[DIMENSION_IDS.indexOf(id)],
+      );
+
+      expect(entities.loadedEntityIds(type)).toEqual(
+        groups.flat().map((entity) => entity.id),
+      );
+      for (const dimension of dimensions)
+        expect(dimension.getEntities).toHaveBeenCalledExactlyOnceWith({ type });
+    }),
+  );
+});
 
 function fixture() {
   const entity = { setRotation: vi.fn(), remove: vi.fn() };

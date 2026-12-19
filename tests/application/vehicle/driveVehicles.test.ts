@@ -1198,7 +1198,10 @@ describe("DriveVehicles dock ports", () => {
       depart: optional(
         position.map((at) => ({
           boxes: [{ min: at, max: { x: at.x + 3, y: at.y + 3, z: at.z + 4 } }],
-          exit: { ...at, yaw: 90 },
+          exit: {
+            origin: { ...at, yaw: 90 },
+            search: { radius: 1, up: 1, down: 1 },
+          },
         })),
       ),
       impulse: fc

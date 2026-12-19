@@ -169,6 +169,16 @@ export const ROOF_TENT_SPEC = Object.freeze({
   shellRidge: (5 + 1.2 * 12 + 6.6) / 16,
   /** Recover persisted occupants after reload without scanning all tents every tick. */
   restoreScanTicks: ticks(20),
+  /** Delay before the first seating check and between menu retries. */
+  menuPollTicks: ticks(5),
+  /** Seating checks and busy retries share one polling budget. */
+  maxSeatingPolls: 20,
+  /** Total form attempts per entry, including the first opening. */
+  maxMenuAttempts: 5,
+  /** Minimum interval between sneak hints at the ladder foot. */
+  entryHintTicks: ticks(20),
+  /** Interval between proximity checks for ladder entry. */
+  footPollTicks: ticks(4),
   /** Holding sneak on entry can cause an immediate vanilla dismount. */
   entryGraceTicks: ticks(10),
   /** A restored occupant may still be joining, so only a long absence frees the tent. */

@@ -1,5 +1,6 @@
 // What a held vehicle keeps around it while it stands still (ADR 0063, 0064, 0068).
 import type { Cell } from "../../shared/cells";
+import type { ExitRing } from "../../shared/exitSearch";
 import type { Vec3 } from "../../shared/vec";
 import type { DockBlockBase, DockCell, HoldPose } from "./floor";
 
@@ -38,10 +39,15 @@ export interface WorldBox {
   readonly max: Vec3;
 }
 
+export interface OverflowExit {
+  readonly origin: HoldPose;
+  readonly search: ExitRing;
+}
+
 /** Where standing players are looked for when a vehicle departs, and where those without a seat go. */
 export interface Departure {
   readonly boxes: readonly WorldBox[];
-  readonly exit?: HoldPose;
+  readonly exit?: OverflowExit;
 }
 
 export function inBox(box: WorldBox, at: Vec3): boolean {

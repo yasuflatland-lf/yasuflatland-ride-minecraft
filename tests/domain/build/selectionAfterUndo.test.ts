@@ -1,9 +1,10 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, boxWithHeight } from "../../../src/domain/build/box";
+import { boxOf, boxWithHeight, sameBox } from "../../../src/domain/build/box";
 import { selectionAfterUndo } from "../../../src/domain/build/flow/selectionAfterUndo";
 import { cornerTaps } from "../../../src/domain/build/flow/taps";
+import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -106,43 +107,57 @@ it("restarts paste aim only with a clipboard and a matching selected box and dim
   ).toBeUndefined();
 });
 
-it("restores a rotation's selection during height aiming in the recorded dimension", () => {
-  const before = boxOf(
-    cellOf({ x: 0, y: 0, z: 0 }),
-    cellOf({ x: 2, y: 2, z: 4 }),
-  );
-  const after = boxOf(
-    cellOf({ x: 0, y: 0, z: 0 }),
-    cellOf({ x: 4, y: 2, z: 2 }),
-  );
-  const selection = selectionOf(dim, after, material);
-  const flow = {
-    kind: "baseHeight",
-    ...tappedSelection(selection, after.min, after.max),
-    baseBox: boxWithHeight(after, 1),
-    liveHeight: 2,
-  } as const;
-  const entry = {
-    kind: "snapshot",
-    snapshot: {
-      dimensionId: dim,
-      handle,
-      box: after,
-      selection: { before, beforeTaps: cornerTaps(before), after },
-    },
-  } as const;
-  expect(selectionAfterUndo(entry, flow, undefined, false)).toEqual({
-    restore: {
-      selection: selectionOf(dim, before, material),
-      taps: cornerTaps(before),
-    },
-  });
-  expect(
-    selectionAfterUndo(
-      { ...entry, snapshot: { ...entry.snapshot, dimensionId: other } },
-      flow,
-      undefined,
-      false,
+it("restores rotation bounds and taps only while the rotated box is selected in its dimension", () => {
+  fc.assert(
+    fc.property(
+      cell,
+      cell,
+      cell,
+      cell,
+      fc.boolean(),
+      fc.constantFrom(dim, other),
+      (a, b, c, d, keepTarget, dimensionId) => {
+        const before = boxOf(a, b);
+        const { target: after, union } = planRotationAboutCenter(before);
+        const beforeTaps = { from: a, to: b };
+        const entry = {
+          kind: "snapshot",
+          snapshot: {
+            dimensionId: dim,
+            handle,
+            box: union,
+            selection: { before, beforeTaps, after },
+          },
+        } as const;
+        const box = keepTarget ? boxOf(after.min, after.max) : boxOf(c, d);
+        const selection = selectionOf(dimensionId, box, material);
+        const current = tappedSelection(selection, box.min, box.max);
+        const expected =
+          dimensionId === dim && sameBox(box, after)
+            ? {
+                restore: {
+                  selection: selectionOf(dim, before, material),
+                  taps: beforeTaps,
+                },
+              }
+            : undefined;
+        for (const flow of [
+          { kind: "selected", menuLevel: "root", ...current },
+          {
+            kind: "baseHeight",
+            ...current,
+            baseBox: boxWithHeight(box, 1),
+            liveHeight: 1,
+          },
+        ] as const) {
+          expect(selectionAfterUndo(entry, flow, undefined, false)).toEqual(
+            expected,
+          );
+        }
+        expect(
+          selectionAfterUndo(entry, { kind: "idle" }, undefined, false),
+        ).toBeUndefined();
+      },
     ),
-  ).toBeUndefined();
+  );
 });
