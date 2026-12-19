@@ -26,6 +26,7 @@ class FakeLegacyTentWorld implements LegacyTentWorld {
   readonly unloaded = new Set<TentId>();
   readonly failing = new Set<TentId>();
   readonly attempts: TentId[] = [];
+  readonly steps: string[] = [];
 
   constructor(public entries: TentEntry[]) {}
 
@@ -50,7 +51,7 @@ class FakeLegacyTentWorld implements LegacyTentWorld {
   }));
   returnItem = vi.fn(({ item }: ItemReturn) => {
     const tentId = asTentId(item);
-    if (this.failing.has(tentId)) throw new Error("fold failed");
+    this.steps.push(`return:${tentId}`);
     this.refunds.push(tentId);
   });
 
@@ -62,7 +63,9 @@ class FakeLegacyTentWorld implements LegacyTentWorld {
   );
 
   removeTent = vi.fn((tentId: TentId) => {
+    if (this.failing.has(tentId)) throw new Error("fold failed");
     this.entries = this.entries.filter((tent) => tent.id !== tentId);
+    this.steps.push(`remove:${tentId}`);
   });
 }
 
@@ -130,6 +133,45 @@ it("isolates failures, preserves deferred tents, and converges once every legacy
   );
 });
 
+it("returns each removed legacy tent once across retries of failed removals", () => {
+  fc.assert(
+    fc.property(
+      fc.array(fc.boolean()),
+      fc.integer({ min: 1, max: 10 }),
+      (failures, executions) => {
+        const entries = failures.map(
+          (_, index): TentEntry => ({
+            id: asTentId(`${index}`),
+            layout: TENT_LAYOUT_VERSION - 1,
+            dimensionId: asDimensionId("minecraft:overworld"),
+            pose: { x: index * 50, y: 64, z: 0, yaw: snapYaw(0) },
+          }),
+        );
+        const world = new FakeLegacyTentWorld(entries);
+        const deferred = entries.filter((_, index) => failures[index]);
+        const removed = entries.filter((_, index) => !failures[index]);
+        for (const entry of deferred) world.failing.add(entry.id);
+        const fold = new FoldLegacyTents(world);
+        const expectedSteps = removed.flatMap(({ id }) => [
+          `remove:${id}`,
+          `return:${id}`,
+        ]);
+
+        for (let call = 0; call < executions; call++) {
+          world.removeTent.mockClear();
+          expect(fold.execute()).toBe(deferred.length);
+          expect(world.removeTent.mock.calls).toEqual(
+            (call === 0 ? entries : deferred).map(({ id }) => [id]),
+          );
+          expect(world.entries).toEqual(deferred);
+          expect(world.steps).toEqual(expectedSteps);
+          expect(world.refunds).toEqual(removed.map(({ id }) => id));
+        }
+      },
+    ),
+  );
+});
+
 it("folds unversioned tunnel and version-2 trapezoid tents and preserves current and future layouts at the shipped version", () => {
   const pose = { x: 0, y: 64, z: 0, yaw: snapYaw(0) };
   const world = new FakeLegacyTentWorld(
@@ -181,11 +223,11 @@ it.each([false, true])(
     const steps = [
       world.ejectPlayers,
       world.itemReturnOf,
-      world.returnItem,
       world.entityLoaded,
       world.unlayBlocks,
       world.clearTentBlocks,
       world.removeTent,
+      world.returnItem,
     ];
     if (!loaded) {
       for (const step of steps) expect(step).not.toHaveBeenCalled();
@@ -211,6 +253,8 @@ it.each([false, true])(
     expect(world.removeTent).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(world.ejectPlayers).toHaveBeenCalledBefore(world.unlayBlocks);
     expect(world.ejectPlayers).toHaveBeenCalledBefore(world.clearTentBlocks);
-    expect(world.returnItem).toHaveBeenCalledBefore(world.removeTent);
+    expect(world.ejectPlayers).toHaveBeenCalledBefore(world.itemReturnOf);
+    expect(world.itemReturnOf).toHaveBeenCalledBefore(world.entityLoaded);
+    expect(world.removeTent).toHaveBeenCalledBefore(world.returnItem);
   },
 );
