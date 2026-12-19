@@ -75,7 +75,7 @@ it("builds the two media and combines them with the transforming fields and poli
   });
   const policies = fc.record({
     bankEasing: fc.constantFrom("smooth" as const, "constant" as const),
-    waterPolicy: fc.constantFrom(surfacePolicy(), SUBMERGE),
+    waterPolicy: fc.constantFrom(surfacePolicy(ticks(45)), SUBMERGE),
   });
 
   fc.assert(
@@ -90,7 +90,7 @@ it("builds the two media and combines them with the transforming fields and poli
           bankEasing: options.bankEasing === "smooth" ? "constant" : "smooth",
           waterPolicy: floatsOnSurface(options.waterPolicy)
             ? SUBMERGE
-            : surfacePolicy(),
+            : surfacePolicy(ticks(45)),
         };
         const mediums = {
           air: { drag: media.flightDrag, maxSpeed: media.maxSpeed },

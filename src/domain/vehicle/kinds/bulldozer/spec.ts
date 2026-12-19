@@ -14,7 +14,11 @@ export interface PaverRule {
   readonly bodyHalf: number;
   /** Minimum strip depth, even when the previous paving step was closer. */
   readonly trail: number;
-  /** Must exceed the largest move in one tick: maxSpeed / frictionMin (2.25) on the ground and boosted hover speed (1.35). */
+  /**
+   * Must exceed the largest move in one tick: maxSpeed x boostFlightScale / frictionMin (6.75)
+   * on the ground while the boost cap falls after a boosted landing. That also covers
+   * unboosted ground (2.25) and boosted hover (1.35 / 0.91 = 1.48).
+   */
   readonly maxSweep: number;
   /** Gap between bodyHalf and the flight strip; at least the cell diagonal, because rectCells keeps touching cells. */
   readonly flightGap: number;
@@ -101,7 +105,7 @@ export const BULLDOZER_SPEC = Object.freeze({
     minSpeed: 0.02,
     bodyHalf: 1.7,
     trail: 1.0,
-    maxSweep: 3.0,
+    maxSweep: 7.0,
     flightGap: 1.5,
     lookAhead: 2.0,
     liquidSearchDepth: 8,

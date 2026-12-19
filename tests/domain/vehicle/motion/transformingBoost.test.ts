@@ -207,6 +207,42 @@ it.each([
 });
 
 it.each(flyingKinds)(
+  "%s stays within the one-tick move bound after a boosted landing",
+  (kind, spec) => {
+    const bound =
+      (spec.maxSpeed * MOTION.boostFlightScale) / MOTION.frictionMin;
+    fc.assert(
+      fc.property(
+        fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
+        (mu) => {
+          const drive = KINDS[kind].createDrive(0, { form: "hover" });
+          enableBoost(drive);
+          const airborne = driveTicks(
+            drive,
+            FORWARD,
+            context(),
+            200,
+            spec.flightDrag,
+          );
+          let ctx = { ...airborne, onGround: true };
+          for (let tick = 0; tick < 60; tick++) {
+            const { impulse } = drive.step(FORWARD, ctx);
+            const x = ctx.velocity.x + impulse.x;
+            const z = ctx.velocity.z + impulse.z;
+            expect(Math.hypot(x, z)).toBeLessThanOrEqual(bound + 1e-9);
+            ctx = {
+              ...ctx,
+              tick: ctx.tick + 1,
+              velocity: { x: x * mu, y: 0, z: z * mu },
+            };
+          }
+        },
+      ),
+    );
+  },
+);
+
+it.each(flyingKinds)(
   "%s sheds measured speed gradually when ground drag starts at touchdown",
   (kind, spec) => {
     const drive = KINDS[kind].createDrive(0, { form: "hover" });
