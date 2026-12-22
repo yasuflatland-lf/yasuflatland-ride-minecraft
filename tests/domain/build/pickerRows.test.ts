@@ -96,8 +96,8 @@ function packNames(length: number, namespace = "pack") {
   );
 }
 
-it("lists resolvable announced names with the engine rows in name order", () => {
-  fc.assert(
+it("lists resolvable announced names with the engine rows in name order", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 60 }),
       fc.integer({ min: 0, max: 150 }).chain((count) => {
@@ -124,11 +124,11 @@ it("lists resolvable announced names with the engine rows in name order", () => 
   );
 });
 
-it("engine and typed rows are the rows without announcements", () => {
+it("engine and typed rows are the rows without announcements", async () => {
   const names = fc.subarray(
     Array.from({ length: 60 }, (_, i) => `mystructure:${i}`).sort(),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(
       names,
       fc.shuffledSubarray(
