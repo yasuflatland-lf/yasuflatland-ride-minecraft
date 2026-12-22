@@ -53,6 +53,31 @@ function onEdge(box: CellBox, point: Vec3) {
   ).toBeGreaterThanOrEqual(2);
 }
 
+it.each(FACINGS)(
+  "shares the paste outline budget with the %s front",
+  (front) => {
+    const side = fc.integer({ min: 1, max: 64 });
+    const size = fc.record({
+      x: side,
+      y: fc.integer({ min: 1, max: 384 }),
+      z: side,
+    });
+    fc.assert(
+      fc.property(size, (dimensions) => {
+        const box = boxFromSize(cellOf({ x: 0, y: -64, z: 0 }), dimensions);
+        const { set } = previewModel(
+          { kind: "pasteAim", manualTurn: 0 },
+          { blink: true, pasteTarget: { box, corner: box.min, front } },
+        );
+        expect(
+          set.pasteFront.length + set.paste.length + set.pasteVertical.length,
+        ).toBeLessThanOrEqual(BUILD_SPEC.outlineMaxPoints);
+      }),
+      { examples: [[{ x: 64, y: 384, z: 64 }]] },
+    );
+  },
+);
+
 it.each(FACINGS)("marks only the bottom edge of a %s front", (front) => {
   const side = fc.integer({ min: 1, max: 64 });
   fc.assert(
@@ -69,6 +94,9 @@ it.each(FACINGS)("marks only the bottom edge of a %s front", (front) => {
       expect(set.pasteFront).toHaveLength(
         (size[along] - 1) * BUILD_SPEC.denseOutlinePerBlock + 1,
       );
+      const positions = set.pasteFront.map((point) => point[along]);
+      expect(Math.min(...positions)).toBe(min[along] + 0.5);
+      expect(Math.max(...positions)).toBe(box.max[along] + 0.5);
       expect(
         set.pasteFront.every(
           (point) =>
