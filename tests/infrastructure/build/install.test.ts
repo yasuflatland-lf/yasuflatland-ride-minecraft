@@ -26,6 +26,7 @@ import { startAt } from "../../support/buildSession";
 const engine = vi.hoisted(() => ({
   getEntity: vi.fn(),
   getDimension: vi.fn(),
+  getStructure: vi.fn(),
   resolve: vi.fn(),
 }));
 vi.mock("@minecraft/server", () => {
@@ -45,6 +46,11 @@ vi.mock("@minecraft/server", () => {
     world: {
       getEntity: engine.getEntity,
       getDimension: engine.getDimension,
+      getDynamicProperty: vi.fn(),
+      structureManager: {
+        get: engine.getStructure,
+        getWorldStructureIds: vi.fn(),
+      },
       getAllPlayers: vi.fn(() => []),
       beforeEvents: {
         playerBreakBlock: event,
@@ -229,7 +235,6 @@ it("installs test hooks separately and clears their player state on disconnect",
     isExcludedEntityType: () => false,
     uncopyableBlockTypes: [],
   });
-  expect(build.listStructures.execute).toBeTypeOf("function");
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
   expect(subscribe).toHaveBeenCalledTimes(1);
   installBuildTestHooks(build);
@@ -246,6 +251,17 @@ it("installs test hooks separately and clears their player state on disconnect",
     expect(id).toBe(TEST_RESULT_EVENT);
     return JSON.parse(reply ?? "{}").pasteReadyDegrees;
   };
+
+  vi.mocked(world.structureManager.getWorldStructureIds).mockReturnValue([]);
+  engine.getStructure.mockImplementation((name) =>
+    name === "pack:cabin"
+      ? { id: "pack:cabin", size: { x: 1, y: 2, z: 3 } }
+      : undefined,
+  );
+  send(STRUCTURES_EVENT, '{"v":1,"ids":["pack:cabin"]}');
+  expect(build.listStructures.execute()).toEqual([
+    { name: "pack:cabin", size: { x: 1, y: 2, z: 3 } },
+  ]);
 
   send(TEST_INPUT_EVENT, JSON.stringify({ player: player.name, touch: true }));
   expect(build.aimOverrides.get(playerId)?.input).toBe("touch");
