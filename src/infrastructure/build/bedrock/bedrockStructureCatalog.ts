@@ -1,10 +1,8 @@
 import { world } from "@minecraft/server";
-import type {
-  StructureCatalog,
-  StructureInfo,
-} from "../../../application/build/ports/structureCatalog";
+import type { StructureCatalog } from "../../../application/build/ports/structureCatalog";
 import { BUILD_SPEC } from "../../../domain/build/spec";
 import { structureHandle } from "../../../domain/build/structure/handle";
+import type { StructureInfo } from "../../../domain/build/structure/info";
 
 export class BedrockStructureCatalog implements StructureCatalog {
   list(): StructureInfo[] {

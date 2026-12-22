@@ -1,5 +1,21 @@
 import { parseSync } from "@swc/core";
 
+export const RELEASE_RECEIVER_IDS = ["yasu_ride:test_input"];
+
+function returnedExpression(fn) {
+  if (
+    fn?.type === "ArrowFunctionExpression" &&
+    fn.body.type !== "BlockStatement"
+  )
+    return fn.body;
+  if (
+    fn?.type === "FunctionDeclaration" &&
+    fn.body?.stmts.length === 1 &&
+    fn.body.stmts[0].type === "ReturnStatement"
+  )
+    return fn.body.stmts[0].argument;
+}
+
 function resolveValue(node, bindings, seen = new Set()) {
   if (!node) return undefined;
   if (node.type === "StringLiteral") return node.value;
@@ -20,16 +36,12 @@ function resolveValue(node, bindings, seen = new Set()) {
   }
   if (node.type === "CallExpression" && node.callee.type === "Identifier") {
     const fn = bindings.get(node.callee.value);
-    if (
-      fn?.type !== "FunctionDeclaration" ||
-      fn.params.length !== node.arguments.length ||
-      fn.body?.stmts.length !== 1 ||
-      fn.body.stmts[0].type !== "ReturnStatement"
-    )
+    const expression = returnedExpression(fn);
+    if (!expression || fn.params.length !== node.arguments.length)
       return undefined;
     const local = new Map(bindings);
     for (let i = 0; i < fn.params.length; i++) {
-      const param = fn.params[i].pat;
+      const param = fn.params[i].pat ?? fn.params[i];
       const argument = resolveValue(
         node.arguments[i].expression,
         bindings,
@@ -39,7 +51,7 @@ function resolveValue(node, bindings, seen = new Set()) {
         return undefined;
       local.set(param.value, argument);
     }
-    return resolveValue(fn.body.stmts[0].argument, local, seen);
+    return resolveValue(expression, local, seen);
   }
   return undefined;
 }
@@ -60,7 +72,40 @@ function propertyName(member) {
     : property.value;
 }
 
-export function checkReleaseSubscriptions(source) {
+function guardedFor(call, id, bindings) {
+  const callback = call.arguments[0]?.expression;
+  const parameter = callback?.params?.[0];
+  const first = callback?.body?.stmts?.[0];
+  function rejectsOtherIds(node) {
+    if (node?.type === "ParenthesisExpression")
+      return rejectsOtherIds(node.expression);
+    if (node?.type !== "BinaryExpression") return false;
+    if (node.operator === "||")
+      return rejectsOtherIds(node.left) || rejectsOtherIds(node.right);
+    return (
+      node.operator === "!==" &&
+      node.left.type === "MemberExpression" &&
+      node.left.object.type === "Identifier" &&
+      node.left.object.value === parameter?.value &&
+      node.left.property.value === "id" &&
+      resolveValue(node.right, bindings) === id
+    );
+  }
+  const consequent = first?.consequent;
+  const returns =
+    consequent?.type === "ReturnStatement" ||
+    (consequent?.type === "BlockStatement" &&
+      consequent.stmts.length === 1 &&
+      consequent.stmts[0].type === "ReturnStatement");
+  return (
+    first?.type === "IfStatement" && returns && rejectsOtherIds(first.test)
+  );
+}
+
+export function checkReleaseSubscriptions(
+  source,
+  permitted = RELEASE_RECEIVER_IDS,
+) {
   const file = parseSync(source, { syntax: "ecmascript" });
   const bindings = new Map();
   for (const statement of file.body) {
@@ -95,37 +140,26 @@ export function checkReleaseSubscriptions(source) {
     });
     return `${found ?? "unknown id"} (byte ${call.span.start})`;
   }
-  if (subscriptions.length !== 1)
-    throw new Error(
-      `Expected exactly one scriptEventReceive subscription; found ${subscriptions.length}: ${subscriptions.map(describe).join(", ")}`,
-    );
-  const call = subscriptions[0];
-  const callback = call.arguments[0]?.expression;
-  const parameter = callback?.params?.[0];
-  const first = callback?.body?.stmts?.[0];
-  function rejectsOtherIds(node) {
-    if (node?.type === "ParenthesisExpression")
-      return rejectsOtherIds(node.expression);
-    if (node?.type !== "BinaryExpression") return false;
-    if (node.operator === "||")
-      return rejectsOtherIds(node.left) || rejectsOtherIds(node.right);
-    return (
-      node.operator === "!==" &&
-      node.left.type === "MemberExpression" &&
-      node.left.object.type === "Identifier" &&
-      node.left.object.value === parameter?.value &&
-      node.left.property.value === "id" &&
-      resolveValue(node.right, bindings) === "yasu_ride:test_input"
-    );
+
+  const missing = new Set(permitted);
+  const duplicates = [];
+  const unguarded = [];
+  for (const call of subscriptions) {
+    const id = permitted.find((id) => guardedFor(call, id, bindings));
+    if (id === undefined) unguarded.push(describe(call));
+    else if (!missing.delete(id)) duplicates.push(describe(call));
   }
-  const consequent = first?.consequent;
-  const returns =
-    consequent?.type === "ReturnStatement" ||
-    (consequent?.type === "BlockStatement" &&
-      consequent.stmts.length === 1 &&
-      consequent.stmts[0].type === "ReturnStatement");
-  if (first?.type !== "IfStatement" || !returns || !rejectsOtherIds(first.test))
-    throw new Error(
-      `Invalid scriptEventReceive subscription: ${describe(call)}; expected yasu_ride:test_input guard`,
-    );
+  if (missing.size || duplicates.length || unguarded.length) {
+    const details = [
+      `Expected one scriptEventReceive subscription per permitted id; found ${subscriptions.length}`,
+    ];
+    if (missing.size)
+      details.push(`no guarded receiver for: ${[...missing].join(", ")}`);
+    if (duplicates.length) details.push(`duplicate: ${duplicates.join(", ")}`);
+    if (unguarded.length)
+      details.push(
+        `not guarded for a permitted id (the callback must start with if (<param>.id !== <id>) return): ${unguarded.join(", ")}`,
+      );
+    throw new Error(details.join("; "));
+  }
 }
