@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import { MONITOR_PROPERTY_NAME } from "../../../../src/domain/vehicle/entityContract";
@@ -15,7 +15,7 @@ import { waterSensors } from "../../../support/waterDepth";
 
 it.each(VEHICLE_KINDS)(
   "emits no monitor commands without a rule, or only in-range values with one for %s",
-  (kind) => {
+  async (kind) => {
     const rule = profileOf(kind).equipment;
     const held = fc.option(
       fc.oneof(
@@ -24,7 +24,7 @@ it.each(VEHICLE_KINDS)(
       ),
       { nil: undefined },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         tickSamples(kind, 30),
         fc.array(held, { minLength: 1 }),

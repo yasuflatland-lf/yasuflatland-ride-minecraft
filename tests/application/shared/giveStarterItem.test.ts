@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { GiveStarterItem } from "../../../src/application/shared/giveStarterItem";
 import type { StarterItemWorld } from "../../../src/application/shared/ports/starterItem";
@@ -25,8 +25,8 @@ class FakeWorld implements StarterItemWorld {
 const player = asPlayerId("p");
 
 describe("GiveStarterItem (ADR 0200)", () => {
-  it("gives each player once on their first non-Creative join", () => {
-    fc.assert(
+  it("gives each player once on their first non-Creative join", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({

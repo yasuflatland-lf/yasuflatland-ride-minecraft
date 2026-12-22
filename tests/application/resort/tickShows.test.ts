@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asFurnitureId } from "../../../src/domain/resort/ids";
 import { TOILET_SPEC, WASHSTAND_SPEC } from "../../../src/domain/resort/shows";
@@ -146,8 +146,8 @@ it("ticks every loaded show independently without starting idle shows", () => {
   );
 });
 
-it("always alternates flush start and end for continuously loaded toilets", () => {
-  fc.assert(
+it("always alternates flush start and end for continuously loaded toilets", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({

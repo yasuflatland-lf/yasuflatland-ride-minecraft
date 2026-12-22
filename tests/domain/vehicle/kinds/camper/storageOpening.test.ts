@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type DooredStorage,
@@ -50,8 +50,8 @@ const pose = fc.record({
 });
 
 describe("storage opening kinds", () => {
-  it("keeps opening progress within bounds through arbitrary presses and ticks", () => {
-    fc.assert(
+  it("keeps opening progress within bounds through arbitrary presses and ticks", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.oneof(fc.constant("tick"), id), { maxLength: 200 }),
         (actions) => {
@@ -81,8 +81,8 @@ describe("storage opening kinds", () => {
     );
   });
 
-  it("toggles either kind on every tap outside its debounce window", () => {
-    fc.assert(
+  it("toggles either kind on every tap outside its debounce window", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(id, fc.integer({ min: DOOR_STEPS, max: 100 }))),
         (taps) => {
@@ -103,8 +103,8 @@ describe("storage opening kinds", () => {
     );
   });
 
-  it("closes every kind at departure from any restored opening progress", () => {
-    fc.assert(
+  it("closes every kind at departure from any restored opening progress", async () => {
+    await fc.assert(
       fc.property(
         fc.tuple(
           fc.integer({ min: 0, max: DOOR_STEPS }),
@@ -130,8 +130,8 @@ describe("storage opening kinds", () => {
     );
   });
 
-  it("never lays, checks, finds or routes a plate for a sliding opening", () => {
-    fc.assert(
+  it("never lays, checks, finds or routes a plate for a sliding opening", async () => {
+    await fc.assert(
       fc.property(pose, fc.subarray(ids), fc.boolean(), (p, opened, lights) => {
         const open = new Set(opened);
         const sliding = doors.filter((d) => d.opening.kind === "sliding");

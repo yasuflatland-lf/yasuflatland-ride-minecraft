@@ -1,5 +1,5 @@
 // The parked camper's ceiling lights: where they shine and who switches them (ADR 0115).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { cellKey } from "../../../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../../../src/domain/shared/vec";
@@ -52,8 +52,8 @@ const middle = (c: Vec3, rise = 0): Vec3 => ({
 });
 
 describe("ceiling light cells (ADR 0115)", () => {
-  it("lights open room cells one under the ceiling layer, never a cell the room, a slot, or a compartment lays; the front one is the fridge top door's plate cell, which the open plate lights instead (ADR 0115, 0123)", () => {
-    fc.assert(
+  it("lights open room cells one under the ceiling layer, never a cell the room, a slot, or a compartment lays; the front one is the fridge top door's plate cell, which the open plate lights instead (ADR 0115, 0123)", async () => {
+    await fc.assert(
       fc.property(pose, (p) => {
         const lights = ceilingLightCells(p);
         expect(lights).toHaveLength(CEILING_LIGHTS.length);
@@ -81,8 +81,8 @@ describe("ceiling light cells (ADR 0115)", () => {
     );
   });
 
-  it("counts a player standing on the floor or seated as inside, and the exit or the roof as outside", () => {
-    fc.assert(
+  it("counts a player standing on the floor or seated as inside, and the exit or the roof as outside", async () => {
+    await fc.assert(
       fc.property(pose, (p) => {
         for (const cell of ceilingLightCells(p))
           expect(insideRoom(p, middle(cell, -1))).toBe(true);

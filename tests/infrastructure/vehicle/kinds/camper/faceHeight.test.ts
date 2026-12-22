@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { add3, type Vec3 } from "../../../../../src/domain/shared/vec";
 import { DECOR_SLOTS } from "../../../../../src/domain/vehicle/kinds/camper/decor";
@@ -47,16 +47,16 @@ const shape: fc.Arbitrary<PressedShape> = fc.oneof(
   fraction.map((lift) => ({ kind: "decor" as const, lift })),
 );
 
-it("turns a side-face press upside down whatever the block (ADR 0111)", () => {
-  fc.assert(
+it("turns a side-face press upside down whatever the block (ADR 0111)", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...SIDES), reported, shape, (face, y, s) => {
       expect(pressedHeight(face, y, s)).toBe(1 - y);
     }),
   );
 });
 
-it("puts an Up or Down press on a room block on its box top or bottom, whatever was reported (ADR 0111)", () => {
-  fc.assert(
+it("puts an Up or Down press on a room block on its box top or bottom, whatever was reported (ADR 0111)", async () => {
+  await fc.assert(
     fc.property(reported, fraction, fraction, (y, a, b) => {
       const s = {
         kind: "room" as const,
@@ -69,8 +69,8 @@ it("puts an Up or Down press on a room block on its box top or bottom, whatever 
   );
 });
 
-it("adds a decor block's lift to its turned Up-face press, and turns every press on an unknown block (ADR 0111)", () => {
-  fc.assert(
+it("adds a decor block's lift to its turned Up-face press, and turns every press on an unknown block (ADR 0111)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...FACES),
       reported,
@@ -86,8 +86,8 @@ it("adds a decor block's lift to its turned Up-face press, and turns every press
   );
 });
 
-it("gives the furniture block its box per height and every decor block its lift (ADR 0097, 0111)", () => {
-  fc.assert(
+it("gives the furniture block its box per height and every decor block its lift (ADR 0097, 0111)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 15 }),
       fc.constantFrom(...CAMPING_GEAR_IDS),
@@ -278,8 +278,8 @@ it("puts the logged Up-face presses on the table top and the floor top (#434, AD
   expect(onFloor.y).toBe(-59);
 });
 
-it("puts a saucepan on the stove's burner for any Up-face press on it, from any eye above it (ADR 0110, 0111, 0112)", () => {
-  fc.assert(
+it("puts a saucepan on the stove's burner for any Up-face press on it, from any eye above it (ADR 0110, 0111, 0112)", async () => {
+  await fc.assert(
     fc.property(
       fraction,
       reported,
@@ -361,7 +361,7 @@ it("gives the wall cabinet's compartment block its box lifted onto the compartme
   );
 });
 
-it("corrects the shared drawer block side heights without embedding the door split in infrastructure", () => {
+it("corrects the shared drawer block side heights without embedding the door split in infrastructure", async () => {
   const boxes = selectionBoxes(pairDecorBlockId("drawers"));
   expect(boxes).toHaveLength(2);
   expect(pressedShape(pairDecorBlockId("drawers"), undefined)).toEqual(
@@ -372,7 +372,7 @@ it("corrects the shared drawer block side heights without embedding the door spl
     bottom: 0,
     top: 1,
   });
-  fc.assert(
+  await fc.assert(
     fc.property(reported, fc.constantFrom(...FACES), (y, face) => {
       const shape = pressedShape(pairDecorBlockId("drawers"), undefined);
       expect(shape).toEqual({
@@ -396,8 +396,8 @@ const woolPress = (
 ) =>
   pressedPoint({ face, faceLocation, inputMode }, "minecraft:yellow_wool", {});
 
-it("corrects touch world-axis x and y while preserving z", () => {
-  fc.assert(
+it("corrects touch world-axis x and y while preserving z", async () => {
+  await fc.assert(
     fc.property(location, (at) => {
       expect(woolPress(at, "Touch")).toEqual({
         x: 1 - at.x,
@@ -407,8 +407,8 @@ it("corrects touch world-axis x and y while preserving z", () => {
     }),
   );
 });
-it("preserves x and z and corrects height for every non-touch input mode", () => {
-  fc.assert(
+it("preserves x and z and corrects height for every non-touch input mode", async () => {
+  await fc.assert(
     fc.property(
       location,
       fc.option(
@@ -428,8 +428,8 @@ it("preserves x and z and corrects height for every non-touch input mode", () =>
     });
   }
 });
-it("reverses a touch side-face correction when applied twice within floating point precision", () => {
-  fc.assert(
+it("reverses a touch side-face correction when applied twice within floating point precision", async () => {
+  await fc.assert(
     fc.property(location, (at) => {
       const twice = woolPress(woolPress(at, "Touch"), "Touch");
       expect(twice.x).toBeCloseTo(at.x, 15);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   DUTCH_OVEN_FOOTPRINT_PX,
@@ -48,8 +48,8 @@ const poseArb = fc
 const facingArb = fc.constantFrom<Facing4>(0, 90, 180, 270);
 
 describe("beachChairPose", () => {
-  it("lays three cells in a line above the pressed block, the head farthest from the player", () => {
-    fc.assert(
+  it("lays three cells in a line above the pressed block, the head farthest from the player", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         const pose = beachChairPose(cellOf(pressed), yaw);
         const [foot, middle, head] = beachChairCells(pose);
@@ -73,14 +73,14 @@ describe("beachChairPose", () => {
     );
   });
 
-  it("lies along the player's facing at each of the four quarter turns", () => {
+  it("lies along the player's facing at each of the four quarter turns", async () => {
     const along: Record<Facing4, { x: number; z: number }> = {
       0: { x: 0, z: 1 },
       90: { x: -1, z: 0 },
       180: { x: 0, z: -1 },
       270: { x: 1, z: 0 },
     };
-    fc.assert(
+    await fc.assert(
       fc.property(cellArb, facingArb, (pressed, facing) => {
         const pose = beachChairPose(cellOf(pressed), facing);
         const step = along[facing];
@@ -97,8 +97,8 @@ describe("beachChairPose", () => {
     );
   });
 
-  it("restores the pose from an origin within half a block of its center", () => {
-    fc.assert(
+  it("restores the pose from an origin within half a block of its center", async () => {
+    await fc.assert(
       fc.property(
         poseArb,
         fc.record({
@@ -123,8 +123,8 @@ describe("beachChairPose", () => {
     );
   });
 
-  it("puts the origin at the middle cell's centre at floor height", () => {
-    fc.assert(
+  it("puts the origin at the middle cell's centre at floor height", async () => {
+    await fc.assert(
       fc.property(poseArb, (pose) => {
         expect(beachChairOrigin(pose)).toEqual({
           x: pose.middle.x + 0.5,
@@ -137,8 +137,8 @@ describe("beachChairPose", () => {
 });
 
 describe("beach chair cells", () => {
-  it("clear cells are the three floor cells times the headroom, exactly", () => {
-    fc.assert(
+  it("clear cells are the three floor cells times the headroom, exactly", async () => {
+    await fc.assert(
       fc.property(poseArb, (pose) => {
         expect(beachChairClearCells(pose)).toEqual(
           Array.from({ length: BEACH_CHAIR_SPEC.headroom }, (_, up) =>
@@ -149,8 +149,8 @@ describe("beach chair cells", () => {
     );
   });
 
-  it("supports lie directly below the floor cells", () => {
-    fc.assert(
+  it("supports lie directly below the floor cells", async () => {
+    await fc.assert(
       fc.property(poseArb, (pose) => {
         const floor = beachChairCells(pose);
         expect(beachChairSupportCells(pose)).toEqual(
@@ -205,8 +205,8 @@ describe("folded table top", () => {
 
   // The origin is the middle cell's centre, so a centre within 8 px of it
   // stands over the middle cell whatever the facing.
-  it("keeps every hosted item on the top with its centre over the middle cell", () => {
-    fc.assert(
+  it("keeps every hosted item on the top with its centre over the middle cell", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(aimArb, fc.constantFrom(...items)), {
           maxLength: 8,
@@ -239,8 +239,8 @@ describe("folded table top", () => {
 });
 
 describe("form rules", () => {
-  it("fold and unfold undo each other and refuse for the stated reasons", () => {
-    fc.assert(
+  it("fold and unfold undo each other and refuse for the stated reasons", async () => {
+    await fc.assert(
       fc.property(stateArb, (s) => {
         const folded = fold(s);
         if (s.form !== "chair") {
@@ -265,8 +265,8 @@ describe("form rules", () => {
     );
   });
 
-  it("refuses to take back while occupied or loaded, in either form", () => {
-    fc.assert(
+  it("refuses to take back while occupied or loaded, in either form", async () => {
+    await fc.assert(
       fc.property(stateArb, (s) => {
         const result = canTakeBack(s);
         if (s.occupied)

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ChooseHeighted } from "../../../src/application/build/chooseHeighted";
 import { ChooseSideCylinder } from "../../../src/application/build/chooseSideCylinder";
@@ -13,8 +13,8 @@ import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
 const playerId = asPlayerId("p");
 const material = blockStateOf("minecraft:stone");
 const component = fc.integer({ min: -100, max: 100 });
-it("reads aim once at choice, ignores pitch, locks selected heights and retains the axis on later aim changes", () => {
-  fc.assert(
+it("reads aim once at choice, ignores pitch, locks selected heights and retains the axis on later aim changes", async () => {
+  await fc.assert(
     fc.property(
       fc.record({ x: component, y: component, z: component }),
       fc.boolean(),

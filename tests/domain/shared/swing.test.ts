@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { Swing } from "../../../src/domain/shared/swing";
 import { ticks } from "../../../src/domain/shared/ticks";
@@ -11,8 +11,8 @@ const savedValues = fc.oneof(
   fc.anything().filter((value) => typeof value !== "number"),
 );
 
-it("restores rounded, bounded progress and defaults to open from halfway", () => {
-  fc.assert(
+it("restores rounded, bounded progress and defaults to open from halfway", async () => {
+  await fc.assert(
     fc.property(
       durations,
       savedValues,
@@ -34,8 +34,8 @@ it("restores rounded, bounded progress and defaults to open from halfway", () =>
   );
 });
 
-it("moves one step per tick until it stays at the target", () => {
-  fc.assert(
+it("moves one step per tick until it stays at the target", async () => {
+  await fc.assert(
     fc.property(
       durations,
       savedValues,
@@ -56,8 +56,8 @@ it("moves one step per tick until it stays at the target", () => {
   );
 });
 
-it("measures the window from the last admitted tap without flipping (ADR 0105)", () => {
-  fc.assert(
+it("measures the window from the last admitted tap without flipping (ADR 0105)", async () => {
+  await fc.assert(
     fc.property(durations, fc.array(fc.nat(40)), (steps, gaps) => {
       const swing = Swing.restore(steps, 0);
       let tick = 0;
@@ -74,8 +74,8 @@ it("measures the window from the last admitted tap without flipping (ADR 0105)",
   );
 });
 
-it("shuts immediately without changing the tap window", () => {
-  fc.assert(
+it("shuts immediately without changing the tap window", async () => {
+  await fc.assert(
     fc.property(durations, savedValues, fc.integer(), (steps, saved, tick) => {
       const swing = Swing.restore(steps, saved, true);
       swing.tap(tick);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { WarpTo } from "../../../src/application/warp/warpTo";
 import { cellOf, sameCell } from "../../../src/domain/shared/cells";
@@ -15,7 +15,7 @@ function warp(e: ReturnType<typeof setup>) {
 
 it("teleports two blocks away in the target dimension or falls back above", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.boolean(),
       fc.integer({ min: -100, max: 100 }),
       async (safe, x) => {
@@ -64,7 +64,7 @@ it("only attempts a second teleport when loading changes the landing", async () 
   const target = point();
   const top = cellOf({ ...target.cell, y: target.cell.y + 1 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.subarray([...landingCandidates(target.cell)]),
       fc.boolean(),
       async (standable, secondSucceeds) => {
@@ -130,7 +130,7 @@ it("waits for an unverified arrival then removes only the gone point", async () 
 
 it("keeps an unverified point when it loads present or reaches the deadline", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({
         min: 1,
         max: WARP_SPEC.arrivalCheckMaxTicks / WARP_SPEC.arrivalCheckTicks + 1,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   tableCells,
@@ -8,8 +8,8 @@ import {
 import { cellOf } from "../../../src/domain/shared/cells";
 
 describe("camp table footprint", () => {
-  it("keeps two adjacent ground cells on its long axis for any player turn", () => {
-    fc.assert(
+  it("keeps two adjacent ground cells on its long axis for any player turn", async () => {
+    await fc.assert(
       fc.property(
         fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
         fc.integer({ min: -1080, max: 1080 }),
@@ -30,8 +30,8 @@ describe("camp table footprint", () => {
   });
 });
 
-it("places the origin midway between the two top-face centers", () => {
-  fc.assert(
+it("places the origin midway between the two top-face centers", async () => {
+  await fc.assert(
     fc.property(
       fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
       fc.integer({ min: -1080, max: 1080 }),

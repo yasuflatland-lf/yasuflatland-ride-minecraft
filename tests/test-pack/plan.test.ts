@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SPEC } from "../../src/domain/vehicle/spec.ts";
 import type { Isolation, ScenarioSpec } from "../../src/test-pack/catalog.ts";
@@ -42,8 +42,8 @@ const selectedBy = (spec: ScenarioSpec, features: readonly FeatureTag[]) =>
   features.some((changed) => spec.features.some((tag) => covers(changed, tag)));
 
 describe("planOf", () => {
-  it("requires an arena only for scenarios assigned to the run", () => {
-    fc.assert(
+  it("requires an arena only for scenarios assigned to the run", async () => {
+    await fc.assert(
       fc.property(
         catalog,
         fc.array(fc.boolean(), { minLength: 1, maxLength: 40 }),
@@ -78,8 +78,8 @@ describe("planOf", () => {
     );
   });
 
-  it("gates manual setup before player checks and sharding, reporting each skip once", () => {
-    fc.assert(
+  it("gates manual setup before player checks and sharding, reporting each skip once", async () => {
+    await fc.assert(
       fc.property(
         catalog,
         fc.boolean(),
@@ -126,8 +126,8 @@ describe("planOf", () => {
     );
   });
 
-  it("preserves skip notes for manual setup and player requirements", () => {
-    fc.assert(
+  it("preserves skip notes for manual setup and player requirements", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.boolean(),
@@ -161,8 +161,8 @@ describe("planOf", () => {
     );
   });
 
-  it("runs the catalog unchanged with a player and no feature filter", () => {
-    fc.assert(
+  it("runs the catalog unchanged with a player and no feature filter", async () => {
+    await fc.assert(
       fc.property(catalog, (specs) => {
         const plan = planOf(specs, {
           shard: WHOLE_RUN,
@@ -176,8 +176,8 @@ describe("planOf", () => {
     );
   });
 
-  it("partitions eligible scenarios once and preserves catalog order in every shard", () => {
-    fc.assert(
+  it("partitions eligible scenarios once and preserves catalog order in every shard", async () => {
+    await fc.assert(
       fc.property(
         catalog,
         fc.boolean(),
@@ -211,8 +211,8 @@ describe("planOf", () => {
     );
   });
 
-  it("sums run ticks, filters features, and accounts for the whole catalog", () => {
-    fc.assert(
+  it("sums run ticks, filters features, and accounts for the whole catalog", async () => {
+    await fc.assert(
       fc.property(
         catalog,
         fc.boolean(),
@@ -247,8 +247,8 @@ describe("planOf", () => {
     );
   });
 
-  it("never removes an eligible run when a feature is added to a whole run", () => {
-    fc.assert(
+  it("never removes an eligible run when a feature is added to a whole run", async () => {
+    await fc.assert(
       fc.property(
         catalog,
         tags,
@@ -269,8 +269,8 @@ describe("planOf", () => {
     );
   });
 
-  it("allocates every selected run once within the vehicle and tick budgets", () => {
-    fc.assert(
+  it("allocates every selected run once within the vehicle and tick budgets", async () => {
+    await fc.assert(
       fc.property(
         catalog,
         fc.integer({ min: 1, max: 8 }),
@@ -385,8 +385,8 @@ describe("planOf", () => {
     ]);
   });
 
-  it("keeps the default and explicit single lane identical", () => {
-    fc.assert(
+  it("keeps the default and explicit single lane identical", async () => {
+    await fc.assert(
       fc.property(catalog, (specs) => {
         const options = {
           shard: WHOLE_RUN,
@@ -399,8 +399,8 @@ describe("planOf", () => {
     );
   });
 
-  it("rejects lane counts outside the supported integers", () => {
-    fc.assert(
+  it("rejects lane counts outside the supported integers", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.integer({ max: 0 }),
@@ -422,8 +422,8 @@ describe("planOf", () => {
 });
 
 describe("coverageGaps", () => {
-  it("reports exactly the differences between the two name sets", () => {
-    fc.assert(
+  it("reports exactly the differences between the two name sets", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.string()),
         fc.array(fc.string()),
@@ -481,8 +481,8 @@ describe("packByTicks", () => {
 });
 
 describe("shardsOf", () => {
-  it("puts every test in one shard between 1 and the total", () => {
-    fc.assert(
+  it("puts every test in one shard between 1 and the total", async () => {
+    await fc.assert(
       fc.property(tickList, shardCount, (ticks, total) => {
         const shards = shardsOf(ticks, total);
         expect(shards).toHaveLength(ticks.length);
@@ -494,8 +494,8 @@ describe("shardsOf", () => {
     );
   });
 
-  it("keeps the slowest shard within one test of the average", () => {
-    fc.assert(
+  it("keeps the slowest shard within one test of the average", async () => {
+    await fc.assert(
       fc.property(tickList, shardCount, (ticks, total) => {
         const load = loads(ticks, shardsOf(ticks, total), total);
         const sum = ticks.reduce((a, b) => a + b, 0);
@@ -506,8 +506,8 @@ describe("shardsOf", () => {
     );
   });
 
-  it("splits the same ticks the same way in every job", () => {
-    fc.assert(
+  it("splits the same ticks the same way in every job", async () => {
+    await fc.assert(
       fc.property(tickList, shardCount, (ticks, total) => {
         expect(shardsOf(ticks, total)).toEqual(shardsOf([...ticks], total));
       }),

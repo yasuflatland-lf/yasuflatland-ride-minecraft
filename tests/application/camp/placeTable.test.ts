@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { PlaceTable } from "../../../src/application/camp/placeTable";
 import { TABLE_SPEC } from "../../../src/domain/camp/spec";
@@ -78,8 +78,8 @@ describe("placing a camp table", () => {
     expect(world.hasTableNear).not.toHaveBeenCalled();
   });
 
-  it("checks both table cells and centers the table for any yaw", () => {
-    fc.assert(
+  it("checks both table cells and centers the table for any yaw", async () => {
+    await fc.assert(
       fc.property(
         fc
           .record({

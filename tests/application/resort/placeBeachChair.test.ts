@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { PlaceBeachChair } from "../../../src/application/resort/placeBeachChair";
 import {
@@ -26,8 +26,8 @@ const command = fc.record({
   yaw: fc.integer({ min: -360, max: 360 }),
   slot: fc.integer({ min: 0, max: 8 }),
 });
-it("rejects every placement obstruction before payment or spawn", () => {
-  fc.assert(
+it("rejects every placement obstruction before payment or spawn", async () => {
+  await fc.assert(
     fc.property(command, fc.integer({ min: 0, max: 2 }), (cmd, reason) => {
       const world = fakeBeachChairWorld();
       if (reason === 0) cmd.face = "down";
@@ -40,8 +40,8 @@ it("rejects every placement obstruction before payment or spawn", () => {
     }),
   );
 });
-it("rejects an obstruction over any of the three footprint cells before charging", () => {
-  fc.assert(
+it("rejects an obstruction over any of the three footprint cells before charging", async () => {
+  await fc.assert(
     fc.property(command, fc.nat(), (cmd, index) => {
       const cells = beachChairClearCells(beachChairPose(cmd.block, cmd.yaw));
       const obstruction = cells[index % cells.length];
@@ -60,8 +60,8 @@ it("rejects an obstruction over any of the three footprint cells before charging
     }),
   );
 });
-it("requires solid support below all three cells", () => {
-  fc.assert(
+it("requires solid support below all three cells", async () => {
+  await fc.assert(
     fc.property(command, (cmd) => {
       for (const support of beachChairSupportCells(
         beachChairPose(cmd.block, cmd.yaw),
@@ -78,8 +78,8 @@ it("requires solid support below all three cells", () => {
   );
 });
 
-it("refuses every occupied floor cell before payment", () => {
-  fc.assert(
+it("refuses every occupied floor cell before payment", async () => {
+  await fc.assert(
     fc.property(command, (cmd) => {
       for (const cell of beachChairCells(beachChairPose(cmd.block, cmd.yaw))) {
         const world = fakeBeachChairWorld();
@@ -117,8 +117,8 @@ it("spawns the chair at the supported pose", () => {
   });
 });
 
-it("shows blocked feedback when payment or spawn fails, refunding only a paid item", () => {
-  fc.assert(
+it("shows blocked feedback when payment or spawn fails, refunding only a paid item", async () => {
+  await fc.assert(
     fc.property(command, fc.boolean(), (cmd, paid) => {
       const world = fakeBeachChairWorld();
       world.consumeItem.mockReturnValue(paid);

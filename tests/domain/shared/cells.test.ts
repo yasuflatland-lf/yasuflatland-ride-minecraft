@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   type Cell,
@@ -22,9 +22,9 @@ it("requires explicit conversion from a world position to a cell", () => {
 });
 
 describe("parseCell", () => {
-  it("preserves safe integer coordinates", () => {
+  it("preserves safe integer coordinates", async () => {
     const coordinate = fc.maxSafeInteger();
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({ x: coordinate, y: coordinate, z: coordinate }),
         (c) => {
@@ -34,14 +34,14 @@ describe("parseCell", () => {
     );
   });
 
-  it("rejects an invalid coordinate on any axis", () => {
+  it("rejects an invalid coordinate on any axis", async () => {
     const invalidCoordinate = fc.oneof(
       fc.integer().map((n) => n + 0.5),
       fc.integer().map(String),
       fc.constantFrom(undefined, null, NaN, Infinity, -Infinity),
       fc.constantFrom(Number.MAX_SAFE_INTEGER + 1, Number.MIN_SAFE_INTEGER - 1),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         cell,
         fc.constantFrom("x", "y", "z"),
@@ -60,8 +60,8 @@ describe("parseCell", () => {
   });
 });
 
-it("compares integer cells reflexively and symmetrically by their keys", () => {
-  fc.assert(
+it("compares integer cells reflexively and symmetrically by their keys", async () => {
+  await fc.assert(
     fc.property(cell, cell, (a, b) => {
       expect(sameCell(a, b)).toBe(cellKey(a) === cellKey(b));
       expect(sameCell(a, a)).toBe(true);
@@ -74,9 +74,9 @@ it("compares integer cells reflexively and symmetrically by their keys", () => {
   );
 });
 
-it("centers a cell at the requested height within the same block", () => {
+it("centers a cell at the requested height within the same block", async () => {
   const height = fc.integer({ min: 0, max: 65535 }).map((n) => n / 65536);
-  fc.assert(
+  await fc.assert(
     fc.property(cell, height, (c, dy) => {
       expect(cellCenter(c, dy)).toEqual({
         x: c.x + 0.5,
@@ -89,11 +89,11 @@ it("centers a cell at the requested height within the same block", () => {
   );
 });
 
-it("offsets a position to the cell midpoint on all three axes", () => {
+it("offsets a position to the cell midpoint on all three axes", async () => {
   const coordinate = fc.double({ min: -1e6, max: 1e6, noNaN: true });
   const from = fc.record({ x: coordinate, y: coordinate, z: coordinate });
   const index = fc.integer({ min: -1e6, max: 1e6 });
-  fc.assert(
+  await fc.assert(
     fc.property(
       from,
       fc.record({ x: index, y: index, z: index }).map(cellOf),
@@ -111,8 +111,8 @@ it("offsets a position to the cell midpoint on all three axes", () => {
 });
 
 describe("cellKey", () => {
-  it("has equal keys exactly when integer cells have equal coordinates", () => {
-    fc.assert(
+  it("has equal keys exactly when integer cells have equal coordinates", async () => {
+    await fc.assert(
       fc.property(cell, cell, (a, b) => {
         expect(cellKey(a) === cellKey(b)).toBe(
           a.x === b.x && a.y === b.y && a.z === b.z,
@@ -122,8 +122,8 @@ describe("cellKey", () => {
     );
   });
 
-  it("round-trips integer coordinates through the saved key", () => {
-    fc.assert(
+  it("round-trips integer coordinates through the saved key", async () => {
+    await fc.assert(
       fc.property(cell, (c) => {
         expect(cellKey(c).split(",").map(Number)).toEqual([c.x, c.y, c.z]);
       }),
@@ -139,8 +139,8 @@ describe("cellOf", () => {
   const coordinate = fc.double({ noNaN: true, noDefaultInfinity: true });
   const position = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 
-  it("floors every axis and is idempotent", () => {
-    fc.assert(
+  it("floors every axis and is idempotent", async () => {
+    await fc.assert(
       fc.property(position, (v) => {
         const c = cellOf(v);
         expect(c).toEqual({
@@ -154,9 +154,9 @@ describe("cellOf", () => {
     );
   });
 
-  it("rounds negative fractional coordinates down, not toward zero", () => {
+  it("rounds negative fractional coordinates down, not toward zero", async () => {
     const negative = fc.integer({ min: -3e7, max: -1 });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.record({ x: negative, y: negative, z: negative }), (c) => {
         expect(cellOf({ x: c.x + 0.5, y: c.y + 0.5, z: c.z + 0.5 })).toEqual(c);
       }),

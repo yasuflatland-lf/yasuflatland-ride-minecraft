@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { Drive, TickContext } from "../../../../src/domain/vehicle/drive";
 import {
@@ -93,8 +93,8 @@ it.each(flyingKinds)(
 
 it.each(flyingKinds)(
   "%s bleeds the held vertical input on release",
-  (kind, spec) => {
-    fc.assert(
+  async (kind, spec) => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.integer({ min: 1, max: 40 }),
@@ -208,10 +208,10 @@ it.each([
 
 it.each(flyingKinds)(
   "%s stays within the one-tick move bound after a boosted landing",
-  (kind, spec) => {
+  async (kind, spec) => {
     const bound =
       (spec.maxSpeed * MOTION.boostFlightScale) / MOTION.frictionMin;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
         (mu) => {

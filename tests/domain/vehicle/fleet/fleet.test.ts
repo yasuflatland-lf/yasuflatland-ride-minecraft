@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import {
@@ -44,14 +44,14 @@ describe("Fleet (ADR 0038, ADR 0066, ADR 0124)", () => {
     expect(fleet.state().order).toEqual(entries(ids(10).slice(1)));
   });
 
-  it("restores any stored state with no repeated id and within the limits", () => {
+  it("restores any stored state with no repeated id and within the limits", async () => {
     const idList = fc.array(
       fc
         .nat(SPEC.maxUnownedVehicles + SPEC.maxEvicted)
         .map((n) => asVehicleId(`v${n}`)),
       { maxLength: 120 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(idList, idList, (order, evicted) => {
         const state = Fleet.restore(
           { order: entries(order), evicted: entries(evicted) },
@@ -65,8 +65,8 @@ describe("Fleet (ADR 0038, ADR 0066, ADR 0124)", () => {
     );
   });
 
-  it("round-trips through its state", () => {
-    fc.assert(
+  it("round-trips through its state", async () => {
+    await fc.assert(
       fc.property(ops, (steps) => {
         const fleet = Fleet.empty(fleetLimitOf);
         for (const { op, id } of steps) {
@@ -96,7 +96,7 @@ describe("Fleet (ADR 0038, ADR 0066, ADR 0124)", () => {
     expect(fleet.isEvicted(asVehicleId("v1"))).toBe(false);
   });
 
-  it("matches a per-group model through random admissions, discoveries, and removals", () => {
+  it("matches a per-group model through random admissions, discoveries, and removals", async () => {
     // Owners are drawn evenly, so "a:suv" with an SUV must stay apart from "a"
     // and from the unowned group. Sampling these arbitraries 2,000 times with
     // fc.sample and this model, every one of the nine groups overflowed in at
@@ -115,7 +115,7 @@ describe("Fleet (ADR 0038, ADR 0066, ADR 0124)", () => {
       }),
       { minLength: 200, maxLength: 300 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           suv: fc.integer({ min: 1, max: 5 }),
@@ -240,8 +240,8 @@ describe("Fleet (ADR 0038, ADR 0066, ADR 0124)", () => {
     ]);
   });
 
-  it("keeps the first occurrence of each id even when later metadata differs", () => {
-    fc.assert(
+  it("keeps the first occurrence of each id even when later metadata differs", async () => {
+    await fc.assert(
       fc.property(
         fc.string().map(asVehicleId),
         fc.string().map(asPlayerId),
@@ -262,8 +262,8 @@ describe("Fleet (ADR 0038, ADR 0066, ADR 0124)", () => {
     );
   });
 
-  it("copies entries on admission, restoration, and state reads", () => {
-    fc.assert(
+  it("copies entries on admission, restoration, and state reads", async () => {
+    await fc.assert(
       fc.property(
         fc.string().map(asVehicleId),
         fc.string().map(asPlayerId),

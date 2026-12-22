@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   NEUTRAL_CONTROL,
@@ -25,8 +25,8 @@ describe("toDriveInput (ADR 0018)", () => {
     expect(toDriveInput(undefined)).toBe(NEUTRAL_CONTROL);
   });
 
-  it("yields neutral input when the left/right or forward/backward input is NaN or positive/negative Infinity", () => {
-    fc.assert(
+  it("yields neutral input when the left/right or forward/backward input is NaN or positive/negative Infinity", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(Number.NaN, Infinity, -Infinity),
         fc.double(),
@@ -43,8 +43,8 @@ describe("toDriveInput (ADR 0018)", () => {
     );
   });
 
-  it("throttle is 0 when the absolute forward/backward input is at most 0.1", () => {
-    fc.assert(
+  it("throttle is 0 when the absolute forward/backward input is at most 0.1", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -0.1, max: 0.1, noNaN: true }),
         axis,
@@ -57,8 +57,8 @@ describe("toDriveInput (ADR 0018)", () => {
     );
   });
 
-  it("a stick within 20 degrees of horizontal reads as sideways with no throttle", () => {
-    fc.assert(
+  it("a stick within 20 degrees of horizontal reads as sideways with no throttle", async () => {
+    await fc.assert(
       fc.property(sideways, fc.boolean(), (stick, jump) => {
         const d = toDriveInput({ ...stick, jump });
         expect(d.throttle).toBe(0);
@@ -109,9 +109,9 @@ describe("toDriveInput (ADR 0018)", () => {
     }
   });
 
-  it("drives or reverses instead of creeping with the stick more than 20 degrees from horizontal", () => {
+  it("drives or reverses instead of creeping with the stick more than 20 degrees from horizontal", async () => {
     const slope = Math.tan((SPEC.sidewaysAngle * Math.PI) / 180);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.11, max: 1, noNaN: true }),
         fc.double({ min: 0, max: 1, noNaN: true }),
@@ -133,8 +133,8 @@ describe("toDriveInput (ADR 0018)", () => {
     );
   });
 
-  it("does not creep without sideways input", () => {
-    fc.assert(
+  it("does not creep without sideways input", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -0.1, max: 0.1, noNaN: true }),
         axis,
@@ -147,8 +147,8 @@ describe("toDriveInput (ADR 0018)", () => {
     );
   });
 
-  it("throttle is full when the absolute forward/backward input is at least 0.5 (preserving the input sign)", () => {
-    fc.assert(
+  it("throttle is full when the absolute forward/backward input is at least 0.5 (preserving the input sign)", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.5, max: 2, noNaN: true }),
         fc.boolean(),
@@ -162,8 +162,8 @@ describe("toDriveInput (ADR 0018)", () => {
     );
   });
 
-  it("partial throttle is proportional to forward and backward stick travel", () => {
-    fc.assert(
+  it("partial throttle is proportional to forward and backward stick travel", async () => {
+    await fc.assert(
       fc.property(
         fc.double({
           min: SPEC.throttleDeadzone,
@@ -182,9 +182,9 @@ describe("toDriveInput (ADR 0018)", () => {
     );
   });
 
-  it("clamps saturated steering before deciding whether the stick is sideways", () => {
+  it("clamps saturated steering before deciding whether the stick is sideways", async () => {
     const sidewaysLimit = Math.tan((SPEC.sidewaysAngle * Math.PI) / 180);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({
           min: 1,
@@ -210,8 +210,8 @@ describe("toDriveInput (ADR 0018)", () => {
     );
   });
 
-  it("throttle is monotonically nondecreasing with forward/backward input", () => {
-    fc.assert(
+  it("throttle is monotonically nondecreasing with forward/backward input", async () => {
+    await fc.assert(
       fc.property(axis, axis, (a, b) => {
         const [lo, hi] = a <= b ? [a, b] : [b, a];
         expect(
@@ -232,8 +232,8 @@ describe("toDriveInput (ADR 0018)", () => {
     ).toBe(1);
   });
 
-  it("left/right input maps directly to steering, and jump passes through", () => {
-    fc.assert(
+  it("left/right input maps directly to steering, and jump passes through", async () => {
+    await fc.assert(
       fc.property(axis, axis, fc.boolean(), (x, y, jump) => {
         const d = toDriveInput({ moveX: x, moveY: y, jump });
         expect(d.steer).toBe(x);

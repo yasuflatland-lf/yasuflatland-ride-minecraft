@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { bone, swatch, turn } from "./helpers";
 
@@ -23,7 +23,7 @@ describe("camper model assets (ADR 0067)", () => {
   });
 });
 
-it("keeps the rotated interior details inside the original entry slab throughout its swing", () => {
+it("keeps the rotated interior details inside the original entry slab throughout its swing", async () => {
   const door = bone("door_entry");
   const details = (door.cubes ?? []).slice(32);
   expect(details.length).toBeGreaterThan(0);
@@ -51,7 +51,7 @@ it("keeps the rotated interior details inside the original entry slab throughout
       expect(point[axis ?? 0]).toBeLessThanOrEqual((high ?? 0) + 0.001);
     }
   }
-  fc.assert(
+  await fc.assert(
     fc.property(fc.double({ min: -100, max: 0, noNaN: true }), (angle) => {
       for (const point of corners) {
         const swung = turn(point, door.pivot, [0, angle, 0]);

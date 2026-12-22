@@ -1,5 +1,5 @@
 import type { Player, RawMessage } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   chooseFromForm,
@@ -78,7 +78,7 @@ it.each([{ canceled: true }, { cancelationReason: "UserClosed" }])(
 );
 it("returns the selected id and constructs translated labels", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.string(), { minLength: 1, maxLength: 20 }),
       fc.nat(),
       async (ids, n) => {

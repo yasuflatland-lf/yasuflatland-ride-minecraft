@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -120,7 +120,7 @@ it("follows generator chains and cycles regardless of manifest order", async () 
   const worker = startPythonWorker();
   try {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 2, max: 12 }),
         fc.boolean(),
         fc.integer({ min: 0, max: 2 }),
@@ -161,7 +161,7 @@ it("handles docs and scene paths across generated names", async () => {
   const worker = startPythonWorker();
   try {
     await fc.assert(
-      fc.asyncProperty(fc.nat(), async (key) => {
+      fc.property(fc.nat(), async (key) => {
         await worker.run(`${fixture}
 assert select(['docs/guide-${key}.md'], manifest) == Selection((), False)
 assert select(['art/zeta/${key}/input.png'], manifest) == Selection(('zeta',), False)
@@ -190,7 +190,7 @@ it("is independent of path order and duplicates and monotone when paths are adde
   const worker = startPythonWorker();
   try {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(path, { maxLength: 20 }),
         fc.array(path, { maxLength: 10 }),
         async (paths, added) => {

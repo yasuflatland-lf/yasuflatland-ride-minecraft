@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { clamp, localOffset } from "../../../../src/domain/shared/vec";
 import type { TickContext } from "../../../../src/domain/vehicle/drive";
@@ -341,8 +341,8 @@ function expectSameTicks(
   });
 }
 
-it("the SUV steps tick by tick as today's transforming wiring does", () => {
-  fc.assert(
+it("the SUV steps tick by tick as today's transforming wiring does", async () => {
+  await fc.assert(
     fc.property(heading, terrain, ticks, (yaw, ground, sequence) => {
       expectSameTicks(
         new SuvDrive(yaw, {}),
@@ -355,8 +355,8 @@ it("the SUV steps tick by tick as today's transforming wiring does", () => {
   );
 });
 
-it("the camper's drivetrain with its end guard steps tick by tick as today's wiring does", () => {
-  fc.assert(
+it("the camper's drivetrain with its end guard steps tick by tick as today's wiring does", async () => {
+  await fc.assert(
     fc.property(heading, terrain, ticks, (yaw, ground, sequence) => {
       expectSameTicks(
         camperDrivetrain(yaw),

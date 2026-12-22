@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { DutchOvenActions } from "../../../src/application/camp/dutchOven";
 import { FirePitActions } from "../../../src/application/camp/firePit";
@@ -25,8 +25,8 @@ const pit = asFirePitId("pit");
 const table = asTableId("table");
 const oven = asDutchOvenId("oven");
 
-it("charges and refunds each camp placement only when payment is owed and spawn fails", () => {
-  fc.assert(
+it("charges and refunds each camp placement only when payment is owed and spawn fails", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.boolean(),

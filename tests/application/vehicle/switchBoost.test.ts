@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { SwitchBoost } from "../../../src/application/vehicle/switchBoost";
 import { SwitchFeedback } from "../../../src/application/vehicle/switchFeedback";
@@ -12,8 +12,8 @@ import { defined } from "../../support/defined";
 import { riderView } from "../../support/riders";
 import { FakeClock, InMemoryRepo } from "./fakes";
 
-it("reports successful toggles in third person and an unavailable boost in either camera", () => {
-  fc.assert(
+it("reports successful toggles in third person and an unavailable boost in either camera", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("suv", "camper", "scooter", "bulldozer", "sportsboat"),
       fc.boolean(),

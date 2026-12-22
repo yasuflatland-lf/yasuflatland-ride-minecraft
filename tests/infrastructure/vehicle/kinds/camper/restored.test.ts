@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { DECK_CELLS_PROPERTY } from "../../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { DECOR_PROPERTY } from "../../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
@@ -14,8 +14,8 @@ vi.mock("@minecraft/server", async () =>
 
 it.each([undefined, false, true])(
   "restores saved camper room values with door state %s",
-  (doorOpen) => {
-    fc.assert(
+  async (doorOpen) => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),

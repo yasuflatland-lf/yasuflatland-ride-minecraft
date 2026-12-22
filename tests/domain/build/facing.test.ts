@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   effectiveTurn,
@@ -19,8 +19,8 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 
 const facing = fc.constantFrom(...FACINGS);
 
-it("composes clockwise turns", () => {
-  fc.assert(
+it("composes clockwise turns", async () => {
+  await fc.assert(
     fc.property(facing, facing, facing, (a, b, c) => {
       expect(turnBetween(a, a)).toBe(0);
       expect((turnBetween(a, b) + turnBetween(b, a)) % 4).toBe(0);
@@ -31,9 +31,9 @@ it("composes clockwise turns", () => {
   );
 });
 
-it("turns each facing vector toward the next clockwise facing", () => {
+it("turns each facing vector toward the next clockwise facing", async () => {
   const clockwise = FACINGS.map(facingVector);
-  fc.assert(
+  await fc.assert(
     fc.property(facing, (f) => {
       const next = (FACINGS.indexOf(f) + 1) % FACINGS.length;
       expect(rightOf(facingVector(f))).toEqual(clockwise[next]);
@@ -42,13 +42,13 @@ it("turns each facing vector toward the next clockwise facing", () => {
   );
 });
 
-it("maps cardinal vectors and Bedrock yaw to facings", () => {
-  fc.assert(
+it("maps cardinal vectors and Bedrock yaw to facings", async () => {
+  await fc.assert(
     fc.property(facing, (f) => {
       expect(facingFromDirection(facingVector(f))).toBe(f);
     }),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc
         .integer({ min: -100000, max: 100000 })
@@ -67,8 +67,8 @@ it("maps cardinal vectors and Bedrock yaw to facings", () => {
   );
 });
 
-it("rejects vertical directions and parses facing names", () => {
-  fc.assert(
+it("rejects vertical directions and parses facing names", async () => {
+  await fc.assert(
     fc.property(facing, (f) => {
       expect(parseFacing(f.toUpperCase())).toBe(f);
       expect(facingFromDirection({ x: 0, y: 1, z: 0 })).toBeUndefined();
@@ -81,7 +81,7 @@ it("rejects vertical directions and parses facing names", () => {
       ).toBeUndefined();
     }),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc
         .string()
@@ -95,8 +95,8 @@ it("rejects vertical directions and parses facing names", () => {
   );
 });
 
-it("keeps the facing-derived turn when there is no manual offset", () => {
-  fc.assert(
+it("keeps the facing-derived turn when there is no manual offset", async () => {
+  await fc.assert(
     fc.property(facing, facing, (copied, gaze) => {
       expect(effectiveTurn(copied, gaze, NO_TURN)).toBe(
         turnBetween(copied, gaze),
@@ -105,8 +105,8 @@ it("keeps the facing-derived turn when there is no manual offset", () => {
   );
 });
 
-it("four successive manual quarter turns return to the starting turn", () => {
-  fc.assert(
+it("four successive manual quarter turns return to the starting turn", async () => {
+  await fc.assert(
     fc.property(
       facing,
       facing,
@@ -127,8 +127,8 @@ it("four successive manual quarter turns return to the starting turn", () => {
   );
 });
 
-it("normalizes every effective turn to a clockwise quarter turn", () => {
-  fc.assert(
+it("normalizes every effective turn to a clockwise quarter turn", async () => {
+  await fc.assert(
     fc.property(
       facing,
       facing,

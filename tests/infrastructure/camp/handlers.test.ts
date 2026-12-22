@@ -1,5 +1,5 @@
 import { Player } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { DutchOvenActions } from "../../../src/application/camp/dutchOven";
 import type { FirePitActions } from "../../../src/application/camp/firePit";
@@ -390,8 +390,8 @@ describe("registerTestChairHit (ADR 0010, 0122)", () => {
     });
   });
 
-  it("hits the chair whose id the server sent, without a player", () => {
-    fc.assert(
+  it("hits the chair whose id the server sent, without a player", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1 }).filter((s) => s.trim() !== ""),
         fc.constantFrom("", " ", "\n"),
@@ -580,8 +580,8 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
 
   const dyes = fc.constantFrom(...PAINTS);
 
-  it("repaints on a dye hit on the tent entity", () => {
-    fc.assert(
+  it("repaints on a dye hit on the tent entity", async () => {
+    await fc.assert(
       fc.property(dyes, (paint) => {
         vi.clearAllMocks();
         const { execute, paint: paintTent } = setup();

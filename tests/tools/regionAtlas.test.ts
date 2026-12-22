@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -56,7 +56,7 @@ for limit in (24, 15, 0, -1, 1.5, True):
 
   it("packs deterministically without rotation, overlaps or out-of-bounds regions", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(
           fc.tuple(
             fc.integer({ min: 1, max: 50 }),
@@ -106,7 +106,7 @@ assert a.size == b.size`,
 
   it("resolves fractional UVs into their region after packing", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 40 }),
         fc.integer({ min: 1, max: 40 }),
         async (w, h) => {
@@ -202,7 +202,7 @@ const pyBool = (value: boolean) => (value ? "True" : "False");
 
 it("maps corners and full rectangles through every placement orientation", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       coordinate,
       coordinate,
       dimension,
@@ -234,7 +234,7 @@ r = m.UvRect(0,0,${w},${h}).to_atlas(p,${w},${h})`,
 
 it("makes flips involutions for signed UV sizes and preserves translation", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(coordinate, coordinate, coordinate, coordinate),
       dimension,
       dimension,
@@ -263,7 +263,7 @@ b = r.to_atlas(m.Placement(${x},${y}),${width},${height})`,
 
 it("renders and audits hand-built flipped placements and live faces", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.tuple(dimension, dimension, fc.boolean(), fc.boolean()), {
         minLength: 1,
         maxLength: 6,
@@ -352,7 +352,7 @@ assert not any(hasattr(wrapper,name) for name in ('Region','Placement','UvRect',
 
 it("shares equal keyed pixels under every mirror and audits signed fractional faces", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(
         fc.tuple(
           fc.integer({ min: 2, max: 12 }),
@@ -402,7 +402,7 @@ assert shared.face_region(dict(shared._faces[0][1])) == shared.regions[0].name`,
 
 it("reconstructs each region from its representative and skips a plain pack that cannot win", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(
         fc.tuple(
           fc.integer({ min: 1, max: 8 }),
@@ -714,7 +714,7 @@ intersection = r.intersect(m.TexelRect(1,-1,8,3))`,
 
 it("preserves sampled cells under reversal and covers endpoint cells", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(
         ...Array.from({ length: 4 }, () => fc.integer({ min: -160, max: 160 })),
       ),
@@ -743,7 +743,7 @@ for start,span,lo,hi in ((u,w,r.x0,r.x1),(v,h,r.y0,r.y1)):
 
 it("samples exactly one cell on collapsed axes after rounding the origin", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: -20, max: 20 }),
       fc.constantFrom(-0.0000001, 0, 0.25, 0.9999999),
       fc.integer({ min: -20, max: 20 }),
@@ -776,7 +776,7 @@ it("rounds noncollapsed edges to six decimals before selecting cells", async () 
 
 it("finds tight alpha bounds inside clipped queries and leaves only clear texels outside", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.constantFrom(0, 0, 1, 128, 255), {
         minLength: 20,
         maxLength: 20,

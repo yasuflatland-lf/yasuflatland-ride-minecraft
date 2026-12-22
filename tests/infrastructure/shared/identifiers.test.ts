@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { BUILD_NAMESPACE } from "../../../src/infrastructure/build/identifiers";
 import {
@@ -93,16 +93,16 @@ it("persisted identifiers stay stable (ADR 0047)", () => {
   `);
 });
 
-it("builds an action bar message key for any name", () => {
-  fc.assert(
+it("builds an action bar message key for any name", async () => {
+  await fc.assert(
     fc.property(fc.string(), (name) => {
       expect(messageKey(name)).toBe(`yasu_ride.message.${name}`);
     }),
   );
 });
 
-it("recovers bare snake_case names from add-on ids", () => {
-  fc.assert(
+it("recovers bare snake_case names from add-on ids", async () => {
+  await fc.assert(
     fc.property(fc.stringMatching(/^[a-z]+(_[a-z]+)*$/), (name) => {
       expect(bareId(id(name))).toBe(name);
     }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FORMS } from "../../../../src/domain/vehicle/motion/forms";
 import { nextGearDown } from "../../../../src/domain/vehicle/motion/landingGear";
@@ -6,8 +6,8 @@ import { nextGearDown } from "../../../../src/domain/vehicle/motion/landingGear"
 describe("nextGearDown (ADR 0033)", () => {
   const form = fc.constantFrom(...FORMS);
 
-  it("is down on the ground and up in takeoff and flight, whatever lies below", () => {
-    fc.assert(
+  it("is down on the ground and up in takeoff and flight, whatever lies below", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), fc.boolean(), (prev, near) => {
         expect(nextGearDown(prev, "car", () => near)).toBe(true);
         expect(nextGearDown(prev, "submarine", () => near)).toBe(true);
@@ -23,8 +23,8 @@ describe("nextGearDown (ADR 0033)", () => {
     expect(nextGearDown(true, "landing", () => false)).toBe(true);
   });
 
-  it("probes the ground only while landing with the wheels up", () => {
-    fc.assert(
+  it("probes the ground only while landing with the wheels up", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), form, (prev, m) => {
         let probed = false;
         nextGearDown(prev, m, () => {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asRoofTentId } from "../../../../src/domain/camp/ids";
 import {
@@ -21,8 +21,8 @@ import { asPlayerId } from "../../../../src/domain/shared/ids";
 
 const tents = fc.string().map(asRoofTentId);
 
-it("releases each other recorded tent once in first-seen order", () => {
-  fc.assert(
+it("releases each other recorded tent once in first-seen order", async () => {
+  await fc.assert(
     fc.property(
       tents.chain((entering) =>
         fc.tuple(
@@ -46,8 +46,8 @@ it("releases each other recorded tent once in first-seen order", () => {
   );
 });
 
-it("keeps the tracked claim unless the player rides the other tent", () => {
-  fc.assert(
+it("keeps the tracked claim unless the player rides the other tent", async () => {
+  await fc.assert(
     fc.property(
       tents,
       tents,
@@ -64,8 +64,8 @@ it("keeps the tracked claim unless the player rides the other tent", () => {
 
 const players = fc.string().map(asPlayerId);
 
-it("enters only empty occupancy and leaves the previous value unchanged", () => {
-  fc.assert(
+it("enters only empty occupancy and leaves the previous value unchanged", async () => {
+  await fc.assert(
     fc.property(players, players, (first, next) => {
       const empty: Occupancy = Object.freeze({ occupant: undefined });
       const occupied = enter(empty, first);
@@ -81,8 +81,8 @@ it("enters only empty occupancy and leaves the previous value unchanged", () => 
   );
 });
 
-it("ignores a non-occupant leaving and permits reentry after the occupant leaves", () => {
-  fc.assert(
+it("ignores a non-occupant leaving and permits reentry after the occupant leaves", async () => {
+  await fc.assert(
     fc.property(players, players, (first, next) => {
       const occupied: Occupancy = Object.freeze({ occupant: first });
       const after = leave(occupied, next);
@@ -96,8 +96,8 @@ it("ignores a non-occupant leaving and permits reentry after the occupant leaves
   );
 });
 
-it("matches a single-occupant model across sequences without mutating prior states", () => {
-  fc.assert(
+it("matches a single-occupant model across sequences without mutating prior states", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.record({ entering: fc.boolean(), player: players })),
       (actions) => {
@@ -125,8 +125,8 @@ it("matches a single-occupant model across sequences without mutating prior stat
   );
 });
 
-it("makes own reentry idempotent, always refuses others, and always admits into empty", () => {
-  fc.assert(
+it("makes own reentry idempotent, always refuses others, and always admits into empty", async () => {
+  await fc.assert(
     fc.property(players, players, (owner, other) => {
       const occupied: Occupancy = Object.freeze({ occupant: owner });
       expect(enter(occupied, owner)).toEqual(occupied);
@@ -144,8 +144,8 @@ const cells = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
 
-it("adds each setter once in first-seen order and leaves earlier states frozen", () => {
-  fc.assert(
+it("adds each setter once in first-seen order and leaves earlier states frozen", async () => {
+  await fc.assert(
     fc.property(
       cells,
       players,
@@ -178,8 +178,8 @@ it("adds each setter once in first-seen order and leaves earlier states frozen",
   );
 });
 
-it("merges unique setters, including the legacy setter when present", () => {
-  fc.assert(
+it("merges unique setters, including the legacy setter when present", async () => {
+  await fc.assert(
     fc.property(
       fc.array(players),
       fc.option(players, { nil: undefined }),
@@ -194,8 +194,8 @@ it("merges unique setters, including the legacy setter when present", () => {
   );
 });
 
-it("prefers the host exit, then the saved exit, then the fallback", () => {
-  fc.assert(
+it("prefers the host exit, then the saved exit, then the fallback", async () => {
+  await fc.assert(
     fc.property(cells, cells, cells, (host, saved, fallback) => {
       expect(chooseExit({ host, saved, fallback })).toBe(host);
       expect(chooseExit({ saved, fallback })).toBe(saved);
@@ -204,12 +204,12 @@ it("prefers the host exit, then the saved exit, then the fallback", () => {
   );
 });
 
-it("floors the fallback at the configured distance in the yaw direction", () => {
+it("floors the fallback at the configured distance in the yaw direction", async () => {
   const coordinate = fc.integer({ min: -4000, max: 4000 }).map((n) => n / 4);
   const locations = fc
     .record({ x: coordinate, y: coordinate, z: coordinate })
     .map(cellOf);
-  fc.assert(
+  await fc.assert(
     fc.property(
       locations,
       fc.integer({ min: -180, max: 180 }),

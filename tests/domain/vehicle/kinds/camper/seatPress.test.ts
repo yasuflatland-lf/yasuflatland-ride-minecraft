@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import {
@@ -14,8 +14,8 @@ const coordinate = fc
   .map((v) => v + 0);
 const seat = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 
-it("finds the lowest slot cell in the seat's column, from the seat's cell up to two above, and nothing past that (ADR 0097)", () => {
-  fc.assert(
+it("finds the lowest slot cell in the seat's column, from the seat's cell up to two above, and nothing past that (ADR 0097)", async () => {
+  await fc.assert(
     fc.property(
       seat,
       fc.uniqueArray(fc.integer({ min: -2, max: 5 })),
@@ -45,9 +45,9 @@ it("finds the lowest slot cell in the seat's column, from the seat's cell up to 
   );
 });
 
-it("counts a player's seat press only after their presses have been idle, so a held press places once (ADR 0024, 0097)", () => {
+it("counts a player's seat press only after their presses have been idle, so a held press places once (ADR 0024, 0097)", async () => {
   const idle = CAMPER_SPEC.seatPressIdleTicks;
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({

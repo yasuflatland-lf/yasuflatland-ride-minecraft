@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { dot, forward } from "../../../../../src/domain/shared/vec";
 import { rectCells } from "../../../../../src/domain/vehicle/cutArea";
@@ -45,8 +45,8 @@ it("starts a ground cut above the floor block, full or partial", () => {
     for (const c of bladeColumns({ x: 0, y: y ?? 0, z: 0 }, 0, rule, RUN))
       expect(c.bottom).toBe(bottom);
 });
-it("never cuts the row of the block the feet stand on", () =>
-  fc.assert(
+it("never cuts the row of the block the feet stand on", async () =>
+  await fc.assert(
     fc.property(pose, yaw, (p, y) => {
       // The floor block's top is within 0.01 of the feet, or the feet are inside its row.
       const floorRow =
@@ -60,8 +60,8 @@ it("starts a flight cut in the row the body sits in", () => {
     for (const c of bladeColumns({ x: 0, y, z: 0 }, 0, rule, FLYING))
       expect(c.bottom).toBe(64);
 });
-it("clears the body height before continuing the ground run in the same columns as a fixed cut", () =>
-  fc.assert(
+it("clears the body height before continuing the ground run in the same columns as a fixed cut", async () =>
+  await fc.assert(
     fc.property(
       pose,
       yaw,
@@ -84,8 +84,8 @@ it("clears the body height before continuing the ground run in the same columns 
       },
     ),
   ));
-it("cuts up to the top of the body in flight", () => {
-  fc.assert(
+it("cuts up to the top of the body in flight", async () => {
+  await fc.assert(
     fc.property(pose, yaw, (p, y) => {
       // Adding 0 turns the -0 that Math.ceil returns just below zero into +0.
       for (const c of bladeColumns(p, y, rule, FLYING))
@@ -99,8 +99,8 @@ it("cuts up to the top of the body in flight", () => {
     for (const c of bladeColumns({ x: 0, y: y ?? 0, z: 0 }, 0, rule, FLYING))
       expect(c.height).toBe(h);
 });
-it("keeps rectangle cells and order with the blade bottom and height", () =>
-  fc.assert(
+it("keeps rectangle cells and order with the blade bottom and height", async () =>
+  await fc.assert(
     fc.property(pose, yaw, reach, (p, y, r) => {
       const bottom =
         r.kind === "run" || r.grounded
@@ -126,8 +126,8 @@ it("cuts 11 columns times 3 rows with the wide blade at heading 0", () => {
     ),
   );
 });
-it("includes every normal column in the wide cut at any pose", () => {
-  fc.assert(
+it("includes every normal column in the wide cut at any pose", async () => {
+  await fc.assert(
     fc.property(pose, yaw, reach, (p, y, r) => {
       expect(bladeColumns(p, y, BULLDOZER_WIDE_BLADE, r)).toEqual(
         expect.arrayContaining(bladeColumns(p, y, rule, r)),
@@ -136,9 +136,9 @@ it("includes every normal column in the wide cut at any pose", () => {
   );
 });
 
-it("engages on a forward push or above coasting speed, never in reverse or a pivot", () => {
+it("engages on a forward push or above coasting speed, never in reverse or a pivot", async () => {
   const signed = fc.double({ min: -1, max: 1, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       signed,
       fc.oneof(fc.constant(0), signed),
@@ -153,10 +153,10 @@ it("engages on a forward push or above coasting speed, never in reverse or a piv
   );
 });
 
-it("extends the far edge only as needed to cover every moving box corner", () => {
+it("extends the far edge only as needed to cover every moving box corner", async () => {
   const distance = fc.double({ min: 0, max: 10, noNaN: true });
   const component = fc.double({ min: -10, max: 10, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       yaw,
       fc.record({ x: component, z: component }),

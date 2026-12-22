@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ticks } from "../../../../src/domain/shared/ticks";
 import {
@@ -77,11 +77,11 @@ function context(depth = 0): TickContext {
   };
 }
 
-it("restores valid forms and applies each transforming kind's water policy on its first tick", () => {
+it("restores valid forms and applies each transforming kind's water policy on its first tick", async () => {
   const saved = fc.option(fc.oneof(fc.constantFrom(...FORMS), fc.string()), {
     nil: undefined,
   });
-  fc.assert(
+  await fc.assert(
     fc.property(saved, (value) => {
       const restored = value === undefined ? {} : { form: value };
       const form = isForm(value) ? value : "car";
@@ -121,8 +121,8 @@ it("uses the supplied car height to decide whether the roof is submerged", () =>
   expect(suv.form).toBe("submarine");
 });
 
-it("keeps car speed within the supplied limits throughout 300 forward ticks", () => {
-  fc.assert(
+it("keeps car speed within the supplied limits throughout 300 forward ticks", async () => {
+  await fc.assert(
     fc.property(fc.double({ min: 0.2, max: 1.5, noNaN: true }), (maxSpeed) => {
       const limits = { ...SUV_MOTION, maxSpeed };
       const drive = new TransformingDrive(
@@ -167,8 +167,8 @@ const resyncInput = fc.record({
   depth: fc.constantFrom(0, 1, 3),
 });
 
-it("resync sends gravity and form first, then the current bank and gear", () => {
-  fc.assert(
+it("resync sends gravity and form first, then the current bank and gear", async () => {
+  await fc.assert(
     fc.property(
       fc.array(resyncInput, { minLength: 1, maxLength: 80 }),
       fc.nat(),
@@ -191,8 +191,8 @@ it("resync sends gravity and form first, then the current bank and gear", () => 
   );
 });
 
-it("without resync sends form commands exactly when form changes", () => {
-  fc.assert(
+it("without resync sends form commands exactly when form changes", async () => {
+  await fc.assert(
     fc.property(
       fc.array(resyncInput, { minLength: 1, maxLength: 80 }),
       (inputs) => {
@@ -212,8 +212,8 @@ it("without resync sends form commands exactly when form changes", () => {
   );
 });
 
-it("keeps the restored form primed on its first unchanged tick", () => {
-  fc.assert(
+it("keeps the restored form primed on its first unchanged tick", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...FORMS), fc.boolean(), (form, jump) => {
       const drive = new SuvDrive(0, { form });
       const out = drive.step(
@@ -249,7 +249,7 @@ const tickSample = fc.record({
 });
 const tickSequence = fc.array(tickSample, { minLength: 1, maxLength: 80 });
 
-it("exposes each step's mapped input, water depth and resulting bank to a kind", () => {
+it("exposes each step's mapped input, water depth and resulting bank to a kind", async () => {
   class RecordingDrive extends TransformingDrive {
     observed = this.readings;
     bankAfterStep = this.bankAngle;
@@ -266,7 +266,7 @@ it("exposes each step's mapped input, water depth and resulting bank to a kind",
     ...groundInputFor(raw, form),
     steer: -(raw?.moveX ?? 0),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(fc.constantFrom(...FORMS), tickSequence, (form, ticks) => {
       const drive = new RecordingDrive(
         0,
@@ -311,8 +311,8 @@ for (const [name, create] of [
       ),
   ],
 ] as const) {
-  it(`${name} has no vertical car impulse without a step ahead`, () => {
-    fc.assert(
+  it(`${name} has no vertical car impulse without a step ahead`, async () => {
+    await fc.assert(
       fc.property(tickSequence, (ticks) => {
         const drive = create();
         ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
@@ -329,8 +329,8 @@ for (const [name, create] of [
     );
   });
 
-  it(`${name} uses the updated bank for every air impulse`, () => {
-    fc.assert(
+  it(`${name} uses the updated bank for every air impulse`, async () => {
+    await fc.assert(
       fc.property(tickSequence, (ticks) => {
         for (const initial of [
           undefined,
@@ -363,8 +363,8 @@ for (const [name, create] of [
     );
   });
 
-  it(`${name} needs forward throttle to probe a submarine shore step`, () => {
-    fc.assert(
+  it(`${name} needs forward throttle to probe a submarine shore step`, async () => {
+    await fc.assert(
       fc.property(tickSequence, (ticks) => {
         const floor = create("submarine");
         const wall = create("submarine");
@@ -405,8 +405,8 @@ for (const [name, create] of [
     );
   });
 
-  it(`${name} orders changed form commands before bank and gear`, () => {
-    fc.assert(
+  it(`${name} orders changed form commands before bank and gear`, async () => {
+    await fc.assert(
       fc.property(tickSequence, (ticks) => {
         const drive = create();
         let sentBank: number | undefined;
@@ -432,8 +432,8 @@ for (const [name, create] of [
     );
   });
 
-  it(`${name} sets rider flags from the resulting form on every tick`, () => {
-    fc.assert(
+  it(`${name} sets rider flags from the resulting form on every tick`, async () => {
+    await fc.assert(
       fc.property(tickSequence, (ticks) => {
         const drive = create();
         ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
@@ -453,9 +453,9 @@ for (const [name, create] of [
   });
 }
 
-it("flies with a finite climb and a level bank when the kind has no bank", () => {
+it("flies with a finite climb and a level bank when the kind has no bank", async () => {
   const spec = { ...SUV_TRANSFORMING, maxBank: 0 };
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom<Form>("takeoff", "hover", "landing", "submarine"),
       tickSequence,
@@ -539,14 +539,14 @@ function spyStep(): { step: HorizontalStep; seen: () => HorizontalStepInput } {
   };
 }
 
-it("hands the kind's mapping of this tick's input and resulting form to the horizontal step", () => {
+it("hands the kind's mapping of this tick's input and resulting form to the horizontal step", async () => {
   const inputFor: InputMapping = (raw, form) => ({
     throttle: form === "car" ? 0.5 : 0.25,
     steer: raw?.moveX ?? 0,
     handbrake: false,
     creep: false,
   });
-  fc.assert(
+  await fc.assert(
     fc.property(stepTerrain, tickSequence, (ground, ticks) => {
       const spy = spyStep();
       const drive = suvDrive({ inputFor, horizontal: spy.step });
@@ -573,8 +573,8 @@ const fixedResult: fc.Arbitrary<MotionResult> = fc.record({
   jumpVelocity: fc.double({ min: 0, max: 1, noNaN: true }),
 });
 
-it("moves by the horizontal step's result", () => {
-  fc.assert(
+it("moves by the horizontal step's result", async () => {
+  await fc.assert(
     fc.property(
       fixedResult,
       stepTerrain,
@@ -599,8 +599,8 @@ it("moves by the horizontal step's result", () => {
   );
 });
 
-it("applies the guard to a kind's horizontal step", () => {
-  fc.assert(
+it("applies the guard to a kind's horizontal step", async () => {
+  await fc.assert(
     fc.property(stepTerrain, tickSequence, (ground, ticks) => {
       const drive = suvDrive({
         horizontal: transformingHorizontalStep,
@@ -618,9 +618,9 @@ it("applies the guard to a kind's horizontal step", () => {
   );
 });
 
-it("reports a Jump tap only on the tick Jump goes down", () => {
+it("reports a Jump tap only on the tick Jump goes down", async () => {
   const axis = fc.double({ min: -1, max: 1, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(
         fc.option(fc.record({ moveX: axis, moveY: axis, jump: fc.boolean() }), {
@@ -643,8 +643,8 @@ it("reports a Jump tap only on the tick Jump goes down", () => {
   );
 });
 
-it("carries the horizontal step's state into the next tick", () => {
-  fc.assert(
+it("carries the horizontal step's state into the next tick", async () => {
+  await fc.assert(
     fc.property(
       stepTerrain,
       tickSequence,
@@ -706,8 +706,8 @@ it.each([
   },
 );
 
-it("with step-up off only the landing gear reads solidAt", () => {
-  fc.assert(
+it("with step-up off only the landing gear reads solidAt", async () => {
+  await fc.assert(
     fc.property(stepTerrain, tickSequence, (ground, ticks) => {
       const drive = suvDrive({ stepUp: false });
       ticks.forEach((sample, tick) => {
@@ -751,8 +751,8 @@ function submarineImpulseWithoutRise(raw: RawInput, ctx: TickContext): number {
   );
 }
 
-it("with step-up off a submarine rises only by climb and buoyancy", () => {
-  fc.assert(
+it("with step-up off a submarine rises only by climb and buoyancy", async () => {
+  await fc.assert(
     fc.property(tickSequence, (ticks) => {
       const drive = suvDrive({ stepUp: false }, { form: "submarine" });
       ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
@@ -818,8 +818,8 @@ function switched(
   );
 }
 
-it("a hook that returns a fixed value steps exactly like the matching stepUp option", () => {
-  fc.assert(
+it("a hook that returns a fixed value steps exactly like the matching stepUp option", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       stepTerrain,
@@ -841,8 +841,8 @@ it("a hook that returns a fixed value steps exactly like the matching stepUp opt
 
 // Starting in submarine form at a shore step is what reaches the submarine
 // rising probe; the car-form run above never finds a step there.
-it("a hook that returns a fixed value rises at a shore step exactly like the matching stepUp option", () => {
-  fc.assert(
+it("a hook that returns a fixed value rises at a shore step exactly like the matching stepUp option", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), tickSequence, (on, ticks) => {
       const drive = switched({ stepUp: !on }, { form: "submarine" });
       drive.stepUpOn = on;
@@ -864,8 +864,8 @@ it("a hook that returns a fixed value rises at a shore step exactly like the mat
   );
 });
 
-it("on a tick with the hook off, only the landing gear reads solidAt", () => {
-  fc.assert(
+it("on a tick with the hook off, only the landing gear reads solidAt", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.record({ sample: tickSample, on: fc.boolean() }), {
         minLength: 1,
@@ -959,8 +959,8 @@ function surfaceDrive(options: TransformingOptions = {}): TransformingDrive {
   );
 }
 
-it("pushes a submerged surface vehicle up without a driver", () => {
-  fc.assert(
+it("pushes a submerged surface vehicle up without a driver", async () => {
+  await fc.assert(
     fc.property(
       fc.double({
         min: surfaceSpec.carHeight,
@@ -983,8 +983,8 @@ it("pushes a submerged surface vehicle up without a driver", () => {
   );
 });
 
-it("uses the ground step at full throttle on water and stops without a driver", () => {
-  fc.assert(
+it("uses the ground step at full throttle on water and stops without a driver", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0.01, max: surfaceSpec.carHeight - 0.01, noNaN: true }),
       (depth) => {
@@ -1039,8 +1039,8 @@ it("preserves shore step jumps for a floating surface vehicle", () => {
   expect(hops).toBeGreaterThan(0);
 });
 
-it("cancels sinking velocity at the float line and shares sensed depth with custom steps", () => {
-  fc.assert(
+it("cancels sinking velocity at the float line and shares sensed depth with custom steps", async () => {
+  await fc.assert(
     fc.property(fc.double({ min: -2, max: 2, noNaN: true }), (vy) => {
       const spy = spyStep();
       const drive = surfaceDrive({ horizontal: spy.step });
@@ -1151,8 +1151,8 @@ it("rests under the handbrake only once the sideways slide settles", () => {
   expect(Math.hypot(body.vel.x, body.vel.z)).toBeLessThan(MOTION.restMaxSlide);
 });
 
-it("rests on flat ground only in car form without drive demand or movement", () => {
-  fc.assert(
+it("rests on flat ground only in car form without drive demand or movement", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...FORMS),
       fc.boolean(),
@@ -1181,7 +1181,7 @@ it("rests on flat ground only in car form without drive demand or movement", () 
   );
 });
 
-it("a surface kind lowers its wheels while landing once water or a solid block lies within gearDownHeight below the center or any corner, in any heading", () => {
+it("a surface kind lowers its wheels while landing once water or a solid block lies within gearDownHeight below the center or any corner, in any heading", async () => {
   const { gearProbeOffset: d, gearDownHeight } = SCOOTER_TRANSFORMING;
   const spots = [
     [0, 0],
@@ -1190,7 +1190,7 @@ it("a surface kind lowers its wheels while landing once water or a solid block l
     [-d, d],
     [-d, -d],
   ] as const;
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.integer({ min: -180, max: 179 }),
       fc.constantFrom(...spots),
@@ -1224,8 +1224,8 @@ it("a surface kind lowers its wheels while landing once water or a solid block l
   );
 });
 
-it("a submerge kind keeps its wheels up while landing over water alone within gearDownHeight", () => {
-  fc.assert(
+it("a submerge kind keeps its wheels up while landing over water alone within gearDownHeight", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -180, max: 179 }),
       fc.integer({ min: 1, max: SUV_TRANSFORMING.gearDownHeight }),
