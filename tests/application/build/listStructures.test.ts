@@ -28,3 +28,46 @@ it("lists catalog entries and resolves remembered names through the ports", () =
   expect(memory.typedNames).toHaveBeenCalledOnce();
   expect(catalog.find.mock.calls).toEqual([["house:gone"], [remembered.name]]);
 });
+
+it("passes announced names to the picker for resolution", () => {
+  const entry = {
+    name: structureHandle("pack:cabin"),
+    size: { x: 4, y: 5, z: 6 },
+  };
+  const announced = { names: () => ["cabin"] };
+  const catalog = {
+    list: () => [],
+    find: (name: string) => (name === "cabin" ? entry : undefined),
+  };
+  expect(
+    new ListStructures(catalog, { typedNames: () => [] }, announced).execute(),
+  ).toEqual([entry]);
+});
+
+it("caches announced hits and misses but looks up typed names on every opening", () => {
+  const cabin = structureHandle("pack:cabin");
+  const house = structureHandle("house:remembered");
+  const entries = [cabin, house].map((name) => ({
+    name,
+    size: { x: 1, y: 2, z: 3 },
+  }));
+  const catalog = {
+    list: () => [],
+    find: vi.fn((name: string) => entries.find((entry) => entry.name === name)),
+  };
+  const announced = { names: vi.fn(() => ["pack:gone", cabin]) };
+  const memory = { typedNames: () => [house, structureHandle("house:gone")] };
+  const picker = new ListStructures(catalog, memory, announced);
+
+  expect(picker.execute()).toEqual(entries);
+  expect(picker.execute()).toEqual(entries);
+  expect(announced.names).toHaveBeenCalledTimes(2);
+  expect(catalog.find.mock.calls).toEqual([
+    [cabin],
+    ["pack:gone"],
+    [house],
+    ["house:gone"],
+    [house],
+    ["house:gone"],
+  ]);
+});
