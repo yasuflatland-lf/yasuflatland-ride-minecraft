@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { assert, expect, test } from "vitest";
+import { LIMITS } from "../../lib/domain/limits";
 import {
   duplicateIndexes,
   type PackContents,
@@ -11,7 +12,10 @@ import { parseStructureName } from "../../lib/domain/structureName";
 test("structure identifiers preserve the order and length of the pack contents", () => {
   fc.assert(
     fc.property(
-      fc.array(fc.stringMatching(/^[a-z0-9_-]{1,64}$/), { maxLength: 40 }),
+      fc.array(fc.stringMatching(/^[a-z0-9_-]{1,64}$/), {
+        maxLength: LIMITS.maxStructures,
+        size: "max",
+      }),
       (names) => {
         const pack = parsePackName("house_pack");
         assert(pack.ok);

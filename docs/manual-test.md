@@ -644,6 +644,7 @@ Run Import and Re-import in order on iPad. The probe files for those two checks 
 | Import            | Open `probe_pack-2026.1222.27922.mcpack` on iPad. Minecraft imports it and lists `probe_pack` under behavior packs.                                     |     |      |
 | Re-import         | Then open `probe_pack-2026.1222.28800.mcpack`. Only one `probe_pack` remains under behavior packs and its version is `2026.1222.28800`.                 |     |      |
 | Safari on iPad    | In Safari, choose structure files from the Files app, enter a pack name and download the pack. Open the file with Minecraft and verify that it imports. |     |      |
+| 100 structures    | In Safari on iPad, choose 100 structure files, enter a pack name and download the pack. Open the file with Minecraft and verify that it imports.        |     |      |
 | Place in a world  | In an iPad world with Yasuflatland Ride and the generated pack enabled, choose the structure from the Structure Placer picker and place it.             |     |      |
 | Realm             | On a Realm with Yasuflatland Ride and the generated pack enabled, choose the structure from the Structure Placer picker and place it.                   |     |      |
 | 100 in the picker | Enable a pack with 100 structures. Verify that the picker lists all 100 in name order, scroll to the last one and place it.                             |     |      |
