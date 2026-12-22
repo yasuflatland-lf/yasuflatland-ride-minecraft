@@ -325,6 +325,27 @@ it("does not create a session or enter build mode with the placer, paste control
   );
 });
 
+it("leaves build mode after holding the placer with a selected box", () => {
+  const repo = new FakeSessions();
+  const modes = new UpdateBuildModes(
+    repo,
+    new LeaveBuild(repo, new FakeTapTargets()),
+  );
+  const session = repo.getOrCreate(playerId);
+  selectBetween(session, {
+    dimensionId: overworld,
+    from: cellOf({ x: 0, y: 0, z: 0 }),
+    to: cellOf({ x: 2, y: 0, z: 2 }),
+    material: stone,
+  });
+  expect(session.flow.kind).toBe("selected");
+  expect(session.isInBuildMode).toBe(true);
+  for (let i = 0; i < BUILD_SPEC.modeLeaveTicks; i++) {
+    modes.execute([{ playerId, held: "placer" }]);
+    expect(session.isInBuildMode).toBe(i < BUILD_SPEC.modeLeaveTicks - 1);
+  }
+});
+
 it("preserves aiming through held controls and leaves after consecutive empty ticks", () => {
   fc.assert(
     fc.property(

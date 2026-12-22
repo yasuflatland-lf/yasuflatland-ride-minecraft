@@ -239,7 +239,7 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 - Agreement: Proposed
 - Basis: [0272](../adr/0272-place-loaded-structures-centered-in-front-of-the-player.md) Decisions 2 and 8.
 - Implementation: `src/application/build/listStructures.ts`, `src/application/build/menuChoices.ts`, `src/infrastructure/build/bedrock/bedrockStructureCatalog.ts` and `src/infrastructure/build/bedrock/buildMenus.ts`.
-- Verification: `tests/application/build/listStructures.test.ts`, `tests/application/build/menuChoices.test.ts`, `tests/infrastructure/build/bedrockStructureCatalog.test.ts`, `tests/infrastructure/build/buildMenus.test.ts` and `tests/infrastructure/build/wand.test.ts` cover listing, loading, forms and routing. The headless `build_placer_catalog` scenario in `src/test-pack/scenarios/buildPlacer.ts` awaits BDS verification.
+- Verification: `tests/application/build/listStructures.test.ts`, `tests/application/build/menuChoices.test.ts`, `tests/infrastructure/build/bedrockStructureCatalog.test.ts`, `tests/infrastructure/build/buildMenus.test.ts` and `tests/infrastructure/build/wand.test.ts` cover listing, loading, forms and routing. The headless `build_placer_catalog` scenario in `src/test-pack/scenarios/buildPlacer.ts` passed against a BDS container in this pull request’s CI in-game run on 2026-12-22. The picker forms and Structure Placer presses on PC and iPad remain unverified.
 
 ### Borrowed structures
 

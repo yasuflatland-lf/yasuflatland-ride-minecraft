@@ -372,6 +372,40 @@ it.each(["air", "block"])(
     expect(f.flow()).toBeUndefined();
   },
 );
+
+it.each(["block", "air"])(
+  "opens the picker on a placer %s press while aiming a copied clipboard",
+  (route) => {
+    const f = setup();
+    f.player.held = "yasu_build:structure_placer";
+    const session = f.repo.getOrCreate(id);
+    holdClipboard(
+      session,
+      structureClipboard(boxOf(start, start), () => stone, f.structures),
+    );
+    expect(session.resumePasteAim()).toBe(true);
+    if (route === "block") {
+      expect(f.interact().cancel).toBe(true);
+      f.flush();
+    } else {
+      engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
+      f.use();
+    }
+    expect(menus.showStructurePicker).toHaveBeenCalledExactlyOnceWith(f.player);
+    expect(f.flow()).toEqual({ kind: "pasteAim", manualTurn: 0 });
+    expect(menus.showPasteMenu).not.toHaveBeenCalled();
+  },
+);
+
+it("allows breaking blocks with the placer in an idle session", () => {
+  const f = setup();
+  f.player.held = "yasu_build:structure_placer";
+  expect(f.repo.getOrCreate(id).flow.kind).toBe("idle");
+  const breaking = { player: f.player, cancel: false };
+  engine.handlers.get("break")?.(breaking);
+  expect(breaking.cancel).toBe(false);
+});
+
 it("cancels breaks and taps a borrowed structure with the placer, keeping the air menu", () => {
   const f = setup();
   f.player.held = "yasu_build:structure_placer";
