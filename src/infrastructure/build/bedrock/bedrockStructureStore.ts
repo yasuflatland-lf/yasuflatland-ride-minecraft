@@ -13,7 +13,11 @@ import type {
   CaptureMode,
   CaptureRefusal,
 } from "../../../application/build/ports/structures";
-import { boxFromSize, type CellBox } from "../../../domain/build/box";
+import {
+  boxFromSize,
+  type CellBox,
+  type Size,
+} from "../../../domain/build/box";
 import {
   NO_TURN,
   type QuarterTurn,
@@ -147,12 +151,21 @@ export class BedrockStructureStore implements BuildStructureStore {
     dimensionId: DimensionId,
     anchor: Cell,
     turn: QuarterTurn = NO_TURN,
+    expectedSize?: Size,
   ): boolean {
     try {
       const structure = world.structureManager.get(handle);
       if (!structure) return false;
+      const original = structure.size;
+      if (
+        expectedSize &&
+        (original.x !== expectedSize.x ||
+          original.y !== expectedSize.y ||
+          original.z !== expectedSize.z)
+      )
+        return false;
       const dimension = world.getDimension(dimensionId);
-      const size = rotatedSize(structure.size, turn);
+      const size = rotatedSize(original, turn);
       const box = boxFromSize(anchor, size);
       const before = new Set(
         entitiesInside(dimension, box).map((entity) => entity.id),

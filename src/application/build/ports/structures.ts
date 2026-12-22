@@ -1,4 +1,4 @@
-import type { CellBox } from "../../../domain/build/box";
+import type { CellBox, Size } from "../../../domain/build/box";
 import type { QuarterTurn } from "../../../domain/build/rotation/quarterTurn";
 import type { StructureHandle } from "../../../domain/build/structure/handle";
 import type { Cell } from "../../../domain/shared/cells";
@@ -24,12 +24,13 @@ export interface BuildStructureStore {
     ownerId: PlayerId,
     mode: CaptureMode,
   ): StructureHandle | CaptureRefusal;
-  /** Places the structure with the minimum corner of its rotated box at `anchor`. False when the engine refuses. */
+  /** Places the structure with the minimum corner of its rotated box at `anchor`. Refuses a mismatch with the expected unrotated size before placement. */
   place(
     handle: StructureHandle,
     dimensionId: DimensionId,
     anchor: Cell,
     turn?: QuarterTurn,
+    expectedSize?: Size,
   ): boolean;
   /** Removes entities inside `box`, except players and this add-on's entities. */
   clearEntities(dimensionId: DimensionId, box: CellBox): void;
