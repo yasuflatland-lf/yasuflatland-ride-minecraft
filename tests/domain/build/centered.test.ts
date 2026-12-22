@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { sizeOf } from "../../../src/domain/build/box";
 import {
   centeredBox,
+  turnedFront,
   worldFront,
 } from "../../../src/domain/build/clipboard/centered";
 import { centeredPlacement } from "../../../src/domain/build/clipboard/placement";
@@ -13,6 +14,7 @@ import {
   rightOf,
   turnBetween,
 } from "../../../src/domain/build/rotation/facing";
+import { nextQuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
 import { cellOf } from "../../../src/domain/shared/cells";
 
 it("puts the spare column east and spare row north when looking north", () => {
@@ -73,4 +75,12 @@ it("faces the player without a manual turn for every copy and paste facing", () 
 it("freezes the placement and rejects fractional lifts", () => {
   expect(Object.isFrozen(centeredPlacement(0))).toBe(true);
   expect(() => centeredPlacement(0.5)).toThrow(RangeError);
+});
+
+it("turns the building clockwise for every front and locked facing", () => {
+  for (const f of FACINGS)
+    for (const p of FACINGS)
+      expect(turnBetween(oppositeFacing(turnedFront(f)), p)).toBe(
+        nextQuarterTurn(turnBetween(oppositeFacing(f), p)),
+      );
 });
