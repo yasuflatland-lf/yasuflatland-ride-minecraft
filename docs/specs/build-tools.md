@@ -336,6 +336,8 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 
 ## Open issues
 
+- ADR 0272 (Proposed) describes a Structure Placer item that places borrowed, loaded structures centered on the tapped block, with a picker and a remembered front and height offset; the implementation has none of these features and only places a copied clipboard at its corner anchor with ground snapping (`src/application/build/resolvePasteTarget.ts`, `src/domain/build/clipboard/clipboard.ts`); each change implementing a Decision must add its spec rule and narrow or remove this entry.
+
 - On 2026-11-27, the owner viewed the edge lines in game and set their width to 0.03 blocks. Further visual checks remain pending. Run `GAME_TEST_MANUAL=1 GAME_TEST_FEATURES=build GAME_TEST_LANES=1 pnpm test:game` with a player on PC and iPad. Check the midnight holds and repeat the observations in daylight. Confirm that the stable engine honors the custom Molang direction (`lookat_direction` with `variable.direction`), determine whether billboard sizes are half or full extents, and check that the 0.03-block line can be followed at 8 blocks. Apply the corresponding ADR 0183 correction if needed: swap the size entries, use full extents, fall back to three fixed-axis particles, or widen the line.
 
 - The spike confirmed entity taps at 3 blocks. The 5-block starting value for `BUILD_SPEC.touchTapReach` still needs measurement on iPad in Creative and Survival.
