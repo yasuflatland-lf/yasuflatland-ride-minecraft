@@ -1,8 +1,8 @@
 # Structure Pack Maker
 
-- Scope: The static page, its workspace checks and its boundary with the add-on.
-- Verified at: 52a5480c4
-- Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md)
+- Scope: The static page and its visual design, workspace checks, the boundary with the add-on, pack domain value objects and limits, reading structure files, and pack identity and manifest.
+- Verified at: b4a5ec6f2
+- Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md), [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 
 ## Rules
 
@@ -33,12 +33,50 @@
   - Spacing: `--space-xxs` (4px), `--space-xs` (8px), `--space-sm` (12px), `--space-md` (16px), `--space-lg` (18px), `--space-xl` (24px), `--space-xxl` (32px), and `--space-huge` (48px).
   - Radii: `--radius-field` (4px), `--radius-panel` (8px), and `--radius-pill` (32px).
   - Type sizes: Display (48px, 40px below 600px), Body (16px), Button (13.008px), Eyebrow (12px), and Caption (13.008px).
-  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the heading and introduction, outlined drop band with Choose files, pack name panel with a disabled input and hint, disabled Download pack button, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles and the page has no file selection or download behavior.
+  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the Structure Pack Maker heading and a sentence describing the tool, outlined drop band with Choose files, pack name panel with a disabled input and hint, disabled Download pack button, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles and the page has no file selection or download behavior.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
 - Implementation: `site/app/styles/tokens.css`, `site/app/styles/fonts.css`, `site/public/fonts/`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/page.tsx`, `site/app/layout.tsx`.
 - Verification: `site/tests/fonts.test.ts` checks the bundled WOFF2 signatures and license file. Run `pnpm site:build` with and without `SITE_BASE_PATH=/yasuflatland-ride-minecraft` and check that each exported font URL resolves to a byte-identical font file in `site/out/`. Check the static text in `site/out/index.html`. Inspect the layout at desktop and phone widths, including 320px for horizontal overflow.
 
+### Names, identifiers and limits
+
+- Applies to: Pure pack domain rules in `site/lib/domain/`.
+- Rule: `parsePackName` accepts 1 to 32 characters (`LIMITS.packNameMaxLength`) matching `/^[a-z][a-z0-9_]*$/` and rejects reserved names, checking errors in order: `empty`, `tooLong`, `invalidCharacters`, `reserved`. `RESERVED_PACK_NAMES` contains `minecraft`, `mystructure`, `yasu_build`, `yasu_ride` and `yasu_ride_test`. `parseStructureName` accepts 1 to 64 characters (`LIMITS.structureNameMaxLength`) matching `/^[a-z0-9_-]+$/`, checking `empty`, `tooLong`, `invalidCharacters` in that order. Both parsers preserve valid input exactly. Fallible domain functions report bad input only through `Result<T, E>` (`{ ok: true, value }` or `{ ok: false, error }`), constructed by `ok` and `err`. `suggestStructureName` removes one trailing `.mcstructure` case-insensitively, lowercases the remainder, replaces each run outside `[a-z0-9_-]` with `_` and truncates to 64 characters. It returns a plain string that may be empty. `StructureSize` is a readonly `{ x, y, z }` of numbers. `exceedsEngineLimit` returns true when any axis exceeds `LIMITS.engineMaxSize` (64 x 384 x 64). `packLayout.ts` alone defines the namespace folder layout. `structureId` returns `<pack>:<name>` (at most 97 characters, within the Structure Placer's 128-character limit), and `structurePath` returns `structures/<pack>/<name>.mcstructure`. The branded strings `PackName`, `StructureName` and `StructureId` are created by their respective parsers or identifier constructor. Readonly `PackContents` holds a pack name and a readonly list of readonly `PackStructure` records, each holding a structure name, size and `Uint8Array` bytes. `structureIds` returns one identifier per structure in order. `duplicateIndexes` returns the ascending indexes of every occurrence of each repeated string. `LIMITS` also records `maxStructures: 40`, `maxFileBytes: 33_554_432`, `maxTotalBytes: 134_217_728` and `announceMessageMaxLength: 1800` (characters). The announcement generator enforces the message length limit. The other three limits are not enforced yet.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, domain layer and Result. [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, items 3 and 5 (message length and namespace folder layout).
+- Implementation: `site/lib/domain/result.ts`, `site/lib/domain/limits.ts`, `site/lib/domain/packName.ts`, `site/lib/domain/structureName.ts`, `site/lib/domain/structureSize.ts`, `site/lib/domain/packLayout.ts`, `site/lib/domain/packContents.ts`.
+- Verification: Run `pnpm --dir site test` (also run by `pnpm test`). The property and example tests are `site/tests/domain/packName.test.ts`, `site/tests/domain/structureName.test.ts`, `site/tests/domain/structureSize.test.ts`, `site/tests/domain/packLayout.test.ts` and `site/tests/domain/packContents.test.ts`.
+
+### Announcement
+
+- Applies to: The announcement message and script generators in the page domain.
+- Rule: The domain serializes structure identifiers in order into JSON messages of the form `{"v":1,"ids":[...]}`. Each message holds as many identifiers as fit within 1,800 characters, and an empty list produces no messages. The generated `scripts/announce.js` source embeds the messages as data and subscribes to world load and `yasu_build:list_structures` requests to send them through `yasu_build:structures`.
+- Agreement: Proposed
+- Basis: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, announcement messages and script template.
+- Implementation: `site/lib/domain/announcement.ts`.
+- Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends.
+
+### Pack identity and manifest
+
+- Applies to: The domain derivations for generated pack identity, version, download name and manifest.
+- Rule: Derive stable version-5 UUIDs for the header, data and script modules from the validated pack name using the fixed namespace `1f20d78d-3835-473e-8b42-32be172ea9fd` and the respective `/header`, `/data` and `/script` suffixes, with SHA-1 supplied through a port. Derive the version from UTC as `[year, month * 100 + day, floor(seconds since midnight / 2)]`, where month starts at 1. Versions increase lexicographically for dates at least two seconds apart and can be equal within a two-second interval. Format the download name as `<pack>-<version>.mcpack` with dot-separated, unpadded version components. Build a format-2 manifest with the pack name, a singular or plural structure count description, the derived UUIDs and the same version for the header and both modules. Declare the data module and the JavaScript script module at `scripts/announce.js`, minimum engine version `[1, 21, 100]` and `@minecraft/server` version `2.2.0`.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, domain rules; [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) M2 finding and Decision 6.
+- Implementation: `site/lib/domain/packIdentity.ts`, `site/lib/domain/packVersion.ts`, `site/lib/domain/manifest.ts`.
+- Verification: `site/tests/domain/packIdentity.test.ts` checks known UUIDs, uniqueness, format and stability; `site/tests/domain/packVersion.test.ts` checks UTC examples, ordering, component bounds and file naming; `site/tests/domain/manifest.test.ts` checks the manifest shape, singular description and engine values against the add-on manifest.
+
+### Reading a structure file
+
+- Applies to: The bytes of a selected `.mcstructure` file.
+- Rule: Read uncompressed little-endian NBT locally. Skip the root compound's name and walk its entries in order until the end tag or both `format_version` and `size` have been read. Do not read bytes after both entries. A file cut off or damaged after them still gives the size. Skip unrelated payloads without copying them. The root is level 0 and each nested list or compound adds one level. Report the first applicable error in this order: `notNbt`, `truncated`, `wrongFormatVersion`, `missingSize`, `invalidSize`. An empty file or a file whose first byte is not the compound tag (10) gives `notNbt`. An unknown tag, negative length or count, nonempty list of end tags or nesting beyond level 64 gives `notNbt`. Running out of bytes after the compound tag gives `truncated`. A missing version or anything other than an int of value 1 gives `wrongFormatVersion`. An absent size gives `missingSize`. A size other than a list of three positive ints gives `invalidSize`. Return the dimensions in x, y, z order even when they exceed the engine limit.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, local file processing and pure domain rules.
+- Implementation: `site/lib/domain/structureFile.ts`.
+- Verification: `site/tests/domain/structureFile.test.ts` checks header order, early stopping, skipped payloads, depth, malformed inputs and error priority. It checks arbitrary bytes, every proper prefix of generated files and dimension round trips with fast-check.
+
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
+- The page does not yet use the domain value objects or validate pack contents.
+- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request, and the add-on receives the announcement; the domain generates the announcement script and manifest (`site/lib/domain/announcement.ts`, `site/lib/domain/manifest.ts`), but complete pack generation (`site/lib/`) and the announcement receiver (`src/infrastructure/build/`) are still pending; the ADR needs an edit or a superseding ADR if that remains the case.
