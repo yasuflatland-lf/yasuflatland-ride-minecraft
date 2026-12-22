@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { boneCubes, cubeBounds } from "./helpers/scooterGeo";
 
@@ -67,7 +67,7 @@ it("adds one or two centred chrome cubes per front strut part", () => {
   expect(boneCubes("wheel_front_strut")).toHaveLength(front.rods.length);
 });
 
-it("keeps the rod on the hub and inside the wider collar throughout the drop", () => {
+it("keeps the rod on the hub and inside the wider collar throughout the drop", async () => {
   const check = (drop: number) => {
     expect(front.rods.length).toBeGreaterThan(0);
     for (const rod of front.rods) {
@@ -97,7 +97,7 @@ it("keeps the rod on the hub and inside the wider collar throughout the drop", (
   };
   check(0);
   check(front.drop);
-  fc.assert(
+  await fc.assert(
     fc.property(fc.double({ min: 0, max: front.drop, noNaN: true }), check),
   );
 });

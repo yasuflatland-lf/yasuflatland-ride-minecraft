@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -21,24 +21,19 @@ const size = fc.integer({ min: 1, max: 13 });
 
 it("preserves uniform opaque texels and rounds each dimension up", async () => {
   await fc.assert(
-    fc.asyncProperty(
-      size,
-      size,
-      fc.tuple(byte, byte, byte),
-      async (w, h, rgb) => {
-        await run(`color = (*${JSON.stringify(rgb)}, 255)
+    fc.property(size, size, fc.tuple(byte, byte, byte), async (w, h, rgb) => {
+      await run(`color = (*${JSON.stringify(rgb)}, 255)
 pixels, width, height = m.downsample([color] * (${w} * ${h}), ${w}, ${h})
 assert (width, height) == (${Math.ceil(w / 2)}, ${Math.ceil(h / 2)})
 assert pixels == [color] * (width * height)`);
-      },
-    ),
+    }),
     { numRuns: 25 },
   );
 });
 
 it("keeps filtered RGB within each input channel's range", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.tuple(byte, byte, byte, byte), {
         minLength: 4,
         maxLength: 4,

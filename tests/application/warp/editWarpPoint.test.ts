@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { RemoveWarpPoint } from "../../../src/application/warp/removeWarpPoint";
 import { RenameWarpPoint } from "../../../src/application/warp/renameWarpPoint";
 import type { WarpName } from "../../../src/domain/warp/warpName";
 import { named, nether, player, point, setup } from "./fakes";
 
-it("removes only the point at the requested dimension and cell", () => {
-  fc.assert(
+it("removes only the point at the requested dimension and cell", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 20 }), (index) => {
       const target = point(index);
       const other = {
@@ -89,7 +89,7 @@ it.each(["Home", "HOME", "\uff28\uff4f\uff4d\uff45"])(
 
 it("ignores cancelled and empty edits", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.boolean(), async (cancelled) => {
+    fc.property(fc.boolean(), async (cancelled) => {
       const target = point();
       const e = setup({ points: [target] });
       e.menus.nameAnswers.push(

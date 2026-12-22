@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import {
@@ -115,14 +115,14 @@ const flows = fc
     ),
   );
 
-it("keeps the same flow object exactly when it ignores a point tap", () => {
+it("keeps the same flow object exactly when it ignores a point tap", async () => {
   const { inProgress } = selectionFlows(
     cellOf({ x: 0, y: 64, z: 0 }),
     dim,
     stone,
   );
   const flow = fc.oneof(flows, fc.constantFrom(...inProgress, beginPasteAim()));
-  fc.assert(
+  await fc.assert(
     fc.property(flow, cell, fc.constantFrom(dim, other), (before, at, id) => {
       const after = tapBlock(before, id, at, dirt, OVERWORLD_RANGE);
       expect(after === before).toBe(!takesPointTap(before));
@@ -130,7 +130,7 @@ it("keeps the same flow object exactly when it ignores a point tap", () => {
   );
 });
 
-it("selects the capped span immediately when the taps differ in height", () => {
+it("selects the capped span immediately when the taps differ in height", async () => {
   const overworldCell = fc
     .record({
       x: coord,
@@ -138,7 +138,7 @@ it("selects the capped span immediately when the taps differ in height", () => {
       z: coord,
     })
     .map(cellOf);
-  fc.assert(
+  await fc.assert(
     fc.property(
       overworldCell,
       overworldCell,
@@ -174,7 +174,7 @@ it("selects the capped span immediately when the taps differ in height", () => {
   );
 });
 
-it("detects only transitions into base height", () => {
+it("detects only transitions into base height", async () => {
   const endpoint = fc
     .tuple(cell, cell)
     .map(([from, to]) =>
@@ -185,7 +185,7 @@ it("detects only transitions into base height", () => {
       ),
     );
   const flow = fc.oneof(flows, endpoint);
-  fc.assert(
+  await fc.assert(
     fc.property(flow, flow, (before, after) => {
       expect(enteredBaseHeight(before, after)).toBe(
         after.kind === "baseHeight" && before.kind !== "baseHeight",
@@ -194,8 +194,8 @@ it("detects only transitions into base height", () => {
   );
 });
 
-it("uses the minimum and maximum box corners as taps", () => {
-  fc.assert(
+it("uses the minimum and maximum box corners as taps", async () => {
+  await fc.assert(
     fc.property(cell, cell, (a, b) => {
       const box = boxOf(a, b);
       expect(cornerTaps(box)).toEqual({ from: box.min, to: box.max });
@@ -203,8 +203,8 @@ it("uses the minimum and maximum box corners as taps", () => {
   );
 });
 
-it("shares the start across selection flows and keeps both taps", () => {
-  fc.assert(
+it("shares the start across selection flows and keeps both taps", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 1, max: 20 }),
@@ -233,8 +233,8 @@ it("shares the start across selection flows and keeps both taps", () => {
   );
 });
 
-it("cancel always reaches idle, and air without an endpoint changes nothing", () => {
-  fc.assert(
+it("cancel always reaches idle, and air without an endpoint changes nothing", async () => {
+  await fc.assert(
     fc.property(flows, (flow) => {
       expect(cancel(flow)).toEqual(idle);
       expect(tapAir(flow, undefined, OVERWORLD_RANGE)).toBe(flow);
@@ -243,8 +243,8 @@ it("cancel always reaches idle, and air without an endpoint changes nothing", ()
   );
 });
 
-it("selects the same box from an air press or a second block tap", () => {
-  fc.assert(
+it("selects the same box from an air press or a second block tap", async () => {
+  await fc.assert(
     fc.property(cell, cell, (a, b) => {
       const endpoint = tapAir(
         tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
@@ -273,8 +273,8 @@ it("selects the same box from an air press or a second block tap", () => {
   );
 });
 
-it("starts live height at one layer for level taps that do not form a line", () => {
-  fc.assert(
+it("starts live height at one layer for level taps that do not form a line", async () => {
+  await fc.assert(
     fc.property(cell, cell, (from, end) => {
       const to = { ...end, y: from.y };
       fc.pre(from.x !== to.x && from.z !== to.z);
@@ -289,8 +289,8 @@ it("starts live height at one layer for level taps that do not form a line", () 
   );
 });
 
-it("selects a single cell immediately and offers Stairs and Terrace", () => {
-  fc.assert(
+it("selects a single cell immediately and offers Stairs and Terrace", async () => {
+  await fc.assert(
     fc.property(cell, materials, (foot, material) => {
       const point = tapBlock(idle, dim, foot, material, OVERWORLD_RANGE);
       for (const flow of [
@@ -321,8 +321,8 @@ it("selects a single cell immediately and offers Stairs and Terrace", () => {
   );
 });
 
-it("selects lines immediately along every axis", () => {
-  fc.assert(
+it("selects lines immediately along every axis", async () => {
+  await fc.assert(
     fc.property(cell, cell, (from, end) => {
       for (const axis of ["x", "y", "z"] as const) {
         if (from[axis] === end[axis]) continue;
@@ -338,8 +338,8 @@ it("selects lines immediately along every axis", () => {
   );
 });
 
-it("a block tap in another dimension starts a fresh point 1 before selection", () => {
-  fc.assert(
+it("a block tap in another dimension starts a fresh point 1 before selection", async () => {
+  await fc.assert(
     fc.property(flows, cell, (flow, at) => {
       if (flow.kind === "selected") return;
       const before = structuredClone(flow);
@@ -352,8 +352,8 @@ it("a block tap in another dimension starts a fresh point 1 before selection", (
   );
 });
 
-it("keeps the selection on subsequent air and block taps", () => {
-  fc.assert(
+it("keeps the selection on subsequent air and block taps", async () => {
+  await fc.assert(
     fc.property(cell, cell, cell, (a, b, c) => {
       const endpoint = selectedBetween({
         from: a,
@@ -371,8 +371,8 @@ it("keeps the selection on subsequent air and block taps", () => {
   );
 });
 
-it("offers the ordered root and build menus for every shape and returns unchanged from Back", () => {
-  fc.assert(
+it("offers the ordered root and build menus for every shape and returns unchanged from Back", async () => {
+  await fc.assert(
     fc.property(cell, fc.integer({ min: 1, max: 20 }), (from, size) => {
       for (const delta of [
         { x: size, y: 0, z: 0 },
@@ -473,8 +473,8 @@ it("offers the ordered root and build menus for every shape and returns unchange
   );
 });
 
-it("offers utility entries exactly when their prerequisites exist", () => {
-  fc.assert(
+it("offers utility entries exactly when their prerequisites exist", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.boolean(),
@@ -510,7 +510,7 @@ it("offers utility entries exactly when their prerequisites exist", () => {
   );
 });
 
-it("refuses unreadable, open and data-holding material regardless of block states", () => {
+it("refuses unreadable, open and data-holding material regardless of block states", async () => {
   const refused = [
     ...PLACE_KEPT_BLOCKS,
     "minecraft:air",
@@ -521,7 +521,7 @@ it("refuses unreadable, open and data-holding material regardless of block state
     "minecraft:standing_sign",
     "minecraft:shulker_box",
   ];
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom(...refused),
       fc.dictionary(fc.string(), fc.integer()),
@@ -538,8 +538,8 @@ it("refuses unreadable, open and data-holding material regardless of block state
   ).toBe(true);
 });
 
-it("accepts every heighted kind only on its supported shapes", () => {
-  fc.assert(
+it("accepts every heighted kind only on its supported shapes", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 1, max: 20 }),
@@ -681,8 +681,8 @@ it.each(["gable", "hip"] as const)(
   },
 );
 
-it("roof and paste stages accept only their own transitions and ignore selection taps", () => {
-  fc.assert(
+it("roof and paste stages accept only their own transitions and ignore selection taps", async () => {
+  await fc.assert(
     fc.property(
       boxCorner,
       boxCorner,
@@ -773,8 +773,8 @@ it("roof and paste stages accept only their own transitions and ignore selection
   );
 });
 
-it("roof Cancel preserves the original first point for either selection direction", () => {
-  fc.assert(
+it("roof Cancel preserves the original first point for either selection direction", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 1, max: 20 }),
@@ -802,8 +802,8 @@ it("roof Cancel preserves the original first point for either selection directio
   );
 });
 
-it("offers each heighted kind's fill styles followed by Cancel", () => {
-  fc.assert(
+it("offers each heighted kind's fill styles followed by Cancel", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom<HeightedKind>(
         "gable",
@@ -833,7 +833,7 @@ it("offers each heighted kind's fill styles followed by Cancel", () => {
   );
 });
 
-it("opens the utility menu when sneaking or idle, never otherwise", () => {
+it("opens the utility menu when sneaking or idle, never otherwise", async () => {
   const flows: BuildFlow[] = [
     { kind: "idle" },
     {
@@ -845,7 +845,7 @@ it("opens the utility menu when sneaking or idle, never otherwise", () => {
       },
     },
   ];
-  fc.assert(
+  await fc.assert(
     fc.property(fc.constantFrom(...flows), fc.boolean(), (flow, sneaking) => {
       expect(opensUtilityMenu(flow, sneaking)).toBe(
         sneaking || flow.kind === "idle",
@@ -854,7 +854,7 @@ it("opens the utility menu when sneaking or idle, never otherwise", () => {
   );
 });
 
-it("offers Undo on a plain air press only when idle", () => {
+it("offers Undo on a plain air press only when idle", async () => {
   const cell = cellOf({ x: 0, y: 0, z: 0 });
   const flows: BuildFlow[] = [
     { kind: "idle" },
@@ -880,7 +880,7 @@ it("offers Undo on a plain air press only when idle", () => {
     beginPasteAim(),
     beginPasteAim(),
   ];
-  fc.assert(
+  await fc.assert(
     fc.property(fc.constantFrom(...flows), (flow) => {
       expect(airPressOffersUndo(flow)).toBe(flow.kind === "idle");
       if (flow.kind === "idle") expect(airPressOffersUndo(flow)).toBe(true);
@@ -890,8 +890,8 @@ it("offers Undo on a plain air press only when idle", () => {
   );
 });
 
-it("enters the terrain confirmation only from an end point, keeps the points, and returns to aiming on Cancel", () => {
-  fc.assert(
+it("enters the terrain confirmation only from an end point, keeps the points, and returns to aiming on Cancel", async () => {
+  await fc.assert(
     fc.property(boxCorner, boxCorner, cell, (a, b, c) => {
       const first = tapBlock(idle, dim, a, stone, OVERWORLD_RANGE);
       const endpoint = selectedBetween({
@@ -921,7 +921,7 @@ it("enters the terrain confirmation only from an end point, keeps the points, an
   );
 });
 
-it("offers an ordered subsequence of root entries for every selected shape", () => {
+it("offers an ordered subsequence of root entries for every selected shape", async () => {
   const order: readonly string[] = [
     "adjustHeight",
     "fill",
@@ -934,7 +934,7 @@ it("offers an ordered subsequence of root entries for every selected shape", () 
     "copy",
     "cancel",
   ];
-  fc.assert(
+  await fc.assert(
     fc.property(cell, cell, fc.boolean(), (from, to, rootShown) => {
       const flow = selectedBetween({
         from,
@@ -995,8 +995,8 @@ it.each([
   },
 );
 
-it("offers terrain confirmation only in its confirmation state", () => {
-  fc.assert(
+it("offers terrain confirmation only in its confirmation state", async () => {
+  await fc.assert(
     fc.property(cell, cell, (a, b) => {
       const endpoint = selectedBetween({
         from: a,
@@ -1065,8 +1065,8 @@ it("offers Stairs only for a horizontal row and returns from either stair flow t
   ]);
 });
 
-it("offers Stairs and Terrace after Build shape for a single-cell box only when both taps match it", () => {
-  fc.assert(
+it("offers Stairs and Terrace after Build shape for a single-cell box only when both taps match it", async () => {
+  await fc.assert(
     fc.property(cell, (foot) => {
       const point = tapBlock(idle, dim, foot, stone, OVERWORLD_RANGE);
       const selected = confirmEndpointHeight(
@@ -1151,8 +1151,8 @@ it("uses the rotated row for stairs and resumes aiming from its minimum corner",
   });
 });
 
-it("re-enters live height at the clamped tapped span", () => {
-  fc.assert(
+it("re-enters live height at the clamped tapped span", async () => {
+  await fc.assert(
     fc.property(cell, cell, (from, to) => {
       const box = boxOf(from, to);
       const selected = selectedBetween({
@@ -1193,8 +1193,8 @@ it("re-enters live height at the clamped tapped span", () => {
   );
 });
 
-it("confirms the initial tapped span or the reopened box independently of the live aim", () => {
-  fc.assert(
+it("confirms the initial tapped span or the reopened box independently of the live aim", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -1239,8 +1239,8 @@ it("confirms the initial tapped span or the reopened box independently of the li
   );
 });
 
-it("keeps the fresh endpoint through live height updates but ends it on confirmation and adjustment", () => {
-  fc.assert(
+it("keeps the fresh endpoint through live height updates but ends it on confirmation and adjustment", async () => {
+  await fc.assert(
     fc.property(cell, fc.integer({ min: 1, max: 20 }), (start, height) => {
       const point = tapBlock(idle, dim, start, stone, OVERWORLD_RANGE);
       const base = tapAir(

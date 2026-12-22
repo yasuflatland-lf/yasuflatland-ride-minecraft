@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Ticks, ticks } from "../../../../src/domain/shared/ticks";
 import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
@@ -22,8 +22,8 @@ it.each([0, -1, 1.5])("rejects a wet takeoff limit of %s", (limit) => {
   expect(() => surfacePolicy(limit as Ticks)).toThrow(RangeError);
 });
 
-it("keeps any positive integer wet takeoff limit", () => {
-  fc.assert(
+it("keeps any positive integer wet takeoff limit", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1 }), (limit) => {
       expect(surfacePolicy(ticks(limit)).wetTakeoffLimit).toBe(limit);
     }),
@@ -54,16 +54,16 @@ const nearInteger = fc
 const feet = fc.oneof(fractionalFeet, nearInteger);
 
 describe("waterDepthAt", () => {
-  it("is zero when no cell is water", () => {
-    fc.assert(
+  it("is zero when no cell is water", async () => {
+    await fc.assert(
       fc.property(feet, (feetY) => {
         expect(depthFromCells(feetY, () => false)).toBe(0);
       }),
     );
   });
 
-  it("is zero when feet on a full block's top are dry, without checking above them", () => {
-    fc.assert(
+  it("is zero when feet on a full block's top are dry, without checking above them", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -256, max: 256 }), (feetY) => {
         const checked: number[] = [];
         expect(
@@ -77,14 +77,14 @@ describe("waterDepthAt", () => {
     );
   });
 
-  it("measures water above a dry partial block the feet rest inside from the feet", () => {
+  it("measures water above a dry partial block the feet rest inside from the feet", async () => {
     const fraction = fc.double({
       min: 0.01,
       max: 0.99,
       noNaN: true,
       noDefaultInfinity: true,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: -256, max: 256 }),
         fraction,
@@ -108,8 +108,8 @@ describe("waterDepthAt", () => {
     );
   });
 
-  it("grows with the contiguous column and measures from fractional feet", () => {
-    fc.assert(
+  it("grows with the contiguous column and measures from fractional feet", async () => {
+    await fc.assert(
       fc.property(feet, fc.integer({ min: 1, max: 10 }), (feetY, cells) => {
         const bottom = Math.floor(feetY);
         const depth = depthFromCells(feetY, (y) => y < bottom + cells);
@@ -125,8 +125,8 @@ describe("waterDepthAt", () => {
     );
   });
 
-  it("stops at a gap even when water continues above it", () => {
-    fc.assert(
+  it("stops at a gap even when water continues above it", async () => {
+    await fc.assert(
       fc.property(feet, fc.integer({ min: 0, max: 2 }), (feetY, gap) => {
         const bottom = Math.floor(feetY);
         expect(depthFromCells(feetY, (y) => y !== bottom + gap)).toBeCloseTo(
@@ -143,8 +143,8 @@ describe("waterDepthAt", () => {
     );
   });
 
-  it("caps both the depth and the number of probes in deep water", () => {
-    fc.assert(
+  it("caps both the depth and the number of probes in deep water", async () => {
+    await fc.assert(
       fc.property(feet, (feetY) => {
         const checked: number[] = [];
         const depth = depthFromCells(feetY, (y) => {
@@ -164,8 +164,8 @@ describe("waterDepthAt", () => {
     );
   });
 
-  it("measures arbitrary columns only to their first gap, including feet near cell boundaries", () => {
-    fc.assert(
+  it("measures arbitrary columns only to their first gap, including feet near cell boundaries", async () => {
+    await fc.assert(
       fc.property(
         feet,
         fc.array(fc.boolean(), { minLength: 6, maxLength: 6 }),
@@ -230,8 +230,8 @@ function depthFromCells(
   );
 }
 
-it("uses the requested maximum height for both the depth and probe cap", () => {
-  fc.assert(
+it("uses the requested maximum height for both the depth and probe cap", async () => {
+  await fc.assert(
     fc.property(
       feet,
       fc.double({ min: 0.1, max: 10, noNaN: true }),
@@ -256,8 +256,8 @@ it("stops at a false cell above the feet", () => {
   expect(depthFromCells(64.25, (y) => y === 64)).toBe(0.75);
 });
 
-it("waterBelowAt queries exactly the cell 0.3 below the feet", () => {
-  fc.assert(
+it("waterBelowAt queries exactly the cell 0.3 below the feet", async () => {
+  await fc.assert(
     fc.property(feet, fc.boolean(), (y, wet) => {
       const checked: number[] = [];
       expect(
@@ -272,8 +272,8 @@ it("waterBelowAt queries exactly the cell 0.3 below the feet", () => {
   );
 });
 
-it("reports water below feet less than 0.3 above a water cell, independently of waterDepth", () => {
-  fc.assert(
+it("reports water below feet less than 0.3 above a water cell, independently of waterDepth", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -60, max: 300 }),
       // Exactly 0.3 is left out: y + 0.3 - 0.3 rounds below y for some y.

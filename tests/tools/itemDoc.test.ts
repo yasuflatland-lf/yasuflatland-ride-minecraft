@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -21,7 +21,7 @@ print(json.dumps(item_document(**json.load(sys.stdin))))
 
 it("builds an item with its localized name and menu category", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.string(),
       fc.string(),
       fc.integer(),

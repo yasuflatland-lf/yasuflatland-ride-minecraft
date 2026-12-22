@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { RegisterWarpPoint } from "../../../src/application/warp/registerWarpPoint";
 import { RemoveWarpPoint } from "../../../src/application/warp/removeWarpPoint";
@@ -49,7 +49,7 @@ it("saves the default before retrying a busy name form", async () => {
 
 it("keeps the default after cancellation or exhausting busy retries", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.boolean(), async (busy) => {
+    fc.property(fc.boolean(), async (busy) => {
       const e = setup();
       e.menus.nameAnswers = Array.from(
         { length: WARP_SPEC.formMaxRetries + 2 },
@@ -115,7 +115,7 @@ it.each([true, false])(
 
 it("never grows a full registry or asks for a name", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.integer({ min: -1000, max: -1 }), async (x) => {
+    fc.property(fc.integer({ min: -1000, max: -1 }), async (x) => {
       const points = Array.from({ length: WARP_SPEC.maxPoints }, (_, i) =>
         point(i),
       );

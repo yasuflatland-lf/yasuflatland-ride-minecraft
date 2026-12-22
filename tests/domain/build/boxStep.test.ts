@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -21,8 +21,8 @@ const heightStepKind = fc.constantFrom<HeightStepKind>(
   "sphere",
 );
 
-it("grows the inclusive height-step box from its base without changing the flow", () => {
-  fc.assert(
+it("grows the inclusive height-step box from its base without changing the flow", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   ROOF_TENT_CEILING_SHAPE,
@@ -14,8 +14,8 @@ const origin = fc.record({
 });
 const yaw = fc.double({ min: -360, max: 360, noNaN: true });
 
-it("covers every column whose centre lies inside the rotated footprint, all above the ridge", () => {
-  fc.assert(
+it("covers every column whose centre lies inside the rotated footprint, all above the ridge", async () => {
+  await fc.assert(
     fc.property(origin, yaw, variants, (o, y, variant) => {
       const shape = ROOF_TENT_CEILING_SHAPE[variant];
       const cells = roofTentCeilingCells(o, y, variant);
@@ -40,8 +40,8 @@ it("covers every column whose centre lies inside the rotated footprint, all abov
   );
 });
 
-it("stays within the footprint's rotated bounds and grows with the SUV shell", () => {
-  fc.assert(
+it("stays within the footprint's rotated bounds and grows with the SUV shell", async () => {
+  await fc.assert(
     fc.property(origin, yaw, variants, (o, y, variant) => {
       const shape = ROOF_TENT_CEILING_SHAPE[variant];
       const reach = shape.along + shape.across;

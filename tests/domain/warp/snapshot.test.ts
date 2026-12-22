@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   parseSnapshot,
@@ -10,8 +10,8 @@ import { WARP_SPEC } from "../../../src/domain/warp/spec";
 import { pointsOf } from "../../../src/domain/warp/warpRegistry";
 import { point, registry } from "./arbitraries";
 
-it("round trips every constructed registry and emits independent plain data", () => {
-  fc.assert(
+it("round trips every constructed registry and emits independent plain data", async () => {
+  await fc.assert(
     fc.property(registry, (reg) => {
       const snapshot: WarpRegistrySnapshot = toSnapshot(reg);
       expect(snapshot.version).toBe(WARP_REGISTRY_VERSION);
@@ -23,8 +23,8 @@ it("round trips every constructed registry and emits independent plain data", ()
   );
 });
 
-it("never throws on arbitrary input, including arbitrary point records", () => {
-  fc.assert(
+it("never throws on arbitrary input, including arbitrary point records", async () => {
+  await fc.assert(
     fc.property(fc.anything(), (raw) => {
       expect(() => parseSnapshot(raw)).not.toThrow();
       expect(() =>
@@ -34,8 +34,8 @@ it("never throws on arbitrary input, including arbitrary point records", () => {
   );
 });
 
-it("skips invalid points, duplicate ids and occupied cells, and caps restored points", () => {
-  fc.assert(
+it("skips invalid points, duplicate ids and occupied cells, and caps restored points", async () => {
+  await fc.assert(
     fc.property(point, (p) => {
       const valid = { ...p, cell: { ...p.cell } };
       const invalid = [

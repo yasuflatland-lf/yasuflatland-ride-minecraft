@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   clamp,
@@ -120,8 +120,8 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     ratioAboveOne,
   );
 
-  it("caps internal speed in both directions after every medium tick", () => {
-    fc.assert(
+  it("caps internal speed in both directions after every medium tick", async () => {
+    await fc.assert(
       fc.property(
         limitsArb,
         mediumArb,
@@ -159,8 +159,8 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     );
   });
 
-  it("reaches exactly the medium cap when holding full reverse from rest", () => {
-    fc.assert(
+  it("reaches exactly the medium cap when holding full reverse from rest", async () => {
+    await fc.assert(
       fc.property(
         limitsArb,
         mediumArb,
@@ -195,8 +195,8 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     );
   });
 
-  it("preserves reverse speed when the medium cap does not bind", () => {
-    fc.assert(
+  it("preserves reverse speed when the medium cap does not bind", async () => {
+    await fc.assert(
       fc.property(
         limitsArb,
         mediumArb,
@@ -241,8 +241,8 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     );
   });
 
-  it("keeps horizontal speed within max speed", () => {
-    fc.assert(
+  it("keeps horizontal speed within max speed", async () => {
+    await fc.assert(
       fc.property(inputs, (ins) => {
         for (const { vel } of fly(ins))
           expect(length(vel)).toBeLessThanOrEqual(SUV_SPEC.maxSpeed + 1e-9);
@@ -250,8 +250,8 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     );
   });
 
-  it("never jumps a step and keeps no ground friction bookkeeping", () => {
-    fc.assert(
+  it("never jumps a step and keeps no ground friction bookkeeping", async () => {
+    await fc.assert(
       fc.property(inputs, (ins) => {
         for (const { r } of fly(ins)) {
           expect(r.jumpVelocity).toBe(0);
@@ -262,8 +262,8 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     );
   });
 
-  it("ignores the handbrake", () => {
-    fc.assert(
+  it("ignores the handbrake", async () => {
+    await fc.assert(
       fc.property(inputs, (ins) => {
         const off = fly(ins.map((i) => ({ ...i, handbrake: false })));
         const on = fly(ins.map((i) => ({ ...i, handbrake: true })));
@@ -285,12 +285,12 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     expect(length(last)).toBeGreaterThanOrEqual(SUV_SPEC.maxSpeed * 0.95);
   });
 
-  it("keeps the wall speed when an expected axis comes back zero (ADR 0081)", () => {
+  it("keeps the wall speed when an expected axis comes back zero (ADR 0081)", async () => {
     const axisValue = fc
       .double({ min: MOTION.blockedAxisMin, max: 2, noNaN: true })
       .filter((a) => a > MOTION.blockedAxisMin)
       .chain((a) => fc.constantFrom(a, -a));
-    fc.assert(
+    await fc.assert(
       fc.property(
         flyingState,
         driveInput,
@@ -333,8 +333,8 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
     );
   });
 
-  it("keeps the free-flight speed when the velocity keeps the expected drag share", () => {
-    fc.assert(
+  it("keeps the free-flight speed when the velocity keeps the expected drag share", async () => {
+    await fc.assert(
       fc.property(flyingState, driveInput, (s, input) => {
         const e = s.mediumExpected;
         const v = { x: e.x * ENGINE_DRAG, z: e.z * ENGINE_DRAG };
@@ -361,7 +361,7 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
 });
 
 describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => {
-  it("skips an axis whose given velocity is blockedAxisMin or less, whatever comes back on it (ADR 0003)", () => {
+  it("skips an axis whose given velocity is blockedAxisMin or less, whatever comes back on it (ADR 0003)", async () => {
     const small = fc.oneof(
       fc.constantFrom(MOTION.blockedAxisMin, -MOTION.blockedAxisMin, 0),
       fc.double({
@@ -370,7 +370,7 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
         noNaN: true,
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         flyingState,
         driveInput,
@@ -435,8 +435,8 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
     expect(-0.5 + r.impulse.x).toBe(0);
   });
 
-  it("a wall never raises the internal speed (ADR 0003)", () => {
-    fc.assert(
+  it("a wall never raises the internal speed (ADR 0003)", async () => {
+    await fc.assert(
       fc.property(
         flyingState,
         driveInput,
@@ -475,8 +475,8 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
     );
   });
 
-  it("a wall tick never flips the sign of the internal speed (ADR 0077)", () => {
-    fc.assert(
+  it("a wall tick never flips the sign of the internal speed (ADR 0077)", async () => {
+    await fc.assert(
       fc.property(
         flyingState,
         driveInput,
@@ -525,8 +525,8 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
     expect(r.state.speed).toBe(0);
   });
 
-  it("slides along a wall hit at an angle in a medium (ADR 0081)", () => {
-    fc.assert(
+  it("slides along a wall hit at an angle in a medium (ADR 0081)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 5, max: 85 }), (theta) => {
         let state = initialMotion(-90 + theta);
         let vel: Vec2 = { x: 0, z: 0 };
@@ -557,9 +557,9 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
     );
   });
 
-  it("aims for the internal speed forward and keeps 1 - grip of the sideways velocity (ADR 0002)", () => {
+  it("aims for the internal speed forward and keeps 1 - grip of the sideways velocity (ADR 0002)", async () => {
     const small = fc.integer({ min: -300, max: 300 }).map((n) => n / 1000);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: -SUV_SPEC.maxReverse, max: 0.5, noNaN: true }),
         fc.double({ min: -180, max: 180, noNaN: true }),
@@ -601,8 +601,8 @@ describe("light braking afloat (ADR 0074)", () => {
     .integer({ min: 1, max: 10000 })
     .map((n) => (n / 10000) * SPORTSBOAT_MOTION.maxSpeed);
 
-  it("the sports boat afloat slows at least as much under a light brake as when released", () => {
-    fc.assert(
+  it("the sports boat afloat slows at least as much under a light brake as when released", async () => {
+    await fc.assert(
       fc.property(boatForwardSpeed, lightBack, (speed, moveY) => {
         const prev: MotionState = { speed, yaw: 0, stepTicks: 0 };
         const v = { x: 0, z: 0 };

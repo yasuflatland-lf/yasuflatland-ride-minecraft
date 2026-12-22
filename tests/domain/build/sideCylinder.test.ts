@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { HorizontalAxis } from "../../../src/domain/build/axis";
 import { cellBox, contains } from "../../../src/domain/build/box";
@@ -37,8 +37,8 @@ const spec = fc
 const kindOf = (axis: HorizontalAxis) =>
   axis === "x" ? "sideCylinderX" : "sideCylinderZ";
 
-it("counts unique bounded cells symmetric across all three axes, including thin sections", () => {
-  fc.assert(
+it("counts unique bounded cells symmetric across all three axes, including thin sections", async () => {
+  await fc.assert(
     fc.property(spec, (spec) => {
       const { min, max } = spec.base;
       const bounds = cellBox(min, { ...max, y: min.y + spec.height - 1 });
@@ -68,8 +68,8 @@ it("counts unique bounded cells symmetric across all three axes, including thin 
   );
 });
 
-it("exchanges x and z without changing the cylinder", () => {
-  fc.assert(
+it("exchanges x and z without changing the cylinder", async () => {
+  await fc.assert(
     fc.property(spec, (spec) => {
       const swap = ({ x, y, z }: typeof spec.base.min) => ({ x: z, y, z: x });
       const swapped = {
@@ -96,8 +96,8 @@ it("exchanges x and z without changing the cylinder", () => {
   );
 });
 
-it("closes Hollow ends and leaves Tube ends open wherever the section has an interior", () => {
-  fc.assert(
+it("closes Hollow ends and leaves Tube ends open wherever the section has an interior", async () => {
+  await fc.assert(
     fc.property(spec, (spec) => {
       for (const axis of ["x", "z"] as const) {
         const placement = placementOf(kindOf(axis));
@@ -146,8 +146,8 @@ it("counts a very long axis from one cross-section scan", () => {
   );
 });
 
-it("bounds the preview budget and samples the end ellipses or the top and bottom axis lines", () => {
-  fc.assert(
+it("bounds the preview budget and samples the end ellipses or the top and bottom axis lines", async () => {
+  await fc.assert(
     fc.property(spec, fc.integer({ min: -2, max: 180 }), (spec, budget) => {
       for (const axis of ["x", "z"] as const) {
         const volume = volumeOf(kindOf(axis));

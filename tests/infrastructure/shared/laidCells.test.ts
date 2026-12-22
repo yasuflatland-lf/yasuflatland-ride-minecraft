@@ -1,5 +1,5 @@
 import type { BlockPermutation, Dimension } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asVehicleId } from "../../../src/domain/shared/ids";
@@ -175,8 +175,8 @@ describe("CellLayer", () => {
     expect(f.writes).toHaveLength(2);
   });
 
-  it("rechecks at the configured cadence", () => {
-    fc.assert(
+  it("rechecks at the configured cadence", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 5 }).map(ticks), (ticks) => {
         const f = fixture(ticks);
         f.layer.lay("one", f.holder, [cell()]);
@@ -211,9 +211,9 @@ describe("CellLayer", () => {
     block: { type: "deck" as const, height: 8 },
   }));
 
-  it("retries failed writes on the next lay and saves the held cells", () => {
+  it("retries failed writes on the next lay and saves the held cells", async () => {
     const step = fc.record({ wanted: fc.subarray(deck), fails: fc.boolean() });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(step, { minLength: 1, maxLength: 30 }), (steps) => {
         const { car } = dockFixture();
         const layer = createDockBlocks();
@@ -367,7 +367,7 @@ describe("CellLayer", () => {
     expect(f.at(cell(1))).toBe(light);
   });
 
-  it("protects player blocks and tracks every placement through moves and unavailable chunks", () => {
+  it("protects player blocks and tracks every placement through moves and unavailable chunks", async () => {
     const grid = Array.from({ length: 8 }, (_, x) => cell(x));
     const operation = fc.oneof(
       fc.record({ kind: fc.constant("lay"), wanted: fc.subarray(grid) }),
@@ -377,7 +377,7 @@ describe("CellLayer", () => {
         target: fc.constantFrom(...grid),
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(operation, { minLength: 10, maxLength: 60 }),
         (steps) => {
@@ -436,8 +436,8 @@ describe("CellLayer", () => {
     );
   });
 
-  it("reports held keys from the save before the first lay, then from the laid cells in the holder's dimension only", () => {
-    fc.assert(
+  it("reports held keys from the save before the first lay, then from the laid cells in the holder's dimension only", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.integer({ min: -20, max: 20 }), { maxLength: 6 }),
         fc.uniqueArray(fc.integer({ min: -20, max: 20 }), { maxLength: 6 }),

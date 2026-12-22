@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { RotatePasteAim } from "../../../src/application/build/rotatePasteAim";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
@@ -23,8 +23,8 @@ const playerId = asPlayerId("p");
 const coordinate = fc.integer({ min: -100, max: 100 });
 const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 
-it("hints and preserves every inactive flow, including a missing session", () => {
-  fc.assert(
+it("hints and preserves every inactive flow, including a missing session", async () => {
+  await fc.assert(
     fc.property(cell, fc.boolean(), (at, hasClipboard) => {
       const repo = new FakeSessions();
       const feedback = new FakeFeedback();
@@ -79,8 +79,8 @@ it("hints and preserves every inactive flow, including a missing session", () =>
   );
 });
 
-it("advances the effective turn for any copy and gaze facing without editing", () => {
-  fc.assert(
+it("advances the effective turn for any copy and gaze facing without editing", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.constantFrom(...FACINGS),

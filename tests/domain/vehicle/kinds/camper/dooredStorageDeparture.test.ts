@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
@@ -57,8 +57,8 @@ it("has the fridge's two plates in the inside layers", () => {
   ]);
 });
 
-it("reads the inside plate cells after the slot cells on departure, and leaves only with air or the door's own plate there (ADR 0121)", () => {
-  fc.assert(
+it("reads the inside plate cells after the slot cells on departure, and leaves only with air or the door's own plate there (ADR 0121)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -180, max: 179 }),
       fc.nat({ max: INSIDE_PLATES.length - 1 }),

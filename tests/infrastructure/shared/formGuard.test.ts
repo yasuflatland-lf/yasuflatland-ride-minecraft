@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { ticks } from "../../../src/domain/shared/ticks";
@@ -6,8 +6,8 @@ import { FormGuard } from "../../../src/infrastructure/shared/formGuard";
 
 const pressWindow = ticks(5);
 
-it("rejects busy players and presses inside the debounce window independently", () => {
-  fc.assert(
+it("rejects busy players and presses inside the debounce window independently", async () => {
+  await fc.assert(
     fc.property(
       fc.nat({ max: 100000 }),
       fc.integer({ min: 0, max: pressWindow - 1 }),

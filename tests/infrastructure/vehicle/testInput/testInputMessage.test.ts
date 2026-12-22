@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { parseTestInputMessage } from "../../../../src/infrastructure/vehicle/testInput/testInputMessage";
 
@@ -10,8 +10,8 @@ const finite = fc.double({ noNaN: true, noDefaultInfinity: true });
 const part = fc.string().filter((value) => !value.includes(","));
 
 describe("parseTestInputMessage", () => {
-  it("formatting a valid input as a message and parsing it returns the original values", () => {
-    fc.assert(
+  it("formatting a valid input as a message and parsing it returns the original values", async () => {
+    await fc.assert(
       fc.property(vehicleId, axis, axis, fc.boolean(), (id, x, y, jump) => {
         expect(
           parseTestInputMessage(`${id},${x},${y},${jump ? "1" : "0"}`),
@@ -23,8 +23,8 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("clear means clearing the input of the given vehicle", () => {
-    fc.assert(
+  it("clear means clearing the input of the given vehicle", async () => {
+    await fc.assert(
       fc.property(vehicleId, (id) => {
         expect(parseTestInputMessage(`${id},clear`)).toEqual({
           vehicleId: id,
@@ -34,8 +34,8 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("finite move values always fall within -1 to 1", () => {
-    fc.assert(
+  it("finite move values always fall within -1 to 1", async () => {
+    await fc.assert(
       fc.property(vehicleId, finite, finite, fc.boolean(), (id, x, y, jump) => {
         const parsed = parseTestInputMessage(
           `${id},${x},${y},${jump ? "1" : "0"}`,
@@ -49,8 +49,8 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("rejects the message when either move value is NaN or positive/negative Infinity", () => {
-    fc.assert(
+  it("rejects the message when either move value is NaN or positive/negative Infinity", async () => {
+    await fc.assert(
       fc.property(
         vehicleId,
         fc.constantFrom("NaN", "Infinity", "-Infinity"),
@@ -67,11 +67,11 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("rejects move values that cannot be converted to numbers", () => {
+  it("rejects move values that cannot be converted to numbers", async () => {
     const nonNumeric = fc
       .string()
       .filter((value) => Number.isNaN(Number(value)));
-    fc.assert(
+    await fc.assert(
       fc.property(vehicleId, nonNumeric, finite, (id, invalid, valid) => {
         expect(
           parseTestInputMessage(`${id},${invalid},${valid},0`),
@@ -83,11 +83,11 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("rejects empty or whitespace-only move values", () => {
+  it("rejects empty or whitespace-only move values", async () => {
     const blank = fc
       .array(fc.constantFrom(" ", "\t", "\n", "\r"))
       .map((chars) => chars.join(""));
-    fc.assert(
+    await fc.assert(
       fc.property(vehicleId, blank, (id, invalid) => {
         expect(parseTestInputMessage(`${id},${invalid},0,0`)).toBeUndefined();
         expect(parseTestInputMessage(`${id},0,${invalid},1`)).toBeUndefined();
@@ -95,8 +95,8 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("rejects messages whose field count is not 2 or 4", () => {
-    fc.assert(
+  it("rejects messages whose field count is not 2 or 4", async () => {
+    await fc.assert(
       fc.property(
         fc
           .array(part, { maxLength: 10 })
@@ -108,22 +108,22 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("rejects a two-field message unless it is clear", () => {
+  it("rejects a two-field message unless it is clear", async () => {
     const command = fc
       .string()
       .filter((value) => value !== "clear" && !value.includes(","));
-    fc.assert(
+    await fc.assert(
       fc.property(vehicleId, command, (id, value) => {
         expect(parseTestInputMessage(`${id},${value}`)).toBeUndefined();
       }),
     );
   });
 
-  it("rejects a jump value other than 0 or 1", () => {
+  it("rejects a jump value other than 0 or 1", async () => {
     const invalidJump = fc
       .string()
       .filter((value) => value !== "0" && value !== "1");
-    fc.assert(
+    await fc.assert(
       fc.property(vehicleId, axis, axis, invalidJump, (id, x, y, jump) => {
         expect(
           parseTestInputMessage(`${id},${x},${y},${jump}`),
@@ -132,8 +132,8 @@ describe("parseTestInputMessage", () => {
     );
   });
 
-  it("rejects both input and clear when the vehicle id is empty", () => {
-    fc.assert(
+  it("rejects both input and clear when the vehicle id is empty", async () => {
+    await fc.assert(
       fc.property(axis, axis, fc.boolean(), (x, y, jump) => {
         expect(
           parseTestInputMessage(`,${x},${y},${jump ? "1" : "0"}`),

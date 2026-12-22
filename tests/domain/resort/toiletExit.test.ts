@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { TOILET_SPEC } from "../../../src/domain/resort/shows";
 import { toiletExit } from "../../../src/domain/resort/toiletExit";
@@ -20,8 +20,8 @@ it.each([
   [270, 1, 0],
 ] as const)(
   "starts in front of the toilet at yaw %i on level ground",
-  (facing, dx, dz) => {
-    fc.assert(
+  async (facing, dx, dz) => {
+    await fc.assert(
       fc.property(origins, (origin) => {
         expect(
           toiletExit(cellOf(origin), facing, (feet) => feet.y === origin.y),
@@ -35,8 +35,8 @@ it.each([
   },
 );
 
-it("skips the toilet column even when it contains the only safe cell", () => {
-  fc.assert(
+it("skips the toilet column even when it contains the only safe cell", async () => {
+  await fc.assert(
     fc.property(origins, facings, heights, (origin, facing, dy) => {
       const safe = cellOf({ ...origin, y: origin.y + dy });
       expect(
@@ -46,8 +46,8 @@ it("skips the toilet column even when it contains the only safe cell", () => {
   );
 });
 
-it("finds the only safe cell beside the toilet at any searchable height", () => {
-  fc.assert(
+it("finds the only safe cell beside the toilet at any searchable height", async () => {
+  await fc.assert(
     fc.property(origins, facings, heights, (origin, facing, dy) => {
       const safe = cellOf({ x: origin.x + 1, y: origin.y + dy, z: origin.z });
       expect(
@@ -57,8 +57,8 @@ it("finds the only safe cell beside the toilet at any searchable height", () => 
   );
 });
 
-it("returns undefined when there is no safe cell", () => {
-  fc.assert(
+it("returns undefined when there is no safe cell", async () => {
+  await fc.assert(
     fc.property(origins, facings, (origin, facing) => {
       expect(toiletExit(cellOf(origin), facing, () => false)).toBeUndefined();
     }),

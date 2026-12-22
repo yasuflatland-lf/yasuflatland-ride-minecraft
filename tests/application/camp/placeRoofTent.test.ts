@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { PlaceRoofTent } from "../../../src/application/camp/placeRoofTent";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
@@ -21,8 +21,8 @@ const cmd = {
 };
 
 describe("PlaceRoofTent", () => {
-  it("reads placement refusals without changing the world or showing messages", () => {
-    fc.assert(
+  it("reads placement refusals without changing the world or showing messages", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.boolean(),
@@ -83,8 +83,8 @@ describe("PlaceRoofTent", () => {
     expect(world.spawn).not.toHaveBeenCalled();
   });
 
-  it("uses the host's rotated left/forward anchor", () => {
-    fc.assert(
+  it("uses the host's rotated left/forward anchor", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -720, max: 720 }), (yaw) => {
         const world = new FakeRoofTentWorld();
         expect(
@@ -142,8 +142,8 @@ describe("PlaceRoofTent", () => {
     }
   });
 
-  it("refuses a driven or moving host and keeps the item", () => {
-    fc.assert(
+  it("refuses a driven or moving host and keeps the item", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), fc.boolean(), (driverPresent, moving) => {
         const world = new FakeRoofTentWorld();
         const placed = new PlaceRoofTent(world, () => ({
@@ -161,8 +161,8 @@ describe("PlaceRoofTent", () => {
     );
   });
 
-  it("surveys ground and places at its cell top with snapped facing", () => {
-    fc.assert(
+  it("surveys ground and places at its cell top with snapped facing", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -100, max: 100 }),
         fc.integer({ min: -100, max: 100 }),

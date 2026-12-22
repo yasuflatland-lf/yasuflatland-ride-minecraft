@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   DEV_EPOCH_MS,
@@ -56,8 +56,8 @@ describe("dev pack version", () => {
     expect(timeFloor(DEV_EPOCH_MS - 3_600_000)).toBe(1);
     expect(timeFloor(DEV_EPOCH_MS + 3 * 3_600_000 - 1)).toBe(2);
   });
-  it("keeps the committed major and minor and puts the patch at or above the dev base", () => {
-    fc.assert(
+  it("keeps the committed major and minor and puts the patch at or above the dev base", async () => {
+    await fc.assert(
       fc.property(version, counter, (committed, count) => {
         const [major, minor, patch] = devPackVersion(committed, count);
         expect([major, minor]).toEqual(committed.slice(0, 2));
@@ -66,8 +66,8 @@ describe("dev pack version", () => {
     );
   });
 
-  it("is strictly greater than the previous dev version", () => {
-    fc.assert(
+  it("is strictly greater than the previous dev version", async () => {
+    await fc.assert(
       fc.property(version, counter, (committed, previous) => {
         const before = devPackVersion(
           committed,
@@ -83,7 +83,7 @@ describe("dev pack version", () => {
     );
   });
 
-  it("starts from zero when the state file is missing or corrupt", () => {
+  it("starts from zero when the state file is missing or corrupt", async () => {
     const corrupt = fc.oneof(
       fc.constant(undefined),
       fc.string().filter((text) => {
@@ -104,15 +104,15 @@ describe("dev pack version", () => {
         .map((value) => JSON.stringify({ counter: value })),
       fc.constantFrom("null", "[]", "{}", "42"),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(corrupt, (text) => {
         expect(readCounter(text)).toBe(0);
       }),
     );
   });
 
-  it("reads back a positive counter", () => {
-    fc.assert(
+  it("reads back a positive counter", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 20_000 }), (value) => {
         expect(readCounter(JSON.stringify({ counter: value }))).toBe(value);
       }),
@@ -121,8 +121,8 @@ describe("dev pack version", () => {
 });
 
 describe("dev manifest rewrites", () => {
-  it("sets the Resource Pack's header and module versions and nothing else", () => {
-    fc.assert(
+  it("sets the Resource Pack's header and module versions and nothing else", async () => {
+    await fc.assert(
       fc.property(resourcePack, version, (manifest, dev) => {
         const original = structuredClone(manifest);
         const rewritten = rewriteResourcePack(manifest, dev);
@@ -143,8 +143,8 @@ describe("dev manifest rewrites", () => {
     );
   });
 
-  it("sets only the Behavior Pack's dependency on the Resource Pack", () => {
-    fc.assert(
+  it("sets only the Behavior Pack's dependency on the Resource Pack", async () => {
+    await fc.assert(
       fc.property(behaviorPack, version, (manifest, dev) => {
         const original = structuredClone(manifest);
         const rewritten = rewriteBehaviorPack(manifest, dev);
@@ -243,8 +243,8 @@ describe("writing the dev manifests", () => {
     ).toBe(DEV_PATCH_BASE + 101);
   });
 
-  it("increases the patch on successive starts with retained state", () => {
-    fc.assert(
+  it("increases the patch on successive starts with retained state", async () => {
+    await fc.assert(
       fc.property(
         fc.option(fc.integer({ min: 1, max: 20_000 }), { nil: undefined }),
         fc.nat({ max: 15_000 * 3_600_000 }),

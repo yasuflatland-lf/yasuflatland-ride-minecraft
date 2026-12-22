@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { ticks } from "../../../src/domain/shared/ticks";
@@ -21,8 +21,8 @@ const riders = [
   { id: asPlayerId("passenger"), slot: 1 },
 ];
 
-it("sends both riders exactly once per pose change on non-refresh ticks", () => {
-  fc.assert(
+it("sends both riders exactly once per pose change on non-refresh ticks", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer({ min: -10, max: 10 }), { minLength: 1 }),
       (levels) => {
@@ -50,8 +50,8 @@ it("sends both riders exactly once per pose change on non-refresh ticks", () => 
     ),
   );
 });
-it("clears each departing rider once and handles a newly arriving rider independently", () => {
-  fc.assert(
+it("clears each departing rider once and handles a newly arriving rider independently", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: -3, max: 3 }), (level) => {
       const state = new RiderPoseState();
       const [driver, passenger] = riders;
@@ -75,8 +75,8 @@ it("clears each departing rider once and handles a newly arriving rider independ
     }),
   );
 });
-it("refreshes every rider and resync re-sends every pose", () => {
-  fc.assert(
+it("refreshes every rider and resync re-sends every pose", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -3, max: 3 }),
       fc.integer({ min: 1, max: 100 }),
@@ -104,9 +104,9 @@ it("refreshes every rider and resync re-sends every pose", () => {
     ),
   );
 });
-it("maps upright and mirrored levels and clamps beyond the table", () => {
+it("maps upright and mirrored levels and clamps beyond the table", async () => {
   expect(riderPoseOf(driverTable, 0)).toBe(driverTable.grip);
-  fc.assert(
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 100 }), (n) => {
       const level = Math.min(3, n);
       expect(riderPoseOf(driverTable, n)).toBe(`l${level}`);
@@ -115,8 +115,8 @@ it("maps upright and mirrored levels and clamps beyond the table", () => {
   );
 });
 
-it("uses each rider's slot even when rider order changes", () => {
-  fc.assert(
+it("uses each rider's slot even when rider order changes", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: -10, max: 10 }), (level) => {
       const state = new RiderPoseState();
       const reversed = [...riders].reverse();
@@ -139,8 +139,8 @@ it("uses each rider's slot even when rider order changes", () => {
     }),
   );
 });
-it("ignores a slot without a table and clears its previous pose once", () => {
-  fc.assert(
+it("ignores a slot without a table and clears its previous pose once", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 2, max: 100 }),
       fc.integer({ min: -3, max: 3 }),

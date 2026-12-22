@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { boxFromSize, sizeOf } from "../../../src/domain/build/box";
 import {
@@ -19,8 +19,8 @@ const cell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
 
-it("recovers the bottom anchor and the requested dimensions at every corner", () => {
-  fc.assert(
+it("recovers the bottom anchor and the requested dimensions at every corner", async () => {
+  await fc.assert(
     fc.property(cell, size, corner, (a, s, c) => {
       const box = boxAtCorner(a, s, c);
       expect(cornerCell(box, c)).toEqual(a);
@@ -29,14 +29,14 @@ it("recovers the bottom anchor and the requested dimensions at every corner", ()
   );
 });
 
-it("uses the first point on each nondegenerate axis and the near-left fallback without taps", () => {
+it("uses the first point on each nondegenerate axis and the near-left fallback without taps", async () => {
   const nearLeft = {
     north: ["min", "max"],
     east: ["min", "min"],
     south: ["max", "min"],
     west: ["max", "max"],
   };
-  fc.assert(
+  await fc.assert(
     fc.property(
       cell,
       size,
@@ -58,8 +58,8 @@ it("uses the first point on each nondegenerate axis and the near-left fallback w
   );
 });
 
-it("places the physical source corner at every engine rotation and returns it after four turns", () => {
-  fc.assert(
+it("places the physical source corner at every engine rotation and returns it after four turns", async () => {
+  await fc.assert(
     fc.property(cell, size, corner, (min, s, c) => {
       let x = c.x === "min" ? 0 : s.x - 1;
       let z = c.z === "min" ? 0 : s.z - 1;

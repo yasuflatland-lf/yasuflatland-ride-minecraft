@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import {
@@ -146,8 +146,8 @@ class DiveSim {
 }
 
 describe("Vehicle as a submarine", () => {
-  it("enters submarine once and holds depth on a submerged floor without ping-pong", () => {
-    fc.assert(
+  it("enters submarine once and holds depth on a submerged floor without ping-pong", async () => {
+    await fc.assert(
       fc.property(depth, yaw, (d, heading) => {
         const sim = new DiveSim(
           d,
@@ -161,8 +161,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("keeps a car in water shallower than its roof", () => {
-    fc.assert(
+  it("keeps a car in water shallower than its roof", async () => {
+    await fc.assert(
       fc.property(shallowDepth, (d) => {
         const sim = new DiveSim(d);
         sim.run(IDLE, 100);
@@ -172,8 +172,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("levels off at water speed and coasts without reversing when the stick is pulled back", () => {
-    fc.assert(
+  it("levels off at water speed and coasts without reversing when the stick is pulled back", async () => {
+    await fc.assert(
       fc.property(yaw, (heading) => {
         const sim = new DiveSim(
           100,
@@ -196,8 +196,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("holds depth with idle input, rises with Jump, and sinks with the stick", () => {
-    fc.assert(
+  it("holds depth with idle input, rises with Jump, and sinks with the stick", async () => {
+    await fc.assert(
       fc.property(depth, (d) => {
         const sim = new DiveSim(
           100,
@@ -218,8 +218,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("rises without a driver and settles at the float line without becoming hover or car", () => {
-    fc.assert(
+  it("rises without a driver and settles at the float line without becoming hover or car", async () => {
+    await fc.assert(
       fc.property(depth, (d) => {
         const sim = new DiveSim(d);
         const first = sim.step(undefined);
@@ -233,8 +233,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("rises for a clear one- or two-block step only while throttling forward", () => {
-    fc.assert(
+  it("rises for a clear one- or two-block step only while throttling forward", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(1, 2), fc.boolean(), (height, ground) => {
         const sim = new DiveSim(100);
         sim.y = ground ? 0 : 50;
@@ -256,8 +256,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("rises for a step that stands less than half a block above its floating feet", () => {
-    fc.assert(
+  it("rises for a step that stands less than half a block above its floating feet", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.01, max: 0.49, noNaN: true }),
         (stepTop) => {
@@ -273,8 +273,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("never rises at full throttle over a flat floor at or less than half a block below its feet", () => {
-    fc.assert(
+  it("never rises at full throttle over a flat floor at or less than half a block below its feet", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 0.49, noNaN: true }),
         yaw,
@@ -297,8 +297,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("climbs a shore step fixed in the world from any fractional float height", () => {
-    fc.assert(
+  it("climbs a shore step fixed in the world from any fractional float height", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.05, max: 0.95, noNaN: true }), (below) => {
         const stepTop = 51;
         const sim = new DiveSim(100);
@@ -311,8 +311,8 @@ describe("Vehicle as a submarine", () => {
     );
   });
 
-  it("looks ahead at least stepMinSpeed's distance when rising from a near stop", () => {
-    fc.assert(
+  it("looks ahead at least stepMinSpeed's distance when rising from a near stop", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.4, max: 0.85, noNaN: true }), (face) => {
         const sim = new DiveSim(100);
         sim.y = 50;
@@ -348,8 +348,8 @@ describe("Vehicle as a submarine", () => {
     expect(sim.vy).toBeCloseTo(SUV_SPEC.maxClimb, 6);
   });
 
-  it("caps speed at water speed so a released throttle slows down at once", () => {
-    fc.assert(
+  it("caps speed at water speed so a released throttle slows down at once", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.double({ min: 0, max: 1, noNaN: true }), {
           minLength: 1,
@@ -392,8 +392,8 @@ describe("Vehicle as a submarine", () => {
 
   // The submarine rolls into turns like the hover form (ADR 0044), within the
   // same limit.
-  it("keeps its bank within maxBank, gear down, and horizontal speed bounded throughout random dive controls", () => {
-    fc.assert(
+  it("keeps its bank within maxBank, gear down, and horizontal speed bounded throughout random dive controls", async () => {
+    await fc.assert(
       fc.property(
         fc.array(rawInput, { minLength: 1, maxLength: 200 }),
         (inputs) => {
@@ -460,13 +460,13 @@ describe("Vehicle as a submarine", () => {
     expect(sim.bankAngle).toBe(0);
   });
 
-  it("breaches into hover with Jump held and becomes a car on a shallow shore", () => {
+  it("breaches into hover with Jump held and becomes a car on a shallow shore", async () => {
     const sim = new DiveSim(5);
     sim.run({ ...IDLE, jump: true }, 30);
     expect(sim.changes).toEqual(["submarine", "hover"]);
     expect(sim.form).toBe("hover");
 
-    fc.assert(
+    await fc.assert(
       fc.property(shallowDepth, (d) => {
         const beached = new DiveSim(
           d,
@@ -494,8 +494,8 @@ describe("Vehicle as a submarine", () => {
 });
 
 describe("Motion medium contract", () => {
-  it("uses water drag for the per-axis wall threshold", () => {
-    fc.assert(
+  it("uses water drag for the per-axis wall threshold", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), (onX) => {
         const expected = onX ? { x: 1, z: 0 } : { x: 0, z: 1 };
         // Between the air and water wall thresholds, only air applies the wall speed.
@@ -547,8 +547,8 @@ describe("Motion medium contract", () => {
     );
   });
 
-  it("pre-divides vertical impulses by the supplied water and air drag", () => {
-    fc.assert(
+  it("pre-divides vertical impulses by the supplied water and air drag", async () => {
+    await fc.assert(
       fc.property(
         fc.double({
           min: -SUV_SPEC.maxClimb,

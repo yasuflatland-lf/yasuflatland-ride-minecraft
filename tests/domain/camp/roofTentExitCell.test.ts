@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { exitCell } from "../../../src/domain/camp/roofTent/exitCell";
 import type { Facing4 } from "../../../src/domain/shared/facing";
@@ -23,8 +23,8 @@ const host = fc.record({
 });
 const facing = fc.constantFrom<Facing4>(0, 90, 180, 270);
 
-it("places an integer ground cell farther from the host than the entrance for arbitrary mounts and yaws", () => {
-  fc.assert(
+it("places an integer ground cell farther from the host than the entrance for arbitrary mounts and yaws", async () => {
+  await fc.assert(
     fc.property(mount, host, facing, (mount, host, facing) => {
       const f = forward(host.yaw);
       const l = leftOf(f);
@@ -52,8 +52,8 @@ it("places an integer ground cell farther from the host than the entrance for ar
   );
 });
 
-it("uses the facing direction when the entrance equals the anchor", () => {
-  fc.assert(
+it("uses the facing direction when the entrance equals the anchor", async () => {
+  await fc.assert(
     fc.property(facing, (facing) => {
       const outside = exitCell(
         {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../../../src/domain/shared/decorations";
@@ -155,8 +155,8 @@ it("holds only the pose on tick 20, lays the room next tick, and scans once", ()
   expect(f.drive.speed).toBe(0);
 });
 
-it("refuses any blocking cell once per stop, then retries after the stick resets the stop", () => {
-  fc.assert(
+it("refuses any blocking cell once per stop, then retries after the stick resets the stop", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 167 }),
       fc
@@ -192,8 +192,8 @@ it("refuses any blocking cell once per stop, then retries after the stick resets
   );
 });
 
-it("parks over a grass block rising into a front floor corner outside the collision box, clearing the grass around it (ADR 0119)", () => {
-  fc.assert(
+it("parks over a grass block rising into a front floor corner outside the collision box, clearing the grass around it (ADR 0119)", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: -720, max: 720, noNaN: true }),
       fc.constantFrom(-1, 1),
@@ -223,8 +223,8 @@ it("parks over a grass block rising into a front floor corner outside the collis
   );
 });
 
-it("clears only decorations once on the tick after parking, top first", () => {
-  fc.assert(
+it("clears only decorations once on the tick after parking, top first", async () => {
+  await fc.assert(
     fc.property(
       fc.uniqueArray(fc.integer({ min: 0, max: 167 }), {
         minLength: 1,
@@ -255,8 +255,8 @@ it("clears only decorations once on the tick after parking, top first", () => {
   );
 });
 
-it("never parks off ground or with the stick pushed", () => {
-  fc.assert(
+it("never parks off ground or with the stick pushed", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(-1, 1),
       fc.double({ min: 0.100001, max: 1, noNaN: true }),
@@ -277,13 +277,13 @@ it("never parks off ground or with the stick pushed", () => {
   );
 });
 
-it("keeps the hold for any quiet stick and jump sequence without consulting sensors", () => {
+it("keeps the hold for any quiet stick and jump sequence without consulting sensors", async () => {
   const quiet = fc.record({
     moveX: fc.double({ min: -0.1, max: 0.1, noNaN: true }),
     moveY: fc.double({ min: -0.1, max: 0.1, noNaN: true }),
     jump: fc.boolean(),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(quiet, { minLength: 40, maxLength: 40 }), (inputs) => {
       const f = fixture();
       f.park();
@@ -322,8 +322,8 @@ it("departs on the stick press, undocks before properties, and boards deck rider
   ]);
 });
 
-it("refuses cargo only on each press and requires a new press after cargo is cleared", () => {
-  fc.assert(
+it("refuses cargo only on each press and requires a new press after cargo is cleared", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 44 }), (index) => {
       const f = fixture();
       f.park();
@@ -343,13 +343,13 @@ it("refuses cargo only on each press and requires a new press after cargo is cle
   );
 });
 
-it("swings the entry, shower, and cabinet doors one step per tick until their target", () => {
+it("swings the entry, shower, and cabinet doors one step per tick until their target", async () => {
   const cabinetDoors = {
     sink: "cabinet_sink_door",
     stove: "cabinet_stove_door",
   } as const;
   const names = ["door", "shower_door", ...Object.values(cabinetDoors)];
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom("door", "shower_door", "sink", "stove"),
       fc.array(fc.integer({ min: 0, max: 2 * DOOR_STEPS }), {
@@ -451,8 +451,8 @@ it("swings the entry, shower, and cabinet doors one step per tick until their ta
   );
 });
 
-it("toggles each door once for two taps within a swing and twice for taps a swing apart (ADR 0105)", () => {
-  fc.assert(
+it("toggles each door once for two taps within a swing and twice for taps a swing apart (ADR 0105)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 2 * CAMPER_SPEC.doorSwingTicks }),
       fc.constantFrom("door", "shower_door"),
@@ -532,8 +532,8 @@ it("keeps the snapped yaw when a parked driver's mount changes and boards from d
   expect(f.step().boardDeckRiders).toBe(false);
 });
 
-it("checks both exit cells before parking and departs with the overflow exit even when they later block", () => {
-  fc.assert(
+it("checks both exit cells before parking and departs with the overflow exit even when they later block", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 1 }),
       fc.constantFrom(AIR, ...CLEARABLE_DECORATIONS, "minecraft:stone"),
@@ -563,8 +563,8 @@ it("checks both exit cells before parking and departs with the overflow exit eve
   );
 });
 
-it("recovers a clear unlaid room immediately and clears matching plants once", () => {
-  fc.assert(
+it("recovers a clear unlaid room immediately and clears matching plants once", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 18 }), (index) => {
       const f = fixture();
       const drive = new CamperDrive(f.pose.yaw, {
@@ -597,8 +597,8 @@ it("recovers a clear unlaid room immediately and clears matching plants once", (
   );
 });
 
-it("restores the saved door target through either direction of a partial swing", () => {
-  fc.assert(
+it("restores the saved door target through either direction of a partial swing", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), fc.integer({ min: 1, max: 9 }), (open, step) => {
       const f = fixture();
       const drive = new CamperDrive(0, {
@@ -626,8 +626,8 @@ it("restores the saved door target through either direction of a partial swing",
   );
 });
 
-it("sets, replaces, and empties only known slots and lists decor in slot order (ADR 0093)", () => {
-  fc.assert(
+it("sets, replaces, and empties only known slots and lists decor in slot order (ADR 0093)", async () => {
+  await fc.assert(
     fc.property(shuffledDecor, (placements) => {
       const f = fixture();
       for (const { slot, item } of placements) {
@@ -667,8 +667,8 @@ it("sets, replaces, and empties only known slots and lists decor in slot order (
   );
 });
 
-it("lays the decor with the room on the tick after parking (ADR 0093)", () => {
-  fc.assert(
+it("lays the decor with the room on the tick after parking (ADR 0093)", async () => {
+  await fc.assert(
     fc.property(decor, (placements) => {
       const f = fixture();
       for (const { slot, item } of placements)
@@ -808,8 +808,8 @@ it("restores saved decor and moves an entry of a removed slot to the first free 
   ).toEqual(expected);
 });
 
-it("restores each new standing item in every accepting standing slot", () => {
-  fc.assert(
+it("restores each new standing item in every accepting standing slot", async () => {
+  await fc.assert(
     fc.property(fc.integer(), (yaw) => {
       for (const item of ["alarm_clock", "instant_camera", "binoculars"]) {
         for (const slot of slotsFor(
@@ -840,7 +840,7 @@ it("restores each new standing item in every accepting standing slot", () => {
   );
 });
 
-it("restores saved decor to the first free accepting slot or stows it unchanged (ADR 0103)", () => {
+it("restores saved decor to the first free accepting slot or stows it unchanged (ADR 0103)", async () => {
   const everyDoor = new Set(STORAGE_DOORS.map((d) => d.id));
   const slotId = fc.constantFrom(
     ...DECOR_SLOTS.map((s) => s.id),
@@ -864,7 +864,7 @@ it("restores saved decor to the first free accepting slot or stows it unchanged 
   const items = (list: readonly DecorPlacement[]) =>
     list.map((e) => e.item).sort();
 
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(entry, { maxLength: 40 }), (entries) => {
       const placedByPlace = new Map<string, DecorPlacement>();
       const displaced = entries.filter((e) => {
@@ -1057,8 +1057,8 @@ it("places the item in the pressed slot ahead of a nearer free slot (ADR 0097)",
   ).toBe("dashboard_left");
 });
 
-it("puts the stove item on its one burner and takes no second item while it holds one (ADR 0107, 0112)", () => {
-  fc.assert(
+it("puts the stove item on its one burner and takes no second item while it holds one (ADR 0107, 0112)", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(0, 90, 180, -90), (yaw) => {
       const f = fixture(undefined, yaw);
       f.park();
@@ -1139,8 +1139,8 @@ it("replaces the stove's item when a test sets it again, and refuses the removed
   ]);
 });
 
-it("loads decor saved on a removed stove burner slot onto the stove (ADR 0112)", () => {
-  fc.assert(
+it("loads decor saved on a removed stove burner slot onto the stove (ADR 0112)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("stove", "stove_rear", "stove_wall", "stove_wall_rear"),
       fc.constantFrom(...CAMPING_GEAR_IDS),
@@ -1159,8 +1159,8 @@ it("loads decor saved on a removed stove burner slot onto the stove (ADR 0112)",
   );
 });
 
-it("holds two items on the table: a press on its cell sends the next item to the free end, one pair block draws both, an empty-hand press takes back the end nearest the press, and the camper departs past the pair block (ADR 0108)", () => {
-  fc.assert(
+it("holds two items on the table: a press on its cell sends the next item to the free end, one pair block draws both, an empty-hand press takes back the end nearest the press, and the camper departs past the pair block (ADR 0108)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90),
       fc.constantFrom(["table", "table_aisle"]),

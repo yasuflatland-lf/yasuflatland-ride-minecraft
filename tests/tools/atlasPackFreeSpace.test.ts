@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -74,7 +74,7 @@ const batch = <T>(step: fc.Arbitrary<T>) =>
 
 it("matches maximal free rectangles and fits after overlapping or clipped placements", async () => {
   await fc.assert(
-    fc.asyncProperty(batch(placement), async (cases) => {
+    fc.property(batch(placement), async (cases) => {
       await run(
         `for width, height, placements in cases:
     space = m.FreeSpace(width, height)
@@ -127,7 +127,7 @@ it("matches maximal free rectangles and fits after overlapping or clipped placem
 
 it("matches the cell oracle throughout best-fit sequences in both modes", async () => {
   await fc.assert(
-    fc.asyncProperty(batch(size), async (cases) => {
+    fc.property(batch(size), async (cases) => {
       await run(
         `for width, height, sizes in cases:
     for mode in m.ScoreMode:

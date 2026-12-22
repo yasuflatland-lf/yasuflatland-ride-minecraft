@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   degreesOf,
@@ -11,8 +11,8 @@ const turn = fc.constantFrom<QuarterTurn>(0, 1, 2, 3);
 const dimension = fc.integer({ min: 1, max: 1024 });
 const size = fc.record({ x: dimension, y: dimension, z: dimension });
 
-it("cycles through all four turns before returning to the start", () => {
-  fc.assert(
+it("cycles through all four turns before returning to the start", async () => {
+  await fc.assert(
     fc.property(turn, (start) => {
       let current = start;
       const visited = new Set<QuarterTurn>();
@@ -29,8 +29,8 @@ it("cycles through all four turns before returning to the start", () => {
   );
 });
 
-it("swaps only the horizontal dimensions on odd turns and preserves volume", () => {
-  fc.assert(
+it("swaps only the horizontal dimensions on odd turns and preserves volume", async () => {
+  await fc.assert(
     fc.property(size, turn, (dimensions, turn) => {
       const original = { ...dimensions };
       const result = rotatedSize(Object.freeze(dimensions), turn);

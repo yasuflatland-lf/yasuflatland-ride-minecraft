@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
 import {
@@ -54,8 +54,8 @@ function vehicleIn(grid: { getBlock(cell: Cell): unknown }): Entity {
 }
 
 describe("HeadlightBlocks (ADR 0020)", () => {
-  it("lights the wanted air cells and turns them back into air when the headlights go off", () => {
-    fc.assert(
+  it("lights the wanted air cells and turns them back into air when the headlights go off", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
@@ -72,8 +72,8 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     );
   });
 
-  it("leaves a block the player placed in the beam when the light moves away, and lights its cell again once it is mined (ADR 0020)", () => {
-    fc.assert(
+  it("leaves a block the player placed in the beam when the light moves away, and lights its cell again once it is mined (ADR 0020)", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
@@ -97,8 +97,8 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     );
   });
 
-  it("clears the light of a vehicle that is no longer loaded and keeps the light of a loaded one (ADR 0038)", () => {
-    fc.assert(
+  it("clears the light of a vehicle that is no longer loaded and keeps the light of a loaded one (ADR 0038)", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
@@ -116,8 +116,8 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     );
   });
 
-  it("turns the old dimension's light back into air and lights the new one when the vehicle changes dimension", () => {
-    fc.assert(
+  it("turns the old dimension's light back into air and lights the new one when the vehicle changes dimension", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const overworld = blockGrid();
         const nether = blockGrid();
@@ -223,8 +223,8 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     },
   );
 
-  it("lays each wanted cell again at its new level when its beam's level changes, and saves the new levels", () => {
-    fc.assert(
+  it("lays each wanted cell again at its new level when its beam's level changes, and saves the new levels", async () => {
+    await fc.assert(
       fc.property(cells, fc.integer({ min: 1, max: 15 }), (wanted, d) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
@@ -247,8 +247,8 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     );
   });
 
-  it("clears the saved cells and their levels after a reload", () => {
-    fc.assert(
+  it("clears the saved cells and their levels after a reload", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);

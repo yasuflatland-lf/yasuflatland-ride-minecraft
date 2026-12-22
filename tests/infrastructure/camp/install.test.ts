@@ -1,5 +1,5 @@
 import type { Entity, Player } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TENT_LAYOUT_VERSION, TENT_SPEC } from "../../../src/domain/camp/spec";
 import {
@@ -276,9 +276,9 @@ it("gives the roof tent starter on join and marks the roof tent receipt", () => 
   );
 });
 
-it("claims no camp space for any dimension and integer cell without a tent (ADR 0129)", () => {
+it("claims no camp space for any dimension and integer cell without a tent (ADR 0129)", async () => {
   const { isCampSpace } = install();
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.string(),
       fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),

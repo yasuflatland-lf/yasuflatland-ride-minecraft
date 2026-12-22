@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../../../src/domain/vehicle/driveInput";
@@ -36,8 +36,8 @@ const samples = fc.array(
   { minLength: 1, maxLength: 80 },
 );
 
-it("never dives and sends visual properties only when their values change", () => {
-  fc.assert(
+it("never dives and sends visual properties only when their values change", async () => {
+  await fc.assert(
     fc.property(samples, fc.constantFrom(...FORMS), (ticks, form) => {
       const drive = new ScooterDrive(0, { form });
       const sent = new Map<string, number | boolean>();
@@ -121,8 +121,8 @@ it("resends both inherited and scooter properties after resync", () => {
       out.commands.some((c) => c.type === "setProperty" && c.name === name),
     ).toBe(true);
 });
-it("leans into hover and landing turns with the ground sign", () => {
-  fc.assert(
+it("leans into hover and landing turns with the ground sign", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("hover", "landing"),
       fc.constantFrom(-1, 1),
@@ -170,8 +170,8 @@ it("leans into hover and landing turns with the ground sign", () => {
     ),
   );
 });
-it("bounds flight lean by maxLean and each tick's change by leanRate", () => {
-  fc.assert(
+it("bounds flight lean by maxLean and each tick's change by leanRate", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("hover", "landing"),
       fc.array(axis, { minLength: 20, maxLength: 80 }),
@@ -202,8 +202,8 @@ it("bounds flight lean by maxLean and each tick's change by leanRate", () => {
     ),
   );
 });
-it("eases flight lean upright when steering is released or the driver leaves", () => {
-  fc.assert(
+it("eases flight lean upright when steering is released or the driver leaves", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("hover", "landing"),
       fc.constantFrom(-1, 1),
@@ -286,8 +286,8 @@ it("eases upright during take-off even while steering is held", () => {
   }
   expect(drive.inspect().lean).toBe(0);
 });
-it("floats level without a driver and corrects depth toward the surface", () => {
-  fc.assert(
+it("floats level without a driver and corrects depth toward the surface", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 500 }).map((n) => n / 100),
       (depth) => {
@@ -311,8 +311,8 @@ it("floats level without a driver and corrects depth toward the surface", () => 
   );
 });
 
-it("reports upright straight driving and signed rider lean in sustained turns", () => {
-  fc.assert(
+it("reports upright straight driving and signed rider lean in sustained turns", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(-1, 1),
       fc.integer({ min: 40, max: 100 }),

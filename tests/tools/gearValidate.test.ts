@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 
 const python = (body: string, input: unknown = null) =>
@@ -22,8 +22,8 @@ ${body}
     ),
   );
 
-it("enforces the inclusive item budget across counts", () => {
-  fc.assert(
+it("enforces the inclusive item budget across counts", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer({ min: 0, max: 600 }), {
         minLength: 1,

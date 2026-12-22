@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -33,7 +33,7 @@ const packCase = fc.record({
 describe("atlas packing", () => {
   it("adds seeded orders only for requests of at most 256 regions", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 300 }),
         fc.array(smallRect, { minLength: 1, maxLength: 12 }),
         async (count, sample) => {
@@ -58,7 +58,7 @@ print(json.dumps([len(m.search_orders(sizes)), m.PACK_RANDOM_ORDERS]))`,
 
   it("packs large requests deterministically within 10% of the full-effort area", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(smallRect, { minLength: 257, maxLength: 300 }),
         async (sizes) => {
           const valid = await run(
@@ -149,7 +149,7 @@ print(json.dumps(sorted(names)))`,
 
   it("changes the key when a size, the gutter, or the maximum side changes", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(packCase, { minLength: 10, maxLength: 10 }),
         async (cases) => {
           expect(
@@ -220,7 +220,7 @@ const rect = fc.tuple(
 
 it("preserves overlap symmetry, containment and edge contact for positive rectangles", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.tuple(rect, rect), { minLength: 20, maxLength: 20 }),
       async (cases) => {
         expect(

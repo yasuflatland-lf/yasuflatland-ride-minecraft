@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { normalizeYaw } from "../../../../src/domain/shared/vec";
 import { turnFraction } from "../../../../src/domain/vehicle/motion/turn";
 
 describe("turnFraction", () => {
-  it("gives the normalized yaw change over the turn rate", () => {
-    fc.assert(
+  it("gives the normalized yaw change over the turn rate", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         fc.double({ min: -179, max: 179, noNaN: true }),

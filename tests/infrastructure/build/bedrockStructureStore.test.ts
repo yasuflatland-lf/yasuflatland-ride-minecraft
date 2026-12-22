@@ -1,5 +1,5 @@
 import { StructureRotation } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cellBox } from "../../../src/domain/build/box";
 import type { QuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
@@ -178,8 +178,8 @@ it.each(["getBlocks", "setBlockPermutation"] as const)(
 
 it.each(["getDimension", "get", "createFromWorld"] as const)(
   "maps arbitrary throws from %s to unreadable",
-  (method) => {
-    fc.assert(
+  async (method) => {
+    await fc.assert(
       fc.property(fc.anything(), (error) => {
         engine[method].mockImplementation(() => {
           throw error;

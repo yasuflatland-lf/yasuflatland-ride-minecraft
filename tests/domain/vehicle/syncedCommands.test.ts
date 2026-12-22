@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { EngineCommand } from "../../../src/domain/vehicle/drive";
 import { SyncedCommands } from "../../../src/domain/vehicle/syncedCommands";
@@ -25,8 +25,8 @@ const formCommands = (form: Values["form"]): EngineCommand[] => [
   property("form", form),
 ];
 
-it("resends exactly the latest value of every latch in order after a failed send", () => {
-  fc.assert(
+it("resends exactly the latest value of every latch in order after a failed send", async () => {
+  await fc.assert(
     fc.property(
       values,
       fc.array(values, { maxLength: 80 }),
@@ -89,8 +89,8 @@ it("resends exactly the latest value of every latch in order after a failed send
   );
 });
 
-it("keeps omitted latches pending until their send pass", () => {
-  fc.assert(
+it("keeps omitted latches pending until their send pass", async () => {
+  await fc.assert(
     fc.property(values, ({ bank, gearDown }) => {
       const group = new SyncedCommands<Partial<Values>>()
         .add(

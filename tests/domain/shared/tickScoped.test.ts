@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   TickScopedMap,
@@ -9,7 +9,7 @@ const tick = fc.integer({ min: 0, max: 4 }); // small range so ticks repeat
 const key = fc.constantFrom("a", "b", "c");
 
 describe("tickScoped", () => {
-  it("TickScopedMap returns a value only within the tick it was set in", () => {
+  it("TickScopedMap returns a value only within the tick it was set in", async () => {
     const op = fc.oneof(
       fc.record({
         op: fc.constant("set" as const),
@@ -19,7 +19,7 @@ describe("tickScoped", () => {
       }),
       fc.record({ op: fc.constant("get" as const), tick, key }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(op, { maxLength: 40 }), (ops) => {
         const map = new TickScopedMap<string, number>();
         let modelTick: number | undefined;
@@ -40,8 +40,8 @@ describe("tickScoped", () => {
     );
   });
 
-  it("TickScopedSet.add is true exactly for the first add of a key in a run of equal ticks", () => {
-    fc.assert(
+  it("TickScopedSet.add is true exactly for the first add of a key in a run of equal ticks", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.record({ tick, key }), { maxLength: 40 }),
         (ops) => {

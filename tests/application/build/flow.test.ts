@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ClearSelection } from "../../../src/application/build/clearSelection";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
@@ -96,8 +96,8 @@ function setup() {
   };
 }
 
-it("changes the flow and reports only accepted point taps or material refusals", () => {
-  fc.assert(
+it("changes the flow and reports only accepted point taps or material refusals", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(overworld, nether),
       fc.boolean(),
@@ -365,8 +365,8 @@ it("Cancellation and returning to aiming preserve the confirmed box until Clear"
   expect(e.session.clipboard).toBe(clip);
 });
 
-it("Copy refuses an unconfirmed endpoint and enforces the confirmed copy limit", () => {
-  fc.assert(
+it("Copy refuses an unconfirmed endpoint and enforces the confirmed copy limit", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(BUILD_SPEC.maxCopyVolume, BUILD_SPEC.maxCopyVolume + 1),
       (size) => {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import type { Vec3 } from "../../src/domain/shared/vec";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
 

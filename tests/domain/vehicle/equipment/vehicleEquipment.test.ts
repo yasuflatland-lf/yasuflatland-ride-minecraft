@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import type { Drive } from "../../../../src/domain/vehicle/drive";
@@ -44,8 +44,8 @@ function vehicle(riders: readonly RiderView[] = [driver]) {
 }
 
 describe("Vehicle.switchEquipment (ADR 0024, 0138)", () => {
-  it("switches only on a use that follows a full idle cooldown", () => {
-    fc.assert(
+  it("switches only on a use that follows a full idle cooldown", async () => {
+    await fc.assert(
       fc.property(
         fc
           .uniqueArray(fc.integer({ min: 0, max: 200 }))
@@ -87,8 +87,8 @@ describe("Vehicle.switchEquipment (ADR 0024, 0138)", () => {
   });
 });
 
-it("shares the cooldown across the vehicle's switches", () => {
-  fc.assert(
+it("shares the cooldown across the vehicle's switches", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 200 }), (tick) => {
       const v = vehicle();
       expect(v.switchEquipment(driver.id, BLADE_SWITCH, tick)).toBe(true);
@@ -108,12 +108,12 @@ it("shares the cooldown across the vehicle's switches", () => {
   );
 });
 
-it("requires the driver, a switch declared by the kind, and a drive that can cycle it", () => {
+it("requires the driver, a switch declared by the kind, and a drive that can cycle it", async () => {
   const passenger = riderView("p", {
     offset: defined(SUV_PROFILE.seats.positions[1], "seat 1"),
     seat: 1,
   });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.subarray([driver, passenger]),
       fc.constantFrom(driver.id, passenger.id, asPlayerId("outsider")),
@@ -145,8 +145,8 @@ it("requires the driver, a switch declared by the kind, and a drive that can cyc
   );
 });
 
-it("forces only declared equipment states with or without a driver or cooldown", () => {
-  fc.assert(
+it("forces only declared equipment states with or without a driver or cooldown", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.array(fc.oneof(fc.string(), fc.constantFrom("up", "down")), {

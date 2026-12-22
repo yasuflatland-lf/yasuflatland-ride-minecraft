@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   CHAIR_SPEC,
@@ -89,8 +89,8 @@ it.each(["unset", "unresolvable", "invalid"])(
   },
 );
 
-it("selects the hitter only for tents and resort gear", () => {
-  fc.assert(
+it("selects the hitter only for tents and resort gear", async () => {
+  await fc.assert(
     fc.property(fc.string().map(asPlayerId), (id) => {
       const read = (policy: GiveBackPolicy, hitter: typeof id | undefined) =>
         itemReturnAt(source, itemId, policy, hitter);

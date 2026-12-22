@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { activatesBuildMode, stepMode } from "../../../src/domain/build/mode";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -17,9 +17,9 @@ it.each([
   expect(activatesBuildMode(kind)).toBe(expected);
 });
 
-it("leaves at the configured nonholding tick and resets the streak on holding", () => {
+it("leaves at the configured nonholding tick and resets the streak on holding", async () => {
   const leaveTicks = BUILD_SPEC.modeLeaveTicks;
-  fc.assert(
+  await fc.assert(
     fc.property(fc.nat({ max: leaveTicks - 1 }), (interruption) => {
       let mode = { active: true, streak: 0 };
       for (let tick = 0; tick < interruption; tick++) {

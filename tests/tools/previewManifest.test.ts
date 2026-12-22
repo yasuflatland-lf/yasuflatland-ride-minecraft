@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -181,7 +181,7 @@ it("never assigns sample preview and icon paths to multiple scenes", async () =>
   const worker = startPythonWorker();
   try {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.constantFrom(...oldOutputs),
         fc.stringMatching(/^[a-z_/-]{1,40}$/),
         async (pattern, suffix) => {
@@ -208,7 +208,7 @@ it("selects any subset once, bypasses dependencies, and checks exactly its owner
   const worker = startPythonWorker();
   try {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(
           fc.constantFrom(
             "suv",

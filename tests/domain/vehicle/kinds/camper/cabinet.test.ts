@@ -3,7 +3,7 @@ import { CAMPER_SAVED } from "../../../../../src/domain/vehicle/kinds/camper/sav
 import { camperRoom } from "../../../../support/camperRoom";
 // The wall cabinet's two doors and the items behind them (ADR 0114).
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import { quarterOf } from "../../../../../src/domain/shared/facing";
@@ -109,8 +109,8 @@ it("ignores presses on the cabinet until parked, and on cells that are not the c
   ).toBeUndefined();
 });
 
-it("acts once for two presses within a swing and twice for presses a swing apart, whichever cell takes them (ADR 0105, 0114)", () => {
-  fc.assert(
+it("acts once for two presses within a swing and twice for presses a swing apart, whichever cell takes them (ADR 0105, 0114)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 2 * SWING }),
       fc.constantFrom(...DOORS),
@@ -131,8 +131,8 @@ it("acts once for two presses within a swing and twice for presses a swing apart
   );
 });
 
-it("takes back the item at the pressed end of an open compartment, and shuts the door from an empty end (ADR 0114)", () => {
-  fc.assert(
+it("takes back the item at the pressed end of an open compartment, and shuts the door from an empty end (ADR 0114)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90),
       fc.constantFrom(...DOORS),
@@ -272,8 +272,8 @@ it("shuts both doors at once on departure, keeps their items, and lays them shut
     expect(blockAt(cells, f.aisle(door))).toEqual({ type: "ceiling" });
 });
 
-it("restores each door's swing after a reload of a parked camper, and shuts it when the camper was not parked (ADR 0114)", () => {
-  fc.assert(
+it("restores each door's swing after a reload of a parked camper, and shuts it when the camper was not parked (ADR 0114)", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: 1, noNaN: true }),
       fc.boolean(),

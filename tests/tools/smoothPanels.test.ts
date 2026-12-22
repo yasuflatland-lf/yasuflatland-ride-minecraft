@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { type Cube, type Triple, turnedCorners } from "../support/geometry";
 import { startPythonWorker } from "../support/pythonWorker";
@@ -200,7 +200,7 @@ for (const [name, shape] of [
 ] as const) {
   it(`fills ${name} outlines in both planes and strip directions`, async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         shape,
         fc.boolean(),
         fc.integer({ min: 2, max: 8 }),
@@ -235,7 +235,7 @@ for (const [name, shape] of [
 
 it("fills narrow trapezoids with an acute tip up to their clearance limit", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 2, max: 8 }),
       fc.integer({ min: 2, max: 8 }),
       fc.integer({ min: 2, max: 6 }),
@@ -287,7 +287,7 @@ it("drops a shallow bend and keeps the peak above tolerance", async () => {
 
 it("keeps every sample within tolerance and reduces a straight line to its endpoints", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.integer({ min: -10, max: 10 }), {
         minLength: 3,
         maxLength: 35,
@@ -316,7 +316,7 @@ it("keeps every sample within tolerance and reduces a straight line to its endpo
 
 it("closes the back of every concave joint and leaves convex joints unextended", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 6 }),
       fc.integer({ min: 2, max: 8 }),
       async (s, d) => {

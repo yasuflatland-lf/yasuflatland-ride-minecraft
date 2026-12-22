@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { dominantHorizontalAxis } from "../../../src/domain/build/axis";
 import { ellipseCells } from "../../../src/domain/build/volume/ellipse";
@@ -7,8 +7,8 @@ import { ellipse, ellipseOn } from "../../../src/domain/build/wireframe";
 const coordinate = fc.integer({ min: -100, max: 100 });
 const size = fc.integer({ min: 1, max: 20 });
 
-it("reflects ellipse cells and walls across both axes and marks exposed neighbors", () => {
-  fc.assert(
+it("reflects ellipse cells and walls across both axes and marks exposed neighbors", async () => {
+  await fc.assert(
     fc.property(
       coordinate,
       coordinate,
@@ -38,8 +38,8 @@ it("reflects ellipse cells and walls across both axes and marks exposed neighbor
   );
 });
 
-it("matches horizontal ellipse points and lengths", () => {
-  fc.assert(
+it("matches horizontal ellipse points and lengths", async () => {
+  await fc.assert(
     fc.property(
       coordinate,
       coordinate,
@@ -72,8 +72,8 @@ it("uses both vectors to draw a plane ellipse", () => {
   expect(curve.closed).toBe(true);
 });
 
-it("chooses the dominant horizontal axis with x winning ties", () => {
-  fc.assert(
+it("chooses the dominant horizontal axis with x winning ties", async () => {
+  await fc.assert(
     fc.property(coordinate, coordinate, coordinate, (x, y, z) => {
       expect(dominantHorizontalAxis({ x, y, z })).toBe(
         Math.abs(x) >= Math.abs(z) ? "x" : "z",

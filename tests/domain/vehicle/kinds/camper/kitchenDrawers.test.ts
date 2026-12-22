@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { CAMPING_GEAR_IDS } from "../../../../../src/domain/vehicle/kinds/camper/campingGear";
 import {
@@ -74,8 +74,8 @@ it("isolates the shared drawer cell and seam split from the model constants", ()
   );
 });
 
-it("routes every press height in either band to its drawer and leaves the counter top alone", () => {
-  fc.assert(
+it("routes every press height in either band to its drawer and leaves the counter top alone", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: 1, noNaN: true }),
       fc.constantFrom(0, 90, 180, -90),
@@ -102,8 +102,8 @@ it("routes every press height in either band to its drawer and leaves the counte
   ).toBeUndefined();
 });
 
-it("lays one compartment for both openings and no plates", () => {
-  fc.assert(
+it("lays one compartment for both openings and no plates", async () => {
+  await fc.assert(
     fc.property(
       fc.subarray(["drawer_top", "drawer_bottom"] as const),
       (open) => {
@@ -118,8 +118,8 @@ it("lays one compartment for both openings and no plates", () => {
   );
 });
 
-it("toggles independently with the existing opening-window debounce and shuts every drawer", () => {
-  fc.assert(
+it("toggles independently with the existing opening-window debounce and shuts every drawer", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...doors),
       fc.integer({ min: 0, max: 20 }),
@@ -141,8 +141,8 @@ it("toggles independently with the existing opening-window debounce and shuts ev
   );
 });
 
-it("reports every nonzero drawer opening step through shown during opening and closing", () => {
-  fc.assert(
+it("reports every nonzero drawer opening step through shown during opening and closing", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...doors),
       fc.integer({ min: 1, max: 10 }),

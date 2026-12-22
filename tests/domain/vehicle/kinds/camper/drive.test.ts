@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
 import { CAMPING_GEAR_IDS } from "../../../../../src/domain/vehicle/kinds/camper/campingGear";
@@ -28,8 +28,8 @@ function context(): TickContext {
   };
 }
 
-it("reaches 95 percent speed in 60 to 90 ticks and stays within its cap for 300 ticks", () => {
-  fc.assert(
+it("reaches 95 percent speed in 60 to 90 ticks and stays within its cap for 300 ticks", async () => {
+  await fc.assert(
     fc.property(fc.double({ min: 0, max: 360, noNaN: true }), (yaw) => {
       const drive = new CamperDrive(yaw, {});
       let body: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
@@ -101,8 +101,8 @@ it.each([
   },
 );
 
-it("never lets the front pass a wall face while driving into it from any start", () => {
-  fc.assert(
+it("never lets the front pass a wall face while driving into it from any start", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: 40, noNaN: true }),
       fc.double({ min: 0, max: 1, noNaN: true }),
@@ -139,8 +139,8 @@ it("never lets the front pass a wall face while driving into it from any start",
   );
 });
 
-it("never lets the front pass a one-thick wall while driving into it from any start", () => {
-  fc.assert(
+it("never lets the front pass a one-thick wall while driving into it from any start", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: 40, noNaN: true }),
       fc.double({ min: 0, max: 1, noNaN: true }),
@@ -234,8 +234,8 @@ it.each([
   },
 );
 
-it("undocks and drives on when the restored unlaid room fails the park check", () => {
-  fc.assert(
+it("undocks and drives on when the restored unlaid room fails the park check", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90),
       fc.integer({ min: 0, max: 167 }),
@@ -293,8 +293,8 @@ it("undocks and drives on when the restored unlaid room fails the park check", (
   );
 });
 
-it("resync resends all room properties with current values while driving or parked", () => {
-  fc.assert(
+it("resync resends all room properties with current values while driving or parked", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.boolean(),
@@ -365,8 +365,8 @@ it("resync resends all room properties with current values while driving or park
   );
 });
 
-it("includes every restored decor item in cargo, even when its slot is gone or full", () => {
-  fc.assert(
+it("includes every restored decor item in cargo, even when its slot is gone or full", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.constantFrom(...CAMPING_GEAR_IDS), { maxLength: 40 }),
       fc.boolean(),
@@ -383,8 +383,8 @@ it("includes every restored decor item in cargo, even when its slot is gone or f
   );
 });
 
-it("drops a saved oil lamp and a saved lantern at every heading", () => {
-  fc.assert(
+it("drops a saved oil lamp and a saved lantern at every heading", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: -720, max: 720, noNaN: true }),
       fc.boolean(),
@@ -408,8 +408,8 @@ it("drops a saved oil lamp and a saved lantern at every heading", () => {
   );
 });
 
-it("has no bed spawn cell before parking (ADR 0182)", () => {
-  fc.assert(
+it("has no bed spawn cell before parking (ADR 0182)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -720, max: 720 }),
       fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),

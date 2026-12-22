@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PlaceBeachChair } from "../../../src/application/resort/placeBeachChair";
 import { PlaceFurniture } from "../../../src/application/resort/placeFurniture";
@@ -45,8 +45,8 @@ describe.each(furnitureKinds)("%s", (kind) => {
     yaw: fc.integer({ min: -360, max: 360 }),
     slot: fc.integer({ min: 0, max: 8 }),
   });
-  it("rejects every placement obstruction before payment or spawn", () => {
-    fc.assert(
+  it("rejects every placement obstruction before payment or spawn", async () => {
+    await fc.assert(
       fc.property(command, fc.integer({ min: 0, max: 2 }), (cmd, reason) => {
         const world = fakeFurnitureWorld(kind);
         if (reason === 0) cmd.face = "down";
@@ -109,8 +109,8 @@ describe.each(furnitureKinds)("%s", (kind) => {
     expect(world.layTop).not.toHaveBeenCalled();
   });
 
-  it("rejects an obstruction over any of the footprint cells before charging", () => {
-    fc.assert(
+  it("rejects an obstruction over any of the footprint cells before charging", async () => {
+    await fc.assert(
       fc.property(command, fc.nat(), (cmd, index) => {
         const cells = furnitureClearCells(
           furniturePose(cmd.block, cmd.yaw, kind),
@@ -135,8 +135,8 @@ describe.each(furnitureKinds)("%s", (kind) => {
       }),
     );
   });
-  it("requires solid support below every footprint cell", () => {
-    fc.assert(
+  it("requires solid support below every footprint cell", async () => {
+    await fc.assert(
       fc.property(command, (cmd) => {
         for (const support of furnitureSupportCells(
           furniturePose(cmd.block, cmd.yaw, kind),
@@ -154,7 +154,7 @@ describe.each(furnitureKinds)("%s", (kind) => {
   });
 });
 
-it("accepts a second resort placement only when its footprint is disjoint", () => {
+it("accepts a second resort placement only when its footprint is disjoint", async () => {
   const kind = fc.constantFrom(...furnitureKinds, "beach_chair" as const);
   const heading = fc.constantFrom(0, 90, 180, 270);
   const offset = fc
@@ -164,7 +164,7 @@ it("accepts a second resort placement only when its footprint is disjoint", () =
       z: fc.integer({ min: -2, max: 2 }),
     })
     .map(cellOf);
-  fc.assert(
+  await fc.assert(
     fc.property(
       kind,
       kind,

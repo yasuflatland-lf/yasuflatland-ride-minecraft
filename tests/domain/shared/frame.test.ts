@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   LocalFrame,
@@ -36,8 +36,8 @@ const local = fc.record({
 });
 
 describe("LocalFrame", () => {
-  it("round trips ahead, left, and up at any yaw", () => {
-    fc.assert(
+  it("round trips ahead, left, and up at any yaw", async () => {
+    await fc.assert(
       fc.property(world, yaw, local, (origin, yaw, point) => {
         const frame = new LocalFrame(origin, yaw);
         const back = frame.toLocal(frame.toWorld(point));
@@ -60,8 +60,8 @@ describe("LocalFrame", () => {
     ).toBe(-0);
   });
 
-  it("preserves both translation orders and the untranslated offset bit for bit", () => {
-    fc.assert(
+  it("preserves both translation orders and the untranslated offset bit for bit", async () => {
+    await fc.assert(
       fc.property(world, yaw, local, (origin, yaw, point) => {
         const { ahead, left, up } = point;
         const f = forward(yaw);
@@ -84,8 +84,8 @@ describe("LocalFrame", () => {
     );
   });
 
-  it("preserves fractional placements on exact grid axes bit for bit", () => {
-    fc.assert(
+  it("preserves fractional placements on exact grid axes bit for bit", async () => {
+    await fc.assert(
       fc.property(
         world,
         fc.constantFrom(0, 90, 180, 270),
@@ -107,8 +107,8 @@ describe("LocalFrame", () => {
     );
   });
 
-  it("uses model right and rear for seating offsets", () => {
-    fc.assert(
+  it("uses model right and rear for seating offsets", async () => {
+    await fc.assert(
       fc.property(world, yaw, world, (origin, yaw, seat) => {
         const f = forward(yaw);
         const r = rightOf(f);
@@ -126,8 +126,8 @@ describe("LocalFrame", () => {
     );
   });
 
-  it("preserves tabletop pixel rotation, scaling, and translation", () => {
-    fc.assert(
+  it("preserves tabletop pixel rotation, scaling, and translation", async () => {
+    await fc.assert(
       fc.property(world, yaw, world, world, (at, yaw, spot, point) => {
         const host = { at, yaw };
         const c = Math.cos(degToRad(yaw));

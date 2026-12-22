@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   defineStock,
@@ -19,8 +19,8 @@ const groups = {
   equipment: [item("e")],
 };
 
-it("keeps each and missing single items in their original order", () => {
-  fc.assert(
+it("keeps each and missing single items in their original order", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({
@@ -48,8 +48,8 @@ it("keeps each and missing single items in their original order", () => {
   );
 });
 
-it("rejects empty groups and repeated IDs within or across groups", () => {
-  fc.assert(
+it("rejects empty groups and repeated IDs within or across groups", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...TOOLBOX_GROUPS),
       fc.constantFrom(...TOOLBOX_GROUPS),
