@@ -52,7 +52,9 @@ Copy takes everything in the box: blocks and air, chest and other container cont
 2. Face the site and tap a block with Structure Placer or Selection Wand. The outline centers the structure on the tapped column, with its bottom one block above the tap plus the remembered height offset. The marked bottom edge faces you.
 3. Use Paste Rotate until the side you want as the front faces you at the marked edge. Each press turns the structure clockwise by 90 degrees and remembers the new front.
 4. With Structure Placer or Selection Wand, use a plain air press to open the placer menu. Choose **Raise** or **Lower** to move the outline one block at a time. The menu reopens with the new height offset. Choose **Cancel** to return to aiming.
-5. Retap the same block after a short pause, or use Paste Place to confirm. Use Build Undo to restore the original blocks. Tap another block to place again, or open the placer menu in air and choose **End pasting**. **Choose another structure** opens the picker again.
+5. Retap the same block after a short pause, or use Paste Place to confirm. Use Build Undo to restore the whole box, including chest contents and animals. Tap another block to place again, or open the placer menu in air and choose **End pasting**. **Choose another structure** opens the picker again.
+
+A placement that overlaps a vehicle or its space, a tent or its space, or a block laid by the add-on is refused as a whole. Otherwise, it replaces the whole destination box, including chests already there, and removes the animals and other entities in it first.
 
 The structure stays saved when you end pasting. Front and height offset are remembered for each structure across players in the world. Structures can be as large as the engine allows (64 x 384 x 64); a very large placement or Undo stops the server for several seconds. See [ADR 0272](../adr/0272-place-loaded-structures-centered-in-front-of-the-player.md).
 

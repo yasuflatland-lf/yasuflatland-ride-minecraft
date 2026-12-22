@@ -1,4 +1,5 @@
 import { globSync, readFileSync } from "node:fs";
+import { normalize } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readRgbaPng } from "../support/png";
 
@@ -77,13 +78,17 @@ describe("Build control glyph icons", () => {
 
 describe("Building Tools recipes and names", () => {
   it("gives Structure Placer ingredients distinct from every other recipe", () => {
-    const path =
-      "packs/yasu_ride_bp/recipes/yasu_build/structure_placer.recipe.json";
+    const path = normalize(
+      "packs/yasu_ride_bp/recipes/yasu_build/structure_placer.recipe.json",
+    );
     const placer = read(path)["minecraft:recipe_shapeless"];
     const ingredientIds = (ingredients: { item?: string; tag?: string }[]) =>
       ingredients.map((ingredient) => ingredient.item ?? ingredient.tag).sort();
     const expected = ingredientIds(placer.ingredients);
-    for (const otherPath of globSync("packs/yasu_ride_bp/recipes/**/*.json")) {
+    const paths = globSync("packs/yasu_ride_bp/recipes/**/*.json");
+    expect(paths).toContain(path);
+    expect(paths.length).toBeGreaterThan(1);
+    for (const otherPath of paths) {
       if (otherPath === path) continue;
       const recipe = read(otherPath);
       const shaped = recipe["minecraft:recipe_shaped"];
