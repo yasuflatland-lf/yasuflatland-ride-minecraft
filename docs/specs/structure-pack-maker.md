@@ -24,6 +24,15 @@
 - Implementation: `.dependency-cruiser.cjs`, `package.json`, `site/package.json`.
 - Verification: `pnpm lint:deps` checks imports from `src/`, `site/lib/` and `site/app/` only. It skips `site/tests/` and site configuration files. `site/tests/boundary.test.ts` checks the manifests and rejects `.tsx` and `.jsx` files anywhere under `site/lib/` because JSX can import the React runtime implicitly. `tests/architecture.test.ts` checks all five rules with allowed and forbidden imports, including both directions of the test pack boundary and a type-only React import.
 
+### Announcement
+
+- Applies to: The announcement message and script generators in the page domain.
+- Rule: The domain serializes structure identifiers in order into JSON messages of the form `{"v":1,"ids":[...]}`. Each message holds as many identifiers as fit within 1,800 characters, and an empty list produces no messages. The generated `scripts/announce.js` source embeds the messages as data and subscribes to world load and `yasu_build:list_structures` requests to send them through `yasu_build:structures`.
+- Agreement: Proposed
+- Basis: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, announcement messages and script template.
+- Implementation: `site/lib/domain/announcement.ts`.
+- Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends.
+
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
