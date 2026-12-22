@@ -637,12 +637,15 @@ Setup: in a world that used MyCar 0.5.0, place two vehicles and switch the headl
 
 ## Structure Pack Maker
 
-Run both checks on iPad in order. The files are in `dist/structure-pack-probe/` only in the checkout that built them because Git ignores `dist/`.
+Run Import and Re-import in order on iPad. The probe files for those two checks are in `dist/structure-pack-probe/` only in the checkout that built them because Git ignores `dist/`.
 
-| Check     | Steps and pass condition                                                                                                                | PC  | iPad |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
-| Import    | Open `probe_pack-2026.1222.27922.mcpack` on iPad. Minecraft imports it and lists `probe_pack` under behavior packs.                     |     |      |
-| Re-import | Then open `probe_pack-2026.1222.28800.mcpack`. Only one `probe_pack` remains under behavior packs and its version is `2026.1222.28800`. |     |      |
+| Check            | Steps and pass condition                                                                                                                                                      | PC  | iPad |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
+| Import           | Open `probe_pack-2026.1222.27922.mcpack` on iPad. Minecraft imports it and lists `probe_pack` under behavior packs.                                                           |     |      |
+| Re-import        | Then open `probe_pack-2026.1222.28800.mcpack`. Only one `probe_pack` remains under behavior packs and its version is `2026.1222.28800`.                                       |     |      |
+| Safari on iPad   | In Safari, choose structure files from the Files app, enter a pack name and download the pack. Open the file with Minecraft and verify that it imports.                       |     |      |
+| Place in a world | In an iPad world with Yasuflatland Ride and the generated pack enabled, type the identifier shown on the page into the Structure Placer. Verify that it places the structure. |     |      |
+| Realm            | On a Realm with Yasuflatland Ride and the generated pack enabled, enter the same identifier in the Structure Placer and verify that it places the structure.                  |     |      |
 
 ## Building tools (ADR 0198)
 

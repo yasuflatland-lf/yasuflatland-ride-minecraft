@@ -62,7 +62,7 @@
 
 ### Input validation
 
-- Applies to: The form model in `site/lib/application/`, which the page does not use yet.
+- Applies to: The form model in `site/lib/application/` used by the page.
 - Rule: A single parse reports all applicable issues and returns `PackContents` only on success.
   - At `["packName"]`, report `packName.empty` for an empty name, `packName.tooLong` above `LIMITS.packNameMaxLength`, `packName.invalidCharacters` for a name outside the pack name pattern or `packName.reserved` for a reserved name. Use the first error from `parsePackName`.
   - At `["structures"]`, report `structures.empty` for no rows, `structures.tooMany` above `LIMITS.maxStructures` rows and `structures.totalTooLarge` when the sum of all on-disk byte lengths exceeds `LIMITS.maxTotalBytes`.
@@ -74,6 +74,19 @@
 - Implementation: `site/lib/application/packInput.ts`, `site/lib/application/packMakerState.ts`, `site/lib/application/packMakerView.ts`.
 - Verification: `site/tests/application/packInput.test.ts` checks codes, paths, limits and parsed contents. `site/tests/application/packMakerState.test.ts` checks edits and key allocation. `site/tests/application/packMakerView.test.ts` checks identifiers, sizes and error placement.
 
+### Page behavior
+
+- Applies to: File selection, editing and download in Structure Pack Maker.
+- Rule: Keep all file bytes, file names and pack names in the browser.
+  - Accept multiple files by drop or through Choose files. Allow the same file to be selected again. Preserve selection order and on-disk lengths. Skip reading files above `LIMITS.maxFileBytes` and use empty bytes for skipped or failed reads.
+  - Show a removable row per file with its editable suggested name, identifier when available, dimensions or `-`, and file size in KB or MB. Include the file name in the name input's accessible label. Hide the table when empty.
+  - Validate on every change. Show field errors next to their inputs and list errors above Download pack. Leave an empty pack name and empty list silent. Show a note for dimensions above the engine limit.
+  - Enable Download pack only for valid contents while idle. Build the versioned `.mcpack` locally, show Building... while busy and report success or failure. Advise users to remove an older pack before importing an update.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, local file processing and page layers.
+- Implementation: `site/app/page.tsx`, `site/app/components/packMaker/`, `site/app/components/ui/`.
+- Verification: `site/tests/app/messages.test.ts` checks issue messages, limits and formatting. In a browser, add three structures, create and fix a duplicate name, add and remove a text file, enter `house_pack` and inspect the downloaded archive. See the [device checks](../manual-test.md#structure-pack-maker).
+
 ### Look
 
 - Applies to: The static page and its shared UI parts.
@@ -83,7 +96,8 @@
   - Spacing: `--space-xxs` (4px), `--space-xs` (8px), `--space-sm` (12px), `--space-md` (16px), `--space-lg` (18px), `--space-xl` (24px), `--space-xxl` (32px), and `--space-huge` (48px).
   - Radii: `--radius-field` (4px), `--radius-panel` (8px), and `--radius-pill` (32px).
   - Type sizes: Display (48px, 40px below 600px), Body (16px), Button (13.008px), Eyebrow (12px), and Caption (13.008px).
-  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the heading and introduction, outlined drop band with Choose files, pack name panel with a disabled input and hint, disabled Download pack button, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles and the page has no file selection or download behavior.
+  - Field messages begin with `ERROR` or `NOTE` in Eyebrow style. Both use the same text color. `TextLink` is an underlined text button without a border or background. The drop band border turns `--color-text` while files are dragged over it.
+  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the heading and introduction, outlined drop band with Choose files, structure table when files are present, pack name panel with an input and hint, download band with an update notice, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles. Below 600px, each structure row stacks its cells.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
 - Implementation: `site/app/styles/tokens.css`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/page.tsx`, `site/app/layout.tsx`.
@@ -92,4 +106,4 @@
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
-- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The page application layer can build pack bytes, but the page does not yet offer a download, and the add-on (`src/infrastructure/build/`) does not yet receive the announcement.
+- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The add-on (`src/infrastructure/build/`) does not yet receive the announcement.
