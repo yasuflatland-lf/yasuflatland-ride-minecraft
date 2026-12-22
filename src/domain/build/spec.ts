@@ -5,6 +5,7 @@ export const BUILD_SPEC = Object.freeze({
   placerListLimit: 40,
   placerNameMaxLength: 128,
   placerMemoryLimit: 64,
+  placerAnnouncedMemoryLimit: 400,
   placeLiftLimit: 64,
   reach: 64, // blocks along the view ray before an aim counts as air
   // The spike confirmed taps at 3 blocks. Five is an unmeasured starting value

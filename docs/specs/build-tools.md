@@ -22,6 +22,7 @@
 - Source: [0257](../adr/0257-tap-the-build-wand-virtual-block-through-an-invisible-target-entity.md)
 - Source: [0262](../adr/0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md)
 - Source: [0272](../adr/0272-place-loaded-structures-centered-in-front-of-the-player.md)
+- Source: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 - Excluded: [0205](../adr/0205-structured-adr-metadata-and-current-specs.md): defines the documentation format and checks, not build behavior
 - Excluded: [0180](../adr/0180-a-wide-bulldozer-blade.md): extends the Building Tools group with Wide Blade; switch behavior belongs to the bulldozer spec
 - Excluded: [0181](../adr/0181-a-road-paver-on-the-bulldozer.md): extends the Building Tools group with Road Paver; paving and switch behavior belong to the bulldozer spec
@@ -251,6 +252,15 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 - Implementation: `src/application/build/listStructures.ts`, `src/application/build/menuChoices.ts`, `src/infrastructure/build/bedrock/bedrockStructureCatalog.ts` and `src/infrastructure/build/bedrock/buildMenus.ts`.
 - Verification: `tests/application/build/listStructures.test.ts`, `tests/application/build/menuChoices.test.ts`, `tests/infrastructure/build/bedrockStructureCatalog.test.ts`, `tests/infrastructure/build/buildMenus.test.ts` and `tests/infrastructure/build/wand.test.ts` cover listing, loading, forms and routing. The headless `build_placer_catalog` scenario in `src/test-pack/scenarios/buildPlacer.ts` passed against a BDS container in this pull request’s CI in-game run on 2026-12-22. Scenario `build_placer_flow` exercises the structure and placer menu choices, a tap, rotation, raise, retap, Build Undo, End pasting and remembered placement after reloading. It awaits a BDS run with a connected player. The picker forms and Structure Placer presses on PC and iPad remain unverified (BT57-BT64).
 
+### Structure announcements
+
+- Applies to: Structure packs that send `yasu_build:structures` to Ride.
+- Rule: Subscribe at module load and accept only Server events for this ID. Send one empty `yasu_build:list_structures` request on `worldLoad` with no separate request at script start. Silently reject malformed JSON or a root other than an object with numeric `v` equal to 1 and an `ids` array. Ignore extra fields. Trim each string and keep names of 1 to 128 characters in order, skipping invalid entries individually. Store the first 400 distinct names (`BUILD_SPEC.placerAnnouncedMemoryLimit`) in memory for this world session. Warn once in the console on the first overflow. Names remain unverified until a catalog lookup.
+- Agreement: Proposed
+- Basis: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decisions 1 to 4.
+- Implementation: `src/domain/build/placer/announcement.ts`, `src/domain/build/placer/announced.ts`, `src/application/build/receiveStructureAnnouncement.ts`, `src/infrastructure/build/persistence/inMemoryAnnouncedStructures.ts` and `src/infrastructure/build/bedrock/handlers/structureAnnouncements.ts`.
+- Verification: `tests/domain/build/structureAnnouncement.test.ts` and `tests/domain/build/announcedNames.test.ts` cover parsing, arrival order and the limit. `tests/application/build/receiveStructureAnnouncement.test.ts`, `tests/infrastructure/build/inMemoryAnnouncedStructures.test.ts` and `tests/infrastructure/build/structureAnnouncements.test.ts` check warnings, storage, event filtering and request timing.
+
 ### Borrowed structures
 
 - Applies to: The structure picker and the `placer <name>` and `menu structure <name>` test hooks.
@@ -372,6 +382,8 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 - Verification: `tests/domain/build/terrainPoints.test.ts` checks the rotated footprint, the two terrain height limits and repeated Fill below after a live height change. `tests/application/build/undoCoverage.test.ts` checks that the taps span the footprint through rotation, Undo, height aiming, builds, menus and Cancel. `tests/domain/build/fillBelow.test.ts` compares generated worlds with an independent connectivity oracle, verifies one scan per read, bounded writes, solid exclusion, and slope/cavern/passage/overhang examples. `tests/application/build/terrain.test.ts` checks barriers, refusal, budget, history and escape; `tests/infrastructure/build/buildMenus.test.ts` checks the displayed dimension bottom and selected top heights, including Overworld, Nether, End, and a nonstandard dimension minimum. Scenarios `build_fill_below_pit`, `build_fill_below_overhang`, `build_fill_below_stays_inside`, `build_fill_below_water`, `build_fill_below_material_refused`, `build_fill_below_no_undo`, and `build_fill_below_unstuck` are registered but not run. Device behavior, worst-case elapsed time and typed-array memory remain unverified; see manual BT27-BT31.
 
 ## Open issues
+
+- Ride keeps announced names but the picker does not list them yet. [7/7] #3151 adds those rows.
 
 - ADR 0272 Decision 7 calls for evicting the least recently used structure. Placement memory evicts the least recently updated one. A successful typed load, Paste Rotate, Raise or Lower refreshes the entry. Loading from the list or placing the structure does not.
 
