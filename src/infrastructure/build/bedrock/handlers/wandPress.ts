@@ -6,6 +6,7 @@ import type {
 } from "../../../../application/build/pressWand";
 import type { BlockTap } from "../../../../domain/build/blockTap";
 import {
+  type AimRole,
   type PressIntent,
   routePress,
 } from "../../../../domain/build/flow/press";
@@ -39,11 +40,12 @@ export function showFollowUp(
 
 export function blockPressIntent(
   flow: BuildFlow | undefined,
+  role: AimRole,
   sneaking: boolean,
 ): PressIntent["kind"] {
   return routePress({
     flow: flow ?? { kind: "idle" },
-    role: "wand",
+    role,
     route: "blockInteract",
     target: "block",
     sneaking,
@@ -55,12 +57,14 @@ export function pressBlockCell(
   {
     player,
     playerId,
+    role,
     tap,
     quietTicks,
     tick,
   }: {
     player: Player;
     playerId: PlayerId;
+    role: AimRole;
     tap: BlockTap;
     quietTicks?: number;
     tick?: number;
@@ -68,7 +72,10 @@ export function pressBlockCell(
   intent: PressIntent["kind"],
 ): void {
   if (!player.isValid) return;
-  if (blockPressIntent(repo.get(playerId)?.flow, player.isSneaking) !== intent)
+  if (
+    blockPressIntent(repo.get(playerId)?.flow, role, player.isSneaking) !==
+    intent
+  )
     return;
   const ray =
     intent === "aimHeight" || intent === "confirmLiveHeight"
