@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { BuildMessage } from "../../../src/application/build/ports/feedback";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -76,9 +76,9 @@ function preview(part: Partial<PreviewSet>): PreviewSet {
   };
 }
 
-it("keeps all production feedback calls identical with recording enabled", () => {
+it("keeps all production feedback calls identical with recording enabled", async () => {
   const size = fc.record({ x: fc.nat(), y: fc.nat(), z: fc.nat() });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({
         id: fc.string(),
@@ -179,8 +179,8 @@ it("keeps all production feedback calls identical with recording enabled", () =>
   );
 });
 
-it("preserves permutation states and refuses protected or laid cells", () => {
-  fc.assert(
+it("preserves permutation states and refuses protected or laid cells", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.boolean(),
@@ -219,8 +219,8 @@ it("preserves permutation states and refuses protected or laid cells", () => {
   );
 });
 
-it("checks only space protection for snapshot restoration without reading blocks", () => {
-  fc.assert(
+it("checks only space protection for snapshot restoration without reading blocks", async () => {
+  await fc.assert(
     fc.property(cell, fc.boolean(), (at, protectedCell) => {
       const isProtected = vi.fn(() => protectedCell);
       const blocks = new BedrockBlockWorld({ isProtected });
@@ -274,9 +274,9 @@ it("fails closed for unreadable blocks and rejected permutations", () => {
   );
 });
 
-it("supplies the English action bar arguments for every build message", () => {
+it("supplies the English action bar arguments for every build message", async () => {
   const english = readLang("packs/yasu_ride_rp/texts/en_US.lang");
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.nat(),
       fc.nat(),
@@ -364,8 +364,8 @@ it("supplies the English action bar arguments for every build message", () => {
   );
 });
 
-it("sends translated sizes and bounded player-only particles at block centers", () => {
-  fc.assert(
+it("sends translated sizes and bounded player-only particles at block centers", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -458,8 +458,8 @@ it("sends translated sizes and bounded player-only particles at block centers", 
   );
 });
 
-it("draws the marker particles on the corner boundary for the owner only", () => {
-  fc.assert(
+it("draws the marker particles on the corner boundary for the owner only", async () => {
+  await fc.assert(
     fc.property(cell, (at) => {
       const spawnParticle = vi.fn();
       const player = {
@@ -491,8 +491,8 @@ it("draws the marker particles on the corner boundary for the owner only", () =>
   );
 });
 
-it("stops a corner marker at the first rejected particle without throwing", () => {
-  fc.assert(
+it("stops a corner marker at the first rejected particle without throwing", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 0, max: 11 }),
@@ -525,8 +525,8 @@ it("stops a corner marker at the first rejected particle without throwing", () =
   );
 });
 
-it("passes each edge's axis and length to its particle", () => {
-  fc.assert(
+it("passes each edge's axis and length to its particle", async () => {
+  await fc.assert(
     fc.property(cell, (at) => {
       const spawnParticle = vi.fn();
       engine.getEntity.mockReturnValue({
@@ -641,8 +641,8 @@ it("draws outlines with the outline particle and flames without Molang variables
   ]);
 });
 
-it("converts each dimension's exclusive height maximum to the highest block Y", () => {
-  fc.assert(
+it("converts each dimension's exclusive height maximum to the highest block Y", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -128, max: 128 }),
       fc.integer({ min: 1, max: 1024 }),

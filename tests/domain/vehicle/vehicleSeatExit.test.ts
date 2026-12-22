@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import { forward } from "../../../src/domain/shared/vec";
@@ -22,8 +22,8 @@ const point = fc.record({
 });
 const exitPoint = fc.record({ x: finite(-3, 3), z: finite(-3, 3) });
 
-it("places only leaving riders at the configured exit in the post-step frame", () => {
-  fc.assert(
+it("places only leaving riders at the configured exit in the post-step frame", async () => {
+  await fc.assert(
     fc.property(
       finite(-180, 179.999999),
       point,

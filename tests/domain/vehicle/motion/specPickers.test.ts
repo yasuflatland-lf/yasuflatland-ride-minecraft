@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ticks } from "../../../../src/domain/shared/ticks";
 import {
@@ -18,7 +18,7 @@ import {
 const tuning = fc.double({ noNaN: true, noDefaultInfinity: true });
 const duration = fc.nat().map(ticks);
 
-it("selects only the ground motion and tyre fields from a kind spec", () => {
+it("selects only the ground motion and tyre fields from a kind spec", async () => {
   const motion = fc.record({
     maxSpeed: tuning,
     maxReverse: tuning,
@@ -32,7 +32,7 @@ it("selects only the ground motion and tyre fields from a kind spec", () => {
   });
   const tyres = fc.record({ handbrakeGrip: tuning, creepSpeed: tuning });
 
-  fc.assert(
+  await fc.assert(
     fc.property(motion, tyres, tuning, (motion, tyres, extra) => {
       const spec = { ...motion, ...tyres, extra };
       const motionLimits = motionLimitsOf(spec);
@@ -45,7 +45,7 @@ it("selects only the ground motion and tyre fields from a kind spec", () => {
   );
 });
 
-it("builds the two media and combines them with the transforming fields and policies", () => {
+it("builds the two media and combines them with the transforming fields and policies", async () => {
   const transforming = fc.record({
     carHeight: tuning,
     doubleTapTicks: duration,
@@ -78,7 +78,7 @@ it("builds the two media and combines them with the transforming fields and poli
     waterPolicy: fc.constantFrom(surfacePolicy(ticks(45)), SUBMERGE),
   });
 
-  fc.assert(
+  await fc.assert(
     fc.property(
       transforming,
       speedsAndDrag,

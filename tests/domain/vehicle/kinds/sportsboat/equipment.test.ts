@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../../src/domain/shared/ids";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
@@ -27,8 +27,8 @@ const step = (drive: SportsboatDrive) =>
       (c) => c.type === "setProperty" && c.name === "icebreaker",
     );
 
-it("restores only literal true and round trips state changes with one command per change", () => {
-  fc.assert(
+it("restores only literal true and round trips state changes with one command per change", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(fc.boolean(), fc.string(), fc.integer(), fc.constant(undefined)),
       fc.array(fc.boolean(), { minLength: 1, maxLength: 60 }),
@@ -65,8 +65,8 @@ it("restores only literal true and round trips state changes with one command pe
   );
 });
 
-it("rejects unrelated items and invalid states without changing the mode", () => {
-  fc.assert(
+it("rejects unrelated items and invalid states without changing the mode", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(ICEBREAKER_SWITCH, BLADE_SWITCH),
       fc.oneof(fc.string(), fc.constantFrom("up", "down")),
@@ -88,8 +88,8 @@ it("rejects unrelated items and invalid states without changing the mode", () =>
   );
 });
 
-it("lets only the boat driver toggle through off, on and off", () => {
-  fc.assert(
+it("lets only the boat driver toggle through off, on and off", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 10000 }), (tick) => {
       const drive = new SportsboatDrive(0, {});
       const riders = SPORTSBOAT_PROFILE.seats.positions

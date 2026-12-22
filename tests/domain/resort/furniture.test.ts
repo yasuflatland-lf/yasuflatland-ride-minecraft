@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   diningTableTopCells,
@@ -35,8 +35,8 @@ const playerRight: Record<Facing4, { x: number; z: number }> = {
 describe("furniture placement", () => {
   for (const kind of kinds) {
     for (const facing of facings) {
-      it(`${kind} has distinct floor cells, support and clearance at player yaw ${facing}`, () => {
-        fc.assert(
+      it(`${kind} has distinct floor cells, support and clearance at player yaw ${facing}`, async () => {
+        await fc.assert(
           fc.property(cellArb, (block) => {
             const pose = furniturePose(block, facing, kind);
             const spec = FURNITURE_SPEC[kind];
@@ -72,8 +72,8 @@ describe("furniture placement", () => {
     }
   }
 
-  it("extends the double sofa to the player's right at every facing", () => {
-    fc.assert(
+  it("extends the double sofa to the player's right at every facing", async () => {
+    await fc.assert(
       fc.property(cellArb, (block) => {
         for (const facing of facings) {
           const pose = furniturePose(block, facing, "sofa_double");
@@ -95,8 +95,8 @@ describe("furniture placement", () => {
     );
   });
 
-  it("faces toward the player for arbitrary headings and every kind", () => {
-    fc.assert(
+  it("faces toward the player for arbitrary headings and every kind", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (block, yaw) => {
         for (const kind of kinds) {
           const pose = furniturePose(block, yaw, kind);
@@ -112,7 +112,7 @@ describe("furniture placement", () => {
   });
 });
 
-it("detects a shared cell by all three coordinates", () => {
+it("detects a shared cell by all three coordinates", async () => {
   const nearbyCell = fc
     .record({
       x: fc.integer({ min: -2, max: 2 }),
@@ -120,7 +120,7 @@ it("detects a shared cell by all three coordinates", () => {
       z: fc.integer({ min: -2, max: 2 }),
     })
     .map(cellOf);
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(nearbyCell),
       fc.array(nearbyCell),
@@ -140,8 +140,8 @@ it("offers a tabletop only on the dining table", () => {
   }
 });
 
-it("uses the footprint cells for tabletop blocks at every pose", () => {
-  fc.assert(
+it("uses the footprint cells for tabletop blocks at every pose", async () => {
+  await fc.assert(
     fc.property(
       cellArb,
       yawArb,

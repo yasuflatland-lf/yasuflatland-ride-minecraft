@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   asCampingGear,
@@ -28,8 +28,8 @@ it("drops lava_lamp, oil_lamp and lantern", () => {
     expect(asCampingGear(id)).toBeUndefined();
 });
 
-it("drops unknown ids, including inherited object keys", () => {
-  fc.assert(
+it("drops unknown ids, including inherited object keys", async () => {
+  await fc.assert(
     fc.property(
       fc
         .oneof(
@@ -48,8 +48,8 @@ it("drops unknown ids, including inherited object keys", () => {
   );
 });
 
-it("resolves saved ids only to the current catalog", () => {
-  fc.assert(
+it("resolves saved ids only to the current catalog", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.string(),

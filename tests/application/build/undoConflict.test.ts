@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
@@ -63,8 +63,8 @@ function fill(cells = [cell]) {
 }
 
 describe("Undo conflicts", () => {
-  it("preserves later edits and counts conflicts and unavailable restores", () => {
-    fc.assert(
+  it("preserves later edits and counts conflicts and unavailable restores", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({

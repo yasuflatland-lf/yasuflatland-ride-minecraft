@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import type { Vec3 } from "../../../../../src/domain/shared/vec";
 import { readBlockGroups } from "../../../../../src/domain/vehicle/kinds/camper/blockGroups";
 
-it("reads all groups in key order in one batch and returns the corresponding slices", () => {
+it("reads all groups in key order in one batch and returns the corresponding slices", async () => {
   const coordinate = fc.integer({ min: -64, max: 64 });
   const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.dictionary(fc.string(), fc.array(cell)),
       fc.array(fc.option(fc.string(), { nil: undefined })),

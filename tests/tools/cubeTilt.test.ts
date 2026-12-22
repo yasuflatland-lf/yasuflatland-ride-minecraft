@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { turnedCorners } from "../support/geometry";
 import { startPythonWorker } from "../support/pythonWorker";
@@ -119,7 +119,7 @@ const close = (a: number[], b: number[], tolerance: number) => {
 describe("cube corners and bounds (ADR 0173)", () => {
   it("matches game corners for any single-axis turn about any pivot", async () => {
     await fc.assert(
-      fc.asyncProperty(cube, angle, async (one, degrees) => {
+      fc.property(cube, angle, async (one, degrees) => {
         for (const axis of [0, 1, 2]) {
           const rotation: Vec = [0, 0, 0];
           rotation[axis] = degrees;
@@ -145,7 +145,7 @@ describe("cube corners and bounds (ADR 0173)", () => {
 
   it("returns unrotated corners in bit order x + 2y + 4z", async () => {
     await fc.assert(
-      fc.asyncProperty(cube, async ({ origin, size }) => {
+      fc.property(cube, async ({ origin, size }) => {
         const one = { origin, size, uv: {} };
         const expected = Array.from({ length: 8 }, (_, n) =>
           origin.map(
@@ -160,7 +160,7 @@ describe("cube corners and bounds (ADR 0173)", () => {
 
   it("bounds every corner with the per-axis minimum and maximum", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(cube, { minLength: 1, maxLength: 5 }),
         async (cubes) => {
           const {
@@ -187,7 +187,7 @@ describe("cube corners and bounds (ADR 0173)", () => {
 describe("tilt_assembly (ADR 0166)", () => {
   it("returns the original cubes after tilting by a and then by -a", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(cube, { minLength: 1, maxLength: 5 }),
         vec,
         angle,
@@ -206,7 +206,7 @@ describe("tilt_assembly (ADR 0166)", () => {
 
   it("keeps the distance between any two cube pivots", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(cube, { minLength: 2, maxLength: 5 }),
         vec,
         angle,
@@ -234,7 +234,7 @@ describe("tilt_assembly (ADR 0166)", () => {
 
   it("composes the tilt after the cube's own z turn, Rx * Rz", async () => {
     await fc.assert(
-      fc.asyncProperty(cube, vec, angle, async (one, pivot, a) => {
+      fc.property(cube, vec, angle, async (one, pivot, a) => {
         const moved = at(await tilt([one], pivot, a), 0);
         const expected = mul(rx(-a), matrixOf(one.rotation as Vec));
         const actual = matrixOf(moved.rotation as Vec);
@@ -246,7 +246,7 @@ describe("tilt_assembly (ADR 0166)", () => {
 
   it("changes nothing for 0 degrees", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(cube, { minLength: 1, maxLength: 3 }),
         vec,
         async (cubes, pivot) => {
@@ -279,7 +279,7 @@ describe("tilt_assembly (ADR 0166)", () => {
 
   it("requires a declared assembly for compound tilt results", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 5, max: 75 }),
         fc.integer({ min: 5, max: 75 }),
         async (z, degrees) => {

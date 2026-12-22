@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { TENT_LAYOUT_VERSION } from "../../../src/domain/camp/spec";
 import { asTentId, type TentYaw } from "../../../src/domain/camp/tent";
@@ -31,8 +31,8 @@ const SAVED =
   '[{"id":"-4294967295","dimensionId":"minecraft:overworld","pose":{"x":110,"y":-60,"z":46,"yaw":180}}]';
 
 describe("tent registry (ADR 0131)", () => {
-  it("round-trips any list", () => {
-    fc.assert(
+  it("round-trips any list", async () => {
+    await fc.assert(
       fc.property(fc.array(arbEntry, { maxLength: 6 }), (list) => {
         expect(parseTents(serializeTents(list))).toEqual(list);
       }),
@@ -52,8 +52,8 @@ describe("tent registry (ADR 0131)", () => {
     expect(serializeTents(list)).toBe(`${SAVED.slice(0, -2)},"layout":1}]`);
   });
 
-  it("reads all unversioned entries as layout 1", () => {
-    fc.assert(
+  it("reads all unversioned entries as layout 1", async () => {
+    await fc.assert(
       fc.property(fc.array(arbEntry), (list) => {
         const saved = JSON.stringify(
           list.map(({ layout: _layout, ...entry }) => entry),
@@ -65,8 +65,8 @@ describe("tent registry (ADR 0131)", () => {
     );
   });
 
-  it("selects exactly the entries older than the current layout", () => {
-    fc.assert(
+  it("selects exactly the entries older than the current layout", async () => {
+    await fc.assert(
       fc.property(fc.array(arbEntry), fc.nat({ max: 12 }), (list, current) => {
         expect(legacyTents(list, current)).toEqual(
           list.filter((entry) => entry.layout < current),
@@ -101,8 +101,8 @@ describe("tent registry (ADR 0131)", () => {
     );
   });
 
-  it("replaces an entry with the same id, and removes one by id", () => {
-    fc.assert(
+  it("replaces an entry with the same id, and removes one by id", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(arbEntry, { selector: (e) => e.id, maxLength: 6 }),
         arbEntry,

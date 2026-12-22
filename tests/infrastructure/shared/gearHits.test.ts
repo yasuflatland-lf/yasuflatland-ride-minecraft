@@ -1,5 +1,5 @@
 import { GameMode, Player } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { PAINTS, type Paint } from "../../../src/domain/shared/paint";
 import { dyeOf } from "../../../src/infrastructure/shared/dyes";
@@ -67,8 +67,8 @@ type Delivery = [
 
 const gear = "yasu_ride:tent";
 
-it("routes every gear swing by the shared hit rule", () => {
-  fc.assert(
+it("routes every gear swing by the shared hit rule", async () => {
+  await fc.assert(
     fc.property(
       subscription,
       fc.array(swing, { maxLength: 20 }),

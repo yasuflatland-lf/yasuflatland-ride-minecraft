@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { HitChair } from "../../../src/application/camp/hitChair";
 import { asChairId } from "../../../src/domain/camp/chair";
@@ -66,8 +66,8 @@ describe("HitChair (ADR 0122)", () => {
 
   it.each(["low_chair", "noga_chair"] as const)(
     "does not count hits while someone sits on %s",
-    (kind) => {
-      fc.assert(
+    async (kind) => {
+      await fc.assert(
         fc.property(
           fc.array(fc.integer({ min: 0, max: 50 }), { maxLength: 20 }),
           (gaps) => {

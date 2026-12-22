@@ -1,5 +1,5 @@
 // Parking over natural ground and grassland plants (ADR 0119).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { cellKey } from "../../../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../../../src/domain/shared/decorations";
@@ -32,8 +32,8 @@ const plantOrAir = fc.constantFrom(AIR, ...CLEARABLE_DECORATIONS);
 // Floor cells, the door step and the exit's feet (ADR 0119).
 const GROUND_CELLS = 23;
 
-it("lets ground rise only in the floor, the door step and the exit's feet, and clears plants only in the bumper's row", () => {
-  fc.assert(
+it("lets ground rise only in the floor, the door step and the exit's feet, and clears plants only in the bumper's row", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const { ground: spots, bumper } = parkGround(p);
       expect(spots.size).toBe(GROUND_CELLS);
@@ -57,8 +57,8 @@ it("lets ground rise only in the floor, the door step and the exit's feet, and c
   );
 });
 
-it("parks over natural ground in any ground cell, leaving it in place, and refuses it anywhere else", () => {
-  fc.assert(
+it("parks over natural ground in any ground cell, leaving it in place, and refuses it anywhere else", async () => {
+  await fc.assert(
     fc.property(
       pose,
       fc.array(plantOrAir, { minLength: 168, maxLength: 168 }),
@@ -97,8 +97,8 @@ it("parks over natural ground in any ground cell, leaving it in place, and refus
   );
 });
 
-it("clears a plant in the bumper's row even without an upper half, and leaves other wall feet alone", () => {
-  fc.assert(
+it("clears a plant in the bumper's row even without an upper half, and leaves other wall feet alone", async () => {
+  await fc.assert(
     fc.property(
       pose,
       fc.nat(),
@@ -126,8 +126,8 @@ it("clears a plant in the bumper's row even without an upper half, and leaves ot
   );
 });
 
-it("skips unread wall feet, even in the bumper's row", () => {
-  fc.assert(
+it("skips unread wall feet, even in the bumper's row", async () => {
+  await fc.assert(
     fc.property(pose, fc.nat(), (p, pick) => {
       const cells = parkCheckCells(p);
       const feet = wallFootCells(p);

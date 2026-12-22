@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   type OneShotOrders,
@@ -42,8 +42,8 @@ function issued(orders: OneShotOrders, kind: keyof OneShotOrders) {
   return kind === "clear" ? orders.clear.length > 0 : Boolean(orders[kind]);
 }
 
-it("matches unsettled issues per vehicle through merges, expiry, settlement and removal", () => {
-  fc.assert(
+it("matches unsettled issues per vehicle through merges, expiry, settlement and removal", async () => {
+  await fc.assert(
     fc.property(
       fc.array(action, { minLength: 20, maxLength: 60 }),
       (actions) => {

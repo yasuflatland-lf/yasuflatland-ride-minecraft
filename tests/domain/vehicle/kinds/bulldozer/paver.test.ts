@@ -1,5 +1,5 @@
 import { MinecraftBlockTypes } from "@minecraft/vanilla-data";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { KEPT_BLOCKS } from "../../../../../src/domain/shared/keptBlocks";
 import { forward, type Vec3 } from "../../../../../src/domain/shared/vec";
@@ -37,8 +37,8 @@ const profileWith = (p: CellClass[], set: Record<number, CellClass>) => {
   return out;
 };
 
-it("roadPick stays on ref or ref+1 and only in allowed cells", () =>
-  fc.assert(
+it("roadPick stays on ref or ref+1 and only in allowed cells", async () =>
+  await fc.assert(
     fc.property(profile, (p) => {
       const r = pick(p);
       if (!r) return;
@@ -59,8 +59,8 @@ it("roadPick stays on ref or ref+1 and only in allowed cells", () =>
       }
     }),
   ));
-it("roadPick follows the step rules", () =>
-  fc.assert(
+it("roadPick follows the step rules", async () =>
+  await fc.assert(
     fc.property(profile, (p) => {
       expect(
         pick(profileWith(p, { [REF + 1]: "solid", [REF + 2]: "solid" })),
@@ -85,8 +85,8 @@ it("roadPick follows the step rules", () =>
       )?.toEqual({ cell: { ...col, y: REF }, over: "land" });
     }),
   ));
-it("roadPick handles drops of two or more", () =>
-  fc.assert(
+it("roadPick handles drops of two or more", async () =>
+  await fc.assert(
     fc.property(
       fc.integer({ min: 2, max: 12 }),
       cls.filter((c) => c !== "open"),
@@ -138,8 +138,8 @@ const halfDiagonal = Math.SQRT1_2;
 
 it.each(["car", "hover"] as const)(
   "paves every row between consecutive strips in %s form",
-  (form) =>
-    fc.assert(
+  async (form) =>
+    await fc.assert(
       fc.property(
         pose,
         fc.oneof(fc.constantFrom(-180, -90, 0, 90), yawArb),
@@ -194,8 +194,8 @@ it.each(["car", "hover"] as const)(
     ),
 );
 
-it("uses the minimum strip after a move beyond maxSweep", () =>
-  fc.assert(
+it("uses the minimum strip after a move beyond maxSweep", async () =>
+  await fc.assert(
     fc.property(
       pose,
       yawArb,
@@ -231,8 +231,8 @@ it("allows the largest one-tick move on the ground, after a boosted landing, and
   expect(rule.maxSweep).toBeGreaterThan(boostedHoverSpeed);
 });
 
-it("paveStep lays nothing through a failing gate", () =>
-  fc.assert(
+it("paveStep lays nothing through a failing gate", async () =>
+  await fc.assert(
     fc.property(pose, yawArb, speedArb, (p, yaw, speed) => {
       const open = (c: Vec3) =>
         c.y <= referenceRow(p.y) ? ("solid" as const) : ("open" as const);
@@ -249,8 +249,8 @@ it("paveStep lays nothing through a failing gate", () =>
         expect(paveStep({ ...ok, form }, open)).toBeUndefined();
     }),
   ));
-it("paveStep keeps land cells on the trailing side unless over liquid", () =>
-  fc.assert(
+it("paveStep keeps land cells on the trailing side unless over liquid", async () =>
+  await fc.assert(
     fc.property(
       pose,
       yawArb,
@@ -287,8 +287,8 @@ it("paveStep keeps land cells on the trailing side unless over liquid", () =>
       },
     ),
   ));
-it("paveStep keeps flight cells in the flight row, clear of solids and of the body", () =>
-  fc.assert(
+it("paveStep keeps flight cells in the flight row, clear of solids and of the body", async () =>
+  await fc.assert(
     fc.property(
       pose,
       yawArb,
@@ -323,8 +323,8 @@ it("paveStep does not emit a solid flight cell", () => {
   expect(out?.cells.some((c) => c.x === 0)).toBe(false);
   expect(out?.cells.length).toBeGreaterThan(0);
 });
-it("paveStep at the wide width contains the cells of the normal width", () =>
-  fc.assert(
+it("paveStep at the wide width contains the cells of the normal width", async () =>
+  await fc.assert(
     fc.property(
       pose,
       yawArb,
@@ -380,12 +380,12 @@ it("isRoadBlock follows the accepted block rules", () => {
   ])
     expect(isRoadBlock(id)).toBe(false);
 });
-it("referenceRow and flightRow round like the blade", () => {
+it("referenceRow and flightRow round like the blade", async () => {
   expect(referenceRow(64)).toBe(63);
   expect(referenceRow(64.5)).toBe(64);
   expect(flightRow(70)).toBe(69);
   expect(flightRow(70.3)).toBe(69);
-  fc.assert(
+  await fc.assert(
     fc.property(fc.double({ min: -64, max: 319, noNaN: true }), (y) => {
       const cols = bladeColumns({ x: 0, y, z: 0 }, 0, BULLDOZER_SPEC.blade, {
         kind: "run",

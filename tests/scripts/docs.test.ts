@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   checkAdrIdentity,
@@ -176,8 +176,8 @@ describe("spec documentation checks", () => {
     expect(checkSpecIndex({}, [])).toEqual([]);
   });
 
-  it("preserves field lines and joins indented continuations without parsing them as fields", () => {
-    fc.assert(
+  it("preserves field lines and joins indented continuations without parsing them as fields", async () => {
+    await fc.assert(
       fc.property(word, (continuation) => {
         const text = specDocument({ sources: [1, 2], basis: [1, 2] })
           .replace(
@@ -383,8 +383,8 @@ describe("spec documentation checks", () => {
     ).not.toEqual([]);
   });
 
-  it("derives Agreement from random Basis status sets and rejects Rejected bases", () => {
-    fc.assert(
+  it("derives Agreement from random Basis status sets and rejects Rejected bases", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.constantFrom("Accepted", "Proposed", "Rejected"), {
           minLength: 1,
@@ -549,8 +549,8 @@ describe("spec documentation checks", () => {
 });
 
 describe("ADR documentation properties", () => {
-  it("round-trips generated metadata blocks without losing fields or scopes", () => {
-    fc.assert(
+  it("round-trips generated metadata blocks without losing fields or scopes", async () => {
+    await fc.assert(
       fc.property(metadata, ({ status, title, scope, day, kind, optional }) => {
         const fields = [
           `- Status: ${status}`,
@@ -580,8 +580,8 @@ describe("ADR documentation properties", () => {
     );
   });
 
-  it("sorts random graphs and lists only whole supersession in the index", () => {
-    fc.assert(
+  it("sorts random graphs and lists only whole supersession in the index", async () => {
+    await fc.assert(
       fc.property(graph, ({ files, relations, size, statuses }) => {
         const adrs = parseAdrs(files);
         const rows = generateIndex(adrs).split("\n").slice(2);
@@ -605,8 +605,8 @@ describe("ADR documentation properties", () => {
     );
   });
 
-  it("writes each inverse relation into the target's metadata before Date, idempotently", () => {
-    fc.assert(
+  it("writes each inverse relation into the target's metadata before Date, idempotently", async () => {
+    await fc.assert(
       fc.property(graph, ({ files, relations, size }) => {
         const adrs = parseAdrs(files);
         const written: Record<string, string> = {};
@@ -702,8 +702,8 @@ describe("ADR documentation properties", () => {
     ]);
   });
 
-  it("keeps all seven checks silent on valid graphs and rejects a stale index", () => {
-    fc.assert(
+  it("keeps all seven checks silent on valid graphs and rejects a stale index", async () => {
+    await fc.assert(
       fc.property(graph, ({ files: outgoing }) => {
         const unwritten = parseAdrs(outgoing);
         const files = Object.fromEntries(

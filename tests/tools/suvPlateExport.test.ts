@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -63,7 +63,7 @@ it("exports mirrored boxes, bars and both plate windings like hand-built reflect
   const coordinate = fc.integer({ min: -20, max: 20 });
   const extent = fc.integer({ min: 1, max: 8 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       extent,
       coordinate,
       coordinate,
@@ -126,7 +126,7 @@ it("mirrors horizontal plates without a second turn and shares their art", async
   const coordinate = fc.integer({ min: -20, max: 20 });
   const short = fc.integer({ min: 1, max: 6 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       coordinate,
       coordinate,
       coordinate,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type BlockState,
@@ -43,8 +43,8 @@ const stateArb: fc.Arbitrary<BlockState> = fc
 const keys = (cells: Iterable<Cell>) => [...cells].map(cellKey).sort();
 
 describe("edit planning", () => {
-  it("fill yields exactly the box cells with the pattern", () => {
-    fc.assert(
+  it("fill yields exactly the box cells with the pattern", async () => {
+    await fc.assert(
       fc.property(smallBox, stateArb, (box, state) => {
         const plan = [
           ...planShape({ kind: "box", box }, "fill", uniformPattern(state)),
@@ -55,8 +55,8 @@ describe("edit planning", () => {
     );
   });
 
-  it("applies a uniform state to every cell of a heighted plan", () => {
-    fc.assert(
+  it("applies a uniform state to every cell of a heighted plan", async () => {
+    await fc.assert(
       fc.property(
         smallBox,
         fc.integer({ min: 1, max: 8 }),
@@ -77,8 +77,8 @@ describe("edit planning", () => {
     );
   });
 
-  it("undo gives back the before states and invert twice is identity", () => {
-    fc.assert(
+  it("undo gives back the before states and invert twice is identity", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(smallCell, { selector: cellKey, maxLength: 20 }),
         fc.array(fc.tuple(stateArb, stateArb), {
@@ -153,8 +153,8 @@ describe("guard", () => {
   });
 });
 
-it("roof plans have exactly the roof count and selected material", () => {
-  fc.assert(
+it("roof plans have exactly the roof count and selected material", async () => {
+  await fc.assert(
     fc.property(
       smallBox,
       fc.integer({ min: 1, max: 12 }),

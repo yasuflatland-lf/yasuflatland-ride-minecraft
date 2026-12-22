@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { CamperDrive } from "../../../../../src/domain/vehicle/kinds/camper/drive";
 import {
@@ -128,8 +128,8 @@ it("toggles only the pressed drawer for true heights and corrected device taps i
     }
 });
 
-it("toggles exactly the drawer of the pressed height, whatever the depth", () => {
-  fc.assert(
+it("toggles exactly the drawer of the pressed height, whatever the depth", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: 0.8749, noNaN: true }),
       fc.double({ min: 0, max: 1, noNaN: true }),

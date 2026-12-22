@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ScriptEventSource, system } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   onServerScriptEvent,
@@ -36,9 +36,9 @@ it("subscribes once in the ride namespace", () => {
   ]);
 });
 
-it("parses only matching server events and dispatches or warns once", () => {
+it("parses only matching server events and dispatches or warns once", async () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.oneof(fc.constant(hookId), fc.string()),
       fc.constantFrom(

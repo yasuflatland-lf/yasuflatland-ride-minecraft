@@ -1,5 +1,5 @@
 import type { RawMessage } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
@@ -75,7 +75,7 @@ beforeEach(() => {
 
 it("normalizes submitted names and prepopulates the current name", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.string(), async (raw) => {
+    fc.property(fc.string(), async (raw) => {
       ui.show.mockResolvedValue({ formValues: [raw] });
       const name = parseWarpName(raw);
       expect(await menus.askName(playerId, point.name)).toEqual(
@@ -146,7 +146,7 @@ it("discards answers after the player leaves", async () => {
 });
 it("keeps point IDs stable and only offers reachable pages", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 10 }),
       fc.nat(),
       fc.string().filter((s) => !!s.trim()),
@@ -200,34 +200,37 @@ it.each([
   ["minecraft:nether", { translate: WARP_MESSAGE.nether }],
   ["minecraft:the_end", { translate: WARP_MESSAGE.theEnd }],
   ["custom:moon", { text: "custom:moon" }],
-])("renders a translated or fallback dimension: %s", (dimension, label) => {
-  fc.assert(
-    fc.property(
-      fc.string(),
-      fc.string(),
-      fc.integer(),
-      fc.integer(),
-      fc.integer(),
-      fc.boolean(),
-      (name, owner, x, y, z, unverified) => {
-        const p = {
-          ...point,
-          name: parseWarpName(name) ?? point.name,
-          owner,
-          dimension: asDimensionId(dimension),
-          cell: cellOf({ x, y, z }),
-        };
-        expect(warpLabel(p, unverified)).toEqual({
-          rawtext: [
-            { text: `${p.name}\n${owner} | ` },
-            label,
-            { text: ` | ${x} ${y} ${z}` },
-            ...(unverified
-              ? [{ text: " | " }, { translate: WARP_MESSAGE.unverified }]
-              : []),
-          ],
-        });
-      },
-    ),
-  );
-});
+])(
+  "renders a translated or fallback dimension: %s",
+  async (dimension, label) => {
+    await fc.assert(
+      fc.property(
+        fc.string(),
+        fc.string(),
+        fc.integer(),
+        fc.integer(),
+        fc.integer(),
+        fc.boolean(),
+        (name, owner, x, y, z, unverified) => {
+          const p = {
+            ...point,
+            name: parseWarpName(name) ?? point.name,
+            owner,
+            dimension: asDimensionId(dimension),
+            cell: cellOf({ x, y, z }),
+          };
+          expect(warpLabel(p, unverified)).toEqual({
+            rawtext: [
+              { text: `${p.name}\n${owner} | ` },
+              label,
+              { text: ` | ${x} ${y} ${z}` },
+              ...(unverified
+                ? [{ text: " | " }, { translate: WARP_MESSAGE.unverified }]
+                : []),
+            ],
+          });
+        },
+      ),
+    );
+  },
+);

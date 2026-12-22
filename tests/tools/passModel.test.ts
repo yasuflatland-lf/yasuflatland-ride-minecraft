@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -192,7 +192,7 @@ with TemporaryDirectory() as path:
 
 it("keeps masked lamps behind nearer faces in either layer order", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 100 }),
       fc.boolean(),
       async (depth, reverse) => {
@@ -240,7 +240,7 @@ it("keeps the first opaque texel on the same edge of a four-texel plate", async 
 
 it("aligns mirrored south cutouts with north across plate widths and offsets", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 64 }).chain((width) =>
         fc.record({
           width: fc.constant(width),

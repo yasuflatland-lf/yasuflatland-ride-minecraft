@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { HintPlayerView } from "../../../src/application/vehicle/ports/drive";
 import { ShowVehicleHints } from "../../../src/application/vehicle/showVehicleHints";
@@ -186,8 +186,8 @@ describe("ShowVehicleHints (ADR 0086)", () => {
     expect(world.sent).toHaveLength(2);
   });
 
-  it("keeps the normal camper bumper hint when the player picks up a dye", () => {
-    fc.assert(
+  it("keeps the normal camper bumper hint when the player picks up a dye", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 100 }), (checks) => {
         world = new FakeHintWorld();
         repo = new InMemoryRepo();

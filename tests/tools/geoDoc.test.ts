@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -13,7 +13,7 @@ const run = (script: string) =>
 
 it("rounds nested floats idempotently and represents integral results as integers", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.oneof(
         fc.double({ noNaN: true, noDefaultInfinity: true }),
         fc.integer({ min: -20000, max: 20000 }).map((n) => n / 10000),
@@ -42,7 +42,7 @@ assert geo_doc.rounded(doc, decimals) == doc`);
 
 it("assigns distinct slots to non-overlapping swatch squares", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 12 }),
       fc.integer({ min: 2, max: 48 }),
       async (size, count) => {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { settledAt } from "../../src/test-pack/settle";
 
@@ -7,8 +7,8 @@ const threshold = fc.integer({ min: -10, max: 10 });
 const run = fc.integer({ min: 1, max: 10 });
 
 describe("settledAt", () => {
-  it("returns the first completed run and never fires on an earlier prefix", () => {
-    fc.assert(
+  it("returns the first completed run and never fires on an earlier prefix", async () => {
+    await fc.assert(
       fc.property(samples, threshold, run, (values, limit, length) => {
         const first = values.findIndex(
           (_, i) =>
@@ -26,8 +26,8 @@ describe("settledAt", () => {
     );
   });
 
-  it("shifts completion by the length of a prefix at or above the threshold", () => {
-    fc.assert(
+  it("shifts completion by the length of a prefix at or above the threshold", async () => {
+    await fc.assert(
       fc.property(
         samples,
         threshold,
@@ -47,8 +47,8 @@ describe("settledAt", () => {
     );
   });
 
-  it("completes a guaranteed run only after all its samples arrive", () => {
-    fc.assert(
+  it("completes a guaranteed run only after all its samples arrive", async () => {
+    await fc.assert(
       fc.property(
         threshold,
         run,

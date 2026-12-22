@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   chunkString,
   joinChunks,
 } from "../../../src/infrastructure/warp/persistence/chunks";
 
-it("round trips arbitrary strings within the requested chunk size", () => {
-  fc.assert(
+it("round trips arbitrary strings within the requested chunk size", async () => {
+  await fc.assert(
     fc.property(
       fc.string({ unit: "binary", maxLength: 2000 }),
       fc.integer({ min: 1, max: 100_000 }),
@@ -25,8 +25,8 @@ it("round trips empty strings and splits at exact boundaries", () => {
   expect(chunkString("abcde", 2)).toEqual(["ab", "cd", "e"]);
 });
 
-it("rejects sizes that are not positive integers", () => {
-  fc.assert(
+it("rejects sizes that are not positive integers", async () => {
+  await fc.assert(
     fc.property(
       fc.double().filter((size) => !Number.isInteger(size) || size <= 0),
       (size) => {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { boxOf, cellBox } from "../../../src/domain/build/box";
 import { cellsOfShape } from "../../../src/domain/build/shape/shape";
@@ -31,8 +31,8 @@ const cellSet = (cells: Iterable<Cell>) =>
   new Set([...cells].map(({ x, y, z }) => `${x},${y},${z}`));
 
 describe("cube geometry", () => {
-  it("fills the footprint through the height with nested shells", () => {
-    fc.assert(
+  it("fills the footprint through the height with nested shells", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const { min, max } = spec.base;
         const fill = cellSet(cubePlacement.cells(spec, "fill"));
@@ -47,8 +47,8 @@ describe("cube geometry", () => {
     );
   });
 
-  it("counts exactly the cells for every fill style", () => {
-    fc.assert(
+  it("counts exactly the cells for every fill style", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         for (const fill of fillStylesFor("cube")) {
           const cells = [...cubePlacement.cells(spec, fill)];
@@ -59,8 +59,8 @@ describe("cube geometry", () => {
     );
   });
 
-  it("fills thin footprints for hollow and tube", () => {
-    fc.assert(
+  it("fills thin footprints for hollow and tube", async () => {
+    await fc.assert(
       fc.property(
         spec,
         fc.constantFrom("x", "z"),
@@ -84,8 +84,8 @@ describe("cube geometry", () => {
     );
   });
 
-  it("fills hollow solids with only one or two layers", () => {
-    fc.assert(
+  it("fills hollow solids with only one or two layers", async () => {
+    await fc.assert(
       fc.property(spec, fc.integer({ min: 1, max: 2 }), (spec, height) => {
         const thin = { ...spec, height };
         expect(cellSet(cubePlacement.cells(thin, "hollow"))).toEqual(
@@ -95,8 +95,8 @@ describe("cube geometry", () => {
     );
   });
 
-  it("matches box faces and walls on the same bounds", () => {
-    fc.assert(
+  it("matches box faces and walls on the same bounds", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const box = cellBox(spec.base.min, {
           ...spec.base.max,
@@ -114,8 +114,8 @@ describe("cube geometry", () => {
     );
   });
 
-  it("caps height at the world top with at least one layer", () => {
-    fc.assert(
+  it("caps height at the world top with at least one layer", async () => {
+    await fc.assert(
       fc.property(spec, coordinate, ({ base }, worldTopY) => {
         const height = cubeVolume.maxHeight(base, {
           minY: -64,
@@ -127,8 +127,8 @@ describe("cube geometry", () => {
     );
   });
 
-  it("bounds the wireframe budget and keeps points on the box edges between block centres", () => {
-    fc.assert(
+  it("bounds the wireframe budget and keeps points on the box edges between block centres", async () => {
+    await fc.assert(
       fc.property(spec, fc.integer({ min: 0, max: 600 }), (spec, maxPoints) => {
         const points = cubeVolume.wireframe(spec, maxPoints);
         const { min } = spec.base;

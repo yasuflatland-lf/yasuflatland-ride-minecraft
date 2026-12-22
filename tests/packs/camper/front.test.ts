@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../../support/pythonWorker";
 import {
@@ -64,9 +64,9 @@ describe("camper front panels (ADR 0226)", () => {
   const sideOf = (cube: Cube) =>
     Math.sign((cube.origin[0] ?? 0) + (cube.size[0] ?? 0) / 2);
 
-  it("leans both panels at one slope and folds them like the windshield, nose forward", () => {
+  it("leans both panels at one slope and folds them like the windshield, nose forward", async () => {
     expect(faceCubes).toHaveLength(4);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...faceCubes), (cube) => {
         // Both rows of a panel turn the outer end back: the plan view is an obtuse isosceles triangle.
         const side = sideOf(cube);
@@ -80,11 +80,11 @@ describe("camper front panels (ADR 0226)", () => {
     );
   });
 
-  it("keeps every face cube on one plane per side, from the bumper to the sill", () => {
+  it("keeps every face cube on one plane per side, from the bumper to the sill", async () => {
     // The outer edge reaches z = -54.5 at the bumper and moves forward 0.15 per px of height.
     const planeZ = (x: number, y: number) =>
       -54.5 - 0.15 * (y - BOTTOM) + (Math.abs(x) - 24) * YAW_TAN;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...faceCubes), (cube) => {
         for (const [x, y, z] of corners(cube)) {
           const depth = z - planeZ(x, y);

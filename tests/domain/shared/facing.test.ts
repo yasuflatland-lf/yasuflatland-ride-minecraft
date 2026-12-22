@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   type Facing4,
@@ -10,8 +10,8 @@ import {
 
 const facings: readonly Facing4[] = [0, 90, 180, 270];
 
-it("snaps finite yaw to an idempotent cardinal heading within half a turn step", () => {
-  fc.assert(
+it("snaps finite yaw to an idempotent cardinal heading within half a turn step", async () => {
+  await fc.assert(
     fc.property(fc.double({ min: -1e6, max: 1e6, noNaN: true }), (yaw) => {
       const snapped = snapYaw4(yaw);
       expect(facings).toContain(snapped);
@@ -23,8 +23,8 @@ it("snaps finite yaw to an idempotent cardinal heading within half a turn step",
   );
 });
 
-it("preserves cardinal headings under arbitrary full turns", () => {
-  fc.assert(
+it("preserves cardinal headings under arbitrary full turns", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...facings),
       fc.integer({ min: -10000, max: 10000 }),
@@ -44,8 +44,8 @@ it("rounds half-step ties toward positive yaw and normalizes negative turns", ()
 const step = fc.constantFrom(30, 45, 90, 180);
 const yaw = fc.double({ min: -1e6, max: 1e6, noNaN: true });
 
-it("snaps to the nearest step in (-180, 180] and preserves snapped rotations", () => {
-  fc.assert(
+it("snaps to the nearest step in (-180, 180] and preserves snapped rotations", async () => {
+  await fc.assert(
     fc.property(yaw, step, (angle, step) => {
       const snapped = snapYaw(angle, step);
       expect(snapped).toBeGreaterThan(-180);
@@ -62,8 +62,8 @@ it("snaps to the nearest step in (-180, 180] and preserves snapped rotations", (
   );
 });
 
-it("preserves snapped rotations across whole turns, including half-step ties", () => {
-  fc.assert(
+it("preserves snapped rotations across whole turns, including half-step ties", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -720, max: 720 }),
       fc.integer(),

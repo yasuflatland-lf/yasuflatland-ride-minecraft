@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SwitchLantern } from "../../../src/application/camp/switchLantern";
 import { asTentId } from "../../../src/domain/camp/tent";
@@ -32,8 +32,8 @@ const ticksOf = (start: number, gaps: readonly number[]): number[] => {
 };
 
 describe("SwitchLantern (ADR 0024)", () => {
-  it("flips once per press that follows an idle cooldown, each time to the opposite state", () => {
-    fc.assert(
+  it("flips once per press that follows an idle cooldown, each time to the opposite state", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.integer({ min: 0, max: 100000 }),
@@ -59,8 +59,8 @@ describe("SwitchLantern (ADR 0024)", () => {
     );
   });
 
-  it("keeps each tent's cooldown to its own presses", () => {
-    fc.assert(
+  it("keeps each tent's cooldown to its own presses", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   covers,
@@ -12,24 +12,24 @@ const kind = fc.constantFrom(
 );
 
 describe("feature tags", () => {
-  it("recognizes exactly the declared tags", () => {
-    fc.assert(
+  it("recognizes exactly the declared tags", async () => {
+    await fc.assert(
       fc.property(fc.oneof(tag, fc.string()), (text) => {
         expect(isFeatureTag(text)).toBe(FEATURE_TAGS.some((t) => t === text));
       }),
     );
   });
 
-  it("covers itself", () => {
-    fc.assert(
+  it("covers itself", async () => {
+    await fc.assert(
       fc.property(tag, (t) => {
         expect(covers(t, t)).toBe(true);
       }),
     );
   });
 
-  it("lets vehicle cover every kind, without the reverse coverage", () => {
-    fc.assert(
+  it("lets vehicle cover every kind, without the reverse coverage", async () => {
+    await fc.assert(
       fc.property(kind, (t) => {
         expect(covers("vehicle", t)).toBe(true);
         expect(covers(t, "vehicle")).toBe(false);
@@ -37,16 +37,16 @@ describe("feature tags", () => {
     );
   });
 
-  it("keeps different kinds separate", () => {
-    fc.assert(
+  it("keeps different kinds separate", async () => {
+    await fc.assert(
       fc.property(kind, kind, (a, b) => {
         expect(covers(a, b)).toBe(a === b);
       }),
     );
   });
 
-  it("lets camp and build cover only themselves", () => {
-    fc.assert(
+  it("lets camp and build cover only themselves", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom("camp", "build"), tag, (a, b) => {
         expect(covers(a, b)).toBe(a === b);
       }),

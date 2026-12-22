@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { RiderWatch } from "../../../src/application/shared/riderWatch";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
@@ -23,8 +23,8 @@ const operationArb = fc.oneof(
   }),
 );
 
-it("reports each observed dismount exactly once and never reports unloaded ids", () => {
-  fc.assert(
+it("reports each observed dismount exactly once and never reports unloaded ids", async () => {
+  await fc.assert(
     fc.property(fc.array(operationArb, { maxLength: 100 }), (operations) => {
       const world = new Map<number, PlayerId>();
       let observed = new Map<number, PlayerId>();
@@ -161,7 +161,7 @@ it("reports the replaced rider before seating and remembers a rider even if onSe
   ]);
 });
 
-it("isolates failing rider handlers and never repeats a departure on the next refresh", () => {
+it("isolates failing rider handlers and never repeats a departure on the next refresh", async () => {
   const rider = fc.option(playerArb, { nil: undefined });
   const seat = fc.record({
     id: fc.integer(),
@@ -170,7 +170,7 @@ it("isolates failing rider handlers and never repeats a departure on the next re
     failGone: fc.boolean(),
     failSeated: fc.boolean(),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(fc.uniqueArray(seat, { selector: (s) => s.id }), (seats) => {
       const byId = new Map(seats.map((s) => [s.id, s]));
       const loaded = [...byId.keys()];

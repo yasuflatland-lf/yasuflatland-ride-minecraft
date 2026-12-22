@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { toSnapshot } from "../../../src/domain/warp/snapshot";
 import { emptyRegistry } from "../../../src/domain/warp/warpRegistry";
@@ -38,8 +38,8 @@ it("reads lazily and reloads properties on every call", () => {
   expect(store.load()).toEqual(emptyRegistry());
 });
 
-it("round trips registries through world properties", () => {
-  fc.assert(
+it("round trips registries through world properties", async () => {
+  await fc.assert(
     fc.property(registry, (reg) => {
       const store = new DynamicPropertyWarpRegistryStore();
       store.save(reg);
@@ -84,8 +84,8 @@ it("rejects invalid counts, missing chunks, non-string chunks and invalid snapsh
   expect(store.load()).toBeUndefined();
 });
 
-it("writes bounded chunks before the count and removes the old bank afterwards", () => {
-  fc.assert(
+it("writes bounded chunks before the count and removes the old bank afterwards", async () => {
+  await fc.assert(
     fc.property(point, (p) => {
       saved.clear();
       game.setDynamicProperty.mockClear();
@@ -136,9 +136,9 @@ it("does not publish a count or delete the old bank when the first chunk write f
   );
 });
 
-it("keeps the old multi-chunk registry readable when an overwrite fails after the first chunk", () => {
+it("keeps the old multi-chunk registry readable when an overwrite fails after the first chunk", async () => {
   const store = new DynamicPropertyWarpRegistryStore();
-  const [base] = fc.sample(point, 1);
+  const [base] = await fc.sample(point, { numRuns: 1 });
   if (!base) throw new Error("no sample");
   const big = (owner: string) => ({
     points: [{ ...base, owner: owner.repeat(70_000) }],

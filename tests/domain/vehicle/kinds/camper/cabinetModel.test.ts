@@ -4,7 +4,7 @@ import { camperRoom } from "../../../../support/camperRoom";
 // sequences: what each press returns, the door properties each tick, the compartment and
 // plate blocks, and the decor (ADR 0105, 0114).
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import { quarterOf } from "../../../../../src/domain/shared/facing";
@@ -58,8 +58,8 @@ const propertyValues = (out: DriveStep, name: string) =>
     .filter((c) => c.type === "setProperty" && c.name === name)
     .map((c) => (c.type === "setProperty" ? c.value : undefined));
 
-it("matches a reference model of the cabinet doors over any press and tick sequence (ADR 0105, 0114)", () => {
-  fc.assert(
+it("matches a reference model of the cabinet doors over any press and tick sequence (ADR 0105, 0114)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90, 37),
       fc.array(

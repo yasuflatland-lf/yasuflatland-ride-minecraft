@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { BULLDOZER_SPEC } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
 import {
@@ -9,24 +9,24 @@ import {
 
 const g = BULLDOZER_SPEC.tracks;
 const n = fc.double({ min: -1000, max: 1000, noNaN: true });
-it("runs both tracks by the speed when driving straight", () =>
-  fc.assert(
+it("runs both tracks by the speed when driving straight", async () =>
+  await fc.assert(
     fc.property(n, n, n, (r, l, s) => {
       const t = advanceTracks({ r, l }, s, 0, g);
       expect(t.r).toBeCloseTo(r + s, 9);
       expect(t.l).toBeCloseTo(l + s, 9);
     }),
   ));
-it("runs the tracks opposite ways on a pivot", () =>
-  fc.assert(
+it("runs the tracks opposite ways on a pivot", async () =>
+  await fc.assert(
     fc.property(n, (d) => {
       const t = advanceTracks({ r: 0, l: 0 }, 0, d, g);
       expect(t.r).toBeCloseTo(((-d * Math.PI) / 180) * g.halfGauge, 9);
       expect(t.l).toBeCloseTo(-t.r, 9);
     }),
   ));
-it("repeats the grouser phase every three phase steps", () => {
-  fc.assert(
+it("repeats the grouser phase every three phase steps", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -10000, max: 10000 }),
       fc.integer({ min: -100, max: 100 }),
@@ -41,10 +41,10 @@ it("repeats the grouser phase every three phase steps", () => {
   expect(trackPhase(1.5 * g.phaseStep, g.phaseStep)).toBe(1);
   expect(trackPhase(-0.5 * g.phaseStep, g.phaseStep)).toBe(2);
 });
-it("turns the wheels by travel over the radius", () => {
+it("turns the wheels by travel over the radius", async () => {
   expect(trackSpin(2 * Math.PI * g.radius, g.radius)).toBe(0);
   expect(trackSpin((Math.PI * g.radius) / 2, g.radius)).toBe(90);
-  fc.assert(
+  await fc.assert(
     fc.property(n, (t) => {
       const s = trackSpin(t, g.radius);
       expect(Number.isInteger(s)).toBe(true);

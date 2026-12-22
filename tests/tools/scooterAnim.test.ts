@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 
 const python = (script: string) =>
@@ -124,8 +124,8 @@ for name in ('wheels','steer','lean','stand_up','wheels_folded','hover_glow'): a
 `);
 });
 
-it("keeps the fold keys sorted, inside the clip and within the fold limits", () => {
-  fc.assert(
+it("keeps the fold keys sorted, inside the clip and within the fold limits", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom("deploy", "folded", "retract"), (clip) => {
       const out = python(`
 anim_mod=load_tool('scooter_anim')

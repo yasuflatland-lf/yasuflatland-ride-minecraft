@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { hostStateFrom } from "../../../src/domain/vehicle/hostState";
@@ -14,8 +14,8 @@ const dimension = asDimensionId("minecraft:overworld");
 const profile = profileOf("suv");
 const finite = fc.double({ min: -1000, max: 1000, noNaN: true });
 
-it("reports a driver iff a rider occupies the driver slot, regardless of deck riders", () => {
-  fc.assert(
+it("reports a driver iff a rider occupies the driver slot, regardless of deck riders", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer({ min: 0, max: 10 })),
       fc.array(fc.string()),
@@ -37,8 +37,8 @@ it("reports a driver iff a rider occupies the driver slot, regardless of deck ri
   );
 });
 
-it("is monotonic across the horizontal threshold and ignores vertical speed", () => {
-  fc.assert(
+it("is monotonic across the horizontal threshold and ignores vertical speed", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: SPEC.hostMovingSpeed, noNaN: true }),
       fc.double({ min: SPEC.hostMovingSpeed + 1e-9, max: 10, noNaN: true }),
@@ -64,8 +64,8 @@ it("is monotonic across the horizontal threshold and ignores vertical speed", ()
   );
 });
 
-it("uses both horizontal velocity components", () => {
-  fc.assert(
+it("uses both horizontal velocity components", async () => {
+  await fc.assert(
     fc.property(finite, finite, finite, (x, y, z) => {
       expect(
         hostStateFrom({ ...parked, velocity: { x, y, z } }, profile, dimension)
@@ -75,8 +75,8 @@ it("uses both horizontal velocity components", () => {
   );
 });
 
-it("copies the pose, dimension and each kind's optional roof mount", () => {
-  fc.assert(
+it("copies the pose, dimension and each kind's optional roof mount", async () => {
+  await fc.assert(
     fc.property(
       fc.record({ x: finite, y: finite, z: finite }),
       finite,

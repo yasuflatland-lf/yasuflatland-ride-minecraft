@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
@@ -46,8 +46,8 @@ function setup(ownerFeet = feet) {
   return { repo, world, players, log, jobs, start };
 }
 
-it("moves only the owner after every edit kind writes feet or head", () => {
-  fc.assert(
+it("moves only the owner after every edit kind writes feet or head", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom<EditKind>("undoable", "undo", "irreversible"),
       fc.boolean(),
@@ -89,7 +89,7 @@ it("escapes above the dimension ceiling when no air pair exists below it", () =>
   ]);
 });
 
-it("finishes without moving an owner who was not buried by the edit or no longer needs escape", () => {
+it("finishes without moving an owner who was not buried by the edit or no longer needs escape", async () => {
   const reason = fc.oneof(
     fc
       .constantFrom("minecraft:tall_grass", "minecraft:water", "minecraft:lava")
@@ -105,7 +105,7 @@ it("finishes without moving an owner who was not buried by the edit or no longer
       .map((condition) => ({ kind: "at completion", condition }) as const),
   );
   const coordinate = fc.integer({ min: -128, max: 128 });
-  fc.assert(
+  await fc.assert(
     fc.property(
       reason,
       fc

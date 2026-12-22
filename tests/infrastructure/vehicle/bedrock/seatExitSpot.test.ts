@@ -1,5 +1,5 @@
 import type { Dimension } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
@@ -42,16 +42,16 @@ const exitPoint = fc.record({
 });
 
 describe("seatExitSpot", () => {
-  it("keeps the exit on open ground", () => {
-    fc.assert(
+  it("keeps the exit on open ground", async () => {
+    await fc.assert(
       fc.property(exitPoint, (at) => {
         expect(seatExitSpot(world(), at)).toEqual(at);
       }),
     );
   });
 
-  it("refuses an exit whose player box overlaps a wall in any column, at the feet or the head", () => {
-    fc.assert(
+  it("refuses an exit whose player box overlaps a wall in any column, at the feet or the head", async () => {
+    await fc.assert(
       fc.property(
         exitPoint,
         fc.constantFrom(-0.29, 0.29),

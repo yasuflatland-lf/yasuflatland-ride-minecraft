@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -20,8 +20,8 @@ const cellArb = fc
   })
   .map(cellOf);
 
-it("places rotated terrain taps on opposite footprint corners and preserves their height limits", () => {
-  fc.assert(
+it("places rotated terrain taps on opposite footprint corners and preserves their height limits", async () => {
+  await fc.assert(
     fc.property(cellArb, cellArb, cellArb, cellArb, (from, to, a, b) => {
       const box = boxOf(a, b);
       const taps = tapsForBox(box, { from, to });

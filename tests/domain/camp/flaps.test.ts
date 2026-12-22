@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FLAP_IDS, TentFlaps } from "../../../src/domain/camp/flaps";
 import { TENT_SPEC } from "../../../src/domain/camp/spec";
@@ -20,8 +20,8 @@ function sentValues(flaps: TentFlaps, swings: number): Map<FlapId, number> {
 }
 
 describe("TentFlaps (ADR 0132)", () => {
-  it("toggles only the tapped flap, and open() is the set of open targets", () => {
-    fc.assert(
+  it("toggles only the tapped flap, and open() is the set of open targets", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(arbFlap, fc.nat({ max: 30 })), { maxLength: 40 }),
         (taps) => {
@@ -43,8 +43,8 @@ describe("TentFlaps (ADR 0132)", () => {
     );
   });
 
-  it("toggles twice for taps `gap` ticks apart exactly when the gap is a full window, each flap on its own window", () => {
-    fc.assert(
+  it("toggles twice for taps `gap` ticks apart exactly when the gap is a full window, each flap on its own window", async () => {
+    await fc.assert(
       fc.property(
         arbFlap,
         arbFlap,
@@ -61,8 +61,8 @@ describe("TentFlaps (ADR 0132)", () => {
     );
   });
 
-  it("swings each flap at most one step per call, within 0..1, to its target within flapSwingTicks calls", () => {
-    fc.assert(
+  it("swings each flap at most one step per call, within 0..1, to its target within flapSwingTicks calls", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(arbFlap, fc.nat({ max: 2 * STEPS })), {
           maxLength: 10,
@@ -110,8 +110,8 @@ describe("TentFlaps (ADR 0132)", () => {
     expect(sentValues(flaps, 3 * STEPS)).toEqual(new Map([["left", 1]]));
   });
 
-  it("restores each flap from its saved value with the storage doors' rounding (ADR 0121)", () => {
-    fc.assert(
+  it("restores each flap from its saved value with the storage doors' rounding (ADR 0121)", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           front: fc.double({ min: 0, max: 1, noNaN: true }),

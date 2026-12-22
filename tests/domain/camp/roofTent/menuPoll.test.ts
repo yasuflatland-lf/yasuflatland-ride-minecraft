@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   afterMenu,
@@ -19,8 +19,8 @@ const observation = fc.record({
   ),
 });
 
-it("bounds seating and busy retries and hints only on dismissal, unavailability or exhaustion", () => {
-  fc.assert(
+it("bounds seating and busy retries and hints only on dismissal, unavailability or exhaustion", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: maxSeatingPolls }),
       fc.integer({ min: 0, max: maxMenuAttempts }),

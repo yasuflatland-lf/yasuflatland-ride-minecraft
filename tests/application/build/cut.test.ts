@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { CopyBox } from "../../../src/application/build/copyBox";
@@ -73,8 +73,8 @@ it("cuts every layer of a span selected by two taps at different heights", () =>
     expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
 });
 
-it("captures the whole box twice before removing anything and records a snapshot", () => {
-  fc.assert(
+it("captures the whole box twice before removing anything and records a snapshot", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 6 }),
       fc.integer({ min: 1, max: 6 }),
@@ -215,8 +215,8 @@ it.each(["tooLarge", "unreadable"] as const)(
   },
 );
 
-it("refuses the entire box when any cell is protected", () => {
-  fc.assert(
+it("refuses the entire box when any cell is protected", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 26 }), (index) => {
       const e = setup();
       const box = boxOf(origin, cellOf({ x: 2, y: 66, z: 2 }));
@@ -239,8 +239,8 @@ it("refuses the entire box when any cell is protected", () => {
   );
 });
 
-it("refuses a laid cell anywhere in the box before capturing or clearing", () => {
-  fc.assert(
+it("refuses a laid cell anywhere in the box before capturing or clearing", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 26 }), (index) => {
       const e = setup();
       const box = boxOf(origin, cellOf({ x: 2, y: 66, z: 2 }));
@@ -280,8 +280,8 @@ it("refuses a laid cell anywhere in the box before capturing or clearing", () =>
   );
 });
 
-it("restores failed cuts without changing the session or discarding prior handles", () => {
-  fc.assert(
+it("restores failed cuts without changing the session or discarding prior handles", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.integer({ min: -20, max: 20 }),
@@ -458,8 +458,8 @@ it.each(["tooLarge", "busy"] as const)(
     expect(e.structures.calls).toEqual([]);
   },
 );
-it("cuts every selected shape directly", () => {
-  fc.assert(
+it("cuts every selected shape directly", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer({ min: -4, max: 4 }),

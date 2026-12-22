@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { forward, leftOf, type Vec2 } from "../../../src/domain/shared/vec";
@@ -38,8 +38,8 @@ function worldOffset(yawDeg: number, i: number, positions = P): Vec2 {
 }
 
 describe("Seating read by rider-list slot (ADR 0120)", () => {
-  it("seats each rider by their slot wherever they stand, and the driver is exactly the rider in slot 0", () => {
-    fc.assert(
+  it("seats each rider by their slot wherever they stand, and the driver is exactly the rider in slot 0", async () => {
+    await fc.assert(
       fc.property(
         distinctSlots,
         distinctSlots,
@@ -69,8 +69,8 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
     );
   });
 
-  it("a chosen seat overrides the slot reading", () => {
-    fc.assert(
+  it("a chosen seat overrides the slot reading", async () => {
+    await fc.assert(
       fc.property(distinctSlots, yaw, (list, y) => {
         const riders = list.map(({ id }, slot) => riderPos(id, { slot }));
         const chosen = new Map(list.map((r) => [asPlayerId(r.id), r.seat]));
@@ -85,8 +85,8 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
     );
   });
 
-  it("restores the riders by slot without reporting a new driver", () => {
-    fc.assert(
+  it("restores the riders by slot without reporting a new driver", async () => {
+    await fc.assert(
       fc.property(distinctSlots, yaw, (list, y) => {
         const f = forward(y);
         const riders = list.map((r) =>
@@ -101,8 +101,8 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
     );
   });
 
-  it("reports as boarded exactly the slots of riders who were not aboard, ascending", () => {
-    fc.assert(
+  it("reports as boarded exactly the slots of riders who were not aboard, ascending", async () => {
+    await fc.assert(
       fc.property(distinctSlots, distinctSlots, yaw, (prev, now, y) => {
         const laid = (list: readonly Spec[]) =>
           list.map((r) =>
@@ -147,8 +147,8 @@ for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
     )
     .map((list) => list.map((r) => ({ ...r, id: asPlayerId(r.id) })));
 
-  it(`settles arbitrary readings uniquely through a sequence (${profile.kind})`, () => {
-    fc.assert(
+  it(`settles arbitrary readings uniquely through a sequence (${profile.kind})`, async () => {
+    await fc.assert(
       fc.property(
         fc.array(snapshot, { minLength: 1, maxLength: 12 }),
         yaw,
@@ -182,13 +182,13 @@ for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
     );
   });
 
-  it(`keeps doors and the indexed driver stable under shared lag (${profile.kind})`, () => {
+  it(`keeps doors and the indexed driver stable under shared lag (${profile.kind})`, async () => {
     const lag = fc.record({
       x: fc.double({ min: -1.5, max: 1.5, noNaN: true }),
       z: fc.double({ min: -1.5, max: 1.5, noNaN: true }),
     });
     const slots = fc.shuffledSubarray([0, 1, 2, 3]);
-    fc.assert(
+    await fc.assert(
       fc.property(
         slots,
         slots,
@@ -240,8 +240,8 @@ for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
   });
 }
 
-it("falls back to the nearest seat for an out-of-range slot", () => {
-  fc.assert(
+it("falls back to the nearest seat for an out-of-range slot", async () => {
+  await fc.assert(
     fc.property(
       seat,
       yaw,

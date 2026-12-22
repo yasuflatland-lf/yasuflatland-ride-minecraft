@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asChairId } from "../../../src/domain/camp/chair";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -117,8 +117,8 @@ describe("BedrockChairWorld (ADR 0122)", () => {
     return chairs;
   }
 
-  it("finds a chair of the cell wherever it settled, up to a block down", () => {
-    fc.assert(
+  it("finds a chair of the cell wherever it settled, up to a block down", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -1000, max: 1000 }),
         fc.integer({ min: -60, max: 300 }),
@@ -134,8 +134,8 @@ describe("BedrockChairWorld (ADR 0122)", () => {
     );
   });
 
-  it("ignores a chair of a cell beside it wherever that chair settled", () => {
-    fc.assert(
+  it("ignores a chair of a cell beside it wherever that chair settled", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -1000, max: 1000 }),
         fc.integer({ min: -60, max: 300 }),

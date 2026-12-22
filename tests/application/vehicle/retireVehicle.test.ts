@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { retireVehicle } from "../../../src/application/vehicle/retireVehicle";
 import { asVehicleId } from "../../../src/domain/shared/ids";
@@ -39,8 +39,8 @@ function setup(kind: VehicleKind, id: string, failRemove = false) {
 }
 
 describe("retireVehicle (ADR 0008, 0038, 0066)", () => {
-  it("retires in world, repository, fleet order", () => {
-    fc.assert(
+  it("retires in world, repository, fleet order", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS),
         fc.string({ minLength: 1 }),

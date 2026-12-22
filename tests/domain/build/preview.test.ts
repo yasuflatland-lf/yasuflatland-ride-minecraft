@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, type CellBox, edgePoints } from "../../../src/domain/build/box";
@@ -44,8 +44,8 @@ function onEdge(box: CellBox, point: Vec3) {
   ).toBeGreaterThanOrEqual(2);
 }
 
-it("bounds every list and keeps shape and paste samples on box edges", () => {
-  fc.assert(
+it("bounds every list and keeps shape and paste samples on box edges", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -144,8 +144,8 @@ it("draws the terrain confirmation at the confirmed selection height", () => {
   );
 });
 
-it("blinks the start marker while the end is undefined", () => {
-  fc.assert(
+it("blinks the start marker while the end is undefined", async () => {
+  await fc.assert(
     fc.property(cell, fc.boolean(), (start, blink) => {
       const markers = endpointMarkers(cellOf(start), undefined, blink);
       expect(markers).toEqual({
@@ -166,8 +166,8 @@ it("blinks the start marker while the end is undefined", () => {
   );
 });
 
-it("draws one shared marker on every redraw for coincident endpoints", () => {
-  fc.assert(
+it("draws one shared marker on every redraw for coincident endpoints", async () => {
+  await fc.assert(
     fc.property(cell, fc.boolean(), (start, blink) => {
       expect(
         endpointMarkers(cellOf(start), cellOf({ ...start }), blink),
@@ -180,8 +180,8 @@ it("draws one shared marker on every redraw for coincident endpoints", () => {
   );
 });
 
-it("draws both distinct endpoint markers on every redraw", () => {
-  fc.assert(
+it("draws both distinct endpoint markers on every redraw", async () => {
+  await fc.assert(
     fc.property(cell, cell, fc.boolean(), (start, end, blink) => {
       fc.pre(!sameCell(cellOf(start), cellOf(end)));
       expect(endpointMarkers(cellOf(start), cellOf(end), blink)).toEqual({
@@ -249,8 +249,8 @@ it("draws gable ridges on the long axis and hip ridges inset at both ends", () =
   ).toBe(true);
 });
 
-it("keeps roof wireframes within the built footprint and centers the ridge on its top layer", () => {
-  fc.assert(
+it("keeps roof wireframes within the built footprint and centers the ridge on its top layer", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 2, max: 12 }),
@@ -355,8 +355,8 @@ it.each([
   },
 );
 
-it("draws a locked cylinder at the box height even when another height is aimed", () => {
-  fc.assert(
+it("draws a locked cylinder at the box height even when another height is aimed", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 2, max: 30 }),
       fc.integer({ min: 1, max: 100 }),
@@ -395,8 +395,8 @@ it("draws a locked cylinder at the box height even when another height is aimed"
   );
 });
 
-it("boxOutline adds extra points on horizontal edges only and stays within the budget", () => {
-  fc.assert(
+it("boxOutline adds extra points on horizontal edges only and stays within the budget", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 40 }),
       fc.integer({ min: 0, max: 40 }),

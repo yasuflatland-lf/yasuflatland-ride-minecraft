@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -230,7 +230,7 @@ it("rounds ties toward positive infinity", async () => {
     "3 -2\n",
   );
   await fc.assert(
-    fc.asyncProperty(fc.integer({ min: -10000, max: 10000 }), async (n) => {
+    fc.property(fc.integer({ min: -10000, max: 10000 }), async (n) => {
       const x = n / 4;
       expect(Number(await worker.run(`${setup}print(js_round(${x}))`))).toBe(
         Math.floor(x + 0.5),

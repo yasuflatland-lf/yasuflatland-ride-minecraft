@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { BuildMessageId } from "../../../src/application/build/ports/feedback";
 import type { EditKind } from "../../../src/domain/build/edit/change";
@@ -98,8 +98,8 @@ describe("completionMessage", () => {
     },
   ])(
     "$kind, skipped=$hasSkipped, offers undo=$flowOffersUndo",
-    ({ kind, hasSkipped, flowOffersUndo, message, takesUndoHint }) => {
-      fc.assert(
+    async ({ kind, hasSkipped, flowOffersUndo, message, takesUndoHint }) => {
+      await fc.assert(
         fc.property(
           hasSkipped ? fc.integer({ min: 1 }) : fc.constant(0),
           (skipped) => {
