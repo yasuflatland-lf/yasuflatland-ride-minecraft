@@ -14,6 +14,7 @@ test("structure identifiers preserve the order and length of the pack contents",
     fc.property(
       fc.array(fc.stringMatching(/^[a-z0-9_-]{1,64}$/), {
         maxLength: LIMITS.maxStructures,
+        size: "max",
       }),
       (names) => {
         const pack = parsePackName("house_pack");
