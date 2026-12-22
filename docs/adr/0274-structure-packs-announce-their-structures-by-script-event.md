@@ -27,7 +27,7 @@ On 2026-12-22, a throwaway server loaded the packs as folders under `behavior_pa
 1. Each generated pack announces its own structure identifiers through `system.sendScriptEvent`. The event ID is `yasu_build:structures` and the JSON message has the form `{"v":1,"ids":[...]}`.
 2. Announce after the world loads and on every `yasu_build:list_structures` request.
 3. Limit each JSON message to 1,800 characters. Split a longer list across several messages, each with its own `v` and `ids`.
-4. The receiver drops messages with an unknown `v`. It checks every identifier with `world.structureManager.get` and lists only those that resolve.
+4. Ride subscribes at module load to `yasu_build:structures` from the Server source only. It silently ignores malformed JSON and requires an object with numeric `v` equal to 1 and an `ids` array. It ignores extra fields and checks entries individually, keeping strings of 1 to 128 characters after trimming. It keeps the first 400 distinct names in arrival order in memory for the world session and warns once in the console when another distinct name does not fit. This bounds memory and prevents removed packs from leaving stale names. Ride sends one `yasu_build:list_structures` request with an empty message on `worldLoad`. M7 rules out the need for a separate script-start request. Names remain unverified on receipt. The picker must check identifiers with `world.structureManager.get` and list only those that resolve.
 5. Use a namespace folder. Store `<pack>:<name>` at `structures/<pack>/<name>.mcstructure`.
 6. Set the pack and module versions to `[year, month * 100 + day, floor((hour * 3600 + minute * 60 + second) / 2)]` using UTC fields.
 7. Use this template for `scripts/announce.js`. Generate only the `MESSAGES` array, shown here for pack A.
@@ -51,4 +51,4 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
 
 ## Consequences
 
-Generate a pack once per set of structures. Two builds in the same two-second interval share a version. The Ride receiver is a separate change. Import and re-import on iPad and operation on a Realm remain unverified.
+Generate a pack once per set of structures. Two builds in the same two-second interval share a version. Ride receives and keeps the names. Listing them in the picker follows in [7/7] #3151. Import and re-import on iPad and operation on a Realm remain unverified.

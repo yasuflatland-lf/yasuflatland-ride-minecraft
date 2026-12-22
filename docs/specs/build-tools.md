@@ -252,6 +252,15 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 - Implementation: `src/domain/build/spec.ts`, `src/domain/build/structure/info.ts`, `src/domain/build/placer/pickerRows.ts`, `src/application/build/listStructures.ts`, `src/application/build/menuChoices.ts`, `src/infrastructure/build/bedrock/bedrockStructureCatalog.ts` and `src/infrastructure/build/bedrock/buildMenus.ts`.
 - Verification: `tests/domain/build/pickerRows.test.ts`, `tests/application/build/listStructures.test.ts`, `tests/application/build/menuChoices.test.ts`, `tests/infrastructure/build/bedrockStructureCatalog.test.ts`, `tests/infrastructure/build/buildMenus.test.ts` and `tests/infrastructure/build/wand.test.ts` cover listing, loading, forms and routing. The headless `build_placer_catalog` scenario in `src/test-pack/scenarios/buildPlacer.ts` passed against a BDS container in this pull request’s CI in-game run on 2026-12-22. Scenario `build_placer_flow` exercises the structure and placer menu choices, a tap, rotation, raise, retap, Build Undo, End pasting and remembered placement after reloading. It awaits a BDS run with a connected player. The picker forms and Structure Placer presses on PC and iPad remain unverified (BT57-BT64).
 
+### Structure announcements
+
+- Applies to: Structure packs that send `yasu_build:structures` to Ride.
+- Rule: Subscribe at module load and accept only Server events for this ID. Send one empty `yasu_build:list_structures` request on `worldLoad` with no separate request at script start. Silently reject malformed JSON or a root other than an object with numeric `v` equal to 1 and an `ids` array. Ignore extra fields. Trim each string and keep names of 1 to 128 characters in order, skipping invalid entries individually. Store the first 400 distinct names (`BUILD_SPEC.placerAnnouncedMemoryLimit`) in memory for this world session. Warn once in the console on the first overflow. Names remain unverified until a catalog lookup.
+- Agreement: Proposed
+- Basis: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decisions 1 to 4.
+- Implementation: `src/domain/build/placer/announcement.ts`, `src/domain/build/placer/announced.ts`, `src/application/build/receiveStructureAnnouncement.ts`, `src/infrastructure/build/persistence/inMemoryAnnouncedStructures.ts` and `src/infrastructure/build/bedrock/handlers/structureAnnouncements.ts`.
+- Verification: `tests/domain/build/structureAnnouncement.test.ts` and `tests/domain/build/announcedNames.test.ts` cover parsing, arrival order and the limit. `tests/application/build/receiveStructureAnnouncement.test.ts`, `tests/infrastructure/build/inMemoryAnnouncedStructures.test.ts` and `tests/infrastructure/build/structureAnnouncements.test.ts` check warnings, storage, event filtering and request timing.
+
 ### Borrowed structures
 
 - Applies to: The structure picker and the `placer <name>` and `menu structure <name>` test hooks.
@@ -375,6 +384,8 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 ## Open issues
 
 - ADR 0272 Decision 2 calls for listing announced structures. `installBuild` in `src/infrastructure/build/install.ts` does not yet pass announced names to `ListStructures`, so the in-game picker still lists only engine and remembered typed names. Issue #3151 will connect the announcements and remove this open issue.
+
+- Ride keeps announced names but the picker does not list them yet. [7/7] #3151 adds those rows.
 
 - ADR 0272 Decision 7 calls for evicting the least recently used structure. Placement memory evicts the least recently updated one. A successful typed load, Paste Rotate, Raise or Lower refreshes the entry. Loading from the list or placing the structure does not.
 

@@ -51,6 +51,7 @@ vi.mock("@minecraft/server", () => {
         playerInteractWithBlock: { subscribe: vi.fn() },
       },
       afterEvents: {
+        worldLoad: { subscribe: vi.fn() },
         playerLeave: { subscribe: vi.fn() },
         itemUse: event,
         entityHitEntity: event,
@@ -194,7 +195,7 @@ it("installs test hooks separately and clears their player state on disconnect",
     uncopyableBlockTypes: [],
   });
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
-  expect(subscribe).not.toHaveBeenCalled();
+  expect(subscribe).toHaveBeenCalledTimes(1);
   installBuildTestHooks(build);
 
   const send = (id: string, message: string) => {
