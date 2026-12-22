@@ -19,6 +19,8 @@ On 2026-12-22, a throwaway server loaded the packs as folders under `behavior_pa
 - **M3.** The listener subscribed at module load and received the `worldLoad` announcement at tick 0 in both pack orders.
 - **M4.** The listener sent `yasu_build:list_structures` at tick 40 and received pack A's reply in the same tick.
 - **M5.** The listener sent itself messages of 1,800, 2,048, 2,049 and 4,096 characters. All arrived unchanged. The probe tested no longer messages.
+- **M6.** The median for 100 announced lookups was 0 ms. Resolving all 100 for the first time cost 524 to 687 ms once per start. A cache does not remove that cost. For 400 missing identifiers, the first-start medians were 9.5, 9.5, 11.5 and 9.5 ms. After reload, they were 11.5, 11.5, 11 and 11 ms. We measured only a desktop host. The picker caches lookups of announced names when either median (announced or missing) exceeds 10 ms, one fifth of a tick. The median for missing identifiers exceeded this threshold in one first-start run and all four after-reload runs. `CACHE_LOOKUPS`: yes.
+- **M7.** After `/reload`, `worldLoad` fired again in both packs and the structure pack announced again on its own. At module load, the listener scheduled a request with `system.run`. At first start and after reload, the structure pack answered before its own `worldLoad`. The listener received the reply only after `worldLoad` had fired in both packs. The add-on needs no extra request at script start because a request only on `worldLoad` suffices. `REQUEST_ON_SCRIPT_START`: no.
 
 ## Decision
 
