@@ -1,7 +1,7 @@
 # Structure Pack Maker
 
-- Scope: The static page and its visual design, workspace checks, the boundary with the add-on, and pack domain value objects and limits.
-- Verified at: 27819a8a2
+- Scope: The static page and its visual design, workspace checks, the boundary with the add-on, pack domain value objects and limits, and reading structure files.
+- Verified at: b4a5ec6f2
 - Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md), [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 
 ## Rules
@@ -47,6 +47,15 @@
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, domain layer and Result. [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, items 3 and 5 (message length and namespace folder layout).
 - Implementation: `site/lib/domain/result.ts`, `site/lib/domain/limits.ts`, `site/lib/domain/packName.ts`, `site/lib/domain/structureName.ts`, `site/lib/domain/structureSize.ts`, `site/lib/domain/packLayout.ts`, `site/lib/domain/packContents.ts`.
 - Verification: Run `pnpm --dir site test` (also run by `pnpm test`). The property and example tests are `site/tests/domain/packName.test.ts`, `site/tests/domain/structureName.test.ts`, `site/tests/domain/structureSize.test.ts`, `site/tests/domain/packLayout.test.ts` and `site/tests/domain/packContents.test.ts`.
+
+### Reading a structure file
+
+- Applies to: The bytes of a selected `.mcstructure` file.
+- Rule: Read uncompressed little-endian NBT locally. Skip the root compound's name and walk its entries in order until the end tag or both `format_version` and `size` have been read. Do not read bytes after both entries. A file cut off or damaged after them still gives the size. Skip unrelated payloads without copying them. The root is level 0 and each nested list or compound adds one level. Report the first applicable error in this order: `notNbt`, `truncated`, `wrongFormatVersion`, `missingSize`, `invalidSize`. An empty file or a file whose first byte is not the compound tag (10) gives `notNbt`. An unknown tag, negative length or count, nonempty list of end tags or nesting beyond level 64 gives `notNbt`. Running out of bytes after the compound tag gives `truncated`. A missing version or anything other than an int of value 1 gives `wrongFormatVersion`. An absent size gives `missingSize`. A size other than a list of three positive ints gives `invalidSize`. Return the dimensions in x, y, z order even when they exceed the engine limit.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, local file processing and pure domain rules.
+- Implementation: `site/lib/domain/structureFile.ts`.
+- Verification: `site/tests/domain/structureFile.test.ts` checks header order, early stopping, skipped payloads, depth, malformed inputs and error priority. It checks arbitrary bytes, every proper prefix of generated files and dimension round trips with fast-check.
 
 ## Open issues
 
