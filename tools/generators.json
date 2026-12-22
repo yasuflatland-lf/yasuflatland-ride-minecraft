@@ -154,14 +154,18 @@
     },
     {
       "script": "gen_build_tools.py",
-      "args": ["packs/yasu_ride_rp"],
+      "args": ["packs/yasu_ride_rp", "docs/images/items/building-tools"],
       "outputs": [
         "packs/yasu_ride_rp/textures/items/yasu_build/selection_wand.png",
         "packs/yasu_ride_rp/textures/items/yasu_build/paste_rotate.png",
         "packs/yasu_ride_rp/textures/items/yasu_build/paste_place.png",
         "packs/yasu_ride_rp/textures/items/yasu_build/structure_placer.png",
         "packs/yasu_ride_rp/textures/items/yasu_build/build_undo.png",
-        "packs/yasu_ride_rp/textures/items/yasu_build/spawn_glass.png"
+        "packs/yasu_ride_rp/textures/items/yasu_build/spawn_glass.png",
+        "docs/images/items/building-tools/structure_placer.png"
+      ],
+      "trackedOutputs": [
+        "docs/images/items/building-tools/structure_placer.png"
       ],
       "reads": []
     },

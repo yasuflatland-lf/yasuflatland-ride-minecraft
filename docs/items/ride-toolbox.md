@@ -11,7 +11,7 @@ Hold the toolbox and right-click on PC. On iPad, long press in air for about one
 | Group             | Items                                                                                    |
 | ----------------- | ---------------------------------------------------------------------------------------- |
 | Vehicles          | SUV, Bulldozer, Scooter, Camper, Sports Boat                                             |
-| Building Tools    | Selection Wand, Paste Rotate, Paste Place, Build Undo, Spawn Glass                       |
+| Building Tools    | Selection Wand, Paste Rotate, Paste Place, Structure Placer, Build Undo, Spawn Glass     |
 | Warp              | Warp Tool, Warp Block                                                                    |
 | Vehicle Equipment | Blade Up/Down, Wide Blade, Road Paver, Icebreaker Switch, Headlight Switch, Booster, Nav |
 

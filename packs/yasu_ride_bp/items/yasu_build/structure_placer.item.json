@@ -3,7 +3,7 @@
   "minecraft:item": {
     "description": {
       "identifier": "yasu_build:structure_placer",
-      "menu_category": { "category": "none" }
+      "menu_category": { "category": "items" }
     },
     "components": {
       "minecraft:icon": "yasu_build_structure_placer",

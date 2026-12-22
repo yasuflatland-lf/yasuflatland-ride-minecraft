@@ -1,6 +1,6 @@
-"""Generate the 16x16 item icons of the World Edit build tools (ADR 0178).
+"""Generate the 16x16 build tool icons and the Structure Placer preview (ADR 0178).
 
-Run: python3 -I tools/gen_build_tools.py packs/yasu_ride_rp [--check]
+Run: python3 -I tools/gen_build_tools.py packs/yasu_ride_rp docs/images/items/building-tools [--check]
 --check writes nothing and exits 1 listing every stale output.
 """
 
@@ -14,7 +14,8 @@ from tool_loader import load_tool
 texture_io = load_tool("texture_io")
 
 RP = Path(sys.argv[1])
-out = texture_io.Outputs("--check" in sys.argv[2:])
+DOCS = Path(sys.argv[2])
+out = texture_io.Outputs("--check" in sys.argv[3:])
 ITEM_TEXTURES = RP / "textures/items/yasu_build"
 
 COLORS = {
@@ -140,5 +141,8 @@ for name, rows in (("selection_wand", SELECTION_WAND),
                    ("spawn_glass", glyph_tile(SPAWN_GLASS_GLYPH))):
     assert len(rows) == 16 and all(len(row) == 16 for row in rows), name
     out.png(ITEM_TEXTURES / f"{name}.png", 16, 16, lambda x, y: COLORS[rows[y][x]])
+
+rows = glyph_tile(STRUCTURE_PLACER_GLYPH)
+out.png(DOCS / "structure_placer.png", 64, 64, lambda x, y: COLORS[rows[y // 4][x // 4]])
 
 out.finish("Build tool outputs are out of date with tools/gen_build_tools.py. Run `pnpm model` and commit the result:")

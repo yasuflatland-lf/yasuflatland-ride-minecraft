@@ -49,9 +49,9 @@ export const ITEMS: readonly ItemRow[] = [
     texture: "textures/items/yasu_build/structure_placer",
     iconSize: 16,
     stack: 1,
-    category: "none",
+    category: "items",
     use: true,
-    recipe: "none",
+    recipe: "shapeless",
     names: {
       en_US: "Structure Placer",
       ja_JP: "\u30b9\u30c8\u30e9\u30af\u30c1\u30e3\u30fc\u8a2d\u7f6e",

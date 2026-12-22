@@ -1,0 +1,20 @@
+{
+  "format_version": "1.20.10",
+  "minecraft:recipe_shapeless": {
+    "description": {
+      "identifier": "yasu_build:structure_placer"
+    },
+    "tags": ["crafting_table"],
+    "unlock": {
+      "context": "AlwaysUnlocked"
+    },
+    "ingredients": [
+      { "item": "minecraft:paper" },
+      { "item": "minecraft:copper_ingot" }
+    ],
+    "result": {
+      "item": "yasu_build:structure_placer",
+      "count": 1
+    }
+  }
+}

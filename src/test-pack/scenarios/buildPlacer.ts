@@ -1,10 +1,15 @@
 import { system, world } from "@minecraft/server";
 import { cellBox } from "../../domain/build/box";
+import { BUILD_SPEC } from "../../domain/build/spec";
 import { cellOf } from "../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../domain/shared/ids";
 import { BedrockStructureCatalog } from "../../infrastructure/build/bedrock/bedrockStructureCatalog";
 import { BedrockStructureStore } from "../../infrastructure/build/bedrock/bedrockStructureStore";
-import { PASTE_ROTATE_TYPE } from "../../infrastructure/build/identifiers";
+import {
+  BUILD_UNDO_TYPE,
+  PASTE_ROTATE_TYPE,
+  STRUCTURE_PLACER_TYPE,
+} from "../../infrastructure/build/identifiers";
 import type { Arena } from "../arena";
 import type { Outcome } from "../outcome";
 import { check, pasteStep, withBuilder } from "./buildFlow";
@@ -161,6 +166,122 @@ export function buildPlacerMemory(a: Arena): Promise<Outcome> {
           f.block(second).typeId === "minecraft:gold_block",
         "Expected the raised row to run south",
       );
+    } finally {
+      world.structureManager.delete(name);
+    }
+  });
+}
+
+export function buildPlacerFlow(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    await f.edit("reset");
+    const name = `mystructure:flow_${a.lane.index}_${system.currentTick}`;
+    const start = f.cell();
+    const end = f.cell(2, 0, 1);
+    const center = f.cell(12, 0, 12);
+    const source = f.region(3, 1, 2);
+    const marker = [
+      "diamond_block",
+      "gold_block",
+      "iron_block",
+      "stone",
+      "emerald_block",
+      "lapis_block",
+    ].map((id) => `minecraft:${id}`);
+    for (const [index, cell] of source.entries()) {
+      const type = marker[index];
+      check(type !== undefined, "Marker size mismatch");
+      f.block(cell).setType(type);
+    }
+    // Facing north, the clockwise turn swaps X and Z. The spare X
+    // column goes east and the raised bottom is two blocks above the tap.
+    const target = f.region(2, 1, 3, f.cell(12, 2, 11));
+    const rotated = [
+      "gold_block",
+      "stone",
+      "lapis_block",
+      "diamond_block",
+      "iron_block",
+      "emerald_block",
+    ].map((id) => `minecraft:${id}`);
+    for (const cell of target) f.block(cell).setType("minecraft:stone_bricks");
+    const below = f.region(3, 1, 3, f.cell(11, 1, 11));
+    for (const cell of below) f.block(cell).setType("minecraft:air");
+    f.block(center).setType("minecraft:stone");
+    await f.lookSettled(180);
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      a.dim.runCommand(
+        `structure save ${name} ${start.x} ${start.y} ${start.z} ${end.x} ${end.y} ${end.z} false memory true`,
+      );
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      const chosen = await f.menu("structure", name);
+      check(
+        chosen.offered === true && chosen.flow.kind === "pasteAim",
+        "Structure choice failed",
+      );
+      const initial = await f.state();
+      check(
+        initial.front === "south" && initial.lift === 0,
+        "Unexpected defaults",
+      );
+      const tapped = await f.pressBlock(center, "up", 0);
+      check(tapped.flow.tap?.cell !== undefined, "Target tap failed");
+      f.holdControl(PASTE_ROTATE_TYPE);
+      await f.press("itemUse");
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      const raised = await f.menu("placer", "raise");
+      check(raised.offered === true, "Raise choice failed");
+      const changed = await f.state();
+      check(
+        changed.front === "east" && changed.lift === 1,
+        "Turn or lift failed",
+      );
+      const pasted = await f.pressBlock(
+        center,
+        "up",
+        BUILD_SPEC.tapConfirmQuietTicks + 1,
+      );
+      check(pasted.message === "editDoneCount", "Retap failed");
+      check(
+        target.every(
+          (cell, index) => f.block(cell).typeId === rotated[index],
+        ) && below.every((cell) => f.block(cell).typeId === "minecraft:air"),
+        "Unexpected turned or raised marker",
+      );
+      f.holdControl(BUILD_UNDO_TYPE);
+      check(
+        (await f.press("itemUse")).message === "undoDone",
+        "Build Undo failed",
+      );
+      check(
+        target.every(
+          (cell) => f.block(cell).typeId === "minecraft:stone_bricks",
+        ) &&
+          below.every((cell) => f.block(cell).typeId === "minecraft:air") &&
+          f.block(center).typeId === "minecraft:stone",
+        "Undo did not restore the original blocks",
+      );
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      const ended = await f.menu("placer", "endPaste");
+      check(
+        ended.offered === true && ended.flow.kind === "idle",
+        "End pasting failed",
+      );
+      check(
+        world.structureManager.get(name) !== undefined,
+        "End deleted the borrowed structure",
+      );
+      check(
+        (await f.menu("structure", name)).offered === true,
+        "Reload choice failed",
+      );
+      const loaded = await f.state();
+      check(
+        loaded.clipboardHeld && loaded.front === "east" && loaded.lift === 1,
+        "Lost remembered placement",
+      );
+      await f.menu("placer", "endPaste");
     } finally {
       world.structureManager.delete(name);
     }
