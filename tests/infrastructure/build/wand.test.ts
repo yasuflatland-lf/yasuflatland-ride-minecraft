@@ -9,7 +9,12 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { Debounces } from "../../../src/domain/shared/debounce";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
 import { registerWand } from "../../../src/infrastructure/build/bedrock/handlers/wand";
-import { SELECTION_WAND_TYPE } from "../../../src/infrastructure/build/identifiers";
+import {
+  BUILD_UNDO_TYPE,
+  PASTE_PLACE_TYPE,
+  PASTE_ROTATE_TYPE,
+  SELECTION_WAND_TYPE,
+} from "../../../src/infrastructure/build/identifiers";
 import { nether } from "../../application/build/fakes";
 import { wandFixture } from "../../application/build/fakes/pressWand";
 import {
@@ -192,11 +197,22 @@ it("ignores air without a session, invalid players, unrelated items and unavaila
   f.interact();
   f.flush();
   const before = f.flow();
+  const execute = vi.spyOn(f.press, "execute");
   f.player.isValid = false;
+  engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
   f.use();
   f.player.isValid = true;
-  f.player.held = "minecraft:stick";
-  f.use();
+  for (const type of [
+    "minecraft:stick",
+    PASTE_ROTATE_TYPE,
+    PASTE_PLACE_TYPE,
+    BUILD_UNDO_TYPE,
+  ]) {
+    f.player.held = type;
+    engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
+    f.use();
+  }
+  expect(execute).not.toHaveBeenCalled();
   f.player.held = SELECTION_WAND_TYPE;
   engine.tick += BUILD_SPEC.pressDebounceTicks;
   f.aim.target = undefined;
