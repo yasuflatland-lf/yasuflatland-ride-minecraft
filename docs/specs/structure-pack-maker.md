@@ -124,4 +124,4 @@
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
-- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request, and the add-on receives the announcement, ignores unknown message versions and lists only identifiers that resolve. The domain generates the announcement script and manifest (`site/lib/domain/announcement.ts`, `site/lib/domain/manifest.ts`), and the page builds and offers complete pack downloads including the announcement script (`site/lib/application/buildPack.ts`, `site/app/components/packMaker/PackMaker.tsx`). The add-on (`src/infrastructure/build/`) does not yet receive the announcement. The ADR needs an edit or a superseding ADR if the receiver remains unimplemented.
+- [ADR 0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) requires the add-on to list only identifiers that resolve. The add-on (`src/infrastructure/build/`) now receives and keeps announced names, but the Structure Placer does not list them yet ([7/7] #3151).

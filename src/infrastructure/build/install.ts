@@ -32,6 +32,7 @@ import { PressGaps } from "../../application/build/pressGaps";
 import { PressPasteAim } from "../../application/build/pressPasteAim";
 import { PressUndo } from "../../application/build/pressUndo";
 import { PressWand } from "../../application/build/pressWand";
+import { ReceiveStructureAnnouncement } from "../../application/build/receiveStructureAnnouncement";
 import { ResolvePasteTarget } from "../../application/build/resolvePasteTarget";
 import { RotateBox } from "../../application/build/rotateBox";
 import { RotatePasteAim } from "../../application/build/rotatePasteAim";
@@ -67,10 +68,12 @@ import { registerOutlineTick } from "./bedrock/handlers/outlineTick";
 import { registerPasteControls } from "./bedrock/handlers/pasteControls";
 import { registerSessions } from "./bedrock/handlers/sessions";
 import { spawnGlassTarget } from "./bedrock/handlers/spawnGlass";
+import { registerStructureAnnouncements } from "./bedrock/handlers/structureAnnouncements";
 import { registerTapTarget } from "./bedrock/handlers/tapTarget";
 import { registerWand } from "./bedrock/handlers/wand";
 import { SPAWN_GLASS_TYPE } from "./identifiers";
 import { DynamicPropertyPlacerMemory } from "./persistence/dynamicPropertyPlacerMemory";
+import { InMemoryAnnouncedStructures } from "./persistence/inMemoryAnnouncedStructures";
 import { InMemorySessionRepository } from "./persistence/inMemorySessionRepository";
 
 export function installBuild(deps: {
@@ -78,6 +81,10 @@ export function installBuild(deps: {
   isExcludedEntityType: (typeId: string) => boolean;
   uncopyableBlockTypes: readonly string[];
 }) {
+  const announced = new InMemoryAnnouncedStructures();
+  registerStructureAnnouncements(
+    new ReceiveStructureAnnouncement(announced, consoleLogger),
+  );
   const feedback = new BedrockFeedback();
   const ports = {
     blocks: new BedrockBlockWorld(deps),

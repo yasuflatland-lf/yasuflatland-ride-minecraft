@@ -112,7 +112,7 @@ it("refuses to package missing generated outputs with the build instruction", ()
   expect(existsSync(join(root, "dist"))).toBe(false);
 });
 
-it("packages only the driving-input receiver without changing the dev bundle", () => {
+it("packages only the permitted script event receivers without changing the dev bundle", () => {
   const root = fixture();
   for (const pack of ["yasu_ride_bp", "yasu_ride_rp"]) {
     const dir = join("packs", pack);

@@ -7,8 +7,11 @@ import {
 const driving = ["yasu_ride:test_input"];
 const both = ["yasu_ride:test_input", "yasu_build:structures"];
 
-it("permits only driving input by default", () => {
-  expect(RELEASE_RECEIVER_IDS).toEqual(["yasu_ride:test_input"]);
+it("requires driving input and structure announcements by default", () => {
+  expect(RELEASE_RECEIVER_IDS).toEqual(both);
+  expect(() => checkReleaseSubscriptions(input)).toThrow(
+    /yasu_build:structures/,
+  );
 });
 
 const subscription = (body: string) => `

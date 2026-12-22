@@ -90,6 +90,9 @@ export const BUILD_MESSAGE: Readonly<
   undoHint: "yasu_build.message.undo_hint",
 };
 
+export const STRUCTURES_EVENT = buildId("structures");
+export const LIST_STRUCTURES_EVENT = buildId("list_structures");
+
 export const TEST_TAP_EVENT = buildId("test_tap");
 export const TEST_TAP_TARGET_EVENT = buildId("test_tap_target");
 export const TEST_INPUT_EVENT = buildId("test_input");
