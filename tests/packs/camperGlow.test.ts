@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { CAMPER_SPEC } from "../../src/domain/vehicle/kinds/camper/spec";
 import { turnedCorners } from "../support/geometry";
@@ -34,7 +34,7 @@ const controllers = read(
 ).render_controllers;
 const render = controllers["controller.render.yasu_ride.camper"];
 
-it("centers round discs at the hover locators below folded camper wheels", () => {
+it("centers round discs at the hover locators below folded camper wheels", async () => {
   for (const glow of glows) {
     const wheel = bone(glow.name.replace("glow_", "wheel_"));
     const radius = wheel.pivot[1];
@@ -62,7 +62,7 @@ it("centers round discs at the hover locators below folded camper wheels", () =>
     }
   }
   // Boundary valleys distinguish the round union from a square with the same corner radius.
-  fc.assert(
+  await fc.assert(
     fc.property(fc.double({ min: 0, max: 360, noNaN: true }), (degree) => {
       for (const glow of glows) {
         const radius = bone(glow.name.replace("glow_", "wheel_")).pivot[1];
@@ -166,7 +166,7 @@ function pixel(image: typeof lit, x: number, y: number) {
   return image.pixels.readUInt32BE((y * image.width + x) * 4);
 }
 
-it("preserves every face's swatch offset and full-size lit texels", () => {
+it("preserves every face's swatch offset and full-size lit texels", async () => {
   const emissive = new Set([
     "lens",
     "dome",
@@ -192,7 +192,7 @@ it("preserves every face's swatch offset and full-size lit texels", () => {
         expect(pixel(lit, u + dx, v + dy)).toBe(expected);
       }
   };
-  fc.assert(fc.property(fc.constantFrom(...faces), check), {
+  await fc.assert(fc.property(fc.constantFrom(...faces), check), {
     examples: faces.map((face) => [face]),
   });
 });

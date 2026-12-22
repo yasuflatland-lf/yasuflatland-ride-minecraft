@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FLAP_IDS } from "../../../src/domain/camp/flaps";
 import { flapCells, type TentPose } from "../../../src/domain/camp/tent";
@@ -20,8 +20,8 @@ const fraction = fc.oneof(
 const offsets = fc.record({ x: fraction, y: fraction, z: fraction });
 
 describe("tentFlapExitCells (ADR 0212)", () => {
-  it("chooses orthogonal neighbours on the feet's side, never any flap cell", () => {
-    fc.assert(
+  it("chooses orthogonal neighbours on the feet's side, never any flap cell", async () => {
+    await fc.assert(
       fc.property(arbPose, offsets, (pose, offset) => {
         // Independent cardinal axes keep this oracle separate from the tent transform.
         const depth = {
@@ -78,8 +78,8 @@ describe("tentFlapExitCells (ADR 0212)", () => {
     );
   });
 
-  it("breaks exact centre ties inside at every pose and flap", () => {
-    fc.assert(
+  it("breaks exact centre ties inside at every pose and flap", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         for (const flap of FLAP_IDS) {
           const cell = defined(flapCells(pose, flap)[0], "flap cell");

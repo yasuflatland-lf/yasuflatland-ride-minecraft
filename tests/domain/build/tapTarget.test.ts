@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -17,8 +17,8 @@ const aim = fc.option(cell, { nil: undefined });
 const dimensionId = asDimensionId("minecraft:overworld");
 const material = blockStateOf("minecraft:stone");
 
-it("follows the aimed end at point one and the fixed end at either menu level and during height adjustment", () => {
-  fc.assert(
+it("follows the aimed end at point one and the fixed end at either menu level and during height adjustment", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -57,8 +57,8 @@ it("follows the aimed end at point one and the fixed end at either menu level an
   );
 });
 
-it("has no tap target in the remaining flows, even with an aimed cell", () => {
-  fc.assert(
+it("has no tap target in the remaining flows, even with an aimed cell", async () => {
+  await fc.assert(
     fc.property(cell, cell, aim, (from, to, aimedEnd) => {
       const base = boxOf(from, to);
       const row = {

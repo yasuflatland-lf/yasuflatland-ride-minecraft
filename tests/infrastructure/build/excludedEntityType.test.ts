@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   excludedEntityType,
   isAddonEntityType,
 } from "../../../src/infrastructure/build/excludedEntityType";
 
-it("excludes every entity in either add-on namespace and keeps fleet stand-ins", () => {
-  fc.assert(
+it("excludes every entity in either add-on namespace and keeps fleet stand-ins", async () => {
+  await fc.assert(
     fc.property(fc.string(), fc.boolean(), (suffix, fleet) => {
       expect(isAddonEntityType(`yasu_ride:${suffix}`)).toBe(true);
       expect(isAddonEntityType(`yasu_build:${suffix}`)).toBe(true);

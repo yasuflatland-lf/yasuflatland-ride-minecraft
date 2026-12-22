@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
@@ -33,8 +33,8 @@ describe("parseFleetState (ADR 0038, ADR 0124)", () => {
     expect(() => parseFleetState(raw)).toThrow(reason);
   });
 
-  it("rejects any JSON primitive or null, naming that reason", () => {
-    fc.assert(
+  it("rejects any JSON primitive or null, naming that reason", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(fc.integer(), fc.boolean(), fc.string(), fc.constant(null)),
         (value) => {
@@ -46,8 +46,8 @@ describe("parseFleetState (ADR 0038, ADR 0124)", () => {
     );
   });
 
-  it("rejects order or evicted when any one entry is not an id", () => {
-    fc.assert(
+  it("rejects order or evicted when any one entry is not an id", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.string()),
         fc.array(fc.string()),
@@ -67,7 +67,7 @@ describe("parseFleetState (ADR 0038, ADR 0124)", () => {
       ),
     );
   });
-  it("round-trips every valid state with optional owners through version 3", () => {
+  it("round-trips every valid state with optional owners through version 3", async () => {
     const entry = fc
       .record({
         id: fc.string(),
@@ -79,7 +79,7 @@ describe("parseFleetState (ADR 0038, ADR 0124)", () => {
         kind,
         ...(owner === undefined ? {} : { owner }),
       }));
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           order: fc.array(entry),
@@ -113,8 +113,8 @@ describe("parseFleetState (ADR 0038, ADR 0124)", () => {
     expect(() => parseFleetState(JSON.stringify(value))).toThrow(reason);
   });
 
-  it("rejects malformed version 2 entries with a specific reason", () => {
-    fc.assert(
+  it("rejects malformed version 2 entries with a specific reason", async () => {
+    await fc.assert(
       fc.property(
         fc.string(),
         fc.oneof(

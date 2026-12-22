@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   AREA_MARGIN,
@@ -61,8 +61,8 @@ function overlaps(a: Bounds, b: Bounds): boolean {
 }
 
 describe("lane frame", () => {
-  it("builds distinct ticking-area commands with each lane's bounds and name", () => {
-    fc.assert(
+  it("builds distinct ticking-area commands with each lane's bounds and name", async () => {
+    await fc.assert(
       fc.property(lane, (l) => {
         const { minX, minZ, maxX, maxZ } = areaBounds(l);
         expect(addAreaCommand(l)).toBe(
@@ -70,15 +70,15 @@ describe("lane frame", () => {
         );
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(distinctLanes, ([a, b]) => {
         expect(addAreaCommand(a)).not.toBe(addAreaCommand(b));
       }),
     );
   });
 
-  it("round trips positions and preserves height and extra fields", () => {
-    fc.assert(
+  it("round trips positions and preserves height and extra fields", async () => {
+    await fc.assert(
       fc.property(lane, position, (l, p) => {
         const world = toWorld(l, p);
         expect(world).toEqual({
@@ -94,8 +94,8 @@ describe("lane frame", () => {
     );
   });
 
-  it("aligns origins to chunks and keeps the far unload area clear", () => {
-    fc.assert(
+  it("aligns origins to chunks and keeps the far unload area clear", async () => {
+    await fc.assert(
       fc.property(lane, (l) => {
         expect(l.origin).toEqual({ x: l.index * LANE_STRIDE, z: 0 });
         expect(l.origin.x % 16).toBe(0);
@@ -104,21 +104,21 @@ describe("lane frame", () => {
     );
   });
 
-  it("keeps each area within the engine limit of 100 chunks", () => {
-    fc.assert(
+  it("keeps each area within the engine limit of 100 chunks", async () => {
+    await fc.assert(
       fc.property(lane, (l) => {
         expect(chunksOf(areaBounds(l))).toBeLessThanOrEqual(100);
       }),
     );
   });
 
-  it("reserves two disjoint runways outside the lane arenas and the unload area", () => {
+  it("reserves two disjoint runways outside the lane arenas and the unload area", async () => {
     const runways = BOOST_RUNWAYS.map((l) =>
       worldBounds(l, BOOST_RUNWAY_BOUNDS),
     );
     expect(runways).toHaveLength(2);
     expect(new Set(runways.map((b) => b.minX)).size).toBe(2);
-    fc.assert(
+    await fc.assert(
       fc.property(lane, (l) => {
         for (const runway of runways) {
           expect(chunksOf(runway)).toBeLessThanOrEqual(100);
@@ -129,8 +129,8 @@ describe("lane frame", () => {
     );
   });
 
-  it("counts all intersected chunks, including negative coordinates and edges", () => {
-    fc.assert(
+  it("counts all intersected chunks, including negative coordinates and edges", async () => {
+    await fc.assert(
       fc.property(bounds, (b) => {
         const xs = new Set<number>();
         const zs = new Set<number>();
@@ -141,8 +141,8 @@ describe("lane frame", () => {
     );
   });
 
-  it("translates bounds and retains a margin around each arena", () => {
-    fc.assert(
+  it("translates bounds and retains a margin around each arena", async () => {
+    await fc.assert(
       fc.property(lane, bounds, (l, b) => {
         const world = worldBounds(l, b);
         expect(world).toEqual({
@@ -166,8 +166,8 @@ describe("lane frame", () => {
     );
   });
 
-  it("keeps different areas disjoint and each arena outside other areas", () => {
-    fc.assert(
+  it("keeps different areas disjoint and each arena outside other areas", async () => {
+    await fc.assert(
       fc.property(distinctLanes, ([a, b]) => {
         expect(overlaps(areaBounds(a), areaBounds(b))).toBe(false);
         expect(overlaps(worldBounds(a, LOCAL_ARENA), areaBounds(b))).toBe(
@@ -180,7 +180,7 @@ describe("lane frame", () => {
     );
   });
 
-  it("names every series area uniquely and keeps the lane zero name", () => {
+  it("names every series area uniquely and keeps the lane zero name", async () => {
     const lanes = Array.from({ length: MAX_LANES }, (_, i) => laneOf(i));
     expect(lanes[0]?.tickingArea).toBe("yasu_ride_arena");
     expect(new Set(lanes.map((l) => l.tickingArea)).size).toBe(MAX_LANES);
@@ -193,7 +193,7 @@ describe("lane frame", () => {
     for (const runway of BOOST_RUNWAYS)
       expect(SERIES_AREAS).toContain(runway.tickingArea);
     expect(SERIES_AREAS).toContain("yasu_ride_unload_spike");
-    fc.assert(
+    await fc.assert(
       fc.property(lane, (l) => {
         if (l.index > 0)
           expect(l.tickingArea).toBe(`yasu_ride_arena_${l.index}`);
@@ -201,8 +201,8 @@ describe("lane frame", () => {
     );
   });
 
-  it("agrees with explicit inclusive block bounds for body extents", () => {
-    fc.assert(
+  it("agrees with explicit inclusive block bounds for body extents", async () => {
+    await fc.assert(
       fc.property(
         bounds,
         position,
@@ -217,7 +217,7 @@ describe("lane frame", () => {
         },
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(bounds, (b) => {
         for (const x of [b.minX, b.maxX + 1])
           for (const z of [b.minZ, b.maxZ + 1])
@@ -230,8 +230,8 @@ describe("lane frame", () => {
     );
   });
 
-  it("rejects every index outside the integer range", () => {
-    fc.assert(
+  it("rejects every index outside the integer range", async () => {
+    await fc.assert(
       fc.property(
         fc
           .double()
@@ -241,7 +241,7 @@ describe("lane frame", () => {
         },
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(index, (n) => {
         expect(laneOf(n).index).toBe(n);
       }),

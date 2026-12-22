@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
@@ -124,7 +124,7 @@ describe("build session helpers", () => {
     expect(s.isEditing).toBe(true);
     expect(s.drainReleased()).toEqual([]);
   });
-  it("never releases a borrowed handle across clipboard and history changes", () => {
+  it("never releases a borrowed handle across clipboard and history changes", async () => {
     const operations = [
       "loadStructure",
       "completeCopy",
@@ -133,7 +133,7 @@ describe("build session helpers", () => {
       "leaveBuildMode",
       "clearHistory",
     ] as const;
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.constantFrom(...operations)), (actions) => {
         const s = builder();
         s.loadStructure(borrowed);
@@ -219,8 +219,8 @@ describe("build session helpers", () => {
 });
 
 describe("undo history", () => {
-  it("never exceeds depth and keeps the newest records in order", () => {
-    fc.assert(
+  it("never exceeds depth and keeps the newest records in order", async () => {
+    await fc.assert(
       fc.property(
         fc.array(recordArb, { maxLength: 40 }),
         fc.integer({ min: 1, max: 12 }),
@@ -236,8 +236,8 @@ describe("undo history", () => {
     );
   });
 
-  it("takeLast returns the record just added", () => {
-    fc.assert(
+  it("takeLast returns the record just added", async () => {
+    await fc.assert(
       fc.property(fc.array(recordArb, { maxLength: 5 }), recordArb, (rs, r) => {
         const h = rs.reduce<UndoHistory>(
           (acc, x) => withEntry(acc, cells(x), 10).history,
@@ -271,8 +271,8 @@ describe("undo history", () => {
     })),
   );
 
-  it("caps mixed history, reports every evicted snapshot once and takes newest first", () => {
-    fc.assert(
+  it("caps mixed history, reports every evicted snapshot once and takes newest first", async () => {
+    await fc.assert(
       fc.property(stepsArb, fc.integer({ min: 0, max: 12 }), (steps, depth) => {
         let history = EMPTY_HISTORY;
         const dropped: StructureHandle[] = [];
@@ -307,8 +307,8 @@ describe("undo history", () => {
     );
   });
 
-  it("clearHistory releases held snapshots and empties mixed history", () => {
-    fc.assert(
+  it("clearHistory releases held snapshots and empties mixed history", async () => {
+    await fc.assert(
       fc.property(stepsArb, (steps) => {
         const session = new BuildSession(asPlayerId("p1"));
         const expected = steps
@@ -347,13 +347,13 @@ describe("undo history", () => {
 });
 
 describe("build mode", () => {
-  it("enters and leaves build mode after consecutive inputs and reports each transition once", () => {
+  it("enters and leaves build mode after consecutive inputs and reports each transition once", async () => {
     const { modeEnterTicks, modeLeaveTicks } = BUILD_SPEC;
     const runLength = fc.integer({
       min: 1,
       max: 2 * Math.max(modeEnterTicks, modeLeaveTicks),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(fc.boolean(), runLength), {
           minLength: 1,
@@ -422,8 +422,8 @@ it("drops a start tapped before the enter delay when the player switches away", 
   expect(session.flow.kind).toBe("idle");
 });
 
-it("keeps build mode active when a wand tap fixes an endpoint", () => {
-  fc.assert(
+it("keeps build mode active when a wand tap fixes an endpoint", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 20 }),
       fc.boolean(),
@@ -445,8 +445,8 @@ it("keeps build mode active when a wand tap fixes an endpoint", () => {
 describe("BuildSession", () => {
   const session = () => new BuildSession(asPlayerId("p1"));
 
-  it("takes the undo hint only once per session", () => {
-    fc.assert(
+  it("takes the undo hint only once per session", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 100 }), (calls) => {
         const s = session();
         expect(s.takeUndoHint()).toBe(true);
@@ -587,8 +587,8 @@ function setupFlow(
   return session.flow;
 }
 
-it("resumes only idle and selected clipboards at the copied facing", () => {
-  fc.assert(
+it("resumes only idle and selected clipboards at the copied facing", async () => {
+  await fc.assert(
     fc.property(flowArb, (input) => {
       const { from, dimensionId } = input;
       const selection = selectionOf(dimensionId, boxOf(from, from), stone);
@@ -642,8 +642,8 @@ it("activates paste aiming for a delayed Copy and leaves after six ticks without
   expect(session.clipboard).toBeUndefined();
 });
 
-it("completeCopy replaces the clipboard and box and enters paste aiming from any flow without changing history", () => {
-  fc.assert(
+it("completeCopy replaces the clipboard and box and enters paste aiming from any flow without changing history", async () => {
+  await fc.assert(
     fc.property(
       flowArb,
       dimensionArb,
@@ -681,8 +681,8 @@ it("completeCopy replaces the clipboard and box and enters paste aiming from any
   );
 });
 
-it("leaveBuildMode discards the clipboard in every flow and is idempotent", () => {
-  fc.assert(
+it("leaveBuildMode discards the clipboard in every flow and is idempotent", async () => {
+  await fc.assert(
     fc.property(
       flowArb,
       dimensionArb,
@@ -709,8 +709,8 @@ it("leaveBuildMode discards the clipboard in every flow and is idempotent", () =
   );
 });
 
-it("endPasting clears every flow, clipboard and confirmed box without changing history", () => {
-  fc.assert(
+it("endPasting clears every flow, clipboard and confirmed box without changing history", async () => {
+  await fc.assert(
     fc.property(
       flowArb,
       dimensionArb,
@@ -734,8 +734,8 @@ it("endPasting clears every flow, clipboard and confirmed box without changing h
   );
 });
 
-it("startNewCopy idles any paste aiming, clears the box, and keeps the clipboard and history", () => {
-  fc.assert(
+it("startNewCopy idles any paste aiming, clears the box, and keeps the clipboard and history", async () => {
+  await fc.assert(
     fc.property(clipboardArb, boxArb, recordArb, (clipboard, box, record) => {
       const session = new BuildSession(asPlayerId("p1"));
       session.completeCopy(selectionOf(dim, box, stone), clipboard);
@@ -754,8 +754,8 @@ it("startNewCopy idles any paste aiming, clears the box, and keeps the clipboard
   );
 });
 
-it("releases only replaced or cleared structure handles and retains identical handles", () => {
-  fc.assert(
+it("releases only replaced or cleared structure handles and retains identical handles", async () => {
+  await fc.assert(
     fc.property(
       fc.uuid(),
       fc.uuid(),
@@ -797,8 +797,8 @@ it("releases only replaced or cleared structure handles and retains identical ha
   );
 });
 
-it("confirms a box as an active root selection with matching Copy bounds", () => {
-  fc.assert(
+it("confirms a box as an active root selection with matching Copy bounds", async () => {
+  await fc.assert(
     fc.property(boxArb, dimensionArb, (box, dimensionId) => {
       const session = new BuildSession(asPlayerId("p1"));
       const selection = selectionOf(dimensionId, box, stone);
@@ -815,8 +815,8 @@ it("confirms a box as an active root selection with matching Copy bounds", () =>
   );
 });
 
-it("uses the supplied taps even when replacing a selected box, and defaults to idle", () => {
-  fc.assert(
+it("uses the supplied taps even when replacing a selected box, and defaults to idle", async () => {
+  await fc.assert(
     fc.property(cellArb, cellArb, (from, to) => {
       const box = boxOf(from, to);
       const session = new BuildSession(asPlayerId("p1"));
@@ -843,8 +843,8 @@ it("uses the supplied taps even when replacing a selected box, and defaults to i
   );
 });
 
-it("confirming a box from a selection or terrain confirmation keeps the tapped points", () => {
-  fc.assert(
+it("confirming a box from a selection or terrain confirmation keeps the tapped points", async () => {
+  await fc.assert(
     fc.property(
       cellArb,
       cellArb,
@@ -878,8 +878,8 @@ it("confirming a box from a selection or terrain confirmation keeps the tapped p
   );
 });
 
-it("replaces taps and bounds together only while selected or aiming height", () => {
-  fc.assert(
+it("replaces taps and bounds together only while selected or aiming height", async () => {
+  await fc.assert(
     fc.property(flowArb, boxArb, (input, box) => {
       const session = new BuildSession(asPlayerId("p1"));
       if (input.kind === "pasteAim")
@@ -907,8 +907,8 @@ it("replaces taps and bounds together only while selected or aiming height", () 
   );
 });
 
-it("advances rotation selections and only updates confirmed boxes in the same dimension", () => {
-  fc.assert(
+it("advances rotation selections and only updates confirmed boxes in the same dimension", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -50, max: 50 }),
       fc.boolean(),
@@ -952,8 +952,8 @@ it("advances rotation selections and only updates confirmed boxes in the same di
 
 it.each(["endPasting", "leaveBuildMode", "clearSelection"] as const)(
   "%s clears the selection while retaining history",
-  (exit) => {
-    fc.assert(
+  async (exit) => {
+    await fc.assert(
       fc.property(recordArb, (record) => {
         const session = new BuildSession(asPlayerId("alex"));
         const box = boxOf(
@@ -975,8 +975,8 @@ it.each(["endPasting", "leaveBuildMode", "clearSelection"] as const)(
   },
 );
 
-it("keeps locked box heights unchanged when aiming", () => {
-  fc.assert(
+it("keeps locked box heights unchanged when aiming", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 2, max: 40 }),
       fc.integer(),

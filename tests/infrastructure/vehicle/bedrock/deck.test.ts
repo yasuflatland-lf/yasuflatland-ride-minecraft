@@ -1,5 +1,5 @@
 import type { Player } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { standsOnDeck } from "../../../../src/infrastructure/vehicle/bedrock/deck";
@@ -41,8 +41,8 @@ const feet = fc.oneof(
 );
 
 describe("standsOnDeck", () => {
-  it("is true exactly when the player's footprint overlaps a deck cell", () => {
-    fc.assert(
+  it("is true exactly when the player's footprint overlaps a deck cell", async () => {
+    await fc.assert(
       fc.property(horizontal, horizontal, feet, (x, z, y) => {
         fc.pre(!nearFootprintEdge(x) && !nearFootprintEdge(z));
         expect(standsOnDeck(footingAt({ x, y, z }))).toBe(
@@ -61,8 +61,8 @@ describe("standsOnDeck", () => {
     );
   });
 
-  it("is false when the player is not at the deck's height", () => {
-    fc.assert(
+  it("is false when the player is not at the deck's height", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 1, noNaN: true }),
         fc.oneof(

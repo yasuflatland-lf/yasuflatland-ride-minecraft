@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { approach, normalizeYaw } from "../../../../src/domain/shared/vec";
 import {
@@ -25,8 +25,8 @@ const BANKING = ["hover", "submarine"] as const;
 const banking = fc.constantFrom(...BANKING);
 
 describe("stepBank (ADR 0026, 0044)", () => {
-  it("moves at most bankRate per tick and stays within maxBank", () => {
-    fc.assert(
+  it("moves at most bankRate per tick and stays within maxBank", async () => {
+    await fc.assert(
       fc.property(angle, form, yaw, turn, (prev, m, y, d) => {
         const next = stepBank(prev, m, y, y + d, SUV_SPEC.turnRate, constant);
         expect(Math.abs(next - prev)).toBeLessThanOrEqual(
@@ -37,8 +37,8 @@ describe("stepBank (ADR 0026, 0044)", () => {
     );
   });
 
-  it("banks toward the turn in hover and submarine form: right side down when the heading turns right (yaw increases)", () => {
-    fc.assert(
+  it("banks toward the turn in hover and submarine form: right side down when the heading turns right (yaw increases)", async () => {
+    await fc.assert(
       fc.property(
         banking,
         yaw,
@@ -71,8 +71,8 @@ describe("stepBank (ADR 0026, 0044)", () => {
     }
   });
 
-  it("settles at a bank in proportion to a steady turn, full bank at the full turn rate", () => {
-    fc.assert(
+  it("settles at a bank in proportion to a steady turn, full bank at the full turn rate", async () => {
+    await fc.assert(
       fc.property(
         banking,
         yaw,
@@ -95,8 +95,8 @@ describe("stepBank (ADR 0026, 0044)", () => {
     );
   });
 
-  it("levels out when the turn stops or the vehicle is not flying or submerged", () => {
-    fc.assert(
+  it("levels out when the turn stops or the vehicle is not flying or submerged", async () => {
+    await fc.assert(
       fc.property(angle, form, yaw, turn, (start, m, y, d) => {
         let bank = start;
         const level = (BANKING as readonly string[]).includes(m) ? 0 : d;
@@ -119,8 +119,8 @@ describe("stepBank (ADR 0026, 0044)", () => {
 describe("bankSink (ADR 0026)", () => {
   // A submarine holds its depth through a banked turn: buoyancy and the
   // climb input set its vertical speed instead (ADR 0044).
-  it("sinks only while flying, more the steeper the bank, up to bankSink at full bank", () => {
-    fc.assert(
+  it("sinks only while flying, more the steeper the bank, up to bankSink at full bank", async () => {
+    await fc.assert(
       fc.property(angle, angle, form, (a, b, m) => {
         const sink = bankSink(m, a, SUV_TRANSFORMING);
         if (m !== "hover") {
@@ -157,16 +157,16 @@ describe("bankSink (ADR 0026)", () => {
 describe("a kind without a bank (maxBank 0)", () => {
   const level = { ...SUV_TRANSFORMING, maxBank: 0 };
 
-  it("never sinks in any form at any bank angle", () => {
-    fc.assert(
+  it("never sinks in any form at any bank angle", async () => {
+    await fc.assert(
       fc.property(form, angle, (m, a) => {
         expect(bankSink(m, a, level)).toBe(0);
       }),
     );
   });
 
-  it("stays exactly level through any turn in any form", () => {
-    fc.assert(
+  it("stays exactly level through any turn in any form", async () => {
+    await fc.assert(
       fc.property(form, yaw, turn, (m, y, d) => {
         expect(stepBank(0, m, y, y + d, SUV_SPEC.turnRate, level)).toBe(0);
       }),
@@ -175,8 +175,8 @@ describe("a kind without a bank (maxBank 0)", () => {
 });
 
 describe("per-kind bank limits", () => {
-  it("respects the supplied maxBank and bankRate from an angle within bounds", () => {
-    fc.assert(
+  it("respects the supplied maxBank and bankRate from an angle within bounds", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 1, max: 60, noNaN: true }),
         fc.double({ min: 0.5, max: 10, noNaN: true }),
@@ -202,8 +202,8 @@ describe("per-kind bank limits", () => {
     );
   });
 
-  it("banks fully at whatever full turn rate it is given", () => {
-    fc.assert(
+  it("banks fully at whatever full turn rate it is given", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 12 }), banking, (rate, m) => {
         let bank = 0;
         for (let t = 0; t < 30; t++)
@@ -215,8 +215,8 @@ describe("per-kind bank limits", () => {
 });
 
 describe("smooth bank easing (ADR 0213)", () => {
-  it("never overshoots or moves away and reaches any steady target within bounded ticks", () => {
-    fc.assert(
+  it("never overshoots or moves away and reaches any steady target within bounded ticks", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 90, noNaN: true }),
         fc.double({ min: 0, max: 20, noNaN: true }),
@@ -243,8 +243,8 @@ describe("smooth bank easing (ADR 0213)", () => {
     );
   });
 
-  it("reaches full SUV bank in 10 to 13 ticks with slower entry and exit", () => {
-    fc.assert(
+  it("reaches full SUV bank in 10 to 13 ticks with slower entry and exit", async () => {
+    await fc.assert(
       fc.property(banking, fc.constantFrom(-1, 1), (form, direction) => {
         let bank = 0;
         const steps: number[] = [];
@@ -267,8 +267,8 @@ describe("smooth bank easing (ADR 0213)", () => {
     );
   });
 
-  it("preserves the constant profile for arbitrary rates and targets", () => {
-    fc.assert(
+  it("preserves the constant profile for arbitrary rates and targets", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 90, noNaN: true }),
         fc.double({ min: 0, max: 20, noNaN: true }),

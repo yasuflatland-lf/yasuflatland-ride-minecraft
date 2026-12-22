@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { Debounce, Debounces } from "../../../src/domain/shared/debounce";
 import { type Ticks, ticks } from "../../../src/domain/shared/ticks";
 
-it("counts presses from the previous recorded press, including rejected presses", () => {
-  fc.assert(
+it("counts presses from the previous recorded press, including rejected presses", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 100 }),
       fc.array(fc.nat({ max: 200 })),
@@ -21,8 +21,8 @@ it("counts presses from the previous recorded press, including rejected presses"
   );
 });
 
-it("counts a long press only once", () => {
-  fc.assert(
+it("counts a long press only once", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 100 }),
       fc.nat({ max: 100 }),
@@ -37,8 +37,8 @@ it("counts a long press only once", () => {
   );
 });
 
-it("press matches ready followed by record, and ready does not change state", () => {
-  fc.assert(
+it("press matches ready followed by record, and ready does not change state", async () => {
+  await fc.assert(
     fc.property(
       fc.nat({ max: 100 }),
       fc.array(fc.nat({ max: 100 })),
@@ -70,8 +70,8 @@ const steps = fc.array(
   { maxLength: 60 },
 );
 
-it("keeps keys independent and forgetting idle keys preserves future answers", () => {
-  fc.assert(
+it("keeps keys independent and forgetting idle keys preserves future answers", async () => {
+  await fc.assert(
     fc.property(fc.nat({ max: 40 }), steps, (window, sequence: Step[]) => {
       const all = new Debounces<number>(ticks(window));
       const retained = new Debounces<number>(ticks(window));

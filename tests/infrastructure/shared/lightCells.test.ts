@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { lightCellCodec } from "../../../src/infrastructure/shared/lightCells";
 
@@ -8,8 +8,8 @@ vi.mock("@minecraft/server", () => ({
 
 const codec = lightCellCodec("yasu_ride:test_cells");
 
-it("accepts well-formed saved cells and resolves the light level", () => {
-  fc.assert(
+it("accepts well-formed saved cells and resolves the light level", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer(),
@@ -53,8 +53,8 @@ it("rejects malformed coordinates and light levels", () => {
     expect(codec.isCell(value)).toBe(false);
 });
 
-it("rejects integer light levels outside 0 to 15", () => {
-  fc.assert(
+it("rejects integer light levels outside 0 to 15", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 16 })),
       (level) => {

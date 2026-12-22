@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { BOOST_CONTROL } from "../../../../../src/domain/vehicle/boost";
 import { BulldozerDrive } from "../../../../../src/domain/vehicle/kinds/bulldozer/drive";
 import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
 import { type Body, engineStep } from "../../../../support/engineModel";
 
-it("paves every centre-line row after landing with or without boost", () => {
-  fc.assert(
+it("paves every centre-line row after landing with or without boost", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
       fc.boolean(),

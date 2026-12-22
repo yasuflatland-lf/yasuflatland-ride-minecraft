@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
 import { cellOf } from "../../../../src/domain/shared/cells";
@@ -67,8 +67,8 @@ function fixture(gearItemType = id) {
 describe("BedrockFleetWorld fleet entries", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("lists the fleet entries of every dimension", () => {
-    fc.assert(
+  it("lists the fleet entries of every dimension", async () => {
+    await fc.assert(
       fc.property(fc.subarray(["overworld", "nether", "the_end"]), (dimIds) => {
         const { car, fleet } = fixture();
         const cars = new Map(

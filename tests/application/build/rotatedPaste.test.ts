@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { EndPasting } from "../../../src/application/build/endPasting";
@@ -111,8 +111,8 @@ function setup(block: Cell, turn: QuarterTurn) {
   };
 }
 
-it("uses the locked turn for a paste and restores the entire rotated box on Undo", () => {
-  fc.assert(
+it("uses the locked turn for a paste and restores the entire rotated box on Undo", async () => {
+  await fc.assert(
     fc.property(origin, turn, (block, turn) => {
       const e = setup(block, turn);
       for (const cell of cellsOf(e.target.box)) e.world.put(cell, dirt);
@@ -187,8 +187,8 @@ it("uses the locked turn for a paste and restores the entire rotated box on Undo
   );
 });
 
-it("refuses a blocked cell inside only the rotated footprint without changing flow or history", () => {
-  fc.assert(
+it("refuses a blocked cell inside only the rotated footprint without changing flow or history", async () => {
+  await fc.assert(
     fc.property(origin, fc.constantFrom<QuarterTurn>(1, 3), (block, turn) => {
       const e = setup(block, turn);
       const original = pasteTarget(
@@ -230,8 +230,8 @@ it("refuses a blocked cell inside only the rotated footprint without changing fl
   );
 });
 
-it("resets the turn on New copy, a completed copy and End pasting", () => {
-  fc.assert(
+it("resets the turn on New copy, a completed copy and End pasting", async () => {
+  await fc.assert(
     fc.property(
       origin,
       fc.constantFrom<QuarterTurn>(1, 2, 3),
@@ -262,8 +262,8 @@ it("resets the turn on New copy, a completed copy and End pasting", () => {
   );
 });
 
-it("restores a failed rotated placement with an unturned snapshot", () => {
-  fc.assert(
+it("restores a failed rotated placement with an unturned snapshot", async () => {
+  await fc.assert(
     fc.property(
       origin,
       fc.constantFrom<QuarterTurn>(1, 2, 3),

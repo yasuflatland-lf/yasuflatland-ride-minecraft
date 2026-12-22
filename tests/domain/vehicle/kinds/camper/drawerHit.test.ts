@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { Vec3 } from "../../../../../src/domain/shared/vec";
 import type { HoldPose } from "../../../../../src/domain/vehicle/dock/floor";
@@ -66,8 +66,8 @@ describe("drawer press ray targets", () => {
     }
   });
 
-  it("selects an open drawer's contents independently of pose and yaw", () => {
-    fc.assert(
+  it("selects an open drawer's contents independently of pose and yaw", async () => {
+    await fc.assert(
       fc.property(
         poses,
         fc.constantFrom("drawer_top", "drawer_bottom"),
@@ -92,8 +92,8 @@ describe("drawer press ray targets", () => {
     );
   });
 
-  it("hits the closed or extended front before contents when aiming across the aisle", () => {
-    fc.assert(
+  it("hits the closed or extended front before contents when aiming across the aisle", async () => {
+    await fc.assert(
       fc.property(
         poses,
         fc.constantFrom("drawer_top", "drawer_bottom"),
@@ -116,8 +116,8 @@ describe("drawer press ray targets", () => {
     );
   });
 
-  it("retains counter targeting above the drawers", () => {
-    fc.assert(
+  it("retains counter targeting above the drawers", async () => {
+    await fc.assert(
       fc.property(
         poses,
         fc.double({ min: -7, max: 7, noNaN: true }),
@@ -139,8 +139,8 @@ describe("drawer press ray targets", () => {
     );
   });
 
-  it("gives an empty open drawer a body target", () => {
-    fc.assert(
+  it("gives an empty open drawer a body target", async () => {
+    await fc.assert(
       fc.property(poses, (pose) => {
         const cell = localCellAt(pose, DRAWER_COMPARTMENT);
         const hit = drawerHit(
@@ -167,8 +167,8 @@ describe("drawer press ray targets", () => {
     );
   });
 
-  it("rejects rays behind the eye, outside every target, zero rays and other cells", () => {
-    fc.assert(
+  it("rejects rays behind the eye, outside every target, zero rays and other cells", async () => {
+    await fc.assert(
       fc.property(poses, (pose) => {
         const cell = localCellAt(pose, DRAWER_COMPARTMENT);
         const eye = world(pose, 28, 3);
@@ -267,8 +267,8 @@ it("ignores recorded floor taps beyond the extended footprint and closed drawers
     floorHit(recordedPose, recordedEye, { x: -0.686, y: -60, z: 4.491 }, []),
   ).toBeUndefined();
 });
-it("closes the lowest open drawer throughout the floor footprint at every yaw", () => {
-  fc.assert(
+it("closes the lowest open drawer throughout the floor footprint at every yaw", async () => {
+  await fc.assert(
     fc.property(
       poses,
       fc.double({ min: 6.51, max: 15.44, noNaN: true }),

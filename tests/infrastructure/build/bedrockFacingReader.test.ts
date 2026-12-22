@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockFacingReader } from "../../../src/infrastructure/build/bedrock/bedrockFacingReader";
@@ -10,8 +10,8 @@ vi.mock("@minecraft/server", () => ({
 }));
 const id = asPlayerId("builder");
 const reader = new BedrockFacingReader();
-it("prefers view direction over body yaw", () => {
-  fc.assert(
+it("prefers view direction over body yaw", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: -360, max: 360 }), (yaw) => {
       const getRotation = vi.fn(() => ({ y: yaw }));
       engine.getEntity.mockReturnValue({

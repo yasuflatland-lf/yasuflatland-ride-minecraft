@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import {
@@ -162,8 +162,8 @@ function flyingSim(): FlightSim {
 }
 
 describe("Vehicle in flight (ADR 0021)", () => {
-  it("ignores the controls during takeoff", () => {
-    fc.assert(
+  it("ignores the controls during takeoff", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           moveX: fc.double({ min: -1, max: 1, noNaN: true }),
@@ -194,8 +194,8 @@ describe("Vehicle in flight (ADR 0021)", () => {
     );
   });
 
-  it("does not count driverless ticks as a Jump press", () => {
-    fc.assert(
+  it("does not count driverless ticks as a Jump press", async () => {
+    await fc.assert(
       fc.property(
         // The press comes within doubleTapTicks of every driverless tick, so
         // a driverless tick read as a Jump press would always pair with it.
@@ -346,8 +346,8 @@ describe("Vehicle banking (ADR 0026)", () => {
     jump: fc.boolean(),
   });
 
-  it("sends every changed bank angle and bounds the drive bank throughout random hover controls", () => {
-    fc.assert(
+  it("sends every changed bank angle and bounds the drive bank throughout random hover controls", async () => {
+    await fc.assert(
       fc.property(
         fc.array(rawInput, { minLength: 1, maxLength: 200 }),
         fc.constantFrom(-1, 1),
@@ -416,8 +416,8 @@ describe("Vehicle banking (ADR 0026)", () => {
     expect(sim.y).toBeLessThan(level - 0.5);
   });
 
-  it("stays level while steering on the ground", () => {
-    fc.assert(
+  it("stays level while steering on the ground", async () => {
+    await fc.assert(
       fc.property(
         fc.array(rawInput, { minLength: 1, maxLength: 80 }),
         fc.constantFrom(-1, 1),
@@ -465,7 +465,7 @@ describe("Vehicle landing gear (ADR 0033)", () => {
     expect(new SuvDrive(0, {}).inspect().wheelsDown).toBe(true);
   });
 
-  it("lowers the wheels while landing over ground within gearDownHeight under the center or any corner, and keeps them up over deeper ground, in any heading", () => {
+  it("lowers the wheels while landing over ground within gearDownHeight under the center or any corner, and keeps them up over deeper ground, in any heading", async () => {
     const d = SUV_SPEC.gearProbeOffset;
     const spots = [
       [0, 0],
@@ -474,7 +474,7 @@ describe("Vehicle landing gear (ADR 0033)", () => {
       [-d, d],
       [-d, -d],
     ] as const;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: -180, max: 179 }),
         fc.constantFrom(...spots),
@@ -546,8 +546,8 @@ describe("Driver handover in flight (ADR 0078)", () => {
   );
 
   for (const kind of ["suv", "camper"] as const) {
-    it(`keeps hovering while a passenger moves up within the handover ticks, and the new driver climbs (${kind})`, () => {
-      fc.assert(
+    it(`keeps hovering while a passenger moves up within the handover ticks, and the new driver climbs (${kind})`, async () => {
+      await fc.assert(
         fc.property(
           fc.integer({ min: 0, max: SPEC.driverHandoverTicks + 5 }),
           // A camper rider in seat 1 moves up at once (ADR 0120), so nobody

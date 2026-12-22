@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
@@ -8,8 +8,8 @@ vi.mock("@minecraft/server", () => ({
   world: { beforeEvents: { playerBreakBlock: { subscribe } } },
 }));
 
-it("subscribes once and cancels only owned blocks without undoing cancellation", () => {
-  fc.assert(
+it("subscribes once and cancels only owned blocks without undoing cancellation", async () => {
+  await fc.assert(
     fc.property(
       fc.option(fc.string(), { nil: undefined }),
       fc.boolean(),

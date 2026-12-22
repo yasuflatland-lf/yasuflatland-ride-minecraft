@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
   reportEditCompletion,
@@ -35,8 +35,8 @@ function setup() {
   return { session, structures, feedback, edit };
 }
 
-it("checks cells in box order and stops at the first refusal", () => {
-  fc.assert(
+it("checks cells in box order and stops at the first refusal", async () => {
+  await fc.assert(
     fc.property(
       boxes,
       fc.option(fc.nat(), { nil: undefined }),
@@ -83,8 +83,8 @@ it.each([
   },
 );
 
-it("captures exact snapshots and forwards the store's refusal", () => {
-  fc.assert(
+it("captures exact snapshots and forwards the store's refusal", async () => {
+  await fc.assert(
     fc.property(
       boxes,
       fc.constantFrom(undefined, "tooLarge", "unreadable"),
@@ -130,8 +130,8 @@ it("commits the snapshot and queues the evicted handle for release", () => {
   });
 });
 
-it("rolls back with the operation's entity clearing and handle retention policy", () => {
-  fc.assert(
+it("rolls back with the operation's entity clearing and handle retention policy", async () => {
+  await fc.assert(
     fc.property(
       boxes,
       fc.boolean(),
@@ -177,8 +177,8 @@ it("rolls back with the operation's entity clearing and handle retention policy"
   );
 });
 
-it("reports the changed and skipped counts and spends the hint only on a qualifying completion", () => {
-  fc.assert(
+it("reports the changed and skipped counts and spends the hint only on a qualifying completion", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(fc.constant(0), fc.nat()),
       fc.oneof(fc.constant(0), fc.nat()),

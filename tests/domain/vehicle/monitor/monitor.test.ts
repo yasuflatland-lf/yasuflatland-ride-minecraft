@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   defineEquipmentSwitch,
@@ -15,8 +15,8 @@ import {
 import { equipmentRuleArbitrary } from "../equipment/equipmentRuleArbitrary";
 
 describe("cab monitor screens", () => {
-  it("assigns every switch state a distinct screen in property order and range", () => {
-    fc.assert(
+  it("assigns every switch state a distinct screen in property order and range", async () => {
+    await fc.assert(
       fc.property(equipmentRuleArbitrary, (rule) => {
         const screens = monitorScreens(rule);
         const spec = monitorPropertySpec(rule);
@@ -43,8 +43,8 @@ describe("cab monitor screens", () => {
     );
   });
 
-  it("blanks missing switches and unknown states, including prototype names", () => {
-    fc.assert(
+  it("blanks missing switches and unknown states, including prototype names", async () => {
+    await fc.assert(
       fc.property(equipmentRuleArbitrary, fc.string(), (rule, arbitrary) => {
         const missing = [arbitrary, "constructor", "__proto__"].filter(
           (item) =>
@@ -72,8 +72,8 @@ describe("cab monitor screens", () => {
     );
   });
 
-  it("keeps all earlier values when a switch is appended", () => {
-    fc.assert(
+  it("keeps all earlier values when a switch is appended", async () => {
+    await fc.assert(
       fc.property(
         equipmentRuleArbitrary,
         fc.string({ minLength: 1 }),

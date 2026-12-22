@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
   type BlockFace,
@@ -42,9 +42,9 @@ const onlyBlocked =
   (dx: number, dy: number, dz: number) =>
     !(dx === b.dx && dy === b.dy && dz === b.dz);
 
-it("keeps liquid surfaces in declared order", () => {
+it("keeps liquid surfaces in declared order", async () => {
   const clearance = SUV_PROFILE.placement.clearance;
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(fc.constantFrom("top", "water", "lava")),
       (surfaces) => {
@@ -56,8 +56,8 @@ it("keeps liquid surfaces in declared order", () => {
   );
 });
 
-it("freezes a top-only land rule with square clearance and rounded-up height", () => {
-  fc.assert(
+it("freezes a top-only land rule with square clearance and rounded-up height", async () => {
+  await fc.assert(
     fc.property(
       fc.double({
         min: Number.MIN_VALUE,
@@ -82,8 +82,8 @@ it("freezes a top-only land rule with square clearance and rounded-up height", (
 });
 
 describe("clearanceHeight", () => {
-  it("rounds any positive finite body height up to the nearest whole cell", () => {
-    fc.assert(
+  it("rounds any positive finite body height up to the nearest whole cell", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, minExcluded: true, max: 64, noNaN: true }),
         (height) => {
@@ -97,8 +97,8 @@ describe("clearanceHeight", () => {
     );
   });
 
-  it("derives every kind's clearance height from its body", () => {
-    fc.assert(
+  it("derives every kind's clearance height from its body", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
         const profile = profileOf(kind);
         expect(profile.placement.clearance.height).toBe(
@@ -114,8 +114,8 @@ describe("canPlaceAt (ADR 0008, collision box from ADR 0009)", () => {
     expect(canPlaceAt(() => true, SUV_PROFILE.placement.clearance)).toBe(true);
   });
 
-  it("cannot place when any single cell of the 3 × 3 × 3 footprint is blocked", () => {
-    fc.assert(
+  it("cannot place when any single cell of the 3 × 3 × 3 footprint is blocked", async () => {
+    await fc.assert(
       fc.property(insideFootprint, (b) => {
         expect(
           canPlaceAt(onlyBlocked(b), SUV_PROFILE.placement.clearance),
@@ -124,8 +124,8 @@ describe("canPlaceAt (ADR 0008, collision box from ADR 0009)", () => {
     );
   });
 
-  it("can place when the only blocked cell is outside the footprint", () => {
-    fc.assert(
+  it("can place when the only blocked cell is outside the footprint", async () => {
+    await fc.assert(
       fc.property(outsideFootprint, (b) => {
         expect(
           canPlaceAt(onlyBlocked(b), SUV_PROFILE.placement.clearance),
@@ -136,13 +136,13 @@ describe("canPlaceAt (ADR 0008, collision box from ADR 0009)", () => {
 });
 
 describe("clearance queries (ADR 0055)", () => {
-  it("checks only distinct clearance cells and stops at the first obstruction", () => {
+  it("checks only distinct clearance cells and stops at the first obstruction", async () => {
     const clearance = fc.record({
       halfX: fc.integer({ min: 0, max: 4 }),
       halfZ: fc.integer({ min: 0, max: 4 }),
       height: fc.integer({ min: 1, max: 5 }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         clearance.chain((box) => {
           const size = (2 * box.halfX + 1) * (2 * box.halfZ + 1) * box.height;
@@ -182,8 +182,8 @@ describe("clearance queries (ADR 0055)", () => {
     );
   });
 
-  it("uses every dimension of a kind's clearance", () => {
-    fc.assert(
+  it("uses every dimension of a kind's clearance", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           halfX: fc.integer({ min: 0, max: 4 }),
@@ -214,8 +214,8 @@ describe("clearance queries (ADR 0055)", () => {
 });
 
 describe("surfaceCellY (ADR 0051)", () => {
-  it("returns the top of the contiguous column, bounded by maxClimb", () => {
-    fc.assert(
+  it("returns the top of the contiguous column, bounded by maxClimb", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -64, max: 320 }),
         fc.array(fc.boolean(), { maxLength: 50 }),
@@ -243,8 +243,8 @@ describe("surfaceCellY (ADR 0051)", () => {
     );
   });
 
-  it("defaults to a climb of at most sixteen cells", () => {
-    fc.assert(
+  it("defaults to a climb of at most sixteen cells", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -64, max: 320 }),
         fc.nat({ max: 40 }),
@@ -285,14 +285,14 @@ const waterOf = (clicked: Vec3, offsets: Vec3[]) => {
 };
 
 describe("placementCell (ADR 0050, ADR 0051)", () => {
-  it("bounds water placement by the contiguous column and the requested or default climb", () => {
+  it("bounds water placement by the contiguous column and the requested or default climb", async () => {
     const column = fc.oneof(
       fc.array(fc.boolean(), { minLength: 43, maxLength: 43 }),
       fc
         .integer({ min: 0, max: 43 })
         .map((length) => Array.from({ length: 43 }, (_, i) => i < length)),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         cell,
         column,
@@ -329,8 +329,8 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
     );
   });
 
-  it("prefers the clicked water cell when the adjacent cell is also wet", () => {
-    fc.assert(
+  it("prefers the clicked water cell when the adjacent cell is also wet", async () => {
+    await fc.assert(
       fc.property(
         cell,
         fc.integer({ min: 0, max: 40 }),
@@ -351,8 +351,8 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
     );
   });
 
-  it("tries surfaces in their declared order and has no implicit top fallback", () => {
-    fc.assert(
+  it("tries surfaces in their declared order and has no implicit top fallback", async () => {
+    await fc.assert(
       fc.property(cell, (clicked) => {
         const clearance = SUV_PROFILE.placement.clearance;
         expect(
@@ -397,8 +397,8 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
     ["camper", CAMPER_PROFILE.placement],
   ] as const)(
     "places the %s, a land kind, only on the top face of the clicked block, ignoring water",
-    (_kind, rule) => {
-      fc.assert(
+    async (_kind, rule) => {
+      await fc.assert(
         fc.property(
           cell,
           fc.constantFrom(...FACES),
@@ -415,8 +415,8 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
     },
   );
 
-  it("places a water kind at the top of the water in the clicked cell or next to the clicked face, else only on a top face", () => {
-    fc.assert(
+  it("places a water kind at the top of the water in the clicked cell or next to the clicked face, else only on a top face", async () => {
+    await fc.assert(
       fc.property(
         cell,
         fc.constantFrom(...FACES),
@@ -473,8 +473,8 @@ describe("placementCell (ADR 0050, ADR 0051)", () => {
   });
 });
 
-it("uses the SPEC water climb limit when placement omits maxClimb", () => {
-  fc.assert(
+it("uses the SPEC water climb limit when placement omits maxClimb", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.nat({ max: 100 }),

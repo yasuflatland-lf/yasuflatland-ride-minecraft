@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   dot,
@@ -162,8 +162,8 @@ function endPoint(
 const FACE_EPSILON = 1e-9;
 
 describe("camper end lanes", () => {
-  it("are center-most first, at most one block apart, and reach both sides of any body", () => {
-    fc.assert(
+  it("are center-most first, at most one block apart, and reach both sides of any body", async () => {
+    await fc.assert(
       fc.property(number(0.1, 6), (halfWidth) => {
         const lanes = endLanes(halfWidth);
         const side = halfWidth - 0.1;
@@ -179,9 +179,9 @@ describe("camper end lanes", () => {
     );
   });
 
-  it("finds a one-wide pillar in any cell across the body at a cardinal heading", () => {
+  it("finds a one-wide pillar in any cell across the body at a cardinal heading", async () => {
     const side = ends.halfWidth - 0.1;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(0, 90, 180, 270),
         position,
@@ -207,8 +207,8 @@ describe("camper end lanes", () => {
 });
 
 describe("camper body end guard", () => {
-  it("stops at any blocking layer across the front or rear width at any heading", () => {
-    fc.assert(
+  it("stops at any blocking layer across the front or rear width at any heading", async () => {
+    await fc.assert(
       fc.property(
         heading,
         fc.oneof(forwardSpeed, reverseSpeed),
@@ -249,8 +249,8 @@ describe("camper body end guard", () => {
     );
   });
 
-  it("lets layers zero and one through in car form only", () => {
-    fc.assert(
+  it("lets layers zero and one through in car form only", async () => {
+    await fc.assert(
       fc.property(
         heading,
         forwardSpeed,
@@ -282,8 +282,8 @@ describe("camper body end guard", () => {
     );
   });
 
-  it("ignores walls behind the direction of travel, in both forward and reverse", () => {
-    fc.assert(
+  it("ignores walls behind the direction of travel, in both forward and reverse", async () => {
+    await fc.assert(
       fc.property(
         heading,
         fc.oneof(forwardSpeed, reverseSpeed),
@@ -323,7 +323,7 @@ describe("camper body end guard", () => {
     ["submarine", 16, 32],
   ] as const)(
     "uses at most the %s-form budget of %i queries within one block and %i across two, for any heading, speed, and occupied cells",
-    (form, oneBlock, twoBlocks) => {
+    async (form, oneBlock, twoBlocks) => {
       const walls = fc.array(
         fc.record({
           x: fc.integer({ min: -7, max: 7 }),
@@ -332,7 +332,7 @@ describe("camper body end guard", () => {
         }),
         { maxLength: 100 },
       );
-      fc.assert(
+      await fc.assert(
         fc.property(
           heading,
           number(-CAMPER_SPEC.maxReverse, CAMPER_SPEC.maxSpeed),
@@ -378,11 +378,11 @@ describe("camper body end guard", () => {
     },
   );
 
-  it("samples only the cells behind the rear when reversing, at any whole-degree heading", () => {
+  it("samples only the cells behind the rear when reversing, at any whole-degree heading", async () => {
     // Whole degrees, since fc.double draws most headings within a hair of 0,
     // where the forward axis has no x component to get wrong.
     const wholeHeading = fc.integer({ min: 0, max: 359 });
-    fc.assert(
+    await fc.assert(
       fc.property(
         wholeHeading,
         reverseSpeed,
@@ -414,8 +414,8 @@ describe("camper body end guard", () => {
     );
   });
 
-  it("makes no queries at rest and preserves the step", () => {
-    fc.assert(
+  it("makes no queries at rest and preserves the step", async () => {
+    await fc.assert(
       fc.property(heading, position, velocity, anyForm, (yaw, at, v, form) => {
         const step = motion(yaw, 0);
         const sensor = world(at, [endPoint(yaw, 0.1, v, 2)]);
@@ -427,8 +427,8 @@ describe("camper body end guard", () => {
     );
   });
 
-  it("samples every block from the front to this tick's applied move, not the internal speed", () => {
-    fc.assert(
+  it("samples every block from the front to this tick's applied move, not the internal speed", async () => {
+    await fc.assert(
       fc.property(
         heading,
         forwardSpeed,
@@ -466,8 +466,8 @@ describe("camper body end guard", () => {
     ["rear", -1],
   ] as const)(
     "never lets the %s pass a one-thick wall at any heading, start, and speed up to top speed",
-    (_end, sign) => {
-      fc.assert(
+    async (_end, sign) => {
+      await fc.assert(
         fc.property(
           heading,
           position,
@@ -510,9 +510,9 @@ describe("camper body end guard", () => {
     },
   );
 
-  it("never lets the front pass a one-wide pillar anywhere across the body at a cardinal heading", () => {
+  it("never lets the front pass a one-wide pillar anywhere across the body at a cardinal heading", async () => {
     const side = ends.halfWidth - 0.1;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(0, 90, 180, 270),
         position,
@@ -562,8 +562,8 @@ describe("camper body end guard", () => {
     );
   });
 
-  it("stops on the first center-most hit before probing the outer lanes", () => {
-    fc.assert(
+  it("stops on the first center-most hit before probing the outer lanes", async () => {
+    await fc.assert(
       fc.property(heading, forwardSpeed, position, (yaw, speed, at) => {
         const hit = endPoint(yaw, speed, STILL, 2, LANES[0]);
         const sensor = world(at, [hit]);
@@ -582,8 +582,8 @@ describe("camper body end guard", () => {
     );
   });
 
-  it("still stops a camper whose front cells are solid after the motion step slid it along a wall (ADR 0067, 0081)", () => {
-    fc.assert(
+  it("still stops a camper whose front cells are solid after the motion step slid it along a wall (ADR 0067, 0081)", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 5, max: 80 }),
         fc

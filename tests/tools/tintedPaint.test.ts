@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -22,7 +22,7 @@ const rgb = fc.tuple(channel, channel, channel);
 
 it("maps only prototype shades and keeps both alpha masks and the coat", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       rgb,
       rgb,
       rgb,
@@ -53,7 +53,7 @@ assert atlases.baked.mer == atlases.tinted.mer == coat
 
 it("rejects a partial-alpha texel anywhere in the pass", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 254 }),
       fc.integer({ min: 0, max: 10 }),
       async (alpha, offset) => {
@@ -79,7 +79,7 @@ else:
 
 it("multiplies colours commutatively with white as the identity", async () => {
   await fc.assert(
-    fc.asyncProperty(rgb, rgb, async (a, b) => {
+    fc.property(rgb, rgb, async (a, b) => {
       await python.run(
         `${setup}
 a, b = map(tuple, json.load(sys.stdin))

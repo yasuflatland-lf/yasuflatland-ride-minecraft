@@ -1,5 +1,5 @@
 import type { Dimension, Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { DIMENSION_IDS } from "../../../src/infrastructure/shared/dimensions";
@@ -10,11 +10,11 @@ vi.mock("@minecraft/server", () => ({ world: game }));
 
 const at = { x: 1, y: 64, z: 2 };
 
-it("lists loaded ids of one type across every dimension in order", () => {
+it("lists loaded ids of one type across every dimension in order", async () => {
   const lists = fc.tuple(
     ...DIMENSION_IDS.map(() => fc.array(fc.record({ id: fc.string() }))),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.string(), lists, (type, groups) => {
       const dimensions = groups.map((group) => ({
         getEntities: vi.fn(() => group),

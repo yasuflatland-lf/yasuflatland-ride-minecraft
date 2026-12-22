@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, expectTypeOf, it } from "vitest";
 import { forward, normalizeYaw } from "../../../src/domain/shared/vec";
 import type { Drive, TickContext } from "../../../src/domain/vehicle/drive";
@@ -28,8 +28,8 @@ function stillContext(onGround: boolean, waterDepth = 0): TickContext {
   };
 }
 
-it("starts the SUV drive in the given form, unbanked, with the wheels down only in car form", () => {
-  fc.assert(
+it("starts the SUV drive in the given form, unbanked, with the wheels down only in car form", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...FORMS), yaw, (form, heading) => {
       const drive = new SuvDrive(heading, { form: form });
       expect(drive.form).toBe(form);
@@ -62,8 +62,8 @@ it("returns an inspect snapshot that later ticks do not change", () => {
   expect(drive.inspect()).not.toBe(before);
 });
 
-it("aligns a boat below mountAlignSpeed and keeps its heading at or above it, without changing speed (ADR 0019)", () => {
-  fc.assert(
+it("aligns a boat below mountAlignSpeed and keeps its heading at or above it, without changing speed (ADR 0019)", async () => {
+  await fc.assert(
     fc.property(
       yaw,
       number(30, 90),
@@ -106,8 +106,8 @@ it("aligns a boat below mountAlignSpeed and keeps its heading at or above it, wi
   );
 });
 
-it("aligns a stopped SUV but keeps a moving SUV's heading and speed on mounting (ADR 0019)", () => {
-  fc.assert(
+it("aligns a stopped SUV but keeps a moving SUV's heading and speed on mounting (ADR 0019)", async () => {
+  await fc.assert(
     fc.property(yaw, number(30, 90), (heading, turn) => {
       const driverYaw = heading + turn;
       const stopped = new SuvDrive(heading, {});

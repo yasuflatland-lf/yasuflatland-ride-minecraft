@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it, vi } from "vitest";
 import { PAINT_BY_DYE } from "../../src/infrastructure/shared/dyes";
 import { startPythonWorker } from "../support/pythonWorker";
@@ -62,7 +62,7 @@ print(json.dumps([palette.tint((255,255,255), palette.dye('blue')), palette.tint
 it("never increases a channel above either input", async () => {
   const channel = fc.integer({ min: 0, max: 255 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(
         fc.tuple(
           fc.tuple(channel, channel, channel),

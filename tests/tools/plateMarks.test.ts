@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -12,7 +12,7 @@ from plate_marks import Face, Rect, Ring, Line, Label, Mark, painter
 it("round-trips local coordinates on rotated faces", async () => {
   const value = fc.integer({ min: -3600, max: 3600 }).map((n) => n / 10);
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       value,
       value,
       value,

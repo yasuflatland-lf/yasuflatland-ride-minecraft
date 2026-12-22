@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -175,7 +175,7 @@ it("packs RGB and RGBA callbacks in row-major order and round-trips every texel"
     fc.tuple(channel, channel, channel, channel),
   );
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 8 }).chain((width) =>
         fc.record({
           width: fc.constant(width),

@@ -2,7 +2,7 @@
 // the ceiling, and the fridge, two doors hinged at the front, compartments in the old shelf's
 // cells, and plates in the aisle in the room's inside layers (ADR 0121, 0123).
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cellKey } from "../../../../../src/domain/shared/cells";
 import { quarterOf } from "../../../../../src/domain/shared/facing";
@@ -195,11 +195,11 @@ describe("definitions", () => {
     expect(validateDooredStorage([WALL_CABINET, sliding])).toEqual([]);
   });
 
-  it("rejects a unit whose door repeats an id, shares a cell, sits on a furniture block, puts its plate in another layer or on a slot, or holds a stray slot", () => {
+  it("rejects a unit whose door repeats an id, shares a cell, sits on a furniture block, puts its plate in another layer or on a slot, or holds a stray slot", async () => {
     const slotCell = OPEN_SLOT_CELLS.find(
       (c) => !FURNITURE_BLOCK_CELLS.some((f) => sameLocal(f, c)),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...FRIDGE.doors),
         fc.constantFrom("id", "cell", "block", "layer", "onSlot", "slot"),
@@ -272,8 +272,8 @@ describe("definitions", () => {
     });
   });
 
-  it("finds a compartment's door by its cell and an open door by its plate's cell, and nothing elsewhere", () => {
-    fc.assert(
+  it("finds a compartment's door by its cell and an open door by its plate's cell, and nothing elsewhere", async () => {
+    await fc.assert(
       fc.property(
         openOf(ALL_IDS),
         fc.record({
@@ -297,8 +297,8 @@ describe("definitions", () => {
     );
   });
 
-  it("uses a slot behind a door only while that door is open", () => {
-    fc.assert(
+  it("uses a slot behind a door only while that door is open", async () => {
+    await fc.assert(
       fc.property(
         openOf(ALL_IDS),
         fc.option(fc.constantFrom(...ALL_IDS), { nil: undefined }),
@@ -334,8 +334,8 @@ const action: fc.Arbitrary<Action> = fc.oneof(
 );
 
 describe("StorageDoors", () => {
-  it("acts at most once per swing on each door, swings each one step per tick within bounds, shows every open door once it moved, and shuts all on departure (ADR 0105, 0114)", () => {
-    fc.assert(
+  it("acts at most once per swing on each door, swings each one step per tick within bounds, shows every open door once it moved, and shuts all on departure (ADR 0105, 0114)", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.stringMatching(/^[a-z]{1,6}$/), {
           minLength: 1,
@@ -421,8 +421,8 @@ describe("StorageDoors", () => {
     );
   });
 
-  it("restores each door's saved swing, rounded and clamped, only for a docked camper", () => {
-    fc.assert(
+  it("restores each door's saved swing, rounded and clamped, only for a docked camper", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.oneof(
@@ -468,8 +468,8 @@ describe("StorageDoors", () => {
 });
 
 describe("cells", () => {
-  it("routes a press on any compartment or plate cell to its own door at any snapped pose, and nothing else (ADR 0114, 0121)", () => {
-    fc.assert(
+  it("routes a press on any compartment or plate cell to its own door at any snapped pose, and nothing else (ADR 0114, 0121)", async () => {
+    await fc.assert(
       fc.property(
         pose,
         fc.record({
@@ -508,8 +508,8 @@ describe("cells", () => {
     );
   });
 
-  it("lays one compartment block per door, from its unit, with the door's shown state and its first slot's height", () => {
-    fc.assert(
+  it("lays one compartment block per door, from its unit, with the door's shown state and its first slot's height", async () => {
+    await fc.assert(
       fc.property(pose, openOf(ALL_IDS), (p, shown) => {
         looks.length = 0;
         const laid = compartmentCells(p, [], shown, TWO_UNITS);
@@ -534,14 +534,14 @@ describe("cells", () => {
     );
   });
 
-  it("lays the compartment of a door without slots with its floor at the cell bottom", () => {
+  it("lays the compartment of a door without slots with its floor at the cell bottom", async () => {
     const slotless = storageDoors<StorageDoorId>([
       {
         ...FRIDGE_SPY,
         doors: FRIDGE.doors.map((d) => ({ ...d, slots: [] })),
       },
     ]);
-    fc.assert(
+    await fc.assert(
       fc.property(pose, openOf(ALL_IDS), (p, shown) => {
         looks.length = 0;
         compartmentCells(p, [], shown, slotless);
@@ -552,8 +552,8 @@ describe("cells", () => {
     );
   });
 
-  it("lays an open door's plate in its cell on its hinge side, in the ceiling or an inside layer, lit under a lit ceiling light, and leaves no ceiling over any compartment (ADR 0114, 0115, 0121)", () => {
-    fc.assert(
+  it("lays an open door's plate in its cell on its hinge side, in the ceiling or an inside layer, lit under a lit ceiling light, and leaves no ceiling over any compartment (ADR 0114, 0115, 0121)", async () => {
+    await fc.assert(
       fc.property(pose, openOf(ALL_IDS), fc.boolean(), (p, open, lightsOn) => {
         const byKey = new Map(
           roomCells(p, false, open, false, TWO_UNITS).map((c) => [
@@ -624,8 +624,8 @@ describe("cells", () => {
     );
   });
 
-  it("lays no inside plate, checks no plate cell, and keeps the cargo and lights for the wall cabinet alone (ADR 0114, 0115, 0121)", () => {
-    fc.assert(
+  it("lays no inside plate, checks no plate cell, and keeps the cargo and lights for the wall cabinet alone (ADR 0114, 0115, 0121)", async () => {
+    await fc.assert(
       fc.property(pose, openOf(ALL_IDS), fc.boolean(), (p, open, lightsOn) => {
         expect(storagePlateCells(p, open, lightsOn, CABINET_ONLY)).toEqual([]);
         expect(storagePlateChecks(p, CABINET_ONLY)).toEqual([]);
@@ -638,8 +638,8 @@ describe("cells", () => {
     );
   });
 
-  it("lays, checks, and reads the fridge's plates by default, as the camper's storage (ADR 0123)", () => {
-    fc.assert(
+  it("lays, checks, and reads the fridge's plates by default, as the camper's storage (ADR 0123)", async () => {
+    await fc.assert(
       fc.property(pose, openOf(ALL_IDS), fc.boolean(), (p, open, lightsOn) => {
         expect(storagePlateCells(p, open, lightsOn)).toEqual(
           storagePlateCells(p, open, lightsOn, TWO_UNITS),
@@ -656,8 +656,8 @@ describe("cells", () => {
     );
   });
 
-  it("reads inside plate cells on parking and departure instead of as cargo, and leaves lights to open plates (ADR 0115, 0121)", () => {
-    fc.assert(
+  it("reads inside plate cells on parking and departure instead of as cargo, and leaves lights to open plates (ADR 0115, 0121)", async () => {
+    await fc.assert(
       fc.property(pose, openOf(ALL_IDS), (p, open) => {
         const plates = FRIDGE.doors.map((d) =>
           cellKey(localCellAt(p, hingedOpening(d).plate)),
@@ -692,8 +692,8 @@ describe("cells", () => {
   });
 });
 
-it("resync resends every storage door's current swing while driving or parked", () => {
-  fc.assert(
+it("resync resends every storage door's current swing while driving or parked", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.array(fc.boolean(), {

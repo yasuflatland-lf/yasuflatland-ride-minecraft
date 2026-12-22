@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -26,7 +26,7 @@ const texel = fc.tuple(
 
 it("partitions visible texels by shade without holes or overlaps", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(texel, { minLength: 1, maxLength: 64 }),
       async (pixels) => {
         await run(

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   NEW_OCCUPANT_WATCH,
@@ -27,8 +27,8 @@ function* steps(sequence: readonly OccupantSighting[]) {
   }
 }
 
-it("drops a lost claim regardless of player and seat state", () => {
-  fc.assert(
+it("drops a lost claim regardless of player and seat state", async () => {
+  await fc.assert(
     fc.property(fc.array(sighting), sighting, (prefix, last) => {
       const sequence = [
         ...prefix.map((seen) => ({ ...seen, sneaking: false, seated: true })),
@@ -42,8 +42,8 @@ it("drops a lost claim regardless of player and seat state", () => {
   );
 });
 
-it("counts only consecutive offline sightings and preserves entry progress", () => {
-  fc.assert(
+it("counts only consecutive offline sightings and preserves entry progress", async () => {
+  await fc.assert(
     fc.property(
       sighting,
       fc.integer({ min: 1, max: offlineGraceTicks }),
@@ -79,8 +79,8 @@ it("counts only consecutive offline sightings and preserves entry progress", () 
   );
 });
 
-it("requires an online release before a sneak exit, even while unloaded", () => {
-  fc.assert(
+it("requires an online release before a sneak exit, even while unloaded", async () => {
+  await fc.assert(
     fc.property(fc.array(sighting), (samples) => {
       const sequence = samples.map((seen) => ({
         ...seen,
@@ -98,8 +98,8 @@ it("requires an online release before a sneak exit, even while unloaded", () => 
   );
 });
 
-it("pauses while unloaded and refreshes concealment on loaded seat ticks", () => {
-  fc.assert(
+it("pauses while unloaded and refreshes concealment on loaded seat ticks", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.boolean(), { minLength: 5 * concealRefreshTicks }),
       (loaded) => {
@@ -121,8 +121,8 @@ it("pauses while unloaded and refreshes concealment on loaded seat ticks", () =>
   );
 });
 
-it("bounds re-seating by loaded entry ticks even with latched sneak", () => {
-  fc.assert(
+it("bounds re-seating by loaded entry ticks even with latched sneak", async () => {
+  await fc.assert(
     fc.property(fc.array(sighting), (samples) => {
       const dismounted = {
         recorded: true,

@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { DIMENSION_IDS } from "../../../../src/infrastructure/shared/dimensions";
@@ -66,8 +66,8 @@ describe("EntityIndex", () => {
     expect(index.player(asPlayerId("missing"))).toBeUndefined();
   });
 
-  it("resolves each tracked id without asking the world", () => {
-    fc.assert(
+  it("resolves each tracked id without asking the world", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(fc.string({ minLength: 1 }), { maxLength: 10 }),
         (ids) => {
@@ -83,8 +83,8 @@ describe("EntityIndex", () => {
   });
 });
 
-it("scans every dimension once in order and preserves entity order", () => {
-  fc.assert(
+it("scans every dimension once in order and preserves entity order", async () => {
+  await fc.assert(
     fc.property(
       fc.tuple(
         fc.array(fc.string()),

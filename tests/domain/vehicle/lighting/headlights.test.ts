@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Cell, cellKey } from "../../../../src/domain/shared/cells";
 import { dot, forward, rightOf } from "../../../../src/domain/shared/vec";
@@ -38,8 +38,8 @@ const beams = fc.oneof(
 );
 
 describe("headlightCells (ADR 0020)", () => {
-  it("lights one block above the ground, ahead of the vehicle and in front of its body, within the reach", () => {
-    fc.assert(
+  it("lights one block above the ground, ahead of the vehicle and in front of its body, within the reach", async () => {
+    await fc.assert(
       fc.property(location, yaw, (at, y) => {
         const f = forward(y);
         const out = headlightCells(at, y, SUV_PROFILE.beams);
@@ -58,13 +58,13 @@ describe("headlightCells (ADR 0020)", () => {
     );
   });
 
-  it("places each beam lane sideways from its reach and deduplicates cells", () => {
+  it("places each beam lane sideways from its reach and deduplicates cells", async () => {
     const location = fc.record({
       x: number(-100, 100),
       y: number(-64, 300),
       z: number(-100, 100),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(beams, location, yaw, (pattern, at, heading) => {
         const out = headlightCells(at, heading, pattern);
         expect(out.length).toBeLessThanOrEqual(
@@ -100,8 +100,8 @@ describe("headlightCells (ADR 0020)", () => {
     );
   });
 
-  it("gives each cell the brightest level among the beams that floor into it, and 15 for a pattern without levels", () => {
-    fc.assert(
+  it("gives each cell the brightest level among the beams that floor into it, and 15 for a pattern without levels", async () => {
+    await fc.assert(
       fc.property(beams, location, yaw, (pattern, at, heading) => {
         const expected = new Map<string, number>();
         const f = forward(heading);
@@ -134,8 +134,8 @@ describe("headlightCells (ADR 0020)", () => {
 
   it.each(["suv", "sportsboat", "camper", "scooter"] as const)(
     "lights every %s cell at level 15, as before levels existed",
-    (kind) => {
-      fc.assert(
+    async (kind) => {
+      await fc.assert(
         fc.property(location, yaw, (at, y) => {
           const pattern = profileOf(kind).beams;
           const out = headlightCells(at, y, pattern);
@@ -168,8 +168,8 @@ describe("headlightCells (ADR 0020)", () => {
     ["camper", CAMPER_PROFILE.beams, CAMPER_SPEC.headlightReach],
   ] as const)(
     "lights one %s cell per reach on the center line, since the reaches are farther apart than a cell's diagonal",
-    (_kind, beams, reaches) => {
-      fc.assert(
+    async (_kind, beams, reaches) => {
+      await fc.assert(
         fc.property(location, yaw, (at, y) => {
           const f = forward(y);
           const out = headlightCells(at, y, beams);

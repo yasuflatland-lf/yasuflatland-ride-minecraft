@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { NormalizePaint } from "../../../src/application/vehicle/normalizePaint";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import { PAINTS } from "../../../src/domain/shared/paint";
 import { FakeWorld } from "./fakes";
 
-it("resets every saved nonzero camper variant to zero, without dye or sound", () => {
-  fc.assert(
+it("resets every saved nonzero camper variant to zero, without dye or sound", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...PAINTS.slice(1)), (paint) => {
       const world = new FakeWorld();
       world.kinds.set("a", "camper");

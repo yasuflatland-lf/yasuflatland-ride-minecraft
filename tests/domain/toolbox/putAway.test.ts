@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { planPutAway } from "../../../src/domain/toolbox/putAway";
 import type {
@@ -40,8 +40,8 @@ const inventory = fc.uniqueArray(
   { selector: (stack) => stack.slot },
 );
 
-it("clears only stock and spare toolboxes and counts every removed stock item", () => {
-  fc.assert(
+it("clears only stock and spare toolboxes and counts every removed stock item", async () => {
+  await fc.assert(
     fc.property(
       inventory,
       fc.option(slot, { nil: undefined }),

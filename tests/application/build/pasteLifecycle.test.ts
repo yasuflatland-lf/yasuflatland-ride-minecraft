@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndPasting } from "../../../src/application/build/endPasting";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
@@ -71,8 +71,8 @@ function setup() {
   return { repo, session, world, feedback, paste, target, structures };
 }
 
-it("leaves any flow after the exact grace delay and does not re-trigger", () => {
-  fc.assert(
+it("leaves any flow after the exact grace delay and does not re-trigger", async () => {
+  await fc.assert(
     fc.property(cell, fc.nat({ max: 30 }), (at, extraTicks) => {
       const corners = {
         dimensionId: overworld,
@@ -137,8 +137,8 @@ it("leaves any flow after the exact grace delay and does not re-trigger", () => 
   );
 });
 
-it("LeaveBuild twice has the same effect as once in every flow", () => {
-  fc.assert(
+it("LeaveBuild twice has the same effect as once in every flow", async () => {
+  await fc.assert(
     fc.property(cell, (at) => {
       const corners = {
         dimensionId: overworld,
@@ -181,8 +181,8 @@ it("LeaveBuild twice has the same effect as once in every flow", () => {
   );
 });
 
-it("EndPasting without a session does not create one", () => {
-  fc.assert(
+it("EndPasting without a session does not create one", async () => {
+  await fc.assert(
     fc.property(fc.string(), (id) => {
       const repo = new FakeSessions();
       const create = vi.spyOn(repo, "getOrCreate");
@@ -195,8 +195,8 @@ it("EndPasting without a session does not create one", () => {
   );
 });
 
-it("EndPasting preserves the completed snapshot and older cell history", () => {
-  fc.assert(
+it("EndPasting preserves the completed snapshot and older cell history", async () => {
+  await fc.assert(
     fc.property(cell, (block) => {
       const e = setup();
       const older = {
@@ -230,8 +230,8 @@ it("EndPasting preserves the completed snapshot and older cell history", () => {
   );
 });
 
-it("keeps build mode and the clipboard according to held items and paste aiming", () => {
-  fc.assert(
+it("keeps build mode and the clipboard according to held items and paste aiming", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({
@@ -295,8 +295,8 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
   );
 });
 
-it("does not create a session or enter build mode with the placer, paste controls or undo alone", () => {
-  fc.assert(
+it("does not create a session or enter build mode with the placer, paste controls or undo alone", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.constantFrom(
@@ -346,8 +346,8 @@ it("leaves build mode after holding the placer with a selected box", () => {
   }
 });
 
-it("preserves aiming through held controls and leaves after consecutive empty ticks", () => {
-  fc.assert(
+it("preserves aiming through held controls and leaves after consecutive empty ticks", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.constantFrom(
@@ -392,8 +392,8 @@ it("preserves aiming through held controls and leaves after consecutive empty ti
   );
 });
 
-it("holding Undo preserves build mode in idle and paste aiming sessions", () => {
-  fc.assert(
+it("holding Undo preserves build mode in idle and paste aiming sessions", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.integer({ min: 1, max: 100 }),
@@ -412,8 +412,8 @@ it("holding Undo preserves build mode in idle and paste aiming sessions", () => 
   );
 });
 
-it("retains the selection across build tool swaps and resets the leave grace", () => {
-  fc.assert(
+it("retains the selection across build tool swaps and resets the leave grace", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,

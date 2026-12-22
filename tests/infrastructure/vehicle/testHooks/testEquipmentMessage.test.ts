@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import { profileOf } from "../../../../src/domain/vehicle/kinds/index";
@@ -10,8 +10,8 @@ const switches = VEHICLE_KINDS.flatMap(
 const part = fc.string({ minLength: 1 }).filter((s) => !s.includes(","));
 
 describe("parseTestEquipmentMessage (ADR 0138)", () => {
-  it("resolves a valid wire command to its declared switch", () => {
-    fc.assert(
+  it("resolves a valid wire command to its declared switch", async () => {
+    await fc.assert(
       fc.property(part, fc.constantFrom(...switches), (id, equipmentSwitch) => {
         for (const state of equipmentSwitch.states)
           expect(
@@ -25,8 +25,8 @@ describe("parseTestEquipmentMessage (ADR 0138)", () => {
     );
   });
 
-  it("rejects unknown switch items and states", () => {
-    fc.assert(
+  it("rejects unknown switch items and states", async () => {
+    await fc.assert(
       fc.property(
         part,
         fc.constantFrom(...switches),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -61,7 +61,7 @@ else: raise AssertionError('expected rejection for an atlas shorter than its swa
 
 it("keeps sampled texels inside the grid and maps each texel to its own swatch", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       swatchGridDimensions,
       fc.integer({ min: 1, max: 40 }),
       async ({ count, cell, inset }, columns) => {
@@ -83,7 +83,7 @@ for i in range(grid.count):
 
 it("maps every grid texel to its swatch and rejects empty cells and out-of-bounds texels", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       swatchGridDimensions,
       fc.integer({ min: 1, max: 40 }),
       async ({ count, cell, inset }, columns) => {
@@ -104,7 +104,7 @@ for x in range(grid.width):
 
 it("preserves the original one-row layout with implicit or explicit columns", async () => {
   await fc.assert(
-    fc.asyncProperty(swatchGridDimensions, async ({ count, cell, inset }) => {
+    fc.property(swatchGridDimensions, async ({ count, cell, inset }) => {
       await run(`for columns in (None, ${count}):
     grid = m.SwatchGrid(${count}, ${cell}, ${inset}, columns)
     assert (grid.width, grid.rows, grid.height) == (${count * cell}, 1, ${cell})
@@ -219,7 +219,7 @@ for target, args in [('block', ('too_big', 11, 1)), ('block', ('wrap_fail', 6, 1
 
 it("keeps random placements and block allocations contained and disjoint", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(
         fc.tuple(
           fc.integer({ min: -2, max: 15 }),

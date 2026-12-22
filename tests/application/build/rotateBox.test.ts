@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { PressUndo } from "../../../src/application/build/pressUndo";
@@ -91,8 +91,8 @@ function setup(box: CellBox = wideBox) {
   };
 }
 
-it("rotates any selection with one union snapshot and never writes outside the union", () => {
-  fc.assert(
+it("rotates any selection with one union snapshot and never writes outside the union", async () => {
+  await fc.assert(
     fc.property(boxArb, (box) => {
       const e = setup(box);
       const plan = planRotationAboutCenter(box);
@@ -262,8 +262,8 @@ it("reports no selection outside selected flow or in a different dimension", () 
   expect(e.structures.calls).toEqual([]);
 });
 
-it("undo restores every original union cell, including overwritten neighbors", () => {
-  fc.assert(
+it("undo restores every original union cell, including overwritten neighbors", async () => {
+  await fc.assert(
     fc.property(boxArb, (box) => {
       const e = setup(box);
       const { union } = planRotationAboutCenter(box);
@@ -284,8 +284,8 @@ it("undo restores every original union cell, including overwritten neighbors", (
   );
 });
 
-it("refuses protection on any union cell outside the source without capturing or writing", () => {
-  fc.assert(
+it("refuses protection on any union cell outside the source without capturing or writing", async () => {
+  await fc.assert(
     fc.property(fc.nat(), (index) => {
       const e = setup();
       const outside = [
@@ -307,8 +307,8 @@ it("refuses protection on any union cell outside the source without capturing or
   );
 });
 
-it("refuses a laid cell anywhere in the selection before capturing or writing", () => {
-  fc.assert(
+it("refuses a laid cell anywhere in the selection before capturing or writing", async () => {
+  await fc.assert(
     fc.property(fc.nat(), (index) => {
       const e = setup();
       const cells = [...cellsOf(wideBox)];

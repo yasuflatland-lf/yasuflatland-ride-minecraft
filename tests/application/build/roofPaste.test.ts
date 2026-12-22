@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ChooseHeighted } from "../../../src/application/build/chooseHeighted";
 import { ConfirmHeighted } from "../../../src/application/build/confirmHeighted";
@@ -93,8 +93,8 @@ function roof(
   return selected;
 }
 
-it("aims through cell centers and clamps roof layers to the side and world caps", () => {
-  fc.assert(
+it("aims through cell centers and clamps roof layers to the side and world caps", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 2, max: 20 }),
@@ -168,8 +168,8 @@ it("aims through cell centers and clamps roof layers to the side and world caps"
   expect(e.session.flow).toMatchObject({ liveHeight: 2 });
 });
 
-it("confirms roof cells and retains their bounding box for copying", () => {
-  fc.assert(
+it("confirms roof cells and retains their bounding box for copying", async () => {
+  await fc.assert(
     fc.property(
       heightedKind,
       fc.boolean(),
@@ -341,8 +341,8 @@ it("refuses oversized and busy roofs without consuming the height stage", () => 
   expect(e.world.writes).toBe(0);
 });
 
-it("pastes clipboard-relative cells at the hit face including air", () => {
-  fc.assert(
+it("pastes clipboard-relative cells at the hit face including air", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -498,8 +498,8 @@ it.each(["gable", "hip"] as const)(
   },
 );
 
-it("confirms solid tubes and rejects oversized solids without consuming the flow", () => {
-  fc.assert(
+it("confirms solid tubes and rejects oversized solids without consuming the flow", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("cylinder" as const, "cube" as const),
       fc.integer({ min: 1, max: 8 }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   compassPoint,
@@ -19,8 +19,8 @@ const village = (x: number): RadarCluster => ({
   hits: [at(x)],
 });
 
-it("uses eight 45-degree sectors centered on the Minecraft compass points", () => {
-  fc.assert(
+it("uses eight 45-degree sectors centered on the Minecraft compass points", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 7 }),
       fc.integer({ min: -224, max: 224 }),
@@ -37,9 +37,9 @@ it("uses eight 45-degree sectors centered on the Minecraft compass points", () =
   );
 });
 
-it("reports a multiple of ten within five meters of the horizontal distance", () => {
+it("reports a multiple of ten within five meters of the horizontal distance", async () => {
   const coordinate = fc.integer({ min: -5000, max: 5000 });
-  fc.assert(
+  await fc.assert(
     fc.property(coordinate, coordinate, coordinate, (x, z, y) => {
       const distance = roundedDistance(at(), at(x, z, y));
       expect(distance % 10).toBe(0);
@@ -50,9 +50,9 @@ it("reports a multiple of ten within five meters of the horizontal distance", ()
   );
 });
 
-it("groups a same-type disc while keeping other types separate", () => {
+it("groups a same-type disc while keeping other types separate", async () => {
   const offset = fc.integer({ min: -24, max: 24 });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(fc.tuple(offset, offset), { minLength: 1 }),
       (offsets) => {
@@ -89,8 +89,8 @@ it("groups a same-type disc while keeping other types separate", () => {
   );
 });
 
-it("links neighbors transitively even when the first and last mobs are too far apart", () => {
-  fc.assert(
+it("links neighbors transitively even when the first and last mobs are too far apart", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 25, max: 48 }), (gap) => {
       expect(
         clusterHits(
@@ -101,8 +101,8 @@ it("links neighbors transitively even when the first and last mobs are too far a
   );
 });
 
-it("reports a place once even when its center shifts across a former cell edge", () => {
-  fc.assert(
+it("reports a place once even when its center shifts across a former cell edge", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 300 }),
       fc.integer({ min: 1, max: 24 }),
@@ -119,8 +119,8 @@ it("reports a place once even when its center shifts across a former cell edge",
   );
 });
 
-it("reports a connected village once as more villagers come into range", () => {
-  fc.assert(
+it("reports a connected village once as more villagers come into range", async () => {
+  await fc.assert(
     fc.property(
       fc
         .array(fc.integer({ min: 4, max: SPEC.radarClusterRadius }), {
@@ -157,8 +157,8 @@ it("reports a connected village once as more villagers come into range", () => {
   );
 });
 
-it("keeps a reported place reported when its center moves", () => {
-  fc.assert(
+it("keeps a reported place reported when its center moves", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: SPEC.radarClusterRadius }),
       (shift) => {
@@ -172,8 +172,8 @@ it("keeps a reported place reported when its center moves", () => {
   );
 });
 
-it("reports a pending place from its latest center", () => {
-  fc.assert(
+it("reports a pending place from its latest center", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: SPEC.radarClusterRadius }),
       (shift) => {
@@ -241,8 +241,8 @@ it("keeps a copy of an offered center", () => {
   });
 });
 
-it("picks the nearest report from the current position and measures it there", () => {
-  fc.assert(
+it("picks the nearest report from the current position and measures it there", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 4 }), (step) => {
       const memory = new RadarMemory();
       memory.offer([village(0), village(100)]);
@@ -256,8 +256,8 @@ it("picks the nearest report from the current position and measures it there", (
   );
 });
 
-it("keeps an out-of-range place pending until it comes within range", () => {
-  fc.assert(
+it("keeps an out-of-range place pending until it comes within range", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 1000 }), (overshoot) => {
       const memory = new RadarMemory();
       memory.offer([village(SPEC.radarRadius + overshoot)]);

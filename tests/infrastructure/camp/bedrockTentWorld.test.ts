@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FoldLegacyTents } from "../../../src/application/camp/foldLegacyTents";
 import { removeTent } from "../../../src/application/camp/removeTent";
@@ -138,8 +138,8 @@ const ENTRY: TentEntry = { id: TENT, dimensionId: DIM, pose: POSE, layout: 1 };
 describe("BedrockTentWorld (ADR 0131)", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("folds legacy blocks through the shared refund and removal paths without clearing replacements", () => {
-    fc.assert(
+  it("folds legacy blocks through the shared refund and removal paths without clearing replacements", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...[0, 90, 180, -90].map((yaw) => snapYaw(yaw))),
         fc.array(
@@ -252,8 +252,8 @@ describe("BedrockTentWorld (ADR 0131)", () => {
     expect(registry.all()).toEqual([]);
   });
 
-  it("ejects players across the legacy box before clearing, including mattresses and tarp cells at each yaw", () => {
-    fc.assert(
+  it("ejects players across the legacy box before clearing, including mattresses and tarp cells at each yaw", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...[0, 90, 180, -90].map((yaw) => snapYaw(yaw))),
         fc.integer({ min: -3, max: 3 }),
