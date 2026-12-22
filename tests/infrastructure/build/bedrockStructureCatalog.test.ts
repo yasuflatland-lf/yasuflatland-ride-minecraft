@@ -1,3 +1,4 @@
+import { world } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { BedrockStructureCatalog } from "../../../src/infrastructure/build/bedrock/bedrockStructureCatalog";
 
@@ -56,6 +57,21 @@ it("combines world and pack structures in name order without private namespaces"
     })),
   );
 });
+
+it("filters and sorts world structures without a pack enumeration method", () => {
+  const size = { x: 2, y: 1, z: 3 };
+  get.mockImplementation((id) => ({ id, size }));
+  Reflect.deleteProperty(world.structureManager, "getPackStructureIds");
+  try {
+    expect(catalog.list()).toEqual([
+      { name: "mystructure:a", size },
+      { name: "mystructure:b", size },
+    ]);
+  } finally {
+    Object.assign(world.structureManager, { getPackStructureIds: packIds });
+  }
+});
+
 it("skips a structure whose size is unreadable", () => {
   get.mockImplementation((id) => ({
     id,

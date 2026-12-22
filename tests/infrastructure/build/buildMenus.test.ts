@@ -1077,6 +1077,14 @@ it.each([{ selection: 0 }, { selection: 1 }, { canceled: true }])(
   },
 );
 
+it("stops at the cancelled picker without loading a structure", async () => {
+  const { menus, player, cases } = setup();
+  ui.answers.push({ canceled: true, selection: 0 });
+  await menus.showStructurePicker(player);
+  expect(ui.forms).toHaveLength(1);
+  expect(cases.loadStructure.execute).not.toHaveBeenCalled();
+});
+
 it("lists raw names and sizes before manual entry and loads the selected name", async () => {
   const { menus, player, cases } = setup();
   ui.answers.push({ selection: 1 });

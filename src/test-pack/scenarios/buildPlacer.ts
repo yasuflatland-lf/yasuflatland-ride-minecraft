@@ -88,6 +88,10 @@ export async function buildPlacerCatalog(a: Arena): Promise<Outcome> {
     if (copy === "tooLarge" || copy === "unreadable")
       return { pass: false, detail: copy };
     try {
+      check(
+        world.structureManager.getWorldStructureIds().includes(copy),
+        "Engine did not list the captured clipboard",
+      );
       const entries = new BedrockStructureCatalog().list();
       const size = entries.find((entry) => entry.name === name)?.size;
       check(
