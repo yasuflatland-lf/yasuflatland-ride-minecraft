@@ -1,14 +1,14 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { boxOf } from "../../../src/domain/build/box";
 import { cubePlacement } from "../../../src/domain/build/volume/cube";
 import { volumeSize } from "../../../src/domain/build/volume/size";
 import { cellOf } from "../../../src/domain/shared/cells";
 
-it("reports positive dimensions whose product counts every filled cuboid cell", () => {
+it("reports positive dimensions whose product counts every filled cuboid cell", async () => {
   const coordinate = fc.integer({ min: -10, max: 10 });
   const corner = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-  fc.assert(
+  await fc.assert(
     fc.property(
       corner,
       corner,

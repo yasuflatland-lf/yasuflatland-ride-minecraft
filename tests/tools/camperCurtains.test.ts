@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -66,7 +66,7 @@ print(json.dumps(len(windows)))`),
 
 it("keeps a panel inside its span for any window length", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 10, max: 30 }),
       fc.constantFrom(1, -1),
       async (span, direction) => {

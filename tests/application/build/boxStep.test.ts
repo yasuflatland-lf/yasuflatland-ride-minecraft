@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { CopyBox } from "../../../src/application/build/copyBox";
@@ -62,8 +62,8 @@ function setup() {
   };
 }
 
-it("copies every selected shape directly and confirms their bounding box", () => {
-  fc.assert(
+it("copies every selected shape directly and confirms their bounding box", async () => {
+  await fc.assert(
     fc.property(cell, offset, fc.boolean(), (from, delta, reverse) => {
       const e = setup();
       const to = cellOf({
@@ -97,8 +97,8 @@ it("copies every selected shape directly and confirms their bounding box", () =>
   );
 });
 
-it("preserves the clipboard, confirmed box, and flow on every over-limit copy path", () => {
-  fc.assert(
+it("preserves the clipboard, confirmed box, and flow on every over-limit copy path", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 1, max: 100 }),
@@ -152,8 +152,8 @@ it("preserves the clipboard, confirmed box, and flow on every over-limit copy pa
   );
 });
 
-it("refuses Copy when the selection is not confirmed", () => {
-  fc.assert(
+it("refuses Copy when the selection is not confirmed", async () => {
+  await fc.assert(
     fc.property(cell, (from) => {
       const e = setup();
       const to = cellOf({ x: from.x + 1, y: from.y, z: from.z + 1 });
@@ -199,8 +199,8 @@ it("refuses Copy when the selection is not confirmed", () => {
   );
 });
 
-it("utility Copy enters paste aiming from every prior flow and an oversized copy preserves them", () => {
-  fc.assert(
+it("utility Copy enters paste aiming from every prior flow and an oversized copy preserves them", async () => {
+  await fc.assert(
     fc.property(cell, (from) => {
       const e = setup();
       const box = boxOf(

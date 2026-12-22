@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { placePaid } from "../../../src/application/shared/paidPlacement";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 
-it("takes payment before spawning and refunds only a taken item after failure", () => {
-  fc.assert(
+it("takes payment before spawning and refunds only a taken item after failure", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         creative: fc.boolean(),

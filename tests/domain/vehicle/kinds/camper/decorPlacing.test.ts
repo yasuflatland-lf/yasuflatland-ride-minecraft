@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import { quarterOf } from "../../../../../src/domain/shared/facing";
@@ -130,8 +130,8 @@ const inDrawerBand = (
   point.y - cell.y >= 0 &&
   point.y - cell.y < slotNamed("counter").height / 16;
 
-it("accepts standing items on fitting standing slots and hanging items only on the hook (ADR 0097)", () => {
-  fc.assert(
+it("accepts standing items on fitting standing slots and hanging items only on the hook (ADR 0097)", async () => {
+  await fc.assert(
     fc.property(gear, (id) => {
       const hanging = HANGING_GEAR_IDS.has(id);
       expect(slotsFor(decorItemId(id))).toEqual(
@@ -156,8 +156,8 @@ it("accepts standing items on fitting standing slots and hanging items only on t
   expect(slotsFor(decorItemId("percolator"), new Set(DOORS))).toHaveLength(16);
 });
 
-it("takes standing items behind an open cabinet door and none behind a shut one, never a hanging item (ADR 0114)", () => {
-  fc.assert(
+it("takes standing items behind an open cabinet door and none behind a shut one, never a hanging item (ADR 0114)", async () => {
+  await fc.assert(
     fc.property(gear, openDoors, (id, open) => {
       expect(slotsFor(decorItemId(id), open)).toEqual(
         DECOR_SLOTS.filter(
@@ -234,8 +234,8 @@ it("lists every slot cell once with its slots in slot order (ADR 0107)", () => {
     for (const s of slots) expect(s.cell).toEqual(cell);
 });
 
-it("counts a slot taken when any slot of its cell holds decor, or on a shelf board or the table its own end, and ignores unknown slots (ADR 0107, 0108)", () => {
-  fc.assert(
+it("counts a slot taken when any slot of its cell holds decor, or on a shelf board or the table its own end, and ignores unknown slots (ADR 0107, 0108)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...DECOR_SLOTS),
       fc.subarray([...DECOR_SLOTS]),
@@ -256,8 +256,8 @@ it("counts a slot taken when any slot of its cell holds decor, or on a shelf boa
   );
 });
 
-it("moves a spot by its left and forward pixels along the snapped yaw's left and forward (ADR 0107)", () => {
-  fc.assert(
+it("moves a spot by its left and forward pixels along the snapped yaw's left and forward (ADR 0107)", async () => {
+  await fc.assert(
     fc.property(
       yaw,
       fc.integer({ min: 0, max: DECOR_SPOTS.length - 1 }),
@@ -278,8 +278,8 @@ it("moves a spot by its left and forward pixels along the snapped yaw's left and
   expect(decorSpotOffset(0, 99)).toEqual({ x: 0, z: 0 });
 });
 
-it("puts each slot's point at its spot on its surface and lays its decor in its cell with its spot", () => {
-  fc.assert(
+it("puts each slot's point at its spot on its surface and lays its decor in its cell with its spot", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       for (const { slot } of SLOTS) {
         const c = decorSlotCell(p, slot);
@@ -347,8 +347,8 @@ it("puts each slot's point at its spot on its surface and lays its decor in its 
   );
 });
 
-it("lays one block per cell: the first placement in it, or the pair block with the item at each end of a shelf board or the table, leaving the cabinet to compartmentCells (ADR 0107, 0108, 0114)", () => {
-  fc.assert(
+it("lays one block per cell: the first placement in it, or the pair block with the item at each end of a shelf board or the table, leaving the cabinet to compartmentCells (ADR 0107, 0108, 0114)", async () => {
+  await fc.assert(
     fc.property(
       pose,
       fc.shuffledSubarray([...DECOR_SLOTS]),
@@ -392,8 +392,8 @@ it("lays one block per cell: the first placement in it, or the pair block with t
   );
 });
 
-it("finds the slots at each slot cell and none elsewhere", () => {
-  fc.assert(
+it("finds the slots at each slot cell and none elsewhere", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       for (const { slot } of SLOTS)
         expect(slotsAt(p, decorSlotCell(p, slot))).toEqual(
@@ -407,9 +407,9 @@ it("finds the slots at each slot cell and none elsewhere", () => {
   );
 });
 
-it("picks the nearest free accepting slot, the first one on a tie, and none when all are taken", () => {
+it("picks the nearest free accepting slot, the first one on a tie, and none when all are taken", async () => {
   const offset = fc.double({ min: -6, max: 6, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       gear.chain((id) =>
@@ -428,9 +428,9 @@ it("picks the nearest free accepting slot, the first one on a tie, and none when
   );
 });
 
-it("prefers the pressed cell's free slot nearest the hit point when it accepts the item, else the nearest free slot (ADR 0097, 0105)", () => {
+it("prefers the pressed cell's free slot nearest the hit point when it accepts the item, else the nearest free slot (ADR 0097, 0105)", async () => {
   const offset = fc.double({ min: -6, max: 6, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       gear.chain((id) =>
@@ -471,9 +471,9 @@ it("prefers the pressed cell's free slot nearest the hit point when it accepts t
   );
 });
 
-it("with an exact press returns the pressed slot when it accepts the item and is free, else nothing, never another slot (ADR 0104)", () => {
+it("with an exact press returns the pressed slot when it accepts the item and is free, else nothing, never another slot (ADR 0104)", async () => {
   const offset = fc.double({ min: -6, max: 6, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       gear.chain((id) =>
@@ -506,9 +506,9 @@ it("with an exact press returns the pressed slot when it accepts the item and is
   );
 });
 
-it("routes a press below the counter surface in the counter cell to the drawer at that height, its free slot if open and the item fits, else nothing, never the counter (ADR 0114, 0121)", () => {
+it("routes a press below the counter surface in the counter cell to the drawer at that height, its free slot if open and the item fits, else nothing, never the counter (ADR 0114, 0121)", async () => {
   const offset = fc.double({ min: -6, max: 6, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       fc.oneof(gear, fc.constantFrom(...DRAWER_GEAR_IDS)),
@@ -577,8 +577,8 @@ it("puts a potted plant in the open fridge's top compartment when it is pressed,
   ).toBe(top);
 });
 
-it("puts an item pressed anywhere on the stove top on its one burner in the middle, in every facing (ADR 0112)", () => {
-  fc.assert(
+it("puts an item pressed anywhere on the stove top on its one burner in the middle, in every facing (ADR 0112)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90),
       fc.tuple(
@@ -606,8 +606,8 @@ it("puts an item pressed anywhere on the stove top on its one burner in the midd
   );
 });
 
-it("takes no second item on the stove while it holds one (ADR 0107, 0112)", () => {
-  fc.assert(
+it("takes no second item on the stove while it holds one (ADR 0107, 0112)", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(0, 90, 180, -90), (y) => {
       const p = parkPose({ x: 0, y: 64, z: 0 }, y);
       const decor = [
@@ -669,8 +669,8 @@ const eyeOffset = fc
   )
   .filter(([dx, , dz]) => Math.hypot(dx, dz) >= 0.05);
 
-it("picks the slot the line of sight is aimed at, wherever along the ray the press lands, side faces included (ADR 0110)", () => {
-  fc.assert(
+it("picks the slot the line of sight is aimed at, wherever along the ray the press lands, side faces included (ADR 0110)", async () => {
+  await fc.assert(
     fc.property(
       pose,
       gear.chain((id) =>
@@ -704,9 +704,9 @@ it("picks the slot the line of sight is aimed at, wherever along the ray the pre
   );
 });
 
-it("measures from the pressed point as before when the line of sight does not descend (ADR 0110)", () => {
+it("measures from the pressed point as before when the line of sight does not descend (ADR 0110)", async () => {
   const offset = fc.double({ min: -6, max: 6, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       gear.chain((id) =>
@@ -737,7 +737,7 @@ it("measures from the pressed point as before when the line of sight does not de
   );
 });
 
-it("measures each slot where the descending line of sight crosses its height, and a slot level with or above the eye from the pressed point (ADR 0110)", () => {
+it("measures each slot where the descending line of sight crosses its height, and a slot level with or above the eye from the pressed point (ADR 0110)", async () => {
   const offset = fc.double({ min: -6, max: 6, noNaN: true });
   // Where the ray from `eye` through `point` drops to `h`, as a fraction of the drop to `point`.
   const seen = (eye: Vec3, point: Vec3, h: number): Vec3 => {
@@ -749,7 +749,7 @@ it("measures each slot where the descending line of sight crosses its height, an
       z: eye.z + k * (point.z - eye.z),
     };
   };
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       gear.chain((id) =>
@@ -803,11 +803,11 @@ it("puts a saucepan on the stove's one burner for the side-face press logged in 
   ).toBe("stove");
 });
 
-it("lays a compartment block in every compartment, full or empty, with each end's item, showing them only behind the doors in `shown` (ADR 0114, 0123)", () => {
+it("lays a compartment block in every compartment, full or empty, with each end's item, showing them only behind the doors in `shown` (ADR 0114, 0123)", async () => {
   const cabinetSlots = DECOR_SLOTS.filter(
     (s) => s.door !== undefined && s.pair?.kind !== "drawers",
   );
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       fc.subarray(cabinetSlots),
@@ -851,12 +851,12 @@ it("lays a compartment block in every compartment, full or empty, with each end'
   );
 });
 
-it("sends gear pressed on a shut compartment to the nearest free slot elsewhere, and on an open one to its free end nearest the press (ADR 0114)", () => {
+it("sends gear pressed on a shut compartment to the nearest free slot elsewhere, and on an open one to its free end nearest the press (ADR 0114)", async () => {
   const offset = fc.double({ min: -6, max: 6, noNaN: true });
   const cabinetSlots = DECOR_SLOTS.filter(
     (s) => s.door !== undefined && s.pair?.kind !== "drawers",
   );
-  fc.assert(
+  await fc.assert(
     fc.property(
       pose,
       fc.constantFrom(...cabinetSlots),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -47,7 +47,7 @@ const expectedPixels = (colors: number[][], streakRows: number): number[] =>
 describe("MER atlas", () => {
   it("keeps every RGB palette texel opaque with the default stainless streak", async () => {
     await fc.assert(
-      fc.asyncProperty(palette(rgb), async (entries) => {
+      fc.property(palette(rgb), async (entries) => {
         const actual = await run(
           `list(atlas.atlas_pixels(${JSON.stringify(entries)}))`,
         );
@@ -64,7 +64,7 @@ describe("MER atlas", () => {
 
   it("preserves RGBA alpha and changes only RGB in the requested streak rows", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         palette(rgba),
         fc.integer({ min: 0, max: 32 }),
         async (entries, rows) => {
@@ -85,7 +85,7 @@ describe("MER atlas", () => {
 
   it("keeps each MER swatch exact and opaque regardless of colour alpha", async () => {
     await fc.assert(
-      fc.asyncProperty(palette(fc.oneof(rgb, rgba)), async (entries) => {
+      fc.property(palette(fc.oneof(rgb, rgba)), async (entries) => {
         const actual = await run(
           `list(atlas.mer_pixels(${JSON.stringify(entries)}))`,
         );
@@ -102,7 +102,7 @@ describe("MER atlas", () => {
 
   it("round-trips arbitrary RGBA bytes through an unfiltered PNG", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.uint8Array({ minLength: 4096, maxLength: 4096 }),
         async (data) => {
           const actual = await run(

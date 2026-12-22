@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import type { HostedKindPort } from "../../../src/application/shared/ports/hostedKind";
@@ -80,8 +80,8 @@ const missingHost = (item: FakeItem, hosts: ReadonlySet<string>) =>
   item.areaLoaded &&
   !hosts.has(item.host.id);
 
-it("removes exactly the hosted items whose host is gone from a loaded area", () => {
-  fc.assert(
+it("removes exactly the hosted items whose host is gone from a loaded area", async () => {
+  await fc.assert(
     fc.property(items, existingHosts, (list, hosts) => {
       const kind = kindOf(list, hosts);
       new HostedItemsGuard([kind], { warn: vi.fn() }).check();
@@ -93,8 +93,8 @@ it("removes exactly the hosted items whose host is gone from a loaded area", () 
   );
 });
 
-it("checks every registered kind against its own hosts", () => {
-  fc.assert(
+it("checks every registered kind against its own hosts", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.tuple(items, existingHosts), { maxLength: 3 }),
       (kinds) => {
@@ -110,8 +110,8 @@ it("checks every registered kind against its own hosts", () => {
   );
 });
 
-it("removes nothing more on a second pass", () => {
-  fc.assert(
+it("removes nothing more on a second pass", async () => {
+  await fc.assert(
     fc.property(items, existingHosts, (list, hosts) => {
       const kind = kindOf(list, hosts);
       const guard = new HostedItemsGuard([kind], { warn: vi.fn() });
@@ -175,9 +175,9 @@ const orphan: FakeItem = {
   areaLoaded: true,
 };
 
-it("removes every other orphan across both kinds and warns once per failed removal", () => {
+it("removes every other orphan across both kinds and warns once per failed removal", async () => {
   const failures = fc.array(fc.boolean());
-  fc.assert(
+  await fc.assert(
     fc.property(failures, failures, (ovens, lanterns) => {
       const expectedWarnings: string[] = [];
       const kinds = [ovens, lanterns].map((flags, index) => {

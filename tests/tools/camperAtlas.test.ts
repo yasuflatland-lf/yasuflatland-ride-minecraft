@@ -9,7 +9,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { startPythonWorker } from "../support/pythonWorker";
@@ -89,7 +89,7 @@ describe("camper atlas", () => {
 
   it("allocates bounded regions without overlaps or moving earlier UVs", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 40 }),
         fc.array(
           fc.tuple(
@@ -140,7 +140,7 @@ describe("camper atlas", () => {
 
   it("maps region subrectangles to texels relative to the region origin", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.tuple(
           fc.integer({ min: 0, max: 30 }),
           fc.integer({ min: 0, max: 30 }),

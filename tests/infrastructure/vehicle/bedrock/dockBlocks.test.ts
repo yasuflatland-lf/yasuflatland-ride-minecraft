@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../src/domain/shared/cells";
 import { asDimensionId, asVehicleId } from "../../../../src/domain/shared/ids";
@@ -59,8 +59,8 @@ const deckCells: DockCell<DeckBlock>[] = [
 ];
 
 describe("DockBlocks (ADR 0063)", () => {
-  it("persists placed cells, restores them after reload, resizes owned cells and clears them", () => {
-    fc.assert(
+  it("persists placed cells, restores them after reload, resizes owned cells and clears them", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const f = fixture();
         const floors = createDockBlocks();
@@ -93,8 +93,8 @@ describe("DockBlocks (ADR 0063)", () => {
     );
   });
 
-  it("only places in air or light, saves only placed cells and preserves replacement blocks", () => {
-    fc.assert(
+  it("only places in air or light, saves only placed cells and preserves replacement blocks", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const f = fixture();
         const floors = createDockBlocks();
@@ -122,8 +122,8 @@ describe("DockBlocks (ADR 0063)", () => {
     );
   });
 
-  it("retries unavailable placements and retains unavailable clears for a gone vehicle", () => {
-    fc.assert(
+  it("retries unavailable placements and retains unavailable clears for a gone vehicle", async () => {
+    await fc.assert(
       fc.property(
         cells,
         fc.constantFrom("throw", "undefined"),
@@ -149,8 +149,8 @@ describe("DockBlocks (ADR 0063)", () => {
     );
   });
 
-  it("retains the old saved height until an unavailable resize succeeds", () => {
-    fc.assert(
+  it("retains the old saved height until an unavailable resize succeeds", async () => {
+    await fc.assert(
       fc.property(cells, (wanted) => {
         const f = fixture();
         const floors = createDockBlocks();
@@ -167,8 +167,8 @@ describe("DockBlocks (ADR 0063)", () => {
     );
   });
 
-  it("clears the old dimension, not the new one, when the vehicle changes dimension", () => {
-    fc.assert(
+  it("clears the old dimension, not the new one, when the vehicle changes dimension", async () => {
+    await fc.assert(
       fc.property(cells, cells, (wanted, there) => {
         const f = fixture();
         const nether = fakeDimension("nether");
@@ -199,8 +199,8 @@ describe("DockBlocks (ADR 0063)", () => {
     );
   });
 
-  it("keeps the cells it could not clear in the old dimension and clears them later", () => {
-    fc.assert(
+  it("keeps the cells it could not clear in the old dimension and clears them later", async () => {
+    await fc.assert(
       fc.property(
         cells,
         fc.constantFrom("throw" as const, "undefined" as const),
@@ -253,8 +253,8 @@ it("clears saved deck cells from the legacy height-only format", () => {
 describe("DockBlocks lost cells (ADR 0096)", () => {
   const id = asVehicleId("car");
 
-  it("lays lost cells again on the check after DOCK_RECHECK_TICKS lays and leaves other blocks alone (ADR 0096)", () => {
-    fc.assert(
+  it("lays lost cells again on the check after DOCK_RECHECK_TICKS lays and leaves other blocks alone (ADR 0096)", async () => {
+    await fc.assert(
       fc.property(
         cells,
         fc.array(fc.constantFrom("keep", "air", "light", "stone")),
@@ -345,8 +345,8 @@ describe("DockBlocks lost cells (ADR 0096)", () => {
     expect(f.at(floor).typeId).toBe(DECK_FLOOR_BLOCK);
   });
 
-  it("skips a lost cell in an unloaded chunk until a later check (ADR 0096)", () => {
-    fc.assert(
+  it("skips a lost cell in an unloaded chunk until a later check (ADR 0096)", async () => {
+    await fc.assert(
       fc.property(
         cells,
         fc.constantFrom("throw" as const, "undefined" as const),
@@ -432,8 +432,8 @@ describe("DockBlocks and camp space (ADR 0129)", () => {
     expect(f.writes).toEqual(wanted.map(cellKey));
   });
 
-  it("drops only claimed cells the vehicle does not hold", () => {
-    fc.assert(
+  it("drops only claimed cells the vehicle does not hold", async () => {
+    await fc.assert(
       fc.property(
         fc.subarray(deckCells),
         fc.subarray(deckCells),

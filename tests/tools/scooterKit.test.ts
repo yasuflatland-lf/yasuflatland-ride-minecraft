@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -20,7 +20,7 @@ const angle = fc.double({ min: -170, max: 170, noNaN: true });
 describe("scooter frame and dimensions", () => {
   it("mirrors rotated corners and keeps assembly objects live", async () => {
     await fc.assert(
-      fc.asyncProperty(angle, angle, angle, scalar, async (rx, ry, rz, x) => {
+      fc.property(angle, angle, angle, scalar, async (rx, ry, rz, x) => {
         await python.run(`${setup}
 c=k.box([${x},2,3],[${x}+2,5,7],a.faces('rubber'))
 c.update(pivot=[1,2,3],rotation=[${rx},${ry},${rz}])
@@ -52,7 +52,7 @@ for side, other in (("east", "west"), ("west", "east")):
 
   it("flips U on the four side faces and leaves the up and down faces alone", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 0, max: 60 }),
         fc.integer({ min: 1, max: 20 }),
         async (u, du) => {

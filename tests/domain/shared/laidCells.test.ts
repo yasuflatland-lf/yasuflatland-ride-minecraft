@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 import {
@@ -23,8 +23,8 @@ const cell = fc
   .map((c) => ({ ...c, ...cellOf(c) }));
 const cells = fc.uniqueArray(cell, { selector: cellKey });
 describe("relayCells (ADR 0063)", () => {
-  it("clears only unwanted cells and places exactly new or changed cells", () => {
-    fc.assert(
+  it("clears only unwanted cells and places exactly new or changed cells", async () => {
+    await fc.assert(
       fc.property(cells, cells, (laid, wanted) => {
         const { clear, place } = relayCells(laid, wanted, same);
         expect(clear).toEqual(
@@ -48,8 +48,8 @@ describe("relayCells (ADR 0063)", () => {
     );
   });
 
-  it("places a laid cell again exactly when the lost predicate reports it, and clears the same cells (ADR 0096)", () => {
-    fc.assert(
+  it("places a laid cell again exactly when the lost predicate reports it, and clears the same cells (ADR 0096)", async () => {
+    await fc.assert(
       fc.property(
         cells,
         cells,
@@ -68,8 +68,8 @@ describe("relayCells (ADR 0063)", () => {
     );
   });
 
-  it("asks the lost predicate only about laid cells (ADR 0096)", () => {
-    fc.assert(
+  it("asks the lost predicate only about laid cells (ADR 0096)", async () => {
+    await fc.assert(
       fc.property(cells, cells, (laid, wanted) => {
         const asked: LaidCell<Block>[] = [];
         relayCells(laid, wanted, same, (c) => {
@@ -81,8 +81,8 @@ describe("relayCells (ADR 0063)", () => {
     );
   });
 
-  it("places again every laid cell that is lost, and nothing else, for an unchanged dock (ADR 0096)", () => {
-    fc.assert(
+  it("places again every laid cell that is lost, and nothing else, for an unchanged dock (ADR 0096)", async () => {
+    await fc.assert(
       fc.property(cells, fc.array(fc.boolean()), (laid, flags) => {
         const lostKeys = new Set(
           laid.filter((_, i) => flags[i] === true).map(cellKey),
@@ -97,8 +97,8 @@ describe("relayCells (ADR 0063)", () => {
     );
   });
 
-  it("does no work for an unchanged dock, regardless of cell order", () => {
-    fc.assert(
+  it("does no work for an unchanged dock, regardless of cell order", async () => {
+    await fc.assert(
       fc.property(cells, (laid) => {
         expect(relayCells(laid, [...laid].reverse(), same)).toEqual({
           clear: [],
@@ -108,8 +108,8 @@ describe("relayCells (ADR 0063)", () => {
     );
   });
 
-  it("replaces cells whose blocks differ without clearing them", () => {
-    fc.assert(
+  it("replaces cells whose blocks differ without clearing them", async () => {
+    await fc.assert(
       fc.property(cells, block, (laid, replacement) => {
         const wanted = laid.map((c) => ({ ...c, block: replacement }));
         expect(relayCells(laid, wanted, same)).toEqual({
@@ -122,8 +122,8 @@ describe("relayCells (ADR 0063)", () => {
     );
   });
 
-  it("compares only laid and wanted blocks at the same key", () => {
-    fc.assert(
+  it("compares only laid and wanted blocks at the same key", async () => {
+    await fc.assert(
       fc.property(cells, cells, (laid, wanted) => {
         relayCells(laid, wanted, (a, b) => {
           expect(

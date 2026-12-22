@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { CAMPING_GEAR_IDS } from "../../../../../src/domain/vehicle/kinds/camper/campingGear";
 import {
@@ -17,8 +17,8 @@ const setCalls = fc.array(
   ),
 );
 
-it("keeps set sequences within the save budget and uses each place at most once", () => {
-  fc.assert(
+it("keeps set sequences within the save budget and uses each place at most once", async () => {
+  await fc.assert(
     fc.property(setCalls, (calls) => {
       const decor = CamperRoomDecor.restore(undefined);
       expect(decorFits(decor.all())).toBe(true);
@@ -40,8 +40,8 @@ it("keeps set sequences within the save budget and uses each place at most once"
   );
 });
 
-it("clearing a newly filled place restores the previous decor", () => {
-  fc.assert(
+it("clearing a newly filled place restores the previous decor", async () => {
+  await fc.assert(
     fc.property(
       setCalls,
       fc.constantFrom(...DECOR_SLOTS),

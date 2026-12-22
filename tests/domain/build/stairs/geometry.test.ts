@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../../src/domain/build/blockState";
 import { planStairs } from "../../../../src/domain/build/edit/plan";
@@ -59,8 +59,8 @@ const valid = fc
   });
 const roles = ["step", "below", "headroom", "above"] as const;
 
-it("uses only the perpendicular hit offset and clamps the signed rise", () => {
-  fc.assert(
+it("uses only the perpendicular hit offset and clamps the signed rise", async () => {
+  await fc.assert(
     fc.property(rows, coord, coord, coord, (row, offset, sideways, dy) => {
       const across = row.along === "x" ? "z" : "x";
       const hit = {
@@ -95,8 +95,8 @@ it("uses only the perpendicular hit offset and clamps the signed rise", () => {
   );
 });
 
-it("projects a single-cell row onto the dominant horizontal offset, preferring x on ties", () => {
-  fc.assert(
+it("projects a single-cell row onto the dominant horizontal offset, preferring x on ties", async () => {
+  await fc.assert(
     fc.property(
       fc.record({ x: coord, y: fc.integer({ min: 0, max: 100 }), z: coord }),
       coord,
@@ -148,8 +148,8 @@ it("projects a single-cell row onto the dominant horizontal offset, preferring x
   );
 });
 
-it("reaches every level monotonically with the deeper treads first", () => {
-  fc.assert(
+it("reaches every level monotonically with the deeper treads first", async () => {
+  await fc.assert(
     fc.property(valid, (s) => {
       const levels = Array.from({ length: s.run + 1 }, (_, k) => levelAt(s, k));
       const allLevels = Array.from(
@@ -174,8 +174,8 @@ it("reaches every level monotonically with the deeper treads first", () => {
 
 it.each([OVERWORLD_RANGE, NETHER_RANGE])(
   "enumerates exactly the requested world-clamped role ranges and counts each cell once in $minY..$maxY",
-  (range) => {
-    fc.assert(
+  async (range) => {
+    await fc.assert(
       fc.property(valid, fc.subarray([...roles]), (s, requested) => {
         const selected = new Set<StairRole>(requested);
         const actual = [...stairCells(s, selected, range)];
@@ -231,7 +231,7 @@ it.each([OVERWORLD_RANGE, NETHER_RANGE])(
   },
 );
 
-it("plans only tread noses as descending stairs and uses flat tops or uniform blocks elsewhere", () => {
+it("plans only tread noses as descending stairs and uses flat tops or uniform blocks elsewhere", async () => {
   const stone = blockStateOf("minecraft:stone");
   const oak = blockStateOf("minecraft:oak_stairs", {
     upside_down_bit: true,
@@ -243,7 +243,7 @@ it("plans only tread noses as descending stairs and uses flat tops or uniform bl
     west: { rising: 1, descending: 0 },
     east: { rising: 0, descending: 1 },
   };
-  fc.assert(
+  await fc.assert(
     fc.property(valid, fc.boolean(), (s, useStairs) => {
       const selected = new Set<StairRole>(roles);
       const changes = new Map(
@@ -303,8 +303,8 @@ it("outlines the tread tops and keeps the goal end under a tight preview budget"
   ]);
 });
 
-it("terraces exactly the above cells with air", () => {
-  fc.assert(
+it("terraces exactly the above cells with air", async () => {
+  await fc.assert(
     fc.property(valid, (s) => {
       const expected = [
         ...stairCells(s, new Set(["above"]), OVERWORLD_RANGE),
@@ -329,8 +329,8 @@ it.each([
   expect(rolesOf(contents)).toEqual(new Set(expected));
 });
 
-it("writes air exactly on Passage headroom cells", () => {
-  fc.assert(
+it("writes air exactly on Passage headroom cells", async () => {
+  await fc.assert(
     fc.property(valid, (s) => {
       const airCells = [
         ...planStairs(
@@ -351,8 +351,8 @@ it("writes air exactly on Passage headroom cells", () => {
   );
 });
 
-it("fills below with flat-top stairs for either filled contents choice", () => {
-  fc.assert(
+it("fills below with flat-top stairs for either filled contents choice", async () => {
+  await fc.assert(
     fc.property(
       valid,
       fc.constantFrom("passage" as const, "fillBelow" as const),

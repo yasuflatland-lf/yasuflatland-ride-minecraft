@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PitchTent } from "../../../src/application/camp/pitchTent";
 import {
@@ -117,8 +117,8 @@ describe("PitchTent (ADR 0131)", () => {
     ]);
   });
 
-  it("does not show a refusal for the server test event", () => {
-    fc.assert(
+  it("does not show a refusal for the server test event", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...REFUSALS), ([, survey]) => {
         const world = new FakeTentWorld();
         world.surveyOf = survey;

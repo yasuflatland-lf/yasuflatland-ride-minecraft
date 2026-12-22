@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { dot, forward, rightOf } from "../../../src/domain/shared/vec";
 import type { RamMount } from "../../../src/domain/vehicle/contact";
@@ -36,8 +36,8 @@ function expectedPushMagnitude(speed: number): number {
 }
 
 describe("ramDamage (ADR 0006)", () => {
-  it("is monotonically nondecreasing with speed and at least 1 at speeds where ram occurs", () => {
-    fc.assert(
+  it("is monotonically nondecreasing with speed and at least 1 at speeds where ram occurs", async () => {
+    await fc.assert(
       fc.property(fastSpeed, fastSpeed, (a, b) => {
         const [lo, hi] = a <= b ? [a, b] : [b, a];
         expect(ramDamage(lo)).toBeLessThanOrEqual(ramDamage(hi));
@@ -128,7 +128,7 @@ describe("selectHits (ADR 0006)", () => {
     { nil: undefined },
   );
 
-  it("uses the front and rear reaches for targets on the travel axis", () => {
+  it("uses the front and rear reaches for targets on the travel axis", async () => {
     const axialTarget = body.chain((b) =>
       fc.record({
         body: fc.constant(b),
@@ -142,7 +142,7 @@ describe("selectHits (ADR 0006)", () => {
         ),
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         axialTarget,
         fastSpeed,
@@ -185,9 +185,9 @@ describe("selectHits (ADR 0006)", () => {
     expect(hits.map(({ id }) => id)).toEqual(["at reach"]);
   });
 
-  it("hits a target exactly when it is inside the hit box of any body, unprotected, and off cooldown", () => {
+  it("hits a target exactly when it is inside the hit box of any body, unprotected, and off cooldown", async () => {
     const tick = 1000;
-    fc.assert(
+    await fc.assert(
       fc.property(
         target,
         speed,
@@ -288,8 +288,8 @@ describe("selectHits (ADR 0006)", () => {
       ).toBe(false);
     });
 
-    it("treats a deck-seat rider like a target on foot", () => {
-      fc.assert(
+    it("treats a deck-seat rider like a target on foot", async () => {
+      await fc.assert(
         fc.property(
           yaw,
           anySpeed,
@@ -332,8 +332,8 @@ describe("selectHits (ADR 0006)", () => {
 });
 
 describe("RamSensor (ADR 0006)", () => {
-  it("hits a target on a tick exactly when no earlier hit lies within SPEC.ramCooldown ticks", () => {
-    fc.assert(
+  it("hits a target on a tick exactly when no earlier hit lies within SPEC.ramCooldown ticks", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: 10 * SPEC.ramCooldown }), {
           minLength: 1,

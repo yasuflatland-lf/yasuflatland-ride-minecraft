@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { forward } from "../../../src/domain/shared/vec";
@@ -10,7 +10,7 @@ import { Seating } from "../../../src/domain/vehicle/seating";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { riderPos } from "../../support/riders";
 
-it("delegates seating and waits only within the driver handover window", () => {
+it("delegates seating and waits only within the driver handover window", async () => {
   const riders = fc.uniqueArray(
     fc.record({
       id: fc.constantFrom("a", "b", "c", "d"),
@@ -19,7 +19,7 @@ it("delegates seating and waits only within the driver handover window", () => {
     }),
     { selector: (r) => r.id, maxLength: 4 },
   );
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({

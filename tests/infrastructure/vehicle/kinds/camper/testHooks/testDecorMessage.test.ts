@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CAMPING_GEAR_IDS } from "../../../../../../src/domain/vehicle/kinds/camper/campingGear";
 import { parseTestDecorMessage } from "../../../../../../src/infrastructure/vehicle/kinds/camper/testHooks/testDecorMessage";
@@ -7,8 +7,8 @@ const part = fc.string({ minLength: 1 }).filter((s) => !s.includes(","));
 const item = fc.constantFrom(...CAMPING_GEAR_IDS);
 
 describe("parseTestDecorMessage (ADR 0093)", () => {
-  it("formatting a decor command as a message and parsing it returns the original values", () => {
-    fc.assert(
+  it("formatting a decor command as a message and parsing it returns the original values", async () => {
+    await fc.assert(
       fc.property(part, part, item, (id, slot, gear) => {
         expect(parseTestDecorMessage(`${id},${slot},${gear}`)).toEqual({
           vehicleId: id,

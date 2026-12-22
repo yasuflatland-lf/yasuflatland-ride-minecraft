@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import {
@@ -43,12 +43,12 @@ function stepsInTick(failures: readonly number[]): number {
 }
 
 describe("EditJobs tick budget", () => {
-  it("bounds total steps across failing and endless plans", () => {
+  it("bounds total steps across failing and endless plans", async () => {
     const throwAfter = fc.oneof(
       fc.integer({ min: 0, max: BUILD_SPEC.blocksPerTick }),
       fc.constant(Infinity),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(throwAfter, { minLength: 1, maxLength: 4 }),
         (failures) => {

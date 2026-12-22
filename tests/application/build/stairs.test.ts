@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ChooseStairs } from "../../../src/application/build/chooseStairs";
 import {
@@ -124,8 +124,8 @@ it("refuses a missing row, an unstable material, and a missing or invalid goal",
   expect(f.session.flow).toBe(aiming);
 });
 
-it("starts stairs and terrace jobs exactly when their planned cells fit maxVolume", () => {
-  fc.assert(
+it("starts stairs and terrace jobs exactly when their planned cells fit maxVolume", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("stepsOnly", "terrace", "passage"),
       fc.integer({ min: -1, max: 1 }),

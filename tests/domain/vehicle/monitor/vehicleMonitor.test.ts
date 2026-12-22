@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import type {
@@ -161,13 +161,13 @@ describe("vehicle cab monitor", () => {
     ]);
   });
 
-  it("passes only the driver's held block, or the test block without a driver, to the drive", () => {
+  it("passes only the driver's held block, or the test block without a driver, to the drive", async () => {
     const optionalString = fc.option(fc.string(), { nil: undefined });
     const held = fc.option(
       fc.record({ tool: optionalString, block: optionalString }),
       { nil: undefined },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(held, held, held, (driverHeld, passengerHeld, testHeld) => {
         for (const hasDriver of [true, false]) {
           const sim = setup();
@@ -185,12 +185,12 @@ describe("vehicle cab monitor", () => {
     );
   });
 
-  it("emits exactly when the screen differs from the last value sent", () => {
+  it("emits exactly when the screen differs from the last value sent", async () => {
     const optional = (values: readonly string[]) =>
       fc.option(fc.oneof(fc.constantFrom(...values), fc.string()), {
         nil: undefined,
       });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({

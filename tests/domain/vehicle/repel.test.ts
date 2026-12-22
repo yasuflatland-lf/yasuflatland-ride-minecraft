@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   dot,
@@ -12,8 +12,8 @@ import { SPEC } from "../../../src/domain/vehicle/spec";
 const body = { front: 3, rear: 4, halfWidth: 1 };
 const coordinate = fc.integer({ min: -24, max: 24 }).map((n) => n / 4);
 
-it("selects exactly the unprotected hostiles inside the expanded body and contact height", () => {
-  fc.assert(
+it("selects exactly the unprotected hostiles inside the expanded body and contact height", async () => {
+  await fc.assert(
     fc.property(
       coordinate,
       coordinate,
@@ -44,8 +44,8 @@ it("selects exactly the unprotected hostiles inside the expanded body and contac
   );
 });
 
-it("rotates the outward push with the scene and pushes forward at the center", () => {
-  fc.assert(
+it("rotates the outward push with the scene and pushes forward at the center", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -180, max: 180 }),
       fc.integer({ min: -5, max: 4 }),

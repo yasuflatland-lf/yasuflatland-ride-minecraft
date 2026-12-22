@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
@@ -81,8 +81,8 @@ function setup(box: CellBox, state = AIR) {
   };
 }
 
-it("restores the snapshot before discarding it and keeps paste aiming", () => {
-  fc.assert(
+it("restores the snapshot before discarding it and keeps paste aiming", async () => {
+  await fc.assert(
     fc.property(boxArb, (box) => {
       const e = setup(box);
       e.world.put(box.min, blockStateOf("minecraft:stone"));
@@ -185,8 +185,8 @@ it.each([
   }
 });
 
-it("restores snapshots containing laid cells while retaining space protection", () => {
-  fc.assert(
+it("restores snapshots containing laid cells while retaining space protection", async () => {
+  await fc.assert(
     fc.property(
       boxArb,
       fc.nat(),
@@ -345,8 +345,8 @@ it.each([
   "open",
 ] as const)(
   "Undo of a Cut frees its owner only when buried by the restore (%s)",
-  (scenario) => {
-    fc.assert(
+  async (scenario) => {
+    await fc.assert(
       fc.property(
         boxArb,
         cell,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -152,7 +152,7 @@ describe("cull_buried_faces", () => {
 
   it("handles rotated containment about a nonzero pivot and preserves slight protrusions", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         vector(10, 25),
         vector(-179, 179),
         async ([x, y, z], rotation) => {
@@ -177,7 +177,7 @@ describe("cull_buried_faces", () => {
 
   it("inverts the occluder's pivot rotation for a target with its own rotation", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 30, max: 70 }),
         vector(-179, 179),
         async (yaw, rotation) => {
@@ -244,7 +244,7 @@ print(json.dumps([first.removed_faces, first.removed_cubes, second.removed_faces
       { maxLength: 10 },
     );
     await fc.assert(
-      fc.asyncProperty(cubes, cubes, async (a, b) => {
+      fc.property(cubes, cubes, async (a, b) => {
         const input = geometry(a, b);
         const { first, second } = await cull(input);
         const faceCount = (group: Cube[]) =>
@@ -315,7 +315,7 @@ print(json.dumps(opaque_occluder(textures)("body", {"uv": {"south": data["uv"], 
 
   it("rejects alpha 254 inside a scaled and flipped rectangle in any variant", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.constantFrom(0, 1, 4, 5), async (badIndex) => {
+      fc.property(fc.constantFrom(0, 1, 4, 5), async (badIndex) => {
         expect(await check({ uv: [1, 1], uv_size: [-1, -1] }, badIndex)).toBe(
           false,
         );

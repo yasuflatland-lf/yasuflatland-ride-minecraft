@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { PlaceDecor } from "../../../../src/application/vehicle/room/placeDecor";
 import { PressRoom } from "../../../../src/application/vehicle/room/pressRoom";
@@ -175,8 +175,8 @@ it("toggles the bottommost open drawer at the recorded floor hits", () => {
   }
 });
 
-it("toggles an occupied footprint drawer with any drawer gear without placing or taking an item", () => {
-  fc.assert(
+it("toggles an occupied footprint drawer with any drawer gear without placing or taking an item", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.constantFrom(...DRAWER_GEAR_IDS),
@@ -234,8 +234,8 @@ it("routes an aisle-floor ray to storage and leaves missed empty-hand presses al
   ).toBeUndefined();
 });
 
-it("opens a closed itemUse target and places only in its exact free drawer", () => {
-  fc.assert(
+it("opens a closed itemUse target and places only in its exact free drawer", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...DRAWER_GEAR_IDS),
       fc.boolean(),
@@ -276,8 +276,8 @@ it("opens a closed itemUse target and places only in its exact free drawer", () 
   );
 });
 
-it("keeps gear outside the drawer allowlist on the ordinary floor placement path", () => {
-  fc.assert(
+it("keeps gear outside the drawer allowlist on the ordinary floor placement path", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         ...CAMPING_GEAR_IDS.filter((item) => !DRAWER_GEAR_IDS.has(item)),

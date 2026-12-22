@@ -4,7 +4,7 @@ import { camperRoom } from "../../../../support/camperRoom";
 // each, and plates in the aisle in the room's inside layers, all from the doored storage
 // mechanism (ADR 0121, 0123).
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import { quarterOf } from "../../../../../src/domain/shared/facing";
@@ -118,8 +118,8 @@ const propertyValues = (out: DriveStep, name: string) =>
     .filter((c) => c.type === "setProperty" && c.name === name)
     .map((c) => (c.type === "setProperty" ? c.value : undefined));
 
-it("opens one fridge door per press, swings it in ten bounded steps each way, stands its plate in the aisle cell beside the fridge while open, and leaves the other door shut (ADR 0105, 0121, 0123)", () => {
-  fc.assert(
+it("opens one fridge door per press, swings it in ten bounded steps each way, stands its plate in the aisle cell beside the fridge while open, and leaves the other door shut (ADR 0105, 0121, 0123)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90),
       fc.constantFrom(...DOORS),
@@ -164,8 +164,8 @@ it("opens one fridge door per press, swings it in ten bounded steps each way, st
   );
 });
 
-it("acts once for two presses within a swing and twice for presses a swing apart, on the compartment or the plate (ADR 0105, 0123)", () => {
-  fc.assert(
+it("acts once for two presses within a swing and twice for presses a swing apart, on the compartment or the plate (ADR 0105, 0123)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 2 * SWING }),
       fc.constantFrom(...DOORS),
@@ -190,8 +190,8 @@ it("acts once for two presses within a swing and twice for presses a swing apart
   );
 });
 
-it("takes back the item at the pressed end of an open compartment, and shuts the door from an empty end (ADR 0114, 0123)", () => {
-  fc.assert(
+it("takes back the item at the pressed end of an open compartment, and shuts the door from an empty end (ADR 0114, 0123)", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90),
       fc.constantFrom(...DOORS),
@@ -275,8 +275,8 @@ it("places gear behind an open fridge door only, and lays it in the open compart
   });
 });
 
-it("lights the top door's plate in place of the front ceiling light while the lights are on, and never the bottom door's (ADR 0115, 0123)", () => {
-  fc.assert(
+it("lights the top door's plate in place of the front ceiling light while the lights are on, and never the bottom door's (ADR 0115, 0123)", async () => {
+  await fc.assert(
     fc.property(fc.subarray([...DOORS]), fc.boolean(), (open, lightsOn) => {
       const f = fixture();
       f.park();
@@ -347,8 +347,8 @@ it("shuts both fridge doors on departure past their own plates, keeps their item
     expect(blockAt(cells, f.plate(door))).toBeUndefined();
 });
 
-it("refuses to depart while a player's block stands in a fridge door's aisle cell (ADR 0121, 0123)", () => {
-  fc.assert(
+it("refuses to depart while a player's block stands in a fridge door's aisle cell (ADR 0121, 0123)", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...DOORS), (door) => {
       const f = fixture();
       f.park();
@@ -360,8 +360,8 @@ it("refuses to depart while a player's block stands in a fridge door's aisle cel
   );
 });
 
-it("restores each fridge door's swing after a reload of a parked camper, and shuts it when the camper was not parked (ADR 0114, 0123)", () => {
-  fc.assert(
+it("restores each fridge door's swing after a reload of a parked camper, and shuts it when the camper was not parked (ADR 0114, 0123)", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: 1, noNaN: true }),
       fc.boolean(),

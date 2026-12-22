@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -35,7 +35,7 @@ const tileCall =
 describe("wicker tiles", () => {
   it("is deterministic, square, opaque and confined to its palette", async () => {
     await fc.assert(
-      fc.asyncProperty(options, async (args) => {
+      fc.property(options, async (args) => {
         const { first, second, palette } = await run<{
           first: Tile;
           second: Tile;
@@ -58,7 +58,7 @@ describe("wicker tiles", () => {
 
   it("joins at every pixel of both opposite edges for arbitrary sizes", async () => {
     await fc.assert(
-      fc.asyncProperty(options, async (args) => {
+      fc.property(options, async (args) => {
         // Sampling x + size must land on the same texel as x, so the last
         // column and row are followed by the first instead of repeating it.
         const wrapped = await run<boolean>(
@@ -85,7 +85,7 @@ describe("wicker tiles", () => {
 
   it("transposes the entire weave when the strand direction changes", async () => {
     await fc.assert(
-      fc.asyncProperty(options, async (args) => {
+      fc.property(options, async (args) => {
         const [horizontal, vertical] = await run<[Tile, Tile]>(
           `[wicker.weave_tile(getattr(wicker, args['palette']), args['size'], seed=args['seed'], direction=d) for d in ('horizontal', 'vertical')]`,
           args,
@@ -100,7 +100,7 @@ describe("wicker tiles", () => {
   it("uses arbitrary caller palettes without introducing colors", async () => {
     const rgb = fc.tuple(fc.nat(255), fc.nat(255), fc.nat(255));
     await fc.assert(
-      fc.asyncProperty(fc.tuple(rgb, rgb, rgb, rgb), async (palette) => {
+      fc.property(fc.tuple(rgb, rgb, rgb, rgb), async (palette) => {
         const tile = await run<Tile>(
           "wicker.weave_tile(wicker.WeavePalette(*(tuple(c) for c in args)))",
           palette,

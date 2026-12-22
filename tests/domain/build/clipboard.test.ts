@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, sizeOf, volume } from "../../../src/domain/build/box";
@@ -51,8 +51,8 @@ const clipboard: fc.Arbitrary<Clipboard> = fc
     ),
   );
 
-it("builds the same clipboard as the copy and cut literals", () => {
-  fc.assert(
+it("builds the same clipboard as the copy and cut literals", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -84,8 +84,8 @@ it("builds the same clipboard as the copy and cut literals", () => {
   );
 });
 
-it("four facings give distinct turns, preserve volume and swap horizontal extents on odd turns", () => {
-  fc.assert(
+it("four facings give distinct turns, preserve volume and swap horizontal extents on odd turns", async () => {
+  await fc.assert(
     fc.property(
       clipboard,
       fc.constantFrom(...FACINGS),
@@ -126,8 +126,8 @@ it("four facings give distinct turns, preserve volume and swap horizontal extent
   );
 });
 
-it("east-facing vertical-face targets reproduce the original positive-axis box", () => {
-  fc.assert(
+it("east-facing vertical-face targets reproduce the original positive-axis box", async () => {
+  await fc.assert(
     fc.property(
       clipboard,
       cell,
@@ -173,8 +173,8 @@ it("east-facing vertical-face targets reproduce the original positive-axis box",
   );
 });
 
-it("uses the explicit turn for the footprint independently of the facing", () => {
-  fc.assert(
+it("uses the explicit turn for the footprint independently of the facing", async () => {
+  await fc.assert(
     fc.property(
       clipboard,
       cell,
@@ -205,8 +205,8 @@ it("uses the explicit turn for the footprint independently of the facing", () =>
   );
 });
 
-it("marks the rotated front and tapped column only for centered targets", () => {
-  fc.assert(
+it("marks the rotated front and tapped column only for centered targets", async () => {
+  await fc.assert(
     fc.property(
       clipboard,
       cell,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { OpenWarpList } from "../../../src/application/warp/openWarpList";
 import { RegisterWarpPoint } from "../../../src/application/warp/registerWarpPoint";
@@ -22,7 +22,7 @@ function list(e: ReturnType<typeof setup>) {
 
 it("opening the list loses only points whose blocks are gone", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.constantFrom<BlockPresence>("present", "unloaded", "gone"), {
         maxLength: WARP_SPEC.maxPoints,
       }),
@@ -104,7 +104,7 @@ it("uses the current registry when a menu answer selects a warp", async () => {
 
 it("ends a busy menu or a list request from an absent player", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.boolean(), async (absent) => {
+    fc.property(fc.boolean(), async (absent) => {
       const e = setup({ points: [point()] });
       if (absent) e.players.locations.delete(player);
       e.menus.listAnswers.push({ kind: "busy" });
@@ -118,7 +118,7 @@ it("ends a busy menu or a list request from an absent player", async () => {
 
 it("no use case ever writes an initially unreadable store", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.integer({ min: 0, max: 4 }), { minLength: 1, maxLength: 20 }),
       async (operations) => {
         const e = setup();
