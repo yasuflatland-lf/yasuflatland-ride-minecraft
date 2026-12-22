@@ -2,6 +2,7 @@ import { ScriptEventSource, system, world } from "@minecraft/server";
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
+import { LiftPlacement } from "../../../src/application/build/liftPlacement";
 import { LoadStructure } from "../../../src/application/build/loadStructure";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { PressGaps } from "../../../src/application/build/pressGaps";
@@ -185,6 +186,10 @@ function snapshotHook() {
   const undo = vi.fn(() => ({}));
   const undoItem = vi.fn(() => "stepped" as const);
   type Args = Parameters<typeof registerTestEdit>;
+  const memory = {
+    placementOf: () => ({ front: "south" as const, lift: 0 }),
+    remember: vi.fn(),
+  };
   registerTestEdit(
     new MenuChoices(repo, menuCasesFor(repo), {
       blocks: new FakeWorld(),
@@ -206,8 +211,10 @@ function snapshotHook() {
           size: { x: 3, y: 1, z: 2 },
         }),
       },
+      memory,
       feedback,
     ),
+    new LiftPlacement(repo, memory),
     { aim: new TestAimReader(overrides), preview },
   );
   const callback = vi
@@ -487,12 +494,18 @@ it("keeps the HUD turn until a block tap despite changes in the facing override"
 it("reports the borrowed structure HUD through state", () => {
   const e = snapshotHook();
   e.send("placer marker");
+  e.send("lift 2");
+  e.send("lift 1");
+  e.send("lift 1");
+  e.send("lift -1");
   e.send("state");
   expect(
     JSON.parse(
       vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
     ),
   ).toMatchObject({
+    front: "south",
+    lift: 1,
     placeReadyName: "mystructure:marker",
     placeReadySize: { x: 3, y: 1, z: 2 },
     placeReadyDegrees: 0,

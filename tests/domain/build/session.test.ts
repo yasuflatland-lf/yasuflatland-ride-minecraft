@@ -6,6 +6,8 @@ import { boxOf, boxWithHeight } from "../../../src/domain/build/box";
 import {
   borrowedClipboard,
   clipboardOf,
+  frontOf,
+  liftOf,
 } from "../../../src/domain/build/clipboard/clipboard";
 import type { EditRecord } from "../../../src/domain/build/edit/change";
 import { shapeMenu } from "../../../src/domain/build/flow/menu";
@@ -17,7 +19,10 @@ import {
   type UndoHistory,
   withEntry,
 } from "../../../src/domain/build/history/history";
-import { NO_TURN } from "../../../src/domain/build/rotation/quarterTurn";
+import {
+  NO_TURN,
+  nextQuarterTurn,
+} from "../../../src/domain/build/rotation/quarterTurn";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import {
   selectionHeightLimit,
@@ -78,6 +83,30 @@ describe("build session helpers", () => {
     size: { x: 3, y: 1, z: 2 },
     front: "south",
     lift: 0,
+  });
+
+  it("changes the borrowed front before a tap and preserves manual turn after locking", () => {
+    const s = builder();
+    s.loadStructure(borrowed);
+    s.rotatePaste();
+    expect(s.clipboard && frontOf(s.clipboard)).toBe("east");
+    s.tapPaste(blockTapOf(dim, from, "up"), 20, "west");
+    const before = s.pasteTurn;
+    s.rotatePaste();
+    expect(s.pasteTurn).toBe(nextQuarterTurn(before));
+    expect(s.flow).toMatchObject({ manualTurn: 0 });
+  });
+  it("only lifts borrowed aims and stops at both limits", () => {
+    const s = builder();
+    copyOwned(s, 1);
+    expect(s.liftPaste(1)).toBe(false);
+    s.loadStructure(borrowed);
+    for (let i = 0; i < 65; i++) expect(s.liftPaste(1)).toBe(true);
+    expect(s.clipboard && liftOf(s.clipboard)).toBe(64);
+    for (let i = 0; i < 129; i++) s.liftPaste(-1);
+    expect(s.clipboard && liftOf(s.clipboard)).toBe(-64);
+    s.startNewCopy();
+    expect(s.liftPaste(1)).toBe(false);
   });
   const sourceSelection = selectionOf(dim, boxOf(from, to), stone);
   function copyOwned(session: BuildSession, n: number) {

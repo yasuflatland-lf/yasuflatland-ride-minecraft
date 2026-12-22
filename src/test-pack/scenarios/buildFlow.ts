@@ -74,6 +74,8 @@ interface BuildState {
   flow: string;
   clipboardHeld: boolean;
   clipboard?: Clipboard;
+  front?: string;
+  lift?: number;
   pasteMenu: string[];
   pasteTurn: import("../../domain/build/rotation/quarterTurn").QuarterTurn;
 }
