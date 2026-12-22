@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   asPlayerId,
@@ -68,8 +68,8 @@ function seatAt(yaw: number, seat: number) {
 const dist = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.z - b.z);
 
 describe("aimReach (ADR 0120)", () => {
-  it("hits a seat a line of sight points straight at, entering its ball one radius short of it", () => {
-    fc.assert(
+  it("hits a seat a line of sight points straight at, entering its ball one radius short of it", async () => {
+    await fc.assert(
       fc.property(
         coord,
         fc.double({ min: 0, max: 4, noNaN: true }),
@@ -108,9 +108,9 @@ describe("chooseSeat (ADR 0120)", () => {
         seats[i] === undefined && (held[i] === undefined || held[i] === who),
     );
 
-  it("takes the first free seat the line of sight enters, else the one it passes nearest, never a seat held for another player", () => {
+  it("takes the first free seat the line of sight enters, else the one it passes nearest, never a seat held for another player", async () => {
     const who = IDS[5] as PlayerId;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({
           x: coord,
@@ -145,8 +145,8 @@ describe("chooseSeat (ADR 0120)", () => {
     );
   });
 
-  it("without a line of sight, takes the free seat nearest where the player stands", () => {
-    fc.assert(
+  it("without a line of sight, takes the free seat nearest where the player stands", async () => {
+    await fc.assert(
       fc.property(coord, coord, assignmentArb, (x, z, seats) => {
         const seat = chooseSeat({ eye: { x, y: 1.6, z } }, TARGETS, seats);
         const open = free(seats, [], IDS[0] as PlayerId);
@@ -220,8 +220,8 @@ describe("settling chosen seats (ADR 0120)", () => {
     maxLength: 4,
   });
 
-  it("never moves a rider aboard when seating requests", () => {
-    fc.assert(
+  it("never moves a rider aboard when seating requests", async () => {
+    await fc.assert(
       fc.property(
         assignmentArb,
         aboardArb,
@@ -250,8 +250,8 @@ describe("settling chosen seats (ADR 0120)", () => {
     );
   });
 
-  it("settles handover and engine slots exactly, and boards requests only in available seats", () => {
-    fc.assert(
+  it("settles handover and engine slots exactly, and boards requests only in available seats", async () => {
+    await fc.assert(
       fc.property(
         assignmentArb,
         aboardArb,
@@ -436,8 +436,8 @@ describe("settling chosen seats (ADR 0120)", () => {
 });
 
 describe("riderOrder (ADR 0120)", () => {
-  it("lists each seat's player up to the last taken seat, with a filler in each free seat below it", () => {
-    fc.assert(
+  it("lists each seat's player up to the last taken seat, with a filler in each free seat below it", async () => {
+    await fc.assert(
       fc.property(assignmentArb, (seats) => {
         const order = riderOrder(seats);
         const last = seats.reduce(
@@ -475,14 +475,14 @@ describe("ChosenSeats (ADR 0120)", () => {
     ]);
   });
 
-  it("keeps every player in the seat they asked for while others get in and out", () => {
+  it("keeps every player in the seat they asked for while others get in and out", async () => {
     // Each step lets one player ask for a seat or one rider leave; the engine then
     // takes the list as laid, so each rider's slot is their seat.
     const stepArb = fc.oneof(
       fc.record({ ask: fc.constantFrom(...IDS), seat: seatArb }),
       fc.record({ leave: fc.constantFrom(...IDS) }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(stepArb, { maxLength: 30 }), (steps) => {
         const chosen = new ChosenSeats(TARGETS);
         let layout: SeatAssignment = [];
@@ -604,8 +604,8 @@ describe("Vehicle seat choice (ADR 0120)", () => {
     }
   });
 
-  it("never seats a pressing player in the seat of a deck seat someone sits on, which would take it away under them (ADR 0063)", () => {
-    fc.assert(
+  it("never seats a pressing player in the seat of a deck seat someone sits on, which would take it away under them (ADR 0063)", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
         seatArb,
@@ -638,8 +638,8 @@ describe("Vehicle seat choice (ADR 0120)", () => {
     );
   });
 
-  it("seats a touch player, who gives no line of sight, in the free seat nearest where they stand, whichever way the boat faces", () => {
-    fc.assert(
+  it("seats a touch player, who gives no line of sight, in the free seat nearest where they stand, whichever way the boat faces", async () => {
+    await fc.assert(
       fc.property(yawArb, seatArb, (yaw, seat) => {
         const boat = createVehicle("sportsboat", asVehicleId("boat"), yaw);
         const at = seatAt(yaw, seat);
@@ -650,8 +650,8 @@ describe("Vehicle seat choice (ADR 0120)", () => {
     );
   });
 
-  it("boards each deck-seat rider into the boat seat of their deck seat when the boat sets off (ADR 0063)", () => {
-    fc.assert(
+  it("boards each deck-seat rider into the boat seat of their deck seat when the boat sets off (ADR 0063)", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
         (sitting) => {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { forward } from "../../../../src/domain/shared/vec";
@@ -11,12 +11,12 @@ import {
   pushesStick,
 } from "../../../../src/domain/vehicle/motion/dock";
 
-it("reaches the hold threshold after consecutive still ticks", () => {
+it("reaches the hold threshold after consecutive still ticks", async () => {
   const action = fc.record({
     still: fc.boolean(),
     ticks: fc.integer({ min: 1, max: 2 * DOCK.ticks }),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(action), (actions) => {
       const hold = new Hold(false);
       let count = 0;
@@ -46,8 +46,8 @@ const pose = fc
   .map((c) => ({ ...c, ...cellOf(c) }));
 
 describe("Hold", () => {
-  it("keeps a restored hold in the step history even if it leaves immediately", () => {
-    fc.assert(
+  it("keeps a restored hold in the step history even if it leaves immediately", async () => {
+    await fc.assert(
       fc.property(
         pose,
         fc.constantFrom("stay", "depart", "reject"),
@@ -88,8 +88,8 @@ describe("Hold", () => {
     );
   });
 
-  it("sends one docked value per transition or retry across repeated holds", () => {
-    fc.assert(
+  it("sends one docked value per transition or retry across repeated holds", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(pose, fc.boolean()), { minLength: 1 }),
         (holds) => {
@@ -136,8 +136,8 @@ describe("Hold", () => {
     );
   });
 
-  it("requires a fresh run of still ticks after departure", () => {
-    fc.assert(
+  it("requires a fresh run of still ticks after departure", async () => {
+    await fc.assert(
       fc.property(
         pose,
         fc.integer({ min: DOCK.ticks, max: 2 * DOCK.ticks }),
@@ -180,8 +180,8 @@ const clearCells = fc.array(
 );
 
 describe("heldStep (ADR 0063, 0068)", () => {
-  it("a held step stays put facing its hold yaw", () => {
-    fc.assert(
+  it("a held step stays put facing its hold yaw", async () => {
+    await fc.assert(
       fc.property(yaw, deckSeatInputs, (y, inputs) => {
         const step = heldStep(dock, y, inputs);
         expect(step.impulse).toEqual({ x: 0, y: 0, z: 0 });
@@ -193,8 +193,8 @@ describe("heldStep (ADR 0063, 0068)", () => {
     );
   });
 
-  it("boards the deck riders only when the first deck seat pushes the stick", () => {
-    fc.assert(
+  it("boards the deck riders only when the first deck seat pushes the stick", async () => {
+    await fc.assert(
       fc.property(yaw, deckSeatInputs, (y, inputs) => {
         expect(heldStep(dock, y, inputs).boardDeckRiders).toBe(
           pushesStick(inputs[0]),
@@ -203,8 +203,8 @@ describe("heldStep (ADR 0063, 0068)", () => {
     );
   });
 
-  it("ignores every deck seat after the first", () => {
-    fc.assert(
+  it("ignores every deck seat after the first", async () => {
+    await fc.assert(
       fc.property(yaw, deckSeatInputs, (y, inputs) => {
         expect(heldStep(dock, y, [undefined, ...inputs]).boardDeckRiders).toBe(
           false,
@@ -217,8 +217,8 @@ describe("heldStep (ADR 0063, 0068)", () => {
     expect(heldStep(dock, 0, []).boardDeckRiders).toBe(false);
   });
 
-  it("passes the kind's commands and clear cells through", () => {
-    fc.assert(
+  it("passes the kind's commands and clear cells through", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         deckSeatInputs,
@@ -233,8 +233,8 @@ describe("heldStep (ADR 0063, 0068)", () => {
     );
   });
 
-  it("leaves the clear key out unless given", () => {
-    fc.assert(
+  it("leaves the clear key out unless given", async () => {
+    await fc.assert(
       fc.property(yaw, deckSeatInputs, (y, inputs) => {
         expect("clear" in heldStep(dock, y, inputs)).toBe(false);
         expect("clear" in heldStep(dock, y, inputs, { commands: [] })).toBe(

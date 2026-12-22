@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { HitVehicle } from "../../../src/application/vehicle/hitVehicle";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
@@ -53,8 +53,8 @@ describe("HitVehicle (ADR 0008)", () => {
     expect(fleets.state.order).toEqual([{ id: "b", kind: "suv" }]);
   });
 
-  it("returns the vehicle item and cargo only after retirement, including after a removal retry", () => {
-    fc.assert(
+  it("returns the vehicle item and cargo only after retirement, including after a removal retry", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS),
         fc.array(fc.constantFrom(...CAMPING_GEAR_IDS)),
@@ -124,8 +124,8 @@ describe("HitVehicle (ADR 0008)", () => {
     );
   });
 
-  it("takes three hits from the same player even when other players hit in between", () => {
-    fc.assert(
+  it("takes three hits from the same player even when other players hit in between", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 2, max: SPEC.hitResetTicks }),
         fc.integer({ min: 0, max: SPEC.hitResetTicks }),
@@ -168,8 +168,8 @@ describe("HitVehicle (ADR 0008)", () => {
     );
   });
 
-  it("never counts hits from the deck toward breaking the vehicle", () => {
-    fc.assert(
+  it("never counts hits from the deck toward breaking the vehicle", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 20 }), (hits) => {
         const world = new FakeWorld();
         const repo = new InMemoryRepo();

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { WASHSTAND_SPEC } from "../../../src/domain/resort/shows";
 import {
@@ -20,8 +20,8 @@ describe("washstand show", () => {
     expect(washstandRestored()).toEqual({ state: idle, effect: "end_run" });
   });
 
-  it("starts a full run when idle", () => {
-    fc.assert(
+  it("starts a full run when idle", async () => {
+    await fc.assert(
       fc.property(tickArb, (now) => {
         const result = washstandInteract(idle, now);
         expectTypeOf(result.effect).toEqualTypeOf<WashstandEffect>();
@@ -33,8 +33,8 @@ describe("washstand show", () => {
     );
   });
 
-  it("ignores interaction while running, even past the deadline until a tick ends it", () => {
-    fc.assert(
+  it("ignores interaction while running, even past the deadline until a tick ends it", async () => {
+    await fc.assert(
       fc.property(runningArb, tickArb, (state, now) => {
         for (const at of [now, state.endsAt, state.endsAt + now]) {
           const result = washstandInteract(state, at);
@@ -45,8 +45,8 @@ describe("washstand show", () => {
     );
   });
 
-  it("leaves an idle washstand unchanged on every tick", () => {
-    fc.assert(
+  it("leaves an idle washstand unchanged on every tick", async () => {
+    await fc.assert(
       fc.property(tickArb, (now) => {
         const result = washstandTick(idle, now);
         expect(result.state).toBe(idle);
@@ -55,8 +55,8 @@ describe("washstand show", () => {
     );
   });
 
-  it("preserves a run before its deadline and ends it exactly at or after it", () => {
-    fc.assert(
+  it("preserves a run before its deadline and ends it exactly at or after it", async () => {
+    await fc.assert(
       fc.property(tickArb, fc.nat(), (start, late) => {
         const state: WashstandState = Object.freeze({
           phase: "running",
@@ -79,8 +79,8 @@ describe("washstand show", () => {
     );
   });
 
-  it("allows a new full run after the previous run ends", () => {
-    fc.assert(
+  it("allows a new full run after the previous run ends", async () => {
+    await fc.assert(
       fc.property(tickArb, fc.nat(), (start, delay) => {
         const running = washstandInteract(idle, start).state;
         const now = start + WASHSTAND_SPEC.runTicks + delay;

@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
@@ -139,7 +139,7 @@ function expectOneAt(f: ReturnType<typeof fixture>, p: StandInPose): void {
 }
 
 describe("StandIns (ADR 0116)", () => {
-  it("keeps exactly one stand-in per vehicle through moves, turns, reloads, strays, and removal", () => {
+  it("keeps exactly one stand-in per vehicle through moves, turns, reloads, strays, and removal", async () => {
     const step = fc.oneof(
       pose.map((p) => ({ op: "keep" as const, p })),
       fc.constant({ op: "reload" as const }),
@@ -147,7 +147,7 @@ describe("StandIns (ADR 0116)", () => {
       fc.constant({ op: "gone" as const }),
       fc.constant({ op: "release" as const }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(pose, fc.array(step, { maxLength: 15 }), (first, steps) => {
         const f = fixture();
         let standIns = new StandIns();
@@ -281,8 +281,8 @@ describe("StandIns (ADR 0116)", () => {
 });
 
 describe("removeOrphanStandIn (ADR 0116)", () => {
-  it("removes a loaded stand-in unless its vehicle is loaded near it and names it", () => {
-    fc.assert(
+  it("removes a loaded stand-in unless its vehicle is loaded near it and names it", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.boolean(),

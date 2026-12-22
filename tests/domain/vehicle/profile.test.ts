@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import { dot, forward, rightOf } from "../../../src/domain/shared/vec";
@@ -62,7 +62,7 @@ const input = fc.record({
 const velocity = fc.record({ x: number(-5, 5), z: number(-5, 5) });
 
 describe("vehicle profiles (ADR 0050)", () => {
-  it("declares exactly the rider protections assigned to each kind", () => {
+  it("declares exactly the rider protections assigned to each kind", async () => {
     const protections = {
       suv: ["damage"],
       camper: ["damage"],
@@ -70,7 +70,7 @@ describe("vehicle profiles (ADR 0050)", () => {
       sportsboat: ["fire"],
       scooter: [],
     };
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
         expect(profileOf(kind).riderProtections).toEqual(protections[kind]);
         expect(Object.isFrozen(profileOf(kind).riderProtections)).toBe(true);
@@ -131,15 +131,15 @@ describe("vehicle profiles (ADR 0050)", () => {
     }
   });
 
-  it("recognizes exactly the registered kinds and preserves kind when creating or rebuilding", () => {
-    fc.assert(
+  it("recognizes exactly the registered kinds and preserves kind when creating or rebuilding", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (value) => {
         expect(isVehicleKind(value)).toBe(
           VEHICLE_KINDS.some((kind) => kind === value),
         );
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), yaw, (kind, heading) => {
         expect(isVehicleKind(kind)).toBe(true);
         expect(profileOf(kind)).toBe(
@@ -160,8 +160,8 @@ describe("vehicle profiles (ADR 0050)", () => {
     );
   });
 
-  it("keeps speed inside the profile limits across arbitrary control sequences", () => {
-    fc.assert(
+  it("keeps speed inside the profile limits across arbitrary control sequences", async () => {
+    await fc.assert(
       fc.property(
         limits,
         fc.array(input, { minLength: 1, maxLength: 200 }),
@@ -183,8 +183,8 @@ describe("vehicle profiles (ADR 0050)", () => {
     );
   });
 
-  it("accelerates above the SUV maximum when the profile allows it", () => {
-    fc.assert(
+  it("accelerates above the SUV maximum when the profile allows it", async () => {
+    await fc.assert(
       fc.property(number(1, 4), number(0.001, 0.1), (maxSpeed, accel) => {
         const motion = { ...SUV_MOTION, maxSpeed, accel };
         expect(
@@ -203,8 +203,8 @@ describe("vehicle profiles (ADR 0050)", () => {
     );
   });
 
-  it("caps flight speed and velocity at the smaller profile or medium maximum", () => {
-    fc.assert(
+  it("caps flight speed and velocity at the smaller profile or medium maximum", async () => {
+    await fc.assert(
       fc.property(
         limits,
         number(0.2, 5),
@@ -246,8 +246,8 @@ describe("vehicle profiles (ADR 0050)", () => {
     );
   });
 
-  it("uses profile steering and grip on the ground", () => {
-    fc.assert(
+  it("uses profile steering and grip on the ground", async () => {
+    await fc.assert(
       fc.property(
         limits,
         yaw,
@@ -287,7 +287,7 @@ describe("vehicle profiles (ADR 0050)", () => {
     );
   });
 
-  it("a wall hit never turns any profile's forward speed into reverse (ADR 0077)", () => {
+  it("a wall hit never turns any profile's forward speed into reverse (ADR 0077)", async () => {
     // Pushed backward by the wall harder than the profile may reverse: before
     // ADR 0077 the speed ended at the reverse limit, now it stops at 0.
     const wallCase = fc
@@ -299,7 +299,7 @@ describe("vehicle profiles (ADR 0050)", () => {
         return { motion: { ...motion, maxSpeed, maxReverse }, vLong };
       });
     const pushed = { ...NEUTRAL_GROUND, throttle: 1 };
-    fc.assert(
+    await fc.assert(
       fc.property(wallCase, yaw, ({ motion, vLong }, heading) => {
         const f = forward(heading);
         const aimed = {
@@ -352,8 +352,8 @@ describe("vehicle hints (ADR 0086)", () => {
 });
 
 describe("roof tent mounts", () => {
-  it("keeps finite mount points with anchors inside and the SUV entrance outside the body", () => {
-    fc.assert(
+  it("keeps finite mount points with anchors inside and the SUV entrance outside the body", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS),
         fc.constantFrom("anchor" as const, "entrance" as const),

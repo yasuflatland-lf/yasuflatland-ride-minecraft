@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -34,7 +34,7 @@ describe("panel_ring", () => {
 
   it("turns every panel about Y only and stays near the ring", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 12 }),
         fc.integer({ min: 4, max: 24 }),
         fc.integer({ min: 1, max: 8 }).map((v) => v / 4),
@@ -71,7 +71,7 @@ describe("panel_ring", () => {
 
   it("closes the ring: neighbouring panels are wider than one polygon edge", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 1, max: 12 }),
         fc.integer({ min: 4, max: 24 }),
         async (radius, sides) => {
@@ -120,7 +120,7 @@ const domeDimensions = fc.integer({ min: 1, max: 12 }).chain((radius) =>
 describe("dome", () => {
   it("closes decreasing latitude rings with a positive cap using only Y turns", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         domeDimensions,
         async ({ radius, height, y0, sides, bands }) => {
           const cubes = await run(
@@ -203,7 +203,7 @@ describe("dome", () => {
 describe("panel centers", () => {
   it("translates every dome and disc origin and pivot while preserving shape", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         domeDimensions,
         fc.tuple(
           fc.integer({ min: -100, max: 100 }).map((v) => v / 4),

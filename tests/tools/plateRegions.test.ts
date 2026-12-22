@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -42,7 +42,7 @@ it("reuses equal material and tile pairs and assigns fresh names to distinct pai
   const panel = fc.tuple(fc.boolean(), fc.integer({ min: 0, max: 8 }));
   const sequence = fc.array(panel, { minLength: 2, maxLength: 22 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(sequence, { minLength: 8, maxLength: 12 }),
       async (cases) => {
         await run(
@@ -81,7 +81,7 @@ it("covers the same texels when reversing plate U and leaves swatch faces unchan
   const dimension = fc.integer({ min: 1, max: 32 });
   const size = fc.tuple(dimension, dimension);
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(size, { minLength: 8, maxLength: 12 }),
       async (sizes) => {
         await run(

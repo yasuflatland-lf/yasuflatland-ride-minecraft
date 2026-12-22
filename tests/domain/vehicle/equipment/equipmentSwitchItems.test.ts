@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import {
@@ -17,8 +17,8 @@ it("lists each equipment switch only once across all vehicle kinds", () => {
   expect(EQUIPMENT_SWITCH_ITEMS).toEqual(items);
 });
 
-it("resolves exactly the declared switch handles by item name", () => {
-  fc.assert(
+it("resolves exactly the declared switch handles by item name", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.string(),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   boxFromSize,
@@ -35,8 +35,8 @@ function expectOrderedAndFrozen(box: CellBox): void {
   expect(Object.isFrozen(max)).toBe(true);
 }
 
-it("normalizes each pair of corner coordinates and freezes the box", () => {
-  fc.assert(
+it("normalizes each pair of corner coordinates and freezes the box", async () => {
+  await fc.assert(
     fc.property(cell, cell, (a, b) => {
       const box = cellBox(cellOf(a), cellOf(b));
       expectOrderedAndFrozen(box);
@@ -49,8 +49,8 @@ it("normalizes each pair of corner coordinates and freezes the box", () => {
   );
 });
 
-it("rejects non-finite corner coordinates", () => {
-  fc.assert(
+it("rejects non-finite corner coordinates", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -65,8 +65,8 @@ it("rejects non-finite corner coordinates", () => {
   );
 });
 
-it("builds a frozen box from the minimum corner and inclusive size", () => {
-  fc.assert(
+it("builds a frozen box from the minimum corner and inclusive size", async () => {
+  await fc.assert(
     fc.property(cell, size, (min, dimensions) => {
       const box = boxFromSize(cellOf(min), dimensions);
       expectOrderedAndFrozen(box);
@@ -77,8 +77,8 @@ it("builds a frozen box from the minimum corner and inclusive size", () => {
   );
 });
 
-it("rejects a size with any dimension that is not a positive integer", () => {
-  fc.assert(
+it("rejects a size with any dimension that is not a positive integer", async () => {
+  await fc.assert(
     fc.property(
       cell,
       size,
@@ -93,8 +93,8 @@ it("rejects a size with any dimension that is not a positive integer", () => {
   );
 });
 
-it("sets the inclusive height of a frozen box while preserving its base", () => {
-  fc.assert(
+it("sets the inclusive height of a frozen box while preserving its base", async () => {
+  await fc.assert(
     fc.property(cell, cell, extent, (a, b, height) => {
       const base = cellBox(cellOf(a), cellOf(b));
       const box = boxWithHeight(base, height);
@@ -105,8 +105,8 @@ it("sets the inclusive height of a frozen box while preserving its base", () => 
   );
 });
 
-it("rejects heights that are not positive integers", () => {
-  fc.assert(
+it("rejects heights that are not positive integers", async () => {
+  await fc.assert(
     fc.property(cell, cell, invalidExtent, (a, b, height) => {
       expect(() =>
         boxWithHeight(cellBox(cellOf(a), cellOf(b)), height),
@@ -115,8 +115,8 @@ it("rejects heights that are not positive integers", () => {
   );
 });
 
-it("returns a frozen union containing both boxes", () => {
-  fc.assert(
+it("returns a frozen union containing both boxes", async () => {
+  await fc.assert(
     fc.property(cell, cell, cell, cell, (a, b, c, d) => {
       const box = unionOf(
         cellBox(cellOf(a), cellOf(b)),

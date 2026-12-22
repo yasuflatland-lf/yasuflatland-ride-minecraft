@@ -256,7 +256,7 @@ it("keeps a refused side-cylinder choice at the build level", async () => {
 
 it("rebuilds shape and roof entries from the live flow, including empty models", async () => {
   await fc.assert(
-    fc.asyncProperty(cell, cell, async (a, b) => {
+    fc.property(cell, cell, async (a, b) => {
       const { session, menus, player } = setup();
       for (const setupFlow of [
         () => session.clearSelection(),
@@ -293,7 +293,7 @@ it("rebuilds shape and roof entries from the live flow, including empty models",
 
 it("shows exactly the applicable utility entries", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.boolean(),
       fc.boolean(),
       fc.boolean(),
@@ -755,7 +755,7 @@ it("opens no confirmation when the area is too large", async () => {
 
 it("labels New copy and dispatches it through the paste menu with or without history", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.boolean(), async (history) => {
+    fc.property(fc.boolean(), async (history) => {
       ui.forms.length = 0;
       const { session, menus, player, cases } = setup();
       session.completeCopy(

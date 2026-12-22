@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { forward, leftOf } from "../../../src/domain/shared/vec";
 import {
@@ -30,8 +30,8 @@ function rowSkew(y: number, a: StandInAxis): number {
 }
 
 describe("yawGap", () => {
-  it("is symmetric, at most 180, and ignores whole turns", () => {
-    fc.assert(
+  it("is symmetric, at most 180, and ignores whole turns", async () => {
+    await fc.assert(
       fc.property(yaw, yaw, fc.integer({ min: -3, max: 3 }), (a, b, turns) => {
         const gap = yawGap(a, b);
         expect(gap).toBeGreaterThanOrEqual(0);
@@ -44,8 +44,8 @@ describe("yawGap", () => {
 });
 
 describe("nearestAxis", () => {
-  it("lays the row within 45 degrees of the line across the heading", () => {
-    fc.assert(
+  it("lays the row within 45 degrees of the line across the heading", async () => {
+    await fc.assert(
       fc.property(yaw, (y) => {
         expect(rowSkew(y, nearestAxis(y))).toBeLessThanOrEqual(
           HALF_QUARTER + 1e-6,
@@ -54,8 +54,8 @@ describe("nearestAxis", () => {
     );
   });
 
-  it("selects the axis with the larger component across the heading", () => {
-    fc.assert(
+  it("selects the axis with the larger component across the heading", async () => {
+    await fc.assert(
       fc.property(yaw, (heading) => {
         const radians = (heading * Math.PI) / 180;
         const x = Math.abs(Math.cos(radians));
@@ -76,16 +76,16 @@ describe("nearestAxis", () => {
 });
 
 describe("standInAxis", () => {
-  it("is the current axis or the nearest one", () => {
-    fc.assert(
+  it("is the current axis or the nearest one", async () => {
+    await fc.assert(
       fc.property(yaw, axis, margin, (y, current, m) => {
         expect([current, nearestAxis(y)]).toContain(standInAxis(y, current, m));
       }),
     );
   });
 
-  it("never lays the row more than 45 degrees plus the margin off the line across the heading", () => {
-    fc.assert(
+  it("never lays the row more than 45 degrees plus the margin off the line across the heading", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         fc.option(axis, { nil: undefined }),
@@ -99,8 +99,8 @@ describe("standInAxis", () => {
     );
   });
 
-  it("keeps the current axis within the margin past the 45-degree line", () => {
-    fc.assert(
+  it("keeps the current axis within the margin past the 45-degree line", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -4, max: 4 }),
         margin,
@@ -116,8 +116,8 @@ describe("standInAxis", () => {
     );
   });
 
-  it("swaps once the yaw is past the margin", () => {
-    fc.assert(
+  it("swaps once the yaw is past the margin", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -4, max: 4 }),
         margin,
@@ -134,8 +134,8 @@ describe("standInAxis", () => {
     );
   });
 
-  it("gives a yaw a whole number of quarters turned its own axis whatever the stand-in had", () => {
-    fc.assert(
+  it("gives a yaw a whole number of quarters turned its own axis whatever the stand-in had", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8, max: 8 }),
         fc.option(axis, { nil: undefined }),
@@ -153,8 +153,8 @@ describe("standInAxis", () => {
 });
 
 describe("standInPose", () => {
-  it("stands `ahead` along the true heading, at the vehicle's feet, with the rule's name and the axis", () => {
-    fc.assert(
+  it("stands `ahead` along the true heading, at the vehicle's feet, with the rule's name and the axis", async () => {
+    await fc.assert(
       fc.property(point, yaw, axis, (at, y, a) => {
         const pose = standInPose(RULE, at, y, a);
         const f = forward(y);
@@ -181,8 +181,8 @@ describe("standInPose", () => {
 });
 
 describe("liftStandIn (ADR 0119)", () => {
-  it("rises by the solid layers counted from the feet up, never past maxLift, and reads no layer past the first open one", () => {
-    fc.assert(
+  it("rises by the solid layers counted from the feet up, never past maxLift, and reads no layer past the first open one", async () => {
+    await fc.assert(
       fc.property(
         point,
         axis,

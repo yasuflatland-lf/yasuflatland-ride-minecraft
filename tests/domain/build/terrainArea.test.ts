@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { virtualEndPoint } from "../../../src/domain/build/aim/aim";
 import { boxOf, contains } from "../../../src/domain/build/box";
@@ -23,8 +23,8 @@ const cell = fc.record({
 });
 
 describe("terrainAreaOf", () => {
-  it("keeps terrain heights in bounds for virtual endpoints and any box", () => {
-    fc.assert(
+  it("keeps terrain heights in bounds for virtual endpoints and any box", async () => {
+    await fc.assert(
       fc.property(
         cell,
         cell,
@@ -54,8 +54,8 @@ describe("terrainAreaOf", () => {
     );
   });
 
-  it("does not depend on the order of the two points", () => {
-    fc.assert(
+  it("does not depend on the order of the two points", async () => {
+    await fc.assert(
       fc.property(cell, cell, (a, b) => {
         expect(areaOf(cellOf(a), cellOf(b))).toEqual(
           areaOf(cellOf(b), cellOf(a)),
@@ -64,8 +64,8 @@ describe("terrainAreaOf", () => {
     );
   });
 
-  it("spans the x and z extents and orders the two heights", () => {
-    fc.assert(
+  it("spans the x and z extents and orders the two heights", async () => {
+    await fc.assert(
       fc.property(cell, cell, (a, b) => {
         const area = areaOf(cellOf(a), cellOf(b));
         expect(area.minX).toBeLessThanOrEqual(area.maxX);
@@ -79,8 +79,8 @@ describe("terrainAreaOf", () => {
       }),
     );
   });
-  it("takes the footprint from the box and the heights from the tapped points", () => {
-    fc.assert(
+  it("takes the footprint from the box and the heights from the tapped points", async () => {
+    await fc.assert(
       fc.property(cell, cell, cell, cell, (a, b, c, d) => {
         const box = boxOf(cellOf(c), cellOf(d));
         expect(terrainAreaOf(box, cellOf(a), cellOf(b))).toEqual({
@@ -97,8 +97,8 @@ describe("terrainAreaOf", () => {
 });
 
 describe("removeAboveBox", () => {
-  it("excludes the floor layer and reaches the world top over the whole footprint", () => {
-    fc.assert(
+  it("excludes the floor layer and reaches the world top over the whole footprint", async () => {
+    await fc.assert(
       fc.property(
         cell,
         cell,
@@ -141,13 +141,13 @@ describe("removeAboveBox", () => {
 });
 
 describe("fitsTerrainLimit", () => {
-  it("accepts each side up to the limit, inclusive, and ignores height", () => {
+  it("accepts each side up to the limit, inclusive, and ignores height", async () => {
     const limit = BUILD_SPEC.maxTerrainSide;
     const side = fc.oneof(
       fc.integer({ min: 1, max: limit * 2 }),
       fc.constantFrom(limit - 1, limit, limit + 1),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(side, side, cell, (sx, sz, origin) => {
         const to = cellOf({
           x: origin.x + sx - 1,
@@ -162,8 +162,8 @@ describe("fitsTerrainLimit", () => {
   });
 });
 
-it("spans the selected footprint from the given bottom through the higher tap", () => {
-  fc.assert(
+it("spans the selected footprint from the given bottom through the higher tap", async () => {
+  await fc.assert(
     fc.property(cell, cell, cell, cell, cell, (a, b, from, to, bottom) => {
       const footprint = boxOf(cellOf(a), cellOf(b));
       const area = terrainAreaOf(footprint, cellOf(from), cellOf(to));
@@ -179,8 +179,8 @@ it("spans the selected footprint from the given bottom through the higher tap", 
   );
 });
 
-it("fills only readable air and fluids that can be edited", () => {
-  fc.assert(
+it("fills only readable air and fluids that can be edited", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         "minecraft:air",

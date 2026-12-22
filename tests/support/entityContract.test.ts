@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type EntityContract,
@@ -42,16 +42,16 @@ describe("expectDeclaredCommand", () => {
     );
   }
 
-  it("accepts monitor integers within the profile rule's range", () => {
-    fc.assert(
+  it("accepts monitor integers within the profile rule's range", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 }), (value) => {
         expect(() => checkMonitor(value)).not.toThrow();
       }),
     );
   });
 
-  it("rejects monitor values outside the range or int type", () => {
-    fc.assert(
+  it("rejects monitor values outside the range or int type", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.integer({ max: -1 }),
@@ -72,16 +72,16 @@ describe("expectDeclaredCommand", () => {
     );
   });
 
-  it("accepts every integer inside an int property's range", () => {
-    fc.assert(
+  it("accepts every integer inside an int property's range", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 }), (v) => {
         expect(() => checkPhaseCommand(v)).not.toThrow();
       }),
     );
   });
 
-  it("rejects an int property value outside its range", () => {
-    fc.assert(
+  it("rejects an int property value outside its range", async () => {
+    await fc.assert(
       fc.property(
         fc.integer().filter((v) => v < 0 || v > 2),
         (v) => {
@@ -91,8 +91,8 @@ describe("expectDeclaredCommand", () => {
     );
   });
 
-  it("rejects a fractional int property value", () => {
-    fc.assert(
+  it("rejects a fractional int property value", async () => {
+    await fc.assert(
       fc.property(
         fc
           .double({ min: 0, max: 2, noNaN: true })
@@ -110,8 +110,8 @@ describe("expectDeclaredCommand", () => {
 });
 
 describe("expectPackProperty", () => {
-  it("accepts an int definition whose integer default is in range", () => {
-    fc.assert(
+  it("accepts an int definition whose integer default is in range", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 2 }), (d) => {
         expect(() =>
           expectPackProperty({ default: d }, { type: "int", range: [0, 2] }),
@@ -120,8 +120,8 @@ describe("expectPackProperty", () => {
     );
   });
 
-  it("rejects an int definition whose default is out of range or fractional", () => {
-    fc.assert(
+  it("rejects an int definition whose default is out of range or fractional", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.integer({ min: 3 }),
@@ -158,8 +158,8 @@ describe("expectPackProperty", () => {
     ).not.toThrow();
   });
 
-  it("rejects a nonzero default in a zero-width range", () => {
-    fc.assert(
+  it("rejects a nonzero default in a zero-width range", async () => {
+    await fc.assert(
       fc.property(
         fc
           .double({ noNaN: true, noDefaultInfinity: true })

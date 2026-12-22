@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { EnterRoofTent } from "../../../src/application/camp/enterRoofTent";
 import { LeaveRoofTent } from "../../../src/application/camp/leaveRoofTent";
@@ -46,7 +46,7 @@ function setup(time = 13000) {
 }
 
 describe("roof tent occupant", () => {
-  it("records a player as the occupant of at most one tent", () => {
+  it("records a player as the occupant of at most one tent", async () => {
     const size = fc.integer({ min: 2, max: 3 });
     const sequences = fc.tuple(size, size).chain(([players, tents]) =>
       fc.array(
@@ -62,7 +62,7 @@ describe("roof tent occupant", () => {
         { minLength: 10, maxLength: 50 },
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(sequences, (steps) => {
         const { world, leave } = setup();
         const enter = new EnterRoofTent(world);
@@ -134,8 +134,8 @@ describe("roof tent occupant", () => {
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();
   });
 
-  it("sets spawn before sleeping or the daytime message and records it while keeping the player inside", () => {
-    fc.assert(
+  it("sets spawn before sleeping or the daytime message and records it while keeping the player inside", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 23999 }), (time) => {
         const { world, bed, menu, leave } = setup(time);
         vi.spyOn(leave, "execute");
@@ -186,8 +186,8 @@ describe("roof tent occupant", () => {
     expect(leaveSpy).not.toHaveBeenCalled();
   });
 
-  it("records nothing outside the overworld", () => {
-    fc.assert(
+  it("records nothing outside the overworld", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom("minecraft:nether", "minecraft:the_end"),
         (dimension) => {
@@ -220,8 +220,8 @@ describe("roof tent occupant", () => {
     expect(world.clearSpawnSetters).toHaveBeenCalledWith(cmd.tentId);
   });
 
-  it("releases every matching setter and preserves overwritten spawn points", () => {
-    fc.assert(
+  it("releases every matching setter and preserves overwritten spawn points", async () => {
+    await fc.assert(
       fc.property(
         fc
           .uniqueArray(fc.string())

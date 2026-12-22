@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ChooseHeighted } from "../../../src/application/build/chooseHeighted";
 import { ChooseStairs } from "../../../src/application/build/chooseStairs";
@@ -209,8 +209,8 @@ const builds = [
 
 it.each(builds)(
   "Build Undo restores the blocks and pre-build selection for %j",
-  (build) => {
-    fc.assert(
+  async (build) => {
+    await fc.assert(
       fc.property(
         fc.record({
           x: fc.integer({ min: -20, max: 20 }),
@@ -324,8 +324,8 @@ it.each(["frame", "gable"] as const)(
   },
 );
 
-it("CutBox then UndoEdit restores the box and consumes only its snapshot", () => {
-  fc.assert(
+it("CutBox then UndoEdit restores the box and consumes only its snapshot", async () => {
+  await fc.assert(
     fc.property(size, size, (width, depth) => {
       const e = setup();
       const box = boxOf(
@@ -351,8 +351,8 @@ it("CutBox then UndoEdit restores the box and consumes only its snapshot", () =>
   );
 });
 
-it("RotateSelection then taps, then one UndoEdit per rotation restores each step back to the original", () => {
-  fc.assert(
+it("RotateSelection then taps, then one UndoEdit per rotation restores each step back to the original", async () => {
+  await fc.assert(
     fc.property(size, fc.integer({ min: 2, max: 4 }), (width, turns) => {
       const e = setup();
       const box = boxOf(
@@ -441,8 +441,8 @@ it.each(["Remove above", "Copy"] as const)(
   },
 );
 
-it("Undo while editing height again restores the pre-turn taps and height aim", () => {
-  fc.assert(
+it("Undo while editing height again restores the pre-turn taps and height aim", async () => {
+  await fc.assert(
     fc.property(
       size,
       size,
@@ -482,8 +482,8 @@ it("Undo while editing height again restores the pre-turn taps and height aim", 
   );
 });
 
-it("Undo of a narrow sphere restores taps spanning the original footprint", () => {
-  fc.assert(
+it("Undo of a narrow sphere restores taps spanning the original footprint", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 12, max: 24 }), (width) => {
       const e = setup();
       const from = cellOf({ x: width, y: 61, z: 0 });
@@ -537,8 +537,8 @@ function expectTapFootprint(flow: BuildFlow) {
   });
 }
 
-it("keeps taps spanning the selection through height, rotation, Undo and the build and terrain menus", () => {
-  fc.assert(
+it("keeps taps spanning the selection through height, rotation, Undo and the build and terrain menus", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 3, max: 16 }),
       fc.boolean(),

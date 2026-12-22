@@ -1,5 +1,5 @@
 import type { Dimension, Entity, Player } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../src/domain/shared/decorations";
@@ -32,8 +32,8 @@ function seatingFixture() {
   return { entity, player, addRider, seat };
 }
 
-it("rotates every seat axis before adding the rider", () => {
-  fc.assert(
+it("rotates every seat axis before adding the rider", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer({ min: -5, max: 5 }),
@@ -88,9 +88,9 @@ it("returns failed mounts and lets the caller handle engine errors", () => {
   expect(() => f.seat()).toThrow("unloaded");
 });
 
-it("requires a dry, non-decoration floor and two air cells outside vehicle and camp space", () => {
+it("requires a dry, non-decoration floor and two air cells outside vehicle and camp space", async () => {
   const acceptedFloors = ["minecraft:stone", "minecraft:torch"];
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         ...acceptedFloors,
@@ -164,8 +164,8 @@ it.each([0, 1])("rejects an unavailable body cell at height %s", (y) => {
   expect(isSafe(cellOf({ x: 0, y: 0, z: 0 }))).toBe(false);
 });
 
-it("finds the first player among any mix of riders", () => {
-  fc.assert(
+it("finds the first player among any mix of riders", async () => {
+  await fc.assert(
     fc.property(fc.array(fc.boolean()), (players) => {
       const riders = players.map((isPlayer, i) => ({
         id: String(i),

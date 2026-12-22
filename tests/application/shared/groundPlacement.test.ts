@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
   canUseBlockTop,
@@ -72,7 +72,7 @@ function fixture(creative = false, consumeResult = true, failSpawn = false) {
   return { world, nonAir, own, vehicle, camp, item };
 }
 
-it("checks each gear spec against the protected spaces in a clearance cell", () => {
+it("checks each gear spec against the protected spaces in a clearance cell", async () => {
   const campGear = [
     CHAIR_SPEC,
     TABLE_SPEC,
@@ -87,7 +87,7 @@ it("checks each gear spec against the protected spaces in a clearance cell", () 
     PARASOL_SPEC,
     ...Object.values(FURNITURE_SPEC),
   ];
-  fc.assert(
+  await fc.assert(
     fc.property(position, fc.boolean(), fc.boolean(), (cell, vehicle, camp) => {
       for (const [specs, allowed] of [
         [campGear, !vehicle],
@@ -111,8 +111,8 @@ it("checks each gear spec against the protected spaces in a clearance cell", () 
   );
 });
 
-it("checks support, each clearance cell, and the extra check in order up to the first refusal", () => {
-  fc.assert(
+it("checks support, each clearance cell, and the extra check in order up to the first refusal", async () => {
+  await fc.assert(
     fc.property(
       position,
       fc.integer({ min: 0, max: 5 }),
@@ -182,8 +182,8 @@ it("checks support, each clearance cell, and the extra check in order up to the 
   );
 });
 
-it("spawns only after payment, refunds failed spawns, and runs the hook only with a spawned id", () => {
-  fc.assert(
+it("spawns only after payment, refunds failed spawns, and runs the hook only with a spawned id", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         creative: fc.boolean(),
@@ -231,8 +231,8 @@ it("spawns only after payment, refunds failed spawns, and runs the hook only wit
   );
 });
 
-it("accepts exactly the up face of a block that is not own", () => {
-  fc.assert(
+it("accepts exactly the up face of a block that is not own", async () => {
+  await fc.assert(
     fc.property(
       position,
       fc.constantFrom<BlockFace>(
@@ -261,7 +261,7 @@ it("accepts exactly the up face of a block that is not own", () => {
   );
 });
 
-it("checks only the requested column against the gear's refused spaces", () => {
+it("checks only the requested column against the gear's refused spaces", async () => {
   const obstructions = fc.array(
     fc.record({
       nonAir: fc.boolean(),
@@ -270,7 +270,7 @@ it("checks only the requested column against the gear's refused spaces", () => {
     }),
     { minLength: 4, maxLength: 4 },
   );
-  fc.assert(
+  await fc.assert(
     fc.property(position, specArbitrary, obstructions, (base, spec, layers) => {
       const fake = fixture();
       for (const [dy, layer] of layers.entries()) {
@@ -297,8 +297,8 @@ it("checks only the requested column against the gear's refused spaces", () => {
   );
 });
 
-it("rejects blocked clearance or nearby items before payment and spawn", () => {
-  fc.assert(
+it("rejects blocked clearance or nearby items before payment and spawn", async () => {
+  await fc.assert(
     fc.property(
       commandArbitrary,
       specArbitrary,
@@ -328,8 +328,8 @@ it("rejects blocked clearance or nearby items before payment and spawn", () => {
   );
 });
 
-it("refuses failed payment outside Creative and otherwise spawns once with centered position and snapped yaw", () => {
-  fc.assert(
+it("refuses failed payment outside Creative and otherwise spawns once with centered position and snapped yaw", async () => {
+  await fc.assert(
     fc.property(commandArbitrary, specArbitrary, (cmd, spec) => {
       for (const creative of [false, true]) {
         for (const consumeResult of [false, true]) {

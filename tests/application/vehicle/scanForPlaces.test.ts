@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import type { RadarWorld } from "../../../src/application/vehicle/ports/drive";
 import { ScanForPlaces } from "../../../src/application/vehicle/scanForPlaces";
@@ -95,8 +95,8 @@ it("reports the same place once to both riders and reads their vehicle position 
   ]);
 });
 
-it("lets either rider receive a report while the other rider's bar is busy", () => {
-  fc.assert(
+it("lets either rider receive a report while the other rider's bar is busy", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("driver", "passenger"),
       fc.integer({ min: 1, max: 5 }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -19,8 +19,8 @@ import { FakeSessions, overworld } from "./fakes";
 const playerId = asPlayerId("builder");
 const stone = blockStateOf("minecraft:stone");
 
-it("reports every flow, clipboard presence and domain paste entries without changing the session", () => {
-  fc.assert(
+it("reports every flow, clipboard presence and domain paste entries without changing the session", async () => {
+  await fc.assert(
     fc.property(
       fc
         .record({

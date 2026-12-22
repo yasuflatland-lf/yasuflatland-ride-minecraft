@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../../src/domain/shared/ids";
 import {
@@ -199,8 +199,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("returns a complete dock matching its hold on every tick", () => {
-    fc.assert(
+  it("returns a complete dock matching its hold on every tick", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         afloatWater,
@@ -235,8 +235,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("docks exactly on the twentieth consecutive still tick with a water-relative hold and floor", () => {
-    fc.assert(
+  it("docks exactly on the twentieth consecutive still tick with a water-relative hold and floor", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         afloatWater,
@@ -276,8 +276,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("resets the still count for any input, so a driver never docks", () => {
-    fc.assert(
+  it("resets the still count for any input, so a driver never docks", async () => {
+    await fc.assert(
       fc.property(yaw, rawInput, afloatWater, (heading, raw, water) => {
         // Zero acceleration isolates input presence from changes in speed.
         const drive = new SportsboatDrive(
@@ -308,13 +308,13 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("holds the same pose and motion without impulses or attitude commands for absent or small input", () => {
+  it("holds the same pose and motion without impulses or attitude commands for absent or small input", async () => {
     const smallInput = fc.record({
       moveX: number(-DOCK.stick, DOCK.stick),
       moveY: number(-DOCK.stick, DOCK.stick),
       jump: fc.boolean(),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         yaw,
         afloatWater,
@@ -353,8 +353,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("undocks on either axis above the threshold and runs normal motion that same tick", () => {
-    fc.assert(
+  it("undocks on either axis above the threshold and runs normal motion that same tick", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         afloatWater,
@@ -397,8 +397,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("restores a docked boat at its first location without dock or attitude commands", () => {
-    fc.assert(
+  it("restores a docked boat at its first location without dock or attitude commands", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         number(-100, 100),
@@ -433,8 +433,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("waits for consecutive still ticks below the speed threshold in either direction", () => {
-    fc.assert(
+  it("waits for consecutive still ticks below the speed threshold in either direction", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         afloatWater,
@@ -472,8 +472,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("waits for a water column before holding a boat sensed afloat only below its feet", () => {
-    fc.assert(
+  it("waits for a water column before holding a boat sensed afloat only below its feet", async () => {
+    await fc.assert(
       fc.property(yaw, (heading) => {
         const drive = new SportsboatDrive(heading, {});
         const ctx = {
@@ -492,8 +492,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("levels residual trim when docking and keeps it level afterward", () => {
-    fc.assert(
+  it("levels residual trim when docking and keeps it level afterward", async () => {
+    await fc.assert(
       fc.property(yaw, afloatWater, (heading, water) => {
         const drive = new SportsboatDrive(heading, {});
         const ctx = context(0, undefined, { x: 0, z: 0 }, water);
@@ -519,8 +519,8 @@ describe("sports boat docking (ADR 0063)", () => {
     );
   });
 
-  it("never docks beached and resets the count when it leaves the water", () => {
-    fc.assert(
+  it("never docks beached and resets the count when it leaves the water", async () => {
+    await fc.assert(
       fc.property(yaw, afloatWater, (heading, water) => {
         const drive = new SportsboatDrive(heading, {});
         const ctx = context(0, undefined, { x: 0, z: 0 }, water);
@@ -540,9 +540,9 @@ describe("sports boat docking (ADR 0063)", () => {
       }),
     );
   });
-  it("keeps the hold yaw when a driver mounts a docked or restored docked boat", () => {
+  it("keeps the hold yaw when a driver mounts a docked or restored docked boat", async () => {
     const smallStick = number(-DOCK.stick, DOCK.stick);
-    fc.assert(
+    await fc.assert(
       fc.property(
         yaw,
         yaw,
@@ -597,8 +597,8 @@ const anyInput: fc.Arbitrary<ControlInput> = fc.record({
   sideways: fc.boolean(),
 });
 
-it("afloat keeps throttle and steering, maps sideways to creep, and ignores Jump (ADR 0089)", () => {
-  fc.assert(
+it("afloat keeps throttle and steering, maps sideways to creep, and ignores Jump (ADR 0089)", async () => {
+  await fc.assert(
     fc.property(anyInput, (input) => {
       expect(afloatInput(input)).toEqual({
         throttle: input.throttle,
@@ -610,8 +610,8 @@ it("afloat keeps throttle and steering, maps sideways to creep, and ignores Jump
 });
 
 describe("beachedInput (ADR 0080)", () => {
-  it("keeps reverse throttle and steering and drops forward throttle, creep, and the handbrake", () => {
-    fc.assert(
+  it("keeps reverse throttle and steering and drops forward throttle, creep, and the handbrake", async () => {
+    await fc.assert(
       fc.property(anyInput, (input) => {
         expect(beachedInput(input)).toStrictEqual({
           throttle: Math.min(0, input.throttle),
@@ -625,8 +625,8 @@ describe("beachedInput (ADR 0080)", () => {
 });
 
 describe("isAfloat (ADR 0051)", () => {
-  it("is afloat with water at the feet or 0.3 blocks below them, and beached otherwise", () => {
-    fc.assert(
+  it("is afloat with water at the feet or 0.3 blocks below them, and beached otherwise", async () => {
+    await fc.assert(
       fc.property(number(-2, 10), fc.boolean(), (depth, below) => {
         let probes = 0;
         expect(
@@ -649,8 +649,8 @@ describe("estimateWaterDrag (ADR 0053)", () => {
     return { x: f.x * speed, z: f.z * speed };
   });
 
-  it("stays within the bounds for every sample and previous estimate", () => {
-    fc.assert(
+  it("stays within the bounds for every sample and previous estimate", async () => {
+    await fc.assert(
       fc.property(
         fc.option(number(-2, 2), { nil: undefined }),
         fc.option(vector, { nil: undefined }),
@@ -664,8 +664,8 @@ describe("estimateWaterDrag (ADR 0053)", () => {
     );
   });
 
-  it("converges to a constant true ratio at every heading", () => {
-    fc.assert(
+  it("converges to a constant true ratio at every heading", async () => {
+    await fc.assert(
       fc.property(estimate, estimate, given, (prev, ratio, given) => {
         let drag = prev;
         const observed = { x: ratio * given.x, z: ratio * given.z };
@@ -676,8 +676,8 @@ describe("estimateWaterDrag (ADR 0053)", () => {
     );
   });
 
-  it("ignores a wall hit on either axis even when the other axis keeps its velocity", () => {
-    fc.assert(
+  it("ignores a wall hit on either axis even when the other axis keeps its velocity", async () => {
+    await fc.assert(
       fc.property(
         estimate,
         number(0.1, 3),
@@ -696,10 +696,10 @@ describe("estimateWaterDrag (ADR 0053)", () => {
     );
   });
 
-  it("samples an axis that keeps just over half the estimate and skips one just under it, so the threshold follows the estimate", () => {
+  it("samples an axis that keeps just over half the estimate and skips one just under it, so the threshold follows the estimate", async () => {
     // Every ratio drawn here lies under the fixed 0.5 of MOTION.blockedRatio, so
     // a threshold that ignored the estimate would skip the sampled side too.
-    fc.assert(
+    await fc.assert(
       fc.property(
         number(SPORTSBOAT_DRAG.min, SPORTSBOAT_DRAG.max),
         number(0.1, 3),
@@ -731,8 +731,8 @@ describe("estimateWaterDrag (ADR 0053)", () => {
     );
   });
 
-  it("keeps the estimate without a previous given velocity or below the sampling threshold", () => {
-    fc.assert(
+  it("keeps the estimate without a previous given velocity or below the sampling threshold", async () => {
+    await fc.assert(
       fc.property(
         estimate,
         yaw,
@@ -768,8 +768,8 @@ describe("estimateWaterDrag (ADR 0053)", () => {
 });
 
 describe("SportsboatDrive (ADR 0051)", () => {
-  it("carries the water estimate afloat and beached, and a higher estimate gives less velocity for the same target", () => {
-    fc.assert(
+  it("carries the water estimate afloat and beached, and a higher estimate gives less velocity for the same target", async () => {
+    await fc.assert(
       fc.property(yaw, number(SPORTSBOAT_DRAG.min, 0.89), (heading, low) => {
         const ctx = context(0, FULL_THROTTLE, { x: 0, z: 0 }, AFLOAT);
         const drive = new SportsboatDrive(heading, {});
@@ -809,8 +809,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("makes one wall decision per tick: a tick taken as a drag sample never lowers the speed, and a skipped one does", () => {
-    fc.assert(
+  it("makes one wall decision per tick: a tick taken as a drag sample never lowers the speed, and a skipped one does", async () => {
+    await fc.assert(
       fc.property(number(0.0001, 0.0005), (over) => {
         const drag = SPORTSBOAT_WATER.drag;
         const heading = -10;
@@ -858,8 +858,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("is the sports boat's drive and keeps no form, gear, or bank whatever form it is given", () => {
-    fc.assert(
+  it("is the sports boat's drive and keeps no form, gear, or bank whatever form it is given", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...FORMS), yaw, (form, heading) => {
         // Widened on purpose: the boat must ignore a form it is not declared to restore
         const restored: RestoredValues = { form };
@@ -896,8 +896,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("afloat at full throttle, rises to the boat's top speed above the SUV's and never exceeds it", () => {
-    fc.assert(
+  it("afloat at full throttle, rises to the boat's top speed above the SUV's and never exceeds it", async () => {
+    await fc.assert(
       fc.property(yaw, fc.boolean(), afloatWater, (heading, jump, water) => {
         const sim = new BoatSim(boat(heading), SPORTSBOAT_WATER.drag);
         for (let i = 0; i < 120; i++) {
@@ -913,8 +913,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("with water only 0.3 blocks below the feet, drives exactly as with water at the feet", () => {
-    fc.assert(
+  it("with water only 0.3 blocks below the feet, drives exactly as with water at the feet", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         number(0.01, SURFACING_DEPTH),
@@ -935,8 +935,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("afloat with the stick pulled back, reverses up to the boat's reverse limit", () => {
-    fc.assert(
+  it("afloat with the stick pulled back, reverses up to the boat's reverse limit", async () => {
+    await fc.assert(
       fc.property(yaw, fc.integer({ min: 1, max: 80 }), (heading, ticks) => {
         const sim = new BoatSim(boat(heading), SPORTSBOAT_WATER.drag);
         for (let i = 0; i < ticks; i++) {
@@ -950,8 +950,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("afloat at speed, turns against the stick by the profile's turnRate, and the other way in reverse", () => {
-    fc.assert(
+  it("afloat at speed, turns against the stick by the profile's turnRate, and the other way in reverse", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         steer,
@@ -976,8 +976,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("steers by whatever turnRate the profile it is given holds", () => {
-    fc.assert(
+  it("steers by whatever turnRate the profile it is given holds", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         steer,
@@ -1032,8 +1032,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     expect(moving.velocity.z).toBeCloseTo(SPORTSBOAT_MOTION.accel * ticks, 12);
   });
 
-  it("afloat with the stick held sideways, settles at creep speed from rest or from full speed and keeps turning", () => {
-    fc.assert(
+  it("afloat with the stick held sideways, settles at creep speed from rest or from full speed and keeps turning", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         fc.integer({ min: 0, max: 120 }),
@@ -1056,8 +1056,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("beached, never gains forward speed and never passes the reverse limit, whatever the input", () => {
-    fc.assert(
+  it("beached, never gains forward speed and never passes the reverse limit, whatever the input", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         fc.integer({ min: 0, max: 80 }),
@@ -1081,11 +1081,11 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("beached without the stick pulled back, never gains speed and coasts to a stop", () => {
+  it("beached without the stick pulled back, never gains speed and coasts to a stop", async () => {
     const notBack = fc
       .option(rawInput, { nil: undefined })
       .filter((raw) => raw === undefined || toDriveInput(raw).throttle >= 0);
-    fc.assert(
+    await fc.assert(
       fc.property(
         yaw,
         fc.integer({ min: 0, max: 80 }),
@@ -1105,8 +1105,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("beached with the stick pulled back, reverses within the reverse limit and reaches it within 30 ticks at full reverse", () => {
-    fc.assert(
+  it("beached with the stick pulled back, reverses within the reverse limit and reaches it within 30 ticks at full reverse", async () => {
+    await fc.assert(
       fc.property(yaw, number(-1, -0.25), (heading, moveY) => {
         const sim = new BoatSim(boat(heading), MOTION.defaultFriction);
         const stick = { moveX: 0, moveY, jump: false };
@@ -1123,8 +1123,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("beached and reversing, turns the other way from the stick by the profile's turnRate", () => {
-    fc.assert(
+  it("beached and reversing, turns the other way from the stick by the profile's turnRate", async () => {
+    await fc.assert(
       fc.property(yaw, steer, (heading, s) => {
         const sim = new BoatSim(boat(heading), MOTION.defaultFriction);
         const stick = { moveX: 0, moveY: -1, jump: false };
@@ -1139,13 +1139,13 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("lifts an afloat hull by surfaceLift when the water over the feet is too deep, and never when beached", () => {
+  it("lifts an afloat hull by surfaceLift when the water over the feet is too deep, and never when beached", async () => {
     const out = boat(0).tick(
       context(0, undefined, { x: 0, z: 0 }, { waterDepth: 2 }),
     );
     expect(out.impulse.y).toBe(surfaceLift(2));
     expect(out.impulse.y).toBeGreaterThan(0);
-    fc.assert(
+    await fc.assert(
       fc.property(
         yaw,
         number(
@@ -1167,7 +1167,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("never pushes vertically at normal depth and sends only attitude, docking and monitor commands, never a form, bank, or gear, for any inputs and surroundings", () => {
+  it("never pushes vertically at normal depth and sends only attitude, docking and monitor commands, never a form, bank, or gear, for any inputs and surroundings", async () => {
     const tick = fc.record({
       raw: fc.option(rawInput, { nil: undefined }),
       waterDepth: fc.option(number(0, SURFACING_DEPTH), { nil: undefined }),
@@ -1176,7 +1176,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
       velocity: fc.record({ x: number(-2, 2), z: number(-2, 2) }),
       solid: fc.boolean(),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         yaw,
         fc.array(tick, { minLength: 1, maxLength: 60 }),
@@ -1228,14 +1228,14 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("ignores jump afloat or beached (ADR 0089)", () => {
+  it("ignores jump afloat or beached (ADR 0089)", async () => {
     // The boat maps Jump to nothing (ADR 0089), so a held Jump changes no step.
     const water = fc.oneof(
       afloatWater,
       fc.constant(BEACHED),
       fc.constant<Water>({}),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         yaw,
         fc.integer({ min: 0, max: 55 }),
@@ -1266,8 +1266,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("keeps the water drag estimate and the along-wall speed while pressed against a shore at an angle (ADR 0053, 0081)", () => {
-    fc.assert(
+  it("keeps the water drag estimate and the along-wall speed while pressed against a shore at an angle (ADR 0053, 0081)", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 10, max: 80 }), (theta) => {
         const drive = new SportsboatDrive(-90 + theta, {});
         let vel: Vec2 = { x: 0, z: 0 };
@@ -1297,7 +1297,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
 });
 
 describe("a sports boat Vehicle (ADR 0051)", () => {
-  it("rams a target 4.1 blocks ahead at speed and not one 4.4 ahead, while an SUV at the same speed rams neither", () => {
+  it("rams a target 4.1 blocks ahead at speed and not one 4.4 ahead, while an SUV at the same speed rams neither", async () => {
     const drive = (kind: VehicleKind, heading: number, ticks: number) => {
       const vehicle = createVehicle(kind, asVehicleId(kind), heading);
       const afloat = kind === "sportsboat";
@@ -1325,7 +1325,7 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
       ]);
       return { speed: vehicle.speed, hits: out.hits.map((h) => h.id) };
     };
-    fc.assert(
+    await fc.assert(
       fc.property(yaw, fc.integer({ min: 10, max: 35 }), (heading, ticks) => {
         const boatRun = drive("sportsboat", heading, ticks);
         const suvRun = drive("suv", heading, ticks);
@@ -1338,12 +1338,12 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
     expect(SPORTSBOAT_PROFILE.body.halfWidth).toBe(1.17);
   });
 
-  it("seats riders by its own positions and emits no seat commands when one leaves", () => {
+  it("seats riders by its own positions and emits no seat commands when one leaves", async () => {
     expect(SPORTSBOAT_PROFILE.seats.positions[0]).toStrictEqual({
       x: -0.6125,
       z: 0.15,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         yaw,
         fc.integer({ min: 0, max: 3 }),
@@ -1379,8 +1379,8 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
   });
 });
 
-it("queries below the boat only when its depth query is dry", () => {
-  fc.assert(
+it("queries below the boat only when its depth query is dry", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), fc.boolean(), (atFeet, below) => {
       const drive = new SportsboatDrive(0, {});
       const ctx = context(0, FULL_THROTTLE, { x: 0, z: 0 }, BEACHED);
@@ -1422,8 +1422,8 @@ class Attitude {
 }
 
 describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
-  it("afloat at full throttle, lifts the bow fully while gaining speed and levels it at top speed", () => {
-    fc.assert(
+  it("afloat at full throttle, lifts the bow fully while gaining speed and levels it at top speed", async () => {
+    await fc.assert(
       fc.property(yaw, afloatWater, (heading, water) => {
         const sim = new BoatSim(boat(heading), SPORTSBOAT_WATER.drag);
         const attitude = new Attitude();
@@ -1442,8 +1442,8 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
     );
   });
 
-  it("beached, keeps the hull level whatever the input", () => {
-    fc.assert(
+  it("beached, keeps the hull level whatever the input", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         fc.array(rawInput, { maxLength: 40 }),
@@ -1460,8 +1460,8 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
     );
   });
 
-  it("at top speed, rolls into a full turn, right side down when the heading turns right, then levels after it", () => {
-    fc.assert(
+  it("at top speed, rolls into a full turn, right side down when the heading turns right, then levels after it", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         fc.constantFrom(1, -1),
@@ -1488,8 +1488,8 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
     );
   });
 
-  it("afloat and reversing with steer, rolls by the sign of speed times the heading change", () => {
-    fc.assert(
+  it("afloat and reversing with steer, rolls by the sign of speed times the heading change", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         fc.constantFrom(1, -1),
@@ -1531,8 +1531,8 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
   });
 });
 
-it("only the deck driver above the stick threshold requests boarding and keeps the hold", () => {
-  fc.assert(
+it("only the deck driver above the stick threshold requests boarding and keeps the hold", async () => {
+  await fc.assert(
     fc.property(
       yaw,
       fc.array(fc.option(rawInput, { nil: undefined }), {
@@ -1577,11 +1577,11 @@ it("only the deck driver above the stick threshold requests boarding and keeps t
   );
 });
 
-it("keeps deck seats only at empty boat seats and ignores the deck driver while the boat has one", () => {
+it("keeps deck seats only at empty boat seats and ignores the deck driver while the boat has one", async () => {
   const pushes = (input: RawInput | undefined) =>
     input !== undefined &&
     Math.max(Math.abs(input.moveX), Math.abs(input.moveY)) > DOCK.stick;
-  fc.assert(
+  await fc.assert(
     fc.property(
       yaw,
       fc.subarray([0, 1, 2, 3]),
@@ -1631,7 +1631,7 @@ it("keeps deck seats only at empty boat seats and ignores the deck driver while 
   );
 });
 
-it("resync resends unchanged trim and roll after any input sequence", () => {
+it("resync resends unchanged trim and roll after any input sequence", async () => {
   const attitudeCommands = (commands: readonly EngineCommand[]) =>
     commands.filter(
       (c) =>
@@ -1640,7 +1640,7 @@ it("resync resends unchanged trim and roll after any input sequence", () => {
   // An idle boat afloat levels out in at most maxTrim / trimSettleRate ticks;
   // the cap only stops a regression from looping forever.
   const maxSettleTicks = 1000;
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(rawInput, { minLength: 1, maxLength: 60 }),
       fc.boolean(),

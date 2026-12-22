@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { LieOnBeachChair } from "../../../src/application/resort/lieOnBeachChair";
 import { asBeachChairId } from "../../../src/domain/resort/ids";
@@ -37,8 +37,8 @@ it("refuses table form and another rider without seating or posing", () => {
     expect(world.playLounge).not.toHaveBeenCalled();
   }
 });
-it("only refreshes while riding and places beside exactly once after dismount", () => {
-  fc.assert(
+it("only refreshes while riding and places beside exactly once after dismount", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 40 }),
       fc.integer({ min: 1, max: 40 }),

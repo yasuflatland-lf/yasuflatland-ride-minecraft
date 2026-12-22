@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   CAMPER_ENTITY,
@@ -72,8 +72,8 @@ it.each([
   ],
 ] as const)(
   "writes the declared %s property over its range",
-  (name, build, min, max) => {
-    fc.assert(
+  async (name, build, min, max) => {
+    await fc.assert(
       fc.property(fc.double({ min, max, noNaN: true }), (value) => {
         const command = build(value);
         expect(command).toEqual({ type: "setProperty", name, value });

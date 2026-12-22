@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, expectTypeOf, it, vi } from "vitest";
 import type { TopHostWorld } from "../../../src/application/shared/placeOnTop";
 import { placeOnTop } from "../../../src/application/shared/placeOnTop";
@@ -65,8 +65,8 @@ function spawnedAt(world: ReturnType<typeof fixture>) {
 
 const pixels = fc.integer({ min: -4000, max: 4000 }).map((v) => v / 100);
 
-it("stands the item at the aim clamped so its footprint stays on the top", () => {
-  fc.assert(
+it("stands the item at the aim clamped so its footprint stays on the top", async () => {
+  await fc.assert(
     fc.property(pixels, pixels, (x, z) => {
       const world = fixture();
       expect(
@@ -109,12 +109,12 @@ it("aims at the middle of the top when the view misses it", () => {
   expect(spawnedAt(world)).toEqual({ x: 0, z: 0 });
 });
 
-it("refuses overlap, a full top, and an item too big for it, consuming nothing", () => {
+it("refuses overlap, a full top, and an item too big for it, consuming nothing", async () => {
   const item = (x: number): TopItem => ({
     at: { x, z: 0 },
     footprint: kind.footprint,
   });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.integer({ min: -7, max: 7 }),
       fc.boolean(),
@@ -167,8 +167,8 @@ it("lets footprints touch along an edge", () => {
   ).toBe("placed");
 });
 
-it("pays only on success, and Creative or the test hook pays nothing", () => {
-  fc.assert(
+it("pays only on success, and Creative or the test hook pays nothing", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), fc.boolean(), (creative, hook) => {
       const world = fixture({ isCreative: () => creative });
       const cmd = hook
@@ -185,8 +185,8 @@ it("pays only on success, and Creative or the test hook pays nothing", () => {
   expect(unpaid.spawnHosted).not.toHaveBeenCalled();
 });
 
-it("refuses a blocked or vehicle-occupied clearance cell above the item before paying", () => {
-  fc.assert(
+it("refuses a blocked or vehicle-occupied clearance cell above the item before paying", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: kind.clearance - 1 }),
       fc.boolean(),
@@ -225,8 +225,8 @@ it("refuses a blocked or vehicle-occupied clearance cell above the item before p
   );
 });
 
-it("uses the placed item's protected spaces on a tabletop", () => {
-  fc.assert(
+it("uses the placed item's protected spaces on a tabletop", async () => {
+  await fc.assert(
     fc.property(
       fc.shuffledSubarray(["vehicle", "camp"] as const),
       fc.boolean(),
@@ -254,8 +254,8 @@ it("refuses a missing table", () => {
   expect(world.spawnHosted).not.toHaveBeenCalled();
 });
 
-it("uses the supplied surface and host type for placement and clearance", () => {
-  fc.assert(
+it("uses the supplied surface and host type for placement and clearance", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 4, max: 30 }),
       fc.integer({ min: 3, max: 30 }),
@@ -327,8 +327,8 @@ it("uses the supplied surface and host type for placement and clearance", () => 
   );
 });
 
-it("checks host obstruction at the clamped footprint before payment or clearance", () => {
-  fc.assert(
+it("checks host obstruction at the clamped footprint before payment or clearance", async () => {
+  await fc.assert(
     fc.property(pixels, pixels, fc.boolean(), (x, z, blocked) => {
       const blockedAt = vi.fn(() => blocked);
       const world = fixture({

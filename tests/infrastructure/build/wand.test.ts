@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -128,8 +128,8 @@ function setup() {
   return { ...f, player, interact, flush, use, flow };
 }
 
-it("cancels wand interactions and defers only the first block event", () => {
-  fc.assert(
+it("cancels wand interactions and defers only the first block event", async () => {
+  await fc.assert(
     fc.property(
       fc.integer(),
       fc.integer(),

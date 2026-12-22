@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { PAINTS } from "../../../src/domain/shared/paint";
@@ -56,8 +56,8 @@ function fakePlayer(items: ({ typeId: string; amount: number } | undefined)[]) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("BedrockVariantPaintWorld (ADR 0031)", () => {
-  it("reads the variant as a paint, and a missing variant as variant 0", () => {
-    fc.assert(
+  it("reads the variant as a paint, and a missing variant as variant 0", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...PAINTS),
         fc.constantFrom(...PAINTS),
@@ -88,8 +88,8 @@ describe("BedrockVariantPaintWorld (ADR 0031)", () => {
     }
   });
 
-  it("triggers the paint event without playing a sound", () => {
-    fc.assert(
+  it("triggers the paint event without playing a sound", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PAINTS), (paint) => {
         const gear = fakeGear();
         game.getEntity.mockReturnValue(gear);
@@ -119,8 +119,8 @@ describe("BedrockVariantPaintWorld (ADR 0031)", () => {
     warn.mockRestore();
   });
 
-  it("takes one dye of the paint from the selected slot only", () => {
-    fc.assert(
+  it("takes one dye of the paint from the selected slot only", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PAINTS), (paint) => {
         const dye = { typeId: dyeOf(paint), amount: 3 };
         const { player, container } = fakePlayer([
@@ -162,8 +162,8 @@ describe("BedrockVariantPaintWorld (ADR 0031)", () => {
   });
 });
 
-it("maps every paint to a distinct dye and back", () => {
-  fc.assert(
+it("maps every paint to a distinct dye and back", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...PAINTS), (paint) => {
       expect(PAINT_BY_DYE[dyeOf(paint)]).toBe(paint);
     }),
@@ -172,8 +172,8 @@ it("maps every paint to a distinct dye and back", () => {
   expect(dyeOf("khaki")).toBe("minecraft:brown_dye");
 });
 
-it("reads any dye from the selected slot", () => {
-  fc.assert(
+it("reads any dye from the selected slot", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...Object.entries(PAINT_BY_DYE)),
       fc.integer({ min: 0, max: 8 }),

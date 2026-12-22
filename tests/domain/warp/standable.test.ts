@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   isStandable,
@@ -30,8 +30,8 @@ const sample = fc.record({
   solidTop: fc.boolean(),
 });
 
-it("preserves warp standability for non-hazardous blocks", () => {
-  fc.assert(
+it("preserves warp standability for non-hazardous blocks", async () => {
+  await fc.assert(
     fc.property(sample, sample, sample, (floor, body, head) => {
       const passable = (cell: StandSample) =>
         cell.isAir || (!cell.isLiquid && !cell.solidTop);
@@ -45,8 +45,8 @@ it("preserves warp standability for non-hazardous blocks", () => {
     }),
   );
 });
-it("rejects every hazard in any of the three cells regardless of its flags", () => {
-  fc.assert(
+it("rejects every hazard in any of the three cells regardless of its flags", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         "lava",

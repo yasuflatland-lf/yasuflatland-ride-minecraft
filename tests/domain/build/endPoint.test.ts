@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { virtualEndPoint } from "../../../src/domain/build/aim/aim";
 import {
@@ -29,8 +29,8 @@ it("keeps touch tap reach below pointer reach", () => {
 const planeDistance = fc.integer({ min: 0, max: BUILD_SPEC.reach + 1 });
 const slope = fc.integer({ min: -2, max: 2 });
 
-it("returns a touch virtual point only within tap reach along the ray", () => {
-  fc.assert(
+it("returns a touch virtual point only within tap reach along the ray", async () => {
+  await fc.assert(
     fc.property(planeDistance, slope, (distance, rise) => {
       const plane = cellOf({ ...point1, x: distance });
       const ray = { ...aim.ray, direction: { x: 1, y: rise, z: 0 } };
@@ -46,8 +46,8 @@ it("returns a touch virtual point only within tap reach along the ray", () => {
   );
 });
 
-it("uses the full virtual end point reach for pointer rays", () => {
-  fc.assert(
+it("uses the full virtual end point reach for pointer rays", async () => {
+  await fc.assert(
     fc.property(
       planeDistance,
       slope,
@@ -78,8 +78,8 @@ it("uses the full virtual end point reach for pointer rays", () => {
   );
 });
 
-it("prefers block hits throughout build reach for both input kinds", () => {
-  fc.assert(
+it("prefers block hits throughout build reach for both input kinds", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: BUILD_SPEC.reach }), (distance) => {
       const hit = { ...block, cell: cellOf({ ...block.cell, x: distance }) };
       for (const input of ["touch", "pointer"] as const) {

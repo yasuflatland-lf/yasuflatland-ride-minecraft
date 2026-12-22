@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { TentRemovalWorld } from "../../../src/application/camp/ports/tentRemoval";
 import { removeTent } from "../../../src/application/camp/removeTent";
@@ -15,8 +15,8 @@ const ENTRY: TentEntry = {
   pose: { x: 12, y: 64, z: -4, yaw: snapYaw(-90) },
 };
 
-it("unlays before clearing and uses the entity state from before unlaying", () => {
-  fc.assert(
+it("unlays before clearing and uses the entity state from before unlaying", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         legacy: fc.option(fc.constant(ENTRY), { nil: undefined }),

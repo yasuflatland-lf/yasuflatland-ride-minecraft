@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type ParasolPose,
@@ -21,8 +21,8 @@ const cellArb = fc.record({
 const yawArb = fc.double({ min: -720, max: 720, noNaN: true });
 
 describe("parasolPose", () => {
-  it("puts the canopy centre in the middle of the pressed top face", () => {
-    fc.assert(
+  it("puts the canopy centre in the middle of the pressed top face", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         expect(pose.canopyCenter).toEqual({
@@ -35,8 +35,8 @@ describe("parasolPose", () => {
     );
   });
 
-  it("puts the base baseOffset blocks away from the player along an axis", () => {
-    fc.assert(
+  it("puts the base baseOffset blocks away from the player along an axis", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const dx = Math.abs(pose.base.x - pressed.x);
@@ -47,16 +47,16 @@ describe("parasolPose", () => {
     );
   });
 
-  it("faces the entity back toward the player", () => {
-    fc.assert(
+  it("faces the entity back toward the player", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         expect(parasolPose(cellOf(pressed), yaw).yaw).toBe(snapYaw4(yaw + 180));
       }),
     );
   });
 
-  it("turns the base around the centre with every quarter turn of yaw", () => {
-    fc.assert(
+  it("turns the base around the centre with every quarter turn of yaw", async () => {
+    await fc.assert(
       fc.property(
         cellArb,
         fc.integer({ min: -4, max: 4 }),
@@ -76,8 +76,8 @@ describe("parasolPose", () => {
     );
   });
 
-  it("returns unique integer clearance cells around the fractional base", () => {
-    fc.assert(
+  it("returns unique integer clearance cells around the fractional base", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const cells = parasolFootCells(pose);
@@ -128,8 +128,8 @@ describe("parasolPose", () => {
 
   it.each([0, 90, 180, 270])(
     "lays the rain ceiling over a centred 3 by 4 rectangle in either orientation at yaw %i",
-    (yaw) => {
-      fc.assert(
+    async (yaw) => {
+      await fc.assert(
         fc.property(cellArb, (pressed) => {
           const pose = parasolPose(cellOf(pressed), yaw);
           const keys = new Set(
@@ -150,8 +150,8 @@ describe("parasolPose", () => {
     },
   );
 
-  it("lays every ceiling cell at one height above the canopy top", () => {
-    fc.assert(
+  it("lays every ceiling cell at one height above the canopy top", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const cells = parasolCeilingCells(pose);
@@ -163,8 +163,8 @@ describe("parasolPose", () => {
     );
   });
 
-  it("uses the first block layer above the canopy top for the rain ceiling", () => {
-    fc.assert(
+  it("uses the first block layer above the canopy top for the rain ceiling", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const cells = parasolCeilingCells(pose);
@@ -180,12 +180,12 @@ describe("parasolPose", () => {
 });
 
 describe("tooCloseToOtherBase", () => {
-  it("checks every nearby base against the Chebyshev distance threshold", () => {
+  it("checks every nearby base against the Chebyshev distance threshold", async () => {
     const limit = PARASOL_SPEC.minBaseDistance;
     const delta = fc.integer({ min: -2 * limit, max: 2 * limit });
     const offsets = fc.array(fc.record({ x: delta, y: delta, z: delta }));
     const origin = { x: 10, y: 64, z: 10 };
-    fc.assert(
+    await fc.assert(
       fc.property(cellArb, offsets, (base, offsets) => {
         const others = offsets.map(({ x, y, z }) => ({
           x: base.x + x,
@@ -211,8 +211,8 @@ describe("tooCloseToOtherBase", () => {
 });
 
 describe("parasolPoseAt", () => {
-  it("rebuilds the placed pose from its base and facing", () => {
-    fc.assert(
+  it("rebuilds the placed pose from its base and facing", async () => {
+    await fc.assert(
       fc.property(cellArb, yawArb, (pressed, yaw) => {
         const placed = parasolPose(cellOf(pressed), yaw);
         expect(parasolPoseAt(placed.base, placed.yaw)).toEqual(placed);

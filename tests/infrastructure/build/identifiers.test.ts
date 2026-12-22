@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   BUILD_NAMESPACE,
@@ -43,8 +43,8 @@ it.each([
   expect(buildItemRole(typeId)).toBe(role);
 });
 
-it("does not classify unrelated item ids as build items", () => {
-  fc.assert(
+it("does not classify unrelated item ids as build items", async () => {
+  await fc.assert(
     fc.property(
       fc
         .string()

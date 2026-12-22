@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import {
@@ -32,8 +32,8 @@ const facingArb = fc.constantFrom(
 );
 
 describe("gear footprints", () => {
-  it("rotates ordered offsets and recovers the floor cells from their centroid", () => {
-    fc.assert(
+  it("rotates ordered offsets and recovers the floor cells from their centroid", async () => {
+    await fc.assert(
       fc.property(cellArb, offsetsArb, facingArb, (pressed, local, facing) => {
         const offsets = footprintOffsets(local, facing);
         const floor = local.map(({ ahead, left }) =>
@@ -61,8 +61,8 @@ describe("gear footprints", () => {
     );
   });
 
-  it("expands floor cells in layer or column order", () => {
-    fc.assert(
+  it("expands floor cells in layer or column order", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(cellArb, {
           minLength: 1,

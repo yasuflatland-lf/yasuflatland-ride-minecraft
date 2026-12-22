@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   add3,
@@ -36,8 +36,8 @@ describe("vec", () => {
     expect(forward(-90).z).toBeCloseTo(0);
   });
 
-  it("forward is a unit vector perpendicular to rightOf", () => {
-    fc.assert(
+  it("forward is a unit vector perpendicular to rightOf", async () => {
+    await fc.assert(
       fc.property(yaw, (y) => {
         const f = forward(y);
         expect(length(f)).toBeCloseTo(1, 9);
@@ -46,12 +46,12 @@ describe("vec", () => {
     );
   });
 
-  it("clampLength stays within the upper limit and preserves direction", () => {
+  it("clampLength stays within the upper limit and preserves direction", async () => {
     const v = fc.record({
       x: fc.double({ min: -5, max: 5, noNaN: true }),
       z: fc.double({ min: -5, max: 5, noNaN: true }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         v,
         fc.double({ min: 0.01, max: 2, noNaN: true }),
@@ -64,8 +64,8 @@ describe("vec", () => {
     );
   });
 
-  it("normalizeYaw keeps yaw within (-180, 180] and preserves direction", () => {
-    fc.assert(
+  it("normalizeYaw keeps yaw within (-180, 180] and preserves direction", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: -1e5, max: 1e5, noNaN: true }), (y) => {
         const n = normalizeYaw(y);
         expect(n).toBeGreaterThan(-180);
@@ -76,8 +76,8 @@ describe("vec", () => {
     );
   });
 
-  it("left is the exact opposite of right for every heading", () => {
-    fc.assert(
+  it("left is the exact opposite of right for every heading", async () => {
+    await fc.assert(
       // Whole degrees off the half turns: the double `yaw` arbitrary leans on
       // 0 and ±720, where sin(yaw) is 0 and a wrong sign on z goes unseen.
       fc.property(
@@ -93,16 +93,16 @@ describe("vec", () => {
     );
   });
 
-  it("normalizeYaw maps every half turn to 180, never -180", () => {
-    fc.assert(
+  it("normalizeYaw maps every half turn to 180, never -180", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -1000, max: 1000 }), (turns) => {
         expect(normalizeYaw(180 + 360 * turns)).toBe(180);
       }),
     );
   });
 
-  it("localOffset matches the inline right-handed offset bit for bit", () => {
-    fc.assert(
+  it("localOffset matches the inline right-handed offset bit for bit", async () => {
+    await fc.assert(
       fc.property(unit, reach, reach, (f, a, s) => {
         const r = rightOf(f);
         const o = localOffset(f, a, s);
@@ -112,8 +112,8 @@ describe("vec", () => {
     );
   });
 
-  it("localPoint translates right-handed offsets and left-handed seat coordinates", () => {
-    fc.assert(
+  it("localPoint translates right-handed offsets and left-handed seat coordinates", async () => {
+    await fc.assert(
       fc.property(point, unit, reach, reach, (origin, facing, ahead, right) => {
         const world = localPoint(origin, facing, ahead, right);
         const local = toLocal(
@@ -127,8 +127,8 @@ describe("vec", () => {
     );
   });
 
-  it("localOffset with no sideways part scales the facing", () => {
-    fc.assert(
+  it("localOffset with no sideways part scales the facing", async () => {
+    await fc.assert(
       fc.property(unit, reach, (f, a) => {
         const o = localOffset(f, a, 0);
         expect(o.x + 0).toBe(f.x * a + 0);
@@ -137,8 +137,8 @@ describe("vec", () => {
     );
   });
 
-  it("toLocal undoes localOffset with seat x on the left", () => {
-    fc.assert(
+  it("toLocal undoes localOffset with seat x on the left", async () => {
+    await fc.assert(
       fc.property(unit, reach, reach, (f, a, s) => {
         const back = toLocal(localOffset(f, a, s), f);
         expect(back.x).toBeCloseTo(-s, 9);
@@ -152,8 +152,8 @@ describe("approach", () => {
   const n = fc.double({ min: -1000, max: 1000, noNaN: true });
   const step = fc.double({ min: 0, max: 100, noNaN: true });
 
-  it("moves up by at most `up` toward a higher target and down by at most `down` toward a lower one", () => {
-    fc.assert(
+  it("moves up by at most `up` toward a higher target and down by at most `down` toward a lower one", async () => {
+    await fc.assert(
       fc.property(n, n, step, step, (prev, target, up, down) => {
         const r = approach(prev, target, up, down);
         if (target > prev) {
@@ -167,8 +167,8 @@ describe("approach", () => {
     );
   });
 
-  it("never passes the target", () => {
-    fc.assert(
+  it("never passes the target", async () => {
+    await fc.assert(
       fc.property(n, n, step, step, (prev, target, up, down) => {
         const r = approach(prev, target, up, down);
         expect((r - target) * (prev - target)).toBeGreaterThanOrEqual(-1e-6);
@@ -179,8 +179,8 @@ describe("approach", () => {
     );
   });
 
-  it("lands exactly on the target when it is within one step", () => {
-    fc.assert(
+  it("lands exactly on the target when it is within one step", async () => {
+    await fc.assert(
       fc.property(n, n, step, step, (prev, target, up, down) => {
         fc.pre(target > prev ? target - prev <= up : prev - target <= down);
         expect(approach(prev, target, up, down)).toBeCloseTo(target, 9);
@@ -188,8 +188,8 @@ describe("approach", () => {
     );
   });
 
-  it("with one step, moves the same in both directions", () => {
-    fc.assert(
+  it("with one step, moves the same in both directions", async () => {
+    await fc.assert(
       fc.property(n, n, step, (prev, target, up) => {
         expect(approach(prev, target, up)).toBe(approach(prev, target, up, up));
       }),
@@ -197,8 +197,8 @@ describe("approach", () => {
   });
 });
 
-it("converts degrees and computes forward with exact arithmetic", () => {
-  fc.assert(
+it("converts degrees and computes forward with exact arithmetic", async () => {
+  await fc.assert(
     fc.property(yaw, (d) => {
       expect(degToRad(d)).toBe((d * Math.PI) / 180);
       expect(forward(d)).toEqual({
@@ -212,8 +212,8 @@ it("converts degrees and computes forward with exact arithmetic", () => {
 describe("distances", () => {
   const position = fc.record({ x: coord, y: coord, z: coord });
 
-  it("squared distance is symmetric, nonnegative, and zero at the same point", () => {
-    fc.assert(
+  it("squared distance is symmetric, nonnegative, and zero at the same point", async () => {
+    await fc.assert(
       fc.property(position, position, (a, b) => {
         expect(distanceSq(a, b)).toBe(distanceSq(b, a));
         expect(distanceSq(a, b)).toBeGreaterThanOrEqual(0);
@@ -225,8 +225,8 @@ describe("distances", () => {
     );
   });
 
-  it("horizontal distance is symmetric and independent of height", () => {
-    fc.assert(
+  it("horizontal distance is symmetric and independent of height", async () => {
+    await fc.assert(
       fc.property(position, position, (a, b) => {
         expect(distanceXZ(a, b)).toBe(distanceXZ(b, a));
         expect(distanceXZ(a, a)).toBe(0);
@@ -242,8 +242,8 @@ describe("3D vectors and rectangles", () => {
   const n = fc.integer({ min: -10000, max: 10000 });
   const v = fc.record({ x: n, y: n, z: n });
   const p = fc.record({ x: n, z: n });
-  it("reverses addition and measures symmetric 3D distance", () => {
-    fc.assert(
+  it("reverses addition and measures symmetric 3D distance", async () => {
+    await fc.assert(
       fc.property(v, v, (a, b) => {
         expect(sub3(add3(a, b), b)).toEqual(a);
         expect(distance3(a, b)).toBe(length3(sub3(a, b)));
@@ -251,8 +251,8 @@ describe("3D vectors and rectangles", () => {
       }),
     );
   });
-  it("is zero inside and measures distance to an outside corner", () => {
-    fc.assert(
+  it("is zero inside and measures distance to an outside corner", async () => {
+    await fc.assert(
       fc.property(p, p, p, (a, b, point) => {
         const r = {
           minX: Math.min(a.x, b.x),
@@ -273,9 +273,9 @@ describe("3D vectors and rectangles", () => {
       }),
     );
   });
-  it("matches the former ground gap and bumper formulas", () => {
+  it("matches the former ground gap and bumper formulas", async () => {
     const d = fc.double({ min: -100, max: 100, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(d, d, d, d, d, d, (x, z, px, pz, boxZ, halfRaw) => {
         const half = Math.abs(halfRaw);
         const point = { x: px, z: pz };

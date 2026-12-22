@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { RoofTentHostGuard } from "../../../src/application/camp/roofTentHostGuard";
 import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
@@ -8,8 +8,8 @@ import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import { FakeRoofTentWorld, PLAYER, PRESENT } from "./fakeRoofTentWorld";
 
 describe("RoofTentHostGuard", () => {
-  it("removes known departed hosts in lifecycle order and keeps unknown hosts", () => {
-    fc.assert(
+  it("removes known departed hosts in lifecycle order and keeps unknown hosts", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom("present", "unknown", "removed"),
         fc.boolean(),
@@ -78,8 +78,8 @@ describe("RoofTentHostGuard", () => {
     expect(world.loaded()).toEqual(["ground", "table"]);
   });
 
-  it("isolates failed removals and returns exactly one item per removed tent", () => {
-    fc.assert(
+  it("isolates failed removals and returns exactly one item per removed tent", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.boolean()), (failures) => {
         const world = new FakeRoofTentWorld();
         const ids = failures.map((_, index) => asRoofTentId(`${index}`));

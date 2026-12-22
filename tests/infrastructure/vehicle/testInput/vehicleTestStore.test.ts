@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId, type VehicleId } from "../../../../src/domain/shared/ids";
 import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInput/vehicleTestStore";
@@ -6,7 +6,7 @@ import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInp
 const value = fc.string();
 
 describe("VehicleTestStore", () => {
-  it("agrees with a Map after arbitrary set, clear, and retain sequences", () => {
+  it("agrees with a Map after arbitrary set, clear, and retain sequences", async () => {
     const ids = [asVehicleId("a"), asVehicleId("b"), asVehicleId("c")];
     const id = fc.constantFrom(...ids);
     const anyOperation = fc.oneof(
@@ -14,7 +14,7 @@ describe("VehicleTestStore", () => {
       fc.record({ kind: fc.constant("clear"), id }),
       fc.record({ kind: fc.constant("retain"), ids: fc.subarray(ids) }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(anyOperation), (operations) => {
         const store = new VehicleTestStore<string>();
         const model = new Map<VehicleId, string>();

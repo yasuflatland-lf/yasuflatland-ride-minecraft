@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { TakeBackParasol } from "../../../src/application/resort/takeBackParasol";
 import { asParasolId } from "../../../src/domain/resort/ids";
@@ -6,8 +6,8 @@ import { PARASOL_SPEC } from "../../../src/domain/resort/spec";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { fakeParasolWorld } from "./fakeParasolWorld";
 
-it("clears the ceiling, removes, returns a plain item to the hitter and announces on the third hit", () => {
-  fc.assert(
+it("clears the ceiling, removes, returns a plain item to the hitter and announces on the third hit", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 10000 }),
       fc.integer({ min: 1, max: PARASOL_SPEC.recovery.resetTicks }),

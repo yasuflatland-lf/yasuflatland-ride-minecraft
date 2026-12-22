@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import { CamperDrive } from "../../../src/domain/vehicle/kinds/camper/drive";
@@ -6,9 +6,9 @@ import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile
 import { Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { riderView } from "../../support/riders";
 
-it("recognizes the driver and the enabled wheel deck seat while held", () => {
+it("recognizes the driver and the enabled wheel deck seat while held", async () => {
   const seats = [...CAMPER_PROFILE.seats.positions.keys()];
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.subarray(seats),
       fc.subarray(seats),

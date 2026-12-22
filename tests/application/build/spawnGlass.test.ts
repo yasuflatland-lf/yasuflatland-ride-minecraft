@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { SpawnGlass } from "../../../src/application/build/spawnGlass";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -38,8 +38,8 @@ function setup() {
   return { blocks, feedback, spawnGlass };
 }
 
-it("preserves kept and protected blocks and silently accepts existing glass", () => {
-  fc.assert(
+it("preserves kept and protected blocks and silently accepts existing glass", async () => {
+  await fc.assert(
     fc.property(
       command,
       fc.oneof(kept, replaceable, fc.constant(SPAWN_GLASS)),
@@ -61,8 +61,8 @@ it("preserves kept and protected blocks and silently accepts existing glass", ()
   );
 });
 
-it("refuses kept blocks even when the cell is editable", () => {
-  fc.assert(
+it("refuses kept blocks even when the cell is editable", async () => {
+  await fc.assert(
     fc.property(command, kept, (cmd, before) => {
       const { blocks, feedback, spawnGlass } = setup();
       blocks.put(cmd.cell, before);
@@ -73,8 +73,8 @@ it("refuses kept blocks even when the cell is editable", () => {
   );
 });
 
-it("writes glass exactly once at the requested cell and dimension", () => {
-  fc.assert(
+it("writes glass exactly once at the requested cell and dimension", async () => {
+  await fc.assert(
     fc.property(command, replaceable, (cmd, before) => {
       const { blocks, feedback, spawnGlass } = setup();
       blocks.put(cmd.cell, before);
@@ -93,8 +93,8 @@ it("writes glass exactly once at the requested cell and dimension", () => {
 
 it.each(["unreadableCells", "refusedCells"] as const)(
   "reports a refusal for %s",
-  (failure) => {
-    fc.assert(
+  async (failure) => {
+    await fc.assert(
       fc.property(command, (cmd) => {
         const { blocks, feedback, spawnGlass } = setup();
         blocks[failure].add(cellKey(cmd.cell));

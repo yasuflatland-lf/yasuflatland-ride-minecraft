@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { boxOf, cellBox, contains } from "../../../src/domain/build/box";
 import {
@@ -35,8 +35,8 @@ const neighbours = ({ x, y, z }: Cell): Cell[] => [
 ];
 
 describe("cylinder geometry", () => {
-  it("mirrors every fill across both footprint axes, including even sizes", () => {
-    fc.assert(
+  it("mirrors every fill across both footprint axes, including even sizes", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const { min, max } = spec.base;
         for (const fill of fillStylesFor("cylinder")) {
@@ -55,8 +55,8 @@ describe("cylinder geometry", () => {
     );
   });
 
-  it("counts distinct cells within the footprint and upward height layers", () => {
-    fc.assert(
+  it("counts distinct cells within the footprint and upward height layers", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const bounds = cellBox(spec.base.min, {
           ...spec.base.max,
@@ -72,8 +72,8 @@ describe("cylinder geometry", () => {
     );
   });
 
-  it("nests tube inside hollow inside a full prism with solid caps", () => {
-    fc.assert(
+  it("nests tube inside hollow inside a full prism with solid caps", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const filled = [...cylinderPlacement.cells(spec, "fill")];
         const hollow = [...cylinderPlacement.cells(spec, "hollow")];
@@ -99,8 +99,8 @@ describe("cylinder geometry", () => {
     );
   });
 
-  it("walls contain exactly the boundary and stop outside flood reaching the interior", () => {
-    fc.assert(
+  it("walls contain exactly the boundary and stop outside flood reaching the interior", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const flat = { ...spec, height: 1 };
         const filled = [...cylinderPlacement.cells(flat, "fill")];
@@ -141,8 +141,8 @@ describe("cylinder geometry", () => {
     );
   });
 
-  it("keeps a 1x1 footprint as one column for every fill", () => {
-    fc.assert(
+  it("keeps a 1x1 footprint as one column for every fill", async () => {
+    await fc.assert(
       fc.property(origin, size, (min, height) => {
         const spec: HeightedSpec = {
           base: boxOf(cellOf(min), cellOf(min)),
@@ -161,8 +161,8 @@ describe("cylinder geometry", () => {
     );
   });
 
-  it("never decreases the filled column count when a square grows", () => {
-    fc.assert(
+  it("never decreases the filled column count when a square grows", async () => {
+    await fc.assert(
       fc.property(origin, size, (min, width) => {
         const square = (width: number): HeightedSpec => ({
           base: boxOf(
@@ -198,8 +198,8 @@ describe("cylinder geometry", () => {
     );
   });
 
-  it("caps height at the inclusive world top with a minimum of one", () => {
-    fc.assert(
+  it("caps height at the inclusive world top with a minimum of one", async () => {
+    await fc.assert(
       fc.property(spec, coordinate, ({ base }, worldTopY) => {
         expect(
           cylinderVolume.maxHeight(base, { minY: -64, maxY: worldTopY }),
@@ -241,8 +241,8 @@ describe("cylinder geometry", () => {
     }
   });
 
-  it("bounds preview samples to the budget and places them on ellipses or extreme lines", () => {
-    fc.assert(
+  it("bounds preview samples to the budget and places them on ellipses or extreme lines", async () => {
+    await fc.assert(
       fc.property(spec, fc.integer({ min: -5, max: 150 }), (spec, budget) => {
         const points = cylinderVolume.wireframe(spec, budget);
         expect(points.length).toBeLessThanOrEqual(Math.max(0, budget));

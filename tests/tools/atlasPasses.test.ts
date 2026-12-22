@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -24,7 +24,7 @@ print(json.dumps(${expression}))`),
 it("packs both regions tightly with the requested gutter", async () => {
   const side = fc.integer({ min: 1, max: 12 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(side, side),
       fc.tuple(side, side),
       fc.integer({ min: 1, max: 4 }),

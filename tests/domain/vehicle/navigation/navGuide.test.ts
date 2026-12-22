@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { NavGuideThrottle } from "../../../../src/domain/vehicle/navigation/navGuide";
@@ -8,8 +8,8 @@ const tick = fc.nat();
 const offset = fc.integer({ min: 0, max: SPEC.navGuideInterval - 1 });
 const player = asPlayerId("rider");
 
-it("suppresses taps within the interval after either guide and allows a tap at expiry", () => {
-  fc.assert(
+it("suppresses taps within the interval after either guide and allows a tap at expiry", async () => {
+  await fc.assert(
     fc.property(
       tick,
       fc.constantFrom("select", "tap"),
@@ -28,8 +28,8 @@ it("suppresses taps within the interval after either guide and allows a tap at e
   );
 });
 
-it("always allows selection and refreshes the tap interval", () => {
-  fc.assert(
+it("always allows selection and refreshes the tap interval", async () => {
+  await fc.assert(
     fc.property(tick, offset, (start, elapsed) => {
       const throttle = new NavGuideThrottle();
       expect(throttle.allow(player, start, "tap")).toBe(true);
@@ -42,8 +42,8 @@ it("always allows selection and refreshes the tap interval", () => {
   );
 });
 
-it("keeps tap intervals independent for each player", () => {
-  fc.assert(
+it("keeps tap intervals independent for each player", async () => {
+  await fc.assert(
     fc.property(tick, offset, fc.string(), (start, elapsed, id) => {
       const throttle = new NavGuideThrottle();
       const other = asPlayerId(`other:${id}`);

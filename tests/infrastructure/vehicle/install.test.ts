@@ -6,7 +6,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
@@ -62,9 +62,9 @@ vi.mock("@minecraft/server-ui", () => ({}));
 
 beforeEach(() => vi.resetAllMocks());
 
-it("gives no vehicle on join regardless of legacy receipt flags", () => {
+it("gives no vehicle on join regardless of legacy receipt flags", async () => {
   installVehicles({ isCampSpace: () => false, laterSwitchTargets: () => [] });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.subarray([
         "yasu_ride:starter_received",

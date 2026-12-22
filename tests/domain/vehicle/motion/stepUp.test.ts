@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   SUV_SPEC,
@@ -47,8 +47,8 @@ const startIn = (s: number) =>
 const laneIndex = fc.integer({ min: 0, max: 2 });
 
 describe("stepHeight (ADR 0004, 0035)", () => {
-  it("moves the scan with the body's front and ignores obstacles behind its scan start", () => {
-    fc.assert(
+  it("moves the scan with the body's front and ignores obstacles behind its scan start", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 4, max: 8, noNaN: true }),
         laneIndex,
@@ -89,8 +89,8 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     );
   });
 
-  it("checks clearance above a step against the body's height", () => {
-    fc.assert(
+  it("checks clearance above a step against the body's height", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.5, max: 1, noNaN: true }),
         fc.double({ min: 2.1, max: 3, noNaN: true }),
@@ -111,8 +111,8 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     );
   });
 
-  it("checks overhead at the ceiling of the body's height", () => {
-    fc.assert(
+  it("checks overhead at the ceiling of the body's height", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.5, max: 1, noNaN: true }),
         fc.double({ min: 2.1, max: 3, noNaN: true }),
@@ -140,8 +140,8 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     );
   });
 
-  it("jumps for a step of height 2 within look-ahead range (on any ray)", () => {
-    fc.assert(
+  it("jumps for a step of height 2 within look-ahead range (on any ray)", async () => {
+    await fc.assert(
       fc.property(
         speed.chain((s) => fc.tuple(fc.constant(s), startIn(s))),
         laneIndex,
@@ -154,7 +154,7 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     );
   });
 
-  it("does not jump when all obstacles have a height of 3 or more", () => {
+  it("does not jump when all obstacles have a height of 3 or more", async () => {
     const lane = fc.option(
       fc.record({
         start: fc.double({ min: 1, max: 5, noNaN: true }),
@@ -162,15 +162,15 @@ describe("stepHeight (ADR 0004, 0035)", () => {
       }),
       { nil: undefined },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.tuple(lane, lane, lane), speed, (lanes, s) => {
         expect(stepHeight(terrain(lanes), s)).toBe(0);
       }),
     );
   });
 
-  it("does not jump if another ray has an obstacle of height 3 or more closer than or at the same distance as a step of height 2", () => {
-    fc.assert(
+  it("does not jump if another ray has an obstacle of height 3 or more closer than or at the same distance as a step of height 2", async () => {
+    await fc.assert(
       fc.property(
         speed.chain((s) => fc.tuple(fc.constant(s), startIn(s))),
         fc.double({ min: 0, max: 1, noNaN: true }),
@@ -195,8 +195,8 @@ describe("stepHeight (ADR 0004, 0035)", () => {
   const stepTop = 2;
   const firstFreeCeiling = Math.ceil(stepTop + SUV_SPEC.carHeight);
 
-  it("does not jump if there is no room (SUV_SPEC.carHeight) for the vehicle above a step of height 2", () => {
-    fc.assert(
+  it("does not jump if there is no room (SUV_SPEC.carHeight) for the vehicle above a step of height 2", async () => {
+    await fc.assert(
       fc.property(
         speed.chain((s) => fc.tuple(fc.constant(s), startIn(s))),
         fc.integer({ min: stepTop, max: firstFreeCeiling - 1 }),
@@ -209,8 +209,8 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     );
   });
 
-  it("jumps onto a step of height 2 when the ceiling leaves room for SUV_SPEC.carHeight", () => {
-    fc.assert(
+  it("jumps onto a step of height 2 when the ceiling leaves room for SUV_SPEC.carHeight", async () => {
+    await fc.assert(
       fc.property(
         speed.chain((s) => fc.tuple(fc.constant(s), startIn(s))),
         fc.integer({ min: firstFreeCeiling, max: firstFreeCeiling + 3 }),
@@ -232,8 +232,8 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     ).toBe(0);
   });
 
-  it("jumps a height-1 step within look-ahead range, which a controlling rider keeps the engine from stepping (ADR 0035)", () => {
-    fc.assert(
+  it("jumps a height-1 step within look-ahead range, which a controlling rider keeps the engine from stepping (ADR 0035)", async () => {
+    await fc.assert(
       fc.property(
         speed.chain((s) => fc.tuple(fc.constant(s), startIn(s))),
         laneIndex,
@@ -246,9 +246,9 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     );
   });
 
-  it("jumps the higher step whichever rays at the same distance find heights 1 and 2", () => {
+  it("jumps the higher step whichever rays at the same distance find heights 1 and 2", async () => {
     const start = SUV_SPEC.hitboxFront + 0.2;
-    fc.assert(
+    await fc.assert(
       fc.property(laneIndex, laneIndex, (low, high) => {
         fc.pre(low !== high);
         const lanes: (Lane | undefined)[] = [undefined, undefined, undefined];
@@ -259,8 +259,8 @@ describe("stepHeight (ADR 0004, 0035)", () => {
     );
   });
 
-  it("does not jump for a block the hitbox already reaches over, such as a step it is climbing", () => {
-    fc.assert(
+  it("does not jump for a block the hitbox already reaches over, such as a step it is climbing", async () => {
+    await fc.assert(
       fc.property(speed, laneIndex, fc.constantFrom(1, 2), (s, i, height) => {
         const lane = STEP_LANES[i];
         const underHitbox: SolidAt = (ahead, side, dy) =>
@@ -304,8 +304,8 @@ function stepHeight(solid: SolidAt, speed: number): 0 | 1 | 2 {
 }
 
 describe("stepLanes", () => {
-  it("is symmetric around the centerline and contains 0", () => {
-    fc.assert(
+  it("is symmetric around the centerline and contains 0", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.01, max: 5, noNaN: true }), (o) => {
         const lanes = stepLanes(o);
         expect(lanes).toEqual([0, -o, o]);

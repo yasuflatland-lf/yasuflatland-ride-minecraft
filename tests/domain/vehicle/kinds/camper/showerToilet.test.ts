@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { Vec3 } from "../../../../../src/domain/shared/vec";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
@@ -48,8 +48,8 @@ const press = fc.record({
   dz: fc.double({ min: -2, max: 2, noNaN: true }),
 });
 
-it("closes an open shower door from either side, opens a shut one from outside, runs the shower from inside only behind a shut door, and ignores a tap's echo within a swing (ADR 0098, 0105, 0118)", () => {
-  fc.assert(
+it("closes an open shower door from either side, opens a shut one from outside, runs the shower from inside only behind a shut door, and ignores a tap's echo within a swing (ADR 0098, 0105, 0118)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 3 }),
       fc.array(press, { minLength: 1, maxLength: 12 }),

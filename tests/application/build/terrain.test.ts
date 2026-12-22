@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ChooseTerrain } from "../../../src/application/build/chooseTerrain";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
@@ -81,8 +81,8 @@ const removeAbove = (e: ReturnType<typeof setup>) => {
   e.confirm.execute({ playerId });
 };
 
-it("keeps the floor and clears everything above it to the world top, whichever point is lower", () => {
-  fc.assert(
+it("keeps the floor and clears everything above it to the world top, whichever point is lower", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 4 }),
       fc.integer({ min: 1, max: 4 }),
@@ -199,10 +199,10 @@ it("keeps protected and kept cells and clears the rest", () => {
   expect(e.world.stateAt(overworld, open)).toEqual(AIR);
 });
 
-it("refuses a terrain operation exactly when either footprint side exceeds the limit", () => {
+it("refuses a terrain operation exactly when either footprint side exceeds the limit", async () => {
   const limit = BUILD_SPEC.maxTerrainSide;
   const bottom = OVERWORLD_RANGE.minY;
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom("removeAbove" as const, "fillBelow" as const),
       fc.constantFrom("x" as const, "z" as const),
@@ -480,8 +480,8 @@ it.each([
   },
 );
 
-it("keeps the confirmed box for Copy while Fill below uses the original corners", () => {
-  fc.assert(
+it("keeps the confirmed box for Copy while Fill below uses the original corners", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 2, max: 8 }), (height) => {
       const e = setup();
       const from = cellOf({ x: 0, y: 60, z: 0 });
