@@ -31,3 +31,7 @@ export function centeredBox(
 export function worldFront(front: Facing, turn: QuarterTurn): Facing {
   return FACINGS[(FACINGS.indexOf(front) + turn) % 4] as Facing;
 }
+
+export function turnedFront(front: Facing): Facing {
+  return worldFront(front, 3);
+}

@@ -4,6 +4,7 @@ import { cellOf } from "../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../domain/shared/ids";
 import { BedrockStructureCatalog } from "../../infrastructure/build/bedrock/bedrockStructureCatalog";
 import { BedrockStructureStore } from "../../infrastructure/build/bedrock/bedrockStructureStore";
+import { PASTE_ROTATE_TYPE } from "../../infrastructure/build/identifiers";
 import type { Arena } from "../arena";
 import type { Outcome } from "../outcome";
 import { check, pasteStep, withBuilder } from "./buildFlow";
@@ -110,4 +111,58 @@ export async function buildPlacerCatalog(a: Arena): Promise<Outcome> {
   } finally {
     world.structureManager.delete(name);
   }
+}
+
+export function buildPlacerMemory(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const name = `mystructure:memory_${a.lane.index}_${system.currentTick}`;
+    const start = f.cell(),
+      end = f.cell(1, 0, 0),
+      center = f.cell(12, 0, 12);
+    f.block(start).setType("minecraft:diamond_block");
+    f.block(end).setType("minecraft:gold_block");
+    f.block(center).setType("minecraft:stone");
+    const first = f.cell(12, 2, 11),
+      second = f.cell(12, 2, 12);
+    for (const c of [first, second]) f.block(c).setType("minecraft:air");
+    await f.lookSettled(180);
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      a.dim.runCommand(
+        `structure save ${name} ${start.x} ${start.y} ${start.z} ${end.x} ${end.y} ${end.z} false memory true`,
+      );
+      check(
+        (await f.edit(`placer ${name}`)).flow.kind === "pasteAim",
+        "Borrowing failed",
+      );
+      f.holdControl(PASTE_ROTATE_TYPE);
+      await f.press("itemUse");
+      f.hold(true);
+      await f.edit("lift 1");
+      const changed = await f.state();
+      check(
+        changed.front === "east" && changed.lift === 1,
+        "Turn or lift failed",
+      );
+      check(
+        (await f.menu("paste", "endPaste")).flow.kind === "idle",
+        "End pasting failed",
+      );
+      await f.edit(`placer ${name}`);
+      const loaded = await f.state();
+      check(
+        loaded.front === changed.front && loaded.lift === changed.lift,
+        "Lost remembered placement",
+      );
+      const pasted = await pasteStep(f, center.x, center.y, center.z, "up");
+      check(pasted.message === "editDoneCount", "Retap failed");
+      check(
+        f.block(first).typeId === "minecraft:diamond_block" &&
+          f.block(second).typeId === "minecraft:gold_block",
+        "Expected the raised row to run south",
+      );
+    } finally {
+      world.structureManager.delete(name);
+    }
+  });
 }

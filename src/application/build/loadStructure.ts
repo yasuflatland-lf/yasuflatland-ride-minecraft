@@ -2,12 +2,14 @@ import { borrowedClipboard } from "../../domain/build/clipboard/clipboard";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { BuildFeedback } from "./ports/feedback";
+import type { PlacerMemory } from "./ports/placerMemory";
 import type { StructureCatalog } from "./ports/structureCatalog";
 
 export class LoadStructure {
   constructor(
     private readonly repo: BuildSessionRepository,
     private readonly catalog: Pick<StructureCatalog, "find">,
+    private readonly memory: PlacerMemory,
     private readonly feedback: BuildFeedback,
   ) {}
   execute({
@@ -22,7 +24,10 @@ export class LoadStructure {
       this.feedback.showMessage(playerId, { message: "structureNotFound" });
       return "notFound";
     }
-    const clipboard = borrowedClipboard({ ...info, front: "south", lift: 0 });
+    const clipboard = borrowedClipboard({
+      ...info,
+      ...this.memory.placementOf(info.name),
+    });
     const session = this.repo.getOrCreate(playerId);
     let result: "loaded" | "busy" = "busy";
     this.repo.update(session, (s) => {

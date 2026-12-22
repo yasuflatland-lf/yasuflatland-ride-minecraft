@@ -42,6 +42,7 @@ export function installBuildTestHooks(
     ctx.endSession,
     ctx.structures,
     ctx.loadStructure,
+    ctx.liftPlacement,
     { aim: testAim, preview: ctx.preview },
   );
 }
