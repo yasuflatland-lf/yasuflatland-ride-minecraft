@@ -19,8 +19,8 @@ On 2026-12-22, a throwaway server loaded the packs as folders under `behavior_pa
 - **M3.** The listener subscribed at module load and received the `worldLoad` announcement at tick 0 in both pack orders.
 - **M4.** The listener sent `yasu_build:list_structures` at tick 40 and received pack A's reply in the same tick.
 - **M5.** The listener sent itself messages of 1,800, 2,048, 2,049 and 4,096 characters. All arrived unchanged. The probe tested no longer messages.
-- **M6.** The median for 100 announced lookups was 0 ms, though resolving all 100 for the first time cost 524 to 687 ms once per start. First-start medians for 400 missing identifiers ranged from 9.5 to 11.5 ms. The median across all 40 first-start totals was exactly at the 10 ms threshold. `CACHE_LOOKUPS`: no.
-- **M7.** After `/reload`, `worldLoad` fired again in both packs and the structure pack announced again on its own. The `system.run` request got a reply before the pack's `worldLoad` at first start and after reload. A request only on `worldLoad` suffices. `REQUEST_ON_SCRIPT_START`: no.
+- **M6.** The median for 100 announced lookups was 0 ms, though resolving all 100 for the first time cost 524 to 687 ms once per start. First-start medians for 400 missing identifiers ranged from 9.5 to 11.5 ms. The median of all 40 first-start missing totals was exactly at the 10 ms threshold. `CACHE_LOOKUPS`: no.
+- **M7.** After `/reload`, `worldLoad` fired again in both packs and the structure pack announced again on its own. The request that the listener scheduled with `system.run` at module load got a reply before the pack's `worldLoad` at first start and after reload. A request only on `worldLoad` suffices. `REQUEST_ON_SCRIPT_START`: no.
 
 ## Decision
 
