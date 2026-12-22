@@ -1,4 +1,5 @@
 import type { IssueCode } from "../../../lib/application/packInput";
+import { LIMITS } from "../../../lib/domain/limits";
 import type { StructureSize } from "../../../lib/domain/structureSize";
 
 const messages: Record<IssueCode, string | null> = {
@@ -8,7 +9,7 @@ const messages: Record<IssueCode, string | null> = {
   "packName.invalidCharacters":
     "Start with a lowercase letter, then use lowercase letters, digits or underscores.",
   "packName.reserved": "This name is reserved. Choose another.",
-  "structures.tooMany": "A pack holds up to 40 structures. Remove some.",
+  "structures.tooMany": `A pack holds up to ${LIMITS.maxStructures} structures. Remove some.`,
   "structures.totalTooLarge": "The files total more than 128 MB. Remove some.",
   "structure.name.empty": "Enter a name.",
   "structure.name.tooLong": "Use 64 characters or fewer.",
