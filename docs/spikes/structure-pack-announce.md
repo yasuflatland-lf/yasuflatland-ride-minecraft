@@ -214,7 +214,9 @@ The probe ran once in each pack order, then repeated both orders when the machin
 
 The 0 ms announced median in every run hides a one-time cost. At first start, resolving each structure for the first time took 524 to 687 ms in total. Every later repetition took 0 or 1 ms, including the first repetition after `/reload`.
 
-`CACHE_LOOKUPS`: no. The rule calls for a cache if either median exceeds 10 ms. The decision uses first start because `/reload` is a developer action. Three of the four first-start missing medians fell below the threshold, including the run at the lowest load. The median of all 40 first-start missing totals was exactly 10 ms. That leaves little margin. After reload, all four missing medians exceeded the threshold. These measurements cover a desktop host only. Costs on iPad and a Realm remain unknown.
+`CACHE_LOOKUPS`: yes. The picker caches lookups of announced names. For each M6 run, we take the median of ten totals for announced names and the median of ten totals for missing identifiers. The rule calls for a cache when either median exceeds 10 ms, one fifth of a tick. The median for missing identifiers exceeded that threshold in one first-start run (11.5 ms in `run-pack-first-quiet.log`) and all four after-reload runs (11.5, 11.5, 11 and 11 ms). The other three first-start medians were 9.5 ms.
+
+For context, the median of all 40 first-start missing totals was exactly 10 ms. Those totals tended to rise within a run. Across the four runs, the median was 8.5 ms for repetitions 1 to 5 and 11 ms for repetitions 6 to 10. The cause is unknown. A cache does not remove the 524 to 687 ms cost of resolving all 100 structures for the first time. These measurements cover a desktop host only. Costs on iPad and a Realm remain unknown.
 
 ### First-start totals
 
