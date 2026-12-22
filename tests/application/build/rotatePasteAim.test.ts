@@ -4,9 +4,11 @@ import { RotatePasteAim } from "../../../src/application/build/rotatePasteAim";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf } from "../../../src/domain/build/box";
+import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 import { nextQuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
 import { selectionOf } from "../../../src/domain/build/selection";
+import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { structureClipboard } from "../../support/buildClipboard";
@@ -26,7 +28,11 @@ it("hints and preserves every inactive flow, including a missing session", () =>
     fc.property(cell, fc.boolean(), (at, hasClipboard) => {
       const repo = new FakeSessions();
       const feedback = new FakeFeedback();
-      const rotate = new RotatePasteAim(repo, feedback);
+      const rotate = new RotatePasteAim(
+        repo,
+        { placementOf: vi.fn(), remember: vi.fn() },
+        feedback,
+      );
       expect(rotate.execute({ playerId })).toBe("ignored");
       expect(repo.get(playerId)).toBeUndefined();
       const session = repo.getOrCreate(playerId);
@@ -90,9 +96,12 @@ it("advances the effective turn for any copy and gaze facing without editing", (
         session.tapPaste(blockTapOf(nether, box.min, "up"), 0, gaze);
         for (let i = 0; i < turns; i++) session.rotatePaste();
         const before = session.pasteTurn;
-        expect(new RotatePasteAim(repo, feedback).execute({ playerId })).toBe(
-          "rotated",
-        );
+        const memory = { placementOf: vi.fn(), remember: vi.fn() };
+        expect(
+          new RotatePasteAim(repo, memory, feedback).execute({ playerId }),
+        ).toBe("rotated");
+        expect(memory.remember).not.toHaveBeenCalled();
+        expect(memory.placementOf).not.toHaveBeenCalled();
         expect(session.pasteTurn).toBe(nextQuarterTurn(before));
         expect(session.clipboard).toBe(clipboard);
         expect(session.confirmedBox).toEqual({
@@ -106,4 +115,23 @@ it("advances the effective turn for any copy and gaze facing without editing", (
       },
     ),
   );
+});
+
+it("remembers a borrowed turn before the first tap with its lift", () => {
+  const repo = new FakeSessions(),
+    memory = { placementOf: vi.fn(), remember: vi.fn() };
+  const name = structureHandle("mystructure:house");
+  repo.getOrCreate(playerId).loadStructure(
+    borrowedClipboard({
+      name,
+      size: { x: 2, y: 1, z: 1 },
+      front: "south",
+      lift: 4,
+    }),
+  );
+  new RotatePasteAim(repo, memory, new FakeFeedback()).execute({ playerId });
+  expect(memory.remember).toHaveBeenCalledWith(name, {
+    front: "east",
+    lift: 4,
+  });
 });

@@ -127,7 +127,11 @@ import {
   buildGroundSnapSlope,
   buildGroundSnapWater,
 } from "./buildGroundSnap";
-import { buildPlacerCatalog, buildPlacerLoad } from "./buildPlacer";
+import {
+  buildPlacerCatalog,
+  buildPlacerLoad,
+  buildPlacerMemory,
+} from "./buildPlacer";
 import { buildRotateBox } from "./buildRotateBox";
 import { buildSpawnGlass } from "./buildSpawnGlass";
 import {
@@ -598,6 +602,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_paste_anchor_corner: buildPasteAnchorCorner,
   build_placer_catalog: buildPlacerCatalog,
   build_placer_load: buildPlacerLoad,
+  build_placer_memory: buildPlacerMemory,
   build_paste_centered: buildPasteCentered,
   build_paste_stays_aiming: buildPasteStaysAiming,
   build_paste_tap_retap: buildPasteTapRetap,

@@ -739,7 +739,11 @@ it("shows the effective degrees for every facing and manual turn, including no t
             4) *
           90;
         e.preview.execute(1);
-        const rotate = new RotatePasteAim(e.repo, e.feedback);
+        const rotate = new RotatePasteAim(
+          e.repo,
+          { placementOf: vi.fn(), remember: vi.fn() },
+          e.feedback,
+        );
         for (let press = 0; press <= 4; press++) {
           e.preview.refresh(alex, 1);
           expect(e.feedback.modes.at(-1)?.mode).toEqual({

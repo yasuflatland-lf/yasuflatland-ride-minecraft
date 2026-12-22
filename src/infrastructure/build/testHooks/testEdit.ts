@@ -5,6 +5,7 @@ import {
   world,
 } from "@minecraft/server";
 import type { EndBuildSession } from "../../../application/build/endBuildSession";
+import type { LiftPlacement } from "../../../application/build/liftPlacement";
 import type { LoadStructure } from "../../../application/build/loadStructure";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { BuildStructureStore } from "../../../application/build/ports/structures";
@@ -13,7 +14,11 @@ import type { ShowPreview } from "../../../application/build/showPreview";
 import type { UndoEdit } from "../../../application/build/undoEdit";
 import { AIR } from "../../../domain/build/blockState";
 import { boxOf } from "../../../domain/build/box";
-import { clipboardOf } from "../../../domain/build/clipboard/clipboard";
+import {
+  clipboardOf,
+  frontOf,
+  liftOf,
+} from "../../../domain/build/clipboard/clipboard";
 import { centeredPlacement } from "../../../domain/build/clipboard/placement";
 import { parseFacing } from "../../../domain/build/rotation/facing";
 import { selectionOf } from "../../../domain/build/selection";
@@ -48,6 +53,7 @@ export function registerTestEdit(
   endSession: EndBuildSession,
   structures: BuildStructureStore,
   loadStructure: LoadStructure,
+  liftPlacement: LiftPlacement,
   previewAim?: { aim: TestAimReader; preview: ShowPreview },
 ): void {
   const chooseFromMenu = new Map([
@@ -200,6 +206,18 @@ export function registerTestEdit(
                 : clipboard,
             );
           });
+        } else if (
+          command === "lift" &&
+          args.length === 1 &&
+          (args[0] === "1" || args[0] === "-1")
+        ) {
+          if (
+            liftPlacement.execute({
+              playerId,
+              delta: args[0] === "1" ? 1 : -1,
+            }) === "lifted"
+          )
+            previewAim?.preview.refresh(playerId, system.currentTick);
         } else if (command === "placer") {
           if (
             loadStructure.execute({ playerId, name: args.join(" ") }) ===
@@ -213,12 +231,16 @@ export function registerTestEdit(
           });
         } else if (command === "state" && args.length === 0) {
           const mode = messages.lastMode(playerId);
+          const clipboard = repo.get(playerId)?.clipboard;
           system.sendScriptEvent(
             TEST_RESULT_EVENT,
             JSON.stringify({
               player: player.name,
               ...describe.execute(playerId),
-              clipboard: repo.get(playerId)?.clipboard,
+              clipboard,
+              ...(clipboard
+                ? { front: frontOf(clipboard), lift: liftOf(clipboard) }
+                : {}),
               pasteReadyDegrees:
                 mode?.kind === "pasteReady" ? mode.degrees : undefined,
               ...(mode?.kind === "placeReady"

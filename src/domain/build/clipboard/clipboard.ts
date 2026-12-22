@@ -99,7 +99,7 @@ export function targetAt(
 ): PasteTarget {
   return {
     ...(clipboard.placement.kind === "centered"
-      ? { front: worldFront(oppositeFacing(clipboard.facing), turn) }
+      ? { front: worldFront(frontOf(clipboard), turn) }
       : {}),
     turn,
     box,
@@ -118,4 +118,11 @@ export function pasteTarget(
   const size = rotatedSize(clipboard.size, turn);
   const box = aimedBox(clipboard.placement, size, block, face, turn, facing);
   return targetAt(clipboard, box, turn, block);
+}
+
+export function frontOf(clipboard: Clipboard): Facing {
+  return oppositeFacing(clipboard.facing);
+}
+export function liftOf(clipboard: Clipboard): number {
+  return clipboard.placement.kind === "centered" ? clipboard.placement.lift : 0;
 }

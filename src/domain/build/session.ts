@@ -8,7 +8,15 @@ import { aimedHeight } from "./aim/height";
 import type { BlockState } from "./blockState";
 import type { BlockTap } from "./blockTap";
 import { boxWithHeight, type CellBox } from "./box";
-import { type Clipboard, ownedStructureOf } from "./clipboard/clipboard";
+import { turnedFront } from "./clipboard/centered";
+import {
+  type Clipboard,
+  frontOf,
+  isBorrowed,
+  liftOf,
+  ownedStructureOf,
+} from "./clipboard/clipboard";
+import { centeredPlacement } from "./clipboard/placement";
 import type { EditKind, EditRecord } from "./edit/change";
 import { isFillMaterial } from "./edit/guard";
 import {
@@ -57,7 +65,7 @@ import {
   type ModeInput,
   stepMode,
 } from "./mode";
-import { effectiveTurn, type Facing } from "./rotation/facing";
+import { effectiveTurn, type Facing, oppositeFacing } from "./rotation/facing";
 import { NO_TURN, type QuarterTurn } from "./rotation/quarterTurn";
 import {
   inDimension,
@@ -407,7 +415,31 @@ export class BuildSession {
 
   rotatePaste(): boolean {
     if (this.currentFlow.kind !== "pasteAim") return false;
-    this.transition(rotatePasteAim(this.currentFlow));
+    const clipboard = this.currentClipboard;
+    if (clipboard && isBorrowed(clipboard)) {
+      this.currentClipboard = {
+        ...clipboard,
+        facing: oppositeFacing(turnedFront(frontOf(clipboard))),
+      };
+    } else this.transition(rotatePasteAim(this.currentFlow));
+    return true;
+  }
+
+  liftPaste(delta: 1 | -1): boolean {
+    const clipboard = this.currentClipboard;
+    if (
+      this.currentFlow.kind !== "pasteAim" ||
+      !clipboard ||
+      !isBorrowed(clipboard)
+    )
+      return false;
+    const limit = BUILD_SPEC.placeLiftLimit;
+    this.currentClipboard = {
+      ...clipboard,
+      placement: centeredPlacement(
+        clamp(liftOf(clipboard) + delta, -limit, limit),
+      ),
+    };
     return true;
   }
 

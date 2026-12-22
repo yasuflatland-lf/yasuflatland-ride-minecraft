@@ -19,6 +19,7 @@ import { EditJobs } from "../../application/build/editJobs";
 import { EndBuildSession } from "../../application/build/endBuildSession";
 import { EndPasting } from "../../application/build/endPasting";
 import { LeaveBuild } from "../../application/build/leaveBuild";
+import { LiftPlacement } from "../../application/build/liftPlacement";
 import { ListStructures } from "../../application/build/listStructures";
 import { LoadStructure } from "../../application/build/loadStructure";
 import {
@@ -69,6 +70,7 @@ import { spawnGlassTarget } from "./bedrock/handlers/spawnGlass";
 import { registerTapTarget } from "./bedrock/handlers/tapTarget";
 import { registerWand } from "./bedrock/handlers/wand";
 import { SPAWN_GLASS_TYPE } from "./identifiers";
+import { DynamicPropertyPlacerMemory } from "./persistence/dynamicPropertyPlacerMemory";
 import { InMemorySessionRepository } from "./persistence/inMemorySessionRepository";
 
 export function installBuild(deps: {
@@ -164,8 +166,9 @@ export function installBuild(deps: {
     new SyncTapTarget(blocks, tapTargets),
     blocks,
   );
+  const memory = new DynamicPropertyPlacerMemory();
   const catalog = new BedrockStructureCatalog();
-  const loadStructure = new LoadStructure(repo, catalog, feedback);
+  const loadStructure = new LoadStructure(repo, catalog, memory, feedback);
   const menuCases = {
     loadStructure,
     openSelectionMenu: new OpenSelectionMenu(repo),
@@ -190,7 +193,7 @@ export function installBuild(deps: {
     resolveTarget,
     facing,
   );
-  const rotatePasteAim = new RotatePasteAim(repo, feedback);
+  const rotatePasteAim = new RotatePasteAim(repo, memory, feedback);
   const pressUndo = new PressUndo(
     new StepBackSelection(repo, feedback),
     cases.undo,
@@ -260,6 +263,7 @@ export function installBuild(deps: {
     menuChoices,
     pressUndo,
     endSession,
+    liftPlacement: new LiftPlacement(repo, memory),
     loadStructure,
     structures: ports.structures,
     onPlayerLeave,
