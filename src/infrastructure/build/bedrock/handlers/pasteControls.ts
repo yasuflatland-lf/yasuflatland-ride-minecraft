@@ -5,7 +5,8 @@ import type { PressUndo } from "../../../../application/build/pressUndo";
 import type { RotatePasteAim } from "../../../../application/build/rotatePasteAim";
 import type { RotateSelection } from "../../../../application/build/rotateSelection";
 import {
-  type PressRole,
+  type ControlRole,
+  isAimRole,
   type PressRoute,
   routePress,
 } from "../../../../domain/build/flow/press";
@@ -19,8 +20,6 @@ import {
 import { heldTypeId } from "../../../shared/heldItem";
 import { buildItemRole } from "../../identifiers";
 import { heldBuildItem } from "../heldBuildItem";
-
-type ControlRole = Exclude<PressRole, "wand">;
 
 export interface PasteControlRoutes {
   itemUse(player: Player): void;
@@ -153,5 +152,5 @@ export function registerPasteControls({
 
 function controlRole(typeId: string | undefined): ControlRole | undefined {
   const role = buildItemRole(typeId);
-  return role === "wand" ? undefined : role;
+  return isAimRole(role) ? undefined : role;
 }
