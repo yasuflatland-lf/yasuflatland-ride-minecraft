@@ -9,7 +9,7 @@ Each run used a fresh temporary directory mounted at `/data` in `structure-pack-
 - `EULA=TRUE`, `LEVEL_NAME=probe`, `LEVEL_TYPE=FLAT`
 - `CONTENT_LOG_CONSOLE_OUTPUT_ENABLED=true`, `CONTENT_LOG_FILE_ENABLED=true`
 
-Before startup, the probe copied one version of the structure pack and the listener as folders into `behavior_packs/` under the temporary directory. It wrote `worlds/probe/world_behavior_packs.json` as an array with one object per pack, using the header UUID for `pack_id` and the header version for `version`. The structure pack came first except in `run-v2-b.log`. After collecting the console log through the listener's completion message, the probe stopped and removed the container and removed the temporary directory.
+Before startup, the probe copied one version of the structure pack and the listener as folders into `behavior_packs/` under the temporary directory. It wrote `worlds/probe/world_behavior_packs.json` as an array with one object per pack, using the header UUID for `pack_id` and the header version for `version`. The structure pack came first except in `run-a2-exact.log` and `run-v2-b.log`. After collecting the console log through the listener's completion message, the probe stopped and removed the container and removed the temporary directory.
 
 ### Packs
 
@@ -56,7 +56,7 @@ The listener resolved the namespace folder as `probe_pack:marker`. Both spelling
 
 ## M2. Why the version changed
 
-BDS ignored pack A with the HHMMSS version `[2026, 1222, 153045]` on both attempts. The warnings identify pack A by UUID but print `1.0.0` even for the rejected versions.
+BDS ignored pack A with the HHMMSS version `[2026, 1222, 153045]` in both pack orders. The structure pack came first in `run-a.log`. The listener came first in `run-a2-exact.log`. The warnings identify pack A by UUID but print `1.0.0` even for the rejected versions.
 
 `run-a.log`
 
@@ -105,7 +105,7 @@ The controls changed only pack A's version, updating the header, both modules an
 [2026-12-22 07:06:41:361 WARN] [Scripting] [probe] get name=probe_pack:marker id=undefined size=undefined
 ```
 
-The owner chose `[year, month * 100 + day, floor((hour * 3600 + minute * 60 + second) / 2)]` using UTC fields. Counting complete two-second intervals since midnight keeps the patch below 65535. The two builds used 15:30:45 UTC and 16:00:00 UTC on 2026-12-22.
+The owner chose `[year, month * 100 + day, floor((hour * 3600 + minute * 60 + second) / 2)]` using UTC fields. Counting complete two-second intervals since midnight keeps the patch below 65535. The two versions encode 15:30:45 UTC and 16:00:00 UTC on 2026-12-22. The probe build script hard-codes both versions. It does not read the clock.
 
 ## M2 and M3. Pack order and the first announcement
 
