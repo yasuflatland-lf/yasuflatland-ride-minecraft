@@ -20,10 +20,9 @@ it("lists catalog entries and resolves remembered names through the ports", () =
   const memory = {
     typedNames: vi.fn(() => [structureHandle("house:gone"), remembered.name]),
   };
-  expect(new ListStructures(catalog, memory).execute()).toEqual([
-    engine,
-    remembered,
-  ]);
+  expect(
+    new ListStructures(catalog, memory, { names: () => [] }).execute(),
+  ).toEqual([engine, remembered]);
   expect(catalog.list).toHaveBeenCalledOnce();
   expect(memory.typedNames).toHaveBeenCalledOnce();
   expect(catalog.find.mock.calls).toEqual([["house:gone"], [remembered.name]]);

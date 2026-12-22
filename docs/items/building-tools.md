@@ -48,7 +48,7 @@ Copy takes everything in the box: blocks and air, chest and other container cont
 
 ## Placing a structure
 
-1. Hold Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad). Choose a loaded structure from the picker, or choose **Type a name** and enter its identifier. A structure from another add-on needs its name typed once; it appears among the remembered names on later visits while it still resolves.
+1. Hold Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad). Choose a structure from the picker. Structures from enabled packs made with Structure Pack Maker appear here. If another add-on does not announce its structure, choose **Type a name** and enter its identifier once. The picker remembers it on later visits while it still resolves.
 2. Face the site and tap a block with Structure Placer or Selection Wand. The outline centers the structure on the tapped column, with its bottom one block above the tap plus the remembered height offset. The marked bottom edge faces you.
 3. Use Paste Rotate until the side you want as the front faces you at the marked edge. Each press turns the structure clockwise by 90 degrees and remembers the new front.
 4. With Structure Placer or Selection Wand, use a plain air press to open the placer menu. Choose **Raise** or **Lower** to move the outline one block at a time. The menu reopens with the new height offset. Choose **Cancel** to return to aiming.

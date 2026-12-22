@@ -175,6 +175,7 @@ export function installBuild(deps: {
   );
   const memory = new DynamicPropertyPlacerMemory();
   const catalog = new BedrockStructureCatalog();
+  const listStructures = new ListStructures(catalog, memory, announced);
   const loadStructure = new LoadStructure(repo, catalog, memory, feedback);
   const menuCases = {
     liftPlacement: new LiftPlacement(repo, memory),
@@ -192,7 +193,7 @@ export function installBuild(deps: {
     repo,
     menuChoices,
     blocks,
-    new ListStructures(catalog, memory),
+    listStructures,
   );
   const pressPasteAim = new PressPasteAim(
     repo,
@@ -272,6 +273,7 @@ export function installBuild(deps: {
     pressUndo,
     endSession,
     liftPlacement: menuCases.liftPlacement,
+    listStructures,
     loadStructure,
     structures: ports.structures,
     onPlayerLeave,

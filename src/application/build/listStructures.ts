@@ -7,9 +7,7 @@ export class ListStructures {
   constructor(
     private readonly catalog: StructureCatalog,
     private readonly memory: Pick<PlacerMemory, "typedNames">,
-    private readonly announced: Readonly<{ names(): readonly string[] }> = {
-      names: () => [],
-    },
+    private readonly announced: Readonly<{ names(): readonly string[] }>,
   ) {}
   execute(): StructureInfo[] {
     return pickerRows({

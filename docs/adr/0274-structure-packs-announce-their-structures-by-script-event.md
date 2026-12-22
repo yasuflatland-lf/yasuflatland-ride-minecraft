@@ -51,4 +51,4 @@ system.afterEvents.scriptEventReceive.subscribe((event) => {
 
 ## Consequences
 
-Generate a pack once per set of structures. Two builds in the same two-second interval share a version. Ride receives and keeps the names. Listing them in the picker follows in [7/7] #3151. Import and re-import on iPad and operation on a Realm remain unverified.
+Generate a pack once per set of structures. Two builds in the same two-second interval share a version. Ride lists announced structures in the Structure Placer picker when their identifiers resolve. Import and re-import on iPad and operation on a Realm remain unverified.

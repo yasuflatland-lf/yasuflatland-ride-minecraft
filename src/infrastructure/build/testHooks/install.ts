@@ -7,6 +7,7 @@ import { registerTestEdit } from "./testEdit";
 import { registerTestInput } from "./testInput";
 import { registerTestMode } from "./testMode";
 import { registerTestPress } from "./testPress";
+import { registerTestStructures } from "./testStructures";
 import { registerTestTapTarget } from "./testTapTarget";
 
 export function installBuildTestHooks(
@@ -30,6 +31,7 @@ export function installBuildTestHooks(
     ctx.pressWand,
   );
   registerTestMode(ctx.modes, ctx.repo);
+  registerTestStructures(ctx.listStructures);
   const describe = new DescribeBuild(ctx.repo);
   registerTestPress(ctx.routes, ctx.pressWand, describe, messages);
   registerTestEdit(

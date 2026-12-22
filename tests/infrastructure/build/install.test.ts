@@ -194,6 +194,7 @@ it("installs test hooks separately and clears their player state on disconnect",
     isExcludedEntityType: () => false,
     uncopyableBlockTypes: [],
   });
+  expect(build.listStructures.execute).toBeTypeOf("function");
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
   expect(subscribe).toHaveBeenCalledTimes(1);
   installBuildTestHooks(build);
