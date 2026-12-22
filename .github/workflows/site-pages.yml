@@ -1,0 +1,52 @@
+name: Structure Pack Maker Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - pnpm-lock.yaml
+      - pnpm-workspace.yaml
+      - mise.toml
+      - .github/workflows/site-pages.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm site:build
+        env:
+          SITE_BASE_PATH: /yasuflatland-ride-minecraft
+          NEXT_TELEMETRY_DISABLED: "1"
+      - run: |
+          test -f site/out/index.html
+          touch site/out/.nojekyll
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/out
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
