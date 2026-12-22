@@ -16,13 +16,8 @@ export async function buildStructureAnnouncement(a: Arena): Promise<Outcome> {
     const events = system.afterEvents.scriptEventReceive;
     const listener = events.subscribe((event) => {
       if (event.id !== TEST_STRUCTURES_RESULT_EVENT) return;
-      try {
-        const reply = JSON.parse(event.message);
-        if (reply?.token === token && Array.isArray(reply.listed))
-          result = reply.listed;
-      } catch {
-        return;
-      }
+      const reply = JSON.parse(event.message);
+      if (reply.token === token) result = reply.listed;
     });
     try {
       system.sendScriptEvent(
