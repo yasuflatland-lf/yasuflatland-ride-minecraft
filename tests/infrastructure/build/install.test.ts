@@ -13,6 +13,7 @@ import {
   BUILD_UNDO_TYPE,
   SELECTION_WAND_TYPE,
   SPAWN_GLASS_TYPE,
+  STRUCTURES_EVENT,
   TEST_EDIT_EVENT,
   TEST_INPUT_EVENT,
   TEST_RESULT_EVENT,
@@ -176,6 +177,40 @@ it.each([false, true])(
       });
   },
 );
+
+it("warns once when structure announcements together exceed the memory limit", () => {
+  vi.resetAllMocks();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    installBuild({
+      isProtected: () => false,
+      isExcludedEntityType: () => false,
+      uncopyableBlockTypes: [],
+    });
+    const subscribe = vi.mocked(
+      system.afterEvents.scriptEventReceive.subscribe,
+    );
+    const announce = (offset: number) => {
+      const ids = Array.from({ length: 300 }, (_, i) => `pack:s${offset + i}`);
+      for (const [receive] of subscribe.mock.calls) {
+        receive({
+          sourceType: ScriptEventSource.Server,
+          id: STRUCTURES_EVENT,
+          message: JSON.stringify({ v: 1, ids }),
+        });
+      }
+    };
+    announce(0);
+    expect(warn).not.toHaveBeenCalled();
+    announce(300);
+    announce(600);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("400"),
+    );
+  } finally {
+    warn.mockRestore();
+  }
+});
 
 it("installs test hooks separately and clears their player state on disconnect", () => {
   vi.resetAllMocks();

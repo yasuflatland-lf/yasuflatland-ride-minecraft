@@ -38,17 +38,17 @@ it.each([
   expect(parseStructureAnnouncement(message)).toBeUndefined();
 });
 
-it("never throws for arbitrary messages", () => {
-  fc.assert(
+it("never throws for arbitrary messages", async () => {
+  await fc.assert(
     fc.property(fc.string(), (message) => {
       expect(() => parseStructureAnnouncement(message)).not.toThrow();
     }),
   );
 });
 
-it("preserves generated structure ids", () => {
+it("preserves generated structure ids", async () => {
   const id = fc.stringMatching(/^[a-z][a-z0-9_]{0,31}:[a-z0-9_-]{1,64}$/);
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(id), (ids) => {
       expect(parseStructureAnnouncement(JSON.stringify({ v: 1, ids }))).toEqual(
         ids,

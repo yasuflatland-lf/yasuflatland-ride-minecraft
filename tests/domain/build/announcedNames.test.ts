@@ -6,13 +6,13 @@ import {
 } from "../../../src/domain/build/placer/announced";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 
-it("keeps the first distinct names across batches and reports only new names that do not fit", () => {
+it("keeps the first distinct names across batches and reports only new names that do not fit", async () => {
   const limit = BUILD_SPEC.placerAnnouncedMemoryLimit;
   const batch = fc.array(fc.string({ maxLength: 8 }), {
     minLength: 80,
     maxLength: 120,
   });
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(batch, { minLength: 1, maxLength: 8 }), (batches) => {
       let state = EMPTY_ANNOUNCED_NAMES;
       const seen = new Set<string>();
@@ -31,5 +31,7 @@ it("keeps the first distinct names across batches and reports only new names tha
         expect(repeated.dropped).toBe(false);
       }
     }),
+    // Shrinking up to eight arrays of 80 to 120 strings takes minutes and hides the counterexample.
+    { endOnFailure: true },
   );
 });

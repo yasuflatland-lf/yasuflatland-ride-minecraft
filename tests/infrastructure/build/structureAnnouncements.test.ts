@@ -11,7 +11,12 @@ const engine = vi.hoisted(() => ({
 }));
 
 vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server", Entity: "Entity" },
+  ScriptEventSource: {
+    Server: "Server",
+    Entity: "Entity",
+    Block: "Block",
+    NPCDialogue: "NPCDialogue",
+  },
   system: {
     afterEvents: { scriptEventReceive: { subscribe: engine.subscribe } },
     sendScriptEvent: engine.send,
@@ -37,7 +42,9 @@ it("receives only server announcements and requests names once at world load", (
   };
   receive(event);
   expect(execute).toHaveBeenCalledWith("m");
-  receive({ ...event, sourceType: "Entity" });
+  for (const sourceType of ["Entity", "Block", "NPCDialogue"]) {
+    receive({ ...event, sourceType });
+  }
   receive({ ...event, id: "yasu_build:list_structures" });
   receive({ ...event, id: "yasu_build:test_result" });
   expect(execute).toHaveBeenCalledTimes(1);
