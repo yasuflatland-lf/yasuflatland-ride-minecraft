@@ -1,0 +1,7 @@
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-hairline);
+  border-radius: var(--radius-panel);
+  padding: var(--space-xl);
+  min-width: 0;
+}
