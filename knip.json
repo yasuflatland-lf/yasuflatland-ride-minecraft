@@ -27,7 +27,7 @@
       ]
     },
     "site": {
-      "project": ["**/*.{ts,tsx}"]
+      "project": ["**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs}"]
     }
   }
 }

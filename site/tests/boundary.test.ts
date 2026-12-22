@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 
 function dependencies(path: string): [string, string][] {
@@ -22,4 +22,12 @@ test("the page pins every dependency to an exact version", () => {
   for (const [name, version] of dependencies("../package.json")) {
     expect(version, name).toMatch(/^\d+\.\d+\.\d+$/);
   }
+});
+
+test("site/lib contains no JSX or TSX files", () => {
+  const files = readdirSync(new URL("../lib/", import.meta.url), {
+    encoding: "utf8",
+    recursive: true,
+  });
+  expect(files.filter((file) => /\.[jt]sx$/i.test(file))).toEqual([]);
 });
