@@ -63,6 +63,7 @@ export function registerTestEdit(
     ["terrace", choices.chooseTerrace.bind(choices)],
     ["terrain", choices.chooseTerrain.bind(choices)],
     ["utility", choices.chooseUtility.bind(choices)],
+    ["structure", choices.chooseStructure.bind(choices)],
     ["paste", choices.choosePaste.bind(choices)],
   ]);
   system.afterEvents.scriptEventReceive.subscribe(
@@ -256,7 +257,7 @@ export function registerTestEdit(
           choose &&
           (args.length === 2 || (args.length === 1 && menu === "shape"))
         ) {
-          offered = choose(playerId, entry, system.currentTick);
+          offered = choose(playerId, entry ?? "", system.currentTick);
         } else if (
           command === "height" &&
           args.length === 1 &&

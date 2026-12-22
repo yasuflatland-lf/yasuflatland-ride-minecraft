@@ -1,4 +1,6 @@
 import { type Player, system } from "@minecraft/server";
+import { ModalFormData } from "@minecraft/server-ui";
+import type { ListStructures } from "../../../application/build/listStructures";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
 import {
@@ -58,6 +60,7 @@ const stairLabels = {
 } satisfies Record<StairContents | "cancel", string>;
 
 export interface BuildMenus {
+  showStructurePicker(player: Player): Promise<void>;
   showContentsMenu(player: Player): Promise<void>;
   showStairContentsMenu(player: Player): Promise<void>;
   showTerraceMenu(player: Player): Promise<void>;
@@ -72,7 +75,38 @@ export class BedrockBuildMenus implements BuildMenus {
     private readonly repo: BuildSessionRepository,
     private readonly choices: MenuChoices,
     private readonly world: Pick<BuildBlockWorld, "heightRange">,
+    private readonly listStructures: Pick<ListStructures, "execute">,
   ) {}
+
+  showStructurePicker(player: Player): Promise<void> {
+    return this.exclusive(player, async () => {
+      const entries = this.listStructures.execute();
+      const answer = await chooseFromFormResult<string>(
+        player,
+        BUILD_FORM.pickStructureTitle,
+        [
+          ...entries.map(({ name, size }) => ({
+            id: name,
+            label: { text: `${name}  ${size.x}x${size.y}x${size.z}` },
+          })),
+          { id: "", textKey: BUILD_FORM.typeName },
+        ],
+      );
+      if (answer.status !== "answered") return;
+      let name = answer.choice;
+      if (!name) {
+        const response = await new ModalFormData()
+          .title({ translate: BUILD_FORM.typeName })
+          .textField({ translate: BUILD_FORM.typeNameLabel }, "")
+          .show(player);
+        const value = response.formValues?.[0];
+        if (!player.isValid || response.canceled || typeof value !== "string")
+          return;
+        name = value.trim();
+      }
+      if (name) this.choices.chooseStructure(asPlayerId(player.id), name);
+    });
+  }
 
   showShapeMenu(player: Player): Promise<void> {
     return this.exclusive(player, () => this.shapeMenus(player, "root"));

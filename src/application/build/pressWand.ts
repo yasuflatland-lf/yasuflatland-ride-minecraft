@@ -16,6 +16,7 @@ export type FollowUp =
   | "contentsMenu"
   | "stairContents"
   | "terraceMenu"
+  | "structurePicker"
   | "pasteMenu"
   | "none";
 
@@ -106,6 +107,8 @@ export class PressWand {
       }
       case "openUtilityMenu":
         return flow ? "utilityMenu" : "none";
+      case "pickStructure":
+        return "structurePicker";
       case "tapPaste":
         if (
           tap &&

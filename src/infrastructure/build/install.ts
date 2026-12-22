@@ -20,6 +20,7 @@ import { EndBuildSession } from "../../application/build/endBuildSession";
 import { EndPasting } from "../../application/build/endPasting";
 import { LeaveBuild } from "../../application/build/leaveBuild";
 import { LiftPlacement } from "../../application/build/liftPlacement";
+import { ListStructures } from "../../application/build/listStructures";
 import { LoadStructure } from "../../application/build/loadStructure";
 import {
   type MenuCases,
@@ -165,7 +166,11 @@ export function installBuild(deps: {
     new SyncTapTarget(blocks, tapTargets),
     blocks,
   );
+  const catalog = new BedrockStructureCatalog();
+  const memory = new DynamicPropertyPlacerMemory();
+  const loadStructure = new LoadStructure(repo, catalog, memory, feedback);
   const menuCases = {
+    loadStructure,
     openSelectionMenu: new OpenSelectionMenu(repo),
     ...cases,
     confirmShape: cases.fill,
@@ -173,9 +178,14 @@ export function installBuild(deps: {
   const menuChoices = new MenuChoices(repo, menuCases, {
     blocks,
     feedback,
-    refresh: (id, tick) => preview.refresh(id, tick),
+    refresh: (id, tick = system.currentTick) => preview.refresh(id, tick),
   });
-  const menus = new BedrockBuildMenus(repo, menuChoices, blocks);
+  const menus = new BedrockBuildMenus(
+    repo,
+    menuChoices,
+    blocks,
+    new ListStructures(catalog),
+  );
   const pressPasteAim = new PressPasteAim(
     repo,
     cases.pasteAt,
@@ -183,7 +193,6 @@ export function installBuild(deps: {
     resolveTarget,
     facing,
   );
-  const memory = new DynamicPropertyPlacerMemory();
   const rotatePasteAim = new RotatePasteAim(repo, memory, feedback);
   const pressUndo = new PressUndo(
     new StepBackSelection(repo, feedback),
@@ -255,12 +264,7 @@ export function installBuild(deps: {
     pressUndo,
     endSession,
     liftPlacement: new LiftPlacement(repo, memory),
-    loadStructure: new LoadStructure(
-      repo,
-      new BedrockStructureCatalog(),
-      memory,
-      feedback,
-    ),
+    loadStructure,
     structures: ports.structures,
     onPlayerLeave,
   };

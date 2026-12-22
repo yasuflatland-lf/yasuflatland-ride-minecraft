@@ -239,6 +239,7 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
             "wand" as const,
             "pasteRotate" as const,
             "pastePlace" as const,
+            "placer" as const,
             "undo" as const,
             "none" as const,
           ),
@@ -264,7 +265,10 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
           releases =
             held === "wand" ||
             held === "undo" ||
-            ((held === "pasteRotate" || held === "pastePlace") && aiming)
+            ((held === "pasteRotate" ||
+              held === "pastePlace" ||
+              held === "placer") &&
+              aiming)
               ? 0
               : releases + 1;
           modes.execute([{ playerId, held }]);
@@ -291,13 +295,14 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
   );
 });
 
-it("does not create a session or enter build mode with paste control or undo alone", async () => {
+it("does not create a session or enter build mode with the placer, paste controls or undo alone", async () => {
   await fc.assert(
     fc.property(
       fc.array(
         fc.constantFrom(
           "pasteRotate" as const,
           "pastePlace" as const,
+          "placer" as const,
           "undo" as const,
           "none" as const,
         ),
@@ -320,6 +325,27 @@ it("does not create a session or enter build mode with paste control or undo alo
   );
 });
 
+it("leaves build mode after holding the placer with a selected box", () => {
+  const repo = new FakeSessions();
+  const modes = new UpdateBuildModes(
+    repo,
+    new LeaveBuild(repo, new FakeTapTargets()),
+  );
+  const session = repo.getOrCreate(playerId);
+  selectBetween(session, {
+    dimensionId: overworld,
+    from: cellOf({ x: 0, y: 0, z: 0 }),
+    to: cellOf({ x: 2, y: 0, z: 2 }),
+    material: stone,
+  });
+  expect(session.flow.kind).toBe("selected");
+  expect(session.isInBuildMode).toBe(true);
+  for (let i = 0; i < BUILD_SPEC.modeLeaveTicks; i++) {
+    modes.execute([{ playerId, held: "placer" }]);
+    expect(session.isInBuildMode).toBe(i < BUILD_SPEC.modeLeaveTicks - 1);
+  }
+});
+
 it("preserves aiming through held controls and leaves after consecutive empty ticks", async () => {
   await fc.assert(
     fc.property(
@@ -328,6 +354,7 @@ it("preserves aiming through held controls and leaves after consecutive empty ti
           "wand" as const,
           "pasteRotate" as const,
           "pastePlace" as const,
+          "placer" as const,
           "undo" as const,
         ),
         {
@@ -441,7 +468,7 @@ it("retains the selection across build tool swaps and resets the leave grace", a
   );
 });
 
-it.each(["pasteRotate", "pastePlace"] as const)(
+it.each(["pasteRotate", "pastePlace", "placer"] as const)(
   "handles holding %s during live height",
   (held) => {
     const repo = new FakeSessions();

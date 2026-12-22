@@ -443,3 +443,19 @@ it("reopens height aiming from the selected height and reports the change once",
     }),
   );
 });
+
+it.each(["loaded", "notFound", "busy"] as const)(
+  "refreshes only on successful structure load (%s)",
+  (result) => {
+    const { choices, cases, refresh } = setupMenuChoices();
+    cases.loadStructure.execute.mockReturnValue(result);
+    expect(choices.chooseStructure(playerId, "house")).toBe(
+      result === "loaded",
+    );
+    expect(cases.loadStructure.execute).toHaveBeenCalledWith({
+      playerId,
+      name: "house",
+    });
+    expect(refresh).toHaveBeenCalledTimes(result === "loaded" ? 1 : 0);
+  },
+);

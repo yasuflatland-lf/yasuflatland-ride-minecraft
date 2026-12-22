@@ -1,6 +1,7 @@
 import { system, world } from "@minecraft/server";
 import type { PressGaps } from "../../../../application/build/pressGaps";
 import { blockTapOf } from "../../../../domain/build/blockTap";
+import { isBorrowed } from "../../../../domain/build/clipboard/clipboard";
 import {
   acceptsAnyItemUse,
   isAimRole,
@@ -35,6 +36,11 @@ export function registerWand(
   world.beforeEvents.playerBreakBlock.subscribe((ev) => {
     const role = heldBuildItem(ev.player);
     if (!isAimRole(role)) return;
+    if (
+      role === "placer" &&
+      repo.get(asPlayerId(ev.player.id))?.flow.kind !== "pasteAim"
+    )
+      return;
     ev.cancel = true;
   });
   world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
@@ -46,11 +52,12 @@ export function registerWand(
     const tick = system.currentTick;
     const quietTicks = pressGaps.note(playerId, tick);
     if (!ev.isFirstEvent) return;
-    const flow = repo.get(playerId)?.flow ?? { kind: "idle" };
-    const intent = blockPressIntent(flow, role, player.isSneaking);
+    const session = repo.get(playerId);
+    const flow = session?.flow ?? { kind: "idle" };
+    const intent = blockPressIntent(session, role, player.isSneaking);
     if (intent === "ignore") return;
     // A PC right-click can emit itemUse before the deferred block action runs.
-    if (intent === "tapPaste") {
+    if (intent === "tapPaste" || intent === "pickStructure") {
       debounce.record(playerId, tick);
       pasteDebounce.record(playerId, tick);
     }
@@ -80,15 +87,21 @@ export function registerWand(
     if (!isAimRole(role)) return;
     const playerId = asPlayerId(source.id);
     // Opening the menu must not swallow the next commit; commits also debounce across anchors.
-    const flow = repo.get(playerId)?.flow;
+    const session = repo.get(playerId);
+    const flow = session?.flow ?? { kind: "idle" };
     const tick = system.currentTick;
     const quietTicks = pressGaps.note(playerId, tick);
     const presses =
-      source.isSneaking && flow?.kind === "pasteAim" ? pasteDebounce : debounce;
+      source.isSneaking && flow.kind === "pasteAim" ? pasteDebounce : debounce;
     // Stair confirmation uses the gap across both event routes, including held repeats.
-    if (!presses.press(playerId, tick) && flow?.kind !== "stairAim") return;
-    if (!flow) return;
+    if (
+      !presses.press(playerId, tick) &&
+      !(role === "wand" && flow.kind === "stairAim")
+    )
+      return;
+    if (!session && role === "wand") return;
     const target =
+      role === "placer" ||
       flow.kind === "stairAim" ||
       flow.kind === "stairContents" ||
       flow.kind === "pasteAim"
@@ -97,6 +110,7 @@ export function registerWand(
     const intent = routePress({
       flow,
       role,
+      borrowed: isBorrowed(session?.clipboard),
       route: "itemUse",
       target: target ? (target.block ? "block" : "air") : "none",
       sneaking: source.isSneaking,

@@ -1,4 +1,9 @@
 import { system, world } from "@minecraft/server";
+import { cellBox } from "../../domain/build/box";
+import { cellOf } from "../../domain/shared/cells";
+import { asDimensionId, asPlayerId } from "../../domain/shared/ids";
+import { BedrockStructureCatalog } from "../../infrastructure/build/bedrock/bedrockStructureCatalog";
+import { BedrockStructureStore } from "../../infrastructure/build/bedrock/bedrockStructureStore";
 import { PASTE_ROTATE_TYPE } from "../../infrastructure/build/identifiers";
 import type { Arena } from "../arena";
 import type { Outcome } from "../outcome";
@@ -62,6 +67,50 @@ export function buildPlacerLoad(a: Arena): Promise<Outcome> {
       world.structureManager.delete(name);
     }
   });
+}
+
+export async function buildPlacerCatalog(a: Arena): Promise<Outcome> {
+  const name = `mystructure:catalog_${a.lane.index}_${system.currentTick}`;
+  const store = new BedrockStructureStore(() => false);
+  const box = cellBox(cellOf(a.at(20, a.gy, 20)), cellOf(a.at(22, a.gy, 21)));
+  if (world.structureManager.get(name))
+    return { pass: false, detail: "Marker already exists" };
+  try {
+    a.dim.runCommand(
+      `structure save ${name} ${a.box(20, a.gy, 20, 22, a.gy, 21)} false memory true`,
+    );
+    const copy = store.capture(
+      asDimensionId(a.dim.id),
+      box,
+      asPlayerId(`catalog_${a.lane.index}`),
+      "copy",
+    );
+    if (copy === "tooLarge" || copy === "unreadable")
+      return { pass: false, detail: copy };
+    try {
+      check(
+        world.structureManager.getWorldStructureIds().includes(copy),
+        "Engine did not list the captured clipboard",
+      );
+      const entries = new BedrockStructureCatalog().list();
+      const size = entries.find((entry) => entry.name === name)?.size;
+      check(
+        size?.x === 3 && size.y === 1 && size.z === 2,
+        "Missing or incorrectly sized marker",
+      );
+      check(
+        !entries.some((entry) => entry.name.startsWith("yasu_build:")),
+        "Catalog exposed a clipboard",
+      );
+      return { pass: true, detail: "Marker listed and clipboard hidden" };
+    } finally {
+      store.discard(copy);
+    }
+  } catch (error) {
+    return { pass: false, detail: String(error) };
+  } finally {
+    world.structureManager.delete(name);
+  }
 }
 
 export function buildPlacerMemory(a: Arena): Promise<Outcome> {

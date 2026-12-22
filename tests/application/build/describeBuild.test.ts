@@ -90,6 +90,7 @@ it("reports every flow, clipboard presence and domain paste entries without chan
           expect(session.clipboard !== undefined).toBe(clipboard);
           expect(describe.editStatus(playerId)).toEqual({
             flow,
+            borrowed: false,
             isEditing: false,
           });
         }
@@ -112,6 +113,7 @@ it("describes a missing session as idle without creating it", () => {
   });
   expect(describe.editStatus(playerId)).toEqual({
     flow: { kind: "idle" },
+    borrowed: false,
     isEditing: false,
   });
   expect(repo.get(playerId)).toBeUndefined();

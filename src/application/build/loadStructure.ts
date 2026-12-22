@@ -8,7 +8,7 @@ import type { StructureCatalog } from "./ports/structureCatalog";
 export class LoadStructure {
   constructor(
     private readonly repo: BuildSessionRepository,
-    private readonly catalog: StructureCatalog,
+    private readonly catalog: Pick<StructureCatalog, "find">,
     private readonly memory: PlacerMemory,
     private readonly feedback: BuildFeedback,
   ) {}

@@ -307,3 +307,11 @@ it("opens paste options on a plain press and refreshes only a completed paste", 
     }),
   );
 });
+
+it("opens the structure picker without a session", () => {
+  const { press, repo } = wandFixture();
+  expect(press.execute({ playerId, intent: "pickStructure" })).toBe(
+    "structurePicker",
+  );
+  expect(repo.get(playerId)).toBeUndefined();
+});

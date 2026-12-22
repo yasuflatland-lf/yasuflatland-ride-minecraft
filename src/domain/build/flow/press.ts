@@ -1,6 +1,6 @@
 import type { BuildFlow } from "./state";
 
-export type AimRole = "wand";
+export type AimRole = "wand" | "placer";
 export type ControlRole = "pasteRotate" | "pastePlace" | "undo";
 export type PressRole = AimRole | ControlRole;
 export type PressRoute = "itemUse" | "blockInteract";
@@ -13,6 +13,7 @@ export type PressIntent =
   | { kind: "tapStairGoal" }
   | { kind: "confirmStairGoal" }
   | { kind: "aimHeight" } // Confirm the aimed height and advance the height step.
+  | { kind: "pickStructure" }
   | { kind: "tapPaste" }
   | { kind: "pasteAim" } // Handle the wand's paste gesture or direct Paste Place.
   | { kind: "undo" } // Request undo of the last edit.
@@ -21,7 +22,7 @@ export type PressIntent =
   | { kind: "ignore" }; // Take no build action, even if the event is canceled.
 
 export function isAimRole(role: PressRole | undefined): role is AimRole {
-  return role === "wand";
+  return role === "wand" || role === "placer";
 }
 
 export function routePress({
@@ -29,15 +30,21 @@ export function routePress({
   role,
   route,
   target,
+  borrowed,
   sneaking,
 }: {
   flow: BuildFlow;
   role: PressRole;
   route: PressRoute;
   target: PressTarget;
+  borrowed: boolean;
   sneaking: boolean;
 }): PressIntent {
   switch (role) {
+    case "placer":
+      if (flow.kind !== "pasteAim" || !borrowed)
+        return { kind: "pickStructure" };
+      break;
     case "undo":
       return { kind: "undo" };
     case "pasteRotate":

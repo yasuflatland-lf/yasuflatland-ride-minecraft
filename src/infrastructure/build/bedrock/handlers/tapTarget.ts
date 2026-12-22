@@ -25,11 +25,11 @@ export function registerTapTarget({
     const playerId = asPlayerId(player.id);
     const owner = targets.ownerOf(entityId);
     if (owner?.playerId !== playerId) return;
-    const flow = context.repo.get(playerId)?.flow;
+    const session = context.repo.get(playerId);
     // The preview can leave the old entity in place until its next refresh.
-    if (!flow || !tapTargetCell(flow, owner.cell)) return;
+    if (!session || !tapTargetCell(session.flow, owner.cell)) return;
     if (!debounce.press(playerId, system.currentTick)) return;
-    const intent = blockPressIntent(flow, "wand", player.isSneaking);
+    const intent = blockPressIntent(session, "wand", player.isSneaking);
     const command = {
       player,
       playerId,

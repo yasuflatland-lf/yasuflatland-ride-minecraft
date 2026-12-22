@@ -10,6 +10,7 @@ import type {
 } from "../../../application/build/ports/feedback";
 import type { PressWand } from "../../../application/build/pressWand";
 import { blockTapOf } from "../../../domain/build/blockTap";
+import { isBorrowed } from "../../../domain/build/clipboard/clipboard";
 import { routePress } from "../../../domain/build/flow/press";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
 import { cellOf } from "../../../domain/shared/cells";
@@ -95,6 +96,7 @@ export function registerTestTap(
         } else {
           const intent = routePress({
             flow: flow ?? { kind: "idle" },
+            borrowed: isBorrowed(session?.clipboard),
             role: "wand",
             route: tap === "air" ? "itemUse" : "blockInteract",
             target: tap,

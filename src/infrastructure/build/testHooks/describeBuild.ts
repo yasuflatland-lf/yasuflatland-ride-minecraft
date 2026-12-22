@@ -1,3 +1,4 @@
+import { isBorrowed } from "../../../domain/build/clipboard/clipboard";
 import { pasteMenu } from "../../../domain/build/flow/menu";
 import type { BuildFlow } from "../../../domain/build/flow/state";
 import {
@@ -29,10 +30,15 @@ export class DescribeBuild {
   }
 
   // Existing edit replies include height details used by scenarios.
-  editStatus(playerId: PlayerId): { flow: BuildFlow; isEditing: boolean } {
+  editStatus(playerId: PlayerId): {
+    flow: BuildFlow;
+    borrowed: boolean;
+    isEditing: boolean;
+  } {
     const session = this.repo.get(playerId);
     return {
       flow: session?.flow ?? { kind: "idle" },
+      borrowed: isBorrowed(session?.clipboard),
       isEditing: session?.isEditing ?? false,
     };
   }

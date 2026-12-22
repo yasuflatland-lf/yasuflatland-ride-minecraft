@@ -44,6 +44,7 @@ export const endpoint = selected(from, to);
 
 export function menuCasesFor(repo: FakeSessions, world = new FakeWorld()) {
   return {
+    loadStructure: { execute: vi.fn() },
     openSelectionMenu: {
       execute: vi.fn((cmd) => new OpenSelectionMenu(repo).execute(cmd)),
     },
