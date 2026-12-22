@@ -192,7 +192,7 @@ In a fresh world the second pack loaded, announced `probe_pack:marker2` at tick 
 
 ## M6. Lookup cost
 
-On 2026-12-22 (UTC), the probe for issue 3147 used the same image digest and setup as [What was run](#what-was-run). BDS reported 1.26.71.1. Each run mounted a fresh temporary directory at `/data` and published no port. The packs were copied as folders. The build script wrote `worlds/probe/world_behavior_packs.json`. The container and directory were removed after each run. The probe did not use the dev BDS.
+On 2026-12-22 (UTC), the probe for issue 3147 used the same image digest and setup as [What was run](#what-was-run). BDS reported 1.26.71.1. The probe did not use the dev BDS.
 
 - `probe_pack` (header version `[2026, 1223, 21600]`) held 100 files from `structures/probe_pack/s000.mcstructure` to `s099.mcstructure`. Each was a 32 x 32 x 32 cube of solid stone. The ADR 0274 script announced all 100 identifiers in two messages of 1797 and 33 characters. The probe copy also logged module load, `worldLoad` and the cause of each announcement.
 - `listener` (version `[1, 0, 0]`) logged module load, `worldLoad` and every received `yasu_build:structures` message. At module load it scheduled `system.run` to send an empty `yasu_build:list_structures` request.
@@ -214,7 +214,7 @@ The probe ran once in each pack order, then repeated both orders when the machin
 
 The 0 ms announced median in every run hides a one-time cost. At first start, resolving each structure for the first time took 524 to 687 ms in total. Every later repetition took 0 or 1 ms, including the first repetition after `/reload`.
 
-`CACHE_LOOKUPS`: no. The rule calls for a cache if either median exceeds 10 ms. The decision uses first start because `/reload` is a developer action. The first-start missing medians were 9.5, 9.5, 11.5 and 9.5 ms. Three of four fell below the threshold, including the run at the lowest load. The median of all 40 first-start missing totals was exactly 10 ms. That leaves little margin. After reload, the missing medians were 11.5, 11.5, 11 and 11 ms. These measurements cover a desktop host only. Costs on iPad and a Realm remain unknown.
+`CACHE_LOOKUPS`: no. The rule calls for a cache if either median exceeds 10 ms. The decision uses first start because `/reload` is a developer action. Three of the four first-start missing medians fell below the threshold, including the run at the lowest load. The median of all 40 first-start missing totals was exactly 10 ms. That leaves little margin. After reload, all four missing medians exceeded the threshold. These measurements cover a desktop host only. Costs on iPad and a Realm remain unknown.
 
 ### First-start totals
 
