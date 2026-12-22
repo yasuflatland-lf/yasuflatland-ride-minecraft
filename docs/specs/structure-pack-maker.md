@@ -2,7 +2,7 @@
 
 - Scope: The static page, its workspace checks and its boundary with the add-on.
 - Verified at: 52a5480c4
-- Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md)
+- Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md), [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 
 ## Rules
 
@@ -27,3 +27,4 @@
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
+- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The page (`site/`) does not yet generate packs, and the add-on (`src/infrastructure/build/`) does not yet receive the announcement.
