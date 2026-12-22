@@ -55,10 +55,7 @@ it("appends only distinct, resolvable typed names in memory order up to the limi
 it.each([BUILD_SPEC.placerListLimit, BUILD_SPEC.placerListLimit + 1])(
   "does not resolve typed names when the catalog has %i entries",
   (length) => {
-    const engine = Array.from({ length }, (_, index) => ({
-      name: structureHandle(String(index)),
-      size: { x: 1, y: 2, z: 3 },
-    }));
+    const engine = Array.from({ length }, (_, index) => info(String(index)));
     const resolve = vi.fn(() => undefined);
     expect(
       pickerRows({
@@ -73,10 +70,7 @@ it.each([BUILD_SPEC.placerListLimit, BUILD_SPEC.placerListLimit + 1])(
 );
 
 it("does not resolve a typed name that is already listed", () => {
-  const entry = {
-    name: structureHandle("house:a"),
-    size: { x: 1, y: 2, z: 3 },
-  };
+  const entry = info("house:a");
   const resolve = vi.fn(() => undefined);
   expect(
     pickerRows({
@@ -88,6 +82,10 @@ it("does not resolve a typed name that is already listed", () => {
   ).toEqual([entry]);
   expect(resolve).not.toHaveBeenCalled();
 });
+
+function worldNames(length: number) {
+  return Array.from({ length }, (_, i) => `mystructure:${i}`);
+}
 
 function packNames(length: number, namespace = "pack") {
   return Array.from(
@@ -105,7 +103,7 @@ it("lists resolvable announced names with the engine rows in name order", async 
         return fc.subarray(names).map((resolvable) => ({ names, resolvable }));
       }),
       (length, { names, resolvable }) => {
-        const engine = Array.from({ length }, (_, i) => `mystructure:${i}`);
+        const engine = worldNames(length);
         const rows = pickerRows({
           engine: Object.freeze(engine.map(info)),
           announced: Object.freeze([...names].reverse()),
@@ -125,15 +123,10 @@ it("lists resolvable announced names with the engine rows in name order", async 
 });
 
 it("engine and typed rows are the rows without announcements", async () => {
-  const names = fc.subarray(
-    Array.from({ length: 60 }, (_, i) => `mystructure:${i}`).sort(),
-  );
   await fc.assert(
     fc.property(
-      names,
-      fc.shuffledSubarray(
-        Array.from({ length: 64 }, (_, i) => `mystructure:${i}`),
-      ),
+      fc.subarray(worldNames(60).sort()),
+      fc.shuffledSubarray(worldNames(64)),
       fc.shuffledSubarray(packNames(150)),
       (engine, typed, announced) => {
         const input = {
@@ -194,9 +187,7 @@ it("two announced names that resolve to the same structure appear once", () => {
 });
 
 it("an announced name that was also typed appears once among the main rows and leaves the typed budget alone", () => {
-  const engine = Array.from({ length: 39 }, (_, i) => `mystructure:${i}`)
-    .sort()
-    .map(info);
+  const engine = worldNames(39).sort().map(info);
   const resolve = vi.fn(info);
   expect(
     pickerRows({
