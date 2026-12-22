@@ -29,13 +29,14 @@ export function registerTapTarget({
     // The preview can leave the old entity in place until its next refresh.
     if (!flow || !tapTargetCell(flow, owner.cell)) return;
     if (!debounce.press(playerId, system.currentTick)) return;
-    const intent = blockPressIntent(flow, player.isSneaking);
+    const intent = blockPressIntent(flow, "wand", player.isSneaking);
     const command = {
       player,
       playerId,
       tap: blockTapOf(owner.dimensionId, owner.cell),
     };
-    const run = () => pressBlockCell(context, command, intent);
+    const run = () =>
+      pressBlockCell(context, { ...command, role: "wand" }, intent);
     if (defer) {
       // Claim the press before itemUse can handle the same interaction.
       system.run(run);

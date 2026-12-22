@@ -1,6 +1,8 @@
 import type { BuildFlow } from "./state";
 
-export type PressRole = "wand" | "pasteRotate" | "pastePlace" | "undo";
+export type AimRole = "wand";
+export type ControlRole = "pasteRotate" | "pastePlace" | "undo";
+export type PressRole = AimRole | ControlRole;
 export type PressRoute = "itemUse" | "blockInteract";
 export type PressTarget = "air" | "block" | "none";
 export type PressIntent =
@@ -17,6 +19,10 @@ export type PressIntent =
   | { kind: "rotateSelection" }
   | { kind: "rotateClipboard" } // Turn the clipboard for the next paste.
   | { kind: "ignore" }; // Take no build action, even if the event is canceled.
+
+export function isAimRole(role: PressRole | undefined): role is AimRole {
+  return role === "wand";
+}
 
 export function routePress({
   flow,

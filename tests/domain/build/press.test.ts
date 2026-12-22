@@ -4,6 +4,7 @@ import { blockStateOf } from "../../../src/domain/build/blockState";
 import { confirmLiveHeight } from "../../../src/domain/build/flow/heightFlow";
 import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import {
+  isAimRole,
   type PressIntent,
   type PressRole,
   type PressRoute,
@@ -106,6 +107,19 @@ const controlTable = {
 } satisfies Record<Exclude<PressRole, "wand">, Kind>;
 const controlRoles = ["undo", "pasteRotate", "pastePlace"] as const;
 const sneakingValues = [false, true];
+
+it.each([
+  { role: "wand", expected: true },
+  { role: "pasteRotate", expected: false },
+  { role: "pastePlace", expected: false },
+  { role: "undo", expected: false },
+  { role: undefined, expected: false },
+] satisfies { role: PressRole | undefined; expected: boolean }[])(
+  "classifies $role as an aim role: $expected",
+  ({ role, expected }) => {
+    expect(isAimRole(role)).toBe(expected);
+  },
+);
 
 it.each(Object.values(flows))("routes wand presses in $kind", (flow) => {
   const [block, air, sneakAir, other, sneakOther] = wandTable[flow.kind];
