@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { parseTestHeldItemMessage } from "../../../../src/infrastructure/vehicle/testHooks/testHeldItemMessage";
 
 const part = fc.string({ minLength: 1 }).filter((s) => !s.includes(","));
 
-it("round trips vehicle ids and namespaced held item IDs", () => {
-  fc.assert(
+it("round trips vehicle ids and namespaced held item IDs", async () => {
+  await fc.assert(
     fc.property(
       part,
       fc.tuple(part, part).map(([namespace, item]) => `${namespace}:${item}`),
@@ -19,8 +19,8 @@ it("round trips vehicle ids and namespaced held item IDs", () => {
   );
 });
 
-it("clears the held item", () => {
-  fc.assert(
+it("clears the held item", async () => {
+  await fc.assert(
     fc.property(part, (vehicleId) => {
       expect(parseTestHeldItemMessage(`${vehicleId},clear`)).toEqual({
         vehicleId,
@@ -30,8 +30,8 @@ it("clears the held item", () => {
   );
 });
 
-it("rejects wrong part counts and empty parts", () => {
-  fc.assert(
+it("rejects wrong part counts and empty parts", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc

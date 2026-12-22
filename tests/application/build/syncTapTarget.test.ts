@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { SyncTapTarget } from "../../../src/application/build/syncTapTarget";
 import { aimedEndPoint } from "../../../src/domain/build/aim/endPoint";
@@ -19,8 +19,8 @@ const cell = fc.record({ x: coord, y: coord, z: coord });
 const playerId = asPlayerId("builder");
 const material = blockStateOf("minecraft:stone");
 
-it("shows only a touch player's air endpoint in build mode and a known dimension", () => {
-  fc.assert(
+it("shows only a touch player's air endpoint in build mode and a known dimension", async () => {
+  await fc.assert(
     fc.property(cell, cell, fc.boolean(), (from, to, hitBlock) => {
       const baseBox = boxOf(cellOf(from), cellOf(to));
       const fixed = tappedSelection(

@@ -1,5 +1,5 @@
 import { BlockPermutation, type Dimension } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
   asTentId,
@@ -47,8 +47,8 @@ vi.mock("@minecraft/server", () => ({
 const SAVED =
   '[{"x":110,"y":-60,"z":49,"block":{"type":"wall","face":1}},{"x":110,"y":-57,"z":50,"block":{"type":"ceiling"}}]';
 
-it("recognizes legacy tent block names only within the add-on's tent prefix", () => {
-  fc.assert(
+it("recognizes legacy tent block names only within the add-on's tent prefix", async () => {
+  await fc.assert(
     fc.property(fc.string(), (suffix) => {
       expect(isTentBlockTypeId(`yasu_ride:tent_${suffix}`)).toBe(true);
       expect(isTentBlockTypeId(`other:tent_${suffix}`)).toBe(false);
@@ -75,8 +75,8 @@ describe("TENT_CELL_CODEC (ADR 0131)", () => {
       expect(TENT_CELL_CODEC.isCell(bad)).toBe(false);
   });
 
-  it("decodes every saved wall side into its world direction", () => {
-    fc.assert(
+  it("decodes every saved wall side into its world direction", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom([0, "-z"], [1, "+z"], [2, "-x"], [3, "+x"]),
         ([encoded, side]) => {
@@ -202,8 +202,8 @@ describe("tent mattress cells (ADR 0092, 0133)", () => {
     expect(TENT_CELL_CODEC.blockIdOf(mattress(1))).toBe(TENT_MATTRESS_BLOCK);
   });
 
-  it("is the same mattress exactly when the indexes match, and never another type", () => {
-    fc.assert(
+  it("is the same mattress exactly when the indexes match, and never another type", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<0 | 1>(0, 1),
         fc.constantFrom<0 | 1>(0, 1),
@@ -217,8 +217,8 @@ describe("tent mattress cells (ADR 0092, 0133)", () => {
     );
   });
 
-  it("accepts both indexes and rejects any other", () => {
-    fc.assert(
+  it("accepts both indexes and rejects any other", async () => {
+    await fc.assert(
       fc.property(
         fc.integer(),
         fc.integer(),
@@ -318,8 +318,8 @@ describe("tent mattress cells (ADR 0092, 0133)", () => {
     );
   });
 
-  it("saves wall directions using the existing numeric encoding", () => {
-    fc.assert(
+  it("saves wall directions using the existing numeric encoding", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(
           ["-z", 0],

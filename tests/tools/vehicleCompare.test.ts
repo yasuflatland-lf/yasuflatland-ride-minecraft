@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -252,7 +252,7 @@ it("keeps exactly the selected camper cubes in order and preserves every bone", 
     ),
   });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(bone, { minLength: 1, maxLength: 8 }),
       fc.shuffledSubarray(areaNames),
       async (bones, areas) => {
@@ -391,7 +391,7 @@ it("shows both one-sided areas and subtracts base counts from current counts", a
   const passCell = ([cubes, faces, width, height]: number[]) =>
     `${cubes} cubes, ${faces} faces, ${width} x ${height} atlas`;
   await fc.assert(
-    fc.asyncProperty(revision, revision, async (base, current) => {
+    fc.property(revision, revision, async (base, current) => {
       const result = await python.run(
         `${setup}
 base, current = json.loads(input())

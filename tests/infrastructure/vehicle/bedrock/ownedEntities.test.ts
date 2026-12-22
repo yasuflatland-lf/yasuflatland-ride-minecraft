@@ -1,5 +1,5 @@
 import type { Dimension, Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import {
@@ -39,8 +39,8 @@ function fixture() {
 }
 
 describe("ownedEntity", () => {
-  it("requires a valid helper of the right type that names the vehicle", () => {
-    fc.assert(
+  it("requires a valid helper of the right type that names the vehicle", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.boolean(),

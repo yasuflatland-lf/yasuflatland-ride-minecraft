@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, cellsOf, contains } from "../../../src/domain/build/box";
@@ -32,8 +32,8 @@ const granite = blockStateOf("minecraft:stone", { variant: "granite" });
 const pattern = uniformPattern(granite);
 
 describe("Shape", () => {
-  it("derives its kind and available styles from the differing axes", () => {
-    fc.assert(
+  it("derives its kind and available styles from the differing axes", async () => {
+    await fc.assert(
       fc.property(
         anyCell,
         anyCell,
@@ -70,8 +70,8 @@ describe("Shape", () => {
     );
   });
 
-  it("counts distinct cells inside the bounds, with hollow styles contained in fill", () => {
-    fc.assert(
+  it("counts distinct cells inside the bounds, with hollow styles contained in fill", async () => {
+    await fc.assert(
       fc.property(cell, cell, (a, b) => {
         const shape = shapeOf(a, b);
         const box = boxOf(a, b);
@@ -90,8 +90,8 @@ describe("Shape", () => {
     );
   });
 
-  it("selects exactly the boundary cells for each hollow style", () => {
-    fc.assert(
+  it("selects exactly the boundary cells for each hollow style", async () => {
+    await fc.assert(
       fc.property(cell, cell, axisArb, (a, b, flat) => {
         const box = boxOf(a, b);
         const plate = boxOf(a, cellOf({ ...b, [flat]: a[flat] }));
@@ -121,8 +121,8 @@ describe("Shape", () => {
     );
   });
 
-  it("falls back to fill for unsupported styles", () => {
-    fc.assert(
+  it("falls back to fill for unsupported styles", async () => {
+    await fc.assert(
       fc.property(smallShape, (shape) => {
         for (const style of styles.filter(
           (s) => !stylesFor(shape).includes(s),
@@ -136,8 +136,8 @@ describe("Shape", () => {
     );
   });
 
-  it("makes lines axis-aligned and contiguous in either endpoint order", () => {
-    fc.assert(
+  it("makes lines axis-aligned and contiguous in either endpoint order", async () => {
+    await fc.assert(
       fc.property(
         cell,
         axisArb,
@@ -162,8 +162,8 @@ describe("Shape", () => {
     );
   });
 
-  it("fills hollow shapes when a relevant dimension leaves no interior", () => {
-    fc.assert(
+  it("fills hollow shapes when a relevant dimension leaves no interior", async () => {
+    await fc.assert(
       fc.property(
         cell,
         axisArb,
@@ -232,8 +232,8 @@ describe("Shape", () => {
 });
 
 describe("shape planning", () => {
-  it("preserves shape order and applies the pattern to every planned cell", () => {
-    fc.assert(
+  it("preserves shape order and applies the pattern to every planned cell", async () => {
+    await fc.assert(
       fc.property(smallShape, (shape) => {
         for (const style of styles) {
           const plan = [...planShape(shape, style, pattern)];

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -16,7 +16,7 @@ ${code}
 
 it("keeps chamfered cushions and piping inside their boxes, including thin covers", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(
         fc.integer({ min: 3, max: 300 }),
         fc.integer({ min: 3, max: 300 }),

@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { PAINTS } from "../../../../src/domain/shared/paint";
@@ -94,8 +94,8 @@ describe("BedrockHintWorld", () => {
     ]);
   });
 
-  it("reads a held dye, the riding state, and leaves out spectators and players that throw", () => {
-    fc.assert(
+  it("reads a held dye, the riding state, and leaves out spectators and players that throw", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PAINTS), (paint) => {
         game.getAllPlayers.mockReturnValue([
           fakePlayer({ id: "dye", held: dyeOf(paint), riding: true }),

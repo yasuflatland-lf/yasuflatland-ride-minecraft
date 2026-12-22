@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { WASHSTAND_SPEC } from "../../../src/domain/resort/shows";
 import { showFixture, washstand } from "./showFixture";
 
-it("starts once, ignores repeated interactions and ends without extending the deadline", () => {
-  fc.assert(
+it("starts once, ignores repeated interactions and ends without extending the deadline", async () => {
+  await fc.assert(
     fc.property(
       fc.nat({ max: 10000 }),
       fc.nat({ max: WASHSTAND_SPEC.runTicks * 2 }),

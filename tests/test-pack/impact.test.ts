@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { posix } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { listRepoFiles } from "../../scripts/repo-files.mjs";
 import { FURNITURE_IDS } from "../../src/infrastructure/resort/identifiers";
@@ -47,8 +47,8 @@ function importsOf(path: string): string[] {
 }
 
 describe("impact reach", () => {
-  it("selects the feature for a source file in any of its layers", () => {
-    fc.assert(
+  it("selects the feature for a source file in any of its layers", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom("warp", "resort", "toolbox"),
         fc.constantFrom("domain", "application", "infrastructure"),
@@ -283,8 +283,8 @@ const decision = (p: readonly string[]) => {
 };
 
 describe("selectionOf", () => {
-  it("is order-independent and idempotent under duplicated paths", () => {
-    fc.assert(
+  it("is order-independent and idempotent under duplicated paths", async () => {
+    await fc.assert(
       fc.property(paths, (p) => {
         expect(decision([...p].reverse())).toEqual(decision(p));
         expect(selectionOf([...p, ...p])).toEqual(selectionOf(p));
@@ -297,8 +297,8 @@ describe("selectionOf", () => {
     );
   });
 
-  it("never loses tags or a full run when paths are added", () => {
-    fc.assert(
+  it("never loses tags or a full run when paths are added", async () => {
+    await fc.assert(
       fc.property(paths, paths, (a, b) => {
         const before = selectionOf(a);
         const after = selectionOf([...a, ...b]);
@@ -311,8 +311,8 @@ describe("selectionOf", () => {
     );
   });
 
-  it("runs everything for any all path and explains the first one", () => {
-    fc.assert(
+  it("runs everything for any all path and explains the first one", async () => {
+    await fc.assert(
       fc.property(paths, all, (p, a) => {
         const combined = [...p, a];
         const first = combined.find((p) => impactOfPath(p).impact === "all");
@@ -324,8 +324,8 @@ describe("selectionOf", () => {
     );
   });
 
-  it("ignores none paths", () => {
-    fc.assert(
+  it("ignores none paths", async () => {
+    await fc.assert(
       fc.property(paths, fc.array(none), (p, n) => {
         expect(selectionOf([...n, ...p, ...n])).toEqual(selectionOf(p));
         expect(selectionOf(n)).toEqual({ all: false, features: [] });
@@ -333,8 +333,8 @@ describe("selectionOf", () => {
     );
   });
 
-  it("derives file tags as the union of all its scenario tags", () => {
-    fc.assert(
+  it("derives file tags as the union of all its scenario tags", async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({
@@ -491,14 +491,14 @@ describe("selectionOf", () => {
 });
 
 describe("mustRunAll", () => {
-  it("requires all for nonempty CI or shard values, or exactly GAME_TEST_ALL=1", () => {
+  it("requires all for nonempty CI or shard values, or exactly GAME_TEST_ALL=1", async () => {
     const value = fc.oneof(
       fc.string(),
       fc.constant(undefined),
       fc.constant(""),
       fc.constant("1"),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({ CI: value, GAME_TEST_SHARD: value, GAME_TEST_ALL: value }),
         (env) => {

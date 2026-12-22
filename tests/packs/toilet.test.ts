@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FURNITURE_SPEC } from "../../src/domain/resort/furniture";
 import { FURNITURE_IDS } from "../../src/infrastructure/resort/identifiers";
@@ -88,12 +88,12 @@ describe("Toilet pack contract", () => {
     expect(FURNITURE_SPEC.toilet.seats[0]?.y).toBeCloseTo(top / 16 - 0.24, 3);
   });
 
-  it("covers every turned corner with its hitbox and stays inside one cell", () => {
+  it("covers every turned corner with its hitbox and stays inside one cell", async () => {
     const c = entity.components;
     expect(c["minecraft:collision_box"].width).toBeLessThanOrEqual(1);
     expect(c["minecraft:collision_box"].height).toBeLessThanOrEqual(1);
     const hit = c["minecraft:custom_hit_test"].hitboxes[0];
-    fc.assert(
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: points.length - 1 }), (i) => {
         const point = points[i];
         if (!point) throw new Error("Missing corner");
@@ -231,9 +231,9 @@ describe("Toilet pack contract", () => {
     expect(initial.animations).toEqual(["closed_pose"]);
   });
 
-  it("matches the reference water, shrinking orbit and phased rim jets throughout the five-second show", () => {
+  it("matches the reference water, shrinking orbit and phased rim jets throughout the five-second show", async () => {
     const flush = animation("flush").bones;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: 5, noNaN: true }),
         fc.integer({ min: 0, max: 15 }),

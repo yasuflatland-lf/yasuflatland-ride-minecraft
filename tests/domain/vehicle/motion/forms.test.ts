@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ticks } from "../../../../src/domain/shared/ticks";
 import {
@@ -76,8 +76,8 @@ const steps = fc.array(step, { maxLength: 300 });
 const form = fc.constantFrom(...FORMS);
 
 describe("stepForm (ADR 0021)", () => {
-  it("only moves on in the cycle car -> takeoff -> hover -> (landing ->) car", () => {
-    fc.assert(
+  it("only moves on in the cycle car -> takeoff -> hover -> (landing ->) car", async () => {
+    await fc.assert(
       fc.property(form, steps, (m, seq) => {
         for (const f of run(seq, initialForm(m)))
           if (f.after.form !== f.before.form)
@@ -86,8 +86,8 @@ describe("stepForm (ADR 0021)", () => {
     );
   });
 
-  it("takes off only on a controlled Jump press that follows another press within doubleTapTicks", () => {
-    fc.assert(
+  it("takes off only on a controlled Jump press that follows another press within doubleTapTicks", async () => {
+    await fc.assert(
       fc.property(steps, (seq) => {
         const frames = run(seq);
         const press = (i: number) =>
@@ -106,8 +106,8 @@ describe("stepForm (ADR 0021)", () => {
     );
   });
 
-  it("toggles on two presses 2 to doubleTapTicks ticks apart, but not on presses further apart", () => {
-    fc.assert(
+  it("toggles on two presses 2 to doubleTapTicks ticks apart, but not on presses further apart", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 2, max: SUV_SPEC.doubleTapTicks }),
         (gap) => {
@@ -117,7 +117,7 @@ describe("stepForm (ADR 0021)", () => {
         },
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: SUV_SPEC.doubleTapTicks + 1, max: 60 }),
         (gap) => {
@@ -127,8 +127,8 @@ describe("stepForm (ADR 0021)", () => {
     );
   });
 
-  it("stays in takeoff for exactly takeoffTicks ticks, whatever the input", () => {
-    fc.assert(
+  it("stays in takeoff for exactly takeoffTicks ticks, whatever the input", async () => {
+    await fc.assert(
       fc.property(
         fc.array(step, {
           minLength: SUV_SPEC.takeoffTicks,
@@ -147,8 +147,8 @@ describe("stepForm (ADR 0021)", () => {
     );
   });
 
-  it("starts landing on the tick nothing controls a flying vehicle in the air", () => {
-    fc.assert(
+  it("starts landing on the tick nothing controls a flying vehicle in the air", async () => {
+    await fc.assert(
       fc.property(steps, (seq) => {
         for (const f of run(seq, initialForm("hover")))
           if (
@@ -161,8 +161,8 @@ describe("stepForm (ADR 0021)", () => {
     );
   });
 
-  it("returns to the ground on the tick a flying vehicle touches it (ADR 0034)", () => {
-    fc.assert(
+  it("returns to the ground on the tick a flying vehicle touches it (ADR 0034)", async () => {
+    await fc.assert(
       fc.property(steps, (seq) => {
         for (const f of run(seq, initialForm("hover")))
           if (f.before.form === "hover")
@@ -171,8 +171,8 @@ describe("stepForm (ADR 0021)", () => {
     );
   });
 
-  it("touches down exactly when the vehicle is on the ground while landing", () => {
-    fc.assert(
+  it("touches down exactly when the vehicle is on the ground while landing", async () => {
+    await fc.assert(
       fc.property(steps, (seq) => {
         for (const f of run(seq, initialForm("landing")))
           if (f.before.form === "landing")
@@ -181,8 +181,8 @@ describe("stepForm (ADR 0021)", () => {
     );
   });
 
-  it("forgets a pending tap whenever the form changes", () => {
-    fc.assert(
+  it("forgets a pending tap whenever the form changes", async () => {
+    await fc.assert(
       fc.property(form, steps, (m, seq) => {
         for (const f of run(seq, initialForm(m)))
           if (f.after.form !== f.before.form)
@@ -235,9 +235,9 @@ describe("stepForm (ADR 0021)", () => {
 });
 
 describe("isForm", () => {
-  it("accepts exactly the declared forms", () => {
+  it("accepts exactly the declared forms", async () => {
     for (const m of FORMS) expect(isForm(m)).toBe(true);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.anything(), (v) => {
         fc.pre(!(FORMS as readonly unknown[]).includes(v));
         expect(isForm(v)).toBe(false);
@@ -249,8 +249,8 @@ describe("isForm", () => {
 describe("climbInput (ADR 0032)", () => {
   const axis = fc.double({ min: -1, max: 1, noNaN: true });
 
-  it("stays within -1 to 1", () => {
-    fc.assert(
+  it("stays within -1 to 1", async () => {
+    await fc.assert(
       fc.property(axis, axis, fc.boolean(), (x, y, jump) => {
         const c = climbInput({ moveX: x, moveY: y, jump });
         expect(c).toBeGreaterThanOrEqual(-1);
@@ -259,16 +259,16 @@ describe("climbInput (ADR 0032)", () => {
     );
   });
 
-  it("climbs fully with Jump held and the stick centered or pushed forward", () => {
-    fc.assert(
+  it("climbs fully with Jump held and the stick centered or pushed forward", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (y) => {
         expect(climbInput({ moveX: 0, moveY: y, jump: true })).toBe(1);
       }),
     );
   });
 
-  it("sinks with the stick pulled back past the dead zone and never climbs without Jump", () => {
-    fc.assert(
+  it("sinks with the stick pulled back past the dead zone and never climbs without Jump", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -1, max: -SPEC.throttleDeadzone - 0.01, noNaN: true }),
         (y) => {
@@ -278,7 +278,7 @@ describe("climbInput (ADR 0032)", () => {
         },
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(axis, axis, (x, y) => {
         expect(
           climbInput({ moveX: x, moveY: y, jump: false }),
@@ -295,8 +295,8 @@ describe("climbInput (ADR 0032)", () => {
 describe("verticalSpeed (ADR 0021, 0032)", () => {
   const climb = fc.double({ min: -1, max: 1, noNaN: true });
 
-  it("never exceeds maxClimb up or down while flying", () => {
-    fc.assert(
+  it("never exceeds maxClimb up or down while flying", async () => {
+    await fc.assert(
       fc.property(fc.double(), (c) => {
         expect(
           Math.abs(verticalSpeed("hover", c, SUV_TRANSFORMING)),
@@ -305,8 +305,8 @@ describe("verticalSpeed (ADR 0021, 0032)", () => {
     );
   });
 
-  it("follows the climb command while flying", () => {
-    fc.assert(
+  it("follows the climb command while flying", async () => {
+    await fc.assert(
       fc.property(climb, (c) => {
         expect(verticalSpeed("hover", c, SUV_TRANSFORMING)).toBeCloseTo(
           c * SUV_SPEC.maxClimb,
@@ -316,8 +316,8 @@ describe("verticalSpeed (ADR 0021, 0032)", () => {
     );
   });
 
-  it("rises at takeoffClimb in takeoff, sinks at landingSink while landing, and is 0 on the ground", () => {
-    fc.assert(
+  it("rises at takeoffClimb in takeoff, sinks at landingSink while landing, and is 0 on the ground", async () => {
+    await fc.assert(
       fc.property(climb, (c) => {
         expect(verticalSpeed("takeoff", c, SUV_TRANSFORMING)).toBe(
           SUV_SPEC.takeoffClimb,
@@ -337,9 +337,9 @@ describe("verticalSpeed (ADR 0021, 0032)", () => {
 });
 
 describe("verticalImpulse", () => {
-  it("leaves the target vertical velocity after the engine's vertical drag", () => {
+  it("leaves the target vertical velocity after the engine's vertical drag", async () => {
     const v = fc.double({ min: -1, max: 1, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(v, v, (target, vy) => {
         expect(
           (vy + verticalImpulse(target, vy, SUV_SPEC.flightVerticalDrag)) *
@@ -366,8 +366,8 @@ const stateFields = {
 describe("forgetTap", () => {
   const state = fc.record({ form: fc.constantFrom(...FORMS), ...stateFields });
 
-  it("clears only the pending tap", () => {
-    fc.assert(
+  it("clears only the pending tap", async () => {
+    await fc.assert(
       fc.property(state, (s) => {
         const expected = { ...s, lastTap: undefined };
         expect(forgetTap(Object.freeze(s))).toEqual(expected);
@@ -375,8 +375,8 @@ describe("forgetTap", () => {
     );
   });
 
-  it("prevents a tap from toggling flight on the next step", () => {
-    fc.assert(
+  it("prevents a tap from toggling flight on the next step", async () => {
+    await fc.assert(
       fc.property(state, input, (s, i) => {
         const next = stepForm(forgetTap(s), i, SUV_TRANSFORMING);
         if (s.form === "car") expect(next.form).not.toBe("takeoff");
@@ -393,8 +393,8 @@ describe("submarine form transitions", () => {
     ...stateFields,
   });
 
-  it("detects submerged and dry depths, including non-finite values", () => {
-    fc.assert(
+  it("detects submerged and dry depths, including non-finite values", async () => {
+    await fc.assert(
       fc.property(fc.oneof(waterDepth, fc.double()), (depth) => {
         expect(isSubmerged(depth, SUV_TRANSFORMING)).toBe(
           depth >= SUV_SPEC.carHeight,
@@ -407,8 +407,8 @@ describe("submarine form transitions", () => {
     expect(isSubmerged(1, SUV_TRANSFORMING)).toBe(false);
   });
 
-  it("submergence wins over every other transition from every other form", () => {
-    fc.assert(
+  it("submergence wins over every other transition from every other form", async () => {
+    await fc.assert(
       fc.property(
         input,
         fc.nat(),
@@ -430,8 +430,8 @@ describe("submarine form transitions", () => {
     );
   });
 
-  it("breaches to hover exactly when dry, controlled, and Jump is held", () => {
-    fc.assert(
+  it("breaches to hover exactly when dry, controlled, and Jump is held", async () => {
+    await fc.assert(
       fc.property(submarine, input, (s, i) => {
         expect(stepForm(s, i, SUV_TRANSFORMING).form === "hover").toBe(
           !(i.waterDepth > 0) && i.controlled && i.jump,
@@ -440,8 +440,8 @@ describe("submarine form transitions", () => {
     );
   });
 
-  it("returns to car on dry or shallow ground unless breaching to hover", () => {
-    fc.assert(
+  it("returns to car on dry or shallow ground unless breaching to hover", async () => {
+    await fc.assert(
       fc.property(submarine, input, (s, i) => {
         const dry = !(i.waterDepth > 0);
         const breach = dry && i.controlled && i.jump;
@@ -453,7 +453,7 @@ describe("submarine form transitions", () => {
     );
   });
 
-  it("ignores every sequence of Jump taps between dry and submerged", () => {
+  it("ignores every sequence of Jump taps between dry and submerged", async () => {
     const wetStep = fc.record({
       jump: fc.boolean(),
       controlled: fc.boolean(),
@@ -464,7 +464,7 @@ describe("submarine form transitions", () => {
         noNaN: true,
       }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(wetStep, { maxLength: 300 }), (seq) => {
         for (const frame of run(seq, initialForm("submarine"))) {
           expect(frame.after.form).toBe("submarine");
@@ -474,8 +474,8 @@ describe("submarine form transitions", () => {
     );
   });
 
-  it("is 0 in submarine form", () => {
-    fc.assert(
+  it("is 0 in submarine form", async () => {
+    await fc.assert(
       fc.property(fc.double(), (climb) => {
         expect(verticalSpeed("submarine", climb, SUV_TRANSFORMING)).toBe(0);
       }),
@@ -484,8 +484,8 @@ describe("submarine form transitions", () => {
 });
 
 describe("per-kind transforming values", () => {
-  it("first enters hover on the call after takeoffTicks is reached", () => {
-    fc.assert(
+  it("first enters hover on the call after takeoffTicks is reached", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 60 }).map(ticks),
         (takeoffTicks) => {
@@ -511,8 +511,8 @@ describe("per-kind transforming values", () => {
     );
   });
 
-  it("uses the supplied body height as the submergence threshold", () => {
-    fc.assert(
+  it("uses the supplied body height as the submergence threshold", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.5, max: 6, noNaN: true }),
         fc.double(),
@@ -523,8 +523,8 @@ describe("per-kind transforming values", () => {
     );
   });
 
-  it("submerges in stepForm at the supplied body height", () => {
-    fc.assert(
+  it("submerges in stepForm at the supplied body height", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.5, max: 6, noNaN: true }),
         // Offsets around the threshold, with 0 so the boundary itself is hit.
@@ -549,8 +549,8 @@ describe("per-kind transforming values", () => {
     );
   });
 
-  it("takes off on two presses within the supplied doubleTapTicks, and not further apart", () => {
-    fc.assert(
+  it("takes off on two presses within the supplied doubleTapTicks, and not further apart", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 2, max: 40 }).map(ticks),
         fc.integer({ min: 2, max: 60 }),
@@ -565,8 +565,8 @@ describe("per-kind transforming values", () => {
     );
   });
 
-  it("bounds hover vertical speed by the supplied maxClimb", () => {
-    fc.assert(
+  it("bounds hover vertical speed by the supplied maxClimb", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.05, max: 1, noNaN: true }),
         fc.double(),
@@ -594,8 +594,8 @@ describe("surface water policy", () => {
     noNaN: true,
   });
 
-  it("never enters submarine under arbitrary input sequences", () => {
-    fc.assert(
+  it("never enters submarine under arbitrary input sequences", async () => {
+    await fc.assert(
       fc.property(
         form,
         fc.array(
@@ -615,8 +615,8 @@ describe("surface water policy", () => {
     );
   });
 
-  it("restores submarine states to car regardless of input", () => {
-    fc.assert(
+  it("restores submarine states to car regardless of input", async () => {
+    await fc.assert(
       fc.property(step, (input) => {
         expect(
           stepForm(initialForm("submarine"), { ...input, tick: 0 }, spec).form,
@@ -625,8 +625,8 @@ describe("surface water policy", () => {
     );
   });
 
-  it("lands hover and landing on water without ground contact", () => {
-    fc.assert(
+  it("lands hover and landing on water without ground contact", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom<Form>("hover", "landing"),
         wet,
@@ -650,8 +650,8 @@ describe("surface water policy", () => {
     );
   });
 
-  it("takes off on a double tap while floating without ground contact", () => {
-    fc.assert(
+  it("takes off on a double tap while floating without ground contact", async () => {
+    await fc.assert(
       fc.property(wet, (depth) => {
         const frames = run(
           taps([0, 2], 3, { onGround: false, waterDepth: depth }),
@@ -663,8 +663,8 @@ describe("surface water policy", () => {
     );
   });
 
-  it("returns to car at the wet takeoff limit unless the feet are dry", () => {
-    fc.assert(
+  it("returns to car at the wet takeoff limit unless the feet are dry", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: wetTakeoffLimit }),
         wet,
@@ -688,8 +688,8 @@ describe("surface water policy", () => {
     );
   });
 
-  it("enters hover after takeoffTicks at any non-submerged depth with the submerge policy", () => {
-    fc.assert(
+  it("enters hover after takeoffTicks at any non-submerged depth with the submerge policy", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: SUV_TRANSFORMING.takeoffTicks }),
         shallowWaterDepth,
@@ -708,8 +708,8 @@ describe("surface water policy", () => {
     );
   });
 
-  it("holds takeoff past takeoffTicks until the feet are dry", () => {
-    fc.assert(
+  it("holds takeoff past takeoffTicks until the feet are dry", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: spec.takeoffTicks, max: wetTakeoffLimit - 1 }),
         wet,

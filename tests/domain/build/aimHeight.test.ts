@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { aimedHeight } from "../../../src/domain/build/aim/height";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -13,8 +13,8 @@ import {
 
 it.each([OVERWORLD_RANGE, NETHER_RANGE])(
   "aims from the endpoint height and caps the live outline by world top and copy volume in $minY..$maxY",
-  (range) => {
-    fc.assert(
+  async (range) => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: range.minY, max: range.maxY }),
         fc.integer({ min: 2, max: 200 }),

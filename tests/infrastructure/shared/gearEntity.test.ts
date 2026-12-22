@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
@@ -58,10 +58,10 @@ it("only finds and removes valid entities of the configured types", () => {
   expect(remove).toHaveBeenCalledOnce();
 });
 
-it("gives back one item only for a loaded gear entity, by its policy", () => {
+it("gives back one item only for a loaded gear entity, by its policy", async () => {
   const playerId = asPlayerId("player");
   const item = { typeId: itemId, amount: 1 };
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom("matching", "other", "unloaded"),
       fc.boolean(),
@@ -113,8 +113,8 @@ it("gives back one item only for a loaded gear entity, by its policy", () => {
   );
 });
 
-it("counts an unreadable area as near", () => {
-  fc.assert(
+it("counts an unreadable area as near", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("some", "none", "throws"),
       fc.double({ min: 0, max: 100, noNaN: true }),

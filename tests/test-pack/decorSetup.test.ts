@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   SETUP_LIMIT_TICKS,
@@ -26,8 +26,8 @@ describe("decor setup reporting", () => {
     });
   });
 
-  it("reports present and missing pieces without changing the inputs", () => {
-    fc.assert(
+  it("reports present and missing pieces without changing the inputs", async () => {
+    await fc.assert(
       fc.property(ticks, missingPieces, (elapsed, missing) => {
         const original = [...missing];
         const step = setupProgressStep(elapsed, missing);
@@ -48,8 +48,8 @@ describe("decor setup reporting", () => {
     );
   });
 
-  it("identifies the waited ticks and missing player actions on timeout", () => {
-    fc.assert(
+  it("identifies the waited ticks and missing player actions on timeout", async () => {
+    await fc.assert(
       fc.property(ticks, missingPieces, (elapsed, missing) => {
         expect(setupTimeoutDetail(elapsed, missing)).toBe(
           `no player action within ${elapsed} ticks: missing ${missing.join(", ")}`,

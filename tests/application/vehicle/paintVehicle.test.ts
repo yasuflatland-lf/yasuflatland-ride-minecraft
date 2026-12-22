@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { PaintVehicle } from "../../../src/application/vehicle/paintVehicle";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
@@ -20,8 +20,8 @@ class KindlessWorld extends FakeWorld {
 }
 
 describe("PaintVehicle (ADR 0031)", () => {
-  it("repaints exactly when the shown color changes, per kind (ADR 0076)", () => {
-    fc.assert(
+  it("repaints exactly when the shown color changes, per kind (ADR 0076)", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS),
         paint,

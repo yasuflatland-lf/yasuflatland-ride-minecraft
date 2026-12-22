@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
   DutchOvenActions,
@@ -89,8 +89,8 @@ it("accepts only block tops outside add-on rooms", () => {
   ).toBe(false);
 });
 
-it("refuses ground placement for each obstruction or unpaid slot", () => {
-  fc.assert(
+it("refuses ground placement for each obstruction or unpaid slot", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("blocked", "vehicle", "nearby", "unpaid"),
       fc.integer({ min: 1, max: DUTCH_OVEN_SPEC.clearance }),
@@ -111,8 +111,8 @@ it("refuses ground placement for each obstruction or unpaid slot", () => {
   );
 });
 
-it("consumes only outside Creative and snaps any yaw to quarter turns", () => {
-  fc.assert(
+it("consumes only outside Creative and snaps any yaw to quarter turns", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -720, max: 720 }),
       fc.boolean(),
@@ -169,8 +169,8 @@ it("places on the grill, consumes outside Creative, and covers the pit", () => {
   }
 });
 
-it("refuses fire pit placement for each obstruction, unavailable pit, or unpaid slot", () => {
-  fc.assert(
+it("refuses fire pit placement for each obstruction, unavailable pit, or unpaid slot", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("blocked", "vehicle", "missing", "covered", "unpaid"),
       fc.integer({ min: 0, max: DUTCH_OVEN_SPEC.clearance - 1 }),
@@ -274,8 +274,8 @@ it("leaves ground ovens alone and takes back ovens even if their host is gone", 
 });
 
 const onTable = { player, table: asTableId("table"), slot: 1 };
-it("stands a lidded oven at the aimed point with the table's yaw and consumes outside Creative", () => {
-  fc.assert(
+it("stands a lidded oven at the aimed point with the table's yaw and consumes outside Creative", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, 270),
       fc.boolean(),
@@ -355,8 +355,8 @@ it("taking back an oven frees its place for a replacement", () => {
   expect(hosts.get("oven2")).toBe("camp_table:table:@-7.5,0");
 });
 
-it("toggles each oven only after an idle cooldown across arbitrary presses", () => {
-  fc.assert(
+it("toggles each oven only after an idle cooldown across arbitrary presses", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.array(

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { defineEquipmentSwitch } from "../../../../src/domain/vehicle/equipment/equipment";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
@@ -7,7 +7,7 @@ import { defined } from "../../../support/defined";
 
 it.each(VEHICLE_KINDS)(
   "reports declared switch states and rejects other items for %s with equipment",
-  (kind) => {
+  async (kind) => {
     const rule = profileOf(kind).equipment;
     if (!rule) return;
     const drive = KINDS[kind].createDrive(0, {});
@@ -22,7 +22,7 @@ it.each(VEHICLE_KINDS)(
             (equipmentSwitch) => equipmentSwitch.item === item,
           ),
       );
-    fc.assert(
+    await fc.assert(
       fc.property(unknown, (item) => {
         expect(
           controls.state(defineEquipmentSwitch(item, ["off"])),

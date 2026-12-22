@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -15,7 +15,7 @@ paint = lambda p: (5, 10, 15)
 it("puts both ends of a slanted edge on opaque plate corners with outward winding", async () => {
   const component = fc.integer({ min: 1, max: 8 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       component,
       component,
       component,

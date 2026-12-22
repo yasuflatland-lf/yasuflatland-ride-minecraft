@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -54,12 +54,9 @@ const dimension = fc.integer({ min: 2, max: 10 });
 describe("gear geometry kit", () => {
   it("closes rings with overlapping yaw-only edges and validates sizes", async () => {
     await fc.assert(
-      fc.asyncProperty(
-        dimension,
-        fc.integer({ min: 8, max: 32 }),
-        async (a, n) => {
-          await run(
-            `a, n = args
+      fc.property(dimension, fc.integer({ min: 8, max: 32 }), async (a, n) => {
+        await run(
+          `a, n = args
 for mode in (True, False):
     g.COMPOUND_TILTS = mode
     cubes = check(lambda: g.ring(n, a, 0, 2, face))
@@ -71,10 +68,9 @@ for n in (0, 7, 33):
     rejects(lambda: g.ring(n, a, 0, 1, face))
 rejects(lambda: g.ring(8, 0.5, 0, 1, face))
 rejects(lambda: g.ring(8, a, 1, 0, face))`,
-            [a, n],
-          );
-        },
-      ),
+          [a, n],
+        );
+      }),
       runs,
     );
   });
@@ -84,12 +80,9 @@ rejects(lambda: g.ring(8, a, 1, 0, face))`,
     timeout: 60_000,
   }, async () => {
     await fc.assert(
-      fc.asyncProperty(
-        dimension,
-        fc.integer({ min: 8, max: 24 }),
-        async (a, n) => {
-          await run(
-            `a, n = args
+      fc.property(dimension, fc.integer({ min: 8, max: 24 }), async (a, n) => {
+        await run(
+          `a, n = args
 s = {'a': a, 'zf': -a, 'zb': a, 'nf': 2, 'nb': 2}
 rings = [(0, s), (2, dict(s))]
 before = copy.deepcopy(rings)
@@ -147,10 +140,9 @@ for mode in (True, False):
                 for x, z in g.outline_points(outline, n):
                     assert sum(inside([x,y,z], c) for c in cubes) >= 2, (mode, inward, y, x, z)
 g.COMPOUND_TILTS = True`,
-            [a, n],
-          );
-        },
-      ),
+          [a, n],
+        );
+      }),
       runs,
     );
   });
@@ -160,7 +152,7 @@ g.COMPOUND_TILTS = True`,
     timeout: 60_000,
   }, async () => {
     await fc.assert(
-      fc.asyncProperty(dimension, dimension, async (w, h) => {
+      fc.property(dimension, dimension, async (w, h) => {
         await run(
           `w, h = args
 for polygon in ([[0,0],[w,0],[w,h],[0,h]], [[0,0],[w,0],[w,h/3],[w/3,h/3],[w/3,2*h/3],[w,2*h/3],[w,h],[0,h]], [[0,0],[w,h/2],[0,h]], [[0,0],[0.1,0],[w,h-0.1],[w,h],[w-0.1,h],[0,0.1]]):
@@ -193,7 +185,7 @@ for polygon in ([[0,0],[w,0],[w,h],[0,h]], [[0,0],[w,0],[w,h/3],[w/3,h/3],[w/3,2
 
   it("plates use exact alpha bounds or conservative strips avoiding offset holes", async () => {
     await fc.assert(
-      fc.asyncProperty(dimension, dimension, async (a, depth) => {
+      fc.property(dimension, dimension, async (a, depth) => {
         await run(
           `a, depth = args
 for s in ({'a':a,'zf':-depth,'zb':depth,'xc':1}, {'a':a,'zf':-depth,'zb':depth,'xc':1,'r':1}):
@@ -226,7 +218,7 @@ rejects(lambda: g.outline_points({'a':1,'zf':-1,'zb':1,'r':2}))`,
 
   it("bounds planar polygons in broad faces with horizontal local x and normalized face UVs", async () => {
     await fc.assert(
-      fc.asyncProperty(dimension, dimension, async (w, h) => {
+      fc.property(dimension, dimension, async (w, h) => {
         await run(
           `w,h = args
 for points, axes in (([[0,0,0],[w,0,0],[w,0,h],[0,0,h]],1),
@@ -259,7 +251,7 @@ rejects(lambda: g.planar([[0,0,0],[1,0,0],[1,1,0],[0,1,1]],face,.1))`,
 
   it("tubes contain segment endpoints and switch to yaw-only stairs", async () => {
     await fc.assert(
-      fc.asyncProperty(dimension, dimension, dimension, async (x, y, z) => {
+      fc.property(dimension, dimension, dimension, async (x, y, z) => {
         await run(
           `x,y,z = args
 points = [[0,0,0],[x,y,z],[x+1,y,z+2],[x+1,y+2,z+2]]

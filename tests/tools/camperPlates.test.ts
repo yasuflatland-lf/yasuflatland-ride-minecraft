@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -31,7 +31,7 @@ it("mirrors the asymmetric art at every corner of both plate faces", async () =>
   const coordinate = fc.integer({ min: -50, max: 50 });
   const size = fc.integer({ min: 2, max: 12 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(
         coordinate,
         coordinate,
@@ -85,7 +85,7 @@ for side, face in cube["uv"].items():
 
 it("registers each material and tile once in first-use order across repeated calls", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(fc.tuple(fc.boolean(), fc.integer({ min: 0, max: 4 })), {
         minLength: 1,
         maxLength: 20,

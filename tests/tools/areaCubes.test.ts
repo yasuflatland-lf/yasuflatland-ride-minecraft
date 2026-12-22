@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -46,7 +46,7 @@ it("merges bones and assembly members in call order", async () => {
     maxLength: 8,
   });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(areas, { minLength: 8, maxLength: 12 }),
       async (cases) => {
         await run(

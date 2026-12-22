@@ -1,17 +1,17 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   countFilledMaps,
   deliveryOf,
 } from "../../../src/infrastructure/shared/filledMaps";
 
-it("sums filled map stack amounts regardless of data values or other items", () => {
+it("sums filled map stack amounts regardless of data values or other items", async () => {
   const stack = fc.record({
     amount: fc.integer({ min: 1, max: 64 }),
     data: fc.nat(),
   });
 
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(fc.tuple(stack, stack)), (pairs) => {
       const slots = pairs.flatMap(([map, other]) => [
         { ...map, typeId: "minecraft:filled_map" },
@@ -24,8 +24,8 @@ it("sums filled map stack amounts regardless of data values or other items", () 
   );
 });
 
-it("reports delivery only when both counts are known and the count increases", () => {
-  fc.assert(
+it("reports delivery only when both counts are known and the count increases", async () => {
+  await fc.assert(
     fc.property(fc.nat(), fc.integer({ min: 1 }), (count, increase) => {
       const higher = count + increase;
       expect(deliveryOf(count, higher)).toBe("given");

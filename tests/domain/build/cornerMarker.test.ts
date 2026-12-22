@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -10,8 +10,8 @@ const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
 const axes = ["x", "y", "z"] as const;
 
 describe("cornerMarkerEdges", () => {
-  it("returns the 12 distinct frozen edges of the grown cube", () => {
-    fc.assert(
+  it("returns the 12 distinct frozen edges of the grown cube", async () => {
+    await fc.assert(
       fc.property(cell, (c) => {
         const edges = cornerMarkerEdges(c);
         expect(edges).toHaveLength(12);
@@ -49,8 +49,8 @@ describe("cornerMarkerEdges", () => {
     );
   });
 
-  it("translates every center by the same offset as the cell", () => {
-    fc.assert(
+  it("translates every center by the same offset as the cell", async () => {
+    await fc.assert(
       fc.property(cell, cell, (c, offset) => {
         expect(cornerMarkerEdges(cellOf(add3(c, offset)))).toEqual(
           cornerMarkerEdges(c).map((edge) => ({

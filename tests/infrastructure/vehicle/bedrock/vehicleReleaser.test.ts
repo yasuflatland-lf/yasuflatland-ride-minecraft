@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import { VehicleHolds } from "../../../../src/infrastructure/vehicle/bedrock/vehicleHolds";
@@ -43,8 +43,8 @@ function stubs(throwing: readonly Step[] = []) {
 }
 
 describe("VehicleReleaser", () => {
-  it("runs every release step in order and rethrows the first failure", () => {
-    fc.assert(
+  it("runs every release step in order and rethrows the first failure", async () => {
+    await fc.assert(
       fc.property(fc.subarray([...STEPS]), (throwing) => {
         const {
           shine,

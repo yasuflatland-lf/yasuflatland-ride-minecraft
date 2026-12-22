@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { FACE_SIDES } from "../support/modelFaces";
 import { startPythonWorker } from "../support/pythonWorker";
@@ -43,7 +43,7 @@ const extent = fc.integer({ min: 1, max: 1000 });
 
 it("places quad corners on their face plane and spans both other axes", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(coordinate, coordinate, coordinate),
       fc.tuple(extent, extent, extent),
       async (lo, size) => {

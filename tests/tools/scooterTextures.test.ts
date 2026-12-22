@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { readRgbaPng } from "../support/png";
 import { startPythonWorker } from "../support/pythonWorker";
@@ -238,7 +238,7 @@ for y in (20.01, 20.16, 20.30):
 
 it("relocates signed local rectangles without changing their sampled region texels", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 0, max: 50 }),
@@ -356,7 +356,7 @@ it("shares storage only within matching finishes and lit membership", () => {
 
 it("keeps capped preview samples unchanged when atlas regions move", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.integer({ min: 256, max: 1900 }), async (origin) => {
+    fc.property(fc.integer({ min: 256, max: 1900 }), async (origin) => {
       await python.run(`${setup}
 p=load_tool("render_preview")
 quad=[(0,0,0),(1,0,0),(1,1,0),(0,1,0)]
@@ -372,7 +372,7 @@ assert patches(${origin})==patches(1)
 
 it("keeps capped samples on their original texels under mirrored storage", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.boolean(), fc.boolean(), async (flipX, flipY) => {
+    fc.property(fc.boolean(), fc.boolean(), async (flipX, flipY) => {
       await python.run(`${setup}
 p=load_tool("render_preview")
 r=load_tool("region_atlas")
@@ -395,7 +395,7 @@ for local in (r.UvRect(0,0,8,8),r.UvRect(8,8,-8,-8)):
 
 it("projects lit texel centres correctly across independently mirrored atlases", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 8 }),
       fc.integer({ min: 1, max: 8 }),
       fc.boolean(),

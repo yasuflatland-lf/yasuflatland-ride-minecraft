@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { FORMS } from "../../../../src/domain/vehicle/motion/forms";
 import {
@@ -6,8 +6,8 @@ import {
   transformingProperties,
 } from "../../../../src/domain/vehicle/motion/transformingEntity";
 
-it("keeps gravity on only in car form and writes the form after the event (ADR 0021, 0039)", () => {
-  fc.assert(
+it("keeps gravity on only in car form and writes the form after the event (ADR 0021, 0039)", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...FORMS), (form) => {
       expect(formCommands(form)).toStrictEqual([
         {
@@ -20,8 +20,8 @@ it("keeps gravity on only in car form and writes the form after the event (ADR 0
   );
 });
 
-it("declares a bank range of plus or minus maxBank (ADR 0026)", () => {
-  fc.assert(
+it("declares a bank range of plus or minus maxBank (ADR 0026)", async () => {
+  await fc.assert(
     fc.property(fc.double({ min: 0.5, max: 90, noNaN: true }), (maxBank) => {
       expect(transformingProperties(maxBank).bank).toStrictEqual({
         type: "float",

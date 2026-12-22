@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { TrackGaze } from "../../../src/application/build/trackGaze";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -26,7 +26,7 @@ const cells = fc
   })
   .map(cellOf);
 
-it("sets a one-cell endpoint on the second block press and ignores later gaze", () => {
+it("sets a one-cell endpoint on the second block press and ignores later gaze", async () => {
   const { repo, press, world, feedback } = wandFixture();
   const foot = cellOf({ x: 0, y: 64, z: 0 });
   world.put(foot, stone);
@@ -46,7 +46,7 @@ it("sets a one-cell endpoint on the second block press and ignores later gaze", 
   });
   const selected = session.flow;
   const trackGaze = new TrackGaze(world);
-  fc.assert(
+  await fc.assert(
     fc.property(
       cells,
       fc.integer({ min: -90, max: 90 }),
@@ -72,7 +72,7 @@ it("sets a one-cell endpoint on the second block press and ignores later gaze", 
   );
 });
 
-it("fixes a virtual span seven blocks apart in height and ignores later gaze", () => {
+it("fixes a virtual span seven blocks apart in height and ignores later gaze", async () => {
   const { repo, press, world, feedback } = wandFixture();
   const start = cellOf({ x: 0, y: 64, z: 0 });
   const end = cellOf({ x: 0, y: 71, z: 2 });
@@ -110,7 +110,7 @@ it("fixes a virtual span seven blocks apart in height and ignores later gaze", (
   expect(feedback.messages.at(-1)).toEqual({ message: "endSet", count: 24 });
 
   const trackGaze = new TrackGaze(world);
-  fc.assert(
+  await fc.assert(
     fc.property(
       cells,
       fc.integer({ min: -90, max: 90 }),
@@ -136,8 +136,8 @@ it("fixes a virtual span seven blocks apart in height and ignores later gaze", (
   );
 });
 
-it("samples the final ray before offering the shape or roof contents menu", () => {
-  fc.assert(
+it("samples the final ray before offering the shape or roof contents menu", async () => {
+  await fc.assert(
     fc.property(
       cells,
       fc.constantFrom("gable" as const, "hip" as const),
@@ -190,8 +190,8 @@ it("samples the final ray before offering the shape or roof contents menu", () =
   );
 });
 
-it("fixes a virtual endpoint and offers the stair or terrace form only for a valid goal", () => {
-  fc.assert(
+it("fixes a virtual endpoint and offers the stair or terrace form only for a valid goal", async () => {
+  await fc.assert(
     fc.property(
       cells,
       fc.constantFrom("stairs" as const, "terrace" as const),
@@ -264,8 +264,8 @@ it("fixes a virtual endpoint and offers the stair or terrace form only for a val
   );
 });
 
-it("opens paste options on a plain press and refreshes only a completed paste", () => {
-  fc.assert(
+it("opens paste options on a plain press and refreshes only a completed paste", async () => {
+  await fc.assert(
     fc.property(cells, fc.nat(), (cell, tick) => {
       const { press, repo, structures, feedback, onPasted } = wandFixture();
       const session = repo.getOrCreate(playerId);

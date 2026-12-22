@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   type CarriedSlot,
@@ -23,8 +23,8 @@ const stacks = fc.uniqueArray(
   { selector: (stack) => stack.slot },
 );
 
-it("finds exactly the matching slots in stack order", () => {
-  fc.assert(
+it("finds exactly the matching slots in stack order", async () => {
+  await fc.assert(
     fc.property(stacks, toolId, (inventory, id) => {
       const expected: CarriedSlot[] = [];
       for (const stack of inventory) {
@@ -35,8 +35,8 @@ it("finds exactly the matching slots in stack order", () => {
   );
 });
 
-it("includes a carried ID exactly when it has a matching slot", () => {
-  fc.assert(
+it("includes a carried ID exactly when it has a matching slot", async () => {
+  await fc.assert(
     fc.property(stacks, toolId, (inventory, id) => {
       expect(carriedIds(inventory).has(id)).toBe(
         slotsOf(inventory, id).length > 0,

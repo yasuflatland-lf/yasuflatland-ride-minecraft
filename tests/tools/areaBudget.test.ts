@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -56,7 +56,7 @@ else:
 
 it("collects valid declarations and accepts counts within each allocation", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.nat({ max: 100 }),
       fc.nat({ max: 100 }),
       fc.nat({ max: 100 }),
