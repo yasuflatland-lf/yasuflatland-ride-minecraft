@@ -308,6 +308,7 @@ export const PACK_STEM_TAGS: Readonly<Record<string, Impact>> = {
   tent_mattress: ["camp"],
   tent_wall: ["camp"],
   toolbox: ["toolbox"],
+  structure_placer: ["build"],
   warp_block: ["warp"],
   warp_tool: ["warp"],
   wide_blade_switch: ["vehicle:bulldozer"],
