@@ -1,8 +1,8 @@
 # Structure Pack Maker
 
-- Scope: The static page, its workspace checks and its boundary with the add-on.
-- Verified at: 52a5480c4
-- Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md)
+- Scope: The static page and its visual design, workspace checks, the boundary with the add-on, and pack domain value objects and limits.
+- Verified at: 27819a8a2
+- Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md), [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 
 ## Rules
 
@@ -33,12 +33,23 @@
   - Spacing: `--space-xxs` (4px), `--space-xs` (8px), `--space-sm` (12px), `--space-md` (16px), `--space-lg` (18px), `--space-xl` (24px), `--space-xxl` (32px), and `--space-huge` (48px).
   - Radii: `--radius-field` (4px), `--radius-panel` (8px), and `--radius-pill` (32px).
   - Type sizes: Display (48px, 40px below 600px), Body (16px), Button (13.008px), Eyebrow (12px), and Caption (13.008px).
-  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the heading and introduction, outlined drop band with Choose files, pack name panel with a disabled input and hint, disabled Download pack button, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles and the page has no file selection or download behavior.
+  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the Structure Pack Maker heading and a sentence describing the tool, outlined drop band with Choose files, pack name panel with a disabled input and hint, disabled Download pack button, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles and the page has no file selection or download behavior.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
 - Implementation: `site/app/styles/tokens.css`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/page.tsx`, `site/app/layout.tsx`.
 - Verification: Run `pnpm site:build` and check the static text in `site/out/index.html`. Inspect the layout at desktop and phone widths, including 320px for horizontal overflow.
 
+### Names, identifiers and limits
+
+- Applies to: Pure pack domain rules in `site/lib/domain/`.
+- Rule: `parsePackName` accepts 1 to 32 characters (`LIMITS.packNameMaxLength`) matching `/^[a-z][a-z0-9_]*$/` and rejects reserved names, checking errors in order: `empty`, `tooLong`, `invalidCharacters`, `reserved`. `RESERVED_PACK_NAMES` contains `minecraft`, `mystructure`, `yasu_build`, `yasu_ride` and `yasu_ride_test`. `parseStructureName` accepts 1 to 64 characters (`LIMITS.structureNameMaxLength`) matching `/^[a-z0-9_-]+$/`, checking `empty`, `tooLong`, `invalidCharacters` in that order. Both parsers preserve valid input exactly. Fallible domain functions report bad input only through `Result<T, E>` (`{ ok: true, value }` or `{ ok: false, error }`), constructed by `ok` and `err`. `suggestStructureName` removes one trailing `.mcstructure` case-insensitively, lowercases the remainder, replaces each run outside `[a-z0-9_-]` with `_` and truncates to 64 characters. It returns a plain string that may be empty. `StructureSize` is a readonly `{ x, y, z }` of numbers. `exceedsEngineLimit` returns true when any axis exceeds `LIMITS.engineMaxSize` (64 x 384 x 64). `packLayout.ts` alone defines the namespace folder layout. `structureId` returns `<pack>:<name>` (at most 97 characters, within the Structure Placer's 128-character limit), and `structurePath` returns `structures/<pack>/<name>.mcstructure`. The branded strings `PackName`, `StructureName` and `StructureId` are created by their respective parsers or identifier constructor. Readonly `PackContents` holds a pack name and a readonly list of readonly `PackStructure` records, each holding a structure name, size and `Uint8Array` bytes. `structureIds` returns one identifier per structure in order. `duplicateIndexes` returns the ascending indexes of every occurrence of each repeated string. `LIMITS` also records `maxStructures: 40`, `maxFileBytes: 33_554_432`, `maxTotalBytes: 134_217_728` and `announceMessageMaxLength: 1800` (characters). No code enforces these four limits yet.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, domain layer and Result. [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, items 3 and 5 (message length and namespace folder layout).
+- Implementation: `site/lib/domain/result.ts`, `site/lib/domain/limits.ts`, `site/lib/domain/packName.ts`, `site/lib/domain/structureName.ts`, `site/lib/domain/structureSize.ts`, `site/lib/domain/packLayout.ts`, `site/lib/domain/packContents.ts`.
+- Verification: Run `pnpm --dir site test` (also run by `pnpm test`). The property and example tests are `site/tests/domain/packName.test.ts`, `site/tests/domain/structureName.test.ts`, `site/tests/domain/structureSize.test.ts`, `site/tests/domain/packLayout.test.ts` and `site/tests/domain/packContents.test.ts`.
+
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
+- The page does not yet use the domain value objects or validate pack contents.
+- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request, and the add-on receives the announcement; the implementation has neither the pack generator (`site/lib/`) nor the announcement receiver (`src/infrastructure/build/`) yet; the ADR needs an edit or a superseding ADR if that remains the case.
