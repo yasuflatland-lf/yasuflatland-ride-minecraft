@@ -42,3 +42,31 @@ it("passes announced names to the picker for resolution", () => {
     new ListStructures(catalog, { typedNames: () => [] }, announced).execute(),
   ).toEqual([entry]);
 });
+
+it("caches announced hits and misses but looks up typed names on every opening", () => {
+  const cabin = structureHandle("pack:cabin");
+  const house = structureHandle("house:remembered");
+  const entries = [cabin, house].map((name) => ({
+    name,
+    size: { x: 1, y: 2, z: 3 },
+  }));
+  const catalog = {
+    list: () => [],
+    find: vi.fn((name: string) => entries.find((entry) => entry.name === name)),
+  };
+  const announced = { names: vi.fn(() => ["pack:gone", cabin]) };
+  const memory = { typedNames: () => [house, structureHandle("house:gone")] };
+  const picker = new ListStructures(catalog, memory, announced);
+
+  expect(picker.execute()).toEqual(entries);
+  expect(picker.execute()).toEqual(entries);
+  expect(announced.names).toHaveBeenCalledTimes(2);
+  expect(catalog.find.mock.calls).toEqual([
+    [cabin],
+    ["pack:gone"],
+    [house],
+    ["house:gone"],
+    [house],
+    ["house:gone"],
+  ]);
+});
