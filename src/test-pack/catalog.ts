@@ -2642,7 +2642,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "build_structure_announcement",
     file: "buildAnnouncement",
-    ticks: 50,
+    ticks: 4,
     features: ["build"],
     isolation: "lane",
     needsArena: true,
