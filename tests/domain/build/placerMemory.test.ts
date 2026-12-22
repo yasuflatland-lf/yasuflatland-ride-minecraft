@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   DEFAULT_PLACEMENT,
@@ -14,8 +14,8 @@ const placement = fc.record({
   front: fc.constantFrom(...FACINGS),
   lift: fc.integer({ min: -64, max: 64 }),
 });
-it("round trips unique entries in last update order and looks up the latest placement", () => {
-  fc.assert(
+it("round trips unique entries in last update order and looks up the latest placement", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.tuple(fc.integer({ min: 0, max: 100 }), placement), {
         minLength: 90,
@@ -39,8 +39,32 @@ it("round trips unique entries in last update order and looks up the latest plac
     ),
   );
 });
-it("evicts the least recently updated name even after a refresh", () => {
-  fc.assert(
+it("round trips arbitrary non-empty structure names", async () => {
+  const structureName = fc.string({
+    minLength: 1,
+    unit: fc.oneof(
+      fc.constantFrom('"', ",", "[", "]", "\\"),
+      fc.string({ unit: "binary", minLength: 1, maxLength: 1 }),
+    ),
+  });
+  await fc.assert(
+    fc.property(
+      fc.uniqueArray(fc.tuple(structureName, placement), {
+        minLength: 1,
+        selector: ([name]) => name,
+      }),
+      (entries) => {
+        let state = EMPTY_PLACER_MEMORY;
+        for (const [name, p] of entries) {
+          state = withPlacement(state, name, p);
+        }
+        expect(decodePlacerMemory(encodePlacerMemory(state))).toEqual(state);
+      },
+    ),
+  );
+});
+it("evicts the least recently updated name even after a refresh", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 63 }), (index) => {
       let state = EMPTY_PLACER_MEMORY;
       for (let n = 0; n < 64; n++)

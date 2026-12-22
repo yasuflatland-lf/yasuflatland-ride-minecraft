@@ -495,6 +495,8 @@ it("reports the borrowed structure HUD through state", () => {
   const e = snapshotHook();
   e.send("placer marker");
   e.send("lift 2");
+  e.send("lift 1");
+  e.send("lift 1");
   e.send("lift -1");
   e.send("state");
   expect(
@@ -503,7 +505,7 @@ it("reports the borrowed structure HUD through state", () => {
     ),
   ).toMatchObject({
     front: "south",
-    lift: -1,
+    lift: 1,
     placeReadyName: "mystructure:marker",
     placeReadySize: { x: 3, y: 1, z: 2 },
     placeReadyDegrees: 0,
