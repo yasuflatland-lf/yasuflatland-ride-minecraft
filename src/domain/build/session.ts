@@ -356,11 +356,23 @@ export class BuildSession {
     );
   }
 
-  completeCopy(selection: Selection, clipboard: Clipboard): void {
+  private replaceClipboard(clipboard: Clipboard): void {
     const previous = ownedStructureOf(this.currentClipboard);
     this.currentClipboard = clipboard;
     if (previous !== undefined && previous !== ownedStructureOf(clipboard))
       this.released.add(previous);
+  }
+
+  loadStructure(clipboard: Clipboard): "loaded" | "busy" {
+    if (this.isEditing) return "busy";
+    this.clearSelection();
+    this.replaceClipboard(clipboard);
+    this.transition(beginPasteAim());
+    return "loaded";
+  }
+
+  completeCopy(selection: Selection, clipboard: Clipboard): void {
+    this.replaceClipboard(clipboard);
     this.confirmBox(selection);
     this.transition(beginPasteAim());
   }

@@ -71,6 +71,7 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
     case "rotateDone":
       return [String(message.count)];
     case "pasteInactive":
+    case "structureNotFound":
     case "pasteTapPosition":
     case "cutRestored":
     case "cutIncomplete":
@@ -163,12 +164,13 @@ export class BedrockFeedback implements BuildFeedback {
     const player = playerById(playerId);
     if (!player?.isValid) return;
     const line = {
-      translate: BUILD_MESSAGE.pasteReady,
+      translate: BUILD_MESSAGE[mode.kind],
       with: [
+        ...(mode.kind === "placeReady" ? [mode.name] : []),
         String(mode.size.x),
         String(mode.size.y),
         String(mode.size.z),
-        String(mode.blockCount),
+        ...(mode.kind === "pasteReady" ? [String(mode.blockCount)] : []),
         String(mode.degrees),
       ],
     };

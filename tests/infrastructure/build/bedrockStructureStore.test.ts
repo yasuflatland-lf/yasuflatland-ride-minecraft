@@ -46,6 +46,7 @@ vi.mock("@minecraft/server", () => ({
   world: { getDimension: engine.getDimension, structureManager: engine },
 }));
 const dimension = {
+  getBlock: vi.fn(),
   heightRange: { min: -64, max: 320 },
   getEntities: engine.getEntities,
   runCommand: engine.runCommand,
@@ -221,6 +222,23 @@ it("synchronously removes only new fleet entities inside destination bounds", ()
     expect(e.remove).not.toHaveBeenCalled();
 });
 
+it.each(["x", "y", "z"])(
+  "refuses a changed %s size before placement",
+  (axis) => {
+    const expected = { x: 3, y: 4, z: 5 };
+    engine.get.mockReturnValue({ size: { ...expected, [axis]: 6 } });
+    expect(store().place(handle, dim, box.min, 0, expected)).toBe(false);
+    expect(engine.place).not.toHaveBeenCalled();
+  },
+);
+
+it("checks the original size before rotating a matching structure", () => {
+  const expected = { x: 3, y: 4, z: 5 };
+  engine.get.mockReturnValue({ size: { ...expected } });
+  expect(store().place(handle, dim, box.min, 1, expected)).toBe(true);
+  expect(engine.place).toHaveBeenCalledOnce();
+});
+
 it("refuses a missing structure and engine failures without throwing", () => {
   const adapter = store();
   expect(adapter.place(handle, dim, box.min)).toBe(false);
@@ -336,3 +354,28 @@ it.each([1, 3] as const)(
     expect(outside.remove).not.toHaveBeenCalled();
   },
 );
+
+it("clears only the matching world cells without touching the saved structure", () => {
+  const setType = vi.fn();
+  dimension.getBlock.mockReturnValue({ setType });
+  engine.getBlocks.mockReturnValue(listed([box.min, box.max]));
+  store().clearUncopyable(dim, box);
+  expect(engine.getBlocks).toHaveBeenCalledWith(
+    { from: box.min, to: box.max },
+    { includeTypes: [WARP_BLOCK] },
+  );
+  expect(dimension.getBlock.mock.calls).toEqual([[box.min], [box.max]]);
+  expect(setType.mock.calls).toEqual([["minecraft:air"], ["minecraft:air"]]);
+  expect(engine.setBlockPermutation).not.toHaveBeenCalled();
+});
+it("queries nothing when no types are excluded", () => {
+  new BedrockStructureStore(isFleetEntityType).clearUncopyable(dim, box);
+  expect(engine.getDimension).not.toHaveBeenCalled();
+  expect(engine.getBlocks).not.toHaveBeenCalled();
+});
+it("tolerates an unloaded target during world cleanup", () => {
+  engine.getBlocks.mockImplementation(() => {
+    throw new Error("unloaded");
+  });
+  expect(() => store().clearUncopyable(dim, box)).not.toThrow();
+});

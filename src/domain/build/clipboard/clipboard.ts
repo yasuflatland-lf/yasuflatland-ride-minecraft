@@ -1,6 +1,6 @@
 import type { BlockFace } from "../../shared/blockFace";
 import type { Cell } from "../../shared/cells";
-import type { BlockState } from "../blockState";
+import { AIR, type BlockState } from "../blockState";
 import { type CellBox, type Size, sizeOf, volume } from "../box";
 import { type Facing, oppositeFacing } from "../rotation/facing";
 import { type QuarterTurn, rotatedSize } from "../rotation/quarterTurn";
@@ -10,6 +10,7 @@ import { anchorCornerOf } from "./anchorCorner";
 import { worldFront } from "./centered";
 import {
   aimedBox,
+  centeredPlacement,
   cornerPlacement,
   markerCell,
   type PastePlacement,
@@ -23,10 +24,9 @@ export interface Clipboard {
   readonly size: Size;
   /** What the "copied" and paste hint messages show. */
   readonly blockCount: number;
-  readonly contents: {
-    readonly kind: "structure";
-    readonly handle: StructureHandle;
-  };
+  readonly contents:
+    | Readonly<{ kind: "borrowed"; handle: StructureHandle }>
+    | Readonly<{ kind: "structure"; handle: StructureHandle }>;
 }
 
 export function clipboardOf({
@@ -50,10 +50,37 @@ export function clipboardOf({
   };
 }
 
+export function borrowedClipboard({
+  name,
+  size,
+  front,
+  lift,
+}: {
+  name: StructureHandle;
+  size: Size;
+  front: Facing;
+  lift: number;
+}): Clipboard {
+  return {
+    placement: centeredPlacement(lift),
+    material: AIR,
+    facing: oppositeFacing(front),
+    size,
+    blockCount: size.x * size.y * size.z,
+    contents: { kind: "borrowed", handle: name },
+  };
+}
+
+export function isBorrowed(clipboard: Clipboard | undefined): boolean {
+  return clipboard?.contents.kind === "borrowed";
+}
+
 export function ownedStructureOf(
   clipboard: Clipboard | undefined,
 ): StructureHandle | undefined {
-  return clipboard?.contents.handle;
+  return clipboard?.contents.kind === "structure"
+    ? clipboard.contents.handle
+    : undefined;
 }
 
 export type PasteTarget = {

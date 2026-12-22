@@ -1,10 +1,12 @@
 import type { BlockState } from "../../../domain/build/blockState";
+import type { Size } from "../../../domain/build/box";
 import type { PreviewSet } from "../../../domain/build/preview/preview";
 import type { Facing4 } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 
 export type PlainMessage =
   | "pasteInactive"
+  | "structureNotFound"
   | "pasteTapPosition"
   | "cutRestored"
   | "cutIncomplete"
@@ -55,12 +57,14 @@ export type BuildMessage =
 
 export type BuildMessageId = BuildMessage["message"];
 
-export type BuildMode = {
-  kind: "pasteReady";
-  size: { x: number; y: number; z: number };
-  blockCount: number;
-  degrees: Facing4;
-};
+export type BuildMode =
+  | { kind: "placeReady"; name: string; size: Size; degrees: Facing4 }
+  | {
+      kind: "pasteReady";
+      size: { x: number; y: number; z: number };
+      blockCount: number;
+      degrees: Facing4;
+    };
 
 export interface BuildFeedback {
   /** Chat message so the undo gesture stays visible beyond the action bar. */

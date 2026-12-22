@@ -1,0 +1,36 @@
+import { borrowedClipboard } from "../../domain/build/clipboard/clipboard";
+import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
+import type { PlayerId } from "../../domain/shared/ids";
+import type { BuildFeedback } from "./ports/feedback";
+import type { StructureCatalog } from "./ports/structureCatalog";
+
+export class LoadStructure {
+  constructor(
+    private readonly repo: BuildSessionRepository,
+    private readonly catalog: StructureCatalog,
+    private readonly feedback: BuildFeedback,
+  ) {}
+  execute({
+    playerId,
+    name,
+  }: {
+    playerId: PlayerId;
+    name: string;
+  }): "loaded" | "notFound" | "busy" {
+    const info = this.catalog.find(name);
+    if (!info) {
+      this.feedback.showMessage(playerId, { message: "structureNotFound" });
+      return "notFound";
+    }
+    const clipboard = borrowedClipboard({ ...info, front: "south", lift: 0 });
+    const session = this.repo.getOrCreate(playerId);
+    let result: "loaded" | "busy" = "busy";
+    this.repo.update(session, (s) => {
+      result = s.loadStructure(clipboard);
+    });
+    this.feedback.showMessage(playerId, {
+      message: result === "busy" ? "busy" : "pasteTapPosition",
+    });
+    return result;
+  }
+}

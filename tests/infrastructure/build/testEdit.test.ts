@@ -2,6 +2,7 @@ import { ScriptEventSource, system, world } from "@minecraft/server";
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
+import { LoadStructure } from "../../../src/application/build/loadStructure";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
@@ -9,6 +10,7 @@ import { ShowPreview } from "../../../src/application/build/showPreview";
 import { aimedHeight } from "../../../src/domain/build/aim/height";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
+import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { volumeOf } from "../../../src/domain/build/volume/geometry";
 import { cellOf } from "../../../src/domain/shared/cells";
 import {
@@ -196,6 +198,16 @@ function snapshotHook() {
     repo,
     new EndBuildSession(repo, new FakeTapTargets(), new PressGaps()),
     structures,
+    new LoadStructure(
+      repo,
+      {
+        find: (name) => ({
+          name: structureHandle(`mystructure:${name}`),
+          size: { x: 3, y: 1, z: 2 },
+        }),
+      },
+      feedback,
+    ),
     { aim: new TestAimReader(overrides), preview },
   );
   const callback = vi
@@ -470,4 +482,19 @@ it("keeps the HUD turn until a block tap despite changes in the facing override"
   e.send("aim clear");
   expect(e.messages.lastMode(player)?.degrees).toBe(0);
   expect(e.aim.aim(player)?.ray.direction).toEqual({ x: 1, y: 0, z: 0 });
+});
+
+it("reports the borrowed structure HUD through state", () => {
+  const e = snapshotHook();
+  e.send("placer marker");
+  e.send("state");
+  expect(
+    JSON.parse(
+      vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
+    ),
+  ).toMatchObject({
+    placeReadyName: "mystructure:marker",
+    placeReadySize: { x: 3, y: 1, z: 2 },
+    placeReadyDegrees: 0,
+  });
 });

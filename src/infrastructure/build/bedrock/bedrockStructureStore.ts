@@ -13,7 +13,11 @@ import type {
   CaptureMode,
   CaptureRefusal,
 } from "../../../application/build/ports/structures";
-import { boxFromSize, type CellBox } from "../../../domain/build/box";
+import {
+  boxFromSize,
+  type CellBox,
+  type Size,
+} from "../../../domain/build/box";
 import {
   NO_TURN,
   type QuarterTurn,
@@ -87,7 +91,10 @@ export class BedrockStructureStore implements BuildStructureStore {
           includeEntities: true,
         },
       );
-      if (mode === "copy" && !this.clearUncopyable(structure, dimension, box)) {
+      if (
+        mode === "copy" &&
+        !this.clearUncopyableInCapture(structure, dimension, box)
+      ) {
         this.discard(structureHandle(name));
         return "unreadable";
       }
@@ -97,18 +104,39 @@ export class BedrockStructureStore implements BuildStructureStore {
     }
   }
 
+  private uncopyableBlocks(dimension: Dimension, box: CellBox) {
+    return dimension.getBlocks(new BlockVolume(box.min, box.max), {
+      includeTypes: [...this.uncopyableBlockTypes],
+    });
+  }
+
+  clearUncopyable(dimensionId: DimensionId, box: CellBox): void {
+    if (!this.uncopyableBlockTypes.length) return;
+    try {
+      const dimension = world.getDimension(dimensionId);
+      const found = this.uncopyableBlocks(dimension, box);
+      for (const cell of found.getBlockLocationIterator()) {
+        try {
+          dimension.getBlock(cell)?.setType("minecraft:air");
+        } catch {
+          /* A cell can unload independently of the rest of the box. */
+        }
+      }
+    } catch {
+      /* The dimension may have unloaded since placement. */
+    }
+  }
+
   // The save options can only drop all blocks, so uncopyable types are
   // overwritten with air in the saved structure afterwards.
-  private clearUncopyable(
+  private clearUncopyableInCapture(
     structure: Structure,
     dimension: Dimension,
     box: CellBox,
   ): boolean {
     if (this.uncopyableBlockTypes.length === 0) return true;
     try {
-      const found = dimension.getBlocks(new BlockVolume(box.min, box.max), {
-        includeTypes: [...this.uncopyableBlockTypes],
-      });
+      const found = this.uncopyableBlocks(dimension, box);
       const air = BlockPermutation.resolve("minecraft:air");
       for (const cell of found.getBlockLocationIterator())
         structure.setBlockPermutation(structureOffset(box, cellOf(cell)), air);
@@ -123,12 +151,21 @@ export class BedrockStructureStore implements BuildStructureStore {
     dimensionId: DimensionId,
     anchor: Cell,
     turn: QuarterTurn = NO_TURN,
+    expectedSize?: Size,
   ): boolean {
     try {
       const structure = world.structureManager.get(handle);
       if (!structure) return false;
+      const original = structure.size;
+      if (
+        expectedSize &&
+        (original.x !== expectedSize.x ||
+          original.y !== expectedSize.y ||
+          original.z !== expectedSize.z)
+      )
+        return false;
       const dimension = world.getDimension(dimensionId);
-      const size = rotatedSize(structure.size, turn);
+      const size = rotatedSize(original, turn);
       const box = boxFromSize(anchor, size);
       const before = new Set(
         entitiesInside(dimension, box).map((entity) => entity.id),

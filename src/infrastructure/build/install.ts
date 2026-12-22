@@ -19,6 +19,7 @@ import { EditJobs } from "../../application/build/editJobs";
 import { EndBuildSession } from "../../application/build/endBuildSession";
 import { EndPasting } from "../../application/build/endPasting";
 import { LeaveBuild } from "../../application/build/leaveBuild";
+import { LoadStructure } from "../../application/build/loadStructure";
 import {
   type MenuCases,
   MenuChoices,
@@ -54,6 +55,7 @@ import { BedrockBuildPlayers } from "./bedrock/bedrockBuildPlayers";
 import { BedrockFacingReader } from "./bedrock/bedrockFacingReader";
 import { BedrockFeedback } from "./bedrock/bedrockFeedback";
 import { BedrockGroundProbe } from "./bedrock/bedrockGroundProbe";
+import { BedrockStructureCatalog } from "./bedrock/bedrockStructureCatalog";
 import { BedrockStructureStore } from "./bedrock/bedrockStructureStore";
 import { BedrockTapTargets } from "./bedrock/bedrockTapTargets";
 import { BedrockBuildMenus } from "./bedrock/buildMenus";
@@ -249,6 +251,11 @@ export function installBuild(deps: {
     menuChoices,
     pressUndo,
     endSession,
+    loadStructure: new LoadStructure(
+      repo,
+      new BedrockStructureCatalog(),
+      feedback,
+    ),
     structures: ports.structures,
     onPlayerLeave,
   };

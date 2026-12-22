@@ -7,7 +7,10 @@ import { PressGaps } from "../../../src/application/build/pressGaps";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxFromSize, boxOf, cellsOf } from "../../../src/domain/build/box";
-import { clipboardOf } from "../../../src/domain/build/clipboard/clipboard";
+import {
+  borrowedClipboard,
+  clipboardOf,
+} from "../../../src/domain/build/clipboard/clipboard";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 import { rotatedSize } from "../../../src/domain/build/rotation/quarterTurn";
 import { selectionOf } from "../../../src/domain/build/selection";
@@ -346,4 +349,68 @@ it("discards only the oldest snapshot on the eleventh paste", () => {
       structureHandle(`fake_paste_${i + 2}`),
     ),
   );
+});
+
+const borrowedName = structureHandle("mystructure:house");
+function setupBorrowed() {
+  const e = setup();
+  e.store.live.add(borrowedName);
+  e.repo.update(e.session, (s) =>
+    s.loadStructure(
+      borrowedClipboard({
+        name: borrowedName,
+        size: { x: 2, y: 2, z: 2 },
+        front: "south",
+        lift: 0,
+      }),
+    ),
+  );
+  e.store.calls.length = 0;
+  return e;
+}
+it("clears uncopyable cells only after placing a borrowed structure", () => {
+  const { paste, cmd, store, repo, session } = setupBorrowed();
+  expect(paste.execute(cmd)).toBe("pasted");
+  repo.update(session, (s) => s.endPasting());
+  expect(store.calls.map((c) => c.kind)).toEqual([
+    "capture",
+    "clearEntities",
+    "place",
+    "clearUncopyable",
+  ]);
+  expect(store.calls.at(-1)).toEqual({
+    kind: "clearUncopyable",
+    dimensionId: overworld,
+    box: cmd.target.box,
+  });
+  expect(store.live.has(borrowedName)).toBe(true);
+});
+it("restores the snapshot without discarding a refused borrowed structure", () => {
+  const { paste, cmd, store, feedback } = setupBorrowed();
+  const place = vi.spyOn(store, "place").mockReturnValueOnce(false);
+  expect(paste.execute(cmd)).toBe("refused");
+  const snapshot = store.calls.find((c) => c.kind === "discard")?.handle;
+  expect(snapshot).toBeDefined();
+  expect(snapshot).not.toBe(borrowedName);
+  expect(place.mock.calls).toEqual([
+    [borrowedName, overworld, cmd.target.anchor, 0, { x: 2, y: 2, z: 2 }],
+    [snapshot, overworld, cmd.target.box.min],
+  ]);
+  expect(store.live.has(borrowedName)).toBe(true);
+  expect(store.calls.some((c) => c.kind === "clearUncopyable")).toBe(false);
+  expect(feedback.messages).toEqual([{ message: "pasteFailed" }]);
+});
+it("does not place or clear borrowed blocks after a snapshot refusal", () => {
+  const { paste, cmd, store, feedback } = setupBorrowed();
+  store.captureRefusal = "unreadable";
+  expect(paste.execute(cmd)).toBe("refused");
+  expect(store.calls.map((c) => c.kind)).toEqual(["capture"]);
+  expect(feedback.messages).toEqual([{ message: "pasteFailed" }]);
+});
+it("skips world cleanup for an owned clipboard", () => {
+  const { paste, cmd, store } = setup();
+  const place = vi.spyOn(store, "place");
+  expect(paste.execute(cmd)).toBe("pasted");
+  expect(place.mock.calls).toEqual([[handle, overworld, cmd.target.anchor, 0]]);
+  expect(store.calls.some((c) => c.kind === "clearUncopyable")).toBe(false);
 });

@@ -4,6 +4,7 @@ import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf, cellBox } from "../../../src/domain/build/box";
 import {
+  borrowedClipboard,
   clipboardOf,
   ownedStructureOf,
 } from "../../../src/domain/build/clipboard/clipboard";
@@ -73,6 +74,16 @@ function command(
 }
 
 const actions = fc.constantFrom(
+  command("loadStructure", (s) =>
+    s.loadStructure(
+      borrowedClipboard({
+        name: structureHandle("mystructure:marker"),
+        size: { x: 3, y: 1, z: 2 },
+        front: "south",
+        lift: 0,
+      }),
+    ),
+  ),
   command("confirmLiveHeight", (s) => s.confirmLiveHeight()),
   command("adjustHeight", (s) => s.adjustHeight(OVERWORLD_RANGE)),
   command("openSelectionMenu", (s) => s.openSelectionMenu()),

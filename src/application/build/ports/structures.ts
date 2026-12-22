@@ -1,4 +1,4 @@
-import type { CellBox } from "../../../domain/build/box";
+import type { CellBox, Size } from "../../../domain/build/box";
 import type { QuarterTurn } from "../../../domain/build/rotation/quarterTurn";
 import type { StructureHandle } from "../../../domain/build/structure/handle";
 import type { Cell } from "../../../domain/shared/cells";
@@ -15,6 +15,8 @@ export type CaptureRefusal = "tooLarge" | "unreadable";
 export type CaptureMode = "copy" | "exact";
 
 export interface BuildStructureStore {
+  /** Clears the placed cells in the world without modifying the borrowed structure. Never throws. */
+  clearUncopyable(dimensionId: DimensionId, box: CellBox): void;
   /** Saves the blocks and entities inside `box` as one structure. Players and this add-on's entities are not saved. Never throws. */
   capture(
     dimensionId: DimensionId,
@@ -22,12 +24,13 @@ export interface BuildStructureStore {
     ownerId: PlayerId,
     mode: CaptureMode,
   ): StructureHandle | CaptureRefusal;
-  /** Places the structure with the minimum corner of its rotated box at `anchor`. False when the engine refuses. */
+  /** Places the structure with the minimum corner of its rotated box at `anchor`. Refuses a mismatch with the expected unrotated size before placement. */
   place(
     handle: StructureHandle,
     dimensionId: DimensionId,
     anchor: Cell,
     turn?: QuarterTurn,
+    expectedSize?: Size,
   ): boolean;
   /** Removes entities inside `box`, except players and this add-on's entities. */
   clearEntities(dimensionId: DimensionId, box: CellBox): void;

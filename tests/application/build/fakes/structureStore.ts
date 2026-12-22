@@ -43,6 +43,7 @@ export type StructureCall =
       anchor: Cell;
       turn: QuarterTurn;
     }
+  | { kind: "clearUncopyable"; dimensionId: DimensionId; box: CellBox }
   | { kind: "clearEntities"; dimensionId: DimensionId; box: CellBox }
   | { kind: "clearBlocks"; dimensionId: DimensionId; box: CellBox }
   | { kind: "discard"; handle: StructureHandle };
@@ -148,6 +149,9 @@ export class FakeStructureStore implements BuildStructureStore {
     return true;
   }
 
+  clearUncopyable(dimensionId: DimensionId, box: CellBox): void {
+    this.calls.push({ kind: "clearUncopyable", dimensionId, box });
+  }
   clearEntities(dimensionId: DimensionId, box: CellBox): void {
     this.calls.push({ kind: "clearEntities", dimensionId, box });
   }
