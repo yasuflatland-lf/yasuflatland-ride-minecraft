@@ -46,6 +46,10 @@ Download `yasuflatland-ride-<version>.mcaddon` from the [latest release](https:/
 
 Upgrading from MyCar 0.5.0 or earlier? Read [the upgrade notes](docs/upgrading.md) first.
 
+## Structure Pack Maker
+
+[Open Structure Pack Maker](https://yasuflatland-lf.github.io/yasuflatland-ride-minecraft/) to turn `.mcstructure` files into a single `.mcpack` for the Structure Placer. Listing the structures in the Structure Placer without typing their names will arrive in a later update of the add-on. See the [Structure Pack Maker guide](docs/structure-pack-maker.md).
+
 ## Design
 
 Design decisions are recorded as ADRs in [`docs/adr`](docs/adr/README.md). Highlights:

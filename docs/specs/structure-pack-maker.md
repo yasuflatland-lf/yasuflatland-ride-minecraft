@@ -103,6 +103,15 @@
 - Implementation: `site/app/styles/tokens.css`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/page.tsx`, `site/app/layout.tsx`.
 - Verification: Run `pnpm site:build` and check the static text in `site/out/index.html`. Inspect the layout at desktop and phone widths, including 320px for horizontal overflow.
 
+### Publishing
+
+- Applies to: The GitHub Pages deployment of Structure Pack Maker.
+- Rule: Publish Structure Pack Maker at [https://yasuflatland-lf.github.io/yasuflatland-ride-minecraft/](https://yasuflatland-lf.github.io/yasuflatland-ride-minecraft/). The Pages workflow runs on pushes to `main` that change `site/**`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `mise.toml` or `.github/workflows/site-pages.yml`, and on manual dispatch. It never runs on pull requests. Publish the static export in `site/out/` built with `SITE_BASE_PATH=/yasuflatland-ride-minecraft`. The build fails if `site/out/index.html` is missing, and the published export includes an empty `site/out/.nojekyll`. See [Structure Pack Maker Pages workflow](testing-and-ci.md#structure-pack-maker-pages-workflow) for the workflow mechanics.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static export for GitHub Pages.
+- Implementation: `.github/workflows/site-pages.yml`, `site/next.config.ts`.
+- Verification: Build with `SITE_BASE_PATH=/yasuflatland-ride-minecraft` and check the local asset URLs in the exported HTML and CSS. Not verified: the page at the published URL.
+
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.

@@ -167,6 +167,15 @@ On BDS 1.26.66.1 (run `413605d3`), the SUV, camper, and scooter traveled 2.722, 
 - Implementation: `.github/workflows/unit-test.yml`, `.github/workflows/release.yml`, `package.json`
 - Verification: `tests/scripts/checkRpVersion.test.ts` checks Resource Pack version comparison, not release orchestration. Not verified: workflow tests cover model job dependencies and the aggregate gate, but do not exercise live required-status settings, release permissions, or all failure paths. ADR 0204 Consequences records historical CI failure-propagation checks, not a run for this spec.
 
+### Structure Pack Maker Pages workflow
+
+- Applies to: Publishing the static page on GitHub Pages.
+- Rule: The Pages workflow grants `contents: read`, `pages: write` and `id-token: write` and uses concurrency group `pages` with cancellation disabled. Both jobs run on `ubuntu-latest` with 15-minute timeouts. The `build` job uses `actions/checkout@v7` and `jdx/mise-action` (v5.6.2 pinned by commit SHA), runs `pnpm install --frozen-lockfile` and `pnpm site:build` with telemetry disabled, and uploads the export using `actions/upload-pages-artifact` (v5.0.1 pinned by commit SHA). The `deploy` job needs `build` and uses `actions/deploy-pages` (v5.0.1 pinned by commit SHA) with the `github-pages` environment and the URL from `steps.deployment.outputs.page_url`. The Pages workflow only publishes. The `site` job of `.github/workflows/unit-test.yml` guards pull requests. See [Publishing](structure-pack-maker.md#publishing) for the triggers and published content.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static export for GitHub Pages.
+- Implementation: `.github/workflows/site-pages.yml`, `.github/workflows/unit-test.yml`.
+- Verification: Not verified: the Pages workflow run on `main`.
+
 ### Generated output caches and Resource Pack versions
 
 - Applies to: unit, integration, and release workflows.
