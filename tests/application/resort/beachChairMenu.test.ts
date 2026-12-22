@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { BeachChairMenu } from "../../../src/application/resort/beachChairMenu";
 import { SwitchBeachChairForm } from "../../../src/application/resort/switchBeachChairForm";
@@ -12,8 +12,8 @@ const states: fc.Arbitrary<ChairState> = fc.record({
   occupied: fc.boolean(),
   somethingOnTop: fc.boolean(),
 });
-it("applies only valid form transitions and reports occupancy or contents refusals", () => {
-  fc.assert(
+it("applies only valid form transitions and reports occupancy or contents refusals", async () => {
+  await fc.assert(
     fc.property(states, fc.boolean(), (state, folding) => {
       const world = {
         state: () => state,

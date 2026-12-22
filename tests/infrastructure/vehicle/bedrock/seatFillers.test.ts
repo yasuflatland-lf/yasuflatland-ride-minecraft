@@ -1,5 +1,5 @@
 import type { Entity, Player } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
   asPlayerId,
@@ -168,8 +168,8 @@ const layoutArb = fc
   );
 
 describe("SeatFillers (ADR 0120)", () => {
-  it("lays the list up to the first player who got off, keeps the rest waiting in their slots, and lays it all on the next tick", () => {
-    fc.assert(
+  it("lays the list up to the first player who got off, keeps the rest waiting in their slots, and lays it all on the next tick", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(entryArb, {
           maxLength: SEATS,
@@ -204,8 +204,8 @@ describe("SeatFillers (ADR 0120)", () => {
     );
   });
 
-  it("never holds more fillers than free seats below the last player, whatever the layouts tick after tick", () => {
-    fc.assert(
+  it("never holds more fillers than free seats below the last player, whatever the layouts tick after tick", async () => {
+    await fc.assert(
       fc.property(
         fc.array(layoutArb, { minLength: 1, maxLength: 8 }),
         (layouts) => {
@@ -255,8 +255,8 @@ describe("SeatFillers (ADR 0120)", () => {
     expect(fillers.waitingRiders(asVehicleId("boat")).size).toBe(0);
   });
 
-  it("gives a waiting player's seat to a filler once they have waited too long or cannot get in", () => {
-    fc.assert(
+  it("gives a waiting player's seat to a filler once they have waited too long or cannot get in", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom("refused", "far"), (failure) => {
         const f = fixture();
         const fillers = new SeatFillers();
@@ -321,8 +321,8 @@ describe("SeatFillers (ADR 0120)", () => {
     expect(listOf(f.vehicle)).toEqual(["p0", "F", "p2"]);
   });
 
-  it("puts every player of the list back aboard, in order, when fillers cannot spawn or get in", () => {
-    fc.assert(
+  it("puts every player of the list back aboard, in order, when fillers cannot spawn or get in", async () => {
+    await fc.assert(
       fc.property(
         layoutArb,
         fc.constantFrom("throws", "refused"),

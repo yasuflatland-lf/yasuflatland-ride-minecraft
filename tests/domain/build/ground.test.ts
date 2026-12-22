@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   boxFromSize,
@@ -37,8 +37,8 @@ function probeOf(
   };
 }
 
-it("sits on the highest ground within the scan depth, preserves the footprint and size, and is idempotent", () => {
-  fc.assert(
+it("sits on the highest ground within the scan depth, preserves the footprint and size, and is idempotent", async () => {
+  await fc.assert(
     fc.property(
       box,
       fc.array(
@@ -78,8 +78,8 @@ it("sits on the highest ground within the scan depth, preserves the footprint an
   );
 });
 
-it("sits exactly on flat ground and ignores undefined columns", () => {
-  fc.assert(
+it("sits exactly on flat ground and ignores undefined columns", async () => {
+  await fc.assert(
     fc.property(box, fc.integer({ min: 0, max: 63 }), (box, depth) => {
       const top = box.min.y - depth;
       expect(snapToGround(box, () => top)?.min.y).toBe(top + 1);
@@ -93,8 +93,8 @@ it("sits exactly on flat ground and ignores undefined columns", () => {
   );
 });
 
-it("reads one cell per column once ground sits right under the box", () => {
-  fc.assert(
+it("reads one cell per column once ground sits right under the box", async () => {
+  await fc.assert(
     fc.property(box, (box) => {
       const tops = Array.from({ length: 64 }, () => box.min.y - 1);
       const reads: { lowestY: number }[] = [];
@@ -110,8 +110,8 @@ it("reads one cell per column once ground sits right under the box", () => {
   );
 });
 
-it("keeps every snap within the probe budget, however wide the footprint", () => {
-  fc.assert(
+it("keeps every snap within the probe budget, however wide the footprint", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 256 }),
       fc.integer({ min: 1, max: 256 }),

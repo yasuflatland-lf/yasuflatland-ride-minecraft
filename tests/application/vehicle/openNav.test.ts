@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { GuideNav } from "../../../src/application/vehicle/guideNav";
 import { NavSelections } from "../../../src/application/vehicle/navSelections";
@@ -55,7 +55,7 @@ function setup() {
 
 it("lets a passenger in any seat choose and receive a map", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.integer({ min: 1, max: 3 }), async (seat) => {
+    fc.property(fc.integer({ min: 1, max: 3 }), async (seat) => {
       const { nav, repo, world } = setup();
       const passenger = riderView("passenger", {
         offset: defined(

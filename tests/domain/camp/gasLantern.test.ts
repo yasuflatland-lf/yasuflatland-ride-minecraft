@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { gasLanternLightCells } from "../../../src/domain/camp/gasLantern";
 import { GAS_LANTERN_SPEC } from "../../../src/domain/camp/spec";
@@ -6,8 +6,8 @@ import { GAS_LANTERN_SPEC } from "../../../src/domain/camp/spec";
 const coordinate = fc.double({ min: -100000, max: 100000, noNaN: true });
 const location = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 
-it("lays no light while off and exactly one full-bright cell while lit", () => {
-  fc.assert(
+it("lays no light while off and exactly one full-bright cell while lit", async () => {
+  await fc.assert(
     fc.property(location, (at) => {
       expect(gasLanternLightCells(false, at)).toEqual([]);
       expect(gasLanternLightCells(true, at)).toEqual([
@@ -22,8 +22,8 @@ it("lays no light while off and exactly one full-bright cell while lit", () => {
   );
 });
 
-it("lights its own cell on full blocks and the air above partial block tops", () => {
-  fc.assert(
+it("lights its own cell on full blocks and the air above partial block tops", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -64, max: 320 }),
       fc.integer({ min: 0, max: 9400 }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import {
   beachChairOrigin,
@@ -126,8 +126,8 @@ it.each([true, false])(
     }
   },
 );
-it("folds and holds the middle-cell centre at floor height despite drift at every quarter turn", () => {
-  fc.assert(
+it("folds and holds the middle-cell centre at floor height despite drift at every quarter turn", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.double({ min: -0.5, max: 0.5 - 1e-10, noNaN: true }),

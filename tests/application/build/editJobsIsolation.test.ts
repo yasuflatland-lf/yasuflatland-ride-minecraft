@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
@@ -90,8 +90,8 @@ describe("EditJobs undo expectations", () => {
 describe("EditJobs failure isolation", () => {
   it.each(["undo", "irreversible"] as const)(
     "counts changed cells without retaining per-cell records for %s",
-    (kind) => {
-      fc.assert(
+    async (kind) => {
+      await fc.assert(
         fc.property(fc.integer({ min: 1, max: 20 }), (length) => {
           const e = setup();
           const session = e.start(alex, plan(length), kind);
@@ -115,8 +115,8 @@ describe("EditJobs failure isolation", () => {
     },
   );
 
-  it("preserves earlier history and the unused hint after an irreversible edit", () => {
-    fc.assert(
+  it("preserves earlier history and the unused hint after an irreversible edit", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.integer({ min: 0, max: 20 }),
@@ -153,8 +153,8 @@ describe("EditJobs failure isolation", () => {
     );
   });
 
-  it("commits once when completion feedback always throws", () => {
-    fc.assert(
+  it("commits once when completion feedback always throws", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 20 }),
         fc.integer({ min: 2, max: 50 }),
@@ -212,8 +212,8 @@ describe("EditJobs failure isolation", () => {
 
   it.each(["setState", "stateAt"] as const)(
     "commits partial changes after %s throws and preserves the other job's budget",
-    (method) => {
-      fc.assert(
+    async (method) => {
+      await fc.assert(
         fc.property(fc.integer({ min: 1, max: 20 }), (applied) => {
           const e = setup();
           const setState = e.world.setState.bind(e.world);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   dyeable,
@@ -11,16 +11,16 @@ import {
 } from "../../../src/domain/shared/paint";
 
 describe("effectivePaint (ADR 0076)", () => {
-  it("the variant-0 slot shows the default", () => {
-    fc.assert(
+  it("the variant-0 slot shows the default", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PAINTS), (def) => {
         expect(effectivePaint(PAINTS[0], def)).toBe(def);
       }),
     );
   });
 
-  it("any other paint shows itself", () => {
-    fc.assert(
+  it("any other paint shows itself", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...PAINTS.slice(1)),
         fc.constantFrom(...PAINTS),
@@ -53,9 +53,9 @@ it("preserves the saved variant order", () => {
   ]);
 });
 
-it("builds every paint event with the reserved prefix", () => {
+it("builds every paint event with the reserved prefix", async () => {
   expect(PAINT_EVENT_PREFIX).toBe("paint_");
-  fc.assert(
+  await fc.assert(
     fc.property(fc.constantFrom(...PAINTS), (paint) => {
       expect(paintEventName(paint)).toBe(PAINT_EVENT_PREFIX + paint);
     }),
@@ -63,8 +63,8 @@ it("builds every paint event with the reserved prefix", () => {
 });
 
 describe("paint policies", () => {
-  it("recognizes dyeable and fixed policies for every paint", () => {
-    fc.assert(
+  it("recognizes dyeable and fixed policies for every paint", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PAINTS), (paint) => {
         expect(isDyeable(dyeable(paint))).toBe(true);
         expect(isDyeable(fixed(paint))).toBe(false);

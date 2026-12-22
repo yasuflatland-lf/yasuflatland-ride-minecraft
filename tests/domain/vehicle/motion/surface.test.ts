@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { SUV_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { surfaceHold } from "../../../../src/domain/vehicle/motion/surface";
@@ -10,8 +10,8 @@ const wet = fc.oneof(
 );
 const velocity = fc.double({ min: -2, max: 2, noNaN: true });
 
-it("bounds wet surface targets and rises exactly below the float line", () => {
-  fc.assert(
+it("bounds wet surface targets and rises exactly below the float line", async () => {
+  await fc.assert(
     fc.property(wet, velocity, (depth, vy) => {
       const target = surfaceHold(depth, spec.carHeight, vy, spec);
       expect(target).toBeGreaterThanOrEqual(0);
@@ -23,8 +23,8 @@ it("bounds wet surface targets and rises exactly below the float line", () => {
   );
 });
 
-it("leaves vertical velocity alone when dry or depth is not finite", () => {
-  fc.assert(
+it("leaves vertical velocity alone when dry or depth is not finite", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.double({ max: 0, noNaN: true }),
@@ -38,8 +38,8 @@ it("leaves vertical velocity alone when dry or depth is not finite", () => {
   );
 });
 
-it("converges from below the surface to the float line without going dry", () => {
-  fc.assert(
+it("converges from below the surface to the float line without going dry", async () => {
+  await fc.assert(
     fc.property(
       fc.double({
         min: spec.floatDraft,
@@ -60,8 +60,8 @@ it("converges from below the surface to the float line without going dry", () =>
   );
 });
 
-it("uses proportional lift between the float line and full rise", () => {
-  fc.assert(
+it("uses proportional lift between the float line and full rise", async () => {
+  await fc.assert(
     fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (fraction) => {
       const depth =
         spec.floatDraft +

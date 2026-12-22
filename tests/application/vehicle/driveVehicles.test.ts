@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { DriveVehicles } from "../../../src/application/vehicle/driveVehicles";
 import { RiderEffects } from "../../../src/application/vehicle/riderEffects";
@@ -177,8 +177,8 @@ describe("DriveVehicles", () => {
     ]);
   });
 
-  it("holds a vehicle and lays its requested floor instead of applying motion", () => {
-    fc.assert(
+  it("holds a vehicle and lays its requested floor instead of applying motion", async () => {
+    await fc.assert(
       fc.property(
         fc
           .record({
@@ -243,8 +243,8 @@ describe("DriveVehicles", () => {
     expect(world.calls).toContain("motion:a:0");
   });
 
-  it("moves only readable vehicles and releases only absent vehicles", () => {
-    fc.assert(
+  it("moves only readable vehicles and releases only absent vehicles", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.constantFrom("readable", "unreadable", "absent"), {
           maxLength: 10,
@@ -421,9 +421,9 @@ describe("DriveVehicles", () => {
     ]);
   });
 
-  it("retries gone vehicles independently and warns once per failed release cycle", () => {
+  it("retries gone vehicles independently and warns once per failed release cycle", async () => {
     const maxFailures = 5;
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.uniqueArray(
           fc.record({
@@ -534,7 +534,7 @@ describe("DriveVehicles", () => {
     expect(repo.get(asVehicleId("a"))?.speed).toBeLessThanOrEqual(0.0225);
   });
 
-  it("isolates a vehicle tick when motion, a command, or cutting throws", () => {
+  it("isolates a vehicle tick when motion, a command, or cutting throws", async () => {
     const fleet = fc
       .integer({ min: 2, max: 4 })
       .chain((size) =>
@@ -545,7 +545,7 @@ describe("DriveVehicles", () => {
         ),
       );
 
-    fc.assert(
+    await fc.assert(
       fc.property(fleet, ([size, failing, port]) => {
         const world = new FakeWorld();
         const repo = new InMemoryRepo();
@@ -671,9 +671,9 @@ describe("DriveVehicles", () => {
     expect(world.calls.some((c) => c.startsWith("form:"))).toBe(false);
   });
 
-  it("writes form, bank and landing gear only when their values change", () => {
+  it("writes form, bank and landing gear only when their values change", async () => {
     const id = asVehicleId("a");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(
           fc.record({
@@ -813,7 +813,7 @@ describe("DriveVehicles third-person camera in flight (ADR 0028)", () => {
   const cameraCalls = (world: FakeWorld) =>
     world.calls.filter((c) => c.startsWith("camera:"));
 
-  it("selects the rider's camera for their current mount and form", () => {
+  it("selects the rider's camera for their current mount and form", async () => {
     const view = {
       suv: "mid",
       camper: "far",
@@ -831,7 +831,7 @@ describe("DriveVehicles third-person camera in flight (ADR 0028)", () => {
     );
     const mount = fc.option(fc.constantFrom(...fleet), { nil: undefined });
 
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(mount, { minLength: 8, maxLength: 24 }),
         (mounts) => {
@@ -1016,8 +1016,8 @@ describe("DriveVehicles submarine riders (ADR 0040)", () => {
   });
 });
 
-it("drives a boat with water below high feet and leaves a dry boat still", () => {
-  fc.assert(
+it("drives a boat with water below high feet and leaves a dry boat still", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), (waterBelow) => {
       const world = new FakeWorld();
       const repo = new InMemoryRepo();
@@ -1210,8 +1210,8 @@ describe("owed camper orders", () => {
     ]);
   });
 
-  it("delivers departure exactly once within the retry window and never after it", () => {
-    fc.assert(
+  it("delivers departure exactly once within the retry window and never after it", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: SPEC.oneShotRetryTicks + 5 }),
         (k) => {
@@ -1266,7 +1266,7 @@ describe("DriveVehicles dock ports", () => {
     return { world, at, run };
   }
 
-  it("dispatches the requested dock and movement ports in step order", () => {
+  it("dispatches the requested dock and movement ports in step order", async () => {
     const coordinate = fc.integer({ min: -32, max: 32 });
     const position = fc
       .record({
@@ -1322,7 +1322,7 @@ describe("DriveVehicles dock ports", () => {
         .map(cellOf),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(step, fc.boolean(), (fields, driver) => {
         const { world, run } = fixture(fields, driver);
         const motion = vi.spyOn(world, "applyMotion");
@@ -1411,8 +1411,8 @@ describe("DriveVehicles dock ports", () => {
 });
 
 describe("DriveVehicles stand-ins (ADR 0116)", () => {
-  it("keeps a camper's bumper stand-in in front of it and none for the SUV and the boat", () => {
-    fc.assert(
+  it("keeps a camper's bumper stand-in in front of it and none for the SUV and the boat", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -180, max: 180 }),
         fc.integer({ min: -100, max: 100 }),
@@ -1542,7 +1542,7 @@ describe("entity mirror (ADR 0055)", () => {
 
   it.each(VEHICLE_KINDS)(
     "keeps every entity property equal to the drive's last value once the world stops failing, for %s",
-    (kind) => {
+    async (kind) => {
       const { properties } = entityContractOf(kind);
       // The core writes the monitor for a kind with a rule; no kind contract declares it (ADR 0139).
       const declared = [
@@ -1558,7 +1558,7 @@ describe("entity mirror (ADR 0055)", () => {
           : properties.icebreaker
             ? fc.boolean().map((icebreaker) => ({ icebreaker }))
             : fc.constant<Record<string, string | boolean>>({});
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.double({ min: -180, max: 180, noNaN: true }),
           entityAtStart,

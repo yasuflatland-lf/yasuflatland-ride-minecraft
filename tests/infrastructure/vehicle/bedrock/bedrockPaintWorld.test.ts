@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { PAINTS } from "../../../../src/domain/shared/paint";
@@ -72,8 +72,8 @@ describe("BedrockPaintWorld", () => {
     expect(paint.isCreative(asPlayerId("p"))).toBe(true);
   });
 
-  it("reads the paint from the variant component", () => {
-    fc.assert(
+  it("reads the paint from the variant component", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...PAINTS), (expected) => {
         const { vehicle, paint } = fixture();
         vehicle.getComponent.mockImplementation((name: string) =>
@@ -148,8 +148,8 @@ describe("BedrockPaintWorld", () => {
   });
 });
 
-it("indexes integer variants and rejects non-integers, defaulting a missing component to khaki", () => {
-  fc.assert(
+it("indexes integer variants and rejects non-integers, defaulting a missing component to khaki", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.integer({ min: -5, max: PAINTS.length + 5 }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   SUV_SPEC,
@@ -16,8 +16,8 @@ const input = fc.record({
 });
 
 describe("submarineVerticalSpeed", () => {
-  it("a controlled finite non-zero climb wins over steps and buoyancy", () => {
-    fc.assert(
+  it("a controlled finite non-zero climb wins over steps and buoyancy", async () => {
+    await fc.assert(
       fc.property(
         fc
           .double({ noNaN: true, noDefaultInfinity: true })
@@ -41,8 +41,8 @@ describe("submarineVerticalSpeed", () => {
     );
   });
 
-  it("a step rises fully when there is no controlled climb", () => {
-    fc.assert(
+  it("a step rises fully when there is no controlled climb", async () => {
+    await fc.assert(
       fc.property(input, (i) => {
         const climb = i.controlled ? 0 : i.climb;
         expect(
@@ -55,8 +55,8 @@ describe("submarineVerticalSpeed", () => {
     );
   });
 
-  it("controlled buoyancy only sinks above the float line and otherwise holds depth", () => {
-    fc.assert(
+  it("controlled buoyancy only sinks above the float line and otherwise holds depth", async () => {
+    await fc.assert(
       fc.property(depth, (waterDepth) => {
         const speed = submarineVerticalSpeed(
           {
@@ -75,8 +75,8 @@ describe("submarineVerticalSpeed", () => {
     );
   });
 
-  it("uncontrolled buoyancy returns toward the float line", () => {
-    fc.assert(
+  it("uncontrolled buoyancy returns toward the float line", async () => {
+    await fc.assert(
       fc.property(depth, fc.double(), (waterDepth, climb) => {
         const speed = submarineVerticalSpeed(
           {
@@ -117,8 +117,8 @@ describe("submarineVerticalSpeed", () => {
     }
   });
 
-  it("is continuous across the float line", () => {
-    fc.assert(
+  it("is continuous across the float line", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -0.001, max: 0.001, noNaN: true }),
         fc.boolean(),
@@ -140,8 +140,8 @@ describe("submarineVerticalSpeed", () => {
     );
   });
 
-  it("always produces a finite speed within maxClimb", () => {
-    fc.assert(
+  it("always produces a finite speed within maxClimb", async () => {
+    await fc.assert(
       fc.property(input, (i) => {
         const speed = submarineVerticalSpeed(i, SUV_TRANSFORMING);
         expect(Number.isFinite(speed)).toBe(true);
@@ -166,8 +166,8 @@ describe("submarineVerticalSpeed", () => {
 });
 
 describe("per-kind submarine climb", () => {
-  it("rises at the supplied maxClimb over a step without control", () => {
-    fc.assert(
+  it("rises at the supplied maxClimb over a step without control", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.05, max: 1, noNaN: true }),
         input,
@@ -184,8 +184,8 @@ describe("per-kind submarine climb", () => {
     );
   });
 
-  it("scales a controlled climb by the supplied maxClimb", () => {
-    fc.assert(
+  it("scales a controlled climb by the supplied maxClimb", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.05, max: 1, noNaN: true }),
         fc
@@ -202,8 +202,8 @@ describe("per-kind submarine climb", () => {
     );
   });
 
-  it("floats toward the supplied float line at the supplied gain, capped by surfaceRise", () => {
-    fc.assert(
+  it("floats toward the supplied float line at the supplied gain, capped by surfaceRise", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.1, max: 3, noNaN: true }),
         fc.double({ min: 0.01, max: 2, noNaN: true }),
@@ -235,8 +235,8 @@ describe("per-kind submarine climb", () => {
     );
   });
 
-  it("holds still exactly at the supplied float line", () => {
-    fc.assert(
+  it("holds still exactly at the supplied float line", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.1, max: 3, noNaN: true }),
         fc.boolean(),

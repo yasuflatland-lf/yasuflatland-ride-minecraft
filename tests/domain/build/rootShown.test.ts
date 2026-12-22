@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -49,8 +49,8 @@ function openRoot(session: BuildSession) {
   return session.openSelectionMenu().map(({ id }) => id);
 }
 
-it("starts with Fill on the first root and Edit height again on the second", () => {
-  fc.assert(
+it("starts with Fill on the first root and Edit height again on the second", async () => {
+  await fc.assert(
     fc.property(corners(nonLine), (taps) => {
       const session = selectedSession(taps);
       const first = openRoot(session);
@@ -61,8 +61,8 @@ it("starts with Fill on the first root and Edit height again on the second", () 
   );
 });
 
-it("preserves Edit height again when returning from Build shape", () => {
-  fc.assert(
+it("preserves Edit height again when returning from Build shape", async () => {
+  await fc.assert(
     fc.property(corners(nonLine), (taps) => {
       const session = selectedSession(taps);
       openRoot(session);
@@ -73,8 +73,8 @@ it("preserves Edit height again when returning from Build shape", () => {
   );
 });
 
-it("offers Edit height again on the next root of a kept selection", () => {
-  fc.assert(
+it("offers Edit height again on the next root of a kept selection", async () => {
+  await fc.assert(
     fc.property(corners(nonLine), (taps) => {
       const session = new BuildSession(asPlayerId("p1"));
       const selection = selectionOf(
@@ -88,8 +88,8 @@ it("offers Edit height again on the next root of a kept selection", () => {
   );
 });
 
-it("hides Edit height again on the first root after reconfirming height", () => {
-  fc.assert(
+it("hides Edit height again on the first root after reconfirming height", async () => {
+  await fc.assert(
     fc.property(corners(nonLine), (taps) => {
       const session = selectedSession(taps);
       openRoot(session);
@@ -101,8 +101,8 @@ it("hides Edit height again on the first root after reconfirming height", () => 
   );
 });
 
-it("never offers Edit height again for lines", () => {
-  fc.assert(
+it("never offers Edit height again for lines", async () => {
+  await fc.assert(
     fc.property(corners(line), (taps) => {
       const session = selectedSession(taps);
       for (let open = 0; open < 2; open++) {

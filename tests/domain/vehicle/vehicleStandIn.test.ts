@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import { forward, leftOf, type Vec3 } from "../../../src/domain/shared/vec";
@@ -110,8 +110,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     },
   );
 
-  it("stands on the true bumper center while driving, its row never more than 45 degrees plus the margin off the bumper", () => {
-    fc.assert(
+  it("stands on the true bumper center while driving, its row never more than 45 degrees plus the margin off the bumper", async () => {
+    await fc.assert(
       fc.property(
         fc.array(yaw, { minLength: 1, maxLength: 20 }),
         fc.record({ x: cell, y: cell, z: cell }),
@@ -134,8 +134,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("keeps its row axis while the yaw swings within the margin around the 45-degree line", () => {
-    fc.assert(
+  it("keeps its row axis while the yaw swings within the margin around the 45-degree line", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -4, max: 4 }),
         fc.array(
@@ -159,8 +159,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("puts a held camper's boxes on its hold pose, in the parked room's row in front of the floor", () => {
-    fc.assert(
+  it("puts a held camper's boxes on its hold pose, in the parked room's row in front of the floor", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8, max: 8 }),
         cell,
@@ -195,8 +195,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("covers the whole bumper, 1 block high, reaching half a block into the body, at every parked yaw", () => {
-    fc.assert(
+  it("covers the whole bumper, 1 block high, reaching half a block into the body, at every parked yaw", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -8, max: 8 }), (quarter) => {
         const snapped = quarter * 90;
         const hold = { x: 0.5, y: 64, z: 0.5 };
@@ -232,8 +232,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("parks a real camper with its boxes on the bumper row for its snapped yaw", () => {
-    fc.assert(
+  it("parks a real camper with its boxes on the bumper row for its snapped yaw", async () => {
+    await fc.assert(
       fc.property(yaw, cell, cell, (y, cx, cz) => {
         const vehicle = createVehicle("camper", asVehicleId("c"), y);
         const at = { x: cx + 0.5, y: 64, z: cz + 0.5 };
@@ -284,9 +284,9 @@ describe("vehicle stand-in (ADR 0116)", () => {
     };
   }
 
-  it("rises out of solid ground in the bumper's middle cell while driving, at most maxLift blocks, but not over plants (ADR 0119)", () => {
+  it("rises out of solid ground in the bumper's middle cell while driving, at most maxLift blocks, but not over plants (ADR 0119)", async () => {
     const maxLift = defined(RULE.maxLift, "max lift");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8, max: 8 }),
         cell,
@@ -314,9 +314,9 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("rises out of ground in the wall foot while parked, but not into the front end wall above it (ADR 0119)", () => {
+  it("rises out of ground in the wall foot while parked, but not into the front end wall above it (ADR 0119)", async () => {
     const heldMaxLift = defined(RULE.heldMaxLift, "parked max lift");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8, max: 8 }),
         cell,
@@ -343,8 +343,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("never rises without a lift limit, driving or held, however much ground is in front", () => {
-    fc.assert(
+  it("never rises without a lift limit, driving or held, however much ground is in front", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8, max: 8 }),
         fc.record({ x: cell, y: cell, z: cell }),
@@ -363,8 +363,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("rises up to maxLift while held when no parked limit is set", () => {
-    fc.assert(
+  it("rises up to maxLift while held when no parked limit is set", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8, max: 8 }),
         cell,
@@ -392,8 +392,8 @@ describe("vehicle stand-in (ADR 0116)", () => {
     );
   });
 
-  it("stays at the feet with nothing solid in front, whatever the yaw", () => {
-    fc.assert(
+  it("stays at the feet with nothing solid in front, whatever the yaw", async () => {
+    await fc.assert(
       fc.property(yaw, fc.record({ x: cell, y: cell, z: cell }), (y, at) => {
         const pose = defined(stubCamper([y]).next(at).standIn, "stand-in");
         expect(pose.y).toBe(at.y);

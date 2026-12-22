@@ -1,5 +1,5 @@
 import { MinecraftBlockTypes } from "@minecraft/vanilla-data";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -15,8 +15,8 @@ import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 const areaOf = (a: Cell, b: Cell) => terrainAreaOf(boxOf(a, b), a, b);
 const stone = blockStateOf("minecraft:stone");
 
-it("fills exactly the top-connected open cells, reads once, and budgets every read", () => {
-  fc.assert(
+it("fills exactly the top-connected open cells, reads once, and budgets every read", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 6 }),
       fc.integer({ min: 1, max: 6 }),
@@ -137,8 +137,8 @@ it.each([
   expect(writes).toHaveLength(count);
 });
 
-it("refuses falling and supported materials while accepting stable full blocks", () => {
-  fc.assert(
+it("refuses falling and supported materials while accepting stable full blocks", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         "sand",

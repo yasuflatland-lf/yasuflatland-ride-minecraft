@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
   PlaceVehicle,
@@ -27,8 +27,8 @@ const cmd: PlaceVehicleCommand = {
 };
 
 describe("PlaceVehicle (ADR 0008)", () => {
-  it("records the placing player as the owner of each vehicle (ADR 0066)", () => {
-    fc.assert(
+  it("records the placing player as the owner of each vehicle (ADR 0066)", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.string().map(asPlayerId), { minLength: 1 }),
         fc.constantFrom(...VEHICLE_KINDS),
@@ -74,8 +74,8 @@ describe("PlaceVehicle placement gift (ADR 0093)", () => {
   const giftCalls = (world: FakeWorld) =>
     world.calls.filter((c) => c.startsWith("gift:"));
 
-  it("gives the kind's gift once after the first placement, in any game mode", () => {
-    fc.assert(
+  it("gives the kind's gift once after the first placement, in any game mode", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS),
         fc.boolean(),
@@ -186,8 +186,8 @@ const cellArb = fc.record({
 });
 
 describe("PlaceVehicle placement cell (ADR 0050, ADR 0051)", () => {
-  it("picks the same cell as the kind's placement rule with the world's liquids, querying only the given dimension", () => {
-    fc.assert(
+  it("picks the same cell as the kind's placement rule with the world's liquids, querying only the given dimension", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS),
         cellArb,
@@ -232,13 +232,13 @@ describe("PlaceVehicle placement cell (ADR 0050, ADR 0051)", () => {
     );
   });
 
-  it("accepts view-ray liquids exactly as declared by each kind's profile", () => {
+  it("accepts view-ray liquids exactly as declared by each kind's profile", async () => {
     const placement = new PlaceVehicle(
       new FakeWorld(),
       new InMemoryRepo(),
       log,
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...VEHICLE_KINDS), (kind) => {
         const { surfaces } = profileOf(kind).placement;
         expect(placement.placesOnLiquid(kind)).toBe(
@@ -267,8 +267,8 @@ describe("PlaceVehicle placement cell (ADR 0050, ADR 0051)", () => {
   });
 });
 
-it("places only when creative or the item remains in the original slot", () => {
-  fc.assert(
+it("places only when creative or the item remains in the original slot", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...VEHICLE_KINDS),
       fc.boolean(),
@@ -310,8 +310,8 @@ const clearanceCell = fc.constantFrom(...VEHICLE_KINDS).chain((kind) => {
 });
 
 describe("PlaceVehicle and camp space (ADR 0129)", () => {
-  it("refuses any camp cell inside the clearance before reading its block or consuming or spawning", () => {
-    fc.assert(
+  it("refuses any camp cell inside the clearance before reading its block or consuming or spawning", async () => {
+    await fc.assert(
       fc.property(clearanceCell, fc.boolean(), ([kind, offset], creative) => {
         const world = new FakeWorld();
         const repo = new InMemoryRepo();
@@ -337,8 +337,8 @@ describe("PlaceVehicle and camp space (ADR 0129)", () => {
     );
   });
 
-  it("allows camp cells only outside the clearance box", () => {
-    fc.assert(
+  it("allows camp cells only outside the clearance box", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS).chain((kind) => {
           const { halfX, height, halfZ } = profileOf(kind).placement.clearance;
@@ -390,8 +390,8 @@ describe("PlaceVehicle and camp space (ADR 0129)", () => {
 });
 
 describe("PlaceVehicle spawn failures", () => {
-  it("conserves the item or entity at every failure point outside Creative", () => {
-    fc.assert(
+  it("conserves the item or entity at every failure point outside Creative", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(
           "consume",
@@ -465,8 +465,8 @@ describe("PlaceVehicle spawn failures", () => {
     );
   });
 
-  it("never consumes or refunds a Creative player's item on spawn failure", () => {
-    fc.assert(
+  it("never consumes or refunds a Creative player's item on spawn failure", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.constantFrom(...VEHICLE_KINDS),

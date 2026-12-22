@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { forward, leftOf, type Vec2 } from "../../../src/domain/shared/vec";
 import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
@@ -21,8 +21,8 @@ const SEATS = SUV_PROFILE.seats.positions;
 describe("deckSeatRise", () => {
   const heightInHundredths = fc.integer({ min: 0, max: 300 });
 
-  it("preserves hundredth-block offsets from the deck seat's built-in height", () => {
-    fc.assert(
+  it("preserves hundredth-block offsets from the deck seat's built-in height", async () => {
+    await fc.assert(
       fc.property(heightInHundredths, (height) => {
         expect(deckSeatRise(height / 100)).toBeCloseTo(
           (height - DECK_SEAT_HEIGHT * 100) / 100,
@@ -36,8 +36,8 @@ describe("deckSeatRise", () => {
     expect(deckSeatRise(DECK_SEAT_HEIGHT)).toBe(0);
   });
 
-  it("preserves the difference between any two hundredth-block heights", () => {
-    fc.assert(
+  it("preserves the difference between any two hundredth-block heights", async () => {
+    await fc.assert(
       fc.property(heightInHundredths, heightInHundredths, (first, second) => {
         expect(
           deckSeatRise(first / 100) - deckSeatRise(second / 100),
@@ -48,13 +48,13 @@ describe("deckSeatRise", () => {
 });
 
 describe("halfSmallestSeatGap", () => {
-  it("doubles to a distance no greater than any pair's gap and equal to at least one", () => {
+  it("doubles to a distance no greater than any pair's gap and equal to at least one", async () => {
     const coordinate = fc.integer({ min: -100, max: 100 });
     const positions = fc.array(fc.record({ x: coordinate, z: coordinate }), {
       minLength: 2,
       maxLength: 6,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(positions, (layout) => {
         const diameter = 2 * halfSmallestSeatGap(layout);
         const distances = layout.flatMap((seat, index) =>
@@ -70,8 +70,8 @@ describe("halfSmallestSeatGap", () => {
     );
   });
 
-  it("uses the shortest Euclidean gap even when the seats are not adjacent in the layout", () => {
-    fc.assert(
+  it("uses the shortest Euclidean gap even when the seats are not adjacent in the layout", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -100, max: 100 }),
         fc.integer({ min: -100, max: 100 }),
@@ -115,8 +115,8 @@ describe("seats (ADR 0019)", () => {
     expect(driver.z).toBe(Math.max(...SEATS.map((seat) => seat.z)));
   });
 
-  it("assigns an occupant at a seat position to that seat for any facing", () => {
-    fc.assert(
+  it("assigns an occupant at a seat position to that seat for any facing", async () => {
+    await fc.assert(
       fc.property(yaw, seat, (y, i) => {
         expect(nearestSeat(toLocal(worldOffset(y, i), forward(y)), SEATS)).toBe(
           i,
@@ -125,7 +125,7 @@ describe("seats (ADR 0019)", () => {
     );
   });
 
-  it("assigns seats using a supplied layout for any facing", () => {
+  it("assigns seats using a supplied layout for any facing", async () => {
     const positions = fc.uniqueArray(
       fc.record({
         x: fc.integer({ min: -10, max: 10 }),
@@ -133,7 +133,7 @@ describe("seats (ADR 0019)", () => {
       }),
       { minLength: 1, maxLength: 8, selector: (p) => `${p.x},${p.z}` },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(positions, yaw, (layout, heading) => {
         const f = forward(heading);
         const left = leftOf(f);
@@ -149,8 +149,8 @@ describe("seats (ADR 0019)", () => {
     );
   });
 
-  it("breaks an exact tie on the centerline toward the lower seat index, the driver's side", () => {
-    fc.assert(
+  it("breaks an exact tie on the centerline toward the lower seat index, the driver's side", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: -3, max: 3, noNaN: true }), (z) => {
         expect([0, 2]).toContain(nearestSeat({ x: 0, z }, SEATS));
       }),
@@ -160,9 +160,9 @@ describe("seats (ADR 0019)", () => {
   });
 });
 
-it("recovers every local seat from its world position at any hold pose", () => {
+it("recovers every local seat from its world position at any hold pose", async () => {
   const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({ x: coordinate, y: coordinate, z: coordinate, yaw }),
       fc.array(fc.record({ x: coordinate, z: coordinate }), { maxLength: 8 }),
@@ -183,9 +183,9 @@ it("recovers every local seat from its world position at any hold pose", () => {
   );
 });
 
-it("keeps the driver's seat at index zero for every facing (ADR 0019)", () => {
+it("keeps the driver's seat at index zero for every facing (ADR 0019)", async () => {
   expect(DRIVER_SEAT).toBe(0);
-  fc.assert(
+  await fc.assert(
     fc.property(yaw, (y) => {
       expect(
         nearestSeat(toLocal(worldOffset(y, DRIVER_SEAT), forward(y)), SEATS),

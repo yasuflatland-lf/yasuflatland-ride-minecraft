@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { RiderEffects } from "../../../src/application/vehicle/riderEffects";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
@@ -18,7 +18,7 @@ const setup = () => {
 };
 
 describe("RiderEffects cameras", () => {
-  it("reconciles each rider's camera with successful changes and warns once until success", () => {
+  it("reconciles each rider's camera with successful changes and warns once until success", async () => {
     const players = ["a", "b", "c"].map(asPlayerId);
     const camera = fc.option(
       fc.constantFrom<ChaseCamera>("near", "mid", "far"),
@@ -31,7 +31,7 @@ describe("RiderEffects cameras", () => {
       failing: fc.option(fc.constantFrom(...players), { nil: undefined }),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(tick, { minLength: 12, maxLength: 36 }), (ticks) => {
         const { world, log, riders } = setup();
         const setCamera = vi.spyOn(world, "setChaseCamera");
@@ -78,9 +78,9 @@ describe("RiderEffects cameras", () => {
 });
 
 describe("RiderEffects water breathing", () => {
-  it("refreshes breathing only on interval ticks and isolates a failing rider", () => {
+  it("refreshes breathing only on interval ticks and isolates a failing rider", async () => {
     const players = ["a", "b", "c"].map(asPlayerId);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.nat({ max: 10_000 }),
         fc.integer({ min: 0, max: SPEC.waterBreathingInterval - 1 }),

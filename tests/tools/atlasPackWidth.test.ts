@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -40,7 +40,7 @@ def reference(sizes, gutter, width, limit, plan):
 
 it("matches the first successful attempt at each height and the best layout across probes", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(widthCase, { minLength: 6, maxLength: 6 }),
       async (cases) => {
         await python.run(

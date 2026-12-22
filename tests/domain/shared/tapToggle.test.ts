@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { TapToggle } from "../../../src/domain/shared/tapToggle";
 import { type Ticks, ticks } from "../../../src/domain/shared/ticks";
@@ -18,8 +18,8 @@ function windowAndGap(
   );
 }
 
-it("toggles two taps within a window once and taps a window or more apart each time (ADR 0105)", () => {
-  fc.assert(
+it("toggles two taps within a window once and taps a window or more apart each time (ADR 0105)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -1_000_000, max: 1_000_000 }),
       windowAndGap(3),
@@ -32,8 +32,8 @@ it("toggles two taps within a window once and taps a window or more apart each t
   );
 });
 
-it("measures the window from the last toggle, so ignored taps do not delay the next one (ADR 0105)", () => {
-  fc.assert(
+it("measures the window from the last toggle, so ignored taps do not delay the next one (ADR 0105)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 1_000_000 }),
       windows.chain((w) =>
@@ -57,8 +57,8 @@ it("measures the window from the last toggle, so ignored taps do not delay the n
   );
 });
 
-it("is within the window exactly when a tap would be ignored, and checking does not toggle (ADR 0105, 0118)", () => {
-  fc.assert(
+it("is within the window exactly when a tap would be ignored, and checking does not toggle (ADR 0105, 0118)", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -1_000_000, max: 1_000_000 }),
       windowAndGap(3),
@@ -75,8 +75,8 @@ it("is within the window exactly when a tap would be ignored, and checking does 
   );
 });
 
-it("two toggles with different windows keep their own window", () => {
-  fc.assert(
+it("two toggles with different windows keep their own window", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -1_000_000, max: 1_000_000 }),
       fc

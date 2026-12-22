@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { ClearSelection } from "../../../src/application/build/clearSelection";
@@ -55,8 +55,8 @@ function setup() {
   return { repo, structures, feedback, copy };
 }
 
-it("captures exactly once with the owner and dimension and stores the full box size and volume", () => {
-  fc.assert(
+it("captures exactly once with the owner and dimension and stores the full box size and volume", async () => {
+  await fc.assert(
     fc.property(boxArb, (box) => {
       const e = setup();
       expect(
@@ -95,8 +95,8 @@ it("captures exactly once with the owner and dimension and stores the full box s
   );
 });
 
-it("carries the source selection material in the session clipboard", () => {
-  fc.assert(
+it("carries the source selection material in the session clipboard", async () => {
+  await fc.assert(
     fc.property(boxArb, fc.integer({ min: 0, max: 3 }), (box, direction) => {
       const e = setup();
       const material = blockStateOf("minecraft:oak_stairs", {
@@ -113,8 +113,8 @@ it("carries the source selection material in the session clipboard", () => {
   );
 });
 
-it("refuses without changing a present session or creating an absent one, preserving live handles and messages", () => {
-  fc.assert(
+it("refuses without changing a present session or creating an absent one, preserving live handles and messages", async () => {
+  await fc.assert(
     fc.property(
       boxArb,
       fc.constantFrom("tooLarge", "unreadable", "volume"),
@@ -193,8 +193,8 @@ const lifecycleOperation = fc.constantFrom(
 
 it.each(["absent", "structure"] as const)(
   "owns the clipboard and history handles throughout arbitrary operations starting with %s",
-  (initial) => {
-    fc.assert(
+  async (initial) => {
+    await fc.assert(
       fc.property(
         boxArb,
         fc.array(fc.record({ operation: lifecycleOperation, box: boxArb }), {
@@ -421,8 +421,8 @@ function setupNewCopy(from: { x: number; y: number; z: number }) {
   return { repo, session, world, feedback, old, choices, chooseBoxStep };
 }
 
-it("starts a normal selection with the old clipboard, then replaces it on Copy", () => {
-  fc.assert(
+it("starts a normal selection with the old clipboard, then replaces it on Copy", async () => {
+  await fc.assert(
     fc.property(cell, fc.integer({ min: 1, max: 8 }), (from, length) => {
       const e = setupNewCopy(from);
       expect(e.choices.choosePaste(playerId, "newCopy")).toBe(true);
@@ -451,8 +451,8 @@ it("starts a normal selection with the old clipboard, then replaces it on Copy",
   );
 });
 
-it("keeps the old clipboard and selection on an oversized new copy, and keeps it on cancel or clear", () => {
-  fc.assert(
+it("keeps the old clipboard and selection on an oversized new copy, and keeps it on cancel or clear", async () => {
+  await fc.assert(
     fc.property(cell, fc.integer({ min: 1, max: 100 }), (from, extra) => {
       const e = setupNewCopy(from);
       expect(e.choices.choosePaste(playerId, "newCopy")).toBe(true);

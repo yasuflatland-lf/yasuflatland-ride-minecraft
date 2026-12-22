@@ -2,7 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -24,7 +24,7 @@ const run = async (code: string[], input?: unknown) =>
 
 it("keeps cell UVs disjoint and inside the atlas for either UV direction", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 128 }),
       fc.integer({ min: 1, max: 128 }),
       fc.integer({ min: 1, max: 20 }),

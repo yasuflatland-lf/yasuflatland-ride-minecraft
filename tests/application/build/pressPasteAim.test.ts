@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
@@ -133,8 +133,8 @@ function setup(
   };
 }
 
-it("pastes at the tapped anchor and creates one undo record", () => {
-  fc.assert(
+it("pastes at the tapped anchor and creates one undo record", async () => {
+  await fc.assert(
     fc.property(cell, face, tick, (block, face, tick) => {
       const e = setup(block, face, tick);
       expect(e.execute()).toBe("pasted");
@@ -158,8 +158,8 @@ it("pastes at the tapped anchor and creates one undo record", () => {
   );
 });
 
-it("ignores selection flows and missing sessions", () => {
-  fc.assert(
+it("ignores selection flows and missing sessions", async () => {
+  await fc.assert(
     fc.property(cell, face, tick, (block, face, tick) => {
       const e = setup(block, face, tick);
       const corners = {
@@ -197,8 +197,8 @@ it("ignores selection flows and missing sessions", () => {
   );
 });
 
-it("refuses protected volumes and busy jobs without queuing", () => {
-  fc.assert(
+it("refuses protected volumes and busy jobs without queuing", async () => {
+  await fc.assert(
     fc.property(cell, face, tick, fc.boolean(), (block, face, tick, busy) => {
       const e = setup(block, face, tick);
       const flow = e.session.flow;
@@ -224,8 +224,8 @@ it("refuses protected volumes and busy jobs without queuing", () => {
   );
 });
 
-it("can paste at the same anchor after undo clears the next target", () => {
-  fc.assert(
+it("can paste at the same anchor after undo clears the next target", async () => {
+  await fc.assert(
     fc.property(
       cell,
       face,
@@ -272,8 +272,8 @@ it("can paste at the same anchor after undo clears the next target", () => {
   );
 });
 
-it("never writes for a plain press with or without a tap", () => {
-  fc.assert(
+it("never writes for a plain press with or without a tap", async () => {
+  await fc.assert(
     fc.property(
       cell,
       face,
@@ -297,8 +297,8 @@ it("never writes for a plain press with or without a tap", () => {
   );
 });
 
-it("reports a missing target for a sneak press", () => {
-  fc.assert(
+it("reports a missing target for a sneak press", async () => {
+  await fc.assert(
     fc.property(cell, face, tick, fc.boolean(), (block, face, tick, rotate) => {
       const e = setup(block, face, tick);
       e.clearTarget();
@@ -329,8 +329,8 @@ it("resumes a selected clipboard on the first Place and requires a block tap bef
   expect(e.start).toHaveBeenCalledTimes(1);
 });
 
-it("place hints without starting a paste during selection work or without a clipboard", () => {
-  fc.assert(
+it("place hints without starting a paste during selection work or without a clipboard", async () => {
+  await fc.assert(
     fc.property(
       cell,
       face,
@@ -404,8 +404,8 @@ it("place hints without starting a paste during selection work or without a clip
   );
 });
 
-it("place and sneak wand share placement, refusals, and missing targets", () => {
-  fc.assert(
+it("place and sneak wand share placement, refusals, and missing targets", async () => {
+  await fc.assert(
     fc.property(
       cell,
       face,
@@ -452,8 +452,8 @@ it("place and sneak wand share placement, refusals, and missing targets", () => 
   );
 });
 
-it("applies the manual turn and preserves it after placement", () => {
-  fc.assert(
+it("applies the manual turn and preserves it after placement", async () => {
+  await fc.assert(
     fc.property(cell, tick, (block, tick) => {
       const e = setup(block, "up", tick);
       expect(e.session.rotatePaste()).toBe(true);

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
@@ -40,8 +40,8 @@ const cell = fc.record({
 const dimensionId = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone");
 
-it("offers ordered paste entries independent of history and never paste or endPaste in the utility menu", () => {
-  fc.assert(
+it("offers ordered paste entries independent of history and never paste or endPaste in the utility menu", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.boolean(),
@@ -114,8 +114,8 @@ it("offers ordered paste entries independent of history and never paste or endPa
   );
 });
 
-it("derives the session turn from copy and first tap facings", () => {
-  fc.assert(
+it("derives the session turn from copy and first tap facings", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.constantFrom(...FACINGS),
@@ -143,8 +143,8 @@ it("derives the session turn from copy and first tap facings", () => {
 
 const quarterTurn = fc.constantFrom(0, 1, 2, 3);
 
-it("retaps preserve the first facing and manual turn until paste clears the target", () => {
-  fc.assert(
+it("retaps preserve the first facing and manual turn until paste clears the target", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -185,8 +185,8 @@ it("keeps the original face when a deliberate retap confirms the same block", ()
   expect(session.flow).toMatchObject({ tap: original, facing: "north" });
 });
 
-it("rotates immutably through four turns while keeping facing", () => {
-  fc.assert(
+it("rotates immutably through four turns while keeping facing", async () => {
+  await fc.assert(
     fc.property(
       quarterTurn,
       fc.constantFrom(...FACINGS),
@@ -208,8 +208,8 @@ it("rotates immutably through four turns while keeping facing", () => {
   );
 });
 
-it("resets manual rotation on a fresh copy and discards it on paste exits", () => {
-  fc.assert(
+it("resets manual rotation on a fresh copy and discards it on paste exits", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.integer({ min: 1, max: 3 }),

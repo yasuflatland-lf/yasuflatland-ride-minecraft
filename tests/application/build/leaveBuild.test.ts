@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
@@ -56,8 +56,8 @@ it.each([
   expect(session.flow.kind).toBe("idle");
 });
 
-it("clears the selection on an item switch while retaining history", () => {
-  fc.assert(
+it("clears the selection on an item switch while retaining history", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: -100, max: 100 }), (x) => {
       const repo = new FakeSessions();
       const id = asPlayerId("builder");

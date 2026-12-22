@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { WARP_SPEC } from "../../../src/domain/warp/spec";
 import {
@@ -8,8 +8,8 @@ import {
   warpNameKey,
 } from "../../../src/domain/warp/warpName";
 
-it("trims and bounds names by code points", () => {
-  fc.assert(
+it("trims and bounds names by code points", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer({ min: 0, max: 0x10ffff }), { maxLength: 100 }),
       (codes) => {
@@ -24,8 +24,8 @@ it("trims and bounds names by code points", () => {
   );
 });
 
-it("keeps parsed names stable when truncation ends on whitespace", () => {
-  fc.assert(
+it("keeps parsed names stable when truncation ends on whitespace", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: WARP_SPEC.nameMaxLength - 1 }),
       (length) => {
@@ -38,8 +38,8 @@ it("keeps parsed names stable when truncation ends on whitespace", () => {
   );
 });
 
-it("compares parsed ASCII names equally across case and letter width", () => {
-  fc.assert(
+it("compares parsed ASCII names equally across case and letter width", async () => {
+  await fc.assert(
     fc.property(fc.string().map(parseWarpName), (name) => {
       if (!name) return;
       const upper = name.toUpperCase() as WarpName;
@@ -52,8 +52,8 @@ it("compares parsed ASCII names equally across case and letter width", () => {
   );
 });
 
-it("uses NFKC followed by lower-casing for any parsed Unicode name", () => {
-  fc.assert(
+it("uses NFKC followed by lower-casing for any parsed Unicode name", async () => {
+  await fc.assert(
     fc.property(fc.string({ unit: "grapheme" }).map(parseWarpName), (name) => {
       if (!name) return;
       const wide = name.replace(/[a-zA-Z]/g, (letter) =>
@@ -74,8 +74,8 @@ it("skips a full-width default name but distinguishes hiragana and katakana", ()
   expect(warpNameKey(hiragana)).not.toBe(warpNameKey(katakana));
 });
 
-it("chooses the lowest free default number without colliding", () => {
-  fc.assert(
+it("chooses the lowest free default number without colliding", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.tuple(

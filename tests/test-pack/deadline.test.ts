@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DEADLINE_FACTOR,
@@ -16,8 +16,8 @@ describe("run watch", () => {
   afterEach(() => vi.useRealTimers());
   const ticks = fc.nat({ max: 1_000_000 });
 
-  it("allows at least 75 ms per declared tick and grows monotonically", () => {
-    fc.assert(
+  it("allows at least 75 ms per declared tick and grows monotonically", async () => {
+    await fc.assert(
       fc.property(ticks, ticks, (a, b) => {
         expect(deadlineMsOf(a)).toBeGreaterThanOrEqual(
           a * 75 + SETUP_MARGIN_MS,
@@ -31,8 +31,8 @@ describe("run watch", () => {
     );
   });
 
-  it("keeps running with progress at intervals up to 60 seconds, without a plan", () => {
-    fc.assert(
+  it("keeps running with progress at intervals up to 60 seconds, without a plan", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: STALL_MS }), {
           minLength: 1,
@@ -53,8 +53,8 @@ describe("run watch", () => {
     );
   });
 
-  it("stalls strictly after 60 seconds without new lines, including failed polls", () => {
-    fc.assert(
+  it("stalls strictly after 60 seconds without new lines, including failed polls", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 1_000_000 }), (extra) => {
         vi.setSystemTime(0);
         const w = watchStart(Date.now());
@@ -70,8 +70,8 @@ describe("run watch", () => {
     );
   });
 
-  it("sets the deadline on the first plan and never extends it with later plans or progress", () => {
-    fc.assert(
+  it("sets the deadline on the first plan and never extends it with later plans or progress", async () => {
+    await fc.assert(
       fc.property(ticks, ticks, (first, later) => {
         vi.setSystemTime(1000);
         const start = watchStart(Date.now());

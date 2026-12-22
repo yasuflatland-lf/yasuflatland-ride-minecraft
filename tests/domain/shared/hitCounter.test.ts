@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   EMPTY_COUNTER,
@@ -17,8 +17,8 @@ const VEHICLE_RULE: HitRule = {
 };
 
 describe("hitRule", () => {
-  it("preserves valid inputs in a frozen rule", () => {
-    fc.assert(
+  it("preserves valid inputs in a frozen rule", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }),
         fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }).map(ticks),
@@ -31,8 +31,8 @@ describe("hitRule", () => {
     );
   });
 
-  it("rejects hit counts below one or that are not integers", () => {
-    fc.assert(
+  it("rejects hit counts below one or that are not integers", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.integer({ max: 0 }),
@@ -69,8 +69,8 @@ const hitsFor = (rule: HitRule) =>
   });
 
 describe("registerHit (ADR 0008, 0122)", () => {
-  it("ignores occupied hits and breaks exactly on the n-th free hit within the reset window", () => {
-    fc.assert(
+  it("ignores occupied hits and breaks exactly on the n-th free hit within the reset window", async () => {
+    await fc.assert(
       fc.property(
         fc
           .oneof(fc.constant(VEHICLE_RULE), rules)
@@ -105,8 +105,8 @@ describe("registerHit (ADR 0008, 0122)", () => {
     );
   });
 
-  it("never breaks when every hit comes after more than the reset window", () => {
-    fc.assert(
+  it("never breaks when every hit comes after more than the reset window", async () => {
+    await fc.assert(
       fc.property(
         rules.filter((rule) => rule.hits > 1),
         fc.integer({ min: 1, max: 20 }),
@@ -140,8 +140,8 @@ const stepsFor = (rule: HitRule) => {
 };
 
 describe("HitCounters", () => {
-  it("matches independent hit chains with or without stale cleanup", () => {
-    fc.assert(
+  it("matches independent hit chains with or without stale cleanup", async () => {
+    await fc.assert(
       fc.property(
         rules.chain((rule) => fc.tuple(fc.constant(rule), stepsFor(rule))),
         ([rule, steps]) => {

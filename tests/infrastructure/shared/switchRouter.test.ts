@@ -6,7 +6,7 @@ import type {
   PlayerInteractWithBlockBeforeEvent,
   PlayerInteractWithEntityBeforeEvent,
 } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
 import {
@@ -112,8 +112,8 @@ function fakeTarget(claims: {
   } satisfies SwitchTarget;
 }
 
-it("routes each event to its first claim with the required timing and cancellation", () => {
-  fc.assert(
+it("routes each event to its first claim with the required timing and cancellation", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({
@@ -200,8 +200,8 @@ it("routes each event to its first claim with the required timing and cancellati
   );
 });
 
-it("asks a target added after registration on the next event", () => {
-  fc.assert(
+it("asks a target added after registration on the next event", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom("item", "entity", "block"), (kind) => {
       const f = fixture();
       const player = { isValid: true } as Player;
@@ -229,8 +229,8 @@ it("asks a target added after registration on the next event", () => {
   );
 });
 
-it("ignores an item with no route in all three events", () => {
-  fc.assert(
+it("ignores an item with no route in all three events", async () => {
+  await fc.assert(
     fc.property(
       fc
         .oneof(
@@ -280,8 +280,8 @@ it("ignores an item with no route in all three events", () => {
   );
 });
 
-it("dispatches each item to its own route only", () => {
-  fc.assert(
+it("dispatches each item to its own route only", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(HEADLIGHT_SWITCH_TYPE, "yasu_ride:test_switch"),
       fc.constantFrom("item", "entity", "block"),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   groundRoofTentCells,
@@ -25,8 +25,8 @@ const mountArb: fc.Arbitrary<RoofTentMount> = fc.record({
 });
 const yawArb = fc.double({ min: -1e4, max: 1e4, noNaN: true });
 
-it("plans a free roof on a supported vehicle with the mount's shell and ladder", () => {
-  fc.assert(
+it("plans a free roof on a supported vehicle with the mount's shell and ladder", async () => {
+  await fc.assert(
     fc.property(
       fc.string().map(asVehicleId),
       mountArb,
@@ -46,8 +46,8 @@ it("plans a free roof on a supported vehicle with the mount's shell and ladder",
   );
 });
 
-it("refuses a taken roof", () => {
-  fc.assert(
+it("refuses a taken roof", async () => {
+  await fc.assert(
     fc.property(
       fc.string().map(asVehicleId),
       mountArb,
@@ -64,8 +64,8 @@ it("refuses a taken roof", () => {
   );
 });
 
-it("refuses a host in use before a taken roof", () => {
-  fc.assert(
+it("refuses a host in use before a taken roof", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), mountArb, yawArb, (roofTaken, mount, yaw) => {
       expect(
         planRoofTent({
@@ -99,8 +99,8 @@ it("refuses a vehicle without a mount, taken roof or not", () => {
   }
 });
 
-it("plans on the ground iff it is clear, without a ladder", () => {
-  fc.assert(
+it("plans on the ground iff it is clear, without a ladder", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), yawArb, (clear, yaw) => {
       const plan = planRoofTent({ target: { type: "ground", clear }, yaw });
       if (clear) {
@@ -116,8 +116,8 @@ it("plans on the ground iff it is clear, without a ladder", () => {
   );
 });
 
-it("uses the clicked support cell and two clear layers across the 3 by 3 footprint", () => {
-  fc.assert(
+it("uses the clicked support cell and two clear layers across the 3 by 3 footprint", async () => {
+  await fc.assert(
     fc.property(
       fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
       (clicked) => {
@@ -135,8 +135,8 @@ it("uses the clicked support cell and two clear layers across the 3 by 3 footpri
   );
 });
 
-it("accepts non-liquid, non-air support including partial blocks and rejects decorations", () => {
-  fc.assert(
+it("accepts non-liquid, non-air support including partial blocks and rejects decorations", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.constant("minecraft:stone_slab"),

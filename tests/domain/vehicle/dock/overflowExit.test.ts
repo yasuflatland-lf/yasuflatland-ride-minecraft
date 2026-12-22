@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
 import { searchExitCell } from "../../../../src/domain/shared/exitSearch";
@@ -19,8 +19,8 @@ const departure = fc.record({
   }),
 });
 
-it("follows the exit ring while excluding whole standing box columns", () => {
-  fc.assert(
+it("follows the exit ring while excluding whole standing box columns", async () => {
+  await fc.assert(
     fc.property(departure, fc.func(fc.boolean()), (out, isSafe) => {
       const { origin, search } = out.exit;
       const outside = ({ x, z }: Cell) =>
@@ -40,8 +40,8 @@ it("follows the exit ring while excluding whole standing box columns", () => {
   );
 });
 
-it("returns no cell without an exit or when every candidate is unsafe", () => {
-  fc.assert(
+it("returns no cell without an exit or when every candidate is unsafe", async () => {
+  await fc.assert(
     fc.property(departure, (out) => {
       expect(
         overflowExitCell({ boxes: out.boxes }, () => true),

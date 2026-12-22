@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -120,7 +120,7 @@ for name in ('seat_0','seat_1'):
 
 it("keeps seat UVs inside their material regions after arbitrary atlas relocation", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 512 }),
       fc.integer({ min: 1, max: 256 }),
       async (width, height) => {

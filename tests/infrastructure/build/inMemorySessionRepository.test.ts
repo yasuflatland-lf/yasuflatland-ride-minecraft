@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -39,8 +39,8 @@ const step = fc.oneof(
   ),
 );
 
-it("keeps exactly the clipboard and snapshot handles referenced by the session after each update", () => {
-  fc.assert(
+it("keeps exactly the clipboard and snapshot handles referenced by the session after each update", async () => {
+  await fc.assert(
     fc.property(
       fc.array(edit, { minLength: BUILD_SPEC.undoDepth, maxLength: 20 }),
       fc.array(step, { maxLength: 80 }),

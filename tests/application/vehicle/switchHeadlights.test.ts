@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SwitchFeedback } from "../../../src/application/vehicle/switchFeedback";
 import { SwitchHeadlights } from "../../../src/application/vehicle/switchHeadlights";
@@ -110,8 +110,8 @@ describe("SwitchHeadlights (ADR 0020)", () => {
   });
 });
 
-it("reports the new headlight state only after a successful chase-camera switch", () => {
-  fc.assert(
+it("reports the new headlight state only after a successful chase-camera switch", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("suv", "camper", "bulldozer"),
       fc.boolean(),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
   GasLanternActions,
@@ -98,8 +98,8 @@ it("asks only about nearby Gas Lanterns before consuming an item", () => {
   }
 });
 
-it("spawns above the pressed block with yaw snapped to quarter turns", () => {
-  fc.assert(
+it("spawns above the pressed block with yaw snapped to quarter turns", async () => {
+  await fc.assert(
     fc.property(fc.double({ min: -360, max: 360, noNaN: true }), (yaw) => {
       const { actions, world } = fixture();
       expect(actions.place({ ...cmd, yaw })).toBe(true);
@@ -112,8 +112,8 @@ it("spawns above the pressed block with yaw snapped to quarter turns", () => {
   );
 });
 
-it("switches and relays only after the lantern's shared cooldown sits idle", () => {
-  fc.assert(
+it("switches and relays only after the lantern's shared cooldown sits idle", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 9 }), (spacing) => {
       const { actions, world } = fixture();
       const id = asGasLanternId("lantern");
@@ -210,8 +210,8 @@ it("keeps the table's cell and the cell above the top clear for the lantern and 
   }
 });
 
-it("shares the limit of 4 with ovens and consumes nothing when the top is full", () => {
-  fc.assert(
+it("shares the limit of 4 with ovens and consumes nothing when the top is full", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.constantFrom(DUTCH_OVEN_FOOTPRINT_PX, GAS_LANTERN_FOOTPRINT_PX),
@@ -260,8 +260,8 @@ const marker = fc.oneof(
     .map(({ x, z }) => `camp_table:table:@${x},${z}`),
 );
 
-it("keeps ground lanterns and removes each hosted one whose host is gone, light first and with no drop", () => {
-  fc.assert(
+it("keeps ground lanterns and removes each hosted one whose host is gone, light first and with no drop", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.tuple(marker, fc.boolean()), { maxLength: 6 }),
       (lanterns) => {

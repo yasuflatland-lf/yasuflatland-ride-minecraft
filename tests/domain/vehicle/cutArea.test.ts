@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   forward,
@@ -62,8 +62,8 @@ function touches(rect: Vec2[], x: number, z: number, tolerance = 1e-9) {
     );
   });
 }
-it("covers every point of the rectangle", () =>
-  fc.assert(
+it("covers every point of the rectangle", async () =>
+  await fc.assert(
     fc.property(
       pose,
       yaw,
@@ -85,22 +85,22 @@ it("covers every point of the rectangle", () =>
       },
     ),
   ));
-it("returns only cells whose square touches the rectangle", () =>
-  fc.assert(
+it("returns only cells whose square touches the rectangle", async () =>
+  await fc.assert(
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       for (const c of rectCells(p, y, rule))
         expect(touches(corners(p, y, rule), c.x, c.z)).toBe(true);
     }),
   ));
-it("returns each cell once", () =>
-  fc.assert(
+it("returns each cell once", async () =>
+  await fc.assert(
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       const c = rectCells(p, y, rule);
       expect(new Set(c.map((c) => `${c.x},${c.z}`)).size).toBe(c.length);
     }),
   ));
-it("stays within the bounding box of the rectangle", () =>
-  fc.assert(
+it("stays within the bounding box of the rectangle", async () =>
+  await fc.assert(
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       const r = corners(p, y, rule);
       for (const c of rectCells(p, y, rule)) {
@@ -116,8 +116,8 @@ it("stays within the bounding box of the rectangle", () =>
     }),
   ));
 
-it("keeps cell centers within the rectangle grown by a half diagonal", () =>
-  fc.assert(
+it("keeps cell centers within the rectangle grown by a half diagonal", async () =>
+  await fc.assert(
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       const f = forward(y);
       const r = rightOf(f);
@@ -133,8 +133,8 @@ it("keeps cell centers within the rectangle grown by a half diagonal", () =>
       }
     }),
   ));
-it("includes every cell whose square overlaps the rectangle", () =>
-  fc.assert(
+it("includes every cell whose square overlaps the rectangle", async () =>
+  await fc.assert(
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       const polygon = corners(p, y, rule);
       const cells = new Set(rectCells(p, y, rule).map((c) => `${c.x},${c.z}`));
@@ -156,8 +156,8 @@ it("includes every cell whose square overlaps the rectangle", () =>
         }
     }),
   ));
-it("includes both sides of touching integer edges in x then z order", () =>
-  fc.assert(
+it("includes both sides of touching integer edges in x then z order", async () =>
+  await fc.assert(
     fc.property(
       fc.integer({ min: -1000, max: 1000 }),
       fc.integer({ min: -1000, max: 1000 }),
@@ -172,8 +172,8 @@ it("includes both sides of touching integer edges in x then z order", () =>
       },
     ),
   ));
-it("rotates the selected set with a quarter turn of the pose", () =>
-  fc.assert(
+it("rotates the selected set with a quarter turn of the pose", async () =>
+  await fc.assert(
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       const polygon = corners(p, y, rule);
       const rotated = new Set(
@@ -194,8 +194,8 @@ it("rotates the selected set with a quarter turn of the pose", () =>
       }
     }),
   ));
-it("gives every box column the fixed bottom and height in cell order", () =>
-  fc.assert(
+it("gives every box column the fixed bottom and height in cell order", async () =>
+  await fc.assert(
     fc.property(
       pose,
       yaw,

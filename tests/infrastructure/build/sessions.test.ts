@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
@@ -44,8 +44,8 @@ vi.mock("@minecraft/server", () => ({
 }));
 
 // Kept separate so the death/dimension assumption can be reverted (ADR 0203, Decision 5).
-it("discards the clipboard and confirmed box on death and dimension change in every flow", () => {
-  fc.assert(
+it("discards the clipboard and confirmed box on death and dimension change in every flow", async () => {
+  await fc.assert(
     fc.property(fc.string(), fc.integer({ min: -100, max: 100 }), (name, x) => {
       const id = asPlayerId(name);
       const at = cellOf({ x, y: 10, z: 0 });

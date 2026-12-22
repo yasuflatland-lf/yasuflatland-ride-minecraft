@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { SyncedValue } from "../../../src/domain/shared/syncedValue";
 
@@ -13,16 +13,16 @@ const smallOrUndefined = fc.oneof(
 );
 
 describe("SyncedValue (ADR 0026, 0033, 0059)", () => {
-  it("returns the value on the first call", () => {
-    fc.assert(
+  it("returns the value on the first call", async () => {
+    await fc.assert(
       fc.property(smallOrUndefined, (v) => {
         expect(new SyncedValue<number | undefined>().next(v)).toBe(v);
       }),
     );
   });
 
-  it("sends a later value if and only if it differs from the previous one", () => {
-    fc.assert(
+  it("sends a later value if and only if it differs from the previous one", async () => {
+    await fc.assert(
       fc.property(
         fc.array(smallOrUndefined, { minLength: 1, maxLength: 40 }),
         (values) => {
@@ -39,8 +39,8 @@ describe("SyncedValue (ADR 0026, 0033, 0059)", () => {
     );
   });
 
-  it("sends a repeated value only once", () => {
-    fc.assert(
+  it("sends a repeated value only once", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), fc.integer({ min: 1, max: 20 }), (b, n) => {
         const values: boolean[] = Array.from({ length: n }, () => b);
         expect(sends(values)).toEqual([
@@ -51,8 +51,8 @@ describe("SyncedValue (ADR 0026, 0033, 0059)", () => {
     );
   });
 
-  it("starts over in a fresh instance, as a vehicle rebuilt after /reload does", () => {
-    fc.assert(
+  it("starts over in a fresh instance, as a vehicle rebuilt after /reload does", async () => {
+    await fc.assert(
       fc.property(
         fc.array(smallOrUndefined, { minLength: 1, maxLength: 40 }),
         (values) => {
@@ -66,8 +66,8 @@ describe("SyncedValue (ADR 0026, 0033, 0059)", () => {
   });
 });
 
-it("resends after any generated resync and otherwise sends only changes", () => {
-  fc.assert(
+it("resends after any generated resync and otherwise sends only changes", async () => {
+  await fc.assert(
     fc.property(
       fc.array(smallOrUndefined, { minLength: 1, maxLength: 80 }),
       fc.uniqueArray(fc.nat({ max: 79 })),
@@ -86,8 +86,8 @@ it("resends after any generated resync and otherwise sends only changes", () => 
   );
 });
 
-it("can start primed with any value, including undefined, and forget it", () => {
-  fc.assert(
+it("can start primed with any value, including undefined, and forget it", async () => {
+  await fc.assert(
     fc.property(smallOrUndefined, smallOrUndefined, (v, w) => {
       fc.pre(w !== v);
       const synced = new SyncedValue<number | undefined>({ value: v });
