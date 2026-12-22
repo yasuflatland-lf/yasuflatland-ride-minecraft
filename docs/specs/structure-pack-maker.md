@@ -33,6 +33,15 @@
 - Implementation: `site/lib/domain/packIdentity.ts`, `site/lib/domain/packVersion.ts`, `site/lib/domain/manifest.ts`.
 - Verification: `site/tests/domain/packIdentity.test.ts` checks known UUIDs, uniqueness, format and stability; `site/tests/domain/packVersion.test.ts` checks UTC examples, ordering, component bounds and file naming; `site/tests/domain/manifest.test.ts` checks the manifest shape, singular description and engine values against the add-on manifest.
 
+### Announcement
+
+- Applies to: The announcement message and script generators in the page domain.
+- Rule: The domain serializes structure identifiers in order into JSON messages of the form `{"v":1,"ids":[...]}`. Each message holds as many identifiers as fit within 1,800 characters, and an empty list produces no messages. The generated `scripts/announce.js` source embeds the messages as data and subscribes to world load and `yasu_build:list_structures` requests to send them through `yasu_build:structures`.
+- Agreement: Proposed
+- Basis: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, announcement messages and script template.
+- Implementation: `site/lib/domain/announcement.ts`.
+- Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends.
+
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
