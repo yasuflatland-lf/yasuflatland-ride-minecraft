@@ -9,7 +9,7 @@ a 3.272 m by 1.261 m blade, 600 mm shoes on a 1.89 m gauge. A creeper (1.7 block
 1.8 m, so 1 m is 0.944 blocks or 15.1 px.
 Units are pixels (16 per block) with the front at -z. Build with +x on the right; mirror_x turns
 it into Bedrock's frame just before writing.
-Run: python3 -I tools/gen_bulldozer.py packs/yasu_ride_rp [--check]
+Run: python3 -I tools/gen_bulldozer.py packs/yasu_ride_rp [--item-preview PATH] [--check]
 --check writes nothing and exits 1 listing every stale output.
 """
 
@@ -239,7 +239,16 @@ ICON_COLORS = {
     "G": PALETTE["glass"][:3] + (255,),
     ".": (0, 0, 0, 0),
 }
-outputs.png(ITEM_TEXTURES / "bulldozer_item.png", 16, 16, lambda x, y: ICON_COLORS[ICON[y][x]])
+
+
+def icon(x, y):
+    return ICON_COLORS[ICON[y][x]]
+
+
+outputs.png(ITEM_TEXTURES / "bulldozer_item.png", 16, 16, icon)
+if "--item-preview" in sys.argv[2:]:
+    preview = Path(sys.argv[sys.argv.index("--item-preview") + 1])
+    outputs.png(preview, 64, 64, lambda x, y: icon(x // 4, y // 4))
 
 # Blade Up/Down switch icon: the yellow blade between an up and a down arrow (ADR 0138).
 BLADE_SWITCH_ICON = [

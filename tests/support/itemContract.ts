@@ -7,7 +7,7 @@ export type ItemRow = {
   category: "items" | "none";
   use: boolean;
   recipe: "shaped" | "shapeless" | "none";
-  // Full-bleed control previews have opaque corners and cannot meet this contract.
+  // Full-bleed icons, including the SUV, have opaque corners and cannot meet this contract.
   preview?: { path: string; size: 64 | 128 };
   names: { en_US: string; ja_JP: string };
 };
@@ -202,6 +202,10 @@ export const ITEMS: readonly ItemRow[] = [
     category: "items",
     use: true,
     recipe: "shapeless",
+    preview: {
+      path: "docs/images/items/vehicles/bulldozer.png",
+      size: 64,
+    },
     names: {
       en_US: "Bulldozer",
       ja_JP: "\u30d6\u30eb\u30c9\u30fc\u30b6\u30fc",
@@ -234,6 +238,10 @@ export const ITEMS: readonly ItemRow[] = [
     category: "items",
     use: true,
     recipe: "shapeless",
+    preview: {
+      path: "docs/images/items/vehicles/camper.png",
+      size: 64,
+    },
     names: {
       en_US: "Camper",
       ja_JP: "\u30ad\u30e3\u30f3\u30d4\u30f3\u30b0\u30ab\u30fc",
@@ -474,6 +482,10 @@ export const ITEMS: readonly ItemRow[] = [
     category: "items",
     use: false,
     recipe: "shaped",
+    preview: {
+      path: "docs/images/items/vehicles/scooter.png",
+      size: 64,
+    },
     names: {
       en_US: "Scooter",
       ja_JP: "\u30b9\u30af\u30fc\u30bf\u30fc",
@@ -542,6 +554,10 @@ export const ITEMS: readonly ItemRow[] = [
     category: "items",
     use: true,
     recipe: "shaped",
+    preview: {
+      path: "docs/images/items/vehicles/sportsboat.png",
+      size: 64,
+    },
     names: {
       en_US: "Sports Boat",
       ja_JP: "\u30b9\u30dd\u30fc\u30c4\u30dc\u30fc\u30c8",
@@ -606,6 +622,10 @@ export const ITEMS: readonly ItemRow[] = [
     category: "none",
     use: true,
     recipe: "none",
+    preview: {
+      path: "docs/images/items/toolbox/toolbox.png",
+      size: 64,
+    },
     names: {
       en_US: "Ride Toolbox",
       ja_JP: "Ride \u9053\u5177\u7bb1",

@@ -226,6 +226,9 @@ def main(argv):
     scooter_textures.write(
         outputs, rp, built.fixed.layout, built.fixed.pixels,
         built.paint.layout, built.paint.pixels, built.lit.layout, built.lit.pixels)
+    if "--item-preview" in argv[1:]:
+        preview = Path(argv[argv.index("--item-preview") + 1])
+        outputs.png(preview, 64, 64, lambda x, y: scooter_textures.icon(x // 4, y // 4))
     for render_pass, textures, removed in zip(
             (built.fixed, built.paint), (("scooter_fixed",), ("scooter_paint",)),
             built.removals, strict=True):

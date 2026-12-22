@@ -1,6 +1,6 @@
 """Generate the 16x16 Ride Toolbox item icon.
 
-Run: python3 -I tools/gen_toolbox_icon.py packs/yasu_ride_rp [--check]
+Run: python3 -I tools/gen_toolbox_icon.py packs/yasu_ride_rp [--item-preview PATH] [--check]
 """
 
 import sys
@@ -44,6 +44,14 @@ PIXELS = (
 
 RP = Path(sys.argv[1])
 out = texture_io.Outputs("--check" in sys.argv[2:])
-out.png(RP / "textures/items/yasu_ride/toolbox.png", 16, 16,
-        lambda x, y: PALETTE[PIXELS[y][x]])
+
+
+def icon(x, y):
+    return PALETTE[PIXELS[y][x]]
+
+
+out.png(RP / "textures/items/yasu_ride/toolbox.png", 16, 16, icon)
+if "--item-preview" in sys.argv[2:]:
+    preview = Path(sys.argv[sys.argv.index("--item-preview") + 1])
+    out.png(preview, 64, 64, lambda x, y: icon(x // 4, y // 4))
 out.finish("Toolbox icon is out of date with tools/gen_toolbox_icon.py. Run `pnpm generate`:")

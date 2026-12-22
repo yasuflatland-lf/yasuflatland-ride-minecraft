@@ -36,6 +36,10 @@ for render_pass, names, result in zip((built.fixed, built.paint), cull_textures,
     face_cull.write_record(outputs, geometry_identifier(render_pass),
                            (f"{TEXTURE_FOLDER}/{name}" for name in names), result, export.UNCULLED_BONES)
 load_tool("suv_plate_anim").sync_animation(outputs, RP / "animations/yasu_ride/suv.anim.json")
-load_tool("vehicle_item_icons").write(outputs, RP / "textures/items/yasu_ride")
+item_icons = load_tool("vehicle_item_icons")
+item_icons.write(outputs, RP / "textures/items/yasu_ride")
+if "--item-preview" in sys.argv[2:]:
+    preview = Path(sys.argv[sys.argv.index("--item-preview") + 1])
+    outputs.png(preview, 64, 64, lambda x, y: item_icons.icon(x // 4, y // 4))
 outputs.remove(TEXTURES / "suv_heightmap.png")
 outputs.finish("Stale SUV plate outputs:", "SUV plate model is up to date")
