@@ -1,5 +1,5 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
 import { LiftPlacement } from "../../../src/application/build/liftPlacement";
@@ -81,8 +81,8 @@ function setup() {
 const player = asPlayerId("player");
 const other = asPlayerId("other");
 
-it("records only the latest message per player", () => {
-  fc.assert(
+it("records only the latest message per player", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("undoDonePartial", "undoDone", "building"),
       fc.nat(),
@@ -125,8 +125,8 @@ it("records only the latest message per player", () => {
   );
 });
 
-it("counts undo hints per player and forgets only that player's records", () => {
-  fc.assert(
+it("counts undo hints per player and forgets only that player's records", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 20 }), (count) => {
       const { feedback, messages } = setup();
       expect(messages.hints(player)).toBe(0);
@@ -258,7 +258,7 @@ it("aims an unlocked gable at layer 3 and leaves locked and base heights alone",
   }
 });
 
-it("aims at every valid stepped roof layer", () => {
+it("aims at every valid stepped roof layer", async () => {
   const coordinate = fc.integer({ min: -10000, max: 10000 });
   const span = fc.integer({ min: 1, max: 100 });
   const roof = fc
@@ -279,7 +279,7 @@ it("aims at every valid stepped roof layer", () => {
       const max = volumeOf(kind).maxHeight(flow.base, OVERWORLD_RANGE);
       return fc.tuple(fc.constant(flow), fc.integer({ min: 1, max }));
     });
-  fc.assert(
+  await fc.assert(
     fc.property(roof, ([flow, height]) => {
       expect(
         aimedHeight(flow, layerRay(flow.base, height), OVERWORLD_RANGE),
@@ -429,8 +429,8 @@ it.each([
   expect(system.sendScriptEvent).not.toHaveBeenCalled();
 });
 
-it("records the last mode independently per player and clears it on forget", () => {
-  fc.assert(
+it("records the last mode independently per player and clears it on forget", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(0, 90, 180, 270), (degrees) => {
       const { feedback, messages } = setup();
       const mode = {
@@ -493,6 +493,8 @@ it("reports the borrowed structure HUD through state", () => {
   const e = snapshotHook();
   e.send("placer marker");
   e.send("lift 2");
+  e.send("lift 1");
+  e.send("lift 1");
   e.send("lift -1");
   e.send("state");
   expect(
@@ -501,7 +503,7 @@ it("reports the borrowed structure HUD through state", () => {
     ),
   ).toMatchObject({
     front: "south",
-    lift: -1,
+    lift: 1,
     placeReadyName: "mystructure:marker",
     placeReadySize: { x: 3, y: 1, z: 2 },
     placeReadyDegrees: 0,

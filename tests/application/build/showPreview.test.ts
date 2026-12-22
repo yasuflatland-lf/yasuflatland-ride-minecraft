@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ClearSelection } from "../../../src/application/build/clearSelection";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
@@ -324,7 +324,7 @@ it("keeps concurrent players and their aim targets separate", () => {
   ]);
 });
 
-it("reports height-step sizes only on changes and resets each player's memo on exit", () => {
+it("reports height-step sizes only on changes and resets each player's memo on exit", async () => {
   const layer = fc.integer({ min: 1, max: 6 });
   const footprint = fc.integer({ min: 2, max: 9 });
   const shape = fc.record({
@@ -355,7 +355,7 @@ it("reports height-step sizes only on changes and resets each player's memo on e
     fc.tuple(fc.constantFrom(...players), action, fc.boolean()),
     { minLength: 2, maxLength: 16 },
   );
-  fc.assert(
+  await fc.assert(
     fc.property(shape, schedule, (initial, steps) => {
       const { repo, aim, preview, feedback } = setup();
       const shapes = new Map<PlayerId, typeof initial>();
@@ -544,8 +544,8 @@ it("never shows paste hints in other flows or outside build mode", () => {
   expect(inactive.feedback.modes).toEqual([]);
 });
 
-it("idle after New copy draws no paste layers or hints with a held clipboard", () => {
-  fc.assert(
+it("idle after New copy draws no paste layers or hints with a held clipboard", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), fc.nat({ max: 100 }), (hit, redraw) => {
       const { session, feedback, aim, preview } = setup();
       session.completeCopy(
@@ -565,8 +565,8 @@ it("idle after New copy draws no paste layers or hints with a held clipboard", (
   );
 });
 
-it("shows the paste hint, and shows the outline and white anchor marker after a tap", () => {
-  fc.assert(
+it("shows the paste hint, and shows the outline and white anchor marker after a tap", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 5 }),
       fc.integer({ min: 1, max: 5 }),
@@ -618,8 +618,8 @@ it("shows the paste hint, and shows the outline and white anchor marker after a 
   );
 });
 
-it("outlines the rotated paste box at each heading", () => {
-  fc.assert(
+it("outlines the rotated paste box at each heading", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(0, 1, 2, 3), (turn) => {
       const { session, preview, feedback } = setup();
       session.completeCopy(
@@ -711,8 +711,8 @@ it("refreshes only the requested player's rotated paste between outline ticks", 
   expect(inactive.aim).not.toHaveBeenCalled();
 });
 
-it("shows the effective degrees for every facing and manual turn, including no target and immediate refresh", () => {
-  fc.assert(
+it("shows the effective degrees for every facing and manual turn, including no target and immediate refresh", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...FACINGS),
       fc.constantFrom(...FACINGS),

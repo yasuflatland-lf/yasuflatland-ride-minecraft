@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ListStructures } from "../../../src/application/build/listStructures";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 
-it("keeps the first 40 catalog entries in order regardless of volume", () => {
-  fc.assert(
+it("keeps the first 40 catalog entries in order regardless of volume", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 120 }), (length) => {
       const entries = Array.from({ length }, (_, i) => ({
         name: structureHandle(`house:${length - i}`),
@@ -20,8 +20,8 @@ it("keeps the first 40 catalog entries in order regardless of volume", () => {
   );
 });
 
-it("appends only distinct, resolvable typed names in memory order up to the limit", () => {
-  fc.assert(
+it("appends only distinct, resolvable typed names in memory order up to the limit", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 40 }), (length) => {
       const info = (id: string) => ({
         name: structureHandle(id),

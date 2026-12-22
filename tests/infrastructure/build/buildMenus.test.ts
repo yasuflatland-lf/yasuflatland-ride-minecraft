@@ -1,5 +1,5 @@
 import type { Player, RawMessage } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { blockStateOf } from "../../../src/domain/build/blockState";

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type BuildMenuEntryId,
@@ -46,8 +46,8 @@ describe("menu entry groups", () => {
     },
   );
 
-  it("offers Fill for lines along every axis in either direction", () => {
-    fc.assert(
+  it("offers Fill for lines along every axis in either direction", async () => {
+    await fc.assert(
       fc.property(cell, offset, fc.boolean(), (from, distance, reverse) => {
         for (const axis of axes) {
           const to = cellOf({
@@ -62,8 +62,8 @@ describe("menu entry groups", () => {
     );
   });
 
-  it("offers only Fill and Frame for vertical rectangles", () => {
-    fc.assert(
+  it("offers only Fill and Frame for vertical rectangles", async () => {
+    await fc.assert(
       fc.property(cell, offset, offset, (from, height, width) => {
         for (const axis of ["x", "z"] as const) {
           const to = cellOf({
@@ -80,8 +80,8 @@ describe("menu entry groups", () => {
     );
   });
 
-  it("adds roofs and solids after horizontal rectangle styles", () => {
-    fc.assert(
+  it("adds roofs and solids after horizontal rectangle styles", async () => {
+    await fc.assert(
       fc.property(cell, offset, offset, (from, width, depth) => {
         const to = cellOf({ ...from, x: from.x - width, z: from.z + depth });
         expect(buildEntries(shapeOf(cellOf(from), to))).toEqual(
@@ -100,8 +100,8 @@ describe("menu entry groups", () => {
     );
   });
 
-  it("adds roofs and solids after box styles", () => {
-    fc.assert(
+  it("adds roofs and solids after box styles", async () => {
+    await fc.assert(
       fc.property(
         cell,
         offset,
