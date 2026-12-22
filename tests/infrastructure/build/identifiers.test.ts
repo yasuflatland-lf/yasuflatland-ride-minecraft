@@ -4,10 +4,12 @@ import {
   BUILD_NAMESPACE,
   BUILD_UNDO_TYPE,
   buildItemRole,
+  LIST_STRUCTURES_EVENT,
   PASTE_PLACE_TYPE,
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
   SPAWN_GLASS_TYPE,
+  STRUCTURES_EVENT,
   TEST_EDIT_EVENT,
   TEST_MODE_EVENT,
   TEST_RESULT_EVENT,
@@ -28,6 +30,11 @@ it("defines items and test events in the build namespace", () => {
       TEST_RESULT_EVENT,
     ].every((id) => id.startsWith(`${BUILD_NAMESPACE}:`)),
   ).toBe(true);
+});
+
+it("uses the structure pack announcement and request ids", () => {
+  expect(STRUCTURES_EVENT).toBe("yasu_build:structures");
+  expect(LIST_STRUCTURES_EVENT).toBe("yasu_build:list_structures");
 });
 
 it.each([
