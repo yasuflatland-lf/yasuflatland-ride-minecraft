@@ -1,14 +1,12 @@
 import type { BlockTap } from "../../domain/build/blockTap";
 import { type CellBox, sameBox } from "../../domain/build/box";
 import {
-  cornerCell,
-  turnCorner,
-} from "../../domain/build/clipboard/anchorCorner";
-import {
   type PasteTarget,
   pasteTarget,
+  targetAt,
 } from "../../domain/build/clipboard/clipboard";
 import { snapToGround } from "../../domain/build/clipboard/ground";
+import { snapsToGround } from "../../domain/build/clipboard/placement";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { BUILD_SPEC } from "../../domain/build/spec";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
@@ -58,16 +56,13 @@ export class ResolvePasteTarget {
       tap.face ?? "up",
       turn,
     );
-    const box = this.snap(command, target.box);
+    const box = snapsToGround(session.clipboard.placement)
+      ? this.snap(command, target.box)
+      : target.box;
     return box
       ? {
           kind: "target",
-          target: {
-            turn,
-            box,
-            anchor: box.min,
-            corner: cornerCell(box, turnCorner(session.clipboard.anchor, turn)),
-          },
+          target: targetAt(session.clipboard, box, turn),
         }
       : { kind: "noGround" };
   }
