@@ -84,7 +84,9 @@ p {
 .page header,
 .page footer {
   display: grid;
+  justify-items: center;
   gap: var(--space-xs);
+  text-align: center;
 }
 
 .drop-band {
@@ -109,7 +111,6 @@ p {
 }
 
 .page footer a {
-  justify-self: start;
   color: var(--color-text);
   text-decoration: underline;
 }
