@@ -38,6 +38,7 @@ import {
   FakeSessions,
   FakeTapTargets,
   FakeWorld,
+  fakePlacerMemory,
   fakeSyncTapTarget,
 } from "../../application/build/fakes";
 import {
@@ -186,10 +187,7 @@ function snapshotHook() {
   const undo = vi.fn(() => ({}));
   const undoItem = vi.fn(() => "stepped" as const);
   type Args = Parameters<typeof registerTestEdit>;
-  const memory = {
-    placementOf: () => ({ front: "south" as const, lift: 0 }),
-    remember: vi.fn(),
-  };
+  const memory = fakePlacerMemory();
   registerTestEdit(
     new MenuChoices(repo, menuCasesFor(repo), {
       blocks: new FakeWorld(),

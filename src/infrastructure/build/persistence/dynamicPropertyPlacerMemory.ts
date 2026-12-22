@@ -7,9 +7,14 @@ import {
   type Placement,
   type PlacerMemoryState,
   placementOf,
+  typedNames,
   withPlacement,
+  withTyped,
 } from "../../../domain/build/placer/memory";
-import type { StructureHandle } from "../../../domain/build/structure/handle";
+import {
+  type StructureHandle,
+  structureHandle,
+} from "../../../domain/build/structure/handle";
 import { buildId } from "../identifiers";
 
 const key = buildId("placer_memory");
@@ -41,7 +46,19 @@ export class DynamicPropertyPlacerMemory implements PlacerMemory {
   }
 
   remember(name: StructureHandle, placement: Placement): void {
-    this.cache = withPlacement(this.state(), name, placement);
+    this.save(withPlacement(this.state(), name, placement));
+  }
+
+  typedNames(): StructureHandle[] {
+    return typedNames(this.state()).map(structureHandle);
+  }
+
+  noteTyped(name: StructureHandle): void {
+    this.save(withTyped(this.state(), name));
+  }
+
+  private save(state: PlacerMemoryState): void {
+    this.cache = state;
     try {
       world.setDynamicProperty(key, encodePlacerMemory(this.cache));
     } catch (error) {

@@ -34,6 +34,7 @@ import {
   FakeGroundProbe,
   FakeSessions,
   FakeWorld,
+  fakePlacerMemory,
   nether,
 } from "../../application/build/fakes";
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
@@ -89,11 +90,7 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
   if (typeId === PASTE_PLACE_TYPE)
     session.tapPaste(blockTapOf(nether, cell, "up"), 0, "east");
   structures.calls.length = 0;
-  const rotatePasteAim = new RotatePasteAim(
-    repo,
-    { placementOf: vi.fn(), remember: vi.fn() },
-    feedback,
-  );
+  const rotatePasteAim = new RotatePasteAim(repo, fakePlacerMemory(), feedback);
   const pressPasteAim = new PressPasteAim(
     repo,
     new PasteAt(

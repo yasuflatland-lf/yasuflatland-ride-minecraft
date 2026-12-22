@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { expect, it } from "vitest";
 import type { MenuChoices } from "../../../src/application/build/menuChoices";
 import { boxOf } from "../../../src/domain/build/box";
+import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import {
   buildMenu,
   contentsMenu,
@@ -11,6 +12,7 @@ import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { backToAiming } from "../../../src/domain/build/flow/stepBack";
 import { selectionOf } from "../../../src/domain/build/selection";
 import type { BuildSession } from "../../../src/domain/build/session";
+import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import {
@@ -105,7 +107,10 @@ function select(
 
 function expectDispatch(
   prepare: (session: BuildSession) => void,
-  method: Extract<keyof MenuChoices, `choose${string}`>,
+  method: Exclude<
+    Extract<keyof MenuChoices, `choose${string}`>,
+    "chooseStructure" | "choosePlacer"
+  >,
   entries: string[] | ((flow: BuildFlow) => string[]),
   routes: Record<
     string,
@@ -449,13 +454,55 @@ it.each(["loaded", "notFound", "busy"] as const)(
   (result) => {
     const { choices, cases, refresh } = setupMenuChoices();
     cases.loadStructure.execute.mockReturnValue(result);
-    expect(choices.chooseStructure(playerId, "house")).toBe(
+    expect(choices.chooseStructure(playerId, "house", true)).toBe(
       result === "loaded",
     );
     expect(cases.loadStructure.execute).toHaveBeenCalledWith({
       playerId,
       name: "house",
+      typed: true,
     });
     expect(refresh).toHaveBeenCalledTimes(result === "loaded" ? 1 : 0);
+  },
+);
+
+it.each([
+  ["raise", "reopen", 1],
+  ["lower", "reopen", -1],
+  ["chooseStructure", "pickStructure", 0],
+  ["endPaste", "done", 0],
+  ["cancel", "done", 0],
+  [undefined, "done", 0],
+  ["newCopy", false, 0],
+] as const)(
+  "dispatches placer entry %s only while aiming a borrowed structure",
+  (entry, result, delta) => {
+    const { session, choices, cases, refresh } = setupMenuChoices();
+    expect(choices.choosePlacer(playerId, entry)).toBe(false);
+    const box = boxOf(from, to);
+    session.completeCopy(
+      selectionOf(overworld, box, stone),
+      structureClipboard(box),
+    );
+    expect(choices.choosePlacer(playerId, entry)).toBe(false);
+    session.loadStructure(
+      borrowedClipboard({
+        name: structureHandle("pack:a"),
+        size: { x: 1, y: 2, z: 3 },
+        front: "south",
+        lift: 4,
+      }),
+    );
+    for (const id of ["newCopy", "endPaste", "cancel"])
+      expect(choices.choosePaste(playerId, id)).toBe(false);
+    expect(choices.choosePlacer(playerId, entry)).toBe(result);
+    expect(cases.liftPlacement.execute.mock.calls).toEqual(
+      delta ? [[{ playerId, delta }]] : [],
+    );
+    expect(refresh.mock.calls).toEqual(delta ? [[playerId]] : []);
+    expect(cases.endPasting.execute.mock.calls).toEqual(
+      entry === "endPaste" ? [[playerId]] : [],
+    );
+    expect(session.flow.kind).toBe(entry === "endPaste" ? "idle" : "pasteAim");
   },
 );

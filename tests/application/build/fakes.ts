@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import type { AimReader } from "../../../src/application/build/ports/aim";
 import type { BuildBlockWorld } from "../../../src/application/build/ports/blocks";
 import type {
@@ -7,6 +8,7 @@ import type {
   BuildMode,
 } from "../../../src/application/build/ports/feedback";
 import type { GroundProbe } from "../../../src/application/build/ports/ground";
+import type { PlacerMemory } from "../../../src/application/build/ports/placerMemory";
 import type { BuildPlayers } from "../../../src/application/build/ports/players";
 import type { BuildStructureStore } from "../../../src/application/build/ports/structures";
 import type {
@@ -17,6 +19,7 @@ import { SyncTapTarget } from "../../../src/application/build/syncTapTarget";
 import type { Logger } from "../../../src/application/shared/ports/logger";
 import { AIR, type BlockState } from "../../../src/domain/build/blockState";
 import type { HeightRange } from "../../../src/domain/build/heightRange";
+import { DEFAULT_PLACEMENT } from "../../../src/domain/build/placer/memory";
 import type { PreviewSet } from "../../../src/domain/build/preview/preview";
 import type { Cell } from "../../../src/domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../src/domain/shared/ids";
@@ -184,4 +187,13 @@ export class FakeTapTargets implements TapTargets {
 
 export function fakeSyncTapTarget(): SyncTapTarget {
   return new SyncTapTarget(new FakeWorld(), new FakeTapTargets());
+}
+
+export function fakePlacerMemory() {
+  return {
+    placementOf: vi.fn<PlacerMemory["placementOf"]>(() => DEFAULT_PLACEMENT),
+    remember: vi.fn<PlacerMemory["remember"]>(),
+    typedNames: vi.fn<PlacerMemory["typedNames"]>(() => []),
+    noteTyped: vi.fn<PlacerMemory["noteTyped"]>(),
+  };
 }

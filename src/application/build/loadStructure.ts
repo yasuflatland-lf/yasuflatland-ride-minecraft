@@ -15,9 +15,11 @@ export class LoadStructure {
   execute({
     playerId,
     name,
+    typed,
   }: {
     playerId: PlayerId;
     name: string;
+    typed: boolean;
   }): "loaded" | "notFound" | "busy" {
     const info = this.catalog.find(name);
     if (!info) {
@@ -32,6 +34,7 @@ export class LoadStructure {
     let result: "loaded" | "busy" = "busy";
     this.repo.update(session, (s) => {
       result = s.loadStructure(clipboard);
+      if (typed && result === "loaded") this.memory.noteTyped(info.name);
     });
     this.feedback.showMessage(playerId, {
       message: result === "busy" ? "busy" : "pasteTapPosition",

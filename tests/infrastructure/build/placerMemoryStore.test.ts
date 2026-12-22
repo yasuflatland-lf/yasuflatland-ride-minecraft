@@ -20,7 +20,7 @@ it("replaces garbage on the next write and reads lazily once per instance", () =
   expect(get).not.toHaveBeenCalled();
   expect(store.placementOf(name)).toEqual(DEFAULT_PLACEMENT);
   store.remember(name, placement);
-  expect(set).toHaveBeenCalledWith(key, '[["mystructure:a","east",1]]');
+  expect(set).toHaveBeenCalledWith(key, '[["mystructure:a","east",1,0]]');
   for (let i = 0; i < 10; i++)
     expect(store.placementOf(name)).toEqual(placement);
   expect(get).toHaveBeenCalledExactlyOnceWith(key);
@@ -47,4 +47,16 @@ it("logs each failed operation once and continues from cache", () => {
   } finally {
     warn.mockRestore();
   }
+});
+
+it("reloads typed names in most recent order from the same property", () => {
+  const store = new DynamicPropertyPlacerMemory();
+  const other = structureHandle("pack:b");
+  store.noteTyped(name);
+  store.noteTyped(other);
+  store.remember(name, placement);
+  get.mockReturnValue(set.mock.calls.at(-1)?.[1]);
+  const loaded = new DynamicPropertyPlacerMemory();
+  expect(loaded.typedNames()).toEqual([name, other]);
+  expect(loaded.placementOf(name)).toEqual(placement);
 });

@@ -34,6 +34,8 @@ export type ContentsEntryId = FillStyle | "cancel";
 export type TerrainEntryId = "confirm" | "cancel";
 export type UtilityEntryId = "copy" | "undo" | "clear";
 
+export type PlacerEntryId =
+  "raise" | "lower" | "chooseStructure" | "endPaste" | "cancel";
 export type PasteEntryId = "newCopy" | "endPaste" | "cancel";
 
 export interface MenuEntry<Id extends string = string> {
@@ -177,6 +179,16 @@ export function terrainMenu(flow: BuildFlow): MenuEntry<TerrainEntryId>[] {
   return flow.kind === "terrainConfirm"
     ? [{ id: "confirm" }, { id: "cancel" }]
     : [];
+}
+
+export function placerMenu(): MenuEntry<PlacerEntryId>[] {
+  return [
+    { id: "raise" },
+    { id: "lower" },
+    { id: "chooseStructure" },
+    { id: "endPaste" },
+    { id: "cancel" },
+  ];
 }
 
 export function pasteMenu(): MenuEntry<PasteEntryId>[] {

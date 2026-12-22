@@ -3,6 +3,7 @@ import { ModalFormData } from "@minecraft/server-ui";
 import type { ListStructures } from "../../../application/build/listStructures";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
+import { liftOf } from "../../../domain/build/clipboard/clipboard";
 import {
   type BuildMenuEntryId,
   buildMenu,
@@ -10,7 +11,9 @@ import {
   contentsMenu,
   type MenuEntry,
   type PasteEntryId,
+  type PlacerEntryId,
   pasteMenu,
+  placerMenu,
   type RootEntryId,
   stairContentsMenu,
   type TerrainEntryId,
@@ -47,6 +50,7 @@ function menuLabel(
     | TerrainEntryId
     | UtilityEntryId
     | PasteEntryId
+    | PlacerEntryId
   >,
 ): string {
   return BUILD_FORM[entry.id];
@@ -79,33 +83,36 @@ export class BedrockBuildMenus implements BuildMenus {
   ) {}
 
   showStructurePicker(player: Player): Promise<void> {
-    return this.exclusive(player, async () => {
-      const entries = this.listStructures.execute();
-      const answer = await chooseFromFormResult<string>(
-        player,
-        BUILD_FORM.pickStructureTitle,
-        [
-          ...entries.map(({ name, size }) => ({
-            id: name,
-            label: { text: `${name}  ${size.x}x${size.y}x${size.z}` },
-          })),
-          { id: "", textKey: BUILD_FORM.typeName },
-        ],
-      );
-      if (answer.status !== "answered") return;
-      let name = answer.choice;
-      if (!name) {
-        const response = await new ModalFormData()
-          .title({ translate: BUILD_FORM.typeName })
-          .textField({ translate: BUILD_FORM.typeNameLabel }, "")
-          .show(player);
-        const value = response.formValues?.[0];
-        if (!player.isValid || response.canceled || typeof value !== "string")
-          return;
-        name = value.trim();
-      }
-      if (name) this.choices.chooseStructure(asPlayerId(player.id), name);
-    });
+    return this.exclusive(player, () => this.structurePicker(player));
+  }
+
+  private async structurePicker(player: Player): Promise<void> {
+    const entries = this.listStructures.execute();
+    const answer = await chooseFromFormResult<string>(
+      player,
+      BUILD_FORM.pickStructureTitle,
+      [
+        ...entries.map(({ name, size }) => ({
+          id: name,
+          label: { text: `${name}  ${size.x}x${size.y}x${size.z}` },
+        })),
+        { id: "", textKey: BUILD_FORM.typeName },
+      ],
+    );
+    if (!player.isValid || answer.status !== "answered") return;
+    let name = answer.choice;
+    const typed = !name;
+    if (typed) {
+      const response = await new ModalFormData()
+        .title({ translate: BUILD_FORM.typeName })
+        .textField({ translate: BUILD_FORM.typeNameLabel }, "")
+        .show(player);
+      const value = response.formValues?.[0];
+      if (!player.isValid || response.canceled || typeof value !== "string")
+        return;
+      name = value.trim();
+    }
+    if (name) this.choices.chooseStructure(asPlayerId(player.id), name, typed);
   }
 
   showShapeMenu(player: Player): Promise<void> {
@@ -261,6 +268,8 @@ export class BedrockBuildMenus implements BuildMenus {
       const playerId = asPlayerId(player.id);
       const session = this.repo.get(playerId);
       if (session?.flow.kind !== "pasteAim") return;
+      if (session.clipboard?.contents.kind === "borrowed")
+        return this.placerMenu(player);
       const id = await chooseFromForm(
         player,
         BUILD_FORM.utilityTitle,
@@ -271,6 +280,32 @@ export class BedrockBuildMenus implements BuildMenus {
       );
       if (player.isValid) this.choices.choosePaste(playerId, id);
     });
+  }
+
+  private async placerMenu(player: Player): Promise<void> {
+    const playerId = asPlayerId(player.id);
+    while (player.isValid) {
+      const session = this.repo.get(playerId);
+      const clipboard = session?.clipboard;
+      if (
+        session?.flow.kind !== "pasteAim" ||
+        clipboard?.contents.kind !== "borrowed"
+      )
+        return;
+      const id = await chooseFromForm(
+        player,
+        BUILD_FORM.placerTitle,
+        placerMenu().map((entry) => ({
+          id: entry.id,
+          textKey: menuLabel(entry),
+        })),
+        { translate: BUILD_FORM.placerLift, with: [String(liftOf(clipboard))] },
+      );
+      if (!player.isValid) return;
+      const next = this.choices.choosePlacer(playerId, id);
+      if (next === "pickStructure") return this.structurePicker(player);
+      if (next !== "reopen") return;
+    }
   }
 
   private async contents(player: Player): Promise<void> {

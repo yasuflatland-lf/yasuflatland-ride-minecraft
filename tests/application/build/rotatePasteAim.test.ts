@@ -17,7 +17,7 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
-import { FakeFeedback, FakeSessions, nether } from "./fakes";
+import { FakeFeedback, FakeSessions, fakePlacerMemory, nether } from "./fakes";
 
 const playerId = asPlayerId("p");
 const coordinate = fc.integer({ min: -100, max: 100 });
@@ -28,11 +28,7 @@ it("hints and preserves every inactive flow, including a missing session", () =>
     fc.property(cell, fc.boolean(), (at, hasClipboard) => {
       const repo = new FakeSessions();
       const feedback = new FakeFeedback();
-      const rotate = new RotatePasteAim(
-        repo,
-        { placementOf: vi.fn(), remember: vi.fn() },
-        feedback,
-      );
+      const rotate = new RotatePasteAim(repo, fakePlacerMemory(), feedback);
       expect(rotate.execute({ playerId })).toBe("ignored");
       expect(repo.get(playerId)).toBeUndefined();
       const session = repo.getOrCreate(playerId);
@@ -96,7 +92,7 @@ it("advances the effective turn for any copy and gaze facing without editing", (
         session.tapPaste(blockTapOf(nether, box.min, "up"), 0, gaze);
         for (let i = 0; i < turns; i++) session.rotatePaste();
         const before = session.pasteTurn;
-        const memory = { placementOf: vi.fn(), remember: vi.fn() };
+        const memory = fakePlacerMemory();
         expect(
           new RotatePasteAim(repo, memory, feedback).execute({ playerId }),
         ).toBe("rotated");
@@ -119,7 +115,7 @@ it("advances the effective turn for any copy and gaze facing without editing", (
 
 it("remembers a borrowed turn before the first tap with its lift", () => {
   const repo = new FakeSessions(),
-    memory = { placementOf: vi.fn(), remember: vi.fn() };
+    memory = fakePlacerMemory();
   const name = structureHandle("mystructure:house");
   repo.getOrCreate(playerId).loadStructure(
     borrowedClipboard({

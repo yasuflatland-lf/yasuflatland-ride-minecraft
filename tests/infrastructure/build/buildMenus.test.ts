@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
+import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import {
   buildMenu,
   contentsMenu,
@@ -1091,6 +1092,7 @@ it("lists raw names and sizes before manual entry and loads the selected name", 
   expect(cases.loadStructure.execute).toHaveBeenCalledWith({
     playerId,
     name: "world:b",
+    typed: false,
   });
 });
 it.each([
@@ -1122,5 +1124,60 @@ it("holds the shared lock through text entry", async () => {
   expect(cases.loadStructure.execute).toHaveBeenCalledWith({
     playerId,
     name: "house:c",
+    typed: true,
   });
+});
+
+it("reopens with the raised lift and opens the picker under the same lock", async () => {
+  const { session, player, menus, cases } = setup();
+  session.loadStructure(
+    borrowedClipboard({
+      name: structureHandle("pack:a"),
+      size: { x: 1, y: 2, z: 3 },
+      front: "south",
+      lift: 4,
+    }),
+  );
+  ui.answers.push({ selection: 0 }, { selection: 2 }, { selection: 0 });
+  await menus.showPasteMenu(player);
+  expect(ui.forms).toHaveLength(3);
+  for (const [index, lift] of ["4", "5"].entries()) {
+    expect(ui.forms[index]?.heading).toEqual({
+      translate: BUILD_FORM.placerTitle,
+    });
+    expect(ui.forms[index]?.message).toEqual({
+      translate: BUILD_FORM.placerLift,
+      with: [lift],
+    });
+    expect(ui.forms[index]?.buttons).toEqual(
+      labels(
+        ["raise", "lower", "chooseStructure", "endPaste", "cancel"].map(
+          (id) => ({ id }),
+        ),
+      ),
+    );
+  }
+  expect(cases.loadStructure.execute).toHaveBeenCalledExactlyOnceWith({
+    playerId,
+    name: "house:a",
+    typed: false,
+  });
+});
+
+it("stops without changing lift when the player leaves during the placer form", async () => {
+  const { session, player, menus, cases } = setup();
+  session.loadStructure(
+    borrowedClipboard({
+      name: structureHandle("pack:a"),
+      size: { x: 1, y: 2, z: 3 },
+      front: "south",
+      lift: 4,
+    }),
+  );
+  ui.answers.push({ selection: 0 });
+  const pending = menus.showPasteMenu(player);
+  Object.assign(player, { isValid: false });
+  await pending;
+  expect(ui.forms).toHaveLength(1);
+  expect(cases.liftPlacement.execute).not.toHaveBeenCalled();
 });
