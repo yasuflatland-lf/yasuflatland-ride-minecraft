@@ -198,8 +198,8 @@ describe("readStructureSize", () => {
     }
   });
 
-  it("returns a Result for arbitrary inputs and compound bodies", () => {
-    fc.assert(
+  it("returns a Result for arbitrary inputs and compound bodies", async () => {
+    await fc.assert(
       fc.property(fc.uint8Array(), (bytes) => {
         checkResult(bytes);
         checkResult(Uint8Array.of(...root, ...bytes));
@@ -208,8 +208,8 @@ describe("readStructureSize", () => {
   });
 
   const axis = fc.integer({ min: 1, max: 100_000 });
-  it("round trips positive dimensions including oversized structures", () => {
-    fc.assert(
+  it("round trips positive dimensions including oversized structures", async () => {
+    await fc.assert(
       fc.property(axis, axis, axis, (x, y, z) => {
         expect(
           readStructureSize(
@@ -220,8 +220,8 @@ describe("readStructureSize", () => {
     );
   });
 
-  it("returns a Result for every proper prefix", () => {
-    fc.assert(
+  it("returns a Result for every proper prefix", async () => {
+    await fc.assert(
       fc.property(fc.string(), fc.uint8Array(), (label, data) => {
         const bytes = encodeNbt({ label, data, ...header });
         for (let end = 0; end < bytes.length; end++)

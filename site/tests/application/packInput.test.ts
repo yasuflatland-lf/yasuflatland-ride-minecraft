@@ -137,7 +137,7 @@ describe("packInputSchema", () => {
     ]);
   });
 
-  it("never throws and preserves the row count with unique names on success", () => {
+  it("never throws and preserves the row count with unique names on success", async () => {
     const validRow = fc.record({
       name: fc.constantFrom("a", "b", "c", "d"),
       fileName: fc.constant(row.fileName),
@@ -160,7 +160,7 @@ describe("packInputSchema", () => {
         fc.array(fc.oneof(validRow, arbitraryRow)),
       ),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(input, (raw) => {
         const result = packInputSchema.safeParse(raw);
         if (result.success) {

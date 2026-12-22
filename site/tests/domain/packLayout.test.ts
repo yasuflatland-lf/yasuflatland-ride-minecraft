@@ -16,8 +16,8 @@ test("uses the namespace folder layout", () => {
   );
 });
 
-test("identifiers and paths preserve valid pack and structure names", () => {
-  fc.assert(
+test("identifiers and paths preserve valid pack and structure names", async () => {
+  await fc.assert(
     fc.property(
       fc.stringMatching(/^[a-z][a-z0-9_]{0,31}$/, { size: "max" }),
       fc.stringMatching(/^[a-z0-9_-]{1,64}$/, { size: "max" }),

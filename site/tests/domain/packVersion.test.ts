@@ -33,8 +33,8 @@ test("pack versions use UTC dates and two-second intervals", () => {
   }
 });
 
-test("versions strictly increase for dates at least two seconds apart", () => {
-  fc.assert(
+test("versions strictly increase for dates at least two seconds apart", async () => {
+  await fc.assert(
     fc.property(
       dates,
       fc.oneof(fc.constant(2000), fc.integer({ min: 2000, max: dateSpan })),
@@ -49,8 +49,8 @@ test("versions strictly increase for dates at least two seconds apart", () => {
   );
 });
 
-test("later dates never decrease the version", () => {
-  fc.assert(
+test("later dates never decrease the version", async () => {
+  await fc.assert(
     fc.property(
       dates,
       fc.oneof(
@@ -68,8 +68,8 @@ test("later dates never decrease the version", () => {
   );
 });
 
-test("every version component fits the unsigned 16-bit engine limit", () => {
-  fc.assert(
+test("every version component fits the unsigned 16-bit engine limit", async () => {
+  await fc.assert(
     fc.property(dates, (date) => {
       for (const component of packVersionAt(date)) {
         expect(Number.isInteger(component)).toBe(true);
