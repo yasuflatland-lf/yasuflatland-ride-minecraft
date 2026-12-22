@@ -4,6 +4,9 @@ import type { PlacerMemory } from "./ports/placerMemory";
 import type { StructureCatalog } from "./ports/structureCatalog";
 
 export class ListStructures {
+  // Missing announced names are slow to look up (ADR 0274 M6).
+  private readonly cache = new Map<string, StructureInfo | undefined>();
+
   constructor(
     private readonly catalog: StructureCatalog,
     private readonly memory: Pick<PlacerMemory, "typedNames">,
@@ -11,12 +14,20 @@ export class ListStructures {
       names: () => [],
     },
   ) {}
+
   execute(): StructureInfo[] {
+    const announced = this.announced.names();
+    const announcedNames = new Set(announced);
     return pickerRows({
       engine: this.catalog.list(),
-      announced: this.announced.names(),
+      announced,
       typed: this.memory.typedNames(),
-      resolve: (name) => this.catalog.find(name),
+      resolve: (name) => {
+        if (!announcedNames.has(name)) return this.catalog.find(name);
+        if (!this.cache.has(name))
+          this.cache.set(name, this.catalog.find(name));
+        return this.cache.get(name);
+      },
     });
   }
 }
