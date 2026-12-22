@@ -72,6 +72,22 @@ PLACE_GLYPH = [
     "...#########",
     "...#########",
 ]
+STRUCTURE_PLACER_GLYPH = [
+    "......##......",
+    "......##......",
+    "......##......",
+    "......##......",
+    ".####.##.####.",
+    ".####.##.####.",
+    ".##...##...##.",
+    ".##.#.##.#.##.",
+    ".##.######.##.",
+    ".##..####..##.",
+    ".##...##...##.",
+    ".##........##.",
+    ".############.",
+    ".############.",
+]
 UNDO_GLYPH = [
     "...##.......",
     "..###.......",
@@ -119,6 +135,7 @@ def glyph_tile(glyph):
 for name, rows in (("selection_wand", SELECTION_WAND),
                    ("paste_rotate", glyph_tile(ROTATE_GLYPH)),
                    ("paste_place", glyph_tile(PLACE_GLYPH)),
+                   ("structure_placer", glyph_tile(STRUCTURE_PLACER_GLYPH)),
                    ("build_undo", glyph_tile(UNDO_GLYPH)),
                    ("spawn_glass", glyph_tile(SPAWN_GLASS_GLYPH))):
     assert len(rows) == 16 and all(len(row) == 16 for row in rows), name

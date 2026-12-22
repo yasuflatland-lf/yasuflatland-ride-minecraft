@@ -30,15 +30,19 @@ const cornerExceptions = new Map<string, { opacity: number[]; reason: string }>(
         reason: "The ice extends through the lower corners.",
       },
     ],
-    ...["paste_rotate", "paste_place", "build_undo", "spawn_glass"].map(
-      (name): [string, { opacity: number[]; reason: string }] => [
-        `yasu_build_${name}`,
-        {
-          opacity: [255, 255, 255, 255],
-          reason: "The glyph is drawn on a solid yellow control tile.",
-        },
-      ],
-    ),
+    ...[
+      "paste_rotate",
+      "paste_place",
+      "structure_placer",
+      "build_undo",
+      "spawn_glass",
+    ].map((name): [string, { opacity: number[]; reason: string }] => [
+      `yasu_build_${name}`,
+      {
+        opacity: [255, 255, 255, 255],
+        reason: "The glyph is drawn on a solid yellow control tile.",
+      },
+    ]),
   ],
 );
 
@@ -47,8 +51,8 @@ const entries = Object.entries(textures).map(([key, entry]) => ({
   paths: [entry.textures].flat(),
 }));
 
-it("covers at least 53 registered item icons", () => {
-  expect(entries.length).toBeGreaterThanOrEqual(53);
+it("covers at least 54 registered item icons", () => {
+  expect(entries.length).toBeGreaterThanOrEqual(54);
   expect(Object.keys(textures)).toEqual(
     expect.arrayContaining([...cornerExceptions.keys()]),
   );
