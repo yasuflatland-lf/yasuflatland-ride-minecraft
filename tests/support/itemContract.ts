@@ -44,6 +44,20 @@ export const ITEMS: readonly ItemRow[] = [
     },
   },
   {
+    id: "yasu_build:structure_placer",
+    icon: "yasu_build_structure_placer",
+    texture: "textures/items/yasu_build/structure_placer",
+    iconSize: 16,
+    stack: 1,
+    category: "none",
+    use: true,
+    recipe: "none",
+    names: {
+      en_US: "Structure Placer",
+      ja_JP: "\u30b9\u30c8\u30e9\u30af\u30c1\u30e3\u30fc\u8a2d\u7f6e",
+    },
+  },
+  {
     id: "yasu_build:paste_rotate",
     icon: "yasu_build_paste_rotate",
     texture: "textures/items/yasu_build/paste_rotate",

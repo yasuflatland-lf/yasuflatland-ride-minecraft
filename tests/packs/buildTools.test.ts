@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { readRgbaPng } from "../support/png";
 
@@ -20,6 +20,7 @@ describe("Build control glyph icons", () => {
   const controls = [
     ["paste_rotate", 2],
     ["paste_place", 2],
+    ["structure_placer", 1],
     ["build_undo", 2],
     ["spawn_glass", 1],
   ] as const;
@@ -75,6 +76,26 @@ describe("Build control glyph icons", () => {
 });
 
 describe("Building Tools recipes and names", () => {
+  it("keeps Structure Placer out of the creative catalog and recipes", () => {
+    const id = "yasu_build:structure_placer";
+    const catalog = read(
+      "packs/yasu_ride_bp/item_catalog/crafting_item_catalog.json",
+    )["minecraft:crafting_items_catalog"] as {
+      categories: { groups: { items: string[] }[] }[];
+    };
+    for (const category of catalog.categories) {
+      for (const group of category.groups) {
+        expect(group.items).not.toContain(id);
+      }
+    }
+    const recipePaths = globSync("packs/yasu_ride_bp/recipes/**/*.json");
+    expect(recipePaths.length).toBeGreaterThan(0);
+    for (const path of recipePaths) {
+      expect(path).not.toContain("structure_placer");
+      expect(readFileSync(path, "utf8"), path).not.toContain(id);
+    }
+  });
+
   it.each([
     ["selection_wand", ["minecraft:copper_ingot", "minecraft:stick"]],
     ["paste_rotate", ["minecraft:flint", "minecraft:stick"]],
