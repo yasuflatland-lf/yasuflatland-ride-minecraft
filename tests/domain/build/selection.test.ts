@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
@@ -16,8 +16,8 @@ const dimensionId = asDimensionId("minecraft:overworld");
 const material = blockStateOf("minecraft:oak_log", { pillar_axis: "x" });
 const origin = cellOf({ x: 0, y: 0, z: 0 });
 
-it("replaces the box while retaining the dimension and material", () => {
-  fc.assert(
+it("replaces the box while retaining the dimension and material", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,
@@ -41,10 +41,10 @@ it("replaces the box while retaining the dimension and material", () => {
   );
 });
 
-it("uses inclusive bounds for both endpoint orders", () => {
+it("uses inclusive bounds for both endpoint orders", async () => {
   const coordinate = fc.integer({ min: -12, max: 12 });
   const endpoint = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-  fc.assert(
+  await fc.assert(
     fc.property(endpoint, endpoint, (a, b) => {
       const expected = {
         dimensionId,

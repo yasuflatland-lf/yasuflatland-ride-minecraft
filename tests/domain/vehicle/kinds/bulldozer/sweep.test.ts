@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asVehicleId } from "../../../../../src/domain/shared/ids";
 import { forward, localPoint } from "../../../../../src/domain/shared/vec";
@@ -31,8 +31,8 @@ function flatGround(tick: number, b: Body): TickContext {
 const FORWARD = { moveX: 0, moveY: 1, jump: false };
 it.each([false, true])(
   "covers everything the blade swept while driving forward (wide=%s)",
-  (wide) =>
-    fc.assert(
+  async (wide) =>
+    await fc.assert(
       fc.property(fc.double({ min: -180, max: 180, noNaN: true }), (yaw) => {
         const d = new BulldozerDrive(yaw, { blade: 0, wide_blade: wide });
         let b: Body = { pos: { x: 0.5, z: 0.5 }, vel: { x: 0, z: 0 } };
@@ -107,8 +107,8 @@ it("cuts under server test input with no driver", () => {
   }
 });
 
-it("clears the collision box throughout each move in flight, on ground and after landing", () => {
-  fc.assert(
+it("clears the collision box throughout each move in flight, on ground and after landing", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0, max: 90, noNaN: true }),
       fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }),

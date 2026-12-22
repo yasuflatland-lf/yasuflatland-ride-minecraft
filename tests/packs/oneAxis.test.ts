@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { assertOneAxis, multipleAxes } from "./oneAxis";
 
 const nonzero = fc.integer({ min: 1, max: 179 });
 describe("compound rotation assemblies", () => {
-  it("requires membership by cube value for any pair of nonzero axes", () => {
-    fc.assert(
+  it("requires membership by cube value for any pair of nonzero axes", async () => {
+    await fc.assert(
       fc.property(
         nonzero,
         nonzero,
@@ -29,8 +29,8 @@ describe("compound rotation assemblies", () => {
     );
   });
 
-  it("allows unregistered cubes with at most one axis beyond the tolerance", () => {
-    fc.assert(
+  it("allows unregistered cubes with at most one axis beyond the tolerance", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -180, max: 180 }), (angle) => {
         expect(() =>
           assertOneAxis([{}, { rotation: [angle, 1e-6, -1e-6] }], {}),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -20,7 +20,7 @@ print(len(DYES))`);
 it("lightens each channel toward white and darkens it toward black", async () => {
   const channel = fc.integer({ min: 0, max: 255 });
   await fc.assert(
-    fc.asyncProperty(fc.tuple(channel, channel, channel), async (base) => {
+    fc.property(fc.tuple(channel, channel, channel), async (base) => {
       const result = await worker.run(
         `${setup}print(json.dumps(paint_shades(tuple(json.load(sys.stdin)))))`,
         JSON.stringify(base),

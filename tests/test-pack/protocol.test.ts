@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   defaultLanesOf,
@@ -43,8 +43,8 @@ describe("defaultLanesOf", () => {
     (text) => lanesFrom(text ?? "") === undefined,
   );
 
-  it("lets valid explicit lanes win over CI and shard defaults", () => {
-    fc.assert(
+  it("lets valid explicit lanes win over CI and shard defaults", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: MAX_LANES }),
         context,
@@ -57,8 +57,8 @@ describe("defaultLanesOf", () => {
     );
   });
 
-  it("uses one lane for nonempty CI or shard values, otherwise the local default", () => {
-    fc.assert(
+  it("uses one lane for nonempty CI or shard values, otherwise the local default", async () => {
+    await fc.assert(
       fc.property(context, unsetLanes, (env, GAME_TEST_LANES) => {
         expect(defaultLanesOf({ ...env, GAME_TEST_LANES })).toBe(
           env.CI || env.GAME_TEST_SHARD ? 1 : LOCAL_DEFAULT_LANES,
@@ -66,8 +66,8 @@ describe("defaultLanesOf", () => {
       }),
     );
   });
-  it("always returns a lane count from 1 to 8", () => {
-    fc.assert(
+  it("always returns a lane count from 1 to 8", async () => {
+    await fc.assert(
       fc.property(context, value, (env, GAME_TEST_LANES) => {
         const lanes = defaultLanesOf({ ...env, GAME_TEST_LANES });
         expect(Number.isInteger(lanes)).toBe(true);
@@ -79,8 +79,8 @@ describe("defaultLanesOf", () => {
 });
 
 describe("run request grammar", () => {
-  it("round trips valid requests within the message limit", () => {
-    fc.assert(
+  it("round trips valid requests within the message limit", async () => {
+    await fc.assert(
       fc.property(request, (r) => {
         const message = formatRunRequest(r);
         expect(message.length).toBeLessThanOrEqual(MESSAGE_LIMIT);
@@ -89,8 +89,8 @@ describe("run request grammar", () => {
     );
   });
 
-  it("accepts the explicit manual setup token", () => {
-    fc.assert(
+  it("accepts the explicit manual setup token", async () => {
+    await fc.assert(
       fc.property(runId, (id) => {
         expect(parseRunRequest(`${id} manual=1`)).toEqual({
           ok: true,
@@ -106,8 +106,8 @@ describe("run request grammar", () => {
     );
   });
 
-  it("accepts positional and keyed shards identically", () => {
-    fc.assert(
+  it("accepts positional and keyed shards identically", async () => {
+    await fc.assert(
       fc.property(runId, shard, (id, s) => {
         const expected = {
           ok: true,
@@ -123,8 +123,8 @@ describe("run request grammar", () => {
     );
   });
 
-  it("omits defaults and orders canonical keys", () => {
-    fc.assert(
+  it("omits defaults and orders canonical keys", async () => {
+    await fc.assert(
       fc.property(runId, (id) => {
         expect(
           formatRunRequest({
@@ -152,8 +152,8 @@ describe("run request grammar", () => {
     );
   });
 
-  it("reports malformed, unknown, duplicate and conflicting tokens under the supplied id", () => {
-    fc.assert(
+  it("reports malformed, unknown, duplicate and conflicting tokens under the supplied id", async () => {
+    await fc.assert(
       fc.property(runId, (id) => {
         for (const [suffix, offending] of [
           ["extra", "extra"],
@@ -189,8 +189,8 @@ describe("run request grammar", () => {
     );
   });
 
-  it("uses a manual whole run for empty or invalid ids regardless of trailing tokens", () => {
-    fc.assert(
+  it("uses a manual whole run for empty or invalid ids regardless of trailing tokens", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.constant(""),
@@ -233,8 +233,8 @@ describe("run request grammar", () => {
 });
 
 describe("token validators", () => {
-  it("accepts exactly the lane count and index ranges", () => {
-    fc.assert(
+  it("accepts exactly the lane count and index ranges", async () => {
+    await fc.assert(
       fc.property(fc.integer(), (n) => {
         expect(lanesFrom(String(n))).toBe(n >= 1 && n <= 8 ? n : undefined);
         expect(laneIndexFrom(String(n))).toBe(n >= 0 && n <= 7 ? n : undefined);
@@ -257,8 +257,8 @@ describe("token validators", () => {
     }
   });
 
-  it("accepts unique feature lists and rejects duplicates and malformed tags", () => {
-    fc.assert(
+  it("accepts unique feature lists and rejects duplicates and malformed tags", async () => {
+    await fc.assert(
       fc.property(features, (tags) => {
         expect(featuresFrom(tags.join(","))).toEqual(tags);
         expect(featuresFrom([...tags, ...tags].join(","))).toBeUndefined();
@@ -284,8 +284,8 @@ describe("token validators", () => {
 });
 
 describe("shardFrom", () => {
-  it("accepts canonical integer shards exactly within their total", () => {
-    fc.assert(
+  it("accepts canonical integer shards exactly within their total", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -5, max: 105 }),
         fc.integer({ min: -5, max: 105 }),
@@ -300,7 +300,7 @@ describe("shardFrom", () => {
     );
     for (const text of ["1-2", "1/2/3", "", " 1/2"])
       expect(shardFrom(text)).toBeUndefined();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string(), (text) => {
         expect(() => shardFrom(text)).not.toThrow();
       }),

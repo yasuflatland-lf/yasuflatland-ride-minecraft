@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -16,7 +16,7 @@ const alpha = fc.oneof(fc.constant(0), fc.integer({ min: 0, max: 255 }));
 
 it("is_visible is false exactly when every sampled alpha is 0", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(alpha, { minLength: 16, maxLength: 16 }),
       fc.integer({ min: 1, max: 4 }),
       fc.integer({ min: 1, max: 4 }),

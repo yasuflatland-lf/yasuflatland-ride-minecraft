@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { roofTentCeilingCells } from "../../../src/domain/camp/roofTent/ceiling";
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
@@ -21,7 +21,7 @@ const shapes = fc.oneof(
   extent.map(regularOctagonFootprint),
 );
 
-it("rotates the same columns with the footprint at every quarter turn", () => {
+it("rotates the same columns with the footprint at every quarter turn", async () => {
   const latticeOrigin = fc
     .tuple(
       fc.record({
@@ -41,7 +41,7 @@ it("rotates the same columns with the footprint at every quarter turn", () => {
   const corner = { x: 0, y: 0, z: 0 };
   const centre = { x: 0.5, y: 0, z: 0.5 };
   const rectangle = rectFootprint(0.5, 1.5);
-  fc.assert(
+  await fc.assert(
     fc.property(
       latticeOrigin,
       touchingShapes,
@@ -76,8 +76,8 @@ it("rotates the same columns with the footprint at every quarter turn", () => {
   );
 });
 
-it("preserves the original roof tent columns for both variants", () => {
-  fc.assert(
+it("preserves the original roof tent columns for both variants", async () => {
+  await fc.assert(
     fc.property(origin, yaw, (at, angle) => {
       for (const variant of ["flat", "raised"] as const) {
         const actual = new Set(
@@ -110,8 +110,8 @@ it("preserves the original roof tent columns for both variants", () => {
   );
 });
 
-it("includes interior column centres and stays within the circumradius plus the square radius", () => {
-  fc.assert(
+it("includes interior column centres and stays within the circumradius plus the square radius", async () => {
+  await fc.assert(
     fc.property(
       origin,
       yaw,
@@ -158,8 +158,8 @@ it("includes interior column centres and stays within the circumradius plus the 
   );
 });
 
-it("constructs regular octagons with the requested apothem and circumradius", () => {
-  fc.assert(
+it("constructs regular octagons with the requested apothem and circumradius", async () => {
+  await fc.assert(
     fc.property(extent, (r) => {
       const corners = regularOctagonFootprint(r).corners;
       expect(corners).toHaveLength(8);

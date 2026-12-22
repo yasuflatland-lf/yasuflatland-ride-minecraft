@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -48,7 +48,7 @@ assert list(rgba[12:]) == [0]*4
 it("matches default plate bytes for one sample", async () => {
   const size = fc.integer({ min: 1, max: 10 });
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       size,
       size,
       fc.integer({ min: 0, max: 255 }),

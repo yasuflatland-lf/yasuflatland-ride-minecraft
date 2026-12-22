@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
@@ -176,8 +176,8 @@ const commands = fc.commands([actions, actions, taps, copy, snapshot, edit], {
   size: "max",
 });
 
-it("keeps paste aiming, undo depth and structure ownership consistent across session commands", () => {
-  fc.assert(
+it("keeps paste aiming, undo depth and structure ownership consistent across session commands", async () => {
+  await fc.assert(
     fc.property(commands, (sequence) => {
       const model: Model = { created: [], released: new Set(), consumed: [] };
       const session = new BuildSession(asPlayerId("builder"));

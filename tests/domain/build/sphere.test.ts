@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   boxOf,
@@ -90,8 +90,8 @@ const reachesEveryEnd = (spec: HeightedSpec): void => {
 };
 
 describe("sphere geometry", () => {
-  it("selects exactly the cells the ellipsoid rule accepts, inside the box", () => {
-    fc.assert(
+  it("selects exactly the cells the ellipsoid rule accepts, inside the box", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const bounds = boundsOf(spec);
         const cells = cellsOf(spec, "fill");
@@ -107,8 +107,8 @@ describe("sphere geometry", () => {
     );
   });
 
-  it("mirrors both fills across all three axes", () => {
-    fc.assert(
+  it("mirrors both fills across all three axes", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const { min, max } = boundsOf(spec);
         for (const fill of ["fill", "hollow"] as const) {
@@ -128,7 +128,7 @@ describe("sphere geometry", () => {
     );
   });
 
-  it("reaches both ends of every axis for cubes and boxes with all odd sides", () => {
+  it("reaches both ends of every axis for cubes and boxes with all odd sides", async () => {
     const cube = fc
       .tuple(origin, size)
       .map(([min, side]) => specOf(min, side, side, side));
@@ -136,7 +136,7 @@ describe("sphere geometry", () => {
     const oddBox = fc
       .tuple(origin, oddSize, oddSize, oddSize)
       .map(([min, width, height, depth]) => specOf(min, width, height, depth));
-    fc.assert(fc.property(fc.oneof(cube, oddBox), reachesEveryEnd));
+    await fc.assert(fc.property(fc.oneof(cube, oddBox), reachesEveryEnd));
   });
 
   it("leaves both x end layers empty in a 4x2x2 box", () => {
@@ -147,8 +147,8 @@ describe("sphere geometry", () => {
     expect(cells.some((cell) => cell.x === spec.base.max.x)).toBe(false);
   });
 
-  it("counts the same number of distinct cells it places", () => {
-    fc.assert(
+  it("counts the same number of distinct cells it places", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         for (const fill of ["fill", "hollow"] as const) {
           const cells = cellsOf(spec, fill);
@@ -159,8 +159,8 @@ describe("sphere geometry", () => {
     );
   });
 
-  it("keeps in Hollow exactly the cells with an outside neighbour", () => {
-    fc.assert(
+  it("keeps in Hollow exactly the cells with an outside neighbour", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const filled = cellsOf(spec, "fill");
         const inside = new Set(filled.map(cellKey));
@@ -174,8 +174,8 @@ describe("sphere geometry", () => {
     );
   });
 
-  it("seals the Hollow interior from the outside", () => {
-    fc.assert(
+  it("seals the Hollow interior from the outside", async () => {
+    await fc.assert(
       fc.property(spec, (spec) => {
         const { min, max } = boundsOf(spec);
         const shell = new Set(cellsOf(spec, "hollow").map(cellKey));
@@ -215,8 +215,8 @@ describe("sphere geometry", () => {
 });
 
 describe("sphere outline", () => {
-  it("stays within the budget and inside the outer box", () => {
-    fc.assert(
+  it("stays within the budget and inside the outer box", async () => {
+    await fc.assert(
       fc.property(spec, fc.integer({ min: 0, max: 600 }), (spec, budget) => {
         const { min, max } = boundsOf(spec);
         const points = sphereVolume.wireframe(spec, budget);
@@ -231,8 +231,8 @@ describe("sphere outline", () => {
     );
   });
 
-  it("draws only the equator at height one", () => {
-    fc.assert(
+  it("draws only the equator at height one", async () => {
+    await fc.assert(
       fc.property(origin, size, size, (min, width, depth) => {
         const points = sphereVolume.wireframe(
           specOf(min, width, 1, depth),
@@ -258,7 +258,7 @@ describe("sphere outline", () => {
     expect(points.some((point) => point.z === 4 && point.y !== 4)).toBe(true);
   });
 
-  it("keeps both vertical ellipses reaching the top and bottom on large spheres", () => {
+  it("keeps both vertical ellipses reaching the top and bottom on large spheres", async () => {
     const largeSide = fc.integer({ min: 41, max: 512 });
     const thinSide = fc.integer({ min: 1, max: 4 });
     const footprint = fc.oneof(
@@ -266,7 +266,7 @@ describe("sphere outline", () => {
       fc.tuple(thinSide, largeSide),
       fc.tuple(largeSide, thinSide),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(
         origin,
         footprint,

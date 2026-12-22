@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { sizeOf } from "../../../src/domain/build/box";
 import {
@@ -36,10 +36,10 @@ const side = fc.integer({ min: 1, max: 64 });
 const coordinate = fc.integer({ min: -10000, max: 10000 });
 it.each(FACINGS)(
   "centers the rotated footprint with even sides biased right and forward facing %s",
-  (facing) => {
+  async (facing) => {
     const forward = facingVector(facing);
     const right = rightOf(forward);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.record({ x: coordinate, y: coordinate, z: coordinate }).map(cellOf),
         fc.record({ x: side, y: side, z: side }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../../src/domain/shared/ids";
 import { CAMPING_GEAR_IDS } from "../../../../../src/domain/vehicle/kinds/camper/campingGear";
@@ -58,8 +58,8 @@ function fixture() {
 describe("BedrockDecorWorld (ADR 0093)", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("saves the serialized decor and removes the property when empty", () => {
-    fc.assert(
+  it("saves the serialized decor and removes the property when empty", async () => {
+    await fc.assert(
       fc.property(decorList, (decor) => {
         const { vehicle, world } = fixture();
         world.saveDecor(asVehicleId(vehicle.id), decor);
@@ -77,8 +77,8 @@ describe("BedrockDecorWorld (ADR 0093)", () => {
     );
   });
 
-  it("reads only a saved string", () => {
-    fc.assert(
+  it("reads only a saved string", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (stored) => {
         const { vehicle } = fixture();
         vehicle.getDynamicProperty.mockImplementation((key: string) =>

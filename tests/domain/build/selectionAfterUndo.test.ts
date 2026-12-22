@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, boxWithHeight, sameBox } from "../../../src/domain/build/box";
@@ -19,8 +19,8 @@ const cell = fc
   .map(cellOf);
 const handle = structureHandle("undo");
 
-it("restores cell selections only for the active confirmed box and recorded bounds", () => {
-  fc.assert(
+it("restores cell selections only for the active confirmed box and recorded bounds", async () => {
+  await fc.assert(
     fc.property(cell, cell, cell, cell, fc.boolean(), (a, b, c, d, ordered) => {
       const before = boxOf(a, b);
       const after = boxOf(c, d);
@@ -107,8 +107,8 @@ it("restarts paste aim only with a clipboard and a matching selected box and dim
   ).toBeUndefined();
 });
 
-it("restores rotation bounds and taps only while the rotated box is selected in its dimension", () => {
-  fc.assert(
+it("restores rotation bounds and taps only while the rotated box is selected in its dimension", async () => {
+  await fc.assert(
     fc.property(
       cell,
       cell,

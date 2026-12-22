@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { forward, localOffset } from "../../../src/domain/shared/vec";
 import {
@@ -9,8 +9,8 @@ import { SPEC } from "../../../src/domain/vehicle/spec";
 
 const distance = fc.double({ min: -10, max: 10, noNaN: true });
 
-it("keeps signed ahead and right distances when offset and heading rotate together", () => {
-  fc.assert(
+it("keeps signed ahead and right distances when offset and heading rotate together", async () => {
+  await fc.assert(
     fc.property(
       distance,
       distance,
@@ -26,9 +26,9 @@ it("keeps signed ahead and right distances when offset and heading rotate togeth
   );
 });
 
-it("includes both contact height bounds and rejects offsets beyond them", () => {
+it("includes both contact height bounds and rejects offsets beyond them", async () => {
   const { ramMinDy: min, ramMaxDy: max } = SPEC;
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min, max, noNaN: true }),
       fc.double({ min: 1e-6, max: 100, noNaN: true }),

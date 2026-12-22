@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { RotateBox } from "../../../src/application/build/rotateBox";
 import { RotateSelection } from "../../../src/application/build/rotateSelection";
@@ -54,8 +54,8 @@ function setup(liveHeight: number) {
   };
 }
 
-it("rotates the tapped span for any live height", () => {
-  fc.assert(
+it("rotates the tapped span for any live height", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 256 }), (liveHeight) => {
       const { rotate, session, structures } = setup(liveHeight);
       expect(rotate.execute({ playerId, dimensionId: overworld })).toBe(
@@ -107,8 +107,8 @@ it("reports no selection in another dimension and preserves live height", () => 
   expect(structures.calls).toEqual([]);
 });
 
-it("turns the current footprint and confirmed height when editing height again", () => {
-  fc.assert(
+it("turns the current footprint and confirmed height when editing height again", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 3, max: 12 }),
       fc.boolean(),

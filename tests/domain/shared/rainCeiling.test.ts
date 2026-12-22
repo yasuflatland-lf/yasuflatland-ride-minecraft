@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   footprintColumns,
@@ -16,8 +16,8 @@ const footprint = fc.oneof(
   extent.map(regularOctagonFootprint),
 );
 
-it("covers the footprint columns at the first cell above the roof", () => {
-  fc.assert(
+it("covers the footprint columns at the first cell above the roof", async () => {
+  await fc.assert(
     fc.property(origin, yaw, footprint, extent, (at, angle, shape, height) => {
       const cells = rainCeilingCells(at, angle, shape, height);
       const column = ({ x, z }: { x: number; z: number }) => ({ x, z });

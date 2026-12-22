@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { forward, leftOf } from "../../../../../src/domain/shared/vec";
 import type {
@@ -62,8 +62,8 @@ function coveringParts(
 }
 
 describe("sports boat deck floor (ADR 0063)", () => {
-  it("covers exactly the cell centers within a deck part grown by the margin", () => {
-    fc.assert(
+  it("covers exactly the cell centers within a deck part grown by the margin", async () => {
+    await fc.assert(
       fc.property(pose, (p) => {
         const cells = floorCells(p);
         const covered = new Set(cells.map((cell) => `${cell.x},${cell.z}`));
@@ -90,8 +90,8 @@ describe("sports boat deck floor (ADR 0063)", () => {
     );
   });
 
-  it("rounds the highest covering surface to a collision height of 1 to 16 pixels", () => {
-    fc.assert(
+  it("rounds the highest covering surface to a collision height of 1 to 16 pixels", async () => {
+    await fc.assert(
       fc.property(pose, (p) => {
         for (const cell of floorCells(p)) {
           const top = Math.max(
@@ -113,8 +113,8 @@ describe("sports boat deck floor (ADR 0063)", () => {
     );
   });
 
-  it("returns unique cells sorted by x and then z", () => {
-    fc.assert(
+  it("returns unique cells sorted by x and then z", async () => {
+    await fc.assert(
       fc.property(pose, (p) => {
         const cells = floorCells(p);
         expect(new Set(cells.map((cell) => `${cell.x},${cell.z}`)).size).toBe(
@@ -127,8 +127,8 @@ describe("sports boat deck floor (ADR 0063)", () => {
     );
   });
 
-  it("returns the same cells after rotating by a full turn", () => {
-    fc.assert(
+  it("returns the same cells after rotating by a full turn", async () => {
+    await fc.assert(
       fc.property(pose, (p) => {
         expect(floorCells({ ...p, yaw: p.yaw + 360 })).toStrictEqual(
           floorCells(p),
@@ -137,13 +137,13 @@ describe("sports boat deck floor (ADR 0063)", () => {
     );
   });
 
-  it("shifts the cells by the same whole blocks as the hold pose", () => {
+  it("shifts the cells by the same whole blocks as the hold pose", async () => {
     const shift = fc.record({
       x: fc.integer({ min: -100, max: 100 }),
       y: fc.integer({ min: -100, max: 100 }),
       z: fc.integer({ min: -100, max: 100 }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(pose, shift, (p, d) => {
         expect(
           floorCells({ ...p, x: p.x + d.x, y: p.y + d.y, z: p.z + d.z }),
@@ -174,8 +174,8 @@ describe("sports boat deck floor (ADR 0063)", () => {
     expect(new Set(cells.map(deckHeight))).toStrictEqual(new Set([5, 6]));
   });
 
-  it("clamps an exact block top to one pixel and rounds a top just below the next block to sixteen", () => {
-    fc.assert(
+  it("clamps an exact block top to one pixel and rounds a top just below the next block to sixteen", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -60, max: 299 }),
         fc.constantFrom(0, 0.999),
@@ -201,8 +201,8 @@ describe("sports boat deck floor (ADR 0063)", () => {
 });
 
 describe("holdHeight (ADR 0063)", () => {
-  it("takes the topmost water cell and stops querying after finding it", () => {
-    fc.assert(
+  it("takes the topmost water cell and stops querying after finding it", async () => {
+    await fc.assert(
       fc.property(
         number(-60, 300),
         fc.tuple(fc.boolean(), fc.boolean(), fc.boolean(), fc.boolean()),
@@ -241,22 +241,22 @@ describe("holdHeight (ADR 0063)", () => {
   });
 });
 
-it("lays only deck blocks", () => {
-  fc.assert(
+it("lays only deck blocks", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       expect(floorCells(p).every((c) => c.block.type === "deck")).toBe(true);
     }),
   );
 });
 
-it("converts pixel rectangles to block coordinates and adds the teak surface", () => {
+it("converts pixel rectangles to block coordinates and adds the teak surface", async () => {
   const coordinate = fc.double({
     min: -10000,
     max: 10000,
     noNaN: true,
     noDefaultInfinity: true,
   });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({
         halfWidth: coordinate,

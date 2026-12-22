@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { PressUndo } from "../../../src/application/build/pressUndo";
 import { StepBackSelection } from "../../../src/application/build/stepBackSelection";
@@ -19,9 +19,9 @@ import {
 } from "../../support/buildSession";
 import { FakeFeedback, FakeSessions, nether } from "./fakes";
 
-it("routes to edit undo exactly when the flow has no selection step to reverse", () => {
+it("routes to edit undo exactly when the flow has no selection step to reverse", async () => {
   const coord = fc.integer({ min: -100, max: 100 });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({ x: coord, y: coord, z: coord }),
       fc.integer({ min: 1, max: 20 }),

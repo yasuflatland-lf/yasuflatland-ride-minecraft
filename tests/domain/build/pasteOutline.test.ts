@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   boxWithHeight,
@@ -49,8 +49,8 @@ function bottomComplete(box: CellBox, points: Vec3[]) {
       });
 }
 
-it("bounds the combined budget and separates horizontal and vertical box edges", () => {
-  fc.assert(
+it("bounds the combined budget and separates horizontal and vertical box edges", async () => {
+  await fc.assert(
     fc.property(
       boxes(300),
       fc.integer({ min: 0, max: 1024 }),
@@ -81,8 +81,8 @@ it("bounds the combined budget and separates horizontal and vertical box edges",
   );
 });
 
-it("completes the bottom ring and makes the lowest vertical block denser", () => {
-  fc.assert(
+it("completes the bottom ring and makes the lowest vertical block denser", async () => {
+  await fc.assert(
     fc.property(boxes(8, 3), (box) => {
       const { horizontal, vertical } = pasteOutline(
         box,
@@ -98,8 +98,8 @@ it("completes the bottom ring and makes the lowest vertical block denser", () =>
   );
 });
 
-it("spends the budget on ground contact before the top ring and upper vertical edges", () => {
-  fc.assert(
+it("spends the budget on ground contact before the top ring and upper vertical edges", async () => {
+  await fc.assert(
     fc.property(boxes(8, 3), (box) => {
       const bottomWant =
         2 * ((box.max.x - box.min.x) * BUILD_SPEC.denseOutlinePerBlock + 1) +
@@ -123,8 +123,8 @@ it("spends the budget on ground contact before the top ring and upper vertical e
   );
 });
 
-it("has no vertical edges for a single block of height", () => {
-  fc.assert(
+it("has no vertical edges for a single block of height", async () => {
+  await fc.assert(
     fc.property(boxes(8), (box) => {
       const flat = boxWithHeight(box, 1);
       expect(pasteOutline(flat, BUILD_SPEC.outlineMaxPoints).vertical).toEqual(
@@ -134,8 +134,8 @@ it("has no vertical edges for a single block of height", () => {
   );
 });
 
-it("floors fractional budgets and clamps negative budgets to zero", () => {
-  fc.assert(
+it("floors fractional budgets and clamps negative budgets to zero", async () => {
+  await fc.assert(
     fc.property(boxes(8), fc.integer({ min: -10, max: 100 }), (box, budget) => {
       const { horizontal, vertical } = pasteOutline(box, budget + 0.75);
       expect(horizontal.length + vertical.length).toBeLessThanOrEqual(

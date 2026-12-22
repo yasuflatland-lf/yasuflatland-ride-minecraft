@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { NavDestination } from "../../../../src/domain/vehicle/navigation/destinations";
 import {
@@ -7,8 +7,8 @@ import {
   navLootTableId,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 
-it("names the loot table, pack file, and menu label for each destination", () => {
-  fc.assert(
+it("names the loot table, pack file, and menu label for each destination", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("village", "monument", "trial_chambers"),
       (name) => {

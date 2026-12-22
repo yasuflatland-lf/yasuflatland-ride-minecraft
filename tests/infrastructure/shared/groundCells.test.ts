@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
@@ -65,8 +65,8 @@ it.each([item, "minecraft:stick"])(
   },
 );
 
-it("recognizes exactly the add-on namespace", () => {
-  fc.assert(
+it("recognizes exactly the add-on namespace", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.string(),

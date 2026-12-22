@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   hitTick,
@@ -33,8 +33,8 @@ function rammed(
 }
 
 describe("judgeRam", () => {
-  it("passes a hit whose knockback moves the cow by more than MIN_PUSH", () => {
-    fc.assert(
+  it("passes a hit whose knockback moves the cow by more than MIN_PUSH", async () => {
+    await fc.assert(
       fc.property(
         hp0,
         x,
@@ -47,8 +47,8 @@ describe("judgeRam", () => {
     );
   });
 
-  it("fails a hit that does not push the cow away from the car", () => {
-    fc.assert(
+  it("fails a hit that does not push the cow away from the car", async () => {
+    await fc.assert(
       fc.property(
         hp0,
         x,
@@ -63,8 +63,8 @@ describe("judgeRam", () => {
     );
   });
 
-  it("measures the push from where the cow stood just before the hit, not from its spawn", () => {
-    fc.assert(
+  it("measures the push from where the cow stood just before the hit, not from its spawn", async () => {
+    await fc.assert(
       fc.property(
         hp0,
         x,
@@ -84,8 +84,8 @@ describe("judgeRam", () => {
     );
   });
 
-  it("fails a knockback of exactly MIN_PUSH", () => {
-    fc.assert(
+  it("fails a knockback of exactly MIN_PUSH", async () => {
+    await fc.assert(
       fc.property(
         hp0,
         // With an integer MIN_PUSH, an integer spawn keeps the measured push
@@ -101,8 +101,8 @@ describe("judgeRam", () => {
     );
   });
 
-  it("does not count a cow that vanished without losing health as hit", () => {
-    fc.assert(
+  it("does not count a cow that vanished without losing health as hit", async () => {
+    await fc.assert(
       fc.property(hp0, x, lead, (hp, g, before) => {
         const samples = rammed(hp, g, before, 5).map((s, i) =>
           i < before ? s : { valid: false, hp: 0, x: Number.NaN },
@@ -113,8 +113,8 @@ describe("judgeRam", () => {
     );
   });
 
-  it("fails when the cow is gone before the push can be measured", () => {
-    fc.assert(
+  it("fails when the cow is gone before the push can be measured", async () => {
+    await fc.assert(
       fc.property(
         hp0,
         x,
@@ -131,8 +131,8 @@ describe("judgeRam", () => {
     );
   });
 
-  it("fails when the cow is never hit", () => {
-    fc.assert(
+  it("fails when the cow is never hit", async () => {
+    await fc.assert(
       fc.property(hp0, x, lead, (hp, g, n) => {
         const samples = Array.from({ length: n }, (_, i) => ({
           valid: true,

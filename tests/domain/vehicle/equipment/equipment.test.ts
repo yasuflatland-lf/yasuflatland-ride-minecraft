@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   defineEquipmentSwitch,
@@ -9,8 +9,8 @@ import {
 import { equipmentRuleArbitrary } from "./equipmentRuleArbitrary";
 
 describe("equipment switch state", () => {
-  it("reports a prefixed message only for a declared state with feedback", () => {
-    fc.assert(
+  it("reports a prefixed message only for a declared state with feedback", async () => {
+    await fc.assert(
       fc.property(fc.string(), fc.string(), (prefix, state) => {
         const labeled = defineEquipmentSwitch("switch", [state], prefix);
         expect(labeled.messageFor(state)).toBe(`${prefix}_${state}`);
@@ -22,8 +22,8 @@ describe("equipment switch state", () => {
     );
   });
 
-  it("rejects every switch and reports no state without controls", () => {
-    fc.assert(
+  it("rejects every switch and reports no state without controls", async () => {
+    await fc.assert(
       fc.property(equipmentRuleArbitrary, (rule) => {
         const board = new EquipmentSwitchboard(rule, undefined);
         for (const item of rule.switches) {
@@ -35,8 +35,8 @@ describe("equipment switch state", () => {
     );
   });
 
-  it("reads and writes only declared states through their own bindings", () => {
-    fc.assert(
+  it("reads and writes only declared states through their own bindings", async () => {
+    await fc.assert(
       fc.property(fc.string(), fc.string(), (on, off) => {
         fc.pre(on !== off);
         const equipmentSwitch = defineEquipmentSwitch("switch", [off, on]);
@@ -78,8 +78,8 @@ describe("equipment switch state", () => {
     );
   });
 
-  it("always advances to a member, starts at the first for missing states, and cycles back", () => {
-    fc.assert(
+  it("always advances to a member, starts at the first for missing states, and cycles back", async () => {
+    await fc.assert(
       fc.property(equipmentRuleArbitrary, fc.string(), (rule, arbitrary) => {
         for (const equipmentSwitch of rule.switches) {
           expect(equipmentSwitch.states).toContain(

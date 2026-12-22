@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   boxFromSize,
@@ -26,16 +26,16 @@ const box = fc.tuple(cell, size).map(([min, dimensions]) =>
   ),
 );
 
-it("reconstructs a box from its minimum and size", () => {
-  fc.assert(
+it("reconstructs a box from its minimum and size", async () => {
+  await fc.assert(
     fc.property(box, (b) => {
       expect(boxFromSize(b.min, sizeOf(b))).toEqual(b);
     }),
   );
 });
 
-it("computes volume from the dimensions", () => {
-  fc.assert(
+it("computes volume from the dimensions", async () => {
+  await fc.assert(
     fc.property(box, (b) => {
       const { x, y, z } = sizeOf(b);
       expect(volume(b)).toBe(x * y * z);
@@ -43,8 +43,8 @@ it("computes volume from the dimensions", () => {
   );
 });
 
-it("contains corners and sampled cells from both boxes in their union", () => {
-  fc.assert(
+it("contains corners and sampled cells from both boxes in their union", async () => {
+  await fc.assert(
     fc.property(box, box, fc.nat(), fc.nat(), fc.nat(), (a, b, x, y, z) => {
       const union = unionOf(a, b);
       for (const source of [a, b]) {
@@ -73,8 +73,8 @@ it("contains corners and sampled cells from both boxes in their union", () => {
   );
 });
 
-it("sets the height while preserving horizontal dimensions", () => {
-  fc.assert(
+it("sets the height while preserving horizontal dimensions", async () => {
+  await fc.assert(
     fc.property(box, dimension, (base, height) => {
       expect(sizeOf(boxWithHeight(base, height))).toEqual({
         ...sizeOf(base),

@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { inflateSync } from "node:zlib";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { forward } from "../../src/domain/shared/vec";
 import { DECOR_SLOTS } from "../../src/domain/vehicle/kinds/camper/decor";
@@ -635,9 +635,9 @@ describe("camping gear blocks and items (ADR 0093)", () => {
       ).toEqual([CAMPER_DECOR_COMPONENT]);
   });
 
-  it("turns the gear model's -z to the camper's front for every face", () => {
+  it("turns the gear model's -z to the camper's front for every face", async () => {
     const blocks = new Map(SPEC.map((g) => [g.id, decorOf(g)]));
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.constantFrom(...SPEC),
         fc.integer({ min: 0, max: 3 }),

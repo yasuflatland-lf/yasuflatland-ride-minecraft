@@ -1,5 +1,5 @@
 import type { Dimension } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
@@ -53,8 +53,8 @@ function fixture(saved?: string, dimensionId = DIMENSION) {
   return { blocks, getBlock, holder, layer, properties };
 }
 
-it("round trips integer cells in the flat saved format and omits empty records", () => {
-  fc.assert(
+it("round trips integer cells in the flat saved format and omits empty records", async () => {
+  await fc.assert(
     fc.property(
       fc.uniqueArray(
         fc

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { CopyBox } from "../../../src/application/build/copyBox";
@@ -126,12 +126,12 @@ function snapshot(world: FakeWorld, size: number, y = 64) {
 }
 
 describe("EditJobs properties", () => {
-  it("shows the undo hint on the first nonempty edit per player session", () => {
+  it("shows the undo hint on the first nonempty edit per player session", async () => {
     const step = fc.record({
       playerId: fc.constantFrom(alex, blake),
       action: fc.constantFrom("edit", "empty", "undo", "remove"),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(step, { minLength: 1, maxLength: 40 }), (steps) => {
         const env = setup();
         const hinted = new Set<typeof alex>();
@@ -219,8 +219,8 @@ describe("EditJobs properties", () => {
     }
   });
 
-  it("fill then undo restores every cell", () => {
-    fc.assert(
+  it("fill then undo restores every cell", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 12 }),
         fc.array(fc.tuple(fc.nat(11), fc.nat(11)), { maxLength: 20 }),
@@ -240,8 +240,8 @@ describe("EditJobs properties", () => {
     );
   });
 
-  it("never writes a kept or protected cell", () => {
-    fc.assert(
+  it("never writes a kept or protected cell", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.nat(24), { maxLength: 10 }),
         fc.array(fc.nat(24), { maxLength: 10 }),
@@ -266,8 +266,8 @@ describe("EditJobs properties", () => {
     );
   });
 
-  it("never writes or records a cell the world cannot read", () => {
-    fc.assert(
+  it("never writes or records a cell the world cannot read", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat(24), { maxLength: 10 }), (unreadableIdx) => {
         const env = setup();
         const at = (i: number) => ({ x: i % 5, y: 64, z: Math.floor(i / 5) });

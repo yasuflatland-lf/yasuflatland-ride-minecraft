@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { RepaintWorld } from "../../../src/application/shared/ports/repaint";
 import { Repaint } from "../../../src/application/shared/repaint";
@@ -68,8 +68,8 @@ const setup = (from: Paint, defaultPaint: Paint, lag = false) => {
 };
 
 describe("Repaint", () => {
-  it("repaints a different shown color and consumes dye only outside Creative", () => {
-    fc.assert(
+  it("repaints a different shown color and consumes dye only outside Creative", async () => {
+    await fc.assert(
       fc.property(
         paint,
         paint,
@@ -89,8 +89,8 @@ describe("Repaint", () => {
       ),
     );
   });
-  it("plays the sound after the dye, so a throwing sound still leaves the dye used", () => {
-    fc.assert(
+  it("plays the sound after the dye, so a throwing sound still leaves the dye used", async () => {
+    await fc.assert(
       fc.property(paint, paint, paint, (from, to, def) => {
         fc.pre(effectivePaint(from, def) !== effectivePaint(to, def));
         const { world, repaint } = setup(from, def);
@@ -104,8 +104,8 @@ describe("Repaint", () => {
       }),
     );
   });
-  it("keeps the dye when the shown colors are equal, including variant zero", () => {
-    fc.assert(
+  it("keeps the dye when the shown colors are equal, including variant zero", async () => {
+    await fc.assert(
       fc.property(paint, paint, paint, (from, to, def) => {
         fc.pre(effectivePaint(from, def) === effectivePaint(to, def));
         const { world, repaint } = setup(from, def);
@@ -117,8 +117,8 @@ describe("Repaint", () => {
       }),
     );
   });
-  it("does nothing when either paint or default paint is missing", () => {
-    fc.assert(
+  it("does nothing when either paint or default paint is missing", async () => {
+    await fc.assert(
       fc.property(
         paint,
         paint,
@@ -133,8 +133,8 @@ describe("Repaint", () => {
       ),
     );
   });
-  it("uses one dye for two same-tick hits despite engine lag (ADR 0037)", () => {
-    fc.assert(
+  it("uses one dye for two same-tick hits despite engine lag (ADR 0037)", async () => {
+    await fc.assert(
       fc.property(paint, paint, paint, tick, (from, to, def, at) => {
         fc.pre(effectivePaint(from, def) !== effectivePaint(to, def));
         const { world, repaint } = setup(from, def, true);
@@ -150,8 +150,8 @@ describe("Repaint", () => {
       }),
     );
   });
-  it("reads the world's paint again once the painting tick has passed", () => {
-    fc.assert(
+  it("reads the world's paint again once the painting tick has passed", async () => {
+    await fc.assert(
       fc.property(
         paint,
         paint,
@@ -176,8 +176,8 @@ describe("Repaint", () => {
       ),
     );
   });
-  it("repaints twice for different shown colors in the same tick", () => {
-    fc.assert(
+  it("repaints twice for different shown colors in the same tick", async () => {
+    await fc.assert(
       fc.property(
         paint,
         paint,
@@ -202,8 +202,8 @@ describe("Repaint", () => {
       ),
     );
   });
-  it("stops painting a removed entity in the same tick or later", () => {
-    fc.assert(
+  it("stops painting a removed entity in the same tick or later", async () => {
+    await fc.assert(
       fc.property(
         paint,
         paint,
@@ -227,8 +227,8 @@ describe("Repaint", () => {
       ),
     );
   });
-  it("asks about Creative only for the painting player", () => {
-    fc.assert(
+  it("asks about Creative only for the painting player", async () => {
+    await fc.assert(
       fc.property(
         paint,
         paint,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { decodeCampHost } from "../../../src/application/camp/hostedKind";
 import { asFirePitId, type FirePitId } from "../../../src/domain/camp/firePit";
@@ -66,8 +66,8 @@ it("preserves the exact saved marker strings for every current host", () => {
   for (const [host, marker] of golden) expect(encodeHost(host)).toBe(marker);
 });
 
-it("round-trips hosts with hundredth coordinates and non-empty ids", () => {
-  fc.assert(
+it("round-trips hosts with hundredth coordinates and non-empty ids", async () => {
+  await fc.assert(
     fc.property(hosts, (host) => {
       expect(decodeCampHost(encodeHost(host))).toEqual(host);
     }),
@@ -76,8 +76,8 @@ it("round-trips hosts with hundredth coordinates and non-empty ids", () => {
   expect(decodeCampHost("")).toEqual({ kind: "ground" });
 });
 
-it("reserves integer markers only for the supplied spot host types", () => {
-  fc.assert(
+it("reserves integer markers only for the supplied spot host types", async () => {
+  await fc.assert(
     fc.property(
       fc.stringMatching(/^[a-z_]+$/).filter((type) => type !== "vehicle"),
       ids,
@@ -102,8 +102,8 @@ it("reserves integer markers only for the supplied spot host types", () => {
   );
 });
 
-it("migrates only existing legacy table spots into fresh points", () => {
-  fc.assert(
+it("migrates only existing legacy table spots into fresh points", async () => {
+  await fc.assert(
     fc.property(
       ids,
       fc.oneof(fc.constantFrom(0, 1, 2, -1), fc.integer()),
@@ -122,8 +122,8 @@ it("migrates only existing legacy table spots into fresh points", () => {
   );
 });
 
-it("accepts only complete valid markers and never throws for arbitrary strings", () => {
-  fc.assert(
+it("accepts only complete valid markers and never throws for arbitrary strings", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.string(),
@@ -179,12 +179,12 @@ it("accepts only complete valid markers and never throws for arbitrary strings",
     expect(decodeCampHost(text)).toEqual({ kind: "ground" });
 });
 
-it("writes finite doubles as decimal coordinates rounded to at most two places", () => {
+it("writes finite doubles as decimal coordinates rounded to at most two places", async () => {
   const finite = fc.oneof(
     fc.double({ noNaN: true, noDefaultInfinity: true }),
     fc.constantFrom(-0, -0.001, 1e21, -1e21, Number.MAX_VALUE),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(finite, finite, (x, z) => {
       const encoded = encodeHost({
         kind: "top",
@@ -207,8 +207,8 @@ it("writes finite doubles as decimal coordinates rounded to at most two places",
   );
 });
 
-it("preserves all characters after the vehicle prefix", () => {
-  fc.assert(
+it("preserves all characters after the vehicle prefix", async () => {
+  await fc.assert(
     fc.property(ids, (id) => {
       expect(encodeHost({ kind: "vehicle", id: asVehicleId(id) })).toBe(
         `vehicle:${id}`,
@@ -316,7 +316,7 @@ function sharedMeaning(host: OldHost): Host {
   }
 }
 
-it("preserves the meaning and exact bytes of markers written by the old codec", () => {
+it("preserves the meaning and exact bytes of markers written by the old codec", async () => {
   const finite = fc.oneof(
     fc.double({ noNaN: true, noDefaultInfinity: true }),
     fc.constantFrom(-0, -0.001, 1e21, -1e21, Number.MAX_VALUE),
@@ -337,7 +337,7 @@ it("preserves the meaning and exact bytes of markers written by the old codec", 
       id: ids.map(asVehicleId),
     }),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(oldHosts, (host) => {
       const marker = oldEncodeHost(host);
       const decoded = decodeCampHost(marker);
@@ -347,8 +347,8 @@ it("preserves the meaning and exact bytes of markers written by the old codec", 
   );
 });
 
-it("migrates legacy table markers with the same meaning and canonical bytes as the old codec", () => {
-  fc.assert(
+it("migrates legacy table markers with the same meaning and canonical bytes as the old codec", async () => {
+  await fc.assert(
     fc.property(
       ids,
       fc.oneof(fc.constantFrom(0, 1, 2, -1), fc.integer()),
@@ -363,8 +363,8 @@ it("migrates legacy table markers with the same meaning and canonical bytes as t
   );
 });
 
-it("round-trips top host types without a camp dependency or a legacy resolver", () => {
-  fc.assert(
+it("round-trips top host types without a camp dependency or a legacy resolver", async () => {
+  await fc.assert(
     fc.property(
       fc.stringMatching(/^[a-z_]+$/).filter((type) => type !== "vehicle"),
       ids,
@@ -378,8 +378,8 @@ it("round-trips top host types without a camp dependency or a legacy resolver", 
   );
 });
 
-it("rejects invalid top host type prefixes and reserved fire pit point markers", () => {
-  fc.assert(
+it("rejects invalid top host type prefixes and reserved fire pit point markers", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("top1", "Top", "top-host", "top host", "fire_pit"),
       ids,

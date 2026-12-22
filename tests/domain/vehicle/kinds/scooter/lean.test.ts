@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   bodyRoll,
@@ -16,8 +16,8 @@ const angle = fc.double({
   noNaN: true,
 });
 
-it("bounds lean and each tick's change through arbitrary turns", () => {
-  fc.assert(
+it("bounds lean and each tick's change through arbitrary turns", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.tuple(steer, speed), { maxLength: 150 }),
       (ticks) => {
@@ -34,8 +34,8 @@ it("bounds lean and each tick's change through arbitrary turns", () => {
     ),
   );
 });
-it("decays to upright at rest and stays upright regardless of steering", () => {
-  fc.assert(
+it("decays to upright at rest and stays upright regardless of steering", async () => {
+  await fc.assert(
     fc.property(angle, steer, (initial, input) => {
       let lean = { angle: initial };
       for (
@@ -49,8 +49,8 @@ it("decays to upright at rest and stays upright regardless of steering", () => {
     }),
   );
 });
-it("leans with steering from upright in either travel direction", () => {
-  fc.assert(
+it("leans with steering from upright in either travel direction", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 100 }),
       fc.constantFrom(-1, 1),
@@ -66,8 +66,8 @@ it("leans with steering from upright in either travel direction", () => {
     ),
   );
 });
-it("settles at the speed-scaled and clamped steering target", () => {
-  fc.assert(
+it("settles at the speed-scaled and clamped steering target", async () => {
+  await fc.assert(
     fc.property(steer, speed, (input, velocity) => {
       let lean = { angle: 0 };
       for (
@@ -96,8 +96,8 @@ it("has ascending roll level angles that cover the ground range and the total ro
   ).toBeGreaterThanOrEqual(3);
   expect(angles.at(-1)).toBe(limits.maxLean + limits.maxBank);
 });
-it("quantizes body roll into bounded monotone odd-symmetric levels", () => {
-  fc.assert(
+it("quantizes body roll into bounded monotone odd-symmetric levels", async () => {
+  await fc.assert(
     fc.property(roll, roll, (a, b) => {
       const low = rollLevel(Math.min(a, b), angles);
       const high = rollLevel(Math.max(a, b), angles);
