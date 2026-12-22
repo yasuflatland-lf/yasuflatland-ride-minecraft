@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { searchExitCell } from "../../../src/domain/shared/exitSearch";
@@ -41,8 +41,8 @@ function orderedCells(
     );
 }
 
-it("returns the first safe, non-excluded cell in ring order", () => {
-  fc.assert(
+it("returns the first safe, non-excluded cell in ring order", async () => {
+  await fc.assert(
     fc.property(
       search,
       fc.func(fc.boolean()),
@@ -72,8 +72,8 @@ it("returns the first safe, non-excluded cell in ring order", () => {
   );
 });
 
-it("can reach any candidate in the search volume", () => {
-  fc.assert(
+it("can reach any candidate in the search volume", async () => {
+  await fc.assert(
     fc.property(search, fc.nat(), ({ start, ring }, index) => {
       const candidates = orderedCells(cellOf(start), ring);
       const target = candidates[index % candidates.length];
@@ -90,8 +90,8 @@ it("can reach any candidate in the search volume", () => {
   );
 });
 
-it("returns undefined after visiting every cell in ring order when none is safe", () => {
-  fc.assert(
+it("returns undefined after visiting every cell in ring order when none is safe", async () => {
+  await fc.assert(
     fc.property(search, ({ start, ring }) => {
       const visited: Cell[] = [];
       expect(

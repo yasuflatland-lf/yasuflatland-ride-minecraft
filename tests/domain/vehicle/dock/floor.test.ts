@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { relayCells } from "../../../../src/domain/shared/laidCells";
@@ -91,8 +91,8 @@ it("changes only the door when its open state changes", () => {
 });
 
 describe("sameBlock", () => {
-  it("is reflexive and symmetric and rejects different types", () => {
-    fc.assert(
+  it("is reflexive and symmetric and rejects different types", async () => {
+    await fc.assert(
       fc.property(block, block, (a, b) => {
         expect(sameBlock(a, a)).toBe(true);
         expect(sameBlock(a, b)).toBe(sameBlock(b, a));
@@ -101,8 +101,8 @@ describe("sameBlock", () => {
     );
   });
 
-  it("tells decor apart by item, face, height, and spot (ADR 0107)", () => {
-    fc.assert(
+  it("tells decor apart by item, face, height, and spot (ADR 0107)", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.tuple(decorBlock, decorBlock),
@@ -120,8 +120,8 @@ describe("sameBlock", () => {
     );
   });
 
-  it("tells pair blocks apart by furniture, face, height, and the item at each end (ADR 0108)", () => {
-    fc.assert(
+  it("tells pair blocks apart by furniture, face, height, and the item at each end (ADR 0108)", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.tuple(decorPairBlock, decorPairBlock),
@@ -142,8 +142,8 @@ describe("sameBlock", () => {
     );
   });
 
-  it("tells drawer blocks apart by face, height, and counter decor", () => {
-    fc.assert(
+  it("tells drawer blocks apart by face, height, and counter decor", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.tuple(drawersBlock, drawersBlock),
@@ -162,8 +162,8 @@ describe("sameBlock", () => {
     );
   });
 
-  it("tells shower-toilet blocks apart by face only (ADR 0098)", () => {
-    fc.assert(
+  it("tells shower-toilet blocks apart by face only (ADR 0098)", async () => {
+    await fc.assert(
       fc.property(showerToiletFace, showerToiletFace, block, (a, b, other) => {
         const showerToilet = { type: "showerToilet", face: a } as const;
         expect(sameBlock(showerToilet, { type: "showerToilet", face: b })).toBe(
@@ -176,8 +176,8 @@ describe("sameBlock", () => {
     );
   });
 
-  it("tells shower door plates apart by face only (ADR 0118)", () => {
-    fc.assert(
+  it("tells shower door plates apart by face only (ADR 0118)", async () => {
+    await fc.assert(
       fc.property(showerToiletFace, showerToiletFace, block, (a, b, other) => {
         const showerDoor = { type: "showerDoor", face: a } as const;
         expect(sameBlock(showerDoor, { type: "showerDoor", face: b })).toBe(
@@ -190,8 +190,8 @@ describe("sameBlock", () => {
     );
   });
 
-  it("tells furniture apart by height (ADR 0097)", () => {
-    fc.assert(
+  it("tells furniture apart by height (ADR 0097)", async () => {
+    await fc.assert(
       fc.property(
         furnitureHeight,
         furnitureHeight,
@@ -223,8 +223,8 @@ const fields = fc.dictionary(
 );
 
 describe("generic block equality", () => {
-  it("compares primitive own fields regardless of insertion order", () => {
-    fc.assert(
+  it("compares primitive own fields regardless of insertion order", async () => {
+    await fc.assert(
       fc.property(fc.string(), fields, primitive, (type, values, extra) => {
         const a = { type, ...values };
         const b = {
@@ -241,8 +241,8 @@ describe("generic block equality", () => {
     );
   });
 
-  it("ignores inherited fields and compares symbol keys", () => {
-    fc.assert(
+  it("ignores inherited fields and compares symbol keys", async () => {
+    await fc.assert(
       fc.property(primitive, (value) => {
         const key = Symbol();
         const a = { type: "test", [key]: value };

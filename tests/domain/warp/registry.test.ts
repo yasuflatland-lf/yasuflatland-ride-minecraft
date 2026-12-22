@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { asWarpPointId } from "../../../src/domain/warp/ids";
@@ -25,8 +25,8 @@ import {
 } from "../../../src/domain/warp/warpRegistry";
 import { point, registry } from "./arbitraries";
 
-it("preserves the registry when adding and then removing a fresh point", () => {
-  fc.assert(
+it("preserves the registry when adding and then removing a fresh point", async () => {
+  await fc.assert(
     fc.property(registry, point, (reg, p) => {
       const before = structuredClone(reg);
       const result = addPoint(reg, p);
@@ -48,8 +48,8 @@ it("preserves the registry when adding and then removing a fresh point", () => {
   );
 });
 
-it("allows the same cell in different dimensions", () => {
-  fc.assert(
+it("allows the same cell in different dimensions", async () => {
+  await fc.assert(
     fc.property(point, (p) => {
       const added = addPoint(emptyRegistry(), p);
       if (!added.ok) throw Error("point rejected");
@@ -70,8 +70,8 @@ it("allows the same cell in different dimensions", () => {
   );
 });
 
-it("caps capacity, rejects occupied cells and ids, and never mutates earlier values", () => {
-  fc.assert(
+it("caps capacity, rejects occupied cells and ids, and never mutates earlier values", async () => {
+  await fc.assert(
     fc.property(point, (p) => {
       let reg: WarpRegistry = emptyRegistry();
       for (let i = 0; i <= WARP_SPEC.maxPoints; i++) {
@@ -99,8 +99,8 @@ it("caps capacity, rejects occupied cells and ids, and never mutates earlier val
   );
 });
 
-it("renames only the requested point without changing its position", () => {
-  fc.assert(
+it("renames only the requested point without changing its position", async () => {
+  await fc.assert(
     fc.property(registry, point, fc.nat(), (reg, candidate, index) => {
       const before = structuredClone(reg);
       const otherName =
@@ -140,8 +140,8 @@ it("renames only the requested point without changing its position", () => {
   );
 });
 
-it("keeps comparison keys distinct through registration and rename sequences", () => {
-  fc.assert(
+it("keeps comparison keys distinct through registration and rename sequences", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({
@@ -173,8 +173,8 @@ it("keeps comparison keys distinct through registration and rename sequences", (
   );
 });
 
-it("prunes only gone blocks and reports unloaded ids in insertion order", () => {
-  fc.assert(
+it("prunes only gone blocks and reports unloaded ids in insertion order", async () => {
+  await fc.assert(
     fc.property(
       registry,
       fc.func(fc.constantFrom<BlockPresence>("present", "gone", "unloaded")),

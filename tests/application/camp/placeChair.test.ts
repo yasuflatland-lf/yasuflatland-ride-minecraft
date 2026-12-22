@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
   PlaceChair,
@@ -59,8 +59,8 @@ function refuse(
 }
 
 describe("PlaceChair (ADR 0122)", () => {
-  it("spawns one chair on top of the block, facing the player, and takes the item from the slot", () => {
-    fc.assert(
+  it("spawns one chair on top of the block, facing the player, and takes the item from the slot", async () => {
+    await fc.assert(
       fc.property(command, (c) => {
         const world = new FakeChairWorld();
         expect(new PlaceChair(world).execute(cmdOf(c))).toBe(true);
@@ -79,8 +79,8 @@ describe("PlaceChair (ADR 0122)", () => {
     );
   });
 
-  it("leaves the item and spawns nothing on any refusal", () => {
-    fc.assert(
+  it("leaves the item and spawns nothing on any refusal", async () => {
+    await fc.assert(
       fc.property(
         command,
         fc.subarray(REFUSALS, { minLength: 1 }),
@@ -129,8 +129,8 @@ describe("PlaceChair (ADR 0122)", () => {
         expect(place.cellFor(DIM, at, face)).toBeUndefined();
     });
 
-    it("leaves the click alone on our blocks and in the vehicles' space", () => {
-      fc.assert(
+    it("leaves the click alone on our blocks and in the vehicles' space", async () => {
+      await fc.assert(
         fc.property(
           block,
           fc.constantFrom<Refusal>("vehicle", "own"),
@@ -152,8 +152,8 @@ describe("PlaceChair (ADR 0122)", () => {
   });
 });
 
-it("refunds only a paid chair item when spawning fails", () => {
-  fc.assert(
+it("refunds only a paid chair item when spawning fails", async () => {
+  await fc.assert(
     fc.property(
       command,
       fc.constantFrom("low_chair", "noga_chair"),

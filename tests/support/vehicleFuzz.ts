@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { asPlayerId, type PlayerId } from "../../src/domain/shared/ids";
 import { forward, leftOf, type Vec3 } from "../../src/domain/shared/vec";
 import type { RawInput } from "../../src/domain/vehicle/driveInput";

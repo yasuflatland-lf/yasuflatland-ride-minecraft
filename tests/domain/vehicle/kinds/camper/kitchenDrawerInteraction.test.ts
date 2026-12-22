@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { PlaceDecor } from "../../../../../src/application/vehicle/room/placeDecor";
 import { PressStorage } from "../../../../../src/application/vehicle/room/pressStorage";
@@ -100,8 +100,8 @@ function fixture() {
   };
 }
 
-it("opens held-item front presses once and keeps populated front toggles separate from content returns through the application", () => {
-  fc.assert(
+it("opens held-item front presses once and keeps populated front toggles separate from content returns through the application", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("drawer_top_0", "drawer_bottom_0"),
       fc.constantFrom(...DRAWER_GEAR_IDS),
@@ -133,8 +133,8 @@ it("opens held-item front presses once and keeps populated front toggles separat
   );
 });
 
-it("never lets a debounced drawer press remove counter decor through the application fallback", () => {
-  fc.assert(
+it("never lets a debounced drawer press remove counter decor through the application fallback", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom("drawer_top_0", "drawer_bottom_0"), (id) => {
       const f = fixture();
       expect(
@@ -156,8 +156,8 @@ it("never lets a debounced drawer press remove counter decor through the applica
   );
 });
 
-it("places and removes counter decor by view ray independently of populated drawers", () => {
-  fc.assert(
+it("places and removes counter decor by view ray independently of populated drawers", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom("drawer_top_0", "drawer_bottom_0"), (id) => {
       const f = fixture();
       const front = f.rayCommand(id);
@@ -207,8 +207,8 @@ it("loads an old save without drawer properties or placements as closed and empt
   expect(block).not.toHaveProperty("end1");
 });
 
-it("uses the normal no-slot refusal for all nonallowlisted gear, never another drawer or the counter", () => {
-  fc.assert(
+it("uses the normal no-slot refusal for all nonallowlisted gear, never another drawer or the counter", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...CAMPING_GEAR_IDS),
       fc.constantFrom("drawer_top_0", "drawer_bottom_0"),
@@ -227,8 +227,8 @@ it("uses the normal no-slot refusal for all nonallowlisted gear, never another d
   );
 });
 
-it("holds one item per drawer, refuses a second item, and takes only the pressed drawer item", () => {
-  fc.assert(
+it("holds one item per drawer, refuses a second item, and takes only the pressed drawer item", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...DRAWER_GEAR_IDS),
       fc.constantFrom(...DRAWER_GEAR_IDS),
@@ -272,8 +272,8 @@ it("keeps counter top decor independent from both drawer contents", () => {
   });
 });
 
-it("closes both drawers on departure and after an undocked reload, keeping saved contents", () => {
-  fc.assert(
+it("closes both drawers on departure and after an undocked reload, keeping saved contents", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...DRAWER_GEAR_IDS),
       fc.constantFrom(...DRAWER_GEAR_IDS),
@@ -355,8 +355,8 @@ it("closes both drawers on departure and after an undocked reload, keeping saved
   );
 });
 
-it("preserves unknown saved slot ids when all known slots are occupied", () => {
-  fc.assert(
+it("preserves unknown saved slot ids when all known slots are occupied", async () => {
+  await fc.assert(
     fc.property(fc.stringMatching(/^future_[a-z]{1,15}$/), (unknown) => {
       const saved = DECOR_SLOTS.map((s) => ({
         slot: s.id,
@@ -395,8 +395,8 @@ it("does not fall back from an occupied counter surface into either open drawer"
   expect(f.world.messages.at(-1)?.name).toBe("decor_no_slot");
 });
 
-it("closes and reopens populated drawers through the existing storage use case without returning contents", () => {
-  fc.assert(
+it("closes and reopens populated drawers through the existing storage use case without returning contents", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...DRAWER_GEAR_IDS),
       fc.constantFrom("drawer_top_0", "drawer_bottom_0"),
@@ -485,8 +485,8 @@ it("refuses a decor placement before consuming its item when preserved save entr
   ).toBe(false);
 });
 
-it("syncs independent drawer item codes on changes and resync, including while opening", () => {
-  fc.assert(
+it("syncs independent drawer item codes on changes and resync, including while opening", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...DRAWER_GEAR_IDS),
       fc.constantFrom(...DRAWER_GEAR_IDS),

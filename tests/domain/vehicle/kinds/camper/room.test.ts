@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../../../src/domain/shared/decorations";
@@ -103,8 +103,8 @@ const isCabinetCell = (cell: { x: number; z: number; layer: number }) =>
       d.compartment.layer === cell.layer,
   );
 
-it("lays 107 distinct integer cells with the specified counts at any snapped pose, an open cabinet door's plate in place of a ceiling cell and the open shower door's wall in place of a wall, and no fridge plate, which stands below the ceiling (ADR 0068, 0114, 0118, 0123)", () => {
-  fc.assert(
+it("lays 107 distinct integer cells with the specified counts at any snapped pose, an open cabinet door's plate in place of a ceiling cell and the open shower door's wall in place of a wall, and no fridge plate, which stands below the ceiling (ADR 0068, 0114, 0118, 0123)", async () => {
+  await fc.assert(
     fc.property(
       location,
       yaw,
@@ -165,8 +165,8 @@ it("lays 107 distinct integer cells with the specified counts at any snapped pos
   );
 });
 
-it("makes the rear wall cells behind the aisle beside the shower-toilet selectable while its door is open, with the wall's face, and changes nothing else (ADR 0118)", () => {
-  fc.assert(
+it("makes the rear wall cells behind the aisle beside the shower-toilet selectable while its door is open, with the wall's face, and changes nothing else (ADR 0118)", async () => {
+  await fc.assert(
     fc.property(pose, fc.boolean(), openDoors, (p, open, cabinets) => {
       const shut = roomCells(p, open, cabinets, false);
       const opened = roomCells(p, open, cabinets, true);
@@ -207,8 +207,8 @@ it("makes the rear wall cells behind the aisle beside the shower-toilet selectab
   );
 });
 
-it("snaps to the nearest quarter turn without negative zero", () => {
-  fc.assert(
+it("snaps to the nearest quarter turn without negative zero", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -8, max: 8 }),
       fc.double({ min: -44.899, max: 44.899, noNaN: true }),
@@ -220,8 +220,8 @@ it("snaps to the nearest quarter turn without negative zero", () => {
   );
 });
 
-it("rotates the set of cells and types by a quarter turn", () => {
-  fc.assert(
+it("rotates the set of cells and types by a quarter turn", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const key = (x: number, y: number, z: number, type: string) =>
         `${x},${y},${z},${type}`;
@@ -241,8 +241,8 @@ it("rotates the set of cells and types by a quarter turn", () => {
   );
 });
 
-it("faces every plate inward and stacks the three door cells above the half step", () => {
-  fc.assert(
+it("faces every plate inward and stacks the three door cells above the half step", async () => {
+  await fc.assert(
     fc.property(pose, fc.boolean(), (p, open) => {
       const cells = roomCells(p, open);
       const directions = [
@@ -276,8 +276,8 @@ it("faces every plate inward and stacks the three door cells above the half step
   );
 });
 
-it("lays the two bed cells at the rear left, one layer above the floor (ADR 0092)", () => {
-  fc.assert(
+it("lays the two bed cells at the rear left, one layer above the floor (ADR 0092)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const beds = roomCells(p, false).filter((c) => c.block.type === "bed");
       expect(beds).toHaveLength(2);
@@ -297,8 +297,8 @@ it("lays the two bed cells at the rear left, one layer above the floor (ADR 0092
   );
 });
 
-it("lays the two bunk cells over the bed, two layers above the floor (ADR 0182)", () => {
-  fc.assert(
+it("lays the two bunk cells over the bed, two layers above the floor (ADR 0182)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const bunks = roomCells(p, false).filter((c) => c.block.type === "bunk");
       expect(bunks).toHaveLength(2);
@@ -318,8 +318,8 @@ it("lays the two bunk cells over the bed, two layers above the floor (ADR 0182)"
   );
 });
 
-it("covers the interior and the roof exactly once with cargo cells, slot cells, furniture block cells, and the fridge's plate cells (ADR 0093, 0097, 0098, 0123)", () => {
-  fc.assert(
+it("covers the interior and the roof exactly once with cargo cells, slot cells, furniture block cells, and the fridge's plate cells (ADR 0093, 0097, 0098, 0123)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const blocks = roomCells(p, false).filter(
         (c) =>
@@ -355,8 +355,8 @@ it("covers the interior and the roof exactly once with cargo cells, slot cells, 
   );
 });
 
-it("checks 168 unique cells including the room and keeps all 45 cargo cells outside its blocks, slots, and the fridge's plate cells (ADR 0097, 0098, 0123)", () => {
-  fc.assert(
+it("checks 168 unique cells including the room and keeps all 45 cargo cells outside its blocks, slots, and the fridge's plate cells (ADR 0097, 0098, 0123)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const room = new Set(roomCells(p, false).map(cellKey));
       const check = parkCheckCells(p).map(cellKey);
@@ -376,8 +376,8 @@ it("checks 168 unique cells including the room and keeps all 45 cargo cells outs
   );
 });
 
-it("plans only decorations, top first, and rejects any blocking or unknown cell", () => {
-  fc.assert(
+it("plans only decorations, top first, and rejects any blocking or unknown cell", async () => {
+  await fc.assert(
     fc.property(
       pose,
       fc.array(fc.constantFrom(AIR, ...CLEARABLE_DECORATIONS), {
@@ -411,8 +411,8 @@ it("plans only decorations, top first, and rejects any blocking or unknown cell"
   );
 });
 
-it("holds cargo exactly when at least one type is not air, including unknown cells", () => {
-  fc.assert(
+it("holds cargo exactly when at least one type is not air, including unknown cells", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.oneof(fc.string(), fc.constant(AIR), fc.constant(undefined))),
       (types) => {
@@ -422,8 +422,8 @@ it("holds cargo exactly when at least one type is not air, including unknown cel
   );
 });
 
-it("departs to the adjacent outside door cell facing away and encloses the floor and roof", () => {
-  fc.assert(
+it("departs to the adjacent outside door cell facing away and encloses the floor and roof", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const out = departure(p);
       const door = defined(
@@ -451,8 +451,8 @@ it("departs to the adjacent outside door cell facing away and encloses the floor
   );
 });
 
-it("starts the overflow search outside both standing boxes at every parked yaw", () => {
-  fc.assert(
+it("starts the overflow search outside both standing boxes at every parked yaw", async () => {
+  await fc.assert(
     fc.property(location, (at) => {
       for (const angle of [0, 90, 180, 270]) {
         const out = departure(parkPose(at, angle));
@@ -465,8 +465,8 @@ it("starts the overflow search outside both standing boxes at every parked yaw",
   );
 });
 
-it("checks the feet and head cells of a player standing at the exit", () => {
-  fc.assert(
+it("checks the feet and head cells of a player standing at the exit", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const exit = defined(departure(p).exit, "exit").origin;
       const feet = {
@@ -479,8 +479,8 @@ it("checks the feet and head cells of a player standing at the exit", () => {
   );
 });
 
-it("puts a deck seat at each profile seat with the measured rises, then the compact toilet seat (ADR 0095)", () => {
-  fc.assert(
+it("puts a deck seat at each profile seat with the measured rises, then the compact toilet seat (ADR 0095)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const seats = deckSeats(p);
       const world = seatWorldPositions(p, CAMPER_PROFILE.seats.positions);
@@ -510,8 +510,8 @@ it("puts a deck seat at each profile seat with the measured rises, then the comp
   );
 });
 
-it("puts the driver's deck seat at the front right at every parked pose", () => {
-  fc.assert(
+it("puts the driver's deck seat at the front right at every parked pose", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const driver = defined(deckSeats(p)[0], "driver's deck seat");
       const offset = { x: driver.x - p.x, z: driver.z - p.z };
@@ -522,8 +522,8 @@ it("puts the driver's deck seat at the front right at every parked pose", () => 
   );
 });
 
-it("checks every roof cell and clears decorations there", () => {
-  fc.assert(
+it("checks every roof cell and clears decorations there", async () => {
+  await fc.assert(
     fc.property(
       pose,
       fc.integer({ min: 0, max: 20 }),
@@ -551,8 +551,8 @@ it("checks every roof cell and clears decorations there", () => {
   );
 });
 
-it("includes roof wall plates and supported player centers beyond their edges", () => {
-  fc.assert(
+it("includes roof wall plates and supported player centers beyond their edges", async () => {
+  await fc.assert(
     fc.property(pose, fc.constantFrom(-1, 1), (p, sign) => {
       const f = forward(p.yaw);
       const roof = defined(departure(p).boxes[1], "roof box");
@@ -574,8 +574,8 @@ it("includes roof wall plates and supported player centers beyond their edges", 
   );
 });
 
-it("snaps the body and floor together above low ground and down through lower snow layers", () => {
-  fc.assert(
+it("snaps the body and floor together above low ground and down through lower snow layers", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -64, max: 300 }),
       fc.oneof(
@@ -599,8 +599,8 @@ it("snaps the body and floor together above low ground and down through lower sn
   );
 });
 
-it("clears wall-foot decorations only below a cleared matching upper half, upper first", () => {
-  fc.assert(
+it("clears wall-foot decorations only below a cleared matching upper half, upper first", async () => {
+  await fc.assert(
     fc.property(
       pose,
       fc.integer({ min: 0, max: 18 }),
@@ -685,8 +685,8 @@ it("lists the nineteen decor slots with distinct ids (ADR 0093, 0103, 0105, 0108
   );
 });
 
-it("lays each decor at its slot's cell, the yaw quarter, the slot height, and the slot's spot, or as its end of a pair block (ADR 0093, 0105, 0108)", () => {
-  fc.assert(
+it("lays each decor at its slot's cell, the yaw quarter, the slot height, and the slot's spot, or as its end of a pair block (ADR 0093, 0105, 0108)", async () => {
+  await fc.assert(
     fc.property(pose, decor, (p, all) => {
       const d = outsideCabinet(all);
       const cells = decorCells(p, all);
@@ -733,12 +733,12 @@ it("lays each decor at its slot's cell, the yaw quarter, the slot height, and th
   );
 });
 
-it("puts no decor cell on a room cell (ADR 0093)", () => {
+it("puts no decor cell on a room cell (ADR 0093)", async () => {
   const all = DECOR_SLOTS.map((s) => ({
     slot: s.id,
     item: decorItemId("potted_plant"),
   }));
-  fc.assert(
+  await fc.assert(
     fc.property(pose, (p) => {
       const room = new Set(roomCells(p, false).map(cellKey));
       for (const key of decorCells(p, all).map(cellKey))
@@ -747,8 +747,8 @@ it("puts no decor cell on a room cell (ADR 0093)", () => {
   );
 });
 
-it("lays a furniture block in every slot cell without decor but the cabinet's and none in a cargo, room, or shower-toilet cell (ADR 0097, 0105, 0114)", () => {
-  fc.assert(
+it("lays a furniture block in every slot cell without decor but the cabinet's and none in a cargo, room, or shower-toilet cell (ADR 0097, 0105, 0114)", async () => {
+  await fc.assert(
     fc.property(pose, decor, (p, d) => {
       const furniture = furnitureCells(p, d);
       expect(furniture).toHaveLength(
@@ -786,8 +786,8 @@ it("lays a furniture block in every slot cell without decor but the cabinet's an
   );
 });
 
-it("lists each slot cell once, in the order of its first slot (ADR 0097, 0105)", () => {
-  fc.assert(
+it("lists each slot cell once, in the order of its first slot (ADR 0097, 0105)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const cells = DECOR_SLOTS.map((s) => decorSlotCell(p, s));
       expect(slotCells(p)).toEqual(
@@ -799,8 +799,8 @@ it("lists each slot cell once, in the order of its first slot (ADR 0097, 0105)",
   );
 });
 
-it("lays the stove's furniture block once, at its burner's height, while the stove holds no decor (ADR 0107, 0112)", () => {
-  fc.assert(
+it("lays the stove's furniture block once, at its burner's height, while the stove holds no decor (ADR 0107, 0112)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const stove = defined(
         DECOR_SLOTS.find((s) => s.id === "stove"),
@@ -821,8 +821,8 @@ it("lays the stove's furniture block once, at its burner's height, while the sto
   );
 });
 
-it("puts each dinette deck seat under its dinette slot, the first slot cell from the seat's cell up, and no other deck seat under a slot (ADR 0097)", () => {
-  fc.assert(
+it("puts each dinette deck seat under its dinette slot, the first slot cell from the seat's cell up, and no other deck seat under a slot (ADR 0097)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const slots = new Map(
         DECOR_SLOTS.map((s) => [cellKey(decorSlotCell(p, s)), s.id]),
@@ -844,12 +844,12 @@ it("puts each dinette deck seat under its dinette slot, the first slot cell from
   );
 });
 
-it("lays the shower-toilet block in both shower-toilet cells with its plate toward the aisle (ADR 0098)", () => {
+it("lays the shower-toilet block in both shower-toilet cells with its plate toward the aisle (ADR 0098)", async () => {
   const faceOf = (v: { x: number; z: number }) => {
     if (v.z !== 0) return v.z < 0 ? 0 : 1;
     return v.x < 0 ? 2 : 3;
   };
-  fc.assert(
+  await fc.assert(
     fc.property(pose, (p) => {
       const cells = roomCells(p, false).filter(
         (c) => c.block.type === "showerToilet",
@@ -872,8 +872,8 @@ it("lays the shower-toilet block in both shower-toilet cells with its plate towa
   );
 });
 
-it("makes the wall cabinet cells cargo cells (ADR 0103)", () => {
-  fc.assert(
+it("makes the wall cabinet cells cargo cells (ADR 0103)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const exact = forward(p.yaw);
       const f = { x: Math.round(exact.x) + 0, z: Math.round(exact.z) + 0 };
@@ -896,8 +896,8 @@ it("makes the wall cabinet cells cargo cells (ADR 0103)", () => {
   );
 });
 
-it("puts the toilet seat inside the shower-toilet cell at the rear right at every parked pose (ADR 0095)", () => {
-  fc.assert(
+it("puts the toilet seat inside the shower-toilet cell at the rear right at every parked pose (ADR 0095)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const toilet = defined(
         CAMPER_PROFILE.heldSeats?.positions[0],
@@ -918,8 +918,8 @@ it("puts the toilet seat inside the shower-toilet cell at the rear right at ever
   );
 });
 
-it("stands each deck seat's rider up on the floor of an open aisle cell beside the seat: a cargo cell, or a fridge plate's cell, whose plate has no collision (ADR 0109, 0123)", () => {
-  fc.assert(
+it("stands each deck seat's rider up on the floor of an open aisle cell beside the seat: a cargo cell, or a fridge plate's cell, whose plate has no collision (ADR 0109, 0123)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const open = new Set(
         [
@@ -965,8 +965,8 @@ it("stands each deck seat's rider up on the floor of an open aisle cell beside t
   );
 });
 
-it("puts every stand spot inside the box departure seats standing players from (ADR 0068, 0109)", () => {
-  fc.assert(
+it("puts every stand spot inside the box departure seats standing players from (ADR 0068, 0109)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const inside = defined(departure(p).boxes[0], "inside box");
       for (const seat of deckSeats(p))
@@ -975,12 +975,12 @@ it("puts every stand spot inside the box departure seats standing players from (
   );
 });
 
-it("lays the cabinet blocks over the sink and the stove in the ceiling layer, in place of the ceiling, and each open cabinet door's plate on its hinge side of the aisle cell beside it (ADR 0114)", () => {
+it("lays the cabinet blocks over the sink and the stove in the ceiling layer, in place of the ceiling, and each open cabinet door's plate on its hinge side of the aisle cell beside it (ADR 0114)", async () => {
   const faceOf = (v: { x: number; z: number }) => {
     if (v.z !== 0) return v.z < 0 ? 0 : 1;
     return v.x < 0 ? 2 : 3;
   };
-  fc.assert(
+  await fc.assert(
     fc.property(pose, openDoors, (p, open) => {
       const exact = forward(p.yaw);
       const f = { x: Math.round(exact.x) + 0, z: Math.round(exact.z) + 0 };
@@ -1033,8 +1033,8 @@ it("lays the cabinet blocks over the sink and the stove in the ceiling layer, in
   );
 });
 
-it("maps each level's cells to its own aisle cell on the floor, and rejects every other room or interior cell at any pose (ADR 0092, 0182)", () => {
-  fc.assert(
+it("maps each level's cells to its own aisle cell on the floor, and rejects every other room or interior cell at any pose (ADR 0092, 0182)", async () => {
+  await fc.assert(
     fc.property(pose, (p) => {
       const room = roomCells(p, false);
       const roomKeys = new Set(room.map(cellKey));

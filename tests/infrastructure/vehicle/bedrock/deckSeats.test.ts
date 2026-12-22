@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
@@ -180,8 +180,8 @@ const point = fc.record({
   z: fc.integer({ min: -10, max: 10 }),
 });
 
-it("restores seat ownership, replaces missing seats, moves drifted seats and clears on removal", () => {
-  fc.assert(
+it("restores seat ownership, replaces missing seats, moves drifted seats and clears on removal", async () => {
+  await fc.assert(
     fc.property(
       fc.array(point, { minLength: 4, maxLength: 4 }),
       fc.integer({ min: -180, max: 180 }),
@@ -310,8 +310,8 @@ it("saves a spawned deck seat id when setting its rotation fails", () => {
   expect(spawned.location).toEqual(moved);
 });
 
-it("boards occupied deck seats in index order across gaps", () => {
-  fc.assert(
+it("boards occupied deck seats in index order across gaps", async () => {
+  await fc.assert(
     fc.property(fc.subarray([0, 1, 2, 3]), (occupied) => {
       const f = fixture();
       const seats = new DeckSeats(isStandableRoomBlock);
@@ -370,8 +370,8 @@ it("removes a loaded orphan and preserves a seat with a nearby loaded owner", ()
   expect(seat.remove).toHaveBeenCalledOnce();
 });
 
-it("removes only the deck seats whose boat seat is taken and keeps the others in place", () => {
-  fc.assert(
+it("removes only the deck seats whose boat seat is taken and keeps the others in place", async () => {
+  await fc.assert(
     fc.property(
       fc.array(point, { minLength: 4, maxLength: 4 }),
       fc.subarray([0, 1, 2, 3]),
@@ -451,8 +451,8 @@ it("boards nobody without a rideable boat, and keeps a refused rider on the deck
   expect(seats.riders(f.car).map((p) => p?.id)).toEqual(["player"]);
 });
 
-it("triggers the compact event once on each newly spawned compact seat only (ADR 0095)", () => {
-  fc.assert(
+it("triggers the compact event once on each newly spawned compact seat only (ADR 0095)", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.boolean(), { minLength: 1, maxLength: 6 }),
       (flags) => {
@@ -481,8 +481,8 @@ it("triggers the compact event once on each newly spawned compact seat only (ADR
   );
 });
 
-it("triggers the driver event once on each newly spawned driver seat only (ADR 0177)", () => {
-  fc.assert(
+it("triggers the driver event once on each newly spawned driver seat only (ADR 0177)", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.record({ compact: fc.boolean(), driver: fc.boolean() }), {
         minLength: 1,
@@ -523,8 +523,8 @@ it("triggers the driver event once on each newly spawned driver seat only (ADR 0
   );
 });
 
-it("ejects every deck seat rider in seat order and returns them (ADR 0095)", () => {
-  fc.assert(
+it("ejects every deck seat rider in seat order and returns them (ADR 0095)", async () => {
+  await fc.assert(
     fc.property(fc.subarray([0, 1, 2, 3, 4]), (occupied) => {
       const f = fixture();
       const seats = new DeckSeats(isStandableRoomBlock);
@@ -552,8 +552,8 @@ it("ejects every deck seat rider in seat order and returns them (ADR 0095)", () 
   );
 });
 
-it("stands up exactly the players who left a kept deck seat for nothing, at their seat's spot, keeping their view (ADR 0109)", () => {
-  fc.assert(
+it("stands up exactly the players who left a kept deck seat for nothing, at their seat's spot, keeping their view (ADR 0109)", async () => {
+  await fc.assert(
     fc.property(
       fc.subarray([0, 1, 2, 3, 4]),
       fc.subarray([0, 1, 2, 3, 4]),

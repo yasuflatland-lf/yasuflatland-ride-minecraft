@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { normalizeYaw } from "../../../../src/domain/shared/vec";
 import { initialMotion } from "../../../../src/domain/vehicle/motion/motion";
@@ -22,8 +22,8 @@ const LIMITS = {
 };
 const tyres = { handbrakeGrip: 1, creepSpeed: 0 };
 const n = (min: number, max: number) => fc.double({ min, max, noNaN: true });
-it("turns by -steer * turnRate per tick at any speed, standing included", () =>
-  fc.assert(
+it("turns by -steer * turnRate per tick at any speed, standing included", async () =>
+  await fc.assert(
     fc.property(n(-180, 180), n(-0.1, 0.45), n(-1, 1), (yaw, speed, steer) => {
       const state = { ...initialMotion(yaw), speed };
       const a = pivotGroundStep(
@@ -45,8 +45,8 @@ it("turns by -steer * turnRate per tick at any speed, standing included", () =>
         expect(normalizeYaw(s.state.yaw - yaw)).toBeCloseTo(-steer * 3, 9);
     }),
   ));
-it("brakes toward zero by brake and never crosses it", () =>
-  fc.assert(
+it("brakes toward zero by brake and never crosses it", async () =>
+  await fc.assert(
     fc.property(n(-10, 10), n(0, 1), (s, b) => {
       expect(Math.abs(pivotSpeed(s, b))).toBe(Math.max(0, Math.abs(s) - b));
       expect(pivotSpeed(s, b) * s).toBeGreaterThanOrEqual(0);

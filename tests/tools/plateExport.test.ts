@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -23,7 +23,7 @@ describe.each([{ frame: [-1, 1, -1] }, { frame: [1, 1, 1] }])(
     it("preserves every rotated source corner and detects a mirrored basis", async () => {
       const angle = fc.integer({ min: -180, max: 180 });
       await fc.assert(
-        fc.asyncProperty(
+        fc.property(
           angle,
           angle,
           angle,

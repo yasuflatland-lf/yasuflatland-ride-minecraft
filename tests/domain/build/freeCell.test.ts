@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { freeCellAbove } from "../../../src/domain/build/freeCell";
 import { cellOf } from "../../../src/domain/shared/cells";
 
-it("returns the first pair of air cells, preserving the column and treating above the top as air", () => {
-  fc.assert(
+it("returns the first pair of air cells, preserving the column and treating above the top as air", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -64, max: 319 }),
       fc.integer({ min: -100, max: 100 }),

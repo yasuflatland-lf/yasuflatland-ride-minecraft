@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import { soundId } from "../../../src/domain/shared/soundId";
@@ -179,8 +179,8 @@ class Sim {
 }
 
 describe("Vehicle (aggregate)", () => {
-  it("reports the seat 0 rider as driverId", () => {
-    fc.assert(
+  it("reports the seat 0 rider as driverId", async () => {
+    await fc.assert(
       fc.property(fc.string(), (driver) => {
         const sim = new Sim();
         const vehicle = createVehicle("suv", asVehicleId("car"), 0);
@@ -195,11 +195,11 @@ describe("Vehicle (aggregate)", () => {
     );
   });
 
-  it("lists settled riders in seat order and forgets riders who leave", () => {
+  it("lists settled riders in seat order and forgets riders who leave", async () => {
     const seats = fc.shuffledSubarray([0, 1, 2, 3]);
     const players = ["sam", "lee", "jo", "kai"].map(asPlayerId);
     const playerAt = (seat: number) => defined(players[seat], "seat occupant");
-    fc.assert(
+    await fc.assert(
       fc.property(seats, seats, (before, after) => {
         const vehicle = createVehicle("suv", asVehicleId("car"), 0);
         const sim = new Sim();
@@ -246,8 +246,8 @@ describe("Vehicle (aggregate)", () => {
     expect(sim.pos.z).toBeGreaterThan(5);
   });
 
-  it("uses the driver's input ahead of conflicting test input", () => {
-    fc.assert(
+  it("uses the driver's input ahead of conflicting test input", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.5, max: 1, noNaN: true }), (throttle) => {
         const vehicle = createVehicle("suv", asVehicleId("car"), 0);
         const out = vehicle.tick({
@@ -281,7 +281,7 @@ describe("Vehicle (aggregate)", () => {
     expect(Math.hypot(sim.pos.x, sim.pos.z)).toBeLessThan(0.01);
   });
 
-  it("turns to a boarding driver's view only below mountAlignSpeed, forward or reversing (ADR 0019)", () => {
+  it("turns to a boarding driver's view only below mountAlignSpeed, forward or reversing (ADR 0019)", async () => {
     // One tick of this throttle from a standstill gives exactly mountAlignSpeed.
     const creep =
       (MOTION.mountAlignSpeed / SUV_SPEC.accel) * SPEC.throttleFullAt;
@@ -300,7 +300,7 @@ describe("Vehicle (aggregate)", () => {
     const view = fc
       .integer({ min: 1_000, max: 35_000 })
       .map((c) => (c < 18_000 ? c : c - 36_000) / 100);
-    fc.assert(
+    await fc.assert(
       fc.property(run, view, ({ throttle, ticks }, viewYaw) => {
         const sim = new Sim();
         const v = createVehicle("suv", asVehicleId("car"), 0);
@@ -318,8 +318,8 @@ describe("Vehicle (aggregate)", () => {
     );
   });
 
-  it("keeps the heading when a seated driver looks around while stopped", () => {
-    fc.assert(
+  it("keeps the heading when a seated driver looks around while stopped", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         fc.array(fc.double({ min: -180, max: 180, noNaN: true }), {
@@ -341,8 +341,8 @@ describe("Vehicle (aggregate)", () => {
     );
   });
 
-  it("jumps up a one- or two-block step ahead in any heading, but never at a three-block wall", () => {
-    fc.assert(
+  it("jumps up a one- or two-block step ahead in any heading, but never at a three-block wall", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: -180, max: 180, noNaN: true }), (yaw) => {
         const stepDistance = 8;
         const drive = (height: number) => {
@@ -366,8 +366,8 @@ describe("Vehicle (aggregate)", () => {
     );
   });
 
-  it("jumps up a step that only one look-ahead lane reaches, in any heading (ADR 0004)", () => {
-    fc.assert(
+  it("jumps up a step that only one look-ahead lane reaches, in any heading (ADR 0004)", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -180, max: 179 }),
         fc.constantFrom(...stepLanes(SUV_TRANSFORMING.stepLaneOffset)),
@@ -389,8 +389,8 @@ describe("Vehicle (aggregate)", () => {
     );
   });
 
-  it("never jumps up a step while a ceiling hangs right above the roof, in any heading", () => {
-    fc.assert(
+  it("never jumps up a step while a ceiling hangs right above the roof, in any heading", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: -180, max: 179 }), (yaw) => {
         const stepDistance = 8;
         const f = forward(yaw);
@@ -490,8 +490,8 @@ describe("Vehicle (aggregate)", () => {
     expect.unreachable("the vehicle never jumped the step");
   });
 
-  it("with repelling disabled, queries nearby targets only while faster than ramMinSpeed (ADR 0006)", () => {
-    fc.assert(
+  it("with repelling disabled, queries nearby targets only while faster than ramMinSpeed (ADR 0006)", async () => {
+    await fc.assert(
       fc.property(
         // Each throttle is held for a while, so runs reach both sides of
         // ramMinSpeed, forward and in reverse.
@@ -624,8 +624,8 @@ describe("Vehicle (aggregate)", () => {
     expect(vehicle.receiveHit(second, window + 4)).toBe(true);
   });
 
-  it("a rebuilt vehicle keeps its heading and emits no seat events on its first tick with riders already seated", () => {
-    fc.assert(
+  it("a rebuilt vehicle keeps its heading and emits no seat events on its first tick with riders already seated", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         fc.double({ min: -180, max: 180, noNaN: true }),
@@ -662,8 +662,8 @@ describe("Vehicle (aggregate)", () => {
 });
 
 describe("Vehicle booster switch", () => {
-  it("toggles only for the driver after an idle cooldown independent of headlights", () => {
-    fc.assert(
+  it("toggles only for the driver after an idle cooldown independent of headlights", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 0, max: 20 })), (gaps) => {
         const driver = riderView("driver");
         const passenger = riderView("passenger", { seat: 1 });
@@ -722,8 +722,8 @@ describe("Vehicle booster switch", () => {
 describe("Vehicle headlight switch (ADR 0020)", () => {
   const driver: RiderView = riderView("d", { offset: seatOffset(0, 0) });
 
-  it("flips only on a use that follows a cooldown of idle switch", () => {
-    fc.assert(
+  it("flips only on a use that follows a cooldown of idle switch", async () => {
+    await fc.assert(
       fc.property(
         fc
           .uniqueArray(fc.integer({ min: 0, max: 200 }))
@@ -752,8 +752,8 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
     z: fc.double({ min: -1e5, max: 1e5, noNaN: true }),
   });
 
-  it("lights the cells of its kind's beam pattern along its own heading", () => {
-    fc.assert(
+  it("lights the cells of its kind's beam pattern along its own heading", async () => {
+    await fc.assert(
       fc.property(kind, heading, location, (k, h, at) => {
         const v = createVehicle(k, asVehicleId("v"), h);
         expect(v.headlightCells(at)).toEqual(
@@ -763,8 +763,8 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
     );
   });
 
-  it("lights along the heading the driver gave it on the tick", () => {
-    fc.assert(
+  it("lights along the heading the driver gave it on the tick", async () => {
+    await fc.assert(
       fc.property(kind, heading, heading, location, (k, h, driverYaw, at) => {
         const v = createVehicle(k, asVehicleId("v"), h);
         const f = forward(h);
@@ -804,8 +804,8 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
 });
 
 describe("Vehicle water depth context", () => {
-  it("passes submerged depth to the form transition and emits it only once", () => {
-    fc.assert(
+  it("passes submerged depth to the form transition and emits it only once", async () => {
+    await fc.assert(
       fc.property(
         fc.double({
           min: SUV_SPEC.carHeight,
@@ -862,8 +862,8 @@ describe("Vehicle water depth context", () => {
   });
 });
 
-it("passes cut columns and paving through unchanged, including when omitted (ADRs 0137, 0181)", () => {
-  fc.assert(
+it("passes cut columns and paving through unchanged, including when omitted (ADRs 0137, 0181)", async () => {
+  await fc.assert(
     fc.property(
       fc.option(
         fc.array(
@@ -924,10 +924,10 @@ it("passes cut columns and paving through unchanged, including when omitted (ADR
   );
 });
 
-it("blanks exactly the occupied dock seats in the outcome", () => {
+it("blanks exactly the occupied dock seats in the outcome", async () => {
   const slots = SPORTSBOAT_PROFILE.seats.positions.map((_, seat) => seat);
   const coordinate = fc.integer({ min: -100, max: 100 });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(fc.record({ x: coordinate, y: coordinate, z: coordinate }), {
         minLength: slots.length,
@@ -1055,7 +1055,7 @@ describe("seat-taken hook", () => {
     expect(retry.boardDeckRiders).toBe(false);
   });
 
-  it("orders vacated and newly taken seat commands before mounting and stepping", () => {
+  it("orders vacated and newly taken seat commands before mounting and stepping", async () => {
     const slots = SUV_PROFILE.seats.positions.map((_, seat) => seat);
     const assignments = fc
       .tuple(
@@ -1068,7 +1068,7 @@ describe("seat-taken hook", () => {
       .map(([ids, seats]) =>
         seats.map((seat, i) => [defined(ids[i], "rider"), seat] as const),
       );
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(assignments, { minLength: 2, maxLength: 12 }),
         (frames) => {
@@ -1226,8 +1226,8 @@ describe("hints (ADR 0086)", () => {
     expect(vehicle.receiveHit(asPlayerId("p"), 0)).toBe(false);
   });
 
-  it("keeps a shown bumper hint for a player who steps up to the margin into the body", () => {
-    fc.assert(
+  it("keeps a shown bumper hint for a player who steps up to the margin into the body", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.01, max: SPEC.hintExitMargin - 0.01, noNaN: true }),
         (inside) => {
@@ -1254,8 +1254,8 @@ describe("hints (ADR 0086)", () => {
     });
   });
 
-  it("keeps a shown hint up to the exit margin past its reach", () => {
-    fc.assert(
+  it("keeps a shown hint up to the exit margin past its reach", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.01, max: SPEC.hintExitMargin - 0.01, noNaN: true }),
         (past) => {
@@ -1283,8 +1283,8 @@ describe("hints (ADR 0086)", () => {
   });
 });
 
-it("exposes a room only for kinds with the room capability", () => {
-  fc.assert(
+it("exposes a room only for kinds with the room capability", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...VEHICLE_KINDS),
       fc.integer(),
@@ -1381,9 +1381,9 @@ describe("drive-reported ram half width", () => {
     };
   }
 
-  it("hits iff the lateral offset is within this tick's clamped width plus the target half width", () => {
+  it("hits iff the lateral offset is within this tick's clamped width plus the target half width", async () => {
     const width = fc.integer({ min: 0, max: 80 }).map((n) => n / 4);
-    fc.assert(
+    await fc.assert(
       fc.property(
         width,
         fc.option(width, { nil: undefined }),
@@ -1422,8 +1422,8 @@ describe("drive-reported ram half width", () => {
   });
 });
 
-it("shelters only a resting, occupied vehicle with a shelter profile", () => {
-  fc.assert(
+it("shelters only a resting, occupied vehicle with a shelter profile", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("suv", "bulldozer"),
       fc.constantFrom("empty", "passenger", "test", "deck"),
@@ -1545,7 +1545,7 @@ describe("hostile mob contacts", () => {
       nearby,
     });
   }
-  it("a ram and a repel never hit one ID twice in a tick", () => {
+  it("a ram and a repel never hit one ID twice in a tick", async () => {
     const { halfWidth, front, rear } = SUV_PROFILE.body;
     const offsets = (min: number, max: number) =>
       fc.array(
@@ -1556,7 +1556,7 @@ describe("hostile mob contacts", () => {
         }),
         { minLength: 1, maxLength: 5 },
       );
-    fc.assert(
+    await fc.assert(
       fc.property(
         offsets(0.1, front),
         offsets(-rear, -0.1),

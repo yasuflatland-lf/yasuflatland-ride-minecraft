@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { CopyBox } from "../../../src/application/build/copyBox";
@@ -11,8 +11,8 @@ import { aimLiveHeight } from "../../support/buildSession";
 import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-it("captures the selected layers and choice facing immediately for Copy and Cut", () => {
-  fc.assert(
+it("captures the selected layers and choice facing immediately for Copy and Cut", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...FACINGS),
       fc.constantFrom("copy", "cut"),

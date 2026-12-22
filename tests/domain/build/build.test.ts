@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   blockStateOf,
@@ -30,8 +30,8 @@ const keys = (cells: Iterable<{ x: number; y: number; z: number }>) =>
   [...cells].map((cell) => cellKey(cellOf(cell))).sort();
 
 describe("Box", () => {
-  it("is built the same from either corner, with min <= max", () => {
-    fc.assert(
+  it("is built the same from either corner, with min <= max", async () => {
+    await fc.assert(
       fc.property(cell, cell, (a, b) => {
         const box = boxOf(a, b);
         expect(box).toEqual(boxOf(b, a));
@@ -42,8 +42,8 @@ describe("Box", () => {
     );
   });
 
-  it("counts its cells as its volume, and contains each of them", () => {
-    fc.assert(
+  it("counts its cells as its volume, and contains each of them", async () => {
+    await fc.assert(
       fc.property(smallBox, (box) => {
         const cells = [...cellsOf(box)];
         expect(cells.length).toBe(volume(box));
@@ -63,7 +63,7 @@ describe("Box", () => {
     expect(cells[4]).toEqual({ x: 0, y: 1, z: 0 });
   });
 
-  it("returns at most maxPoints edge points, all on an edge of the box", () => {
+  it("returns at most maxPoints edge points, all on an edge of the box", async () => {
     const onEdge = (box: CellBox, c: { x: number; y: number; z: number }) => {
       const extremes =
         Number(c.x === box.min.x || c.x === box.max.x) +
@@ -71,7 +71,7 @@ describe("Box", () => {
         Number(c.z === box.min.z || c.z === box.max.z);
       return contains(box, cellOf(c)) && extremes >= 2;
     };
-    fc.assert(
+    await fc.assert(
       fc.property(
         smallBox,
         fc.integer({ min: 0, max: 40 }),
@@ -89,8 +89,8 @@ describe("Box", () => {
 });
 
 describe("edgePoints coverage", () => {
-  it("returns every distinct edge cell when the limit is not reached", () => {
-    fc.assert(
+  it("returns every distinct edge cell when the limit is not reached", async () => {
+    await fc.assert(
       fc.property(smallBox, (box) => {
         const expected = [...cellsOf(box)].filter((c) => {
           const extremes =
@@ -114,8 +114,8 @@ describe("edgePoints coverage", () => {
 });
 
 describe("BlockState", () => {
-  it("sorts and freezes its state keys, including __proto__", () => {
-    fc.assert(
+  it("sorts and freezes its state keys, including __proto__", async () => {
+    await fc.assert(
       fc.property(
         fc.dictionary(
           fc.string({ minLength: 1, maxLength: 4 }).map((k) => `k${k}`),
@@ -135,8 +135,8 @@ describe("BlockState", () => {
     ]);
   });
 
-  it("ignores the order of state keys", () => {
-    fc.assert(
+  it("ignores the order of state keys", async () => {
+    await fc.assert(
       fc.property(
         fc.dictionary(
           fc.string({ minLength: 1, maxLength: 4 }),
@@ -170,9 +170,9 @@ describe("BlockState", () => {
     ).toBe(false);
   });
 
-  it("ignores derived corner values and their absence", () => {
+  it("ignores derived corner values and their absence", async () => {
     const corners = fc.constantFrom("none", "inner_left", "outer_right");
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 3 }),
         fc.boolean(),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   asPlayerId,
@@ -46,9 +46,9 @@ describe.each(["sportsboat", "camper"] as const)("%s chosen driver", (kind) => {
     }
   });
 
-  it("only lets the chosen driver take the wheel as the rider list packs", () => {
+  it("only lets the chosen driver take the wheel as the rider list packs", async () => {
     const players = ["a", "b", "c", "d"].map(asPlayerId);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(fc.shuffledSubarray(players), { minLength: 1, maxLength: 30 }),
         (ticks) => {

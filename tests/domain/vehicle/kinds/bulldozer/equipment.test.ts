@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { defineEquipmentSwitch } from "../../../../../src/domain/vehicle/equipment/equipment";
 import { BulldozerDrive } from "../../../../../src/domain/vehicle/kinds/bulldozer/drive";
@@ -50,8 +50,8 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
       expect(items).toContain(`${NAMESPACE}:${item}`);
   });
 
-  it("reports the blade switch as up exactly when the blade target is raised", () => {
-    fc.assert(
+  it("reports the blade switch as up exactly when the blade target is raised", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.boolean(), { maxLength: 20 }), (switches) => {
         const drive = new BulldozerDrive(0, {});
         for (const raised of switches)
@@ -63,10 +63,10 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
     );
   });
 
-  it("binds every equipment switch and accepts every declared state", () => {
+  it("binds every equipment switch and accepts every declared state", async () => {
     for (const equipmentSwitch of BULLDOZER_EQUIPMENT.switches) {
       const { states } = equipmentSwitch;
-      fc.assert(
+      await fc.assert(
         fc.property(fc.array(fc.constantFrom(...states)), (changes) => {
           const drive = new BulldozerDrive(0, {});
           expect(drive.equipment.state(equipmentSwitch)).toBeDefined();
@@ -79,11 +79,11 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
     }
   });
 
-  it("leaves every switch unchanged after an invalid state or unknown item", () => {
+  it("leaves every switch unchanged after an invalid state or unknown item", async () => {
     const switches = BULLDOZER_EQUIPMENT.switches;
     const statesOf = (drive: BulldozerDrive) =>
       switches.map((equipmentSwitch) => drive.equipment.state(equipmentSwitch));
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.tuple(
           ...switches.map((equipmentSwitch) =>
@@ -146,8 +146,8 @@ describe("bulldozer equipment rule (ADR 0139)", () => {
   });
 });
 
-it("rejects unknown switches or states without changing the blade target", () => {
-  fc.assert(
+it("rejects unknown switches or states without changing the blade target", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(BLADE_SWITCH, ROAD_PAVER_SWITCH),
       fc.oneof(fc.string(), fc.constantFrom("up", "down")),

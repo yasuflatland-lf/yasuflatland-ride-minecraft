@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId, type VehicleId } from "../../../../src/domain/shared/ids";
 import { VehicleHolds } from "../../../../src/infrastructure/vehicle/bedrock/vehicleHolds";
@@ -22,8 +22,8 @@ const operation = fc.oneof(
 );
 
 describe("VehicleHolds", () => {
-  it("tracks held vehicles across any sequence of holds, clears, releases and sweeps", () => {
-    fc.assert(
+  it("tracks held vehicles across any sequence of holds, clears, releases and sweeps", async () => {
+    await fc.assert(
       fc.property(fc.array(operation), (operations) => {
         const holds = new VehicleHolds();
         const model = new Set<VehicleId>();

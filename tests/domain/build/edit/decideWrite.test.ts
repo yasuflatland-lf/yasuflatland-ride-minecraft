@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { blockStateOf } from "../../../../src/domain/build/blockState";
 import {
@@ -8,9 +8,9 @@ import {
 } from "../../../../src/domain/build/edit/decideWrite";
 import { cellOf } from "../../../../src/domain/shared/cells";
 
-it("keeps Undo only with zero changes and unreadable cells", () => {
+it("keeps Undo only with zero changes and unreadable cells", async () => {
   const count = fc.oneof(fc.constant(0), fc.integer({ min: 1 }));
-  fc.assert(
+  await fc.assert(
     fc.property(count, count, (changed, unreadable) => {
       expect(keepsUndoEntry({ changed, unreadable })).toBe(
         changed === 0 && unreadable > 0,
@@ -24,8 +24,8 @@ describe.each([
   { kind: "undo", skippedOnFailure: 1, recordsWrite: false },
   { kind: "irreversible", skippedOnFailure: 0, recordsWrite: false },
 ] as const)("$kind cell edit", ({ kind, skippedOnFailure, recordsWrite }) => {
-  it("decides writes before querying world protection", () => {
-    fc.assert(
+  it("decides writes before querying world protection", async () => {
+    await fc.assert(
       fc.property(fc.integer(), fc.boolean(), (direction, allowed) => {
         const cell = cellOf({ x: direction, y: 64, z: 0 });
         const before = blockStateOf("minecraft:oak_stairs", {
@@ -152,8 +152,8 @@ describe.each([
     );
   });
 
-  it("counts each outcome and records successful undoable writes", () => {
-    fc.assert(
+  it("counts each outcome and records successful undoable writes", async () => {
+    await fc.assert(
       fc.property(fc.integer(), fc.integer(), (x, z) => {
         const before = blockStateOf("minecraft:stone");
         const after = blockStateOf("minecraft:dirt");

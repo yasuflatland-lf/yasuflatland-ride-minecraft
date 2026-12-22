@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
@@ -68,8 +68,8 @@ function setup(anchor = cellOf({ x: 0, y: 1, z: 0 }), blockCount = 8) {
   return { repo, session, world, players, feedback, store, start, paste, cmd };
 }
 
-it("clears the target and keeps the clipboard and manual turn", () => {
-  fc.assert(
+it("clears the target and keeps the clipboard and manual turn", async () => {
+  await fc.assert(
     fc.property(
       origin,
       origin,
@@ -109,8 +109,8 @@ it("clears the target and keeps the clipboard and manual turn", () => {
   );
 });
 
-it("captures before replacement, records only after place, retains older snapshots and counts the clipboard", () => {
-  fc.assert(
+it("captures before replacement, records only after place, retains older snapshots and counts the clipboard", async () => {
+  await fc.assert(
     fc.property(origin, fc.nat({ max: 100 }), (anchor, count) => {
       const e = setup(anchor, count);
       const old = structureHandle("older");
@@ -175,8 +175,8 @@ it("captures before replacement, records only after place, retains older snapsho
   );
 });
 
-it("refuses any protected cell before touching structures", () => {
-  fc.assert(
+it("refuses any protected cell before touching structures", async () => {
+  await fc.assert(
     fc.property(origin, fc.integer({ min: 0, max: 7 }), (anchor, index) => {
       const e = setup(anchor);
       const cells = [...cellsOf(e.cmd.target.box)];
@@ -259,8 +259,8 @@ it.each(["tooLarge", "unreadable", "place"] as const)(
   },
 );
 
-it("lifts only an occupant buried by a non-open cell inside the pasted box", () => {
-  fc.assert(
+it("lifts only an occupant buried by a non-open cell inside the pasted box", async () => {
+  await fc.assert(
     fc.property(
       origin,
       fc.constantFrom("feet", "head", "outside", "dimension", "open", "absent"),
@@ -297,8 +297,8 @@ it("lifts only an occupant buried by a non-open cell inside the pasted box", () 
   );
 });
 
-it("discards the clipboard and paste snapshot before removing the session, and tolerates repeated end", () => {
-  fc.assert(
+it("discards the clipboard and paste snapshot before removing the session, and tolerates repeated end", async () => {
+  await fc.assert(
     fc.property(origin, (anchor) => {
       const e = setup(anchor);
       expect(e.paste.execute(e.cmd)).toBe("pasted");

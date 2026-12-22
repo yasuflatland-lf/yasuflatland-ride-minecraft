@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   boxFromSize,
@@ -17,8 +17,8 @@ const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const dimension = fc.integer({ min: 1, max: 1024 });
 const size = fc.record({ x: dimension, y: dimension, z: dimension });
 
-it("preserves volume and height with the smallest union containing both boxes", () => {
-  fc.assert(
+it("preserves volume and height with the smallest union containing both boxes", async () => {
+  await fc.assert(
     fc.property(cell, size, (min, size) => {
       const source = boxFromSize(cellOf(min), size);
       const before = structuredClone(source);
@@ -55,8 +55,8 @@ it("preserves volume and height with the smallest union containing both boxes", 
   );
 });
 
-it("keeps a square footprint in the same box", () => {
-  fc.assert(
+it("keeps a square footprint in the same box", async () => {
+  await fc.assert(
     fc.property(cell, dimension, dimension, (min, side, height) => {
       const source = boxFromSize(cellOf(min), { x: side, y: height, z: side });
       expect(planRotationAboutCenter(source).target).toEqual(source);
@@ -64,8 +64,8 @@ it("keeps a square footprint in the same box", () => {
   );
 });
 
-it("returns the original box after two turns and after four", () => {
-  fc.assert(
+it("returns the original box after two turns and after four", async () => {
+  await fc.assert(
     fc.property(cell, size, (min, size) => {
       const source = boxFromSize(cellOf(min), size);
       const once = planRotationAboutCenter(source).target;
@@ -79,8 +79,8 @@ it("returns the original box after two turns and after four", () => {
   );
 });
 
-it("swaps the horizontal sides about the center, truncating half cells toward zero", () => {
-  fc.assert(
+it("swaps the horizontal sides about the center, truncating half cells toward zero", async () => {
+  await fc.assert(
     fc.property(cell, size, (min, size) => {
       const plan = planRotationAboutCenter(boxFromSize(cellOf(min), size));
       const offset = Math.trunc((size.x - size.z) / 2);
@@ -130,8 +130,8 @@ it("does not freeze or retain mutable input corners", () => {
   expect(plan).toEqual(before);
 });
 
-it("keeps the center within half a cell and returns the box after four turns", () => {
-  fc.assert(
+it("keeps the center within half a cell and returns the box after four turns", async () => {
+  await fc.assert(
     fc.property(cell, size, fc.integer({ min: 1, max: 12 }), (min, size, n) => {
       const source = boxFromSize(cellOf(min), size);
       let target = source;

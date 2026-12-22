@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   BoostRule,
@@ -11,8 +11,8 @@ import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 const speed = fc.double({ min: 0.01, max: 10, noNaN: true });
 const scale = fc.double({ min: 1, max: 5, noNaN: true });
 
-it("freezes valid boost rules and rejects invalid flight scales", () => {
-  fc.assert(
+it("freezes valid boost rules and rejects invalid flight scales", async () => {
+  await fc.assert(
     fc.property(scale, (flightScale) => {
       const rule = new BoostRule(flightScale);
       expect(rule.flightScale).toBe(flightScale);
@@ -23,7 +23,7 @@ it("freezes valid boost rules and rejects invalid flight scales", () => {
     expect(() => new BoostRule(invalid)).toThrow(RangeError);
 });
 
-it("scales only maxSpeed in frozen copies of the limits and air medium", () => {
+it("scales only maxSpeed in frozen copies of the limits and air medium", async () => {
   const limits = fc.record({
     maxSpeed: speed,
     maxReverse: speed,
@@ -36,7 +36,7 @@ it("scales only maxSpeed in frozen copies of the limits and air medium", () => {
     grip: speed,
   });
   const medium = fc.record({ maxSpeed: speed, drag: speed, wallDrag: speed });
-  fc.assert(
+  await fc.assert(
     fc.property(limits, medium, scale, (normal, air, factor) => {
       const raisedLimits = boostedLimits(Object.freeze(normal), factor);
       const raisedAir = boostedMedium(Object.freeze(air), factor);
@@ -54,8 +54,8 @@ it("scales only maxSpeed in frozen copies of the limits and air medium", () => {
   );
 });
 
-it("raises the ceiling immediately and bleeds one step per tick back to normal", () => {
-  fc.assert(
+it("raises the ceiling immediately and bleeds one step per tick back to normal", async () => {
+  await fc.assert(
     fc.property(speed, scale, (normal, factor) => {
       const ceiling = new SpeedCeiling(normal);
       expect(ceiling.next(false, factor)).toBe(normal);

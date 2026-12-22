@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { Vec3 } from "../../../../../src/domain/shared/vec";
 import { parseDecor } from "../../../../../src/domain/vehicle/kinds/camper/decorData";
@@ -64,8 +64,8 @@ it("reconstructs the measured counter and aisle at the parked pose", () => {
   });
   expect(drawerPressCell(pose, floor)).toEqual(counter);
 });
-it("closes empty open drawers and returns populated contents for each recorded floor ray", () => {
-  fc.assert(
+it("closes empty open drawers and returns populated contents for each recorded floor ray", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...points), fc.boolean(), (point, full) => {
       expect(
         drawerBlockHit(pose, floor, eye, point, full ? contents : [], opened),
@@ -103,8 +103,8 @@ it("closes empty open drawers and returns populated contents for each recorded f
     }),
   );
 });
-it("places in the hit bottom slot and cannot fall back from a missed floor ray", () => {
-  fc.assert(
+it("places in the hit bottom slot and cannot fall back from a missed floor ray", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...points), (point) => {
       expect(
         camperRoom(drive()).decor.decorSlotFor(
@@ -175,8 +175,8 @@ it("uses the recorded itemUse view ray and confines the touch fallback to a sole
     camperRoom(both).storage.drawerTarget({ eye, direction: away, feet }, mug),
   ).toBeUndefined();
 });
-it("ignores other floor cells and rays missing every target", () => {
-  fc.assert(
+it("ignores other floor cells and rays missing every target", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 30 }), (offset) => {
       const other = { ...floor, z: floor.z + offset };
       expect(drawerPressCell(pose, other)).toBeUndefined();
@@ -204,8 +204,8 @@ it("ignores other floor cells and rays missing every target", () => {
     drawerBlockHit(pose, floor, eye, { x: 181, y: -59, z: 89.8 }, [], opened),
   ).toBeUndefined();
 });
-it("hits aisle fronts across all yaws and preserves the upper front above an open lower drawer", () => {
-  fc.assert(
+it("hits aisle fronts across all yaws and preserves the upper front above an open lower drawer", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0, 90, 180, -90),
       fc.double({ min: 20, max: 28, noNaN: true }),

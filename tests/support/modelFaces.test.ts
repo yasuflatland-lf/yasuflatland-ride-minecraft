@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { type Bone, boneChain, type Cube, worldCorners } from "./geometry";
 import { modelFaces, overlapArea, planeBucketKey } from "./modelFaces";
@@ -29,7 +29,7 @@ describe("world corners", () => {
       "print(json.dumps(corners(json.load(sys.stdin))))",
     ].join("\n");
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         triple,
         triple,
         triple,
@@ -133,10 +133,10 @@ describe("model faces", () => {
     );
   });
 
-  it("clips symmetrically, within both face areas, independent of translation", () => {
+  it("clips symmetrically, within both face areas, independent of translation", async () => {
     const width = fc.integer({ min: 1, max: 16 }).map((n) => n / 4);
     const angle = fc.integer({ min: -180, max: 180 });
-    fc.assert(
+    await fc.assert(
       fc.property(
         width,
         width,

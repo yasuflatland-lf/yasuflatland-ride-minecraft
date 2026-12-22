@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { SwitchEquipment } from "../../../src/application/vehicle/switchEquipment";
 import { SwitchFeedback } from "../../../src/application/vehicle/switchFeedback";
@@ -23,8 +23,8 @@ const driver: RiderView = {
   raw: { moveX: 0, moveY: 0, jump: false },
 };
 
-it("reports the new tool state only for successful chase-camera switches", () => {
-  fc.assert(
+it("reports the new tool state only for successful chase-camera switches", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         ["bulldozer", "blade_switch", "up", "down", "blade_up", "blade_down"],

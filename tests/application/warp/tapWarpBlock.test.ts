@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { WarpBlockTaps } from "../../../src/application/warp/ports/blockTaps";
 import { RemoveWarpPoint } from "../../../src/application/warp/removeWarpPoint";
@@ -137,7 +137,7 @@ it("settles each player's taps independently while the block remains intact", as
       ),
     );
   await fc.assert(
-    fc.asyncProperty(events, async (taps) => {
+    fc.property(events, async (taps) => {
       const f = fixture();
       const results: Promise<boolean>[] = [];
       const useCase = new TapWarpBlock(
@@ -174,7 +174,7 @@ it("settles each player's taps independently while the block remains intact", as
 
 it("cancels all pending players' taps when their shared count breaks the block", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(
         fc.integer({ min: 0, max: 2 }),
         fc.integer({ min: 0, max: 2 }),
@@ -199,7 +199,7 @@ it("cancels all pending players' taps when their shared count breaks the block",
 
 it("breaks and removes the entry exactly once after three taps inside the window", async () => {
   await fc.assert(
-    fc.asyncProperty(gap, gap, async (first, second) => {
+    fc.property(gap, gap, async (first, second) => {
       const f = fixture();
       await f.run(0);
       await f.run(first);
@@ -218,7 +218,7 @@ it("breaks and removes the entry exactly once after three taps inside the window
 
 it("opens the list once, for the last tap, when one or two taps settle", async () => {
   await fc.assert(
-    fc.asyncProperty(fc.integer({ min: 1, max: 2 }), gap, async (count, g) => {
+    fc.property(fc.integer({ min: 1, max: 2 }), gap, async (count, g) => {
       const f = fixture();
       for (let i = 0; i < count; i++) await f.run(i * g);
       const last = (count - 1) * g;
@@ -234,19 +234,16 @@ it("opens the list once, for the last tap, when one or two taps settle", async (
 
 it("starts the count again after a gap longer than the window", async () => {
   await fc.assert(
-    fc.asyncProperty(
-      fc.integer({ min: resetTicks + 1, max: 1000 }),
-      async (g) => {
-        const f = fixture();
-        await f.run(0);
-        await f.run(1);
-        await f.run(1 + g);
-        await f.run(2 + g);
-        expect(f.counts()).toEqual({ drops: 0, removals: 0 });
-        await f.run(3 + g);
-        expect(f.counts()).toEqual({ drops: 1, removals: 1 });
-      },
-    ),
+    fc.property(fc.integer({ min: resetTicks + 1, max: 1000 }), async (g) => {
+      const f = fixture();
+      await f.run(0);
+      await f.run(1);
+      await f.run(1 + g);
+      await f.run(2 + g);
+      expect(f.counts()).toEqual({ drops: 0, removals: 0 });
+      await f.run(3 + g);
+      expect(f.counts()).toEqual({ drops: 1, removals: 1 });
+    }),
   );
 });
 

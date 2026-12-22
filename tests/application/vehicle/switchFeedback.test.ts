@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { DriveVehicles } from "../../../src/application/vehicle/driveVehicles";
 import { RiderEffects } from "../../../src/application/vehicle/riderEffects";
@@ -41,8 +41,8 @@ it.each(cases)(
   },
 );
 
-it("maps each new state to a translated message only in the chase camera", () => {
-  fc.assert(
+it("maps each new state to a translated message only in the chase camera", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...cases),
       fc.boolean(),
@@ -89,8 +89,8 @@ it.each(locales)(
   },
 );
 
-it("ignores undefined and unsupported states, including inherited object keys", () => {
-  fc.assert(
+it("ignores undefined and unsupported states, including inherited object keys", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...cases), fc.string(), ([source], state) => {
       fc.pre(
         !cases.some(
@@ -116,8 +116,8 @@ it("ignores undefined and unsupported states, including inherited object keys", 
   );
 });
 
-it("uses the same applied camera state for driving and switch feedback", () => {
-  fc.assert(
+it("uses the same applied camera state for driving and switch feedback", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("suv", "camper", "bulldozer"),
       fc.constantFrom("car", "hover", "submarine"),

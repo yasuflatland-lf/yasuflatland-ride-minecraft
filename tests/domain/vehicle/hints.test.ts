@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { forward, leftOf, type Vec3 } from "../../../src/domain/shared/vec";
 import type { InputControls } from "../../../src/domain/vehicle/controls";
@@ -81,8 +81,8 @@ const isDriveHint = (h: Hint | undefined) =>
   h?.name === HINTS.driveOther;
 
 describe("hintAt", () => {
-  it("gives the same hint whichever way the vehicle faces", () => {
-    fc.assert(
+  it("gives the same hint whichever way the vehicle faces", async () => {
+    await fc.assert(
       fc.property(viewArb, (s) => {
         expect(hintAt(ZONES, SEATS, viewOf(s))).toEqual(
           hintAt(ZONES, SEATS, viewOf(s, 0)),
@@ -91,8 +91,8 @@ describe("hintAt", () => {
     );
   });
 
-  it("gives nothing for a kind without hints or for the zones it leaves out", () => {
-    fc.assert(
+  it("gives nothing for a kind without hints or for the zones it leaves out", async () => {
+    await fc.assert(
       fc.property(viewArb, (s) => {
         expect(hintAt(undefined, SEATS, viewOf(s))).toBeUndefined();
         expect(hintAt({}, SEATS, viewOf(s))).toBeUndefined();
@@ -106,8 +106,8 @@ describe("hintAt", () => {
     );
   });
 
-  it("never gives a bumper hint to a player inside the body, as far in as the margin", () => {
-    fc.assert(
+  it("never gives a bumper hint to a player inside the body, as far in as the margin", async () => {
+    await fc.assert(
       fc.property(
         viewArb,
         fc.double({ min: 0, max: SPEC.hintExitMargin, noNaN: true }),
@@ -127,10 +127,10 @@ describe("hintAt", () => {
     );
   });
 
-  it("gives nothing to feet outside every zone's height band", () => {
+  it("gives nothing to feet outside every zone's height band", async () => {
     const low = Math.min(BUMPER.feet[0], SEAT_ZONE.feet[0]);
     const high = Math.max(BUMPER.feet[1], SEAT_ZONE.feet[1]);
-    fc.assert(
+    await fc.assert(
       fc.property(
         viewArb,
         fc.oneof(coord(low - 5, low - 0.01), coord(high + 0.01, high + 5)),
@@ -141,8 +141,8 @@ describe("hintAt", () => {
     );
   });
 
-  it("asks a player with a dye to paint, and anyone else to hit the bumper the hits it takes unless a rider keeps it whole", () => {
-    fc.assert(
+  it("asks a player with a dye to paint, and anyone else to hit the bumper the hits it takes unless a rider keeps it whole", async () => {
+    await fc.assert(
       fc.property(
         viewArb,
         coord(-2, 2),
@@ -169,8 +169,8 @@ describe("hintAt", () => {
     );
   });
 
-  it("never offers paint for a non-dyeable view with any held item", () => {
-    fc.assert(
+  it("never offers paint for a non-dyeable view with any held item", async () => {
+    await fc.assert(
       fc.property(viewArb, (s) => {
         expect(
           hintAt(ZONES, SEATS, viewOf({ ...s, dyeable: false }))?.name,
@@ -192,8 +192,8 @@ describe("hintAt", () => {
     );
   });
 
-  it("gives the drive hint only at a free driver's seat of a parked vehicle", () => {
-    fc.assert(
+  it("gives the drive hint only at a free driver's seat of a parked vehicle", async () => {
+    await fc.assert(
       fc.property(viewArb, (s) => {
         const hint = hintAt(ZONES, SEATS, viewOf(s));
         if (isDriveHint(hint)) {
@@ -204,8 +204,8 @@ describe("hintAt", () => {
     );
   });
 
-  it("gives no drive hint to a player nearer another seat, which a long-press would take", () => {
-    fc.assert(
+  it("gives no drive hint to a player nearer another seat, which a long-press would take", async () => {
+    await fc.assert(
       fc.property(viewArb, (s) => {
         const local = { x: s.x, z: s.z };
         const to = (p: { x: number; z: number }) =>
@@ -230,12 +230,12 @@ describe("hintAt", () => {
     expect(isDriveHint(hintAt(ZONES, SEATS, view))).toBe(false);
   });
 
-  it("gives the drive hint before the bumper hint where both apply", () => {
+  it("gives the drive hint before the bumper hint where both apply", async () => {
     const both: HintZones = {
       bumper: { ...BUMPER, bodyHalfWidth: 0, reach: 100 },
       driverSeat: { reach: 100, feet: BUMPER.feet },
     };
-    fc.assert(
+    await fc.assert(
       fc.property(viewArb, coord(BUMPER.feet[0], BUMPER.feet[1]), (s, y) => {
         const view = viewOf({ ...s, y, isHeld: true, driverSeatFree: true });
         expect(hintAt(both, [SEAT0], view)).toEqual({
@@ -245,8 +245,8 @@ describe("hintAt", () => {
     );
   });
 
-  it("keeps every hint within its own zone when the reach widens", () => {
-    fc.assert(
+  it("keeps every hint within its own zone when the reach widens", async () => {
+    await fc.assert(
       fc.property(
         viewArb,
         fc.double({ min: 0, max: 2, noNaN: true }),
@@ -332,8 +332,8 @@ describe("stepHint", () => {
     });
   }
 
-  it("shows a changed hint at once and clears once on leaving", () => {
-    fc.assert(
+  it("shows a changed hint at once and clears once on leaving", async () => {
+    await fc.assert(
       fc.property(candidates, (seq) => {
         for (const { name, before, action } of run(seq)) {
           if (name !== undefined && name !== before.shown)
@@ -347,8 +347,8 @@ describe("stepHint", () => {
     );
   });
 
-  it("repeats a hint no sooner than the refresh and stops after the show time", () => {
-    fc.assert(
+  it("repeats a hint no sooner than the refresh and stops after the show time", async () => {
+    await fc.assert(
       fc.property(candidates, (seq) => {
         let since = 0;
         let last = 0;

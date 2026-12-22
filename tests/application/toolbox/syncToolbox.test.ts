@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import type { ToolboxInventory } from "../../../src/application/toolbox/ports";
 import { SyncToolbox } from "../../../src/application/toolbox/syncToolbox";
@@ -17,8 +17,8 @@ const modes = fc.constantFrom<PlayMode>(
   "spectator",
 );
 
-it("syncs carried and nearby toolboxes on joins, respawns and mode changes", () => {
-  fc.assert(
+it("syncs carried and nearby toolboxes on joins, respawns and mode changes", async () => {
+  await fc.assert(
     fc.property(
       modes,
       fc.boolean(),

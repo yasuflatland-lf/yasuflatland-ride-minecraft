@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
@@ -102,8 +102,8 @@ describe("BedrockInventory", () => {
     ).toBeUndefined();
   });
 
-  it("reports the gift flag only when it is exactly true", () => {
-    fc.assert(
+  it("reports the gift flag only when it is exactly true", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(true, false, undefined, "true"), (stored) => {
         const { player, inventory } = fixture();
         player.getDynamicProperty.mockReturnValue(stored);

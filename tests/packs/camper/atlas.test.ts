@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { defined } from "../../support/defined";
 import { startPythonWorker } from "../../support/pythonWorker";
@@ -90,7 +90,7 @@ describe("camper rib atlas (ADR 0190)", () => {
     }
   });
 
-  it("keeps height-aligned rib UVs on retained shell faces", () => {
+  it("keeps height-aligned rib UVs on retained shell faces", async () => {
     const [, x, y, w, h] = defined(regions[0], "rib region");
     const roofHeight = h / texelsPerPx;
     const sampledRow = (cube: Cube, v: number, worldY: number) =>
@@ -123,7 +123,7 @@ describe("camper rib atlas (ADR 0190)", () => {
     expect(
       entries.filter((e) => e.bone === "door_entry").map((e) => e.side),
     ).toEqual(["east"]);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.shuffledSubarray(entries, {
           minLength: entries.length,
@@ -192,7 +192,7 @@ describe("camper rib atlas (ADR 0190)", () => {
       }),
     );
     expect(overlaps.length).toBeGreaterThan(0);
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.1, max: 0.9, noNaN: true }),
         (fraction) => {

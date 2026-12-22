@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { TOILET_SPEC } from "../../../src/domain/resort/shows";
 import {
@@ -23,8 +23,8 @@ const flushingArb = tickArb.map((endsAt) =>
 );
 
 describe("toilet show", () => {
-  it("seats the interacting player only when empty", () => {
-    fc.assert(
+  it("seats the interacting player only when empty", async () => {
+    await fc.assert(
       fc.property(playerArb, (player) => {
         const result = toiletInteract(empty, player);
         expectTypeOf(result.effect).toEqualTypeOf<ToiletEffect>();
@@ -36,8 +36,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("refuses both the current rider and a second player without replacing the rider", () => {
-    fc.assert(
+  it("refuses both the current rider and a second player without replacing the rider", async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(playerArb, { minLength: 2, maxLength: 2 }),
         (players) => {
@@ -55,8 +55,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("refuses interaction throughout the flushing phase", () => {
-    fc.assert(
+  it("refuses interaction throughout the flushing phase", async () => {
+    await fc.assert(
       fc.property(flushingArb, playerArb, (state, player) => {
         const result = toiletInteract(state, player);
         expect(result.state).toBe(state);
@@ -65,8 +65,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("restores a seated toilet exactly when a rider is present", () => {
-    fc.assert(
+  it("restores a seated toilet exactly when a rider is present", async () => {
+    await fc.assert(
       fc.property(fc.option(playerArb, { nil: undefined }), (rider) => {
         expect(toiletRestored(rider)).toEqual(
           rider === undefined
@@ -77,8 +77,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("resumes a rider seen on an empty toilet", () => {
-    fc.assert(
+  it("resumes a rider seen on an empty toilet", async () => {
+    await fc.assert(
       fc.property(playerArb, (rider) => {
         expect(toiletRiderSeen(empty, rider)).toEqual({
           state: { phase: "seated", rider },
@@ -88,8 +88,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("preserves the recorded rider or flush deadline when a rider is seen", () => {
-    fc.assert(
+  it("preserves the recorded rider or flush deadline when a rider is seen", async () => {
+    await fc.assert(
       fc.property(
         seatedArb,
         flushingArb,
@@ -106,8 +106,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("starts a full flush when the seated rider is gone", () => {
-    fc.assert(
+  it("starts a full flush when the seated rider is gone", async () => {
+    await fc.assert(
       fc.property(seatedArb, tickArb, (state, now) => {
         expect(toiletRiderGone(state, now)).toEqual({
           state: { phase: "flushing", endsAt: now + TOILET_SPEC.flushTicks },
@@ -117,8 +117,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("ignores rider-gone when empty or flushing without restarting the deadline", () => {
-    fc.assert(
+  it("ignores rider-gone when empty or flushing without restarting the deadline", async () => {
+    await fc.assert(
       fc.property(flushingArb, tickArb, (flushing, now) => {
         for (const state of [empty, flushing]) {
           const result = toiletRiderGone(state, now);
@@ -129,8 +129,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("keeps empty and seated states unchanged on every tick", () => {
-    fc.assert(
+  it("keeps empty and seated states unchanged on every tick", async () => {
+    await fc.assert(
       fc.property(seatedArb, tickArb, (seated, now) => {
         for (const state of [empty, seated]) {
           const result = toiletTick(state, now);
@@ -141,8 +141,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("preserves a flush before its deadline and ends it exactly at or after it", () => {
-    fc.assert(
+  it("preserves a flush before its deadline and ends it exactly at or after it", async () => {
+    await fc.assert(
       fc.property(tickArb, fc.nat(), (start, late) => {
         const state: ToiletState = Object.freeze({
           phase: "flushing",
@@ -165,8 +165,8 @@ describe("toilet show", () => {
     );
   });
 
-  it("accepts another rider after a complete flush", () => {
-    fc.assert(
+  it("accepts another rider after a complete flush", async () => {
+    await fc.assert(
       fc.property(playerArb, playerArb, tickArb, (first, next, now) => {
         const seated = toiletInteract(empty, first).state;
         const flushing = toiletRiderGone(seated, now).state;

@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { FoldRoofTent } from "../../../src/application/camp/foldRoofTent";
 import { LeaveRoofTent } from "../../../src/application/camp/leaveRoofTent";
@@ -255,8 +255,8 @@ beforeEach(() => {
   });
 });
 
-it("spawns with the host marker, owner, paint and collision bounds selected by shell", () => {
-  fc.assert(
+it("spawns with the host marker, owner, paint and collision bounds selected by shell", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...PAINTS),
       fc.boolean(),

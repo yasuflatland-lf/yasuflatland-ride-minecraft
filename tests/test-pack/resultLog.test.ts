@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { LOG_TAG } from "../../src/test-pack/protocol";
 import {
@@ -40,8 +40,8 @@ function summaryLine(id: string, fail: number): string {
 }
 
 describe("a run reads only its own lines", () => {
-  it("ignores a line that names the run id without LOG_TAG", () => {
-    fc.assert(
+  it("ignores a line that names the run id without LOG_TAG", async () => {
+    await fc.assert(
       fc.property(runId, (id) => {
         expect(LOG_TAG.trim()).not.toBe("");
         const chat = `2026 INFO <Steve> ${id} SUMMARY pass=6 fail=0`;
@@ -51,8 +51,8 @@ describe("a run reads only its own lines", () => {
     );
   });
 
-  it("ignores the SUMMARY and results of another run", () => {
-    fc.assert(
+  it("ignores the SUMMARY and results of another run", async () => {
+    await fc.assert(
       fc.property(twoRunIds, counts, counts, ([mine, other], f1, f2) => {
         const logs = [
           `${linePrefix(other)}PASS ram_cow`,
@@ -92,8 +92,8 @@ describe("log grammar", () => {
     detail: fc.string().filter((s) => !/[\r\n]/.test(s)),
   });
 
-  it("round trips results and preserves the legacy text without a lane", () => {
-    fc.assert(
+  it("round trips results and preserves the legacy text without a lane", async () => {
+    await fc.assert(
       fc.property(result, (r) => {
         expect(resultOf(formatResult(r))).toEqual(r);
         expect(formatResult({ ...r, lane: undefined })).toBe(
@@ -103,8 +103,8 @@ describe("log grammar", () => {
     );
   });
 
-  it("round trips plans and rejects other line kinds as results", () => {
-    fc.assert(
+  it("round trips plans and rejects other line kinds as results", async () => {
+    await fc.assert(
       fc.property(plan, result, (p, r) => {
         expect(planLineOf(formatPlan(p))).toEqual(p);
         for (const text of [
@@ -122,8 +122,8 @@ describe("log grammar", () => {
     );
   });
 
-  it("passes a summary exactly when no failures or errors are present", () => {
-    fc.assert(
+  it("passes a summary exactly when no failures or errors are present", async () => {
+    await fc.assert(
       fc.property(
         count,
         counts,

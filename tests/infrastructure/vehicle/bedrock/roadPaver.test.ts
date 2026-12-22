@@ -1,5 +1,5 @@
 import type { Dimension } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../src/domain/shared/cells";
 import { PLACE_KEPT_BLOCKS } from "../../../../src/domain/shared/keptBlocks";
@@ -58,8 +58,8 @@ function fixture(
 
 const cellAt = (i: number): Vec3 => ({ x: i, y: 64, z: 0 });
 
-it("lays a cell if and only if no guard applies", () => {
-  fc.assert(
+it("lays a cell if and only if no guard applies", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.constantFrom(...KINDS), { minLength: 1, maxLength: 8 }),
       fc.option(fc.nat({ max: 7 }), { nil: undefined }),

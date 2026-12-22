@@ -1,12 +1,12 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { initialSimmering } from "../../../src/domain/camp/dutchOven";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import { asTableId } from "../../../src/domain/camp/table";
 import type { Host } from "../../../src/domain/shared/hosted";
 
-it("initially simmers exactly on a fire pit", () => {
-  fc.assert(
+it("initially simmers exactly on a fire pit", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.constant({ kind: "ground" } as const),

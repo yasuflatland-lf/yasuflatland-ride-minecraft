@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
@@ -200,8 +200,8 @@ it("handles block properties becoming unavailable", () => {
   expect(f.world.isStandable(dimensionId, feet)).toBe(false);
 });
 
-it("centers teleport destinations and preserves facing across dimensions", () => {
-  fc.assert(
+it("centers teleport destinations and preserves facing across dimensions", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer({ min: -10000, max: 10000 }),

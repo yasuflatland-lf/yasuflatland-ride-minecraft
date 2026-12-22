@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   checkResourcePackVersion,
@@ -10,8 +10,8 @@ const version = fc.tuple(fc.nat(), fc.nat(), fc.nat());
 const releaseTag = version.map((value) => `v${value.join(".")}`);
 
 describe("Resource Pack release version check", () => {
-  it("skips an absent previous release regardless of changes or versions", () => {
-    fc.assert(
+  it("skips an absent previous release regardless of changes or versions", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(undefined, ""),
         fc.boolean(),
@@ -31,8 +31,8 @@ describe("Resource Pack release version check", () => {
     );
   });
 
-  it("accepts an unchanged Resource Pack regardless of versions", () => {
-    fc.assert(
+  it("accepts an unchanged Resource Pack regardless of versions", async () => {
+    await fc.assert(
       fc.property(
         releaseTag,
         version,
@@ -51,8 +51,8 @@ describe("Resource Pack release version check", () => {
     );
   });
 
-  it("rejects changed packs with equal versions and explains the cache constraint", () => {
-    fc.assert(
+  it("rejects changed packs with equal versions and explains the cache constraint", async () => {
+    await fc.assert(
       fc.property(releaseTag, version, (tag, previousVersion) => {
         const error = checkResourcePackVersion({
           tag,
@@ -68,8 +68,8 @@ describe("Resource Pack release version check", () => {
     );
   });
 
-  it("accepts changed packs when any version component differs", () => {
-    fc.assert(
+  it("accepts changed packs when any version component differs", async () => {
+    await fc.assert(
       fc.property(
         releaseTag,
         version,
@@ -102,8 +102,8 @@ describe("Resource Pack check git helper", () => {
 });
 
 describe("Resource Pack source changes", () => {
-  it("rejects generator-input-only changes without a version bump", () => {
-    fc.assert(
+  it("rejects generator-input-only changes without a version bump", async () => {
+    await fc.assert(
       fc.property(version, (previousVersion) => {
         const changes = resourcePackChanges(["tools/gear_items/new_item.py"]);
         expect(changes).toEqual({

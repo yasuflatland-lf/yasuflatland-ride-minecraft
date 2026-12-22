@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { FoldLegacyTents } from "../../../src/application/camp/foldLegacyTents";
 import type { LegacyTentWorld } from "../../../src/application/camp/ports/legacyTent";
@@ -69,8 +69,8 @@ class FakeLegacyTentWorld implements LegacyTentWorld {
   });
 }
 
-it("isolates failures, preserves deferred tents, and converges once every legacy tent loads", () => {
-  fc.assert(
+it("isolates failures, preserves deferred tents, and converges once every legacy tent loads", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({
@@ -133,8 +133,8 @@ it("isolates failures, preserves deferred tents, and converges once every legacy
   );
 });
 
-it("returns each removed legacy tent once across retries of failed removals", () => {
-  fc.assert(
+it("returns each removed legacy tent once across retries of failed removals", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.boolean()),
       fc.integer({ min: 1, max: 10 }),
