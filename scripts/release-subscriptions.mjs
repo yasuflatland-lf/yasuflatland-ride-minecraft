@@ -142,18 +142,24 @@ export function checkReleaseSubscriptions(
   }
 
   const missing = new Set(permitted);
-  const invalid = [];
+  const duplicates = [];
+  const unguarded = [];
   for (const call of subscriptions) {
     const id = permitted.find((id) => guardedFor(call, id, bindings));
-    if (!missing.delete(id)) invalid.push(describe(call));
+    if (id === undefined) unguarded.push(describe(call));
+    else if (!missing.delete(id)) duplicates.push(describe(call));
   }
-  if (missing.size || invalid.length) {
+  if (missing.size || duplicates.length || unguarded.length) {
     const details = [
       `Expected one scriptEventReceive subscription per permitted id; found ${subscriptions.length}`,
     ];
-    if (missing.size) details.push(`missing: ${[...missing].join(", ")}`);
-    if (invalid.length)
-      details.push(`invalid or duplicate: ${invalid.join(", ")}`);
+    if (missing.size)
+      details.push(`no guarded receiver for: ${[...missing].join(", ")}`);
+    if (duplicates.length) details.push(`duplicate: ${duplicates.join(", ")}`);
+    if (unguarded.length)
+      details.push(
+        `not guarded for a permitted id (the callback must start with if (<param>.id !== <id>) return): ${unguarded.join(", ")}`,
+      );
     throw new Error(details.join("; "));
   }
 }

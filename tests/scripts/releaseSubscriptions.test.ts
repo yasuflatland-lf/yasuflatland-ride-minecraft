@@ -11,16 +11,47 @@ it("permits only driving input by default", () => {
   expect(RELEASE_RECEIVER_IDS).toEqual(["yasu_ride:test_input"]);
 });
 
-const receiver = (id: string) => `
+const subscription = (body: string) => `
   system.afterEvents.scriptEventReceive.subscribe((event) => {
-    if (event.id !== "${id}") return;
+    ${body}
   });
 `;
+
+const receiver = (id: string) =>
+  subscription(`if (event.id !== "${id}") return;`);
 
 const input = receiver("yasu_ride:test_input");
 
 it("accepts the driving-input receiver", () => {
   expect(() => checkReleaseSubscriptions(input, driving)).not.toThrow();
+});
+
+it.each([
+  'if (event.id !== "yasu_ride:test_input") { log(); }',
+  'if (event.id !== "yasu_ride:test_input" && event.sourceType !== "Server") return;',
+  'if (event.id === "yasu_ride:test_input") return;',
+  'if (other.id !== "yasu_ride:test_input") return;',
+  'if (event.message !== "yasu_ride:test_input") return;',
+  'log(); if (event.id !== "yasu_ride:test_input") return;',
+])("rejects a callback starting with %s", (body) => {
+  const source = subscription(`${body} go();`);
+  expect(() => checkReleaseSubscriptions(source, driving)).toThrow(
+    /not guarded for a permitted id/,
+  );
+});
+
+it.each([
+  'event.id !== "yasu_ride:test_input" || event.sourceType !== "Server"',
+  'event.sourceType !== "Server" || event.id !== "yasu_ride:test_input"',
+])("accepts the guard condition %s", (condition) => {
+  const source = subscription(`if (${condition}) return;`);
+  expect(() => checkReleaseSubscriptions(source, driving)).not.toThrow();
+});
+
+it("rejects the edit receiver by default", () => {
+  expect(() =>
+    checkReleaseSubscriptions(input + receiver("yasu_ride:test_edit")),
+  ).toThrow(/test_edit \(byte \d+\)/);
 });
 
 it("rejects an extra receiver and identifies it", () => {
@@ -45,12 +76,12 @@ it("rejects an unguarded receiver even when the id occurs elsewhere", () => {
       '"yasu_ride:test_input"; system.afterEvents.scriptEventReceive.subscribe(() => {});',
       driving,
     ),
-  ).toThrow();
+  ).toThrow(/not guarded for a permitted id/);
 });
 
 it("rejects a second subscription even when it uses the permitted id", () => {
   expect(() => checkReleaseSubscriptions(input.repeat(2), driving)).toThrow(
-    /2/,
+    /found 2.*duplicate: yasu_ride:test_input/,
   );
 });
 
@@ -72,7 +103,7 @@ it("accepts one receiver per permitted id in either order", () => {
 
 it("names the missing receiver", () => {
   expect(() => checkReleaseSubscriptions(input, both)).toThrow(
-    /yasu_build:structures/,
+    /no guarded receiver for: yasu_build:structures/,
   );
 });
 
@@ -83,7 +114,7 @@ it("identifies a third receiver", () => {
 
 it("rejects duplicate ids even when the count matches", () => {
   expect(() => checkReleaseSubscriptions(input + input, both)).toThrow(
-    /yasu_ride:test_input/,
+    /duplicate: yasu_ride:test_input/,
   );
 });
 
@@ -100,6 +131,14 @@ const builtReceiver = (body: string) => `
 it("resolves an id built by an expression-bodied arrow", () => {
   const source = input + builtReceiver(idExpression);
   expect(() => checkReleaseSubscriptions(source, both)).not.toThrow();
+});
+
+it("resolves an id built by a two-parameter expression-bodied arrow", () => {
+  const source = `
+    const id = (ns, name) => ${idExpression};
+    ${subscription('if (event.id !== id("yasu_ride", "test_input")) return;')}
+  `;
+  expect(() => checkReleaseSubscriptions(source, driving)).not.toThrow();
 });
 
 it("rejects an id built by a block-bodied arrow", () => {
