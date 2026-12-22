@@ -2,11 +2,12 @@ import type { BlockFace } from "../../shared/blockFace";
 import type { Cell } from "../../shared/cells";
 import type { BlockState } from "../blockState";
 import { type CellBox, type Size, sizeOf, volume } from "../box";
-import type { Facing } from "../rotation/facing";
+import { type Facing, oppositeFacing } from "../rotation/facing";
 import { type QuarterTurn, rotatedSize } from "../rotation/quarterTurn";
 import type { Selection } from "../selection";
 import type { StructureHandle } from "../structure/handle";
 import { anchorCornerOf } from "./anchorCorner";
+import { worldFront } from "./centered";
 import {
   aimedBox,
   cornerPlacement,
@@ -56,6 +57,7 @@ export function ownedStructureOf(
 }
 
 export type PasteTarget = {
+  front?: Facing;
   anchor: Cell;
   corner: Cell;
   box: CellBox;
@@ -66,12 +68,16 @@ export function targetAt(
   clipboard: Clipboard,
   box: CellBox,
   turn: QuarterTurn,
+  block: Cell,
 ): PasteTarget {
   return {
+    ...(clipboard.placement.kind === "centered"
+      ? { front: worldFront(oppositeFacing(clipboard.facing), turn) }
+      : {}),
     turn,
     box,
     anchor: box.min,
-    corner: markerCell(clipboard.placement, box, turn),
+    corner: markerCell(clipboard.placement, box, turn, block),
   };
 }
 
@@ -80,8 +86,9 @@ export function pasteTarget(
   block: Cell,
   face: BlockFace,
   turn: QuarterTurn,
+  facing: Facing = clipboard.facing,
 ): PasteTarget {
   const size = rotatedSize(clipboard.size, turn);
-  const box = aimedBox(clipboard.placement, size, block, face, turn);
-  return targetAt(clipboard, box, turn);
+  const box = aimedBox(clipboard.placement, size, block, face, turn, facing);
+  return targetAt(clipboard, box, turn, block);
 }

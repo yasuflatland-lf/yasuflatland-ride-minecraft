@@ -32,6 +32,7 @@ const PREVIEW_LAYERS = [
   "stairs",
   "paste",
   "pasteVertical",
+  "pasteFront",
 ] as const satisfies readonly (keyof PreviewSet)[];
 
 const OUTLINE_STYLES = {
@@ -40,6 +41,7 @@ const OUTLINE_STYLES = {
   stairs: OUTLINE_COLOR,
   paste: "minecraft:blue_flame_particle",
   pasteVertical: "minecraft:basic_flame_particle",
+  pasteFront: "minecraft:basic_smoke_particle",
 };
 
 function messageArgs(message: BuildMessage): string[] | RawMessage {

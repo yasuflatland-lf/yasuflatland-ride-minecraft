@@ -6,13 +6,20 @@ import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteT
 import { ShowPreview } from "../../../src/application/build/showPreview";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf } from "../../../src/domain/build/box";
+import {
+  centeredBox,
+  worldFront,
+} from "../../../src/domain/build/clipboard/centered";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
+import { centeredPlacement } from "../../../src/domain/build/clipboard/placement";
 import { previewModel } from "../../../src/domain/build/preview/preview";
 import {
   effectiveTurn,
   FACINGS,
+  oppositeFacing,
   turnBetween,
 } from "../../../src/domain/build/rotation/facing";
+import { rotatedSize } from "../../../src/domain/build/rotation/quarterTurn";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -80,6 +87,56 @@ it("matches the domain target for every face and turn, including a tap without a
         ),
       });
     }),
+  );
+});
+
+it("requires a locked facing and centers above the tapped column without probing ground", () => {
+  fc.assert(
+    fc.property(
+      tapped,
+      facing,
+      fc.integer({ min: -64, max: 64 }),
+      fc.constantFrom(0, 1, 2, 3),
+      (tap, locked, lift, manual) => {
+        const { repo, session, clipboard } = setup();
+        holdClipboard(session, {
+          ...clipboard,
+          placement: centeredPlacement(lift),
+        });
+        const probe = new FakeGroundProbe();
+        const resolver = new ResolvePasteTarget(repo, probe);
+        const command = { playerId, dimensionId: nether, tap, tick: 0 };
+        expect(resolver.execute(command)).toEqual({ kind: "noTarget" });
+        session.tapPaste(tap, 0, locked);
+        for (let i = 0; i < manual; i++) session.rotatePaste();
+        const turn = effectiveTurn(clipboard.facing, locked, manual);
+        const box = centeredBox(
+          tap.cell,
+          rotatedSize(clipboard.size, turn),
+          locked,
+          lift,
+        );
+        const result = resolver.execute(command);
+        expect(result).toEqual({
+          kind: "target",
+          target: {
+            turn,
+            box,
+            anchor: box.min,
+            corner: { ...tap.cell, y: box.min.y },
+            front: worldFront(oppositeFacing(locked), manual),
+          },
+        });
+        expect(
+          resolver.execute({
+            ...command,
+            fresh: true,
+            tap: blockTapOf(nether, tap.cell, "down"),
+          }),
+        ).toEqual(result);
+        expect(probe.calls).toEqual([]);
+      },
+    ),
   );
 });
 

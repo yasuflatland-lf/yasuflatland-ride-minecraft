@@ -1,7 +1,12 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, type CellBox, edgePoints } from "../../../src/domain/build/box";
+import {
+  boxFromSize,
+  boxOf,
+  type CellBox,
+  edgePoints,
+} from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import {
@@ -10,6 +15,10 @@ import {
   previewModel,
 } from "../../../src/domain/build/preview/preview";
 import { roofCells } from "../../../src/domain/build/roof/roof";
+import {
+  FACINGS,
+  facingVector,
+} from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { volumeOf } from "../../../src/domain/build/volume/geometry";
@@ -43,6 +52,35 @@ function onEdge(box: CellBox, point: Vec3) {
     ).length,
   ).toBeGreaterThanOrEqual(2);
 }
+
+it.each(FACINGS)("marks only the bottom edge of a %s front", (front) => {
+  const side = fc.integer({ min: 1, max: 64 });
+  fc.assert(
+    fc.property(cell, fc.record({ x: side, y: side, z: side }), (min, size) => {
+      const box = boxFromSize(cellOf(min), size);
+      const { set } = previewModel(
+        { kind: "pasteAim", manualTurn: 0 },
+        { blink: true, pasteTarget: { box, corner: box.min, front } },
+      );
+      const step = facingVector(front);
+      const fixed = step.x ? "x" : "z";
+      const along = step.x ? "z" : "x";
+      const edge = step[fixed] > 0 ? box.max : box.min;
+      expect(set.pasteFront).toHaveLength(
+        (size[along] - 1) * BUILD_SPEC.denseOutlinePerBlock + 1,
+      );
+      expect(
+        set.pasteFront.every(
+          (point) =>
+            point.y === min.y + 0.5 &&
+            point[fixed] === edge[fixed] + 0.5 &&
+            point[along] >= min[along] + 0.5 &&
+            point[along] <= box.max[along] + 0.5,
+        ),
+      ).toBe(true);
+    }),
+  );
+});
 
 it("bounds every list and keeps shape and paste samples on box edges", () => {
   fc.assert(
@@ -88,6 +126,7 @@ it("bounds every list and keeps shape and paste samples on box edges", () => {
             height: height,
           });
           const { set } = model;
+          expect(set.pasteFront).toEqual([]);
           expect(model.dimensionId).toBe(
             flow.kind === "idle" || flow.kind === "pasteAim"
               ? playerDimension

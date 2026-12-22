@@ -16,6 +16,7 @@ import {
 } from "../../domain/build/blockState";
 import type { BlockTap } from "../../domain/build/blockTap";
 import { boxOf, type CellBox, cellBox } from "../../domain/build/box";
+import { centeredBox } from "../../domain/build/clipboard/centered";
 import type { Clipboard } from "../../domain/build/clipboard/clipboard";
 import { buildMenu } from "../../domain/build/flow/menu";
 import type { BuildFlow } from "../../domain/build/flow/state";
@@ -24,6 +25,8 @@ import {
   roofCells,
   roofSlopeAt,
 } from "../../domain/build/roof/roof";
+import { turnBetween } from "../../domain/build/rotation/facing";
+import { rotatedSize } from "../../domain/build/rotation/quarterTurn";
 import { BUILD_SPEC } from "../../domain/build/spec";
 import {
   goalRowTaps,
@@ -2049,6 +2052,61 @@ export function buildPasteAnchorCorner(a: Arena): Promise<Outcome> {
       "The max-X point-1 block did not land above the aimed cell",
     );
     await f.edit("undo");
+  });
+}
+
+export function buildPasteCentered(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const marker = [
+      [0, 0, "minecraft:diamond_block"],
+      [1, 0, "minecraft:gold_block"],
+      [2, 0, "minecraft:iron_block"],
+      [0, 1, "minecraft:stone"],
+      [1, 1, "minecraft:emerald_block"],
+      [2, 1, "minecraft:lapis_block"],
+    ] as const;
+    for (const [x, z, type] of marker) f.block(f.cell(x, 0, z)).setType(type);
+    const start = f.cell();
+    const end = f.cell(2, 0, 1);
+    await f.edit(
+      `structure ${start.x} ${start.y} ${start.z} ${end.x} ${end.y} ${end.z} north centered`,
+    );
+    const center = f.cell(12, 0, 12);
+    f.block(center).setType("minecraft:stone");
+    const destination = f.region(3, 1, 3, f.cell(11, 1, 11));
+    for (const [facing, yaw] of [
+      ["north", 180],
+      ["east", -90],
+      ["south", 0],
+      ["west", 90],
+    ] as const) {
+      await f.lookSettled(yaw);
+      for (const cell of destination) f.block(cell).setType("minecraft:air");
+      const turn = turnBetween("north", facing);
+      const size = rotatedSize({ x: 3, y: 1, z: 2 }, turn);
+      const { min } = centeredBox(center, size, facing, 0);
+      const pasted = await pasteStep(f, center.x, center.y, center.z, "west");
+      check(
+        pasted.message === "editDoneCount",
+        `Centered paste failed facing ${facing}`,
+      );
+      for (const [x, z, type] of marker) {
+        const [dx, dz] = (
+          [
+            [x, z],
+            [1 - z, x],
+            [2 - x, 1 - z],
+            [z, 2 - x],
+          ] as const
+        )[turn];
+        const cell = cellOf({ x: min.x + dx, y: min.y, z: min.z + dz });
+        check(
+          f.block(cell).typeId === type,
+          `Expected ${type} at ${cellKey(cell)} facing ${facing}`,
+        );
+      }
+      await f.edit("undo");
+    }
   });
 }
 

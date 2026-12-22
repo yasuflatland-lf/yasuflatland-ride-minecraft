@@ -308,6 +308,34 @@ it("routes undoitem to the item use case and undo to edit history", () => {
   expect(e.undoItem).toHaveBeenCalledTimes(1);
 });
 
+it.each([
+  ["centered", 0],
+  ["centered -2", -2],
+  ["centered 7", 7],
+] as const)("captures a structure with %s", (args, lift) => {
+  const e = snapshotHook();
+  e.send(`structure 1 2 3 4 5 6 north ${args}`);
+  expect(e.repo.get(player)?.clipboard).toMatchObject({
+    facing: "north",
+    placement: { kind: "centered", lift },
+  });
+});
+
+it.each([
+  "north invalid",
+  "north centered 1.5",
+  "north centered invalid",
+  "invalid centered",
+])("rejects structure arguments %s before capture", (args) => {
+  const e = snapshotHook();
+  e.send(`structure 1 2 3 4 5 6 ${args}`);
+  expect(e.structures.calls).toEqual([]);
+  expect(system.sendScriptEvent).toHaveBeenCalledWith(
+    TEST_RESULT_EVENT,
+    expect.stringContaining("Invalid structure facing"),
+  );
+});
+
 it("captures normalized snapshot corners in the player's dimension and discards only evicted handles", () => {
   const e = snapshotHook();
   e.send("snapshot 3 4 5 1 2 3");

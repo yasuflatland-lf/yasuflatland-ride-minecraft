@@ -46,7 +46,7 @@ it("preserves corner aiming for rotated sizes, anchors, faces and turns", () => 
       turn,
       (size, anchor, block, face, turn) => {
         const placement = cornerPlacement(anchor);
-        expect(aimedBox(placement, size, block, face, turn)).toEqual(
+        expect(aimedBox(placement, size, block, face, turn, "north")).toEqual(
           boxAtCorner(anchorCell(block, face), size, turnCorner(anchor, turn)),
         );
         expect(snapsToGround(placement)).toBe(true);
@@ -59,7 +59,7 @@ it("marks the rotated anchor corner on the bottom of any box", () => {
   fc.assert(
     fc.property(cell, size, corner, turn, (min, size, anchor, turn) => {
       const box = boxFromSize(min, size);
-      const marker = markerCell(cornerPlacement(anchor), box, turn);
+      const marker = markerCell(cornerPlacement(anchor), box, turn, min);
       expect(marker).toEqual(cornerCell(box, turnCorner(anchor, turn)));
       expect([box.min.x, box.max.x]).toContain(marker.x);
       expect(marker.y).toBe(box.min.y);
@@ -72,6 +72,7 @@ it("freezes the placement and its own copy of the anchor", () => {
   const anchor: { x: "min" | "max"; z: "min" | "max" } = { x: "min", z: "max" };
   const placement = cornerPlacement(anchor);
   expect(Object.isFrozen(placement)).toBe(true);
+  if (placement.kind !== "corner") throw new Error("Expected corner placement");
   expect(Object.isFrozen(placement.anchor)).toBe(true);
   anchor.x = "max";
   expect(placement).toEqual({ kind: "corner", anchor: { x: "min", z: "max" } });

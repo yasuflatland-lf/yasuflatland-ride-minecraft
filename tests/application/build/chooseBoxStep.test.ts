@@ -49,9 +49,9 @@ it("captures the selected layers and choice facing immediately for Copy and Cut"
         });
         expect(session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
         expect(session.clipboard?.size).toEqual({ x: 3, y: height, z: 3 });
-        expect(session.clipboard?.placement.anchor).toEqual({
-          x: "max",
-          z: "min",
+        expect(session.clipboard?.placement).toEqual({
+          kind: "corner",
+          anchor: { x: "max", z: "min" },
         });
         expect(session.clipboard?.facing).toBe(facing);
         expect(reader.facingOf).toHaveBeenCalledExactlyOnceWith(playerId);
