@@ -42,7 +42,7 @@ it("quotes the domain limits", () => {
     `Use ${LIMITS.structureNameMaxLength} characters or fewer.`,
   );
   expect(messageFor("structures.tooMany")).toBe(
-    `A pack holds up to ${LIMITS.maxStructures} structures. Remove some.`,
+    "A pack holds up to 100 structures. Remove some.",
   );
   expect(messageFor("structures.totalTooLarge")).toBe(
     `The files total more than ${LIMITS.maxTotalBytes / MiB} MB. Remove some.`,
@@ -65,8 +65,8 @@ it("formats file lengths and dimensions", () => {
   expect(formatSize({ x: 19, y: 10, z: 15 })).toBe("19x10x15");
 });
 
-it("rounds up below one MiB and rounds to the nearest tenth above it", () => {
-  fc.assert(
+it("rounds up below one MiB and rounds to the nearest tenth above it", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(fc.nat(MiB - 1), fc.integer({ min: MiB, max: 2 ** 32 })),
       (bytes) => {
@@ -88,9 +88,9 @@ it("rounds up below one MiB and rounds to the nearest tenth above it", () => {
   );
 });
 
-it("preserves positive dimensions in axis order", () => {
+it("preserves positive dimensions in axis order", async () => {
   const dimension = fc.integer({ min: 1 });
-  fc.assert(
+  await fc.assert(
     fc.property(dimension, dimension, dimension, (x, y, z) => {
       expect(formatSize({ x, y, z }).split("x").map(Number)).toEqual([x, y, z]);
     }),

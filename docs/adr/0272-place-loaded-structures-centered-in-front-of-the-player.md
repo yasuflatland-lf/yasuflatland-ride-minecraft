@@ -33,7 +33,7 @@ The server neither crashed nor logged a watchdog warning.
 ## Decision
 
 1. A new build tool `yasu_build:structure_placer` places structures. It is a separate item that reuses the paste flow (`pasteAim`), Paste Rotate, Paste Place, Build Undo and the retap confirmation.
-2. The add-on bundles no structures. The picker lists structures saved to the world or to memory and this pack's own, excluding identifiers in the `yasu_build` and `yasu_ride` namespaces and sorting by name. A structure from another add-on is chosen by typing its name. Typed names that still resolve are listed afterwards, most recent first. The picker shows at most 40 rows. A name longer than 128 characters is treated as not found.
+2. The add-on bundles no structures. The picker lists structures saved to the world or to memory and this pack's own, excluding identifiers in the `yasu_build` and `yasu_ride` namespaces. It lists up to 100 additional structures announced by packs (ADR 0274) in name order together with the engine's structures. Remembered typed names that still resolve follow, most recent first, skipping structures already listed. The engine and typed names share a limit of 40 rows. Players can type an unlisted name. A name longer than 128 characters is treated as not found.
 3. A chosen structure is borrowed. The session never deletes or modifies it. Only structures the session captured itself are deleted on release.
 4. **Centered placement.** The tapped block's column is the center of the footprint. On an axis with an even size, the spare column goes to the player's right and the spare row to the far side, seen from the facing locked by the first tap. The bottom layer sits at the tapped block's Y + 1 + the height offset. The tapped face is ignored. There is no ground snapping.
 5. **Front.** Each structure has a front side, south (+Z) by default. At the locked facing with no extra turn, the front faces the player. Paste Rotate turns the building one quarter clockwise about the center, and the resulting front is remembered, also when the turn happens before the first tap. The outline marks the front's bottom edge with a different particle.
@@ -49,6 +49,6 @@ The server neither crashed nor logged a watchdog warning.
 
 - Undo snapshots can contain up to 1,572,864 blocks, with up to ten snapshots per player. This replaces the snapshot size bound stated in 0243.
 - The largest placement or Undo stops the whole server for about 5 to 9 seconds. These timings were measured with no player connected and cover the structure placement only. Paste and snapshot Undo also check protection for every cell of the box in the same tick before placement; the cost of that check at 64 x 384 x 64 has not been measured.
-- A structure from another add-on needs its name typed once.
+- A structure from another add-on needs its name typed once if the add-on does not announce it.
 - Remembered front and height are shared by all players of a world.
 - If a structure is deleted while held, the next placement reports `pasteFailed`.

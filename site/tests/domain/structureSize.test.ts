@@ -11,8 +11,8 @@ test.each([
   expect(exceedsEngineLimit(size)).toBe(expected);
 });
 
-test("sizes exceed the engine limit if they extend beyond the allowed box", () => {
-  fc.assert(
+test("sizes exceed the engine limit if they extend beyond the allowed box", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer({ min: 1, max: 128 }),

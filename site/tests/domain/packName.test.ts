@@ -11,8 +11,8 @@ const reserved = [
   "yasu_ride_test",
 ];
 
-test("valid pack names parse without modification unless reserved", () => {
-  fc.assert(
+test("valid pack names parse without modification unless reserved", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...letters),
       fc.string({

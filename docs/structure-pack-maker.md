@@ -10,7 +10,7 @@ An existing `.mcpack` is a ZIP archive. Make a copy, rename it to end in `.zip`,
 
 ## Make a pack
 
-1. Select **Choose files** or drop the `.mcstructure` files onto the page. A pack holds 1 to 40 structures, up to 32 MB per file and 128 MB in total.
+1. Select **Choose files** or drop the `.mcstructure` files onto the page. A pack holds 1 to 100 structures, up to 32 MB per file and 128 MB in total.
 2. Edit the suggested names in the **Name** column. Each name must be unique and use 1 to 64 lowercase letters, digits, underscores or hyphens. Use **Remove** to take out a file. The page shows each structure's dimensions and warns when they exceed 64 x 384 x 64 blocks (width, height, depth), because Minecraft may refuse it.
 3. Enter a **Pack name** of up to 32 characters. Start with a lowercase letter, then use lowercase letters, digits or underscores. The reserved names are `minecraft`, `mystructure`, `yasu_build`, `yasu_ride` and `yasu_ride_test`.
 4. Fix any errors, then select **Download pack**. Save the versioned `.mcpack` file and note the identifiers shown under the structure names, such as `house_pack:cabin`.
@@ -21,7 +21,7 @@ On iPad, open the downloaded `.mcpack` from the Files app with **Share → Minec
 
 To use the pack on a Realm, the Realm owner imports and activates it alongside Yasuflatland Ride in a local world, then uploads that world to the Realm. Follow [Installing on a Realm](installing-on-a-realm.md).
 
-In the world, hold the Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad) to open the picker. Choose **Type a name** and enter the full identifier shown on the page. Tap a block to aim the structure, then tap the same block again after a short pause or use Paste Place to confirm. See [Placing a structure](items/building-tools.md#placing-a-structure) for the full controls.
+In the world, hold the Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad) to open the picker. Choose your structure from the picker. If it is missing, for example because your version of Yasuflatland Ride does not list announced structures, choose **Type a name** and enter the full identifier shown on the page. Tap a block to aim the structure, then tap the same block again after a short pause or use Paste Place to confirm. See [Placing a structure](items/building-tools.md#placing-a-structure) for the full controls.
 
 ## Update a pack
 

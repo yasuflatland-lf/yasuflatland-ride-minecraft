@@ -5,8 +5,8 @@ import {
   suggestStructureName,
 } from "../../lib/domain/structureName";
 
-test("valid structure names parse without modification", () => {
-  fc.assert(
+test("valid structure names parse without modification", async () => {
+  await fc.assert(
     fc.property(
       fc.string({
         unit: fc.constantFrom(..."abcdefghijklmnopqrstuvwxyz0123456789_-"),
@@ -37,8 +37,8 @@ test("structure names accept the maximum length", () => {
   expect(parseStructureName(raw)).toEqual({ ok: true, value: raw });
 });
 
-test("every suggested name is empty or accepted by the parser", () => {
-  fc.assert(
+test("every suggested name is empty or accepted by the parser", async () => {
+  await fc.assert(
     fc.property(
       fc.oneof(
         fc.string({ unit: "binary", maxLength: 256, size: "max" }),

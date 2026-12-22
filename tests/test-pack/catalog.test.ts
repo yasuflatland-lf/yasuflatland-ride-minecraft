@@ -9,7 +9,10 @@ import {
   SCENARIOS,
 } from "../../src/test-pack/scenarios/index";
 
-vi.mock("@minecraft/server", () => ({}));
+vi.mock("@minecraft/server", () => ({
+  world: { afterEvents: { worldLoad: { subscribe: vi.fn() } } },
+  system: { afterEvents: { scriptEventReceive: { subscribe: vi.fn() } } },
+}));
 
 // A scenario of at most 300 ticks only looks stalled when TPS falls to about 5.
 const MAX_SCENARIO_TICKS = ((STALL_MS / 1000) * TPS) / 4;

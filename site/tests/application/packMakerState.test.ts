@@ -63,7 +63,7 @@ describe("pack maker state", () => {
     );
   });
 
-  it("keeps keys unique and below nextKey after any sequence of edits", () => {
+  it("keeps keys unique and below nextKey after any sequence of edits", async () => {
     const key = fc.integer({ min: 1, max: 10 });
     const action: fc.Arbitrary<Action> = fc.oneof(
       fc.record({
@@ -77,7 +77,7 @@ describe("pack maker state", () => {
         packName: fc.string(),
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(action), (actions) => {
         const { rows, nextKey } = actions.reduce(reduce, initialState);
         const keys = rows.map((row) => row.key);

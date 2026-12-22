@@ -1,24 +1,32 @@
-import { BUILD_SPEC } from "../../domain/build/spec";
+import { pickerRows } from "../../domain/build/placer/pickerRows";
+import type { StructureInfo } from "../../domain/build/structure/info";
+import type { AnnouncedStructures } from "./ports/announcedStructures";
 import type { PlacerMemory } from "./ports/placerMemory";
-import type { StructureCatalog, StructureInfo } from "./ports/structureCatalog";
+import type { StructureCatalog } from "./ports/structureCatalog";
 
 export class ListStructures {
+  // Missing announced names are slow to look up (ADR 0274 M6).
+  private readonly cache = new Map<string, StructureInfo | undefined>();
+
   constructor(
     private readonly catalog: StructureCatalog,
     private readonly memory: Pick<PlacerMemory, "typedNames">,
+    private readonly announced: Pick<AnnouncedStructures, "names">,
   ) {}
+
   execute(): StructureInfo[] {
-    const entries = this.catalog.list().slice(0, BUILD_SPEC.placerListLimit);
-    if (entries.length === BUILD_SPEC.placerListLimit) return entries;
-    const seen = new Set(entries.map((e) => e.name));
-    for (const name of this.memory.typedNames()) {
-      if (seen.has(name)) continue;
-      const info = this.catalog.find(name);
-      if (!info || seen.has(info.name)) continue;
-      entries.push(info);
-      seen.add(info.name);
-      if (entries.length === BUILD_SPEC.placerListLimit) break;
-    }
-    return entries;
+    const announced = this.announced.names();
+    const announcedNames = new Set(announced);
+    return pickerRows({
+      engine: this.catalog.list(),
+      announced,
+      typed: this.memory.typedNames(),
+      resolve: (name) => {
+        if (!announcedNames.has(name)) return this.catalog.find(name);
+        if (!this.cache.has(name))
+          this.cache.set(name, this.catalog.find(name));
+        return this.cache.get(name);
+      },
+    });
   }
 }

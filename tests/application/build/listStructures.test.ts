@@ -1,45 +1,72 @@
-import * as fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { ListStructures } from "../../../src/application/build/listStructures";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 
-it("keeps the first 40 catalog entries in order regardless of volume", async () => {
-  await fc.assert(
-    fc.property(fc.integer({ min: 0, max: 120 }), (length) => {
-      const entries = Array.from({ length }, (_, i) => ({
-        name: structureHandle(`house:${length - i}`),
-        size: { x: 64, y: 384, z: 64 },
-      }));
-      expect(
-        new ListStructures(
-          { list: () => entries, find: () => undefined },
-          { typedNames: () => [] },
-        ).execute(),
-      ).toEqual(entries.slice(0, 40));
-    }),
-  );
+it("lists catalog entries and resolves remembered names through the ports", () => {
+  const engine = {
+    name: structureHandle("house:listed"),
+    size: { x: 1, y: 2, z: 3 },
+  };
+  const remembered = {
+    name: structureHandle("house:remembered"),
+    size: { x: 4, y: 5, z: 6 },
+  };
+  const catalog = {
+    list: vi.fn(() => [engine]),
+    find: vi.fn((name: string) =>
+      name === remembered.name ? remembered : undefined,
+    ),
+  };
+  const memory = {
+    typedNames: vi.fn(() => [structureHandle("house:gone"), remembered.name]),
+  };
+  expect(
+    new ListStructures(catalog, memory, { names: () => [] }).execute(),
+  ).toEqual([engine, remembered]);
+  expect(catalog.list).toHaveBeenCalledOnce();
+  expect(memory.typedNames).toHaveBeenCalledOnce();
+  expect(catalog.find.mock.calls).toEqual([["house:gone"], [remembered.name]]);
 });
 
-it("appends only distinct, resolvable typed names in memory order up to the limit", async () => {
-  await fc.assert(
-    fc.property(fc.integer({ min: 1, max: 40 }), (length) => {
-      const info = (id: string) => ({
-        name: structureHandle(id),
-        size: { x: 1, y: 2, z: 3 },
-      });
-      const entries = Array.from({ length }, (_, index) => info(String(index)));
-      const list = new ListStructures(
-        {
-          list: () => entries,
-          find: (name) => (name === "gone" ? undefined : info(name)),
-        },
-        {
-          typedNames: () => ["0", "z", "gone", "z", "a"].map(structureHandle),
-        },
-      );
-      expect(list.execute()).toEqual(
-        [...entries, info("z"), info("a")].slice(0, 40),
-      );
-    }),
-  );
+it("passes announced names to the picker for resolution", () => {
+  const entry = {
+    name: structureHandle("pack:cabin"),
+    size: { x: 4, y: 5, z: 6 },
+  };
+  const announced = { names: () => ["cabin"] };
+  const catalog = {
+    list: () => [],
+    find: (name: string) => (name === "cabin" ? entry : undefined),
+  };
+  expect(
+    new ListStructures(catalog, { typedNames: () => [] }, announced).execute(),
+  ).toEqual([entry]);
+});
+
+it("caches announced hits and misses but looks up typed names on every opening", () => {
+  const cabin = structureHandle("pack:cabin");
+  const house = structureHandle("house:remembered");
+  const entries = [cabin, house].map((name) => ({
+    name,
+    size: { x: 1, y: 2, z: 3 },
+  }));
+  const catalog = {
+    list: () => [],
+    find: vi.fn((name: string) => entries.find((entry) => entry.name === name)),
+  };
+  const announced = { names: vi.fn(() => ["pack:gone", cabin]) };
+  const memory = { typedNames: () => [house, structureHandle("house:gone")] };
+  const picker = new ListStructures(catalog, memory, announced);
+
+  expect(picker.execute()).toEqual(entries);
+  expect(picker.execute()).toEqual(entries);
+  expect(announced.names).toHaveBeenCalledTimes(2);
+  expect(catalog.find.mock.calls).toEqual([
+    [cabin],
+    ["pack:gone"],
+    [house],
+    ["house:gone"],
+    [house],
+    ["house:gone"],
+  ]);
 });

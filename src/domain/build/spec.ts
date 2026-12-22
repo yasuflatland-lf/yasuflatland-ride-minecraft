@@ -3,8 +3,10 @@ import { ticks } from "../shared/ticks";
 // Limits the build feature reads (ADR 0178).
 export const BUILD_SPEC = Object.freeze({
   placerListLimit: 40,
+  placerAnnouncedListLimit: 100,
   placerNameMaxLength: 128,
   placerMemoryLimit: 64,
+  placerAnnouncedMemoryLimit: 400, // four full packs of 100 structures to bound memory use by broken or hostile packs
   placeLiftLimit: 64,
   reach: 64, // blocks along the view ray before an aim counts as air
   // The spike confirmed taps at 3 blocks. Five is an unmeasured starting value

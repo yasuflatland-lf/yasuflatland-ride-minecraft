@@ -13,6 +13,7 @@ import {
   BUILD_UNDO_TYPE,
   SELECTION_WAND_TYPE,
   SPAWN_GLASS_TYPE,
+  STRUCTURES_EVENT,
   TEST_EDIT_EVENT,
   TEST_INPUT_EVENT,
   TEST_RESULT_EVENT,
@@ -25,6 +26,7 @@ import { startAt } from "../../support/buildSession";
 const engine = vi.hoisted(() => ({
   getEntity: vi.fn(),
   getDimension: vi.fn(),
+  getStructure: vi.fn(),
   resolve: vi.fn(),
 }));
 vi.mock("@minecraft/server", () => {
@@ -44,6 +46,11 @@ vi.mock("@minecraft/server", () => {
     world: {
       getEntity: engine.getEntity,
       getDimension: engine.getDimension,
+      getDynamicProperty: vi.fn(),
+      structureManager: {
+        get: engine.getStructure,
+        getWorldStructureIds: vi.fn(),
+      },
       getAllPlayers: vi.fn(() => []),
       beforeEvents: {
         playerBreakBlock: event,
@@ -51,6 +58,7 @@ vi.mock("@minecraft/server", () => {
         playerInteractWithBlock: { subscribe: vi.fn() },
       },
       afterEvents: {
+        worldLoad: { subscribe: vi.fn() },
         playerLeave: { subscribe: vi.fn() },
         itemUse: event,
         entityHitEntity: event,
@@ -176,6 +184,40 @@ it.each([false, true])(
   },
 );
 
+it("warns once when structure announcements together exceed the memory limit", () => {
+  vi.resetAllMocks();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  try {
+    installBuild({
+      isProtected: () => false,
+      isExcludedEntityType: () => false,
+      uncopyableBlockTypes: [],
+    });
+    const subscribe = vi.mocked(
+      system.afterEvents.scriptEventReceive.subscribe,
+    );
+    const announce = (offset: number) => {
+      const ids = Array.from({ length: 300 }, (_, i) => `pack:s${offset + i}`);
+      for (const [receive] of subscribe.mock.calls) {
+        receive({
+          sourceType: ScriptEventSource.Server,
+          id: STRUCTURES_EVENT,
+          message: JSON.stringify({ v: 1, ids }),
+        });
+      }
+    };
+    announce(0);
+    expect(warn).not.toHaveBeenCalled();
+    announce(300);
+    announce(600);
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining("400"),
+    );
+  } finally {
+    warn.mockRestore();
+  }
+});
+
 it("installs test hooks separately and clears their player state on disconnect", () => {
   vi.resetAllMocks();
   const playerId = asPlayerId("builder");
@@ -194,7 +236,7 @@ it("installs test hooks separately and clears their player state on disconnect",
     uncopyableBlockTypes: [],
   });
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
-  expect(subscribe).not.toHaveBeenCalled();
+  expect(subscribe).toHaveBeenCalledTimes(1);
   installBuildTestHooks(build);
 
   const send = (id: string, message: string) => {
@@ -209,6 +251,17 @@ it("installs test hooks separately and clears their player state on disconnect",
     expect(id).toBe(TEST_RESULT_EVENT);
     return JSON.parse(reply ?? "{}").pasteReadyDegrees;
   };
+
+  vi.mocked(world.structureManager.getWorldStructureIds).mockReturnValue([]);
+  engine.getStructure.mockImplementation((name) =>
+    name === "pack:cabin"
+      ? { id: "pack:cabin", size: { x: 1, y: 2, z: 3 } }
+      : undefined,
+  );
+  send(STRUCTURES_EVENT, '{"v":1,"ids":["pack:cabin"]}');
+  expect(build.listStructures.execute()).toEqual([
+    { name: "pack:cabin", size: { x: 1, y: 2, z: 3 } },
+  ]);
 
   send(TEST_INPUT_EVENT, JSON.stringify({ player: player.name, touch: true }));
   expect(build.aimOverrides.get(playerId)?.input).toBe("touch");

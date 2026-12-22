@@ -48,7 +48,7 @@ Upgrading from MyCar 0.5.0 or earlier? Read [the upgrade notes](docs/upgrading.m
 
 ## Structure Pack Maker
 
-[Open Structure Pack Maker](https://yasuflatland-lf.github.io/yasuflatland-ride-minecraft/) to turn `.mcstructure` files into a single `.mcpack` for the Structure Placer. Listing the structures in the Structure Placer without typing their names will arrive in a later update of the add-on. See the [Structure Pack Maker guide](docs/structure-pack-maker.md).
+[Open Structure Pack Maker](https://yasuflatland-lf.github.io/yasuflatland-ride-minecraft/) to turn `.mcstructure` files into a single `.mcpack` for the Structure Placer. The Structure Placer lists the structures of enabled packs, so you can choose them without typing their names. See the [Structure Pack Maker guide](docs/structure-pack-maker.md).
 
 ## Design
 
