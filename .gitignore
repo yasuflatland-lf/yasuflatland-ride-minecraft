@@ -23,6 +23,10 @@ reports/
 __pycache__/
 .cache/
 
+# SpannerCG leaves every build/ folder out of its code graph unless this file
+# negates it, and here build/ holds the source of the building tools.
+!build/
+
 # Generated outputs (tools/generators.json)
 packs/yasu_ride_rp/animations/yasu_ride/suv.anim.json
 packs/yasu_ride_rp/models/entity/yasu_ride/suv*.geo.json
