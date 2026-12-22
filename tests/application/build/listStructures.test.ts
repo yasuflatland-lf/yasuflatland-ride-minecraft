@@ -28,3 +28,18 @@ it("lists catalog entries and resolves remembered names through the ports", () =
   expect(memory.typedNames).toHaveBeenCalledOnce();
   expect(catalog.find.mock.calls).toEqual([["house:gone"], [remembered.name]]);
 });
+
+it("passes announced names to the picker for resolution", () => {
+  const entry = {
+    name: structureHandle("pack:cabin"),
+    size: { x: 4, y: 5, z: 6 },
+  };
+  const announced = { names: () => ["cabin"] };
+  const catalog = {
+    list: () => [],
+    find: (name: string) => (name === "cabin" ? entry : undefined),
+  };
+  expect(
+    new ListStructures(catalog, { typedNames: () => [] }, announced).execute(),
+  ).toEqual([entry]);
+});

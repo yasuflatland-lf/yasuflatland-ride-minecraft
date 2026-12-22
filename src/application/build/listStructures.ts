@@ -7,10 +7,14 @@ export class ListStructures {
   constructor(
     private readonly catalog: StructureCatalog,
     private readonly memory: Pick<PlacerMemory, "typedNames">,
+    private readonly announced: Readonly<{ names(): readonly string[] }> = {
+      names: () => [],
+    },
   ) {}
   execute(): StructureInfo[] {
     return pickerRows({
       engine: this.catalog.list(),
+      announced: this.announced.names(),
       typed: this.memory.typedNames(),
       resolve: (name) => this.catalog.find(name),
     });

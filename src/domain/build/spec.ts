@@ -3,6 +3,7 @@ import { ticks } from "../shared/ticks";
 // Limits the build feature reads (ADR 0178).
 export const BUILD_SPEC = Object.freeze({
   placerListLimit: 40,
+  placerAnnouncedListLimit: 100,
   placerNameMaxLength: 128,
   placerMemoryLimit: 64,
   placeLiftLimit: 64,
