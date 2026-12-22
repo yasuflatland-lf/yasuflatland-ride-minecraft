@@ -13,6 +13,12 @@ it("uses the trimmed lookup and returns the full engine id", () => {
   expect(catalog.find("  a ")).toEqual({ name: "mystructure:a", size });
   expect(get).toHaveBeenCalledWith("a");
 });
+it("looks up a 128-character name", () => {
+  const name = "a".repeat(128);
+  catalog.find(name);
+  expect(get).toHaveBeenCalledWith(name);
+});
+
 it.each(["", "   ", "a".repeat(129), "yasu_build:x", " yasu_ride:x "])(
   "rejects %s locally",
   (name) => {
