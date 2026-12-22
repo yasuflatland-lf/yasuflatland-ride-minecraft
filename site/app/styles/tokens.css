@@ -1,0 +1,24 @@
+:root {
+  --color-canvas: #000000;
+  --color-surface: #0a0a0a;
+  --color-hairline: #3a3a3f;
+  --color-text: #ffffff;
+  --color-text-mute: #f0f0fa;
+  --color-field: #ffffff;
+  --color-field-text: #000000;
+  --color-field-hairline: #e0e0e8;
+  --color-hover: #f0f0fa;
+  --font-display: "D-DIN-Bold", "Arial Narrow", Arial, Verdana, sans-serif;
+  --font-body: "D-DIN", Arial, Verdana, sans-serif;
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 18px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --space-huge: 48px;
+  --radius-field: 4px;
+  --radius-panel: 8px;
+  --radius-pill: 32px;
+}

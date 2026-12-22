@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import "./styles/tokens.css";
+import "./globals.css";
 
 export const metadata = { title: "Structure Pack Maker" };
 
