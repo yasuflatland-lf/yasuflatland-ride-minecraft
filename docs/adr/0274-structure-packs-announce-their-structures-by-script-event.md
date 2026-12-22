@@ -1,0 +1,52 @@
+# 0274. Structure packs announce their structures by script event
+
+- Status: Proposed
+- Acceptance condition: The Ride add-on lists announced structures in the Structure Placer and the owner verifies it on iPad and a Realm.
+- Date: 2026-12-22
+- Related: [0272](0272-place-loaded-structures-centered-in-front-of-the-player.md)
+- Related: [0273](0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md)
+
+## Context
+
+`getPackStructureIds()` lists only the calling pack's structures. The Structure Placer can resolve another pack's structure if it knows the identifier (0272). Structure Pack Maker knows those identifiers when it builds the pack (0273).
+
+### Findings on BDS 1.26.71.1
+
+On 2026-12-22, a throwaway server loaded the packs as folders under `behavior_packs` in a flat world with no player connected. The probe did not test `.mcpack` import.
+
+- **M1.** The listener resolved `structures/probe_pack/marker.mcstructure` as `probe_pack:marker` (1 x 1 x 1) and `structures/flat_marker.mcstructure` as `mystructure:flat_marker`. Its `getPackStructureIds()` returned `[]`.
+- **M2.** BDS ignored the pack with the HHMMSS patch `153045`. Patch `65535` loaded and `65536` did not. Only the patch boundary was tested. With seconds since midnight UTC divided by two and rounded down, pack A (`2026.1222.27922`, version-5 UUIDs) loaded in both pack orders without an error or an ignored-pack warning. The second pack (`2026.1222.28800`) loaded and announced `probe_pack:marker2`.
+- **M3.** The listener subscribed at module load and received the `worldLoad` announcement at tick 0 in both pack orders.
+- **M4.** The listener sent `yasu_build:list_structures` at tick 40 and received pack A's reply in the same tick.
+- **M5.** The listener sent itself messages of 1,800, 2,048, 2,049 and 4,096 characters. All arrived unchanged. The probe tested no longer messages.
+
+## Decision
+
+1. Each generated pack announces its own structure identifiers through `system.sendScriptEvent`. The event ID is `yasu_build:structures` and the JSON message has the form `{"v":1,"ids":[...]}`.
+2. Announce after the world loads and on every `yasu_build:list_structures` request.
+3. Limit each JSON message to 1,800 characters. Split a longer list across several messages, each with its own `v` and `ids`.
+4. The receiver drops messages with an unknown `v`. It checks every identifier with `world.structureManager.get` and lists only those that resolve.
+5. Use a namespace folder. Store `<pack>:<name>` at `structures/<pack>/<name>.mcstructure`.
+6. Set the pack and module versions to `[year, month * 100 + day, floor((hour * 3600 + minute * 60 + second) / 2)]` using UTC fields.
+7. Use this template for `scripts/announce.js`. Generate only the `MESSAGES` array, shown here for pack A.
+
+```text
+import { system, world } from "@minecraft/server";
+
+const MESSAGES = ["{\"v\":1,\"ids\":[\"probe_pack:marker\"]}"];
+
+function announce() {
+  for (const message of MESSAGES) {
+    system.sendScriptEvent("yasu_build:structures", message);
+  }
+}
+
+world.afterEvents.worldLoad.subscribe(announce);
+system.afterEvents.scriptEventReceive.subscribe((event) => {
+  if (event.id === "yasu_build:list_structures") announce();
+});
+```
+
+## Consequences
+
+Generate a pack once per set of structures. Two builds in the same two-second interval share a version. The Ride receiver is a separate change. Import and re-import on iPad and operation on a Realm remain unverified.
