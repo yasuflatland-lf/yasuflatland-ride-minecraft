@@ -78,10 +78,10 @@
 
 - Applies to: File selection, editing and download in Structure Pack Maker.
 - Rule: Keep all file bytes, file names and pack names in the browser.
-  - Accept multiple files by drop or through Choose files. Allow the same file to be selected again. Preserve selection order and on-disk lengths. Skip reading files above `LIMITS.maxFileBytes` and use empty bytes for skipped or failed reads.
+  - Accept multiple files by drop or through Choose files. Allow the same file to be selected again. Append batches in selection order. Preserve file order within each batch and on-disk lengths. Skip reading files above `LIMITS.maxFileBytes` and use empty bytes for skipped or failed reads.
   - Show a removable row per file with its editable suggested name, identifier when available, dimensions or `-`, and file size in KB or MB. Include the file name in the name input's accessible label. Hide the table when empty.
   - Validate on every change. Show field errors next to their inputs and list errors above Download pack. Leave an empty pack name and empty list silent. Show a note for dimensions above the engine limit.
-  - Enable Download pack only for valid contents while idle. Build the versioned `.mcpack` locally, show Building... while busy and report success or failure. Advise users to remove an older pack before importing an update.
+  - Enable Download pack only for valid contents. Keep it disabled while reading files or building the pack. Build the versioned `.mcpack` locally, show Building... only while building and report success or failure. Advise users to remove an older pack before importing an update.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, local file processing and page layers.
 - Implementation: `site/app/page.tsx`, `site/app/components/packMaker/`, `site/app/components/ui/`.
@@ -100,7 +100,7 @@
   - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the heading and introduction, outlined drop band with Choose files, structure table when files are present, pack name panel with an input and hint, download band with an update notice, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles. Below 600px, each structure row stacks its cells.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
-- Implementation: `site/app/styles/tokens.css`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/page.tsx`, `site/app/layout.tsx`.
+- Implementation: `site/app/styles/tokens.css`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/components/packMaker/`, `site/app/page.tsx`, `site/app/layout.tsx`.
 - Verification: Run `pnpm site:build` and check the static text in `site/out/index.html`. Inspect the layout at desktop and phone widths, including 320px for horizontal overflow.
 
 ## Open issues
