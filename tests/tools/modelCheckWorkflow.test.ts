@@ -29,12 +29,15 @@ it("runs the selected scenes as an independent matrix", () => {
 
 it("requires every job and allows skipped results only for conditional model jobs", () => {
   const check = job("check");
-  const required = ["quick", "test", "tools", "coverage", "model-plan"];
+  const required = ["quick", "site", "test", "tools", "coverage", "model-plan"];
   const conditional = ["model-others", "model-scene"];
-  expect(check.match(/needs: \[([^\]]+)\]/)?.[1]?.split(", ")).toEqual([
-    ...required,
-    ...conditional,
-  ]);
+  const needs = check.match(/needs:\s*\[([^\]]+)\]/)?.[1];
+  expect(
+    needs
+      ?.trim()
+      .replace(/,$/, "")
+      .split(/\s*,\s*/),
+  ).toEqual([...required, ...conditional]);
   const condition = check.match(/- if: (.+)/)?.[1];
   expect(condition).toBe(
     [

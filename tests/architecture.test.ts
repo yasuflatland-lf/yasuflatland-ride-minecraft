@@ -66,7 +66,10 @@ async function violations(files: Record<string, string>): Promise<string[]> {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), source);
     }
-    const result = await cruise(["src"], {
+    const roots = ["src", "site/lib", "site/app"].filter((dir) =>
+      existsSync(join(root, dir)),
+    );
+    const result = await cruise(roots, {
       ...config.options,
       tsConfig: undefined,
       baseDir: root,
@@ -613,7 +616,95 @@ describe("dependency-cruiser rules (ADR 0065)", () => {
       ["not-resolvable"],
     ],
     [
-      "test pack excluded",
+      "test pack importing the site",
+      {
+        "src/test-pack/runner.ts": importX("../../site/lib/domain/x"),
+        "site/lib/domain/x.ts": EXPORTS_X,
+      },
+      ["addon-imports-site"],
+    ],
+    [
+      "site importing the test pack",
+      {
+        "site/app/page.ts": importX("../../src/test-pack/runner"),
+        "src/test-pack/runner.ts": EXPORTS_X,
+      },
+      ["site-imports-addon"],
+    ],
+    [
+      "site domain importing application",
+      {
+        "site/lib/domain/x.ts": importX("../application/y"),
+        "site/lib/application/y.ts": EXPORTS_X,
+      },
+      ["site-domain-imports-outside"],
+    ],
+    [
+      "site application importing infrastructure",
+      {
+        "site/lib/application/x.ts": importX("../infrastructure/y"),
+        "site/lib/infrastructure/y.ts": EXPORTS_X,
+      },
+      ["site-application-imports-outside"],
+    ],
+    [
+      "site library importing the app",
+      {
+        "site/lib/infrastructure/x.ts": importX("../../app/page"),
+        "site/app/page.ts": EXPORTS_X,
+      },
+      ["site-lib-imports-app"],
+    ],
+    [
+      "site library importing React types",
+      {
+        "site/lib/infrastructure/x.ts":
+          'import type { ReactNode } from "react"; export type View = ReactNode;',
+        "site/node_modules/react/index.js": "export {};",
+      },
+      ["site-lib-imports-app"],
+    ],
+    [
+      "site app importing the library and React",
+      {
+        "site/app/page.ts": 'import "react"; import "../lib/application/x";',
+        "site/node_modules/react/index.js": "export {};",
+        "site/lib/application/x.ts": EXPORTS_X,
+      },
+      [],
+    ],
+    [
+      "site application importing its own layer, domain and zod",
+      {
+        "site/lib/application/x.ts":
+          'import "./y"; import "../domain/a"; import "zod";',
+        "site/lib/application/y.ts": EXPORTS_X,
+        "site/lib/domain/a.ts": importX("./b"),
+        "site/lib/domain/b.ts": EXPORTS_X,
+        "site/node_modules/zod/index.js": EXPORTS_X,
+      },
+      [],
+    ],
+    [
+      "build domain cycle through the test pack",
+      {
+        "src/domain/build/a.ts": importX("./b"),
+        "src/domain/build/b.ts": importX("../../test-pack/runner"),
+        "src/test-pack/runner.ts": importX("../domain/build/a"),
+      },
+      [],
+    ],
+    [
+      "test pack exemptions for main, kind names and unresolved imports",
+      {
+        "src/main.ts": importX("./test-pack/runner"),
+        "src/domain/vehicle/kind.ts": importX("../../test-pack/runner"),
+        "src/test-pack/runner.ts": importX("./missing"),
+      },
+      [],
+    ],
+    [
+      "test pack importing a vehicle kind",
       {
         "src/test-pack/runner.ts": importX("../domain/vehicle/kinds/suv/spec"),
         "src/domain/vehicle/kinds/suv/spec.ts": EXPORTS_X,

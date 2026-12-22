@@ -1,3 +1,4 @@
+packages: ["site"]
 allowBuilds:
   # Its postinstall only checks the native binary, which comes from the platform package.
   "@swc/core": false

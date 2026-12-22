@@ -1,9 +1,53 @@
-// Architecture rules (ADR 0012, 0046, 0055, 0065, 0072, 0090, 0221), checked by `pnpm lint:deps`.
+// Architecture rules (ADR 0012, 0046, 0055, 0065, 0072, 0090, 0221, 0273), checked by `pnpm lint:deps`.
 const LAYER = "(?:domain|application|infrastructure)";
+// The test pack sits outside the add-on layers but must respect the site boundary.
+const TEST_PACK = "^src/test-pack/";
 const KINDS = "^src/domain/vehicle/kinds/";
+
+// Match both unresolved package names and pnpm paths ending in node_modules/<name>.
+const packagePath = (name) =>
+  `(?:^|/node_modules/|^node_modules/)(?:${name})(?:/|$)`;
 
 module.exports = {
   forbidden: [
+    {
+      name: "addon-imports-site",
+      comment: "The add-on and test pack cannot import the page (ADR 0273).",
+      severity: "error",
+      from: { path: "^src/" },
+      to: { path: "^site/" },
+    },
+    {
+      name: "site-imports-addon",
+      comment: "The page cannot import add-on code or tooling (ADR 0273).",
+      severity: "error",
+      from: { path: "^site/" },
+      to: { path: "^(?:src|packs|tools|scripts)/" },
+    },
+    {
+      name: "site-domain-imports-outside",
+      comment: "Page domain modules import only their own layer (ADR 0273).",
+      severity: "error",
+      from: { path: "^site/lib/domain/" },
+      to: { pathNot: "^site/lib/domain/" },
+    },
+    {
+      name: "site-application-imports-outside",
+      comment:
+        "Page application modules import only their layer, the domain and zod (ADR 0273).",
+      severity: "error",
+      from: { path: "^site/lib/application/" },
+      to: {
+        pathNot: ["^site/lib/(?:domain|application)/", packagePath("zod")],
+      },
+    },
+    {
+      name: "site-lib-imports-app",
+      comment: "Keep React, React DOM and Next.js in site/app/ (ADR 0273).",
+      severity: "error",
+      from: { path: "^site/lib/" },
+      to: { path: ["^site/app/", packagePath("react|react-dom|next")] },
+    },
     {
       name: "domain-imports-outer-layer",
       comment:
@@ -27,7 +71,7 @@ module.exports = {
       comment: "src/main.ts only calls bootstrap() (ADR 0012).",
       severity: "error",
       from: { path: "^src/main\\.ts$" },
-      to: { pathNot: "^src/infrastructure/bootstrap\\.ts$" },
+      to: { pathNot: ["^src/infrastructure/bootstrap\\.ts$", TEST_PACK] },
     },
     {
       name: "feature-imports-other-feature",
@@ -107,20 +151,24 @@ module.exports = {
       comment: "kind.ts imports nothing, not even a package (ADR 0055).",
       severity: "error",
       from: { path: "^src/domain/vehicle/kind\\.ts$" },
-      to: {},
+      to: { pathNot: TEST_PACK },
     },
     {
       name: "no-circular",
       severity: "error",
       from: { path: "^src/domain/build/" },
-      to: { path: "^src/domain/build/", circular: true },
+      to: {
+        path: "^src/domain/build/",
+        circular: true,
+        viaOnly: { pathNot: TEST_PACK },
+      },
     },
     {
       name: "not-resolvable",
       comment:
         "An import that does not resolve would slip past every rule above.",
       severity: "error",
-      from: {},
+      from: { pathNot: TEST_PACK },
       to: { couldNotResolve: true },
     },
   ],
@@ -130,6 +178,5 @@ module.exports = {
     tsConfig: { fileName: "tsconfig.json" },
     tsPreCompilationDeps: true,
     doNotFollow: { path: "node_modules" },
-    exclude: { path: "^src/test-pack/" },
   },
 };

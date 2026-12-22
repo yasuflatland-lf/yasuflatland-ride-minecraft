@@ -1,6 +1,10 @@
 node_modules/
 .pnpm-store/
 dist/
+site/.next/
+site/out/
+site/next-env.d.ts
+site/tsconfig.tsbuildinfo
 .DS_Store
 spike/
 docs/superpowers/
