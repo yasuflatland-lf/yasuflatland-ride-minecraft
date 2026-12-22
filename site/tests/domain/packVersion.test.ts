@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { assert, expect, test } from "vitest";
+import { assert, expect, test, vi } from "vitest";
 import { parsePackName } from "../../lib/domain/packName";
 import {
   formatPackVersion,
@@ -19,10 +19,18 @@ function compareVersions(left: PackVersion, right: PackVersion): number {
 }
 
 test("pack versions use UTC dates and two-second intervals", () => {
-  expect(packVersionAt(firstDate)).toEqual([2026, 1222, 27922]);
-  expect(packVersionAt(new Date("2027-01-05T00:05:09Z"))).toEqual([
-    2027, 105, 154,
-  ]);
+  vi.stubEnv("TZ", "Asia/Tokyo");
+  try {
+    expect(packVersionAt(firstDate)).toEqual([2026, 1222, 27922]);
+    expect(packVersionAt(new Date("2027-01-05T00:05:09Z"))).toEqual([
+      2027, 105, 154,
+    ]);
+    expect(packVersionAt(new Date("2026-12-31T15:30:45Z"))).toEqual([
+      2026, 1231, 27922,
+    ]);
+  } finally {
+    vi.unstubAllEnvs();
+  }
 });
 
 test("versions strictly increase for dates at least two seconds apart", () => {

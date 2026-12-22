@@ -65,6 +65,7 @@ test.each([
   ["\u00e9\u00f1", "_"],
   [".mcstructure", ""],
   ["house.mcstructure.mcstructure", "house_mcstructure"],
+  ["a.mcstructure.bak", "a_mcstructure_bak"],
   ["A  / B--C", "a_b--c"],
 ])("suggests %j as %j", (fileName, expected) => {
   expect(suggestStructureName(fileName)).toBe(expected);

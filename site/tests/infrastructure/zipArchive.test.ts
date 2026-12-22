@@ -1,4 +1,4 @@
-import { unzipSync } from "fflate";
+import { deflateSync, unzipSync } from "fflate";
 import { expect, test } from "vitest";
 import { zipArchive } from "../../lib/infrastructure/zipArchive";
 
@@ -14,6 +14,23 @@ test("keeps archive entry order and round-trips an empty file", () => {
   for (const { path, bytes } of files) {
     expect(entries[path]).toEqual(bytes);
   }
+});
+
+test("compresses entries at level 6", () => {
+  // A seeded three-value byte stream produces distinct output at level 6
+  // compared with every other fflate compression level.
+  let state = 1;
+  const input = Uint8Array.from({ length: 4096 }, () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return (state >>> 16) % 3;
+  });
+  const bytes = zipArchive([{ path: "data.bin", bytes: input }], modifiedAt);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  expect(view.getUint32(0, true)).toBe(0x04034b50);
+  expect(view.getUint16(8, true)).toBe(8);
+  const start = 30 + view.getUint16(26, true) + view.getUint16(28, true);
+  const end = start + view.getUint32(18, true);
+  expect(bytes.subarray(start, end)).toEqual(deflateSync(input, { level: 6 }));
 });
 
 test("stores the supplied modification time in every ZIP entry", () => {

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import * as fc from "fast-check";
 import { unzipSync } from "fflate";
-import { assert, expect, test } from "vitest";
+import { assert, expect, test, vi } from "vitest";
 import { buildPack } from "../../lib/application/buildPack";
 import { announceScript } from "../../lib/domain/announcement";
 import { buildManifest } from "../../lib/domain/manifest";
@@ -73,6 +73,12 @@ test("builds byte-identical packs for the same contents and time", async () => {
   const first = await buildPack(contents, deps);
   const second = await buildPack(contents, deps);
   expect(second.bytes).toEqual(first.bytes);
+});
+
+test("passes the supplied build time to the archive", async () => {
+  const archive = vi.fn(zipArchive);
+  await buildPack(contents, { ...deps, archive });
+  expect(archive).toHaveBeenCalledWith(expect.any(Array), deps.now);
 });
 
 test("every structure's bytes survive the archive unchanged", async () => {
