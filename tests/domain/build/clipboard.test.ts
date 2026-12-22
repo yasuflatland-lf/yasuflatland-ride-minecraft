@@ -66,7 +66,10 @@ it("builds the same clipboard as the copy and cut literals", () => {
         );
         const handle = structureHandle(rawHandle);
         expect(clipboardOf({ selection, facing, handle })).toStrictEqual({
-          anchor: anchorCornerOf(box, undefined, facing),
+          placement: {
+            kind: "corner",
+            anchor: anchorCornerOf(box, undefined, facing),
+          },
           material,
           facing,
           size: sizeOf(box),
