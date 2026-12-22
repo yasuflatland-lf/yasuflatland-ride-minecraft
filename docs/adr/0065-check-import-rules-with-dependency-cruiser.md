@@ -15,9 +15,9 @@ We compared dependency-cruiser, ArchUnitTS, ts-arch, eslint-plugin-boundaries, B
 
 ## Decision
 
-Use dependency-cruiser 18.5.0 with the existing import rules in `.dependency-cruiser.cjs`, run by `pnpm lint:deps` in CI. Count type-only imports with `tsPreCompilationDeps: true` and exclude `src/test-pack/`, which sits outside the layers. Add an unresolved-import rule so missing targets cannot evade the boundary checks.
+Use dependency-cruiser 18.5.0 with the existing import rules in `.dependency-cruiser.cjs`, run by `pnpm lint:deps` in CI. Count type-only imports with `tsPreCompilationDeps: true`. Check `src/`, `site/lib/` and `site/app/` together. Include `src/test-pack/` so the checker can reject imports between the test pack and the page in either direction (ADR 0273). The layer, feature and kind rules do not constrain the test pack. Reject unresolved imports outside the test pack.
 
-Reject circular imports within `src/domain/build/` with `no-circular`, including cycles formed by type-only imports.
+Reject circular imports within `src/domain/build/` with `no-circular`, including cycles formed by type-only imports. Ignore cycles that pass through the test pack.
 
 Use the `swc` parser through `@swc/core` 1.16.13. dependency-cruiser supports the JavaScript API of `typescript` below 7, while this repository uses TypeScript 7.0.2, the Go port without that API. Without swc, the checker silently skips TypeScript files. The `missing-typescript-transpiler` warning is expected and does not change the exit code; keep TypeScript 7.
 
@@ -25,7 +25,7 @@ Use the `swc` parser through `@swc/core` 1.16.13. dependency-cruiser supports th
 
 ## Consequences
 
-Violations name their rule and path. The graph can be drawn with `pnpm exec depcruise src --config .dependency-cruiser.cjs --output-type dot`.
+Violations name their rule and path. The graph can be drawn with `pnpm exec depcruise src site/lib site/app --config .dependency-cruiser.cjs --output-type dot`.
 
 The rules still check imports only. A kind-specific value or name in shared code, as fixed in parts 1/4 and 3/4 of the Kind boundaries series, passes these checks; reviews still have to catch that.
 

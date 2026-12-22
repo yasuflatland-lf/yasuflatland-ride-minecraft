@@ -29,6 +29,7 @@
 - Source: [0222](../adr/0222-split-the-drive-world-port-by-role.md)
 - Source: [0263](../adr/0263-player-wardrobe-as-wearable-attachables.md)
 - Source: [0270](../adr/0270-shelter-a-parked-occupied-suv.md)
+- Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md)
 - Excluded: [0257](../adr/0257-tap-the-build-wand-virtual-block-through-an-invisible-target-entity.md): touch input and marker placement belong to the build tools spec
 - Excluded: [0154](../adr/0154-keep-camper-passengers-in-their-seats-on-departure.md): camper seat choice and departure belong to the seating topic; vehicle release remains based on 0120.
 - Excluded: [0179](../adr/0179-support-realms-as-a-second-play-environment.md): Realms support belongs to the dev-environment topic.
@@ -65,7 +66,7 @@
 - Agreement: Accepted
 - Basis: [0012](../adr/0012-ddd-layered-architecture.md) Decision, "Dependencies point one way only: infrastructure → application → domain."; [0012](../adr/0012-ddd-layered-architecture.md) Decision, "The entry point `src/main.ts` only calls `bootstrap()`"; [0012](../adr/0012-ddd-layered-architecture.md) Decision, "so it sits outside these three layers"
 - Implementation: `.dependency-cruiser.cjs` (`domain-imports-outer-layer`, `application-imports-infrastructure`, `main-imports-only-bootstrap`); `src/main.ts`; `src/test-pack/runner.ts`
-- Verification: `tests/architecture.test.ts` uses `it.each` title "%s", including "domain importing application", "domain importing infrastructure", "application importing infrastructure", "main importing bootstrap", "main importing past bootstrap", and "test pack excluded". Not verified: these fixtures do not check actual engine-package imports or that main contains only a call; the real import graph is checked by the separate dependency-cruiser command, which was not run.
+- Verification: `tests/architecture.test.ts` uses `it.each` title "%s", including "domain importing application", "domain importing infrastructure", "application importing infrastructure", "main importing bootstrap", "main importing past bootstrap", and "test pack importing a vehicle kind". Not verified: these fixtures do not check actual engine-package imports or that main contains only a call; `pnpm lint:deps` checks the real import graph.
 
 ### Vehicle drive world roles
 
@@ -79,11 +80,11 @@
 ### Import checker and its self-test
 
 - Applies to: Dependency-cruiser configuration and architecture fixtures.
-- Rule: `package.json` pins dependency-cruiser and `@swc/core` and runs the configuration through `lint:deps`. The configuration selects the swc parser, counts type-only imports with `tsPreCompilationDeps: true`, uses the repository tsconfig, does not follow node_modules, excludes `src/test-pack/`, and rejects unresolved imports with `not-resolvable`. The `no-circular` rule rejects cycles within `src/domain/build/`, including type-only cycles. The fixture helper uses a realpath temporary directory, clears the repository tsConfig option, and passes `validate: true` with the same forbidden rules.
+- Rule: `package.json` pins dependency-cruiser and `@swc/core` and runs the configuration through `lint:deps`. The configuration selects the swc parser, counts type-only imports with `tsPreCompilationDeps: true`, uses the repository tsconfig, does not follow node_modules, and rejects unresolved imports outside the test pack with `not-resolvable`. The graph includes `src/test-pack/` to enforce the site boundary in both directions. The layer, feature and kind rules do not constrain the test pack. The `no-circular` rule rejects cycles within `src/domain/build/`, including type-only cycles, except those passing through the test pack. The fixture helper uses a realpath temporary directory, clears the repository tsConfig option, and passes `validate: true` with the same forbidden rules.
 - Agreement: Accepted
-- Basis: [0065](../adr/0065-check-import-rules-with-dependency-cruiser.md) Decision covers type-only imports, test-pack exclusion, unresolved imports, and build-domain cycles.
+- Basis: [0065](../adr/0065-check-import-rules-with-dependency-cruiser.md) Decision covers type-only imports, the test pack's place in the graph, unresolved imports, and build-domain cycles.
 - Implementation: `package.json`; `.dependency-cruiser.cjs`; `tests/architecture.test.ts`
-- Verification: `tests/architecture.test.ts` exercises unresolved imports, type-only imports, test-pack exclusion, and the scope of cycle detection. `pnpm lint:deps` checks the repository graph.
+- Verification: `tests/architecture.test.ts` exercises unresolved imports, type-only imports, both directions of the site boundary with the test pack, allowed test pack imports, and cycles within the build domain and through the test pack. `pnpm lint:deps` checks the repository graph.
 
 ### Feature folders and isolation
 

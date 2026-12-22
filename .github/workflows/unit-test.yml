@@ -67,6 +67,18 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
         run: node scripts/check-rp-version.mjs "$BASE"
 
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir site test
+      - run: pnpm site:build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -247,10 +259,20 @@ jobs:
   # id. Only the conditional model jobs may be skipped (ADR 0057).
   check:
     if: always()
-    needs: [quick, test, tools, coverage, model-plan, model-others, model-scene]
+    needs:
+      [
+        quick,
+        site,
+        test,
+        tools,
+        coverage,
+        model-plan,
+        model-others,
+        model-scene,
+      ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: echo "quick=${{ needs.quick.result }} test=${{ needs.test.result }} tools=${{ needs.tools.result }} coverage=${{ needs.coverage.result }} model-plan=${{ needs.model-plan.result }} model-others=${{ needs.model-others.result }} model-scene=${{ needs.model-scene.result }}"
-      - if: needs.quick.result != 'success' || needs.test.result != 'success' || needs.tools.result != 'success' || needs.coverage.result != 'success' || needs.model-plan.result != 'success' || (needs.model-others.result != 'success' && needs.model-others.result != 'skipped') || (needs.model-scene.result != 'success' && needs.model-scene.result != 'skipped')
+      - run: echo "quick=${{ needs.quick.result }} site=${{ needs.site.result }} test=${{ needs.test.result }} tools=${{ needs.tools.result }} coverage=${{ needs.coverage.result }} model-plan=${{ needs.model-plan.result }} model-others=${{ needs.model-others.result }} model-scene=${{ needs.model-scene.result }}"
+      - if: needs.quick.result != 'success' || needs.site.result != 'success' || needs.test.result != 'success' || needs.tools.result != 'success' || needs.coverage.result != 'success' || needs.model-plan.result != 'success' || (needs.model-others.result != 'success' && needs.model-others.result != 'skipped') || (needs.model-scene.result != 'success' && needs.model-scene.result != 'skipped')
         run: exit 1
