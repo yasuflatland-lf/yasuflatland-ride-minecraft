@@ -83,6 +83,45 @@ it("matches the domain target for every face and turn, including a tap without a
   );
 });
 
+it("snaps the aimed target down to flat ground", async () => {
+  await fc.assert(
+    fc.property(
+      tapped,
+      facing,
+      fc.integer({ min: 1, max: BUILD_SPEC.groundSearchDepth - 2 }),
+      (tap, facing, drop) => {
+        const { repo, session, clipboard } = setup();
+        session.tapPaste(tap, 0, facing);
+        const unsnapped = pasteTarget(
+          clipboard,
+          tap.cell,
+          tap.face ?? "up",
+          turnBetween(clipboard.facing, facing),
+        );
+        const groundY = unsnapped.box.min.y - drop - 1;
+        const probe = new FakeGroundProbe();
+        probe.topOf = () => groundY;
+        const resolver = new ResolvePasteTarget(repo, probe);
+        const min = { ...unsnapped.box.min, y: groundY + 1 };
+        expect(
+          resolver.execute({ playerId, dimensionId: nether, tap, tick: 0 }),
+        ).toEqual({
+          kind: "target",
+          target: {
+            ...unsnapped,
+            box: {
+              min,
+              max: { ...unsnapped.box.max, y: unsnapped.box.max.y - drop },
+            },
+            anchor: min,
+            corner: { ...unsnapped.corner, y: min.y },
+          },
+        });
+      },
+    ),
+  );
+});
+
 it("returns no target without a session or clipboard", async () => {
   await fc.assert(
     fc.property(tapped, (tap) => {
