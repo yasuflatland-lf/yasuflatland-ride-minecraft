@@ -48,7 +48,7 @@ The server neither crashed nor logged a watchdog warning.
 ## Consequences
 
 - Undo snapshots can contain up to 1,572,864 blocks, with up to ten snapshots per player. This replaces the snapshot size bound stated in 0243.
-- The largest placement or Undo stops the whole server for about 5 to 9 seconds. These timings were measured with no player connected.
+- The largest placement or Undo stops the whole server for about 5 to 9 seconds. These timings were measured with no player connected and cover the structure placement only. Paste and snapshot Undo also check protection for every cell of the box in the same tick before placement; the cost of that check at 64 x 384 x 64 has not been measured.
 - A structure from another add-on needs its name typed once.
 - Remembered front and height are shared by all players of a world.
 - If a structure is deleted while held, the next placement reports `pasteFailed`.
