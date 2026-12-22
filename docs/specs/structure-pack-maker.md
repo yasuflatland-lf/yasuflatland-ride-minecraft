@@ -37,4 +37,4 @@
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
 - The page does not yet use the domain value objects or validate pack contents.
-- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The page (`site/`) does not yet generate packs, and the add-on (`src/infrastructure/build/`) does not yet receive the announcement.
+- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request, and the add-on receives the announcement; the implementation has neither the pack generator (`site/lib/`) nor the announcement receiver (`src/infrastructure/build/`) yet; the ADR needs an edit or a superseding ADR if that remains the case.
