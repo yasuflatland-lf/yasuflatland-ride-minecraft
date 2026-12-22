@@ -27,6 +27,7 @@ import type { ConfirmStairs, ConfirmTerrace } from "./confirmStairs";
 import type { ConfirmTerrain } from "./confirmTerrain";
 import type { CopySelection } from "./copySelection";
 import type { EndPasting } from "./endPasting";
+import type { LoadStructure } from "./loadStructure";
 import type { OpenSelectionMenu } from "./openSelectionMenu";
 import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
@@ -40,6 +41,7 @@ function isOffered<Id extends string>(
 }
 
 export interface MenuCases {
+  loadStructure: Pick<LoadStructure, "execute">;
   openSelectionMenu: Pick<OpenSelectionMenu, "execute">;
   chooseBoxStep: Pick<ChooseBoxStep, "execute">;
   confirmShape: Pick<ConfirmShape, "execute">;
@@ -64,7 +66,7 @@ export class MenuChoices {
     private readonly ui: {
       blocks: Pick<BuildBlockWorld, "heightRange">;
       feedback: Pick<BuildFeedback, "showMessage">;
-      refresh(playerId: PlayerId, tick: number): void;
+      refresh(playerId: PlayerId, tick?: number): void;
     },
   ) {}
 
@@ -171,6 +173,13 @@ export class MenuChoices {
     const session = this.repo.get(playerId);
     if (!session || !isOffered(utilityMenu(session), entryId)) return false;
     this.cases[entryId].execute({ playerId });
+    return true;
+  }
+
+  chooseStructure(playerId: PlayerId, name: string): boolean {
+    if (this.cases.loadStructure.execute({ playerId, name }) !== "loaded")
+      return false;
+    this.ui.refresh(playerId);
     return true;
   }
 

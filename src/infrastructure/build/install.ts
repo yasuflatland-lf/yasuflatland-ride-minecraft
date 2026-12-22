@@ -19,6 +19,7 @@ import { EditJobs } from "../../application/build/editJobs";
 import { EndBuildSession } from "../../application/build/endBuildSession";
 import { EndPasting } from "../../application/build/endPasting";
 import { LeaveBuild } from "../../application/build/leaveBuild";
+import { ListStructures } from "../../application/build/listStructures";
 import { LoadStructure } from "../../application/build/loadStructure";
 import {
   type MenuCases,
@@ -163,7 +164,10 @@ export function installBuild(deps: {
     new SyncTapTarget(blocks, tapTargets),
     blocks,
   );
+  const catalog = new BedrockStructureCatalog();
+  const loadStructure = new LoadStructure(repo, catalog, feedback);
   const menuCases = {
+    loadStructure,
     openSelectionMenu: new OpenSelectionMenu(repo),
     ...cases,
     confirmShape: cases.fill,
@@ -171,9 +175,14 @@ export function installBuild(deps: {
   const menuChoices = new MenuChoices(repo, menuCases, {
     blocks,
     feedback,
-    refresh: (id, tick) => preview.refresh(id, tick),
+    refresh: (id, tick = system.currentTick) => preview.refresh(id, tick),
   });
-  const menus = new BedrockBuildMenus(repo, menuChoices, blocks);
+  const menus = new BedrockBuildMenus(
+    repo,
+    menuChoices,
+    blocks,
+    new ListStructures(catalog),
+  );
   const pressPasteAim = new PressPasteAim(
     repo,
     cases.pasteAt,
@@ -251,11 +260,7 @@ export function installBuild(deps: {
     menuChoices,
     pressUndo,
     endSession,
-    loadStructure: new LoadStructure(
-      repo,
-      new BedrockStructureCatalog(),
-      feedback,
-    ),
+    loadStructure,
     structures: ports.structures,
     onPlayerLeave,
   };

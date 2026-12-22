@@ -5,12 +5,13 @@ import type {
   PressWand,
 } from "../../../../application/build/pressWand";
 import type { BlockTap } from "../../../../domain/build/blockTap";
+import { isBorrowed } from "../../../../domain/build/clipboard/clipboard";
 import {
   type AimRole,
   type PressIntent,
   routePress,
 } from "../../../../domain/build/flow/press";
-import type { BuildFlow } from "../../../../domain/build/flow/state";
+import type { BuildSession } from "../../../../domain/build/session";
 import type { BuildSessionRepository } from "../../../../domain/build/sessionRepository";
 import type { PlayerId } from "../../../../domain/shared/ids";
 import type { BuildMenus } from "../buildMenus";
@@ -27,6 +28,7 @@ const forms = {
   contentsMenu: "showContentsMenu",
   stairContents: "showStairContentsMenu",
   terraceMenu: "showTerraceMenu",
+  structurePicker: "showStructurePicker",
   pasteMenu: "showPasteMenu",
 } as const satisfies Record<Exclude<FollowUp, "none">, keyof BuildMenus>;
 
@@ -39,12 +41,13 @@ export function showFollowUp(
 }
 
 export function blockPressIntent(
-  flow: BuildFlow | undefined,
+  session: BuildSession | undefined,
   role: AimRole,
   sneaking: boolean,
 ): PressIntent["kind"] {
   return routePress({
-    flow: flow ?? { kind: "idle" },
+    borrowed: isBorrowed(session?.clipboard),
+    flow: session?.flow ?? { kind: "idle" },
     role,
     route: "blockInteract",
     target: "block",
@@ -72,10 +75,7 @@ export function pressBlockCell(
   intent: PressIntent["kind"],
 ): void {
   if (!player.isValid) return;
-  if (
-    blockPressIntent(repo.get(playerId)?.flow, role, player.isSneaking) !==
-    intent
-  )
+  if (blockPressIntent(repo.get(playerId), role, player.isSneaking) !== intent)
     return;
   const ray =
     intent === "aimHeight" || intent === "confirmLiveHeight"

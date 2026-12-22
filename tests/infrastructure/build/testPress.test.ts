@@ -156,7 +156,11 @@ it("dispatches a server-only block tap with its face and quiet gap", () => {
 
 it("waits for editing to settle and reports timeout after 200 ticks", () => {
   const e = setup();
-  e.status.mockReturnValue({ flow: { kind: "idle" }, isEditing: true });
+  e.status.mockReturnValue({
+    flow: { kind: "idle" },
+    borrowed: false,
+    isEditing: true,
+  });
   e.send("player blockInteract");
   e.advance(199);
   expect(system.sendScriptEvent).not.toHaveBeenCalled();
@@ -169,11 +173,19 @@ it("waits for editing to settle and reports timeout after 200 ticks", () => {
 
 it("stops waiting as soon as an edit settles", () => {
   const e = setup();
-  e.status.mockReturnValue({ flow: { kind: "idle" }, isEditing: true });
+  e.status.mockReturnValue({
+    flow: { kind: "idle" },
+    borrowed: false,
+    isEditing: true,
+  });
   e.send("player itemUse");
   e.advance(4);
   expect(system.sendScriptEvent).not.toHaveBeenCalled();
-  e.status.mockReturnValue({ flow: { kind: "idle" }, isEditing: false });
+  e.status.mockReturnValue({
+    flow: { kind: "idle" },
+    borrowed: false,
+    isEditing: false,
+  });
   e.advance(1);
   expect(system.sendScriptEvent).toHaveBeenCalledOnce();
 });

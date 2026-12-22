@@ -27,6 +27,7 @@ export class UpdateBuildModes {
           : this.repo.get(playerId);
       const holding =
         held === "wand" ||
+        (held === "placer" && session?.flow.kind === "pasteAim") ||
         (held === "pasteRotate" && session?.flow.kind === "baseHeight") ||
         ((held === "pasteRotate" || held === "pastePlace") &&
           (session?.flow.kind === "pasteAim" ||

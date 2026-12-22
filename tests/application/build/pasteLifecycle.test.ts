@@ -239,6 +239,7 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
             "wand" as const,
             "pasteRotate" as const,
             "pastePlace" as const,
+            "placer" as const,
             "undo" as const,
             "none" as const,
           ),
@@ -264,7 +265,10 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
           releases =
             held === "wand" ||
             held === "undo" ||
-            ((held === "pasteRotate" || held === "pastePlace") && aiming)
+            ((held === "pasteRotate" ||
+              held === "pastePlace" ||
+              held === "placer") &&
+              aiming)
               ? 0
               : releases + 1;
           modes.execute([{ playerId, held }]);
@@ -291,13 +295,14 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
   );
 });
 
-it("does not create a session or enter build mode with paste control or undo alone", () => {
+it("does not create a session or enter build mode with the placer, paste controls or undo alone", () => {
   fc.assert(
     fc.property(
       fc.array(
         fc.constantFrom(
           "pasteRotate" as const,
           "pastePlace" as const,
+          "placer" as const,
           "undo" as const,
           "none" as const,
         ),
@@ -328,6 +333,7 @@ it("preserves aiming through held controls and leaves after consecutive empty ti
           "wand" as const,
           "pasteRotate" as const,
           "pastePlace" as const,
+          "placer" as const,
           "undo" as const,
         ),
         {
@@ -441,7 +447,7 @@ it("retains the selection across build tool swaps and resets the leave grace", (
   );
 });
 
-it.each(["pasteRotate", "pastePlace"] as const)(
+it.each(["pasteRotate", "pastePlace", "placer"] as const)(
   "handles holding %s during live height",
   (held) => {
     const repo = new FakeSessions();

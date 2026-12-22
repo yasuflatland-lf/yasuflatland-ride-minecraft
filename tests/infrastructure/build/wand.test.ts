@@ -3,8 +3,10 @@ import { expect, it, vi } from "vitest";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf } from "../../../src/domain/build/box";
+import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
+import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { Debounces } from "../../../src/domain/shared/debounce";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
@@ -31,6 +33,7 @@ const menus = {
   showTerraceMenu: vi.fn(),
   showStairContentsMenu: vi.fn(),
   showUtilityMenu: vi.fn(),
+  showStructurePicker: vi.fn(),
   showPasteMenu: vi.fn(),
 };
 
@@ -353,3 +356,43 @@ it.each([false, true])(
     expect(read).not.toHaveBeenCalled();
   },
 );
+
+it.each(["air", "block"])(
+  "opens the picker once on a placer %s press without a session",
+  (route) => {
+    const f = setup();
+    f.player.held = "yasu_build:structure_placer";
+    const breaking = { player: f.player, cancel: false };
+    engine.handlers.get("break")?.(breaking);
+    expect(breaking.cancel).toBe(false);
+    if (route === "block") expect(f.interact().cancel).toBe(true);
+    f.use();
+    f.flush();
+    expect(menus.showStructurePicker).toHaveBeenCalledExactlyOnceWith(f.player);
+    expect(f.flow()).toBeUndefined();
+  },
+);
+it("cancels breaks and taps a borrowed structure with the placer, keeping the air menu", () => {
+  const f = setup();
+  f.player.held = "yasu_build:structure_placer";
+  f.repo.getOrCreate(id).loadStructure(
+    borrowedClipboard({
+      name: structureHandle("house:a"),
+      size: { x: 2, y: 3, z: 4 },
+      front: "south",
+      lift: 0,
+    }),
+  );
+  const breaking = { player: f.player, cancel: false };
+  engine.handlers.get("break")?.(breaking);
+  expect(breaking.cancel).toBe(true);
+  expect(f.interact().cancel).toBe(true);
+  f.use();
+  f.flush();
+  expect(f.flow()).toMatchObject({ kind: "pasteAim", tap: { cell: start } });
+  expect(menus.showPasteMenu).not.toHaveBeenCalled();
+  engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
+  f.use();
+  expect(menus.showPasteMenu).toHaveBeenCalledWith(f.player);
+  expect(menus.showStructurePicker).not.toHaveBeenCalled();
+});

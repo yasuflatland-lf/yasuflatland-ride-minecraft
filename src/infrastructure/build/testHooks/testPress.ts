@@ -50,9 +50,10 @@ export function registerTestPress(
         const quietTicks = Number(quietText);
         const face = parseBlockFace(faceText);
         if (!face || ![x, y, z, quietTicks].every(Number.isSafeInteger)) return;
-        const { flow } = describe.editStatus(playerId);
+        const { flow, borrowed } = describe.editStatus(playerId);
         const intent = routePress({
           flow,
+          borrowed,
           role: "wand",
           route: "blockInteract",
           target: "block",

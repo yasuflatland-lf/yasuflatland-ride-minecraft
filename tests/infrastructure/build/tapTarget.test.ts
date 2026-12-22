@@ -63,6 +63,7 @@ function setup({ ownsTarget = true, holdsWand = true, end = cell } = {}) {
     showTerraceMenu: vi.fn(),
     showStairContentsMenu: vi.fn(),
     showUtilityMenu: vi.fn(),
+    showStructurePicker: vi.fn(),
     showPasteMenu: vi.fn(),
   };
   registerTapTarget({

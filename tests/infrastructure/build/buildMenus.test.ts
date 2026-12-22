@@ -15,6 +15,7 @@ import {
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { selectionOf } from "../../../src/domain/build/selection";
 import type { BuildSession } from "../../../src/domain/build/session";
+import { structureHandle } from "../../../src/domain/build/structure/handle";
 import type { Cell } from "../../../src/domain/shared/cells";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
@@ -51,6 +52,7 @@ type Answer = {
   canceled?: boolean;
   cancelationReason?: string;
   selection?: number;
+  formValues?: string[];
 };
 const ui = vi.hoisted(() => {
   const answers: (Answer | Promise<Answer>)[] = [];
@@ -74,6 +76,10 @@ const ui = vi.hoisted(() => {
       this.buttons.push(label);
       return this;
     }
+    textField(label: RawMessage) {
+      this.message = label;
+      return this;
+    }
     async show() {
       return answers.shift() ?? {};
     }
@@ -91,6 +97,7 @@ vi.mock("@minecraft/server", () => ({
 vi.mock("@minecraft/server-ui", () => ({
   FormCancelationReason: { UserBusy: "UserBusy", UserClosed: "UserClosed" },
   ActionFormData: ui.Form,
+  ModalFormData: ui.Form,
 }));
 beforeEach(() => {
   engine.tick = 17;
@@ -121,7 +128,12 @@ function setup() {
     id: playerId,
     isValid: true,
   } as unknown as Player;
-  const menus = new BedrockBuildMenus(repo, choices, world);
+  const menus = new BedrockBuildMenus(repo, choices, world, {
+    execute: () => [
+      { name: structureHandle("house:a"), size: { x: 2, y: 3, z: 4 } },
+      { name: structureHandle("world:b"), size: { x: 64, y: 384, z: 64 } },
+    ],
+  });
   return { repo, world, session, cases, player, menus, refresh };
 }
 function shapeAnswers(flow: BuildFlow, id: string): Answer[] {
@@ -1063,3 +1075,52 @@ it.each([{ selection: 0 }, { selection: 1 }, { canceled: true }])(
     }
   },
 );
+
+it("lists raw names and sizes before manual entry and loads the selected name", async () => {
+  const { menus, player, cases } = setup();
+  ui.answers.push({ selection: 1 });
+  await menus.showStructurePicker(player);
+  expect(ui.forms[0]?.heading).toEqual({
+    translate: BUILD_FORM.pickStructureTitle,
+  });
+  expect(ui.forms[0]?.buttons).toEqual([
+    { text: "house:a  2x3x4" },
+    { text: "world:b  64x384x64" },
+    { translate: BUILD_FORM.typeName },
+  ]);
+  expect(cases.loadStructure.execute).toHaveBeenCalledWith({
+    playerId,
+    name: "world:b",
+  });
+});
+it.each([
+  { canceled: true, formValues: ["ignored"] },
+  { formValues: ["  "] },
+  {},
+])("ignores cancelled or empty typed names", async (answer) => {
+  const { menus, player, cases } = setup();
+  ui.answers.push({ selection: 2 }, answer);
+  await menus.showStructurePicker(player);
+  expect(ui.forms[1]?.message).toEqual({ translate: BUILD_FORM.typeNameLabel });
+  expect(cases.loadStructure.execute).not.toHaveBeenCalled();
+});
+it("holds the shared lock through text entry", async () => {
+  const { menus, player, cases } = setup();
+  let submit: (answer: Answer) => void = () => {};
+  ui.answers.push(
+    { selection: 2 },
+    new Promise<Answer>((resolve) => {
+      submit = resolve;
+    }),
+  );
+  const pending = menus.showStructurePicker(player);
+  await vi.waitFor(() => expect(ui.forms).toHaveLength(2));
+  await menus.showShapeMenu(player);
+  expect(ui.forms).toHaveLength(2);
+  submit({ formValues: ["  house:c "] });
+  await pending;
+  expect(cases.loadStructure.execute).toHaveBeenCalledWith({
+    playerId,
+    name: "house:c",
+  });
+});

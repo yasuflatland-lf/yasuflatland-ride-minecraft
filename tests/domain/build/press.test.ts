@@ -104,12 +104,13 @@ const controlTable = {
   undo: "undo",
   pasteRotate: "rotateClipboard",
   pastePlace: "pasteAim",
-} satisfies Record<Exclude<PressRole, "wand">, Kind>;
+} satisfies Record<Exclude<PressRole, "wand" | "placer">, Kind>;
 const controlRoles = ["undo", "pasteRotate", "pastePlace"] as const;
 const sneakingValues = [false, true];
 
 it.each([
   { role: "wand", expected: true },
+  { role: "placer", expected: true },
   { role: "pasteRotate", expected: false },
   { role: "pastePlace", expected: false },
   { role: "undo", expected: false },
@@ -127,6 +128,7 @@ it.each(Object.values(flows))("routes wand presses in $kind", (flow) => {
     for (const sneaking of sneakingValues) {
       expect(
         routePress({
+          borrowed: false,
           flow,
           role: "wand",
           route: "blockInteract",
@@ -137,6 +139,7 @@ it.each(Object.values(flows))("routes wand presses in $kind", (flow) => {
     }
     expect(
       routePress({
+        borrowed: false,
         flow,
         role: "wand",
         route: "itemUse",
@@ -146,6 +149,7 @@ it.each(Object.values(flows))("routes wand presses in $kind", (flow) => {
     ).toEqual({ kind: target === "air" ? air : other });
     expect(
       routePress({
+        borrowed: false,
         flow,
         role: "wand",
         route: "itemUse",
@@ -159,7 +163,14 @@ it.each(Object.values(flows))("routes wand presses in $kind", (flow) => {
 it.each(controlRoles)("routes %s on both input routes", (role) => {
   for (const route of routes) {
     expect(
-      routePress({ flow: idle, role, route, target: "block", sneaking: false }),
+      routePress({
+        borrowed: false,
+        flow: idle,
+        role,
+        route,
+        target: "block",
+        sneaking: false,
+      }),
     ).toEqual({ kind: controlTable[role] });
   }
 });
@@ -175,6 +186,7 @@ it.each([
       (target, sneaking) => {
         expect(
           routePress({
+            borrowed: false,
             flow,
             role: "wand",
             route: "itemUse",
@@ -193,18 +205,67 @@ it("routes Paste Rotate to the selected box or tapped span and otherwise to the 
       for (const target of targets) {
         for (const sneaking of sneakingValues) {
           for (const role of controlRoles) {
-            expect(routePress({ flow, role, route, target, sneaking })).toEqual(
-              {
-                kind:
-                  role === "pasteRotate" &&
-                  (flow.kind === "selected" || flow.kind === "baseHeight")
-                    ? "rotateSelection"
-                    : controlTable[role],
-              },
-            );
+            expect(
+              routePress({
+                borrowed: false,
+                flow,
+                role,
+                route,
+                target,
+                sneaking,
+              }),
+            ).toEqual({
+              kind:
+                role === "pasteRotate" &&
+                (flow.kind === "selected" || flow.kind === "baseHeight")
+                  ? "rotateSelection"
+                  : controlTable[role],
+            });
           }
         }
       }
     }
   }
 });
+
+it.each(Object.values(flows))("routes placer presses in $kind", (flow) => {
+  for (const borrowed of [true, false])
+    for (const route of routes)
+      for (const sneaking of sneakingValues) {
+        const kind =
+          flow.kind === "pasteAim" && borrowed
+            ? route === "blockInteract"
+              ? "tapPaste"
+              : "pasteAim"
+            : "pickStructure";
+        expect(
+          routePress({
+            role: "placer",
+            flow,
+            route,
+            borrowed,
+            sneaking,
+            target: "block",
+          }),
+        ).toEqual({ kind });
+      }
+});
+it.each(["wand", ...controlRoles] as const)(
+  "ignores clipboard ownership for %s",
+  (role) => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...Object.values(flows)),
+        fc.constantFrom(...routes),
+        fc.constantFrom(...targets),
+        fc.boolean(),
+        (flow, route, target, sneaking) => {
+          const input = { role, flow, route, target, sneaking };
+          expect(routePress({ ...input, borrowed: true })).toEqual(
+            routePress({ ...input, borrowed: false }),
+          );
+        },
+      ),
+    );
+  },
+);

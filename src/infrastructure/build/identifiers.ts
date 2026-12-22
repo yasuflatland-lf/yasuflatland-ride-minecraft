@@ -5,6 +5,7 @@ import type { PressRole } from "../../domain/build/flow/press";
 export const BUILD_NAMESPACE = "yasu_build";
 export const buildId = (name: string): string => `${BUILD_NAMESPACE}:${name}`;
 export const TAP_TARGET_TYPE = buildId("tap_target");
+export const STRUCTURE_PLACER_TYPE = buildId("structure_placer");
 export const SELECTION_WAND_TYPE = buildId("selection_wand");
 export const PASTE_ROTATE_TYPE = buildId("paste_rotate");
 export const PASTE_PLACE_TYPE = buildId("paste_place");
@@ -22,6 +23,7 @@ export const TOOLBOX_BUILD_ITEMS = [
 export function buildItemRole(
   typeId: string | undefined,
 ): PressRole | undefined {
+  if (typeId === STRUCTURE_PLACER_TYPE) return "placer";
   if (typeId === SELECTION_WAND_TYPE) return "wand";
   if (typeId === BUILD_UNDO_TYPE) return "undo";
   if (typeId === PASTE_ROTATE_TYPE) return "pasteRotate";
@@ -96,6 +98,9 @@ export const TEST_EDIT_EVENT = buildId("test_edit");
 export const TEST_RESULT_EVENT = buildId("test_result");
 
 export const BUILD_FORM = {
+  pickStructureTitle: "yasu_build.form.pick_structure_title",
+  typeName: "yasu_build.form.type_name",
+  typeNameLabel: "yasu_build.form.type_name_label",
   adjustHeight: "yasu_build.form.adjust_height",
   buildShape: "yasu_build.form.build_shape",
   buildShapeTitle: "yasu_build.form.build_shape_title",

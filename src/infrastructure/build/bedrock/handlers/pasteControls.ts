@@ -4,6 +4,7 @@ import type { PressPasteAim } from "../../../../application/build/pressPasteAim"
 import type { PressUndo } from "../../../../application/build/pressUndo";
 import type { RotatePasteAim } from "../../../../application/build/rotatePasteAim";
 import type { RotateSelection } from "../../../../application/build/rotateSelection";
+import { isBorrowed } from "../../../../domain/build/clipboard/clipboard";
 import {
   type ControlRole,
   isAimRole,
@@ -89,8 +90,10 @@ export function registerPasteControls({
   ): void {
     const playerId = asPlayerId(source.id);
     const tick = system.currentTick;
+    const session = repo.get(playerId);
     const intent = routePress({
-      flow: repo.get(playerId)?.flow ?? { kind: "idle" },
+      borrowed: isBorrowed(session?.clipboard),
+      flow: session?.flow ?? { kind: "idle" },
       role,
       route,
       target: route === "blockInteract" ? "block" : "none",

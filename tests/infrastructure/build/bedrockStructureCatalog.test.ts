@@ -1,8 +1,21 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { BedrockStructureCatalog } from "../../../src/infrastructure/build/bedrock/bedrockStructureCatalog";
 
+const packIds = vi.hoisted(() => vi.fn(() => ["house:c", "yasu_ride:x"]));
 const get = vi.hoisted(() => vi.fn());
-vi.mock("@minecraft/server", () => ({ world: { structureManager: { get } } }));
+vi.mock("@minecraft/server", () => ({
+  world: {
+    structureManager: {
+      get,
+      getWorldStructureIds: () => [
+        "mystructure:b",
+        "yasu_build:clip_1",
+        "mystructure:a",
+      ],
+      getPackStructureIds: packIds,
+    },
+  },
+}));
 const catalog = new BedrockStructureCatalog();
 beforeEach(() => {
   get.mockReset();
@@ -25,4 +38,40 @@ it("treats lookup errors as missing", () => {
     throw new Error("invalid");
   });
   expect(catalog.find("a")).toBeUndefined();
+});
+
+it("combines world and pack structures in name order without private namespaces", () => {
+  const size = { x: 64, y: 384, z: 64 };
+  get.mockImplementation((id) => ({ id, size }));
+  expect(catalog.list()).toEqual(
+    ["house:c", "mystructure:a", "mystructure:b"].map((name) => ({
+      name,
+      size,
+    })),
+  );
+});
+it("skips a structure whose size is unreadable", () => {
+  get.mockImplementation((id) => ({
+    id,
+    get size() {
+      if (id === "mystructure:a") throw new Error("gone");
+      return { x: 2, y: 1, z: 3 };
+    },
+  }));
+  expect(catalog.list().map((entry) => entry.name)).toEqual([
+    "house:c",
+    "mystructure:b",
+  ]);
+});
+
+it("deduplicates ids and keeps world entries when pack enumeration fails", () => {
+  get.mockImplementation((id) => ({ id, size: { x: 1, y: 1, z: 1 } }));
+  packIds.mockReturnValueOnce(["mystructure:b"]).mockImplementationOnce(() => {
+    throw new Error("unavailable");
+  });
+  for (const entries of [catalog.list(), catalog.list()])
+    expect(entries.map((entry) => entry.name)).toEqual([
+      "mystructure:a",
+      "mystructure:b",
+    ]);
 });
