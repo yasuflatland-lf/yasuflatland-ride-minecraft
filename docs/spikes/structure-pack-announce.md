@@ -190,6 +190,140 @@ In a fresh world the second pack loaded, announced `probe_pack:marker2` at tick 
 [2026-12-22 09:49:55:068 WARN] [Scripting] [probe] received tick=40 id=yasu_build:structures message="{\"v\":1,\"ids\":[\"probe_pack:marker2\"]}"
 ```
 
+## M6. Lookup cost
+
+On 2026-12-22 (UTC), the probe for issue 3147 used the same image digest and setup as [What was run](#what-was-run). BDS reported 1.26.71.1. Each run mounted a fresh temporary directory at `/data` and published no port. The packs were copied as folders. The build script wrote `worlds/probe/world_behavior_packs.json`. The container and directory were removed after each run. The probe did not use the dev BDS.
+
+- `probe_pack` (header version `[2026, 1223, 21600]`) held 100 files from `structures/probe_pack/s000.mcstructure` to `s099.mcstructure`. Each was a 32 x 32 x 32 cube of solid stone. The ADR 0274 script announced all 100 identifiers in two messages of 1797 and 33 characters. The probe copy also logged module load, `worldLoad` and the cause of each announcement.
+- `listener` (version `[1, 0, 0]`) logged module load, `worldLoad` and every received `yasu_build:structures` message. At module load it scheduled `system.run` to send an empty `yasu_build:list_structures` request.
+
+Starting 40 ticks after each `worldLoad`, the listener ran ten repetitions, one per tick. It used `Date.now()` (1 ms resolution) to time two batches of `world.structureManager.get` calls separately. Every repetition found all 100 announced identifiers and none of the 400 missing identifiers (`probe_pack:missing000` to `probe_pack:missing399`).
+
+The probe ran once in each pack order, then repeated both orders when the machine was quieter. No in-game test ran at the same time. The table lists runs in order. Load is the 18-core host's one-minute load average shortly before each container started. Times are the minimum / median / maximum of ten batch totals.
+
+| Log                            | Load | Phase           | 100 announced (ms) | 400 missing (ms) |
+| ------------------------------ | ---: | --------------- | -----------------: | ---------------: |
+| `run-pack-first.log`           | 5.55 | First start     |        0 / 0 / 525 |     7 / 9.5 / 11 |
+| `run-pack-first.log`           | 5.55 | After `/reload` |          0 / 0 / 1 |   11 / 11.5 / 17 |
+| `run-listener-first.log`       | 3.28 | First start     |        0 / 0 / 524 |     7 / 9.5 / 11 |
+| `run-listener-first.log`       | 3.28 | After `/reload` |          0 / 0 / 0 |    8 / 11.5 / 17 |
+| `run-pack-first-quiet.log`     | 2.57 | First start     |        0 / 0 / 687 |    9 / 11.5 / 16 |
+| `run-pack-first-quiet.log`     | 2.57 | After `/reload` |          0 / 0 / 1 |     11 / 11 / 17 |
+| `run-listener-first-quiet.log` | 1.60 | First start     |        0 / 0 / 526 |     8 / 9.5 / 11 |
+| `run-listener-first-quiet.log` | 1.60 | After `/reload` |          0 / 0 / 1 |     10 / 11 / 17 |
+
+The 0 ms announced median in every run hides a one-time cost. At first start, resolving each structure for the first time took 524 to 687 ms in total. Every later repetition took 0 or 1 ms, including the first repetition after `/reload`.
+
+`CACHE_LOOKUPS`: no. The rule calls for a cache if either median exceeds 10 ms. The decision uses first start because `/reload` is a developer action. The first-start missing medians were 9.5, 9.5, 11.5 and 9.5 ms. Three of four fell below the threshold, including the run at the lowest load. The median of all 40 first-start missing totals was exactly 10 ms. That leaves little margin. After reload, the missing medians were 11.5, 11.5, 11 and 11 ms. These measurements cover a desktop host only. Costs on iPad and a Realm remain unknown.
+
+### First-start totals
+
+`run-pack-first.log`
+
+```text
+[2026-12-22 17:12:44:337 WARN] [Scripting] [probe] listener m6 announced totals=[525,0,0,0,0,0,0,0,1,0] min=0 median=0 max=525
+[2026-12-22 17:12:44:338 WARN] [Scripting] [probe] listener m6 missing totals=[7,8,8,9,9,10,11,10,11,11] min=7 median=9.5 max=11
+```
+
+`run-listener-first.log`
+
+```text
+[2026-12-22 17:14:18:906 WARN] [Scripting] [probe] listener m6 announced totals=[524,0,0,0,0,1,0,0,0,0] min=0 median=0 max=524
+[2026-12-22 17:14:18:906 WARN] [Scripting] [probe] listener m6 missing totals=[7,8,8,9,9,10,11,11,11,11] min=7 median=9.5 max=11
+```
+
+`run-pack-first-quiet.log`
+
+```text
+[2026-12-22 17:16:00:946 WARN] [Scripting] [probe] listener m6 announced totals=[687,0,1,0,0,0,0,0,0,0] min=0 median=0 max=687
+[2026-12-22 17:16:00:946 WARN] [Scripting] [probe] listener m6 missing totals=[15,14,9,12,11,13,11,16,11,11] min=9 median=11.5 max=16
+```
+
+`run-listener-first-quiet.log`
+
+```text
+[2026-12-22 17:17:28:489 WARN] [Scripting] [probe] listener m6 announced totals=[526,0,0,0,0,0,0,0,0,0] min=0 median=0 max=526
+[2026-12-22 17:17:28:489 WARN] [Scripting] [probe] listener m6 missing totals=[8,8,8,8,10,10,11,10,9,10] min=8 median=9.5 max=11
+```
+
+## M7. Reload
+
+After the first measurements finished, the probe sent `reload` to the server console. In all four runs the scripts of both packs loaded again, both packs received `worldLoad` again and the structure pack announced its identifiers again on its own.
+
+At first start and after reload, the pack answered the `system.run` request before its own `worldLoad` line, as the `cause=request` lines show. The listener received four messages each time, two from the request and two from `worldLoad`.
+
+`REQUEST_ON_SCRIPT_START`: no. A listener that requests names only on `worldLoad` still gets the names after `/reload`. Its `worldLoad` fires again and the structure pack also announces on its own.
+
+### First start
+
+`run-pack-first.log`
+
+```text
+[2026-12-22 17:12:28:715 WARN] [Scripting] [probe] pack loaded tick=0
+[2026-12-22 17:12:28:728 WARN] [Scripting] [probe] listener loaded tick=0
+[2026-12-22 17:12:41:554 WARN] [Scripting] [probe] listener sent list_structures tick=0
+[2026-12-22 17:12:41:564 WARN] [Scripting] [probe] pack announce cause=request tick=0 messages=2
+[2026-12-22 17:12:41:569 WARN] [Scripting] [probe] pack worldLoad tick=0
+[2026-12-22 17:12:41:569 WARN] [Scripting] [probe] pack announce cause=worldLoad tick=0 messages=2
+[2026-12-22 17:12:41:571 WARN] [Scripting] [probe] listener worldLoad tick=0
+[2026-12-22 17:12:41:575 WARN] [Scripting] [probe] listener received tick=0 ids=99 length=1797
+[2026-12-22 17:12:41:576 WARN] [Scripting] [probe] listener received tick=0 ids=1 length=33
+[2026-12-22 17:12:41:576 WARN] [Scripting] [probe] listener received tick=0 ids=99 length=1797
+[2026-12-22 17:12:41:576 WARN] [Scripting] [probe] listener received tick=0 ids=1 length=33
+```
+
+`run-listener-first.log`
+
+```text
+[2026-12-22 17:14:03:091 WARN] [Scripting] [probe] listener loaded tick=0
+[2026-12-22 17:14:03:101 WARN] [Scripting] [probe] pack loaded tick=0
+[2026-12-22 17:14:16:132 WARN] [Scripting] [probe] listener sent list_structures tick=0
+[2026-12-22 17:14:16:140 WARN] [Scripting] [probe] pack announce cause=request tick=0 messages=2
+[2026-12-22 17:14:16:145 WARN] [Scripting] [probe] listener worldLoad tick=0
+[2026-12-22 17:14:16:148 WARN] [Scripting] [probe] pack worldLoad tick=0
+[2026-12-22 17:14:16:148 WARN] [Scripting] [probe] pack announce cause=worldLoad tick=0 messages=2
+[2026-12-22 17:14:16:151 WARN] [Scripting] [probe] listener received tick=0 ids=99 length=1797
+[2026-12-22 17:14:16:151 WARN] [Scripting] [probe] listener received tick=0 ids=1 length=33
+[2026-12-22 17:14:16:151 WARN] [Scripting] [probe] listener received tick=0 ids=99 length=1797
+[2026-12-22 17:14:16:151 WARN] [Scripting] [probe] listener received tick=0 ids=1 length=33
+```
+
+### After reload
+
+`run-pack-first.log`
+
+```text
+[2026-12-22 17:12:55:152 WARN] [Scripting] [probe] pack loaded tick=263
+[2026-12-22 17:12:55:156 WARN] [Scripting] [probe] listener loaded tick=263
+[2026-12-22 17:12:55:164 INFO] Function and script files have been reloaded.
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] listener sent list_structures tick=263
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] pack announce cause=request tick=263 messages=2
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] pack worldLoad tick=263
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] pack announce cause=worldLoad tick=263 messages=2
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] listener worldLoad tick=263
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] listener received tick=263 ids=99 length=1797
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] listener received tick=263 ids=1 length=33
+[2026-12-22 17:12:55:165 WARN] [Scripting] [probe] listener received tick=263 ids=99 length=1797
+[2026-12-22 17:12:55:166 WARN] [Scripting] [probe] listener received tick=263 ids=1 length=33
+```
+
+`run-listener-first.log`
+
+```text
+[2026-12-22 17:14:29:531 WARN] [Scripting] [probe] listener loaded tick=259
+[2026-12-22 17:14:29:536 WARN] [Scripting] [probe] pack loaded tick=259
+[2026-12-22 17:14:29:543 INFO] Function and script files have been reloaded.
+[2026-12-22 17:14:29:543 WARN] [Scripting] [probe] listener sent list_structures tick=259
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] pack announce cause=request tick=259 messages=2
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] listener worldLoad tick=259
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] pack worldLoad tick=259
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] pack announce cause=worldLoad tick=259 messages=2
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] listener received tick=259 ids=99 length=1797
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] listener received tick=259 ids=1 length=33
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] listener received tick=259 ids=99 length=1797
+[2026-12-22 17:14:29:544 WARN] [Scripting] [probe] listener received tick=259 ids=1 length=33
+```
+
 ## What was not measured
 
 The folder runs did not test `.mcpack` import or replacement, iPad, a Realm, messages longer than 4,096 characters or a version boundary on the major or minor component. The [iPad checks](../manual-test.md#structure-pack-maker) remain open.
