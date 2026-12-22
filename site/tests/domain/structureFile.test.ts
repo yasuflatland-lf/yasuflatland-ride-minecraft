@@ -73,6 +73,11 @@ describe("readStructureSize", () => {
     }
   });
 
+  it("skips a 32768-byte string before the header", () => {
+    const bytes = encodeNbt({ label: "a".repeat(32_768), ...header });
+    expect(readStructureSize(bytes)).toEqual(success);
+  });
+
   it("stops at the last dimension in an unclosed header", () => {
     const bytes = fromHex(
       "0a 00 00 03 0e 00 66 6f 72 6d 61 74 5f 76 65 72 73 69 6f 6e 01 00 00 00 09 04 00 73 69 7a 65 03 03 00 00 00 13 00 00 00 0a 00 00 00 0f 00 00 00",
@@ -118,6 +123,10 @@ describe("readStructureSize", () => {
 
   const invalid: [NbtCompound, StructureFileError][] = [
     [{}, "wrongFormatVersion"],
+    [
+      { nested: { compound: version }, size: { list: [1, 2, 3] } },
+      "wrongFormatVersion",
+    ],
     [{ ...header, format_version: 2 }, "wrongFormatVersion"],
     [{ format_version: 1n, size: 0 }, "wrongFormatVersion"],
     [version, "missingSize"],
@@ -126,7 +135,8 @@ describe("readStructureSize", () => {
       [1, 2],
       [1, 0, 3],
       [-1, 2, 3],
-      [1n, 2n, 3n],
+      // Both halves are positive if the reader mistakes longs for ints.
+      [0x100000001n, 0x100000001n, 0x100000001n],
     ].map((list): [NbtCompound, StructureFileError] => [
       { ...version, size: { list } },
       "invalidSize",
@@ -163,6 +173,7 @@ describe("readStructureSize", () => {
       [9, 0, 0, 0, 1, 0, 0, 0],
       [7, 0, 0, 255, 255, 255, 255],
       [9, 0, 0, 3, 255, 255, 255, 255],
+      [9, 0, 0, 10, 255, 255, 255, 255],
     ]) {
       expect(readStructureSize(Uint8Array.of(...root, ...entry))).toEqual({
         ok: false,

@@ -104,7 +104,11 @@ describe("packInputSchema", () => {
       byteLength: LIMITS.maxFileBytes + 1,
       bytes: new Uint8Array(),
     };
-    for (const file of [bad, { ...bad, byteLength: tooLarge.byteLength }]) {
+    for (const file of [
+      bad,
+      { ...bad, byteLength: tooLarge.byteLength },
+      { ...row, fileName: "a.mcstructure.bak" },
+    ]) {
       expect(issues([file])).toEqual([
         ["structure.file.wrongExtension", ["structures", 0, "file"]],
       ]);

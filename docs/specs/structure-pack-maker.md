@@ -1,7 +1,7 @@
 # Structure Pack Maker
 
-- Scope: The static page, its workspace checks, its boundary with the add-on, the pack domain value objects and limits, and pack identity and manifest.
-- Verified at: 27819a8a2
+- Scope: The static page's layout and behavior, workspace checks, the boundary with the add-on, domain value objects and limits, reading structure files, input validation, pack identity and manifest, structure announcements, and pack generation and download.
+- Verified at: 8b68db980
 - Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md), [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 
 ## Rules
@@ -115,4 +115,4 @@
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
-- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The add-on (`src/infrastructure/build/`) does not yet receive the announcement. The ADR needs an edit or a superseding ADR if the receiver remains unimplemented.
+- ADR 0274 says the receiver ignores unknown message versions and lists only identifiers that resolve. The add-on (`src/infrastructure/build/`) does not yet receive the announcement. The ADR needs an edit or a superseding ADR if the receiver remains unimplemented.
