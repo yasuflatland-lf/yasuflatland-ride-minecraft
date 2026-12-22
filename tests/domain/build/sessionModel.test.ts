@@ -5,7 +5,7 @@ import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf, cellBox } from "../../../src/domain/build/box";
 import {
   clipboardOf,
-  structureOf,
+  ownedStructureOf,
 } from "../../../src/domain/build/clipboard/clipboard";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BuildSession, isEditRefusal } from "../../../src/domain/build/session";
@@ -65,7 +65,7 @@ function command(
         expect(session.isInBuildMode).toBe(true);
       if (session.flow.kind === "pasteAim")
         expect(session.clipboard).toBeDefined();
-      const current = structureOf(session.clipboard);
+      const current = ownedStructureOf(session.clipboard);
       if (current !== undefined)
         expect(model.released.has(current)).toBe(false);
     },

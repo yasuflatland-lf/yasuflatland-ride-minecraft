@@ -1,4 +1,4 @@
-import { anchorCell, type BlockFace } from "../../shared/blockFace";
+import type { BlockFace } from "../../shared/blockFace";
 import type { Cell } from "../../shared/cells";
 import type { BlockState } from "../blockState";
 import { type CellBox, type Size, sizeOf, volume } from "../box";
@@ -6,15 +6,16 @@ import type { Facing } from "../rotation/facing";
 import { type QuarterTurn, rotatedSize } from "../rotation/quarterTurn";
 import type { Selection } from "../selection";
 import type { StructureHandle } from "../structure/handle";
+import { anchorCornerOf } from "./anchorCorner";
 import {
-  type AnchorCorner,
-  anchorCornerOf,
-  boxAtCorner,
-  turnCorner,
-} from "./anchorCorner";
+  aimedBox,
+  cornerPlacement,
+  markerCell,
+  type PastePlacement,
+} from "./placement";
 
 export interface Clipboard {
-  readonly anchor: AnchorCorner;
+  readonly placement: PastePlacement;
   readonly material: BlockState;
   readonly facing: Facing;
   /** Box dimensions. */
@@ -39,7 +40,7 @@ export function clipboardOf({
   handle: StructureHandle;
 }): Clipboard {
   return {
-    anchor: anchorCornerOf(selection.box, point1, facing),
+    placement: cornerPlacement(anchorCornerOf(selection.box, point1, facing)),
     material: selection.material,
     facing,
     size: sizeOf(selection.box),
@@ -48,7 +49,7 @@ export function clipboardOf({
   };
 }
 
-export function structureOf(
+export function ownedStructureOf(
   clipboard: Clipboard | undefined,
 ): StructureHandle | undefined {
   return clipboard?.contents.handle;
@@ -61,6 +62,19 @@ export type PasteTarget = {
   turn: QuarterTurn;
 };
 
+export function targetAt(
+  clipboard: Clipboard,
+  box: CellBox,
+  turn: QuarterTurn,
+): PasteTarget {
+  return {
+    turn,
+    box,
+    anchor: box.min,
+    corner: markerCell(clipboard.placement, box, turn),
+  };
+}
+
 export function pasteTarget(
   clipboard: Clipboard,
   block: Cell,
@@ -68,7 +82,6 @@ export function pasteTarget(
   turn: QuarterTurn,
 ): PasteTarget {
   const size = rotatedSize(clipboard.size, turn);
-  const corner = anchorCell(block, face);
-  const box = boxAtCorner(corner, size, turnCorner(clipboard.anchor, turn));
-  return { anchor: box.min, corner, box, turn };
+  const box = aimedBox(clipboard.placement, size, block, face, turn);
+  return targetAt(clipboard, box, turn);
 }

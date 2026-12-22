@@ -15,7 +15,7 @@ import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf, volume } from "../../../src/domain/build/box";
 import {
   type Clipboard,
-  structureOf,
+  ownedStructureOf,
 } from "../../../src/domain/build/clipboard/clipboard";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -77,7 +77,7 @@ it("captures exactly once with the owner and dimension and stores the full box s
       ]);
       const clipboard = e.repo.get(playerId)?.clipboard;
       expect(clipboard).toEqual({
-        anchor: { x: "min", z: "min" },
+        placement: { kind: "corner", anchor: { x: "min", z: "min" } },
         material: AIR,
         size: {
           x: box.max.x - box.min.x + 1,
@@ -229,7 +229,7 @@ it.each(["absent", "structure"] as const)(
             expect(captured.has(handle)).toBe(true);
             expect(discarded.has(handle)).toBe(false);
             expect(e.structures.live.has(handle)).toBe(true);
-            expect(structureOf(e.repo.get(playerId)?.clipboard)).not.toBe(
+            expect(ownedStructureOf(e.repo.get(playerId)?.clipboard)).not.toBe(
               handle,
             );
             discarded.add(handle);
@@ -294,7 +294,7 @@ it.each(["absent", "structure"] as const)(
                   );
                 }
                 expectedClipboard = {
-                  anchor: { x: "min", z: "min" },
+                  placement: { kind: "corner", anchor: { x: "min", z: "min" } },
                   material: AIR,
                   size: {
                     x: box.max.x - box.min.x + 1,
@@ -329,7 +329,7 @@ it.each(["absent", "structure"] as const)(
             const session = e.repo.get(playerId);
             expect(session !== undefined).toBe(sessionExists);
             expect(session?.clipboard).toEqual(expectedClipboard);
-            expect(structureOf(session?.clipboard)).toBe(clipboardHandle);
+            expect(ownedStructureOf(session?.clipboard)).toBe(clipboardHandle);
             if (snapshotHandles.length > 0) {
               const entry = session?.takeUndo();
               expect(entry).toMatchObject({

@@ -8,7 +8,7 @@ import { aimedHeight } from "./aim/height";
 import type { BlockState } from "./blockState";
 import type { BlockTap } from "./blockTap";
 import { boxWithHeight, type CellBox } from "./box";
-import { type Clipboard, structureOf } from "./clipboard/clipboard";
+import { type Clipboard, ownedStructureOf } from "./clipboard/clipboard";
 import type { EditKind, EditRecord } from "./edit/change";
 import { isFillMaterial } from "./edit/guard";
 import {
@@ -357,9 +357,9 @@ export class BuildSession {
   }
 
   completeCopy(selection: Selection, clipboard: Clipboard): void {
-    const previous = structureOf(this.currentClipboard);
+    const previous = ownedStructureOf(this.currentClipboard);
     this.currentClipboard = clipboard;
-    if (previous !== undefined && previous !== structureOf(clipboard))
+    if (previous !== undefined && previous !== ownedStructureOf(clipboard))
       this.released.add(previous);
     this.confirmBox(selection);
     this.transition(beginPasteAim());
@@ -416,7 +416,7 @@ export class BuildSession {
   }
 
   clearClipboard(): void {
-    const previous = structureOf(this.currentClipboard);
+    const previous = ownedStructureOf(this.currentClipboard);
     this.currentClipboard = undefined;
     if (previous !== undefined) this.released.add(previous);
   }
@@ -493,7 +493,7 @@ export class BuildSession {
   drainReleased(): StructureHandle[] {
     if (this.released.size === 0) return [];
     // A handle can be retained again before the repository drains the update.
-    const clipboard = structureOf(this.currentClipboard);
+    const clipboard = ownedStructureOf(this.currentClipboard);
     if (clipboard !== undefined) this.released.delete(clipboard);
     for (const entry of this.history.entries) {
       if (entry.kind === "snapshot")
