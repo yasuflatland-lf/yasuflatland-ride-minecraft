@@ -13,7 +13,7 @@
 
 ## Context
 
-Survival players want to drive and build as soon as they start. Almost free recipes still require gathering ingredients. The first-join SUV and Bulldozer take two slots and leave other rides and tools out. Their receipt flags also prevent replacement after a loss. A single unstackable tool fills a vanilla bundle. A menu lets one reusable item offer all 19 choices. Creative players take rides and tools from the Items tab, so the toolbox adds nothing there.
+Survival players want to drive and build as soon as they start. Almost free recipes still require gathering ingredients. The first-join SUV and Bulldozer take two slots and leave other rides and tools out. Their receipt flags also prevent replacement after a loss. A single unstackable tool fills a vanilla bundle. A menu lets one reusable item offer all 20 choices. Creative players take rides and tools from the Items tab, so the toolbox adds nothing there.
 
 ## Decision
 

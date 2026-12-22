@@ -9,6 +9,7 @@ import {
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
   SPAWN_GLASS_TYPE,
+  STRUCTURE_PLACER_TYPE,
 } from "../../src/infrastructure/build/identifiers";
 import {
   CAMP_TABLE_ITEM,
@@ -66,6 +67,7 @@ const groups = [
     SELECTION_WAND_TYPE,
     PASTE_ROTATE_TYPE,
     PASTE_PLACE_TYPE,
+    STRUCTURE_PLACER_TYPE,
     BUILD_UNDO_TYPE,
     SPAWN_GLASS_TYPE,
     ...BULLDOZER_EQUIPMENT.switches.map(({ item }) => id(item)),

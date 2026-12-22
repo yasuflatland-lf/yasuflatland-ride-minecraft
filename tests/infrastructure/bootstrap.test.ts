@@ -4,7 +4,6 @@ import type { SpaceCheck } from "../../src/application/shared/ports/space";
 import { cellOf } from "../../src/domain/shared/cells";
 import { asDimensionId } from "../../src/domain/shared/ids";
 import { bootstrap } from "../../src/infrastructure/bootstrap";
-import { TOOLBOX_BUILD_ITEMS } from "../../src/infrastructure/build/identifiers";
 import { installBuild } from "../../src/infrastructure/build/install";
 import { installBuildTestHooks } from "../../src/infrastructure/build/testHooks/install";
 import { CHAIR_KINDS } from "../../src/infrastructure/camp/identifiers";
@@ -131,7 +130,14 @@ it("wires space both ways through a late-bound camp reference (ADR 0129)", () =>
   expect(installToolbox).toHaveBeenCalledTimes(1);
   const stock = vi.mocked(installToolbox).mock.lastCall?.[0].stock;
   expect(stock?.vehicles.map((item) => item.id)).toEqual(TOOLBOX_VEHICLE_ITEMS);
-  expect(stock?.building.map((item) => item.id)).toEqual(TOOLBOX_BUILD_ITEMS);
+  expect(stock?.building.map((item) => item.id)).toEqual([
+    "yasu_build:selection_wand",
+    "yasu_build:paste_rotate",
+    "yasu_build:paste_place",
+    "yasu_build:structure_placer",
+    "yasu_build:build_undo",
+    "yasu_build:spawn_glass",
+  ]);
   expect(stock?.warp.map((item) => item.id)).toEqual([
     WARP_TOOL_TYPE,
     WARP_BLOCK_TYPE,

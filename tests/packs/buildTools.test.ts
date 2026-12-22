@@ -76,23 +76,23 @@ describe("Build control glyph icons", () => {
 });
 
 describe("Building Tools recipes and names", () => {
-  it("keeps Structure Placer out of the creative catalog and recipes", () => {
-    const id = "yasu_build:structure_placer";
-    const catalog = read(
-      "packs/yasu_ride_bp/item_catalog/crafting_item_catalog.json",
-    )["minecraft:crafting_items_catalog"] as {
-      categories: { groups: { items: string[] }[] }[];
-    };
-    for (const category of catalog.categories) {
-      for (const group of category.groups) {
-        expect(group.items).not.toContain(id);
-      }
-    }
-    const recipePaths = globSync("packs/yasu_ride_bp/recipes/**/*.json");
-    expect(recipePaths.length).toBeGreaterThan(0);
-    for (const path of recipePaths) {
-      expect(path).not.toContain("structure_placer");
-      expect(readFileSync(path, "utf8"), path).not.toContain(id);
+  it("gives Structure Placer ingredients distinct from every other recipe", () => {
+    const path =
+      "packs/yasu_ride_bp/recipes/yasu_build/structure_placer.recipe.json";
+    const placer = read(path)["minecraft:recipe_shapeless"];
+    const ingredientIds = (ingredients: { item?: string; tag?: string }[]) =>
+      ingredients.map((ingredient) => ingredient.item ?? ingredient.tag).sort();
+    const expected = ingredientIds(placer.ingredients);
+    for (const otherPath of globSync("packs/yasu_ride_bp/recipes/**/*.json")) {
+      if (otherPath === path) continue;
+      const recipe = read(otherPath);
+      const shaped = recipe["minecraft:recipe_shaped"];
+      const ingredients = shaped
+        ? [...shaped.pattern.join("").replaceAll(" ", "")].map(
+            (symbol) => shaped.key[symbol],
+          )
+        : recipe["minecraft:recipe_shapeless"].ingredients;
+      expect(ingredientIds(ingredients), otherPath).not.toEqual(expected);
     }
   });
 
@@ -100,6 +100,7 @@ describe("Building Tools recipes and names", () => {
     ["selection_wand", ["minecraft:copper_ingot", "minecraft:stick"]],
     ["paste_rotate", ["minecraft:flint", "minecraft:stick"]],
     ["paste_place", ["minecraft:clay_ball", "minecraft:stick"]],
+    ["structure_placer", ["minecraft:copper_ingot", "minecraft:paper"]],
     ["build_undo", ["minecraft:slime_ball", "minecraft:stick"]],
     ["spawn_glass", ["minecraft:glass", "minecraft:stick"]],
     ["warp_tool", ["minecraft:compass", "minecraft:copper_ingot"]],

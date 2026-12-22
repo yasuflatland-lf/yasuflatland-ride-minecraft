@@ -64,13 +64,23 @@ it("covers every vehicle, equipment switch and Building Tools catalog entry", ()
   ]) {
     expect(ids, `Add the new item to the toolbox: ${id}`).toContain(id);
   }
-  expect(items).toHaveLength(19);
+  expect(items).toHaveLength(20);
   expect(
     items.filter((item) => item.supply === "each").map((item) => item.id),
   ).toEqual([...TOOLBOX_VEHICLE_ITEMS, WARP_BLOCK_TYPE]);
 });
 
-it("orders vehicles and equipment for the menu", () => {
+it("orders vehicles, building tools and equipment for the menu", () => {
+  expect(stock.building.map((item) => item.id)).toEqual(
+    [
+      "selection_wand",
+      "paste_rotate",
+      "paste_place",
+      "structure_placer",
+      "build_undo",
+      "spawn_glass",
+    ].map((name) => `yasu_build:${name}`),
+  );
   expect(stock.vehicles.map((item) => item.id)).toEqual([
     ITEM_TYPE.suv,
     ITEM_TYPE.bulldozer,
