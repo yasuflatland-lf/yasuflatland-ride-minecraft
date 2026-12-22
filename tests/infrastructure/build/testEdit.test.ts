@@ -320,6 +320,15 @@ it("routes undoitem to the item use case and undo to edit history", () => {
   expect(e.undoItem).toHaveBeenCalledTimes(1);
 });
 
+it.each(["1 2 3 4 5 6", "1 2 3 4 5 6 north"])(
+  "uses corner placement for structure %s",
+  (args) => {
+    const e = snapshotHook();
+    e.send(`structure ${args}`);
+    expect(e.repo.get(player)?.clipboard?.placement.kind).toBe("corner");
+  },
+);
+
 it.each([
   ["centered", 0],
   ["centered -2", -2],
