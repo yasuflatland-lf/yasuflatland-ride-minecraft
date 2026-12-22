@@ -33,6 +33,20 @@
 - Implementation: `site/lib/domain/structureFile.ts`.
 - Verification: `site/tests/domain/structureFile.test.ts` checks header order, early stopping, skipped payloads, depth, malformed inputs and error priority. It checks arbitrary bytes, every proper prefix of generated files and dimension round trips with fast-check.
 
+### Input validation
+
+- Applies to: The form model in `site/lib/application/`, which the page does not use yet.
+- Rule: A single parse reports all applicable issues and returns `PackContents` only on success.
+  - At `["packName"]`, report `packName.empty` for an empty name, `packName.tooLong` above `LIMITS.packNameMaxLength`, `packName.invalidCharacters` for a name outside the pack name pattern or `packName.reserved` for a reserved name. Use the first error from `parsePackName`.
+  - At `["structures"]`, report `structures.empty` for no rows, `structures.tooMany` above `LIMITS.maxStructures` rows and `structures.totalTooLarge` when the sum of all on-disk byte lengths exceeds `LIMITS.maxTotalBytes`.
+  - At `["structures", i, "name"]`, use the first error from `parseStructureName`. Report `structure.name.empty` for an empty name, `structure.name.tooLong` above `LIMITS.structureNameMaxLength` or `structure.name.invalidCharacters` for a name outside the structure name pattern. Report `structure.name.duplicate` on every row sharing a valid name.
+  - At `["structures", i, "file"]`, report only the first applicable code in this order. Use `structure.file.wrongExtension` unless the file name ends in `.mcstructure` ignoring case, then `structure.file.tooLarge` if its on-disk byte length exceeds `LIMITS.maxFileBytes`. Only after both checks pass, read the size and report `structure.file.unreadable` for any read error.
+  - Name and file checks are independent. A size above the engine limit sets `oversize` without producing an issue. The row view holds its identifier whenever both name parsers succeed, including for duplicate names.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, application form model and local file processing.
+- Implementation: `site/lib/application/packInput.ts`, `site/lib/application/packMakerState.ts`, `site/lib/application/packMakerView.ts`.
+- Verification: `site/tests/application/packInput.test.ts` checks codes, paths, limits and parsed contents. `site/tests/application/packMakerState.test.ts` checks edits and key allocation. `site/tests/application/packMakerView.test.ts` checks identifiers, sizes and error placement.
+
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
