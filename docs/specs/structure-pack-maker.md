@@ -42,7 +42,16 @@
 - Implementation: `site/lib/domain/announcement.ts`.
 - Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends.
 
+### Generated pack
+
+- Applies to: Building a `.mcpack` archive from validated pack contents in the page application layer.
+- Rule: Write the UTF-8 `manifest.json` with two-space indentation and a trailing newline, then the UTF-8 `scripts/announce.js`, then `structures/<pack>/<name>.mcstructure` for each structure in input order with its bytes unchanged. Use relative archive paths with forward slashes. Compress the ZIP at level 6 with each entry's modification time set to the supplied build time. The same contents, build time and time zone produce byte-identical archives. Return the derived pack file name, archive bytes and structure identifiers. Supply SHA-1 and archive writing through ports.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, page layers; [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, namespace layout, version and announcement script.
+- Implementation: `site/lib/application/buildPack.ts`, `site/lib/infrastructure/zipArchive.ts`, `site/lib/infrastructure/webCryptoSha1.ts`.
+- Verification: `site/tests/application/buildPack.test.ts` checks the file name, archive contents, order and deterministic bytes; `site/tests/infrastructure/zipArchive.test.ts` checks entry order, modification times and empty files; `site/tests/infrastructure/webCryptoSha1.test.ts` checks digests against Node SHA-1.
+
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
-- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The page (`site/`) does not yet generate packs, and the add-on (`src/infrastructure/build/`) does not yet receive the announcement.
+- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The page application layer can build pack bytes, but the page does not yet offer a download, and the add-on (`src/infrastructure/build/`) does not yet receive the announcement.
