@@ -9,8 +9,8 @@ import {
 import { parsePackName } from "../../lib/domain/packName";
 import { parseStructureName } from "../../lib/domain/structureName";
 
-test("structure identifiers preserve the order and length of the pack contents", () => {
-  fc.assert(
+test("structure identifiers preserve the order and length of the pack contents", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.stringMatching(/^[a-z0-9_-]{1,64}$/), {
         maxLength: LIMITS.maxStructures,
@@ -44,8 +44,8 @@ test("returns all occurrences of repeated values in ascending order", () => {
   expect(duplicateIndexes(["a", "b", "a", "c", "b"])).toEqual([0, 1, 2, 4]);
 });
 
-test("an index is returned exactly when its value occurs at least twice", () => {
-  fc.assert(
+test("an index is returned exactly when its value occurs at least twice", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.oneof(fc.string(), fc.constantFrom("a", "b", "c", ""))),
       (values) => {

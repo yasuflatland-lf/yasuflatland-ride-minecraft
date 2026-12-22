@@ -80,8 +80,8 @@ test("fills a message exactly to the limit before splitting", () => {
   ]);
 });
 
-test("messages obey the length limit and preserve every identifier in order", () => {
-  fc.assert(
+test("messages obey the length limit and preserve every identifier in order", async () => {
+  await fc.assert(
     fc.property(validIds, (ids) => {
       const messages = announceMessages(ids);
       const chunks = messages.map((message) => {
@@ -158,8 +158,8 @@ test("announces on world load and every list request", () => {
   expect(sendScriptEvent.mock.calls).toEqual([...calls, ...calls, ...calls]);
 });
 
-test("the script sends exactly the generated messages for any valid list", () => {
-  fc.assert(
+test("the script sends exactly the generated messages for any valid list", async () => {
+  await fc.assert(
     fc.property(validIds, (ids) => {
       const { sendScriptEvent, onWorldLoad, onScriptEvent } = loadScript(ids);
       const calls = announceMessages(ids).map((message) => [
