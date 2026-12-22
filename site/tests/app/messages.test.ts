@@ -80,10 +80,11 @@ it("rounds up below one MiB and rounds to the nearest tenth above it", () => {
           expect(text).toMatch(/^\d+\.\d MB$/);
           expect(
             Math.abs(Number.parseFloat(text) - bytes / MiB),
-          ).toBeLessThanOrEqual(0.05);
+          ).toBeLessThanOrEqual(0.05 + 1e-9);
         }
       },
     ),
+    { examples: [[1_310_720], [1_835_008]] },
   );
 });
 

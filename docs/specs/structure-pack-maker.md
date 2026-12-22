@@ -1,7 +1,7 @@
 # Structure Pack Maker
 
-- Scope: The static page, its workspace checks and its boundary with the add-on.
-- Verified at: 52a5480c4
+- Scope: The static page's layout and behavior, workspace checks, the boundary with the add-on, domain value objects and limits, reading structure files, input validation, pack identity and manifest, structure announcements, and pack generation and download.
+- Verified at: 8b68db980
 - Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md), [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 
 ## Rules
@@ -23,6 +23,15 @@
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, independent implementations and page layers.
 - Implementation: `.dependency-cruiser.cjs`, `package.json`, `site/package.json`.
 - Verification: `pnpm lint:deps` checks imports from `src/`, `site/lib/` and `site/app/` only. It skips `site/tests/` and site configuration files. `site/tests/boundary.test.ts` checks the manifests and rejects `.tsx` and `.jsx` files anywhere under `site/lib/` because JSX can import the React runtime implicitly. `tests/architecture.test.ts` checks all five rules with allowed and forbidden imports, including both directions of the test pack boundary and a type-only React import.
+
+### Names, identifiers and limits
+
+- Applies to: Pure pack domain rules in `site/lib/domain/`.
+- Rule: `parsePackName` accepts 1 to 32 characters (`LIMITS.packNameMaxLength`) matching `/^[a-z][a-z0-9_]*$/` and rejects reserved names, checking errors in order: `empty`, `tooLong`, `invalidCharacters`, `reserved`. `RESERVED_PACK_NAMES` contains `minecraft`, `mystructure`, `yasu_build`, `yasu_ride` and `yasu_ride_test`. `parseStructureName` accepts 1 to 64 characters (`LIMITS.structureNameMaxLength`) matching `/^[a-z0-9_-]+$/`, checking `empty`, `tooLong`, `invalidCharacters` in that order. Both parsers preserve valid input exactly. Fallible domain functions report bad input only through `Result<T, E>` (`{ ok: true, value }` or `{ ok: false, error }`), constructed by `ok` and `err`. `suggestStructureName` removes one trailing `.mcstructure` case-insensitively, lowercases the remainder, replaces each run outside `[a-z0-9_-]` with `_` and truncates to 64 characters. It returns a plain string that may be empty. `StructureSize` is a readonly `{ x, y, z }` of numbers. `exceedsEngineLimit` returns true when any axis exceeds `LIMITS.engineMaxSize` (64 x 384 x 64). `packLayout.ts` alone defines the namespace folder layout. `structureId` returns `<pack>:<name>` (at most 97 characters, within the Structure Placer's 128-character limit), and `structurePath` returns `structures/<pack>/<name>.mcstructure`. The branded strings `PackName`, `StructureName` and `StructureId` are created by their respective parsers or identifier constructor. Readonly `PackContents` holds a pack name and a readonly list of readonly `PackStructure` records, each holding a structure name, size and `Uint8Array` bytes. `structureIds` returns one identifier per structure in order. `duplicateIndexes` returns the ascending indexes of every occurrence of each repeated string. `LIMITS` also records `maxStructures: 40`, `maxFileBytes: 33_554_432`, `maxTotalBytes: 134_217_728` and `announceMessageMaxLength: 1800` (characters). The announcement generator enforces the message length limit. The form enforces the structure count, per-file size and total size limits.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, domain layer and Result. [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, items 3 and 5 (message length and namespace folder layout).
+- Implementation: `site/lib/domain/result.ts`, `site/lib/domain/limits.ts`, `site/lib/domain/packName.ts`, `site/lib/domain/structureName.ts`, `site/lib/domain/structureSize.ts`, `site/lib/domain/packLayout.ts`, `site/lib/domain/packContents.ts`.
+- Verification: Run `pnpm --dir site test` (also run by `pnpm test`). The property and example tests are `site/tests/domain/packName.test.ts`, `site/tests/domain/structureName.test.ts`, `site/tests/domain/structureSize.test.ts`, `site/tests/domain/packLayout.test.ts` and `site/tests/domain/packContents.test.ts`.
 
 ### Pack identity and manifest
 
@@ -49,7 +58,7 @@
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, page layers; [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, namespace layout, version and announcement script.
 - Implementation: `site/lib/application/buildPack.ts`, `site/lib/infrastructure/zipArchive.ts`, `site/lib/infrastructure/webCryptoSha1.ts`.
-- Verification: `site/tests/application/buildPack.test.ts` checks the file name, archive contents, order and deterministic bytes; `site/tests/infrastructure/zipArchive.test.ts` checks entry order, modification times and empty files; `site/tests/infrastructure/webCryptoSha1.test.ts` checks digests against Node SHA-1.
+- Verification: `site/tests/application/buildPack.test.ts` checks the file name, archive contents, order and deterministic bytes; `site/tests/infrastructure/zipArchive.test.ts` checks entry order, compression level, modification times and empty files; `site/tests/infrastructure/webCryptoSha1.test.ts` checks digests against Node SHA-1.
 
 ### Reading a structure file
 
@@ -78,10 +87,10 @@
 
 - Applies to: File selection, editing and download in Structure Pack Maker.
 - Rule: Keep all file bytes, file names and pack names in the browser.
-  - Accept multiple files by drop or through Choose files. Allow the same file to be selected again. Preserve selection order and on-disk lengths. Skip reading files above `LIMITS.maxFileBytes` and use empty bytes for skipped or failed reads.
+  - Accept multiple files by drop or through Choose files. Allow the same file to be selected again. Append batches in selection order. Preserve file order within each batch and on-disk lengths. Skip reading files above `LIMITS.maxFileBytes` and use empty bytes for skipped or failed reads.
   - Show a removable row per file with its editable suggested name, identifier when available, dimensions or `-`, and file size in KB or MB. Include the file name in the name input's accessible label. Hide the table when empty.
   - Validate on every change. Show field errors next to their inputs and list errors above Download pack. Leave an empty pack name and empty list silent. Show a note for dimensions above the engine limit.
-  - Enable Download pack only for valid contents while idle. Build the versioned `.mcpack` locally, show Building... while busy and report success or failure. Advise users to remove an older pack before importing an update.
+  - Enable Download pack only for valid contents. Keep it disabled while reading files or building the pack. Build the versioned `.mcpack` locally, show Building... only while building and report success or failure. Advise users to remove an older pack before importing an update.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, local file processing and page layers.
 - Implementation: `site/app/page.tsx`, `site/app/components/packMaker/`, `site/app/components/ui/`.
@@ -100,7 +109,7 @@
   - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the heading and introduction, outlined drop band with Choose files, structure table when files are present, pack name panel with an input and hint, download band with an update notice, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles. Below 600px, each structure row stacks its cells.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
-- Implementation: `site/app/styles/tokens.css`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/page.tsx`, `site/app/layout.tsx`.
+- Implementation: `site/app/styles/tokens.css`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/components/packMaker/`, `site/app/page.tsx`, `site/app/layout.tsx`.
 - Verification: Run `pnpm site:build` and check the static text in `site/out/index.html`. Inspect the layout at desktop and phone widths, including 320px for horizontal overflow.
 
 ### Publishing
@@ -115,4 +124,4 @@
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
-- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request. The add-on (`src/infrastructure/build/`) does not yet receive the announcement.
+- ADR 0274 says the receiver ignores unknown message versions and lists only identifiers that resolve. The add-on (`src/infrastructure/build/`) does not yet receive the announcement. The ADR needs an edit or a superseding ADR if the receiver remains unimplemented.
