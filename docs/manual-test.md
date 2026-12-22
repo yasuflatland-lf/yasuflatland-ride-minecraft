@@ -635,6 +635,15 @@ Setup: in a world that used MyCar 0.5.0, place two vehicles and switch the headl
 | U2  | Join in Survival after the upgrade without a toolbox   | Receive one Ride Toolbox and no automatic SUV or Bulldozer                         |     |        |
 | U3  | Look where the vehicle with its headlights off stood   | No light blocks are left there                                                     |     |        |
 
+## Structure Pack Maker
+
+Run both checks on iPad in order. The files are in `dist/structure-pack-probe/` only in the checkout that built them because Git ignores `dist/`.
+
+| Check     | Steps and pass condition                                                                                                                | PC  | iPad |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
+| Import    | Open `probe_pack-2026.1222.27922.mcpack` on iPad. Minecraft imports it and lists `probe_pack` under behavior packs.                     |     |      |
+| Re-import | Then open `probe_pack-2026.1222.28800.mcpack`. Only one `probe_pack` remains under behavior packs and its version is `2026.1222.28800`. |     |      |
+
 ## Building tools (ADR 0198)
 
 Setup: use `/give @s yasu_build:selection_wand`, or craft it. Test on foot and while riding a bulldozer. Verification is pending on both platforms.
