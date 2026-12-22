@@ -1,0 +1,66 @@
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.table th:first-child {
+  width: 60%;
+}
+
+.table th:nth-child(2) {
+  width: 25%;
+}
+
+.table td {
+  vertical-align: top;
+  padding: var(--space-xs) var(--space-sm) var(--space-xs) 0;
+}
+
+.table td:last-child {
+  padding-right: 0;
+}
+
+.description {
+  margin-top: var(--space-xs);
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (width < 600px) {
+  .table,
+  .table tbody,
+  .table td {
+    display: block;
+  }
+  .table thead {
+    display: none;
+  }
+  .table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-xs);
+  }
+  .table tr + tr {
+    margin-top: var(--space-xl);
+  }
+  .table td {
+    padding: 0;
+  }
+}
+
+.download {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-sm);
+  text-align: center;
+  overflow-wrap: anywhere;
+}

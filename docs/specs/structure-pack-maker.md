@@ -1,7 +1,7 @@
 # Structure Pack Maker
 
-- Scope: The static page and its visual design, workspace checks, the boundary with the add-on, pack domain value objects and limits, reading structure files, and pack identity and manifest.
-- Verified at: b4a5ec6f2
+- Scope: The static page's visual design, layout and behavior, workspace checks, the boundary with the add-on, pack domain value objects and limits, reading structure files, input validation, pack identity and manifest, structure announcements, and pack generation and download.
+- Verified at: 8b68db980
 - Source: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md), [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
 
 ## Rules
@@ -24,25 +24,10 @@
 - Implementation: `.dependency-cruiser.cjs`, `package.json`, `site/package.json`.
 - Verification: `pnpm lint:deps` checks imports from `src/`, `site/lib/` and `site/app/` only. It skips `site/tests/` and site configuration files. `site/tests/boundary.test.ts` checks the manifests and rejects `.tsx` and `.jsx` files anywhere under `site/lib/` because JSX can import the React runtime implicitly. `tests/architecture.test.ts` checks all five rules with allowed and forbidden imports, including both directions of the test pack boundary and a type-only React import.
 
-### Look
-
-- Applies to: The static page and its shared UI parts.
-- Rule: The page follows the [design source](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/spacex/DESIGN.md) with a black canvas, white text, uppercase display type, outlined pill buttons and no accent color, shadow, blur, glow or gradient. The page deviates from the design source by having no photography or video. The D-DIN regular (family `D-DIN`, weight 400) and bold (family `D-DIN-Bold`, weight 700) cuts are bundled under the SIL Open Font License 1.1, with the license text at `site/public/fonts/LICENSE.txt`. Both fonts are self-hosted from the page's own origin, with no request to a font service or CDN. The dark color scheme is fixed. The tokens are:
-  - Colors: `--color-canvas` (#000000), `--color-surface` (#0a0a0a), `--color-hairline` (#3a3a3f), `--color-text` (#ffffff), `--color-text-mute` (#f0f0fa), `--color-field` (#ffffff), `--color-field-text` (#000000), `--color-field-hairline` (#e0e0e8), and `--color-hover` (#f0f0fa).
-  - Fonts: `--font-display` ("D-DIN-Bold", "Arial Narrow", Arial, Verdana, sans-serif) and `--font-body` ("D-DIN", Arial, Verdana, sans-serif).
-  - Spacing: `--space-xxs` (4px), `--space-xs` (8px), `--space-sm` (12px), `--space-md` (16px), `--space-lg` (18px), `--space-xl` (24px), `--space-xxl` (32px), and `--space-huge` (48px).
-  - Radii: `--radius-field` (4px), `--radius-panel` (8px), and `--radius-pill` (32px).
-  - Type sizes: Display (48px, 40px below 600px), Body (16px), Button (13.008px), Eyebrow (12px), and Caption (13.008px).
-  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the Structure Pack Maker heading and a sentence describing the tool, outlined drop band with Choose files, pack name panel with a disabled input and hint, disabled Download pack button, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles and the page has no file selection or download behavior.
-- Agreement: Proposed
-- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
-- Implementation: `site/app/styles/tokens.css`, `site/app/styles/fonts.css`, `site/public/fonts/`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/page.tsx`, `site/app/layout.tsx`.
-- Verification: `site/tests/fonts.test.ts` checks the bundled WOFF2 signatures and license file. Run `pnpm site:build` with and without `SITE_BASE_PATH=/yasuflatland-ride-minecraft` and check that each exported font URL resolves to a byte-identical font file in `site/out/`. Check the static text in `site/out/index.html`. Inspect the layout at desktop and phone widths, including 320px for horizontal overflow.
-
 ### Names, identifiers and limits
 
 - Applies to: Pure pack domain rules in `site/lib/domain/`.
-- Rule: `parsePackName` accepts 1 to 32 characters (`LIMITS.packNameMaxLength`) matching `/^[a-z][a-z0-9_]*$/` and rejects reserved names, checking errors in order: `empty`, `tooLong`, `invalidCharacters`, `reserved`. `RESERVED_PACK_NAMES` contains `minecraft`, `mystructure`, `yasu_build`, `yasu_ride` and `yasu_ride_test`. `parseStructureName` accepts 1 to 64 characters (`LIMITS.structureNameMaxLength`) matching `/^[a-z0-9_-]+$/`, checking `empty`, `tooLong`, `invalidCharacters` in that order. Both parsers preserve valid input exactly. Fallible domain functions report bad input only through `Result<T, E>` (`{ ok: true, value }` or `{ ok: false, error }`), constructed by `ok` and `err`. `suggestStructureName` removes one trailing `.mcstructure` case-insensitively, lowercases the remainder, replaces each run outside `[a-z0-9_-]` with `_` and truncates to 64 characters. It returns a plain string that may be empty. `StructureSize` is a readonly `{ x, y, z }` of numbers. `exceedsEngineLimit` returns true when any axis exceeds `LIMITS.engineMaxSize` (64 x 384 x 64). `packLayout.ts` alone defines the namespace folder layout. `structureId` returns `<pack>:<name>` (at most 97 characters, within the Structure Placer's 128-character limit), and `structurePath` returns `structures/<pack>/<name>.mcstructure`. The branded strings `PackName`, `StructureName` and `StructureId` are created by their respective parsers or identifier constructor. Readonly `PackContents` holds a pack name and a readonly list of readonly `PackStructure` records, each holding a structure name, size and `Uint8Array` bytes. `structureIds` returns one identifier per structure in order. `duplicateIndexes` returns the ascending indexes of every occurrence of each repeated string. `LIMITS` also records `maxStructures: 40`, `maxFileBytes: 33_554_432`, `maxTotalBytes: 134_217_728` and `announceMessageMaxLength: 1800` (characters). The announcement generator enforces the message length limit. The application input schema enforces the structure count, per-file byte length and total byte length limits as described under Input validation.
+- Rule: `parsePackName` accepts 1 to 32 characters (`LIMITS.packNameMaxLength`) matching `/^[a-z][a-z0-9_]*$/` and rejects reserved names, checking errors in order: `empty`, `tooLong`, `invalidCharacters`, `reserved`. `RESERVED_PACK_NAMES` contains `minecraft`, `mystructure`, `yasu_build`, `yasu_ride` and `yasu_ride_test`. `parseStructureName` accepts 1 to 64 characters (`LIMITS.structureNameMaxLength`) matching `/^[a-z0-9_-]+$/`, checking `empty`, `tooLong`, `invalidCharacters` in that order. Both parsers preserve valid input exactly. Fallible domain functions report bad input only through `Result<T, E>` (`{ ok: true, value }` or `{ ok: false, error }`), constructed by `ok` and `err`. `suggestStructureName` removes one trailing `.mcstructure` case-insensitively, lowercases the remainder, replaces each run outside `[a-z0-9_-]` with `_` and truncates to 64 characters. It returns a plain string that may be empty. `StructureSize` is a readonly `{ x, y, z }` of numbers. `exceedsEngineLimit` returns true when any axis exceeds `LIMITS.engineMaxSize` (64 x 384 x 64). `packLayout.ts` alone defines the namespace folder layout. `structureId` returns `<pack>:<name>` (at most 97 characters, within the Structure Placer's 128-character limit), and `structurePath` returns `structures/<pack>/<name>.mcstructure`. The branded strings `PackName`, `StructureName` and `StructureId` are created by their respective parsers or identifier constructor. Readonly `PackContents` holds a pack name and a readonly list of readonly `PackStructure` records, each holding a structure name, size and `Uint8Array` bytes. `structureIds` returns one identifier per structure in order. `duplicateIndexes` returns the ascending indexes of every occurrence of each repeated string. `LIMITS` also records `maxStructures: 40`, `maxFileBytes: 33_554_432`, `maxTotalBytes: 134_217_728` and `announceMessageMaxLength: 1800` (characters). The announcement generator enforces the message length limit. The form enforces the structure count, per-file byte length and total byte length limits through the application input schema as described under Input validation.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, domain layer and Result. [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, items 3 and 5 (message length and namespace folder layout).
 - Implementation: `site/lib/domain/result.ts`, `site/lib/domain/limits.ts`, `site/lib/domain/packName.ts`, `site/lib/domain/structureName.ts`, `site/lib/domain/structureSize.ts`, `site/lib/domain/packLayout.ts`, `site/lib/domain/packContents.ts`.
@@ -66,6 +51,15 @@
 - Implementation: `site/lib/domain/announcement.ts`.
 - Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends.
 
+### Generated pack
+
+- Applies to: Building a `.mcpack` archive from validated pack contents in the page application layer.
+- Rule: Write the UTF-8 `manifest.json` with two-space indentation and a trailing newline, then the UTF-8 `scripts/announce.js`, then `structures/<pack>/<name>.mcstructure` for each structure in input order with its bytes unchanged. Use relative archive paths with forward slashes. Compress the ZIP at level 6 with each entry's modification time set to the supplied build time. The same contents, build time and time zone produce byte-identical archives. Return the derived pack file name, archive bytes and structure identifiers. Supply SHA-1 and archive writing through ports.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, page layers; [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, namespace layout, version and announcement script.
+- Implementation: `site/lib/application/buildPack.ts`, `site/lib/infrastructure/zipArchive.ts`, `site/lib/infrastructure/webCryptoSha1.ts`.
+- Verification: `site/tests/application/buildPack.test.ts` checks the file name, archive contents, order and deterministic bytes; `site/tests/infrastructure/zipArchive.test.ts` checks entry order, compression level, modification times and empty files; `site/tests/infrastructure/webCryptoSha1.test.ts` checks digests against Node SHA-1.
+
 ### Reading a structure file
 
 - Applies to: The bytes of a selected `.mcstructure` file.
@@ -77,7 +71,7 @@
 
 ### Input validation
 
-- Applies to: The form model in `site/lib/application/`, which the page does not use yet.
+- Applies to: The form model in `site/lib/application/` used by the page.
 - Rule: A single parse reports all applicable issues and returns `PackContents` only on success.
   - At `["packName"]`, report `packName.empty` for an empty name, `packName.tooLong` above `LIMITS.packNameMaxLength`, `packName.invalidCharacters` for a name outside the pack name pattern or `packName.reserved` for a reserved name. Use the first error from `parsePackName`.
   - At `["structures"]`, report `structures.empty` for no rows, `structures.tooMany` above `LIMITS.maxStructures` rows and `structures.totalTooLarge` when the sum of all on-disk byte lengths exceeds `LIMITS.maxTotalBytes`.
@@ -89,17 +83,36 @@
 - Implementation: `site/lib/application/packInput.ts`, `site/lib/application/packMakerState.ts`, `site/lib/application/packMakerView.ts`.
 - Verification: `site/tests/application/packInput.test.ts` checks codes, paths, limits and parsed contents. `site/tests/application/packMakerState.test.ts` checks edits and key allocation. `site/tests/application/packMakerView.test.ts` checks identifiers, sizes and error placement.
 
-### Generated pack
+### Page behavior
 
-- Applies to: Building a `.mcpack` archive from validated pack contents in the page application layer.
-- Rule: Write the UTF-8 `manifest.json` with two-space indentation and a trailing newline, then the UTF-8 `scripts/announce.js`, then `structures/<pack>/<name>.mcstructure` for each structure in input order with its bytes unchanged. Use relative archive paths with forward slashes. Compress the ZIP at level 6 with each entry's modification time set to the supplied build time. The same contents, build time and time zone produce byte-identical archives. Return the derived pack file name, archive bytes and structure identifiers. Supply SHA-1 and archive writing through ports.
+- Applies to: File selection, editing and download in Structure Pack Maker.
+- Rule: Keep all file bytes, file names and pack names in the browser.
+  - Accept multiple files by drop or through Choose files. Allow the same file to be selected again. Append batches in selection order. Preserve file order within each batch and on-disk lengths. Skip reading files above `LIMITS.maxFileBytes` and use empty bytes for skipped or failed reads.
+  - Show a removable row per file with its editable suggested name, identifier when available, dimensions or `-`, and file size in KB or MB. Include the file name in the name input's accessible label. Hide the table when empty.
+  - Validate on every change. Show field errors next to their inputs and list errors above Download pack. Leave an empty pack name and empty list silent. Show a note for dimensions above the engine limit.
+  - Enable Download pack only for valid contents. Keep it disabled while reading files or building the pack. Build the versioned `.mcpack` locally, show Building... only while building and report success or failure. Advise users to remove an older pack before importing an update.
 - Agreement: Proposed
-- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, page layers; [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, namespace layout, version and announcement script.
-- Implementation: `site/lib/application/buildPack.ts`, `site/lib/infrastructure/zipArchive.ts`, `site/lib/infrastructure/webCryptoSha1.ts`.
-- Verification: `site/tests/application/buildPack.test.ts` checks the file name, archive contents, order and deterministic bytes; `site/tests/infrastructure/zipArchive.test.ts` checks entry order, compression level, modification times and empty files; `site/tests/infrastructure/webCryptoSha1.test.ts` checks digests against Node SHA-1.
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, local file processing and page layers.
+- Implementation: `site/app/page.tsx`, `site/app/components/packMaker/`, `site/app/components/ui/`.
+- Verification: `site/tests/app/messages.test.ts` checks issue messages, limits and formatting. In a browser, add three structures, create and fix a duplicate name, add and remove a text file, enter `house_pack` and inspect the downloaded archive. See the [device checks](../manual-test.md#structure-pack-maker).
+
+### Look
+
+- Applies to: The static page and its shared UI parts.
+- Rule: The page follows the [design source](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/spacex/DESIGN.md) with a black canvas, white text, uppercase display type, outlined pill buttons and no accent color, shadow, blur, glow or gradient. The page deviates from the design source by having no photography or video. The D-DIN regular (family `D-DIN`, weight 400) and bold (family `D-DIN-Bold`, weight 700) cuts are bundled under the SIL Open Font License 1.1, with the license text at `site/public/fonts/LICENSE.txt`. Both fonts are self-hosted from the page's own origin, with no request to a font service or CDN. The dark color scheme is fixed. The tokens are:
+  - Colors: `--color-canvas` (#000000), `--color-surface` (#0a0a0a), `--color-hairline` (#3a3a3f), `--color-text` (#ffffff), `--color-text-mute` (#f0f0fa), `--color-field` (#ffffff), `--color-field-text` (#000000), `--color-field-hairline` (#e0e0e8), and `--color-hover` (#f0f0fa).
+  - Fonts: `--font-display` ("D-DIN-Bold", "Arial Narrow", Arial, Verdana, sans-serif) and `--font-body` ("D-DIN", Arial, Verdana, sans-serif).
+  - Spacing: `--space-xxs` (4px), `--space-xs` (8px), `--space-sm` (12px), `--space-md` (16px), `--space-lg` (18px), `--space-xl` (24px), `--space-xxl` (32px), and `--space-huge` (48px).
+  - Radii: `--radius-field` (4px), `--radius-panel` (8px), and `--radius-pill` (32px).
+  - Type sizes: Display (48px, 40px below 600px), Body (16px), Button (13.008px), Eyebrow (12px), and Caption (13.008px).
+  - Field messages begin with `ERROR` or `NOTE` in Eyebrow style. Both use the same text color. `TextLink` is an underlined text button without a border or background. The drop band border turns `--color-text` while files are dragged over it.
+  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the Structure Pack Maker heading and a sentence describing the tool, outlined drop band with Choose files, structure table when files are present, pack name panel with an input and hint, download band with a Download pack button and an update notice, and footer with the privacy statement and underlined source link. The controls have visible keyboard focus styles. Below 600px, each structure row stacks its cells.
+- Agreement: Proposed
+- Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
+- Implementation: `site/app/styles/tokens.css`, `site/app/styles/fonts.css`, `site/public/fonts/`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/components/packMaker/`, `site/app/page.tsx`, `site/app/layout.tsx`.
+- Verification: `site/tests/fonts.test.ts` checks the bundled WOFF2 signatures and license file. Run `pnpm site:build` with and without `SITE_BASE_PATH=/yasuflatland-ride-minecraft` and check that each exported font URL resolves to a byte-identical font file in `site/out/`. Check the static text in `site/out/index.html`. Inspect the layout at desktop and phone widths, including 320px for horizontal overflow.
 
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
-- The page does not yet use the domain value objects or validate pack contents.
-- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request, and the add-on receives the announcement. The domain generates the announcement script and manifest (`site/lib/domain/announcement.ts`, `site/lib/domain/manifest.ts`), and the page library (`site/lib/application/buildPack.ts`) can build complete pack bytes including the announcement script. The page does not yet offer a download, and the add-on (`src/infrastructure/build/`) does not yet receive the announcement. The ADR needs an edit or a superseding ADR if the receiver remains unimplemented.
+- ADR 0274 says generated packs announce their structure identifiers by script event after world load and on request, and the add-on receives the announcement, ignores unknown message versions and lists only identifiers that resolve. The domain generates the announcement script and manifest (`site/lib/domain/announcement.ts`, `site/lib/domain/manifest.ts`), and the page builds and offers complete pack downloads including the announcement script (`site/lib/application/buildPack.ts`, `site/app/components/packMaker/PackMaker.tsx`). The add-on (`src/infrastructure/build/`) does not yet receive the announcement. The ADR needs an edit or a superseding ADR if the receiver remains unimplemented.
