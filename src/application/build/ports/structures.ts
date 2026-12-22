@@ -15,6 +15,8 @@ export type CaptureRefusal = "tooLarge" | "unreadable";
 export type CaptureMode = "copy" | "exact";
 
 export interface BuildStructureStore {
+  /** Clears the placed cells in the world without modifying the borrowed structure. Never throws. */
+  clearUncopyable(dimensionId: DimensionId, box: CellBox): void;
   /** Saves the blocks and entities inside `box` as one structure. Players and this add-on's entities are not saved. Never throws. */
   capture(
     dimensionId: DimensionId,

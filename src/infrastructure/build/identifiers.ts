@@ -34,6 +34,7 @@ export const BUILD_MESSAGE: Readonly<
     | "heightAimSize"
     | "heightSize"
     | "pasteInactive"
+    | "placeReady"
     | "pasteReady"
     | "sneakingPrefix"
     | "undoHint",
@@ -45,6 +46,8 @@ export const BUILD_MESSAGE: Readonly<
   removing: "yasu_build.message.removing",
   building: "yasu_build.message.building",
   pasteInactive: "yasu_build.message.paste_inactive",
+  structureNotFound: "yasu_build.message.structure_not_found",
+  placeReady: "yasu_build.message.place_ready",
   pasteReady: "yasu_build.message.paste_ready",
   sneakingPrefix: "yasu_build.message.sneaking_prefix",
   pasteTapPosition: "yasu_build.message.paste_tap_position",

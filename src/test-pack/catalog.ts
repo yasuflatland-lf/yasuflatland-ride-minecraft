@@ -488,7 +488,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "build_structure_store_uncopyable",
     file: "buildStructureStore",
-    ticks: 2, // Estimate until the first BDS run.
+    ticks: 3, // Estimate until the first BDS run.
     features: ["build", "warp"],
     isolation: "lane",
     needsArena: true,
@@ -2623,6 +2623,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     name: "build_paste_anchor_corner",
     file: "buildFlow",
     ticks: 100, // Estimate until the first BDS run.
+    features: ["build"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    vehicles: 0,
+  },
+  {
+    name: "build_placer_load",
+    file: "buildPlacer",
+    ticks: 120, // Estimate until the first BDS run.
     features: ["build"],
     isolation: "exclusive",
     needsArena: true,

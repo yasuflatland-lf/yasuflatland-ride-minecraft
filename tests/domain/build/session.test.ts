@@ -3,7 +3,10 @@ import { describe, expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxOf, boxWithHeight } from "../../../src/domain/build/box";
-import { clipboardOf } from "../../../src/domain/build/clipboard/clipboard";
+import {
+  borrowedClipboard,
+  clipboardOf,
+} from "../../../src/domain/build/clipboard/clipboard";
 import type { EditRecord } from "../../../src/domain/build/edit/change";
 import { shapeMenu } from "../../../src/domain/build/flow/menu";
 import { cornerTaps } from "../../../src/domain/build/flow/taps";
@@ -70,6 +73,79 @@ describe("build session helpers", () => {
   const corners = { dimensionId: dim, from, to, material: stone };
   const builder = () => new BuildSession(asPlayerId("builder"));
 
+  const borrowed = borrowedClipboard({
+    name: structureHandle("mystructure:house"),
+    size: { x: 3, y: 1, z: 2 },
+    front: "south",
+    lift: 0,
+  });
+  const sourceSelection = selectionOf(dim, boxOf(from, to), stone);
+  function copyOwned(session: BuildSession, n: number) {
+    session.completeCopy(
+      sourceSelection,
+      clipboardOf({
+        selection: sourceSelection,
+        handle: handleOf(n),
+        facing: "north",
+      }),
+    );
+  }
+  it.each(["idle", "point1", "selected", "pasteAim"])(
+    "loads a fresh borrowed aim from %s",
+    (kind) => {
+      const s = builder();
+      if (kind === "point1")
+        startAt(s, { dimensionId: dim, cell: from, material: stone });
+      if (kind === "selected") selectBetween(s, corners);
+      if (kind === "pasteAim") {
+        copyOwned(s, 1);
+        s.rotatePaste();
+        s.tapPaste(blockTapOf(dim, from, "up"), 20, "east");
+      }
+      expect(s.flow.kind).toBe(kind);
+      expect(s.loadStructure(borrowed)).toBe("loaded");
+      expect(s.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
+      expect(s.clipboard).toBe(borrowed);
+      expect(s.confirmedBox).toBeUndefined();
+      expect(s.drainReleased()).toEqual(
+        kind === "pasteAim" ? [handleOf(1)] : [],
+      );
+    },
+  );
+  it("preserves the session while editing", () => {
+    const s = builder();
+    copyOwned(s, 1);
+    s.beginEdit();
+    const { flow, clipboard, confirmedBox } = s;
+    expect(s.loadStructure(borrowed)).toBe("busy");
+    expect(s.flow).toBe(flow);
+    expect(s.clipboard).toBe(clipboard);
+    expect(s.confirmedBox).toBe(confirmedBox);
+    expect(s.isEditing).toBe(true);
+    expect(s.drainReleased()).toEqual([]);
+  });
+  it("never releases a borrowed handle across clipboard and history changes", () => {
+    const operations = [
+      "loadStructure",
+      "completeCopy",
+      "clearClipboard",
+      "endPasting",
+      "leaveBuildMode",
+      "clearHistory",
+    ] as const;
+    fc.assert(
+      fc.property(fc.array(fc.constantFrom(...operations)), (actions) => {
+        const s = builder();
+        s.loadStructure(borrowed);
+        actions.forEach((action, n) => {
+          if (action === "loadStructure") s.loadStructure(borrowed);
+          else if (action === "completeCopy") copyOwned(s, n);
+          else s[action]();
+          expect(s.drainReleased()).not.toContain(borrowed.contents.handle);
+        });
+      }),
+    );
+  });
   it("startAt marks the first corner", () => {
     const session = builder();
     startAt(session, { dimensionId: dim, cell: from, material: stone });

@@ -1,4 +1,7 @@
-import type { PasteTarget } from "../../domain/build/clipboard/clipboard";
+import {
+  isBorrowed,
+  type PasteTarget,
+} from "../../domain/build/clipboard/clipboard";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import type { BuildBlockWorld } from "./ports/blocks";
@@ -61,6 +64,8 @@ export class PasteAt {
       reportFailure();
       return "refused";
     }
+    if (isBorrowed(clipboard))
+      this.structures.clearUncopyable(dimensionId, box);
     // Commit history only once placement succeeds, preserving earlier undo on failure.
     this.repo.update(session, (session) => {
       edit.commit({ box, handle: snapshot, paste: true });

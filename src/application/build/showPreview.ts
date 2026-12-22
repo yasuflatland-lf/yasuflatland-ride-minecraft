@@ -181,9 +181,10 @@ export class ShowPreview {
       this.reportSize(playerId, sizeOf(liveHeightBox(flow)), true);
     if (flow.kind === "pasteAim" && clipboard && showPasteHud)
       this.feedback.showMode(playerId, {
-        kind: "pasteReady",
+        ...(clipboard.contents.kind === "borrowed"
+          ? { kind: "placeReady" as const, name: clipboard.contents.handle }
+          : { kind: "pasteReady" as const, blockCount: clipboard.blockCount }),
         size: clipboard.size,
-        blockCount: clipboard.blockCount,
         degrees: degreesOf(pasteTurn),
       });
   }

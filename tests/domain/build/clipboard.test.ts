@@ -1,15 +1,20 @@
 import fc from "fast-check";
 import { expect, it } from "vitest";
-import { blockStateOf } from "../../../src/domain/build/blockState";
+import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, sizeOf, volume } from "../../../src/domain/build/box";
 import { anchorCornerOf } from "../../../src/domain/build/clipboard/anchorCorner";
 import {
+  borrowedClipboard,
   type Clipboard,
   clipboardOf,
+  isBorrowed,
+  ownedStructureOf,
   pasteTarget,
 } from "../../../src/domain/build/clipboard/clipboard";
+import { centeredPlacement } from "../../../src/domain/build/clipboard/placement";
 import {
   FACINGS,
+  oppositeFacing,
   turnBetween,
 } from "../../../src/domain/build/rotation/facing";
 import type { QuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
@@ -65,7 +70,9 @@ it("builds the same clipboard as the copy and cut literals", () => {
           material,
         );
         const handle = structureHandle(rawHandle);
-        expect(clipboardOf({ selection, facing, handle })).toStrictEqual({
+        const copied = clipboardOf({ selection, facing, handle });
+        expect(isBorrowed(copied)).toBe(false);
+        expect(copied).toStrictEqual({
           placement: {
             kind: "corner",
             anchor: anchorCornerOf(box, undefined, facing),
@@ -75,6 +82,32 @@ it("builds the same clipboard as the copy and cut literals", () => {
           size: sizeOf(box),
           blockCount: volume(box),
           contents: { kind: "structure", handle },
+        });
+      },
+    ),
+  );
+});
+
+it("centers a borrowed structure without taking ownership", () => {
+  expect(isBorrowed(undefined)).toBe(false);
+  const side = fc.integer({ min: 1, max: 64 });
+  fc.assert(
+    fc.property(
+      fc.string({ minLength: 1 }).map(structureHandle),
+      fc.record({ x: side, y: fc.integer({ min: 1, max: 384 }), z: side }),
+      fc.constantFrom(...FACINGS),
+      fc.integer(),
+      (name, size, front, lift) => {
+        const clip = borrowedClipboard({ name, size, front, lift });
+        expect(isBorrowed(clip)).toBe(true);
+        expect(ownedStructureOf(clip)).toBeUndefined();
+        expect(clip).toStrictEqual({
+          contents: { kind: "borrowed", handle: name },
+          size,
+          blockCount: size.x * size.y * size.z,
+          material: AIR,
+          placement: centeredPlacement(lift),
+          facing: oppositeFacing(front),
         });
       },
     ),

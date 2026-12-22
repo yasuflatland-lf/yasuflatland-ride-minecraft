@@ -104,11 +104,11 @@ interface Reply {
   mode?: boolean;
   sessionPresent?: boolean;
 }
-function check(ok: boolean, detail: string): asserts ok {
+export function check(ok: boolean, detail: string): asserts ok {
   if (!ok) throw new Error(detail);
 }
 
-async function withBuilder(
+export async function withBuilder(
   a: Arena,
   run: (f: Fixture) => Promise<void>,
   { settleView = true } = {},
@@ -1365,7 +1365,7 @@ async function startPasteStep(f: Fixture): Promise<Reply> {
 
 const deliberateTap = BUILD_SPEC.tapConfirmQuietTicks + 1;
 
-async function pasteStep(
+export async function pasteStep(
   f: Fixture,
   x: number,
   y: number,

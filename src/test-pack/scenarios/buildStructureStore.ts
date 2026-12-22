@@ -603,6 +603,20 @@ export async function buildStructureStoreUncopyable(
       typeAt(21, 23),
     );
     record("exact_warp", typeAt(20, 26) === WARP_BLOCK_TYPE, typeAt(20, 26));
+    store.clearUncopyable(dim, exact);
+    record(
+      "placed_warp_air",
+      typeAt(20, 26) === "minecraft:air",
+      typeAt(20, 26),
+    );
+    record(
+      "placed_other",
+      typeAt(21, 26) === "minecraft:stone_bricks",
+      typeAt(21, 26),
+    );
+    record("replay_exact", store.place(kept, dim, exact.min));
+    await wait(1);
+    record("saved_warp", typeAt(20, 26) === WARP_BLOCK_TYPE, typeAt(20, 26));
   } catch (error) {
     record("round_trip", false, errorText(error));
   } finally {

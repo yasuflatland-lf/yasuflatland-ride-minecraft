@@ -41,6 +41,7 @@ export function installBuildTestHooks(
     ctx.repo,
     ctx.endSession,
     ctx.structures,
+    ctx.loadStructure,
     { aim: testAim, preview: ctx.preview },
   );
 }

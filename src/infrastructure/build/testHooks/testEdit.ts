@@ -5,6 +5,7 @@ import {
   world,
 } from "@minecraft/server";
 import type { EndBuildSession } from "../../../application/build/endBuildSession";
+import type { LoadStructure } from "../../../application/build/loadStructure";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { BuildStructureStore } from "../../../application/build/ports/structures";
 import type { PressUndo } from "../../../application/build/pressUndo";
@@ -46,6 +47,7 @@ export function registerTestEdit(
   repo: BuildSessionRepository,
   endSession: EndBuildSession,
   structures: BuildStructureStore,
+  loadStructure: LoadStructure,
   previewAim?: { aim: TestAimReader; preview: ShowPreview },
 ): void {
   const chooseFromMenu = new Map([
@@ -197,6 +199,12 @@ export function registerTestEdit(
                 : clipboard,
             );
           });
+        } else if (command === "placer") {
+          if (
+            loadStructure.execute({ playerId, name: args.join(" ") }) ===
+            "loaded"
+          )
+            previewAim?.preview.refresh(playerId, system.currentTick);
         } else if (command === "releaseStructures" && args.length === 0) {
           repo.update(repo.getOrCreate(playerId), (session) => {
             session.endPasting();
@@ -210,7 +218,15 @@ export function registerTestEdit(
               player: player.name,
               ...describe.execute(playerId),
               clipboard: repo.get(playerId)?.clipboard,
-              pasteReadyDegrees: mode?.degrees,
+              pasteReadyDegrees:
+                mode?.kind === "pasteReady" ? mode.degrees : undefined,
+              ...(mode?.kind === "placeReady"
+                ? {
+                    placeReadyName: mode.name,
+                    placeReadySize: mode.size,
+                    placeReadyDegrees: mode.degrees,
+                  }
+                : {}),
             }),
           );
           return;
