@@ -98,6 +98,11 @@ export const TEST_EDIT_EVENT = buildId("test_edit");
 export const TEST_RESULT_EVENT = buildId("test_result");
 
 export const BUILD_FORM = {
+  placerTitle: "yasu_build.form.placer_title",
+  placerLift: "yasu_build.form.placer_lift",
+  raise: "yasu_build.form.raise",
+  lower: "yasu_build.form.lower",
+  chooseStructure: "yasu_build.form.choose_structure",
   pickStructureTitle: "yasu_build.form.pick_structure_title",
   typeName: "yasu_build.form.type_name",
   typeNameLabel: "yasu_build.form.type_name_label",

@@ -8,6 +8,7 @@ import { ClearSelection } from "../../../../src/application/build/clearSelection
 import { CopyBox } from "../../../../src/application/build/copyBox";
 import { CutBox } from "../../../../src/application/build/cutBox";
 import { EndPasting } from "../../../../src/application/build/endPasting";
+import { LiftPlacement } from "../../../../src/application/build/liftPlacement";
 import { MenuChoices } from "../../../../src/application/build/menuChoices";
 import { OpenSelectionMenu } from "../../../../src/application/build/openSelectionMenu";
 import { blockStateOf } from "../../../../src/domain/build/blockState";
@@ -18,7 +19,13 @@ import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { tappedSelection } from "../../../support/buildSelection";
 import { selectBetween } from "../../../support/buildSession";
-import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "../fakes";
+import {
+  FakeFeedback,
+  FakeSessions,
+  FakeWorld,
+  fakePlacerMemory,
+  overworld,
+} from "../fakes";
 import { FakeStructureStore } from "./structureStore";
 
 export const playerId = asPlayerId("p");
@@ -44,6 +51,11 @@ export const endpoint = selected(from, to);
 
 export function menuCasesFor(repo: FakeSessions, world = new FakeWorld()) {
   return {
+    liftPlacement: {
+      execute: vi.fn((cmd) =>
+        new LiftPlacement(repo, fakePlacerMemory()).execute(cmd),
+      ),
+    },
     loadStructure: { execute: vi.fn() },
     openSelectionMenu: {
       execute: vi.fn((cmd) => new OpenSelectionMenu(repo).execute(cmd)),

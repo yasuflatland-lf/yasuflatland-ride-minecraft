@@ -1,3 +1,4 @@
+import { isBorrowed } from "../../domain/build/clipboard/clipboard";
 import {
   type BuildEntryId,
   buildMenu,
@@ -5,6 +6,7 @@ import {
   type EditEntryId,
   type MenuEntry,
   pasteMenu,
+  placerMenu,
   type RootEntryId,
   shapeChoiceOf,
   shapeMenu,
@@ -27,6 +29,7 @@ import type { ConfirmStairs, ConfirmTerrace } from "./confirmStairs";
 import type { ConfirmTerrain } from "./confirmTerrain";
 import type { CopySelection } from "./copySelection";
 import type { EndPasting } from "./endPasting";
+import type { LiftPlacement } from "./liftPlacement";
 import type { LoadStructure } from "./loadStructure";
 import type { OpenSelectionMenu } from "./openSelectionMenu";
 import type { BuildBlockWorld } from "./ports/blocks";
@@ -41,6 +44,7 @@ function isOffered<Id extends string>(
 }
 
 export interface MenuCases {
+  liftPlacement: Pick<LiftPlacement, "execute">;
   loadStructure: Pick<LoadStructure, "execute">;
   openSelectionMenu: Pick<OpenSelectionMenu, "execute">;
   chooseBoxStep: Pick<ChooseBoxStep, "execute">;
@@ -176,16 +180,50 @@ export class MenuChoices {
     return true;
   }
 
-  chooseStructure(playerId: PlayerId, name: string): boolean {
-    if (this.cases.loadStructure.execute({ playerId, name }) !== "loaded")
+  chooseStructure(playerId: PlayerId, name: string, typed: boolean): boolean {
+    if (
+      this.cases.loadStructure.execute({ playerId, name, typed }) !== "loaded"
+    )
       return false;
     this.ui.refresh(playerId);
     return true;
   }
 
+  choosePlacer(
+    playerId: PlayerId,
+    entryId: string | undefined,
+  ): "reopen" | "pickStructure" | "done" | false {
+    const session = this.repo.get(playerId);
+    if (session?.flow.kind !== "pasteAim" || !isBorrowed(session.clipboard))
+      return false;
+    if (entryId === undefined) return "done";
+    if (!isOffered(placerMenu(), entryId)) return false;
+    switch (entryId) {
+      case "raise":
+      case "lower":
+        this.cases.liftPlacement.execute({
+          playerId,
+          delta: entryId === "raise" ? 1 : -1,
+        });
+        this.ui.refresh(playerId);
+        return "reopen";
+      case "chooseStructure":
+        return "pickStructure";
+      case "endPaste":
+        this.cases.endPasting.execute(playerId);
+        return "done";
+      case "cancel":
+        return "done";
+    }
+  }
+
   choosePaste(playerId: PlayerId, entryId: string | undefined): boolean {
     const session = this.repo.get(playerId);
-    if (session?.flow.kind !== "pasteAim" || !isOffered(pasteMenu(), entryId))
+    if (
+      session?.flow.kind !== "pasteAim" ||
+      isBorrowed(session.clipboard) ||
+      !isOffered(pasteMenu(), entryId)
+    )
       return false;
     switch (entryId) {
       case "cancel":

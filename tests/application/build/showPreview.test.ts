@@ -45,6 +45,7 @@ import {
   FakeSessions,
   FakeTapTargets,
   FakeWorld,
+  fakePlacerMemory,
   nether,
   overworld,
 } from "./fakes";
@@ -741,7 +742,7 @@ it("shows the effective degrees for every facing and manual turn, including no t
         e.preview.execute(1);
         const rotate = new RotatePasteAim(
           e.repo,
-          { placementOf: vi.fn(), remember: vi.fn() },
+          fakePlacerMemory(),
           e.feedback,
         );
         for (let press = 0; press <= 4; press++) {

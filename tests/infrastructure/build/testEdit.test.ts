@@ -38,6 +38,7 @@ import {
   FakeSessions,
   FakeTapTargets,
   FakeWorld,
+  fakePlacerMemory,
   fakeSyncTapTarget,
 } from "../../application/build/fakes";
 import {
@@ -186,10 +187,7 @@ function snapshotHook() {
   const undo = vi.fn(() => ({}));
   const undoItem = vi.fn(() => "stepped" as const);
   type Args = Parameters<typeof registerTestEdit>;
-  const memory = {
-    placementOf: () => ({ front: "south" as const, lift: 0 }),
-    remember: vi.fn(),
-  };
+  const memory = fakePlacerMemory();
   registerTestEdit(
     new MenuChoices(repo, menuCasesFor(repo), {
       blocks: new FakeWorld(),
@@ -230,6 +228,7 @@ function snapshotHook() {
   return {
     repo,
     structures,
+    memory,
     send,
     feedback,
     messages,
@@ -305,6 +304,34 @@ it("applies an offered paste menu command and reports it in the reply", () => {
       vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
     ),
   ).toMatchObject({ offered: true });
+});
+
+it("offers placer menu commands only for a borrowed clipboard", () => {
+  const e = snapshotHook();
+  const session = e.repo.getOrCreate(player);
+  const choose = (entry: string) => {
+    vi.mocked(system.sendScriptEvent).mockClear();
+    e.send(`menu placer ${entry}`);
+    return JSON.parse(
+      vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
+    );
+  };
+
+  e.send("placer marker");
+  expect(e.memory.noteTyped).not.toHaveBeenCalled();
+  expect(session.clipboard?.placement).toMatchObject({ lift: 0 });
+  expect(choose("raise")).toMatchObject({ offered: true });
+  expect(session.clipboard?.placement).toMatchObject({ lift: 1 });
+  expect(choose("endPaste")).toMatchObject({ offered: true });
+  expect(session.flow).toEqual({ kind: "idle" });
+
+  holdClipboard(
+    session,
+    endpoint.selection,
+    structureClipboard(endpoint.selection.box, () => endpoint.start.material),
+  );
+  expect(choose("endPaste")).toMatchObject({ offered: false });
+  expect(session.flow.kind).toBe("pasteAim");
 });
 
 it("replies to a dismissed shape menu command with no entry", () => {

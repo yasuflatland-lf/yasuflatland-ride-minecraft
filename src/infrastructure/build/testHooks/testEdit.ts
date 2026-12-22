@@ -63,7 +63,15 @@ export function registerTestEdit(
     ["terrace", choices.chooseTerrace.bind(choices)],
     ["terrain", choices.chooseTerrain.bind(choices)],
     ["utility", choices.chooseUtility.bind(choices)],
-    ["structure", choices.chooseStructure.bind(choices)],
+    [
+      "structure",
+      (id: PlayerId, name: string) => choices.chooseStructure(id, name, false),
+    ],
+    [
+      "placer",
+      (id: PlayerId, entry: string) =>
+        choices.choosePlacer(id, entry) !== false,
+    ],
     ["paste", choices.choosePaste.bind(choices)],
   ]);
   system.afterEvents.scriptEventReceive.subscribe(
@@ -220,8 +228,11 @@ export function registerTestEdit(
             previewAim?.preview.refresh(playerId, system.currentTick);
         } else if (command === "placer") {
           if (
-            loadStructure.execute({ playerId, name: args.join(" ") }) ===
-            "loaded"
+            loadStructure.execute({
+              playerId,
+              name: args.join(" "),
+              typed: false,
+            }) === "loaded"
           )
             previewAim?.preview.refresh(playerId, system.currentTick);
         } else if (command === "releaseStructures" && args.length === 0) {

@@ -145,7 +145,7 @@ export function buildPlacerMemory(a: Arena): Promise<Outcome> {
         "Turn or lift failed",
       );
       check(
-        (await f.menu("paste", "endPaste")).flow.kind === "idle",
+        (await f.menu("placer", "endPaste")).flow.kind === "idle",
         "End pasting failed",
       );
       await f.edit(`placer ${name}`);

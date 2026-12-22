@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   type BuildMenuEntryId,
   buildEntries,
+  placerMenu,
   type RootEntryId,
   type ShapeChoice,
   shapeChoiceOf,
@@ -129,4 +130,14 @@ describe("menu entry groups", () => {
       ),
     );
   });
+});
+
+it("offers placer actions in order", () => {
+  expect(placerMenu().map((entry) => entry.id)).toEqual([
+    "raise",
+    "lower",
+    "chooseStructure",
+    "endPaste",
+    "cancel",
+  ]);
 });

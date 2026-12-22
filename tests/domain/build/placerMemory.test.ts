@@ -6,7 +6,9 @@ import {
   EMPTY_PLACER_MEMORY,
   encodePlacerMemory,
   placementOf,
+  typedNames,
   withPlacement,
+  withTyped,
 } from "../../../src/domain/build/placer/memory";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 
@@ -17,18 +19,22 @@ const placement = fc.record({
 it("round trips unique entries in last update order and looks up the latest placement", async () => {
   await fc.assert(
     fc.property(
-      fc.array(fc.tuple(fc.integer({ min: 0, max: 100 }), placement), {
-        minLength: 90,
-        maxLength: 180,
-      }),
+      fc.array(
+        fc.tuple(fc.integer({ min: 0, max: 100 }), placement, fc.boolean()),
+        {
+          minLength: 90,
+          maxLength: 180,
+        },
+      ),
       (updates) => {
         let state = EMPTY_PLACER_MEMORY;
         const names = new Set<string>();
-        for (const [id, p] of updates) {
+        for (const [id, p, typed] of updates) {
           const name = String(id);
           names.delete(name);
           names.add(name);
           state = withPlacement(state, name, p);
+          if (typed) state = withTyped(state, name);
           expect(placementOf(state, name)).toEqual(p);
         }
         expect(state.map((e) => e.name)).toEqual(
@@ -49,14 +55,15 @@ it("round trips arbitrary non-empty structure names", async () => {
   });
   await fc.assert(
     fc.property(
-      fc.uniqueArray(fc.tuple(structureName, placement), {
+      fc.uniqueArray(fc.tuple(structureName, placement, fc.boolean()), {
         minLength: 1,
         selector: ([name]) => name,
       }),
       (entries) => {
         let state = EMPTY_PLACER_MEMORY;
-        for (const [name, p] of entries) {
+        for (const [name, p, typed] of entries) {
           state = withPlacement(state, name, p);
+          if (typed) state = withTyped(state, name);
         }
         expect(decodePlacerMemory(encodePlacerMemory(state))).toEqual(state);
       },
@@ -94,8 +101,8 @@ it("keeps the first valid tuple per name, clamps lifts and ignores extra fields"
       '[null,["a","north",90,true],["a","south",0],["b","west",-100]]',
     ),
   ).toEqual([
-    { name: "a", front: "north", lift: 64 },
-    { name: "b", front: "west", lift: -64 },
+    { name: "a", front: "north", lift: 64, typed: false },
+    { name: "b", front: "west", lift: -64, typed: false },
   ]);
 });
 it("preserves a namespace added by the engine to a maximum length input", () => {
@@ -108,6 +115,30 @@ it("fits 64 maximum length names in one property", () => {
     name: String(i).padStart(128, "x"),
     front: "south" as const,
     lift: -64,
+    typed: true,
   }));
   expect(encodePlacerMemory(state).length).toBeLessThan(32767);
+});
+
+it("orders typed names by latest update and keeps their placements and flags", async () => {
+  await fc.assert(
+    fc.property(placement, placement, (first, next) => {
+      let state = withPlacement(EMPTY_PLACER_MEMORY, "a", first);
+      state = withTyped(withTyped(state, "a"), "b");
+      expect(placementOf(state, "b")).toEqual(DEFAULT_PLACEMENT);
+      expect(typedNames(state)).toEqual(["b", "a"]);
+      state = withTyped(state, "a");
+      expect(placementOf(state, "a")).toEqual(first);
+      expect(typedNames(state)).toEqual(["a", "b"]);
+      state = withPlacement(withPlacement(state, "b", next), "c", first);
+      expect(typedNames(state)).toEqual(["b", "a"]);
+    }),
+  );
+});
+it("reads legacy tuples and both numeric flags", () => {
+  const state = decodePlacerMemory(
+    '[["old","east",1],["listed","west",2,0],["typed","north",3,1]]',
+  );
+  expect(state.map((e) => e.typed)).toEqual([false, false, true]);
+  expect(typedNames(state)).toEqual(["typed"]);
 });
