@@ -42,7 +42,7 @@ it("quotes the domain limits", () => {
     `Use ${LIMITS.structureNameMaxLength} characters or fewer.`,
   );
   expect(messageFor("structures.tooMany")).toBe(
-    `A pack holds up to ${LIMITS.maxStructures} structures. Remove some.`,
+    "A pack holds up to 100 structures. Remove some.",
   );
   expect(messageFor("structures.totalTooLarge")).toBe(
     `The files total more than ${LIMITS.maxTotalBytes / MiB} MB. Remove some.`,
