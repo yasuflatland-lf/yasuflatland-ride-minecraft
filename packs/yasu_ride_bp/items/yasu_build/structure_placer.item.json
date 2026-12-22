@@ -1,0 +1,20 @@
+{
+  "format_version": "1.21.120",
+  "minecraft:item": {
+    "description": {
+      "identifier": "yasu_build:structure_placer",
+      "menu_category": { "category": "none" }
+    },
+    "components": {
+      "minecraft:icon": "yasu_build_structure_placer",
+      "minecraft:max_stack_size": 1,
+      "minecraft:use_modifiers": {
+        "use_duration": 0.1,
+        "movement_modifier": 1.0
+      },
+      "minecraft:display_name": {
+        "value": "item.yasu_build:structure_placer.name"
+      }
+    }
+  }
+}

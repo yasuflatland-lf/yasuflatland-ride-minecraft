@@ -71,6 +71,9 @@
     "yasu_build_paste_place": {
       "textures": "textures/items/yasu_build/paste_place"
     },
+    "yasu_build_structure_placer": {
+      "textures": "textures/items/yasu_build/structure_placer"
+    },
     "yasu_build_build_undo": {
       "textures": "textures/items/yasu_build/build_undo"
     },
