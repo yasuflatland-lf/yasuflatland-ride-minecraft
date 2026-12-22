@@ -57,6 +57,7 @@ export class PasteAt {
         dimensionId,
         anchor,
         turn,
+        ...(isBorrowed(clipboard) ? [clipboard.size] : []),
       )
     ) {
       // A refused engine placement may already have placed some entities.

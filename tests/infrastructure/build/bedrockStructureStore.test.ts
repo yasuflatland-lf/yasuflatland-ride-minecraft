@@ -222,6 +222,23 @@ it("synchronously removes only new fleet entities inside destination bounds", ()
     expect(e.remove).not.toHaveBeenCalled();
 });
 
+it.each(["x", "y", "z"])(
+  "refuses a changed %s size before placement",
+  (axis) => {
+    const expected = { x: 3, y: 4, z: 5 };
+    engine.get.mockReturnValue({ size: { ...expected, [axis]: 6 } });
+    expect(store().place(handle, dim, box.min, 0, expected)).toBe(false);
+    expect(engine.place).not.toHaveBeenCalled();
+  },
+);
+
+it("checks the original size before rotating a matching structure", () => {
+  const expected = { x: 3, y: 4, z: 5 };
+  engine.get.mockReturnValue({ size: { ...expected } });
+  expect(store().place(handle, dim, box.min, 1, expected)).toBe(true);
+  expect(engine.place).toHaveBeenCalledOnce();
+});
+
 it("refuses a missing structure and engine failures without throwing", () => {
   const adapter = store();
   expect(adapter.place(handle, dim, box.min)).toBe(false);

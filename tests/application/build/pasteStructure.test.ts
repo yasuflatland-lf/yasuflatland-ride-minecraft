@@ -392,9 +392,9 @@ it("restores the snapshot without discarding a refused borrowed structure", () =
   const snapshot = store.calls.find((c) => c.kind === "discard")?.handle;
   expect(snapshot).toBeDefined();
   expect(snapshot).not.toBe(borrowedName);
-  expect(place.mock.calls.map(([name]) => name)).toEqual([
-    borrowedName,
-    snapshot,
+  expect(place.mock.calls).toEqual([
+    [borrowedName, overworld, cmd.target.anchor, 0, { x: 2, y: 2, z: 2 }],
+    [snapshot, overworld, cmd.target.box.min],
   ]);
   expect(store.live.has(borrowedName)).toBe(true);
   expect(store.calls.some((c) => c.kind === "clearUncopyable")).toBe(false);
@@ -409,6 +409,8 @@ it("does not place or clear borrowed blocks after a snapshot refusal", () => {
 });
 it("skips world cleanup for an owned clipboard", () => {
   const { paste, cmd, store } = setup();
+  const place = vi.spyOn(store, "place");
   expect(paste.execute(cmd)).toBe("pasted");
+  expect(place.mock.calls).toEqual([[handle, overworld, cmd.target.anchor, 0]]);
   expect(store.calls.some((c) => c.kind === "clearUncopyable")).toBe(false);
 });

@@ -365,6 +365,41 @@ it("supplies the English action bar arguments for every build message", () => {
   );
 });
 
+it.each([false, true])(
+  "shows the structure name before size and rotation when sneaking is %s",
+  (isSneaking) => {
+    const setActionBar = vi.fn();
+    engine.getEntity.mockReturnValue({
+      typeId: "minecraft:player",
+      isValid: true,
+      isSneaking,
+      onScreenDisplay: { setActionBar },
+    });
+    const name = "mystructure:house";
+    new BedrockFeedback().showMode(playerId, {
+      kind: "placeReady",
+      name,
+      size: { x: 9, y: 12, z: 5 },
+      degrees: 270,
+    });
+    const line = {
+      translate: BUILD_MESSAGE.placeReady,
+      with: [name, "9", "12", "5", "270"],
+    };
+    expect(setActionBar).toHaveBeenCalledWith(
+      isSneaking
+        ? {
+            rawtext: [
+              { translate: BUILD_MESSAGE.sneakingPrefix },
+              { text: " " },
+              line,
+            ],
+          }
+        : line,
+    );
+  },
+);
+
 it("sends translated sizes and bounded player-only particles at block centers", () => {
   fc.assert(
     fc.property(
