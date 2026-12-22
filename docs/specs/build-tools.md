@@ -21,6 +21,7 @@
 - Source: [0258](../adr/0258-build-undo-steps-back-fresh-selection.md)
 - Source: [0257](../adr/0257-tap-the-build-wand-virtual-block-through-an-invisible-target-entity.md)
 - Source: [0262](../adr/0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md)
+- Source: [0272](../adr/0272-place-loaded-structures-centered-in-front-of-the-player.md)
 - Excluded: [0205](../adr/0205-structured-adr-metadata-and-current-specs.md): defines the documentation format and checks, not build behavior
 - Excluded: [0180](../adr/0180-a-wide-bulldozer-blade.md): extends the Building Tools group with Wide Blade; switch behavior belongs to the bulldozer spec
 - Excluded: [0181](../adr/0181-a-road-paver-on-the-bulldozer.md): extends the Building Tools group with Road Paver; paving and switch behavior belong to the bulldozer spec
@@ -325,6 +326,8 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 - Verification: `tests/domain/build/terrainPoints.test.ts` checks the rotated footprint, the two terrain height limits and repeated Fill below after a live height change. `tests/application/build/undoCoverage.test.ts` checks that the taps span the footprint through rotation, Undo, height aiming, builds, menus and Cancel. `tests/domain/build/fillBelow.test.ts` compares generated worlds with an independent connectivity oracle, verifies one scan per read, bounded writes, solid exclusion, and slope/cavern/passage/overhang examples. `tests/application/build/terrain.test.ts` checks barriers, refusal, budget, history and escape; `tests/infrastructure/build/buildMenus.test.ts` checks the displayed dimension bottom and selected top heights, including Overworld, Nether, End, and a nonstandard dimension minimum. Scenarios `build_fill_below_pit`, `build_fill_below_overhang`, `build_fill_below_stays_inside`, `build_fill_below_water`, `build_fill_below_material_refused`, `build_fill_below_no_undo`, and `build_fill_below_unstuck` are registered but not run. Device behavior, worst-case elapsed time and typed-array memory remain unverified; see manual BT27-BT31.
 
 ## Open issues
+
+- ADR 0272 (Proposed) describes a Structure Placer item that places borrowed, loaded structures centered on the tapped block, with a picker and a remembered front and height offset; the implementation has none of these features and only places a copied clipboard at its corner anchor with ground snapping (`src/application/build/resolvePasteTarget.ts`, `src/domain/build/clipboard/clipboard.ts`); each change implementing a Decision must add its spec rule and narrow or remove this entry.
 
 - On 2026-11-27, the owner viewed the edge lines in game and set their width to 0.03 blocks. Further visual checks remain pending. Run `GAME_TEST_MANUAL=1 GAME_TEST_FEATURES=build GAME_TEST_LANES=1 pnpm test:game` with a player on PC and iPad. Check the midnight holds and repeat the observations in daylight. Confirm that the stable engine honors the custom Molang direction (`lookat_direction` with `variable.direction`), determine whether billboard sizes are half or full extents, and check that the 0.03-block line can be followed at 8 blocks. Apply the corresponding ADR 0183 correction if needed: swap the size entries, use full extents, fall back to three fixed-axis particles, or widen the line.
 

@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Acceptance condition: Implement tap targeting and verify it on PC and iPad.
+- Extended by: [0272](0272-place-loaded-structures-centered-in-front-of-the-player.md): tap placement of a clipboard
 - Date: 2026-11-27
 - Supersedes in part: [0203](0203-build-wand-paste-aiming.md): Decisions 2, 3, 5 and 10 on paste targeting, placement and orientation
 - Supersedes in part: [0254](0254-build-wand-stairs-and-terrace.md): Decision 3's gaze goal
