@@ -88,7 +88,9 @@ describe("Building Tools recipes and names", () => {
         expect(group.items).not.toContain(id);
       }
     }
-    for (const path of globSync("packs/yasu_ride_bp/recipes/**/*.json")) {
+    const recipePaths = globSync("packs/yasu_ride_bp/recipes/**/*.json");
+    expect(recipePaths.length).toBeGreaterThan(0);
+    for (const path of recipePaths) {
       expect(path).not.toContain("structure_placer");
       expect(readFileSync(path, "utf8"), path).not.toContain(id);
     }
