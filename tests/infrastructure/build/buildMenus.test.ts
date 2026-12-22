@@ -1136,9 +1136,9 @@ it("holds the shared lock through text entry", async () => {
   });
 });
 
-it("reopens with the raised lift and opens the picker under the same lock", async () => {
-  const { session, player, menus, cases } = setup();
-  session.loadStructure(
+function setupPlacer() {
+  const context = setup();
+  context.session.loadStructure(
     borrowedClipboard({
       name: structureHandle("pack:a"),
       size: { x: 1, y: 2, z: 3 },
@@ -1146,6 +1146,31 @@ it("reopens with the raised lift and opens the picker under the same lock", asyn
       lift: 4,
     }),
   );
+  return context;
+}
+
+it.each([
+  ["Cancel", { selection: 4 }],
+  ["dismissal", { canceled: true }],
+] as const)(
+  "closes the placer menu on %s and keeps aiming",
+  async (_, answer) => {
+    const { session, player, menus, cases } = setupPlacer();
+    const clipboard = session.clipboard;
+    // End pasting stops the loop if the form unexpectedly reopens.
+    ui.answers.push(answer, { selection: 3 });
+    await menus.showPasteMenu(player);
+    expect(ui.forms).toHaveLength(1);
+    expect(session.flow.kind).toBe("pasteAim");
+    expect(session.clipboard).toEqual(clipboard);
+    expect(session.clipboard?.placement).toMatchObject({ lift: 4 });
+    expect(cases.liftPlacement.execute).not.toHaveBeenCalled();
+    expect(cases.loadStructure.execute).not.toHaveBeenCalled();
+  },
+);
+
+it("reopens with the raised lift and opens the picker under the same lock", async () => {
+  const { player, menus, cases } = setupPlacer();
   ui.answers.push({ selection: 0 }, { selection: 2 }, { selection: 0 });
   await menus.showPasteMenu(player);
   expect(ui.forms).toHaveLength(3);
@@ -1173,15 +1198,7 @@ it("reopens with the raised lift and opens the picker under the same lock", asyn
 });
 
 it("stops without changing lift when the player leaves during the placer form", async () => {
-  const { session, player, menus, cases } = setup();
-  session.loadStructure(
-    borrowedClipboard({
-      name: structureHandle("pack:a"),
-      size: { x: 1, y: 2, z: 3 },
-      front: "south",
-      lift: 4,
-    }),
-  );
+  const { player, menus, cases } = setupPlacer();
   ui.answers.push({ selection: 0 });
   const pending = menus.showPasteMenu(player);
   Object.assign(player, { isValid: false });
