@@ -99,15 +99,25 @@ it("lists resolvable announced names with the engine rows in name order", async 
     fc.property(
       fc.integer({ min: 0, max: 60 }),
       fc.integer({ min: 0, max: 150 }).chain((count) => {
-        const names = packNames(count);
-        return fc.subarray(names).map((resolvable) => ({ names, resolvable }));
+        const split = Math.floor(count / 2);
+        const sorted = [
+          ...packNames(split, "alpha"),
+          ...packNames(count - split),
+        ];
+        return fc.record({
+          names: fc.shuffledSubarray(sorted, {
+            minLength: count,
+            maxLength: count,
+          }),
+          resolvable: fc.subarray(sorted),
+        });
       }),
       (length, { names, resolvable }) => {
         const engine = worldNames(length);
         const rows = pickerRows({
           engine: Object.freeze(engine.map(info)),
-          announced: Object.freeze([...names].reverse()),
-          typed: [],
+          announced: Object.freeze(names),
+          typed: Object.freeze([]),
           resolve: (name) =>
             resolvable.includes(name) ? info(name) : undefined,
         });
@@ -141,6 +151,17 @@ it("engine and typed rows are the rows without announcements", async () => {
       },
     ),
   );
+});
+
+it("lists engine names cut at row 40 when announced, and already listed names use no announced row", () => {
+  expect(
+    pickerRows({
+      engine: packNames(100).map(info),
+      announced: packNames(150),
+      typed: [],
+      resolve: info,
+    }),
+  ).toEqual(packNames(140).map(info));
 });
 
 it("stops resolving after 100 announced rows", () => {
