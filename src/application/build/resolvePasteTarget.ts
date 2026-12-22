@@ -49,20 +49,24 @@ export class ResolvePasteTarget {
     if (command.tap.dimensionId !== command.dimensionId)
       return { kind: "noTarget" };
     const { tap } = command;
+    const { facing } = session.flow;
+    if (!facing && session.clipboard.placement.kind === "centered")
+      return { kind: "noTarget" };
     const turn = session.pasteTurn;
     const target = pasteTarget(
       session.clipboard,
       tap.cell,
       tap.face ?? "up",
       turn,
+      facing,
     );
-    const box = snapsToGround(session.clipboard.placement)
-      ? this.snap(command, target.box)
-      : target.box;
+    if (!snapsToGround(session.clipboard.placement))
+      return { kind: "target", target };
+    const box = this.snap(command, target.box);
     return box
       ? {
           kind: "target",
-          target: targetAt(session.clipboard, box, turn),
+          target: targetAt(session.clipboard, box, turn, tap.cell),
         }
       : { kind: "noGround" };
   }

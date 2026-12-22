@@ -72,6 +72,7 @@ function preview(part: Partial<PreviewSet>): PreviewSet {
     stairs: [],
     paste: [],
     pasteVertical: [],
+    pasteFront: [],
     ...part,
   };
 }
@@ -630,6 +631,7 @@ it("draws outlines with the outline particle and flames without Molang variables
       stairs: [point],
       paste: [point],
       pasteVertical: [point],
+      pasteFront: [point],
     }),
   );
   expect(spawnParticle.mock.calls).toEqual([
@@ -638,6 +640,7 @@ it("draws outlines with the outline particle and flames without Molang variables
     ["yasu_build:outline", point, expect.anything()],
     ["minecraft:blue_flame_particle", point, undefined],
     ["minecraft:basic_flame_particle", point, undefined],
+    ["minecraft:basic_smoke_particle", point, undefined],
   ]);
 });
 

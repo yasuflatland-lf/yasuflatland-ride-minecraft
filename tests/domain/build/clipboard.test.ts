@@ -3,13 +3,16 @@ import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { boxOf, sizeOf, volume } from "../../../src/domain/build/box";
 import { anchorCornerOf } from "../../../src/domain/build/clipboard/anchorCorner";
+import { worldFront } from "../../../src/domain/build/clipboard/centered";
 import {
   type Clipboard,
   clipboardOf,
   pasteTarget,
 } from "../../../src/domain/build/clipboard/clipboard";
+import { centeredPlacement } from "../../../src/domain/build/clipboard/placement";
 import {
   FACINGS,
+  oppositeFacing,
   turnBetween,
 } from "../../../src/domain/build/rotation/facing";
 import type { QuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
@@ -197,6 +200,35 @@ it("uses the explicit turn for the footprint independently of the facing", async
           turn % 2 ? clip.size.x : clip.size.z,
         );
         expect(target.box.max.y - target.box.min.y + 1).toBe(clip.size.y);
+      },
+    ),
+  );
+});
+
+it("marks the rotated front and tapped column only for centered targets", async () => {
+  await fc.assert(
+    fc.property(
+      clipboard,
+      cell,
+      fc.constantFrom(...FACINGS),
+      fc.constantFrom<QuarterTurn>(0, 1, 2, 3),
+      (clip, block, facing, turn) => {
+        const copied = { ...clip, facing };
+        const centered = { ...copied, placement: centeredPlacement(2) };
+        for (const face of faces) {
+          expect(pasteTarget(copied, block, face, turn)).not.toHaveProperty(
+            "front",
+          );
+          const target = pasteTarget(centered, block, face, turn);
+          expect(target.front).toBe(
+            worldFront(oppositeFacing(centered.facing), turn),
+          );
+          expect(target.corner).toEqual({
+            x: block.x,
+            y: target.box.min.y,
+            z: block.z,
+          });
+        }
       },
     ),
   );

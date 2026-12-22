@@ -2,13 +2,16 @@ import { type Cell, cellCenter, sameCell } from "../../shared/cells";
 import type { DimensionId } from "../../shared/ids";
 import type { Vec3 } from "../../shared/vec";
 import { boxOf, type CellBox, edgePoints } from "../box";
+import type { PasteTarget } from "../clipboard/clipboard";
 import { cornerMarkerEdges, type MarkerEdge } from "../cornerMarker";
 import { liveHeightBox } from "../flow/heightFlow";
 import { type BuildFlow, dimensionOf } from "../flow/state";
+import type { Facing } from "../rotation/facing";
 import { BUILD_SPEC } from "../spec";
 import { staircaseToward } from "../stairs/staircase";
 import { endMarkerCell } from "../tapTarget";
 import { volumeOf } from "../volume/geometry";
+import { evenlyThinnedPoints, line } from "../wireframe";
 import { pasteOutline } from "./pasteOutline";
 import { stairPreviewPoints } from "./stairPreview";
 
@@ -21,6 +24,7 @@ export interface PreviewSet {
   stairs: Vec3[];
   paste: Vec3[];
   pasteVertical: Vec3[];
+  pasteFront: Vec3[];
 }
 
 export interface PreviewAim {
@@ -28,7 +32,7 @@ export interface PreviewAim {
   playerDimension?: DimensionId;
   end?: Cell;
   height?: number;
-  pasteTarget?: { box: CellBox; corner: Cell };
+  pasteTarget?: Pick<PasteTarget, "box" | "corner" | "front">;
 }
 
 /**
@@ -88,6 +92,26 @@ export function endpointMarkers(
   };
 }
 
+function frontEdge({ min, max }: CellBox, front: Facing): Vec3[] {
+  const low = cellCenter(min, 0.5);
+  const high = cellCenter(max, 0.5);
+  const from = {
+    x: front === "east" ? high.x : low.x,
+    y: low.y,
+    z: front === "south" ? high.z : low.z,
+  };
+  const to = {
+    x: front === "west" ? low.x : high.x,
+    y: low.y,
+    z: front === "north" ? low.z : high.z,
+  };
+  return evenlyThinnedPoints(
+    [line(from, to)],
+    BUILD_SPEC.denseOutlinePerBlock,
+    BUILD_SPEC.outlineMaxPoints,
+  );
+}
+
 export function previewModel(
   flow: BuildFlow,
   aim: PreviewAim,
@@ -101,6 +125,7 @@ export function previewModel(
     stairs: [],
     paste: [],
     pasteVertical: [],
+    pasteFront: [],
   };
   const end = endMarkerCell(flow, aim.end);
   switch (flow.kind) {
@@ -157,9 +182,11 @@ export function previewModel(
     case "pasteAim":
       if (aim.pasteTarget) {
         set.startMarker = cornerMarkerEdges(aim.pasteTarget.corner);
+        const { box, front } = aim.pasteTarget;
+        if (front) set.pasteFront = frontEdge(box, front);
         const { horizontal, vertical } = pasteOutline(
-          aim.pasteTarget.box,
-          BUILD_SPEC.outlineMaxPoints,
+          box,
+          BUILD_SPEC.outlineMaxPoints - set.pasteFront.length,
         );
         set.paste = horizontal;
         set.pasteVertical = vertical;

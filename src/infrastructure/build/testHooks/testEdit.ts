@@ -13,6 +13,7 @@ import type { UndoEdit } from "../../../application/build/undoEdit";
 import { AIR } from "../../../domain/build/blockState";
 import { boxOf } from "../../../domain/build/box";
 import { clipboardOf } from "../../../domain/build/clipboard/clipboard";
+import { centeredPlacement } from "../../../domain/build/clipboard/placement";
 import { parseFacing } from "../../../domain/build/rotation/facing";
 import { selectionOf } from "../../../domain/build/selection";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
@@ -144,11 +145,17 @@ export function registerTestEdit(
           );
         } else if (
           command === "structure" &&
-          (args.length === 6 || args.length === 7) &&
+          args.length >= 6 &&
+          args.length <= 9 &&
           args.slice(0, 6).every((v) => Number.isInteger(Number(v)))
         ) {
           const facing = parseFacing(args[6] ?? "east");
-          if (!facing) {
+          const lift = Number(args[8] ?? 0);
+          if (
+            !facing ||
+            (args[7] !== undefined && args[7] !== "centered") ||
+            !Number.isInteger(lift)
+          ) {
             system.sendScriptEvent(
               TEST_RESULT_EVENT,
               JSON.stringify({
@@ -177,9 +184,17 @@ export function registerTestEdit(
             throw new Error(handle);
           const selection = selectionOf(dimensionId, box, AIR);
           repo.update(repo.getOrCreate(playerId), (session) => {
+            const clipboard = clipboardOf({
+              selection,
+              facing,
+              handle,
+              point1,
+            });
             session.completeCopy(
               selection,
-              clipboardOf({ selection, facing, handle, point1 }),
+              args[7] === "centered"
+                ? { ...clipboard, placement: centeredPlacement(lift) }
+                : clipboard,
             );
           });
         } else if (command === "releaseStructures" && args.length === 0) {
