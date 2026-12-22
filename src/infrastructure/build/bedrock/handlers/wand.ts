@@ -3,6 +3,7 @@ import type { PressGaps } from "../../../../application/build/pressGaps";
 import { blockTapOf } from "../../../../domain/build/blockTap";
 import {
   acceptsAnyItemUse,
+  isAimRole,
   routePress,
 } from "../../../../domain/build/flow/press";
 import { cellOf } from "../../../../domain/shared/cells";
@@ -32,10 +33,13 @@ export function registerWand(
   const { aim, debounce, menus, pasteDebounce, pressGaps, pressWand, repo } =
     context;
   world.beforeEvents.playerBreakBlock.subscribe((ev) => {
-    if (heldBuildItem(ev.player) === "wand") ev.cancel = true;
+    const role = heldBuildItem(ev.player);
+    if (!isAimRole(role)) return;
+    ev.cancel = true;
   });
   world.beforeEvents.playerInteractWithBlock.subscribe((ev) => {
-    if (heldBuildItem(ev.player) !== "wand") return;
+    const role = heldBuildItem(ev.player);
+    if (!isAimRole(role)) return;
     ev.cancel = true;
     const player = ev.player;
     const playerId = asPlayerId(player.id);
@@ -43,7 +47,7 @@ export function registerWand(
     const quietTicks = pressGaps.note(playerId, tick);
     if (!ev.isFirstEvent) return;
     const flow = repo.get(playerId)?.flow ?? { kind: "idle" };
-    const intent = blockPressIntent(flow, player.isSneaking);
+    const intent = blockPressIntent(flow, role, player.isSneaking);
     if (intent === "ignore") return;
     // A PC right-click can emit itemUse before the deferred block action runs.
     if (intent === "tapPaste") {
@@ -59,6 +63,7 @@ export function registerWand(
     const command = {
       player,
       playerId,
+      role,
       tap: blockTapOf(
         asDimensionId(ev.block.dimension.id),
         cellOf(ev.block.location),
@@ -70,7 +75,9 @@ export function registerWand(
     });
   });
   world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
-    if (!source.isValid || buildItemRole(itemStack.typeId) !== "wand") return;
+    if (!source.isValid) return;
+    const role = buildItemRole(itemStack.typeId);
+    if (!isAimRole(role)) return;
     const playerId = asPlayerId(source.id);
     // Opening the menu must not swallow the next commit; commits also debounce across anchors.
     const flow = repo.get(playerId)?.flow;
@@ -89,7 +96,7 @@ export function registerWand(
         : aim.aim(playerId);
     const intent = routePress({
       flow,
-      role: "wand",
+      role,
       route: "itemUse",
       target: target ? (target.block ? "block" : "air") : "none",
       sneaking: source.isSneaking,
