@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import { forward } from "../../../src/domain/shared/vec";
@@ -41,8 +41,8 @@ describe("reverse ram threshold per kind (ADR 0006, 0050)", () => {
     expect(min).toBeLessThan(MAX_REVERSE[k]);
   });
 
-  it("hits a target behind at any reverse speed above the kind's threshold", () => {
-    fc.assert(
+  it("hits a target behind at any reverse speed above the kind's threshold", async () => {
+    await fc.assert(
       fc.property(
         kind.chain((k) =>
           fc.record({
@@ -79,12 +79,12 @@ describe("reverse ram threshold per kind (ADR 0006, 0050)", () => {
     );
   });
 
-  it("never hits anything moving forward at or below ramMinSpeed, as when creeping or climbing a step", () => {
+  it("never hits anything moving forward at or below ramMinSpeed, as when creeping or climbing a step", async () => {
     // Creep speeds and the step bump are forward speeds at or below
     // SPEC.ramMinSpeed (MOTION.stepMinSpeed equals it), so no kind's reverse
     // threshold may make them ram.
     expect(MOTION.stepMinSpeed).toBeLessThanOrEqual(SPEC.ramMinSpeed);
-    fc.assert(
+    await fc.assert(
       fc.property(
         kind,
         fc.oneof(

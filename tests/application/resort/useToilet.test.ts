@@ -1,11 +1,11 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { TOILET_SPEC } from "../../../src/domain/resort/shows";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { player, showFixture, toilet } from "./showFixture";
 
-it("seats, opens the lid, flushes once on standing and closes at the deadline", () => {
-  fc.assert(
+it("seats, opens the lid, flushes once on standing and closes at the deadline", async () => {
+  await fc.assert(
     fc.property(fc.nat({ max: 10000 }), fc.nat({ max: 10000 }), (sit, stay) => {
       const f = showFixture();
       f.useToilet.execute({ id: toilet, player, now: sit });

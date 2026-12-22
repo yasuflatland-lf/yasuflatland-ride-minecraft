@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { cellBox, contains, volume } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -25,8 +25,8 @@ const boxArb = fc
     ),
   );
 
-it("partitions every box exactly into disjoint fill-sized chunks", () => {
-  fc.assert(
+it("partitions every box exactly into disjoint fill-sized chunks", async () => {
+  await fc.assert(
     fc.property(boxArb, (box) => {
       const chunks = [...fillChunks(box)];
       expect(chunks.reduce((sum, chunk) => sum + volume(chunk), 0)).toBe(
@@ -51,8 +51,8 @@ it("partitions every box exactly into disjoint fill-sized chunks", () => {
   );
 });
 
-it("classifies inclusive axis lengths independently of location and volume", () => {
-  fc.assert(
+it("classifies inclusive axis lengths independently of location and volume", async () => {
+  await fc.assert(
     fc.property(boxArb, (box) => {
       expect(isStructureTooLarge(box)).toBe(
         box.max.x - box.min.x >= 64 ||
@@ -92,8 +92,8 @@ const pairArb = fc.tuple(
   ownerArb,
   fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }),
 );
-it("encodes arbitrary UTF-16 player IDs injectively with a safe grammar", () => {
-  fc.assert(
+it("encodes arbitrary UTF-16 player IDs injectively with a safe grammar", async () => {
+  await fc.assert(
     fc.property(pairArb, pairArb, ([a, n], [b, m]) => {
       const first = structureIdentifier(a, n);
       expect(first).toMatch(/^yasu_build:[a-z0-9_]+$/);
@@ -109,8 +109,8 @@ it("keeps negative player IDs distinct from literal n and separator characters",
   ).toBe(owners.length);
 });
 
-it("maps every cell of a box to a distinct structure offset inside its size", () => {
-  fc.assert(
+it("maps every cell of a box to a distinct structure offset inside its size", async () => {
+  await fc.assert(
     fc.property(
       boxArb.filter((box) => volume(box) <= 4096),
       fc.nat(),

@@ -1,9 +1,9 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { hostVerdict } from "../../../src/domain/camp/roofTent/hostRule";
 
-it("keeps unknown hosts and otherwise removes exactly removed, driven, or moving hosts", () => {
-  fc.assert(
+it("keeps unknown hosts and otherwise removes exactly removed, driven, or moving hosts", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         "present" as const,

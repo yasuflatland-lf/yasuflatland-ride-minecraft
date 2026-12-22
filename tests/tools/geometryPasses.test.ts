@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -147,7 +147,7 @@ describe("geometry passes", () => {
   it("partitions faces exactly once and keeps every bone", async () => {
     const passes = 3;
     await fc.assert(
-      fc.asyncProperty(arbGeometry(passes), async (geometry) => {
+      fc.property(arbGeometry(passes), async (geometry) => {
         // A pass with no face at all is a valid partition result.
         const outputs = await partition(geometry, passes);
         expect(outputs).toHaveLength(passes);
@@ -174,7 +174,7 @@ describe("geometry passes", () => {
 
   it("selects exactly the faces the predicate keeps", async () => {
     await fc.assert(
-      fc.asyncProperty(arbGeometry(2), async (geometry) => {
+      fc.property(arbGeometry(2), async (geometry) => {
         const expected = faceKeys(
           geometry,
           (cube, face) => cube.keep[face] === 0,

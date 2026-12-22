@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   canPlaceChair,
@@ -23,8 +23,8 @@ const angleBetween = (a: number, b: number) => {
 };
 
 describe("chairCell (ADR 0122)", () => {
-  it("places on the clicked block only from its top face", () => {
-    fc.assert(
+  it("places on the clicked block only from its top face", async () => {
+    await fc.assert(
       fc.property(cell, fc.constantFrom(...FACES), (at, face) => {
         expect(chairCell(cellOf(at), face)).toEqual(
           face === "up" ? at : undefined,
@@ -35,8 +35,8 @@ describe("chairCell (ADR 0122)", () => {
 });
 
 describe("chairYaw (ADR 0122)", () => {
-  it("snaps to a step, stays in (-180, 180], and faces the player within half a step", () => {
-    fc.assert(
+  it("snaps to a step, stays in (-180, 180], and faces the player within half a step", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -720, max: 720, noNaN: true }),
         (playerYaw) => {
@@ -55,8 +55,8 @@ describe("chairYaw (ADR 0122)", () => {
 });
 
 describe("canPlaceChair (ADR 0122)", () => {
-  it("is true exactly when every block from 1 to the clearance above is air", () => {
-    fc.assert(
+  it("is true exactly when every block from 1 to the clearance above is air", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.boolean(), {
           minLength: CHAIR_SPEC.clearance + 2,

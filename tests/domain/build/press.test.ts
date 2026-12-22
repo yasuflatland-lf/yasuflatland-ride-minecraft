@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { confirmLiveHeight } from "../../../src/domain/build/flow/heightFlow";
@@ -167,8 +167,8 @@ it.each(controlRoles)("routes %s on both input routes", (role) => {
 it.each([
   { flow: baseHeight, kind: "confirmLiveHeight" },
   { flow: selected, kind: "openUtilityMenu" },
-])("routes item use to $kind for any target", ({ flow, kind }) => {
-  fc.assert(
+])("routes item use to $kind for any target", async ({ flow, kind }) => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...targets),
       fc.boolean(),

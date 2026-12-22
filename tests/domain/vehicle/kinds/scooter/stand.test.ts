@@ -1,10 +1,10 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { SCOOTER_SPEC } from "../../../../../src/domain/vehicle/kinds/scooter/spec";
 import { standDown } from "../../../../../src/domain/vehicle/kinds/scooter/stand";
 
-it("lowers only when empty, stopped and dry", () => {
-  fc.assert(
+it("lowers only when empty, stopped and dry", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.boolean(),

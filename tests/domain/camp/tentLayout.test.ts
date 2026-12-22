@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   buildLayout,
@@ -27,8 +27,8 @@ const spec = (): TentLayoutSpec => ({
 });
 
 describe("buildLayout", () => {
-  it("builds walls from independently supplied layer widths", () => {
-    fc.assert(
+  it("builds walls from independently supplied layer widths", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 2, max: 6 }), {
           minLength: 3,
@@ -71,8 +71,8 @@ describe("buildLayout", () => {
     );
   });
 
-  it("insets only the outer cross-walls and leaves the side spans unchanged", () => {
-    fc.assert(
+  it("insets only the outer cross-walls and leaves the side spans unchanged", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.integer({ min: 0, max: 2 }), { maxLength: 3 }),
         (insets) => {
@@ -124,8 +124,8 @@ describe("buildLayout", () => {
     );
   });
 
-  it("rejects negative, fractional, excessive and crossing insets", () => {
-    fc.assert(
+  it("rejects negative, fractional, excessive and crossing insets", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom([-1], [0.5], [3], [0, 0, 0, 0], [Number.NaN]),
         (insets) => {
@@ -137,8 +137,8 @@ describe("buildLayout", () => {
     );
   });
 
-  it("rejects a mattress inside the clear box but outside every room", () => {
-    fc.assert(
+  it("rejects a mattress inside the clear box but outside every room", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -3, max: 3 }),
         fc.integer({ min: 0, max: 3 }),
@@ -239,8 +239,8 @@ describe("buildLayout dimension validation", () => {
   const dims = "Invalid tent layout dimensions";
   const arbBad = fc.constantFrom(0.5, 1.5, Number.NaN);
 
-  it("rejects depths that are not strictly increasing integers", () => {
-    fc.assert(
+  it("rejects depths that are not strictly increasing integers", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 20 }),
         fc.integer({ min: 0, max: 20 }),
@@ -255,8 +255,8 @@ describe("buildLayout dimension validation", () => {
     );
   });
 
-  it("rejects non-integer depths and wall widths", () => {
-    fc.assert(
+  it("rejects non-integer depths and wall widths", async () => {
+    await fc.assert(
       fc.property(arbBad, (bad) => {
         const base = spec();
         expect(() =>
@@ -286,8 +286,8 @@ describe("buildLayout dimension validation", () => {
     ).toThrow(dims);
   });
 
-  it("rejects an invalid ceiling strip", () => {
-    fc.assert(
+  it("rejects an invalid ceiling strip", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 5 }),
         fc.integer({ min: 1, max: 5 }),

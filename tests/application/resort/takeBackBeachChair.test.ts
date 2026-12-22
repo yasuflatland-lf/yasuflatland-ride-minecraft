@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { TakeBackBeachChair } from "../../../src/application/resort/takeBackBeachChair";
 import { asBeachChairId } from "../../../src/domain/resort/ids";
@@ -6,8 +6,8 @@ import { BEACH_CHAIR_SPEC } from "../../../src/domain/resort/spec";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { fakeBeachChairWorld } from "./fakeBeachChairWorld";
 
-it("removes, returns a plain item to the hitter and announces on the third hit", () => {
-  fc.assert(
+it("removes, returns a plain item to the hitter and announces on the third hit", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 0, max: 10000 }),
       fc.integer({ min: 1, max: BEACH_CHAIR_SPEC.recovery.resetTicks }),
@@ -35,8 +35,8 @@ it("removes, returns a plain item to the hitter and announces on the third hit",
   );
 });
 
-it("refused hits leave the counter unchanged in either form", () => {
-  fc.assert(
+it("refused hits leave the counter unchanged in either form", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("chair" as const, "table" as const),
       fc.constantFrom("occupied" as const, "somethingOnTop" as const),

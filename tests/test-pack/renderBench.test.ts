@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { benchSpacing, gridCells } from "../../src/test-pack/renderBench";
 
@@ -28,8 +28,8 @@ it("fills rows in order and stops at the requested count", () => {
   ]);
 });
 
-it("keeps every cell distinct and inside the smallest square grid", () => {
-  fc.assert(
+it("keeps every cell distinct and inside the smallest square grid", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 64 }),
       fc.constantFrom(1, 6, 9),

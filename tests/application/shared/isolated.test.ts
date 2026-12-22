@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import {
   attempt,
@@ -20,8 +20,8 @@ const failing = (called: string[]) => (item: Item) => {
 const items = fc.array(fc.record({ id: fc.string(), fails: fc.boolean() }));
 
 describe("forEachIsolated", () => {
-  it("calls fn for every item in order, and warns once per throwing item, in order", () => {
-    fc.assert(
+  it("calls fn for every item in order, and warns once per throwing item, in order", async () => {
+    await fc.assert(
       fc.property(items, (items) => {
         const called: string[] = [];
         const log = logger();

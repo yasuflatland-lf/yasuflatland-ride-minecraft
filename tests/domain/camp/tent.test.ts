@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FLAP_IDS } from "../../../src/domain/camp/flaps";
 import { TENT_SPEC } from "../../../src/domain/camp/spec";
@@ -66,8 +66,8 @@ const TURNED_FACE: Record<TentPlateSide, TentPlateSide> = {
 };
 
 describe("tentPose (ADR 0131)", () => {
-  it("stands on the clicked block, snapped to a quarter turn, facing the player", () => {
-    fc.assert(
+  it("stands on the clicked block, snapped to a quarter turn, facing the player", async () => {
+    await fc.assert(
       fc.property(
         fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
         fc.double({ min: -720, max: 720, noNaN: true }),
@@ -91,8 +91,8 @@ describe("tentPose (ADR 0131)", () => {
 });
 
 describe("tentCells (ADR 0130, 0131)", () => {
-  it("lays unique cells inside the clear box at every yaw and state", () => {
-    fc.assert(
+  it("lays unique cells inside the clear box at every yaw and state", async () => {
+    await fc.assert(
       fc.property(arbPose, arbState, (pose, state) => {
         const cells = tentCells(pose, state);
         const clear = new Set(tentClearCells(pose).map(cellKey));
@@ -163,8 +163,8 @@ describe("tentCells (ADR 0130, 0131)", () => {
     }
   });
 
-  it("lays one block per layout cell in any state", () => {
-    fc.assert(
+  it("lays one block per layout cell in any state", async () => {
+    await fc.assert(
       fc.property(arbState, (state) => {
         const pose: TentPose = { x: 0, y: 0, z: 0, yaw: snapYaw(0) };
         const count =
@@ -176,8 +176,8 @@ describe("tentCells (ADR 0130, 0131)", () => {
     );
   });
 
-  it("replaces only wall cells with flaps at any pose", () => {
-    fc.assert(
+  it("replaces only wall cells with flaps at any pose", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const walls = new Set(
           TRAPEZOID_LAYOUT.walls.map(({ cell }) =>
@@ -191,8 +191,8 @@ describe("tentCells (ADR 0130, 0131)", () => {
     );
   });
 
-  it("shelters every room column and the open entrance above its top", () => {
-    fc.assert(
+  it("shelters every room column and the open entrance above its top", async () => {
+    await fc.assert(
       fc.property(arbPose, arbState, (pose, state) => {
         const roofs = tentCells(pose, state).filter(
           ({ block }) =>
@@ -218,8 +218,8 @@ describe("tentCells (ADR 0130, 0131)", () => {
     );
   });
 
-  it("preserves standing paths through both rooms and out of the stepped side flaps", () => {
-    fc.assert(
+  it("preserves standing paths through both rooms and out of the stepped side flaps", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const cells = tentCells(pose, {
           ...PITCHED_STATE,
@@ -251,8 +251,8 @@ describe("tentCells (ADR 0130, 0131)", () => {
     );
   });
 
-  it("turns with the yaw about the pose", () => {
-    fc.assert(
+  it("turns with the yaw about the pose", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const next: TentPose = {
           ...pose,
@@ -287,8 +287,8 @@ const arbState: fc.Arbitrary<TentState> = fc.record({
 });
 
 describe("the lantern cell", () => {
-  it("lays exactly one lantern, at lanternCell, lit as the state says", () => {
-    fc.assert(
+  it("lays exactly one lantern, at lanternCell, lit as the state says", async () => {
+    await fc.assert(
       fc.property(arbPose, arbState, (pose, state) => {
         const lanterns = tentCells(pose, state).filter(
           (c) => c.block.type === "lantern",
@@ -303,8 +303,8 @@ describe("the lantern cell", () => {
     );
   });
 
-  it("never takes a flap or a mattress cell", () => {
-    fc.assert(
+  it("never takes a flap or a mattress cell", async () => {
+    await fc.assert(
       fc.property(arbPose, arbState, (pose, state) => {
         const key = cellKey(lanternCell(pose));
         const taken = tentCells(pose, state).filter((c) => cellKey(c) === key);
@@ -314,8 +314,8 @@ describe("the lantern cell", () => {
     );
   });
 
-  it("sits one cell in front of the bedroom wall at the body ceiling", () => {
-    fc.assert(
+  it("sits one cell in front of the bedroom wall at the body ceiling", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         expect(lanternCell(pose)).toEqual(
           tentCellAt(pose, {
@@ -328,8 +328,8 @@ describe("the lantern cell", () => {
     );
   });
 
-  it("changes only the lantern's lit between off and on", () => {
-    fc.assert(
+  it("changes only the lantern's lit between off and on", async () => {
+    await fc.assert(
       fc.property(arbPose, arbState, (pose, state) => {
         const on = tentCells(pose, { ...state, lanternOn: true });
         const off = tentCells(pose, { ...state, lanternOn: false });
@@ -346,8 +346,8 @@ describe("the lantern cell", () => {
     );
   });
 
-  it("takes no room cell: the standing space under it stays free", () => {
-    fc.assert(
+  it("takes no room cell: the standing space under it stays free", async () => {
+    await fc.assert(
       fc.property(arbPose, arbState, (pose, state) => {
         const l = lanternCell(pose);
         const standing = cellOf({ x: l.x, y: pose.y + 1, z: l.z });
@@ -364,8 +364,8 @@ describe("the lantern cell", () => {
     );
   });
 
-  it("turns with the yaw about the pose", () => {
-    fc.assert(
+  it("turns with the yaw about the pose", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const next: TentPose = {
           ...pose,
@@ -378,8 +378,8 @@ describe("the lantern cell", () => {
 });
 
 describe("tentBlockAt (ADR 0131)", () => {
-  it("agrees with tentCells and finds nothing elsewhere", () => {
-    fc.assert(
+  it("agrees with tentCells and finds nothing elsewhere", async () => {
+    await fc.assert(
       fc.property(
         arbPose,
         fc.record({
@@ -404,8 +404,8 @@ describe("tentBlockAt (ADR 0131)", () => {
 });
 
 describe("clear and ground cells (ADR 0131)", () => {
-  it("covers the specified clear and ground cells, and the footprint box holds exactly them", () => {
-    fc.assert(
+  it("covers the specified clear and ground cells, and the footprint box holds exactly them", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const clear = tentClearCells(pose);
         const ground = tentGroundCells(pose);
@@ -450,8 +450,8 @@ describe("clear and ground cells (ADR 0131)", () => {
 describe("insideTent (ADR 0131)", () => {
   const frac = fc.double({ min: 0, max: 0.999, noNaN: true });
 
-  it("holds exactly in sheltered tarp columns and the stepped body interior, including the inner wall", () => {
-    fc.assert(
+  it("holds exactly in sheltered tarp columns and the stepped body interior, including the inner wall", async () => {
+    await fc.assert(
       fc.property(arbPose, frac, frac, frac, (pose, fx, fy, fz) => {
         const halfWidth = (TENT_SPEC.width - 1) / 2;
         const bodyFront = tentShellAt(0).front;
@@ -495,8 +495,8 @@ describe("tentGround (ADR 0131)", () => {
     z: fc.integer({ min: -1000, max: 1000 }),
   });
 
-  it("steps down through the decorations on top of the ground, and keeps any other clicked block", () => {
-    fc.assert(
+  it("steps down through the decorations on top of the ground, and keeps any other clicked block", async () => {
+    await fc.assert(
       fc.property(
         arbCell,
         fc.array(fc.constantFrom(...decorations), { maxLength: 3 }),
@@ -527,8 +527,8 @@ describe("tentGround (ADR 0131)", () => {
 });
 
 describe("tentEntityLocation (ADR 0130)", () => {
-  it("is the bottom middle of the rear wall's middle cell", () => {
-    fc.assert(
+  it("is the bottom middle of the rear wall's middle cell", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const at = tentEntityLocation(pose);
         const cell = tentCellAt(pose, {
@@ -550,8 +550,8 @@ describe("tentEntityLocation (ADR 0130)", () => {
 });
 
 describe("flaps and mattresses (ADR 0130)", () => {
-  it("lays four disjoint two-layer flaps as closed flap cells", () => {
-    fc.assert(
+  it("lays four disjoint two-layer flaps as closed flap cells", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const all = Object.values(TENT_FLAPS).flat();
         for (const flap of Object.values(TENT_FLAPS))
@@ -571,8 +571,8 @@ describe("flaps and mattresses (ADR 0130)", () => {
     );
   });
 
-  it("lays each two-cell mattress as a tent cell inside the tent", () => {
-    fc.assert(
+  it("lays each two-cell mattress as a tent cell inside the tent", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         for (const index of [0, 1] as const) {
           const mattress = TRAPEZOID_LAYOUT.mattresses[index];
@@ -596,8 +596,8 @@ describe("flaps and mattresses (ADR 0130)", () => {
 });
 
 describe("tent flap cells (ADR 0132)", () => {
-  it("lays the same cells in the same order for any open flaps, a flap cell open iff its flap is", () => {
-    fc.assert(
+  it("lays the same cells in the same order for any open flaps, a flap cell open iff its flap is", async () => {
+    await fc.assert(
       fc.property(arbPose, fc.subarray([...FLAP_IDS]), (pose, open) => {
         const openFlaps = new Set(open);
         const closed = tentCells(pose, PITCHED_STATE);
@@ -616,8 +616,8 @@ describe("tent flap cells (ADR 0132)", () => {
     );
   });
 
-  it("finds each flap's cells and nothing else, from TENT_FLAPS at the pose", () => {
-    fc.assert(
+  it("finds each flap's cells and nothing else, from TENT_FLAPS at the pose", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const seen = new Set<string>();
         for (const id of FLAP_IDS) {
@@ -641,8 +641,8 @@ describe("mattresses (ADR 0092, 0133)", () => {
   const mattressCells = (pose: TentPose) =>
     tentCells(pose, PITCHED_STATE).filter((c) => c.block.type === "mattress");
 
-  it("lays the mattress cells last, index 0 then index 1, through tentCellAt", () => {
-    fc.assert(
+  it("lays the mattress cells last, index 0 then index 1, through tentCellAt", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const cells = tentCells(pose, PITCHED_STATE);
         const expected = ([0, 1] as const).flatMap((index) =>
@@ -657,8 +657,8 @@ describe("mattresses (ADR 0092, 0133)", () => {
     );
   });
 
-  it("lays the same mattress cells whichever flaps are open and whether the lantern is on", () => {
-    fc.assert(
+  it("lays the same mattress cells whichever flaps are open and whether the lantern is on", async () => {
+    await fc.assert(
       fc.property(arbPose, arbState, (pose, state) => {
         const mattresses = tentCells(pose, state).filter(
           (c) => c.block.type === "mattress",
@@ -668,8 +668,8 @@ describe("mattresses (ADR 0092, 0133)", () => {
     );
   });
 
-  it("puts each mattress's two cells next to each other along the depth at one height", () => {
-    fc.assert(
+  it("puts each mattress's two cells next to each other along the depth at one height", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         for (const mattress of TRAPEZOID_LAYOUT.mattresses) {
           const [a, b] = mattress.map((l) => tentCellAt(pose, l));
@@ -692,8 +692,8 @@ describe("mattresses (ADR 0092, 0133)", () => {
     );
   });
 
-  it("shares no cell with any other tent cell", () => {
-    fc.assert(
+  it("shares no cell with any other tent cell", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         const others = new Set(
           tentCells(pose, PITCHED_STATE)
@@ -706,8 +706,8 @@ describe("mattresses (ADR 0092, 0133)", () => {
     );
   });
 
-  it("counts a player standing on a mattress as inside the tent", () => {
-    fc.assert(
+  it("counts a player standing on a mattress as inside the tent", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         for (const c of mattressCells(pose))
           expect(
@@ -717,8 +717,8 @@ describe("mattresses (ADR 0092, 0133)", () => {
     );
   });
 
-  it("answers the mattress of the right index from tentBlockAt", () => {
-    fc.assert(
+  it("answers the mattress of the right index from tentBlockAt", async () => {
+    await fc.assert(
       fc.property(arbPose, (pose) => {
         for (const c of mattressCells(pose))
           expect(tentBlockAt(pose, c)).toEqual(c.block);
@@ -791,8 +791,8 @@ describe("planPitch (ADR 0131)", () => {
       return { ...r, clear, ground };
     });
 
-  it("refuses for the first rule that fails, and otherwise clears the decorations from the top down", () => {
-    fc.assert(
+  it("refuses for the first rule that fails, and otherwise clears the decorations from the top down", async () => {
+    await fc.assert(
       fc.property(arbPose, arbSurvey, (p, survey) => {
         const isClear = (t: string | undefined) =>
           t === AIR || (t !== undefined && CLEARABLE_DECORATIONS.has(t));

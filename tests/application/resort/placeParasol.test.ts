@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { PlaceParasol } from "../../../src/application/resort/placeParasol";
 import {
@@ -25,8 +25,8 @@ const command = fc.record({
   yaw: fc.integer({ min: -360, max: 360 }),
   slot: fc.integer({ min: 0, max: 8 }),
 });
-it("rejects every placement obstruction before payment or spawn", () => {
-  fc.assert(
+it("rejects every placement obstruction before payment or spawn", async () => {
+  await fc.assert(
     fc.property(command, fc.constantFrom(0, 1, 2, 6), (cmd, reason) => {
       const world = fakeParasolWorld();
       if (reason === 0) cmd.face = "down";
@@ -82,8 +82,8 @@ it("lays a ceiling after placing a parasol and shows feedback if placement fails
   expect(world.layCeiling).not.toHaveBeenCalled();
 });
 
-it("rejects an obstruction in any translated foot cell before charging", () => {
-  fc.assert(
+it("rejects an obstruction in any translated foot cell before charging", async () => {
+  await fc.assert(
     fc.property(command, fc.nat(), (cmd, index) => {
       const cells = parasolFootCells(parasolPose(cmd.block, cmd.yaw));
       const obstruction = cells[index % cells.length];
@@ -102,8 +102,8 @@ it("rejects an obstruction in any translated foot cell before charging", () => {
     }),
   );
 });
-it("requires solid support below the actual base centre", () => {
-  fc.assert(
+it("requires solid support below the actual base centre", async () => {
+  await fc.assert(
     fc.property(command, (cmd) => {
       const world = fakeParasolWorld();
       const support = parasolSupportCell(parasolPose(cmd.block, cmd.yaw));

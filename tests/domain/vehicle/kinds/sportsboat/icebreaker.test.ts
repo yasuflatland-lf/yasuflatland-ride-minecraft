@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { forward, localPoint } from "../../../../../src/domain/shared/vec";
 import { rectCells } from "../../../../../src/domain/vehicle/cutArea";
@@ -57,8 +57,8 @@ it("bounds the stern and radial footprint across every render pass, rounded up t
   expect(hull.footprint).toBe(Math.ceil(radius * 100) / 100);
 });
 
-it("covers the hull rectangle from the hull floor row up, with no extra stern margin", () => {
-  fc.assert(
+it("covers the hull rectangle from the hull floor row up, with no extra stern margin", async () => {
+  await fc.assert(
     fc.property(pose, yaw, (p, y) => {
       const columns = icebreakerColumns(p, y);
       const keys = new Set(columns.map((c) => `${c.x},${c.z}`));
@@ -93,8 +93,8 @@ it("covers the hull rectangle from the hull floor row up, with no extra stern ma
   );
 });
 
-it("never lowers the surface under the hull", () => {
-  fc.assert(
+it("never lowers the surface under the hull", async () => {
+  await fc.assert(
     fc.property(
       pose,
       yaw,
@@ -114,8 +114,8 @@ it("never lowers the surface under the hull", () => {
   );
 });
 
-it("detects every strip cell at either height using offsets to cell centers", () => {
-  fc.assert(
+it("detects every strip cell at either height using offsets to cell centers", async () => {
+  await fc.assert(
     fc.property(pose, yaw, fc.nat(), (p, y, index) => {
       const cells = rectCells(p, y, strip);
       const cell = cells[index % cells.length];
@@ -152,8 +152,8 @@ it("detects every strip cell at either height using offsets to cell centers", ()
   );
 });
 
-it("rotates a blocked cell and the strip together by a quarter turn", () => {
-  fc.assert(
+it("rotates a blocked cell and the strip together by a quarter turn", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -100, max: 100 }),
       fc.integer({ min: -100, max: 100 }),
@@ -204,8 +204,8 @@ it.each([
   { name: "clear bow", ...allMet, blocked: false, cuts: false },
 ])(
   "gates the cut on water and lava: $name",
-  ({ on, driver, afloat, blocked, throttle, cuts }) => {
-    fc.assert(
+  async ({ on, driver, afloat, blocked, throttle, cuts }) => {
+    await fc.assert(
       fc.property(pose, yaw, (location, heading) => {
         for (const lava of [false, true]) {
           const drive = new SportsboatDrive(heading, { icebreaker: on });
@@ -237,8 +237,8 @@ it.each([
   },
 );
 
-it("does not cut while creeping sideways even with a positive raw forward component", () => {
-  fc.assert(
+it("does not cut while creeping sideways even with a positive raw forward component", async () => {
+  await fc.assert(
     fc.property(
       pose,
       yaw,
@@ -263,8 +263,8 @@ it("does not cut while creeping sideways even with a positive raw forward compon
   );
 });
 
-it("cuts a still blocked bow again only after the boat moves or the recut delay passes", () => {
-  fc.assert(
+it("cuts a still blocked bow again only after the boat moves or the recut delay passes", async () => {
+  await fc.assert(
     fc.property(
       pose,
       fc.nat(1000),
@@ -291,12 +291,12 @@ it("cuts a still blocked bow again only after the boat moves or the recut delay 
   );
 });
 
-it("recuts only after the bow clears, the boat moves, or the interval elapses", () => {
+it("recuts only after the bow clears, the boat moves, or the interval elapses", async () => {
   const step = fc.record({
     blocked: fc.boolean(),
     move: fc.constantFrom(0, rule.recutDistance / 2, rule.recutDistance),
   });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(step, { minLength: 1, maxLength: rule.recutTicks * 4 }),
       (steps) => {

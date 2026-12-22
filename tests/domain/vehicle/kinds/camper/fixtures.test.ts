@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { Debounce } from "../../../../../src/domain/shared/debounce";
 import { CamperFixtures } from "../../../../../src/domain/vehicle/kinds/camper/fixtures";
@@ -7,8 +7,8 @@ import { SPEC } from "../../../../../src/domain/vehicle/spec";
 
 const swing = CAMPER_SPEC.doorSwingTicks;
 
-it("debounces entry-door taps and emits swing progress until the target is reached", () => {
-  fc.assert(
+it("debounces entry-door taps and emits swing progress until the target is reached", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer({ min: 0, max: 3 }), { maxLength: 5 * swing }),
       fc.integer({ min: 0, max: swing }),
@@ -43,8 +43,8 @@ it("debounces entry-door taps and emits swing progress until the target is reach
   );
 });
 
-it("records every ceiling-light use and flips only after idle time when reachable", () => {
-  fc.assert(
+it("records every ceiling-light use and flips only after idle time when reachable", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.record({

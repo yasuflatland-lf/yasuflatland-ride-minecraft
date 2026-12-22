@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../../src/domain/shared/ids";
 import { CAMPER_PROFILE } from "../../../../../src/domain/vehicle/kinds/camper/profile";
@@ -66,8 +66,8 @@ function departure(
   return out;
 }
 
-it("keeps any set of deck riders in their seats and excludes the toilet rider (ADR 0154)", () => {
-  fc.assert(
+it("keeps any set of deck riders in their seats and excludes the toilet rider (ADR 0154)", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.boolean(), { minLength: 4, maxLength: 4 }),
       fc.boolean(),

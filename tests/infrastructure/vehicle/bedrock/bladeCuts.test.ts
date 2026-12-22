@@ -1,5 +1,5 @@
 import type { Dimension, Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, expectTypeOf, it, vi } from "vitest";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
 import { KEPT_BLOCKS } from "../../../../src/domain/shared/keptBlocks";
@@ -69,8 +69,8 @@ it("rejects columns with both exact and minimum heights at the type level", () =
     minHeight: number;
   }>().not.toExtend<CutColumn>();
 });
-it("cuts every cell from the bottom up to the first air cell and nothing above it (ADR 0137)", () => {
-  fc.assert(
+it("cuts every cell from the bottom up to the first air cell and nothing above it (ADR 0137)", async () => {
+  await fc.assert(
     fc.property(stack, stack, (below, above) => {
       const f = fixture();
       f.set(63, "minecraft:stone");
@@ -92,8 +92,8 @@ it("cuts every cell from the bottom up to the first air cell and nothing above i
     }),
   );
 });
-it("cuts through an air gap up to the minimum height with one filtered fill", () => {
-  fc.assert(
+it("cuts through an air gap up to the minimum height with one filtered fill", async () => {
+  await fc.assert(
     fc.property(stack, stack, (below, above) => {
       const f = fixture();
       below.forEach((type, i) => {
@@ -120,8 +120,8 @@ it("cuts through an air gap up to the minimum height with one filtered fill", ()
     }),
   );
 });
-it("extends an unbroken non-air run above the minimum height", () => {
-  fc.assert(
+it("extends an unbroken non-air run above the minimum height", async () => {
+  await fc.assert(
     fc.property(stack, fc.nat({ max: 11 }), (cells, offset) => {
       const f = fixture();
       cells.forEach((type, i) => {
@@ -136,8 +136,8 @@ it("extends an unbroken non-air run above the minimum height", () => {
     }),
   );
 });
-it("clamps the minimum height to the world's top", () => {
-  fc.assert(
+it("clamps the minimum height to the world's top", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 257, max: 1000 }), (minHeight) => {
       const f = fixture();
       f.set(319, "minecraft:stone");
@@ -165,8 +165,8 @@ it.each([0, 1])(
     expect(f.at(65)).toBe("minecraft:stone");
   },
 );
-it("cuts a fixed height in flight, through air cells too", () => {
-  fc.assert(
+it("cuts a fixed height in flight, through air cells too", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.constantFrom(...types, "minecraft:air"), {
         minLength: 6,
@@ -257,8 +257,8 @@ it("a fill that throws skips only that column", () => {
   expect(f.at(64)).toBe("minecraft:stone");
   expect(f.at(64, 1)).toBe("minecraft:air");
 });
-it("cutting the same columns twice in one tick changes nothing more", () => {
-  fc.assert(
+it("cutting the same columns twice in one tick changes nothing more", async () => {
+  await fc.assert(
     fc.property(stack, (cells) => {
       const f = fixture();
       cells.forEach((t, i) => {
@@ -273,9 +273,9 @@ it("cutting the same columns twice in one tick changes nothing more", () => {
     }),
   );
 });
-it("removes only items that spawn next to a fill, within a tick of it (ADR 0137)", () => {
+it("removes only items that spawn next to a fill, within a tick of it (ADR 0137)", async () => {
   const offset = fc.double({ min: -3, max: 4, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       offset,
       offset,

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -24,7 +24,7 @@ print(json.dumps(r.audit(layout, r.render_atlas(layout))))`),
 
 it("translates and turns the burner about its requested centre without closing its bore", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 10, max: 20 }),
       fc.integer({ min: 25, max: 38 }),
       fc.integer({ min: -180, max: 180 }),

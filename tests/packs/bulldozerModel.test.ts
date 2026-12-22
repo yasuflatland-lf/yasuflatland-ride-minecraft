@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PAINTS } from "../../src/domain/shared/paint";
 import { BULLDOZER_SPEC } from "../../src/domain/vehicle/kinds/bulldozer/spec";
@@ -855,9 +855,9 @@ describe("bulldozer blade rig (ADR 0138)", () => {
       3,
     );
   });
-  it("keeps each rod's end on its gusset top while the blade moves", () => {
+  it("keeps each rod's end on its gusset top while the blade moves", async () => {
     const ends = ["r", "l"].map(rodEnd);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (blade) => {
         for (const { rest, at } of ends) {
           const [target] = raised([rest], blade);
@@ -993,7 +993,7 @@ describe("bulldozer blade rig (ADR 0138)", () => {
         for (const [, y, z] of ps)
           expect(y).toBeGreaterThanOrEqual(armTop(z) - 0.001);
     });
-    it("leaves at most 0.1 px open above each push arm", () => {
+    it("leaves at most 0.1 px open above each push arm", async () => {
       const check = (z: number) => {
         for (const x of [-9.45, -8.5, -7.55, 7.55, 8.5, 9.45])
           expect(
@@ -1003,7 +1003,7 @@ describe("bulldozer blade rig (ADR 0138)", () => {
       };
       check(spanFront);
       check(spanRear);
-      fc.assert(
+      await fc.assert(
         fc.property(
           fc.double({ min: spanFront, max: spanRear, noNaN: true }),
           check,

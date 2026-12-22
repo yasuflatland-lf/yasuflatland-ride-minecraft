@@ -1,11 +1,11 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ENTITY_TYPE } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { riddenVehicle } from "../../../../src/infrastructure/vehicle/bedrock/riddenVehicle";
 
-it("returns only the add-on vehicle the player rides", () => {
-  fc.assert(
+it("returns only the add-on vehicle the player rides", async () => {
+  await fc.assert(
     fc.property(
       fc.option(
         fc.record({

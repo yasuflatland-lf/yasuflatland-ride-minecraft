@@ -1,5 +1,5 @@
 import type { Entity } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
 import { cellOf } from "../../../../src/domain/shared/cells";
@@ -209,7 +209,7 @@ describe("BedrockVehicleWorld snapshots", () => {
 
   beforeEach(() => vi.resetAllMocks());
 
-  it("isolates snapshot read failures and indexes every loaded vehicle", () => {
+  it("isolates snapshot read failures and indexes every loaded vehicle", async () => {
     const read = fc.constantFrom(
       "ok",
       "getVelocity",
@@ -217,7 +217,7 @@ describe("BedrockVehicleWorld snapshots", () => {
       "getProperty",
       "getRiders",
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(read, { maxLength: 6 }), (reads) => {
         const { car, entities, index, world } = fixture();
         entities.length = 0;
@@ -275,8 +275,8 @@ describe("BedrockVehicleWorld snapshots", () => {
     expect(world.loadedVehicles().snapshots.map((s) => s.id)).toEqual(["car"]);
   });
 
-  it("snapshots the vehicles of every dimension, not only the first one that has any", () => {
-    fc.assert(
+  it("snapshots the vehicles of every dimension, not only the first one that has any", async () => {
+    await fc.assert(
       fc.property(fc.subarray(["overworld", "nether", "the_end"]), (dimIds) => {
         const { car, world } = fixture();
         const cars = new Map(
@@ -309,8 +309,8 @@ describe("BedrockVehicleWorld snapshots", () => {
     ).toEqual([{ id: car.id, kind: "suv" }]);
   });
 
-  it("reports the headlights as the vehicle's headlights property says (ADR 0020)", () => {
-    fc.assert(
+  it("reports the headlights as the vehicle's headlights property says (ADR 0020)", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(true, false, undefined, "true"), (value) => {
         const { car, world } = fixture();
         car.getProperty.mockImplementation((key) =>
@@ -697,9 +697,9 @@ it.each([
 
 it.each(VEHICLE_KINDS)(
   "runs the %s reader only on restore for its kind and gives entity properties precedence",
-  (registeredKind) => {
+  async (registeredKind) => {
     vi.resetAllMocks();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.string(), fc.integer(), (readerValue, entityValue) => {
         const reader = vi.fn(() => ({
           readerValue,
@@ -1212,8 +1212,8 @@ describe("BedrockVehicleWorld solid and ram queries around a loaded vehicle", ()
     };
   }
 
-  it("counts a cell solid only when a downward ray stops on it (ADR 0035)", () => {
-    fc.assert(
+  it("counts a cell solid only when a downward ray stops on it (ADR 0035)", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), (rayHits) => {
         const { world, dimension } = fixture();
         dimension.getBlock.mockReturnValue(
@@ -1372,8 +1372,8 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
 
   // The scaled SUV extends over two blocks ahead and behind its center, so a
   // cell up to two cells ahead or behind, or to a side, overlaps it at some heading.
-  it("treats every cell up to two cells from an SUV's cell along an axis as vehicle space", () => {
-    fc.assert(
+  it("treats every cell up to two cells from an SUV's cell along an axis as vehicle space", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -100, max: 100, noNaN: true }),
         fc.double({ min: -100, max: 100, noNaN: true }),
@@ -1393,8 +1393,8 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
     );
   });
 
-  it("leaves every cell five or more cells from an SUV's cell free", () => {
-    fc.assert(
+  it("leaves every cell five or more cells from an SUV's cell free", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -100, max: 100, noNaN: true }),
         fc.double({ min: -100, max: 100, noNaN: true }),

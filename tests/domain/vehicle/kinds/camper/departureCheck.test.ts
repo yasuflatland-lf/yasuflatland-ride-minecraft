@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
   type Cell,
@@ -51,8 +51,8 @@ const observedType = fc.constantFrom(
   "test:laid",
 );
 
-it("allows an occupied parking cell only when the camper owns the observed block", () => {
-  fc.assert(
+it("allows an occupied parking cell only when the camper owns the observed block", async () => {
+  await fc.assert(
     fc.property(
       pose.chain((p) =>
         fc.tuple(fc.constant(p), fc.constantFrom(...parkCheckCells(p))),
@@ -71,8 +71,8 @@ it("allows an occupied parking cell only when the camper owns the observed block
   );
 });
 
-it("checks only cargo, slot and plate ownership in one departure batch", () => {
-  fc.assert(
+it("checks only cargo, slot and plate ownership in one departure batch", async () => {
+  await fc.assert(
     fc.property(
       pose.chain((p) => {
         const cargo = cargoCells(p);

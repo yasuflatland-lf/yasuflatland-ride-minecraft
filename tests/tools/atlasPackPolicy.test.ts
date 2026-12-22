@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -31,7 +31,7 @@ const smallRect = fc.tuple(side, side);
 
 it("packs requests above 512 regions repeatably within 10% of the default plan's area", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(smallRect, { minLength: 513, maxLength: 540 }),
       async (sizes) => {
         await run(
@@ -106,7 +106,7 @@ assert m.search(request).size == (48, 46)`,
 
 it("uses the same stable height order as the default search with bottom-left scoring", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.array(smallRect, { minLength: 4, maxLength: 40 }),
       async (sizes) => {
         await run(

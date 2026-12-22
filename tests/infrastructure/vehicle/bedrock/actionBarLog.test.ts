@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
@@ -10,8 +10,8 @@ vi.mock("@minecraft/server", () => ({ world: game }));
 describe("ActionBarLog", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("writes the text once to the requested player's action bar", () => {
-    fc.assert(
+  it("writes the text once to the requested player's action bar", async () => {
+    await fc.assert(
       fc.property(fc.string(), (text) => {
         const setActionBar = vi.fn();
         game.getEntity.mockImplementation((id: string) =>

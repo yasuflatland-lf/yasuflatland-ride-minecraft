@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { CAMPER_ENTITY } from "../../../../src/domain/vehicle/kinds/camper/entity";
 import { SPORTSBOAT_ENTITY } from "../../../../src/domain/vehicle/kinds/sportsboat/entity";
@@ -10,12 +10,12 @@ import {
   undockCommands,
 } from "../../../../src/domain/vehicle/motion/dockEntity";
 
-it("resends once after resync when a drive has held and the step keeps its held state", () => {
+it("resends once after resync when a drive has held and the step keeps its held state", async () => {
   const action = fc.oneof(
     fc.constant("resync" as const),
     fc.record({ wasHeld: fc.boolean(), held: fc.boolean() }),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(action), (actions) => {
       const resend = new DockedResend();
       let heldOnce = false;
@@ -45,8 +45,8 @@ it("resends once after resync when a drive has held and the step keeps its held 
   );
 });
 
-it("resends docked false after a failed send on the first step out of a restored hold", () => {
-  fc.assert(
+it("resends docked false after a failed send on the first step out of a restored hold", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 20 }), (failedSends) => {
       const resend = new DockedResend();
       expect(resend.next(true, false)).toBeUndefined();

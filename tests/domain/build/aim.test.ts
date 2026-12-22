@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   apexHeight,
@@ -29,8 +29,8 @@ const defaults = {
 };
 
 describe("virtualEndPoint", () => {
-  it("floors intersections on the dominant plane, unchanged by horizontal sign flips", () => {
-    fc.assert(
+  it("floors intersections on the dominant plane, unchanged by horizontal sign flips", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           x: coord,
@@ -78,8 +78,8 @@ describe("virtualEndPoint", () => {
 
   it.each([OVERWORLD_RANGE, NETHER_RANGE])(
     "clamps height while preserving the plane and horizontal intersection in $minY..$maxY",
-    (range) => {
-      fc.assert(
+    async (range) => {
+      await fc.assert(
         fc.property(
           fc.record({
             x: coord,
@@ -127,8 +127,8 @@ describe("virtualEndPoint", () => {
     },
   );
 
-  it("rejects intersections behind the origin or beyond reach", () => {
-    fc.assert(
+  it("rejects intersections behind the origin or beyond reach", async () => {
+    await fc.assert(
       fc.property(
         cell,
         oblique,
@@ -156,8 +156,8 @@ describe("virtualEndPoint", () => {
     );
   });
 
-  it("rejects rays nearly parallel to both horizontal normals", () => {
-    fc.assert(
+  it("rejects rays nearly parallel to both horizontal normals", async () => {
+    await fc.assert(
       fc.property(
         cell,
         fc.double({ min: -1e-7, max: 1e-7, noNaN: true }),
@@ -178,8 +178,8 @@ describe("virtualEndPoint", () => {
     );
   });
 
-  it("accepts an intersection only within the supplied reach in world units", () => {
-    fc.assert(
+  it("accepts an intersection only within the supplied reach in world units", async () => {
+    await fc.assert(
       fc.property(
         cell,
         fc.integer({ min: 1, max: 4 }),
@@ -238,8 +238,8 @@ describe("virtualEndPoint", () => {
 });
 
 describe("apexHeight", () => {
-  it("includes the looked-at cell as the top layer within the cap and world limits", () => {
-    fc.assert(
+  it("includes the looked-at cell as the top layer within the cap and world limits", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY }),
         fc.nat(299),
@@ -262,8 +262,8 @@ describe("apexHeight", () => {
     );
   });
 
-  it("always returns an integer within the cap and world limits, or one when no height fits", () => {
-    fc.assert(
+  it("always returns an integer within the cap and world limits, or one when no height fits", async () => {
+    await fc.assert(
       fc.property(
         cell,
         direction,
@@ -290,8 +290,8 @@ describe("apexHeight", () => {
     );
   });
 
-  it("keeps the previous valid height for vertical and nearly parallel rays in both directions", () => {
-    fc.assert(
+  it("keeps the previous valid height for vertical and nearly parallel rays in both directions", async () => {
+    await fc.assert(
       fc.property(
         positive,
         cell,
@@ -314,8 +314,8 @@ describe("apexHeight", () => {
     );
   });
 
-  it("lets either the cap or world height bind independently", () => {
-    fc.assert(
+  it("lets either the cap or world height bind independently", async () => {
+    await fc.assert(
       fc.property(positive, positive, coord, (cap, space, baseY) => {
         const ray = {
           origin: { x: 0, y: baseY + 1000, z: 0 },
@@ -328,8 +328,8 @@ describe("apexHeight", () => {
     );
   });
 
-  it("includes the layer at closest approach even when the ray misses the line", () => {
-    fc.assert(
+  it("includes the layer at closest approach even when the ray misses the line", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 299 }),
         coord,

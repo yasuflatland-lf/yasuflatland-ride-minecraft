@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import {
@@ -34,8 +34,8 @@ const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const material = blockStateOf("minecraft:stone");
 const dimension = asDimensionId("minecraft:nether");
 
-it("reverses every fresh end tap to the exact original first point", () => {
-  fc.assert(
+it("reverses every fresh end tap to the exact original first point", async () => {
+  await fc.assert(
     fc.property(cell, cell, (start, end) => {
       const point = tapBlock(
         { kind: "idle" },
@@ -62,8 +62,8 @@ it("reverses every fresh end tap to the exact original first point", () => {
   );
 });
 
-it("does not step back confirmed heights, adjusted heights or operation flows", () => {
-  fc.assert(
+it("does not step back confirmed heights, adjusted heights or operation flows", async () => {
+  await fc.assert(
     fc.property(cell, fc.integer({ min: 1, max: 20 }), (start, size) => {
       const point = tapBlock(
         { kind: "idle" },

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   clampLength,
@@ -201,8 +201,8 @@ const terrain = fc
   );
 
 describe("alignOnMount (ADR 0019)", () => {
-  it("takes the driver's yaw only below mountAlignSpeed and changes nothing else", () => {
-    fc.assert(
+  it("takes the driver's yaw only below mountAlignSpeed and changes nothing else", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         fc.double({ min: -180, max: 180, noNaN: true }),
@@ -240,8 +240,8 @@ describe("alignOnMount (ADR 0019)", () => {
     );
   });
 
-  it("stores the driver's yaw normalized into (-180, 180] below mountAlignSpeed", () => {
-    fc.assert(
+  it("stores the driver's yaw normalized into (-180, 180] below mountAlignSpeed", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         fc
@@ -264,8 +264,8 @@ describe("alignOnMount (ADR 0019)", () => {
     );
   });
 
-  it("returns the same state object at or above mountAlignSpeed", () => {
-    fc.assert(
+  it("returns the same state object at or above mountAlignSpeed", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         fc.oneof(
@@ -298,8 +298,8 @@ describe("updateSpeed / steerYaw", () => {
     expect(t).toBeLessThanOrEqual(42);
   });
 
-  it("coasts to a stop without input and without reversing the sign of speed", () => {
-    fc.assert(
+  it("coasts to a stop without input and without reversing the sign of speed", async () => {
+    await fc.assert(
       fc.property(
         fc.double({
           min: -SUV_SPEC.maxReverse,
@@ -327,8 +327,8 @@ describe("updateSpeed / steerYaw", () => {
     );
   });
 
-  it("creeping speeds up to the creep speed from a stop or from reversing, and never past it", () => {
-    fc.assert(
+  it("creeping speeds up to the creep speed from a stop or from reversing, and never past it", async () => {
+    await fc.assert(
       fc.property(
         fc.double({
           min: -SUV_SPEC.maxReverse,
@@ -355,8 +355,8 @@ describe("updateSpeed / steerYaw", () => {
     );
   });
 
-  it("creeping above the creep speed coasts down to it, like no input, and stops there", () => {
-    fc.assert(
+  it("creeping above the creep speed coasts down to it, like no input, and stops there", async () => {
+    await fc.assert(
       fc.property(
         fc.double({
           min: SUV_SPEC.creepSpeed,
@@ -381,7 +381,7 @@ describe("updateSpeed / steerYaw", () => {
     );
   });
 
-  it("creeping below the creep speed changes speed as full throttle does, capped at the creep speed (ADR 0018)", () => {
+  it("creeping below the creep speed changes speed as full throttle does, capped at the creep speed (ADR 0018)", async () => {
     const below = fc.oneof(
       fc.constant(0),
       fc.double({
@@ -391,7 +391,7 @@ describe("updateSpeed / steerYaw", () => {
         noNaN: true,
       }),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(below, (s) => {
         expect(updateSpeed(s, 0, true, SUV_MOTION, SUV_TYRES.creepSpeed)).toBe(
           Math.min(
@@ -409,7 +409,7 @@ describe("updateSpeed / steerYaw", () => {
     ).toBeCloseTo(-0.1 + SUV_SPEC.brake, 12);
   });
 
-  it("turns at the full turn rate at or above steerFullSpeed, mirrored in reverse (ADR 0002)", () => {
+  it("turns at the full turn rate at or above steerFullSpeed, mirrored in reverse (ADR 0002)", async () => {
     const fwd = fc.double({
       min: SUV_SPEC.steerFullSpeed,
       max: SUV_SPEC.maxSpeed,
@@ -421,7 +421,7 @@ describe("updateSpeed / steerYaw", () => {
       noNaN: true,
     });
     const steer = fc.double({ min: -1, max: 1, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(fwd, rev, steer, (fwd, rev, st) => {
         expect(steerYaw(0, fwd, st, SUV_MOTION)).toBeCloseTo(
           -st * SUV_SPEC.turnRate,
@@ -435,8 +435,8 @@ describe("updateSpeed / steerYaw", () => {
     );
   });
 
-  it("up to steerFullSpeed, turns forward in proportion to speed", () => {
-    fc.assert(
+  it("up to steerFullSpeed, turns forward in proportion to speed", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: SUV_SPEC.steerFullSpeed, noNaN: true }),
         (s) => {
@@ -449,7 +449,7 @@ describe("updateSpeed / steerYaw", () => {
     );
   });
 
-  it("keeps heading normalized, holds it at rest, and reverses steering when backing up", () => {
+  it("keeps heading normalized, holds it at rest, and reverses steering when backing up", async () => {
     const heading = fc.double({
       min: -180,
       minExcluded: true,
@@ -467,7 +467,7 @@ describe("updateSpeed / steerYaw", () => {
         }),
       ),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         heading,
         fc.array(tick, { minLength: 1, maxLength: 100 }),
@@ -518,8 +518,8 @@ describe.each([
   const next = (s: number, t: number, creep: boolean) =>
     updateSpeed(s, t, creep, limits, creepSpeed);
 
-  it("brakes toward zero without crossing it under opposing throttle or creep", () => {
-    fc.assert(
+  it("brakes toward zero without crossing it under opposing throttle or creep", async () => {
+    await fc.assert(
       fc.property(speed, throttle, fc.boolean(), (s, t, creep) => {
         fc.pre(creep ? s < 0 : (s < 0 && t > 0) || (s > 0 && t < 0));
         const result = next(s, t, creep);
@@ -536,8 +536,8 @@ describe.each([
     );
   });
 
-  it("preserves the ordering of starting speeds for the same input", () => {
-    fc.assert(
+  it("preserves the ordering of starting speeds for the same input", async () => {
+    await fc.assert(
       fc.property(speed, speed, throttle, fc.boolean(), (a, b, t, creep) => {
         expect(next(Math.min(a, b), t, creep)).toBeLessThanOrEqual(
           next(Math.max(a, b), t, creep),
@@ -553,8 +553,8 @@ describe.each([
     );
   });
 
-  it("slows at least as much under opposing throttle as when coasting", () => {
-    fc.assert(
+  it("slows at least as much under opposing throttle as when coasting", async () => {
+    await fc.assert(
       fc.property(speed, throttle, (s, t) => {
         fc.pre((s < 0 && t > 0) || (s > 0 && t < 0));
         expect(Math.abs(next(s, t, false))).toBeLessThanOrEqual(
@@ -570,8 +570,8 @@ describe.each([
     );
   });
 
-  it("keeps speed within the kind's forward and reverse limits", () => {
-    fc.assert(
+  it("keeps speed within the kind's forward and reverse limits", async () => {
+    await fc.assert(
       fc.property(speed, throttle, fc.boolean(), (s, t, creep) => {
         const result = next(s, t, creep);
         expect(result).toBeGreaterThanOrEqual(-limits.maxReverse);
@@ -621,8 +621,8 @@ describe("light braking (ADR 0074)", () => {
 });
 
 describe("stepMotion (properties, ADR 0002/0003)", () => {
-  it("horizontal velocity stays within max speed on the ground, in the air, and over steps (up to 10% estimation error during the first 30 ticks)", () => {
-    fc.assert(
+  it("horizontal velocity stays within max speed on the ground, in the air, and over steps (up to 10% estimation error during the first 30 ticks)", async () => {
+    await fc.assert(
       fc.property(inputs, mu, terrain, (ins, m, ter) => {
         simulate(ins, { mu: m }, 0, ter).forEach((fr, i) => {
           const limit = SUV_SPEC.maxSpeed * (i < 30 ? 1.1 : 1.02);
@@ -632,12 +632,12 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("keeps internal speed between the reverse limit and max speed even when hitting a wall", () => {
+  it("keeps internal speed between the reverse limit and max speed even when hitting a wall", async () => {
     const wall = fc.option(fc.double({ min: 2, max: 20, noNaN: true }), {
       nil: undefined,
     });
     const yaw0 = fc.double({ min: -180, max: 180, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(inputs, mu, wall, yaw0, (ins, m, w, y) => {
         for (const fr of simulate(ins, { mu: m, wallX: w }, y)) {
           expect(fr.state.speed).toBeGreaterThanOrEqual(
@@ -649,7 +649,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("a wall tick never flips the sign of the internal speed and never raises it (ADR 0077)", () => {
+  it("a wall tick never flips the sign of the internal speed and never raises it (ADR 0077)", async () => {
     const speed = fc.double({
       min: -SUV_SPEC.maxReverse,
       max: SUV_SPEC.maxSpeed,
@@ -665,7 +665,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
       noNaN: true,
     });
     const component = fc.double({ min: -2, max: 2, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(
         speed,
         yaw,
@@ -728,8 +728,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     expect(r.state.speed).toBe(0);
   });
 
-  it("keeps the speed dictated by input without walls, including on landing", () => {
-    fc.assert(
+  it("keeps the speed dictated by input without walls, including on landing", async () => {
+    await fc.assert(
       fc.property(inputs, mu, terrain, (ins, m, ter) => {
         const frames = simulate(ins, { mu: m }, 0, ter);
         let speed = 0;
@@ -750,8 +750,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("updates the friction estimate only when this tick and the previous one were on the ground", () => {
-    fc.assert(
+  it("updates the friction estimate only when this tick and the previous one were on the ground", async () => {
+    await fc.assert(
       fc.property(forwardInputs, mu, terrain, (ins, m, ter) => {
         const frames = simulate(ins, { mu: m }, 0, ter);
         frames.forEach((fr, i) => {
@@ -763,10 +763,10 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("on the first tick after landing, neither updates the friction estimate nor detects a collision", () => {
+  it("on the first tick after landing, neither updates the friction estimate nor detects a collision", async () => {
     const air = fc.array(driveInput, { minLength: 1, maxLength: 20 });
     const warm = fc.integer({ min: 20, max: 80 });
-    fc.assert(
+    await fc.assert(
       fc.property(warm, air, mu, (w, a, m) => {
         const ins = [...repeat(FULL_THROTTLE, w), ...a, FULL_THROTTLE];
         const ter = ins.map((_, i) => ({
@@ -780,9 +780,9 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("on flat ground the friction estimate settles on the engine's friction whatever the heading (ADR 0003)", () => {
+  it("on flat ground the friction estimate settles on the engine's friction whatever the heading (ADR 0003)", async () => {
     const yaw0 = fc.double({ min: -180, max: 180, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(yaw0, mu, (y, m) => {
         const frames = simulate(repeat(FULL_THROTTLE, 60), { mu: m }, y);
         expect(frames.at(-1)?.state.friction).toBeCloseTo(m, 9);
@@ -806,8 +806,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("the step countdown stays between 0 and stepTicks - 1", () => {
-    fc.assert(
+  it("the step countdown stays between 0 and stepTicks - 1", async () => {
+    await fc.assert(
       fc.property(inputs, mu, terrain, (ins, m, ter) => {
         for (const fr of simulate(ins, { mu: m }, 0, ter)) {
           expect(fr.state.stepTicks).toBeGreaterThanOrEqual(0);
@@ -817,8 +817,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("never jumps a step without forward throttle, even while creeping or coasting forward (ADR 0018)", () => {
-    fc.assert(
+  it("never jumps a step without forward throttle, even while creeping or coasting forward (ADR 0018)", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 0, max: SUV_SPEC.maxSpeed, noNaN: true }),
         fc.boolean(),
@@ -850,7 +850,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     expect(r.state.speed).toBe(MOTION.stepMinSpeed);
   });
 
-  it("in the air without a step jump, applies only airControl of the correction toward the target", () => {
+  it("in the air without a step jump, applies only airControl of the correction toward the target", async () => {
     const vel = fc.record({
       x: fc.double({ min: -1, max: 1, noNaN: true }),
       z: fc.double({ min: -1, max: 1, noNaN: true }),
@@ -871,7 +871,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
       expected: fc.option(vel, { nil: undefined }),
       stepTicks: fc.constant(0),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(prev, driveInput, vel, (p, input, v) => {
         const r = stepMotion(
           p,
@@ -906,7 +906,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("jumps up a step only on the ground with forward throttle and non-negative speed", () => {
+  it("jumps up a step only on the ground with forward throttle and non-negative speed", async () => {
     const prev = fc.record({
       speed: fc.double({
         min: -SUV_SPEC.maxReverse,
@@ -916,7 +916,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
       yaw: fc.double({ min: -180, max: 180, noNaN: true }),
       stepTicks: fc.constant(0),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(prev, driveInput, fc.boolean(), (p, input, onGround) => {
         const r = stepMotion(
           p,
@@ -940,12 +940,12 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("drops all sideways velocity while climbing a step", () => {
+  it("drops all sideways velocity while climbing a step", async () => {
     const climb = fc.array(driveInput, {
       minLength: MOTION.stepTicks,
       maxLength: MOTION.stepTicks,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(forwardInputs, climb, mu, (warm, up, m) => {
         const jump = { ...FULL_THROTTLE, steer: 0 };
         const ter: Terrain[] = [
@@ -967,9 +967,9 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("sideways velocity decreases without increasing after input stops", () => {
+  it("sideways velocity decreases without increasing after input stops", async () => {
     const quiet = repeat(NEUTRAL_GROUND, 60);
-    fc.assert(
+    await fc.assert(
       fc.property(inputs, mu, (warm, m) => {
         const frames = simulate([...warm, ...quiet], { mu: m });
         let previous = Number.POSITIVE_INFINITY;
@@ -982,8 +982,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("slides along a wall hit at an angle, keeping the impact along-wall speed (ADR 0081)", () => {
-    fc.assert(
+  it("slides along a wall hit at an angle, keeping the impact along-wall speed (ADR 0081)", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 5, max: 85 }),
         fc
@@ -1004,8 +1004,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("stops at a wall hit nearly head-on, as before (ADR 0081)", () => {
-    fc.assert(
+  it("stops at a wall hit nearly head-on, as before (ADR 0081)", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 2 }),
         fc.integer({ min: 50, max: 100 }).map((n) => n / 100),
@@ -1019,8 +1019,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     );
   });
 
-  it("a blocked tick carries no sideways velocity (ADR 0081)", () => {
-    fc.assert(
+  it("a blocked tick carries no sideways velocity (ADR 0081)", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -180, max: 180 }),
         fc.integer({ min: 1, max: 90 }).map((n) => n / 100),
@@ -1157,8 +1157,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
   });
   const surface = fc.integer({ min: 20, max: 100 }).map((n) => n / 100);
 
-  it("learns any uniform surface from 0.2 to 1 and reaches 90% of max speed", () => {
-    fc.assert(
+  it("learns any uniform surface from 0.2 to 1 and reaches 90% of max speed", async () => {
+    await fc.assert(
       fc.property(
         surface,
         fc.double({ min: -180, max: 180, noNaN: true }),
@@ -1177,8 +1177,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     );
   });
 
-  it("a head-on wall is still a wall and freezes the friction estimate on any surface", () => {
-    fc.assert(
+  it("a head-on wall is still a wall and freezes the friction estimate on any surface", async () => {
+    await fc.assert(
       fc.property(
         surface,
         fc.double({ min: 8, max: 20, noNaN: true }),
@@ -1203,8 +1203,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     );
   });
 
-  it("groundWallAxes: ratios above wallKeptMax on the same side of keptRatio are a slow surface", () => {
-    fc.assert(
+  it("groundWallAxes: ratios above wallKeptMax on the same side of keptRatio are a slow surface", async () => {
+    await fc.assert(
       fc.property(
         givenVel,
         fc.double({ min: MOTION.wallKeptMax + 1e-9, max: 1, noNaN: true }),
@@ -1229,8 +1229,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     );
   });
 
-  it("groundWallAxes: a driven axis below wallKeptMax is a wall", () => {
-    fc.assert(
+  it("groundWallAxes: a driven axis below wallKeptMax is a wall", async () => {
+    await fc.assert(
       fc.property(
         givenVel,
         keptRatio,
@@ -1262,8 +1262,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     );
   });
 
-  it("groundWallAxes: an undriven axis is never a wall", () => {
-    fc.assert(
+  it("groundWallAxes: an undriven axis is never a wall", async () => {
+    await fc.assert(
       fc.property(
         givenVel,
         axis,
@@ -1281,8 +1281,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     );
   });
 
-  it("groundWallAxes: driven axes that disagree across keptRatio mark the lower one", () => {
-    fc.assert(
+  it("groundWallAxes: driven axes that disagree across keptRatio mark the lower one", async () => {
+    await fc.assert(
       fc.property(
         drivenAxis,
         drivenAxis,
@@ -1354,8 +1354,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     expect(length(body.vel)).toBeLessThanOrEqual(SUV_SPEC.maxSpeed * 1.01);
   };
 
-  it("changing to another surface is never a wall, stays below maxSpeed / frictionMin, and settles within 25 ticks", () => {
-    fc.assert(
+  it("changing to another surface is never a wall, stays below maxSpeed / frictionMin, and settles within 25 ticks", async () => {
+    await fc.assert(
       fc.property(
         surface,
         surface,
@@ -1365,8 +1365,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     );
   });
 
-  it("a surface that keeps exactly blockedRatio of the estimate is never a wall", () => {
-    fc.assert(
+  it("a surface that keeps exactly blockedRatio of the estimate is never a wall", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 20, max: 50 }).map((n) => n / 100),
         fc.integer({ min: -180, max: 180 }),
@@ -1387,8 +1387,8 @@ describe("blockedAxes / speedAfterWall (ADR 0003, 0081)", () => {
   const component = fc.double({ min: -2, max: 2, noNaN: true });
   const vec = fc.record({ x: component, z: component });
 
-  it("blockedAxes checks each axis on its own and hitWall is either axis", () => {
-    fc.assert(
+  it("blockedAxes checks each axis on its own and hitWall is either axis", async () => {
+    await fc.assert(
       fc.property(
         vec,
         vec,
@@ -1403,8 +1403,8 @@ describe("blockedAxes / speedAfterWall (ADR 0003, 0081)", () => {
     );
   });
 
-  it("speedAfterWall never raises the speed and never changes its sign", () => {
-    fc.assert(
+  it("speedAfterWall never raises the speed and never changes its sign", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -1, max: 1, noNaN: true }),
         vec,
@@ -1420,8 +1420,8 @@ describe("blockedAxes / speedAfterWall (ADR 0003, 0081)", () => {
     );
   });
 
-  it("speedAfterWall keeps the speed whose free-axis component matches the along-wall velocity", () => {
-    fc.assert(
+  it("speedAfterWall keeps the speed whose free-axis component matches the along-wall velocity", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 5, max: 85 }),
         fc.constantFrom(1, -1),
@@ -1463,13 +1463,13 @@ describe("blockedAxes / speedAfterWall (ADR 0003, 0081)", () => {
   });
 });
 
-it("maps ground controls by form and ignores input during takeoff (ADR 0089)", () => {
+it("maps ground controls by form and ignores input during takeoff (ADR 0089)", async () => {
   const axis = fc.double({ min: -1, max: 1, noNaN: true });
   const rawInput = fc.option(
     fc.record({ moveX: axis, moveY: axis, jump: fc.boolean() }),
     { nil: undefined },
   );
-  fc.assert(
+  await fc.assert(
     fc.property(rawInput, fc.constantFrom(...FORMS), (raw, form) => {
       const mapped = groundInputFor(raw, form);
       if (form === "takeoff") {
@@ -1506,8 +1506,8 @@ describe("targetVelocity (ADR 0002, 0081)", () => {
   const cap = fc.double({ min: 0, minExcluded: true, max: 2, noNaN: true });
   const args = fc.tuple(direction, component, velocity, retained, cap);
 
-  it("caps the result at maxSpeed without changing direction", () => {
-    fc.assert(
+  it("caps the result at maxSpeed without changing direction", async () => {
+    await fc.assert(
       fc.property(args, ([f, speed, v, keepLat, maxSpeed]) => {
         const target = targetVelocity(f, speed, v, keepLat, maxSpeed);
         const side = rightOf(f);
@@ -1526,8 +1526,8 @@ describe("targetVelocity (ADR 0002, 0081)", () => {
     );
   });
 
-  it("keeps no sideways velocity when keepLat is zero", () => {
-    fc.assert(
+  it("keeps no sideways velocity when keepLat is zero", async () => {
+    await fc.assert(
       fc.property(
         direction,
         velocity,
@@ -1544,8 +1544,8 @@ describe("targetVelocity (ADR 0002, 0081)", () => {
     );
   });
 
-  it("sets the forward speed and keeps the chosen fraction of slide below the cap", () => {
-    fc.assert(
+  it("sets the forward speed and keeps the chosen fraction of slide below the cap", async () => {
+    await fc.assert(
       fc.property(args, ([f, speed, v, keepLat, maxSpeed]) => {
         const vLong = dot(v, f);
         const sideways = { x: v.x - f.x * vLong, z: v.z - f.z * vLong };
@@ -1567,8 +1567,8 @@ describe("targetVelocity (ADR 0002, 0081)", () => {
     );
   });
 
-  it("does not depend on the observed forward velocity", () => {
-    fc.assert(
+  it("does not depend on the observed forward velocity", async () => {
+    await fc.assert(
       fc.property(args, component, ([f, speed, v, keepLat, maxSpeed], t) => {
         const result = targetVelocity(f, speed, v, keepLat, maxSpeed);
         const shiftedV = { x: v.x + f.x * t, z: v.z + f.z * t };

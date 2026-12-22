@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   SPORTSBOAT_ATTITUDE,
@@ -19,8 +19,8 @@ const turn = number(-3, 3).map((t) => t * SPORTSBOAT_MOTION.turnRate);
 const reverseSpeed = fc.integer({ min: 1, max: 20 }).map((n) => -n / 100);
 
 describe("stepTrim (ADR 0059)", () => {
-  it("rises at most trimRiseRate, settles at most trimSettleRate per tick, and stays within 0 and maxTrim", () => {
-    fc.assert(
+  it("rises at most trimRiseRate, settles at most trimSettleRate per tick, and stays within 0 and maxTrim", async () => {
+    await fc.assert(
       fc.property(trim, speed, speed, fc.boolean(), (prev, a, b, afloat) => {
         const next = stepTrim(prev, a, b, afloat, SPORTSBOAT_MOTION);
         expect(next - prev).toBeLessThanOrEqual(trimRiseRate + 1e-9);
@@ -44,8 +44,8 @@ describe("stepTrim (ADR 0059)", () => {
     expect(t).toBeCloseTo(maxTrim, 9);
   });
 
-  it("never rises while holding speed, slowing, reversing, or aground", () => {
-    fc.assert(
+  it("never rises while holding speed, slowing, reversing, or aground", async () => {
+    await fc.assert(
       fc.property(trim, speed, number(0, 0.1), (prev, s, loss) => {
         expect(
           stepTrim(prev, s, s - loss, true, SPORTSBOAT_MOTION),
@@ -60,8 +60,8 @@ describe("stepTrim (ADR 0059)", () => {
     );
   });
 
-  it("reaches the trim target set by the injected acceleration", () => {
-    fc.assert(
+  it("reaches the trim target set by the injected acceleration", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 10 }), trim, (hundredths, prev) => {
         const accel = hundredths / 100;
         const next = stepTrim(prev, 0.2, 0.2 + accel, true, { accel });
@@ -86,8 +86,8 @@ describe("stepTrim (ADR 0059)", () => {
 });
 
 describe("stepRoll (ADR 0059, ADR 0079)", () => {
-  it("moves at most rollRate per tick and stays within maxRoll", () => {
-    fc.assert(
+  it("moves at most rollRate per tick and stays within maxRoll", async () => {
+    await fc.assert(
       fc.property(roll, yaw, turn, speed, fc.boolean(), (prev, y, d, s, a) => {
         const next = stepRoll(prev, y, y + d, s, a, SPORTSBOAT_MOTION);
         expect(Math.abs(next - prev)).toBeLessThanOrEqual(rollRate + 1e-9);
@@ -96,8 +96,8 @@ describe("stepRoll (ADR 0059, ADR 0079)", () => {
     );
   });
 
-  it("afloat and moving, lowers the right side when the heading turns right (yaw increases) and the left when it turns left", () => {
-    fc.assert(
+  it("afloat and moving, lowers the right side when the heading turns right (yaw increases) and the left when it turns left", async () => {
+    await fc.assert(
       fc.property(yaw, number(0.1, 6), number(0.1, 1.12), (y, d, s) => {
         expect(
           stepRoll(0, y, y + d, s, true, SPORTSBOAT_MOTION),
@@ -132,8 +132,8 @@ describe("stepRoll (ADR 0059, ADR 0079)", () => {
     expect(settle(SPORTSBOAT_MOTION.maxSpeed, false)).toBe(0);
   });
 
-  it("scales the roll target by the injected limits", () => {
-    fc.assert(
+  it("scales the roll target by the injected limits", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 1, max: 12, noNaN: true }),
         fc.oneof(fc.constant(0), number(0.2, 2)),
@@ -158,8 +158,8 @@ describe("stepRoll (ADR 0059, ADR 0079)", () => {
     );
   });
 
-  it("afloat and reversing, lowers the left side when the heading turns right and the right side when it turns left", () => {
-    fc.assert(
+  it("afloat and reversing, lowers the left side when the heading turns right and the right side when it turns left", async () => {
+    await fc.assert(
       fc.property(yaw, number(0.1, 6), reverseSpeed, (y, d, s) => {
         const right = stepRoll(0, y, y + d, s, true, SPORTSBOAT_MOTION);
         const left = stepRoll(0, y, y - d, s, true, SPORTSBOAT_MOTION);
@@ -169,8 +169,8 @@ describe("stepRoll (ADR 0059, ADR 0079)", () => {
     );
   });
 
-  it("flipping the sign of the speed flips the roll", () => {
-    fc.assert(
+  it("flipping the sign of the speed flips the roll", async () => {
+    await fc.assert(
       fc.property(
         yaw,
         number(0.1, 6),

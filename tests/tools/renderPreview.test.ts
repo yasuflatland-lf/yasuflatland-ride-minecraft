@@ -1,6 +1,6 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BULLDOZER_SPEC } from "../../src/domain/vehicle/kinds/bulldozer/spec";
 import { CAMPER_SPEC } from "../../src/domain/vehicle/kinds/camper/spec";
@@ -158,7 +158,7 @@ const previewCliPython = (body: string) =>
 describe("render_preview.py flight poses", () => {
   it("builds wheel and fold transforms from the requested animation and lift", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: -180, max: 180 }),
         fc.tuple(
           ...Array.from({ length: 3 }, () => fc.integer({ min: -32, max: 32 })),
@@ -218,7 +218,7 @@ print(json.dumps(True))
 
   it("applies the specified fold about its pivot, then position, lift and mirror in both collectors", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: -180, max: 180 }),
         fc.integer({ min: -8, max: 8 }),
         fc.integer({ min: 0, max: 48 }),
@@ -1492,7 +1492,7 @@ describe("--timing (phase durations on stderr)", () => {
     const seconds = fc.double({ min: 0, max: 100000, noNaN: true });
     const count = fc.integer({ min: 1, max: 256 });
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.array(fc.tuple(seconds, seconds, seconds, count, count), {
           minLength: 1,
           maxLength: 25,

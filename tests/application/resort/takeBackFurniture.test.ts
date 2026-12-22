@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { TakeBackFurniture } from "../../../src/application/resort/takeBackFurniture";
 import {
@@ -11,8 +11,8 @@ import { fakeFurnitureWorld } from "./fakeFurnitureWorld";
 
 describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
   const spec = FURNITURE_SPEC[kind];
-  it("clears the top, removes the entity, returns the item and announces", () => {
-    fc.assert(
+  it("clears the top, removes the entity, returns the item and announces", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 10000 }),
         fc.integer({ min: 1, max: spec.recovery.resetTicks }),
@@ -45,8 +45,8 @@ describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
     );
   });
 
-  it("refused hits leave the counter unchanged for either reason", () => {
-    fc.assert(
+  it("refused hits leave the counter unchanged for either reason", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(
           "occupied" as const,

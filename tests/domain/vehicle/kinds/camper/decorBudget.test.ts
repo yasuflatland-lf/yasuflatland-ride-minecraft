@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { PlaceDecor } from "../../../../../src/application/vehicle/room/placeDecor";
 import { asPlayerId, asVehicleId } from "../../../../../src/domain/shared/ids";
@@ -26,8 +26,8 @@ import {
 import { decorItemId, decorSlotId } from "../../../../support/decorIds";
 import { defined } from "../../../../support/defined";
 
-it("counts the serialized UTF-8 bytes including Unicode and escaped unknown slot ids at the engine limit", () => {
-  fc.assert(
+it("counts the serialized UTF-8 bytes including Unicode and escaped unknown slot ids at the engine limit", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("x", "é", "\u754c", "😀", '"', "\\"),
       fc.integer({ min: 32000, max: 33000 }),

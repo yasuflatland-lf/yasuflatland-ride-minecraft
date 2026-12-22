@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type CellBox,
@@ -52,8 +52,8 @@ const directions: readonly Cell[] = [
 ];
 
 describe("roof", () => {
-  it("nests every layer inside the layer below", () => {
-    fc.assert(
+  it("nests every layer inside the layer below", async () => {
+    await fc.assert(
       fc.property(spec, (roof) => {
         const solid = [...roofCells(roof, false)];
         const keys = new Set(solid.map(cellKey));
@@ -68,8 +68,8 @@ describe("roof", () => {
     );
   });
 
-  it("ends at the centered ridge with the long axis preserved for gables", () => {
-    fc.assert(
+  it("ends at the centered ridge with the long axis preserved for gables", async () => {
+    await fc.assert(
       fc.property(spec, (roof) => {
         const sx = roof.base.max.x - roof.base.min.x + 1;
         const sz = roof.base.max.z - roof.base.min.z + 1;
@@ -91,8 +91,8 @@ describe("roof", () => {
 
   it.each([false, true])(
     "counts cells without duplicates and stays within the prism (hollow=%s)",
-    (hollow) => {
-      fc.assert(
+    async (hollow) => {
+      await fc.assert(
         fc.property(spec, (roof) => {
           const cells = [...roofCells(roof, hollow)];
           expect(roofCount(roof, hollow)).toBe(cells.length);
@@ -110,8 +110,8 @@ describe("roof", () => {
     },
   );
 
-  it("keeps exactly the solid cells with an exposed face, including the bottom and top", () => {
-    fc.assert(
+  it("keeps exactly the solid cells with an exposed face, including the bottom and top", async () => {
+    await fc.assert(
       fc.property(spec, (roof) => {
         const solid = [...roofCells(roof, false)];
         const solidKeys = new Set(solid.map(cellKey));
@@ -130,8 +130,8 @@ describe("roof", () => {
     );
   });
 
-  it("gives odd square hip roofs a single centered apex", () => {
-    fc.assert(
+  it("gives odd square hip roofs a single centered apex", async () => {
+    await fc.assert(
       fc.property(
         origin,
         fc.integer({ min: 0, max: 4 }),
@@ -155,8 +155,8 @@ describe("roof", () => {
     );
   });
 
-  it("gives even square hip roofs a centered 2x2 apex", () => {
-    fc.assert(
+  it("gives even square hip roofs a centered 2x2 apex", async () => {
+    await fc.assert(
       fc.property(
         origin,
         fc.integer({ min: 1, max: 8 }),
@@ -188,8 +188,8 @@ describe("roof", () => {
     );
   });
 
-  it("gives height one exactly the base plate in either mode", () => {
-    fc.assert(
+  it("gives height one exactly the base plate in either mode", async () => {
+    await fc.assert(
       fc.property(base, kind, (base, kind) => {
         const roof = { base, kind, height: 1, style: "stepped" as const };
         for (const hollow of [false, true])
@@ -198,8 +198,8 @@ describe("roof", () => {
     );
   });
 
-  it("caps height at three times the long side and the inclusive world top, with a minimum of one", () => {
-    fc.assert(
+  it("caps height at three times the long side and the inclusive world top, with a minimum of one", async () => {
+    await fc.assert(
       fc.property(
         base,
         fc.integer({ min: -15, max: 50 }),
@@ -304,8 +304,8 @@ describe("roof", () => {
 });
 
 describe("stair roof", () => {
-  it("insets every layer by one cell per step on the sloped axes", () => {
-    fc.assert(
+  it("insets every layer by one cell per step on the sloped axes", async () => {
+    await fc.assert(
       fc.property(stairSpec, (roof) => {
         const { min, max } = roof.base;
         const { x: sx, z: sz } = sizeOf(roof.base);
@@ -326,8 +326,8 @@ describe("stair roof", () => {
     );
   });
 
-  it("mirrors stair slopes across both base centres", () => {
-    fc.assert(
+  it("mirrors stair slopes across both base centres", async () => {
+    await fc.assert(
       fc.property(stairSpec, (roof) => {
         for (const cell of roofCells(roof, false)) {
           const slope = roofSlopeAt(roof, cell);
@@ -368,8 +368,8 @@ describe("stair roof", () => {
     expect(roofSlopeAt(roof, cell)).toEqual({ kind: "ridge" });
   });
 
-  it("descends toward the nearest sloped edge or uses a flat centre", () => {
-    fc.assert(
+  it("descends toward the nearest sloped edge or uses a flat centre", async () => {
+    await fc.assert(
       fc.property(stairSpec, (roof) => {
         const { min, max } = roof.base;
         const { x: sx, z: sz } = sizeOf(roof.base);
@@ -411,8 +411,8 @@ describe("stair roof", () => {
     );
   });
 
-  it("opens the eaves of Hollow while retaining the perimeter and top layer", () => {
-    fc.assert(
+  it("opens the eaves of Hollow while retaining the perimeter and top layer", async () => {
+    await fc.assert(
       fc.property(stairSpec, (roof) => {
         const { min, max } = roof.base;
         const solid = [...roofCells(roof, false)];
@@ -436,8 +436,8 @@ describe("stair roof", () => {
 
   it.each(["fill", "hollow"] as const)(
     "enumerates and counts the stair %s through heighted placement",
-    (fill) => {
-      fc.assert(
+    async (fill) => {
+      await fc.assert(
         fc.property(stairSpec, (roof) => {
           const spec = { ...roof, roofStyle: roof.style };
           const placement = placementOf(roof.kind);

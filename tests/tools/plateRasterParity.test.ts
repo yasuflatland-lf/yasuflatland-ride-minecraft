@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -37,7 +37,7 @@ def compare(poly, bleed, grid, samples, shapes):
 it("matches the original plate bytes across sample grids and mark layers", async () => {
   const quarter = fc.integer({ min: -8, max: 8 }).map((n) => n / 4);
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.record({
         concave: fc.boolean(),
         reverse: fc.boolean(),

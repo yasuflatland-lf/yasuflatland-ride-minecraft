@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   beachChairCells,
@@ -7,8 +7,8 @@ import {
 import { beachChairExit } from "../../../src/domain/resort/beachChairExit";
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 
-it("returns only a safe cell outside the bed at every heading", () => {
-  fc.assert(
+it("returns only a safe cell outside the bed at every heading", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: -100, max: 100 }),
       fc.integer({ min: -100, max: 100 }),
@@ -43,8 +43,8 @@ it.each([
   },
 );
 
-it("exits beside the middle cell perpendicular to the three-cell bed on a safe floor at every heading", () => {
-  fc.assert(
+it("exits beside the middle cell perpendicular to the three-cell bed on a safe floor at every heading", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer({ min: -100, max: 100 }),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
   FACINGS,
@@ -37,8 +37,8 @@ function setup(face: "Up" | "North") {
   return { reader, aim: new TestAimReader(overrides), ray, player };
 }
 
-it("overrides only the requested player's gaze with air aim until cleared", () => {
-  fc.assert(
+it("overrides only the requested player's gaze with air aim until cleared", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...FACINGS), (facing) => {
       const { reader, aim, ray, player: entity } = setup("Up");
       const player = asPlayerId("player");
