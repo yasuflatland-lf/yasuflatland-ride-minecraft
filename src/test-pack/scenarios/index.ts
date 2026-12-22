@@ -34,6 +34,7 @@ import {
   sportsboatBoostUnavailable,
   suvBoostSurface,
 } from "./boosterSurface";
+import { buildStructureAnnouncement } from "./buildAnnouncement";
 import {
   buildAimedPaste,
   buildCopyEntersPasteAim,
@@ -602,6 +603,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_paste_structure_decor: buildPasteStructureDecor,
   build_paste_anchor_corner: buildPasteAnchorCorner,
   build_placer_catalog: buildPlacerCatalog,
+  build_structure_announcement: buildStructureAnnouncement,
   build_placer_load: buildPlacerLoad,
   build_placer_memory: buildPlacerMemory,
   build_placer_flow: buildPlacerFlow,

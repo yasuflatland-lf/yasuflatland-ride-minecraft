@@ -124,4 +124,3 @@
 ## Open issues
 
 - Publication and generated pack checks on iPad and a Realm remain pending.
-- [ADR 0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) requires the add-on to list only identifiers that resolve. The add-on (`src/infrastructure/build/`) now receives and keeps announced names, but the Structure Placer does not list them yet ([7/7] #3151).

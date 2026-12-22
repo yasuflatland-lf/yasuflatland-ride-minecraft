@@ -2640,6 +2640,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "build_structure_announcement",
+    file: "buildAnnouncement",
+    ticks: 4,
+    features: ["build"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "build_placer_load",
     file: "buildPlacer",
     ticks: 120, // Estimate until the first BDS run.
