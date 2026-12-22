@@ -17,7 +17,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PaintVehicle } from "../../../../src/application/vehicle/paintVehicle";
 import { PlaceVehicle } from "../../../../src/application/vehicle/placeVehicle";
@@ -344,8 +344,8 @@ beforeEach(() => {
   game.currentTick = 10;
 });
 
-it("places the boat at the water surface on the next tick from the bed's top face, and not from a dry side or bottom face", () => {
-  fc.assert(
+it("places the boat at the water surface on the next tick from the bed's top face, and not from a dry side or bottom face", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...FACES),
       fc.integer({ min: 0, max: 16 }),
@@ -383,8 +383,8 @@ it("places the boat on the water beside a shore whose side is clicked", () => {
   );
 });
 
-it("keeps SUV placement restricted to first events on the top face without climbing", () => {
-  fc.assert(
+it("keeps SUV placement restricted to first events on the top face without climbing", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...FACES), fc.boolean(), (face, first) => {
       const f = fixture(ITEM_TYPE.suv);
       f.event.blockFace = face;
@@ -407,8 +407,8 @@ it("keeps SUV placement restricted to first events on the top face without climb
   );
 });
 
-it("places one boat when one tap fires both the interaction and itemUse in the same tick", () => {
-  fc.assert(
+it("places one boat when one tap fires both the interaction and itemUse in the same tick", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), (interactFirst) => {
       const f = fixture();
       if (interactFirst) {
@@ -447,8 +447,8 @@ it("ignores a repeated boat interaction", () => {
   expect(f.place.execute).not.toHaveBeenCalled();
 });
 
-it("places nothing from an itemUse ray that misses or hits land, and leaves that tick's request to the interaction", () => {
-  fc.assert(
+it("places nothing from an itemUse ray that misses or hits land, and leaves that tick's request to the interaction", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), (miss) => {
       const f = fixture();
       f.player.getBlockFromViewDirection.mockReturnValue(
@@ -470,8 +470,8 @@ it("places nothing from an itemUse ray that misses or hits land, and leaves that
   );
 });
 
-it("limits deferred placement and itemUse to one placement on their execution tick", () => {
-  fc.assert(
+it("limits deferred placement and itemUse to one placement on their execution tick", async () => {
+  await fc.assert(
     fc.property(fc.boolean(), (flushFirst) => {
       const f = fixture();
       f.interact();
@@ -489,8 +489,8 @@ it("limits deferred placement and itemUse to one placement on their execution ti
   );
 });
 
-it("routes itemUse to placement or headlights by item, in either subscriber order", () => {
-  fc.assert(
+it("routes itemUse to placement or headlights by item, in either subscriber order", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         ITEM_TYPE.suv,
@@ -527,8 +527,8 @@ it("routes itemUse to placement or headlights by item, in either subscriber orde
   );
 });
 
-it("leaves the headlights alone when the switch is used without riding a vehicle", () => {
-  fc.assert(
+it("leaves the headlights alone when the switch is used without riding a vehicle", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(undefined, { id: "pig", typeId: "minecraft:pig" }),
       (mount) => {
@@ -746,8 +746,8 @@ it("asks the later switch targets after the vehicle's, on every use", () => {
   expect(later.switchFor).not.toHaveBeenCalled();
 });
 
-it("routes generated switch events according to their context", () => {
-  fc.assert(
+it("routes generated switch events according to their context", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom("use", "block", "entity"),
       fc.boolean(),
@@ -1146,7 +1146,7 @@ it("resolves an owned camper bed press to its spawn cell (ADR 0182)", () => {
   });
 });
 
-it("registers shower-toilet presses during startup and sends an empty hand's press with the player's feet to the camper (ADR 0098, 0118)", () => {
+it("registers shower-toilet presses during startup and sends an empty hand's press with the player's feet to the camper (ADR 0098, 0118)", async () => {
   const before = game.startup.mock.calls.length;
   const showerToilet = { execute: vi.fn() };
   const owner = vi.fn<(dimensionId: string, cell: At) => VehicleId | undefined>(
@@ -1167,7 +1167,7 @@ it("registers shower-toilet presses during startup and sends an empty hand's pre
   )?.[1].onPlayerInteract;
   if (!interact) throw new Error("shower-toilet interaction missing");
   const cell = { x: 4, y: 65, z: -7 };
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.double({ min: -3, max: 3, noNaN: true }),
       fc.double({ min: -3, max: 3, noNaN: true }),
@@ -1769,13 +1769,13 @@ function registerGiftFixture() {
   return gift;
 }
 
-it("opens a gift box used in the air from the selected slot (ADR 0093)", () => {
+it("opens a gift box used in the air from the selected slot (ADR 0093)", async () => {
   const usesBefore = game.use.mock.calls.length;
   const gift = registerGiftFixture();
   const uses = game.use.mock.calls
     .slice(usesBefore)
     .map(([handler]) => handler);
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom(
         GIFT_ITEM.camping_gear_box,
@@ -1960,8 +1960,8 @@ describe("camper bumper stand-in (ADR 0116)", () => {
     expect(hit.execute).not.toHaveBeenCalled();
   });
 
-  it("never lets a player ride the stand-in, and boards them into its camper instead", () => {
-    fc.assert(
+  it("never lets a player ride the stand-in, and boards them into its camper instead", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.constantFrom("none", "camper", "other"),
@@ -2234,8 +2234,8 @@ describe("vehicle item switch routes", () => {
     };
   }
 
-  it("claims booster uses only while riding and entity presses only on the ridden vehicle", () => {
-    fc.assert(
+  it("claims booster uses only while riding and entity presses only on the ridden vehicle", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom("item", "entity", "block"),
         fc.constantFrom("vehicle", "pig", "on foot"),
@@ -2349,8 +2349,8 @@ describe("vehicle item switch routes", () => {
     expect(f.playSound).not.toHaveBeenCalled();
   });
 
-  it("routes each switch item to its own targets only", () => {
-    fc.assert(
+  it("routes each switch item to its own targets only", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(
           HEADLIGHT_SWITCH_TYPE,
@@ -2397,8 +2397,8 @@ describe("vehicle item switch routes", () => {
         expect(f.playSound).toHaveBeenCalledWith("random.click", location);
     }
   });
-  it("ignores the equipment switch on foot or on another mount", () => {
-    fc.assert(
+  it("ignores the equipment switch on foot or on another mount", async () => {
+    await fc.assert(
       fc.property(
         fc.constantFrom(undefined, { id: "pig", typeId: "minecraft:pig" }),
         fc.constantFrom("item", "entity", "block"),
@@ -2434,8 +2434,8 @@ describe("vehicle item switch routes", () => {
       expect(f.equipment.execute).toHaveBeenCalledTimes(claimed ? 1 : 0);
     }
   });
-  it("never takes a block press", () => {
-    fc.assert(
+  it("never takes a block press", async () => {
+    await fc.assert(
       fc.property(fc.boolean(), fc.boolean(), (isFirst, riding) => {
         const f = fixture(
           riding ? { id: "dozer", typeId: ENTITY_TYPE.bulldozer } : null,
@@ -2479,8 +2479,8 @@ it("routes corrected touch floor side-face points through the drawer ray", () =>
   }
 });
 
-it("routes keyboard and mouse drawer front presses with corrected side height while cancelling held repeats", () => {
-  fc.assert(
+it("routes keyboard and mouse drawer front presses with corrected side height while cancelling held repeats", async () => {
+  await fc.assert(
     fc.property(
       fc.double({ min: 0.05, max: 0.8, noNaN: true }),
       (reportedY) => {

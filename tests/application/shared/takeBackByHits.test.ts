@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { TakeBackByHits } from "../../../src/application/shared/takeBackByHits";
 import type { ItemReturn } from "../../../src/domain/shared/giveBack";
@@ -16,8 +16,8 @@ const itemReturn = {
 };
 
 describe("TakeBackByHits", () => {
-  it("runs take-back in order and stops at the first failure, even on retry", () => {
-    fc.assert(
+  it("runs take-back in order and stops at the first failure, even on retry", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 6 }),
         fc.integer({ min: 0, max: 1000 }),
@@ -123,8 +123,8 @@ describe("TakeBackByHits", () => {
     expect(remove).toHaveBeenCalledBefore(taken);
   });
 
-  it("resets the count exactly when a hit gap exceeds resetTicks", () => {
-    fc.assert(
+  it("resets the count exactly when a hit gap exceeds resetTicks", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 100 }).map(ticks),
         fc.array(fc.integer({ min: -1, max: 1 }), {
@@ -157,8 +157,8 @@ describe("TakeBackByHits", () => {
     );
   });
 
-  it("skips refused hits without counting or extending the reset window", () => {
-    fc.assert(
+  it("skips refused hits without counting or extending the reset window", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 100 }).map(ticks),
         fc.boolean(),
@@ -195,8 +195,8 @@ describe("TakeBackByHits", () => {
     );
   });
 
-  it("counts by the configured key and gives the item to the final hitter", () => {
-    fc.assert(
+  it("counts by the configured key and gives the item to the final hitter", async () => {
+    await fc.assert(
       fc.property(fc.string(), (key) => {
         const first = `first:${key}`;
         const second = `second:${key}`;

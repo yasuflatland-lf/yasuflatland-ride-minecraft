@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { BedWorld } from "../../../src/application/shared/ports/bed";
 import { SleepInBed } from "../../../src/application/shared/sleepInBed";
@@ -38,8 +38,8 @@ const cellArb = fc.record({
   z: fc.integer(),
 });
 
-it("sets the spawn point, then sleeps at night or explains why not in the overworld (ADR 0092)", () => {
-  fc.assert(
+it("sets the spawn point, then sleeps at night or explains why not in the overworld (ADR 0092)", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 0, max: 23999 }), cellArb, (time, cell) => {
       const world = new FakeBedWorld(time);
       const playerId = asPlayerId("player");

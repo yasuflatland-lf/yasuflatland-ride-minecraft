@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   LEGACY_CLEAR_BOX,
@@ -10,9 +10,9 @@ import { cellKey } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
 import { forward, leftOf } from "../../../src/domain/shared/vec";
 
-it("covers exactly layout 1's cleanup box at every pose and yaw", () => {
+it("covers exactly layout 1's cleanup box at every pose and yaw", async () => {
   expect(LEGACY_CLEAR_BOX).toEqual({ halfWidth: 3, depth: 12, layers: 4 });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer({ min: -10000, max: 10000 }),
@@ -46,8 +46,8 @@ it("covers exactly layout 1's cleanup box at every pose and yaw", () => {
   );
 });
 
-it("puts the exit outside the legacy cleanup box at every yaw", () => {
-  fc.assert(
+it("puts the exit outside the legacy cleanup box at every yaw", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         x: fc.integer({ min: -10000, max: 10000 }),

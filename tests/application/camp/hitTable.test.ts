@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { HitTable } from "../../../src/application/camp/hitTable";
 import { asTableId } from "../../../src/domain/camp/table";
@@ -37,8 +37,8 @@ describe("HitTable (ADR 0152)", () => {
   );
 });
 
-it("leaves the table and its counter alone while either half holds an oven", () => {
-  fc.assert(
+it("leaves the table and its counter alone while either half holds an oven", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 2 }),
       fc.integer({ min: 1, max: 20 }),

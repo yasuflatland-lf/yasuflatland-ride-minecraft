@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { PAINTS, paintEventName } from "../../../../src/domain/shared/paint";
 import { HEADLIGHTS_PROPERTY_NAME } from "../../../../src/domain/vehicle/entityContract";
@@ -82,8 +82,8 @@ describe("identifiers (ADR 0047)", () => {
     }
   });
 
-  it("recognizes exactly the vehicle entity types", () => {
-    fc.assert(
+  it("recognizes exactly the vehicle entity types", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(fc.string(), fc.constantFrom(...Object.values(ENTITY_TYPE))),
         (typeId) => {
@@ -95,8 +95,8 @@ describe("identifiers (ADR 0047)", () => {
     );
   });
 
-  it("gives a ram mount only to vehicle entities and deck seats", () => {
-    fc.assert(
+  it("gives a ram mount only to vehicle entities and deck seats", async () => {
+    await fc.assert(
       fc.property(
         fc.oneof(
           fc.string(),

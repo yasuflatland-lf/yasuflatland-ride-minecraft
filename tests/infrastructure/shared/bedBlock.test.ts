@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SleepInBed } from "../../../src/application/shared/sleepInBed";
 import { registerBedBlock } from "../../../src/infrastructure/shared/bedBlock";
@@ -44,8 +44,8 @@ beforeEach(() => {
 });
 
 describe("registerBedBlock (ADR 0092)", () => {
-  it("registers exactly the given component id, once, at startup", () => {
-    fc.assert(
+  it("registers exactly the given component id, once, at startup", async () => {
+    await fc.assert(
       fc.property(fc.string(), (suffix) => {
         game.startup.mockReset();
         game.register.mockReset();
@@ -66,8 +66,8 @@ describe("registerBedBlock (ADR 0092)", () => {
     expect(game.register).not.toHaveBeenCalled();
   });
 
-  it("passes the player, dimension, and cell of an interaction to the bed once", () => {
-    fc.assert(
+  it("passes the player, dimension, and cell of an interaction to the bed once", async () => {
+    await fc.assert(
       fc.property(
         fc.string(),
         fc.string(),

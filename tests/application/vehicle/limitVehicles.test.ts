@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { LimitVehicles } from "../../../src/application/vehicle/limitVehicles";
 import { retireVehicle } from "../../../src/application/vehicle/retireVehicle";
@@ -64,8 +64,8 @@ describe("LimitVehicles (ADR 0038)", () => {
     expect(repo.get(first.id)).toBeUndefined();
   });
 
-  it("saves a found list exactly when it contains an unknown vehicle", () => {
-    fc.assert(
+  it("saves a found list exactly when it contains an unknown vehicle", async () => {
+    await fc.assert(
       fc.property(
         fc.shuffledSubarray(ids(SPEC.maxUnownedVehicles), { minLength: 0 }),
         fc.shuffledSubarray(ids(SPEC.maxUnownedVehicles), { minLength: 0 }),
@@ -89,14 +89,14 @@ describe("LimitVehicles (ADR 0038)", () => {
     );
   });
 
-  it("removes exactly the loaded evictions after spawned and found events", () => {
+  it("removes exactly the loaded evictions after spawned and found events", async () => {
     const event = fc.record({
       op: fc.constantFrom("spawned", "found", "start"),
       id: fc.integer({ min: 0, max: 20 }),
       loaded: fc.shuffledSubarray(ids(21)),
       found: fc.shuffledSubarray(ids(21)),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.array(event, { minLength: 1, maxLength: 60 }),
         (events) => {
@@ -309,8 +309,8 @@ const forgotten = (state: ReturnType<Fleet["state"]>, id: VehicleId) => {
 };
 
 describe("LimitVehicles removal (ADR 0125)", () => {
-  it("forgets a known vehicle removed from a loaded chunk as Fleet.forget does", () => {
-    fc.assert(
+  it("forgets a known vehicle removed from a loaded chunk as Fleet.forget does", async () => {
+    await fc.assert(
       fc.property(withKnownId, ({ state, id }) => {
         const { world, fleets, uc } = setupWith(state);
         uc.removed(id, true);
@@ -321,8 +321,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("keeps the fleet when a vehicle that did not die is removed from an unloaded chunk", () => {
-    fc.assert(
+  it("keeps the fleet when a vehicle that did not die is removed from an unloaded chunk", async () => {
+    await fc.assert(
       fc.property(withAnyId, ({ state, id }) => {
         const { fleets, uc } = setupWith(state);
         uc.removed(id, false);
@@ -332,8 +332,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("forgets a known vehicle that died before its removal even when the chunk read says unloaded", () => {
-    fc.assert(
+  it("forgets a known vehicle that died before its removal even when the chunk read says unloaded", async () => {
+    await fc.assert(
       fc.property(withKnownId, ({ state, id }) => {
         const { fleets, uc } = setupWith(state);
         uc.died(id);
@@ -344,8 +344,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("changes nothing on a death alone, nor on the unloaded removal of another known vehicle", () => {
-    fc.assert(
+  it("changes nothing on a death alone, nor on the unloaded removal of another known vehicle", async () => {
+    await fc.assert(
       fc.property(withTwoKnownIds, ({ state, pair: [id, other] }) => {
         const { fleets, uc } = setupWith(state);
         uc.died(id);
@@ -358,8 +358,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("retries the loaded evicted vehicles when it forgets a removed one", () => {
-    fc.assert(
+  it("retries the loaded evicted vehicles when it forgets a removed one", async () => {
+    await fc.assert(
       fc.property(withEvictionAndOrderEntry, ({ state, entry }) => {
         const { world, fleets, uc } = setupWith(state);
         world.loaded = state.evicted.map(({ id }) => ({ id, kind: "suv" }));
@@ -377,8 +377,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("uses a death record for one removal only", () => {
-    fc.assert(
+  it("uses a death record for one removal only", async () => {
+    await fc.assert(
       fc.property(withOrderEntry, ({ state, entry }) => {
         const { fleets, uc } = setupWith(state);
         uc.died(entry.id);
@@ -393,8 +393,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("does not record the death of a vehicle the fleet does not know", () => {
-    fc.assert(
+  it("does not record the death of a vehicle the fleet does not know", async () => {
+    await fc.assert(
       fc.property(history, freshId, (state, id) => {
         const { fleets, uc } = setupWith(state);
         const entry: FleetEntry = { id, kind: "suv" };
@@ -409,8 +409,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("ignores the removal of a vehicle the fleet does not know", () => {
-    fc.assert(
+  it("ignores the removal of a vehicle the fleet does not know", async () => {
+    await fc.assert(
       fc.property(
         history,
         freshId,
@@ -428,8 +428,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("forgets a vehicle once when its removal arrives twice", () => {
-    fc.assert(
+  it("forgets a vehicle once when its removal arrives twice", async () => {
+    await fc.assert(
       fc.property(withKnownId, ({ state, id }) => {
         const { fleets, uc } = setupWith(state);
         uc.removed(id, true);
@@ -440,8 +440,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("keeps the place of a vehicle whose chunk unloaded when it loads again", () => {
-    fc.assert(
+  it("keeps the place of a vehicle whose chunk unloaded when it loads again", async () => {
+    await fc.assert(
       fc.property(withOrderEntry, ({ state, entry }) => {
         const { fleets, uc } = setupWith(state);
         uc.removed(entry.id, false);
@@ -451,8 +451,8 @@ describe("LimitVehicles removal (ADR 0125)", () => {
     );
   });
 
-  it("changes nothing on the removal event of a vehicle broken by hand or evicted", () => {
-    fc.assert(
+  it("changes nothing on the removal event of a vehicle broken by hand or evicted", async () => {
+    await fc.assert(
       fc.property(withKnownId, ({ state, id }) => {
         const { world, repo, fleets, uc } = setupWith(state);
         const fleet = fleets.load();

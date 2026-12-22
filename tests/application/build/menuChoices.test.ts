@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { MenuChoices } from "../../../src/application/build/menuChoices";
 import { boxOf } from "../../../src/domain/build/box";
@@ -134,9 +134,9 @@ function expectDispatch(
   }
 }
 
-it("dispatches only entries offered by the current flow, including stale choices", () => {
+it("dispatches only entries offered by the current flow, including stale choices", async () => {
   const span = fc.integer({ min: -2, max: 2 });
-  fc.assert(
+  await fc.assert(
     fc.property(
       cell,
       span,
@@ -202,8 +202,8 @@ it("dispatches only contents offered for the selected shape", () => {
   }
 });
 
-it("dispatches stair and terrace choices only for the matching fixed goal", () => {
-  fc.assert(
+it("dispatches stair and terrace choices only for the matching fixed goal", async () => {
+  await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 5 }),
       fc.constantFrom("stairs", "terrace"),
@@ -234,8 +234,8 @@ it("dispatches stair and terrace choices only for the matching fixed goal", () =
   );
 });
 
-it("validates utility availability before dispatching", () => {
-  fc.assert(
+it("validates utility availability before dispatching", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.boolean(),
@@ -334,8 +334,8 @@ it("ignores responses for players without a session", () => {
   expect(refresh).not.toHaveBeenCalled();
 });
 
-it("dispatches each offered paste entry exactly once and ignores all unoffered ids", () => {
-  fc.assert(
+it("dispatches each offered paste entry exactly once and ignores all unoffered ids", async () => {
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.boolean(),
@@ -392,8 +392,8 @@ it("dispatches each offered paste entry exactly once and ignores all unoffered i
   );
 });
 
-it("refreshes the preview at the current tick after changing menu levels", () => {
-  fc.assert(
+it("refreshes the preview at the current tick after changing menu levels", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: -100, max: 100 }), (x) => {
       const { session, choices, refresh } = setupMenuChoices();
       const initial = select(
@@ -420,8 +420,8 @@ it("refreshes the preview at the current tick after changing menu levels", () =>
   );
 });
 
-it("reopens height aiming from the selected height and reports the change once", () => {
-  fc.assert(
+it("reopens height aiming from the selected height and reports the change once", async () => {
+  await fc.assert(
     fc.property(fc.integer({ min: 1, max: 40 }), (height) => {
       const { session, choices, feedback } = setupMenuChoices();
       const initial = select(

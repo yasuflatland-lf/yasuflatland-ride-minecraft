@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR } from "../../../src/domain/build/blockState";
 import { boxOf, cellBox } from "../../../src/domain/build/box";
@@ -34,8 +34,8 @@ const entry: fc.Arbitrary<UndoEntry> = fc.oneof(
   })),
 );
 
-it("take then put back restores every entry in order without trimming or replacing snapshots", () => {
-  fc.assert(
+it("take then put back restores every entry in order without trimming or replacing snapshots", async () => {
+  await fc.assert(
     fc.property(fc.array(entry, { minLength: 1, maxLength: 40 }), (entries) => {
       const history = entries.reduce(
         (history, entry) =>
@@ -58,7 +58,7 @@ it("take then put back restores every entry in order without trimming or replaci
   );
 });
 
-it("retains optional pre-edit selections on the newest entries after eviction", () => {
+it("retains optional pre-edit selections on the newest entries after eviction", async () => {
   const selectionChange = fc.option(
     fc.tuple(cell, cell, cell, cell).map(([a, b, c, d]) => ({
       before: boxOf(a, b),
@@ -76,7 +76,7 @@ it("retains optional pre-edit selections on the newest entries after eviction", 
         : { kind: "snapshot", snapshot: { ...item.snapshot, selection } };
     });
   const depth = BUILD_SPEC.undoDepth;
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(historyEntry, { minLength: depth + 1, maxLength: depth * 2 }),
       (entries) => {

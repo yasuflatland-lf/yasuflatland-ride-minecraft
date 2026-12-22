@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CAMPER_ENTITY } from "../../../src/domain/vehicle/kinds/camper/entity";
 import { KITCHEN_DRAWERS } from "../../../src/domain/vehicle/kinds/camper/furniture";
@@ -208,10 +208,10 @@ describe("camper drawer poses", () => {
       expect(clearance(opened)).toBeGreaterThanOrEqual(PLAYER_WIDTH_PX);
     });
 
-    it(`keeps ${drawer}'s aisle passable and displacement monotone throughout opening`, () => {
+    it(`keeps ${drawer}'s aisle passable and displacement monotone throughout opening`, async () => {
       const cubes = defined(bone(drawer).cubes, "drawer cubes");
       const progress = fc.double({ min: 0, max: 1, noNaN: true });
-      fc.assert(
+      await fc.assert(
         fc.property(progress, progress, (a, b) => {
           const earlier = position(drawer, Math.min(a, b));
           const later = position(drawer, Math.max(a, b));

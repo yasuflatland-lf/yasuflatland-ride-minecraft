@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { clamp, normalizeYaw } from "../../../../../src/domain/shared/vec";
 import type {
@@ -69,8 +69,8 @@ function context(depth = 0): TickContext {
 }
 const unit = fc.double({ min: -1, max: 1, noNaN: true });
 const yaw = fc.double({ min: -180, max: 180, noNaN: true });
-it("never handbrakes or creeps; a sideways stick past pivotStick pivots and anything else drives straight", () => {
-  fc.assert(
+it("never handbrakes or creeps; a sideways stick past pivotStick pivots and anything else drives straight", async () => {
+  await fc.assert(
     fc.property(
       unit,
       unit,
@@ -111,8 +111,8 @@ it("never handbrakes or creeps; a sideways stick past pivotStick pivots and anyt
       creep: false,
     });
 });
-it("keeps the higher of a hop and a step jump (ADR 0138)", () =>
-  fc.assert(
+it("keeps the higher of a hop and a step jump (ADR 0138)", async () =>
+  await fc.assert(
     fc.property(
       fc.boolean(),
       fc.boolean(),
@@ -159,8 +159,8 @@ it("keeps the two-block step jump when Jump is tapped against the step", () => {
   expect(out.jumpVelocity).toBe(MOTION.stepVelocity);
   expect(out.state.stepTicks).toBe(S.hopTicks - 1);
 });
-it("pivots with steer and drives straight otherwise, in every form", () =>
-  fc.assert(
+it("pivots with steer and drives straight otherwise, in every form", async () =>
+  await fc.assert(
     fc.property(unit, yaw, fc.constantFrom(...FORMS), (steer, yaw, form) => {
       const h: HorizontalStepInput = {
         state: initialMotion(yaw),
@@ -197,8 +197,8 @@ it("pivots with steer and drives straight otherwise, in every form", () =>
       expect(bulldozerHorizontalStep(h)).toEqual(expected);
     }),
   ));
-it("keeps its heading while driving forward or back", () =>
-  fc.assert(
+it("keeps its heading while driving forward or back", async () =>
+  await fc.assert(
     fc.property(
       yaw,
       fc.double({ min: -0.35, max: 0.35, noNaN: true }),
@@ -266,8 +266,8 @@ it("takes off on a second tap within 8 ticks", () => {
     }
   }
 });
-it("never banks", () =>
-  fc.assert(
+it("never banks", async () =>
+  await fc.assert(
     fc.property(unit, unit, (moveX, moveY) => {
       const d = new BulldozerDrive(0, { form: "hover" });
       const v = propertyValue(
@@ -278,8 +278,8 @@ it("never banks", () =>
       expect(v === undefined || v === 0).toBe(true);
     }),
   ));
-it("cuts a full body tunnel at speed during flight and after a restart (ADRs 0137, 0155)", () => {
-  fc.assert(
+it("cuts a full body tunnel at speed during flight and after a restart (ADRs 0137, 0155)", async () => {
+  await fc.assert(
     fc.property(yaw, (heading) => {
       for (const start of ["car", "takeoff", "hover", "landing"] as const) {
         const d = new BulldozerDrive(heading, { form: start, blade: 0 });
@@ -322,7 +322,7 @@ it("cuts a full body tunnel at speed during flight and after a restart (ADRs 013
   );
 });
 
-it("cuts at speed with a fully lowered blade, a driver, and no pivot, including on the grounded hop tick", () => {
+it("cuts at speed with a fully lowered blade, a driver, and no pivot, including on the grounded hop tick", async () => {
   const control = {
     forward: FORWARD,
     reverse: { ...IDLE, moveY: -1 },
@@ -334,7 +334,7 @@ it("cuts at speed with a fully lowered blade, a driver, and no pivot, including 
   } satisfies Record<string, RawInput | undefined>;
   type Action = keyof typeof control;
   type Frame = { action: Action; blade?: "up" | "down" };
-  fc.assert(
+  await fc.assert(
     fc.property(
       yaw,
       fc.integer({ min: 12, max: 30 }),
@@ -500,10 +500,10 @@ function cellsAcross(center: number, half: number): number[] {
     cells.push(c);
   return cells;
 }
-it("digs the wide shaft only while rising with a solid block in the two cells over the footprint (ADR 0155)", () => {
+it("digs the wide shaft only while rising with a solid block in the two cells over the footprint (ADR 0155)", async () => {
   const wide = S.footprint / 2 + S.shaft.margin;
   const fraction = fc.double({ min: 0, max: 0.999, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.constantFrom("takeoff", "hover", "submarine"),
       fc.boolean(),
@@ -674,8 +674,8 @@ it("keeps flying after a restart and resends its state", () => {
     expect(propertyValue(out.commands, key)).toBeDefined();
 });
 
-it("starts at its saved blade, raised from 0.5 up, without moving it (ADR 0138)", () =>
-  fc.assert(
+it("starts at its saved blade, raised from 0.5 up, without moving it (ADR 0138)", async () =>
+  await fc.assert(
     fc.property(
       fc.option(
         fc.oneof(
@@ -709,8 +709,8 @@ const switchSchedule = fc.array(fc.option(fc.boolean(), { nil: undefined }), {
   maxLength: 40,
 });
 
-it("moves the blade one step per tick toward the switched state and sends each height once (ADR 0138)", () =>
-  fc.assert(
+it("moves the blade one step per tick toward the switched state and sends each height once (ADR 0138)", async () =>
+  await fc.assert(
     fc.property(fc.boolean(), switchSchedule, (start, switches) => {
       const d = new BulldozerDrive(0, { blade: start ? 1 : 0 });
       let target = start;
@@ -751,8 +751,8 @@ function cutContext(form: string, tick: number, b: Body): TickContext {
 
 it.each([false, true])(
   "cuts only with the blade fully lowered, in every form (wide=%s)",
-  (wide) =>
-    fc.assert(
+  async (wide) =>
+    await fc.assert(
       fc.property(
         fc.constantFrom(...FORMS),
         fc.boolean(),
@@ -787,8 +787,8 @@ it.each([false, true])(
     ),
 );
 
-it("steps up in car and submarine form only with a raised blade (ADR 0138)", () => {
-  fc.assert(
+it("steps up in car and submarine form only with a raised blade (ADR 0138)", async () => {
+  await fc.assert(
     fc.property(yaw, fc.constantFrom(1, 2), (heading, height) => {
       for (const blade of [0, 1, undefined]) {
         const raised = blade !== 0;
@@ -860,8 +860,8 @@ const toggles = fc.constantFrom(
   },
 );
 
-it("restores either tool flag, defaulting to its off state", () => {
-  fc.assert(
+it("restores either tool flag, defaulting to its off state", async () => {
+  await fc.assert(
     fc.property(
       toggles,
       fc.option(fc.boolean(), { nil: undefined }),
@@ -874,8 +874,8 @@ it("restores either tool flag, defaulting to its off state", () => {
   );
 });
 
-it("sends tool flags only when changed or resynced", () => {
-  fc.assert(
+it("sends tool flags only when changed or resynced", async () => {
+  await fc.assert(
     fc.property(
       toggles,
       fc.array(fc.constantFrom("idle", "toggle", "resync"), {
@@ -906,8 +906,8 @@ it("sends tool flags only when changed or resynced", () => {
   );
 });
 
-it("keeps the blade, wide blade, and road paver tools independent", () => {
-  fc.assert(
+it("keeps the blade, wide blade, and road paver tools independent", async () => {
+  await fc.assert(
     fc.property(
       fc.array(
         fc.oneof(
@@ -940,8 +940,8 @@ it("keeps the blade, wide blade, and road paver tools independent", () => {
   );
 });
 
-it("uses the current blade rule for cuts and ram width across toggles", () => {
-  fc.assert(
+it("uses the current blade rule for cuts and ram width across toggles", async () => {
+  await fc.assert(
     fc.property(
       yaw,
       fc.array(fc.boolean(), { minLength: 20, maxLength: 40 }),
@@ -1044,8 +1044,8 @@ it("sweeps the horizontal move only between consecutive paving steps", () => {
 
 it.each([false, true])(
   "lays exactly the paver's road at the blade's width, and only with the switch on and input (wide=%s)",
-  (wide) =>
-    fc.assert(
+  async (wide) =>
+    await fc.assert(
       fc.property(
         fc.constantFrom(...FORMS),
         fc.boolean(),
@@ -1148,8 +1148,8 @@ it("treats a waterlogged solid block as solid, so it needs no support", () => {
 
 it.each([false, true])(
   "cuts from rest against a wall (keep free travel on contact=%s)",
-  (keepFree) => {
-    fc.assert(
+  async (keepFree) => {
+    await fc.assert(
       fc.property(
         fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
         fc.double({

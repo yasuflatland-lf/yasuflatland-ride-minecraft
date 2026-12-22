@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, expectTypeOf, it } from "vitest";
 import { quarterOf } from "../../../../../src/domain/shared/facing";
 import {
@@ -24,8 +24,8 @@ const decorList = (minLength: number) =>
   );
 
 describe("decor (ADR 0093)", () => {
-  it("preserves every saved slot string while keeping slot and item types distinct", () => {
-    fc.assert(
+  it("preserves every saved slot string while keeping slot and item types distinct", async () => {
+    await fc.assert(
       fc.property(fc.string(), (raw) => {
         const slot = parseDecorSlotId(raw);
         expect(slot).toBe(raw);
@@ -38,8 +38,8 @@ describe("decor (ADR 0093)", () => {
     expectTypeOf<DecorItemId>().not.toExtend<DecorSlotId>();
   });
 
-  it("round-trips any decor through the saved string", () => {
-    fc.assert(
+  it("round-trips any decor through the saved string", async () => {
+    await fc.assert(
       fc.property(decorList(1), (d) => {
         expect(parseDecor(serializeDecor(d))).toEqual(d);
       }),
@@ -74,8 +74,8 @@ describe("decor (ADR 0093)", () => {
     ]);
   });
 
-  it("turns any yaw near a quarter into that quarter", () => {
-    fc.assert(
+  it("turns any yaw near a quarter into that quarter", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: -8, max: 8 }),
         fc.double({ min: -44, max: 44, noNaN: true }),

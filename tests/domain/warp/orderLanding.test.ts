@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   type Cell,
@@ -17,8 +17,8 @@ import { parseWarpName } from "../../../src/domain/warp/warpName";
 import { orderForPlayer, pageOf } from "../../../src/domain/warp/warpOrder";
 import { cell, point } from "./arbitraries";
 
-it("orders a permutation by dimension, distance, name and id without mutating inputs", () => {
-  fc.assert(
+it("orders a permutation by dimension, distance, name and id without mutating inputs", async () => {
+  await fc.assert(
     fc.property(fc.array(point), point, (points, player) => {
       const before = structuredClone(points);
       const from = { dimension: player.dimension, position: player.cell };
@@ -56,9 +56,9 @@ it("orders a permutation by dimension, distance, name and id without mutating in
   );
 });
 
-it("orders points by nondecreasing distance to their block centres", () => {
+it("orders points by nondecreasing distance to their block centres", async () => {
   const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.array(point, { minLength: 2, maxLength: 4 }),
       point,
@@ -110,8 +110,8 @@ it("lists the closer block centre first when corner distances favour the farther
   ).toEqual([nearer, farther]);
 });
 
-it("breaks equal-distance ties by name then id and sorts other dimensions by id", () => {
-  fc.assert(
+it("breaks equal-distance ties by name then id and sorts other dimensions by id", async () => {
+  await fc.assert(
     fc.property(point, (p) => {
       const points = [
         ["c", "B", p.dimension, 1],
@@ -141,8 +141,8 @@ it("breaks equal-distance ties by name then id and sorts other dimensions by id"
   );
 });
 
-it("pages cover every item exactly once and clamp out-of-range indices", () => {
-  fc.assert(
+it("pages cover every item exactly once and clamp out-of-range indices", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.integer()),
       fc.integer({ min: 1, max: 30 }),
@@ -163,8 +163,8 @@ it("pages cover every item exactly once and clamp out-of-range indices", () => {
   );
 });
 
-it("covers both rises of the 5x5 square in landing priority order", () => {
-  fc.assert(
+it("covers both rises of the 5x5 square in landing priority order", async () => {
+  await fc.assert(
     fc.property(cell, (origin) => {
       const candidates = landingCandidates(origin);
       expect(candidates).toHaveLength(49);
@@ -197,8 +197,8 @@ it("covers both rises of the 5x5 square in landing priority order", () => {
   );
 });
 
-it("stops at the earliest standable candidate", () => {
-  fc.assert(
+it("stops at the earliest standable candidate", async () => {
+  await fc.assert(
     fc.property(
       cell,
       fc.uniqueArray(fc.integer({ min: 0, max: 48 }), { minLength: 1 }),
@@ -223,8 +223,8 @@ it("stops at the earliest standable candidate", () => {
   );
 });
 
-it("falls back above the block after exhausting the candidates", () => {
-  fc.assert(
+it("falls back above the block after exhausting the candidates", async () => {
+  await fc.assert(
     fc.property(cell, (origin) => {
       const visited: Cell[] = [];
       expect(

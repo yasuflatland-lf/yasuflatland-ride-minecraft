@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import {
@@ -564,7 +564,7 @@ it("reads a saved decor cell from before the spot state as standing in the cell 
   expect(f.saved.get(DECK_CELLS_PROPERTY)).toBeUndefined();
 });
 
-it("ignores saved cells with a generated invalid field", () => {
+it("ignores saved cells with a generated invalid field", async () => {
   const invalidFace = fc.constantFrom(-1, 4, 1.5);
   const invalidHeight = fc.constantFrom(-1, 16, 1.5, "12");
   const decor = {
@@ -653,7 +653,7 @@ it("ignores saved cells with a generated invalid field", () => {
       { cell: { x: 0.5, y: 64, z: 0, height: 1 }, seed: DECK_FLOOR_BLOCK },
     ),
   );
-  fc.assert(
+  await fc.assert(
     fc.property(invalid, ({ cell, seed }) => {
       const f = fixture();
       const raw = JSON.stringify([cell]);
@@ -822,8 +822,8 @@ it("restores saved storage cells, empty ones too, and a shelf pair block an olde
 describe("DockBlocks and camp space (ADR 0129)", () => {
   const wanted = camperRoomCells({ x: 0, y: 64, z: 0, yaw: 0 }, false);
 
-  it("lays and saves exactly the camper room cells outside camp space", () => {
-    fc.assert(
+  it("lays and saves exactly the camper room cells outside camp space", async () => {
+    await fc.assert(
       fc.property(fc.subarray(wanted), (claimed) => {
         const f = fixture();
         const keys = new Set(claimed.map(cellKey));
@@ -841,8 +841,8 @@ describe("DockBlocks and camp space (ADR 0129)", () => {
   });
 });
 
-it("maps and restores a shared drawer/counter cell with counter-only block states", () => {
-  fc.assert(
+it("maps and restores a shared drawer/counter cell with counter-only block states", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(0 as const, 1 as const, 2 as const, 3 as const),
       fc.option(fc.constantFrom(...STANDING_GEAR_IDS), { nil: undefined }),

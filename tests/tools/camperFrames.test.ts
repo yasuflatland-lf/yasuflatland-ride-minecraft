@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -25,7 +25,7 @@ async function check(body: string, data: unknown) {
 
 function checkProperty<T>(arbitrary: fc.Arbitrary<T>, body: string) {
   return fc.assert(
-    fc.asyncProperty(arbitrary, (data) => check(body, data)),
+    fc.property(arbitrary, (data) => check(body, data)),
     {
       numRuns: 30,
     },

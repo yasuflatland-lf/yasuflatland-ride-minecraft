@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   DUTCH_OVEN_FOOTPRINT_PX,
@@ -106,8 +106,8 @@ function clampInside(top: TopRect, shape: TopRect, aim: LocalPoint) {
   };
 }
 
-it("keeps accepted footprints inside the top and clear of existing items", () => {
-  fc.assert(
+it("keeps accepted footprints inside the top and clear of existing items", async () => {
+  await fc.assert(
     fc.property(roomyCase, ({ top, shape, existing, aim, cap }) => {
       const result = placeOnTop(top, cap, existing, aim, shape);
       const at = clampInside(top, shape, aim);
@@ -135,11 +135,11 @@ it("keeps accepted footprints inside the top and clear of existing items", () =>
   );
 });
 
-it("returns an already valid aim unchanged", () => {
+it("returns an already valid aim unchanged", async () => {
   const topSize = fc.double({ min: 8, max: 20, noNaN: true });
   const itemSize = fc.double({ min: 0.25, max: 4, noNaN: true });
   const aimCoordinate = fc.double({ min: -4, max: 4, noNaN: true });
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({ halfX: topSize, halfZ: topSize }),
       fc.record({ halfX: itemSize, halfZ: itemSize }),
@@ -165,8 +165,8 @@ it("returns an already valid aim unchanged", () => {
   );
 });
 
-it("clamps idempotently", () => {
-  fc.assert(
+it("clamps idempotently", async () => {
+  await fc.assert(
     fc.property(roomyCase, ({ top, shape, existing, aim, cap }) => {
       const result = placeOnTop(top, cap, existing, aim, shape);
       if (!result.ok) return;
@@ -175,8 +175,8 @@ it("clamps idempotently", () => {
   );
 });
 
-it("refuses full tops before checking size or overlap, whatever the aim", () => {
-  fc.assert(
+it("refuses full tops before checking size or overlap, whatever the aim", async () => {
+  await fc.assert(
     fc.property(
       footprint,
       items,
@@ -193,8 +193,8 @@ it("refuses full tops before checking size or overlap, whatever the aim", () => 
   );
 });
 
-it("does not depend on the order of existing items", () => {
-  fc.assert(
+it("does not depend on the order of existing items", async () => {
+  await fc.assert(
     fc.property(
       footprint,
       limit,
@@ -210,8 +210,8 @@ it("does not depend on the order of existing items", () => {
   );
 });
 
-it("refuses a footprint larger than the top on either axis before overlap", () => {
-  fc.assert(
+it("refuses a footprint larger than the top on either axis before overlap", async () => {
+  await fc.assert(
     fc.property(footprint, point, size, (top, aim, excess) => {
       for (const axis of ["halfX", "halfZ"] as const) {
         const shape: TopRect = { ...top, [axis]: top[axis] + excess };
@@ -277,8 +277,8 @@ it("checks overlap at the clamped point", () => {
 });
 
 const rayCoordinate = fc.integer({ min: -1000, max: 1000 });
-it("intersects the forward ray with the plane", () => {
-  fc.assert(
+it("intersects the forward ray with the plane", async () => {
+  await fc.assert(
     fc.property(
       fc.record({ x: rayCoordinate, y: rayCoordinate, z: rayCoordinate }),
       fc.record({

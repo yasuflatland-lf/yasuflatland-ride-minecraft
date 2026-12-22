@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { forward, rightOf } from "../../../src/domain/shared/vec";
 import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
@@ -48,8 +48,8 @@ const kindTarget = fc
   });
 
 describe("CONTACT_QUERY_RADIUS", () => {
-  it("contains every target that selectHits would hit", () => {
-    fc.assert(
+  it("contains every target that selectHits would hit", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         kindTarget,
@@ -118,8 +118,8 @@ const profileArb = fc
 describe("ramQueryRadius", () => {
   const profilesArb = fc.array(profileArb, { minLength: 1, maxLength: 10 });
 
-  it("reaches every profile's forward and reverse corners at its ram half width limit", () => {
-    fc.assert(
+  it("reaches every profile's forward and reverse corners at its ram half width limit", async () => {
+    await fc.assert(
       fc.property(profilesArb, (profiles) => {
         const radius = ramQueryRadius(profiles);
         for (const profile of profiles) {
@@ -135,8 +135,8 @@ describe("ramQueryRadius", () => {
     );
   });
 
-  it("adding a cap never shrinks the query radius", () => {
-    fc.assert(
+  it("adding a cap never shrinks the query radius", async () => {
+    await fc.assert(
       fc.property(profilesArb, (profiles) => {
         expect(ramQueryRadius(profiles)).toBeGreaterThanOrEqual(
           ramQueryRadius(withoutCaps(profiles)),
@@ -145,8 +145,8 @@ describe("ramQueryRadius", () => {
     );
   });
 
-  it("without caps reaches exactly the farthest body corner", () => {
-    fc.assert(
+  it("without caps reaches exactly the farthest body corner", async () => {
+    await fc.assert(
       fc.property(profilesArb, (profiles) => {
         const uncapped = withoutCaps(profiles);
         expect(ramQueryRadius(uncapped)).toBe(

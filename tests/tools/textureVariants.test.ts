@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -124,7 +124,7 @@ const storedNames = (variants: VariantInput[]): string[] => {
 describe("texture variants writer", () => {
   it("stores each distinct content once and resolves every variant to its own bytes", async () => {
     await fc.assert(
-      fc.asyncProperty(variantList, async (variants) => {
+      fc.property(variantList, async (variants) => {
         const names = storedNames(variants);
         if (new Set(names).size !== names.length) {
           await expect(run(variants)).rejects.toThrow(/collide/);
@@ -187,7 +187,7 @@ describe("texture variants writer", () => {
 
   it("stores uniform MER values without maps and deduplicates by value", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 0, max: 254 }), async (roughness) => {
+      fc.property(fc.integer({ min: 0, max: 254 }), async (roughness) => {
         const variants = [
           { name: "a", color: "010000ff", mer: [0, 0, roughness] },
           { name: "b", color: "010000ff", mer: [0, 0, roughness] },

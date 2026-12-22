@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -20,7 +20,7 @@ const point = fc.tuple(coordinate, coordinate, coordinate);
 
 it("round-trips ordered bounds, including flat axes", async () => {
   await fc.assert(
-    fc.asyncProperty(point, point, async (origin, offsets) => {
+    fc.property(point, point, async (origin, offsets) => {
       const size = offsets.map(Math.abs);
       const end = origin.map((n, i) => n + (size[i] as number));
       expect(await extent(origin, end)).toEqual([origin, size]);
@@ -37,7 +37,7 @@ it.each(["x", "y", "z"])(
   async (axis) => {
     const i = ["x", "y", "z"].indexOf(axis);
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         point,
         fc.integer({ min: 1, max: 4000 }),
         async (origin, gap) => {

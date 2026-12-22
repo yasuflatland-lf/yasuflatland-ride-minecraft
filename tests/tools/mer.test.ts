@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -18,7 +18,7 @@ ${body}
 
 it("validates channels and preserves them in RGBA", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.tuple(...Array(3).fill(fc.integer({ min: 0, max: 255 }))),
       async (values) => {
         expect(
@@ -33,7 +33,7 @@ it("validates channels and preserves them in RGBA", async () => {
     { numRuns: 10 },
   );
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.oneof(fc.integer({ max: -1 }), fc.integer({ min: 256 })),
       async (value) => {
         expect(
@@ -62,7 +62,7 @@ it("paints the lookup value or the supplied default", async () => {
 
 it("relocates camper companion masks and non-emissive materials with the layout", async () => {
   await fc.assert(
-    fc.asyncProperty(
+    fc.property(
       fc.integer({ min: 1, max: 25 }),
       fc.integer({ min: 1, max: 25 }),
       async (dx, dy) => {

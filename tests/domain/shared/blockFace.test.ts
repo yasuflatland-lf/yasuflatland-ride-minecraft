@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
   anchorCell,
@@ -17,7 +17,7 @@ const faces: readonly BlockFace[] = [
   "west",
 ];
 
-it("anchorCell moves to the neighboring cell on the selected face", () => {
+it("anchorCell moves to the neighboring cell on the selected face", async () => {
   const offsets: Record<BlockFace, readonly [number, number, number]> = {
     up: [0, 1, 0],
     down: [0, -1, 0],
@@ -28,7 +28,7 @@ it("anchorCell moves to the neighboring cell on the selected face", () => {
   };
   const coordinate = fc.integer();
   const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-  fc.assert(
+  await fc.assert(
     fc.property(cell, fc.constantFrom(...faces), (block, face) => {
       const anchor = anchorCell(cellOf(block), face);
       const delta = [
@@ -43,8 +43,8 @@ it("anchorCell moves to the neighboring cell on the selected face", () => {
   );
 });
 
-it("parseBlockFace round-trips all six faces in any letter case", () => {
-  fc.assert(
+it("parseBlockFace round-trips all six faces in any letter case", async () => {
+  await fc.assert(
     fc.property(
       fc.array(fc.boolean(), { minLength: 5, maxLength: 5 }),
       (upper) => {
@@ -59,8 +59,8 @@ it("parseBlockFace round-trips all six faces in any letter case", () => {
   );
 });
 
-it("parseBlockFace rejects every string other than a case-insensitive face", () => {
-  fc.assert(
+it("parseBlockFace rejects every string other than a case-insensitive face", async () => {
+  await fc.assert(
     fc.property(
       fc
         .string()
@@ -72,9 +72,9 @@ it("parseBlockFace rejects every string other than a case-insensitive face", () 
   );
 });
 
-it("moving up and then down returns to the original cell", () => {
+it("moving up and then down returns to the original cell", async () => {
   const coordinate = fc.integer();
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({ x: coordinate, y: coordinate, z: coordinate }),
       (block) => {

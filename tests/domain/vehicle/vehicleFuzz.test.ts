@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asVehicleId, type PlayerId } from "../../../src/domain/shared/ids";
 import {
@@ -32,12 +32,12 @@ const EPSILON = 1e-9;
 
 it.each(VEHICLE_KINDS)(
   "keeps speed, heading, driver, seats and entity commands valid over random rides for %s (ADR 0010, 0019, 0055)",
-  (kind) => {
+  async (kind) => {
     const profile = profileOf(kind);
     const contract = entityContractOf(kind);
     const limits = LIMITS[kind];
     const chosen = profile.boarding.order === "chosen";
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
         tickSamples(kind, 60),

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { DECK_SEAT_REACH } from "../../../src/domain/vehicle/kinds/index";
@@ -12,8 +12,8 @@ const position = fc.record({
 const layout = fc.record({ positions: fc.array(position) });
 
 describe("farthestSeatReach", () => {
-  it("bounds every seat's distance from its vehicle across all layouts", () => {
-    fc.assert(
+  it("bounds every seat's distance from its vehicle across all layouts", async () => {
+    await fc.assert(
       fc.property(fc.array(layout), (layouts) => {
         const reach = farthestSeatReach(layouts);
         for (const { positions } of layouts) {
@@ -25,8 +25,8 @@ describe("farthestSeatReach", () => {
     );
   });
 
-  it("equals the distance of at least one seat when seats are present", () => {
-    fc.assert(
+  it("equals the distance of at least one seat when seats are present", async () => {
+    await fc.assert(
       fc.property(
         fc
           .array(layout)

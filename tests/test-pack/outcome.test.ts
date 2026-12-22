@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   outcomeOfSteps,
@@ -29,8 +29,8 @@ describe("outcomeOfSteps", () => {
     });
   });
 
-  it("reports unexpected names even when results are streamed", () => {
-    fc.assert(
+  it("reports unexpected names even when results are streamed", async () => {
+    await fc.assert(
       fc.property(outcomes, fc.boolean(), (results, streamed) => {
         const passing = results.map((r) => ({ ...r, pass: true }));
         const outcome = outcomeOfSteps(
@@ -47,8 +47,8 @@ describe("outcomeOfSteps", () => {
     );
   });
 
-  it("reports duplicate names even when results are streamed", () => {
-    fc.assert(
+  it("reports duplicate names even when results are streamed", async () => {
+    await fc.assert(
       fc.property(
         outcomes.filter((results) => results.length > 0),
         fc.nat(),
@@ -72,8 +72,8 @@ describe("outcomeOfSteps", () => {
     );
   });
 
-  it("requires exactly one passing result for every expected name and preserves run order", () => {
-    fc.assert(
+  it("requires exactly one passing result for every expected name and preserves run order", async () => {
+    await fc.assert(
       fc.property(outcomes, (results) => {
         const expected = results.map((r) => r.name);
         const reversed = [...results].reverse();
@@ -123,7 +123,7 @@ describe("runCourse", () => {
 
   it("retains only the results whose sink throws", async () => {
     await fc.assert(
-      fc.asyncProperty(outcomes, async (results) => {
+      fc.property(outcomes, async (results) => {
         const outcome = await runCourse(
           results.map((r) => ({ name: r.name, run: async () => r })),
           {
@@ -148,7 +148,7 @@ describe("runCourse", () => {
 
   it("runs in order, stops by default, and streams each executed result immediately", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         outcomes,
         fc.boolean(),
         fc.boolean(),
@@ -219,48 +219,42 @@ describe("runCourse", () => {
 
   it("resolves throwing steps as failures and applies the stop policy", async () => {
     await fc.assert(
-      fc.asyncProperty(
-        fc.string(),
-        fc.boolean(),
-        async (message, stopOnFail) => {
-          let later = 0;
-          const outcome = await runCourse(
-            [
-              {
-                name: "throws",
-                run: async () => {
-                  throw new Error(message);
-                },
+      fc.property(fc.string(), fc.boolean(), async (message, stopOnFail) => {
+        let later = 0;
+        const outcome = await runCourse(
+          [
+            {
+              name: "throws",
+              run: async () => {
+                throw new Error(message);
               },
-              {
-                name: "later",
-                run: async () => {
-                  later++;
-                  return { pass: true, detail: "done" };
-                },
+            },
+            {
+              name: "later",
+              run: async () => {
+                later++;
+                return { pass: true, detail: "done" };
               },
-            ],
-            { stopOnFail },
-          );
-          expect(outcome.pass).toBe(false);
-          expect(outcome.detail).toBe(
-            `steps=${stopOnFail ? 0 : 1}/2; first_fail=throws: error: ${new Error(message)}`,
-          );
-          expect(later).toBe(stopOnFail ? 0 : 1);
-          expect(outcome.lines).toEqual([
-            `step throws FAIL error: ${new Error(message)}`,
-            stopOnFail
-              ? "step later SKIP after throws"
-              : "step later PASS done",
-          ]);
-        },
-      ),
+            },
+          ],
+          { stopOnFail },
+        );
+        expect(outcome.pass).toBe(false);
+        expect(outcome.detail).toBe(
+          `steps=${stopOnFail ? 0 : 1}/2; first_fail=throws: error: ${new Error(message)}`,
+        );
+        expect(later).toBe(stopOnFail ? 0 : 1);
+        expect(outcome.lines).toEqual([
+          `step throws FAIL error: ${new Error(message)}`,
+          stopOnFail ? "step later SKIP after throws" : "step later PASS done",
+        ]);
+      }),
     );
   });
 
   it("does not let a throwing sink interrupt execution", async () => {
     await fc.assert(
-      fc.asyncProperty(outcomes, async (results) => {
+      fc.property(outcomes, async (results) => {
         let calls = 0;
         const outcome = await runCourse(
           results.map((r) => ({ name: r.name, run: async () => r })),

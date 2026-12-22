@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import { FirePitCover } from "../../../src/infrastructure/camp/bedrock/firePitCovered";
@@ -10,7 +10,7 @@ import {
 const getEntity = vi.hoisted(() => vi.fn());
 vi.mock("@minecraft/server", () => ({ world: { getEntity } }));
 
-it("reads back a cover written in the same tick and the applied property after it", () => {
+it("reads back a cover written in the same tick and the applied property after it", async () => {
   const operation = fc.constantFrom(
     true,
     false,
@@ -20,7 +20,7 @@ it("reads back a cover written in the same tick and the applied property after i
     "reload",
     "fail",
   );
-  fc.assert(
+  await fc.assert(
     fc.property(fc.array(operation, { minLength: 1 }), (operations) => {
       let tick = 0;
       let loaded = true;

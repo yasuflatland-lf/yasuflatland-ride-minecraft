@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import type { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
@@ -62,8 +62,8 @@ function setup() {
   return { repo, session, clipboard };
 }
 
-it("matches the domain target for every face and turn, including a tap without a face", () => {
-  fc.assert(
+it("matches the domain target for every face and turn, including a tap without a face", async () => {
+  await fc.assert(
     fc.property(tapped, facing, (tap, facing) => {
       const { repo, session, clipboard } = setup();
       session.tapPaste(tap, 0, facing);
@@ -83,8 +83,8 @@ it("matches the domain target for every face and turn, including a tap without a
   );
 });
 
-it("snaps the aimed target down to flat ground", () => {
-  fc.assert(
+it("snaps the aimed target down to flat ground", async () => {
+  await fc.assert(
     fc.property(
       tapped,
       facing,
@@ -122,8 +122,8 @@ it("snaps the aimed target down to flat ground", () => {
   );
 });
 
-it("returns no target without a session or clipboard", () => {
-  fc.assert(
+it("returns no target without a session or clipboard", async () => {
+  await fc.assert(
     fc.property(tapped, (tap) => {
       const repo = new FakeSessions();
       const resolver = new ResolvePasteTarget(repo, new FakeGroundProbe());
@@ -143,8 +143,8 @@ it("returns no target without a session or clipboard", () => {
   );
 });
 
-it("draws the same paste box that the press sends to PasteAt", () => {
-  fc.assert(
+it("draws the same paste box that the press sends to PasteAt", async () => {
+  await fc.assert(
     fc.property(
       tapped,
       facing,

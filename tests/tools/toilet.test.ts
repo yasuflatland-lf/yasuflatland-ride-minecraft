@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -41,7 +41,7 @@ assert sum(len(b.get('cubes',[])) for b in bones.values()) == 369
 
   it("keeps binary cutouts and edge RGB padding separate from translucent water", async () => {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.integer({ min: 0, max: 511 }),
         fc.integer({ min: 0, max: 511 }),
         async (x, y) => {

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { boxOf, cellBox, contains } from "../../../src/domain/build/box";
 import {
@@ -72,8 +72,8 @@ describe("heighted geometry", () => {
     "sideCylinderX",
     "sideCylinderZ",
     "sphere",
-  ] as const)("bounds %s with a filled cell on every face", (kind) => {
-    fc.assert(
+  ] as const)("bounds %s with a filled cell on every face", async (kind) => {
+    await fc.assert(
       fc.property(base, height, (base, height) => {
         const spec = { base, kind, height };
         const cells = [...placementOf(kind).cells(spec, "fill")];
@@ -89,8 +89,8 @@ describe("heighted geometry", () => {
 
   it.each(registeredKinds)(
     "preserves %s roof cells, counts, and height caps",
-    (kind) => {
-      fc.assert(
+    async (kind) => {
+      await fc.assert(
         fc.property(base, height, coordinate, (base, height, worldTopY) => {
           const spec = { base, kind, height, style: "stepped" as const };
           const placement = placementOf(kind);
@@ -111,8 +111,8 @@ describe("heighted geometry", () => {
 
   it.each(["gable", "hip", "cube", "cylinder", "sphere"] as const)(
     "counts exactly the cells inside the %s footprint and height",
-    (kind) => {
-      fc.assert(
+    async (kind) => {
+      await fc.assert(
         fc.property(base, height, (base, height) => {
           const spec = { base, kind, height };
           const placement = placementOf(kind);

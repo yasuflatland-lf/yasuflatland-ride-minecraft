@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import { BedrockHeadlightWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockHeadlightWorld";
@@ -31,8 +31,8 @@ function fixture() {
 describe("BedrockHeadlightWorld", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("reads the headlight property only when it is true", () => {
-    fc.assert(
+  it("reads the headlight property only when it is true", async () => {
+    await fc.assert(
       fc.property(fc.anything(), (stored) => {
         const { vehicle, headlights } = fixture();
         vehicle.getProperty.mockImplementation((key: string) =>

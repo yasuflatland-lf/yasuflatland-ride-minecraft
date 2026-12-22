@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
@@ -9,9 +9,9 @@ import {
   encodeSpawnSetters,
 } from "../../../../src/infrastructure/camp/persistence/roofTentState";
 
-it("round-trips safe integer saved exits and setter lists in their original order", () => {
+it("round-trips safe integer saved exits and setter lists in their original order", async () => {
   const coordinate = fc.maxSafeInteger();
-  fc.assert(
+  await fc.assert(
     fc.property(
       fc.record({ x: coordinate, y: coordinate, z: coordinate }),
       fc.array(fc.string().map(asPlayerId)),

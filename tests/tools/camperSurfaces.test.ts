@@ -1,5 +1,5 @@
 import { fileURLToPath } from "node:url";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { defined } from "../support/defined";
 import { startPythonWorker } from "../support/pythonWorker";
@@ -283,7 +283,7 @@ for c in lining(body):
       [number, number],
       [number, number],
     ][];
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: walls.length - 1 }),
         fc.double({ min: 0, max: 1, noNaN: true }),

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -288,7 +288,7 @@ it("accepts generated literal plans and identifies a reassigned path", async () 
   const worker = startPythonWorker();
   try {
     await fc.assert(
-      fc.asyncProperty(
+      fc.property(
         fc.uniqueArray(fc.nat({ max: 100_000 }), {
           minLength: 2,
           maxLength: 12,

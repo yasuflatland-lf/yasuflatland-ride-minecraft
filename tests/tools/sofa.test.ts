@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, describe, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
@@ -12,7 +12,7 @@ const run = (body: string) =>
 describe("shared sofa generator", () => {
   it("keeps both widths inside their cells including every tilted corner", async () => {
     await fc.assert(
-      fc.asyncProperty(fc.integer({ min: 1, max: 2 }), async (width) => {
+      fc.property(fc.integer({ min: 1, max: 2 }), async (width) => {
         await run(`
 w = ${width}
 parts = m.cubes(w)

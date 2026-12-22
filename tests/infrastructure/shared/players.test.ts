@@ -1,5 +1,5 @@
 import type { ItemStack, Player } from "@minecraft/server";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import {
@@ -76,8 +76,8 @@ describe("isCreative", () => {
 });
 
 describe("consumeHeld", () => {
-  it("takes exactly one matching item from the given slot", () => {
-    fc.assert(
+  it("takes exactly one matching item from the given slot", async () => {
+    await fc.assert(
       fc.property(
         fc.boolean(),
         fc.constantFrom("matching", "different", "empty"),

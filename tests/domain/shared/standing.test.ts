@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { CLEARABLE_DECORATIONS } from "../../../src/domain/shared/decorations";
 import {
@@ -30,8 +30,8 @@ const policy: StandPolicy = {
   requireSolidFloor: false,
 };
 
-it("always requires a dry, non-air floor and applies the support policy", () => {
-  fc.assert(
+it("always requires a dry, non-air floor and applies the support policy", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         isAir: fc.boolean(),
@@ -60,8 +60,8 @@ it("always requires a dry, non-air floor and applies the support policy", () => 
   );
 });
 
-it("applies the body policy to both feet and head", () => {
-  fc.assert(
+it("applies the body policy to both feet and head", async () => {
+  await fc.assert(
     fc.property(
       fc.record({
         isAir: fc.boolean(),
@@ -82,8 +82,8 @@ it("applies the body policy to both feet and head", () => {
   );
 });
 
-it("can reject clearable decorations specifically as floors", () => {
-  fc.assert(
+it("can reject clearable decorations specifically as floors", async () => {
+  await fc.assert(
     fc.property(fc.constantFrom(...CLEARABLE_DECORATIONS), (typeId) => {
       const decoration = { ...air, typeId, isAir: false };
       const rejectDecorationFloor = { ...policy, rejectDecorationFloor: true };
@@ -116,8 +116,8 @@ it("shares the same hazards between seat exits and warp landings", () => {
   expect(WARP_LANDING_POLICY.hazards).toBe(STAND_HAZARDS);
 });
 
-it("rejects a hazard at the feet, head or floor under both policies", () => {
-  fc.assert(
+it("rejects a hazard at the feet, head or floor under both policies", async () => {
+  await fc.assert(
     fc.property(
       fc.constantFrom(...STAND_HAZARDS),
       fc.oneof(fc.constant(air), sample),
@@ -140,7 +140,7 @@ it("rejects a hazard at the feet, head or floor under both policies", () => {
   );
 });
 
-it("preserves seat exit decisions when no cell is hazardous", () => {
+it("preserves seat exit decisions when no cell is hazardous", async () => {
   const safeIdSample = sample.filter(
     ({ typeId }) => !STAND_HAZARDS.has(typeId),
   );
@@ -150,7 +150,7 @@ it("preserves seat exit decisions when no cell is hazardous", () => {
     rejectDecorationFloor: true,
     requireSolidFloor: false,
   };
-  fc.assert(
+  await fc.assert(
     fc.property(
       safeIdSample,
       safeIdSample,

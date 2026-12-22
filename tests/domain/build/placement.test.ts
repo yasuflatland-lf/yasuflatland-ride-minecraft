@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { boxFromSize } from "../../../src/domain/build/box";
 import {
@@ -36,8 +36,8 @@ const face = fc.constantFrom<BlockFace>(
 );
 const turn = fc.constantFrom<QuarterTurn>(0, 1, 2, 3);
 
-it("preserves corner aiming for rotated sizes, anchors, faces and turns", () => {
-  fc.assert(
+it("preserves corner aiming for rotated sizes, anchors, faces and turns", async () => {
+  await fc.assert(
     fc.property(
       size,
       corner,
@@ -55,8 +55,8 @@ it("preserves corner aiming for rotated sizes, anchors, faces and turns", () => 
   );
 });
 
-it("marks the rotated anchor corner on the bottom of any box", () => {
-  fc.assert(
+it("marks the rotated anchor corner on the bottom of any box", async () => {
+  await fc.assert(
     fc.property(cell, size, corner, turn, (min, size, anchor, turn) => {
       const box = boxFromSize(min, size);
       const marker = markerCell(cornerPlacement(anchor), box, turn);
