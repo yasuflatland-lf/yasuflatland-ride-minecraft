@@ -51,8 +51,18 @@ test("serializes identifiers in one JSON message", () => {
   ).toEqual(['{"v":1,"ids":["house_pack:a","house_pack:b"]}']);
 });
 
-test("splits forty maximum-length identifiers across messages", () => {
+test("splits maximum-length identifiers across messages", () => {
   expect(announceMessages(longIds).length).toBeGreaterThan(1);
+});
+
+test("announces a full pack of the longest ids in order within the message limit", () => {
+  expect(longIds).toHaveLength(100);
+  const chunks = announceMessages(longIds).map((message) => {
+    expect(message.length).toBeLessThanOrEqual(LIMITS.announceMessageMaxLength);
+    const parsed: { v: number; ids: string[] } = JSON.parse(message);
+    return parsed.ids;
+  });
+  expect(chunks.flat()).toEqual(longIds);
 });
 
 test("fills a message exactly to the limit before splitting", () => {
