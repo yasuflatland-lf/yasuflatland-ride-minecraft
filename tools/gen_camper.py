@@ -4,7 +4,7 @@ Based on the owner's photos of a cab-over motorhome, with no manufacturer name.
 Model units are pixels (16 per block), with the front at -z (ADR 0009). Build
 coordinates use +x for right; mirror left and right just before writing into
 Bedrock's frame. The stripe's W is an explicit exception recorded in ADR 0067.
-Run: python3 -I tools/gen_camper.py packs/yasu_ride_rp [--check]
+Run: python3 -I tools/gen_camper.py packs/yasu_ride_rp [--item-preview PATH] [--check]
 """
 
 import sys
@@ -387,7 +387,17 @@ ICON = [
 ICON_COLORS = {"W": PALETTE["white"], "K": PALETTE["khaki"], "G": (70, 86, 96, 255),
                "S": PALETTE["stripe"], "T": PALETTE["tan"], "B": (28, 28, 30, 255),
                "O": (60, 60, 60, 255), ".": (0, 0, 0, 0)}
-outputs.png(ITEM_TEXTURES / "camper_item.png", 16, 16, lambda x, y: ICON_COLORS[ICON[y][x]])
+
+
+def icon(x, y):
+    return ICON_COLORS[ICON[y][x]]
+
+
+outputs.png(ITEM_TEXTURES / "camper_item.png", 16, 16, icon)
+if "--item-preview" in sys.argv[2:]:
+    preview = Path(sys.argv[sys.argv.index("--item-preview") + 1])
+    outputs.png(preview, 64, 64, lambda x, y: icon(x // 4, y // 4))
+
 # The camping gear box a player gets with their first camper (ADR 0093), in the 1970s palette of #347.
 BOX_ICON = [
     "................",

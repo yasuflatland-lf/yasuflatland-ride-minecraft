@@ -65,6 +65,9 @@ def icon(x, y):
 
 
 outputs.png(ITEM_TEXTURES / "sportsboat_item.png", 16, 16, icon)
+if "--item-preview" in sys.argv[2:]:
+    preview = Path(sys.argv[sys.argv.index("--item-preview") + 1])
+    outputs.png(preview, 64, 64, lambda x, y: icon(x // 4, y // 4))
 
 # Sports Boat Equipment box: a ship's wheel with a round wooden rim, a brass hub, and eight spokes
 # running past the rim as handles (ADR 0171 rule 2). The owner's shape reference was the Kubernetes
