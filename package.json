@@ -37,7 +37,7 @@
     "@stryker-mutator/core": "10.2.0",
     "@stryker-mutator/typescript-checker": "10.2.0",
     "@stryker-mutator/vitest-runner": "10.2.0",
-    "@swc/core": "1.16.31",
+    "@swc/core": "1.16.32",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "dependency-cruiser": "18.9.1",
