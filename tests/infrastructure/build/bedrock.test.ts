@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { BuildMessage } from "../../../src/application/build/ports/feedback";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import type { PreviewSet } from "../../../src/domain/build/preview/preview";
 import { boxOutline } from "../../../src/domain/build/preview/preview";
@@ -456,7 +456,7 @@ it("sends translated sizes and bounded player-only particles at block centers", 
               : line,
           );
         }
-        const box = boxOf(cellOf(a), cellOf(b));
+        const box = cellBox(cellOf(a), cellOf(b));
         const centered = boxOutline(box);
         const set = preview(
           style === "selection" ? { shape: centered } : { paste: centered },

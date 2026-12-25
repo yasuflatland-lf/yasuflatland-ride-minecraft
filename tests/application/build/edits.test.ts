@@ -7,7 +7,7 @@ import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
@@ -197,7 +197,7 @@ describe("EditJobs properties", () => {
       if (name === "endpoint" || name === "heightStep") select(env, alex, 2);
       if (name === "heightStep") enterHeightStep(session, "cylinder");
       if (name === "pasteAim") {
-        const box = boxOf(cell, cell);
+        const box = cellBox(cell, cell);
         session.completeCopy(
           selectionOf(overworld, box, stone),
           structureClipboard(box, () => stone),
@@ -394,7 +394,7 @@ describe("edit use cases", () => {
       target: pasteTarget(
         env.repo.get(alex)?.clipboard ??
           structureClipboard(
-            boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
+            cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
             () => stone,
           ),
         cellOf({ x: 0, y: 63, z: 0 }),
@@ -403,7 +403,10 @@ describe("edit use cases", () => {
           (
             env.repo.get(alex)?.clipboard ??
             structureClipboard(
-              boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
+              cellBox(
+                cellOf({ x: 0, y: 0, z: 0 }),
+                cellOf({ x: 0, y: 0, z: 0 }),
+              ),
               () => stone,
             )
           ).facing,
@@ -463,7 +466,7 @@ it.each([false, true])(
   (fail) => {
     const e = setup();
     const session = e.repo.getOrCreate(alex);
-    const box = boxOf(
+    const box = cellBox(
       cellOf({ x: 0, y: 64, z: 0 }),
       cellOf({ x: 0, y: 64, z: 0 }),
     );
@@ -504,7 +507,7 @@ it.each([false, true])(
 it("finishes a cell job once with feedback when discarding an evicted snapshot throws", () => {
   const e = setup();
   const session = e.repo.getOrCreate(alex);
-  const box = boxOf(
+  const box = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 0, y: 64, z: 0 }),
   );

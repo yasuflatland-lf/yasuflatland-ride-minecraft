@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { tapsForBox } from "../../../src/domain/build/flow/taps";
 import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import { BuildSession } from "../../../src/domain/build/session";
@@ -23,7 +23,7 @@ const cellArb = fc
 it("places rotated terrain taps on opposite footprint corners and preserves their height limits", async () => {
   await fc.assert(
     fc.property(cellArb, cellArb, cellArb, cellArb, (from, to, a, b) => {
-      const box = boxOf(a, b);
+      const box = cellBox(a, b);
       const taps = tapsForBox(box, { from, to });
       expect(taps).toEqual({
         from: { ...box.min, y: Math.min(from.y, to.y) },
@@ -60,7 +60,7 @@ it("fills the pit only up to the tapped edge even after a raised live height and
     const terrain = chooseTerrain(session.flow, "fillBelow");
     if (terrain.kind !== "terrainConfirm")
       throw new Error("Expected terrain confirmation");
-    session.confirmBox(terrain.selection, "selected", terrain.taps);
+    session.confirmBox(terrain.selection, terrain.taps);
     const flow = session.flow;
     if (flow.kind !== "selected") throw new Error("Expected selection");
     expect(

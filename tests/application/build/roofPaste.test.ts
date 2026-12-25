@@ -8,7 +8,7 @@ import { SetPoint } from "../../../src/application/build/setPoint";
 import { TapAir } from "../../../src/application/build/tapAir";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, boxWithHeight, cellsOf } from "../../../src/domain/build/box";
+import { boxWithHeight, cellBox, cellsOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
 import { beginPasteAim } from "../../../src/domain/build/flow/paste";
 import {
@@ -75,7 +75,7 @@ function setup() {
 }
 function roof(
   e: ReturnType<typeof setup>,
-  base: ReturnType<typeof boxOf>,
+  base: ReturnType<typeof cellBox>,
   kind: "gable" | "hip",
   material = stone,
   dimensionId = overworld,
@@ -103,7 +103,7 @@ it("aims through cell centers and clamps roof layers to the side and world caps"
       fc.integer({ min: -1000, max: 1000 }),
       (min, sx, sz, kind, aimY) => {
         const e = setup();
-        const base = boxOf(
+        const base = cellBox(
           cellOf(min),
           cellOf({
             x: min.x + sx - 1,
@@ -158,7 +158,7 @@ it("aims through cell centers and clamps roof layers to the side and world caps"
   const e = setup();
   roof(
     e,
-    boxOf(cellOf({ x: 0, y: 318, z: 0 }), cellOf({ x: 3, y: 318, z: 3 })),
+    cellBox(cellOf({ x: 0, y: 318, z: 0 }), cellOf({ x: 3, y: 318, z: 3 })),
     "hip",
   );
   e.session.aimHeight(
@@ -176,7 +176,7 @@ it("confirms roof cells and retains their bounding box for copying", async () =>
       fc.integer({ min: 1, max: 8 }),
       (kind, hollow, height) => {
         const e = setup();
-        const base = boxOf(
+        const base = cellBox(
           cellOf({ x: 2, y: 64, z: 3 }),
           cellOf({ x: 8, y: 64, z: 9 }),
         );
@@ -213,7 +213,7 @@ it.each([1, 5])(
   "builds an outward stair gable with an open bottom and restores the original %s-layer selection",
   (selectedHeight) => {
     const e = setup();
-    const base = boxOf(
+    const base = cellBox(
       cellOf({ x: 0, y: 64, z: 0 }),
       cellOf({ x: 4, y: 64, z: 6 }),
     );
@@ -267,7 +267,7 @@ it.each([1, 5])(
 
 it("counts only the open-bottom shell when refusing an oversized stair roof", () => {
   const e = setup();
-  const base = boxOf(
+  const base = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 319, y: 64, z: 319 }),
   );
@@ -294,7 +294,7 @@ it.each([
     const e = setup();
     e.world.heightRanges.set(dimensionId, range);
     const baseAt = (y: number) =>
-      boxOf(cellOf({ x: 0, y, z: 0 }), cellOf({ x: 4, y, z: 6 }));
+      cellBox(cellOf({ x: 0, y, z: 0 }), cellOf({ x: 4, y, z: 6 }));
     roof(e, baseAt(range.maxY - 2), "gable", stairs, dimensionId);
     expect(e.session.flow).toMatchObject({ kind: "heightStep", liveHeight: 3 });
     const selected = roof(
@@ -314,7 +314,7 @@ it.each([
 
 it("refuses oversized and busy roofs without consuming the height stage", () => {
   const e = setup();
-  const base = boxOf(
+  const base = cellBox(
     cellOf({ x: 0, y: 0, z: 0 }),
     cellOf({ x: 1000, y: 0, z: 1000 }),
   );
@@ -330,7 +330,7 @@ it("refuses oversized and busy roofs without consuming the height stage", () => 
   expect(e.session.isEditing).toBe(false);
   roof(
     e,
-    boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+    cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
     "hip",
   );
   const small = e.session.flow;
@@ -351,7 +351,7 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
       fc.array(fc.boolean(), { minLength: 64, maxLength: 64 }),
       (source, block, face, size, solids) => {
         const e = setup();
-        const sourceBox = boxOf(
+        const sourceBox = cellBox(
           cellOf(source),
           cellOf({
             x: source.x + size - 1,
@@ -435,14 +435,14 @@ it("preserves paste aiming on busy jobs and protected holes", () => {
     dimensionId: overworld,
     target: pasteTarget(
       structureClipboard(
-        boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
+        cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
         () => undefined,
       ),
       cellOf({ x: 0, y: 0, z: 0 }),
       "up",
       turnBetween(
         structureClipboard(
-          boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
+          cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
           () => undefined,
         ).facing,
         "east",
@@ -454,7 +454,7 @@ it("preserves paste aiming on busy jobs and protected holes", () => {
   holdClipboard(
     e.session,
     structureClipboard(
-      boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
+      cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
       () => undefined,
     ),
   );
@@ -480,7 +480,7 @@ it.each(["gable", "hip"] as const)(
     const e = setup();
     roof(
       e,
-      boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+      cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
       kind,
     );
     const flow = e.session.flow;
@@ -505,11 +505,11 @@ it("confirms solid tubes and rejects oversized solids without consuming the flow
       fc.integer({ min: 1, max: 8 }),
       (kind, height) => {
         const e = setup();
-        const base = boxOf(
+        const base = cellBox(
           cellOf({ x: 0, y: 60, z: 0 }),
           cellOf({ x: 4, y: 60, z: 5 }),
         );
-        const choose = (box: ReturnType<typeof boxOf>) => {
+        const choose = (box: ReturnType<typeof cellBox>) => {
           e.session.clearSelection();
           selectBetween(e.session, {
             dimensionId: overworld,

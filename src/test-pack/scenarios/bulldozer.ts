@@ -1016,6 +1016,34 @@ export async function bulldozerTools(
   });
 }
 
+export async function bulldozerBladeSideStart(a: Arena): Promise<Outcome> {
+  // The box starts 0.05 blocks from the south wall. At yaw 60 the blade rectangle misses
+  // (108,84), so without the body cut the bulldozer snags there until it slides clear in x.
+  const run = () =>
+    withBulldozer(a, 107.75, 82.75, 60, async (car) => {
+      await setBlade(car, false);
+      const start = car.location;
+      drive(car, 0, 1);
+      await wait(40);
+      drive(car, 0, 0);
+      const end = car.location;
+      return Math.hypot(end.x - start.x, end.z - start.z);
+    });
+  try {
+    cleanup(a);
+    const open = await run();
+    a.dim.runCommand(`fill ${a.box(96, a.gy, 78, 112, a.gy + 2, 89)} stone`);
+    a.dim.runCommand(`fill ${a.box(106, a.gy, 81, 108, a.gy + 2, 83)} air`);
+    const boxed = await run();
+    return {
+      pass: open > 0 && boxed >= 0.8 * open,
+      detail: `open=${open.toFixed(2)} boxed=${boxed.toFixed(2)}`,
+    };
+  } finally {
+    cleanup(a);
+  }
+}
+
 export async function bulldozerBladeWallPush(a: Arena): Promise<Outcome> {
   const floor = a.box(88, a.gy - 1, 80, 110, a.gy - 1, 87);
   const wall = 100;

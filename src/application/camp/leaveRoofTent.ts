@@ -1,5 +1,4 @@
 import type { RoofTentId } from "../../domain/camp/ids";
-import { leave } from "../../domain/camp/roofTent/occupancy";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { OccupantEjector } from "./ports/roofTent";
 import type { RoofTentOccupantWorld } from "./ports/roofTentOccupant";
@@ -9,8 +8,7 @@ export class LeaveRoofTent implements OccupantEjector {
 
   execute(cmd: { playerId: PlayerId; tentId: RoofTentId }): void {
     const occupant = this.world.occupantOf(cmd.tentId);
-    if (leave({ occupant }, cmd.playerId).occupant !== occupant)
-      this.eject(cmd.tentId);
+    if (occupant === cmd.playerId) this.eject(cmd.tentId);
   }
 
   eject(tentId: RoofTentId): void {

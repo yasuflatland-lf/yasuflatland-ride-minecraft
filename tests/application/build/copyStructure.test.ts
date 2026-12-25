@@ -13,7 +13,7 @@ import { PressGaps } from "../../../src/application/build/pressGaps";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf, volume } from "../../../src/domain/build/box";
+import { cellBox, volume } from "../../../src/domain/build/box";
 import {
   type Clipboard,
   ownedStructureOf,
@@ -43,7 +43,7 @@ const side = fc.integer({ min: 1, max: 16 });
 const boxArb = fc
   .tuple(cell, side, side, side)
   .map(([min, x, y, z]) =>
-    boxOf(
+    cellBox(
       cellOf(min),
       cellOf({ x: min.x + x - 1, y: min.y + y - 1, z: min.z + z - 1 }),
     ),
@@ -56,7 +56,7 @@ function setup() {
   return { repo, structures, feedback, copy };
 }
 
-function editingCopy(box: ReturnType<typeof boxOf>) {
+function editingCopy(box: ReturnType<typeof cellBox>) {
   const e = setup();
   const session = e.repo.getOrCreate(playerId);
   const selection = selectionOf(overworld, box, AIR);
@@ -64,7 +64,7 @@ function editingCopy(box: ReturnType<typeof boxOf>) {
     selection,
     structureClipboard(box, () => AIR),
   );
-  session.confirmBox(selection, "selected", {
+  session.confirmBox(selection, {
     from: box.min,
     to: box.max,
   });
@@ -80,7 +80,7 @@ it("refuses Copy during an edit before checking volume or capturing", async () =
       const selection = oversized
         ? selectionOf(
             overworld,
-            boxOf(box.min, {
+            cellBox(box.min, {
               ...box.min,
               x: box.min.x + BUILD_SPEC.maxCopyVolume,
             }),
@@ -103,7 +103,7 @@ it.each(["utility", "selection"] as const)(
   "refuses %s menu Copy during an edit",
   (menu) => {
     const point = cellOf({ x: 0, y: 1, z: 0 });
-    const e = editingCopy(boxOf(point, point));
+    const e = editingCopy(cellBox(point, point));
     const facing = { facingOf: () => "east" as const };
     if (menu === "utility") {
       new CopySelection(e.repo, e.copy, e.feedback, facing).execute({
@@ -213,7 +213,7 @@ it("preserves session state, live handles and messages on capture or volume refu
         if (refusal !== "volume") e.structures.captureRefusal = refusal;
         const target =
           refusal === "volume"
-            ? boxOf(box.min, {
+            ? cellBox(box.min, {
                 ...box.min,
                 x: box.min.x + BUILD_SPEC.maxCopyVolume,
               })
@@ -345,7 +345,7 @@ it.each(["absent", "structure"] as const)(
               if (operation !== "cut") sessionExists = true;
               const target =
                 operation === "precheckTooLarge"
-                  ? boxOf(box.min, {
+                  ? cellBox(box.min, {
                       ...box.min,
                       x: box.min.x + BUILD_SPEC.maxCopyVolume,
                     })
@@ -477,7 +477,7 @@ function setupNewCopy(from: { x: number; y: number; z: number }) {
   const session = repo.getOrCreate(playerId);
   const world = new FakeWorld();
   const feedback = new FakeFeedback();
-  const box = boxOf(cellOf(from), cellOf(from));
+  const box = cellBox(cellOf(from), cellOf(from));
   const old = structureClipboard(box, () => stone);
   session.completeCopy(selectionOf(overworld, box, stone), old);
   session.tapPaste(blockTapOf(overworld, cellOf(from)), 20, "north");
