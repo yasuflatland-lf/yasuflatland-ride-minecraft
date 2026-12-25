@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 import {
   type LaidCell,
+  litLevel,
   relayCells,
 } from "../../../src/domain/shared/laidCells";
 import { defined } from "../../support/defined";
@@ -138,4 +139,19 @@ describe("relayCells (ADR 0063)", () => {
       }),
     );
   });
+});
+
+it("chooses a defined input at least as bright as every other input, in either order", async () => {
+  const level = fc.option(fc.integer({ min: 0, max: 15 }), { nil: undefined });
+  await fc.assert(
+    fc.property(level, level, (a, b) => {
+      const result = litLevel(a, b);
+      expect(result).toBe(litLevel(b, a));
+      expect(result === undefined).toBe(a === undefined && b === undefined);
+      if (result === undefined) return;
+      expect([a, b]).toContain(result);
+      for (const input of [a, b])
+        if (input !== undefined) expect(result).toBeGreaterThanOrEqual(input);
+    }),
+  );
 });

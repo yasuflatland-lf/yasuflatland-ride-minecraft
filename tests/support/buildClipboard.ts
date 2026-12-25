@@ -1,6 +1,6 @@
 import type { BlockState } from "../../src/domain/build/blockState";
 import { AIR } from "../../src/domain/build/blockState";
-import { boxOf, type CellBox, cellsOf } from "../../src/domain/build/box";
+import { type CellBox, cellBox, cellsOf } from "../../src/domain/build/box";
 import {
   type Clipboard,
   clipboardOf,
@@ -28,7 +28,7 @@ export function holdClipboard(
   copyToClipboard(
     session,
     confirmed ??
-      selectionOf(COPY_DIMENSION, boxOf(ORIGIN, ORIGIN), clipboard.material),
+      selectionOf(COPY_DIMENSION, cellBox(ORIGIN, ORIGIN), clipboard.material),
     clipboard,
   );
   if (confirmed) session.confirmBox(confirmed);

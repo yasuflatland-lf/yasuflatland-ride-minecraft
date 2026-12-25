@@ -7,7 +7,7 @@ import { EditJobs } from "../../../src/application/build/editJobs";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, cellsOf } from "../../../src/domain/build/box";
+import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import { SCAN_STEP } from "../../../src/domain/build/edit/change";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
@@ -134,12 +134,12 @@ it("keeps the original box selected after Remove above", () => {
   e.drain();
   expect(e.session.flow).toMatchObject({
     kind: "selected",
-    selection: { box: boxOf(from, to) },
+    selection: { box: cellBox(from, to) },
   });
   expect(e.session.confirmedBox).toEqual({
     material: stone,
     dimensionId: overworld,
-    box: boxOf(from, to),
+    box: cellBox(from, to),
   });
 });
 
@@ -162,7 +162,7 @@ it("leaves an earlier edit undoable and skips the cells Remove above changed", (
   const e = setup();
   const line = [
     ...cellsOf(
-      boxOf(cellOf({ x: 0, y: 61, z: 0 }), cellOf({ x: 5, y: 61, z: 0 })),
+      cellBox(cellOf({ x: 0, y: 61, z: 0 }), cellOf({ x: 5, y: 61, z: 0 })),
     ),
   ];
   for (const cell of line) e.world.put(cell, dirt);
@@ -288,9 +288,9 @@ it("starts no edit when the floor is the world top", () => {
   expect(e.session.isEditing).toBe(false);
   expect(e.session.flow).toMatchObject({
     kind: "selected",
-    selection: { box: boxOf(from, to) },
+    selection: { box: cellBox(from, to) },
   });
-  expect(e.session.confirmedBox?.box).toEqual(boxOf(from, to));
+  expect(e.session.confirmedBox?.box).toEqual(cellBox(from, to));
   expect(e.feedback.messages.at(-1)).toMatchObject({
     message: "editDoneCount",
     count: 0,
@@ -366,7 +366,7 @@ it.each([
     });
     expect(e.session.hasHistory).toBe(false);
     expect(e.feedback.undoHints).toEqual([]);
-    expect(e.session.confirmedBox?.box).toEqual(boxOf(start, start));
+    expect(e.session.confirmedBox?.box).toEqual(cellBox(start, start));
   },
 );
 
@@ -413,7 +413,7 @@ it("keeps earlier history and moves its buried owner above the inclusive top lay
   e.drain();
   const feet = cellOf({ x: 0, y: -63, z: 0 });
   e.players.occupants.set(playerId, { dimensionId: overworld, feet });
-  const box = boxOf(
+  const box = cellBox(
     cellOf({ x: 0, y: -64, z: 0 }),
     cellOf({ x: 0, y: -61, z: 0 }),
   );
@@ -511,7 +511,7 @@ it("keeps the confirmed box for Copy while Fill below uses the original corners"
       e.drain();
       expect(e.world.stateAt(overworld, above)).toEqual(AIR);
       expect(e.session.confirmedBox?.box).toEqual(
-        boxOf(from, { ...to, y: from.y + height - 1 }),
+        cellBox(from, { ...to, y: from.y + height - 1 }),
       );
     }),
   );
