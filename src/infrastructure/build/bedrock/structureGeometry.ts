@@ -1,11 +1,9 @@
 import { type CellBox, cellBox } from "../../../domain/build/box";
+import { BUILD_SPEC } from "../../../domain/build/spec";
 import { type Cell, cellOf } from "../../../domain/shared/cells";
 import { buildId } from "../identifiers";
 
 const STRUCTURE_PURPOSE = "box";
-const FILL_LIMIT = 32_768;
-// ADR 0243 measured the engine limit at 64 x 384 x 64.
-const AXIS_LIMITS = { x: 64, y: 384, z: 64 } as const;
 
 export function structureIdentifier(ownerId: string, counter: number): string {
   // Fixed-width UTF-16 encoding preserves arbitrary player IDs without collisions.
@@ -17,8 +15,9 @@ export function structureIdentifier(ownerId: string, counter: number): string {
 }
 
 export function isStructureTooLarge(box: CellBox): boolean {
-  return (Object.keys(AXIS_LIMITS) as (keyof typeof AXIS_LIMITS)[]).some(
-    (axis) => box.max[axis] - box.min[axis] + 1 > AXIS_LIMITS[axis],
+  const limit = BUILD_SPEC.structureAxisLimit;
+  return (Object.keys(limit) as (keyof typeof limit)[]).some(
+    (axis) => box.max[axis] - box.min[axis] + 1 > limit[axis],
   );
 }
 
@@ -32,12 +31,10 @@ export function structureOffset(box: CellBox, cell: Cell): Cell {
 }
 
 export function* fillChunks(box: CellBox): Generator<CellBox> {
-  const dx = Math.min(FILL_LIMIT, box.max.x - box.min.x + 1);
-  const dy = Math.min(Math.floor(FILL_LIMIT / dx), box.max.y - box.min.y + 1);
-  const dz = Math.min(
-    Math.floor(FILL_LIMIT / (dx * dy)),
-    box.max.z - box.min.z + 1,
-  );
+  const limit = BUILD_SPEC.fillCommandLimit;
+  const dx = Math.min(limit, box.max.x - box.min.x + 1);
+  const dy = Math.min(Math.floor(limit / dx), box.max.y - box.min.y + 1);
+  const dz = Math.min(Math.floor(limit / (dx * dy)), box.max.z - box.min.z + 1);
   for (let x = box.min.x; x <= box.max.x; x += dx) {
     for (let y = box.min.y; y <= box.max.y; y += dy) {
       for (let z = box.min.z; z <= box.max.z; z += dz) {
