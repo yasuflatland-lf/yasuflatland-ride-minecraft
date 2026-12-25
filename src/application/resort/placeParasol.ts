@@ -1,4 +1,5 @@
 import {
+  type ParasolPose,
   parasolFootCells,
   parasolPose,
   parasolSupportCell,
@@ -8,7 +9,7 @@ import { PARASOL_SPEC } from "../../domain/resort/spec";
 import type { BlockFace } from "../../domain/shared/blockFace";
 import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
-import { canUseBlockTop, placeOnCells } from "../shared/groundPlacement";
+import { placeOnBlockTop } from "../shared/groundPlacement";
 import type { ParasolWorld } from "./ports/parasolWorld";
 
 export class PlaceParasol {
@@ -27,23 +28,31 @@ export class PlaceParasol {
       world.showBlocked(player);
       return false;
     };
-    if (!canUseBlockTop(world, dimension, block, face)) return blocked();
-    const pose = parasolPose(block, yaw);
-    const result = placeOnCells(
-      { dimension, cells: world, payment: world },
+    let pose: ParasolPose;
+    const result = placeOnBlockTop(
       {
-        support: [parasolSupportCell(pose)],
-        clear: parasolFootCells(pose),
-        refuses: PARASOL_SPEC.refuses,
-        extraCheck: () =>
-          !tooCloseToOtherBase(
-            pose.base,
-            world.baseCellsNear(
-              dimension,
+        dimension,
+        cells: world,
+        payment: world,
+        isOwnBlock: world.isOwnBlock.bind(world),
+      },
+      { block, face },
+      () => {
+        pose = parasolPose(block, yaw);
+        return {
+          support: [parasolSupportCell(pose)],
+          clear: parasolFootCells(pose),
+          refuses: PARASOL_SPEC.refuses,
+          spacing: () =>
+            !tooCloseToOtherBase(
               pose.base,
-              PARASOL_SPEC.minBaseDistance,
+              world.baseCellsNear(
+                dimension,
+                pose.base,
+                PARASOL_SPEC.minBaseDistance,
+              ),
             ),
-          ),
+        };
       },
       { player, slot },
       () => world.spawn(dimension, pose),
