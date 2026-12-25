@@ -9,16 +9,8 @@ import {
 import { BULLDOZER_SPEC } from "../../../../src/domain/vehicle/kinds/bulldozer/spec";
 import { CAMPER_SPEC } from "../../../../src/domain/vehicle/kinds/camper/spec";
 import { SCOOTER_SPEC } from "../../../../src/domain/vehicle/kinds/scooter/spec";
-import {
-  SUV_MOTION,
-  SUV_TYRES,
-} from "../../../../src/domain/vehicle/kinds/suv/profile";
-import {
-  SUV_SPEC,
-  SUV_TRANSFORMING,
-} from "../../../../src/domain/vehicle/kinds/suv/spec";
+import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
-import { TransformingDrive } from "../../../../src/domain/vehicle/motion/transformingDrive";
 import { driveTicks } from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
@@ -357,16 +349,7 @@ it("clears boost when the next driver mounts and still offers the camper room", 
   );
 });
 
-it("offers no control for a transforming drive without a boost rule or for the sports boat", () => {
-  const { boost: _boost, ...spec } = SUV_TRANSFORMING;
-  const drive: Drive = new TransformingDrive(
-    0,
-    {},
-    spec,
-    SUV_MOTION,
-    SUV_TYRES,
-  );
-  expect(drive.capability?.(BOOST_CONTROL)).toBeUndefined();
+it("offers no boost control for the sports boat", () => {
   expect(
     KINDS.sportsboat.createDrive(0, {}).capability?.(BOOST_CONTROL),
   ).toBeUndefined();

@@ -5,17 +5,28 @@ import {
   VEHICLE_KINDS,
   type VehicleKind,
 } from "../../../src/domain/vehicle/kind";
+import { BulldozerDrive } from "../../../src/domain/vehicle/kinds/bulldozer/drive";
 import { BULLDOZER_MOTION } from "../../../src/domain/vehicle/kinds/bulldozer/profile";
+import { CamperDrive } from "../../../src/domain/vehicle/kinds/camper/drive";
 import { CAMPER_MOTION } from "../../../src/domain/vehicle/kinds/camper/profile";
+import { CAMPER_SPEC } from "../../../src/domain/vehicle/kinds/camper/spec";
 import {
   createVehicle,
   entityContractOf,
   profileOf,
 } from "../../../src/domain/vehicle/kinds/index";
+import { ScooterDrive } from "../../../src/domain/vehicle/kinds/scooter/drive";
 import { SCOOTER_MOTION } from "../../../src/domain/vehicle/kinds/scooter/profile";
+import { SCOOTER_SPEC } from "../../../src/domain/vehicle/kinds/scooter/spec";
 import { SPORTSBOAT_MOTION } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
+import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
 import { SUV_MOTION } from "../../../src/domain/vehicle/kinds/suv/profile";
+import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
+import { stepBank } from "../../../src/domain/vehicle/motion/bank";
+import { FORMS } from "../../../src/domain/vehicle/motion/forms";
 import type { MotionLimits } from "../../../src/domain/vehicle/motion/limits";
+import { bankCommand } from "../../../src/domain/vehicle/motion/transformingEntity";
+import { turnFraction } from "../../../src/domain/vehicle/motion/turn";
 import { DRIVER_SEAT } from "../../../src/domain/vehicle/seats";
 import { expectDeclaredCommand } from "../../support/entityContract";
 import { riderId, riderViews, tickSamples } from "../../support/vehicleFuzz";
@@ -110,3 +121,49 @@ it.each(VEHICLE_KINDS)(
     );
   },
 );
+
+it("sends the same bank commands as the per-kind turn profiles over random rides", () => {
+  const profiles = [
+    [SuvDrive, { ...SUV_SPEC, bankEasing: "smooth" }],
+    [CamperDrive, { ...CAMPER_SPEC, bankEasing: "constant" }],
+    [ScooterDrive, { ...SCOOTER_SPEC, bankEasing: "smooth" }],
+    [BulldozerDrive, undefined],
+  ] as const;
+  fc.assert(
+    fc.property(
+      fc.constantFrom(...FORMS),
+      tickSamples("suv", 60),
+      (form, samples) => {
+        for (const [Drive, profile] of profiles) {
+          const drive = new Drive(0, { form });
+          let sent: number | undefined;
+          samples.forEach((s, tick) => {
+            const before = drive.yaw;
+            const out = drive.step(s.testInput ?? s.riders[0]?.raw, {
+              tick,
+              deckSeatInputs: [],
+              velocity: s.velocity,
+              onGround: s.onGround,
+              ...waterSensors(s.depth, s.below),
+              blockTypes: (cells) => cells.map(() => "minecraft:air"),
+              solidAt: () => s.solid,
+            });
+            const bank = profile
+              ? stepBank(
+                  sent ?? 0,
+                  turnFraction(before, drive.yaw, profile.turnRate),
+                  drive.form,
+                  profile,
+                )
+              : 0;
+            const commands = out.commands.filter(
+              (c) => c.type === "setProperty" && c.name === "bank",
+            );
+            expect(commands).toEqual(bank === sent ? [] : [bankCommand(bank)]);
+            sent = bank;
+          });
+        }
+      },
+    ),
+  );
+});

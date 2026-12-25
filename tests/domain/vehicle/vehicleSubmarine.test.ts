@@ -34,6 +34,7 @@ import {
   initialMotion,
   stepMediumMotion,
 } from "../../../src/domain/vehicle/motion/motion";
+import { turnFraction } from "../../../src/domain/vehicle/motion/turn";
 import { type TickOutcome, Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { yaw } from "../../support/arbitraries";
 import { propertyValue, recordSteps } from "../../support/engineCommands";
@@ -45,9 +46,11 @@ import {
   WATER_DRAG,
   WATER_VERTICAL_DRAG,
 } from "../../support/engineModel";
+import { testSubmergePolicy } from "../../support/transforming";
 import { waterSensors } from "../../support/waterDepth";
 
-const { air: AIR, water: WATER } = SUV_TRANSFORMING;
+const AIR = SUV_TRANSFORMING.air;
+const WATER = testSubmergePolicy().water;
 
 const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
 const FORWARD: RawInput = { ...IDLE, moveY: 1 };
@@ -420,11 +423,9 @@ describe("Vehicle as a submarine", () => {
             expect(bankNow).toBe(
               stepBank(
                 sent ?? 0,
+                turnFraction(before, drive.yaw, SUV_MOTION.turnRate),
                 drive.form,
-                before,
-                drive.yaw,
-                SUV_MOTION.turnRate,
-                SUV_TRANSFORMING,
+                SUV_TRANSFORMING.bank,
               ),
             );
             expect(Math.abs(bankNow)).toBeLessThanOrEqual(
