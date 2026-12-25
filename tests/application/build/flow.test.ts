@@ -335,11 +335,10 @@ it("applies the limit to the chosen style rather than the bounding volume", () =
 
 it("Cancellation and returning to aiming preserve the confirmed box until Clear", () => {
   const e = setup();
-  e.session.confirmBox(
-    selectionOf(nether, boxOf(from, to), stone),
-    "selected",
-    { from, to },
-  );
+  e.session.confirmBox(selectionOf(nether, boxOf(from, to), stone), {
+    from,
+    to,
+  });
   e.session.replaceSelection(
     selectionOf(overworld, boxOf(from, to), stone),
     { from, to },
@@ -358,7 +357,7 @@ it("Cancellation and returning to aiming preserve the confirmed box until Clear"
   const clip = structureClipboard(boxOf(from, to), () => stone);
   if (!box) throw new Error("Expected confirmed box");
   e.session.completeCopy(box, clip);
-  e.session.confirmBox(box, "selected", { from, to });
+  e.session.confirmBox(box, { from, to });
   new ClearSelection(e.repo, e.feedback).execute({ playerId });
   expect(e.session.flow.kind).toBe("idle");
   expect(e.session.confirmedBox).toBeUndefined();

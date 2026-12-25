@@ -236,7 +236,7 @@ it("shares the start across selection flows and keeps both taps", async () => {
 it("cancel always reaches idle, and air without an endpoint changes nothing", async () => {
   await fc.assert(
     fc.property(flows, (flow) => {
-      expect(cancel(flow)).toEqual(idle);
+      expect(cancel()).toEqual(idle);
       expect(tapAir(flow, undefined, OVERWORLD_RANGE)).toBe(flow);
       expect(backToAiming(flow)).toBe(flow);
     }),
@@ -750,7 +750,7 @@ it("roof and paste stages accept only their own transitions and ignore selection
               ? [{ id: "fill" }, { id: "hollow" }, { id: "cancel" }]
               : [],
           );
-          expect(cancel(flow)).toEqual(idle);
+          expect(cancel()).toEqual(idle);
         }
         for (const flow of [horizontal, paste]) {
           expect(tapBlock(flow, other, b, dirt, OVERWORLD_RANGE)).toBe(flow);
@@ -914,7 +914,7 @@ it("enters the terrain confirmation only from an end point, keeps the points, an
       );
       expect(tapAir(confirming, c, OVERWORLD_RANGE)).toBe(confirming);
       expect(backToAiming(confirming)).toEqual(first);
-      expect(cancel(confirming)).toEqual(idle);
+      expect(cancel()).toEqual(idle);
       expect(opensUtilityMenu(confirming, false)).toBe(false);
       expect(airPressOffersUndo(confirming)).toBe(false);
     }),
@@ -1261,7 +1261,7 @@ it("keeps the fresh endpoint through live height updates but ends it on confirma
         const session = new BuildSession(asPlayerId("p"));
         startAt(session, base.start);
         session.tapAir(base.taps.to, OVERWORLD_RANGE);
-        session.confirmBox(confirmed.selection, "selected", base.taps);
+        session.confirmBox(confirmed.selection, base.taps);
         expect(session.flow).not.toHaveProperty("freshEnd");
       }
     }),

@@ -152,7 +152,7 @@ const boxes = fc.tuple(cell, cell).map(([from, to]) => boxOf(from, to));
 const confirmBox = fc.tuple(boxes, fc.boolean()).map(([box, selected]) =>
   command(`confirmBox(${fc.stringify(box)}, selected=${selected})`, (s) => {
     const selection = selectionOf(dimensionId, box, stone);
-    if (selected) s.confirmBox(selection, "selected", cornerTaps(box));
+    if (selected) s.confirmBox(selection, cornerTaps(box));
     else s.confirmBox(selection);
   }),
 );
@@ -220,7 +220,7 @@ it("clears the filled row on release after Stairs, Cancel and Build Undo", () =>
   const from = cellOf({ x: 0, y: 64, z: 0 });
   const to = cellOf({ x: 3, y: 64, z: 0 });
   const selection = selectionOf(dimensionId, boxOf(from, to), stone);
-  real.confirmBox(selection, "selected", { from, to });
+  real.confirmBox(selection, { from, to });
   expect(real.chooseStairs("stairs")).toBeUndefined();
   expect(real.backToAiming()).toBe(true);
   expect(real.stepBack()).toBe("start");
@@ -236,11 +236,7 @@ const heightEdits = fc.array(fc.oneof(rays, fc.constant("adjust" as const)));
 
 function editHeight(box: CellBox, steps: Array<Ray | "adjust">) {
   const session = new BuildSession(asPlayerId("builder"));
-  session.confirmBox(
-    selectionOf(dimensionId, box, stone),
-    "selected",
-    cornerTaps(box),
-  );
+  session.confirmBox(selectionOf(dimensionId, box, stone), cornerTaps(box));
   fc.pre(session.adjustHeight(OVERWORLD_RANGE));
   for (const step of steps) {
     if (step === "adjust") session.adjustHeight(OVERWORLD_RANGE);
@@ -292,7 +288,7 @@ it("keeps the original Copy bounds after confirming a fresh endpoint", async () 
     fc.property(boxes, fc.boolean(), (box, live) => {
       const session = new BuildSession(asPlayerId("builder"));
       const selection = selectionOf(dimensionId, box, stone);
-      session.confirmBox(selection, "selected", cornerTaps(box));
+      session.confirmBox(selection, cornerTaps(box));
       const end = tapFreshEndpoint(session, box);
       expect(session.flow).toMatchObject({
         kind: "baseHeight",
@@ -314,7 +310,7 @@ it("keeps the confirmed box after editing the height of a different selection", 
     fc.property(boxes, fc.boolean(), (box, live) => {
       const session = new BuildSession(asPlayerId("builder"));
       const confirmed = selectionOf(dimensionId, box, stone);
-      session.confirmBox(confirmed, "selected", cornerTaps(box));
+      session.confirmBox(confirmed, cornerTaps(box));
       tapFreshEndpoint(session, box);
       expect(session.confirmLiveHeight()).toBe(true);
       const flow = session.flow;

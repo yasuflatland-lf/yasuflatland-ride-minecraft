@@ -82,7 +82,7 @@ it("offers Edit height again on the next root of a kept selection", async () => 
         boxOf(taps.from, taps.to),
         stone,
       );
-      session.confirmBox(selection, "selected", taps);
+      session.confirmBox(selection, taps);
       expect(openRoot(session)[0]).toBe("adjustHeight");
     }),
   );

@@ -749,11 +749,7 @@ it("uses the six-layer bounds for Copy after editing a filled floor's height", (
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 3, y: 64, z: 3 }),
   );
-  session.confirmBox(
-    selectionOf(dim, floor, stone),
-    "selected",
-    cornerTaps(floor),
-  );
+  session.confirmBox(selectionOf(dim, floor, stone), cornerTaps(floor));
   expect(session.adjustHeight(OVERWORLD_RANGE)).toBe(true);
   session.aimHeight(
     { origin: { x: 2, y: 64.5, z: -10 }, direction: { x: 0, y: 0.38, z: 1 } },
@@ -856,7 +852,7 @@ it("confirms a box as an active root selection with matching Copy bounds", async
     fc.property(boxArb, dimensionArb, (box, dimensionId) => {
       const session = new BuildSession(asPlayerId("p1"));
       const selection = selectionOf(dimensionId, box, stone);
-      session.confirmBox(selection, "selected", cornerTaps(selection.box));
+      session.confirmBox(selection, cornerTaps(selection.box));
       expect(session.flow).toEqual({
         kind: "selected",
         menuLevel: "root",
@@ -883,7 +879,7 @@ it("uses the supplied taps even when replacing a selected box, and defaults to i
       });
       if (shapeMenu(session.flow).some(({ id }) => id === "buildShape"))
         session.openBuildMenu();
-      session.confirmBox(selection, "selected", { from, to });
+      session.confirmBox(selection, { from, to });
       expect(session.flow).toEqual({
         kind: "selected",
         menuLevel: "root",
@@ -920,7 +916,7 @@ it("confirming a box from a selection or terrain confirmation keeps the tapped p
           boxWithHeight(selection.box, height),
           stone,
         );
-        session.confirmBox(next, "selected", flow.taps);
+        session.confirmBox(next, flow.taps);
         expect(session.flow).toEqual({
           kind: "selected",
           menuLevel: "root",
@@ -977,7 +973,6 @@ it("advances rotation selections and only updates confirmed boxes in the same di
           : asDimensionId("nether");
         session.confirmBox(
           selectionOf(confirmedDimension, box, stone),
-          "selected",
           cornerTaps(box),
         );
         const target = planRotationAboutCenter(box).target;
@@ -1014,11 +1009,7 @@ it.each(["endPasting", "leaveBuildMode", "clearSelection"] as const)(
           cellOf({ x: 0, y: 0, z: 0 }),
           cellOf({ x: 4, y: 2, z: 1 }),
         );
-        session.confirmBox(
-          selectionOf(dim, box, stone),
-          "selected",
-          cornerTaps(box),
-        );
+        session.confirmBox(selectionOf(dim, box, stone), cornerTaps(box));
         session.finishEdit(record, "undoable");
         session[exit]();
         expect(session.flow).toEqual({ kind: "idle" });

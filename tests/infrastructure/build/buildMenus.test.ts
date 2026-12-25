@@ -1009,7 +1009,7 @@ it.each([
     let replacement: BuildFlow | undefined;
     if (contents)
       cases.confirmStairs.execute.mockImplementation(() => {
-        session.confirmBox(endpoint.selection, "selected", endpoint.taps);
+        session.confirmBox(endpoint.selection, endpoint.taps);
         replacement = session.flow;
       });
     ui.answers.push(answer);
@@ -1049,7 +1049,7 @@ it.each([{ selection: 0 }, { selection: 1 }, { canceled: true }])(
     confirmStairContents(session, cellOf({ ...from, y: from.y + 2, z: 4 }));
     let replacement: BuildFlow | undefined;
     cases.confirmTerrace.execute.mockImplementation(() => {
-      session.confirmBox(endpoint.selection, "selected", endpoint.taps);
+      session.confirmBox(endpoint.selection, endpoint.taps);
       replacement = session.flow;
     });
     ui.answers.push(answer);

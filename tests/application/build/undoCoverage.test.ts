@@ -313,7 +313,7 @@ it.each(["frame", "gable"] as const)(
       cellOf({ x: 13, y: 64, z: 14 }),
     );
     const selection = selectionOf(overworld, other, stone);
-    e.session.confirmBox(selection, "selected", cornerTaps(selection.box));
+    e.session.confirmBox(selection, cornerTaps(selection.box));
     const flow = e.session.flow;
 
     e.undo.execute({ playerId });

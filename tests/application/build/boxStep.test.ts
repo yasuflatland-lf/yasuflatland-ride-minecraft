@@ -117,11 +117,10 @@ it("preserves the clipboard, confirmed box, and flow on every over-limit copy pa
         if (path === "selection")
           e.session.confirmBox(selectionOf(overworld, box, stone));
         else {
-          e.session.confirmBox(
-            selectionOf(nether, previous, stone),
-            "selected",
-            { from: previous.min, to: previous.max },
-          );
+          e.session.confirmBox(selectionOf(nether, previous, stone), {
+            from: previous.min,
+            to: previous.max,
+          });
           e.session.replaceSelection(
             selectionOf(overworld, box, stone),
             { from: box.min, to: box.max },
@@ -231,11 +230,10 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
             e.session.tapPaste(blockTapOf(overworld, box.min), 20, "north");
             e.session.rotatePaste();
           } else if (kind !== "idle") {
-            e.session.confirmBox(
-              selectionOf(overworld, confirmed, stone),
-              "selected",
-              { from: confirmed.min, to: confirmed.max },
-            );
+            e.session.confirmBox(selectionOf(overworld, confirmed, stone), {
+              from: confirmed.min,
+              to: confirmed.max,
+            });
             if (confirmed === box) e.session.chooseTerrain("removeAbove");
             else e.session.chooseStairs("stairs");
             expect(e.session.backToAiming()).toBe(true);

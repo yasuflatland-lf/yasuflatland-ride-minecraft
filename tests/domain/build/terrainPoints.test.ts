@@ -60,7 +60,7 @@ it("fills the pit only up to the tapped edge even after a raised live height and
     const terrain = chooseTerrain(session.flow, "fillBelow");
     if (terrain.kind !== "terrainConfirm")
       throw new Error("Expected terrain confirmation");
-    session.confirmBox(terrain.selection, "selected", terrain.taps);
+    session.confirmBox(terrain.selection, terrain.taps);
     const flow = session.flow;
     if (flow.kind !== "selected") throw new Error("Expected selection");
     expect(

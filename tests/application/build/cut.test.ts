@@ -299,7 +299,7 @@ it("restores failed cuts without changing the session or discarding prior handle
         const confirmed = e.session.confirmedBox;
         const end = cellOf({ x, y: 65, z: 1 });
         if (confirmed) {
-          e.session.confirmBox(confirmed, "selected", {
+          e.session.confirmBox(confirmed, {
             from: origin,
             to: origin,
           });
@@ -442,7 +442,7 @@ it.each(["tooLarge", "busy"] as const)(
     e.session.completeCopy(selectionOf(overworld, previous, stone), clipboard);
     const confirmed = e.session.confirmedBox;
     if (!confirmed) throw new Error("Expected confirmed box");
-    e.session.confirmBox(confirmed, "selected", { from: origin, to: origin });
+    e.session.confirmBox(confirmed, { from: origin, to: origin });
     e.session.chooseTerrain("removeAbove");
     expect(e.session.backToAiming()).toBe(true);
     e.session.tapAir(end, OVERWORLD_RANGE);

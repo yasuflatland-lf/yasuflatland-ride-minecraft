@@ -150,7 +150,7 @@ it.each([
     situation === "rotated" ||
     situation === "wrong dimension"
   )
-    e.session.confirmBox(selection, "selected", cornerTaps(box));
+    e.session.confirmBox(selection, cornerTaps(box));
   if (situation === "rotated") {
     const target = planRotationAboutCenter(box).target;
     e.session.replaceSelection(

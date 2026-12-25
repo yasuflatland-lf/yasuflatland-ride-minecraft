@@ -64,7 +64,7 @@ function editingCopy(box: ReturnType<typeof boxOf>) {
     selection,
     structureClipboard(box, () => AIR),
   );
-  session.confirmBox(selection, "selected", {
+  session.confirmBox(selection, {
     from: box.min,
     to: box.max,
   });

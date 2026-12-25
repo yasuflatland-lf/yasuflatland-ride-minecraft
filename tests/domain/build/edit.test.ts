@@ -138,7 +138,7 @@ describe("guard", () => {
       "minecraft:poplar_shelf",
     ]) {
       expect(
-        decideWrite(blockStateOf(id), change, "undoable", () => true),
+        decideWrite(blockStateOf(id), change, () => true),
         id,
       ).toBe("skip");
     }

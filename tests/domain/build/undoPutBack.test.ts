@@ -34,6 +34,31 @@ const entry: fc.Arbitrary<UndoEntry> = fc.oneof(
   })),
 );
 
+it("when takeUndo returns an entry, beginEdit returns undefined", async () => {
+  await fc.assert(
+    fc.property(
+      fc.array(entry, { minLength: 1, maxLength: BUILD_SPEC.undoDepth }),
+      (entries) => {
+        for (const history of [[], entries]) {
+          for (const editing of [false, true]) {
+            const session = new BuildSession(asPlayerId("alex"));
+            for (const item of history) session.putBackUndo(item);
+            if (editing) session.beginEdit();
+
+            const taken = session.takeUndo();
+            if (editing) expect(taken).toBe("busy");
+            else if (history.length === 0) expect(taken).toBe("nothingToUndo");
+            else {
+              expect(taken).toBe(history.at(-1));
+              expect(session.beginEdit()).toBeUndefined();
+            }
+          }
+        }
+      },
+    ),
+  );
+});
+
 it("take then put back restores every entry in order without trimming or replacing snapshots", async () => {
   await fc.assert(
     fc.property(fc.array(entry, { minLength: 1, maxLength: 40 }), (entries) => {
