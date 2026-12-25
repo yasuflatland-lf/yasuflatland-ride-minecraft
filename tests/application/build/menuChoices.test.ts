@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { MenuChoices } from "../../../src/application/build/menuChoices";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import {
   buildMenu,
@@ -248,7 +248,7 @@ it("validates utility availability before dispatching", async () => {
       (confirmed, clipboard, history) => {
         const { session, cases, choices } = setupMenuChoices();
         session.clearSelection();
-        const box = boxOf(from, to);
+        const box = cellBox(from, to);
         if (confirmed) session.confirmBox(selectionOf(overworld, box, stone));
         if (clipboard)
           holdClipboard(
@@ -293,8 +293,8 @@ it("ends paste aiming and clears the clipboard and confirmed box", () => {
   }
   expect(cases.endPasting.execute).not.toHaveBeenCalled();
   session.completeCopy(
-    selectionOf(overworld, boxOf(from, to), stone),
-    structureClipboard(boxOf(from, to), () => stone),
+    selectionOf(overworld, cellBox(from, to), stone),
+    structureClipboard(cellBox(from, to), () => stone),
   );
   expect(choices.choosePaste(playerId, "endPaste")).toBe(true);
   expect(cases.endPasting.execute).toHaveBeenCalledExactlyOnceWith(playerId);
@@ -360,7 +360,7 @@ it("dispatches each offered paste entry exactly once and ignores all unoffered i
         const { session, choices, cases } = setupMenuChoices();
         session.clearSelection();
         if (aiming) {
-          const box = boxOf(from, to);
+          const box = cellBox(from, to);
           session.completeCopy(
             selectionOf(overworld, box, stone),
             structureClipboard(box, () => stone),
@@ -479,7 +479,7 @@ it.each([
   (entry, result, delta) => {
     const { session, choices, cases, refresh } = setupMenuChoices();
     expect(choices.choosePlacer(playerId, entry)).toBe(false);
-    const box = boxOf(from, to);
+    const box = cellBox(from, to);
     session.completeCopy(
       selectionOf(overworld, box, stone),
       structureClipboard(box),

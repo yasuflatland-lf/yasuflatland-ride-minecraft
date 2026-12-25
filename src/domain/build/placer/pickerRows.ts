@@ -36,8 +36,8 @@ export function pickerRows(
   }
 
   const main = [...engine, ...announced];
-  // Without announcements the engine rows keep the catalog's order.
-  if (input.announced.length > 0) main.sort(byName);
+  // Guarantee name order here so it doesn't depend on the catalog's order.
+  main.sort(byName);
   return [...main, ...typed];
 }
 
