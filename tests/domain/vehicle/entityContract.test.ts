@@ -16,6 +16,7 @@ import {
   transformingProperties,
 } from "../../../src/domain/vehicle/motion/transformingEntity";
 import { CORE_EVENT_PREFIXES } from "../../support/coreContract";
+import { testBank } from "../../support/transforming";
 
 const TRACKS = {
   properties: { phase: { type: "int", range: [0, 2] } },
@@ -23,7 +24,7 @@ const TRACKS = {
 } as const;
 
 const TRANSFORMING = {
-  properties: transformingProperties(10),
+  properties: transformingProperties(testBank(10)),
   events: TRANSFORMING_EVENTS,
 };
 

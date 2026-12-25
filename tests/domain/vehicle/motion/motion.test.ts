@@ -10,10 +10,7 @@ import {
   type Vec2,
 } from "../../../../src/domain/shared/vec";
 import { toDriveInput } from "../../../../src/domain/vehicle/driveInput";
-import {
-  BULLDOZER_MOTION,
-  BULLDOZER_TYRES,
-} from "../../../../src/domain/vehicle/kinds/bulldozer/profile";
+import { BULLDOZER_MOTION } from "../../../../src/domain/vehicle/kinds/bulldozer/profile";
 import {
   CAMPER_MOTION,
   CAMPER_TYRES,
@@ -31,6 +28,7 @@ import {
 import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import { FORMS } from "../../../../src/domain/vehicle/motion/forms";
+import { NO_HANDBRAKE_NO_CREEP } from "../../../../src/domain/vehicle/motion/limits";
 import type { GroundInput } from "../../../../src/domain/vehicle/motion/motion";
 import {
   alignOnMount,
@@ -504,7 +502,7 @@ describe.each([
   ["camper", CAMPER_MOTION, CAMPER_TYRES.creepSpeed],
   ["sports boat", SPORTSBOAT_MOTION, SPORTSBOAT_SPEC.creepSpeed],
   ["scooter", SCOOTER_MOTION, SCOOTER_TYRES.creepSpeed],
-  ["bulldozer", BULLDOZER_MOTION, BULLDOZER_TYRES.creepSpeed],
+  ["bulldozer", BULLDOZER_MOTION, NO_HANDBRAKE_NO_CREEP.creepSpeed],
 ] as const)("updateSpeed (%s)", (_kind, limits, creepSpeed) => {
   const speed = fc.double({
     min: -limits.maxReverse,

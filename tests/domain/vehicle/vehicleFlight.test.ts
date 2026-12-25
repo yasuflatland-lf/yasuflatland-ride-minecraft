@@ -27,6 +27,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { stepBank } from "../../../src/domain/vehicle/motion/bank";
 import type { Form } from "../../../src/domain/vehicle/motion/forms";
+import { turnFraction } from "../../../src/domain/vehicle/motion/turn";
 import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import {
@@ -382,11 +383,9 @@ describe("Vehicle banking (ADR 0026)", () => {
             expect(bankNow).toBe(
               stepBank(
                 sent ?? 0,
+                turnFraction(before, drive.yaw, SUV_MOTION.turnRate),
                 drive.form,
-                before,
-                drive.yaw,
-                SUV_MOTION.turnRate,
-                SUV_TRANSFORMING,
+                SUV_TRANSFORMING.bank,
               ),
             );
             if (tick === 59) expect(Math.sign(bankNow)).toBe(-steer);
