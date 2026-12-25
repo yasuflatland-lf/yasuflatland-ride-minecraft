@@ -32,6 +32,15 @@ export const SPEC = Object.freeze({
   repelPushUp: 0.3,
   // Placing and picking up vehicles (ADR 0008)
   placementWaterClimb: 16, // cells a placement climbs a water column to find its surface (ADR 0051)
+  seatExit: {
+    // A player's box is 0.6 wide; the margin keeps a box that only touches a cell
+    // boundary from counting the next column (ADR 0141).
+    halfWidth: 0.299,
+    // Tracks on a block lower than a full one (a dirt path, farmland, mud, soul sand or a
+    // bottom slab) stand inside its row at least half a block up (ADR 0136), so the
+    // exit's floor-height cell beside them is that ground block, not the space above it.
+    raisedFloor: 0.5,
+  },
   hitsToBreak: 3,
   hitResetTicks: ticks(100),
   headlightSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS,
