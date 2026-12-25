@@ -159,14 +159,17 @@ class OccupantModel {
   exit(p: PlayerId, t: RoofTentId) {
     this.expected.delete(t);
     this.awaitingScan.delete(t);
-    this.exited.add(p);
+    if (this.tracked.get(p)?.tent === t) this.tracked.delete(p);
+    const other = this.tracked.get(p)?.tent;
+    // Before a scan, a second record can still be watched and conceal the player again after the immediate reveal.
+    if (!other || !this.loaded.has(other) || this.expected.get(other) !== p)
+      this.exited.add(p);
     // I9. A valid menu exit, renewed sneak, or post-grace dismount (even with sneak held) clears the tent and reveals the player.
     assert(!this.world.occupants.has(t), "exit must clear the tent");
     assert(
       this.world.reveal.mock.calls.some(([id]) => id === p),
       "missing reveal",
     );
-    this.tracked.delete(p);
     this.seats.delete(p);
     assert(!this.hidden.has(p), "exit must reveal");
     assert(
@@ -367,6 +370,8 @@ class OccupantModel {
       }
       if (!sneaking) state.released = true;
       if (seat === true && state.age % spec.concealRefreshTicks === 0) {
+        // A tap or reload can resume the other tent's watch between exit and this tick.
+        this.exited.delete(p);
         refreshes++;
         assert(this.world.conceal.mock.calls.some(([id]) => id === p));
       }
@@ -617,5 +622,86 @@ it("starts a fresh watch when re-entering before the menu exit is observed", asy
     { kind: "tick", n: 5 },
     { kind: "answerForm", result: "busy", choice: "exit" },
     { kind: "tick", n: 5 },
+  ]);
+});
+
+const a = asRoofTentId("a");
+const b = asRoofTentId("b");
+function pressTent(tent: RoofTentId): Input<"press"> {
+  return {
+    kind: "press",
+    player: asPlayerId("p"),
+    tent,
+    fromFoot: false,
+    atFoot: false,
+    inReach: true,
+  };
+}
+
+it("restores the only loaded record after a menu exit from another tent", async () => {
+  await run([
+    pressTent(b),
+    { kind: "tick", n: 1 },
+    { kind: "unloadTent", tent: b },
+    pressTent(a),
+    { kind: "tick", n: 19 },
+    { kind: "answerForm", result: "answered", choice: "exit" },
+    { kind: "loadTent", tent: b },
+    { kind: "tick", n: 1 },
+  ]);
+});
+
+it("restores the only loaded record when the tracked tent is unloaded", async () => {
+  await run([
+    pressTent(b),
+    { kind: "tick", n: 1 },
+    { kind: "unloadTent", tent: b },
+    pressTent(a),
+    { kind: "tick", n: 19 },
+    { kind: "unloadTent", tent: a },
+    { kind: "loadTent", tent: b },
+    { kind: "tick", n: 1 },
+  ]);
+});
+
+it("keeps watching the second tent when the first tent's form is answered with exit", async () => {
+  await run([
+    pressTent(a),
+    { kind: "tick", n: 5 },
+    { kind: "unloadTent", tent: a },
+    pressTent(b),
+    { kind: "loadTent", tent: a },
+    { kind: "answerForm", result: "answered", choice: "exit" },
+    { kind: "tick", n: 1 },
+  ]);
+});
+
+it("allows concealment when a tap resumes tracking another saved tent after exit", async () => {
+  await run([
+    pressTent(a),
+    { kind: "tick", n: 1 },
+    { kind: "unloadTent", tent: a },
+    pressTent(b),
+    { kind: "tick", n: 5 },
+    { kind: "loadTent", tent: a },
+    { kind: "answerForm", result: "answered", choice: "exit" },
+    { kind: "setSeated", player: asPlayerId("p"), tent: a, seated: true },
+    pressTent(a),
+    { kind: "tick", n: 1 },
+  ]);
+});
+
+it("allows concealment when the watched tent reloads between exit and the next tick", async () => {
+  await run([
+    pressTent(a),
+    { kind: "tick", n: 5 },
+    { kind: "unloadTent", tent: a },
+    pressTent(b),
+    { kind: "loadTent", tent: a },
+    { kind: "unloadTent", tent: b },
+    { kind: "answerForm", result: "answered", choice: "exit" },
+    { kind: "loadTent", tent: b },
+    { kind: "setSeated", player: asPlayerId("p"), tent: b, seated: true },
+    { kind: "tick", n: 1 },
   ]);
 });

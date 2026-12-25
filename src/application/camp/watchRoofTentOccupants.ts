@@ -39,7 +39,11 @@ export class WatchRoofTentOccupants {
       const occupant = this.world.occupantOf(tentId);
       if (occupant === undefined) continue;
       const entry = this.tracked.get(occupant);
-      if (entry && entry.tentId !== tentId) {
+      if (
+        entry &&
+        entry.tentId !== tentId &&
+        this.world.occupantOf(entry.tentId) === occupant
+      ) {
         const { keep, release } = keptClaim(
           entry.tentId,
           tentId,
