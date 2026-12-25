@@ -16,22 +16,19 @@ const animations = read(
 const states = read(`${RP}animation_controllers/yasu_ride/beach_chair.ac.json`)
   .animation_controllers["controller.animation.yasu_ride.beach_chair.form"];
 const folded = "query.property('yasu_ride:folded')";
-const { bedOutline, topHalf, topPx } = BEACH_CHAIR_SPEC;
-const chairWidth = (bedOutline.maxX - bedOutline.minX) / 16;
-const chairHitboxes = [
-  bedOutline.minZ / 16 + chairWidth / 2,
-  (bedOutline.minZ + bedOutline.maxZ) / 32,
-  bedOutline.maxZ / 16 - chairWidth / 2,
-].map((z) => ({
-  width: chairWidth,
+const { cells, topHalf, topPx } = BEACH_CHAIR_SPEC;
+const width = (2 * topHalf.halfX) / 16;
+const halfLengthPx = cells.length * 8 - 1;
+const endZ = halfLengthPx / 16 - width / 2;
+const chairHitboxes = [-endZ, 0, endZ].map((z) => ({
+  width,
   height: (2 * topPx) / 16,
-  pivot: [(bedOutline.minX + bedOutline.maxX) / 32, topPx / 16, z],
+  pivot: [0, topPx / 16, z],
 }));
-const tableWidth = (2 * topHalf.halfX) / 16;
 const tableHitboxes = [-1, 1].map((sign) => ({
-  width: tableWidth,
+  width,
   height: topPx / 16,
-  pivot: [0, topPx / 32, sign * (topHalf.halfZ / 16 - tableWidth / 2)],
+  pivot: [0, topPx / 32, sign * (topHalf.halfZ / 16 - width / 2)],
 }));
 
 describe("Beach Chair assets", () => {

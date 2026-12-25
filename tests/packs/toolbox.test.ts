@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
+import { stockOf } from "../../src/domain/toolbox/stock";
 import { VEHICLE_KINDS } from "../../src/domain/vehicle/kind";
 import { fleetLimitOf } from "../../src/domain/vehicle/kinds/index";
 import { TOOLBOX_BUILD_ITEMS } from "../../src/infrastructure/build/identifiers";
 import { itemEntry } from "../../src/infrastructure/toolbox/itemEntry";
-import { toolboxStock } from "../../src/infrastructure/toolbox/stock";
 import {
   EQUIPMENT_SWITCH_TYPES,
   ITEM_TYPE,
@@ -12,6 +12,7 @@ import {
   TOOLBOX_VEHICLE_ITEMS,
 } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import {
+  WARP_BLOCK_MENU_ENTRY,
   WARP_BLOCK_TYPE,
   WARP_TOOL_TYPE,
 } from "../../src/infrastructure/warp/identifiers";
@@ -33,7 +34,7 @@ it("keeps the toolbox out of creative catalog groups", () => {
   }
 });
 
-const stock = toolboxStock({
+const stock = stockOf({
   vehicles: TOOLBOX_VEHICLE_ITEMS,
   building: TOOLBOX_BUILD_ITEMS,
   warpTool: WARP_TOOL_TYPE,
@@ -103,7 +104,9 @@ it("orders vehicles, building tools and equipment for the menu", () => {
 
 it("provides every item icon", () => {
   for (const item of items) {
-    const { iconPath } = itemEntry(item.id);
+    const { iconPath } = itemEntry(item.id, {
+      [WARP_BLOCK_TYPE]: WARP_BLOCK_MENU_ENTRY,
+    });
     expect(existsSync(`${RP}/${iconPath}.png`), iconPath).toBe(true);
   }
 });

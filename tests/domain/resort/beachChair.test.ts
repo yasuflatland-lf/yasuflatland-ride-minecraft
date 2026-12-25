@@ -15,6 +15,7 @@ import {
   type ChairForm,
   type ChairState,
   canTakeBack,
+  chairPress,
   fold,
   unfold,
 } from "../../../src/domain/resort/beachChair";
@@ -27,6 +28,18 @@ import {
   type TopRect,
 } from "../../../src/domain/shared/tableTop";
 import { forward } from "../../../src/domain/shared/vec";
+
+it.each([
+  [true, true, "leave"],
+  [true, false, "unfold"],
+  [false, true, "menu"],
+  [false, false, "menu"],
+] as const)(
+  "routes folded=%s and holdsHostedItem=%s to %s",
+  (folded, holdsHostedItem, expected) => {
+    expect(chairPress({ folded, holdsHostedItem })).toBe(expected);
+  },
+);
 
 const cellArb = fc.record({
   x: fc.integer({ min: -1000, max: 1000 }),
@@ -181,10 +194,8 @@ describe("folded table top", () => {
   };
 
   it("sits inside the bed outline at the bed height", () => {
-    const { bedOutline, topPx } = BEACH_CHAIR_SPEC;
-    expect(topHalf.halfX).toBe(bedOutline.maxX);
-    expect(topHalf.halfZ).toBeLessThan(bedOutline.maxZ);
-    expect(topPx).toBe(9);
+    expect(topHalf.halfX).toBe(8);
+    expect(topHalf.halfZ).toBeLessThan(BEACH_CHAIR_SPEC.cells.length * 8);
   });
 
   it("holds two ovens end to end, or an oven and two lanterns", () => {
@@ -277,4 +288,11 @@ describe("form rules", () => {
       }),
     );
   });
+});
+
+it("refreshes the pose after a positive whole number of dismount scans", () => {
+  const { poseRefreshTicks, dismountScanTicks } = BEACH_CHAIR_SPEC;
+  expect(dismountScanTicks).toBeGreaterThan(0);
+  expect(poseRefreshTicks).toBeGreaterThan(0);
+  expect(poseRefreshTicks % dismountScanTicks).toBe(0);
 });

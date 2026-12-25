@@ -14,6 +14,20 @@ export class SyncToolbox {
   ) {}
 
   run(playerId: PlayerId): void {
+    const decision = this.decide(playerId);
+    if (decision?.change === "give")
+      this.inventory.give(playerId, [this.toolbox]);
+    if (decision?.change === "remove")
+      this.inventory.clear(playerId, decision.slots);
+  }
+
+  grantIfMissing(playerId: PlayerId): void {
+    if (this.decide(playerId)?.change === "give") {
+      this.inventory.give(playerId, [this.toolbox]);
+    }
+  }
+
+  private decide(playerId: PlayerId) {
     const mode = this.players.modeOf(playerId);
     if (!mode) return;
     const stacks = this.inventory.stacks(playerId);
@@ -23,8 +37,6 @@ export class SyncToolbox {
     const atFeet =
       !carried &&
       this.drops.liesNear(playerId, this.toolbox, TOOLBOX_SPEC.atFeetRadius);
-    const change = toolboxChange(mode, { carried, atFeet });
-    if (change === "give") this.inventory.give(playerId, [this.toolbox]);
-    if (change === "remove") this.inventory.clear(playerId, slots);
+    return { change: toolboxChange(mode, { carried, atFeet }), slots };
   }
 }

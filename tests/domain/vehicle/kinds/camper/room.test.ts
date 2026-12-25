@@ -1046,7 +1046,7 @@ it("maps each level's cells to its own aisle cell on the floor, and rejects ever
         const levels = room.filter((c) => c.block.type === type);
         expect(levels).toHaveLength(2);
         for (const { x, y, z: cz } of levels) {
-          const spawn = bedSpawnCell(p, { x, y, z: cz });
+          const spawn = bedSpawnCell(p, cellOf({ x, y, z: cz }));
           expect(spawn).toEqual(aisle(z));
           expect(roomKeys.has(cellKey(cellOf(defined(spawn, "spawn"))))).toBe(
             false,

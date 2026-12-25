@@ -244,6 +244,9 @@ export class FakeWorld
   solidAt() {
     return false;
   }
+  flowStepAt(_id: VehicleId, _offset: Vec3): number | undefined {
+    return undefined;
+  }
   waterAt(id: string, offset: Vec3) {
     const snap = this.snapshots.find((s) => s.id === id);
     const waterAt = snap && waterQueries.get(snap);

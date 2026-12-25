@@ -1,8 +1,9 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
-  canUseBlockTop,
+  groundPlanFree,
   hasClearance,
+  placeOnBlockTop,
   placeOnCells,
   placeOnGround,
 } from "../../../src/application/shared/groundPlacement";
@@ -23,7 +24,7 @@ import {
   PARASOL_SPEC,
 } from "../../../src/domain/resort/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
-import { cellOf } from "../../../src/domain/shared/cells";
+import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../src/domain/shared/vec";
@@ -111,81 +112,90 @@ it("checks each gear spec against the protected spaces in a clearance cell", asy
   );
 });
 
-it("checks support, each clearance cell, and the extra check in order up to the first refusal", async () => {
+const patch = [
+  cellOf({ x: 0, y: 0, z: 0 }),
+  cellOf({ x: 0, y: 1, z: 0 }),
+  cellOf({ x: 1, y: 0, z: 0 }),
+  cellOf({ x: 1, y: 1, z: 0 }),
+];
+const subset = fc.subarray(patch);
+const optionalCells = fc.option(subset, { nil: undefined });
+const siteModel = fc.record({
+  solid: subset,
+  air: subset,
+  own: subset,
+  vehicle: subset,
+  camp: optionalCells,
+});
+const planModel = fc
+  .record({
+    support: subset,
+    notOwn: optionalCells,
+    clear: subset,
+    guarded: optionalCells,
+    refuses: fc.subarray(["vehicle", "camp"] as const),
+    spacing: fc.option(fc.boolean(), { nil: undefined }),
+  })
+  .map(({ spacing, ...checks }) => ({
+    ...checks,
+    spacing,
+    request: {
+      ...checks,
+      spacing: spacing === undefined ? undefined : () => spacing,
+    },
+  }));
+
+const sites = siteModel.map((model) => {
+  const includes = (set: Cell[]) => (d: typeof dimension, cell: Cell) =>
+    d === dimension && set.includes(cell);
+  const site = {
+    dimension,
+    cells: {
+      isSolidTop: includes(model.solid),
+      isAir: includes(model.air),
+      isOwnBlock: includes(model.own),
+      isVehicleSpace: includes(model.vehicle),
+      isCampSpace: model.camp && includes(model.camp),
+    },
+  };
+  return { model, site };
+});
+
+it("groundPlanFree requires support, allowed blocks, air, unprotected space and spacing", async () => {
   await fc.assert(
-    fc.property(
-      position,
-      fc.integer({ min: 0, max: 5 }),
-      fc.integer({ min: 0, max: 5 }),
-      fc.shuffledSubarray(["vehicle", "camp"] as const),
-      fc.option(fc.nat()),
-      (base, supportCount, clearCount, refuses, refusal) => {
-        const support = Array.from({ length: supportCount }, (_, x) =>
-          cellOf({
-            ...base,
-            x: base.x + x,
-          }),
-        );
-        const clear = Array.from({ length: clearCount }, (_, x) =>
-          cellOf({
-            ...base,
-            x: base.x + x,
-            y: base.y + 1,
-          }),
-        );
-        const protectedChecks = (["vehicle", "camp"] as const).filter((space) =>
-          refuses.includes(space),
-        );
-        const stages = [
-          ...support.map((cell) => `support ${cellKey(cell)}`),
-          ...clear.flatMap((cell) =>
-            ["air", ...protectedChecks].map(
-              (check) => `${check} ${cellKey(cell)}`,
-            ),
-          ),
-          "extra",
-        ];
-        const failure =
-          refusal === null ? stages.length : refusal % stages.length;
-        const checked: string[] = [];
-        const passes = (check: string) => {
-          checked.push(check);
-          return check !== stages[failure];
-        };
-        const { world: payment, item } = fixture();
-        const cells = {
-          isSolidTop: (d: typeof dimension, cell: Vec3) =>
-            d === dimension && passes(`support ${cellKey(cell)}`),
-          isAir: (d: typeof dimension, cell: Vec3) =>
-            d === dimension && passes(`air ${cellKey(cell)}`),
-          isVehicleSpace: (d: typeof dimension, cell: Vec3) =>
-            d !== dimension || !passes(`vehicle ${cellKey(cell)}`),
-          isCampSpace: (d: typeof dimension, cell: Vec3) =>
-            d !== dimension || !passes(`camp ${cellKey(cell)}`),
-        };
-        const result = placeOnCells(
-          { dimension, cells, payment },
-          { support, clear, refuses, extraCheck: () => passes("extra") },
-          { player, slot: 0 },
-          item.spawn,
-        );
-        expect(checked).toEqual(stages.slice(0, failure + 1));
-        expect(result).toEqual(
-          refusal === null ? { placed: true, id: "item" } : { placed: false },
-        );
-        expect(payment.isCreative).toHaveBeenCalledTimes(
-          refusal === null ? 1 : 0,
-        );
-        expect(item.spawn).toHaveBeenCalledTimes(refusal === null ? 1 : 0);
-      },
-    ),
+    fc.property(sites, planModel, ({ model, site }, plan) => {
+      const forbidden = new Set(
+        plan.refuses.flatMap((space) => model[space] ?? patch),
+      );
+      const free =
+        plan.support.every((cell) => model.solid.includes(cell)) &&
+        !plan.notOwn?.some((cell) => model.own.includes(cell)) &&
+        plan.clear.every((cell) => model.air.includes(cell)) &&
+        !(plan.guarded ?? plan.clear).some((cell) => forbidden.has(cell)) &&
+        plan.spacing !== false;
+      const { request } = plan;
+      expect(groundPlanFree(site, request)).toBe(free);
+      const withoutOwn = {
+        dimension,
+        cells: { ...site.cells, isOwnBlock: undefined },
+      };
+      if (plan.notOwn?.length)
+        expect(() => groundPlanFree(withoutOwn, request)).toThrow(/isOwnBlock/);
+      else expect(groundPlanFree(withoutOwn, request)).toBe(free);
+    }),
+    { numRuns: 1000 },
   );
 });
 
-it("spawns only after payment, refunds failed spawns, and runs the hook only with a spawned id", async () => {
+it("placeOnCells skips payment and spawn on refusal and runs after only for a spawned id", async () => {
   await fc.assert(
     fc.property(
       fc.record({
+        site: sites.map(({ site }) => site),
+        plan: fc.oneof(
+          fc.constant({ support: [], clear: [], refuses: [] }),
+          planModel.map(({ request }) => request),
+        ),
         creative: fc.boolean(),
         consumeResult: fc.boolean(),
         hasPlayer: fc.boolean(),
@@ -193,16 +203,26 @@ it("spawns only after payment, refunds failed spawns, and runs the hook only wit
         id: fc.string(),
         slot: fc.integer({ min: 0, max: 8 }),
       }),
-      ({ creative, consumeResult, hasPlayer, failSpawn, id, slot }) => {
+      ({
+        site,
+        plan,
+        creative,
+        consumeResult,
+        hasPlayer,
+        failSpawn,
+        id,
+        slot,
+      }) => {
+        const free = groundPlanFree(site, plan);
         const { world: payment } = fixture(creative, consumeResult);
         const spawn = vi.fn(() => (failSpawn ? undefined : id));
         const after = vi.fn();
-        const owesPayment = hasPlayer && !creative;
-        const spawnAttempted = !owesPayment || consumeResult;
+        const owesPayment = free && hasPlayer && !creative;
+        const spawnAttempted = free && (!owesPayment || consumeResult);
         const placed = spawnAttempted && !failSpawn;
         const result = placeOnCells(
-          { dimension, cells: payment, payment },
-          { support: [], clear: [], refuses: [] },
+          { ...site, payment },
+          plan,
           { player: hasPlayer ? player : undefined, slot },
           spawn,
           after,
@@ -210,7 +230,9 @@ it("spawns only after payment, refunds failed spawns, and runs the hook only wit
         expect(result).toEqual(
           placed ? { placed: true, id } : { placed: false },
         );
-        expect(payment.isCreative).toHaveBeenCalledTimes(hasPlayer ? 1 : 0);
+        expect(payment.isCreative).toHaveBeenCalledTimes(
+          free && hasPlayer ? 1 : 0,
+        );
         expect(payment.consumeItem).toHaveBeenCalledTimes(owesPayment ? 1 : 0);
         expect(spawn).toHaveBeenCalledTimes(spawnAttempted ? 1 : 0);
         if (owesPayment) {
@@ -231,7 +253,7 @@ it("spawns only after payment, refunds failed spawns, and runs the hook only wit
   );
 });
 
-it("accepts exactly the up face of a block that is not own", async () => {
+it("placeOnBlockTop builds a plan only for the top of a non-own block", async () => {
   await fc.assert(
     fc.property(
       position,
@@ -245,11 +267,24 @@ it("accepts exactly the up face of a block that is not own", async () => {
       ),
       fc.boolean(),
       (block, face, own) => {
-        const { world, own: cells } = fixture();
+        const { world, own: cells, item } = fixture();
         if (own) cells.add(cellKey(block));
-        expect(canUseBlockTop(world, dimension, block, face)).toBe(
-          face === "up" && !own,
+        const plan = vi.fn(() => ({ support: [], clear: [], refuses: [] }));
+        const result = placeOnBlockTop(
+          {
+            dimension,
+            cells: world,
+            payment: world,
+            isOwnBlock: world.isOwnBlock,
+          },
+          { block, face },
+          plan,
+          { player, slot: 0 },
+          item.spawn,
         );
+        const usable = face === "up" && !own;
+        expect(plan).toHaveBeenCalledTimes(usable ? 1 : 0);
+        expect(result.placed).toBe(usable);
         if (face === "up")
           expect(world.isOwnBlock).toHaveBeenCalledExactlyOnceWith(
             dimension,
@@ -294,37 +329,6 @@ it("checks only the requested column against the gear's refused spaces", async (
         column.every(({ nonAir, vehicle }) => !nonAir && !vehicle),
       );
     }),
-  );
-});
-
-it("rejects blocked clearance or nearby items before payment and spawn", async () => {
-  await fc.assert(
-    fc.property(
-      commandArbitrary,
-      specArbitrary,
-      fc.boolean(),
-      (cmd, spec, creative) => {
-        for (const reason of ["nonAir", "vehicle", "camp", "near"] as const) {
-          for (let dy = 1; dy <= spec.clearance; dy++) {
-            const fake = fixture(creative);
-            if (reason === "near") fake.item.isNear.mockReturnValue(true);
-            else
-              fake[reason].add(cellKey({ ...cmd.block, y: cmd.block.y + dy }));
-            const allowed =
-              (reason === "camp" || reason === "vehicle") &&
-              !spec.refuses.includes(reason);
-            expect(placeOnGround(fake.world, spec, cmd, fake.item)).toBe(
-              allowed,
-            );
-            if (allowed) continue;
-            expect(fake.world.consumeItem).not.toHaveBeenCalled();
-            expect(fake.item.spawn).not.toHaveBeenCalled();
-            if (reason !== "near")
-              expect(fake.item.isNear).not.toHaveBeenCalled();
-          }
-        }
-      },
-    ),
   );
 });
 

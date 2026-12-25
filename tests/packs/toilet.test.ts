@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { FURNITURE_SPEC } from "../../src/domain/resort/furniture";
+import { TOILET_SPEC } from "../../src/domain/resort/shows";
 import { FURNITURE_IDS } from "../../src/infrastructure/resort/identifiers";
 import { type Bone, turnedCorners } from "../support/geometry";
 import { readRgbaPng } from "../support/png";
@@ -70,14 +70,13 @@ describe("Toilet pack contract", () => {
       ),
     });
     const c = entity.components;
+    const { x, y, z } = TOILET_SPEC.seat;
     expect(c["minecraft:rideable"]).toEqual({
       seat_count: 1,
       family_types: ["player"],
       interact_text: "action.interact.yasu_ride.sit",
       crouching_skip_interact: true,
-      seats: FURNITURE_SPEC.toilet.seats.map(({ x, y, z }) => ({
-        position: [x, y, z],
-      })),
+      seats: [{ position: [x, y, z] }],
     });
     const seat = bones
       .find((b) => b.name === "seat")
@@ -85,7 +84,7 @@ describe("Toilet pack contract", () => {
     expect(seat).toBeDefined();
     const top = (seat?.origin[1] ?? 0) + (seat?.size[1] ?? 0);
     expect(top).toBeCloseTo(8.06, 6);
-    expect(FURNITURE_SPEC.toilet.seats[0]?.y).toBeCloseTo(top / 16 - 0.24, 3);
+    expect(TOILET_SPEC.seat.y).toBeCloseTo(top / 16 - 0.24, 3);
   });
 
   it("covers every turned corner with its hitbox and stays inside one cell", async () => {

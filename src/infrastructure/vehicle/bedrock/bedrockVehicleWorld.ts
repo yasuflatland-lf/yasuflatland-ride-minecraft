@@ -24,14 +24,12 @@ import type {
 } from "../../../domain/vehicle/dock/dock";
 import type { DockCell, HoldPose } from "../../../domain/vehicle/dock/floor";
 import type { EngineCommand } from "../../../domain/vehicle/drive";
-import type { RawInput } from "../../../domain/vehicle/driveInput";
 import type { LitCell } from "../../../domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
 import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
-import type { VehicleTestStore } from "../testInput/vehicleTestStore";
 import type { ActionBarLog } from "./actionBarLog";
 import { BedrockLoadedVehicles } from "./bedrockLoadedVehicles";
 import { BedrockRiderEffects } from "./bedrockRiderEffects";
@@ -53,6 +51,7 @@ import { SeatFillers } from "./seatFillers";
 import { ShelterBlocks } from "./shelterBlocks";
 import { StandIns } from "./standIns";
 import { systemClock } from "./systemClock";
+import type { TestDrive } from "./testDrive";
 import { VehicleHolds } from "./vehicleHolds";
 import { VehicleReleaser } from "./vehicleReleaser";
 
@@ -71,8 +70,7 @@ export class BedrockVehicleWorld implements DriveWorld {
 
   constructor(
     index: EntityIndex,
-    testInputs: VehicleTestStore<RawInput>,
-    testHeldItems: VehicleTestStore<string>,
+    testDrive: TestDrive | undefined,
     campSpace: SpaceCheck,
     dockBlocks: DockLayer,
     restoredReaders: RestoredReaders,
@@ -93,8 +91,7 @@ export class BedrockVehicleWorld implements DriveWorld {
     this.releaser = new VehicleReleaser(headlightBlocks, dockBlocks, helpers);
     this.loaded = new BedrockLoadedVehicles(
       index,
-      testInputs,
-      testHeldItems,
+      testDrive,
       headlightBlocks,
       dockBlocks,
       restoredReaders,
@@ -128,19 +125,19 @@ export class BedrockVehicleWorld implements DriveWorld {
   }
 
   /** The vehicle whose laid room door is at this cell, if any (ADR 0068). */
-  dockDoorOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined {
+  dockDoorOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined {
     return this.space.dockDoorOwner(dimensionId, cell);
   }
 
   /** The vehicle that laid any dock block at this cell, if any (ADR 0093). */
-  dockCellOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined {
+  dockCellOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined {
     return this.space.dockCellOwner(dimensionId, cell);
   }
 
   /** The vehicle whose laid dock block this is, while the world still holds it (ADR 0096). */
   dockBlockOwner(
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
     typeId: string,
   ): VehicleId | undefined {
     return this.space.dockBlockOwner(dimensionId, cell, typeId);
@@ -151,7 +148,7 @@ export class BedrockVehicleWorld implements DriveWorld {
    * loaded vehicle's footprint, turned to any heading, reaches into `cell` at a height
    * within its kind's placement clearance (ADR 0122).
    */
-  isVehicleSpace(dimensionId: DimensionId, cell: Vec3): boolean {
+  isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean {
     return this.space.isVehicleSpace(dimensionId, cell);
   }
 
@@ -171,6 +168,10 @@ export class BedrockVehicleWorld implements DriveWorld {
     return this.surroundings.waterAt(vehicleId, offset);
   }
 
+  flowStepAt(vehicleId: VehicleId, offset: Vec3): number | undefined {
+    return this.surroundings.flowStepAt(vehicleId, offset);
+  }
+
   lavaAt(vehicleId: VehicleId, offset: Vec3): boolean {
     return this.surroundings.lavaAt(vehicleId, offset);
   }
@@ -185,7 +186,7 @@ export class BedrockVehicleWorld implements DriveWorld {
 
   blockTypes(
     vehicleId: VehicleId,
-    cells: readonly Vec3[],
+    cells: readonly Cell[],
   ): (string | undefined)[] {
     return this.surroundings.blockTypes(vehicleId, cells);
   }

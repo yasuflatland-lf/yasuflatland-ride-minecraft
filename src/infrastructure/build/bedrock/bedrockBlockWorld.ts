@@ -2,6 +2,11 @@ import { BlockPermutation, type Dimension, world } from "@minecraft/server";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import type { BlockState } from "../../../domain/build/blockState";
+import {
+  type CellFacts,
+  mayEditCell,
+  mayRestoreCell,
+} from "../../../domain/build/edit/cellProtection";
 import type { HeightRange } from "../../../domain/build/heightRange";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
@@ -53,16 +58,26 @@ export class BedrockBlockWorld implements BuildBlockWorld {
   }
 
   mayRestore(dimensionId: DimensionId, cell: Cell): boolean {
-    return !this.deps.isProtected(dimensionId, cell);
+    return mayRestoreCell({
+      claimed: this.deps.isProtected(dimensionId, cell),
+    });
   }
 
   mayEdit(dimensionId: DimensionId, cell: Cell): boolean {
-    if (this.deps.isProtected(dimensionId, cell)) return false;
+    const claimed = this.deps.isProtected(dimensionId, cell);
+    const block = claimed ? undefined : this.readBlockFacts(dimensionId, cell);
+    return mayEditCell({ claimed, block });
+  }
+
+  private readBlockFacts(
+    dimensionId: DimensionId,
+    cell: Cell,
+  ): CellFacts["block"] {
     try {
       const block = world.getDimension(dimensionId).getBlock(cell);
-      return block !== undefined && !block.hasTag(LAID_BLOCK_TAG);
+      return block && { laid: block.hasTag(LAID_BLOCK_TAG) };
     } catch {
-      return false;
+      return undefined;
     }
   }
 }

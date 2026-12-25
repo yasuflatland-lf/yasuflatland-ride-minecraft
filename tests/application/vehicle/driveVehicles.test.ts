@@ -87,6 +87,23 @@ function ramAhead(over: Parameters<typeof snapshot>[1]): string[] {
 }
 
 describe("DriveVehicles", () => {
+  it("forwards the drive's flow probe with the vehicle id and offset", () => {
+    const world = new FakeWorld();
+    const repo = new InMemoryRepo();
+    const probe = vi.spyOn(world, "flowStepAt").mockReturnValue(6);
+    const offset = { x: 1, y: 0.5, z: -2 };
+    let step: number | undefined;
+    const drive = driveReturning((_raw, ctx) => {
+      step = ctx.flowStepAt?.(offset);
+      return {};
+    });
+    repo.save(new Vehicle(asVehicleId("a"), SUV_PROFILE, drive));
+    world.snapshots = [snapshot("a", {})];
+    new DriveVehicles(world, repo, logger()).execute(0);
+    expect(probe).toHaveBeenCalledWith("a", offset);
+    expect(step).toBe(6);
+  });
+
   it("sends the parked ceiling and clears it as soon as the driver accelerates", () => {
     const world = new FakeWorld();
     const keep = vi.spyOn(world, "keepShelter");
@@ -558,7 +575,7 @@ describe("DriveVehicles", () => {
         const cut = [{ x: 9, z: 9, bottom: 64 }];
         const pave = {
           block: "minecraft:stone",
-          cells: [{ x: 9, y: 63, z: 9 }],
+          cells: [cellOf({ x: 9, y: 63, z: 9 })],
         };
         const commands = [
           { type: "setProperty", name: "bank", value: 1 },

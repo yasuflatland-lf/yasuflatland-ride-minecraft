@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { cellOf } from "../../../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../../../src/domain/shared/vec";
 import type { HoldPose } from "../../../../../src/domain/vehicle/dock/floor";
 import { parseDecor } from "../../../../../src/domain/vehicle/kinds/camper/decorData";
@@ -217,7 +218,7 @@ describe("drawer press ray targets", () => {
 
 const recordedPose: HoldPose = { x: -0.5, y: -60, z: 5.5, yaw: 0 };
 const recordedEye = { x: -0.15, y: -58.48, z: 4.5 };
-const floorCell = { x: -1, y: -60, z: 4 };
+const floorCell = cellOf({ x: -1, y: -60, z: 4 });
 function floorHit(
   pose: HoldPose,
   eye: Vec3,

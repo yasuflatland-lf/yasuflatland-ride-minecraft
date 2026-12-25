@@ -110,6 +110,27 @@ describe("TentFlaps (ADR 0132)", () => {
     expect(sentValues(flaps, 3 * STEPS)).toEqual(new Map([["left", 1]]));
   });
 
+  it("restores a non-finite saved flap closed and sends zero first", async () => {
+    await fc.assert(
+      fc.property(
+        arbFlap,
+        fc.constantFrom(NaN, Infinity, -Infinity),
+        (flap, saved) => {
+          const flaps = new TentFlaps((id) => (id === flap ? saved : 0));
+          expect(flaps.isOpen(flap)).toBe(false);
+          expect(flaps.swing()).toContainEqual({ flap, open: 0 });
+        },
+      ),
+      {
+        examples: [
+          ["front", NaN],
+          ["left", Infinity],
+          ["right", -Infinity],
+        ],
+      },
+    );
+  });
+
   it("restores each flap from its saved value with the storage doors' rounding (ADR 0121)", async () => {
     await fc.assert(
       fc.property(

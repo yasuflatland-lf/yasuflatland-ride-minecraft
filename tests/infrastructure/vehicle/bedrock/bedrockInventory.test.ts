@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
@@ -102,19 +101,17 @@ describe("BedrockInventory", () => {
     ).toBeUndefined();
   });
 
-  it("reports the gift flag only when it is exactly true", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(true, false, undefined, "true"), (stored) => {
-        const { player, inventory } = fixture();
-        player.getDynamicProperty.mockReturnValue(stored);
-        expect(
-          inventory.receivedGift(asPlayerId("player"), "camping_gear_box"),
-        ).toBe(stored === true);
-        expect(player.getDynamicProperty).toHaveBeenCalledWith(
-          GIFT_RECEIVED_PROPERTY.camping_gear_box,
-        );
-      }),
-    );
+  it("reports the gift flag only when it is exactly true", () => {
+    for (const stored of [true, false, undefined, "true"]) {
+      const { player, inventory } = fixture();
+      player.getDynamicProperty.mockReturnValue(stored);
+      expect(
+        inventory.receivedGift(asPlayerId("player"), "camping_gear_box"),
+      ).toBe(stored === true);
+      expect(player.getDynamicProperty).toHaveBeenCalledWith(
+        GIFT_RECEIVED_PROPERTY.camping_gear_box,
+      );
+    }
     expect(GIFT_RECEIVED_PROPERTY.camping_gear_box).toBe(
       "yasu_ride:camping_gear_given",
     );

@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { asVehicleId, type VehicleId } from "../../../../src/domain/shared/ids";
-import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInput/vehicleTestStore";
+import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testHooks/vehicleTestStore";
 
 const value = fc.string();
 

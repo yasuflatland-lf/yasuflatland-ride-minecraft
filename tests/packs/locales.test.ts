@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { CHAIR_MENU_CHOICES } from "../../src/domain/resort/beachChair";
 import { SLEEP_MESSAGES } from "../../src/domain/shared/sleep";
-import { TOOLBOX_GROUPS } from "../../src/domain/toolbox/stock";
+import { stockOf, TOOLBOX_GROUPS } from "../../src/domain/toolbox/stock";
 import { HINTS } from "../../src/domain/vehicle/hints";
 import { DECOR_MESSAGES } from "../../src/domain/vehicle/kinds/camper/decorMessages";
 import { PARK_MESSAGES } from "../../src/domain/vehicle/kinds/camper/groundCheck";
@@ -30,7 +30,6 @@ import {
 } from "../../src/infrastructure/resort/identifiers";
 import { messageKey } from "../../src/infrastructure/shared/identifiers";
 import { itemEntry } from "../../src/infrastructure/toolbox/itemEntry";
-import { toolboxStock } from "../../src/infrastructure/toolbox/stock";
 import {
   hintKey,
   navDestinationLabelKey,
@@ -38,6 +37,7 @@ import {
   TOOLBOX_VEHICLE_ITEMS,
 } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import {
+  WARP_BLOCK_MENU_ENTRY,
   WARP_BLOCK_TYPE,
   WARP_TOOL_TYPE,
 } from "../../src/infrastructure/warp/identifiers";
@@ -82,7 +82,7 @@ function interactLabels(): string[] {
 }
 
 const points = ["n", "ne", "e", "se", "s", "sw", "w", "nw"];
-const stock = toolboxStock({
+const stock = stockOf({
   vehicles: TOOLBOX_VEHICLE_ITEMS,
   building: TOOLBOX_BUILD_ITEMS,
   warpTool: WARP_TOOL_TYPE,
@@ -143,7 +143,11 @@ const SCRIPT_KEYS: readonly {
       "yasu_ride.toolbox.nothing_to_put_away",
       ...Object.values(stock)
         .flat()
-        .map((item) => itemEntry(item.id).textKey),
+        .map(
+          (item) =>
+            itemEntry(item.id, { [WARP_BLOCK_TYPE]: WARP_BLOCK_MENU_ENTRY })
+              .textKey,
+        ),
     ],
   },
   {

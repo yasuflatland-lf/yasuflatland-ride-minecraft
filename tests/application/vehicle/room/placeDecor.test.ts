@@ -3,6 +3,7 @@ import {
   PlaceDecor,
   type PlaceDecorCommand,
 } from "../../../../src/application/vehicle/room/placeDecor";
+import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { decorSlot } from "../../../../src/domain/vehicle/kinds/camper/decor";
 import { decorSlotCell } from "../../../../src/domain/vehicle/kinds/camper/decorCells";
@@ -122,11 +123,7 @@ describe("PlaceDecor (ADR 0093, 0097)", () => {
       y: 2 * aim.y - eye.y,
       z: 2 * aim.z - eye.z,
     };
-    const cell = {
-      x: Math.floor(point.x),
-      y: Math.floor(point.y),
-      z: Math.floor(point.z),
-    };
+    const cell = cellOf(point);
     expect(
       place.execute({
         ...cmd,

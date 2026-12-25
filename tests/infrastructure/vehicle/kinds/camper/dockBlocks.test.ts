@@ -694,7 +694,7 @@ it("finds the owner of any laid cell, but of a door only through doorOwner, in t
     expect(docks.cellOwner(here, c)).toBe(f.car.id);
     expect(docks.cellOwner(asDimensionId("nether"), c)).toBeUndefined();
   }
-  expect(docks.cellOwner(here, { x: 0, y: 70, z: 0 })).toBeUndefined();
+  expect(docks.cellOwner(here, cellOf({ x: 0, y: 70, z: 0 }))).toBeUndefined();
   const floor = defined(
     roomCells.find((c) => c.block.type === "floor"),
     "floor cell",

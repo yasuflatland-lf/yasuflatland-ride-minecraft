@@ -1,4 +1,5 @@
 import {
+  type BeachChairPose,
   beachChairCells,
   beachChairClearCells,
   beachChairOrigin,
@@ -13,7 +14,7 @@ import { BEACH_CHAIR_SPEC } from "../../domain/resort/spec";
 import type { BlockFace } from "../../domain/shared/blockFace";
 import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
-import { canUseBlockTop, placeOnCells } from "../shared/groundPlacement";
+import { placeOnBlockTop } from "../shared/groundPlacement";
 import type { BeachChairWorld } from "./ports/beachChairWorld";
 
 export class PlaceBeachChair {
@@ -32,22 +33,30 @@ export class PlaceBeachChair {
       world.showBlocked(player);
       return false;
     };
-    if (!canUseBlockTop(world, dimension, block, face)) return blocked();
-    const pose = beachChairPose(block, yaw);
-    const result = placeOnCells(
-      { dimension, cells: world, payment: world },
+    let pose: BeachChairPose;
+    const result = placeOnBlockTop(
       {
-        support: beachChairSupportCells(pose),
-        clear: beachChairClearCells(pose),
-        refuses: BEACH_CHAIR_SPEC.refuses,
-        extraCheck: () => {
-          const occupied = world.resortGearCells(
-            dimension,
-            beachChairOrigin(pose),
-            RESORT_GEAR_QUERY_RADIUS,
-          );
-          return !overlapsAny(beachChairCells(pose), occupied);
-        },
+        dimension,
+        cells: world,
+        payment: world,
+        isOwnBlock: world.isOwnBlock.bind(world),
+      },
+      { block, face },
+      () => {
+        pose = beachChairPose(block, yaw);
+        return {
+          support: beachChairSupportCells(pose),
+          clear: beachChairClearCells(pose),
+          refuses: BEACH_CHAIR_SPEC.refuses,
+          spacing: () => {
+            const occupied = world.resortGearCells(
+              dimension,
+              beachChairOrigin(pose),
+              RESORT_GEAR_QUERY_RADIUS,
+            );
+            return !overlapsAny(beachChairCells(pose), occupied);
+          },
+        };
       },
       { player, slot },
       () => world.spawn(dimension, pose),

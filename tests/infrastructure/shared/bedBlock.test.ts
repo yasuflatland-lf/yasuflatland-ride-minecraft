@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SleepInBed } from "../../../src/application/shared/sleepInBed";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { registerBedBlock } from "../../../src/infrastructure/shared/bedBlock";
 
 type Startup = (ev: {
@@ -104,7 +105,7 @@ it.each([true, false])(
   "uses the resolved spawn cell or falls back when absent: %s (ADR 0182)",
   (resolved) => {
     const cell = { x: 1, y: 65, z: 2 };
-    const spawn = { x: 0, y: 65, z: -3 };
+    const spawn = cellOf({ x: 0, y: 65, z: -3 });
     const spawnCellFor = vi.fn(() => (resolved ? spawn : undefined));
     const { execute } = registered("yasu_ride:test_bed", spawnCellFor);
     const [, component] = game.register.mock.calls[0] ?? [];

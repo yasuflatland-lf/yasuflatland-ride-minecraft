@@ -78,6 +78,7 @@ export interface LoadedVehicleWorld {
 
 export interface SurroundingsWorld {
   waterAt(vehicleId: VehicleId, offset: Vec3): boolean;
+  flowStepAt(vehicleId: VehicleId, offset: Vec3): number | undefined;
 
   lavaAt(vehicleId: VehicleId, offset: Vec3): boolean;
 
@@ -86,7 +87,7 @@ export interface SurroundingsWorld {
   /** See TickContext.blockTypes; world cells, in the vehicle's dimension. */
   blockTypes(
     vehicleId: VehicleId,
-    cells: readonly Vec3[],
+    cells: readonly Cell[],
   ): (string | undefined)[];
 
   ownsLaidBlock(vehicleId: VehicleId, cell: Cell, typeId: string): boolean;

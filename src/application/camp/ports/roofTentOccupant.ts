@@ -1,6 +1,6 @@
 import type { RoofTentId } from "../../../domain/camp/ids";
+import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
-import type { Vec3 } from "../../../domain/shared/vec";
 
 export interface RoofTentOccupantWorld {
   /** The single player currently inside, if any. */
@@ -17,6 +17,8 @@ export interface RoofTentOccupantWorld {
   forget(tentId: RoofTentId): void;
   /** Moves the player to the tent's interior position. */
   moveInside(playerId: PlayerId, tentId: RoofTentId): void;
+  /** Retries seating only while the dismounted occupant remains near the tent. */
+  reseat(playerId: PlayerId, tentId: RoofTentId): void;
   /** Hides the occupant with an idempotent, expiring timer refresh. */
   conceal(playerId: PlayerId): void;
   /** Shows the occupant again, including when outside placement is unavailable. */
@@ -26,7 +28,7 @@ export interface RoofTentOccupantWorld {
   /** Places the player on ground outside the tent entrance. */
   placeOutside(playerId: PlayerId, tentId: RoofTentId): void;
   /** The respawn cell associated with this tent. */
-  spawnCellOf(tentId: RoofTentId): Vec3;
+  spawnCellOf(tentId: RoofTentId): Cell;
   /** Every player whose spawn point this tent set, without duplicates (ADR 0231). */
   spawnSetters(tentId: RoofTentId): readonly PlayerId[];
   /** Records a player whose spawn point this tent set; a duplicate is ignored. */

@@ -1,3 +1,4 @@
+import { type Cell, cellOf } from "../../../shared/cells";
 import { Debounces } from "../../../shared/debounce";
 import type { Vec3 } from "../../../shared/vec";
 import { CAMPER_SPEC } from "./spec";
@@ -9,13 +10,11 @@ const SEAT_SLOT_SEARCH_LAYERS = 3;
 /** The lowest cell from the seat's own up that holds a decor slot's block, if any (ADR 0097). */
 export function seatSlotCell(
   seat: Vec3,
-  holdsSlot: (cell: Vec3) => boolean,
-): Vec3 | undefined {
-  const x = Math.floor(seat.x);
-  const z = Math.floor(seat.z);
-  const bottom = Math.floor(seat.y);
+  holdsSlot: (cell: Cell) => boolean,
+): Cell | undefined {
+  const { x, y: bottom, z } = cellOf(seat);
   for (let y = bottom; y < bottom + SEAT_SLOT_SEARCH_LAYERS; y++) {
-    const cell = { x, y, z };
+    const cell = cellOf({ x, y, z });
     if (holdsSlot(cell)) return cell;
   }
   return undefined;

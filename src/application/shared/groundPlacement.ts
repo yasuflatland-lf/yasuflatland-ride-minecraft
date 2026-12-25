@@ -17,36 +17,94 @@ type PlacementCells = Pick<
   GroundCellsWorld,
   "isAir" | "isVehicleSpace" | "isCampSpace"
 > & {
+  isOwnBlock?: GroundCellsWorld["isOwnBlock"];
   isSolidTop?(dimension: DimensionId, cell: Cell): boolean;
 };
 
 type CellPlacement<Id> =
   { readonly placed: true; readonly id: Id } | { readonly placed: false };
 
-export function placeOnCells<Id>(
-  world: {
-    dimension: DimensionId;
-    cells: PlacementCells;
+interface GroundPlan {
+  readonly support: readonly Cell[];
+  readonly notOwn?: readonly Cell[];
+  readonly clear: readonly Cell[];
+  readonly guarded?: readonly Cell[];
+  readonly refuses: readonly ProtectedSpace[];
+  readonly spacing?: () => boolean;
+}
+
+interface GroundSite {
+  readonly dimension: DimensionId;
+  readonly cells: PlacementCells;
+}
+
+export function groundPlanFree(
+  { dimension, cells }: GroundSite,
+  plan: GroundPlan,
+): boolean {
+  const { support, notOwn = [], clear, guarded, refuses } = plan;
+  if (notOwn.length && !cells.isOwnBlock)
+    throw new Error("Ground plans with notOwn cells require isOwnBlock");
+  if (!support.every((cell) => cells.isSolidTop?.(dimension, cell)))
+    return false;
+
+  if (guarded === undefined) {
+    if (!columnsFree(cells, dimension, notOwn, clear, refuses)) return false;
+  } else {
+    if (notOwn.some((cell) => cells.isOwnBlock?.(dimension, cell)))
+      return false;
+    if (guarded.some((cell) => isSpaceRefused(cells, dimension, cell, refuses)))
+      return false;
+    if (!clear.every((cell) => cells.isAir(dimension, cell))) return false;
+  }
+  return plan.spacing?.() !== false;
+}
+
+function columnsFree(
+  cells: PlacementCells,
+  dimension: DimensionId,
+  notOwn: readonly Cell[],
+  clear: readonly Cell[],
+  refuses: readonly ProtectedSpace[],
+): boolean {
+  const columnIndex = (cell: Cell) =>
+    notOwn.findIndex((block) => block.x === cell.x && block.z === cell.z);
+
+  // Callers' tests expect each column to finish before the next ground block is read.
+  for (const [index, block] of notOwn.entries()) {
+    if (cells.isOwnBlock?.(dimension, block)) return false;
+    const column = clear.filter((cell) => columnIndex(cell) === index);
+    if (!areClear(cells, dimension, column, refuses)) return false;
+  }
+  const unmatched = clear.filter((cell) => columnIndex(cell) === -1);
+  return areClear(cells, dimension, unmatched, refuses);
+}
+
+export function placeOnBlockTop<Id>(
+  world: GroundSite & {
     payment: ItemPayment;
+    isOwnBlock: GroundCellsWorld["isOwnBlock"];
   },
-  plan: {
-    support: readonly Cell[];
-    clear: readonly Cell[];
-    refuses: readonly ProtectedSpace[];
-    extraCheck?: () => boolean;
-  },
+  press: { block: Cell; face: BlockFace },
+  plan: () => GroundPlan,
   payer: Payer,
   spawn: () => Id | undefined,
   after?: (id: Id) => void,
 ): CellPlacement<Id> {
-  const { dimension, cells, payment } = world;
-  if (!plan.support.every((cell) => cells.isSolidTop?.(dimension, cell)))
+  if (!canUseBlockTop(world, world.dimension, press.block, press.face))
     return { placed: false };
-  if (!areClear(cells, dimension, plan.clear, plan.refuses))
-    return { placed: false };
-  if (plan.extraCheck?.() === false) return { placed: false };
+  return placeOnCells(world, plan(), payer, spawn, after);
+}
 
-  const result = placePaid(payment, payer, spawn);
+export function placeOnCells<Id>(
+  world: GroundSite & { payment: ItemPayment },
+  plan: GroundPlan,
+  payer: Payer,
+  spawn: () => Id | undefined,
+  after?: (id: Id) => void,
+): CellPlacement<Id> {
+  if (!groundPlanFree(world, plan)) return { placed: false };
+  const result = placePaid(world.payment, payer, spawn);
   if (!result.placed) return { placed: false };
   after?.(result.id);
   return result;
@@ -136,7 +194,7 @@ export function placeOnGround(
         spec.clearance,
       ),
       refuses: spec.refuses,
-      extraCheck: () => !item.isNear(dimension, at),
+      spacing: () => !item.isNear(dimension, at),
     },
     { player, slot },
     () => item.spawn(dimension, at, snapYaw(yaw, spec.yawStep)),
