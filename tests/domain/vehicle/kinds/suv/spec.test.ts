@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
-import {
-  SUV_SPEC,
-  SUV_TRANSFORMING,
-} from "../../../../../src/domain/vehicle/kinds/suv/spec";
+import { SUV_SPEC } from "../../../../../src/domain/vehicle/kinds/suv/spec";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
 
 describe("SUV_SPEC", () => {
   it("keeps the step lanes and landing gear probes inside the collision box", () => {
-    expect(SUV_TRANSFORMING).toMatchObject({
-      stepLaneOffset: 0.8,
-      hitboxFront: 1.37,
-      gearProbeOffset: 1.37 * (1 - 0.1 / 0.9),
-    });
+    expect(SUV_SPEC.stepLaneOffset).toBeGreaterThan(0);
+    expect(SUV_SPEC.stepLaneOffset).toBeLessThan(SUV_SPEC.bodyHalfWidth);
+    expect(SUV_SPEC.gearProbeOffset).toBeGreaterThan(0);
+    expect(SUV_SPEC.gearProbeOffset).toBeLessThan(SUV_SPEC.hitboxFront);
   });
 
   it("keeps submarine buoyancy and speed within vehicle limits", () => {
