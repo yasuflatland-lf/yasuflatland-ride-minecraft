@@ -30,12 +30,7 @@ export function asTentId(raw: string): TentId {
 export type TentYaw = SnappedYaw;
 
 /** x, y, z: the world cell of local (0, 0, layer 0), integers. yaw: the way the tent's front faces. */
-export interface TentPose {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly yaw: TentYaw;
-}
+export type TentPose = Cell & { readonly yaw: TentYaw };
 
 export type TentBlock =
   | { readonly type: "wall"; readonly face: TentPlateSide }
@@ -68,22 +63,22 @@ const range = (from: number, to: number): number[] =>
  * through them and clears them with the rest of the footprint.
  */
 export function tentGround(
-  clicked: Vec3,
-  typeIdAt: (at: Vec3) => string | undefined,
-): Vec3 {
+  clicked: Cell,
+  typeIdAt: (at: Cell) => string | undefined,
+): Cell {
   let ground = clicked;
   for (let i = 0; i < LAYOUT.clear.layers; i++) {
     const typeId = typeIdAt(ground);
     if (typeId === undefined || !CLEARABLE_DECORATIONS.has(typeId)) break;
-    ground = { x: ground.x, y: ground.y - 1, z: ground.z };
+    ground = cellOf({ ...ground, y: ground.y - 1 });
   }
   return ground;
 }
 
 /** The tent faces the player who pitches it, with its front edge on the clicked column. */
-export function tentPose(clicked: Vec3, playerYaw: number): TentPose {
+export function tentPose(ground: Cell, playerYaw: number): TentPose {
   const yaw = facePlayer(playerYaw, TENT_SPEC.yawStep);
-  return { x: clicked.x, y: clicked.y + 1, z: clicked.z, yaw };
+  return { ...cellOf({ ...ground, y: ground.y + 1 }), yaw };
 }
 
 export function tentCellAt(pose: TentPose, local: TentLocalCell): Cell {
@@ -95,7 +90,7 @@ function cellInFrame(frame: LocalFrame, local: TentLocalCell): Cell {
     { left: local.x, ahead: -local.depth, up: local.layer },
     "left-first",
   );
-  return cellOf({ x: x + 0, y: y + 0, z: z + 0 });
+  return cellOf({ x, y, z });
 }
 
 function toLocal(pose: TentPose, cell: Cell): TentLocalCell {
@@ -231,14 +226,17 @@ export function tentEntityLocation(pose: TentPose): Vec3 {
 
 export function tentPoseAt(location: Vec3, yaw: number): TentPose {
   const snapped = snapYaw(yaw);
-  const offset = tentEntityLocation({ x: 0, y: 0, z: 0, yaw: snapped });
-  // Engine coordinates can drift just below a cell boundary. Normalize -0 too.
-  return {
-    x: Math.round(location.x - offset.x) + 0,
-    y: Math.round(location.y - offset.y) + 0,
-    z: Math.round(location.z - offset.z) + 0,
+  const offset = tentEntityLocation({
+    ...cellOf({ x: 0, y: 0, z: 0 }),
     yaw: snapped,
-  };
+  });
+  // Engine coordinates can drift just below a cell boundary.
+  const cell = cellOf({
+    x: Math.round(location.x - offset.x),
+    y: Math.round(location.y - offset.y),
+    z: Math.round(location.z - offset.z),
+  });
+  return { ...cell, yaw: snapped };
 }
 
 /** The wall cells each flap takes; tentCells lays them as flap cells (ADR 0132). */

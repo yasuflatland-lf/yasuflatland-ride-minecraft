@@ -203,7 +203,10 @@ function install(deps: Partial<Parameters<typeof installCamp>[0]> = {}) {
 }
 
 const dimension = { id: "minecraft:overworld" };
-const POSE = { x: 110, y: -60, z: 46, yaw: snapYaw(180) } as const;
+const POSE = {
+  ...cellOf({ x: 110, y: -60, z: 46 }),
+  yaw: snapYaw(180),
+} as const;
 const SAVED = JSON.stringify([
   {
     id: "t",

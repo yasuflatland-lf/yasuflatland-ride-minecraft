@@ -11,6 +11,7 @@ import {
   withoutTent,
   withTent,
 } from "../../../src/domain/camp/tentRegistry";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 
@@ -18,14 +19,16 @@ const arbEntry: fc.Arbitrary<TentEntry> = fc.record({
   layout: fc.nat({ max: TENT_LAYOUT_VERSION + 1 }),
   id: fc.string({ minLength: 1 }).map(asTentId),
   dimensionId: fc.string().map(asDimensionId),
-  pose: fc.record({
-    x: fc.integer(),
-    y: fc.integer({ min: -64, max: 320 }),
-    z: fc.integer(),
-    yaw: fc.constantFrom<TentYaw>(
-      ...[0, 90, 180, -90].map((yaw) => snapYaw(yaw)),
-    ),
-  }),
+  pose: fc
+    .record({
+      x: fc.integer(),
+      y: fc.integer({ min: -64, max: 320 }),
+      z: fc.integer(),
+      yaw: fc.constantFrom<TentYaw>(
+        ...[0, 90, 180, -90].map((yaw) => snapYaw(yaw)),
+      ),
+    })
+    .map(({ yaw, ...position }) => ({ ...cellOf(position), yaw })),
 });
 
 const SAVED =
@@ -39,6 +42,25 @@ describe("tent registry (ADR 0131)", () => {
           kind: "ok",
           entries: list,
         });
+      }),
+    );
+  });
+
+  it("accepts exactly the four saved yaws", async () => {
+    const accepted = [0, 90, 180, -90];
+    const entry = JSON.parse(SAVED)[0];
+    await fc.assert(
+      fc.property(fc.integer({ min: -360, max: 360 }), (candidate) => {
+        for (const yaw of [candidate, ...accepted, 270, -180, -360, 360]) {
+          const saved = JSON.stringify([
+            { ...entry, pose: { ...entry.pose, yaw } },
+          ]);
+          const result = readTents(saved);
+          expect(result.kind).toBe(accepted.includes(yaw) ? "ok" : "damaged");
+          expect(result.entries.map((e) => e.pose.yaw)).toEqual(
+            accepted.includes(yaw) ? [yaw] : [],
+          );
+        }
       }),
     );
   });

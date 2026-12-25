@@ -5,9 +5,9 @@ import {
   type PlaceChairCommand,
 } from "../../../src/application/camp/placeChair";
 import { chairYaw } from "../../../src/domain/camp/chair";
-import { type Cell, cellOf } from "../../../src/domain/shared/cells";
+import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
-import { cellKey, FakeChairWorld } from "./fakeChairWorld";
+import { FakeChairWorld } from "./fakeChairWorld";
 
 const DIM = asDimensionId("minecraft:overworld");
 const block = fc
@@ -33,7 +33,7 @@ const cmdOf = (c: {
   dimensionId: DIM,
 });
 const up = (b: { x: number; y: number; z: number }, dy: number) =>
-  cellKey({ x: b.x, y: b.y + dy, z: b.z });
+  cellKey(cellOf({ x: b.x, y: b.y + dy, z: b.z }));
 
 type Refusal = "vehicle" | "own" | "room1" | "room2" | "chair" | "consume";
 const REFUSALS: Refusal[] = [

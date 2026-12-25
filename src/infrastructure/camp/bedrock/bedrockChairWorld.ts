@@ -9,6 +9,7 @@ import {
 } from "../../../domain/camp/chair";
 import { CHAIR_SPEC } from "../../../domain/camp/spec";
 import { type Cell, cellCenter } from "../../../domain/shared/cells";
+import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { hasEntityNear } from "../../shared/entities";
@@ -58,7 +59,7 @@ export class BedrockChairWorld
     kind: ChairKindId,
     dimensionId: DimensionId,
     at: Vec3,
-    yaw: number,
+    yaw: SnappedYaw,
   ): ChairId | undefined {
     const entity = spawnIn(dimensionId, CHAIR_KINDS[kind].typeId, at, yaw);
     return entity && asChairId(entity.id);
