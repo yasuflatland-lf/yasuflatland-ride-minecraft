@@ -95,6 +95,10 @@ export class BedrockBuildMenus implements BuildMenus {
           return this.contents(player);
         case "terrainConfirm":
           return this.terrainConfirm(player);
+        default: {
+          const exhaustive: never = step;
+          return exhaustive;
+        }
       }
     }
   }

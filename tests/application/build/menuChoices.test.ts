@@ -128,6 +128,7 @@ function expectDispatch(
     const offered = typeof entries === "function" ? entries(flow) : entries;
     expect(Object.keys(routes)).toEqual(expect.arrayContaining(offered));
     const available = offered.includes(id);
+    const tryChooseShape = vi.spyOn(choices, "tryChooseShape");
     const result = choices[method](playerId, id, tick);
     if (method === "chooseShape") {
       const next = session.flow;
@@ -142,6 +143,9 @@ function expectDispatch(
       if (available && next.kind === "heightStep" && next.heightLocked)
         step = "contents";
       expect(result, id).toBe(step);
+      expect(tryChooseShape, id).toHaveReturnedWith(
+        available ? step : undefined,
+      );
     } else {
       expect(result, id).toBe(available);
     }
@@ -691,7 +695,11 @@ it.each([
     );
     for (const id of ["newCopy", "endPaste", "cancel"])
       expect(choices.choosePaste(playerId, id)).toBe(false);
+    const tryChoosePlacer = vi.spyOn(choices, "tryChoosePlacer");
     expect(choices.choosePlacer(playerId, entry)).toBe(result);
+    expect(tryChoosePlacer).toHaveReturnedWith(
+      entry === "newCopy" ? undefined : result,
+    );
     expect(cases.liftPlacement.execute.mock.calls).toEqual(
       delta ? [[{ playerId, delta }]] : [],
     );
