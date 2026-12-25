@@ -823,6 +823,10 @@ it("maps roof placement refusals and fold counts to existing localized tent mess
 it("teleports entrants near the seat before adding the rider", () => {
   const tent = spawn();
   const p = player();
+  // Ground-to-tent offsets measured in roof_tent_course (#3187).
+  p.location.x += 6;
+  p.location.y -= 4;
+  p.location.z += 0.875;
   const addRider = vi.fn(() => true);
   tent.getComponent.mockReturnValue({ addRider });
   occupants.moveInside(PLAYER, asRoofTentId("tent"));
@@ -1288,8 +1292,18 @@ it("merges legacy setters, writes the latest legacy id, and clears both properti
   expect(occupants.spawnSetters(id)).toEqual([]);
 });
 
+it("does not re-seat a player at a remembered tent after it unloads", () => {
+  const tent = spawn();
+  const p = player();
+  const id = asRoofTentId(tent.id);
+  occupants.setOccupant(id, PLAYER);
+  game.entities.delete(tent.id);
+  occupants.reseat(PLAYER, id);
+  expect(p.teleport).not.toHaveBeenCalled();
+});
+
 it.each(["at reach", "beyond reach", "another dimension"])(
-  "guards roof tent entry and exit %s",
+  "guards roof tent re-seating and exit %s",
   (where) => {
     const tent = spawn();
     const p = player();
@@ -1302,7 +1316,7 @@ it.each(["at reach", "beyond reach", "another dimension"])(
     else
       p.location.x += SEAT_RETURN_REACH + (where === "beyond reach" ? 0.01 : 0);
     const count = where === "at reach" ? 1 : 0;
-    occupants.moveInside(PLAYER, id);
+    occupants.reseat(PLAYER, id);
     expect(addRider).toHaveBeenCalledTimes(count);
     expect(p.teleport).toHaveBeenCalledTimes(count);
     p.teleport.mockClear();

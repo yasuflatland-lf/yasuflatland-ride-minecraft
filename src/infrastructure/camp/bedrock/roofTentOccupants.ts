@@ -152,7 +152,7 @@ export class RoofTentOccupants {
     const tent = this.record(id);
     const entity = roofTentEntity(id);
     const player = world.getEntity(playerId);
-    if (!tent || !player?.isValid || !nearTent(tent, player)) return;
+    if (!tent || !player?.isValid) return;
     if (this.isSeated(playerId, id) === true) return;
     const teleport = () =>
       player.teleport(seatPosition(tent.location), {
@@ -172,6 +172,14 @@ export class RoofTentOccupants {
       console.warn(`[${NAMESPACE}] roof tent seating failed: ${error}`);
       teleport();
     }
+  }
+
+  reseat(playerId: PlayerId, id: RoofTentId): void {
+    if (!roofTentEntity(id)) return;
+    const tent = this.record(id);
+    const player = world.getEntity(playerId);
+    if (!tent || !player?.isValid || !nearTent(tent, player)) return;
+    this.moveInside(playerId, id);
   }
 
   conceal(playerId: PlayerId): void {
