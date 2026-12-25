@@ -6,7 +6,7 @@ import { CopyBox } from "../../../src/application/build/copyBox";
 import { CopySelection } from "../../../src/application/build/copySelection";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
@@ -100,7 +100,7 @@ it("reports a stair roof above the world height limit and preserves the selectio
 
 it("does not announce building when copying or clearing the selection", () => {
   const e = setup();
-  e.session.confirmBox(selectionOf(overworld, boxOf(from, flat), AIR));
+  e.session.confirmBox(selectionOf(overworld, cellBox(from, flat), AIR));
   new CopySelection(
     e.repo,
     new CopyBox(e.repo, new FakeStructureStore(), e.feedback),
