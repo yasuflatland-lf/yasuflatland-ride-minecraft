@@ -3,6 +3,10 @@
 from dataclasses import dataclass
 from typing import NamedTuple, Sequence
 
+from tool_loader import load_tool
+
+shapes = load_tool("shapes")
+
 
 @dataclass(frozen=True, slots=True)
 class SwatchGrid:
@@ -59,6 +63,10 @@ class Region(NamedTuple):
     w: int
     h: int
 
+    @property
+    def rect(self) -> shapes.Rect:
+        return shapes.Rect.of_size(self.x, self.y, self.w, self.h)
+
 
 def _check_dimensions(w, h):
     if any(type(n) is not int or n <= 0 for n in (w, h)):
@@ -66,7 +74,7 @@ def _check_dimensions(w, h):
 
 
 def _region_at(regions, x, y):
-    return next((r for r in regions if r.x <= x < r.x + r.w and r.y <= y < r.y + r.h), None)
+    return next((r for r in regions if r.rect.contains_point(x, y)), None)
 
 
 class Block:
@@ -91,9 +99,9 @@ class Block:
             x = self.region.x
             y += shelf_height
             shelf_height = 0
-        if x + w > self.region.x + self.region.w or y + h > self.region.y + self.region.h:
-            raise ValueError("Region exceeds block bounds")
         region = Region(name, x, y, w, h)
+        if not self.region.rect.contains(region.rect):
+            raise ValueError("Region exceeds block bounds")
         self._regions.append(region)
         self._atlas._claim_name(name)
         self._x, self._y = x + w, y
@@ -154,14 +162,15 @@ class Atlas:
     def place(self, name, x, y, w, h):
         _check_dimensions(w, h)
         self._check_name(name)
-        if (type(x) is not int or type(y) is not int or x < 0 or y < self.swatch_rows
-                or (self._width is not None and x + w > self._width)
-                or (self._height is not None and y + h > self._height)):
+        if type(x) is not int or type(y) is not int or x < 0 or y < self.swatch_rows:
             raise ValueError("Region exceeds atlas bounds")
-        if any(x < r.x + r.w and r.x < x + w and y < r.y + r.h and r.y < y + h
-               for r in self._regions):
-            raise ValueError("Regions must not overlap")
         region = Region(name, x, y, w, h)
+        rect = region.rect
+        bounds = shapes.Rect(0, self.swatch_rows, self._width or x + w, self._height or y + h)
+        if not bounds.contains(rect):
+            raise ValueError("Region exceeds atlas bounds")
+        if any(rect.overlaps(r.rect) for r in self._regions):
+            raise ValueError("Regions must not overlap")
         self._regions.append(region)
         self._claim_name(name)
         return region

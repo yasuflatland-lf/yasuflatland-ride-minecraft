@@ -3,7 +3,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { EnterRoofTent } from "../../../src/application/camp/enterRoofTent";
 import { LeaveRoofTent } from "../../../src/application/camp/leaveRoofTent";
 import { OpenRoofTentMenu } from "../../../src/application/camp/openRoofTentMenu";
-import type { RoofTentOccupantWorld } from "../../../src/application/camp/ports/roofTentOccupant";
 import { RoofTentEntry } from "../../../src/application/camp/roofTentEntry";
 import { RoofTentMenu } from "../../../src/application/camp/roofTentMenu";
 import type { SleepInRoofTent } from "../../../src/application/camp/sleepInRoofTent";
@@ -16,12 +15,7 @@ import {
 } from "../../../src/domain/camp/roofTent/access";
 import type { MenuResult } from "../../../src/domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
-import { cellOf } from "../../../src/domain/shared/cells";
-import {
-  asDimensionId,
-  asPlayerId,
-  type PlayerId,
-} from "../../../src/domain/shared/ids";
+import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
 import type { RoofTentMount } from "../../../src/domain/shared/roofTent";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { registerRoofTentEnter } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentEnter";
@@ -36,6 +30,7 @@ import {
   ROOF_TENT_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
 import { declareFormItem } from "../../../src/infrastructure/shared/forms/formItem";
+import { FakeRoofTentOccupantWorld } from "../../application/camp/fakeRoofTentOccupantWorld";
 
 const game = vi.hoisted(() => ({
   interact: vi.fn(),
@@ -115,10 +110,10 @@ const target = {
 };
 let loaded: RoofTentId[];
 let occupied: Map<RoofTentId, PlayerId>;
-let occupants: RoofTentOccupantWorld;
+let occupants: FakeRoofTentOccupantWorld;
 let leave: LeaveRoofTent;
 let sleep: { execute: ReturnType<typeof vi.fn> };
-let track: (playerId: PlayerId, tentId: RoofTentId) => void;
+let track: WatchRoofTentOccupants["track"];
 let showMenu: (player: Player, id: RoofTentId) => Promise<MenuResult>;
 function registerWatch(loadedTents: () => readonly RoofTentId[]) {
   const watch = new WatchRoofTentOccupants(
@@ -174,33 +169,13 @@ beforeEach(() => {
   game.getEntity.mockImplementation((id: string) =>
     id === player.id ? player : undefined,
   );
-  occupied = new Map();
-  occupants = {
-    occupiedBy: (player) => {
-      const ids = new Set(loaded);
-      for (const tent of foot.loadedTents()) ids.add(asRoofTentId(tent.id));
-      return [...ids].filter((id) => occupied.get(id) === player);
-    },
-    occupantOf: (id) => occupied.get(id),
-    setOccupant: vi.fn((id, p) => {
-      if (p) occupied.set(id, p);
-      else occupied.delete(id);
-    }),
-    syncCeiling: vi.fn(),
-    clearCeiling: vi.fn(),
-    forget: vi.fn(),
-    conceal: vi.fn(),
-    reveal: vi.fn(),
-    moveInside: vi.fn(),
-    reseat: vi.fn(),
-    isSeated: vi.fn(() => true),
-    placeOutside: vi.fn(),
-    showMessage: vi.fn(),
-    spawnCellOf: () => cellOf({ x: 0, y: 0, z: 0 }),
-    dimensionOf: () => asDimensionId("overworld"),
-    spawnSetters: () => [],
-    clearSpawnSetters: vi.fn(),
-    addSpawnSetter: vi.fn(),
+  occupants = new FakeRoofTentOccupantWorld();
+  occupied = occupants.occupants;
+  loaded = [];
+  occupants.occupiedBy = (player) => {
+    const ids = new Set(loaded);
+    for (const tent of foot.loadedTents()) ids.add(asRoofTentId(tent.id));
+    return [...ids].filter((id) => occupied.get(id) === player);
   };
   leave = new LeaveRoofTent(occupants);
   vi.spyOn(leave, "execute");
@@ -208,7 +183,6 @@ beforeEach(() => {
   const form = createRoofTentMenu(
     new RoofTentMenu(occupants, sleep as unknown as SleepInRoofTent, leave),
   );
-  loaded = [];
   showMenu = (player, id) => form.show(asPlayerId(player.id), id);
   const watch = registerWatch(() => loaded);
   track = watch.track.bind(watch);
@@ -562,6 +536,12 @@ it("hints at the foot no more than once per twenty ticks", () => {
   pollFoot();
   expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledTimes(2);
 });
+it("passes nearby tent IDs and the sneaking player to the foot poll", () => {
+  foot.loadedTents.mockReturnValue([target]);
+  foot.atFoot.mockReturnValue(true);
+  pollFoot();
+  expect(occupants.moveInside).toHaveBeenCalledExactlyOnceWith(pid, target.id);
+});
 it("skips occupied tents and riding players in the proximity poll", () => {
   foot.loadedTents.mockReturnValue([target]);
   foot.atFoot.mockReturnValue(true);
@@ -901,6 +881,7 @@ it.each([
   [{ cancelationReason: "UserBusy" }, "busy"],
   [{ canceled: true }, "dismissed"],
   [{ selection: 0 }, "answered"],
+  [{ selection: 1 }, "answered"],
 ] as const)(
   "reports the roof tent form outcome %j as %s",
   async (answer, result) => {
@@ -909,6 +890,11 @@ it.each([
     expect(
       await showMenu(player as unknown as Player, asRoofTentId("tent")),
     ).toBe(result);
+    if ("selection" in answer && answer.selection === 1)
+      expect(leave.execute).toHaveBeenCalledExactlyOnceWith({
+        playerId: pid,
+        tentId: target.id,
+      });
   },
 );
 
