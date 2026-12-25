@@ -4,6 +4,7 @@ import { type Ticks, ticks } from "./ticks";
 interface HitCounter {
   readonly count: number;
   readonly lastTick: number;
+  readonly byPlayer: ReadonlyMap<PlayerId | undefined, number>;
 }
 
 /**
@@ -14,21 +15,32 @@ export type HitScope = "perPlayer" | "perTarget";
 
 export interface HitRule {
   readonly scope: HitScope;
-  /** Consecutive hits required, as an integer of at least one. */
+  /** Length of the shortest run that can break the target, as a positive integer. */
   readonly hits: number;
+  /** At least one hitter must land this many hits in the current run before the target can break. */
+  readonly minBySamePlayer: number;
   /** A gap longer than this starts the count again. */
   readonly resetTicks: Ticks;
 }
 
-/** Validates the hit count and freezes the rule. */
+/** Validates `hits` and `minBySamePlayer` and freezes the rule. */
 export function hitRule(
   hits: number,
   resetTicks: Ticks,
   scope: HitScope,
+  minBySamePlayer: number = 1,
 ): HitRule {
   if (!Number.isInteger(hits) || hits < 1)
     throw new RangeError(`Hits must be a positive integer, got ${hits}`);
-  return Object.freeze({ hits, resetTicks, scope });
+  if (
+    !Number.isInteger(minBySamePlayer) ||
+    minBySamePlayer < 1 ||
+    minBySamePlayer > hits
+  )
+    throw new RangeError(
+      `Hits by one player must be an integer from 1 to ${hits}, got ${minBySamePlayer}`,
+    );
+  return Object.freeze({ hits, resetTicks, scope, minBySamePlayer });
 }
 
 /**
@@ -50,6 +62,7 @@ export const GEAR_RECOVERY: HitRule = hitRule(
 const EMPTY_COUNTER: HitCounter = Object.freeze({
   count: 0,
   lastTick: Number.NEGATIVE_INFINITY,
+  byPlayer: new Map(),
 });
 
 function isStale(counter: HitCounter, tick: number, rule: HitRule): boolean {
@@ -58,14 +71,21 @@ function isStale(counter: HitCounter, tick: number, rule: HitRule): boolean {
 
 function registerHit(
   counter: HitCounter,
+  player: PlayerId | undefined,
   tick: number,
   rule: HitRule,
 ): { counter: HitCounter; broken: boolean } {
-  const count = (isStale(counter, tick, rule) ? 0 : counter.count) + 1;
-  if (count >= rule.hits) {
+  const run = isStale(counter, tick, rule) ? EMPTY_COUNTER : counter;
+  const count = run.count + 1;
+  const byPlayer = new Map(run.byPlayer);
+  byPlayer.set(player, (byPlayer.get(player) ?? 0) + 1);
+  if (
+    count >= rule.hits &&
+    [...byPlayer.values()].some((hits) => hits >= rule.minBySamePlayer)
+  ) {
     return { counter: EMPTY_COUNTER, broken: true };
   }
-  return { counter: { count, lastTick: tick }, broken: false };
+  return { counter: { count, lastTick: tick, byPlayer }, broken: false };
 }
 
 export class HitCounters<Target> {
@@ -91,6 +111,7 @@ export class HitCounters<Target> {
       this.counters.get(target) ?? new Map<PlayerId | undefined, HitCounter>();
     const { broken, counter } = registerHit(
       runs.get(hitter) ?? EMPTY_COUNTER,
+      player,
       tick,
       this.rule,
     );
@@ -101,7 +122,7 @@ export class HitCounters<Target> {
       runs.set(hitter, counter);
       this.counters.set(target, runs);
     }
-    return { broken, hitsLeft: this.rule.hits - counter.count };
+    return { broken, hitsLeft: Math.max(1, this.rule.hits - counter.count) };
   }
 
   /**

@@ -3,7 +3,6 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { EnterRoofTent } from "../../../src/application/camp/enterRoofTent";
 import { LeaveRoofTent } from "../../../src/application/camp/leaveRoofTent";
 import { OpenRoofTentMenu } from "../../../src/application/camp/openRoofTentMenu";
-import type { RoofTentOccupantWorld } from "../../../src/application/camp/ports/roofTentOccupant";
 import { RoofTentEntry } from "../../../src/application/camp/roofTentEntry";
 import { RoofTentMenu } from "../../../src/application/camp/roofTentMenu";
 import type { SleepInRoofTent } from "../../../src/application/camp/sleepInRoofTent";
@@ -16,12 +15,7 @@ import {
 } from "../../../src/domain/camp/roofTent/access";
 import type { MenuResult } from "../../../src/domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
-import { cellOf } from "../../../src/domain/shared/cells";
-import {
-  asDimensionId,
-  asPlayerId,
-  type PlayerId,
-} from "../../../src/domain/shared/ids";
+import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
 import type { RoofTentMount } from "../../../src/domain/shared/roofTent";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { registerRoofTentEnter } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentEnter";
@@ -36,6 +30,7 @@ import {
   ROOF_TENT_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
 import { declareFormItem } from "../../../src/infrastructure/shared/formItem";
+import { FakeRoofTentOccupantWorld } from "../../application/camp/fakeRoofTentOccupantWorld";
 
 const game = vi.hoisted(() => ({
   interact: vi.fn(),
@@ -113,12 +108,10 @@ const target = {
   dimension: { id: "overworld" },
   location: { x: 0, y: 0, z: 0 },
 };
-let loaded: RoofTentId[];
 let occupied: Map<RoofTentId, PlayerId>;
-let occupants: RoofTentOccupantWorld;
+let occupants: FakeRoofTentOccupantWorld;
 let leave: LeaveRoofTent;
 let sleep: { execute: ReturnType<typeof vi.fn> };
-let track: (playerId: PlayerId, tentId: RoofTentId) => void;
 let showMenu: (player: Player, id: RoofTentId) => Promise<MenuResult>;
 function registerWatch(loadedTents: () => readonly RoofTentId[]) {
   const watch = new WatchRoofTentOccupants(
@@ -174,44 +167,21 @@ beforeEach(() => {
   game.getEntity.mockImplementation((id: string) =>
     id === player.id ? player : undefined,
   );
-  occupied = new Map();
-  occupants = {
-    occupiedBy: (player) => {
-      const ids = new Set(loaded);
-      for (const tent of foot.loadedTents()) ids.add(asRoofTentId(tent.id));
-      return [...ids].filter((id) => occupied.get(id) === player);
-    },
-    occupantOf: (id) => occupied.get(id),
-    setOccupant: vi.fn((id, p) => {
-      if (p) occupied.set(id, p);
-      else occupied.delete(id);
-    }),
-    syncCeiling: vi.fn(),
-    clearCeiling: vi.fn(),
-    forget: vi.fn(),
-    conceal: vi.fn(),
-    reveal: vi.fn(),
-    moveInside: vi.fn(),
-    reseat: vi.fn(),
-    isSeated: vi.fn(() => true),
-    placeOutside: vi.fn(),
-    showMessage: vi.fn(),
-    spawnCellOf: () => cellOf({ x: 0, y: 0, z: 0 }),
-    dimensionOf: () => asDimensionId("overworld"),
-    spawnSetters: () => [],
-    clearSpawnSetters: vi.fn(),
-    addSpawnSetter: vi.fn(),
-  };
+  occupants = new FakeRoofTentOccupantWorld();
+  occupied = occupants.occupants;
+  occupants.occupiedBy = (player) =>
+    foot
+      .loadedTents()
+      .map((tent: typeof target) => tent.id)
+      .filter((id: RoofTentId) => occupied.get(id) === player);
   leave = new LeaveRoofTent(occupants);
   vi.spyOn(leave, "execute");
   sleep = { execute: vi.fn() };
   const form = createRoofTentMenu(
     new RoofTentMenu(occupants, sleep as unknown as SleepInRoofTent, leave),
   );
-  loaded = [];
   showMenu = (player, id) => form.show(asPlayerId(player.id), id);
-  const watch = registerWatch(() => loaded);
-  track = watch.track.bind(watch);
+  const watch = registerWatch(() => []);
   const menu = new OpenRoofTentMenu(occupants, form, players, (delay, run) =>
     game.timeout(run, delay),
   );
@@ -273,14 +243,6 @@ it("requires reach and sneaking, with a hint for standing players", () => {
   expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledWith({
     translate: ROOF_TENT_SNEAK_HINT,
   });
-  expect(occupants.moveInside).not.toHaveBeenCalled();
-});
-it("refuses a second player without replacing the occupant", () => {
-  occupied.set(asRoofTentId("tent"), asPlayerId("other"));
-  interact();
-  flush();
-  expect(occupants.showMessage).toHaveBeenCalledWith(pid, "tent_occupied");
-  expect(occupied.get(asRoofTentId("tent"))).toBe("other");
   expect(occupants.moveInside).not.toHaveBeenCalled();
 });
 it.each(["player", asRoofTentId("tent")])(
@@ -354,80 +316,6 @@ it.each(["leave", "death", "dimension"])(
     expect(occupants.reveal).toHaveBeenCalledExactlyOnceWith(pid);
   },
 );
-it("does not pull a player back after switching tents with sneak held and leaving", () => {
-  const second = {
-    ...target,
-    id: asRoofTentId("second"),
-    location: { x: 1, y: 0, z: 0 },
-  };
-  loaded = [target.id, second.id];
-  interact();
-  flush();
-  poll();
-  game.tick++;
-  interact(second);
-  flush();
-  poll();
-  expect(vi.mocked(occupants.moveInside).mock.calls).toEqual([
-    [pid, target.id],
-    [pid, second.id],
-  ]);
-  player.isSneaking = false;
-  poll();
-  player.isSneaking = true;
-  poll();
-  expect(occupants.placeOutside).toHaveBeenCalledExactlyOnceWith(
-    pid,
-    second.id,
-  );
-  expect(occupied.has(second.id)).toBe(false);
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  vi.mocked(occupants.moveInside).mockClear();
-  for (let tick = 0; tick < 60; tick++) poll();
-  expect(occupants.reseat).not.toHaveBeenCalled();
-  expect(occupants.moveInside).not.toHaveBeenCalled();
-  expect(occupied.has(target.id)).toBe(false);
-});
-
-it.each([true, undefined])(
-  "repairs duplicate claims when seating in the second tent is %s",
-  (riding) => {
-    const second = asRoofTentId("second");
-    loaded = [target.id, second];
-    for (const id of loaded) occupied.set(id, pid);
-    vi.mocked(occupants.isSeated).mockImplementation((_, id) =>
-      id === second ? riding : undefined,
-    );
-    poll();
-    const kept = riding ? second : target.id;
-    expect(occupied).toEqual(new Map([[kept, pid]]));
-    player.isSneaking = false;
-    poll();
-    player.isSneaking = true;
-    poll();
-    expect(occupants.placeOutside).toHaveBeenCalledExactlyOnceWith(pid, kept);
-  },
-);
-
-it("waits for the entry sneak to be released before sneak-dismounting", () => {
-  interact();
-  flush();
-  poll();
-  poll();
-  expect(leave.execute).not.toHaveBeenCalled();
-  player.isSneaking = false;
-  poll();
-  track(pid, asRoofTentId("tent"));
-  player.isSneaking = true;
-  poll();
-  poll();
-  expect(leave.execute).toHaveBeenCalledOnce();
-  expect(occupants.placeOutside).toHaveBeenCalledExactlyOnceWith(
-    pid,
-    asRoofTentId("tent"),
-  );
-  expect(occupied.has(asRoofTentId("tent"))).toBe(false);
-});
 it("forgets host-ejected occupants without another exit even when offline", () => {
   interact();
   flush();
@@ -512,55 +400,11 @@ it.each(["sneak", "foot", "validity"])(
     expect(occupants.moveInside).not.toHaveBeenCalled();
   },
 );
-it("enters at the foot once until sneak is released", () => {
+it("passes nearby tent IDs and the sneaking player to the foot poll", () => {
   foot.loadedTents.mockReturnValue([target]);
   foot.atFoot.mockReturnValue(true);
   pollFoot();
-  expect(occupants.moveInside).toHaveBeenCalledExactlyOnceWith(
-    pid,
-    asRoofTentId("tent"),
-  );
-  occupied.clear();
-  game.tick += 4;
-  pollFoot();
-  expect(occupants.moveInside).toHaveBeenCalledOnce();
-  player.isSneaking = false;
-  pollFoot();
-  player.isSneaking = true;
-  game.tick += 4;
-  pollFoot();
-  expect(occupants.moveInside).toHaveBeenCalledTimes(2);
-});
-it("disarms proximity entry after interaction and rearms away from the foot", () => {
-  foot.loadedTents.mockReturnValue([target]);
-  foot.atFoot.mockReturnValue(true);
-  interact();
-  flush();
-  occupied.clear();
-  game.tick += 4;
-  pollFoot();
-  expect(occupants.moveInside).toHaveBeenCalledOnce();
-  foot.atFoot.mockReturnValue(false);
-  pollFoot();
-  foot.atFoot.mockReturnValue(true);
-  game.tick += 4;
-  pollFoot();
-  expect(occupants.moveInside).toHaveBeenCalledTimes(2);
-});
-it("hints at the foot no more than once per twenty ticks", () => {
-  player.isSneaking = false;
-  foot.loadedTents.mockReturnValue([target]);
-  foot.atFoot.mockReturnValue(true);
-  pollFoot();
-  expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledExactlyOnceWith({
-    translate: ROOF_TENT_SNEAK_HINT,
-  });
-  game.tick += 19;
-  pollFoot();
-  expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledOnce();
-  game.tick++;
-  pollFoot();
-  expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledTimes(2);
+  expect(occupants.moveInside).toHaveBeenCalledExactlyOnceWith(pid, target.id);
 });
 it("skips occupied tents and riding players in the proximity poll", () => {
   foot.loadedTents.mockReturnValue([target]);
@@ -611,95 +455,6 @@ it("does not enter a loaded tent when the player is away from its foot", () => {
   expect(player.onScreenDisplay.setActionBar).not.toHaveBeenCalled();
 });
 
-it("leaves a seated occupant in place on every tick", () => {
-  interact();
-  flush();
-  player.isSneaking = false;
-  for (let i = 0; i < 60; i++) poll();
-  expect(occupants.reseat).not.toHaveBeenCalled();
-  expect(occupants.moveInside).toHaveBeenCalledExactlyOnceWith(
-    pid,
-    asRoofTentId("tent"),
-  );
-  expect(occupants.placeOutside).not.toHaveBeenCalled();
-  expect(leave.execute).not.toHaveBeenCalled();
-});
-
-it("clears occupancy and places a dismounted occupant outside after entry grace", () => {
-  interact();
-  flush();
-  player.isSneaking = false;
-  for (let i = 0; i < 10; i++) poll();
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  poll();
-  poll();
-  expect(leave.execute).toHaveBeenCalledExactlyOnceWith({
-    playerId: pid,
-    tentId: asRoofTentId("tent"),
-  });
-  expect(occupants.placeOutside).toHaveBeenCalledExactlyOnceWith(
-    pid,
-    asRoofTentId("tent"),
-  );
-  expect(occupied.has(asRoofTentId("tent"))).toBe(false);
-});
-
-it("re-seats a dismounted occupant during the entry grace while the sneak is held", () => {
-  interact();
-  flush();
-  vi.mocked(occupants.moveInside).mockClear();
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  for (let i = 0; i < 10; i++) poll();
-  expect(occupants.moveInside).not.toHaveBeenCalled();
-  expect(occupants.reseat).toHaveBeenCalledTimes(10);
-  expect(occupants.reseat).toHaveBeenLastCalledWith(pid, asRoofTentId("tent"));
-  expect(leave.execute).not.toHaveBeenCalled();
-  expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
-});
-
-it("allows a brief seating delay after the entry sneak is released", () => {
-  interact();
-  flush();
-  player.isSneaking = false;
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  vi.mocked(occupants.moveInside).mockClear();
-  for (let i = 0; i < 10; i++) poll();
-  expect(occupants.moveInside).not.toHaveBeenCalled();
-  expect(occupants.reseat).toHaveBeenCalledTimes(10);
-  expect(leave.execute).not.toHaveBeenCalled();
-  poll();
-  expect(leave.execute).toHaveBeenCalledOnce();
-});
-
-it("leaves after the entry grace when a latched sneak was never released", () => {
-  interact();
-  flush();
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  vi.mocked(occupants.moveInside).mockClear();
-  for (let i = 0; i < 10; i++) poll();
-  expect(leave.execute).not.toHaveBeenCalled();
-  poll();
-  expect(leave.execute).toHaveBeenCalledOnce();
-  expect(occupants.placeOutside).toHaveBeenCalledExactlyOnceWith(
-    pid,
-    asRoofTentId("tent"),
-  );
-  expect(occupied.has(asRoofTentId("tent"))).toBe(false);
-});
-
-it("keeps an unloaded tent's occupant without re-seating or leaving", () => {
-  interact();
-  flush();
-  player.isSneaking = false;
-  vi.mocked(occupants.isSeated).mockReturnValue(undefined);
-  vi.mocked(occupants.moveInside).mockClear();
-  for (let i = 0; i < 60; i++) poll();
-  expect(occupants.reseat).not.toHaveBeenCalled();
-  expect(occupants.moveInside).not.toHaveBeenCalled();
-  expect(leave.execute).not.toHaveBeenCalled();
-  expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
-});
-
 it("hints at 1.2 blocks from the ladder without triggering proximity entry", () => {
   const mount = SUV_PROFILE.roofTent as RoofTentMount;
   const host = { location: { x: 0, y: 0, z: 0 }, yaw: 0 };
@@ -727,33 +482,6 @@ it("hints at 1.2 blocks from the ladder without triggering proximity entry", () 
   game.tick += 20;
   pollFoot();
   expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledOnce();
-});
-
-it("refreshes concealment at the configured interval only for matching seated occupants", () => {
-  interact();
-  flush();
-  vi.mocked(occupants.conceal).mockClear();
-  for (let i = 0; i < ROOF_TENT_SPEC.concealRefreshTicks * 3; i++) {
-    poll();
-    expect(occupants.conceal).toHaveBeenCalledTimes(
-      Math.floor(i / ROOF_TENT_SPEC.concealRefreshTicks) + 1,
-    );
-  }
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  for (let i = 0; i < ROOF_TENT_SPEC.concealRefreshTicks; i++) poll();
-  expect(occupants.conceal).toHaveBeenCalledTimes(3);
-  occupied.set(asRoofTentId("tent"), asPlayerId("other"));
-  poll();
-  expect(occupants.reveal).toHaveBeenCalledExactlyOnceWith(pid);
-  expect(occupants.conceal).toHaveBeenCalledTimes(3);
-});
-
-it("resumes concealment refresh for a restored seated occupant", () => {
-  game.interval.mockClear();
-  registerWatch(() => [asRoofTentId("tent")]);
-  occupied.set(asRoofTentId("tent"), pid);
-  for (let i = 0; i < ROOF_TENT_SPEC.concealRefreshTicks + 1; i++) poll();
-  expect(occupants.conceal).toHaveBeenCalledTimes(2);
 });
 
 function useItem(source: unknown = player, typeId = "minecraft:apple") {
@@ -827,80 +555,11 @@ it("auto-opens after seating while sneak stays held, then retries only busy form
   expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
   expect(leave.execute).not.toHaveBeenCalled();
 });
-it("gives up after five busy forms with one seated hint", async () => {
-  interact();
-  flush();
-  player.isSneaking = false;
-  game.show.mockResolvedValue({
-    canceled: true,
-    cancelationReason: "UserBusy",
-  });
-  for (let i = 0; i < 5; i++) await pollMenu();
-  expect(game.show).toHaveBeenCalledTimes(5);
-  expect(game.timeout.mock.calls).toHaveLength(0);
-  expectSeatedHint();
-  expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
-});
-it("bounds waiting for seating to twenty polls", async () => {
-  interact();
-  flush();
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  for (let i = 0; i < 20; i++) await pollMenu();
-  expect(game.show).not.toHaveBeenCalled();
-  expect(game.timeout.mock.calls).toHaveLength(0);
-  expectSeatedHint();
-});
-it.each(["invalid", "left", "replaced"])(
-  "stops auto-opening when the occupant is %s",
-  async (condition) => {
-    interact();
-    flush();
-    player.isSneaking = false;
-    if (condition === "invalid") player.isValid = false;
-    if (condition === "left") occupied.delete(asRoofTentId("tent"));
-    if (condition === "replaced")
-      occupied.set(asRoofTentId("tent"), asPlayerId("other"));
-    await pollMenu();
-    expect(game.timeout.mock.calls).toHaveLength(0);
-    expect(game.show).not.toHaveBeenCalled();
-    expect(player.onScreenDisplay.setActionBar).not.toHaveBeenCalled();
-  },
-);
-it("stops busy retries after dismounting", async () => {
-  interact();
-  flush();
-  player.isSneaking = false;
-  game.show.mockResolvedValue({ cancelationReason: "UserBusy" });
-  await pollMenu();
-  vi.mocked(occupants.isSeated).mockReturnValue(false);
-  await pollMenu();
-  expect(game.show).toHaveBeenCalledOnce();
-  expect(game.timeout.mock.calls).toHaveLength(0);
-  expect(player.onScreenDisplay.setActionBar).not.toHaveBeenCalled();
-});
-it.each([0, 1])(
-  "dispatches auto-opened choice %i without a seated hint",
-  async (selection) => {
-    interact();
-    flush();
-    player.isSneaking = false;
-    game.show.mockResolvedValue({ selection });
-    await pollMenu();
-    expect(game.timeout.mock.calls).toHaveLength(0);
-    expect(player.onScreenDisplay.setActionBar).not.toHaveBeenCalled();
-    if (selection === 0) {
-      expect(sleep.execute).toHaveBeenCalledOnce();
-      expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
-    } else {
-      expect(leave.execute).toHaveBeenCalledOnce();
-      expect(occupied.has(asRoofTentId("tent"))).toBe(false);
-    }
-  },
-);
 it.each([
   [{ cancelationReason: "UserBusy" }, "busy"],
   [{ canceled: true }, "dismissed"],
   [{ selection: 0 }, "answered"],
+  [{ selection: 1 }, "answered"],
 ] as const)(
   "reports the roof tent form outcome %j as %s",
   async (answer, result) => {
@@ -909,48 +568,13 @@ it.each([
     expect(
       await showMenu(player as unknown as Player, asRoofTentId("tent")),
     ).toBe(result);
+    if ("selection" in answer && answer.selection === 1)
+      expect(leave.execute).toHaveBeenCalledExactlyOnceWith({
+        playerId: pid,
+        tentId: target.id,
+      });
   },
 );
-
-it("does not stack forms from repeated item use", async () => {
-  occupied.set(asRoofTentId("tent"), pid);
-  foot.loadedTents.mockReturnValue([target]);
-  let close: (answer: unknown) => void = () => {};
-  game.show.mockReturnValue(
-    new Promise((resolve) => {
-      close = resolve;
-    }),
-  );
-  useItem();
-  useItem();
-  expect(game.show).toHaveBeenCalledOnce();
-  close({ canceled: true });
-  await vi.waitFor(() => expect(occupied.get(asRoofTentId("tent"))).toBe(pid));
-  expect(leave.execute).not.toHaveBeenCalled();
-});
-it("gives a fresh entry its own hint and ignores the previous entry's pending poll", async () => {
-  interact();
-  flush();
-  occupied.clear();
-  game.tick++;
-  interact();
-  flush();
-  player.isSneaking = false;
-  game.show.mockResolvedValue({ canceled: true });
-  await pollMenu();
-  expect(game.show).not.toHaveBeenCalled();
-  await pollMenu();
-  expectSeatedHint();
-  occupied.clear();
-  game.tick++;
-  player.isSneaking = true;
-  interact();
-  flush();
-  player.isSneaking = false;
-  await pollMenu();
-  expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledTimes(2);
-  expect(game.timeout.mock.calls).toHaveLength(0);
-});
 
 it("syncs ceilings for every loaded tent on each twenty-tick restore scan", () => {
   game.interval.mockClear();

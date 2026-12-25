@@ -2,10 +2,8 @@ import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { PressUndo } from "../../../src/application/build/pressUndo";
 import { StepBackSelection } from "../../../src/application/build/stepBackSelection";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { stepBackSelection } from "../../../src/domain/build/flow/stepBack";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cell } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
@@ -18,12 +16,12 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { FakeFeedback, FakeSessions, nether } from "./fakes";
 
 it("routes to edit undo exactly when the flow has no selection step to reverse", async () => {
   await fc.assert(
     fc.property(cell, fc.integer({ min: 1, max: 20 }), (cell, size) => {
-      const playerId = asPlayerId("p");
       const repo = new FakeSessions();
       const feedback = new FakeFeedback();
       const session = repo.getOrCreate(playerId);
@@ -31,7 +29,7 @@ it("routes to edit undo exactly when the flow has no selection step to reverse",
         dimensionId: nether,
         from: cellOf(cell),
         to: cellOf({ ...cell, x: cell.x + size, z: cell.z + size }),
-        material: blockStateOf("minecraft:stone"),
+        material: stone,
       };
       const row = { ...corners, to: cellOf({ ...cell, x: cell.x + size }) };
       const goal = cellOf({ ...cell, y: cell.y + 2, z: cell.z + 3 });

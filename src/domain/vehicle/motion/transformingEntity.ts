@@ -3,15 +3,18 @@
 // to the entity.
 import type { EngineCommand } from "../drive";
 import { commandsFor } from "../entityContract";
+import type { BankSpec } from "./bank";
 import { FORMS, type Form } from "./forms";
 
-export function transformingProperties(maxBank: number) {
+export function transformingProperties(bank: BankSpec | undefined) {
   return {
     form: { type: "enum", values: FORMS },
     // BDS 1.26.52.3 rejects [0.0, 0.0]: "range max is less than range min" (ADR 0136).
     bank: {
       type: "float",
-      range: maxBank === 0 ? ([0, 1] as const) : ([-maxBank, maxBank] as const),
+      range: bank
+        ? ([-bank.maxBank, bank.maxBank] as const)
+        : ([0, 1] as const),
     },
     gear_down: { type: "bool" },
   } as const;

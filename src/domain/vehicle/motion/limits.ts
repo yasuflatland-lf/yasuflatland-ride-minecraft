@@ -21,6 +21,12 @@ export interface TyreLimits {
   readonly creepSpeed: number;
 }
 
+// For a kind whose input never sets handbrake or creep; the ground step then never reads these.
+export const NO_HANDBRAKE_NO_CREEP: TyreLimits = Object.freeze({
+  handbrakeGrip: 1,
+  creepSpeed: 0,
+});
+
 type GroundSpec = MotionLimits & TyreLimits;
 
 export function motionLimitsOf(

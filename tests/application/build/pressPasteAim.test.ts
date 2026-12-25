@@ -1,11 +1,10 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
-import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
+import { AIR } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
@@ -13,12 +12,12 @@ import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import {
   aimLiveHeight,
   enterHeightStep,
@@ -27,20 +26,10 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { undoRecord } from "../../support/undoRecord";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeGroundProbe,
-  FakeSessions,
-  FakeWorld,
-  nether,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { cellKey, FakeBuildPlayers, FakeGroundProbe, nether } from "./fakes";
 
-const playerId = asPlayerId("p");
-const stone = blockStateOf("minecraft:stone");
 const face = fc.constantFrom<BlockFace>(
   "up",
   "down",
@@ -56,18 +45,7 @@ function setup(
   face: BlockFace,
   tick: number,
 ) {
-  const world = new FakeWorld();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const session = repo.getOrCreate(playerId);
-  const feedback = new FakeFeedback();
-  const jobs = new EditJobs(
-    repo,
-    world,
-    feedback,
-    { warn: () => {} },
-    new FakeBuildPlayers(),
-  );
+  const { world, structures, repo, feedback, jobs, session } = buildFixture();
   const paste = new PasteAt(
     repo,
     world,

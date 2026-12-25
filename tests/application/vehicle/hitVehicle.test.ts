@@ -195,6 +195,7 @@ describe("HitVehicle (ADR 0008)", () => {
     const { vehicle, hit } = pickup();
     expect(hit("p", 0)).toBe(false);
     vehicle.tick({
+      headlights: false,
       tick: 1,
       riders: [riderView("driver")],
       deckSeatInputs: [],

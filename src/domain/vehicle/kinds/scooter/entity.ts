@@ -4,11 +4,11 @@ import {
   TRANSFORMING_EVENTS,
   transformingProperties,
 } from "../../motion/transformingEntity";
-import { SCOOTER_SPEC } from "./spec";
+import { SCOOTER_SPEC, SCOOTER_TRANSFORMING } from "./spec";
 
 export const SCOOTER_ENTITY = {
   properties: {
-    ...transformingProperties(SCOOTER_SPEC.maxBank),
+    ...transformingProperties(SCOOTER_TRANSFORMING.bank),
     lean: {
       type: "float",
       range: [-SCOOTER_SPEC.maxLean, SCOOTER_SPEC.maxLean],

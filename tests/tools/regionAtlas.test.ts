@@ -10,6 +10,7 @@ const run = async <T>(setup: string, expression: string): Promise<T> =>
 sys.path.insert(0, 'tools')
 from tool_loader import load_tool
 m = load_tool('region_atlas')
+Rect = load_tool("shapes").Rect
 from enum import Enum
 class M(Enum):
     WOOD = 'wood'
@@ -701,17 +702,6 @@ l.bind_face('b',face)`,
   ).toEqual(["b: face pixel mismatch"]);
 });
 
-it("intersects half-open texel rectangles and measures their area", async () => {
-  expect(
-    await run(
-      `from dataclasses import astuple
-r = m.TexelRect(-2,1,4,5)
-intersection = r.intersect(m.TexelRect(1,-1,8,3))`,
-      "[r.area, astuple(intersection), intersection.area, r.intersect(m.TexelRect(4,1,6,5)), r.intersect(m.TexelRect(0,2,0,4)), m.TexelRect(0,0,0,3).area]",
-    ),
-  ).toEqual([24, [1, 1, 4, 3], 6, null, null, 0]);
-});
-
 it("preserves sampled cells under reversal and covers endpoint cells", async () => {
   await fc.assert(
     fc.property(
@@ -789,7 +779,7 @@ it("finds tight alpha bounds inside clipped queries and leaves only clear texels
           await run(
             `alphas = ${JSON.stringify(alphas)}
 a,b,c,d = ${JSON.stringify(edges)}
-query = m.TexelRect(min(a,c),min(b,d),max(a,c),max(b,d))
+query = Rect(min(a,c),min(b,d),max(a,c),max(b,d))
 image = m.AtlasImage(5,4,bytes(channel for alpha in alphas for channel in (255,128,64,alpha)))
 bounds = image.alpha_bounds(query)
 opaque = [(x,y) for y in range(4) for x in range(5) if query.x0 <= x < query.x1 and query.y0 <= y < query.y1 and alphas[y*5+x] > 0]
@@ -821,7 +811,7 @@ for length in (0,15,17):
     except ValueError: rejected.append(length)
 image = m.AtlasImage(2,2,bytes(16))
 empty = m.AtlasImage(0,0,b'')`,
-      "[rejected,image.is_clear(m.TexelRect(-1,-1,3,3)),empty.alpha_bounds(m.TexelRect(0,0,1,1))]",
+      "[rejected,image.is_clear(Rect(-1,-1,3,3)),empty.alpha_bounds(Rect(0,0,1,1))]",
     ),
   ).toEqual([[0, 15, 17], true, null]);
 });

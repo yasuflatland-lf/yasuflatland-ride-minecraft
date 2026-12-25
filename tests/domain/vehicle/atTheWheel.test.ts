@@ -33,6 +33,7 @@ it("recognizes the driver and the enabled wheel deck seat while held", async () 
           0,
         );
         const outcome = vehicle.tick({
+          headlights: false,
           tick: 0,
           riders,
           deckSeatRiders,

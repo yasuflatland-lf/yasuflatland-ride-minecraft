@@ -1,4 +1,5 @@
 import { ticks } from "../../../shared/ticks";
+import { BoostRule } from "../../motion/boost";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
 import { surfacePolicy } from "../../motion/water";
@@ -41,11 +42,8 @@ export const SCOOTER_SPEC = Object.freeze({
   maxClimb: 0.3,
   flightDrag: 0.91,
   flightVerticalDrag: 0.98,
-  maxWaterSpeed: 0.9,
-  waterDrag: 0.83,
   waterVerticalDrag: 0.84,
   floatDraft: 0.4,
-  submarineStepProbeDrop: 0.5,
   surfaceRise: 0.05,
   floatGain: 0.25,
   maxBank: 30,
@@ -68,7 +66,12 @@ export const SCOOTER_SPEC = Object.freeze({
 } as const);
 
 export const SCOOTER_TRANSFORMING = transformingSpecOf(SCOOTER_SPEC, {
-  boost: Object.freeze({ flightScale: MOTION.boostFlightScale }),
-  bankEasing: "smooth",
+  boost: new BoostRule(MOTION.boostFlightScale),
+  bank: Object.freeze({
+    maxBank: SCOOTER_SPEC.maxBank,
+    bankRate: SCOOTER_SPEC.bankRate,
+    bankSink: SCOOTER_SPEC.bankSink,
+    bankEasing: "smooth",
+  }),
   waterPolicy: surfacePolicy(SCOOTER_SPEC.wetTakeoffLimitTicks),
 });

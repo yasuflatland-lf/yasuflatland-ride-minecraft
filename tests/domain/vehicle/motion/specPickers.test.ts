@@ -1,19 +1,22 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { ticks } from "../../../../src/domain/shared/ticks";
+import { SUV_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/suv/spec";
+import { BoostRule } from "../../../../src/domain/vehicle/motion/boost";
+import { FORMS } from "../../../../src/domain/vehicle/motion/forms";
 import {
   motionLimitsOf,
   tyreLimitsOf,
 } from "../../../../src/domain/vehicle/motion/limits";
 import {
-  mediumsOf,
+  mediumFor,
   transformingSpecOf,
 } from "../../../../src/domain/vehicle/motion/transforming";
 import {
-  floatsOnSurface,
-  SUBMERGE,
+  submergePolicy,
   surfacePolicy,
 } from "../../../../src/domain/vehicle/motion/water";
+import { testSubmergePolicy } from "../../../support/transforming";
 
 const tuning = fc.double({ noNaN: true, noDefaultInfinity: true });
 const duration = fc.nat().map(ticks);
@@ -45,7 +48,7 @@ it("selects only the ground motion and tyre fields from a kind spec", async () =
   );
 });
 
-it("builds the two media and combines them with the transforming fields and policies", async () => {
+it("copies only core tuning, builds air and preserves the supplied parts", async () => {
   const transforming = fc.record({
     carHeight: tuning,
     doubleTapTicks: duration,
@@ -58,51 +61,67 @@ it("builds the two media and combines them with the transforming fields and poli
     floatDraft: tuning,
     floatGain: tuning,
     surfaceRise: tuning,
-    submarineStepProbeDrop: tuning,
-    maxBank: tuning,
-    bankRate: tuning,
-    bankSink: tuning,
     gearDownHeight: tuning,
     gearProbeOffset: tuning,
     hitboxFront: tuning,
     stepLaneOffset: tuning,
   });
-  const speedsAndDrag = fc.record({
-    maxSpeed: tuning,
-    maxWaterSpeed: tuning,
-    flightDrag: tuning,
-    waterDrag: tuning,
-  });
-  const policies = fc.record({
+  const bank = fc.record({
+    maxBank: fc.integer({ min: 1, max: 90 }),
+    bankRate: tuning,
+    bankSink: tuning,
     bankEasing: fc.constantFrom("smooth" as const, "constant" as const),
-    waterPolicy: fc.constantFrom(surfacePolicy(ticks(45)), SUBMERGE),
+  });
+  const diving = fc
+    .record({
+      water: fc.record({ drag: tuning, maxSpeed: tuning }),
+      stepProbeDrop: tuning,
+    })
+    .map(submergePolicy);
+  const parts = fc.record({
+    boost: fc.integer({ min: 1, max: 10 }).map((scale) => new BoostRule(scale)),
+    bank: fc.option(bank, { nil: undefined }),
+    waterPolicy: fc.oneof(diving, fc.constant(surfacePolicy(ticks(45)))),
   });
 
   await fc.assert(
     fc.property(
       transforming,
-      speedsAndDrag,
-      policies,
-      (values, media, options) => {
-        const spec = {
+      tuning,
+      tuning,
+      parts,
+      (values, maxSpeed, flightDrag, parts) => {
+        const spec = { ...values, maxSpeed, flightDrag, extra: true };
+        const result = transformingSpecOf(spec, parts);
+        expect(result).toStrictEqual({
           ...values,
-          ...media,
-          bankEasing: options.bankEasing === "smooth" ? "constant" : "smooth",
-          waterPolicy: floatsOnSurface(options.waterPolicy)
-            ? SUBMERGE
-            : surfacePolicy(ticks(45)),
-        };
-        const mediums = {
-          air: { drag: media.flightDrag, maxSpeed: media.maxSpeed },
-          water: { drag: media.waterDrag, maxSpeed: media.maxWaterSpeed },
-        };
-        expect(mediumsOf(spec)).toStrictEqual(mediums);
-        const result = transformingSpecOf(spec, options);
-        expect(result).toStrictEqual({ ...values, ...mediums, ...options });
+          air: { drag: flightDrag, maxSpeed },
+          boost: parts.boost,
+          ...(parts.bank && { bank: parts.bank }),
+          waterPolicy: parts.waterPolicy,
+        });
+        expect(result.boost).toBe(parts.boost);
+        expect(result.bank).toBe(parts.bank);
+        expect(result.waterPolicy).toBe(parts.waterPolicy);
         expect(Object.isFrozen(result)).toBe(true);
         expect(Object.isFrozen(result.air)).toBe(true);
-        expect(Object.isFrozen(result.water)).toBe(true);
+        if (result.waterPolicy.kind === "submerge")
+          expect(Object.isFrozen(result.waterPolicy.water)).toBe(true);
       },
     ),
   );
+});
+
+it("uses water only for a submarine with a diving policy", () => {
+  const diving = testSubmergePolicy();
+  const surface = surfacePolicy(ticks(45));
+  for (const form of FORMS) {
+    const { air } = SUV_TRANSFORMING;
+    expect(mediumFor({ ...SUV_TRANSFORMING, waterPolicy: diving }, form)).toBe(
+      form === "submarine" ? diving.water : air,
+    );
+    expect(mediumFor({ ...SUV_TRANSFORMING, waterPolicy: surface }, form)).toBe(
+      air,
+    );
+  }
 });

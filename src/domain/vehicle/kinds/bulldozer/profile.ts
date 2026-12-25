@@ -1,5 +1,5 @@
 import { dyeable } from "../../../shared/paint";
-import { motionLimitsOf, tyreLimitsOf } from "../../motion/limits";
+import { motionLimitsOf } from "../../motion/limits";
 import { landPlacement } from "../../placement/placement";
 import type { VehicleProfile } from "../../profile";
 import { BULLDOZER_EQUIPMENT } from "./equipment";
@@ -36,5 +36,3 @@ export const BULLDOZER_PROFILE: VehicleProfile = Object.freeze({
   equipment: BULLDOZER_EQUIPMENT,
 });
 export const BULLDOZER_MOTION = motionLimitsOf(BULLDOZER_SPEC);
-// Read by stepMotion and stepMediumMotion but without effect: the bulldozer never creeps or handbrakes.
-export const BULLDOZER_TYRES = tyreLimitsOf(BULLDOZER_SPEC);

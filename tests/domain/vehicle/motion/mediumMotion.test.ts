@@ -32,6 +32,7 @@ import {
   stepMediumMotion,
   updateSpeed,
 } from "../../../../src/domain/vehicle/motion/motion";
+import { GROUND_FULL_THROTTLE } from "../../../support/driveInputs";
 
 const { air: AIR } = SUV_TRANSFORMING;
 
@@ -44,12 +45,6 @@ const NEUTRAL_GROUND: GroundInput = {
 
 // The in-game flight_cruise test checks this assumption against the engine.
 const ENGINE_DRAG = SUV_SPEC.flightDrag;
-const FULL_THROTTLE: GroundInput = {
-  throttle: 1,
-  steer: 0,
-  handbrake: false,
-  creep: false,
-};
 
 function fly(inputs: readonly GroundInput[]): { r: MotionResult; vel: Vec2 }[] {
   let state = initialMotion(0);
@@ -536,7 +531,7 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
         for (let t = 0; t < 120; t++) {
           const r = stepMediumMotion(
             state,
-            FULL_THROTTLE,
+            GROUND_FULL_THROTTLE,
             vel,
             AIR,
             SUV_MOTION,
