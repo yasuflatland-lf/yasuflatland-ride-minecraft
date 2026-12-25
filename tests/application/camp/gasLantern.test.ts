@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { HitGasLantern } from "../../../src/application/camp/hitGasLantern";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import {
   decodeCampHost,
   gasLanternHostedKind,
@@ -9,7 +10,6 @@ import { PlaceGasLantern } from "../../../src/application/camp/placeGasLantern";
 import { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
 import type { GasLanternWorld } from "../../../src/application/camp/ports/gasLantern";
 import { SwitchGasLantern } from "../../../src/application/camp/switchGasLantern";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import { asGasLanternId } from "../../../src/domain/camp/gasLantern";
 import {
   DUTCH_OVEN_FOOTPRINT_PX,

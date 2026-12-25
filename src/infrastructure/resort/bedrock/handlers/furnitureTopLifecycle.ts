@@ -5,9 +5,9 @@ import {
 } from "../../../../domain/resort/furniture";
 import { asFurnitureId, type FurnitureId } from "../../../../domain/resort/ids";
 import { allDimensions } from "../../../shared/engine/dimensions";
-import { registerLaidLayerLifecycle } from "../../../shared/laid/laidLayerLifecycle";
 import { FURNITURE_IDS, furnitureKindOf } from "../../identifiers";
 import type { BedrockFurnitureWorld } from "../bedrockFurnitureWorld";
+import { registerLaidLayerLifecycle } from "../laidLayerLifecycle";
 
 export function registerFurnitureTopLifecycle(
   adapter: BedrockFurnitureWorld,

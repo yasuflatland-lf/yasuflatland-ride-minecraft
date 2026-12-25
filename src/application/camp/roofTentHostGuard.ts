@@ -1,13 +1,13 @@
 import { hostVerdict } from "../../domain/camp/roofTent/hostRule";
 import { attempt, forEachIsolated } from "../shared/isolated";
+import type { HostLookup } from "../shared/ports/hostLookup";
 import type { Logger } from "../shared/ports/logger";
-import type { VehicleHostLookup } from "../shared/ports/vehicleHost";
 import type { OccupantEjector, RoofTentWorld } from "./ports/roofTent";
 
 export class RoofTentHostGuard {
   constructor(
     private readonly world: RoofTentWorld,
-    private readonly vehicleHost: VehicleHostLookup,
+    private readonly vehicleHost: HostLookup,
     private readonly ejector: OccupantEjector,
     private readonly log: Logger,
   ) {}

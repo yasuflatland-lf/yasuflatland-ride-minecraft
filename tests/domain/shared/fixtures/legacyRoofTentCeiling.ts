@@ -1,5 +1,5 @@
 import { ROOF_TENT_SPEC } from "../../../../src/domain/camp/spec";
-import type { RoofTentShell } from "../../../../src/domain/shared/roofTent";
+import type { RoofShell } from "../../../../src/domain/shared/roofMount";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import { forward, localOffset } from "../../../../src/domain/shared/vec";
 
@@ -12,7 +12,7 @@ const ROOF_TENT_CEILING_SHAPE = Object.freeze({
   },
   flat: { across: 16 / 16, along: 20 / 16, ridge: 19 / 16 },
 } satisfies Record<
-  RoofTentShell,
+  RoofShell,
   { across: number; along: number; ridge: number }
 >);
 
@@ -30,7 +30,7 @@ interface CeilingCell {
 export function roofTentCeilingCells(
   origin: Vec3,
   yawDeg: number,
-  variant: RoofTentShell,
+  variant: RoofShell,
 ): CeilingCell[] {
   const shape = ROOF_TENT_CEILING_SHAPE[variant];
   const f = forward(yawDeg);

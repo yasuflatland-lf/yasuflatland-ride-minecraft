@@ -3,7 +3,7 @@ import { SUV_PACK_CONTRACT } from "../../../tests/support/packContract";
 import { entranceWorld } from "../../domain/camp/roofTent/access";
 import { ROOF_TENT_SPEC } from "../../domain/camp/spec";
 import { PAINTS } from "../../domain/shared/paint";
-import type { RoofTentMount } from "../../domain/shared/roofTent";
+import type { RoofMount } from "../../domain/shared/roofMount";
 import { length } from "../../domain/shared/vec";
 import { CAMPER_PROFILE } from "../../domain/vehicle/kinds/camper/profile";
 import { SUV_PROFILE } from "../../domain/vehicle/kinds/suv/profile";
@@ -67,7 +67,7 @@ async function send(event: string, message: string, ticks = 5): Promise<void> {
 }
 function contract(
   tent: Entity,
-  { shell, ladder }: Pick<RoofTentMount, "shell" | "ladder">,
+  { shell, ladder }: Pick<RoofMount, "shell" | "ladder">,
 ): boolean {
   const { extent } = tent.getAABB();
   return (
@@ -102,7 +102,7 @@ async function hosted(a: Arena, camper: boolean): Promise<Outcome> {
     await send(TEST_ROOF_TENT_PLACE_EVENT, host.id);
     const tent = tents(a)[0];
     if (!tent) return { pass: false, detail: "roof tent not placed" };
-    const mount = (camper ? CAMPER_PROFILE : SUV_PROFILE).roofTent;
+    const mount = (camper ? CAMPER_PROFILE : SUV_PROFILE).roofMount;
     const onRoof =
       mount !== undefined &&
       Math.abs(tent.location.y - host.location.y - mount.roofHeight) < 0.05 &&

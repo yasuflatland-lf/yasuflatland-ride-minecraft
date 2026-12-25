@@ -1,8 +1,8 @@
-import { rowHoldingFeet } from "../../../shared/footRow";
 import type { Vec3 } from "../../../shared/vec";
 import { distanceXZ } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
 import { boxColumns, rectCells } from "../../cutArea";
+import { rowHoldingFeet } from "../../footRow";
 import { SPORTSBOAT_SPEC } from "./spec";
 
 const { hull, icebreaker } = SPORTSBOAT_SPEC;

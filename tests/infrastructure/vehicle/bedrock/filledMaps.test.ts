@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import {
   countFilledMaps,
   deliveryOf,
-} from "../../../src/infrastructure/shared/filledMaps";
+} from "../../../../src/infrastructure/vehicle/bedrock/filledMaps";
 
 it("sums filled map stack amounts regardless of data values or other items", async () => {
   const stack = fc.record({

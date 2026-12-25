@@ -1,11 +1,7 @@
 import type { Container, Player } from "@minecraft/server";
 import type { NavWorld } from "../../../application/vehicle/ports/drive";
 import type { NavDestination } from "../../../domain/vehicle/navigation/destinations";
-import {
-  countFilledMaps,
-  deliveryOf,
-  type MapDelivery,
-} from "../../shared/filledMaps";
+import { countFilledMaps, deliveryOf, type MapDelivery } from "./filledMaps";
 import { navLootTableId } from "./identifiers";
 
 function countInventoryFilledMaps(inventory: Container): number {

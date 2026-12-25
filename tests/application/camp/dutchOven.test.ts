@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { HitDutchOven } from "../../../src/application/camp/hitDutchOven";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import {
   decodeCampHost,
   dutchOvenHostedKind,
@@ -11,7 +12,6 @@ import { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
 import type { DutchOvenWorld } from "../../../src/application/camp/ports/dutchOven";
 import { ToggleDutchOvenLid } from "../../../src/application/camp/toggleDutchOvenLid";
 import { UncoverEmptyFirePits } from "../../../src/application/camp/uncoverEmptyFirePits";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import { asDutchOvenId } from "../../../src/domain/camp/dutchOven";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import {

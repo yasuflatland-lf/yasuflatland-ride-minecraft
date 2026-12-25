@@ -8,7 +8,7 @@ import {
 } from "../../../src/domain/camp/roofTent/access";
 import { exitCell } from "../../../src/domain/camp/roofTent/exitCell";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
-import type { RoofTentMount } from "../../../src/domain/shared/roofTent";
+import type { RoofMount } from "../../../src/domain/shared/roofMount";
 import { forward, leftOf } from "../../../src/domain/shared/vec";
 import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { CAMPER_SPEC } from "../../../src/domain/vehicle/kinds/camper/spec";
@@ -25,7 +25,7 @@ const vehicles = [{ profile: SUV_PROFILE }, { profile: CAMPER_PROFILE }];
 it.each(vehicles)(
   "reaches the $profile.kind entrance only at supported heights",
   async ({ profile }) => {
-    const mount = profile.roofTent as RoofTentMount;
+    const mount = profile.roofMount as RoofMount;
     await fc.assert(
       fc.property(host, (host) => {
         const entrance = entranceWorld(mount, host);
@@ -65,9 +65,9 @@ it.each(vehicles)(
 
 it("includes the horizontal and vertical entrance reach boundaries", () => {
   const mount = {
-    ...SUV_PROFILE.roofTent,
+    ...SUV_PROFILE.roofMount,
     entrance: { x: 0, z: 0 },
-  } as RoofTentMount;
+  } as RoofMount;
   const origin = { location: { x: 0, y: 0, z: 0 }, yaw: 0 };
   const entrance = entranceWorld(mount, origin);
   for (const sign of [-1, 1]) {
@@ -91,7 +91,7 @@ const ROOF_RACK = { front: -22 / 16, rear: -55 / 16, halfWidth: 20 / 16 };
 const ROOF_VENT = { front: 2 / 16, rear: -6 / 16, halfWidth: 4 / 16 };
 
 it("keeps the camper entrance outside roof fixtures and its anchor in their gap", () => {
-  const mount = CAMPER_PROFILE.roofTent as RoofTentMount;
+  const mount = CAMPER_PROFILE.roofMount as RoofMount;
   for (const fixture of [ROOF_RACK, ROOF_VENT]) {
     expect(
       Math.abs(mount.entrance.x) > fixture.halfWidth ||
@@ -106,7 +106,7 @@ it("keeps the camper entrance outside roof fixtures and its anchor in their gap"
 it.each(vehicles)(
   "starts the $profile.kind exit search in a distinct ground cell farther from the host at any yaw",
   async ({ profile }) => {
-    const mount = profile.roofTent as RoofTentMount;
+    const mount = profile.roofMount as RoofMount;
     await fc.assert(
       fc.property(host, (host) => {
         const entrance = entranceWorld(mount, host);
@@ -140,7 +140,7 @@ it.each([-1327.975687162958, 112])(
       location: { x: 0, y: 0, z: 0 },
       yaw,
     };
-    const mount = CAMPER_PROFILE.roofTent as RoofTentMount;
+    const mount = CAMPER_PROFILE.roofMount as RoofMount;
     const entrance = entranceWorld(mount, host);
     const origin = exitCell(mount, host, 0);
     expect(origin).toEqual({ x: 4, y: 0, z: 0 });
@@ -160,7 +160,7 @@ it.each([-1327.975687162958, 112])(
 );
 
 it("activates only ladder feet within the horizontal radius at arbitrary host poses", async () => {
-  const mount = SUV_PROFILE.roofTent as RoofTentMount;
+  const mount = SUV_PROFILE.roofMount as RoofMount;
   await fc.assert(
     fc.property(
       host,
@@ -198,9 +198,9 @@ it("activates only ladder feet within the horizontal radius at arbitrary host po
 });
 it("includes the foot radius and height boundaries but rejects heights beyond the band", () => {
   const mount = {
-    ...SUV_PROFILE.roofTent,
+    ...SUV_PROFILE.roofMount,
     entrance: { x: 0, z: 0 },
-  } as RoofTentMount;
+  } as RoofMount;
   const host = { location: { x: 0, y: 0, z: 0 }, yaw: 0 };
   for (const sign of [-1, 1]) {
     const player = {
@@ -219,7 +219,7 @@ it("includes the foot radius and height boundaries but rejects heights beyond th
 });
 
 it("includes foot boundaries at every heading and host pose, allowing only floating-point rounding", async () => {
-  const mount = SUV_PROFILE.roofTent as RoofTentMount;
+  const mount = SUV_PROFILE.roofMount as RoofMount;
   await fc.assert(
     fc.property(
       host,
@@ -270,7 +270,7 @@ it("includes foot boundaries at every heading and host pose, allowing only float
 });
 
 it("keeps ladder-foot activation at ground height rather than roof height", async () => {
-  const mount = SUV_PROFILE.roofTent as RoofTentMount;
+  const mount = SUV_PROFILE.roofMount as RoofMount;
   await fc.assert(
     fc.property(host, (host) => {
       const entrance = entranceWorld(mount, host);
@@ -285,7 +285,7 @@ it("keeps ladder-foot activation at ground height rather than roof height", asyn
 });
 
 it("places the SUV foot at least 0.9 blocks beyond its body half width in host-local x", async () => {
-  const mount = SUV_PROFILE.roofTent as RoofTentMount;
+  const mount = SUV_PROFILE.roofMount as RoofMount;
   await fc.assert(
     fc.property(host, (host) => {
       const entrance = entranceWorld(mount, host);
@@ -309,14 +309,14 @@ it("places the SUV foot at least 0.9 blocks beyond its body half width in host-l
 });
 
 it.each([
-  { name: "camper", mount: CAMPER_PROFILE.roofTent as RoofTentMount },
+  { name: "camper", mount: CAMPER_PROFILE.roofMount as RoofMount },
   {
     name: "ground",
     mount: {
-      ...SUV_PROFILE.roofTent,
+      ...SUV_PROFILE.roofMount,
       ladder: false,
       roofHeight: 0,
-    } as RoofTentMount,
+    } as RoofMount,
   },
 ])("never activates a $name foot even at its entrance", async ({ mount }) => {
   await fc.assert(
@@ -332,7 +332,7 @@ it.each([
 });
 
 it("shows the ladder hint beyond foot activation only within ground entrance reach", async () => {
-  const mount = SUV_PROFILE.roofTent as RoofTentMount;
+  const mount = SUV_PROFILE.roofMount as RoofMount;
   await fc.assert(
     fc.property(
       host,

@@ -1575,7 +1575,7 @@ it("reads a loaded host without running the drive scan or changing entities", ()
     dimensionId: "minecraft:overworld",
     location: car.location,
     yaw: 0,
-    mount: profileOf("suv").roofTent,
+    mount: profileOf("suv").roofMount,
     moving: false,
   });
   expect(game.getEntity).not.toHaveBeenCalled();

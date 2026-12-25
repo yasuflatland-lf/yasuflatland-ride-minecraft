@@ -1,11 +1,11 @@
 import { system, world } from "@minecraft/server";
 import type { HitDutchOven } from "../../../../application/camp/hitDutchOven";
+import type { HostedItemsGuard } from "../../../../application/camp/hostedItemsGuard";
 import type { PlaceDutchOven } from "../../../../application/camp/placeDutchOven";
 import type { PlaceDutchOvenOnFirePit } from "../../../../application/camp/placeDutchOvenOnFirePit";
 import type { PlaceItemOnTop } from "../../../../application/camp/placeItemOnTop";
 import type { ToggleDutchOvenLid } from "../../../../application/camp/toggleDutchOvenLid";
 import type { UncoverEmptyFirePits } from "../../../../application/camp/uncoverEmptyFirePits";
-import type { HostedItemsGuard } from "../../../../application/shared/hostedItemsGuard";
 import { asDutchOvenId } from "../../../../domain/camp/dutchOven";
 import { asFirePitId } from "../../../../domain/camp/firePit";
 import { DUTCH_OVEN_SPEC } from "../../../../domain/camp/spec";

@@ -2,6 +2,7 @@ import type { Entity, Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { HitDutchOven } from "../../../src/application/camp/hitDutchOven";
 import { HitGasLantern } from "../../../src/application/camp/hitGasLantern";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import { PlaceDutchOven } from "../../../src/application/camp/placeDutchOven";
 import { PlaceDutchOvenOnFirePit } from "../../../src/application/camp/placeDutchOvenOnFirePit";
 import { PlaceGasLantern } from "../../../src/application/camp/placeGasLantern";
@@ -11,7 +12,6 @@ import type { GasLanternWorld } from "../../../src/application/camp/ports/gasLan
 import { SwitchGasLantern } from "../../../src/application/camp/switchGasLantern";
 import { ToggleDutchOvenLid } from "../../../src/application/camp/toggleDutchOvenLid";
 import { UncoverEmptyFirePits } from "../../../src/application/camp/uncoverEmptyFirePits";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import type { TopHostWorld } from "../../../src/application/shared/placeOnTop";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import type { BedrockGasLanternWorld } from "../../../src/infrastructure/camp/bedrock/bedrockGasLanternWorld";

@@ -10,11 +10,11 @@ import { ROOF_TENT_SPEC } from "../../domain/camp/spec";
 import { type Cell, cellCenter } from "../../domain/shared/cells";
 import { LocalFrame } from "../../domain/shared/frame";
 import type { DimensionId, PlayerId, VehicleId } from "../../domain/shared/ids";
-import type { RoofTentMount } from "../../domain/shared/roofTent";
+import type { RoofMount } from "../../domain/shared/roofMount";
 import { add3, type Vec3 } from "../../domain/shared/vec";
 import { groundPlanStatus } from "../shared/groundPlacement";
 import { placePaid } from "../shared/paidPlacement";
-import type { VehicleHostLookup } from "../shared/ports/vehicleHost";
+import type { HostLookup } from "../shared/ports/hostLookup";
 import type { RoofTentWorld } from "./ports/roofTent";
 
 interface PlaceRoofTentCommand {
@@ -25,7 +25,7 @@ interface PlaceRoofTentCommand {
   slot: number;
 }
 
-function roofLocation(location: Vec3, yaw: number, mount: RoofTentMount): Vec3 {
+function roofLocation(location: Vec3, yaw: number, mount: RoofMount): Vec3 {
   const offset = new LocalFrame(location, yaw).toWorldOffset({
     ahead: mount.anchor.z,
     left: mount.anchor.x,
@@ -37,7 +37,7 @@ function roofLocation(location: Vec3, yaw: number, mount: RoofTentMount): Vec3 {
 export class PlaceRoofTent {
   constructor(
     private readonly world: RoofTentWorld,
-    private readonly vehicleHost: VehicleHostLookup,
+    private readonly vehicleHost: HostLookup,
   ) {}
 
   refusalFor(entityId: VehicleId): RoofTentRefusal | undefined {

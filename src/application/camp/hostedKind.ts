@@ -3,9 +3,9 @@ import { asGasLanternId } from "../../domain/camp/gasLantern";
 import { TABLE_SPOTS } from "../../domain/camp/spec";
 import { decodeHost, type Host } from "../../domain/shared/hosted";
 import type { LocalPoint } from "../../domain/shared/tableTop";
-import type { HostedKindPort } from "../shared/ports/hostedKind";
 import type { DutchOvenWorld } from "./ports/dutchOven";
 import type { GasLanternWorld } from "./ports/gasLantern";
+import type { HostedKindPort } from "./ports/hostedKind";
 
 export const CAMP_TABLE_HOST_TYPE = "camp_table";
 

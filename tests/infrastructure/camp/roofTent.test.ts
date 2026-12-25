@@ -11,7 +11,7 @@ import {
   RoofTentCleanup,
 } from "../../../src/application/camp/roofTentRemoved";
 import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
-import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
+import type { HostState } from "../../../src/application/shared/ports/hostLookup";
 import { Repaint } from "../../../src/application/shared/repaint";
 import { asRoofTentId, type RoofTentId } from "../../../src/domain/camp/ids";
 import { roofTentCeilingCells } from "../../../src/domain/camp/roofTent/ceiling";
@@ -78,7 +78,7 @@ const MOUNT = {
   ladder: true,
   shell: "raised" as const,
 };
-let state: VehicleHostState;
+let state: HostState;
 const host = vi.fn(() => state);
 const bed = { clearSpawnPoint: vi.fn() };
 let occupants: BedrockRoofTentOccupantWorld;
@@ -266,7 +266,7 @@ it("spawns with the host marker, owner, paint and collision bounds selected by s
   );
 });
 it("places the SUV tent at its shifted left anchor with the model front at -z", () => {
-  state = { ...state, mount: SUV_PROFILE.roofTent } as VehicleHostState;
+  state = { ...state, mount: SUV_PROFILE.roofMount } as HostState;
   const tent = entity();
   game.dimension.spawnEntity.mockReturnValue(tent);
   const place = new PlaceRoofTent(freeOfCharge(tents), host);
@@ -373,7 +373,7 @@ it("defers and deduplicates placement, leaving unsupported vehicle interactions 
   expect(execute).toHaveBeenCalledWith(
     expect.objectContaining({ target: { entityId: asVehicleId("host") } }),
   );
-  state = { ...state, mount: undefined } as VehicleHostState;
+  state = { ...state, mount: undefined } as HostState;
   const unsupported = event();
   events.fire("world.beforeEvents.playerInteractWithEntity", unsupported);
   expect(unsupported.cancel).toBe(false);

@@ -1,13 +1,13 @@
 import { vi } from "vitest";
 import type { RoofTentWorld } from "../../../src/application/camp/ports/roofTent";
-import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
+import type { HostState } from "../../../src/application/shared/ports/hostLookup";
 import { asRoofTentId, type RoofTentId } from "../../../src/domain/camp/ids";
 import type { Host } from "../../../src/domain/shared/hosted";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 
 export const PLAYER = asPlayerId("player");
 export const DIMENSION = asDimensionId("overworld");
-export const PRESENT: Extract<VehicleHostState, { status: "present" }> = {
+export const PRESENT: Extract<HostState, { status: "present" }> = {
   status: "present",
   dimensionId: DIMENSION,
   location: { x: 10, y: 20, z: 30 },

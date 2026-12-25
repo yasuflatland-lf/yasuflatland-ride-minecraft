@@ -13,7 +13,7 @@ import type { RoofTentHostGuard } from "../../../application/camp/roofTentHostGu
 import type { SwitchLantern } from "../../../application/camp/switchLantern";
 import type { TakeDownTent } from "../../../application/camp/takeDownTent";
 import type { UseTentFlap } from "../../../application/camp/useTentFlap";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import { freeOfCharge } from "../../shared/testHooks/freePayment";
 import type { BedrockRoofTentOccupantWorld } from "../bedrock/bedrockRoofTentOccupantWorld";
@@ -57,7 +57,7 @@ export interface CampTestHookParts {
     foldRoofTent: FoldRoofTent;
     roofGuard: RoofTentHostGuard;
     roofOccupants: BedrockRoofTentOccupantWorld;
-    lookup: VehicleHostLookup;
+    lookup: HostLookup;
   };
 }
 

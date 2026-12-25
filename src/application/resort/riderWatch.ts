@@ -1,6 +1,6 @@
 import type { PlayerId } from "../../domain/shared/ids";
-import { forEachIsolated } from "./isolated";
-import type { Logger } from "./ports/logger";
+import { forEachIsolated } from "../shared/isolated";
+import type { Logger } from "../shared/ports/logger";
 
 export interface RiderWatchPort<Id> {
   riderOf(id: Id): PlayerId | undefined;

@@ -71,10 +71,13 @@ it("copies the pose, dimension and each kind's optional roof mount", async () =>
           yaw,
           dimensionId: dim,
         });
-        expect(state.mount).toBe(selected.roofTent);
+        expect(state.mount).toBe(selected.roofMount);
         expect(
-          hostStateFrom(parked, { ...selected, roofTent: undefined }, dimension)
-            .mount,
+          hostStateFrom(
+            parked,
+            { ...selected, roofMount: undefined },
+            dimension,
+          ).mount,
         ).toBeUndefined();
       },
     ),

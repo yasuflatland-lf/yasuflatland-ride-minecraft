@@ -1,7 +1,7 @@
 import type { Cell } from "../../shared/cells";
 import { rectFootprint } from "../../shared/footprint";
 import { rainCeilingCells } from "../../shared/rainCeiling";
-import type { RoofTentShell } from "../../shared/roofTent";
+import type { RoofShell } from "../../shared/roofMount";
 import type { Vec3 } from "../../shared/vec";
 import { ROOF_TENT_SPEC } from "../spec";
 
@@ -14,7 +14,7 @@ export const ROOF_TENT_CEILING_SHAPE = Object.freeze({
   },
   flat: { across: 16 / 16, along: 20 / 16, ridge: 19 / 16 },
 } satisfies Record<
-  RoofTentShell,
+  RoofShell,
   { across: number; along: number; ridge: number }
 >);
 
@@ -25,7 +25,7 @@ export const ROOF_TENT_CEILING_SHAPE = Object.freeze({
 export function roofTentCeilingCells(
   origin: Vec3,
   yawDeg: number,
-  variant: RoofTentShell,
+  variant: RoofShell,
 ): Cell[] {
   const shape = ROOF_TENT_CEILING_SHAPE[variant];
   return rainCeilingCells(

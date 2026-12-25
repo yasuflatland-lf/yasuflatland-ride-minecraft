@@ -1,8 +1,8 @@
 import { beforeEach, expect, expectTypeOf, it, vi } from "vitest";
+import type { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import { CAMP_TABLE_HOST_TYPE } from "../../../src/application/camp/hostedKind";
 import { PlaceDutchOvenOnFirePit } from "../../../src/application/camp/placeDutchOvenOnFirePit";
 import type { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
-import type { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import { asDutchOvenId } from "../../../src/domain/camp/dutchOven";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import {

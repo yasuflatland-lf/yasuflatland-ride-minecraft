@@ -360,7 +360,7 @@ describe("roof tent mounts", () => {
         fc.constantFrom("anchor" as const, "entrance" as const),
         (kind, pointName) => {
           const profile = profileOf(kind);
-          const mount = profile.roofTent;
+          const mount = profile.roofMount;
           if (kind !== "suv" && kind !== "camper") {
             expect(mount).toBeUndefined();
             return;
@@ -391,19 +391,19 @@ describe("roof tent mounts", () => {
   });
 
   it("matches the model roofs and keeps the camper anchor between its roof fixtures", () => {
-    expect(SUV_PROFILE.roofTent?.roofHeight).toBeCloseTo(
+    expect(SUV_PROFILE.roofMount?.roofHeight).toBeCloseTo(
       2.4189544392523366,
       10,
     );
     expect(
       Math.abs(
-        (SUV_PROFILE.roofTent?.roofHeight ?? NaN) - SUV_PROFILE.body.height,
+        (SUV_PROFILE.roofMount?.roofHeight ?? NaN) - SUV_PROFILE.body.height,
       ),
     ).toBeLessThanOrEqual(0.3);
     // Mirror tools/gen_camper.py's RACK and small vent box; model z points backward.
     const rackPx = { halfWidth: 20, front: 22, rear: 55 };
     const ventPx = { halfWidth: 4, front: -2, rear: 6 };
-    const anchor = CAMPER_PROFILE.roofTent?.anchor;
+    const anchor = CAMPER_PROFILE.roofMount?.anchor;
     expect(anchor).toBeDefined();
     if (!anchor) throw new Error("Missing camper roof tent anchor");
     for (const fixture of [rackPx, ventPx]) {
