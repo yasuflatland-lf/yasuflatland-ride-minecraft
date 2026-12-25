@@ -11,12 +11,16 @@ import {
 } from "../../../src/domain/shared/hosted";
 import { asVehicleId, type VehicleId } from "../../../src/domain/shared/ids";
 import type { LocalPoint } from "../../../src/domain/shared/tableTop";
+import { blockCoordinate, WORLD_EDGE } from "../../support/arbitraries";
 
 const ids = fc.oneof(
   fc.string({ minLength: 1 }),
   fc.tuple(fc.string(), fc.string()).map(([a, b]) => `${a}:\n${b}`),
 );
-const coordinate = fc.integer().map((value) => value / 100);
+// The saved marker must round-trip exact hundredths at the world edge.
+const hundredths = blockCoordinate(WORLD_EDGE * 100).map(
+  (value) => value / 100,
+);
 const hosts: fc.Arbitrary<Host> = fc.oneof(
   fc.constant({ kind: "ground" } as const),
   fc.record({
@@ -33,7 +37,7 @@ const hosts: fc.Arbitrary<Host> = fc.oneof(
     kind: fc.constant("top" as const),
     hostType: fc.constant("camp_table" as const),
     id: ids.map(asTableId),
-    at: fc.record({ x: coordinate, z: coordinate }),
+    at: fc.record({ x: hundredths, z: hundredths }),
   }),
 );
 
@@ -368,8 +372,8 @@ it("round-trips top host types without a camp dependency or a legacy resolver", 
     fc.property(
       fc.stringMatching(/^[a-z_]+$/).filter((type) => type !== "vehicle"),
       ids,
-      coordinate,
-      coordinate,
+      hundredths,
+      hundredths,
       (hostType, id, x, z) => {
         const host: Host = { kind: "top", hostType, id, at: { x, z } };
         expect(decodeSharedHost(encodeHost(host))).toEqual(host);
@@ -383,8 +387,8 @@ it("rejects invalid top host type prefixes and reserved fire pit point markers",
     fc.property(
       fc.constantFrom("top1", "Top", "top-host", "top host", "fire_pit"),
       ids,
-      coordinate,
-      coordinate,
+      hundredths,
+      hundredths,
       (hostType, id, x, z) => {
         expect(decodeCampHost(`${hostType}:${id}:@${x},${z}`)).toEqual({
           kind: "ground",

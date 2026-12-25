@@ -1,15 +1,20 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { exitCell } from "../../../src/domain/camp/roofTent/exitCell";
-import type { Facing4 } from "../../../src/domain/shared/facing";
 import { forward, leftOf } from "../../../src/domain/shared/vec";
+import {
+  coordinate,
+  point2In,
+  position,
+  quarterYaw,
+  yaw,
+} from "../../support/arbitraries";
 
-const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
-const point = fc.record({ x: coordinate, z: coordinate });
+const point = point2In();
 const distinctMount = fc.record({
   anchor: point,
   entrance: point,
-  roofHeight: coordinate,
+  roofHeight: coordinate(),
   ladder: fc.boolean(),
   shell: fc.constantFrom("raised", "flat" as const),
 });
@@ -18,10 +23,10 @@ const mount = fc.oneof(
   distinctMount.map((mount) => ({ ...mount, anchor: mount.entrance })),
 );
 const host = fc.record({
-  location: fc.record({ x: coordinate, y: coordinate, z: coordinate }),
-  yaw: fc.double({ min: -10000, max: 10000, noNaN: true }),
+  location: position,
+  yaw,
 });
-const facing = fc.constantFrom<Facing4>(0, 90, 180, 270);
+const facing = quarterYaw;
 
 it("places an integer ground cell farther from the host than the entrance for arbitrary mounts and yaws", async () => {
   await fc.assert(

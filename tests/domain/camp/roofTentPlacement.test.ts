@@ -9,6 +9,7 @@ import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../src/domain/shared/decorations";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import type { RoofTentMount } from "../../../src/domain/shared/roofTent";
+import { yaw } from "../../support/arbitraries";
 
 const mountArb: fc.Arbitrary<RoofTentMount> = fc.record({
   roofHeight: fc.double({ min: 0, max: 5, noNaN: true }),
@@ -23,14 +24,13 @@ const mountArb: fc.Arbitrary<RoofTentMount> = fc.record({
     z: fc.double({ noNaN: true }),
   }),
 });
-const yawArb = fc.double({ min: -1e4, max: 1e4, noNaN: true });
 
 it("plans a free roof on a supported vehicle with the mount's shell and ladder", async () => {
   await fc.assert(
     fc.property(
       fc.string().map(asVehicleId),
       mountArb,
-      yawArb,
+      yaw,
       (id, mount, yaw) => {
         const plan = planRoofTent({
           target: { type: "vehicle", id, mount, roofTaken: false },
@@ -51,7 +51,7 @@ it("refuses a taken roof", async () => {
     fc.property(
       fc.string().map(asVehicleId),
       mountArb,
-      yawArb,
+      yaw,
       (id, mount, yaw) => {
         expect(
           planRoofTent({
@@ -66,7 +66,7 @@ it("refuses a taken roof", async () => {
 
 it("refuses a host in use before a taken roof", async () => {
   await fc.assert(
-    fc.property(fc.boolean(), mountArb, yawArb, (roofTaken, mount, yaw) => {
+    fc.property(fc.boolean(), mountArb, yaw, (roofTaken, mount, yaw) => {
       expect(
         planRoofTent({
           target: {
@@ -101,7 +101,7 @@ it("refuses a vehicle without a mount, taken roof or not", () => {
 
 it("plans on the ground iff it is clear, without a ladder", async () => {
   await fc.assert(
-    fc.property(fc.boolean(), yawArb, (clear, yaw) => {
+    fc.property(fc.boolean(), yaw, (clear, yaw) => {
       const plan = planRoofTent({ target: { type: "ground", clear }, yaw });
       if (clear) {
         expect(plan).toMatchObject({

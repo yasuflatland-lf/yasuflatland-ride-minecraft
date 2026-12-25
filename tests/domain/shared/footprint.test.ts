@@ -8,13 +8,10 @@ import {
   regularOctagonFootprint,
 } from "../../../src/domain/shared/footprint";
 import { forward, localOffset } from "../../../src/domain/shared/vec";
+import { cell, quarterYaw, yaw } from "../../support/arbitraries";
 import { roofTentCeilingCells as legacyCells } from "./fixtures/legacyRoofTentCeiling";
 
-const coordinate = fc.double({ min: -200, max: 200, noNaN: true });
-const origin = fc
-  .record({ x: coordinate, y: coordinate, z: coordinate })
-  .map(cellOf);
-const yaw = fc.double({ min: -360, max: 360, noNaN: true });
+const origin = cell;
 const extent = fc.double({ min: 0.1, max: 5, noNaN: true });
 const shapes = fc.oneof(
   fc.tuple(extent, extent).map(([a, b]) => rectFootprint(a, b)),
@@ -23,18 +20,15 @@ const shapes = fc.oneof(
 
 it("rotates the same columns with the footprint at every quarter turn", async () => {
   const latticeOrigin = fc
-    .tuple(
-      fc.record({
-        x: fc.integer({ min: -200, max: 200 }),
-        y: fc.integer({ min: -64, max: 320 }),
-        z: fc.integer({ min: -200, max: 200 }),
-      }),
-      fc.constantFrom(0, 0.5),
-    )
+    .tuple(cell, fc.constantFrom(0, 0.5))
     .map(([{ x, y, z }, offset]) => ({ x: x + offset, y, z: z + offset }));
+  // At 4.999999999999996, rounding can change whether a column touches after rotation.
+  // Pixel steps keep near misses clear of the touching tolerance.
+  const pixelStep = fc.integer({ min: 2, max: 80 }).map((n) => n / 16);
   const halfStep = fc.integer({ min: 1, max: 10 }).map((n) => n / 2);
   const touchingShapes = fc.oneof(
-    shapes,
+    fc.tuple(pixelStep, pixelStep).map(([a, b]) => rectFootprint(a, b)),
+    pixelStep.map(regularOctagonFootprint),
     fc.tuple(halfStep, halfStep).map(([a, b]) => rectFootprint(a, b)),
     halfStep.map(regularOctagonFootprint),
   );
@@ -45,7 +39,7 @@ it("rotates the same columns with the footprint at every quarter turn", async ()
     fc.property(
       latticeOrigin,
       touchingShapes,
-      fc.constantFrom(0, 90, 180, 270),
+      quarterYaw,
       fc.integer({ min: -1, max: 3 }),
       (at, shape, angle, turns) => {
         const expected = footprintColumns(at, angle, shape, at.y).map(
@@ -87,8 +81,10 @@ it("preserves the original roof tent columns for both variants", async () => {
           legacyCells(at, angle, variant).map((cell) => cellKey(cellOf(cell))),
         );
         // Equivalent SAT calculations can round differently at a touching boundary.
-        const nearby = [-1e-9, 1e-9].flatMap((dx) =>
-          [-1e-9, 1e-9].map((dz) => ({ ...at, x: at.x + dx, z: at.z + dz })),
+        const delta =
+          1e-9 + 32 * Number.EPSILON * Math.max(Math.abs(at.x), Math.abs(at.z));
+        const nearby = [-delta, delta].flatMap((dx) =>
+          [-delta, delta].map((dz) => ({ ...at, x: at.x + dx, z: at.z + dz })),
         );
         const legacyNearby = nearby.map(
           (point) =>

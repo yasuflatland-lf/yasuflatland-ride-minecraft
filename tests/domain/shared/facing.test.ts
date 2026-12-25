@@ -7,12 +7,13 @@ import {
   snapYaw,
   snapYaw4,
 } from "../../../src/domain/shared/facing";
+import { yaw } from "../../support/arbitraries";
 
 const facings: readonly Facing4[] = [0, 90, 180, 270];
 
 it("snaps finite yaw to an idempotent cardinal heading within half a turn step", async () => {
   await fc.assert(
-    fc.property(fc.double({ min: -1e6, max: 1e6, noNaN: true }), (yaw) => {
+    fc.property(yaw, (yaw) => {
       const snapped = snapYaw4(yaw);
       expect(facings).toContain(snapped);
       expect(snapYaw4(snapped)).toBe(snapped);
@@ -42,7 +43,6 @@ it("rounds half-step ties toward positive yaw and normalizes negative turns", ()
 });
 
 const step = fc.constantFrom(30, 45, 90, 180);
-const yaw = fc.double({ min: -1e6, max: 1e6, noNaN: true });
 
 it("snaps to the nearest step in (-180, 180] and preserves snapped rotations", async () => {
   await fc.assert(

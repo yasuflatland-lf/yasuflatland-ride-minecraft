@@ -18,6 +18,7 @@ import {
 import { ROOF_TENT_SPEC } from "../../../../src/domain/camp/spec";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
+import { cell, yaw } from "../../../support/arbitraries";
 
 const tents = fc.string().map(asRoofTentId);
 
@@ -205,27 +206,20 @@ it("prefers the host exit, then the saved exit, then the fallback", async () => 
 });
 
 it("floors the fallback at the configured distance in the yaw direction", async () => {
-  const coordinate = fc.integer({ min: -4000, max: 4000 }).map((n) => n / 4);
-  const locations = fc
-    .record({ x: coordinate, y: coordinate, z: coordinate })
-    .map(cellOf);
   await fc.assert(
-    fc.property(
-      locations,
-      fc.integer({ min: -180, max: 180 }),
-      (location, yaw) => {
-        const exit = fallbackExit(location, yaw);
-        const yawRadians = (yaw * Math.PI) / 180;
-        const distance = ROOF_TENT_SPEC.exitFallbackDistance;
-        const targetX = location.x - Math.sin(yawRadians) * distance;
-        const targetZ = location.z + Math.cos(yawRadians) * distance;
-        expect([exit.x, exit.y, exit.z].every(Number.isInteger)).toBe(true);
-        expect(exit.y).toBe(Math.floor(location.y));
-        expect(targetX - exit.x).toBeGreaterThanOrEqual(0);
-        expect(targetZ - exit.z).toBeGreaterThanOrEqual(0);
-        expect(targetX - exit.x).toBeLessThan(1);
-        expect(targetZ - exit.z).toBeLessThan(1);
-      },
-    ),
+    fc.property(cell, yaw, (location, yaw) => {
+      const exit = fallbackExit(location, yaw);
+      const yawRadians = (yaw * Math.PI) / 180;
+      const distance = ROOF_TENT_SPEC.exitFallbackDistance;
+      const targetX = location.x - Math.sin(yawRadians) * distance;
+      const targetZ = location.z + Math.cos(yawRadians) * distance;
+      expect([exit.x, exit.y, exit.z].every(Number.isInteger)).toBe(true);
+      expect(exit.y).toBe(Math.floor(location.y));
+      // Compare the bounds directly since subtraction can round the gap to one.
+      expect(exit.x).toBeLessThanOrEqual(targetX);
+      expect(targetX).toBeLessThan(exit.x + 1);
+      expect(exit.z).toBeLessThanOrEqual(targetZ);
+      expect(targetZ).toBeLessThan(exit.z + 1);
+    }),
   );
 });
