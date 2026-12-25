@@ -12,7 +12,7 @@ import { TapStairGoal } from "../../../src/application/build/tapStairGoal";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
@@ -181,7 +181,7 @@ it("builds the step cells, selects the goal row, and restores the original row a
   f.jobs.step();
   const goalFrom = cellOf({ x: 0, y: 12, z: 4 });
   const goalTo = { ...goalFrom, x: 2 };
-  expect(f.session.confirmedBox?.box).toEqual(boxOf(goalFrom, goalTo));
+  expect(f.session.confirmedBox?.box).toEqual(cellBox(goalFrom, goalTo));
   expect(f.session.flow).toMatchObject({
     kind: "selected",
     taps: { from: goalFrom, to: goalTo },
@@ -190,7 +190,7 @@ it("builds the step cells, selects the goal row, and restores the original row a
   expect(f.world.writes).toBe(15);
   f.undo.execute(command);
   f.jobs.step();
-  expect(f.session.confirmedBox?.box).toEqual(boxOf(from, to));
+  expect(f.session.confirmedBox?.box).toEqual(cellBox(from, to));
   expect(f.session.flow).toMatchObject({
     kind: "selected",
     taps: { from, to },
@@ -270,7 +270,7 @@ it("can Undo a goal-row advance when the steps already match", () => {
     kind: "selected",
     taps: { from, to },
   });
-  expect(f.session.confirmedBox?.box).toEqual(boxOf(from, to));
+  expect(f.session.confirmedBox?.box).toEqual(cellBox(from, to));
   expect(f.world.writes).toBe(0);
 });
 
@@ -307,7 +307,7 @@ it("terraces with sand selected and restores the stone and original taps on Undo
     kind: "selected",
     taps: { from, to },
   });
-  expect(f.session.confirmedBox?.box).toEqual(boxOf(from, to));
+  expect(f.session.confirmedBox?.box).toEqual(cellBox(from, to));
 });
 
 it("counts Passage steps, fill and cleared headroom in the completed edit", () => {
