@@ -10,6 +10,14 @@ export interface LightLevel {
   readonly level: number;
 }
 
+export function litLevel(
+  own: number | undefined,
+  other: number | undefined,
+): number | undefined {
+  if (own === undefined) return other;
+  return other === undefined ? own : Math.max(own, other);
+}
+
 /**
  * Cells to clear and cells to place or replace to go from laid to wanted. A laid
  * cell that `lost` says the world no longer holds is placed again (ADR 0063, 0096).
