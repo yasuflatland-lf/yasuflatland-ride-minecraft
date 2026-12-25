@@ -49,20 +49,30 @@ it("checks held items against the shared registry for beach chair presses", () =
     hostProperty: "test:host",
     footprint: { halfX: 2, halfZ: 3 },
   });
-  const press = {
-    target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
-    player: {
-      id: "p",
-      selectedSlotIndex: 0,
-      getComponent: () => ({
-        container: { getItem: () => ({ typeId: "test:placer" }) },
-      }),
-    },
-    cancel: false,
+  const press = (typeId: string) => {
+    const event = {
+      target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
+      player: {
+        id: "p",
+        selectedSlotIndex: 0,
+        getComponent: () => ({
+          container: { getItem: () => ({ typeId }) },
+        }),
+      },
+      cancel: false,
+    };
+    fakeBedrock.events.fire(
+      "world.beforeEvents.playerInteractWithEntity",
+      event,
+    );
+    return event;
   };
-  fakeBedrock.events.fire("world.beforeEvents.playerInteractWithEntity", press);
-  expect(press.cancel).toBe(false);
+  expect(press("test:placer").cancel).toBe(false);
   expect(fakeBedrock.system.run).not.toHaveBeenCalled();
+
+  fakeBedrock.tick++;
+  expect(press("minecraft:stick").cancel).toBe(true);
+  expect(fakeBedrock.system.run).toHaveBeenCalledTimes(1);
 });
 
 it("hosts items on a folded beach chair and a dining table", () => {
