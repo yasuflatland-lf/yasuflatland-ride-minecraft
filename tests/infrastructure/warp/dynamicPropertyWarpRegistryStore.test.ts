@@ -8,23 +8,24 @@ import {
 } from "../../../src/domain/warp/warpRegistry";
 import { DynamicPropertyWarpRegistryStore } from "../../../src/infrastructure/warp/persistence/dynamicPropertyWarpRegistryStore";
 import { point, registry } from "../../domain/warp/arbitraries";
+import {
+  DYNAMIC_PROPERTY_STRING_LIMIT,
+  fakeBedrock,
+  resetFakeBedrock,
+} from "../../support/fakeBedrock";
 
-import { DYNAMIC_PROPERTY_STRING_MAX_BYTES } from "../../support/dynamicProperties";
-
-const game = await vi.hoisted(async () => {
-  const { fakeDynamicProperties } = await import(
-    "../../support/dynamicProperties"
-  );
-  return fakeDynamicProperties();
-});
-vi.mock("@minecraft/server", () => ({ world: game }));
+const game = fakeBedrock.world;
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const COUNT = "yasu_build:warp_registry:count";
 const chunkKey = (bank: number, index: number) =>
   `yasu_build:warp_registry:${bank}:${index}`;
-const saved = game.values;
+const saved = fakeBedrock.worldProperties;
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
   saved.clear();
 });
@@ -103,14 +104,14 @@ it("writes bounded chunks before the count and removes the old bank afterwards",
         if (typeof value !== "string") throw new Error("expected string chunk");
         expect(value.length).toBeLessThanOrEqual(10_000);
         expect(Buffer.byteLength(value, "utf8")).toBeLessThanOrEqual(
-          DYNAMIC_PROPERTY_STRING_MAX_BYTES,
+          DYNAMIC_PROPERTY_STRING_LIMIT,
         );
       }
       expect(calls.at(-1)).toEqual([COUNT, `0:${chunkCalls.length}`]);
       expect(store.load()).toEqual(reg);
       game.setDynamicProperty.mockClear();
       saved.set(chunkKey(1, 9), "orphan");
-      const obsolete = [...saved.keys()].filter((key) => key !== COUNT);
+      const obsolete = [...saved.ids()].filter((key) => key !== COUNT);
       store.save(emptyRegistry());
       const writes = game.setDynamicProperty.mock.calls;
       expect(writes.slice(0, 2)).toEqual([
@@ -120,7 +121,7 @@ it("writes bounded chunks before the count and removes the old bank afterwards",
       expect(writes.slice(2)).toEqual(
         expect.arrayContaining(obsolete.map((key) => [key, undefined])),
       );
-      expect(saved.size).toBe(2);
+      expect(saved.ids().length).toBe(2);
       expect(store.load()).toEqual(emptyRegistry());
     }),
     { numRuns: 10 },
@@ -206,7 +207,7 @@ it("a successful save leaves only the published chunks", async () => {
       const [bank, count] = String(saved.get(COUNT)).split(":").map(Number);
       if (bank === undefined || count === undefined)
         throw new Error("missing publication");
-      expect(new Set(saved.keys())).toEqual(
+      expect(new Set(saved.ids())).toEqual(
         new Set([
           COUNT,
           ...Array.from({ length: count }, (_, i) => chunkKey(bank, i)),
@@ -233,7 +234,7 @@ it("removes orphans in both banks and preserves unrelated properties", () => {
   const unrelated = `${chunkKey(0, 5)}:other`;
   saved.set(unrelated, true);
   store.save(emptyRegistry());
-  expect(new Set(saved.keys())).toEqual(
+  expect(new Set(saved.ids())).toEqual(
     new Set([COUNT, chunkKey(1, 0), unrelated]),
   );
 });
@@ -254,9 +255,9 @@ it.each(["listing", "deleting"])(
       expect(warn).toHaveBeenCalledOnce();
       expect(saved.get(COUNT)).toBe("0:1");
       expect(store.load()).toEqual(emptyRegistry());
-      expect(saved.has(chunkKey(0, 3))).toBe(true);
+      expect(saved.ids().includes(chunkKey(0, 3))).toBe(true);
       store.save(emptyRegistry());
-      expect(new Set(saved.keys())).toEqual(new Set([COUNT, chunkKey(1, 0)]));
+      expect(new Set(saved.ids())).toEqual(new Set([COUNT, chunkKey(1, 0)]));
     } finally {
       warn.mockRestore();
     }

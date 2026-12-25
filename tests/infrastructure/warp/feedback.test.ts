@@ -5,14 +5,14 @@ import { asWarpPointId } from "../../../src/domain/warp/ids";
 import { parseWarpName } from "../../../src/domain/warp/warpName";
 import { BedrockWarpFeedback } from "../../../src/infrastructure/warp/bedrock/bedrockWarpFeedback";
 import { WARP_MESSAGE } from "../../../src/infrastructure/warp/messages";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  setActionBar: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: { getEntity: engine.getEntity },
-}));
+const { world } = fakeBedrock;
+
+const engine = { setActionBar: vi.fn() };
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 const playerId = asPlayerId("player");
 const homeName = parseWarpName("Home");
 if (!homeName) throw new Error("Invalid fixture name");
@@ -25,8 +25,9 @@ const point = {
 };
 const feedback = new BedrockWarpFeedback();
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  engine.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     typeId: "minecraft:player",
     isValid: true,
     onScreenDisplay: { setActionBar: engine.setActionBar },
@@ -40,7 +41,7 @@ it.each([
   "teleportFailed",
 ] as const)("translates %s for the requested player", (method) => {
   feedback[method](playerId, point);
-  expect(engine.getEntity).toHaveBeenCalledWith(playerId);
+  expect(world.getEntity).toHaveBeenCalledWith(playerId);
   expect(engine.setActionBar).toHaveBeenCalledExactlyOnceWith({
     translate: WARP_MESSAGE[method],
     ...(method === "pointGone" ? { with: ["Home"] } : {}),
@@ -51,7 +52,7 @@ it.each([
   { typeId: "minecraft:pig", isValid: true },
   { typeId: "minecraft:player", isValid: false },
 ])("ignores unavailable recipients", (entity) => {
-  engine.getEntity.mockReturnValue(entity);
+  world.getEntity.mockReturnValue(entity);
   feedback.registryUnreadable(playerId);
   feedback.registryFull(playerId);
   feedback.pointGone(playerId, point);
