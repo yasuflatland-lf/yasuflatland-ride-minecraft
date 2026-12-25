@@ -9,13 +9,10 @@ import type {
 } from "../../../domain/resort/furniture";
 import { asFurnitureId, type FurnitureId } from "../../../domain/resort/ids";
 import { cellOf } from "../../../domain/shared/cells";
-import {
-  asDimensionId,
-  asPlayerId,
-  type DimensionId,
-} from "../../../domain/shared/ids";
+import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
 import { id } from "../../shared/identifiers";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import { freeOfCharge, TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { BedrockFurnitureWorld } from "../bedrock/bedrockFurnitureWorld";
 import { FURNITURE_IDS } from "../identifiers";
 import {
@@ -69,8 +66,8 @@ export function registerTestFurniture(
       entity.setRotation({ x: 0, y: pose.yaw });
       return asFurnitureId(entity.id);
     }
-    override isCreative(): boolean {
-      return true;
+    override paymentFor(kind: FurnitureKind) {
+      return freeOfCharge(super.paymentFor(kind));
     }
   }
   const place = new PlaceFurniture(
@@ -135,7 +132,7 @@ export function registerTestFurniture(
           return;
         place.execute({
           kind,
-          player: asPlayerId("test-furniture"),
+          player: TEST_PLACER,
           dimension: asDimensionId("minecraft:overworld"),
           block: cellOf({ x, y, z }),
           face: "up",
@@ -147,7 +144,7 @@ export function registerTestFurniture(
         if (adapter.entity(id))
           takeBack.hit({
             id,
-            player: asPlayerId("test-furniture"),
+            player: TEST_PLACER,
             now: system.currentTick,
           });
       }
