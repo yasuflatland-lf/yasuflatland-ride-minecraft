@@ -37,14 +37,14 @@ export class ConfirmTerrain {
     const range = this.world.heightRange(dimensionId);
     const box = removeAboveBox(area, range);
     if (flow.op === "removeAbove" && !box) {
-      session.confirmBox(selection, "selected", taps);
+      session.confirmBox(selection, taps);
       this.feedback.showMessage(playerId, {
         message: "editDoneCount",
         count: 0,
       });
       return;
     }
-    session.confirmBox(selection, "selected", taps);
+    session.confirmBox(selection, taps);
     this.feedback.showMessage(
       playerId,
       flow.op === "fillBelow"

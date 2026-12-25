@@ -12,7 +12,7 @@ import { LiftPlacement } from "../../../../src/application/build/liftPlacement";
 import { MenuChoices } from "../../../../src/application/build/menuChoices";
 import { OpenSelectionMenu } from "../../../../src/application/build/openSelectionMenu";
 import { blockStateOf } from "../../../../src/domain/build/blockState";
-import { boxOf } from "../../../../src/domain/build/box";
+import { cellBox } from "../../../../src/domain/build/box";
 import type { SelectedFlow } from "../../../../src/domain/build/flow/selectedFlow";
 import { selectionOf } from "../../../../src/domain/build/selection";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
@@ -41,7 +41,7 @@ export function selected(
     kind: "selected",
     menuLevel,
     ...tappedSelection(
-      selectionOf(overworld, boxOf(from, to), stone),
+      selectionOf(overworld, cellBox(from, to), stone),
       from,
       to,
     ),
