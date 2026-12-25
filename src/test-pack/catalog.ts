@@ -279,7 +279,8 @@ export const CATALOG: readonly ScenarioSpec[] = [
     file: "radar",
     ticks: 230,
     features: ["vehicle:radar", "vehicle:sportsboat"],
-    isolation: "lane",
+    // The radar can detect villagers and guardians across neighboring lanes.
+    isolation: "exclusive",
     needsArena: true,
     needsPlayer: false,
     vehicles: 1,
@@ -339,6 +340,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     name: "scooter_accel",
     file: "scooter",
     ticks: 60, // Estimate until the first BDS run.
+    features: ["vehicle:scooter"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
+    name: "scooter_thin_water",
+    file: "scooter",
+    ticks: 51,
     features: ["vehicle:scooter"],
     isolation: "lane",
     needsArena: true,
@@ -436,6 +447,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "warp_name_normalisation",
+    file: "warp",
+    ticks: 1, // Estimate until the first BDS run.
+    features: ["warp"],
+    isolation: "exclusive",
+    needsArena: false,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "warp_registry_store",
     file: "warp",
     ticks: 5, // Estimate until the first BDS run.
@@ -443,6 +464,19 @@ export const CATALOG: readonly ScenarioSpec[] = [
     isolation: "exclusive",
     needsArena: true,
     needsPlayer: false,
+    vehicles: 0,
+  },
+  {
+    name: "warp_seated_teleport_probe",
+    file: "warp",
+    ticks: 950, // Four 200-tick dismount windows plus estimated setup and teleports.
+    features: ["warp", "camp", "resort", "vehicle:suv", "vehicle:camper"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    manualSetup: true,
+    skipNote:
+      "Records seated teleport engine behaviour. Sneak on each dismount prompt.",
     vehicles: 0,
   },
   {
@@ -1091,6 +1125,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
   },
   {
     name: "bulldozer_pave_wide",
+    file: "roadPaver",
+    ticks: 86,
+    features: ["vehicle:bulldozer"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
+    name: "bulldozer_pave_hop",
     file: "roadPaver",
     ticks: 86,
     features: ["vehicle:bulldozer"],

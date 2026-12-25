@@ -278,3 +278,10 @@ describe("form rules", () => {
     );
   });
 });
+
+it("refreshes the pose after a positive whole number of dismount scans", () => {
+  const { poseRefreshTicks, dismountScanTicks } = BEACH_CHAIR_SPEC;
+  expect(dismountScanTicks).toBeGreaterThan(0);
+  expect(poseRefreshTicks).toBeGreaterThan(0);
+  expect(poseRefreshTicks % dismountScanTicks).toBe(0);
+});

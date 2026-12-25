@@ -7,10 +7,14 @@ import {
 const driving = ["yasu_ride:test_input"];
 const both = ["yasu_ride:test_input", "yasu_build:structures"];
 
-it("requires driving input and structure announcements by default", () => {
-  expect(RELEASE_RECEIVER_IDS).toEqual(both);
-  expect(() => checkReleaseSubscriptions(input)).toThrow(
-    /yasu_build:structures/,
+it("permits only structure announcements by default", () => {
+  expect(RELEASE_RECEIVER_IDS).toEqual(["yasu_build:structures"]);
+  expect(() => checkReleaseSubscriptions(structures)).not.toThrow();
+});
+
+it("rejects driving input alongside structure announcements by default", () => {
+  expect(() => checkReleaseSubscriptions(structures + input)).toThrow(
+    /yasu_ride:test_input/,
   );
 });
 
@@ -25,7 +29,7 @@ const receiver = (id: string) =>
 
 const input = receiver("yasu_ride:test_input");
 
-it("accepts the driving-input receiver", () => {
+it("accepts driving input when explicitly permitted", () => {
   expect(() => checkReleaseSubscriptions(input, driving)).not.toThrow();
 });
 

@@ -28,6 +28,10 @@ function fixture() {
     join(root, "tools/fixture.py"),
     `from pathlib import Path
 Path('packs/output.txt').write_text(Path('source.txt').read_text())
+if Path('edit-once').exists():
+    with Path('source.txt').open('a') as stream:
+        stream.write('\\nedited input\\n')
+    Path('edit-once').unlink()
 with Path('runs.txt').open('a') as stream:
     stream.write('run\\n')
 `,
@@ -79,7 +83,13 @@ it("skips unchanged inputs and regenerates changed inputs and missing outputs", 
   const root = fixture();
   expect(run(root).status).toBe(0);
   const first = readFileSync(join(root, stamp), "utf8");
-  expect(JSON.parse(first).outputs).toEqual(["packs/output.txt"]);
+  const parsed = JSON.parse(first);
+  expect(Object.keys(parsed).sort()).toEqual([
+    "fingerprint",
+    "generated",
+    "outputs",
+  ]);
+  expect(parsed.outputs).toEqual(["packs/output.txt"]);
   expect(run(root).stdout).toContain("up to date");
   expect(readFileSync(join(root, "runs.txt"), "utf8")).toBe("run\n");
   expect(readFileSync(join(root, stamp), "utf8")).toBe(first);
@@ -98,6 +108,44 @@ it("skips unchanged inputs and regenerates changed inputs and missing outputs", 
   expect(readFileSync(join(root, "runs.txt"), "utf8")).toBe(
     "run\nrun\nrun\nrun\n",
   );
+});
+
+it("regenerates on the next run when an input changes during a run", () => {
+  const root = fixture();
+  writeFileSync(join(root, "edit-once"), "");
+  expect(run(root).status).toBe(0);
+  expect(JSON.parse(run(root, "--status").stdout).fresh).toBe(false);
+
+  expect(run(root).status).toBe(0);
+  expect(readFileSync(join(root, "runs.txt"), "utf8")).toBe("run\nrun\n");
+  expect(readFileSync(join(root, "packs/output.txt"), "utf8")).toBe(
+    readFileSync(join(root, "source.txt"), "utf8"),
+  );
+  expect(JSON.parse(run(root, "--status").stdout).fresh).toBe(true);
+});
+
+it("a cold run is fresh at once", () => {
+  const root = fixture();
+  expect(run(root).status).toBe(0);
+  rmSync(join(root, "packs/output.txt"));
+  rmSync(join(root, stamp));
+  expect(run(root).status).toBe(0);
+  expect(run(root).stdout).toContain("up to date");
+  expect(readFileSync(join(root, "runs.txt"), "utf8")).toBe("run\nrun\n");
+  const parsed = JSON.parse(readFileSync(join(root, stamp), "utf8"));
+  expect(parsed.generated).toMatch(/^[0-9a-f]{64}$/);
+});
+
+it("treats a stamp without the generated fingerprint as missing", () => {
+  const root = fixture();
+  expect(run(root).status).toBe(0);
+  writeFileSync(
+    join(root, stamp),
+    JSON.stringify({ fingerprint: "x", outputs: [] }),
+  );
+  expect(JSON.parse(run(root, "--status").stdout).stamped).toBe(false);
+  expect(run(root).status).toBe(0);
+  expect(readFileSync(join(root, "runs.txt"), "utf8")).toBe("run\nrun\n");
 });
 
 it("fingerprints paths and contents while ignoring Python bytecode caches", () => {
@@ -125,6 +173,45 @@ it("preserves the failing generator's name and exit code and leaves no stamp", (
     "Generator fixture.py failed with exit code 17",
   );
   expect(existsSync(join(root, stamp))).toBe(false);
+});
+
+it("stops the other generators when one fails", () => {
+  const root = fixture();
+  writeFileSync(
+    join(root, "tools/slow.py"),
+    `import time
+from pathlib import Path
+Path('slow.started').touch()
+time.sleep(30)
+Path('slow.finished').touch()
+`,
+  );
+  writeFileSync(
+    join(root, "tools/fail.py"),
+    `import time
+from pathlib import Path
+while not Path('slow.started').exists():
+    time.sleep(0.01)
+raise SystemExit(17)
+`,
+  );
+  plan(
+    root,
+    ["slow", "fail"].map((name) => ({
+      script: `${name}.py`,
+      args: [],
+      reads: [],
+      outputs: [`packs/${name}.txt`],
+    })),
+  );
+
+  const start = performance.now();
+  const result = run(root);
+  expect(performance.now() - start).toBeLessThan(10_000);
+  expect(result.status).toBe(17);
+  expect(result.stderr).toContain("Generator fail.py failed with exit code 17");
+  expect(existsSync(join(root, stamp))).toBe(false);
+  expect(existsSync(join(root, "slow.finished"))).toBe(false);
 });
 
 it("reports missing committed pack icons for packaging without rendering them", () => {

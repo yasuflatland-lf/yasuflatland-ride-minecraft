@@ -4,38 +4,114 @@ import { WARP_SPEC } from "../../../src/domain/warp/spec";
 import {
   defaultWarpName,
   parseWarpName,
+  storedWarpName,
   type WarpName,
   warpNameKey,
 } from "../../../src/domain/warp/warpName";
+import { rawWarpName, removedSamples } from "./arbitraries";
 
-it("trims and bounds names by code points", async () => {
+it.each([
+  ["Home\u200b", "Home"],
+  ["My  Home", "My Home"],
+  ["§aHome", "Home"],
+  ["\u200b", undefined],
+  ["§\u{20000}A§", "A"],
+  ["1\ufe0f\u20e3#*\ufe0e", "1#*"],
+  [`😀${"\u{20000}".repeat(31)} tail`, "\u{20000}".repeat(31)],
+])("cleans %j", (raw, expected) => {
+  expect(parseWarpName(raw)).toBe(expected);
+});
+
+it("produces stable bounded names without codes, controls, emoji or extra spaces", async () => {
+  await fc.assert(
+    fc.property(rawWarpName, (raw) => {
+      const name = parseWarpName(raw);
+      expect(parseWarpName(name ?? "")).toBe(name);
+      if (!name) return;
+      expect(Array.from(name).length).toBeLessThanOrEqual(
+        WARP_SPEC.nameMaxLength,
+      );
+      expect(name).toBe(name.trim());
+      expect(name).not.toContain("  ");
+      for (const c of name) {
+        expect(c).not.toBe("§");
+        expect(removedSamples).not.toContain(c);
+        if (!c.trim()) expect(c).toBe(" ");
+      }
+    }),
+  );
+});
+
+function typedKey(raw: string) {
+  const name = parseWarpName(raw);
+  return name && warpNameKey(name);
+}
+
+it("ignores inserted decoration and wider whitespace runs in short names", async () => {
   await fc.assert(
     fc.property(
-      fc.array(fc.integer({ min: 0, max: 0x10ffff }), { maxLength: 100 }),
-      (codes) => {
-        const raw = `  ${String.fromCodePoint(...codes)}  `;
-        const expected = Array.from(raw.trim())
-          .slice(0, WARP_SPEC.nameMaxLength)
-          .join("")
-          .trimEnd();
-        expect(parseWarpName(raw)).toBe(expected || undefined);
+      rawWarpName,
+      fc.nat(),
+      fc.constantFrom(...removedSamples, "§a"),
+      (raw, index, decoration) => {
+        const chars = Array.from(raw);
+        fc.pre(chars.length <= WARP_SPEC.nameMaxLength);
+        const at = index % (chars.length + 1);
+        fc.pre(chars[at - 1] !== "§");
+        const decorated = [
+          ...chars.slice(0, at),
+          decoration,
+          ...chars.slice(at),
+        ].join("");
+        expect(typedKey(decorated)).toBe(typedKey(raw));
+        expect(typedKey(raw.replaceAll(" ", " \t\u00a0 "))).toBe(typedKey(raw));
       },
     ),
   );
 });
 
-it("keeps parsed names stable when truncation ends on whitespace", async () => {
+it.each([
+  ["Home\u2122", "home"],
+  ["Home\u203c", "home"],
+  ["Home\u3297", "home"],
+  ["e\u200b\u0301", "\u00e9"],
+])("matches stored and typed keys for %j", (raw, expected) => {
+  const stored = storedWarpName(raw);
+  const key = stored && warpNameKey(stored);
+  expect(key).toBe(typedKey(raw));
+  expect(key).toBe(expected);
+});
+
+it("matches legacy names to their cleaned keys before either length cut", async () => {
   await fc.assert(
-    fc.property(
-      fc.integer({ min: 1, max: WARP_SPEC.nameMaxLength - 1 }),
-      (length) => {
-        const raw = `${"a".repeat(length)}${" ".repeat(WARP_SPEC.nameMaxLength - length)}tail`;
-        const name = parseWarpName(raw);
-        expect(name).toBeDefined();
-        expect(parseWarpName(name ?? "")).toBe(name);
-      },
-    ),
+    fc.property(rawWarpName, (raw) => {
+      fc.pre(Array.from(raw).length <= WARP_SPEC.nameMaxLength);
+      const stored = storedWarpName(raw);
+      expect(stored).toBe(raw.trim() || undefined);
+      expect(stored && warpNameKey(stored)).toBe(
+        typedKey(raw) ?? (stored ? "" : undefined),
+      );
+    }),
   );
+});
+
+it("matches the Unicode removal properties across all code points", () => {
+  const removed =
+    /[\p{Cc}\p{Cf}\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}]|\ufe0e|\ufe0f|\u20e3/u;
+  for (let i = 0; i <= 0x10ffff; i++) {
+    const c = String.fromCodePoint(i);
+    const expected =
+      c === "§"
+        ? "a"
+        : /\s/u.test(c)
+          ? "a b"
+          : removed.test(c)
+            ? "ab"
+            : `a${c}b`;
+    const actual = parseWarpName(`a${c}b`);
+    if (actual !== expected)
+      expect(actual, `U+${i.toString(16)}`).toBe(expected);
+  }
 });
 
 it("compares parsed ASCII names equally across case and letter width", async () => {
@@ -52,14 +128,16 @@ it("compares parsed ASCII names equally across case and letter width", async () 
   );
 });
 
-it("uses NFKC followed by lower-casing for any parsed Unicode name", async () => {
+it("compares Unicode names across letter widths and cleans after NFKC", async () => {
+  expect(typedKey(`\u00b4${"\ufb03".repeat(31)}`)).toBe(
+    `\u0301${"ffi".repeat(31)}`,
+  );
   await fc.assert(
     fc.property(fc.string({ unit: "grapheme" }).map(parseWarpName), (name) => {
       if (!name) return;
       const wide = name.replace(/[a-zA-Z]/g, (letter) =>
         String.fromCodePoint(letter.charCodeAt(0) + 0xfee0),
       ) as WarpName;
-      expect(warpNameKey(name)).toBe(name.normalize("NFKC").toLowerCase());
       expect(warpNameKey(wide)).toBe(warpNameKey(name));
     }),
   );

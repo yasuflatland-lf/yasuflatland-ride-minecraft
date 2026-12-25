@@ -31,15 +31,20 @@ export function startUndoableBuild(
 ): boolean {
   const { playerId, session, count } = cmd;
   if (!beginCheckedEdit(session, deps.feedback, playerId, count)) return false;
-  const { plan, selectionBefore, selectionBeforeTaps, after, taps } = cmd;
-  session.confirmBox(after, "selected", taps);
-  deps.jobs.start(playerId, after.dimensionId, plan, "undoable", {
-    selection: {
-      before: selectionBefore,
-      beforeTaps: selectionBeforeTaps,
-      after: after.box,
-    },
-    ...(cmd.keepEmpty && { keepEmpty: true }),
-  });
+  try {
+    const { plan, selectionBefore, selectionBeforeTaps, after, taps } = cmd;
+    session.confirmBox(after, "selected", taps);
+    deps.jobs.start(playerId, after.dimensionId, plan, "undoable", {
+      selection: {
+        before: selectionBefore,
+        beforeTaps: selectionBeforeTaps,
+        after: after.box,
+      },
+      ...(cmd.keepEmpty && { keepEmpty: true }),
+    });
+  } catch (error) {
+    session.abortEdit();
+    throw error;
+  }
   return true;
 }
