@@ -418,6 +418,11 @@ export class TransformingDrive implements Drive {
     return this.formState.form;
   }
 
+  // Water drag can leave the feet wet for another tick after a step jump.
+  private risingFromStep(ctx: TickContext): boolean {
+    return this.motion.stepTicks > 0 && ctx.velocity.y > 0;
+  }
+
   private moveHorizontally(
     input: GroundInput,
     ctx: TickContext,
@@ -449,7 +454,8 @@ export class TransformingDrive implements Drive {
         !isDry(waterDepth)
       ) {
         const drop = shoreProbeDrop(waterDepth);
-        if (drop !== undefined) probe = stepProbe(ctx, this.spec, drop);
+        if (drop !== undefined && !this.risingFromStep(ctx))
+          probe = stepProbe(ctx, this.spec, drop);
       } else {
         probe = stepProbe(ctx, this.spec);
       }
@@ -483,6 +489,7 @@ export class TransformingDrive implements Drive {
   ): number {
     if (form === "car") {
       if (floatsOnSurface(this.spec.waterPolicy) && !isDry(waterDepth)) {
+        if (this.risingFromStep(ctx)) return 0;
         if (step.jumpVelocity > 0) return step.jumpVelocity;
         return verticalImpulse(
           surfaceHold(
