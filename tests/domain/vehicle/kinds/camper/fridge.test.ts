@@ -1,5 +1,6 @@
 import { CAMPER_SAVED } from "../../../../../src/domain/vehicle/kinds/camper/saved";
 import { camperRoom } from "../../../../support/camperRoom";
+import { FORWARD } from "../../../../support/driveInputs";
 // The fridge in place of the shelf: two doors hinged at its front end, a compartment behind
 // each, and plates in the aisle in the room's inside layers, all from the doored storage
 // mechanism (ADR 0121, 0123).
@@ -36,7 +37,6 @@ import { decorItemId, decorSlotId } from "../../../../support/decorIds";
 import { defined } from "../../../../support/defined";
 import { hingedOpening } from "../../../../support/storageOpening";
 
-const PUSH = { moveX: 0, moveY: 1, jump: false };
 const SWING = CAMPER_SPEC.doorSwingTicks;
 const DOORS = [
   "fridge_bottom",
@@ -325,7 +325,7 @@ it("shuts both fridge doors on departure past their own plates, keeps their item
     f.blocks.set(key, PLATE_BLOCK);
     f.laid.add(key);
   }
-  const out = f.step(PUSH);
+  const out = f.step(FORWARD);
   expect(out.depart).toBeDefined();
   for (const door of DOORS)
     expect(propertyValues(out, STORAGE_DOOR_PROPERTY[door])).toEqual([0]);
@@ -353,7 +353,7 @@ it("refuses to depart while a player's block stands in a fridge door's aisle cel
       const f = fixture();
       f.park();
       f.blocks.set(cellKey(f.plate(door)), "minecraft:stone");
-      const out = f.step(PUSH);
+      const out = f.step(FORWARD);
       expect(out.depart).toBeUndefined();
       expect(out.message).toBe("clear_cargo");
     }),

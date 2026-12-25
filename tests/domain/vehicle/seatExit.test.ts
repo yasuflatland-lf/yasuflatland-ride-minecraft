@@ -31,14 +31,14 @@ const air: StandSample = {
   isLiquid: false,
   solidTop: false,
 };
-const stone: StandSample = {
+const solidStone: StandSample = {
   typeId: "minecraft:stone",
   isAir: false,
   isLiquid: false,
   solidTop: true,
 };
 const block = (typeId: string): StandSample => ({
-  ...stone,
+  ...solidStone,
   typeId,
   solidTop: false,
   isLiquid: [
@@ -73,11 +73,11 @@ const varied = fc.oneof(hazardFree, hazard);
 function exitSamples(varied: fc.Arbitrary<StandSample | undefined>) {
   const body = fc.oneof(
     { weight: 8, arbitrary: fc.constant(air) },
-    fc.constant(stone),
+    fc.constant(solidStone),
     varied,
   );
   const floor = fc.oneof(
-    { weight: 3, arbitrary: fc.constant(stone) },
+    { weight: 3, arbitrary: fc.constant(solidStone) },
     fc.constant(air),
     varied,
   );
@@ -153,7 +153,7 @@ function covered(sample: StandSample | undefined): boolean {
 
 it("refuses a clear seat exit over magma", () => {
   const at = { x: 0.5, y: 0, z: 0.5 };
-  const magma = { ...stone, typeId: "minecraft:magma" };
+  const magma = { ...solidStone, typeId: "minecraft:magma" };
   expect(
     seatExitSpot(at, (cell) => (cell.y < 0 ? magma : air)),
   ).toBeUndefined();
@@ -162,7 +162,7 @@ it("refuses a clear seat exit over magma", () => {
 it("refuses a cactus beside a raised floor within the player's box", () => {
   const at = { x: 0.75, y: 0.9375, z: 0.5 };
   const sample = (cell: Cell) => {
-    if (cell.y <= 0) return stone;
+    if (cell.y <= 0) return solidStone;
     if (cell.x === 1 && cell.y === 1) return block("minecraft:cactus");
     return air;
   };
@@ -188,7 +188,7 @@ it("keeps the floor and every overlapping body cell free of hazards", async () =
         const sample = (cell: Cell) => {
           if (sameCell(cell, hazardousCell)) return danger;
           return cell.y < center.y || (raised && sameCell(cell, center))
-            ? stone
+            ? solidStone
             : air;
         };
         const spot = seatExitSpot(at, sample);
@@ -213,7 +213,7 @@ it("keeps the floor and every overlapping body cell free of hazards", async () =
 it("matches the hazard-free policy on maps without hazards", async () => {
   const hazardFreePolicy = { ...SEAT_EXIT_POLICY, hazards: new Set<string>() };
   const open = fc.record({
-    below: fc.constantFrom(stone, block(berry)),
+    below: fc.constantFrom(solidStone, block(berry)),
     feet: fc.constant(air),
     blocks: fc.constant(Array<StandSample>(26).fill(air)),
   });
