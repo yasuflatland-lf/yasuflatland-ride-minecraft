@@ -98,7 +98,8 @@ export async function scooterThinWater(a: Arena): Promise<Outcome> {
   try {
     a.dim.runCommand(`fill ${channel} stone`);
     a.dim.runCommand(`fill ${a.box(start, a.gy, z, source, a.gy, z)} air`);
-    a.dim.runCommand(`setblock ${a.xyz(source, a.gy, z)} water`);
+    // On the dev BDS, a source placed with water gets no block update and never spreads.
+    a.dim.runCommand(`setblock ${a.xyz(source, a.gy, z)} flowing_water`);
     await waitUntil(80, () => stepAt(start) === 7);
     const lines: string[] = [];
     for (let x = source; x >= start; x--) {

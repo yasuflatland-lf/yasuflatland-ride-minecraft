@@ -348,7 +348,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "scooter_thin_water",
     file: "scooter",
-    ticks: 140, // Estimate until the first BDS run.
+    ticks: 51,
     features: ["vehicle:scooter"],
     isolation: "lane",
     needsArena: true,
