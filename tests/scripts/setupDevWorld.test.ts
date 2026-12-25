@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
@@ -36,7 +36,23 @@ it("registers both Resource Packs and preserves the test pack's committed versio
     const setup = resolve("scripts/setup-dev-world.mjs");
     let previousPatch = 10000;
     for (let run = 1; run <= 2; run++) {
-      execFileSync(process.execPath, [setup], { cwd: root });
+      const result = spawnSync(process.execPath, [setup], {
+        cwd: root,
+        encoding: "utf8",
+      });
+      expect(result.status).toBe(0);
+      if (run === 1) {
+        expect(result.stderr).toMatch(/^warning: .*no counter state.*\n$/);
+      } else {
+        expect(result.stderr).toBe("");
+      }
+      const manifests = join(root, "server/data/dev-manifests");
+      const bp = read(join(manifests, "yasu_ride_bp/manifest.json"));
+      const testBp = read(join(manifests, "yasu_ride_test_bp/manifest.json"));
+      expect(testBp.dependencies).toContainEqual({
+        uuid: bp.header.uuid,
+        version: bp.header.version,
+      });
       const world = join(root, "server/data/worlds/yasuflatland-ride-dev");
       const main = read(
         join(root, "server/data/dev-manifests/yasu_ride_rp/manifest.json"),

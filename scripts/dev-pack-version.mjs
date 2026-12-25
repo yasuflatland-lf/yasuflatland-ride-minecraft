@@ -1,10 +1,11 @@
 // Give the dev BDS's Resource Pack a fresh version while counter state is
 // retained, and use a time floor to reduce reuse after state loss (ADR 0062).
-// Devices cache a Resource Pack by UUID
-// and version, so a changed pack served under a used version shows the cached
-// copy instead. The committed manifests stay as they are: the rewritten copies
-// go to server/data/dev-manifests/ and server/compose.yaml mounts them over the
-// packs' manifest.json files.
+// Devices cache a Resource Pack by UUID and version, so a changed pack served
+// under a used version shows the cached copy instead. We also rewrite the test
+// Behavior Pack's dependency on the main Behavior Pack to use the main pack's
+// header version. The committed manifests stay as they are: the rewritten
+// copies go to server/data/dev-manifests/ and server/compose.yaml mounts them
+// over the packs' manifest.json files.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -39,6 +40,24 @@ export function devPackVersion(committedVersion, counter) {
   return [major, minor, DEV_PATCH_BASE + counter];
 }
 
+export function servedBeforeWarnings({ previous, counter, others }) {
+  const patch = DEV_PATCH_BASE + counter;
+  const advice =
+    "Run pnpm server:restart again until no warning appears, or remove the pack from the device's cache.";
+  const warnings = others
+    .filter((other) => other.counter >= counter)
+    .map(
+      ({ path }) =>
+        `Resource Pack patch ${patch} may already have been served by ${path}. ${advice}`,
+    );
+  if (previous === 0) {
+    warnings.push(
+      `This checkout has no counter state. Resource Pack patch ${patch} may repeat a version served before the state was lost or by another clone. ${advice}`,
+    );
+  }
+  return warnings;
+}
+
 export function rewriteResourcePack(manifest, version) {
   return {
     ...manifest,
@@ -51,10 +70,22 @@ export function rewriteResourcePack(manifest, version) {
 }
 
 export function rewriteBehaviorPack(manifest, version) {
+  return rewriteDependency(manifest, RESOURCE_PACK_UUID, version);
+}
+
+export function rewriteTestBehaviorPack(manifest, behaviorPack) {
+  return rewriteDependency(
+    manifest,
+    behaviorPack.header.uuid,
+    behaviorPack.header.version,
+  );
+}
+
+function rewriteDependency(manifest, uuid, version) {
   return {
     ...manifest,
     dependencies: manifest.dependencies.map((dependency) =>
-      dependency.uuid === RESOURCE_PACK_UUID
+      dependency.uuid === uuid
         ? { ...dependency, version: [...version] }
         : dependency,
     ),
@@ -73,12 +104,15 @@ const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 // Bumps the counter in <dataDir>/dev-pack-version.json and writes the rewritten
 // manifests to <dataDir>/dev-manifests/<pack>/manifest.json.
-export function writeDevManifests({ packsDir, dataDir, now = Date.now() }) {
+export function writeDevManifests({
+  packsDir,
+  dataDir,
+  now = Date.now(),
+  others = [],
+}) {
   const statePath = join(dataDir, "dev-pack-version.json");
-  const counter = Math.max(
-    readCounter(readOptional(statePath)) + 1,
-    timeFloor(now),
-  );
+  const previous = readCounter(readOptional(statePath));
+  const counter = Math.max(previous + 1, timeFloor(now));
   if (DEV_PATCH_BASE + counter > DEV_PATCH_MAX)
     throw new Error(
       `dev pack patch ${DEV_PATCH_BASE + counter} is above ${DEV_PATCH_MAX}, which Bedrock rejects; the time floor has run out`,
@@ -90,9 +124,14 @@ export function writeDevManifests({ packsDir, dataDir, now = Date.now() }) {
     readJson(join(packsDir, "yasu_ride_bp/manifest.json")),
     version,
   );
+  const testBehaviorPack = rewriteTestBehaviorPack(
+    readJson(join(packsDir, "yasu_ride_test_bp/manifest.json")),
+    behaviorPack,
+  );
   for (const [pack, manifest] of [
     ["yasu_ride_rp", resourcePack],
     ["yasu_ride_bp", behaviorPack],
+    ["yasu_ride_test_bp", testBehaviorPack],
   ]) {
     const dir = join(dataDir, "dev-manifests", pack);
     mkdirSync(dir, { recursive: true });
@@ -102,5 +141,6 @@ export function writeDevManifests({ packsDir, dataDir, now = Date.now() }) {
     );
   }
   writeFileSync(statePath, `${JSON.stringify({ counter }, null, 2)}\n`);
-  return { version, resourcePack, behaviorPack };
+  const warnings = servedBeforeWarnings({ previous, counter, others });
+  return { version, resourcePack, behaviorPack, testBehaviorPack, warnings };
 }
