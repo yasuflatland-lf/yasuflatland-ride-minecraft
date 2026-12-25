@@ -1,4 +1,4 @@
-import { type Player, system, world } from "@minecraft/server";
+import type { Player } from "@minecraft/server";
 import type { BeachChairMenu } from "../../../../application/resort/beachChairMenu";
 import type { SwitchBeachChairForm } from "../../../../application/resort/switchBeachChairForm";
 import {
@@ -6,11 +6,11 @@ import {
   chairPress,
 } from "../../../../domain/resort/beachChair";
 import { asBeachChairId } from "../../../../domain/resort/ids";
-import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
-import { TickScopedSet } from "../../../../domain/shared/tickScoped";
+import { asPlayerId } from "../../../../domain/shared/ids";
 import { chooseFromFormResult } from "../../../shared/choiceForm";
 import { heldDye } from "../../../shared/dyes";
 import { createExclusiveGuard } from "../../../shared/exclusiveForm";
+import { subscribeGearInteract } from "../../../shared/gearInteract";
 import { BEACH_CHAIR, BEACH_CHAIR_FOLDED } from "../../identifiers";
 
 export function registerBeachChairInteraction(
@@ -19,7 +19,6 @@ export function registerBeachChairInteraction(
   isHostedItem: (typeId: string | undefined) => boolean,
 ): void {
   const exclusive = createExclusiveGuard("Beach chair menu");
-  const requested = new TickScopedSet<PlayerId>();
   const show = async (player: Player, chair: string) => {
     await exclusive(player, async () => {
       const answer = await chooseFromFormResult(
@@ -37,24 +36,27 @@ export function registerBeachChairInteraction(
         });
     });
   };
-  world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
-    if (ev.target.typeId !== BEACH_CHAIR || heldDye(ev.player)) return;
-    const folded = ev.target.getProperty(BEACH_CHAIR_FOLDED) === true;
-    const item = ev.player
-      .getComponent("minecraft:inventory")
-      ?.container?.getItem(ev.player.selectedSlotIndex);
-    const action = chairPress({
-      folded,
-      holdsHostedItem: isHostedItem(item?.typeId),
-    });
-    if (action === "leave") return;
-    ev.cancel = true;
-    const player = asPlayerId(ev.player.id);
-    if (!requested.add(system.currentTick, player)) return;
-    const chair = asBeachChairId(ev.target.id);
-    system.run(() => {
-      if (action === "unfold") form.unfold({ id: chair, player });
-      else void show(ev.player, chair);
-    });
+  subscribeGearInteract({
+    typeIds: new Set([BEACH_CHAIR]),
+    claims(target, player) {
+      if (heldDye(player)) return false;
+      const folded = target.getProperty(BEACH_CHAIR_FOLDED) === true;
+      const item = player
+        .getComponent("minecraft:inventory")
+        ?.container?.getItem(player.selectedSlotIndex);
+      const action = chairPress({
+        folded,
+        holdsHostedItem: isHostedItem(item?.typeId),
+      });
+      return action === "leave" ? false : action;
+    },
+    run(press, _target, action) {
+      if (action === "unfold")
+        form.unfold({
+          id: asBeachChairId(press.entityId),
+          player: press.playerId,
+        });
+      else void show(press.player, press.entityId);
+    },
   });
 }
