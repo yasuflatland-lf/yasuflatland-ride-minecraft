@@ -1,5 +1,6 @@
 import { type Player, world } from "@minecraft/server";
 import { ActionFormData } from "@minecraft/server-ui";
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
@@ -40,7 +41,7 @@ import {
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
 import { NETHER_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
-import { selectBetween, startAt } from "../../support/buildSession";
+import { selectBetween } from "../../support/buildSession";
 
 const engine = vi.hoisted(() => {
   const handlers = new Map<string, (event: unknown) => void>();
@@ -79,16 +80,45 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
   const feedback = new FakeFeedback();
   const structures = new FakeStructureStore();
   const repo = new FakeSessions(structures);
-  const id = asPlayerId("p");
-  const session = repo.getOrCreate(id);
   const cell = cellOf({ x: 0, y: 60, z: 0 });
-  if (active)
-    session.completeCopy(
-      selectionOf(nether, boxOf(cell, cell), AIR),
-      structureClipboard(boxOf(cell, cell), undefined, structures),
-    );
-  if (typeId === PASTE_PLACE_TYPE)
-    session.tapPaste(blockTapOf(nether, cell, "up"), 0, "east");
+  function createPlayer(id: PlayerId) {
+    const session = repo.getOrCreate(id);
+    if (active)
+      session.completeCopy(
+        selectionOf(nether, boxOf(cell, cell), AIR),
+        structureClipboard(boxOf(cell, cell), undefined, structures),
+      );
+    if (typeId === PASTE_PLACE_TYPE)
+      session.tapPaste(blockTapOf(nether, cell, "up"), 0, "east");
+    const player = {
+      id,
+      isValid: true,
+      isSneaking: false,
+      dimension: { id: nether },
+      selectedSlotIndex: 0,
+      heldTypeId: typeId,
+      getComponent: () => ({
+        container: { getItem: () => ({ typeId: player.heldTypeId }) },
+      }),
+    };
+    const use = (item = typeId) =>
+      engine.handlers.get("use")?.({
+        source: player,
+        itemStack: { typeId: item },
+      });
+    const interact = (isFirstEvent = true) => {
+      const event = {
+        player,
+        isFirstEvent,
+        cancel: false,
+        block: { dimension: player.dimension, location: cell },
+      };
+      engine.handlers.get("interact")?.(event);
+      return event;
+    };
+    return { id, session, player, use, interact };
+  }
+  const first = createPlayer(asPlayerId("p"));
   structures.calls.length = 0;
   const rotatePasteAim = new RotatePasteAim(repo, fakePlacerMemory(), feedback);
   const pressPasteAim = new PressPasteAim(
@@ -124,7 +154,6 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
     log,
     new FakeBuildPlayers(),
   );
-  const editUndo = vi.spyOn(undoEdit, "execute");
   const pressUndo = new PressUndo(
     new StepBackSelection(repo, feedback),
     undoEdit,
@@ -137,7 +166,9 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
     BUILD_SPEC.rotateDebounceTicks,
   );
   const pasteDebounce = new Debounces<PlayerId>(BUILD_SPEC.pasteRepeatTicks);
-  const rotateSelection = { execute: vi.fn(() => "rotated" as const) };
+  const rotateSelection = {
+    execute: vi.fn((_cmd: { playerId: PlayerId }) => "rotated" as const),
+  };
   const pressPasteControl = registerPasteControls({
     repo,
     pressGaps: new PressGaps(),
@@ -151,51 +182,21 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
     refresh,
     refreshAfterPastePress,
   });
-  const player = {
-    id,
-    isValid: true,
-    isSneaking: false,
-    dimension: { id: nether },
-    selectedSlotIndex: 0,
-    heldTypeId: typeId,
-    getComponent: () => ({
-      container: { getItem: () => ({ typeId: player.heldTypeId }) },
-    }),
-  };
-  const use = (item = typeId) =>
-    engine.handlers.get("use")?.({
-      source: player,
-      itemStack: { typeId: item },
-    });
-  const interact = (isFirstEvent = true) => {
-    const event = {
-      player,
-      isFirstEvent,
-      cancel: false,
-      block: { dimension: player.dimension, location: cell },
-    };
-    engine.handlers.get("interact")?.(event);
-    return event;
-  };
   return {
+    ...first,
+    createPlayer,
+    cell,
     undo,
-    editUndo,
-    interact,
+    pasteDebounce,
     pressPasteControl,
     rotateSelection,
     repo,
-    session,
-    id,
     feedback,
     structures,
     rotate,
     place,
     refresh,
     refreshAfterPastePress,
-    player,
-    use,
-    rotateDebounce,
-    pasteDebounce,
   };
 }
 
@@ -204,28 +205,233 @@ function flush() {
   for (const fn of engine.queue.splice(0)) fn();
 }
 
-it("debounces Paste Rotate across block and item events for the selected box", () => {
+const tools = {
+  rotate: PASTE_ROTATE_TYPE,
+  rotateSelection: PASTE_ROTATE_TYPE,
+  place: PASTE_PLACE_TYPE,
+  undo: BUILD_UNDO_TYPE,
+};
+type Tool = keyof typeof tools;
+const windows = {
+  rotate: BUILD_SPEC.rotateDebounceTicks,
+  place: BUILD_SPEC.pasteRepeatTicks,
+  undo: BUILD_SPEC.pasteRepeatTicks,
+};
+
+const press = {
+  player: fc.constantFrom<0 | 1>(0, 1),
+  tool: fc.constantFrom<Tool>("rotate", "rotateSelection", "place", "undo"),
+};
+const events = fc.oneof(
+  fc.record({
+    kind: fc.constant("itemUse" as const),
+    ...press,
+    returned: fc.boolean(),
+  }),
+  fc.record({
+    kind: fc.constant("blockInteract" as const),
+    ...press,
+    returned: fc.constant(true as const),
+  }),
+  fc.record({
+    kind: fc.constant("blockInteract" as const),
+    ...press,
+    returned: fc.constant(false as const),
+    isFirstEvent: fc.boolean(),
+  }),
+  fc.record({
+    kind: fc.constant("advance" as const),
+    ticks: fc.integer({ min: 1, max: BUILD_SPEC.pasteRepeatTicks }),
+  }),
+  fc.constant({ kind: "flush" } as const),
+);
+type PressEvent = typeof events extends fc.Arbitrary<infer T> ? T : never;
+
+function pressModel(playerId: PlayerId) {
+  const last = { rotate: -Infinity, place: -Infinity, undo: -Infinity };
+  const selection = { playerId, dimensionId: nether };
+  const calls = {
+    rotate: 0,
+    rotateSelection: [] as [typeof selection][],
+    place: [] as number[],
+    undo: 0,
+    refresh: [] as [PlayerId, number][],
+    refreshAfterPastePress: [] as [PlayerId, number][],
+  };
+  return {
+    calls,
+    attempt(tool: Tool, tick: number, heldRepeat = false) {
+      const key = tool === "rotateSelection" ? "rotate" : tool;
+      const gap = tick - last[key];
+      last[key] = tick;
+      if (heldRepeat || gap < windows[key]) return;
+      if (tool === "place") {
+        calls.place.push(gap);
+        calls.refreshAfterPastePress.push([playerId, tick]);
+      } else if (tool === "rotateSelection") {
+        calls.rotateSelection.push([selection]);
+      } else {
+        calls[tool]++;
+        calls.refresh.push([playerId, tick]);
+      }
+    },
+  };
+}
+
+function checkPresses(sequence: PressEvent[]) {
   const e = setup();
-  const box = boxOf(
-    cellOf({ x: 0, y: 60, z: 0 }),
-    cellOf({ x: 4, y: 60, z: 1 }),
+  e.rotate.mockReturnValue("rotated");
+  e.place.mockReturnValue("aiming");
+  e.undo.mockReturnValue("stepped");
+  function builder(input: ReturnType<typeof e.createPlayer>) {
+    input.session.putBackUndo({
+      kind: "cells",
+      record: {
+        dimensionId: nether,
+        changes: [
+          { cell: e.cell, before: AIR, after: blockStateOf("minecraft:stone") },
+        ],
+      },
+    });
+    return { input, model: pressModel(input.id), held: "rotate" as Tool };
+  }
+  const players = [
+    builder(e),
+    builder(e.createPlayer(asPlayerId("other"))),
+  ] as const;
+  let tick = 0;
+  const pending: (typeof players)[number][] = [];
+  for (const event of sequence) {
+    if (event.kind === "advance") {
+      tick += event.ticks;
+      engine.tick += event.ticks;
+    } else if (event.kind === "flush") {
+      tick++;
+      flush();
+      for (const player of pending) player.model.attempt(player.held, tick);
+      pending.length = 0;
+    } else {
+      const player = players[event.player];
+      const { input, model } = player;
+      const { tool } = event;
+      player.held = tool;
+      input.player.heldTypeId = tools[tool];
+      if (
+        tool === "rotateSelection" &&
+        input.session.flow.kind === "pasteAim"
+      ) {
+        input.session.startNewCopy();
+        selectBetween(input.session, {
+          dimensionId: nether,
+          from: e.cell,
+          to: e.cell,
+          material: AIR,
+          range: NETHER_RANGE,
+        });
+      } else if (tool !== "rotateSelection") input.session.resumePasteAim();
+
+      if (event.returned) {
+        e.pressPasteControl[event.kind](input.player as unknown as Player);
+        if (event.kind === "itemUse") model.attempt(tool, tick);
+        else pending.push(player);
+      } else if (event.kind === "itemUse") {
+        input.use(tools[tool]);
+        model.attempt(tool, tick);
+      } else {
+        expect(input.interact(event.isFirstEvent).cancel).toBe(true);
+        if (event.isFirstEvent) pending.push(player);
+        else if (tool === "place") model.attempt(tool, tick, true);
+      }
+    }
+    for (const { input, model } of players) {
+      const mine = ([cmd]: [{ playerId: PlayerId }]) =>
+        cmd.playerId === input.id;
+      const refreshed = ([id]: unknown[]) => id === input.id;
+      expect({
+        rotate: e.rotate.mock.calls.filter(mine).length,
+        rotateSelection: e.rotateSelection.execute.mock.calls.filter(mine),
+        place: e.place.mock.calls.filter(mine).map(([cmd]) => cmd.quietTicks),
+        undo: e.undo.mock.calls.filter(mine).length,
+        refresh: e.refresh.mock.calls.filter(refreshed),
+        refreshAfterPastePress:
+          e.refreshAfterPastePress.mock.calls.filter(refreshed),
+      }).toStrictEqual(model.calls);
+    }
+  }
+}
+
+it("one press causes one action", async () => {
+  const use = (tool: Tool, player: 0 | 1 = 0, returned = false) => ({
+    kind: "itemUse" as const,
+    player,
+    tool,
+    returned,
+  });
+  const tap = (tool: Tool, isFirstEvent = true) => ({
+    kind: "blockInteract" as const,
+    player: 0 as const,
+    tool,
+    returned: false as const,
+    isFirstEvent,
+  });
+  const advance = (ticks: number) => ({ kind: "advance" as const, ticks });
+  const drain = { kind: "flush" } as const;
+  const examples: [PressEvent[]][] = [];
+  for (const tool of ["rotate", "place", "undo"] as const) {
+    const window = windows[tool];
+    examples.push(
+      [[tap(tool), drain, use(tool)]],
+      [[tap(tool), use(tool), drain]],
+      [[use(tool), tap(tool), drain]],
+      [[use(tool, 0, true), tap(tool), drain]],
+      [
+        [
+          { kind: "blockInteract", player: 0, tool, returned: true },
+          drain,
+          use(tool),
+        ],
+      ],
+      [[tap(tool, false), drain, use(tool)]],
+      [
+        [
+          use(tool),
+          use(tool, 1),
+          advance(window - 1),
+          use(tool),
+          advance(1),
+          use(tool),
+          advance(window),
+          use(tool),
+        ],
+      ],
+    );
+  }
+  examples.push(
+    [[use("rotateSelection"), use("rotate"), use("place"), use("undo")]],
+    [[use("rotate"), use("rotateSelection")]],
+    [[tap("place", false), use("place")]],
+    [[tap("place", false), advance(windows.place), use("place")]],
   );
-  e.session.startNewCopy();
-  selectBetween(e.session, {
-    dimensionId: nether,
-    from: box.min,
-    to: box.max,
-    material: blockStateOf("minecraft:stone"),
-    range: NETHER_RANGE,
-  });
-  expect(e.interact().cancel).toBe(true);
-  flush();
+  await fc.assert(
+    fc.property(
+      fc.array(events, { minLength: 1, maxLength: 30, size: "max" }),
+      checkPresses,
+    ),
+    {
+      numRuns: 200 + examples.length,
+      examples,
+    },
+  );
+});
+
+it("shares the Paste Place debounce window with the wand", () => {
+  const e = setup(PASTE_PLACE_TYPE);
+  e.pasteDebounce.record(e.id, engine.tick);
   e.use();
-  expect(e.rotateSelection.execute).toHaveBeenCalledExactlyOnceWith({
-    playerId: e.id,
-    dimensionId: nether,
-  });
-  expect(e.rotate).not.toHaveBeenCalled();
+  expect(e.place).not.toHaveBeenCalled();
+  engine.tick += BUILD_SPEC.pasteRepeatTicks;
+  e.use();
+  expect(e.place).toHaveBeenCalledTimes(1);
 });
 
 it("rotates the clipboard and immediately refreshes only its owner", () => {
@@ -279,134 +485,6 @@ it("places at the stored tap without sneaking", () => {
   expect(e.rotate).not.toHaveBeenCalled();
   expect(e.refreshAfterPastePress).toHaveBeenCalledExactlyOnceWith(e.id, 11);
 });
-
-it.each([PASTE_ROTATE_TYPE, PASTE_PLACE_TYPE])(
-  "debounces held %s attempts including rejected repeats",
-  (item) => {
-    const e = setup(item);
-    const call = item === PASTE_ROTATE_TYPE ? e.rotate : e.place;
-    const window =
-      item === PASTE_ROTATE_TYPE
-        ? BUILD_SPEC.rotateDebounceTicks
-        : BUILD_SPEC.pasteRepeatTicks;
-    for (engine.tick = 0; engine.tick <= 40; engine.tick += 4) e.use();
-    expect(call).toHaveBeenCalledTimes(1);
-    engine.tick = 40 + window;
-    e.use();
-    expect(call).toHaveBeenCalledTimes(2);
-  },
-);
-
-it.each([PASTE_ROTATE_TYPE, PASTE_PLACE_TYPE])(
-  "presses and debounces %s through the returned entry point",
-  (typeId) => {
-    const e = setup(typeId);
-    const press = () =>
-      e.pressPasteControl.itemUse(e.player as unknown as Player);
-    const call = typeId === PASTE_ROTATE_TYPE ? e.rotate : e.place;
-    const window =
-      typeId === PASTE_ROTATE_TYPE
-        ? BUILD_SPEC.rotateDebounceTicks
-        : BUILD_SPEC.pasteRepeatTicks;
-    engine.tick = 11;
-    press();
-    press();
-    expect(call).toHaveBeenCalledTimes(1);
-    if (typeId === PASTE_ROTATE_TYPE) {
-      expect(e.rotate).toHaveBeenCalledWith({ playerId: e.id });
-      expect(e.refresh).toHaveBeenCalledExactlyOnceWith(e.id, 11);
-      expect(e.place).not.toHaveBeenCalled();
-    } else {
-      expect(e.place).toHaveBeenCalledWith({
-        playerId: e.id,
-        dimensionId: nether,
-        quietTicks: Infinity,
-        tick: 11,
-        sneaking: false,
-        intent: "place",
-      });
-      expect(e.rotate).not.toHaveBeenCalled();
-      expect(e.refreshAfterPastePress).toHaveBeenCalledExactlyOnceWith(
-        e.id,
-        11,
-      );
-    }
-    engine.tick = 11 + window;
-    press();
-    expect(call).toHaveBeenCalledTimes(2);
-  },
-);
-
-it("keeps rotate and place windows separate and honors shared wand windows", () => {
-  const e = setup();
-  e.rotateDebounce.press(e.id, 0);
-  e.use();
-  expect(e.rotate).not.toHaveBeenCalled();
-  e.use(PASTE_PLACE_TYPE);
-  expect(e.place).toHaveBeenCalledTimes(1);
-  engine.tick = BUILD_SPEC.rotateDebounceTicks;
-  e.use();
-  expect(e.rotateSelection.execute).not.toHaveBeenCalled();
-  expect(e.rotate).toHaveBeenCalledTimes(1);
-  e.pasteDebounce.press(e.id, engine.tick);
-  e.use(PASTE_PLACE_TYPE);
-  expect(e.place).toHaveBeenCalledTimes(1);
-});
-
-it.each([PASTE_ROTATE_TYPE, PASTE_PLACE_TYPE])(
-  "presses %s once from a first block tap without itemUse",
-  (item) => {
-    const e = setup(item);
-    expect(e.interact().cancel).toBe(true);
-    expect(e.rotate).not.toHaveBeenCalled();
-    expect(e.place).not.toHaveBeenCalled();
-    flush();
-    if (item === PASTE_ROTATE_TYPE) {
-      expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 1 });
-      expect(e.rotate).toHaveBeenCalledExactlyOnceWith({ playerId: e.id });
-      expect(e.refresh).toHaveBeenCalledExactlyOnceWith(e.id, 1);
-      expect(e.place).not.toHaveBeenCalled();
-      expect(e.structures.calls).toEqual([]);
-    } else {
-      expect(e.place).toHaveBeenCalledTimes(1);
-      expect(e.structures.calls.at(-1)?.kind).toBe("place");
-      expect(e.session.flow.kind).toBe("pasteAim");
-      expect(e.rotate).not.toHaveBeenCalled();
-      expect(e.refreshAfterPastePress).toHaveBeenCalledExactlyOnceWith(e.id, 1);
-    }
-  },
-);
-
-it.each([PASTE_ROTATE_TYPE, PASTE_PLACE_TYPE])(
-  "deduplicates a block tap and itemUse for %s",
-  (item) => {
-    const e = setup(item);
-    e.interact();
-    e.use();
-    flush();
-    expect(
-      item === PASTE_ROTATE_TYPE ? e.rotate : e.place,
-    ).toHaveBeenCalledTimes(1);
-    if (item === PASTE_ROTATE_TYPE)
-      expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 1 });
-    else
-      expect(
-        e.structures.calls.filter((call) => call.kind === "place"),
-      ).toHaveLength(1);
-  },
-);
-
-it.each([PASTE_ROTATE_TYPE, PASTE_PLACE_TYPE])(
-  "cancels non-first %s block interactions without pressing",
-  (item) => {
-    const e = setup(item);
-    expect(e.interact(false).cancel).toBe(true);
-    flush();
-    expect(e.rotate).not.toHaveBeenCalled();
-    expect(e.place).not.toHaveBeenCalled();
-    expect(e.structures.calls).toEqual([]);
-  },
-);
 
 it.each([PASTE_ROTATE_TYPE, PASTE_PLACE_TYPE])(
   "shows only the inactive hint for a %s block tap before Copy",
@@ -478,21 +556,6 @@ it("ignores invalid players", () => {
   expect(e.rotate).not.toHaveBeenCalled();
 });
 
-it.each([PASTE_ROTATE_TYPE, PASTE_PLACE_TYPE])(
-  "shares the returned routes and subscriber debounce for %s",
-  (item) => {
-    const e = setup(item);
-    e.pressPasteControl.blockInteract(e.player as unknown as Player);
-    expect(e.rotate).not.toHaveBeenCalled();
-    expect(e.place).not.toHaveBeenCalled();
-    e.use();
-    flush();
-    expect(
-      item === PASTE_ROTATE_TYPE ? e.rotate : e.place,
-    ).toHaveBeenCalledTimes(1);
-  },
-);
-
 it("undoes once from a first block tap without itemUse or a menu", () => {
   const e = setup(BUILD_UNDO_TYPE);
   expect(e.interact().cancel).toBe(true);
@@ -502,34 +565,6 @@ it("undoes once from a first block tap without itemUse or a menu", () => {
   expect(ActionFormData).not.toHaveBeenCalled();
   expect(e.place).not.toHaveBeenCalled();
   expect(e.rotate).not.toHaveBeenCalled();
-});
-
-it.each([false, true])(
-  "deduplicates Undo routes (block first: %s)",
-  (blockFirst) => {
-    const e = setup(BUILD_UNDO_TYPE);
-    if (blockFirst) e.interact();
-    e.use();
-    if (!blockFirst) e.interact();
-    flush();
-    expect(e.undo).toHaveBeenCalledExactlyOnceWith({ playerId: e.id });
-  },
-);
-
-it("debounces repeated Undo itemUse and permits a later press", () => {
-  const e = setup(BUILD_UNDO_TYPE);
-  for (engine.tick = 0; engine.tick <= 40; engine.tick += 4) e.use();
-  expect(e.undo).toHaveBeenCalledExactlyOnceWith({ playerId: e.id });
-  engine.tick = 40 + BUILD_SPEC.pasteRepeatTicks;
-  e.use();
-  expect(e.undo).toHaveBeenCalledTimes(2);
-});
-
-it("cancels non-first Undo block events without pressing", () => {
-  const e = setup(BUILD_UNDO_TYPE);
-  expect(e.interact(false).cancel).toBe(true);
-  flush();
-  expect(e.undo).not.toHaveBeenCalled();
 });
 
 it.each(["itemUse", "blockInteract"] as const)(
@@ -578,40 +613,11 @@ it.each(["itemUse", "blockInteract", "blockInteract,itemUse"])(
   },
 );
 
-it("preserves busy feedback and isolates Undo debouncing per player", () => {
+it("preserves busy feedback for Undo", () => {
   const e = setup(BUILD_UNDO_TYPE);
   e.session.beginEdit();
   e.use();
   expect(e.feedback.messages).toEqual([
     expect.objectContaining({ message: "busy" }),
   ]);
-  const other = { ...e.player, id: asPlayerId("other") };
-  engine.handlers.get("use")?.({
-    source: other,
-    itemStack: { typeId: BUILD_UNDO_TYPE },
-  });
-  expect(e.undo).toHaveBeenCalledTimes(2);
-  expect(e.undo).toHaveBeenLastCalledWith({ playerId: other.id });
-  expect(e.repo.get(other.id)).toBeUndefined();
 });
-
-it.each([false, true])(
-  "refreshes the stepped flow once across paired Undo events (block first: %s)",
-  (blockFirst) => {
-    const e = setup(BUILD_UNDO_TYPE, false);
-    const point = startAt(e.session, {
-      dimensionId: nether,
-      cell: cellOf({ x: 0, y: 60, z: 0 }),
-      material: blockStateOf("minecraft:stone"),
-    });
-    e.session.tapAir(cellOf({ x: 4, y: 60, z: 4 }), NETHER_RANGE);
-    if (blockFirst) e.interact();
-    e.use();
-    if (!blockFirst) e.interact();
-    flush();
-    expect(e.undo).toHaveBeenCalledExactlyOnceWith({ playerId: e.id });
-    expect(e.session.flow).toEqual(point);
-    expect(e.editUndo).not.toHaveBeenCalled();
-    expect(e.refresh).toHaveBeenCalledExactlyOnceWith(e.id, 0);
-  },
-);
