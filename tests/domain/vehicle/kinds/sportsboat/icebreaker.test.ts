@@ -14,6 +14,7 @@ import { SPORTSBOAT_SPEC as spec } from "../../../../../src/domain/vehicle/kinds
 import { client, RP, read } from "../../../../packs/sportsboatFixtures";
 import {
   blockCoordinate,
+  feetY,
   position,
   WORLD_EDGE,
   yaw,
@@ -29,6 +30,14 @@ const strip = {
   far: hull.ramFront + rule.probeAhead,
   halfWidth: hull.ramHalfWidth,
 };
+
+it("keeps the original hull floor row near block tops", async () => {
+  await fc.assert(
+    fc.property(feetY, (y) => {
+      expect(hullFloorRow(y)).toBe(Math.floor(y + 0.01));
+    }),
+  );
+});
 
 it("derives the bow probes from the hull collision box", () => {
   const { collisionWidth, collisionHeight } = hull;

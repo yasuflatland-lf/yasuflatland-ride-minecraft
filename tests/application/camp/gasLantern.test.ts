@@ -54,7 +54,6 @@ function fixture(failSpawn = false) {
       item,
       dimension: asDimensionId("overworld"),
       at: { x: 0, y: 0, z: 0 },
-      receiver: undefined,
     })),
     returnItem: vi.fn(),
     removeGasLantern: vi.fn(),
@@ -173,7 +172,7 @@ it.each([player, undefined])(
             [hitter, 1],
           ],
     );
-    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(id, hitter);
+    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(id);
     expect(world.returnItem).toHaveBeenCalledOnce();
     expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith(id);
     expect(world.clearLight).toHaveBeenCalledExactlyOnceWith(id);

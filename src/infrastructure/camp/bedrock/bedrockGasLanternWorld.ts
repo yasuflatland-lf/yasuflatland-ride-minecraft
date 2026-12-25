@@ -15,7 +15,7 @@ import type { Vec3 } from "../../../domain/shared/vec";
 import { allDimensions } from "../../shared/dimensions";
 import { loadedEntityIds } from "../../shared/entities";
 import {
-  fixedGiveBack,
+  fixedItem,
   gearAdapter,
   isGearNear,
   spawnIn,
@@ -39,7 +39,7 @@ import { hostExists, isHostAreaLoaded } from "./hostedEntities";
 
 const lanterns = gearAdapter<GasLanternId>({
   typeIds: GAS_LANTERN_TYPE,
-  giveBackOf: fixedGiveBack(GAS_LANTERN_ITEM, GAS_LANTERN_SPEC.giveBack),
+  itemOf: fixedItem(GAS_LANTERN_ITEM),
 });
 
 export class BedrockGasLanternWorld

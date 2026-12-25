@@ -48,6 +48,15 @@ export const endpoint = selected(from, to);
 
 export function menuCasesFor(repo: FakeSessions, world = new FakeWorld()) {
   return {
+    listStructures: {
+      firstStep: vi.fn(() => ({
+        packs: [],
+        direct: [],
+        typed: [],
+        dropped: false,
+      })),
+      rowsOf: vi.fn(() => []),
+    },
     liftPlacement: {
       execute: vi.fn((cmd) =>
         new LiftPlacement(repo, fakePlacerMemory()).execute(cmd),

@@ -1,11 +1,10 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
-import { OpenRoofTentMenu } from "../../../src/application/camp/openRoofTentMenu";
+import { expect, it } from "vitest";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
 import type { MenuResult } from "../../../src/domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { FakeRoofTentOccupantWorld } from "./fakeRoofTentOccupantWorld";
+import { roofTentHarness } from "./roofTentHarness";
 
 const player = asPlayerId("p"),
   tent = asRoofTentId("t");
@@ -19,21 +18,9 @@ const result = fc.constantFrom<MenuResult>(
 );
 
 function setup() {
-  const world = new FakeRoofTentOccupantWorld();
-  world.occupants.set(tent, player);
-  const show = vi.fn(async (): Promise<MenuResult> => "busy");
-  const showHint = vi.fn();
-  const queue: (() => void)[] = [];
-  const menu = new OpenRoofTentMenu(
-    world,
-    { show },
-    { isOnline: () => true, showHint },
-    (delay, run) => {
-      expect(delay).toBe(menuPollTicks);
-      queue.push(run);
-    },
-  );
-  return { world, menu, queue, show, showHint };
+  const h = roofTentHarness({ players: [player], tents: [tent] });
+  h.world.occupants.set(tent, player);
+  return { ...h, showHint: h.players.showHint };
 }
 
 async function runEntry(
@@ -41,18 +28,20 @@ async function runEntry(
   results: MenuResult[],
   fallback: boolean | undefined,
 ) {
-  const { menu, queue, world, show, showHint } = setup();
+  const { menu, queue, world, show, showHint, answers, advance } = setup();
   world.isSeated.mockImplementation(() =>
     script.length ? script.shift() : fallback,
   );
-  show.mockImplementation(async () => results.shift() ?? "busy");
+  for (let i = 0; i <= maxMenuAttempts; i++)
+    answers.push({ result: results.shift() ?? "busy" });
   menu.afterEntry(player, tent);
   expect(queue).toHaveLength(1);
   expect(world.isSeated).not.toHaveBeenCalled();
   let polls = 0;
   while (queue.length) {
     expect(++polls).toBeLessThanOrEqual(maxSeatingPolls);
-    await queue.shift()?.();
+    expect(queue[0]?.due).toBe(menuPollTicks * polls);
+    await advance(menuPollTicks);
   }
   expect(world.isSeated).toHaveBeenCalledTimes(polls);
   expect(show.mock.calls.length).toBeLessThanOrEqual(maxMenuAttempts);
@@ -114,18 +103,20 @@ it("opens the item-use menu only for a seated occupant of the matching tent", ()
 it("supersedes a pending poll even on re-entry to the same tent", async () => {
   await fc.assert(
     fc.asyncProperty(seat, result, async (seated, answer) => {
-      const { menu, queue, world, show, showHint } = setup();
+      const { menu, queue, world, show, showHint, answers } = setup();
       world.isSeated.mockReturnValue(seated);
-      show.mockResolvedValue(answer);
+      answers.push({ result: answer });
       menu.afterEntry(player, tent);
       menu.afterEntry(player, tent);
       expect(queue).toHaveLength(2);
-      await queue.shift()?.();
+      expect(queue[0]?.due).toBe(menuPollTicks);
+      await queue.shift()?.run();
       expect(world.isSeated).not.toHaveBeenCalled();
       expect(show).not.toHaveBeenCalled();
       expect(showHint).not.toHaveBeenCalled();
       expect(queue).toHaveLength(1);
-      await queue.shift()?.();
+      expect(queue[0]?.due).toBe(menuPollTicks);
+      await queue.shift()?.run();
       expect(world.isSeated).toHaveBeenCalledExactlyOnceWith(player, tent);
     }),
   );
