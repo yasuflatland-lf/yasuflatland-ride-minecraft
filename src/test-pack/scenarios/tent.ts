@@ -102,7 +102,8 @@ const pitchMessage = (a: Arena) => {
   const c = pitchClick(a);
   return `${c.x} ${c.y} ${c.z} ${PITCH_YAW}`;
 };
-const pitchedPose = (a: Arena): TentPose => tentPose(pitchClick(a), PITCH_YAW);
+const pitchedPose = (a: Arena): TentPose =>
+  tentPose(cellOf(pitchClick(a)), PITCH_YAW);
 const tentEntityAt = (a: Arena) => tentEntityLocation(pitchedPose(a));
 const laidCells = (a: Arena) => tentCells(pitchedPose(a), PITCHED_STATE);
 const wallCell = (a: Arena) => {
@@ -346,7 +347,7 @@ export async function tentRefuseStep(a: Arena): Promise<Outcome> {
 }
 
 export async function tentRefuseVehicleSpace(a: Arena): Promise<Outcome> {
-  const localPose = tentPose({ x: 110, y: a.gy - 1, z: 46 }, PITCH_YAW);
+  const localPose = tentPose(cellOf({ x: 110, y: a.gy - 1, z: 46 }), PITCH_YAW);
   const at = lanternCell(localPose);
   const car = spawnCar(a, at.x + 0.5, at.z + 0.5, 0);
   try {

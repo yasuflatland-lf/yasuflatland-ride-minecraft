@@ -13,6 +13,7 @@ import {
   type TentEntry,
 } from "../../../src/domain/camp/tentRegistry";
 import type { Cell } from "../../../src/domain/shared/cells";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
 import type { ItemReturn } from "../../../src/domain/shared/giveBack";
 import {
@@ -85,7 +86,10 @@ it("isolates failures, preserves deferred tents, and converges once every legacy
             id: asTentId(`${index}`),
             layout,
             dimensionId: asDimensionId("minecraft:overworld"),
-            pose: { x: index * 50, y: 64, z: -100, yaw: snapYaw(0) },
+            pose: {
+              ...cellOf({ x: index * 50, y: 64, z: -100 }),
+              yaw: snapYaw(0),
+            },
           }),
         );
         const world = new FakeLegacyTentWorld(entries);
@@ -144,7 +148,10 @@ it("returns each removed legacy tent once across retries of failed removals", as
             id: asTentId(`${index}`),
             layout: TENT_LAYOUT_VERSION - 1,
             dimensionId: asDimensionId("minecraft:overworld"),
-            pose: { x: index * 50, y: 64, z: 0, yaw: snapYaw(0) },
+            pose: {
+              ...cellOf({ x: index * 50, y: 64, z: 0 }),
+              yaw: snapYaw(0),
+            },
           }),
         );
         const world = new FakeLegacyTentWorld(entries);
@@ -173,7 +180,7 @@ it("returns each removed legacy tent once across retries of failed removals", as
 });
 
 it("folds unversioned tunnel and version-2 trapezoid tents and preserves current and future layouts at the shipped version", () => {
-  const pose = { x: 0, y: 64, z: 0, yaw: snapYaw(0) };
+  const pose = { ...cellOf({ x: 0, y: 64, z: 0 }), yaw: snapYaw(0) };
   const world = new FakeLegacyTentWorld(
     readTents(
       JSON.stringify([
@@ -211,7 +218,7 @@ it.each([false, true])(
       id: asTentId("legacy"),
       layout: 1,
       dimensionId: asDimensionId("minecraft:overworld"),
-      pose: { x: 10, y: 64, z: -20, yaw: snapYaw(90) },
+      pose: { ...cellOf({ x: 10, y: 64, z: -20 }), yaw: snapYaw(90) },
     };
     const world = new FakeLegacyTentWorld([entry]);
     if (!loaded) world.unloaded.add(entry.id);

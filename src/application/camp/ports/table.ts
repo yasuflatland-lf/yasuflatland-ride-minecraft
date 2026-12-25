@@ -1,4 +1,5 @@
 import type { TableId } from "../../../domain/camp/table";
+import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
@@ -20,7 +21,7 @@ export interface TableWorld
   spawnTable(
     dimensionId: DimensionId,
     at: Vec3,
-    yaw: number,
+    yaw: SnappedYaw,
   ): TableId | undefined;
   removeTable(tableId: TableId): void;
 }

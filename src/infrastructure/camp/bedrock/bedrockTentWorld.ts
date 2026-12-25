@@ -99,11 +99,11 @@ export class BedrockTentWorld
     this.flap.showFlapBlocked(playerId);
   }
 
-  isOwnBlock(dimensionId: DimensionId, at: Vec3): boolean {
+  isOwnBlock(dimensionId: DimensionId, at: Cell): boolean {
     return this.space.isOwnBlock(dimensionId, at);
   }
 
-  typeIdAt(dimensionId: DimensionId, at: Vec3): string | undefined {
+  typeIdAt(dimensionId: DimensionId, at: Cell): string | undefined {
     return this.space.typeIdAt(dimensionId, at);
   }
 

@@ -15,7 +15,6 @@ import {
   type DimensionId,
   type PlayerId,
 } from "../../../src/domain/shared/ids";
-import type { Vec3 } from "../../../src/domain/shared/vec";
 
 /** Flat stone ground with air above it, nobody around, and no tents. */
 export function fineSurvey(pose: TentPose): PitchSurvey {
@@ -44,10 +43,10 @@ export class FakeTentWorld implements TentWorld {
   occupied = false;
   readonly calls: [string, ...unknown[]][] = [];
 
-  isOwnBlock(_d: DimensionId, at: Vec3): boolean {
+  isOwnBlock(_d: DimensionId, at: Cell): boolean {
     return this.ownBlocks.has(`${at.x},${at.y},${at.z}`);
   }
-  typeIdAt(_d: DimensionId, at: Vec3): string | undefined {
+  typeIdAt(_d: DimensionId, at: Cell): string | undefined {
     return this.types.get(`${at.x},${at.y},${at.z}`) ?? "minecraft:stone";
   }
   survey(_d: DimensionId, pose: TentPose): PitchSurvey {
