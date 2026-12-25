@@ -1,8 +1,8 @@
-import { type Cell, sameCell } from "../../domain/shared/cells";
+import type { Cell } from "../../domain/shared/cells";
 import type { PlayerId } from "../../domain/shared/ids";
 import { ticks } from "../../domain/shared/ticks";
 import type { WarpPointId } from "../../domain/warp/ids";
-import { chooseLanding } from "../../domain/warp/landing";
+import { betterLanding, chooseLanding } from "../../domain/warp/landing";
 import { WARP_SPEC } from "../../domain/warp/spec";
 import type { WarpPoint } from "../../domain/warp/warpPoint";
 import { findPoint, removePoint } from "../../domain/warp/warpRegistry";
@@ -12,6 +12,9 @@ import type { WarpTicks } from "./ports/ticks";
 import type { WarpWorld } from "./ports/world";
 
 export class WarpTo {
+  private readonly latest = new Map<PlayerId, number>();
+  private counter = 0;
+
   constructor(
     private readonly store: WarpRegistryStore,
     private readonly world: WarpWorld,
@@ -20,50 +23,52 @@ export class WarpTo {
   ) {}
 
   async run(playerId: PlayerId, pointId: WarpPointId): Promise<void> {
-    const registry = this.store.load();
-    if (!registry) {
-      this.feedback.registryUnreadable(playerId);
-      return;
+    const token = ++this.counter;
+    this.latest.set(playerId, token);
+    try {
+      const registry = this.store.load();
+      if (!registry) {
+        this.feedback.registryUnreadable(playerId);
+        return;
+      }
+      const point = findPoint(registry, pointId);
+      if (!point) return;
+      const presence = this.world.presence(point);
+      if (presence === "gone") {
+        this.removeGone(playerId, point);
+        return;
+      }
+      const first = chooseLanding(point.cell, (feet) =>
+        this.world.isStandable(point.dimension, feet),
+      );
+      if (!this.world.teleport(playerId, point.dimension, first)) {
+        this.feedback.teleportFailed(playerId);
+        return;
+      }
+      if (presence === "unloaded")
+        await this.settleArrival(playerId, point, first, token);
+    } finally {
+      if (this.latest.get(playerId) === token) this.latest.delete(playerId);
     }
-    const point = findPoint(registry, pointId);
-    if (!point) return;
-    const presence = this.world.presence(point);
-    if (presence === "gone") {
-      this.removeGone(playerId, point);
-      return;
-    }
-    const first = chooseLanding(point.cell, (feet) =>
-      this.world.isStandable(point.dimension, feet),
-    );
-    if (!this.world.teleport(playerId, point.dimension, first)) {
-      this.feedback.teleportFailed(playerId);
-      return;
-    }
-    if (presence === "unloaded")
-      await this.settleArrival(playerId, point, first);
   }
 
   private async settleArrival(
     playerId: PlayerId,
     point: WarpPoint,
     first: Cell,
+    token: number,
   ): Promise<void> {
     let elapsed = 0;
-    for (;;) {
+    while (this.latest.get(playerId) === token) {
       const arrival = this.world.presence(point);
-      if (arrival === "gone") {
-        this.removeGone(playerId, point);
-        return;
-      }
-      if (arrival === "present") {
-        const second = chooseLanding(point.cell, (feet) =>
+      if (arrival !== "unloaded" || elapsed >= WARP_SPEC.arrivalCheckMaxTicks) {
+        const second = betterLanding(first, point.cell, (feet) =>
           this.world.isStandable(point.dimension, feet),
         );
-        if (!sameCell(first, second))
-          this.world.teleport(playerId, point.dimension, second);
+        if (second) this.world.teleport(playerId, point.dimension, second);
+        if (arrival === "gone") this.removeGone(playerId, point);
         return;
       }
-      if (elapsed >= WARP_SPEC.arrivalCheckMaxTicks) return;
       const step = ticks(
         Math.min(
           WARP_SPEC.arrivalCheckTicks,

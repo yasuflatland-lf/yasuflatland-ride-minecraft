@@ -14,7 +14,7 @@ import { mountOf } from "../../shared/mount";
 import type { DockLayer } from "./dockLayer";
 import type { EntityIndex } from "./entityIndex";
 import { ramMountOf } from "./identifiers";
-import { isLavaAt, isWaterAt } from "./water";
+import { flowStepOf, isLavaAt, isWaterAt } from "./water";
 
 /** Members of the `monster` family that start neutral, so they are never repelled (ADR 0269). */
 const NEUTRAL_MONSTERS: ReadonlySet<string> = new Set([
@@ -52,6 +52,12 @@ export class BedrockSurroundings implements SurroundingsWorld {
     const vehicle = this.index.entity(vehicleId);
     if (!vehicle) return false;
     return isWaterAt(vehicle.dimension, add3(vehicle.location, offset));
+  }
+
+  flowStepAt(vehicleId: VehicleId, offset: Vec3): number | undefined {
+    const vehicle = this.index.entity(vehicleId);
+    if (!vehicle) return undefined;
+    return flowStepOf(vehicle.dimension, add3(vehicle.location, offset));
   }
 
   lavaAt(vehicleId: VehicleId, offset: Vec3): boolean {

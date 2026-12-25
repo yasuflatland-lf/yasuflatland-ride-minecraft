@@ -69,11 +69,24 @@ export class RotateBox {
       !edit.clear(selectedBox) ||
       !this.structures.place(source, dimensionId, plan.target.min, 1)
     ) {
-      edit.rollback(plan.union, snapshot, { discardWithSnapshot: source });
+      const restored = edit.rollback(plan.union, snapshot, {
+        retainOnFailure: true,
+        discardWithSnapshot: source,
+      });
+      if (!restored) {
+        this.structures.discard(source);
+        this.repo.update(session, () =>
+          edit.commit({ box: plan.union, handle: snapshot }),
+        );
+      }
       this.log.warn(
-        `build rotation for ${playerId} failed; restoration attempted`,
+        restored
+          ? `build rotation for ${playerId} failed; restoration attempted`
+          : `build rotation and restoration for ${playerId} failed, snapshot kept for Undo`,
       );
-      this.feedback.showMessage(playerId, { message: "rotateFailed" });
+      this.feedback.showMessage(playerId, {
+        message: restored ? "rotateFailed" : "rotateIncomplete",
+      });
       return "refused";
     }
     this.repo.update(session, () => {

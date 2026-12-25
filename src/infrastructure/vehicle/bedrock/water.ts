@@ -18,6 +18,26 @@ export function isWaterAt(dimension: Dimension, at: Vec3): boolean {
   }
 }
 
+// Expected Bedrock liquid_depth encoding pending BDS verification: source 0,
+// horizontal flow 1-7, falling water 8-15.
+export function flowStepOf(dimension: Dimension, at: Vec3): number | undefined {
+  try {
+    const block = dimension.getBlock(cellOf(at));
+    if (
+      !block ||
+      (block.typeId !== "minecraft:water" &&
+        block.typeId !== "minecraft:flowing_water")
+    )
+      return undefined;
+    const depth = block.permutation.getState("liquid_depth");
+    return typeof depth === "number" && depth >= 1 && depth <= 7
+      ? depth
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function isLavaAt(dimension: Dimension, at: Vec3): boolean {
   try {
     const block = dimension.getBlock(cellOf(at));

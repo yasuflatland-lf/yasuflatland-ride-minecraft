@@ -153,6 +153,7 @@ yasu_build.message.paste_blocked=The paste overlaps protected blocks.
 yasu_build.message.rotate_too_large=Cannot rotate this area (%s blocks): volume or structure size limit exceeded.
 yasu_build.message.rotate_blocked=The rotation overlaps protected blocks.
 yasu_build.message.rotate_failed=Rotation failed; restoration was attempted.
+yasu_build.message.rotate_incomplete=Rotation failed and the area could not be restored. Undo restores the area.
 yasu_build.message.rotate_done=Rotated %s blocks.
 yasu_build.message.structure_not_found=Structure not found
 yasu_build.message.place_ready=%s %sx%sx%s | Rotation %s° | Tap a block to choose where to paste
