@@ -51,6 +51,7 @@ import { BUILD_SPEC } from "../../domain/build/spec";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
 import { consoleLogger } from "../shared/consoleLogger";
+import { declareFormItem } from "../shared/formItem";
 import { registerSwitchRouter } from "../shared/switchRouter";
 import { type AimOverride, BedrockAimReader } from "./bedrock/bedrockAimReader";
 import { BedrockBlockWorld } from "./bedrock/bedrockBlockWorld";
@@ -71,7 +72,14 @@ import { spawnGlassTarget } from "./bedrock/handlers/spawnGlass";
 import { registerStructureAnnouncements } from "./bedrock/handlers/structureAnnouncements";
 import { registerTapTarget } from "./bedrock/handlers/tapTarget";
 import { registerWand } from "./bedrock/handlers/wand";
-import { SPAWN_GLASS_TYPE } from "./identifiers";
+import {
+  BUILD_UNDO_TYPE,
+  PASTE_PLACE_TYPE,
+  PASTE_ROTATE_TYPE,
+  SELECTION_WAND_TYPE,
+  SPAWN_GLASS_TYPE,
+  STRUCTURE_PLACER_TYPE,
+} from "./identifiers";
 import { DynamicPropertyPlacerMemory } from "./persistence/dynamicPropertyPlacerMemory";
 import { InMemoryAnnouncedStructures } from "./persistence/inMemoryAnnouncedStructures";
 import { InMemorySessionRepository } from "./persistence/inMemorySessionRepository";
@@ -81,6 +89,12 @@ export function installBuild(deps: {
   isExcludedEntityType: (typeId: string) => boolean;
   uncopyableBlockTypes: readonly string[];
 }) {
+  declareFormItem(SELECTION_WAND_TYPE);
+  declareFormItem(STRUCTURE_PLACER_TYPE);
+  declareFormItem(BUILD_UNDO_TYPE);
+  declareFormItem(PASTE_ROTATE_TYPE);
+  declareFormItem(PASTE_PLACE_TYPE);
+
   const announced = new InMemoryAnnouncedStructures();
   registerStructureAnnouncements(
     new ReceiveStructureAnnouncement(announced, consoleLogger),
