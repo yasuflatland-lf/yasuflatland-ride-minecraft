@@ -259,7 +259,8 @@ it("installs test hooks separately and clears their player state on disconnect",
       : undefined,
   );
   send(STRUCTURES_EVENT, '{"v":1,"ids":["pack:cabin"]}');
-  expect(build.listStructures.execute()).toEqual([
+  expect(build.listStructures.firstStep().packs).toEqual(["pack"]);
+  expect(build.listStructures.rowsOf("pack")).toEqual([
     { name: "pack:cabin", size: { x: 1, y: 2, z: 3 } },
   ]);
 
