@@ -56,6 +56,7 @@ import {
   gearCommand,
 } from "../../../../src/domain/vehicle/motion/transformingEntity";
 import {
+  SUBMERGE,
   surfacePolicy,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
@@ -64,6 +65,8 @@ import {
   engineStep,
   GRAVITY,
   VERTICAL_DRAG,
+  WATER_DRAG,
+  WATER_VERTICAL_DRAG,
 } from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
@@ -1093,10 +1096,12 @@ it("preserves shore step jumps for a floating surface vehicle", () => {
   let hops = 0;
   for (let tick = 0; tick < 40; tick++) {
     const out = drive.step(FORWARD, {
-      ...context(surfaceSpec.floatDraft),
+      ...context(SCOOTER_TRANSFORMING.floatDraft),
       tick,
       onGround: false,
-      solidAt: oneBlockStepAhead(surfaceSpec),
+      solidAt: (o) =>
+        o.z >= surfaceSpec.hitboxFront + 0.1 &&
+        o.y < SCOOTER_TRANSFORMING.floatDraft,
     });
     if (out.impulse.y === MOTION.oneStepVelocity) hops++;
   }
@@ -1306,4 +1311,224 @@ it("a submerge kind keeps its wheels up while landing over water alone within ge
       },
     ),
   );
+});
+
+const shoreWorld = fc.record({
+  surface: fc.integer({ min: -58, max: 315 }),
+  depth: fc.integer({ min: 1, max: 1000 }).map((mm) => mm / 1000),
+});
+
+function approachShore(
+  drive: TransformingDrive,
+  { surface, depth }: { surface: number; depth: number },
+  rise: number,
+  front: number,
+) {
+  const edge = 20;
+  let reachedFaceBeforeJump = false;
+  let crossingHeight: number | undefined;
+  let jumped = false;
+  let y = surface - depth;
+  let peak = y;
+  const wetRiseImpulses: number[] = [];
+  const impulses: number[] = [];
+  let body: Body = { pos: { x: 0.5, z: 0.5 }, vel: { x: 0, z: 0 } };
+  let vy = 0;
+  for (let tick = 0; tick < 160; tick++) {
+    const { impulse } = drive.step(FORWARD, {
+      ...context(),
+      tick,
+      location: { ...body.pos, y },
+      velocity: { ...body.vel, y: vy },
+      onGround: false,
+      solidAt: (o) =>
+        body.pos.z + o.z >= edge
+          ? y + o.y < surface + rise
+          : y + o.y < surface - 5,
+      waterAt: (o) =>
+        body.pos.z + o.z < edge && y + o.y >= surface - 5 && y + o.y < surface,
+    });
+    impulses.push(impulse.y);
+    const wet = body.pos.z < edge && y < surface;
+    if (wet) {
+      if (vy > 0 && jumped) wetRiseImpulses.push(impulse.y);
+      vy = (vy + impulse.y) * WATER_VERTICAL_DRAG;
+      y += vy;
+    } else {
+      y += vy + impulse.y;
+      vy = (vy + impulse.y - GRAVITY) * VERTICAL_DRAG;
+    }
+    if (impulse.y >= MOTION.oneStepVelocity) jumped = true;
+    peak = Math.max(peak, y);
+    body = engineStep(
+      body,
+      impulse,
+      { mu: WATER_DRAG, drag: wet ? WATER_DRAG : undefined },
+      false,
+    ).body;
+    if (body.pos.z + front >= edge && y < surface + rise) {
+      if (!jumped) reachedFaceBeforeJump = true;
+      body = { pos: { x: body.pos.x, z: edge - front }, vel: { x: 0, z: 0 } };
+    }
+    if (body.pos.z >= edge) {
+      crossingHeight ??= y - surface;
+      if (vy <= 0) break;
+    }
+  }
+  return {
+    impulses,
+    wetRiseImpulses,
+    reachedFaceBeforeJump,
+    crossingHeight,
+    peak: peak - surface,
+  };
+}
+
+// Allow a full wet tick of overshoot above the surface, then an unbraked arc.
+function levelShorePeakLimit() {
+  let vy = MOTION.oneStepVelocity * WATER_VERTICAL_DRAG;
+  let height = vy;
+  while (vy > 0) {
+    height += vy;
+    vy = (vy - GRAVITY) * VERTICAL_DRAG;
+  }
+  return height;
+}
+
+it.each([
+  [0, MOTION.oneStepVelocity],
+  [1, MOTION.stepVelocity],
+])("clears shore height +%i with one unbraked jump", async (rise, speed) => {
+  await fc.assert(
+    fc.property(shoreWorld, (world) => {
+      const result = approachShore(
+        new ScooterDrive(0, {}),
+        world,
+        rise,
+        SCOOTER_TRANSFORMING.hitboxFront,
+      );
+      expect(result.reachedFaceBeforeJump).toBe(false);
+      expect(
+        result.impulses.filter((y) => y >= MOTION.oneStepVelocity),
+      ).toEqual([speed]);
+      expect(result.wetRiseImpulses.every((y) => y === 0)).toBe(true);
+      expect(result.crossingHeight).toBeGreaterThan(rise);
+      if (rise === 0)
+        expect(result.peak).toBeLessThanOrEqual(levelShorePeakLimit() + 1e-9);
+    }),
+    { examples: [[{ surface: 63, depth: SCOOTER_TRANSFORMING.floatDraft }]] },
+  );
+});
+
+it("retries a shore jump when the feet stay wet and stationary", () => {
+  const drive = new ScooterDrive(0, {});
+  const depth = SCOOTER_TRANSFORMING.floatDraft;
+  const ctx: TickContext = {
+    ...context(depth),
+    onGround: false,
+    solidAt: (o) =>
+      o.z >= SCOOTER_TRANSFORMING.hitboxFront + 0.1 && o.y < depth,
+  };
+  for (const tick of [0, 1]) {
+    expect(drive.step(FORWARD, { ...ctx, tick }).impulse.y).toBe(
+      MOTION.oneStepVelocity,
+    );
+  }
+});
+
+it("holds an upward-moving scooter at the float line without a recent jump", () => {
+  const drive = new ScooterDrive(0, {});
+  const vy = MOTION.oneStepVelocity * WATER_VERTICAL_DRAG;
+  const ctx = {
+    ...context(SCOOTER_TRANSFORMING.floatDraft),
+    onGround: false,
+    velocity: { x: 0, y: vy, z: 0 },
+    solidAt: () => false,
+  };
+  expect(drive.step(FORWARD, ctx).impulse.y).toBeCloseTo(-vy);
+
+  const jump = drive.step(FORWARD, {
+    ...ctx,
+    tick: 1,
+    velocity: { x: 0, y: 0, z: 0 },
+    solidAt: (o) =>
+      o.z >= SCOOTER_TRANSFORMING.hitboxFront + 0.1 &&
+      o.y < SCOOTER_TRANSFORMING.floatDraft,
+  });
+  expect(jump.impulse.y).toBe(MOTION.oneStepVelocity);
+  for (let age = 1; age <= MOTION.stepTicks; age++) {
+    const { impulse } = drive.step(FORWARD, { ...ctx, tick: 1 + age });
+    expect(impulse.y).toBeCloseTo(age < MOTION.stepTicks ? 0 : -vy);
+  }
+});
+
+it("reaches a shore two blocks above water without jumping", async () => {
+  await fc.assert(
+    fc.property(shoreWorld, (world) => {
+      const result = approachShore(
+        new ScooterDrive(0, {}),
+        world,
+        2,
+        SCOOTER_TRANSFORMING.hitboxFront,
+      );
+      expect(result.reachedFaceBeforeJump).toBe(true);
+      expect(Math.max(...result.impulses)).toBeLessThan(MOTION.oneStepVelocity);
+    }),
+  );
+});
+
+it("keeps submerge car impulses unchanged at all three shores", async () => {
+  await fc.assert(
+    fc.property(shoreWorld, (world) => {
+      for (const rise of [0, 1, 2]) {
+        const reference = new TransformingDrive(
+          0,
+          {},
+          { ...surfaceSpec, waterPolicy: SUBMERGE },
+          SUV_MOTION,
+          SUV_TYRES,
+        );
+        const run = (drive: TransformingDrive) =>
+          approachShore(drive, world, rise, SUV_TRANSFORMING.hitboxFront);
+        const actual = run(new SuvDrive(0, {}));
+        expect(actual).toEqual(run(reference));
+        expect(actual.reachedFaceBeforeJump).toBe(true);
+        expect(actual.impulses.every((y) => y === 0)).toBe(true);
+      }
+    }),
+  );
+});
+
+it("keeps the ground probe when a submerge car wades toward a level shore", async () => {
+  await fc.assert(
+    fc.property(fc.integer({ min: 1, max: 499 }), (mm) => {
+      const depth = mm / 1000;
+      const edge = SUV_TRANSFORMING.hitboxFront + 0.1;
+      const drive = new SuvDrive(0, {});
+      for (let tick = 0; tick < 40; tick++) {
+        const { impulse } = drive.step(FORWARD, {
+          ...context(depth),
+          tick,
+          onGround: true,
+          waterAt: (o) => o.z < edge && o.y >= depth - 1 && o.y < depth,
+          solidAt: (o) => o.y < (o.z >= edge ? depth : 0),
+        });
+        expect(impulse.y).not.toBe(MOTION.oneStepVelocity);
+        expect(impulse.y).not.toBe(MOTION.stepVelocity);
+      }
+    }),
+  );
+});
+
+it("rises without probing a shore more than one block underwater", () => {
+  const drive = new ScooterDrive(0, {});
+  const depth = 1.25;
+  const out = drive.step(FORWARD, {
+    ...context(depth),
+    onGround: false,
+    solidAt: (o) =>
+      o.z >= SCOOTER_TRANSFORMING.hitboxFront + 0.1 && o.y < depth,
+  });
+  expect(out.impulse.y).toBeGreaterThan(0);
+  expect(out.impulse.y).toBeLessThan(MOTION.oneStepVelocity);
 });
