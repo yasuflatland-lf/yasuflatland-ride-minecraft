@@ -1,6 +1,13 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { cellBox, contains, volume } from "../../../src/domain/build/box";
+import {
+  boxFromSize,
+  cellBox,
+  contains,
+  sizeOf,
+  volume,
+} from "../../../src/domain/build/box";
+import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import {
   fillChunks,
@@ -34,7 +41,7 @@ it("partitions every box exactly into disjoint fill-sized chunks", async () => {
       );
       for (const [i, chunk] of chunks.entries()) {
         expect(volume(chunk)).toBeGreaterThan(0);
-        expect(volume(chunk)).toBeLessThanOrEqual(32_768);
+        expect(volume(chunk)).toBeLessThanOrEqual(BUILD_SPEC.fillCommandLimit);
         expect(contains(box, chunk.min) && contains(box, chunk.max)).toBe(true);
         for (const other of chunks.slice(i + 1)) {
           expect(
@@ -54,10 +61,10 @@ it("partitions every box exactly into disjoint fill-sized chunks", async () => {
 it("classifies inclusive axis lengths independently of location and volume", async () => {
   await fc.assert(
     fc.property(boxArb, (box) => {
+      const size = sizeOf(box);
+      const limit = BUILD_SPEC.structureAxisLimit;
       expect(isStructureTooLarge(box)).toBe(
-        box.max.x - box.min.x >= 64 ||
-          box.max.y - box.min.y >= 384 ||
-          box.max.z - box.min.z >= 64,
+        size.x > limit.x || size.y > limit.y || size.z > limit.z,
       );
     }),
   );
@@ -65,24 +72,12 @@ it("classifies inclusive axis lengths independently of location and volume", asy
 
 it("accepts axis limits and refuses lengths beyond them", () => {
   const min = cellOf({ x: 0, y: 0, z: 0 });
-  expect(
-    isStructureTooLarge(cellBox(min, cellOf({ x: 0, y: 383, z: 0 }))),
-  ).toBe(false);
-  expect(
-    isStructureTooLarge(cellBox(min, cellOf({ x: 0, y: 384, z: 0 }))),
-  ).toBe(true);
-  expect(isStructureTooLarge(cellBox(min, cellOf({ x: 63, y: 0, z: 0 })))).toBe(
-    false,
-  );
-  expect(isStructureTooLarge(cellBox(min, cellOf({ x: 64, y: 0, z: 0 })))).toBe(
-    true,
-  );
-  expect(isStructureTooLarge(cellBox(min, cellOf({ x: 0, y: 0, z: 63 })))).toBe(
-    false,
-  );
-  expect(isStructureTooLarge(cellBox(min, cellOf({ x: 0, y: 0, z: 64 })))).toBe(
-    true,
-  );
+  const limit = BUILD_SPEC.structureAxisLimit;
+  expect(isStructureTooLarge(boxFromSize(min, limit))).toBe(false);
+  for (const axis of ["x", "y", "z"] as const) {
+    const size = { ...limit, [axis]: limit[axis] + 1 };
+    expect(isStructureTooLarge(boxFromSize(min, size))).toBe(true);
+  }
 });
 
 const ownerArb = fc

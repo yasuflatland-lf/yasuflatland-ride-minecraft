@@ -30,6 +30,8 @@ export const BUILD_SPEC = Object.freeze({
   rotateDebounceTicks: ticks(7),
   maxVolume: 100_000, // largest selection an edit accepts
   maxCopyVolume: 32_768, // largest selection copy accepts; copy reads in one tick
+  fillCommandLimit: 32_768, // blocks per engine fill command
+  structureAxisLimit: { x: 64, y: 384, z: 64 } as const, // engine maximum per axis (ADR 0243)
   maxTerrainSide: 32, // longest x or z side a terrain operation accepts (ADR 0233)
   blocksPerTick: 4_096, // changes applied per tick across all edit jobs
   undoDepth: 10, // total history entries per player across all kinds

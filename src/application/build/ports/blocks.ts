@@ -11,12 +11,8 @@ export interface BuildBlockWorld {
   stateAt(dimensionId: DimensionId, cell: Cell): BlockState | undefined;
   /** Sets the block without drops; false when the cell is unreadable or the engine refuses. */
   setState(dimensionId: DimensionId, cell: Cell, state: BlockState): boolean;
-  /** False for a cell a vehicle or a tent claims or a block tagged yasu_ride:laid (ADR 0178, Decision 6). */
+  /** Applies `mayEditCell` from `domain/build/edit/cellProtection.ts`. */
   mayEdit(dimensionId: DimensionId, cell: Cell): boolean;
-  /**
-   * False only for a cell a vehicle or a tent claims (space protection).
-   * Ignores yasu_ride:laid so snapshot Undo can remove blocks a structure paste
-   * placed (ADR 0243, issue #1490).
-   */
+  /** Applies `mayRestoreCell` from `domain/build/edit/cellProtection.ts` for snapshot Undo. */
   mayRestore(dimensionId: DimensionId, cell: Cell): boolean;
 }
