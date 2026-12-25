@@ -13,11 +13,15 @@ export function propertyValue(
 export class PropertyLog {
   private readonly values = new Map<string, number | boolean | string>();
 
-  record(commands: readonly EngineCommand[]): void {
+  record(commands: readonly EngineCommand[]): string[] {
+    const repeated: string[] = [];
     for (const command of commands) {
-      if (command.type === "setProperty")
-        this.values.set(command.name, command.value);
+      if (command.type !== "setProperty") continue;
+      if (Object.is(this.values.get(command.name), command.value))
+        repeated.push(command.name);
+      this.values.set(command.name, command.value);
     }
+    return repeated;
   }
 
   value(name: string) {

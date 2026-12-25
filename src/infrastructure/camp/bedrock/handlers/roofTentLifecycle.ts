@@ -3,6 +3,8 @@ import type { RoofTentRemoved } from "../../../../application/camp/ports/roofTen
 import type { RoofTentHostGuard } from "../../../../application/camp/roofTentHostGuard";
 import { asRoofTentId, type RoofTentId } from "../../../../domain/camp/ids";
 import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
+import { cellOf } from "../../../../domain/shared/cells";
+import { safeBlockAt } from "../../../shared/blocks";
 import { ROOF_TENT_TYPE } from "../../identifiers";
 import { roofTentEntity } from "../bedrockRoofTentWorld";
 import type { RoofTentHosts } from "../roofTentHosts";
@@ -43,12 +45,7 @@ export function registerRoofTentLifecycle(
     const location = { ...entity.location };
     system.run(() => {
       if (isTent && roofTentEntity(asRoofTentId(id))) return;
-      try {
-        if (dimension.getBlock(location) === undefined) {
-          if (isTent) forgetUnloaded(asRoofTentId(id));
-          return;
-        }
-      } catch {
+      if (safeBlockAt(dimension, cellOf(location)) === undefined) {
         if (isTent) forgetUnloaded(asRoofTentId(id));
         return;
       }

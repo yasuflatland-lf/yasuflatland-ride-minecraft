@@ -20,6 +20,7 @@ import { riderView } from "../../support/riders";
 describe.each(["sportsboat", "camper"] as const)("%s chosen driver", (kind) => {
   function input(tick: number, riders: RiderView[]): VehicleTickInput {
     return {
+      headlights: false,
       tick,
       riders,
       deckSeatInputs: [],

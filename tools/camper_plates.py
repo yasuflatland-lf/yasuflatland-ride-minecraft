@@ -24,7 +24,7 @@ class Piece(NamedTuple):
 
 
 class PlateCube(dict):
-    """A textured cube that cannot be split without remapping its faces."""
+    """A CubeRecord that must not be split without remapping its faces."""
 
     def overlaps(self, hole: tuple) -> bool:
         # Test separating axes of both boxes and their edge pairs. A tilted plate's

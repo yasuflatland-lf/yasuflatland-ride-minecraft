@@ -350,12 +350,11 @@ export class FakeWorld
     if (id === this.failReleaseOn) throw new Error("release");
     this.calls.push(`release:${id}`);
   }
-  headlightsOn(id: string) {
-    return this.headlights.get(id);
-  }
   setHeadlights(id: string, on: boolean) {
+    if (!this.headlights.has(id)) return false;
     this.headlights.set(id, on);
     this.calls.push(`headlights:${id}:${on}`);
+    return true;
   }
   campSpace: (dim: string, at: Vec3) => boolean = () => false;
   isCampSpace(dim: string, at: Vec3) {
@@ -502,6 +501,7 @@ export const snapshot = (
 /** Ticks a vehicle standing still on open ground at (0.5, 64, 0.5), optionally with its wheel deck seat occupied. */
 export function stillTick(vehicle: Vehicle, time: number, deckDriver?: string) {
   return vehicle.tick({
+    headlights: false,
     tick: time,
     riders: [],
     deckSeatInputs: deckDriver ? [{ moveX: 0, moveY: 0, jump: false }] : [],

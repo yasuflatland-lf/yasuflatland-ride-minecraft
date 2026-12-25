@@ -105,6 +105,7 @@ class FlightSim {
       }),
     );
     const out = this.vehicle.tick({
+      headlights: false,
       deckSeatInputs: [],
       tick: this.tick++,
       riders,
@@ -323,6 +324,7 @@ describe("Vehicle in flight (ADR 0021)", () => {
     let hits = 0;
     for (let i = 0; i < 40; i++) {
       const out = sim.vehicle.tick({
+        headlights: false,
         deckSeatInputs: [],
         tick: sim.tick++,
         riders: [],
