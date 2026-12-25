@@ -2,6 +2,7 @@ import type { GasLanternId } from "../../../domain/camp/gasLantern";
 import type { DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { TopHostWorld } from "../../shared/placeOnTop";
+import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemReturns } from "../../shared/ports/itemReturns";
 
@@ -9,6 +10,7 @@ export interface GasLanternWorld
   extends HitsLeftFeedback,
     TopHostWorld,
     ItemReturns<GasLanternId> {
+  readonly occupancy: GearOccupancy;
   hasGasLanternNear(dimension: DimensionId, at: Vec3): boolean;
   spawnGasLantern(
     dimension: DimensionId,

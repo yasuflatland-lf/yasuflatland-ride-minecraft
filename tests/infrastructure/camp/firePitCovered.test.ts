@@ -1,14 +1,18 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import { FirePitCover } from "../../../src/infrastructure/camp/bedrock/firePitCovered";
 import {
   FIRE_PIT_COVERED_PROPERTY,
   FIRE_PIT_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const getEntity = vi.hoisted(() => vi.fn());
-vi.mock("@minecraft/server", () => ({ world: { getEntity } }));
+const getEntity = fakeBedrock.world.getEntity;
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 it("reads back a cover written in the same tick and the applied property after it", async () => {
   const operation = fc.constantFrom(

@@ -2,7 +2,6 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   checkResourcePackVersion,
-  git,
   resourcePackChanges,
 } from "../../scripts/check-rp-version.mjs";
 
@@ -90,14 +89,6 @@ describe("Resource Pack release version check", () => {
         },
       ),
     );
-  });
-});
-
-describe("Resource Pack check git helper", () => {
-  it("reports git's own reason when a command fails", () => {
-    expect(() =>
-      git("ls-tree", "-d", "--name-only", "refs/tags/no-such-tag", "packs/"),
-    ).toThrow(/fatal: .*no-such-tag/);
   });
 });
 

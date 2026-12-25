@@ -9,13 +9,18 @@ import {
   ITEM_TYPE,
   OWNER_PROPERTY,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const dimension = { getBlock: vi.fn(), spawnEntity: vi.fn() };
-  game.getDimension.mockImplementation((id: string) => {
+  world.getDimension.mockImplementation((id: string) => {
     if (id !== "overworld") throw new Error(`unknown dimension ${id}`);
     return dimension;
   });
@@ -100,7 +105,7 @@ describe("BedrockPlacementWorld water query (ADR 0051)", () => {
           z: -0.5,
         }),
       ).toBe(true);
-      expect(game.getDimension).toHaveBeenCalledWith("overworld");
+      expect(world.getDimension).toHaveBeenCalledWith("overworld");
       expect(dimension.getBlock).toHaveBeenCalledWith({ x: 1, y: 64, z: -1 });
     },
   );

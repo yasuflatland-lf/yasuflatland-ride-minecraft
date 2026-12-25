@@ -22,7 +22,7 @@ The SUV and the sports boat take hits on their whole body, so they need no such 
 - Players on foot only: a player riding anything gets no hint. Where both zones apply, the driver's seat wins
 - While anyone sits in a seat of the camper itself, hits do not break it (0008) and the seats may all be taken, so the bumper zone shows no pick-up hint then; a dye does not change this because the camper has fixed khaki paint. A dyeable kind with bumper hints may still show the paint hint with riders aboard
 - The hints are sent with `setActionBar` as a raw text that translates `yasu_ride.hint.<name>`:
-  - `bumper_touch`, `bumper_mouse`, `bumper_other`: hit the bumper `%s` times to pick up the `%s`, and long-press, right-click, or use it to get in. The count is filled with `SPEC.hitsToBreak`, so the lang text never repeats the number
+  - `bumper_touch`, `bumper_mouse`, `bumper_other`: hit the bumper `%s` times to pick up the `%s`, and long-press, right-click, or use it to get in. The count is filled with `SPEC.takeBack.hits`, so the lang text never repeats the number
   - `paint`, only when the kind is dyeable and the player holds a dye: hit the bumper with it to paint the `%s`
   - `drive_touch`, `drive_mouse`, `drive_other`: long-press, right-click, or use the driver's seat to drive
   - The vehicle's name fills its `%s` as a nested translation of the kind's `entity.yasu_ride:<kind>.name`, so the keys stay kind-neutral and another kind's hints name that kind

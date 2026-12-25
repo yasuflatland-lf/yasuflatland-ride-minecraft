@@ -1,37 +1,27 @@
-import { assert, expect, it, vi } from "vitest";
+import { assert, beforeEach, expect, it, vi } from "vitest";
 import { registerStructureAnnouncements } from "../../../src/infrastructure/build/bedrock/handlers/structureAnnouncements";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-type Event = { id: string; sourceType: string; message: string };
-const engine = vi.hoisted(() => ({
-  subscribe:
-    vi.fn<(callback: (event: Event) => void, options: unknown) => void>(),
-  load: vi.fn<(callback: () => void) => void>(),
-  send: vi.fn(),
-  run: vi.fn(),
-}));
+const { events } = fakeBedrock;
 
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: {
-    Server: "Server",
-    Entity: "Entity",
-    Block: "Block",
-    NPCDialogue: "NPCDialogue",
-  },
-  system: {
-    afterEvents: { scriptEventReceive: { subscribe: engine.subscribe } },
-    sendScriptEvent: engine.send,
-    run: engine.run,
-  },
-  world: { afterEvents: { worldLoad: { subscribe: engine.load } } },
-}));
+const onScriptEventReceive = events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const onWorldLoad = events.signal("world.afterEvents.worldLoad").subscribe;
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 it("receives only server announcements and requests names once at world load", () => {
   const execute = vi.fn();
   registerStructureAnnouncements({ execute });
-  expect(engine.send).not.toHaveBeenCalled();
-  expect(engine.run).not.toHaveBeenCalled();
-  expect(engine.subscribe).toHaveBeenCalledTimes(1);
-  const subscription = engine.subscribe.mock.calls[0];
+  expect(system.sendScriptEvent).not.toHaveBeenCalled();
+  expect(system.run).not.toHaveBeenCalled();
+  expect(onScriptEventReceive).toHaveBeenCalledTimes(1);
+  const subscription = onScriptEventReceive.mock.calls[0];
   assert.isDefined(subscription);
   const [receive, options] = subscription;
   expect(options).toEqual({ namespaces: ["yasu_build"] });
@@ -48,10 +38,13 @@ it("receives only server announcements and requests names once at world load", (
   receive({ ...event, id: "yasu_build:list_structures" });
   receive({ ...event, id: "yasu_build:test_result" });
   expect(execute).toHaveBeenCalledTimes(1);
-  expect(engine.load).toHaveBeenCalledTimes(1);
-  const load = engine.load.mock.calls[0];
+  expect(onWorldLoad).toHaveBeenCalledTimes(1);
+  const load = onWorldLoad.mock.calls[0];
   assert.isDefined(load);
   load[0]();
-  expect(engine.send).toHaveBeenCalledTimes(1);
-  expect(engine.send).toHaveBeenCalledWith("yasu_build:list_structures", "");
+  expect(system.sendScriptEvent).toHaveBeenCalledTimes(1);
+  expect(system.sendScriptEvent).toHaveBeenCalledWith(
+    "yasu_build:list_structures",
+    "",
+  );
 });

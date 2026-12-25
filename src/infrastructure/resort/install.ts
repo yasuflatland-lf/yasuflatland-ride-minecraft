@@ -1,4 +1,4 @@
-import { system } from "@minecraft/server";
+import { system, world } from "@minecraft/server";
 import { BeachChairMenu } from "../../application/resort/beachChairMenu";
 import { LieOnBeachChair } from "../../application/resort/lieOnBeachChair";
 import { PlaceBeachChair } from "../../application/resort/placeBeachChair";
@@ -19,9 +19,11 @@ import type { SpaceCheck } from "../../application/shared/ports/space";
 import { Repaint } from "../../application/shared/repaint";
 import { FURNITURE_SPEC } from "../../domain/resort/furniture";
 import type { ParasolId } from "../../domain/resort/ids";
+import { parasolFootCells } from "../../domain/resort/parasolPose";
 import { BEACH_CHAIR_SPEC, PARASOL_SPEC } from "../../domain/resort/spec";
 import { consoleLogger } from "../shared/consoleLogger";
 import { BedrockVariantPaintWorld } from "../shared/dyes";
+import type { GearOccupancyRegistry } from "../shared/gearOccupancy";
 import {
   BedrockStarterItemWorld,
   registerStarterItem,
@@ -30,7 +32,10 @@ import type { PlaceHostedOnTop } from "../shared/tableTop/hosted";
 import type { TopHostRegistry } from "../shared/tableTop/registry";
 import { BedrockBeachChairWorld } from "./bedrock/bedrockBeachChairWorld";
 import { BedrockFurnitureWorld } from "./bedrock/bedrockFurnitureWorld";
-import { BedrockParasolWorld } from "./bedrock/bedrockParasolWorld";
+import {
+  BedrockParasolWorld,
+  parasolEntityPose,
+} from "./bedrock/bedrockParasolWorld";
 import { BedrockShowSound } from "./bedrock/bedrockShowSound";
 import { BedrockToiletWorld } from "./bedrock/bedrockToiletWorld";
 import { BedrockWashstandWorld } from "./bedrock/bedrockWashstandWorld";
@@ -48,6 +53,7 @@ import { registerParasolPlacement } from "./bedrock/handlers/placement";
 import { registerShowLifecycle } from "./bedrock/handlers/showLifecycle";
 import { registerToiletInteraction } from "./bedrock/handlers/toiletInteraction";
 import { registerWashstandInteraction } from "./bedrock/handlers/washstandInteraction";
+import { resortGearCells } from "./bedrock/resortGearCells";
 import {
   BEACH_CHAIR,
   BEACH_CHAIR_FOLDED,
@@ -60,11 +66,35 @@ import {
 } from "./identifiers";
 
 export function installResort(deps: {
+  occupancy: GearOccupancyRegistry;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
   isCampSpace: SpaceCheck;
   placeHostedOnTop: PlaceHostedOnTop;
 }) {
+  const poleHeight = Math.max(...PARASOL_SPEC.footCells.map((cell) => cell.up));
+  deps.occupancy.register((dimension, near, radius) => {
+    // A pole can enter the search volume from a base below it.
+    const parasols = world.getDimension(dimension).getEntities({
+      type: BEACH_PARASOL,
+      location: {
+        x: near.x - radius,
+        y: near.y - radius - poleHeight,
+        z: near.z - radius,
+      },
+      volume: {
+        x: radius * 2 + 1,
+        y: radius * 2 + 1 + poleHeight,
+        z: radius * 2 + 1,
+      },
+    });
+    return [
+      ...resortGearCells(dimension, near, radius),
+      ...parasols.flatMap((entity) =>
+        entity.isValid ? parasolFootCells(parasolEntityPose(entity)) : [],
+      ),
+    ];
+  });
   deps.topHosts.registerHost({
     hostType: "beach_chair",
     entityTypeId: BEACH_CHAIR,

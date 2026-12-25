@@ -7,50 +7,45 @@ import type {
   PlayerInteractWithEntityBeforeEvent,
 } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
 import {
   registerSwitchRouter,
   type SwitchTarget,
 } from "../../../src/infrastructure/shared/switchRouter";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  order: [] as string[],
-  use: vi.fn<(handler: (ev: ItemUseAfterEvent) => void) => void>(),
-  entity:
-    vi.fn<
-      (handler: (ev: PlayerInteractWithEntityBeforeEvent) => void) => void
-    >(),
-  block:
-    vi.fn<
-      (handler: (ev: PlayerInteractWithBlockBeforeEvent) => void) => void
-    >(),
-  run: vi.fn<(callback: () => void) => void>(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: {
-    afterEvents: { itemUse: { subscribe: game.use } },
-    beforeEvents: {
-      playerInteractWithEntity: { subscribe: game.entity },
-      playerInteractWithBlock: { subscribe: game.block },
-    },
-  },
-  system: { run: game.run },
-}));
+const onItemUse = fakeBedrock.events.signal(
+  "world.afterEvents.itemUse",
+).subscribe;
+const onPlayerInteractWithEntity = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithEntity",
+).subscribe;
+const onPlayerInteractWithBlock = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture(extraRouteId?: string) {
   vi.clearAllMocks();
-  game.order.length = 0;
-  game.use.mockImplementation(() => {
-    game.order.push("itemUse");
-  });
-  game.entity.mockImplementation(() => {
-    game.order.push("entity");
-  });
-  game.block.mockImplementation(() => {
-    game.order.push("block");
-  });
+  const order: string[] = [];
+  fakeBedrock.events.clear();
+  function track(subscribe: typeof onItemUse, name: string) {
+    const register = defined(subscribe.getMockImplementation(), "subscribe");
+    subscribe.mockImplementation((handler, options) => {
+      order.push(name);
+      return register(handler, options);
+    });
+  }
+  track(onItemUse, "itemUse");
+  track(onPlayerInteractWithEntity, "entity");
+  track(onPlayerInteractWithBlock, "block");
   const targets: SwitchTarget[] = [];
   const getter = vi.fn(() => targets);
   const extraTargets: SwitchTarget[] = [];
@@ -59,10 +54,10 @@ function fixture(extraRouteId?: string) {
     [HEADLIGHT_SWITCH_TYPE]: getter,
     ...(extraRouteId === undefined ? {} : { [extraRouteId]: extraGetter }),
   });
-  expect(game.order).toEqual(["itemUse", "entity", "block"]);
-  expect(game.use).toHaveBeenCalledTimes(1);
-  expect(game.entity).toHaveBeenCalledTimes(1);
-  expect(game.block).toHaveBeenCalledTimes(1);
+  expect(order).toEqual(["itemUse", "entity", "block"]);
+  expect(onItemUse).toHaveBeenCalledTimes(1);
+  expect(onPlayerInteractWithEntity).toHaveBeenCalledTimes(1);
+  expect(onPlayerInteractWithBlock).toHaveBeenCalledTimes(1);
   expect(getter).not.toHaveBeenCalled();
   expect(extraGetter).not.toHaveBeenCalled();
   return {
@@ -70,9 +65,9 @@ function fixture(extraRouteId?: string) {
     getter,
     extraTargets,
     extraGetter,
-    use: defined(game.use.mock.calls[0]?.[0], "itemUse"),
-    entity: defined(game.entity.mock.calls[0]?.[0], "entity"),
-    block: defined(game.block.mock.calls[0]?.[0], "block"),
+    use: defined(onItemUse.mock.calls[0]?.[0], "itemUse"),
+    entity: defined(onPlayerInteractWithEntity.mock.calls[0]?.[0], "entity"),
+    block: defined(onPlayerInteractWithBlock.mock.calls[0]?.[0], "block"),
   };
 }
 
@@ -138,7 +133,7 @@ it("routes each event to its first claim with the required timing and cancellati
             target.claimsBlockPress.mockClear();
             target.switchFor.mockClear();
           }
-          game.run.mockClear();
+          system.run.mockClear();
           f.getter.mockClear();
           const playerState = { isValid: validAtPress };
           const player = playerState as Player;
@@ -168,7 +163,7 @@ it("routes each event to its first claim with the required timing and cancellati
           const deferred =
             winner !== undefined &&
             (kind === "entity" || (kind === "block" && isFirstEvent));
-          expect(game.run).toHaveBeenCalledTimes(deferred ? 1 : 0);
+          expect(system.run).toHaveBeenCalledTimes(deferred ? 1 : 0);
           targets.forEach((target, index) => {
             const asked = asks && (winnerIndex < 0 || index <= winnerIndex);
             expect(target.claimsItemUse.mock.calls).toEqual(
@@ -185,7 +180,7 @@ it("routes each event to its first claim with the required timing and cancellati
             );
           });
           playerState.isValid = validNextTick;
-          for (const [callback] of game.run.mock.calls) callback();
+          for (const [callback] of system.run.mock.calls) callback();
           for (const target of targets) {
             const switched =
               target === winner &&
@@ -215,11 +210,11 @@ it("asks a target added after registration on the next event", () => {
     };
     press(f, kind, ev);
     expect(ev.cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
     const target = fakeTarget({ item: true, entity: true, block: true });
     f.targets.push(target);
     press(f, kind, ev);
-    for (const [callback] of game.run.mock.calls) callback();
+    for (const [callback] of system.run.mock.calls) callback();
     expect(target.switchFor).toHaveBeenCalledExactlyOnceWith(
       ...switchArgs(kind, player, ev.target),
     );
@@ -264,7 +259,7 @@ it("ignores an item with no route in all three events", async () => {
             press(f, kind, ev);
             expect(f.getter).not.toHaveBeenCalled();
             expect(ev.cancel).toBe(false);
-            expect(game.run).not.toHaveBeenCalled();
+            expect(system.run).not.toHaveBeenCalled();
             for (const target of targets) {
               expect(target.claimsItemUse).not.toHaveBeenCalled();
               expect(target.claimsEntityPress).not.toHaveBeenCalled();
@@ -306,8 +301,8 @@ it("dispatches each item to its own route only", () => {
       expect(target.switchFor.mock.calls).toEqual(
         kind === "item" ? [[player]] : [],
       );
-      expect(game.run).toHaveBeenCalledTimes(kind === "item" ? 0 : 1);
-      for (const [callback] of game.run.mock.calls) callback();
+      expect(system.run).toHaveBeenCalledTimes(kind === "item" ? 0 : 1);
+      for (const [callback] of system.run.mock.calls) callback();
       expect(target.switchFor).toHaveBeenCalledExactlyOnceWith(
         ...switchArgs(kind, player, ev.target),
       );
@@ -333,6 +328,6 @@ it("passes the pressed entity even when it is invalid by the next tick", () => {
     cancel: false,
   } as unknown as PlayerInteractWithEntityBeforeEvent);
   pressedState.isValid = false;
-  for (const [callback] of game.run.mock.calls) callback();
+  for (const [callback] of system.run.mock.calls) callback();
   expect(target.switchFor).toHaveBeenCalledExactlyOnceWith(player, pressed);
 });

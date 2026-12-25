@@ -2,9 +2,11 @@ import type { SpaceCheck } from "../../application/shared/ports/space";
 import type { VehicleHostLookup } from "../../application/shared/ports/vehicleHost";
 import { SleepInBed } from "../../application/shared/sleepInBed";
 import { BedrockBedWorld } from "../shared/bedrockBedWorld";
+import type { GearOccupancyRegistry } from "../shared/gearOccupancy";
 import type { LightClaims } from "../shared/lightClaims";
 import { playerById } from "../shared/players";
 import type { TopHostRegistry } from "../shared/tableTop/registry";
+import { campGearSource } from "./bedrock/campGearCells";
 import { installCampGear } from "./gear/install";
 import { installRoofTents } from "./roofTent/install";
 import { createTents, installTents } from "./tent/install";
@@ -15,6 +17,7 @@ import { createTents, installTents } from "./tent/install";
  * switch router (ADR 0046).
  */
 export function installCamp(deps: {
+  occupancy: GearOccupancyRegistry;
   lightClaims: LightClaims;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
@@ -24,9 +27,10 @@ export function installCamp(deps: {
   const beds = new BedrockBedWorld({ player: playerById });
   const sleep = new SleepInBed(beds);
   const tents = createTents(deps);
-  // The chair claims no space; the tents claim their footprints (ADR 0129).
+  // Pitched tents reserve camp space independently of gear occupancy (ADR 0129).
   const isCampSpace: SpaceCheck = (d, c) => tents.world.isCampSpace(d, c);
   const roof = installRoofTents({ ...deps, isCampSpace, beds, sleep });
+  deps.occupancy.register(campGearSource(roof.roofTents));
   const tent = installTents(tents, {
     sleep,
     laterLaidBlockOwners: [roof.ceilingOwner],

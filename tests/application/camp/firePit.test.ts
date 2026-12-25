@@ -14,6 +14,7 @@ function fixture(failSpawn = false) {
   const wearFlintAndSteel = vi.fn();
   const world = {
     isAir: () => true,
+    occupancy: { isOccupied: vi.fn(() => false) },
     isOwnBlock: () => false,
     isVehicleSpace: () => false,
     hasFirePitNear: () => false,
@@ -100,4 +101,24 @@ it("refuses covered hits without advancing or resetting the fold counter", () =>
     expect(world.returnItem).toHaveBeenCalledOnce();
     expect(world.removeFirePit).toHaveBeenCalledExactlyOnceWith(pit);
   }
+});
+
+it("refuses when other gear stands in its cells and keeps the item", () => {
+  const { actions, world } = fixture();
+  vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
+  expect(
+    actions.place({
+      player,
+      dimension,
+      block: cellOf({ x: 4, y: 60, z: 5 }),
+      yaw: 0,
+      slot: 0,
+    }),
+  ).toBe(false);
+  expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+    dimension,
+    [{ x: 4, y: 61, z: 5 }],
+  );
+  expect(world.consumeItem).not.toHaveBeenCalled();
+  expect(world.spawnFirePit).not.toHaveBeenCalled();
 });

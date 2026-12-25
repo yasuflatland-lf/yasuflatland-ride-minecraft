@@ -45,6 +45,23 @@ describe.each(furnitureKinds)("%s", (kind) => {
     yaw: fc.integer({ min: -360, max: 360 }),
     slot: fc.integer({ min: 0, max: 8 }),
   });
+  it("refuses when other gear stands in its cells and keeps the item", async () => {
+    await fc.assert(
+      fc.property(command, (cmd) => {
+        const world = fakeFurnitureWorld(kind);
+        world.occupancy.isOccupied.mockReturnValue(true);
+        expect(new PlaceFurniture(world).execute(cmd)).toBe(false);
+        expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+          cmd.dimension,
+          furnitureCells(furniturePose(cmd.block, cmd.yaw, kind)),
+        );
+        expect(world.payment.consumeItem).not.toHaveBeenCalled();
+        expect(world.spawn).not.toHaveBeenCalled();
+        expect(world.showBlocked).toHaveBeenCalledExactlyOnceWith(cmd.player);
+      }),
+    );
+  });
+
   it("rejects every placement obstruction before payment or spawn", async () => {
     await fc.assert(
       fc.property(command, fc.integer({ min: 0, max: 2 }), (cmd, reason) => {

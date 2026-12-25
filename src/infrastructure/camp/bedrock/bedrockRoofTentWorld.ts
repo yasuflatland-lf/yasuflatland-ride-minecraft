@@ -1,5 +1,6 @@
 import { type Entity, ItemStack, world } from "@minecraft/server";
 import type { RoofTentWorld } from "../../../application/camp/ports/roofTent";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import { asRoofTentId, type RoofTentId } from "../../../domain/camp/ids";
 import type {
@@ -72,12 +73,17 @@ export class BedrockRoofTentWorld implements RoofTentWorld {
 
   constructor(
     private readonly deps: {
+      occupancy: GearOccupancy;
       isVehicleSpace: SpaceCheck;
       isCampSpace: SpaceCheck;
       beforeRemove(tentId: RoofTentId): void;
       spawned(entity: Entity, yaw: number): void;
     },
   ) {}
+
+  get occupancy() {
+    return this.deps.occupancy;
+  }
 
   spawn(
     plan: RoofTentPlan,

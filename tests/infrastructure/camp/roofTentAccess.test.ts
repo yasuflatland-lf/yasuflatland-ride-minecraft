@@ -1,5 +1,5 @@
 import type { Entity, Player } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type {
   VehicleHostLookup,
   VehicleHostState,
@@ -13,10 +13,12 @@ import {
   createHostedTents,
 } from "../../../src/infrastructure/camp/bedrock/roofTentAccess";
 import { ROOF_TENT_HOST_PROPERTY } from "../../../src/infrastructure/camp/identifiers";
+import { resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  world: { getDimension: vi.fn(), getEntity: vi.fn() },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const mount = SUV_PROFILE.roofTent as RoofTentMount;
 const hostPose = { location: { x: 10, y: 64, z: -5 }, yaw: 30 };

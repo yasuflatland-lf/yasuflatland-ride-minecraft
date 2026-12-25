@@ -8,6 +8,7 @@ from copy import deepcopy
 from functools import lru_cache
 from typing import TYPE_CHECKING, NotRequired, TypedDict
 from tool_loader import load_tool
+from value_noise import hash_noise, noise
 
 region_atlas = load_tool("region_atlas")
 
@@ -50,9 +51,6 @@ CARPET_BASE = (176, 136, 92)
 CARPET_SEED, CARPET_BREAK_LENGTH = 7, 22
 CARPET_NOISE, CARPET_FIBRE_RATE, CARPET_FIBRE_SHADE = 4, 0.06, 8
 
-HASH_X, HASH_Y, HASH_SEED, HASH_MIX = 374761393, 668265263, 144269, 1274126177
-HASH_WORD_MASK, HASH_SAMPLE_MASK = 0xffffffff, 65535
-HASH_SHIFTS = (13, 16)
 CARPET_TONES = (0.90, 1.05)
 WALL_BASE, WALL_RAIL_BASE = (196, 170, 128), (183, 184, 175)
 WALL_THREAD_WIDTH, WALL_WEAVE_PERIOD = 2, 4
@@ -83,22 +81,6 @@ OAK_KNOT_BASE, OAK_KNOT_RING, OAK_KNOT_FREQUENCY = 12, 13, 95
 OAK_KNOT_NOISE = (9, 12)
 OAK_KNOT_CORE, OAK_KNOT_CORE_SPREAD = 24, 0.003
 OAK_JOINT_WIDTH, OAK_JOINT_SHADE = 0.018, 15
-
-
-def hash_noise(x: float, y: float, seed: int = 0, *, integer: bool = False) -> float | int:
-    # Cloth uses the raw sample to keep thread shading entirely in integer arithmetic.
-    n = (int(x) * HASH_X + int(y) * HASH_Y + seed * HASH_SEED) & HASH_WORD_MASK
-    n = ((n ^ (n >> HASH_SHIFTS[0])) * HASH_MIX) & HASH_WORD_MASK
-    sample = (n ^ (n >> HASH_SHIFTS[1])) & HASH_SAMPLE_MASK
-    return sample if integer else sample / (HASH_SAMPLE_MASK / 2) - 1
-
-
-def noise(x: float, y: float, seed: int = 0) -> float:
-    a, b = math.floor(x), math.floor(y)
-    u, v = x - a, y - b
-    u, v = u*u*(3-2*u), v*v*(3-2*v)
-    return ((1-u)*hash_noise(a,b,seed) + u*hash_noise(a+1,b,seed))*(1-v) + \
-        ((1-u)*hash_noise(a,b+1,seed) + u*hash_noise(a+1,b+1,seed))*v
 
 
 def tinted(base: tuple[int, ...], delta: float) -> RGBA:

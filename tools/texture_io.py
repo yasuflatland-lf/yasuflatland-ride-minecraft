@@ -8,7 +8,7 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from tool_loader import load_tool
+import png_codec
 
 
 def texel_reader(size, data):
@@ -73,7 +73,7 @@ class Outputs:
         self._touch(path)
         if self.check:
             try:
-                decoded = load_tool("render_preview").read_png_bytes(path)
+                decoded = png_codec.decode_png(path.read_bytes(), str(path))
                 matches = decoded == (width, height, bytes(pixels))
             except (OSError, ValueError, struct.error, zlib.error) as e:
                 self.stale.append(f"{path} ({e})")
@@ -81,25 +81,8 @@ class Outputs:
             if not matches:
                 self.stale.append(str(path))
             return
-        stride = width * 4
-        rows = []
-        for y in range(height):
-            row = pixels[y * stride : (y + 1) * stride]
-            if rgb:
-                packed = bytearray(width * 3)
-                for channel in range(3):
-                    packed[channel::3] = row[channel::4]
-                row = packed
-            rows.append(b"\x00" + bytes(row))
-        raw = b"".join(rows)
-
-        def chunk(kind, payload):
-            return struct.pack(">I", len(payload)) + kind + payload + struct.pack(">I", zlib.crc32(kind + payload) & 0xFFFFFFFF)
-
-        head = struct.pack(">IIBBBBB", width, height, 8, 2 if rgb else 6, 0, 0, 0)
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head)
-                         + chunk(b"IDAT", zlib.compress(raw, compress_level)) + chunk(b"IEND", b""))
+        path.write_bytes(png_codec.encode_png(width, height, pixels, rgb=rgb, compress_level=compress_level))
         if self.report_writes:
             print(f"wrote {path}")
 

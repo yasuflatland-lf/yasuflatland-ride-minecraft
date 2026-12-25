@@ -27,6 +27,29 @@ import {
 import { installWarp } from "../../../src/infrastructure/warp/install";
 import { DynamicPropertyWarpRegistryStore } from "../../../src/infrastructure/warp/persistence/dynamicPropertyWarpRegistryStore";
 import { point } from "../../application/warp/fakes";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
+
+const { events } = fakeBedrock;
+
+const onPlayerPlaceBlock = events.signal(
+  "world.afterEvents.playerPlaceBlock",
+).subscribe;
+const afterPlayerBreakBlock = events.signal(
+  "world.afterEvents.playerBreakBlock",
+).subscribe;
+const onStartup = events.signal("system.beforeEvents.startup").subscribe;
+const onItemUse = events.signal("world.beforeEvents.itemUse").subscribe;
+const onPlayerInteractWithBlock = events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+const onEntityHitBlock = events.signal(
+  "world.afterEvents.entityHitBlock",
+).subscribe;
+const beforePlayerBreakBlock = events.signal(
+  "world.beforeEvents.playerBreakBlock",
+).subscribe;
+const onPlayerLeave = events.signal("world.afterEvents.playerLeave").subscribe;
+const { system } = fakeBedrock;
 
 vi.mock("@minecraft/server-ui", () => ({
   ModalFormData: vi.fn(),
@@ -34,52 +57,12 @@ vi.mock("@minecraft/server-ui", () => ({
   FormCancelationReason: { UserBusy: "UserBusy" },
 }));
 
-const game = vi.hoisted(() => ({
-  hitBlock: vi.fn(),
-  beforeBreak: vi.fn(),
-  leave: vi.fn(),
-  getDynamicProperty: vi.fn(),
-  place: vi.fn(),
-  break: vi.fn(),
-  startup: vi.fn(),
-  use: vi.fn(),
-  interact: vi.fn(),
-  run: vi.fn(),
-  currentTick: 0,
-}));
-vi.mock("@minecraft/server", () => ({
-  system: {
-    beforeEvents: { startup: { subscribe: game.startup } },
-    run: game.run,
-    get currentTick() {
-      return game.currentTick;
-    },
-  },
-  world: {
-    getDynamicProperty: game.getDynamicProperty,
-    afterEvents: {
-      entityHitBlock: { subscribe: game.hitBlock },
-      playerLeave: { subscribe: game.leave },
-      playerPlaceBlock: { subscribe: game.place },
-      playerBreakBlock: { subscribe: game.break },
-    },
-    beforeEvents: {
-      playerBreakBlock: { subscribe: game.beforeBreak },
-      itemUse: { subscribe: game.use },
-      playerInteractWithBlock: { subscribe: game.interact },
-    },
-  },
-  GameMode: { Creative: "Creative" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  game.currentTick = 0;
 });
 const flush = async () => {
   for (let n = 0; n < 5; n++) await Promise.resolve();
@@ -119,7 +102,7 @@ it("filters placement and rolls back a full registry with inventory overflow", a
   const f = fixture();
   const registration = { run: vi.fn().mockResolvedValue("full") };
   registerWarpPlacement(registration, f.guard);
-  const callback = game.place.mock.calls[0]?.[0] as (
+  const callback = onPlayerPlaceBlock.mock.calls[0]?.[0] as (
     ev: PlayerPlaceBlockAfterEvent,
   ) => void;
   callback({
@@ -160,7 +143,7 @@ it.each([
     const f = fixture();
     f.player.getGameMode.mockReturnValue(mode);
     registerWarpPlacement({ run: vi.fn().mockResolvedValue(result) }, f.guard);
-    game.place.mock.calls[0]?.[0]({ player: f.player, block: f.block });
+    onPlayerPlaceBlock.mock.calls[0]?.[0]({ player: f.player, block: f.block });
     await flush();
     if (remove)
       expect(f.block.setType).toHaveBeenCalledExactlyOnceWith("minecraft:air");
@@ -181,7 +164,10 @@ it.each(["full", "unavailable"])(
     registerWarpPlacement({ run }, fixture().guard);
     for (const state of ["invalid", "replaced"]) {
       const f = fixture();
-      game.place.mock.calls[0]?.[0]({ player: f.player, block: f.block });
+      onPlayerPlaceBlock.mock.calls[0]?.[0]({
+        player: f.player,
+        block: f.block,
+      });
       if (state === "invalid") f.block.isValid = false;
       else f.block.typeId = "minecraft:stone";
       await flush();
@@ -197,7 +183,7 @@ it("filters removal using the broken permutation rather than the remaining block
   const f = fixture();
   const removal = { run: vi.fn() };
   registerWarpRemoval(removal);
-  const callback = game.break.mock.calls[0]?.[0] as (
+  const callback = afterPlayerBreakBlock.mock.calls[0]?.[0] as (
     ev: PlayerBreakBlockAfterEvent,
   ) => void;
   for (const typeId of ["minecraft:stone", WARP_BLOCK_TYPE])
@@ -217,7 +203,7 @@ function interactions(f: ReturnType<typeof fixture>, settled = true) {
   const list = { run: vi.fn().mockResolvedValue(undefined) };
   registerWarpBlockInteract(taps, list, f.guard);
   const registry = { registerCustomComponent: vi.fn() };
-  game.startup.mock.calls[0]?.[0]({ blockComponentRegistry: registry });
+  onStartup.mock.calls[0]?.[0]({ blockComponentRegistry: registry });
   expect(registry.registerCustomComponent).toHaveBeenCalledWith(
     WARP_BLOCK_COMPONENT,
     expect.any(Object),
@@ -242,12 +228,12 @@ it("counts one tap per player per tick and opens the list once the taps settle",
   const f = fixture();
   f.player.isSneaking = true;
   const i = interactions(f);
-  game.currentTick = 7;
+  fakeBedrock.tick = 7;
   i.tap();
   i.tap();
-  expect(game.run).toHaveBeenCalledOnce();
+  expect(system.run).toHaveBeenCalledOnce();
   expect(i.taps.run).not.toHaveBeenCalled();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(i.taps.run).toHaveBeenCalledExactlyOnceWith({
     playerId: "player",
@@ -256,16 +242,16 @@ it("counts one tap per player per tick and opens the list once the taps settle",
     now: 7,
   });
   expect(i.list.run).toHaveBeenCalledExactlyOnceWith("player");
-  game.currentTick = 8;
+  fakeBedrock.tick = 8;
   i.tap();
-  expect(game.run).toHaveBeenCalledTimes(2);
+  expect(system.run).toHaveBeenCalledTimes(2);
 });
 
 it("does not open the list for a tap that broke the block or was followed by another", async () => {
   const f = fixture();
   const i = interactions(f, false);
   i.tap();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(i.list.run).not.toHaveBeenCalled();
 });
@@ -274,9 +260,9 @@ it("counts taps but skips the list while a warp form is open", async () => {
   const f = fixture();
   const i = interactions(f);
   f.guard.hold(asPlayerId(f.player.id), 0);
-  game.currentTick = 100;
+  fakeBedrock.tick = 100;
   i.tap();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(i.taps.run).toHaveBeenCalledOnce();
   expect(i.list.run).not.toHaveBeenCalled();
@@ -288,7 +274,7 @@ it("logs a failed tap instead of throwing", async () => {
   const i = interactions(f);
   i.taps.run.mockRejectedValue(Error("setType failed"));
   i.tap();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(warn).toHaveBeenCalledWith(expect.stringContaining("setType failed"));
   expect(i.list.run).not.toHaveBeenCalled();
@@ -299,8 +285,8 @@ it("cancels tool air and block actions, defers forms, and coalesces both event p
   const f = fixture();
   const list = { run: vi.fn().mockResolvedValue(undefined) };
   registerFormItem({ typeId: WARP_TOOL_TYPE, guard: f.guard, open: list.run });
-  const use = game.use.mock.calls[0]?.[0] as (ev: ItemUseBeforeEvent) => void;
-  const interact = game.interact.mock.calls[0]?.[0] as (
+  const use = onItemUse.mock.calls[0]?.[0] as (ev: ItemUseBeforeEvent) => void;
+  const interact = onPlayerInteractWithBlock.mock.calls[0]?.[0] as (
     ev: PlayerInteractWithBlockBeforeEvent,
   ) => void;
   const air = {
@@ -319,13 +305,13 @@ it("cancels tool air and block actions, defers forms, and coalesces both event p
   expect(air.cancel).toBe(true);
   expect(block.cancel).toBe(true);
   expect(list.run).not.toHaveBeenCalled();
-  expect(game.run).toHaveBeenCalledOnce();
-  game.run.mock.calls[0]?.[0]();
+  expect(system.run).toHaveBeenCalledOnce();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(list.run).toHaveBeenCalledExactlyOnceWith("player");
-  game.currentTick = 100;
+  fakeBedrock.tick = 100;
   interact(block);
-  game.run.mock.calls[1]?.[0]();
+  system.run.mock.calls[1]?.[0]();
   await flush();
   expect(list.run).toHaveBeenCalledTimes(2);
 });
@@ -334,12 +320,12 @@ it("ignores other items, held tool repeats, and busy players on the tool path", 
   const f = fixture();
   const list = { run: vi.fn().mockResolvedValue(undefined) };
   registerFormItem({ typeId: WARP_TOOL_TYPE, guard: f.guard, open: list.run });
-  game.use.mock.calls[0]?.[0]({
+  onItemUse.mock.calls[0]?.[0]({
     source: f.player,
     itemStack: { typeId: "minecraft:stick" },
     cancel: false,
   });
-  game.interact.mock.calls[0]?.[0]({
+  onPlayerInteractWithBlock.mock.calls[0]?.[0]({
     player: f.player,
     itemStack: { typeId: WARP_TOOL_TYPE },
     isFirstEvent: false,
@@ -350,9 +336,9 @@ it("ignores other items, held tool repeats, and busy players on the tool path", 
     itemStack: { typeId: WARP_TOOL_TYPE },
     cancel: false,
   };
-  game.use.mock.calls[0]?.[0](ev);
+  onItemUse.mock.calls[0]?.[0](ev);
   expect(ev.cancel).toBe(true);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(system.run).not.toHaveBeenCalled();
   expect(list.run).not.toHaveBeenCalled();
 });
 
@@ -363,7 +349,7 @@ it("catches placement rejection and releases the form lock", async () => {
     { run: vi.fn().mockRejectedValue(Error("save failed")) },
     f.guard,
   );
-  game.place.mock.calls[0]?.[0]({ player: f.player, block: f.block });
+  onPlayerPlaceBlock.mock.calls[0]?.[0]({ player: f.player, block: f.block });
   await flush();
   expect(warn).toHaveBeenCalledWith(expect.stringContaining("save failed"));
   expect(f.guard.tryOpen(asPlayerId(f.player.id), 100)).toBe(true);
@@ -373,17 +359,17 @@ it("catches placement rejection and releases the form lock", async () => {
 it("installs all warp subscriptions without reading storage during startup", () => {
   installWarp();
   for (const subscribe of [
-    game.hitBlock,
-    game.beforeBreak,
-    game.place,
-    game.break,
-    game.startup,
-    game.use,
-    game.interact,
-    game.leave,
+    onEntityHitBlock,
+    beforePlayerBreakBlock,
+    onPlayerPlaceBlock,
+    afterPlayerBreakBlock,
+    onStartup,
+    onItemUse,
+    onPlayerInteractWithBlock,
+    onPlayerLeave,
   ])
     expect(subscribe).toHaveBeenCalledOnce();
-  expect(game.getDynamicProperty).not.toHaveBeenCalled();
+  expect(fakeBedrock.world.getDynamicProperty).not.toHaveBeenCalled();
 });
 
 it("installs the Warp Tool with list opening, a failure label, and a press window", async () => {
@@ -394,7 +380,9 @@ it("installs the Warp Tool with list opening, a failure label, and a press windo
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   try {
     installWarp();
-    const use = game.use.mock.calls[0]?.[0] as (ev: ItemUseBeforeEvent) => void;
+    const use = onItemUse.mock.calls[0]?.[0] as (
+      ev: ItemUseBeforeEvent,
+    ) => void;
     const press = () =>
       use({
         source: player,
@@ -403,23 +391,23 @@ it("installs the Warp Tool with list opening, a failure label, and a press windo
       } as unknown as ItemUseBeforeEvent);
 
     press();
-    expect(game.run).toHaveBeenCalledOnce();
-    game.run.mock.calls[0]?.[0]();
+    expect(system.run).toHaveBeenCalledOnce();
+    system.run.mock.calls[0]?.[0]();
     await flush();
     expect(run).toHaveBeenCalledExactlyOnceWith("player");
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("Warp flow failed: Error: boom"),
     );
 
-    game.currentTick = WARP_SPEC.pressDebounceTicks - 1;
+    fakeBedrock.tick = WARP_SPEC.pressDebounceTicks - 1;
     press();
-    expect(game.run).toHaveBeenCalledOnce();
+    expect(system.run).toHaveBeenCalledOnce();
     expect(run).toHaveBeenCalledOnce();
 
-    game.currentTick = WARP_SPEC.pressDebounceTicks;
+    fakeBedrock.tick = WARP_SPEC.pressDebounceTicks;
     press();
-    expect(game.run).toHaveBeenCalledTimes(2);
-    game.run.mock.calls[1]?.[0]();
+    expect(system.run).toHaveBeenCalledTimes(2);
+    system.run.mock.calls[1]?.[0]();
     await flush();
     expect(run).toHaveBeenCalledTimes(2);
   } finally {
@@ -432,12 +420,12 @@ it("skips a deferred tool flow after the player leaves and releases the lock", a
   const f = fixture();
   const list = { run: vi.fn().mockResolvedValue(undefined) };
   registerFormItem({ typeId: WARP_TOOL_TYPE, guard: f.guard, open: list.run });
-  game.use.mock.calls[0]?.[0]({
+  onItemUse.mock.calls[0]?.[0]({
     source: f.player,
     itemStack: { typeId: WARP_TOOL_TYPE },
   });
   f.player.isValid = false;
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(list.run).not.toHaveBeenCalled();
   expect(f.guard.tryOpen(asPlayerId(f.player.id), 100)).toBe(true);
@@ -470,10 +458,10 @@ function installUnloadedWarps() {
   const wait = vi
     .spyOn(SystemWarpTicks.prototype, "wait")
     .mockImplementation(() => new Promise<void>(() => {}));
-  game.run.mockImplementation((callback) => callback());
+  system.run.mockImplementation((callback) => callback());
   installWarp();
   const press = async () => {
-    game.use.mock.calls[0]?.[0]({
+    onItemUse.mock.calls[0]?.[0]({
       source: player,
       itemStack: { typeId: WARP_TOOL_TYPE },
     });
@@ -492,7 +480,7 @@ it("reopens the Warp Tool and teleports again while the first arrival check is p
   });
   expect(wait).toHaveBeenCalledOnce();
 
-  game.currentTick = WARP_SPEC.pressDebounceTicks + 1;
+  fakeBedrock.tick = WARP_SPEC.pressDebounceTicks + 1;
   await press();
   expect(choose).toHaveBeenCalledTimes(2);
   expect(teleport).toHaveBeenNthCalledWith(2, "player", second.dimension, {

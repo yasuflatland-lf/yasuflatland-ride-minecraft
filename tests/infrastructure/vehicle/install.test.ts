@@ -14,50 +14,19 @@ import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identi
 import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { ITEM_TYPE } from "../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../../src/infrastructure/vehicle/install";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => {
-  const unusedEvent = { subscribe: vi.fn() };
-  return {
-    Direction: { Up: "Up" },
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 1;
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
     EntityInitializationCause: { Loaded: "Loaded" },
     BlockVolume: class {},
-    GameMode: { Creative: "Creative" },
-    ItemStack: class {
-      constructor(
-        readonly typeId: string,
-        readonly amount: number,
-      ) {}
-    },
     InputMode: { Touch: "Touch", KeyboardAndMouse: "KeyboardAndMouse" },
-    world: {
-      getEntity: vi.fn(),
-      getDimension: vi.fn(),
-      beforeEvents: {
-        playerInteractWithBlock: { subscribe: vi.fn() },
-        playerBreakBlock: unusedEvent,
-        playerInteractWithEntity: unusedEvent,
-        entityRemove: unusedEvent,
-      },
-      afterEvents: {
-        entitySpawn: unusedEvent,
-        entityLoad: unusedEvent,
-        entityDie: unusedEvent,
-        entityHitEntity: unusedEvent,
-        itemUse: { subscribe: vi.fn() },
-        playerSpawn: { subscribe: vi.fn() },
-        playerHotbarSelectedSlotChange: unusedEvent,
-        playerSwingStart: unusedEvent,
-      },
-    },
-    system: {
-      currentTick: 1,
-      run: vi.fn(),
-      runInterval: vi.fn(),
-      beforeEvents: { startup: unusedEvent },
-      afterEvents: { scriptEventReceive: unusedEvent },
-    },
-  };
-});
+  }),
+);
 
 vi.mock("@minecraft/server-ui", () => ({}));
 

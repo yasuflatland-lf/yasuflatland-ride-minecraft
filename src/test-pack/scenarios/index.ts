@@ -224,6 +224,7 @@ import {
   diningTableTopRestore,
 } from "./diningTable";
 import { fleetForget } from "./fleetRemove";
+import { gearOverlapRefused } from "./gearOverlap";
 import { suvNavPassengerAllowed } from "./nav";
 import { navMapDelivery, navMapFullInventory } from "./navMap";
 import {
@@ -318,6 +319,7 @@ import {
   tentPitchOnSnow,
   tentRefuseStep,
   tentRefuseVehicleSpace,
+  tentRegistryRebuild,
   tentRelayLostCell,
 } from "./tent";
 import { toiletFlushTiming, toiletPlaceTakeBack } from "./toilet";
@@ -498,6 +500,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   dining_table_block_on_top: diningTableBlockOnTop,
   dining_table_top_restore: diningTableTopRestore,
   dining_table_top_overlap: diningTableTopOverlap,
+  gear_overlap_refused: gearOverlapRefused,
   resort_gear_overlap: resortGearOverlap,
   dining_table_lantern: diningTableLantern,
   dining_table_oven: diningTableOven,
@@ -520,6 +523,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   roof_tent_course: roofTentCourse,
   tent_entity_contract: tentEntityContract,
   tent_fold_legacy: tentFoldLegacy,
+  tent_registry_rebuild: tentRegistryRebuild,
   tent_pitch_and_take_down: tentPitchAndTakeDown,
   tent_pitch_on_snow: tentPitchOnSnow,
   tent_refuse_step: tentRefuseStep,
