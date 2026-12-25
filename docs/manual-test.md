@@ -640,15 +640,16 @@ Setup: in a world that used MyCar 0.5.0, place two vehicles and switch the headl
 
 Run Import and Re-import in order on iPad. The probe files for those two checks are in `dist/structure-pack-probe/` only in the checkout that built them because Git ignores `dist/`.
 
-| Check             | Steps and pass condition                                                                                                                                | PC  | iPad |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
-| Import            | Open `probe_pack-2026.1222.27922.mcpack` on iPad. Minecraft imports it and lists `probe_pack` under behavior packs.                                     |     |      |
-| Re-import         | Then open `probe_pack-2026.1222.28800.mcpack`. Only one `probe_pack` remains under behavior packs and its version is `2026.1222.28800`.                 |     |      |
-| Safari on iPad    | In Safari, choose structure files from the Files app, enter a pack name and download the pack. Open the file with Minecraft and verify that it imports. |     |      |
-| 100 structures    | In Safari on iPad, choose 100 structure files, enter a pack name and download the pack. Open the file with Minecraft and verify that it imports.        |     |      |
-| Place in a world  | In an iPad world with Yasuflatland Ride and the generated pack enabled, choose the structure from the Structure Placer picker and place it.             |     |      |
-| Realm             | On a Realm with Yasuflatland Ride and the generated pack enabled, choose the structure from the Structure Placer picker and place it.                   |     |      |
-| 100 in the picker | Enable a pack with 100 structures. Verify that the picker lists all 100 in name order, scroll to the last one and place it.                             |     |      |
+| Check             | Steps and pass condition                                                                                                                                                    | PC  | iPad |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ---- |
+| Import            | Open `probe_pack-2026.1222.27922.mcpack` on iPad. Minecraft imports it and lists `probe_pack` under behavior packs.                                                         |     |      |
+| Re-import         | Then open `probe_pack-2026.1222.28800.mcpack`. Only one `probe_pack` remains under behavior packs and its version is `2026.1222.28800`.                                     |     |      |
+| Safari on iPad    | In Safari, choose structure files from the Files app, enter a pack name and download the pack. Open the file with Minecraft and verify that it imports.                     |     |      |
+| Non-ASCII names   | In Safari on iPad, choose two structure files with Japanese names. The rows show `structure_1` and `structure_2` and Download pack is enabled after a pack name is entered. |     |      |
+| 100 structures    | In Safari on iPad, choose 100 structure files, enter a pack name and download the pack. Open the file with Minecraft and verify that it imports.                            |     |      |
+| Place in a world  | In an iPad world with Yasuflatland Ride and the generated pack enabled, choose the structure from the Structure Placer picker and place it.                                 |     |      |
+| Realm             | On a Realm with Yasuflatland Ride and the generated pack enabled, choose the structure from the Structure Placer picker and place it.                                       |     |      |
+| 100 in the picker | Enable a pack with 100 structures. Verify that the picker lists all 100 in name order, scroll to the last one and place it.                                                 |     |      |
 
 ## Building tools (ADR 0198)
 
