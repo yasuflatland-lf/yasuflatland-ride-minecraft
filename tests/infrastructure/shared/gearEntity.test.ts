@@ -11,18 +11,14 @@ import {
   isGearNear,
   spawnIn,
 } from "../../../src/infrastructure/shared/gearEntity";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn(), getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  Direction: { Up: "Up" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const dimension = asDimensionId("overworld");
 const at = cellOf({ x: 1, y: 64, z: -2 });
@@ -41,18 +37,18 @@ it("only finds and removes valid entities of the configured types", () => {
     { ...entity, typeId: "minecraft:pig" },
     { ...entity, isValid: false },
   ]) {
-    game.getEntity.mockReturnValue(result);
+    world.getEntity.mockReturnValue(result);
     expect(gear.entity(id)).toBeUndefined();
     gear.remove(id);
   }
-  game.getEntity.mockImplementation(() => {
+  world.getEntity.mockImplementation(() => {
     throw new Error("malformed ID");
   });
   expect(gear.entity(id)).toBeUndefined();
   gear.remove(id);
   expect(remove).not.toHaveBeenCalled();
 
-  game.getEntity.mockReturnValue(entity);
+  world.getEntity.mockReturnValue(entity);
   expect(gear.entity(id)).toBe(entity);
   gear.remove(id);
   expect(remove).toHaveBeenCalledOnce();
@@ -76,13 +72,13 @@ it("gives back one item only for a loaded gear entity, by its policy", async () 
           dimension: { id: dimension, spawnItem },
           location: at,
         };
-        game.getDimension.mockReturnValue(entity.dimension);
+        world.getDimension.mockReturnValue(entity.dimension);
         const player = {
           isValid: true,
           typeId: "minecraft:player",
           getComponent: () => ({ container: { addItem } }),
         };
-        game.getEntity.mockImplementation((key) => {
+        world.getEntity.mockImplementation((key) => {
           if (key === id && state !== "unloaded") return entity;
           if (key === playerId && hitter === "online") return player;
         });
@@ -123,7 +119,7 @@ it("counts an unreadable area as near", async () => {
           if (outcome === "throws") throw new Error("unloaded chunk");
           return outcome === "some" ? [{ typeId }] : [];
         });
-        game.getDimension.mockReturnValue({ getEntities });
+        world.getDimension.mockReturnValue({ getEntities });
 
         expect(isGearNear(dimension, typeId, at, maxDistance)).toBe(
           outcome !== "none",
@@ -139,17 +135,17 @@ it("counts an unreadable area as near", async () => {
 });
 
 it("returns undefined when the requested dimension is unknown", () => {
-  game.getDimension.mockImplementation(() => {
+  world.getDimension.mockImplementation(() => {
     throw new Error("unknown dimension");
   });
   expect(spawnIn(dimension, typeId, at, 90)).toBeUndefined();
-  expect(game.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
+  expect(world.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
 });
 
 it("rotates the entity before setup and rolls it back if setup fails", () => {
   const entity = { setRotation: vi.fn(), remove: vi.fn() };
   const spawnEntity = vi.fn(() => entity);
-  game.getDimension.mockReturnValue({ spawnEntity });
+  world.getDimension.mockReturnValue({ spawnEntity });
   const setup = vi.fn<(entity: Entity) => void>(() => {
     throw new Error("failed setup");
   });
@@ -165,7 +161,7 @@ it("rotates the entity before setup and rolls it back if setup fails", () => {
 it("sends the configured feedback keys with their translation arguments", () => {
   const playerId = asPlayerId("player");
   const setActionBar = vi.fn();
-  game.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     typeId: "minecraft:player",
     isValid: true,
     onScreenDisplay: { setActionBar },
@@ -191,12 +187,12 @@ it("checks block support and camp space in the requested dimension", () => {
     faceLocation: { y: 0 },
     block: { location: at },
   }));
-  game.getDimension.mockReturnValue({ getBlockFromRay });
+  world.getDimension.mockReturnValue({ getBlockFromRay });
   const isCampSpace = vi.fn(() => true);
   const ground = gearGroundChecks({ isCampSpace });
 
   expect(ground.isSolidTop(dimension, at)).toBe(true);
-  expect(game.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
+  expect(world.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
   expect(ground.isCampSpace(dimension, at)).toBe(true);
   expect(isCampSpace).toHaveBeenCalledExactlyOnceWith(dimension, at);
 });

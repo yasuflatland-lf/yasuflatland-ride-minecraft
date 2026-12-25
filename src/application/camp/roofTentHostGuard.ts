@@ -23,7 +23,6 @@ export class RoofTentHostGuard {
             const state = this.vehicleHost(host.id);
             const verdict = hostVerdict({
               presence: state.status,
-              driverPresent: state.status === "present" && state.driverPresent,
               moving: state.status === "present" && state.moving,
             });
             if (verdict !== "remove") return;

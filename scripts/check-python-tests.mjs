@@ -1,8 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { fromRoot, readHookInput, repoRoot } from "./lib/repo.mjs";
 import rules from "./python-tests.json" with { type: "json" };
-
-const root = path.resolve(import.meta.dirname, "..");
 
 // Keep regex literals intact so quotes and comment markers cannot hide later code.
 // Snippets can occur in any TypeScript string, so we scan all except "python3"
@@ -96,19 +95,13 @@ export function checkFile(file, text, config = rules) {
 }
 
 function relativePath(file) {
-  return path.relative(root, file).split(path.sep).join("/");
+  return path.relative(repoRoot, file).split(path.sep).join("/");
 }
 
 function editedFiles() {
-  let input;
-  try {
-    input = JSON.parse(readFileSync(0, "utf8"));
-  } catch {
-    return [];
-  }
-  const file = input?.tool_input?.file_path;
+  const file = readHookInput().tool_input?.file_path;
   if (typeof file !== "string") return [];
-  const relative = relativePath(path.resolve(root, file));
+  const relative = relativePath(path.resolve(repoRoot, file));
   return relative.startsWith("tests/") ? [relative] : [];
 }
 
@@ -121,14 +114,14 @@ function allFiles() {
       if (entry.isFile()) files.add(relativePath(file));
     }
   }
-  visit(path.join(root, "tests"));
+  visit(fromRoot("tests"));
   return files;
 }
 
 if (import.meta.main) {
   const hook = process.argv[2] === "--hook";
   for (const file of hook ? editedFiles() : allFiles()) {
-    const absolute = path.join(root, file);
+    const absolute = fromRoot(file);
     const text = statSync(absolute, { throwIfNoEntry: false })?.isFile()
       ? readFileSync(absolute, "utf8")
       : undefined;

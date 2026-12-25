@@ -3,6 +3,7 @@ import type {
   ParasolTakeBackWorld,
   ParasolWorld,
 } from "../../../application/resort/ports/parasolWorld";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import { asParasolId, type ParasolId } from "../../../domain/resort/ids";
 import {
@@ -53,13 +54,11 @@ export class BedrockParasolWorld
 
   private readonly layer: SingleBlockLayer<ParasolId>;
   constructor(deps: {
+    occupancy: GearOccupancy;
     isVehicleSpace: SpaceCheck;
     isCampSpace: SpaceCheck;
   }) {
-    super(
-      (dimension, cell) => deps.isVehicleSpace(dimension, cell),
-      BEACH_PARASOL_ITEM,
-    );
+    super(deps, BEACH_PARASOL_ITEM);
     ({ isSolidTop: this.isSolidTop, isCampSpace: this.isCampSpace } =
       gearGroundChecks(deps));
 
@@ -100,14 +99,7 @@ export class BedrockParasolWorld
   layCeiling(id: ParasolId): void {
     const entity = this.entity(id);
     if (!entity) return;
-    const pose = parasolPoseAt(
-      {
-        x: entity.location.x - 0.5,
-        y: Math.floor(entity.location.y),
-        z: entity.location.z - 0.5,
-      },
-      entity.getRotation().y,
-    );
+    const pose = parasolEntityPose(entity);
     this.layer.lay(id, entity, parasolCeilingCells(pose));
   }
   clearCeiling(id: ParasolId): boolean {
@@ -120,4 +112,15 @@ export class BedrockParasolWorld
   ): string | undefined {
     return this.layer.ownerOf(dimension, cell, typeId);
   }
+}
+
+export function parasolEntityPose(entity: Entity): ParasolPose {
+  return parasolPoseAt(
+    {
+      x: entity.location.x - 0.5,
+      y: Math.floor(entity.location.y),
+      z: entity.location.z - 0.5,
+    },
+    entity.getRotation().y,
+  );
 }

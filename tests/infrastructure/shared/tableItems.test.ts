@@ -15,13 +15,16 @@ import {
   GAS_LANTERN_HOSTED_EVENT,
   GAS_LANTERN_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts, itemsOnTable } from "../../support/campTopHosts";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  BlockPermutation: { resolve: (id: string) => ({ id }) },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.resetAllMocks());
 
 const hosted = (property: string, host: string | undefined) => ({
@@ -40,7 +43,7 @@ it("returns ovens and lanterns standing on the table together, and no ground lan
       hosted(GAS_LANTERN_HOST_PROPERTY, ""),
     ],
   };
-  game.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     isValid: true,
     typeId: CAMP_TABLE_TYPE,
     dimension: {
@@ -61,10 +64,14 @@ it("spawns a hosted lantern at the table's yaw, marks its host, and stops its fa
     clearVelocity: vi.fn(),
   };
   const spawnEntity = vi.fn(() => lantern);
-  game.getDimension.mockReturnValue({ spawnEntity });
+  world.getDimension.mockReturnValue({ spawnEntity });
   const lanterns = new BedrockGasLanternWorld(
-    { isVehicleSpace: () => false, topHosts: campTopHosts() },
-    createGasLanternLight(),
+    {
+      occupancy: { isOccupied: () => false },
+      isVehicleSpace: () => false,
+      topHosts: campTopHosts(),
+    },
+    createGasLanternLight(new LightClaims()),
   );
   const at = { x: 1, y: 64.75, z: 2 };
   lanterns.spawnHosted(

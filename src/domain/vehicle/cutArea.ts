@@ -1,5 +1,11 @@
 import { touchTolerance } from "../shared/tolerance";
-import { forward, localPoint, rightOf, type Vec3 } from "../shared/vec";
+import {
+  forward,
+  localPoint,
+  rightOf,
+  type Vec2,
+  type Vec3,
+} from "../shared/vec";
 import type { CutColumn } from "./cut";
 
 /** Blocks along the vehicle's forward axis from its center, where `near` may be negative (behind the center), and the half width across it. */
@@ -47,6 +53,45 @@ export function rectCells(
         continue;
       cells.push({ x, z });
     }
+  return cells;
+}
+
+/** Times when the center is inside each cell's open slab grown by half. */
+function sweptAxis(center: number, delta: number, half: number) {
+  const first = Math.floor(center - half + Math.min(0, delta));
+  const end = center + half + Math.max(0, delta);
+  const spans = [];
+  for (let cell = first; cell < end; cell++) {
+    if (delta === 0) {
+      spans.push({ cell, enter: 0, exit: 1 });
+      continue;
+    }
+    const a = (cell - (center + half)) / delta;
+    const b = (cell + 1 - (center - half)) / delta;
+    spans.push({
+      cell,
+      enter: Math.max(0, Math.min(a, b)),
+      exit: Math.min(1, Math.max(a, b)),
+    });
+  }
+  return spans;
+}
+
+export function sweptBoxCells(
+  location: Vec3,
+  move: Vec2,
+  half: number,
+): { x: number; z: number }[] {
+  const epsilon = touchTolerance(location);
+  const dx = move.x + Math.sign(move.x) * epsilon;
+  const dz = move.z + Math.sign(move.z) * epsilon;
+  const xs = sweptAxis(location.x, dx, half);
+  const zs = sweptAxis(location.z, dz, half);
+  const cells = [];
+  for (const x of xs)
+    for (const z of zs)
+      if (Math.max(x.enter, z.enter) < Math.min(x.exit, z.exit))
+        cells.push({ x: x.cell, z: z.cell });
   return cells;
 }
 

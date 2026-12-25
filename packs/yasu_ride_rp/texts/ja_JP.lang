@@ -308,6 +308,7 @@ yasu_build.warp.previous_page=前のページ
 yasu_build.warp.next_page=次のページ
 yasu_build.warp.registry_unreadable=ワープ地点の登録情報を読み込めませんでした。
 yasu_build.warp.registry_full=ワープ地点の登録数が上限に達しています。
+yasu_build.warp.registration_failed=ワープブロックを登録できませんでした。
 yasu_build.warp.point_gone=ワープ地点「%1」のブロックがなくなったため、登録を削除しました。
 yasu_build.warp.no_points=ワープ地点が登録されていません。
 yasu_build.warp.teleport_failed=ワープ地点に移動できませんでした。

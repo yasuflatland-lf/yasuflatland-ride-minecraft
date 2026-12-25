@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
@@ -27,6 +27,9 @@ import {
   holdClipboard as copyToClipboard,
   enterHeightStep,
 } from "../../support/buildSession";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
+
+const scheduled: (() => void)[] = [];
 
 const menus = {
   showContentsMenu: vi.fn(),
@@ -37,34 +40,17 @@ const menus = {
   showPasteMenu: vi.fn(),
 };
 
-const engine = vi.hoisted(() => {
-  const handlers = new Map<string, (event: unknown) => void>();
-  const scheduled: (() => void)[] = [];
-  const event = (name: string) => ({
-    subscribe: (handler: (event: unknown) => void) =>
-      handlers.set(name, handler),
-  });
-  return { handlers, scheduled, event, tick: 0 };
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.system.run.mockImplementation((callback) =>
+    scheduled.push(callback),
+  );
 });
-vi.mock("@minecraft/server", () => ({
-  Direction: { Up: "Up", West: "West" },
-  world: {
-    afterEvents: {
-      entityHitBlock: engine.event("hit"),
-      itemUse: engine.event("use"),
-    },
-    beforeEvents: {
-      playerBreakBlock: engine.event("break"),
-      playerInteractWithBlock: engine.event("interact"),
-    },
-  },
-  system: {
-    run: (callback: () => void) => engine.scheduled.push(callback),
-    get currentTick() {
-      return engine.tick;
-    },
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    Direction: { Up: "Up", West: "West" },
+  }),
+);
 
 const id = asPlayerId("p");
 const stone = blockStateOf("minecraft:stone");
@@ -73,9 +59,10 @@ const end = cellOf({ ...start, x: 4, z: 4 });
 const ray = { origin: start, direction: { x: 1, y: 0, z: 0 } };
 
 function setup() {
+  fakeBedrock.events.clear();
   vi.clearAllMocks();
-  engine.tick = 0;
-  engine.scheduled.length = 0;
+  fakeBedrock.tick = 0;
+  scheduled.length = 0;
   const debounce = new Debounces<PlayerId>(BUILD_SPEC.pressDebounceTicks);
   const f = wandFixture((id, tick) => {
     debounce.press(id, tick);
@@ -113,14 +100,17 @@ function setup() {
       isFirstEvent,
       cancel: false,
     };
-    engine.handlers.get("interact")?.(event);
+    fakeBedrock.events.fire(
+      "world.beforeEvents.playerInteractWithBlock",
+      event,
+    );
     return event;
   };
   const flush = () => {
-    for (const run of engine.scheduled.splice(0)) run();
+    for (const run of scheduled.splice(0)) run();
   };
   const use = () =>
-    engine.handlers.get("use")?.({
+    fakeBedrock.events.fire("world.afterEvents.itemUse", {
       source: player,
       itemStack: { typeId: player.held },
     });
@@ -141,13 +131,19 @@ it("cancels wand interactions and defers only the first block event", async () =
         f.world.put(cell, stone);
         if (!holding) f.player.held = "minecraft:stick";
         const breaking = { player: f.player, cancel: false };
-        engine.handlers.get("break")?.(breaking);
+        fakeBedrock.events.fire(
+          "world.beforeEvents.playerBreakBlock",
+          breaking,
+        );
         expect(breaking.cancel).toBe(holding);
-        expect(engine.handlers.has("hit")).toBe(false);
+        expect(
+          fakeBedrock.events.handlers("world.afterEvents.entityHitBlock")
+            .length > 0,
+        ).toBe(false);
         expect(f.interact(cell).cancel).toBe(holding);
         f.interact(cell, false);
         expect(f.flow()).toBeUndefined();
-        expect(engine.scheduled).toHaveLength(holding ? 1 : 0);
+        expect(scheduled).toHaveLength(holding ? 1 : 0);
         f.flush();
         if (holding)
           expect(f.flow()).toMatchObject({
@@ -202,7 +198,7 @@ it("ignores air without a session, invalid players, unrelated items and unavaila
   const before = f.flow();
   const execute = vi.spyOn(f.press, "execute");
   f.player.isValid = false;
-  engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
+  fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks + 1;
   f.use();
   f.player.isValid = true;
   for (const type of [
@@ -212,12 +208,12 @@ it("ignores air without a session, invalid players, unrelated items and unavaila
     BUILD_UNDO_TYPE,
   ]) {
     f.player.held = type;
-    engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
+    fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks + 1;
     f.use();
   }
   expect(execute).not.toHaveBeenCalled();
   f.player.held = SELECTION_WAND_TYPE;
-  engine.tick += BUILD_SPEC.pressDebounceTicks;
+  fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks;
   f.aim.target = undefined;
   f.use();
   expect(f.flow()).toBe(before);
@@ -237,7 +233,7 @@ it.each(["touch", "pointer"] as const)(
     f.flush();
     expect(f.flow()?.kind).toBe("baseHeight");
     for (const kind of ["baseHeight", "selected"] as const) {
-      engine.tick += BUILD_SPEC.pressDebounceTicks;
+      fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks;
       const opened = menus.showUtilityMenu.mock.calls.length;
       expect(f.interact(end).cancel).toBe(true);
       f.use();
@@ -246,7 +242,7 @@ it.each(["touch", "pointer"] as const)(
       expect(menus.showUtilityMenu).toHaveBeenCalledTimes(opened);
       f.flush();
       for (const delta of [1, 3, 4]) {
-        engine.tick += delta;
+        fakeBedrock.tick += delta;
         f.use();
       }
       expect(f.flow()?.kind).toBe("selected");
@@ -275,7 +271,7 @@ it.each(["air", "block"] as const)(
     if (target === "block") f.interact(end);
     f.use();
     f.flush();
-    engine.tick++;
+    fakeBedrock.tick++;
     f.use();
     expect(menus.showContentsMenu).toHaveBeenCalledExactlyOnceWith(f.player);
   },
@@ -295,7 +291,7 @@ it.each(["stairs", "terrace"] as const)(
     const showMenu =
       op === "stairs" ? menus.showStairContentsMenu : menus.showTerraceMenu;
     const goal = cellOf({ ...end, y: start.y + 2 });
-    engine.tick = 20;
+    fakeBedrock.tick = 20;
     f.interact(goal);
     f.use();
     f.flush();
@@ -305,16 +301,16 @@ it.each(["stairs", "terrace"] as const)(
     });
 
     // A held block event still counts, even though only first events reach the flow.
-    engine.tick = 28;
+    fakeBedrock.tick = 28;
     f.interact(goal, false);
-    engine.tick = 36;
+    fakeBedrock.tick = 36;
     f.use();
     expect(showMenu).not.toHaveBeenCalled();
-    engine.tick = 44;
+    fakeBedrock.tick = 44;
     f.interact(goal, true, "West");
     f.flush();
     expect(showMenu).not.toHaveBeenCalled();
-    engine.tick = 53;
+    fakeBedrock.tick = 53;
     f.use();
     expect(f.flow()?.kind).toBe("stairContents");
     expect(showMenu).toHaveBeenCalledExactlyOnceWith(f.player);
@@ -342,12 +338,12 @@ it.each([false, true])(
     expect(menus.showPasteMenu).not.toHaveBeenCalled();
     expect(f.onPasted).not.toHaveBeenCalled();
 
-    engine.tick += BUILD_SPEC.tapConfirmQuietTicks + 1;
+    fakeBedrock.tick += BUILD_SPEC.tapConfirmQuietTicks + 1;
     f.interact(start);
     f.use();
     f.flush();
     expect(f.flow()).toEqual({ kind: "pasteAim", manualTurn: 0 });
-    expect(f.onPasted).toHaveBeenCalledExactlyOnceWith(id, engine.tick);
+    expect(f.onPasted).toHaveBeenCalledExactlyOnceWith(id, fakeBedrock.tick);
     expect(menus.showPasteMenu).not.toHaveBeenCalled();
     expect(execute.mock.calls.map(([command]) => command.intent)).toEqual([
       "tapPaste",
@@ -363,7 +359,7 @@ it.each(["air", "block"])(
     const f = setup();
     f.player.held = "yasu_build:structure_placer";
     const breaking = { player: f.player, cancel: false };
-    engine.handlers.get("break")?.(breaking);
+    fakeBedrock.events.fire("world.beforeEvents.playerBreakBlock", breaking);
     expect(breaking.cancel).toBe(false);
     if (route === "block") expect(f.interact().cancel).toBe(true);
     f.use();
@@ -388,7 +384,7 @@ it.each(["block", "air"])(
       expect(f.interact().cancel).toBe(true);
       f.flush();
     } else {
-      engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
+      fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks + 1;
       f.use();
     }
     expect(menus.showStructurePicker).toHaveBeenCalledExactlyOnceWith(f.player);
@@ -402,7 +398,7 @@ it("allows breaking blocks with the placer in an idle session", () => {
   f.player.held = "yasu_build:structure_placer";
   expect(f.repo.getOrCreate(id).flow.kind).toBe("idle");
   const breaking = { player: f.player, cancel: false };
-  engine.handlers.get("break")?.(breaking);
+  fakeBedrock.events.fire("world.beforeEvents.playerBreakBlock", breaking);
   expect(breaking.cancel).toBe(false);
 });
 
@@ -418,14 +414,14 @@ it("cancels breaks and taps a borrowed structure with the placer, keeping the ai
     }),
   );
   const breaking = { player: f.player, cancel: false };
-  engine.handlers.get("break")?.(breaking);
+  fakeBedrock.events.fire("world.beforeEvents.playerBreakBlock", breaking);
   expect(breaking.cancel).toBe(true);
   expect(f.interact().cancel).toBe(true);
   f.use();
   f.flush();
   expect(f.flow()).toMatchObject({ kind: "pasteAim", tap: { cell: start } });
   expect(menus.showPasteMenu).not.toHaveBeenCalled();
-  engine.tick += BUILD_SPEC.pressDebounceTicks + 1;
+  fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks + 1;
   f.use();
   expect(menus.showPasteMenu).toHaveBeenCalledWith(f.player);
   expect(menus.showStructurePicker).not.toHaveBeenCalled();

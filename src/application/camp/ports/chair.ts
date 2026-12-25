@@ -3,10 +3,12 @@ import type { ChairId, ChairKindId } from "../../../domain/camp/chair";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
 import type { ItemReturns } from "../../shared/ports/itemReturns";
 
 export interface ChairWorld extends ItemReturns<ChairId> {
+  readonly occupancy: GearOccupancy;
   isAir(dimensionId: DimensionId, at: Cell): boolean;
   /** Whether a vehicle stands on `cell` or laid its room blocks there or in the block under it. */
   isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean;

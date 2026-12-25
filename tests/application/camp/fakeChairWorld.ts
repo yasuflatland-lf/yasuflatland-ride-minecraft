@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import type { ChairWorld } from "../../../src/application/camp/ports/chair";
 import type { ItemPayment } from "../../../src/application/shared/ports/itemPayment";
 import {
@@ -17,6 +18,7 @@ const key = (at: Vec3) => `${at.x},${at.y},${at.z}`;
 
 /** An in-memory ChairWorld: every cell is air unless listed in `solid`. */
 export class FakeChairWorld implements ChairWorld {
+  occupancy = { isOccupied: vi.fn(() => false) };
   solid = new Set<string>();
   vehicleSpace = new Set<string>();
   ownBlocks = new Set<string>();

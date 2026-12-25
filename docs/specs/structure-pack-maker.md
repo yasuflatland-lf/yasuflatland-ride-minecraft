@@ -18,7 +18,7 @@
 ### Boundary between the page and the add-on
 
 - Applies to: Imports and package dependencies.
-- Rule: The add-on and page cannot import one another. Domain modules import only domain modules. Application modules can import their own layer, the domain and zod. Library modules cannot import the app, React, React DOM or Next.js. The page pins exact versions and keeps its libraries out of the root manifest.
+- Rule: The add-on and page cannot import one another. A test under the root `tests/` folder may import both sides to check their contract. Domain modules import only domain modules. Application modules can import their own layer, the domain and zod. Library modules cannot import the app, React, React DOM or Next.js. The page pins exact versions and keeps its libraries out of the root manifest.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, independent implementations and page layers.
 - Implementation: `.dependency-cruiser.cjs`, `package.json`, `site/package.json`.
@@ -49,7 +49,7 @@
 - Agreement: Proposed
 - Basis: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, announcement messages and script template.
 - Implementation: `site/lib/domain/announcement.ts`.
-- Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends.
+- Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends. `tests/contract/structureAnnouncement.test.ts` builds messages with the page code and reads them with the add-on parser, and pins the event ids, the version and the name and count limits of both sides.
 
 ### Generated pack
 

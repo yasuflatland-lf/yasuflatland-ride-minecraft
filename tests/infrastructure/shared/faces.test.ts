@@ -1,17 +1,12 @@
 import { Direction } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { blockFaceOf } from "../../../src/infrastructure/shared/faces";
+import { resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  Direction: {
-    Up: "Up",
-    Down: "Down",
-    North: "North",
-    South: "South",
-    East: "East",
-    West: "West",
-  },
-}));
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 it.each(Object.values(Direction))(
   "maps the Bedrock direction %s to its block face",

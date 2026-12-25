@@ -1,6 +1,6 @@
 import type { Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import type {
@@ -19,9 +19,19 @@ import {
   StandIns,
   vehicleOfTarget,
 } from "../../../../src/infrastructure/vehicle/bedrock/standIns";
+import {
+  FakeDynamicProperties,
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const NAME = "camper_bumper";
 
@@ -32,7 +42,7 @@ interface Fake {
   location: Vec3;
   dimension: Entity["dimension"];
   isValid: boolean;
-  saved: Map<string, unknown>;
+  saved: FakeDynamicProperties;
   rideable: { ejectRiders: ReturnType<typeof vi.fn> };
   getDynamicProperty(key: string): unknown;
   setDynamicProperty(key: string, value: unknown): void;
@@ -63,7 +73,7 @@ function fixture() {
     typeId: string,
     at: Vec3 = { x: 0, y: 0, z: 0 },
   ): Fake {
-    const saved = new Map<string, unknown>();
+    const saved = new FakeDynamicProperties();
     const rideable = { ejectRiders: vi.fn() };
     const e: Fake = {
       id,
@@ -76,11 +86,7 @@ function fixture() {
       isValid: true,
       saved,
       rideable,
-      getDynamicProperty: (key: string) => saved.get(key),
-      setDynamicProperty: (key: string, value: unknown) => {
-        if (value === undefined) saved.delete(key);
-        else saved.set(key, value);
-      },
+      ...withDynamicProperties({}, saved),
       getComponent: (name: string) =>
         name === "minecraft:rideable" ? rideable : undefined,
       teleport: vi.fn((to: Vec3) => {
@@ -94,10 +100,10 @@ function fixture() {
     return e;
   }
   const camper = entity("camper", ENTITY_TYPE.camper);
-  game.getDimension.mockImplementation((id: string) =>
+  world.getDimension.mockImplementation((id: string) =>
     id === dimension.id ? dimension : { getEntities: () => [] },
   );
-  game.getEntity.mockImplementation((id: string) => {
+  world.getEntity.mockImplementation((id: string) => {
     const e = entities.get(id);
     return e?.isValid ? e : undefined;
   });
@@ -185,7 +191,9 @@ describe("StandIns (ADR 0116)", () => {
             case "release":
               standIns.release(f.vehicleId, f.car);
               expect(f.standIns()).toHaveLength(0);
-              expect(f.camper.saved.has(STAND_IN_PROPERTY)).toBe(false);
+              expect(f.camper.saved.ids().includes(STAND_IN_PROPERTY)).toBe(
+                false,
+              );
               last = undefined;
               break;
           }

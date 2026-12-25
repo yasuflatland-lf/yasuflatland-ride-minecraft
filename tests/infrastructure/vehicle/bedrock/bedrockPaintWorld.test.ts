@@ -9,12 +9,14 @@ import { BedrockPaintWorld } from "../../../../src/infrastructure/vehicle/bedroc
 import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/entityIndex";
 import { ENTITY_TYPE } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { PAINT_VARIANT } from "../../../../src/test-pack/scenarios/support/paintContract";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  GameMode: { Creative: "Creative" },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const dimension = { playSound: vi.fn() };
@@ -27,7 +29,7 @@ function fixture() {
     getComponent: vi.fn((_name: string): unknown => undefined),
     triggerEvent: vi.fn(),
   };
-  game.getEntity.mockImplementation((id: string) =>
+  world.getEntity.mockImplementation((id: string) =>
     id === vehicle.id ? vehicle : undefined,
   );
   const consumeHeld = vi.fn();
@@ -64,7 +66,7 @@ describe("BedrockPaintWorld", () => {
 
   it("is true for a valid player in creative", () => {
     const { paint } = fixture();
-    game.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       typeId: "minecraft:player",
       isValid: true,
       getGameMode: () => "Creative",

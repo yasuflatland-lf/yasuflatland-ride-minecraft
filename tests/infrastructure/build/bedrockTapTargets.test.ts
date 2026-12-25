@@ -3,12 +3,13 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockTapTargets } from "../../../src/infrastructure/build/bedrock/bedrockTapTargets";
 import { TAP_TARGET_TYPE } from "../../../src/infrastructure/build/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getDimension: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({ world: engine }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const playerId = asPlayerId("builder");
 const overworld = asDimensionId("minecraft:overworld");
@@ -55,17 +56,18 @@ function spawned(dimensionId: keyof typeof dimensions, index = 0) {
 }
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
   dimensions = {
     overworld: dimension("overworld"),
     nether: dimension("nether"),
     the_end: dimension("the_end"),
   };
-  engine.getDimension.mockImplementation(
+  world.getDimension.mockImplementation(
     (id: string) =>
       dimensions[id.replace("minecraft:", "") as keyof typeof dimensions],
   );
-  engine.getEntity.mockImplementation((id: string) =>
+  world.getEntity.mockImplementation((id: string) =>
     Object.values(dimensions)
       .flatMap(({ entities }) => entities)
       .find((entity) => entity.id === id),
