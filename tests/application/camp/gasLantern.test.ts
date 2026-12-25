@@ -22,6 +22,7 @@ import { encodeHost } from "../../../src/domain/shared/hosted";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import type { TopItem } from "../../../src/domain/shared/tableTop";
 import { GAS_LANTERN_ON_TOP } from "../../../src/infrastructure/camp/bedrock/topHosts";
+import { placeOnCampTable } from "./onTable";
 
 const player = asPlayerId("player");
 const dimension = asDimensionId("overworld");
@@ -185,9 +186,9 @@ const tableCmd = { player, table: asTableId("table"), slot: 4 };
 it("stands on a table with the lantern's footprint, the table's yaw, and a marker naming the table", () => {
   const { actions, world } = fixture();
   const far = TABLE_TOP_HALF_PX.halfX + 10;
-  expect(actions.placeOnTable({ ...tableCmd, aim: { x: far, z: 0 } })).toBe(
-    "placed",
-  );
+  expect(
+    placeOnCampTable(actions, { ...tableCmd, aim: { x: far, z: 0 } }),
+  ).toBe("placed");
   const [kind, dim, , yaw, host] = world.spawnHosted.mock.calls[0] ?? [];
   expect([kind, dim, yaw]).toEqual(["gas_lantern", dimension, 90]);
   expect(decodeCampHost(String(host))).toEqual({
@@ -205,7 +206,9 @@ it("keeps the table's cell and the cell above the top clear for the lantern and 
     const { actions, world } = fixture();
     world.isAir.mockImplementation((_d, at) => at.y !== blockedY);
     const placed = blockedY - 64 >= GAS_LANTERN_SPEC.tableClearance;
-    expect(actions.placeOnTable(tableCmd)).toBe(placed ? "placed" : "refused");
+    expect(placeOnCampTable(actions, tableCmd)).toBe(
+      placed ? "placed" : "refused",
+    );
     expect(world.consumeItem).toHaveBeenCalledTimes(placed ? 1 : 0);
   }
 });
@@ -229,7 +232,7 @@ it("shares the limit of 4 with ovens and consumes nothing when the top is full",
         );
         const full = footprints.length >= TABLE_TOP_LIMIT;
         expect(
-          actions.placeOnTable({ ...tableCmd, aim: { x: 15, z: 0 } }),
+          placeOnCampTable(actions, { ...tableCmd, aim: { x: 15, z: 0 } }),
         ).toBe(full ? "full" : "placed");
         expect(world.consumeItem).toHaveBeenCalledTimes(full ? 0 : 1);
         expect(world.spawnHosted).toHaveBeenCalledTimes(full ? 0 : 1);
@@ -243,7 +246,7 @@ it("consumes nothing when the lantern would overlap an oven", () => {
   world.itemsOnTop.mockReturnValue([
     { at: { x: 2, z: 1 }, footprint: DUTCH_OVEN_FOOTPRINT_PX },
   ]);
-  expect(actions.placeOnTable({ ...tableCmd, aim: { x: 0, z: 0 } })).toBe(
+  expect(placeOnCampTable(actions, { ...tableCmd, aim: { x: 0, z: 0 } })).toBe(
     "overlap",
   );
   expect(world.consumeItem).not.toHaveBeenCalled();

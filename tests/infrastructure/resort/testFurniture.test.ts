@@ -40,6 +40,7 @@ it("forwards a tabletop placement event only for a registered hosted kind", () =
   deps.topHosts.registerHosted({
     kind: "test_item" as HostedKindId,
     entityTypeId: "test:item",
+    itemTypeId: "test:placer",
     hostProperty: "test:host",
     footprint: { halfX: 1, halfZ: 1 },
   });

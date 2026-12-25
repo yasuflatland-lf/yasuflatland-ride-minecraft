@@ -1,10 +1,17 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { stockOf } from "../../../src/domain/toolbox/stock";
 import { installToolbox } from "../../../src/infrastructure/toolbox/install";
-import { toolboxStock } from "../../../src/infrastructure/toolbox/stock";
+import {
+  WARP_BLOCK_MENU_ENTRY,
+  WARP_BLOCK_TYPE,
+  WARP_TOOL_TYPE,
+} from "../../../src/infrastructure/warp/identifiers";
 
 const game = vi.hoisted(() => ({
   spawn: vi.fn(),
   change: vi.fn(),
+  pickup: vi.fn(),
+  pickupSignal: vi.fn(),
   run: vi.fn(),
   air: vi.fn(),
   block: vi.fn(),
@@ -25,6 +32,9 @@ vi.mock("@minecraft/server", () => ({
       playerInteractWithEntity: { subscribe: game.entity },
     },
     afterEvents: {
+      get entityItemPickup() {
+        return game.pickupSignal();
+      },
       playerSpawn: { subscribe: game.spawn },
       playerGameModeChange: { subscribe: game.change },
       playerLeave: { subscribe: game.leave },
@@ -55,18 +65,25 @@ vi.mock("@minecraft/server-ui", () => ({
   },
 }));
 
-const stock = toolboxStock({
+const stock = stockOf({
   vehicles: ["ride:suv"],
   building: ["build:wand", "build:undo", "build:glass", "build:paste"],
-  warpTool: "yasu_build:warp_tool",
-  warpBlock: "yasu_build:warp_block",
+  warpTool: WARP_TOOL_TYPE,
+  warpBlock: WARP_BLOCK_TYPE,
   equipment: ["ride:nav"],
 });
 
 beforeEach(() => {
   vi.resetAllMocks();
   game.run.mockImplementation((fn) => fn());
-  installToolbox({ stock });
+  game.pickupSignal.mockReturnValue({ subscribe: game.pickup });
+  installToolbox({
+    stock,
+    entries: {
+      [WARP_BLOCK_TYPE]: WARP_BLOCK_MENU_ENTRY,
+      "ride:nav": { textKey: "test.nav", iconPath: "textures/test/nav" },
+    },
+  });
 });
 
 type Stack = { typeId: string; amount: number };
@@ -114,13 +131,50 @@ function playerWithInventory(contents: Contents, riding = false) {
     getGameMode: vi.fn(() => "Survival"),
     selectedSlotIndex: 8,
     getComponent: (name: string) => components.get(name),
-    dimension: { spawnItem, getEntities: vi.fn(() => []) },
+    dimension: { spawnItem, getEntities: vi.fn(() => []), getPlayers: vi.fn() },
     location: { x: 1, y: 2, z: 3 },
     onScreenDisplay: { setActionBar: vi.fn() },
   };
   game.getEntity.mockReturnValue(player);
   return { player, target, inventory, equippable, slots, spawnItem };
 }
+
+it("defers the filtered toolbox pickup check for other players", () => {
+  expect(game.pickup).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
+    itemFilter: { includeTypes: ["yasu_ride:toolbox"] },
+  });
+  const { player, inventory } = playerWithInventory({ slots: [] });
+  const picker = { ...player, id: "picker" };
+  game.getEntity.mockReturnValueOnce(picker);
+  picker.dimension.getPlayers.mockReturnValue([picker, player]);
+  game.run.mockReset();
+  game.pickup.mock.calls[0]?.[0]({ entity: picker });
+  expect(game.run).toHaveBeenCalledTimes(1);
+  expect(game.getEntity).not.toHaveBeenCalled();
+  game.run.mock.calls[0]?.[0]();
+  expect(game.getEntity).toHaveBeenNthCalledWith(1, picker.id);
+  expect(inventory.addItem).toHaveBeenCalledExactlyOnceWith({
+    typeId: "yasu_ride:toolbox",
+    amount: 1,
+  });
+});
+
+it("ignores toolbox pickups by mobs", () => {
+  expect(game.pickup).toHaveBeenCalledTimes(1);
+  game.pickup.mock.calls[0]?.[0]({
+    entity: { typeId: "minecraft:zombie", id: "z" },
+  });
+  expect(game.run).not.toHaveBeenCalled();
+});
+
+it("installs without the pickup event", () => {
+  expect(game.pickup).toHaveBeenCalledTimes(1);
+  game.pickupSignal.mockReturnValue(undefined);
+  game.pickup.mockClear();
+  expect(() => installToolbox({ stock, entries: {} })).not.toThrow();
+  expect(game.pickup).not.toHaveBeenCalled();
+  expect(game.spawn).toHaveBeenCalledTimes(2);
+});
 
 function press(
   route: "air" | "block" | "entity",
@@ -193,6 +247,18 @@ it.each([
     expect(game.title).toHaveBeenNthCalledWith(2, { translate: title });
   },
 );
+
+it("uses the supplied menu entry for an item", async () => {
+  game.show
+    .mockResolvedValueOnce({ selection: 3 })
+    .mockResolvedValueOnce({ canceled: true });
+  press("air");
+  await vi.waitFor(() => expect(game.show).toHaveBeenCalledTimes(2));
+  expect(game.button).toHaveBeenLastCalledWith(
+    { translate: "test.nav" },
+    "textures/test/nav",
+  );
+});
 
 it("leaves entity presses alone on foot", () => {
   expect(press("entity").event.cancel).toBe(false);

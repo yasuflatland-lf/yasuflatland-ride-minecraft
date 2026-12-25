@@ -1,6 +1,6 @@
 import { world } from "@minecraft/server";
 import type { StructureCatalog } from "../../../application/build/ports/structureCatalog";
-import { BUILD_SPEC } from "../../../domain/build/spec";
+import { borrowableStructureName } from "../../../domain/build/placer/structureName";
 import { structureHandle } from "../../../domain/build/structure/handle";
 import type { StructureInfo } from "../../../domain/build/structure/info";
 
@@ -31,14 +31,8 @@ export class BedrockStructureCatalog implements StructureCatalog {
   }
 
   find(input: string): StructureInfo | undefined {
-    const name = input.trim();
-    if (
-      !name ||
-      name.length > BUILD_SPEC.placerNameMaxLength ||
-      name.startsWith("yasu_build:") ||
-      name.startsWith("yasu_ride:")
-    )
-      return undefined;
+    const name = borrowableStructureName(input);
+    if (!name) return undefined;
     try {
       const structure = world.structureManager.get(name);
       return (

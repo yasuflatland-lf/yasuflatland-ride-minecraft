@@ -1,5 +1,4 @@
 import { execFileSync } from "node:child_process";
-import * as fc from "fast-check";
 import { expect, it } from "vitest";
 
 const python = (script: string) =>
@@ -124,10 +123,8 @@ for name in ('wheels','steer','lean','stand_up','wheels_folded','hover_glow'): a
 `);
 });
 
-it("keeps the fold keys sorted, inside the clip and within the fold limits", async () => {
-  await fc.assert(
-    fc.property(fc.constantFrom("deploy", "folded", "retract"), (clip) => {
-      const out = python(`
+it("keeps the fold keys sorted, inside the clip and within the fold limits", () => {
+  const out = python(`
 anim_mod=load_tool('scooter_anim')
 def check(keys, limit):
     if isinstance(keys, dict):
@@ -138,14 +135,12 @@ def check(keys, limit):
         values=[keys]
     for v in values:
         assert all(abs(x)<=limit+1e-9 for x in v)
-check(anim_mod.fold_position_keys('${clip}'), d.FOLD_DROP)
-check(anim_mod.fold_rotation_keys('${clip}'), d.FOLD_DEGREES)
+for clip in ('deploy','folded','retract'):
+    check(anim_mod.fold_position_keys(clip), d.FOLD_DROP)
+    check(anim_mod.fold_rotation_keys(clip), d.FOLD_DEGREES)
 print('ok')
 `);
-      expect(out.trim()).toBe("ok");
-    }),
-    { numRuns: 3 },
-  );
+  expect(out.trim()).toBe("ok");
 });
 
 it("keeps the wheels_deploy position keys", () => {

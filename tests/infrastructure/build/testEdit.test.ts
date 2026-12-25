@@ -125,30 +125,28 @@ it("records only the latest message per player", async () => {
   );
 });
 
-it("counts undo hints per player and forgets only that player's records", async () => {
-  await fc.assert(
-    fc.property(fc.integer({ min: 1, max: 20 }), (count) => {
-      const { feedback, messages } = setup();
-      expect(messages.hints(player)).toBe(0);
-      feedback.showMessage(player, {
-        message: "undoDonePartial",
-        count: 3,
-        skippedCount: 2,
-      });
-      feedback.showMessage(other, { message: "undoDone", count: 4 });
-      feedback.showUndoHint(other);
-      for (let i = 0; i < count; i++) feedback.showUndoHint(player);
-      expect(messages.hints(player)).toBe(count);
-      expect(messages.hints(other)).toBe(1);
-      messages.forget(player);
-      expect(messages.last(player)).toBeUndefined();
-      expect(messages.hints(player)).toBe(0);
-      expect(messages.last(other)?.message).toBe("undoDone");
-      expect(messages.hints(other)).toBe(1);
-      feedback.showUndoHint(player);
-      expect(messages.hints(player)).toBe(1);
-    }),
-  );
+it("counts undo hints per player and forgets only that player's records", () => {
+  for (let count = 1; count <= 20; count++) {
+    const { feedback, messages } = setup();
+    expect(messages.hints(player)).toBe(0);
+    feedback.showMessage(player, {
+      message: "undoDonePartial",
+      count: 3,
+      skippedCount: 2,
+    });
+    feedback.showMessage(other, { message: "undoDone", count: 4 });
+    feedback.showUndoHint(other);
+    for (let i = 0; i < count; i++) feedback.showUndoHint(player);
+    expect(messages.hints(player)).toBe(count);
+    expect(messages.hints(other)).toBe(1);
+    messages.forget(player);
+    expect(messages.last(player)).toBeUndefined();
+    expect(messages.hints(player)).toBe(0);
+    expect(messages.last(other)?.message).toBe("undoDone");
+    expect(messages.hints(other)).toBe(1);
+    feedback.showUndoHint(player);
+    expect(messages.hints(player)).toBe(1);
+  }
 });
 
 function snapshotHook() {
@@ -458,26 +456,24 @@ it.each([
   expect(system.sendScriptEvent).not.toHaveBeenCalled();
 });
 
-it("records the last mode independently per player and clears it on forget", async () => {
-  await fc.assert(
-    fc.property(fc.constantFrom(0, 90, 180, 270), (degrees) => {
-      const { feedback, messages } = setup();
-      const mode = {
-        kind: "pasteReady" as const,
-        size: { x: 2, y: 3, z: 4 },
-        blockCount: 24,
-        degrees,
-      };
-      expect(messages.lastMode(player)).toBeUndefined();
-      feedback.showMode(other, { ...mode, degrees: 90 });
-      feedback.showMode(player, mode);
-      expect(messages.lastMode(player)).toEqual(mode);
-      expect(messages.lastMode(other)).toEqual({ ...mode, degrees: 90 });
-      messages.forget(player);
-      expect(messages.lastMode(player)).toBeUndefined();
-      expect(messages.lastMode(other)).toEqual({ ...mode, degrees: 90 });
-    }),
-  );
+it("records the last mode independently per player and clears it on forget", () => {
+  for (const degrees of [0, 90, 180, 270] as const) {
+    const { feedback, messages } = setup();
+    const mode = {
+      kind: "pasteReady" as const,
+      size: { x: 2, y: 3, z: 4 },
+      blockCount: 24,
+      degrees,
+    };
+    expect(messages.lastMode(player)).toBeUndefined();
+    feedback.showMode(other, { ...mode, degrees: 90 });
+    feedback.showMode(player, mode);
+    expect(messages.lastMode(player)).toEqual(mode);
+    expect(messages.lastMode(other)).toEqual({ ...mode, degrees: 90 });
+    messages.forget(player);
+    expect(messages.lastMode(player)).toBeUndefined();
+    expect(messages.lastMode(other)).toEqual({ ...mode, degrees: 90 });
+  }
 });
 
 it("returns the last shown paste-ready degrees in a state reply without clearing them", () => {

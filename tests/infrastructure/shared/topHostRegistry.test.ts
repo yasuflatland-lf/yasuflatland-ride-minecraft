@@ -1,4 +1,5 @@
 import type { Entity } from "@minecraft/server";
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { HostedKindId } from "../../../src/application/shared/ports/hostedItem";
 import {
@@ -27,6 +28,26 @@ const type: TopHostType = {
     tooBig: "test.too_big",
   },
 };
+
+it("recognizes exactly the registered placement items", async () => {
+  await fc.assert(
+    fc.property(fc.array(fc.string()), fc.string(), (ids, probe) => {
+      const registry = new TopHostRegistry();
+      for (const [index, itemTypeId] of ids.entries()) {
+        registry.registerHosted({
+          kind: String(index) as HostedKindId,
+          entityTypeId: `test:entity_${index}`,
+          itemTypeId,
+          hostProperty: "test:host",
+          footprint: { halfX: 2, halfZ: 3 },
+        });
+      }
+      for (const id of ids) expect(registry.isHostedItem(id)).toBe(true);
+      expect(registry.isHostedItem(probe)).toBe(ids.includes(probe));
+      expect(registry.isHostedItem(undefined)).toBe(false);
+    }),
+  );
+});
 
 function fixture() {
   const registry = new TopHostRegistry();
@@ -77,6 +98,7 @@ it("scans registered kinds and matches both the host type and id, including lega
   registry.registerHosted({
     kind: "test_item" as HostedKindId,
     entityTypeId: "test:item",
+    itemTypeId: "test:placer",
     hostProperty: "test:host",
     footprint,
   });

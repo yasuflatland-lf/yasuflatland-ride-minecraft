@@ -32,6 +32,7 @@ const ends: BodyEnds = {
   rear: CAMPER_SPEC.bodyRear,
   halfWidth: CAMPER_SPEC.bodyHalfWidth,
   height: CAMPER_SPEC.carHeight,
+  maxTravel: CAMPER_SPEC.bodyGuardMaxTravel,
 };
 const LANES = endLanes(ends.halfWidth);
 const LAYERS = Math.ceil(ends.height);
@@ -40,6 +41,7 @@ const number = (min: number, max: number) =>
 const heading = number(0, 360);
 const forwardSpeed = number(0.01, CAMPER_SPEC.maxSpeed);
 const reverseSpeed = number(-CAMPER_SPEC.maxReverse, -0.01);
+const drivingSpeed = fc.oneof(forwardSpeed, reverseSpeed);
 const anyForm = fc.constantFrom<Form>("car", "hover", "submarine");
 const position = fc.record({
   x: number(-100, 100),
@@ -53,6 +55,29 @@ const velocity = fc.record({
 });
 const IMPULSE: Vec2 = { x: 0.3, z: -0.2 };
 const STILL: Vec3 = { x: 0, y: 0, z: 0 };
+const component = number(-1e300, 1e300);
+const impulse = fc.record({ x: fc.double(), z: fc.double() });
+const finiteVelocity = fc.record({ x: component, y: component, z: component });
+const blockingHit = fc
+  .tuple(
+    heading,
+    drivingSpeed,
+    position,
+    fc.oneof(
+      velocity,
+      number(0.01, ends.maxTravel).map((distance) => ({
+        x: distance - IMPULSE.x,
+        y: 0,
+        z: -IMPULSE.z,
+      })),
+      fc.constant({ x: ends.maxTravel - IMPULSE.x, y: 0, z: -IMPULSE.z }),
+    ),
+    anyForm,
+    fc.integer({ min: 0, max: LAYERS - 1 }),
+    fc.constantFrom(...LANES),
+    fc.integer({ min: 0, max: 10 }),
+  )
+  .filter(([, , , , form, layer]) => layer >= lowestBlockingLayer(form));
 
 function motion(yaw: number, speed: number): MotionResult {
   return {
@@ -60,6 +85,19 @@ function motion(yaw: number, speed: number): MotionResult {
     forward: forward(yaw),
     impulse: IMPULSE,
     jumpVelocity: 0,
+  };
+}
+
+function blockingStep(
+  yaw: number,
+  speed: number,
+  stepTicks: number,
+): MotionResult {
+  const base = motion(yaw, speed);
+  return {
+    ...base,
+    state: { ...base.state, stepTicks },
+    jumpVelocity: 0.45,
   };
 }
 
@@ -207,25 +245,100 @@ describe("camper end lanes", () => {
 });
 
 describe("camper body end guard", () => {
-  it("stops at any blocking layer across the front or rear width at any heading", async () => {
+  it("bounds block reads for any finite velocity and impulse", async () => {
     await fc.assert(
       fc.property(
         heading,
-        fc.oneof(forwardSpeed, reverseSpeed),
-        position,
-        velocity,
+        drivingSpeed,
         anyForm,
-        fc.integer({ min: 0, max: LAYERS - 1 }),
-        fc.constantFrom(...LANES),
-        fc.integer({ min: 0, max: 10 }),
-        (yaw, speed, at, v, form, layer, lane, stepTicks) => {
-          fc.pre(layer >= lowestBlockingLayer(form));
-          const base = motion(yaw, speed);
-          const step = {
-            ...base,
-            state: { ...base.state, stepTicks },
-            jumpVelocity: 0.45,
-          };
+        fc.oneof(velocity, finiteVelocity),
+        fc.oneof(fc.constant(IMPULSE), impulse),
+        (yaw, speed, form, v, push) => {
+          const sensor = world(STILL, []);
+          guardEnds(
+            { ...motion(yaw, speed), impulse: push },
+            { velocity: v, solidAt: sensor.solidAt },
+            ends,
+            form,
+          );
+          const layers = LAYERS - lowestBlockingLayer(form);
+          expect(sensor.queries.length).toBeLessThanOrEqual(
+            (Math.ceil(ends.maxTravel) + 1) * LANES.length * layers,
+          );
+        },
+      ),
+    );
+  });
+
+  it("preserves the step without reading solid cells for excessive or non-finite travel", async () => {
+    const excessive = number(ends.maxTravel, 1e300).filter(
+      (distance) => distance > ends.maxTravel,
+    );
+    const invalid = fc.constantFrom(Number.NaN, Infinity, -Infinity);
+    const invalidMove = fc.oneof(
+      excessive.map((x) => ({ velocity: STILL, impulse: { x, z: 0 } })),
+      fc
+        .tuple(fc.constantFrom("x", "z"), fc.oneof(excessive, invalid))
+        .map(([axis, value]) => ({
+          velocity: { ...STILL, [axis]: value },
+          impulse: { x: 0, z: 0 },
+        })),
+    );
+    await fc.assert(
+      fc.property(
+        heading,
+        drivingSpeed,
+        anyForm,
+        invalidMove,
+        (yaw, speed, form, move) => {
+          const step = { ...motion(yaw, speed), impulse: move.impulse };
+          let queries = 0;
+          const result = guardEnds(
+            step,
+            {
+              velocity: move.velocity,
+              solidAt: () => {
+                queries++;
+                return true;
+              },
+            },
+            ends,
+            form,
+          );
+          expect(result).toBe(step);
+          expect(queries).toBe(0);
+        },
+      ),
+    );
+  });
+
+  it("matches the unbounded guard up to and including the travel limit", async () => {
+    await fc.assert(
+      fc.property(
+        blockingHit,
+        ([yaw, speed, at, v, form, layer, lane, stepTicks]) => {
+          const step = blockingStep(yaw, speed, stepTicks);
+          const sensor = world(at, [endPoint(yaw, speed, v, layer, lane)]);
+          const ctx = { velocity: v, solidAt: sensor.solidAt };
+          expect(guardEnds(step, ctx, ends, form)).toEqual(
+            guardEnds(
+              step,
+              ctx,
+              { ...ends, maxTravel: Number.MAX_VALUE },
+              form,
+            ),
+          );
+        },
+      ),
+    );
+  });
+
+  it("stops at any blocking layer across the front or rear width at any heading", async () => {
+    await fc.assert(
+      fc.property(
+        blockingHit,
+        ([yaw, speed, at, v, form, layer, lane, stepTicks]) => {
+          const step = blockingStep(yaw, speed, stepTicks);
           const before = structuredClone(step);
           const sensor = world(at, [endPoint(yaw, speed, v, layer, lane)]);
           const result = guardEnds(

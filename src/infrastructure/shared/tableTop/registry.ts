@@ -31,6 +31,7 @@ export interface TopHostType {
 export interface HostedEntityKind {
   readonly kind: HostedKindId;
   readonly entityTypeId: string;
+  readonly itemTypeId: string;
   readonly hostProperty: string;
   readonly footprint: TopRect;
 }
@@ -45,6 +46,13 @@ export class TopHostRegistry {
 
   registerHosted(kind: HostedEntityKind): void {
     this.kinds.set(kind.kind, kind);
+  }
+
+  isHostedItem(typeId: string | undefined): boolean {
+    for (const kind of this.kinds.values()) {
+      if (kind.itemTypeId === typeId) return true;
+    }
+    return false;
   }
 
   hasHostedKind(name: string): name is HostedKindId {
