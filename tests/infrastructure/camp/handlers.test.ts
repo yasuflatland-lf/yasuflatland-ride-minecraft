@@ -72,6 +72,7 @@ import {
   NAMESPACE,
 } from "../../../src/infrastructure/shared/identifiers";
 import type { CellLayer } from "../../../src/infrastructure/shared/laidCells";
+import { TEST_PLACER } from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { lanternCell } from "../../../src/test-pack/scenarios/support/tentContract";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
@@ -1158,6 +1159,7 @@ describe("registerTestTent (ADR 0010, 0131)", () => {
       message: " 110 -61 46 0 ",
     });
     expect(pitch).toHaveBeenCalledWith({
+      playerId: TEST_PLACER,
       dimensionId: "minecraft:overworld",
       clicked: { x: 110, y: -61, z: 46 },
       yaw: 0,

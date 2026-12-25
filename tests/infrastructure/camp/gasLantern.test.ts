@@ -24,6 +24,10 @@ import {
   TEST_GAS_LANTERN_ON_TABLE_EVENT,
 } from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
+import {
+  freeOfCharge,
+  TEST_PLACER,
+} from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
@@ -123,7 +127,11 @@ function fixture() {
     world as unknown as BedrockGasLanternWorld,
     topHosts,
   );
-  registerTestGasLantern(actions, topHosts);
+  registerTestGasLantern(
+    actions,
+    topHosts,
+    new GasLanternActions(freeOfCharge(world), GAS_LANTERN_ON_TOP),
+  );
   return world;
 }
 
@@ -279,7 +287,7 @@ function tableHandlers() {
     { relayLoaded: vi.fn() } as unknown as BedrockGasLanternWorld,
     topHosts,
   );
-  registerTestGasLantern(actions, topHosts);
+  registerTestGasLantern(actions, topHosts, actions);
   const interact = defined(
     onPlayerInteractWithEntity.mock.calls[0]?.[0],
     "interact",
@@ -373,6 +381,7 @@ it("accepts only server table test requests with a local point", () => {
   expect(placeOnTop).toHaveBeenCalledExactlyOnceWith(CAMP_TABLE_TOP, {
     hostType: CAMP_TABLE_HOST_TYPE,
     host: "table",
+    player: TEST_PLACER,
     slot: 0,
     aim: { x: -3.25, z: 4 },
   });
