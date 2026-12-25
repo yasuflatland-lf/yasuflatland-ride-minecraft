@@ -71,6 +71,17 @@ export function removeAt(
   return point ? removePoint(reg, point.id) : reg;
 }
 
+export function setOwner(
+  reg: WarpRegistry,
+  id: WarpPointId,
+  owner: string,
+): WarpRegistry {
+  if (!findPoint(reg, id)) return reg;
+  return {
+    points: reg.points.map((p) => (p.id === id ? { ...p, owner } : p)),
+  };
+}
+
 export function renamePoint(
   reg: WarpRegistry,
   id: WarpPointId,
