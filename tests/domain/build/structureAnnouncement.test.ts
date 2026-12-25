@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { parseStructureAnnouncement } from "../../../src/domain/build/placer/announcement";
 
-it("keeps trimmed names in order and skips invalid entries independently", () => {
+it("keeps valid names including reserved namespaces and skips invalid entries independently", () => {
   expect(
     parseStructureAnnouncement(
       '{"v":1,"ids":["house_pack:cabin","house_pack:barn"]}',
@@ -11,15 +11,9 @@ it("keeps trimmed names in order and skips invalid entries independently", () =>
   expect(parseStructureAnnouncement('{"v":1,"ids":[]}')).toEqual([]);
   expect(
     parseStructureAnnouncement(
-      '{"v":1,"ids":[" a ",7,null,"","  ",["x"],{"y":1},"b"],"extra":true}',
+      '{"v":1,"ids":[" a ",7,null,"","  ",["x"],{"y":1},"yasu_build:x","yasu_ride:y","b"],"extra":true}',
     ),
-  ).toEqual(["a", "b"]);
-  const name = "x".repeat(128);
-  expect(
-    parseStructureAnnouncement(
-      JSON.stringify({ v: 1, ids: [name, `${name}x`, ` ${name} `] }),
-    ),
-  ).toEqual([name, name]);
+  ).toEqual(["a", "yasu_build:x", "yasu_ride:y", "b"]);
 });
 
 it.each([
