@@ -3,7 +3,6 @@ import { expect, it, vi } from "vitest";
 import { ChooseTerrain } from "../../../src/application/build/chooseTerrain";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { ConfirmTerrain } from "../../../src/application/build/confirmTerrain";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
@@ -13,38 +12,23 @@ import { SCAN_STEP } from "../../../src/domain/build/edit/change";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { buildFixture } from "../../support/buildFixture";
 import {
   aimLiveHeight,
   selectBetween,
   startAt,
 } from "../../support/buildSession";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
+import { dirt, playerId, stone } from "../../support/buildValues";
+import { cellKey, nether, overworld } from "./fakes";
 import { menuCasesFor } from "./fakes/menuChoices";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("alex");
-const stone = blockStateOf("minecraft:stone");
-const dirt = blockStateOf("minecraft:dirt");
 const top = OVERWORLD_RANGE.maxY;
 
 function setup(dimensionId = overworld) {
-  const repo = new FakeSessions();
-  const feedback = new FakeFeedback();
-  const world = new FakeWorld();
+  const { world, repo, feedback, players, jobs, session } = buildFixture();
   world.heightRanges.set(nether, NETHER_RANGE);
-  const players = new FakeBuildPlayers();
-  const jobs = new EditJobs(repo, world, feedback, { warn: () => {} }, players);
-  const session = repo.getOrCreate(playerId);
   const range = world.heightRange(dimensionId);
   const select = (from: Cell, to: Cell) => {
     session.clearSelection();

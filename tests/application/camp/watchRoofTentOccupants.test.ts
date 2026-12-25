@@ -1,28 +1,25 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { LeaveRoofTent } from "../../../src/application/camp/leaveRoofTent";
-import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
 import { asRoofTentId, type RoofTentId } from "../../../src/domain/camp/ids";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import { FakeRoofTentOccupantWorld } from "./fakeRoofTentOccupantWorld";
+import { roofTentHarness } from "./roofTentHarness";
 
 const player = asPlayerId("p");
 const a = asRoofTentId("a"),
   b = asRoofTentId("b");
 
 function setup(loaded: RoofTentId[] = []) {
-  const world = new FakeRoofTentOccupantWorld();
-  const leave = new LeaveRoofTent(world);
-  const execute = vi.spyOn(leave, "execute");
-  const flags = { online: true, sneaking: true };
-  const watch = new WatchRoofTentOccupants(
+  const { world, watch, flags, leave } = roofTentHarness({
+    players: [player],
+    tents: loaded,
+  });
+  return {
     world,
-    leave,
-    { isOnline: () => flags.online, isSneaking: () => flags.sneaking },
-    () => loaded,
-  );
-  return { watch, world, flags, execute };
+    watch,
+    flags: flags(player),
+    execute: vi.spyOn(leave, "execute"),
+  };
 }
 
 it("scans immediately and at the restore interval", () => {

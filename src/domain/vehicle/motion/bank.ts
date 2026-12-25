@@ -2,8 +2,17 @@
 import { approach, clamp } from "../../shared/vec";
 import { MOTION } from "./constants";
 import type { Form } from "./forms";
-import type { TransformingSpec } from "./transforming";
-import { turnFraction } from "./turn";
+
+/** `constant` moves the bank angle by `bankRate` degrees every tick. */
+type BankEasing = "constant" | "smooth";
+
+export interface BankSpec {
+  /** Positive in degrees. Kinds that stay level omit the bank part. */
+  readonly maxBank: number;
+  readonly bankRate: number;
+  readonly bankEasing: BankEasing;
+  readonly bankSink: number;
+}
 
 /**
  * Next bank angle in degrees; positive lowers the right side. In flight and
@@ -13,13 +22,11 @@ import { turnFraction } from "./turn";
  */
 export function stepBank(
   prev: number,
+  turn: number | undefined,
   form: Form,
-  yawBefore: number,
-  yawAfter: number,
-  turnRate: number,
-  spec: Pick<TransformingSpec, "maxBank" | "bankRate" | "bankEasing">,
+  spec: BankSpec | undefined,
 ): number {
-  const turn = turnFraction(yawBefore, yawAfter, turnRate);
+  if (!spec) return 0;
   const target =
     (form === "hover" || form === "submarine") && turn !== undefined
       ? clamp(turn, -1, 1) * spec.maxBank
@@ -36,14 +43,9 @@ export function stepBank(
  * Bell-shaped step that eases away from level and into the target, with a
  * positive floor so a steady target is reached exactly (ADR 0213).
  */
-function smoothBank(
-  prev: number,
-  target: number,
-  spec: Pick<TransformingSpec, "maxBank" | "bankRate">,
-): number {
+function smoothBank(prev: number, target: number, spec: BankSpec): number {
   const tuning = MOTION.bankSmooth;
-  const fraction =
-    spec.maxBank === 0 ? 0 : clamp(Math.abs(prev) / spec.maxBank, 0, 1);
+  const fraction = clamp(Math.abs(prev) / spec.maxBank, 0, 1);
   const bell = 4 * fraction * (1 - fraction);
   const distance = Math.abs(target - prev);
   const step = Math.max(
@@ -53,7 +55,6 @@ function smoothBank(
       distance * tuning.easeOutFraction,
     ),
   );
-  // A negative turn times maxBank 0 is -0; snap to +0 instead.
   if (distance <= step) return target === 0 ? 0 : target;
   return approach(prev, target, step);
 }
@@ -62,9 +63,8 @@ function smoothBank(
 export function bankSink(
   form: Form,
   bank: number,
-  spec: Pick<TransformingSpec, "maxBank" | "bankSink">,
+  spec: BankSpec | undefined,
 ): number {
-  // A kind that never banks (maxBank 0) never sinks; the ratio below would be 0/0.
-  if (form !== "hover" || spec.maxBank === 0) return 0;
+  if (form !== "hover" || !spec) return 0;
   return (Math.abs(bank) / spec.maxBank) * spec.bankSink;
 }

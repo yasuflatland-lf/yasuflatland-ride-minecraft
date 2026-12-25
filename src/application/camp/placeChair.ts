@@ -14,7 +14,7 @@ import type { ChairWorld } from "./ports/chair";
 
 export interface PlaceChairCommand {
   kind: ChairKindId;
-  playerId?: PlayerId;
+  playerId: PlayerId;
   dimensionId: DimensionId;
   /** The block the chair stands on (integer coordinates); the chair appears one block above it. */
   blockLocation: Cell;

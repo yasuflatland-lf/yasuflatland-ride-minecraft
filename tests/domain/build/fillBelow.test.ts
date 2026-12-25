@@ -10,8 +10,7 @@ import {
 } from "../../../src/domain/build/edit/guard";
 import { planFillBelow } from "../../../src/domain/build/edit/plan";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
-
-const stone = blockStateOf("minecraft:stone");
+import { stone } from "../../support/buildValues";
 
 it("fills exactly the top-connected open cells, reads once, and budgets every read", async () => {
   await fc.assert(

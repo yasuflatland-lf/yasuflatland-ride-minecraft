@@ -90,6 +90,8 @@ export function installCampGear(deps: {
     topHosts: deps.topHosts,
     hitChair,
     hitTable,
+    ovens,
+    gasLanternWorld,
     dutchOvens,
     firePits,
     gasLanterns,

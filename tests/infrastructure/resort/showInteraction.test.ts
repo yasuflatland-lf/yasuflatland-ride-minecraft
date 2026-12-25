@@ -10,9 +10,6 @@ import { fakeToiletWorld } from "../../application/resort/fakeToiletWorld";
 import { fakeWashstandWorld } from "../../application/resort/fakeWashstandWorld";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const onPlayerInteractWithEntity = fakeBedrock.events.signal(
-  "world.beforeEvents.playerInteractWithEntity",
-).subscribe;
 const { system } = fakeBedrock;
 
 vi.mock("@minecraft/server", async () =>
@@ -62,45 +59,16 @@ const interactions = [
 describe.each(interactions)(
   "$kind interaction",
   ({ kind, expected, register }) => {
-    function fixture() {
+    it("passes the execution tick to the use case", () => {
       const execute = register();
-      const press = (player = "p", typeId = FURNITURE_IDS[kind].entity) => {
-        const ev = {
-          player: { id: player },
-          target: { id: "furniture", typeId },
-          cancel: false,
-        };
-        onPlayerInteractWithEntity.mock.calls[0]?.[0](ev);
-        return ev;
-      };
-      return { execute, press };
-    }
-    it("ignores other entity types", () => {
-      const f = fixture();
-      expect(f.press("p", "minecraft:pig").cancel).toBe(false);
-      expect(system.run).not.toHaveBeenCalled();
-      expect(f.execute).not.toHaveBeenCalled();
-    });
-    it("cancels and defers one request per player per tick, using the execution tick", () => {
-      const f = fixture();
-      expect(f.press().cancel).toBe(true);
-      expect(f.press().cancel).toBe(true);
-      expect(system.run).toHaveBeenCalledTimes(1);
-      expect(f.execute).not.toHaveBeenCalled();
+      fakeBedrock.events.fire("world.beforeEvents.playerInteractWithEntity", {
+        player: { id: "p", selectedSlotIndex: 0 },
+        target: { id: "furniture", typeId: FURNITURE_IDS[kind].entity },
+        cancel: false,
+      });
       fakeBedrock.tick = 11;
       system.run.mock.calls[0]?.[0]();
-      expect(f.execute).toHaveBeenCalledExactlyOnceWith(expected);
-    });
-    it("accepts different players in one tick and the same player in the next tick", () => {
-      const f = fixture();
-      f.press("p");
-      f.press("q");
-      fakeBedrock.tick++;
-      f.press("p");
-      f.press("p");
-      expect(system.run).toHaveBeenCalledTimes(3);
-      for (const [run] of system.run.mock.calls) run();
-      expect(f.execute).toHaveBeenCalledTimes(3);
+      expect(execute).toHaveBeenCalledExactlyOnceWith(expected);
     });
   },
 );

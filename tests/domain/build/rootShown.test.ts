@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BuildSession } from "../../../src/domain/build/session";
@@ -8,9 +7,9 @@ import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { selectBetween } from "../../support/buildSession";
+import { stone } from "../../support/buildValues";
 
 const dimension = asDimensionId("minecraft:overworld");
-const stone = blockStateOf("minecraft:stone");
 const origin = fc.record({
   x: fc.integer({ min: -100, max: 100 }),
   y: fc.integer({ min: 0, max: 100 }),
