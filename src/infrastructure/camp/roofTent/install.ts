@@ -62,8 +62,7 @@ export function installRoofTents(deps: {
       ),
     ),
   );
-  const driverOverrides = new Map<string, string>();
-  const roofHosts = new RoofTentHosts(deps.vehicleHost, driverOverrides);
+  const roofHosts = new RoofTentHosts(deps.vehicleHost);
   const roofOccupants = new BedrockRoofTentOccupantWorld(
     roofHosts.lookup,
     deps.isVehicleSpace,
@@ -141,6 +140,5 @@ export function installRoofTents(deps: {
     roofGuard,
     roofOccupants,
     lookup: roofHosts.lookup,
-    driverOverrides,
   };
 }
