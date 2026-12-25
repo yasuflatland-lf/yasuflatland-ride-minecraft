@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ticks } from "../../../src/domain/shared/ticks";
 import { FormGuard } from "../../../src/infrastructure/shared/formGuard";
@@ -154,4 +155,28 @@ it("leaves an unclaimed entity press alone", () => {
 it("subscribes to entity presses only when a claim callback is given", () => {
   fixture();
   expect(game.entity).not.toHaveBeenCalled();
+});
+
+it("recognizes only declared and registered item ids", async () => {
+  const ids = fc
+    .tuple(fc.string(), fc.string(), fc.string())
+    .filter((values) => new Set(values).size === values.length);
+  await fc.assert(
+    fc.asyncProperty(ids, async ([declared, registered, other]) => {
+      vi.resetModules();
+      const items = await import("../../../src/infrastructure/shared/formItem");
+      expect(items.opensOwnForm(declared)).toBe(false);
+      expect(items.opensOwnForm(registered)).toBe(false);
+      items.declareFormItem(declared);
+      items.registerFormItem({
+        typeId: registered,
+        guard: new FormGuard({ label: "Test", pressWindow: ticks(5) }),
+        open: vi.fn(),
+      });
+      expect(items.opensOwnForm(declared)).toBe(true);
+      expect(items.opensOwnForm(registered)).toBe(true);
+      expect(items.opensOwnForm(other)).toBe(false);
+      expect(items.opensOwnForm(undefined)).toBe(false);
+    }),
+  );
 });

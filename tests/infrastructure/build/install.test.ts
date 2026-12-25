@@ -11,8 +11,11 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import {
   BUILD_UNDO_TYPE,
+  PASTE_PLACE_TYPE,
+  PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
   SPAWN_GLASS_TYPE,
+  STRUCTURE_PLACER_TYPE,
   STRUCTURES_EVENT,
   TEST_EDIT_EVENT,
   TEST_INPUT_EVENT,
@@ -340,4 +343,28 @@ it("uses the supplied test corner and reports the selection menu only on a later
     expect.objectContaining({ id: "adjustHeight" }),
   );
   expect(tap("air").menu[0]).toMatchObject({ id: "adjustHeight" });
+});
+
+it("declares every build tool that handles item use during installation", async () => {
+  vi.resetModules();
+  const { opensOwnForm } = await import(
+    "../../../src/infrastructure/shared/formItem"
+  );
+  const { installBuild } = await import(
+    "../../../src/infrastructure/build/install"
+  );
+  const tools = [
+    SELECTION_WAND_TYPE,
+    STRUCTURE_PLACER_TYPE,
+    BUILD_UNDO_TYPE,
+    PASTE_ROTATE_TYPE,
+    PASTE_PLACE_TYPE,
+  ];
+  for (const id of tools) expect(opensOwnForm(id)).toBe(false);
+  installBuild({
+    isProtected: () => false,
+    isExcludedEntityType: () => false,
+    uncopyableBlockTypes: [],
+  });
+  for (const id of tools) expect(opensOwnForm(id)).toBe(true);
 });

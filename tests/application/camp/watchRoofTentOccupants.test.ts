@@ -134,3 +134,16 @@ it("restores exactly one of two records, preferring the ridden tent", async () =
     ),
   );
 });
+
+it("releases a restored offline occupant on the first tick after the scan", () => {
+  const { watch, world, flags } = setup([a]);
+  world.occupants.set(a, player);
+  flags.online = false;
+  watch.tick();
+  expect(world.calls).toEqual([
+    ["placeOutside", player, a],
+    ["reveal", player],
+    ["setOccupant", a, undefined],
+  ]);
+  expect(world.occupiedBy(player)).toEqual([]);
+});

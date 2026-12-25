@@ -35,6 +35,7 @@ import {
   ROOF_TENT_SNEAK_HINT,
   ROOF_TENT_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { declareFormItem } from "../../../src/infrastructure/shared/formItem";
 
 const game = vi.hoisted(() => ({
   interact: vi.fn(),
@@ -427,12 +428,10 @@ it("waits for the entry sneak to be released before sneak-dismounting", () => {
   );
   expect(occupied.has(asRoofTentId("tent"))).toBe(false);
 });
-it("forgets host-ejected occupants without another exit and ignores unavailable player handles", () => {
+it("forgets host-ejected occupants without another exit even when offline", () => {
   interact();
   flush();
   game.getEntity.mockReturnValue(undefined);
-  poll();
-  expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
   occupied.delete(asRoofTentId("tent"));
   poll();
   game.left.mock.calls[0]?.[0]({ playerId: pid });
@@ -459,25 +458,13 @@ it("restores tracking of a persisted occupant after a reload and frees the tent"
   occupied.set(asRoofTentId("tent"), pid);
   const run = game.interval.mock.calls[0]?.[0];
   player.isValid = false;
-  for (let i = 0; i < 20 * 30 + 1; i++) run();
+  run();
   expect(occupied.has(asRoofTentId("tent"))).toBe(false);
   expect(occupants.placeOutside).toHaveBeenCalledWith(
     pid,
     asRoofTentId("tent"),
   );
   expect(occupants.reveal).toHaveBeenCalledExactlyOnceWith(pid);
-});
-it("keeps a restored occupant who is back online within the grace period", () => {
-  game.interval.mockClear();
-  registerWatch(() => [asRoofTentId("tent")]);
-  occupied.set(asRoofTentId("tent"), pid);
-  const run = game.interval.mock.calls[0]?.[0];
-  player.isValid = false;
-  for (let i = 0; i < 100; i++) run();
-  player.isValid = true;
-  player.isSneaking = false;
-  for (let i = 0; i < 20 * 30 + 1; i++) run();
-  expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
 });
 
 it("cancels vehicle-targeted sneak entry at the foot beyond entity reach", () => {
@@ -769,8 +756,8 @@ it("resumes concealment refresh for a restored seated occupant", () => {
   expect(occupants.conceal).toHaveBeenCalledTimes(2);
 });
 
-function useItem(source: unknown = player) {
-  game.itemUse.mock.calls[0]?.[0]({ source });
+function useItem(source: unknown = player, typeId = "minecraft:apple") {
+  game.itemUse.mock.calls[0]?.[0]({ source, itemStack: { typeId } });
 }
 async function pollMenu() {
   const callback = game.timeout.mock.calls.shift()?.[0];
@@ -782,6 +769,13 @@ function expectSeatedHint() {
     translate: ROOF_TENT_SEATED_HINT,
   });
 }
+it("does not open the tent menu for an item that opens its own form", () => {
+  occupied.set(asRoofTentId("tent"), pid);
+  foot.loadedTents.mockReturnValue([target]);
+  declareFormItem("test:menu");
+  useItem(player, "test:menu");
+  expect(game.show).not.toHaveBeenCalled();
+});
 it("opens the menu on item use for a seated occupant of a loaded tent", async () => {
   occupied.set(asRoofTentId("tent"), pid);
   foot.loadedTents.mockReturnValue([target]);

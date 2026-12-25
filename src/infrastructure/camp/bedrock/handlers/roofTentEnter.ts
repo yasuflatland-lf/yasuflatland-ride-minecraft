@@ -6,6 +6,7 @@ import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
 import { asPlayerId } from "../../../../domain/shared/ids";
 import { distance3 } from "../../../../domain/shared/vec";
 import { heldDye } from "../../../shared/dyes";
+import { opensOwnForm } from "../../../shared/formItem";
 import { ROOF_TENT_TYPE } from "../../identifiers";
 
 export interface RoofTentFootAccess {
@@ -48,9 +49,9 @@ export function registerRoofTentEnter(
       });
     });
   };
-  world.afterEvents.itemUse.subscribe(({ source }) => {
+  world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
     if (!(source instanceof Player) || !source.isValid) return;
-    menu.onItemUse(asPlayerId(source.id));
+    menu.onItemUse(asPlayerId(source.id), opensOwnForm(itemStack.typeId));
   });
   world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
     const { player, target } = ev;

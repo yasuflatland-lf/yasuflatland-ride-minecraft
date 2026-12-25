@@ -100,7 +100,7 @@ it("opens the item-use menu only for a seated occupant of the matching tent", ()
       const ownTent = asRoofTentId("own");
       if (occupant) world.occupants.set(ownTent, player);
       world.isSeated.mockReturnValue(seated);
-      menu.onItemUse(player);
+      menu.onItemUse(player, false);
       if (occupant)
         expect(world.isSeated).toHaveBeenCalledExactlyOnceWith(player, ownTent);
       else expect(world.isSeated).not.toHaveBeenCalled();
@@ -129,4 +129,26 @@ it("supersedes a pending poll even on re-entry to the same tent", async () => {
       expect(world.isSeated).toHaveBeenCalledExactlyOnceWith(player, tent);
     }),
   );
+});
+
+it("leaves the menu closed for an item with its own form", async () => {
+  await fc.assert(
+    fc.property(
+      seat,
+      fc.constantFrom(player, asPlayerId("other"), undefined),
+      (seated, occupant) => {
+        const { world, menu, show } = setup();
+        world.setOccupant(tent, occupant);
+        world.isSeated.mockReturnValue(seated);
+        menu.onItemUse(player, true);
+        expect(show).not.toHaveBeenCalled();
+      },
+    ),
+  );
+});
+
+it("reopens for a seated occupant using an ordinary item", () => {
+  const { menu, show } = setup();
+  menu.onItemUse(player, false);
+  expect(show).toHaveBeenCalledExactlyOnceWith(player, tent);
 });

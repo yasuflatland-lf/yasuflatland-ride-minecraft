@@ -3,6 +3,7 @@ import {
   afterMenu,
   FIRST_MENU_POLL,
   pollMenu,
+  reopensOnItemUse,
 } from "../../domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../domain/camp/spec";
 import type { PlayerId } from "../../domain/shared/ids";
@@ -62,9 +63,11 @@ export class OpenRoofTentMenu {
     this.later(ROOF_TENT_SPEC.menuPollTicks, poll);
   }
 
-  onItemUse(playerId: PlayerId): void {
+  onItemUse(playerId: PlayerId, itemOpensOwnForm: boolean): void {
     const [tentId] = this.world.occupiedBy(playerId);
-    if (tentId !== undefined && this.world.isSeated(playerId, tentId) === true)
+    if (tentId === undefined) return;
+    const seated = this.world.isSeated(playerId, tentId);
+    if (reopensOnItemUse({ seated, itemOpensOwnForm }))
       void this.form.show(playerId, tentId);
   }
 
