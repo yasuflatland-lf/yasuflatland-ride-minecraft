@@ -171,6 +171,10 @@ export class BedrockVehicleWorld implements DriveWorld {
     return this.surroundings.waterAt(vehicleId, offset);
   }
 
+  flowStepAt(vehicleId: VehicleId, offset: Vec3): number | undefined {
+    return this.surroundings.flowStepAt(vehicleId, offset);
+  }
+
   lavaAt(vehicleId: VehicleId, offset: Vec3): boolean {
     return this.surroundings.lavaAt(vehicleId, offset);
   }

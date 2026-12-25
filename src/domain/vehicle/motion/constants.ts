@@ -1,6 +1,9 @@
 // Tuning values the shared motion functions read (ADR 0055). See docs/adr/0002-0008 for the rationale.
 import { ticks } from "../../shared/ticks";
 export const MOTION = Object.freeze({
+  // Estimated height (8 - step) / 9 crosses the scooter's 0.4 draft
+  // between step 4 (0.44 blocks) and step 5 (0.33). Pending BDS measurement.
+  thinFlowFromStep: 5,
   boostFlightScale: 3,
   boostBleed: 0.1, // Share of normal top speed lost per tick while the cap falls.
   // The positive floor makes smooth banking settle instead of approaching forever (ADR 0213).

@@ -4,6 +4,7 @@ import type { SCOOTER_ENTITY } from "../../domain/vehicle/kinds/scooter/entity";
 import { SCOOTER_PROFILE } from "../../domain/vehicle/kinds/scooter/profile";
 import { SCOOTER_SPEC } from "../../domain/vehicle/kinds/scooter/spec";
 import { headlightCells } from "../../domain/vehicle/lighting/headlights";
+import { MOTION } from "../../domain/vehicle/motion/constants";
 import { nearestSeat, toLocal } from "../../domain/vehicle/seats";
 import { LIGHT_BLOCK } from "../../infrastructure/shared/lightBlocks";
 import {
@@ -11,6 +12,7 @@ import {
   entityPropertyId,
   HEADLIGHTS_PROPERTY,
 } from "../../infrastructure/vehicle/bedrock/identifiers";
+import { flowStepOf } from "../../infrastructure/vehicle/bedrock/water";
 import {
   type Arena,
   clearInput,
@@ -19,6 +21,7 @@ import {
   POOL,
   SCOOTER_SEAT_PROBE,
   wait,
+  waitUntil,
   withCar,
   withPool,
 } from "../arena";
@@ -84,6 +87,70 @@ export function scooterAccel(a: Arena): Promise<Outcome> {
       detail: `reach95=${reach} speed=${speed.toFixed(3)}`,
     };
   });
+}
+
+export async function scooterThinWater(a: Arena): Promise<Outcome> {
+  const start = 10;
+  const source = start + 7;
+  const z = 20;
+  const channel = a.box(start - 1, a.gy, z - 1, source + 1, a.gy, z + 1);
+  const stepAt = (x: number) => flowStepOf(a.dim, a.at(x, a.gy, z));
+  try {
+    a.dim.runCommand(`fill ${channel} stone`);
+    a.dim.runCommand(`fill ${a.box(start, a.gy, z, source, a.gy, z)} air`);
+    a.dim.runCommand(`setblock ${a.xyz(source, a.gy, z)} water`);
+    await waitUntil(80, () => stepAt(start) === 7);
+    const lines: string[] = [];
+    for (let x = source; x >= start; x--) {
+      const block = a.dim.getBlock(a.at(x, a.gy, z));
+      lines.push(
+        `distance=${source - x} type=${block?.typeId} liquid_depth=${block?.permutation.getState("liquid_depth")}`,
+      );
+      if (x < source && stepAt(x) !== source - x)
+        return { pass: false, detail: "Channel did not settle", lines };
+    }
+    return await withScooter(a, start + 0.5, z + 0.5, async (car) => {
+      drive(car, 0, 1);
+      const seen = new Set<number>();
+      let grounded = true;
+      let previous = car.location;
+      for (let tick = 1; tick <= 60; tick++) {
+        await wait(1);
+        const pos = car.location;
+        const x = Math.floor(a.local(pos).x);
+        const step = stepAt(x);
+        if (step === undefined || step < MOTION.thinFlowFromStep) {
+          return {
+            pass:
+              grounded &&
+              seen.size === 8 - MOTION.thinFlowFromStep &&
+              x > source - MOTION.thinFlowFromStep,
+            detail: `steps=${[...seen]} grounded=${grounded}`,
+            lines,
+          };
+        }
+        seen.add(step);
+        const feet = pos.y - a.gy;
+        const form = vehicleForm(car);
+        const velocity = car.getVelocity();
+        const speed = Math.hypot(velocity.x, velocity.z);
+        const moved = Math.hypot(pos.x - previous.x, pos.z - previous.z);
+        const kept = moved > 0 ? (speed / moved).toFixed(3) : "n/a";
+        lines.push(
+          `tick=${tick} step=${step} feet=${feet.toFixed(3)} form=${form} onGround=${car.isOnGround} vy=${velocity.y.toFixed(3)} speed=${speed.toFixed(3)} kept=${kept}`,
+        );
+        grounded &&= Math.abs(feet) <= 0.05 && form === "car";
+        previous = pos;
+      }
+      return {
+        pass: false,
+        detail: "Scooter did not cross the thin flow",
+        lines,
+      };
+    });
+  } finally {
+    a.dim.runCommand(`fill ${channel} air`);
+  }
 }
 
 export function scooterWaterSurface(a: Arena): Promise<Outcome> {
