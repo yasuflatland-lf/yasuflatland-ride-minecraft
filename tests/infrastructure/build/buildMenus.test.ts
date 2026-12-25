@@ -113,7 +113,7 @@ const cell = fc
     z: fc.integer({ min: -20, max: 20 }),
   })
   .map(cellOf);
-function setup(packs: string[] = []) {
+function setup(packs: string[] = [], dropped = false) {
   const repo = new FakeSessions();
   const session = repo.getOrCreate(playerId);
   select(session);
@@ -136,6 +136,7 @@ function setup(packs: string[] = []) {
     world,
     {
       firstStep: () => ({
+        dropped,
         packs,
         typed: [],
         direct: [
@@ -1106,6 +1107,25 @@ it("stops at the cancelled picker without loading a structure", async () => {
   await menus.showStructurePicker(player);
   expect(ui.forms).toHaveLength(1);
   expect(cases.loadStructure.execute).not.toHaveBeenCalled();
+});
+
+it("shows the announced name limit on every picker opening only after overflow", async () => {
+  const normal = setup();
+  await normal.menus.showStructurePicker(normal.player);
+  expect(ui.forms[0]?.message).toBeUndefined();
+
+  const overflow = setup(["house"], true);
+  ui.answers.push({ selection: 0 }, { selection: 1 });
+  await overflow.menus.showStructurePicker(overflow.player);
+  await overflow.menus.showStructurePicker(overflow.player);
+  const notice = { translate: BUILD_FORM.packsDropped, with: ["400"] };
+  expect(ui.forms.map((form) => form.message)).toEqual([
+    undefined,
+    notice,
+    { translate: BUILD_FORM.structurePackBody, with: ["house"] },
+    notice,
+    notice,
+  ]);
 });
 
 it("lists raw names and sizes before manual entry and loads the selected name", async () => {

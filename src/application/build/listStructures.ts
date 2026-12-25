@@ -15,16 +15,20 @@ export class ListStructures {
   constructor(
     private readonly catalog: StructureCatalog,
     private readonly memory: Pick<PlacerMemory, "typedNames">,
-    private readonly announced: Pick<AnnouncedStructures, "names">,
+    private readonly announced: Pick<
+      AnnouncedStructures,
+      "names" | "droppedAny"
+    >,
   ) {}
 
-  firstStep(): PickerFirstStep {
-    return pickerFirstStep({
+  firstStep(): PickerFirstStep & { readonly dropped: boolean } {
+    const step = pickerFirstStep({
       engine: this.catalog.list(),
       announced: this.announced.names(),
       typed: this.memory.typedNames(),
       resolve: (name) => this.catalog.find(name),
     });
+    return { ...step, dropped: this.announced.droppedAny() };
   }
 
   rowsOf(pack: string): StructureInfo[] {
