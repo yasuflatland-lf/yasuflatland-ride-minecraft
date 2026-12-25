@@ -279,7 +279,8 @@ export const CATALOG: readonly ScenarioSpec[] = [
     file: "radar",
     ticks: 230,
     features: ["vehicle:radar", "vehicle:sportsboat"],
-    isolation: "lane",
+    // The radar can detect villagers and guardians across neighboring lanes.
+    isolation: "exclusive",
     needsArena: true,
     needsPlayer: false,
     vehicles: 1,
