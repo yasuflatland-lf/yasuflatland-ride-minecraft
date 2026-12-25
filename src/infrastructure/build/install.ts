@@ -83,12 +83,13 @@ import {
 import { DynamicPropertyPlacerMemory } from "./persistence/dynamicPropertyPlacerMemory";
 import { InMemoryAnnouncedStructures } from "./persistence/inMemoryAnnouncedStructures";
 import { InMemorySessionRepository } from "./persistence/inMemorySessionRepository";
+import { installBuildTestHooks } from "./testHooks/install";
 
 export function installBuild(deps: {
   isProtected: SpaceCheck;
   isExcludedEntityType: (typeId: string) => boolean;
   uncopyableBlockTypes: readonly string[];
-}) {
+}): void {
   declareFormItem(SELECTION_WAND_TYPE);
   declareFormItem(STRUCTURE_PLACER_TYPE);
   declareFormItem(BUILD_UNDO_TYPE);
@@ -271,26 +272,27 @@ export function installBuild(deps: {
     },
   );
   registerEditTick(jobs);
-  return {
-    repo,
-    feedback,
-    blocks,
-    aim,
-    aimOverrides,
-    preview,
-    tapTargets,
-    pressTapTarget,
-    pressWand,
-    modes,
-    routes,
-    menuCases,
-    menuChoices,
-    pressUndo,
-    endSession,
-    liftPlacement: menuCases.liftPlacement,
-    listStructures,
-    loadStructure,
-    structures: ports.structures,
-    onPlayerLeave,
-  };
+  if (__TEST_HOOKS__)
+    installBuildTestHooks({
+      repo,
+      feedback,
+      blocks,
+      aim,
+      aimOverrides,
+      preview,
+      tapTargets,
+      pressTapTarget,
+      pressWand,
+      modes,
+      routes,
+      menuCases,
+      menuChoices,
+      pressUndo,
+      endSession,
+      liftPlacement: menuCases.liftPlacement,
+      listStructures,
+      loadStructure,
+      structures: ports.structures,
+      onPlayerLeave,
+    });
 }

@@ -70,6 +70,7 @@ import type {
   VehicleTickInput,
 } from "../../../../../src/domain/vehicle/vehicle";
 import { yaw } from "../../../../support/arbitraries";
+import { FORWARD } from "../../../../support/driveInputs";
 import { recordSteps } from "../../../../support/engineCommands";
 import {
   type Body,
@@ -86,7 +87,6 @@ const rawInput: fc.Arbitrary<RawInput> = fc.record({
   moveY: number(-1, 1),
   jump: fc.boolean(),
 });
-const FULL_THROTTLE: RawInput = { moveX: 0, moveY: 1, jump: false };
 const steer = number(-1, 1);
 /** A stick held sideways: beyond the deadzone and within SPEC.sidewaysAngle of horizontal (ADR 0018). */
 const sideways: fc.Arbitrary<RawInput> = fc
@@ -219,7 +219,7 @@ describe("sports boat docking (ADR 0063)", () => {
           ctx.location = { ...ctx.location, x, z };
           const sequence = [
             ...Array<undefined>(DOCK.ticks + 1).fill(undefined),
-            FULL_THROTTLE,
+            FORWARD,
             ...inputs,
           ];
           sequence.forEach((raw, tick) => {
@@ -439,7 +439,7 @@ describe("sports boat docking (ADR 0063)", () => {
         (heading, water, sign) => {
           const drive = new SportsboatDrive(heading, {});
           const ctx = context(0, undefined, { x: 0, z: 0 }, water);
-          const raw = { ...FULL_THROTTLE, moveY: sign };
+          const raw = { ...FORWARD, moveY: sign };
           // A wall clips the coasting speed to the exact boundary, which
           // subtracting the normal drag need not reach in floating point.
           const boundary = new SportsboatDrive(0, {});
@@ -531,7 +531,7 @@ describe("sports boat docking (ADR 0063)", () => {
         const ctx = context(0, undefined, { x: 0, z: 0 }, water);
         driveTicks(
           drive,
-          FULL_THROTTLE,
+          FORWARD,
           ctx,
           SPORTSBOAT_SPEC.attitude.maxTrim /
             SPORTSBOAT_SPEC.attitude.trimRiseRate,
@@ -804,12 +804,12 @@ describe("SportsboatDrive (ADR 0051)", () => {
   it("carries the water estimate afloat and beached, and a higher estimate gives less velocity for the same target", async () => {
     await fc.assert(
       fc.property(yaw, number(SPORTSBOAT_DRAG.min, 0.89), (heading, low) => {
-        const ctx = context(0, FULL_THROTTLE, { x: 0, z: 0 }, AFLOAT);
+        const ctx = context(0, FORWARD, { x: 0, z: 0 }, AFLOAT);
         const drive = new SportsboatDrive(heading, {});
         const higher = new SportsboatDrive(heading, {});
         const ticks = 15;
-        const a = driveTicks(drive, FULL_THROTTLE, ctx, ticks, low);
-        const b = driveTicks(higher, FULL_THROTTLE, ctx, ticks, low + 0.04);
+        const a = driveTicks(drive, FORWARD, ctx, ticks, low);
+        const b = driveTicks(higher, FORWARD, ctx, ticks, low + 0.04);
         const given = { x: a.velocity.x / low, z: a.velocity.z / low };
         const givenHigher = length(b.velocity) / (low + 0.04);
         expect(givenHigher).toBeLessThan(length(given));
@@ -819,7 +819,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
         const updated =
           previous + (sample - previous) * SPORTSBOAT_DRAG.smoothing;
         const observed = { x: given.x * sample, z: given.z * sample };
-        const next = drive.step(FULL_THROTTLE, {
+        const next = drive.step(FORWARD, {
           ...a,
           velocity: { ...observed, y: 0 },
         });
@@ -829,11 +829,11 @@ describe("SportsboatDrive (ADR 0051)", () => {
           12,
         );
 
-        drive.step(FULL_THROTTLE, {
+        drive.step(FORWARD, {
           ...ctx,
           ...waterSensors(BEACHED.waterDepth, BEACHED.waterBelow),
         });
-        const afloat = drive.step(FULL_THROTTLE, ctx);
+        const afloat = drive.step(FORWARD, ctx);
         expect(dot(afloat.impulse, afloat.forward)).toBeCloseTo(
           (speed - SPORTSBOAT_MOTION.drag + SPORTSBOAT_MOTION.accel) / updated,
           12,
@@ -848,10 +848,10 @@ describe("SportsboatDrive (ADR 0051)", () => {
         const drag = SPORTSBOAT_WATER.drag;
         const heading = -10;
         const ticks = 10;
-        const ctx = context(0, FULL_THROTTLE, { x: 0, z: 0 }, AFLOAT);
+        const ctx = context(0, FORWARD, { x: 0, z: 0 }, AFLOAT);
         const run = (margin: number) => {
           const drive = new SportsboatDrive(heading, {});
-          const moving = driveTicks(drive, FULL_THROTTLE, ctx, ticks, drag);
+          const moving = driveTicks(drive, FORWARD, ctx, ticks, drag);
           const given = {
             x: moving.velocity.x / drag,
             z: moving.velocity.z / drag,
@@ -861,7 +861,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
             y: 0,
             z: given.z * (drag + 0.03),
           };
-          const step = drive.step(FULL_THROTTLE, { ...moving, velocity });
+          const step = drive.step(FORWARD, { ...moving, velocity });
           return {
             forward: step.forward,
             given,
@@ -934,7 +934,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
       fc.property(yaw, fc.boolean(), afloatWater, (heading, jump, water) => {
         const sim = new BoatSim(boat(heading), SPORTSBOAT_WATER.drag);
         for (let i = 0; i < 120; i++) {
-          sim.step({ ...FULL_THROTTLE, jump }, water);
+          sim.step({ ...FORWARD, jump }, water);
           expect(length(sim.body.vel)).toBeLessThanOrEqual(
             SPORTSBOAT_MOTION.maxSpeed + 1e-9,
           );
@@ -1021,12 +1021,12 @@ describe("SportsboatDrive (ADR 0051)", () => {
           const ctx = context(0, undefined, { x: 0, z: 0 }, water);
           const moving = driveTicks(
             drive,
-            FULL_THROTTLE,
+            FORWARD,
             ctx,
             throttleTicks,
             SPORTSBOAT_WATER.drag,
           );
-          const out = drive.step({ ...FULL_THROTTLE, moveX: s }, moving);
+          const out = drive.step({ ...FORWARD, moveX: s }, moving);
           const turned = forward(heading - s * SPORTSBOAT_MOTION.turnRate);
           // Wrapping a large heading before converting to radians changes the last few bits.
           expect(out.forward.x).toBeCloseTo(turned.x, 9);
@@ -1043,7 +1043,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
       Math.floor(SPORTSBOAT_MOTION.maxSpeed / SPORTSBOAT_MOTION.accel) + 1;
     const moving = driveTicks(
       drive,
-      FULL_THROTTLE,
+      FORWARD,
       ctx,
       ticks,
       SPORTSBOAT_WATER.drag,
@@ -1061,8 +1061,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
         afloatWater,
         (heading, throttleTicks, stick, water) => {
           const sim = new BoatSim(boat(heading), SPORTSBOAT_WATER.drag);
-          for (let i = 0; i < throttleTicks; i++)
-            sim.step(FULL_THROTTLE, water);
+          for (let i = 0; i < throttleTicks; i++) sim.step(FORWARD, water);
           for (let i = 0; i < 100; i++) sim.step(stick, water);
           expect(sim.vehicle.speed).toBe(SPORTSBOAT_SPEC.creepSpeed);
           const before = sim.vehicle.yaw;
@@ -1087,7 +1086,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
         }),
         (heading, afloatTicks, inputs) => {
           const sim = new BoatSim(boat(heading), MOTION.defaultFriction);
-          for (let i = 0; i < afloatTicks; i++) sim.step(FULL_THROTTLE, AFLOAT);
+          for (let i = 0; i < afloatTicks; i++) sim.step(FORWARD, AFLOAT);
           for (const raw of inputs) {
             const before = sim.vehicle.speed;
             sim.step(raw, BEACHED);
@@ -1112,7 +1111,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
         fc.array(notBack, { minLength: 60, maxLength: 80 }),
         (heading, afloatTicks, inputs) => {
           const sim = new BoatSim(boat(heading), MOTION.defaultFriction);
-          for (let i = 0; i < afloatTicks; i++) sim.step(FULL_THROTTLE, AFLOAT);
+          for (let i = 0; i < afloatTicks; i++) sim.step(FORWARD, AFLOAT);
           let speed = Math.abs(sim.vehicle.speed);
           for (const raw of inputs) {
             sim.step(raw, BEACHED);
@@ -1270,7 +1269,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
             const drive = new SportsboatDrive(heading, {});
             driveTicks(
               drive,
-              { ...FULL_THROTTLE, moveY: direction },
+              { ...FORWARD, moveY: direction },
               context(0, undefined, { x: 0, z: 0 }, AFLOAT),
               ticks,
               SPORTSBOAT_WATER.drag,
@@ -1296,10 +1295,7 @@ describe("SportsboatDrive (ADR 0051)", () => {
         let drag0: number | undefined;
         let impact = 0;
         for (let t = 0; t < 140; t++) {
-          const out = drive.step(
-            FULL_THROTTLE,
-            context(t, FULL_THROTTLE, vel, AFLOAT),
-          );
+          const out = drive.step(FORWARD, context(t, FORWARD, vel, AFLOAT));
           drag = estimateWaterDrag(drag, given, vel);
           given = { x: vel.x + out.impulse.x, z: vel.z + out.impulse.z };
 
@@ -1324,10 +1320,10 @@ describe("SportsboatDrive (ADR 0051)", () => {
           }
         }
         expect(impact).toBeGreaterThan(0);
-        const wall = context(140, FULL_THROTTLE, vel, AFLOAT);
-        const before = drive.step(FULL_THROTTLE, wall);
+        const wall = context(140, FORWARD, vel, AFLOAT);
+        const before = drive.step(FORWARD, wall);
         expect(before.impulse.x).toBeGreaterThan(0);
-        const after = drive.step(FULL_THROTTLE, { ...wall, tick: 141 });
+        const after = drive.step(FORWARD, { ...wall, tick: 141 });
         expect(after.impulse).toEqual(before.impulse);
       }),
     );
@@ -1344,7 +1340,7 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
         afloat ? SPORTSBOAT_WATER.drag : MOTION.defaultFriction,
       );
       const water = afloat ? AFLOAT : BEACHED;
-      for (let i = 0; i < ticks; i++) sim.step(FULL_THROTTLE, water);
+      for (let i = 0; i < ticks; i++) sim.step(FORWARD, water);
       const f = forward(vehicle.yaw);
       const left = leftOf(f);
       const ahead = (id: string, blocks: number, lateral = 0): NearbyEntity => {
@@ -1355,7 +1351,7 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
         };
         return { id, offset };
       };
-      const out = sim.step(FULL_THROTTLE, water, () => [
+      const out = sim.step(FORWARD, water, () => [
         ahead("near", 4.1),
         ahead("far", 4.4),
         ahead("insideWidth", 4.1, 1.55),
@@ -1419,8 +1415,8 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
 
 it("cannot accelerate forward with water only above an airborne boat", () => {
   const drive = new SportsboatDrive(0, {});
-  drive.step(FULL_THROTTLE, {
-    ...context(0, FULL_THROTTLE, { x: 0, z: 0 }, BEACHED),
+  drive.step(FORWARD, {
+    ...context(0, FORWARD, { x: 0, z: 0 }, BEACHED),
     location: { x: 0, y: 0.5, z: 0 },
     onGround: false,
     solidAt: () => false,
@@ -1433,9 +1429,9 @@ it("queries below the boat only when its depth query is dry", async () => {
   await fc.assert(
     fc.property(fc.boolean(), fc.boolean(), (atFeet, below) => {
       const drive = new SportsboatDrive(0, {});
-      const ctx = context(0, FULL_THROTTLE, { x: 0, z: 0 }, BEACHED);
+      const ctx = context(0, FORWARD, { x: 0, z: 0 }, BEACHED);
       const probes: number[] = [];
-      drive.step(FULL_THROTTLE, {
+      drive.step(FORWARD, {
         ...ctx,
         waterAt: (o) => {
           probes.push(o.y);
@@ -1449,8 +1445,8 @@ it("queries below the boat only when its depth query is dry", async () => {
 
 it("drives and docks on lava with the same surface sensing as water", () => {
   const drive = new SportsboatDrive(0, {});
-  const ctx = context(0, FULL_THROTTLE, { x: 0, z: 0 }, BEACHED);
-  const step = drive.step(FULL_THROTTLE, {
+  const ctx = context(0, FORWARD, { x: 0, z: 0 }, BEACHED);
+  const step = drive.step(FORWARD, {
     ...ctx,
     lavaAt: (offset) => offset.y <= 0.5,
   });
@@ -1479,12 +1475,11 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
         const attitude = new Attitude();
         let peak = 0;
         for (let i = 0; i < 40; i++) {
-          attitude.read(sim.step(FULL_THROTTLE, water));
+          attitude.read(sim.step(FORWARD, water));
           peak = Math.max(peak, attitude.trim);
         }
         expect(peak).toBe(SPORTSBOAT_SPEC.attitude.maxTrim);
-        for (let i = 0; i < 80; i++)
-          attitude.read(sim.step(FULL_THROTTLE, water));
+        for (let i = 0; i < 80; i++) attitude.read(sim.step(FORWARD, water));
         expect(sim.vehicle.speed).toBe(SPORTSBOAT_MOTION.maxSpeed);
         expect(attitude.trim).toBe(0);
         expect(attitude.roll).toBe(0);
@@ -1519,9 +1514,8 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
         (heading, side, water) => {
           const sim = new BoatSim(boat(heading), SPORTSBOAT_WATER.drag);
           const attitude = new Attitude();
-          for (let i = 0; i < 120; i++)
-            attitude.read(sim.step(FULL_THROTTLE, water));
-          const turning = { ...FULL_THROTTLE, moveX: side };
+          for (let i = 0; i < 120; i++) attitude.read(sim.step(FORWARD, water));
+          const turning = { ...FORWARD, moveX: side };
           const before = sim.vehicle.yaw;
           attitude.read(sim.step(turning, water));
           const right = yawDelta(before, sim.vehicle.yaw) > 0;
@@ -1530,8 +1524,7 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
             SPORTSBOAT_SPEC.attitude.maxRoll * 0.8,
           );
           expect(attitude.roll > 0).toBe(right);
-          for (let i = 0; i < 20; i++)
-            attitude.read(sim.step(FULL_THROTTLE, water));
+          for (let i = 0; i < 20; i++) attitude.read(sim.step(FORWARD, water));
           expect(attitude.roll).toBe(0);
         },
       ),
@@ -1760,8 +1753,8 @@ it("resends the docked property once after a failed send while held or after dep
   ]);
   expect(still().commands).toStrictEqual([]);
   const departing = drive.step(
-    FULL_THROTTLE,
-    context(tick++, FULL_THROTTLE, { x: 0, z: 0 }, AFLOAT),
+    FORWARD,
+    context(tick++, FORWARD, { x: 0, z: 0 }, AFLOAT),
   );
   expect(departing.commands.slice(0, 2)).toStrictEqual(undockCommands());
   drive.resync();
@@ -1774,7 +1767,7 @@ it("resends level trim and roll once after a failed send while a boat that had t
   let tick = 0;
   const tickWith = (raw: RawInput | undefined) =>
     drive.step(raw, context(tick++, raw, { x: 0, z: 0 }, AFLOAT));
-  for (let i = 0; i < 10; i++) tickWith(FULL_THROTTLE);
+  for (let i = 0; i < 10; i++) tickWith(FORWARD);
   expect(log.number("trim")).not.toBe(0);
   let docking: readonly EngineCommand[] = [];
   for (let i = 0; i < 1000 && log.value("docked") !== true; i++)
@@ -1798,7 +1791,7 @@ it("sends each boat rider the nearest signed hull roll and clears them on dismou
   const visited = new Set<number>();
   for (let tick = 0; tick < 180; tick++) {
     const raw = {
-      ...FULL_THROTTLE,
+      ...FORWARD,
       moveX: tick < 55 ? 0 : tick < 115 ? 1 : -1,
     };
     const riders = SPORTSBOAT_PROFILE.seats.positions.map((offset, slot) =>

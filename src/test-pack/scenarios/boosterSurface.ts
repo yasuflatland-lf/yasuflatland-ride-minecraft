@@ -4,7 +4,11 @@ import {
   system,
 } from "@minecraft/server";
 import { length } from "../../domain/shared/vec";
+import { BULLDOZER_TRANSFORMING } from "../../domain/vehicle/kinds/bulldozer/spec";
+import { CAMPER_TRANSFORMING } from "../../domain/vehicle/kinds/camper/spec";
+import { SCOOTER_TRANSFORMING } from "../../domain/vehicle/kinds/scooter/spec";
 import { SPORTSBOAT_SPEC } from "../../domain/vehicle/kinds/sportsboat/spec";
+import { SUV_TRANSFORMING } from "../../domain/vehicle/kinds/suv/spec";
 import { ENTITY_TYPE } from "../../infrastructure/vehicle/bedrock/identifiers";
 import {
   TEST_BOOST_EVENT,
@@ -57,8 +61,16 @@ async function cruise(car: Entity, target: number): Promise<Outcome> {
   };
 }
 
+const waterPolicies = {
+  suv: SUV_TRANSFORMING.waterPolicy,
+  camper: CAMPER_TRANSFORMING.waterPolicy,
+  scooter: SCOOTER_TRANSFORMING.waterPolicy,
+  bulldozer: BULLDOZER_TRANSFORMING.waterPolicy,
+};
+
 async function boostSurface(a: Arena, kind: FlyingKind): Promise<Outcome> {
   const spec = boostSpecs[kind];
+  const policy = waterPolicies[kind];
   const run = (water: boolean) =>
     withCar(
       a,
@@ -68,20 +80,22 @@ async function boostSurface(a: Arena, kind: FlyingKind): Promise<Outcome> {
       async (car) => {
         const top = a.gy + 6;
         if (water) {
-          const y = kind === "scooter" ? top - spec.floatDraft : a.gy + 1;
+          const y =
+            policy.kind === "surface" ? top - spec.floatDraft : a.gy + 1;
           car.teleport({ ...car.location, y });
         }
         drive(car, 0, 0);
         await wait(5);
         const enabled = await boostResult(car, "on,report");
-        const target = water
-          ? Math.min(spec.maxSpeed, spec.maxWaterSpeed)
-          : spec.maxSpeed;
+        const target =
+          water && policy.kind === "submerge"
+            ? Math.min(spec.maxSpeed, policy.water.maxSpeed)
+            : spec.maxSpeed;
         drive(car, 0, 1);
         await wait(Math.ceil(target / spec.accel) + 7);
         const speed = await cruise(car, target);
         const depth = water ? top - car.location.y : 0;
-        const submerged = kind !== "scooter";
+        const submerged = policy.kind === "submerge";
         const form = vehicleForm(car);
         const onSurface =
           water && !submerged ? Math.abs(depth - spec.floatDraft) <= 0.1 : true;

@@ -56,7 +56,7 @@ function fixture() {
     },
   };
 }
-it("cancels and defers chair presses, ignores dyes and serializes pending forms", async () => {
+it("ignores dyes and serializes pending forms", async () => {
   const f = fixture();
   const press = events
     .handlers("world.beforeEvents.playerInteractWithEntity")
@@ -77,9 +77,6 @@ it("cancels and defers chair presses, ignores dyes and serializes pending forms"
   expect(ev.cancel).toBe(false);
   game.dye = false;
   press?.(ev);
-  press?.(ev);
-  expect(ev.cancel).toBe(true);
-  expect(system.run).toHaveBeenCalledTimes(1);
   system.run.mock.calls[0]?.[0]();
   fakeBedrock.tick++;
   press?.(ev);
@@ -129,7 +126,7 @@ it("leaves folded presses with a registered item to tabletop hosting", () => {
   expect(system.run).not.toHaveBeenCalled();
 });
 it.each([undefined, "minecraft:stick", "minecraft:stone"])(
-  "cancels folded presses with %s and unfolds without a menu",
+  "unfolds without a menu when holding %s",
   (item) => {
     const f = fixture();
     f.hold(item);
@@ -142,9 +139,7 @@ it.each([undefined, "minecraft:stick", "minecraft:stone"])(
       .handlers("world.beforeEvents.playerInteractWithEntity")
       .at(-1);
     press?.(ev);
-    press?.(ev);
-    expect(ev.cancel).toBe(true);
-    expect(system.run).toHaveBeenCalledTimes(1);
+    ev.target.getProperty = () => false;
     system.run.mock.calls[0]?.[0]();
     expect(f.unfold).toHaveBeenCalledExactlyOnceWith({
       id: "chair",

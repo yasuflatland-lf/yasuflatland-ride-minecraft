@@ -5,11 +5,8 @@ import { stockOf } from "../domain/toolbox/stock";
 import { excludedEntityType } from "./build/excludedEntityType";
 import { TOOLBOX_BUILD_ITEMS } from "./build/identifiers";
 import { installBuild } from "./build/install";
-import { installBuildTestHooks } from "./build/testHooks/install";
 import { installCamp } from "./camp/install";
-import { installCampTestHooks } from "./camp/testHooks/install";
 import { installResort } from "./resort/install";
-import { installResortTestHooks } from "./resort/testHooks/install";
 import { GearOccupancyRegistry } from "./shared/gearOccupancy";
 import { NAMESPACE } from "./shared/identifiers";
 import { LightClaims } from "./shared/lightClaims";
@@ -48,14 +45,14 @@ export function bootstrap(): void {
     isVehicleSpace: vehicles.isVehicleSpace,
     vehicleHost: vehicles.vehicleHost,
   });
-  const resort = installResort({
+  installResort({
     topHosts,
     occupancy,
     isVehicleSpace: vehicles.isVehicleSpace,
     isCampSpace: camp.isCampSpace,
     placeHostedOnTop: camp.placeHostedOnTop,
   });
-  const build = installBuild({
+  installBuild({
     isExcludedEntityType: excludedEntityType(vehicles.isFleetEntityType),
     isProtected: (d, c) =>
       vehicles.isVehicleSpace(d, c) || camp.isCampSpace(d, c),
@@ -63,11 +60,6 @@ export function bootstrap(): void {
     // duplicate the block (docs/specs/warp.md, Registration).
     uncopyableBlockTypes: [WARP_BLOCK_TYPE],
   });
-  if (__TEST_HOOKS__) {
-    installBuildTestHooks(build);
-    installResortTestHooks(resort);
-    installCampTestHooks(camp);
-  }
   installWarp();
   installToolbox({
     entries: { [WARP_BLOCK_TYPE]: WARP_BLOCK_MENU_ENTRY },

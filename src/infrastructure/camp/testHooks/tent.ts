@@ -7,6 +7,7 @@ import { asTentId } from "../../../domain/camp/tent";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
+import { TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { TENTS_PROPERTY, TENTS_REBUILDING_PROPERTY } from "../identifiers";
 import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
 import {
@@ -49,6 +50,7 @@ export function registerTestTent(
           dimensionId: OVERWORLD,
           clicked: cellOf({ x, y, z }),
           yaw,
+          playerId: TEST_PLACER,
           slot: 0,
         });
       } else if (ev.id === TEST_TENT_REGISTRY_DAMAGE_EVENT) {
