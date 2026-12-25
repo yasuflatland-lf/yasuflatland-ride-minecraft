@@ -1,6 +1,6 @@
 import { dot, forward, type Vec2, type Vec3 } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
-import { rectCells } from "../../cutArea";
+import { rectCells, sweptBoxCells } from "../../cutArea";
 import type { BladeRule } from "./spec";
 
 export function bladeEngaged(
@@ -50,20 +50,35 @@ export function feetRow(feetY: number, grounded: boolean): number {
  * Clear through air gaps up to the body's top. Ground cuts also clear any longer
  * unbroken non-air run from the feet; fixed cuts stop at the body's top.
  */
+function columnRange(location: Vec3, rule: BladeRule, reach: CutReach) {
+  const bottom = feetRow(location.y, reach.kind === "run" || reach.grounded);
+  const bodyHeight = Math.ceil(location.y + rule.bodyHeight) - bottom;
+  return reach.kind === "run"
+    ? { bottom, minHeight: bodyHeight }
+    : { bottom, height: bodyHeight };
+}
+
 export function bladeColumns(
   location: Vec3,
   yaw: number,
   rule: BladeRule,
   reach: CutReach,
 ): CutColumn[] {
-  const bottom = feetRow(location.y, reach.kind === "run" || reach.grounded);
-  const bodyHeight = Math.ceil(location.y + rule.bodyHeight) - bottom;
-  return rectCells(location, yaw, rule).map((cell) => ({
+  const range = columnRange(location, rule, reach);
+  return rectCells(location, yaw, rule).map((cell) => ({ ...cell, ...range }));
+}
+
+export function bodyColumns(
+  location: Vec3,
+  move: Vec2,
+  boxHalf: number,
+  rule: BladeRule,
+  reach: CutReach,
+): CutColumn[] {
+  const range = columnRange(location, rule, reach);
+  return sweptBoxCells(location, move, boxHalf).map((cell) => ({
     ...cell,
-    bottom,
-    ...(reach.kind === "run"
-      ? { minHeight: bodyHeight }
-      : { height: bodyHeight }),
+    ...range,
   }));
 }
 

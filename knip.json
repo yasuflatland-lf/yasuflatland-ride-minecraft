@@ -13,6 +13,7 @@
       "entry": [
         "src/main.ts!",
         "src/test-pack/runner.ts!",
+        "tests/**/*.test-d.ts",
         "knip.production.mjs",
         "knip.release.mjs",
         "scripts/check-python-tests.d.mts",

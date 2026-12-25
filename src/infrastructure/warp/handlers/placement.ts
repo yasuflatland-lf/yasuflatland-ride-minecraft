@@ -19,7 +19,12 @@ export function registerWarpPlacement(
     guard.hold(playerId, system.currentTick);
     void guard.run(playerId, async () => {
       const result = await register.run({ playerId, dimension, cell });
-      if (result !== "full") return;
+      if (
+        result === "registered" ||
+        !block.isValid ||
+        block.typeId !== WARP_BLOCK_TYPE
+      )
+        return;
       block.setType("minecraft:air");
       if (!isCreative(player))
         giveOrDrop(player, [new ItemStack(WARP_BLOCK_TYPE, 1)]);

@@ -538,6 +538,11 @@ Setup: craft the Scooter item from 3 iron ingots and 2 coal, or use `/give @s ya
 | S16 | Check the rider pose on PC and mobile: dismount, then check the ordinary animations (walking, riding another vehicle, the beach chair)                          | The normal pose is restored on dismount and the other animations are unchanged (ADR 0250 owner checks)                                                                                                                                                                                                             |
 | S17 | On the iPad, compare frame rate with one scooter and several scooters visible together. Repeat with wheels folded and lamps on                                  | No visible slowdown as more scooters come into view                                                                                                                                                                                                                                                                |
 
+| #   | Steps                                                   | Pass condition                            | PC  | Mobile |
+| --- | ------------------------------------------------------- | ----------------------------------------- | --- | ------ |
+| S18 | Ride from a lake onto a shore level with the water      | The scooter drives out without taking off |     |        |
+| S19 | Ride from a lake onto a shore one block above the water | The scooter drives out without taking off |     |        |
+
 ### Scooter engine sound (Vespa recordings)
 
 Setup: run `pnpm server:restart`, then test on PC and on mobile with a lake and a flat road. E6 needs a second player who stays put and listens while the rider drives away. Rows E1 to E6 stay empty until someone listens to the new `idoling.mp3` and `reving.mp3` clips in game on PC and mobile; the source recordings were supplied on 2026-11-18. If a row fails, adjust `SCOOTER_ENGINE_SLICES` in `tools/scooter_vespa_clips.py` or the volumes in `tools/scooter_sound.py`, regenerate, and bump the Resource Pack version.
