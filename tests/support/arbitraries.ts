@@ -21,7 +21,11 @@ export const blockY = fc.oneof(
 );
 
 export const feetY = fc.oneof(
+  // fc.double samples float bit patterns, so most heights cluster near zero.
   fc.double({ ...WORLD_Y, noNaN: true }),
+  fc
+    .tuple(blockY, fc.integer({ min: 0, max: 999 }))
+    .map(([y, fraction]) => y + fraction / 1000),
   fc
     .tuple(blockY, fc.double({ min: -0.02, max: 0.02, noNaN: true }))
     .map(([y, offset]) => y + offset),

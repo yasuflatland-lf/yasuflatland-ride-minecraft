@@ -6,6 +6,9 @@ import { blockY, feetY, yaw } from "../../../../support/arbitraries";
 const parkingHeights = fc.oneof(
   feetY,
   blockY.map((n) => n + 0.85),
+  fc
+    .tuple(blockY, fc.integer({ min: -20, max: 20 }))
+    .map(([n, offset]) => n + 0.85 + offset / 1000),
   fc.double({ min: -0.15, max: 0, maxExcluded: true, noNaN: true }),
 );
 
