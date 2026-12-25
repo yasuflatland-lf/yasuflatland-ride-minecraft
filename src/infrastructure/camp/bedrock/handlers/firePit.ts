@@ -1,9 +1,9 @@
-import { system, world } from "@minecraft/server";
+import { system } from "@minecraft/server";
 import type { FirePitActions } from "../../../../application/camp/firePit";
 import { asFirePitId, type FirePitId } from "../../../../domain/camp/firePit";
-import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
-import { TickScopedSet } from "../../../../domain/shared/tickScoped";
+import type { PlayerId } from "../../../../domain/shared/ids";
 import { allDimensions } from "../../../shared/dimensions";
+import { subscribeGearInteract } from "../../../shared/gearInteract";
 import {
   FIRE_PIT_IGNITER_ITEM,
   FIRE_PIT_ITEM,
@@ -23,7 +23,6 @@ export function toggleFirePitWithItem(
 }
 
 export function registerFirePit(actions: FirePitActions): void {
-  const interactions = new TickScopedSet<PlayerId>();
   registerPlaceableEntity({
     itemId: FIRE_PIT_ITEM,
     entityTypeIds: new Set([FIRE_PIT_TYPE]),
@@ -33,15 +32,17 @@ export function registerFirePit(actions: FirePitActions): void {
     hit: ({ entity, player, tick }) =>
       actions.hit(asFirePitId(entity.id), player, tick),
   });
-  world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
-    if (ev.cancel || ev.target.typeId !== FIRE_PIT_TYPE) return;
-    ev.cancel = true;
-    const player = asPlayerId(ev.player.id);
-    if (!interactions.add(system.currentTick, player)) return;
-    const id = asFirePitId(ev.target.id);
-    const held = ev.itemStack?.typeId;
-    const slot = ev.player.selectedSlotIndex;
-    system.run(() => toggleFirePitWithItem(actions, id, player, held, slot));
+  subscribeGearInteract({
+    typeIds: new Set([FIRE_PIT_TYPE]),
+    skipCancelled: true,
+    run: (press) =>
+      toggleFirePitWithItem(
+        actions,
+        asFirePitId(press.entityId),
+        press.playerId,
+        press.heldItem,
+        press.slot,
+      ),
   });
   system.runInterval(() => {
     for (const dimension of allDimensions()) {

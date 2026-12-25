@@ -50,6 +50,7 @@ import {
   type StepGuard,
   TransformingDrive,
 } from "../../../../src/domain/vehicle/motion/transformingDrive";
+import { turnFraction } from "../../../../src/domain/vehicle/motion/turn";
 import { waterDepthAt } from "../../../../src/domain/vehicle/motion/water";
 import { recordSteps } from "../../../support/engineCommands";
 import { waterDepth, waterSensors } from "../../../support/waterDepth";
@@ -86,6 +87,12 @@ interface ReferenceStep {
 
 // Today's TransformingDrive wiring, kept as an oracle (ADR 0089 style). Do not change it in this PR.
 class ReferenceDrive {
+  private get diving() {
+    if (this.spec.waterPolicy.kind !== "submerge")
+      throw new Error("Expected a diving kind");
+    return this.spec.waterPolicy;
+  }
+
   private motion: MotionState;
   private formState: FormState;
   private bank = 0;
@@ -110,11 +117,9 @@ class ReferenceDrive {
     const step = this.moveHorizontally(input, ctx, form);
     this.bank = stepBank(
       this.bank,
+      turnFraction(yawBefore, step.state.yaw, this.limits.turnRate),
       form,
-      yawBefore,
-      step.state.yaw,
-      this.limits.turnRate,
-      this.spec,
+      this.spec.bank,
     );
     const impulseY = this.verticalImpulseFor(
       form,
@@ -177,7 +182,7 @@ class ReferenceDrive {
             this.motion,
             input,
             velocity,
-            form === "submarine" ? this.spec.water : this.spec.air,
+            form === "submarine" ? this.diving.water : this.spec.air,
             this.limits,
             this.tyres.creepSpeed,
           );
@@ -220,7 +225,7 @@ class ReferenceDrive {
       stepProbe(
         ctx,
         this.spec,
-        this.spec.submarineStepProbeDrop,
+        this.diving.stepProbeDrop,
       )(step.forward, Math.max(step.state.speed, MOTION.stepMinSpeed)) > 0;
     const targetVy = submarineVerticalSpeed(
       {
@@ -245,7 +250,7 @@ class ReferenceDrive {
   ): number {
     const targetVy = clamp(
       verticalSpeed(form, climbInput(raw), this.spec) -
-        bankSink(form, this.bank, this.spec),
+        bankSink(form, this.bank, this.spec.bank),
       -this.spec.maxClimb,
       this.spec.maxClimb,
     );

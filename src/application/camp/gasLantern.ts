@@ -59,7 +59,7 @@ export class GasLanternActions extends HostedOnTopActions {
   }
 
   place(cmd: {
-    player?: PlayerId;
+    player: PlayerId;
     dimension: DimensionId;
     block: Cell;
     yaw: number;

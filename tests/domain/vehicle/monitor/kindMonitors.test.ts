@@ -38,6 +38,7 @@ it.each(VEHICLE_KINDS)(
               }),
             );
             const out = vehicle.tick({
+              headlights: false,
               tick,
               riders,
               testInput: sample.testInput,

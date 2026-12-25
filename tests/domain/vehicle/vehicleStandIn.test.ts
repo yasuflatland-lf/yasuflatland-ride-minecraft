@@ -41,6 +41,7 @@ function input(
   solidAt: (offset: Vec3) => boolean = () => false,
 ): VehicleTickInput {
   return {
+    headlights: false,
     tick,
     riders: [],
     deckSeatInputs: [],

@@ -8,13 +8,12 @@ it("takes payment before spawning and refunds only a taken item after failure", 
     fc.property(
       fc.record({
         creative: fc.boolean(),
-        hasPlayer: fc.boolean(),
+        slot: fc.integer(),
         consumeOk: fc.boolean(),
         spawnOk: fc.boolean(),
       }),
-      ({ creative, hasPlayer, consumeOk, spawnOk }) => {
-        const player = hasPlayer ? asPlayerId("p") : undefined;
-        const slot = 3;
+      ({ creative, slot, consumeOk, spawnOk }) => {
+        const player = asPlayerId("p");
         const id = 0;
         const payment = {
           isCreative: vi.fn(() => creative),
@@ -25,10 +24,8 @@ it("takes payment before spawning and refunds only a taken item after failure", 
 
         const result = placePaid(payment, { player, slot }, spawn);
 
-        const owesPayment = hasPlayer && !creative;
-        expect(payment.isCreative.mock.calls).toEqual(
-          hasPlayer ? [[player]] : [],
-        );
+        const owesPayment = !creative;
+        expect(payment.isCreative.mock.calls).toEqual([[player]]);
         expect(payment.consumeItem.mock.calls).toEqual(
           owesPayment ? [[player, slot]] : [],
         );
