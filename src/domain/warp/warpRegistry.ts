@@ -11,15 +11,48 @@ export function emptyRegistry(): WarpRegistry {
   return { points: [] };
 }
 
+function occupied(reg: WarpRegistry, point: WarpPoint): boolean {
+  return !!(
+    findPoint(reg, point.id) || pointAt(reg, point.dimension, point.cell)
+  );
+}
+
+function nameTaken(
+  reg: WarpRegistry,
+  key: string,
+  except?: WarpPointId,
+): boolean {
+  return reg.points.some((p) => p.id !== except && warpNameKey(p.name) === key);
+}
+
 export function addPoint(
   reg: WarpRegistry,
   point: WarpPoint,
 ):
   | { ok: true; registry: WarpRegistry }
+  | { ok: false; reason: "occupied" | "nameTaken" | "full" } {
+  if (occupied(reg, point)) return { ok: false, reason: "occupied" };
+  if (nameTaken(reg, warpNameKey(point.name)))
+    return { ok: false, reason: "nameTaken" };
+  return appendPoint(reg, point);
+}
+
+export function restorePoint(
+  reg: WarpRegistry,
+  point: WarpPoint,
+):
+  | { ok: true; registry: WarpRegistry }
   | { ok: false; reason: "full" | "occupied" } {
-  if (findPoint(reg, point.id) || pointAt(reg, point.dimension, point.cell)) {
+  if (occupied(reg, point)) {
     return { ok: false, reason: "occupied" };
   }
+  return appendPoint(reg, point);
+}
+
+function appendPoint(
+  reg: WarpRegistry,
+  point: WarpPoint,
+): { ok: true; registry: WarpRegistry } | { ok: false; reason: "full" } {
   if (reg.points.length >= WARP_SPEC.maxPoints)
     return { ok: false, reason: "full" };
   return { ok: true, registry: { points: [...reg.points, point] } };
@@ -48,10 +81,7 @@ export function renamePoint(
   const point = findPoint(reg, id);
   if (!point) return { ok: false, reason: "gone" };
   const key = warpNameKey(name);
-  if (
-    key !== warpNameKey(point.name) &&
-    reg.points.some((p) => p.id !== id && warpNameKey(p.name) === key)
-  ) {
+  if (key !== warpNameKey(point.name) && nameTaken(reg, key, id)) {
     return { ok: false, reason: "nameTaken" };
   }
   return {

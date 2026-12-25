@@ -7,6 +7,7 @@ import { TapWarpBlock } from "../../application/warp/tapWarpBlock";
 import { WarpTo } from "../../application/warp/warpTo";
 import { asPlayerId } from "../../domain/shared/ids";
 import { WARP_SPEC } from "../../domain/warp/spec";
+import { consoleLogger } from "../shared/consoleLogger";
 import { FormGuard } from "../shared/formGuard";
 import { registerFormItem } from "../shared/formItem";
 import { BedrockWarpBlockTaps } from "./bedrock/bedrockWarpBlockTaps";
@@ -34,14 +35,14 @@ export function installWarp(): void {
     pressWindow: WARP_SPEC.pressDebounceTicks,
   });
   const warpTo = new WarpTo(store, warpWorld, feedback, ticks);
-  const list = new OpenWarpList(
-    store,
-    warpWorld,
-    players,
-    menus,
-    feedback,
-    warpTo,
-  );
+  const list = new OpenWarpList(store, warpWorld, players, menus, feedback, {
+    async run(playerId, pointId) {
+      // WarpTo teleports before its first wait. Keep the arrival check outside the form guard.
+      void warpTo.run(playerId, pointId).catch((error) => {
+        consoleLogger.warn(`Warp flow failed: ${error}`);
+      });
+    },
+  });
   registerWarpPlacement(
     new RegisterWarpPoint(store, players, menus, feedback, ticks),
     guard,

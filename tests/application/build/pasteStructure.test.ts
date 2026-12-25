@@ -39,6 +39,11 @@ const origin = fc
     z: fc.integer({ min: -50, max: 50 }),
   })
   .map(cellOf);
+const sizeArb = fc.record({
+  x: fc.integer({ min: 1, max: 16 }),
+  y: fc.integer({ min: 1, max: 16 }),
+  z: fc.integer({ min: 1, max: 16 }),
+});
 function setup(anchor = cellOf({ x: 0, y: 1, z: 0 }), blockCount = 8) {
   const world = new FakeWorld();
   const players = new FakeBuildPlayers();
@@ -70,6 +75,37 @@ function setup(anchor = cellOf({ x: 0, y: 1, z: 0 }), blockCount = 8) {
   };
   return { repo, session, world, players, feedback, store, start, paste, cmd };
 }
+
+it("keeps target entities and history when the clipboard structure is missing", async () => {
+  await fc.assert(
+    fc.property(origin, sizeArb, (anchor, size) => {
+      const e = setup(anchor);
+      const box = boxFromSize(anchor, size);
+      const selection = selectionOf(overworld, box, AIR);
+      e.session.completeCopy(
+        selection,
+        clipboardOf({ selection, facing: "east", handle }),
+      );
+      e.store.live.delete(handle);
+      const older = {
+        dimensionId: overworld,
+        box,
+        handle: structureHandle("older"),
+      };
+      e.session.recordSnapshot(older);
+      expect(
+        e.paste.execute({ ...e.cmd, target: { ...e.cmd.target, box } }),
+      ).toBe("refused");
+      expect(e.feedback.messages).toEqual([{ message: "pasteFailed" }]);
+      expect(e.store.calls.map((c) => c.kind)).toEqual(["canPlace"]);
+      expect(e.session.takeUndo()).toEqual({
+        kind: "snapshot",
+        snapshot: older,
+      });
+      expect(e.session.hasHistory).toBe(false);
+    }),
+  );
+});
 
 it("clears the target and keeps the clipboard and manual turn", async () => {
   await fc.assert(
@@ -128,6 +164,7 @@ it("captures before replacement, records only after place, retains older snapsho
       const record = vi.spyOn(e.session, "recordSnapshot");
       const place = vi.spyOn(e.store, "place");
       expect(e.paste.execute(e.cmd)).toBe("pasted");
+      expect(e.store.calls[0]).toEqual({ kind: "canPlace", handle });
       const clear = e.store.calls.findIndex((c) => c.kind === "clearEntities");
       expect(e.store.calls.slice(0, clear)).toContainEqual({
         kind: "capture",
@@ -251,7 +288,7 @@ it.each(["tooLarge", "unreadable", "place"] as const)(
         box: e.cmd.target.box,
       });
     } else {
-      expect(e.store.calls.every((c) => c.kind === "capture")).toBe(true);
+      expect(e.store.calls.map((c) => c.kind)).toEqual(["canPlace", "capture"]);
     }
     expect(e.store.live).toEqual(new Set([handle, older.handle]));
     expect(e.session.takeUndo()).toEqual({ kind: "snapshot", snapshot: older });
@@ -352,14 +389,19 @@ it("discards only the oldest snapshot on the eleventh paste", () => {
 });
 
 const borrowedName = structureHandle("mystructure:house");
-function setupBorrowed() {
-  const e = setup();
+function setupBorrowed(
+  anchor = cellOf({ x: 0, y: 1, z: 0 }),
+  size = { x: 2, y: 2, z: 2 },
+) {
+  const e = setup(anchor);
+  e.cmd.target.box = boxFromSize(anchor, size);
   e.store.live.add(borrowedName);
+  e.store.sizes.set(borrowedName, size);
   e.repo.update(e.session, (s) =>
     s.loadStructure(
       borrowedClipboard({
         name: borrowedName,
-        size: { x: 2, y: 2, z: 2 },
+        size,
         front: "south",
         lift: 0,
       }),
@@ -368,11 +410,30 @@ function setupBorrowed() {
   e.store.calls.length = 0;
   return e;
 }
+it("keeps target entities when a borrowed structure changes size", async () => {
+  await fc.assert(
+    fc.property(
+      origin,
+      sizeArb,
+      fc.constantFrom("x", "y", "z"),
+      (anchor, size, axis) => {
+        const e = setupBorrowed(anchor, size);
+        e.store.sizes.set(borrowedName, { ...size, [axis]: size[axis] + 1 });
+        expect(e.paste.execute(e.cmd)).toBe("refused");
+        expect(e.feedback.messages).toEqual([{ message: "pasteFailed" }]);
+        expect(e.store.calls.map((c) => c.kind)).toEqual(["canPlace"]);
+        expect(e.session.hasHistory).toBe(false);
+      },
+    ),
+  );
+});
+
 it("clears uncopyable cells only after placing a borrowed structure", () => {
   const { paste, cmd, store, repo, session } = setupBorrowed();
   expect(paste.execute(cmd)).toBe("pasted");
   repo.update(session, (s) => s.endPasting());
   expect(store.calls.map((c) => c.kind)).toEqual([
+    "canPlace",
     "capture",
     "clearEntities",
     "place",
@@ -387,8 +448,23 @@ it("clears uncopyable cells only after placing a borrowed structure", () => {
 });
 it("restores the snapshot without discarding a refused borrowed structure", () => {
   const { paste, cmd, store, feedback } = setupBorrowed();
-  const place = vi.spyOn(store, "place").mockReturnValueOnce(false);
+  const attempt = store.place.bind(store);
+  store.placeSucceeds = false;
+  const place = vi.spyOn(store, "place").mockImplementationOnce((...args) => {
+    const result = attempt(...args);
+    store.placeSucceeds = true;
+    return result;
+  });
   expect(paste.execute(cmd)).toBe("refused");
+  expect(store.calls.map((c) => c.kind)).toEqual([
+    "canPlace",
+    "capture",
+    "clearEntities",
+    "place",
+    "clearEntities",
+    "place",
+    "discard",
+  ]);
   const snapshot = store.calls.find((c) => c.kind === "discard")?.handle;
   expect(snapshot).toBeDefined();
   expect(snapshot).not.toBe(borrowedName);
@@ -404,7 +480,7 @@ it("does not place or clear borrowed blocks after a snapshot refusal", () => {
   const { paste, cmd, store, feedback } = setupBorrowed();
   store.captureRefusal = "unreadable";
   expect(paste.execute(cmd)).toBe("refused");
-  expect(store.calls.map((c) => c.kind)).toEqual(["capture"]);
+  expect(store.calls.map((c) => c.kind)).toEqual(["canPlace", "capture"]);
   expect(feedback.messages).toEqual([{ message: "pasteFailed" }]);
 });
 it("skips world cleanup for an owned clipboard", () => {

@@ -6,7 +6,7 @@ import { distance3 } from "../../domain/shared/vec";
 import { asWarpPointId } from "../../domain/warp/ids";
 import { chooseLanding, landingCandidates } from "../../domain/warp/landing";
 import { toSnapshot } from "../../domain/warp/snapshot";
-import { parseWarpName } from "../../domain/warp/warpName";
+import { parseWarpName, warpNameKey } from "../../domain/warp/warpName";
 import type { WarpPoint } from "../../domain/warp/warpPoint";
 import {
   ROOF_TENT_TYPE,
@@ -30,6 +30,23 @@ import type { Outcome } from "../outcome";
 
 export function checkWarp(ok: boolean, detail: string): asserts ok {
   if (!ok) throw new Error(detail);
+}
+
+export async function warpNameNormalisation(): Promise<Outcome> {
+  const cases = [
+    ["§a\uff28o\u200bM\u0001e§", "\uff28oMe", "home"],
+    ["My\t \nHome", "My Home", "my home"],
+    ["A👩🏽‍🚀🇬🇧B", "AB", "ab"],
+    ["1\ufe0f\u20e3#*\ufe0e", "1#*", "1#*"],
+    ["§😀\u{20000}", "\u{20000}", "\u{20000}"],
+    ["\u200b😀", undefined, undefined],
+  ] as const;
+  for (const [raw, expected, key] of cases) {
+    const name = parseWarpName(raw);
+    checkWarp(name === expected, `parse ${JSON.stringify(raw)} gave ${name}`);
+    checkWarp((name && warpNameKey(name)) === key, `wrong key for ${raw}`);
+  }
+  return { pass: true, detail: `names=${cases.length}` };
 }
 
 export function warpPoint(a: Arena): WarpPoint {
@@ -92,7 +109,9 @@ export async function warpRegistryStore(a: Arena): Promise<Outcome> {
     };
     const length = JSON.stringify(toSnapshot(large)).length;
     checkWarp(length > 10_000, `fixture must span chunks: ${length}`);
-    let previous: { bank: 0 | 1; count: number } | undefined;
+    world.setDynamicProperty(warpRegistryChunkKey(0, 99), "orphan");
+    world.setDynamicProperty(warpRegistryChunkKey(1, 99), "orphan");
+    let bank: 0 | 1 = 0;
     const measurements: string[] = [];
     for (const registry of [small, large, small]) {
       store.save(registry);
@@ -104,7 +123,6 @@ export async function warpRegistryStore(a: Arena): Promise<Outcome> {
       const count = Math.ceil(
         JSON.stringify(toSnapshot(registry)).length / 10_000,
       );
-      const bank = previous?.bank === 0 ? 1 : 0;
       checkWarp(published === `${bank}:${count}`, `published=${published}`);
       for (let i = 0; i < count; i++) {
         const chunk = world.getDynamicProperty(warpRegistryChunkKey(bank, i));
@@ -113,19 +131,20 @@ export async function warpRegistryStore(a: Arena): Promise<Outcome> {
           `chunk ${i} invalid`,
         );
       }
-      if (previous)
-        for (let i = 0; i < previous.count; i++)
-          checkWarp(
-            world.getDynamicProperty(warpRegistryChunkKey(previous.bank, i)) ===
-              undefined,
-            `old chunk ${i} remains`,
-          );
+      const prefix = WARP_REGISTRY_COUNT.slice(0, -"count".length);
+      const keys = world
+        .getDynamicPropertyIds()
+        .filter((id) => id.startsWith(prefix));
+      checkWarp(
+        keys.length === count + 1,
+        `unexpected registry keys: ${keys.join(",")}`,
+      );
       measurements.push(String(published));
-      previous = { bank, count };
+      bank = bank === 0 ? 1 : 0;
     }
     return {
       pass: true,
-      detail: `small/large/small=${measurements.join(",")}; large_utf16=${length}; old banks deleted`,
+      detail: `small/large/small=${measurements.join(",")}; large_utf16=${length}; unreferenced chunks deleted`,
     };
   });
 }

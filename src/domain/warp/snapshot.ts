@@ -1,12 +1,12 @@
 import { type Cell, parseCell } from "../shared/cells";
 import type { DimensionId } from "../shared/ids";
 import { asWarpPointId } from "./ids";
-import { parseWarpName } from "./warpName";
+import { storedWarpName } from "./warpName";
 import type { WarpPoint } from "./warpPoint";
 import {
-  addPoint,
   emptyRegistry,
   pointsOf,
+  restorePoint,
   type WarpRegistry,
 } from "./warpRegistry";
 
@@ -48,7 +48,7 @@ function parsePoint(raw: unknown): WarpPoint | undefined {
     return undefined;
   const cell = parseCell(raw.cell);
   if (!cell) return undefined;
-  const name = parseWarpName(raw.name);
+  const name = storedWarpName(raw.name);
   if (!name) return undefined;
   return {
     id: asWarpPointId(raw.id),
@@ -70,7 +70,7 @@ export function parseSnapshot(raw: unknown): WarpRegistry | undefined {
   for (const rawPoint of raw.points) {
     const point = parsePoint(rawPoint);
     if (!point) continue;
-    const added = addPoint(reg, point);
+    const added = restorePoint(reg, point);
     if (added.ok) reg = added.registry;
   }
   return reg;
