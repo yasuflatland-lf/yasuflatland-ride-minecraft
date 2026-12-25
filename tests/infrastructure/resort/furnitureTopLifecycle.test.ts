@@ -81,6 +81,12 @@ it("clears a removed table on the first scan with a readable origin", () => {
     asFurnitureId("table"),
   );
 });
+it("keeps the tabletop when the removed table loads again", () => {
+  const f = fixture();
+  f.adapter.entity.mockReturnValue(f.entity);
+  f.remove();
+  expect(f.adapter.clearTop).not.toHaveBeenCalled();
+});
 it("cancels owned tabletop breaks through the laid-block guard", () => {
   const f = fixture();
   const event = {

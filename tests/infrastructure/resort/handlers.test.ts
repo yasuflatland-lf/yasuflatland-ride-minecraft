@@ -311,7 +311,7 @@ it("wires the scan interval, shared block guard and both space checks", () => {
   ).toBe(false);
   expect(deps.isCampSpace).toHaveBeenCalled();
 });
-it("clears a removed parasol ceiling once its origin becomes readable", () => {
+it("clears a removed parasol ceiling once readable unless the parasol reloads", () => {
   const remember = vi
     .spyOn(BedrockParasolWorld.prototype, "remember")
     .mockImplementation(() => {});
@@ -334,4 +334,10 @@ it("clears a removed parasol ceiling once its origin becomes readable", () => {
   dimension.getBlock.mockReturnValue({});
   game.runInterval.mock.lastCall?.[0]();
   expect(clear).toHaveBeenCalledExactlyOnceWith(asParasolId("p"));
+
+  clear.mockClear();
+  game.handlers.get("entityRemove")?.({ removedEntity: entity });
+  game.getEntity.mockReturnValue({ ...entity, isValid: true });
+  game.run.mock.lastCall?.[0]();
+  expect(clear).not.toHaveBeenCalled();
 });

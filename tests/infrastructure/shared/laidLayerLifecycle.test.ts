@@ -8,7 +8,7 @@ vi.mock("@minecraft/server", async () =>
 );
 
 const step = fc.record({
-  id: fc.constantFrom("a", "b"),
+  id: fc.constantFrom("a", "b", "other"),
   event: fc.constantFrom("remove", "load", "scan"),
   origin: fc.constantFrom("readable", "unloaded", "throws"),
   success: fc.boolean(),
@@ -28,7 +28,10 @@ it("retries pending removals until cleared or reloaded, only at readable origins
         owns: (type) => type === "gear",
         idOf: (entity) => entity.id,
         remember,
-        isLoaded: (id) => loaded.has(id),
+        isLoaded: (id) => {
+          expect(id).not.toBe("other");
+          return loaded.has(id);
+        },
         clear,
         ownerAt: () => undefined,
       });
@@ -46,7 +49,7 @@ it("retries pending removals until cleared or reloaded, only at readable origins
         origins.set(id, origin);
         const entity = {
           id,
-          typeId: "gear",
+          typeId: id === "other" ? "other" : "gear",
           location: { x: 1.5, y: 64, z: -0.5 },
           dimension: {
             getBlock() {
@@ -57,11 +60,21 @@ it("retries pending removals until cleared or reloaded, only at readable origins
         };
         remember.mockClear();
         if (event === "remove") {
-          loaded.delete(id);
-          pending.add(id);
           events.fire("world.beforeEvents.entityRemove", {
             removedEntity: entity,
           });
+        } else if (event === "load") {
+          events.fire("world.afterEvents.entityLoad", { entity });
+        }
+        if (id === "other" && event !== "scan") {
+          expect(remember).not.toHaveBeenCalled();
+          expect(system.run).not.toHaveBeenCalled();
+          expect(clear).not.toHaveBeenCalled();
+          continue;
+        }
+        if (event === "remove") {
+          loaded.delete(id);
+          pending.add(id);
           expect(clear).not.toHaveBeenCalled();
           expect(system.run).toHaveBeenCalledOnce();
           scan(success, system.run.mock.calls[0]?.[0]);
@@ -70,7 +83,6 @@ it("retries pending removals until cleared or reloaded, only at readable origins
           if (event === "load") {
             loaded.add(id);
             pending.delete(id);
-            events.fire("world.afterEvents.entityLoad", { entity });
           }
           scan(success, retryCleared);
         }
