@@ -181,13 +181,13 @@ vi.mock(
 
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/roofTentMenu",
-  () => ({ createRoofTentMenu: vi.fn(() => vi.fn()) }),
+  () => ({ createRoofTentMenu: vi.fn(() => ({ show: vi.fn() })) }),
 );
 
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/roofTentOccupantCleanup",
   () => ({
-    registerRoofTentOccupantCleanup: vi.fn(() => vi.fn()),
+    registerRoofTentOccupantCleanup: vi.fn(),
   }),
 );
 
