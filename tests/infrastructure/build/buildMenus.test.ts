@@ -42,8 +42,6 @@ import {
   endpoint,
   from,
   menuCasesFor,
-  playerId,
-  stone,
   to,
 } from "../../application/build/fakes/menuChoices";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
@@ -61,6 +59,7 @@ import {
   enterHeightStep,
   selectBetween,
 } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { fakeBedrock as engine } from "../../support/fakeBedrock";
 
 type Answer = {

@@ -13,6 +13,7 @@ import {
   BULLDOZER_WIDE_BLADE,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
 import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
+import { FORWARD } from "../../../../support/driveInputs";
 import { type Body, engineStep } from "../../../../support/engineModel";
 
 function flatGround(tick: number, b: Body): TickContext {
@@ -28,7 +29,6 @@ function flatGround(tick: number, b: Body): TickContext {
   };
 }
 
-const FORWARD = { moveX: 0, moveY: 1, jump: false };
 it.each([false, true])(
   "covers everything the blade swept while driving forward (wide=%s)",
   async (wide) =>
@@ -90,6 +90,7 @@ it("cuts under server test input with no driver", () => {
   let b: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
   for (let tick = 0; tick < 30; tick++) {
     const out = v.tick({
+      headlights: false,
       tick,
       riders: [],
       testInput: FORWARD,

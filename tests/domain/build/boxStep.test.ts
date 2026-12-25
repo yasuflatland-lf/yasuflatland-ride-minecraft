@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { heightStepBox } from "../../../src/domain/build/flow/heightFlow";
 import type { HeightStepFlow } from "../../../src/domain/build/flow/state";
@@ -8,9 +7,9 @@ import type { HeightStepKind } from "../../../src/domain/build/volume/kind";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
+import { stone } from "../../support/buildValues";
 
 const dimensionId = asDimensionId("minecraft:overworld");
-const stone = blockStateOf("minecraft:stone");
 
 const heightStepKind = fc.constantFrom<HeightStepKind>(
   "gable",

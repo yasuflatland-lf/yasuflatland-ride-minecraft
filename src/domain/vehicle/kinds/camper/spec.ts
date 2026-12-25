@@ -1,9 +1,10 @@
 import type { ExitRing } from "../../../shared/exitSearch";
 import { ticks } from "../../../shared/ticks";
 import { PIXELS_PER_BLOCK } from "../../../shared/units";
+import { BoostRule } from "../../motion/boost";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
-import { SUBMERGE } from "../../motion/water";
+import { submergePolicy } from "../../motion/water";
 import type { CampingGearId } from "./campingGear";
 
 /**
@@ -171,7 +172,15 @@ export const DRAWER_GEAR_IDS: ReadonlySet<CampingGearId> = new Set([
 ]);
 
 export const CAMPER_TRANSFORMING = transformingSpecOf(CAMPER_SPEC, {
-  boost: Object.freeze({ flightScale: MOTION.boostFlightScale }),
-  bankEasing: "constant",
-  waterPolicy: SUBMERGE,
+  boost: new BoostRule(MOTION.boostFlightScale),
+  bank: Object.freeze({
+    maxBank: CAMPER_SPEC.maxBank,
+    bankRate: CAMPER_SPEC.bankRate,
+    bankSink: CAMPER_SPEC.bankSink,
+    bankEasing: "constant",
+  }),
+  waterPolicy: submergePolicy({
+    water: { drag: CAMPER_SPEC.waterDrag, maxSpeed: CAMPER_SPEC.maxWaterSpeed },
+    stepProbeDrop: CAMPER_SPEC.submarineStepProbeDrop,
+  }),
 });

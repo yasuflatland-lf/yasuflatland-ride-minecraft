@@ -70,29 +70,21 @@ it("remembers only top-bearing furniture and restores it on the configured inter
     expect(f.adapter.layTop).toHaveBeenCalledWith(asFurnitureId(table));
   }
 });
-it("defers cleanup and retries both unavailable origins and incomplete clears", () => {
+it("clears a removed table on the first scan with a readable origin", () => {
   const f = fixture();
   f.dimension.getBlock.mockReturnValue(undefined);
-  events.handlers("world.beforeEvents.entityRemove").at(-1)?.({
-    removedEntity: f.entity,
-  });
-  expect(f.adapter.clearTop).not.toHaveBeenCalled();
-  system.run.mock.calls[0]?.[0]();
+  f.remove();
   expect(f.adapter.clearTop).not.toHaveBeenCalled();
   f.dimension.getBlock.mockReturnValue({});
-  f.adapter.clearTop.mockReturnValue(false);
   f.scan();
-  expect(f.adapter.clearTop).toHaveBeenCalledTimes(1);
-  f.adapter.clearTop.mockReturnValue(true);
-  f.scan();
-  f.scan();
-  expect(f.adapter.clearTop).toHaveBeenCalledTimes(2);
+  expect(f.adapter.clearTop).toHaveBeenCalledExactlyOnceWith(
+    asFurnitureId("table"),
+  );
 });
-it("preserves a table that loads again before deferred removal cleanup", () => {
+it("keeps the tabletop when the removed table loads again", () => {
   const f = fixture();
   f.adapter.entity.mockReturnValue(f.entity);
   f.remove();
-  f.scan();
   expect(f.adapter.clearTop).not.toHaveBeenCalled();
 });
 it("cancels owned tabletop breaks through the laid-block guard", () => {

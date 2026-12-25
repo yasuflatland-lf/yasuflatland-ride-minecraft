@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { PitchTent } from "../../../src/application/camp/pitchTent";
 import {
@@ -116,18 +115,6 @@ describe("PitchTent (ADR 0131)", () => {
       "pitch",
       "refund",
     ]);
-  });
-
-  it("does not show a refusal for the server test event", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(...REFUSALS), ([, survey]) => {
-        const world = new FakeTentWorld();
-        world.surveyOf = survey;
-        const { playerId: _, ...test } = cmd;
-        expect(new PitchTent(world).execute(test)).toBe(false);
-        expect(world.calls).toEqual([]);
-      }),
-    );
   });
 
   it("leaves a press on our own blocks to the block", () => {

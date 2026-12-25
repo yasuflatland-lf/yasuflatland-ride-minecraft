@@ -15,16 +15,17 @@ import { testTableTopRequest } from "./tableTopAim";
 export function registerTestGasLantern(
   actions: GasLanternActions,
   registry: TopHostRegistry,
+  placement: GasLanternActions,
 ): void {
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (ev.sourceType !== ScriptEventSource.Server) return;
     if (ev.id === TEST_GAS_LANTERN_ON_TOP_EVENT) {
-      placeTestItemOnTop(ev.message, registry, actions);
+      placeTestItemOnTop(ev.message, registry, placement);
       return;
     }
     if (ev.id === TEST_GAS_LANTERN_ON_TABLE_EVENT) {
       const request = testTableTopRequest(ev.message);
-      if (request) placeTestItemOnTable(request, registry, actions);
+      if (request) placeTestItemOnTable(request, registry, placement);
       return;
     }
     if (

@@ -123,6 +123,7 @@ describe("reverse ram threshold per kind (ADR 0006, 0050)", () => {
       let hits = 0;
       for (let tick = 0; tick < 100 && hits === 0; tick++) {
         const out = v.tick({
+          headlights: false,
           tick,
           riders: [],
           deckSeatInputs: [],

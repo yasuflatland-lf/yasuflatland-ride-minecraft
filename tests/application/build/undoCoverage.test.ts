@@ -8,7 +8,6 @@ import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { ConfirmTerrain } from "../../../src/application/build/confirmTerrain";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { CutBox } from "../../../src/application/build/cutBox";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressUndo } from "../../../src/application/build/pressUndo";
 import { RotateBox } from "../../../src/application/build/rotateBox";
@@ -34,8 +33,8 @@ import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rota
 import { selectionOf } from "../../../src/domain/build/selection";
 import { fillStylesFor } from "../../../src/domain/build/volume/kind";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { buildFixture } from "../../support/buildFixture";
 import { tappedSelection } from "../../support/buildSelection";
 import {
   aimSelectedHeight,
@@ -43,27 +42,14 @@ import {
   enterTerrainConfirm,
   selectBetween,
 } from "../../support/buildSession";
-import {
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { playerId, stone } from "../../support/buildValues";
+import { overworld } from "./fakes";
 
-const playerId = asPlayerId("alex");
-const stone = blockStateOf("minecraft:stone");
 const size = fc.integer({ min: 3, max: 6 });
 
 function setup() {
-  const world = new FakeWorld();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const feedback = new FakeFeedback();
-  const players = new FakeBuildPlayers();
-  const log = { warn: () => {} };
-  const jobs = new EditJobs(repo, world, feedback, log, players);
+  const { world, structures, repo, feedback, players, log, jobs, session } =
+    buildFixture();
   const rotateBox = new RotateBox(
     repo,
     world,
@@ -72,7 +58,6 @@ function setup() {
     feedback,
     log,
   );
-  const session = repo.getOrCreate(playerId);
   const undo = new UndoEdit(
     repo,
     feedback,
