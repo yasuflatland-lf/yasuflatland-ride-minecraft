@@ -1,11 +1,10 @@
-import { DutchOvenActions } from "../../../application/camp/dutchOven";
-import type { FirePitActions } from "../../../application/camp/firePit";
 import type { FoldLegacyTents } from "../../../application/camp/foldLegacyTents";
 import type { FoldRoofTent } from "../../../application/camp/foldRoofTent";
-import { GasLanternActions } from "../../../application/camp/gasLantern";
 import type { HitChair } from "../../../application/camp/hitChair";
 import type { HitTable } from "../../../application/camp/hitTable";
 import { PitchTent } from "../../../application/camp/pitchTent";
+import { PlaceDutchOvenOnFirePit } from "../../../application/camp/placeDutchOvenOnFirePit";
+import { PlaceItemOnTop } from "../../../application/camp/placeItemOnTop";
 import { PlaceRoofTent } from "../../../application/camp/placeRoofTent";
 import type { DutchOvenWorld } from "../../../application/camp/ports/dutchOven";
 import type { GasLanternWorld } from "../../../application/camp/ports/gasLantern";
@@ -40,9 +39,9 @@ export interface CampTestHookParts {
     hitTable: HitTable;
     ovens: DutchOvenWorld;
     gasLanternWorld: GasLanternWorld;
-    dutchOvens: DutchOvenActions;
-    firePits: FirePitActions;
-    gasLanterns: GasLanternActions;
+    dutchOvens: Parameters<typeof registerTestDutchOven>[0];
+    firePits: Parameters<typeof registerTestFirePit>[0];
+    gasLanterns: Parameters<typeof registerTestGasLantern>[0];
   };
   tent: {
     world: TentWorld;
@@ -70,19 +69,16 @@ export function installCampTestHooks({
   registerTestGroundGear(gear.pitDeps);
   registerTestChairHit(gear.hitChair);
   registerTestTable(gear.hitTable);
-  registerTestDutchOven(
-    gear.dutchOvens,
-    gear.topHosts,
-    new DutchOvenActions(freeOfCharge(gear.ovens), DUTCH_OVEN_ON_TOP),
-  );
+  const freeOvens = freeOfCharge(gear.ovens);
+  registerTestDutchOven(gear.dutchOvens, gear.topHosts, {
+    onFirePit: new PlaceDutchOvenOnFirePit(freeOvens),
+    onTop: new PlaceItemOnTop(freeOvens, DUTCH_OVEN_ON_TOP),
+  });
   registerTestFirePit(gear.firePits);
   registerTestGasLantern(
     gear.gasLanterns,
     gear.topHosts,
-    new GasLanternActions(
-      freeOfCharge(gear.gasLanternWorld),
-      GAS_LANTERN_ON_TOP,
-    ),
+    new PlaceItemOnTop(freeOfCharge(gear.gasLanternWorld), GAS_LANTERN_ON_TOP),
   );
   registerTestTent(
     new PitchTent(freeOfCharge(tent.world)),

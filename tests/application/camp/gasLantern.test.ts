@@ -1,11 +1,14 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
+import { HitGasLantern } from "../../../src/application/camp/hitGasLantern";
 import {
-  GasLanternActions,
+  decodeCampHost,
   gasLanternHostedKind,
-} from "../../../src/application/camp/gasLantern";
-import { decodeCampHost } from "../../../src/application/camp/hostedKind";
+} from "../../../src/application/camp/hostedKind";
+import { PlaceGasLantern } from "../../../src/application/camp/placeGasLantern";
+import { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
 import type { GasLanternWorld } from "../../../src/application/camp/ports/gasLantern";
+import { SwitchGasLantern } from "../../../src/application/camp/switchGasLantern";
 import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import { asGasLanternId } from "../../../src/domain/camp/gasLantern";
 import {
@@ -68,14 +71,22 @@ function fixture(failSpawn = false) {
     isHostAreaLoaded: vi.fn<GasLanternWorld["isHostAreaLoaded"]>(() => true),
     hostExists: vi.fn<GasLanternWorld["hostExists"]>(() => false),
   } satisfies GasLanternWorld;
-  return { actions: new GasLanternActions(world, GAS_LANTERN_ON_TOP), world };
+  return {
+    actions: {
+      place: new PlaceGasLantern(world),
+      onTop: new PlaceItemOnTop(world, GAS_LANTERN_ON_TOP),
+      switchLantern: new SwitchGasLantern(world),
+      hit: new HitGasLantern(world),
+    },
+    world,
+  };
 }
 
 it("needs one clear cell above the pressed block, but no second cell", () => {
   for (const blockedY of [61, 62]) {
     const { actions, world } = fixture();
     world.isAir.mockImplementation((_d, at) => at.y !== blockedY);
-    expect(actions.place(cmd)).toBe(blockedY === 62);
+    expect(actions.place.execute(cmd)).toBe(blockedY === 62);
     expect(world.spawnGasLantern).toHaveBeenCalledTimes(
       blockedY === 62 ? 1 : 0,
     );
@@ -87,7 +98,7 @@ it("asks only about nearby Gas Lanterns before consuming an item", () => {
   for (const nearType of ["gas_lantern", "fire_pit"]) {
     const { actions, world } = fixture();
     world.hasGasLanternNear.mockReturnValue(nearType === "gas_lantern");
-    expect(actions.place(cmd)).toBe(nearType !== "gas_lantern");
+    expect(actions.place.execute(cmd)).toBe(nearType !== "gas_lantern");
     expect(world.hasGasLanternNear).toHaveBeenCalledWith(dimension, {
       x: 4.5,
       y: 61,
@@ -103,7 +114,7 @@ it("spawns above the pressed block with yaw snapped to quarter turns", async () 
   await fc.assert(
     fc.property(fc.double({ min: -360, max: 360, noNaN: true }), (yaw) => {
       const { actions, world } = fixture();
-      expect(actions.place({ ...cmd, yaw })).toBe(true);
+      expect(actions.place.execute({ ...cmd, yaw })).toBe(true);
       expect(world.spawnGasLantern).toHaveBeenCalledExactlyOnceWith(
         dimension,
         { x: 4.5, y: 61, z: 5.5 },
@@ -124,10 +135,10 @@ it("switches and relays only after the lantern's shared cooldown sits idle", asy
         lit = on;
       });
       for (let tick = 0; tick <= 40; tick += spacing)
-        expect(actions.switch(id, tick)).toBe(tick === 0);
+        expect(actions.switchLantern.execute(id, tick)).toBe(tick === 0);
       expect(lit).toBe(true);
       expect(world.relayLight).toHaveBeenCalledExactlyOnceWith(id, true);
-      expect(actions.switch(id, 50)).toBe(true);
+      expect(actions.switchLantern.execute(id, 50)).toBe(true);
       expect(lit).toBe(false);
       expect(world.relayLight).toHaveBeenCalledTimes(2);
     }),
@@ -139,11 +150,11 @@ it("keeps cooldowns separate and records no use for a gone lantern", () => {
   const first = asGasLanternId("first");
   const second = asGasLanternId("second");
   world.isLit.mockReturnValueOnce(undefined);
-  expect(actions.switch(first, 0)).toBe(false);
+  expect(actions.switchLantern.execute(first, 0)).toBe(false);
   expect(world.setLit).not.toHaveBeenCalled();
-  expect(actions.switch(first, 1)).toBe(true);
-  expect(actions.switch(second, 1)).toBe(true);
-  expect(actions.switch(first, 2)).toBe(false);
+  expect(actions.switchLantern.execute(first, 1)).toBe(true);
+  expect(actions.switchLantern.execute(second, 1)).toBe(true);
+  expect(actions.switchLantern.execute(first, 2)).toBe(false);
   expect(world.setLit.mock.calls).toEqual([
     [first, true],
     [second, true],
@@ -159,11 +170,11 @@ it.each([player, undefined])(
   (hitter) => {
     const { actions, world } = fixture();
     const id = asGasLanternId("lit");
-    actions.switch(id, 0);
-    expect(actions.hit(id, hitter, 1)).toBe(false);
-    expect(actions.hit(id, hitter, 2)).toBe(false);
+    actions.switchLantern.execute(id, 0);
+    expect(actions.hit.execute(id, hitter, 1)).toBe(false);
+    expect(actions.hit.execute(id, hitter, 2)).toBe(false);
     expect(world.clearLight).not.toHaveBeenCalled();
-    expect(actions.hit(id, hitter, 3)).toBe(true);
+    expect(actions.hit.execute(id, hitter, 3)).toBe(true);
     expect(world.showHitsLeft.mock.calls).toEqual(
       hitter === undefined
         ? []
@@ -188,7 +199,7 @@ it("stands on a table with the lantern's footprint, the table's yaw, and a marke
   vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
   const far = TABLE_TOP_HALF_PX.halfX + 10;
   expect(
-    placeOnCampTable(actions, { ...tableCmd, aim: { x: far, z: 0 } }),
+    placeOnCampTable(actions.onTop, { ...tableCmd, aim: { x: far, z: 0 } }),
   ).toBe("placed");
   const [kind, dim, , yaw, host] = world.spawnHosted.mock.calls[0] ?? [];
   expect([kind, dim, yaw]).toEqual(["gas_lantern", dimension, 90]);
@@ -207,7 +218,7 @@ it("keeps the table's cell and the cell above the top clear for the lantern and 
     const { actions, world } = fixture();
     world.isAir.mockImplementation((_d, at) => at.y !== blockedY);
     const placed = blockedY - 64 >= GAS_LANTERN_SPEC.tableClearance;
-    expect(placeOnCampTable(actions, tableCmd)).toBe(
+    expect(placeOnCampTable(actions.onTop, tableCmd)).toBe(
       placed ? "placed" : "refused",
     );
     expect(world.consumeItem).toHaveBeenCalledTimes(placed ? 1 : 0);
@@ -233,7 +244,10 @@ it("shares the limit of 4 with ovens and consumes nothing when the top is full",
         );
         const full = footprints.length >= TABLE_TOP_LIMIT;
         expect(
-          placeOnCampTable(actions, { ...tableCmd, aim: { x: 15, z: 0 } }),
+          placeOnCampTable(actions.onTop, {
+            ...tableCmd,
+            aim: { x: 15, z: 0 },
+          }),
         ).toBe(full ? "full" : "placed");
         expect(world.consumeItem).toHaveBeenCalledTimes(full ? 0 : 1);
         expect(world.spawnHosted).toHaveBeenCalledTimes(full ? 0 : 1);
@@ -247,9 +261,9 @@ it("consumes nothing when the lantern would overlap an oven", () => {
   world.itemsOnTop.mockReturnValue([
     { at: { x: 2, z: 1 }, footprint: DUTCH_OVEN_FOOTPRINT_PX },
   ]);
-  expect(placeOnCampTable(actions, { ...tableCmd, aim: { x: 0, z: 0 } })).toBe(
-    "overlap",
-  );
+  expect(
+    placeOnCampTable(actions.onTop, { ...tableCmd, aim: { x: 0, z: 0 } }),
+  ).toBe("overlap");
   expect(world.consumeItem).not.toHaveBeenCalled();
   expect(world.spawnHosted).not.toHaveBeenCalled();
 });
@@ -324,7 +338,7 @@ it("keeps a hosted lantern whose host still exists", () => {
 it("refuses when other gear stands in its cells and keeps the item", () => {
   const { actions, world } = fixture();
   vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
-  expect(actions.place(cmd)).toBe(false);
+  expect(actions.place.execute(cmd)).toBe(false);
   expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
     dimension,
     [{ x: 4, y: 61, z: 5 }],

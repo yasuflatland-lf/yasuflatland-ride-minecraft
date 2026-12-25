@@ -1,10 +1,7 @@
 import { Player } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DutchOvenActions } from "../../../src/application/camp/dutchOven";
-import type { FirePitActions } from "../../../src/application/camp/firePit";
 import type { FoldLegacyTents } from "../../../src/application/camp/foldLegacyTents";
-import type { GasLanternActions } from "../../../src/application/camp/gasLantern";
 import type { HitChair } from "../../../src/application/camp/hitChair";
 import type { HitTable } from "../../../src/application/camp/hitTable";
 import type { PitchTent } from "../../../src/application/camp/pitchTent";
@@ -139,7 +136,10 @@ describe("placeable camp gear hits", () => {
   function setupLantern(hit = vi.fn()) {
     const toggle = vi.fn();
     registerGasLantern(
-      { hit, switch: toggle } as unknown as GasLanternActions,
+      {
+        hit: { execute: hit },
+        switchLantern: { execute: toggle },
+      } as unknown as Parameters<typeof registerGasLantern>[0],
       {} as Parameters<typeof registerGasLantern>[1],
       campTopHosts(),
     );
@@ -150,7 +150,9 @@ describe("placeable camp gear hits", () => {
     [
       FIRE_PIT_TYPE,
       (hit: ReturnType<typeof vi.fn>) =>
-        registerFirePit({ hit } as unknown as FirePitActions),
+        registerFirePit({ hit: { execute: hit } } as unknown as Parameters<
+          typeof registerFirePit
+        >[0]),
     ],
     [
       CAMP_TABLE_TYPE,
@@ -165,7 +167,9 @@ describe("placeable camp gear hits", () => {
       DUTCH_OVEN_TYPE,
       (hit: ReturnType<typeof vi.fn>) =>
         registerDutchOven(
-          { hit } as unknown as DutchOvenActions,
+          { hit: { execute: hit } } as unknown as Parameters<
+            typeof registerDutchOven
+          >[0],
           {} as Parameters<typeof registerDutchOven>[1],
           campTopHosts(),
         ),
