@@ -20,6 +20,7 @@ import {
 } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../src/infrastructure/vehicle/install";
 import {
+  WARP_BLOCK_MENU_ENTRY,
   WARP_BLOCK_TYPE,
   WARP_TOOL_TYPE,
 } from "../../src/infrastructure/warp/identifiers";
@@ -123,7 +124,11 @@ it("wires space both ways through a late-bound camp reference (ADR 0129)", () =>
   bootstrap();
   expect(installWarp).toHaveBeenCalledExactlyOnceWith();
   expect(installToolbox).toHaveBeenCalledTimes(1);
-  const stock = vi.mocked(installToolbox).mock.lastCall?.[0].stock;
+  const toolbox = vi.mocked(installToolbox).mock.lastCall?.[0];
+  expect(toolbox?.entries).toEqual({
+    [WARP_BLOCK_TYPE]: WARP_BLOCK_MENU_ENTRY,
+  });
+  const stock = toolbox?.stock;
   expect(stock?.vehicles.map((item) => item.id)).toEqual(TOOLBOX_VEHICLE_ITEMS);
   expect(stock?.building.map((item) => item.id)).toEqual([
     "yasu_build:selection_wand",

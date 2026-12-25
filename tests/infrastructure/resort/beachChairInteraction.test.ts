@@ -53,7 +53,11 @@ function fixture() {
   const menu = new BeachChairMenu(form, vi.fn());
   const choose = vi.spyOn(menu, "choose");
   const unfold = vi.spyOn(form, "unfold");
-  registerBeachChairInteraction(form, menu);
+  registerBeachChairInteraction(
+    form,
+    menu,
+    (typeId) => typeId === "test:hosted",
+  );
   let held: string | undefined;
   const player = {
     id: "p",
@@ -131,21 +135,18 @@ it.each(["cancelled", "busy", "unanswered", "unavailable"])(
     expect(f.choose).not.toHaveBeenCalled();
   },
 );
-it.each(["yasu_ride:gas_lantern_item", "yasu_ride:dutch_oven_item"])(
-  "leaves folded presses with %s to tabletop hosting",
-  (item) => {
-    const f = fixture();
-    f.hold(item);
-    const ev = {
-      player: f.player,
-      target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
-      cancel: false,
-    };
-    game.callbacks.get("playerInteractWithEntity")?.(ev);
-    expect(ev.cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
-  },
-);
+it("leaves folded presses with a registered item to tabletop hosting", () => {
+  const f = fixture();
+  f.hold("test:hosted");
+  const ev = {
+    player: f.player,
+    target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
+    cancel: false,
+  };
+  game.callbacks.get("playerInteractWithEntity")?.(ev);
+  expect(ev.cancel).toBe(false);
+  expect(game.run).not.toHaveBeenCalled();
+});
 it.each([undefined, "minecraft:stick", "minecraft:stone"])(
   "cancels folded presses with %s and unfolds without a menu",
   (item) => {

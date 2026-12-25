@@ -15,6 +15,7 @@ import {
   type ChairForm,
   type ChairState,
   canTakeBack,
+  chairPress,
   fold,
   unfold,
 } from "../../../src/domain/resort/beachChair";
@@ -27,6 +28,18 @@ import {
   type TopRect,
 } from "../../../src/domain/shared/tableTop";
 import { forward } from "../../../src/domain/shared/vec";
+
+it.each([
+  [true, true, "leave"],
+  [true, false, "unfold"],
+  [false, true, "menu"],
+  [false, false, "menu"],
+] as const)(
+  "routes folded=%s and holdsHostedItem=%s to %s",
+  (folded, holdsHostedItem, expected) => {
+    expect(chairPress({ folded, holdsHostedItem })).toBe(expected);
+  },
+);
 
 const cellArb = fc.record({
   x: fc.integer({ min: -1000, max: 1000 }),
