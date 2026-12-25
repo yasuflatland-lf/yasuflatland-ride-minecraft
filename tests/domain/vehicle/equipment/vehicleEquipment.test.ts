@@ -82,9 +82,22 @@ describe("Vehicle.switchEquipment (ADR 0024, 0138)", () => {
 
   it("keeps its cooldown apart from the headlight switch", () => {
     const v = vehicle();
-    expect(v.flipHeadlightSwitch(asPlayerId("d"), 0)).toBe(true);
+    v.tick({
+      tick: 0,
+      headlights: false,
+      riders: [driver],
+      deckSeatInputs: [],
+      location: { x: 0, y: 64, z: 0 },
+      velocity: { x: 0, y: 0, z: 0 },
+      onGround: true,
+      solidAt: () => false,
+      waterAt: () => false,
+      blockTypes: () => [],
+      nearby: () => [],
+    });
+    expect(v.switchHeadlights(driver.id, 0)).toBe("on");
     expect(v.switchEquipment(asPlayerId("d"), BLADE_SWITCH, 1)).toBe(true);
-    expect(v.flipHeadlightSwitch(asPlayerId("d"), 2)).toBe(false);
+    expect(v.switchHeadlights(driver.id, 2)).toBeUndefined();
   });
 });
 

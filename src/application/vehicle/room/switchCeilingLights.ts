@@ -21,7 +21,7 @@ export class SwitchCeilingLights {
   /** Returns whether the ceiling lights turned on or off. */
   execute(cmd: SwitchCeilingLightsCommand): boolean {
     const vehicle = this.repo.get(cmd.vehicleId);
-    if (!vehicle || vehicle.atTheWheel(cmd.playerId)) return false;
+    if (vehicle?.lightSwitchOf(cmd.playerId) !== "room") return false;
     return (
       vehicle
         .capability(CAMPER_ROOM)
@@ -32,7 +32,7 @@ export class SwitchCeilingLights {
   /** Whether the player's use would reach the ceiling lights, without switching them. */
   canSwitch(cmd: SwitchCeilingLightsCommand): boolean {
     const vehicle = this.repo.get(cmd.vehicleId);
-    if (!vehicle || vehicle.atTheWheel(cmd.playerId)) return false;
+    if (vehicle?.lightSwitchOf(cmd.playerId) !== "room") return false;
     return (
       vehicle
         .capability(CAMPER_ROOM)

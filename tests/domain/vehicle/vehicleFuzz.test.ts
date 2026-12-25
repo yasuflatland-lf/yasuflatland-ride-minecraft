@@ -38,6 +38,7 @@ it.each(VEHICLE_KINDS)(
         const log = new PropertyLog();
         samples.forEach((s, tick) => {
           const out = vehicle.tick({
+            headlights: false,
             tick,
             riders: riderViews(kind, s.riders, vehicle.yaw),
             testInput: s.testInput,
@@ -80,6 +81,7 @@ it.each(VEHICLE_KINDS)(
             const riders = riderViews(kind, s.riders, vehicle.yaw);
             const ids = new Set(riders.map((r) => r.id));
             const out = vehicle.tick({
+              headlights: false,
               tick,
               riders,
               testInput: s.testInput,
