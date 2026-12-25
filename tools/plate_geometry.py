@@ -3,42 +3,12 @@
 import math
 from typing import NamedTuple
 
-Vec3 = tuple[float, float, float]
+from vec3 import Vec3, add, cross, dot, length, mul, norm, sub
 
 
 def js_round(x) -> int:
     # Python rounds ties to even. The JS prototype uses Math.round, which rounds ties up.
     return math.floor(x + 0.5)
-
-
-def add(a, b):
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
-
-
-def sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def mul(a, s):
-    return (a[0] * s, a[1] * s, a[2] * s)
-
-
-def dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1],
-            a[2] * b[0] - a[0] * b[2],
-            a[0] * b[1] - a[1] * b[0])
-
-
-def length(a):
-    return math.hypot(*a)
-
-
-def norm(a):
-    return mul(a, 1 / (length(a) or 1))
 
 
 def in_poly(x, y, poly):

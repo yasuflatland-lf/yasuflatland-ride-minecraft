@@ -11,11 +11,16 @@ import {
   PLAYER_TYPE,
   VEHICLE_FAMILY,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
+
+const game = fakeBedrock.world;
 
 type DimensionId = (typeof DIMENSION_IDS)[number];
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const stub = (id: string, isValid = true) =>
   ({ id, isValid }) as unknown as Entity;

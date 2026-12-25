@@ -4,7 +4,7 @@ import { MOTION } from "./constants";
 export type SolidAt = (ahead: number, side: number, dy: number) => boolean;
 
 /** The 3 look-ahead rays (center, left, right; a positive side is the vehicle's right). */
-export function stepLanes(laneOffset: number): readonly number[] {
+function stepLanes(laneOffset: number): readonly number[] {
   return Object.freeze([0, -laneOffset, laneOffset]);
 }
 

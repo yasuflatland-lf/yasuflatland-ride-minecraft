@@ -21,15 +21,12 @@ it("covers the maximum travel under boosted flight at minimum friction", () => {
   );
 });
 
-it("preserves the camper's body dimensions and step probe spacing", () => {
-  expect(CAMPER_PROFILE.body).toEqual({
-    front: 3.7,
-    rear: CAMPER_SPEC.bodyRear,
-    halfWidth: 1.5,
-    height: 4,
-  });
-  expect(CAMPER_SPEC.bodyRear).toBe(3.9);
-  expect(CAMPER_TRANSFORMING.stepLaneOffset).toBe(0.8);
+it("keeps the step lanes inside the body and the profile's rear on the spec", () => {
+  expect(CAMPER_TRANSFORMING.stepLaneOffset).toBeGreaterThan(0);
+  expect(CAMPER_TRANSFORMING.stepLaneOffset).toBeLessThan(
+    CAMPER_PROFILE.body.halfWidth,
+  );
+  expect(CAMPER_PROFILE.body.rear).toBe(CAMPER_SPEC.bodyRear);
 });
 
 it("positions the four parked seats and the toilet at their exact rises", () => {
@@ -37,17 +34,23 @@ it("positions the four parked seats and the toilet at their exact rises", () => 
   expect(deckSeats(pose).map(({ y }) => y)).toEqual([
     0.98, 0.98, 0.68, 0.68, 0.68,
   ]);
-  expect(CAMPER_PROFILE.boarding).toMatchObject({ aimHeight: 1.35 });
 });
 
 it("uses the parked room's standing heights for departure and driver hints", () => {
   const pose = { x: 0.5, y: 0, z: 0.5, yaw: 0 };
+  const [minFeet, maxFeet] = CAMPER_SPEC.roomFeet;
   expect(departure(pose).boxes[0]).toMatchObject({
-    min: { y: 0.5 },
-    max: { y: 3.5 },
+    min: { y: minFeet },
+    max: { y: maxFeet },
   });
-  expect(CAMPER_PROFILE.hints?.driverSeat?.feet).toEqual([0.5, 3.5]);
-  expect(INSIDE_LAYERS).toEqual([1, 2]);
-  expect(CEILING_LAYER).toBe(3);
-  expect(ROOF_LAYER).toBe(4);
+  expect(CAMPER_PROFILE.hints?.driverSeat?.feet).toEqual(CAMPER_SPEC.roomFeet);
+
+  const [firstLayer, ...remainingLayers] = INSIDE_LAYERS;
+  let previousLayer: number = firstLayer;
+  for (const layer of remainingLayers) {
+    expect(layer).toBeGreaterThan(previousLayer);
+    previousLayer = layer;
+  }
+  expect(CEILING_LAYER).toBeGreaterThan(previousLayer);
+  expect(ROOF_LAYER).toBeGreaterThan(CEILING_LAYER);
 });

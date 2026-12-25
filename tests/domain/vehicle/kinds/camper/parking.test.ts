@@ -57,6 +57,7 @@ import { DOCK } from "../../../../../src/domain/vehicle/motion/dock";
 import { camperRoom, showerFeet } from "../../../../support/camperRoom";
 import { decorItemId, decorSlotId } from "../../../../support/decorIds";
 import { defined } from "../../../../support/defined";
+import { recordSteps } from "../../../../support/engineCommands";
 import { hingedOpening } from "../../../../support/storageOpening";
 
 const PUSH = { moveX: 0, moveY: 1, jump: false };
@@ -115,9 +116,11 @@ function fixture(dockDecor?: string, yaw = 37) {
   const step = (raw?: RawInput): DriveStep =>
     drive.step(raw, { ...ctx, tick: ctx.tick++ });
   const park = () => {
-    for (let i = 0; i < DOCK.ticks; i++) step();
+    for (let i = 0; i < DOCK.ticks - 1; i++) step();
+    return step();
   };
   return {
+    log: recordSteps(drive),
     laid,
     blocks,
     blockTypes,
@@ -148,10 +151,10 @@ it("holds only the pose on tick 20, lays the room next tick, and scans once", ()
     ...compartmentCells(f.pose, [], new Set()),
   ]);
   expect(f.blockTypes).toHaveBeenCalledExactlyOnceWith([
-    ...parkCheckCells(f.pose),
+    ...parkCheckCells(f.pose, STORAGE_DOORS),
     ...wallFootCells(f.pose),
   ]);
-  expect(f.drive.inspect().parked).toBe(true);
+  expect(f.log.value("docked")).toBe(true);
   expect(f.drive.speed).toBe(0);
 });
 
@@ -170,7 +173,12 @@ it("refuses any blocking cell once per stop, then retries after the stick resets
       (index, type) => {
         const f = fixture();
         f.blocks.set(
-          cellKey(defined(parkCheckCells(f.pose)[index], "checked cell")),
+          cellKey(
+            defined(
+              parkCheckCells(f.pose, STORAGE_DOORS)[index],
+              "checked cell",
+            ),
+          ),
           type,
         );
         for (let i = 1; i <= 60; i++) {
@@ -184,8 +192,8 @@ it("refuses any blocking cell once per stop, then retries after the stick resets
         expect(f.blockTypes).toHaveBeenCalledTimes(1);
         f.step(PUSH);
         f.blocks.clear();
-        f.park();
-        expect(f.drive.inspect().parked).toBe(true);
+        expect(f.park().dock?.hold).toEqual(f.pose);
+        expect(f.log.value("docked")).toBe(true);
         expect(f.blockTypes).toHaveBeenCalledTimes(2);
       },
     ),
@@ -207,12 +215,10 @@ it("parks over a grass block rising into a front floor corner outside the collis
         f.blocks.set(cellKey(grass), "minecraft:short_grass");
         const above = { ...raised, y: raised.y + 1 };
         if (plantsOnTop) f.blocks.set(cellKey(above), "minecraft:short_grass");
-        const messages = Array.from(
-          { length: DOCK.ticks },
-          () => f.step().message,
-        );
-        expect(messages).not.toContain("cannot_park");
-        expect(f.drive.inspect().parked).toBe(true);
+        const steps = Array.from({ length: DOCK.ticks }, () => f.step());
+        expect(steps.map((step) => step.message)).not.toContain("cannot_park");
+        expect(steps.at(-1)?.dock?.hold).toEqual(f.pose);
+        expect(f.log.value("docked")).toBe(true);
         const clear = defined(f.step().clear, "clear list");
         expect(new Set(clear.map(cellKey))).toEqual(
           new Set([grass, ...(plantsOnTop ? [above] : [])].map(cellKey)),
@@ -235,7 +241,10 @@ it("clears only decorations once on the tick after parking, top first", async ()
         const f = fixture();
         const expected = indices
           .map((i) => ({
-            ...defined(parkCheckCells(f.pose)[i], "decoration cell"),
+            ...defined(
+              parkCheckCells(f.pose, STORAGE_DOORS)[i],
+              "decoration cell",
+            ),
             typeId,
           }))
           .sort((a, b) => b.y - a.y);
@@ -314,7 +323,7 @@ it("departs on the stick press, undocks before properties, and boards deck rider
   ]);
   expect(out.depart).toEqual(departure(f.pose));
   expect(out.boardDeckRiders).toBe(true);
-  expect(f.drive.inspect().parked).toBe(false);
+  expect(f.log.value("docked")).toBe(false);
   expect(f.blockTypes).toHaveBeenLastCalledWith([
     ...cargoCells(f.pose),
     ...slotCells(f.pose),
@@ -540,10 +549,13 @@ it("checks both exit cells before parking and departs with the overflow exit eve
       (index, typeId) => {
         const f = fixture();
         const cell = defined(exitCells(f.pose)[index], "exit cell");
-        expect(parkCheckCells(f.pose).map(cellKey)).toContain(cellKey(cell));
+        expect(parkCheckCells(f.pose, STORAGE_DOORS).map(cellKey)).toContain(
+          cellKey(cell),
+        );
         f.blocks.set(cellKey(cell), "minecraft:stone");
-        f.park();
-        expect(f.drive.inspect().parked).toBe(false);
+        const refused = f.park();
+        expect(refused.dock).toBeUndefined();
+        expect(refused.message).toBe("cannot_park");
         f.step(PUSH);
         f.blocks.clear();
         f.park();
@@ -587,7 +599,7 @@ it("recovers a clear unlaid room immediately and clears matching plants once", a
         ...compartmentCells(f.pose, [], new Set()),
       ]);
       expect(f.blockTypes).toHaveBeenCalledExactlyOnceWith([
-        ...parkCheckCells(f.pose),
+        ...parkCheckCells(f.pose, STORAGE_DOORS),
         ...wallFootCells(f.pose),
       ]);
       for (let tick = 0; tick < 30; tick++)
@@ -1458,7 +1470,7 @@ it("keeps the compact toilet seat while parked and ignores its stick (ADR 0095)"
   expect(out.dock?.seats.every((seat) => seat?.stand !== undefined)).toBe(true);
   expect(out.boardDeckRiders).toBe(false);
   expect(out.depart).toBeUndefined();
-  expect(f.drive.inspect().parked).toBe(true);
+  expect(f.log.value("docked")).toBe(true);
 });
 
 it("restores dashboard saves at the new spots in every facing and relocates gear that no longer fits", () => {

@@ -6,7 +6,7 @@ import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxFromSize, boxOf, cellsOf } from "../../../src/domain/build/box";
+import { boxFromSize, cellBox, cellsOf } from "../../../src/domain/build/box";
 import {
   borrowedClipboard,
   clipboardOf,
@@ -52,7 +52,7 @@ function setup(anchor = cellOf({ x: 0, y: 1, z: 0 }), blockCount = 8) {
   const repo = new FakeSessions(store);
   const session = repo.getOrCreate(playerId);
   store.live.add(handle);
-  const box = boxOf(
+  const box = cellBox(
     anchor,
     cellOf({
       x: anchor.x + 1,

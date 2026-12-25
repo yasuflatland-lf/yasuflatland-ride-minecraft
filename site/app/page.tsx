@@ -5,7 +5,10 @@ export default function Page() {
     <main className="page">
       <header>
         <h1 className="display">Structure Pack Maker</h1>
-        <p>Turn .mcstructure files into one pack for the Structure Placer.</p>
+        <p>
+          Turn .mcstructure files into one pack for the Structure Placer. The
+          Structure Placer lists the pack under its pack name.
+        </p>
       </header>
       <PackMaker />
       <footer className="caption">

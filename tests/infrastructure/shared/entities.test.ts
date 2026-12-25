@@ -1,12 +1,17 @@
 import type { Dimension, Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { DIMENSION_IDS } from "../../../src/infrastructure/shared/dimensions";
 import * as entities from "../../../src/infrastructure/shared/entities";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const at = { x: 1, y: 64, z: 2 };
 
@@ -19,7 +24,7 @@ it("lists loaded ids of one type across every dimension in order", async () => {
       const dimensions = groups.map((group) => ({
         getEntities: vi.fn(() => group),
       }));
-      game.getDimension.mockImplementation(
+      world.getDimension.mockImplementation(
         (id) => dimensions[DIMENSION_IDS.indexOf(id)],
       );
 
@@ -88,10 +93,10 @@ it("still returns undefined when removing the failed entity throws", () => {
 it("filters nearby entities by dimension, type, center and radius", () => {
   const dimension = asDimensionId("nether");
   const getEntities = vi.fn().mockReturnValueOnce([]).mockReturnValueOnce([{}]);
-  game.getDimension.mockReturnValue({ getEntities });
+  world.getDimension.mockReturnValue({ getEntities });
   expect(entities.hasEntityNear(dimension, "test:gear", at, 1.75)).toBe(false);
   expect(entities.hasEntityNear(dimension, "test:gear", at, 1.75)).toBe(true);
-  expect(game.getDimension).toHaveBeenCalledWith(dimension);
+  expect(world.getDimension).toHaveBeenCalledWith(dimension);
   expect(getEntities).toHaveBeenCalledWith({
     type: "test:gear",
     location: at,
@@ -105,7 +110,7 @@ it.each(["dimension", "query"])(
     const unavailable = () => {
       throw new Error("unavailable");
     };
-    game.getDimension.mockImplementation(
+    world.getDimension.mockImplementation(
       stage === "dimension"
         ? unavailable
         : () => ({ getEntities: unavailable }),

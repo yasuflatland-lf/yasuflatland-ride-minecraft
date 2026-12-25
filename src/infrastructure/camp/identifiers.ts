@@ -217,12 +217,9 @@ export const TEST_ROOF_TENT_HIT_EVENT =
 export const TEST_ROOF_TENT_HOST_REMOVE_EVENT = /* @__PURE__ */ id(
   "test_roof_tent_host_remove",
 );
-/** Seat hooks take `<tent or host id> <stand-in entity id>`. */
+/** The seat hook takes `<tent id> <stand-in entity id>`. */
 export const TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT = /* @__PURE__ */ id(
   "test_roof_tent_occupant_seat",
-);
-export const TEST_ROOF_TENT_DRIVER_SEAT_EVENT = /* @__PURE__ */ id(
-  "test_roof_tent_driver_seat",
 );
 
 export const ROOF_TENT_MENU_TITLE = "yasu_ride.message.roof_tent_menu";

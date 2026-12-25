@@ -3,6 +3,7 @@ import { ModalFormData } from "@minecraft/server-ui";
 import type { ListStructures } from "../../../application/build/listStructures";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
+import type { BuildFeedback } from "../../../application/build/ports/feedback";
 import { liftOf } from "../../../domain/build/clipboard/clipboard";
 import {
   type BuildMenuEntryId,
@@ -31,6 +32,7 @@ import {
   TERRACE_ROLES,
 } from "../../../domain/build/stairs/contents";
 import { stairCellCount } from "../../../domain/build/stairs/roles";
+import type { StructureInfo } from "../../../domain/build/structure/info";
 import {
   fillBelowBox,
   removeAboveBox,
@@ -41,6 +43,13 @@ import { asPlayerId } from "../../../domain/shared/ids";
 import { chooseFromForm, chooseFromFormResult } from "../../shared/choiceForm";
 import { createExclusiveGuard } from "../../shared/exclusiveForm";
 import { BUILD_FORM } from "../identifiers";
+
+function structureButton({ name, size }: StructureInfo) {
+  return {
+    id: `structure:${name}`,
+    label: { text: `${name}  ${size.x}x${size.y}x${size.z}` },
+  };
+}
 
 function menuLabel(
   entry: MenuEntry<
@@ -79,7 +88,11 @@ export class BedrockBuildMenus implements BuildMenus {
     private readonly repo: BuildSessionRepository,
     private readonly choices: MenuChoices,
     private readonly world: Pick<BuildBlockWorld, "heightRange">,
-    private readonly listStructures: Pick<ListStructures, "execute">,
+    private readonly listStructures: Pick<
+      ListStructures,
+      "firstStep" | "rowsOf"
+    >,
+    private readonly feedback: Pick<BuildFeedback, "showMessage">,
   ) {}
 
   showStructurePicker(player: Player): Promise<void> {
@@ -87,32 +100,63 @@ export class BedrockBuildMenus implements BuildMenus {
   }
 
   private async structurePicker(player: Player): Promise<void> {
-    const entries = this.listStructures.execute();
-    const answer = await chooseFromFormResult<string>(
-      player,
-      BUILD_FORM.pickStructureTitle,
-      [
-        ...entries.map(({ name, size }) => ({
-          id: name,
-          label: { text: `${name}  ${size.x}x${size.y}x${size.z}` },
-        })),
-        { id: "", textKey: BUILD_FORM.typeName },
-      ],
-    );
-    if (!player.isValid || answer.status !== "answered") return;
-    let name = answer.choice;
-    const typed = !name;
-    if (typed) {
-      const response = await new ModalFormData()
-        .title({ translate: BUILD_FORM.typeName })
-        .textField({ translate: BUILD_FORM.typeNameLabel }, "")
-        .show(player);
-      const value = response.formValues?.[0];
-      if (!player.isValid || response.canceled || typeof value !== "string")
-        return;
-      name = value.trim();
+    const playerId = asPlayerId(player.id);
+    while (true) {
+      const { packs, direct, typed } = this.listStructures.firstStep();
+      const answer = await chooseFromFormResult<string>(
+        player,
+        BUILD_FORM.pickStructureTitle,
+        [
+          ...packs.map((pack) => ({
+            id: `pack:${pack}`,
+            label: { translate: BUILD_FORM.structurePack, with: [pack] },
+          })),
+          ...direct.map(structureButton),
+          ...typed.map(structureButton),
+          { id: "type-name:", textKey: BUILD_FORM.typeName },
+        ],
+      );
+      if (!player.isValid || answer.status !== "answered") return;
+      let choice = answer.choice;
+      if (choice.startsWith("pack:")) {
+        const pack = choice.slice("pack:".length);
+        const rows = this.listStructures.rowsOf(pack);
+        if (!rows.length) {
+          this.feedback.showMessage(playerId, { message: "structureNotFound" });
+          continue;
+        }
+        const selection = await chooseFromFormResult<string>(
+          player,
+          BUILD_FORM.pickStructureTitle,
+          [
+            ...rows.map(structureButton),
+            { id: "back", textKey: BUILD_FORM.back },
+          ],
+          { translate: BUILD_FORM.structurePackBody, with: [pack] },
+        );
+        if (!player.isValid || selection.status !== "answered") return;
+        if (selection.choice === "back") continue;
+        choice = selection.choice;
+      }
+      if (choice === "type-name:") {
+        const response = await new ModalFormData()
+          .title({ translate: BUILD_FORM.typeName })
+          .textField({ translate: BUILD_FORM.typeNameLabel }, "")
+          .show(player);
+        const value = response.formValues?.[0];
+        if (!player.isValid || response.canceled || typeof value !== "string")
+          return;
+        const name = value.trim();
+        if (name) this.choices.chooseStructure(playerId, name, true);
+      } else {
+        this.choices.chooseStructure(
+          playerId,
+          choice.slice("structure:".length),
+          false,
+        );
+      }
+      return;
     }
-    if (name) this.choices.chooseStructure(asPlayerId(player.id), name, typed);
   }
 
   showShapeMenu(player: Player): Promise<void> {

@@ -1,11 +1,14 @@
 import { world } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { registerCutDrops } from "../../../../src/infrastructure/vehicle/bedrock/handlers/cutDrops";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  world: { afterEvents: { entitySpawn: { subscribe: vi.fn() } } },
-  EntityInitializationCause: { Loaded: "Loaded" },
-}));
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule({
+    EntityInitializationCause: { Loaded: "Loaded" },
+  }),
+);
 it("sweeps spawned entities but not loaded ones", () => {
   const sweep = vi.fn();
   registerCutDrops(sweep);

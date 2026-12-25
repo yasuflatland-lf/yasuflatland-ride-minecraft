@@ -8,6 +8,11 @@ export const RESERVED_STRUCTURE_NAMESPACES = [
   "yasu_ride",
 ] as const;
 
+export function packOf(name: string): string {
+  const separator = name.indexOf(":");
+  return separator < 0 ? "mystructure" : name.slice(0, separator);
+}
+
 export function parseStructureName(raw: string): StructureName | undefined {
   const name = raw.trim();
   if (!name || name.length > BUILD_SPEC.placerNameMaxLength) return undefined;

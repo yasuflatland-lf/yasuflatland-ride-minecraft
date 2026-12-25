@@ -4,36 +4,14 @@ import { SwitchBeachChairForm } from "../../../src/application/resort/switchBeac
 import { registerBeachChairInteraction } from "../../../src/infrastructure/resort/bedrock/handlers/beachChairInteraction";
 import { BEACH_CHAIR } from "../../../src/infrastructure/resort/identifiers";
 import { fakeBeachChairWorld } from "../../application/resort/fakeBeachChairWorld";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => {
-  const callbacks = new Map<string, (ev: unknown) => void>();
-  const events = new Proxy(
-    {},
-    {
-      get: (_, name: string) => ({
-        subscribe: (fn: (ev: unknown) => void) => callbacks.set(name, fn),
-      }),
-    },
-  );
-  return {
-    callbacks,
-    events,
-    run: vi.fn(),
-    choose: vi.fn(),
-    tick: 10,
-    dye: false,
-  };
-});
-vi.mock("@minecraft/server", () => ({
-  world: { beforeEvents: game.events },
-  system: {
-    beforeEvents: game.events,
-    run: game.run,
-    get currentTick() {
-      return game.tick;
-    },
-  },
-}));
+const { events, system } = fakeBedrock;
+
+const game = vi.hoisted(() => ({ choose: vi.fn(), dye: false }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 vi.mock("../../../src/infrastructure/shared/dyes", () => ({
   heldDye: () => (game.dye ? "red" : undefined),
 }));
@@ -41,10 +19,11 @@ vi.mock("../../../src/infrastructure/shared/choiceForm", () => ({
   chooseFromFormResult: game.choose,
 }));
 beforeEach(() => {
+  resetFakeBedrock();
   vi.restoreAllMocks();
   vi.clearAllMocks();
-  game.callbacks.clear();
-  game.tick = 10;
+
+  fakeBedrock.tick = 10;
   game.dye = false;
 });
 function fixture() {
@@ -79,7 +58,9 @@ function fixture() {
 }
 it("cancels and defers chair presses, ignores dyes and serializes pending forms", async () => {
   const f = fixture();
-  const press = game.callbacks.get("playerInteractWithEntity");
+  const press = events
+    .handlers("world.beforeEvents.playerInteractWithEntity")
+    .at(-1);
   const ev = {
     player: f.player,
     target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => false },
@@ -98,11 +79,11 @@ it("cancels and defers chair presses, ignores dyes and serializes pending forms"
   press?.(ev);
   press?.(ev);
   expect(ev.cancel).toBe(true);
-  expect(game.run).toHaveBeenCalledTimes(1);
-  game.run.mock.calls[0]?.[0]();
-  game.tick++;
+  expect(system.run).toHaveBeenCalledTimes(1);
+  system.run.mock.calls[0]?.[0]();
+  fakeBedrock.tick++;
   press?.(ev);
-  game.run.mock.calls[1]?.[0]();
+  system.run.mock.calls[1]?.[0]();
   expect(game.choose).toHaveBeenCalledTimes(1);
   expect(game.choose).toHaveBeenCalledWith(
     f.player,
@@ -125,11 +106,11 @@ it.each(["cancelled", "busy", "unanswered", "unavailable"])(
   async (status) => {
     const f = fixture();
     game.choose.mockResolvedValue({ status });
-    game.callbacks.get("playerInteractWithEntity")?.({
+    events.handlers("world.beforeEvents.playerInteractWithEntity").at(-1)?.({
       player: f.player,
       target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => false },
     });
-    game.run.mock.calls[0]?.[0]();
+    system.run.mock.calls[0]?.[0]();
     await Promise.resolve();
     await Promise.resolve();
     expect(f.choose).not.toHaveBeenCalled();
@@ -143,9 +124,9 @@ it("leaves folded presses with a registered item to tabletop hosting", () => {
     target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
     cancel: false,
   };
-  game.callbacks.get("playerInteractWithEntity")?.(ev);
+  events.handlers("world.beforeEvents.playerInteractWithEntity").at(-1)?.(ev);
   expect(ev.cancel).toBe(false);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(system.run).not.toHaveBeenCalled();
 });
 it.each([undefined, "minecraft:stick", "minecraft:stone"])(
   "cancels folded presses with %s and unfolds without a menu",
@@ -157,12 +138,14 @@ it.each([undefined, "minecraft:stick", "minecraft:stone"])(
       target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
       cancel: false,
     };
-    const press = game.callbacks.get("playerInteractWithEntity");
+    const press = events
+      .handlers("world.beforeEvents.playerInteractWithEntity")
+      .at(-1);
     press?.(ev);
     press?.(ev);
     expect(ev.cancel).toBe(true);
-    expect(game.run).toHaveBeenCalledTimes(1);
-    game.run.mock.calls[0]?.[0]();
+    expect(system.run).toHaveBeenCalledTimes(1);
+    system.run.mock.calls[0]?.[0]();
     expect(f.unfold).toHaveBeenCalledExactlyOnceWith({
       id: "chair",
       player: "p",
@@ -177,11 +160,11 @@ it("refuses unfolding a table with a hosted item", () => {
     occupied: false,
     somethingOnTop: true,
   });
-  game.callbacks.get("playerInteractWithEntity")?.({
+  events.handlers("world.beforeEvents.playerInteractWithEntity").at(-1)?.({
     player: f.player,
     target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
   });
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(f.world.setForm).not.toHaveBeenCalled();
   expect(f.world.showRefused).toHaveBeenCalledWith("p", "somethingOnTop");
 });

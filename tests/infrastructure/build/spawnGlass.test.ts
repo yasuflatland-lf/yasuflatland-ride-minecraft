@@ -1,11 +1,14 @@
 import type { Block, Entity, Player } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { Debounces } from "../../../src/domain/shared/debounce";
 import { spawnGlassTarget } from "../../../src/infrastructure/build/bedrock/handlers/spawnGlass";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const system = vi.hoisted(() => ({ currentTick: 0 }));
-vi.mock("@minecraft/server", () => ({ system }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const player = {
   id: "builder",
@@ -35,14 +38,14 @@ it("floors the player's feet in their current dimension", () => {
 it("requires a quiet gap after the most recent press", () => {
   const { target, execute } = setup();
   const R = BUILD_SPEC.pasteRepeatTicks;
-  system.currentTick = 0;
+  fakeBedrock.tick = 0;
   target.switchFor(player);
-  system.currentTick = R - 1;
+  fakeBedrock.tick = R - 1;
   target.switchFor(player);
-  system.currentTick = 2 * R - 2;
+  fakeBedrock.tick = 2 * R - 2;
   target.switchFor(player);
   expect(execute).toHaveBeenCalledTimes(1);
-  system.currentTick = 3 * R - 2;
+  fakeBedrock.tick = 3 * R - 2;
   target.switchFor(player);
   expect(execute).toHaveBeenCalledTimes(2);
 });

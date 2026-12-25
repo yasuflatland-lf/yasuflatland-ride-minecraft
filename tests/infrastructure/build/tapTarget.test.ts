@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -12,25 +12,21 @@ import {
 } from "../../../src/infrastructure/build/identifiers";
 import { nether } from "../../application/build/fakes";
 import { wandFixture } from "../../application/build/fakes/pressWand";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({
-  hit: vi.fn(),
-  interact: vi.fn(),
-  run: vi.fn(),
-  tick: 0,
-}));
-vi.mock("@minecraft/server", () => ({
-  world: {
-    afterEvents: { entityHitEntity: { subscribe: engine.hit } },
-    beforeEvents: { playerInteractWithEntity: { subscribe: engine.interact } },
-  },
-  system: {
-    run: engine.run,
-    get currentTick() {
-      return engine.tick;
-    },
-  },
-}));
+const { events } = fakeBedrock;
+
+const onEntityHitEntity = events.signal(
+  "world.afterEvents.entityHitEntity",
+).subscribe;
+const onPlayerInteractWithEntity = events.signal(
+  "world.beforeEvents.playerInteractWithEntity",
+).subscribe;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const playerId = asPlayerId("owner");
 const start = cellOf({ x: 0, y: 64, z: 0 });
@@ -39,7 +35,7 @@ const target = { id: "target", typeId: TAP_TARGET_TYPE };
 
 function setup({ ownsTarget = true, holdsWand = true, end = cell } = {}) {
   vi.clearAllMocks();
-  engine.tick = 0;
+  fakeBedrock.tick = 0;
   const { repo, aim, world: blocks, feedback, press } = wandFixture();
   blocks.put(start, blockStateOf("minecraft:stone"));
   aim.target = {
@@ -110,17 +106,17 @@ function setup({ ownsTarget = true, holdsWand = true, end = cell } = {}) {
         ray: aim.target?.ray,
       }),
     hit: () =>
-      engine.hit.mock.lastCall?.[0]({
+      onEntityHitEntity.mock.lastCall?.[0]({
         damagingEntity: player,
         hitEntity: target,
       }),
     interact: () => {
       const ev = { player, target, cancel: false };
-      engine.interact.mock.lastCall?.[0](ev);
+      onPlayerInteractWithEntity.mock.lastCall?.[0](ev);
       return ev;
     },
     flush: () => {
-      for (const [run] of engine.run.mock.calls) run();
+      for (const [run] of fakeBedrock.system.run.mock.calls) run();
     },
   };
 }
@@ -165,7 +161,7 @@ it.each([true, false])(
     expect(f.interact().cancel).toBe(true);
     if (!hitFirst) {
       expect(f.session.flow.kind).toBe("point1");
-      expect(f.debounce.ready(playerId, engine.tick)).toBe(false);
+      expect(f.debounce.ready(playerId, fakeBedrock.tick)).toBe(false);
       f.hit();
     }
     f.flush();
@@ -184,6 +180,6 @@ it.each([{ ownsTarget: false }, { holdsWand: false }])(
     expect(f.interact().cancel).toBe(true);
     f.flush();
     expect(f.session.flow.kind).toBe("point1");
-    expect(f.debounce.ready(playerId, engine.tick)).toBe(true);
+    expect(f.debounce.ready(playerId, fakeBedrock.tick)).toBe(true);
   },
 );

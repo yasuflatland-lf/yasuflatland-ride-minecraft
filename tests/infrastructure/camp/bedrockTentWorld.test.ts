@@ -1,3 +1,4 @@
+import { BlockPermutation } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FoldLegacyTents } from "../../../src/application/camp/foldLegacyTents";
@@ -39,18 +40,14 @@ import {
 import type { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
 import type { CellLayer } from "../../../src/infrastructure/shared/laidCells";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn(), getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  BlockPermutation: { resolve: vi.fn() },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const DIM = asDimensionId("minecraft:overworld");
 const POSE: TentPose = {
@@ -782,9 +779,9 @@ describe("BedrockTentWorld (ADR 0131)", () => {
       const { world, dimension, player, cell } = closingFixture();
       dimension.getBlock.mockReturnValue({
         typeId: TENT_FLAP_BLOCK,
-        permutation: {
-          getAllStates: vi.fn(() => ({ [TENT_OPEN_STATE]: open })),
-        },
+        permutation: BlockPermutation.resolve(TENT_FLAP_BLOCK, {
+          [TENT_OPEN_STATE]: open,
+        }),
       });
       expect(world.clearPlayersForClose(TENT, "bedroom")).toBe(open);
       if (open)
