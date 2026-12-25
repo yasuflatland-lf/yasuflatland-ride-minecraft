@@ -1,14 +1,14 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
-  SPORTSBOAT_ATTITUDE,
   stepRoll,
   stepTrim,
 } from "../../../../../src/domain/vehicle/kinds/sportsboat/attitude";
 import { SPORTSBOAT_MOTION } from "../../../../../src/domain/vehicle/kinds/sportsboat/profile";
+import { SPORTSBOAT_SPEC } from "../../../../../src/domain/vehicle/kinds/sportsboat/spec";
 
 const { maxTrim, maxRoll, trimRiseRate, trimSettleRate, rollRate } =
-  SPORTSBOAT_ATTITUDE;
+  SPORTSBOAT_SPEC.attitude;
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
 const trim = number(0, maxTrim);

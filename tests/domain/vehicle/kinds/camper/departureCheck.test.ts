@@ -55,7 +55,10 @@ it("allows an occupied parking cell only when the camper owns the observed block
   await fc.assert(
     fc.property(
       pose.chain((p) =>
-        fc.tuple(fc.constant(p), fc.constantFrom(...parkCheckCells(p))),
+        fc.tuple(
+          fc.constant(p),
+          fc.constantFrom(...parkCheckCells(p, STORAGE_DOORS)),
+        ),
       ),
       observedType,
       fc.boolean(),

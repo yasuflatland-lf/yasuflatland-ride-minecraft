@@ -26,7 +26,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/index";
 import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
-import { DOOR_BY_SEAT } from "../../../src/domain/vehicle/kinds/suv/entity";
+import { doorCommands } from "../../../src/domain/vehicle/kinds/suv/entity";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import {
   SUV_SPEC,
@@ -34,7 +34,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights";
 import { MOTION } from "../../../src/domain/vehicle/motion/constants";
-import { stepLanes } from "../../../src/domain/vehicle/motion/stepUp";
+
 import type { VehicleProfile } from "../../../src/domain/vehicle/profile";
 import { RamSensor } from "../../../src/domain/vehicle/ram";
 import { Seating } from "../../../src/domain/vehicle/seating";
@@ -172,7 +172,7 @@ class Sim {
           .filter((c) => c.type === "playAnimation")
           .map(
             (c) =>
-              `vacated:${DOOR_BY_SEAT.indexOf(c.name as (typeof DOOR_BY_SEAT)[number])}:${c.name}`,
+              `vacated:${SUV_PROFILE.seats.positions.findIndex((_, seat) => doorCommands(seat).some((command) => command.type === "playAnimation" && command.name === c.name))}:${c.name}`,
           ),
       );
     }
@@ -371,7 +371,9 @@ describe("Vehicle (aggregate)", () => {
     await fc.assert(
       fc.property(
         fc.integer({ min: -180, max: 179 }),
-        fc.constantFrom(...stepLanes(SUV_TRANSFORMING.stepLaneOffset)),
+        fc
+          .integer({ min: -1, max: 1 })
+          .map((side) => side * SUV_TRANSFORMING.stepLaneOffset),
         (yaw, lane) => {
           const sim = new Sim();
           sim.yaw = yaw;
@@ -590,39 +592,9 @@ describe("Vehicle (aggregate)", () => {
     expect(sim.hits.length).toBeLessThanOrEqual(4);
   });
 
-  it("an empty vehicle breaks after 3 hits, but not while occupied", () => {
-    const player = asPlayerId("p");
-    const empty = createVehicle("suv", asVehicleId("a"), 0);
-    new Sim().run(empty, 1);
-    expect([
-      empty.receiveHit(player, 1),
-      empty.receiveHit(player, 2),
-      empty.receiveHit(player, 3),
-    ]).toEqual([false, false, true]);
-
-    const sim = new Sim();
-    sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: IDLE }];
-    const occupied = createVehicle("suv", asVehicleId("b"), 0);
-    sim.run(occupied, 1);
-    expect([1, 2, 3, 4].map((t) => occupied.receiveHit(player, t))).toEqual([
-      false,
-      false,
-      false,
-      false,
-    ]);
-  });
-
-  it("expires a player's hits even if another player hit the vehicle recently", () => {
+  it("allows take-back when empty", () => {
     const vehicle = createVehicle("suv", asVehicleId("a"), 0);
-    const first = asPlayerId("p1");
-    const second = asPlayerId("p2");
-    const window = SPEC.hitResetTicks;
-    expect(vehicle.receiveHit(first, 0)).toBe(false);
-    expect(vehicle.receiveHit(first, 1)).toBe(false);
-    expect(vehicle.receiveHit(second, window)).toBe(false);
-    expect(vehicle.receiveHit(first, window + 2)).toBe(false);
-    expect(vehicle.receiveHit(second, window + 3)).toBe(false);
-    expect(vehicle.receiveHit(second, window + 4)).toBe(true);
+    expect(vehicle.takeBackRefusal()).toBeUndefined();
   });
 
   it("a rebuilt vehicle keeps its heading and emits no seat events on its first tick with riders already seated", async () => {
@@ -1102,10 +1074,7 @@ describe("seat-taken hook", () => {
                 ),
               );
               expect(outcome.finalCommands).toStrictEqual([
-                ...vacated.flatMap((seat) => [
-                  { type: "playAnimation", name: DOOR_BY_SEAT[seat] },
-                  { type: "playSound", name: "random.door_open" },
-                ]),
+                ...vacated.flatMap(doorCommands),
                 ...taken.map((seat) => ({
                   type: "playSound",
                   name: `taken_${seat}`,
@@ -1226,7 +1195,7 @@ describe("hints (ADR 0086)", () => {
     const front = { x: 0, y: 0, z: BUMPER.boxZ + BUMPER.boxHalf + 0.5 };
     expect(vehicle.hint(front, "other", "touch")).toBeUndefined();
     expect(vehicle.hint(front, "dye", "touch")).toBeUndefined();
-    expect(vehicle.receiveHit(asPlayerId("p"), 0)).toBe(false);
+    expect(vehicle.takeBackRefusal()).toBe("occupied");
   });
 
   it("keeps a shown bumper hint for a player who steps up to the margin into the body", async () => {
@@ -1253,7 +1222,7 @@ describe("hints (ADR 0086)", () => {
     expect(vehicle.hint(at, "dye", "touch")).toBeUndefined();
     expect(vehicle.hint(at, "dye", "touch", HINTS.bumperTouch)).toEqual({
       name: HINTS.bumperTouch,
-      with: [{ number: SPEC.hitsToBreak }, { vehicle: "camper" }],
+      with: [{ number: SPEC.takeBack.hits }, { vehicle: "camper" }],
     });
   });
 
@@ -1272,7 +1241,7 @@ describe("hints (ADR 0086)", () => {
           expect(vehicle.hint(at, "dye", "touch")).toBeUndefined();
           expect(vehicle.hint(at, "dye", "touch", HINTS.bumperTouch)).toEqual({
             name: HINTS.bumperTouch,
-            with: [{ number: SPEC.hitsToBreak }, { vehicle: "camper" }],
+            with: [{ number: SPEC.takeBack.hits }, { vehicle: "camper" }],
           });
           // Another hint than the one shown does not get the margin.
           expect(vehicle.hint(at, "dye", "touch", HINTS.paint)).toBeUndefined();

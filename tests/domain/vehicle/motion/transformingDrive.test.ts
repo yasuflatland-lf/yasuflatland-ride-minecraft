@@ -24,7 +24,7 @@ import {
   SUV_TYRES,
 } from "../../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/suv/spec";
-import { bankSink } from "../../../../src/domain/vehicle/motion/bank";
+import { bankSink, stepBank } from "../../../../src/domain/vehicle/motion/bank";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import {
   climbInput,
@@ -34,6 +34,7 @@ import {
   verticalImpulse,
   verticalSpeed,
 } from "../../../../src/domain/vehicle/motion/forms";
+import { nextGearDown } from "../../../../src/domain/vehicle/motion/landingGear";
 import {
   initialMotion,
   type MotionResult,
@@ -60,6 +61,7 @@ import {
   surfacePolicy,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
+import { recordSteps } from "../../../support/engineCommands";
 import {
   type Body,
   engineStep,
@@ -241,15 +243,28 @@ it("resync sends gravity and form first, then the current bank and gear", async 
       fc.nat(),
       (inputs, index) => {
         const drive = new SuvDrive(0, {});
+        const log = recordSteps(drive);
         const retry = index % inputs.length;
         inputs.forEach(({ raw, depth, onGround }, tick) => {
+          const yaw = drive.yaw;
+          const bank = tick === 0 ? 0 : log.number("bank");
           if (tick === retry) drive.resync();
           const out = drive.step(raw, { ...context(depth), onGround, tick });
           if (tick === retry) {
+            const expectedBank = stepBank(
+              bank,
+              drive.form,
+              yaw,
+              drive.yaw,
+              SUV_MOTION.turnRate,
+              SUV_TRANSFORMING,
+            );
+            // The fixture has solid ground immediately below each gear probe.
+            const down = drive.form !== "hover" && drive.form !== "takeoff";
             expect(out.commands).toEqual([
               ...formCommands(drive.form),
-              bankCommand(drive.inspect().bank),
-              gearCommand(drive.inspect().wheelsDown),
+              bankCommand(expectedBank),
+              gearCommand(down),
             ]);
           }
         });
@@ -343,6 +358,7 @@ it("exposes each step's mapped input, water depth and resulting bank to a kind",
         SUV_TYRES,
         { inputFor },
       );
+      const log = recordSteps(drive);
       expect(drive.observed).toEqual({
         input: groundInputFor(undefined, "car"),
         waterDepth: 0,
@@ -358,7 +374,7 @@ it("exposes each step's mapped input, water depth and resulting bank to a kind",
             SUV_TRANSFORMING.carHeight,
           ),
         });
-        expect(drive.bankAfterStep).toBe(drive.inspect().bank);
+        expect(drive.bankAfterStep).toBe(log.number("bank"));
       });
     }),
   );
@@ -406,6 +422,7 @@ for (const [name, create] of [
           "landing",
         ] as const) {
           const drive = create(initial);
+          const log = recordSteps(drive);
           ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
             const ctx = { ...context(depth), tick, velocity, onGround };
             const out = drive.step(raw, ctx);
@@ -416,7 +433,7 @@ for (const [name, create] of [
               verticalImpulse(
                 clamp(
                   verticalSpeed(form, climbInput(raw), spec) -
-                    bankSink(form, drive.inspect().bank, spec),
+                    bankSink(form, log.number("bank"), spec),
                   -spec.maxClimb,
                   spec.maxClimb,
                 ),
@@ -476,17 +493,33 @@ for (const [name, create] of [
     await fc.assert(
       fc.property(tickSequence, (ticks) => {
         const drive = create();
+        const log = recordSteps(drive);
         let sentBank: number | undefined;
         let sentGear: boolean | undefined;
         ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
           const previousForm = drive.form;
+          const before = drive.yaw;
           const out = drive.step(raw, {
             ...context(depth),
             tick,
             velocity,
             onGround,
           });
-          const { bank, wheelsDown } = drive.inspect();
+          const bank = stepBank(
+            sentBank ?? 0,
+            drive.form,
+            before,
+            drive.yaw,
+            SUV_MOTION.turnRate,
+            SUV_TRANSFORMING,
+          );
+          const wheelsDown = nextGearDown(
+            sentGear ?? true,
+            drive.form,
+            () => true,
+          );
+          expect(log.number("bank")).toBe(bank);
+          expect(log.value("gear_down")).toBe(wheelsDown);
           expect(out.commands).toEqual([
             ...(drive.form === previousForm ? [] : formCommands(drive.form)),
             ...(bank === sentBank ? [] : [bankCommand(bank)]),
@@ -522,6 +555,26 @@ for (const [name, create] of [
 
 it("flies with a finite climb and a level bank when the kind has no bank", async () => {
   const spec = { ...SUV_TRANSFORMING, maxBank: 0 };
+  const turn = { moveX: 1, moveY: 1, jump: false };
+  for (const profile of [spec, SUV_TRANSFORMING]) {
+    const drive = new TransformingDrive(
+      0,
+      { form: "hover" },
+      profile,
+      SUV_MOTION,
+      SUV_TYRES,
+    );
+    const log = recordSteps(drive);
+    const step = drive.step(turn, { ...context(), onGround: false });
+    expect(drive.yaw).not.toBe(0);
+    if (profile === spec) {
+      expect(log.number("bank")).toBe(0);
+      expect(step.impulse.y).toBeCloseTo(0, 14);
+    } else {
+      expect(Math.abs(log.number("bank"))).toBeGreaterThan(0);
+      expect(step.impulse.y).toBeLessThan(0);
+    }
+  }
   await fc.assert(
     fc.property(
       fc.constantFrom<Form>("takeoff", "hover", "landing", "submarine"),
@@ -534,6 +587,7 @@ it("flies with a finite climb and a level bank when the kind has no bank", async
           SUV_MOTION,
           SUV_TYRES,
         );
+        const log = recordSteps(drive);
         ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
           const out = drive.step(raw, {
             ...context(depth),
@@ -542,7 +596,7 @@ it("flies with a finite climb and a level bank when the kind has no bank", async
             onGround,
           });
           expect(Number.isFinite(out.impulse.y)).toBe(true);
-          expect(drive.inspect().bank).toBe(0);
+          expect(log.number("bank")).toBe(0);
           for (const c of out.commands) {
             if (c.type === "setProperty" && c.name === "bank") {
               expect(c.value).toBe(0);
@@ -1272,13 +1326,14 @@ it("a surface kind lowers its wheels while landing once water or a solid block l
           Math.abs(o.x - spot.x) < 1e-9 &&
           Math.abs(o.z - spot.z) < 1e-9;
         const drive = new ScooterDrive(yaw, { form: "landing" });
+        const log = recordSteps(drive);
         drive.step(IDLE, {
           ...context(),
           onGround: false,
           solidAt: () => false,
           waterAt: (o) => o.y < -gearDownHeight,
         });
-        expect(drive.inspect().wheelsDown).toBe(false);
+        expect(log.value("gear_down")).toBe(false);
         drive.step(IDLE, {
           ...context(),
           tick: 1,
@@ -1287,7 +1342,7 @@ it("a surface kind lowers its wheels while landing once water or a solid block l
           waterAt: (o) => water && hit(o),
         });
         expect(drive.form).toBe("landing");
-        expect(drive.inspect().wheelsDown).toBe(true);
+        expect(log.value("gear_down")).toBe(true);
       },
     ),
   );
@@ -1300,6 +1355,7 @@ it("a submerge kind keeps its wheels up while landing over water alone within ge
       fc.integer({ min: 1, max: SUV_TRANSFORMING.gearDownHeight }),
       (yaw, depth) => {
         const drive = new SuvDrive(yaw, { form: "landing" });
+        const log = recordSteps(drive);
         drive.step(IDLE, {
           ...context(),
           onGround: false,
@@ -1307,7 +1363,7 @@ it("a submerge kind keeps its wheels up while landing over water alone within ge
           waterAt: (o) => o.y <= -depth,
         });
         expect(drive.form).toBe("landing");
-        expect(drive.inspect().wheelsDown).toBe(false);
+        expect(log.value("gear_down")).toBe(false);
       },
     ),
   );

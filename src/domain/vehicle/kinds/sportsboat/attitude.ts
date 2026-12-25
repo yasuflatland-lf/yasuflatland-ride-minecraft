@@ -5,8 +5,6 @@ import type { MotionLimits } from "../../motion/limits";
 import { turnFraction } from "../../motion/turn";
 import { SPORTSBOAT_SPEC } from "./spec";
 
-export const SPORTSBOAT_ATTITUDE = SPORTSBOAT_SPEC.attitude;
-
 /**
  * Next bow rise in degrees, 0 to `maxTrim`. Afloat, the target follows how
  * much forward speed the tick gained; reversing, slowing, or holding speed
@@ -24,13 +22,13 @@ export function stepTrim(
   const share = gain / limits.accel;
   const target =
     afloat && Number.isFinite(share)
-      ? clamp(share, 0, 1) * SPORTSBOAT_ATTITUDE.maxTrim
+      ? clamp(share, 0, 1) * SPORTSBOAT_SPEC.attitude.maxTrim
       : 0;
   return approach(
     prev,
     target,
-    SPORTSBOAT_ATTITUDE.trimRiseRate,
-    SPORTSBOAT_ATTITUDE.trimSettleRate,
+    SPORTSBOAT_SPEC.attitude.trimRiseRate,
+    SPORTSBOAT_SPEC.attitude.trimSettleRate,
   );
 }
 
@@ -55,7 +53,9 @@ export function stepRoll(
   const pace = speed / limits.maxSpeed;
   const target =
     afloat && turn !== undefined && Number.isFinite(pace)
-      ? clamp(turn, -1, 1) * clamp(pace, -1, 1) * SPORTSBOAT_ATTITUDE.maxRoll
+      ? clamp(turn, -1, 1) *
+        clamp(pace, -1, 1) *
+        SPORTSBOAT_SPEC.attitude.maxRoll
       : 0;
-  return approach(prev, target, SPORTSBOAT_ATTITUDE.rollRate);
+  return approach(prev, target, SPORTSBOAT_SPEC.attitude.rollRate);
 }

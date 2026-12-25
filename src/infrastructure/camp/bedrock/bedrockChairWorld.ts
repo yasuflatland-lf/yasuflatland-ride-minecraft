@@ -1,6 +1,7 @@
 // Implements ChairWorld with @minecraft/server (ADR 0012, 0122).
 
 import type { ChairWorld } from "../../../application/camp/ports/chair";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import {
   asChairId,
   type ChairId,
@@ -32,9 +33,10 @@ export class BedrockChairWorld
   implements ChairWorld
 {
   constructor(vehicles: {
+    occupancy: GearOccupancy;
     isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean;
   }) {
-    super((dimension, cell) => vehicles.isVehicleSpace(dimension, cell));
+    super(vehicles);
   }
 
   hasChairAt(kind: ChairKindId, dimensionId: DimensionId, cell: Cell): boolean {

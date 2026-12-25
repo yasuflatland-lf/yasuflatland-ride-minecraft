@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR } from "../../../src/domain/build/blockState";
-import { boxOf, cellBox } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   EMPTY_HISTORY,
   takeLast,
@@ -34,6 +34,31 @@ const entry: fc.Arbitrary<UndoEntry> = fc.oneof(
   })),
 );
 
+it("when takeUndo returns an entry, beginEdit returns undefined", async () => {
+  await fc.assert(
+    fc.property(
+      fc.array(entry, { minLength: 1, maxLength: BUILD_SPEC.undoDepth }),
+      (entries) => {
+        for (const history of [[], entries]) {
+          for (const editing of [false, true]) {
+            const session = new BuildSession(asPlayerId("alex"));
+            for (const item of history) session.putBackUndo(item);
+            if (editing) session.beginEdit();
+
+            const taken = session.takeUndo();
+            if (editing) expect(taken).toBe("busy");
+            else if (history.length === 0) expect(taken).toBe("nothingToUndo");
+            else {
+              expect(taken).toBe(history.at(-1));
+              expect(session.beginEdit()).toBeUndefined();
+            }
+          }
+        }
+      },
+    ),
+  );
+});
+
 it("take then put back restores every entry in order without trimming or replacing snapshots", async () => {
   await fc.assert(
     fc.property(fc.array(entry, { minLength: 1, maxLength: 40 }), (entries) => {
@@ -61,9 +86,9 @@ it("take then put back restores every entry in order without trimming or replaci
 it("retains optional pre-edit selections on the newest entries after eviction", async () => {
   const selectionChange = fc.option(
     fc.tuple(cell, cell, cell, cell).map(([a, b, c, d]) => ({
-      before: boxOf(a, b),
+      before: cellBox(a, b),
       beforeTaps: { from: a, to: b },
-      after: boxOf(c, d),
+      after: cellBox(c, d),
     })),
     { nil: undefined },
   );

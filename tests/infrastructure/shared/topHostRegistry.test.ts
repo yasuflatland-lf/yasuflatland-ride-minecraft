@@ -7,9 +7,14 @@ import {
   type TopHostType,
   topHostView,
 } from "../../../src/infrastructure/shared/tableTop/registry";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.resetAllMocks());
 
 const type: TopHostType = {
@@ -59,7 +64,7 @@ function fixture() {
     location: { x: 4, y: 60, z: -2 },
     getRotation: () => ({ x: 0, y: 90 }),
   } as unknown as Entity;
-  game.getEntity.mockReturnValue(entity);
+  world.getEntity.mockReturnValue(entity);
   return { registry, entity, getEntities };
 }
 
@@ -69,7 +74,7 @@ it("ignores unregistered host and hosted entity types", () => {
   expect(registry.host(type.hostType, "host")).toBeUndefined();
   expect(registry.itemsOnTop(type.hostType, "host")).toEqual([]);
   expect(registry.hostedOn(type.hostType, "host")).toEqual([]);
-  expect(game.getEntity).not.toHaveBeenCalled();
+  expect(world.getEntity).not.toHaveBeenCalled();
   registry.registerHost(type);
   expect(registry.hostTypeOf(entity)).toBe(type);
   expect(registry.host(type.hostType, "host")).toEqual({ entity, type });
@@ -162,7 +167,7 @@ it("rejects missing, invalid, and mismatched host entities", () => {
     { isValid: false, typeId: type.entityTypeId },
     { isValid: true, typeId: "test:other" },
   ]) {
-    game.getEntity.mockReturnValue(entity);
+    world.getEntity.mockReturnValue(entity);
     expect(registry.host(type.hostType, "host")).toBeUndefined();
   }
 });

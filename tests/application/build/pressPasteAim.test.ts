@@ -7,7 +7,7 @@ import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteT
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf, cellsOf } from "../../../src/domain/build/box";
+import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -85,7 +85,7 @@ function setup(
     { facingOf: () => "east" },
   );
   const clipboard = structureClipboard(
-    boxOf(cellOf(block), cellOf({ ...block, x: block.x + 1 })),
+    cellBox(cellOf(block), cellOf({ ...block, x: block.x + 1 })),
     () => stone,
     structures,
   );

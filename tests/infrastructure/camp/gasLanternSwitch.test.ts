@@ -1,10 +1,17 @@
 import type { Block, Entity, Player } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import type { GasLanternActions } from "../../../src/application/camp/gasLantern";
 import { gasLanternSwitchTarget } from "../../../src/infrastructure/camp/bedrock/gasLanternSwitch";
 import { GAS_LANTERN_TYPE } from "../../../src/infrastructure/camp/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({ system: { currentTick: 42 } }));
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 42;
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 const player = {} as Player;
 const entity = (typeId = GAS_LANTERN_TYPE, isValid = true) =>
   ({ id: "lantern", typeId, isValid }) as Entity;

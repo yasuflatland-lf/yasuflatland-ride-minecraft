@@ -29,7 +29,7 @@ const MAX_LANE_SPACING = 1;
 const MAX_TRAVEL_STEP = 1;
 
 /** The lowest layer above the feet that blocks the body in `form`. */
-export function lowestBlockingLayer(form: Form): number {
+function lowestBlockingLayer(form: Form): number {
   return form === "car" ? CAR_LOWEST_LAYER : 0;
 }
 
@@ -37,7 +37,7 @@ export function lowestBlockingLayer(form: Form): number {
  * Lateral offsets evenly spaced across the body, at most MAX_LANE_SPACING
  * apart, center-most first so the common head-on hit stops the scan early.
  */
-export function endLanes(halfWidth: number): readonly number[] {
+function endLanes(halfWidth: number): readonly number[] {
   const side = Math.max(0, halfWidth - SIDE_INSET);
   const count = Math.ceil((2 * side) / MAX_LANE_SPACING) + 1;
   if (count === 1) return [0];
@@ -64,7 +64,7 @@ function travelSamples(from: number, to: number): readonly number[] {
  * moving from `from` to `to` blocks along `dir`, across the body's width.
  * Nearer samples go first, so the scan stops at the first wall it meets.
  */
-export function endBlocked(
+function endBlocked(
   solidAt: (offset: Vec3) => boolean,
   dir: Vec2,
   from: number,

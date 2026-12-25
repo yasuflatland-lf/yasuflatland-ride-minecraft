@@ -1,21 +1,21 @@
 import type { RoofTentId } from "../../domain/camp/ids";
 import { ROOF_TENT_SPEC } from "../../domain/camp/spec";
 import type { PlayerId } from "../../domain/shared/ids";
-import { TakeBackByHits } from "../shared/takeBackByHits";
+import { gearTakeBack } from "../shared/gearTakeBack";
 import type { RoofTentWorld } from "./ports/roofTent";
 
 export class FoldRoofTent {
-  private readonly takeBack = new TakeBackByHits<RoofTentId>({
-    rule: ROOF_TENT_SPEC.recovery,
-    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
-    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-    remove: (id) => this.world.remove(id),
-    feedback: {
-      remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
-    },
-  });
+  private readonly takeBack;
 
-  constructor(private readonly world: RoofTentWorld) {}
+  constructor(private readonly world: RoofTentWorld) {
+    this.takeBack = gearTakeBack<RoofTentId>({
+      rule: ROOF_TENT_SPEC.recovery,
+      returns: world,
+      remove: (id) => this.world.remove(id),
+      showHitsLeft: (_id, player, left) =>
+        this.world.showHitsLeft(player, left),
+    });
+  }
 
   execute(cmd: {
     tentId: RoofTentId;

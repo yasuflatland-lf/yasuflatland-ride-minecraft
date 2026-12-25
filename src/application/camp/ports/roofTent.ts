@@ -9,6 +9,7 @@ import type { Host } from "../../../domain/shared/hosted";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Paint } from "../../../domain/shared/paint";
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
 import type { ItemReturns } from "../../shared/ports/itemReturns";
@@ -17,6 +18,7 @@ export interface RoofTentWorld
   extends ItemPayment,
     HitsLeftFeedback,
     ItemReturns<RoofTentId> {
+  readonly occupancy: GearOccupancy;
   spawn(
     plan: RoofTentPlan,
     at: { dimensionId: DimensionId; location: Vec3; yaw: number },

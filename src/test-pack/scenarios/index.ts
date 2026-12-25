@@ -151,6 +151,7 @@ import {
 import { buildBlockStates } from "./buildTools";
 import { buildWarpBlockGuard } from "./buildWarpBlockGuard";
 import {
+  bulldozerBladeSideStart,
   bulldozerBladeWallPush,
   bulldozerClearHill,
   bulldozerDirtPath,
@@ -223,6 +224,7 @@ import {
   diningTableTopRestore,
 } from "./diningTable";
 import { fleetForget } from "./fleetRemove";
+import { gearOverlapRefused } from "./gearOverlap";
 import { suvNavPassengerAllowed } from "./nav";
 import { navMapDelivery, navMapFullInventory } from "./navMap";
 import {
@@ -317,6 +319,7 @@ import {
   tentPitchOnSnow,
   tentRefuseStep,
   tentRefuseVehicleSpace,
+  tentRegistryRebuild,
   tentRelayLostCell,
 } from "./tent";
 import { toiletFlushTiming, toiletPlaceTakeBack } from "./toilet";
@@ -391,6 +394,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   bulldozer_wide_clear_hill: bulldozerWideClearHill,
   bulldozer_wide_ram: bulldozerWideRam,
   bulldozer_clear_hill: bulldozerClearHill,
+  bulldozer_blade_side_start: bulldozerBladeSideStart,
   bulldozer_blade_wall_push: bulldozerBladeWallPush,
   bulldozer_overhang: bulldozerOverhang,
   bulldozer_overhang_clear: bulldozerOverhangClear,
@@ -496,6 +500,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   dining_table_block_on_top: diningTableBlockOnTop,
   dining_table_top_restore: diningTableTopRestore,
   dining_table_top_overlap: diningTableTopOverlap,
+  gear_overlap_refused: gearOverlapRefused,
   resort_gear_overlap: resortGearOverlap,
   dining_table_lantern: diningTableLantern,
   dining_table_oven: diningTableOven,
@@ -518,6 +523,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   roof_tent_course: roofTentCourse,
   tent_entity_contract: tentEntityContract,
   tent_fold_legacy: tentFoldLegacy,
+  tent_registry_rebuild: tentRegistryRebuild,
   tent_pitch_and_take_down: tentPitchAndTakeDown,
   tent_pitch_on_snow: tentPitchOnSnow,
   tent_refuse_step: tentRefuseStep,

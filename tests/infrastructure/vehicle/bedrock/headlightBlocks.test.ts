@@ -1,18 +1,19 @@
 import type { Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
 import {
   type Cell,
   cellKey,
   cellOf,
 } from "../../../../src/domain/shared/cells";
-import { asVehicleId } from "../../../../src/domain/shared/ids";
+import { asDimensionId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { savedLaidCells } from "../../../../src/infrastructure/shared/laidCells";
 import {
   LIGHT_BLOCK,
   lightBlockId,
 } from "../../../../src/infrastructure/shared/lightBlocks";
+import { LightClaims } from "../../../../src/infrastructure/shared/lightClaims";
 import {
   HEADLIGHT_CELL_CODEC,
   HEADLIGHT_RECHECK_TICKS,
@@ -21,12 +22,19 @@ import {
 import { LIT_CELLS_PROPERTY } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { blockGrid } from "../../../support/blockGrid";
 import { defined } from "../../../support/defined";
+import {
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const noCampSpace: SpaceCheck = () => false;
+const headlights = (claims = new LightClaims()) =>
+  new HeadlightBlocks(noCampSpace, claims);
 
 const cell = fc
   .record({
@@ -43,13 +51,11 @@ const cells = fc.uniqueArray(cell, {
 });
 
 function vehicleIn(grid: { getBlock(cell: Cell): unknown }): Entity {
-  const saved = new Map<string, unknown>();
   return {
     id: "car",
     isValid: true,
     dimension: { id: "overworld", getBlock: grid.getBlock },
-    getDynamicProperty: (key: string) => saved.get(key),
-    setDynamicProperty: (key: string, value: unknown) => saved.set(key, value),
+    ...withDynamicProperties({}),
   } as unknown as Entity;
 }
 
@@ -59,7 +65,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
-        const lights = new HeadlightBlocks(noCampSpace);
+        const lights = headlights();
         lights.shine(asVehicleId(car.id), car, wanted);
         expect(wanted.map(grid.typeAt)).toEqual(
           wanted.map((c) => lightBlockId(c.level)),
@@ -77,7 +83,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
-        const lights = new HeadlightBlocks(noCampSpace);
+        const lights = headlights();
         lights.shine(asVehicleId(car.id), car, wanted);
         const [first, ...others] = wanted;
         const placed = defined(first, "first wanted cell");
@@ -102,7 +108,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
-        const lights = new HeadlightBlocks(noCampSpace);
+        const lights = headlights();
         lights.shine(asVehicleId(car.id), car, wanted);
         lights.clearGone(new Set([asVehicleId(car.id)]));
         expect(wanted.map(grid.typeAt)).toEqual(
@@ -122,7 +128,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
         const overworld = blockGrid();
         const nether = blockGrid();
         const car = vehicleIn(overworld);
-        const lights = new HeadlightBlocks(noCampSpace);
+        const lights = headlights();
         lights.shine(asVehicleId(car.id), car, wanted);
         Object.assign(car, {
           dimension: { id: "nether", getBlock: nether.getBlock },
@@ -144,7 +150,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     const nether = blockGrid();
     const car = vehicleIn(overworld);
     const vehicleId = asVehicleId(car.id);
-    const lights = new HeadlightBlocks(noCampSpace);
+    const lights = headlights();
     const wanted = {
       ...cellOf({ ...cellOf({ x: 0, y: 65, z: 0 }) }),
       level: 8,
@@ -173,10 +179,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     grid.getBlock(light).setType(LIGHT_BLOCK);
     grid.getBlock(stone).setType("minecraft:stone");
 
-    new HeadlightBlocks(noCampSpace).shine(asVehicleId(car.id), car, [
-      light,
-      stone,
-    ]);
+    headlights().shine(asVehicleId(car.id), car, [light, stone]);
 
     expect(grid.typeAt(light)).toBe("minecraft:light_block_8");
     expect(grid.typeAt(stone)).toBe("minecraft:stone");
@@ -186,7 +189,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     const grid = blockGrid();
     const car = vehicleIn(grid);
     const vehicleId = asVehicleId(car.id);
-    const lights = new HeadlightBlocks(noCampSpace);
+    const lights = headlights();
     const wanted = {
       ...cellOf({ ...cellOf({ x: 0, y: 65, z: 0 }) }),
       level: 8,
@@ -206,7 +209,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       const grid = blockGrid();
       const car = vehicleIn(grid);
       const vehicleId = asVehicleId(car.id);
-      const lights = new HeadlightBlocks(noCampSpace);
+      const lights = headlights();
       const wanted = {
         ...cellOf({ ...cellOf({ x: 0, y: 65, z: 0 }) }),
         level: 8,
@@ -228,7 +231,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       fc.property(cells, fc.integer({ min: 1, max: 15 }), (wanted, d) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
-        const lights = new HeadlightBlocks(noCampSpace);
+        const lights = headlights();
         lights.shine(asVehicleId(car.id), car, wanted);
         const changed = wanted.map((c) => ({
           ...c,
@@ -252,12 +255,8 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       fc.property(cells, (wanted) => {
         const grid = blockGrid();
         const car = vehicleIn(grid);
-        new HeadlightBlocks(noCampSpace).shine(
-          asVehicleId(car.id),
-          car,
-          wanted,
-        );
-        new HeadlightBlocks(noCampSpace).shine(asVehicleId(car.id), car, []);
+        headlights().shine(asVehicleId(car.id), car, wanted);
+        headlights().shine(asVehicleId(car.id), car, []);
         expect(wanted.map(grid.typeAt)).toEqual(
           wanted.map(() => "minecraft:air"),
         );
@@ -276,7 +275,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     expect(savedLaidCells(car, HEADLIGHT_CELL_CODEC)).toEqual([
       { ...cell, block: { level: 15 } },
     ]);
-    const lights = new HeadlightBlocks(noCampSpace);
+    const lights = headlights();
     lights.shine(asVehicleId(car.id), car, [{ ...cell, level: 15 }]);
     expect(grid.typeAt(cell)).toBe(LIGHT_BLOCK);
     expect(car.getDynamicProperty(LIT_CELLS_PROPERTY)).toBe(saved);
@@ -293,7 +292,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
     ];
     for (const c of invalid) grid.getBlock(cellOf(c)).setType(LIGHT_BLOCK);
     car.setDynamicProperty(LIT_CELLS_PROPERTY, JSON.stringify(invalid));
-    new HeadlightBlocks(noCampSpace).shine(asVehicleId(car.id), car, []);
+    headlights().shine(asVehicleId(car.id), car, []);
     expect(invalid.map((c) => grid.typeAt(cellOf(c)))).toEqual(
       invalid.map(() => LIGHT_BLOCK),
     );
@@ -317,7 +316,7 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       LIT_CELLS_PROPERTY,
       JSON.stringify([null, "cell", 7, valid, ...notCells]),
     );
-    new HeadlightBlocks(noCampSpace).shine(asVehicleId(car.id), car, []);
+    headlights().shine(asVehicleId(car.id), car, []);
     expect(grid.typeAt(valid)).toBe("minecraft:air");
     expect(grid.typeAt(cellOf({ x: 1, y: 65, z: 0 }))).toBe(LIGHT_BLOCK);
     expect(grid.typeAt(cellOf({ x: 2, y: 65, z: 0 }))).toBe(LIGHT_BLOCK);
@@ -331,13 +330,13 @@ describe("HeadlightBlocks (ADR 0020)", () => {
       const car = vehicleIn(grid);
       grid.getBlock(lit).setType(LIGHT_BLOCK);
       car.setDynamicProperty(LIT_CELLS_PROPERTY, saved);
-      new HeadlightBlocks(noCampSpace).shine(asVehicleId(car.id), car, []);
+      headlights().shine(asVehicleId(car.id), car, []);
       expect(grid.typeAt(lit)).toBe(LIGHT_BLOCK);
     }
   });
 
   it("does nothing for a gone vehicle it has not lit", () => {
-    const lights = new HeadlightBlocks(noCampSpace);
+    const lights = headlights();
     expect(() =>
       lights.shine(asVehicleId("gone"), undefined, []),
     ).not.toThrow();
@@ -351,10 +350,20 @@ it("skips a wanted camp cell and lights the others (ADR 0129)", () => {
     { ...cellOf({ x: 0, y: 65, z: 0 }), level: 15 },
     { ...cellOf({ x: 1, y: 65, z: 0 }), level: 15 },
   ];
-  new HeadlightBlocks((_, at) => at.x === 0).shine(
+  new HeadlightBlocks((_, at) => at.x === 0, new LightClaims()).shine(
     asVehicleId(car.id),
     car,
     wanted,
   );
   expect(wanted.map(grid.typeAt)).toEqual(["minecraft:air", LIGHT_BLOCK]);
+});
+
+it("shares the vehicle beam level through the supplied claims", () => {
+  const claims = new LightClaims();
+  const car = vehicleIn(blockGrid());
+  const at = cellOf({ x: 3, y: 65, z: 2 });
+  headlights(claims).shine(asVehicleId(car.id), car, [{ ...at, level: 8 }]);
+  const observer = { levelAt: () => undefined };
+  const d = asDimensionId(car.dimension.id);
+  expect(claims.brightestOther(observer, d, at)).toBe(8);
 });

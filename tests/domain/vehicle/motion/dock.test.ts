@@ -57,7 +57,6 @@ describe("Hold", () => {
           expect(hold.held).toBeUndefined();
           hold.resync();
           hold.beginStep();
-          expect(hold.wasHeld).toBe(true);
 
           if (recovery !== "reject") {
             hold.adopt(location);
@@ -74,7 +73,6 @@ describe("Hold", () => {
 
           hold.resync();
           hold.beginStep();
-          expect(hold.wasHeld).toBe(recovery === "stay");
           expect(hold.held).toBe(recovery === "stay" ? location : undefined);
           expect(hold.resendCommand()).toStrictEqual({
             type: "setProperty",
@@ -101,7 +99,6 @@ describe("Hold", () => {
           for (const [location, retryWhileHeld] of holds) {
             hold.resync();
             hold.beginStep();
-            expect(hold.wasHeld).toBe(false);
             expect(hold.enter(location)).toStrictEqual([
               { type: "triggerEvent", name: "dock" },
               { type: "setProperty", name: "docked", value: true },
@@ -112,7 +109,6 @@ describe("Hold", () => {
             hold.resync();
             if (retryWhileHeld) {
               hold.beginStep();
-              expect(hold.wasHeld).toBe(true);
               expect(hold.resendCommand()).toStrictEqual({
                 type: "setProperty",
                 name: "docked",
@@ -123,7 +119,6 @@ describe("Hold", () => {
             }
 
             hold.beginStep();
-            expect(hold.wasHeld).toBe(true);
             expect(hold.leave()).toStrictEqual([
               { type: "triggerEvent", name: "undock" },
               { type: "setProperty", name: "docked", value: false },

@@ -2,13 +2,11 @@ import { ROOF_TENT_SPEC } from "../spec";
 
 export interface OccupantWatch {
   readonly released: boolean;
-  readonly offlineTicks: number;
   readonly trackedTicks: number;
 }
 
 export const NEW_OCCUPANT_WATCH: OccupantWatch = Object.freeze({
   released: false,
-  offlineTicks: 0,
   trackedTicks: 0,
 });
 
@@ -27,12 +25,7 @@ export function watchOccupant(
   seen: OccupantSighting,
 ): { readonly watch: OccupantWatch | undefined; readonly effect: WatchEffect } {
   if (!seen.recorded) return { watch: undefined, effect: "drop" };
-  if (!seen.online) {
-    const offlineTicks = watch.offlineTicks + 1;
-    if (offlineTicks > ROOF_TENT_SPEC.offlineGraceTicks)
-      return { watch: undefined, effect: "leave" };
-    return { watch: Object.freeze({ ...watch, offlineTicks }), effect: "none" };
-  }
+  if (!seen.online) return { watch: undefined, effect: "leave" };
 
   // Require release before another sneak so the entry gesture cannot eject.
   if (seen.sneaking && watch.released)
@@ -41,7 +34,7 @@ export function watchOccupant(
   const { trackedTicks } = watch;
   if (seen.seated === undefined)
     return {
-      watch: Object.freeze({ released, offlineTicks: 0, trackedTicks }),
+      watch: Object.freeze({ released, trackedTicks }),
       effect: "none",
     };
 
@@ -52,7 +45,6 @@ export function watchOccupant(
 
   const next = Object.freeze({
     released,
-    offlineTicks: 0,
     trackedTicks: trackedTicks + 1,
   });
   if (!seen.seated) return { watch: next, effect: "reseat" };

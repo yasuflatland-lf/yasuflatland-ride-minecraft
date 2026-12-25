@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../src/domain/shared/cells";
 import { asDimensionId, asVehicleId } from "../../../../src/domain/shared/ids";
 import type {
@@ -18,15 +18,12 @@ import {
   fakeDimension,
   dockFixture as fixture,
 } from "../../../support/dockBlocks";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: {
-    resolve: (typeId: string, states: Record<string, number | boolean>) => ({
-      typeId,
-      states,
-    }),
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const cell = fc
   .record({

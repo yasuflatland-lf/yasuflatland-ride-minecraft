@@ -42,3 +42,10 @@ export function afterMenu(poll: MenuPoll, result: MenuResult): MenuPollStep {
     hint: result === "dismissed" || result === "unavailable",
   };
 }
+
+export function reopensOnItemUse(use: {
+  seated: boolean | undefined;
+  itemOpensOwnForm: boolean;
+}): boolean {
+  return use.seated === true && !use.itemOpensOwnForm;
+}

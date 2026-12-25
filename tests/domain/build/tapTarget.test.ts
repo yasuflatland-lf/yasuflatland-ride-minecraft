@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { previewModel } from "../../../src/domain/build/preview/preview";
@@ -26,7 +26,7 @@ it("follows the aimed end at point one and the fixed end at either menu level an
       fc.boolean(),
       (from, other, aimedEnd, coincident) => {
         const to = coincident ? from : other;
-        const baseBox = boxOf(from, to);
+        const baseBox = cellBox(from, to);
         const fixed = tappedSelection(
           selectionOf(dimensionId, baseBox, material),
           from,
@@ -60,7 +60,7 @@ it("follows the aimed end at point one and the fixed end at either menu level an
 it("has no tap target in the remaining flows, even with an aimed cell", async () => {
   await fc.assert(
     fc.property(cell, cell, aim, (from, to, aimedEnd) => {
-      const base = boxOf(from, to);
+      const base = cellBox(from, to);
       const row = {
         y: from.y,
         along: undefined,

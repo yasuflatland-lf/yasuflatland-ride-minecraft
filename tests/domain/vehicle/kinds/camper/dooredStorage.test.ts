@@ -659,7 +659,9 @@ describe("cells", () => {
           storagePlateChecks(p, STORAGE_DOORS).map(({ cell }) => cell),
         ).toEqual(storagePlateChecks(p, TWO_UNITS).map(({ cell }) => cell));
         expect(cargoCells(p)).toEqual(cargoCells(p, TWO_UNITS));
-        expect(parkCheckCells(p)).toEqual(parkCheckCells(p, TWO_UNITS));
+        expect(parkCheckCells(p, STORAGE_DOORS)).toEqual(
+          parkCheckCells(p, TWO_UNITS),
+        );
         expect(ceilingLightCells(p, open)).toEqual(
           ceilingLightCells(p, open, TWO_UNITS),
         );

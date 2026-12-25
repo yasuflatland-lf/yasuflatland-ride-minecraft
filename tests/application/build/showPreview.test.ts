@@ -12,7 +12,7 @@ import { SyncTapTarget } from "../../../src/application/build/syncTapTarget";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import { previewModel } from "../../../src/domain/build/preview/preview";
 import {
@@ -208,7 +208,7 @@ it("keeps a fixed endpoint and does not preview an unrelated clipboard", () => {
   });
   holdClipboard(
     session,
-    structureClipboard(boxOf(cell, end), () => material),
+    structureClipboard(cellBox(cell, end), () => material),
   );
   aim.mockReturnValue({ input: "pointer", ray, block: { cell, face: "up" } });
   preview.execute(0);
@@ -236,7 +236,7 @@ it("can draw the start marker before the enter delay and clears it with the sele
   );
   feedback.previews.length = 0;
   new ClearSelection(repo, feedback).execute({ playerId: alex });
-  session.confirmBox(selectionOf(overworld, boxOf(cell, end), AIR));
+  session.confirmBox(selectionOf(overworld, cellBox(cell, end), AIR));
   preview.execute(2 * interval);
   expect(feedback.previews).toEqual([]);
 });
@@ -269,8 +269,8 @@ it("uses the confirmation height calculation for roofs without mutating the sess
 it("draws a fixed paste box in the tapped dimension without reading aim", () => {
   const { session, preview, feedback, aim } = setup();
   session.completeCopy(
-    selectionOf(overworld, boxOf(cell, end), AIR),
-    structureClipboard(boxOf(cell, end)),
+    selectionOf(overworld, cellBox(cell, end), AIR),
+    structureClipboard(cellBox(cell, end)),
   );
   aim.mockReturnValue({ input: "pointer", ray, block: { cell, face: "up" } });
   preview.execute(0);
@@ -438,8 +438,8 @@ it("reports height-step sizes only on changes and resets each player's memo on e
             if (action.flow === "pasteAim")
               copyToClipboard(
                 session,
-                selectionOf(overworld, boxOf(cell, end), material),
-                structureClipboard(boxOf(cell, end)),
+                selectionOf(overworld, cellBox(cell, end), material),
+                structureClipboard(cellBox(cell, end)),
               );
           } else repo.remove(id);
           previousSizes.delete(id);
@@ -483,12 +483,12 @@ it("refreshes the paste hint each interval without requiring an aimed block", ()
   const { session, preview, feedback } = setup();
   preview.execute(0);
   expect(feedback.modes).toEqual([]);
-  const clipboard = structureClipboard(boxOf(cell, end), (at) =>
+  const clipboard = structureClipboard(cellBox(cell, end), (at) =>
     at.y === cell.y ? material : undefined,
   );
   copyToClipboard(
     session,
-    selectionOf(overworld, boxOf(cell, end), material),
+    selectionOf(overworld, cellBox(cell, end), material),
     clipboard,
   );
   for (let tick = 1; tick <= 3 * interval; tick++) preview.execute(tick);
@@ -509,7 +509,7 @@ it("never shows paste hints in other flows or outside build mode", () => {
   const { session, preview, feedback } = setup();
   holdClipboard(
     session,
-    structureClipboard(boxOf(cell, end), () => material),
+    structureClipboard(cellBox(cell, end), () => material),
   );
   for (const kind of ["idle", "point1", "selected", "heightStep"] as const) {
     session.clearSelection();
@@ -538,7 +538,7 @@ it("never shows paste hints in other flows or outside build mode", () => {
   const inactive = setup(false);
   holdClipboard(
     inactive.session,
-    structureClipboard(boxOf(cell, end), () => material),
+    structureClipboard(cellBox(cell, end), () => material),
   );
   inactive.preview.execute(0);
   expect(inactive.feedback.modes).toEqual([]);
@@ -549,8 +549,8 @@ it("idle after New copy draws no paste layers or hints with a held clipboard", a
     fc.property(fc.boolean(), fc.nat({ max: 100 }), (hit, redraw) => {
       const { session, feedback, aim, preview } = setup();
       session.completeCopy(
-        selectionOf(overworld, boxOf(cell, end), AIR),
-        structureClipboard(boxOf(cell, end), () => material),
+        selectionOf(overworld, cellBox(cell, end), AIR),
+        structureClipboard(cellBox(cell, end), () => material),
       );
       session.startNewCopy();
       aim.mockReturnValue(
@@ -574,7 +574,7 @@ it("shows the paste hint, and shows the outline and white anchor marker after a 
       fc.boolean(),
       (x, y, z, hit) => {
         const { session, preview, feedback } = setup();
-        const box = boxOf(
+        const box = cellBox(
           cell,
           cellOf({
             x: cell.x + x - 1,
@@ -623,8 +623,8 @@ it("outlines the rotated paste box at each heading", async () => {
     fc.property(fc.constantFrom(0, 1, 2, 3), (turn) => {
       const { session, preview, feedback } = setup();
       session.completeCopy(
-        selectionOf(overworld, boxOf(cell, end), AIR),
-        structureClipboard(boxOf(cell, end)),
+        selectionOf(overworld, cellBox(cell, end), AIR),
+        structureClipboard(cellBox(cell, end)),
       );
       const facing = (["east", "south", "west", "north"] as const)[
         turn
@@ -644,7 +644,7 @@ it("outlines the rotated paste box at each heading", async () => {
           blink: true,
           pasteTarget: {
             corner: cellOf({ x: 0, y: 65, z: 0 }),
-            box: boxOf(anchor, cellOf(max)),
+            box: cellBox(anchor, cellOf(max)),
           },
         }).set,
       );
@@ -654,7 +654,7 @@ it("outlines the rotated paste box at each heading", async () => {
 
 it("shows the copied orientation on resume and leaves the position prompt visible", () => {
   const e = setup();
-  const box = boxOf(cell, end);
+  const box = cellBox(cell, end);
   e.session.completeCopy(
     selectionOf(overworld, box, AIR),
     structureClipboard(box),
@@ -678,8 +678,8 @@ it("shows the copied orientation on resume and leaves the position prompt visibl
 it("refreshes only the requested player's rotated paste between outline ticks", () => {
   const e = setup();
   e.session.completeCopy(
-    selectionOf(overworld, boxOf(cell, end), AIR),
-    structureClipboard(boxOf(cell, end)),
+    selectionOf(overworld, cellBox(cell, end), AIR),
+    structureClipboard(cellBox(cell, end)),
   );
   e.session.tapPaste(blockTapOf(nether, cell, "up"), 0, "east");
   e.preview.execute(0);
@@ -696,7 +696,7 @@ it("refreshes only the requested player's rotated paste between outline ticks", 
         blink: true,
         pasteTarget: {
           corner: cellOf({ x: 0, y: 65, z: 0 }),
-          box: boxOf(
+          box: cellBox(
             cellOf({ x: 0, y: 65, z: 0 }),
             cellOf({ x: -3, y: 67, z: 0 }),
           ),
@@ -720,7 +720,7 @@ it("shows the effective degrees for every facing and manual turn, including no t
       fc.boolean(),
       (copied, gaze, manualTurn, hit) => {
         const e = setup();
-        const box = boxOf(cell, end);
+        const box = cellBox(cell, end);
         e.session.completeCopy(selectionOf(overworld, box, AIR), {
           ...structureClipboard(box),
           facing: copied,
@@ -881,7 +881,7 @@ it("redraws the rotated outline and tap markers on the next outline tick", () =>
     dimensionId: nether,
   });
   preview.execute(interval);
-  const turned = boxOf(
+  const turned = cellBox(
     cellOf({ x: -1, y: 64, z: 1 }),
     cellOf({ x: 2, y: 66, z: 1 }),
   );

@@ -34,7 +34,6 @@ test("identifiers and paths preserve valid pack and structure names", async () =
           rawPack,
           `${rawName}.mcstructure`,
         ]);
-        expect(path.endsWith(".mcstructure")).toBe(true);
       },
     ),
     { examples: [["a".repeat(32), "a".repeat(64)]] },

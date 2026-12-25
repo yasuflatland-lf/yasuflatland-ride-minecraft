@@ -9,14 +9,16 @@ import {
   paintEvent,
 } from "../../../src/infrastructure/shared/dyes";
 import { PAINT_VARIANT } from "../../../src/test-pack/scenarios/support/paintContract";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
+
 import { playerWith } from "../../support/playerWith";
 
-const game = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: { getEntity: game.getEntity },
-}));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const target = "gear";
 const typeId = "test:gear";
