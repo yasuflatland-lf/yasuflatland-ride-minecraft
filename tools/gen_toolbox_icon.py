@@ -4,12 +4,14 @@ Run: python3 -I tools/gen_toolbox_icon.py packs/yasu_ride_rp [--item-preview PAT
 """
 
 import sys
+from collections.abc import Sequence
 from pathlib import Path
 
 # Isolated mode (-I) omits the script directory from the import path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
+generator_cli = load_tool("generator_cli")
 texture_io = load_tool("texture_io")
 
 PALETTE = {
@@ -42,16 +44,19 @@ PIXELS = (
     "................",
 )
 
-RP = Path(sys.argv[1])
-out = texture_io.Outputs("--check" in sys.argv[2:])
-
 
 def icon(x, y):
     return PALETTE[PIXELS[y][x]]
 
 
-out.png(RP / "textures/items/yasu_ride/toolbox.png", 16, 16, icon)
-if "--item-preview" in sys.argv[2:]:
-    preview = Path(sys.argv[sys.argv.index("--item-preview") + 1])
-    out.png(preview, 64, 64, lambda x, y: icon(x // 4, y // 4))
-out.finish("Toolbox icon is out of date with tools/gen_toolbox_icon.py. Run `pnpm generate`:")
+def main(argv: Sequence[str]) -> None:
+    args = generator_cli.parse_args(argv, __doc__)
+    outputs = texture_io.Outputs(args.check)
+    rp = args.resource_pack
+    outputs.png(rp / "textures/items/yasu_ride/toolbox.png", 16, 16, icon)
+    generator_cli.write_item_preview(outputs, args, icon)
+    outputs.finish("Toolbox icon is out of date with tools/gen_toolbox_icon.py. Run `pnpm generate`:")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

@@ -189,12 +189,11 @@ it.each([
   async (opening, center) => {
     await expect(
       run(
-        `import runpy
-from unittest.mock import patch
+        `from unittest.mock import patch
 piece = panel(0, "body_cutout")
 area = build([piece._replace(cube=piece.cube._replace(center=json.load(sys.stdin)))])
-with patch.object(load_tool("camper_shell"),"build", return_value=area), patch.object(sys,"argv",["gen_camper.py","packs/yasu_ride_rp","--check"]):
-    runpy.run_path("tools/gen_camper.py")
+with patch.object(load_tool("camper_shell"), "build", return_value=area):
+    load_tool("gen_camper").build()
 `,
         center,
       ),
