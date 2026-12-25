@@ -206,7 +206,7 @@
 
 ## Open issues
 
-- A boosted landing on strongly slowing ground moves up to `maxSpeed x flightScale / MOTION.frictionMin` in one tick. The owner kept this motion and asked only for gap-free paving (FD-M9); whether such a tick passes through a wall is not measured.
+- A boosted landing on strongly slowing ground moves up to `maxSpeed x flightScale / MOTION.frictionMin` in one tick. The owner kept this motion and asked only for gap-free paving (FD-M9); whether such a tick passes through a wall is not measured. The owner also accepted on 2026-12-25 that the falling cap lets the car form exceed its normal top speed on the ground for about a second.
 - ADR 0002 says to keep the tuning values in one place; the implementation keeps them in several tables: `SPEC` (`src/domain/vehicle/spec.ts`), `MOTION` (`src/domain/vehicle/motion/constants.ts`), and one spec table per kind (`src/domain/vehicle/kinds/suv/spec.ts` and the others); the ADR needs an edit or a superseding ADR.
 - ADR 0002 says a vehicle turns to the driver's view when a player takes the driver seat while it is stopped, with no exception; the implementation skips the turn for a parked camper (`src/domain/vehicle/kinds/camper/drive.ts`, `onDriverMounted`) and a docked sports boat (`src/domain/vehicle/kinds/sportsboat/drive.ts`, `onDriverMounted`); the ADR needs an edit or a superseding ADR.
 - ADR 0074 says every kind uses `brake` 0.04 and `drag` 0.02; the bulldozer uses a `brake` of 0.02 and a `drag` of 0.01 (`src/domain/vehicle/kinds/bulldozer/spec.ts`), so for it `brake × |throttle|` is at most `drag` for a throttle of 0.5 or less in magnitude, and a light pull equals coasting there; the ADR needs an edit or a superseding ADR.

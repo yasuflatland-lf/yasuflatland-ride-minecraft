@@ -70,11 +70,8 @@ export function serializeTents(list: readonly TentEntry[]): string {
   );
 }
 
-export function legacyTents(
-  list: readonly TentEntry[],
-  current: number = TENT_LAYOUT_VERSION,
-): TentEntry[] {
-  return list.filter((entry) => entry.layout < current);
+export function legacyTents(list: readonly TentEntry[]): TentEntry[] {
+  return list.filter((entry) => entry.layout < TENT_LAYOUT_VERSION);
 }
 
 /** Adds `entry`, replacing an entry with the same id. */

@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   CAMPING_GEAR_IDS,
@@ -34,15 +33,13 @@ import {
 } from "../../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 
 describe("camper identifiers", () => {
-  it("maps camping gear items and decor blocks to their gear ids and nothing else (ADR 0093)", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(...CAMPING_GEAR_IDS), (gear) => {
-        expect(campingGearOfItem(campingGearItem(gear))).toBe(gear);
-        expect(campingGearOfDecorBlock(decorBlockId(gear))).toBe(gear);
-        expect(campingGearOfItem(decorBlockId(gear))).toBeUndefined();
-        expect(campingGearOfDecorBlock(campingGearItem(gear))).toBeUndefined();
-      }),
-    );
+  it("maps camping gear items and decor blocks to their gear ids and nothing else (ADR 0093)", () => {
+    for (const gear of CAMPING_GEAR_IDS) {
+      expect(campingGearOfItem(campingGearItem(gear))).toBe(gear);
+      expect(campingGearOfDecorBlock(decorBlockId(gear))).toBe(gear);
+      expect(campingGearOfItem(decorBlockId(gear))).toBeUndefined();
+      expect(campingGearOfDecorBlock(campingGearItem(gear))).toBeUndefined();
+    }
     expect(campingGearOfItem(undefined)).toBeUndefined();
     expect(campingGearOfItem(ITEM_TYPE.camper)).toBeUndefined();
     expect(campingGearOfItem("minecraft:stone")).toBeUndefined();

@@ -154,6 +154,7 @@ export class DriveVehicles {
         location: snap.location,
         velocity: snap.velocity,
         onGround: snap.onGround,
+        flowStepAt: (offset) => this.world.flowStepAt(snap.id, offset),
         waterAt: (offset) => this.world.waterAt(snap.id, offset),
         lavaAt: (offset) => this.world.lavaAt(snap.id, offset),
         solidAt: (offset) => this.world.solidAt(snap.id, offset),

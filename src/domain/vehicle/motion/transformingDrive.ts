@@ -327,7 +327,11 @@ export class TransformingDrive implements Drive {
     const controlled = raw !== undefined || ctx.awaitingDriver === true;
     const waterDepth = waterDepthAt(
       ctx.location,
-      ctx.waterAt,
+      {
+        waterAt: ctx.waterAt,
+        solidAt: ctx.solidAt,
+        flowStepAt: ctx.flowStepAt,
+      },
       this.spec.carHeight,
     );
     const jumpTapped = (raw?.jump ?? false) && !this.formState.jumpHeld;

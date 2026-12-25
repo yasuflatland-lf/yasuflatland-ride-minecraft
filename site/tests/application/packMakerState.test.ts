@@ -21,13 +21,25 @@ const state: PackMakerState = {
   packName: "",
   rows: [first, second],
   nextKey: 3,
+  notAdded: null,
 };
 
 describe("pack maker state", () => {
   it("appends files in order with suggested names and strips keys from the input", () => {
-    expect(initialState).toEqual({ packName: "", rows: [], nextKey: 1 });
-    const added = reduce(initialState, { type: "filesAdded", files: [home] });
-    expect(reduce(added, { type: "filesAdded", files: [b] })).toEqual(state);
+    expect(initialState).toEqual({
+      packName: "",
+      rows: [],
+      nextKey: 1,
+      notAdded: null,
+    });
+    const added = reduce(initialState, {
+      type: "filesAdded",
+      notAdded: null,
+      files: [home],
+    });
+    expect(
+      reduce(added, { type: "filesAdded", notAdded: null, files: [b] }),
+    ).toEqual(state);
     expect(toRawInput(state)).toEqual({
       packName: "",
       structures: [
@@ -37,12 +49,47 @@ describe("pack maker state", () => {
     });
   });
 
+  it("numbers non-ASCII names within and across batches", () => {
+    const added = reduce(initialState, {
+      type: "filesAdded",
+      files: [file("\u5bb6.mcstructure"), file("\u5854.mcstructure")],
+      notAdded: null,
+    });
+    const next = reduce(added, {
+      type: "filesAdded",
+      files: [file("\u6751.mcstructure")],
+      notAdded: null,
+    });
+    expect(next.rows.map((row) => row.name)).toEqual([
+      "structure_1",
+      "structure_2",
+      "structure_3",
+    ]);
+  });
+
+  it("reserves edited names and reuses removed numbers", () => {
+    const renamed = reduce(state, {
+      type: "rowRenamed",
+      key: 1,
+      name: "structure_1",
+    });
+    const add = {
+      type: "filesAdded",
+      files: [file("\u5bb6.mcstructure")],
+      notAdded: null,
+    } as const;
+    const added = reduce(renamed, add);
+    expect(added.rows.at(-1)?.name).toBe("structure_2");
+    const removed = reduce(added, { type: "rowRemoved", key: 1 });
+    expect(reduce(removed, add).rows.at(-1)?.name).toBe("structure_1");
+  });
+
   it("keeps all files for validation", () => {
     const files = Array.from({ length: LIMITS.maxStructures + 1 }, () =>
       file("bad.txt"),
     );
     expect(
-      reduce(initialState, { type: "filesAdded", files }).rows,
+      reduce(initialState, { type: "filesAdded", notAdded: null, files }).rows,
     ).toHaveLength(files.length);
   });
 
@@ -68,6 +115,15 @@ describe("pack maker state", () => {
     const action: fc.Arbitrary<Action> = fc.oneof(
       fc.record({
         type: fc.constant("filesAdded"),
+        notAdded: fc.option(
+          fc.record({
+            count: fc.integer({ min: 1 }),
+            reason: fc.constantFrom(
+              "tooMany" as const,
+              "totalTooLarge" as const,
+            ),
+          }),
+        ),
         files: fc.array(fc.string().map(file), { maxLength: 4 }),
       }),
       fc.record({ type: fc.constant("rowRenamed"), key, name: fc.string() }),
@@ -79,7 +135,17 @@ describe("pack maker state", () => {
     );
     await fc.assert(
       fc.property(fc.array(action), (actions) => {
-        const { rows, nextKey } = actions.reduce(reduce, initialState);
+        let current = initialState;
+        for (const action of actions) {
+          const previous = current.notAdded;
+          current = reduce(current, action);
+          if (action.type === "rowRemoved") expect(current.notAdded).toBeNull();
+          else
+            expect(current.notAdded).toEqual(
+              action.type === "filesAdded" ? action.notAdded : previous,
+            );
+        }
+        const { rows, nextKey } = current;
         const keys = rows.map((row) => row.key);
         expect(new Set(keys).size).toBe(keys.length);
         expect(keys.every((key) => key < nextKey)).toBe(true);
