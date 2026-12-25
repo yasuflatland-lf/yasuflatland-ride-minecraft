@@ -7,29 +7,22 @@ import { registerToiletInteraction } from "../../../src/infrastructure/resort/be
 import { registerWashstandInteraction } from "../../../src/infrastructure/resort/bedrock/handlers/washstandInteraction";
 import { FURNITURE_IDS } from "../../../src/infrastructure/resort/identifiers";
 import { fakeToiletWorld } from "../../application/resort/fakeToiletWorld";
-
 import { fakeWashstandWorld } from "../../application/resort/fakeWashstandWorld";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  subscribe: vi.fn(),
-  run: vi.fn(),
-  tick: 10,
-}));
-vi.mock("@minecraft/server", () => ({
-  world: {
-    beforeEvents: { playerInteractWithEntity: { subscribe: game.subscribe } },
-  },
-  system: {
-    run: game.run,
-    get currentTick() {
-      return game.tick;
-    },
-  },
-}));
+const onPlayerInteractWithEntity = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithEntity",
+).subscribe;
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.restoreAllMocks();
   vi.clearAllMocks();
-  game.tick = 10;
+  fakeBedrock.tick = 10;
 });
 
 const interactions = [
@@ -43,7 +36,7 @@ const interactions = [
       const useCase = new UseToilet(
         world,
         states,
-        new WatchToiletDismount(world, states, sound, () => game.tick, {
+        new WatchToiletDismount(world, states, sound, () => fakeBedrock.tick, {
           warn: vi.fn(),
         }),
       );
@@ -77,7 +70,7 @@ describe.each(interactions)(
           target: { id: "furniture", typeId },
           cancel: false,
         };
-        game.subscribe.mock.calls[0]?.[0](ev);
+        onPlayerInteractWithEntity.mock.calls[0]?.[0](ev);
         return ev;
       };
       return { execute, press };
@@ -85,28 +78,28 @@ describe.each(interactions)(
     it("ignores other entity types", () => {
       const f = fixture();
       expect(f.press("p", "minecraft:pig").cancel).toBe(false);
-      expect(game.run).not.toHaveBeenCalled();
+      expect(system.run).not.toHaveBeenCalled();
       expect(f.execute).not.toHaveBeenCalled();
     });
     it("cancels and defers one request per player per tick, using the execution tick", () => {
       const f = fixture();
       expect(f.press().cancel).toBe(true);
       expect(f.press().cancel).toBe(true);
-      expect(game.run).toHaveBeenCalledTimes(1);
+      expect(system.run).toHaveBeenCalledTimes(1);
       expect(f.execute).not.toHaveBeenCalled();
-      game.tick = 11;
-      game.run.mock.calls[0]?.[0]();
+      fakeBedrock.tick = 11;
+      system.run.mock.calls[0]?.[0]();
       expect(f.execute).toHaveBeenCalledExactlyOnceWith(expected);
     });
     it("accepts different players in one tick and the same player in the next tick", () => {
       const f = fixture();
       f.press("p");
       f.press("q");
-      game.tick++;
+      fakeBedrock.tick++;
       f.press("p");
       f.press("p");
-      expect(game.run).toHaveBeenCalledTimes(3);
-      for (const [run] of game.run.mock.calls) run();
+      expect(system.run).toHaveBeenCalledTimes(3);
+      for (const [run] of system.run.mock.calls) run();
       expect(f.execute).toHaveBeenCalledTimes(3);
     });
   },

@@ -6,17 +6,14 @@ import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockChairWorld } from "../../../src/infrastructure/camp/bedrock/bedrockChairWorld";
 import { CHAIR_KINDS } from "../../../src/infrastructure/camp/identifiers";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn(), getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const DIM = asDimensionId("overworld");
 

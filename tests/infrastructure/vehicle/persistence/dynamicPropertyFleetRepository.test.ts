@@ -4,14 +4,13 @@ import { Fleet } from "../../../../src/domain/vehicle/fleet/fleet";
 import { fleetLimitOf } from "../../../../src/domain/vehicle/kinds/index";
 import { FLEET_PROPERTY } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { DynamicPropertyFleetRepository } from "../../../../src/infrastructure/vehicle/persistence/dynamicPropertyFleetRepository";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const stored = vi.hoisted(() => new Map<string, unknown>());
-vi.mock("@minecraft/server", () => ({
-  world: {
-    getDynamicProperty: (key: string) => stored.get(key),
-    setDynamicProperty: (key: string, value: unknown) => stored.set(key, value),
-  },
-}));
+const stored = fakeBedrock.worldProperties;
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function repository() {
   const log = { warn: vi.fn<(message: string) => void>() };

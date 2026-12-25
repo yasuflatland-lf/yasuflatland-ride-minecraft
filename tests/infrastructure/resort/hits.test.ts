@@ -1,42 +1,25 @@
-import { expect, it, vi } from "vitest";
+import { Player } from "@minecraft/server";
+import { beforeEach, expect, it, vi } from "vitest";
 import { TakeBackParasol } from "../../../src/application/resort/takeBackParasol";
 import { Repaint } from "../../../src/application/shared/repaint";
 import type { ParasolId } from "../../../src/domain/resort/ids";
 import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
 import { registerParasolHits } from "../../../src/infrastructure/resort/bedrock/handlers/hits";
 import { BEACH_PARASOL } from "../../../src/infrastructure/resort/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => {
-  class Player {
-    id = "player";
-    isValid = true;
-  }
-  return {
-    Player,
-    tick: 1,
-    dye: true,
-    pending: [] as (() => void)[],
-    hit: undefined as ((event: unknown) => void) | undefined,
-  };
+const pending: (() => void)[] = [];
+const game = { dye: true };
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 1;
+  fakeBedrock.system.run.mockImplementation((callback) =>
+    pending.push(callback),
+  );
 });
-vi.mock("@minecraft/server", () => ({
-  Player: game.Player,
-  system: {
-    run: (callback: () => void) => game.pending.push(callback),
-    get currentTick() {
-      return game.tick;
-    },
-  },
-  world: {
-    afterEvents: {
-      entityHitEntity: {
-        subscribe: (fn: (event: unknown) => void) => {
-          game.hit = fn;
-        },
-      },
-    },
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 vi.mock("../../../src/infrastructure/shared/dyes", () => ({
   heldDye: () => (game.dye ? "red" : undefined),
 }));
@@ -67,27 +50,30 @@ it("does not count dye hits toward recovery and gates a second swing in the tick
   });
   registerParasolHits(takeBack, paint);
   const hit = () =>
-    game.hit?.({
-      damagingEntity: new game.Player(),
+    fakeBedrock.events.fire("world.afterEvents.entityHitEntity", {
+      damagingEntity: Object.assign(Object.create(Player.prototype), {
+        id: "player",
+        isValid: true,
+      }),
       hitEntity: { isValid: true, id: "parasol", typeId: BEACH_PARASOL },
     });
-  game.tick = 1;
+  fakeBedrock.tick = 1;
   game.dye = true;
   hit();
   game.dye = false;
   hit();
   hit();
   const flush = () => {
-    for (const run of game.pending.splice(0)) run();
+    for (const run of pending.splice(0)) run();
   };
   expect(setPaint).not.toHaveBeenCalled();
   flush();
   expect(setPaint).toHaveBeenCalledTimes(1);
-  game.tick++;
+  fakeBedrock.tick++;
   hit();
   flush();
   expect(remove).not.toHaveBeenCalled();
-  game.tick++;
+  fakeBedrock.tick++;
   hit();
   expect(remove).not.toHaveBeenCalled();
   flush();

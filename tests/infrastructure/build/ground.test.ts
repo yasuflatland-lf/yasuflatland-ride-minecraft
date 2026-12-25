@@ -1,11 +1,14 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { BedrockGroundProbe } from "../../../src/infrastructure/build/bedrock/bedrockGroundProbe";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({ getBlock: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: { getDimension: engine.getDimension },
-}));
+const { world } = fakeBedrock;
+
+const engine = { getBlock: vi.fn() };
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 const dimension = asDimensionId("minecraft:nether");
 const probe = new BedrockGroundProbe();
 const block = (typeId: string) => ({
@@ -14,8 +17,9 @@ const block = (typeId: string) => ({
   isLiquid: typeId.includes("water") || typeId.includes("lava"),
 });
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  engine.getDimension.mockReturnValue({ getBlock: engine.getBlock });
+  world.getDimension.mockReturnValue({ getBlock: engine.getBlock });
 });
 
 it("starts inclusively and skips liquids and replaceable cover to find solid ground", () => {
@@ -37,7 +41,7 @@ it("starts inclusively and skips liquids and replaceable cover to find solid gro
     block(`minecraft:${cover[100 - y] ?? "stone"}`),
   );
   expect(probe.topSolidY(dimension, 3, 4, 100, 37)).toBe(100 - cover.length);
-  expect(engine.getDimension).toHaveBeenCalledWith(dimension);
+  expect(world.getDimension).toHaveBeenCalledWith(dimension);
   expect(engine.getBlock.mock.calls[0]).toEqual([{ x: 3, y: 100, z: 4 }]);
   engine.getBlock.mockReturnValue(block("minecraft:stone"));
   expect(probe.topSolidY(dimension, 3, 4, 100, 37)).toBe(100);

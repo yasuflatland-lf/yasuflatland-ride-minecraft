@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PAINTS, paintEventName } from "../../../../src/domain/shared/paint";
 import { HEADLIGHTS_PROPERTY_NAME } from "../../../../src/domain/vehicle/entityContract";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
@@ -29,8 +29,12 @@ import {
 import { DECOR_PROPERTY } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import { TEST_INPUT_EVENT } from "../../../../src/infrastructure/vehicle/testHooks/identifiers";
 import { CORE_PROPERTY_NAMES } from "../../../support/coreContract";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 describe("identifiers (ADR 0047)", () => {
   it("reserves the booster item type", () => {

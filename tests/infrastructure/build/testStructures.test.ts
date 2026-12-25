@@ -1,21 +1,17 @@
-import { assert, expect, it, vi } from "vitest";
+import { assert, beforeEach, expect, it, vi } from "vitest";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { registerTestStructures } from "../../../src/infrastructure/build/testHooks/testStructures";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-type Event = { id: string; sourceType: string; message: string };
-const engine = vi.hoisted(() => ({
-  subscribe:
-    vi.fn<(callback: (event: Event) => void, options: unknown) => void>(),
-  send: vi.fn(),
-}));
+const onScriptEventReceive = fakeBedrock.events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const { system } = fakeBedrock;
 
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server", Entity: "Entity" },
-  system: {
-    afterEvents: { scriptEventReceive: { subscribe: engine.subscribe } },
-    sendScriptEvent: engine.send,
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 it("answers only valid server requests with picker names in request order", () => {
   const execute = vi.fn(() =>
@@ -25,7 +21,7 @@ it("answers only valid server requests with picker names in request order", () =
     })),
   );
   registerTestStructures({ execute });
-  const subscription = engine.subscribe.mock.calls[0];
+  const subscription = onScriptEventReceive.mock.calls[0];
   assert.isDefined(subscription);
   const [receive, options] = subscription;
   expect(options).toEqual({ namespaces: ["yasu_build"] });
@@ -45,10 +41,10 @@ it("answers only valid server requests with picker names in request order", () =
   ]) {
     receive({ ...event, message });
   }
-  expect(engine.send).not.toHaveBeenCalled();
+  expect(system.sendScriptEvent).not.toHaveBeenCalled();
   expect(execute).not.toHaveBeenCalled();
   receive(event);
-  expect(engine.send).toHaveBeenCalledExactlyOnceWith(
+  expect(system.sendScriptEvent).toHaveBeenCalledExactlyOnceWith(
     "yasu_build:test_structures_result",
     '{"token":"t1","listed":["c","a"]}',
   );

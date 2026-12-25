@@ -1,5 +1,5 @@
 import type { Block, Player } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { SwitchCeilingLights } from "../../../../src/application/vehicle/room/switchCeilingLights";
 import { SwitchHeadlights } from "../../../../src/application/vehicle/switchHeadlights";
 import { asDimensionId } from "../../../../src/domain/shared/ids";
@@ -15,9 +15,14 @@ import {
   parkedCamper,
   stillTick,
 } from "../../../application/vehicle/fakes";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 it("routes the parked camper's wheel deck seat to headlights and other places to room lights", () => {
   const { car, repo } = parkedCamper();

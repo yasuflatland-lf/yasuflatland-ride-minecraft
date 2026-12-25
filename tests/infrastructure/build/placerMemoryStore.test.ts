@@ -2,20 +2,21 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { DEFAULT_PLACEMENT } from "../../../src/domain/build/placer/memory";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { DynamicPropertyPlacerMemory } from "../../../src/infrastructure/build/persistence/dynamicPropertyPlacerMemory";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const { get, set } = vi.hoisted(() => ({ get: vi.fn(), set: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: { getDynamicProperty: get, setDynamicProperty: set },
-}));
+const { world } = fakeBedrock;
+
+const get = world.getDynamicProperty;
+const set = world.setDynamicProperty;
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 const key = "yasu_build:placer_memory",
   name = structureHandle("mystructure:a"),
   placement = { front: "east" as const, lift: 1 };
-beforeEach(() => {
-  get.mockReset();
-  set.mockReset();
-});
+beforeEach(() => resetFakeBedrock());
 it("replaces garbage on the next write and reads lazily once per instance", () => {
-  get.mockReturnValue("{");
+  fakeBedrock.worldProperties.set(key, "{");
   const store = new DynamicPropertyPlacerMemory();
   expect(get).not.toHaveBeenCalled();
   expect(store.placementOf(name)).toEqual(DEFAULT_PLACEMENT);
@@ -24,7 +25,6 @@ it("replaces garbage on the next write and reads lazily once per instance", () =
   for (let i = 0; i < 10; i++)
     expect(store.placementOf(name)).toEqual(placement);
   expect(get).toHaveBeenCalledExactlyOnceWith(key);
-  get.mockReturnValue(set.mock.calls[0]?.[1]);
   expect(new DynamicPropertyPlacerMemory().placementOf(name)).toEqual(
     placement,
   );
@@ -55,7 +55,6 @@ it("reloads typed names in most recent order from the same property", () => {
   store.noteTyped(name);
   store.noteTyped(other);
   store.remember(name, placement);
-  get.mockReturnValue(set.mock.calls.at(-1)?.[1]);
   const loaded = new DynamicPropertyPlacerMemory();
   expect(loaded.typedNames()).toEqual([name, other]);
   expect(loaded.placementOf(name)).toEqual(placement);
