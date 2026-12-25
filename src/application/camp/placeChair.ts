@@ -51,12 +51,18 @@ export class PlaceChair {
     const { kind, dimensionId: dimension, blockLocation: block } = cmd;
     const seat = above(block, 1);
     return placeOnCells(
-      { dimension, cells: world, payment: world.paymentFor(kind) },
+      {
+        dimension,
+        occupancy: world.occupancy,
+        cells: world,
+        payment: world.paymentFor(kind),
+      },
       {
         support: [],
         notOwn: [block],
         clear: chairClearCells(block),
         guarded: [seat],
+        occupies: [seat],
         refuses: CHAIR_SPEC.refuses,
         spacing: () => !world.hasChairAt(kind, dimension, seat),
       },

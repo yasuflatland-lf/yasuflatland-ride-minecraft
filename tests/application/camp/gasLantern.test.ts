@@ -36,6 +36,7 @@ const cmd = {
 function fixture(failSpawn = false) {
   const world = {
     isAir: vi.fn<GasLanternWorld["isAir"]>(() => true),
+    occupancy: { isOccupied: vi.fn(() => false) },
     isOwnBlock: () => false,
     isVehicleSpace: () => false,
     hasGasLanternNear: vi.fn(() => false),
@@ -185,6 +186,7 @@ const tableCmd = { player, table: asTableId("table"), slot: 4 };
 
 it("stands on a table with the lantern's footprint, the table's yaw, and a marker naming the table", () => {
   const { actions, world } = fixture();
+  vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
   const far = TABLE_TOP_HALF_PX.halfX + 10;
   expect(
     placeOnCampTable(actions, { ...tableCmd, aim: { x: far, z: 0 } }),
@@ -318,4 +320,16 @@ it("keeps a hosted lantern whose host still exists", () => {
   }).check();
   expect(world.removeGasLantern).not.toHaveBeenCalled();
   expect(world.clearLight).not.toHaveBeenCalled();
+});
+
+it("refuses when other gear stands in its cells and keeps the item", () => {
+  const { actions, world } = fixture();
+  vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
+  expect(actions.place(cmd)).toBe(false);
+  expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+    dimension,
+    [{ x: 4, y: 61, z: 5 }],
+  );
+  expect(world.consumeItem).not.toHaveBeenCalled();
+  expect(world.spawnGasLantern).not.toHaveBeenCalled();
 });
