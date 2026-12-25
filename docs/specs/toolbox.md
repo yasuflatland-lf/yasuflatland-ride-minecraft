@@ -23,7 +23,7 @@
 - Agreement: Proposed
 - Basis: [0271](../adr/0271-hand-out-rides-and-tools-from-a-toolbox.md) Decisions 1, 3 and 4.
 - Implementation: `src/infrastructure/toolbox/install.ts`, `src/infrastructure/toolbox/menus.ts`, `src/infrastructure/toolbox/itemEntry.ts`, `src/infrastructure/shared/choiceForm.ts`, `src/domain/toolbox/spec.ts`, `src/application/toolbox/ports.ts`.
-- Verification: `tests/infrastructure/toolbox/install.test.ts` checks press routing, menu buttons and group titles. `tests/infrastructure/shared/choiceForm.test.ts` checks icon forwarding. `tests/packs/toolbox.test.ts` checks the translations and fleet limits. `tests/packs/itemContract.test.ts` checks the item definition, icon, recipe kind, localized names and preview.
+- Verification: `tests/infrastructure/toolbox/install.test.ts` checks press routing, menu buttons and group titles. `tests/infrastructure/shared/choiceForm.test.ts` checks icon forwarding. `tests/packs/toolbox.test.ts` checks stock coverage, menu order, item icons and fleet limits. `tests/packs/locales.test.ts` checks the translations. `tests/packs/itemContract.test.ts` checks the item definition, icon, recipe kind, localized names and preview.
 
 ### Stock and delivery
 
