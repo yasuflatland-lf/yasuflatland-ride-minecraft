@@ -49,6 +49,7 @@ import {
 } from "../../../../../src/domain/vehicle/motion/transformingDrive";
 import { formCommands } from "../../../../../src/domain/vehicle/motion/transformingEntity";
 import { ramHalfWidthLimit } from "../../../../../src/domain/vehicle/profile";
+import { DRIVER_SEAT } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
 import { propertyValue } from "../../../../support/engineCommands";
 import { type Body, engineStep } from "../../../../support/engineModel";
@@ -644,7 +645,7 @@ it("sends each track value only when it changes, and all again after resync", ()
 it("opens the left door for 2 seconds when the seat is taken or left", () => {
   for (const hook of ["onSeatTaken", "onSeatVacated"] as const) {
     const d = new BulldozerDrive(0, {});
-    expect(d[hook](0)).toEqual([]);
+    expect(d[hook](DRIVER_SEAT)).toEqual([]);
     let door = 0;
     for (let k = 1; k <= 55; k++) {
       const out = d.step(IDLE, { ...context(), tick: k });
@@ -653,9 +654,9 @@ it("opens the left door for 2 seconds when the seat is taken or left", () => {
         k < 10 ? k / 10 : k < 40 ? 1 : Math.max(0, (49 - k) / 10),
       );
     }
-    d[hook](0);
+    d[hook](DRIVER_SEAT);
     for (let k = 0; k < 30; k++) d.step(IDLE, context());
-    d[hook](0);
+    d[hook](DRIVER_SEAT);
     let last = 1;
     for (let k = 1; k <= 39; k++)
       last = Number(

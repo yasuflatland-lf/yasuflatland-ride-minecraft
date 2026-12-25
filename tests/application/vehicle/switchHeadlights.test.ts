@@ -4,6 +4,7 @@ import { SwitchFeedback } from "../../../src/application/vehicle/switchFeedback"
 import { SwitchHeadlights } from "../../../src/application/vehicle/switchHeadlights";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import { rebuildVehicle } from "../../../src/domain/vehicle/kinds/index";
+import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import type { RiderView } from "../../../src/domain/vehicle/vehicle";
 import { riderView } from "../../support/riders";
@@ -22,7 +23,7 @@ const SEAT_OFFSETS = [
 ] as const;
 
 const rider = (id: string, seat: 0 | 1): RiderView =>
-  riderView(id, { seat, offset: SEAT_OFFSETS[seat] });
+  riderView(id, { seat: seatIndex(seat), offset: SEAT_OFFSETS[seat] });
 
 function setup() {
   const world = new FakeWorld();

@@ -20,6 +20,7 @@ import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
 import type { Form } from "../../../src/domain/vehicle/motion/forms";
+import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import {
   type RiderView,
@@ -90,7 +91,7 @@ class FlightSim {
     const seats = profileOf(this.vehicle.kind).seats.positions;
     const riders: RiderView[] = this.riders.map((r) =>
       riderView(r.id, {
-        seat: r.seat,
+        seat: seatIndex(r.seat),
         offset: r.offset ?? seatOffset(seats, yaw, r.seat),
         yaw,
         raw: r.seat === 0 ? (input ?? IDLE) : IDLE,
@@ -634,7 +635,7 @@ describe("Driver handover in flight (ADR 0078)", () => {
 
     it(`gets no handover ticks when rebuilt in flight with nobody in the driver seat (${kind})`, () => {
       const q: RiderView = riderView("Q", {
-        seat: 1,
+        seat: seatIndex(1),
         offset: seatOffset(profileOf(kind).seats.positions, 0, 1),
       });
       const sim = new FlightSim(

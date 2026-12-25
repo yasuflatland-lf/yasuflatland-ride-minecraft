@@ -5,11 +5,12 @@ import {
   doorCommands,
 } from "../../../../../src/domain/vehicle/kinds/suv/entity";
 import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
+import { seatIndex } from "../../../../../src/domain/vehicle/seats";
 
 it("opens the declared seat door with sound and ignores seats without a door", async () => {
   await fc.assert(
     fc.property(
-      fc.oneof(fc.integer(), fc.integer({ min: 0, max: 3 })),
+      fc.oneof(fc.nat(), fc.integer({ min: 0, max: 3 })).map(seatIndex),
       (seat) => {
         const door = DOOR_BY_SEAT[seat];
         expect(doorCommands(seat)).toStrictEqual(

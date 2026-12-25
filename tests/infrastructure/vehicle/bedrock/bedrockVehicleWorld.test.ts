@@ -19,6 +19,7 @@ import {
   entityContractOf,
   profileOf,
 } from "../../../../src/domain/vehicle/kinds/index";
+import { engineSlot } from "../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
 import { NAMESPACE } from "../../../../src/infrastructure/shared/identifiers";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
@@ -384,7 +385,7 @@ describe("BedrockVehicleWorld snapshots", () => {
     // The slot counts every rider, since the engine seats by list index (ADR 0019, 0120).
     expect(
       world.loadedVehicles().snapshots[0]?.riders.map((r) => r.slot),
-    ).toEqual([1]);
+    ).toEqual([engineSlot(1)]);
   });
 
   it("counts a player the seat layout took off as riding, in the slot they wait for (ADR 0120)", () => {
@@ -436,7 +437,7 @@ describe("BedrockVehicleWorld snapshots", () => {
     );
     expect(
       world.loadedVehicles().snapshots[0]?.riders.map((r) => r.slot),
-    ).toEqual([1]);
+    ).toEqual([engineSlot(1)]);
     world.keepSeatLayout(asVehicleId("car"), [
       undefined,
       undefined,
@@ -444,7 +445,9 @@ describe("BedrockVehicleWorld snapshots", () => {
     ]);
     expect(riders.map((r) => r.id)).toEqual(["filler", "filler2"]);
     const snapshot = world.loadedVehicles().snapshots[0]?.riders;
-    expect(snapshot?.map((r) => [r.id, r.slot])).toEqual([["player", 2]]);
+    expect(snapshot?.map((r) => [r.id, r.slot])).toEqual([
+      ["player", engineSlot(2)],
+    ]);
   });
 
   it("loads snapshots without test input or held items when no drive is installed", () => {
@@ -1067,7 +1070,7 @@ describe("BedrockVehicleWorld dock ports", () => {
     dimension.getPlayers.mockReturnValue([dinette, bystander]);
     const waiting = vi
       .spyOn(SeatFillers.prototype, "waitingRiders")
-      .mockReturnValue(new Map([[asPlayerId("dinette"), 2]]));
+      .mockReturnValue(new Map([[asPlayerId("dinette"), engineSlot(2)]]));
     const addRider = vi.fn().mockReturnValue(false);
     car.getComponent.mockImplementation((name: string) =>
       name === "minecraft:rideable" ? { addRider } : undefined,

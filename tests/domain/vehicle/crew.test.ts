@@ -7,6 +7,7 @@ import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
 import { profileOf } from "../../../src/domain/vehicle/kinds/index";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { Seating } from "../../../src/domain/vehicle/seating";
+import { engineSlot, seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { riderPos } from "../../support/riders";
 
@@ -14,8 +15,8 @@ it("delegates seating and waits only within the driver handover window", async (
   const riders = fc.uniqueArray(
     fc.record({
       id: fc.constantFrom("a", "b", "c", "d"),
-      seat: fc.integer({ min: 0, max: 3 }),
-      slot: fc.integer({ min: 0, max: 3 }),
+      seat: fc.integer({ min: 0, max: 3 }).map(seatIndex),
+      slot: fc.integer({ min: 0, max: 3 }).map(engineSlot),
     }),
     { selector: (r) => r.id, maxLength: 4 },
   );
@@ -73,12 +74,12 @@ it.each(VEHICLE_KINDS)(
     const profile = profileOf(kind);
     const crew = new Crew(profile);
     const deck = [asPlayerId("deck")];
-    const rider = riderPos("rider", { slot: 0 });
+    const rider = riderPos("rider", { slot: engineSlot(0) });
     const { chosen, driver } = crew.update([rider], forward(0), deck);
     if (kind === "sportsboat" || kind === "camper") {
       expect(driver).toBeUndefined();
       expect(chosen?.held).toEqual(deck);
-      expect(chosen?.seats[1]).toBe(rider.id);
+      expect(chosen?.seats[seatIndex(1)]).toBe(rider.id);
     } else {
       expect(driver).toBe(rider);
       expect(chosen).toBeUndefined();

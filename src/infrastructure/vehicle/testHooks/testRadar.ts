@@ -2,6 +2,7 @@ import { system } from "@minecraft/server";
 import { ScanForPlaces } from "../../../application/vehicle/scanForPlaces";
 import { asPlayerId, asVehicleId } from "../../../domain/shared/ids";
 import { rebuildVehicle } from "../../../domain/vehicle/kinds/index";
+import { engineSlot } from "../../../domain/vehicle/seats";
 import { SPEC } from "../../../domain/vehicle/spec";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
 import {
@@ -14,8 +15,8 @@ import type { EntityIndex } from "../bedrock/entityIndex";
 import { InMemoryVehicleRepository } from "../persistence/inMemoryVehicleRepository";
 import { TEST_RADAR_EVENT, TEST_RADAR_RESULT_EVENT } from "./identifiers";
 
-const DRIVER_SLOT = 0;
-const PASSENGER_SLOT = 1;
+const DRIVER_SLOT = engineSlot(0);
+const PASSENGER_SLOT = engineSlot(1);
 
 export function registerTestRadar(
   repo: VehicleRepository,

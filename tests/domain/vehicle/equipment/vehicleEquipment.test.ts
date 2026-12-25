@@ -10,6 +10,7 @@ import {
 import { BULLDOZER_PROFILE } from "../../../../src/domain/vehicle/kinds/bulldozer/profile";
 import { ICEBREAKER_SWITCH } from "../../../../src/domain/vehicle/kinds/sportsboat/equipment";
 import { SUV_PROFILE } from "../../../../src/domain/vehicle/kinds/suv/profile";
+import { seatIndex } from "../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
 import {
   type RiderView,
@@ -111,7 +112,7 @@ it("shares the cooldown across the vehicle's switches", async () => {
 it("requires the driver, a switch declared by the kind, and a drive that can cycle it", async () => {
   const passenger = riderView("p", {
     offset: defined(SUV_PROFILE.seats.positions[1], "seat 1"),
-    seat: 1,
+    seat: seatIndex(1),
   });
   await fc.assert(
     fc.property(

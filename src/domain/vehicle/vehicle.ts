@@ -46,7 +46,13 @@ import { selectRepels } from "./repel";
 import { type RiderPoseCommand, RiderPoseState } from "./riderPose";
 import type { SeatAssignment } from "./seatChoice";
 import type { SeatLeaver } from "./seating";
-import { DRIVER_SEAT, seatWorldPositions, toLocal } from "./seats";
+import {
+  DRIVER_SEAT,
+  type EngineSlot,
+  seatIndex,
+  seatWorldPositions,
+  toLocal,
+} from "./seats";
 import { shelterCells } from "./shelter";
 import { SPEC } from "./spec";
 import { StandInKeeper, type StandInPose } from "./standIn";
@@ -65,7 +71,7 @@ export interface RiderView {
   readonly yaw: number;
   readonly raw: RawInput;
   /** The rider's index in the engine's rider list, which is the seat it puts them in (ADR 0019). */
-  readonly slot: number;
+  readonly slot: EngineSlot;
   /** Read only for kinds with a cab monitor (ADR 0139); its block feeds TickContext.heldBlock (ADR 0181). */
   readonly held?: RiderHeld;
 }
@@ -314,8 +320,8 @@ export class Vehicle {
     const held = driver ? driver.held : testHeld;
     const raw = driver?.raw ?? testInput;
     const taken = this.crew.taken();
-    const deckSeatInputs = sensors.deckSeatInputs.map((deckInput, seat) =>
-      taken.has(seat) ? undefined : deckInput,
+    const deckSeatInputs = sensors.deckSeatInputs.map((deckInput, i) =>
+      taken.has(seatIndex(i)) ? undefined : deckInput,
     );
     const step = this.drive.step(raw, {
       ...sensors,
@@ -365,8 +371,8 @@ export class Vehicle {
     return {
       dock: step.dock && {
         ...step.dock,
-        seats: step.dock.seats.map((at, seat) =>
-          taken.has(seat) ? undefined : at,
+        seats: step.dock.seats.map((at, i) =>
+          taken.has(seatIndex(i)) ? undefined : at,
         ),
       },
       clear: step.clear ?? [],

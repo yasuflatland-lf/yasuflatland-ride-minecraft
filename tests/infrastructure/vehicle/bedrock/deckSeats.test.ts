@@ -5,6 +5,7 @@ import { asVehicleId } from "../../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import type { DeckSeatSpot } from "../../../../src/domain/vehicle/dock/dock";
 import { DECK_SEAT_REACH } from "../../../../src/domain/vehicle/kinds/index";
+import { seatIndex } from "../../../../src/domain/vehicle/seats";
 import {
   DeckSeats,
   deckSeatRide,
@@ -27,7 +28,7 @@ it("resolves a rider's deck seat to its vehicle and seat index", () => {
   const player = {
     getComponent: () => ({ entityRidingOn: seat }),
   } as unknown as import("@minecraft/server").Player;
-  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: 0 });
+  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: seatIndex(0) });
   car.setDynamicProperty(DECK_SEATS_PROPERTY, JSON.stringify([]));
   expect(deckSeatRide(player)).toBeUndefined();
 });
@@ -49,7 +50,7 @@ it("resolves no vehicle for a rider of a deck seat that lost its owner", () => {
   seat.setDynamicProperty(DECK_SEAT_OF_PROPERTY, cow.id);
   expect(deckSeatRide(player)).toBeUndefined();
   seat.setDynamicProperty(DECK_SEAT_OF_PROPERTY, car.id);
-  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: 0 });
+  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: seatIndex(0) });
   boat.isValid = false;
   expect(deckSeatRide(player)).toBeUndefined();
 });

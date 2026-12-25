@@ -29,6 +29,7 @@ import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights";
 import { DOCK } from "../../../src/domain/vehicle/motion/dock";
+import { engineSlot, seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { type SeatExit, Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
@@ -129,7 +130,7 @@ describe("DriveVehicles", () => {
         kind: "sportsboat",
         riders: [
           riderView("driver", {
-            slot: 0,
+            slot: engineSlot(0),
             offset: defined(
               profileOf("sportsboat").seats.positions[0],
               "driver seat",
@@ -137,7 +138,7 @@ describe("DriveVehicles", () => {
             raw: FULL_THROTTLE,
           }),
           riderView("passenger", {
-            slot: 1,
+            slot: engineSlot(1),
             offset: defined(
               profileOf("sportsboat").seats.positions[1],
               "passenger seat",
@@ -597,7 +598,7 @@ describe("DriveVehicles", () => {
               id,
               SUV_PROFILE,
               { ...vehicleDrive, onSeatVacated: () => [door] },
-              [driver, riderView(`passenger-${id}`, { seat: 1 })],
+              [driver, riderView(`passenger-${id}`, { seat: seatIndex(1) })],
               0,
             ),
           );
@@ -1730,7 +1731,7 @@ it("applies scooter poses for both turning riders and none for an SUV", () => {
         kind: "scooter",
         riders: [
           riderView("driver", { raw: { moveX: 1, moveY: 1, jump: false } }),
-          riderView("passenger", { slot: 1 }),
+          riderView("passenger", { slot: engineSlot(1) }),
         ],
         velocity: { ...body.vel, y: 0 },
       }),
@@ -1770,7 +1771,10 @@ it("resends rider poses after a pose port throws", () => {
   world.snapshots = [
     snapshot("scooter", {
       kind: "scooter",
-      riders: [riderView("driver"), riderView("passenger", { slot: 1 })],
+      riders: [
+        riderView("driver"),
+        riderView("passenger", { slot: engineSlot(1) }),
+      ],
     }),
   ];
   const play = vi.spyOn(world, "play").mockImplementationOnce(() => {

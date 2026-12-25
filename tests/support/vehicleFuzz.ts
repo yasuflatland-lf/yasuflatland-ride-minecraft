@@ -4,13 +4,14 @@ import { forward, leftOf, type Vec3 } from "../../src/domain/shared/vec";
 import type { RawInput } from "../../src/domain/vehicle/driveInput";
 import type { VehicleKind } from "../../src/domain/vehicle/kind";
 import { profileOf } from "../../src/domain/vehicle/kinds/index";
+import { type SeatIndex, seatIndex } from "../../src/domain/vehicle/seats";
 import type { RiderView } from "../../src/domain/vehicle/vehicle";
 import { defined } from "./defined";
 import { riderView } from "./riders";
 import { waterDepth } from "./waterDepth";
 
 interface RiderSample {
-  readonly seat: number;
+  readonly seat: SeatIndex;
   readonly yaw: number;
   readonly raw: RawInput;
 }
@@ -64,7 +65,7 @@ const heldRawInput = fc.record({
 
 const NEUTRAL: RawInput = { moveX: 0, moveY: 0, jump: false };
 
-export const riderId = (seat: number): PlayerId => asPlayerId(`p${seat}`);
+export const riderId = (seat: SeatIndex): PlayerId => asPlayerId(`p${seat}`);
 
 /** Random rides for `kind` of 1 to `maxTicks` ticks; a seat drawn on one tick and not the next is a departure. */
 export function tickSamples(
@@ -72,7 +73,7 @@ export function tickSamples(
   maxTicks: number,
 ): fc.Arbitrary<TickSample[]> {
   const profile = profileOf(kind);
-  const seats = [...profile.seats.positions.keys()];
+  const seats = Array.from(profile.seats.positions.keys(), seatIndex);
   const deckSeatCount =
     profile.seats.positions.length + (profile.heldSeats?.positions.length ?? 0);
   const perSeat = <T>(arbitrary: fc.Arbitrary<T>) =>
@@ -100,7 +101,7 @@ export function tickSamples(
   return fc
     .array(draw, { minLength: 1, maxLength: maxTicks, size: "max" })
     .map((draws) => {
-      let seated: readonly number[] = [];
+      let seated: readonly SeatIndex[] = [];
       let raws: readonly RawInput[] = seats.map(() => NEUTRAL);
       let testInput: RawInput | undefined;
       let deckSeatInputs: readonly (RawInput | undefined)[] = [];

@@ -30,7 +30,13 @@ import {
   stepMotion,
 } from "../../motion/motion";
 import { waterBelowAt, waterDepthAt } from "../../motion/water";
-import { DRIVER_SEAT, deckSeatRise, seatWorldPositions } from "../../seats";
+import {
+  DRIVER_SEAT,
+  deckSeatRise,
+  type SeatIndex,
+  seatIndex,
+  seatWorldPositions,
+} from "../../seats";
 import { SPEC } from "../../spec";
 import { SyncedCommands } from "../../syncedCommands";
 import { stepRoll, stepTrim } from "./attitude";
@@ -103,7 +109,7 @@ function dockAt(pose: HoldPose): Dock<DeckBlock> {
     seats: seatWorldPositions(pose, SPORTSBOAT_PROFILE.seats.positions).map(
       (at, i) => {
         const seat = { ...at, y: at.y + rise };
-        return i === DRIVER_SEAT ? { ...seat, driver: true } : seat;
+        return seatIndex(i) === DRIVER_SEAT ? { ...seat, driver: true } : seat;
       },
     ),
   };
@@ -217,7 +223,7 @@ export class SportsboatDrive implements Drive {
     this.motion = alignOnMount(this.motion, driverYaw);
   }
 
-  onSeatVacated(_seat: number): readonly EngineCommand[] {
+  onSeatVacated(_seat: SeatIndex): readonly EngineCommand[] {
     return [];
   }
 
