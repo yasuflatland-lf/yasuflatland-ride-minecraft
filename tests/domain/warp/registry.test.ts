@@ -22,6 +22,7 @@ import {
   removePoint,
   renamePoint,
   restorePoint,
+  setOwner,
   type WarpRegistry,
 } from "../../../src/domain/warp/warpRegistry";
 import { point, registry } from "./arbitraries";
@@ -239,6 +240,32 @@ it("prunes only gone blocks and reports unloaded ids in insertion order", async 
               .map((p) => p.id),
           ),
         );
+        expect(reg).toEqual(before);
+      },
+    ),
+  );
+});
+
+it("changes only the matching owner and preserves unknown registries by identity", async () => {
+  await fc.assert(
+    fc.property(
+      registry,
+      fc.nat(),
+      fc.string(),
+      fc.string(),
+      (reg, n, owner, suffix) => {
+        const before = structuredClone(reg);
+        expect(setOwner(reg, asWarpPointId(`missing-${suffix}`), owner)).toBe(
+          reg,
+        );
+        if (reg.points.length) {
+          const index = n % reg.points.length;
+          const target = reg.points[index];
+          if (!target) throw Error("missing fixture point");
+          const expected = [...before.points];
+          expected[index] = { ...target, owner };
+          expect(setOwner(reg, target.id, owner).points).toEqual(expected);
+        }
         expect(reg).toEqual(before);
       },
     ),
