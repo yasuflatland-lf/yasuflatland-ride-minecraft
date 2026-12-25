@@ -23,12 +23,14 @@ import { rotatedSize } from "../../../src/domain/build/rotation/quarterTurn";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { asDimensionId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
+import { playerId } from "../../support/buildValues";
 import {
   FakeAimReader,
   FakeFeedback,
@@ -39,7 +41,6 @@ import {
   nether,
 } from "./fakes";
 
-const playerId = asPlayerId("p");
 const tapped = fc
   .record({
     cell,
@@ -57,8 +58,7 @@ const tapped = fc
 const facing = fc.constantFrom(...FACINGS);
 
 function setup() {
-  const repo = new FakeSessions();
-  const session = repo.getOrCreate(playerId);
+  const { repo, session } = buildFixture();
   const clipboard = structureClipboard(
     cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 2, z: 3 })),
   );

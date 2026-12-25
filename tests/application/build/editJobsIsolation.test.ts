@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import {
@@ -11,19 +10,13 @@ import {
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
+import { buildFixture } from "../../support/buildFixture";
+import { otherPlayerId, stone } from "../../support/buildValues";
 import { undoRecord } from "../../support/undoRecord";
-import {
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  overworld,
-} from "./fakes";
+import { FakeBuildPlayers, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const alex = asPlayerId("alex");
-const blake = asPlayerId("blake");
-const stone = blockStateOf("minecraft:stone");
 
 function plan(length: number, z = 0): PlannedChange[] {
   return Array.from({ length }, (_, x) => ({
@@ -33,11 +26,9 @@ function plan(length: number, z = 0): PlannedChange[] {
 }
 
 function setup() {
-  const repo = new FakeSessions();
-  const world = new FakeWorld();
-  const feedback = new FakeFeedback();
-  const log = { warn: vi.fn<(message: string) => void>() };
-  const jobs = new EditJobs(repo, world, feedback, log, new FakeBuildPlayers());
+  const { world, repo, feedback, log, jobs } = buildFixture({
+    player: alex,
+  });
   function start(
     player: PlayerId,
     changes: PlannedChange[],
@@ -198,18 +189,18 @@ describe("EditJobs failure isolation", () => {
         show(player, message);
       });
     const a = e.start(alex, plan(1));
-    const b = e.start(blake, plan(1, 1));
+    const b = e.start(otherPlayerId, plan(1, 1));
     e.jobs.step();
     expect(a.isEditing).toBe(false);
     expect(b.isEditing).toBe(false);
     expect(a.hasHistory).toBe(true);
     expect(b.hasHistory).toBe(true);
-    expect(messages).toHaveBeenCalledWith(blake, {
+    expect(messages).toHaveBeenCalledWith(otherPlayerId, {
       message: "editDone",
       count: 1,
     });
     expect(e.feedback.messages).toEqual([{ message: "editDone", count: 1 }]);
-    expect(e.feedback.undoHints).toEqual([blake]);
+    expect(e.feedback.undoHints).toEqual([otherPlayerId]);
   });
 
   it.each(["setState", "stateAt"] as const)(
@@ -237,7 +228,10 @@ describe("EditJobs failure isolation", () => {
           const failing = method === "setState" ? writes : reads;
           const changes = plan(applied + 2);
           const a = e.start(alex, changes);
-          const b = e.start(blake, plan(BUILD_SPEC.blocksPerTick + 1, 1));
+          const b = e.start(
+            otherPlayerId,
+            plan(BUILD_SPEC.blocksPerTick + 1, 1),
+          );
           e.jobs.step();
           expect(a.isEditing).toBe(false);
           expect(undoRecord(a.takeUndo())).toEqual({
@@ -341,7 +335,7 @@ describe("EditJobs failure isolation", () => {
     const finish = vi.spyOn(a, "finishEdit").mockImplementation(() => {
       throw new Error("history unavailable");
     });
-    const b = e.start(blake, []);
+    const b = e.start(otherPlayerId, []);
     for (let tick = 0; tick < 10; tick++) e.jobs.step();
     expect(finish).toHaveBeenCalledTimes(1);
     expect(b.isEditing).toBe(false);
@@ -359,7 +353,7 @@ describe("EditJobs failure isolation", () => {
       original(...args);
       throw new Error("history unavailable");
     });
-    const b = e.start(blake, plan(1, 1));
+    const b = e.start(otherPlayerId, plan(1, 1));
     for (let tick = 0; tick < 10; tick++) e.jobs.step();
     expect(finish).toHaveBeenCalledTimes(1);
     expect(a.isEditing).toBe(false);

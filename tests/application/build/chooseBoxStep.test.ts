@@ -3,11 +3,10 @@ import { expect, it, vi } from "vitest";
 import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { CutBox } from "../../../src/application/build/cutBox";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { aimLiveHeight } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
@@ -27,7 +26,6 @@ it("captures the selected layers and choice facing immediately for Copy and Cut"
             warn: () => {},
           }),
         };
-        const playerId = asPlayerId("builder");
         const session = repo.getOrCreate(playerId);
         const reader = {
           facingOf: vi
@@ -39,7 +37,7 @@ it("captures the selected layers and choice facing immediately for Copy and Cut"
           dimensionId: overworld,
           from: cellOf({ x: 2, y: 0, z: 0 }),
           to: cellOf({ x: 0, y: 0, z: 2 }),
-          material: blockStateOf("minecraft:stone"),
+          material: stone,
           height,
         });
         session.confirmLiveHeight();

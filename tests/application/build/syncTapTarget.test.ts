@@ -9,13 +9,12 @@ import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { tapTargetCell } from "../../../src/domain/build/tapTarget";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cell } from "../../support/arbitraries";
 import { tappedSelection } from "../../support/buildSelection";
+import { playerId } from "../../support/buildValues";
 import { cellKey, FakeWorld, overworld } from "./fakes";
 
-const playerId = asPlayerId("builder");
 const material = blockStateOf("minecraft:stone");
 
 it("shows only a touch player's air endpoint in build mode and a known dimension", async () => {

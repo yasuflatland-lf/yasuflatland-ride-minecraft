@@ -10,7 +10,6 @@ import { nextQuarterTurn } from "../../../src/domain/build/rotation/quarterTurn"
 import { selectionOf } from "../../../src/domain/build/selection";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
 import {
@@ -18,9 +17,8 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { playerId } from "../../support/buildValues";
 import { FakeFeedback, FakeSessions, fakePlacerMemory, nether } from "./fakes";
-
-const playerId = asPlayerId("p");
 
 it("hints and preserves every inactive flow, including a missing session", async () => {
   await fc.assert(

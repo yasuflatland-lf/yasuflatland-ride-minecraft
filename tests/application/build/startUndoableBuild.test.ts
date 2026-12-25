@@ -4,16 +4,14 @@ import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { cornerTaps } from "../../../src/domain/build/flow/taps";
 import { selectionOf } from "../../../src/domain/build/selection";
-import { BuildSession } from "../../../src/domain/build/session";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
-import { FakeFeedback, overworld } from "./fakes";
+import { buildFixture } from "../../support/buildFixture";
+import { playerId } from "../../support/buildValues";
+import { overworld } from "./fakes";
 
 function setup() {
-  const playerId = asPlayerId("alex");
-  const session = new BuildSession(playerId);
-  const feedback = new FakeFeedback();
+  const { feedback, session } = buildFixture();
   const jobs = { start: vi.fn() };
   const box = cellBox(
     cellOf({ x: 0, y: 0, z: 0 }),

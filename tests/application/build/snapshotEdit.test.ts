@@ -9,27 +9,23 @@ import { AIR } from "../../../src/domain/build/blockState";
 import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import type { EditKind } from "../../../src/domain/build/edit/change";
 import { selectionOf } from "../../../src/domain/build/selection";
-import { BuildSession } from "../../../src/domain/build/session";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { cellIn } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import { holdClipboard } from "../../support/buildSession";
+import { playerId } from "../../support/buildValues";
 import { overworld as dimensionId, FakeFeedback } from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("alex");
 // Each snapshot enumerates every cell between the two sampled corners.
 const near = cellIn(3);
 const boxes = fc.tuple(near, near).map(([a, b]) => cellBox(a, b));
 const box = cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 }));
 
 function setup() {
-  const session = new BuildSession(playerId);
-  const structures = new FakeStructureStore();
-  const feedback = new FakeFeedback();
+  const { structures, feedback, session } = buildFixture();
   const edit = new SnapshotEdit(session, structures, feedback, {
     dimensionId,
     playerId,

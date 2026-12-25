@@ -1,9 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
 import {
   holdClipboard,
@@ -14,10 +12,8 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { FakeSessions, overworld } from "./fakes";
-
-const playerId = asPlayerId("builder");
-const stone = blockStateOf("minecraft:stone");
 
 it("reports every flow, clipboard presence and domain paste entries without changing the session", async () => {
   await fc.assert(

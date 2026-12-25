@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import type {
   EditKind,
@@ -8,38 +7,24 @@ import type {
 } from "../../../src/domain/build/edit/change";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cell } from "../../support/arbitraries";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
+import { buildFixture } from "../../support/buildFixture";
+import { otherPlayerId, playerId, stone } from "../../support/buildValues";
+import { cellKey, nether, overworld } from "./fakes";
 
-const owner = asPlayerId("owner");
-const other = asPlayerId("other");
 const feet = cellOf({ x: -2, y: 64, z: 3 });
 const head = { ...feet, y: feet.y + 1 };
-const stone = blockStateOf("minecraft:stone");
 function setup(ownerFeet = feet) {
-  const repo = new FakeSessions();
-  const world = new FakeWorld();
-  const players = new FakeBuildPlayers();
-  const log = { warn: vi.fn() };
-  players.occupants.set(owner, {
+  const { world, repo, players, log, jobs } = buildFixture();
+  players.occupants.set(playerId, {
     dimensionId: overworld,
     feet: ownerFeet,
   });
-  const jobs = new EditJobs(repo, world, new FakeFeedback(), log, players);
   const start = (
     plan: Iterable<PlannedChange>,
     kind: EditKind = "undoable",
-    player = owner,
+    player = playerId,
   ) => {
     repo.getOrCreate(player).beginEdit();
     jobs.start(player, overworld, plan, kind);
@@ -54,11 +39,14 @@ it("moves only the owner after every edit kind writes feet or head", async () =>
       fc.boolean(),
       (kind, atHead) => {
         const e = setup();
-        e.players.occupants.set(other, { dimensionId: overworld, feet });
+        e.players.occupants.set(otherPlayerId, {
+          dimensionId: overworld,
+          feet,
+        });
         e.start([{ cell: atHead ? head : feet, after: stone }], kind);
         e.jobs.step();
         expect(e.players.moves).toEqual([
-          { playerId: owner, cell: { ...feet, y: atHead ? 66 : 65 } },
+          { playerId, cell: { ...feet, y: atHead ? 66 : 65 } },
         ]);
       },
     ),
@@ -68,7 +56,7 @@ it("moves only the owner after every edit kind writes feet or head", async () =>
 it("escapes above the dimension ceiling when no air pair exists below it", () => {
   const e = setup();
   const netherFeet = cellOf({ ...feet, y: 100 });
-  e.players.occupants.set(owner, {
+  e.players.occupants.set(playerId, {
     dimensionId: nether,
     feet: netherFeet,
   });
@@ -82,11 +70,16 @@ it("escapes above the dimension ceiling when no air pair exists below it", () =>
   for (let y = NETHER_RANGE.maxY + 1; y <= OVERWORLD_RANGE.maxY; y++) {
     e.world.unreadableCells.add(cellKey(cellOf({ ...netherFeet, y })));
   }
-  e.repo.getOrCreate(owner).beginEdit();
-  e.jobs.start(owner, nether, [{ cell: netherFeet, after: stone }], "undoable");
+  e.repo.getOrCreate(playerId).beginEdit();
+  e.jobs.start(
+    playerId,
+    nether,
+    [{ cell: netherFeet, after: stone }],
+    "undoable",
+  );
   e.jobs.step();
   expect(e.players.moves).toEqual([
-    { playerId: owner, cell: { ...netherFeet, y: NETHER_RANGE.maxY + 1 } },
+    { playerId, cell: { ...netherFeet, y: NETHER_RANGE.maxY + 1 } },
   ]);
 });
 
@@ -130,10 +123,13 @@ it("finishes without moving an owner who was not buried by the edit or no longer
           if (reason.kind === "at completion") {
             switch (reason.condition) {
               case "absent":
-                e.players.occupants.delete(owner);
+                e.players.occupants.delete(playerId);
                 break;
               case "dimension":
-                e.players.occupants.set(owner, { dimensionId: nether, feet });
+                e.players.occupants.set(playerId, {
+                  dimensionId: nether,
+                  feet,
+                });
                 break;
               case "open":
                 e.world.put(feet, blockStateOf("minecraft:water"));
@@ -156,7 +152,7 @@ it("finishes without moving an owner who was not buried by the edit or no longer
       expect(e.world.writes).toBe(reason.kind === "skipped" ? 0 : 1);
       if (reason.kind === "at write")
         expect(e.world.stateAt(overworld, feet)).toEqual(stone);
-      expect(e.repo.get(owner)?.isEditing).toBe(false);
+      expect(e.repo.get(playerId)?.isEditing).toBe(false);
       expect(e.players.moves).toEqual([]);
       expect(e.log.warn).not.toHaveBeenCalled();
     }),
@@ -173,7 +169,7 @@ it("ignores an unreadable write even when the owner cell becomes readable at com
   expect(write).not.toHaveBeenCalled();
   expect(e.world.stateAt(overworld, feet)).toEqual(stone);
   expect(e.players.moves).toEqual([]);
-  expect(e.repo.get(owner)?.isEditing).toBe(false);
+  expect(e.repo.get(playerId)?.isEditing).toBe(false);
   expect(e.log.warn).not.toHaveBeenCalled();
 });
 
@@ -195,11 +191,15 @@ it("isolates movement failure from history completion and another job", () => {
     throw new Error("teleport failed");
   });
   e.start([{ cell: feet, after: stone }]);
-  e.start([{ cell: { ...feet, x: 20 }, after: stone }], "undoable", other);
+  e.start(
+    [{ cell: { ...feet, x: 20 }, after: stone }],
+    "undoable",
+    otherPlayerId,
+  );
   e.jobs.step();
-  expect(e.repo.get(owner)?.hasHistory).toBe(true);
-  expect(e.repo.get(other)?.hasHistory).toBe(true);
-  expect(e.repo.get(owner)?.isEditing).toBe(false);
+  expect(e.repo.get(playerId)?.hasHistory).toBe(true);
+  expect(e.repo.get(otherPlayerId)?.hasHistory).toBe(true);
+  expect(e.repo.get(playerId)?.isEditing).toBe(false);
   expect(e.log.warn).toHaveBeenCalledWith(expect.stringContaining("unstuck"));
 });
 
@@ -214,13 +214,13 @@ it("reads occupancy once per run and uses the current column on later ticks", ()
   e.start([...plan, { cell: later, after: stone }]);
   e.jobs.step();
   expect(read).toHaveBeenCalledTimes(1);
-  e.players.occupants.set(owner, {
+  e.players.occupants.set(playerId, {
     dimensionId: overworld,
     feet: later,
   });
   e.jobs.step();
   expect(read).toHaveBeenCalledTimes(3);
   expect(e.players.moves).toEqual([
-    { playerId: owner, cell: { ...later, y: later.y + 1 } },
+    { playerId, cell: { ...later, y: later.y + 1 } },
   ]);
 });

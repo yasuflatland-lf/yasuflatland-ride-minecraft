@@ -2,7 +2,6 @@ import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ChooseHeighted } from "../../../src/application/build/chooseHeighted";
 import { ConfirmHeighted } from "../../../src/application/build/confirmHeighted";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { TapAir } from "../../../src/application/build/tapAir";
@@ -21,7 +20,6 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { placementOf } from "../../../src/domain/build/volume/geometry";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { layerRay } from "../../../src/infrastructure/build/testHooks/layerRay";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cell } from "../../support/arbitraries";
@@ -29,21 +27,11 @@ import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import { enterHeightStep, selectBetween } from "../../support/buildSession";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { dirt, playerId, stone } from "../../support/buildValues";
+import { cellKey, FakeBuildPlayers, nether, overworld } from "./fakes";
 
-const playerId = asPlayerId("p");
-const stone = blockStateOf("minecraft:stone");
-const dirt = blockStateOf("minecraft:dirt");
 const stairs = blockStateOf("minecraft:oak_stairs", {
   weirdo_direction: 3,
   upside_down_bit: true,
@@ -57,23 +45,8 @@ const face = fc.constantFrom<BlockFace>(
   "west",
 );
 const heightedKind = fc.constantFrom("gable" as const, "hip" as const);
-function setup() {
-  const world = new FakeWorld();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const session = repo.getOrCreate(playerId);
-  const feedback = new FakeFeedback();
-  const jobs = new EditJobs(
-    repo,
-    world,
-    feedback,
-    { warn: () => {} },
-    new FakeBuildPlayers(),
-  );
-  return { repo, session, world, feedback, jobs, structures };
-}
 function roof(
-  e: ReturnType<typeof setup>,
+  e: ReturnType<typeof buildFixture>,
   base: ReturnType<typeof cellBox>,
   kind: "gable" | "hip",
   material = stone,
@@ -101,7 +74,7 @@ it("aims through cell centers and clamps roof layers to the side and world caps"
       heightedKind,
       fc.integer({ min: -1000, max: 1000 }),
       (min, sx, sz, kind, aimY) => {
-        const e = setup();
+        const e = buildFixture();
         const base = cellBox(
           cellOf(min),
           cellOf({
@@ -154,7 +127,7 @@ it("aims through cell centers and clamps roof layers to the side and world caps"
       },
     ),
   );
-  const e = setup();
+  const e = buildFixture();
   roof(
     e,
     cellBox(cellOf({ x: 0, y: 318, z: 0 }), cellOf({ x: 3, y: 318, z: 3 })),
@@ -174,7 +147,7 @@ it("confirms roof cells and retains their bounding box for copying", async () =>
       fc.boolean(),
       fc.integer({ min: 1, max: 8 }),
       (kind, hollow, height) => {
-        const e = setup();
+        const e = buildFixture();
         const base = cellBox(
           cellOf({ x: 2, y: 64, z: 3 }),
           cellOf({ x: 8, y: 64, z: 9 }),
@@ -211,7 +184,7 @@ it("confirms roof cells and retains their bounding box for copying", async () =>
 it.each([1, 5])(
   "builds an outward stair gable with an open bottom and restores the original %s-layer selection",
   (selectedHeight) => {
-    const e = setup();
+    const e = buildFixture();
     const base = cellBox(
       cellOf({ x: 0, y: 64, z: 0 }),
       cellOf({ x: 4, y: 64, z: 6 }),
@@ -265,7 +238,7 @@ it.each([1, 5])(
 );
 
 it("counts only the open-bottom shell when refusing an oversized stair roof", () => {
-  const e = setup();
+  const e = buildFixture();
   const base = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 319, y: 64, z: 319 }),
@@ -290,7 +263,7 @@ it.each([
 ] as const)(
   "accepts a stair roof at the %s ceiling and refuses one layer above",
   (dimensionId, range) => {
-    const e = setup();
+    const e = buildFixture();
     e.world.heightRanges.set(dimensionId, range);
     const baseAt = (y: number) =>
       cellBox(cellOf({ x: 0, y, z: 0 }), cellOf({ x: 4, y, z: 6 }));
@@ -312,7 +285,7 @@ it.each([
 );
 
 it("refuses oversized and busy roofs without consuming the height stage", () => {
-  const e = setup();
+  const e = buildFixture();
   const base = cellBox(
     cellOf({ x: 0, y: 0, z: 0 }),
     cellOf({ x: 1000, y: 0, z: 1000 }),
@@ -349,7 +322,7 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
       fc.integer({ min: 1, max: 4 }),
       fc.array(fc.boolean(), { minLength: 64, maxLength: 64 }),
       (source, block, face, size, solids) => {
-        const e = setup();
+        const e = buildFixture();
         const sourceBox = cellBox(
           cellOf(source),
           cellOf({
@@ -421,7 +394,7 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
 });
 
 it("preserves paste aiming on busy jobs and protected holes", () => {
-  const e = setup();
+  const e = buildFixture();
   const paste = new PasteAt(
     e.repo,
     e.world,
@@ -476,7 +449,7 @@ it("preserves paste aiming on busy jobs and protected holes", () => {
 it.each(["gable", "hip"] as const)(
   "rejects tube contents on a %s roof without changing the flow",
   (kind) => {
-    const e = setup();
+    const e = buildFixture();
     roof(
       e,
       cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
@@ -503,7 +476,7 @@ it("confirms solid tubes and rejects oversized solids without consuming the flow
       fc.constantFrom("cylinder" as const, "cube" as const),
       fc.integer({ min: 1, max: 8 }),
       (kind, height) => {
-        const e = setup();
+        const e = buildFixture();
         const base = cellBox(
           cellOf({ x: 0, y: 60, z: 0 }),
           cellOf({ x: 4, y: 60, z: 5 }),
