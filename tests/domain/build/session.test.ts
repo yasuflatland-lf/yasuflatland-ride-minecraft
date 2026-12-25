@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
+import { AIR } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxWithHeight, cellBox } from "../../../src/domain/build/box";
 import {
@@ -52,10 +52,10 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { stone } from "../../support/buildValues";
 import { undoRecord } from "../../support/undoRecord";
 
 const dim = asDimensionId("minecraft:overworld");
-const stone = blockStateOf("minecraft:stone", {});
 
 const recordAt = (x: number): EditRecord => ({
   dimensionId: dim,
