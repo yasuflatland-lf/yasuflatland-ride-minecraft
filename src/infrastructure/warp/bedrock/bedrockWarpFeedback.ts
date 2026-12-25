@@ -18,6 +18,9 @@ export class BedrockWarpFeedback implements WarpFeedback {
   registryFull(playerId: PlayerId): void {
     showMessage(playerId, { translate: WARP_MESSAGE.registryFull });
   }
+  registrationFailed(playerId: PlayerId): void {
+    showMessage(playerId, { translate: WARP_MESSAGE.registrationFailed });
+  }
   pointGone(playerId: PlayerId, point: WarpPoint): void {
     showMessage(playerId, {
       translate: WARP_MESSAGE.pointGone,

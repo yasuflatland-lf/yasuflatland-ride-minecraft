@@ -1,12 +1,14 @@
 import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
-import { asWarpPointId } from "../../domain/warp/ids";
-import { defaultWarpName } from "../../domain/warp/warpName";
+import { asWarpPointId, type WarpPointId } from "../../domain/warp/ids";
+import { defaultWarpName, type WarpName } from "../../domain/warp/warpName";
 import {
   addPoint,
   findPoint,
   pointAt,
   pointsOf,
+  setOwner,
+  type WarpRegistry,
 } from "../../domain/warp/warpRegistry";
 import { type NameWarpPointPorts, nameWarpPoint } from "./nameWarpPoint";
 import type { WarpFeedback } from "./ports/feedback";
@@ -38,7 +40,16 @@ export class RegisterWarpPoint {
       this.feedback.registryUnreadable(playerId);
       return "unavailable";
     }
-    if (pointAt(registry, dimension, cell)) return "registered";
+    const owner = this.players.nameOf(playerId) ?? "";
+    const point = pointAt(registry, dimension, cell);
+    if (point) {
+      return this.saveAndName(
+        setOwner(registry, point.id, owner),
+        playerId,
+        point.id,
+        point.name,
+      );
+    }
     let id = asWarpPointId(`warp-${RegisterWarpPoint.nextId++}`);
     while (findPoint(registry, id))
       id = asWarpPointId(`warp-${RegisterWarpPoint.nextId++}`);
@@ -46,7 +57,7 @@ export class RegisterWarpPoint {
     const added = addPoint(registry, {
       id,
       name,
-      owner: this.players.nameOf(playerId) ?? "",
+      owner,
       dimension,
       cell,
     });
@@ -54,10 +65,25 @@ export class RegisterWarpPoint {
       this.feedback.registryFull(playerId);
       return "full";
     }
-    this.store.save(added.registry);
+    return this.saveAndName(added.registry, playerId, id);
+  }
+
+  private async saveAndName(
+    registry: WarpRegistry,
+    playerId: PlayerId,
+    id: WarpPointId,
+    current?: WarpName,
+  ): Promise<"registered" | "unavailable"> {
+    try {
+      this.store.save(registry);
+    } catch {
+      this.feedback.registrationFailed(playerId);
+      return "unavailable";
+    }
+    // Naming can fail after registration. Refunding then would remove a saved point's block.
     const { store, menus, feedback, ticks } = this;
     const ports: NameWarpPointPorts = { store, menus, feedback, ticks };
-    const result = await nameWarpPoint(ports, playerId, id);
-    return result === "unavailable" ? "unavailable" : "registered";
+    await nameWarpPoint(ports, playerId, id, current);
+    return "registered";
   }
 }
