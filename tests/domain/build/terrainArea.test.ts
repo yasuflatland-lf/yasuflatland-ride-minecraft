@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { virtualEndPoint } from "../../../src/domain/build/aim/aim";
-import { boxOf, contains } from "../../../src/domain/build/box";
+import { cellBox, contains } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import {
   fillBelowBox,
@@ -15,7 +15,7 @@ import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 
-const areaOf = (a: Cell, b: Cell) => terrainAreaOf(boxOf(a, b), a, b);
+const areaOf = (a: Cell, b: Cell) => terrainAreaOf(cellBox(a, b), a, b);
 const cell = fc.record({
   x: fc.integer({ min: -100, max: 100 }),
   y: fc.integer({ min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY }),
@@ -43,7 +43,7 @@ describe("terrainAreaOf", () => {
           expect(end).toBeDefined();
           if (!end) return;
           const area = terrainAreaOf(
-            boxOf(cellOf(a), cellOf(b)),
+            cellBox(cellOf(a), cellOf(b)),
             cellOf(point),
             end,
           );
@@ -82,7 +82,7 @@ describe("terrainAreaOf", () => {
   it("takes the footprint from the box and the heights from the tapped points", async () => {
     await fc.assert(
       fc.property(cell, cell, cell, cell, (a, b, c, d) => {
-        const box = boxOf(cellOf(c), cellOf(d));
+        const box = cellBox(cellOf(c), cellOf(d));
         expect(terrainAreaOf(box, cellOf(a), cellOf(b))).toEqual({
           minX: box.min.x,
           maxX: box.max.x,
@@ -165,7 +165,7 @@ describe("fitsTerrainLimit", () => {
 it("spans the selected footprint from the given bottom through the higher tap", async () => {
   await fc.assert(
     fc.property(cell, cell, cell, cell, cell, (a, b, from, to, bottom) => {
-      const footprint = boxOf(cellOf(a), cellOf(b));
+      const footprint = cellBox(cellOf(a), cellOf(b));
       const area = terrainAreaOf(footprint, cellOf(from), cellOf(to));
       const topY = Math.max(from.y, to.y);
       const bottomY = Math.min(bottom.y, topY);

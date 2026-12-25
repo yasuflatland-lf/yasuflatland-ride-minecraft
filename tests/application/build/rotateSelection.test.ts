@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { RotateBox } from "../../../src/application/build/rotateBox";
 import { RotateSelection } from "../../../src/application/build/rotateSelection";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
@@ -22,7 +22,7 @@ import { FakeStructureStore } from "./fakes/structureStore";
 const playerId = asPlayerId("builder");
 const from = cellOf({ x: 4, y: 64, z: 0 });
 const to = cellOf({ x: 0, y: 65, z: 2 });
-const span = boxOf(from, to);
+const span = cellBox(from, to);
 const material = blockStateOf("minecraft:stone");
 
 function setup(liveHeight: number) {

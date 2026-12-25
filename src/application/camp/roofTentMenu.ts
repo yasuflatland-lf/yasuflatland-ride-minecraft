@@ -13,10 +13,6 @@ export class RoofTentMenu {
     private readonly leave: LeaveRoofTent,
   ) {}
 
-  entries(): typeof ROOF_TENT_CHOICES {
-    return ROOF_TENT_CHOICES;
-  }
-
   choose(
     cmd: { playerId: PlayerId; tentId: RoofTentId },
     choice: (typeof ROOF_TENT_CHOICES)[number],

@@ -24,11 +24,8 @@ export class SpawnGlass {
     cell: Cell;
   }): "placed" | "unchanged" | "refused" {
     const before = this.blocks.stateAt(dimensionId, cell);
-    const decision = decideWrite(
-      before,
-      { cell, after: SPAWN_GLASS },
-      "irreversible",
-      () => this.blocks.mayEdit(dimensionId, cell),
+    const decision = decideWrite(before, { cell, after: SPAWN_GLASS }, () =>
+      this.blocks.mayEdit(dimensionId, cell),
     );
     if (decision === "unchanged") return "unchanged";
     if (

@@ -2,15 +2,19 @@ import { Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { EnterRoofTent } from "../../../src/application/camp/enterRoofTent";
 import { LeaveRoofTent } from "../../../src/application/camp/leaveRoofTent";
+import { OpenRoofTentMenu } from "../../../src/application/camp/openRoofTentMenu";
 import type { RoofTentOccupantWorld } from "../../../src/application/camp/ports/roofTentOccupant";
+import { RoofTentEntry } from "../../../src/application/camp/roofTentEntry";
 import { RoofTentMenu } from "../../../src/application/camp/roofTentMenu";
 import type { SleepInRoofTent } from "../../../src/application/camp/sleepInRoofTent";
+import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
 import { asRoofTentId, type RoofTentId } from "../../../src/domain/camp/ids";
 import {
   canSeeEntryHint,
   canStandAtFoot,
   entranceWorld,
 } from "../../../src/domain/camp/roofTent/access";
+import type { MenuResult } from "../../../src/domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import {
@@ -23,6 +27,7 @@ import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { registerRoofTentEnter } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentEnter";
 import { createRoofTentMenu } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentMenu";
 import { registerRoofTentOccupantCleanup } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentOccupantCleanup";
+import { bedrockRoofTentPlayers as players } from "../../../src/infrastructure/camp/bedrock/roofTentPlayers";
 import {
   ROOF_TENT_MENU_BUTTONS,
   ROOF_TENT_MENU_TITLE,
@@ -113,7 +118,17 @@ let occupants: RoofTentOccupantWorld;
 let leave: LeaveRoofTent;
 let sleep: { execute: ReturnType<typeof vi.fn> };
 let track: (playerId: PlayerId, tentId: RoofTentId) => void;
-let showMenu: ReturnType<typeof createRoofTentMenu>;
+let showMenu: (player: Player, id: RoofTentId) => Promise<MenuResult>;
+function registerWatch(loadedTents: () => readonly RoofTentId[]) {
+  const watch = new WatchRoofTentOccupants(
+    occupants,
+    leave,
+    players,
+    loadedTents,
+  );
+  registerRoofTentOccupantCleanup(watch);
+  return watch;
+}
 const pid = asPlayerId("p");
 const entranceReach = vi.fn(() => false);
 const foot = {
@@ -160,8 +175,11 @@ beforeEach(() => {
   );
   occupied = new Map();
   occupants = {
-    occupiedBy: (player) =>
-      [...occupied.keys()].filter((id) => occupied.get(id) === player),
+    occupiedBy: (player) => {
+      const ids = new Set(loaded);
+      for (const tent of foot.loadedTents()) ids.add(asRoofTentId(tent.id));
+      return [...ids].filter((id) => occupied.get(id) === player);
+    },
     occupantOf: (id) => occupied.get(id),
     setOccupant: vi.fn((id, p) => {
       if (p) occupied.set(id, p);
@@ -186,16 +204,25 @@ beforeEach(() => {
   leave = new LeaveRoofTent(occupants);
   vi.spyOn(leave, "execute");
   sleep = { execute: vi.fn() };
-  showMenu = createRoofTentMenu(
+  const form = createRoofTentMenu(
     new RoofTentMenu(occupants, sleep as unknown as SleepInRoofTent, leave),
   );
   loaded = [];
-  track = registerRoofTentOccupantCleanup(leave, occupants, () => loaded);
+  showMenu = (player, id) => form.show(asPlayerId(player.id), id);
+  const watch = registerWatch(() => loaded);
+  track = watch.track.bind(watch);
+  const menu = new OpenRoofTentMenu(occupants, form, players, (delay, run) =>
+    game.timeout(run, delay),
+  );
   registerRoofTentEnter(
-    new EnterRoofTent(occupants),
-    occupants,
-    showMenu,
-    track,
+    new RoofTentEntry(
+      new EnterRoofTent(occupants),
+      watch,
+      menu,
+      occupants,
+      players,
+    ),
+    menu,
     entranceReach,
     foot,
   );
@@ -428,9 +455,7 @@ it("enters from a reachable entrance beyond the entity interaction reach", () =>
 });
 it("restores tracking of a persisted occupant after a reload and frees the tent", () => {
   game.interval.mockClear();
-  registerRoofTentOccupantCleanup(leave, occupants, () => [
-    asRoofTentId("tent"),
-  ]);
+  registerWatch(() => [asRoofTentId("tent")]);
   occupied.set(asRoofTentId("tent"), pid);
   const run = game.interval.mock.calls[0]?.[0];
   player.isValid = false;
@@ -444,9 +469,7 @@ it("restores tracking of a persisted occupant after a reload and frees the tent"
 });
 it("keeps a restored occupant who is back online within the grace period", () => {
   game.interval.mockClear();
-  registerRoofTentOccupantCleanup(leave, occupants, () => [
-    asRoofTentId("tent"),
-  ]);
+  registerWatch(() => [asRoofTentId("tent")]);
   occupied.set(asRoofTentId("tent"), pid);
   const run = game.interval.mock.calls[0]?.[0];
   player.isValid = false;
@@ -740,9 +763,7 @@ it("refreshes concealment at the configured interval only for matching seated oc
 
 it("resumes concealment refresh for a restored seated occupant", () => {
   game.interval.mockClear();
-  registerRoofTentOccupantCleanup(leave, occupants, () => [
-    asRoofTentId("tent"),
-  ]);
+  registerWatch(() => [asRoofTentId("tent")]);
   occupied.set(asRoofTentId("tent"), pid);
   for (let i = 0; i < ROOF_TENT_SPEC.concealRefreshTicks + 1; i++) poll();
   expect(occupants.conceal).toHaveBeenCalledTimes(2);
@@ -939,10 +960,7 @@ it("gives a fresh entry its own hint and ignores the previous entry's pending po
 
 it("syncs ceilings for every loaded tent on each twenty-tick restore scan", () => {
   game.interval.mockClear();
-  registerRoofTentOccupantCleanup(leave, occupants, () => [
-    asRoofTentId("tent"),
-    asRoofTentId("empty"),
-  ]);
+  registerWatch(() => [asRoofTentId("tent"), asRoofTentId("empty")]);
   occupied.set(asRoofTentId("tent"), pid);
   poll();
   expect(occupants.syncCeiling).toHaveBeenNthCalledWith(

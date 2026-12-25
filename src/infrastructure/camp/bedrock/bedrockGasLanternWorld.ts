@@ -1,4 +1,5 @@
 import type { GasLanternWorld } from "../../../application/camp/ports/gasLantern";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import type { HostedKindId } from "../../../application/shared/ports/hostedItem";
 import {
   asGasLanternId,
@@ -49,15 +50,13 @@ export class BedrockGasLanternWorld
 
   constructor(
     vehicles: {
+      occupancy: GearOccupancy;
       topHosts: TopHostRegistry;
       isVehicleSpace(dimension: DimensionId, cell: Vec3): boolean;
     },
     private readonly light: CellLayer<GasLanternId, GasLanternLight>,
   ) {
-    super(
-      (dimension, cell) => vehicles.isVehicleSpace(dimension, cell),
-      GAS_LANTERN_ITEM,
-    );
+    super(vehicles, GAS_LANTERN_ITEM);
     const view = topHostView(vehicles.topHosts);
     this.topHost = view.topHost;
     this.itemsOnTop = view.itemsOnTop;

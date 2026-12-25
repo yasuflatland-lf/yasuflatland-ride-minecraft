@@ -11,52 +11,22 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { ITEM_TYPE } from "../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../../src/infrastructure/vehicle/install";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => {
-  const unusedEvent = { subscribe: vi.fn() };
-  return {
-    Direction: { Up: "Up" },
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 1;
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
     EntityInitializationCause: { Loaded: "Loaded" },
     BlockVolume: class {},
-    GameMode: { Creative: "Creative" },
-    ItemStack: class {
-      constructor(
-        readonly typeId: string,
-        readonly amount: number,
-      ) {}
-    },
     InputMode: { Touch: "Touch", KeyboardAndMouse: "KeyboardAndMouse" },
-    world: {
-      getEntity: vi.fn(),
-      getDimension: vi.fn(),
-      beforeEvents: {
-        playerInteractWithBlock: { subscribe: vi.fn() },
-        playerBreakBlock: unusedEvent,
-        playerInteractWithEntity: unusedEvent,
-        entityRemove: unusedEvent,
-      },
-      afterEvents: {
-        entitySpawn: unusedEvent,
-        entityLoad: unusedEvent,
-        entityDie: unusedEvent,
-        entityHitEntity: unusedEvent,
-        itemUse: { subscribe: vi.fn() },
-        playerSpawn: { subscribe: vi.fn() },
-        playerHotbarSelectedSlotChange: unusedEvent,
-        playerSwingStart: unusedEvent,
-      },
-    },
-    system: {
-      currentTick: 1,
-      run: vi.fn(),
-      runInterval: vi.fn(),
-      beforeEvents: { startup: unusedEvent },
-      afterEvents: { scriptEventReceive: unusedEvent },
-    },
-  };
-});
+  }),
+);
 
 vi.mock("@minecraft/server-ui", () => ({}));
 
@@ -64,6 +34,7 @@ beforeEach(() => vi.resetAllMocks());
 
 it("keeps vehicle test hooks private to the installer", () => {
   const vehicles = installVehicles({
+    lightClaims: new LightClaims(),
     isCampSpace: () => false,
     laterSwitchTargets: () => [],
   });
@@ -71,7 +42,11 @@ it("keeps vehicle test hooks private to the installer", () => {
 });
 
 it("gives no vehicle on join regardless of legacy receipt flags", async () => {
-  installVehicles({ isCampSpace: () => false, laterSwitchTargets: () => [] });
+  installVehicles({
+    lightClaims: new LightClaims(),
+    isCampSpace: () => false,
+    laterSwitchTargets: () => [],
+  });
   await fc.assert(
     fc.property(
       fc.subarray([
@@ -110,6 +85,7 @@ it("gives no vehicle on join regardless of legacy receipt flags", async () => {
 
 it("returns the vehicles' space check for other features (ADR 0122)", () => {
   const { isVehicleSpace, vehicleHost } = installVehicles({
+    lightClaims: new LightClaims(),
     isCampSpace: () => false,
     laterSwitchTargets: () => [],
   });
@@ -123,6 +99,7 @@ it("returns the vehicles' space check for other features (ADR 0122)", () => {
 it("routes a switch press to the next feature when no vehicle owns the player's cell", () => {
   const switchFor = vi.fn();
   installVehicles({
+    lightClaims: new LightClaims(),
     isCampSpace: () => false,
     laterSwitchTargets: () => [
       {
@@ -173,7 +150,11 @@ it.each([true, false])(
     } as unknown as Player;
     vi.mocked(world.getDimension).mockReturnValue(dimension);
     vi.mocked(world.getEntity).mockReturnValue(player);
-    installVehicles({ isCampSpace, laterSwitchTargets: () => [] });
+    installVehicles({
+      lightClaims: new LightClaims(),
+      isCampSpace,
+      laterSwitchTargets: () => [],
+    });
     vi.mocked(system.run).mockClear();
     const event = {
       player,

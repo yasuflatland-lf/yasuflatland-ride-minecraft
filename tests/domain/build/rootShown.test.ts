@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BuildSession } from "../../../src/domain/build/session";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
@@ -79,10 +79,10 @@ it("offers Edit height again on the next root of a kept selection", async () => 
       const session = new BuildSession(asPlayerId("p1"));
       const selection = selectionOf(
         dimension,
-        boxOf(taps.from, taps.to),
+        cellBox(taps.from, taps.to),
         stone,
       );
-      session.confirmBox(selection, "selected", taps);
+      session.confirmBox(selection, taps);
       expect(openRoot(session)[0]).toBe("adjustHeight");
     }),
   );

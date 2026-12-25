@@ -21,7 +21,7 @@ export function withoutStepBack(flow: BuildFlow): BuildFlow {
   return Object.freeze(confirmed);
 }
 
-export function cancel(_flow: BuildFlow): BuildFlow {
+export function cancel(): BuildFlow {
   return Object.freeze({ kind: "idle" });
 }
 

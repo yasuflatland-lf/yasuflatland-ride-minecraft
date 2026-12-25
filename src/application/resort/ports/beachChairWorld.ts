@@ -6,12 +6,14 @@ import type { BeachChairId } from "../../../domain/resort/ids";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
 import type { GroundCellsWorld } from "../../shared/ports/groundCells";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
 import type { ItemReturns } from "../../shared/ports/itemReturns";
 
 export interface BeachChairWorld extends GroundCellsWorld, ItemPayment {
+  readonly occupancy: GearOccupancy;
   isSolidTop(dimension: DimensionId, cell: Cell): boolean;
   isCampSpace(dimension: DimensionId, cell: Cell): boolean;
   resortGearCells(dimension: DimensionId, near: Vec3, radius: number): Cell[];

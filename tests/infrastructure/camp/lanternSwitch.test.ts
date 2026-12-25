@@ -6,17 +6,15 @@ import type { DimensionId } from "../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../src/domain/shared/vec";
 import { lanternSwitchTarget } from "../../../src/infrastructure/camp/bedrock/lanternSwitch";
 import { CHAIR_KINDS } from "../../../src/infrastructure/camp/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  currentTick: 42,
-}));
-vi.mock("@minecraft/server", () => ({
-  system: {
-    get currentTick() {
-      return game.currentTick;
-    },
-  },
-}));
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 42;
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const TENT = asTentId("-7");
 const INSIDE = { x: 0.5, y: 64, z: 0.5 };

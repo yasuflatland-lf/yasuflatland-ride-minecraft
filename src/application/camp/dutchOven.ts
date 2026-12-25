@@ -19,6 +19,7 @@ import { encodeHost, type Host } from "../../domain/shared/hosted";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { hostSpotPoint } from "../../domain/shared/tableTop";
 import type { Vec3 } from "../../domain/shared/vec";
+import { gearTakeBack } from "../shared/gearTakeBack";
 import {
   canUseBlockTop,
   hasClearance,
@@ -27,7 +28,6 @@ import {
 import { placePaid } from "../shared/paidPlacement";
 import type { HostedItemKind } from "../shared/ports/hostedItem";
 import type { HostedKindPort } from "../shared/ports/hostedKind";
-import { TakeBackByHits } from "../shared/takeBackByHits";
 import {
   campHostedKind,
   decodeCampHost,
@@ -47,24 +47,7 @@ export function dutchOvenHostedKind(world: DutchOvenWorld): HostedKindPort {
 }
 
 export class DutchOvenActions extends HostedOnTopActions {
-  private readonly takeBack = new TakeBackByHits<DutchOvenId>({
-    rule: DUTCH_OVEN_SPEC.recovery,
-    release: (id) => {
-      const host = decodeCampHost(this.world.host(id));
-      if (
-        host.kind === "spot" &&
-        host.hostType === "fire_pit" &&
-        this.world.hostExists(host.id)
-      )
-        this.world.setCovered(asFirePitId(host.id), false);
-    },
-    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
-    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-    remove: (id) => this.world.removeDutchOven(id),
-    feedback: {
-      remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
-    },
-  });
+  private readonly takeBack;
 
   private readonly switches = new Debounces<DutchOvenId>(
     LIGHT_SWITCH_COOLDOWN_TICKS,
@@ -75,6 +58,23 @@ export class DutchOvenActions extends HostedOnTopActions {
     onTop: HostedItemKind,
   ) {
     super(world, onTop);
+
+    this.takeBack = gearTakeBack<DutchOvenId>({
+      rule: DUTCH_OVEN_SPEC.recovery,
+      returns: world,
+      remove: (id) => this.world.removeDutchOven(id),
+      showHitsLeft: (_id, player, left) =>
+        this.world.showHitsLeft(player, left),
+      release: (id) => {
+        const host = decodeCampHost(this.world.host(id));
+        if (
+          host.kind === "spot" &&
+          host.hostType === "fire_pit" &&
+          this.world.hostExists(host.id)
+        )
+          this.world.setCovered(asFirePitId(host.id), false);
+      },
+    });
   }
 
   toggleLid(id: DutchOvenId, tick: number): boolean {

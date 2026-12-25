@@ -1,10 +1,12 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { lightCellCodec } from "../../../src/infrastructure/shared/lightCells";
+import { resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const codec = lightCellCodec("yasu_ride:test_cells");
 
@@ -23,7 +25,7 @@ it("accepts well-formed saved cells and resolves the light level", async () => {
         expect(codec.blockIdOf(cell.block)).toBe(
           `minecraft:light_block_${cell.block.level}`,
         );
-        expect(codec.permutationOf(cell.block)).toEqual({
+        expect(codec.permutationOf(cell.block)).toMatchObject({
           typeId: `minecraft:light_block_${cell.block.level}`,
         });
         expect(codec.same(cell.block, { level: cell.block.level })).toBe(true);

@@ -5,6 +5,7 @@ import {
   cellCenter,
   cellKey,
   cellOf,
+  cellsOverlap,
   offsetToCellCenter,
   parseCell,
   sameCell,
@@ -170,4 +171,22 @@ it("compares camper room cells by x, z and layer", () => {
   for (const axis of ["x", "z", "layer"] as const) {
     expect(sameLocalCell(c, { ...c, [axis]: c[axis] + 1 })).toBe(false);
   }
+});
+
+it("detects a shared cell key in either order", async () => {
+  await fc.assert(
+    fc.property(
+      fc.array(cell),
+      fc.array(cell),
+      fc.array(cell),
+      (left, right, common) => {
+        const a = [...left, ...common];
+        const b = [...right, ...common.map(cellOf)];
+        const keys = b.map(cellKey);
+        const expected = a.some((c) => keys.includes(cellKey(c)));
+        expect(cellsOverlap(a, b)).toBe(expected);
+        expect(cellsOverlap(b, a)).toBe(expected);
+      },
+    ),
+  );
 });

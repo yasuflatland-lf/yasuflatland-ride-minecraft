@@ -54,7 +54,9 @@ export function registerTestParasol(
       adapter.layCeiling(id);
     }
   }
-  const place = new PlaceParasol(new TestWorld(deps));
+  const place = new PlaceParasol(
+    new TestWorld({ ...deps, occupancy: adapter.occupancy }),
+  );
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
       if (ev.sourceType !== ScriptEventSource.Server) return;

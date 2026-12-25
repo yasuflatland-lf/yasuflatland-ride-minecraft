@@ -1,5 +1,8 @@
 import type { RoofTentId } from "../../domain/camp/ids";
-import { enter, releasedOnEntry } from "../../domain/camp/roofTent/occupancy";
+import {
+  canEnter,
+  releasedOnEntry,
+} from "../../domain/camp/roofTent/occupancy";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { RoofTentOccupantWorld } from "./ports/roofTentOccupant";
 
@@ -8,7 +11,7 @@ export class EnterRoofTent {
 
   execute(cmd: { playerId: PlayerId; tentId: RoofTentId }): boolean {
     const occupant = this.world.occupantOf(cmd.tentId);
-    if (enter({ occupant }, cmd.playerId) === undefined) {
+    if (!canEnter(occupant, cmd.playerId)) {
       this.world.showMessage(cmd.playerId, "tent_occupied");
       return false;
     }
