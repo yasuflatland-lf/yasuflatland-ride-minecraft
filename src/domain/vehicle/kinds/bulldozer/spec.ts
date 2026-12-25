@@ -34,6 +34,7 @@ export interface TrackGeometry {
   readonly radius: number;
 }
 const blade = Object.freeze({
+  feetSlack: 0.01,
   near: 1.0,
   far: 2.9,
   // The blade's half width, 37.05 px / 16, rather than the 1.18-block cab. The ram box covers the full blade.
