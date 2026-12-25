@@ -5,6 +5,7 @@ import { BUILD_SPEC } from "../../domain/build/spec";
 import type { BoxAction, BoxActionCommand } from "./boxAction";
 import type { BuildFeedback } from "./ports/feedback";
 import type { BuildStructureStore } from "./ports/structures";
+import { isCaptureRefusal, reportCaptureRefusal } from "./snapshotEdit";
 
 export class CopyBox implements BoxAction {
   constructor(
@@ -27,10 +28,11 @@ export class CopyBox implements BoxAction {
       return false;
     }
     const handle = this.structures.capture(dimensionId, box, playerId, "copy");
-    if (handle === "tooLarge" || handle === "unreadable") {
-      if (handle === "tooLarge")
-        this.feedback.showMessage(playerId, { message: "tooLarge", count });
-      else this.feedback.showMessage(playerId, { message: "copyUnreadable" });
+    if (isCaptureRefusal(handle)) {
+      reportCaptureRefusal(this.feedback, playerId, handle, {
+        message: "tooLarge",
+        count,
+      });
       return false;
     }
     const clipboard = clipboardOf({
