@@ -43,11 +43,11 @@ function fixture() {
   return { refresh, chairs };
 }
 
-it("scans all loaded dimensions at the pose interval after reload", () => {
+it("scans all loaded dimensions at the dismount interval after reload", () => {
   const f = fixture();
   expect(game.interval).toHaveBeenCalledExactlyOnceWith(
     expect.any(Function),
-    BEACH_CHAIR_SPEC.poseRefreshTicks,
+    BEACH_CHAIR_SPEC.dismountScanTicks,
   );
   game.interval.mock.calls[0]?.[0]();
   expect(f.refresh).toHaveBeenCalledOnce();

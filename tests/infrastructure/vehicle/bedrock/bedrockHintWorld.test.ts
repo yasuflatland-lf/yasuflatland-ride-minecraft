@@ -1,5 +1,4 @@
 import type { Entity } from "@minecraft/server";
-import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { PAINTS } from "../../../../src/domain/shared/paint";
@@ -94,43 +93,41 @@ describe("BedrockHintWorld", () => {
     ]);
   });
 
-  it("reads a held dye, the riding state, and leaves out spectators and players that throw", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(...PAINTS), (paint) => {
-        game.getAllPlayers.mockReturnValue([
-          fakePlayer({ id: "dye", held: dyeOf(paint), riding: true }),
-          fakePlayer({ id: "stick", held: "minecraft:stick" }),
-          fakePlayer({ id: "empty" }),
-          fakePlayer({ id: "ghost", mode: "Spectator" }),
-          {
-            id: "gone",
-            getGameMode: () => {
-              throw new Error("invalid");
-            },
+  it("reads a held dye, the riding state, and leaves out spectators and players that throw", () => {
+    for (const paint of PAINTS) {
+      game.getAllPlayers.mockReturnValue([
+        fakePlayer({ id: "dye", held: dyeOf(paint), riding: true }),
+        fakePlayer({ id: "stick", held: "minecraft:stick" }),
+        fakePlayer({ id: "empty" }),
+        fakePlayer({ id: "ghost", mode: "Spectator" }),
+        {
+          id: "gone",
+          getGameMode: () => {
+            throw new Error("invalid");
           },
-        ]);
-        const views = new BedrockHintWorld(
-          new EntityIndex(),
-          new ActionBarLog(new EntityIndex(), () => 0),
-        ).hintPlayers();
-        expect(views).toEqual([
-          {
-            id: "dye",
-            dimensionId: "overworld",
-            location: { x: 1, y: 64, z: 2 },
-            riding: true,
-            held: "dye",
-            controls: "touch",
-          },
-          expect.objectContaining({
-            id: "stick",
-            held: "other",
-            riding: false,
-          }),
-          expect.objectContaining({ id: "empty", held: "other" }),
-        ]);
-      }),
-    );
+        },
+      ]);
+      const views = new BedrockHintWorld(
+        new EntityIndex(),
+        new ActionBarLog(new EntityIndex(), () => 0),
+      ).hintPlayers();
+      expect(views).toEqual([
+        {
+          id: "dye",
+          dimensionId: "overworld",
+          location: { x: 1, y: 64, z: 2 },
+          riding: true,
+          held: "dye",
+          controls: "touch",
+        },
+        expect.objectContaining({
+          id: "stick",
+          held: "other",
+          riding: false,
+        }),
+        expect.objectContaining({ id: "empty", held: "other" }),
+      ]);
+    }
   });
 
   it("lists the valid vehicles the drive tracked this tick", () => {

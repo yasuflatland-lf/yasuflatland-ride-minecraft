@@ -39,5 +39,5 @@ export interface OccupantEjector {
 }
 
 export interface RoofTentRemoved {
-  removed(tentId: RoofTentId, ownerId: PlayerId | undefined): void;
+  removed(tentId: RoofTentId): void;
 }

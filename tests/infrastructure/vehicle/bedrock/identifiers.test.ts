@@ -25,9 +25,9 @@ import {
   LIT_CELLS_PROPERTY,
   OWNER_PROPERTY,
   ramMountOf,
-  TEST_INPUT_EVENT,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { DECOR_PROPERTY } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
+import { TEST_INPUT_EVENT } from "../../../../src/infrastructure/vehicle/testHooks/identifiers";
 import { CORE_PROPERTY_NAMES } from "../../../support/coreContract";
 
 vi.mock("@minecraft/server", () => ({}));

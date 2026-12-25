@@ -1,5 +1,6 @@
 import { type Cell, cellKey } from "../../../shared/cells";
 import { quarterOf } from "../../../shared/facing";
+import { PIXELS_PER_BLOCK } from "../../../shared/units";
 import type { Vec2 } from "../../../shared/vec";
 import type { DockCell, HoldPose } from "../../dock/floor";
 import { DECOR_CELLS, DECOR_SLOTS, decorInCell, decorSlot } from "./decor";
@@ -13,8 +14,6 @@ import {
 } from "./furniture";
 import { axes, cellAt, localCellAt } from "./parkPose";
 import type { CamperRoomBlock } from "./roomBlocks";
-
-const PX_PER_BLOCK = 16;
 
 // yasu_ride:camper_furniture's height 0 is the hanging box under the hook,
 // whatever the hanging slot's own height (ADR 0097, 0102).
@@ -33,8 +32,8 @@ export function decorSpotOffset(yaw: number, spot: number): Vec2 {
   const { left, forward } = DECOR_SPOTS[spot] ?? { left: 0, forward: 0 };
   const { f, l } = axes(yaw);
   return {
-    x: (left * l.x + forward * f.x) / PX_PER_BLOCK + 0,
-    z: (left * l.z + forward * f.z) / PX_PER_BLOCK + 0,
+    x: (left * l.x + forward * f.x) / PIXELS_PER_BLOCK + 0,
+    z: (left * l.z + forward * f.z) / PIXELS_PER_BLOCK + 0,
   };
 }
 

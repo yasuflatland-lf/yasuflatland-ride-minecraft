@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
   FACINGS,
@@ -37,30 +36,28 @@ function setup(face: "Up" | "North") {
   return { reader, aim: new TestAimReader(overrides), ray, player };
 }
 
-it("overrides only the requested player's gaze with air aim until cleared", async () => {
-  await fc.assert(
-    fc.property(fc.constantFrom(...FACINGS), (facing) => {
-      const { reader, aim, ray, player: entity } = setup("Up");
-      const player = asPlayerId("player");
-      const other = asPlayerId("other");
-      const base = reader.aim(player);
-      aim.setFacing(player, facing);
-      expect(reader.aim(player)).toEqual({
-        input: "pointer",
-        ray: {
-          origin: ray.origin,
-          direction: facingVector(facing),
-        },
-      });
-      expect(reader.aim(other)).toEqual(base);
-      expect(reader.dimensionOf(player)).toBe(overworld);
-      aim.setFacing(player, undefined);
-      expect(reader.aim(player)).toEqual(base);
-      entity.isValid = false;
-      aim.setFacing(player, facing);
-      expect(reader.aim(player)).toBeUndefined();
-    }),
-  );
+it("overrides only the requested player's gaze with air aim until cleared", () => {
+  for (const facing of FACINGS) {
+    const { reader, aim, ray, player: entity } = setup("Up");
+    const player = asPlayerId("player");
+    const other = asPlayerId("other");
+    const base = reader.aim(player);
+    aim.setFacing(player, facing);
+    expect(reader.aim(player)).toEqual({
+      input: "pointer",
+      ray: {
+        origin: ray.origin,
+        direction: facingVector(facing),
+      },
+    });
+    expect(reader.aim(other)).toEqual(base);
+    expect(reader.dimensionOf(player)).toBe(overworld);
+    aim.setFacing(player, undefined);
+    expect(reader.aim(player)).toEqual(base);
+    entity.isValid = false;
+    aim.setFacing(player, facing);
+    expect(reader.aim(player)).toBeUndefined();
+  }
 });
 
 it("overrides the hit with an upward face until the test aim is cleared", () => {
