@@ -20,6 +20,22 @@ export const blockY = fc.oneof(
   { weight: 4, arbitrary: fc.integer(WORLD_Y) },
 );
 
+export const feetY = fc.oneof(
+  fc.double({ ...WORLD_Y, noNaN: true }),
+  fc
+    .tuple(blockY, fc.double({ min: -0.02, max: 0.02, noNaN: true }))
+    .map(([y, offset]) => y + offset),
+  fc
+    .tuple(blockY, fc.constantFrom(-0.01, 0, 0.01), fc.constantFrom(-1, 0, 1))
+    .map(([y, offset, side]) => {
+      const boundary = y + offset;
+      // Scale the step at the final height so adding the row doesn't erase it.
+      const step =
+        2 ** Math.floor(Math.log2(Math.abs(boundary))) * Number.EPSILON;
+      return boundary + side * (step || Number.MIN_VALUE);
+    }),
+);
+
 // Small spans describe a cube around the origin. Wide spans use build heights.
 export function cellIn(span = WORLD_EDGE): fc.Arbitrary<Cell> {
   const axis = blockCoordinate(span);
