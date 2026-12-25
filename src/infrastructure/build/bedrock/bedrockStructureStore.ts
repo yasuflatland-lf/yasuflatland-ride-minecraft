@@ -146,6 +146,27 @@ export class BedrockStructureStore implements BuildStructureStore {
     }
   }
 
+  private matchingStructure(handle: StructureHandle, expectedSize?: Size) {
+    const structure = world.structureManager.get(handle);
+    if (!structure || !expectedSize) return structure;
+    const size = structure.size;
+    if (
+      size.x !== expectedSize.x ||
+      size.y !== expectedSize.y ||
+      size.z !== expectedSize.z
+    )
+      return undefined;
+    return structure;
+  }
+
+  canPlace(handle: StructureHandle, expectedSize?: Size): boolean {
+    try {
+      return this.matchingStructure(handle, expectedSize) !== undefined;
+    } catch {
+      return false;
+    }
+  }
+
   place(
     handle: StructureHandle,
     dimensionId: DimensionId,
@@ -154,18 +175,10 @@ export class BedrockStructureStore implements BuildStructureStore {
     expectedSize?: Size,
   ): boolean {
     try {
-      const structure = world.structureManager.get(handle);
+      const structure = this.matchingStructure(handle, expectedSize);
       if (!structure) return false;
-      const original = structure.size;
-      if (
-        expectedSize &&
-        (original.x !== expectedSize.x ||
-          original.y !== expectedSize.y ||
-          original.z !== expectedSize.z)
-      )
-        return false;
       const dimension = world.getDimension(dimensionId);
-      const size = rotatedSize(original, turn);
+      const size = rotatedSize(structure.size, turn);
       const box = boxFromSize(anchor, size);
       const before = new Set(
         entitiesInside(dimension, box).map((entity) => entity.id),

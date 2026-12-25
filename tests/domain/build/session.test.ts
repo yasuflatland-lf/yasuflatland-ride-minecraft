@@ -711,6 +711,12 @@ it("completeCopy replaces the clipboard and box and enters paste aiming from any
 });
 
 it("leaveBuildMode discards the clipboard in every flow and is idempotent", async () => {
+  const idle = new BuildSession(asPlayerId("p1"));
+  const cell = cellOf({ x: 0, y: 64, z: 0 });
+  idle.confirmBox(selectionOf(dim, boxOf(cell, cell), stone));
+  idle.leaveBuildMode();
+  expect(idle.confirmedBox).toBeUndefined();
+
   await fc.assert(
     fc.property(
       flowArb,
@@ -723,19 +729,38 @@ it("leaveBuildMode discards the clipboard in every flow and is idempotent", asyn
         if (clipboard) holdClipboard(session, clipboard);
         fc.pre(flow.kind !== "pasteAim" || !!clipboard);
         setupFlow(session, flow);
-        const confirmed = session.confirmedBox;
         session.leaveBuildMode();
         expect(session.flow).toEqual({ kind: "idle" });
         expect(session.clipboard).toBeUndefined();
-        expect(session.confirmedBox).toBe(
-          clipboard || flow.kind !== "idle" ? undefined : confirmed,
-        );
+        expect(session.confirmedBox).toBeUndefined();
         const idle = session.flow;
         session.leaveBuildMode();
         expect(session.flow).toBe(idle);
+        expect(session.clipboard).toBeUndefined();
+        expect(session.confirmedBox).toBeUndefined();
       },
     ),
   );
+});
+
+it("uses the six-layer bounds for Copy after editing a filled floor's height", () => {
+  const session = new BuildSession(asPlayerId("builder"));
+  const floor = boxOf(
+    cellOf({ x: 0, y: 64, z: 0 }),
+    cellOf({ x: 3, y: 64, z: 3 }),
+  );
+  session.confirmBox(
+    selectionOf(dim, floor, stone),
+    "selected",
+    cornerTaps(floor),
+  );
+  expect(session.adjustHeight(OVERWORLD_RANGE)).toBe(true);
+  session.aimHeight(
+    { origin: { x: 2, y: 64.5, z: -10 }, direction: { x: 0, y: 0.38, z: 1 } },
+    OVERWORLD_RANGE,
+  );
+  session.confirmLiveHeight();
+  expect(session.confirmedBox?.box).toEqual(boxWithHeight(floor, 6));
 });
 
 it("endPasting clears every flow, clipboard and confirmed box without changing history", async () => {

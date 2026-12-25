@@ -1379,6 +1379,18 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
   });
 });
 
+it("cannot accelerate forward with water only above an airborne boat", () => {
+  const drive = new SportsboatDrive(0, {});
+  drive.step(FULL_THROTTLE, {
+    ...context(0, FULL_THROTTLE, { x: 0, z: 0 }, BEACHED),
+    location: { x: 0, y: 0.5, z: 0 },
+    onGround: false,
+    solidAt: () => false,
+    waterAt: (o) => Math.floor(0.5 + o.y) === 1,
+  });
+  expect(drive.speed).toBe(0);
+});
+
 it("queries below the boat only when its depth query is dry", async () => {
   await fc.assert(
     fc.property(fc.boolean(), fc.boolean(), (atFeet, below) => {

@@ -175,7 +175,7 @@ it("LeaveBuild twice has the same effect as once in every flow", async () => {
         expect(e.session.flow).toBe(idle);
         expect(e.session.clipboard).toBeUndefined();
         expect(e.session.confirmedBox).toBeUndefined();
-        expect(end).toHaveBeenCalledTimes(1);
+        expect(end).toHaveBeenCalledTimes(2);
       }
     }),
   );

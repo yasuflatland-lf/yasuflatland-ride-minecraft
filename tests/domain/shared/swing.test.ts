@@ -11,26 +11,132 @@ const savedValues = fc.oneof(
   fc.anything().filter((value) => typeof value !== "number"),
 );
 
-it("restores rounded, bounded progress and defaults to open from halfway", async () => {
+const restoreDurations = fc.integer({ min: 1, max: 200 }).map(ticks);
+const nearProgress = fc.oneof(
+  fc.double({ min: 0, max: 1, noNaN: true }),
+  fc.double({ min: -0.01, max: 1.01, noNaN: true }),
+  fc.constant(0.5),
+);
+const nonNumbers = fc.oneof(
+  fc.string(),
+  fc.boolean(),
+  fc.constant(undefined),
+  fc.constant(null),
+  fc.object(),
+);
+const nonFinite = fc.constantFrom(NaN, Infinity, -Infinity);
+const restoreValues = fc.oneof(
+  fc.double(),
+  nearProgress,
+  fc.integer(),
+  nonNumbers,
+  nonFinite,
+);
+
+it("restores finite progress on a swing step and shows only positive progress", async () => {
+  await fc.assert(
+    fc.property(restoreDurations, restoreValues, (steps, saved) => {
+      const swing = Swing.restore(steps, saved);
+      const progress = swing.progress;
+      expect(Number.isFinite(progress)).toBe(true);
+      expect(progress).toBeGreaterThanOrEqual(0);
+      expect(progress).toBeLessThanOrEqual(1);
+      const step = progress * steps;
+      expect(Math.abs(Math.round(step) - step)).toBeLessThanOrEqual(1e-9);
+      expect(swing.shown).toBe(progress > 0);
+    }),
+    { examples: [[ticks(1), NaN]] },
+  );
+});
+
+it("restores non-finite numbers and non-numbers closed", async () => {
   await fc.assert(
     fc.property(
-      durations,
-      savedValues,
+      restoreDurations,
+      fc.oneof(nonFinite, nonNumbers),
+      (steps, saved) => {
+        const swing = Swing.restore(steps, saved);
+        expect(swing.progress).toBe(0);
+        expect(swing.shown).toBe(false);
+        expect(swing.isOpen).toBe(false);
+      },
+    ),
+    {
+      examples: [
+        [ticks(1), Infinity],
+        [ticks(1), NaN],
+      ],
+    },
+  );
+});
+
+it("round-trips saved progress at every step", async () => {
+  await fc.assert(
+    fc.property(restoreDurations, (steps) => {
+      for (let k = 0; k <= steps; k++) {
+        const saved = k / steps;
+        expect(Swing.restore(steps, saved).progress).toBe(saved);
+      }
+    }),
+  );
+});
+
+it("saturates at both ends and never loses progress as a finite saved value increases", async () => {
+  const finite = fc.oneof(
+    fc.double({ noNaN: true, noDefaultInfinity: true }),
+    nearProgress,
+  );
+  await fc.assert(
+    fc.property(restoreDurations, finite, finite, (steps, a, b) => {
+      const lower = Math.min(a, b);
+      const upper = Math.max(a, b);
+      const first = Swing.restore(steps, lower).progress;
+      const second = Swing.restore(steps, upper).progress;
+      if (lower <= 0) expect(first).toBe(0);
+      if (upper >= 1) expect(second).toBe(1);
+      expect(first).toBeLessThanOrEqual(second);
+    }),
+  );
+});
+
+it("defaults to open from halfway and honors an explicit target", async () => {
+  await fc.assert(
+    fc.property(
+      restoreDurations,
+      restoreValues,
       fc.boolean(),
       (steps, saved, target) => {
-        const step =
-          typeof saved === "number"
-            ? Math.max(0, Math.min(steps, Math.round(saved * steps)))
-            : 0;
         const swing = Swing.restore(steps, saved);
-        expect(swing.progress).toBe(step / steps);
-        expect(swing.isOpen).toBe(2 * step >= steps);
-        expect(swing.shown).toBe(swing.progress > 0);
+        expect(swing.isOpen).toBe(swing.progress >= 0.5);
         const explicit = Swing.restore(steps, saved, target);
         expect(explicit.progress).toBe(swing.progress);
         expect(explicit.isOpen).toBe(target);
       },
     ),
+    {
+      examples: [
+        [ticks(2), 0.5, false],
+        [ticks(2), NaN, true],
+      ],
+    },
+  );
+});
+
+it("reaches the restored target within one swing with finite progress throughout", async () => {
+  await fc.assert(
+    fc.property(
+      restoreDurations,
+      restoreValues,
+      fc.option(fc.boolean(), { nil: undefined }),
+      (steps, saved, target) => {
+        const swing = Swing.restore(steps, saved, target);
+        for (let tick = 0; tick < steps; tick++) {
+          expect(Number.isFinite(swing.advance())).toBe(true);
+        }
+        expect(swing.progress).toBe(swing.isOpen ? 1 : 0);
+      },
+    ),
+    { examples: [[ticks(2), NaN, true]] },
   );
 });
 

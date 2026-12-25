@@ -1,10 +1,12 @@
 import { beforeEach, expect, expectTypeOf, it, vi } from "vitest";
 import { DutchOvenActions } from "../../../src/application/camp/dutchOven";
 import type { FirePitActions } from "../../../src/application/camp/firePit";
+import { CAMP_TABLE_HOST_TYPE } from "../../../src/application/camp/hostedKind";
 import type { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import { asDutchOvenId } from "../../../src/domain/camp/dutchOven";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import {
+  CAMP_TABLE_TOP,
   DUTCH_OVEN_FOOTPRINT_PX,
   DUTCH_OVEN_SPEC,
 } from "../../../src/domain/camp/spec";
@@ -77,7 +79,7 @@ beforeEach(() => {
 
 function handlers() {
   const placeOnFirePit = vi.fn();
-  const placeOnTable = vi.fn();
+  const placeOnTop = vi.fn<DutchOvenActions["placeOnTop"]>();
   const uncoverEmptyFirePits = vi.fn();
   const checkHostedItems = vi.fn();
   const toggle = vi.fn();
@@ -87,15 +89,7 @@ function handlers() {
     hit,
     toggleLid,
     placeOnFirePit,
-    placeOnTable,
-    placeOnTop: (
-      _surface: unknown,
-      {
-        host,
-        hostType: _hostType,
-        ...cmd
-      }: import("../../../src/application/shared/placeOnTop").TopRequest,
-    ) => placeOnTable({ ...cmd, table: host }),
+    placeOnTop,
     uncoverEmptyFirePits,
   } as unknown as DutchOvenActions;
   const topHosts = campTopHosts();
@@ -122,7 +116,7 @@ function handlers() {
   };
   return {
     placeOnFirePit,
-    placeOnTable,
+    placeOnTop,
     uncoverEmptyFirePits,
     checkHostedItems,
     toggle,
@@ -308,7 +302,7 @@ it("switches physics with the host and defers cleanup in unloaded blocks", () =>
 });
 
 it("cancels oven-on-table Sit, converts the ray to local pixels, and dedupes", () => {
-  const { placeOnTable, flush } = handlers();
+  const { placeOnTop, flush } = handlers();
   const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
   const event = {
     cancel: false,
@@ -329,26 +323,36 @@ it("cancels oven-on-table Sit, converts the ray to local pixels, and dedupes", (
   interact(event);
   interact(event);
   expect(event.cancel).toBe(true);
-  expect(placeOnTable).not.toHaveBeenCalled();
+  expect(placeOnTop).not.toHaveBeenCalled();
   flush();
-  expect(placeOnTable).toHaveBeenCalledOnce();
-  const command = defined(placeOnTable.mock.calls[0], "table placement")[0];
-  expect(command).toMatchObject({ player: "p", table: "table", slot: 2 });
-  expect(command.aim.x).toBeCloseTo(7.5);
-  expect(command.aim.z).toBeCloseTo(0);
+  expect(placeOnTop).toHaveBeenCalledOnce();
+  const [surface, command] = defined(
+    placeOnTop.mock.calls[0],
+    "table placement",
+  );
+  expect(surface).toBe(CAMP_TABLE_TOP);
+  expect(command).toMatchObject({
+    player: "p",
+    hostType: CAMP_TABLE_HOST_TYPE,
+    host: "table",
+    slot: 2,
+  });
+  expect(command.aim?.x).toBeCloseTo(7.5);
+  expect(command.aim?.z).toBeCloseTo(0);
   game.tick++;
   event.player.getViewDirection = () => ({ x: 0, y: 1, z: 0 });
   interact(event);
   flush();
-  expect(placeOnTable).toHaveBeenLastCalledWith({
+  expect(placeOnTop).toHaveBeenLastCalledWith(CAMP_TABLE_TOP, {
     player: "p",
-    table: "table",
+    hostType: CAMP_TABLE_HOST_TYPE,
+    host: "table",
     slot: 2,
     aim: undefined,
   });
 });
 it("shows the hint for each table top refusal and nothing otherwise", () => {
-  const { placeOnTable, flush } = handlers();
+  const { placeOnTop, flush } = handlers();
   const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
   for (const [outcome, hint] of [
     ["full", "yasu_ride.hint.camp_table_full"],
@@ -358,7 +362,7 @@ it("shows the hint for each table top refusal and nothing otherwise", () => {
     ["placed", undefined],
   ] as const) {
     game.tick++;
-    placeOnTable.mockReturnValue(outcome);
+    placeOnTop.mockReturnValue(outcome);
     const setActionBar = vi.fn();
     interact({
       cancel: false,
@@ -385,7 +389,7 @@ it("shows the hint for each table top refusal and nothing otherwise", () => {
   }
 });
 it("leaves table Sit alone for other items and empty hands", () => {
-  const { placeOnTable, flush } = handlers();
+  const { placeOnTop, flush } = handlers();
   const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
   for (const itemStack of [undefined, { typeId: "minecraft:stick" }]) {
     const event = {
@@ -397,10 +401,10 @@ it("leaves table Sit alone for other items and empty hands", () => {
     expect(event.cancel).toBe(false);
   }
   flush();
-  expect(placeOnTable).not.toHaveBeenCalled();
+  expect(placeOnTop).not.toHaveBeenCalled();
 });
 it("accepts only server table test requests with one valid spot or a local point", () => {
-  const { placeOnTable } = handlers();
+  const { placeOnTop } = handlers();
   const script = defined(game.script.mock.calls[0], "oven script")[0];
   for (const message of [
     "table",
@@ -423,18 +427,24 @@ it("accepts only server table test requests with one valid spot or a local point
     message: "table 0",
     sourceType: "Entity",
   });
-  expect(placeOnTable).not.toHaveBeenCalled();
+  expect(placeOnTop).not.toHaveBeenCalled();
+  game.entity.mockReturnValue({ typeId: CAMP_TABLE_TYPE, isValid: true });
   for (const message of ["table 0", "table 1", " table  -3.25 4 "])
     script({
       id: TEST_DUTCH_OVEN_ON_TABLE_EVENT,
       message,
       sourceType: "Server",
     });
-  expect(placeOnTable.mock.calls.map((call) => call[0])).toEqual([
-    { table: "table", slot: 0, aim: { x: -7.5, z: 0 } },
-    { table: "table", slot: 0, aim: { x: 7.5, z: 0 } },
-    { table: "table", slot: 0, aim: { x: -3.25, z: 4 } },
-  ]);
+  expect(placeOnTop.mock.calls).toEqual(
+    [
+      { x: -7.5, z: 0 },
+      { x: 7.5, z: 0 },
+      { x: -3.25, z: 4 },
+    ].map((aim) => [
+      CAMP_TABLE_TOP,
+      { hostType: CAMP_TABLE_HOST_TYPE, host: "table", slot: 0, aim },
+    ]),
+  );
 });
 it("writes a host marker only for server requests naming an oven", () => {
   handlers();

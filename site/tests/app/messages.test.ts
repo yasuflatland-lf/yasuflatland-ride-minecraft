@@ -4,6 +4,7 @@ import {
   formatBytes,
   formatSize,
   messageFor,
+  notAddedMessage,
   OVERSIZE_NOTE,
 } from "../../app/components/packMaker/messages";
 import type { IssueCode } from "../../lib/application/packInput";
@@ -94,5 +95,17 @@ it("preserves positive dimensions in axis order", async () => {
     fc.property(dimension, dimension, dimension, (x, y, z) => {
       expect(formatSize({ x, y, z }).split("x").map(Number)).toEqual([x, y, z]);
     }),
+  );
+});
+
+it.each([
+  ["tooMany", `${LIMITS.maxStructures} structures`],
+  ["totalTooLarge", `${LIMITS.maxTotalBytes / MiB} MB of files`],
+] as const)("reports singular and plural omissions for %s", (reason, limit) => {
+  expect(notAddedMessage({ reason, count: 1 })).toBe(
+    `1 file was not added. A pack holds up to ${limit}.`,
+  );
+  expect(notAddedMessage({ reason, count: 3 })).toBe(
+    `3 files were not added. A pack holds up to ${limit}.`,
   );
 });
