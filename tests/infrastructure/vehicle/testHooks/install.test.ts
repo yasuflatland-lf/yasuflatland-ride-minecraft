@@ -6,7 +6,7 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import { BOOST_CONTROL } from "../../../../src/domain/vehicle/boost";
 import { BLADE_SWITCH } from "../../../../src/domain/vehicle/kinds/bulldozer/equipment";
@@ -18,15 +18,12 @@ import { installCamper } from "../../../../src/infrastructure/vehicle/kinds/camp
 import { InMemoryVehicleRepository } from "../../../../src/infrastructure/vehicle/persistence/inMemoryVehicleRepository";
 import { installVehicleTestHooks } from "../../../../src/infrastructure/vehicle/testHooks/install";
 import { createTestDrive } from "../../../../src/infrastructure/vehicle/testHooks/testDrive";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server", Entity: "Entity" },
-  world: { getAllPlayers: vi.fn() },
-  system: {
-    sendScriptEvent: vi.fn(),
-    afterEvents: { scriptEventReceive: { subscribe: vi.fn() } },
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const repo = new InMemoryVehicleRepository();

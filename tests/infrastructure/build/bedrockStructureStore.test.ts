@@ -16,9 +16,11 @@ import {
   SEAT_FILLER_TYPE,
   standInType,
 } from "../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({
-  getDimension: vi.fn(),
+const game = fakeBedrock.world;
+
+const engine = {
   get: vi.fn(),
   createFromWorld: vi.fn(),
   place: vi.fn(),
@@ -27,24 +29,24 @@ const engine = vi.hoisted(() => ({
   runCommand: vi.fn(),
   getBlocks: vi.fn(),
   setBlockPermutation: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-  BlockVolume: class {
-    constructor(
-      readonly from: unknown,
-      readonly to: unknown,
-    ) {}
-  },
-  StructureRotation: {
-    None: "None",
-    Rotate90: "Rotate90",
-    Rotate180: "Rotate180",
-    Rotate270: "Rotate270",
-  },
-  StructureSaveMode: { Memory: "Memory" },
-  world: { getDimension: engine.getDimension, structureManager: engine },
-}));
+};
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    BlockVolume: class {
+      constructor(
+        readonly from: unknown,
+        readonly to: unknown,
+      ) {}
+    },
+    StructureRotation: {
+      None: "None",
+      Rotate90: "Rotate90",
+      Rotate180: "Rotate180",
+      Rotate270: "Rotate270",
+    },
+    StructureSaveMode: { Memory: "Memory" },
+  }),
+);
 const dimension = {
   getBlock: vi.fn(),
   heightRange: { min: -64, max: 320 },
@@ -71,8 +73,10 @@ const entity = (id: string, typeId: string, location: Vec3 = box.min) => ({
   remove: vi.fn(),
 });
 beforeEach(() => {
+  resetFakeBedrock();
+  Object.assign(fakeBedrock.world, { structureManager: engine });
   vi.resetAllMocks();
-  engine.getDimension.mockReturnValue(dimension);
+  game.getDimension.mockReturnValue(dimension);
   engine.getEntities.mockReturnValue([]);
   engine.createFromWorld.mockReturnValue({
     setBlockPermutation: engine.setBlockPermutation,
@@ -109,7 +113,7 @@ it("refuses oversized and out-of-height captures without reading blocks", () => 
       "exact",
     ),
   ).toBe("tooLarge");
-  expect(engine.getDimension).not.toHaveBeenCalled();
+  expect(game.getDimension).not.toHaveBeenCalled();
   for (const y of [-65, 320])
     expect(
       adapter.capture(
@@ -142,9 +146,18 @@ it("turns uncopyable blocks into air inside a copy, relative to the box minimum"
     { includeTypes: [WARP_BLOCK] },
   );
   expect(engine.setBlockPermutation.mock.calls).toEqual([
-    [{ x: 0, y: 0, z: 0 }, { typeId: "minecraft:air" }],
-    [{ x: 1, y: 2, z: 3 }, { typeId: "minecraft:air" }],
-    [{ x: 2, y: 3, z: 4 }, { typeId: "minecraft:air" }],
+    [
+      { x: 0, y: 0, z: 0 },
+      expect.objectContaining({ typeId: "minecraft:air" }),
+    ],
+    [
+      { x: 1, y: 2, z: 3 },
+      expect.objectContaining({ typeId: "minecraft:air" }),
+    ],
+    [
+      { x: 2, y: 3, z: 4 },
+      expect.objectContaining({ typeId: "minecraft:air" }),
+    ],
   ]);
   expect(engine.delete).not.toHaveBeenCalled();
 });
@@ -181,7 +194,10 @@ it.each(["getDimension", "get", "createFromWorld"] as const)(
   async (method) => {
     await fc.assert(
       fc.property(fc.anything(), (error) => {
-        engine[method].mockImplementation(() => {
+        (method === "getDimension"
+          ? game.getDimension
+          : engine[method]
+        ).mockImplementation(() => {
           throw error;
         });
         expect(store().capture(dim, box, owner, "exact")).toBe("unreadable");
@@ -210,7 +226,7 @@ it("accepts a matching structure without touching the world", () => {
   const size = { x: 3, y: 4, z: 5 };
   engine.get.mockReturnValue({ size: { ...size } });
   expect(store().canPlace(handle, size)).toBe(true);
-  expect(engine.getDimension).not.toHaveBeenCalled();
+  expect(game.getDimension).not.toHaveBeenCalled();
   expect(engine.place).not.toHaveBeenCalled();
 });
 
@@ -401,7 +417,7 @@ it("clears only the matching world cells without touching the saved structure", 
 });
 it("queries nothing when no types are excluded", () => {
   new BedrockStructureStore(isFleetEntityType).clearUncopyable(dim, box);
-  expect(engine.getDimension).not.toHaveBeenCalled();
+  expect(game.getDimension).not.toHaveBeenCalled();
   expect(engine.getBlocks).not.toHaveBeenCalled();
 });
 it("tolerates an unloaded target during world cleanup", () => {

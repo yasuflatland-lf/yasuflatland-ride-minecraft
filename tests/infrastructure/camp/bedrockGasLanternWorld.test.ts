@@ -12,16 +12,24 @@ import {
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts } from "../../support/campTopHosts";
+import {
+  FakeDynamicProperties,
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  BlockPermutation: { resolve: (id: string) => ({ id }) },
-}));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.resetAllMocks());
 
-function fixture() {
+function fixture(claims = new LightClaims()) {
   const blocks = new Map<string, string>();
   const at = (c: Cell) => blocks.get(cellKey(c)) ?? "minecraft:air";
   const dimension = {
@@ -37,13 +45,14 @@ function fixture() {
         return at(c) === "minecraft:air";
       },
       setType: (id: string) => blocks.set(cellKey(c), id),
-      setPermutation: (p: { id: string }) => blocks.set(cellKey(c), p.id),
+      setPermutation: (p: { typeId: string }) =>
+        blocks.set(cellKey(c), p.typeId),
     }),
   };
   const properties = new Map<string, unknown>([
     [GAS_LANTERN_LIT_PROPERTY, false],
   ]);
-  const saved = new Map<string, unknown>();
+  const saved = new FakeDynamicProperties();
   const entity = {
     id: "lantern",
     typeId: GAS_LANTERN_TYPE,
@@ -57,8 +66,7 @@ function fixture() {
     location: { x: 2.5, y: 64, z: -3.5 },
     getProperty: (key: string) => properties.get(key),
     setProperty: (key: string, value: unknown) => properties.set(key, value),
-    getDynamicProperty: (key: string) => saved.get(key),
-    setDynamicProperty: (key: string, value: unknown) => saved.set(key, value),
+    ...withDynamicProperties({}, saved),
   };
   game.getEntity.mockImplementation((id: string) =>
     id === entity.id && entity.isValid ? entity : undefined,
@@ -66,15 +74,19 @@ function fixture() {
   game.getDimension.mockImplementation((name: string) =>
     name === "overworld" ? dimension : { getEntities: () => [] },
   );
-  const makeWorld = () =>
+  const makeWorld = (registry = new LightClaims()) =>
     new BedrockGasLanternWorld(
-      { isVehicleSpace: () => false, topHosts: campTopHosts() },
-      createGasLanternLight(),
+      {
+        occupancy: { isOccupied: () => false },
+        isVehicleSpace: () => false,
+        topHosts: campTopHosts(),
+      },
+      createGasLanternLight(registry),
     );
   const id = asGasLanternId(entity.id);
   const cell = { x: 2, y: 64, z: -4 };
   return {
-    world: makeWorld(),
+    world: makeWorld(claims),
     makeWorld,
     entity,
     id,
@@ -187,4 +199,14 @@ it("returns undefined and leaves no tabletop lantern when a host setter fails", 
   ).toBeUndefined();
   expect(f.saved.get(GAS_LANTERN_HOST_PROPERTY)).toBe(host);
   expect(f.world.isLit(f.id)).toBeUndefined();
+});
+
+it("shares the lantern level through the supplied claims", () => {
+  const claims = new LightClaims();
+  const f = fixture(claims);
+  f.world.setLit(f.id, true);
+  f.world.relayLight(f.id);
+  const observer = { levelAt: () => undefined };
+  const d = asDimensionId(f.dimension.id);
+  expect(claims.brightestOther(observer, d, cellOf(f.cell))).toBe(15);
 });

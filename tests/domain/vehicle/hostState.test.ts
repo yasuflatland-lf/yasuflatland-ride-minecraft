@@ -1,41 +1,17 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { asDimensionId } from "../../../src/domain/shared/ids";
 import { hostStateFrom } from "../../../src/domain/vehicle/hostState";
 import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
 import { profileOf } from "../../../src/domain/vehicle/kinds/index";
-import { DRIVER_SEAT } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 
 const origin = { x: 0, y: 0, z: 0 };
-const parked = { location: origin, yaw: 0, velocity: origin, riders: [] };
+const parked = { location: origin, yaw: 0, velocity: origin };
 
 const dimension = asDimensionId("minecraft:overworld");
 const profile = profileOf("suv");
 const finite = fc.double({ min: -1000, max: 1000, noNaN: true });
-
-it("reports a driver iff a rider occupies the driver slot, regardless of deck riders", async () => {
-  await fc.assert(
-    fc.property(
-      fc.array(fc.integer({ min: 0, max: 10 })),
-      fc.array(fc.string()),
-      (slots, deck) => {
-        const snapshot = {
-          ...parked,
-          riders: slots.map((slot) => ({ slot })),
-          deckSeatRiders: deck.map(asPlayerId),
-        };
-        expect(hostStateFrom(snapshot, profile, dimension).driverPresent).toBe(
-          slots.includes(DRIVER_SEAT),
-        );
-        expect(
-          hostStateFrom({ ...snapshot, riders: [] }, profile, dimension)
-            .driverPresent,
-        ).toBe(false);
-      },
-    ),
-  );
-});
 
 it("is monotonic across the horizontal threshold and ignores vertical speed", async () => {
   await fc.assert(

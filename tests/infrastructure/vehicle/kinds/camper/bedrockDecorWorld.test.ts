@@ -12,11 +12,12 @@ import {
 } from "../../../../../src/infrastructure/vehicle/kinds/camper/bedrockDecorWorld";
 import { DECOR_PROPERTY } from "../../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import { decorItemId, decorSlotId } from "../../../../support/decorIds";
+import { fakeBedrock, resetFakeBedrock } from "../../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const decorList = fc.uniqueArray(
   fc.record({
@@ -39,7 +40,7 @@ function fixture() {
     isValid: true,
     onScreenDisplay: { setActionBar: vi.fn() },
   };
-  game.getEntity.mockImplementation((id: string) =>
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
     id === vehicle.id ? vehicle : id === player.id ? player : undefined,
   );
   const inventory = { consumeHeld: vi.fn(() => true), giveItems: vi.fn() };

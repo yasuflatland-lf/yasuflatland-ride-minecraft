@@ -67,7 +67,9 @@ export function registerTestFurniture(
       return true;
     }
   }
-  const place = new PlaceFurniture(new TestWorld(deps));
+  const place = new PlaceFurniture(
+    new TestWorld({ ...deps, occupancy: adapter.occupancy }),
+  );
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
       if (ev.sourceType !== ScriptEventSource.Server) return;

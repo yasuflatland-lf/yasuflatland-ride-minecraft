@@ -5,14 +5,19 @@ import {
   FURNITURE_IDS,
   WASHSTAND_RUNNING,
 } from "../../../src/infrastructure/resort/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.clearAllMocks());
 const id = asFurnitureId("washstand");
 it.each([true, false])("writes the running property as %s", (on) => {
   const setProperty = vi.fn();
-  game.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     typeId: FURNITURE_IDS.washstand.entity,
     isValid: true,
     setProperty,
@@ -21,7 +26,7 @@ it.each([true, false])("writes the running property as %s", (on) => {
   expect(setProperty).toHaveBeenCalledExactlyOnceWith(WASHSTAND_RUNNING, on);
 });
 it("collects loaded washstands in every dimension", () => {
-  game.getDimension.mockImplementation((name: string) => ({
+  world.getDimension.mockImplementation((name: string) => ({
     getEntities: ({ type }: { type: string }) =>
       type === FURNITURE_IDS.washstand.entity ? [{ id: name }] : [],
   }));
@@ -37,11 +42,11 @@ it("ignores missing, invalid, wrong-type and throwing lookups", () => {
     { typeId: FURNITURE_IDS.washstand.entity, isValid: false, setProperty },
     { typeId: "minecraft:pig", isValid: true, setProperty },
   ]) {
-    game.getEntity.mockReturnValue(entity);
+    world.getEntity.mockReturnValue(entity);
     expect(adapter.entity(id)).toBeUndefined();
     adapter.setRunning(id, true);
   }
-  game.getEntity.mockImplementation(() => {
+  world.getEntity.mockImplementation(() => {
     throw Error("unloaded");
   });
   expect(() => adapter.setRunning(id, true)).not.toThrow();

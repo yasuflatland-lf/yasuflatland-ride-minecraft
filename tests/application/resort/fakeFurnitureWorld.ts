@@ -15,6 +15,7 @@ export function fakeFurnitureWorld(kind: FurnitureKind) {
   };
   const world = {
     isAir: vi.fn<FurnitureWorld["isAir"]>(() => true),
+    occupancy: { isOccupied: vi.fn(() => false) },
     isOwnBlock: vi.fn(() => false),
     isSolidTop: vi.fn<FurnitureWorld["isSolidTop"]>(() => true),
     isVehicleSpace: vi.fn<FurnitureWorld["isVehicleSpace"]>(() => false),

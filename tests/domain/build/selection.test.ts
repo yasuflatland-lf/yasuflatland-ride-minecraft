@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   inDimension,
   selectionOf,
@@ -24,13 +24,13 @@ it("replaces the box while retaining the dimension and material", async () => {
       fc.string(),
       fc.string(),
       (a, b, dimension, typeId) => {
-        const originalBox = boxOf(cellOf(a), cellOf(a));
+        const originalBox = cellBox(cellOf(a), cellOf(a));
         const selection = selectionOf(
           asDimensionId(dimension),
           originalBox,
           blockStateOf(typeId),
         );
-        const box = boxOf(cellOf(a), cellOf(b));
+        const box = cellBox(cellOf(a), cellOf(b));
         const result = withBox(selection, box);
         expect(result.box).toEqual(box);
         expect(result.dimensionId).toBe(selection.dimensionId);
@@ -49,7 +49,7 @@ it("uses inclusive bounds for both endpoint orders", async () => {
       const expected = {
         dimensionId,
         material,
-        box: boxOf(cellOf(a), cellOf(b)),
+        box: cellBox(cellOf(a), cellOf(b)),
       };
       for (const [from, to] of [
         [a, b],
@@ -68,7 +68,7 @@ it("uses inclusive bounds for both endpoint orders", async () => {
 });
 
 it("freezes the selection and its box corners", () => {
-  const selection = selectionOf(dimensionId, boxOf(origin, origin), material);
+  const selection = selectionOf(dimensionId, cellBox(origin, origin), material);
   for (const value of [
     selection,
     selection.box,
@@ -79,7 +79,7 @@ it("freezes the selection and its box corners", () => {
 });
 
 it("matches only the selected dimension", () => {
-  const selection = selectionOf(dimensionId, boxOf(origin, origin), material);
+  const selection = selectionOf(dimensionId, cellBox(origin, origin), material);
   expect(inDimension(selection, dimensionId)).toBe(true);
   expect(inDimension(selection, asDimensionId("minecraft:nether"))).toBe(false);
 });

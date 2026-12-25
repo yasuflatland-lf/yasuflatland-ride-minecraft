@@ -2,7 +2,7 @@ import { MinecraftBlockTypes } from "@minecraft/vanilla-data";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { SCAN_STEP } from "../../../src/domain/build/edit/change";
 import {
   isFillMaterial,
@@ -12,7 +12,7 @@ import { planFillBelow } from "../../../src/domain/build/edit/plan";
 import { terrainAreaOf } from "../../../src/domain/build/terrain/area";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 
-const areaOf = (a: Cell, b: Cell) => terrainAreaOf(boxOf(a, b), a, b);
+const areaOf = (a: Cell, b: Cell) => terrainAreaOf(cellBox(a, b), a, b);
 const stone = blockStateOf("minecraft:stone");
 
 it("fills exactly the top-connected open cells, reads once, and budgets every read", async () => {

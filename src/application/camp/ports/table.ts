@@ -1,6 +1,7 @@
 import type { TableId } from "../../../domain/camp/table";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
 import type { GroundCellsWorld } from "../../shared/ports/groundCells";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
@@ -11,6 +12,7 @@ export interface TableWorld
     GroundCellsWorld,
     ItemPayment,
     ItemReturns<TableId> {
+  readonly occupancy: GearOccupancy;
   /** How many items of any kind stand on the table. */
   itemsOnTable(id: TableId): number;
   showOvenOnTop(player: PlayerId): void;

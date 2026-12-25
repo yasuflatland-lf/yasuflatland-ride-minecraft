@@ -1,4 +1,4 @@
-import { boxOf } from "../../domain/build/box";
+import { cellBox } from "../../domain/build/box";
 import { planStairs } from "../../domain/build/edit/plan";
 import { selectionOf } from "../../domain/build/selection";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
@@ -53,7 +53,11 @@ abstract class StairEdit {
           selectionBefore,
           selectionBeforeTaps: flow.taps,
           keepEmpty: true,
-          after: selectionOf(dimensionId, boxOf(taps.from, taps.to), material),
+          after: selectionOf(
+            dimensionId,
+            cellBox(taps.from, taps.to),
+            material,
+          ),
           taps,
         },
       )

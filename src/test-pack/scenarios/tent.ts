@@ -40,6 +40,7 @@ import {
   TEST_TENT_HIT_EVENT,
   TEST_TENT_LANTERN_EVENT,
   TEST_TENT_PITCH_EVENT,
+  TEST_TENT_REGISTRY_DAMAGE_EVENT,
 } from "../../infrastructure/camp/identifiers";
 import { paintEvent } from "../../infrastructure/shared/dyes";
 import { type Arena, spawnCar, wait } from "../arena";
@@ -204,6 +205,37 @@ function tentItemsNear(a: Arena): Entity[] {
     .filter(
       (e) => e.getComponent("minecraft:item")?.itemStack.typeId === TENT_ITEM,
     );
+}
+
+export async function tentRegistryRebuild(a: Arena): Promise<Outcome> {
+  try {
+    const tent = await pitchTestTent(a);
+    const id = tent.id;
+    const wall = wallCell(a);
+    system.sendScriptEvent(TEST_TENT_REGISTRY_DAMAGE_EVENT, "damage");
+    await wait(40);
+    const standing = tentsInStrip(a).some((entity) => entity.id === id);
+    const sheltered = a.dim.getBlock(wall)?.typeId === TENT_WALL_BLOCK;
+    const before = tentItemsNear(a).length;
+    await takeDownTestTent(id);
+    const left = tentsInStrip(a).length;
+    const items = tentItemsNear(a);
+    const amount = items[0]?.getComponent("minecraft:item")?.itemStack.amount;
+    return {
+      pass:
+        standing &&
+        sheltered &&
+        before === 0 &&
+        left === 0 &&
+        items.length === 1 &&
+        amount === 1,
+      detail: `standing=${standing} wall=${sheltered} before=${before} left=${left} items=${items.length} amount=${amount}`,
+    };
+  } finally {
+    system.sendScriptEvent(TEST_TENT_REGISTRY_DAMAGE_EVENT, "reset");
+    await wait(2);
+    clearTentStrip(a);
+  }
 }
 
 export async function tentFoldLegacy(a: Arena): Promise<Outcome> {

@@ -161,7 +161,7 @@ describe("Camper room blocks (ADR 0068)", () => {
 
   it("covers each slot's furniture top (ADR 0097, 0102)", () => {
     const block = readBlock("furniture")["minecraft:block"];
-    const boxOf = (height: number): { origin: number[]; size: number[] } =>
+    const cellBox = (height: number): { origin: number[]; size: number[] } =>
       block.permutations.find(
         (p: { condition: string }) =>
           p.condition === `q.block_state('${DECOR_HEIGHT_STATE}') == ${height}`,
@@ -183,7 +183,7 @@ describe("Camper room blocks (ADR 0068)", () => {
         );
         continue;
       }
-      const { origin, size } = boxOf(slot.hanging ? 0 : slot.height);
+      const { origin, size } = cellBox(slot.hanging ? 0 : slot.height);
       const spot = DECOR_SPOTS[slot.spot ?? 0];
       expect(spot).toBeDefined();
       for (const [axis, offset] of [

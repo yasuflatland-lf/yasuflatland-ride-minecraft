@@ -1,15 +1,19 @@
 import type { Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { DECK_CELLS_PROPERTY } from "../../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { DECOR_PROPERTY } from "../../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import { readCamperRestored } from "../../../../../src/infrastructure/vehicle/kinds/camper/restored";
 import { createDockBlocks } from "../../../../support/dockBlocks";
+import { resetFakeBedrock } from "../../../../support/fakeBedrock";
 
+beforeEach(() => resetFakeBedrock());
 vi.mock("@minecraft/server", async () =>
-  (
-    await import("../../../../support/bedrockVehicleMocks")
-  ).bedrockVehicleEngine(),
+  (await import("../../../../support/fakeBedrock")).fakeBedrockModule(
+    (
+      await import("../../../../support/bedrockVehicleMocks")
+    ).bedrockVehicleEngine(),
+  ),
 );
 
 it.each([undefined, false, true])(

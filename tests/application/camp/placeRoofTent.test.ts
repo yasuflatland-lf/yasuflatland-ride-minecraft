@@ -23,43 +23,33 @@ const cmd = {
 describe("PlaceRoofTent", () => {
   it("reads placement refusals without changing the world or showing messages", async () => {
     await fc.assert(
-      fc.property(
-        fc.boolean(),
-        fc.boolean(),
-        fc.boolean(),
-        (roofTaken, driverPresent, moving) => {
-          const world = new FakeRoofTentWorld();
-          world.hosts.set(asRoofTentId("ground"), { kind: "ground" });
-          world.hosts.set(asRoofTentId("other"), {
+      fc.property(fc.boolean(), fc.boolean(), (roofTaken, moving) => {
+        const world = new FakeRoofTentWorld();
+        world.hosts.set(asRoofTentId("ground"), { kind: "ground" });
+        world.hosts.set(asRoofTentId("other"), {
+          kind: "vehicle",
+          id: asVehicleId("another"),
+        });
+        if (roofTaken)
+          world.hosts.set(asRoofTentId("existing"), {
             kind: "vehicle",
-            id: asVehicleId("another"),
+            id: asVehicleId("host"),
           });
-          if (roofTaken)
-            world.hosts.set(asRoofTentId("existing"), {
-              kind: "vehicle",
-              id: asVehicleId("host"),
-            });
-          const hosts = [...world.hosts];
-          const place = new PlaceRoofTent(world, () => ({
-            ...PRESENT,
-            driverPresent,
-            moving,
-          }));
-          expect(place.refusalFor(asVehicleId("host"))).toBe(
-            driverPresent || moving
-              ? "host_in_use"
-              : roofTaken
-                ? "roof_taken"
-                : undefined,
-          );
-          expect(world.consumeItem).not.toHaveBeenCalled();
-          expect(world.refund).not.toHaveBeenCalled();
-          expect(world.spawn).not.toHaveBeenCalled();
-          expect(world.remove).not.toHaveBeenCalled();
-          expect(world.showRefusal).not.toHaveBeenCalled();
-          expect([...world.hosts]).toEqual(hosts);
-        },
-      ),
+        const hosts = [...world.hosts];
+        const place = new PlaceRoofTent(world, () => ({
+          ...PRESENT,
+          moving,
+        }));
+        expect(place.refusalFor(asVehicleId("host"))).toBe(
+          moving ? "host_in_use" : roofTaken ? "roof_taken" : undefined,
+        );
+        expect(world.consumeItem).not.toHaveBeenCalled();
+        expect(world.refund).not.toHaveBeenCalled();
+        expect(world.spawn).not.toHaveBeenCalled();
+        expect(world.remove).not.toHaveBeenCalled();
+        expect(world.showRefusal).not.toHaveBeenCalled();
+        expect([...world.hosts]).toEqual(hosts);
+      }),
     );
   });
 
@@ -142,23 +132,22 @@ describe("PlaceRoofTent", () => {
     }
   });
 
-  it("refuses a driven or moving host and keeps the item", async () => {
-    await fc.assert(
-      fc.property(fc.boolean(), fc.boolean(), (driverPresent, moving) => {
-        const world = new FakeRoofTentWorld();
-        const placed = new PlaceRoofTent(world, () => ({
-          ...PRESENT,
-          driverPresent,
-          moving,
-        })).execute(cmd);
-        expect(placed).toBe(!driverPresent && !moving);
-        if (driverPresent || moving) {
-          expect(world.showRefusal).toHaveBeenCalledWith(PLAYER, "host_in_use");
-          expect(world.consumeItem).not.toHaveBeenCalled();
-          expect(world.spawn).not.toHaveBeenCalled();
-        }
-      }),
-    );
+  it("places a tent on a stationary host", () => {
+    const world = new FakeRoofTentWorld();
+    expect(new PlaceRoofTent(world, () => PRESENT).execute(cmd)).toBe(true);
+    expect(world.spawn).toHaveBeenCalledOnce();
+  });
+
+  it("refuses a moving host and keeps the item", () => {
+    const world = new FakeRoofTentWorld();
+    const place = new PlaceRoofTent(world, () => ({
+      ...PRESENT,
+      moving: true,
+    }));
+    expect(place.execute(cmd)).toBe(false);
+    expect(world.showRefusal).toHaveBeenCalledWith(PLAYER, "host_in_use");
+    expect(world.consumeItem).not.toHaveBeenCalled();
+    expect(world.spawn).not.toHaveBeenCalled();
   });
 
   it("surveys ground and places at its cell top with snapped facing", async () => {
@@ -264,4 +253,33 @@ describe("PlaceRoofTent", () => {
     });
     expect(new PlaceRoofTent(world, () => PRESENT).execute(cmd)).toBe(true);
   });
+});
+
+it("refuses when other gear stands in its cells and keeps the item", () => {
+  const world = new FakeRoofTentWorld();
+  world.occupancy.isOccupied.mockReturnValue(true);
+  world.blockAt.mockImplementation((_, cell) => ({
+    typeId: cell.y === 60 ? "minecraft:stone" : "minecraft:air",
+    isAir: cell.y !== 60,
+    isLiquid: false,
+  }));
+  const place = new PlaceRoofTent(world, () => PRESENT);
+  expect(
+    place.execute({
+      ...cmd,
+      target: { clicked: cellOf({ x: 4, y: 60, z: 5 }) },
+    }),
+  ).toBe(false);
+  const floor = [3, 4, 5].flatMap((x) =>
+    [4, 5, 6].map((z) => ({ x, y: 61, z })),
+  );
+  expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+    DIMENSION,
+    floor,
+  );
+  expect(world.showRefusal).not.toHaveBeenCalled();
+  expect(world.consumeItem).not.toHaveBeenCalled();
+  expect(world.spawn).not.toHaveBeenCalled();
+  expect(place.execute(cmd)).toBe(true);
+  expect(world.occupancy.isOccupied).toHaveBeenCalledTimes(1);
 });
