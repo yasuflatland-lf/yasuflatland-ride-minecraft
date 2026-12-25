@@ -275,30 +275,40 @@ describe("BedrockVehicleWorld snapshots", () => {
     expect(world.loadedVehicles().snapshots.map((s) => s.id)).toEqual(["car"]);
   });
 
-  it("snapshots the vehicles of every dimension, not only the first one that has any", async () => {
-    await fc.assert(
-      fc.property(fc.subarray(["overworld", "nether", "the_end"]), (dimIds) => {
-        const { car, world } = fixture();
-        const cars = new Map(
-          dimIds.map((dimId) => [
-            dimId,
-            {
-              ...car,
-              id: `car-${dimId}`,
-              typeId: ENTITY_TYPE.sportsboat,
-              getDynamicProperty: (key: string) =>
-                key === OWNER_PROPERTY ? `owner-${dimId}` : undefined,
-            },
-          ]),
-        );
-        game.getDimension.mockImplementation((id: string) => {
-          const inDim = cars.get(id);
-          return { getEntities: () => (inDim ? [inDim] : []) };
-        });
-        const ids = dimIds.map((dimId) => `car-${dimId}`);
-        expect(world.loadedVehicles().snapshots.map((s) => s.id)).toEqual(ids);
-      }),
-    );
+  it("snapshots the vehicles of every dimension, not only the first one that has any", () => {
+    for (const dimIds of [
+      [],
+      ["overworld"],
+      ["nether"],
+      ["the_end"],
+      ["overworld", "nether"],
+      ["overworld", "the_end"],
+      ["nether", "the_end"],
+      ["overworld", "nether", "the_end"],
+    ]) {
+      const { car, world } = fixture();
+      const cars = new Map(
+        dimIds.map((dimId) => [
+          dimId,
+          {
+            ...car,
+            id: `car-${dimId}`,
+            typeId: ENTITY_TYPE.sportsboat,
+            getDynamicProperty: (key: string) =>
+              key === OWNER_PROPERTY ? `owner-${dimId}` : undefined,
+          },
+        ]),
+      );
+      game.getDimension.mockImplementation((id: string) => {
+        const inDim = cars.get(id);
+        return { getEntities: () => (inDim ? [inDim] : []) };
+      });
+      const ids = dimIds.map((dimId) => `car-${dimId}`);
+      expect(
+        world.loadedVehicles().snapshots.map((s) => s.id),
+        `dimensions: [${dimIds.join(", ")}]`,
+      ).toEqual(ids);
+    }
   });
 
   it("skips an unknown entity in vehicle snapshots", () => {
@@ -309,18 +319,16 @@ describe("BedrockVehicleWorld snapshots", () => {
     ).toEqual([{ id: car.id, kind: "suv" }]);
   });
 
-  it("reports the headlights as the vehicle's headlights property says (ADR 0020)", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(true, false, undefined, "true"), (value) => {
-        const { car, world } = fixture();
-        car.getProperty.mockImplementation((key) =>
-          key === HEADLIGHTS_PROPERTY ? value : undefined,
-        );
-        expect(world.loadedVehicles().snapshots[0]?.headlights).toBe(
-          value === true,
-        );
-      }),
-    );
+  it("reports the headlights as the vehicle's headlights property says (ADR 0020)", () => {
+    for (const value of [true, false, undefined, "true"]) {
+      const { car, world } = fixture();
+      car.getProperty.mockImplementation((key) =>
+        key === HEADLIGHTS_PROPERTY ? value : undefined,
+      );
+      expect(world.loadedVehicles().snapshots[0]?.headlights).toBe(
+        value === true,
+      );
+    }
   });
 
   it.each(VEHICLE_KINDS.filter((kind) => !profileOf(kind).equipment))(
@@ -1212,23 +1220,21 @@ describe("BedrockVehicleWorld solid and ram queries around a loaded vehicle", ()
     };
   }
 
-  it("counts a cell solid only when a downward ray stops on it (ADR 0035)", async () => {
-    await fc.assert(
-      fc.property(fc.boolean(), (rayHits) => {
-        const { world, dimension } = fixture();
-        dimension.getBlock.mockReturnValue(
-          blockAt(63, { isAir: true, isLiquid: false }),
-        );
-        const getBlockFromRay = vi.fn(() =>
-          rayHits ? { block: { location: { y: 63 } } } : undefined,
-        );
-        Object.assign(dimension, { getBlockFromRay });
-        expect(world.solidAt(asVehicleId("car"), { x: -1, y: -1, z: 0 })).toBe(
-          rayHits,
-        );
-        expect(getBlockFromRay).toHaveBeenCalledOnce();
-      }),
-    );
+  it("counts a cell solid only when a downward ray stops on it (ADR 0035)", () => {
+    for (const rayHits of [true, false]) {
+      const { world, dimension } = fixture();
+      dimension.getBlock.mockReturnValue(
+        blockAt(63, { isAir: true, isLiquid: false }),
+      );
+      const getBlockFromRay = vi.fn(() =>
+        rayHits ? { block: { location: { y: 63 } } } : undefined,
+      );
+      Object.assign(dimension, { getBlockFromRay });
+      expect(world.solidAt(asVehicleId("car"), { x: -1, y: -1, z: 0 })).toBe(
+        rayHits,
+      );
+      expect(getBlockFromRay).toHaveBeenCalledOnce();
+    }
   });
 
   it("counts a cell under another block as solid without a ray", () => {
