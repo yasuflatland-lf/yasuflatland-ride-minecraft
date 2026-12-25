@@ -1,4 +1,4 @@
-import { cellOf, offsetToCellCenter } from "../../../shared/cells";
+import { type Cell, cellOf, offsetToCellCenter } from "../../../shared/cells";
 import {
   clamp,
   distanceXZ,
@@ -306,8 +306,8 @@ export class BulldozerDrive extends TransformingDrive {
   }
 
   /** Solid first: waterAt is also true for waterlogged blocks. */
-  private classAt(ctx: TickContext, cell: Vec3): CellClass {
-    const offset = offsetToCellCenter(ctx.location, cellOf(cell));
+  private classAt(ctx: TickContext, cell: Cell): CellClass {
+    const offset = offsetToCellCenter(ctx.location, cell);
     if (ctx.solidAt(offset)) return "solid";
     if (ctx.waterAt(offset) || ctx.lavaAt?.(offset)) return "liquid";
     return "open";

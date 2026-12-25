@@ -558,7 +558,7 @@ describe("DriveVehicles", () => {
         const cut = [{ x: 9, z: 9, bottom: 64 }];
         const pave = {
           block: "minecraft:stone",
-          cells: [{ x: 9, y: 63, z: 9 }],
+          cells: [cellOf({ x: 9, y: 63, z: 9 })],
         };
         const commands = [
           { type: "setProperty", name: "bank", value: 1 },

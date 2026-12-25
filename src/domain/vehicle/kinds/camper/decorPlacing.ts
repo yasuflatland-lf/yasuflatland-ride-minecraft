@@ -1,5 +1,5 @@
 // Placing camping gear on the parked camper's furniture (ADR 0093, 0097, 0105, 0110, 0114).
-import { parseCell, sameCell } from "../../../shared/cells";
+import { type Cell, sameCell } from "../../../shared/cells";
 import { distanceSq, type Vec3 } from "../../../shared/vec";
 import type { HoldPose } from "../../dock/floor";
 import { HANGING_GEAR_IDS } from "./campingGear";
@@ -110,13 +110,10 @@ export function nearestFreeSlot(
 }
 
 /** The slots whose world cell is `cell` at `pose`, in DECOR_SLOTS order. */
-export function slotsAt(pose: HoldPose, cell: Vec3): DecorSlot[] {
-  const pressed = parseCell(cell);
-  if (!pressed) return [];
-  return DECOR_SLOTS.filter((slot) => {
-    const c = decorSlotCell(pose, slot);
-    return sameCell(c, pressed);
-  });
+export function slotsAt(pose: HoldPose, cell: Cell): DecorSlot[] {
+  return DECOR_SLOTS.filter((slot) =>
+    sameCell(decorSlotCell(pose, slot), cell),
+  );
 }
 
 /**

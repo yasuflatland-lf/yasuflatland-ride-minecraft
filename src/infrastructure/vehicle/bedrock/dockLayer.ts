@@ -1,17 +1,17 @@
 import { BlockPermutation, type Entity } from "@minecraft/server";
+import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, VehicleId } from "../../../domain/shared/ids";
-import type { Vec3 } from "../../../domain/shared/vec";
 import type {
   DockBlockBase,
   DockCell,
 } from "../../../domain/vehicle/dock/floor";
 
 export interface DockLayer {
-  doorOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined;
-  cellOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined;
+  doorOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined;
+  cellOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined;
   laidBlockOwner(
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
     typeId: string,
   ): VehicleId | undefined;
   lay(

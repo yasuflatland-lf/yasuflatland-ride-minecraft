@@ -2,6 +2,7 @@
 import type { Player } from "@minecraft/server";
 import type { SwitchCeilingLights } from "../../../../application/vehicle/room/switchCeilingLights";
 import type { SwitchHeadlights } from "../../../../application/vehicle/switchHeadlights";
+import { type Cell, cellOf } from "../../../../domain/shared/cells";
 import {
   asDimensionId,
   asPlayerId,
@@ -9,7 +10,6 @@ import {
   type DimensionId,
   type VehicleId,
 } from "../../../../domain/shared/ids";
-import type { Vec3 } from "../../../../domain/shared/vec";
 import { profileOf } from "../../../../domain/vehicle/kinds/index";
 import { DRIVER_SEAT } from "../../../../domain/vehicle/seats";
 import type { SwitchTarget } from "../../../shared/switchRouter";
@@ -23,7 +23,7 @@ export function vehicleSwitchTarget(
   ceilingLights: SwitchCeilingLights,
   dockCellOwner: (
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
   ) => VehicleId | undefined,
 ): SwitchTarget {
   const headlightDeckRide = (player: Player) => {
@@ -38,12 +38,10 @@ export function vehicleSwitchTarget(
   // checks that the feet are inside the room (ADR 0115).
   const roomOf = (player: Player): VehicleId | undefined => {
     const dimensionId = asDimensionId(player.dimension.id);
-    const x = Math.floor(player.location.x);
-    const y = Math.floor(player.location.y);
-    const z = Math.floor(player.location.z);
+    const feet = cellOf(player.location);
     return (
-      dockCellOwner(dimensionId, { x, y: y - 1, z }) ??
-      dockCellOwner(dimensionId, { x, y, z })
+      dockCellOwner(dimensionId, cellOf({ ...feet, y: feet.y - 1 })) ??
+      dockCellOwner(dimensionId, feet)
     );
   };
   // Whether the player stands inside a room whose ceiling lights their switch reaches. Only

@@ -3,9 +3,8 @@ import {
   withoutSpawnSetters,
   withSpawnSetter,
 } from "../../../domain/camp/roofTent/occupancy";
-import { cellOf } from "../../../domain/shared/cells";
+import { type Cell, cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, type PlayerId } from "../../../domain/shared/ids";
-import type { Vec3 } from "../../../domain/shared/vec";
 import {
   ROOF_TENT_SPAWN_SET_BY_PROPERTY,
   ROOF_TENT_SPAWN_SETTERS_PROPERTY,
@@ -16,7 +15,7 @@ import type { RoofTentOccupants } from "./roofTentOccupants";
 export class RoofTentSpawn {
   constructor(private readonly occupants: RoofTentOccupants) {}
 
-  spawnCellOf(id: RoofTentId): Vec3 {
+  spawnCellOf(id: RoofTentId): Cell {
     const location = this.occupants.record(id)?.location;
     if (!location) throw new Error(`Unknown roof tent: ${id}`);
     return cellOf(location);

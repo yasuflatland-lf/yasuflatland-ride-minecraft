@@ -15,8 +15,8 @@ import type { ShowVehicleHints } from "../../../application/vehicle/showVehicleH
 import type { SwitchBoost } from "../../../application/vehicle/switchBoost";
 import type { SwitchEquipment } from "../../../application/vehicle/switchEquipment";
 import type { SwitchHeadlights } from "../../../application/vehicle/switchHeadlights";
+import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, VehicleId } from "../../../domain/shared/ids";
-import type { Vec3 } from "../../../domain/shared/vec";
 import type { RawInput } from "../../../domain/vehicle/driveInput";
 import { HEADLIGHT_SWITCH_TYPE } from "../../shared/identifiers";
 import {
@@ -61,7 +61,7 @@ export function registerSubscriptions(
   testInputs: VehicleTestStore<RawInput>,
   dockCellOwner: (
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
   ) => VehicleId | undefined,
   installKind: () => void,
   /** Other features' switch targets, asked after the vehicle's; read on every press. */

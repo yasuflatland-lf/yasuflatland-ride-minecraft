@@ -399,7 +399,11 @@ describe("DockBlocks lost cells (ADR 0096)", () => {
       ).toBeUndefined();
     }
     expect(
-      docks.laidBlockOwner(here, { x: 0, y: 70, z: 0 }, DECK_FLOOR_BLOCK),
+      docks.laidBlockOwner(
+        here,
+        cellOf({ x: 0, y: 70, z: 0 }),
+        DECK_FLOOR_BLOCK,
+      ),
     ).toBeUndefined();
     docks.lay(id, f.car, []);
     for (const c of deckCells)

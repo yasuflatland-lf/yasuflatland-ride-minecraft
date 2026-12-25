@@ -1,14 +1,14 @@
 // Use case: a player long-pressed or used a bed block (ADR 0092).
 
+import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { canSleep, SLEEP, SLEEP_MESSAGES } from "../../domain/shared/sleep";
-import type { Vec3 } from "../../domain/shared/vec";
 import type { BedWorld } from "./ports/bed";
 
 interface SleepInBedCommand {
   playerId: PlayerId;
   dimensionId: DimensionId;
-  cell: Vec3;
+  cell: Cell;
 }
 
 export class SleepInBed {

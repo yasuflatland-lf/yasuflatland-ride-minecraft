@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { cellOf } from "../../../../../src/domain/shared/cells";
 import { add3, type Vec3 } from "../../../../../src/domain/shared/vec";
 import { DECOR_SLOTS } from "../../../../../src/domain/vehicle/kinds/camper/decor";
 import { decorSlotCell } from "../../../../../src/domain/vehicle/kinds/camper/decorCells";
@@ -182,7 +183,7 @@ it("keeps each room block's box top and bottom in step with its block file (ADR 
 
 // The camper of the presses logged for #434 faced 180, with its stove cell at (320, -59, -520).
 const pose = parkPose({ x: 319.5, y: -60, z: -521.5 }, 180);
-const stoveCell = { x: 320, y: -59, z: -520 };
+const stoveCell = cellOf({ x: 320, y: -59, z: -520 });
 const loggedEye = {
   x: 318.9638671875,
   y: -57.47998809814453,
@@ -250,7 +251,7 @@ it("puts the logged west-face press on the stove on its burner (#434, ADR 0111, 
 });
 
 it("puts the logged Up-face presses on the table top and the floor top (#434, ADR 0111)", () => {
-  const table = { x: 318, y: -59, z: -522 };
+  const table = cellOf({ x: 318, y: -59, z: -522 });
   const onTable = pressAt(
     table,
     "Up",

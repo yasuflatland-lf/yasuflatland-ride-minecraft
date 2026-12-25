@@ -1,5 +1,6 @@
 import type { Player } from "@minecraft/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockBedWorld } from "../../../src/infrastructure/shared/bedrockBedWorld";
 
@@ -45,7 +46,7 @@ describe("BedrockBedWorld (ADR 0092)", () => {
     bed.setSpawnPoint(
       asPlayerId("player"),
       asDimensionId("minecraft:overworld"),
-      { x: 1, y: 65, z: 2 },
+      cellOf({ x: 1, y: 65, z: 2 }),
     );
     expect(player.setSpawnPoint).toHaveBeenCalledExactlyOnceWith({
       dimension,
@@ -57,7 +58,7 @@ describe("BedrockBedWorld (ADR 0092)", () => {
 
   it("clears a matching spawn point", () => {
     const { player, bed } = fixture();
-    const cell = { x: 1, y: 65, z: 2 };
+    const cell = cellOf({ x: 1, y: 65, z: 2 });
     player.getSpawnPoint.mockReturnValue({
       dimension: { id: "minecraft:overworld" },
       ...cell,
@@ -82,7 +83,7 @@ describe("BedrockBedWorld (ADR 0092)", () => {
     bed.clearSpawnPoint(
       asPlayerId("player"),
       asDimensionId("minecraft:overworld"),
-      { x: 1, y: 65, z: 2 },
+      cellOf({ x: 1, y: 65, z: 2 }),
     );
     expect(player.setSpawnPoint).not.toHaveBeenCalled();
   });
@@ -91,7 +92,7 @@ describe("BedrockBedWorld (ADR 0092)", () => {
     "handles %s throwing",
     (method) => {
       const { player, bed } = fixture();
-      const cell = { x: 1, y: 65, z: 2 };
+      const cell = cellOf({ x: 1, y: 65, z: 2 });
       player.getSpawnPoint.mockReturnValue({
         dimension: { id: "minecraft:overworld" },
         ...cell,
@@ -130,12 +131,12 @@ describe("BedrockBedWorld (ADR 0092)", () => {
     bed.clearSpawnPoint(
       asPlayerId("missing"),
       asDimensionId("minecraft:overworld"),
-      { x: 1, y: 65, z: 2 },
+      cellOf({ x: 1, y: 65, z: 2 }),
     );
     bed.setSpawnPoint(
       asPlayerId("missing"),
       asDimensionId("minecraft:overworld"),
-      { x: 1, y: 65, z: 2 },
+      cellOf({ x: 1, y: 65, z: 2 }),
     );
     expect(() =>
       bed.showMessage(asPlayerId("missing"), "sleep_at_night"),

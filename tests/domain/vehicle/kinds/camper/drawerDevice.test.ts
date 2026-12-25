@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { cellOf } from "../../../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../../../src/domain/shared/vec";
 import { parseDecor } from "../../../../../src/domain/vehicle/kinds/camper/decorData";
 import {
@@ -28,8 +29,8 @@ import { decorItemId } from "../../../../support/decorIds";
 
 const mug = decorItemId("mug_pair");
 const pose = { x: 180.5, y: -60, z: 90.5, yaw: 0 };
-const counter = { x: 179, y: -59, z: 89 };
-const floor = { x: 180, y: -60, z: 89 };
+const counter = cellOf({ x: 179, y: -59, z: 89 });
+const floor = cellOf({ x: 180, y: -60, z: 89 });
 const eye = { x: 180.784, y: -57.48, z: 89.822 };
 const points = [
   { x: 180.146, y: -59, z: 89.125 },
@@ -178,7 +179,7 @@ it("uses the recorded itemUse view ray and confines the touch fallback to a sole
 it("ignores other floor cells and rays missing every target", async () => {
   await fc.assert(
     fc.property(fc.integer({ min: 1, max: 30 }), (offset) => {
-      const other = { ...floor, z: floor.z + offset };
+      const other = cellOf({ ...floor, z: floor.z + offset });
       expect(drawerPressCell(pose, other)).toBeUndefined();
       expect(
         drawerBlockHit(

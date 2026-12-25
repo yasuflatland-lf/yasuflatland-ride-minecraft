@@ -1008,7 +1008,7 @@ it("places and removes decor by hand once parked, and lays it with the room on t
   expect(f.room.decor.decor()).toEqual([{ slot: "stove", item: "percolator" }]);
 
   expect(
-    f.room.decor.removeDecor({ cell: { ...cell, y: cell.y + 100 } }),
+    f.room.decor.removeDecor({ cell: cellOf({ ...cell, y: cell.y + 100 }) }),
   ).toBeUndefined();
   expect(f.room.decor.removeDecor({ cell })).toBe("percolator");
   expect(f.room.decor.removeDecor({ cell })).toBeUndefined();
@@ -1331,11 +1331,7 @@ it("picks the free slot along the line of sight from the eye when one is given (
     y: 2 * aim.y - eye.y,
     z: 2 * aim.z - eye.z,
   };
-  const cell = {
-    x: Math.floor(point.x),
-    y: Math.floor(point.y),
-    z: Math.floor(point.z),
-  };
+  const cell = cellOf(point);
   expect(
     f.room.decor.decorSlotFor(
       decorItemId("saucepan"),

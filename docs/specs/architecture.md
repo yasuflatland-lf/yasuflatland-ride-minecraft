@@ -282,10 +282,10 @@
 ### Block coordinates
 
 - Applies to: Block cells shared across the domain, application ports, and Bedrock adapters.
-- Rule: `Cell` is a branded `Vec3`. Use `cellOf` to floor world positions at the block boundary and `parseCell` to validate safe integer coordinates in saved data. `SpaceCheck`, `GroundCellsWorld`, and `sameCell` accept `Cell`.
+- Rule: `Cell` is a branded `Vec3`. Use `cellOf` to floor world positions at the block boundary and `parseCell` to validate safe integer coordinates in saved data. `SpaceCheck`, `GroundCellsWorld`, `sameCell`, the vehicle drive port (`blockTypes`), the dock and headlight cell layers, the camper room functions and the bed port accept `Cell`.
 - Agreement: Accepted
 - Basis: [0090](../adr/0090-group-the-vehicle-core-by-subcontext.md) Decision, shared block coordinates.
-- Implementation: `src/domain/shared/cells.ts`; `src/application/shared/ports/space.ts`; `src/application/shared/ports/groundCells.ts`
+- Implementation: `src/domain/shared/cells.ts`; `src/application/shared/ports/space.ts`; `src/application/shared/ports/groundCells.ts`; `src/domain/vehicle/drive.ts`; `src/application/shared/ports/bed.ts`
 - Verification: `tests/domain/shared/cells.test.ts`.
 
 ## Open issues

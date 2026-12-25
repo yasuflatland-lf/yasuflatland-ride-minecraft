@@ -56,7 +56,7 @@ function fixture(
   return { typeAt, dimension, record, paver };
 }
 
-const cellAt = (i: number): Vec3 => ({ x: i, y: 64, z: 0 });
+const cellAt = (i: number) => cellOf({ x: i, y: 64, z: 0 });
 
 it("lays a cell if and only if no guard applies", async () => {
   await fc.assert(
@@ -65,13 +65,13 @@ it("lays a cell if and only if no guard applies", async () => {
       fc.option(fc.nat({ max: 7 }), { nil: undefined }),
       (kinds, protectedIndex) => {
         const types = Object.fromEntries(
-          kinds.map((k, i) => [cellKey(cellOf(cellAt(i))), k]),
+          kinds.map((k, i) => [cellKey(cellAt(i)), k]),
         );
         const { typeAt, dimension, paver } = fixture(types, {
           protect:
             protectedIndex === undefined
               ? undefined
-              : cellKey(cellOf(cellAt(protectedIndex))),
+              : cellKey(cellAt(protectedIndex)),
         });
         paver.pave(dimension, {
           block: ROAD,
@@ -94,8 +94,8 @@ it("skips an unloaded cell and a throwing cell without stopping the rest", () =>
   const { typeAt, dimension, paver } = fixture(
     {},
     {
-      unloaded: cellKey(cellOf(cellAt(0))),
-      throws: cellKey(cellOf(cellAt(1))),
+      unloaded: cellKey(cellAt(0)),
+      throws: cellKey(cellAt(1)),
     },
   );
   paver.pave(dimension, {
@@ -115,7 +115,7 @@ it("lays nothing for a block that does not resolve", () => {
 
 it("records one box from each placed cell to the cell plus one", () => {
   const { dimension, paver, record } = fixture({
-    [cellKey(cellOf(cellAt(1)))]: "minecraft:chest",
+    [cellKey(cellAt(1))]: "minecraft:chest",
   });
   paver.pave(dimension, { block: ROAD, cells: [cellAt(0), cellAt(1)] });
   expect(record.mock.calls).toEqual([

@@ -32,7 +32,7 @@ export interface TickContext {
    * "minecraft:air"; a cell in an unloaded chunk reads as undefined. Drives call it
    * only on rare ticks, such as a park attempt (ADR 0063, 0068).
    */
-  blockTypes(cells: readonly Vec3[]): readonly (string | undefined)[];
+  blockTypes(cells: readonly Cell[]): readonly (string | undefined)[];
   /** Checks the observed block type against this vehicle's recorded dock cell (ADR 0096). */
   ownsLaidBlock?(cell: Cell, typeId: string): boolean;
   /**
