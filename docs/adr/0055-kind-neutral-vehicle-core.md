@@ -43,7 +43,7 @@ Three ways to carry per-kind visual state were compared: a typed state per kind 
 
 ### Layout and dependencies
 
-- Keep the core in `src/domain/vehicle`: the aggregate, seats, ram, hit counter, headlight switch and beams, placement, fleet, paint, input, and the contracts in `drive.ts`
+- Keep the core in `src/domain/vehicle`: the aggregate, seats, ram, headlight switch and beams, placement, fleet, paint, input, and the contracts in `drive.ts`
 - Put the movement building blocks that kinds pick from in `src/domain/vehicle/motion/`: `stepMotion`, `stepFlightMotion`, step detection, water depth, `alignOnMount`, and their constants
 - Put each kind in `src/domain/vehicle/kinds/<kind>/`: its drive, state, profile, tuning, and `entity.ts` contract and command builders. The SUV's form, flight, submarine, body, and door values live there; shared step detection values live in `motion/`
 - Each tuning value still lives in one place (0002): `SPEC` for values the core reads, `MOTION` in `motion/constants.ts` for the motion functions, and `SUV_SPEC` in `kinds/suv/spec.ts` for SUV tuning. The boat keeps its profile and motion limits in `kinds/sportsboat/profile.ts` and its water drag and height values in `drive.ts`
@@ -58,7 +58,7 @@ Three ways to carry per-kind visual state were compared: a typed state per kind 
 
 ### Contracts
 
-- `Vehicle` takes `(id, profile, drive)` with no defaults. It coordinates the drive with `Crew` for seating, `StandInKeeper` for stand-in placement, `RamSensor` for ramming, and `CabMonitor` for screen synchronization and tool switches. The aggregate keeps the hit counter and headlight switch
+- `Vehicle` takes `(id, profile, drive)` with no defaults. It coordinates the drive with `Crew` for seating, `StandInKeeper` for stand-in placement, `RamSensor` for ramming, and `CabMonitor` for screen synchronization and tool switches. The aggregate keeps the headlight switch and checks occupancy for take-back. `TakeBackByHits` tracks the hits (0008).
 - `Drive` exposes `speed` and `yaw`, `onDriverMounted(driverYaw): void`, `onSeatVacated(seat)`, which returns commands, and `step(raw: RawInput | undefined, ctx: TickContext)`, which returns `{ impulse, forward, commands, riders: { thirdPerson, underwater } }`. The drive owns its motion state and limits. The state of the shared motion functions stays a type in `motion/`; state only one kind uses, such as the boat's water drag estimate, lives in that kind's drive
 - `Vehicle.tick` keeps the nearby entity query in the core (0083). `Drive.step` receives a `TickContext` with tick, location, velocity, onGround, deckSeatInputs, optional heldBlock and awaitingDriver, lazy solidAt, waterAt and blockTypes queries, and optional lavaAt and ownsLaidBlock queries.
 - `VehicleProfile` keeps only what the core reads: kind, seat positions, ram body, beams, and placement

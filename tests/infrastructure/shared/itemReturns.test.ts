@@ -21,18 +21,14 @@ import {
   giveItemReturn,
   itemReturnAt,
 } from "../../../src/infrastructure/shared/itemReturns";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn(), getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  Direction: { Up: "Up" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const dimension = asDimensionId("overworld");
 const at = { x: 1.5, y: 64, z: -2.5 };
@@ -53,7 +49,7 @@ it.each([false, true])(
     const spawnItem = vi.fn();
     const feet = { x: 8, y: 32, z: 9 };
     const addItem = vi.fn(() => (full ? stack : undefined));
-    game.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       typeId: "minecraft:player",
       isValid: true,
       location: feet,
@@ -61,10 +57,10 @@ it.each([false, true])(
       getComponent: () => ({ container: { addItem } }),
     });
     giveItemReturn({ item: itemId, at, dimension, receiver });
-    expect(game.getEntity).toHaveBeenCalledExactlyOnceWith(receiver);
+    expect(world.getEntity).toHaveBeenCalledExactlyOnceWith(receiver);
     expect(addItem).toHaveBeenCalledExactlyOnceWith(stack);
     expect(spawnItem.mock.calls).toEqual(full ? [[stack, feet]] : []);
-    expect(game.getDimension).not.toHaveBeenCalled();
+    expect(world.getDimension).not.toHaveBeenCalled();
   },
 );
 
@@ -72,9 +68,9 @@ it.each(["unset", "unresolvable", "invalid"])(
   "drops at the saved location when the receiver is %s",
   (state) => {
     const spawnItem = vi.fn();
-    game.getDimension.mockReturnValue({ spawnItem });
+    world.getDimension.mockReturnValue({ spawnItem });
     if (state === "invalid")
-      game.getEntity.mockReturnValue({
+      world.getEntity.mockReturnValue({
         typeId: "minecraft:player",
         isValid: false,
       });
@@ -84,7 +80,7 @@ it.each(["unset", "unresolvable", "invalid"])(
       dimension,
       receiver: state === "unset" ? undefined : receiver,
     });
-    expect(game.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
+    expect(world.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
     expect(spawnItem).toHaveBeenCalledExactlyOnceWith(stack, at);
   },
 );

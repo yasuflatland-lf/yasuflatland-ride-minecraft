@@ -36,6 +36,7 @@ export class PlaceFurniture {
     const result = placeOnBlockTop(
       {
         dimension,
+        occupancy: world.occupancy,
         cells: world,
         payment: world.paymentFor(kind),
         isOwnBlock: world.isOwnBlock.bind(world),
@@ -43,7 +44,9 @@ export class PlaceFurniture {
       { block, face },
       () => {
         pose = furniturePose(block, yaw, kind);
+        const occupies = furnitureCells(pose);
         return {
+          occupies,
           support: furnitureSupportCells(pose),
           clear: furnitureClearCells(pose),
           refuses: FURNITURE_SPEC[kind].refuses,
@@ -53,7 +56,7 @@ export class PlaceFurniture {
               pose.origin,
               RESORT_GEAR_QUERY_RADIUS,
             );
-            return !overlapsAny(furnitureCells(pose), occupied);
+            return !overlapsAny(occupies, occupied);
           },
         };
       },

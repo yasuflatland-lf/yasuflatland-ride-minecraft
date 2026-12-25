@@ -1,8 +1,10 @@
 """Generate the dev-only cutout probe atlas without image dependencies."""
 
+import sys
 from pathlib import Path
-import struct
-import zlib
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import png_codec
 
 
 WIDTH, HEIGHT = 256, 160
@@ -33,29 +35,11 @@ def pixel(x, y):
     return (*PLATE, 0)
 
 
-def chunk(kind, data):
-    return (
-        struct.pack(">I", len(data))
-        + kind
-        + data
-        + struct.pack(">I", zlib.crc32(kind + data))
-    )
-
-
 def main():
     # Constant region RGB extends through alpha zero to avoid filtering halos.
-    rows = b"".join(
-        b"\0" + bytes(channel for x in range(WIDTH) for channel in pixel(x, y))
-        for y in range(HEIGHT)
-    )
-    png = (
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", struct.pack(">IIBBBBB", WIDTH, HEIGHT, 8, 6, 0, 0, 0))
-        + chunk(b"IDAT", zlib.compress(rows, 9))
-        + chunk(b"IEND", b"")
-    )
+    rgba = bytes(channel for y in range(HEIGHT) for x in range(WIDTH) for channel in pixel(x, y))
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    OUTPUT.write_bytes(png)
+    OUTPUT.write_bytes(png_codec.encode_png(WIDTH, HEIGHT, rgba, compress_level=9))
 
 
 if __name__ == "__main__":

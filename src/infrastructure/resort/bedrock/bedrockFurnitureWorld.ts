@@ -4,6 +4,7 @@ import type {
   FurnitureTakeBackWorld,
   FurnitureWorld,
 } from "../../../application/resort/ports/furnitureWorld";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import {
   diningTableTopCells,
@@ -75,12 +76,13 @@ export class BedrockFurnitureWorld
   private readonly layer: SingleBlockLayer<FurnitureId>;
   constructor(
     private readonly deps: {
+      occupancy: GearOccupancy;
       topHosts: TopHostRegistry;
       isVehicleSpace: SpaceCheck;
       isCampSpace: SpaceCheck;
     },
   ) {
-    super((dimension, cell) => deps.isVehicleSpace(dimension, cell));
+    super(deps);
     ({ isSolidTop: this.isSolidTop, isCampSpace: this.isCampSpace } =
       gearGroundChecks(deps));
 

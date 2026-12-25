@@ -139,11 +139,17 @@ export const TENT_FACE_STATE = id("face");
 export const TENT_CELLS_PROPERTY = id("tent_cells");
 /** World dynamic property: the tent registry as JSON (serializeTents). */
 export const TENTS_PROPERTY = id("tents");
+/** World dynamic property: true once the rebuilt tent registry is first written. */
+export const TENTS_REBUILDING_PROPERTY = id("tents_rebuilding");
 /** Lets in-game tests hit a tent: the message is the tent's entity id. */
 export const TEST_TENT_HIT_EVENT = /* @__PURE__ */ id("test_tent_hit");
 /** Lets in-game tests mark a tent as layout 0 and fold it as a reload would: the message is the tent's entity id. */
 export const TEST_TENT_FOLD_LEGACY_EVENT = /* @__PURE__ */ id(
   "test_tent_fold_legacy",
+);
+/** Lets in-game tests corrupt the tent registry with "damage" or clear it with "reset". */
+export const TEST_TENT_REGISTRY_DAMAGE_EVENT = /* @__PURE__ */ id(
+  "test_tent_registry_damage",
 );
 /** Lets in-game tests pitch a tent: the message is "<x> <y> <z> <yaw>", the clicked block in the overworld and the player's yaw. */
 export const TEST_TENT_PITCH_EVENT = /* @__PURE__ */ id("test_tent_pitch");
@@ -211,12 +217,9 @@ export const TEST_ROOF_TENT_HIT_EVENT =
 export const TEST_ROOF_TENT_HOST_REMOVE_EVENT = /* @__PURE__ */ id(
   "test_roof_tent_host_remove",
 );
-/** Seat hooks take `<tent or host id> <stand-in entity id>`. */
+/** The seat hook takes `<tent id> <stand-in entity id>`. */
 export const TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT = /* @__PURE__ */ id(
   "test_roof_tent_occupant_seat",
-);
-export const TEST_ROOF_TENT_DRIVER_SEAT_EVENT = /* @__PURE__ */ id(
-  "test_roof_tent_driver_seat",
 );
 
 export const ROOF_TENT_MENU_TITLE = "yasu_ride.message.roof_tent_menu";

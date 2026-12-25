@@ -5,6 +5,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,10 +38,10 @@ function copyManifests(root: string) {
 
 const read = (path: string) => JSON.parse(readFileSync(path, "utf8"));
 
-function setupWorld(cwd: string) {
+function setupWorld(root: string) {
   return spawnSync(process.execPath, [resolve("scripts/setup-dev-world.mjs")], {
-    cwd,
-    env: withoutGitEnv(),
+    cwd: tmpdir(),
+    env: { ...withoutGitEnv(), YASU_RIDE_ROOT: root },
     encoding: "utf8",
   });
 }
@@ -58,6 +59,9 @@ it("registers both Resource Packs and preserves the test pack's committed versio
     for (let run = 1; run <= 2; run++) {
       const result = setupWorld(root);
       expect(result.status).toBe(0);
+      expect(result.stdout).toMatch(
+        /^registered packs in server\/data\/worlds\/yasuflatland-ride-dev; serving the Resource Pack as \d+\.\d+\.\d+\n$/,
+      );
       if (run === 1) {
         expect(result.stderr).toMatch(/^warning: .*no counter state.*\n$/);
       } else {
@@ -140,7 +144,9 @@ it("warns about the main and sibling worktrees from a nested linked worktree wit
     const expectedPatch = (now: number) =>
       DEV_PATCH_BASE + Math.max(previous + 1, timeFloor(now));
     const earliest = expectedPatch(Date.now());
-    const result = setupWorld(nested);
+    const alias = join(root, "alias");
+    symlinkSync(nested, alias, "dir");
+    const result = setupWorld(alias);
     const latest = expectedPatch(Date.now());
     expect(result.status).toBe(0);
     expect(result.stderr).not.toContain(nested);

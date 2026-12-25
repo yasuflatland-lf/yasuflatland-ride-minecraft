@@ -1,16 +1,22 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asVehicleId, type VehicleId } from "../../../../src/domain/shared/ids";
 import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
 import { createTestDrive } from "../../../../src/infrastructure/vehicle/testHooks/testDrive";
+import {
+  BlockPermutation as permutations,
+  resetFakeBedrock,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: {
-    resolve: () => {
-      throw new Error("Not a block");
-    },
-  },
-}));
+beforeEach(() => {
+  resetFakeBedrock();
+  permutations.resolve.mockImplementation(() => {
+    throw new Error("Not a block");
+  });
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 it("retains the latest input and held tool independently for live vehicles", async () => {
   const ids = ["a", "b", "c", "d"].map(asVehicleId);

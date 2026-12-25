@@ -58,7 +58,7 @@ This ADR extends 0200 and replaces that roof tent spec rule.
   from the tent origin. Entry has its own interaction and entrance reach rules.
 - An unloaded tent produces an unknown seating state and skips dismount handling.
   Outside placement ejects a seated rider before teleporting and also accepts an
-  already dismounted occupant. Existing occupancy mismatch, offline grace, and
+  already dismounted occupant. Existing occupancy mismatch and
   player lifecycle cleanup remain in effect.
 
 ## Consequences

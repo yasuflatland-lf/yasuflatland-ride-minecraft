@@ -144,7 +144,8 @@ describe("launch limits", () => {
 it("checks only the edited test in the hook, including stale limits", () => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "python-tests-")));
   try {
-    mkdirSync(join(root, "scripts"));
+    mkdirSync(join(root, "scripts/lib"), { recursive: true });
+    copyFileSync("scripts/lib/repo.mjs", join(root, "scripts/lib/repo.mjs"));
     mkdirSync(join(root, "tests"));
     copyFileSync(script, join(root, script));
     writeFileSync(

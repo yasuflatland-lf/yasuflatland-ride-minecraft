@@ -1,7 +1,7 @@
 import { expect, it, vi } from "vitest";
 import { startUndoableBuild } from "../../../src/application/build/startUndoableBuild";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cornerTaps } from "../../../src/domain/build/flow/taps";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BuildSession } from "../../../src/domain/build/session";
@@ -15,7 +15,10 @@ function setup() {
   const session = new BuildSession(playerId);
   const feedback = new FakeFeedback();
   const jobs = { start: vi.fn() };
-  const box = boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 1, z: 1 }));
+  const box = cellBox(
+    cellOf({ x: 0, y: 0, z: 0 }),
+    cellOf({ x: 1, y: 1, z: 1 }),
+  );
   const readAfter = vi.fn(() =>
     selectionOf(overworld, box, blockStateOf("minecraft:stone")),
   );

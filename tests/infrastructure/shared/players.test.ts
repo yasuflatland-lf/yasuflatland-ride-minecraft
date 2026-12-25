@@ -11,12 +11,13 @@ import {
   showActionBar,
   showHitsLeftHint,
 } from "../../../src/infrastructure/shared/players";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  GameMode: { Creative: "Creative" },
-  world: { getEntity: game.getEntity },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const id = asPlayerId("-42");
 
@@ -29,31 +30,32 @@ function entity(typeId: string) {
 }
 
 beforeEach(() => {
-  game.getEntity.mockReset();
+  resetFakeBedrock();
+  world.getEntity.mockReset();
 });
 
 describe("playerById", () => {
   it("returns the entity when it is a player, without reading isValid", () => {
     const player = entity("minecraft:player");
-    game.getEntity.mockReturnValue(player);
+    world.getEntity.mockReturnValue(player);
     expect(playerById(id)).toBe(player);
-    expect(game.getEntity).toHaveBeenCalledWith(id);
+    expect(world.getEntity).toHaveBeenCalledWith(id);
   });
 
   it("returns undefined for an entity of another type", () => {
-    game.getEntity.mockReturnValue(entity("minecraft:zombie"));
+    world.getEntity.mockReturnValue(entity("minecraft:zombie"));
     expect(playerById(id)).toBeUndefined();
   });
 
   it("returns undefined when the engine rejects the ID", () => {
-    game.getEntity.mockImplementation(() => {
+    world.getEntity.mockImplementation(() => {
       throw new Error("Malformed entity ID");
     });
     expect(playerById(id)).toBeUndefined();
   });
 
   it("returns undefined for a missing entity", () => {
-    game.getEntity.mockReturnValue(undefined);
+    world.getEntity.mockReturnValue(undefined);
     expect(playerById(id)).toBeUndefined();
   });
 });
@@ -161,19 +163,19 @@ describe("action bar feedback", () => {
   beforeEach(() => setActionBar.mockClear());
 
   it("forwards the original message to the requested player", () => {
-    game.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       typeId: "minecraft:player",
       isValid: true,
       onScreenDisplay: { setActionBar },
     });
     const message: ActionBarMessage = { translate: "example.hint", with: [] };
     showActionBar(id, message);
-    expect(game.getEntity).toHaveBeenCalledWith(id);
+    expect(world.getEntity).toHaveBeenCalledWith(id);
     expect(setActionBar.mock.calls[0]?.[0]).toBe(message);
   });
 
   it("uses the remaining count as the only translation argument", () => {
-    game.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       typeId: "minecraft:player",
       isValid: true,
       onScreenDisplay: { setActionBar },
@@ -186,7 +188,7 @@ describe("action bar feedback", () => {
   });
 
   it("skips missing and invalid players", () => {
-    game.getEntity.mockReturnValueOnce(undefined).mockReturnValueOnce({
+    world.getEntity.mockReturnValueOnce(undefined).mockReturnValueOnce({
       typeId: "minecraft:player",
       isValid: false,
       onScreenDisplay: { setActionBar },

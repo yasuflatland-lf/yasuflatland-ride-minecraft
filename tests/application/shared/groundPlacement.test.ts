@@ -7,6 +7,7 @@ import {
   placeOnCells,
   placeOnGround,
 } from "../../../src/application/shared/groundPlacement";
+import type { GearOccupancy } from "../../../src/application/shared/ports/gearOccupancy";
 import type { GroundCellsWorld } from "../../../src/application/shared/ports/groundCells";
 import type { ItemPayment } from "../../../src/application/shared/ports/itemPayment";
 import {
@@ -58,6 +59,7 @@ function fixture(creative = false, consumeResult = true, failSpawn = false) {
   const vehicle = new Set<string>();
   const camp = new Set<string>();
   const world = {
+    occupancy: { isOccupied: () => false },
     isAir: vi.fn((_dimension, at) => !nonAir.has(cellKey(at))),
     isOwnBlock: vi.fn((_dimension, at) => own.has(cellKey(at))),
     isVehicleSpace: vi.fn((_dimension, at) => vehicle.has(cellKey(at))),
@@ -65,7 +67,7 @@ function fixture(creative = false, consumeResult = true, failSpawn = false) {
     isCreative: vi.fn(() => creative),
     consumeItem: vi.fn(() => consumeResult),
     refund: vi.fn(),
-  } satisfies GroundCellsWorld & ItemPayment;
+  } satisfies GroundCellsWorld & ItemPayment & { occupancy: GearOccupancy };
   const item = {
     isNear: vi.fn(() => false),
     spawn: vi.fn(() => (failSpawn ? undefined : "item")),
@@ -100,8 +102,18 @@ it("checks each gear spec against the protected spaces in a clearance cell", asy
           if (camp) fake.camp.add(cellKey(cell));
           expect(
             placeOnCells(
-              { dimension, cells: fake.world, payment: fake.world },
-              { support: [], clear: [cell], refuses: spec.refuses },
+              {
+                dimension,
+                occupancy: fake.world.occupancy,
+                cells: fake.world,
+                payment: fake.world,
+              },
+              {
+                support: [],
+                occupies: [cell],
+                clear: [cell],
+                refuses: spec.refuses,
+              },
               { player, slot: 0 },
               fake.item.spawn,
             ).placed,
@@ -121,6 +133,7 @@ const patch = [
 const subset = fc.subarray(patch);
 const optionalCells = fc.option(subset, { nil: undefined });
 const siteModel = fc.record({
+  occupied: subset,
   solid: subset,
   air: subset,
   own: subset,
@@ -129,6 +142,7 @@ const siteModel = fc.record({
 });
 const planModel = fc
   .record({
+    occupies: subset,
     support: subset,
     notOwn: optionalCells,
     clear: subset,
@@ -149,6 +163,10 @@ const sites = siteModel.map((model) => {
   const includes = (set: Cell[]) => (d: typeof dimension, cell: Cell) =>
     d === dimension && set.includes(cell);
   const site = {
+    occupancy: {
+      isOccupied: (d: typeof dimension, cells: readonly Cell[]) =>
+        cells.some((c) => includes(model.occupied)(d, c)),
+    },
     dimension,
     cells: {
       isSolidTop: includes(model.solid),
@@ -161,7 +179,7 @@ const sites = siteModel.map((model) => {
   return { model, site };
 });
 
-it("groundPlanFree requires support, allowed blocks, air, unprotected space and spacing", async () => {
+it("groundPlanFree requires support, allowed blocks, air, unprotected space, spacing and an unoccupied footprint", async () => {
   await fc.assert(
     fc.property(sites, planModel, ({ model, site }, plan) => {
       const forbidden = new Set(
@@ -172,11 +190,27 @@ it("groundPlanFree requires support, allowed blocks, air, unprotected space and 
         !plan.notOwn?.some((cell) => model.own.includes(cell)) &&
         plan.clear.every((cell) => model.air.includes(cell)) &&
         !(plan.guarded ?? plan.clear).some((cell) => forbidden.has(cell)) &&
+        !plan.occupies.some((c) => model.occupied.includes(c)) &&
         plan.spacing !== false;
       const { request } = plan;
       expect(groundPlanFree(site, request)).toBe(free);
+      if (plan.occupies.some((cell) => model.occupied.includes(cell))) {
+        const { world: payment, item } = fixture();
+        expect(
+          placeOnCells(
+            { ...site, payment },
+            request,
+            { player, slot: 0 },
+            item.spawn,
+          ).placed,
+        ).toBe(false);
+        expect(payment.isCreative).not.toHaveBeenCalled();
+        expect(payment.consumeItem).not.toHaveBeenCalled();
+        expect(item.spawn).not.toHaveBeenCalled();
+      }
       const withoutOwn = {
         dimension,
+        occupancy: site.occupancy,
         cells: { ...site.cells, isOwnBlock: undefined },
       };
       if (plan.notOwn?.length)
@@ -193,7 +227,7 @@ it("placeOnCells skips payment and spawn on refusal and runs after only for a sp
       fc.record({
         site: sites.map(({ site }) => site),
         plan: fc.oneof(
-          fc.constant({ support: [], clear: [], refuses: [] }),
+          fc.constant({ support: [], occupies: [], clear: [], refuses: [] }),
           planModel.map(({ request }) => request),
         ),
         creative: fc.boolean(),
@@ -269,10 +303,16 @@ it("placeOnBlockTop builds a plan only for the top of a non-own block", async ()
       (block, face, own) => {
         const { world, own: cells, item } = fixture();
         if (own) cells.add(cellKey(block));
-        const plan = vi.fn(() => ({ support: [], clear: [], refuses: [] }));
+        const plan = vi.fn(() => ({
+          support: [],
+          occupies: [],
+          clear: [],
+          refuses: [],
+        }));
         const result = placeOnBlockTop(
           {
             dimension,
+            occupancy: world.occupancy,
             cells: world,
             payment: world,
             isOwnBlock: world.isOwnBlock,

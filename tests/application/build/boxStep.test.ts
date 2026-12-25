@@ -7,7 +7,7 @@ import { CutBox } from "../../../src/application/build/cutBox";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import type { CellBox } from "../../../src/domain/build/box";
-import { boxOf, volume } from "../../../src/domain/build/box";
+import { cellBox, volume } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -79,7 +79,7 @@ it("copies every selected shape directly and confirms their bounding box", async
       });
       const begin = vi.spyOn(e.session, "beginEdit");
       e.choose.execute({ playerId, kind: "copy" });
-      const box = boxOf(cellOf(from), to);
+      const box = cellBox(cellOf(from), to);
       expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
       expect(e.session.confirmedBox).toEqual({
         material: stone,
@@ -105,23 +105,22 @@ it("preserves the clipboard, confirmed box, and flow on every over-limit copy pa
       fc.constantFrom("direct", "selection"),
       (from, extra, path) => {
         const e = setup();
-        const previous = boxOf(cellOf(from), cellOf(from));
+        const previous = cellBox(cellOf(from), cellOf(from));
         const clip = structureClipboard(previous, () => stone);
         holdClipboard(e.session, clip);
         e.session.confirmBox(selectionOf(nether, previous, stone));
         const size = BUILD_SPEC.maxCopyVolume + extra;
-        const box = boxOf(
+        const box = cellBox(
           cellOf(from),
           cellOf({ ...from, x: from.x + size - 1 }),
         );
         if (path === "selection")
           e.session.confirmBox(selectionOf(overworld, box, stone));
         else {
-          e.session.confirmBox(
-            selectionOf(nether, previous, stone),
-            "selected",
-            { from: previous.min, to: previous.max },
-          );
+          e.session.confirmBox(selectionOf(nether, previous, stone), {
+            from: previous.min,
+            to: previous.max,
+          });
           e.session.replaceSelection(
             selectionOf(overworld, box, stone),
             { from: box.min, to: box.max },
@@ -184,8 +183,8 @@ it("refuses Copy when the selection is not confirmed", async () => {
         }
         if (kind === "pasteAim")
           e.session.completeCopy(
-            selectionOf(overworld, boxOf(cellOf(from), to), stone),
-            structureClipboard(boxOf(cellOf(from), to), () => stone),
+            selectionOf(overworld, cellBox(cellOf(from), to), stone),
+            structureClipboard(cellBox(cellOf(from), to), () => stone),
           );
         const flow = e.session.flow;
         const clipboard = e.session.clipboard;
@@ -203,7 +202,7 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
   await fc.assert(
     fc.property(cell, (from) => {
       const e = setup();
-      const box = boxOf(
+      const box = cellBox(
         cellOf(from),
         cellOf({ ...from, x: from.x + 1, z: from.z + 1 }),
       );
@@ -214,7 +213,7 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
         { facingOf: () => "east" },
       );
       const old = structureClipboard(
-        boxOf(cellOf(from), cellOf(from)),
+        cellBox(cellOf(from), cellOf(from)),
         () => stone,
       );
       for (const kind of [
@@ -231,11 +230,10 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
             e.session.tapPaste(blockTapOf(overworld, box.min), 20, "north");
             e.session.rotatePaste();
           } else if (kind !== "idle") {
-            e.session.confirmBox(
-              selectionOf(overworld, confirmed, stone),
-              "selected",
-              { from: confirmed.min, to: confirmed.max },
-            );
+            e.session.confirmBox(selectionOf(overworld, confirmed, stone), {
+              from: confirmed.min,
+              to: confirmed.max,
+            });
             if (confirmed === box) e.session.chooseTerrain("removeAbove");
             else e.session.chooseStairs("stairs");
             expect(e.session.backToAiming()).toBe(true);
@@ -259,7 +257,7 @@ it("utility Copy enters paste aiming from every prior flow and an oversized copy
           facing: "east",
           contents: { kind: "structure" },
         });
-        const oversized = boxOf(
+        const oversized = cellBox(
           cellOf(from),
           cellOf({
             ...from,

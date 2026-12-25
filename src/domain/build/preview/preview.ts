@@ -1,7 +1,7 @@
 import { type Cell, cellCenter, sameCell } from "../../shared/cells";
 import type { DimensionId } from "../../shared/ids";
 import type { Vec3 } from "../../shared/vec";
-import { boxOf, type CellBox, edgePoints } from "../box";
+import { type CellBox, cellBox, edgePoints } from "../box";
 import type { PasteTarget } from "../clipboard/clipboard";
 import { cornerMarkerEdges, type MarkerEdge } from "../cornerMarker";
 import { liveHeightBox } from "../flow/heightFlow";
@@ -133,7 +133,7 @@ export function previewModel(
       break;
     case "point1":
       Object.assign(set, endpointMarkers(flow.start.cell, end, aim.blink));
-      if (end) set.shape = boxOutline(boxOf(flow.start.cell, end));
+      if (end) set.shape = boxOutline(cellBox(flow.start.cell, end));
       break;
     case "baseHeight":
       set.shape = boxOutline(liveHeightBox(flow));

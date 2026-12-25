@@ -1,4 +1,4 @@
-import { type Cell, cellKey, type ProtectedSpace } from "../shared/cells";
+import type { Cell, ProtectedSpace } from "../shared/cells";
 import { type Facing4, snapYaw4 } from "../shared/facing";
 import {
   type CellOffset,
@@ -99,13 +99,7 @@ export interface FurniturePose {
 // Search past two blocks because Beach Chairs that far apart can share an end cell.
 export const RESORT_GEAR_QUERY_RADIUS = 3;
 
-export function overlapsAny(
-  cells: readonly Cell[],
-  occupied: readonly Cell[],
-): boolean {
-  const keys = new Set(occupied.map(cellKey));
-  return cells.some((cell) => keys.has(cellKey(cell)));
-}
+export { cellsOverlap as overlapsAny } from "../shared/cells";
 
 /** `block` is the block whose top face was used; the pressed column's floor cell is one above it. */
 export function furniturePose(

@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import {
   FACINGS,
   facingVector,
@@ -11,13 +11,15 @@ import {
 } from "../../../src/infrastructure/build/bedrock/bedrockAimReader";
 import { TestAimReader } from "../../../src/infrastructure/build/testHooks/testAim";
 import { overworld } from "../../application/build/fakes";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  InputMode: { Touch: "Touch" },
-  Direction: { Up: "Up", North: "North" },
-  world: { getEntity: engine.getEntity },
-}));
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    InputMode: { Touch: "Touch" },
+    Direction: { Up: "Up", North: "North" },
+  }),
+);
 
 function setup(face: "Up" | "North") {
   const ray = { origin: { x: 1, y: 2, z: 3 }, direction: { x: 1, y: 0, z: 0 } };
@@ -30,7 +32,7 @@ function setup(face: "Up" | "North") {
     getViewDirection: () => ray.direction,
     getBlockFromViewDirection: () => ({ block: { location: cell }, face }),
   };
-  engine.getEntity.mockReturnValue(player);
+  fakeBedrock.world.getEntity.mockReturnValue(player);
   const overrides = new Map<PlayerId, AimOverride>();
   const reader = new BedrockAimReader(overrides);
   return { reader, aim: new TestAimReader(overrides), ray, player };

@@ -1,14 +1,21 @@
 import type { Dimension } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import {
   overflowExitSpot,
   seatExitSpot,
 } from "../../../../src/infrastructure/vehicle/bedrock/seatExitSpot";
+import {
+  BlockPermutation,
+  resetFakeBedrock,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const GROUND_TOP = 64;
 
@@ -29,7 +36,7 @@ function world(cells: Record<string, Cell> = {}): Dimension {
         typeId,
         isAir: cell.type === "air",
         isLiquid: cell.type === "water" || cell.type === "lava",
-        permutation: { getState: () => cell.height },
+        permutation: BlockPermutation.resolve(typeId, { height: cell.height }),
       };
     },
   } as unknown as Dimension;

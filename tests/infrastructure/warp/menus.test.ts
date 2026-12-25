@@ -10,10 +10,12 @@ import {
   warpLabel,
 } from "../../../src/infrastructure/warp/bedrock/bedrockWarpMenus";
 import { WARP_MESSAGE } from "../../../src/infrastructure/warp/messages";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
+
+const { world } = fakeBedrock;
 
 const ui = vi.hoisted(() => {
   const show = vi.fn();
-  const getEntity = vi.fn();
   const forms: Form[] = [];
   class Form {
     heading?: RawMessage;
@@ -40,9 +42,11 @@ const ui = vi.hoisted(() => {
     }
     show = show;
   }
-  return { show, getEntity, forms, Form };
+  return { show, forms, Form };
 });
-vi.mock("@minecraft/server", () => ({ world: { getEntity: ui.getEntity } }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 vi.mock("@minecraft/server-ui", () => ({
   ModalFormData: ui.Form,
   ActionFormData: ui.Form,
@@ -66,10 +70,11 @@ const page = {
   pageCount: 1,
 };
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
   ui.forms.length = 0;
   player.isValid = true;
-  ui.getEntity.mockReturnValue(player);
+  world.getEntity.mockReturnValue(player);
   ui.show.mockResolvedValue({});
 });
 
@@ -89,7 +94,7 @@ it("normalizes submitted names and prepopulates the current name", async () => {
         translate: WARP_MESSAGE.nameTitle,
       });
       expect(ui.show).toHaveBeenLastCalledWith(player);
-      expect(ui.getEntity).toHaveBeenLastCalledWith(playerId);
+      expect(world.getEntity).toHaveBeenLastCalledWith(playerId);
     }),
   );
 });
@@ -130,7 +135,7 @@ it.each([
   { typeId: "minecraft:pig", isValid: true },
   { ...player, isValid: false },
 ])("does not show forms for unavailable players", async (entity) => {
-  ui.getEntity.mockReturnValue(entity);
+  world.getEntity.mockReturnValue(entity);
   expect(await menus.askName(playerId)).toEqual({ kind: "cancelled" });
   expect(await menus.chooseWarp(playerId, page)).toEqual({ kind: "cancelled" });
   expect(ui.forms).toHaveLength(0);

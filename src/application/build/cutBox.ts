@@ -6,9 +6,10 @@ import type { Logger } from "../shared/ports/logger";
 import type { BoxAction, BoxActionCommand } from "./boxAction";
 import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
-import type { BuildStructureStore, CaptureRefusal } from "./ports/structures";
+import type { BuildStructureStore } from "./ports/structures";
 import {
   isCaptureRefusal,
+  reportCaptureRefusal,
   reportEditCompletion,
   SnapshotEdit,
 } from "./snapshotEdit";
@@ -46,19 +47,20 @@ export class CutBox implements BoxAction {
       )
     )
       return false;
-    const reportCaptureRefusal = (reason: CaptureRefusal) => {
-      if (reason === "tooLarge")
-        this.feedback.showMessage(playerId, { message: "tooLarge", count });
-      else this.feedback.showMessage(playerId, { message: "copyUnreadable" });
-    };
     const handle = this.structures.capture(dimensionId, box, playerId, "copy");
     if (isCaptureRefusal(handle)) {
-      reportCaptureRefusal(handle);
+      reportCaptureRefusal(this.feedback, playerId, handle, {
+        message: "tooLarge",
+        count,
+      });
       return false;
     }
     const snapshot = edit.captureExact(box, (reason) => {
       this.structures.discard(handle);
-      reportCaptureRefusal(reason);
+      reportCaptureRefusal(this.feedback, playerId, reason, {
+        message: "tooLarge",
+        count,
+      });
     });
     if (snapshot === undefined) return false;
     const cleared = edit.clear(box);

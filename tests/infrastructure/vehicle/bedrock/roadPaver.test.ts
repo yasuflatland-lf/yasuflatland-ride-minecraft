@@ -1,20 +1,28 @@
 import type { Dimension } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../src/domain/shared/cells";
 import { PLACE_KEPT_BLOCKS } from "../../../../src/domain/shared/keptBlocks";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import type { DropSweep } from "../../../../src/infrastructure/vehicle/bedrock/dropSweep";
 import { RoadPaver } from "../../../../src/infrastructure/vehicle/bedrock/roadPaver";
+import {
+  BlockPermutation as permutations,
+  resetFakeBedrock,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: {
-    resolve: (typeId: string) => {
-      if (typeId === "bad:block") throw new Error("unknown block");
-      return { typeId };
-    },
-  },
-}));
+beforeEach(() => {
+  resetFakeBedrock();
+  const resolve = permutations.resolve.getMockImplementation();
+  if (!resolve) throw new Error("missing resolve");
+  permutations.resolve.mockImplementation((typeId, states) => {
+    if (typeId === "bad:block") throw new Error("unknown block");
+    return resolve(typeId, states);
+  });
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const ROAD = "minecraft:stone";
 const LAID = "yasu_ride:camper_floor";

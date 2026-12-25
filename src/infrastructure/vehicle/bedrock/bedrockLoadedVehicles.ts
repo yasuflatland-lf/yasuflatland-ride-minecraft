@@ -148,7 +148,6 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
         location: vehicle.location,
         yaw: vehicle.getRotation().y,
         velocity: vehicle.getVelocity(),
-        riders: this.riders(vehicle, false),
       },
       profileOf(kind),
       asDimensionId(vehicle.dimension.id),

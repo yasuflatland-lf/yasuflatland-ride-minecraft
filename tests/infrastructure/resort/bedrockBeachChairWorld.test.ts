@@ -20,20 +20,14 @@ import {
 } from "../../../src/infrastructure/resort/identifiers";
 import * as blocks from "../../../src/infrastructure/shared/blocks";
 import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  Direction: { Up: "Up" },
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-  GameMode: { Creative: "Creative" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.clearAllMocks());
 const id = asBeachChairId("chair");
 const dimensionId = asDimensionId("overworld");
@@ -70,13 +64,14 @@ function fixture(yaw = 0) {
     triggerEvent: vi.fn(),
     setRotation: vi.fn(),
   };
-  game.getDimension.mockReturnValue(dimension);
-  game.getEntity.mockImplementation((query: string) =>
+  world.getDimension.mockReturnValue(dimension);
+  world.getEntity.mockImplementation((query: string) =>
     query === id ? entity : undefined,
   );
   const topHosts = new TopHostRegistry();
   const deps = {
     topHosts,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: vi.fn(() => false),
     isCampSpace: vi.fn(() => false),
   };
@@ -218,7 +213,7 @@ it.each([0, 90, 180, 270])(
       playAnimation: vi.fn(),
       getComponent: vi.fn(() => undefined),
     };
-    game.getEntity.mockImplementation((query: string) =>
+    world.getEntity.mockImplementation((query: string) =>
       query === id ? f.entity : query === playerId ? player : undefined,
     );
     f.adapter.setForm(id, "chair");
@@ -270,7 +265,7 @@ it.each([
         >(),
       getComponent: vi.fn(() => undefined as unknown),
     };
-    game.getEntity.mockImplementation((query: string) =>
+    world.getEntity.mockImplementation((query: string) =>
       query === id ? f.entity : player,
     );
     f.dimension.getBlock.mockImplementation((cell) => ({
@@ -301,7 +296,7 @@ it.each([
   const f = fixture();
   const playerId = asPlayerId("player");
   const setActionBar = vi.fn();
-  game.getEntity.mockImplementation((query: string) =>
+  world.getEntity.mockImplementation((query: string) =>
     query === playerId
       ? {
           typeId: "minecraft:player",

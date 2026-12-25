@@ -3,7 +3,7 @@ import {
   system,
 } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
 import { TEST_INPUT_EVENT } from "../../../../src/infrastructure/vehicle/testHooks/identifiers";
@@ -11,11 +11,12 @@ import { registerTestInput } from "../../../../src/infrastructure/vehicle/testHo
 import { parseTestInputMessage } from "../../../../src/infrastructure/vehicle/testHooks/testInputMessage";
 import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testHooks/vehicleTestStore";
 import { defined } from "../../../support/defined";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server" },
-  system: { afterEvents: { scriptEventReceive: { subscribe: vi.fn() } } },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   vi.mocked(system.afterEvents.scriptEventReceive.subscribe).mockClear();
