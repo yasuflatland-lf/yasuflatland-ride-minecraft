@@ -19,12 +19,48 @@ import { FORMS } from "../../../src/domain/vehicle/motion/forms";
 import { bankCommand } from "../../../src/domain/vehicle/motion/transformingEntity";
 import { turnFraction } from "../../../src/domain/vehicle/motion/turn";
 import { DRIVER_SEAT } from "../../../src/domain/vehicle/seats";
+import { normalizedYaw } from "../../support/arbitraries";
+import { PropertyLog } from "../../support/engineCommands";
 import { expectDeclaredCommand } from "../../support/entityContract";
 import { KIND_LIMITS } from "../../support/kindLimits";
 import { riderId, riderViews, tickSamples } from "../../support/vehicleFuzz";
 import { waterSensors } from "../../support/waterDepth";
 
 const EPSILON = 1e-9;
+
+it.each(VEHICLE_KINDS)(
+  "never sends a %s entity property the value it already has",
+  async (kind) => {
+    const chosen = profileOf(kind).boarding.order === "chosen";
+    await fc.assert(
+      fc.property(normalizedYaw, tickSamples(kind, 80), (yaw, samples) => {
+        const vehicle = createVehicle(kind, asVehicleId("v"), yaw);
+        const log = new PropertyLog();
+        samples.forEach((s, tick) => {
+          const out = vehicle.tick({
+            tick,
+            riders: riderViews(kind, s.riders, vehicle.yaw),
+            testInput: s.testInput,
+            deckSeatInputs: s.deckSeatInputs,
+            ...(chosen ? { deckSeatRiders: [] } : {}),
+            velocity: s.velocity,
+            onGround: s.onGround,
+            ...waterSensors(s.depth, s.below),
+            blockTypes: (cells) => cells.map(() => "minecraft:air"),
+            solidAt: () => s.solid,
+            nearby: () => [],
+          });
+          const repeated = [
+            ...log.record(out.stepCommands),
+            ...log.record(out.finalCommands),
+          ];
+          expect(repeated, `tick ${tick}`).toEqual([]);
+        });
+      }),
+      { numRuns: 500 },
+    );
+  },
+);
 
 it.each(VEHICLE_KINDS)(
   "keeps speed, heading, driver, seats and entity commands valid over random rides for %s (ADR 0010, 0019, 0055)",
