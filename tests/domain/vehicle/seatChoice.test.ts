@@ -36,6 +36,7 @@ import {
   Vehicle,
   type VehicleTickInput,
 } from "../../../src/domain/vehicle/vehicle";
+import { coordinate, yaw } from "../../support/arbitraries";
 import { defined } from "../../support/defined";
 import { riderView } from "../../support/riders";
 
@@ -47,8 +48,9 @@ const TARGETS = { positions: SEATS, height: AIM_HEIGHT, radius: AIM_RADIUS };
 const IDS = ["a", "b", "c", "d", "e", "f"].map(asPlayerId);
 const NONE = { seats: [], boarding: new Set<PlayerId>() };
 
-const coord = fc.double({ min: -8, max: 8, noNaN: true });
-const yawArb = fc.double({ min: -180, max: 180, noNaN: true });
+// Keep sight lines within reach of the targets and players close enough
+// for an inner seat to be the nearest one.
+const near = coordinate(8);
 const seatArb = fc.integer({ min: 0, max: SEATS.length - 1 }).map(seatIndex);
 const assignmentArb = fc
   .array(fc.option(fc.constantFrom(...IDS), { nil: undefined }), {
@@ -79,9 +81,9 @@ describe("aimReach (ADR 0120)", () => {
   it("hits a seat a line of sight points straight at, entering its ball one radius short of it", async () => {
     await fc.assert(
       fc.property(
-        coord,
+        coordinate(),
         fc.double({ min: 0, max: 4, noNaN: true }),
-        coord,
+        coordinate(),
         seatArb,
         (x, y, z, seat) => {
           const at = SEATS[seat] as Vec2;
@@ -121,11 +123,11 @@ describe("chooseSeat (ADR 0120)", () => {
     await fc.assert(
       fc.property(
         fc.record({
-          x: coord,
+          x: near,
           y: fc.double({ min: 0, max: 4, noNaN: true }),
-          z: coord,
+          z: near,
         }),
-        fc.record({ x: coord, y: coord, z: coord }),
+        fc.record({ x: near, y: near, z: near }),
         assignmentArb,
         assignmentArb,
         (eye, view, seats, held) => {
@@ -156,7 +158,7 @@ describe("chooseSeat (ADR 0120)", () => {
 
   it("without a line of sight, takes the free seat nearest where the player stands", async () => {
     await fc.assert(
-      fc.property(coord, coord, assignmentArb, (x, z, seats) => {
+      fc.property(near, near, assignmentArb, (x, z, seats) => {
         const seat = chooseSeat({ eye: { x, y: 1.6, z } }, TARGETS, seats);
         const open = free(seats, [], IDS[0] as PlayerId);
         if (open.length === 0) {
@@ -228,7 +230,7 @@ describe("settling chosen seats (ADR 0120)", () => {
     }),
     { selector: ({ id }) => id, maxLength: SEATS.length },
   );
-  const asksArb = fc.array(fc.tuple(fc.constantFrom(...IDS), coord, coord), {
+  const asksArb = fc.array(fc.tuple(fc.constantFrom(...IDS), near, near), {
     maxLength: 4,
   });
 
@@ -662,7 +664,7 @@ describe("Vehicle seat choice (ADR 0120)", () => {
 
   it("seats a touch player, who gives no line of sight, in the free seat nearest where they stand, whichever way the boat faces", async () => {
     await fc.assert(
-      fc.property(yawArb, seatArb, (yaw, seat) => {
+      fc.property(yaw, seatArb, (yaw, seat) => {
         const boat = createVehicle("sportsboat", asVehicleId("boat"), yaw);
         const at = seatAt(yaw, seat);
         boat.requestSeat(asPlayerId("touch"), { x: at.x, y: 1.6, z: at.z });

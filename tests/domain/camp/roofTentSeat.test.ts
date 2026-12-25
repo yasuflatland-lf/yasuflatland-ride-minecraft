@@ -2,11 +2,10 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { seatPosition } from "../../../src/domain/camp/roofTent/seat";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
+import { coordinate, position } from "../../support/arbitraries";
 import { ROOF_TENT_PACK_CONTRACT } from "../../support/packContract";
 import { rideSeatY, seatedEyeHeight } from "../../support/roofTentSeatContract";
 
-const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
-const position = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 it("lifts the seat above the tent origin without changing horizontal position", async () => {
   await fc.assert(
     fc.property(position, (origin) => {
@@ -41,7 +40,7 @@ it("keeps the seated eye at its target between the bed and ridge at any positive
 it("keeps the seated eye the same distance below each variant's ridge", async () => {
   await fc.assert(
     fc.property(
-      coordinate,
+      coordinate(),
       fc.constantFrom("raised", "flat" as const),
       (height, variant) => {
         const ridge =

@@ -69,6 +69,7 @@ import type {
   Vehicle,
   VehicleTickInput,
 } from "../../../../../src/domain/vehicle/vehicle";
+import { yaw } from "../../../../support/arbitraries";
 import { recordSteps } from "../../../../support/engineCommands";
 import {
   type Body,
@@ -80,7 +81,6 @@ import { waterSensors } from "../../../../support/waterDepth";
 
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
-const yaw = number(-180, 180);
 const rawInput: fc.Arbitrary<RawInput> = fc.record({
   moveX: number(-1, 1),
   moveY: number(-1, 1),
@@ -1027,8 +1027,9 @@ describe("SportsboatDrive (ADR 0051)", () => {
           );
           const out = drive.step({ ...FULL_THROTTLE, moveX: s }, moving);
           const turned = forward(heading - s * SPORTSBOAT_MOTION.turnRate);
-          expect(out.forward.x).toBeCloseTo(turned.x, 12);
-          expect(out.forward.z).toBeCloseTo(turned.z, 12);
+          // Wrapping a large heading before converting to radians changes the last few bits.
+          expect(out.forward.x).toBeCloseTo(turned.x, 9);
+          expect(out.forward.z).toBeCloseTo(turned.z, 9);
         },
       ),
     );

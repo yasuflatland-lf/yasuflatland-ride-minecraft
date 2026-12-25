@@ -19,6 +19,7 @@ import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cellIn } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
 import { holdClipboard } from "../../support/buildSession";
 import {
@@ -33,10 +34,10 @@ import {
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("alex");
-const coordinate = fc.integer({ min: -4, max: 4 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+// Each snapshot enumerates every cell between the two sampled corners.
+const near = cellIn(4);
 const boxArb = fc
-  .tuple(cell, cell)
+  .tuple(near, near)
   .map(([a, b]) => cellBox(cellOf(a), cellOf(b)));
 
 function setup(box: CellBox, state = AIR) {
@@ -349,7 +350,7 @@ it.each([
     await fc.assert(
       fc.property(
         boxArb,
-        cell,
+        near,
         fc.constantFrom("minecraft:air", "minecraft:water", "minecraft:lava"),
         (box, position, open) => {
           const stone = blockStateOf("minecraft:stone");

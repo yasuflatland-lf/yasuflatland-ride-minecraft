@@ -10,11 +10,11 @@ import {
   type SeatIndex,
   seatIndex,
 } from "../../../src/domain/vehicle/seats";
+import { point2In, yaw } from "../../support/arbitraries";
 import { defined } from "../../support/defined";
 import { riderPos } from "../../support/riders";
 
 const P = SUV_PROFILE.seats.positions;
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 const seat = fc.integer({ min: 0, max: 3 }).map(seatIndex);
 
 function seatsOf(leavers: readonly SeatLeaver[]): SeatIndex[] {
@@ -151,12 +151,13 @@ it("K5 keeps the lagged driver's seat taken and vacates the front seat", () => {
 
 for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
   const positions = profile.seats.positions;
-  const coordinate = fc.double({ min: -5, max: 5, noNaN: true });
+  // Sample offsets near the vehicle so riders can stand beside any seat.
+  const offset = point2In(5);
   it(`settles each unchosen rider in their distinct in-range slot (${profile.kind})`, async () => {
     await fc.assert(
       fc.property(
         fc.shuffledSubarray([...positions.keys()]),
-        fc.array(fc.record({ x: coordinate, z: coordinate }), {
+        fc.array(offset, {
           minLength: positions.length,
           maxLength: positions.length,
         }),
@@ -186,7 +187,8 @@ for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
     .uniqueArray(
       fc.record({
         id: fc.constantFrom("a", "b", "c", "d", "e", "f"),
-        offset: fc.record({ x: coordinate, z: coordinate }),
+        // Keep riders near the seats so inner seats can be closest.
+        offset: point2In(5),
         slot: fc.integer({ min: 0, max: 7 }).map(engineSlot),
       }),
       { selector: (r) => r.id, maxLength: 6 },

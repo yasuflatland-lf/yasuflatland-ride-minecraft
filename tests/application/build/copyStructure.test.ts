@@ -23,6 +23,7 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { StructureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
 import { tapBlock } from "../../support/buildSelection";
 import { selectBetween } from "../../support/buildSession";
@@ -37,8 +38,6 @@ import { menuCasesFor } from "./fakes/menuChoices";
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("builder");
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const side = fc.integer({ min: 1, max: 16 });
 const boxArb = fc
   .tuple(cell, side, side, side)

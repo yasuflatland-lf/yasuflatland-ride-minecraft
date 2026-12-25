@@ -62,6 +62,7 @@ import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { PLACE_KEPT_BLOCKS } from "../../../src/domain/shared/keptBlocks";
 import { selectionBoxOf } from "../../../src/test-pack/scenarios/support/buildSelection";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell, cellIn, nearCell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -80,12 +81,12 @@ import {
   startAt,
 } from "../../support/buildSession";
 
-const coord = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
-const boxCoordinate = fc.integer({ min: -15, max: 15 });
-const boxCorner = fc
-  .record({ x: boxCoordinate, y: boxCoordinate, z: boxCoordinate })
-  .map(cellOf);
+// Aligned corners exercise the line and horizontal rectangle branches.
+const boxCorner = cellIn(15);
+// Leave headroom for the full selection height so the world cap does not flatten the shape.
+const base = cell.map((c) =>
+  cellOf({ ...c, y: Math.min(c.y, OVERWORLD_RANGE.maxY - 20) }),
+);
 const dim = asDimensionId("minecraft:overworld");
 const other = asDimensionId("minecraft:nether");
 const stone = blockStateOf("minecraft:stone");
@@ -100,8 +101,9 @@ const materials = fc
   )
   .map(([typeId, states]) => blockStateOf(typeId, states));
 const idle: BuildFlow = { kind: "idle" };
+// Nearby taps exercise line, level and box selections.
 const flows = fc
-  .tuple(cell, cell)
+  .tuple(nearCell, nearCell)
   .chain(([a, b]) =>
     fc.constantFrom(
       idle,
@@ -126,13 +128,7 @@ it("keeps the same flow object exactly when it ignores a point tap", async () =>
 });
 
 it("selects the capped span immediately when the taps differ in height", async () => {
-  const overworldCell = fc
-    .record({
-      x: coord,
-      y: fc.integer({ min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY }),
-      z: coord,
-    })
-    .map(cellOf);
+  const overworldCell = cell;
   await fc.assert(
     fc.property(
       overworldCell,
@@ -240,7 +236,8 @@ it("cancel always reaches idle, and air without an endpoint changes nothing", as
 
 it("selects the same box from an air press or a second block tap", async () => {
   await fc.assert(
-    fc.property(cell, cell, (a, b) => {
+    // Nearby taps are more likely to share a height or match on two axes to form a line.
+    fc.property(nearCell, nearCell, (a, b) => {
       const endpoint = tapAir(
         tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
         b,
@@ -368,7 +365,7 @@ it("keeps the selection on subsequent air and block taps", async () => {
 
 it("offers the ordered root and build menus for every shape and returns unchanged from Back", async () => {
   await fc.assert(
-    fc.property(cell, fc.integer({ min: 1, max: 20 }), (from, size) => {
+    fc.property(base, fc.integer({ min: 1, max: 20 }), (from, size) => {
       for (const delta of [
         { x: size, y: 0, z: 0 },
         { x: 0, y: size, z: size },
@@ -536,7 +533,7 @@ it("refuses unreadable, open and data-holding material regardless of block state
 it("accepts every heighted kind only on its supported shapes", async () => {
   await fc.assert(
     fc.property(
-      cell,
+      base,
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
@@ -771,7 +768,7 @@ it("roof and paste stages accept only their own transitions and ignore selection
 it("roof Cancel preserves the original first point for either selection direction", async () => {
   await fc.assert(
     fc.property(
-      cell,
+      base,
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
       fc.boolean(),
@@ -930,7 +927,8 @@ it("offers an ordered subsequence of root entries for every selected shape", asy
     "cancel",
   ];
   await fc.assert(
-    fc.property(cell, cell, fc.boolean(), (from, to, rootShown) => {
+    // Nearby cells are more likely to share one or two coordinates, yielding rectangles or lines.
+    fc.property(nearCell, nearCell, fc.boolean(), (from, to, rootShown) => {
       const flow = selectedBetween({
         from,
         to,

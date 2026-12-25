@@ -12,18 +12,12 @@ import {
 import { PARASOL_SPEC } from "../../../src/domain/resort/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { snapYaw4 } from "../../../src/domain/shared/facing";
-
-const cellArb = fc.record({
-  x: fc.integer({ min: -1000, max: 1000 }),
-  y: fc.integer({ min: -60, max: 300 }),
-  z: fc.integer({ min: -1000, max: 1000 }),
-});
-const yawArb = fc.double({ min: -720, max: 720, noNaN: true });
+import { cell, yaw } from "../../support/arbitraries";
 
 describe("parasolPose", () => {
   it("puts the canopy centre in the middle of the pressed top face", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         expect(pose.canopyCenter).toEqual({
           x: pressed.x + 0.5,
@@ -37,7 +31,7 @@ describe("parasolPose", () => {
 
   it("puts the base baseOffset blocks away from the player along an axis", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const dx = Math.abs(pose.base.x - pressed.x);
         const dz = Math.abs(pose.base.z - pressed.z);
@@ -49,7 +43,7 @@ describe("parasolPose", () => {
 
   it("faces the entity back toward the player", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         expect(parasolPose(cellOf(pressed), yaw).yaw).toBe(snapYaw4(yaw + 180));
       }),
     );
@@ -57,28 +51,24 @@ describe("parasolPose", () => {
 
   it("turns the base around the centre with every quarter turn of yaw", async () => {
     await fc.assert(
-      fc.property(
-        cellArb,
-        fc.integer({ min: -4, max: 4 }),
-        (pressed, turns) => {
-          const a = parasolPose(cellOf(pressed), turns * 90);
-          const b = parasolPose(cellOf(pressed), turns * 90 + 90);
-          const rel = (p: ParasolPose) => ({
-            x: p.base.x - pressed.x,
-            z: p.base.z - pressed.z,
-          });
-          const ra = rel(a);
-          const rb = rel(b);
-          // A quarter turn of the player's yaw turns the base offset a quarter turn around the centre.
-          expect(rb).toEqual({ x: -ra.z + 0, z: ra.x });
-        },
-      ),
+      fc.property(cell, fc.integer({ min: -4, max: 4 }), (pressed, turns) => {
+        const a = parasolPose(cellOf(pressed), turns * 90);
+        const b = parasolPose(cellOf(pressed), turns * 90 + 90);
+        const rel = (p: ParasolPose) => ({
+          x: p.base.x - pressed.x,
+          z: p.base.z - pressed.z,
+        });
+        const ra = rel(a);
+        const rb = rel(b);
+        // A quarter turn of the player's yaw turns the base offset a quarter turn around the centre.
+        expect(rb).toEqual({ x: -ra.z + 0, z: ra.x });
+      }),
     );
   });
 
   it("returns unique integer clearance cells around the fractional base", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const cells = parasolFootCells(pose);
         expect(cells.length).toBeGreaterThan(PARASOL_SPEC.footCells.length);
@@ -130,7 +120,7 @@ describe("parasolPose", () => {
     "lays the rain ceiling over a centred 3 by 4 rectangle in either orientation at yaw %i",
     async (yaw) => {
       await fc.assert(
-        fc.property(cellArb, (pressed) => {
+        fc.property(cell, (pressed) => {
           const pose = parasolPose(cellOf(pressed), yaw);
           const keys = new Set(
             parasolCeilingCells(pose).map((c) => `${c.x},${c.z}`),
@@ -152,7 +142,7 @@ describe("parasolPose", () => {
 
   it("lays every ceiling cell at one height above the canopy top", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const cells = parasolCeilingCells(pose);
         expect(cells.length).toBeGreaterThan(0);
@@ -165,7 +155,7 @@ describe("parasolPose", () => {
 
   it("uses the first block layer above the canopy top for the rain ceiling", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         const pose = parasolPose(cellOf(pressed), yaw);
         const cells = parasolCeilingCells(pose);
         const expectedY =
@@ -186,7 +176,7 @@ describe("tooCloseToOtherBase", () => {
     const offsets = fc.array(fc.record({ x: delta, y: delta, z: delta }));
     const origin = { x: 10, y: 64, z: 10 };
     await fc.assert(
-      fc.property(cellArb, offsets, (base, offsets) => {
+      fc.property(cell, offsets, (base, offsets) => {
         const others = offsets.map(({ x, y, z }) => ({
           x: base.x + x,
           y: base.y + y,
@@ -213,7 +203,7 @@ describe("tooCloseToOtherBase", () => {
 describe("parasolPoseAt", () => {
   it("rebuilds the placed pose from its base and facing", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         const placed = parasolPose(cellOf(pressed), yaw);
         expect(parasolPoseAt(placed.base, placed.yaw)).toEqual(placed);
       }),

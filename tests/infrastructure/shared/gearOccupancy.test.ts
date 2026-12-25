@@ -4,10 +4,11 @@ import { cellOf, sameCell } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { distance3 } from "../../../src/domain/shared/vec";
 import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
+import { cellIn } from "../../support/arbitraries";
 
 const dimension = asDimensionId("overworld");
-const small = fc.integer({ min: -1, max: 1 });
-const cells = fc.array(fc.record({ x: small, y: small, z: small }).map(cellOf));
+// Keep the footprints close enough for independent sources to overlap.
+const cells = fc.array(cellIn(1));
 
 it("finds exactly the queried cells shared with any source", async () => {
   await fc.assert(

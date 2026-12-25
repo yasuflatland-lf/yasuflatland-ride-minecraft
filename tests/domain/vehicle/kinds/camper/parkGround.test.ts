@@ -18,15 +18,15 @@ import {
   roomCells,
 } from "../../../../../src/domain/vehicle/kinds/camper/roomCells";
 import { AIR } from "../../../../../src/domain/vehicle/kinds/camper/roomGeometry";
+import { coordinate, yaw } from "../../../../support/arbitraries";
 import { defined } from "../../../../support/defined";
 
-const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
+const axis = coordinate();
 const location = fc.record({
-  x: coordinate,
-  z: coordinate,
+  x: axis,
+  z: axis,
   y: fc.integer({ min: -64, max: 300 }),
 });
-const yaw = fc.double({ min: -720, max: 720, noNaN: true });
 const NO_GROUND = { ground: new Set<string>(), bumper: new Set<string>() };
 const pose = fc.tuple(location, yaw).map(([at, angle]) => parkPose(at, angle));
 const ground = fc.constantFrom(...NATURAL_GROUND);

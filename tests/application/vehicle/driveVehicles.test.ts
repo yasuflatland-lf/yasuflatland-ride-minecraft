@@ -32,6 +32,7 @@ import { DOCK } from "../../../src/domain/vehicle/motion/dock";
 import { engineSlot, seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { type SeatExit, Vehicle } from "../../../src/domain/vehicle/vehicle";
+import { blockCoordinate, cell, yaw } from "../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
 import { defined } from "../../support/defined";
 import { recordSteps } from "../../support/engineCommands";
@@ -204,7 +205,7 @@ describe("DriveVehicles", () => {
             x: fc.integer(),
             y: fc.integer({ min: -64, max: 300 }),
             z: fc.integer(),
-            yaw: fc.integer({ min: -180, max: 180 }),
+            yaw,
           })
           .map((c) => ({ ...c, ...cellOf(c) })),
         fc.array(
@@ -1289,14 +1290,8 @@ describe("DriveVehicles dock ports", () => {
   }
 
   it("dispatches the requested dock and movement ports in step order", async () => {
-    const coordinate = fc.integer({ min: -32, max: 32 });
-    const position = fc
-      .record({
-        x: coordinate,
-        y: fc.integer({ min: 60, max: 70 }),
-        z: coordinate,
-      })
-      .map(cellOf);
+    const block = blockCoordinate();
+    const position = cell;
     const stone = "minecraft:stone";
     const cells = <T>(cell: fc.Arbitrary<T>) =>
       fc.array(cell, { maxLength: 2 });
@@ -1308,8 +1303,8 @@ describe("DriveVehicles dock ports", () => {
       cut: optional(
         cells(
           fc.record({
-            x: coordinate,
-            z: coordinate,
+            x: block,
+            z: block,
             bottom: fc.integer({ min: 60, max: 70 }),
           }),
         ),
@@ -1339,9 +1334,7 @@ describe("DriveVehicles dock ports", () => {
           },
         })),
       ),
-      impulse: fc
-        .record({ x: coordinate, y: fc.constant(0), z: coordinate })
-        .map(cellOf),
+      impulse: fc.record({ x: block, y: fc.constant(0), z: block }).map(cellOf),
     });
 
     await fc.assert(
@@ -1435,33 +1428,28 @@ describe("DriveVehicles dock ports", () => {
 describe("DriveVehicles stand-ins (ADR 0116)", () => {
   it("keeps a camper's bumper stand-in in front of it and none for the SUV and the boat", async () => {
     await fc.assert(
-      fc.property(
-        fc.integer({ min: -180, max: 180 }),
-        fc.integer({ min: -100, max: 100 }),
-        fc.integer({ min: -100, max: 100 }),
-        (yaw, x, z) => {
-          const world = new FakeWorld();
-          const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
-          const location = { x: x + 0.5, y: 64, z: z + 0.5 };
-          world.snapshots = [
-            snapshot("c", { kind: "camper", yaw, location }),
-            snapshot("s", { kind: "suv", yaw, location }),
-            snapshot("b", { kind: "sportsboat", yaw, location }),
-          ];
-          uc.execute(0);
-          const pose = defined(world.standIns.get("c"), "camper stand-in");
-          const f = forward(yaw);
-          expect(pose.name).toBe("camper_bumper");
-          expect(
-            Math.hypot(pose.x - location.x, pose.z - location.z),
-          ).toBeCloseTo(3.7, 6);
-          expect(pose.x - location.x).toBeCloseTo(f.x * 3.7, 6);
-          expect(pose.z - location.z).toBeCloseTo(f.z * 3.7, 6);
-          expect(world.standIns.has("s")).toBe(true);
-          expect(world.standIns.get("s")).toBeUndefined();
-          expect(world.standIns.get("b")).toBeUndefined();
-        },
-      ),
+      fc.property(yaw, blockCoordinate(), blockCoordinate(), (yaw, x, z) => {
+        const world = new FakeWorld();
+        const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
+        const location = { x: x + 0.5, y: 64, z: z + 0.5 };
+        world.snapshots = [
+          snapshot("c", { kind: "camper", yaw, location }),
+          snapshot("s", { kind: "suv", yaw, location }),
+          snapshot("b", { kind: "sportsboat", yaw, location }),
+        ];
+        uc.execute(0);
+        const pose = defined(world.standIns.get("c"), "camper stand-in");
+        const f = forward(yaw);
+        expect(pose.name).toBe("camper_bumper");
+        expect(
+          Math.hypot(pose.x - location.x, pose.z - location.z),
+        ).toBeCloseTo(3.7, 6);
+        expect(pose.x - location.x).toBeCloseTo(f.x * 3.7, 6);
+        expect(pose.z - location.z).toBeCloseTo(f.z * 3.7, 6);
+        expect(world.standIns.has("s")).toBe(true);
+        expect(world.standIns.get("s")).toBeUndefined();
+        expect(world.standIns.get("b")).toBeUndefined();
+      }),
     );
   });
 });
@@ -1582,7 +1570,7 @@ describe("entity mirror (ADR 0055)", () => {
             : fc.constant<Record<string, string | boolean>>({});
       await fc.assert(
         fc.property(
-          fc.double({ min: -180, max: 180, noNaN: true }),
+          yaw,
           entityAtStart,
           tickSamples(kind, MAX_TICKS),
           faultPlan,

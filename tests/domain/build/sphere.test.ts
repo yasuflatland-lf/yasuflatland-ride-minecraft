@@ -9,11 +9,9 @@ import {
 import type { HeightedSpec } from "../../../src/domain/build/volume/types";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
-const origin = fc
-  .record({ x: coordinate, y: coordinate, z: coordinate })
-  .map(cellOf);
+const origin = cell;
 const specOf = (
   min: Cell,
   width: number,

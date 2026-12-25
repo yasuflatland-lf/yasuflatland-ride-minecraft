@@ -37,6 +37,7 @@ import {
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell, cellIn } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -509,11 +510,9 @@ describe("BuildSession", () => {
   );
 });
 
-const coordinate = fc.integer({ min: -10, max: 10 });
-const cellArb = fc
-  .record({ x: coordinate, y: coordinate, z: coordinate })
-  .map(cellOf);
-const boxArb = fc.tuple(cellArb, cellArb).map(([a, b]) => cellBox(a, b));
+// Clipboard capture visits every cell, and nearby taps exercise level selections.
+const near = cellIn(10);
+const boxArb = fc.tuple(near, near).map(([a, b]) => cellBox(a, b));
 const dimensionArb = fc.string().map(asDimensionId);
 const clipboardArb = boxArb.map((box) => structureClipboard(box, () => stone));
 const flowKinds = [
@@ -529,8 +528,8 @@ const flowKinds = [
 ] as const;
 const flowArb = fc.record({
   kind: fc.constantFrom(...flowKinds),
-  from: cellArb,
-  to: cellArb,
+  from: near,
+  to: near,
   dimensionId: dimensionArb,
   width: fc.integer({ min: 2, max: 10 }),
   depth: fc.integer({ min: 2, max: 10 }),
@@ -849,25 +848,29 @@ it("releases only replaced or cleared structure handles and retains identical ha
 
 it("confirms a box as an active root selection with matching Copy bounds", async () => {
   await fc.assert(
-    fc.property(boxArb, dimensionArb, (box, dimensionId) => {
-      const session = new BuildSession(asPlayerId("p1"));
-      const selection = selectionOf(dimensionId, box, stone);
-      session.confirmBox(selection, cornerTaps(selection.box));
-      expect(session.flow).toEqual({
-        kind: "selected",
-        menuLevel: "root",
-        rootShown: true,
-        ...tappedSelection(selection, box.min, box.max),
-      });
-      expect(session.confirmedBox).toBe(selection);
-      expect(session.isInBuildMode).toBe(true);
-    }),
+    fc.property(
+      fc.tuple(cell, cell).map(([a, b]) => cellBox(a, b)),
+      dimensionArb,
+      (box, dimensionId) => {
+        const session = new BuildSession(asPlayerId("p1"));
+        const selection = selectionOf(dimensionId, box, stone);
+        session.confirmBox(selection, cornerTaps(selection.box));
+        expect(session.flow).toEqual({
+          kind: "selected",
+          menuLevel: "root",
+          rootShown: true,
+          ...tappedSelection(selection, box.min, box.max),
+        });
+        expect(session.confirmedBox).toBe(selection);
+        expect(session.isInBuildMode).toBe(true);
+      },
+    ),
   );
 });
 
 it("uses the supplied taps even when replacing a selected box, and defaults to idle", async () => {
   await fc.assert(
-    fc.property(cellArb, cellArb, (from, to) => {
+    fc.property(near, near, (from, to) => {
       const box = cellBox(from, to);
       const session = new BuildSession(asPlayerId("p1"));
       const selection = selectionOf(dim, box, stone);
@@ -896,8 +899,8 @@ it("uses the supplied taps even when replacing a selected box, and defaults to i
 it("confirming a box from a selection or terrain confirmation keeps the tapped points", async () => {
   await fc.assert(
     fc.property(
-      cellArb,
-      cellArb,
+      near,
+      near,
       fc.integer({ min: 1, max: 10 }),
       fc.constantFrom("selected" as const, "terrainConfirm" as const),
       (from, to, height, kind) => {

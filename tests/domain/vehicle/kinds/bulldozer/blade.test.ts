@@ -13,16 +13,12 @@ import {
   BULLDOZER_SPEC,
   BULLDOZER_WIDE_BLADE,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
+import { position, yaw } from "../../../../support/arbitraries";
 
 const rule = BULLDOZER_SPEC.blade;
 const RUN: CutReach = { kind: "run" };
 const FLYING: CutReach = { kind: "fixed", grounded: false };
-const pose = fc.record({
-  x: fc.double({ min: -1000, max: 1000, noNaN: true }),
-  y: fc.double({ min: -64, max: 319, noNaN: true }),
-  z: fc.double({ min: -1000, max: 1000, noNaN: true }),
-});
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
+const pose = position;
 const reach: fc.Arbitrary<CutReach> = fc.oneof(
   fc.constant(RUN),
   fc.boolean().map((grounded) => ({ kind: "fixed" as const, grounded })),

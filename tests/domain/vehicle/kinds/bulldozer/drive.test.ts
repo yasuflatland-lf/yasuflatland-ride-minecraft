@@ -57,6 +57,7 @@ import { formCommands } from "../../../../../src/domain/vehicle/motion/transform
 import { ramHalfWidthLimit } from "../../../../../src/domain/vehicle/profile";
 import { DRIVER_SEAT } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
+import { yaw } from "../../../../support/arbitraries";
 import { propertyValue } from "../../../../support/engineCommands";
 import { type Body, engineStep } from "../../../../support/engineModel";
 import { waterSensors } from "../../../../support/waterDepth";
@@ -98,7 +99,6 @@ function context(depth = 0): TickContext {
   };
 }
 const unit = fc.double({ min: -1, max: 1, noNaN: true });
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 it("never handbrakes or creeps; a sideways stick past pivotStick pivots and anything else drives straight", async () => {
   await fc.assert(
     fc.property(

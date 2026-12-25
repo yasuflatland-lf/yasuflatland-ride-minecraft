@@ -12,13 +12,13 @@ import { MOTION } from "../../../src/domain/vehicle/motion/constants";
 import { FORMS } from "../../../src/domain/vehicle/motion/forms";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import type { VehicleTickInput } from "../../../src/domain/vehicle/vehicle";
+import { yaw } from "../../support/arbitraries";
 import { propertyValue } from "../../support/engineCommands";
 import { driveTicks } from "../../support/engineModel";
 import { waterSensors } from "../../support/waterDepth";
 
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
-const yaw = number(-180, 180);
 
 /** A stopped vehicle with no blocks around it. */
 function stillContext(onGround: boolean, waterDepth = 0): TickContext {

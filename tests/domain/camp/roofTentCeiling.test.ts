@@ -5,14 +5,14 @@ import {
   roofTentCeilingCells,
 } from "../../../src/domain/camp/roofTent/ceiling";
 import { forward } from "../../../src/domain/shared/vec";
+import { coordinate, yaw } from "../../support/arbitraries";
 
 const variants = fc.constantFrom("raised", "flat" as const);
 const origin = fc.record({
-  x: fc.double({ min: -200, max: 200, noNaN: true }),
+  x: coordinate(),
   y: fc.integer({ min: -50, max: 200 }),
-  z: fc.double({ min: -200, max: 200, noNaN: true }),
+  z: coordinate(),
 });
-const yaw = fc.double({ min: -360, max: 360, noNaN: true });
 
 it("covers every column whose centre lies inside the rotated footprint, all above the ridge", async () => {
   await fc.assert(

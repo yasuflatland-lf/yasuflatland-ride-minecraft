@@ -11,10 +11,15 @@ import {
   sameCell,
 } from "../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../src/domain/shared/vec";
-
 import { sameLocalCell } from "../../../src/domain/vehicle/kinds/camper/furniture";
+import {
+  cell,
+  WORLD_EDGE,
+  position as worldPosition,
+} from "../../support/arbitraries";
 
-const cell = fc
+// Cell keys and centers cover the full signed 32-bit range.
+const anyCell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
 
@@ -24,14 +29,12 @@ it("requires explicit conversion from a world position to a cell", () => {
 
 describe("parseCell", () => {
   it("preserves safe integer coordinates", async () => {
-    const coordinate = fc.maxSafeInteger();
+    // Parsing accepts every safe integer beyond the world edge.
+    const axis = fc.maxSafeInteger();
     await fc.assert(
-      fc.property(
-        fc.record({ x: coordinate, y: coordinate, z: coordinate }),
-        (c) => {
-          expect(parseCell({ ...c, extra: true })).toEqual(c);
-        },
-      ),
+      fc.property(fc.record({ x: axis, y: axis, z: axis }), (c) => {
+        expect(parseCell({ ...c, extra: true })).toEqual(c);
+      }),
     );
   });
 
@@ -44,7 +47,7 @@ describe("parseCell", () => {
     );
     await fc.assert(
       fc.property(
-        cell,
+        anyCell,
         fc.constantFrom("x", "y", "z"),
         invalidCoordinate,
         (c, axis, value) => {
@@ -63,7 +66,7 @@ describe("parseCell", () => {
 
 it("compares integer cells reflexively and symmetrically by their keys", async () => {
   await fc.assert(
-    fc.property(cell, cell, (a, b) => {
+    fc.property(anyCell, anyCell, (a, b) => {
       expect(sameCell(a, b)).toBe(cellKey(a) === cellKey(b));
       expect(sameCell(a, a)).toBe(true);
       expect(sameCell(a, b)).toBe(sameCell(b, a));
@@ -78,7 +81,7 @@ it("compares integer cells reflexively and symmetrically by their keys", async (
 it("centers a cell at the requested height within the same block", async () => {
   const height = fc.integer({ min: 0, max: 65535 }).map((n) => n / 65536);
   await fc.assert(
-    fc.property(cell, height, (c, dy) => {
+    fc.property(anyCell, height, (c, dy) => {
       expect(cellCenter(c, dy)).toEqual({
         x: c.x + 0.5,
         y: c.y + dy,
@@ -91,30 +94,24 @@ it("centers a cell at the requested height within the same block", async () => {
 });
 
 it("offsets a position to the cell midpoint on all three axes", async () => {
-  const coordinate = fc.double({ min: -1e6, max: 1e6, noNaN: true });
-  const from = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-  const index = fc.integer({ min: -1e6, max: 1e6 });
+  const from = worldPosition;
   await fc.assert(
-    fc.property(
-      from,
-      fc.record({ x: index, y: index, z: index }).map(cellOf),
-      (p, c) => {
-        const offset = offsetToCellCenter(p, c);
-        const target = cellCenter(c, 0.5);
-        for (const axis of ["x", "y", "z"] as const) {
-          expect(
-            Math.abs(p[axis] + offset[axis] - target[axis]),
-          ).toBeLessThanOrEqual(1e-9);
-        }
-      },
-    ),
+    fc.property(from, cell, (p, c) => {
+      const offset = offsetToCellCenter(p, c);
+      const target = cellCenter(c, 0.5);
+      for (const axis of ["x", "y", "z"] as const) {
+        expect(
+          Math.abs(p[axis] + offset[axis] - target[axis]),
+        ).toBeLessThanOrEqual(2 * WORLD_EDGE * Number.EPSILON);
+      }
+    }),
   );
 });
 
 describe("cellKey", () => {
   it("has equal keys exactly when integer cells have equal coordinates", async () => {
     await fc.assert(
-      fc.property(cell, cell, (a, b) => {
+      fc.property(anyCell, anyCell, (a, b) => {
         expect(cellKey(a) === cellKey(b)).toBe(
           a.x === b.x && a.y === b.y && a.z === b.z,
         );
@@ -125,7 +122,7 @@ describe("cellKey", () => {
 
   it("round-trips integer coordinates through the saved key", async () => {
     await fc.assert(
-      fc.property(cell, (c) => {
+      fc.property(anyCell, (c) => {
         expect(cellKey(c).split(",").map(Number)).toEqual([c.x, c.y, c.z]);
       }),
     );
@@ -137,8 +134,9 @@ describe("cellKey", () => {
 });
 
 describe("cellOf", () => {
-  const coordinate = fc.double({ noNaN: true, noDefaultInfinity: true });
-  const position = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+  // Flooring covers all finite doubles beyond the world edge.
+  const axis = fc.double({ noNaN: true, noDefaultInfinity: true });
+  const position = fc.record({ x: axis, y: axis, z: axis });
 
   it("floors every axis and is idempotent", async () => {
     await fc.assert(

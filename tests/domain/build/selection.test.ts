@@ -9,9 +9,15 @@ import {
 } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { cellIn } from "../../support/arbitraries";
 import { selectedBetween } from "../../support/buildSelection";
 
-const cell = fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() });
+// Selections can contain any signed 32-bit coordinates.
+const anyCell = fc.record({
+  x: fc.integer(),
+  y: fc.integer(),
+  z: fc.integer(),
+});
 const dimensionId = asDimensionId("minecraft:overworld");
 const material = blockStateOf("minecraft:oak_log", { pillar_axis: "x" });
 const origin = cellOf({ x: 0, y: 0, z: 0 });
@@ -19,8 +25,8 @@ const origin = cellOf({ x: 0, y: 0, z: 0 });
 it("replaces the box while retaining the dimension and material", async () => {
   await fc.assert(
     fc.property(
-      cell,
-      cell,
+      anyCell,
+      anyCell,
       fc.string(),
       fc.string(),
       (a, b, dimension, typeId) => {
@@ -42,8 +48,8 @@ it("replaces the box while retaining the dimension and material", async () => {
 });
 
 it("uses inclusive bounds for both endpoint orders", async () => {
-  const coordinate = fc.integer({ min: -12, max: 12 });
-  const endpoint = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+  // The tapped span must fit the copy volume to retain both endpoints.
+  const endpoint = cellIn(12);
   await fc.assert(
     fc.property(endpoint, endpoint, (a, b) => {
       const expected = {

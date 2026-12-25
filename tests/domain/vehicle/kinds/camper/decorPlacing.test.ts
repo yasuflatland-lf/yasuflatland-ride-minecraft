@@ -38,6 +38,7 @@ import { parkPose } from "../../../../../src/domain/vehicle/kinds/camper/parkPos
 import { DRAWER_GEAR_IDS } from "../../../../../src/domain/vehicle/kinds/camper/spec";
 import { compartmentCells } from "../../../../../src/domain/vehicle/kinds/camper/storagePlates";
 import { CAMPING_GEAR_IDS } from "../../../../../src/domain/vehicle/kinds/index";
+import { coordinate, yaw } from "../../../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../../../support/decorIds";
 import { defined } from "../../../../support/defined";
 
@@ -45,11 +46,10 @@ const SLOTS = CAMPER_FURNITURE.flatMap((f) =>
   f.slots.map((slot) => ({ kind: f.kind, slot })),
 );
 const location = fc.record({
-  x: fc.double({ min: -1e4, max: 1e4, noNaN: true }),
+  x: coordinate(),
   y: fc.integer({ min: -60, max: 300 }),
-  z: fc.double({ min: -1e4, max: 1e4, noNaN: true }),
+  z: coordinate(),
 });
-const yaw = fc.double({ min: -720, max: 720, noNaN: true });
 const pose = fc.tuple(location, yaw).map(([l, y]) => parkPose(l, y));
 const gear = fc.constantFrom(...CAMPING_GEAR_IDS);
 const ids = (slots: readonly { id: string }[]) => slots.map((s) => s.id);

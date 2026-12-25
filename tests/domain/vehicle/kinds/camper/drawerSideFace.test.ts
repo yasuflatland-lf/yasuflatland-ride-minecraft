@@ -10,9 +10,9 @@ import { CAMPER_SAVED } from "../../../../../src/domain/vehicle/kinds/camper/sav
 import { camperRoom } from "../../../../support/camperRoom";
 
 const pose = { x: 180.5, y: -60, z: 90.5, yaw: 0 };
-// Device cell (-2,-59,4) translated to the parked pose's counter cell, aisle +x.
-const cell = cellOf({ x: 179, y: -59, z: 89 });
-const eye = { x: cell.x + 1.7, y: cell.y + 0.52, z: cell.z + 0.7 };
+// Device drawer (-2,-59,4) translated to the parked pose's counter drawer, aisle +x.
+const drawer = cellOf({ x: 179, y: -59, z: 89 });
+const eye = { x: drawer.x + 1.7, y: drawer.y + 0.52, z: drawer.z + 0.7 };
 const ctx = (tick: number) => ({
   tick,
   location: pose,
@@ -50,9 +50,13 @@ function state(d: CamperDrive, tick: number) {
 }
 
 function tap(d: CamperDrive, faceY: number, faceX = 0, faceZ = 0.5) {
-  const point = { x: cell.x + faceX, y: cell.y + faceY, z: cell.z + faceZ };
+  const point = {
+    x: drawer.x + faceX,
+    y: drawer.y + faceY,
+    z: drawer.z + faceZ,
+  };
   return camperRoom(d).storage.pressStorage({
-    cell,
+    cell: drawer,
     point,
     tick: 200,
     eye,
@@ -87,11 +91,11 @@ it("uses the ray through an open upper drawer when a rerouted floor side face ha
       eye: head,
       direction,
     }),
-  ).toMatchObject({ cell });
-  expect(drawerAtHeight(floorPoint.y - cell.y)).toBeUndefined();
+  ).toMatchObject({ cell: drawer });
+  expect(drawerAtHeight(floorPoint.y - drawer.y)).toBeUndefined();
   expect(
     camperRoom(drive(true, false)).storage.pressStorage({
-      cell,
+      cell: drawer,
       point: floorPoint,
       tick: 200,
       eye: head,
@@ -101,7 +105,7 @@ it("uses the ray through an open upper drawer when a rerouted floor side face ha
   ).toBeUndefined();
   expect(
     camperRoom(d).storage.pressStorage({
-      cell,
+      cell: drawer,
       point: floorPoint,
       tick: 200,
       eye: head,

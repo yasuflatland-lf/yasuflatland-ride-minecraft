@@ -8,16 +8,21 @@ import {
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { blockCoordinate, cell } from "../../support/arbitraries";
 
-const coord = fc.integer({ min: -1000, max: 1000 });
-const cell = fc.record({ x: coord, y: coord, z: coord });
-const direction = cell
+const block = blockCoordinate();
+// Equal ranges on all axes let rays point steeply up and down.
+const component = blockCoordinate(1000);
+const direction = fc
+  .record({ x: component, y: component, z: component })
   .filter((v) => Math.hypot(v.x, v.y, v.z) > 0)
   .map((v) => {
     const length = Math.hypot(v.x, v.y, v.z);
     return { x: v.x / length, y: v.y / length, z: v.z / length };
   });
 const oblique = direction.filter((v) => Math.abs(v.y) < 0.99);
+// The ray needs to intersect the world height range within reach.
+const originHeight = blockCoordinate(1000);
 const positive = fc.integer({ min: 1, max: 300 });
 const defaults = {
   centerX: 0,
@@ -33,12 +38,12 @@ describe("virtualEndPoint", () => {
     await fc.assert(
       fc.property(
         fc.record({
-          x: coord,
+          x: block,
           y: fc.integer({
             min: OVERWORLD_RANGE.minY,
             max: OVERWORLD_RANGE.maxY - 2,
           }),
-          z: coord,
+          z: block,
         }),
         oblique,
         fc.integer({ min: 1, max: 60 }),
@@ -82,15 +87,15 @@ describe("virtualEndPoint", () => {
       await fc.assert(
         fc.property(
           fc.record({
-            x: coord,
+            x: block,
             y: fc.integer({
               min: range.minY,
               max: range.maxY,
             }),
-            z: coord,
+            z: block,
           }),
           direction,
-          coord,
+          originHeight,
           fc.integer({ min: 1, max: 60 }),
           (point, d, originY, distance) => {
             const axis = Math.abs(d.x) >= Math.abs(d.z) ? "x" : "z";
@@ -184,7 +189,7 @@ describe("virtualEndPoint", () => {
         cell,
         fc.integer({ min: 1, max: 4 }),
         fc.nat(20),
-        coord,
+        block,
         (point, scale, t, offset) => {
           const direction = { x: 3 * scale, y: 0, z: 4 * scale };
           const y = Math.max(
@@ -267,10 +272,10 @@ describe("apexHeight", () => {
       fc.property(
         cell,
         direction,
-        coord,
-        coord,
-        coord,
-        coord,
+        block,
+        block,
+        block,
+        block,
         (origin, d, baseY, cap, maxY, previous) => {
           const result = apexHeight({
             ...defaults,
@@ -316,7 +321,7 @@ describe("apexHeight", () => {
 
   it("lets either the cap or world height bind independently", async () => {
     await fc.assert(
-      fc.property(positive, positive, coord, (cap, space, baseY) => {
+      fc.property(positive, positive, block, (cap, space, baseY) => {
         const ray = {
           origin: { x: 0, y: baseY + 1000, z: 0 },
           direction: { x: 1, y: 0, z: 0 },
@@ -332,7 +337,7 @@ describe("apexHeight", () => {
     await fc.assert(
       fc.property(
         fc.integer({ min: 1, max: 299 }),
-        coord,
+        block,
         fc.integer({ min: 1, max: 50 }),
         fc.constantFrom(0.25, 0.75),
         (height, baseY, distance, fraction) => {

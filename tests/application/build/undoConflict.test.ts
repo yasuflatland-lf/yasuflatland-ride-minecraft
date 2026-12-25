@@ -16,7 +16,7 @@ import {
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("alex");
-const cell = cellOf({ x: 0, y: 64, z: 0 });
+const start = cellOf({ x: 0, y: 64, z: 0 });
 const before = blockStateOf("minecraft:dirt");
 const after = blockStateOf("minecraft:stone");
 
@@ -52,7 +52,7 @@ function setup() {
   };
 }
 
-function fill(cells = [cell]) {
+function fill(cells = [start]) {
   const e = setup();
   for (const c of cells) e.world.put(c, before);
   e.session.beginEdit();
@@ -178,7 +178,7 @@ describe("Undo conflicts", () => {
     for (const c of row.slice(1)) e.world.unreadableCells.add(cellKey(c));
     e.undo.execute({ playerId });
     e.jobs.step();
-    expect(e.world.stateAt(overworld, cell)).toEqual(before);
+    expect(e.world.stateAt(overworld, start)).toEqual(before);
     expect(e.session.hasHistory).toBe(false);
     expect(e.feedback.messages.at(-1)).toEqual({
       message: "undoDonePartial",
@@ -189,8 +189,8 @@ describe("Undo conflicts", () => {
 
   it("silently leaves an already reverted cell even when protected", () => {
     const e = fill();
-    e.world.put(cell, before);
-    e.world.protectedCells.add(cellKey(cell));
+    e.world.put(start, before);
+    e.world.protectedCells.add(cellKey(start));
     const writes = e.world.writes;
     e.undo.execute({ playerId });
     e.jobs.step();
@@ -205,11 +205,12 @@ describe("Undo conflicts", () => {
     "counts a %s cell and consumes its history",
     (reason) => {
       const e = fill();
-      if (reason === "protected") e.world.protectedCells.add(cellKey(cell));
-      if (reason === "failed") e.world.refusedCells.add(cellKey(cell));
-      if (reason === "kept") e.world.put(cell, blockStateOf("minecraft:chest"));
+      if (reason === "protected") e.world.protectedCells.add(cellKey(start));
+      if (reason === "failed") e.world.refusedCells.add(cellKey(start));
+      if (reason === "kept")
+        e.world.put(start, blockStateOf("minecraft:chest"));
       if (reason === "conflict")
-        e.world.put(cell, blockStateOf("minecraft:gold_block"));
+        e.world.put(start, blockStateOf("minecraft:gold_block"));
       const writes = e.world.writes;
       e.undo.execute({ playerId });
       e.jobs.step();
@@ -227,7 +228,7 @@ describe("Undo conflicts", () => {
     const e = fill();
     e.undo.execute({ playerId });
     e.jobs.step();
-    expect(e.world.stateAt(overworld, cell)).toEqual(before);
+    expect(e.world.stateAt(overworld, start)).toEqual(before);
     expect(e.feedback.messages.at(-1)).toEqual({
       message: "undoDone",
       count: 1,

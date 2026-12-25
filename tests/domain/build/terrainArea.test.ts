@@ -12,15 +12,10 @@ import {
 } from "../../../src/domain/build/terrain/area";
 import { isFillable } from "../../../src/domain/build/terrain/fillable";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
-
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell } from "../../support/arbitraries";
 
 const areaOf = (a: Cell, b: Cell) => terrainAreaOf(cellBox(a, b), a, b);
-const cell = fc.record({
-  x: fc.integer({ min: -100, max: 100 }),
-  y: fc.integer({ min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY }),
-  z: fc.integer({ min: -100, max: 100 }),
-});
 
 describe("terrainAreaOf", () => {
   it("keeps terrain heights in bounds for virtual endpoints and any box", async () => {

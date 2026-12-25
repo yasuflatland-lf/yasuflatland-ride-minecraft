@@ -13,6 +13,7 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell, WORLD_Y } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -33,8 +34,10 @@ import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("alex");
 const stone = blockStateOf("minecraft:stone");
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+// Leave room for the largest offset before the world height cap clamps the selection.
+const base = cell.map((c) =>
+  cellOf({ ...c, y: Math.min(c.y, WORLD_Y.max - 5) }),
+);
 const offset = fc.record({
   x: fc.integer({ min: 0, max: 5 }),
   y: fc.integer({ min: 0, max: 5 }),
@@ -64,7 +67,7 @@ function setup() {
 
 it("copies every selected shape directly and confirms their bounding box", async () => {
   await fc.assert(
-    fc.property(cell, offset, fc.boolean(), (from, delta, reverse) => {
+    fc.property(base, offset, fc.boolean(), (from, delta, reverse) => {
       const e = setup();
       const to = cellOf({
         x: from.x + delta.x,

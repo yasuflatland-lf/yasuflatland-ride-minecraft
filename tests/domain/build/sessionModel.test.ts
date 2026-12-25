@@ -26,13 +26,10 @@ import {
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { blockCoordinate, cell } from "../../support/arbitraries";
 
 const dimensionId = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone");
-const axis = fc.integer({ min: 0, max: 4 });
-const cell = fc
-  .record({ x: axis, y: fc.integer({ min: 64, max: 67 }), z: axis })
-  .map(cellOf);
 
 interface Model {
   created: StructureHandle[];
@@ -147,7 +144,12 @@ const taps = fc.oneof(
   ),
 );
 
-const boxes = fc.tuple(cell, cell).map(([from, to]) => cellBox(from, to));
+// Height edits and terrain confirmation require a footprint inside the copy and terrain limits.
+const axis = blockCoordinate(2).map((n) => n + 2);
+const near = fc
+  .record({ x: axis, y: fc.integer({ min: 64, max: 67 }), z: axis })
+  .map(cellOf);
+const boxes = fc.tuple(near, near).map(([from, to]) => cellBox(from, to));
 const confirmBox = fc.tuple(boxes, fc.boolean()).map(([box, selected]) =>
   command(`confirmBox(${fc.stringify(box)}, selected=${selected})`, (s) => {
     const selection = selectionOf(dimensionId, box, stone);

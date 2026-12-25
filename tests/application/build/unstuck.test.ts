@@ -10,6 +10,7 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell } from "../../support/arbitraries";
 import {
   cellKey,
   FakeBuildPlayers,
@@ -104,72 +105,61 @@ it("finishes without moving an owner who was not buried by the edit or no longer
       .constantFrom("absent", "dimension", "open", "unreadable")
       .map((condition) => ({ kind: "at completion", condition }) as const),
   );
-  const coordinate = fc.integer({ min: -128, max: 128 });
   await fc.assert(
-    fc.property(
-      reason,
-      fc
-        .record({
-          x: coordinate,
-          y: fc.integer({ min: 0, max: 100 }),
-          z: coordinate,
-        })
-        .map(cellOf),
-      (reason, feet) => {
-        const e = setup(feet);
-        const key = cellKey(feet);
-        function* plan(): Generator<PlannedChange> {
-          if (reason.kind === "untouched") {
-            e.world.put(feet, blockStateOf(reason.block));
-            yield { cell: cellOf({ ...feet, x: feet.x + 1 }), after: stone };
-          } else if (reason.kind === "skipped") {
-            e.world.put(feet, stone);
-            if (reason.outcome === "refused") e.world.refusedCells.add(key);
-            if (reason.outcome === "protected") e.world.protectedCells.add(key);
-            yield {
-              cell: feet,
-              after:
-                reason.outcome === "unchanged"
-                  ? stone
-                  : blockStateOf("minecraft:dirt"),
-              ...(reason.outcome === "conflict" ? { expected: AIR } : {}),
-            };
-          } else {
-            yield { cell: feet, after: stone };
-            if (reason.kind === "at completion") {
-              switch (reason.condition) {
-                case "absent":
-                  e.players.occupants.delete(owner);
-                  break;
-                case "dimension":
-                  e.players.occupants.set(owner, { dimensionId: nether, feet });
-                  break;
-                case "open":
-                  e.world.put(feet, blockStateOf("minecraft:water"));
-                  break;
-                case "unreadable":
-                  e.world.unreadableCells.add(key);
-                  break;
-              }
+    fc.property(reason, cell, (reason, feet) => {
+      const e = setup(feet);
+      const key = cellKey(feet);
+      function* plan(): Generator<PlannedChange> {
+        if (reason.kind === "untouched") {
+          e.world.put(feet, blockStateOf(reason.block));
+          yield { cell: cellOf({ ...feet, x: feet.x + 1 }), after: stone };
+        } else if (reason.kind === "skipped") {
+          e.world.put(feet, stone);
+          if (reason.outcome === "refused") e.world.refusedCells.add(key);
+          if (reason.outcome === "protected") e.world.protectedCells.add(key);
+          yield {
+            cell: feet,
+            after:
+              reason.outcome === "unchanged"
+                ? stone
+                : blockStateOf("minecraft:dirt"),
+            ...(reason.outcome === "conflict" ? { expected: AIR } : {}),
+          };
+        } else {
+          yield { cell: feet, after: stone };
+          if (reason.kind === "at completion") {
+            switch (reason.condition) {
+              case "absent":
+                e.players.occupants.delete(owner);
+                break;
+              case "dimension":
+                e.players.occupants.set(owner, { dimensionId: nether, feet });
+                break;
+              case "open":
+                e.world.put(feet, blockStateOf("minecraft:water"));
+                break;
+              case "unreadable":
+                e.world.unreadableCells.add(key);
+                break;
             }
           }
         }
-        if (reason.kind === "at write")
-          vi.spyOn(e.players, "occupantOf").mockReturnValueOnce(
-            reason.occupant === "absent"
-              ? undefined
-              : { dimensionId: nether, feet },
-          );
-        e.start(plan());
-        e.jobs.step();
-        expect(e.world.writes).toBe(reason.kind === "skipped" ? 0 : 1);
-        if (reason.kind === "at write")
-          expect(e.world.stateAt(overworld, feet)).toEqual(stone);
-        expect(e.repo.get(owner)?.isEditing).toBe(false);
-        expect(e.players.moves).toEqual([]);
-        expect(e.log.warn).not.toHaveBeenCalled();
-      },
-    ),
+      }
+      if (reason.kind === "at write")
+        vi.spyOn(e.players, "occupantOf").mockReturnValueOnce(
+          reason.occupant === "absent"
+            ? undefined
+            : { dimensionId: nether, feet },
+        );
+      e.start(plan());
+      e.jobs.step();
+      expect(e.world.writes).toBe(reason.kind === "skipped" ? 0 : 1);
+      if (reason.kind === "at write")
+        expect(e.world.stateAt(overworld, feet)).toEqual(stone);
+      expect(e.repo.get(owner)?.isEditing).toBe(false);
+      expect(e.players.moves).toEqual([]);
+      expect(e.log.warn).not.toHaveBeenCalled();
+    }),
   );
 });
 

@@ -21,11 +21,10 @@ import {
   sub3,
 } from "../../../src/domain/shared/vec";
 import { toLocal } from "../../../src/domain/vehicle/seats";
+import { point2In, position, yaw } from "../../support/arbitraries";
 
-const yaw = fc.double({ min: -720, max: 720, noNaN: true });
 const reach = fc.double({ min: -20, max: 20, noNaN: true });
-const coord = fc.double({ min: -3e7, max: 3e7, noNaN: true });
-const point = fc.record({ x: coord, z: coord });
+const point = point2In();
 const unit = yaw.map(forward);
 
 describe("vec", () => {
@@ -210,8 +209,6 @@ it("converts degrees and computes forward with exact arithmetic", async () => {
 });
 
 describe("distances", () => {
-  const position = fc.record({ x: coord, y: coord, z: coord });
-
   it("squared distance is symmetric, nonnegative, and zero at the same point", async () => {
     await fc.assert(
       fc.property(position, position, (a, b) => {

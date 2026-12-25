@@ -16,15 +16,16 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 
 const dimensionId = asDimensionId("minecraft:overworld");
-const cell = fc
+// The saved coordinates cover the full signed 32-bit range.
+const anyCell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
 const entry: fc.Arbitrary<UndoEntry> = fc.oneof(
-  cell.map((cell) => ({
+  anyCell.map((cell) => ({
     kind: "cells" as const,
     record: { dimensionId, changes: [{ cell, before: AIR, after: AIR }] },
   })),
-  fc.tuple(cell, fc.string({ minLength: 1 })).map(([cell, name]) => ({
+  fc.tuple(anyCell, fc.string({ minLength: 1 })).map(([cell, name]) => ({
     kind: "snapshot" as const,
     snapshot: {
       dimensionId,
@@ -85,7 +86,7 @@ it("take then put back restores every entry in order without trimming or replaci
 
 it("retains optional pre-edit selections on the newest entries after eviction", async () => {
   const selectionChange = fc.option(
-    fc.tuple(cell, cell, cell, cell).map(([a, b, c, d]) => ({
+    fc.tuple(anyCell, anyCell, anyCell, anyCell).map(([a, b, c, d]) => ({
       before: cellBox(a, b),
       beforeTaps: { from: a, to: b },
       after: cellBox(c, d),

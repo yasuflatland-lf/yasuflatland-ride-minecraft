@@ -53,7 +53,7 @@ import { FakeStructureStore } from "./fakes/structureStore";
 
 const alex = asPlayerId("alex");
 const material = blockStateOf("minecraft:stone");
-const cell = cellOf({ x: 0, y: 64, z: 0 });
+const start = cellOf({ x: 0, y: 64, z: 0 });
 const end = cellOf({ x: 0, y: 66, z: 3 });
 const ray = {
   origin: { x: -5, y: 66.5, z: 3.5 },
@@ -101,7 +101,7 @@ it("shares one aim sample between the preview and tap target placement", () => {
     setup();
   blocks.heightRanges.set(nether, NETHER_RANGE);
   const clampedEnd = { ...end, y: NETHER_RANGE.maxY };
-  startAt(session, { dimensionId: nether, cell, material });
+  startAt(session, { dimensionId: nether, cell: start, material });
   const flow = session.flow;
   const sample = {
     input: "touch",
@@ -125,7 +125,7 @@ it("shares one aim sample between the preview and tap target placement", () => {
 
 it("hides an inactive player's target without reading aim", () => {
   const { preview, aim, targets } = setup(false);
-  targets.show(alex, { dimensionId: nether, cell });
+  targets.show(alex, { dimensionId: nether, cell: start });
 
   preview.refresh(alex, 0);
 
@@ -135,7 +135,7 @@ it("hides an inactive player's target without reading aim", () => {
 
 it("hides a target when the marked dimension differs from the player's dimension", () => {
   const { session, preview, aim, targets } = setup();
-  startAt(session, { dimensionId: overworld, cell, material });
+  startAt(session, { dimensionId: overworld, cell: start, material });
   targets.show(alex, { dimensionId: overworld, cell: end });
   aim.mockReturnValue({
     input: "touch",
@@ -149,7 +149,7 @@ it("hides a target when the marked dimension differs from the player's dimension
 
 it("draws the marker for its owner in the flow dimension on alternate redraws", () => {
   const { session, preview, feedback, aim } = setup();
-  startAt(session, { dimensionId: nether, cell, material });
+  startAt(session, { dimensionId: nether, cell: start, material });
   preview.execute(0);
   preview.execute(interval);
   preview.execute(2 * interval);
@@ -166,7 +166,7 @@ it("draws the marker for its owner in the flow dimension on alternate redraws", 
 
 it("follows the aimed block and falls back to the air plane without changing the flow", () => {
   const { session, preview, feedback, aim } = setup();
-  startAt(session, { dimensionId: overworld, cell, material });
+  startAt(session, { dimensionId: overworld, cell: start, material });
   const flow = session.flow;
   const hit = cellOf({ x: 4, y: 70, z: 2 });
   aim.mockReturnValue({
@@ -188,7 +188,7 @@ it("follows the aimed block and falls back to the air plane without changing the
 
 it("shows a virtual end marker beyond touch reach only for pointer aim", () => {
   const { session, preview, feedback, aim } = setup();
-  startAt(session, { dimensionId: overworld, cell, material });
+  startAt(session, { dimensionId: overworld, cell: start, material });
   for (const input of ["touch", "pointer"] as const) {
     aim.mockReturnValue({ input, ray });
     preview.execute(0);
@@ -201,16 +201,20 @@ it("shows a virtual end marker beyond touch reach only for pointer aim", () => {
 it("keeps a fixed endpoint and does not preview an unrelated clipboard", () => {
   const { session, preview, feedback, aim } = setup();
   selectBetween(session, {
-    from: cell,
+    from: start,
     to: end,
     dimensionId: overworld,
     material,
   });
   holdClipboard(
     session,
-    structureClipboard(cellBox(cell, end), () => material),
+    structureClipboard(cellBox(start, end), () => material),
   );
-  aim.mockReturnValue({ input: "pointer", ray, block: { cell, face: "up" } });
+  aim.mockReturnValue({
+    input: "pointer",
+    ray,
+    block: { cell: start, face: "up" },
+  });
   preview.execute(0);
   expect(feedback.previews[0]?.set).toEqual(
     previewModel(session.flow, { blink: true }).set,
@@ -225,18 +229,18 @@ it("can draw the start marker before the enter delay and clears it with the sele
   const { session, preview, feedback, repo, aim } = setup(false);
   preview.execute(0);
   expect(aim).not.toHaveBeenCalled();
-  session.tapBlock(nether, cell, material, NETHER_RANGE);
+  session.tapBlock(nether, start, material, NETHER_RANGE);
   preview.execute(1);
   expect(aim).not.toHaveBeenCalled();
   expect(feedback.previews).toEqual([]);
   preview.refresh(alex, 1);
   expect(feedback.previews).toHaveLength(1);
   expect(feedback.previews[0]?.set.startMarker).toEqual(
-    cornerMarkerEdges(cell),
+    cornerMarkerEdges(start),
   );
   feedback.previews.length = 0;
   new ClearSelection(repo, feedback).execute({ playerId: alex });
-  session.confirmBox(selectionOf(overworld, cellBox(cell, end), AIR));
+  session.confirmBox(selectionOf(overworld, cellBox(start, end), AIR));
   preview.execute(2 * interval);
   expect(feedback.previews).toEqual([]);
 });
@@ -244,7 +248,7 @@ it("can draw the start marker before the enter delay and clears it with the sele
 it("uses the confirmation height calculation for roofs without mutating the session", () => {
   const { session, preview, feedback, aim, blocks } = setup();
   selectBetween(session, {
-    from: cell,
+    from: start,
     to: cellOf({ x: 8, y: 64, z: 4 }),
     dimensionId: nether,
     material,
@@ -269,13 +273,17 @@ it("uses the confirmation height calculation for roofs without mutating the sess
 it("draws a fixed paste box in the tapped dimension without reading aim", () => {
   const { session, preview, feedback, aim } = setup();
   session.completeCopy(
-    selectionOf(overworld, cellBox(cell, end), AIR),
-    structureClipboard(cellBox(cell, end)),
+    selectionOf(overworld, cellBox(start, end), AIR),
+    structureClipboard(cellBox(start, end)),
   );
-  aim.mockReturnValue({ input: "pointer", ray, block: { cell, face: "up" } });
+  aim.mockReturnValue({
+    input: "pointer",
+    ray,
+    block: { cell: start, face: "up" },
+  });
   preview.execute(0);
   expect(feedback.previews).toEqual([]);
-  session.tapPaste(blockTapOf(nether, cell, "up"), 0, "east");
+  session.tapPaste(blockTapOf(nether, start, "up"), 0, "east");
   preview.execute(0);
   aim.mockReturnValue(undefined);
   preview.execute(0);
@@ -284,7 +292,7 @@ it("draws a fixed paste box in the tapped dimension without reading aim", () => 
   expect(feedback.previews[0]?.dimensionId).toBe(nether);
   expect(aim).not.toHaveBeenCalled();
   session.pasted();
-  session.tapPaste(blockTapOf(overworld, cell, "up"), 0, "east");
+  session.tapPaste(blockTapOf(overworld, start, "up"), 0, "east");
   preview.execute(0);
   expect(feedback.previews).toHaveLength(2);
 });
@@ -293,7 +301,7 @@ it("keeps concurrent players and their aim targets separate", () => {
   const { session, repo, preview, feedback, aim } = setup();
   const bob = asPlayerId("bob");
   const other = repo.getOrCreate(bob);
-  startAt(session, { dimensionId: overworld, cell, material });
+  startAt(session, { dimensionId: overworld, cell: start, material });
   startAt(other, { dimensionId: nether, cell: end, material });
   const modes = new UpdateBuildModes(
     repo,
@@ -307,7 +315,7 @@ it("keeps concurrent players and their aim targets separate", () => {
   aim.mockImplementation((id) => ({
     input: "pointer",
     ray,
-    block: { cell: id === alex ? end : cell, face: "up" },
+    block: { cell: id === alex ? end : start, face: "up" },
   }));
   preview.execute(0);
   expect(feedback.previews).toEqual([
@@ -319,7 +327,7 @@ it("keeps concurrent players and their aim targets separate", () => {
     {
       playerId: bob,
       dimensionId: nether,
-      set: previewModel(other.flow, { blink: true, end: cell }).set,
+      set: previewModel(other.flow, { blink: true, end: start }).set,
     },
   ]);
 });
@@ -371,7 +379,7 @@ it("reports height-step sizes only on changes and resets each player's memo on e
         if (layer === undefined) return undefined;
         return {
           input: "pointer",
-          ray: { ...ray, origin: { ...ray.origin, y: cell.y + layer - 0.5 } },
+          ray: { ...ray, origin: { ...ray.origin, y: start.y + layer - 0.5 } },
         };
       });
       function enterShape(id: PlayerId) {
@@ -382,8 +390,12 @@ it("reports height-step sizes only on changes and resets each player's memo on e
         session.clearSelection();
         const corners = {
           dimensionId: overworld,
-          from: cell,
-          to: cellOf({ ...cell, x: cell.x + width - 1, z: cell.z + depth - 1 }),
+          from: start,
+          to: cellOf({
+            ...start,
+            x: start.x + width - 1,
+            z: start.z + depth - 1,
+          }),
           material,
         };
         if (heightLocked) {
@@ -427,10 +439,14 @@ it("reports height-step sizes only on changes and resets each player's memo on e
             const session = repo.getOrCreate(id);
             session.clearSelection();
             if (action.flow === "point1")
-              startAt(session, { dimensionId: overworld, cell, material });
+              startAt(session, {
+                dimensionId: overworld,
+                cell: start,
+                material,
+              });
             if (action.flow === "selected")
               selectBetween(session, {
-                from: cell,
+                from: start,
                 to: end,
                 dimensionId: overworld,
                 material,
@@ -438,8 +454,8 @@ it("reports height-step sizes only on changes and resets each player's memo on e
             if (action.flow === "pasteAim")
               copyToClipboard(
                 session,
-                selectionOf(overworld, cellBox(cell, end), material),
-                structureClipboard(cellBox(cell, end)),
+                selectionOf(overworld, cellBox(start, end), material),
+                structureClipboard(cellBox(start, end)),
               );
           } else repo.remove(id);
           previousSizes.delete(id);
@@ -458,7 +474,7 @@ it("reports height-step sizes only on changes and resets each player's memo on e
 it("reports a locked cylinder once and ignores changes in aim", () => {
   const { session, preview, feedback, aim } = setup();
   aimLiveHeight(session, {
-    from: cell,
+    from: start,
     to: cellOf({ x: 8, y: 64, z: 4 }),
     dimensionId: overworld,
     material,
@@ -483,12 +499,12 @@ it("refreshes the paste hint each interval without requiring an aimed block", ()
   const { session, preview, feedback } = setup();
   preview.execute(0);
   expect(feedback.modes).toEqual([]);
-  const clipboard = structureClipboard(cellBox(cell, end), (at) =>
-    at.y === cell.y ? material : undefined,
+  const clipboard = structureClipboard(cellBox(start, end), (at) =>
+    at.y === start.y ? material : undefined,
   );
   copyToClipboard(
     session,
-    selectionOf(overworld, cellBox(cell, end), material),
+    selectionOf(overworld, cellBox(start, end), material),
     clipboard,
   );
   for (let tick = 1; tick <= 3 * interval; tick++) preview.execute(tick);
@@ -509,23 +525,23 @@ it("never shows paste hints in other flows or outside build mode", () => {
   const { session, preview, feedback } = setup();
   holdClipboard(
     session,
-    structureClipboard(cellBox(cell, end), () => material),
+    structureClipboard(cellBox(start, end), () => material),
   );
   for (const kind of ["idle", "point1", "selected", "heightStep"] as const) {
     session.clearSelection();
     if (kind === "point1")
-      startAt(session, { dimensionId: overworld, cell, material });
+      startAt(session, { dimensionId: overworld, cell: start, material });
     if (kind === "selected")
       selectBetween(session, {
-        from: cell,
+        from: start,
         to: end,
         dimensionId: overworld,
         material,
       });
     if (kind === "heightStep") {
       selectBetween(session, {
-        from: cell,
-        to: cellOf({ ...end, x: cell.x + 1 }),
+        from: start,
+        to: cellOf({ ...end, x: start.x + 1 }),
         dimensionId: overworld,
         material,
       });
@@ -538,7 +554,7 @@ it("never shows paste hints in other flows or outside build mode", () => {
   const inactive = setup(false);
   holdClipboard(
     inactive.session,
-    structureClipboard(cellBox(cell, end), () => material),
+    structureClipboard(cellBox(start, end), () => material),
   );
   inactive.preview.execute(0);
   expect(inactive.feedback.modes).toEqual([]);
@@ -549,13 +565,13 @@ it("idle after New copy draws no paste layers or hints with a held clipboard", a
     fc.property(fc.boolean(), fc.nat({ max: 100 }), (hit, redraw) => {
       const { session, feedback, aim, preview } = setup();
       session.completeCopy(
-        selectionOf(overworld, cellBox(cell, end), AIR),
-        structureClipboard(cellBox(cell, end), () => material),
+        selectionOf(overworld, cellBox(start, end), AIR),
+        structureClipboard(cellBox(start, end), () => material),
       );
       session.startNewCopy();
       aim.mockReturnValue(
         hit
-          ? { input: "pointer", ray, block: { cell, face: "up" } }
+          ? { input: "pointer", ray, block: { cell: start, face: "up" } }
           : { input: "pointer", ray },
       );
       preview.execute(redraw * interval);
@@ -575,11 +591,11 @@ it("shows the paste hint, and shows the outline and white anchor marker after a 
       (x, y, z, hit) => {
         const { session, preview, feedback } = setup();
         const box = cellBox(
-          cell,
+          start,
           cellOf({
-            x: cell.x + x - 1,
-            y: cell.y + y - 1,
-            z: cell.z + z - 1,
+            x: start.x + x - 1,
+            y: start.y + y - 1,
+            z: start.z + z - 1,
           }),
         );
         const clipboard = structureClipboard(box, () => material);
@@ -623,13 +639,13 @@ it("outlines the rotated paste box at each heading", async () => {
     fc.property(fc.constantFrom(0, 1, 2, 3), (turn) => {
       const { session, preview, feedback } = setup();
       session.completeCopy(
-        selectionOf(overworld, cellBox(cell, end), AIR),
-        structureClipboard(cellBox(cell, end)),
+        selectionOf(overworld, cellBox(start, end), AIR),
+        structureClipboard(cellBox(start, end)),
       );
       const facing = (["east", "south", "west", "north"] as const)[
         turn
       ] as Facing;
-      session.tapPaste(blockTapOf(nether, cell, "up"), 0, facing);
+      session.tapPaste(blockTapOf(nether, start, "up"), 0, facing);
       preview.execute(0);
       const anchor = cellOf({ x: 0, y: 65, z: 0 });
       const max = [
@@ -654,7 +670,7 @@ it("outlines the rotated paste box at each heading", async () => {
 
 it("shows the copied orientation on resume and leaves the position prompt visible", () => {
   const e = setup();
-  const box = cellBox(cell, end);
+  const box = cellBox(start, end);
   e.session.completeCopy(
     selectionOf(overworld, box, AIR),
     structureClipboard(box),
@@ -664,7 +680,7 @@ it("shows the copied orientation on resume and leaves the position prompt visibl
   e.aim.mockReturnValue({
     input: "pointer",
     ray: { ...ray, direction: facingVector("south") },
-    block: { cell, face: "up" },
+    block: { cell: start, face: "up" },
   });
   e.preview.refreshAfterPastePress(alex, 1);
   expect(e.feedback.previews).toEqual([]);
@@ -678,10 +694,10 @@ it("shows the copied orientation on resume and leaves the position prompt visibl
 it("refreshes only the requested player's rotated paste between outline ticks", () => {
   const e = setup();
   e.session.completeCopy(
-    selectionOf(overworld, cellBox(cell, end), AIR),
-    structureClipboard(cellBox(cell, end)),
+    selectionOf(overworld, cellBox(start, end), AIR),
+    structureClipboard(cellBox(start, end)),
   );
-  e.session.tapPaste(blockTapOf(nether, cell, "up"), 0, "east");
+  e.session.tapPaste(blockTapOf(nether, start, "up"), 0, "east");
   e.preview.execute(0);
   e.session.rotatePaste();
   e.feedback.previews.length = 0;
@@ -720,7 +736,7 @@ it("shows the effective degrees for every facing and manual turn, including no t
       fc.boolean(),
       (copied, gaze, manualTurn, hit) => {
         const e = setup();
-        const box = cellBox(cell, end);
+        const box = cellBox(start, end);
         e.session.completeCopy(selectionOf(overworld, box, AIR), {
           ...structureClipboard(box),
           facing: copied,
@@ -729,9 +745,9 @@ it("shows the effective degrees for every facing and manual turn, including no t
         e.aim.mockReturnValue({
           input: "pointer",
           ray: { ...ray, direction: facingVector(gaze) },
-          block: hit ? { cell, face: "up" } : undefined,
+          block: hit ? { cell: start, face: "up" } : undefined,
         });
-        if (hit) e.session.tapPaste(blockTapOf(nether, cell, "up"), 0, gaze);
+        if (hit) e.session.tapPaste(blockTapOf(nether, start, "up"), 0, gaze);
         const expected =
           ((FACINGS.indexOf(hit ? gaze : copied) -
             FACINGS.indexOf(copied) +
@@ -859,7 +875,7 @@ it("shows the live size while aiming the base height, once per change", () => {
 it("redraws the rotated outline and tap markers on the next outline tick", () => {
   const { repo, feedback, session, preview } = setup();
   aimLiveHeight(session, {
-    from: cell,
+    from: start,
     to: end,
     dimensionId: nether,
     material,

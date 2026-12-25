@@ -16,6 +16,7 @@ import {
 } from "../../../src/domain/warp/landing";
 import { parseWarpName } from "../../../src/domain/warp/warpName";
 import { orderForPlayer, pageOf } from "../../../src/domain/warp/warpOrder";
+import { position } from "../../support/arbitraries";
 import { cell, point } from "./arbitraries";
 
 it("orders a permutation by dimension, distance, name and id without mutating inputs", async () => {
@@ -58,12 +59,11 @@ it("orders a permutation by dimension, distance, name and id without mutating in
 });
 
 it("orders points by nondecreasing distance to their block centres", async () => {
-  const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
   await fc.assert(
     fc.property(
       fc.array(point, { minLength: 2, maxLength: 4 }),
       point,
-      fc.record({ x: coordinate, y: coordinate, z: coordinate }),
+      position,
       (points, player, position) => {
         const dimension = player.dimension;
         const ordered = orderForPlayer(

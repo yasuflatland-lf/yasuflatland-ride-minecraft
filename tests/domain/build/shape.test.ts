@@ -13,11 +13,13 @@ import {
   stylesFor,
 } from "../../../src/domain/build/shape/shape";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { cellIn } from "../../support/arbitraries";
 
 const axes = ["x", "y", "z"] as const;
 const axisArb = fc.constantFrom(...axes);
-const coord = fc.integer({ min: -4, max: 4 });
-const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
+// The properties enumerate every cell between independently chosen corners.
+const near = cellIn(4);
+// Shape classification also covers the full signed 32-bit range.
 const anyCell = fc
   .record({
     x: fc.integer(),
@@ -27,7 +29,7 @@ const anyCell = fc
   .map(cellOf);
 const styles: ShapeStyle[] = ["fill", "frame", "faces", "walls"];
 const keys = (cells: Iterable<Cell>) => [...cells].map(cellKey).sort();
-const smallShape = fc.tuple(cell, cell).map(([a, b]) => shapeOf(a, b));
+const smallShape = fc.tuple(near, near).map(([a, b]) => shapeOf(a, b));
 const granite = blockStateOf("minecraft:stone", { variant: "granite" });
 const pattern = uniformPattern(granite);
 
@@ -72,7 +74,7 @@ describe("Shape", () => {
 
   it("counts distinct cells inside the bounds, with hollow styles contained in fill", async () => {
     await fc.assert(
-      fc.property(cell, cell, (a, b) => {
+      fc.property(near, near, (a, b) => {
         const shape = shapeOf(a, b);
         const box = cellBox(a, b);
         const fill = new Set(keys(cellsOfShape(shape, "fill")));
@@ -92,7 +94,7 @@ describe("Shape", () => {
 
   it("selects exactly the boundary cells for each hollow style", async () => {
     await fc.assert(
-      fc.property(cell, cell, axisArb, (a, b, flat) => {
+      fc.property(near, near, axisArb, (a, b, flat) => {
         const box = cellBox(a, b);
         const plate = cellBox(a, cellOf({ ...b, [flat]: a[flat] }));
         const shapes: Exclude<Shape, { kind: "line" }>[] = [
@@ -139,7 +141,7 @@ describe("Shape", () => {
   it("makes lines axis-aligned and contiguous in either endpoint order", async () => {
     await fc.assert(
       fc.property(
-        cell,
+        near,
         axisArb,
         fc.integer({ min: 1, max: 8 }),
         fc.boolean(),
@@ -165,7 +167,7 @@ describe("Shape", () => {
   it("fills hollow shapes when a relevant dimension leaves no interior", async () => {
     await fc.assert(
       fc.property(
-        cell,
+        near,
         axisArb,
         fc.integer({ min: 1, max: 2 }),
         fc.integer({ min: 3, max: 7 }),

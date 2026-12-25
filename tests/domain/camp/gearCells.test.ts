@@ -6,15 +6,11 @@ import {
   tableOrigin,
   tableYaw,
 } from "../../../src/domain/camp/table";
-import { cellOf } from "../../../src/domain/shared/cells";
-
-const coordinate = fc.integer({ min: -10000, max: 10000 });
-const location = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-const angle = fc.double({ min: -720, max: 720, noNaN: true });
+import { yaw as angle, cell } from "../../support/arbitraries";
 
 it("recovers both raised table cells from the midpoint in either orientation", async () => {
   await fc.assert(
-    fc.property(location.map(cellOf), angle, (clicked, playerYaw) => {
+    fc.property(cell, angle, (clicked, playerYaw) => {
       const yaw = tableYaw(playerYaw);
       expect(
         campGearCells({
@@ -29,7 +25,7 @@ it("recovers both raised table cells from the midpoint in either orientation", a
 
 it("uses the containing cell for each single-cell kind", async () => {
   await fc.assert(
-    fc.property(location, angle, (point, yaw) => {
+    fc.property(cell, angle, (point, yaw) => {
       const at = { x: point.x + 0.75, y: point.y + 0.1, z: point.z + 0.5 };
       for (const kind of [
         "chair",
@@ -44,7 +40,7 @@ it("uses the containing cell for each single-cell kind", async () => {
 
 it("counts only the nine floor cells under a ground roof tent", async () => {
   await fc.assert(
-    fc.property(location, angle, (at, yaw) => {
+    fc.property(cell, angle, (at, yaw) => {
       const cells = campGearCells({ kind: "roof_tent", location: at, yaw });
       expect(cells).toHaveLength(9);
       for (const dx of [-1, 0, 1])

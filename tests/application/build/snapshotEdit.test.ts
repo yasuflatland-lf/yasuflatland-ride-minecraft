@@ -14,17 +14,16 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cellIn } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
 import { holdClipboard } from "../../support/buildSession";
 import { overworld as dimensionId, FakeFeedback } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("alex");
-const coordinate = fc.integer({ min: -3, max: 3 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-const boxes = fc
-  .tuple(cell, cell)
-  .map(([a, b]) => cellBox(cellOf(a), cellOf(b)));
+// Each snapshot enumerates every cell between the two sampled corners.
+const near = cellIn(3);
+const boxes = fc.tuple(near, near).map(([a, b]) => cellBox(a, b));
 const box = cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 }));
 
 function setup() {

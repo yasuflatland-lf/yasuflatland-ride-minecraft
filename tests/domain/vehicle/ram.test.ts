@@ -19,6 +19,7 @@ const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
 // fc.double draws most values within a hair of 0, so it barely turns the
 // vehicle off the z axis. Whole hundredths of a degree cover every heading.
+// Integer hundredths keep the sampled decimal headings exact.
 const yaw = fc.integer({ min: -18_000, max: 18_000 }).map((c) => c / 100);
 const fastSpeed = number(SPEC.ramMinSpeed + 0.001, SUV_SPEC.maxSpeed);
 const fastReverse = number(-SUV_SPEC.maxReverse, -SPEC.ramMinSpeed - 0.001);

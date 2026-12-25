@@ -21,6 +21,7 @@ import {
   SEAT_EXIT_POLICY,
   seatExitSpot,
 } from "../../../src/domain/vehicle/seatExit";
+import { blockCoordinate, blockY } from "../../support/arbitraries";
 
 const berry = "minecraft:sweet_berry_bush";
 const hazards = new Set([...STAND_HAZARDS, berry]);
@@ -88,13 +89,13 @@ const height = fc.oneof(
   { weight: 3, arbitrary: fc.constantFrom(0.5, 0.9375) },
   fc.constantFrom(0, 0.49),
 );
-const coordinate = fc.integer({ min: -50, max: 50 });
+const coordinate = blockCoordinate();
 const horizontal = fc
   .tuple(coordinate, fc.constantFrom(0, 0.25, 0.299, 0.5, 0.701, 0.75))
   .map(([n, offset]) => n + offset);
 const point = fc.record({
   x: horizontal,
-  y: fc.tuple(coordinate, height).map(([n, offset]) => n + offset),
+  y: fc.tuple(blockY, height).map(([n, offset]) => n + offset),
   z: horizontal,
 });
 

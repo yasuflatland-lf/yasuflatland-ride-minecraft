@@ -6,6 +6,7 @@ import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -17,14 +18,10 @@ import { wandFixture } from "./fakes/pressWand";
 const playerId = asPlayerId("builder");
 const player = { playerId, dimensionId: nether };
 const stone = blockStateOf("minecraft:stone");
-const coord = fc.integer({ min: -80, max: 80 });
+// Leave room in the Nether for the roof and stair goals above the start.
 const cells = fc
-  .record({
-    x: coord,
-    y: fc.integer({ min: 0, max: 80 }),
-    z: coord,
-  })
-  .map(cellOf);
+  .tuple(cell, fc.integer({ min: 0, max: 80 }))
+  .map(([c, y]) => cellOf({ ...c, y }));
 
 it("sets a one-cell endpoint on the second block press and ignores later gaze", async () => {
   const { repo, press, world, feedback } = wandFixture();

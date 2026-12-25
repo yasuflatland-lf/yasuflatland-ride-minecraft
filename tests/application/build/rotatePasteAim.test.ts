@@ -11,6 +11,7 @@ import { selectionOf } from "../../../src/domain/build/selection";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
 import {
   enterHeightStep,
@@ -20,8 +21,6 @@ import {
 import { FakeFeedback, FakeSessions, fakePlacerMemory, nether } from "./fakes";
 
 const playerId = asPlayerId("p");
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 
 it("hints and preserves every inactive flow, including a missing session", async () => {
   await fc.assert(

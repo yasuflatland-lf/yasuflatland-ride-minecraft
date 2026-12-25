@@ -15,6 +15,7 @@ import type { BuildSession } from "../../../src/domain/build/session";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -34,12 +35,6 @@ import {
   stone,
   to,
 } from "./fakes/menuChoices";
-
-const cell = fc.record({
-  x: fc.integer({ min: -20, max: 20 }),
-  y: fc.integer({ min: 0, max: 319 }),
-  z: fc.integer({ min: -20, max: 20 }),
-});
 
 const command = { playerId };
 const tick = 17;

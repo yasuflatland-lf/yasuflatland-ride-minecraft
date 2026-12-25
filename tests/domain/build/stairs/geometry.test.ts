@@ -25,18 +25,21 @@ import {
   NETHER_RANGE,
   OVERWORLD_RANGE,
 } from "../../../helpers/buildHeightRange";
+import { blockCoordinate } from "../../../support/arbitraries";
 
 const { minY: worldBottomY, maxY: worldTopY } = OVERWORLD_RANGE;
 const { stairHeadroom } = BUILD_SPEC;
 const axis = fc.constantFrom("x" as const, "z" as const);
 const positive = fc.integer({ min: 1, max: 10 });
-const coord = fc.integer({ min: -50, max: 50 });
+const block = blockCoordinate();
+// Counting stair cells walks the run between the row and the goal.
+const offset = blockCoordinate(50);
 const level = fc.oneof(
   fc.integer({ min: worldBottomY, max: worldTopY }),
   fc.constantFrom(worldBottomY - 1, worldBottomY, worldTopY, worldTopY + 1),
 );
 const rows = fc
-  .tuple(axis, coord, level, coord, positive)
+  .tuple(axis, block, level, block, positive)
   .map(([along, x, y, z, span]) => {
     const to = cellOf({ x, y, z });
     const from = cellOf({ ...to, [along]: to[along] + span });
@@ -61,7 +64,7 @@ const roles = ["step", "below", "headroom", "above"] as const;
 
 it("uses only the perpendicular hit offset and clamps the signed rise", async () => {
   await fc.assert(
-    fc.property(rows, coord, coord, coord, (row, offset, sideways, dy) => {
+    fc.property(rows, block, block, block, (row, offset, sideways, dy) => {
       const across = row.along === "x" ? "z" : "x";
       const hit = {
         ...row.min,
@@ -98,10 +101,10 @@ it("uses only the perpendicular hit offset and clamps the signed rise", async ()
 it("projects a single-cell row onto the dominant horizontal offset, preferring x on ties", async () => {
   await fc.assert(
     fc.property(
-      fc.record({ x: coord, y: fc.integer({ min: 0, max: 100 }), z: coord }),
-      coord,
-      coord,
-      coord,
+      fc.record({ x: block, y: fc.integer({ min: 0, max: 100 }), z: block }),
+      offset,
+      offset,
+      offset,
       (cell, dx, dz, dy) => {
         const row = stairRowOf({ from: cellOf(cell), to: cellOf(cell) });
         if (!row) throw new Error("Expected a single-cell row");
