@@ -1,13 +1,21 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import type { Ray } from "../../../src/domain/build/aim/aim";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf, cellBox } from "../../../src/domain/build/box";
+import {
+  boxOf,
+  boxWithHeight,
+  type CellBox,
+  cellBox,
+  sizeOf,
+} from "../../../src/domain/build/box";
 import {
   borrowedClipboard,
   clipboardOf,
   ownedStructureOf,
 } from "../../../src/domain/build/clipboard/clipboard";
+import { cornerTaps } from "../../../src/domain/build/flow/taps";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BuildSession, isEditRefusal } from "../../../src/domain/build/session";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -73,6 +81,15 @@ function command(
   };
 }
 
+const release = command("release", (s) => {
+  if (s.tickMode({ holding: false }) && !s.isInBuildMode) {
+    s.leaveBuildMode();
+    expect(s.flow.kind).toBe("idle");
+    expect(s.clipboard).toBeUndefined();
+    expect(s.confirmedBox).toBeUndefined();
+  }
+});
+
 const actions = fc.constantFrom(
   command("loadStructure", (s) =>
     s.loadStructure(
@@ -101,9 +118,7 @@ const actions = fc.constantFrom(
   command("clearSelection", (s) => s.clearSelection()),
   command("endPasting", (s) => s.endPasting()),
   command("hold", (s) => s.tickMode({ holding: true })),
-  command("release", (s) => {
-    if (s.tickMode({ holding: false }) && !s.isInBuildMode) s.leaveBuildMode();
-  }),
+  release,
   command("undoAndDiscard", undoAndDiscard),
   command("undoAndPutBack", (s) => {
     const entry = s.takeUndo();
@@ -130,6 +145,25 @@ const taps = fc.oneof(
       s.tapStairGoal(blockTapOf(dimensionId, c, "up"), 20),
     ),
   ),
+);
+
+const boxes = fc.tuple(cell, cell).map(([from, to]) => boxOf(from, to));
+const confirmBox = fc.tuple(boxes, fc.boolean()).map(([box, selected]) =>
+  command(`confirmBox(${fc.stringify(box)}, selected=${selected})`, (s) => {
+    const selection = selectionOf(dimensionId, box, stone);
+    if (selected) s.confirmBox(selection, "selected", cornerTaps(box));
+    else s.confirmBox(selection);
+  }),
+);
+
+const rays = fc.integer({ min: -10, max: 20 }).map((rise) => ({
+  origin: { x: 0, y: 64, z: -10 },
+  direction: { x: 0, y: rise / 10, z: 1 },
+}));
+const aimHeight = rays.map((ray) =>
+  command(`aimHeight(${fc.stringify(ray)})`, (s) => {
+    if (s.flow.kind === "baseHeight") s.aimHeight(ray, OVERWORLD_RANGE);
+  }),
 );
 
 const copy = fc.tuple(cell, cell).map(([point1, point2]) =>
@@ -171,9 +205,103 @@ const edit = cell.map((c) =>
 );
 
 // Give edits enough weight to exercise eviction within 30 commands.
-const commands = fc.commands([actions, actions, taps, copy, snapshot, edit], {
-  maxCommands: 30,
-  size: "max",
+const commands = fc.commands(
+  [actions, actions, taps, confirmBox, aimHeight, copy, snapshot, edit],
+  {
+    maxCommands: 30,
+    size: "max",
+  },
+);
+
+it("clears the filled row on release after Stairs, Cancel and Build Undo", () => {
+  const real = new BuildSession(asPlayerId("builder"));
+  const model: Model = { created: [], released: new Set(), consumed: [] };
+  const from = cellOf({ x: 0, y: 64, z: 0 });
+  const to = cellOf({ x: 3, y: 64, z: 0 });
+  const selection = selectionOf(dimensionId, boxOf(from, to), stone);
+  real.confirmBox(selection, "selected", { from, to });
+  expect(real.chooseStairs("stairs")).toBeUndefined();
+  expect(real.backToAiming()).toBe(true);
+  expect(real.stepBack()).toBe("start");
+  expect(real.confirmedBox).toBe(selection);
+  fc.modelRun(
+    () => ({ model, real }),
+    Array(BUILD_SPEC.modeLeaveTicks).fill(release),
+  );
+  expect(real.isInBuildMode).toBe(false);
+});
+
+const heightEdits = fc.array(fc.oneof(rays, fc.constant("adjust" as const)));
+
+function editHeight(box: CellBox, steps: Array<Ray | "adjust">) {
+  const session = new BuildSession(asPlayerId("builder"));
+  session.confirmBox(
+    selectionOf(dimensionId, box, stone),
+    "selected",
+    cornerTaps(box),
+  );
+  fc.pre(session.adjustHeight(OVERWORLD_RANGE));
+  for (const step of steps) {
+    if (step === "adjust") session.adjustHeight(OVERWORLD_RANGE);
+    else session.aimHeight(step, OVERWORLD_RANGE);
+  }
+  return session;
+}
+
+it("shares the confirmed selection after live or tapped height confirmation", async () => {
+  await fc.assert(
+    fc.property(boxes, heightEdits, fc.boolean(), (box, steps, live) => {
+      const session = editHeight(box, steps);
+      const flow = session.flow;
+      if (flow.kind !== "baseHeight") throw new Error("Expected height aiming");
+      const height = live ? flow.liveHeight : sizeOf(box).y;
+      if (live) session.confirmLiveHeight();
+      else session.confirmTappedSpan(OVERWORLD_RANGE);
+      const selected = session.flow;
+      if (selected.kind !== "selected") throw new Error("Expected a selection");
+      expect(session.confirmedBox).toBe(selected.selection);
+      expect(session.confirmedBox?.box).toEqual(boxWithHeight(box, height));
+    }),
+  );
+});
+
+it("keeps the original Copy bounds when cancelling a height edit", async () => {
+  await fc.assert(
+    fc.property(boxes, heightEdits, (box, steps) => {
+      const session = editHeight(box, steps);
+      const original = session.confirmedBox;
+      session.backToAiming();
+      expect(session.confirmedBox).toBe(original);
+      expect(session.confirmedBox?.box).toEqual(box);
+    }),
+  );
+});
+
+it("keeps the original Copy bounds after confirming a fresh endpoint", async () => {
+  await fc.assert(
+    fc.property(boxes, fc.boolean(), (box, live) => {
+      const session = new BuildSession(asPlayerId("builder"));
+      const selection = selectionOf(dimensionId, box, stone);
+      session.confirmBox(selection, "selected", cornerTaps(box));
+      session.chooseTerrain("removeAbove");
+      session.backToAiming();
+      expect(session.flow.kind).toBe("point1");
+
+      const end = cellOf({ x: box.max.x + 1, y: box.min.y, z: box.max.z + 1 });
+      session.tapAir(end, OVERWORLD_RANGE);
+      expect(session.flow).toMatchObject({
+        kind: "baseHeight",
+        freshEnd: true,
+      });
+      if (live) session.confirmLiveHeight();
+      else session.confirmTappedSpan(OVERWORLD_RANGE);
+      expect(session.flow).toMatchObject({
+        kind: "selected",
+        taps: { from: box.min, to: end },
+      });
+      expect(session.confirmedBox).toBe(selection);
+    }),
+  );
 });
 
 it("keeps paste aiming, undo depth and structure ownership consistent across session commands", async () => {
