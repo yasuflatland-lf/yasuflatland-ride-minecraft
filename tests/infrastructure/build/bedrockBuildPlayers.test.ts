@@ -2,12 +2,16 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockBuildPlayers } from "../../../src/infrastructure/build/bedrock/bedrockBuildPlayers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  GameMode: {},
-  world: { getEntity: engine.getEntity },
-}));
+const { world } = fakeBedrock;
+
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: {},
+  }),
+);
 const id = asPlayerId("owner");
 const players = new BedrockBuildPlayers();
 function player() {
@@ -20,10 +24,10 @@ function player() {
     teleport: vi.fn(),
   };
 }
-beforeEach(() => engine.getEntity.mockReset());
+beforeEach(() => world.getEntity.mockReset());
 it("reads floored feet and teleports to their horizontal center without changing rotation", () => {
   const p = player();
-  engine.getEntity.mockReturnValue(p);
+  world.getEntity.mockReturnValue(p);
   expect(players.occupantOf(id)).toEqual({
     dimensionId: "minecraft:overworld",
     feet: { x: -2, y: 64, z: 3 },
@@ -45,7 +49,7 @@ it("does not read or move missing players, invalid handles, nonplayers, or rider
     { ...player(), typeId: "minecraft:pig" },
     rider,
   ]) {
-    engine.getEntity.mockReturnValue(p);
+    world.getEntity.mockReturnValue(p);
     expect(players.occupantOf(id)).toBeUndefined();
     players.moveTo(id, cellOf({ x: 0, y: 64, z: 0 }));
     if (p) expect(p.teleport).not.toHaveBeenCalled();

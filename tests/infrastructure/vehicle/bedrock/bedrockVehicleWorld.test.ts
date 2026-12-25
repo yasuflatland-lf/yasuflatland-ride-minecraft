@@ -1,4 +1,5 @@
 import type { Entity } from "@minecraft/server";
+import { BlockPermutation } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
@@ -56,9 +57,15 @@ import {
 } from "../../../support/bedrockVehicleMocks";
 import { blockGrid } from "../../../support/blockGrid";
 import { createDockBlocks } from "../../../support/dockBlocks";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
+beforeEach(() => resetFakeBedrock());
 vi.mock("@minecraft/server", async () =>
-  (await import("../../../support/bedrockVehicleMocks")).bedrockVehicleEngine(),
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(
+    (
+      await import("../../../support/bedrockVehicleMocks")
+    ).bedrockVehicleEngine(),
+  ),
 );
 
 /** Seats one idle player, holding hotbar slot 3, on `car`; the player's components come from `getComponent`. */
@@ -893,7 +900,9 @@ describe("BedrockVehicleWorld dock ports", () => {
       .mockReturnValueOnce({ typeId: "minecraft:light_block_15" })
       .mockReturnValueOnce({
         typeId: "minecraft:light_block",
-        permutation: { getState: () => 7 },
+        permutation: BlockPermutation.resolve("minecraft:light_block", {
+          block_light_level: 7,
+        }),
       })
       .mockReturnValueOnce({ typeId: "minecraft:stone" })
       .mockReturnValueOnce({ typeId: "minecraft:water" })

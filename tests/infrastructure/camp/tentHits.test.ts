@@ -1,5 +1,5 @@
 import { Player } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { TakeDownTent } from "../../../src/application/camp/takeDownTent";
 import { registerTentHits } from "../../../src/infrastructure/camp/bedrock/handlers/tentHits";
 import { TentTakeDown } from "../../../src/infrastructure/camp/bedrock/tentTakeDown";
@@ -7,45 +7,29 @@ import {
   TENT_ITEM,
   TENT_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  tick: 0,
+const { events } = fakeBedrock;
+
+const game = {
   queue: [] as (() => void)[],
   entities: new Map<string, unknown>(),
-  hit: vi.fn<(event: unknown) => void>(),
-}));
+};
 
-vi.mock("@minecraft/server", () => ({
-  Player: class {},
-  ItemStack: class {
-    constructor(
-      readonly typeId: string,
-      readonly amount: number,
-    ) {}
-  },
-  system: {
-    get currentTick() {
-      return game.tick;
-    },
-    run: (run: () => void) => game.queue.push(run),
-  },
-  world: {
-    getEntity: (id: string) => game.entities.get(id),
-    afterEvents: {
-      entityHitEntity: {
-        subscribe: (handler: (event: unknown) => void) =>
-          game.hit.mockImplementation(handler),
-      },
-      entityHitBlock: { subscribe: vi.fn() },
-    },
-    beforeEvents: { playerBreakBlock: { subscribe: vi.fn() } },
-  },
-}));
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.world.getEntity.mockImplementation((id) => game.entities.get(id));
+  fakeBedrock.system.run.mockImplementation((run) => game.queue.push(run));
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 function hitTent(...playersPerTick: number[]) {
+  events.clear();
   game.entities.clear();
   game.queue.length = 0;
-  game.tick = 1;
+  fakeBedrock.tick = 1;
   const items: string[] = [];
   const tent = {
     id: "tent",
@@ -100,8 +84,11 @@ function hitTent(...playersPerTick: number[]) {
   );
   for (const count of playersPerTick) {
     for (const damagingEntity of players.slice(0, count))
-      game.hit({ damagingEntity, hitEntity: tent });
-    game.tick++;
+      events.fire("world.afterEvents.entityHitEntity", {
+        damagingEntity,
+        hitEntity: tent,
+      });
+    fakeBedrock.tick++;
     for (const run of game.queue.splice(0)) run();
   }
   expect(tent.isValid).toBe(false);

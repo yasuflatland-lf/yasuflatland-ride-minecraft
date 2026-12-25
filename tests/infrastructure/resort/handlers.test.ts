@@ -1,5 +1,6 @@
 import { cellOf } from "../../../src/domain/shared/cells";
 import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
+import { resetFakeBedrock } from "../../support/fakeBedrock";
 
 vi.mock("../../../src/infrastructure/shared/choiceForm", () => ({
   chooseFromFormResult: vi.fn(),
@@ -38,7 +39,9 @@ import { campTopHosts } from "../../support/campTopHosts";
 import { resortHandlerGame } from "../../support/resortHandlerMocks";
 
 vi.mock("@minecraft/server", async () =>
-  (await import("../../support/resortHandlerMocks")).bedrockResortHandlers(),
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(
+    (await import("../../support/resortHandlerMocks")).bedrockResortHandlers(),
+  ),
 );
 vi.mock("../../../src/infrastructure/shared/dyes", async (importOriginal) => ({
   ...(await importOriginal<
@@ -50,6 +53,7 @@ vi.mock("../../../src/infrastructure/shared/dyes", async (importOriginal) => ({
 const game = resortHandlerGame();
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.restoreAllMocks();
   vi.resetAllMocks();
   game.handlers.clear();
