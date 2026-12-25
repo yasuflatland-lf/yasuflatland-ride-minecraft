@@ -446,6 +446,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "warp_name_normalisation",
+    file: "warp",
+    ticks: 1, // Estimate until the first BDS run.
+    features: ["warp"],
+    isolation: "exclusive",
+    needsArena: false,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "warp_registry_store",
     file: "warp",
     ticks: 5, // Estimate until the first BDS run.
@@ -1101,6 +1111,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
   },
   {
     name: "bulldozer_pave_wide",
+    file: "roadPaver",
+    ticks: 86,
+    features: ["vehicle:bulldozer"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
+    name: "bulldozer_pave_hop",
     file: "roadPaver",
     ticks: 86,
     features: ["vehicle:bulldozer"],

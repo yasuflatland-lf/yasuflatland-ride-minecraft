@@ -48,16 +48,22 @@ export class PasteAt {
       return "refused";
     const reportFailure = () =>
       this.feedback.showMessage(playerId, { message: "pasteFailed" });
+    const { handle } = clipboard.contents;
+    const expectedSize = isBorrowed(clipboard) ? clipboard.size : undefined;
+    if (!this.structures.canPlace(handle, expectedSize)) {
+      reportFailure();
+      return "refused";
+    }
     const snapshot = edit.captureExact(box, reportFailure);
     if (snapshot === undefined) return "refused";
     this.structures.clearEntities(dimensionId, box);
     if (
       !this.structures.place(
-        clipboard.contents.handle,
+        handle,
         dimensionId,
         anchor,
         turn,
-        ...(isBorrowed(clipboard) ? [clipboard.size] : []),
+        ...(expectedSize ? [expectedSize] : []),
       )
     ) {
       // A refused engine placement may already have placed some entities.
@@ -65,8 +71,7 @@ export class PasteAt {
       reportFailure();
       return "refused";
     }
-    if (isBorrowed(clipboard))
-      this.structures.clearUncopyable(dimensionId, box);
+    if (expectedSize) this.structures.clearUncopyable(dimensionId, box);
     // Commit history only once placement succeeds, preserving earlier undo on failure.
     this.repo.update(session, (session) => {
       edit.commit({ box, handle: snapshot, paste: true });

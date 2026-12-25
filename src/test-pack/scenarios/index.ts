@@ -241,6 +241,7 @@ import { riderResistanceLevel } from "./riderResistance";
 import {
   bulldozerPaveCourse,
   bulldozerPaveFlight,
+  bulldozerPaveHop,
   bulldozerPaveNoBlock,
   bulldozerPaveStepDown,
   bulldozerPaveWater,
@@ -318,7 +319,12 @@ import {
 } from "./tent";
 import { toiletFlushTiming, toiletPlaceTakeBack } from "./toilet";
 import { toolboxCreativeSwitch, toolboxSpectatorKeeps } from "./toolbox";
-import { warpEngineProbes, warpRegistryStore, warpWorld } from "./warp";
+import {
+  warpEngineProbes,
+  warpNameNormalisation,
+  warpRegistryStore,
+  warpWorld,
+} from "./warp";
 import { warpFlow } from "./warpFlow";
 import { washstandPlaceTakeBack, washstandRunTiming } from "./washstand";
 
@@ -328,6 +334,7 @@ export type NoArenaRun = (onStep: StepSink) => Promise<Outcome>;
 export const NO_ARENA_SCENARIOS: Readonly<Record<string, NoArenaRun>> = {
   nav_map_delivery: navMapDelivery,
   nav_map_full_inventory: navMapFullInventory,
+  warp_name_normalisation: warpNameNormalisation,
 };
 
 export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
@@ -397,6 +404,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   bulldozer_tools: bulldozerTools,
   bulldozer_pave_course: bulldozerPaveCourse,
   bulldozer_pave_wide: bulldozerPaveWide,
+  bulldozer_pave_hop: bulldozerPaveHop,
   bulldozer_pave_step_down: bulldozerPaveStepDown,
   bulldozer_pave_water: bulldozerPaveWater,
   bulldozer_pave_flight: bulldozerPaveFlight,
