@@ -1,5 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { asTentId } from "../../../src/domain/camp/tent";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import {
@@ -21,14 +22,14 @@ const LEGACY_SAVE =
 const legacyEntry = {
   id: asTentId("-4294967295"),
   dimensionId: asDimensionId("minecraft:overworld"),
-  pose: { x: 110, y: -60, z: 46, yaw: snapYaw(180) },
+  pose: { ...cellOf({ x: 110, y: -60, z: 46 }), yaw: snapYaw(180) },
   layout: 1,
 };
 const entry = {
   layout: 1,
   id: asTentId("7"),
   dimensionId: asDimensionId("minecraft:nether"),
-  pose: { x: 1, y: 2, z: 3, yaw: snapYaw(90) },
+  pose: { ...cellOf({ x: 1, y: 2, z: 3 }), yaw: snapYaw(90) },
 };
 
 function savedEntries(): unknown {

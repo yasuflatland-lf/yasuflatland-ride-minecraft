@@ -3,16 +3,18 @@ import { describe, expect, it } from "vitest";
 import { FLAP_IDS } from "../../../src/domain/camp/flaps";
 import { flapCells, type TentPose } from "../../../src/domain/camp/tent";
 import { tentFlapExitCells } from "../../../src/domain/camp/tentFlapExit";
-import { cellKey } from "../../../src/domain/shared/cells";
+import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
 import { defined } from "../../support/defined";
 
-const arbPose: fc.Arbitrary<TentPose> = fc.record({
-  x: fc.integer({ min: -1000, max: 1000 }),
-  y: fc.integer({ min: -60, max: 300 }),
-  z: fc.integer({ min: -1000, max: 1000 }),
-  yaw: fc.constantFrom(...[0, 90, 180, -90].map((yaw) => snapYaw(yaw))),
-});
+const arbPose: fc.Arbitrary<TentPose> = fc
+  .record({
+    x: fc.integer({ min: -1000, max: 1000 }),
+    y: fc.integer({ min: -60, max: 300 }),
+    z: fc.integer({ min: -1000, max: 1000 }),
+    yaw: fc.constantFrom(...[0, 90, 180, -90].map((yaw) => snapYaw(yaw))),
+  })
+  .map(({ yaw, ...position }) => ({ ...cellOf(position), yaw }));
 const fraction = fc.oneof(
   fc.constant(0.5),
   fc.double({ min: 0, max: 0.999, noNaN: true }),

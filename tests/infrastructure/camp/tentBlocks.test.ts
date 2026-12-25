@@ -260,7 +260,7 @@ describe("tent mattress cells (ADR 0092, 0133)", () => {
     );
   });
 
-  const pose: TentPose = { x: 0, y: 64, z: 0, yaw: snapYaw(0) };
+  const pose: TentPose = { ...cellOf({ x: 0, y: 64, z: 0 }), yaw: snapYaw(0) };
   const id = asTentId("tent-1");
   const mattressCells = tentCells(pose, PITCHED_STATE).filter(
     (c) => c.block.type === "mattress",
@@ -401,7 +401,10 @@ describe("tent lantern cells (ADR 0134)", () => {
   });
 
   it("relays a tent saved before the lantern: its ceiling cell there becomes the lantern", () => {
-    const pose: TentPose = { x: 110, y: -60, z: 46, yaw: snapYaw(180) };
+    const pose: TentPose = {
+      ...cellOf({ x: 110, y: -60, z: 46 }),
+      yaw: snapYaw(180),
+    };
     const wanted = tentCells(pose, PITCHED_STATE);
     const key = cellKey(lanternCell(pose));
     const saved = wanted.map((c) =>

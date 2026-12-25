@@ -1,6 +1,7 @@
 // Port for placing, sitting on, and taking back chairs; implemented in the infrastructure layer (ADR 0012, 0122).
 import type { ChairId, ChairKindId } from "../../../domain/camp/chair";
 import type { Cell } from "../../../domain/shared/cells";
+import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
@@ -21,7 +22,7 @@ export interface ChairWorld extends ItemReturns<ChairId> {
     kind: ChairKindId,
     dimensionId: DimensionId,
     at: Vec3,
-    yaw: number,
+    yaw: SnappedYaw,
   ): ChairId | undefined;
   /** Whether someone sits on the chair. */
   isOccupied(chairId: ChairId): boolean;

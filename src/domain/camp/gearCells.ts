@@ -1,4 +1,5 @@
 import { type Cell, cellOf } from "../shared/cells";
+import { snapYaw } from "../shared/facing";
 import type { Vec3 } from "../shared/vec";
 import { groundRoofTentCells } from "./roofTent/placement";
 import { tableCells, tableOrigin } from "./table";
@@ -21,13 +22,15 @@ export function campGearCells({
     return clear.filter((cell) => cell.y === floor.y);
   }
   if (kind === "table") {
-    const offset = tableOrigin(cellOf({ x: 0, y: 0, z: 0 }), yaw);
+    // A raw entity rotation uses the x axis only at exact half turns.
+    const axisYaw = snapYaw(yaw % 180 === 0 ? 0 : 90);
+    const offset = tableOrigin(cellOf({ x: 0, y: 0, z: 0 }), axisYaw);
     const first = cellOf({
       x: Math.round(location.x - offset.x),
       y: floor.y,
       z: Math.round(location.z - offset.z),
     });
-    return tableCells(first, yaw);
+    return tableCells(first, axisYaw);
   }
   return [floor];
 }

@@ -1,7 +1,7 @@
 // Use case: pitch a tent from its item on the top of a block (ADR 0131).
 import { planPitch, tentGround, tentPose } from "../../domain/camp/tent";
+import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
-import type { Vec3 } from "../../domain/shared/vec";
 import { placePaid } from "../shared/paidPlacement";
 import type { TentWorld } from "./ports/tent";
 
@@ -10,7 +10,7 @@ export interface PitchTentCommand {
   playerId?: PlayerId;
   dimensionId: DimensionId;
   /** The block whose top face was clicked (integer coordinates); a decoration on the ground is stepped through. */
-  clicked: Vec3;
+  clicked: Cell;
   /** The player's yaw; the tent opens toward them. */
   yaw: number;
   slot: number;
@@ -20,7 +20,7 @@ export class PitchTent {
   constructor(private readonly world: TentWorld) {}
 
   /** Read-only, for a before-event: false when `clicked` is one of our blocks, so the press goes to that block. */
-  accepts(dimensionId: DimensionId, clicked: Vec3): boolean {
+  accepts(dimensionId: DimensionId, clicked: Cell): boolean {
     return !this.world.isOwnBlock(dimensionId, clicked);
   }
 

@@ -2,6 +2,8 @@ import type { TableWorld } from "../../../application/camp/ports/table";
 import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import { TABLE_SPEC } from "../../../domain/camp/spec";
 import { asTableId, type TableId } from "../../../domain/camp/table";
+import type { Cell } from "../../../domain/shared/cells";
+import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import {
@@ -33,7 +35,7 @@ export class BedrockTableWorld
     private readonly vehicles: {
       occupancy: GearOccupancy;
       topHosts: TopHostRegistry;
-      isVehicleSpace(dimensionId: DimensionId, cell: Vec3): boolean;
+      isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean;
     },
   ) {
     super(vehicles, CAMP_TABLE_ITEM);
@@ -46,7 +48,7 @@ export class BedrockTableWorld
   spawnTable(
     dimensionId: DimensionId,
     at: Vec3,
-    yaw: number,
+    yaw: SnappedYaw,
   ): TableId | undefined {
     const entity = spawnIn(dimensionId, CAMP_TABLE_TYPE, at, yaw);
     return entity && asTableId(entity.id);

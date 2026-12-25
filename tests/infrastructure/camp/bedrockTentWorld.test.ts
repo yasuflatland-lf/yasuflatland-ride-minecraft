@@ -50,7 +50,10 @@ vi.mock("@minecraft/server", async () =>
 beforeEach(() => resetFakeBedrock());
 
 const DIM = asDimensionId("minecraft:overworld");
-const POSE: TentPose = { x: 110, y: -60, z: 46, yaw: snapYaw(180) };
+const POSE: TentPose = {
+  ...cellOf({ x: 110, y: -60, z: 46 }),
+  yaw: snapYaw(180),
+};
 const TENT = asTentId("tent");
 
 function fixture(entries: TentEntry[] = []) {
@@ -735,7 +738,7 @@ describe("BedrockTentWorld (ADR 0131)", () => {
   }
 
   it("moves the live bedroom position farther inside instead of refusing", () => {
-    const pose = { x: 0, y: -60, z: 5, yaw: snapYaw(180) };
+    const pose = { ...cellOf({ x: 0, y: -60, z: 5 }), yaw: snapYaw(180) };
     const { world, dimension, player } = fixture([{ ...ENTRY, pose }]);
     player.location = { x: 0.67, y: -60, z: 10.74 };
     dimension.getPlayers.mockImplementation((q) =>
@@ -879,7 +882,7 @@ describe("BedrockTentWorld (ADR 0131)", () => {
 
   it("reads a block's type, and owns only the add-on's blocks", () => {
     const { dimension, world } = fixture();
-    const at = { x: 1, y: 2, z: 3 };
+    const at = cellOf({ x: 1, y: 2, z: 3 });
     dimension.getBlock.mockReturnValueOnce({ typeId: TENT_WALL_BLOCK });
     expect(world.isOwnBlock(DIM, at)).toBe(true);
     dimension.getBlock.mockReturnValueOnce({ typeId: "minecraft:stone" });
@@ -897,8 +900,12 @@ describe("BedrockTentWorld (ADR 0131)", () => {
       throw new Error("unknown dimension");
     });
     const elsewhere = asDimensionId("yasu_ride:nowhere");
-    expect(world.typeIdAt(elsewhere, { x: 0, y: 0, z: 0 })).toBeUndefined();
-    expect(world.isOwnBlock(elsewhere, { x: 0, y: 0, z: 0 })).toBe(false);
+    expect(
+      world.typeIdAt(elsewhere, cellOf({ x: 0, y: 0, z: 0 })),
+    ).toBeUndefined();
+    expect(world.isOwnBlock(elsewhere, cellOf({ x: 0, y: 0, z: 0 }))).toBe(
+      false,
+    );
     const survey = world.survey(elsewhere, POSE);
     expect(survey.clear.every((c) => c === undefined)).toBe(true);
     expect(survey.ground.every((g) => g === undefined)).toBe(true);

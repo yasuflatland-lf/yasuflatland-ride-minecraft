@@ -142,16 +142,25 @@ describe("cellOf", () => {
 
   it("floors every axis and is idempotent", async () => {
     await fc.assert(
-      fc.property(position, (v) => {
-        const c = cellOf(v);
-        expect(c).toEqual({
-          x: Math.floor(v.x),
-          y: Math.floor(v.y),
-          z: Math.floor(v.z),
-        });
-        expect(Object.values(c).every(Number.isInteger)).toBe(true);
-        expect(cellOf(c)).toEqual(c);
-      }),
+      fc.property(
+        position,
+        fc.double({ min: -1, max: 0, minExcluded: true, noNaN: true }),
+        (v, n) => {
+          for (const input of [
+            v,
+            { x: -0, y: -0, z: -0 },
+            { x: n, y: 0, z: n },
+          ]) {
+            const c = cellOf(input);
+            for (const axis of ["x", "y", "z"] as const) {
+              expect(Object.is(c[axis], -0)).toBe(false);
+              expect(c[axis] === Math.floor(input[axis])).toBe(true);
+            }
+            expect(Object.values(c).every(Number.isInteger)).toBe(true);
+            expect(cellOf(c)).toEqual(c);
+          }
+        },
+      ),
     );
   });
 

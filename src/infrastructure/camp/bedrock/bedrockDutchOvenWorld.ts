@@ -8,6 +8,7 @@ import {
 } from "../../../domain/camp/dutchOven";
 import { asFirePitId, type FirePitId } from "../../../domain/camp/firePit";
 import { DUTCH_OVEN_SPEC } from "../../../domain/camp/spec";
+import type { Cell } from "../../../domain/shared/cells";
 import {
   asDimensionId,
   type DimensionId,
@@ -72,7 +73,7 @@ export class BedrockDutchOvenWorld
     occupancy: GearOccupancy;
     firePitCover: FirePitCover;
     topHosts: TopHostRegistry;
-    isVehicleSpace(dimension: DimensionId, cell: Vec3): boolean;
+    isVehicleSpace(dimension: DimensionId, cell: Cell): boolean;
   }) {
     super(deps, DUTCH_OVEN_ITEM);
     this.firePitCover = deps.firePitCover;
