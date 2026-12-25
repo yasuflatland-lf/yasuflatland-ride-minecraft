@@ -9,12 +9,10 @@
 //                                              or body is not in English
 //   node scripts/check-language.mjs --pr       CI: check the PR_TITLE and PR_BODY
 //                                              environment variables
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { fromRoot, git, readHookInput, repoRoot } from "./lib/repo.mjs";
 import { listRepoFiles } from "./repo-files.mjs";
-
-const root = path.resolve(import.meta.dirname, "..");
 
 // Built from code points so that this file stays free of the characters it rejects.
 const CJK_RANGES = [
@@ -36,10 +34,6 @@ const ALLOWED = [/(^|\/)texts\/(?!en_)[^/]+\.lang$/];
 
 const MAX_LINES_PER_FILE = 5;
 
-function git(args) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8" });
-}
-
 function isIgnored(relPath) {
   try {
     git(["check-ignore", "-q", "--", relPath]);
@@ -59,7 +53,7 @@ function findTextViolations(label, text) {
 
 function findViolations(relPath) {
   if (ALLOWED.some((re) => re.test(relPath))) return [];
-  const absPath = path.join(root, relPath);
+  const absPath = fromRoot(relPath);
   if (!existsSync(absPath)) return [];
   const buf = readFileSync(absPath);
   if (buf.includes(0)) return [];
@@ -80,14 +74,6 @@ function report(relPaths) {
   return lines;
 }
 
-function readStdin() {
-  try {
-    return readFileSync(0, "utf8");
-  } catch {
-    return "";
-  }
-}
-
 const HINT =
   "Code, comments, and docs in this repository must be in English (see AGENTS.md).";
 const PR_HINT =
@@ -96,18 +82,13 @@ const PR_HINT =
 const args = process.argv.slice(2);
 
 if (args[0] === "--pr-hook") {
-  let input = {};
-  try {
-    input = JSON.parse(readStdin() || "{}");
-  } catch {
-    process.exit(0);
-  }
+  const input = readHookInput();
   const command = input.tool_input?.command ?? "";
   if (!/\bgh\s+pr\s+(create|edit)\b/.test(command)) process.exit(0);
   // The title and an inline or heredoc body are part of the command itself;
   // a body passed with --body-file has to be read from disk.
   const lines = findTextViolations("command", command);
-  const cwd = input.cwd ?? root;
+  const cwd = input.cwd ?? repoRoot;
   for (const [, doubleQuoted, singleQuoted, plain] of command.matchAll(
     /(?:--body-file|-F)(?:=|\s+)(?:"([^"]*)"|'([^']*)'|(\S+))/g,
   )) {
@@ -141,16 +122,11 @@ if (args[0] === "--pr") {
 }
 
 if (args[0] === "--hook") {
-  let input = {};
-  try {
-    input = JSON.parse(readStdin() || "{}");
-  } catch {
-    process.exit(0);
-  }
+  const input = readHookInput();
   const filePath =
     input.tool_input?.file_path ?? input.tool_input?.notebook_path;
   if (!filePath) process.exit(0);
-  const relPath = path.relative(root, path.resolve(filePath));
+  const relPath = path.relative(repoRoot, path.resolve(filePath));
   if (relPath.startsWith("..") || path.isAbsolute(relPath)) process.exit(0);
   if (isIgnored(relPath)) process.exit(0);
   const lines = report([relPath]);
@@ -165,7 +141,7 @@ if (args[0] === "--hook") {
 
 const relPaths =
   args.length > 0
-    ? args.map((p) => path.relative(root, path.resolve(p)))
+    ? args.map((p) => path.relative(repoRoot, path.resolve(p)))
     : listRepoFiles();
 
 const lines = report(relPaths);

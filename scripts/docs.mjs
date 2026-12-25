@@ -1,7 +1,6 @@
-import { execFileSync } from "node:child_process";
 import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, posix } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { basename, join, posix } from "node:path";
+import { fromRoot, git, repoRoot } from "./lib/repo.mjs";
 
 const KINDS = ["Supersedes", "Supersedes in part", "Extends", "Related"];
 // Generated from the outgoing relations of newer ADRs, ordered as superseded,
@@ -816,10 +815,9 @@ export function checkLinks(files) {
 
 export function loadFiles(root) {
   const files = {};
-  const paths = execFileSync(
-    "git",
+  const paths = git(
     ["ls-files", "--cached", "--others", "--exclude-standard", "-z"],
-    { cwd: root, encoding: "utf8" },
+    { cwd: root },
   ).split("\0");
   const plan = join(root, "tools/generators.json");
   if (existsSync(plan)) {
@@ -844,15 +842,14 @@ export function loadFiles(root) {
 function main(mode) {
   if (!["--write", "--check"].includes(mode))
     throw new Error("Usage: node scripts/docs.mjs --write|--check");
-  const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-  const files = loadFiles(root);
+  const files = loadFiles(repoRoot);
   const adrs = parseAdrs(files);
   const specs = parseSpecs(files);
   if (mode === "--write") {
-    writeFileSync(join(root, INDEX), writeIndex(files[INDEX], adrs));
+    writeFileSync(fromRoot(INDEX), writeIndex(files[INDEX], adrs));
     for (const adr of adrs) {
       const text = writeInverseRelations(files[adr.path], adr, adrs);
-      if (text !== files[adr.path]) writeFileSync(join(root, adr.path), text);
+      if (text !== files[adr.path]) writeFileSync(fromRoot(adr.path), text);
     }
     return;
   }
@@ -877,5 +874,4 @@ function main(mode) {
   if (errors.length) process.exitCode = 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href)
-  main(process.argv[2]);
+if (import.meta.main) main(process.argv[2]);

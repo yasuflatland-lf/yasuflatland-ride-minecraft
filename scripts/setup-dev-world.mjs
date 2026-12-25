@@ -1,18 +1,15 @@
 // Register the four packs in the dev world. The main Resource Pack and the Behavior
 // Pack's dependency on it get a fresh dev-only version on every run (ADR 0062),
 // so the world lists the same versions that server/compose.yaml serves.
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { readCounter, writeDevManifests } from "./dev-pack-version.mjs";
+import { fromRoot, git, readManifest, repoRoot } from "./lib/repo.mjs";
 
 function otherWorktrees() {
   let listing;
   try {
-    listing = execFileSync("git", ["worktree", "list", "--porcelain"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
+    listing = git(["worktree", "list", "--porcelain"]);
   } catch {
     return [];
   }
@@ -20,10 +17,10 @@ function otherWorktrees() {
     .split("\n")
     .filter((line) => line.startsWith("worktree "))
     .map((line) => line.slice("worktree ".length));
-  // A linked worktree can live inside the main worktree.
-  const cwd = process.cwd();
+  // Git lists canonical paths, including for linked worktrees nested inside the main one.
+  const root = realpathSync(repoRoot);
   const current = paths
-    .filter((path) => cwd === path || cwd.startsWith(path + sep))
+    .filter((path) => root === path || root.startsWith(path + sep))
     .sort((a, b) => b.length - a.length)[0];
   const others = [];
   for (const path of paths) {
@@ -42,27 +39,25 @@ function otherWorktrees() {
 
 const { version, resourcePack, behaviorPack, testBehaviorPack, warnings } =
   writeDevManifests({
-    packsDir: "packs",
-    dataDir: "server/data",
+    packsDir: fromRoot("packs"),
+    dataDir: fromRoot("server/data"),
     others: otherWorktrees(),
   });
 const bp = behaviorPack.header;
 const rp = resourcePack.header;
 const testBp = testBehaviorPack.header;
-const testRp = JSON.parse(
-  readFileSync("packs/yasu_ride_test_rp/manifest.json", "utf8"),
-).header;
+const testRp = readManifest("yasu_ride_test_rp").header;
 const dir = "server/data/worlds/yasuflatland-ride-dev";
-mkdirSync(dir, { recursive: true });
+mkdirSync(fromRoot(dir), { recursive: true });
 writeFileSync(
-  `${dir}/world_behavior_packs.json`,
+  fromRoot(dir, "world_behavior_packs.json"),
   JSON.stringify([
     { pack_id: bp.uuid, version: bp.version },
     { pack_id: testBp.uuid, version: testBp.version },
   ]),
 );
 writeFileSync(
-  `${dir}/world_resource_packs.json`,
+  fromRoot(dir, "world_resource_packs.json"),
   JSON.stringify([
     { pack_id: rp.uuid, version: rp.version },
     { pack_id: testRp.uuid, version: testRp.version },
