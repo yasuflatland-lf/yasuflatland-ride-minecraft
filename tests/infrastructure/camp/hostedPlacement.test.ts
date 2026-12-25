@@ -11,6 +11,7 @@ import { registerGasLantern } from "../../../src/infrastructure/camp/bedrock/han
 import {
   DUTCH_OVEN_ON_TOP,
   GAS_LANTERN_ON_TOP,
+  registerCampTopHosts,
 } from "../../../src/infrastructure/camp/bedrock/topHosts";
 import {
   DUTCH_OVEN_ITEM,
@@ -92,6 +93,13 @@ function placementWorld(kind: "lantern" | "oven") {
     relayLoaded: vi.fn(),
   } satisfies TopHostWorld & Pick<BedrockGasLanternWorld, "relayLoaded">;
 }
+
+it("registers the oven and lantern placement items", () => {
+  const registry = new TopHostRegistry();
+  registerCampTopHosts(registry);
+  expect(registry.isHostedItem(DUTCH_OVEN_ITEM)).toBe(true);
+  expect(registry.isHostedItem(GAS_LANTERN_ITEM)).toBe(true);
+});
 
 it.each(["lantern", "oven"] as const)(
   "places a %s on a registered non-camp host through entity interactions once per tick",

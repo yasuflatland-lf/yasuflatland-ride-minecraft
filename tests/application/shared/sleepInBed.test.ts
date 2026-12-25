@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { BedWorld } from "../../../src/application/shared/ports/bed";
 import { SleepInBed } from "../../../src/application/shared/sleepInBed";
+import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import {
   asDimensionId,
   asPlayerId,
@@ -9,7 +10,6 @@ import {
   type PlayerId,
 } from "../../../src/domain/shared/ids";
 import { canSleep } from "../../../src/domain/shared/sleep";
-import type { Vec3 } from "../../../src/domain/shared/vec";
 
 class FakeBedWorld implements BedWorld {
   readonly calls: unknown[][] = [];
@@ -18,10 +18,10 @@ class FakeBedWorld implements BedWorld {
   timeOfDay(): number {
     return this.time;
   }
-  setSpawnPoint(playerId: PlayerId, dimensionId: DimensionId, cell: Vec3) {
+  setSpawnPoint(playerId: PlayerId, dimensionId: DimensionId, cell: Cell) {
     this.calls.push(["setSpawnPoint", playerId, dimensionId, cell]);
   }
-  clearSpawnPoint(playerId: PlayerId, dimensionId: DimensionId, cell: Vec3) {
+  clearSpawnPoint(playerId: PlayerId, dimensionId: DimensionId, cell: Cell) {
     this.calls.push(["clearSpawnPoint", playerId, dimensionId, cell]);
   }
   sleep(playerId: PlayerId): void {
@@ -32,11 +32,13 @@ class FakeBedWorld implements BedWorld {
   }
 }
 
-const cellArb = fc.record({
-  x: fc.integer(),
-  y: fc.integer(),
-  z: fc.integer(),
-});
+const cellArb = fc
+  .record({
+    x: fc.integer(),
+    y: fc.integer(),
+    z: fc.integer(),
+  })
+  .map(cellOf);
 
 it("sets the spawn point, then sleeps at night or explains why not in the overworld (ADR 0092)", async () => {
   await fc.assert(
@@ -66,7 +68,7 @@ it("does nothing outside the overworld", () => {
     new SleepInBed(world).execute({
       playerId: asPlayerId("player"),
       dimensionId: asDimensionId("minecraft:nether"),
-      cell: { x: 1, y: 65, z: 2 },
+      cell: cellOf({ x: 1, y: 65, z: 2 }),
     }),
   ).toBe(false);
   expect(world.calls).toEqual([]);

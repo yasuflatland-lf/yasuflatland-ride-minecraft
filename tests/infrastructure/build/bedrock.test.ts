@@ -180,57 +180,55 @@ it("keeps all production feedback calls identical with recording enabled", async
   );
 });
 
-it("preserves permutation states and refuses protected or laid cells", async () => {
+it("preserves permutation states", async () => {
   await fc.assert(
-    fc.property(
-      cell,
-      fc.boolean(),
-      fc.boolean(),
-      fc.constantFrom("x", "y", "z"),
-      (at, protectedCell, laid, axis) => {
-        const state = blockStateOf("minecraft:oak_log", { pillar_axis: axis });
-        const permutation = {
-          type: { id: state.typeId },
-          getAllStates: () => state.states,
-        };
-        const setPermutation = vi.fn();
-        const hasTag = vi.fn(() => laid);
-        engine.getBlock.mockReturnValue({
-          permutation,
-          setPermutation,
-          hasTag,
-        });
-        engine.resolve.mockReturnValue(permutation);
-        const isProtected = vi.fn(() => protectedCell);
-        const blocks = new BedrockBlockWorld({ isProtected });
-        expect(blocks.stateAt(dimension, cellOf(at))).toEqual(state);
-        expect(blocks.setState(dimension, cellOf(at), state)).toBe(true);
-        expect(engine.resolve).toHaveBeenLastCalledWith(
-          state.typeId,
-          state.states,
-        );
-        expect(setPermutation).toHaveBeenCalledWith(permutation);
-        expect(blocks.mayEdit(dimension, cellOf(at))).toBe(
-          !protectedCell && !laid,
-        );
-        expect(isProtected).toHaveBeenCalledWith(dimension, at);
-        if (!protectedCell) expect(hasTag).toHaveBeenCalledWith(LAID_BLOCK_TAG);
-      },
-    ),
+    fc.property(cell, fc.constantFrom("x", "y", "z"), (at, axis) => {
+      const state = blockStateOf("minecraft:oak_log", { pillar_axis: axis });
+      const permutation = {
+        type: { id: state.typeId },
+        getAllStates: () => state.states,
+      };
+      const setPermutation = vi.fn();
+      engine.getBlock.mockReturnValue({ permutation, setPermutation });
+      engine.resolve.mockReturnValue(permutation);
+      const blocks = new BedrockBlockWorld({ isProtected: () => false });
+      expect(blocks.stateAt(dimension, cellOf(at))).toEqual(state);
+      expect(blocks.setState(dimension, cellOf(at), state)).toBe(true);
+      expect(engine.resolve).toHaveBeenLastCalledWith(
+        state.typeId,
+        state.states,
+      );
+      expect(setPermutation).toHaveBeenCalledWith(permutation);
+    }),
   );
 });
 
-it("checks only space protection for snapshot restoration without reading blocks", async () => {
-  await fc.assert(
-    fc.property(cell, fc.boolean(), (at, protectedCell) => {
-      const isProtected = vi.fn(() => protectedCell);
-      const blocks = new BedrockBlockWorld({ isProtected });
-      expect(blocks.mayRestore(dimension, cellOf(at))).toBe(!protectedCell);
-      expect(isProtected).toHaveBeenCalledExactlyOnceWith(dimension, at);
-      expect(engine.getDimension).not.toHaveBeenCalled();
-      expect(engine.getBlock).not.toHaveBeenCalled();
-    }),
-  );
+it("checks space claims before reading a block and refuses claimed cells", () => {
+  const at = cellOf({ x: 1, y: 2, z: 3 });
+  const isProtected = vi.fn(() => true);
+  const blocks = new BedrockBlockWorld({ isProtected });
+  expect(blocks.mayEdit(dimension, at)).toBe(false);
+  expect(isProtected).toHaveBeenCalledExactlyOnceWith(dimension, at);
+  expect(engine.getDimension).not.toHaveBeenCalled();
+  expect(engine.getBlock).not.toHaveBeenCalled();
+  expect(blocks.mayRestore(dimension, at)).toBe(false);
+  expect(isProtected).toHaveBeenLastCalledWith(dimension, at);
+  expect(engine.getBlock).not.toHaveBeenCalled();
+});
+
+it("reads the laid tag for edits and lets snapshot Undo bypass the block read", () => {
+  const at = cellOf({ x: 1, y: 2, z: 3 });
+  const blocks = new BedrockBlockWorld({ isProtected: () => false });
+  const hasTag = vi.fn(() => true);
+  engine.getBlock.mockReturnValue({ hasTag });
+  expect(blocks.mayEdit(dimension, at)).toBe(false);
+  expect(engine.getBlock).toHaveBeenCalledExactlyOnceWith(at);
+  expect(hasTag).toHaveBeenCalledExactlyOnceWith(LAID_BLOCK_TAG);
+  expect(blocks.mayRestore(dimension, at)).toBe(true);
+  expect(engine.getBlock).toHaveBeenCalledTimes(1);
+
+  hasTag.mockReturnValue(false);
+  expect(blocks.mayEdit(dimension, at)).toBe(true);
 });
 
 it("reports air only when the engine can read an air block", () => {

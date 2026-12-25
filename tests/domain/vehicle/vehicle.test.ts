@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import { soundId } from "../../../src/domain/shared/soundId";
 import {
@@ -884,7 +885,9 @@ it("passes cut columns and paving through unchanged, including when omitted (ADR
         fc.record({
           block: fc.constantFrom("minecraft:stone", "minecraft:dirt"),
           cells: fc.array(
-            fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
+            fc
+              .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
+              .map(cellOf),
             { minLength: 1, maxLength: 20 },
           ),
         }),

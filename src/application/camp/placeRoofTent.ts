@@ -12,6 +12,7 @@ import { LocalFrame } from "../../domain/shared/frame";
 import type { DimensionId, PlayerId, VehicleId } from "../../domain/shared/ids";
 import type { RoofTentMount } from "../../domain/shared/roofTent";
 import { add3, type Vec3 } from "../../domain/shared/vec";
+import { groundPlanFree } from "../shared/groundPlacement";
 import { placePaid } from "../shared/paidPlacement";
 import type { VehicleHostLookup } from "../shared/ports/vehicleHost";
 import type { RoofTentWorld } from "./ports/roofTent";
@@ -72,17 +73,23 @@ export class PlaceRoofTent {
   ): boolean {
     const { support, clear } = groundRoofTentCells(clicked);
     try {
-      return (
-        support.every((cell) =>
-          supportsGroundRoofTent(this.world.blockAt(dimension, cell)),
-        ) &&
-        clear.every(
-          (cell) =>
-            this.world.blockAt(dimension, cell)?.isAir === true &&
-            !this.world.isVehicleSpace(dimension, cell) &&
-            !this.world.isCampSpace(dimension, cell),
-        ) &&
-        !this.world.hasRoofTentNear(dimension, origin)
+      const world = this.world;
+      return groundPlanFree(
+        {
+          dimension,
+          cells: {
+            isSolidTop: (d, c) => supportsGroundRoofTent(world.blockAt(d, c)),
+            isAir: (d, c) => world.blockAt(d, c)?.isAir === true,
+            isVehicleSpace: (d, c) => world.isVehicleSpace(d, c),
+            isCampSpace: (d, c) => world.isCampSpace(d, c),
+          },
+        },
+        {
+          support,
+          clear,
+          refuses: ["vehicle", "camp"],
+          spacing: () => !world.hasRoofTentNear(dimension, origin),
+        },
       );
     } catch {
       // A chunk can unload during a block or space check.

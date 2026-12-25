@@ -13,7 +13,6 @@ import type { Vec3 } from "../../../../src/domain/shared/vec";
 import type { OverflowExit } from "../../../../src/domain/vehicle/dock/dock";
 import type { DockCell } from "../../../../src/domain/vehicle/dock/floor";
 import type { EngineCommand } from "../../../../src/domain/vehicle/drive";
-import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import type { CamperRoomBlock } from "../../../../src/domain/vehicle/kinds/camper/roomBlocks";
 import {
@@ -41,6 +40,7 @@ import {
 import type { RestoredReaders } from "../../../../src/infrastructure/vehicle/bedrock/restoredReaders";
 import { RoadPaver } from "../../../../src/infrastructure/vehicle/bedrock/roadPaver";
 import { SeatFillers } from "../../../../src/infrastructure/vehicle/bedrock/seatFillers";
+import type { TestDrive } from "../../../../src/infrastructure/vehicle/bedrock/testDrive";
 import {
   CAMPER_DOOR_BLOCK,
   CAMPER_FLOOR_BLOCK,
@@ -48,7 +48,7 @@ import {
   isStandableRoomBlock,
 } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import { readCamperRestored } from "../../../../src/infrastructure/vehicle/kinds/camper/restored";
-import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInput/vehicleTestStore";
+import { createTestDrive } from "../../../../src/infrastructure/vehicle/testHooks/testDrive";
 import {
   fakeVehicleEntities,
   bedrockVehicleGame as game,
@@ -85,22 +85,18 @@ function seatIdlePlayer(
 function fixture(
   restoredReaders: RestoredReaders = {},
   docks = createDockBlocks(noCampSpace),
+  testDrive?: TestDrive,
 ) {
   const { car, dimension, entities } = fakeVehicleEntities();
-  const inputs = new VehicleTestStore<RawInput>();
-  const testHeldItems = new VehicleTestStore<string>();
   const index = new EntityIndex();
   return {
     index,
-    inputs,
-    testHeldItems,
     entities,
     dimension,
     car,
     world: new BedrockVehicleWorld(
       index,
-      inputs,
-      testHeldItems,
+      testDrive,
       noCampSpace,
       docks,
       restoredReaders,
@@ -275,30 +271,40 @@ describe("BedrockVehicleWorld snapshots", () => {
     expect(world.loadedVehicles().snapshots.map((s) => s.id)).toEqual(["car"]);
   });
 
-  it("snapshots the vehicles of every dimension, not only the first one that has any", async () => {
-    await fc.assert(
-      fc.property(fc.subarray(["overworld", "nether", "the_end"]), (dimIds) => {
-        const { car, world } = fixture();
-        const cars = new Map(
-          dimIds.map((dimId) => [
-            dimId,
-            {
-              ...car,
-              id: `car-${dimId}`,
-              typeId: ENTITY_TYPE.sportsboat,
-              getDynamicProperty: (key: string) =>
-                key === OWNER_PROPERTY ? `owner-${dimId}` : undefined,
-            },
-          ]),
-        );
-        game.getDimension.mockImplementation((id: string) => {
-          const inDim = cars.get(id);
-          return { getEntities: () => (inDim ? [inDim] : []) };
-        });
-        const ids = dimIds.map((dimId) => `car-${dimId}`);
-        expect(world.loadedVehicles().snapshots.map((s) => s.id)).toEqual(ids);
-      }),
-    );
+  it("snapshots the vehicles of every dimension, not only the first one that has any", () => {
+    for (const dimIds of [
+      [],
+      ["overworld"],
+      ["nether"],
+      ["the_end"],
+      ["overworld", "nether"],
+      ["overworld", "the_end"],
+      ["nether", "the_end"],
+      ["overworld", "nether", "the_end"],
+    ]) {
+      const { car, world } = fixture();
+      const cars = new Map(
+        dimIds.map((dimId) => [
+          dimId,
+          {
+            ...car,
+            id: `car-${dimId}`,
+            typeId: ENTITY_TYPE.sportsboat,
+            getDynamicProperty: (key: string) =>
+              key === OWNER_PROPERTY ? `owner-${dimId}` : undefined,
+          },
+        ]),
+      );
+      game.getDimension.mockImplementation((id: string) => {
+        const inDim = cars.get(id);
+        return { getEntities: () => (inDim ? [inDim] : []) };
+      });
+      const ids = dimIds.map((dimId) => `car-${dimId}`);
+      expect(
+        world.loadedVehicles().snapshots.map((s) => s.id),
+        `dimensions: [${dimIds.join(", ")}]`,
+      ).toEqual(ids);
+    }
   });
 
   it("skips an unknown entity in vehicle snapshots", () => {
@@ -309,18 +315,16 @@ describe("BedrockVehicleWorld snapshots", () => {
     ).toEqual([{ id: car.id, kind: "suv" }]);
   });
 
-  it("reports the headlights as the vehicle's headlights property says (ADR 0020)", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(true, false, undefined, "true"), (value) => {
-        const { car, world } = fixture();
-        car.getProperty.mockImplementation((key) =>
-          key === HEADLIGHTS_PROPERTY ? value : undefined,
-        );
-        expect(world.loadedVehicles().snapshots[0]?.headlights).toBe(
-          value === true,
-        );
-      }),
-    );
+  it("reports the headlights as the vehicle's headlights property says (ADR 0020)", () => {
+    for (const value of [true, false, undefined, "true"]) {
+      const { car, world } = fixture();
+      car.getProperty.mockImplementation((key) =>
+        key === HEADLIGHTS_PROPERTY ? value : undefined,
+      );
+      expect(world.loadedVehicles().snapshots[0]?.headlights).toBe(
+        value === true,
+      );
+    }
   });
 
   it.each(VEHICLE_KINDS.filter((kind) => !profileOf(kind).equipment))(
@@ -443,32 +447,36 @@ describe("BedrockVehicleWorld snapshots", () => {
     expect(snapshot?.map((r) => [r.id, r.slot])).toEqual([["player", 2]]);
   });
 
-  it("forgets the test input of a vehicle once it is no longer loaded (ADR 0010)", () => {
-    const { inputs, dimension, car, world } = fixture();
-    const input = { moveX: 0, moveY: 1, jump: false };
-    inputs.set(asVehicleId(car.id), input);
-    expect(world.loadedVehicles().snapshots[0]?.testInput).toEqual(input);
-    expect(world.loadedVehicles().snapshots[0]?.testInput).toEqual(input);
-    dimension.getEntities.mockReturnValue([]);
-    expect(world.loadedVehicles().snapshots).toEqual([]);
-    expect(inputs.get(asVehicleId(car.id))).toEqual(input);
+  it("loads snapshots without test input or held items when no drive is installed", () => {
+    const { world } = fixture();
+    expect(world.loadedVehicles().snapshots[0]).toMatchObject({
+      testInput: undefined,
+      testHeld: undefined,
+    });
     world.sweepGone(new Set());
-    dimension.getEntities.mockReturnValue([car]);
-    expect(world.loadedVehicles().snapshots[0]?.testInput).toBeUndefined();
   });
 
-  it("forgets the test held item of a vehicle once it is no longer loaded (ADR 0139)", () => {
-    const { testHeldItems, dimension, car, world } = fixture();
+  it("reads test input and held items until the unloaded vehicle is swept", () => {
+    const { drive, inputs, heldItems } = createTestDrive();
+    const { world, car, dimension } = fixture(undefined, undefined, drive);
     const id = asVehicleId(car.id);
-    testHeldItems.set(id, "yasu_ride:blade_switch");
-    expect(world.loadedVehicles().snapshots[0]?.testHeld?.tool).toBe(
-      "blade_switch",
-    );
+    const input = { moveX: 0, moveY: 1, jump: false };
+    inputs.set(id, input);
+    heldItems.set(id, "yasu_ride:blade_switch");
+    expect(world.loadedVehicles().snapshots[0]).toMatchObject({
+      testInput: input,
+      testHeld: { tool: "blade_switch" },
+    });
     dimension.getEntities.mockReturnValue([]);
     expect(world.loadedVehicles().snapshots).toEqual([]);
-    expect(testHeldItems.get(id)).toBe("yasu_ride:blade_switch");
+    expect(inputs.get(id)).toEqual(input);
+    expect(heldItems.get(id)).toBe("yasu_ride:blade_switch");
     world.sweepGone(new Set());
-    expect(testHeldItems.get(id)).toBeUndefined();
+    dimension.getEntities.mockReturnValue([car]);
+    expect(world.loadedVehicles().snapshots[0]).toMatchObject({
+      testInput: undefined,
+      testHeld: undefined,
+    });
   });
 
   it("clears the headlight blocks of a vehicle once it is no longer loaded (ADR 0020, 0038)", () => {
@@ -875,7 +883,9 @@ describe("BedrockVehicleWorld dock ports", () => {
 
   it("reads world cells in order, normalizes air and light, and tolerates unavailable blocks", () => {
     const { world, dimension } = fixture();
-    const cells = Array.from({ length: 7 }, (_, x) => ({ x, y: 64, z: 5 }));
+    const cells = Array.from({ length: 7 }, (_, x) =>
+      cellOf({ x, y: 64, z: 5 }),
+    );
     dimension.getBlock
       .mockReturnValueOnce({ typeId: "minecraft:air", isAir: true })
       .mockReturnValueOnce({ typeId: "minecraft:light_block_15" })
@@ -1212,23 +1222,21 @@ describe("BedrockVehicleWorld solid and ram queries around a loaded vehicle", ()
     };
   }
 
-  it("counts a cell solid only when a downward ray stops on it (ADR 0035)", async () => {
-    await fc.assert(
-      fc.property(fc.boolean(), (rayHits) => {
-        const { world, dimension } = fixture();
-        dimension.getBlock.mockReturnValue(
-          blockAt(63, { isAir: true, isLiquid: false }),
-        );
-        const getBlockFromRay = vi.fn(() =>
-          rayHits ? { block: { location: { y: 63 } } } : undefined,
-        );
-        Object.assign(dimension, { getBlockFromRay });
-        expect(world.solidAt(asVehicleId("car"), { x: -1, y: -1, z: 0 })).toBe(
-          rayHits,
-        );
-        expect(getBlockFromRay).toHaveBeenCalledOnce();
-      }),
-    );
+  it("counts a cell solid only when a downward ray stops on it (ADR 0035)", () => {
+    for (const rayHits of [true, false]) {
+      const { world, dimension } = fixture();
+      dimension.getBlock.mockReturnValue(
+        blockAt(63, { isAir: true, isLiquid: false }),
+      );
+      const getBlockFromRay = vi.fn(() =>
+        rayHits ? { block: { location: { y: 63 } } } : undefined,
+      );
+      Object.assign(dimension, { getBlockFromRay });
+      expect(world.solidAt(asVehicleId("car"), { x: -1, y: -1, z: 0 })).toBe(
+        rayHits,
+      );
+      expect(getBlockFromRay).toHaveBeenCalledOnce();
+    }
   });
 
   it("counts a cell under another block as solid without a ray", () => {
@@ -1320,7 +1328,9 @@ describe("BedrockVehicleWorld dock owners (ADR 0068, 0093)", () => {
     expect(world.dockCellOwner(here, door)).toBe(car.id);
     expect(world.dockDoorOwner(here, floor)).toBeUndefined();
     expect(world.dockDoorOwner(here, door)).toBe(car.id);
-    expect(world.dockCellOwner(here, { x: 2, y: 64, z: 0 })).toBeUndefined();
+    expect(
+      world.dockCellOwner(here, cellOf({ x: 2, y: 64, z: 0 })),
+    ).toBeUndefined();
     expect(world.dockCellOwner(asDimensionId("nether"), floor)).toBeUndefined();
   });
 });
@@ -1367,7 +1377,7 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
     [{ x: -2, y: 63, z: 2 }, false],
   ])("treats %o as vehicle space: %s", (cell, expected) => {
     const { world } = fixture();
-    expect(world.isVehicleSpace(OVERWORLD, cell)).toBe(expected);
+    expect(world.isVehicleSpace(OVERWORLD, cellOf(cell))).toBe(expected);
   });
 
   // The scaled SUV extends over two blocks ahead and behind its center, so a
@@ -1382,11 +1392,11 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
         (x, z, step, alongX) => {
           const { world, car } = fixture();
           car.location = { x, y: 64, z };
-          const cell = {
+          const cell = cellOf({
             x: Math.floor(x) + (alongX ? step : 0),
             y: 64,
             z: Math.floor(z) + (alongX ? 0 : step),
-          };
+          });
           expect(world.isVehicleSpace(OVERWORLD, cell)).toBe(true);
         },
       ),
@@ -1406,11 +1416,11 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
           const { world, car } = fixture();
           car.location = { x, y: 64, z };
           const away = sign * gap;
-          const cell = {
+          const cell = cellOf({
             x: Math.floor(x) + (alongX ? away : across),
             y: 64,
             z: Math.floor(z) + (alongX ? across : away),
-          };
+          });
           expect(world.isVehicleSpace(OVERWORLD, cell)).toBe(false);
         },
       ),
@@ -1420,7 +1430,7 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
   it("treats a cell with a laid room block in it or under it as vehicle space", () => {
     const { world, entities } = fixture();
     entities.length = 0;
-    const laid = { x: 10, y: 70, z: 10 };
+    const laid = cellOf({ x: 10, y: 70, z: 10 });
     const owner = vi
       .spyOn(world, "dockCellOwner")
       .mockImplementation((_d, cell) =>
@@ -1429,8 +1439,12 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
           : undefined,
       );
     expect(world.isVehicleSpace(OVERWORLD, laid)).toBe(true);
-    expect(world.isVehicleSpace(OVERWORLD, { ...laid, y: 71 })).toBe(true);
-    expect(world.isVehicleSpace(OVERWORLD, { ...laid, y: 72 })).toBe(false);
+    expect(world.isVehicleSpace(OVERWORLD, cellOf({ ...laid, y: 71 }))).toBe(
+      true,
+    );
+    expect(world.isVehicleSpace(OVERWORLD, cellOf({ ...laid, y: 72 }))).toBe(
+      false,
+    );
     owner.mockRestore();
   });
 
@@ -1440,7 +1454,10 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
       throw new Error("unknown dimension");
     });
     expect(
-      world.isVehicleSpace(asDimensionId("nowhere"), { x: 0, y: 0, z: 0 }),
+      world.isVehicleSpace(
+        asDimensionId("nowhere"),
+        cellOf({ x: 0, y: 0, z: 0 }),
+      ),
     ).toBe(false);
   });
 
@@ -1448,7 +1465,9 @@ describe("BedrockVehicleWorld.isVehicleSpace (ADR 0122)", () => {
     const { world, entities, car } = fixture();
     entities.length = 0;
     entities.push({ ...car, id: "unknown", typeId: "yasu_ride:unknown" });
-    expect(world.isVehicleSpace(OVERWORLD, { x: -2, y: 64, z: 2 })).toBe(false);
+    expect(
+      world.isVehicleSpace(OVERWORLD, cellOf({ x: -2, y: 64, z: 2 })),
+    ).toBe(false);
   });
 });
 
@@ -1484,7 +1503,10 @@ it("paves in a vehicle's own dimension, and nothing for a missing vehicle (ADR 0
   const pave = vi
     .spyOn(RoadPaver.prototype, "pave")
     .mockImplementation(() => {});
-  const road = { block: "minecraft:stone", cells: [{ x: 9, y: 63, z: 9 }] };
+  const road = {
+    block: "minecraft:stone",
+    cells: [cellOf({ x: 9, y: 63, z: 9 })],
+  };
   world.pave(asVehicleId("missing"), road);
   expect(pave).not.toHaveBeenCalled();
   world.pave(asVehicleId("car"), road);

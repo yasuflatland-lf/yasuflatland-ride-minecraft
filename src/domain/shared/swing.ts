@@ -15,7 +15,7 @@ export class Swing {
 
   static restore(steps: Ticks, saved: unknown, target?: boolean): Swing {
     const step =
-      typeof saved === "number"
+      typeof saved === "number" && Number.isFinite(saved)
         ? clamp(Math.round(saved * steps), 0, steps)
         : 0;
     return new Swing(steps, step, target ?? step * 2 >= steps);

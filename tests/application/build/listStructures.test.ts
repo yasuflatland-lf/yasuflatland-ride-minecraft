@@ -1,6 +1,11 @@
 import { expect, it, vi } from "vitest";
 import { ListStructures } from "../../../src/application/build/listStructures";
+import { parseStructureName } from "../../../src/domain/build/placer/structureName";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
+
+function announcedNames(...raw: string[]) {
+  return raw.map(parseStructureName).filter((name) => name !== undefined);
+}
 
 it("lists catalog entries and resolves remembered names through the ports", () => {
   const engine = {
@@ -33,7 +38,7 @@ it("passes announced names to the picker for resolution", () => {
     name: structureHandle("pack:cabin"),
     size: { x: 4, y: 5, z: 6 },
   };
-  const announced = { names: () => ["cabin"] };
+  const announced = { names: () => announcedNames("cabin") };
   const catalog = {
     list: () => [],
     find: (name: string) => (name === "cabin" ? entry : undefined),
@@ -54,7 +59,9 @@ it("caches announced hits and misses but looks up typed names on every opening",
     list: () => [],
     find: vi.fn((name: string) => entries.find((entry) => entry.name === name)),
   };
-  const announced = { names: vi.fn(() => ["pack:gone", cabin]) };
+  const announced = {
+    names: vi.fn(() => announcedNames("pack:gone", cabin)),
+  };
   const memory = { typedNames: () => [house, structureHandle("house:gone")] };
   const picker = new ListStructures(catalog, memory, announced);
 

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { FindBedSpawnCell } from "../../../../src/application/vehicle/room/findBedSpawnCell";
+import { cellOf } from "../../../../src/domain/shared/cells";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import { localCellAt } from "../../../../src/domain/vehicle/kinds/camper/parkPose";
 import { roomCells } from "../../../../src/domain/vehicle/kinds/camper/roomCells";
@@ -13,7 +14,7 @@ it("returns the parked camper's aisle spawn cell and ignores unknown vehicles an
     roomCells(pose, false).find((c) => c.block.type === "bed"),
     "bed cell",
   );
-  const cell = { x, y, z };
+  const cell = cellOf({ x, y, z });
   expect(use.execute({ vehicleId: car.id, cell })).toEqual(
     localCellAt(pose, { x: 0, z: -2, layer: 1 }),
   );
@@ -21,6 +22,6 @@ it("returns the parked camper's aisle spawn cell and ignores unknown vehicles an
     use.execute({ vehicleId: asVehicleId("unknown"), cell }),
   ).toBeUndefined();
   expect(
-    use.execute({ vehicleId: car.id, cell: { ...cell, y: y + 3 } }),
+    use.execute({ vehicleId: car.id, cell: cellOf({ ...cell, y: y + 3 }) }),
   ).toBeUndefined();
 });

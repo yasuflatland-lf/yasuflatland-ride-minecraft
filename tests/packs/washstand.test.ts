@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FURNITURE_SPEC } from "../../src/domain/resort/furniture";
 import { FURNITURE_IDS } from "../../src/infrastructure/resort/identifiers";
 import { readRgbaPng } from "../support/png";
 import { RESORT_GEAR } from "../support/resortGear";
@@ -133,7 +132,6 @@ describe("Washstand assets (ADR 0246)", () => {
     });
     const c = entity.components;
     expect(c["minecraft:rideable"]).toBeUndefined();
-    expect(FURNITURE_SPEC.washstand.seats).toEqual([]);
     expect(bones.some((b) => b.name.startsWith("seat"))).toBe(false);
     expect(c["minecraft:collision_box"]).toEqual({
       width: 0.65625,

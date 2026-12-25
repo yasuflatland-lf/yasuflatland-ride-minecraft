@@ -74,7 +74,7 @@ export function installRoofTents(deps: {
     isVehicleSpace: deps.isVehicleSpace,
     isCampSpace: deps.isCampSpace,
     spawned: (entity, yaw) => roofOccupants.remember(entity, true, yaw),
-    beforeRemove: (id) => cleanup.removed(id, undefined),
+    beforeRemove: (id) => cleanup.removed(id),
   });
   const placeRoofTent = new PlaceRoofTent(roofTents, roofHosts.lookup);
   const foldRoofTent = new FoldRoofTent(roofTents);

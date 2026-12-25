@@ -400,9 +400,9 @@ it("finds the slots at each slot cell and none elsewhere", async () => {
           DECOR_SLOTS.filter((s) => sameCell(s, slot)),
         );
       const first = decorSlotCell(p, defined(SLOTS[0], "first slot").slot);
-      expect(slotsAt(p, { x: first.x, y: first.y + 5, z: first.z })).toEqual(
-        [],
-      );
+      expect(
+        slotsAt(p, cellOf({ x: first.x, y: first.y + 5, z: first.z })),
+      ).toEqual([]);
     }),
   );
 });
@@ -462,7 +462,7 @@ it("prefers the pressed cell's free slot nearest the hit point when it accepts t
             p,
             decorItemId(id),
             decor,
-            { cell: { ...first, y: first.y + 5 }, point },
+            { cell: cellOf({ ...first, y: first.y + 5 }), point },
             "nearestFree",
           ),
         ).toBe(nearest);
@@ -497,7 +497,7 @@ it("with an exact press returns the pressed slot when it accepts the item and is
             p,
             decorItemId(id),
             decor,
-            { cell: { ...cell, y: cell.y + 100 }, point },
+            { cell: cellOf({ ...cell, y: cell.y + 100 }), point },
             "none",
           ),
         ).toBeUndefined();
@@ -784,7 +784,7 @@ it("puts a saucepan on the stove's one burner for the side-face press logged in 
   // west face 0.207 above the cell bottom; with four burners the pressed point alone picked
   // stove_rear (ADR 0110).
   const p = parkPose({ x: 319.5, y: -60, z: -521.5 }, 180);
-  const cell = { x: 320, y: -59, z: -520 };
+  const cell = cellOf({ x: 320, y: -59, z: -520 });
   const point = { x: 320, y: -59 + 0.207, z: -520 + 0.648 };
   const eye = { x: 319.67, y: -57.48, z: -520.19 };
   expect(decorSlotCell(p, slotNamed("stove"))).toEqual(cell);

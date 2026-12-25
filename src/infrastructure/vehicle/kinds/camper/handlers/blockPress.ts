@@ -4,6 +4,7 @@ import {
   world,
 } from "@minecraft/server";
 import type { PressRoom } from "../../../../../application/vehicle/room/pressRoom";
+import { cellOf } from "../../../../../domain/shared/cells";
 import type { Debounces } from "../../../../../domain/shared/debounce";
 import {
   asDimensionId,
@@ -33,7 +34,7 @@ function prepareBlock(
   const floor = block.typeId === CAMPER_FLOOR_BLOCK;
   if (!item && !floor && !drawers) return;
   if (!isCamperRoomBlock(block.typeId) && !isDecorBlock(block.typeId)) return;
-  const cell = block.location;
+  const cell = cellOf(block.location);
   const vehicleId = owner(asDimensionId(block.dimension.id), cell);
   if (vehicleId === undefined) return;
   const press = {

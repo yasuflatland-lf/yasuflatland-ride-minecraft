@@ -25,6 +25,8 @@ export interface TickContext {
   solidAt(offset: Vec3): boolean;
   /** Water, flowing water, bubble columns, or waterlogged blocks at floor(location + offset). */
   waterAt(offset: Vec3): boolean;
+  /** Steps from the source or from the foot of a fall to the flowing, non-falling water cell at floor(location + offset). Undefined for anything else. */
+  flowStepAt?(offset: Vec3): number | undefined;
   /** Lava or flowing lava at floor(location + offset). */
   lavaAt?(offset: Vec3): boolean;
   /**
@@ -32,7 +34,7 @@ export interface TickContext {
    * "minecraft:air"; a cell in an unloaded chunk reads as undefined. Drives call it
    * only on rare ticks, such as a park attempt (ADR 0063, 0068).
    */
-  blockTypes(cells: readonly Vec3[]): readonly (string | undefined)[];
+  blockTypes(cells: readonly Cell[]): readonly (string | undefined)[];
   /** Checks the observed block type against this vehicle's recorded dock cell (ADR 0096). */
   ownsLaidBlock?(cell: Cell, typeId: string): boolean;
   /**

@@ -18,6 +18,10 @@ import type {
 import { SyncTapTarget } from "../../../src/application/build/syncTapTarget";
 import type { Logger } from "../../../src/application/shared/ports/logger";
 import { AIR, type BlockState } from "../../../src/domain/build/blockState";
+import {
+  mayEditCell,
+  mayRestoreCell,
+} from "../../../src/domain/build/edit/cellProtection";
 import type { HeightRange } from "../../../src/domain/build/heightRange";
 import { DEFAULT_PLACEMENT } from "../../../src/domain/build/placer/memory";
 import type { PreviewSet } from "../../../src/domain/build/preview/preview";
@@ -108,13 +112,14 @@ export class FakeWorld implements BuildBlockWorld {
     return true;
   }
   mayEdit(_d: DimensionId, cell: Cell) {
-    return (
-      !this.protectedCells.has(cellKey(cell)) &&
-      !this.laidCells.has(cellKey(cell))
-    );
+    const key = cellKey(cell);
+    return mayEditCell({
+      claimed: this.protectedCells.has(key),
+      block: { laid: this.laidCells.has(key) },
+    });
   }
   mayRestore(_d: DimensionId, cell: Cell) {
-    return !this.protectedCells.has(cellKey(cell));
+    return mayRestoreCell({ claimed: this.protectedCells.has(cellKey(cell)) });
   }
   put(cell: Cell, state: BlockState) {
     this.blocks.set(cellKey(cell), state);
