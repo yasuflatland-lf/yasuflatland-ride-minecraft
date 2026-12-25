@@ -91,7 +91,7 @@ own `tent_wall`, `tent_ceiling`, and closed `tent_flap` blocks use stable
 `world.afterEvents.entityHitBlock` (the pack pins `@minecraft/server` 2.2.0).
 The camp's separate `CellLayer<TentId, TentBlock>` resolves the owner. Creative
 breaks must be cancelled in the before-break event with `registerLaidBlockGuard`
-in `src/infrastructure/shared/laidBlockGuard.ts`, which the vehicle dock guard
+in `src/infrastructure/shared/laid/laidBlockGuard.ts`, which the vehicle dock guard
 (`src/infrastructure/vehicle/bedrock/handlers/dockGuard.ts`) already uses. An after-event
 cannot cancel a break. 9/13 implements these paths; 13/13 uses the block-hit path
 for dyes too. No stand-ins are needed at any of the four yaws, and taps inside

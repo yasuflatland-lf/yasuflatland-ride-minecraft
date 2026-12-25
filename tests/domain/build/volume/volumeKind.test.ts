@@ -1,0 +1,31 @@
+import { expect, it } from "vitest";
+import {
+  fillStylesFor,
+  type HeightedKind,
+  type HeightStepKind,
+  locksBoxHeight,
+} from "../../../../src/domain/build/volume/kind";
+
+it.each<[HeightedKind, string[]]>([
+  ["gable", ["fill", "hollow"]],
+  ["hip", ["fill", "hollow"]],
+  ["cylinder", ["fill", "hollow", "tube"]],
+  ["cube", ["fill", "hollow", "tube"]],
+  ["sideCylinderX", ["fill", "hollow", "tube"]],
+  ["sideCylinderZ", ["fill", "hollow", "tube"]],
+  ["sphere", ["fill", "hollow"]],
+])("offers the fill styles of %s", (kind, styles) => {
+  expect(fillStylesFor(kind)).toEqual(styles);
+});
+
+it.each<[HeightStepKind, boolean]>([
+  ["gable", false],
+  ["hip", false],
+  ["cylinder", true],
+  ["sideCylinderX", true],
+  ["sideCylinderZ", true],
+  ["cube", true],
+  ["sphere", true],
+])("reports whether %s locks a box height", (kind, locked) => {
+  expect(locksBoxHeight(kind)).toBe(locked);
+});

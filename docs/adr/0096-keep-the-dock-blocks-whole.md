@@ -34,4 +34,4 @@ The v0.12.0 play test (#393) found two gaps:
 
 ## Notes
 
-`DockBlocks` is now the shared laid-cell layer in `src/infrastructure/shared/laidCells.ts`, and `refloor` is now `relayCells` in `src/domain/shared/laidCells.ts` (#498).
+`DockBlocks` is now the shared laid-cell layer in `src/infrastructure/shared/laid/laidCells.ts`, and `refloor` is now `relayCells` in `src/domain/shared/laidCells.ts` (#498).

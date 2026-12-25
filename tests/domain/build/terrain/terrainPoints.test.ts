@@ -1,0 +1,57 @@
+import * as fc from "fast-check";
+import { expect, it } from "vitest";
+import { cellBox } from "../../../../src/domain/build/box";
+import { tapsForBox } from "../../../../src/domain/build/flow/taps";
+import { chooseTerrain } from "../../../../src/domain/build/flow/terrainFlow";
+import { BuildSession } from "../../../../src/domain/build/session";
+import { terrainArea } from "../../../../src/domain/build/terrain/area";
+import { cellOf } from "../../../../src/domain/shared/cells";
+import { asDimensionId, asPlayerId } from "../../../../src/domain/shared/ids";
+import { cell } from "../../../support/arbitraries";
+import { aimLiveHeight } from "../../../support/buildSession";
+import { stone } from "../../../support/buildValues";
+
+const dim = asDimensionId("minecraft:overworld");
+
+it("places rotated terrain taps on opposite footprint corners and preserves their height limits", async () => {
+  await fc.assert(
+    fc.property(cell, cell, cell, cell, (from, to, a, b) => {
+      const box = cellBox(a, b);
+      const taps = tapsForBox(box, { from, to });
+      expect(taps).toEqual({
+        from: { ...box.min, y: Math.min(from.y, to.y) },
+        to: { ...box.max, y: Math.max(from.y, to.y) },
+      });
+      expect(terrainArea(box, taps)).toEqual({
+        min: { ...box.min, y: Math.min(from.y, to.y) },
+        max: { ...box.max, y: Math.max(from.y, to.y) },
+      });
+    }),
+  );
+});
+
+it("fills the pit only up to the tapped edge even after a raised live height and a repeated Fill below", () => {
+  const session = new BuildSession(asPlayerId("p1"));
+  const edge = cellOf({ x: 0, y: 64, z: 0 });
+  const pitBottom = cellOf({ x: 4, y: 60, z: 4 });
+  aimLiveHeight(session, {
+    from: edge,
+    to: pitBottom,
+    dimensionId: dim,
+    material: stone,
+    height: 7,
+  });
+  session.confirmLiveHeight();
+  const selected = session.flow;
+  if (selected.kind !== "selected") throw new Error("Expected selection");
+  expect(selected.selection.box.max.y).toBe(66);
+  for (let run = 0; run < 2; run++) {
+    const terrain = chooseTerrain(session.flow, "fillBelow");
+    if (terrain.kind !== "terrainConfirm")
+      throw new Error("Expected terrain confirmation");
+    session.confirmBox(terrain.selection, terrain.taps);
+    const flow = session.flow;
+    if (flow.kind !== "selected") throw new Error("Expected selection");
+    expect(terrainArea(flow.selection.box, flow.taps).max.y).toBe(64);
+  }
+});
