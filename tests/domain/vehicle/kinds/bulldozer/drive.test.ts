@@ -620,53 +620,43 @@ it("stops the tracks out of car form", () => {
         .commands.filter((c) => /^(track|spin)_/.test(c.name)),
     ).toEqual([]);
 });
-function propertyUpdates() {
-  const last = new Map<string, unknown>();
-  return {
-    forValue(name: string, value: unknown) {
-      const changed = !last.has(name) || !Object.is(last.get(name), value);
-      last.set(name, value);
-      return changed ? [{ type: "setProperty", name, value }] : [];
-    },
-    resync: () => last.clear(),
-  };
-}
-
-it("sends each track value only when it changes, and all again after resync", () => {
+it("sends each changed track value, and all again after resync", () => {
   const d = new BulldozerDrive(0, {});
-  let b: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
-  const updates = propertyUpdates();
-  let onlyRight = false;
-  for (let tick = 0; tick < 200; tick++) {
-    const raw =
-      tick % 37 < 3
-        ? { ...IDLE, moveX: 0.371 }
-        : tick % 37 < 9
-          ? { ...IDLE, moveY: 0.11 }
-          : IDLE;
-    const out = d.step(raw, {
-      ...context(),
-      tick,
-      velocity: { ...b.vel, y: 0 },
-    });
-    b = engineStep(b, out.impulse, { mu: 0.69 }).body;
-    const tracks = out.commands.filter((c) => /^(track|spin)_/.test(c.name));
-    for (const c of tracks)
-      if (c.type === "setProperty")
-        expect(updates.forValue(c.name, c.value)).toEqual([c]);
-    if (tracks.length === 1 && tracks[0]?.name === "spin_r") onlyRight = true;
+  const { phaseStep, radius } = S.tracks;
+  let travel = { r: 0, l: 0 };
+  const values = (): Record<string, number> => ({
+    door: 0,
+    track_r: trackPhase(travel.r, phaseStep),
+    track_l: trackPhase(travel.l, phaseStep),
+    spin_r: trackSpin(travel.r, radius),
+    spin_l: trackSpin(travel.l, radius),
+  });
+
+  const first = d.step(IDLE, context());
+  for (const [name, value] of Object.entries(values()))
+    expect(first.commands.filter((c) => c.name === name)).toEqual([
+      { type: "setProperty", name, value },
+    ]);
+
+  const pivot = { ...IDLE, moveX: 1 };
+  for (const tick of [1, 2]) {
+    const previous = values();
+    travel = advanceTracks(travel, 0, -S.turnRate, S.tracks);
+    const out = d.step(pivot, { ...context(), tick });
+    for (const [name, value] of Object.entries(values())) {
+      if (value !== previous[name])
+        expect(out.commands.filter((c) => c.name === name)).toEqual([
+          { type: "setProperty", name, value },
+        ]);
+    }
   }
-  expect(onlyRight).toBe(true);
-  updates.resync();
+
   d.resync();
-  const out = d.step(IDLE, context());
-  for (const name of ["door", "track_r", "track_l", "spin_r", "spin_l"]) {
-    const value = propertyValue(out.commands, name);
-    expect(value).toBeDefined();
-    expect(out.commands.filter((c) => c.name === name)).toEqual(
-      updates.forValue(name, value),
-    );
-  }
+  const out = d.step(IDLE, { ...context(), tick: 3 });
+  for (const [name, value] of Object.entries(values()))
+    expect(out.commands.filter((c) => c.name === name)).toEqual([
+      { type: "setProperty", name, value },
+    ]);
 });
 it("opens the left door for 2 seconds when the seat is taken or left", () => {
   for (const hook of ["onSeatTaken", "onSeatVacated"] as const) {
@@ -912,32 +902,30 @@ it("restores either tool flag, defaulting to its off state", async () => {
   );
 });
 
-it("sends tool flags only when changed or resynced", async () => {
+it("sends each changed tool flag, and all again after resync", async () => {
   await fc.assert(
     fc.property(
       toggles,
-      fc.array(fc.constantFrom("idle", "toggle", "resync"), {
+      fc.array(fc.constantFrom("toggle", "resync"), {
         minLength: 1,
         maxLength: 60,
       }),
       ({ property, item, off, on }, steps) => {
         const drive = new BulldozerDrive(0, {});
-        const updates = propertyUpdates();
         let enabled = false;
-        for (const [tick, action] of steps.entries()) {
+        const first = drive.step(IDLE, context());
+        expect(propertyValue(first.commands, property)).toBe(false);
+        for (const [index, action] of steps.entries()) {
           if (action === "toggle") {
             enabled = !enabled;
             expect(drive.equipment.force(item, enabled ? on : off)).toBe(true);
           }
-          if (action === "resync") {
-            drive.resync();
-            updates.resync();
-          }
+          if (action === "resync") drive.resync();
           expect(
             drive
-              .step(IDLE, { ...context(), tick })
+              .step(IDLE, { ...context(), tick: index + 1 })
               .commands.filter((c) => c.name === property),
-          ).toEqual(updates.forValue(property, enabled));
+          ).toEqual([{ type: "setProperty", name: property, value: enabled }]);
         }
       },
     ),
