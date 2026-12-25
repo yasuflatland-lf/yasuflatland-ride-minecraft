@@ -1,7 +1,10 @@
+import { system } from "@minecraft/server";
 import { EnterRoofTent } from "../../../application/camp/enterRoofTent";
 import { FoldRoofTent } from "../../../application/camp/foldRoofTent";
 import { LeaveRoofTent } from "../../../application/camp/leaveRoofTent";
+import { OpenRoofTentMenu } from "../../../application/camp/openRoofTentMenu";
 import { PlaceRoofTent } from "../../../application/camp/placeRoofTent";
+import { RoofTentEntry } from "../../../application/camp/roofTentEntry";
 import { RoofTentHostGuard } from "../../../application/camp/roofTentHostGuard";
 import { RoofTentMenu } from "../../../application/camp/roofTentMenu";
 import {
@@ -9,6 +12,7 @@ import {
   RoofTentCleanup,
 } from "../../../application/camp/roofTentRemoved";
 import { SleepInRoofTent } from "../../../application/camp/sleepInRoofTent";
+import { WatchRoofTentOccupants } from "../../../application/camp/watchRoofTentOccupants";
 import { GiveStarterItem } from "../../../application/shared/giveStarterItem";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
@@ -36,6 +40,7 @@ import {
   createHostedTents,
 } from "../bedrock/roofTentAccess";
 import { RoofTentHosts } from "../bedrock/roofTentHosts";
+import { bedrockRoofTentPlayers } from "../bedrock/roofTentPlayers";
 import {
   ROOF_TENT_ITEM,
   ROOF_TENT_STARTER_RECEIVED_PROPERTY,
@@ -84,16 +89,30 @@ export function installRoofTents(deps: {
     consoleLogger,
   );
   const sleep = new SleepInRoofTent(roofOccupants, deps.sleep);
-  const trackOccupant = registerRoofTentOccupantCleanup(
-    leave,
+
+  const watch = new WatchRoofTentOccupants(
     roofOccupants,
+    leave,
+    bedrockRoofTentPlayers,
     () => roofTents.loaded(),
   );
-  registerRoofTentEnter(
-    new EnterRoofTent(roofOccupants),
+  registerRoofTentOccupantCleanup(watch);
+  const menu = new OpenRoofTentMenu(
     roofOccupants,
     createRoofTentMenu(new RoofTentMenu(roofOccupants, sleep, leave)),
-    trackOccupant,
+    bedrockRoofTentPlayers,
+    (delay, run) => system.runTimeout(run, delay),
+  );
+  const entry = new RoofTentEntry(
+    new EnterRoofTent(roofOccupants),
+    watch,
+    menu,
+    roofOccupants,
+    bedrockRoofTentPlayers,
+  );
+  registerRoofTentEnter(
+    entry,
+    menu,
     createEntranceReach(roofHosts.lookup),
     createHostedTents(roofHosts.lookup),
   );

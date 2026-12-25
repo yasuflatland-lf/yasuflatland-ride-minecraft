@@ -9,6 +9,7 @@ import {
   ClearRoofTentSpawn,
   RoofTentCleanup,
 } from "../../../src/application/camp/roofTentRemoved";
+import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
 import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
 import { Repaint } from "../../../src/application/shared/repaint";
 import { asRoofTentId, type RoofTentId } from "../../../src/domain/camp/ids";
@@ -31,6 +32,7 @@ import { registerRoofTentLifecycle } from "../../../src/infrastructure/camp/bedr
 import { registerRoofTentOccupantCleanup } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentOccupantCleanup";
 import { registerRoofTentPlacement } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentPlacement";
 import { RoofTentHosts } from "../../../src/infrastructure/camp/bedrock/roofTentHosts";
+import { bedrockRoofTentPlayers } from "../../../src/infrastructure/camp/bedrock/roofTentPlayers";
 import * as ids from "../../../src/infrastructure/camp/identifiers";
 import { registerTestRoofTent } from "../../../src/infrastructure/camp/testHooks/roofTent";
 import {
@@ -1155,7 +1157,14 @@ it("keeps an unloaded ceiling cell on exit and retries it on a later restore sca
     for (const cell of loaded)
       expect(blocks.get(cellKey(cell))).toBe("minecraft:air");
 
-    registerRoofTentOccupantCleanup(leave, occupants, () => [id]);
+    registerRoofTentOccupantCleanup(
+      new WatchRoofTentOccupants(
+        occupants,
+        leave,
+        bedrockRoofTentPlayers,
+        () => [id],
+      ),
+    );
     const tick = game.runInterval.mock.lastCall?.[0] as () => void;
     tick();
     expect(savedCeiling(tent)).toEqual([unloaded]);

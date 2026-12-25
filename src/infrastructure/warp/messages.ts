@@ -14,6 +14,7 @@ export const WARP_MESSAGE = {
   nextPage: "yasu_build.warp.next_page",
   registryUnreadable: "yasu_build.warp.registry_unreadable",
   registryFull: "yasu_build.warp.registry_full",
+  registrationFailed: "yasu_build.warp.registration_failed",
   pointGone: "yasu_build.warp.point_gone",
   noPoints: "yasu_build.warp.no_points",
   teleportFailed: "yasu_build.warp.teleport_failed",

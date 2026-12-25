@@ -1,6 +1,6 @@
 import type { Cell } from "../../shared/cells";
 import type { HorizontalAxis } from "../axis";
-import { boxOf, cellsOf } from "../box";
+import { cellBox, cellsOf } from "../box";
 import type { Taps } from "../flow/tapCells";
 
 export interface StairRow {
@@ -15,7 +15,7 @@ export function stairRowOf({ from, to }: Taps): StairRow | undefined {
   const differsZ = from.z !== to.z;
   if (from.y !== to.y || (differsX && differsZ)) return undefined;
   return {
-    ...boxOf(from, to),
+    ...cellBox(from, to),
     y: from.y,
     along: differsX ? "x" : differsZ ? "z" : undefined,
   };

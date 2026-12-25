@@ -26,6 +26,7 @@ import {
 } from "../../../src/infrastructure/camp/identifiers";
 import { installCamp } from "../../../src/infrastructure/camp/install";
 import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 
@@ -181,18 +182,19 @@ vi.mock(
 
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/roofTentMenu",
-  () => ({ createRoofTentMenu: vi.fn(() => vi.fn()) }),
+  () => ({ createRoofTentMenu: vi.fn(() => ({ show: vi.fn() })) }),
 );
 
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/roofTentOccupantCleanup",
   () => ({
-    registerRoofTentOccupantCleanup: vi.fn(() => vi.fn()),
+    registerRoofTentOccupantCleanup: vi.fn(),
   }),
 );
 
 function install(deps: Partial<Parameters<typeof installCamp>[0]> = {}) {
   return installCamp({
+    lightClaims: new LightClaims(),
     topHosts: campTopHosts(),
     vehicleHost: () => ({ status: "unknown" }),
     isVehicleSpace: () => false,
