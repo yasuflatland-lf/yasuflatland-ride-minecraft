@@ -6,8 +6,7 @@ import { placePaid } from "../shared/paidPlacement";
 import type { TentWorld } from "./ports/tent";
 
 export interface PitchTentCommand {
-  /** Undefined for the test event: nothing is consumed and no message is shown. */
-  playerId?: PlayerId;
+  playerId: PlayerId;
   dimensionId: DimensionId;
   /** The block whose top face was clicked (integer coordinates); a decoration on the ground is stepped through. */
   clicked: Cell;
@@ -35,8 +34,7 @@ export class PitchTent {
     const plan = planPitch(pose, this.world.survey(cmd.dimensionId, pose));
     const { playerId } = cmd;
     if (!plan.ok) {
-      if (playerId !== undefined)
-        this.world.showPitchRefusal(playerId, plan.reason);
+      this.world.showPitchRefusal(playerId, plan.reason);
       return false;
     }
     const result = placePaid(
