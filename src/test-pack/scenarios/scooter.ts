@@ -182,7 +182,7 @@ export function scooterWaterSurface(a: Arena): Promise<Outcome> {
           surface &&
           speeds.length > 0 &&
           speeds.every((speed) =>
-            withinFivePercent(speed, SCOOTER_SPEC.maxWaterSpeed),
+            withinFivePercent(speed, SCOOTER_SPEC.maxSpeed),
           ) &&
           atFloatLine(a, car),
         detail: `carOnly=${carOnly} entered=${entered} surface=${surface} speeds=${speeds.map((s) => s.toFixed(3)).join(",")} y=${(car.location.y - a.gy).toFixed(3)}`,
