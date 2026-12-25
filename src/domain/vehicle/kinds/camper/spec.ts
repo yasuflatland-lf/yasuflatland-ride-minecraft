@@ -111,6 +111,10 @@ export const CAMPER_SPEC = Object.freeze({
   // Parked, the middle box stands in the front end wall's column: parking accepts ground
   // only in its foot, and the dock's wall blocks above would read as more ground (ADR 0119)
   bumperParkedMaxLift: 1,
+  // Feet resting on a block top can read a hair below it.
+  parkFeetSlack: 0.01,
+  // Path, farmland, mud and soul sand tops need the floor in the next cell (ADR 0068).
+  parkLowGround: 0.85,
   rideableSeatHeights: RIDEABLE_SEAT_HEIGHTS,
   roomFeet: ROOM_FEET,
   overflowExitSearch: {

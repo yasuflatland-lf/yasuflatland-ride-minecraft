@@ -1,5 +1,5 @@
 import type { PlaceChair } from "../../../../application/camp/placeChair";
-import { subscribeItemOnBlock } from "../../../shared/placeable";
+import { subscribeItemOnBlock } from "../../../shared/gear/placeable";
 import { CHAIR_KIND_BY_ITEM } from "../../identifiers";
 
 export function registerChairPlacement(placeChair: PlaceChair): void {

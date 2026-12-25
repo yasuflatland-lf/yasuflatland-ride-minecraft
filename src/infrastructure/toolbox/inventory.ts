@@ -2,7 +2,7 @@ import { EquipmentSlot, ItemStack } from "@minecraft/server";
 import type { ToolboxInventory } from "../../application/toolbox/ports";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { CarriedStack } from "../../domain/toolbox/carried";
-import { giveOrDrop, playerById } from "../shared/players";
+import { giveOrDrop, playerById } from "../shared/engine/players";
 
 function stacks(playerId: PlayerId): CarriedStack[] | undefined {
   const player = playerById(playerId);

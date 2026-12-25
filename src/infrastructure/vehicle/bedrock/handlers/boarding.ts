@@ -7,7 +7,7 @@ import { type Entity, InputMode, type Player, world } from "@minecraft/server";
 import type { BoardVehicle } from "../../../../application/vehicle/boardVehicle";
 import { asPlayerId, asVehicleId } from "../../../../domain/shared/ids";
 import { sub3 } from "../../../../domain/shared/vec";
-import { mountOf } from "../../../shared/mount";
+import { mountOf } from "../../../shared/engine/mount";
 import { isStandInEntity } from "../identifiers";
 import { vehicleOfTarget } from "../standIns";
 

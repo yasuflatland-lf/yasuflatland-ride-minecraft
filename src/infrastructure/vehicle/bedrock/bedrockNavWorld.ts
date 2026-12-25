@@ -7,7 +7,7 @@ import {
 } from "../../../domain/shared/ids";
 import type { Ticks } from "../../../domain/shared/ticks";
 import type { NavDestination } from "../../../domain/vehicle/navigation/destinations";
-import { chooseFromForm } from "../../shared/choiceForm";
+import { chooseFromForm } from "../../shared/forms/choiceForm";
 import { messageKey } from "../../shared/identifiers";
 import type { ActionBarLog } from "./actionBarLog";
 import type { EntityIndex } from "./entityIndex";

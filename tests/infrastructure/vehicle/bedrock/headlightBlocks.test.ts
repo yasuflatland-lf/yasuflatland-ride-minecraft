@@ -8,12 +8,12 @@ import {
   cellOf,
 } from "../../../../src/domain/shared/cells";
 import { asDimensionId, asVehicleId } from "../../../../src/domain/shared/ids";
-import { savedLaidCells } from "../../../../src/infrastructure/shared/laidCells";
+import { savedLaidCells } from "../../../../src/infrastructure/shared/laid/laidCells";
 import {
   LIGHT_BLOCK,
   lightBlockId,
-} from "../../../../src/infrastructure/shared/lightBlocks";
-import { LightClaims } from "../../../../src/infrastructure/shared/lightClaims";
+} from "../../../../src/infrastructure/shared/laid/lightBlocks";
+import { LightClaims } from "../../../../src/infrastructure/shared/laid/lightClaims";
 import {
   HEADLIGHT_CELL_CODEC,
   HEADLIGHT_RECHECK_TICKS,

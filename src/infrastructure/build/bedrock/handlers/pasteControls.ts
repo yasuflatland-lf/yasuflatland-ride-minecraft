@@ -18,7 +18,7 @@ import {
   asPlayerId,
   type PlayerId,
 } from "../../../../domain/shared/ids";
-import { heldTypeId } from "../../../shared/heldItem";
+import { heldTypeId } from "../../../shared/engine/heldItem";
 import { buildItemRole } from "../../identifiers";
 import { heldBuildItem } from "../heldBuildItem";
 

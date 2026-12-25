@@ -6,15 +6,15 @@ import type { Cell } from "../../../domain/shared/cells";
 import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import { showActionBar, showHitsLeftHint } from "../../shared/engine/players";
 import {
-  fixedGiveBack,
+  fixedItem,
   gearAdapter,
   isGearNear,
   spawnIn,
-} from "../../shared/gearEntity";
-import { BedrockPaidGroundCells } from "../../shared/groundCells";
-import { showActionBar, showHitsLeftHint } from "../../shared/players";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
+} from "../../shared/gear/gearEntity";
+import { BedrockPaidGroundCells } from "../../shared/gear/groundCells";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import {
   CAMP_TABLE_ITEM,
   CAMP_TABLE_TYPE,
@@ -24,7 +24,7 @@ import {
 
 const tables = gearAdapter<TableId>({
   typeIds: CAMP_TABLE_TYPE,
-  giveBackOf: fixedGiveBack(CAMP_TABLE_ITEM, TABLE_SPEC.giveBack),
+  itemOf: fixedItem(CAMP_TABLE_ITEM),
 });
 
 export class BedrockTableWorld

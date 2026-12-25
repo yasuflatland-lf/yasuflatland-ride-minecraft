@@ -30,7 +30,7 @@ import type { ChaseCamera } from "../../../domain/vehicle/profile";
 import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
-import type { LightClaims } from "../../shared/lightClaims";
+import type { LightClaims } from "../../shared/laid/lightClaims";
 import type { ActionBarLog } from "./actionBarLog";
 import { BedrockLoadedVehicles } from "./bedrockLoadedVehicles";
 import { BedrockRiderEffects } from "./bedrockRiderEffects";

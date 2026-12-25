@@ -1,6 +1,6 @@
 import type { HitChair } from "../../../../application/camp/hitChair";
 import { asChairId } from "../../../../domain/camp/chair";
-import { subscribeGearHits } from "../../../shared/gearHits";
+import { subscribeGearHits } from "../../../shared/gear/gearHits";
 import { CHAIR_KIND_BY_TYPE } from "../../identifiers";
 
 export function registerChairHits(hitChair: HitChair): void {

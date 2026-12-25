@@ -1,7 +1,7 @@
 import type { FoldRoofTent } from "../../../../application/camp/foldRoofTent";
 import type { Repaint } from "../../../../application/shared/repaint";
 import { asRoofTentId, type RoofTentId } from "../../../../domain/camp/ids";
-import { subscribeGearHits } from "../../../shared/gearHits";
+import { subscribeGearHits } from "../../../shared/gear/gearHits";
 import { ROOF_TENT_TYPE } from "../../identifiers";
 
 export function registerRoofTentHits(

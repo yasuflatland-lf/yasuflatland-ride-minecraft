@@ -10,7 +10,11 @@ import {
 import { monitorScreen } from "../../../../src/domain/vehicle/monitor/monitor";
 import { defined } from "../../../support/defined";
 import { monitorPropertySpec } from "../../../support/monitorContract";
-import { riderViews, tickSamples } from "../../../support/vehicleFuzz";
+import {
+  riderViews,
+  solidAtOf,
+  tickSamples,
+} from "../../../support/vehicleFuzz";
 import { waterSensors } from "../../../support/waterDepth";
 
 it.each(VEHICLE_KINDS)(
@@ -37,6 +41,7 @@ it.each(VEHICLE_KINDS)(
                 held: { tool: tools[(tick + index) % tools.length] },
               }),
             );
+            const water = waterSensors(sample.depth, sample.below);
             const out = vehicle.tick({
               headlights: false,
               tick,
@@ -45,9 +50,9 @@ it.each(VEHICLE_KINDS)(
               deckSeatInputs: sample.deckSeatInputs,
               velocity: sample.velocity,
               onGround: sample.onGround,
-              ...waterSensors(sample.depth, sample.below),
+              ...water,
               blockTypes: () => [],
-              solidAt: () => sample.solid,
+              solidAt: solidAtOf(sample.solid, water.location),
               nearby: () => [],
             });
             const commands = out.stepCommands.filter(

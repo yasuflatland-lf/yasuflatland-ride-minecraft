@@ -2,8 +2,8 @@ import { BlockTypes, system, world } from "@minecraft/server";
 import { anchorCell } from "../../../../domain/shared/blockFace";
 import { cellOf } from "../../../../domain/shared/cells";
 import { asDimensionId } from "../../../../domain/shared/ids";
-import { blockFaceOf } from "../../../shared/faces";
-import type { PlaceHostedOnTop } from "../../../shared/tableTop/hosted";
+import { blockFaceOf } from "../../../shared/engine/faces";
+import type { PlaceHostedOnTop } from "../../../shared/gear/tableTop/hosted";
 import { DINING_TABLE_TOP } from "../../identifiers";
 import type { BedrockFurnitureWorld } from "../bedrockFurnitureWorld";
 

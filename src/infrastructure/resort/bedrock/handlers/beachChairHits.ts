@@ -1,6 +1,6 @@
 import type { TakeBackBeachChair } from "../../../../application/resort/takeBackBeachChair";
 import { asBeachChairId } from "../../../../domain/resort/ids";
-import { subscribeGearHits } from "../../../shared/gearHits";
+import { subscribeGearHits } from "../../../shared/gear/gearHits";
 import { BEACH_CHAIR } from "../../identifiers";
 
 export function registerBeachChairHits(takeBack: TakeBackBeachChair): void {

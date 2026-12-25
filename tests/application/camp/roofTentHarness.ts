@@ -12,7 +12,7 @@ import type { RunLater } from "../../../src/application/shared/ports/runLater";
 import type { RoofTentId } from "../../../src/domain/camp/ids";
 import type { MenuResult } from "../../../src/domain/camp/roofTent/menuPoll";
 import type { PlayerId } from "../../../src/domain/shared/ids";
-import { createExclusiveGuard } from "../../../src/infrastructure/shared/exclusiveForm";
+import { createExclusiveGuard } from "../../../src/infrastructure/shared/forms/exclusiveForm";
 import { FakeRoofTentOccupantWorld } from "./fakeRoofTentOccupantWorld";
 
 type Answer = { result: MenuResult; choice?: "sleep" | "exit" };

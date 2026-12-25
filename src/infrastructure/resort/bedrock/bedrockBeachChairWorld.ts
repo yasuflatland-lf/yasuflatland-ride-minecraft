@@ -19,18 +19,22 @@ import { asBeachChairId, type BeachChairId } from "../../../domain/resort/ids";
 import { BEACH_CHAIR_SPEC } from "../../../domain/resort/spec";
 import { snapYaw4 } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
+import { playerById } from "../../shared/engine/players";
 import {
-  fixedGiveBack,
+  fixedItem,
   gearAdapter,
   gearFeedback,
   gearGroundChecks,
   spawnIn,
-} from "../../shared/gearEntity";
-import { BedrockPaidGroundCells } from "../../shared/groundCells";
+} from "../../shared/gear/gearEntity";
+import { BedrockPaidGroundCells } from "../../shared/gear/groundCells";
+import {
+  playerRiderOf,
+  seatPlayer,
+  standBeside,
+} from "../../shared/gear/seating";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import { NAMESPACE } from "../../shared/identifiers";
-import { playerById } from "../../shared/players";
-import { playerRiderOf, seatPlayer, standBeside } from "../../shared/seating";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import {
   BEACH_CHAIR,
   BEACH_CHAIR_FOLD_EVENT,
@@ -44,7 +48,7 @@ import { resortGearCells } from "./resortGearCells";
 
 const adapter = gearAdapter<BeachChairId>({
   typeIds: BEACH_CHAIR,
-  giveBackOf: fixedGiveBack(BEACH_CHAIR_ITEM, BEACH_CHAIR_SPEC.giveBack),
+  itemOf: fixedItem(BEACH_CHAIR_ITEM),
 });
 const feedback = gearFeedback("beach_chair");
 

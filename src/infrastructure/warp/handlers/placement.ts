@@ -2,8 +2,8 @@ import { ItemStack, system, world } from "@minecraft/server";
 import type { RegisterWarpPoint } from "../../../application/warp/registerWarpPoint";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../domain/shared/ids";
-import type { FormGuard } from "../../shared/formGuard";
-import { giveOrDrop, isCreative } from "../../shared/players";
+import { giveOrDrop, isCreative } from "../../shared/engine/players";
+import type { FormGuard } from "../../shared/forms/formGuard";
 import { WARP_BLOCK_TYPE } from "../identifiers";
 
 export function registerWarpPlacement(

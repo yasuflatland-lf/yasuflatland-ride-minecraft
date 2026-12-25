@@ -1,8 +1,8 @@
 import { cellOf } from "../../../src/domain/shared/cells";
-import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gear/gearOccupancy";
 import { resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("../../../src/infrastructure/shared/choiceForm", () => ({
+vi.mock("../../../src/infrastructure/shared/forms/choiceForm", () => ({
   chooseFromFormResult: vi.fn(),
 }));
 

@@ -32,11 +32,11 @@ describe("TakeDownTent (ADR 0131)", () => {
       world.calls.length = 0;
       expect(hit(2)).toBe(true);
       expect(world.calls.filter(([name]) => name !== "entityLoaded")).toEqual([
-        ["itemReturnOf", TENT, playerId],
+        ["itemReturnOf", TENT],
         ["unlayBlocks", TENT],
         ...(loaded ? [] : [["clearBlocksByPose", TENT]]),
         ["removeTent", TENT],
-        ["returnItem", TENT, playerId],
+        ["returnItem", TENT],
       ]);
     },
   );
