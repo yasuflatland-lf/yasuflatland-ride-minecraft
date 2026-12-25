@@ -14,8 +14,6 @@ export function campingGearItem(gear: CampingGearId): string {
   return id(gear);
 }
 
-export const TEST_DECOR_EVENT = /* @__PURE__ */ id("test_decor");
-
 /** Invisible room blocks of a parked camper (ADR 0063, 0068). */
 export const CAMPER_FLOOR_BLOCK = id("camper_floor");
 export const CAMPER_CEILING_BLOCK = id("camper_ceiling");

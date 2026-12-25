@@ -14,11 +14,13 @@ import {
   ROOF_TENT_LADDER_PROPERTY,
   ROOF_TENT_OCCUPIED_PROPERTY,
   ROOF_TENT_TYPE,
+} from "../../infrastructure/camp/identifiers";
+import {
   TEST_ROOF_TENT_HIT_EVENT,
   TEST_ROOF_TENT_HOST_REMOVE_EVENT,
   TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT,
   TEST_ROOF_TENT_PLACE_EVENT,
-} from "../../infrastructure/camp/identifiers";
+} from "../../infrastructure/camp/testHooks/identifiers";
 import { paintEvent } from "../../infrastructure/shared/dyes";
 import { ENTITY_TYPE } from "../../infrastructure/vehicle/bedrock/identifiers";
 import {

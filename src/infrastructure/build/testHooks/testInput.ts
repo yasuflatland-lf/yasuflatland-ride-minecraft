@@ -1,6 +1,7 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
 import { asPlayerId } from "../../../domain/shared/ids";
-import { BUILD_NAMESPACE, TEST_INPUT_EVENT } from "../identifiers";
+import { BUILD_NAMESPACE } from "../identifiers";
+import { TEST_INPUT_EVENT } from "./identifiers";
 import type { TestAimReader } from "./testAim";
 
 export function registerTestInput(aim: TestAimReader): void {

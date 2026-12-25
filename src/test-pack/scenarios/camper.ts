@@ -6,6 +6,7 @@ import {
   decorCells,
   furnitureCells,
 } from "../../domain/vehicle/kinds/camper/decorCells";
+import { parseDecorSlotId } from "../../domain/vehicle/kinds/camper/decorData";
 import { storageDoors } from "../../domain/vehicle/kinds/camper/dooredStorage";
 import {
   type CAMPER_STORAGE,
@@ -27,11 +28,10 @@ import {
   cargoCells,
   compartmentCells,
 } from "../../domain/vehicle/kinds/camper/storagePlates";
-import {
-  type CamperRoomBlock,
-  type CampingGearId,
-  type DecorPlacement,
-  parseDecorSlotId,
+import type {
+  CamperRoomBlock,
+  CampingGearId,
+  DecorPlacement,
 } from "../../domain/vehicle/kinds/index";
 import { DOCK } from "../../domain/vehicle/motion/dock";
 import { AIR_BLOCK } from "../../infrastructure/shared/identifiers";

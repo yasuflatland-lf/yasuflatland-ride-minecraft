@@ -7,15 +7,14 @@ import { asTentId } from "../../../domain/camp/tent";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
+import { TENTS_PROPERTY, TENTS_REBUILDING_PROPERTY } from "../identifiers";
+import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
 import {
-  TENTS_PROPERTY,
-  TENTS_REBUILDING_PROPERTY,
   TEST_TENT_FOLD_LEGACY_EVENT,
   TEST_TENT_HIT_EVENT,
   TEST_TENT_PITCH_EVENT,
   TEST_TENT_REGISTRY_DAMAGE_EVENT,
-} from "../identifiers";
-import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
+} from "./identifiers";
 
 const OVERWORLD = asDimensionId("minecraft:overworld");
 
@@ -55,13 +54,13 @@ export function registerTestTent(
       } else if (ev.id === TEST_TENT_REGISTRY_DAMAGE_EVENT) {
         if (ev.message === "damage") {
           world.setDynamicProperty(TENTS_PROPERTY, "{not json");
-          registry.forgetCacheForTest();
+          registry.reload();
           // Already loaded entities get no new load event before the next clearGone.
           adoptLoaded();
         } else if (ev.message === "reset") {
           world.setDynamicProperty(TENTS_REBUILDING_PROPERTY, undefined);
           world.setDynamicProperty(TENTS_PROPERTY, "[]");
-          registry.forgetCacheForTest();
+          registry.reload();
         }
       } else if (ev.id === TEST_TENT_FOLD_LEGACY_EVENT) {
         const entry = registry

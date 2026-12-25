@@ -4,10 +4,8 @@ import {
   FIRE_PIT_TYPE,
 } from "../../infrastructure/camp/identifiers";
 import { TEST_GROUND_GEAR_PLACE } from "../../infrastructure/camp/testHooks/groundGear";
-import {
-  FURNITURE_IDS,
-  TEST_FURNITURE_PLACE,
-} from "../../infrastructure/resort/identifiers";
+import { FURNITURE_IDS } from "../../infrastructure/resort/identifiers";
+import { TEST_FURNITURE_PLACE } from "../../infrastructure/resort/testHooks/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
 

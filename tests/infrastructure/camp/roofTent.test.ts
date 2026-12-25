@@ -35,6 +35,7 @@ import { registerRoofTentPlacement } from "../../../src/infrastructure/camp/bedr
 import { RoofTentHosts } from "../../../src/infrastructure/camp/bedrock/roofTentHosts";
 import { bedrockRoofTentPlayers } from "../../../src/infrastructure/camp/bedrock/roofTentPlayers";
 import * as ids from "../../../src/infrastructure/camp/identifiers";
+import * as testIds from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { registerTestRoofTent } from "../../../src/infrastructure/camp/testHooks/roofTent";
 import {
   BedrockVariantPaintWorld,
@@ -574,19 +575,19 @@ it("restricts test hooks to the server and seats stand-ins through the adapters"
   registerTestRoofTent(place, new FoldRoofTent(tents), guard, occupants, host);
   const hook = (id: string, message: string, sourceType = "Server") =>
     fireScriptEvent(events, id, message, sourceType);
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0", "Entity");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0", "Entity");
   expect(execute).not.toHaveBeenCalled();
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0");
   expect(execute).toHaveBeenCalledOnce();
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 NaN 0 0");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 NaN 0 0");
   expect(execute).toHaveBeenCalledOnce();
   spawn();
   const cow = entity("cow", "minecraft:cow");
-  hook(ids.TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, "tent cow");
+  hook(testIds.TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, "tent cow");
   expect(occupants.occupantOf(asRoofTentId("tent"))).toBe("cow");
   expect(cow.teleport).toHaveBeenCalledOnce();
   const vehicle = entity("host", "yasu_ride:suv");
-  hook(ids.TEST_ROOF_TENT_HOST_REMOVE_EVENT, "host");
+  hook(testIds.TEST_ROOF_TENT_HOST_REMOVE_EVENT, "host");
   expect(vehicle.remove).toHaveBeenCalledOnce();
 });
 

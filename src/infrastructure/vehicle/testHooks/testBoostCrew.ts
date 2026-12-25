@@ -13,11 +13,8 @@ import type { Vehicle } from "../../../domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
 import { sampleBlock } from "../../shared/blocks";
 import { id } from "../../shared/identifiers";
-import {
-  onServerScriptEvent,
-  rawMessage,
-} from "../../shared/serverScriptEvent";
 import { isWaterAt } from "../bedrock/water";
+import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
 
 export const BOOST_RIDER_PROBE = "yasu_ride_test:boost_rider";
 export const TEST_BOOST_RIDER_EVENT = /* @__PURE__ */ id("test_boost_rider");

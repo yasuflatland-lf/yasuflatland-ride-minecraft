@@ -20,7 +20,6 @@ import {
   liftOf,
 } from "../../../domain/build/clipboard/clipboard";
 import { centeredPlacement } from "../../../domain/build/clipboard/placement";
-import { parseFacing } from "../../../domain/build/rotation/facing";
 import { selectionOf } from "../../../domain/build/selection";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
 import { cellOf } from "../../../domain/shared/cells";
@@ -30,13 +29,11 @@ import {
   type PlayerId,
 } from "../../../domain/shared/ids";
 import { blockHeightRange } from "../bedrock/bedrockBlockWorld";
-import {
-  BUILD_NAMESPACE,
-  TEST_EDIT_EVENT,
-  TEST_RESULT_EVENT,
-} from "../identifiers";
+import { BUILD_NAMESPACE } from "../identifiers";
 import type { DescribeBuild } from "./describeBuild";
+import { TEST_EDIT_EVENT, TEST_RESULT_EVENT } from "./identifiers";
 import { layerRay } from "./layerRay";
+import { parseFacing } from "./parse";
 import type { recordMessages } from "./recordMessages";
 import type { TestAimReader } from "./testAim";
 

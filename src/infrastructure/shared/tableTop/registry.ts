@@ -55,10 +55,6 @@ export class TopHostRegistry {
     return false;
   }
 
-  hasHostedKind(name: string): name is HostedKindId {
-    return this.kinds.has(name);
-  }
-
   hostTypeOf(entity: Entity): TopHostType | undefined {
     return [...this.hosts.values()].find(
       (type) => type.entityTypeId === entity.typeId && type.isTopNow(entity),

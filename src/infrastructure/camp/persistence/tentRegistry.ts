@@ -21,24 +21,22 @@ export class DynamicPropertyTentRegistry {
     return this.rebuildingMode;
   }
 
-  forgetCacheForTest(): void {
-    this.list = undefined;
-  }
-
   all(): readonly TentEntry[] {
     // Read on first use: world properties cannot be read in early execution,
     // when the script loads.
-    if (!this.list) {
-      const read = readTents(world.getDynamicProperty(TENTS_PROPERTY));
-      this.rebuildingMode =
-        read.kind === "damaged" ||
-        world.getDynamicProperty(TENTS_REBUILDING_PROPERTY) === true;
-      this.list = read.entries;
-      if (read.kind === "damaged")
-        console.warn(
-          `[${NAMESPACE}] tent registry unreadable; rebuilding from loaded tents`,
-        );
-    }
+    return this.list ?? this.reload();
+  }
+
+  reload(): readonly TentEntry[] {
+    const read = readTents(world.getDynamicProperty(TENTS_PROPERTY));
+    this.rebuildingMode =
+      read.kind === "damaged" ||
+      world.getDynamicProperty(TENTS_REBUILDING_PROPERTY) === true;
+    this.list = read.entries;
+    if (read.kind === "damaged")
+      console.warn(
+        `[${NAMESPACE}] tent registry unreadable; rebuilding from loaded tents`,
+      );
     return this.list;
   }
 

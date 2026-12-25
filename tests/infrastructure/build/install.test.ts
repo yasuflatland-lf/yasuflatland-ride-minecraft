@@ -18,12 +18,14 @@ import {
   SPAWN_GLASS_TYPE,
   STRUCTURE_PLACER_TYPE,
   STRUCTURES_EVENT,
+} from "../../../src/infrastructure/build/identifiers";
+import { installBuild } from "../../../src/infrastructure/build/install";
+import {
   TEST_EDIT_EVENT,
   TEST_INPUT_EVENT,
   TEST_RESULT_EVENT,
   TEST_TAP_EVENT,
-} from "../../../src/infrastructure/build/identifiers";
-import { installBuild } from "../../../src/infrastructure/build/install";
+} from "../../../src/infrastructure/build/testHooks/identifiers";
 import { installBuildTestHooks } from "../../../src/infrastructure/build/testHooks/install";
 import { startAt } from "../../support/buildSession";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";

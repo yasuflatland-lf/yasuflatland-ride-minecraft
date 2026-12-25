@@ -1,9 +1,7 @@
 import { system } from "@minecraft/server";
 import { WASHSTAND_SPEC } from "../../domain/resort/shows";
-import {
-  TEST_WASHSTAND,
-  WASHSTAND_RUNNING,
-} from "../../infrastructure/resort/identifiers";
+import { WASHSTAND_RUNNING } from "../../infrastructure/resort/identifiers";
+import { TEST_WASHSTAND } from "../../infrastructure/resort/testHooks/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
 import {

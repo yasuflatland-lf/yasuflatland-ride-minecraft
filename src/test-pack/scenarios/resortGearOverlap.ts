@@ -2,9 +2,11 @@ import { system } from "@minecraft/server";
 import {
   BEACH_CHAIR,
   FURNITURE_IDS,
+} from "../../infrastructure/resort/identifiers";
+import {
   TEST_BEACH_CHAIR_PLACE,
   TEST_FURNITURE_PLACE,
-} from "../../infrastructure/resort/identifiers";
+} from "../../infrastructure/resort/testHooks/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
 

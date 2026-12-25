@@ -48,6 +48,8 @@ import {
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
   TAP_TARGET_TYPE,
+} from "../../infrastructure/build/identifiers";
+import {
   TEST_EDIT_EVENT,
   TEST_INPUT_EVENT,
   TEST_MODE_EVENT,
@@ -55,7 +57,7 @@ import {
   TEST_RESULT_EVENT,
   TEST_TAP_EVENT,
   TEST_TAP_TARGET_EVENT,
-} from "../../infrastructure/build/identifiers";
+} from "../../infrastructure/build/testHooks/identifiers";
 import { LAID_BLOCK_TAG } from "../../infrastructure/shared/identifiers";
 import { type Arena, wait } from "../arena";
 import {

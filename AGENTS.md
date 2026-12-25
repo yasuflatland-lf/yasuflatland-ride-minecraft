@@ -22,7 +22,7 @@ pnpm run docs      # regenerate the ADR index
 pnpm lint:docs     # check ADR metadata, the generated index, and doc links
 pnpm lint:lang     # fail on Japanese/CJK text in tracked and unignored files
 pnpm lint:python-tests # check painted builds and direct Python launches under tests/
-pnpm lint:unused   # knip: fail on unused files, exports, and dependencies, and on src code only tests use
+pnpm lint:unused   # knip: fail on unused files, exports, and dependencies, and on src code only tests or test hooks use
 pnpm lint:deps     # dependency-cruiser: fail on imports that break the layer, feature, or kind rules
 pnpm typecheck     # check the root and site separately
 pnpm site:dev      # start the Structure Pack Maker dev server

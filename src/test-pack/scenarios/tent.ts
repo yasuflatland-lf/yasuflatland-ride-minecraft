@@ -35,13 +35,15 @@ import {
   TENT_OPEN_STATE,
   TENT_TYPE,
   TENT_WALL_BLOCK,
+} from "../../infrastructure/camp/identifiers";
+import {
   TEST_TENT_FLAP_EVENT,
   TEST_TENT_FOLD_LEGACY_EVENT,
   TEST_TENT_HIT_EVENT,
   TEST_TENT_LANTERN_EVENT,
   TEST_TENT_PITCH_EVENT,
   TEST_TENT_REGISTRY_DAMAGE_EVENT,
-} from "../../infrastructure/camp/identifiers";
+} from "../../infrastructure/camp/testHooks/identifiers";
 import { paintEvent } from "../../infrastructure/shared/dyes";
 import { type Arena, spawnCar, wait } from "../arena";
 import { inside, worldBounds } from "../lane";

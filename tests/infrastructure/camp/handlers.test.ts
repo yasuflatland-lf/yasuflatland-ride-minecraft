@@ -52,6 +52,10 @@ import {
   TENT_TYPE,
   TENTS_PROPERTY,
   TENTS_REBUILDING_PROPERTY,
+} from "../../../src/infrastructure/camp/identifiers";
+import { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
+import { registerTestChairHit } from "../../../src/infrastructure/camp/testHooks/chairHit";
+import {
   TEST_LOW_CHAIR_HIT_EVENT,
   TEST_NOGA_CHAIR_HIT_EVENT,
   TEST_TENT_FOLD_LEGACY_EVENT,
@@ -59,9 +63,7 @@ import {
   TEST_TENT_LANTERN_EVENT,
   TEST_TENT_PITCH_EVENT,
   TEST_TENT_REGISTRY_DAMAGE_EVENT,
-} from "../../../src/infrastructure/camp/identifiers";
-import { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
-import { registerTestChairHit } from "../../../src/infrastructure/camp/testHooks/chairHit";
+} from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { registerTestTent } from "../../../src/infrastructure/camp/testHooks/tent";
 import { registerTestTentLantern } from "../../../src/infrastructure/camp/testHooks/tentLantern";
 import { dyeOf } from "../../../src/infrastructure/shared/dyes";

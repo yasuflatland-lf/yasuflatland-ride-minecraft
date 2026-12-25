@@ -11,11 +11,13 @@ import { snapYaw4 } from "../../domain/shared/facing";
 import {
   DINING_TABLE_TOP,
   FURNITURE_IDS,
+} from "../../infrastructure/resort/identifiers";
+import {
   TEST_FURNITURE_BLOCK,
   TEST_FURNITURE_HIT,
   TEST_FURNITURE_PLACE,
   TEST_FURNITURE_TOP,
-} from "../../infrastructure/resort/identifiers";
+} from "../../infrastructure/resort/testHooks/identifiers";
 import { id } from "../../infrastructure/shared/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
