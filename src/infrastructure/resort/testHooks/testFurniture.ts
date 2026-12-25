@@ -10,8 +10,8 @@ import type {
 import { asFurnitureId, type FurnitureId } from "../../../domain/resort/ids";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import { id } from "../../shared/identifiers";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { freeOfCharge, TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { BedrockFurnitureWorld } from "../bedrock/bedrockFurnitureWorld";
 import { FURNITURE_IDS } from "../identifiers";

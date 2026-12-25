@@ -4,8 +4,8 @@ import type { SwitchLantern } from "../../../application/camp/switchLantern";
 import type { TentId } from "../../../domain/camp/tent";
 import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { mountOf } from "../../shared/mount";
-import type { SwitchTarget } from "../../shared/switchRouter";
+import { mountOf } from "../../shared/engine/mount";
+import type { SwitchTarget } from "../../shared/switches/switchRouter";
 import { CHAIR_KIND_BY_TYPE } from "../identifiers";
 
 export function lanternSwitchTarget(

@@ -357,7 +357,7 @@ it("uses the supplied test corner and reports the selection menu only on a later
 it("declares every build tool that handles item use during installation", async () => {
   vi.resetModules();
   const { opensOwnForm } = await import(
-    "../../../src/infrastructure/shared/formItem"
+    "../../../src/infrastructure/shared/forms/formItem"
   );
   const { installBuild } = await import(
     "../../../src/infrastructure/build/install"

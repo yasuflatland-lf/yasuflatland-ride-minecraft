@@ -10,8 +10,8 @@ A cantilever parasol with a leaning wooden pole, a dark steel arm, a hanging oct
 
 - **Place it:** use the Beach Parasol item on the top of a block outside vehicle space. The canopy centers over the block you press, and the base sits about 3 blocks away along the direction you face, so it clears a table and chairs under the canopy. Placement is refused, with a hint on the action bar, if the base would overlap blocks or entities, another base is too close, or the ground under the base is not solid. Outside Creative it uses up the item.
 - **Rain shelter:** the parasol lays invisible blocks just above the canopy so rain does not fall under it. They are removed when the parasol is taken back. Whether they stop actual rain and snow is not verified on a device yet.
-- **Take it back:** hit the base three times in quick succession. The parasol folds into one plain item, and each hit before the third tells you how many more it takes.
-- **Paint it:** hit it with a dye to recolor the canopy fabric only. White dye restores the default. A painted parasol returns as a plain item.
+- **Take it back:** hit the base three times in quick succession. The parasol folds and drops one plain item where it stood. Each hit before the third tells you how many more it takes.
+- **Paint it:** hit it with a dye to recolor the canopy fabric only. White dye restores the default. The dropped item is plain even if you painted the parasol.
 - **Get one:** it is the first item in the Resort Gear group, after Camping Gear (Outside) in the Items tab. Survival players also get one on their first join. In Survival, craft it from three white wool, a stick, two iron ingots, and a stone slab (`WWW` / ` SI` / `D I`, with the slab at D).
 
 ## Beach Chair
@@ -24,7 +24,7 @@ A teak beach lounger, one block wide and three blocks long (16 by 46 px), with a
 - **Lie down or fold:** tap the chair with anything but a dye to open a menu with Lie down and Fold into a table. Lying down is refused with an action-bar hint while the chair is a table or someone already lies on it. Folding is refused while someone lies on it.
 - **Get up:** dismount as usual (sneak on PC, the dismount button on mobile). You are placed beside the middle of the chair on a safe floor, never inside the chair.
 - **Table form:** the folded chair is a 16 by 21 px table, 9 px high, with no blocks laid and no block placement on top. Tap it to unfold it directly. It hosts Gas Lanterns and Dutch Ovens: two ovens end to end, one oven and two lanterns, or up to four lanterns. Unfolding is refused while something stands on it.
-- **Take it back:** hit it three times in quick succession, in either form. It returns one item. Recovery is refused while someone lies on it or something stands on the table, and the hit count does not advance.
+- **Take it back:** hit it three times in quick succession, in either form. One item drops where the chair stood. Recovery is refused while someone lies on it or something stands on the table, and the hit count does not advance.
 - **Paint it:** hit it with a dye to recolor it.
 - **Craft it:** at a crafting table with planks (`P`), sticks (`S`), and an iron ingot (`I`):
 
@@ -45,7 +45,7 @@ A square black woven-top table with a steel rim and four tapered legs, 12 by 12 
 - **Place it:** use the Dining Table item on the top of a block. The cell above needs solid support and two clear air layers outside vehicle and camp space. Outside Creative it uses up the item.
 - **Walk and build on it:** placing lays an invisible block in the cell so the tabletop is solid (ADR 0241). Ordinary blocks can be placed on top with a plain tap, but they begin 16 px above the floor, which leaves a 4 px gap above the tabletop. Blocks that would overlap a hosted item are refused with an action-bar hint (ADR 0242).
 - **Host gear:** the top holds one Gas Lantern or one Dutch Oven. Two lanterns do not fit on the 12 px top.
-- **Take it back:** hit the table or its top block three times in quick succession. It returns one item and clears the invisible block. Recovery is refused while a hosted item or an ordinary block stands on the tabletop.
+- **Take it back:** hit the table or its top block three times in quick succession. The invisible block disappears, and one item drops where the table stood. Recovery is refused while a hosted item or an ordinary block stands on the tabletop.
 - **Paint it:** hit it with a dye to recolor it.
 - **Craft it:** at a crafting table with planks (`P`), sticks (`S`), and iron ingots (`I`):
 
@@ -65,7 +65,7 @@ A black woven dining chair with steel tube legs, arm tubes, and an arched, recli
 
 - **Place it:** use the Dining Chair item on the top of a block. The cell needs a clear solid floor and two clear air layers, outside vehicle and camp space. Outside Creative it uses up the item.
 - **Sit:** use the normal riding interaction. Dismount as usual.
-- **Take it back:** hit the empty chair three times in quick succession. It returns one item.
+- **Take it back:** hit the empty chair three times in quick succession. One item drops where the chair stood.
 - **Craft it:** see the recipe below.
 
 ## The Resort Gear group

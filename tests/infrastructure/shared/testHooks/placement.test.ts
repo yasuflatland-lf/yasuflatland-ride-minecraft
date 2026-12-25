@@ -10,8 +10,8 @@ import {
   TEST_FURNITURE_PLACE,
   TEST_PARASOL_PLACE,
 } from "../../../../src/infrastructure/resort/testHooks/identifiers";
-import { GearOccupancyRegistry } from "../../../../src/infrastructure/shared/gearOccupancy";
-import { TopHostRegistry } from "../../../../src/infrastructure/shared/tableTop/registry";
+import { GearOccupancyRegistry } from "../../../../src/infrastructure/shared/gear/gearOccupancy";
+import { TopHostRegistry } from "../../../../src/infrastructure/shared/gear/tableTop/registry";
 import { TEST_PLACER } from "../../../../src/infrastructure/shared/testHooks/freePayment";
 import {
   fakeBedrock,
@@ -22,7 +22,7 @@ import {
 vi.mock("@minecraft/server", async () =>
   (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
 );
-vi.mock("../../../../src/infrastructure/shared/choiceForm", () => ({
+vi.mock("../../../../src/infrastructure/shared/forms/choiceForm", () => ({
   chooseFromFormResult: vi.fn(),
 }));
 

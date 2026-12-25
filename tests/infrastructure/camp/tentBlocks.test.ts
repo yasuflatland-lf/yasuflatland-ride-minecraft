@@ -31,7 +31,7 @@ import {
 import {
   type CellHolder,
   savedLaidCells,
-} from "../../../src/infrastructure/shared/laidCells";
+} from "../../../src/infrastructure/shared/laid/laidCells";
 import { lanternCell } from "../../../src/test-pack/scenarios/support/tentContract";
 import { defined } from "../../support/defined";
 import {

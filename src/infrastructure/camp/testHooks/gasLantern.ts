@@ -1,7 +1,7 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
 import type { GasLanternActions } from "../../../application/camp/gasLantern";
 import { asGasLanternId } from "../../../domain/camp/gasLantern";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import { GAS_LANTERN_TYPE } from "../identifiers";
 import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
 import {

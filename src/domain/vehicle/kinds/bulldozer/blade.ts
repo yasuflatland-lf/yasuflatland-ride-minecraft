@@ -1,7 +1,8 @@
+import { rowAboveFeet, rowHoldingFeet } from "../../../shared/footRow";
 import { dot, forward, type Vec2, type Vec3 } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
 import { rectCells, sweptBoxCells } from "../../cutArea";
-import type { BladeRule } from "./spec";
+import { type BladeRule, BULLDOZER_SPEC } from "./spec";
 
 export function bladeEngaged(
   input: { readonly throttle: number; readonly steer: number },
@@ -43,7 +44,10 @@ interface ShaftBox {
  * keeps the floor too (ADR 0155). The road paver reads the same rounding (ADR 0181).
  */
 export function feetRow(feetY: number, grounded: boolean): number {
-  return grounded ? Math.ceil(feetY - 0.01) : Math.floor(feetY + 0.01);
+  const { feetSlack } = BULLDOZER_SPEC.blade;
+  return grounded
+    ? rowAboveFeet(feetY, feetSlack)
+    : rowHoldingFeet(feetY, feetSlack);
 }
 
 /**

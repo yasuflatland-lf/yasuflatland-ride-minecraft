@@ -5,8 +5,8 @@ import type {
 } from "../../../application/build/ports/tapTargets";
 import { cellCenter, sameCell } from "../../../domain/shared/cells";
 import type { PlayerId } from "../../../domain/shared/ids";
-import { allDimensions } from "../../shared/dimensions";
-import { entityOfType } from "../../shared/entities";
+import { allDimensions } from "../../shared/engine/dimensions";
+import { entityOfType } from "../../shared/engine/entities";
 import { TAP_TARGET_TYPE } from "../identifiers";
 
 export class BedrockTapTargets implements TapTargets {

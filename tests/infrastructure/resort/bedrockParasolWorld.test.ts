@@ -12,7 +12,7 @@ import {
   BEACH_PARASOL_ITEM,
   PARASOL_CEILING_PROPERTY,
 } from "../../../src/infrastructure/resort/identifiers";
-import * as blocks from "../../../src/infrastructure/shared/blocks";
+import * as blocks from "../../../src/infrastructure/shared/engine/blocks";
 import { OPEN_RAIN_BLOCK } from "../../../src/infrastructure/shared/identifiers";
 import {
   FakeDynamicProperties,

@@ -12,7 +12,7 @@ import {
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
-import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
+import { LightClaims } from "../../../src/infrastructure/shared/laid/lightClaims";
 import { campTopHosts } from "../../support/campTopHosts";
 import {
   FakeDynamicProperties,

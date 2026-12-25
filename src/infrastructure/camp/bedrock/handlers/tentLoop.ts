@@ -8,7 +8,7 @@ import {
   type TentId,
   tentCells,
 } from "../../../../domain/camp/tent";
-import type { CellLayer } from "../../../shared/laidCells";
+import type { CellLayer } from "../../../shared/laid/laidCells";
 import { TENT_FLAP_PROPERTY, TENT_TYPE } from "../../identifiers";
 import type { DynamicPropertyTentRegistry } from "../../persistence/tentRegistry";
 import { isLanternOn, tentEntityOf } from "../tentEntity";

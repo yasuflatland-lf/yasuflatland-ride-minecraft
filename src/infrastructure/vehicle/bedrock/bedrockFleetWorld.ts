@@ -6,7 +6,7 @@ import type {
 import type { ItemReturn } from "../../../domain/shared/giveBack";
 import type { PlayerId, VehicleId } from "../../../domain/shared/ids";
 import type { FleetEntry } from "../../../domain/vehicle/fleet/fleet";
-import { giveItemReturn, itemReturnAt } from "../../shared/itemReturns";
+import { giveItemReturn, itemReturnAt } from "../../shared/gear/itemReturns";
 import type { BedrockInventory } from "./bedrockInventory";
 import { type EntityIndex, loadedVehicleEntities } from "./entityIndex";
 import { fleetEntryOf, ITEM_TYPE, kindOfEntity } from "./identifiers";
@@ -31,7 +31,7 @@ export class BedrockFleetWorld implements LimitWorld, BreakWorld {
     if (!vehicle) return undefined;
     const kind = kindOfEntity(vehicle.typeId);
     if (kind === undefined) return undefined;
-    return itemReturnAt(vehicle, ITEM_TYPE[kind], "atGear", undefined);
+    return itemReturnAt(vehicle, ITEM_TYPE[kind]);
   }
 
   returnItem = giveItemReturn;

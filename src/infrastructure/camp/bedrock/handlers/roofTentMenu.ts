@@ -4,9 +4,9 @@ import {
   type RoofTentMenu,
 } from "../../../../application/camp/roofTentMenu";
 import type { MenuResult } from "../../../../domain/camp/roofTent/menuPoll";
-import { chooseFromFormResult } from "../../../shared/choiceForm";
-import { createExclusiveGuard } from "../../../shared/exclusiveForm";
-import { playerById } from "../../../shared/players";
+import { playerById } from "../../../shared/engine/players";
+import { chooseFromFormResult } from "../../../shared/forms/choiceForm";
+import { createExclusiveGuard } from "../../../shared/forms/exclusiveForm";
 import {
   ROOF_TENT_MENU_BUTTONS,
   ROOF_TENT_MENU_TITLE,

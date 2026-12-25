@@ -9,7 +9,7 @@ import {
 } from "../../../domain/shared/ids";
 import { TickScopedSet } from "../../../domain/shared/tickScoped";
 import { consoleLogger } from "../../shared/consoleLogger";
-import type { FormGuard } from "../../shared/formGuard";
+import type { FormGuard } from "../../shared/forms/formGuard";
 import { WARP_BLOCK_COMPONENT } from "../identifiers";
 
 export function registerWarpBlockInteract(

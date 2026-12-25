@@ -5,7 +5,7 @@ import {
   facingFromYaw,
 } from "../../../domain/build/rotation/facing";
 import type { PlayerId } from "../../../domain/shared/ids";
-import { playerById } from "../../shared/players";
+import { playerById } from "../../shared/engine/players";
 
 export class BedrockFacingReader implements FacingReader {
   facingOf(playerId: PlayerId): Facing {

@@ -7,7 +7,7 @@ import {
   asPlayerId,
   type PlayerId,
 } from "../../../../domain/shared/ids";
-import type { SwitchTarget } from "../../../shared/switchRouter";
+import type { SwitchTarget } from "../../../shared/switches/switchRouter";
 
 export function spawnGlassTarget({
   spawnGlass,

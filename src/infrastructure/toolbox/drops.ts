@@ -1,5 +1,5 @@
 import type { ToolboxDrops } from "../../application/toolbox/ports";
-import { playerById } from "../shared/players";
+import { playerById } from "../shared/engine/players";
 
 export const toolboxDrops: ToolboxDrops = {
   liesNear(playerId, id, radius) {

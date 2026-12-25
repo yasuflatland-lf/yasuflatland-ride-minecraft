@@ -16,7 +16,7 @@ import {
   seatIndex,
   seatOfSlot,
 } from "../../../domain/vehicle/seats";
-import { mountOf } from "../../shared/mount";
+import { mountOf } from "../../shared/engine/mount";
 import { isVehicleEntity, SEAT_FILLER_TYPE } from "./identifiers";
 import type { PerVehicleState } from "./ownedEntities";
 

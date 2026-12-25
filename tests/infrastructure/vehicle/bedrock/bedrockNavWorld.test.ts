@@ -2,7 +2,7 @@ import type { Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import type { NavDestination } from "../../../../src/domain/vehicle/navigation/destinations";
-import { chooseFromForm } from "../../../../src/infrastructure/shared/choiceForm";
+import { chooseFromForm } from "../../../../src/infrastructure/shared/forms/choiceForm";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
 import { BedrockNavWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockNavWorld";
 import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/entityIndex";
@@ -14,7 +14,7 @@ vi.mock("@minecraft/server", async () =>
 );
 beforeEach(() => resetFakeBedrock());
 
-vi.mock("../../../../src/infrastructure/shared/choiceForm", () => ({
+vi.mock("../../../../src/infrastructure/shared/forms/choiceForm", () => ({
   chooseFromForm: vi.fn(),
 }));
 

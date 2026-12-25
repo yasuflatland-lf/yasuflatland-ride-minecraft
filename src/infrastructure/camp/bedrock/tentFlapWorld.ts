@@ -10,10 +10,10 @@ import { tentFlapExitCells } from "../../../domain/camp/tentFlapExit";
 import { type Cell, cellOf } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { safeBlockAt } from "../../shared/blocks";
-import { dimensionById } from "../../shared/dimensions";
+import { safeBlockAt } from "../../shared/engine/blocks";
+import { dimensionById } from "../../shared/engine/dimensions";
+import { showActionBar } from "../../shared/engine/players";
 import { AIR_BLOCK } from "../../shared/identifiers";
-import { showActionBar } from "../../shared/players";
 import {
   FLAP_BLOCKED_HINT,
   TENT_FLAP_BLOCK,

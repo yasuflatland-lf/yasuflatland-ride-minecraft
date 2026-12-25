@@ -9,6 +9,7 @@ import {
   waterBelowAt,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
+import { feetY } from "../../../support/arbitraries";
 import { testSubmergePolicy } from "../../../support/transforming";
 
 it("only the surface policy floats on water", () => {
@@ -55,6 +56,20 @@ const nearInteger = fc
 const feet = fc.oneof(fractionalFeet, nearInteger);
 
 describe("waterDepthAt", () => {
+  it("probes the floored feet cell first, even just below a block top", async () => {
+    await fc.assert(
+      fc.property(fc.oneof(feetY, nearInteger), (y) => {
+        const checked: number[] = [];
+        depthFromCells(y, (row) => {
+          checked.push(row);
+          return false;
+        });
+        // The probe returns +0 even when the feet are at -0.
+        expect(checked[0]).toBe(Math.floor(y) + 0);
+      }),
+    );
+  });
+
   it("is zero when no cell is water", async () => {
     await fc.assert(
       fc.property(feet, (feetY) => {

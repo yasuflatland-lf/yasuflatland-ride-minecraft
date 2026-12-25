@@ -5,7 +5,7 @@ import { asFurnitureId } from "../../../src/domain/resort/ids";
 import { BedrockFurnitureWorld } from "../../../src/infrastructure/resort/bedrock/bedrockFurnitureWorld";
 import { TEST_FURNITURE_TOP } from "../../../src/infrastructure/resort/testHooks/identifiers";
 import { registerTestFurniture } from "../../../src/infrastructure/resort/testHooks/testFurniture";
-import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import { TopHostRegistry } from "../../../src/infrastructure/shared/gear/tableTop/registry";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
 const onScriptEventReceive = fakeBedrock.events.signal(

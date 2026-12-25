@@ -1,6 +1,6 @@
 import type { PlayerId } from "../../../domain/shared/ids";
 import { SPEC } from "../../../domain/vehicle/spec";
-import type { ActionBarMessage } from "../../shared/players";
+import type { ActionBarMessage } from "../../shared/engine/players";
 
 interface ActionBarPlayers {
   player(

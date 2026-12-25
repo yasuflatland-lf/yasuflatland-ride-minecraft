@@ -6,9 +6,9 @@ import { isStandable } from "../../../domain/shared/standing";
 import { WARP_LANDING_POLICY } from "../../../domain/warp/landing";
 import type { BlockPresence } from "../../../domain/warp/presence";
 import type { WarpPoint } from "../../../domain/warp/warpPoint";
-import { sampleBlock } from "../../shared/blocks";
-import { playerById } from "../../shared/players";
-import { ejectTo } from "../../shared/seating";
+import { sampleBlock } from "../../shared/engine/blocks";
+import { playerById } from "../../shared/engine/players";
+import { ejectTo } from "../../shared/gear/seating";
 import { WARP_BLOCK_TYPE } from "../identifiers";
 
 export class BedrockWarpWorld implements WarpWorld {
