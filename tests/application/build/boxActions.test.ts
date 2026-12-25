@@ -7,7 +7,7 @@ import { cellBox } from "../../../src/domain/build/box";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
+import { playerId } from "../../support/buildValues";
 import { FakeFeedback, FakeSessions, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
@@ -19,7 +19,6 @@ it("stores the player's facing when copying the confirmed selection", async () =
       (facing, side) => {
         const repo = new FakeSessions();
         const feedback = new FakeFeedback();
-        const playerId = asPlayerId("builder");
         const session = repo.getOrCreate(playerId);
         session.confirmBox(
           selectionOf(

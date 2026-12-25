@@ -1,9 +1,9 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { DriveVehicles } from "../../../src/application/vehicle/driveVehicles";
 import { SwitchFeedback } from "../../../src/application/vehicle/switchFeedback";
 import { SwitchHeadlights } from "../../../src/application/vehicle/switchHeadlights";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
-import { rebuildVehicle } from "../../../src/domain/vehicle/kinds/index";
 import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import type { RiderView } from "../../../src/domain/vehicle/vehicle";
@@ -13,6 +13,7 @@ import {
   FakeWorld,
   InMemoryRepo,
   parkedCamper,
+  snapshot,
   stillTick,
 } from "./fakes";
 
@@ -28,18 +29,17 @@ const rider = (id: string, seat: 0 | 1): RiderView =>
 function setup() {
   const world = new FakeWorld();
   const repo = new InMemoryRepo();
-  repo.save(
-    rebuildVehicle(
-      "suv",
-      asVehicleId("a"),
-      0,
-      [rider("d", 0), rider("p", 1)],
-      {},
-    ),
-  );
+  world.snapshots = [snapshot("a", { riders: [rider("d", 0), rider("p", 1)] })];
+  const drive = new DriveVehicles(world, repo, {
+    warn: (message) => {
+      throw new Error(message);
+    },
+  });
+  drive.execute(0);
+  world.calls.length = 0;
   world.headlights.set("a", false);
   const clock = new FakeClock();
-  return { world, uc: new SwitchHeadlights(world, repo, clock), clock };
+  return { world, drive, uc: new SwitchHeadlights(world, repo, clock), clock };
 }
 
 describe("SwitchHeadlights (ADR 0020)", () => {
@@ -55,6 +55,20 @@ describe("SwitchHeadlights (ADR 0020)", () => {
       uc.execute({ playerId: asPlayerId("d"), vehicleId: asVehicleId("a") }),
     ).toBe(true);
     expect(world.headlights.get("a")).toBe(false);
+  });
+
+  it("spends the cooldown on a missing entity and restores state from the next snapshot", () => {
+    const { world, drive, clock, uc } = setup();
+    const cmd = { playerId: asPlayerId("d"), vehicleId: asVehicleId("a") };
+    world.headlights.delete("a");
+    expect(uc.execute(cmd)).toBe(false);
+    world.headlights.set("a", false);
+    drive.execute(1);
+    clock.tick = 1;
+    expect(uc.execute(cmd)).toBe(false);
+    clock.tick += SPEC.headlightSwitchCooldown;
+    expect(uc.execute(cmd)).toBe(true);
+    expect(world.headlights.get("a")).toBe(true);
   });
 
   it("a passenger cannot switch them", () => {
@@ -121,7 +135,14 @@ it("reports the new headlight state only after a successful chase-camera switch"
         const world = new FakeWorld();
         const repo = new InMemoryRepo();
         const id = asVehicleId("a");
-        repo.save(rebuildVehicle(kind, id, 0, [rider("d", 0)], {}));
+        world.snapshots = [
+          snapshot(id, { kind, riders: [rider("d", 0)], headlights: on }),
+        ];
+        new DriveVehicles(world, repo, {
+          warn: (message) => {
+            throw new Error(message);
+          },
+        }).execute(0);
         world.headlights.set(id, on);
         const feedback = new SwitchFeedback(world, {
           isThirdPerson: () => thirdPerson,

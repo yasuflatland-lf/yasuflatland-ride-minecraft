@@ -11,14 +11,13 @@ import { EndPasting } from "../../../../src/application/build/endPasting";
 import { LiftPlacement } from "../../../../src/application/build/liftPlacement";
 import { MenuChoices } from "../../../../src/application/build/menuChoices";
 import { OpenSelectionMenu } from "../../../../src/application/build/openSelectionMenu";
-import { blockStateOf } from "../../../../src/domain/build/blockState";
 import { cellBox } from "../../../../src/domain/build/box";
 import type { SelectedFlow } from "../../../../src/domain/build/flow/selectedFlow";
 import { selectionOf } from "../../../../src/domain/build/selection";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { tappedSelection } from "../../../support/buildSelection";
 import { selectBetween } from "../../../support/buildSession";
+import { playerId, stone } from "../../../support/buildValues";
 import {
   FakeFeedback,
   FakeSessions,
@@ -28,8 +27,6 @@ import {
 } from "../fakes";
 import { FakeStructureStore } from "./structureStore";
 
-export const playerId = asPlayerId("p");
-export const stone = blockStateOf("minecraft:stone");
 export const from = cellOf({ x: 0, y: 60, z: 0 });
 export const to = cellOf({ x: 4, y: 60, z: 6 });
 export function selected(

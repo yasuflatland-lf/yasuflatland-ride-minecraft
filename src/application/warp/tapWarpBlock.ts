@@ -8,9 +8,9 @@ import type { WarpTicks } from "./ports/ticks";
 import type { RemoveWarpPoint } from "./removeWarpPoint";
 
 /**
- * Counts taps shared by all players on a block. Each player waits separately
- * to open the list, so the form does not cover that player’s next taps
- * (ADR 0249).
+ * A block breaks after at least three shared taps in a run, including two
+ * by one player. Each player waits separately to open the list, so the form
+ * does not cover that player’s next taps (ADR 0249).
  */
 export class TapWarpBlock {
   /** Per block key, each player's latest unsettled tap tick. */

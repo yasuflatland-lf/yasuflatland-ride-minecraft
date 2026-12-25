@@ -7,6 +7,7 @@ import { cellOf } from "../../../domain/shared/cells";
 import type { SnappedYaw } from "../../../domain/shared/facing";
 import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
+import { freeOfCharge, TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { BedrockChairWorld } from "../bedrock/bedrockChairWorld";
 import { BedrockFirePitWorld } from "../bedrock/bedrockFirePitWorld";
 import { CHAIR_KINDS, FIRE_PIT_TYPE } from "../identifiers";
@@ -23,6 +24,9 @@ function summon(dimension: DimensionId, type: string, at: Vec3, yaw: number) {
 }
 
 class TestChairs extends BedrockChairWorld {
+  override paymentFor(kind: ChairKindId) {
+    return freeOfCharge(super.paymentFor(kind));
+  }
   override spawnChair(
     kind: ChairKindId,
     dimension: DimensionId,
@@ -45,7 +49,7 @@ export function registerTestGroundGear(
   deps: ConstructorParameters<typeof BedrockFirePitWorld>[0],
 ): void {
   const chairs = new PlaceChair(new TestChairs(deps));
-  const pits = new FirePitActions(new TestPits(deps));
+  const pits = new FirePitActions(freeOfCharge(new TestPits(deps)));
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
       if (
@@ -67,9 +71,11 @@ export function registerTestGroundGear(
         return;
       const dimension = asDimensionId("minecraft:overworld");
       const block = cellOf({ x, y, z });
-      if (kind === "fire_pit") pits.place({ dimension, block, yaw, slot: 0 });
+      if (kind === "fire_pit")
+        pits.place({ player: TEST_PLACER, dimension, block, yaw, slot: 0 });
       else if (kind === "low_chair" || kind === "noga_chair")
         chairs.execute({
+          playerId: TEST_PLACER,
           kind,
           dimensionId: dimension,
           blockLocation: block,

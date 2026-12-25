@@ -13,6 +13,7 @@ import type { Vehicle } from "../../../domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
 import { sampleBlock } from "../../shared/blocks";
 import { id } from "../../shared/identifiers";
+import { HEADLIGHTS_PROPERTY } from "../bedrock/identifiers";
 import { isWaterAt } from "../bedrock/water";
 import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
 
@@ -33,6 +34,7 @@ export function tickBoostCrew(
 ): string | undefined {
   const location = entity.location;
   return vehicle.tick({
+    headlights: entity.getProperty(HEADLIGHTS_PROPERTY) === true,
     tick: system.currentTick,
     location,
     velocity: entity.getVelocity(),

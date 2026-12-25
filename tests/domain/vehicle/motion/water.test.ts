@@ -5,18 +5,18 @@ import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import {
   floatsOnSurface,
-  SUBMERGE,
   surfacePolicy,
   waterBelowAt,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
+import { testSubmergePolicy } from "../../../support/transforming";
 
 it("only the surface policy floats on water", () => {
   const surface = surfacePolicy(ticks(45));
   expect(floatsOnSurface(surface)).toBe(true);
-  expect(floatsOnSurface(SUBMERGE)).toBe(false);
+  expect(floatsOnSurface(testSubmergePolicy())).toBe(false);
   expect(Object.isFrozen(surface)).toBe(true);
-  expect(Object.isFrozen(SUBMERGE)).toBe(true);
+  expect(Object.isFrozen(testSubmergePolicy())).toBe(true);
 });
 
 it.each([0, -1, 1.5])("rejects a wet takeoff limit of %s", (limit) => {

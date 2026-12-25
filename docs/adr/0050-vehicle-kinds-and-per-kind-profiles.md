@@ -20,7 +20,7 @@ All driven entities belong to the vehicle feature, but 0046 left its internal la
 ## Decision
 
 - Define `VehicleKind` in `src/domain/vehicle/kind.ts`, starting with `"suv"`; `"sportsboat"` follows in 6/8
-- Keep core-facing values such as ram body, seat layout, and headlight beams in each kind's `VehicleProfile`. Keep shared core tuning in `SPEC` and each kind's motion and form tuning in `kinds/<kind>/spec.ts`. The shared pickers in `motion/` build frozen motion limits, tyre limits, and transforming specs with air and water media from the fields they need. Each transforming kind supplies its bank easing and water policy
+- Keep core-facing values such as ram body, seat layout, and headlight beams in each kind's `VehicleProfile`. Keep shared core tuning in `SPEC` and each kind's motion and form tuning in `kinds/<kind>/spec.ts`. The shared pickers in `motion/` build frozen motion limits, tyre limits, and transforming specs from the fields they need. Each transforming kind supplies its boost rule and water policy. A value that only one capability reads (diving, banking) is declared on that capability's part of the spec, and a kind without the capability omits the part.
 - Each supported kind declares its roof tent shell and entrance ladder independently in its mount profile. Bounds, ceiling dimensions, and rideable seat height follow the shell
 - Build the SUV profile from its own tuning and seat layout so the SUV behaves as before
 - Keep seats, driver, ram, headlight switch, and motion state in the `Vehicle` aggregate. Delegate the rest of a tick to a `Drive` chosen by kind. `SuvDrive` holds the forms, gear, and bank (0039, 0040); the boat gets its own drive in 6/8

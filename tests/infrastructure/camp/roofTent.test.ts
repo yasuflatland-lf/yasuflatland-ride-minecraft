@@ -41,6 +41,10 @@ import {
   BedrockVariantPaintWorld,
   paintEvent,
 } from "../../../src/infrastructure/shared/dyes";
+import {
+  freeOfCharge,
+  TEST_PLACER,
+} from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { defined } from "../../support/defined";
 import {
   fakeBedrock,
@@ -263,9 +267,10 @@ it("places the SUV tent at its shifted left anchor with the model front at -z", 
   state = { ...state, mount: SUV_PROFILE.roofTent } as VehicleHostState;
   const tent = entity();
   game.dimension.spawnEntity.mockReturnValue(tent);
-  const place = new PlaceRoofTent(tents, host);
+  const place = new PlaceRoofTent(freeOfCharge(tents), host);
   expect(
     place.execute({
+      playerId: TEST_PLACER,
       dimensionId: DIM,
       target: { entityId: asVehicleId("host") },
       yaw: 0,
@@ -323,7 +328,8 @@ it("returns an item to an online owner and drops it at the tent when offline", (
   );
 });
 function placeOnGround() {
-  return new PlaceRoofTent(tents, host).execute({
+  return new PlaceRoofTent(freeOfCharge(tents), host).execute({
+    playerId: TEST_PLACER,
     dimensionId: DIM,
     target: { clicked: cellOf({ x: 0, y: 0, z: 0 }) },
     yaw: 0,

@@ -6,8 +6,7 @@ from typing import Callable, NamedTuple, Sequence
 
 from pixel_font import FONT
 from plate_geometry import Face, Vec3, seg_dist
-
-RGB = tuple
+from rgb import Rgb
 
 
 class Rect(NamedTuple):
@@ -87,7 +86,7 @@ class Label(NamedTuple):
 
 class Mark(NamedTuple):
     shape: Rect | Ring | Line | Label
-    colour: RGB | None
+    colour: Rgb | None
 
 
 def _extent(origin, delta, radius):
@@ -134,7 +133,7 @@ def _prepare(shape):
     return -inf, inf, -inf, inf, shape.contains
 
 
-def painter(face: Face, base: RGB | None, marks: Sequence[Mark]) -> Callable[[Vec3], RGB | None]:
+def painter(face: Face, base: Rgb | None, marks: Sequence[Mark]) -> Callable[[Vec3], Rgb | None]:
     layers = [(*_prepare(mark.shape), mark.colour) for mark in reversed(marks)]
 
     def paint(p):

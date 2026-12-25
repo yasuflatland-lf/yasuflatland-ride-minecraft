@@ -35,8 +35,8 @@ import {
 import { DOCK } from "../../../../../src/domain/vehicle/motion/dock";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
 import { camperRoom } from "../../../../support/camperRoom";
+import { FORWARD } from "../../../../support/driveInputs";
 
-const PUSH: RawInput = { moveX: 0, moveY: 1, jump: false };
 const pose = fc
   .record({
     x: fc.integer({ min: -1000, max: 1000 }),
@@ -180,7 +180,7 @@ describe("CamperDrive ceiling lights (ADR 0115)", () => {
     f.park();
     f.room.fixtures.switchCeilingLights(f.inside, 0);
     f.step();
-    const out = f.step(PUSH);
+    const out = f.step(FORWARD);
     expect(out.depart).toBeDefined();
     expect(out.dock).toBeUndefined();
     expect(lightValues(out.commands)).toEqual([false]);
