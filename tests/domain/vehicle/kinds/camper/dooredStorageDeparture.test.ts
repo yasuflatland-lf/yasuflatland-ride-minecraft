@@ -12,8 +12,8 @@ import {
   storagePlateChecks,
 } from "../../../../../src/domain/vehicle/kinds/camper/storagePlates";
 import { DOCK } from "../../../../../src/domain/vehicle/motion/dock";
+import { FORWARD } from "../../../../support/driveInputs";
 
-const PUSH = { moveX: 0, moveY: 1, jump: false };
 const INSIDE_PLATES = storagePlateChecks(
   { x: 0, y: 0, z: 0, yaw: 0 },
   STORAGE_DOORS,
@@ -39,7 +39,8 @@ function parked(yaw: number) {
     blockTypes,
   };
   const drive = new CamperDrive(yaw, {});
-  const step = (raw?: typeof PUSH) => drive.step(raw, { ...ctx, tick: tick++ });
+  const step = (raw?: typeof FORWARD) =>
+    drive.step(raw, { ...ctx, tick: tick++ });
   for (let i = 0; i <= DOCK.ticks; i++) step();
   return {
     laid,
@@ -71,7 +72,7 @@ it("reads the inside plate cells after the slot cells on departure, and leaves o
         if (!cell) throw new Error("Missing plate cell");
         if (laid) f.laid.set(cellKey(cell), "test:door");
         f.blocks.set(cellKey(cell), typeId);
-        const out = f.step(PUSH);
+        const out = f.step(FORWARD);
         expect(f.blockTypes.mock.calls.at(-1)?.[0]).toEqual([
           ...cargoCells(f.pose),
           ...slotCells(f.pose),

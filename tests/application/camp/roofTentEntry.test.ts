@@ -6,11 +6,10 @@ import { OpenRoofTentMenu } from "../../../src/application/camp/openRoofTentMenu
 import { RoofTentEntry } from "../../../src/application/camp/roofTentEntry";
 import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
-import { asPlayerId } from "../../../src/domain/shared/ids";
+import { otherPlayerId, playerId } from "../../support/buildValues";
 import { FakeRoofTentOccupantWorld } from "./fakeRoofTentOccupantWorld";
 
-const playerId = asPlayerId("p"),
-  tentId = asRoofTentId("t");
+const tentId = asRoofTentId("t");
 const press = {
   playerId,
   tentId,
@@ -49,7 +48,7 @@ function setup() {
 
 it("shares each player's tick claim across deferred presses and proximity polls", async () => {
   const action = fc.record({
-    player: fc.constantFrom(playerId, asPlayerId("q")),
+    player: fc.constantFrom(playerId, otherPlayerId),
     poll: fc.boolean(),
     advance: fc.boolean(),
     sneaking: fc.boolean(),

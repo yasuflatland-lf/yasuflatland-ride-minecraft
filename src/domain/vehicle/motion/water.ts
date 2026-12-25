@@ -1,8 +1,11 @@
 import type { Ticks } from "../../shared/ticks";
 import type { Vec3 } from "../../shared/vec";
 import { MOTION } from "./constants";
+import type { Medium } from "./motion";
 
 interface SubmergePolicy {
+  readonly water: Medium;
+  readonly stepProbeDrop: number;
   readonly kind: "submerge";
 }
 
@@ -14,7 +17,16 @@ interface SurfacePolicy {
 /** Whether a transforming kind may dive or must stay on the surface (ADR 0050). */
 export type WaterPolicy = SubmergePolicy | SurfacePolicy;
 
-export const SUBMERGE: WaterPolicy = Object.freeze({ kind: "submerge" });
+export function submergePolicy({
+  water,
+  stepProbeDrop,
+}: Omit<SubmergePolicy, "kind">): SubmergePolicy {
+  return Object.freeze({
+    kind: "submerge",
+    water: Object.freeze(water),
+    stepProbeDrop,
+  });
+}
 
 export function surfacePolicy(wetTakeoffLimit: Ticks): SurfacePolicy {
   if (!Number.isInteger(wetTakeoffLimit) || wetTakeoffLimit <= 0)

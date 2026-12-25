@@ -5,12 +5,11 @@ import { ChooseSideCylinder } from "../../../src/application/build/chooseSideCyl
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { contentsMenu } from "../../../src/domain/build/flow/menu";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { selectBetween } from "../../support/buildSession";
+import { playerId } from "../../support/buildValues";
 import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
 
-const playerId = asPlayerId("p");
 const material = blockStateOf("minecraft:stone");
 const component = fc.integer({ min: -100, max: 100 });
 it("reads aim once at choice, ignores pitch, locks selected heights and retains the axis on later aim changes", async () => {

@@ -60,7 +60,7 @@ cannot assume either vehicle's dimensions.
   effect. A player occupies at most one roof tent; entering another releases
   the first. The entity hit handler routes dye to paint first, accepts one paint and
   one fold request per player per tick, then defers each with `system.run`.
-  Three hits within 100 ticks fold the tent. Host checks run every 4
+  Three hits by the same player with at most 100 ticks between consecutive hits fold the tent. Host checks run every 4
   ticks, faster than ordinary hosted gear checks.
 - Roof tents lay no room blocks and claim no camp-space cells. A hosted tent
   therefore overlaps its host without the ground tent's vehicle-space refusal;

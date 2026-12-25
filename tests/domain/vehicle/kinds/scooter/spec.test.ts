@@ -13,3 +13,12 @@ it("fits the probes and body inside their envelopes", () => {
     Math.hypot(SCOOTER_SPEC.bodyFront, SCOOTER_SPEC.bodyHalfWidth),
   );
 });
+
+it("omits tuning for capabilities the scooter lacks", () => {
+  // @ts-expect-error The scooter has no maxWaterSpeed tuning.
+  expect(SCOOTER_SPEC.maxWaterSpeed).toBeUndefined();
+  // @ts-expect-error The scooter has no waterDrag tuning.
+  expect(SCOOTER_SPEC.waterDrag).toBeUndefined();
+  // @ts-expect-error The scooter has no submarineStepProbeDrop tuning.
+  expect(SCOOTER_SPEC.submarineStepProbeDrop).toBeUndefined();
+});

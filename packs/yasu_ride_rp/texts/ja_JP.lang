@@ -176,6 +176,7 @@ yasu_build.form.choose_structure=別の構造物を選択
 yasu_build.form.pick_structure_title=構造物を選択
 yasu_build.form.structure_pack=パック: %s
 yasu_build.form.structure_pack_body=%s の構造物
+yasu_build.form.packs_dropped=一覧に表示されていない構造物があります。サーバーが記憶するのは、パックから通知された名前のうち最初の %s 件です。不要なパックを削除するか、構造物の名前を入力してください。
 yasu_build.form.type_name=名前を入力
 yasu_build.form.type_name_label=構造物の名前
 yasu_build.form.title=建築ユーティリティ

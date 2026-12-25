@@ -34,7 +34,6 @@ import {
 } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights";
 import { MOTION } from "../../../src/domain/vehicle/motion/constants";
-
 import type { VehicleProfile } from "../../../src/domain/vehicle/profile";
 import { RamSensor } from "../../../src/domain/vehicle/ram";
 import { Seating } from "../../../src/domain/vehicle/seating";
@@ -52,13 +51,12 @@ import {
 import { cell, position, yaw } from "../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
 import { defined } from "../../support/defined";
+import { FORWARD, IDLE } from "../../support/driveInputs";
 import { propertyValue } from "../../support/engineCommands";
 import { engineStep } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
 import { waterSensors } from "../../support/waterDepth";
 
-const FORWARD: RawInput = { moveX: 0, moveY: 1, jump: false };
-const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
 const GROUND_FRICTION = 0.688;
 /**
  * From standstill the look-ahead first reaches a step 8 blocks ahead on this

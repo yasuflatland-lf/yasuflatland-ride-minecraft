@@ -35,6 +35,7 @@ import { type SeatExit, Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { blockCoordinate, cell, yaw } from "../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
 import { defined } from "../../support/defined";
+import { FORWARD } from "../../support/driveInputs";
 import { recordSteps } from "../../support/engineCommands";
 import { engineStep } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
@@ -49,8 +50,6 @@ const logger = () => {
   const lines: string[] = [];
   return { lines, warn: (m: string) => lines.push(m) };
 };
-
-const FULL_THROTTLE: RawInput = { moveX: 0, moveY: 1, jump: false };
 
 function driveReturning(
   next: (...args: Parameters<Drive["step"]>) => Partial<DriveStep>,
@@ -111,15 +110,13 @@ describe("DriveVehicles", () => {
     const world = new FakeWorld();
     const keep = vi.spyOn(world, "keepShelter");
     const drive = new DriveVehicles(world, new InMemoryRepo(), logger());
-    world.snapshots = [
-      snapshot("a", { testInput: { ...FULL_THROTTLE, moveY: 0 } }),
-    ];
+    world.snapshots = [snapshot("a", { testInput: { ...FORWARD, moveY: 0 } })];
     drive.execute(0);
     expect(keep).toHaveBeenCalledWith(
       "a",
       expect.arrayContaining([{ x: 0, y: 3, z: 0 }]),
     );
-    world.snapshots = [snapshot("a", { testInput: FULL_THROTTLE })];
+    world.snapshots = [snapshot("a", { testInput: FORWARD })];
     drive.execute(1);
     expect(keep).toHaveBeenLastCalledWith("a", []);
   });
@@ -137,7 +134,7 @@ describe("DriveVehicles", () => {
               profileOf("sportsboat").seats.positions[0],
               "driver seat",
             ),
-            raw: FULL_THROTTLE,
+            raw: FORWARD,
           }),
           riderView("passenger", {
             slot: engineSlot(1),
@@ -145,7 +142,7 @@ describe("DriveVehicles", () => {
               profileOf("sportsboat").seats.positions[1],
               "passenger seat",
             ),
-            raw: FULL_THROTTLE,
+            raw: FORWARD,
           }),
         ],
         deckSeatRiders: [undefined, undefined, asPlayerId("deck")],
@@ -512,7 +509,7 @@ describe("DriveVehicles", () => {
   it("forwards ram hits to the world with the driver as the attacker", () => {
     const driver = riderView("d", {
       offset: { x: -0.38, z: 0.2 },
-      raw: FULL_THROTTLE,
+      raw: FORWARD,
     });
     const damage = ramAhead({ riders: [driver] });
     expect(damage.length).toBeGreaterThan(0);
@@ -520,7 +517,7 @@ describe("DriveVehicles", () => {
   });
 
   it("forwards ram hits without an attacker when test input drives the vehicle", () => {
-    const damage = ramAhead({ testInput: FULL_THROTTLE });
+    const damage = ramAhead({ testInput: FORWARD });
     expect(damage.length).toBeGreaterThan(0);
     expect(damage.every((c) => c === "damage:cow:-")).toBe(true);
   });
@@ -587,7 +584,7 @@ describe("DriveVehicles", () => {
         const door = { type: "playAnimation", name: "door" } as const;
 
         world.snapshots = ids.map((id) => {
-          const driver = riderView(`driver-${id}`, { raw: FULL_THROTTLE });
+          const driver = riderView(`driver-${id}`, { raw: FORWARD });
           const vehicleDrive = driveReturning(() => ({
             cut,
             pave,
@@ -681,7 +678,7 @@ describe("DriveVehicles", () => {
       snapshot("a", {
         restored: () => ({ form: "hover" }),
         onGround: false,
-        testInput: FULL_THROTTLE,
+        testInput: FORWARD,
       }),
     ];
     new DriveVehicles(world, repo, logger()).execute(0);
@@ -768,7 +765,7 @@ describe("DriveVehicles", () => {
       ],
       value: "takeoff",
     },
-    { property: "bank", inputs: [FULL_THROTTLE], value: "0" },
+    { property: "bank", inputs: [FORWARD], value: "0" },
   ])(
     "still writes $property when moving the vehicle throws",
     ({ property, inputs, value }) => {
@@ -869,7 +866,7 @@ describe("DriveVehicles third-person camera in flight (ADR 0028)", () => {
                 kind,
                 restored: () => ({ form: flying ? "hover" : "car" }),
                 onGround: !flying,
-                testInput: flying ? FULL_THROTTLE : undefined,
+                testInput: flying ? FORWARD : undefined,
                 riders:
                   id === mounted?.id
                     ? [
@@ -1051,7 +1048,7 @@ it("drives a boat with water below high feet and leaves a dry boat still", async
           waterDepth: 0,
           waterBelow,
           onGround: false,
-          testInput: FULL_THROTTLE,
+          testInput: FORWARD,
         }),
       ];
       new DriveVehicles(world, repo, log).execute(0);
@@ -1092,7 +1089,7 @@ it("passes deck input through and boards before keeping deck seats", () => {
   const boat = snapshot("boat", {
     kind: "sportsboat",
     restored: () => ({ docked: true }),
-    deckSeatInputs: [FULL_THROTTLE],
+    deckSeatInputs: [FORWARD],
   });
   world.snapshots = [boat];
   const board = vi.spyOn(world, "boardDeckRiders");
@@ -1119,7 +1116,7 @@ it("lays a boat's chosen seats, with the deck seat's rider in its seat, before t
     snapshot("boat", {
       kind: "sportsboat",
       restored: () => ({ docked: true }),
-      deckSeatInputs: [FULL_THROTTLE, undefined, undefined],
+      deckSeatInputs: [FORWARD, undefined, undefined],
       deckSeatRiders: [asPlayerId("driver"), undefined, asPlayerId("rear")],
     }),
     snapshot("suv"),
@@ -1183,10 +1180,10 @@ describe("owed camper orders", () => {
 
   it("boards the deck riders and seats the standing players on the tick after a failed departure send", () => {
     const { world, step } = camper();
-    step(FULL_THROTTLE, true);
+    step(FORWARD, true);
     const board = vi.spyOn(world, "boardDeckRiders");
     const keep = vi.spyOn(world, "keepDeckSeats");
-    step(FULL_THROTTLE);
+    step(FORWARD);
     expect(board).toHaveBeenCalledTimes(1);
     expect(world.departures).toHaveLength(1);
     expect(board).toHaveBeenCalledBefore(keep);
@@ -1202,15 +1199,15 @@ describe("owed camper orders", () => {
       world.calls.filter((c) => c === "clearBlocks" || c === "layDock"),
     ).toEqual(["clearBlocks", "layDock"]);
     expect(world.docks.get("c")?.length).toBeGreaterThan(0);
-    step(FULL_THROTTLE);
+    step(FORWARD);
     expect(world.messages.map((m) => m.name)).not.toContain("clear_cargo");
     expect(world.departures).toHaveLength(1);
   });
 
   it("seats a deck rider in the seat they chose when boarding is retried", () => {
     const { world, step } = camper();
-    step(FULL_THROTTLE, true);
-    step(FULL_THROTTLE);
+    step(FORWARD, true);
+    step(FORWARD);
     expect(world.seatLayouts.get("c")?.[2]).toBe("rear");
     expect(
       world.calls.filter(
@@ -1239,10 +1236,10 @@ describe("owed camper orders", () => {
         fc.integer({ min: 0, max: SPEC.oneShotRetryTicks + 5 }),
         (k) => {
           const { world, step } = camper();
-          for (let i = 0; i < k; i++) step(FULL_THROTTLE, true);
+          for (let i = 0; i < k; i++) step(FORWARD, true);
           expect(world.departures).toHaveLength(0);
-          step(FULL_THROTTLE);
-          step(FULL_THROTTLE);
+          step(FORWARD);
+          step(FORWARD);
           const expected = k <= SPEC.oneShotRetryTicks ? 1 : 0;
           expect(world.departures).toHaveLength(expected);
           expect(
@@ -1275,7 +1272,7 @@ describe("DriveVehicles dock ports", () => {
           ? [
               riderView("driver", {
                 offset: defined(SUV_PROFILE.seats.positions[0], "driver seat"),
-                raw: FULL_THROTTLE,
+                raw: FORWARD,
               }),
             ]
           : [],

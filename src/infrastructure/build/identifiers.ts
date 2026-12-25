@@ -103,6 +103,7 @@ export const BUILD_FORM = {
   pickStructureTitle: "yasu_build.form.pick_structure_title",
   structurePack: "yasu_build.form.structure_pack",
   structurePackBody: "yasu_build.form.structure_pack_body",
+  packsDropped: "yasu_build.form.packs_dropped",
   typeName: "yasu_build.form.type_name",
   typeNameLabel: "yasu_build.form.type_name_label",
   adjustHeight: "yasu_build.form.adjust_height",
