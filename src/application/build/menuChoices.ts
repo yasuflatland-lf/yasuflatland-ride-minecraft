@@ -11,11 +11,23 @@ import {
   shapeChoiceOf,
   shapeMenu,
   stairContentsMenu,
+  type TerrainEntryId,
   terraceMenu,
   terrainMenu,
+  type UtilityEntryId,
   utilityMenu,
 } from "../../domain/build/flow/menu";
+import type { BuildFlow } from "../../domain/build/flow/state";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
+import { TERRACE_ROLES } from "../../domain/build/stairs/contents";
+import { stairCellCount } from "../../domain/build/stairs/roles";
+import {
+  fillBelowBox,
+  removeAboveBox,
+  type TerrainOp,
+  terrainAreaOf,
+  terrainSides,
+} from "../../domain/build/terrain/area";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { ChooseBoxStep } from "./chooseBoxStep";
 import type { ChooseHeighted } from "./chooseHeighted";
@@ -30,6 +42,7 @@ import type { ConfirmTerrain } from "./confirmTerrain";
 import type { CopySelection } from "./copySelection";
 import type { EndPasting } from "./endPasting";
 import type { LiftPlacement } from "./liftPlacement";
+import type { ListStructures } from "./listStructures";
 import type { LoadStructure } from "./loadStructure";
 import type { OpenSelectionMenu } from "./openSelectionMenu";
 import type { BuildBlockWorld } from "./ports/blocks";
@@ -43,7 +56,25 @@ function isOffered<Id extends string>(
   return entries.some((entry) => entry.id === entryId);
 }
 
+export type MenuStep =
+  | "root"
+  | "build"
+  | "contents"
+  | "terrainConfirm"
+  | "structurePicker"
+  | "placer"
+  | "done";
+
+export interface TerrainConfirmForm {
+  op: TerrainOp;
+  entries: MenuEntry<TerrainEntryId>[];
+  sides: { x: number; z: number };
+  minY: number;
+  maxY: number;
+}
+
 export interface MenuCases {
+  listStructures: Pick<ListStructures, "firstStep" | "rowsOf">;
   liftPlacement: Pick<LiftPlacement, "execute">;
   loadStructure: Pick<LoadStructure, "execute">;
   openSelectionMenu: Pick<OpenSelectionMenu, "execute">;
@@ -88,12 +119,21 @@ export class MenuChoices {
     playerId: PlayerId,
     entryId: string | undefined,
     tick: number,
-  ): boolean {
+  ): MenuStep {
+    return this.tryChooseShape(playerId, entryId, tick) ?? "done";
+  }
+
+  // The test hook reports whether the entry was offered even when the menu ends.
+  tryChooseShape(
+    playerId: PlayerId,
+    entryId: string | undefined,
+    tick: number,
+  ): MenuStep | undefined {
     const session = this.repo.get(playerId);
-    if (!session) return false;
+    if (!session) return undefined;
     const { flow } = session;
     if (!isOffered([...shapeMenu(flow), ...buildMenu(flow)], entryId))
-      return false;
+      return undefined;
 
     const choice = shapeChoiceOf(entryId);
     switch (choice.kind) {
@@ -112,11 +152,11 @@ export class MenuChoices {
       case "openBuild":
         session.openBuildMenu();
         this.ui.refresh(playerId, tick);
-        break;
+        return "build";
       case "closeBuild":
         session.closeBuildMenu();
         this.ui.refresh(playerId, tick);
-        break;
+        return "root";
       case "edit":
         this.dispatchEditEntry(choice.id, playerId);
         break;
@@ -131,7 +171,10 @@ export class MenuChoices {
         return exhaustive;
       }
     }
-    return true;
+    const next = this.repo.get(playerId)?.flow;
+    if (next?.kind === "terrainConfirm") return "terrainConfirm";
+    if (next?.kind === "heightStep" && next.heightLocked) return "contents";
+    return "done";
   }
 
   chooseContents(playerId: PlayerId, entryId: string | undefined): boolean {
@@ -143,6 +186,17 @@ export class MenuChoices {
     return true;
   }
 
+  openStairMenu(flow: Extract<BuildFlow, { kind: "stairContents" }>) {
+    const { op } = flow;
+    if (op === "stairs") return { op, entries: stairContentsMenu(flow) };
+    const range = this.ui.blocks.heightRange(flow.start.dimensionId);
+    return {
+      op,
+      entries: terraceMenu(flow),
+      count: stairCellCount(flow.staircase, TERRACE_ROLES, range),
+    };
+  }
+
   chooseStairContents(
     playerId: PlayerId,
     entryId: string | undefined,
@@ -150,8 +204,10 @@ export class MenuChoices {
     const session = this.repo.get(playerId);
     if (!session || !isOffered(stairContentsMenu(session.flow), entryId))
       return false;
-    if (entryId === "cancel") session.backToAiming();
-    else this.cases.confirmStairs.execute({ playerId, contents: entryId });
+    const flow = session.flow;
+    if (entryId !== "cancel")
+      this.cases.confirmStairs.execute({ playerId, contents: entryId });
+    if (this.repo.get(playerId)?.flow === flow) session.backToAiming();
     return true;
   }
 
@@ -159,9 +215,36 @@ export class MenuChoices {
     const session = this.repo.get(playerId);
     if (!session || !isOffered(terraceMenu(session.flow), entryId))
       return false;
-    if (entryId === "cancel") session.backToAiming();
-    else this.cases.confirmTerrace.execute({ playerId });
+    const flow = session.flow;
+    if (entryId !== "cancel") this.cases.confirmTerrace.execute({ playerId });
+    if (this.repo.get(playerId)?.flow === flow) session.backToAiming();
     return true;
+  }
+
+  openTerrainConfirm(playerId: PlayerId): TerrainConfirmForm | undefined {
+    const flow = this.repo.get(playerId)?.flow;
+    if (flow?.kind !== "terrainConfirm") return undefined;
+    const area = terrainAreaOf(
+      flow.selection.box,
+      flow.taps.from,
+      flow.taps.to,
+    );
+    const range = this.ui.blocks.heightRange(flow.selection.dimensionId);
+    const box =
+      flow.op === "fillBelow"
+        ? fillBelowBox(area, range)
+        : removeAboveBox(area, range);
+    if (!box) {
+      this.chooseTerrain(playerId, "confirm");
+      return undefined;
+    }
+    return {
+      op: flow.op,
+      entries: terrainMenu(flow),
+      sides: terrainSides(area),
+      minY: box.min.y,
+      maxY: box.max.y,
+    };
   }
 
   chooseTerrain(playerId: PlayerId, entryId: string | undefined): boolean {
@@ -173,11 +256,28 @@ export class MenuChoices {
     return true;
   }
 
+  openUtility(playerId: PlayerId): "root" | MenuEntry<UtilityEntryId>[] {
+    const session = this.repo.get(playerId);
+    if (session?.flow.kind === "selected") return "root";
+    return session ? utilityMenu(session) : [];
+  }
+
   chooseUtility(playerId: PlayerId, entryId: string | undefined): boolean {
     const session = this.repo.get(playerId);
     if (!session || !isOffered(utilityMenu(session), entryId)) return false;
     this.cases[entryId].execute({ playerId });
     return true;
+  }
+
+  openStructurePicker() {
+    return this.cases.listStructures.firstStep();
+  }
+
+  openStructurePack(pack: string, playerId: PlayerId) {
+    const rows = this.cases.listStructures.rowsOf(pack);
+    if (!rows.length)
+      this.ui.feedback.showMessage(playerId, { message: "structureNotFound" });
+    return rows;
   }
 
   chooseStructure(playerId: PlayerId, name: string, typed: boolean): boolean {
@@ -189,15 +289,19 @@ export class MenuChoices {
     return true;
   }
 
-  choosePlacer(
+  choosePlacer(playerId: PlayerId, entryId: string | undefined): MenuStep {
+    return this.tryChoosePlacer(playerId, entryId) ?? "done";
+  }
+
+  tryChoosePlacer(
     playerId: PlayerId,
     entryId: string | undefined,
-  ): "reopen" | "pickStructure" | "done" | false {
+  ): MenuStep | undefined {
     const session = this.repo.get(playerId);
     if (session?.flow.kind !== "pasteAim" || !isBorrowed(session.clipboard))
-      return false;
+      return undefined;
     if (entryId === undefined) return "done";
-    if (!isOffered(placerMenu(), entryId)) return false;
+    if (!isOffered(placerMenu(), entryId)) return undefined;
     switch (entryId) {
       case "raise":
       case "lower":
@@ -206,9 +310,9 @@ export class MenuChoices {
           delta: entryId === "raise" ? 1 : -1,
         });
         this.ui.refresh(playerId);
-        return "reopen";
+        return "placer";
       case "chooseStructure":
-        return "pickStructure";
+        return "structurePicker";
       case "endPaste":
         this.cases.endPasting.execute(playerId);
         return "done";

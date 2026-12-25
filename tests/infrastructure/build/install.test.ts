@@ -181,7 +181,7 @@ it.each([false, true])(
     pressBlock(feet);
     expect(
       build.menuChoices.chooseShape(playerId, "fill", fakeBedrock.tick),
-    ).toBe(true);
+    ).toBe("done");
     for (const [tick] of vi.mocked(system.runInterval).mock.calls) tick();
     const session = build.repo.get(playerId);
     expect(isProtected).toHaveBeenCalledWith(dimensionId, feet);
