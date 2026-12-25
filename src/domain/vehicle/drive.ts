@@ -9,6 +9,7 @@ import type { ClearCell, Departure, Dock } from "./dock/dock";
 import type { RawInput } from "./driveInput";
 import type { EquipmentControls } from "./equipment/equipment";
 import type { Pave } from "./pave";
+import type { SeatIndex } from "./seats";
 
 /** Sensors and inputs from auxiliary seats. Riders, the test input and the ram query stay with the core (ADR 0083). */
 export interface TickContext {
@@ -104,9 +105,9 @@ export interface Drive {
   onDriverMounted(driverYaw: number): void;
   /** Called when seat 0 loses its driver without an immediate replacement. */
   onDriverLeft?(): void;
-  onSeatVacated(seat: number): readonly EngineCommand[];
+  onSeatVacated(seat: SeatIndex): readonly EngineCommand[];
   /** Called before `step` for each seat a newly boarded rider takes this tick, ascending; its commands go into `finalCommands` after the vacated seats' commands. Absent means none. */
-  onSeatTaken?(seat: number): readonly EngineCommand[];
+  onSeatTaken?(seat: SeatIndex): readonly EngineCommand[];
   /** Binds the cab monitor and switching controls to the same states (ADR 0139, 0171). */
   readonly equipment?: EquipmentControls;
   step(raw: RawInput | undefined, ctx: TickContext): DriveStep;

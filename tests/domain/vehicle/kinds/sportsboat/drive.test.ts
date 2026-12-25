@@ -59,6 +59,8 @@ import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
 import {
   DRIVER_SEAT,
   deckSeatRise,
+  engineSlot,
+  seatIndex,
   seatWorldPositions,
 } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
@@ -1390,7 +1392,7 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
           const left = leftOf(f);
           const rider = {
             id: asPlayerId("rider"),
-            slot: seat,
+            slot: engineSlot(seat),
             offset: {
               x: left.x * local.x + f.x * local.z,
               z: left.z * local.x + f.z * local.z,
@@ -1655,7 +1657,7 @@ it("keeps deck seats only at empty boat seats and ignores the deck driver while 
           const at = SPORTSBOAT_PROFILE.seats.positions[seat];
           if (at === undefined) throw new Error(`no seat ${seat}`);
           return riderView(`rider${seat}`, {
-            seat,
+            seat: seatIndex(seat),
             offset: {
               x: left.x * at.x + f.x * at.z,
               z: left.z * at.x + f.z * at.z,
@@ -1798,7 +1800,7 @@ it("sends each boat rider the nearest signed hull roll and clears them on dismou
       moveX: tick < 55 ? 0 : tick < 115 ? 1 : -1,
     };
     const riders = SPORTSBOAT_PROFILE.seats.positions.map((offset, slot) =>
-      riderView(String(slot), { slot, offset, raw }),
+      riderView(String(slot), { slot: engineSlot(slot), offset, raw }),
     );
     const out = vehicle.tick({
       ...context(tick, raw, body.vel, AFLOAT),

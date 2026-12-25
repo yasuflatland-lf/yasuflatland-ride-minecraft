@@ -7,6 +7,7 @@ import {
 import { rollLevel } from "../../../src/domain/vehicle/kinds/scooter/lean";
 import { SCOOTER_SPEC } from "../../../src/domain/vehicle/kinds/scooter/spec";
 import { riderPoseOf } from "../../../src/domain/vehicle/riderPose";
+import { engineSlot } from "../../../src/domain/vehicle/seats";
 import { engineStep } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
 
@@ -62,7 +63,7 @@ it("drives both scooter riders through grip, stepped lean, departure and resync"
     const raw = { moveX: tick > 50 ? 1 : 0, moveY: 1, jump: false };
     const riders = [
       riderView("driver", { raw }),
-      riderView("passenger", { slot: 1 }),
+      riderView("passenger", { slot: engineSlot(1) }),
     ];
     const out = vehicle.tick({
       tick,

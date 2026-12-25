@@ -7,6 +7,7 @@ import { CAMPER_SPEC } from "../../../../../src/domain/vehicle/kinds/camper/spec
 import { createVehicle } from "../../../../../src/domain/vehicle/kinds/index";
 import { DOCK } from "../../../../../src/domain/vehicle/motion/dock";
 import { riderOrder } from "../../../../../src/domain/vehicle/seatChoice";
+import { engineSlot } from "../../../../../src/domain/vehicle/seats";
 import type {
   RiderView,
   VehicleTickInput,
@@ -18,7 +19,7 @@ const PUSH = { ...IDLE, moveY: 1 };
 const driver: RiderView = {
   id: asPlayerId("driver"),
   offset: defined(CAMPER_PROFILE.seats.positions[0], "driver seat"),
-  slot: 0,
+  slot: engineSlot(0),
   yaw: 0,
   raw: IDLE,
 };

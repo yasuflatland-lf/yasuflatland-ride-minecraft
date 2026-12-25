@@ -3,10 +3,11 @@ import { describe, expect, it } from "vitest";
 import { doorCommands } from "../../src/domain/vehicle/kinds/suv/entity";
 import { SUV_PROFILE } from "../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
+import { seatIndex } from "../../src/domain/vehicle/seats";
 import { turnedCorners } from "../support/geometry";
 
 const doors = SUV_PROFILE.seats.positions.map((_, seat) => {
-  const animation = doorCommands(seat).find(
+  const animation = doorCommands(seatIndex(seat)).find(
     (command) => command.type === "playAnimation",
   );
   if (!animation) throw new Error(`No door animation for seat ${seat}`);

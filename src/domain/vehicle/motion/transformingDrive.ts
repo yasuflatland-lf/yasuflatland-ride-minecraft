@@ -11,6 +11,7 @@ import type {
   TickContext,
 } from "../drive";
 import { NEUTRAL_CONTROL, type RawInput, toDriveInput } from "../driveInput";
+import type { SeatIndex } from "../seats";
 import { SyncedCommands } from "../syncedCommands";
 import { bankSink, stepBank } from "./bank";
 import { boostedLimits, boostedMedium, SpeedCeiling } from "./boost";
@@ -306,7 +307,7 @@ export class TransformingDrive implements Drive {
    * Kinds with doors override this to play the vacated seat's door animation
    * and sound (ADR 0007, 0019).
    */
-  onSeatVacated(_seat: number): readonly EngineCommand[] {
+  onSeatVacated(_seat: SeatIndex): readonly EngineCommand[] {
     return [];
   }
 
