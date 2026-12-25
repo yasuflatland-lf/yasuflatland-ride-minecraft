@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { EditJobs } from "../../../src/application/build/editJobs";
+import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import {
   type EditKind,
@@ -18,6 +19,7 @@ import {
   FakeWorld,
   overworld,
 } from "./fakes";
+import { FakeStructureStore } from "./fakes/structureStore";
 
 const alex = asPlayerId("alex");
 const blake = asPlayerId("blake");
@@ -268,6 +270,67 @@ describe("EditJobs failure isolation", () => {
       );
     },
   );
+
+  it("retries a failed Undo from the throwing step, including after unchanged cells", async () => {
+    await fc.assert(
+      fc.property(
+        fc.nat(30),
+        fc.nat(30),
+        fc.boolean(),
+        (finished, pending, alreadyRestored) => {
+          const e = setup();
+          const undo = new UndoEdit(
+            e.repo,
+            e.feedback,
+            e.jobs,
+            e.world,
+            new FakeStructureStore(),
+            e.log,
+            new FakeBuildPlayers(),
+          );
+          const changes = plan(finished + 1 + pending).map((change) => ({
+            ...change,
+            before: AIR,
+          }));
+          const record = { dimensionId: overworld, changes };
+          const steps = undoPlan(record);
+          const session = e.repo.getOrCreate(alex);
+          session.finishEdit(record, "undoable");
+          for (const { cell } of changes) e.world.put(cell, stone);
+          if (alreadyRestored && finished > 0 && steps[0])
+            e.world.put(steps[0].cell, AIR);
+          const read = e.world.stateAt.bind(e.world);
+          const fault = vi
+            .spyOn(e.world, "stateAt")
+            .mockImplementation((dimension, cell) => {
+              if (cell.x === pending) throw new Error("world unavailable");
+              return read(dimension, cell);
+            });
+          undo.execute({ playerId: alex });
+          e.jobs.step();
+          fault.mockRestore();
+          expect(session.isEditing).toBe(false);
+          expect(steps.map(({ cell }) => read(overworld, cell))).toEqual(
+            steps.map((_, i) => (i < finished ? AIR : stone)),
+          );
+          const rest = session.takeUndo();
+          if (typeof rest === "string" || rest.kind !== "cells")
+            throw new Error("Missing Undo remainder");
+          expect(undoPlan(rest.record)).toEqual(steps.slice(finished));
+          expect(e.feedback.messages).toEqual([{ message: "undoFailed" }]);
+          session.putBackUndo(rest);
+          undo.execute({ playerId: alex });
+          e.jobs.step();
+          expect(
+            steps.every(
+              ({ cell }) => read(overworld, cell)?.typeId === AIR.typeId,
+            ),
+          ).toBe(true);
+          expect(session.hasHistory).toBe(false);
+        },
+      ),
+    );
+  });
 
   it("drops a failed job even when committing its partial history throws", () => {
     const e = setup();

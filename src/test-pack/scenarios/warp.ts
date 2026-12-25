@@ -4,7 +4,7 @@ import { asDimensionId } from "../../domain/shared/ids";
 import { asWarpPointId } from "../../domain/warp/ids";
 import { chooseLanding, landingCandidates } from "../../domain/warp/landing";
 import { toSnapshot } from "../../domain/warp/snapshot";
-import { parseWarpName } from "../../domain/warp/warpName";
+import { parseWarpName, warpNameKey } from "../../domain/warp/warpName";
 import type { WarpPoint } from "../../domain/warp/warpPoint";
 import { BedrockWarpWorld } from "../../infrastructure/warp/bedrock/bedrockWarpWorld";
 import {
@@ -19,6 +19,23 @@ import type { Outcome } from "../outcome";
 
 export function checkWarp(ok: boolean, detail: string): asserts ok {
   if (!ok) throw new Error(detail);
+}
+
+export async function warpNameNormalisation(): Promise<Outcome> {
+  const cases = [
+    ["§a\uff28o\u200bM\u0001e§", "\uff28oMe", "home"],
+    ["My\t \nHome", "My Home", "my home"],
+    ["A👩🏽‍🚀🇬🇧B", "AB", "ab"],
+    ["1\ufe0f\u20e3#*\ufe0e", "1#*", "1#*"],
+    ["§😀\u{20000}", "\u{20000}", "\u{20000}"],
+    ["\u200b😀", undefined, undefined],
+  ] as const;
+  for (const [raw, expected, key] of cases) {
+    const name = parseWarpName(raw);
+    checkWarp(name === expected, `parse ${JSON.stringify(raw)} gave ${name}`);
+    checkWarp((name && warpNameKey(name)) === key, `wrong key for ${raw}`);
+  }
+  return { pass: true, detail: `names=${cases.length}` };
 }
 
 export function warpPoint(a: Arena): WarpPoint {
