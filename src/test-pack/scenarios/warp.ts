@@ -377,7 +377,10 @@ export async function warpSeatedTeleportProbe(a: Arena): Promise<Outcome> {
     player.teleport(seat.location, { dimension: a.dim });
     await wait(2);
     checkWarp(
-      !!seat.getComponent("minecraft:rideable")?.addRider(player),
+      await waitUntil(
+        100,
+        () => !!seat.getComponent("minecraft:rideable")?.addRider(player),
+      ),
       `Could not mount ${seat.typeId}`,
     );
     await wait(2);
@@ -390,17 +393,27 @@ export async function warpSeatedTeleportProbe(a: Arena): Promise<Outcome> {
     await mount(seat);
     player.sendMessage(`${label}: sneak now, then release and stand still`);
     const left = await waitUntil(200, () => !riding());
-    const distance = distance3(player.location, seat.location);
-    lines.push(
-      `${label} first observed dismount distance=${left ? distance : "not observed"}`,
-    );
     if (!left) {
       failures.push(`${label} dismount not observed`);
       seat.getComponent("minecraft:rideable")?.ejectRider(player);
-    } else if (distance > SEAT_RETURN_REACH) {
-      failures.push(`${label} dismount beyond reach (${distance} blocks)`);
+      await wait(5);
+      return;
     }
+    const observe = (when: string) => {
+      const location = player.location;
+      const distance = distance3(location, seat.location);
+      lines.push(
+        `${label} dismount ${when} location=${JSON.stringify(location)} distance=${distance}`,
+      );
+      if (distance > SEAT_RETURN_REACH) {
+        failures.push(
+          `${label} dismount ${when} beyond reach (${distance} blocks)`,
+        );
+      }
+    };
+    observe("first observation");
     await wait(5);
+    observe("5 ticks later");
   };
   const nether = world.getDimension("nether");
   const area = "warp_seated_probe";
