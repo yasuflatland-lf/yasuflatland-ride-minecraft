@@ -315,6 +315,7 @@ import {
   tentPitchOnSnow,
   tentRefuseStep,
   tentRefuseVehicleSpace,
+  tentRegistryRebuild,
   tentRelayLostCell,
 } from "./tent";
 import { toiletFlushTiming, toiletPlaceTakeBack } from "./toilet";
@@ -514,6 +515,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   roof_tent_course: roofTentCourse,
   tent_entity_contract: tentEntityContract,
   tent_fold_legacy: tentFoldLegacy,
+  tent_registry_rebuild: tentRegistryRebuild,
   tent_pitch_and_take_down: tentPitchAndTakeDown,
   tent_pitch_on_snow: tentPitchOnSnow,
   tent_refuse_step: tentRefuseStep,
