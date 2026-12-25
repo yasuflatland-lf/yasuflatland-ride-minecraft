@@ -4,6 +4,7 @@ import { PlaceChair } from "../../../application/camp/placeChair";
 import { asChairId, type ChairKindId } from "../../../domain/camp/chair";
 import { asFirePitId } from "../../../domain/camp/firePit";
 import { cellOf } from "../../../domain/shared/cells";
+import type { SnappedYaw } from "../../../domain/shared/facing";
 import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { BedrockChairWorld } from "../bedrock/bedrockChairWorld";
@@ -26,7 +27,7 @@ class TestChairs extends BedrockChairWorld {
     kind: ChairKindId,
     dimension: DimensionId,
     at: Vec3,
-    yaw: number,
+    yaw: SnappedYaw,
   ) {
     const entity = summon(dimension, CHAIR_KINDS[kind].typeId, at, yaw);
     return entity && asChairId(entity.id);

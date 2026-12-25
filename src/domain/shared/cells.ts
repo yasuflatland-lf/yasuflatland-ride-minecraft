@@ -23,7 +23,11 @@ export function parseCell(raw: unknown): Cell | undefined {
 }
 
 export function cellOf(v: Vec3): Cell {
-  return { x: Math.floor(v.x), y: Math.floor(v.y), z: Math.floor(v.z) } as Cell;
+  return {
+    x: Math.floor(v.x) + 0,
+    y: Math.floor(v.y) + 0,
+    z: Math.floor(v.z) + 0,
+  } as Cell;
 }
 
 export const cellKey = (c: Cell): string => `${c.x},${c.y},${c.z}`;

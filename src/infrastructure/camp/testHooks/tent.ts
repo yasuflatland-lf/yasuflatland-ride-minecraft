@@ -4,6 +4,7 @@ import type { FoldLegacyTents } from "../../../application/camp/foldLegacyTents"
 import type { PitchTent } from "../../../application/camp/pitchTent";
 import type { TakeDownTent } from "../../../application/camp/takeDownTent";
 import { asTentId } from "../../../domain/camp/tent";
+import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
 import { TENTS_PROPERTY, TENTS_REBUILDING_PROPERTY } from "../identifiers";
@@ -46,7 +47,7 @@ export function registerTestTent(
         }
         pitchTent.execute({
           dimensionId: OVERWORLD,
-          clicked: { x, y, z },
+          clicked: cellOf({ x, y, z }),
           yaw,
           slot: 0,
         });

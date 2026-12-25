@@ -1,7 +1,7 @@
 // The world's pitched tents, saved as one JSON list (ADR 0131).
 
 import { parseCell } from "../shared/cells";
-import { snapYaw } from "../shared/facing";
+import { quarterDegrees, type SnappedYaw, snapYaw } from "../shared/facing";
 import type { DimensionId } from "../shared/ids";
 import type { Vec3 } from "../shared/vec";
 import { TENT_LAYOUT_VERSION } from "./spec";
@@ -15,7 +15,9 @@ export interface TentEntry {
 }
 
 // Saved worlds use -90, rather than 270, for the fourth direction.
-const YAWS: readonly number[] = [0, 90, 180, -90];
+const YAWS: readonly SnappedYaw[] = ([0, 1, 2, 3] as const).map((q) =>
+  snapYaw(quarterDegrees(q)),
+);
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
@@ -23,9 +25,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 function parsePose(v: unknown): TentPose | undefined {
   if (!isRecord(v)) return undefined;
   const cell = parseCell(v);
-  const { yaw } = v;
-  if (!cell || typeof yaw !== "number" || !YAWS.includes(yaw)) return undefined;
-  return { ...cell, yaw: snapYaw(yaw) };
+  const yaw = YAWS.find((saved) => saved === v.yaw);
+  if (!cell || yaw === undefined) return undefined;
+  return { ...cell, yaw };
 }
 
 function parseEntry(v: unknown): TentEntry | undefined {
