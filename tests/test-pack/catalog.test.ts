@@ -49,12 +49,16 @@ for (const match of registry.matchAll(
 }
 
 describe("scenario catalog", () => {
-  it("marks the nav map checks that run without an arena", () => {
+  it("marks the checks that run without an arena", () => {
     expect(
       CATALOG.filter((spec) => spec.needsArena === false).map(
         ({ name }) => name,
       ),
-    ).toEqual(["nav_map_delivery", "nav_map_full_inventory"]);
+    ).toEqual([
+      "nav_map_delivery",
+      "nav_map_full_inventory",
+      "warp_name_normalisation",
+    ]);
   });
 
   it("has unique names with the scenario naming convention", () => {
