@@ -1,19 +1,14 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
-  EMPTY_COUNTER,
-  type HitCounter,
   HitCounters,
   type HitRule,
   hitRule,
-  registerHit,
-  TAKE_BACK_PACE,
 } from "../../../src/domain/shared/hitCounter";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { ticks } from "../../../src/domain/shared/ticks";
 
 const scopes = fc.constantFrom("perPlayer" as const, "perTarget" as const);
-const VEHICLE_RULE: HitRule = { ...TAKE_BACK_PACE, scope: "perPlayer" };
 
 describe("hitRule", () => {
   it("preserves valid inputs in a frozen rule", async () => {
@@ -65,67 +60,6 @@ const gapFor = (rule: HitRule) =>
     fc.integer({ min: 0, max: rule.resetTicks * 2 }),
   );
 
-const hitsFor = (rule: HitRule) =>
-  fc.array(fc.record({ gap: gapFor(rule), occupied: fc.boolean() }), {
-    maxLength: 60,
-  });
-
-describe("registerHit (ADR 0008, 0122)", () => {
-  it("ignores occupied hits and breaks exactly on the n-th free hit within the reset window", async () => {
-    await fc.assert(
-      fc.property(
-        fc
-          .oneof(fc.constant(VEHICLE_RULE), rules)
-          .chain((rule) => fc.tuple(fc.constant(rule), hitsFor(rule))),
-        ([rule, events]) => {
-          let c: HitCounter = EMPTY_COUNTER;
-          let tick = 0;
-          let streak = 0;
-          let lastFree = Number.NEGATIVE_INFINITY;
-          for (const { gap, occupied } of events) {
-            tick += gap;
-            const r = registerHit(c, tick, occupied, rule);
-            if (occupied) {
-              expect(r.broken).toBe(false);
-              expect(r.counter).toEqual(c);
-            } else {
-              streak = tick - lastFree <= rule.resetTicks ? streak + 1 : 1;
-              lastFree = tick;
-              const shouldBreak = streak >= rule.hits;
-              expect(r.broken).toBe(shouldBreak);
-              if (shouldBreak) {
-                streak = 0;
-                lastFree = Number.NEGATIVE_INFINITY;
-              } else {
-                expect(r.counter.count).toBe(streak);
-              }
-            }
-            c = r.counter;
-          }
-        },
-      ),
-    );
-  });
-
-  it("never breaks when every hit comes after more than the reset window", async () => {
-    await fc.assert(
-      fc.property(
-        rules.filter((rule) => rule.hits > 1),
-        fc.integer({ min: 1, max: 20 }),
-        (rule, n) => {
-          let c: HitCounter = EMPTY_COUNTER;
-          for (let i = 0; i < n; i++) {
-            const r = registerHit(c, i * (rule.resetTicks + 1), false, rule);
-            expect(r.broken).toBe(false);
-            expect(r.counter.count).toBe(1);
-            c = r.counter;
-          }
-        },
-      ),
-    );
-  });
-});
-
 const players = [asPlayerId("a"), asPlayerId("b"), undefined] as const;
 
 const sequences = rules.chain((rule) =>
@@ -145,6 +79,26 @@ const sequences = rules.chain((rule) =>
 );
 
 describe("HitCounters", () => {
+  it("never breaks when every hit comes after more than the reset window", async () => {
+    await fc.assert(
+      fc.property(
+        rules.filter((rule) => rule.hits > 1),
+        fc.integer({ min: 1, max: 20 }),
+        (rule, n) => {
+          const counters = new HitCounters<number>(rule);
+          for (let i = 0; i < n; i++) {
+            const result = counters.hit(
+              0,
+              players[0],
+              i * (rule.resetTicks + 1),
+            );
+            expect(result).toEqual({ broken: false, hitsLeft: rule.hits - 1 });
+          }
+        },
+      ),
+    );
+  });
+
   it("counters follow an independent reference model in both scopes", async () => {
     await fc.assert(
       fc.property(sequences, ([rule, steps]) => {
