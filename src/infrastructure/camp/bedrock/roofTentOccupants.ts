@@ -1,6 +1,6 @@
 import { type Dimension, type Entity, world } from "@minecraft/server";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
 import { asRoofTentId, type RoofTentId } from "../../../domain/camp/ids";
 import { exitCell } from "../../../domain/camp/roofTent/exitCell";
 import {
@@ -61,7 +61,7 @@ function nearTent(tent: RoofTentRecord, player: Entity): boolean {
 export class RoofTentOccupants {
   private readonly records = new Map<RoofTentId, RoofTentRecord>();
   constructor(
-    private readonly vehicleHost: VehicleHostLookup,
+    private readonly vehicleHost: HostLookup,
     private readonly isVehicleSpace: SpaceCheck,
     private readonly isCampSpace: SpaceCheck,
     private readonly syncCeiling: (id: RoofTentId) => void,

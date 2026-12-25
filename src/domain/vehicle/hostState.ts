@@ -1,4 +1,4 @@
-import type { PresentVehicleHost } from "../shared/hostPresence";
+import type { PresentHost } from "../shared/hostPresence";
 import type { DimensionId } from "../shared/ids";
 import { length, type Vec3 } from "../shared/vec";
 import type { VehicleProfile } from "./profile";
@@ -14,13 +14,13 @@ export function hostStateFrom(
   { velocity, location, yaw }: HostSnapshot,
   profile: VehicleProfile,
   dimensionId: DimensionId,
-): PresentVehicleHost {
+): PresentHost {
   return {
     status: "present",
     dimensionId,
     location,
     yaw,
-    mount: profile.roofTent,
+    mount: profile.roofMount,
     moving: length(velocity) > SPEC.hostMovingSpeed,
   };
 }

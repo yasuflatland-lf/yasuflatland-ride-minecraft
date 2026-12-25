@@ -1,4 +1,4 @@
-import type { MapDelivery } from "../../shared/filledMaps";
+import type { MapDelivery } from "../bedrock/filledMaps";
 
 type Reply = { playerId: string } & (
   | { error: string }

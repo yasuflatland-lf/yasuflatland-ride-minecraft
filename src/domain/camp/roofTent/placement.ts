@@ -3,7 +3,7 @@ import { CLEARABLE_DECORATIONS } from "../../shared/decorations";
 import { type Facing4, snapYaw4 } from "../../shared/facing";
 import type { Host } from "../../shared/hosted";
 import type { VehicleId } from "../../shared/ids";
-import type { RoofTentMount, RoofTentShell } from "../../shared/roofTent";
+import type { RoofMount, RoofShell } from "../../shared/roofMount";
 
 export interface RoofTentBlock {
   readonly typeId: string;
@@ -39,7 +39,7 @@ export type RoofTentRefusal =
 export type RoofTentPlan = {
   readonly host: Host;
   readonly facing: Facing4;
-  readonly shell: RoofTentShell;
+  readonly shell: RoofShell;
   readonly ladder: boolean;
 };
 
@@ -47,7 +47,7 @@ export type RoofTentTarget =
   | {
       readonly type: "vehicle";
       readonly id: VehicleId;
-      readonly mount: RoofTentMount | undefined;
+      readonly mount: RoofMount | undefined;
       readonly roofTaken: boolean;
       readonly hostInUse?: boolean;
     }

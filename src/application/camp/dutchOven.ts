@@ -27,13 +27,13 @@ import {
 } from "../shared/groundPlacement";
 import { placePaid } from "../shared/paidPlacement";
 import type { HostedItemKind } from "../shared/ports/hostedItem";
-import type { HostedKindPort } from "../shared/ports/hostedKind";
 import {
   campHostedKind,
   decodeCampHost,
   HostedOnTopActions,
 } from "./hostedKind";
 import type { DutchOvenWorld } from "./ports/dutchOven";
+import type { HostedKindPort } from "./ports/hostedKind";
 
 export function dutchOvenHostedKind(world: DutchOvenWorld): HostedKindPort {
   return campHostedKind(

@@ -3,9 +3,9 @@ import type { SyncParasolCeilings } from "../../../../application/resort/syncPar
 import { asParasolId, type ParasolId } from "../../../../domain/resort/ids";
 import { PARASOL_SPEC } from "../../../../domain/resort/spec";
 import { loadedEntityIds } from "../../../shared/engine/entities";
-import { registerLaidLayerLifecycle } from "../../../shared/laid/laidLayerLifecycle";
 import { BEACH_PARASOL } from "../../identifiers";
 import type { BedrockParasolWorld } from "../bedrockParasolWorld";
+import { registerLaidLayerLifecycle } from "../laidLayerLifecycle";
 
 export function registerParasolLifecycle(
   adapter: BedrockParasolWorld,

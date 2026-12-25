@@ -1,6 +1,6 @@
 import { system, world } from "@minecraft/server";
 import type { DutchOvenActions } from "../../../../application/camp/dutchOven";
-import type { HostedItemsGuard } from "../../../../application/shared/hostedItemsGuard";
+import type { HostedItemsGuard } from "../../../../application/camp/hostedItemsGuard";
 import { asDutchOvenId } from "../../../../domain/camp/dutchOven";
 import { asFirePitId } from "../../../../domain/camp/firePit";
 import { DUTCH_OVEN_SPEC } from "../../../../domain/camp/spec";

@@ -4,9 +4,9 @@ import {
   GasLanternActions,
   gasLanternHostedKind,
 } from "../../../src/application/camp/gasLantern";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import { decodeCampHost } from "../../../src/application/camp/hostedKind";
 import type { GasLanternWorld } from "../../../src/application/camp/ports/gasLantern";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import { asGasLanternId } from "../../../src/domain/camp/gasLantern";
 import {
   DUTCH_OVEN_FOOTPRINT_PX,

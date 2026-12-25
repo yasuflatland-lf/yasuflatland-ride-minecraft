@@ -2,7 +2,7 @@ import { ScriptEventSource, system, world } from "@minecraft/server";
 import type { FoldRoofTent } from "../../../application/camp/foldRoofTent";
 import type { PlaceRoofTent } from "../../../application/camp/placeRoofTent";
 import type { RoofTentHostGuard } from "../../../application/camp/roofTentHostGuard";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import { asRoofTentId } from "../../../domain/camp/ids";
 import { cellOf } from "../../../domain/shared/cells";
 import {
@@ -26,7 +26,7 @@ export function registerTestRoofTent(
   fold: FoldRoofTent,
   guard: RoofTentHostGuard,
   occupants: BedrockRoofTentOccupantWorld,
-  lookup: VehicleHostLookup,
+  lookup: HostLookup,
 ): void {
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {

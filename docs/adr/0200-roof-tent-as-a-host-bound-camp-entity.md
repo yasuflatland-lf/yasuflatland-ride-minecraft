@@ -27,14 +27,14 @@ cannot assume either vehicle's dimensions.
   0130 and 0131. It does not lay the ground tent's room blocks. Its host marker is
   `vehicle:<id>` in the shared camp host codec; the full suffix is the vehicle ID,
   including any colons or newlines. Unknown or malformed markers decode as ground.
-- Each supported kind supplies a `RoofTentMount` through `VehicleProfile.roofTent`.
-  The contract lives in `src/domain/shared/roofTent.ts`: roof height, vehicle-local
+- Each supported kind supplies a `RoofMount` through `VehicleProfile.roofMount`.
+  The contract lives in `src/domain/shared/roofMount.ts`: roof height, vehicle-local
   anchor, shell, ladder requirement, and entrance foot point. Absence of a mount means
   the kind does not support a roof tent. Camp never branches on vehicle kind.
   The host's `LocalFrame` reads both the anchor and entrance as x-left and
   z-ahead offsets in blocks.
-- Features exchange host state through `VehicleHostLookup` next to `SpaceCheck`.
-  The port in `src/application/shared/ports/vehicleHost.ts` is a pure read wired
+- Features exchange host state through `HostLookup` next to `SpaceCheck`.
+  The port in `src/application/shared/ports/hostLookup.ts` is a pure read wired
   through bootstrap; it reports presence, location, yaw, mount, and motion
   without exposing a vehicle aggregate. This extends 0129's space-only boundary
   with a shared host-state port.

@@ -7,10 +7,10 @@ import {
 } from "../../domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../domain/camp/spec";
 import type { PlayerId } from "../../domain/shared/ids";
-import type { RunLater } from "../shared/ports/runLater";
 import type { RoofTentMenuForm } from "./ports/roofTentMenuForm";
 import type { RoofTentOccupantWorld } from "./ports/roofTentOccupant";
 import type { RoofTentPlayers } from "./ports/roofTentPlayers";
+import type { RunLater } from "./ports/runLater";
 
 export class OpenRoofTentMenu {
   private readonly entries = new Map<PlayerId, object>();

@@ -1,10 +1,10 @@
 import { LocalFrame } from "../../shared/frame";
-import type { RoofTentMount } from "../../shared/roofTent";
+import type { RoofMount } from "../../shared/roofMount";
 import { distanceXZ, type Vec3 } from "../../shared/vec";
 import { ROOF_TENT_SPEC } from "../spec";
 
 export function entranceWorld(
-  mount: RoofTentMount,
+  mount: RoofMount,
   host: { location: Vec3; yaw: number },
 ): { x: number; z: number } {
   const { x, z } = new LocalFrame(host.location, host.yaw).toWorld(
@@ -15,7 +15,7 @@ export function entranceWorld(
 }
 
 export function canReachEntrance(
-  mount: RoofTentMount,
+  mount: RoofMount,
   host: { location: Vec3; yaw: number },
   player: Vec3,
 ): boolean {
@@ -30,7 +30,7 @@ export function canReachEntrance(
 }
 
 function nearLadderFoot(
-  mount: RoofTentMount,
+  mount: RoofMount,
   host: { location: Vec3; yaw: number },
   player: Vec3,
   radius: number,
@@ -44,7 +44,7 @@ function nearLadderFoot(
 }
 
 export function canStandAtFoot(
-  mount: RoofTentMount,
+  mount: RoofMount,
   host: { location: Vec3; yaw: number },
   player: Vec3,
 ): boolean {
@@ -52,7 +52,7 @@ export function canStandAtFoot(
 }
 
 export function canSeeEntryHint(
-  mount: RoofTentMount,
+  mount: RoofMount,
   host: { location: Vec3; yaw: number },
   player: Vec3,
 ): boolean {

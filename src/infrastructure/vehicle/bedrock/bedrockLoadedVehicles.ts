@@ -5,7 +5,7 @@ import {
   InputButton,
   type Player,
 } from "@minecraft/server";
-import type { VehicleHostState } from "../../../application/shared/ports/vehicleHost";
+import type { HostState } from "../../../application/shared/ports/hostLookup";
 import type {
   LoadedVehicleReads,
   LoadedVehicleWorld,
@@ -138,7 +138,7 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
     this.releaser.release(vehicleId, this.index.entity(vehicleId));
   }
 
-  hostState(vehicleId: string): VehicleHostState {
+  hostState(vehicleId: string): HostState {
     const vehicle = this.index.entity(asVehicleId(vehicleId));
     // The index cannot distinguish an unloaded entity from a removed one.
     if (!vehicle) return { status: "unknown" };

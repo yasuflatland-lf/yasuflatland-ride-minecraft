@@ -13,9 +13,9 @@ import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { gearTakeBack } from "../shared/gearTakeBack";
 import { canUseBlockTop, placeOnGround } from "../shared/groundPlacement";
 import type { HostedItemKind } from "../shared/ports/hostedItem";
-import type { HostedKindPort } from "../shared/ports/hostedKind";
 import { campHostedKind, HostedOnTopActions } from "./hostedKind";
 import type { GasLanternWorld } from "./ports/gasLantern";
+import type { HostedKindPort } from "./ports/hostedKind";
 
 export function gasLanternHostedKind(world: GasLanternWorld): HostedKindPort {
   return campHostedKind(

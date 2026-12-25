@@ -9,11 +9,11 @@ import {
 } from "../../../application/camp/gasLantern";
 import { HitChair } from "../../../application/camp/hitChair";
 import { HitTable } from "../../../application/camp/hitTable";
+import { HostedItemsGuard } from "../../../application/camp/hostedItemsGuard";
 import { PlaceChair } from "../../../application/camp/placeChair";
 import { PlaceTable } from "../../../application/camp/placeTable";
-import { HostedItemsGuard } from "../../../application/shared/hostedItemsGuard";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
 import { consoleLogger } from "../../shared/consoleLogger";
 import type { GearOccupancyRegistry } from "../../shared/gear/gearOccupancy";
 import type { PlaceHostedOnTop } from "../../shared/gear/tableTop/hosted";
@@ -44,7 +44,7 @@ export function installCampGear(deps: {
   lightClaims: LightClaims;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
-  vehicleHost: VehicleHostLookup;
+  vehicleHost: HostLookup;
 }) {
   registerCampTopHosts(deps.topHosts);
   const chairs = new BedrockChairWorld(deps);

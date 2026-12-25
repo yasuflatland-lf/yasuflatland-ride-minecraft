@@ -2,7 +2,7 @@ import type { Entity, Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { DutchOvenActions } from "../../../src/application/camp/dutchOven";
 import { GasLanternActions } from "../../../src/application/camp/gasLantern";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import type { TopHostWorld } from "../../../src/application/shared/placeOnTop";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import type { BedrockGasLanternWorld } from "../../../src/infrastructure/camp/bedrock/bedrockGasLanternWorld";

@@ -8,7 +8,7 @@ import {
   type TopRequest,
 } from "../shared/placeOnTop";
 import type { HostedItemKind } from "../shared/ports/hostedItem";
-import type { HostedKindPort } from "../shared/ports/hostedKind";
+import type { HostedKindPort } from "./ports/hostedKind";
 
 export const CAMP_TABLE_HOST_TYPE = "camp_table";
 

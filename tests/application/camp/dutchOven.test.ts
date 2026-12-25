@@ -4,9 +4,9 @@ import {
   DutchOvenActions,
   dutchOvenHostedKind,
 } from "../../../src/application/camp/dutchOven";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import { decodeCampHost } from "../../../src/application/camp/hostedKind";
 import type { DutchOvenWorld } from "../../../src/application/camp/ports/dutchOven";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
 import { asDutchOvenId } from "../../../src/domain/camp/dutchOven";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import {

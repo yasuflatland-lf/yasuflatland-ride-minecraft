@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { RoofTentHostGuard } from "../../../src/application/camp/roofTentHostGuard";
-import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
+import type { HostState } from "../../../src/application/shared/ports/hostLookup";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
 import { asTableId } from "../../../src/domain/camp/table";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
@@ -21,7 +21,7 @@ describe("RoofTentHostGuard", () => {
             id: asVehicleId("host"),
           });
           world.ownerOf.mockReturnValue(owned ? PLAYER : undefined);
-          const state: VehicleHostState =
+          const state: HostState =
             status === "present" ? { ...PRESENT, moving } : { status };
           const lookup = vi.fn(() => state);
           const guard = new RoofTentHostGuard(
