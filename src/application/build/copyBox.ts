@@ -15,6 +15,11 @@ export class CopyBox implements BoxAction {
 
   execute(cmd: BoxActionCommand): boolean {
     const { playerId, selection } = cmd;
+    const session = this.repo.getOrCreate(playerId);
+    if (session.isEditing) {
+      this.feedback.showMessage(playerId, { message: "busy" });
+      return false;
+    }
     const { dimensionId, box } = selection;
     const count = volume(box);
     if (count > BUILD_SPEC.maxCopyVolume) {
@@ -34,8 +39,8 @@ export class CopyBox implements BoxAction {
       point1: cmd.point1,
       handle,
     });
-    this.repo.update(this.repo.getOrCreate(playerId), (session) => {
-      session.completeCopy(selection, clipboard);
+    this.repo.update(session, (current) => {
+      current.completeCopy(selection, clipboard);
     });
     this.feedback.showMessage(playerId, {
       message: "copied",
