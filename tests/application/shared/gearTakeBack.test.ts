@@ -10,7 +10,7 @@ import {
 import { ticks } from "../../../src/domain/shared/ticks";
 
 describe("gearTakeBack", () => {
-  it("gear is taken exactly when one player completes their own run", () => {
+  it("gear is taken exactly when one player completes their own run", async () => {
     const hitters = ["a", "b", "c", "d"].map(asPlayerId);
     const hits = fc.array(
       fc.record({
@@ -22,7 +22,7 @@ describe("gearTakeBack", () => {
       }),
       { minLength: 3, maxLength: 60 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(hits, (events) => {
         const remove = vi.fn();
         const showHitsLeft = vi.fn();
