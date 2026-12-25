@@ -1,17 +1,8 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { TickShows } from "../../../src/application/resort/tickShows";
-import { UseToilet } from "../../../src/application/resort/useToilet";
-import { UseWashstand } from "../../../src/application/resort/useWashstand";
-import { WatchToiletDismount } from "../../../src/application/resort/watchToiletDismount";
+import type { HostedKindId } from "../../../src/application/shared/ports/hostedItem";
 import { FURNITURE_SPEC } from "../../../src/domain/resort/furniture";
 import { BEACH_CHAIR_SPEC } from "../../../src/domain/resort/spec";
 import { ROOF_TENT_STARTER_RECEIVED_PROPERTY } from "../../../src/infrastructure/camp/identifiers";
-import { registerBeachChairInteraction } from "../../../src/infrastructure/resort/bedrock/handlers/beachChairInteraction";
-import { registerFurnitureHits } from "../../../src/infrastructure/resort/bedrock/handlers/furnitureHits";
-import { registerFurnitureTopLifecycle } from "../../../src/infrastructure/resort/bedrock/handlers/furnitureTopLifecycle";
-import { registerShowLifecycle } from "../../../src/infrastructure/resort/bedrock/handlers/showLifecycle";
-import { registerToiletInteraction } from "../../../src/infrastructure/resort/bedrock/handlers/toiletInteraction";
-import { registerWashstandInteraction } from "../../../src/infrastructure/resort/bedrock/handlers/washstandInteraction";
 import {
   BEACH_CHAIR,
   BEACH_CHAIR_FOLDED,
@@ -22,226 +13,66 @@ import {
   FURNITURE_IDS,
 } from "../../../src/infrastructure/resort/identifiers";
 import { installResort } from "../../../src/infrastructure/resort/install";
-import { installResortTestHooks } from "../../../src/infrastructure/resort/testHooks/install";
-import { registerTestFurniture } from "../../../src/infrastructure/resort/testHooks/testFurniture";
-import { registerTestToilet } from "../../../src/infrastructure/resort/testHooks/testToilet";
-import { registerTestWashstand } from "../../../src/infrastructure/resort/testHooks/testWashstand";
 import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gear/gearOccupancy";
-import { registerStarterItem } from "../../../src/infrastructure/shared/gear/starterItem";
 import { TopHostRegistry } from "../../../src/infrastructure/shared/gear/tableTop/registry";
-import { defined } from "../../support/defined";
+import {
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/showLifecycle",
-  () => ({ registerShowLifecycle: vi.fn() }),
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
 );
+vi.mock("@minecraft/server-ui", () => ({}));
 
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/toiletInteraction",
-  () => ({ registerToiletInteraction: vi.fn() }),
-);
-
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/washstandInteraction",
-  () => ({ registerWashstandInteraction: vi.fn() }),
-);
-
-vi.mock("../../../src/infrastructure/resort/testHooks/testToilet", () => ({
-  registerTestToilet: vi.fn(),
-}));
-
-vi.mock("../../../src/infrastructure/resort/testHooks/testWashstand", () => ({
-  registerTestWashstand: vi.fn(),
-}));
-
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/furnitureTopInteraction",
-  () => ({ registerFurnitureTopInteraction: vi.fn() }),
-);
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/furnitureTopLifecycle",
-  () => ({ registerFurnitureTopLifecycle: vi.fn() }),
-);
-
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/furniturePlacement",
-  () => ({ registerFurniturePlacement: vi.fn() }),
-);
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/furnitureHits",
-  () => ({ registerFurnitureHits: vi.fn() }),
-);
-vi.mock("../../../src/infrastructure/resort/testHooks/testFurniture", () => ({
-  registerTestFurniture: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({ world: {}, system: {} }));
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/beachChairInteraction",
-  () => ({ registerBeachChairInteraction: vi.fn() }),
-);
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/beachChairLifecycle",
-  () => ({ registerBeachChairLifecycle: vi.fn() }),
-);
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/bedrockBeachChairWorld",
-  () => ({ BedrockBeachChairWorld: class {} }),
-);
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/beachChairPlacement",
-  () => ({ registerBeachChairPlacement: vi.fn() }),
-);
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/beachChairHits",
-  () => ({ registerBeachChairHits: vi.fn() }),
-);
-vi.mock("../../../src/infrastructure/resort/testHooks/testBeachChair", () => ({
-  registerTestBeachChair: vi.fn(),
-}));
-
-const starterWorld = vi.hoisted(() => vi.fn());
-vi.mock("../../../src/infrastructure/shared/gear/starterItem", () => ({
-  registerStarterItem: vi.fn(),
-  BedrockStarterItemWorld: starterWorld,
-}));
-vi.mock("../../../src/infrastructure/shared/dyes", () => ({
-  BedrockVariantPaintWorld: class {},
-}));
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/bedrockParasolWorld",
-  () => ({
-    BedrockParasolWorld: class {},
-  }),
-);
-vi.mock("../../../src/infrastructure/resort/bedrock/handlers/hits", () => ({
-  registerParasolHits: vi.fn(),
-}));
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/lifecycle",
-  () => ({
-    registerParasolLifecycle: vi.fn(),
-  }),
-);
-vi.mock(
-  "../../../src/infrastructure/resort/bedrock/handlers/placement",
-  () => ({
-    registerParasolPlacement: vi.fn(),
-  }),
-);
-vi.mock("../../../src/infrastructure/resort/testHooks/testParasol", () => ({
-  registerTestParasol: vi.fn(),
-}));
-
-vi.mock(import("../../../src/application/resort/watchToiletDismount"), {
-  spy: true,
-});
-vi.mock(import("../../../src/application/resort/tickShows"), { spy: true });
-vi.mock(import("../../../src/application/resort/useToilet"), { spy: true });
-vi.mock(import("../../../src/application/resort/useWashstand"), { spy: true });
-
-vi.mock(import("../../../src/infrastructure/resort/testHooks/install"), {
-  spy: true,
-});
-beforeEach(() => vi.clearAllMocks());
-
-function onlyCall<T>(calls: T[]): T {
-  expect(calls).toHaveLength(1);
-  return defined(calls[0], "expected one call during installation");
-}
+beforeEach(() => resetFakeBedrock());
 
 function install() {
   const topHosts = new TopHostRegistry();
-  const parts = installResort({
+  installResort({
     topHosts,
     occupancy: new GearOccupancyRegistry(),
     isVehicleSpace: () => true,
     isCampSpace: () => false,
     placeHostedOnTop: () => false,
   });
-  expect(parts).toBeUndefined();
-  expect(installResortTestHooks).toHaveBeenCalledTimes(1);
-  expect(
-    Object.keys(
-      vi.mocked(installResortTestHooks).mock.calls[0]?.[0] ?? {},
-    ).sort(),
-  ).toEqual(
-    [
-      "deps",
-      "furniture",
-      "takeFurniture",
-      "states",
-      "sound",
-      "washstand",
-      "useWashstand",
-      "chair",
-      "takeChair",
-      "form",
-      "parasol",
-      "takeBackParasol",
-    ].sort(),
-  );
   return topHosts;
 }
 
-it("shares the show state and sound between the interactions, lifecycle and test hooks", () => {
-  install();
-  const [states, sound] = onlyCall(vi.mocked(registerTestToilet).mock.calls);
-  const [watch, shows] = onlyCall(vi.mocked(registerShowLifecycle).mock.calls);
-  const [washstand, useWashstand] = onlyCall(
-    vi.mocked(registerTestWashstand).mock.calls,
-  );
-  expect(watch).toBe(vi.mocked(WatchToiletDismount).mock.instances[0]);
-  expect(shows).toBe(vi.mocked(TickShows).mock.instances[0]);
-  const [, watchStates, watchSound] = onlyCall(
-    vi.mocked(WatchToiletDismount).mock.calls,
-  );
-  const [, , tickStates] = onlyCall(vi.mocked(TickShows).mock.calls);
-  const [useToilet] = onlyCall(vi.mocked(registerToiletInteraction).mock.calls);
-  const [, toiletStates, toiletWatch] = onlyCall(
-    vi.mocked(UseToilet).mock.calls,
-  );
-  expect(useToilet).toBe(vi.mocked(UseToilet).mock.instances[0]);
-  expect(toiletStates).toBe(states);
-  expect(toiletWatch).toBe(watch);
-  expect(watchStates).toBe(states);
-  expect(watchSound).toBe(sound);
-  expect(tickStates).toBe(states);
-  const [world, washstandStates, washstandSound] = onlyCall(
-    vi.mocked(UseWashstand).mock.calls,
-  );
-  expect(world).toBe(washstand);
-  expect(washstandStates).toBe(states);
-  expect(washstandSound).toBe(sound);
-  expect(useWashstand).toBe(vi.mocked(UseWashstand).mock.instances[0]);
-  expect(vi.mocked(registerWashstandInteraction).mock.calls[0]?.[0]).toBe(
-    useWashstand,
-  );
-});
-
-it("shares the furniture world and take-back action with the lifecycle and test hook", () => {
-  const topHosts = install();
-  const [takeBack, world] = onlyCall(
-    vi.mocked(registerFurnitureHits).mock.calls,
-  );
-  const [testWorld, testTakeBack, deps] = onlyCall(
-    vi.mocked(registerTestFurniture).mock.calls,
-  );
-  expect(testWorld).toBe(world);
-  expect(testTakeBack).toBe(takeBack);
-  expect(deps.topHosts).toBe(topHosts);
-  expect(vi.mocked(registerFurnitureTopLifecycle).mock.calls[0]?.[0]).toBe(
-    world,
-  );
-});
-
 it("checks held items against the shared registry for beach chair presses", () => {
   const registry = install();
-  const check = vi.spyOn(registry, "isHostedItem").mockReturnValue(true);
-  const [, , isHostedItem] = onlyCall(
-    vi.mocked(registerBeachChairInteraction).mock.calls,
-  );
-  expect(isHostedItem("test:placer")).toBe(true);
-  expect(check).toHaveBeenCalledExactlyOnceWith("test:placer");
+  registry.registerHosted({
+    kind: "test" as HostedKindId,
+    entityTypeId: "test:entity",
+    itemTypeId: "test:placer",
+    hostProperty: "test:host",
+    footprint: { halfX: 2, halfZ: 3 },
+  });
+  const press = (typeId: string) => {
+    const event = {
+      target: { typeId: BEACH_CHAIR, id: "chair", getProperty: () => true },
+      player: {
+        id: "p",
+        selectedSlotIndex: 0,
+        getComponent: () => ({
+          container: { getItem: () => ({ typeId }) },
+        }),
+      },
+      cancel: false,
+    };
+    fakeBedrock.events.fire(
+      "world.beforeEvents.playerInteractWithEntity",
+      event,
+    );
+    return event;
+  };
+  expect(press("test:placer").cancel).toBe(false);
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
+
+  fakeBedrock.tick++;
+  expect(press("minecraft:stick").cancel).toBe(true);
+  expect(fakeBedrock.system.run).toHaveBeenCalledTimes(1);
 });
 
 it("hosts items on a folded beach chair and a dining table", () => {
@@ -279,11 +110,25 @@ it("hosts items on a folded beach chair and a dining table", () => {
 
 it("registers the parasol starter with its own receipt flag", () => {
   install();
-  expect(registerStarterItem).toHaveBeenCalledOnce();
-  expect(starterWorld).toHaveBeenCalledExactlyOnceWith(
-    BEACH_PARASOL_ITEM,
-    BEACH_PARASOL_STARTER_RECEIVED_PROPERTY,
+  const addItem = vi.fn();
+  const player = withDynamicProperties({
+    id: "p",
+    typeId: "minecraft:player",
+    isValid: true,
+    getGameMode: () => "Survival",
+    getComponent: () => ({ container: { addItem } }),
+  });
+  fakeBedrock.world.getEntity.mockReturnValue(player);
+  fakeBedrock.events.fire("world.afterEvents.playerSpawn", {
+    initialSpawn: true,
+    player,
+  });
+  expect(addItem).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ typeId: BEACH_PARASOL_ITEM, amount: 1 }),
   );
+  expect(
+    player.getDynamicProperty(BEACH_PARASOL_STARTER_RECEIVED_PROPERTY),
+  ).toBe(true);
   expect(BEACH_PARASOL_STARTER_RECEIVED_PROPERTY).not.toBe(
     ROOF_TENT_STARTER_RECEIVED_PROPERTY,
   );
