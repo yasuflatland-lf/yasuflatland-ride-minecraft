@@ -147,8 +147,8 @@ export class BedrockTentWorld
     this.takeDown.returnItem(itemReturn);
   }
 
-  itemReturnOf(tentId: TentId, playerId: PlayerId | undefined) {
-    return this.takeDown.itemReturnOf(tentId, playerId);
+  itemReturnOf(tentId: TentId) {
+    return this.takeDown.itemReturnOf(tentId);
   }
 
   entityLoaded(tentId: TentId): boolean {

@@ -1,8 +1,7 @@
 import { system } from "@minecraft/server";
 import type { FirePitId } from "../../../domain/camp/firePit";
-import { FIRE_PIT_SPEC } from "../../../domain/camp/spec";
 import { TickScopedMap } from "../../../domain/shared/tickScoped";
-import { fixedGiveBack, gearAdapter } from "../../shared/gearEntity";
+import { fixedItem, gearAdapter } from "../../shared/gearEntity";
 import {
   FIRE_PIT_COVERED_PROPERTY,
   FIRE_PIT_ITEM,
@@ -11,7 +10,7 @@ import {
 
 export const firePits = gearAdapter<FirePitId>({
   typeIds: FIRE_PIT_TYPE,
-  giveBackOf: fixedGiveBack(FIRE_PIT_ITEM, FIRE_PIT_SPEC.giveBack),
+  itemOf: fixedItem(FIRE_PIT_ITEM),
 });
 
 // Entity.setProperty applies at the next tick, so reads need this tick's

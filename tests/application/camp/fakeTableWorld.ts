@@ -22,7 +22,6 @@ export function fakeTableWorld(failSpawn = false) {
       item,
       dimension: asDimensionId("overworld"),
       at: { x: 0, y: 0, z: 0 },
-      receiver: undefined,
     })),
     returnItem: vi.fn(),
     removeTable: vi.fn(),
