@@ -32,7 +32,8 @@ class FakeBedWorld implements BedWorld {
   }
 }
 
-const cellArb = fc
+// Spawn records preserve the full signed 32-bit coordinate range.
+const anyCell = fc
   .record({
     x: fc.integer(),
     y: fc.integer(),
@@ -42,7 +43,7 @@ const cellArb = fc
 
 it("sets the spawn point, then sleeps at night or explains why not in the overworld (ADR 0092)", async () => {
   await fc.assert(
-    fc.property(fc.integer({ min: 0, max: 23999 }), cellArb, (time, cell) => {
+    fc.property(fc.integer({ min: 0, max: 23999 }), anyCell, (time, cell) => {
       const world = new FakeBedWorld(time);
       const playerId = asPlayerId("player");
       const dimensionId = asDimensionId("minecraft:overworld");

@@ -24,6 +24,7 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { layerRay } from "../../../src/infrastructure/build/testHooks/layerRay";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -47,8 +48,6 @@ const stairs = blockStateOf("minecraft:oak_stairs", {
   weirdo_direction: 3,
   upside_down_bit: true,
 });
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const face = fc.constantFrom<BlockFace>(
   "up",
   "down",

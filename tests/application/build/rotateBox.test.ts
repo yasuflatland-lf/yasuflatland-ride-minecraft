@@ -22,6 +22,7 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { selectionBoxOf } from "../../../src/test-pack/scenarios/support/buildSelection";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell, WORLD_Y } from "../../support/arbitraries";
 import { tappedSelection } from "../../support/buildSelection";
 import { selectBetween, startAt } from "../../support/buildSession";
 import {
@@ -39,11 +40,13 @@ const playerId = asPlayerId("alex");
 const stone = blockStateOf("minecraft:stone");
 const origin = cellOf({ x: 0, y: 64, z: 0 });
 const wideBox = boxOf(origin, cellOf({ x: 4, y: 65, z: 1 }));
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cellArb = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+// The input box must fit below the build ceiling before rotation.
+const base = cell.map((c) =>
+  cellOf({ ...c, y: Math.min(c.y, WORLD_Y.max - 5) }),
+);
 const sizeArb = fc.integer({ min: 1, max: 6 });
 const boxArb = fc
-  .tuple(cellArb, sizeArb, sizeArb, sizeArb)
+  .tuple(base, sizeArb, sizeArb, sizeArb)
   .map(([min, x, y, z]) =>
     boxOf(
       cellOf(min),

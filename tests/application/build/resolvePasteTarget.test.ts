@@ -24,6 +24,7 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -39,12 +40,9 @@ import {
 } from "./fakes";
 
 const playerId = asPlayerId("p");
-const coordinate = fc.integer({ min: -100, max: 100 });
 const tapped = fc
   .record({
-    cell: fc
-      .record({ x: coordinate, y: coordinate, z: coordinate })
-      .map(cellOf),
+    cell,
     face: fc.constantFrom<BlockFace | undefined>(
       "up",
       "down",
