@@ -1,25 +1,15 @@
-import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { hostVerdict } from "../../../src/domain/camp/roofTent/hostRule";
 
-it("keeps unknown hosts and otherwise removes exactly removed, driven, or moving hosts", async () => {
-  await fc.assert(
-    fc.property(
-      fc.constantFrom(
-        "present" as const,
-        "unknown" as const,
-        "removed" as const,
-      ),
-      fc.boolean(),
-      fc.boolean(),
-      (presence, driverPresent, moving) => {
-        expect(hostVerdict({ presence, driverPresent, moving })).toBe(
-          presence === "unknown" ||
-            (presence === "present" && !driverPresent && !moving)
-            ? "keep"
-            : "remove",
-        );
-      },
-    ),
-  );
-});
+it.each(["unknown", "removed", "present"] as const)(
+  "removes only confirmed missing or moving hosts for presence %s",
+  (presence) => {
+    for (const moving of [false, true]) {
+      const remove =
+        presence === "removed" || (presence === "present" && moving);
+      expect(hostVerdict({ presence, moving })).toBe(
+        remove ? "remove" : "keep",
+      );
+    }
+  },
+);

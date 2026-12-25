@@ -27,7 +27,6 @@ const present = (
   dimensionId: asDimensionId("minecraft:overworld"),
   ...hostPose,
   mount,
-  driverPresent: false,
   moving: false,
   ...overrides,
 });

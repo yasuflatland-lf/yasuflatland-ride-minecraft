@@ -1,17 +1,19 @@
 import { type Entity, system } from "@minecraft/server";
 import { SUV_PACK_CONTRACT } from "../../../tests/support/packContract";
 import { entranceWorld } from "../../domain/camp/roofTent/access";
+import { ROOF_TENT_SPEC } from "../../domain/camp/spec";
 import { PAINTS } from "../../domain/shared/paint";
 import type { RoofTentMount } from "../../domain/shared/roofTent";
+import { length } from "../../domain/shared/vec";
 import { CAMPER_PROFILE } from "../../domain/vehicle/kinds/camper/profile";
 import { SUV_PROFILE } from "../../domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../domain/vehicle/kinds/suv/spec";
+import { SPEC } from "../../domain/vehicle/spec";
 import {
   ROOF_TENT_ITEM,
   ROOF_TENT_LADDER_PROPERTY,
   ROOF_TENT_OCCUPIED_PROPERTY,
   ROOF_TENT_TYPE,
-  TEST_ROOF_TENT_DRIVER_SEAT_EVENT,
   TEST_ROOF_TENT_HIT_EVENT,
   TEST_ROOF_TENT_HOST_REMOVE_EVENT,
   TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT,
@@ -19,7 +21,14 @@ import {
 } from "../../infrastructure/camp/identifiers";
 import { paintEvent } from "../../infrastructure/shared/dyes";
 import { ENTITY_TYPE } from "../../infrastructure/vehicle/bedrock/identifiers";
-import { type Arena, spawnCar, wait } from "../arena";
+import {
+  type Arena,
+  clearInput,
+  drive,
+  spawnCar,
+  wait,
+  waitUntil,
+} from "../arena";
 import { type Outcome, runCourse, type StepSink } from "../outcome";
 import { summonCow } from "./shared";
 import { PAINT_VARIANT } from "./support/paintContract";
@@ -127,12 +136,12 @@ async function hosted(a: Arena, camper: boolean): Promise<Outcome> {
     const valid = mount !== undefined && contract(tent, mount);
     await send(TEST_ROOF_TENT_PLACE_EVENT, host.id);
     const refused = tents(a).length === 1 && tents(a)[0]?.id === tent.id;
-    cow = summonCow(a, SPOT.x + 6, SPOT.z);
-    if (!cow) return { pass: false, detail: "cow not summoned" };
-    cow.addEffect("slowness", 200, { amplifier: 255, showParticles: false });
-    let seated: boolean;
+    let seated = true;
     let outside = true;
     if (camper) {
+      cow = summonCow(a, SPOT.x + 6, SPOT.z);
+      if (!cow) return { pass: false, detail: "cow not summoned" };
+      cow.addEffect("slowness", 200, { amplifier: 255, showParticles: false });
       await send(TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, `${tent.id} ${cow.id}`, 2);
       seated =
         tent.getProperty(ROOF_TENT_OCCUPIED_PROPERTY) === true &&
@@ -150,10 +159,35 @@ async function hosted(a: Arena, camper: boolean): Promise<Outcome> {
         (Math.abs(cow.location.x - bounds.center.x) > bounds.extent.x ||
           Math.abs(cow.location.z - bounds.center.z) > bounds.extent.z);
     } else {
-      await send(TEST_ROOF_TENT_DRIVER_SEAT_EVENT, `${host.id} ${cow.id}`, 8);
-      // Only players can ride the SUV, so the hook registers the cow as the
-      // driver; the host rule and the returned item are what this verifies.
-      seated = cow.isValid;
+      await wait(8);
+      const speed = host.isValid ? length(host.getVelocity()) : undefined;
+      const tentValid = tent.isValid;
+      const hostedTent = tents(a).some((entity) => entity.id === tent.id);
+      const dropCount = returned(a);
+      if (
+        speed === undefined ||
+        speed > SPEC.hostMovingSpeed ||
+        !tentValid ||
+        !hostedTent ||
+        dropCount !== 0
+      )
+        return {
+          pass: false,
+          detail: `expected a parked SUV speed=${speed} tentValid=${tentValid} hostedTent=${hostedTent} drops=${dropCount}`,
+        };
+
+      drive(host, 0, 1);
+      const moved = await waitUntil(
+        10,
+        () => host.isValid && length(host.getVelocity()) > SPEC.hostMovingSpeed,
+      );
+      if (!moved)
+        return {
+          pass: false,
+          detail: `SUV did not start moving speed=${host.isValid ? length(host.getVelocity()) : "unavailable"}`,
+        };
+      await wait(ROOF_TENT_SPEC.hostCheckTicks + 1);
+      if (!host.isValid) return { pass: false, detail: "SUV disappeared" };
     }
     const gone = !tent.isValid && tents(a).length === 0;
     const items = returned(a);
@@ -169,9 +203,10 @@ async function hosted(a: Arena, camper: boolean): Promise<Outcome> {
         outside &&
         gone &&
         items === 1,
-      detail: `roof=${onRoof}${camper ? "" : ` leftOverhang=${leftOverhang} rightInset=${rightInset} footOutside=${footOutside}`} contract=${valid} duplicateRefused=${refused} seated=${seated} outside=${outside} gone=${gone} items=${items}`,
+      detail: `roof=${onRoof}${camper ? ` seated=${seated} outside=${outside}` : ` leftOverhang=${leftOverhang} rightInset=${rightInset} footOutside=${footOutside}`} contract=${valid} duplicateRefused=${refused} gone=${gone} items=${items}`,
     };
   } finally {
+    if (!camper) clearInput(host);
     if (cow?.isValid) cow.remove();
     clean(a);
     if (host.isValid) host.remove();
@@ -227,7 +262,7 @@ async function ground(a: Arena): Promise<Outcome> {
 export function roofTentCourse(a: Arena, onStep: StepSink): Promise<Outcome> {
   return runCourse(
     [
-      { name: "suv_driver", run: () => hosted(a, false) },
+      { name: "suv_moves", run: () => hosted(a, false) },
       { name: "camper_removal_ejects", run: () => hosted(a, true) },
       { name: "ground_paint_fold", run: () => ground(a) },
     ],

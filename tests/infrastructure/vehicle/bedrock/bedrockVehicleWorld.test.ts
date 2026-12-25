@@ -1556,7 +1556,6 @@ describe("standRiderAt", () => {
 
 it("reads a loaded host without running the drive scan or changing entities", () => {
   const { world, car, index } = fixture();
-  seatIdlePlayer(car, () => undefined);
   index.track(car as unknown as Entity);
   game.getEntity.mockClear();
   expect(world.hostState(car.id)).toEqual({
@@ -1565,7 +1564,6 @@ it("reads a loaded host without running the drive scan or changing entities", ()
     location: car.location,
     yaw: 0,
     mount: profileOf("suv").roofTent,
-    driverPresent: true,
     moving: false,
   });
   expect(game.getEntity).not.toHaveBeenCalled();
@@ -1573,6 +1571,19 @@ it("reads a loaded host without running the drive scan or changing entities", ()
   expect(car.setProperty).not.toHaveBeenCalled();
   expect(car.setDynamicProperty).not.toHaveBeenCalled();
   expect(car.applyImpulse).not.toHaveBeenCalled();
+});
+
+it("reports a stationary host with a player in engine slot zero without reading riders", () => {
+  const { world, car, index } = fixture();
+  seatIdlePlayer(car, () => undefined);
+  index.track(car as unknown as Entity);
+  car.getComponent.mockClear();
+  expect(car.getVelocity()).toEqual({ x: 0, y: 0, z: 0 });
+  expect(world.hostState(car.id)).toMatchObject({
+    status: "present",
+    moving: false,
+  });
+  expect(car.getComponent).not.toHaveBeenCalledWith("minecraft:rideable");
 });
 
 it("reports unknown for missing, invalid and non-vehicle hosts", () => {

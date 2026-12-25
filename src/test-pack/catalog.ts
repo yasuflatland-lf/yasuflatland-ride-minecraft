@@ -916,7 +916,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "roof_tent_course",
     file: "roofTent",
-    ticks: 80, // Estimate until the first BDS run.
+    ticks: 95, // Estimate until the first BDS run.
     features: ["camp", "vehicle:suv", "vehicle:camper"],
     isolation: "lane",
     needsArena: true,
