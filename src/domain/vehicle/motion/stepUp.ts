@@ -9,8 +9,8 @@ export function stepLanes(laneOffset: number): readonly number[] {
 }
 
 // Block centers the vehicle would occupy standing on a step of `height`, so
-// the clearance check follows the body height (1.6 gives height + 0.5 and
-// height + 1.5).
+// the clearance check follows the body height (a body 1.6 high gives height + 0.5
+// and height + 1.5).
 function clearanceProbes(height: number, bodyHeight: number): number[] {
   return Array.from(
     { length: Math.ceil(bodyHeight) },
