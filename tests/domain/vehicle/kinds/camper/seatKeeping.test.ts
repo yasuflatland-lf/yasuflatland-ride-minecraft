@@ -13,9 +13,8 @@ import type {
   VehicleTickInput,
 } from "../../../../../src/domain/vehicle/vehicle";
 import { defined } from "../../../../support/defined";
+import { FORWARD, IDLE } from "../../../../support/driveInputs";
 
-const IDLE = { moveX: 0, moveY: 0, jump: false };
-const PUSH = { ...IDLE, moveY: 1 };
 const driver: RiderView = {
   id: asPlayerId("driver"),
   offset: defined(CAMPER_PROFILE.seats.positions[0], "driver seat"),
@@ -31,6 +30,7 @@ function departure(
 ) {
   const camper = createVehicle("camper", asVehicleId("camper"), 0);
   const input: VehicleTickInput = {
+    headlights: false,
     tick: 0,
     riders: aboard ? [driver] : [],
     deckSeatInputs: [],
@@ -53,10 +53,10 @@ function departure(
   const out = camper.tick({
     ...input,
     tick: DOCK.ticks + 2,
-    riders: aboard ? [{ ...driver, raw: PUSH }] : [],
-    testInput: aboard || sitting[0] ? undefined : PUSH,
+    riders: aboard ? [{ ...driver, raw: FORWARD }] : [],
+    testInput: aboard || sitting[0] ? undefined : FORWARD,
     deckSeatInputs: seats.map((id, i) =>
-      id ? (i === 0 ? PUSH : IDLE) : undefined,
+      id ? (i === 0 ? FORWARD : IDLE) : undefined,
     ),
     deckSeatRiders: [...seats, toilet ? asPlayerId("toilet") : undefined],
   });

@@ -28,11 +28,48 @@ import {
 } from "../../../src/infrastructure/build/testHooks/identifiers";
 import { installBuildTestHooks } from "../../../src/infrastructure/build/testHooks/install";
 import { startAt } from "../../support/buildSession";
+import { defined } from "../../support/defined";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
 const game = fakeBedrock.world;
 
 const engine = { getStructure: vi.fn() };
+vi.mock(import("../../../src/infrastructure/build/testHooks/install"), {
+  spy: true,
+});
+function install(deps: Parameters<typeof installBuild>[0]) {
+  expect(installBuild(deps)).toBeUndefined();
+  expect(installBuildTestHooks).toHaveBeenCalledTimes(1);
+  const parts = defined(
+    vi.mocked(installBuildTestHooks).mock.calls[0]?.[0],
+    "build hook parts",
+  );
+  expect(Object.keys(parts).sort()).toEqual(
+    [
+      "repo",
+      "feedback",
+      "blocks",
+      "aim",
+      "aimOverrides",
+      "preview",
+      "tapTargets",
+      "pressTapTarget",
+      "pressWand",
+      "modes",
+      "routes",
+      "menuCases",
+      "menuChoices",
+      "pressUndo",
+      "endSession",
+      "liftPlacement",
+      "listStructures",
+      "loadStructure",
+      "structures",
+      "onPlayerLeave",
+    ].sort(),
+  );
+  return parts;
+}
 beforeEach(() => {
   resetFakeBedrock();
   vi.resetAllMocks();
@@ -94,7 +131,7 @@ it.each([false, true])(
       }),
     });
     const isProtected = vi.fn(() => protectedCell);
-    const build = installBuild({
+    const build = install({
       isProtected,
       isExcludedEntityType: () => false,
       uncopyableBlockTypes: [],
@@ -142,7 +179,9 @@ it.each([false, true])(
     heldItem = SELECTION_WAND_TYPE;
     pressBlock(start);
     pressBlock(feet);
-    build.menuCases.confirmShape.execute({ playerId, style: "fill" });
+    expect(
+      build.menuChoices.chooseShape(playerId, "fill", fakeBedrock.tick),
+    ).toBe(true);
     for (const [tick] of vi.mocked(system.runInterval).mock.calls) tick();
     const session = build.repo.get(playerId);
     expect(isProtected).toHaveBeenCalledWith(dimensionId, feet);
@@ -192,7 +231,7 @@ it("warns once when structure announcements together exceed the memory limit", (
   }
 });
 
-it("installs test hooks separately and clears their player state on disconnect", () => {
+it("installs test hooks and clears their player state on disconnect", () => {
   const playerId = asPlayerId("builder");
   const player = {
     id: playerId,
@@ -203,15 +242,14 @@ it("installs test hooks separately and clears their player state on disconnect",
   } as unknown as ReturnType<typeof world.getAllPlayers>[number];
   game.getEntity.mockReturnValue(player);
   vi.mocked(world.getAllPlayers).mockReturnValue([player]);
-  const build = installBuild({
+  const build = install({
     isProtected: () => false,
     isExcludedEntityType: () => false,
     uncopyableBlockTypes: [],
   });
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
-  expect(subscribe).toHaveBeenCalledTimes(1);
-  installBuildTestHooks(build);
 
+  expect(subscribe).toHaveBeenCalledTimes(8);
   const send = (id: string, message: string) => {
     for (const [receive] of subscribe.mock.calls) {
       receive({ sourceType: ScriptEventSource.Server, id, message });
@@ -276,7 +314,7 @@ it("uses the supplied test corner and reports the selection menu only on a later
   game.getDimension.mockReturnValue({
     heightRange: { min: -64, max: 320 },
   });
-  const build = installBuild({
+  const build = install({
     isProtected: () => false,
     isExcludedEntityType: () => false,
     uncopyableBlockTypes: [],
@@ -287,7 +325,6 @@ it("uses the supplied test corner and reports the selection menu only on a later
     cell: start,
     material: blockStateOf("minecraft:stone"),
   });
-  installBuildTestHooks(build);
   const tap = (type: "air" | "block") => {
     for (const [receive] of vi.mocked(
       system.afterEvents.scriptEventReceive.subscribe,

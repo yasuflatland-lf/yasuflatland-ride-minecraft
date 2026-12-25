@@ -1,37 +1,19 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  overworld,
-} from "./fakes";
+import { buildFixture } from "../../support/buildFixture";
+import { playerId } from "../../support/buildValues";
+import { cellKey, FakeBuildPlayers, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("alex");
 const start = cellOf({ x: 0, y: 64, z: 0 });
 const before = blockStateOf("minecraft:dirt");
 const after = blockStateOf("minecraft:stone");
 
 function setup() {
-  const repo = new FakeSessions();
-  const world = new FakeWorld();
-  const feedback = new FakeFeedback();
-  const jobs = new EditJobs(
-    repo,
-    world,
-    feedback,
-    { warn: () => {} },
-    new FakeBuildPlayers(),
-  );
-  const session = repo.getOrCreate(playerId);
+  const { world, repo, feedback, jobs, session } = buildFixture();
   return {
     repo,
     world,

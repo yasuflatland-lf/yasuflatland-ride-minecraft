@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { CopySelection } from "../../../src/application/build/copySelection";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -13,41 +12,27 @@ import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
+import type { PlayerId } from "../../../src/domain/shared/ids";
 import { structureClipboard } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import {
   enterHeightStep,
   selectBetween,
   startAt,
 } from "../../support/buildSession";
 import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  overworld,
-} from "./fakes";
+  dirt,
+  otherPlayerId,
+  playerId,
+  stone,
+} from "../../support/buildValues";
+import { cellKey, FakeBuildPlayers, type FakeWorld, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const alex = asPlayerId("alex");
-const blake = asPlayerId("blake");
-const stone = blockStateOf("minecraft:stone");
-const dirt = blockStateOf("minecraft:dirt");
 const sign = blockStateOf("minecraft:standing_sign");
 
 function setup() {
-  const feedback = new FakeFeedback();
-  const world = new FakeWorld();
-  const structures = new FakeStructureStore();
-  const repo = new FakeSessions(structures);
-  const jobs = new EditJobs(
-    repo,
-    world,
-    feedback,
-    { warn: () => {} },
-    new FakeBuildPlayers(),
-  );
+  const { world, structures, repo, feedback, jobs } = buildFixture();
   return {
     repo,
     structures,
@@ -84,7 +69,7 @@ function setup() {
 
 type Env = ReturnType<typeof setup>;
 
-function select(env: Env, player: typeof alex, size: number, y = 64) {
+function select(env: Env, player: PlayerId, size: number, y = 64) {
   const s = env.repo.getOrCreate(player);
   s.clearSelection();
   selectBetween(s, {
@@ -96,7 +81,7 @@ function select(env: Env, player: typeof alex, size: number, y = 64) {
 }
 
 function confirmForCopy(env: Env) {
-  const s = env.repo.getOrCreate(alex);
+  const s = env.repo.getOrCreate(playerId);
   const flow = s.flow;
   if (flow.kind === "selected") s.confirmBox(flow.selection);
 }
@@ -111,7 +96,7 @@ function runAll(env: Env, maxSteps = 1000) {
   }
 }
 
-function fillAndClearBeforeCompletion(env: Env, playerId: typeof alex) {
+function fillAndClearBeforeCompletion(env: Env, playerId: PlayerId) {
   env.fill.execute({ playerId, style: "fill" });
   env.repo.getOrCreate(playerId).clearSelection();
   runAll(env);
@@ -128,14 +113,14 @@ function snapshot(world: FakeWorld, size: number, y = 64) {
 describe("EditJobs properties", () => {
   it("shows the undo hint on the first nonempty edit per player session", async () => {
     const step = fc.record({
-      playerId: fc.constantFrom(alex, blake),
+      playerId: fc.constantFrom(playerId, otherPlayerId),
       action: fc.constantFrom("edit", "empty", "undo", "remove"),
     });
     await fc.assert(
       fc.property(fc.array(step, { minLength: 1, maxLength: 40 }), (steps) => {
         const env = setup();
-        const hinted = new Set<typeof alex>();
-        const expectedHints: (typeof alex)[] = [];
+        const hinted = new Set<PlayerId>();
+        const expectedHints: PlayerId[] = [];
         for (const [i, { playerId, action }] of steps.entries()) {
           const y = 64 + i;
           const cell = cellOf({ x: 0, y, z: 0 });
@@ -188,13 +173,14 @@ describe("EditJobs properties", () => {
     ] as const) {
       const promises = name === "idle";
       const env = setup();
-      select(env, alex, 2);
-      env.fill.execute({ playerId: alex, style: "fill" });
-      const session = env.repo.getOrCreate(alex);
+      select(env, playerId, 2);
+      env.fill.execute({ playerId, style: "fill" });
+      const session = env.repo.getOrCreate(playerId);
       session.clearSelection();
       if (name === "point1")
         startAt(session, { dimensionId: overworld, cell, material: stone });
-      if (name === "endpoint" || name === "heightStep") select(env, alex, 2);
+      if (name === "endpoint" || name === "heightStep")
+        select(env, playerId, 2);
       if (name === "heightStep") enterHeightStep(session, "cylinder");
       if (name === "pasteAim") {
         const box = cellBox(cell, cell);
@@ -209,12 +195,12 @@ describe("EditJobs properties", () => {
         message: promises ? "editDone" : "editDoneCount",
         count: 4,
       });
-      expect(env.feedback.undoHints, name).toEqual(promises ? [alex] : []);
+      expect(env.feedback.undoHints, name).toEqual(promises ? [playerId] : []);
       if (!promises) {
-        env.repo.getOrCreate(alex).clearSelection();
-        select(env, alex, 2, 70);
-        fillAndClearBeforeCompletion(env, alex);
-        expect(env.feedback.undoHints, name).toEqual([alex]);
+        env.repo.getOrCreate(playerId).clearSelection();
+        select(env, playerId, 2, 70);
+        fillAndClearBeforeCompletion(env, playerId);
+        expect(env.feedback.undoHints, name).toEqual([playerId]);
       }
     }
   });
@@ -229,10 +215,10 @@ describe("EditJobs properties", () => {
           for (const [x, z] of dirtCells)
             env.world.put(cellOf({ x, y: 64, z }), dirt);
           const before = snapshot(env.world, 12);
-          select(env, alex, size);
-          env.fill.execute({ playerId: alex, style: "fill" });
+          select(env, playerId, size);
+          env.fill.execute({ playerId, style: "fill" });
           runAll(env);
-          env.undo.execute({ playerId: alex });
+          env.undo.execute({ playerId });
           runAll(env);
           expect(snapshot(env.world, 12)).toEqual(before);
         },
@@ -251,8 +237,8 @@ describe("EditJobs properties", () => {
           for (const i of keptIdx) env.world.put(cellOf(at(i)), sign);
           for (const i of protectedIdx)
             env.world.protectedCells.add(cellKey(cellOf(at(i))));
-          select(env, alex, 5);
-          env.fill.execute({ playerId: alex, style: "fill" });
+          select(env, playerId, 5);
+          env.fill.execute({ playerId, style: "fill" });
           runAll(env);
           for (const i of keptIdx) {
             expect(env.world.stateAt(overworld, cellOf(at(i)))).toEqual(sign);
@@ -273,8 +259,8 @@ describe("EditJobs properties", () => {
         const at = (i: number) => ({ x: i % 5, y: 64, z: Math.floor(i / 5) });
         for (const i of unreadableIdx)
           env.world.unreadableCells.add(cellKey(cellOf(at(i))));
-        select(env, alex, 5);
-        env.fill.execute({ playerId: alex, style: "fill" });
+        select(env, playerId, 5);
+        env.fill.execute({ playerId, style: "fill" });
         runAll(env);
         const unreadable = new Set(unreadableIdx);
         expect(env.world.writes).toBe(25 - unreadable.size);
@@ -288,14 +274,14 @@ describe("EditJobs properties", () => {
 
   it("applies at most blocksPerTick changes per step", () => {
     const env = setup();
-    const s = env.repo.getOrCreate(alex);
+    const s = env.repo.getOrCreate(playerId);
     selectBetween(s, {
       from: cellOf({ x: 0, y: 0, z: 0 }),
       to: cellOf({ x: 63, y: 3, z: 63 }),
       dimensionId: overworld,
       material: stone,
     });
-    env.fill.execute({ playerId: alex, style: "fill" });
+    env.fill.execute({ playerId, style: "fill" });
     let last = 0;
     for (let i = 0; i < 5; i++) {
       env.jobs.step();
@@ -309,9 +295,9 @@ describe("EditJobs properties", () => {
 
   it("lets two players' jobs both progress within two steps", () => {
     const env = setup();
-    for (const p of [alex, blake]) {
+    for (const p of [playerId, otherPlayerId]) {
       const s = env.repo.getOrCreate(p);
-      const y = p === alex ? 0 : 100;
+      const y = p === playerId ? 0 : 100;
       selectBetween(s, {
         from: cellOf({ x: 0, y, z: 0 }),
         to: cellOf({ x: 63, y: y + 3, z: 63 }),
@@ -334,21 +320,21 @@ describe("EditJobs properties", () => {
 describe("edit use cases", () => {
   it("refuses without a selection and when busy", () => {
     const env = setup();
-    env.fill.execute({ playerId: alex, style: "fill" });
-    env.copy.execute({ playerId: alex });
-    env.undo.execute({ playerId: alex });
+    env.fill.execute({ playerId, style: "fill" });
+    env.copy.execute({ playerId });
+    env.undo.execute({ playerId });
     expect(env.feedback.messages.map((m) => m.message)).toEqual([
       "noSelection",
       "noSelection",
       "nothingToUndo",
     ]);
-    env.repo.getOrCreate(alex).clearSelection();
+    env.repo.getOrCreate(playerId).clearSelection();
     env.feedback.messages = [];
-    select(env, alex, 2);
-    env.fill.execute({ playerId: alex, style: "fill" });
-    select(env, alex, 2);
-    env.fill.execute({ playerId: alex, style: "fill" });
-    env.undo.execute({ playerId: alex });
+    select(env, playerId, 2);
+    env.fill.execute({ playerId, style: "fill" });
+    select(env, playerId, 2);
+    env.fill.execute({ playerId, style: "fill" });
+    env.undo.execute({ playerId });
     expect(env.feedback.messages.map((m) => m.message)).toEqual([
       "building",
       "busy",
@@ -358,14 +344,14 @@ describe("edit use cases", () => {
 
   it("refuses a selection larger than the edit limit", () => {
     const env = setup();
-    const s = env.repo.getOrCreate(alex);
+    const s = env.repo.getOrCreate(playerId);
     selectBetween(s, {
       from: cellOf({ x: 0, y: 0, z: 0 }),
       to: cellOf({ x: 399, y: 0, z: 399 }),
       dimensionId: overworld,
       material: stone,
     });
-    env.fill.execute({ playerId: alex, style: "fill" });
+    env.fill.execute({ playerId, style: "fill" });
     expect(env.feedback.messages.at(-1)?.message).toBe("tooLarge");
   });
 
@@ -373,26 +359,26 @@ describe("edit use cases", () => {
     const env = setup();
     env.world.put(cellOf({ x: 0, y: 64, z: 0 }), dirt);
     env.world.unreadableCells.add(cellKey(cellOf({ x: 1, y: 64, z: 0 })));
-    select(env, alex, 2);
+    select(env, playerId, 2);
     confirmForCopy(env);
-    env.copy.execute({ playerId: alex });
-    expect(env.repo.get(alex)?.clipboard?.blockCount).toBe(4);
+    env.copy.execute({ playerId });
+    expect(env.repo.get(playerId)?.clipboard?.blockCount).toBe(4);
     expect(env.world.writes).toBe(0);
   });
 
   it("refuses a paste as a whole when one cell is protected", () => {
     const env = setup();
     env.world.put(cellOf({ x: 0, y: 64, z: 0 }), dirt);
-    select(env, alex, 2);
+    select(env, playerId, 2);
     confirmForCopy(env);
-    env.copy.execute({ playerId: alex });
+    env.copy.execute({ playerId });
     expect(env.feedback.messages.at(-1)?.message).toBe("copied");
     env.world.protectedCells.add(cellKey(cellOf({ x: 1, y: 64, z: 1 })));
     env.paste.execute({
-      playerId: alex,
+      playerId,
       dimensionId: overworld,
       target: pasteTarget(
-        env.repo.get(alex)?.clipboard ??
+        env.repo.get(playerId)?.clipboard ??
           structureClipboard(
             cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
             () => stone,
@@ -401,7 +387,7 @@ describe("edit use cases", () => {
         "up",
         turnBetween(
           (
-            env.repo.get(alex)?.clipboard ??
+            env.repo.get(playerId)?.clipboard ??
             structureClipboard(
               cellBox(
                 cellOf({ x: 0, y: 0, z: 0 }),
@@ -415,23 +401,23 @@ describe("edit use cases", () => {
       ),
     });
     expect(env.feedback.messages.at(-1)?.message).toBe("pasteBlocked");
-    expect(env.repo.get(alex)?.isEditing).toBe(false);
+    expect(env.repo.get(playerId)?.isEditing).toBe(false);
     expect(env.world.writes).toBe(0);
   });
 
   it("drops a job whose session was removed", () => {
     const env = setup();
-    const s = env.repo.getOrCreate(alex);
+    const s = env.repo.getOrCreate(playerId);
     selectBetween(s, {
       from: cellOf({ x: 0, y: 0, z: 0 }),
       to: cellOf({ x: 63, y: 3, z: 63 }),
       dimensionId: overworld,
       material: stone,
     });
-    env.fill.execute({ playerId: alex, style: "fill" });
+    env.fill.execute({ playerId, style: "fill" });
     env.jobs.step();
     const written = env.world.writes;
-    env.repo.remove(alex);
+    env.repo.remove(playerId);
     env.jobs.step();
     env.jobs.step();
     expect(env.world.writes).toBe(written);
@@ -440,14 +426,14 @@ describe("edit use cases", () => {
   it("undoes only what was written when the engine refused some cells", () => {
     const env = setup();
     env.world.refusedCells.add(cellKey(cellOf({ x: 1, y: 64, z: 1 })));
-    select(env, alex, 3);
-    env.fill.execute({ playerId: alex, style: "fill" });
+    select(env, playerId, 3);
+    env.fill.execute({ playerId, style: "fill" });
     runAll(env);
     expect(env.feedback.messages.at(-1)).toEqual({
       message: "editDoneCount",
       count: 8,
     });
-    env.undo.execute({ playerId: alex });
+    env.undo.execute({ playerId });
     runAll(env);
     expect(
       snapshot(env.world, 3).every(
@@ -465,12 +451,12 @@ it.each([false, true])(
   "discards a snapshot evicted by a cell completion (failure: %s)",
   (fail) => {
     const e = setup();
-    const session = e.repo.getOrCreate(alex);
+    const session = e.repo.getOrCreate(playerId);
     const box = cellBox(
       cellOf({ x: 0, y: 64, z: 0 }),
       cellOf({ x: 0, y: 64, z: 0 }),
     );
-    const handle = e.structures.capture(overworld, box, alex, "exact");
+    const handle = e.structures.capture(overworld, box, playerId, "exact");
     if (handle === "tooLarge" || handle === "unreadable")
       throw new Error(handle);
     session.recordSnapshot({ dimensionId: overworld, box, handle });
@@ -487,7 +473,7 @@ it.each([false, true])(
     e.structures.calls.length = 0;
     session.beginEdit();
     e.jobs.start(
-      alex,
+      playerId,
       overworld,
       {
         *[Symbol.iterator]() {
@@ -506,12 +492,12 @@ it.each([false, true])(
 
 it("finishes a cell job once with feedback when discarding an evicted snapshot throws", () => {
   const e = setup();
-  const session = e.repo.getOrCreate(alex);
+  const session = e.repo.getOrCreate(playerId);
   const box = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 0, y: 64, z: 0 }),
   );
-  const handle = e.structures.capture(overworld, box, alex, "exact");
+  const handle = e.structures.capture(overworld, box, playerId, "exact");
   if (handle === "tooLarge" || handle === "unreadable") throw new Error(handle);
   session.recordSnapshot({ dimensionId: overworld, box, handle });
   for (let i = 1; i < BUILD_SPEC.undoDepth; i++)
@@ -528,7 +514,12 @@ it("finishes a cell job once with feedback when discarding an evicted snapshot t
     throw new Error("discard failed");
   };
   session.beginEdit();
-  e.jobs.start(alex, overworld, [{ cell: box.min, after: stone }], "undoable");
+  e.jobs.start(
+    playerId,
+    overworld,
+    [{ cell: box.min, after: stone }],
+    "undoable",
+  );
   runAll(e);
   expect(e.feedback.messages.at(-1)?.count).toBe(1);
   let jobRecords = 0;

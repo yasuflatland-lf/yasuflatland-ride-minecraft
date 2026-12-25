@@ -74,6 +74,7 @@ export interface RiderView {
 }
 
 export interface VehicleTickInput extends Omit<TickContext, "heldBlock"> {
+  headlights: boolean;
   riders: readonly RiderView[];
   /** Input used only when there is no driver (for in-game tests). */
   testInput?: RawInput;
@@ -94,9 +95,10 @@ export interface SeatExit {
 
 /**
  * The outcome of one vehicle tick.
- * @see [DriveVehicles.tickVehicle](../../application/vehicle/driveVehicles.ts) for world-call order.
+ * @see [DRIVE_STEPS](../../application/vehicle/driveSteps/order.ts) for world-call order after `sendStepCommands`.
  */
 export interface TickOutcome {
+  headlights: readonly LitCell[];
   dock?: Dock;
   clear: readonly ClearCell[];
   cut: readonly CutColumn[];
@@ -129,6 +131,7 @@ export class Vehicle {
   private readonly monitor: CabMonitor;
   private readonly ram: RamSensor;
   private readonly standIn: StandInKeeper | undefined;
+  private headlights: boolean | undefined;
   private readonly switchCooldown = new Debounce(SPEC.headlightSwitchCooldown);
   private readonly boosterCooldown = new Debounce(SPEC.boosterSwitchCooldown);
   /** As of the last tick: held in place (ADR 0063, 0068), and nobody in the driver's seat or its deck seat. */
@@ -204,7 +207,7 @@ export class Vehicle {
   }
 
   /** Cells the headlights light with the vehicle at `location`, along its current heading (ADR 0020). */
-  headlightCells(location: Vec3): LitCell[] {
+  private headlightCells(location: Vec3): LitCell[] {
     return cellsLitFrom(location, this.drive.yaw, this.profile.beams);
   }
 
@@ -287,6 +290,7 @@ export class Vehicle {
 
   tick(input: VehicleTickInput): TickOutcome {
     const {
+      headlights,
       riders,
       testInput,
       testHeld,
@@ -294,6 +298,7 @@ export class Vehicle {
       nearby: queryNearby,
       ...sensors
     } = input;
+    this.headlights = headlights;
     let entities: readonly NearbyEntity[] | undefined;
     const nearby = () => (entities ??= queryNearby());
     const previousDriver = this.crew.driver;
@@ -365,6 +370,7 @@ export class Vehicle {
     }
 
     return {
+      headlights: this.headlights ? this.headlightCells(input.location) : [],
       dock: step.dock && {
         ...step.dock,
         seats: step.dock.seats.map((at, i) =>
@@ -442,9 +448,20 @@ export class Vehicle {
     return playerId === this.driverId || playerId === this.deckDriverId;
   }
 
+  lightSwitchOf(playerId: PlayerId): "headlights" | "room" {
+    return this.atTheWheel(playerId) ? "headlights" : "room";
+  }
+
   /** A burst of uses from one touch at the wheel flips the headlights once (ADR 0024). */
-  flipHeadlightSwitch(playerId: PlayerId, tick: number): boolean {
-    return this.atTheWheel(playerId) && this.switchCooldown.press(tick);
+  switchHeadlights(playerId: PlayerId, tick: number): "on" | "off" | undefined {
+    if (
+      this.headlights === undefined ||
+      this.lightSwitchOf(playerId) !== "headlights" ||
+      !this.switchCooldown.press(tick)
+    )
+      return undefined;
+    this.headlights = !this.headlights;
+    return this.headlights ? "on" : "off";
   }
 
   switchBoost(

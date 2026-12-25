@@ -23,7 +23,10 @@ import {
   SUV_MOTION,
   SUV_TYRES,
 } from "../../../../src/domain/vehicle/kinds/suv/profile";
-import { SUV_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/suv/spec";
+import {
+  SUV_SPEC,
+  SUV_TRANSFORMING,
+} from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { bankSink, stepBank } from "../../../../src/domain/vehicle/motion/bank";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import {
@@ -56,12 +59,13 @@ import {
   formCommands,
   gearCommand,
 } from "../../../../src/domain/vehicle/motion/transformingEntity";
+import { turnFraction } from "../../../../src/domain/vehicle/motion/turn";
 import {
-  SUBMERGE,
   surfacePolicy,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
 import { DRIVER_SEAT } from "../../../../src/domain/vehicle/seats";
+import { FORWARD, IDLE } from "../../../support/driveInputs";
 import { recordSteps } from "../../../support/engineCommands";
 import {
   type Body,
@@ -71,10 +75,8 @@ import {
   WATER_DRAG,
   WATER_VERTICAL_DRAG,
 } from "../../../support/engineModel";
+import { testSubmergePolicy } from "../../../support/transforming";
 import { waterSensors } from "../../../support/waterDepth";
-
-const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
-const FORWARD: RawInput = { ...IDLE, moveY: 1 };
 
 function context(depth = 0): TickContext {
   return {
@@ -254,11 +256,9 @@ it("resync sends gravity and form first, then the current bank and gear", async 
           if (tick === retry) {
             const expectedBank = stepBank(
               bank,
+              turnFraction(yaw, drive.yaw, SUV_MOTION.turnRate),
               drive.form,
-              yaw,
-              drive.yaw,
-              SUV_MOTION.turnRate,
-              SUV_TRANSFORMING,
+              SUV_TRANSFORMING.bank,
             );
             // The fixture has solid ground immediately below each gear probe.
             const down = drive.form !== "hover" && drive.form !== "takeoff";
@@ -434,7 +434,7 @@ for (const [name, create] of [
               verticalImpulse(
                 clamp(
                   verticalSpeed(form, climbInput(raw), spec) -
-                    bankSink(form, log.number("bank"), spec),
+                    bankSink(form, log.number("bank"), spec.bank),
                   -spec.maxClimb,
                   spec.maxClimb,
                 ),
@@ -475,8 +475,7 @@ for (const [name, create] of [
             solidAt: (offset) => {
               wallProbes++;
               return (
-                offset.y < 0 ||
-                offset.y >= -SUV_TRANSFORMING.submarineStepProbeDrop
+                offset.y < 0 || offset.y >= -SUV_SPEC.submarineStepProbeDrop
               );
             },
           });
@@ -508,11 +507,9 @@ for (const [name, create] of [
           });
           const bank = stepBank(
             sentBank ?? 0,
+            turnFraction(before, drive.yaw, SUV_MOTION.turnRate),
             drive.form,
-            before,
-            drive.yaw,
-            SUV_MOTION.turnRate,
-            SUV_TRANSFORMING,
+            SUV_TRANSFORMING.bank,
           );
           const wheelsDown = nextGearDown(
             sentGear ?? true,
@@ -555,7 +552,7 @@ for (const [name, create] of [
 }
 
 it("flies with a finite climb and a level bank when the kind has no bank", async () => {
-  const spec = { ...SUV_TRANSFORMING, maxBank: 0 };
+  const spec = { ...SUV_TRANSFORMING, bank: undefined };
   const turn = { moveX: 1, moveY: 1, jump: false };
   for (const profile of [spec, SUV_TRANSFORMING]) {
     const drive = new TransformingDrive(
@@ -854,8 +851,8 @@ it("with step-up off only the landing gear reads solidAt", async () => {
 // the drop leaves no headroom, so stepHeight would never find a step there.
 const shoreStep: TickContext["solidAt"] = (o) =>
   o.z >= SUV_TRANSFORMING.hitboxFront + 0.1 &&
-  o.y >= -SUV_TRANSFORMING.submarineStepProbeDrop &&
-  o.y < 1 - SUV_TRANSFORMING.submarineStepProbeDrop;
+  o.y >= -SUV_SPEC.submarineStepProbeDrop &&
+  o.y < 1 - SUV_SPEC.submarineStepProbeDrop;
 
 function submarineImpulseWithoutRise(raw: RawInput, ctx: TickContext): number {
   const waterDepth = waterDepthAt(
@@ -1541,7 +1538,7 @@ it("keeps submerge car impulses unchanged at all three shores", async () => {
         const reference = new TransformingDrive(
           0,
           {},
-          { ...surfaceSpec, waterPolicy: SUBMERGE },
+          { ...surfaceSpec, waterPolicy: testSubmergePolicy() },
           SUV_MOTION,
           SUV_TYRES,
         );

@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, expectTypeOf, it } from "vitest";
 import type { Drive, TickContext } from "../../../../src/domain/vehicle/drive";
 import {
   BOOST_CONTROL,
@@ -9,20 +9,13 @@ import {
 import { BULLDOZER_SPEC } from "../../../../src/domain/vehicle/kinds/bulldozer/spec";
 import { CAMPER_SPEC } from "../../../../src/domain/vehicle/kinds/camper/spec";
 import { SCOOTER_SPEC } from "../../../../src/domain/vehicle/kinds/scooter/spec";
-import {
-  SUV_MOTION,
-  SUV_TYRES,
-} from "../../../../src/domain/vehicle/kinds/suv/profile";
-import {
-  SUV_SPEC,
-  SUV_TRANSFORMING,
-} from "../../../../src/domain/vehicle/kinds/suv/spec";
+import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
-import { TransformingDrive } from "../../../../src/domain/vehicle/motion/transformingDrive";
+import type { TransformingDrive } from "../../../../src/domain/vehicle/motion/transformingDrive";
+import { FORWARD } from "../../../support/driveInputs";
 import { driveTicks } from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
-const FORWARD = { moveX: 0, moveY: 1, jump: false };
 const CLIMB = { ...FORWARD, jump: true };
 
 function context(depth = 0): TickContext {
@@ -357,16 +350,9 @@ it("clears boost when the next driver mounts and still offers the camper room", 
   );
 });
 
-it("offers no control for a transforming drive without a boost rule or for the sports boat", () => {
-  const { boost: _boost, ...spec } = SUV_TRANSFORMING;
-  const drive: Drive = new TransformingDrive(
-    0,
-    {},
-    spec,
-    SUV_MOTION,
-    SUV_TYRES,
-  );
-  expect(drive.capability?.(BOOST_CONTROL)).toBeUndefined();
+it("requires a boost rule for transforming drives and offers no boost control for the sports boat", () => {
+  type DriveSpec = ConstructorParameters<typeof TransformingDrive>[2];
+  expectTypeOf<Omit<DriveSpec, "boost">>().not.toExtend<DriveSpec>();
   expect(
     KINDS.sportsboat.createDrive(0, {}).capability?.(BOOST_CONTROL),
   ).toBeUndefined();

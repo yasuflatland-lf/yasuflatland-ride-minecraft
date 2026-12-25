@@ -3,13 +3,13 @@ import { StepBackSelection } from "../../../src/application/build/stepBackSelect
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE } from "../../helpers/buildHeightRange";
+import { buildFixture } from "../../support/buildFixture";
 import { startAt } from "../../support/buildSession";
-import { FakeFeedback, FakeSessions, nether } from "./fakes";
+import { playerId } from "../../support/buildValues";
+import { type FakeSessions, nether } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("alex");
 const start = cellOf({ x: 2, y: 60, z: 3 });
 const markStart = (session: ReturnType<FakeSessions["getOrCreate"]>) =>
   startAt(session, {
@@ -19,8 +19,8 @@ const markStart = (session: ReturnType<FakeSessions["getOrCreate"]>) =>
   });
 
 function setup() {
-  const repo = new FakeSessions();
-  const feedback = new FakeFeedback();
+  const { repo, feedback } = buildFixture();
+  repo.remove(playerId);
   return { repo, feedback, stepBack: new StepBackSelection(repo, feedback) };
 }
 
