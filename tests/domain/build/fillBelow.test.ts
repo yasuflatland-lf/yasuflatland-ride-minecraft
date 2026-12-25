@@ -11,9 +11,9 @@ import {
 import { planFillBelow } from "../../../src/domain/build/edit/plan";
 import { terrainAreaOf } from "../../../src/domain/build/terrain/area";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { stone } from "../../support/buildValues";
 
 const areaOf = (a: Cell, b: Cell) => terrainAreaOf(cellBox(a, b), a, b);
-const stone = blockStateOf("minecraft:stone");
 
 it("fills exactly the top-connected open cells, reads once, and budgets every read", async () => {
   await fc.assert(

@@ -27,6 +27,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { stepBank } from "../../../src/domain/vehicle/motion/bank";
 import type { Form } from "../../../src/domain/vehicle/motion/forms";
+import { turnFraction } from "../../../src/domain/vehicle/motion/turn";
 import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import {
@@ -35,14 +36,13 @@ import {
   Vehicle,
 } from "../../../src/domain/vehicle/vehicle";
 import { defined } from "../../support/defined";
+import { FORWARD, IDLE } from "../../support/driveInputs";
 import { propertyValue, recordSteps } from "../../support/engineCommands";
 import { AIR_DRAG, GRAVITY, VERTICAL_DRAG } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
 import { waterSensors } from "../../support/waterDepth";
 
 const GROUND_FRICTION = 0.688;
-const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
-const FORWARD: RawInput = { moveX: 0, moveY: 1, jump: false };
 
 function seatOffset(
   positions: readonly { x: number; z: number }[],
@@ -382,11 +382,9 @@ describe("Vehicle banking (ADR 0026)", () => {
             expect(bankNow).toBe(
               stepBank(
                 sent ?? 0,
+                turnFraction(before, drive.yaw, SUV_MOTION.turnRate),
                 drive.form,
-                before,
-                drive.yaw,
-                SUV_MOTION.turnRate,
-                SUV_TRANSFORMING,
+                SUV_TRANSFORMING.bank,
               ),
             );
             if (tick === 59) expect(Math.sign(bankNow)).toBe(-steer);

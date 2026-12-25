@@ -232,41 +232,29 @@ it("placeOnCells skips payment and spawn on refusal and runs after only for a sp
         ),
         creative: fc.boolean(),
         consumeResult: fc.boolean(),
-        hasPlayer: fc.boolean(),
         failSpawn: fc.boolean(),
         id: fc.string(),
         slot: fc.integer({ min: 0, max: 8 }),
       }),
-      ({
-        site,
-        plan,
-        creative,
-        consumeResult,
-        hasPlayer,
-        failSpawn,
-        id,
-        slot,
-      }) => {
+      ({ site, plan, creative, consumeResult, failSpawn, id, slot }) => {
         const free = groundPlanFree(site, plan);
         const { world: payment } = fixture(creative, consumeResult);
         const spawn = vi.fn(() => (failSpawn ? undefined : id));
         const after = vi.fn();
-        const owesPayment = free && hasPlayer && !creative;
+        const owesPayment = free && !creative;
         const spawnAttempted = free && (!owesPayment || consumeResult);
         const placed = spawnAttempted && !failSpawn;
         const result = placeOnCells(
           { ...site, payment },
           plan,
-          { player: hasPlayer ? player : undefined, slot },
+          { player, slot },
           spawn,
           after,
         );
         expect(result).toEqual(
           placed ? { placed: true, id } : { placed: false },
         );
-        expect(payment.isCreative).toHaveBeenCalledTimes(
-          free && hasPlayer ? 1 : 0,
-        );
+        expect(payment.isCreative).toHaveBeenCalledTimes(free ? 1 : 0);
         expect(payment.consumeItem).toHaveBeenCalledTimes(owesPayment ? 1 : 0);
         expect(spawn).toHaveBeenCalledTimes(spawnAttempted ? 1 : 0);
         if (owesPayment) {

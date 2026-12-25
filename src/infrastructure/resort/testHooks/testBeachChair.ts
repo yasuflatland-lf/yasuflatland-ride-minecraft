@@ -9,13 +9,10 @@ import {
 } from "../../../domain/resort/beachChair";
 import { asBeachChairId, type BeachChairId } from "../../../domain/resort/ids";
 import { cellOf } from "../../../domain/shared/cells";
-import {
-  asDimensionId,
-  asPlayerId,
-  type DimensionId,
-} from "../../../domain/shared/ids";
+import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import { freeOfCharge, TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { BedrockBeachChairWorld } from "../bedrock/bedrockBeachChairWorld";
 import { BEACH_CHAIR } from "../identifiers";
 import {
@@ -58,12 +55,9 @@ export function registerTestBeachChair(
       entity.setRotation({ x: 0, y: pose.yaw });
       return asBeachChairId(entity.id);
     }
-    override isCreative(): boolean {
-      return true;
-    }
   }
   const place = new PlaceBeachChair(
-    new TestWorld({ ...deps, occupancy: adapter.occupancy }),
+    freeOfCharge(new TestWorld({ ...deps, occupancy: adapter.occupancy })),
   );
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
@@ -82,7 +76,7 @@ export function registerTestBeachChair(
         )
           return;
         place.execute({
-          player: asPlayerId("test-beach-chair"),
+          player: TEST_PLACER,
           dimension: asDimensionId("minecraft:overworld"),
           block: cellOf({ x, y, z }),
           face: "up",
@@ -94,14 +88,14 @@ export function registerTestBeachChair(
         if (!rawId || (operation !== "fold" && operation !== "unfold")) return;
         form[operation]({
           id: asBeachChairId(rawId),
-          player: asPlayerId("test-beach-chair"),
+          player: TEST_PLACER,
         });
       } else if (ev.id === TEST_BEACH_CHAIR_HIT) {
         const id = asBeachChairId(ev.message.trim());
         if (adapter.entity(id))
           takeBack.execute({
             id,
-            player: asPlayerId("test-beach-chair"),
+            player: TEST_PLACER,
             tick: system.currentTick,
           });
       }

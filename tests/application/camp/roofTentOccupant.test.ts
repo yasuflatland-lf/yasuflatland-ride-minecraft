@@ -18,12 +18,12 @@ import {
   asVehicleId,
 } from "../../../src/domain/shared/ids";
 import { canSleep, SLEEP_MESSAGES } from "../../../src/domain/shared/sleep";
+import { otherPlayerId } from "../../support/buildValues";
 import { FakeRoofTentOccupantWorld } from "./fakeRoofTentOccupantWorld";
 import { FakeRoofTentWorld } from "./fakeRoofTentWorld";
 
-const playerId = asPlayerId("sleeper");
-const other = asPlayerId("other");
-const cmd = { playerId, tentId: asRoofTentId("tent") };
+const sleeperId = asPlayerId("sleeper");
+const cmd = { playerId: sleeperId, tentId: asRoofTentId("tent") };
 
 function setup(time = 13000) {
   const world = new FakeRoofTentOccupantWorld();
@@ -66,7 +66,7 @@ describe("roof tent occupant", () => {
       fc.property(sequences, (steps) => {
         const { world, leave } = setup();
         const enter = new EnterRoofTent(world);
-        const held = new Map<typeof playerId, typeof cmd.tentId>();
+        const held = new Map<typeof sleeperId, typeof cmd.tentId>();
         for (const step of steps) {
           const { playerId, tentId } = step;
           if (step.entering) {
@@ -94,9 +94,9 @@ describe("roof tent occupant", () => {
     const enter = new EnterRoofTent(world);
     const second = asRoofTentId("second");
     enter.execute(cmd);
-    enter.execute({ playerId, tentId: second });
+    enter.execute({ playerId: sleeperId, tentId: second });
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();
-    expect(world.occupantOf(second)).toBe(playerId);
+    expect(world.occupantOf(second)).toBe(sleeperId);
     expect(world.placeOutside).not.toHaveBeenCalled();
     expect(world.reveal).not.toHaveBeenCalled();
   });
@@ -106,29 +106,29 @@ describe("roof tent occupant", () => {
     const enter = new EnterRoofTent(world);
     expect(enter.execute(cmd)).toBe(true);
     expect(enter.execute(cmd)).toBe(true);
-    expect(enter.execute({ ...cmd, playerId: other })).toBe(false);
-    expect(world.occupantOf(cmd.tentId)).toBe(playerId);
+    expect(enter.execute({ ...cmd, playerId: otherPlayerId })).toBe(false);
+    expect(world.occupantOf(cmd.tentId)).toBe(sleeperId);
     expect(world.moveInside.mock.calls).toEqual([
-      [playerId, cmd.tentId],
-      [playerId, cmd.tentId],
+      [sleeperId, cmd.tentId],
+      [sleeperId, cmd.tentId],
     ]);
-    expect(world.conceal.mock.calls).toEqual([[playerId], [playerId]]);
+    expect(world.conceal.mock.calls).toEqual([[sleeperId], [sleeperId]]);
     expect(world.showMessage).toHaveBeenCalledExactlyOnceWith(
-      other,
+      otherPlayerId,
       "tent_occupied",
     );
   });
 
   it("places the occupant outside before clearing occupancy, and ignores other players or an empty tent", () => {
     const { world, leave } = setup();
-    world.occupants.set(cmd.tentId, playerId);
-    leave.execute({ ...cmd, playerId: other });
+    world.occupants.set(cmd.tentId, sleeperId);
+    leave.execute({ ...cmd, playerId: otherPlayerId });
     expect(world.calls).toEqual([]);
     leave.execute(cmd);
     leave.eject(cmd.tentId);
     expect(world.calls).toEqual([
-      ["placeOutside", playerId, cmd.tentId],
-      ["reveal", playerId],
+      ["placeOutside", sleeperId, cmd.tentId],
+      ["reveal", sleeperId],
       ["setOccupant", cmd.tentId, undefined],
     ]);
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();
@@ -139,24 +139,24 @@ describe("roof tent occupant", () => {
       fc.property(fc.integer({ min: 0, max: 23999 }), (time) => {
         const { world, bed, menu, leave } = setup(time);
         vi.spyOn(leave, "execute");
-        world.occupants.set(cmd.tentId, playerId);
+        world.occupants.set(cmd.tentId, sleeperId);
         menu.choose(cmd, "sleep");
         expect(bed.setSpawnPoint).toHaveBeenCalledExactlyOnceWith(
-          playerId,
+          sleeperId,
           world.dimensionOf(cmd.tentId),
           world.spawnCellOf(cmd.tentId),
         );
-        expect(world.spawnSetters(cmd.tentId)).toEqual([playerId]);
-        expect(world.occupantOf(cmd.tentId)).toBe(playerId);
+        expect(world.spawnSetters(cmd.tentId)).toEqual([sleeperId]);
+        expect(world.occupantOf(cmd.tentId)).toBe(sleeperId);
         expect(world.placeOutside).not.toHaveBeenCalled();
         expect(leave.execute).not.toHaveBeenCalled();
         if (canSleep(time)) {
-          expect(bed.sleep).toHaveBeenCalledExactlyOnceWith(playerId);
+          expect(bed.sleep).toHaveBeenCalledExactlyOnceWith(sleeperId);
           expect(bed.showMessage).not.toHaveBeenCalled();
         } else {
           expect(bed.sleep).not.toHaveBeenCalled();
           expect(bed.showMessage).toHaveBeenCalledExactlyOnceWith(
-            playerId,
+            sleeperId,
             SLEEP_MESSAGES.nightOnly,
           );
         }
@@ -169,18 +169,18 @@ describe("roof tent occupant", () => {
 
   it("sleeps after the occupant leaves while the form is open", () => {
     const { world, bed, menu, leave } = setup();
-    world.occupants.set(cmd.tentId, playerId);
+    world.occupants.set(cmd.tentId, sleeperId);
     leave.execute(cmd);
     world.placeOutside.mockClear();
     const leaveSpy = vi.spyOn(leave, "execute");
     menu.choose(cmd, "sleep");
     expect(bed.setSpawnPoint).toHaveBeenCalledExactlyOnceWith(
-      playerId,
+      sleeperId,
       world.dimensionOf(cmd.tentId),
       world.spawnCellOf(cmd.tentId),
     );
-    expect(bed.sleep).toHaveBeenCalledExactlyOnceWith(playerId);
-    expect(world.spawnSetters(cmd.tentId)).toEqual([playerId]);
+    expect(bed.sleep).toHaveBeenCalledExactlyOnceWith(sleeperId);
+    expect(world.spawnSetters(cmd.tentId)).toEqual([sleeperId]);
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();
     expect(world.placeOutside).not.toHaveBeenCalled();
     expect(leaveSpy).not.toHaveBeenCalled();
@@ -204,19 +204,21 @@ describe("roof tent occupant", () => {
 
   it("requests clearing the recorded setters and forgets only this tent", () => {
     const { world, bed } = setup();
-    world.spawns.set(cmd.tentId, [playerId]);
-    world.spawns.set(asRoofTentId("another-tent"), [other]);
+    world.spawns.set(cmd.tentId, [sleeperId]);
+    world.spawns.set(asRoofTentId("another-tent"), [otherPlayerId]);
     const removed = new ClearRoofTentSpawn(world, bed, { warn: vi.fn() });
     removed.removed(cmd.tentId);
     removed.removed(cmd.tentId);
     removed.removed(asRoofTentId("unused"));
     expect(bed.clearSpawnPoint).toHaveBeenCalledExactlyOnceWith(
-      playerId,
+      sleeperId,
       world.dimensionOf(cmd.tentId),
       world.spawnCellOf(cmd.tentId),
     );
     expect(world.spawnSetters(cmd.tentId)).toEqual([]);
-    expect(world.spawnSetters(asRoofTentId("another-tent"))).toEqual([other]);
+    expect(world.spawnSetters(asRoofTentId("another-tent"))).toEqual([
+      otherPlayerId,
+    ]);
     expect(world.clearSpawnSetters).toHaveBeenCalledWith(cmd.tentId);
   });
 
@@ -277,16 +279,16 @@ describe("roof tent occupant", () => {
   it("continues clearing after a failure, logs a warning, and forgets all setters", () => {
     const { world, bed } = setup();
     const log = { warn: vi.fn() };
-    world.spawns.set(cmd.tentId, [playerId, other]);
+    world.spawns.set(cmd.tentId, [sleeperId, otherPlayerId]);
     vi.mocked(bed.clearSpawnPoint).mockImplementationOnce(() => {
       throw new Error("unavailable");
     });
     new ClearRoofTentSpawn(world, bed, log).removed(cmd.tentId);
     expect(vi.mocked(bed.clearSpawnPoint).mock.calls.map(([id]) => id)).toEqual(
-      [playerId, other],
+      [sleeperId, otherPlayerId],
     );
     expect(log.warn).toHaveBeenCalledExactlyOnceWith(
-      `Roof tent ${cmd.tentId} spawn cleanup for ${playerId}: Error: unavailable`,
+      `Roof tent ${cmd.tentId} spawn cleanup for ${sleeperId}: Error: unavailable`,
     );
     expect(world.clearSpawnSetters).toHaveBeenCalledExactlyOnceWith(cmd.tentId);
     expect(world.spawnSetters(cmd.tentId)).toEqual([]);
@@ -295,27 +297,27 @@ describe("roof tent occupant", () => {
   it("adds every sleeper while ignoring duplicate sleep requests", () => {
     const { world, sleep } = setup();
     sleep.execute(cmd);
-    sleep.execute({ ...cmd, playerId: other });
+    sleep.execute({ ...cmd, playerId: otherPlayerId });
     sleep.execute(cmd);
-    expect(world.spawnSetters(cmd.tentId)).toEqual([playerId, other]);
+    expect(world.spawnSetters(cmd.tentId)).toEqual([sleeperId, otherPlayerId]);
   });
 
   it("dispatches the occupant's menu choices and ignores other players", () => {
     const { world, bed, menu } = setup();
     menu.choose(cmd, "exit");
-    world.occupants.set(cmd.tentId, other);
+    world.occupants.set(cmd.tentId, otherPlayerId);
     for (const choice of ROOF_TENT_CHOICES) menu.choose(cmd, choice);
     expect(bed.sleep).not.toHaveBeenCalled();
     expect(bed.setSpawnPoint).not.toHaveBeenCalled();
     expect(world.addSpawnSetter).not.toHaveBeenCalled();
     expect(world.placeOutside).not.toHaveBeenCalled();
-    world.occupants.set(cmd.tentId, playerId);
+    world.occupants.set(cmd.tentId, sleeperId);
     menu.choose(cmd, "sleep");
-    expect(bed.sleep).toHaveBeenCalledExactlyOnceWith(playerId);
+    expect(bed.sleep).toHaveBeenCalledExactlyOnceWith(sleeperId);
     menu.choose(cmd, "exit");
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();
     expect(world.placeOutside).toHaveBeenCalledExactlyOnceWith(
-      playerId,
+      sleeperId,
       cmd.tentId,
     );
   });
@@ -324,13 +326,13 @@ describe("roof tent occupant", () => {
     const { world, leave } = setup();
     const tents = new FakeRoofTentWorld();
     tents.hosts.set(cmd.tentId, { kind: "vehicle", id: asVehicleId("host") });
-    world.occupants.set(cmd.tentId, playerId);
+    world.occupants.set(cmd.tentId, sleeperId);
     new RoofTentHostGuard(tents, () => ({ status: "removed" }), leave, {
       warn: vi.fn(),
     }).check();
     expect(world.calls).toEqual([
-      ["placeOutside", playerId, cmd.tentId],
-      ["reveal", playerId],
+      ["placeOutside", sleeperId, cmd.tentId],
+      ["reveal", sleeperId],
       ["setOccupant", cmd.tentId, undefined],
     ]);
     expect(world.occupantOf(cmd.tentId)).toBeUndefined();

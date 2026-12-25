@@ -43,8 +43,9 @@ import {
 import { stepHeight } from "./stepUp";
 import { submarineVerticalSpeed } from "./submarine";
 import { shoreProbeDrop, surfaceHold } from "./surface";
-import type { TransformingSpec } from "./transforming";
+import { mediumFor, type TransformingSpec } from "./transforming";
 import { bankCommand, formCommands, gearCommand } from "./transformingEntity";
+import { turnFraction } from "./turn";
 import { floatsOnSurface, waterDepthAt } from "./water";
 
 const NO_STEP: StepProbe = () => 0;
@@ -163,7 +164,7 @@ export function transformingHorizontalStep(
       h.limits,
       h.tyres,
     );
-  const medium = h.form === "submarine" ? h.spec.water : h.spec.air;
+  const medium = mediumFor(h.spec, h.form);
   return stepMediumMotion(
     h.state,
     h.input,
@@ -295,7 +296,7 @@ export class TransformingDrive implements Drive {
   }
 
   capability<T>(key: CapabilityKey<T>): T | undefined {
-    if (this.spec.boost) return offer(key, BOOST_CONTROL, this.boostControl);
+    return offer(key, BOOST_CONTROL, this.boostControl);
   }
 
   /** Turns the drive to a newly mounted driver's view; kinds that hold their heading override this. */
@@ -333,7 +334,7 @@ export class TransformingDrive implements Drive {
     const flight = form !== "car" && form !== "submarine";
     const boostedNow =
       this.boostOn && flight && raw !== undefined && !ctx.awaitingDriver;
-    const scale = this.spec.boost?.flightScale ?? 1;
+    const scale = this.spec.boost.flightScale;
     const speedCap = this.ceiling.next(boostedNow, scale);
     const normalSpeed = this.limits.maxSpeed;
     const speedScale =
@@ -354,11 +355,9 @@ export class TransformingDrive implements Drive {
     );
     this.bank = stepBank(
       this.bank,
+      turnFraction(yawBefore, step.state.yaw, this.limits.turnRate),
       form,
-      yawBefore,
-      step.state.yaw,
-      this.limits.turnRate,
-      this.spec,
+      this.spec.bank,
     );
     const impulseY = this.verticalImpulseFor(
       form,
@@ -523,13 +522,14 @@ export class TransformingDrive implements Drive {
     // and the bare look-ahead margin would miss a step face just beyond it
     // (ADR 0035).
     const rising =
+      this.spec.waterPolicy.kind === "submerge" &&
       this.stepUpEnabled() &&
       input.throttle > 0 &&
       step.state.speed >= 0 &&
       stepProbe(
         ctx,
         this.spec,
-        this.spec.submarineStepProbeDrop,
+        this.spec.waterPolicy.stepProbeDrop,
       )(step.forward, Math.max(step.state.speed, MOTION.stepMinSpeed)) > 0;
     const targetVy = submarineVerticalSpeed(
       {
@@ -559,7 +559,7 @@ export class TransformingDrive implements Drive {
         takeoffClimb: this.spec.takeoffClimb,
         landingSink: this.spec.landingSink,
         maxClimb,
-      }) - bankSink(form, this.bank, this.spec),
+      }) - bankSink(form, this.bank, this.spec.bank),
       -maxClimb,
       maxClimb,
     );

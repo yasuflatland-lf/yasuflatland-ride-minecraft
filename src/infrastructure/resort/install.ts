@@ -64,6 +64,7 @@ import {
   DINING_TABLE_TOP_REFUSAL_HINTS,
   FURNITURE_IDS,
 } from "./identifiers";
+import { installResortTestHooks } from "./testHooks/install";
 
 export function installResort(deps: {
   occupancy: GearOccupancyRegistry;
@@ -71,7 +72,7 @@ export function installResort(deps: {
   isVehicleSpace: SpaceCheck;
   isCampSpace: SpaceCheck;
   placeHostedOnTop: PlaceHostedOnTop;
-}) {
+}): void {
   const poleHeight = Math.max(...PARASOL_SPEC.footCells.map((cell) => cell.up));
   deps.occupancy.register((dimension, near, radius) => {
     // A pole can enter the search volume from a base below it.
@@ -175,18 +176,19 @@ export function installResort(deps: {
     ),
   );
   registerParasolLifecycle(adapter, new SyncParasolCeilings(adapter));
-  return {
-    deps,
-    furniture,
-    takeFurniture,
-    states,
-    sound,
-    washstand,
-    useWashstand,
-    chair,
-    takeChair,
-    form,
-    parasol: adapter,
-    takeBackParasol: takeBack,
-  };
+  if (__TEST_HOOKS__)
+    installResortTestHooks({
+      deps,
+      furniture,
+      takeFurniture,
+      states,
+      sound,
+      washstand,
+      useWashstand,
+      chair,
+      takeChair,
+      form,
+      parasol: adapter,
+      takeBackParasol: takeBack,
+    });
 }

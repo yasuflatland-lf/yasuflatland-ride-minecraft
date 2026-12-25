@@ -7,7 +7,7 @@ import { structureId } from "../../site/lib/domain/packLayout";
 import { parsePackName } from "../../site/lib/domain/packName";
 import { parseStructureName } from "../../site/lib/domain/structureName";
 import {
-  EMPTY_ANNOUNCED_NAMES,
+  EMPTY_ANNOUNCED,
   withAnnounced,
 } from "../../src/domain/build/placer/announced";
 import { parseStructureAnnouncement } from "../../src/domain/build/placer/announcement";
@@ -57,18 +57,17 @@ test("the receiver stores every announced identifier in order without dropping a
   await fc.assert(
     fc.property(packName, structureNames, (pack, names) => {
       const ids = identifiers(pack, names);
-      let state = EMPTY_ANNOUNCED_NAMES;
+      let state = EMPTY_ANNOUNCED;
       for (const message of announceMessages(ids)) {
         expect(message.length).toBeLessThanOrEqual(
           LIMITS.announceMessageMaxLength,
         );
         const parsed = parseStructureAnnouncement(message);
         assert(parsed !== undefined);
-        const result = withAnnounced(state, parsed);
-        expect(result.dropped).toBe(false);
-        state = result.state;
+        state = withAnnounced(state, parsed);
+        expect(state.dropped).toBe(false);
       }
-      expect(state).toEqual(ids);
+      expect(state.names).toEqual(ids);
     }),
     // Shrinking a full pack of maximum-length names can take minutes.
     { examples: [[longestPack, longestNames]], endOnFailure: true },

@@ -30,6 +30,7 @@ import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import { tappedSelection } from "../../support/buildSelection";
 import {
   aimLiveHeight,
@@ -38,11 +39,10 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { otherPlayerId, playerId } from "../../support/buildValues";
 import {
   FakeBuildPlayers,
-  FakeFeedback,
   FakeGroundProbe,
-  FakeSessions,
   FakeTapTargets,
   FakeWorld,
   fakePlacerMemory,
@@ -51,7 +51,6 @@ import {
 } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const alex = asPlayerId("alex");
 const material = blockStateOf("minecraft:stone");
 const start = cellOf({ x: 0, y: 64, z: 0 });
 const end = cellOf({ x: 0, y: 66, z: 3 });
@@ -62,19 +61,16 @@ const ray = {
 const interval = BUILD_SPEC.outlineInterval;
 
 function setup(active = true) {
-  const repo = new FakeSessions();
-  const feedback = new FakeFeedback();
-  const session = repo.getOrCreate(alex);
+  const { repo, feedback, session, world: blocks } = buildFixture();
   const modes = new UpdateBuildModes(
     repo,
     new LeaveBuild(repo, new FakeTapTargets()),
   );
   if (active)
     for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
-      modes.execute([{ playerId: alex, held: "wand" }]);
+      modes.execute([{ playerId, held: "wand" }]);
   const aim = vi.fn<AimReader["aim"]>();
   const targets = new FakeTapTargets();
-  const blocks = new FakeWorld();
   const syncTapTarget = new SyncTapTarget(blocks, targets);
   const preview = new ShowPreview(
     repo,
@@ -110,11 +106,11 @@ it("shares one aim sample between the preview and tap target placement", () => {
   aim.mockReturnValueOnce(sample);
   const sync = vi.spyOn(syncTapTarget, "execute");
 
-  preview.refresh(alex, 0);
+  preview.refresh(playerId, 0);
 
-  expect(aim).toHaveBeenCalledExactlyOnceWith(alex);
+  expect(aim).toHaveBeenCalledExactlyOnceWith(playerId);
   expect(sync.mock.calls[0]?.[0].aim).toBe(sample);
-  expect(targets.placements.get(alex)).toEqual({
+  expect(targets.placements.get(playerId)).toEqual({
     dimensionId: nether,
     cell: clampedEnd,
   });
@@ -125,26 +121,26 @@ it("shares one aim sample between the preview and tap target placement", () => {
 
 it("hides an inactive player's target without reading aim", () => {
   const { preview, aim, targets } = setup(false);
-  targets.show(alex, { dimensionId: nether, cell: start });
+  targets.show(playerId, { dimensionId: nether, cell: start });
 
-  preview.refresh(alex, 0);
+  preview.refresh(playerId, 0);
 
   expect(aim).not.toHaveBeenCalled();
-  expect(targets.placements.has(alex)).toBe(false);
+  expect(targets.placements.has(playerId)).toBe(false);
 });
 
 it("hides a target when the marked dimension differs from the player's dimension", () => {
   const { session, preview, aim, targets } = setup();
   startAt(session, { dimensionId: overworld, cell: start, material });
-  targets.show(alex, { dimensionId: overworld, cell: end });
+  targets.show(playerId, { dimensionId: overworld, cell: end });
   aim.mockReturnValue({
     input: "touch",
     ray: { ...ray, origin: { ...ray.origin, x: -2 } },
   });
 
-  preview.refresh(alex, 0);
+  preview.refresh(playerId, 0);
 
-  expect(targets.placements.has(alex)).toBe(false);
+  expect(targets.placements.has(playerId)).toBe(false);
 });
 
 it("draws the marker for its owner in the flow dimension on alternate redraws", () => {
@@ -153,10 +149,10 @@ it("draws the marker for its owner in the flow dimension on alternate redraws", 
   preview.execute(0);
   preview.execute(interval);
   preview.execute(2 * interval);
-  expect(aim.mock.calls).toEqual([[alex], [alex], [alex]]);
+  expect(aim.mock.calls).toEqual([[playerId], [playerId], [playerId]]);
   expect(feedback.previews).toHaveLength(2);
   for (const entry of feedback.previews) {
-    expect(entry.playerId).toBe(alex);
+    expect(entry.playerId).toBe(playerId);
     expect(entry.dimensionId).toBe(nether);
     expect(entry.set.startMarker).toHaveLength(
       cornerMarkerEdges(cellOf({ x: 0, y: 0, z: 0 })).length,
@@ -233,13 +229,13 @@ it("can draw the start marker before the enter delay and clears it with the sele
   preview.execute(1);
   expect(aim).not.toHaveBeenCalled();
   expect(feedback.previews).toEqual([]);
-  preview.refresh(alex, 1);
+  preview.refresh(playerId, 1);
   expect(feedback.previews).toHaveLength(1);
   expect(feedback.previews[0]?.set.startMarker).toEqual(
     cornerMarkerEdges(start),
   );
   feedback.previews.length = 0;
-  new ClearSelection(repo, feedback).execute({ playerId: alex });
+  new ClearSelection(repo, feedback).execute({ playerId });
   session.confirmBox(selectionOf(overworld, cellBox(start, end), AIR));
   preview.execute(2 * interval);
   expect(feedback.previews).toEqual([]);
@@ -299,8 +295,7 @@ it("draws a fixed paste box in the tapped dimension without reading aim", () => 
 
 it("keeps concurrent players and their aim targets separate", () => {
   const { session, repo, preview, feedback, aim } = setup();
-  const bob = asPlayerId("bob");
-  const other = repo.getOrCreate(bob);
+  const other = repo.getOrCreate(otherPlayerId);
   startAt(session, { dimensionId: overworld, cell: start, material });
   startAt(other, { dimensionId: nether, cell: end, material });
   const modes = new UpdateBuildModes(
@@ -309,23 +304,23 @@ it("keeps concurrent players and their aim targets separate", () => {
   );
   for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
     modes.execute([
-      { playerId: alex, held: "wand" },
-      { playerId: bob, held: "wand" },
+      { playerId, held: "wand" },
+      { playerId: otherPlayerId, held: "wand" },
     ]);
   aim.mockImplementation((id) => ({
     input: "pointer",
     ray,
-    block: { cell: id === alex ? end : start, face: "up" },
+    block: { cell: id === playerId ? end : start, face: "up" },
   }));
   preview.execute(0);
   expect(feedback.previews).toEqual([
     {
-      playerId: alex,
+      playerId,
       dimensionId: overworld,
       set: previewModel(session.flow, { blink: true, end }).set,
     },
     {
-      playerId: bob,
+      playerId: otherPlayerId,
       dimensionId: nether,
       set: previewModel(other.flow, { blink: true, end: start }).set,
     },
@@ -349,7 +344,7 @@ it("reports height-step sizes only on changes and resets each player's memo on e
     depth: footprint,
     liveHeight: layer,
   });
-  const players = [alex, asPlayerId("bob")] as const;
+  const players = [playerId, otherPlayerId] as const;
   const otherFlow = fc.constantFrom("idle", "point1", "selected", "pasteAim");
   const action = fc.oneof(
     shape.map((shape) => ({ kind: "shape", shape }) as const),
@@ -490,9 +485,7 @@ it("reports a locked cylinder once and ignores changes in aim", () => {
     ray: { ...ray, origin: { ...ray.origin, y: 80 } },
   });
   preview.execute(2 * interval);
-  expect(feedback.sizes).toEqual([
-    { playerId: alex, size: { x: 9, y: 12, z: 5 } },
-  ]);
+  expect(feedback.sizes).toEqual([{ playerId, size: { x: 9, y: 12, z: 5 } }]);
 });
 
 it("refreshes the paste hint each interval without requiring an aimed block", () => {
@@ -510,7 +503,7 @@ it("refreshes the paste hint each interval without requiring an aimed block", ()
   for (let tick = 1; tick <= 3 * interval; tick++) preview.execute(tick);
   expect(feedback.modes).toEqual(
     Array.from({ length: 3 }, () => ({
-      playerId: alex,
+      playerId,
       mode: {
         kind: "pasteReady",
         size: { x: 1, y: 3, z: 4 },
@@ -604,7 +597,7 @@ it("shows the paste hint, and shows the outline and white anchor marker after a 
         preview.execute(0);
         expect(feedback.modes).toEqual([
           {
-            playerId: alex,
+            playerId,
             mode: {
               kind: "pasteReady",
               size: { x, y, z },
@@ -682,7 +675,7 @@ it("shows the copied orientation on resume and leaves the position prompt visibl
     ray: { ...ray, direction: facingVector("south") },
     block: { cell: start, face: "up" },
   });
-  e.preview.refreshAfterPastePress(alex, 1);
+  e.preview.refreshAfterPastePress(playerId, 1);
   expect(e.feedback.previews).toEqual([]);
   expect(e.aim).not.toHaveBeenCalled();
   expect(e.feedback.modes).toEqual([]);
@@ -702,11 +695,11 @@ it("refreshes only the requested player's rotated paste between outline ticks", 
   e.session.rotatePaste();
   e.feedback.previews.length = 0;
   e.aim.mockClear();
-  e.preview.refresh(alex, 1);
+  e.preview.refresh(playerId, 1);
   expect(e.aim).not.toHaveBeenCalled();
   expect(e.feedback.previews).toEqual([
     {
-      playerId: alex,
+      playerId,
       dimensionId: nether,
       set: previewModel(e.session.flow, {
         blink: true,
@@ -723,7 +716,7 @@ it("refreshes only the requested player's rotated paste between outline ticks", 
   e.preview.refresh(asPlayerId("missing"), 1);
   expect(e.feedback.previews).toHaveLength(1);
   const inactive = setup(false);
-  inactive.preview.refresh(alex, 1);
+  inactive.preview.refresh(playerId, 1);
   expect(inactive.aim).not.toHaveBeenCalled();
 });
 
@@ -762,17 +755,17 @@ it("shows the effective degrees for every facing and manual turn, including no t
           e.feedback,
         );
         for (let press = 0; press <= 4; press++) {
-          e.preview.refresh(alex, 1);
+          e.preview.refresh(playerId, 1);
           expect(e.feedback.modes.at(-1)?.mode).toEqual({
             kind: "pasteReady",
             size: e.session.clipboard?.size,
             blockCount: e.session.clipboard?.blockCount,
             degrees: (expected + press * 90) % 360,
           });
-          if (press < 4) rotate.execute({ playerId: alex });
+          if (press < 4) rotate.execute({ playerId });
         }
         e.aim.mockReturnValue(undefined);
-        e.preview.refresh(alex, 2);
+        e.preview.refresh(playerId, 2);
         expect(e.feedback.modes.at(-1)?.mode).toMatchObject({
           degrees: expected,
         });
@@ -893,7 +886,7 @@ it("redraws the rotated outline and tap markers on the next outline tick", () =>
     { warn: vi.fn() },
   );
   new RotateSelection(repo, core, feedback, world).execute({
-    playerId: alex,
+    playerId,
     dimensionId: nether,
   });
   preview.execute(interval);
