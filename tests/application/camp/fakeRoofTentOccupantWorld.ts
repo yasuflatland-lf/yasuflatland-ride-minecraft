@@ -24,6 +24,7 @@ export class FakeRoofTentOccupantWorld implements RoofTentOccupantWorld {
   });
   isSeated = vi.fn<RoofTentOccupantWorld["isSeated"]>(() => true);
   moveInside = vi.fn<RoofTentOccupantWorld["moveInside"]>();
+  reseat = vi.fn<RoofTentOccupantWorld["reseat"]>();
   placeOutside = vi.fn<RoofTentOccupantWorld["placeOutside"]>((player, id) => {
     this.calls.push(["placeOutside", player, id]);
   });

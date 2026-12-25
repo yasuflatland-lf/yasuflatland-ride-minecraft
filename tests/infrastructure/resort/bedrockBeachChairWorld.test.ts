@@ -263,6 +263,7 @@ it.each([
       typeId: "minecraft:player",
       isValid: true,
       dimension: f.dimension,
+      location: f.entity.location,
       teleport:
         vi.fn<
           (at: { x: number; y: number; z: number }, options: unknown) => void

@@ -19,10 +19,8 @@ export class HitChair {
   >({
     rule: CHAIR_SPEC.recovery,
     key: ({ chairId }) => chairId,
-    refusal: ({ chairId, kind }) => {
-      if (this.world.kindOf(chairId) !== kind) return "wrongKind";
-      return this.world.isOccupied(chairId) ? "occupied" : undefined;
-    },
+    refusal: ({ chairId }) =>
+      this.world.isOccupied(chairId) ? "occupied" : undefined,
     itemReturnOf: ({ chairId }, player) =>
       this.world.itemReturnOf(chairId, player),
     returnItem: (itemReturn) => this.world.returnItem(itemReturn),

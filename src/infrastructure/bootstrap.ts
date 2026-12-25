@@ -17,7 +17,6 @@ import {
   TOOLBOX_VEHICLE_ITEMS,
 } from "./vehicle/bedrock/identifiers";
 import { installVehicles } from "./vehicle/install";
-import { installVehicleTestHooks } from "./vehicle/testHooks/install";
 import { WARP_BLOCK_TYPE, WARP_TOOL_TYPE } from "./warp/identifiers";
 import { installWarp } from "./warp/install";
 
@@ -55,7 +54,6 @@ export function bootstrap(): void {
     installBuildTestHooks(build);
     installResortTestHooks(resort);
     installCampTestHooks(camp);
-    installVehicleTestHooks(vehicles.testHooks);
   }
   installWarp();
   installToolbox({

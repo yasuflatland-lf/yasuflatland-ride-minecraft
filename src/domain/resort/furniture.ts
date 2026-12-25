@@ -23,19 +23,11 @@ export type FurnitureKind =
   | "toilet"
   | "washstand";
 
-/** A seat relative to the entity origin, in blocks; must match the pack's `minecraft:rideable` seats. */
-interface SeatOffset {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}
-
 export interface FurnitureSpec {
   /** The pressed column is `{ ahead: 0, left: 0 }`. */
   readonly cells: readonly CellOffset[];
   /** Layers of air needed above each support cell. */
   readonly clearance: number;
-  readonly seats: readonly SeatOffset[];
   readonly recovery: HitRule;
   readonly giveBack: GiveBackPolicy;
   readonly refuses: readonly ProtectedSpace[];
@@ -43,13 +35,11 @@ export interface FurnitureSpec {
   readonly top?: TopSurface;
 }
 
-// Dining Chair and both sofas have seat offsets finalized against their models (ADR 0240).
 export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
   Object.freeze({
     dining_table: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
-      seats: Object.freeze([]),
       recovery: GEAR_RECOVERY,
       giveBack: "hitter",
       refuses: RESORT_REFUSES,
@@ -63,7 +53,6 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
     dining_chair: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
-      seats: Object.freeze([Object.freeze({ x: 0, y: 0.21, z: -0.00625 })]),
       recovery: GEAR_RECOVERY,
       giveBack: "hitter",
       refuses: RESORT_REFUSES,
@@ -71,7 +60,6 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
     sofa_single: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
-      seats: Object.freeze([Object.freeze({ x: 0, y: 0.2475, z: -0.1 })]),
       recovery: GEAR_RECOVERY,
       giveBack: "hitter",
       refuses: RESORT_REFUSES,
@@ -82,10 +70,6 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
         Object.freeze({ ahead: 0, left: -1 }),
       ]),
       clearance: 2,
-      seats: Object.freeze([
-        Object.freeze({ x: -0.5, y: 0.2475, z: -0.1 }),
-        Object.freeze({ x: 0.5, y: 0.2475, z: -0.1 }),
-      ]),
       recovery: GEAR_RECOVERY,
       giveBack: "hitter",
       refuses: RESORT_REFUSES,
@@ -93,8 +77,6 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
     toilet: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
-      // The 8.06 px seat top minus the 0.24-block rider offset (ADR 0122), rounded.
-      seats: Object.freeze([Object.freeze({ x: 0, y: 0.264, z: -0.1 })]),
       recovery: GEAR_RECOVERY,
       giveBack: "hitter",
       refuses: RESORT_REFUSES,
@@ -102,7 +84,6 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
     washstand: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
-      seats: Object.freeze([]),
       recovery: GEAR_RECOVERY,
       giveBack: "hitter",
       refuses: RESORT_REFUSES,

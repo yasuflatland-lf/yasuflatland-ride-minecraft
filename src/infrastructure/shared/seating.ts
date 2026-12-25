@@ -7,6 +7,7 @@ import {
   asPlayerId,
   type PlayerId,
 } from "../../domain/shared/ids";
+import { staysNearGear } from "../../domain/shared/seatReturn";
 import { isStandable, SEAT_STAND_POLICY } from "../../domain/shared/standing";
 import type { Vec3 } from "../../domain/shared/vec";
 import { sampleBlock } from "./blocks";
@@ -97,7 +98,10 @@ export function standBeside(
   // A delayed dismount must not pull the player back from another dimension or ride.
   if (
     !player?.isValid ||
-    player.dimension.id !== entity.dimension.id ||
+    !staysNearGear(
+      { dimension: asDimensionId(entity.dimension.id), at: entity.location },
+      { dimension: asDimensionId(player.dimension.id), at: player.location },
+    ) ||
     player.getComponent("minecraft:riding")
   )
     return;

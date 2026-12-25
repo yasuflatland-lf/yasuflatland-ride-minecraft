@@ -22,6 +22,7 @@ import {
   asVehicleId,
 } from "../../../src/domain/shared/ids";
 import { PAINTS } from "../../../src/domain/shared/paint";
+import { SEAT_RETURN_REACH } from "../../../src/domain/shared/seatReturn";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { BedrockRoofTentOccupantWorld } from "../../../src/infrastructure/camp/bedrock/bedrockRoofTentOccupantWorld";
 import { BedrockRoofTentWorld } from "../../../src/infrastructure/camp/bedrock/bedrockRoofTentWorld";
@@ -251,7 +252,7 @@ beforeEach(() => {
     isVehicleSpace: () => false,
     isCampSpace: () => false,
     spawned: (e) => occupants.remember(e, true),
-    beforeRemove: (id) => cleanup.removed(id, undefined),
+    beforeRemove: (id) => cleanup.removed(id),
   });
 });
 
@@ -597,7 +598,7 @@ it.each(["fold", "host removal", "external removal"] as const)(
     for (const [run] of game.run.mock.calls) run();
 
     const cell = { x: 0, y: 2, z: 0 };
-    expect(removed).toHaveBeenCalledExactlyOnceWith(id, undefined);
+    expect(removed).toHaveBeenCalledExactlyOnceWith(id);
     expect(bed.clearSpawnPoint.mock.calls).toEqual([
       [PLAYER, DIM, cell],
       [asPlayerId("other"), DIM, cell],
@@ -822,6 +823,10 @@ it("maps roof placement refusals and fold counts to existing localized tent mess
 it("teleports entrants near the seat before adding the rider", () => {
   const tent = spawn();
   const p = player();
+  // Ground-to-tent offsets measured in roof_tent_course (#3187).
+  p.location.x += 6;
+  p.location.y -= 4;
+  p.location.z += 0.875;
   const addRider = vi.fn(() => true);
   tent.getComponent.mockReturnValue({ addRider });
   occupants.moveInside(PLAYER, asRoofTentId("tent"));
@@ -1130,7 +1135,7 @@ it.each(["unload", "removed"] as const)(
     restored.remember(tent as never);
     tent.remove();
     const id = asRoofTentId("tent");
-    if (method === "removed") cleanupFor(restored).removed(id, undefined);
+    if (method === "removed") cleanupFor(restored).removed(id);
     else {
       restored.clearCeiling(id);
       restored.forget(id);
@@ -1286,3 +1291,38 @@ it("merges legacy setters, writes the latest legacy id, and clears both properti
   tent.remove();
   expect(occupants.spawnSetters(id)).toEqual([]);
 });
+
+it("does not re-seat a player at a remembered tent after it unloads", () => {
+  const tent = spawn();
+  const p = player();
+  const id = asRoofTentId(tent.id);
+  occupants.setOccupant(id, PLAYER);
+  game.entities.delete(tent.id);
+  occupants.reseat(PLAYER, id);
+  expect(p.teleport).not.toHaveBeenCalled();
+});
+
+it.each(["at reach", "beyond reach", "another dimension"])(
+  "guards roof tent re-seating and exit %s",
+  (where) => {
+    const tent = spawn();
+    const p = player();
+    const id = asRoofTentId("tent");
+    const addRider = vi.fn(() => true);
+    const ejectRider = vi.fn();
+    tent.getComponent.mockReturnValue({ addRider, ejectRider });
+    if (where === "another dimension")
+      p.dimension = { ...game.dimension, id: "minecraft:nether" };
+    else
+      p.location.x += SEAT_RETURN_REACH + (where === "beyond reach" ? 0.01 : 0);
+    const count = where === "at reach" ? 1 : 0;
+    occupants.reseat(PLAYER, id);
+    expect(addRider).toHaveBeenCalledTimes(count);
+    expect(p.teleport).toHaveBeenCalledTimes(count);
+    p.teleport.mockClear();
+    p.getComponent.mockReturnValue({ entityRidingOn: tent });
+    occupants.placeOutside(PLAYER, id);
+    expect(ejectRider).toHaveBeenCalledTimes(count);
+    expect(p.teleport).toHaveBeenCalledTimes(count);
+  },
+);

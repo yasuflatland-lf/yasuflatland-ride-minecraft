@@ -200,33 +200,31 @@ it("routes each event to its first claim with the required timing and cancellati
   );
 });
 
-it("asks a target added after registration on the next event", async () => {
-  await fc.assert(
-    fc.property(fc.constantFrom("item", "entity", "block"), (kind) => {
-      const f = fixture();
-      const player = { isValid: true } as Player;
-      const ev = {
-        source: player,
-        player,
-        target: {} as Entity,
-        block: {} as Block,
-        itemStack: { typeId: HEADLIGHT_SWITCH_TYPE },
-        isFirstEvent: true,
-        cancel: false,
-      };
-      press(f, kind, ev);
-      expect(ev.cancel).toBe(false);
-      expect(game.run).not.toHaveBeenCalled();
-      const target = fakeTarget({ item: true, entity: true, block: true });
-      f.targets.push(target);
-      press(f, kind, ev);
-      for (const [callback] of game.run.mock.calls) callback();
-      expect(target.switchFor).toHaveBeenCalledExactlyOnceWith(
-        ...switchArgs(kind, player, ev.target),
-      );
-      expect(f.getter).toHaveBeenCalledTimes(2);
-    }),
-  );
+it("asks a target added after registration on the next event", () => {
+  for (const kind of ["item", "entity", "block"] as const) {
+    const f = fixture();
+    const player = { isValid: true } as Player;
+    const ev = {
+      source: player,
+      player,
+      target: {} as Entity,
+      block: {} as Block,
+      itemStack: { typeId: HEADLIGHT_SWITCH_TYPE },
+      isFirstEvent: true,
+      cancel: false,
+    };
+    press(f, kind, ev);
+    expect(ev.cancel).toBe(false);
+    expect(game.run).not.toHaveBeenCalled();
+    const target = fakeTarget({ item: true, entity: true, block: true });
+    f.targets.push(target);
+    press(f, kind, ev);
+    for (const [callback] of game.run.mock.calls) callback();
+    expect(target.switchFor).toHaveBeenCalledExactlyOnceWith(
+      ...switchArgs(kind, player, ev.target),
+    );
+    expect(f.getter).toHaveBeenCalledTimes(2);
+  }
 });
 
 it("ignores an item with no route in all three events", async () => {
@@ -280,49 +278,45 @@ it("ignores an item with no route in all three events", async () => {
   );
 });
 
-it("dispatches each item to its own route only", async () => {
-  await fc.assert(
-    fc.property(
-      fc.constantFrom(HEADLIGHT_SWITCH_TYPE, "yasu_ride:test_switch"),
-      fc.constantFrom("item", "entity", "block"),
-      (item, kind) => {
-        const f = fixture("yasu_ride:test_switch");
-        const headlight = fakeTarget({ item: true, entity: true, block: true });
-        const extra = fakeTarget({ item: true, entity: true, block: true });
-        f.targets.push(headlight);
-        f.extraTargets.push(extra);
-        const player = { isValid: true } as Player;
-        const ev = {
-          source: player,
-          player,
-          target: {} as Entity,
-          block: {} as Block,
-          itemStack: { typeId: item },
-          isFirstEvent: true,
-          cancel: false,
-        };
-        press(f, kind, ev);
-        const [getter, otherGetter, target, otherTarget] =
-          item === HEADLIGHT_SWITCH_TYPE
-            ? [f.getter, f.extraGetter, headlight, extra]
-            : [f.extraGetter, f.getter, extra, headlight];
-        expect(getter).toHaveBeenCalledTimes(1);
-        expect(otherGetter).not.toHaveBeenCalled();
-        expect(target.switchFor.mock.calls).toEqual(
-          kind === "item" ? [[player]] : [],
-        );
-        expect(game.run).toHaveBeenCalledTimes(kind === "item" ? 0 : 1);
-        for (const [callback] of game.run.mock.calls) callback();
-        expect(target.switchFor).toHaveBeenCalledExactlyOnceWith(
-          ...switchArgs(kind, player, ev.target),
-        );
-        expect(otherTarget.claimsItemUse).not.toHaveBeenCalled();
-        expect(otherTarget.claimsEntityPress).not.toHaveBeenCalled();
-        expect(otherTarget.claimsBlockPress).not.toHaveBeenCalled();
-        expect(otherTarget.switchFor).not.toHaveBeenCalled();
-      },
-    ),
-  );
+it("dispatches each item to its own route only", () => {
+  for (const item of [HEADLIGHT_SWITCH_TYPE, "yasu_ride:test_switch"]) {
+    for (const kind of ["item", "entity", "block"] as const) {
+      const f = fixture("yasu_ride:test_switch");
+      const headlight = fakeTarget({ item: true, entity: true, block: true });
+      const extra = fakeTarget({ item: true, entity: true, block: true });
+      f.targets.push(headlight);
+      f.extraTargets.push(extra);
+      const player = { isValid: true } as Player;
+      const ev = {
+        source: player,
+        player,
+        target: {} as Entity,
+        block: {} as Block,
+        itemStack: { typeId: item },
+        isFirstEvent: true,
+        cancel: false,
+      };
+      press(f, kind, ev);
+      const [getter, otherGetter, target, otherTarget] =
+        item === HEADLIGHT_SWITCH_TYPE
+          ? [f.getter, f.extraGetter, headlight, extra]
+          : [f.extraGetter, f.getter, extra, headlight];
+      expect(getter).toHaveBeenCalledTimes(1);
+      expect(otherGetter).not.toHaveBeenCalled();
+      expect(target.switchFor.mock.calls).toEqual(
+        kind === "item" ? [[player]] : [],
+      );
+      expect(game.run).toHaveBeenCalledTimes(kind === "item" ? 0 : 1);
+      for (const [callback] of game.run.mock.calls) callback();
+      expect(target.switchFor).toHaveBeenCalledExactlyOnceWith(
+        ...switchArgs(kind, player, ev.target),
+      );
+      expect(otherTarget.claimsItemUse).not.toHaveBeenCalled();
+      expect(otherTarget.claimsEntityPress).not.toHaveBeenCalled();
+      expect(otherTarget.claimsBlockPress).not.toHaveBeenCalled();
+      expect(otherTarget.switchFor).not.toHaveBeenCalled();
+    }
+  }
 });
 
 it("passes the pressed entity even when it is invalid by the next tick", () => {

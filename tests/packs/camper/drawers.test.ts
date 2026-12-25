@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { PIXELS_PER_BLOCK } from "../../../src/domain/shared/units";
 import { CAMPER_ENTITY } from "../../../src/domain/vehicle/kinds/camper/entity";
 import { KITCHEN_DRAWERS } from "../../../src/domain/vehicle/kinds/camper/furniture";
 import {
@@ -8,7 +9,6 @@ import {
   DRAWER_SLIDE_PX,
   DRAWER_WALL_PX,
   DRAWER_HIT_PROFILE as HIT,
-  PX_PER_BLOCK,
 } from "../../../src/domain/vehicle/kinds/camper/spec";
 import { STANDING_GEAR_IDS } from "../../../src/domain/vehicle/kinds/index";
 import { PAIR_PAGE_SIZE } from "../../../src/infrastructure/vehicle/kinds/camper/identifiers";
@@ -158,7 +158,8 @@ describe("camper drawer poses", () => {
         6,
       );
       expect(
-        defined(front.origin[1], "front y") - slot.cell.layer * PX_PER_BLOCK,
+        defined(front.origin[1], "front y") -
+          slot.cell.layer * PIXELS_PER_BLOCK,
       ).toBeCloseTo(HIT.frontBottom[drawer], 6);
       expect(front.size[1]).toBeCloseTo(HIT.frontHeight, 6);
       expect(cubeCenter(floor, 0) + DRAWER_SLIDE_PX - centre.x).toBeCloseTo(

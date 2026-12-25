@@ -152,6 +152,44 @@ export function bulldozerPaveWide(a: Arena): Promise<Outcome> {
   );
 }
 
+export function bulldozerPaveHop(a: Arena): Promise<Outcome> {
+  return onLane(a, () => {
+    let tapped = false;
+    let pressing = false;
+    let peak = 0;
+    return paveRun(
+      a,
+      {
+        until: END_X + BULLDOZER_SPEC.paver.bodyHalf + 1,
+        watch(car) {
+          const { x, y } = a.local(car.location);
+          if (!tapped && x >= (START_X + END_X) / 2) {
+            drive(car, 0, 1, true);
+            tapped = true;
+            pressing = true;
+          } else if (pressing) {
+            drive(car, 0, 1);
+            pressing = false;
+          }
+          if (tapped) peak = Math.max(peak, y - a.gy);
+        },
+      },
+      (car) => {
+        const z = Math.floor(CENTER_Z);
+        const road = planksIn(a, [Math.floor(START_X), END_X], rowOf(a), [
+          z,
+          z,
+        ]);
+        const landed = car.isOnGround && vehicleForm(car) === "car";
+        return {
+          pass: peak >= 1 && landed && road.planks === road.total,
+          detail: `peak=${peak.toFixed(2)} landed=${landed} road=${road.planks}/${road.total}`,
+        };
+      },
+    );
+  });
+}
+
 export function bulldozerPaveStepDown(a: Arena): Promise<Outcome> {
   return onLane(a, () => {
     const row = rowOf(a);
