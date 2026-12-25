@@ -77,9 +77,6 @@ describe("low chair entity (ADR 0122)", () => {
     expect(readLang(`${RP}/texts/en_US.lang`).get(rideable.interact_text)).toBe(
       "Sit",
     );
-    expect(
-      readLang(`${RP}/texts/ja_JP.lang`).get(rideable.interact_text),
-    ).toBeTruthy();
   });
 
   it("puts the seat about as far below the sling top as the camper's cushions sit above theirs", () => {
@@ -156,13 +153,5 @@ describe("low chair item (ADR 0122)", () => {
       "minecraft:leather",
       "minecraft:stick",
     ]);
-  });
-
-  it.each(["en_US", "ja_JP"])("formats the take-back hint in %s", (locale) => {
-    expect(
-      readLang(`${RP}/texts/${locale}.lang`).get(
-        CHAIR_KINDS.low_chair.hitsHint,
-      ),
-    ).toContain("%s");
   });
 });

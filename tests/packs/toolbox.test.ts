@@ -101,45 +101,12 @@ it("orders vehicles, building tools and equipment for the menu", () => {
   );
 });
 
-it.each(["en_US", "ja_JP"])(
-  "provides every item icon and translated label in %s",
-  (locale) => {
-    const lines = readFileSync(`${RP}/texts/${locale}.lang`, "utf8").split(
-      /\r?\n/,
-    );
-    for (const key of [
-      "vehicles",
-      "building",
-      "warp",
-      "equipment",
-      "take_all",
-      "fleet_limits",
-      "already_carried",
-      "put_away",
-      "put_away_count",
-      "nothing_to_put_away",
-    ]) {
-      const prefix = `yasu_ride.toolbox.${key}=`;
-      expect(
-        lines.filter(
-          (line) => line.startsWith(prefix) && line.length > prefix.length,
-        ),
-        prefix,
-      ).toHaveLength(1);
-    }
-    for (const item of items) {
-      const { textKey, iconPath } = itemEntry(item.id);
-      expect(
-        lines.some(
-          (line) =>
-            line.startsWith(`${textKey}=`) && line.length > textKey.length + 1,
-        ),
-        textKey,
-      ).toBe(true);
-      expect(existsSync(`${RP}/${iconPath}.png`), iconPath).toBe(true);
-    }
-  },
-);
+it("provides every item icon", () => {
+  for (const item of items) {
+    const { iconPath } = itemEntry(item.id);
+    expect(existsSync(`${RP}/${iconPath}.png`), iconPath).toBe(true);
+  }
+});
 
 it("names exactly the vehicles limited to one per player", () => {
   expect(

@@ -46,6 +46,8 @@ The pack suite includes the [per-geometry visible coplanar face ratchet](../../t
 - Implementation: `tests/support/itemContract.ts`, `tests/packs/itemContract.test.ts`
 - Verification: `tests/packs/itemContract.test.ts` fails when an item has no row or two rows, or when a row disagrees with the item file, the item atlas, a recipe file, a locale file or a preview.
 
+`tests/packs/locales.test.ts` checks that every locale defines the same keys with the same format arguments and that every message key the scripts name exists. A feature test checks wording only.
+
 ### Generated assets before tests and dev commands
 
 - Applies to: Vitest runs, build, packaging, the dev server, and the in-game driver.

@@ -13,6 +13,7 @@ import {
 } from "../../src/infrastructure/camp/identifiers";
 import { ROOF_TENT_FAMILY } from "../../src/test-pack/scenarios/support/tentContract";
 import { type Bone, turnedCorners } from "../support/geometry";
+import { readLang } from "../support/lang";
 import {
   ROOF_TENT_PACK_CONTRACT,
   SUV_PACK_CONTRACT,
@@ -900,18 +901,9 @@ describe("roof tent asset contract", () => {
   });
 });
 
-it("ships the seated occupant hint in both supported locales", () => {
-  for (const locale of ["en_US", "ja_JP"]) {
-    const lines = readFileSync(`${RP}/texts/${locale}.lang`, "utf8").split(
-      "\n",
-    );
-    const hint = lines.find((line) =>
-      line.startsWith(`${ROOF_TENT_SEATED_HINT}=`),
-    );
-    expect(hint?.slice(ROOF_TENT_SEATED_HINT.length + 1).trim()).toBeTruthy();
-    if (locale === "en_US")
-      expect(hint).toBe(
-        `${ROOF_TENT_SEATED_HINT}=Use any item to open the menu. The dismount button gets you out.`,
-      );
-  }
+it("gives the seated occupant hint in English", () => {
+  const lang = readLang(`${RP}/texts/en_US.lang`);
+  expect(lang.get(ROOF_TENT_SEATED_HINT)).toBe(
+    "Use any item to open the menu. The dismount button gets you out.",
+  );
 });

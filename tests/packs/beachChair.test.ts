@@ -386,22 +386,3 @@ it("shrinks the folded hit boxes to the table so hosted items above its top stay
   expect(Math.min(...all.map((b) => b.minZ))).toBeCloseTo(-halfZ);
   expect(Math.max(...all.map((b) => b.maxZ))).toBeCloseTo(halfZ);
 });
-
-it.each(["en_US", "ja_JP"])(
-  "localizes every Beach Chair hint in %s",
-  (locale) => {
-    const lang = readFileSync(`${RP}texts/${locale}.lang`, "utf8");
-    for (const key of [
-      "blocked",
-      "hits_left",
-      "taken",
-      "occupied",
-      "folded",
-      "something_on_top",
-    ]) {
-      expect(lang).toMatch(
-        new RegExp(`^yasu_ride\\.beach_chair\\.${key}=.+$`, "m"),
-      );
-    }
-  },
-);

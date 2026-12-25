@@ -6,20 +6,16 @@ import { describe, expect, it, vi } from "vitest";
 import { TENT_SPEC } from "../../src/domain/camp/spec";
 import { PAINTS } from "../../src/domain/shared/paint";
 import {
-  FLAP_BLOCKED_HINT,
-  PITCH_REFUSAL_MESSAGE,
   TENT_CEILING_BLOCK,
   TENT_FACE_STATE,
   TENT_FLAP_BLOCK,
   TENT_FLAP_COMPONENT,
   TENT_FLAP_PROPERTY,
-  TENT_HITS_LEFT_HINT,
   TENT_LANTERN_BLOCK,
   TENT_LANTERN_PROPERTY,
   TENT_LIT_STATE,
   TENT_MATTRESS_BLOCK,
   TENT_MATTRESS_COMPONENT,
-  TENT_OCCUPIED_HINT,
   TENT_OPEN_STATE,
   TENT_TYPE,
   TENT_WALL_BLOCK,
@@ -931,26 +927,6 @@ describe("tent shelter blocks (ADR 0131)", () => {
         expect(b[5]).toBeLessThanOrEqual(8.002);
       }
   });
-
-  it.each(["en_US", "ja_JP"])(
-    "has every pitch and hit message in %s",
-    (locale) => {
-      const lines = readFileSync(`${RP}/texts/${locale}.lang`, "utf8").split(
-        /\r?\n/,
-      );
-      const valueFor = (key: string) =>
-        lines.find((l) => l.startsWith(`${key}=`))?.slice(key.length + 1);
-      for (const key of [
-        ...Object.values(PITCH_REFUSAL_MESSAGE),
-        TENT_HITS_LEFT_HINT,
-        TENT_OCCUPIED_HINT,
-        FLAP_BLOCKED_HINT,
-      ])
-        expect(valueFor(key), key).toBeTruthy();
-      expect(valueFor(TENT_HITS_LEFT_HINT)).toContain("%s");
-      expect(valueFor(PITCH_REFUSAL_MESSAGE.limit)).toContain("%s");
-    },
-  );
 });
 
 describe("tent mattresses (ADR 0092, 0133)", () => {

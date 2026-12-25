@@ -265,24 +265,4 @@ describe("Gas Lantern item and ground entity", () => {
       },
     });
   });
-
-  it("translates the interaction and hit hint", () => {
-    for (const locale of ["en_US", "ja_JP"]) {
-      const lang = readFileSync(`${rp}/texts/${locale}.lang`, "utf8");
-      for (const key of [
-        "yasu_ride.hint.gas_lantern_hits",
-        "action.interact.yasu_ride.gas_lantern",
-      ]) {
-        expect(
-          lang.split("\n").filter((line) => line.startsWith(`${key}=`)),
-        ).toHaveLength(1);
-        expect(
-          lang
-            .split("\n")
-            .find((line) => line.startsWith(`${key}=`))
-            ?.split("=")[1]?.length,
-        ).toBeGreaterThan(0);
-      }
-    }
-  });
 });

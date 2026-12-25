@@ -5,7 +5,6 @@ import {
   CHAIR_KIND_BY_TYPE,
   CHAIR_KINDS,
 } from "../../src/infrastructure/camp/identifiers";
-import { readLang } from "../support/lang";
 import { assertOneAxis } from "./oneAxis";
 
 const BP = "packs/yasu_ride_bp";
@@ -330,13 +329,4 @@ describe("Noga Chair (ADR 0169)", () => {
       40,
     );
   });
-
-  it.each(["en_US", "ja_JP"])(
-    "translates the Sit interaction and formats the fold hint in %s",
-    (locale) => {
-      const lang = readLang(`${RP}/texts/${locale}.lang`);
-      expect(lang.get("action.interact.yasu_ride.sit")).toBeTruthy();
-      expect(lang.get(profile.hitsHint)).toContain("%s");
-    },
-  );
 });
