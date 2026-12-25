@@ -4,7 +4,7 @@ import { type Entity, world } from "@minecraft/server";
 import type { VehicleId } from "../../../domain/shared/ids";
 import { STAND_IN_REACH } from "../../../domain/vehicle/kinds/index";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
-import { allDimensions } from "../../shared/dimensions";
+import { allDimensions } from "../../shared/engine/dimensions";
 import {
   isStandInEntity,
   isVehicleEntity,

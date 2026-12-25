@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { WARP_SPEC } from "../../../src/domain/warp/spec";
-import { FormGuard } from "../../../src/infrastructure/shared/formGuard";
+import { FormGuard } from "../../../src/infrastructure/shared/forms/formGuard";
 import { BedrockWarpBlockTaps } from "../../../src/infrastructure/warp/bedrock/bedrockWarpBlockTaps";
 import { registerWarpBlockHits } from "../../../src/infrastructure/warp/handlers/blockHits";
 import { WARP_BLOCK_TYPE } from "../../../src/infrastructure/warp/identifiers";

@@ -6,9 +6,13 @@ import { toiletExit } from "../../../domain/resort/toiletExit";
 import { cellOf } from "../../../domain/shared/cells";
 import { snapYaw4 } from "../../../domain/shared/facing";
 import type { PlayerId } from "../../../domain/shared/ids";
-import { loadedEntityIds } from "../../shared/entities";
-import { gearEntities, gearFeedback } from "../../shared/gearEntity";
-import { playerRiderOf, seatPlayer, standBeside } from "../../shared/seating";
+import { loadedEntityIds } from "../../shared/engine/entities";
+import { gearEntities, gearFeedback } from "../../shared/gear/gearEntity";
+import {
+  playerRiderOf,
+  seatPlayer,
+  standBeside,
+} from "../../shared/gear/seating";
 import {
   FURNITURE_IDS,
   TOILET_FLUSHING,

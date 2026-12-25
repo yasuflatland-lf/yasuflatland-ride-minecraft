@@ -1,7 +1,7 @@
 import { system } from "@minecraft/server";
 import type { FirePitId } from "../../../domain/camp/firePit";
 import { TickScopedMap } from "../../../domain/shared/tickScoped";
-import { fixedItem, gearAdapter } from "../../shared/gearEntity";
+import { fixedItem, gearAdapter } from "../../shared/gear/gearEntity";
 import {
   FIRE_PIT_COVERED_PROPERTY,
   FIRE_PIT_ITEM,

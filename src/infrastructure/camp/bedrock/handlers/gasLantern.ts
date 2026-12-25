@@ -4,13 +4,13 @@ import { asGasLanternId } from "../../../../domain/camp/gasLantern";
 import { GAS_LANTERN_SPEC } from "../../../../domain/camp/spec";
 import type { PlayerId } from "../../../../domain/shared/ids";
 import { TickScopedSet } from "../../../../domain/shared/tickScoped";
-import { heldTypeId } from "../../../shared/heldItem";
-import { HEADLIGHT_SWITCH_TYPE } from "../../../shared/identifiers";
+import { heldTypeId } from "../../../shared/engine/heldItem";
 import {
   type PlaceHostedOnTop,
   registerHostedOnTop,
-} from "../../../shared/tableTop/hosted";
-import type { TopHostRegistry } from "../../../shared/tableTop/registry";
+} from "../../../shared/gear/tableTop/hosted";
+import type { TopHostRegistry } from "../../../shared/gear/tableTop/registry";
+import { HEADLIGHT_SWITCH_TYPE } from "../../../shared/identifiers";
 import { GAS_LANTERN_ITEM, GAS_LANTERN_TYPE } from "../../identifiers";
 import type { BedrockGasLanternWorld } from "../bedrockGasLanternWorld";
 import { registerPlaceableEntity } from "./placeable";

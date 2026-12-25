@@ -1,5 +1,5 @@
 import type { PlaceFurniture } from "../../../../application/resort/placeFurniture";
-import { subscribeItemOnBlock } from "../../../shared/placeable";
+import { subscribeItemOnBlock } from "../../../shared/gear/placeable";
 import { furnitureKindOf } from "../../identifiers";
 
 export function registerFurniturePlacement(place: PlaceFurniture): void {

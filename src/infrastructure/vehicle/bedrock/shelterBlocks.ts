@@ -7,7 +7,7 @@ import {
   type VehicleId,
 } from "../../../domain/shared/ids";
 import { id, OPEN_RAIN_BLOCK } from "../../shared/identifiers";
-import { SingleBlockLayer } from "../../shared/laidBlockLayer";
+import { SingleBlockLayer } from "../../shared/laid/laidBlockLayer";
 import type { PerVehicleState } from "./ownedEntities";
 
 const RECHECK_TICKS = 20;

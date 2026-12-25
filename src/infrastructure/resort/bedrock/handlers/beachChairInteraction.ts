@@ -7,10 +7,10 @@ import {
 } from "../../../../domain/resort/beachChair";
 import { asBeachChairId } from "../../../../domain/resort/ids";
 import { asPlayerId } from "../../../../domain/shared/ids";
-import { chooseFromFormResult } from "../../../shared/choiceForm";
 import { heldDye } from "../../../shared/dyes";
-import { createExclusiveGuard } from "../../../shared/exclusiveForm";
-import { subscribeGearInteract } from "../../../shared/gearInteract";
+import { chooseFromFormResult } from "../../../shared/forms/choiceForm";
+import { createExclusiveGuard } from "../../../shared/forms/exclusiveForm";
+import { subscribeGearInteract } from "../../../shared/gear/gearInteract";
 import { BEACH_CHAIR, BEACH_CHAIR_FOLDED } from "../../identifiers";
 
 export function registerBeachChairInteraction(

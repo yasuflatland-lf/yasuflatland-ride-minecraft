@@ -8,7 +8,7 @@ import {
   type PlayerId,
 } from "../../../../domain/shared/ids";
 import { TickScopedSet } from "../../../../domain/shared/tickScoped";
-import { subscribeItemOnBlock } from "../../../shared/placeable";
+import { subscribeItemOnBlock } from "../../../shared/gear/placeable";
 import { ROOF_TENT_ITEM } from "../../identifiers";
 
 export function registerRoofTentPlacement(

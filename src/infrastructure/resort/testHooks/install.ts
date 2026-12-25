@@ -5,7 +5,7 @@ import type { TakeBackFurniture } from "../../../application/resort/takeBackFurn
 import type { TakeBackParasol } from "../../../application/resort/takeBackParasol";
 import type { UseWashstand } from "../../../application/resort/useWashstand";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import type { BedrockBeachChairWorld } from "../bedrock/bedrockBeachChairWorld";
 import type { BedrockFurnitureWorld } from "../bedrock/bedrockFurnitureWorld";
 import type { BedrockParasolWorld } from "../bedrock/bedrockParasolWorld";

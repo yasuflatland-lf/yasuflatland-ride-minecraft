@@ -13,8 +13,8 @@ import {
   FURNITURE_IDS,
 } from "../../../src/infrastructure/resort/identifiers";
 import { installResort } from "../../../src/infrastructure/resort/install";
-import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
-import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gear/gearOccupancy";
+import { TopHostRegistry } from "../../../src/infrastructure/shared/gear/tableTop/registry";
 import {
   fakeBedrock,
   resetFakeBedrock,

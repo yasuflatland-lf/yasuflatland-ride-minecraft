@@ -3,8 +3,8 @@
 // switch is handled by the switch router and the vehicle's switch target, and its hits in hits.ts.
 import { system, world } from "@minecraft/server";
 import type { BoardVehicle } from "../../../../application/vehicle/boardVehicle";
+import { mountOf } from "../../../shared/engine/mount";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../shared/identifiers";
-import { mountOf } from "../../../shared/mount";
 import { isStandInEntity } from "../identifiers";
 import { vehicleOfTarget } from "../standIns";
 import { requestBoarding } from "./boarding";

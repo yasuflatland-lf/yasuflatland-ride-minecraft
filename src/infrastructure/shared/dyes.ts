@@ -5,10 +5,10 @@ import { type Entity, type Player, world } from "@minecraft/server";
 import type { RepaintWorld } from "../../application/shared/ports/repaint";
 import type { PlayerId } from "../../domain/shared/ids";
 import { PAINTS, type Paint, paintEventName } from "../../domain/shared/paint";
-import { entityOfType } from "./entities";
-import { heldTypeId } from "./heldItem";
+import { entityOfType } from "./engine/entities";
+import { heldTypeId } from "./engine/heldItem";
+import { consumeHeld, isCreative, playerById } from "./engine/players";
 import { id, NAMESPACE } from "./identifiers";
-import { consumeHeld, isCreative, playerById } from "./players";
 
 /** The vanilla dye that paints an entity with a paint (ADR 0031); brown dye restores variant 0 (ADR 0076). */
 export function dyeOf(paint: Paint): string {

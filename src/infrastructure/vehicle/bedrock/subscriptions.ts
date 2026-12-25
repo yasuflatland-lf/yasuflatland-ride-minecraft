@@ -22,7 +22,7 @@ import {
   registerSwitchRouter,
   type SwitchRoutes,
   type SwitchTarget,
-} from "../../shared/switchRouter";
+} from "../../shared/switches/switchRouter";
 import { registerBoarding } from "./handlers/boarding";
 import { boosterSwitchTarget } from "./handlers/boosterSwitch";
 import { registerDrive } from "./handlers/drive";

@@ -2,7 +2,7 @@ import type { Entity } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
-import { DIMENSION_IDS } from "../../../../src/infrastructure/shared/dimensions";
+import { DIMENSION_IDS } from "../../../../src/infrastructure/shared/engine/dimensions";
 import {
   EntityIndex,
   loadedVehicleEntities,

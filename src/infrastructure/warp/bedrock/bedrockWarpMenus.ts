@@ -5,8 +5,8 @@ import type { PlayerId } from "../../../domain/shared/ids";
 import { WARP_SPEC } from "../../../domain/warp/spec";
 import { parseWarpName, type WarpName } from "../../../domain/warp/warpName";
 import type { WarpPoint } from "../../../domain/warp/warpPoint";
-import { chooseFromFormResult } from "../../shared/choiceForm";
-import { playerById } from "../../shared/players";
+import { playerById } from "../../shared/engine/players";
+import { chooseFromFormResult } from "../../shared/forms/choiceForm";
 import { WARP_MESSAGE } from "../messages";
 
 // Snapshot validation rejects whitespace-only point IDs, including these controls.

@@ -13,7 +13,7 @@ import {
   GAS_LANTERN_FOOTPRINT_PX,
   GAS_LANTERN_SPEC,
 } from "../../../domain/camp/spec";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import {
   CAMP_TABLE_TYPE,
   DUTCH_OVEN_HOST_PROPERTY,

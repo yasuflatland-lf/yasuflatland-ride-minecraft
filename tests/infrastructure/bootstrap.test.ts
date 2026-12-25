@@ -15,9 +15,9 @@ import { CHAIR_KINDS } from "../../src/infrastructure/camp/identifiers";
 import { installCamp } from "../../src/infrastructure/camp/install";
 import { BEACH_PARASOL } from "../../src/infrastructure/resort/identifiers";
 import { installResort } from "../../src/infrastructure/resort/install";
-import { LightClaims } from "../../src/infrastructure/shared/lightClaims";
-import type { SwitchTarget } from "../../src/infrastructure/shared/switchRouter";
-import { TopHostRegistry } from "../../src/infrastructure/shared/tableTop/registry";
+import { TopHostRegistry } from "../../src/infrastructure/shared/gear/tableTop/registry";
+import { LightClaims } from "../../src/infrastructure/shared/laid/lightClaims";
+import type { SwitchTarget } from "../../src/infrastructure/shared/switches/switchRouter";
 import { installToolbox } from "../../src/infrastructure/toolbox/install";
 import { installVehicles } from "../../src/infrastructure/vehicle/install";
 import {

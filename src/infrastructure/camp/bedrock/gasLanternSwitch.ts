@@ -1,7 +1,7 @@
 import { system } from "@minecraft/server";
 import type { GasLanternActions } from "../../../application/camp/gasLantern";
 import { asGasLanternId } from "../../../domain/camp/gasLantern";
-import type { SwitchTarget } from "../../shared/switchRouter";
+import type { SwitchTarget } from "../../shared/switches/switchRouter";
 import { GAS_LANTERN_TYPE } from "../identifiers";
 
 export function gasLanternSwitchTarget(

@@ -40,9 +40,9 @@ import {
   TEST_TENT_PITCH_EVENT,
 } from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { installCampTestHooks } from "../../../src/infrastructure/camp/testHooks/install";
-import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
-import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
-import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gear/gearOccupancy";
+import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laid/laidBlockGuard";
+import { LightClaims } from "../../../src/infrastructure/shared/laid/lightClaims";
 import { TEST_PLACER } from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { fineSurvey } from "../../application/camp/fakeTentWorld";
 import { campTopHosts } from "../../support/campTopHosts";
@@ -129,7 +129,7 @@ vi.mock(
   }),
 );
 vi.mock(
-  import("../../../src/infrastructure/shared/laidBlockGuard"),
+  import("../../../src/infrastructure/shared/laid/laidBlockGuard"),
   async (load) => ({
     registerLaidBlockGuard: registrations.trace(
       (await load()).registerLaidBlockGuard,

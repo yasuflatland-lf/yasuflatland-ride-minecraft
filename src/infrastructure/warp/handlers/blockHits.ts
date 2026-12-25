@@ -2,7 +2,7 @@ import { type Block, GameMode, Player, system, world } from "@minecraft/server";
 import type { RenameWarpPoint } from "../../../application/warp/renameWarpPoint";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../domain/shared/ids";
-import type { FormGuard } from "../../shared/formGuard";
+import type { FormGuard } from "../../shared/forms/formGuard";
 import { WARP_BLOCK_TYPE } from "../identifiers";
 
 // A long press on touch reaches scripts as a block hit, so a hit opens the

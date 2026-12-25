@@ -6,7 +6,7 @@ import {
   canStandAtFoot,
 } from "../../../domain/camp/roofTent/access";
 import { decodeHost } from "../../../domain/shared/hosted";
-import { loadedEntityIds } from "../../shared/entities";
+import { loadedEntityIds } from "../../shared/engine/entities";
 import { ROOF_TENT_HOST_PROPERTY, ROOF_TENT_TYPE } from "../identifiers";
 import type { RoofTentFootAccess } from "./handlers/roofTentEnter";
 
