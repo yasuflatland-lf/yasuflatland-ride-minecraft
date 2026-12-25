@@ -8,8 +8,8 @@ import { StepBackSelection } from "../../../src/application/build/stepBackSelect
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import {
-  boxOf,
   type CellBox,
+  cellBox,
   cellsOf,
   contains,
   sameBox,
@@ -38,14 +38,14 @@ import { FakeStructureStore } from "./fakes/structureStore";
 const playerId = asPlayerId("alex");
 const stone = blockStateOf("minecraft:stone");
 const origin = cellOf({ x: 0, y: 64, z: 0 });
-const wideBox = boxOf(origin, cellOf({ x: 4, y: 65, z: 1 }));
+const wideBox = cellBox(origin, cellOf({ x: 4, y: 65, z: 1 }));
 const coordinate = fc.integer({ min: -100, max: 100 });
 const cellArb = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const sizeArb = fc.integer({ min: 1, max: 6 });
 const boxArb = fc
   .tuple(cellArb, sizeArb, sizeArb, sizeArb)
   .map(([min, x, y, z]) =>
-    boxOf(
+    cellBox(
       cellOf(min),
       cellOf({ x: min.x + x - 1, y: min.y + y - 1, z: min.z + z - 1 }),
     ),
@@ -215,7 +215,7 @@ it("undo restores the rotated blocks and keeps an unrelated gold selection", () 
   );
   expect(states()).not.toEqual(original);
 
-  const box = boxOf(
+  const box = cellBox(
     cellOf({ x: 20, y: 64, z: 20 }),
     cellOf({ x: 22, y: 65, z: 22 }),
   );
@@ -371,7 +371,7 @@ it("preserves the selection on either capture refusal and discards the union sna
 });
 
 it("checks union size before busy and busy before protection", () => {
-  const thin = boxOf(origin, cellOf({ x: 63, y: 79, z: 0 }));
+  const thin = cellBox(origin, cellOf({ x: 63, y: 79, z: 0 }));
   expect(volume(thin)).toBeLessThan(BUILD_SPEC.maxCopyVolume);
   for (const box of [thin, wideBox]) {
     const e = setup(box);
@@ -573,7 +573,7 @@ it.each([false, true])(
   "Build Undo reverses a fresh line rotation only when it succeeds (blocked: %s)",
   (blocked) => {
     const end = cellOf({ ...origin, x: origin.x + 4 });
-    const box = boxOf(origin, end);
+    const box = cellBox(origin, end);
     const e = setup(box);
     e.session.clearSelection();
     const point = startAt(e.session, {
