@@ -1,6 +1,7 @@
 import type { Entity, Player } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
+import { asDutchOvenId } from "../../../src/domain/camp/dutchOven";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
 import { TENT_LAYOUT_VERSION, TENT_SPEC } from "../../../src/domain/camp/spec";
 import {
@@ -14,7 +15,9 @@ import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { BedrockRoofTentOccupantWorld } from "../../../src/infrastructure/camp/bedrock/bedrockRoofTentOccupantWorld";
 import {
+  CAMP_TABLE_TYPE,
   CHAIR_KINDS,
+  FIRE_PIT_TYPE,
   GAS_LANTERN_TYPE,
   ROOF_TENT_ITEM,
   ROOF_TENT_STARTER_RECEIVED_PROPERTY,
@@ -28,6 +31,11 @@ import {
 } from "../../../src/infrastructure/camp/identifiers";
 import { installCamp } from "../../../src/infrastructure/camp/install";
 import {
+  TEST_DUTCH_OVEN_ON_PIT_EVENT,
+  TEST_DUTCH_OVEN_ON_TABLE_EVENT,
+  TEST_DUTCH_OVEN_ON_TOP_EVENT,
+  TEST_GAS_LANTERN_ON_TABLE_EVENT,
+  TEST_GAS_LANTERN_ON_TOP_EVENT,
   TEST_ROOF_TENT_PLACE_EVENT,
   TEST_TENT_PITCH_EVENT,
 } from "../../../src/infrastructure/camp/testHooks/identifiers";
@@ -217,6 +225,42 @@ it("returns only feature callbacks and installs the camp hooks once", () => {
       vi.mocked(installCampTestHooks).mock.calls[0]?.[0] ?? {},
     ).sort(),
   ).toEqual(["gear", "tent", "roof"].sort());
+});
+
+it.each([
+  [TEST_DUTCH_OVEN_ON_TOP_EVENT, "camp_table host 0 0", "ovens"],
+  [TEST_DUTCH_OVEN_ON_TABLE_EVENT, "host 0 0", "ovens"],
+  [TEST_DUTCH_OVEN_ON_PIT_EVENT, "host", "ovens"],
+  [TEST_GAS_LANTERN_ON_TOP_EVENT, "camp_table host 0 0", "gasLanternWorld"],
+  [TEST_GAS_LANTERN_ON_TABLE_EVENT, "host 0 0", "gasLanternWorld"],
+] as const)("places gear for free through %s", (event, message, key) => {
+  install();
+  const { gear } = defined(
+    vi.mocked(installCampTestHooks).mock.calls[0]?.[0],
+    "camp hook parts",
+  );
+  const pit = event === TEST_DUTCH_OVEN_ON_PIT_EVENT;
+  const host = {
+    isValid: true,
+    typeId: pit ? FIRE_PIT_TYPE : CAMP_TABLE_TYPE,
+    dimension: { ...dimension, getEntities: () => [] },
+    location: { x: 0, y: 64, z: 0 },
+    getRotation: () => ({ y: 0 }),
+    getProperty: () => false,
+    setProperty: vi.fn(),
+  };
+  game.getEntity.mockImplementation((id) => (id === "host" ? host : undefined));
+  game.getDimension.mockReturnValue({ getBlock: () => ({ isAir: true }) });
+  const charge = vi.spyOn(gear[key], "consumeItem");
+  const spawn = pit
+    ? vi
+        .spyOn(gear.ovens, "spawnDutchOven")
+        .mockReturnValue(asDutchOvenId("oven"))
+    : vi.spyOn(gear[key], "spawnHosted").mockReturnValue("item");
+
+  fireScriptEvent(events, event, message);
+  expect(charge).not.toHaveBeenCalled();
+  expect(spawn).toHaveBeenCalledTimes(1);
 });
 
 it("pitches both tents for free and assigns the roof tent to TEST_PLACER", () => {
