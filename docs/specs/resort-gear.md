@@ -16,7 +16,7 @@
 
 ## Rules
 
-Taking any resort gear back drops one matching item at the gear entity.
+Taking any resort gear back drops one matching item at the gear entity. Playerless test hits share a separate run per target.
 
 Every resort gear spec declares `refuses: ["vehicle", "camp"]`. The shared placement check rejects a Beach Parasol, Beach Chair, or piece of resort furniture if any of its clearance cells lies in vehicle space or in the space reserved by a pitched tent, even when the cell contains air.
 
@@ -113,7 +113,7 @@ Every resort gear spec declares `refuses: ["vehicle", "camp"]`. The shared place
 ### Taking the parasol back
 
 - Applies to: Player hits on a Beach Parasol base.
-- Rule: The handler checks for dye first. A dye requests canopy paint and leaves recovery available in the same tick. The handler accepts one paint and one recovery request per player per tick, then defers each with `system.run` using the original tick. Three hits by the same player with each gap between consecutive hits at most `resetTicks` (100), from `GEAR_RECOVERY` in `src/domain/shared/hitCounter.ts` (`PARASOL_SPEC.recovery`), clear the ceiling, remove the entity, drop one plain parasol item at the base, and show the taken hint, in that order. Other players' hits neither count toward nor reset that player's run. Earlier hits show the hitter's remaining count. A longer gap restarts counting. Server test hooks use the same take-back action. Playerless hits share a separate run per target.
+- Rule: The handler checks for dye first. A dye requests canopy paint and leaves recovery available in the same tick. The handler accepts one paint and one recovery request per player per tick, then defers each with `system.run` using the original tick. Three hits by the same player with each gap between consecutive hits at most `resetTicks` (100), from `GEAR_RECOVERY` in `src/domain/shared/hitCounter.ts` (`PARASOL_SPEC.recovery`), clear the ceiling, remove the entity, drop one plain parasol item at the base, and show the taken hint, in that order. Other players' hits neither count toward nor reset that player's run. Earlier hits show the hitter's remaining count. A longer gap restarts counting. Server test hooks use the same take-back action.
 - Agreement: Proposed
 - Basis: [0236](../adr/0236-a-beach-parasol-in-a-new-resort-gear-group.md) Decision, pick-up follows the design document.
 - Implementation: `src/application/resort/takeBackParasol.ts`; `src/infrastructure/resort/bedrock/handlers/hits.ts`; `src/infrastructure/resort/testHooks/testParasol.ts`; `src/application/shared/ports/hitsLeft.ts`; `src/infrastructure/shared/players.ts`; `src/domain/shared/hitCounter.ts`
