@@ -1,4 +1,5 @@
 // The camper's furniture in local room cells: what it fills and where decor stands on it (ADR 0093).
+import { PIXELS_PER_BLOCK } from "../../../shared/units";
 import type { CampingGearId } from "./campingGear";
 import { type DecorSlotId, parseDecorSlotId } from "./decorData";
 import {
@@ -19,7 +20,6 @@ import {
   DRAWER_GEAR_IDS,
   DRAWER_TOP_Y,
   DRAWER_WALL_PX,
-  PX_PER_BLOCK,
 } from "./spec";
 
 export { type LocalCell, sameLocalCell } from "./localCell";
@@ -327,15 +327,15 @@ export const DRAWER_SPLIT_HEIGHT =
   (DRAWER_BOTTOM_Y +
     DRAWER_FRONT_HEIGHT +
     DRAWER_SEAM / 2 -
-    DRAWER_COMPARTMENT.layer * PX_PER_BLOCK) /
-  PX_PER_BLOCK;
+    DRAWER_COMPARTMENT.layer * PIXELS_PER_BLOCK) /
+  PIXELS_PER_BLOCK;
 
 /** Height within the pressed cell; the counter surface retains its decor press. */
 export function drawerAtHeight(height: number): StorageDoorId | undefined {
   if (
     !Number.isFinite(height) ||
     height < 0 ||
-    height >= COUNTER_HEIGHT / PX_PER_BLOCK
+    height >= COUNTER_HEIGHT / PIXELS_PER_BLOCK
   )
     return undefined;
   return height >= DRAWER_SPLIT_HEIGHT ? "drawer_top" : "drawer_bottom";
@@ -357,7 +357,7 @@ export const KITCHEN_DRAWERS: DooredStorage<StorageDoorId, StoragePairKind> = {
           (id === "drawer_top" ? DRAWER_TOP_Y : DRAWER_BOTTOM_Y) +
           DRAWER_BOX_LIFT +
           DRAWER_WALL_PX -
-          DRAWER_COMPARTMENT.layer * PX_PER_BLOCK,
+          DRAWER_COMPARTMENT.layer * PIXELS_PER_BLOCK,
         items: [...DRAWER_GEAR_IDS],
         pair: { kind: "drawers", end: end as 0 | 1 },
         door: id,

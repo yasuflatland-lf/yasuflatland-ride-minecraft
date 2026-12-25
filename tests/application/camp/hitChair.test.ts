@@ -9,24 +9,6 @@ const CHAIR = asChairId("chair");
 const PLAYER = asPlayerId("player");
 
 describe("HitChair (ADR 0122)", () => {
-  it("ignores unknown entity kinds", () => {
-    const world = new FakeChairWorld();
-    world.kind = undefined;
-    const hit = new HitChair(world);
-    for (const tick of [0, 10, 20])
-      expect(
-        hit.execute({
-          kind: "low_chair",
-          chairId: CHAIR,
-          tick,
-          playerId: PLAYER,
-        }),
-      ).toBe(false);
-    expect(world.dropped).toEqual([]);
-    expect(world.removed).toEqual([]);
-    expect(world.hints).toEqual([]);
-  });
-
   it.each([
     ["low_chair", PLAYER],
     ["noga_chair", PLAYER],
@@ -35,7 +17,6 @@ describe("HitChair (ADR 0122)", () => {
     "folds %s on the third hit and drops exactly one item (player %s)",
     (kind, playerId) => {
       const world = new FakeChairWorld();
-      world.kind = kind;
       const read = vi.spyOn(world, "itemReturnOf");
       const drop = vi.spyOn(world, "returnItem");
       const remove = vi.spyOn(world, "removeChair");
@@ -72,7 +53,6 @@ describe("HitChair (ADR 0122)", () => {
           fc.array(fc.integer({ min: 0, max: 50 }), { maxLength: 20 }),
           (gaps) => {
             const world = new FakeChairWorld();
-            world.kind = kind;
             world.occupied.add(CHAIR);
             const hit = new HitChair(world);
             let tick = 0;

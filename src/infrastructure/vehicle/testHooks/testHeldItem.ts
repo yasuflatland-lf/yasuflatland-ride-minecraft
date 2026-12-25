@@ -1,7 +1,7 @@
 import { onServerScriptEvent } from "../../shared/serverScriptEvent";
-import type { VehicleTestStore } from "../testInput/vehicleTestStore";
 import { TEST_HELD_ITEM_EVENT } from "./identifiers";
 import { parseTestHeldItemMessage } from "./testHeldItemMessage";
+import type { VehicleTestStore } from "./vehicleTestStore";
 
 export function registerTestHeldItem(
   testHeldItems: VehicleTestStore<string>,

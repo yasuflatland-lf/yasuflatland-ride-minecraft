@@ -1,5 +1,7 @@
 // Placing camping gear on the parked camper's furniture (ADR 0093, 0097, 0105, 0110, 0114).
+
 import { parseCell, sameCell } from "../../../shared/cells";
+import { PIXELS_PER_BLOCK } from "../../../shared/units";
 import { distanceSq, type Vec3 } from "../../../shared/vec";
 import type { HoldPose } from "../../dock/floor";
 import { HANGING_GEAR_IDS } from "./campingGear";
@@ -11,8 +13,6 @@ import { type DecorSlot, STORAGE_DOORS, type StorageDoorId } from "./furniture";
 import type { DecorFallback, DecorPress } from "./room";
 import { NO_DOORS } from "./roomGeometry";
 import { storagePressTarget } from "./storagePlates";
-
-const PX_PER_BLOCK = 16;
 
 /**
  * The slots that accept `item`, in slot order. A standing
@@ -38,7 +38,7 @@ export function slotPoint(pose: HoldPose, slot: DecorSlot): Vec3 {
   const offset = decorSpotOffset(pose.yaw, slot.spot ?? 0);
   return {
     x: c.x + 0.5 + offset.x,
-    y: c.y + slot.height / PX_PER_BLOCK,
+    y: c.y + slot.height / PIXELS_PER_BLOCK,
     z: c.z + 0.5 + offset.z,
   };
 }

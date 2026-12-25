@@ -3,13 +3,17 @@ import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../src/domain/shared/decorations";
+import { asPlayerId } from "../../../src/domain/shared/ids";
+import { SEAT_RETURN_REACH } from "../../../src/domain/shared/seatReturn";
 import {
   makeSafeStand,
   playerRiderOf,
   seatRider,
+  standBeside,
 } from "../../../src/infrastructure/shared/seating";
 
-vi.mock("@minecraft/server", () => ({}));
+const getEntity = vi.hoisted(() => vi.fn());
+vi.mock("@minecraft/server", () => ({ world: { getEntity } }));
 
 function seatingFixture() {
   const dimension = { id: "overworld" };
@@ -201,3 +205,47 @@ it.each([
     expect(isSafe(cellOf({ x: 0, y: 0, z: 0 }))).toBe(expected);
   },
 );
+
+it("stands beside only for a valid nearby dismounted player with an exit", async () => {
+  await fc.assert(
+    fc.property(
+      fc.boolean(),
+      fc.boolean(),
+      fc.boolean(),
+      fc.boolean(),
+      fc.integer({ min: -2, max: 2 }),
+      (valid, riding, same, hasExit, offset) => {
+        const { entity, player } = seatingFixture();
+        player.isValid = valid;
+        if (!same) player.dimension = { id: "nether" };
+        if (riding) player.getComponent.mockReturnValue({});
+        getEntity.mockReturnValue({
+          ...player,
+          typeId: "minecraft:player",
+          location: {
+            ...entity.location,
+            y: entity.location.y + SEAT_RETURN_REACH + offset,
+          },
+        });
+        const exit = cellOf({ x: 1, y: 2, z: 3 });
+        standBeside(
+          asPlayerId("player"),
+          entity as unknown as Entity,
+          () => (hasExit ? exit : undefined),
+          { isVehicleSpace: () => false, isCampSpace: () => false },
+        );
+        expect(player.teleport.mock.calls).toEqual(
+          valid && !riding && same && hasExit && offset <= 0
+            ? [[{ x: 1.5, y: 2, z: 3.5 }, { dimension: entity.dimension }]]
+            : [],
+        );
+      },
+    ),
+    {
+      examples: [
+        [true, false, true, true, 0],
+        [true, false, true, true, 1],
+      ],
+    },
+  );
+});

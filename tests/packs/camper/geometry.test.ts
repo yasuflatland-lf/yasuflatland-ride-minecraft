@@ -1,23 +1,21 @@
 import { expect, it } from "vitest";
+import { PIXELS_PER_BLOCK } from "../../../src/domain/shared/units";
 import {
   HALF_X,
   HALF_Z,
   INSIDE_LAYERS,
 } from "../../../src/domain/vehicle/kinds/camper/roomGeometry";
-import {
-  CAMPER_SPEC,
-  PX_PER_BLOCK,
-} from "../../../src/domain/vehicle/kinds/camper/spec";
+import { CAMPER_SPEC } from "../../../src/domain/vehicle/kinds/camper/spec";
 import { turnedCorners } from "../../support/geometry";
 import { areaCubes, areaRanges, bones, type Cube, end } from "./helpers";
 
-const width = CAMPER_SPEC.bodyHalfWidth * PX_PER_BLOCK;
-const front = -CAMPER_SPEC.bodyFront * PX_PER_BLOCK;
-const rear = CAMPER_SPEC.bodyRear * PX_PER_BLOCK;
-const roof = CAMPER_SPEC.carHeight * PX_PER_BLOCK;
-const roomX = (HALF_X + 0.5) * PX_PER_BLOCK;
-const roomZ = (HALF_Z + 0.5) * PX_PER_BLOCK;
-const floorY = INSIDE_LAYERS[0] * PX_PER_BLOCK;
+const width = CAMPER_SPEC.bodyHalfWidth * PIXELS_PER_BLOCK;
+const front = -CAMPER_SPEC.bodyFront * PIXELS_PER_BLOCK;
+const rear = CAMPER_SPEC.bodyRear * PIXELS_PER_BLOCK;
+const roof = CAMPER_SPEC.carHeight * PIXELS_PER_BLOCK;
+const roomX = (HALF_X + 0.5) * PIXELS_PER_BLOCK;
+const roomZ = (HALF_Z + 0.5) * PIXELS_PER_BLOCK;
+const floorY = INSIDE_LAYERS[0] * PIXELS_PER_BLOCK;
 type Zone = {
   width: number;
   bottom: number;

@@ -4,7 +4,9 @@ import type {
 } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { GasLanternActions } from "../../../src/application/camp/gasLantern";
+import { CAMP_TABLE_HOST_TYPE } from "../../../src/application/camp/hostedKind";
 import { asGasLanternId } from "../../../src/domain/camp/gasLantern";
+import { CAMP_TABLE_TOP } from "../../../src/domain/camp/spec";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import type { BedrockGasLanternWorld } from "../../../src/infrastructure/camp/bedrock/bedrockGasLanternWorld";
 import { registerGasLantern } from "../../../src/infrastructure/camp/bedrock/handlers/gasLantern";
@@ -58,7 +60,11 @@ vi.mock("@minecraft/server", () => ({
     },
     afterEvents: { entityHitEntity: { subscribe: game.hit } },
     getEntity: (id: string) =>
-      id === game.entity.id ? game.entity : undefined,
+      id === "table"
+        ? { id, typeId: CAMP_TABLE_TYPE, isValid: true }
+        : id === game.entity.id
+          ? game.entity
+          : undefined,
   },
   system: {
     get currentTick() {
@@ -257,21 +263,9 @@ it("shares the hit and server switch cooldown, rejects non-server switches, and 
 });
 
 function tableHandlers() {
-  const placeOnTable = vi.fn<GasLanternActions["placeOnTable"]>();
+  const placeOnTop = vi.fn<GasLanternActions["placeOnTop"]>();
   const actions = {
-    placeOnTable,
-    placeOnTop: (
-      _surface: unknown,
-      {
-        host,
-        hostType: _hostType,
-        ...cmd
-      }: import("../../../src/application/shared/placeOnTop").TopRequest,
-    ) =>
-      placeOnTable({
-        ...cmd,
-        table: host as import("../../../src/domain/camp/table").TableId,
-      }),
+    placeOnTop,
   } as unknown as GasLanternActions;
   const topHosts = campTopHosts();
   const placeHostedOnTop = registerGasLantern(
@@ -286,7 +280,7 @@ function tableHandlers() {
     for (const [callback] of game.run.mock.calls) callback();
     game.run.mockClear();
   };
-  return { placeOnTable, placeHostedOnTop, interact, script, flush };
+  return { placeOnTop, placeHostedOnTop, interact, script, flush };
 }
 
 function tableEvent(held: string | undefined, typeId = CAMP_TABLE_TYPE) {
@@ -311,17 +305,23 @@ function tableEvent(held: string | undefined, typeId = CAMP_TABLE_TYPE) {
 }
 
 it("cancels a lantern used on a table, dedupes in a tick, and places at the aim", () => {
-  const { placeOnTable, interact, flush } = tableHandlers();
-  placeOnTable.mockReturnValue("full");
+  const { placeOnTop, interact, flush } = tableHandlers();
+  placeOnTop.mockReturnValue("full");
   const event = tableEvent(GAS_LANTERN_ITEM);
   interact(event);
   interact(event);
   expect(event.cancel).toBe(true);
-  expect(placeOnTable).not.toHaveBeenCalled();
+  expect(placeOnTop).not.toHaveBeenCalled();
   flush();
-  expect(placeOnTable).toHaveBeenCalledOnce();
-  const command = defined(placeOnTable.mock.calls[0], "placement")[0];
-  expect(command).toMatchObject({ player: "p", table: "table", slot: 2 });
+  expect(placeOnTop).toHaveBeenCalledOnce();
+  const [surface, command] = defined(placeOnTop.mock.calls[0], "placement");
+  expect(surface).toBe(CAMP_TABLE_TOP);
+  expect(command).toMatchObject({
+    player: "p",
+    hostType: CAMP_TABLE_HOST_TYPE,
+    host: "table",
+    slot: 2,
+  });
   expect(command.aim?.x).toBeCloseTo(6);
   expect(command.aim?.z).toBeCloseTo(0);
   expect(event.player.onScreenDisplay.setActionBar).toHaveBeenCalledWith({
@@ -330,7 +330,7 @@ it("cancels a lantern used on a table, dedupes in a tick, and places at the aim"
 });
 
 it("leaves other items, empty hands, and other entities alone", () => {
-  const { placeOnTable, interact, flush } = tableHandlers();
+  const { placeOnTop, interact, flush } = tableHandlers();
   for (const event of [
     tableEvent(undefined),
     tableEvent("minecraft:stick"),
@@ -340,11 +340,11 @@ it("leaves other items, empty hands, and other entities alone", () => {
     expect(event.cancel).toBe(false);
   }
   flush();
-  expect(placeOnTable).not.toHaveBeenCalled();
+  expect(placeOnTop).not.toHaveBeenCalled();
 });
 
 it("accepts only server table test requests with a local point", () => {
-  const { placeOnTable, script } = tableHandlers();
+  const { placeOnTop, script } = tableHandlers();
   const send = (message: string, sourceType = "Server") =>
     script({
       id: TEST_GAS_LANTERN_ON_TABLE_EVENT,
@@ -354,18 +354,21 @@ it("accepts only server table test requests with a local point", () => {
   for (const message of ["table", "table 0", "table 1 2 3", "table 1e2 0"])
     send(message);
   send("table 1 2", "Entity");
-  expect(placeOnTable).not.toHaveBeenCalled();
+  send("missing 1 2");
+  send("lantern 1 2");
+  expect(placeOnTop).not.toHaveBeenCalled();
   send(" table  -3.25 4 ");
-  expect(placeOnTable).toHaveBeenCalledExactlyOnceWith({
-    table: "table",
+  expect(placeOnTop).toHaveBeenCalledExactlyOnceWith(CAMP_TABLE_TOP, {
+    hostType: CAMP_TABLE_HOST_TYPE,
+    host: "table",
     slot: 0,
     aim: { x: -3.25, z: 4 },
   });
 });
 
 it("places the held lantern on a given host once per tick and declines other items", () => {
-  const { placeOnTable, placeHostedOnTop, flush } = tableHandlers();
-  placeOnTable.mockReturnValue("full");
+  const { placeOnTop, placeHostedOnTop, flush } = tableHandlers();
+  placeOnTop.mockReturnValue("full");
   const { target, player } = tableEvent(GAS_LANTERN_ITEM);
   const holder = Object.assign(new game.Player(), {
     ...player,
@@ -377,12 +380,12 @@ it("places the held lantern on a given host once per tick and declines other ite
   expect(placeHostedOnTop(asPlayer, host)).toBe(true);
   expect(placeHostedOnTop(asPlayer, host)).toBe(true);
   flush();
-  expect(placeOnTable).toHaveBeenCalledOnce();
+  expect(placeOnTop).toHaveBeenCalledOnce();
   holder.held = "minecraft:stick";
   game.tick++;
   expect(placeHostedOnTop(asPlayer, host)).toBe(false);
   holder.held = "";
   expect(placeHostedOnTop(asPlayer, host)).toBe(false);
   flush();
-  expect(placeOnTable).toHaveBeenCalledOnce();
+  expect(placeOnTop).toHaveBeenCalledOnce();
 });

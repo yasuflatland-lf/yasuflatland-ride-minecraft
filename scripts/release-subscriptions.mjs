@@ -1,9 +1,6 @@
 import { parseSync } from "@swc/core";
 
-export const RELEASE_RECEIVER_IDS = [
-  "yasu_ride:test_input",
-  "yasu_build:structures",
-];
+export const RELEASE_RECEIVER_IDS = ["yasu_build:structures"];
 
 function returnedExpression(fn) {
   if (

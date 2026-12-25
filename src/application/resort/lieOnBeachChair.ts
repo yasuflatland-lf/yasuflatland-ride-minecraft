@@ -1,10 +1,15 @@
 import type { BeachChairId } from "../../domain/resort/ids";
+import { BEACH_CHAIR_SPEC } from "../../domain/resort/spec";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { Logger } from "../shared/ports/logger";
 import { RiderWatch } from "../shared/riderWatch";
 import type { BeachChairRiderWorld } from "./ports/beachChairRider";
 
+const scansPerPose =
+  BEACH_CHAIR_SPEC.poseRefreshTicks / BEACH_CHAIR_SPEC.dismountScanTicks;
+
 export class LieOnBeachChair {
+  private scan = 0;
   private readonly watch: RiderWatch<BeachChairId>;
 
   constructor(
@@ -14,7 +19,9 @@ export class LieOnBeachChair {
     this.watch = new RiderWatch(
       { riderOf: (id) => this.world.riderOf(id) },
       {
-        onSeated: (_id, player) => this.world.playLounge(player),
+        onSeated: (_id, player) => {
+          if (this.scan === 0) this.world.playLounge(player);
+        },
         onGone: (id, player) => this.world.placeBeside(id, player),
       },
       log,
@@ -42,5 +49,6 @@ export class LieOnBeachChair {
 
   refresh(loaded: readonly BeachChairId[]): void {
     this.watch.refresh(loaded);
+    this.scan = (this.scan + 1) % scansPerPose;
   }
 }

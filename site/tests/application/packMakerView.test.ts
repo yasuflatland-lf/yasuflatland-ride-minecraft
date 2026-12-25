@@ -12,7 +12,7 @@ const bytes = encodeNbt({ format_version: 1, size: { list: [2, 3, 4] } });
 const file = { fileName: "a.mcstructure", bytes, byteLength: bytes.length };
 const state = reduce(
   { ...initialState, packName: "house_pack" },
-  { type: "filesAdded", files: [file] },
+  { type: "filesAdded", notAdded: null, files: [file] },
 );
 const valid: RowView = {
   key: 1,
@@ -52,6 +52,7 @@ describe("pack maker view", () => {
     const result = view(
       reduce(state, {
         type: "filesAdded",
+        notAdded: null,
         files: [{ ...file, fileName: "b.mcstructure", bytes: large }],
       }),
     );
@@ -67,6 +68,7 @@ describe("pack maker view", () => {
   it("matches errors by current index and keeps identifiers for duplicates", () => {
     const added = reduce(state, {
       type: "filesAdded",
+      notAdded: null,
       files: [file, { ...file, fileName: "bad.txt" }, file],
     });
     const removed = reduce(added, { type: "rowRemoved", key: 1 });

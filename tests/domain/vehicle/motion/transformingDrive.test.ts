@@ -59,7 +59,12 @@ import {
   surfacePolicy,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
-import { type Body, engineStep } from "../../../support/engineModel";
+import {
+  type Body,
+  engineStep,
+  GRAVITY,
+  VERTICAL_DRAG,
+} from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
 const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
@@ -103,6 +108,65 @@ it("restores valid forms and applies each transforming kind's water policy on it
       }
     }),
     { examples: [...FORMS, undefined].map((value): [typeof value] => [value]) },
+  );
+});
+
+it("keeps hovering under one or two cells of overhead water for either policy", async () => {
+  await fc.assert(
+    fc.property(fc.double({ min: 0.001, max: 0.999, noNaN: true }), (y) => {
+      for (const Drive of [SuvDrive, ScooterDrive]) {
+        for (const cells of [1, 2]) {
+          const drive = new Drive(0, { form: "hover" });
+          drive.step(IDLE, {
+            ...context(),
+            onGround: false,
+            location: { x: 0, y, z: 0 },
+            solidAt: () => false,
+            waterAt: (o) => y + o.y >= 1 && y + o.y < cells + 1,
+          });
+          expect(drive.form).toBe("hover");
+        }
+      }
+    }),
+  );
+});
+
+it("keeps the scooter on the floor for 60 ticks in thin flow", async () => {
+  await fc.assert(
+    fc.property(fc.double({ min: 0, max: 1, noNaN: true }), (moveY) => {
+      for (let step: number = MOTION.thinFlowFromStep; step <= 7; step++) {
+        const drive = new ScooterDrive(0, {});
+        let body: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
+        let y = 0;
+        let vy = 0;
+        for (let tick = 0; tick < 60; tick++) {
+          const onGround = y === 0;
+          const { impulse } = drive.step(
+            { ...IDLE, moveY },
+            {
+              ...context(),
+              tick,
+              onGround,
+              location: { ...body.pos, y },
+              velocity: { ...body.vel, y: vy },
+              waterAt: (o) => Math.floor(y + o.y) === 0,
+              flowStepAt: (o) => (Math.floor(y + o.y) === 0 ? step : undefined),
+              solidAt: (o) => y + o.y < 0,
+            },
+          );
+          body = engineStep(
+            body,
+            impulse,
+            { mu: MOTION.defaultFriction },
+            onGround,
+          ).body;
+          vy += impulse.y;
+          y = Math.max(0, y + vy);
+          vy = y === 0 ? 0 : (vy - GRAVITY) * VERTICAL_DRAG;
+          expect(y).toBeLessThanOrEqual(0.01);
+        }
+      }
+    }),
   );
 });
 
@@ -287,7 +351,7 @@ it("exposes each step's mapped input, water depth and resulting bank to a kind",
           input: inputFor(raw, drive.form),
           waterDepth: waterDepthAt(
             ctx.location,
-            ctx.waterAt,
+            ctx,
             SUV_TRANSFORMING.carHeight,
           ),
         });
@@ -738,7 +802,7 @@ const shoreStep: TickContext["solidAt"] = (o) =>
 function submarineImpulseWithoutRise(raw: RawInput, ctx: TickContext): number {
   const waterDepth = waterDepthAt(
     ctx.location,
-    ctx.waterAt,
+    ctx,
     SUV_TRANSFORMING.carHeight,
   );
   return verticalImpulse(

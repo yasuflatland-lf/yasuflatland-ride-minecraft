@@ -67,11 +67,40 @@ module.exports = {
       to: { path: ["^src/infrastructure/", "(?:^|/)@minecraft/"] },
     },
     {
+      name: "unstable-minecraft-module",
+      severity: "error",
+      from: { path: "^src/" },
+      to: {
+        path: packagePath("@minecraft/[^/]+"),
+        pathNot: packagePath("@minecraft/(?:server|server-ui|vanilla-data)"),
+      },
+    },
+    {
+      name: "layer-imports-test-pack",
+      comment:
+        "The layers never import the in-game test pack; the test pack imports the layers (ADR 0065).",
+      severity: "error",
+      from: { path: `^src/${LAYER}/` },
+      to: { path: TEST_PACK },
+    },
+    {
+      name: "nothing-imports-main",
+      severity: "error",
+      from: {},
+      to: { path: "^src/main\\.ts$" },
+    },
+    {
+      name: "only-main-imports-bootstrap",
+      severity: "error",
+      from: { pathNot: "^src/main\\.ts$" },
+      to: { path: "^src/infrastructure/bootstrap\\.ts$" },
+    },
+    {
       name: "main-imports-only-bootstrap",
       comment: "src/main.ts only calls bootstrap() (ADR 0012).",
       severity: "error",
       from: { path: "^src/main\\.ts$" },
-      to: { pathNot: ["^src/infrastructure/bootstrap\\.ts$", TEST_PACK] },
+      to: { pathNot: "^src/infrastructure/bootstrap\\.ts$" },
     },
     {
       name: "feature-imports-other-feature",
@@ -100,6 +129,14 @@ module.exports = {
       to: { path: KINDS },
     },
     {
+      name: "bootstrap-imports-kind",
+      comment:
+        "Bootstrap wires features and the vehicle installer wires kinds (ADR 0221).",
+      severity: "error",
+      from: { path: "^src/infrastructure/bootstrap\\.ts$" },
+      to: { path: "^src/infrastructure/vehicle/kinds/" },
+    },
+    {
       name: "infrastructure-core-imports-kind",
       comment: "Only install.ts wires infrastructure kinds (ADR 0221).",
       severity: "error",
@@ -108,6 +145,12 @@ module.exports = {
         pathNot: "^src/infrastructure/vehicle/(?:kinds/|install\\.ts$)",
       },
       to: { path: "^src/infrastructure/vehicle/kinds/" },
+    },
+    {
+      name: "infrastructure-kind-imports-install",
+      severity: "error",
+      from: { path: "^src/infrastructure/vehicle/kinds/" },
+      to: { path: "^src/infrastructure/vehicle/install\\.ts$" },
     },
     {
       name: "infrastructure-kind-imports-other-kind",
@@ -151,7 +194,7 @@ module.exports = {
       comment: "kind.ts imports nothing, not even a package (ADR 0055).",
       severity: "error",
       from: { path: "^src/domain/vehicle/kind\\.ts$" },
-      to: { pathNot: TEST_PACK },
+      to: {},
     },
     {
       name: "no-circular",

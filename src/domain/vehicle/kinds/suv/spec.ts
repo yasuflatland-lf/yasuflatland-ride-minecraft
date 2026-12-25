@@ -46,14 +46,14 @@ export const SUV_SPEC = Object.freeze({
   takeoffClimb: 0.075, // blocks/tick; 20 ticks lift the vehicle 1.5 blocks
   landingSink: 0.15, // blocks/tick
   maxClimb: 0.3, // blocks/tick, up or down, with Jump held or the stick pulled back (ADR 0032)
-  // Engine drag per tick with gravity off. The flight_cruise in-game test
-  // reports the measured horizontal value.
+  // Engine drag per tick with gravity off. The `cruise` step of the flight_course
+  // in-game test reports the measured horizontal value.
   flightDrag: 0.91,
   flightVerticalDrag: 0.98,
   // Submarine (ADR 0040)
   maxWaterSpeed: 0.5, // blocks/tick
-  // Engine drag per tick in water with gravity off, as the submarine_dive
-  // in-game test measured it (0.833 horizontal, 0.836 vertical).
+  // Engine drag per tick in water with gravity off, as the `dive` step of the
+  // submarine_course in-game test measured it (0.833 horizontal, 0.836 vertical).
   waterDrag: 0.83,
   waterVerticalDrag: 0.84,
   floatDraft: 1.8075, // preserves the three-quarter-height float line (ADR 0267).

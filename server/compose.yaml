@@ -1,6 +1,6 @@
 # Dev Bedrock Dedicated Server (ADR 0015). Start it with `pnpm server:up` or
 # `pnpm server:restart`, which set BDS_TRANSPORT and BDS_UDP_PORTS and write the
-# dev-only manifests in data/dev-manifests (ADR 0062).
+# three dev-only manifests in data/dev-manifests (ADR 0062).
 name: yasuflatland-ride-dev
 services:
   bds:
@@ -45,6 +45,12 @@ services:
       - type: bind
         source: ./data/dev-manifests/yasu_ride_bp/manifest.json
         target: /data/behavior_packs/yasu_ride_bp/manifest.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./data/dev-manifests/yasu_ride_test_bp/manifest.json
+        target: /data/behavior_packs/yasu_ride_test_bp/manifest.json
         read_only: true
         bind:
           create_host_path: false

@@ -17,7 +17,12 @@ import { cellOf } from "../../../domain/shared/cells";
 import { searchExitCell } from "../../../domain/shared/exitSearch";
 import { snapYaw4 } from "../../../domain/shared/facing";
 import { decodeHost } from "../../../domain/shared/hosted";
-import { asPlayerId, type PlayerId } from "../../../domain/shared/ids";
+import {
+  asDimensionId,
+  asPlayerId,
+  type PlayerId,
+} from "../../../domain/shared/ids";
+import { staysNearGear } from "../../../domain/shared/seatReturn";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { loadedEntityIds } from "../../shared/entities";
 import { messageKey, NAMESPACE } from "../../shared/identifiers";
@@ -44,6 +49,13 @@ interface RoofTentRecord {
   state: RoofTentState;
   readonly dimension: Dimension;
   readonly location: Vec3;
+}
+
+function nearTent(tent: RoofTentRecord, player: Entity): boolean {
+  return staysNearGear(
+    { dimension: asDimensionId(tent.dimension.id), at: tent.location },
+    { dimension: asDimensionId(player.dimension.id), at: player.location },
+  );
 }
 
 export class RoofTentOccupants {
@@ -162,6 +174,14 @@ export class RoofTentOccupants {
     }
   }
 
+  reseat(playerId: PlayerId, id: RoofTentId): void {
+    if (!roofTentEntity(id)) return;
+    const tent = this.record(id);
+    const player = world.getEntity(playerId);
+    if (!tent || !player?.isValid || !nearTent(tent, player)) return;
+    this.moveInside(playerId, id);
+  }
+
   conceal(playerId: PlayerId): void {
     try {
       const player = playerById(playerId);
@@ -196,7 +216,7 @@ export class RoofTentOccupants {
   placeOutside(playerId: PlayerId, id: RoofTentId): void {
     const tent = this.record(id);
     const occupant = world.getEntity(playerId);
-    if (!tent || !occupant?.isValid) return;
+    if (!tent || !occupant?.isValid || !nearTent(tent, occupant)) return;
     // Search around the saved entrance at ground height, including when the host
     // has already disappeared. Never fall back to teleporting onto the roof.
     const isSafe = makeSafeStand(tent.dimension, {
