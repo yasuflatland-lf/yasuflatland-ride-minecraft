@@ -257,6 +257,7 @@ import {
   scooterStand,
   scooterTakeoffGround,
   scooterTakeoffWater,
+  scooterThinWater,
   scooterWaterFloat,
   scooterWaterSurface,
 } from "./scooter";
@@ -368,6 +369,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   bulldozer_boost_release: bulldozerBoostRelease,
 
   scooter_accel: scooterAccel,
+  scooter_thin_water: scooterThinWater,
   scooter_water_surface: scooterWaterSurface,
   scooter_water_float: scooterWaterFloat,
   scooter_takeoff_ground: scooterTakeoffGround,
