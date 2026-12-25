@@ -1,8 +1,17 @@
 import type { Entity, Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
-import { DutchOvenActions } from "../../../src/application/camp/dutchOven";
-import { GasLanternActions } from "../../../src/application/camp/gasLantern";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
+import { HitDutchOven } from "../../../src/application/camp/hitDutchOven";
+import { HitGasLantern } from "../../../src/application/camp/hitGasLantern";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
+import { PlaceDutchOven } from "../../../src/application/camp/placeDutchOven";
+import { PlaceDutchOvenOnFirePit } from "../../../src/application/camp/placeDutchOvenOnFirePit";
+import { PlaceGasLantern } from "../../../src/application/camp/placeGasLantern";
+import { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
+import type { DutchOvenWorld } from "../../../src/application/camp/ports/dutchOven";
+import type { GasLanternWorld } from "../../../src/application/camp/ports/gasLantern";
+import { SwitchGasLantern } from "../../../src/application/camp/switchGasLantern";
+import { ToggleDutchOvenLid } from "../../../src/application/camp/toggleDutchOvenLid";
+import { UncoverEmptyFirePits } from "../../../src/application/camp/uncoverEmptyFirePits";
 import type { TopHostWorld } from "../../../src/application/shared/placeOnTop";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import type { BedrockGasLanternWorld } from "../../../src/infrastructure/camp/bedrock/bedrockGasLanternWorld";
@@ -101,25 +110,29 @@ it.each(["lantern", "oven"] as const)(
     let available = true;
     registry.registerHost({ ...top, isTopNow: () => available });
     const world = placementWorld(kind);
+    const lanterns = world as unknown as GasLanternWorld;
+    const ovens = world as unknown as DutchOvenWorld;
     const placeHostedOnTop =
       kind === "lantern"
         ? registerGasLantern(
-            new GasLanternActions(
-              world as unknown as ConstructorParameters<
-                typeof GasLanternActions
-              >[0],
-              GAS_LANTERN_ON_TOP,
-            ),
+            {
+              place: new PlaceGasLantern(lanterns),
+              onTop: new PlaceItemOnTop(lanterns, GAS_LANTERN_ON_TOP),
+              switchLantern: new SwitchGasLantern(lanterns),
+              hit: new HitGasLantern(lanterns),
+            },
             world as unknown as BedrockGasLanternWorld,
             registry,
           )
         : registerDutchOven(
-            new DutchOvenActions(
-              world as unknown as ConstructorParameters<
-                typeof DutchOvenActions
-              >[0],
-              DUTCH_OVEN_ON_TOP,
-            ),
+            {
+              place: new PlaceDutchOven(ovens),
+              onFirePit: new PlaceDutchOvenOnFirePit(ovens),
+              onTop: new PlaceItemOnTop(ovens, DUTCH_OVEN_ON_TOP),
+              toggleLid: new ToggleDutchOvenLid(ovens),
+              hit: new HitDutchOven(ovens),
+              uncover: new UncoverEmptyFirePits(ovens),
+            },
             new HostedItemsGuard([], { warn: vi.fn() }),
             registry,
           );
@@ -218,22 +231,28 @@ it.each(["lantern", "oven"] as const)(
     );
     const world = placementWorld(kind);
     if (kind === "lantern") {
-      const adapter = world as unknown as ConstructorParameters<
-        typeof GasLanternActions
-      >[0];
+      const adapter = world as unknown as GasLanternWorld;
       registerTestGasLantern(
-        new GasLanternActions(adapter, GAS_LANTERN_ON_TOP),
+        {
+          switchLantern: new SwitchGasLantern(adapter),
+          hit: new HitGasLantern(adapter),
+        },
         registry,
-        new GasLanternActions(freeOfCharge(adapter), GAS_LANTERN_ON_TOP),
+        new PlaceItemOnTop(freeOfCharge(adapter), GAS_LANTERN_ON_TOP),
       );
     } else {
-      const adapter = world as unknown as ConstructorParameters<
-        typeof DutchOvenActions
-      >[0];
+      const adapter = world as unknown as DutchOvenWorld;
+      const freeOvens = freeOfCharge(adapter);
       registerTestDutchOven(
-        new DutchOvenActions(adapter, DUTCH_OVEN_ON_TOP),
+        {
+          toggleLid: new ToggleDutchOvenLid(adapter),
+          hit: new HitDutchOven(adapter),
+        },
         registry,
-        new DutchOvenActions(freeOfCharge(adapter), DUTCH_OVEN_ON_TOP),
+        {
+          onFirePit: new PlaceDutchOvenOnFirePit(freeOvens),
+          onTop: new PlaceItemOnTop(freeOvens, DUTCH_OVEN_ON_TOP),
+        },
       );
     }
     const id =

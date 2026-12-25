@@ -1,12 +1,12 @@
 import type { Entity, Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type {
-  VehicleHostLookup,
-  VehicleHostState,
-} from "../../../src/application/shared/ports/vehicleHost";
+  HostLookup,
+  HostState,
+} from "../../../src/application/shared/ports/hostLookup";
 import { entranceWorld } from "../../../src/domain/camp/roofTent/access";
 import { asDimensionId } from "../../../src/domain/shared/ids";
-import type { RoofTentMount } from "../../../src/domain/shared/roofTent";
+import type { RoofMount } from "../../../src/domain/shared/roofMount";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import {
   createEntranceReach,
@@ -20,11 +20,11 @@ vi.mock("@minecraft/server", async () =>
 );
 beforeEach(() => resetFakeBedrock());
 
-const mount = SUV_PROFILE.roofTent as RoofTentMount;
+const mount = SUV_PROFILE.roofMount as RoofMount;
 const hostPose = { location: { x: 10, y: 64, z: -5 }, yaw: 30 };
 const present = (
-  overrides: Partial<Extract<VehicleHostState, { status: "present" }>> = {},
-): VehicleHostState => ({
+  overrides: Partial<Extract<HostState, { status: "present" }>> = {},
+): HostState => ({
   status: "present",
   dimensionId: asDimensionId("minecraft:overworld"),
   ...hostPose,
@@ -47,7 +47,7 @@ const farAway = (): Player =>
   ({ location: { x: 500, y: 64, z: 500 } }) as unknown as Player;
 
 it("reaches the entrance of the hosting vehicle by its marker id", () => {
-  const lookup = vi.fn<VehicleHostLookup>(() => present());
+  const lookup = vi.fn<HostLookup>(() => present());
   const reach = createEntranceReach(lookup);
   expect(reach(tentWith("vehicle:car-1"), atEntrance())).toBe(true);
   expect(lookup).toHaveBeenCalledExactlyOnceWith("car-1");
@@ -55,7 +55,7 @@ it("reaches the entrance of the hosting vehicle by its marker id", () => {
 });
 
 it("refuses without consulting the lookup when the marker is missing or not a vehicle host", () => {
-  const lookup = vi.fn<VehicleHostLookup>(() => present());
+  const lookup = vi.fn<HostLookup>(() => present());
   const reach = createEntranceReach(lookup);
   for (const marker of [undefined, 5, "", "fire_pit:pit:0"]) {
     expect(reach(tentWith(marker), atEntrance())).toBe(false);
@@ -64,8 +64,8 @@ it("refuses without consulting the lookup when the marker is missing or not a ve
 });
 
 it.each([
-  ["unknown", { status: "unknown" } as VehicleHostState],
-  ["removed", { status: "removed" } as VehicleHostState],
+  ["unknown", { status: "unknown" } as HostState],
+  ["removed", { status: "removed" } as HostState],
   ["a host without a tent mount", present({ mount: undefined })],
 ])("refuses when the host is %s", (_, state) => {
   const reach = createEntranceReach(() => state);

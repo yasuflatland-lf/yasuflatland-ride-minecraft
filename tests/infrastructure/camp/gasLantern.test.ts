@@ -4,8 +4,11 @@ import type {
 } from "@minecraft/server";
 import { Player as EnginePlayer } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
-import { GasLanternActions } from "../../../src/application/camp/gasLantern";
+import { HitGasLantern } from "../../../src/application/camp/hitGasLantern";
 import { CAMP_TABLE_HOST_TYPE } from "../../../src/application/camp/hostedKind";
+import { PlaceGasLantern } from "../../../src/application/camp/placeGasLantern";
+import { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
+import { SwitchGasLantern } from "../../../src/application/camp/switchGasLantern";
 import { asGasLanternId } from "../../../src/domain/camp/gasLantern";
 import { CAMP_TABLE_TOP } from "../../../src/domain/camp/spec";
 import { asDimensionId } from "../../../src/domain/shared/ids";
@@ -120,7 +123,12 @@ function fixture() {
     isHostAreaLoaded: () => true,
     hostExists: () => true,
   };
-  const actions = new GasLanternActions(world, GAS_LANTERN_ON_TOP);
+  const actions = {
+    place: new PlaceGasLantern(world),
+    onTop: new PlaceItemOnTop(world, GAS_LANTERN_ON_TOP),
+    switchLantern: new SwitchGasLantern(world),
+    hit: new HitGasLantern(world),
+  };
   const topHosts = campTopHosts();
   registerGasLantern(
     actions,
@@ -130,7 +138,7 @@ function fixture() {
   registerTestGasLantern(
     actions,
     topHosts,
-    new GasLanternActions(freeOfCharge(world), GAS_LANTERN_ON_TOP),
+    new PlaceItemOnTop(freeOfCharge(world), GAS_LANTERN_ON_TOP),
   );
   return world;
 }
@@ -277,17 +285,17 @@ it("shares the hit and server switch cooldown, rejects non-server switches, and 
 });
 
 function tableHandlers() {
-  const placeOnTop = vi.fn<GasLanternActions["placeOnTop"]>();
+  const placeOnTop = vi.fn<PlaceItemOnTop["execute"]>();
   const actions = {
-    placeOnTop,
-  } as unknown as GasLanternActions;
+    onTop: { execute: placeOnTop },
+  } as unknown as Parameters<typeof registerGasLantern>[0];
   const topHosts = campTopHosts();
   const placeHostedOnTop = registerGasLantern(
     actions,
     { relayLoaded: vi.fn() } as unknown as BedrockGasLanternWorld,
     topHosts,
   );
-  registerTestGasLantern(actions, topHosts, actions);
+  registerTestGasLantern(actions, topHosts, actions.onTop);
   const interact = defined(
     onPlayerInteractWithEntity.mock.calls[0]?.[0],
     "interact",

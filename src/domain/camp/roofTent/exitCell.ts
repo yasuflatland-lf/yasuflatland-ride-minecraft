@@ -1,7 +1,7 @@
 import { type Cell, cellOf } from "../../shared/cells";
 import type { Facing4 } from "../../shared/facing";
 import { LocalFrame } from "../../shared/frame";
-import type { RoofTentMount } from "../../shared/roofTent";
+import type { RoofMount } from "../../shared/roofMount";
 import { distanceXZ, forward, type Vec3 } from "../../shared/vec";
 import { entranceWorld } from "./access";
 
@@ -9,7 +9,7 @@ const EXIT_STEP = 1;
 const CELL_ROUNDING_MARGIN = 2 * EXIT_STEP;
 
 export function exitCell(
-  mount: RoofTentMount,
+  mount: RoofMount,
   host: { location: Vec3; yaw: number },
   facing: Facing4,
 ): Cell {

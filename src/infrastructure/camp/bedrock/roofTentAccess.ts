@@ -1,5 +1,5 @@
 import { type Entity, type Player, world } from "@minecraft/server";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import {
   canReachEntrance,
   canSeeEntryHint,
@@ -11,7 +11,7 @@ import { ROOF_TENT_HOST_PROPERTY, ROOF_TENT_TYPE } from "../identifiers";
 import type { RoofTentFootAccess } from "./handlers/roofTentEnter";
 
 export function createEntranceReach(
-  lookup: VehicleHostLookup,
+  lookup: HostLookup,
 ): (tent: Entity, player: Player) => boolean {
   return (tent, player) => {
     const marker = tent.getDynamicProperty(ROOF_TENT_HOST_PROPERTY);
@@ -27,9 +27,7 @@ export function createEntranceReach(
   };
 }
 
-export function createHostedTents(
-  lookup: VehicleHostLookup,
-): RoofTentFootAccess {
+export function createHostedTents(lookup: HostLookup): RoofTentFootAccess {
   const hostOf = (tent: Entity): string | undefined => {
     const marker = tent.getDynamicProperty(ROOF_TENT_HOST_PROPERTY);
     if (typeof marker !== "string") return undefined;

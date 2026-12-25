@@ -1,19 +1,26 @@
-import {
-  DutchOvenActions,
-  dutchOvenHostedKind,
-} from "../../../application/camp/dutchOven";
-import { FirePitActions } from "../../../application/camp/firePit";
-import {
-  GasLanternActions,
-  gasLanternHostedKind,
-} from "../../../application/camp/gasLantern";
 import { HitChair } from "../../../application/camp/hitChair";
+import { HitDutchOven } from "../../../application/camp/hitDutchOven";
+import { HitFirePit } from "../../../application/camp/hitFirePit";
+import { HitGasLantern } from "../../../application/camp/hitGasLantern";
 import { HitTable } from "../../../application/camp/hitTable";
+import { HostedItemsGuard } from "../../../application/camp/hostedItemsGuard";
+import {
+  dutchOvenHostedKind,
+  gasLanternHostedKind,
+} from "../../../application/camp/hostedKind";
 import { PlaceChair } from "../../../application/camp/placeChair";
+import { PlaceDutchOven } from "../../../application/camp/placeDutchOven";
+import { PlaceDutchOvenOnFirePit } from "../../../application/camp/placeDutchOvenOnFirePit";
+import { PlaceFirePit } from "../../../application/camp/placeFirePit";
+import { PlaceGasLantern } from "../../../application/camp/placeGasLantern";
+import { PlaceItemOnTop } from "../../../application/camp/placeItemOnTop";
 import { PlaceTable } from "../../../application/camp/placeTable";
-import { HostedItemsGuard } from "../../../application/shared/hostedItemsGuard";
+import { SwitchGasLantern } from "../../../application/camp/switchGasLantern";
+import { ToggleDutchOvenLid } from "../../../application/camp/toggleDutchOvenLid";
+import { ToggleFirePit } from "../../../application/camp/toggleFirePit";
+import { UncoverEmptyFirePits } from "../../../application/camp/uncoverEmptyFirePits";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
 import { consoleLogger } from "../../shared/consoleLogger";
 import type { GearOccupancyRegistry } from "../../shared/gear/gearOccupancy";
 import type { PlaceHostedOnTop } from "../../shared/gear/tableTop/hosted";
@@ -44,7 +51,7 @@ export function installCampGear(deps: {
   lightClaims: LightClaims;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
-  vehicleHost: VehicleHostLookup;
+  vehicleHost: HostLookup;
 }) {
   registerCampTopHosts(deps.topHosts);
   const chairs = new BedrockChairWorld(deps);
@@ -55,9 +62,21 @@ export function installCampGear(deps: {
   const hitTable = new HitTable(tables);
   registerTable(new PlaceTable(tables), hitTable);
   const pitDeps = { ...deps, firePitCover: new FirePitCover() };
-  const firePits = new FirePitActions(new BedrockFirePitWorld(pitDeps));
+  const firePitWorld = new BedrockFirePitWorld(pitDeps);
+  const firePits = {
+    place: new PlaceFirePit(firePitWorld),
+    toggle: new ToggleFirePit(firePitWorld),
+    hit: new HitFirePit(firePitWorld),
+  };
   const ovens = new BedrockDutchOvenWorld(pitDeps);
-  const dutchOvens = new DutchOvenActions(ovens, DUTCH_OVEN_ON_TOP);
+  const dutchOvens = {
+    place: new PlaceDutchOven(ovens),
+    onFirePit: new PlaceDutchOvenOnFirePit(ovens),
+    onTop: new PlaceItemOnTop(ovens, DUTCH_OVEN_ON_TOP),
+    toggleLid: new ToggleDutchOvenLid(ovens),
+    hit: new HitDutchOven(ovens),
+    uncover: new UncoverEmptyFirePits(ovens),
+  };
   const gasLanternWorld = new BedrockGasLanternWorld(
     deps,
     createGasLanternLight(deps.lightClaims),
@@ -71,10 +90,12 @@ export function installCampGear(deps: {
     deps.topHosts,
   );
   registerFirePit(firePits);
-  const gasLanterns = new GasLanternActions(
-    gasLanternWorld,
-    GAS_LANTERN_ON_TOP,
-  );
+  const gasLanterns = {
+    place: new PlaceGasLantern(gasLanternWorld),
+    onTop: new PlaceItemOnTop(gasLanternWorld, GAS_LANTERN_ON_TOP),
+    switchLantern: new SwitchGasLantern(gasLanternWorld),
+    hit: new HitGasLantern(gasLanternWorld),
+  };
   const placeLanternOnTop = registerGasLantern(
     gasLanterns,
     gasLanternWorld,
@@ -86,7 +107,7 @@ export function installCampGear(deps: {
   return {
     pitDeps,
     placeHostedOnTop,
-    gasLanternSwitchTarget: gasLanternSwitchTarget(gasLanterns),
+    gasLanternSwitchTarget: gasLanternSwitchTarget(gasLanterns.switchLantern),
     topHosts: deps.topHosts,
     hitChair,
     hitTable,

@@ -14,8 +14,8 @@ import {
 import { SleepInRoofTent } from "../../../application/camp/sleepInRoofTent";
 import { WatchRoofTentOccupants } from "../../../application/camp/watchRoofTentOccupants";
 import { GiveStarterItem } from "../../../application/shared/giveStarterItem";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
 import { Repaint } from "../../../application/shared/repaint";
 import type { SleepInBed } from "../../../application/shared/sleepInBed";
 import type { RoofTentId } from "../../../domain/camp/ids";
@@ -52,7 +52,7 @@ export function installRoofTents(deps: {
   occupancy: GearOccupancyRegistry;
   isVehicleSpace: SpaceCheck;
   isCampSpace: SpaceCheck;
-  vehicleHost: VehicleHostLookup;
+  vehicleHost: HostLookup;
   beds: BedrockBedWorld;
   sleep: SleepInBed;
 }) {

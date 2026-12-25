@@ -1,5 +1,5 @@
 import type { PaintPolicy } from "../shared/paint";
-import type { RoofTentMount } from "../shared/roofTent";
+import type { RoofMount } from "../shared/roofMount";
 import type { Vec2 } from "../shared/vec";
 import type { EquipmentRule } from "./equipment/equipment";
 import type { HintZones } from "./hints";
@@ -116,8 +116,8 @@ export interface VehicleProfile {
   readonly placementGift?: PlacementGift;
   /** Available switches, in cab monitor screen order (ADR 0139). */
   readonly equipment?: EquipmentRule;
-  /** Roof tent mount (see the roof tent ADR, issue #1079). Absent = no mount: sportsboat and bulldozer have none. */
-  readonly roofTent?: RoofTentMount;
+  /** Present when this kind has a roof mount (ADR 0200). */
+  readonly roofMount?: RoofMount;
 }
 
 /** The ram half width the core never exceeds for this profile (ADR 0180). */

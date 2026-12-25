@@ -1,5 +1,5 @@
+import type { HostLookup } from "../../application/shared/ports/hostLookup";
 import type { SpaceCheck } from "../../application/shared/ports/space";
-import type { VehicleHostLookup } from "../../application/shared/ports/vehicleHost";
 import { SleepInBed } from "../../application/shared/sleepInBed";
 import { BedrockBedWorld } from "../shared/bedrockBedWorld";
 import { playerById } from "../shared/engine/players";
@@ -22,7 +22,7 @@ export function installCamp(deps: {
   lightClaims: LightClaims;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
-  vehicleHost: VehicleHostLookup;
+  vehicleHost: HostLookup;
 }) {
   const gear = installCampGear(deps);
   const beds = new BedrockBedWorld({ player: playerById });

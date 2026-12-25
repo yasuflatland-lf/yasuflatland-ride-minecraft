@@ -1,6 +1,6 @@
-import { rowHoldingFeet } from "../../shared/footRow";
 import type { Ticks } from "../../shared/ticks";
 import type { Vec3 } from "../../shared/vec";
+import { rowHoldingFeet } from "../footRow";
 import { MOTION } from "./constants";
 import type { Medium } from "./motion";
 
