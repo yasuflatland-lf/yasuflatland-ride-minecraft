@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { RoofTentOccupantWorld } from "../../../src/application/camp/ports/roofTentOccupant";
 import type { RoofTentId } from "../../../src/domain/camp/ids";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
 
 export class FakeRoofTentOccupantWorld implements RoofTentOccupantWorld {
@@ -28,11 +29,13 @@ export class FakeRoofTentOccupantWorld implements RoofTentOccupantWorld {
   placeOutside = vi.fn<RoofTentOccupantWorld["placeOutside"]>((player, id) => {
     this.calls.push(["placeOutside", player, id]);
   });
-  spawnCellOf = vi.fn<RoofTentOccupantWorld["spawnCellOf"]>(() => ({
-    x: 3,
-    y: 64,
-    z: 5,
-  }));
+  spawnCellOf = vi.fn<RoofTentOccupantWorld["spawnCellOf"]>(() =>
+    cellOf({
+      x: 3,
+      y: 64,
+      z: 5,
+    }),
+  );
   spawnSetters = (id: RoofTentId) => this.spawns.get(id) ?? [];
   addSpawnSetter = vi.fn<RoofTentOccupantWorld["addSpawnSetter"]>(
     (id, player) => {

@@ -4,6 +4,7 @@ import { PlaceDecor } from "../../../../src/application/vehicle/room/placeDecor"
 import { PressRoom } from "../../../../src/application/vehicle/room/pressRoom";
 import { PressStorage } from "../../../../src/application/vehicle/room/pressStorage";
 import { RemoveDecor } from "../../../../src/application/vehicle/room/removeDecor";
+import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { add3, sub3, type Vec3 } from "../../../../src/domain/shared/vec";
 import {
@@ -17,11 +18,11 @@ import { decorItemId } from "../../../support/decorIds";
 import { defined } from "../../../support/defined";
 import { FakeClock, FakeWorld, InMemoryRepo } from "../fakes";
 
-const floor = { x: 180, y: -60, z: 89 };
-const counter = { x: 179, y: -59, z: 89 };
+const floor = cellOf({ x: 180, y: -60, z: 89 });
+const counter = cellOf({ x: 179, y: -59, z: 89 });
 const eye = { x: 180.784, y: -57.48, z: 89.822 };
 const pose = { x: 180.5, y: -60, z: 90.5 };
-const recordedFloor = { x: -1, y: -60, z: 4 };
+const recordedFloor = cellOf({ x: -1, y: -60, z: 4 });
 const recordedEye = { x: -0.15, y: -58.48, z: 4.5 };
 const recordedPose = { x: -0.5, y: -60, z: 5.5 };
 const ids = {
@@ -94,7 +95,7 @@ function fixture(top = false, bottom = true, full = false, location = pose) {
 }
 
 function floorPress(
-  cell: Vec3,
+  cell: Cell,
   head: Vec3,
   x: number,
   z: number,

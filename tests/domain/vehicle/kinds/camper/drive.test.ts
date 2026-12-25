@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { cellOf } from "../../../../../src/domain/shared/cells";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
 import { CAMPING_GEAR_IDS } from "../../../../../src/domain/vehicle/kinds/camper/campingGear";
 import { CamperDrive } from "../../../../../src/domain/vehicle/kinds/camper/drive";
@@ -412,7 +413,9 @@ it("has no bed spawn cell before parking (ADR 0182)", async () => {
   await fc.assert(
     fc.property(
       fc.integer({ min: -720, max: 720 }),
-      fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
+      fc
+        .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
+        .map(cellOf),
       (yaw, cell) => {
         expect(
           camperRoom(new CamperDrive(yaw, {})).fixtures.bedSpawnCell(cell),

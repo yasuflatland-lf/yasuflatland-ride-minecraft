@@ -1,3 +1,4 @@
+import { type Cell, cellOf } from "../../../shared/cells";
 import { KEPT_BLOCKS } from "../../../shared/keptBlocks";
 import { distanceXZ, normalizeYaw, type Vec3 } from "../../../shared/vec";
 import { rectCells } from "../../cutArea";
@@ -8,7 +9,7 @@ import { BULLDOZER_SPEC, type PaverRule } from "./spec";
 
 export type CellClass = "solid" | "liquid" | "open";
 interface RoadPick {
-  readonly cell: Vec3;
+  readonly cell: Cell;
   readonly over: "land" | "liquid";
 }
 
@@ -59,7 +60,7 @@ export function roadPick(
   rule: PaverRule,
 ): RoadPick | undefined {
   const at = (y: number, over: RoadPick["over"]): RoadPick => ({
-    cell: { x: column.x, y, z: column.z },
+    cell: cellOf({ x: column.x, y, z: column.z }),
     over,
   });
   const above = classAt(ref + 1);
@@ -156,7 +157,7 @@ interface PaveInput {
 /** Return empty strips so the next sweep can measure travel even when terrain blocks placement (ADR 0181). */
 export function paveStep(
   input: PaveInput,
-  classAt: (cell: Vec3) => CellClass,
+  classAt: (cell: Cell) => CellClass,
 ): Pave | undefined {
   const rule = BULLDOZER_SPEC.paver;
   const { location, speed, halfWidth, block } = input;
@@ -182,16 +183,16 @@ function flightCells(
   travelYaw: number,
   halfWidth: number,
   depth: number,
-  classAt: (cell: Vec3) => CellClass,
+  classAt: (cell: Cell) => CellClass,
   rule: PaverRule,
-): Vec3[] {
+): Cell[] {
   const y = flightRow(location.y);
   return rectCells(location, travelYaw, {
     near: -(rule.bodyHalf + rule.flightGap + depth),
     far: -(rule.bodyHalf + rule.flightGap),
     halfWidth,
   })
-    .map(({ x, z }) => ({ x, y, z }))
+    .map(({ x, z }) => cellOf({ x, y, z }))
     .filter((cell) => classAt(cell) !== "solid");
 }
 
@@ -201,9 +202,9 @@ function groundCells(
   travelYaw: number,
   halfWidth: number,
   depth: number,
-  classAt: (cell: Vec3) => CellClass,
+  classAt: (cell: Cell) => CellClass,
   rule: PaverRule,
-): Vec3[] {
+): Cell[] {
   const ref = referenceRow(location.y);
   const picksIn = (near: number, far: number): RoadPick[] =>
     rectCells(location, travelYaw, { near, far, halfWidth }).flatMap(
@@ -211,7 +212,7 @@ function groundCells(
         const pick = roadPick(
           column,
           ref,
-          (row) => classAt({ x: column.x, y: row, z: column.z }),
+          (row) => classAt(cellOf({ x: column.x, y: row, z: column.z })),
           rule,
         );
         return pick === undefined ? [] : [pick];
@@ -222,7 +223,7 @@ function groundCells(
     -rule.bodyHalf,
     rule.bodyHalf + rule.lookAhead,
   ).filter((pick) => pick.over === "liquid");
-  const byColumn = new Map<string, Vec3>();
+  const byColumn = new Map<string, Cell>();
   for (const { cell } of [...trail, ...support]) {
     const key = `${cell.x},${cell.z}`;
     if (!byColumn.has(key)) byColumn.set(key, cell);

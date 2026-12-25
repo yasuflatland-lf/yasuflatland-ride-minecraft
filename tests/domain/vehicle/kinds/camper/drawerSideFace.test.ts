@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { cellOf } from "../../../../../src/domain/shared/cells";
 import { CamperDrive } from "../../../../../src/domain/vehicle/kinds/camper/drive";
 import {
   DRAWER_SPLIT_HEIGHT,
@@ -10,7 +11,7 @@ import { camperRoom } from "../../../../support/camperRoom";
 
 const pose = { x: 180.5, y: -60, z: 90.5, yaw: 0 };
 // Device cell (-2,-59,4) translated to the parked pose's counter cell, aisle +x.
-const cell = { x: 179, y: -59, z: 89 };
+const cell = cellOf({ x: 179, y: -59, z: 89 });
 const eye = { x: cell.x + 1.7, y: cell.y + 0.52, z: cell.z + 0.7 };
 const ctx = (tick: number) => ({
   tick,
@@ -78,11 +79,11 @@ it("uses the ray through an open upper drawer when a rerouted floor side face ha
   const d = drive(true, false);
   expect(
     camperRoom(d).storage.drawerTarget({
-      cell: {
+      cell: cellOf({
         x: 180,
         y: -60,
         z: 89,
-      },
+      }),
       eye: head,
       direction,
     }),

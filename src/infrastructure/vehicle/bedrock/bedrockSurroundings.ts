@@ -96,7 +96,7 @@ export class BedrockSurroundings implements SurroundingsWorld {
 
   blockTypes(
     vehicleId: VehicleId,
-    cells: readonly Vec3[],
+    cells: readonly Cell[],
   ): (string | undefined)[] {
     const vehicle = this.index.entity(vehicleId);
     if (!vehicle) return cells.map(() => undefined);

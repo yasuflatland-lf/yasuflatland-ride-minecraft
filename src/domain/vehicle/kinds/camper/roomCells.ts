@@ -1,10 +1,5 @@
 // The parked camper's room: its pose, its cells, and what may stand in them (ADR 0068).
-import {
-  type Cell,
-  cellCenter,
-  parseCell,
-  sameCell,
-} from "../../../shared/cells";
+import { type Cell, cellCenter, sameCell } from "../../../shared/cells";
 import { QUARTER_TURN } from "../../../shared/facing";
 import { normalizeYaw, type Vec2, type Vec3 } from "../../../shared/vec";
 import {
@@ -226,16 +221,14 @@ export function insideRoom(pose: HoldPose, feet: Vec3): boolean {
 }
 
 /** The world cell a press on bed block `cell` of a camper parked at `pose` respawns the player in; undefined when `cell` is no sleepable cell (ADR 0182). */
-export function bedSpawnCell(pose: HoldPose, cell: Vec3): Vec3 | undefined {
-  const pressedCell = parseCell(cell);
-  if (!pressedCell) return undefined;
+export function bedSpawnCell(pose: HoldPose, cell: Cell): Cell | undefined {
   const pressed = CAMPER_FURNITURE.find(
     ({ block, cells }) =>
       block !== undefined &&
       SLEEP_BLOCKS.has(block.type) &&
       cells.some((c) => {
         const at = localCellAt(pose, c);
-        return sameCell(at, pressedCell);
+        return sameCell(at, cell);
       }),
   );
   if (pressed === undefined) return undefined;

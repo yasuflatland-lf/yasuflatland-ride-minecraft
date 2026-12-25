@@ -1,8 +1,8 @@
 // Queries dock ownership and vehicle placement space (ADR 0012).
 import { type Entity, world } from "@minecraft/server";
-import { cellCenter, cellOf } from "../../../domain/shared/cells";
+import { type Cell, cellCenter, cellOf } from "../../../domain/shared/cells";
 import type { DimensionId, VehicleId } from "../../../domain/shared/ids";
-import { distanceToRectXZ, type Vec3 } from "../../../domain/shared/vec";
+import { distanceToRectXZ } from "../../../domain/shared/vec";
 import { VEHICLE_KINDS } from "../../../domain/vehicle/kind";
 import { profileOf } from "../../../domain/vehicle/kinds/index";
 import type { DockLayer } from "./dockLayer";
@@ -22,24 +22,24 @@ export class BedrockVehicleSpace {
     private readonly dockBlocks: DockLayer,
     private readonly cellOwner: (
       dimensionId: DimensionId,
-      cell: Vec3,
+      cell: Cell,
     ) => VehicleId | undefined,
   ) {}
 
   /** The vehicle whose laid room door is at this cell, if any (ADR 0068). */
-  dockDoorOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined {
+  dockDoorOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined {
     return this.dockBlocks.doorOwner(dimensionId, cell);
   }
 
   /** The vehicle that laid any dock block at this cell, if any (ADR 0093). */
-  dockCellOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined {
+  dockCellOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined {
     return this.dockBlocks.cellOwner(dimensionId, cell);
   }
 
   /** The vehicle whose laid dock block this is, while the world still holds it (ADR 0096). */
   dockBlockOwner(
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
     typeId: string,
   ): VehicleId | undefined {
     return this.dockBlocks.laidBlockOwner(dimensionId, cell, typeId);
@@ -50,14 +50,14 @@ export class BedrockVehicleSpace {
    * loaded vehicle's footprint, turned to any heading, reaches into `cell` at a height
    * within its kind's placement clearance (ADR 0122).
    */
-  isVehicleSpace(dimensionId: DimensionId, cell: Vec3): boolean {
-    const below = { x: cell.x, y: cell.y - 1, z: cell.z };
+  isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean {
+    const below = cellOf({ ...cell, y: cell.y - 1 });
     if (
       this.cellOwner(dimensionId, cell) !== undefined ||
       this.cellOwner(dimensionId, below) !== undefined
     )
       return true;
-    const middle = cellCenter(cellOf(cell));
+    const middle = cellCenter(cell);
     let near: Entity[];
     try {
       near = world.getDimension(dimensionId).getEntities({

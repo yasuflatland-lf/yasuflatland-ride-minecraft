@@ -1,6 +1,6 @@
 import type { Entity } from "@minecraft/server";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import { cellKey, cellOf, parseCell } from "../../../domain/shared/cells";
+import { type Cell, cellKey, parseCell } from "../../../domain/shared/cells";
 import {
   asDimensionId,
   asVehicleId,
@@ -8,7 +8,6 @@ import {
   type VehicleId,
 } from "../../../domain/shared/ids";
 import { ticks } from "../../../domain/shared/ticks";
-import type { Vec3 } from "../../../domain/shared/vec";
 import {
   type DeckBlock,
   type DockBlockBase,
@@ -126,26 +125,26 @@ export class DockBlocks implements DockLayer {
   }
 
   /** The vehicle whose laid door is at this cell, if any. */
-  doorOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined {
+  doorOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined {
     return this.layer.ownerOf(
       dimensionId,
-      cellOf(cell),
+      cell,
       (block) => block.type === "door",
     );
   }
 
   /** The vehicle that laid any dock block at this cell, if any (ADR 0093). */
-  cellOwner(dimensionId: DimensionId, cell: Vec3): VehicleId | undefined {
-    return this.layer.ownerOf(dimensionId, cellOf(cell));
+  cellOwner(dimensionId: DimensionId, cell: Cell): VehicleId | undefined {
+    return this.layer.ownerOf(dimensionId, cell);
   }
 
   /** The vehicle that laid this cell, while the world still holds the block it laid there (ADR 0096). */
   laidBlockOwner(
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
     typeId: string,
   ): VehicleId | undefined {
-    return this.layer.laidBlockOwner(dimensionId, cellOf(cell), typeId);
+    return this.layer.laidBlockOwner(dimensionId, cell, typeId);
   }
 
   lay(

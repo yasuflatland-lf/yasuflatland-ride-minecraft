@@ -1,4 +1,4 @@
-import { type Cell, cellKey, parseCell, sameCell } from "../../../shared/cells";
+import { type Cell, cellKey, sameCell } from "../../../shared/cells";
 import { quarterOf } from "../../../shared/facing";
 import type { Vec2, Vec3 } from "../../../shared/vec";
 import type { DockCell, HoldPose } from "../../dock/floor";
@@ -152,15 +152,11 @@ export function storagePlateChecks<Id extends string>(
  */
 export function storagePressTarget<Id extends string>(
   pose: HoldPose,
-  cell: Vec3,
+  cell: Cell,
   doors: readonly StorageDoor<Id>[],
   point?: Vec3,
 ): { door: StorageDoor<Id>; onCompartment: boolean } | undefined {
-  const pressed = parseCell(cell);
-  const at = (local: LocalCell) => {
-    const c = localCellAt(pose, local);
-    return pressed !== undefined && sameCell(c, pressed);
-  };
+  const at = (local: LocalCell) => sameCell(localCellAt(pose, local), cell);
   const door = doors.find(
     (d) =>
       (at(d.compartment) &&

@@ -1,11 +1,11 @@
+import type { Cell } from "../../../../domain/shared/cells";
 import type { DimensionId, VehicleId } from "../../../../domain/shared/ids";
-import type { Vec3 } from "../../../../domain/shared/vec";
 import { registerLaidBlockGuard } from "../../../shared/laidBlockGuard";
 
 export function registerDockGuard(
   dockBlockOwner: (
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
     typeId: string,
   ) => VehicleId | undefined,
 ): void {

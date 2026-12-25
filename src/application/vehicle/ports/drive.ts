@@ -87,7 +87,7 @@ export interface SurroundingsWorld {
   /** See TickContext.blockTypes; world cells, in the vehicle's dimension. */
   blockTypes(
     vehicleId: VehicleId,
-    cells: readonly Vec3[],
+    cells: readonly Cell[],
   ): (string | undefined)[];
 
   ownsLaidBlock(vehicleId: VehicleId, cell: Cell, typeId: string): boolean;

@@ -1,3 +1,4 @@
+import type { Cell } from "../../../shared/cells";
 import type { Vec3 } from "../../../shared/vec";
 import { capabilityKey } from "../../capability";
 import type {
@@ -8,7 +9,7 @@ import type {
 } from "./decorData";
 
 export interface RoomPress {
-  readonly cell: Vec3;
+  readonly cell: Cell;
   readonly point?: Vec3;
   readonly eye?: Vec3;
   readonly feet?: Vec3;
@@ -36,7 +37,7 @@ export interface StoragePressRequest extends RoomPress {
 }
 
 export interface DrawerTarget {
-  readonly cell: Vec3;
+  readonly cell: Cell;
   readonly point: Vec3;
   readonly slot?: DecorSlotId;
   readonly open: boolean;
@@ -85,7 +86,7 @@ interface RoomFixturesHost {
   /** Opens or closes the door of a held vehicle's room at `tick`; false when it has none or the tap is ignored (ADR 0068, 0105). */
   useDockDoor(tick: number): boolean;
   /** The spawn cell for a press on bed block `cell` of this held vehicle; undefined when it is none of its beds (ADR 0182). */
-  bedSpawnCell(cell: Vec3): Vec3 | undefined;
+  bedSpawnCell(cell: Cell): Cell | undefined;
   /** A press on the shower-toilet of a held vehicle by a player with feet at `feet`, at `tick`: swings its door or runs its shower; false when it has none or the press is ignored (ADR 0094, 0098, 0105, 0118). */
   pressShowerToilet(feet: Vec3, tick: number): boolean;
 }

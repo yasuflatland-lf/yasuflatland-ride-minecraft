@@ -5,7 +5,6 @@ import type { VehicleHostLookup } from "../../../application/shared/ports/vehicl
 import type { RoofTentId } from "../../../domain/camp/ids";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
-import type { Vec3 } from "../../../domain/shared/vec";
 import { RoofTentCeiling } from "./roofTentCeiling";
 import { RoofTentOccupants } from "./roofTentOccupants";
 import { RoofTentSpawn } from "./roofTentSpawn";
@@ -90,7 +89,7 @@ export class BedrockRoofTentOccupantWorld implements RoofTentOccupantWorld {
     this.occupants.placeOutside(playerId, id);
   }
 
-  spawnCellOf(id: RoofTentId): Vec3 {
+  spawnCellOf(id: RoofTentId): Cell {
     return this.spawn.spawnCellOf(id);
   }
 

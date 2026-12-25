@@ -1,4 +1,4 @@
-import { type Cell, parseCell, sameCell } from "../../../shared/cells";
+import { type Cell, sameCell } from "../../../shared/cells";
 import { add3, distanceSq, sub3, type Vec3 } from "../../../shared/vec";
 import type { HoldPose } from "../../dock/floor";
 import type { DecorPlacement } from "./decorData";
@@ -49,7 +49,7 @@ export function drawerHit(
   ray: Vec3,
   decor: readonly DecorPlacement[],
   open: ReadonlySet<StorageDoorId>,
-  pressCell?: Vec3,
+  pressCell?: Cell,
 ):
   | {
       door?: StorageDoorId;
@@ -207,9 +207,7 @@ export function drawerHit(
 }
 
 /** Only the counter and its adjacent aisle cells may forward a block press. */
-export function drawerPressCell(pose: HoldPose, at: Vec3): Cell | undefined {
-  const cell = parseCell(at);
-  if (!cell) return undefined;
+export function drawerPressCell(pose: HoldPose, cell: Cell): Cell | undefined {
   const counter = localCellAt(pose, DRAWER_COMPARTMENT);
   const cells = [
     counter,
@@ -221,7 +219,7 @@ export function drawerPressCell(pose: HoldPose, at: Vec3): Cell | undefined {
 
 export function drawerBlockHit(
   pose: HoldPose,
-  cell: Vec3,
+  cell: Cell,
   eye: Vec3,
   point: Vec3,
   decor: readonly DecorPlacement[],

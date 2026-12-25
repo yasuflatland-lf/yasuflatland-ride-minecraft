@@ -12,6 +12,7 @@ import {
   entranceWorld,
 } from "../../../src/domain/camp/roofTent/access";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
+import { cellOf } from "../../../src/domain/shared/cells";
 import {
   asDimensionId,
   asPlayerId,
@@ -176,7 +177,7 @@ beforeEach(() => {
     isSeated: vi.fn(() => true),
     placeOutside: vi.fn(),
     showMessage: vi.fn(),
-    spawnCellOf: () => ({ x: 0, y: 0, z: 0 }),
+    spawnCellOf: () => cellOf({ x: 0, y: 0, z: 0 }),
     dimensionOf: () => asDimensionId("overworld"),
     spawnSetters: () => [],
     clearSpawnSetters: vi.fn(),
