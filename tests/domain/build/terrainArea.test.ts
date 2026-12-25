@@ -4,20 +4,17 @@ import { virtualEndPoint } from "../../../src/domain/build/aim/aim";
 import { cellBox, contains } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import {
-  fillBelowBox,
   fitsTerrainLimit,
-  removeAboveBox,
-  terrainAreaOf,
+  terrainArea,
+  terrainEditBox,
   terrainSides,
 } from "../../../src/domain/build/terrain/area";
 import { isFillable } from "../../../src/domain/build/terrain/fillable";
-import { type Cell, cellOf } from "../../../src/domain/shared/cells";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { NETHER_RANGE, OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cell } from "../../support/arbitraries";
 
-const areaOf = (a: Cell, b: Cell) => terrainAreaOf(cellBox(a, b), a, b);
-
-describe("terrainAreaOf", () => {
+describe("terrainArea", () => {
   it("keeps terrain heights in bounds for virtual endpoints and any box", async () => {
     await fc.assert(
       fc.property(
@@ -37,61 +34,33 @@ describe("terrainAreaOf", () => {
           );
           expect(end).toBeDefined();
           if (!end) return;
-          const area = terrainAreaOf(
-            cellBox(cellOf(a), cellOf(b)),
-            cellOf(point),
-            end,
-          );
-          expect(area.higherY).toBeLessThanOrEqual(OVERWORLD_RANGE.maxY);
-          expect(area.lowerY).toBeGreaterThanOrEqual(OVERWORLD_RANGE.minY);
+          const area = terrainArea(cellBox(cellOf(a), cellOf(b)), {
+            from: point,
+            to: end,
+          });
+          expect(area.max.y).toBeLessThanOrEqual(OVERWORLD_RANGE.maxY);
+          expect(area.min.y).toBeGreaterThanOrEqual(OVERWORLD_RANGE.minY);
         },
       ),
     );
   });
 
-  it("does not depend on the order of the two points", async () => {
+  it("takes the footprint from the box and the heights from the taps in either order", async () => {
     await fc.assert(
-      fc.property(cell, cell, (a, b) => {
-        expect(areaOf(cellOf(a), cellOf(b))).toEqual(
-          areaOf(cellOf(b), cellOf(a)),
-        );
-      }),
-    );
-  });
-
-  it("spans the x and z extents and orders the two heights", async () => {
-    await fc.assert(
-      fc.property(cell, cell, (a, b) => {
-        const area = areaOf(cellOf(a), cellOf(b));
-        expect(area.minX).toBeLessThanOrEqual(area.maxX);
-        expect(area.minZ).toBeLessThanOrEqual(area.maxZ);
-        expect(area.lowerY).toBe(Math.min(a.y, b.y));
-        expect(area.higherY).toBe(Math.max(a.y, b.y));
-        expect(terrainSides(area)).toEqual({
-          x: Math.abs(a.x - b.x) + 1,
-          z: Math.abs(a.z - b.z) + 1,
-        });
-      }),
-    );
-  });
-  it("takes the footprint from the box and the heights from the tapped points", async () => {
-    await fc.assert(
-      fc.property(cell, cell, cell, cell, (a, b, c, d) => {
-        const box = cellBox(cellOf(c), cellOf(d));
-        expect(terrainAreaOf(box, cellOf(a), cellOf(b))).toEqual({
-          minX: box.min.x,
-          maxX: box.max.x,
-          minZ: box.min.z,
-          maxZ: box.max.z,
-          lowerY: Math.min(a.y, b.y),
-          higherY: Math.max(a.y, b.y),
-        });
+      fc.property(cell, cell, cell, cell, (a, b, from, to) => {
+        const box = cellBox(a, b);
+        const expected = {
+          min: { ...box.min, y: Math.min(from.y, to.y) },
+          max: { ...box.max, y: Math.max(from.y, to.y) },
+        };
+        expect(terrainArea(box, { from, to })).toEqual(expected);
+        expect(terrainArea(box, { from: to, to: from })).toEqual(expected);
       }),
     );
   });
 });
 
-describe("removeAboveBox", () => {
+describe("terrainEditBox", () => {
   it("excludes the floor layer and reaches the world top over the whole footprint", async () => {
     await fc.assert(
       fc.property(
@@ -99,20 +68,20 @@ describe("removeAboveBox", () => {
         cell,
         fc.constantFrom(OVERWORLD_RANGE, NETHER_RANGE),
         (a, b, range) => {
-          const area = areaOf(cellOf(a), cellOf(b));
-          const box = removeAboveBox(area, range);
-          if (area.lowerY >= range.maxY) {
+          const area = cellBox(a, b);
+          const box = terrainEditBox("removeAbove", area, range);
+          if (area.min.y >= range.maxY) {
             expect(box).toBeUndefined();
             return;
           }
           expect(box).toEqual({
-            min: { x: area.minX, y: area.lowerY + 1, z: area.minZ },
-            max: { x: area.maxX, y: range.maxY, z: area.maxZ },
+            min: { x: area.min.x, y: area.min.y + 1, z: area.min.z },
+            max: { x: area.max.x, y: range.maxY, z: area.max.z },
           });
           if (!box) return;
-          expect(
-            contains(box, cellOf({ x: a.x, y: area.lowerY, z: a.z })),
-          ).toBe(false);
+          expect(contains(box, cellOf({ x: a.x, y: area.min.y, z: a.z }))).toBe(
+            false,
+          );
           expect(contains(box, cellOf({ x: b.x, y: range.maxY, z: b.z }))).toBe(
             true,
           );
@@ -123,8 +92,9 @@ describe("removeAboveBox", () => {
 
   it("leaves nothing to remove only when the floor is the top layer", () => {
     const at = (y: number) =>
-      removeAboveBox(
-        areaOf(cellOf({ x: 0, y, z: 0 }), cellOf({ x: 1, y, z: 1 })),
+      terrainEditBox(
+        "removeAbove",
+        cellBox(cellOf({ x: 0, y, z: 0 }), cellOf({ x: 1, y, z: 1 })),
         OVERWORLD_RANGE,
       );
     expect(at(OVERWORLD_RANGE.maxY)).toBeUndefined();
@@ -149,7 +119,9 @@ describe("fitsTerrainLimit", () => {
           y: OVERWORLD_RANGE.maxY,
           z: origin.z + sz - 1,
         });
-        expect(fitsTerrainLimit(areaOf(cellOf(origin), to))).toBe(
+        const area = cellBox(origin, to);
+        expect(terrainSides(area)).toEqual({ x: sx, z: sz });
+        expect(fitsTerrainLimit(area)).toBe(
           sx <= BUILD_SPEC.maxTerrainSide && sz <= BUILD_SPEC.maxTerrainSide,
         );
       }),
@@ -161,11 +133,14 @@ it("spans the selected footprint from the given bottom through the higher tap", 
   await fc.assert(
     fc.property(cell, cell, cell, cell, cell, (a, b, from, to, bottom) => {
       const footprint = cellBox(cellOf(a), cellOf(b));
-      const area = terrainAreaOf(footprint, cellOf(from), cellOf(to));
+      const area = terrainArea(footprint, { from, to });
       const topY = Math.max(from.y, to.y);
       const bottomY = Math.min(bottom.y, topY);
       expect(
-        fillBelowBox(area, { minY: bottomY, maxY: OVERWORLD_RANGE.maxY }),
+        terrainEditBox("fillBelow", area, {
+          minY: bottomY,
+          maxY: OVERWORLD_RANGE.maxY,
+        }),
       ).toEqual({
         min: { ...footprint.min, y: bottomY },
         max: { ...footprint.max, y: topY },

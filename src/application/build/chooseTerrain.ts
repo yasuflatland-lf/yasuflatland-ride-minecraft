@@ -1,9 +1,8 @@
 import { volume } from "../../domain/build/box";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import {
-  fillBelowBox,
-  removeAboveBox,
   type TerrainOp,
+  terrainEditBox,
 } from "../../domain/build/terrain/area";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { BuildBlockWorld } from "./ports/blocks";
@@ -25,10 +24,7 @@ export class ChooseTerrain {
       return;
     }
     const range = this.world.heightRange(result.dimensionId);
-    const box =
-      op === "fillBelow"
-        ? fillBelowBox(result.area, range)
-        : removeAboveBox(result.area, range);
+    const box = terrainEditBox(op, result.area, range);
     this.feedback.showMessage(playerId, {
       message: result.refused,
       count: box ? volume(box) : 0,

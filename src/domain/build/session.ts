@@ -77,11 +77,7 @@ import { BUILD_SPEC } from "./spec";
 import type { StairOp } from "./stairs/contents";
 import { staircaseToward } from "./stairs/staircase";
 import type { StructureHandle } from "./structure/handle";
-import {
-  fitsTerrainLimit,
-  type TerrainOp,
-  terrainAreaOf,
-} from "./terrain/area";
+import { fitsTerrainLimit, type TerrainOp, terrainArea } from "./terrain/area";
 import type { HeightStepKind } from "./volume/kind";
 
 function selectionStart(
@@ -283,11 +279,7 @@ export class BuildSession {
     if (flow.kind !== "selected") return { refused: "noSelection" } as const;
     if (op === "fillBelow" && !isFillMaterial(flow.selection.material))
       return { refused: "fillMaterialRefused" } as const;
-    const area = terrainAreaOf(
-      flow.selection.box,
-      flow.taps.from,
-      flow.taps.to,
-    );
+    const area = terrainArea(flow.selection.box, flow.taps);
     if (!fitsTerrainLimit(area))
       return {
         refused: "tooLarge",

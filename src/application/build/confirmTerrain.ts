@@ -3,7 +3,7 @@ import { uniformPattern } from "../../domain/build/edit/pattern";
 import { planFillBelow, planShape } from "../../domain/build/edit/plan";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import { shapeOf } from "../../domain/build/shape/shape";
-import { removeAboveBox, terrainAreaOf } from "../../domain/build/terrain/area";
+import { terrainArea, terrainEditBox } from "../../domain/build/terrain/area";
 import { isFillable } from "../../domain/build/terrain/fillable";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { EditJobs } from "./editJobs";
@@ -33,9 +33,9 @@ export class ConfirmTerrain {
     }
     const { selection, taps } = flow;
     const { dimensionId, material } = selection;
-    const area = terrainAreaOf(selection.box, taps.from, taps.to);
+    const area = terrainArea(selection.box, taps);
     const range = this.world.heightRange(dimensionId);
-    const box = removeAboveBox(area, range);
+    const box = terrainEditBox(flow.op, area, range);
     if (flow.op === "removeAbove" && !box) {
       session.confirmBox(selection, taps);
       this.feedback.showMessage(playerId, {
