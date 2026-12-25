@@ -4,11 +4,8 @@ import { forward, type Vec3 } from "../../shared/vec";
 import type { RoofTentId } from "../ids";
 import { ROOF_TENT_SPEC } from "../spec";
 
-export interface Occupancy {
+export interface RoofTentState {
   readonly occupant: PlayerId | undefined;
-}
-
-export interface RoofTentState extends Occupancy {
   readonly exit: Cell;
   /** Players whose spawn point this tent set, without duplicates (ADR 0231). */
   readonly spawnSetters: readonly PlayerId[];
@@ -96,18 +93,9 @@ export function keptClaim(
     : { keep: tracked, release: found };
 }
 
-export function enter(
-  occupancy: Occupancy,
-  playerId: PlayerId,
-): Occupancy | undefined {
-  if (occupancy.occupant === playerId) return occupancy;
-  return occupancy.occupant === undefined
-    ? Object.freeze({ occupant: playerId })
-    : undefined;
-}
-
-export function leave(occupancy: Occupancy, playerId: PlayerId): Occupancy {
-  return occupancy.occupant === playerId
-    ? Object.freeze({ occupant: undefined })
-    : occupancy;
+export function canEnter(
+  occupant: PlayerId | undefined,
+  player: PlayerId,
+): boolean {
+  return occupant === undefined || occupant === player;
 }
