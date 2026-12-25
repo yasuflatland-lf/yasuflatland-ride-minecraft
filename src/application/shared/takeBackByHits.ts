@@ -13,7 +13,7 @@ type TakeBackConfig<Id, Player, Reason, Return> = {
   release?(id: Id): void;
   remove(id: Id): void;
   feedback: {
-    remaining(id: Id, player: PlayerId, left: number): void;
+    remaining?(id: Id, player: PlayerId, left: number): void;
     taken?(id: Id, player: PlayerId): void;
   };
 };
@@ -41,9 +41,14 @@ export class TakeBackByHits<
     }
 
     this.counters.forgetStale(now);
-    const { broken, hitsLeft } = this.counters.hit(config.key?.(id) ?? id, now);
+    const { broken, hitsLeft } = this.counters.hit(
+      config.key?.(id) ?? id,
+      player,
+      now,
+    );
     if (!broken) {
-      if (player !== undefined) config.feedback.remaining(id, player, hitsLeft);
+      if (player !== undefined)
+        config.feedback.remaining?.(id, player, hitsLeft);
       return "counted";
     }
 

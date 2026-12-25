@@ -1,5 +1,6 @@
 // Tuning values the vehicle core reads (ADR 0055). See docs/adr/0002-0008 for the rationale.
 import { LIGHT_SWITCH_COOLDOWN_TICKS } from "../shared/debounce";
+import { hitRule, TAKE_BACK_PACE } from "../shared/hitCounter";
 import { seconds, ticks } from "../shared/ticks";
 
 const stoppedSpeed = 0.005; // blocks/tick below which a vehicle counts as stopped (ADR 0063)
@@ -32,8 +33,11 @@ export const SPEC = Object.freeze({
   repelPushUp: 0.3,
   // Placing and picking up vehicles (ADR 0008)
   placementWaterClimb: 16, // cells a placement climbs a water column to find its surface (ADR 0051)
-  hitsToBreak: 3,
-  hitResetTicks: ticks(100),
+  takeBack: hitRule(
+    TAKE_BACK_PACE.hits,
+    TAKE_BACK_PACE.resetTicks,
+    "perPlayer",
+  ),
   headlightSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS,
   boosterSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS,
   equipmentSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS, // shared by equipment switches, separate from lights (ADR 0171)
