@@ -27,6 +27,20 @@ export function isCaptureRefusal(
   return result === "tooLarge" || result === "unreadable";
 }
 
+export function reportCaptureRefusal(
+  feedback: BuildFeedback,
+  playerId: PlayerId,
+  reason: CaptureRefusal,
+  tooLarge: { message: "tooLarge" | "rotateTooLarge"; count: number },
+): void {
+  feedback.showMessage(
+    playerId,
+    reason === "tooLarge"
+      ? { message: tooLarge.message, count: tooLarge.count }
+      : { message: "copyUnreadable" },
+  );
+}
+
 export class SnapshotEdit {
   constructor(
     private readonly session: BuildSession,

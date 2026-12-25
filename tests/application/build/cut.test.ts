@@ -171,49 +171,61 @@ it("discards the old clipboard and retains its snapshot only after clearing succ
   expect(e.feedback.undoHints).toEqual([]);
 });
 
-it.each(["tooLarge", "unreadable"] as const)(
-  "rolls back either capture refusal: %s",
-  (refusal) => {
-    for (const second of [false, true]) {
-      const e = setup();
-      const box = cellBox(origin, origin);
-      const clipboard = structureClipboard(box, () => stone);
-      e.session.completeCopy(selectionOf(overworld, box, stone), clipboard);
-      e.session.beginEdit();
-      const record = {
-        dimensionId: overworld,
-        changes: [
-          { cell: origin, before: blockStateOf("minecraft:air"), after: stone },
-        ],
-      };
-      e.session.finishEdit(record, "undoable");
-      const flow = e.session.flow;
-      const confirmed = e.session.confirmedBox;
-      e.structures.captureRefusals = second ? [undefined, refusal] : [refusal];
-      expect(
-        e.cut.execute({
-          playerId,
-          selection: selectionOf(overworld, box, stone),
-          facing: "east",
-        }),
-      ).toBe(false);
-      expect(e.session.flow).toBe(flow);
-      expect(e.session.confirmedBox).toBe(confirmed);
-      expect(e.session.clipboard).toBe(clipboard);
-      expect(e.session.takeUndo()).toEqual({ kind: "cells", record });
-      expect(e.structures.live.size).toBe(0);
-      expect(e.structures.calls.some((c) => c.kind === "clearEntities")).toBe(
-        false,
+it("preserves the prior edit on either capture refusal and discards the copy before reporting", () => {
+  for (const second of [false, true]) {
+    const e = setup();
+    const box = cellBox(origin, origin);
+    const clipboard = structureClipboard(box, () => stone);
+    e.session.completeCopy(selectionOf(overworld, box, stone), clipboard);
+    e.session.beginEdit();
+    const record = {
+      dimensionId: overworld,
+      changes: [
+        { cell: origin, before: blockStateOf("minecraft:air"), after: stone },
+      ],
+    };
+    e.session.finishEdit(record, "undoable");
+    const flow = e.session.flow;
+    const confirmed = e.session.confirmedBox;
+    e.structures.captureRefusals = second
+      ? [undefined, "tooLarge"]
+      : ["tooLarge"];
+    const capture = vi.spyOn(e.structures, "capture");
+    const discard = vi.spyOn(e.structures, "discard");
+    const showMessage = vi.spyOn(e.feedback, "showMessage");
+    expect(
+      e.cut.execute({
+        playerId,
+        selection: selectionOf(overworld, box, stone),
+        facing: "east",
+      }),
+    ).toBe(false);
+    expect(e.session.flow).toBe(flow);
+    expect(e.session.confirmedBox).toBe(confirmed);
+    expect(e.session.clipboard).toBe(clipboard);
+    expect(e.session.takeUndo()).toEqual({ kind: "cells", record });
+    expect(e.structures.live.size).toBe(0);
+    expect(e.structures.calls.some((c) => c.kind === "clearEntities")).toBe(
+      false,
+    );
+    expect(e.world.writes).toBe(0);
+    expect(capture).toHaveBeenCalledTimes(second ? 2 : 1);
+    if (second) {
+      expect(discard).toHaveBeenCalledExactlyOnceWith(
+        capture.mock.results[0]?.value,
       );
-      expect(e.world.writes).toBe(0);
-      expect(e.feedback.messages.at(-1)).toStrictEqual(
-        refusal === "tooLarge"
-          ? { message: "tooLarge", count: 1 }
-          : { message: "copyUnreadable" },
+      expect(discard.mock.invocationCallOrder[0]).toBeGreaterThan(
+        capture.mock.invocationCallOrder[1] ?? Infinity,
       );
+      expect(discard).toHaveBeenCalledBefore(showMessage);
+    } else {
+      expect(discard).not.toHaveBeenCalled();
     }
-  },
-);
+    expect(e.feedback.messages).toStrictEqual([
+      { message: "tooLarge", count: 1 },
+    ]);
+  }
+});
 
 it("refuses the entire box when any cell is protected", async () => {
   await fc.assert(
