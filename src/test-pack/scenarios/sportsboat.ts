@@ -4,7 +4,10 @@ import { asPlayerId, asVehicleId } from "../../domain/shared/ids";
 import { dot, forward, length, type Vec3 } from "../../domain/shared/vec";
 import { rebuildVehicle } from "../../domain/vehicle/kinds/index";
 import { DECK } from "../../domain/vehicle/kinds/sportsboat/deck";
-import { SportsboatDrive } from "../../domain/vehicle/kinds/sportsboat/drive";
+import {
+  estimateWaterDrag,
+  SportsboatDrive,
+} from "../../domain/vehicle/kinds/sportsboat/drive";
 import {
   SPORTSBOAT_MOTION,
   SPORTSBOAT_PROFILE,
@@ -343,6 +346,7 @@ export function boatDrag(a: Arena): Promise<Outcome> {
         const steadySpeeds: number[] = [];
         const coastRatios: number[] = [];
         const steadyDrag: number[] = [];
+        let drag: number | undefined;
         const replica = new SportsboatDrive(boat.getRotation().y, {});
         const lines: string[] = [];
         drive(boat, 0, 1);
@@ -376,6 +380,7 @@ export function boatDrag(a: Arena): Promise<Outcome> {
           observed = boat.getVelocity();
           const speed = length(observed);
           const water = feetInWater(boat);
+          drag = estimateWaterDrag(drag, given, observed);
           const denominator = throttle ? dot(given, given) : previousSpeed;
           const ratio =
             denominator > 0
@@ -388,12 +393,11 @@ export function boatDrag(a: Arena): Promise<Outcome> {
           }
           if (throttle && t >= 60) {
             steadySpeeds.push(speed);
-            const drag = replica.inspect().waterDrag;
-            if (drag !== undefined) steadyDrag.push(drag);
+            steadyDrag.push(drag);
           }
           const position = a.local(boat.location);
           lines.push(
-            `tick=${t + 1} ${throttle ? "throttle" : "coast"} impulse=${length(step.impulse).toFixed(3)} given=${length(given).toFixed(3)} observed=${speed.toFixed(3)} x=${position.x.toFixed(3)} z=${position.z.toFixed(3)} feet=${(boat.location.y - a.gy).toFixed(3)} water=${water ? 1 : 0} drag=${replica.inspect().waterDrag?.toFixed(3) ?? "n/a"} ratio=${ratio?.toFixed(3) ?? "n/a"}`,
+            `tick=${t + 1} ${throttle ? "throttle" : "coast"} impulse=${length(step.impulse).toFixed(3)} given=${length(given).toFixed(3)} observed=${speed.toFixed(3)} x=${position.x.toFixed(3)} z=${position.z.toFixed(3)} feet=${(boat.location.y - a.gy).toFixed(3)} water=${water ? 1 : 0} drag=${drag?.toFixed(3) ?? "n/a"} ratio=${ratio?.toFixed(3) ?? "n/a"}`,
           );
         }
         const meanText = (values: number[]) =>
@@ -407,7 +411,7 @@ export function boatDrag(a: Arena): Promise<Outcome> {
         });
         return {
           pass: distance >= 5,
-          detail: `distance=${distance.toFixed(3)} water(${summary(waterRatios)}) air(${summary(airRatios)}) steadySpeed=${meanText(steadySpeeds)} coastRatio=${meanText(coastRatios)} finalDrag=${replica.inspect().waterDrag?.toFixed(3) ?? "n/a"} steadyDrag=${Math.min(...steadyDrag).toFixed(3)}-${Math.max(...steadyDrag).toFixed(3)}`,
+          detail: `distance=${distance.toFixed(3)} water(${summary(waterRatios)}) air(${summary(airRatios)}) steadySpeed=${meanText(steadySpeeds)} coastRatio=${meanText(coastRatios)} finalDrag=${drag?.toFixed(3) ?? "n/a"} steadyDrag=${Math.min(...steadyDrag).toFixed(3)}-${Math.max(...steadyDrag).toFixed(3)}`,
           lines,
         };
       },

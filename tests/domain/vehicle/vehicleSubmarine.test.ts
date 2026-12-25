@@ -23,6 +23,7 @@ import {
   SUV_SPEC,
   SUV_TRANSFORMING,
 } from "../../../src/domain/vehicle/kinds/suv/spec";
+import { stepBank } from "../../../src/domain/vehicle/motion/bank";
 import { MOTION } from "../../../src/domain/vehicle/motion/constants";
 import {
   type Form,
@@ -34,7 +35,7 @@ import {
   stepMediumMotion,
 } from "../../../src/domain/vehicle/motion/motion";
 import { type TickOutcome, Vehicle } from "../../../src/domain/vehicle/vehicle";
-import { propertyValue } from "../../support/engineCommands";
+import { propertyValue, recordSteps } from "../../support/engineCommands";
 import {
   type Body,
   engineStep,
@@ -398,6 +399,7 @@ describe("Vehicle as a submarine", () => {
         fc.array(rawInput, { minLength: 1, maxLength: 200 }),
         (inputs) => {
           const drive = new SuvDrive(0, {});
+          const log = recordSteps(drive);
           const sim = new DiveSim(
             1000,
             new Vehicle(asVehicleId("vehicle"), SUV_PROFILE, drive),
@@ -412,15 +414,23 @@ describe("Vehicle as a submarine", () => {
             ...inputs,
           ];
           for (const input of controls) {
+            const before = drive.yaw;
             const out = sim.step(input);
-            const bankNow = drive.inspect().bank;
+            const bankNow = log.number("bank");
+            expect(bankNow).toBe(
+              stepBank(
+                sent ?? 0,
+                drive.form,
+                before,
+                drive.yaw,
+                SUV_MOTION.turnRate,
+                SUV_TRANSFORMING,
+              ),
+            );
             expect(Math.abs(bankNow)).toBeLessThanOrEqual(
               SUV_SPEC.maxBank + 1e-9,
             );
             expect(sim.wheelsDown).toBe(true);
-            // The client sees every new angle: it is sent on the tick it
-            // changes, and on the first tick (ADR 0026). The drive's own
-            // angle is the reference, so a skipped send cannot hide.
             const bank = propertyValue(out.stepCommands, "bank");
             if (bankNow !== sent) {
               expect(bank).toBe(bankNow);

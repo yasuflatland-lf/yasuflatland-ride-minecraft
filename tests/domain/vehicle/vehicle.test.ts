@@ -26,7 +26,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/index";
 import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
-import { DOOR_BY_SEAT } from "../../../src/domain/vehicle/kinds/suv/entity";
+import { doorCommands } from "../../../src/domain/vehicle/kinds/suv/entity";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import {
   SUV_SPEC,
@@ -34,7 +34,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights";
 import { MOTION } from "../../../src/domain/vehicle/motion/constants";
-import { stepLanes } from "../../../src/domain/vehicle/motion/stepUp";
+
 import type { VehicleProfile } from "../../../src/domain/vehicle/profile";
 import { RamSensor } from "../../../src/domain/vehicle/ram";
 import { Seating } from "../../../src/domain/vehicle/seating";
@@ -172,7 +172,7 @@ class Sim {
           .filter((c) => c.type === "playAnimation")
           .map(
             (c) =>
-              `vacated:${DOOR_BY_SEAT.indexOf(c.name as (typeof DOOR_BY_SEAT)[number])}:${c.name}`,
+              `vacated:${SUV_PROFILE.seats.positions.findIndex((_, seat) => doorCommands(seat).some((command) => command.type === "playAnimation" && command.name === c.name))}:${c.name}`,
           ),
       );
     }
@@ -371,7 +371,9 @@ describe("Vehicle (aggregate)", () => {
     await fc.assert(
       fc.property(
         fc.integer({ min: -180, max: 179 }),
-        fc.constantFrom(...stepLanes(SUV_TRANSFORMING.stepLaneOffset)),
+        fc
+          .integer({ min: -1, max: 1 })
+          .map((side) => side * SUV_TRANSFORMING.stepLaneOffset),
         (yaw, lane) => {
           const sim = new Sim();
           sim.yaw = yaw;
@@ -1072,10 +1074,7 @@ describe("seat-taken hook", () => {
                 ),
               );
               expect(outcome.finalCommands).toStrictEqual([
-                ...vacated.flatMap((seat) => [
-                  { type: "playAnimation", name: DOOR_BY_SEAT[seat] },
-                  { type: "playSound", name: "random.door_open" },
-                ]),
+                ...vacated.flatMap(doorCommands),
                 ...taken.map((seat) => ({
                   type: "playSound",
                   name: `taken_${seat}`,

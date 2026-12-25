@@ -4,7 +4,6 @@ import type { ClearCell } from "../../dock/dock";
 import type { HoldPose } from "../../dock/floor";
 import { slotCells } from "./decorCells";
 import type { StorageDoor } from "./dooredStorage";
-import { STORAGE_DOORS } from "./furniture";
 import { cellAt } from "./parkPose";
 import { EXIT_LAYERS, exitCells, roomCells } from "./roomCells";
 import { AIR, EXIT, HALF_X, WALL_Z } from "./roomGeometry";
@@ -38,7 +37,7 @@ export const PARK_MESSAGES = Object.freeze({
  */
 export function parkCheckCells(
   pose: HoldPose,
-  doors: readonly StorageDoor[] = STORAGE_DOORS,
+  doors: readonly StorageDoor[],
 ): Cell[] {
   return [
     ...roomCells(pose, false).map(cellOf),
@@ -74,8 +73,6 @@ interface ParkGround {
   readonly bumper: ReadonlySet<string>;
 }
 
-const NO_PARK_GROUND: ParkGround = { ground: new Set(), bumper: new Set() };
-
 export function parkGround(pose: HoldPose): ParkGround {
   const ground = roomCells(pose, false)
     .filter((c) => c.y === pose.y)
@@ -106,9 +103,9 @@ export function wallFootCells(pose: HoldPose): Cell[] {
 export function planPark(
   cells: readonly Cell[],
   types: readonly (string | undefined)[],
-  feet: readonly Cell[] = [],
-  footTypes: readonly (string | undefined)[] = [],
-  spots: ParkGround = NO_PARK_GROUND,
+  feet: readonly Cell[],
+  footTypes: readonly (string | undefined)[],
+  spots: ParkGround,
 ): ClearCell[] | undefined {
   const refuses = (cell: Cell, typeId: string | undefined) =>
     !isPassable(typeId) &&

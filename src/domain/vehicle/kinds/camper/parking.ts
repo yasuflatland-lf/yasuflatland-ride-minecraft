@@ -51,7 +51,7 @@ export class CamperParking {
   }
 
   clearFor(pose: HoldPose, ctx: TickContext): ClearCell[] | undefined {
-    const cells = parkCheckCells(pose);
+    const cells = parkCheckCells(pose, STORAGE_DOORS);
     const feet = wallFootCells(pose);
     const blocks = readBlockGroups(ctx, { cells, feet });
     const types = cells.map((cell, i) =>
