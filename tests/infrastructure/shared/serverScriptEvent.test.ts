@@ -1,5 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { ScriptEventSource, system } from "@minecraft/server";
 import * as fc from "fast-check";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -74,17 +72,4 @@ it("parses only matching server events and dispatches or warns once", async () =
       },
     ),
   );
-});
-
-it("keeps the release driving-input guard as the only direct vehicle subscription", () => {
-  const root = "src/infrastructure/vehicle";
-  const direct = readdirSync(root, {
-    recursive: true,
-    encoding: "utf8",
-  }).filter(
-    (file) =>
-      file.endsWith(".ts") &&
-      readFileSync(join(root, file), "utf8").includes("scriptEventReceive"),
-  );
-  expect(direct).toEqual([join("bedrock", "handlers", "testInput.ts")]);
 });

@@ -34,6 +34,7 @@ import { compartmentCells, storagePlateCells } from "./storagePlates";
 const CAMPER_ENDS: BodyEnds = Object.freeze({
   ...CAMPER_PROFILE.body,
   rear: CAMPER_SPEC.bodyRear,
+  maxTravel: CAMPER_SPEC.bodyGuardMaxTravel,
 });
 
 export class CamperDrive extends TransformingDrive {

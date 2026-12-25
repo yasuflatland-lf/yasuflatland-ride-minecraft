@@ -29,6 +29,7 @@ import { localOffset } from "../../../../src/domain/shared/vec";
 import type { FakeWorld } from "../fakes";
 
 export type StructureCall =
+  | { kind: "canPlace"; handle: StructureHandle; expectedSize?: Size }
   | {
       kind: "capture";
       dimensionId: DimensionId;
@@ -53,6 +54,7 @@ export class FakeStructureStore implements BuildStructureStore {
   readonly calls: StructureCall[] = [];
   /** Handles that were captured and not discarded yet. */
   readonly live = new Set<StructureHandle>();
+  readonly sizes = new Map<StructureHandle, Size>();
   /** When set, every capture returns this refusal. */
   captureRefusal: CaptureRefusal | undefined;
   captureRefusals: (CaptureRefusal | undefined)[] = [];
@@ -61,7 +63,7 @@ export class FakeStructureStore implements BuildStructureStore {
   private counter = 0;
   private readonly blocks = new Map<
     StructureHandle,
-    { size: Size; cells: { at: Cell; state: BlockState }[] }
+    { at: Cell; state: BlockState }[]
   >();
   constructor(private readonly world?: FakeWorld) {}
 
@@ -84,9 +86,9 @@ export class FakeStructureStore implements BuildStructureStore {
     dimensionId: DimensionId,
     box: CellBox,
   ) {
-    this.blocks.set(handle, {
-      size: sizeOf(box),
-      cells: [...cellsOf(box)].map((cell) => ({
+    this.blocks.set(
+      handle,
+      [...cellsOf(box)].map((cell) => ({
         at: cellOf({
           x: cell.x - box.min.x,
           y: cell.y - box.min.y,
@@ -94,7 +96,7 @@ export class FakeStructureStore implements BuildStructureStore {
         }),
         state: source.stateAt(dimensionId, cell) ?? AIR,
       })),
-    });
+    );
   }
 
   capture(
@@ -112,8 +114,22 @@ export class FakeStructureStore implements BuildStructureStore {
     this.counter += 1;
     const handle = structureHandle(`fake_${ownerId}_${this.counter}`);
     this.live.add(handle);
+    this.sizes.set(handle, sizeOf(box));
     if (this.world) this.save(handle, this.world, dimensionId, box);
     return handle;
+  }
+
+  canPlace(handle: StructureHandle, expectedSize?: Size): boolean {
+    this.calls.push({ kind: "canPlace", handle, expectedSize });
+    if (!this.live.has(handle)) return false;
+    if (!expectedSize) return true;
+    const size = this.sizes.get(handle);
+    return (
+      size !== undefined &&
+      size.x === expectedSize.x &&
+      size.y === expectedSize.y &&
+      size.z === expectedSize.z
+    );
   }
 
   place(
@@ -125,15 +141,16 @@ export class FakeStructureStore implements BuildStructureStore {
     this.calls.push({ kind: "place", handle, dimensionId, anchor, turn });
     if (!this.placeSucceeds || !this.live.has(handle)) return false;
     const saved = this.blocks.get(handle);
-    if (this.world && saved) {
+    const size = this.sizes.get(handle);
+    if (this.world && saved && size) {
       const facing = facingVector(FACINGS[turn] as Facing);
-      const corner = localOffset(facing, 1 - saved.size.z, saved.size.x - 1);
+      const corner = localOffset(facing, 1 - size.z, size.x - 1);
       // Bedrock anchors the rotated bounding box at its minimum (ADR 0245).
       const origin = {
         x: anchor.x - Math.min(0, corner.x),
         z: anchor.z - Math.min(0, corner.z),
       };
-      for (const { at, state } of saved.cells) {
+      for (const { at, state } of saved) {
         const offset = localOffset(facing, -at.z, at.x);
         this.world.setState(
           dimensionId,
@@ -167,6 +184,7 @@ export class FakeStructureStore implements BuildStructureStore {
   discard(handle: StructureHandle): void {
     this.calls.push({ kind: "discard", handle });
     this.live.delete(handle);
+    this.sizes.delete(handle);
     this.blocks.delete(handle);
   }
 }

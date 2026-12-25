@@ -271,7 +271,7 @@ export class SportsboatDrive implements Drive {
       ctx.waterAt(offset) || (ctx.lavaAt?.(offset) ?? false);
     const depth = waterDepthAt(
       ctx.location,
-      liquidAt,
+      { waterAt: liquidAt, solidAt: ctx.solidAt },
       SPORTSBOAT_PROFILE.body.height,
     );
     const afloat = isAfloat(depth, () => waterBelowAt(liquidAt));

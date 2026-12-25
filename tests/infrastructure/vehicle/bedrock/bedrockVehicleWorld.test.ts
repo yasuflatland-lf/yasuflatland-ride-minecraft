@@ -13,7 +13,6 @@ import type { Vec3 } from "../../../../src/domain/shared/vec";
 import type { OverflowExit } from "../../../../src/domain/vehicle/dock/dock";
 import type { DockCell } from "../../../../src/domain/vehicle/dock/floor";
 import type { EngineCommand } from "../../../../src/domain/vehicle/drive";
-import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import type { CamperRoomBlock } from "../../../../src/domain/vehicle/kinds/camper/roomBlocks";
 import {
@@ -41,6 +40,7 @@ import {
 import type { RestoredReaders } from "../../../../src/infrastructure/vehicle/bedrock/restoredReaders";
 import { RoadPaver } from "../../../../src/infrastructure/vehicle/bedrock/roadPaver";
 import { SeatFillers } from "../../../../src/infrastructure/vehicle/bedrock/seatFillers";
+import type { TestDrive } from "../../../../src/infrastructure/vehicle/bedrock/testDrive";
 import {
   CAMPER_DOOR_BLOCK,
   CAMPER_FLOOR_BLOCK,
@@ -48,7 +48,7 @@ import {
   isStandableRoomBlock,
 } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import { readCamperRestored } from "../../../../src/infrastructure/vehicle/kinds/camper/restored";
-import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInput/vehicleTestStore";
+import { createTestDrive } from "../../../../src/infrastructure/vehicle/testHooks/testDrive";
 import {
   fakeVehicleEntities,
   bedrockVehicleGame as game,
@@ -85,22 +85,18 @@ function seatIdlePlayer(
 function fixture(
   restoredReaders: RestoredReaders = {},
   docks = createDockBlocks(noCampSpace),
+  testDrive?: TestDrive,
 ) {
   const { car, dimension, entities } = fakeVehicleEntities();
-  const inputs = new VehicleTestStore<RawInput>();
-  const testHeldItems = new VehicleTestStore<string>();
   const index = new EntityIndex();
   return {
     index,
-    inputs,
-    testHeldItems,
     entities,
     dimension,
     car,
     world: new BedrockVehicleWorld(
       index,
-      inputs,
-      testHeldItems,
+      testDrive,
       noCampSpace,
       docks,
       restoredReaders,
@@ -443,32 +439,36 @@ describe("BedrockVehicleWorld snapshots", () => {
     expect(snapshot?.map((r) => [r.id, r.slot])).toEqual([["player", 2]]);
   });
 
-  it("forgets the test input of a vehicle once it is no longer loaded (ADR 0010)", () => {
-    const { inputs, dimension, car, world } = fixture();
-    const input = { moveX: 0, moveY: 1, jump: false };
-    inputs.set(asVehicleId(car.id), input);
-    expect(world.loadedVehicles().snapshots[0]?.testInput).toEqual(input);
-    expect(world.loadedVehicles().snapshots[0]?.testInput).toEqual(input);
-    dimension.getEntities.mockReturnValue([]);
-    expect(world.loadedVehicles().snapshots).toEqual([]);
-    expect(inputs.get(asVehicleId(car.id))).toEqual(input);
+  it("loads snapshots without test input or held items when no drive is installed", () => {
+    const { world } = fixture();
+    expect(world.loadedVehicles().snapshots[0]).toMatchObject({
+      testInput: undefined,
+      testHeld: undefined,
+    });
     world.sweepGone(new Set());
-    dimension.getEntities.mockReturnValue([car]);
-    expect(world.loadedVehicles().snapshots[0]?.testInput).toBeUndefined();
   });
 
-  it("forgets the test held item of a vehicle once it is no longer loaded (ADR 0139)", () => {
-    const { testHeldItems, dimension, car, world } = fixture();
+  it("reads test input and held items until the unloaded vehicle is swept", () => {
+    const { drive, inputs, heldItems } = createTestDrive();
+    const { world, car, dimension } = fixture(undefined, undefined, drive);
     const id = asVehicleId(car.id);
-    testHeldItems.set(id, "yasu_ride:blade_switch");
-    expect(world.loadedVehicles().snapshots[0]?.testHeld?.tool).toBe(
-      "blade_switch",
-    );
+    const input = { moveX: 0, moveY: 1, jump: false };
+    inputs.set(id, input);
+    heldItems.set(id, "yasu_ride:blade_switch");
+    expect(world.loadedVehicles().snapshots[0]).toMatchObject({
+      testInput: input,
+      testHeld: { tool: "blade_switch" },
+    });
     dimension.getEntities.mockReturnValue([]);
     expect(world.loadedVehicles().snapshots).toEqual([]);
-    expect(testHeldItems.get(id)).toBe("yasu_ride:blade_switch");
+    expect(inputs.get(id)).toEqual(input);
+    expect(heldItems.get(id)).toBe("yasu_ride:blade_switch");
     world.sweepGone(new Set());
-    expect(testHeldItems.get(id)).toBeUndefined();
+    dimension.getEntities.mockReturnValue([car]);
+    expect(world.loadedVehicles().snapshots[0]).toMatchObject({
+      testInput: undefined,
+      testHeld: undefined,
+    });
   });
 
   it("clears the headlight blocks of a vehicle once it is no longer loaded (ADR 0020, 0038)", () => {
