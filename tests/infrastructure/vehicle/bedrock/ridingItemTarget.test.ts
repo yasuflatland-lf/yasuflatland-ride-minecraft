@@ -1,14 +1,17 @@
 import type { Block, Entity, Player } from "@minecraft/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ridingItemTarget } from "../../../../src/infrastructure/vehicle/bedrock/handlers/ridingItemTarget";
 import {
   ENTITY_TYPE,
   STAND_IN_OF_PROPERTY,
   standInType,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const vehicle = {
@@ -34,7 +37,7 @@ function fixture() {
     getDynamicProperty: (key: string) =>
       key === STAND_IN_OF_PROPERTY ? vehicle.id : undefined,
   } as unknown as Entity;
-  game.getEntity.mockImplementation((id: string) =>
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
     id === vehicle.id ? vehicle : undefined,
   );
   const onPress = vi.fn<(player: Player, vehicle: Entity) => void>();

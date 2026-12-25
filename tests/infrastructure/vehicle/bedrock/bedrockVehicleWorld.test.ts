@@ -1,4 +1,5 @@
 import type { Entity } from "@minecraft/server";
+import { BlockPermutation } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
@@ -19,8 +20,10 @@ import {
   entityContractOf,
   profileOf,
 } from "../../../../src/domain/vehicle/kinds/index";
+import { engineSlot } from "../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
 import { NAMESPACE } from "../../../../src/infrastructure/shared/identifiers";
+import { LightClaims } from "../../../../src/infrastructure/shared/lightClaims";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
 import { BedrockVehicleWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockVehicleWorld";
 import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/entityIndex";
@@ -55,9 +58,15 @@ import {
 } from "../../../support/bedrockVehicleMocks";
 import { blockGrid } from "../../../support/blockGrid";
 import { createDockBlocks } from "../../../support/dockBlocks";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
+beforeEach(() => resetFakeBedrock());
 vi.mock("@minecraft/server", async () =>
-  (await import("../../../support/bedrockVehicleMocks")).bedrockVehicleEngine(),
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(
+    (
+      await import("../../../support/bedrockVehicleMocks")
+    ).bedrockVehicleEngine(),
+  ),
 );
 
 /** Seats one idle player, holding hotbar slot 3, on `car`; the player's components come from `getComponent`. */
@@ -102,6 +111,7 @@ function fixture(
       restoredReaders,
       isStandableRoomBlock,
       new ActionBarLog(index, () => 0),
+      new LightClaims(),
     ),
   };
 }
@@ -384,7 +394,7 @@ describe("BedrockVehicleWorld snapshots", () => {
     // The slot counts every rider, since the engine seats by list index (ADR 0019, 0120).
     expect(
       world.loadedVehicles().snapshots[0]?.riders.map((r) => r.slot),
-    ).toEqual([1]);
+    ).toEqual([engineSlot(1)]);
   });
 
   it("counts a player the seat layout took off as riding, in the slot they wait for (ADR 0120)", () => {
@@ -436,7 +446,7 @@ describe("BedrockVehicleWorld snapshots", () => {
     );
     expect(
       world.loadedVehicles().snapshots[0]?.riders.map((r) => r.slot),
-    ).toEqual([1]);
+    ).toEqual([engineSlot(1)]);
     world.keepSeatLayout(asVehicleId("car"), [
       undefined,
       undefined,
@@ -444,7 +454,9 @@ describe("BedrockVehicleWorld snapshots", () => {
     ]);
     expect(riders.map((r) => r.id)).toEqual(["filler", "filler2"]);
     const snapshot = world.loadedVehicles().snapshots[0]?.riders;
-    expect(snapshot?.map((r) => [r.id, r.slot])).toEqual([["player", 2]]);
+    expect(snapshot?.map((r) => [r.id, r.slot])).toEqual([
+      ["player", engineSlot(2)],
+    ]);
   });
 
   it("loads snapshots without test input or held items when no drive is installed", () => {
@@ -891,7 +903,9 @@ describe("BedrockVehicleWorld dock ports", () => {
       .mockReturnValueOnce({ typeId: "minecraft:light_block_15" })
       .mockReturnValueOnce({
         typeId: "minecraft:light_block",
-        permutation: { getState: () => 7 },
+        permutation: BlockPermutation.resolve("minecraft:light_block", {
+          block_light_level: 7,
+        }),
       })
       .mockReturnValueOnce({ typeId: "minecraft:stone" })
       .mockReturnValueOnce({ typeId: "minecraft:water" })
@@ -1067,7 +1081,7 @@ describe("BedrockVehicleWorld dock ports", () => {
     dimension.getPlayers.mockReturnValue([dinette, bystander]);
     const waiting = vi
       .spyOn(SeatFillers.prototype, "waitingRiders")
-      .mockReturnValue(new Map([[asPlayerId("dinette"), 2]]));
+      .mockReturnValue(new Map([[asPlayerId("dinette"), engineSlot(2)]]));
     const addRider = vi.fn().mockReturnValue(false);
     car.getComponent.mockImplementation((name: string) =>
       name === "minecraft:rideable" ? { addRider } : undefined,
@@ -1554,7 +1568,6 @@ describe("standRiderAt", () => {
 
 it("reads a loaded host without running the drive scan or changing entities", () => {
   const { world, car, index } = fixture();
-  seatIdlePlayer(car, () => undefined);
   index.track(car as unknown as Entity);
   game.getEntity.mockClear();
   expect(world.hostState(car.id)).toEqual({
@@ -1563,7 +1576,6 @@ it("reads a loaded host without running the drive scan or changing entities", ()
     location: car.location,
     yaw: 0,
     mount: profileOf("suv").roofTent,
-    driverPresent: true,
     moving: false,
   });
   expect(game.getEntity).not.toHaveBeenCalled();
@@ -1571,6 +1583,19 @@ it("reads a loaded host without running the drive scan or changing entities", ()
   expect(car.setProperty).not.toHaveBeenCalled();
   expect(car.setDynamicProperty).not.toHaveBeenCalled();
   expect(car.applyImpulse).not.toHaveBeenCalled();
+});
+
+it("reports a stationary host with a player in engine slot zero without reading riders", () => {
+  const { world, car, index } = fixture();
+  seatIdlePlayer(car, () => undefined);
+  index.track(car as unknown as Entity);
+  car.getComponent.mockClear();
+  expect(car.getVelocity()).toEqual({ x: 0, y: 0, z: 0 });
+  expect(world.hostState(car.id)).toMatchObject({
+    status: "present",
+    moving: false,
+  });
+  expect(car.getComponent).not.toHaveBeenCalledWith("minecraft:rideable");
 });
 
 it("reports unknown for missing, invalid and non-vehicle hosts", () => {

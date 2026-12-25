@@ -1,12 +1,9 @@
 import { type Player, system, world } from "@minecraft/server";
 import { NAV_DESTINATIONS } from "../../../domain/vehicle/navigation/destinations";
-import {
-  onServerScriptEvent,
-  rawMessage,
-} from "../../shared/serverScriptEvent";
 import { giveExplorerMap } from "../bedrock/navMapDelivery";
 import { TEST_NAV_MAP_EVENT, TEST_NAV_MAP_RESULT } from "./identifiers";
 import { navMapReply } from "./navMapReply";
+import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
 
 // The probe must still detect a counting error in the delivery adapter.
 function observeFilledMaps(player: Player): number | undefined {

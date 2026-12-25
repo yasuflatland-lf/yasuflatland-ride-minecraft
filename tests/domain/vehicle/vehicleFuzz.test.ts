@@ -16,6 +16,7 @@ import { SCOOTER_MOTION } from "../../../src/domain/vehicle/kinds/scooter/profil
 import { SPORTSBOAT_MOTION } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SUV_MOTION } from "../../../src/domain/vehicle/kinds/suv/profile";
 import type { MotionLimits } from "../../../src/domain/vehicle/motion/limits";
+import { DRIVER_SEAT } from "../../../src/domain/vehicle/seats";
 import { expectDeclaredCommand } from "../../support/entityContract";
 import { riderId, riderViews, tickSamples } from "../../support/vehicleFuzz";
 import { waterSensors } from "../../support/waterDepth";
@@ -82,7 +83,9 @@ it.each(VEHICLE_KINDS)(
             // front rider drives after the driver leaves whatever their slot.
             if (!chosen)
               expect(out.driverId).toBe(
-                ids.has(riderId(0)) ? riderId(0) : undefined,
+                ids.has(riderId(DRIVER_SEAT))
+                  ? riderId(DRIVER_SEAT)
+                  : undefined,
               );
 
             // Only a departing rider vacates a seat (ADR 0128).

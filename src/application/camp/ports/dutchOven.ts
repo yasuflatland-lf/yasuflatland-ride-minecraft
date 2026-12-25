@@ -3,6 +3,7 @@ import type { FirePitId } from "../../../domain/camp/firePit";
 import type { DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import type { TopHostWorld } from "../../shared/placeOnTop";
+import type { GearOccupancy } from "../../shared/ports/gearOccupancy";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemReturns } from "../../shared/ports/itemReturns";
 
@@ -10,6 +11,7 @@ export interface DutchOvenWorld
   extends HitsLeftFeedback,
     TopHostWorld,
     ItemReturns<DutchOvenId> {
+  readonly occupancy: GearOccupancy;
   hasDutchOvenNear(dimension: DimensionId, at: Vec3): boolean;
   spawnDutchOven(
     dimension: DimensionId,

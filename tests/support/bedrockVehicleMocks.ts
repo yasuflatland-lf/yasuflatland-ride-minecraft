@@ -3,33 +3,24 @@ import {
   ENTITY_TYPE,
   VEHICLE_FAMILY,
 } from "../../src/infrastructure/vehicle/bedrock/identifiers";
+import {
+  fakeBedrock,
+  fakeBedrockModule,
+  withDynamicProperties,
+} from "./fakeBedrock";
 
 export const bedrockVehicleGame = {
-  getDimension: vi.fn(),
-  getEntity: vi.fn(),
+  getDimension: fakeBedrock.world.getDimension,
+  getEntity: fakeBedrock.world.getEntity,
 };
-export const bedrockVehicleEngine = () => ({
-  world: bedrockVehicleGame,
-  system: { currentTick: 0 },
-  BlockVolume: class {},
-  GameMode: { Creative: "Creative", Survival: "Survival" },
-  ButtonState: {},
-  InputButton: {},
-  EntityDamageCause: {},
-  BlockPermutation: {
-    resolve: (typeId: string, states: Record<string, number>) => ({
-      typeId,
-      states,
-    }),
-  },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-});
-
+export const bedrockVehicleEngine = () =>
+  fakeBedrockModule({
+    BlockVolume: class {},
+    GameMode: { Creative: "Creative", Survival: "Survival" },
+    ButtonState: {},
+    InputButton: {},
+    EntityDamageCause: {},
+  });
 export function fakeVehicleEntities() {
   const dimension = {
     id: "minecraft:overworld",
@@ -52,8 +43,7 @@ export function fakeVehicleEntities() {
     getRotation: () => ({ y: 0 }),
     getProperty: vi.fn((_key: string): unknown => undefined),
     getComponent: vi.fn((_name: string): unknown => undefined),
-    getDynamicProperty: vi.fn(),
-    setDynamicProperty: vi.fn(),
+    ...withDynamicProperties({}),
     teleport: vi.fn(),
     clearVelocity: vi.fn(),
     applyImpulse: vi.fn(),

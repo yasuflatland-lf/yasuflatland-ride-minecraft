@@ -7,8 +7,12 @@ import {
   DECK_SEAT_HEIGHT,
   DRIVER_SEAT,
   deckSeatRise,
+  engineSlot,
   halfSmallestSeatGap,
   nearestSeat,
+  type SeatIndex,
+  seatIndex,
+  seatOfSlot,
   seatWorldPositions,
   toLocal,
 } from "../../../src/domain/vehicle/seats";
@@ -20,7 +24,7 @@ import {
 } from "../../support/arbitraries";
 import { defined } from "../../support/defined";
 
-const seat = fc.integer({ min: 0, max: 3 });
+const seat = fc.integer({ min: 0, max: 3 }).map(seatIndex);
 const SEATS = SUV_PROFILE.seats.positions;
 
 describe("deckSeatRise", () => {
@@ -107,7 +111,7 @@ describe("halfSmallestSeatGap", () => {
   });
 });
 
-function worldOffset(yawDeg: number, i: number): Vec2 {
+function worldOffset(yawDeg: number, i: SeatIndex): Vec2 {
   const f = forward(yawDeg);
   const l = leftOf(f);
   const s = defined(SEATS[i], `seat ${i}`);
@@ -197,6 +201,48 @@ it("keeps the driver's seat at index zero for every facing (ADR 0019)", async ()
       expect(
         nearestSeat(toLocal(worldOffset(y, DRIVER_SEAT), forward(y)), SEATS),
       ).toBe(DRIVER_SEAT);
+    }),
+  );
+});
+
+const indexNumber = fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER });
+for (const [name, make] of Object.entries({ seatIndex, engineSlot })) {
+  it(`${name} preserves non-negative safe integers`, async () => {
+    await fc.assert(
+      fc.property(indexNumber, (n) => {
+        expect(make(n)).toBe(n);
+      }),
+    );
+  });
+  it(`${name} rejects invalid indices`, async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ max: -1 }),
+        fc
+          .double({ noNaN: true, noDefaultInfinity: true })
+          .filter((n) => !Number.isInteger(n)),
+        (negative, fraction) => {
+          for (const n of [
+            negative,
+            fraction,
+            NaN,
+            Infinity,
+            -Infinity,
+            Number.MAX_SAFE_INTEGER + 1,
+          ])
+            expect(() => make(n)).toThrow(RangeError);
+        },
+      ),
+    );
+  });
+}
+it("reads a slot as the same seat only within the layout", async () => {
+  await fc.assert(
+    fc.property(indexNumber, indexNumber, (s, count) => {
+      expect(seatOfSlot(engineSlot(s), count)).toBe(
+        s < count ? seatIndex(s) : undefined,
+      );
+      expect(seatOfSlot(engineSlot(s), s)).toBeUndefined();
     }),
   );
 });

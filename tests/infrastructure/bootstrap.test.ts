@@ -1,6 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { PlaceChair } from "../../src/application/camp/placeChair";
 import type { SpaceCheck } from "../../src/application/shared/ports/space";
+import {
+  parasolBaseCenter,
+  parasolFootCells,
+  parasolPose,
+} from "../../src/domain/resort/parasolPose";
 import { cellOf } from "../../src/domain/shared/cells";
 import { asDimensionId } from "../../src/domain/shared/ids";
 import { bootstrap } from "../../src/infrastructure/bootstrap";
@@ -9,8 +14,10 @@ import { installBuildTestHooks } from "../../src/infrastructure/build/testHooks/
 import { CHAIR_KINDS } from "../../src/infrastructure/camp/identifiers";
 import { installCamp } from "../../src/infrastructure/camp/install";
 import { installCampTestHooks } from "../../src/infrastructure/camp/testHooks/install";
+import { BEACH_PARASOL } from "../../src/infrastructure/resort/identifiers";
 import { installResort } from "../../src/infrastructure/resort/install";
 import { installResortTestHooks } from "../../src/infrastructure/resort/testHooks/install";
+import { LightClaims } from "../../src/infrastructure/shared/lightClaims";
 import type { SwitchTarget } from "../../src/infrastructure/shared/switchRouter";
 import { TopHostRegistry } from "../../src/infrastructure/shared/tableTop/registry";
 import { installToolbox } from "../../src/infrastructure/toolbox/install";
@@ -56,6 +63,8 @@ const game = vi.hoisted(() => {
     );
   return {
     handlers,
+    getEntities: vi.fn(),
+    getEntity: vi.fn(),
     getBlock: vi.fn(),
     getDynamicProperty: vi.fn(),
     world: { beforeEvents: events(), afterEvents: events() },
@@ -72,7 +81,11 @@ vi.mock("@minecraft/server", () => ({
   world: {
     ...game.world,
     getDynamicProperty: game.getDynamicProperty,
-    getDimension: () => ({ getBlock: game.getBlock }),
+    getEntity: game.getEntity,
+    getDimension: () => ({
+      getBlock: game.getBlock,
+      getEntities: game.getEntities,
+    }),
   },
   system: game.system,
 }));
@@ -146,7 +159,15 @@ it("wires space both ways through a late-bound camp reference (ADR 0129)", () =>
     TOOLBOX_EQUIPMENT_ITEMS,
   );
   expect(installVehicles).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(installCamp).mock.lastCall?.[0].lightClaims).toBe(
+    vi.mocked(installVehicles).mock.lastCall?.[0].lightClaims,
+  );
   expect(installCamp).toHaveBeenCalledExactlyOnceWith({
+    occupancy: expect.objectContaining({
+      register: expect.any(Function),
+      isOccupied: expect.any(Function),
+    }),
+    lightClaims: expect.any(LightClaims),
     topHosts: expect.any(TopHostRegistry),
     isVehicleSpace,
     vehicleHost,
@@ -272,7 +293,10 @@ it("installs build last and passes both space checks", () => {
   expect(
     vi.mocked(installBuild).mock.lastCall?.[0].uncopyableBlockTypes,
   ).toEqual(["yasu_build:warp_block"]);
+  const occupancy = vi.mocked(installCamp).mock.lastCall?.[0].occupancy;
+  expect(vi.mocked(installResort).mock.lastCall?.[0].occupancy).toBe(occupancy);
   expect(installResort).toHaveBeenCalledExactlyOnceWith({
+    occupancy,
     topHosts: vi.mocked(installCamp).mock.lastCall?.[0].topHosts,
     isVehicleSpace,
     isCampSpace,
@@ -297,4 +321,129 @@ it("installs build last and passes both space checks", () => {
       if (!vehicle)
         expect(isCampSpace).toHaveBeenLastCalledWith(dimension, cell);
     }
+});
+
+it("counts only ground camp entities, including both ends of a table", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../src/infrastructure/camp/install")
+  >("../../src/infrastructure/camp/install");
+  vi.mocked(installCamp).mockImplementationOnce(actual.installCamp);
+  vi.mocked(installVehicles).mockReturnValue({
+    isVehicleSpace: () => false,
+    vehicleHost,
+    isFleetEntityType,
+  });
+  bootstrap();
+  const occupancy = vi.mocked(installCamp).mock.lastCall?.[0].occupancy;
+  const dimension = asDimensionId("overworld");
+  const location = { x: 0.5, y: 2, z: 0.5 };
+  const cell = cellOf(location);
+  const check = (kind: string, marker: string, at = location, y = cell.y) => {
+    const entity = {
+      typeId: `yasu_ride:${kind}`,
+      id: "gear",
+      location: at,
+      isValid: true,
+      getRotation: () => ({ y: 0 }),
+      getDynamicProperty: () => marker,
+    };
+    game.getEntities.mockReturnValue([entity]);
+    game.getEntity.mockReturnValue(entity);
+    return occupancy?.isOccupied(dimension, [cellOf({ ...cell, y })]);
+  };
+  for (const kind of [
+    "low_chair",
+    "noga_chair",
+    "fire_pit",
+    "roof_tent",
+    "dutch_oven",
+    "gas_lantern",
+  ])
+    expect(check(kind, "")).toBe(true);
+  for (const kind of ["dutch_oven", "gas_lantern"])
+    for (const marker of [
+      "camp_table:t:0",
+      "dining_table:t:@0,0",
+      "beach_chair:b:@1,2",
+    ])
+      expect(check(kind, marker)).toBe(false);
+  expect(check("dutch_oven", "fire_pit:p:0")).toBe(false);
+  expect(check("roof_tent", "vehicle:car")).toBe(false);
+  expect(check("tent", "")).toBe(false);
+  expect(check("camp_table", "", { ...location, x: 1 })).toBe(true);
+  expect(check("camp_table", "", { ...location, x: 0 })).toBe(true);
+  expect(check("camp_table", "", { ...location, x: 2 })).toBe(false);
+  for (const y of [1.0625, 1.5]) {
+    for (const kind of ["low_chair", "fire_pit", "dutch_oven", "gas_lantern"]) {
+      expect(check(kind, "", { ...location, y }, 1)).toBe(true);
+      expect(check(kind, "", { ...location, y }, 2)).toBe(true);
+    }
+    for (const x of [0, 1]) {
+      const table = { ...location, x, y };
+      expect(check("camp_table", "", table, 1)).toBe(true);
+      expect(check("camp_table", "", table, 2)).toBe(true);
+    }
+  }
+  for (const y of [2 - 1e-6, 2, 2 + 1e-6]) {
+    const chair = { ...location, y };
+    expect(check("low_chair", "", chair, 1)).toBe(false);
+    expect(check("low_chair", "", chair, 2)).toBe(true);
+    expect(check("low_chair", "", chair, 3)).toBe(false);
+  }
+});
+
+it("finds a parasol by its fractional base even when only the top of its pole reaches a cell", async () => {
+  const actual = await vi.importActual<
+    typeof import("../../src/infrastructure/resort/install")
+  >("../../src/infrastructure/resort/install");
+  vi.mocked(installResort).mockImplementationOnce(actual.installResort);
+  vi.mocked(installCamp).mockReturnValue({
+    ...campHookParts,
+    isCampSpace: () => false,
+    switchTargets: [],
+    placeHostedOnTop: () => false,
+  });
+  vi.mocked(installVehicles).mockReturnValue({
+    isVehicleSpace: () => false,
+    vehicleHost,
+    isFleetEntityType,
+  });
+  bootstrap();
+  const occupancy = vi.mocked(installCamp).mock.lastCall?.[0].occupancy;
+  const dimension = asDimensionId("overworld");
+  const pressed = cellOf({ x: -6, y: 2, z: 3 });
+  for (const yaw of [0, 90, 180, 270]) {
+    const pose = parasolPose(pressed, yaw);
+    const location = parasolBaseCenter(pose);
+    const entity = {
+      typeId: BEACH_PARASOL,
+      isValid: true,
+      location,
+      getRotation: () => ({ y: pose.yaw }),
+    };
+    game.getEntities.mockImplementation(({ type, location: at, volume }) => {
+      if (type !== BEACH_PARASOL) return [];
+      return (["x", "y", "z"] as const).every(
+        (axis) =>
+          at[axis] <= location[axis] &&
+          location[axis] < at[axis] + volume[axis],
+      )
+        ? [entity]
+        : [];
+    });
+    for (const cell of parasolFootCells(pose)) {
+      expect(occupancy?.isOccupied(dimension, [cell])).toBe(true);
+      expect(
+        occupancy?.isOccupied(dimension, [
+          cellOf({ ...cell, y: cell.y + 2 }),
+          cell,
+        ]),
+      ).toBe(true);
+    }
+    expect(
+      occupancy?.isOccupied(dimension, [
+        cellOf({ ...pressed, y: pressed.y + 1 }),
+      ]),
+    ).toBe(false);
+  }
 });

@@ -1,3 +1,4 @@
+import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { OpenToolbox } from "../../../src/application/toolbox/openToolbox";
 import type {
@@ -8,8 +9,14 @@ import { PutToolsAway } from "../../../src/application/toolbox/putToolsAway";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import type { CarriedStack } from "../../../src/domain/toolbox/carried";
 import {
+  asToolItemId,
   defineStock,
+  type StockItem,
+  type Supply,
+  TAKE_ALL_GROUPS,
   TOOLBOX_GROUPS,
+  type ToolboxGroup,
+  type ToolboxStock,
   type ToolItemId,
 } from "../../../src/domain/toolbox/stock";
 
@@ -20,7 +27,7 @@ const glass = "glass" as ToolItemId;
 const ride = "ride" as ToolItemId;
 const warpBlock = "yasu_build:warp_block" as ToolItemId;
 const toolboxId = "yasu_ride:toolbox" as ToolItemId;
-const stock = defineStock({
+const defaultStock = defineStock({
   vehicles: [{ id: ride, supply: "each" }],
   building: [
     { id: wand, supply: "single" },
@@ -31,7 +38,7 @@ const stock = defineStock({
   equipment: [{ id: "nav" as ToolItemId, supply: "single" }],
 });
 
-function fixture() {
+function fixture(stock: ToolboxStock = defaultStock) {
   const menus = {
     chooseGroup: vi
       .fn<ToolboxMenus["chooseGroup"]>()
@@ -80,11 +87,91 @@ it.each(["chooseGroup", "chooseItem"] as const)(
   },
 );
 
-it("gives just the selected tool", async () => {
-  const { menus, run, inventory } = fixture();
-  menus.chooseItem.mockResolvedValue(undo);
-  await run();
-  expect(inventory.give).toHaveBeenCalledExactlyOnceWith(player, [undo]);
+function expected(
+  items: readonly StockItem[],
+  choice: ToolItemId | "all",
+  carried: ReadonlySet<string>,
+  takeAll: boolean,
+) {
+  if (choice === "all" && !takeAll) return undefined;
+  const ids: ToolItemId[] = [];
+  for (const { id, supply } of items) {
+    if (choice !== "all" && choice !== id) continue;
+    if (supply === "single" && carried.has(id)) continue;
+    ids.push(id);
+  }
+  return ids;
+}
+
+function groupItems(group: ToolboxGroup) {
+  return fc
+    .array(fc.constantFrom<Supply>("each", "single"), { maxLength: 5 })
+    .map((supplies) =>
+      supplies.map((supply, index) => ({
+        id: asToolItemId(`${group}:${index}`),
+        supply,
+      })),
+    );
+}
+
+it("hands out what the supply model says", async () => {
+  // Build the stock directly so an empty group can reach the menu.
+  const stock = fc.record({
+    vehicles: groupItems("vehicles"),
+    building: groupItems("building"),
+    warp: groupItems("warp"),
+    equipment: groupItems("equipment"),
+  });
+  const answers = fc
+    .record({
+      stock,
+      // List Take all groups twice to favor runs where Take all can deliver items.
+      group: fc.constantFrom(...TOOLBOX_GROUPS, ...TAKE_ALL_GROUPS),
+    })
+    .chain(({ stock, group }) => {
+      const ids = Object.values(stock)
+        .flat()
+        .map((item) => item.id);
+      const choices = stock[group].map((item) => item.id);
+      const all = fc.constant("all" as const);
+      return fc.record({
+        stock: fc.constant(stock),
+        group: fc.constant(group),
+        carried: fc.subarray([...ids, "minecraft:stone", "minecraft:apple"]),
+        choice: choices.length
+          ? fc.oneof(all, fc.constantFrom(...choices))
+          : all,
+      });
+    });
+
+  await fc.assert(
+    fc.asyncProperty(answers, async ({ stock, group, carried, choice }) => {
+      const { menus, inventory, feedback, run } = fixture(stock);
+      menus.chooseGroup.mockResolvedValue(group);
+      menus.chooseItem.mockResolvedValue(choice);
+      inventory.stacks.mockReturnValue(
+        carried.map((id, slot) => ({ id, slot, amount: 1 })),
+      );
+      const ids = expected(
+        stock[group],
+        choice,
+        new Set(carried),
+        TAKE_ALL_GROUPS.includes(group),
+      );
+
+      await run();
+      if (ids?.length) {
+        expect(inventory.give).toHaveBeenCalledExactlyOnceWith(player, ids);
+      } else {
+        expect(inventory.give).not.toHaveBeenCalled();
+      }
+      if (ids?.length === 0) {
+        expect(feedback.alreadyCarried).toHaveBeenCalledExactlyOnceWith(player);
+      } else {
+        expect(feedback.alreadyCarried).not.toHaveBeenCalled();
+      }
+    }),
+  );
 });
 
 it.each(TOOLBOX_GROUPS)("sets Take all availability for %s", async (group) => {
@@ -95,50 +182,9 @@ it.each(TOOLBOX_GROUPS)("sets Take all availability for %s", async (group) => {
   expect(menus.chooseItem).toHaveBeenCalledExactlyOnceWith(
     player,
     group,
-    stock[group],
+    defaultStock[group],
     group === "building",
   );
-});
-
-it("gives another copy of a carried vehicle item", async () => {
-  const { menus, run, inventory, stacks } = fixture();
-  menus.chooseGroup.mockResolvedValue("vehicles");
-  menus.chooseItem.mockResolvedValue(ride);
-  stacks.push({ slot: 1, id: ride, amount: 1 });
-  await run();
-  expect(inventory.give).toHaveBeenCalledWith(player, [ride]);
-});
-
-it("delivers every building tool in menu order with Take all when none are carried", async () => {
-  const { run, inventory } = fixture();
-  await run();
-  expect(inventory.give).toHaveBeenCalledExactlyOnceWith(player, [
-    wand,
-    undo,
-    glass,
-  ]);
-});
-
-it("takes only missing tools with Take all", async () => {
-  const { run, inventory, stacks } = fixture();
-  stacks.push(
-    { slot: 1, id: wand, amount: 1 },
-    { slot: "offhand", id: glass, amount: 1 },
-  );
-  await run();
-  expect(inventory.give).toHaveBeenCalledWith(player, [undo]);
-});
-
-it("reports when all tools are carried", async () => {
-  const { run, inventory, feedback, stacks } = fixture();
-  stacks.push(
-    { slot: 1, id: wand, amount: 1 },
-    { slot: 2, id: undo, amount: 1 },
-    { slot: 3, id: glass, amount: 1 },
-  );
-  await run();
-  expect(inventory.give).not.toHaveBeenCalled();
-  expect(feedback.alreadyCarried).toHaveBeenCalledWith(player);
 });
 
 it("checks for pickups after the answer", async () => {

@@ -9,11 +9,8 @@ import {
 import { BOOST_CONTROL } from "../../../domain/vehicle/boost";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
 import { NAMESPACE } from "../../shared/identifiers";
-import {
-  onServerScriptEvent,
-  rawMessage,
-} from "../../shared/serverScriptEvent";
 import { TEST_BOOST_EVENT, TEST_BOOST_RESULT_EVENT } from "./identifiers";
+import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
 import { tickBoostCrew } from "./testBoostCrew";
 
 export function registerTestBoost(repo: VehicleRepository): void {

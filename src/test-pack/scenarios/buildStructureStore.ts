@@ -19,8 +19,8 @@ import {
   CAMP_TABLE_TYPE,
   DUTCH_OVEN_HOST_PROPERTY,
   DUTCH_OVEN_TYPE,
-  TEST_DUTCH_OVEN_ON_TABLE_EVENT,
 } from "../../infrastructure/camp/identifiers";
+import { TEST_DUTCH_OVEN_ON_TABLE_EVENT } from "../../infrastructure/camp/testHooks/identifiers";
 import { isFleetEntityType } from "../../infrastructure/vehicle/bedrock/identifiers";
 import { WARP_BLOCK_TYPE } from "../../infrastructure/warp/identifiers";
 import { type Arena, wait } from "../arena";

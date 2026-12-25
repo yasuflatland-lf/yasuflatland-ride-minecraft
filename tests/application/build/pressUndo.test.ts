@@ -54,11 +54,11 @@ it("routes to edit undo exactly when the flow has no selection step to reverse",
         () => selectBetween(session, corners),
         () => {
           const selected = selectBetween(session, corners);
-          session.confirmBox(selected.selection, "selected", selected.taps);
+          session.confirmBox(selected.selection, selected.taps);
         },
         () => {
           const selected = selectBetween(session, corners);
-          session.confirmBox(selected.selection, "selected", selected.taps);
+          session.confirmBox(selected.selection, selected.taps);
         },
         () => {
           selectBetween(session, corners);

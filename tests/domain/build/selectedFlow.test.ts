@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   confirmedSelection,
   keptSelection,
@@ -15,7 +15,7 @@ const input = fc.tuple(cell, cell).map(([from, to]) => {
   const material = blockStateOf("minecraft:stone");
   return {
     start: { dimensionId, cell: from, material },
-    selection: selectionOf(dimensionId, boxOf(from, to), material),
+    selection: selectionOf(dimensionId, cellBox(from, to), material),
     taps: { from, to },
   };
 });

@@ -11,6 +11,7 @@ import type {
   TickContext,
 } from "../drive";
 import { NEUTRAL_CONTROL, type RawInput, toDriveInput } from "../driveInput";
+import type { SeatIndex } from "../seats";
 import { SyncedCommands } from "../syncedCommands";
 import { bankSink, stepBank } from "./bank";
 import { boostedLimits, boostedMedium, SpeedCeiling } from "./boost";
@@ -41,7 +42,7 @@ import {
 } from "./motion";
 import { stepHeight } from "./stepUp";
 import { submarineVerticalSpeed } from "./submarine";
-import { surfaceHold } from "./surface";
+import { shoreProbeDrop, surfaceHold } from "./surface";
 import type { TransformingSpec } from "./transforming";
 import { bankCommand, formCommands, gearCommand } from "./transformingEntity";
 import { floatsOnSurface, waterDepthAt } from "./water";
@@ -265,14 +266,6 @@ export class TransformingDrive implements Drive {
     return this.bank;
   }
 
-  /**
-   * A read-only snapshot of state the engine never reads back, for unit tests
-   * only. Production code must not call it. Kinds may extend the snapshot.
-   */
-  inspect(): Readonly<{ wheelsDown: boolean; bank: number }> {
-    return { wheelsDown: this.gearDown, bank: this.bank };
-  }
-
   /** Stops the drive at rest facing `yaw`, for a kind that holds its vehicle (ADR 0068). */
   protected restartAt(yaw: number): void {
     this.motion = initialMotion(yaw);
@@ -314,7 +307,7 @@ export class TransformingDrive implements Drive {
    * Kinds with doors override this to play the vacated seat's door animation
    * and sound (ADR 0007, 0019).
    */
-  onSeatVacated(_seat: number): readonly EngineCommand[] {
+  onSeatVacated(_seat: SeatIndex): readonly EngineCommand[] {
     return [];
   }
 
@@ -418,6 +411,11 @@ export class TransformingDrive implements Drive {
     return this.formState.form;
   }
 
+  // Water drag can leave the feet wet for another tick after a step jump.
+  private risingFromStep(ctx: TickContext): boolean {
+    return this.motion.stepTicks > 0 && ctx.velocity.y > 0;
+  }
+
   private moveHorizontally(
     input: GroundInput,
     ctx: TickContext,
@@ -441,6 +439,20 @@ export class TransformingDrive implements Drive {
       form !== "car" && speedScale > 1
         ? { ...this.spec, air: boostedMedium(this.spec.air, speedScale) }
         : this.spec;
+    let probe = NO_STEP;
+    if (this.stepUpEnabled()) {
+      if (
+        form === "car" &&
+        floatsOnSurface(this.spec.waterPolicy) &&
+        !isDry(waterDepth)
+      ) {
+        const drop = shoreProbeDrop(waterDepth);
+        if (drop !== undefined && !this.risingFromStep(ctx))
+          probe = stepProbe(ctx, this.spec, drop);
+      } else {
+        probe = stepProbe(ctx, this.spec);
+      }
+    }
     const moved = this.horizontal({
       state: this.motion,
       input,
@@ -448,7 +460,7 @@ export class TransformingDrive implements Drive {
       form,
       jumpTapped,
       waterDepth,
-      probe: this.stepUpEnabled() ? stepProbe(ctx, this.spec) : NO_STEP,
+      probe,
       spec,
       limits:
         speedScale > 1 ? boostedLimits(this.limits, speedScale) : this.limits,
@@ -470,6 +482,7 @@ export class TransformingDrive implements Drive {
   ): number {
     if (form === "car") {
       if (floatsOnSurface(this.spec.waterPolicy) && !isDry(waterDepth)) {
+        if (this.risingFromStep(ctx)) return 0;
         if (step.jumpVelocity > 0) return step.jumpVelocity;
         return verticalImpulse(
           surfaceHold(

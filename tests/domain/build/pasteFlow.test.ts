@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { pasteMenu, utilityMenu } from "../../../src/domain/build/flow/menu";
 import {
   afterPaste,
@@ -44,7 +44,7 @@ it("offers ordered paste entries independent of history and never paste or endPa
       fc.boolean(),
       (at, confirmed, clipboard, history) => {
         const session = new BuildSession(asPlayerId("p"));
-        const box = boxOf(cellOf(at), cellOf(at));
+        const box = cellBox(cellOf(at), cellOf(at));
         if (clipboard)
           holdClipboard(
             session,
@@ -121,7 +121,7 @@ it("derives the session turn from copy and first tap facings", async () => {
         session.tapPaste(blockTapOf(dimensionId, cellOf(at)), 0, currentFacing);
         expect(session.flow).toBe(idle);
         expect(session.pasteTurn).toBe(0);
-        const box = boxOf(cellOf(at), cellOf(at));
+        const box = cellBox(cellOf(at), cellOf(at));
         session.completeCopy(selectionOf(dimensionId, box, stone), {
           ...structureClipboard(box),
           facing: copiedFacing,
@@ -166,7 +166,7 @@ it("retaps preserve the first facing and manual turn until paste clears the targ
 it("keeps the original face when a deliberate retap confirms the same block", () => {
   const session = new BuildSession(asPlayerId("p"));
   const at = cellOf({ x: 1, y: 2, z: 3 });
-  const box = boxOf(at, at);
+  const box = cellBox(at, at);
   session.completeCopy(
     selectionOf(dimensionId, box, stone),
     structureClipboard(box, () => stone),
@@ -212,7 +212,7 @@ it("resets manual rotation on a fresh copy and discards it on paste exits", asyn
       fc.constantFrom(...FACINGS),
       (at, turns, copied, gaze) => {
         const session = new BuildSession(asPlayerId("p"));
-        const box = boxOf(cellOf(at), cellOf(at));
+        const box = cellBox(cellOf(at), cellOf(at));
         const clipboard = { ...structureClipboard(box), facing: copied };
         for (const exit of [
           () => session.startNewCopy(),

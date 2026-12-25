@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
 import { CamperDrive } from "../../../src/domain/vehicle/kinds/camper/drive";
 import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
+import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { riderView } from "../../support/riders";
 
@@ -17,7 +18,7 @@ it("recognizes the driver and the enabled wheel deck seat while held", async () 
       (crew, deck, docked, deckSeatDriverHeadlights) => {
         const riders = crew.map((seat) =>
           riderView(`crew${seat}`, {
-            seat,
+            seat: seatIndex(seat),
             offset: CAMPER_PROFILE.seats.positions[seat],
           }),
         );

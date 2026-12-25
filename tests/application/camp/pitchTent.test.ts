@@ -7,12 +7,13 @@ import {
   tentClearCells,
   tentPose,
 } from "../../../src/domain/camp/tent";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { FakeTentWorld, fineSurvey } from "./fakeTentWorld";
 
 const DIM = asDimensionId("overworld");
 const PLAYER = asPlayerId("p");
-const CLICKED = { x: 10, y: 63, z: -4 };
+const CLICKED = cellOf({ x: 10, y: 63, z: -4 });
 const cmd = {
   playerId: PLAYER,
   dimensionId: DIM,
@@ -84,7 +85,7 @@ describe("PitchTent (ADR 0131)", () => {
       expect(new PitchTent(world).execute(cmd)).toBe(true);
       expect(world.calls.at(-1)).toEqual([
         "pitch",
-        tentPose({ ...CLICKED, y: 62 }, 30),
+        tentPose(cellOf({ ...CLICKED, y: 62 }), 30),
       ]);
     }
   });
@@ -134,6 +135,6 @@ describe("PitchTent (ADR 0131)", () => {
     world.ownBlocks.add("10,63,-4");
     const pitch = new PitchTent(world);
     expect(pitch.accepts(DIM, CLICKED)).toBe(false);
-    expect(pitch.accepts(DIM, { ...CLICKED, x: 11 })).toBe(true);
+    expect(pitch.accepts(DIM, cellOf({ ...CLICKED, x: 11 }))).toBe(true);
   });
 });

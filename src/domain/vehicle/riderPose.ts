@@ -1,5 +1,6 @@
 import type { PlayerId } from "../shared/ids";
 import type { Ticks } from "../shared/ticks";
+import type { EngineSlot } from "./seats";
 
 interface SeatPoseTable {
   readonly grip: string;
@@ -15,7 +16,7 @@ export interface RiderPoseTable {
 
 export interface PosedRider {
   readonly id: PlayerId;
-  readonly slot: number;
+  readonly slot: EngineSlot;
 }
 
 export function riderPoseOf(table: SeatPoseTable, level: number): string {

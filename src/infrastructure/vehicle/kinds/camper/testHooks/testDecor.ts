@@ -1,6 +1,6 @@
 import type { SetDecor } from "../../../../../application/vehicle/room/setDecor";
-import { onServerScriptEvent } from "../../../../shared/serverScriptEvent";
-import { TEST_DECOR_EVENT } from "../identifiers";
+import { onServerScriptEvent } from "../../../testHooks/serverScriptEvent";
+import { TEST_DECOR_EVENT } from "./identifiers";
 import { parseTestDecorMessage } from "./testDecorMessage";
 
 // Lets in-game tests set decor before players can place it (ADR 0093).

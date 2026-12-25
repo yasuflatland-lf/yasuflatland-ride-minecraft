@@ -106,8 +106,8 @@ export function hintAt(
   if (!zones) return undefined;
   const local = toLocal(view.offset, forward(view.yaw));
   const seat = zones.driverSeat;
-  const toDriverSeat =
-    seats[DRIVER_SEAT] && distanceXZ(local, seats[DRIVER_SEAT]);
+  const driverPosition = seats[DRIVER_SEAT];
+  const toDriverSeat = driverPosition && distanceXZ(local, driverPosition);
   if (
     seat &&
     toDriverSeat !== undefined &&
@@ -141,7 +141,7 @@ export function hintAt(
   if (view.hasRiders) return undefined;
   return {
     name: BUMPER_HINT[view.controls],
-    with: [{ number: SPEC.hitsToBreak }, vehicle],
+    with: [{ number: SPEC.takeBack.hits }, vehicle],
   };
 }
 

@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { touchTolerance } from "../../../src/domain/shared/tolerance";
 import {
   forward,
   localPoint,
@@ -10,6 +11,7 @@ import {
   boxColumns,
   type CutRect,
   rectCells,
+  sweptBoxCells,
 } from "../../../src/domain/vehicle/cutArea";
 import { position, WORLD_EDGE, yaw } from "../../support/arbitraries";
 
@@ -221,3 +223,83 @@ it("gives every box column the fixed bottom and height in cell order", async () 
       },
     ),
   ));
+
+const coordinate = fc.integer({ min: -800, max: 800 }).map((n) => n / 8);
+const start = fc.record({ x: coordinate, y: fc.constant(0), z: coordinate });
+const component = fc.integer({ min: -48, max: 48 }).map((n) => n / 8);
+const move = fc.record({ x: component, z: component });
+const halfSide = fc.integer({ min: 1, max: 16 }).map((n) => n / 8);
+
+function occupied(p: Vec2, half: number) {
+  const cells = new Set<string>();
+  for (let x = Math.floor(p.x - half); x < p.x + half; x++)
+    for (let z = Math.floor(p.z - half); z < p.z + half; z++)
+      cells.add(`${x},${z}`);
+  return cells;
+}
+
+it("covers strict overlaps at 64 points along the move", async () => {
+  await fc.assert(
+    fc.property(start, move, halfSide, (p, m, half) => {
+      const cells = new Set(
+        sweptBoxCells(p, m, half).map(({ x, z }) => `${x},${z}`),
+      );
+      for (let i = 0; i < 64; i++) {
+        const q = { x: p.x + (m.x * i) / 63, z: p.z + (m.z * i) / 63 };
+        for (const key of occupied(q, half))
+          if (!cells.has(key)) throw new Error(`Missing ${key} at sample ${i}`);
+      }
+    }),
+  );
+});
+
+it("stays inside the bounds of the start and end squares plus tolerance", async () => {
+  await fc.assert(
+    fc.property(start, move, halfSide, (p, m, half) => {
+      const epsilon = touchTolerance(p);
+      for (const cell of sweptBoxCells(p, m, half)) {
+        for (const axis of ["x", "z"] as const) {
+          const end = p[axis] + m[axis];
+          expect(cell[axis] + 1).toBeGreaterThanOrEqual(
+            Math.min(p[axis], end) - half - epsilon,
+          );
+          expect(cell[axis]).toBeLessThanOrEqual(
+            Math.max(p[axis], end) + half + epsilon,
+          );
+        }
+      }
+    }),
+  );
+});
+
+it("at rest includes only strict overlaps, even on integer edges", async () => {
+  await fc.assert(
+    fc.property(start, halfSide, (p, half) => {
+      const cells = sweptBoxCells(p, { x: 0, z: 0 }, half);
+      expect(new Set(cells.map(({ x, z }) => `${x},${z}`))).toEqual(
+        occupied(p, half),
+      );
+    }),
+    { examples: [[{ x: 0.5, y: 0, z: 0.5 }, 0.5]] },
+  );
+});
+
+it("enters the next column from a flush +x edge without cutting parallel faces", async () => {
+  await fc.assert(
+    fc.property(fc.integer({ min: -100, max: 100 }), (x) => {
+      const p = { x: x - 0.5, y: 0, z: 0.5 };
+      expect(sweptBoxCells(p, { x: 1, z: 0 }, 0.5)).toEqual([
+        { x: x - 1, z: 0 },
+        { x, z: 0 },
+        { x: x + 1, z: 0 },
+      ]);
+    }),
+  );
+});
+
+it("excludes cells only touched at a corner during a diagonal sweep", () => {
+  const p = { x: 0.5, y: 0, z: 0.5 };
+  const cells = sweptBoxCells(p, { x: 3, z: 3 }, 0.5);
+  expect(cells).not.toContainEqual({ x: 0, z: 2 });
+  expect(cells).not.toContainEqual({ x: 3, z: 0 });
+});

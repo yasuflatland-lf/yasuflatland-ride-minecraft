@@ -7,7 +7,6 @@ import type {
 } from "../../../domain/camp/tent";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
-import type { Vec3 } from "../../../domain/shared/vec";
 import type { HitsLeftFeedback } from "../../shared/ports/hitsLeft";
 import type { ItemPayment } from "../../shared/ports/itemPayment";
 import type { ItemReturns } from "../../shared/ports/itemReturns";
@@ -19,9 +18,9 @@ export interface TentWorld
     TentRemovalWorld,
     ItemReturns<TentId> {
   /** Whether the block at `at` is one of this add-on's blocks (yasu_ride:*). */
-  isOwnBlock(dimensionId: DimensionId, at: Vec3): boolean;
+  isOwnBlock(dimensionId: DimensionId, at: Cell): boolean;
   /** The block type at `at`; undefined when unreadable (unloaded, outside the world). */
-  typeIdAt(dimensionId: DimensionId, at: Vec3): string | undefined;
+  typeIdAt(dimensionId: DimensionId, at: Cell): string | undefined;
   /** Reads everything planPitch needs in one batch, in this tick. */
   survey(dimensionId: DimensionId, pose: TentPose): PitchSurvey;
   /** Sets each cell to air without drops, in the given order. */

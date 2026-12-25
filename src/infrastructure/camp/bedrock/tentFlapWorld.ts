@@ -24,7 +24,7 @@ import type { TentFlapStore } from "./tentFlapStore";
 import type { TentSpace } from "./tentSpace";
 
 // Only feet inside a flap cell need checking; neighbouring bodies add no reach (ADR 0212).
-function flapBlockerBox(cell: Vec3): {
+function flapBlockerBox(cell: Cell): {
   location: Vec3;
   volume: Vec3;
 } {

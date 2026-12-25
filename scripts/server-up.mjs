@@ -5,6 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { networkInterfaces } from "node:os";
 import { ensureBuild } from "./generated-files.mjs";
+import { COMPOSE_FILE, fromRoot, repoRoot } from "./lib/repo.mjs";
 
 const UDP_RANGE = "19140-19155";
 
@@ -47,8 +48,12 @@ if (transport === "nethernet") {
 }
 
 ensureBuild();
-execFileSync("node", ["scripts/setup-dev-world.mjs"], { stdio: "inherit" });
-execFileSync("docker", ["compose", "-f", "server/compose.yaml", "up", "-d"], {
+execFileSync("node", [fromRoot("scripts/setup-dev-world.mjs")], {
+  cwd: repoRoot,
+  stdio: "inherit",
+});
+execFileSync("docker", ["compose", "-f", COMPOSE_FILE, "up", "-d"], {
+  cwd: repoRoot,
   stdio: "inherit",
   env: {
     ...process.env,

@@ -5,9 +5,9 @@ import {
   type PlaceChairCommand,
 } from "../../../src/application/camp/placeChair";
 import { chairYaw } from "../../../src/domain/camp/chair";
-import { type Cell, cellOf } from "../../../src/domain/shared/cells";
+import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
-import { cellKey, FakeChairWorld } from "./fakeChairWorld";
+import { FakeChairWorld } from "./fakeChairWorld";
 
 const DIM = asDimensionId("minecraft:overworld");
 const block = fc
@@ -33,7 +33,7 @@ const cmdOf = (c: {
   dimensionId: DIM,
 });
 const up = (b: { x: number; y: number; z: number }, dy: number) =>
-  cellKey({ x: b.x, y: b.y + dy, z: b.z });
+  cellKey(cellOf({ x: b.x, y: b.y + dy, z: b.z }));
 
 type Refusal = "vehicle" | "own" | "room1" | "room2" | "chair" | "consume";
 const REFUSALS: Refusal[] = [
@@ -188,4 +188,20 @@ it("refunds only a paid chair item when spawning fails", async () => {
       },
     ),
   );
+});
+
+it("refuses when other gear stands in its cells and keeps the item", () => {
+  const world = new FakeChairWorld();
+  world.occupancy.isOccupied.mockReturnValue(true);
+  const cmd = cmdOf({
+    blockLocation: cellOf({ x: 4, y: 60, z: 5 }),
+    yaw: 0,
+    slot: 0,
+  });
+  expect(new PlaceChair(world).execute(cmd)).toBe(false);
+  expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(DIM, [
+    { x: 4, y: 61, z: 5 },
+  ]);
+  expect(world.consumed).toEqual([]);
+  expect(world.spawned).toEqual([]);
 });

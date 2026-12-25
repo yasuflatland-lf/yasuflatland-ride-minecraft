@@ -1,6 +1,7 @@
 // Implements ChairWorld with @minecraft/server (ADR 0012, 0122).
 
 import type { ChairWorld } from "../../../application/camp/ports/chair";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import {
   asChairId,
   type ChairId,
@@ -8,6 +9,7 @@ import {
 } from "../../../domain/camp/chair";
 import { CHAIR_SPEC } from "../../../domain/camp/spec";
 import { type Cell, cellCenter } from "../../../domain/shared/cells";
+import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { hasEntityNear } from "../../shared/entities";
@@ -32,9 +34,10 @@ export class BedrockChairWorld
   implements ChairWorld
 {
   constructor(vehicles: {
+    occupancy: GearOccupancy;
     isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean;
   }) {
-    super((dimension, cell) => vehicles.isVehicleSpace(dimension, cell));
+    super(vehicles);
   }
 
   hasChairAt(kind: ChairKindId, dimensionId: DimensionId, cell: Cell): boolean {
@@ -56,7 +59,7 @@ export class BedrockChairWorld
     kind: ChairKindId,
     dimensionId: DimensionId,
     at: Vec3,
-    yaw: number,
+    yaw: SnappedYaw,
   ): ChairId | undefined {
     const entity = spawnIn(dimensionId, CHAIR_KINDS[kind].typeId, at, yaw);
     return entity && asChairId(entity.id);

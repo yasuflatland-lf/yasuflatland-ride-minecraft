@@ -5,6 +5,7 @@ import type {
   BeachChairTakeBackWorld,
   BeachChairWorld,
 } from "../../../application/resort/ports/beachChairWorld";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import {
   type BeachChairPose,
@@ -67,15 +68,13 @@ export class BedrockBeachChairWorld
 
   constructor(
     private readonly deps: {
+      occupancy: GearOccupancy;
       topHosts: TopHostRegistry;
       isVehicleSpace: SpaceCheck;
       isCampSpace: SpaceCheck;
     },
   ) {
-    super(
-      (dimension, cell) => deps.isVehicleSpace(dimension, cell),
-      BEACH_CHAIR_ITEM,
-    );
+    super(deps, BEACH_CHAIR_ITEM);
     ({ isSolidTop: this.isSolidTop, isCampSpace: this.isCampSpace } =
       gearGroundChecks(deps));
   }

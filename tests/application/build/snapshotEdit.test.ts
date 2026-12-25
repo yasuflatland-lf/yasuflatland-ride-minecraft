@@ -1,11 +1,12 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
+  reportCaptureRefusal,
   reportEditCompletion,
   SnapshotEdit,
 } from "../../../src/application/build/snapshotEdit";
 import { AIR } from "../../../src/domain/build/blockState";
-import { boxOf, cellsOf } from "../../../src/domain/build/box";
+import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import type { EditKind } from "../../../src/domain/build/edit/change";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BuildSession } from "../../../src/domain/build/session";
@@ -22,8 +23,8 @@ import { FakeStructureStore } from "./fakes/structureStore";
 const playerId = asPlayerId("alex");
 // Each snapshot enumerates every cell between the two sampled corners.
 const near = cellIn(3);
-const boxes = fc.tuple(near, near).map(([a, b]) => boxOf(cellOf(a), cellOf(b)));
-const box = boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 }));
+const boxes = fc.tuple(near, near).map(([a, b]) => cellBox(a, b));
+const box = cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 }));
 
 function setup() {
   const session = new BuildSession(playerId);
@@ -112,6 +113,31 @@ it("captures exact snapshots and forwards the store's refusal", async () => {
         }
       },
     ),
+  );
+});
+
+it("reports each capture refusal with exactly one message and no other feedback", async () => {
+  await fc.assert(
+    fc.property(fc.nat(), (count) => {
+      for (const message of ["tooLarge", "rotateTooLarge"] as const) {
+        const tooLarge = { message, count };
+        for (const [reason, expected] of [
+          ["tooLarge", { message, count }],
+          ["unreadable", { message: "copyUnreadable" }],
+        ] as const) {
+          const feedback = new FakeFeedback();
+          const showMessage = vi.spyOn(feedback, "showMessage");
+          reportCaptureRefusal(feedback, playerId, reason, tooLarge);
+          expect(showMessage.mock.calls).toStrictEqual([[playerId, expected]]);
+          expect(feedback.messages).toStrictEqual([expected]);
+          expect(feedback.undoHints).toEqual([]);
+          expect(feedback.sizes).toEqual([]);
+          expect(feedback.aimingSizes).toEqual([]);
+          expect(feedback.modes).toEqual([]);
+          expect(feedback.previews).toEqual([]);
+        }
+      }
+    }),
   );
 });
 

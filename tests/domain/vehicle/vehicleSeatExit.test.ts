@@ -4,7 +4,7 @@ import { asVehicleId } from "../../../src/domain/shared/ids";
 import { forward } from "../../../src/domain/shared/vec";
 import type { Drive } from "../../../src/domain/vehicle/drive";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
-import { toLocal } from "../../../src/domain/vehicle/seats";
+import { engineSlot, toLocal } from "../../../src/domain/vehicle/seats";
 import {
   type RiderView,
   Vehicle,
@@ -60,7 +60,7 @@ it("places only leaving riders at the configured exit in the post-step frame", a
         };
         const rider: RiderView = riderView("driver", {
           offset: { x: 0, z: 0 },
-          slot: 0,
+          slot: engineSlot(0),
           yaw,
         });
         const input = (

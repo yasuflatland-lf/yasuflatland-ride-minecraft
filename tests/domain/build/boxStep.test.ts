@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { heightStepBox } from "../../../src/domain/build/flow/heightFlow";
 import type { HeightStepFlow } from "../../../src/domain/build/flow/state";
 import type { HeightStepKind } from "../../../src/domain/build/volume/kind";
@@ -29,7 +29,7 @@ it("grows the inclusive height-step box from its base without changing the flow"
       heightStepKind,
       fc.boolean(),
       (a, b, height, kind, heightLocked) => {
-        const base = boxOf(cellOf(a), cellOf(b));
+        const base = cellBox(cellOf(a), cellOf(b));
         const flow: HeightStepFlow = {
           kind: "heightStep",
           base,

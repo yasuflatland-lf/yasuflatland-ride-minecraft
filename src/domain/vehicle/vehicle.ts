@@ -1,8 +1,7 @@
-// Aggregate for one vehicle: wires its drive to its seating, cooldowns, and hit count.
+// Aggregate for one vehicle: wires its drive to its seating and cooldowns.
 
 import type { Cell } from "../shared/cells";
 import { Debounce } from "../shared/debounce";
-import { HitCounters, hitRule } from "../shared/hitCounter";
 import type { PlayerId, VehicleId } from "../shared/ids";
 import { isDyeable } from "../shared/paint";
 import { forward, type Vec2, type Vec3 } from "../shared/vec";
@@ -46,12 +45,16 @@ import { selectRepels } from "./repel";
 import { type RiderPoseCommand, RiderPoseState } from "./riderPose";
 import type { SeatAssignment } from "./seatChoice";
 import type { SeatLeaver } from "./seating";
-import { DRIVER_SEAT, seatWorldPositions, toLocal } from "./seats";
+import {
+  DRIVER_SEAT,
+  type EngineSlot,
+  seatIndex,
+  seatWorldPositions,
+  toLocal,
+} from "./seats";
 import { shelterCells } from "./shelter";
 import { SPEC } from "./spec";
 import { StandInKeeper, type StandInPose } from "./standIn";
-
-const TAKE_BACK_RULE = hitRule(SPEC.hitsToBreak, SPEC.hitResetTicks);
 
 /** What a rider holds, read once per tick. The tool is the bare yasu_ride item ID for the monitor (ADR 0139); the block is the namespaced block the item places as itself (ADR 0181). Either may be absent. */
 export interface RiderHeld {
@@ -65,7 +68,7 @@ export interface RiderView {
   readonly yaw: number;
   readonly raw: RawInput;
   /** The rider's index in the engine's rider list, which is the seat it puts them in (ADR 0019). */
-  readonly slot: number;
+  readonly slot: EngineSlot;
   /** Read only for kinds with a cab monitor (ADR 0139); its block feeds TickContext.heldBlock (ADR 0181). */
   readonly held?: RiderHeld;
 }
@@ -128,7 +131,6 @@ export class Vehicle {
   private readonly standIn: StandInKeeper | undefined;
   private readonly switchCooldown = new Debounce(SPEC.headlightSwitchCooldown);
   private readonly boosterCooldown = new Debounce(SPEC.boosterSwitchCooldown);
-  private readonly hitCounters = new HitCounters<PlayerId>(TAKE_BACK_RULE);
   /** As of the last tick: held in place (ADR 0063, 0068), and nobody in the driver's seat or its deck seat. */
   private held = false;
   private driverSeatFree = true;
@@ -314,8 +316,8 @@ export class Vehicle {
     const held = driver ? driver.held : testHeld;
     const raw = driver?.raw ?? testInput;
     const taken = this.crew.taken();
-    const deckSeatInputs = sensors.deckSeatInputs.map((deckInput, seat) =>
-      taken.has(seat) ? undefined : deckInput,
+    const deckSeatInputs = sensors.deckSeatInputs.map((deckInput, i) =>
+      taken.has(seatIndex(i)) ? undefined : deckInput,
     );
     const step = this.drive.step(raw, {
       ...sensors,
@@ -365,8 +367,8 @@ export class Vehicle {
     return {
       dock: step.dock && {
         ...step.dock,
-        seats: step.dock.seats.map((at, seat) =>
-          taken.has(seat) ? undefined : at,
+        seats: step.dock.seats.map((at, i) =>
+          taken.has(seatIndex(i)) ? undefined : at,
         ),
       },
       clear: step.clear ?? [],
@@ -478,10 +480,7 @@ export class Vehicle {
     return this.equipment.forceEquipment(equipmentSwitch, state);
   }
 
-  /** Hit by a player. Returns whether the vehicle breaks (ADR 0008). */
-  receiveHit(playerId: PlayerId, tick: number): boolean {
-    if (this.crew.occupied) return false;
-    this.hitCounters.forgetStale(tick);
-    return this.hitCounters.hit(playerId, tick).broken;
+  takeBackRefusal(): "occupied" | undefined {
+    return this.crew.occupied ? "occupied" : undefined;
   }
 }

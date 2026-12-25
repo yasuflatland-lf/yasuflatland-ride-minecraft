@@ -357,6 +357,15 @@ describe("dependency-cruiser rules (ADR 0065)", () => {
       [],
     ],
     [
+      "kind test hook importing its domain kind",
+      {
+        "src/infrastructure/vehicle/kinds/camper/testHooks/testDecorMessage.ts":
+          importX("../../../../../domain/vehicle/kinds/camper/decorData"),
+        "src/domain/vehicle/kinds/camper/decorData.ts": EXPORTS_X,
+      },
+      [],
+    ],
+    [
       "infrastructure kind",
       {
         "src/infrastructure/vehicle/world.ts": importX(

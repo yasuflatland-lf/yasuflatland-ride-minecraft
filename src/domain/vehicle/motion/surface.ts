@@ -21,3 +21,8 @@ export function surfaceHold(
     limits.surfaceRise,
   );
 }
+
+/** Centre the first step row in the surface cell while the feet occupy it. */
+export function shoreProbeDrop(depth: number): number | undefined {
+  return depth > 0 && depth <= 1 ? 1 - depth : undefined;
+}

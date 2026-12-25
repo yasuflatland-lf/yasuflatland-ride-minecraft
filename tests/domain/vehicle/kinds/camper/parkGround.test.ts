@@ -3,6 +3,7 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { cellKey } from "../../../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../../../src/domain/shared/decorations";
+import { STORAGE_DOORS } from "../../../../../src/domain/vehicle/kinds/camper/furniture";
 import {
   isPassable,
   NATURAL_GROUND,
@@ -26,6 +27,7 @@ const location = fc.record({
   z: axis,
   y: fc.integer({ min: -64, max: 300 }),
 });
+const NO_GROUND = { ground: new Set<string>(), bumper: new Set<string>() };
 const pose = fc.tuple(location, yaw).map(([at, angle]) => parkPose(at, angle));
 const ground = fc.constantFrom(...NATURAL_GROUND);
 const plantOrAir = fc.constantFrom(AIR, ...CLEARABLE_DECORATIONS);
@@ -37,7 +39,9 @@ it("lets ground rise only in the floor, the door step and the exit's feet, and c
     fc.property(pose, (p) => {
       const { ground: spots, bumper } = parkGround(p);
       expect(spots.size).toBe(GROUND_CELLS);
-      const checked = new Map(parkCheckCells(p).map((c) => [cellKey(c), c]));
+      const checked = new Map(
+        parkCheckCells(p, STORAGE_DOORS).map((c) => [cellKey(c), c]),
+      );
       for (const key of spots)
         expect(defined(checked.get(key), key).y).toBe(p.y);
       const room = roomCells(p, false).filter((c) => spots.has(cellKey(c)));
@@ -66,7 +70,7 @@ it("parks over natural ground in any ground cell, leaving it in place, and refus
       fc.nat(),
       ground,
       (p, base, raised, elsewhere, blocking) => {
-        const cells = parkCheckCells(p);
+        const cells = parkCheckCells(p, STORAGE_DOORS);
         const spots = parkGround(p);
         const groundIndices = cells.flatMap((c, i) =>
           spots.ground.has(cellKey(c)) ? [i] : [],
@@ -82,7 +86,9 @@ it("parks over natural ground in any ground cell, leaving it in place, and refus
         const withoutGround = types.map((t) =>
           NATURAL_GROUND.has(t) ? AIR : t,
         );
-        expect(clear).toEqual(planPark(cells, withoutGround));
+        expect(clear).toEqual(
+          planPark(cells, withoutGround, [], [], NO_GROUND),
+        );
         for (const c of clear) expect(NATURAL_GROUND.has(c.typeId)).toBe(false);
         const others = cells.flatMap((c, i) =>
           spots.ground.has(cellKey(c)) ? [] : [i],
@@ -91,7 +97,7 @@ it("parks over natural ground in any ground cell, leaving it in place, and refus
         bad[defined(others[elsewhere % others.length], "other")] = blocking;
         expect(planPark(cells, bad, [], [], spots)).toBeUndefined();
         // Without the ground rule every ground block refuses, as before ADR 0119.
-        expect(planPark(cells, types)).toBeUndefined();
+        expect(planPark(cells, types, [], [], NO_GROUND)).toBeUndefined();
       },
     ),
   );
@@ -104,7 +110,7 @@ it("clears a plant in the bumper's row even without an upper half, and leaves ot
       fc.nat(),
       fc.constantFrom(...CLEARABLE_DECORATIONS),
       (p, pick, plant) => {
-        const cells = parkCheckCells(p);
+        const cells = parkCheckCells(p, STORAGE_DOORS);
         const feet = wallFootCells(p);
         const spots = parkGround(p);
         const foot = defined(feet[pick % feet.length], "wall foot");
@@ -129,7 +135,7 @@ it("clears a plant in the bumper's row even without an upper half, and leaves ot
 it("skips unread wall feet, even in the bumper's row", async () => {
   await fc.assert(
     fc.property(pose, fc.nat(), (p, pick) => {
-      const cells = parkCheckCells(p);
+      const cells = parkCheckCells(p, STORAGE_DOORS);
       const feet = wallFootCells(p);
       const spots = parkGround(p);
       const bumperFeet = feet.filter((c) => spots.bumper.has(cellKey(c)));

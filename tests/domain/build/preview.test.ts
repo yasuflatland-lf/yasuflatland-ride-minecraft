@@ -3,8 +3,8 @@ import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import {
   boxFromSize,
-  boxOf,
   type CellBox,
+  cellBox,
   edgePoints,
 } from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
@@ -120,7 +120,7 @@ it("bounds every list and keeps shape and paste samples on box edges", async () 
       fc.constantFrom("gable" as const, "hip" as const),
       (a, b, blink, viewer, height, heightedKind) => {
         const playerDimension = asDimensionId(`test:${viewer}`);
-        const box = boxOf(cellOf(a), cellOf(b));
+        const box = cellBox(cellOf(a), cellOf(b));
         const flows: BuildFlow[] = [
           { kind: "idle" },
           { kind: "point1", start: { dimensionId, cell: cellOf(a), material } },
@@ -128,7 +128,7 @@ it("bounds every list and keeps shape and paste samples on box edges", async () 
             kind: "selected",
             menuLevel: "root",
             ...tappedSelection(
-              selectionOf(dimensionId, boxOf(cellOf(a), cellOf(b)), material),
+              selectionOf(dimensionId, cellBox(cellOf(a), cellOf(b)), material),
               cellOf(a),
               cellOf(b),
             ),
@@ -136,7 +136,7 @@ it("bounds every list and keeps shape and paste samples on box edges", async () 
           {
             kind: "heightStep",
             heightLocked: false,
-            base: boxOf(cellOf(a), cellOf({ ...b, y: a.y })),
+            base: cellBox(cellOf(a), cellOf({ ...b, y: a.y })),
             heightedKind,
             liveHeight: height,
             start: { dimensionId, cell: cellOf(a), material },
@@ -189,7 +189,7 @@ it("draws the terrain confirmation at the confirmed selection height", () => {
   const to = cellOf({ x: 3, y: 62, z: 3 });
   const selection = selectionOf(
     dimensionId,
-    boxOf(from, cellOf({ ...to, y: 68 })),
+    cellBox(from, cellOf({ ...to, y: 68 })),
     material,
   );
   const common = tappedSelection(selection, from, to);
@@ -273,7 +273,7 @@ it("leaves idle and unaimed paste empty", () => {
 });
 
 it("draws gable ridges on the long axis and hip ridges inset at both ends", () => {
-  const base = boxOf(
+  const base = cellBox(
     cellOf({ x: 0, y: 10, z: 0 }),
     cellOf({ x: 8, y: 10, z: 4 }),
   );
@@ -305,7 +305,7 @@ it("draws gable ridges on the long axis and hip ridges inset at both ends", () =
   const square = previewModel(
     {
       ...flow,
-      base: boxOf(base.min, cellOf({ x: 4, y: 10, z: 4 })),
+      base: cellBox(base.min, cellOf({ x: 4, y: 10, z: 4 })),
       heightedKind: "hip",
     },
     { blink: false },
@@ -324,7 +324,7 @@ it("keeps roof wireframes within the built footprint and centers the ridge on it
       fc.integer({ min: 2, max: 12 }),
       fc.constantFrom("gable" as const, "hip" as const),
       (origin, width, depth, height, heightedKind) => {
-        const base = boxOf(
+        const base = cellBox(
           cellOf(origin),
           cellOf({
             x: origin.x + width - 1,
@@ -391,7 +391,7 @@ it.each([
 ] as const)(
   "draws a locked stair %s wireframe at its fixed pitch",
   (kind, ridge) => {
-    const box = boxOf(
+    const box = cellBox(
       cellOf({ x: 0, y: 10, z: 0 }),
       cellOf({ x: 4, y: 15, z: 6 }),
     );
@@ -434,7 +434,7 @@ it("draws a locked cylinder at the box height even when another height is aimed"
             ...tappedSelection(
               selectionOf(
                 dimensionId,
-                boxOf(
+                cellBox(
                   cellOf({ x: 0, y: 10, z: 0 }),
                   cellOf({ x: 4, y: 10 + height - 1, z: 5 }),
                 ),
@@ -468,7 +468,7 @@ it("boxOutline adds extra points on horizontal edges only and stays within the b
       fc.integer({ min: 0, max: 40 }),
       fc.integer({ min: 0, max: 40 }),
       (dx, dy, dz) => {
-        const box = boxOf(
+        const box = cellBox(
           cellOf({ x: 0, y: 0, z: 0 }),
           cellOf({ x: dx, y: dy, z: dz }),
         );

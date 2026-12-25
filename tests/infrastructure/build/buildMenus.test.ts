@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import {
   buildMenu,
@@ -113,29 +113,52 @@ const cell = fc
     z: fc.integer({ min: -20, max: 20 }),
   })
   .map(cellOf);
-function setup() {
+function setup(packs: string[] = []) {
   const repo = new FakeSessions();
   const session = repo.getOrCreate(playerId);
   select(session);
   const world = new FakeWorld();
   const cases = menuCasesFor(repo, world);
   const refresh = vi.fn();
+  const feedback = new FakeFeedback();
   const choices = new MenuChoices(repo, cases, {
     blocks: world,
-    feedback: new FakeFeedback(),
+    feedback,
     refresh,
   });
   const player = {
     id: playerId,
     isValid: true,
   } as unknown as Player;
-  const menus = new BedrockBuildMenus(repo, choices, world, {
-    execute: () => [
-      { name: structureHandle("house:a"), size: { x: 2, y: 3, z: 4 } },
-      { name: structureHandle("world:b"), size: { x: 64, y: 384, z: 64 } },
-    ],
-  });
-  return { repo, world, session, cases, player, menus, refresh };
+  const menus = new BedrockBuildMenus(
+    repo,
+    choices,
+    world,
+    {
+      firstStep: () => ({
+        packs,
+        typed: [],
+        direct: [
+          {
+            name: structureHandle(packs.length ? "house" : "house:a"),
+            size: { x: 2, y: 3, z: 4 },
+          },
+          { name: structureHandle("world:b"), size: { x: 64, y: 384, z: 64 } },
+        ],
+      }),
+      rowsOf: (pack) =>
+        pack === "empty"
+          ? []
+          : [
+              {
+                name: structureHandle("house:cabin"),
+                size: { x: 3, y: 4, z: 5 },
+              },
+            ],
+    },
+    feedback,
+  );
+  return { repo, world, session, cases, player, menus, refresh, feedback };
 }
 function shapeAnswers(flow: BuildFlow, id: string): Answer[] {
   const root = shapeMenu(flow);
@@ -174,7 +197,7 @@ function select(
 }
 
 function enterPaste(session: BuildSession) {
-  const box = boxOf(from, from);
+  const box = cellBox(from, from);
   return copyToClipboard(
     session,
     selectionOf(overworld, box, stone),
@@ -301,7 +324,7 @@ it("shows exactly the applicable utility entries", async () => {
       async (confirmed, clipboard, history, aiming) => {
         const { session, menus, player } = setup();
         session.clearSelection();
-        const box = boxOf(from, to);
+        const box = cellBox(from, to);
         if (confirmed) session.confirmBox(selectionOf(overworld, box, stone));
         if (clipboard)
           holdClipboard(
@@ -402,7 +425,7 @@ it("opens no form for an idle session without history or a confirmed box", async
 
 it("keeps the confirmed box after utility dismissal and forgets it on Clear", async () => {
   const { session, menus, player } = setup();
-  const selection = selectionOf(overworld, boxOf(from, to), stone);
+  const selection = selectionOf(overworld, cellBox(from, to), stone);
   session.confirmBox(selection);
   ui.answers.push({ canceled: true });
   await menus.showUtilityMenu(player);
@@ -759,8 +782,8 @@ it("labels New copy and dispatches it through the paste menu with or without his
       ui.forms.length = 0;
       const { session, menus, player, cases } = setup();
       session.completeCopy(
-        selectionOf(overworld, boxOf(from, from), stone),
-        structureClipboard(boxOf(from, from), () => stone),
+        selectionOf(overworld, cellBox(from, from), stone),
+        structureClipboard(cellBox(from, from), () => stone),
       );
       const clipboard = session.clipboard;
       if (history)
@@ -1009,7 +1032,7 @@ it.each([
     let replacement: BuildFlow | undefined;
     if (contents)
       cases.confirmStairs.execute.mockImplementation(() => {
-        session.confirmBox(endpoint.selection, "selected", endpoint.taps);
+        session.confirmBox(endpoint.selection, endpoint.taps);
         replacement = session.flow;
       });
     ui.answers.push(answer);
@@ -1049,7 +1072,7 @@ it.each([{ selection: 0 }, { selection: 1 }, { canceled: true }])(
     confirmStairContents(session, cellOf({ ...from, y: from.y + 2, z: 4 }));
     let replacement: BuildFlow | undefined;
     cases.confirmTerrace.execute.mockImplementation(() => {
-      session.confirmBox(endpoint.selection, "selected", endpoint.taps);
+      session.confirmBox(endpoint.selection, endpoint.taps);
       replacement = session.flow;
     });
     ui.answers.push(answer);
@@ -1133,6 +1156,60 @@ it("holds the shared lock through text entry", async () => {
     playerId,
     name: "house:c",
     typed: true,
+  });
+});
+
+it("opens a pack, goes Back and loads a pack row under the same lock", async () => {
+  const { menus, player, cases } = setup(["house"]);
+  ui.answers.push(
+    { selection: 0 },
+    { selection: 1 },
+    { selection: 0 },
+    { selection: 0 },
+  );
+  await menus.showStructurePicker(player);
+  expect(ui.forms[0]?.buttons[0]).toEqual({
+    translate: BUILD_FORM.structurePack,
+    with: ["house"],
+  });
+  expect(ui.forms[1]).toMatchObject({
+    heading: { translate: BUILD_FORM.pickStructureTitle },
+    message: { translate: BUILD_FORM.structurePackBody, with: ["house"] },
+    buttons: [{ text: "house:cabin  3x4x5" }, { translate: BUILD_FORM.back }],
+  });
+  expect(ui.forms[2]?.buttons).toEqual(ui.forms[0]?.buttons);
+  expect(cases.loadStructure.execute).toHaveBeenCalledExactlyOnceWith({
+    playerId,
+    name: "house:cabin",
+    typed: false,
+  });
+  await menus.showStructurePicker(player);
+  expect(ui.forms).toHaveLength(5);
+});
+
+it("reports an empty pack and returns to the first form", async () => {
+  const { menus, player, feedback, cases } = setup(["empty"]);
+  ui.answers.push({ selection: 0 }, { canceled: true });
+  await menus.showStructurePicker(player);
+  expect(feedback.messages).toEqual([{ message: "structureNotFound" }]);
+  expect(ui.forms[1]?.buttons).toEqual(ui.forms[0]?.buttons);
+  expect(cases.loadStructure.execute).not.toHaveBeenCalled();
+  await menus.showStructurePicker(player);
+  expect(ui.forms).toHaveLength(3);
+});
+
+it("closes the pack form and releases the lock for a same-named direct choice", async () => {
+  const { menus, player, cases } = setup(["house"]);
+  ui.answers.push({ selection: 0 }, { canceled: true, selection: 0 });
+  await menus.showStructurePicker(player);
+  expect(ui.forms).toHaveLength(2);
+  expect(cases.loadStructure.execute).not.toHaveBeenCalled();
+  ui.answers.push({ selection: 1 });
+  await menus.showStructurePicker(player);
+  expect(cases.loadStructure.execute).toHaveBeenCalledExactlyOnceWith({
+    playerId,
+    name: "house",
+    typed: false,
   });
 });
 

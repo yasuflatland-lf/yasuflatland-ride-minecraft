@@ -5,8 +5,8 @@ import { PasteAt } from "../../../src/application/build/pasteAt";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import {
-  boxOf,
   type CellBox,
+  cellBox,
   cellsOf,
   contains,
   volume,
@@ -38,7 +38,7 @@ const playerId = asPlayerId("alex");
 const near = cellIn(4);
 const boxArb = fc
   .tuple(near, near)
-  .map(([a, b]) => boxOf(cellOf(a), cellOf(b)));
+  .map(([a, b]) => cellBox(cellOf(a), cellOf(b)));
 
 function setup(box: CellBox, state = AIR) {
   const world = new FakeWorld();
@@ -118,7 +118,7 @@ it.each([
   "wrong dimension",
   "no clipboard",
 ] as const)("undoes with a %s selection or session", (situation) => {
-  const box = boxOf(
+  const box = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 2, y: 64, z: 0 }),
   );
@@ -151,7 +151,7 @@ it.each([
     situation === "rotated" ||
     situation === "wrong dimension"
   )
-    e.session.confirmBox(selection, "selected", cornerTaps(box));
+    e.session.confirmBox(selection, cornerTaps(box));
   if (situation === "rotated") {
     const target = planRotationAboutCenter(box).target;
     e.session.replaceSelection(
@@ -238,7 +238,7 @@ it("restores snapshots containing laid cells while retaining space protection", 
 });
 
 it("releases a failed snapshot only after a successful retry", () => {
-  const box = boxOf(
+  const box = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 2, y: 66, z: 2 }),
   );
@@ -278,7 +278,7 @@ it("releases a failed snapshot only after a successful retry", () => {
 
 it("still sends cell records through edit jobs and keeps busy and empty refusals", () => {
   const cell = cellOf({ x: 0, y: 64, z: 0 });
-  const e = setup(boxOf(cell, cell));
+  const e = setup(cellBox(cell, cell));
   e.session.takeUndo();
   e.structures.discard(e.handle);
   e.structures.calls.length = 0;
@@ -306,7 +306,7 @@ it("still sends cell records through edit jobs and keeps busy and empty refusals
 
 it("retries a blocked newest snapshot before older snapshot and cell entries", () => {
   const cell = cellOf({ x: 0, y: 64, z: 0 });
-  const box = boxOf(cell, cell);
+  const box = cellBox(cell, cell);
   const e = setup(box);
   const older = e.session.takeUndo();
   if (typeof older === "string") throw new Error(older);
@@ -387,7 +387,7 @@ it.each([
 
 it("reports snapshot Undo completion even when escape fails", () => {
   const feet = cellOf({ x: 0, y: 64, z: 0 });
-  const e = setup(boxOf(feet, feet), blockStateOf("minecraft:stone"));
+  const e = setup(cellBox(feet, feet), blockStateOf("minecraft:stone"));
   e.world.put(feet, AIR);
   e.players.occupants.set(playerId, { dimensionId: overworld, feet });
   vi.spyOn(e.players, "moveTo").mockImplementation(() => {

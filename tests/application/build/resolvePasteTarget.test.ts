@@ -5,7 +5,7 @@ import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
 import { ShowPreview } from "../../../src/application/build/showPreview";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   centeredBox,
   worldFront,
@@ -60,7 +60,7 @@ function setup() {
   const repo = new FakeSessions();
   const session = repo.getOrCreate(playerId);
   const clipboard = structureClipboard(
-    boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 2, z: 3 })),
+    cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 2, z: 3 })),
   );
   holdClipboard(session, clipboard);
   expect(session.resumePasteAim()).toBe(true);

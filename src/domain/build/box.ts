@@ -86,10 +86,6 @@ export function cellBox(a: Cell, b: Cell): CellBox {
   }) as CellBox;
 }
 
-export function boxOf(a: Cell, b: Cell): CellBox {
-  return cellBox(a, b);
-}
-
 export function sameBox(a: CellBox, b: CellBox): boolean {
   return (
     a.min.x === b.min.x &&

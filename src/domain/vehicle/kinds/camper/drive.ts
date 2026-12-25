@@ -141,15 +141,6 @@ export class CamperDrive extends TransformingDrive {
     return this.roomDecor.all().map(({ item }) => item);
   }
 
-  /** Unit-test snapshot. */
-  override inspect(): Readonly<{
-    wheelsDown: boolean;
-    bank: number;
-    parked: boolean;
-  }> {
-    return { ...super.inspect(), parked: this.hold.held !== undefined };
-  }
-
   protected override alignToDriver(driverYaw: number): void {
     // A parked body keeps its snapped yaw, so its room, seats, and headlights stay put.
     if (this.hold.held || this.hold.restoring) return;

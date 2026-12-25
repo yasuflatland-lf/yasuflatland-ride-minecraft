@@ -7,11 +7,8 @@ import {
   asVehicleId,
 } from "../../../domain/shared/ids";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
-import {
-  onServerScriptEvent,
-  rawMessage,
-} from "../../shared/serverScriptEvent";
 import { TEST_NAV_EVENT, TEST_NAV_RESULT } from "./identifiers";
+import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
 import { BOOST_RIDER_PROBE, tickBoostCrew } from "./testBoostCrew";
 
 export function registerTestNav(repo: VehicleRepository): void {

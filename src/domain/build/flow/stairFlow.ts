@@ -1,4 +1,4 @@
-import { boxOf, sameBox } from "../box";
+import { cellBox, sameBox } from "../box";
 import type { StairOp } from "../stairs/contents";
 import { type StairRow, stairRowOf } from "../stairs/row";
 import type { Staircase } from "../stairs/staircase";
@@ -7,7 +7,7 @@ import type { BuildFlow } from "./state";
 
 export function selectedStairRow(flow: SelectedFlow): StairRow | undefined {
   const row = stairRowOf(flow.taps);
-  return row && sameBox(boxOf(row.min, row.max), flow.selection.box)
+  return row && sameBox(cellBox(row.min, row.max), flow.selection.box)
     ? row
     : undefined;
 }

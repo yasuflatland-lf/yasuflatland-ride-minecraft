@@ -6,6 +6,7 @@ import {
   bladeColumns,
   bladeEngaged,
   bladeFar,
+  bodyColumns,
   type CutReach,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
 import {
@@ -176,6 +177,30 @@ it("extends the far edge only as needed to cover every moving box corner", async
           far
         )
           expect(edge).toBe(far);
+      },
+    ),
+  );
+});
+
+it("gives body columns the same bottom and height fields as the blade", async () => {
+  await fc.assert(
+    fc.property(
+      pose,
+      yaw,
+      reach,
+      fc.constantFrom(rule, BULLDOZER_WIDE_BLADE),
+      (p, y, r, blade) => {
+        const [first] = bladeColumns(p, y, blade, r);
+        const body = bodyColumns(
+          p,
+          forward(y),
+          BULLDOZER_SPEC.hitboxFront,
+          blade,
+          r,
+        );
+        expect(body.length).toBeGreaterThan(0);
+        for (const column of body)
+          expect(column).toEqual({ ...first, x: column.x, z: column.z });
       },
     ),
   );

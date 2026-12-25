@@ -63,11 +63,11 @@ export class TentSpace {
       .filter((e) => e.dimensionId === dimensionId);
   }
 
-  isOwnBlock(dimensionId: DimensionId, at: Vec3): boolean {
+  isOwnBlock(dimensionId: DimensionId, at: Cell): boolean {
     return isOwnTypeId(this.typeIdAt(dimensionId, at));
   }
 
-  typeIdAt(dimensionId: DimensionId, at: Vec3): string | undefined {
+  typeIdAt(dimensionId: DimensionId, at: Cell): string | undefined {
     return safeBlockAt(dimensionById(dimensionId), at)?.typeId;
   }
 

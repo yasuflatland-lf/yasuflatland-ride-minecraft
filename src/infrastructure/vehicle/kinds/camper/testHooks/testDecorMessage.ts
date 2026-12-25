@@ -1,9 +1,7 @@
 import type { SetDecorCommand } from "../../../../../application/vehicle/room/setDecor";
 import { asVehicleId } from "../../../../../domain/shared/ids";
-import {
-  asCampingGear,
-  parseDecorSlotId,
-} from "../../../../../domain/vehicle/kinds/index";
+import { parseDecorSlotId } from "../../../../../domain/vehicle/kinds/camper/decorData";
+import { asCampingGear } from "../../../../../domain/vehicle/kinds/index";
 
 /** `<vehicleId>,<slot>,<item>` sets a slot and `<vehicleId>,<slot>,clear` empties it. */
 export function parseTestDecorMessage(

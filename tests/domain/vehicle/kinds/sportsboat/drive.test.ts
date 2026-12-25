@@ -27,7 +27,6 @@ import {
   createVehicle,
   rebuildVehicle,
 } from "../../../../../src/domain/vehicle/kinds/index";
-import { SPORTSBOAT_ATTITUDE } from "../../../../../src/domain/vehicle/kinds/sportsboat/attitude";
 import {
   floorCells,
   holdHeight,
@@ -60,6 +59,8 @@ import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
 import {
   DRIVER_SEAT,
   deckSeatRise,
+  engineSlot,
+  seatIndex,
   seatWorldPositions,
 } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
@@ -69,6 +70,7 @@ import type {
   VehicleTickInput,
 } from "../../../../../src/domain/vehicle/vehicle";
 import { yaw } from "../../../../support/arbitraries";
+import { recordSteps } from "../../../../support/engineCommands";
 import {
   type Body,
   driveTicks,
@@ -248,7 +250,6 @@ describe("sports boat docking (ADR 0063)", () => {
           ctx.location = { ...ctx.location, x, z };
           for (let tick = 1; tick < DOCK.ticks; tick++) {
             const out = drive.step(undefined, ctx);
-            expect(drive.inspect().held).toBe(false);
             expect(out.dock?.hold).toBeUndefined();
             expect(out.dock?.cells).toBeUndefined();
             expect(out.commands).toStrictEqual(tick === 1 ? LEVEL : []);
@@ -262,7 +263,6 @@ describe("sports boat docking (ADR 0063)", () => {
             z,
             yaw: drive.yaw,
           };
-          expect(drive.inspect().held).toBe(true);
           expect(drive.speed).toBe(0);
           expect(out.commands).toStrictEqual(dockCommands());
           expect(out.dock?.hold).toStrictEqual(hold);
@@ -279,12 +279,7 @@ describe("sports boat docking (ADR 0063)", () => {
   it("resets the still count for any input, so a driver never docks", async () => {
     await fc.assert(
       fc.property(yaw, rawInput, afloatWater, (heading, raw, water) => {
-        // Zero acceleration isolates input presence from changes in speed.
-        const drive = new SportsboatDrive(
-          heading,
-          {},
-          { ...SPORTSBOAT_MOTION, accel: 0, reverseAccel: 0 },
-        );
+        const drive = new SportsboatDrive(heading, {});
         const ctx = context(0, undefined, { x: 0, z: 0 }, water);
         for (let tick = 1; tick < DOCK.ticks; tick++)
           drive.step(undefined, ctx);
@@ -293,16 +288,15 @@ describe("sports boat docking (ADR 0063)", () => {
           expect(drive.step(undefined, ctx).dock?.hold).toBeUndefined();
         }
         expect(drive.step(undefined, ctx).dock?.hold).toBeDefined();
-        const occupied = new SportsboatDrive(heading, {});
-        for (let tick = 0; tick < DOCK.ticks * 3; tick++) {
-          expect(occupied.step(raw, ctx).dock?.hold).toBeUndefined();
-          expect(occupied.inspect().held).toBe(false);
-        }
-        const idle = new SportsboatDrive(heading, {});
-        for (let tick = 0; tick < DOCK.ticks * 3; tick++) {
-          expect(
-            idle.step({ moveX: 0, moveY: 0, jump: raw.jump }, ctx).dock?.hold,
-          ).toBeUndefined();
+        const centered = { moveX: 0, moveY: 0, jump: raw.jump };
+        for (const input of [raw, centered]) {
+          const occupied = new SportsboatDrive(heading, {});
+          for (let tick = 0; tick < DOCK.ticks * 3; tick++) {
+            const out = occupied.step(input, ctx);
+            if (input === centered) expect(occupied.speed).toBe(0);
+            expect(out.dock).toBeUndefined();
+            expect(out.commands).not.toContainEqual(dockedCommand(true));
+          }
         }
       }),
     );
@@ -324,6 +318,7 @@ describe("sports boat docking (ADR 0063)", () => {
         }),
         (heading, water, inputs) => {
           const drive = new SportsboatDrive(heading, {});
+          const log = recordSteps(drive);
           const ctx = context(0, undefined, { x: 0, z: 0 }, water);
           let out = drive.step(undefined, ctx);
           for (let tick = 1; tick < DOCK.ticks; tick++)
@@ -345,8 +340,8 @@ describe("sports boat docking (ADR 0063)", () => {
             expect(out.impulse).toStrictEqual({ x: 0, y: 0, z: 0 });
             expect(out.forward).toStrictEqual(forward(drive.yaw));
             expect(out.commands).toStrictEqual([]);
-            expect(drive.inspect().trim).toBe(0);
-            expect(drive.inspect().roll).toBe(0);
+            expect(log.number("trim")).toBe(0);
+            expect(log.number("roll")).toBe(0);
           }
         },
       ),
@@ -382,7 +377,6 @@ describe("sports boat docking (ADR 0063)", () => {
             commands: [...undockCommands(), ...expected.commands],
             boardDeckRiders: true,
           });
-          expect(drive.inspect().held).toBe(false);
           expect(out.dock?.hold).toBeUndefined();
           expect(out.dock?.cells).toBeUndefined();
           expect(out.dock?.seats ?? []).toStrictEqual([]);
@@ -411,7 +405,6 @@ describe("sports boat docking (ADR 0063)", () => {
             location: { x, y, z },
           };
           const out = drive.step(undefined, ctx);
-          expect(drive.inspect().held).toBe(true);
           expect(out.dock?.hold).toStrictEqual({
             x,
             y,
@@ -424,10 +417,13 @@ describe("sports boat docking (ADR 0063)", () => {
             expectedDockSeatPositions(out.dock.hold),
           );
           expect(out.commands).toStrictEqual([]);
-          expect(
-            drive.step(undefined, { ...ctx, location: { x: 0, y: 0, z: 0 } })
-              .dock?.hold,
-          ).toBe(out.dock?.hold);
+          drive.resync();
+          const restored = drive.step(undefined, {
+            ...ctx,
+            location: { x: 0, y: 0, z: 0 },
+          });
+          expect(restored.dock?.hold).toBe(out.dock?.hold);
+          expect(restored.commands).toContainEqual(dockedCommand(true));
         },
       ),
     );
@@ -440,33 +436,66 @@ describe("sports boat docking (ADR 0063)", () => {
         afloatWater,
         fc.constantFrom(-1, 1),
         (heading, water, sign) => {
-          const drive = new SportsboatDrive(
-            heading,
-            {},
-            {
-              ...SPORTSBOAT_MOTION,
-              accel: SPEC.stoppedSpeed,
-              reverseAccel: SPEC.stoppedSpeed,
-              brake: SPEC.stoppedSpeed / 2,
-              drag: 0,
-            },
-          );
+          const drive = new SportsboatDrive(heading, {});
           const ctx = context(0, undefined, { x: 0, z: 0 }, water);
           const raw = { ...FULL_THROTTLE, moveY: sign };
-          const moving = driveTicks(drive, raw, ctx, 1, SPORTSBOAT_WATER.drag);
-          for (let tick = 0; tick < 2 * DOCK.ticks; tick++)
-            expect(drive.step(undefined, moving).dock?.hold).toBeUndefined();
-
-          const still = driveTicks(
-            drive,
-            { ...raw, moveY: -sign },
-            moving,
-            1,
+          // A wall clips the coasting speed to the exact boundary, which
+          // subtracting the normal drag need not reach in floating point.
+          const boundary = new SportsboatDrive(0, {});
+          const approaching = driveTicks(
+            boundary,
+            raw,
+            ctx,
+            10,
             SPORTSBOAT_WATER.drag,
           );
-          for (let tick = 1; tick < DOCK.ticks; tick++)
-            expect(drive.step(undefined, still).dock?.hold).toBeUndefined();
-          expect(drive.step(undefined, still).dock?.hold).toBeDefined();
+          const hit = boundary.step(undefined, {
+            ...approaching,
+            velocity: { x: 0, y: 0, z: sign * SPEC.stoppedSpeed },
+          });
+          expect(boundary.speed).toBe(sign * SPEC.stoppedSpeed);
+          expect(hit.dock).toBeUndefined();
+          for (let i = 1; i < DOCK.ticks; i++)
+            expect(boundary.step(undefined, ctx).dock).toBeUndefined();
+          expect(boundary.step(undefined, ctx).commands).toContainEqual(
+            dockedCommand(true),
+          );
+          let moving = driveTicks(
+            drive,
+            raw,
+            ctx,
+            2 * DOCK.ticks,
+            SPORTSBOAT_WATER.drag,
+          );
+          expect(sign * drive.speed).toBeGreaterThan(SPEC.stoppedSpeed);
+          let still = 0;
+          for (let tick = 0; tick < 100; tick++) {
+            const out = drive.step(undefined, moving);
+            still = Math.abs(drive.speed) < SPEC.stoppedSpeed ? still + 1 : 0;
+            if (still === DOCK.ticks) {
+              expect(out.dock?.hold).toEqual({
+                ...ctx.location,
+                y: holdHeight(ctx.location.y, (dy) =>
+                  ctx.waterAt({ x: 0, y: dy, z: 0 }),
+                ),
+                yaw: drive.yaw,
+              });
+              expect(out.commands).toContainEqual(dockedCommand(true));
+              return;
+            }
+            expect(out.dock).toBeUndefined();
+            const { velocity: v } = moving;
+            moving = {
+              ...moving,
+              tick: moving.tick + 1,
+              velocity: {
+                x: (v.x + out.impulse.x) * SPORTSBOAT_WATER.drag,
+                y: 0,
+                z: (v.z + out.impulse.z) * SPORTSBOAT_WATER.drag,
+              },
+            };
+          }
+          throw new Error("Boat did not dock after coasting to rest");
         },
       ),
     );
@@ -481,8 +510,9 @@ describe("sports boat docking (ADR 0063)", () => {
           waterAt: (o: Vec3) => o.y === -0.3,
         };
         for (let tick = 0; tick < DOCK.ticks * 2; tick++) {
-          expect(drive.step(undefined, ctx).dock?.hold).toBeUndefined();
-          expect(drive.inspect().held).toBe(false);
+          const out = drive.step(undefined, ctx);
+          expect(out.dock).toBeUndefined();
+          expect(out.commands).not.toContainEqual(dockedCommand(true));
         }
         expect(
           drive.step(undefined, context(0, undefined, { x: 0, z: 0 }, AFLOAT))
@@ -496,24 +526,26 @@ describe("sports boat docking (ADR 0063)", () => {
     await fc.assert(
       fc.property(yaw, afloatWater, (heading, water) => {
         const drive = new SportsboatDrive(heading, {});
+        const log = recordSteps(drive);
         const ctx = context(0, undefined, { x: 0, z: 0 }, water);
         driveTicks(
           drive,
           FULL_THROTTLE,
           ctx,
-          SPORTSBOAT_ATTITUDE.maxTrim / SPORTSBOAT_ATTITUDE.trimRiseRate,
+          SPORTSBOAT_SPEC.attitude.maxTrim /
+            SPORTSBOAT_SPEC.attitude.trimRiseRate,
           SPORTSBOAT_WATER.drag,
         );
-        expect(drive.inspect().trim).toBe(SPORTSBOAT_ATTITUDE.maxTrim);
+        expect(log.number("trim")).toBe(SPORTSBOAT_SPEC.attitude.maxTrim);
         for (let tick = 1; tick < DOCK.ticks; tick++)
           expect(drive.step(undefined, ctx).dock?.hold).toBeUndefined();
-        expect(drive.inspect().trim).toBeGreaterThan(0);
+        expect(log.number("trim")).toBeGreaterThan(0);
         const out = drive.step(undefined, ctx);
         expect(out.commands.slice(-3)).toStrictEqual([
           ...dockCommands(),
           { type: "setProperty", name: "trim", value: 0 },
         ]);
-        expect(drive.inspect().trim).toBe(0);
+        expect(log.number("trim")).toBe(0);
         expect(drive.step(undefined, ctx).commands).toStrictEqual([]);
       }),
     );
@@ -532,7 +564,7 @@ describe("sports boat docking (ADR 0063)", () => {
             context(tick, undefined, { x: 0, z: 0 }, BEACHED),
           );
           expect(out.dock?.hold).toBeUndefined();
-          expect(drive.inspect().held).toBe(false);
+          expect(out.commands).not.toContainEqual(dockedCommand(true));
         }
         for (let tick = 1; tick < DOCK.ticks; tick++)
           expect(drive.step(undefined, ctx).dock?.hold).toBeUndefined();
@@ -976,32 +1008,25 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("steers by whatever turnRate the profile it is given holds", async () => {
+  it("turns by the boat turn rate per tick while under way", async () => {
     await fc.assert(
       fc.property(
         yaw,
         steer,
-        number(1, 12),
+        fc.integer({ min: 11, max: 22 }),
         afloatWater,
-        (heading, s, turnRate, water) => {
-          const drive = new SportsboatDrive(
-            heading,
-            {},
-            {
-              ...SPORTSBOAT_MOTION,
-              turnRate,
-            },
-          );
+        (heading, s, throttleTicks, water) => {
+          const drive = new SportsboatDrive(heading, {});
           const ctx = context(0, undefined, { x: 0, z: 0 }, water);
           const moving = driveTicks(
             drive,
             FULL_THROTTLE,
             ctx,
-            10,
+            throttleTicks,
             SPORTSBOAT_WATER.drag,
           );
           const out = drive.step({ ...FULL_THROTTLE, moveX: s }, moving);
-          const turned = forward(heading - s * turnRate);
+          const turned = forward(heading - s * SPORTSBOAT_MOTION.turnRate);
           // Wrapping a large heading before converting to radians changes the last few bits.
           expect(out.forward.x).toBeCloseTo(turned.x, 9);
           expect(out.forward.z).toBeCloseTo(turned.z, 9);
@@ -1010,15 +1035,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
     );
   });
 
-  it("afloat, speeds past the boat's own top speed when its limits allow more", () => {
-    const drive = new SportsboatDrive(
-      0,
-      {},
-      {
-        ...SPORTSBOAT_MOTION,
-        maxSpeed: 2,
-      },
-    );
+  it("caps afloat velocity on the first tick that would exceed top speed", () => {
+    const drive = new SportsboatDrive(0, {});
     const ctx = context(0, undefined, { x: 0, z: 0 }, AFLOAT);
     const ticks =
       Math.floor(SPORTSBOAT_MOTION.maxSpeed / SPORTSBOAT_MOTION.accel) + 1;
@@ -1029,8 +1047,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
       ticks,
       SPORTSBOAT_WATER.drag,
     );
-    expect(moving.velocity.z).toBeGreaterThan(SPORTSBOAT_MOTION.maxSpeed);
-    expect(moving.velocity.z).toBeCloseTo(SPORTSBOAT_MOTION.accel * ticks, 12);
+    expect(drive.speed).toBe(SPORTSBOAT_MOTION.maxSpeed);
+    expect(moving.velocity.z).toBeCloseTo(SPORTSBOAT_MOTION.maxSpeed, 12);
   });
 
   it("afloat with the stick held sideways, settles at creep speed from rest or from full speed and keeps turning", async () => {
@@ -1272,6 +1290,8 @@ describe("SportsboatDrive (ADR 0051)", () => {
       fc.property(fc.integer({ min: 10, max: 80 }), (theta) => {
         const drive = new SportsboatDrive(-90 + theta, {});
         let vel: Vec2 = { x: 0, z: 0 };
+        let drag: number | undefined;
+        let given: Vec2 | undefined;
         let drag0: number | undefined;
         let impact = 0;
         for (let t = 0; t < 140; t++) {
@@ -1279,19 +1299,35 @@ describe("SportsboatDrive (ADR 0051)", () => {
             FULL_THROTTLE,
             context(t, FULL_THROTTLE, vel, AFLOAT),
           );
-          const x = t >= 80 ? 0 : vel.x + out.impulse.x;
-          vel = { x: x * 0.85, z: (vel.z + out.impulse.z) * 0.85 };
+          drag = estimateWaterDrag(drag, given, vel);
+          given = { x: vel.x + out.impulse.x, z: vel.z + out.impulse.z };
+
+          expect(out.impulse.x).toBeCloseTo(
+            (out.forward.x * drive.speed) / drag - vel.x,
+            14,
+          );
+          expect(out.impulse.z).toBeCloseTo(
+            (out.forward.z * drive.speed) / drag - vel.z,
+            14,
+          );
+          const x = t >= 80 ? 0 : given.x;
+          vel = { x: x * 0.85, z: given.z * 0.85 };
           if (t === 80) {
-            drag0 = drive.inspect().waterDrag;
+            drag0 = drag;
             impact = vel.z;
           }
           if (t > 80) {
-            expect(drive.inspect().waterDrag).toBe(drag0);
+            expect(drag).toBe(drag0);
             expect(Math.abs(vel.z - impact)).toBeLessThanOrEqual(1e-6);
             expect(drive.speed).toBeGreaterThan(0);
           }
         }
         expect(impact).toBeGreaterThan(0);
+        const wall = context(140, FULL_THROTTLE, vel, AFLOAT);
+        const before = drive.step(FULL_THROTTLE, wall);
+        expect(before.impulse.x).toBeGreaterThan(0);
+        const after = drive.step(FULL_THROTTLE, { ...wall, tick: 141 });
+        expect(after.impulse).toEqual(before.impulse);
       }),
     );
   });
@@ -1357,7 +1393,7 @@ describe("a sports boat Vehicle (ADR 0051)", () => {
           const left = leftOf(f);
           const rider = {
             id: asPlayerId("rider"),
-            slot: seat,
+            slot: engineSlot(seat),
             offset: {
               x: left.x * local.x + f.x * local.z,
               z: left.z * local.x + f.z * local.z,
@@ -1445,7 +1481,7 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
           attitude.read(sim.step(FULL_THROTTLE, water));
           peak = Math.max(peak, attitude.trim);
         }
-        expect(peak).toBe(SPORTSBOAT_ATTITUDE.maxTrim);
+        expect(peak).toBe(SPORTSBOAT_SPEC.attitude.maxTrim);
         for (let i = 0; i < 80; i++)
           attitude.read(sim.step(FULL_THROTTLE, water));
         expect(sim.vehicle.speed).toBe(SPORTSBOAT_MOTION.maxSpeed);
@@ -1490,7 +1526,7 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
           const right = yawDelta(before, sim.vehicle.yaw) > 0;
           for (let i = 0; i < 20; i++) attitude.read(sim.step(turning, water));
           expect(Math.abs(attitude.roll)).toBeGreaterThan(
-            SPORTSBOAT_ATTITUDE.maxRoll * 0.8,
+            SPORTSBOAT_SPEC.attitude.maxRoll * 0.8,
           );
           expect(attitude.roll > 0).toBe(right);
           for (let i = 0; i < 20; i++)
@@ -1525,7 +1561,7 @@ describe("a sports boat's trim and roll (ADR 0059, ADR 0079)", () => {
             -side *
               0.5 *
               (SPORTSBOAT_MOTION.maxReverse / SPORTSBOAT_MOTION.maxSpeed) *
-              SPORTSBOAT_ATTITUDE.maxRoll,
+              SPORTSBOAT_SPEC.attitude.maxRoll,
             9,
           );
         },
@@ -1565,14 +1601,18 @@ it("only the deck driver above the stick threshold requests boarding and keeps t
             Math.max(Math.abs(driver.moveX), Math.abs(driver.moveY)) >
               DOCK.stick,
         );
-        expect(drive.inspect().held).toBe(true);
-        expect(out.dock?.hold).toBeDefined();
+        expect(out.dock?.hold).toEqual({
+          ...ctx.location,
+          yaw: normalizeYaw(heading),
+        });
         expect(out.dock?.seats).toHaveLength(4);
         expect(out.commands).toEqual([]);
+        drive.resync();
         const passengersOnly = drive.step(undefined, {
           ...ctx,
           deckSeatInputs: [undefined, ...inputs.slice(1)],
         });
+        expect(passengersOnly.commands).toContainEqual(dockedCommand(true));
         expect(passengersOnly.boardDeckRiders).toBe(false);
         expect(passengersOnly.dock?.hold).toEqual(out.dock?.hold);
         for (const magnitude of [DOCK.stick, -DOCK.stick]) {
@@ -1618,7 +1658,7 @@ it("keeps deck seats only at empty boat seats and ignores the deck driver while 
           const at = SPORTSBOAT_PROFILE.seats.positions[seat];
           if (at === undefined) throw new Error(`no seat ${seat}`);
           return riderView(`rider${seat}`, {
-            seat,
+            seat: seatIndex(seat),
             offset: {
               x: left.x * at.x + f.x * at.z,
               z: left.z * at.x + f.z * at.z,
@@ -1659,6 +1699,7 @@ it("resync resends unchanged trim and roll after any input sequence", async () =
       fc.boolean(),
       (inputs, hold) => {
         const drive = new SportsboatDrive(0, {});
+        const log = recordSteps(drive);
         let tick = 0;
         const idleStep = () =>
           drive.step(
@@ -1676,16 +1717,17 @@ it("resync resends unchanged trim and roll after any input sequence", async () =
         // A held hull skips the attitude latches, so resync must reach them there too (ADR 0156).
         for (
           let i = 0;
-          i < maxSettleTicks && hold && !drive.inspect().held;
+          i < maxSettleTicks && hold && log.value("docked") !== true;
           i++
         )
           idleStep();
-        if (hold) expect(drive.inspect().held).toBe(true);
+        if (hold) expect(log.value("docked")).toBe(true);
         // Without resync an unchanged attitude sends nothing, so the commands
         // after resync can only come from the reset latches.
         expect(attitudeCommands(idleStep().commands)).toEqual([]);
         drive.resync();
-        const { trim, roll } = drive.inspect();
+        const trim = log.number("trim");
+        const roll = log.number("roll");
         expect(attitudeCommands(idleStep().commands)).toEqual([
           { type: "setProperty", name: "trim", value: trim },
           { type: "setProperty", name: "roll", value: roll },
@@ -1727,13 +1769,14 @@ it("resends the docked property once after a failed send while held or after dep
 
 it("resends level trim and roll once after a failed send while a boat that had tilted is held", () => {
   const drive = new SportsboatDrive(0, {});
+  const log = recordSteps(drive);
   let tick = 0;
   const tickWith = (raw: RawInput | undefined) =>
     drive.step(raw, context(tick++, raw, { x: 0, z: 0 }, AFLOAT));
   for (let i = 0; i < 10; i++) tickWith(FULL_THROTTLE);
-  expect(drive.inspect().trim).not.toBe(0);
+  expect(log.number("trim")).not.toBe(0);
   let docking: readonly EngineCommand[] = [];
-  for (let i = 0; i < 1000 && !drive.inspect().held; i++)
+  for (let i = 0; i < 1000 && log.value("docked") !== true; i++)
     docking = tickWith(undefined).commands;
   expect(docking).toContainEqual(dockedCommand(true));
   // The application calls resync when a run fails (ADR 0127).
@@ -1758,7 +1801,7 @@ it("sends each boat rider the nearest signed hull roll and clears them on dismou
       moveX: tick < 55 ? 0 : tick < 115 ? 1 : -1,
     };
     const riders = SPORTSBOAT_PROFILE.seats.positions.map((offset, slot) =>
-      riderView(String(slot), { slot, offset, raw }),
+      riderView(String(slot), { slot: engineSlot(slot), offset, raw }),
     );
     const out = vehicle.tick({
       ...context(tick, raw, body.vel, AFLOAT),

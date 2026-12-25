@@ -10,15 +10,14 @@ import {
   renameSync,
   rmSync,
 } from "node:fs";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { bundleMain } from "./build.mjs";
 import { generatedStatus } from "./generated-files.mjs";
+import { fromRoot, readManifest } from "./lib/repo.mjs";
 import { checkReleaseSubscriptions } from "./release-subscriptions.mjs";
 
 const BP = "yasu_ride_bp";
 const RP = "yasu_ride_rp";
-const readManifest = (pack) =>
-  JSON.parse(readFileSync(`packs/${pack}/manifest.json`, "utf8"));
 const bp = readManifest(BP);
 const rp = readManifest(RP);
 const fail = (message) => {
@@ -26,7 +25,7 @@ const fail = (message) => {
   process.exit(1);
 };
 
-if (!existsSync(`packs/${BP}/scripts/main.js`)) {
+if (!existsSync(fromRoot("packs", BP, "scripts/main.js"))) {
   fail(`packs/${BP}/scripts/main.js is missing; run \`pnpm build\` first`);
 }
 
@@ -69,13 +68,13 @@ if (expected && expected !== version) {
   fail(`expected version ${expected}, but ${BP}/manifest.json says ${version}`);
 }
 
-mkdirSync("dist", { recursive: true });
+mkdirSync(fromRoot("dist"), { recursive: true });
 const archive = `yasuflatland-ride-${version}.mcaddon`;
-const out = resolve("dist", archive);
-const stage = mkdtempSync(resolve("dist", "stage-"));
+const out = fromRoot("dist", archive);
+const stage = mkdtempSync(fromRoot("dist", "stage-"));
 try {
   for (const pack of [BP, RP]) {
-    cpSync(join("packs", pack), join(stage, pack), { recursive: true });
+    cpSync(fromRoot("packs", pack), join(stage, pack), { recursive: true });
   }
   await bundleMain({
     outfile: join(stage, BP, "scripts/main.js"),

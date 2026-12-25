@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { exitCell } from "../../../src/domain/camp/roofTent/exitCell";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { forward, leftOf } from "../../../src/domain/shared/vec";
 import {
   coordinate,
@@ -43,7 +44,7 @@ it("places an integer ground cell farther from the host than the entrance for ar
       ).toBeGreaterThan(
         Math.hypot(entrance.x - host.location.x, entrance.z - host.location.z),
       );
-      expect(outside.y).toBe(Math.floor(host.location.y) || 0);
+      expect(outside.y).toBe(cellOf(host.location).y);
       expect(
         outside.x !== Math.floor(entrance.x) ||
           outside.z !== Math.floor(entrance.z),

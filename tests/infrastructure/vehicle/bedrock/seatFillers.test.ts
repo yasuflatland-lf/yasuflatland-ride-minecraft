@@ -1,12 +1,13 @@
 import type { Entity, Player } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   asPlayerId,
   asVehicleId,
   type PlayerId,
 } from "../../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
+import { engineSlot } from "../../../../src/domain/vehicle/seats";
 import {
   ENTITY_TYPE,
   SEAT_FILLER_TYPE,
@@ -16,9 +17,12 @@ import {
   SeatFillers,
   vehicleOfSeatFiller,
 } from "../../../../src/infrastructure/vehicle/bedrock/seatFillers";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const SEATS = 4;
 const PLAYERS = ["p0", "p1", "p2", "p3", "p4"] as const;
@@ -106,7 +110,9 @@ function fixture() {
       make(id, "minecraft:player", { x: 2, y: 64, z: 0 }),
     ]),
   );
-  game.getEntity.mockImplementation((id: string) => entities.get(id));
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
+    entities.get(id),
+  );
   const endTick = () => gotOff.clear();
   return { vehicle, players, make, entities, dimension, endTick };
 }
@@ -189,7 +195,7 @@ describe("SeatFillers (ADR 0120)", () => {
           // Everyone the list could not hold yet waits for their own slot.
           expect([...waiting]).toEqual(
             layout
-              .map((id, slot) => [id, slot] as const)
+              .map((id, slot) => [id, engineSlot(slot)] as const)
               .filter(([id, slot]) => id !== undefined && slot >= laid.length),
           );
           f.endTick();

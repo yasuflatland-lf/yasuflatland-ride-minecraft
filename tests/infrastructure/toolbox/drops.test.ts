@@ -3,11 +3,12 @@ import { asPlayerId } from "../../../src/domain/shared/ids";
 import { TOOLBOX_SPEC } from "../../../src/domain/toolbox/spec";
 import type { ToolItemId } from "../../../src/domain/toolbox/stock";
 import { toolboxDrops } from "../../../src/infrastructure/toolbox/drops";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const getEntity = vi.hoisted(() => vi.fn());
-vi.mock("@minecraft/server", () => ({
-  world: { getEntity },
-}));
+const getEntity = fakeBedrock.world.getEntity;
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const playerId = asPlayerId("p");
 const toolbox = "yasu_ride:toolbox" as ToolItemId;
@@ -24,6 +25,7 @@ function droppedItem(typeId: string) {
 }
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
   getEntity.mockReturnValue({
     typeId: "minecraft:player",

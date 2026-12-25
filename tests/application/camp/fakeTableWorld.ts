@@ -8,6 +8,7 @@ export function fakeTableWorld(failSpawn = false) {
     itemsOnTable: vi.fn(() => 0),
     showOvenOnTop: vi.fn(),
     isAir: vi.fn<TableWorld["isAir"]>(() => true),
+    occupancy: { isOccupied: vi.fn(() => false) },
     isOwnBlock: vi.fn<TableWorld["isOwnBlock"]>(() => false),
     isVehicleSpace: vi.fn<TableWorld["isVehicleSpace"]>(() => false),
     hasTableNear: vi.fn<TableWorld["hasTableNear"]>(() => false),

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-  CHAIR_KINDS,
-  TEST_LOW_CHAIR_HIT_EVENT,
-} from "../../../src/infrastructure/camp/identifiers";
+import { CHAIR_KINDS } from "../../../src/infrastructure/camp/identifiers";
+import { TEST_LOW_CHAIR_HIT_EVENT } from "../../../src/infrastructure/camp/testHooks/identifiers";
 
 describe("chair kind identifiers", () => {
   it.each(["typeId", "itemId", "family", "hitsHint"] as const)(

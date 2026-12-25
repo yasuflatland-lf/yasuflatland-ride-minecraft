@@ -23,7 +23,11 @@ export function parseCell(raw: unknown): Cell | undefined {
 }
 
 export function cellOf(v: Vec3): Cell {
-  return { x: Math.floor(v.x), y: Math.floor(v.y), z: Math.floor(v.z) } as Cell;
+  return {
+    x: Math.floor(v.x) + 0,
+    y: Math.floor(v.y) + 0,
+    z: Math.floor(v.z) + 0,
+  } as Cell;
 }
 
 export const cellKey = (c: Cell): string => `${c.x},${c.y},${c.z}`;
@@ -40,4 +44,12 @@ export function cellCenter(c: Cell, dy = 0): Vec3 {
 export function offsetToCellCenter(from: Vec3, cell: Cell): Vec3 {
   const center = cellCenter(cell, 0.5);
   return { x: center.x - from.x, y: center.y - from.y, z: center.z - from.z };
+}
+
+export function cellsOverlap(
+  cells: readonly Cell[],
+  occupied: readonly Cell[],
+): boolean {
+  const keys = new Set(occupied.map(cellKey));
+  return cells.some((cell) => keys.has(cellKey(cell)));
 }

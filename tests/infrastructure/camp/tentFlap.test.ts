@@ -1,31 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { UseTentFlap } from "../../../src/application/camp/useTentFlap";
 import { registerTentFlap } from "../../../src/infrastructure/camp/bedrock/handlers/tentFlap";
-import {
-  TENT_FLAP_COMPONENT,
-  TEST_TENT_FLAP_EVENT,
-} from "../../../src/infrastructure/camp/identifiers";
+import { TENT_FLAP_COMPONENT } from "../../../src/infrastructure/camp/identifiers";
+import { TEST_TENT_FLAP_EVENT } from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { registerTestTentFlap } from "../../../src/infrastructure/camp/testHooks/tentFlap";
 import { NAMESPACE } from "../../../src/infrastructure/shared/identifiers";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-type Handler = (ev: never) => void;
+const onStartup = fakeBedrock.events.signal(
+  "system.beforeEvents.startup",
+).subscribe;
+const onScriptEventReceive = fakeBedrock.events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
 
-const game = vi.hoisted(() => ({
-  startup: vi.fn<(handler: Handler) => void>(),
-  script: vi.fn<(handler: Handler, options?: unknown) => void>(),
-  currentTick: 42,
-}));
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server", Entity: "Entity" },
-  system: {
-    get currentTick() {
-      return game.currentTick;
-    },
-    beforeEvents: { startup: { subscribe: game.startup } },
-    afterEvents: { scriptEventReceive: { subscribe: game.script } },
-  },
-}));
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 42;
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 function fakeUseFlap() {
   const execute = vi.fn(() => true);
@@ -39,11 +35,9 @@ describe("registerTentFlap (ADR 0132)", () => {
     const { execute, useFlap } = fakeUseFlap();
     registerTentFlap(useFlap, flapAt);
     const registerCustomComponent = vi.fn();
-    (
-      defined(game.startup.mock.calls[0]?.[0], "startup") as (
-        ev: unknown,
-      ) => void
-    )({ blockComponentRegistry: { registerCustomComponent } });
+    (defined(onStartup.mock.calls[0]?.[0], "startup") as (ev: unknown) => void)(
+      { blockComponentRegistry: { registerCustomComponent } },
+    );
     const [name, component] = defined(
       registerCustomComponent.mock.calls[0],
       "component",
@@ -92,10 +86,13 @@ describe("registerTestTentFlap (ADR 0010, 0132)", () => {
   function setup() {
     const { execute, useFlap } = fakeUseFlap();
     registerTestTentFlap(useFlap);
-    expect(game.script.mock.calls[0]?.[1]).toEqual({ namespaces: [NAMESPACE] });
-    const handler = defined(game.script.mock.calls[0]?.[0], "handler") as (
-      ev: unknown,
-    ) => void;
+    expect(onScriptEventReceive.mock.calls[0]?.[1]).toEqual({
+      namespaces: [NAMESPACE],
+    });
+    const handler = defined(
+      onScriptEventReceive.mock.calls[0]?.[0],
+      "handler",
+    ) as (ev: unknown) => void;
     return { execute, handler };
   }
   const event = (

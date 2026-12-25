@@ -4,7 +4,6 @@ import {
   anchorCell,
   type BlockFace,
   isTopFace,
-  parseBlockFace,
 } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
 
@@ -41,35 +40,6 @@ it("anchorCell moves to the neighboring cell on the selected face", async () => 
       expect(delta.filter((value) => Math.abs(value) === 1)).toHaveLength(1);
       expect(delta.filter((value) => value === 0)).toHaveLength(2);
     }),
-  );
-});
-
-it("parseBlockFace round-trips all six faces in any letter case", async () => {
-  await fc.assert(
-    fc.property(
-      fc.array(fc.boolean(), { minLength: 5, maxLength: 5 }),
-      (upper) => {
-        for (const face of faces) {
-          const mixed = [...face]
-            .map((letter, i) => (upper[i] ? letter.toUpperCase() : letter))
-            .join("");
-          expect(parseBlockFace(mixed)).toBe(face);
-        }
-      },
-    ),
-  );
-});
-
-it("parseBlockFace rejects every string other than a case-insensitive face", async () => {
-  await fc.assert(
-    fc.property(
-      fc
-        .string()
-        .filter((value) => !faces.some((face) => face === value.toLowerCase())),
-      (value) => {
-        expect(parseBlockFace(value)).toBeUndefined();
-      },
-    ),
   );
 });
 

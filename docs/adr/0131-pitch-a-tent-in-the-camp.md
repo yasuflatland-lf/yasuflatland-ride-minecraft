@@ -109,14 +109,16 @@ after `/reload` or a restart still finds its tent.
 The loop lays every registered tent whose entity is loaded, and its live set for
 `clearGone` is the registry, not the loaded entities: a tent whose entity chunk unloads
 keeps its cells in a neighbor chunk that stays loaded. Only tents taken down or killed
-in a loaded chunk (0125) leave the registry, and a tent entity the registry does not
-know is removed as an orphan when it loads, after its saved cells are cleared; the
-cells still in unloaded chunks stay in the layer for `clearGone`.
+in a loaded chunk (0125) leave the registry. An unreadable registry is rebuilt from
+loaded tents instead of being read as empty, and rebuilding stays on because the
+script cannot know when every tent has loaded (O-42). Outside rebuilding, an unknown
+tent is removed as an orphan when it loads, after its saved cells are cleared.
+Cells still in unloaded chunks stay in the layer for `clearGone`.
 
 A take-down can come before the entity loads, because hits count from the registry.
 The layer then holds nothing for the tent, so the take-down clears the loaded cells of
-`tentCells(pose)` that still hold the tent's blocks, and the orphan removal clears the
-rest from the saved cells once the entity loads.
+`tentCells(pose)` that still hold the tent's blocks, and outside rebuilding, orphan
+removal clears the rest from the saved cells once the entity loads.
 
 ### Hits
 

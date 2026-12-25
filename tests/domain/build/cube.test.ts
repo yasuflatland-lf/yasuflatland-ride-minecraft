@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { boxOf, cellBox } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cellsOfShape } from "../../../src/domain/build/shape/shape";
 import {
   cubePlacement,
@@ -16,7 +16,7 @@ const side = fc.integer({ min: 1, max: 12 });
 const spec = fc
   .tuple(cellIn(100), side, side, side)
   .map(([min, width, depth, height]) => ({
-    base: boxOf(
+    base: cellBox(
       cellOf(min),
       cellOf({ x: min.x + width - 1, y: min.y, z: min.z + depth - 1 }),
     ),
@@ -151,7 +151,7 @@ describe("cube geometry", () => {
 
   it("samples the top and bottom edges four times per block and the vertical edges once per block", () => {
     const spec = {
-      base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 2 })),
+      base: cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 2 })),
       kind: "cube" as const,
       height: 6,
     };
@@ -167,7 +167,7 @@ describe("cube geometry", () => {
 
   it("gives up the vertical edges before the horizontal ones under a tight budget", () => {
     const spec = {
-      base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 9, y: 0, z: 9 })),
+      base: cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 9, y: 0, z: 9 })),
       kind: "cube" as const,
       height: 10,
     };

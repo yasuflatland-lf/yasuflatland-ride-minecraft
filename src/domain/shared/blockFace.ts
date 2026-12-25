@@ -12,21 +12,6 @@ export const FACE_OFFSET: Readonly<Record<BlockFace, Vec3>> = Object.freeze({
   west: Object.freeze({ x: -1, y: 0, z: 0 }),
 });
 
-export function parseBlockFace(value: string): BlockFace | undefined {
-  const face = value.toLowerCase();
-  switch (face) {
-    case "up":
-    case "down":
-    case "north":
-    case "south":
-    case "east":
-    case "west":
-      return face;
-    default:
-      return undefined;
-  }
-}
-
 export function isTopFace(face: BlockFace): boolean {
   return face === "up";
 }

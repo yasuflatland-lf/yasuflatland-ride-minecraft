@@ -25,6 +25,7 @@ import {
   entityContractOf,
   profileOf,
 } from "../../../domain/vehicle/kinds/index";
+import { type EngineSlot, engineSlot } from "../../../domain/vehicle/seats";
 import type { RiderView } from "../../../domain/vehicle/vehicle";
 import { heldTypeId } from "../../shared/heldItem";
 import type { DeckSeats } from "./deckSeats";
@@ -148,7 +149,6 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
         location: vehicle.location,
         yaw: vehicle.getRotation().y,
         velocity: vehicle.getVelocity(),
-        riders: this.riders(vehicle, false),
       },
       profileOf(kind),
       asDimensionId(vehicle.dimension.id),
@@ -161,8 +161,8 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
     const aboard = (
       vehicle.getComponent("minecraft:rideable")?.getRiders() ?? []
     )
-      .map((rider, slot) => ({ rider, slot }))
-      .filter((entry): entry is { rider: Player; slot: number } =>
+      .map((rider, index) => ({ rider, slot: engineSlot(index) }))
+      .filter((entry): entry is { rider: Player; slot: EngineSlot } =>
         isPlayer(entry.rider),
       );
     // A player the seat layout took off a tick ago is still riding it, in the slot

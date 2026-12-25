@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
 import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/entityIndex";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 describe("ActionBarLog", () => {
   beforeEach(() => vi.resetAllMocks());
@@ -14,7 +19,7 @@ describe("ActionBarLog", () => {
     await fc.assert(
       fc.property(fc.string(), (text) => {
         const setActionBar = vi.fn();
-        game.getEntity.mockImplementation((id: string) =>
+        world.getEntity.mockImplementation((id: string) =>
           id === "player"
             ? { typeId: "minecraft:player", onScreenDisplay: { setActionBar } }
             : undefined,
@@ -29,14 +34,14 @@ describe("ActionBarLog", () => {
   it("ignores a player who is gone", () => {
     const log = new ActionBarLog(new EntityIndex(), () => 42);
     expect(() => log.write(asPlayerId("gone"), "message")).not.toThrow();
-    game.getEntity.mockImplementation(() => {
+    world.getEntity.mockImplementation(() => {
       throw new Error("Player left");
     });
     expect(() => log.write(asPlayerId("gone"), "message")).not.toThrow();
   });
 
   it("ignores a throw from setActionBar", () => {
-    game.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       typeId: "minecraft:player",
       onScreenDisplay: {
         setActionBar: () => {
@@ -52,7 +57,7 @@ describe("ActionBarLog", () => {
 it("counts the quiet period from the last successful write to that player", () => {
   const player = asPlayerId("player");
   const setActionBar = vi.fn();
-  game.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     typeId: "minecraft:player",
     onScreenDisplay: { setActionBar },
   });

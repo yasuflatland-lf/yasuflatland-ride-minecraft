@@ -260,7 +260,6 @@ it("undocks and drives on when the restored unlaid room fails the park check", a
         expect(out.dock).toBeUndefined();
         expect(out.clear ?? []).toEqual([]);
         expect(out.depart).toBeUndefined();
-        expect(drive.inspect().parked).toBe(false);
         expect(drive.speed).toBeGreaterThan(0);
         expect(out.commands.slice(0, 2)).toEqual([
           { type: "triggerEvent", name: "undock" },
@@ -325,10 +324,11 @@ it("resync resends all room properties with current values while driving or park
             if (parked && open)
               expect(fixtures.pressShowerToilet(pose, tick)).toBe(true);
           }
-          for (const c of drive.step(raw, { ...ctx, tick }).commands)
+          const step = drive.step(raw, { ...ctx, tick });
+          expect(step.dock?.hold).toEqual(parked ? pose : undefined);
+          for (const c of step.commands)
             if (c.type === "setProperty") current.set(c.name, c.value);
         }
-        expect(drive.inspect().parked).toBe(parked);
         expect(current.get("shower")).toBe(parked && running);
         expect(current.get("shower_door")).toBe(parked && open ? 1 : 0);
         drive.resync();

@@ -1,14 +1,20 @@
 import type { Dimension } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { SingleBlockLayer } from "../../../src/infrastructure/shared/laidBlockLayer";
 import type { CellHolder } from "../../../src/infrastructure/shared/laidCells";
+import {
+  FakeDynamicProperties,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: { resolve: (id: string) => id },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const BLOCK = "test:ceiling";
 const PROPERTY = "test:cells";
@@ -28,22 +34,21 @@ function fixture(saved?: string, dimensionId = DIMENSION) {
     return {
       typeId,
       isAir: typeId === AIR,
-      setPermutation: (next: string) => blocks.set(key, next),
+      setPermutation: (next: { typeId: string }) =>
+        blocks.set(key, next.typeId),
     };
   }
   const getBlock =
     vi.fn<(cell: Cell) => ReturnType<typeof blockAt> | undefined>(blockAt);
-  const properties = new Map<string, string>();
+  const properties = new FakeDynamicProperties();
   if (saved !== undefined) properties.set(PROPERTY, saved);
-  const holder: CellHolder = {
-    dimension: { id: dimensionId, getBlock } as unknown as Dimension,
-    isValid: true,
-    getDynamicProperty: (name) => properties.get(name),
-    setDynamicProperty: vi.fn((name, value) => {
-      if (typeof value === "string") properties.set(name, value);
-      else properties.delete(name);
-    }),
-  };
+  const holder = withDynamicProperties(
+    {
+      dimension: { id: dimensionId, getBlock } as unknown as Dimension,
+      isValid: true,
+    },
+    properties,
+  ) as CellHolder;
   const layer = new SingleBlockLayer<string>(
     BLOCK,
     PROPERTY,
@@ -69,7 +74,7 @@ it("round trips integer cells in the flat saved format and omits empty records",
         expect(saved).toBe(
           cells.length > 0 ? JSON.stringify(cells) : undefined,
         );
-        const restored = fixture(saved);
+        const restored = fixture(saved as string | undefined);
         expect(restored.layer.heldCells(OWNER, restored.holder)).toEqual(cells);
       },
     ),

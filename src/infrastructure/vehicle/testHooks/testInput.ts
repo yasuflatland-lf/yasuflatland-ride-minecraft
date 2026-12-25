@@ -1,6 +1,6 @@
 import type { RawInput } from "../../../domain/vehicle/driveInput";
-import { onServerScriptEvent } from "../../shared/serverScriptEvent";
 import { TEST_INPUT_EVENT } from "./identifiers";
+import { onServerScriptEvent } from "./serverScriptEvent";
 import { parseTestInputMessage } from "./testInputMessage";
 import type { VehicleTestStore } from "./vehicleTestStore";
 

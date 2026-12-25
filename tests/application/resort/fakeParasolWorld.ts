@@ -10,6 +10,7 @@ import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
 export function fakeParasolWorld() {
   return {
     isAir: vi.fn<ParasolWorld["isAir"]>(() => true),
+    occupancy: { isOccupied: vi.fn(() => false) },
     isOwnBlock: vi.fn(() => false),
     isSolidTop: vi.fn<ParasolWorld["isSolidTop"]>(() => true),
     isVehicleSpace: vi.fn<ParasolWorld["isVehicleSpace"]>(() => false),

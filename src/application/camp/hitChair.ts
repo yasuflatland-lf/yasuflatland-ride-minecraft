@@ -2,7 +2,7 @@
 import type { ChairId, ChairKindId } from "../../domain/camp/chair";
 import { CHAIR_SPEC } from "../../domain/camp/spec";
 import type { PlayerId } from "../../domain/shared/ids";
-import { TakeBackByHits } from "../shared/takeBackByHits";
+import { gearTakeBack } from "../shared/gearTakeBack";
 import type { ChairWorld } from "./ports/chair";
 
 interface HitChairCommand {
@@ -14,24 +14,28 @@ interface HitChairCommand {
 }
 
 export class HitChair {
-  private readonly takeBack = new TakeBackByHits<
-    Pick<HitChairCommand, "kind" | "chairId">
-  >({
-    rule: CHAIR_SPEC.recovery,
-    key: ({ chairId }) => chairId,
-    refusal: ({ chairId }) =>
-      this.world.isOccupied(chairId) ? "occupied" : undefined,
-    itemReturnOf: ({ chairId }, player) =>
-      this.world.itemReturnOf(chairId, player),
-    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-    remove: ({ chairId }) => this.world.removeChair(chairId),
-    feedback: {
-      remaining: ({ kind }, player, left) =>
-        this.world.showHitsLeft(kind, player, left),
-    },
-  });
+  private readonly takeBack;
 
-  constructor(private readonly world: ChairWorld) {}
+  constructor(private readonly world: ChairWorld) {
+    this.takeBack = gearTakeBack<
+      Pick<HitChairCommand, "kind" | "chairId">,
+      PlayerId | undefined,
+      "occupied"
+    >({
+      rule: CHAIR_SPEC.recovery,
+      returns: {
+        itemReturnOf: ({ chairId }, player) =>
+          this.world.itemReturnOf(chairId, player),
+        returnItem: (itemReturn) => this.world.returnItem(itemReturn),
+      },
+      remove: ({ chairId }) => this.world.removeChair(chairId),
+      showHitsLeft: ({ kind }, player, left) =>
+        this.world.showHitsLeft(kind, player, left),
+      key: ({ chairId }) => chairId,
+      refusal: ({ chairId }) =>
+        this.world.isOccupied(chairId) ? "occupied" : undefined,
+    });
+  }
 
   /** Returns whether the chair was taken back. */
   execute(cmd: HitChairCommand): boolean {

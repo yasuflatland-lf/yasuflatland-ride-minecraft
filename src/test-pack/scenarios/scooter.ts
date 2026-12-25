@@ -182,13 +182,57 @@ export function scooterWaterSurface(a: Arena): Promise<Outcome> {
           surface &&
           speeds.length > 0 &&
           speeds.every((speed) =>
-            withinFivePercent(speed, SCOOTER_SPEC.maxWaterSpeed),
+            withinFivePercent(speed, SCOOTER_SPEC.maxSpeed),
           ) &&
           atFloatLine(a, car),
         detail: `carOnly=${carOnly} entered=${entered} surface=${surface} speeds=${speeds.map((s) => s.toFixed(3)).join(",")} y=${(car.location.y - a.gy).toFixed(3)}`,
       };
     }),
   );
+}
+
+function scooterShore(a: Arena, rise: 0 | 1): Promise<Outcome> {
+  const edge = POOL.maxX + 1;
+  const z = Math.floor(POOL.z);
+  const rim = a.box(edge, a.gy, z - 1, edge + 24, a.gy, z + 1);
+  return withPool(a, POOL_DEPTH, async () => {
+    try {
+      if (rise) a.dim.runCommand(`fill ${rim} stone`);
+      return await withScooter(a, edge - 20.5, POOL.z, async (car) => {
+        await wait(SETTLE_TICKS);
+        const startY = car.location.y;
+        const floating = atFloatLine(a, car);
+        let peakRise = 0;
+        const pastEdge = () => a.local(car.location).x - edge;
+        const aboveShore = () => car.location.y - (a.gy + rise);
+        const landed = () =>
+          pastEdge() >= 2 && Math.abs(aboveShore()) <= 0.05 && car.isOnGround;
+        if (floating) {
+          drive(car, 0, 1);
+          await waitUntil(80, () => {
+            peakRise = Math.max(peakRise, car.location.y - startY);
+            return landed() || pastEdge() >= 23;
+          });
+        }
+        const form = vehicleForm(car);
+        const detail = `floating=${floating} peakRise=${peakRise.toFixed(3)} aboveShore=${aboveShore().toFixed(3)} pastEdge=${pastEdge().toFixed(3)} form=${form}`;
+        return {
+          pass: floating && landed() && form === "car",
+          detail,
+        };
+      });
+    } finally {
+      if (rise) a.dim.runCommand(`fill ${rim} air`);
+    }
+  });
+}
+
+export function scooterShoreLevel(a: Arena): Promise<Outcome> {
+  return scooterShore(a, 0);
+}
+
+export function scooterShoreStep(a: Arena): Promise<Outcome> {
+  return scooterShore(a, 1);
 }
 
 export function scooterWaterFloat(a: Arena): Promise<Outcome> {
