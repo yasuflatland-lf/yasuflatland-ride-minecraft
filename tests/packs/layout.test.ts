@@ -103,13 +103,21 @@ it("checks format versions for at least 325 pack files", () => {
   );
 });
 
-it.each(versionedFiles)(
-  "$path uses its expected format version",
-  ({ actual, expected }) => {
-    expect(expected, "add a format version rule for this file").toBeDefined();
-    expect(actual).toBe(expected);
-  },
-);
+it("gives every versioned pack file its expected format version", () => {
+  const missingRules = versionedFiles
+    .filter(({ expected }) => expected === undefined)
+    .map(({ path }) => path);
+  const mismatches = versionedFiles
+    .filter(({ actual, expected }) => actual !== expected)
+    .map(
+      ({ path, actual, expected }) =>
+        `${path}: ${actual} (expected ${expected})`,
+    );
+  expect
+    .soft(missingRules, "add a format version rule for this file")
+    .toEqual([]);
+  expect(mismatches).toEqual([]);
+});
 
 interface Definition {
   kind: string;
