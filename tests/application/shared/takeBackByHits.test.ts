@@ -15,6 +15,26 @@ const itemReturn = {
 };
 
 describe("TakeBackByHits", () => {
+  it("reports one hit left for a third distinct player and takes the target on the first player's return", () => {
+    const remaining = vi.fn();
+    const remove = vi.fn();
+    const takeBack = new TakeBackByHits<string>({
+      rule: hitRule(3, ticks(10), "perTarget", 2),
+      itemReturnOf: () => itemReturn,
+      returnItem: vi.fn(),
+      remove,
+      feedback: { remaining },
+    });
+    const third = asPlayerId("third");
+    expect(takeBack.hit("a", 0, player)).toBe("counted");
+    expect(takeBack.hit("a", 1, asPlayerId("second"))).toBe("counted");
+    expect(takeBack.hit("a", 2, third)).toBe("counted");
+    expect(remaining).toHaveBeenLastCalledWith("a", third, 1);
+    expect(remove).not.toHaveBeenCalled();
+    expect(takeBack.hit("a", 3, player)).toBe("taken");
+    expect(remove).toHaveBeenCalledExactlyOnceWith("a");
+  });
+
   it("runs take-back in order and stops at the first failure, even on retry", async () => {
     await fc.assert(
       fc.property(
