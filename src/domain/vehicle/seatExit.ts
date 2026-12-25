@@ -15,7 +15,7 @@ export const SEAT_EXIT_POLICY: StandPolicy = {
   body: "cover",
   floor: "ground",
   rejectDecorationFloor: false,
-  hazards: new Set(),
+  hazards: STAND_HAZARDS,
 };
 
 export const OVERFLOW_EXIT_POLICY: StandPolicy = {
@@ -54,8 +54,9 @@ function columns(at: Vec3): { x: number; z: number }[] {
  * stand, or undefined to keep the engine's spot (ADR 0141). Every cell the player's
  * box overlaps in the feet and head rows must be air, a light block, ground cover a
  * player walks through or a low snow layer, and the cell under the middle of the feet
- * must be ground, not air, cover or a liquid. On ground lower than a full block, the
- * rows above that ground are checked and the player stands on its top.
+ * must be ground, not air, cover or a liquid. The policy excludes hazards from all
+ * these cells. On ground lower than a full block, the rows above that ground are
+ * checked and the player stands on its top.
  */
 export function seatExitSpot(
   at: Vec3,
