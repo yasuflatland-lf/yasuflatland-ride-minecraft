@@ -191,7 +191,7 @@ it("preserves session state, live handles and messages on capture or volume refu
   await fc.assert(
     fc.property(
       boxArb,
-      fc.constantFrom("tooLarge", "unreadable", "volume"),
+      fc.constantFrom("tooLarge", "volume"),
       fc.boolean(),
       (box, refusal, present) => {
         const e = setup();
@@ -245,9 +245,7 @@ it("preserves session state, live handles and messages on capture or volume refu
               ],
         );
         expect(e.feedback.messages).toEqual([
-          refusal === "unreadable"
-            ? { message: "copyUnreadable", count: undefined }
-            : { message: "tooLarge", count: volume(target) },
+          { message: "tooLarge", count: volume(target) },
         ]);
       },
     ),

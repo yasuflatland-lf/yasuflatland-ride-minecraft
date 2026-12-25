@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import {
+  reportCaptureRefusal,
   reportEditCompletion,
   SnapshotEdit,
 } from "../../../src/application/build/snapshotEdit";
@@ -111,6 +112,31 @@ it("captures exact snapshots and forwards the store's refusal", async () => {
         }
       },
     ),
+  );
+});
+
+it("reports each capture refusal with exactly one message and no other feedback", async () => {
+  await fc.assert(
+    fc.property(fc.nat(), (count) => {
+      for (const message of ["tooLarge", "rotateTooLarge"] as const) {
+        const tooLarge = { message, count };
+        for (const [reason, expected] of [
+          ["tooLarge", { message, count }],
+          ["unreadable", { message: "copyUnreadable" }],
+        ] as const) {
+          const feedback = new FakeFeedback();
+          const showMessage = vi.spyOn(feedback, "showMessage");
+          reportCaptureRefusal(feedback, playerId, reason, tooLarge);
+          expect(showMessage.mock.calls).toStrictEqual([[playerId, expected]]);
+          expect(feedback.messages).toStrictEqual([expected]);
+          expect(feedback.undoHints).toEqual([]);
+          expect(feedback.sizes).toEqual([]);
+          expect(feedback.aimingSizes).toEqual([]);
+          expect(feedback.modes).toEqual([]);
+          expect(feedback.previews).toEqual([]);
+        }
+      }
+    }),
   );
 });
 
