@@ -141,7 +141,7 @@ export function hintAt(
   if (view.hasRiders) return undefined;
   return {
     name: BUMPER_HINT[view.controls],
-    with: [{ number: SPEC.hitsToBreak }, vehicle],
+    with: [{ number: SPEC.takeBack.hits }, vehicle],
   };
 }
 

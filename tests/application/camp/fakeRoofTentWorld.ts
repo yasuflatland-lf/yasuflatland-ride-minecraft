@@ -23,6 +23,7 @@ export const PRESENT: Extract<VehicleHostState, { status: "present" }> = {
 };
 
 export class FakeRoofTentWorld implements RoofTentWorld {
+  occupancy = { isOccupied: vi.fn(() => false) };
   readonly hosts = new Map<RoofTentId, Host>();
   readonly calls: string[] = [];
   spawn = vi.fn<RoofTentWorld["spawn"]>(() => asRoofTentId("tent"));

@@ -8,11 +8,26 @@ import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import {
   stepHeight as probeStepHeight,
   type SolidAt,
-  stepLanes,
 } from "../../../../src/domain/vehicle/motion/stepUp";
 
 const laneOffset = SUV_TRANSFORMING.stepLaneOffset;
-const STEP_LANES = stepLanes(laneOffset);
+function probedLanes(offset: number) {
+  const sides = new Set<number>();
+  probeStepHeight(
+    (ahead, side) => {
+      if (ahead > 0) sides.add(side);
+      return false;
+    },
+    0.2,
+    {
+      front: SUV_SPEC.hitboxFront,
+      height: SUV_SPEC.carHeight,
+      laneOffset: offset,
+    },
+  );
+  return [...sides];
+}
+const STEP_LANES = probedLanes(laneOffset);
 
 interface Lane {
   start: number;
@@ -303,14 +318,24 @@ function stepHeight(solid: SolidAt, speed: number): 0 | 1 | 2 {
   });
 }
 
-describe("stepLanes", () => {
-  it("is symmetric around the centerline and contains 0", async () => {
+describe("stepHeight look-ahead", () => {
+  it("probes the center and both sides symmetrically", async () => {
     await fc.assert(
       fc.property(fc.double({ min: 0.01, max: 5, noNaN: true }), (o) => {
-        const lanes = stepLanes(o);
+        const lanes = probedLanes(o);
         expect(lanes).toEqual([0, -o, o]);
-        expect(lanes.includes(0)).toBe(true);
-        for (const l of lanes) expect(lanes.includes(-l)).toBe(true);
+        for (const lane of lanes)
+          expect(
+            probeStepHeight(
+              (ahead, side, dy) => ahead > 0 && side === lane && dy < 1,
+              0.2,
+              {
+                front: SUV_SPEC.hitboxFront,
+                height: SUV_SPEC.carHeight,
+                laneOffset: o,
+              },
+            ),
+          ).toBe(1);
       }),
     );
   });

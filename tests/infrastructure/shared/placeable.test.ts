@@ -1,23 +1,21 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { subscribeItemOnBlock } from "../../../src/infrastructure/shared/placeable";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ tick: 0, subscribe: vi.fn(), run: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  Direction: { Up: "Up", North: "North" },
-  world: {
-    beforeEvents: { playerInteractWithBlock: { subscribe: game.subscribe } },
-  },
-  system: {
-    get currentTick() {
-      return game.tick;
-    },
-    run: game.run,
-  },
-}));
+const onPlayerInteractWithBlock = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    Direction: { Up: "Up", North: "North" },
+  }),
+);
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.clearAllMocks();
-  game.tick = 0;
 });
 
 function event(player = "alice") {
@@ -40,7 +38,7 @@ const kindOf = (item: string) => (item === "test:gear" ? 0 : undefined);
 it("leaves unhandled presses alone and allows a later accepted press in the same tick", () => {
   const accept = vi.fn(() => false);
   subscribeItemOnBlock({ kindOf, accept, place: vi.fn() });
-  const press = game.subscribe.mock.calls[0]?.[0];
+  const press = onPlayerInteractWithBlock.mock.calls[0]?.[0];
   for (const over of [
     { isFirstEvent: false },
     { itemStack: undefined },
@@ -59,35 +57,35 @@ it("leaves unhandled presses alone and allows a later accepted press in the same
     "north",
   );
   expect(ev.cancel).toBe(false);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(system.run).not.toHaveBeenCalled();
   accept.mockReturnValue(true);
   ev.blockFace = "Up";
   press(ev);
   expect(accept).toHaveBeenLastCalledWith("nether", { x: 1, y: 2, z: 3 }, "up");
   expect(ev.cancel).toBe(true);
-  expect(game.run).toHaveBeenCalledOnce();
+  expect(system.run).toHaveBeenCalledOnce();
 });
 
 it("cancels duplicates and defers one snapshot per player per tick", () => {
   const place = vi.fn();
   subscribeItemOnBlock({ kindOf, place });
-  const press = game.subscribe.mock.calls[0]?.[0];
+  const press = onPlayerInteractWithBlock.mock.calls[0]?.[0];
   const ev = event();
   press(ev);
   const duplicate = event();
   press(duplicate);
   expect(duplicate.cancel).toBe(true);
-  expect(game.run).toHaveBeenCalledOnce();
+  expect(system.run).toHaveBeenCalledOnce();
   press(event("bob"));
-  game.tick++;
+  fakeBedrock.tick++;
   press(event());
-  expect(game.run).toHaveBeenCalledTimes(3);
+  expect(system.run).toHaveBeenCalledTimes(3);
   expect(place).not.toHaveBeenCalled();
 
   ev.block.location.x = 99;
   ev.player.selectedSlotIndex = 8;
   ev.player.getRotation = () => ({ y: 90 });
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(place).toHaveBeenCalledExactlyOnceWith({
     kind: 0,
     player: "alice",

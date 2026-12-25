@@ -24,7 +24,7 @@ const SEAT0 = defined(CAMPER_PROFILE.seats.positions[0], "seat 0");
 const IN_FRONT = { x: AT.x, y: AT.y, z: AT.z + BUMPER.boxZ + 1 };
 const FAR = { x: AT.x, y: AT.y, z: AT.z + 50 };
 const STEP = SPEC.hintCheckInterval;
-const HITS = { number: SPEC.hitsToBreak };
+const HITS = { number: SPEC.takeBack.hits };
 const CAMPER = { vehicle: "camper" };
 
 function tickVehicle(vehicle: Vehicle, tick: number) {

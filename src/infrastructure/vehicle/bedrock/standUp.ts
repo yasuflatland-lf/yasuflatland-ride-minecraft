@@ -1,7 +1,10 @@
 import type { Dimension, Entity, Player } from "@minecraft/server";
+import { cellOf } from "../../../domain/shared/cells";
+import { isStandable } from "../../../domain/shared/standing";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { distance3 } from "../../../domain/shared/vec";
-import { isLightBlock } from "../../shared/lightBlocks";
+import { deckStandPolicy } from "../../../domain/vehicle/seatExit";
+import { sampleBlock } from "../../shared/blocks";
 
 // The engine drops a dismounting rider next to the box of the entity the rider
 // left, outside the camper wall or on its roof at worst, so within a few blocks of
@@ -13,33 +16,24 @@ const STAND_UP_REACH = 6;
 // as one a player put in a camper aisle) leaves the rider at the engine's dismount
 // spot instead of trapping them in it (ADR 0109). An open fridge door's plate has no
 // collision, so it leaves the cell open (ADR 0123).
-function standClear(
-  dimension: Dimension,
-  at: Vec3,
-  isStandableRoomBlock: (typeId: string) => boolean,
-): boolean {
-  const feet = { x: at.x, y: Math.floor(at.y), z: at.z };
-  return [feet, { ...feet, y: feet.y + 1 }].every((cell) => {
-    try {
-      const block = dimension.getBlock(cell);
-      return (
-        block !== undefined &&
-        (block.isAir ||
-          isLightBlock(block) ||
-          isStandableRoomBlock(block.typeId))
-      );
-    } catch {
-      return false; // Unloaded chunk or outside the world
-    }
-  });
-}
-
 export const openCellSpot = (
   dimension: Dimension,
   at: Vec3,
   isStandableRoomBlock: (typeId: string) => boolean,
-): Vec3 | undefined =>
-  standClear(dimension, at, isStandableRoomBlock) ? at : undefined;
+): Vec3 | undefined => {
+  const cell = cellOf(at);
+  const options = { probeSolidity: false };
+  const feet = sampleBlock(dimension, cell, options);
+  const head = sampleBlock(dimension, { ...cell, y: cell.y + 1 }, options);
+  return isStandable(
+    feet,
+    head,
+    undefined,
+    deckStandPolicy(isStandableRoomBlock),
+  )
+    ? at
+    : undefined;
+};
 
 /**
  * Moves `player` to the spot `place` finds for `at`, keeping their view (ADR 0109).

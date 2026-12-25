@@ -120,6 +120,7 @@ class FakeMenus implements WarpMenus {
 class FakeFeedback implements WarpFeedback {
   unreadable: PlayerId[] = [];
   full: PlayerId[] = [];
+  registrationFailures: PlayerId[] = [];
   gone: { playerId: PlayerId; point: WarpPoint }[] = [];
   empty: PlayerId[] = [];
   failed: PlayerId[] = [];
@@ -128,6 +129,9 @@ class FakeFeedback implements WarpFeedback {
   }
   registryFull(playerId: PlayerId) {
     this.full.push(playerId);
+  }
+  registrationFailed(playerId: PlayerId) {
+    this.registrationFailures.push(playerId);
   }
   pointGone(playerId: PlayerId, point: WarpPoint) {
     this.gone.push({ playerId, point });

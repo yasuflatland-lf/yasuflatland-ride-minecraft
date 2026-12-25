@@ -5,6 +5,7 @@ import {
   FIRST_MENU_POLL,
   type MenuResult,
   pollMenu,
+  reopensOnItemUse,
 } from "../../../../src/domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../../../src/domain/camp/spec";
 
@@ -70,4 +71,14 @@ it("bounds seating and busy retries and hints only on dismissal, unavailability 
       },
     ),
   );
+});
+
+it("reopens only for a seated rider using an item without its own form", () => {
+  for (const seated of [true, false, undefined]) {
+    for (const itemOpensOwnForm of [true, false]) {
+      expect(reopensOnItemUse({ seated, itemOpensOwnForm })).toBe(
+        seated === true && !itemOpensOwnForm,
+      );
+    }
+  }
 });

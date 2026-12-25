@@ -1,7 +1,7 @@
 // Where a pitched tent stands, which cells it lays, and when it may be pitched (ADR 0130, 0131).
 import { type Cell, cellCenter, cellKey, cellOf } from "../shared/cells";
 import { CLEARABLE_DECORATIONS } from "../shared/decorations";
-import { facePlayer, type SnappedYaw } from "../shared/facing";
+import { facePlayer, type SnappedYaw, snapYaw } from "../shared/facing";
 import { LocalFrame } from "../shared/frame";
 import type { Brand } from "../shared/ids";
 import type { LaidCell } from "../shared/laidCells";
@@ -227,6 +227,18 @@ export function insideTent(pose: TentPose, feet: Vec3): boolean {
 export function tentEntityLocation(pose: TentPose): Vec3 {
   const c = tentCellAt(pose, LAYOUT.anchor);
   return cellCenter(c);
+}
+
+export function tentPoseAt(location: Vec3, yaw: number): TentPose {
+  const snapped = snapYaw(yaw);
+  const offset = tentEntityLocation({ x: 0, y: 0, z: 0, yaw: snapped });
+  // Engine coordinates can drift just below a cell boundary. Normalize -0 too.
+  return {
+    x: Math.round(location.x - offset.x) + 0,
+    y: Math.round(location.y - offset.y) + 0,
+    z: Math.round(location.z - offset.z) + 0,
+    yaw: snapped,
+  };
 }
 
 /** The wall cells each flap takes; tentCells lays them as flap cells (ADR 0132). */

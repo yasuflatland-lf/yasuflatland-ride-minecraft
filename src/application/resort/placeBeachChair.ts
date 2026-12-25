@@ -37,6 +37,7 @@ export class PlaceBeachChair {
     const result = placeOnBlockTop(
       {
         dimension,
+        occupancy: world.occupancy,
         cells: world,
         payment: world,
         isOwnBlock: world.isOwnBlock.bind(world),
@@ -44,7 +45,9 @@ export class PlaceBeachChair {
       { block, face },
       () => {
         pose = beachChairPose(block, yaw);
+        const occupies = beachChairCells(pose);
         return {
+          occupies,
           support: beachChairSupportCells(pose),
           clear: beachChairClearCells(pose),
           refuses: BEACH_CHAIR_SPEC.refuses,
@@ -54,7 +57,7 @@ export class PlaceBeachChair {
               beachChairOrigin(pose),
               RESORT_GEAR_QUERY_RADIUS,
             );
-            return !overlapsAny(beachChairCells(pose), occupied);
+            return !overlapsAny(occupies, occupied);
           },
         };
       },

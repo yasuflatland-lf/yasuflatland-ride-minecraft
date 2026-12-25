@@ -8,8 +8,8 @@ import type { Logger } from "../shared/ports/logger";
 import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
 import type { BuildPlayers } from "./ports/players";
-import type { BuildStructureStore, CaptureRefusal } from "./ports/structures";
-import { SnapshotEdit } from "./snapshotEdit";
+import type { BuildStructureStore } from "./ports/structures";
+import { reportCaptureRefusal, SnapshotEdit } from "./snapshotEdit";
 import { unstuck } from "./unstuck";
 
 export class RotateBox {
@@ -50,19 +50,19 @@ export class RotateBox {
       () => this.feedback.showMessage(playerId, { message: "rotateBlocked" }),
     );
     if (refusal) return refusal === "busy" ? "busy" : "refused";
-    const reportCaptureRefusal = (reason: CaptureRefusal) => {
-      if (reason === "tooLarge")
-        this.feedback.showMessage(playerId, {
-          message: "rotateTooLarge",
-          count,
-        });
-      else this.feedback.showMessage(playerId, { message: "copyUnreadable" });
-    };
-    const snapshot = edit.captureExact(plan.union, reportCaptureRefusal);
+    const snapshot = edit.captureExact(plan.union, (reason) =>
+      reportCaptureRefusal(this.feedback, playerId, reason, {
+        message: "rotateTooLarge",
+        count,
+      }),
+    );
     if (snapshot === undefined) return "refused";
     const source = edit.captureExact(selectedBox, (reason) => {
       this.structures.discard(snapshot);
-      reportCaptureRefusal(reason);
+      reportCaptureRefusal(this.feedback, playerId, reason, {
+        message: "rotateTooLarge",
+        count,
+      });
     });
     if (source === undefined) return "refused";
     if (

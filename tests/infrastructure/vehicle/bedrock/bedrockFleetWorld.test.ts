@@ -5,6 +5,7 @@ import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import { id } from "../../../../src/infrastructure/shared/identifiers";
+import { LightClaims } from "../../../../src/infrastructure/shared/lightClaims";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
 import { BedrockFleetWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockFleetWorld";
 import { BedrockVehicleWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockVehicleWorld";
@@ -25,9 +26,15 @@ import {
 import { blockGrid } from "../../../support/blockGrid";
 import { decorItemId } from "../../../support/decorIds";
 import { createDockBlocks } from "../../../support/dockBlocks";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
+beforeEach(() => resetFakeBedrock());
 vi.mock("@minecraft/server", async () =>
-  (await import("../../../support/bedrockVehicleMocks")).bedrockVehicleEngine(),
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(
+    (
+      await import("../../../support/bedrockVehicleMocks")
+    ).bedrockVehicleEngine(),
+  ),
 );
 
 function fixture(gearItemType = id) {
@@ -41,6 +48,7 @@ function fixture(gearItemType = id) {
     {},
     isStandableRoomBlock,
     new ActionBarLog(index, () => 0),
+    new LightClaims(),
   );
   const inventory = { giveItems: vi.fn() };
   return {

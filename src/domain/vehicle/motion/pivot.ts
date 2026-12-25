@@ -12,7 +12,7 @@ import {
 
 const NEUTRAL = { throttle: 0, steer: 0, handbrake: false, creep: false };
 
-export function pivotSpeed(speed: number, brake: number): number {
+function pivotSpeed(speed: number, brake: number): number {
   return Math.sign(speed) * Math.max(0, Math.abs(speed) - brake);
 }
 

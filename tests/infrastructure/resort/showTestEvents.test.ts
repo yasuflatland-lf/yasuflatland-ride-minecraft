@@ -19,28 +19,27 @@ import { registerTestToilet } from "../../../src/infrastructure/resort/testHooks
 import { registerTestWashstand } from "../../../src/infrastructure/resort/testHooks/testWashstand";
 import { fakeToiletWorld } from "../../application/resort/fakeToiletWorld";
 import { fakeWashstandWorld } from "../../application/resort/fakeWashstandWorld";
+import {
+  fakeBedrock,
+  fireScriptEvent,
+  resetFakeBedrock,
+} from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getDimension: vi.fn(),
-  subscribe: vi.fn(),
-  tick: 10,
-}));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  GameMode: { Creative: "Creative" },
-  ScriptEventSource: { Server: "Server" },
-  system: {
-    afterEvents: { scriptEventReceive: { subscribe: game.subscribe } },
-    get currentTick() {
-      return game.tick;
-    },
-  },
-}));
+const { events } = fakeBedrock;
+
+const onScriptEventReceive = events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.restoreAllMocks();
   vi.clearAllMocks();
-  game.tick = 10;
+  fakeBedrock.tick = 10;
 });
 function toiletFixture() {
   const dimension = {
@@ -55,16 +54,16 @@ function toiletFixture() {
     setProperty: vi.fn(),
     getComponent: vi.fn(() => undefined),
   };
-  game.getEntity.mockImplementation((id: string) =>
+  world.getEntity.mockImplementation((id: string) =>
     id === "toilet" ? entity : undefined,
   );
-  game.getDimension.mockReturnValue(dimension);
+  world.getDimension.mockReturnValue(dimension);
   const deps = { isVehicleSpace: () => false, isCampSpace: () => false };
   const states = new ShowStates();
   const sound = new BedrockShowSound();
   registerTestToilet(states, sound, deps);
   const send = (message: string, sourceType = "Server", id = TEST_TOILET) =>
-    game.subscribe.mock.calls[0]?.[0]({ id, message, sourceType });
+    fireScriptEvent(events, id, message, sourceType);
   return {
     states,
     entity,
@@ -79,9 +78,12 @@ function toiletFixture() {
 }
 it("runs playerless sit and dismount through the shared state and production show timer", () => {
   const f = toiletFixture();
-  expect(game.subscribe).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
-    namespaces: ["yasu_ride_test"],
-  });
+  expect(onScriptEventReceive).toHaveBeenCalledExactlyOnceWith(
+    expect.any(Function),
+    {
+      namespaces: ["yasu_ride_test"],
+    },
+  );
   f.send("  toilet   sit  ");
   expect(f.states.toilets.get(asFurnitureId("toilet"))).toEqual({
     phase: "seated",
@@ -92,7 +94,7 @@ it("runs playerless sit and dismount through the shared state and production sho
     true,
   );
   expect(f.dimension.playSound).not.toHaveBeenCalled();
-  game.tick = 27;
+  fakeBedrock.tick = 27;
   f.send("toilet dismount");
   expect(f.states.toilets.get(asFurnitureId("toilet"))).toEqual({
     phase: "flushing",
@@ -144,17 +146,17 @@ function washstandFixture() {
     location: { x: 0.5, y: 64, z: 0.5 },
     setProperty: vi.fn(),
   };
-  game.getEntity.mockImplementation((id: string) =>
+  world.getEntity.mockImplementation((id: string) =>
     id === "washstand" ? entity : undefined,
   );
-  game.getDimension.mockReturnValue(dimension);
+  world.getDimension.mockReturnValue(dimension);
   const states = new ShowStates();
   const adapter = new BedrockWashstandWorld();
   const useCase = new UseWashstand(adapter, states, new BedrockShowSound());
   const execute = vi.spyOn(useCase, "execute");
   registerTestWashstand(adapter, useCase);
   const send = (message: string, sourceType = "Server", id = TEST_WASHSTAND) =>
-    game.subscribe.mock.calls[0]?.[0]({ id, message, sourceType });
+    fireScriptEvent(events, id, message, sourceType);
   return {
     states,
     entity,
@@ -166,10 +168,13 @@ function washstandFixture() {
 }
 it("dispatches run to the production use case and completes through the shared timer", () => {
   const f = washstandFixture();
-  expect(game.subscribe).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
-    namespaces: ["yasu_ride_test"],
-  });
-  game.tick = 41;
+  expect(onScriptEventReceive).toHaveBeenCalledExactlyOnceWith(
+    expect.any(Function),
+    {
+      namespaces: ["yasu_ride_test"],
+    },
+  );
+  fakeBedrock.tick = 41;
   f.send("  washstand   run  ");
   expect(f.execute).toHaveBeenCalledExactlyOnceWith({
     id: "washstand",

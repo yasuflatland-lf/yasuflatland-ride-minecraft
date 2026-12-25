@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
+from vec3 import dot, sub
 
 panels = load_tool("panels")
 tilt = load_tool("cube_tilt")
@@ -95,14 +96,6 @@ def ring(y, s, count):
         points.append((s['a'] * signed(c), y,
                        (s['zf'] + s['zb']) / 2 + (s['zb'] - s['zf']) / 2 * signed(sn)))
     return points
-
-
-def sub(a, b):
-    return [x - y for x, y in zip(a, b)]
-
-
-def dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
 
 
 def norm(v):

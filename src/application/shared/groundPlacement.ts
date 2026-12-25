@@ -10,6 +10,7 @@ import { snapYaw } from "../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import type { Vec3 } from "../../domain/shared/vec";
 import { type Payer, placePaid } from "./paidPlacement";
+import type { GearOccupancy } from "./ports/gearOccupancy";
 import type { GroundCellsWorld } from "./ports/groundCells";
 import type { ItemPayment } from "./ports/itemPayment";
 
@@ -25,6 +26,7 @@ type CellPlacement<Id> =
   { readonly placed: true; readonly id: Id } | { readonly placed: false };
 
 interface GroundPlan {
+  readonly occupies: readonly Cell[];
   readonly support: readonly Cell[];
   readonly notOwn?: readonly Cell[];
   readonly clear: readonly Cell[];
@@ -34,30 +36,40 @@ interface GroundPlan {
 }
 
 interface GroundSite {
+  readonly occupancy: GearOccupancy;
   readonly dimension: DimensionId;
   readonly cells: PlacementCells;
 }
 
-export function groundPlanFree(
-  { dimension, cells }: GroundSite,
+export function groundPlanFree(site: GroundSite, plan: GroundPlan): boolean {
+  return groundPlanStatus(site, plan) === "free";
+}
+
+export function groundPlanStatus(
+  site: GroundSite,
   plan: GroundPlan,
-): boolean {
+): "free" | "blocked" | "occupied" {
+  const { dimension, cells } = site;
   const { support, notOwn = [], clear, guarded, refuses } = plan;
   if (notOwn.length && !cells.isOwnBlock)
     throw new Error("Ground plans with notOwn cells require isOwnBlock");
   if (!support.every((cell) => cells.isSolidTop?.(dimension, cell)))
-    return false;
+    return "blocked";
 
   if (guarded === undefined) {
-    if (!columnsFree(cells, dimension, notOwn, clear, refuses)) return false;
+    if (!columnsFree(cells, dimension, notOwn, clear, refuses))
+      return "blocked";
   } else {
     if (notOwn.some((cell) => cells.isOwnBlock?.(dimension, cell)))
-      return false;
+      return "blocked";
     if (guarded.some((cell) => isSpaceRefused(cells, dimension, cell, refuses)))
-      return false;
-    if (!clear.every((cell) => cells.isAir(dimension, cell))) return false;
+      return "blocked";
+    if (!clear.every((cell) => cells.isAir(dimension, cell))) return "blocked";
   }
-  return plan.spacing?.() !== false;
+  if (plan.spacing?.() === false) return "blocked";
+  return site.occupancy.isOccupied(dimension, plan.occupies)
+    ? "occupied"
+    : "free";
 }
 
 function columnsFree(
@@ -165,7 +177,7 @@ export function hasClearance(
 
 /** Check clearance and spacing before payment, then spawn with the item's yaw snap. */
 export function placeOnGround(
-  world: GroundCellsWorld & ItemPayment,
+  world: GroundCellsWorld & ItemPayment & { occupancy: GearOccupancy },
   spec: {
     clearance: number;
     yawStep: number;
@@ -185,14 +197,13 @@ export function placeOnGround(
 ): boolean {
   const { player, dimension, block, yaw, slot } = cmd;
   const at = cellCenter(block, 1);
+  const base = cellOf(at);
   return placeOnCells(
-    { dimension, cells: world, payment: world },
+    { dimension, cells: world, payment: world, occupancy: world.occupancy },
     {
       support: [],
-      clear: clearanceCells(
-        cellOf({ ...block, y: block.y + 1 }),
-        spec.clearance,
-      ),
+      occupies: [base],
+      clear: clearanceCells(base, spec.clearance),
       refuses: spec.refuses,
       spacing: () => !item.isNear(dimension, at),
     },

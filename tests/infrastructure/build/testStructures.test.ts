@@ -1,38 +1,39 @@
-import { assert, expect, it, vi } from "vitest";
+import { assert, beforeEach, expect, it, vi } from "vitest";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { registerTestStructures } from "../../../src/infrastructure/build/testHooks/testStructures";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-type Event = { id: string; sourceType: string; message: string };
-const engine = vi.hoisted(() => ({
-  subscribe:
-    vi.fn<(callback: (event: Event) => void, options: unknown) => void>(),
-  send: vi.fn(),
-}));
+const onScriptEventReceive = fakeBedrock.events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const { system } = fakeBedrock;
 
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server", Entity: "Entity" },
-  system: {
-    afterEvents: { scriptEventReceive: { subscribe: engine.subscribe } },
-    sendScriptEvent: engine.send,
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 it("answers only valid server requests with picker names in request order", () => {
-  const execute = vi.fn(() =>
-    ["a", "c"].map((name) => ({
+  const rows = (names: string[]) =>
+    names.map((name) => ({
       name: structureHandle(name),
       size: { x: 1, y: 1, z: 1 },
-    })),
-  );
-  registerTestStructures({ execute });
-  const subscription = engine.subscribe.mock.calls[0];
+    }));
+  const firstStep = vi.fn(() => ({
+    packs: ["pack"],
+    direct: rows(["a"]),
+    typed: rows(["c"]),
+  }));
+  const rowsOf = vi.fn((pack: string) => rows([`${pack}:cabin`]));
+  registerTestStructures({ firstStep, rowsOf });
+  const subscription = onScriptEventReceive.mock.calls[0];
   assert.isDefined(subscription);
   const [receive, options] = subscription;
   expect(options).toEqual({ namespaces: ["yasu_build"] });
   const event = {
     id: "yasu_build:test_structures",
     sourceType: "Server",
-    message: '{"token":"t1","names":["c","b","a"]}',
+    message: '{"token":"t1","names":["c","b","pack:cabin","other:cabin","a"]}',
   };
   receive({ ...event, sourceType: "Entity" });
   receive({ ...event, id: "yasu_build:test_mode" });
@@ -45,11 +46,13 @@ it("answers only valid server requests with picker names in request order", () =
   ]) {
     receive({ ...event, message });
   }
-  expect(engine.send).not.toHaveBeenCalled();
-  expect(execute).not.toHaveBeenCalled();
+  expect(system.sendScriptEvent).not.toHaveBeenCalled();
+  expect(firstStep).not.toHaveBeenCalled();
+  expect(rowsOf).not.toHaveBeenCalled();
   receive(event);
-  expect(engine.send).toHaveBeenCalledExactlyOnceWith(
+  expect(rowsOf).toHaveBeenCalledExactlyOnceWith("pack");
+  expect(system.sendScriptEvent).toHaveBeenCalledExactlyOnceWith(
     "yasu_build:test_structures_result",
-    '{"token":"t1","listed":["c","a"]}',
+    '{"token":"t1","listed":["c","pack:cabin","a"]}',
   );
 });

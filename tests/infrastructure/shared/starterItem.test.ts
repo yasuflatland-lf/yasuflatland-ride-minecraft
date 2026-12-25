@@ -9,36 +9,35 @@ import {
   BedrockStarterItemWorld,
   registerStarterItem,
 } from "../../../src/infrastructure/shared/starterItem";
+import {
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), subscribe: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: {
-    getEntity: game.getEntity,
-    afterEvents: { playerSpawn: { subscribe: game.subscribe } },
-  },
-  GameMode: { Creative: "Creative", Survival: "Survival" },
-  ItemStack: class {
-    constructor(
-      readonly typeId: string,
-      readonly amount: number,
-    ) {}
-  },
-}));
+const onPlayerSpawn = fakeBedrock.events.signal(
+  "world.afterEvents.playerSpawn",
+).subscribe;
+
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: { Creative: "Creative", Survival: "Survival" },
+  }),
+);
 beforeEach(() => vi.resetAllMocks());
 const id = asPlayerId("p");
 
 it("reads the player flag, gives one starter item, and marks receipt", () => {
-  const flags = new Map<string, unknown>();
   const addItem = vi.fn();
   const player = {
     typeId: "minecraft:player",
     isValid: true,
     getGameMode: vi.fn(() => "Survival"),
-    getDynamicProperty: vi.fn((key) => flags.get(key)),
-    setDynamicProperty: vi.fn((key, value) => flags.set(key, value)),
+    ...withDynamicProperties({}),
     getComponent: vi.fn(() => ({ container: { addItem } })),
   };
-  game.getEntity.mockReturnValue(player);
+  fakeBedrock.world.getEntity.mockReturnValue(player);
   const world = new BedrockStarterItemWorld(
     ROOF_TENT_ITEM,
     ROOF_TENT_STARTER_RECEIVED_PROPERTY,
@@ -76,8 +75,8 @@ it("runs the starter on joins but not respawns", () => {
   );
   const execute = vi.spyOn(starter, "execute").mockReturnValue(false);
   registerStarterItem(starter);
-  expect(game.subscribe).toHaveBeenCalledTimes(1);
-  const onSpawn = game.subscribe.mock.calls[0]?.[0];
+  expect(onPlayerSpawn).toHaveBeenCalledTimes(1);
+  const onSpawn = onPlayerSpawn.mock.calls[0]?.[0];
   onSpawn({ initialSpawn: false, player: { id: "p" } });
   expect(execute).not.toHaveBeenCalled();
   onSpawn({ initialSpawn: true, player: { id: "p" } });

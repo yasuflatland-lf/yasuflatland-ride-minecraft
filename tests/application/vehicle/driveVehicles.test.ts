@@ -34,6 +34,7 @@ import { SPEC } from "../../../src/domain/vehicle/spec";
 import { type SeatExit, Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
 import { defined } from "../../support/defined";
+import { recordSteps } from "../../support/engineCommands";
 import { engineStep } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
 import {
@@ -710,6 +711,7 @@ describe("DriveVehicles", () => {
           repo.save(new Vehicle(id, SUV_PROFILE, drive));
           const uc = new DriveVehicles(world, repo, logger());
           const run = vi.spyOn(world, "run");
+          const log = recordSteps(drive);
           const propertyNames = ["form", "bank", "gear_down"] as const;
           let previous: Partial<
             Record<(typeof propertyNames)[number], unknown>
@@ -728,7 +730,9 @@ describe("DriveVehicles", () => {
               ];
               run.mockClear();
               uc.execute(tick++);
-              const { bank, wheelsDown } = drive.inspect();
+              const bank = log.number("bank");
+              const wheelsDown = log.value("gear_down");
+              expect(wheelsDown).toBeTypeOf("boolean");
               const values = { form: drive.form, bank, gear_down: wheelsDown };
               const expected = propertyNames
                 .filter((name) => values[name] !== previous[name])

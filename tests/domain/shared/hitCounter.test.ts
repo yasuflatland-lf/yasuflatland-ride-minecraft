@@ -7,14 +7,13 @@ import {
   type HitRule,
   hitRule,
   registerHit,
+  TAKE_BACK_PACE,
 } from "../../../src/domain/shared/hitCounter";
+import { asPlayerId } from "../../../src/domain/shared/ids";
 import { ticks } from "../../../src/domain/shared/ticks";
-import { SPEC } from "../../../src/domain/vehicle/spec";
 
-const VEHICLE_RULE: HitRule = {
-  hits: SPEC.hitsToBreak,
-  resetTicks: SPEC.hitResetTicks,
-};
+const scopes = fc.constantFrom("perPlayer" as const, "perTarget" as const);
+const VEHICLE_RULE: HitRule = { ...TAKE_BACK_PACE, scope: "perPlayer" };
 
 describe("hitRule", () => {
   it("preserves valid inputs in a frozen rule", async () => {
@@ -22,9 +21,10 @@ describe("hitRule", () => {
       fc.property(
         fc.integer({ min: 1, max: Number.MAX_SAFE_INTEGER }),
         fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }).map(ticks),
-        (hits, resetTicks) => {
-          const rule = hitRule(hits, resetTicks);
-          expect(rule).toEqual({ hits, resetTicks });
+        scopes,
+        (hits, resetTicks, scope) => {
+          const rule = hitRule(hits, resetTicks, scope);
+          expect(rule).toEqual({ hits, resetTicks, scope });
           expect(Object.isFrozen(rule)).toBe(true);
         },
       ),
@@ -44,8 +44,9 @@ describe("hitRule", () => {
           ),
         ),
         fc.integer({ min: 0, max: Number.MAX_SAFE_INTEGER }).map(ticks),
-        (hits, resetTicks) => {
-          expect(() => hitRule(hits, resetTicks)).toThrow(RangeError);
+        scopes,
+        (hits, resetTicks, scope) => {
+          expect(() => hitRule(hits, resetTicks, scope)).toThrow(RangeError);
         },
       ),
     );
@@ -53,7 +54,8 @@ describe("hitRule", () => {
 });
 
 const rules = fc.record({
-  hits: fc.integer({ min: 1, max: 6 }),
+  scope: scopes,
+  hits: fc.integer({ min: 1, max: 5 }),
   resetTicks: fc.integer({ min: 1, max: 200 }).map(ticks),
 });
 
@@ -124,65 +126,80 @@ describe("registerHit (ADR 0008, 0122)", () => {
   });
 });
 
-const stepsFor = (rule: HitRule) => {
-  const gap = gapFor(rule);
-  return fc.array(
-    fc.oneof(
+const players = [asPlayerId("a"), asPlayerId("b"), undefined] as const;
+
+const sequences = rules.chain((rule) =>
+  fc.tuple(
+    fc.constant(rule),
+    fc.array(
       fc.record({
-        kind: fc.constant("hit" as const),
-        key: fc.integer({ min: 0, max: 3 }),
-        gap,
+        target: fc.integer({ min: 0, max: 2 }),
+        player: fc.constantFrom(...players),
+        gap: fc.oneof(fc.constant(0), gapFor(rule)),
+        repeat: fc.integer({ min: 1, max: rule.hits + 1 }),
+        clean: fc.boolean(),
       }),
-      fc.record({ kind: fc.constant("forget" as const), gap }),
+      { minLength: 12, maxLength: 35 },
     ),
-    { minLength: 1, maxLength: 100 },
-  );
-};
+  ),
+);
 
 describe("HitCounters", () => {
-  it("matches independent hit chains with or without stale cleanup", async () => {
+  it("counters follow an independent reference model in both scopes", async () => {
     await fc.assert(
-      fc.property(
-        rules.chain((rule) => fc.tuple(fc.constant(rule), stepsFor(rule))),
-        ([rule, steps]) => {
-          const model = new Map<number, HitCounter>();
-          const hits = new HitCounters<number>(rule);
-          const unpruned = new HitCounters<number>(rule);
-          const isolated = Array.from(
-            { length: 4 },
-            () => new HitCounters<number>(rule),
-          );
-          let tick = 0;
-          for (const step of steps) {
-            tick += step.gap;
-            if (step.kind === "forget") {
-              hits.forgetStale(tick);
-              continue;
-            }
-            const { key } = step;
-            const expected = registerHit(
-              model.get(key) ?? EMPTY_COUNTER,
-              tick,
-              false,
-              rule,
-            );
-            model.set(key, expected.counter);
-            const alone = isolated[key];
-            if (!alone) throw new Error("Missing isolated counter");
-            const results = [
-              hits.hit(key, tick),
-              unpruned.hit(key, tick),
-              alone.hit(key, tick),
-            ];
-            for (const result of results) {
-              expect(result).toEqual({
-                broken: expected.broken,
-                hitsLeft: rule.hits - expected.counter.count,
-              });
-            }
+      fc.property(sequences, ([rule, steps]) => {
+        const model = new Map<string, { count: number; last: number }>();
+        const counters = new HitCounters<number>(rule);
+        let tick = 0;
+        for (const { target, player, gap, repeat, clean } of steps) {
+          tick += gap;
+          if (clean) counters.forgetStale(tick);
+          const key =
+            rule.scope === "perTarget"
+              ? String(target)
+              : JSON.stringify([target, player]);
+          for (let i = 0; i < repeat; i++) {
+            const previous = model.get(key);
+            const count =
+              previous && tick <= previous.last + rule.resetTicks
+                ? previous.count + 1
+                : 1;
+            model.set(key, { count, last: tick });
+            const progress = count % rule.hits;
+            expect(counters.hit(target, player, tick)).toEqual({
+              broken: progress === 0,
+              hitsLeft: rule.hits - progress,
+            });
           }
-        },
-      ),
+        }
+      }),
+    );
+  });
+
+  it("ignores other hitters per player and ignores hitter identity per target", async () => {
+    await fc.assert(
+      fc.property(sequences, ([rule, steps]) => {
+        const personal = { ...rule, scope: "perPlayer" as const };
+        const shared = { ...rule, scope: "perTarget" as const };
+        const mixed = new HitCounters<number>(personal);
+        const isolated = new Map(
+          players.map((p) => [p, new HitCounters<number>(personal)]),
+        );
+        const together = new HitCounters<number>(shared);
+        const single = new HitCounters<number>(shared);
+        let tick = 0;
+        for (const { target, player, gap, repeat } of steps) {
+          tick += gap;
+          for (let i = 0; i < repeat; i++) {
+            expect(mixed.hit(target, player, tick)).toEqual(
+              isolated.get(player)?.hit(target, player, tick),
+            );
+            expect(together.hit(target, player, tick)).toEqual(
+              single.hit(target, players[0], tick),
+            );
+          }
+        }
+      }),
     );
   });
 });

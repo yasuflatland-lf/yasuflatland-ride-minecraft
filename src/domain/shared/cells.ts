@@ -41,3 +41,11 @@ export function offsetToCellCenter(from: Vec3, cell: Cell): Vec3 {
   const center = cellCenter(cell, 0.5);
   return { x: center.x - from.x, y: center.y - from.y, z: center.z - from.z };
 }
+
+export function cellsOverlap(
+  cells: readonly Cell[],
+  occupied: readonly Cell[],
+): boolean {
+  const keys = new Set(occupied.map(cellKey));
+  return cells.some((cell) => keys.has(cellKey(cell)));
+}

@@ -18,7 +18,7 @@
 ### Boundary between the page and the add-on
 
 - Applies to: Imports and package dependencies.
-- Rule: The add-on and page cannot import one another. Domain modules import only domain modules. Application modules can import their own layer, the domain and zod. Library modules cannot import the app, React, React DOM or Next.js. The page pins exact versions and keeps its libraries out of the root manifest.
+- Rule: The add-on and page cannot import one another. A test under the root `tests/` folder may import both sides to check their contract. Domain modules import only domain modules. Application modules can import their own layer, the domain and zod. Library modules cannot import the app, React, React DOM or Next.js. The page pins exact versions and keeps its libraries out of the root manifest.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, independent implementations and page layers.
 - Implementation: `.dependency-cruiser.cjs`, `package.json`, `site/package.json`.
@@ -49,7 +49,7 @@
 - Agreement: Proposed
 - Basis: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md) Decision, announcement messages and script template.
 - Implementation: `site/lib/domain/announcement.ts`.
-- Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends.
+- Verification: `site/tests/domain/announcement.test.ts` checks the message format, order, greedy splitting and exact length boundary, and evaluates the script with fake event subscriptions and sends. `tests/contract/structureAnnouncement.test.ts` builds messages with the page code and reads them with the add-on parser, and pins the event ids, the version and the name and count limits of both sides.
 
 ### Generated pack
 
@@ -107,7 +107,7 @@
   - Radii: `--radius-field` (4px), `--radius-panel` (8px), and `--radius-pill` (32px).
   - Type sizes: Display (48px, 40px below 600px), Body (16px), Button (13.008px), Eyebrow (12px), and Caption (13.008px).
   - Field messages begin with `ERROR` or `NOTE` in Eyebrow style. Both use the same text color. `TextLink` is an underlined text button without a border or background. The drop band border turns `--color-text` while files are dragged over it.
-  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the Structure Pack Maker heading and a sentence describing the tool, outlined drop band with Choose files, structure table when files are present, pack name panel with an input and hint, download band with a Download pack button and an update notice, and footer with the privacy statement and underlined source link. The heading, its sentence and the footer are centered. The controls have visible keyboard focus styles. Below 600px, each structure row stacks its cells.
+  - The centered column is at most 720px wide with 20px side padding and 48px between bands. It contains the Structure Pack Maker heading and a two-sentence introduction, outlined drop band with Choose files, structure table when files are present, pack name panel with an input and hint, download band with a Download pack button and an update notice, and footer with the privacy statement and underlined source link. The introduction describes the tool and explains that the Structure Placer lists the pack under its pack name. The heading, introduction and footer are centered. The controls have visible keyboard focus styles. Below 600px, each structure row stacks its cells.
 - Agreement: Proposed
 - Basis: [0273](../adr/0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) Decision, static page.
 - Implementation: `site/app/styles/tokens.css`, `site/app/styles/fonts.css`, `site/public/fonts/`, `site/app/globals.css`, `site/app/components/ui/`, `site/app/components/packMaker/`, `site/app/page.tsx`, `site/app/layout.tsx`.

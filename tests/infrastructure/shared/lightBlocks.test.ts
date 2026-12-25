@@ -4,6 +4,7 @@ import {
   isLightBlock,
   LIGHT_BLOCK,
   lightBlockId,
+  lightLevelOf,
 } from "../../../src/infrastructure/shared/lightBlocks";
 
 describe("light blocks", () => {
@@ -12,13 +13,23 @@ describe("light blocks", () => {
     expect(LIGHT_BLOCK).toBe(lightBlockId(15));
   });
 
-  it("creates a recognized light block for every valid level", async () => {
+  it("round-trips every valid light level", () => {
+    for (let n = 0; n <= 15; n++) {
+      expect(lightBlockId(n)).toBe(`minecraft:light_block_${n}`);
+      expect(isLightBlock({ typeId: lightBlockId(n) })).toBe(true);
+      expect(lightLevelOf(lightBlockId(n))).toBe(n);
+    }
+  });
+
+  it("reads no level from other blocks or malformed light ids", async () => {
     await fc.assert(
-      fc.property(fc.integer({ min: 0, max: 15 }), (n) => {
-        expect(lightBlockId(n)).toBe(`minecraft:light_block_${n}`);
-        expect(isLightBlock({ typeId: lightBlockId(n) })).toBe(true);
+      fc.property(fc.string(), (typeId) => {
+        fc.pre(!isLightBlock({ typeId }));
+        expect(lightLevelOf(typeId)).toBeUndefined();
       }),
     );
+    for (const suffix of ["", "_", "_01", "_16", "_-1", "_2.5", "_4x"])
+      expect(lightLevelOf(`minecraft:light_block${suffix}`)).toBeUndefined();
   });
 
   it("rejects integer levels outside the allowed range", async () => {
