@@ -1,4 +1,3 @@
-import { TENT_SPEC } from "../../../domain/camp/spec";
 import {
   insideTent,
   PITCHED_STATE,
@@ -8,11 +7,8 @@ import {
   tentEntityLocation,
 } from "../../../domain/camp/tent";
 import { type Cell, cellKey, cellOf } from "../../../domain/shared/cells";
-import {
-  type ItemReturn,
-  returnReceiver,
-} from "../../../domain/shared/giveBack";
-import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
+import type { ItemReturn } from "../../../domain/shared/giveBack";
+import type { DimensionId } from "../../../domain/shared/ids";
 import { safeBlockAt } from "../../shared/blocks";
 import { dimensionById } from "../../shared/dimensions";
 import { AIR_BLOCK } from "../../shared/identifiers";
@@ -48,13 +44,9 @@ export class TentTakeDown {
 
   returnItem = giveItemReturn;
 
-  itemReturnOf(
-    tentId: TentId,
-    playerId: PlayerId | undefined,
-  ): ItemReturn | undefined {
+  itemReturnOf(tentId: TentId): ItemReturn | undefined {
     const tent = tentEntityOf(tentId);
-    if (tent)
-      return itemReturnAt(tent, TENT_ITEM, TENT_SPEC.giveBack, playerId);
+    if (tent) return itemReturnAt(tent, TENT_ITEM);
     // Legacy folding can recover a registered tent after its entity is gone.
     const entry = this.deps.space.entryOf(tentId);
     if (!entry) return undefined;
@@ -62,7 +54,6 @@ export class TentTakeDown {
       item: TENT_ITEM,
       dimension: entry.dimensionId,
       at: tentEntityLocation(entry.pose),
-      receiver: returnReceiver(TENT_SPEC.giveBack, playerId),
     };
   }
 

@@ -88,7 +88,6 @@ describe("gearTakeBack", () => {
             item: "gear_item",
             dimension: asDimensionId("overworld"),
             at: { x: 1, y: 2, z: 3 },
-            receiver: hitter,
           };
           const calls: unknown[][] = [];
           let blocked = true;
@@ -146,7 +145,7 @@ describe("gearTakeBack", () => {
               if (hitter !== undefined)
                 expected.push(["showHitsLeft", id, hitter, hits - k]);
             } else {
-              expected.push(["itemReturnOf", id, hitter]);
+              expected.push(["itemReturnOf", id]);
               if (include.release) expected.push(["release", id]);
               expected.push(["remove", id], ["returnItem", itemReturn]);
               if (include.showTaken && hitter !== undefined)

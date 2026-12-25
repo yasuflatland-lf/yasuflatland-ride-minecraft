@@ -1,3 +1,4 @@
+import { rowHoldingFeet } from "../../shared/footRow";
 import type { Ticks } from "../../shared/ticks";
 import type { Vec3 } from "../../shared/vec";
 import { MOTION } from "./constants";
@@ -57,7 +58,7 @@ export function waterDepthAt(
 ): number {
   const feetY = location.y;
   const center = (cellY: number) => ({ x: 0, y: cellY + 0.5 - feetY, z: 0 });
-  let bottom = Math.floor(feetY);
+  let bottom = rowHoldingFeet(feetY, MOTION.waterFeetSlack);
   let cells = 0;
   const feet = center(bottom);
   const wetFeet = probes.waterAt(feet);

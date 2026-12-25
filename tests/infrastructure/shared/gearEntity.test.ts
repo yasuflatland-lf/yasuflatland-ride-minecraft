@@ -54,59 +54,37 @@ it("only finds and removes valid entities of the configured types", () => {
   expect(remove).toHaveBeenCalledOnce();
 });
 
-it("gives back one item only for a loaded gear entity, by its policy", async () => {
-  const playerId = asPlayerId("player");
-  const item = { typeId: itemId, amount: 1 };
-  await fc.assert(
-    fc.property(
-      fc.constantFrom("matching", "other", "unloaded"),
-      fc.boolean(),
-      fc.constantFrom("hitter", "atGear"),
-      fc.constantFrom("none", "online", "offline"),
-      (state, hasItem, policy, hitter) => {
-        const spawnItem = vi.fn();
-        const addItem = vi.fn();
-        const entity = {
-          typeId: state === "matching" ? typeId : "minecraft:pig",
-          isValid: true,
-          dimension: { id: dimension, spawnItem },
-          location: at,
-        };
-        world.getDimension.mockReturnValue(entity.dimension);
-        const player = {
-          isValid: true,
-          typeId: "minecraft:player",
-          getComponent: () => ({ container: { addItem } }),
-        };
-        world.getEntity.mockImplementation((key) => {
-          if (key === id && state !== "unloaded") return entity;
-          if (key === playerId && hitter === "online") return player;
-        });
-        const giveBackOf = vi.fn(() =>
-          hasItem ? { item: itemId, policy } : undefined,
+it("drops the mapped item only for loaded gear of a known kind", () => {
+  for (const state of ["matching", "other", "unloaded"]) {
+    for (const hasItem of [true, false]) {
+      const spawnItem = vi.fn();
+      const entity = {
+        typeId: state === "other" ? "minecraft:pig" : typeId,
+        isValid: true,
+        dimension: { id: dimension, spawnItem },
+        location: at,
+      };
+      world.getDimension.mockReturnValue(entity.dimension);
+      world.getEntity.mockReturnValue(
+        state === "unloaded" ? undefined : entity,
+      );
+      const itemOf = vi.fn(() => (hasItem ? itemId : undefined));
+      const gear = gearAdapter({ typeIds: typeId, itemOf });
+      const drop = gear.itemReturnOf(id);
+      expect(itemOf.mock.calls).toEqual(state === "matching" ? [[entity]] : []);
+      if (state === "matching" && hasItem) {
+        expect(drop).toEqual({ item: itemId, dimension, at });
+        if (drop) gear.returnItem(drop);
+        expect(spawnItem).toHaveBeenCalledExactlyOnceWith(
+          { typeId: itemId, amount: 1 },
+          at,
         );
-        const gear = gearAdapter({ typeIds: typeId, giveBackOf });
-        const itemReturn = gear.itemReturnOf(
-          id,
-          hitter === "none" ? undefined : playerId,
-        );
-        if (itemReturn) gear.returnItem(itemReturn);
-
-        const returnsItem = state === "matching" && hasItem;
-        const toPlayer = policy === "hitter" && hitter === "online";
-        expect(giveBackOf.mock.calls).toEqual(
-          state === "matching" ? [[entity]] : [],
-        );
-        expect(addItem.mock.calls).toEqual(
-          returnsItem && toPlayer ? [[item]] : [],
-        );
-        expect(spawnItem.mock.calls).toEqual(
-          returnsItem && !toPlayer ? [[item, at]] : [],
-        );
-      },
-    ),
-    { examples: [["matching", true, "hitter", "online"]] },
-  );
+      } else {
+        expect(drop).toBeUndefined();
+        expect(spawnItem).not.toHaveBeenCalled();
+      }
+    }
+  }
 });
 
 it("counts an unreadable area as near", async () => {

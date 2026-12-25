@@ -8,7 +8,6 @@ import {
   footprintOrigin,
   footprintSupportCells,
 } from "../shared/gearFootprint";
-import type { GiveBackPolicy } from "../shared/giveBack";
 import { GEAR_RECOVERY, type HitRule } from "../shared/hitCounter";
 import type { TopSurface } from "../shared/tableTop";
 import { ticks } from "../shared/ticks";
@@ -29,7 +28,6 @@ export interface FurnitureSpec {
   /** Layers of air needed above each support cell. */
   readonly clearance: number;
   readonly recovery: HitRule;
-  readonly giveBack: GiveBackPolicy;
   readonly refuses: readonly ProtectedSpace[];
   /** Only furniture that hosts lanterns and ovens has a top. */
   readonly top?: TopSurface;
@@ -41,7 +39,6 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
       recovery: GEAR_RECOVERY,
-      giveBack: "hitter",
       refuses: RESORT_REFUSES,
       top: Object.freeze({
         half: Object.freeze({ halfX: 6, halfZ: 6 }),
@@ -54,14 +51,12 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
       recovery: GEAR_RECOVERY,
-      giveBack: "hitter",
       refuses: RESORT_REFUSES,
     }),
     sofa_single: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
       recovery: GEAR_RECOVERY,
-      giveBack: "hitter",
       refuses: RESORT_REFUSES,
     }),
     sofa_double: Object.freeze({
@@ -71,21 +66,18 @@ export const FURNITURE_SPEC: Readonly<Record<FurnitureKind, FurnitureSpec>> =
       ]),
       clearance: 2,
       recovery: GEAR_RECOVERY,
-      giveBack: "hitter",
       refuses: RESORT_REFUSES,
     }),
     toilet: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
       recovery: GEAR_RECOVERY,
-      giveBack: "hitter",
       refuses: RESORT_REFUSES,
     }),
     washstand: Object.freeze({
       cells: Object.freeze([Object.freeze({ ahead: 0, left: 0 })]),
       clearance: 2,
       recovery: GEAR_RECOVERY,
-      giveBack: "hitter",
       refuses: RESORT_REFUSES,
     }),
   });

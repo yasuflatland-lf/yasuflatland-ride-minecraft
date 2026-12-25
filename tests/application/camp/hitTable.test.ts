@@ -18,10 +18,7 @@ describe("HitTable (ADR 0152)", () => {
         hit.execute({ tableId: TABLE, tick, playerId }),
       );
       expect(results).toEqual([false, false, true]);
-      expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-        TABLE,
-        playerId,
-      );
+      expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(TABLE);
       expect(world.returnItem).toHaveBeenCalledOnce();
       expect(world.removeTable).toHaveBeenCalledExactlyOnceWith(TABLE);
       expect(world.removeTable).toHaveBeenCalledBefore(world.returnItem);

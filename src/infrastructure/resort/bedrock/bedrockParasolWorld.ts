@@ -12,12 +12,11 @@ import {
   parasolCeilingCells,
   parasolPoseAt,
 } from "../../../domain/resort/parasolPose";
-import { PARASOL_SPEC } from "../../../domain/resort/spec";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import {
-  fixedGiveBack,
+  fixedItem,
   gearAdapter,
   gearFeedback,
   gearGroundChecks,
@@ -34,7 +33,7 @@ import {
 
 const adapter = gearAdapter<ParasolId>({
   typeIds: BEACH_PARASOL,
-  giveBackOf: fixedGiveBack(BEACH_PARASOL_ITEM, PARASOL_SPEC.giveBack),
+  itemOf: fixedItem(BEACH_PARASOL_ITEM),
 });
 const feedback = gearFeedback("parasol");
 

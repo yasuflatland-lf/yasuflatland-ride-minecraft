@@ -15,6 +15,11 @@ it("cuts the blade's strip and tunnels as high as the body (ADR 0137)", () => {
   expect(S.blade.far).toBeGreaterThan(S.bodyFront);
 });
 
+it("keeps blade feet slack below half a block", () => {
+  expect(S.blade.feetSlack).toBeGreaterThanOrEqual(0);
+  expect(S.blade.feetSlack).toBeLessThan(0.5);
+});
+
 it("pins the paver constraints its comments state (ADR 0181)", () => {
   expect(S.paver.trail).toBeGreaterThan(S.maxSpeed);
   expect(S.paver.flightGap).toBeGreaterThanOrEqual(Math.SQRT2);

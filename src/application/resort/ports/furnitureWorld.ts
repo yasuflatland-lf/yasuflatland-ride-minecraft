@@ -28,7 +28,7 @@ export interface FurnitureWorld
 export interface FurnitureTakeBackWorld
   extends HitsLeftFeedback,
     Pick<FurnitureTopBlocksWorld, "clearTop" | "blockAboveTop">,
-    ItemReturns<FurnitureId, PlayerId> {
+    ItemReturns<FurnitureId> {
   kindOf(id: FurnitureId): FurnitureKind | undefined;
   isOccupied(id: FurnitureId): boolean;
   somethingOnTop(id: FurnitureId): boolean;

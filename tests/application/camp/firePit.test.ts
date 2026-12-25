@@ -33,7 +33,6 @@ function fixture(failSpawn = false) {
       item,
       dimension: asDimensionId("overworld"),
       at: { x: 0, y: 0, z: 0 },
-      receiver: undefined,
     })),
     returnItem: vi.fn(),
     removeFirePit: vi.fn(),
@@ -73,7 +72,7 @@ it("places on clear ground outside vehicle space and folds back after three hits
     [player, 2],
     [player, 1],
   ]);
-  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(pit, player);
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(pit);
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeFirePit).toHaveBeenCalledExactlyOnceWith(pit);
   expect(world.removeFirePit).toHaveBeenCalledBefore(world.returnItem);
@@ -97,7 +96,7 @@ it("refuses covered hits without advancing or resetting the fold counter", () =>
     world.isCovered.mockReturnValue(false);
     for (let hit = 1; hit <= 3 - previousHits; hit++)
       expect(actions.hit(pit, player, 6 + hit)).toBe(hit === 3 - previousHits);
-    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(pit, player);
+    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(pit);
     expect(world.returnItem).toHaveBeenCalledOnce();
     expect(world.removeFirePit).toHaveBeenCalledExactlyOnceWith(pit);
   }
