@@ -38,7 +38,7 @@
 - Basis: [0136](../adr/0136-bulldozer.md) Decision, "Forward and back never steer. There is no creep or handbrake."
 - Basis: [0138](../adr/0138-raise-and-lower-the-bulldozer-blade.md) Decision, "On a Jump-tap tick the jump velocity is the larger of the step probe's and the 0.45 hop, so a hop never cancels a step jump; a double tap still takes off."
 - Implementation: `src/domain/vehicle/kinds/bulldozer/drive.ts`; `src/domain/vehicle/kinds/bulldozer/spec.ts`; `src/domain/vehicle/kinds/bulldozer/profile.ts`; `src/domain/vehicle/motion/transformingDrive.ts`; `src/domain/vehicle/motion/pivot.ts`; `packs/yasu_ride_bp/entities/yasu_ride/bulldozer.se.json`
-- Verification: `tests/domain/vehicle/kinds/bulldozer/spec.test.ts` checks the SUV ratios and separate medium values; `drive.test.ts` in the same directory covers input priority, straight travel, pivot braking, hop, double tap, zero bank, and restart resends. `tests/packs/bulldozer.test.ts` checks the bank range and touch Jump components. Scenarios `bulldozer_pivot`, `bulldozer_hop_and_takeoff`, and `bulldozer_dive` exist in `src/test-pack/scenarios/bulldozer.ts` and `src/test-pack/catalog.ts`. Tests were inspected, not run for this spec. Not verified: PC and mobile driving feel and flight speeds, manual-test Bulldozer rows B3 and B4.
+- Verification: `tests/domain/vehicle/kinds/bulldozer/spec.test.ts` checks the blade and paver constraints; `drive.test.ts` in the same directory covers input priority, straight travel, pivot braking, hop, double tap, zero bank, and restart resends. `tests/packs/bulldozer.test.ts` checks the bank range and touch Jump components. Scenarios `bulldozer_pivot`, `bulldozer_hop_and_takeoff`, and `bulldozer_dive` exist in `src/test-pack/scenarios/bulldozer.ts` and `src/test-pack/catalog.ts`. Tests were inspected, not run for this spec. Not verified: PC and mobile driving feel and flight speeds, manual-test Bulldozer rows B3 and B4.
 
 ### Sideways input gap
 
@@ -88,7 +88,7 @@
 - Basis: [0155](../adr/0155-cut-under-water-and-dig-a-shaft-when-rising.md) Decision, "The box follows the compass, not the yaw. It is cut every tick the probe finds an obstacle, so the hole follows the climb; it adds no per-vehicle state."
 - Basis: [0155](../adr/0155-cut-under-water-and-dig-a-shaft-when-rising.md) Decision, "The forward strip and the shaft are concatenated into one cut list."
 - Implementation: `src/domain/vehicle/kinds/bulldozer/drive.ts` (`shaftCut`, `solidOverhead`); `src/domain/vehicle/kinds/bulldozer/blade.ts` (`shaftColumns`); `src/domain/vehicle/kinds/bulldozer/spec.ts` (`shaft`)
-- Verification: `tests/domain/vehicle/kinds/bulldozer/drive.test.ts` checks rising forms, obstacle reach, no-input and raised-blade refusals; `spec.test.ts` pins shaft tuning. Scenario `bulldozer_rise_shaft` checks a pocket and roof in `src/test-pack/scenarios/bulldozer.ts`. Not verified: real-player rising on land and under water on PC/mobile, manual B26, or a device performance acceptance check.
+- Verification: `tests/domain/vehicle/kinds/bulldozer/drive.test.ts` checks rising forms, obstacle reach, no-input and raised-blade refusals. Scenario `bulldozer_rise_shaft` checks a pocket and roof in `src/test-pack/scenarios/bulldozer.ts`. Not verified: real-player rising on land and under water on PC/mobile, manual B26, or a device performance acceptance check.
 
 ### Wide blade
 
