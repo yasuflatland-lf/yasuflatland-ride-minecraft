@@ -11,6 +11,7 @@ import { installCampTestHooks } from "./camp/testHooks/install";
 import { installResort } from "./resort/install";
 import { installResortTestHooks } from "./resort/testHooks/install";
 import { NAMESPACE } from "./shared/identifiers";
+import { LightClaims } from "./shared/lightClaims";
 import { TopHostRegistry } from "./shared/tableTop/registry";
 import { installToolbox } from "./toolbox/install";
 import {
@@ -27,16 +28,19 @@ import { installWarp } from "./warp/install";
 
 export function bootstrap(): void {
   const topHosts = new TopHostRegistry();
+  const lightClaims = new LightClaims();
   // Camp installs second, so the vehicles read its space through this reference.
   // No event or tick runs before bootstrap returns, so nothing reads it unset (ADR 0129).
   let camp: ReturnType<typeof installCamp> | undefined;
   const vehicles = installVehicles({
+    lightClaims,
     isCampSpace: (dimensionId, cell) =>
       camp?.isCampSpace(dimensionId, cell) ?? false,
     // The router asks the vehicle target first, then the tent lantern, then the Gas Lantern.
     laterSwitchTargets: () => camp?.switchTargets ?? [],
   });
   camp = installCamp({
+    lightClaims,
     topHosts,
     isVehicleSpace: vehicles.isVehicleSpace,
     vehicleHost: vehicles.vehicleHost,

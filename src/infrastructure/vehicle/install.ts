@@ -26,6 +26,7 @@ import { NavGuideThrottle } from "../../domain/vehicle/navigation/navGuide";
 import { consoleLogger as log } from "../shared/consoleLogger";
 import { id } from "../shared/identifiers";
 import { registerLaidBlockGuard } from "../shared/laidBlockGuard";
+import type { LightClaims } from "../shared/lightClaims";
 import type { SwitchTarget } from "../shared/switchRouter";
 import { ActionBarLog } from "./bedrock/actionBarLog";
 import { BedrockFleetWorld } from "./bedrock/bedrockFleetWorld";
@@ -65,6 +66,7 @@ import { createTestDrive } from "./testHooks/testDrive";
  * other features, which the switch router asks after the vehicle's (ADR 0046, 0122, 0129).
  */
 export function installVehicles(deps: {
+  lightClaims: LightClaims;
   isCampSpace: SpaceCheck;
   laterSwitchTargets: () => readonly SwitchTarget[];
 }): {
@@ -95,6 +97,7 @@ export function installVehicles(deps: {
     },
     isStandableRoomBlock,
     actionBar,
+    deps.lightClaims,
   );
   registerLaidBlockGuard((dimensionId, cell, typeId) =>
     bedrock.shelter.ownerOf(dimensionId, cell, typeId),
