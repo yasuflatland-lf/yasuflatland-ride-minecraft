@@ -22,6 +22,10 @@ it("returns false only when a new name exceeds the limit", () => {
   );
   expect(store.add(announcedNames(...names))).toBe(true);
   expect(store.add(announcedNames("0"))).toBe(true);
+  expect(store.droppedAny()).toBe(false);
   expect(store.add(announcedNames("extra"))).toBe(false);
+  expect(store.droppedAny()).toBe(true);
+  expect(store.add(announcedNames("0"))).toBe(true);
+  expect(store.droppedAny()).toBe(true);
   expect(store.names()).toEqual(names);
 });
