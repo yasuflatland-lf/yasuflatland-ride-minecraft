@@ -69,61 +69,37 @@ import type { CellLayer } from "../../../src/infrastructure/shared/laidCells";
 import { lanternCell } from "../../../src/test-pack/scenarios/support/tentContract";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-type Handler = (ev: never) => void;
+const onEntityHitEntity = fakeBedrock.events.signal(
+  "world.afterEvents.entityHitEntity",
+).subscribe;
+const onPlayerInteractWithBlock = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+const onScriptEventReceive = fakeBedrock.events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const onEntityHitBlock = fakeBedrock.events.signal(
+  "world.afterEvents.entityHitBlock",
+).subscribe;
+const onEntityLoad = fakeBedrock.events.signal(
+  "world.afterEvents.entityLoad",
+).subscribe;
+const onEntitySpawn = fakeBedrock.events.signal(
+  "world.afterEvents.entitySpawn",
+).subscribe;
+const onEntityRemove = fakeBedrock.events.signal(
+  "world.beforeEvents.entityRemove",
+).subscribe;
+const { world, system } = fakeBedrock;
 
-const game = vi.hoisted(() => ({
-  hit: vi.fn<(handler: Handler) => void>(),
-  interact: vi.fn<(handler: Handler) => void>(),
-  script: vi.fn<(handler: Handler, options?: unknown) => void>(),
-  run: vi.fn<(callback: () => void) => void>(),
-  runInterval: vi.fn<(callback: () => void, ticks?: number) => void>(),
-  hitBlock: vi.fn<(handler: Handler) => void>(),
-  breakBlock: vi.fn<(handler: Handler) => void>(),
-  remove: vi.fn<(handler: Handler) => void>(),
-  load: vi.fn<(handler: Handler) => void>(),
-  spawn: vi.fn<(handler: Handler) => void>(),
-  getEntity: vi.fn(),
-  currentTick: 10,
-}));
-vi.mock("@minecraft/server", () => ({
-  Direction: {
-    Up: "Up",
-    Down: "Down",
-    North: "North",
-    South: "South",
-    East: "East",
-    West: "West",
-  },
-  ScriptEventSource: { Server: "Server", Entity: "Entity" },
-  GameMode: { Creative: "Creative", Survival: "Survival" },
-  EntityInitializationCause: { Loaded: "Loaded", Spawned: "Spawned" },
-  BlockPermutation: { resolve: vi.fn() },
-  Player: class {},
-  system: {
-    get currentTick() {
-      return game.currentTick;
-    },
-    run: game.run,
-    runInterval: game.runInterval,
-    afterEvents: { scriptEventReceive: { subscribe: game.script } },
-  },
-  world: {
-    getEntity: game.getEntity,
-    beforeEvents: {
-      playerInteractWithEntity: { subscribe: vi.fn() },
-      playerInteractWithBlock: { subscribe: game.interact },
-      playerBreakBlock: { subscribe: game.breakBlock },
-      entityRemove: { subscribe: game.remove },
-    },
-    afterEvents: {
-      entityHitEntity: { subscribe: game.hit },
-      entityHitBlock: { subscribe: game.hitBlock },
-      entityLoad: { subscribe: game.load },
-      entitySpawn: { subscribe: game.spawn },
-    },
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: { Creative: "Creative", Survival: "Survival" },
+    EntityInitializationCause: { Loaded: "Loaded", Spawned: "Spawned" },
+  }),
+);
 
 function subscribed(signal: { mock: { calls: unknown[][] } }) {
   return defined(signal.mock.calls[0]?.[0], "handler") as (ev: unknown) => void;
@@ -147,8 +123,9 @@ function fakeHitChair() {
 }
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.clearAllMocks();
-  game.currentTick = 10;
+  fakeBedrock.tick = 10;
 });
 
 describe("placeable camp gear hits", () => {
@@ -191,7 +168,7 @@ describe("placeable camp gear hits", () => {
     (typeId, register) => {
       const hit = vi.fn();
       register(hit);
-      const handler = subscribed(game.hit);
+      const handler = subscribed(onEntityHitEntity);
       const strike = (id: string, held?: string) =>
         handler({
           damagingEntity: playerWithId(id, held),
@@ -204,7 +181,7 @@ describe("placeable camp gear hits", () => {
       expect(hit).toHaveBeenCalledTimes(1);
       strike("q");
       expect(hit).toHaveBeenCalledTimes(2);
-      game.currentTick++;
+      fakeBedrock.tick++;
       strike("p");
       expect(hit).toHaveBeenCalledTimes(3);
     },
@@ -213,7 +190,7 @@ describe("placeable camp gear hits", () => {
   it("switches the gas lantern when the hitter holds the headlight switch", () => {
     const hit = vi.fn();
     const toggle = setupLantern(hit);
-    subscribed(game.hit)({
+    subscribed(onEntityHitEntity)({
       damagingEntity: playerWithId("p", HEADLIGHT_SWITCH_TYPE),
       hitEntity: { isValid: true, id: "lantern", typeId: GAS_LANTERN_TYPE },
     });
@@ -228,7 +205,7 @@ describe("registerChairHits (ADR 0122)", () => {
     (kind) => {
       const { execute, hitChair } = fakeHitChair();
       registerChairHits(hitChair);
-      const handler = subscribed(game.hit);
+      const handler = subscribed(onEntityHitEntity);
       const strike = (player: string, held?: string) =>
         handler({
           damagingEntity: playerWithId(player, held),
@@ -239,14 +216,14 @@ describe("registerChairHits (ADR 0122)", () => {
           },
         });
       strike("p", dyeOf("blue"));
-      expect(game.run).not.toHaveBeenCalled();
+      expect(system.run).not.toHaveBeenCalled();
       strike("p");
       strike("p");
       strike("q");
-      game.currentTick++;
+      fakeBedrock.tick++;
       strike("p");
       expect(execute).not.toHaveBeenCalled();
-      for (const [run] of game.run.mock.calls) run();
+      for (const [run] of system.run.mock.calls) run();
       expect(execute.mock.calls).toEqual([
         [{ kind, chairId: "chair", playerId: "p", tick: 10 }],
         [{ kind, chairId: "chair", playerId: "q", tick: 10 }],
@@ -258,7 +235,7 @@ describe("registerChairHits (ADR 0122)", () => {
   it("ignores a hit by something other than a player, or on another entity", () => {
     const { execute, hitChair } = fakeHitChair();
     registerChairHits(hitChair);
-    const handler = subscribed(game.hit);
+    const handler = subscribed(onEntityHitEntity);
     handler({
       damagingEntity: { id: "zombie" },
       hitEntity: {
@@ -271,7 +248,7 @@ describe("registerChairHits (ADR 0122)", () => {
       damagingEntity: playerWithId("p"),
       hitEntity: { isValid: true, id: "car", typeId: "yasu_ride:suv" },
     });
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
   });
 });
@@ -281,7 +258,7 @@ describe("registerChairPlacement (ADR 0122)", () => {
     const cellFor = vi.fn(() => cell);
     const execute = vi.fn(() => true);
     registerChairPlacement({ cellFor, execute } as unknown as PlaceChair);
-    const handler = subscribed(game.interact);
+    const handler = subscribed(onPlayerInteractWithBlock);
     const press = (over: Record<string, unknown> = {}) => {
       const ev = {
         isFirstEvent: true,
@@ -315,7 +292,7 @@ describe("registerChairPlacement (ADR 0122)", () => {
         { x: 1, y: 2, z: 3 },
         face.toLowerCase(),
       );
-      expect(game.run).not.toHaveBeenCalled();
+      expect(system.run).not.toHaveBeenCalled();
     },
   );
 
@@ -328,7 +305,7 @@ describe("registerChairPlacement (ADR 0122)", () => {
       expect(cellFor).toHaveBeenCalledExactlyOnceWith("overworld", cell, "up");
       expect(ev.cancel).toBe(true);
       expect(execute).not.toHaveBeenCalled();
-      defined(game.run.mock.calls[0]?.[0], "next tick")();
+      defined(system.run.mock.calls[0]?.[0], "next tick")();
       expect(execute).toHaveBeenCalledExactlyOnceWith({
         playerId: "p",
         dimensionId: "overworld",
@@ -344,17 +321,17 @@ describe("registerChairPlacement (ADR 0122)", () => {
     const { press } = setup({ x: 1, y: 2, z: 3 });
     press();
     press();
-    expect(game.run).toHaveBeenCalledTimes(1);
-    game.currentTick = 11;
+    expect(system.run).toHaveBeenCalledTimes(1);
+    fakeBedrock.tick = 11;
     press();
-    expect(game.run).toHaveBeenCalledTimes(2);
+    expect(system.run).toHaveBeenCalledTimes(2);
   });
 
   it("leaves the press to the block when the chair cannot go there", () => {
     const { press } = setup(undefined);
     const ev = press();
     expect(ev.cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
   });
 
   it("ignores a repeated press, another item, and an empty hand", () => {
@@ -363,14 +340,14 @@ describe("registerChairPlacement (ADR 0122)", () => {
     press({ itemStack: { typeId: "minecraft:dirt" } });
     press({ itemStack: undefined });
     expect(cellFor).not.toHaveBeenCalled();
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
   });
 });
 
 describe("registerTestChairHit (ADR 0010, 0122)", () => {
   it("subscribes to each registered chair test namespace", () => {
     registerTestChairHit(fakeHitChair().hitChair);
-    expect(game.script.mock.calls[0]?.[1]).toEqual({
+    expect(onScriptEventReceive.mock.calls[0]?.[1]).toEqual({
       namespaces: [NAMESPACE, "yasu_ride_test"],
     });
   });
@@ -378,7 +355,7 @@ describe("registerTestChairHit (ADR 0010, 0122)", () => {
   it("routes the Noga Chair server event to its own kind", () => {
     const { execute, hitChair } = fakeHitChair();
     registerTestChairHit(hitChair);
-    subscribed(game.script)({
+    subscribed(onScriptEventReceive)({
       id: TEST_NOGA_CHAIR_HIT_EVENT,
       sourceType: "Server",
       message: " noga-id ",
@@ -399,7 +376,7 @@ describe("registerTestChairHit (ADR 0010, 0122)", () => {
           vi.clearAllMocks();
           const { execute, hitChair } = fakeHitChair();
           registerTestChairHit(hitChair);
-          subscribed(game.script)({
+          subscribed(onScriptEventReceive)({
             id: TEST_LOW_CHAIR_HIT_EVENT,
             sourceType: "Server",
             message: `${pad}${id}${pad}`,
@@ -418,7 +395,7 @@ describe("registerTestChairHit (ADR 0010, 0122)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { execute, hitChair } = fakeHitChair();
     registerTestChairHit(hitChair);
-    const handler = subscribed(game.script);
+    const handler = subscribed(onScriptEventReceive);
     handler({ id: "yasu_ride:other", sourceType: "Server", message: "chair" });
     handler({
       id: TEST_LOW_CHAIR_HIT_EVENT,
@@ -441,7 +418,7 @@ describe("registerTentPlacement (ADR 0131)", () => {
     const accept = vi.fn(() => accepts);
     const execute = vi.fn(() => true);
     registerTentPlacement({ accepts: accept, execute } as unknown as PitchTent);
-    const handler = subscribed(game.interact);
+    const handler = subscribed(onPlayerInteractWithBlock);
     const press = (over: Record<string, unknown> = {}) => {
       const ev = {
         isFirstEvent: true,
@@ -470,8 +447,8 @@ describe("registerTentPlacement (ADR 0131)", () => {
     expect(press().cancel).toBe(true);
     press();
     expect(accept).toHaveBeenCalledWith("overworld", { x: 1, y: 2, z: 3 });
-    expect(game.run).toHaveBeenCalledTimes(1);
-    defined(game.run.mock.calls[0]?.[0], "next tick")();
+    expect(system.run).toHaveBeenCalledTimes(1);
+    defined(system.run.mock.calls[0]?.[0], "next tick")();
     expect(execute).toHaveBeenCalledWith({
       playerId: "p",
       dimensionId: "overworld",
@@ -479,9 +456,9 @@ describe("registerTentPlacement (ADR 0131)", () => {
       yaw: 45,
       slot: 4,
     });
-    game.currentTick = 11;
+    fakeBedrock.tick = 11;
     press();
-    expect(game.run).toHaveBeenCalledTimes(2);
+    expect(system.run).toHaveBeenCalledTimes(2);
   });
 
   it("acts only for the tent item, the first event, and the top face", () => {
@@ -494,13 +471,13 @@ describe("registerTentPlacement (ADR 0131)", () => {
     ])
       expect(press(over).cancel).toBe(false);
     expect(accept).not.toHaveBeenCalled();
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
   });
 
   it("leaves a press on our blocks to the block", () => {
     const { press } = setup(false);
     expect(press().cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
   });
 });
 
@@ -528,7 +505,7 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
 
   it("counts a player's hit on an owned tent block, and ignores other blocks and hitters", () => {
     const { execute, owner } = setup();
-    const handler = subscribed(game.hitBlock);
+    const handler = subscribed(onEntityHitBlock);
     handler({
       damagingEntity: playerWithId("p"),
       hitBlock: block("minecraft:stone"),
@@ -547,7 +524,7 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
       { x: 1, y: 2, z: 3 },
       "yasu_ride:tent_wall",
     );
-    defined(game.run.mock.calls[0]?.[0], "deferred hit")();
+    defined(system.run.mock.calls[0]?.[0], "deferred hit")();
     expect(execute).toHaveBeenCalledExactlyOnceWith({
       tentId: "tent",
       tick: 10,
@@ -557,7 +534,7 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
 
   it("counts a player's hit on the tent entity", () => {
     const { execute } = setup();
-    const handler = subscribed(game.hit);
+    const handler = subscribed(onEntityHitEntity);
     handler({
       damagingEntity: playerWithId("p"),
       hitEntity: {
@@ -570,7 +547,7 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
       damagingEntity: playerWithId("p"),
       hitEntity: { isValid: true, id: "t", typeId: TENT_TYPE },
     });
-    defined(game.run.mock.calls[0]?.[0], "deferred hit")();
+    defined(system.run.mock.calls[0]?.[0], "deferred hit")();
     expect(execute).toHaveBeenCalledExactlyOnceWith({
       tentId: "t",
       tick: 10,
@@ -585,12 +562,12 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
       fc.property(dyes, (paint) => {
         vi.clearAllMocks();
         const { execute, paint: paintTent } = setup();
-        subscribed(game.hit)({
+        subscribed(onEntityHitEntity)({
           damagingEntity: playerWithId("p", dyeOf(paint)),
           hitEntity: { isValid: true, id: "t", typeId: TENT_TYPE },
         });
         expect(paintTent).not.toHaveBeenCalled();
-        defined(game.run.mock.calls[0]?.[0], "deferred paint")();
+        defined(system.run.mock.calls[0]?.[0], "deferred paint")();
         expect(paintTent).toHaveBeenCalledExactlyOnceWith({
           playerId: "p",
           entityId: "t",
@@ -611,7 +588,7 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
       fakeRegistry([]),
       { execute: vi.fn() } as unknown as FoldLegacyTents,
     );
-    subscribed(game.script)({
+    subscribed(onScriptEventReceive)({
       id: TEST_TENT_HIT_EVENT,
       sourceType: "Server",
       message: "t",
@@ -660,10 +637,10 @@ describe("registerTentLoop (ADR 0131, 0132, 0134)", () => {
       { execute } as unknown as FoldLegacyTents,
     );
     const c = { isValid: true, typeId: "minecraft:cow" };
-    game.getEntity.mockImplementation((id: string) =>
+    world.getEntity.mockImplementation((id: string) =>
       id === "a" ? entity : id === "c" ? c : undefined,
     );
-    const tick = defined(game.runInterval.mock.calls[0]?.[0], "loop");
+    const tick = defined(system.runInterval.mock.calls[0]?.[0], "loop");
     return { blocks, flaps, forgetGone, tick };
   }
 
@@ -686,8 +663,8 @@ describe("registerTentLoop (ADR 0131, 0132, 0134)", () => {
     expect(all).not.toHaveBeenCalled();
     expect(fold.execute).not.toHaveBeenCalled();
     const entity = tentEntity();
-    game.getEntity.mockReturnValue(entity);
-    const tick = defined(game.runInterval.mock.calls[0]?.[0], "loop");
+    world.getEntity.mockReturnValue(entity);
+    const tick = defined(system.runInterval.mock.calls[0]?.[0], "loop");
     tick();
     tick();
     expect(fold.execute).toHaveBeenCalledTimes(1);
@@ -733,7 +710,7 @@ describe("registerTentLoop (ADR 0131, 0132, 0134)", () => {
     const { tick, blocks } = run(tentEntity(), [], execute, registry);
     const legacy = { ...tentEntity(), id: "legacy" };
     const current = tentEntity();
-    game.getEntity.mockImplementation((id: string) =>
+    world.getEntity.mockImplementation((id: string) =>
       id === "legacy" ? legacy : current,
     );
     for (let i = 0; i <= TENT_SPEC.cellRecheckTicks; i++) tick();
@@ -751,14 +728,14 @@ describe("registerTentLoop (ADR 0131, 0132, 0134)", () => {
       const { tick } = run(tentEntity(), ["a"], execute);
       const load = (typeId: string, cause = "Loaded") => {
         if (event === "entityLoad")
-          subscribed(game.load)({ entity: { typeId } });
-        else subscribed(game.spawn)({ entity: { typeId }, cause });
+          subscribed(onEntityLoad)({ entity: { typeId } });
+        else subscribed(onEntitySpawn)({ entity: { typeId }, cause });
       };
       load(TENT_TYPE);
       expect(execute).not.toHaveBeenCalled();
       tick();
       load("minecraft:cow");
-      subscribed(game.spawn)({
+      subscribed(onEntitySpawn)({
         entity: { typeId: TENT_TYPE },
         cause: "Spawned",
       });
@@ -777,7 +754,7 @@ describe("registerTentLoop (ADR 0131, 0132, 0134)", () => {
   it("lays registered, loaded tents with the entity as the holder and clears by the registry", () => {
     const a = tentEntity();
     const { blocks, forgetGone, tick } = run(a);
-    expect(game.runInterval.mock.calls[0]?.[1]).toBe(1);
+    expect(system.runInterval.mock.calls[0]?.[1]).toBe(1);
     tick();
     expect(blocks.lay).toHaveBeenCalledExactlyOnceWith(
       "a",
@@ -859,8 +836,10 @@ describe("registerTestTentLantern (ADR 0010)", () => {
   it("switches the lantern of the tent whose id the server sent", () => {
     const { execute, lantern } = fakeLantern();
     registerTestTentLantern(lantern);
-    expect(game.script.mock.calls[0]?.[1]).toEqual({ namespaces: [NAMESPACE] });
-    subscribed(game.script)({
+    expect(onScriptEventReceive.mock.calls[0]?.[1]).toEqual({
+      namespaces: [NAMESPACE],
+    });
+    subscribed(onScriptEventReceive)({
       id: TEST_TENT_LANTERN_EVENT,
       sourceType: "Server",
       message: " -12 ",
@@ -875,7 +854,7 @@ describe("registerTestTentLantern (ADR 0010)", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const { execute, lantern } = fakeLantern();
     registerTestTentLantern(lantern);
-    const handler = subscribed(game.script);
+    const handler = subscribed(onScriptEventReceive);
     handler({ id: TEST_TENT_HIT_EVENT, sourceType: "Server", message: "t" });
     handler({
       id: TEST_TENT_LANTERN_EVENT,
@@ -924,18 +903,18 @@ describe("registerTentLifecycle (ADR 0125, 0131)", () => {
       vi.clearAllMocks();
       const registry = fakeRegistry(["a"]);
       register(registry);
-      subscribed(game.remove)(removal(loaded));
-      defined(game.run.mock.calls[0]?.[0], "next tick")();
+      subscribed(onEntityRemove)(removal(loaded));
+      defined(system.run.mock.calls[0]?.[0], "next tick")();
       expect(registry.remove).toHaveBeenCalledTimes(loaded === true ? 1 : 0);
     }
   });
 
   it("ignores the removal of other entities", () => {
     register(fakeRegistry(["a"]));
-    subscribed(game.remove)({
+    subscribed(onEntityRemove)({
       removedEntity: { id: "c", typeId: "minecraft:cow" },
     });
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
   });
 
   it("removes a loaded tent entity the registry does not know, clearing its saved cells first", () => {
@@ -950,7 +929,8 @@ describe("registerTentLifecycle (ADR 0125, 0131)", () => {
     const known = entity("a");
     const orphan = entity("b");
     const cow = entity("c", "minecraft:cow");
-    for (const e of [known, orphan, cow]) subscribed(game.load)({ entity: e });
+    for (const e of [known, orphan, cow])
+      subscribed(onEntityLoad)({ entity: e });
     expect([known, orphan, cow].map((e) => e.remove.mock.calls.length)).toEqual(
       [0, 1, 0],
     );
@@ -960,8 +940,8 @@ describe("registerTentLifecycle (ADR 0125, 0131)", () => {
     );
     const spawned = entity("d");
     const loaded = entity("e");
-    subscribed(game.spawn)({ entity: spawned, cause: "Spawned" });
-    subscribed(game.spawn)({ entity: loaded, cause: "Loaded" });
+    subscribed(onEntitySpawn)({ entity: spawned, cause: "Spawned" });
+    subscribed(onEntitySpawn)({ entity: loaded, cause: "Loaded" });
     expect(spawned.remove).not.toHaveBeenCalled();
     expect(loaded.remove).toHaveBeenCalledTimes(1);
   });
@@ -984,7 +964,13 @@ describe("registerTestTent (ADR 0010, 0131)", () => {
       registry as unknown as DynamicPropertyTentRegistry,
       fold as unknown as FoldLegacyTents,
     );
-    return { pitch, take, registry, fold, handler: subscribed(game.script) };
+    return {
+      pitch,
+      take,
+      registry,
+      fold,
+      handler: subscribed(onScriptEventReceive),
+    };
   }
 
   it("rewrites only a known tent to layout 0 and invokes the load-time fold from a server hook", () => {
@@ -1025,7 +1011,9 @@ describe("registerTestTent (ADR 0010, 0131)", () => {
 
   it("listens only in the add-on's namespace", () => {
     setup();
-    expect(game.script.mock.calls[0]?.[1]).toEqual({ namespaces: [NAMESPACE] });
+    expect(onScriptEventReceive.mock.calls[0]?.[1]).toEqual({
+      namespaces: [NAMESPACE],
+    });
   });
 
   it("pitches in the overworld and hits by entity id, from the server only", () => {

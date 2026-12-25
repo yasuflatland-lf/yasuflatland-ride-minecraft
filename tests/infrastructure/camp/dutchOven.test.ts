@@ -38,43 +38,25 @@ import { registerTestDutchOven } from "../../../src/infrastructure/camp/testHook
 import { registerTestFirePit } from "../../../src/infrastructure/camp/testHooks/firePit";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  entity: vi.fn(),
-  block: vi.fn(),
-  dimension: vi.fn(),
-  interact: vi.fn(),
-  run: vi.fn(),
-  interval: vi.fn(),
-  script: vi.fn(),
-  tick: 10,
-}));
-vi.mock("@minecraft/server", () => ({
-  Direction: { Up: "Up" },
-  Player: class {},
-  ScriptEventSource: { Server: "Server" },
-  world: {
-    getEntity: game.entity,
-    getDimension: game.dimension,
-    beforeEvents: {
-      playerInteractWithBlock: { subscribe: vi.fn() },
-      playerInteractWithEntity: { subscribe: game.interact },
-    },
-    afterEvents: { entityHitEntity: { subscribe: vi.fn() } },
-  },
-  system: {
-    get currentTick() {
-      return game.tick;
-    },
-    run: game.run,
-    runInterval: game.interval,
-    afterEvents: { scriptEventReceive: { subscribe: game.script } },
-  },
-}));
+const onPlayerInteractWithEntity = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithEntity",
+).subscribe;
+const onScriptEventReceive = fakeBedrock.events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const { system } = fakeBedrock;
+
+const game = { block: vi.fn() };
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  game.tick = 10;
+  fakeBedrock.tick = 10;
 });
 
 function handlers() {
@@ -107,12 +89,13 @@ function handlers() {
       itemStack: held ? { typeId: held } : undefined,
       player: { id: "p", selectedSlotIndex: 3 },
     };
-    for (const [handler] of game.interact.mock.calls) handler(event);
+    for (const [handler] of onPlayerInteractWithEntity.mock.calls)
+      handler(event);
     return event;
   };
   const flush = () => {
-    for (const [callback] of game.run.mock.calls) callback();
-    game.run.mockClear();
+    for (const [callback] of system.run.mock.calls) callback();
+    system.run.mockClear();
   };
   return {
     placeOnFirePit,
@@ -132,7 +115,7 @@ it("oven interactions win over pit interactions and dedupe before deferred place
   expect(press().cancel).toBe(true);
   press();
   expect(placeOnFirePit).not.toHaveBeenCalled();
-  expect(game.run).toHaveBeenCalledTimes(1);
+  expect(system.run).toHaveBeenCalledTimes(1);
   flush();
   expect(placeOnFirePit).toHaveBeenCalledExactlyOnceWith({
     player: "p",
@@ -140,7 +123,7 @@ it("oven interactions win over pit interactions and dedupe before deferred place
     slot: 3,
   });
   expect(toggle).not.toHaveBeenCalled();
-  game.tick++;
+  fakeBedrock.tick++;
   press();
   flush();
   expect(placeOnFirePit).toHaveBeenCalledTimes(2);
@@ -153,7 +136,7 @@ it("keeps fire pit interactions for every other held item and empty hands", () =
     ["minecraft:fire_charge", false],
     ["", false],
   ] as const) {
-    game.tick++;
+    fakeBedrock.tick++;
     press(held);
     flush();
     expect(toggle).toHaveBeenLastCalledWith("pit", "p", holdsIgniter, 3);
@@ -165,9 +148,12 @@ it("keeps fire pit interactions for every other held item and empty hands", () =
 it("simulates a flint and steel press without a player in the fire pit hook", () => {
   const toggle = vi.fn();
   registerTestFirePit({ toggle } as unknown as FirePitActions);
-  game.entity.mockReturnValue({ id: "pit", typeId: FIRE_PIT_TYPE });
+  fakeBedrock.world.getEntity.mockReturnValue({
+    id: "pit",
+    typeId: FIRE_PIT_TYPE,
+  });
   const handler = defined(
-    game.script.mock.calls[0],
+    onScriptEventReceive.mock.calls[0],
     "fire pit script handler",
   )[0];
   handler({ sourceType: "Server", id: TEST_FIRE_PIT_EVENT, message: "pit" });
@@ -176,13 +162,16 @@ it("simulates a flint and steel press without a player in the fire pit hook", ()
 
 it("schedules host checks at the spec interval and exposes server-only test placement", () => {
   const { uncoverEmptyFirePits, checkHostedItems, placeOnFirePit } = handlers();
-  const check = game.interval.mock.calls.find(
+  const check = system.runInterval.mock.calls.find(
     (call) => call[1] === DUTCH_OVEN_SPEC.hostCheckTicks,
   );
   defined(check, "host interval")[0]();
   expect(checkHostedItems).toHaveBeenCalledOnce();
   expect(uncoverEmptyFirePits).toHaveBeenCalledOnce();
-  const script = defined(game.script.mock.calls[0], "oven script handler")[0];
+  const script = defined(
+    onScriptEventReceive.mock.calls[0],
+    "oven script handler",
+  )[0];
   script({
     id: TEST_DUTCH_OVEN_ON_PIT_EVENT,
     message: "pit",
@@ -200,14 +189,14 @@ it("schedules host checks at the spec interval and exposes server-only test plac
 it("emits bubbles and steam only for simmering ovens", () => {
   handlers();
   const spawnParticle = vi.fn();
-  game.dimension.mockReturnValue({
+  fakeBedrock.world.getDimension.mockReturnValue({
     getEntities: () => [
       { location: { x: 1, y: 2, z: 3 }, getProperty: () => true },
       { getProperty: () => false },
     ],
     spawnParticle,
   });
-  defined(game.interval.mock.calls[1], "steam interval")[0]();
+  defined(system.runInterval.mock.calls[1], "steam interval")[0]();
   expect(spawnParticle).toHaveBeenCalledTimes(6);
   expect(spawnParticle).toHaveBeenCalledWith("minecraft:basic_smoke_particle", {
     x: 1,
@@ -221,7 +210,7 @@ it("emits bubbles and steam only for simmering ovens", () => {
 });
 
 it("shares the covered property and returns the host's actual position and yaw", () => {
-  const firePitCover = new FirePitCover(() => game.tick);
+  const firePitCover = new FirePitCover(() => fakeBedrock.tick);
   const pit = {
     isValid: true,
     typeId: FIRE_PIT_TYPE,
@@ -231,7 +220,7 @@ it("shares the covered property and returns the host's actual position and yaw",
     getProperty: () => false,
     setProperty: vi.fn(),
   };
-  game.entity.mockReturnValue(pit);
+  fakeBedrock.world.getEntity.mockReturnValue(pit);
   const ovens = new BedrockDutchOvenWorld({
     firePitCover,
     isVehicleSpace: () => false,
@@ -266,9 +255,9 @@ it("switches physics with the host and defers cleanup in unloaded blocks", () =>
     clearVelocity: vi.fn(),
     getDynamicProperty: () => "fire_pit:pit:0",
   };
-  game.entity.mockReturnValue(entity);
+  fakeBedrock.world.getEntity.mockReturnValue(entity);
   const ovens = new BedrockDutchOvenWorld({
-    firePitCover: new FirePitCover(() => game.tick),
+    firePitCover: new FirePitCover(() => fakeBedrock.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -303,7 +292,10 @@ it("switches physics with the host and defers cleanup in unloaded blocks", () =>
 
 it("cancels oven-on-table Sit, converts the ray to local pixels, and dedupes", () => {
   const { placeOnTop, flush } = handlers();
-  const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
+  const interact = defined(
+    onPlayerInteractWithEntity.mock.calls[0],
+    "oven interaction",
+  )[0];
   const event = {
     cancel: false,
     target: {
@@ -339,7 +331,7 @@ it("cancels oven-on-table Sit, converts the ray to local pixels, and dedupes", (
   });
   expect(command.aim?.x).toBeCloseTo(7.5);
   expect(command.aim?.z).toBeCloseTo(0);
-  game.tick++;
+  fakeBedrock.tick++;
   event.player.getViewDirection = () => ({ x: 0, y: 1, z: 0 });
   interact(event);
   flush();
@@ -353,7 +345,10 @@ it("cancels oven-on-table Sit, converts the ray to local pixels, and dedupes", (
 });
 it("shows the hint for each table top refusal and nothing otherwise", () => {
   const { placeOnTop, flush } = handlers();
-  const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
+  const interact = defined(
+    onPlayerInteractWithEntity.mock.calls[0],
+    "oven interaction",
+  )[0];
   for (const [outcome, hint] of [
     ["full", "yasu_ride.hint.camp_table_full"],
     ["overlap", "yasu_ride.hint.camp_table_overlap"],
@@ -361,7 +356,7 @@ it("shows the hint for each table top refusal and nothing otherwise", () => {
     ["refused", undefined],
     ["placed", undefined],
   ] as const) {
-    game.tick++;
+    fakeBedrock.tick++;
     placeOnTop.mockReturnValue(outcome);
     const setActionBar = vi.fn();
     interact({
@@ -390,7 +385,10 @@ it("shows the hint for each table top refusal and nothing otherwise", () => {
 });
 it("leaves table Sit alone for other items and empty hands", () => {
   const { placeOnTop, flush } = handlers();
-  const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
+  const interact = defined(
+    onPlayerInteractWithEntity.mock.calls[0],
+    "oven interaction",
+  )[0];
   for (const itemStack of [undefined, { typeId: "minecraft:stick" }]) {
     const event = {
       cancel: false,
@@ -405,7 +403,7 @@ it("leaves table Sit alone for other items and empty hands", () => {
 });
 it("accepts only server table test requests with one valid spot or a local point", () => {
   const { placeOnTop } = handlers();
-  const script = defined(game.script.mock.calls[0], "oven script")[0];
+  const script = defined(onScriptEventReceive.mock.calls[0], "oven script")[0];
   for (const message of [
     "table",
     "table -1",
@@ -428,7 +426,10 @@ it("accepts only server table test requests with one valid spot or a local point
     sourceType: "Entity",
   });
   expect(placeOnTop).not.toHaveBeenCalled();
-  game.entity.mockReturnValue({ typeId: CAMP_TABLE_TYPE, isValid: true });
+  fakeBedrock.world.getEntity.mockReturnValue({
+    typeId: CAMP_TABLE_TYPE,
+    isValid: true,
+  });
   for (const message of ["table 0", "table 1", " table  -3.25 4 "])
     script({
       id: TEST_DUTCH_OVEN_ON_TABLE_EVENT,
@@ -448,7 +449,7 @@ it("accepts only server table test requests with one valid spot or a local point
 });
 it("writes a host marker only for server requests naming an oven", () => {
   handlers();
-  const script = defined(game.script.mock.calls[0], "oven script")[0];
+  const script = defined(onScriptEventReceive.mock.calls[0], "oven script")[0];
   const oven = {
     typeId: DUTCH_OVEN_TYPE,
     setDynamicProperty: vi.fn(),
@@ -456,7 +457,7 @@ it("writes a host marker only for server requests naming an oven", () => {
     triggerEvent: vi.fn(),
     clearVelocity: vi.fn(),
   };
-  game.entity.mockImplementation((id: string) =>
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
     id === "oven" ? oven : { ...oven, typeId: CAMP_TABLE_TYPE },
   );
   for (const [message, sourceType] of [
@@ -504,9 +505,9 @@ it("reads every oven hosted by this table, at its point or its legacy spot", () 
           : [],
     },
   };
-  game.entity.mockReturnValue(table);
+  fakeBedrock.world.getEntity.mockReturnValue(table);
   const ovens = new BedrockDutchOvenWorld({
-    firePitCover: new FirePitCover(() => game.tick),
+    firePitCover: new FirePitCover(() => fakeBedrock.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -537,7 +538,10 @@ it.each([
   "yasu_ride:headlight_switch",
 ])("cancels an oven press holding %s and defers the lid toggle", (held) => {
   const { toggleLid, flush } = handlers();
-  const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
+  const interact = defined(
+    onPlayerInteractWithEntity.mock.calls[0],
+    "oven interaction",
+  )[0];
   const event = {
     cancel: false,
     target: { id: "oven", typeId: DUTCH_OVEN_TYPE },
@@ -546,15 +550,18 @@ it.each([
   interact(event);
   expect(event.cancel).toBe(true);
   expect(toggleLid).not.toHaveBeenCalled();
-  game.tick++;
+  fakeBedrock.tick++;
   event.target.id = "changed";
   flush();
-  expect(toggleLid).toHaveBeenCalledExactlyOnceWith("oven", game.tick);
+  expect(toggleLid).toHaveBeenCalledExactlyOnceWith("oven", fakeBedrock.tick);
 });
 
 it("leaves unrelated entity presses alone", () => {
   const { toggleLid, flush } = handlers();
-  const interact = defined(game.interact.mock.calls[0], "oven interaction")[0];
+  const interact = defined(
+    onPlayerInteractWithEntity.mock.calls[0],
+    "oven interaction",
+  )[0];
   const event = { cancel: false, target: { typeId: "minecraft:pig" } };
   interact(event);
   flush();
@@ -564,8 +571,11 @@ it("leaves unrelated entity presses alone", () => {
 
 it("routes only server oven simmer events through the lid action", () => {
   const { toggleLid } = handlers();
-  const script = defined(game.script.mock.calls[0], "oven script")[0];
-  game.entity.mockReturnValue({ id: "oven", typeId: DUTCH_OVEN_TYPE });
+  const script = defined(onScriptEventReceive.mock.calls[0], "oven script")[0];
+  fakeBedrock.world.getEntity.mockReturnValue({
+    id: "oven",
+    typeId: DUTCH_OVEN_TYPE,
+  });
   for (const sourceType of ["Entity", "Block"])
     script({ id: TEST_DUTCH_OVEN_SIMMER_EVENT, message: "oven", sourceType });
   expect(toggleLid).not.toHaveBeenCalled();
@@ -574,13 +584,16 @@ it("routes only server oven simmer events through the lid action", () => {
     message: "oven",
     sourceType: "Server",
   });
-  expect(toggleLid).toHaveBeenCalledExactlyOnceWith("oven", game.tick);
+  expect(toggleLid).toHaveBeenCalledExactlyOnceWith("oven", fakeBedrock.tick);
 });
 
 it("routes only server oven hit events through the playerless hit action", () => {
   const { hit } = handlers();
-  const script = defined(game.script.mock.calls[0], "oven script")[0];
-  game.entity.mockReturnValue({ id: "oven", typeId: DUTCH_OVEN_TYPE });
+  const script = defined(onScriptEventReceive.mock.calls[0], "oven script")[0];
+  fakeBedrock.world.getEntity.mockReturnValue({
+    id: "oven",
+    typeId: DUTCH_OVEN_TYPE,
+  });
   for (const sourceType of ["Entity", "Block", "NPCDialogue"])
     script({ id: TEST_DUTCH_OVEN_HIT_EVENT, message: "oven", sourceType });
   expect(hit).not.toHaveBeenCalled();
@@ -589,7 +602,11 @@ it("routes only server oven hit events through the playerless hit action", () =>
     message: "oven",
     sourceType: "Server",
   });
-  expect(hit).toHaveBeenCalledExactlyOnceWith("oven", undefined, game.tick);
+  expect(hit).toHaveBeenCalledExactlyOnceWith(
+    "oven",
+    undefined,
+    fakeBedrock.tick,
+  );
 });
 
 it("reads the persisted lid property and writes it with sound without changing the host", () => {
@@ -606,9 +623,9 @@ it("reads the persisted lid property and writes it with sound without changing t
     setDynamicProperty: vi.fn(),
     triggerEvent: vi.fn(),
   };
-  game.entity.mockReturnValue(entity);
+  fakeBedrock.world.getEntity.mockReturnValue(entity);
   const world = new BedrockDutchOvenWorld({
-    firePitCover: new FirePitCover(() => game.tick),
+    firePitCover: new FirePitCover(() => fakeBedrock.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -664,11 +681,13 @@ function ovenPlacement() {
     clearVelocity: vi.fn(),
     remove: vi.fn(),
   };
-  game.entity.mockImplementation((id: string) => (id === pit.id ? pit : oven));
-  game.dimension.mockReturnValue(dimension);
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
+    id === pit.id ? pit : oven,
+  );
+  fakeBedrock.world.getDimension.mockReturnValue(dimension);
   dimension.spawnEntity.mockReturnValue(oven);
   const world = new BedrockDutchOvenWorld({
-    firePitCover: new FirePitCover(() => game.tick),
+    firePitCover: new FirePitCover(() => fakeBedrock.tick),
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -680,7 +699,7 @@ function ovenPlacement() {
     spawnEntity: dimension.spawnEntity,
     place: () => actions.placeOnFirePit({ pit: asFirePitId(pit.id), slot: 0 }),
     advance() {
-      game.tick++;
+      fakeBedrock.tick++;
       applied = pending;
     },
   };

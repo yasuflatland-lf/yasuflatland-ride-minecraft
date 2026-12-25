@@ -28,6 +28,11 @@ import { installCamp } from "../../../src/infrastructure/camp/install";
 import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
+
+const { events } = fakeBedrock;
+
+const game = fakeBedrock.world;
 
 const registrations = vi.hoisted(() => {
   const log: string[] = [];
@@ -44,67 +49,19 @@ const registrations = vi.hoisted(() => {
   return { log, handler, trace };
 });
 
-const game = vi.hoisted(() => {
-  function signal() {
-    const subscribe = vi.fn<(listener: (ev: never) => void) => void>();
-    return {
-      subscribe,
-      fire: (event: unknown) => {
-        for (const [listener] of subscribe.mock.calls) listener(event as never);
-      },
-    };
-  }
-  return {
-    getDynamicProperty: vi.fn(),
-    getEntity: vi.fn(),
-    interactBlock: signal(),
-    interactEntity: signal(),
-    breakBlock: signal(),
-    startup: signal(),
-    entityLoad: signal(),
-    entitySpawn: signal(),
-    playerSpawn: signal(),
-    interval: signal(),
-    run: vi.fn(),
-  };
-});
-vi.mock("@minecraft/server", () => ({
-  GameMode: { Creative: "creative" },
-  ItemStack: class {
-    constructor(
-      readonly typeId: string,
-      readonly amount: number,
-    ) {}
-  },
-  Direction: {
-    Up: "up",
-    Down: "down",
-    North: "north",
-    East: "east",
-    West: "west",
-    South: "south",
-  },
-  world: {
-    getDynamicProperty: game.getDynamicProperty,
-    getEntity: game.getEntity,
-    beforeEvents: {
-      playerInteractWithBlock: game.interactBlock,
-      playerInteractWithEntity: game.interactEntity,
-      playerBreakBlock: game.breakBlock,
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: { Creative: "creative" },
+    Direction: {
+      Up: "up",
+      Down: "down",
+      North: "north",
+      East: "east",
+      West: "west",
+      South: "south",
     },
-    afterEvents: {
-      entityLoad: game.entityLoad,
-      entitySpawn: game.entitySpawn,
-      playerSpawn: game.playerSpawn,
-    },
-  },
-  system: {
-    beforeEvents: { startup: game.startup },
-    runInterval: game.interval.subscribe,
-    currentTick: 42,
-    run: game.run,
-  },
-}));
+  }),
+);
 vi.mock("../../../src/infrastructure/camp/bedrock/handlers/tentHits", () => ({
   registerTentHits: registrations.handler("registerTentHits"),
 }));
@@ -216,6 +173,8 @@ const wall = defined(
 );
 
 beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 42;
   vi.clearAllMocks();
   game.getDynamicProperty.mockReset();
   game.getEntity.mockReset();
@@ -232,19 +191,21 @@ it("leaves a chair placement in vehicle space unclaimed (ADR 0122)", () => {
     blockFace: "up",
     cancel: false,
   };
-  game.interactBlock.fire(event);
+  events.fire("world.beforeEvents.playerInteractWithBlock", event);
   expect(isVehicleSpace).toHaveBeenCalledWith(dimension.id, {
     x: 0,
     y: 65,
     z: 0,
   });
   expect(event.cancel).toBe(false);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
 });
 it("registers the tent mattress component at startup (ADR 0133)", () => {
   install();
   const registerCustomComponent = vi.fn();
-  game.startup.fire({ blockComponentRegistry: { registerCustomComponent } });
+  events.fire("system.beforeEvents.startup", {
+    blockComponentRegistry: { registerCustomComponent },
+  });
   expect(registerCustomComponent).toHaveBeenCalledWith(
     TENT_MATTRESS_COMPONENT,
     { onPlayerInteract: expect.any(Function) },
@@ -266,7 +227,10 @@ it("gives the roof tent starter on join and marks the roof tent receipt", () => 
     id === player.id ? player : undefined,
   );
   install();
-  game.playerSpawn.fire({ initialSpawn: true, player });
+  events.fire("world.afterEvents.playerSpawn", {
+    initialSpawn: true,
+    player,
+  });
   expect(addItem).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ typeId: ROOF_TENT_ITEM, amount: 1 }),
   );
@@ -316,7 +280,7 @@ it("protects a saved tent wall and leaves a replacement block breakable (ADR 013
       block: { location: wall, typeId },
       cancel: false,
     };
-    game.breakBlock.fire(event);
+    events.fire("world.beforeEvents.playerBreakBlock", event);
     expect(event.cancel).toBe(protectedBlock);
   }
 });
@@ -336,7 +300,7 @@ it("opens the tapped front flap on the next tick while preserving the saved left
   game.getEntity.mockImplementation((id) => (id === "t" ? tent : undefined));
   install();
   const front = defined(flapCells(POSE, "front")[0], "front flap");
-  game.startup.fire({
+  events.fire("system.beforeEvents.startup", {
     blockComponentRegistry: {
       registerCustomComponent: (
         id: string,
@@ -347,7 +311,8 @@ it("opens the tapped front flap on the next tick while preserving the saved left
       },
     },
   });
-  game.interval.fire(undefined);
+  for (const [callback] of fakeBedrock.system.runInterval.mock.calls)
+    callback(undefined);
   expect(tent.setProperty).toHaveBeenCalledWith(
     TENT_FLAP_PROPERTY.front,
     1 / TENT_SPEC.flapSwingTicks,
@@ -394,10 +359,10 @@ it("leaves a roof tent press on an unknown vehicle host unclaimed", () => {
     target: { id: "host" },
     cancel: false,
   };
-  game.interactEntity.fire(event);
+  events.fire("world.beforeEvents.playerInteractWithEntity", event);
   expect(vehicleHost).toHaveBeenCalledWith("host");
   expect(event.cancel).toBe(false);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
 });
 it("cancels a break claimed by the roof tent ceiling guard", () => {
   const tent = vi
@@ -412,7 +377,7 @@ it("cancels a break claimed by the roof tent ceiling guard", () => {
       block: { location: { x: 0, y: 4, z: 0 }, typeId: TENT_CEILING_BLOCK },
       cancel: false,
     };
-    game.breakBlock.fire(event);
+    events.fire("world.beforeEvents.playerBreakBlock", event);
     expect(event.cancel).toBe(true);
   } finally {
     tent.mockRestore();

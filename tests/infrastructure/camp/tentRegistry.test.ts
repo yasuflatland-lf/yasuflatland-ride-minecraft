@@ -4,12 +4,14 @@ import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { TENTS_PROPERTY } from "../../../src/infrastructure/camp/identifiers";
 import { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  getDynamicProperty: vi.fn(),
-  setDynamicProperty: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const LEGACY_SAVE =
   '[{"id":"-4294967295","dimensionId":"minecraft:overworld","pose":{"x":110,"y":-60,"z":46,"yaw":180}}]';
@@ -29,7 +31,7 @@ const entry = {
 function savedEntries(): unknown {
   const [key, value] = game.setDynamicProperty.mock.lastCall ?? [];
   expect(key).toBe(TENTS_PROPERTY);
-  return JSON.parse(value);
+  return JSON.parse(value as string);
 }
 
 beforeEach(() => vi.resetAllMocks());

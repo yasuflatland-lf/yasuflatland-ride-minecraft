@@ -1,9 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asTentId } from "../../../src/domain/camp/tent";
 import { TentFlapStore } from "../../../src/infrastructure/camp/bedrock/tentFlapStore";
 import { TENT_FLAP_PROPERTY } from "../../../src/infrastructure/camp/identifiers";
+import { resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const tent = (id: string, props: Record<string, unknown> = {}) => ({
   id,
