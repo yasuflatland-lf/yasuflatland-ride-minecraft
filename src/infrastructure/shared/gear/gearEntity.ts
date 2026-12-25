@@ -2,7 +2,6 @@ import { type Entity, world } from "@minecraft/server";
 import type { HitsLeftFeedback } from "../../../application/shared/ports/hitsLeft";
 import type { ItemReturns } from "../../../application/shared/ports/itemReturns";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { GiveBackPolicy } from "../../../domain/shared/giveBack";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { isSolidTop } from "../engine/blocks";
@@ -34,37 +33,27 @@ export function gearEntities<Id extends string>(
   };
 }
 
-interface GearGiveBack {
-  readonly item: string;
-  readonly policy: GiveBackPolicy;
-}
-
 interface GearAdapter<Id extends string> extends ItemReturns<Id> {
   entity(id: Id): Entity | undefined;
   remove(id: Id): void;
 }
 
-export function fixedGiveBack(
-  item: string,
-  policy: GiveBackPolicy,
-): () => GearGiveBack {
-  return () => ({ item, policy });
+export function fixedItem(item: string): () => string {
+  return () => item;
 }
 
 export function gearAdapter<Id extends string>(spec: {
   typeIds: Parameters<typeof entityOfType>[2];
-  giveBackOf(entity: Entity): GearGiveBack | undefined;
+  itemOf(entity: Entity): string | undefined;
 }): GearAdapter<Id> {
   const entities = gearEntities<Id>(spec.typeIds);
   return {
     ...entities,
-    itemReturnOf(id, hitter) {
+    itemReturnOf(id) {
       const entity = entities.entity(id);
       if (!entity) return undefined;
-      const result = spec.giveBackOf(entity);
-      return result
-        ? itemReturnAt(entity, result.item, result.policy, hitter)
-        : undefined;
+      const item = spec.itemOf(entity);
+      return item === undefined ? undefined : itemReturnAt(entity, item);
     },
     returnItem: giveItemReturn,
   };

@@ -31,19 +31,15 @@ export class FakeRoofTentWorld implements RoofTentWorld {
     this.calls.push(`remove:${id}`);
     this.hosts.delete(id);
   });
-  ownerOf = vi.fn<RoofTentWorld["ownerOf"]>(() => PLAYER);
   hostOf = (id: RoofTentId): Host => this.hosts.get(id) ?? { kind: "ground" };
-  itemReturnOf = vi.fn<RoofTentWorld["itemReturnOf"]>((item, receiver) => ({
+  itemReturnOf = vi.fn<RoofTentWorld["itemReturnOf"]>((item) => ({
     item,
-    receiver,
     at: PRESENT.location,
     dimension: DIMENSION,
   }));
-  returnItem = vi.fn<RoofTentWorld["returnItem"]>(
-    ({ item: id, receiver: owner }) => {
-      this.calls.push(`return:${id}:${owner ?? "drop"}`);
-    },
-  );
+  returnItem = vi.fn<RoofTentWorld["returnItem"]>(({ item: id }) => {
+    this.calls.push(`return:${id}`);
+  });
   blockAt = vi.fn<RoofTentWorld["blockAt"]>();
   isVehicleSpace = vi.fn<RoofTentWorld["isVehicleSpace"]>(() => false);
   isCampSpace = vi.fn<RoofTentWorld["isCampSpace"]>(() => false);

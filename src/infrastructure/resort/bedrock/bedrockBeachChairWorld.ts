@@ -21,7 +21,7 @@ import { snapYaw4 } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import { playerById } from "../../shared/engine/players";
 import {
-  fixedGiveBack,
+  fixedItem,
   gearAdapter,
   gearFeedback,
   gearGroundChecks,
@@ -48,7 +48,7 @@ import { resortGearCells } from "./resortGearCells";
 
 const adapter = gearAdapter<BeachChairId>({
   typeIds: BEACH_CHAIR,
-  giveBackOf: fixedGiveBack(BEACH_CHAIR_ITEM, BEACH_CHAIR_SPEC.giveBack),
+  itemOf: fixedItem(BEACH_CHAIR_ITEM),
 });
 const feedback = gearFeedback("beach_chair");
 

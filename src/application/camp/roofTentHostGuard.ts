@@ -27,10 +27,7 @@ export class RoofTentHostGuard {
             });
             if (verdict !== "remove") return;
             this.ejector.eject(id);
-            const itemReturn = this.world.itemReturnOf(
-              id,
-              this.world.ownerOf(id),
-            );
+            const itemReturn = this.world.itemReturnOf(id);
             this.world.remove(id);
             if (itemReturn !== undefined) this.world.returnItem(itemReturn);
           },

@@ -21,11 +21,9 @@ import { CHAIR_KIND_BY_TYPE, CHAIR_KINDS } from "../identifiers";
 
 const chairs = gearAdapter<ChairId>({
   typeIds: CHAIR_KIND_BY_TYPE,
-  giveBackOf(entity) {
+  itemOf(entity) {
     const kind = CHAIR_KIND_BY_TYPE.get(entity.typeId);
-    return kind === undefined
-      ? undefined
-      : { item: CHAIR_KINDS[kind].itemId, policy: CHAIR_SPEC.giveBack };
+    return kind === undefined ? undefined : CHAIR_KINDS[kind].itemId;
   },
 });
 

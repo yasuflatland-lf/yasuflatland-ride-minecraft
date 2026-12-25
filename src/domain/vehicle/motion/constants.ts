@@ -1,6 +1,8 @@
 // Tuning values the shared motion functions read (ADR 0055). See docs/adr/0002-0008 for the rationale.
 import { ticks } from "../../shared/ticks";
 export const MOTION = Object.freeze({
+  // Any tolerance would change which cell counts as the feet cell.
+  waterFeetSlack: 0,
   // Step s is drawn about (8 - s) / 9 block high. Step 5 (0.33) is below the
   // scooter's 0.4 draft and step 4 (0.44) is not. The server omits this height.
   // On the dev BDS (2026-12-25), a driven scooter stayed on the floor over

@@ -8,12 +8,13 @@ import {
   bladeFar,
   bodyColumns,
   type CutReach,
+  feetRow,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
 import {
   BULLDOZER_SPEC,
   BULLDOZER_WIDE_BLADE,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
-import { position, yaw } from "../../../../support/arbitraries";
+import { feetY, position, yaw } from "../../../../support/arbitraries";
 
 const rule = BULLDOZER_SPEC.blade;
 const RUN: CutReach = { kind: "run" };
@@ -23,6 +24,17 @@ const reach: fc.Arbitrary<CutReach> = fc.oneof(
   fc.constant(RUN),
   fc.boolean().map((grounded) => ({ kind: "fixed" as const, grounded })),
 );
+
+it("keeps the original grounded and airborne feet rows", async () => {
+  await fc.assert(
+    fc.property(feetY, fc.boolean(), (y, grounded) => {
+      expect(feetRow(y, grounded)).toBe(
+        grounded ? Math.ceil(y - 0.01) : Math.floor(y + 0.01),
+      );
+    }),
+  );
+});
+
 it("cuts 15 columns at heading 0", () =>
   expect(bladeColumns({ x: 0.5, y: 64, z: 0.5 }, 0, rule, RUN)).toEqual(
     Array.from({ length: 5 }, (_, i) => [-2 + i]).flatMap(([x]) =>

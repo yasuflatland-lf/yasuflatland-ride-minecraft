@@ -68,7 +68,6 @@ function fixture(
       item,
       dimension: asDimensionId("overworld"),
       at: { x: 0, y: 0, z: 0 },
-      receiver: undefined,
     })),
     returnItem: vi.fn(),
     removeDutchOven: vi.fn(),
@@ -144,7 +143,7 @@ it("returns one oven on the third hit and hints after earlier hits", () => {
     [player, 2],
     [player, 1],
   ]);
-  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(oven, player);
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(oven);
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeDutchOven).toHaveBeenCalledExactlyOnceWith(oven);
   expect(world.removeDutchOven).toHaveBeenCalledBefore(
@@ -353,7 +352,7 @@ it("taking back an oven frees its place for a replacement", () => {
   expect(placeOnCampTable(actions, left)).toBe("overlap");
   for (let tick = 0; tick < 3; tick++)
     actions.hit(asDutchOvenId("oven0"), player, tick);
-  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("oven0", player);
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("oven0");
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(placeOnCampTable(actions, left)).toBe("placed");
   expect(hosts.get("oven2")).toBe("camp_table:table:@-7.5,0");

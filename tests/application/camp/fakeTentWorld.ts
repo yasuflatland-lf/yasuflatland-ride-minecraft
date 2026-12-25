@@ -75,17 +75,16 @@ export class FakeTentWorld implements TentWorld {
   isOccupied(): boolean {
     return this.occupied;
   }
-  itemReturnOf(item: TentId, receiver: PlayerId | undefined): ItemReturn {
-    this.calls.push(["itemReturnOf", item, receiver]);
+  itemReturnOf(item: TentId): ItemReturn {
+    this.calls.push(["itemReturnOf", item]);
     return {
       item,
-      receiver,
       at: { x: 0, y: 0, z: 0 },
       dimension: asDimensionId("overworld"),
     };
   }
-  returnItem({ item, receiver }: ItemReturn): void {
-    this.calls.push(["returnItem", item, receiver]);
+  returnItem({ item }: ItemReturn): void {
+    this.calls.push(["returnItem", item]);
   }
   entityLoaded(tentId: TentId): boolean {
     this.calls.push(["entityLoaded", tentId]);
