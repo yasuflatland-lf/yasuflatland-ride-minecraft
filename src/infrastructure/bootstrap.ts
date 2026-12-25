@@ -7,10 +7,10 @@ import { TOOLBOX_BUILD_ITEMS } from "./build/identifiers";
 import { installBuild } from "./build/install";
 import { installCamp } from "./camp/install";
 import { installResort } from "./resort/install";
-import { GearOccupancyRegistry } from "./shared/gearOccupancy";
+import { GearOccupancyRegistry } from "./shared/gear/gearOccupancy";
+import { TopHostRegistry } from "./shared/gear/tableTop/registry";
 import { NAMESPACE } from "./shared/identifiers";
-import { LightClaims } from "./shared/lightClaims";
-import { TopHostRegistry } from "./shared/tableTop/registry";
+import { LightClaims } from "./shared/laid/lightClaims";
 import { installToolbox } from "./toolbox/install";
 import {
   TOOLBOX_EQUIPMENT_ITEMS,

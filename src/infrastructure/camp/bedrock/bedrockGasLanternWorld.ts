@@ -12,21 +12,21 @@ import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import { SWITCH_CLICK_SOUND } from "../../../domain/shared/soundId";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { allDimensions } from "../../shared/dimensions";
-import { loadedEntityIds } from "../../shared/entities";
+import { allDimensions } from "../../shared/engine/dimensions";
+import { loadedEntityIds } from "../../shared/engine/entities";
+import { showHitsLeftHint } from "../../shared/engine/players";
 import {
   fixedGiveBack,
   gearAdapter,
   isGearNear,
   spawnIn,
-} from "../../shared/gearEntity";
-import { BedrockPaidGroundCells } from "../../shared/groundCells";
-import type { CellLayer } from "../../shared/laidCells";
-import { showHitsLeftHint } from "../../shared/players";
+} from "../../shared/gear/gearEntity";
+import { BedrockPaidGroundCells } from "../../shared/gear/groundCells";
 import {
   type TopHostRegistry,
   topHostView,
-} from "../../shared/tableTop/registry";
+} from "../../shared/gear/tableTop/registry";
+import type { CellLayer } from "../../shared/laid/laidCells";
 import {
   GAS_LANTERN_HITS_LEFT_HINT,
   GAS_LANTERN_HOST_PROPERTY,

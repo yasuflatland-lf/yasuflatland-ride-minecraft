@@ -4,7 +4,7 @@ import { asVehicleId, type VehicleId } from "../../../domain/shared/ids";
 import type { DeckSeatSpot } from "../../../domain/vehicle/dock/dock";
 import { DECK_SEAT_REACH } from "../../../domain/vehicle/kinds/index";
 import { type SeatIndex, seatIndex } from "../../../domain/vehicle/seats";
-import { mountOf } from "../../shared/mount";
+import { mountOf } from "../../shared/engine/mount";
 import {
   DECK_SEAT_COMPACT_EVENT,
   DECK_SEAT_DRIVER_EVENT,

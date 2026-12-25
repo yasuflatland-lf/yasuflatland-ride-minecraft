@@ -2,7 +2,7 @@ import type { Entity, Player } from "@minecraft/server";
 import type { OpenNav } from "../../../../application/vehicle/openNav";
 import { asPlayerId, asVehicleId } from "../../../../domain/shared/ids";
 import { consoleLogger } from "../../../shared/consoleLogger";
-import type { SwitchTarget } from "../../../shared/switchRouter";
+import type { SwitchTarget } from "../../../shared/switches/switchRouter";
 import { riddenVehicle } from "../riddenVehicle";
 import { ridingItemTarget } from "./ridingItemTarget";
 

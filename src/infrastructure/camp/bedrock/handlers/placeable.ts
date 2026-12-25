@@ -3,11 +3,11 @@ import type { BlockFace } from "../../../../domain/shared/blockFace";
 import type { Cell } from "../../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../../domain/shared/ids";
 import type { TickScopedSet } from "../../../../domain/shared/tickScoped";
-import { subscribeGearHits } from "../../../shared/gearHits";
+import { subscribeGearHits } from "../../../shared/gear/gearHits";
 import {
   type ItemOnBlock,
   subscribeItemOnBlock,
-} from "../../../shared/placeable";
+} from "../../../shared/gear/placeable";
 
 export type PlaceContext = Omit<ItemOnBlock<string>, "kind" | "face">;
 

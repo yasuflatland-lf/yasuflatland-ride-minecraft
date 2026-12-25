@@ -15,19 +15,19 @@ import {
   type PlayerId,
 } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { loadedEntityIds } from "../../shared/entities";
+import { loadedEntityIds } from "../../shared/engine/entities";
+import { showHitsLeftHint } from "../../shared/engine/players";
 import {
   fixedGiveBack,
   gearAdapter,
   isGearNear,
   spawnIn,
-} from "../../shared/gearEntity";
-import { BedrockPaidGroundCells } from "../../shared/groundCells";
-import { showHitsLeftHint } from "../../shared/players";
+} from "../../shared/gear/gearEntity";
+import { BedrockPaidGroundCells } from "../../shared/gear/groundCells";
 import {
   type TopHostRegistry,
   topHostView,
-} from "../../shared/tableTop/registry";
+} from "../../shared/gear/tableTop/registry";
 import {
   DUTCH_OVEN_GROUND_EVENT,
   DUTCH_OVEN_HITS_LEFT_HINT,

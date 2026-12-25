@@ -15,7 +15,7 @@ vi.mock("@minecraft/server", async () =>
 vi.mock("../../../src/infrastructure/shared/dyes", () => ({
   heldDye: () => (game.dye ? "red" : undefined),
 }));
-vi.mock("../../../src/infrastructure/shared/choiceForm", () => ({
+vi.mock("../../../src/infrastructure/shared/forms/choiceForm", () => ({
   chooseFromFormResult: game.choose,
 }));
 beforeEach(() => {

@@ -35,7 +35,7 @@ import {
   ROOF_TENT_SNEAK_HINT,
   ROOF_TENT_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
-import { declareFormItem } from "../../../src/infrastructure/shared/formItem";
+import { declareFormItem } from "../../../src/infrastructure/shared/forms/formItem";
 
 const game = vi.hoisted(() => ({
   interact: vi.fn(),

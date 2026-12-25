@@ -17,9 +17,9 @@ import { installCampTestHooks } from "../../src/infrastructure/camp/testHooks/in
 import { BEACH_PARASOL } from "../../src/infrastructure/resort/identifiers";
 import { installResort } from "../../src/infrastructure/resort/install";
 import { installResortTestHooks } from "../../src/infrastructure/resort/testHooks/install";
-import { LightClaims } from "../../src/infrastructure/shared/lightClaims";
-import type { SwitchTarget } from "../../src/infrastructure/shared/switchRouter";
-import { TopHostRegistry } from "../../src/infrastructure/shared/tableTop/registry";
+import { TopHostRegistry } from "../../src/infrastructure/shared/gear/tableTop/registry";
+import { LightClaims } from "../../src/infrastructure/shared/laid/lightClaims";
+import type { SwitchTarget } from "../../src/infrastructure/shared/switches/switchRouter";
 import { installToolbox } from "../../src/infrastructure/toolbox/install";
 import {
   TOOLBOX_EQUIPMENT_ITEMS,

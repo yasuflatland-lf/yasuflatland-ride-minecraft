@@ -1,7 +1,7 @@
 import type { TakeBackParasol } from "../../../../application/resort/takeBackParasol";
 import type { Repaint } from "../../../../application/shared/repaint";
 import { asParasolId, type ParasolId } from "../../../../domain/resort/ids";
-import { subscribeGearHits } from "../../../shared/gearHits";
+import { subscribeGearHits } from "../../../shared/gear/gearHits";
 import { BEACH_PARASOL } from "../../identifiers";
 
 export function registerParasolHits(

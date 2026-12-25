@@ -18,21 +18,21 @@ import {
 import type { Paint } from "../../../domain/shared/paint";
 import type { RoofTentShell } from "../../../domain/shared/roofTent";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { blockIn } from "../../shared/blocks";
 import { paintEvent } from "../../shared/dyes";
-import { loadedEntityIds } from "../../shared/entities";
-import {
-  fixedGiveBack,
-  gearAdapter,
-  isGearNear,
-} from "../../shared/gearEntity";
-import { paidItem } from "../../shared/groundCells";
+import { blockIn } from "../../shared/engine/blocks";
+import { loadedEntityIds } from "../../shared/engine/entities";
 import {
   giveOrDrop,
   playerById,
   showActionBar,
   showHitsLeftHint,
-} from "../../shared/players";
+} from "../../shared/engine/players";
+import {
+  fixedGiveBack,
+  gearAdapter,
+  isGearNear,
+} from "../../shared/gear/gearEntity";
+import { paidItem } from "../../shared/gear/groundCells";
 import {
   PITCH_REFUSAL_MESSAGE,
   ROOF_TENT_HOST_PROPERTY,

@@ -22,10 +22,10 @@ import {
   gearFeedback,
   gearGroundChecks,
   spawnIn,
-} from "../../shared/gearEntity";
-import { BedrockPaidGroundCells } from "../../shared/groundCells";
+} from "../../shared/gear/gearEntity";
+import { BedrockPaidGroundCells } from "../../shared/gear/groundCells";
 import { OPEN_RAIN_BLOCK } from "../../shared/identifiers";
-import { SingleBlockLayer } from "../../shared/laidBlockLayer";
+import { SingleBlockLayer } from "../../shared/laid/laidBlockLayer";
 import {
   BEACH_PARASOL,
   BEACH_PARASOL_ITEM,

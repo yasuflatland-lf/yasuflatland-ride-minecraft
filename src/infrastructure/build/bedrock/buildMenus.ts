@@ -40,8 +40,11 @@ import {
   terrainSides,
 } from "../../../domain/build/terrain/area";
 import { asPlayerId } from "../../../domain/shared/ids";
-import { chooseFromForm, chooseFromFormResult } from "../../shared/choiceForm";
-import { createExclusiveGuard } from "../../shared/exclusiveForm";
+import {
+  chooseFromForm,
+  chooseFromFormResult,
+} from "../../shared/forms/choiceForm";
+import { createExclusiveGuard } from "../../shared/forms/exclusiveForm";
 import { BUILD_FORM } from "../identifiers";
 
 function structureButton({ name, size }: StructureInfo) {

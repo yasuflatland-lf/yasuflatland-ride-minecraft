@@ -5,7 +5,7 @@ import {
   overflowExitSpot as findOverflowExitSpot,
   seatExitSpot as findSeatExitSpot,
 } from "../../../domain/vehicle/seatExit";
-import { sampleBlock } from "../../shared/blocks";
+import { sampleBlock } from "../../shared/engine/blocks";
 
 function sampleAt(dimension: Dimension) {
   return (cell: Cell) => sampleBlock(dimension, cell, { probeSolidity: false });

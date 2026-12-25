@@ -2,8 +2,8 @@ import { system } from "@minecraft/server";
 import type { SyncParasolCeilings } from "../../../../application/resort/syncParasolCeilings";
 import { asParasolId, type ParasolId } from "../../../../domain/resort/ids";
 import { PARASOL_SPEC } from "../../../../domain/resort/spec";
-import { loadedEntityIds } from "../../../shared/entities";
-import { registerLaidLayerLifecycle } from "../../../shared/laidLayerLifecycle";
+import { loadedEntityIds } from "../../../shared/engine/entities";
+import { registerLaidLayerLifecycle } from "../../../shared/laid/laidLayerLifecycle";
 import { BEACH_PARASOL } from "../../identifiers";
 import type { BedrockParasolWorld } from "../bedrockParasolWorld";
 

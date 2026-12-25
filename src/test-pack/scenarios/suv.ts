@@ -16,7 +16,7 @@ import { nearestSeat, toLocal } from "../../domain/vehicle/seats";
 import { SPEC } from "../../domain/vehicle/spec";
 import { paintEvent } from "../../infrastructure/shared/dyes";
 import { OPEN_RAIN_BLOCK } from "../../infrastructure/shared/identifiers";
-import { LIGHT_BLOCK } from "../../infrastructure/shared/lightBlocks";
+import { LIGHT_BLOCK } from "../../infrastructure/shared/laid/lightBlocks";
 import { HEADLIGHTS_PROPERTY } from "../../infrastructure/vehicle/bedrock/identifiers";
 import {
   type Arena,

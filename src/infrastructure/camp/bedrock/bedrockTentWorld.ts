@@ -19,9 +19,9 @@ import type { Cell } from "../../../domain/shared/cells";
 import type { ItemReturn } from "../../../domain/shared/giveBack";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { paidItem } from "../../shared/groundCells";
-import type { CellLayer } from "../../shared/laidCells";
-import { showActionBar, showHitsLeftHint } from "../../shared/players";
+import { showActionBar, showHitsLeftHint } from "../../shared/engine/players";
+import { paidItem } from "../../shared/gear/groundCells";
+import type { CellLayer } from "../../shared/laid/laidCells";
 import {
   PITCH_REFUSAL_MESSAGE,
   TENT_HITS_LEFT_HINT,

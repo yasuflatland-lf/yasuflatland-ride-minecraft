@@ -1,5 +1,5 @@
 import type { PitchTent } from "../../../../application/camp/pitchTent";
-import { subscribeItemOnBlock } from "../../../shared/placeable";
+import { subscribeItemOnBlock } from "../../../shared/gear/placeable";
 import { TENT_ITEM } from "../../identifiers";
 
 export function registerTentPlacement(pitchTent: PitchTent): void {

@@ -23,11 +23,11 @@ import { ROOF_TENT_SPEC } from "../../../domain/camp/spec";
 import type { BedrockBedWorld } from "../../shared/bedrockBedWorld";
 import { consoleLogger } from "../../shared/consoleLogger";
 import { BedrockVariantPaintWorld } from "../../shared/dyes";
-import type { GearOccupancyRegistry } from "../../shared/gearOccupancy";
+import type { GearOccupancyRegistry } from "../../shared/gear/gearOccupancy";
 import {
   BedrockStarterItemWorld,
   registerStarterItem,
-} from "../../shared/starterItem";
+} from "../../shared/gear/starterItem";
 import { BedrockRoofTentOccupantWorld } from "../bedrock/bedrockRoofTentOccupantWorld";
 import { BedrockRoofTentWorld } from "../bedrock/bedrockRoofTentWorld";
 import { registerRoofTentEnter } from "../bedrock/handlers/roofTentEnter";

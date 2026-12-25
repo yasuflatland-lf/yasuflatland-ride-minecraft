@@ -2,8 +2,8 @@ import { system } from "@minecraft/server";
 import type { FirePitActions } from "../../../../application/camp/firePit";
 import { asFirePitId, type FirePitId } from "../../../../domain/camp/firePit";
 import type { PlayerId } from "../../../../domain/shared/ids";
-import { allDimensions } from "../../../shared/dimensions";
-import { subscribeGearInteract } from "../../../shared/gearInteract";
+import { allDimensions } from "../../../shared/engine/dimensions";
+import { subscribeGearInteract } from "../../../shared/gear/gearInteract";
 import {
   FIRE_PIT_IGNITER_ITEM,
   FIRE_PIT_ITEM,

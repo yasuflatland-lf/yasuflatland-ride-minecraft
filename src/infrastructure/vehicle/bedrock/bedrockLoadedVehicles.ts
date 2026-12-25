@@ -27,7 +27,7 @@ import {
 } from "../../../domain/vehicle/kinds/index";
 import { type EngineSlot, engineSlot } from "../../../domain/vehicle/seats";
 import type { RiderView } from "../../../domain/vehicle/vehicle";
-import { heldTypeId } from "../../shared/heldItem";
+import { heldTypeId } from "../../shared/engine/heldItem";
 import type { DeckSeats } from "./deckSeats";
 import type { DockLayer } from "./dockLayer";
 import {

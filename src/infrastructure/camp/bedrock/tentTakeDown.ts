@@ -13,12 +13,12 @@ import {
   returnReceiver,
 } from "../../../domain/shared/giveBack";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
-import { safeBlockAt } from "../../shared/blocks";
-import { dimensionById } from "../../shared/dimensions";
+import { safeBlockAt } from "../../shared/engine/blocks";
+import { dimensionById } from "../../shared/engine/dimensions";
+import { giveItemReturn, itemReturnAt } from "../../shared/gear/itemReturns";
+import { ejectTo } from "../../shared/gear/seating";
 import { AIR_BLOCK } from "../../shared/identifiers";
-import { giveItemReturn, itemReturnAt } from "../../shared/itemReturns";
-import type { CellLayer } from "../../shared/laidCells";
-import { ejectTo } from "../../shared/seating";
+import type { CellLayer } from "../../shared/laid/laidCells";
 import { isTentBlockTypeId, TENT_ITEM } from "../identifiers";
 import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
 import { TENT_CELL_CODEC } from "./tentBlocks";

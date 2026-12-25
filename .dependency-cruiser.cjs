@@ -114,6 +114,23 @@ module.exports = {
       },
     },
     {
+      name: "shared-engine-is-a-leaf",
+      severity: "error",
+      from: { path: "^src/infrastructure/shared/engine/" },
+      to: {
+        path: "^src/infrastructure/shared/",
+        pathNot: "^src/infrastructure/shared/(?:engine/|identifiers\\.ts$)",
+      },
+    },
+    {
+      name: "shared-gear-is-top",
+      severity: "error",
+      from: {
+        path: "^src/infrastructure/shared/(?:engine|laid|forms|switches)/",
+      },
+      to: { path: "^src/infrastructure/shared/gear/" },
+    },
+    {
       name: "kind-imports-other-kind",
       comment:
         "One kind never imports another; kinds/index.ts wires them all (ADR 0055).",

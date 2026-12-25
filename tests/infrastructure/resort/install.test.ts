@@ -26,9 +26,9 @@ import { installResortTestHooks } from "../../../src/infrastructure/resort/testH
 import { registerTestFurniture } from "../../../src/infrastructure/resort/testHooks/testFurniture";
 import { registerTestToilet } from "../../../src/infrastructure/resort/testHooks/testToilet";
 import { registerTestWashstand } from "../../../src/infrastructure/resort/testHooks/testWashstand";
-import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
-import { registerStarterItem } from "../../../src/infrastructure/shared/starterItem";
-import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gear/gearOccupancy";
+import { registerStarterItem } from "../../../src/infrastructure/shared/gear/starterItem";
+import { TopHostRegistry } from "../../../src/infrastructure/shared/gear/tableTop/registry";
 import { defined } from "../../support/defined";
 
 vi.mock(
@@ -100,7 +100,7 @@ vi.mock("../../../src/infrastructure/resort/testHooks/testBeachChair", () => ({
 }));
 
 const starterWorld = vi.hoisted(() => vi.fn());
-vi.mock("../../../src/infrastructure/shared/starterItem", () => ({
+vi.mock("../../../src/infrastructure/shared/gear/starterItem", () => ({
   registerStarterItem: vi.fn(),
   BedrockStarterItemWorld: starterWorld,
 }));

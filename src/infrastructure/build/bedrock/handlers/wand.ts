@@ -14,7 +14,7 @@ import {
   asPlayerId,
   type PlayerId,
 } from "../../../../domain/shared/ids";
-import { blockFaceOf } from "../../../shared/faces";
+import { blockFaceOf } from "../../../shared/engine/faces";
 import { buildItemRole } from "../../identifiers";
 import { heldBuildItem } from "../heldBuildItem";
 import {

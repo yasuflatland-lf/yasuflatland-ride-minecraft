@@ -12,11 +12,11 @@ import { type Cell, cellCenter } from "../../../domain/shared/cells";
 import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { hasEntityNear } from "../../shared/entities";
-import { gearAdapter, spawnIn } from "../../shared/gearEntity";
-import { BedrockGroundCells, paidItem } from "../../shared/groundCells";
-import { showHitsLeftHint } from "../../shared/players";
-import { playerRiderOf } from "../../shared/seating";
+import { hasEntityNear } from "../../shared/engine/entities";
+import { showHitsLeftHint } from "../../shared/engine/players";
+import { gearAdapter, spawnIn } from "../../shared/gear/gearEntity";
+import { BedrockGroundCells, paidItem } from "../../shared/gear/groundCells";
+import { playerRiderOf } from "../../shared/gear/seating";
 import { CHAIR_KIND_BY_TYPE, CHAIR_KINDS } from "../identifiers";
 
 const chairs = gearAdapter<ChairId>({

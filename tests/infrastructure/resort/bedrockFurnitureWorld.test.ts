@@ -15,8 +15,8 @@ import {
   FURNITURE_IDS,
   FURNITURE_TOP_CELLS,
 } from "../../../src/infrastructure/resort/identifiers";
-import * as blocks from "../../../src/infrastructure/shared/blocks";
-import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import * as blocks from "../../../src/infrastructure/shared/engine/blocks";
+import { TopHostRegistry } from "../../../src/infrastructure/shared/gear/tableTop/registry";
 import { defined } from "../../support/defined";
 import {
   FakeDynamicProperties,
@@ -33,7 +33,7 @@ vi.mock("@minecraft/server", async () =>
 );
 beforeEach(() => resetFakeBedrock());
 vi.mock(
-  import("../../../src/infrastructure/shared/players"),
+  import("../../../src/infrastructure/shared/engine/players"),
   async (importOriginal) => ({
     ...(await importOriginal()),
     giveOrDrop: game.giveOrDrop,

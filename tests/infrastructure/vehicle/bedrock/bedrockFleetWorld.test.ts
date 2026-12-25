@@ -5,7 +5,7 @@ import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import { id } from "../../../../src/infrastructure/shared/identifiers";
-import { LightClaims } from "../../../../src/infrastructure/shared/lightClaims";
+import { LightClaims } from "../../../../src/infrastructure/shared/laid/lightClaims";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
 import { BedrockFleetWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockFleetWorld";
 import { BedrockVehicleWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockVehicleWorld";

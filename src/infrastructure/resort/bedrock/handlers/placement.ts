@@ -1,5 +1,5 @@
 import type { PlaceParasol } from "../../../../application/resort/placeParasol";
-import { subscribeItemOnBlock } from "../../../shared/placeable";
+import { subscribeItemOnBlock } from "../../../shared/gear/placeable";
 import { BEACH_PARASOL_ITEM } from "../../identifiers";
 
 export function registerParasolPlacement(place: PlaceParasol): void {

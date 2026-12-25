@@ -1,6 +1,6 @@
 import type { WarpPlayers } from "../../../application/warp/ports/players";
 import { asDimensionId, type PlayerId } from "../../../domain/shared/ids";
-import { playerById } from "../../shared/players";
+import { playerById } from "../../shared/engine/players";
 
 export class BedrockWarpPlayers implements WarpPlayers {
   locationOf(playerId: PlayerId) {

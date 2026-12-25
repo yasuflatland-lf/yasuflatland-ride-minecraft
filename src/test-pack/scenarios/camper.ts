@@ -35,7 +35,7 @@ import type {
 } from "../../domain/vehicle/kinds/index";
 import { DOCK } from "../../domain/vehicle/motion/dock";
 import { AIR_BLOCK } from "../../infrastructure/shared/identifiers";
-import { LIGHT_BLOCK } from "../../infrastructure/shared/lightBlocks";
+import { LIGHT_BLOCK } from "../../infrastructure/shared/laid/lightBlocks";
 import { DOCK_RECHECK_TICKS } from "../../infrastructure/vehicle/bedrock/dockBlocks";
 import {
   DECK_FLOOR_BLOCK,

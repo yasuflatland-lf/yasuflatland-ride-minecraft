@@ -1,7 +1,7 @@
 import type { FurnitureTopBlocksWorld } from "../../../../application/resort/ports/furnitureTopBlocks";
 import type { TakeBackFurniture } from "../../../../application/resort/takeBackFurniture";
 import { asFurnitureId } from "../../../../domain/resort/ids";
-import { subscribeGearHits } from "../../../shared/gearHits";
+import { subscribeGearHits } from "../../../shared/gear/gearHits";
 import { DINING_TABLE_TOP, furnitureKindOf } from "../../identifiers";
 
 export function registerFurnitureHits(

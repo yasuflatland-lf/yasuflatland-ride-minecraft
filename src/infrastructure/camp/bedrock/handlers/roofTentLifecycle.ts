@@ -4,7 +4,7 @@ import type { RoofTentHostGuard } from "../../../../application/camp/roofTentHos
 import { asRoofTentId, type RoofTentId } from "../../../../domain/camp/ids";
 import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
 import { cellOf } from "../../../../domain/shared/cells";
-import { safeBlockAt } from "../../../shared/blocks";
+import { safeBlockAt } from "../../../shared/engine/blocks";
 import { ROOF_TENT_TYPE } from "../../identifiers";
 import { roofTentEntity } from "../bedrockRoofTentWorld";
 import type { RoofTentHosts } from "../roofTentHosts";

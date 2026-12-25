@@ -11,7 +11,7 @@ import {
 } from "../../../domain/vehicle/seats";
 import type { Vehicle } from "../../../domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
-import { sampleBlock } from "../../shared/blocks";
+import { sampleBlock } from "../../shared/engine/blocks";
 import { id } from "../../shared/identifiers";
 import { isWaterAt } from "../bedrock/water";
 import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
