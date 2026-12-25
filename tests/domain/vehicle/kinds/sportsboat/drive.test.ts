@@ -152,6 +152,7 @@ function context(
   nearby: () => readonly NearbyEntity[] = () => [],
 ): VehicleTickInput {
   return {
+    headlights: false,
     tick,
     riders: [],
     deckSeatInputs: [],

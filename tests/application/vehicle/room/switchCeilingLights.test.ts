@@ -41,6 +41,8 @@ it("keeps the parked camper's deck driver on the headlights instead of the room 
   stillTick(car, 21, "d");
   const use = new SwitchCeilingLights(repo, new FakeClock());
   const cmd = { playerId: asPlayerId("d"), vehicleId: car.id, feet: FEET };
+  expect(car.lightSwitchOf(cmd.playerId)).toBe("headlights");
+  expect(car.lightSwitchOf(player)).toBe("room");
   expect(use.canSwitch(cmd)).toBe(false);
   expect(use.execute(cmd)).toBe(false);
   expect(use.canSwitch({ ...cmd, playerId: player })).toBe(true);
