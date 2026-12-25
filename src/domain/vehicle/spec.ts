@@ -38,6 +38,15 @@ export const SPEC = Object.freeze({
     TAKE_BACK_PACE.resetTicks,
     "perPlayer",
   ),
+  seatExit: {
+    // A player's box is 0.6 wide; the margin keeps a box that only touches a cell
+    // boundary from counting the next column (ADR 0141).
+    halfWidth: 0.299,
+    // Tracks on a block lower than a full one (a dirt path, farmland, mud, soul sand or a
+    // bottom slab) stand inside its row at least half a block up (ADR 0136), so the
+    // exit's floor-height cell beside them is that ground block, not the space above it.
+    raisedFloor: 0.5,
+  },
   headlightSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS,
   boosterSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS,
   equipmentSwitchCooldown: LIGHT_SWITCH_COOLDOWN_TICKS, // shared by equipment switches, separate from lights (ADR 0171)
