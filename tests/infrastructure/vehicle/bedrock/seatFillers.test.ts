@@ -7,6 +7,7 @@ import {
   type PlayerId,
 } from "../../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
+import { engineSlot } from "../../../../src/domain/vehicle/seats";
 import {
   ENTITY_TYPE,
   SEAT_FILLER_TYPE,
@@ -194,7 +195,7 @@ describe("SeatFillers (ADR 0120)", () => {
           // Everyone the list could not hold yet waits for their own slot.
           expect([...waiting]).toEqual(
             layout
-              .map((id, slot) => [id, slot] as const)
+              .map((id, slot) => [id, engineSlot(slot)] as const)
               .filter(([id, slot]) => id !== undefined && slot >= laid.length),
           );
           f.endTick();

@@ -8,6 +8,7 @@ import {
   type VehicleId,
 } from "../../../src/domain/shared/ids";
 import { rebuildVehicle } from "../../../src/domain/vehicle/kinds/index";
+import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { riderView } from "../../support/riders";
 import { InMemoryRepo } from "./fakes";
@@ -34,7 +35,8 @@ function fixture() {
   function add(rawId: string, driver?: string, x = 0, passenger?: string) {
     const id = asVehicleId(rawId);
     const riders = driver === undefined ? [] : [riderView(driver)];
-    if (passenger !== undefined) riders.push(riderView(passenger, { seat: 1 }));
+    if (passenger !== undefined)
+      riders.push(riderView(passenger, { seat: seatIndex(1) }));
     repo.save(rebuildVehicle("suv", id, 0, riders, {}));
     positions.set(id, { dimensionId: OVERWORLD, location: at(x) });
     return id;

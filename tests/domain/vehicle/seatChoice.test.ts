@@ -25,10 +25,18 @@ import {
   settleAboard,
 } from "../../../src/domain/vehicle/seatChoice";
 import {
+  DRIVER_SEAT,
+  engineSlot,
+  type SeatIndex,
+  seatIndex,
+  seatOfSlot,
+} from "../../../src/domain/vehicle/seats";
+import {
   type RiderView,
   Vehicle,
   type VehicleTickInput,
 } from "../../../src/domain/vehicle/vehicle";
+import { defined } from "../../support/defined";
 import { riderView } from "../../support/riders";
 
 const SEATS = SPORTSBOAT_PROFILE.seats.positions;
@@ -41,7 +49,7 @@ const NONE = { seats: [], boarding: new Set<PlayerId>() };
 
 const coord = fc.double({ min: -8, max: 8, noNaN: true });
 const yawArb = fc.double({ min: -180, max: 180, noNaN: true });
-const seatArb = fc.integer({ min: 0, max: SEATS.length - 1 });
+const seatArb = fc.integer({ min: 0, max: SEATS.length - 1 }).map(seatIndex);
 const assignmentArb = fc
   .array(fc.option(fc.constantFrom(...IDS), { nil: undefined }), {
     minLength: SEATS.length,
@@ -54,7 +62,7 @@ const assignmentArb = fc
   );
 
 /** The world offset from the vehicle's feet of seat `seat`, at the riders' height, for a vehicle facing `yaw`. */
-function seatAt(yaw: number, seat: number) {
+function seatAt(yaw: number, seat: SeatIndex) {
   const f = forward(yaw);
   const l = leftOf(f);
   const s = SEATS[seat] as Vec2;
@@ -103,7 +111,7 @@ describe("aimReach (ADR 0120)", () => {
 
 describe("chooseSeat (ADR 0120)", () => {
   const free = (seats: SeatAssignment, held: SeatAssignment, who: PlayerId) =>
-    SEATS.map((_, i) => i).filter(
+    SEATS.map((_, i) => seatIndex(i)).filter(
       (i) =>
         seats[i] === undefined && (held[i] === undefined || held[i] === who),
     );
@@ -129,8 +137,9 @@ describe("chooseSeat (ADR 0120)", () => {
             return;
           }
           expect(open).toContain(seat);
-          const reach = (i: number) => aimReach(aim, SEATS[i] as Vec2, TARGETS);
-          const chosen = reach(seat as number);
+          const reach = (i: SeatIndex) =>
+            aimReach(aim, SEATS[i] as Vec2, TARGETS);
+          const chosen = reach(defined(seat, "chosen seat"));
           for (const other of open) {
             const r = reach(other);
             if (r.hit) {
@@ -156,7 +165,7 @@ describe("chooseSeat (ADR 0120)", () => {
         }
         for (const other of open)
           expect(
-            dist({ x, z }, SEATS[seat as number] as Vec2),
+            dist({ x, z }, SEATS[defined(seat, "chosen seat")] as Vec2),
           ).toBeLessThanOrEqual(dist({ x, z }, SEATS[other] as Vec2));
       }),
     );
@@ -210,9 +219,12 @@ describe("settling chosen seats (ADR 0120)", () => {
   const aboardArb = fc.uniqueArray(
     fc.record({
       id: fc.constantFrom(...IDS),
-      slot: fc.option(fc.integer({ min: 0, max: SEATS.length }), {
-        nil: undefined,
-      }),
+      slot: fc.option(
+        fc.integer({ min: 0, max: SEATS.length }).map(engineSlot),
+        {
+          nil: undefined,
+        },
+      ),
     }),
     { selector: ({ id }) => id, maxLength: SEATS.length },
   );
@@ -291,7 +303,7 @@ describe("settling chosen seats (ADR 0120)", () => {
           // Nobody but its holder takes a held seat (ADR 0063); a rider already in it
           // stays.
           for (const [seat, holder] of held.entries()) {
-            const id = seats[seat];
+            const id = seats[seatIndex(seat)];
             if (holder === undefined || id === undefined || id === holder)
               continue;
             expect(previous[seat]).toBe(id);
@@ -312,7 +324,10 @@ describe("settling chosen seats (ADR 0120)", () => {
             expected[1] = undefined;
           }
           // Consider engine slots in priority order, with missing slots last.
-          for (const slot of [...SEATS.keys(), SEATS.length, undefined]) {
+          for (const slot of [
+            ...[...SEATS.keys(), SEATS.length].map(engineSlot),
+            undefined,
+          ]) {
             for (const rider of aboard) {
               if (rider.slot !== slot || expected.includes(rider.id)) continue;
               const available = expected.flatMap((id, seat) =>
@@ -321,9 +336,11 @@ describe("settling chosen seats (ADR 0120)", () => {
                   ? [seat]
                   : [],
               );
+              const preferred =
+                slot === undefined ? undefined : seatOfSlot(slot, SEATS.length);
               const seat =
-                slot !== undefined && available.includes(slot)
-                  ? slot
+                preferred !== undefined && available.includes(preferred)
+                  ? preferred
                   : available[0];
               if (seat !== undefined) expected[seat] = rider.id;
             }
@@ -353,8 +370,8 @@ describe("settling chosen seats (ADR 0120)", () => {
     const after = settle(
       { seats: [driver, front, undefined, rear], boarding: new Set() },
       [
-        { id: front, slot: 0 },
-        { id: rear, slot: 2 },
+        { id: front, slot: engineSlot(0) },
+        { id: rear, slot: engineSlot(2) },
       ],
       new Map(),
       TARGETS,
@@ -362,7 +379,7 @@ describe("settling chosen seats (ADR 0120)", () => {
     expect(after.seats).toEqual([front, undefined, undefined, rear]);
     const rearOnly = settle(
       { seats: [driver, undefined, rear], boarding: new Set() },
-      [{ id: rear, slot: 1 }],
+      [{ id: rear, slot: engineSlot(1) }],
       new Map(),
       TARGETS,
     );
@@ -373,7 +390,7 @@ describe("settling chosen seats (ADR 0120)", () => {
     const [missed, front] = IDS as [PlayerId, PlayerId];
     const after = settle(
       { seats: [missed, front], boarding: new Set([missed]) },
-      [{ id: front, slot: 1 }],
+      [{ id: front, slot: engineSlot(1) }],
       new Map(),
       TARGETS,
     );
@@ -391,7 +408,7 @@ describe("settling chosen seats (ADR 0120)", () => {
     const held = [deck];
     const after = settle(
       NONE,
-      [{ id: ridden, slot: 0 }],
+      [{ id: ridden, slot: engineSlot(0) }],
       new Map(),
       TARGETS,
       held,
@@ -399,21 +416,21 @@ describe("settling chosen seats (ADR 0120)", () => {
     expect(after.seats).toEqual([undefined, ridden, undefined, undefined]);
     const boarded = settle(
       after,
-      [{ id: ridden, slot: 0 }],
+      [{ id: ridden, slot: engineSlot(0) }],
       new Map([[deck, { eye: { x: 0, y: AIM_HEIGHT, z: 0 } }]]),
       TARGETS,
       held,
     );
-    expect(boarded.seats[0]).toBe(deck);
+    expect(boarded.seats[DRIVER_SEAT]).toBe(deck);
     // With every other seat taken, the rider stays without a seat and is left off the
     // rider list.
     const full = settle(
       { seats: [undefined, front, mid, rear], boarding: new Set() },
       [
-        { id: front, slot: 0 },
-        { id: mid, slot: 1 },
-        { id: rear, slot: 2 },
-        { id: ridden, slot: 3 },
+        { id: front, slot: engineSlot(0) },
+        { id: mid, slot: engineSlot(1) },
+        { id: rear, slot: engineSlot(2) },
+        { id: ridden, slot: engineSlot(3) },
       ],
       new Map(),
       TARGETS,
@@ -426,7 +443,7 @@ describe("settling chosen seats (ADR 0120)", () => {
     const [driver, front, deck] = IDS as [PlayerId, PlayerId, PlayerId];
     const after = settle(
       { seats: [driver, front], boarding: new Set() },
-      [{ id: front, slot: 0 }],
+      [{ id: front, slot: engineSlot(0) }],
       new Map(),
       TARGETS,
       [deck],
@@ -459,14 +476,14 @@ describe("ChosenSeats (ADR 0120)", () => {
     const front = asPlayerId("front");
     const guest = asPlayerId("guest");
     const both = [
-      { id: driver, slot: 0 },
-      { id: front, slot: 1 },
+      { id: driver, slot: engineSlot(0) },
+      { id: front, slot: engineSlot(1) },
     ];
     chosen.settle(chosen.seatAboard(both, []));
-    chosen.request(guest, { eye: seatAt(0, 2) });
-    const alone = [{ id: front, slot: 0 }];
+    chosen.request(guest, { eye: seatAt(0, seatIndex(2)) });
+    const alone = [{ id: front, slot: engineSlot(0) }];
     const first = chosen.seatAboard(alone, []);
-    expect(first.seats[0]).toBe(front);
+    expect(first.seats[DRIVER_SEAT]).toBe(front);
     expect(chosen.seatAboard(alone, [])).toEqual(first);
     expect(chosen.settle(chosen.seatAboard(both, []))).toEqual([
       driver,
@@ -487,13 +504,16 @@ describe("ChosenSeats (ADR 0120)", () => {
         const chosen = new ChosenSeats(TARGETS);
         let layout: SeatAssignment = [];
         for (const step of steps) {
-          let wanted: number | undefined;
+          let wanted: SeatIndex | undefined;
           const before = new Map(
             layout.flatMap((id, seat) =>
-              id === undefined ? [] : [[id, seat] as const],
+              id === undefined ? [] : [[id, seatIndex(seat)] as const],
             ),
           );
-          let aboard = [...before].map(([id, slot]) => ({ id, slot }));
+          let aboard = [...before].map(([id, seat]) => ({
+            id,
+            slot: engineSlot(seat),
+          }));
           if ("leave" in step) {
             aboard = aboard.filter((r) => r.id !== step.leave);
           } else if (!before.has(step.ask)) {
@@ -545,13 +565,17 @@ function input(
   };
 }
 
-function rider(id: string, seat: number, slot = seat): RiderView {
+function rider(
+  id: string,
+  seat: SeatIndex,
+  slot = engineSlot(seat),
+): RiderView {
   const at = seatAt(0, seat);
   return riderView(id, { offset: { x: at.x, z: at.z }, slot });
 }
 
 /** The eye and view of a player standing at `stand` and looking at `seat` of a vehicle facing yaw 0. */
-function looking(stand: Vec2, seat: number) {
+function looking(stand: Vec2, seat: SeatIndex) {
   const eye = { x: stand.x, y: 1.62, z: stand.z };
   const target = seatAt(0, seat);
   return {
@@ -563,9 +587,9 @@ function looking(stand: Vec2, seat: number) {
 describe("Vehicle seat choice (ADR 0120)", () => {
   it("seats a second player who aims at the rear seat behind the driver, with a filler in the front passenger's seat", () => {
     const boat = createVehicle("sportsboat", asVehicleId("boat"), 0);
-    const driver = rider("driver", 0);
+    const driver = rider("driver", seatIndex(0));
     expect(boat.tick(input([driver])).seatLayout).toEqual([driver.id]);
-    const { eye, view } = looking({ x: -2, z: -4 }, 2);
+    const { eye, view } = looking({ x: -2, z: -4 }, seatIndex(2));
     expect(boat.requestSeat(asPlayerId("guest"), eye, view)).toBe(true);
     expect(boat.tick(input([driver])).seatLayout).toEqual([
       driver.id,
@@ -573,17 +597,15 @@ describe("Vehicle seat choice (ADR 0120)", () => {
       asPlayerId("guest"),
     ]);
     // Seated by that layout, the guest stays in the rear.
-    expect(boat.tick(input([driver, rider("guest", 2)])).seatLayout).toEqual([
-      driver.id,
-      undefined,
-      asPlayerId("guest"),
-    ]);
+    expect(
+      boat.tick(input([driver, rider("guest", seatIndex(2))])).seatLayout,
+    ).toEqual([driver.id, undefined, asPlayerId("guest")]);
   });
 
   it("lets two players both sit in the rear", () => {
     const boat = createVehicle("sportsboat", asVehicleId("boat"), 0);
-    const left = looking({ x: -2, z: -4 }, 2);
-    const right = looking({ x: 2, z: -4 }, 3);
+    const left = looking({ x: -2, z: -4 }, seatIndex(2));
+    const right = looking({ x: 2, z: -4 }, seatIndex(3));
     boat.requestSeat(asPlayerId("one"), left.eye, left.view);
     boat.requestSeat(asPlayerId("two"), right.eye, right.view);
     expect(boat.tick(input([])).seatLayout).toEqual([
@@ -598,7 +620,7 @@ describe("Vehicle seat choice (ADR 0120)", () => {
     for (const kind of VEHICLE_KINDS) {
       if (profileOf(kind).boarding.order === "chosen") continue;
       const vehicle = createVehicle(kind, asVehicleId(kind), 0);
-      const { eye, view } = looking({ x: -2, z: -4 }, 2);
+      const { eye, view } = looking({ x: -2, z: -4 }, seatIndex(2));
       expect(vehicle.requestSeat(asPlayerId("p"), eye, view)).toBe(false);
       expect(vehicle.tick(input([])).seatLayout).toBeUndefined();
     }

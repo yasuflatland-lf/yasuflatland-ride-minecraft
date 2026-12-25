@@ -61,6 +61,7 @@ import {
   surfacePolicy,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
+import { DRIVER_SEAT } from "../../../../src/domain/vehicle/seats";
 import { recordSteps } from "../../../support/engineCommands";
 import {
   type Body,
@@ -220,7 +221,7 @@ it("keeps car speed within the supplied limits throughout 300 forward ticks", as
 });
 
 it("keeps the SUV's door animation and sound when a seat is vacated", () => {
-  expect(new SuvDrive(0, {}).onSeatVacated(0)).toStrictEqual([
+  expect(new SuvDrive(0, {}).onSeatVacated(DRIVER_SEAT)).toStrictEqual([
     { type: "playAnimation", name: "door_fr" },
     { type: "playSound", name: "random.door_open" },
   ]);

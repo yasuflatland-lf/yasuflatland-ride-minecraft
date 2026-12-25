@@ -9,6 +9,7 @@ import {
   type SeatAssignment,
 } from "./seatChoice";
 import { type RiderPos, Seating } from "./seating";
+import { type SeatIndex, seatIndex } from "./seats";
 import { SPEC } from "./spec";
 
 export class Crew {
@@ -81,8 +82,8 @@ export class Crew {
       return undefined;
     const positions = this.profile.seats.positions;
     if (departing)
-      for (const [seat, id] of chosen.held.entries()) {
-        const at = positions[seat];
+      for (const [i, id] of chosen.held.entries()) {
+        const at = positions[seatIndex(i)];
         if (id !== undefined && at)
           this.chosenSeats.request(id, {
             eye: { x: at.x, y: boarding.aimHeight, z: at.z },
@@ -100,7 +101,7 @@ export class Crew {
   riders(): ReadonlySet<PlayerId> {
     return this.seating.riders();
   }
-  taken(): ReadonlySet<number> {
+  taken(): ReadonlySet<SeatIndex> {
     return this.seating.taken();
   }
 }

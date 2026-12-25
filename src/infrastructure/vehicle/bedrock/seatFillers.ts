@@ -10,6 +10,12 @@ import type { PlayerId, VehicleId } from "../../../domain/shared/ids";
 import { ticks } from "../../../domain/shared/ticks";
 import { distance3 } from "../../../domain/shared/vec";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
+import {
+  type EngineSlot,
+  engineSlot,
+  seatIndex,
+  seatOfSlot,
+} from "../../../domain/vehicle/seats";
 import { mountOf } from "../../shared/mount";
 import { isVehicleEntity, SEAT_FILLER_TYPE } from "./identifiers";
 import type { PerVehicleState } from "./ownedEntities";
@@ -91,7 +97,7 @@ export function vehicleOfSeatFiller(entity: Entity): Entity | undefined {
 
 /** A player taken off the vehicle to lay its riders again, and the rider-list index they wait for. */
 interface Waiting {
-  readonly slot: number;
+  readonly slot: EngineSlot;
   /** The layouts in a row that this player has waited through, the first one included. */
   readonly ticks: number;
 }
@@ -128,20 +134,22 @@ export class SeatFillers implements PerVehicleState {
     if (!vehicle || !rideable) return;
     const riders = rideable.getRiders();
     let same = 0;
-    while (
-      same < riders.length &&
-      same < layout.length &&
-      fits(riders[same] as Entity, layout[same])
-    )
+    for (const [index, rider] of riders.entries()) {
+      const slot = engineSlot(index);
+      const seat = seatOfSlot(slot, layout.length);
+      if (seat === undefined || !fits(rider, layout[seat])) break;
       same++;
+    }
     if (same < riders.length || same < layout.length) {
       const moved = riders.slice(same);
       for (const rider of moved) rideable.ejectRider(rider);
       const gotOff = new Set(moved.map((rider) => rider.id));
       for (const rider of moved) if (isFiller(rider)) rider.remove();
       const waiting = new Map<PlayerId, Waiting>();
+      // We build the rider list in seat order, with fillers holding free seats,
+      // so each rider-list slot matches its seat number (ADR 0120).
       for (let index = same; index < layout.length; index++) {
-        const want = layout[index];
+        const want = layout[seatIndex(index)];
         const player = want === undefined ? undefined : playerOf(want);
         if (waiting.size === 0) {
           if (!player) {
@@ -162,7 +170,10 @@ export class SeatFillers implements PerVehicleState {
           (ticks ?? 0) < WAIT_TICKS &&
           canBoard(player, vehicle)
         ) {
-          waiting.set(want, { slot: index, ticks: (ticks ?? 0) + 1 });
+          waiting.set(want, {
+            slot: engineSlot(index),
+            ticks: (ticks ?? 0) + 1,
+          });
           continue;
         }
         if (waiting.size === 0) holdSeat(rideable, vehicle);
@@ -177,7 +188,7 @@ export class SeatFillers implements PerVehicleState {
    * rider-list index they wait for. They still count as riding it, so their seats are
    * kept for them.
    */
-  waitingRiders(vehicleId: VehicleId): ReadonlyMap<PlayerId, number> {
+  waitingRiders(vehicleId: VehicleId): ReadonlyMap<PlayerId, EngineSlot> {
     return new Map(
       [...(this.waiting.get(vehicleId) ?? [])].map(([id, wait]) => [
         id,

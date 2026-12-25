@@ -5,6 +5,7 @@ import {
   TRANSFORMING_EVENTS,
   transformingProperties,
 } from "../../motion/transformingEntity";
+import type { SeatIndex } from "../../seats";
 import { SUV_SPEC } from "./spec";
 
 export const SUV_ENTITY = {
@@ -20,7 +21,7 @@ const DOOR_BY_SEAT: readonly (typeof SUV_ENTITY.animations)[number][] =
 
 const DOOR_OPEN_SOUND = soundId("random.door_open");
 
-export function doorCommands(seat: number): EngineCommand[] {
+export function doorCommands(seat: SeatIndex): EngineCommand[] {
   const name = DOOR_BY_SEAT[seat];
   return name === undefined
     ? []

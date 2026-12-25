@@ -17,6 +17,7 @@ import {
   transformingHorizontalStep,
 } from "../../motion/transformingDrive";
 import type { Pave } from "../../pave";
+import type { SeatIndex } from "../../seats";
 import { SyncedCommands } from "../../syncedCommands";
 import {
   bladeColumns,
@@ -223,12 +224,12 @@ export class BulldozerDrive extends TransformingDrive {
     return this.bladeTargetRaised;
   }
 
-  onSeatTaken(_seat: number): readonly EngineCommand[] {
+  onSeatTaken(_seat: SeatIndex): readonly EngineCommand[] {
     this.doorTimer = BULLDOZER_SPEC.doorOpenTicks;
     return [];
   }
 
-  override onSeatVacated(_seat: number): readonly EngineCommand[] {
+  override onSeatVacated(_seat: SeatIndex): readonly EngineCommand[] {
     this.doorTimer = BULLDOZER_SPEC.doorOpenTicks;
     return [];
   }
