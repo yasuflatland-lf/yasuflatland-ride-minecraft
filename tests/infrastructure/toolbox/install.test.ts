@@ -1,6 +1,11 @@
 import { beforeEach, expect, it, vi } from "vitest";
+import { stockOf } from "../../../src/domain/toolbox/stock";
 import { installToolbox } from "../../../src/infrastructure/toolbox/install";
-import { toolboxStock } from "../../../src/infrastructure/toolbox/stock";
+import {
+  WARP_BLOCK_MENU_ENTRY,
+  WARP_BLOCK_TYPE,
+  WARP_TOOL_TYPE,
+} from "../../../src/infrastructure/warp/identifiers";
 
 const game = vi.hoisted(() => ({
   spawn: vi.fn(),
@@ -55,18 +60,24 @@ vi.mock("@minecraft/server-ui", () => ({
   },
 }));
 
-const stock = toolboxStock({
+const stock = stockOf({
   vehicles: ["ride:suv"],
   building: ["build:wand", "build:undo", "build:glass", "build:paste"],
-  warpTool: "yasu_build:warp_tool",
-  warpBlock: "yasu_build:warp_block",
+  warpTool: WARP_TOOL_TYPE,
+  warpBlock: WARP_BLOCK_TYPE,
   equipment: ["ride:nav"],
 });
 
 beforeEach(() => {
   vi.resetAllMocks();
   game.run.mockImplementation((fn) => fn());
-  installToolbox({ stock });
+  installToolbox({
+    stock,
+    entries: {
+      [WARP_BLOCK_TYPE]: WARP_BLOCK_MENU_ENTRY,
+      "ride:nav": { textKey: "test.nav", iconPath: "textures/test/nav" },
+    },
+  });
 });
 
 type Stack = { typeId: string; amount: number };
@@ -193,6 +204,18 @@ it.each([
     expect(game.title).toHaveBeenNthCalledWith(2, { translate: title });
   },
 );
+
+it("uses the supplied menu entry for an item", async () => {
+  game.show
+    .mockResolvedValueOnce({ selection: 3 })
+    .mockResolvedValueOnce({ canceled: true });
+  press("air");
+  await vi.waitFor(() => expect(game.show).toHaveBeenCalledTimes(2));
+  expect(game.button).toHaveBeenLastCalledWith(
+    { translate: "test.nav" },
+    "textures/test/nav",
+  );
+});
 
 it("leaves entity presses alone on foot", () => {
   expect(press("entity").event.cancel).toBe(false);
