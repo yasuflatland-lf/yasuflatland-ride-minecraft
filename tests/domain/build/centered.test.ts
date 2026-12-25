@@ -16,6 +16,7 @@ import {
 } from "../../../src/domain/build/rotation/facing";
 import { nextQuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { cell } from "../../support/arbitraries";
 
 it("puts the spare column east and spare row north when looking north", () => {
   expect(
@@ -35,7 +36,6 @@ it("lowers an odd footprint symmetrically", () => {
 });
 
 const side = fc.integer({ min: 1, max: 64 });
-const coordinate = fc.integer({ min: -10000, max: 10000 });
 it.each(FACINGS)(
   "centers the rotated footprint with even sides biased right and forward facing %s",
   async (facing) => {
@@ -43,7 +43,7 @@ it.each(FACINGS)(
     const right = rightOf(forward);
     await fc.assert(
       fc.property(
-        fc.record({ x: coordinate, y: coordinate, z: coordinate }).map(cellOf),
+        cell,
         fc.record({ x: side, y: side, z: side }),
         fc.integer({ min: -64, max: 64 }),
         (center, size, lift) => {

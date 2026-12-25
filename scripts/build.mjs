@@ -1,7 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { build } from "esbuild";
+import { repoRoot } from "./lib/repo.mjs";
 
 const common = {
+  absWorkingDir: repoRoot,
   bundle: true,
   format: "esm",
   target: "es2022",
@@ -20,6 +22,7 @@ export function bundleMain({ outfile, testHooks }) {
 
 if (import.meta.main) {
   execFileSync("python3", ["-I", "tools/run_generators.py", "--ensure"], {
+    cwd: repoRoot,
     stdio: "inherit",
   });
   await bundleMain({

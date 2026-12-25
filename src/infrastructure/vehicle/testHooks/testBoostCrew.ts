@@ -4,16 +4,17 @@ import { asPlayerId, asVehicleId } from "../../../domain/shared/ids";
 import { add3 } from "../../../domain/shared/vec";
 import { BOOST_CONTROL } from "../../../domain/vehicle/boost";
 import { profileOf } from "../../../domain/vehicle/kinds/index";
-import { seatWorldPositions } from "../../../domain/vehicle/seats";
+import {
+  engineSlot,
+  seatIndex,
+  seatWorldPositions,
+} from "../../../domain/vehicle/seats";
 import type { Vehicle } from "../../../domain/vehicle/vehicle";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
 import { sampleBlock } from "../../shared/blocks";
 import { id } from "../../shared/identifiers";
-import {
-  onServerScriptEvent,
-  rawMessage,
-} from "../../shared/serverScriptEvent";
 import { isWaterAt } from "../bedrock/water";
+import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
 
 export const BOOST_RIDER_PROBE = "yasu_ride_test:boost_rider";
 export const TEST_BOOST_RIDER_EVENT = /* @__PURE__ */ id("test_boost_rider");
@@ -44,9 +45,9 @@ export function tickBoostCrew(
     waterAt: (offset) => isWaterAt(entity.dimension, add3(location, offset)),
     blockTypes: (cells) =>
       cells.map((cell) => entity.dimension.getBlock(cell)?.typeId),
-    riders: riderIds.map((rider, slot) => ({
+    riders: riderIds.map((rider, index) => ({
       id: asPlayerId(rider),
-      slot,
+      slot: engineSlot(index),
       offset: { x: 0, z: 0 },
       yaw: entity.getRotation().y,
       raw: { moveX: 0, moveY: 0, jump: false },
@@ -60,8 +61,8 @@ function requestProbeSeats(vehicle: Vehicle, wanted: readonly Entity[]): void {
     { x: 0, y: 0, z: 0, yaw: vehicle.yaw },
     profileOf(vehicle.kind).seats.positions,
   );
-  wanted.forEach((rider, slot) => {
-    const offset = offsets[slot];
+  wanted.forEach((rider, index) => {
+    const offset = offsets[seatIndex(index)];
     if (offset) vehicle.requestSeat(asPlayerId(rider.id), offset);
   });
 }

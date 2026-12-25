@@ -1,5 +1,6 @@
 import {
   type BlockCustomComponent,
+  BlockPermutation,
   type EntityDieAfterEvent,
   type EntityHitEntityAfterEvent,
   type EntityLoadAfterEvent,
@@ -73,7 +74,24 @@ import {
   InMemoryRepo,
 } from "../../../application/vehicle/fakes";
 import { defined } from "../../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
+
 import { riderView } from "../../../support/riders";
+
+const onItemUse = fakeBedrock.events.signal(
+  "world.afterEvents.itemUse",
+).subscribe;
+const onPlayerInteractWithBlock = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+const onPlayerBreakBlock = fakeBedrock.events.signal(
+  "world.beforeEvents.playerBreakBlock",
+).subscribe;
+const onStartup = fakeBedrock.events.signal(
+  "system.beforeEvents.startup",
+).subscribe;
+
+const game = fakeBedrock.world;
 
 type UseCases = Parameters<typeof registerCoreSubscriptions>[0] &
   Parameters<typeof registerCamperHandlers>[0];
@@ -102,61 +120,12 @@ function register({
   );
 }
 
-const game = vi.hoisted(() => ({
-  before:
-    vi.fn<
-      (handler: (ev: PlayerInteractWithBlockBeforeEvent) => void) => void
-    >(),
-  use: vi.fn<(handler: (ev: ItemUseAfterEvent) => void) => void>(),
-  breakBlock:
-    vi.fn<(handler: (ev: PlayerBreakBlockBeforeEvent) => void) => void>(),
-  run: vi.fn<(callback: () => void) => void>(),
-  startup: vi.fn<(handler: (ev: StartupEvent) => void) => void>(),
-  currentTick: 10,
-  getEntity: vi.fn<(id: string) => unknown>(),
-}));
-vi.mock("@minecraft/server", () => {
-  const signal = () => ({ subscribe: vi.fn() });
-  return {
-    Direction: {
-      Up: "Up",
-      Down: "Down",
-      North: "North",
-      South: "South",
-      East: "East",
-      West: "West",
-    },
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule({
     EntityInitializationCause: { Loaded: "Loaded", Spawned: "Spawned" },
     InputMode: { Touch: "Touch", KeyboardAndMouse: "KeyboardAndMouse" },
-    Player: class {},
-    system: {
-      get currentTick() {
-        return game.currentTick;
-      },
-      run: game.run,
-      runInterval: vi.fn(),
-      beforeEvents: { startup: { subscribe: game.startup } },
-    },
-    world: {
-      getEntity: game.getEntity,
-      beforeEvents: {
-        playerInteractWithBlock: { subscribe: game.before },
-        playerInteractWithEntity: signal(),
-        playerBreakBlock: { subscribe: game.breakBlock },
-        entityRemove: signal(),
-      },
-      afterEvents: {
-        itemUse: { subscribe: game.use },
-        entityLoad: signal(),
-        entitySpawn: signal(),
-        entityDie: signal(),
-        entityHitEntity: signal(),
-        playerHotbarSelectedSlotChange: signal(),
-        playerSwingStart: signal(),
-      },
-    },
-  };
-});
+  }),
+);
 
 it("routes Nav hotbar selections and swings from valid players to GuideNav", () => {
   const navGuide = { execute: vi.fn() };
@@ -201,7 +170,7 @@ it("routes Nav hotbar selections and swings from valid players to GuideNav", () 
     playerId: "player",
     vehicleId: "suv",
     controls: "touch",
-    tick: game.currentTick,
+    tick: fakeBedrock.tick,
   };
   expect(navGuide.execute.mock.calls).toEqual([
     [{ ...expected, trigger: "select" }],
@@ -275,17 +244,17 @@ function fixture(
   };
   const headlights = { execute: vi.fn() };
   const ceilingLights = { execute: vi.fn() };
-  const usesBefore = game.use.mock.calls.length;
+  const usesBefore = onItemUse.mock.calls.length;
   register({
     useCases: { place, headlights, ceilingLights } as unknown as UseCases,
   });
   // Placement subscribes to block interactions last.
-  const before = game.before.mock.calls.at(-1)?.[0];
-  const uses = game.use.mock.calls
+  const before = onPlayerInteractWithBlock.mock.calls.at(-1)?.[0];
+  const uses = onItemUse.mock.calls
     .slice(usesBefore)
     .map(([handler]) => handler);
   if (!before || uses.length !== 4) throw new Error("subscriptions missing");
-  game.run.mockClear();
+  fakeBedrock.system.run.mockClear();
   const event = {
     isFirstEvent: true,
     itemStack: { typeId },
@@ -314,9 +283,9 @@ function fixture(
     },
     // system.run callbacks run on the next tick.
     nextTick: () => {
-      game.currentTick++;
-      for (const [callback] of game.run.mock.calls) callback();
-      game.run.mockClear();
+      fakeBedrock.tick++;
+      for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
+      fakeBedrock.system.run.mockClear();
     },
   };
 }
@@ -331,8 +300,9 @@ const boatAt = (blockLocation: At) => ({
 });
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.clearAllMocks();
-  game.currentTick = 10;
+  fakeBedrock.tick = 10;
 });
 
 it("places the boat at the water surface on the next tick from the bed's top face, and not from a dry side or bottom face", async () => {
@@ -470,9 +440,9 @@ it("limits deferred placement and itemUse to one placement on their execution ti
         f.nextTick();
         f.use();
       } else {
-        game.currentTick++;
+        fakeBedrock.tick++;
         f.use();
-        game.currentTick--;
+        fakeBedrock.tick--;
         f.nextTick();
       }
       expect(f.place.execute).toHaveBeenCalledTimes(1);
@@ -614,7 +584,7 @@ it("switches the headlights of the ridden vehicle when its rider interacts with 
   ).toBe(false);
   expect(send(undefined, ridden)).toBe(false);
   expect(send("minecraft:stick", ridden)).toBe(false);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
   expect(send(HEADLIGHT_SWITCH_TYPE, ridden)).toBe(true);
   expect(f.headlights.execute).not.toHaveBeenCalled();
   f.nextTick();
@@ -642,7 +612,7 @@ function lightSwitchFixture(
   };
   // The boat leaves boarding to the engine here, so only the switch acts (ADR 0120).
   const board = { execute: vi.fn(() => false) };
-  const usesBefore = game.use.mock.calls.length;
+  const usesBefore = onItemUse.mock.calls.length;
   const entityPresses = vi.mocked(
     world.beforeEvents.playerInteractWithEntity.subscribe,
   );
@@ -653,13 +623,16 @@ function lightSwitchFixture(
     laterSwitchTargets,
   });
   // Decor, gifts, the switch, then placement subscribe to block presses.
-  const onBlock = defined(game.before.mock.calls.at(-2)?.[0], "block press");
+  const onBlock = defined(
+    onPlayerInteractWithBlock.mock.calls.at(-2)?.[0],
+    "block press",
+  );
   // The stand-ins, then the switch subscribe to entity presses (ADR 0115, 0116).
   const onEntity = entityPresses.mock.calls
     .slice(entityPressesBefore)
     .map(([h]) => h);
-  const uses = game.use.mock.calls.slice(usesBefore).map(([h]) => h);
-  game.run.mockClear();
+  const uses = onItemUse.mock.calls.slice(usesBefore).map(([h]) => h);
+  fakeBedrock.system.run.mockClear();
   const player = {
     id: "player",
     isValid: true,
@@ -699,8 +672,8 @@ function lightSwitchFixture(
       return ev.cancel;
     },
     nextTick: () => {
-      for (const [callback] of game.run.mock.calls) callback();
-      game.run.mockClear();
+      for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
+      fakeBedrock.system.run.mockClear();
     },
   };
 }
@@ -828,7 +801,7 @@ it("takes a switch press on a block in a room on the next tick, cancelled, and l
   const f = lightSwitchFixture();
   expect(f.pressBlock(true, "minecraft:stick")).toBe(false);
   expect(f.pressBlock(false)).toBe(true);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
   expect(f.pressBlock()).toBe(true);
   expect(f.ceilingLights.execute).not.toHaveBeenCalled();
   f.nextTick();
@@ -840,7 +813,7 @@ it("takes a switch press on a block in a room on the next tick, cancelled, and l
   expect(rider.pressBlock()).toBe(false);
   const outside = lightSwitchFixture(undefined, () => undefined);
   expect(outside.pressBlock()).toBe(false);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
 });
 
 it("takes a switch press on the camper whose room the player stands in, and not on another vehicle (ADR 0115)", () => {
@@ -861,7 +834,7 @@ it("leaves block and vehicle presses alone on a dock cell from which the switch 
     false,
   );
   expect(f.ceilingLights.canSwitch).toHaveBeenCalledWith(inRoom);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
 });
 
 it("removes an orphan deck seat that loads with a chunk, but not one that is just spawned", () => {
@@ -958,7 +931,7 @@ it("forgets a removed vehicle by the chunk at its location, and passes vehicle d
         location: { x: 1, y: 2, z: 3 },
       },
     } as unknown as EntityRemoveBeforeEvent);
-  game.run.mockClear();
+  fakeBedrock.system.run.mockClear();
   removing("loaded", ENTITY_TYPE.suv, () => ({}));
   removing("unloaded", ENTITY_TYPE.suv, () => undefined);
   removing("thrown", ENTITY_TYPE.camper, () => {
@@ -966,7 +939,7 @@ it("forgets a removed vehicle by the chunk at its location, and passes vehicle d
   });
   removing("cow", "minecraft:cow", () => ({}));
   expect(limit.removed).not.toHaveBeenCalled();
-  for (const [callback] of game.run.mock.calls) callback();
+  for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
   expect(limit.removed.mock.calls).toEqual([
     ["loaded", true],
     ["unloaded", false],
@@ -987,10 +960,10 @@ it("cancels a player's break only of a block a held vehicle laid (ADR 0096)", ()
   register({
     blockOwner: owner,
   });
-  const handler = game.breakBlock.mock.calls.at(-1)?.[0];
+  const handler = onPlayerBreakBlock.mock.calls.at(-1)?.[0];
   if (!handler) throw new Error("playerBreakBlock not subscribed");
   // Registration itself schedules work through system.run; only the guard is checked.
-  game.run.mockClear();
+  fakeBedrock.system.run.mockClear();
   const cell = { x: 1, y: 64, z: 2 };
   const breakAt = () => {
     const event = {
@@ -1009,11 +982,11 @@ it("cancels a player's break only of a block a held vehicle laid (ADR 0096)", ()
   );
   owner.mockReturnValue(asVehicleId("camper"));
   expect(breakAt().cancel).toBe(true);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
 });
 
 it("registers door interactions during startup and dispatches only owned doors", () => {
-  const before = game.startup.mock.calls.length;
+  const before = onStartup.mock.calls.length;
   const door = { execute: vi.fn() };
   const owner =
     vi.fn<(dimensionId: string, cell: At) => VehicleId | undefined>();
@@ -1021,7 +994,7 @@ it("registers door interactions during startup and dispatches only owned doors",
     useCases: { door } as unknown as UseCases,
     doorOwner: owner,
   });
-  const startups = game.startup.mock.calls.slice(before);
+  const startups = onStartup.mock.calls.slice(before);
   if (startups.length === 0)
     throw new Error("startup not subscribed synchronously");
   const registerCustomComponent =
@@ -1048,7 +1021,7 @@ it("registers door interactions during startup and dispatches only owned doors",
 });
 
 it("registers bed interactions during startup and passes the player, dimension, and cell (ADR 0092)", () => {
-  const before = game.startup.mock.calls.length;
+  const before = onStartup.mock.calls.length;
   const bed = { execute: vi.fn() };
   register({
     useCases: { bed } as unknown as UseCases,
@@ -1056,7 +1029,7 @@ it("registers bed interactions during startup and passes the player, dimension, 
   });
   const registerCustomComponent =
     vi.fn<(name: string, component: BlockCustomComponent) => void>();
-  for (const [startup] of game.startup.mock.calls.slice(before)) {
+  for (const [startup] of onStartup.mock.calls.slice(before)) {
     startup({
       blockComponentRegistry: { registerCustomComponent },
     } as unknown as StartupEvent);
@@ -1091,7 +1064,7 @@ it("registers bed interactions during startup and passes the player, dimension, 
 });
 
 it("resolves an owned camper bed press to its spawn cell (ADR 0182)", () => {
-  const before = game.startup.mock.calls.length;
+  const before = onStartup.mock.calls.length;
   const bed = { execute: vi.fn() };
   const spawn = { x: 0, y: 65, z: -3 };
   const bedSpawnCell = { execute: vi.fn(() => spawn) };
@@ -1104,7 +1077,7 @@ it("resolves an owned camper bed press to its spawn cell (ADR 0182)", () => {
   });
   const registerCustomComponent =
     vi.fn<(name: string, component: BlockCustomComponent) => void>();
-  for (const [startup] of game.startup.mock.calls.slice(before)) {
+  for (const [startup] of onStartup.mock.calls.slice(before)) {
     startup({
       blockComponentRegistry: { registerCustomComponent },
     } as unknown as StartupEvent);
@@ -1138,7 +1111,7 @@ it("resolves an owned camper bed press to its spawn cell (ADR 0182)", () => {
 });
 
 it("registers shower-toilet presses during startup and sends an empty hand's press with the player's feet to the camper (ADR 0098, 0118)", async () => {
-  const before = game.startup.mock.calls.length;
+  const before = onStartup.mock.calls.length;
   const showerToilet = { execute: vi.fn() };
   const owner = vi.fn<(dimensionId: string, cell: At) => VehicleId | undefined>(
     () => asVehicleId("camper"),
@@ -1149,7 +1122,7 @@ it("registers shower-toilet presses during startup and sends an empty hand's pre
   });
   const registerCustomComponent =
     vi.fn<(name: string, component: BlockCustomComponent) => void>();
-  for (const [startup] of game.startup.mock.calls.slice(before))
+  for (const [startup] of onStartup.mock.calls.slice(before))
     startup({
       blockComponentRegistry: { registerCustomComponent },
     } as unknown as StartupEvent);
@@ -1222,7 +1195,7 @@ it("registers the drive, hints, and radar in tick order", () => {
     SPEC.radarScanInterval,
   ]);
   for (const [callback] of intervals) callback();
-  expect(drive.execute).toHaveBeenCalledWith(game.currentTick);
+  expect(drive.execute).toHaveBeenCalledWith(fakeBedrock.tick);
   expect(hints.execute).toHaveBeenCalledOnce();
   expect(radar.execute).toHaveBeenCalledOnce();
   expect(hints.execute.mock.invocationCallOrder[0]).toBeLessThan(
@@ -1240,14 +1213,17 @@ function decorFixture() {
   const owner = vi.fn<(dimensionId: string, cell: At) => VehicleId | undefined>(
     () => asVehicleId("car"),
   );
-  const before = game.before.mock.calls.length;
-  const startupsBefore = game.startup.mock.calls.length;
+  const before = onPlayerInteractWithBlock.mock.calls.length;
+  const startupsBefore = onStartup.mock.calls.length;
   register({
     useCases: { placeDecor, removeDecor, storage } as unknown as UseCases,
     cellOwner: owner,
   });
-  const handler = defined(game.before.mock.calls[before], "decor handler")[0];
-  game.run.mockClear();
+  const handler = defined(
+    onPlayerInteractWithBlock.mock.calls[before],
+    "decor handler",
+  )[0];
+  fakeBedrock.system.run.mockClear();
   const event = (overrides: Record<string, unknown> = {}) => ({
     isFirstEvent: true,
     cancel: false,
@@ -1256,11 +1232,9 @@ function decorFixture() {
       typeId: CAMPER_FLOOR_BLOCK,
       location: { x: 1, y: 64, z: 2 },
       dimension: { id: "minecraft:overworld" },
-      permutation: {
-        getAllStates: (): Record<string, number> => ({
-          "yasu_ride:height": 12,
-        }),
-      },
+      permutation: BlockPermutation.resolve(CAMPER_FLOOR_BLOCK, {
+        "yasu_ride:height": 12,
+      }),
     },
     blockFace: "Up",
     // The engine reports y as 1 minus the real height (ADR 0111).
@@ -1307,7 +1281,7 @@ it("places held camping gear on a camper room, furniture, decor, or pair block o
     const ev = event({ blockFace });
     ev.block = { ...ev.block, typeId };
     if (typeId === CAMPER_FLOOR_BLOCK || typeId === pairDecorBlockId("table"))
-      ev.block = { ...ev.block, permutation: { getAllStates: () => ({}) } };
+      ev.block = { ...ev.block, permutation: BlockPermutation.resolve(typeId) };
     expect(send(ev).cancel).toBe(true);
     expect(owner).toHaveBeenCalledExactlyOnceWith("minecraft:overworld", {
       x: 1,
@@ -1315,7 +1289,7 @@ it("places held camping gear on a camper room, furniture, decor, or pair block o
       z: 2,
     });
     expect(placeDecor.execute).not.toHaveBeenCalled();
-    for (const [callback] of game.run.mock.calls) callback();
+    for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
     expect(placeDecor.execute).toHaveBeenCalledExactlyOnceWith({
       playerId: "p",
       vehicleId: "car",
@@ -1326,11 +1300,11 @@ it("places held camping gear on a camper room, furniture, decor, or pair block o
       fallback: "nearestFree",
       eye: { x: 1.5, y: 66.62, z: 2.5 },
     });
-    game.run.mockClear();
+    fakeBedrock.system.run.mockClear();
     const repeat = event({ isFirstEvent: false });
     repeat.block = { ...repeat.block, typeId };
     expect(send(repeat).cancel).toBe(true);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(fakeBedrock.system.run).not.toHaveBeenCalled();
   }
 });
 
@@ -1347,7 +1321,7 @@ it.each(["Touch", "KeyboardAndMouse"])(
     ev.player.inputInfo.lastInputModeUsed = mode;
     expect(send(ev).cancel).toBe(true);
     expect(storage.execute).not.toHaveBeenCalled();
-    for (const [run] of game.run.mock.calls) run();
+    for (const [run] of fakeBedrock.system.run.mock.calls) run();
     expect(storage.execute).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         cell: ev.block.location,
@@ -1373,20 +1347,20 @@ it("uses the same corrected touch point for the floor ray and ordinary placement
     direction: { x: 1.75 - eye.x, y: 65 - eye.y, z: 2.5 - eye.z },
     cell: ev.block.location,
   });
-  for (const [run] of game.run.mock.calls) run();
+  for (const [run] of fakeBedrock.system.run.mock.calls) run();
   expect(placeDecor.execute).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ point: { x: 1.75, y: 65, z: 2.5 } }),
   );
-  game.run.mockClear();
+  fakeBedrock.system.run.mockClear();
   // Another subscriber already cancelled this floor event, so a missed drawer gets no placement fallback.
   send(ev);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(fakeBedrock.system.run).not.toHaveBeenCalled();
 });
 
 it("suppresses duplicate itemUse for one tick after a handled block press or itemUse", () => {
-  const before = game.use.mock.calls.length;
+  const before = onItemUse.mock.calls.length;
   const { event, send, storage, placeDecor } = decorFixture();
-  const use = defined(game.use.mock.calls[before], "camper itemUse")[0];
+  const use = defined(onItemUse.mock.calls[before], "camper itemUse")[0];
   const ev = event({ itemStack: { typeId: "yasu_ride:mug_pair" } });
   const cell = ev.block.location;
   storage.drawerTarget.mockReturnValue({
@@ -1407,14 +1381,14 @@ it("suppresses duplicate itemUse for one tick after a handled block press or ite
   expect(send(ev).cancel).toBe(true);
   for (let tap = 0; tap < 2; tap++) {
     use(itemUse);
-    game.currentTick++;
+    fakeBedrock.tick++;
   }
   expect(placeDecor.execute).not.toHaveBeenCalled();
-  for (const [run] of game.run.mock.calls) run();
+  for (const [run] of fakeBedrock.system.run.mock.calls) run();
   expect(storage.execute).toHaveBeenCalledOnce();
   use(itemUse);
   use(itemUse);
-  game.currentTick++;
+  fakeBedrock.tick++;
   use(itemUse);
   expect(placeDecor.execute).toHaveBeenCalledTimes(1);
 });
@@ -1442,7 +1416,7 @@ it("leaves other items, other blocks, and cells no camper laid alone", () => {
   for (const run of cases) {
     const f = decorFixture();
     expect(run(f).cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(fakeBedrock.system.run).not.toHaveBeenCalled();
   }
 });
 
@@ -1497,7 +1471,7 @@ it("places held camping gear on the dinette slot under a pressed deck seat inste
     expect(sendSeat(seatEvent()).cancel).toBe(true);
     expect(owner).toHaveBeenCalledExactlyOnceWith("minecraft:overworld", slot);
     expect(placeDecor.execute).not.toHaveBeenCalled();
-    for (const [callback] of game.run.mock.calls) callback();
+    for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
     expect(placeDecor.execute).toHaveBeenCalledExactlyOnceWith({
       playerId: "p",
       vehicleId: "car",
@@ -1507,17 +1481,17 @@ it("places held camping gear on the dinette slot under a pressed deck seat inste
       hotbarSlot: 3,
       fallback: "none",
     });
-    game.run.mockClear();
+    fakeBedrock.system.run.mockClear();
     expect(sendSeat(seatEvent()).cancel).toBe(true);
     // A held touch repeats every 4 to 6 ticks; each repeat restarts the idle time.
     for (const gap of [1, 5, 9]) {
-      game.currentTick += gap;
+      fakeBedrock.tick += gap;
       expect(sendSeat(seatEvent()).cancel).toBe(true);
     }
-    expect(game.run).not.toHaveBeenCalled();
-    game.currentTick += 10;
+    expect(fakeBedrock.system.run).not.toHaveBeenCalled();
+    fakeBedrock.tick += 10;
     expect(sendSeat(seatEvent()).cancel).toBe(true);
-    expect(game.run).toHaveBeenCalledOnce();
+    expect(fakeBedrock.system.run).toHaveBeenCalledOnce();
   }
 });
 
@@ -1544,7 +1518,7 @@ it("lets a player sit on a deck seat with an empty hand, other items, no slot un
   for (const run of cases) {
     const f = seatFixture();
     expect(run(f).cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(fakeBedrock.system.run).not.toHaveBeenCalled();
   }
   for (const f of [
     seatFixture(null),
@@ -1553,7 +1527,7 @@ it("lets a player sit on a deck seat with an empty hand, other items, no slot un
   ]) {
     expect(f.sendSeat(f.seatEvent()).cancel).toBe(false);
     expect(f.owner).not.toHaveBeenCalled();
-    expect(game.run).not.toHaveBeenCalled();
+    expect(fakeBedrock.system.run).not.toHaveBeenCalled();
   }
 });
 
@@ -1563,7 +1537,7 @@ it("leaves empty-hand presses on room blocks alone (ADR 0098)", () => {
     const ev = event({ itemStack: undefined });
     ev.block = { ...ev.block, typeId };
     expect(send(ev).cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(fakeBedrock.system.run).not.toHaveBeenCalled();
     expect(placeDecor.execute).not.toHaveBeenCalled();
   }
 });
@@ -1574,7 +1548,7 @@ it("places held camping gear pressed on the shower-toilet block like on any room
   ev.block = { ...ev.block, typeId: CAMPER_SHOWER_TOILET_BLOCK };
   expect(send(ev).cancel).toBe(true);
   expect(placeDecor.execute).not.toHaveBeenCalled();
-  for (const [callback] of game.run.mock.calls) callback();
+  for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
   expect(placeDecor.execute).toHaveBeenCalledExactlyOnceWith({
     playerId: "p",
     vehicleId: "car",
@@ -1591,7 +1565,7 @@ it("takes decor back on an empty-hand interaction with a decor block (ADR 0093)"
   const { removeDecor, owner, startupsBefore } = decorFixture();
   const registerCustomComponent =
     vi.fn<(name: string, component: BlockCustomComponent) => void>();
-  for (const [startup] of game.startup.mock.calls.slice(startupsBefore))
+  for (const [startup] of onStartup.mock.calls.slice(startupsBefore))
     startup({
       blockComponentRegistry: { registerCustomComponent },
     } as unknown as StartupEvent);
@@ -1611,7 +1585,7 @@ it("takes decor back on an empty-hand interaction with a decor block (ADR 0093)"
       block: {
         typeId: pairDecorBlockId("table"),
         location: cell,
-        permutation: { getAllStates: () => ({}) },
+        permutation: BlockPermutation.resolve(pairDecorBlockId("table")),
       },
       face: "Up",
       faceLocation: withFace ? { x: 0.25, y: 0.5, z: 0.75 } : undefined,
@@ -1649,7 +1623,7 @@ it("takes decor back on an empty-hand interaction with a decor block (ADR 0093)"
 });
 
 it("routes a storage component press to the upper drawer when raw y would select the lower drawer, and ignores a held item, no player, or no owner (ADR 0114)", () => {
-  const before = game.startup.mock.calls.length;
+  const before = onStartup.mock.calls.length;
   const cabinet = {
     execute: vi.fn<(request: { point?: At }) => void>(),
   };
@@ -1662,7 +1636,7 @@ it("routes a storage component press to the upper drawer when raw y would select
   });
   const registerCustomComponent =
     vi.fn<(name: string, component: BlockCustomComponent) => void>();
-  for (const [startup] of game.startup.mock.calls.slice(before))
+  for (const [startup] of onStartup.mock.calls.slice(before))
     startup({
       blockComponentRegistry: { registerCustomComponent },
     } as unknown as StartupEvent);
@@ -1681,7 +1655,7 @@ it("routes a storage component press to the upper drawer when raw y would select
       block: {
         typeId: pairDecorBlockId("drawers"),
         location: cell,
-        permutation: { getAllStates: () => ({}) },
+        permutation: BlockPermutation.resolve(pairDecorBlockId("drawers")),
       },
       face: "East",
       faceLocation: withFace ? { x: 0.5, y: 0.25, z: 0.125 } : undefined,
@@ -1732,9 +1706,9 @@ function registerGiftFixture() {
 }
 
 it("opens a gift box used in the air from the selected slot (ADR 0093)", async () => {
-  const usesBefore = game.use.mock.calls.length;
+  const usesBefore = onItemUse.mock.calls.length;
   const gift = registerGiftFixture();
-  const uses = game.use.mock.calls
+  const uses = onItemUse.mock.calls
     .slice(usesBefore)
     .map(([handler]) => handler);
   await fc.assert(
@@ -1768,10 +1742,10 @@ it("opens a gift box used in the air from the selected slot (ADR 0093)", async (
 });
 
 it("opens a gift box used on a block on the next tick and cancels the interaction (ADR 0093)", () => {
-  const beforeCount = game.before.mock.calls.length;
+  const beforeCount = onPlayerInteractWithBlock.mock.calls.length;
   const gift = registerGiftFixture();
-  game.run.mockClear();
-  const handlers = game.before.mock.calls
+  fakeBedrock.system.run.mockClear();
+  const handlers = onPlayerInteractWithBlock.mock.calls
     .slice(beforeCount)
     .map(([handler]) => handler);
   const interact = (typeId: string, isFirstEvent: boolean) => {
@@ -1793,9 +1767,9 @@ it("opens a gift box used on a block on the next tick and cancels the interactio
     return ev;
   };
   expect(interact(GIFT_ITEM.camping_gear_box, true).cancel).toBe(true);
-  expect(game.run).toHaveBeenCalledTimes(1);
+  expect(fakeBedrock.system.run).toHaveBeenCalledTimes(1);
   expect(gift.execute).not.toHaveBeenCalled();
-  for (const [callback] of game.run.mock.calls) callback();
+  for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
   expect(gift.execute).toHaveBeenCalledExactlyOnceWith({
     playerId: "player",
     gift: "camping_gear_box",
@@ -1805,10 +1779,10 @@ it("opens a gift box used on a block on the next tick and cancels the interactio
     [GIFT_ITEM.camping_gear_box, false],
     ["minecraft:stick", true],
   ] as const) {
-    game.run.mockClear();
+    fakeBedrock.system.run.mockClear();
     gift.execute.mockClear();
     expect(interact(typeId, isFirstEvent).cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(fakeBedrock.system.run).not.toHaveBeenCalled();
     expect(gift.execute).not.toHaveBeenCalled();
   }
 });
@@ -1939,7 +1913,7 @@ describe("camper bumper stand-in (ADR 0116)", () => {
           const board = { execute: vi.fn(() => chosen) };
           subscribe({ headlights, ceilingLights, board });
           // Only the callbacks the interaction schedules run below.
-          game.run.mockClear();
+          fakeBedrock.system.run.mockClear();
           const handlers = vi
             .mocked(world.beforeEvents.playerInteractWithEntity.subscribe)
             .mock.calls.slice(-2)
@@ -1974,7 +1948,8 @@ describe("camper bumper stand-in (ADR 0116)", () => {
             handler(ev as unknown as PlayerInteractWithEntityBeforeEvent);
           expect(ev.cancel).toBe(true);
           expect(rideable.addRider).not.toHaveBeenCalled();
-          for (const [callback] of game.run.mock.calls) callback();
+          for (const [callback] of fakeBedrock.system.run.mock.calls)
+            callback();
           // The switch never boards: the switch router and the vehicle's switch target
           // take it or leave it (ADR 0115).
           const boards =
@@ -2089,7 +2064,7 @@ describe("vehicle item switch routes", () => {
       claimsBlockPress: () => true,
       switchFor: vi.fn(),
     };
-    const usesBefore = game.use.mock.calls.length;
+    const usesBefore = onItemUse.mock.calls.length;
     const entities = vi.mocked(
       world.beforeEvents.playerInteractWithEntity.subscribe,
     );
@@ -2105,10 +2080,13 @@ describe("vehicle item switch routes", () => {
       } as unknown as UseCases,
       laterSwitchTargets: () => [later],
     });
-    const onBlock = defined(game.before.mock.calls.at(-2)?.[0], "block press");
+    const onBlock = defined(
+      onPlayerInteractWithBlock.mock.calls.at(-2)?.[0],
+      "block press",
+    );
     const onEntity = entities.mock.calls.slice(entitiesBefore).map(([h]) => h);
-    const uses = game.use.mock.calls.slice(usesBefore).map(([h]) => h);
-    game.run.mockClear();
+    const uses = onItemUse.mock.calls.slice(usesBefore).map(([h]) => h);
+    fakeBedrock.system.run.mockClear();
     let held: string | undefined;
     const player = {
       id: "player",
@@ -2170,8 +2148,8 @@ describe("vehicle item switch routes", () => {
         return ev;
       },
       nextTick() {
-        for (const [callback] of game.run.mock.calls) callback();
-        game.run.mockClear();
+        for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
+        fakeBedrock.system.run.mockClear();
       },
     };
   }
@@ -2371,7 +2349,7 @@ describe("vehicle item switch routes", () => {
         (mount, kind, target) => {
           const f = fixture(mount ?? null);
           expect(f.send(kind, bladeSwitchType, target).cancel).toBe(false);
-          expect(game.run).not.toHaveBeenCalled();
+          expect(fakeBedrock.system.run).not.toHaveBeenCalled();
           expect(f.equipment.execute).not.toHaveBeenCalled();
           expect(f.playSound).not.toHaveBeenCalled();
         },
@@ -2424,7 +2402,7 @@ it("routes corrected touch floor side-face points through the drawer ray", () =>
     f.storage.drawerTarget.mockReturnValue({ cell: counter });
     f.storage.execute.mockReturnValue(true);
     expect(f.send(ev).cancel).toBe(true);
-    for (const [callback] of game.run.mock.calls) callback();
+    for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
     expect(f.storage.drawerTarget).toHaveBeenCalledExactlyOnceWith("car", {
       eye: ev.player.getHeadLocation(),
       direction: { x: 0.5, y: 64.75 - 66.62, z: 0 },
@@ -2455,7 +2433,7 @@ it("routes keyboard and mouse drawer front presses with corrected side height wh
         ev.block = { ...ev.block, typeId: pairDecorBlockId("drawers") };
         f.storage.execute.mockReturnValue(true);
         expect(f.send(ev).cancel).toBe(true);
-        for (const [callback] of game.run.mock.calls) callback();
+        for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
         expect(f.storage.execute).toHaveBeenCalledExactlyOnceWith({
           playerId: "p",
           vehicleId: "car",
@@ -2466,9 +2444,9 @@ it("routes keyboard and mouse drawer front presses with corrected side height wh
           drawersSideFace: true,
         });
         expect(f.removeDecor.execute).not.toHaveBeenCalled();
-        game.run.mockClear();
+        fakeBedrock.system.run.mockClear();
         expect(f.send({ ...ev, isFirstEvent: false }).cancel).toBe(true);
-        expect(game.run).not.toHaveBeenCalled();
+        expect(fakeBedrock.system.run).not.toHaveBeenCalled();
       },
     ),
   );
@@ -2480,26 +2458,26 @@ it("opens a closed drawer with held gear, places on an open drawer, and routes t
   ev.block = { ...ev.block, typeId: pairDecorBlockId("drawers") };
   f.storage.execute.mockReturnValueOnce(true);
   f.send(ev);
-  for (const [callback] of game.run.mock.calls) callback();
+  for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
   expect(f.storage.execute).toHaveBeenLastCalledWith(
     expect.objectContaining({ openOnly: true, takeContents: false }),
   );
   expect(f.placeDecor.execute).not.toHaveBeenCalled();
-  game.run.mockClear();
+  fakeBedrock.system.run.mockClear();
   f.storage.execute.mockReturnValue(false);
   f.send(ev);
-  for (const [callback] of game.run.mock.calls) callback();
+  for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
   expect(f.placeDecor.execute).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       item: "percolator",
       point: { x: 1.25, y: 64.75, z: 2.5 },
     }),
   );
-  game.run.mockClear();
+  fakeBedrock.system.run.mockClear();
   const surface = f.event({ itemStack: undefined });
   surface.block = { ...surface.block, typeId: pairDecorBlockId("drawers") };
   f.send(surface);
-  for (const [callback] of game.run.mock.calls) callback();
+  for (const [callback] of fakeBedrock.system.run.mock.calls) callback();
   expect(f.removeDecor.execute).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({
       point: { x: 1.25, y: 64 + COUNTER_HEIGHT / 16, z: 2.5 },

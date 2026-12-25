@@ -14,12 +14,11 @@ import { NAMESPACE } from "../../shared/identifiers";
 import type { BedrockRoofTentOccupantWorld } from "../bedrock/bedrockRoofTentOccupantWorld";
 import { roofTentEntity } from "../bedrock/bedrockRoofTentWorld";
 import {
-  TEST_ROOF_TENT_DRIVER_SEAT_EVENT,
   TEST_ROOF_TENT_HIT_EVENT,
   TEST_ROOF_TENT_HOST_REMOVE_EVENT,
   TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT,
   TEST_ROOF_TENT_PLACE_EVENT,
-} from "../identifiers";
+} from "./identifiers";
 
 export function registerTestRoofTent(
   place: PlaceRoofTent,
@@ -27,7 +26,6 @@ export function registerTestRoofTent(
   guard: RoofTentHostGuard,
   occupants: BedrockRoofTentOccupantWorld,
   lookup: VehicleHostLookup,
-  driverOverrides: Map<string, string>,
 ): void {
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
@@ -85,14 +83,6 @@ export function registerTestRoofTent(
         if (!rider?.isValid) return;
         occupants.setOccupant(asRoofTentId(id), asPlayerId(riderId));
         occupants.moveInside(asPlayerId(riderId), asRoofTentId(id));
-      } else if (
-        ev.id === TEST_ROOF_TENT_DRIVER_SEAT_EVENT &&
-        parts.length === 2 &&
-        riderId &&
-        lookup(id).status === "present"
-      ) {
-        // Vehicle snapshots and the SUV's seats accept only players.
-        if (world.getEntity(riderId)?.isValid) driverOverrides.set(id, riderId);
       }
     },
     { namespaces: [NAMESPACE] },

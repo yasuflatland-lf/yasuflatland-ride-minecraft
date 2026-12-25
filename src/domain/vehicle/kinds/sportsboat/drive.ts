@@ -16,7 +16,7 @@ import {
 } from "../../equipment/equipment";
 import { MOTION } from "../../motion/constants";
 import { Hold, heldStep, pushesStick } from "../../motion/dock";
-import type { MotionLimits, TyreLimits } from "../../motion/limits";
+import type { TyreLimits } from "../../motion/limits";
 import {
   alignOnMount,
   type GroundInput,
@@ -30,7 +30,13 @@ import {
   stepMotion,
 } from "../../motion/motion";
 import { waterBelowAt, waterDepthAt } from "../../motion/water";
-import { DRIVER_SEAT, deckSeatRise, seatWorldPositions } from "../../seats";
+import {
+  DRIVER_SEAT,
+  deckSeatRise,
+  type SeatIndex,
+  seatIndex,
+  seatWorldPositions,
+} from "../../seats";
 import { SPEC } from "../../spec";
 import { SyncedCommands } from "../../syncedCommands";
 import { stepRoll, stepTrim } from "./attitude";
@@ -62,8 +68,14 @@ export const SPORTSBOAT_DRAG = Object.freeze({
 
 export const SPORTSBOAT_WATER: Medium = Object.freeze({
   drag: SPORTSBOAT_DRAG.initial,
-  // The drive overrides this with its own limits' maxSpeed; it stays so this is a complete Medium.
   maxSpeed: SPORTSBOAT_SPEC.maxSpeed,
+});
+
+// A beached hull has no handbrake and does not creep (beachedInput), so
+// stepMotion never reads these; the grip stands in for the handbrake grip.
+const BEACHED_TYRES: TyreLimits = Object.freeze({
+  handbrakeGrip: SPORTSBOAT_MOTION.grip,
+  creepSpeed: SPORTSBOAT_SPEC.creepSpeed,
 });
 
 function boundDrag(drag: number): number {
@@ -103,7 +115,7 @@ function dockAt(pose: HoldPose): Dock<DeckBlock> {
     seats: seatWorldPositions(pose, SPORTSBOAT_PROFILE.seats.positions).map(
       (at, i) => {
         const seat = { ...at, y: at.y + rise };
-        return i === DRIVER_SEAT ? { ...seat, driver: true } : seat;
+        return seatIndex(i) === DRIVER_SEAT ? { ...seat, driver: true } : seat;
       },
     ),
   };
@@ -143,7 +155,6 @@ export class SportsboatDrive implements Drive {
   private icebreakerOn: boolean;
   private readonly synced: SyncedCommands<SyncedValues>;
   private motion: MotionState;
-  private readonly beachedTyres: TyreLimits;
   private dragEstimate: number | undefined;
   private trim = 0;
   private roll = 0;
@@ -162,11 +173,7 @@ export class SportsboatDrive implements Drive {
     ],
   );
 
-  constructor(
-    yaw: number,
-    restored: RestoredOf<typeof SPORTSBOAT_ENTITY>,
-    private readonly limits: MotionLimits = SPORTSBOAT_MOTION,
-  ) {
+  constructor(yaw: number, restored: RestoredOf<typeof SPORTSBOAT_ENTITY>) {
     this.motion = initialMotion(yaw);
     this.icebreakerOn = restored.icebreaker === true;
     this.synced = new SyncedCommands<SyncedValues>()
@@ -176,12 +183,6 @@ export class SportsboatDrive implements Drive {
         value: this.icebreakerOn,
       });
     this.hold = new Hold(restored.docked === true);
-    // A beached hull has no handbrake and does not creep (beachedInput), so
-    // stepMotion never reads these; the grip stands in for the handbrake grip.
-    this.beachedTyres = Object.freeze({
-      handbrakeGrip: limits.grip,
-      creepSpeed: SPORTSBOAT_SPEC.creepSpeed,
-    });
   }
 
   get speed(): number {
@@ -192,24 +193,6 @@ export class SportsboatDrive implements Drive {
     return this.motion.yaw;
   }
 
-  /**
-   * A read-only snapshot of state the engine never reads back, for unit tests
-   * and in-game test scenarios only. Production code must not call it.
-   */
-  inspect(): Readonly<{
-    held: boolean;
-    waterDrag: number | undefined;
-    trim: number;
-    roll: number;
-  }> {
-    return {
-      held: this.hold.held !== undefined,
-      waterDrag: this.dragEstimate,
-      trim: this.trim,
-      roll: this.roll,
-    };
-  }
-
   onDriverMounted(driverYaw: number): void {
     // A held hull keeps its hold yaw, so turning the drive to the driver here
     // would point the seats and headlights away from the bow until undocking.
@@ -217,7 +200,7 @@ export class SportsboatDrive implements Drive {
     this.motion = alignOnMount(this.motion, driverYaw);
   }
 
-  onSeatVacated(_seat: number): readonly EngineCommand[] {
+  onSeatVacated(_seat: SeatIndex): readonly EngineCommand[] {
     return [];
   }
 
@@ -289,11 +272,10 @@ export class SportsboatDrive implements Drive {
         ctx.velocity,
         {
           ...SPORTSBOAT_WATER,
-          maxSpeed: this.limits.maxSpeed,
           drag: waterDrag,
           wallDrag: currentWaterDrag(this.dragEstimate),
         },
-        this.limits,
+        SPORTSBOAT_MOTION,
         SPORTSBOAT_SPEC.creepSpeed,
       );
       this.dragEstimate = waterDrag;
@@ -305,8 +287,8 @@ export class SportsboatDrive implements Drive {
         beachedInput(control),
         { velocity: ctx.velocity, onGround: ctx.onGround },
         () => 0,
-        this.limits,
-        this.beachedTyres,
+        SPORTSBOAT_MOTION,
+        BEACHED_TYRES,
       );
     }
     this.motion = step.state;
@@ -342,7 +324,7 @@ export class SportsboatDrive implements Drive {
         motion.speed,
         step.state.speed,
         afloat,
-        this.limits,
+        SPORTSBOAT_MOTION,
       );
       this.roll = stepRoll(
         this.roll,
@@ -350,7 +332,7 @@ export class SportsboatDrive implements Drive {
         step.state.yaw,
         step.state.speed,
         afloat,
-        this.limits,
+        SPORTSBOAT_MOTION,
       );
     }
     commands.push(...this.attitudeCommands());

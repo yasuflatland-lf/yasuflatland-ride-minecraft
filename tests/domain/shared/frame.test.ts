@@ -17,22 +17,18 @@ import {
   localPoint,
   rightOf,
 } from "../../../src/domain/shared/vec";
+import { coordinate, quarterYaw, yaw } from "../../support/arbitraries";
 
-const coordinate = fc.oneof(
+// Grid equality distinguishes signed zeros and values just off zero.
+const offset = fc.oneof(
   fc.constantFrom(-0, 0, -Number.EPSILON, Number.EPSILON),
-  fc.integer({ min: -16000, max: 16000 }).map((n) => n / 16),
-  fc.double({ min: -1024, max: 1024, noNaN: true }),
+  coordinate(),
 );
-const yaw = fc.oneof(
-  fc.constantFrom(-180, -90, -0, 0, 90, 180, 270, 360),
-  fc.integer({ min: -3600, max: 3600 }).map((n) => n / 10),
-  fc.double({ min: -360, max: 360, noNaN: true }),
-);
-const world = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const world = fc.record({ x: offset, y: offset, z: offset });
 const local = fc.record({
-  ahead: coordinate,
-  left: coordinate,
-  up: coordinate,
+  ahead: offset,
+  left: offset,
+  up: offset,
 });
 
 describe("LocalFrame", () => {
@@ -41,9 +37,10 @@ describe("LocalFrame", () => {
       fc.property(world, yaw, local, (origin, yaw, point) => {
         const frame = new LocalFrame(origin, yaw);
         const back = frame.toLocal(frame.toWorld(point));
-        expect(back.ahead).toBeCloseTo(point.ahead, 10);
-        expect(back.left).toBeCloseTo(point.left, 10);
-        expect(back.up).toBeCloseTo(point.up, 10);
+        // Subtracting world coordinates can lose a few billionths of a block.
+        expect(back.ahead).toBeCloseTo(point.ahead, 7);
+        expect(back.left).toBeCloseTo(point.left, 7);
+        expect(back.up).toBeCloseTo(point.up, 7);
       }),
     );
   });
@@ -86,24 +83,19 @@ describe("LocalFrame", () => {
 
   it("preserves fractional placements on exact grid axes bit for bit", async () => {
     await fc.assert(
-      fc.property(
-        world,
-        fc.constantFrom(0, 90, 180, 270),
-        local,
-        (origin, yaw, point) => {
-          const f = forward(yaw);
-          const ahead = { x: Math.round(f.x), z: Math.round(f.z) };
-          const left = leftOf(ahead);
-          const expected = {
-            x: origin.x + ahead.x * point.ahead + left.x * point.left,
-            y: origin.y + point.up,
-            z: origin.z + ahead.z * point.ahead + left.z * point.left,
-          };
-          expect(LocalFrame.grid(origin, yaw).toWorld(point)).toStrictEqual(
-            expected,
-          );
-        },
-      ),
+      fc.property(world, quarterYaw, local, (origin, yaw, point) => {
+        const f = forward(yaw);
+        const ahead = { x: Math.round(f.x), z: Math.round(f.z) };
+        const left = leftOf(ahead);
+        const expected = {
+          x: origin.x + ahead.x * point.ahead + left.x * point.left,
+          y: origin.y + point.up,
+          z: origin.z + ahead.z * point.ahead + left.z * point.left,
+        };
+        expect(LocalFrame.grid(origin, yaw).toWorld(point)).toStrictEqual(
+          expected,
+        );
+      }),
     );
   });
 

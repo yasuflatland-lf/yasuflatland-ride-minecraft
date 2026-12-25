@@ -76,11 +76,7 @@ export class UndoEdit {
       );
     } else {
       const record = entry.record;
-      const busy = session.beginEdit();
-      if (busy) {
-        this.feedback.showMessage(playerId, { message: busy });
-        return;
-      }
+      session.beginEdit();
       this.jobs.start(
         playerId,
         record.dimensionId,

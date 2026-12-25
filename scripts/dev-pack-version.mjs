@@ -8,6 +8,7 @@
 // over the packs' manifest.json files.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { readManifest } from "./lib/repo.mjs";
 
 // Releases bump the patch one at a time from small numbers (0.1.50), so a dev
 // patch from 10001 up cannot collide with one.
@@ -100,8 +101,6 @@ function readOptional(path) {
   }
 }
 
-const readJson = (path) => JSON.parse(readFileSync(path, "utf8"));
-
 // Bumps the counter in <dataDir>/dev-pack-version.json and writes the rewritten
 // manifests to <dataDir>/dev-manifests/<pack>/manifest.json.
 export function writeDevManifests({
@@ -117,15 +116,15 @@ export function writeDevManifests({
     throw new Error(
       `dev pack patch ${DEV_PATCH_BASE + counter} is above ${DEV_PATCH_MAX}, which Bedrock rejects; the time floor has run out`,
     );
-  const committedRp = readJson(join(packsDir, "yasu_ride_rp/manifest.json"));
+  const committedRp = readManifest("yasu_ride_rp", packsDir);
   const version = devPackVersion(committedRp.header.version, counter);
   const resourcePack = rewriteResourcePack(committedRp, version);
   const behaviorPack = rewriteBehaviorPack(
-    readJson(join(packsDir, "yasu_ride_bp/manifest.json")),
+    readManifest("yasu_ride_bp", packsDir),
     version,
   );
   const testBehaviorPack = rewriteTestBehaviorPack(
-    readJson(join(packsDir, "yasu_ride_test_bp/manifest.json")),
+    readManifest("yasu_ride_test_bp", packsDir),
     behaviorPack,
   );
   for (const [pack, manifest] of [

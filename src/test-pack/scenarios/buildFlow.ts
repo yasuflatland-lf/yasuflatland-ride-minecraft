@@ -15,7 +15,7 @@ import {
   sameBlockState,
 } from "../../domain/build/blockState";
 import type { BlockTap } from "../../domain/build/blockTap";
-import { boxOf, type CellBox, cellBox } from "../../domain/build/box";
+import { type CellBox, cellBox } from "../../domain/build/box";
 import { centeredBox } from "../../domain/build/clipboard/centered";
 import type { Clipboard } from "../../domain/build/clipboard/clipboard";
 import { buildMenu } from "../../domain/build/flow/menu";
@@ -48,6 +48,8 @@ import {
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
   TAP_TARGET_TYPE,
+} from "../../infrastructure/build/identifiers";
+import {
   TEST_EDIT_EVENT,
   TEST_INPUT_EVENT,
   TEST_MODE_EVENT,
@@ -55,7 +57,7 @@ import {
   TEST_RESULT_EVENT,
   TEST_TAP_EVENT,
   TEST_TAP_TARGET_EVENT,
-} from "../../infrastructure/build/identifiers";
+} from "../../infrastructure/build/testHooks/identifiers";
 import { LAID_BLOCK_TAG } from "../../infrastructure/shared/identifiers";
 import { type Arena, wait } from "../arena";
 import {
@@ -1647,7 +1649,7 @@ export function buildUndoItemEnd(a: Arena): Promise<Outcome> {
       const picked = await f.tap("air", next);
       const selected = line ? picked : await f.tap("fixHeight");
       const actual = selected.flow.selection?.box;
-      const expected = boxOf(start, next);
+      const expected = cellBox(start, next);
       check(
         selected.flow.kind === "selected" &&
           actual !== undefined &&

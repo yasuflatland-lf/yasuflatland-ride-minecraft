@@ -1,14 +1,21 @@
 import type { Dimension } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import {
   overflowExitSpot,
   seatExitSpot,
 } from "../../../../src/infrastructure/vehicle/bedrock/seatExitSpot";
+import {
+  BlockPermutation,
+  resetFakeBedrock,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const GROUND_TOP = 64;
 
@@ -29,7 +36,7 @@ function world(cells: Record<string, Cell> = {}): Dimension {
         typeId,
         isAir: cell.type === "air",
         isLiquid: cell.type === "water" || cell.type === "lava",
-        permutation: { getState: () => cell.height },
+        permutation: BlockPermutation.resolve(typeId, { height: cell.height }),
       };
     },
   } as unknown as Dimension;
@@ -94,6 +101,13 @@ describe("seatExitSpot", () => {
       expect(seatExitSpot(world({ "3,63,3": { type } }), at)).toBeUndefined();
     },
   );
+
+  it("keeps the engine's spot when the exit floor is magma", () => {
+    const at = { x: 3.5, y: GROUND_TOP, z: 3.5 };
+    expect(
+      seatExitSpot(world({ "3,63,3": { type: "magma" } }), at),
+    ).toBeUndefined();
+  });
 
   it("stands the player on top of ground lower than a full block that the tracks stand in", () => {
     const at = { x: 3.5, y: GROUND_TOP - 1 / 16, z: 3.5 };

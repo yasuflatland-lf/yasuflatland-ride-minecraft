@@ -6,22 +6,19 @@ import {
   bladeColumns,
   bladeEngaged,
   bladeFar,
+  bodyColumns,
   type CutReach,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
 import {
   BULLDOZER_SPEC,
   BULLDOZER_WIDE_BLADE,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
+import { position, yaw } from "../../../../support/arbitraries";
 
 const rule = BULLDOZER_SPEC.blade;
 const RUN: CutReach = { kind: "run" };
 const FLYING: CutReach = { kind: "fixed", grounded: false };
-const pose = fc.record({
-  x: fc.double({ min: -1000, max: 1000, noNaN: true }),
-  y: fc.double({ min: -64, max: 319, noNaN: true }),
-  z: fc.double({ min: -1000, max: 1000, noNaN: true }),
-});
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
+const pose = position;
 const reach: fc.Arbitrary<CutReach> = fc.oneof(
   fc.constant(RUN),
   fc.boolean().map((grounded) => ({ kind: "fixed" as const, grounded })),
@@ -180,6 +177,30 @@ it("extends the far edge only as needed to cover every moving box corner", async
           far
         )
           expect(edge).toBe(far);
+      },
+    ),
+  );
+});
+
+it("gives body columns the same bottom and height fields as the blade", async () => {
+  await fc.assert(
+    fc.property(
+      pose,
+      yaw,
+      reach,
+      fc.constantFrom(rule, BULLDOZER_WIDE_BLADE),
+      (p, y, r, blade) => {
+        const [first] = bladeColumns(p, y, blade, r);
+        const body = bodyColumns(
+          p,
+          forward(y),
+          BULLDOZER_SPEC.hitboxFront,
+          blade,
+          r,
+        );
+        expect(body.length).toBeGreaterThan(0);
+        for (const column of body)
+          expect(column).toEqual({ ...first, x: column.x, z: column.z });
       },
     ),
   );

@@ -94,16 +94,6 @@ export const BUILD_MESSAGE: Readonly<
 export const STRUCTURES_EVENT = buildId("structures");
 export const LIST_STRUCTURES_EVENT = buildId("list_structures");
 
-export const TEST_TAP_EVENT = buildId("test_tap");
-export const TEST_TAP_TARGET_EVENT = buildId("test_tap_target");
-export const TEST_INPUT_EVENT = buildId("test_input");
-export const TEST_STRUCTURES_EVENT = buildId("test_structures");
-export const TEST_STRUCTURES_RESULT_EVENT = buildId("test_structures_result");
-export const TEST_MODE_EVENT = buildId("test_mode");
-export const TEST_PRESS_EVENT = buildId("test_press");
-export const TEST_EDIT_EVENT = buildId("test_edit");
-export const TEST_RESULT_EVENT = buildId("test_result");
-
 export const BUILD_FORM = {
   placerTitle: "yasu_build.form.placer_title",
   placerLift: "yasu_build.form.placer_lift",
@@ -111,6 +101,8 @@ export const BUILD_FORM = {
   lower: "yasu_build.form.lower",
   chooseStructure: "yasu_build.form.choose_structure",
   pickStructureTitle: "yasu_build.form.pick_structure_title",
+  structurePack: "yasu_build.form.structure_pack",
+  structurePackBody: "yasu_build.form.structure_pack_body",
   typeName: "yasu_build.form.type_name",
   typeNameLabel: "yasu_build.form.type_name_label",
   adjustHeight: "yasu_build.form.adjust_height",

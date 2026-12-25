@@ -1,10 +1,11 @@
 import type { Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import type { DeckSeatSpot } from "../../../../src/domain/vehicle/dock/dock";
 import { DECK_SEAT_REACH } from "../../../../src/domain/vehicle/kinds/index";
+import { seatIndex } from "../../../../src/domain/vehicle/seats";
 import {
   DeckSeats,
   deckSeatRide,
@@ -18,6 +19,14 @@ import {
   DECK_SEATS_PROPERTY,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { isStandableRoomBlock } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
+import {
+  FakeDynamicProperties,
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../../support/fakeBedrock";
+
+const { world } = fakeBedrock;
 
 it("resolves a rider's deck seat to its vehicle and seat index", () => {
   const { car, dimension } = fixture();
@@ -27,7 +36,7 @@ it("resolves a rider's deck seat to its vehicle and seat index", () => {
   const player = {
     getComponent: () => ({ entityRidingOn: seat }),
   } as unknown as import("@minecraft/server").Player;
-  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: 0 });
+  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: seatIndex(0) });
   car.setDynamicProperty(DECK_SEATS_PROPERTY, JSON.stringify([]));
   expect(deckSeatRide(player)).toBeUndefined();
 });
@@ -41,21 +50,23 @@ it("resolves no vehicle for a rider of a deck seat that lost its owner", () => {
   } as unknown as import("@minecraft/server").Player;
   // A seat left over from a removed vehicle must not give its rider a vehicle's controls.
   // The lookup would find the car for any id, so only the owner check can refuse.
-  game.getEntity.mockReturnValue(car);
+  world.getEntity.mockReturnValue(car);
   expect(deckSeatRide(player)).toBeUndefined();
-  game.getEntity.mockImplementation((id: string) => entities.get(id));
+  world.getEntity.mockImplementation((id: string) => entities.get(id));
   const cow = entity("cow", "minecraft:cow");
   cow.setDynamicProperty(DECK_SEATS_PROPERTY, JSON.stringify([seat.id]));
   seat.setDynamicProperty(DECK_SEAT_OF_PROPERTY, cow.id);
   expect(deckSeatRide(player)).toBeUndefined();
   seat.setDynamicProperty(DECK_SEAT_OF_PROPERTY, car.id);
-  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: 0 });
+  expect(deckSeatRide(player)).toEqual({ vehicle: car, seat: seatIndex(0) });
   boat.isValid = false;
   expect(deckSeatRide(player)).toBeUndefined();
 });
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const entities = new Map<string, ReturnType<typeof entity>>();
@@ -76,7 +87,7 @@ function fixture() {
     getEntities: vi.fn(() => [...entities.values()].filter((e) => e.isValid)),
   };
   function entity(id: string, typeId: string, at = { x: 0, y: 0, z: 0 }) {
-    const saved = new Map<string, unknown>();
+    const saved = new FakeDynamicProperties();
     const riders: { id: string; typeId: string }[] = [];
     const rideable = {
       getRiders: () => riders,
@@ -98,9 +109,7 @@ function fixture() {
       saved,
       riders,
       rideable,
-      getDynamicProperty: (key: string) => saved.get(key),
-      setDynamicProperty: (key: string, value: unknown) =>
-        saved.set(key, value),
+      ...withDynamicProperties({}, saved),
       getComponent: () => rideable,
       setRotation: vi.fn(),
       triggerEvent: vi.fn(),
@@ -115,7 +124,7 @@ function fixture() {
     return e;
   }
   const boat = entity("boat", "yasu_ride:sportsboat");
-  game.getEntity.mockImplementation((id: string) => entities.get(id));
+  world.getEntity.mockImplementation((id: string) => entities.get(id));
   return {
     boat,
     car: boat as unknown as Entity,

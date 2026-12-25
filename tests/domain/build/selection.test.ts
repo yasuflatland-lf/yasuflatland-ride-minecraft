@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   inDimension,
   selectionOf,
@@ -9,9 +9,15 @@ import {
 } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { cellIn } from "../../support/arbitraries";
 import { selectedBetween } from "../../support/buildSelection";
 
-const cell = fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() });
+// Selections can contain any signed 32-bit coordinates.
+const anyCell = fc.record({
+  x: fc.integer(),
+  y: fc.integer(),
+  z: fc.integer(),
+});
 const dimensionId = asDimensionId("minecraft:overworld");
 const material = blockStateOf("minecraft:oak_log", { pillar_axis: "x" });
 const origin = cellOf({ x: 0, y: 0, z: 0 });
@@ -19,18 +25,18 @@ const origin = cellOf({ x: 0, y: 0, z: 0 });
 it("replaces the box while retaining the dimension and material", async () => {
   await fc.assert(
     fc.property(
-      cell,
-      cell,
+      anyCell,
+      anyCell,
       fc.string(),
       fc.string(),
       (a, b, dimension, typeId) => {
-        const originalBox = boxOf(cellOf(a), cellOf(a));
+        const originalBox = cellBox(cellOf(a), cellOf(a));
         const selection = selectionOf(
           asDimensionId(dimension),
           originalBox,
           blockStateOf(typeId),
         );
-        const box = boxOf(cellOf(a), cellOf(b));
+        const box = cellBox(cellOf(a), cellOf(b));
         const result = withBox(selection, box);
         expect(result.box).toEqual(box);
         expect(result.dimensionId).toBe(selection.dimensionId);
@@ -42,14 +48,14 @@ it("replaces the box while retaining the dimension and material", async () => {
 });
 
 it("uses inclusive bounds for both endpoint orders", async () => {
-  const coordinate = fc.integer({ min: -12, max: 12 });
-  const endpoint = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+  // The tapped span must fit the copy volume to retain both endpoints.
+  const endpoint = cellIn(12);
   await fc.assert(
     fc.property(endpoint, endpoint, (a, b) => {
       const expected = {
         dimensionId,
         material,
-        box: boxOf(cellOf(a), cellOf(b)),
+        box: cellBox(cellOf(a), cellOf(b)),
       };
       for (const [from, to] of [
         [a, b],
@@ -68,7 +74,7 @@ it("uses inclusive bounds for both endpoint orders", async () => {
 });
 
 it("freezes the selection and its box corners", () => {
-  const selection = selectionOf(dimensionId, boxOf(origin, origin), material);
+  const selection = selectionOf(dimensionId, cellBox(origin, origin), material);
   for (const value of [
     selection,
     selection.box,
@@ -79,7 +85,7 @@ it("freezes the selection and its box corners", () => {
 });
 
 it("matches only the selected dimension", () => {
-  const selection = selectionOf(dimensionId, boxOf(origin, origin), material);
+  const selection = selectionOf(dimensionId, cellBox(origin, origin), material);
   expect(inDimension(selection, dimensionId)).toBe(true);
   expect(inDimension(selection, asDimensionId("minecraft:nether"))).toBe(false);
 });

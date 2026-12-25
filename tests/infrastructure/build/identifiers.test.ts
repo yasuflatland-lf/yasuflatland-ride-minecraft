@@ -10,11 +10,13 @@ import {
   SELECTION_WAND_TYPE,
   SPAWN_GLASS_TYPE,
   STRUCTURES_EVENT,
+} from "../../../src/infrastructure/build/identifiers";
+import {
   TEST_EDIT_EVENT,
   TEST_MODE_EVENT,
   TEST_RESULT_EVENT,
   TEST_TAP_EVENT,
-} from "../../../src/infrastructure/build/identifiers";
+} from "../../../src/infrastructure/build/testHooks/identifiers";
 
 it("defines items and test events in the build namespace", () => {
   expect(

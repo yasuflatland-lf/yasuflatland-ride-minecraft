@@ -14,9 +14,10 @@ import {
   type TopItem,
   type TopRect,
 } from "../../../src/domain/shared/tableTop";
+import { point2In } from "../../support/arbitraries";
 
-const coordinate = fc.double({ min: -40, max: 40, noNaN: true });
-const point = fc.record({ x: coordinate, z: coordinate });
+// Independent aims and items must overlap on a tabletop measured in pixels.
+const point = point2In(40);
 const size = fc.double({ min: 0.25, max: 20, noNaN: true });
 const footprint = fc.record({ halfX: size, halfZ: size });
 const item = fc.record({ at: point, footprint });

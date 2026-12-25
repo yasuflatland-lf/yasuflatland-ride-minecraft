@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { boxOf, cellBox, contains } from "../../../src/domain/build/box";
+import { cellBox, contains } from "../../../src/domain/build/box";
 import {
   roofPlacement,
   roofVolume,
@@ -30,16 +30,12 @@ import {
   sphereVolume,
 } from "../../../src/domain/build/volume/sphere";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { blockY, cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
 const base = fc
-  .tuple(
-    fc.record({ x: coordinate, y: coordinate, z: coordinate }),
-    fc.integer({ min: 1, max: 12 }),
-    fc.integer({ min: 1, max: 12 }),
-  )
+  .tuple(cell, fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 12 }))
   .map(([min, width, depth]) =>
-    boxOf(
+    cellBox(
       cellOf(min),
       cellOf({
         x: min.x + width - 1,
@@ -91,7 +87,7 @@ describe("heighted geometry", () => {
     "preserves %s roof cells, counts, and height caps",
     async (kind) => {
       await fc.assert(
-        fc.property(base, height, coordinate, (base, height, worldTopY) => {
+        fc.property(base, height, blockY, (base, height, worldTopY) => {
           const spec = { base, kind, height, style: "stepped" as const };
           const placement = placementOf(kind);
           for (const fill of fillStylesFor(kind)) {
@@ -142,7 +138,10 @@ describe("heighted geometry", () => {
     "rejects non-roof %s specs in roof geometry",
     (kind) => {
       const spec = {
-        base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+        base: cellBox(
+          cellOf({ x: 0, y: 0, z: 0 }),
+          cellOf({ x: 4, y: 0, z: 4 }),
+        ),
         kind,
         height: 3,
       };
@@ -154,7 +153,7 @@ describe("heighted geometry", () => {
 
   it.each(registeredKinds)("rejects tube fill for %s", (kind) => {
     const spec = {
-      base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+      base: cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
       kind,
       height: 3,
     };

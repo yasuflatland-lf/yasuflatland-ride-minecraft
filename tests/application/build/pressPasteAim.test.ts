@@ -7,13 +7,14 @@ import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteT
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf, cellsOf } from "../../../src/domain/build/box";
+import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -40,8 +41,6 @@ import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("p");
 const stone = blockStateOf("minecraft:stone");
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const face = fc.constantFrom<BlockFace>(
   "up",
   "down",
@@ -85,7 +84,7 @@ function setup(
     { facingOf: () => "east" },
   );
   const clipboard = structureClipboard(
-    boxOf(cellOf(block), cellOf({ ...block, x: block.x + 1 })),
+    cellBox(cellOf(block), cellOf({ ...block, x: block.x + 1 })),
     () => stone,
     structures,
   );

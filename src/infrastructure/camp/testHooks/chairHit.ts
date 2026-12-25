@@ -5,7 +5,7 @@ import { NAMESPACE } from "../../shared/identifiers";
 import {
   TEST_LOW_CHAIR_HIT_EVENT,
   TEST_NOGA_CHAIR_HIT_EVENT,
-} from "../identifiers";
+} from "./identifiers";
 
 const CHAIR_KIND_BY_TEST_EVENT = new Map<string, ChairKindId>([
   [TEST_LOW_CHAIR_HIT_EVENT, "low_chair"],

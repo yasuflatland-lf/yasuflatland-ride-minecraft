@@ -9,10 +9,7 @@ import {
 } from "../../../../../src/domain/shared/vec";
 import {
   type BodyEnds,
-  endBlocked,
-  endLanes,
   guardEnds,
-  lowestBlockingLayer,
 } from "../../../../../src/domain/vehicle/kinds/camper/bodyGuard";
 import {
   CAMPER_MOTION,
@@ -34,7 +31,25 @@ const ends: BodyEnds = {
   height: CAMPER_SPEC.carHeight,
   maxTravel: CAMPER_SPEC.bodyGuardMaxTravel,
 };
-const LANES = endLanes(ends.halfWidth);
+// In car form the step probe handles climbable obstacles in the bottom two layers.
+const CAR_SKIPPED_LAYERS = 2;
+
+function probedLanes(halfWidth: number) {
+  const lanes: number[] = [];
+  guardEnds(
+    motion(0, 0.5),
+    {
+      velocity: STILL,
+      solidAt: (offset) => {
+        if (offset.y === CAR_SKIPPED_LAYERS) lanes.push(-offset.x);
+        return false;
+      },
+    },
+    { ...ends, halfWidth },
+    "car",
+  );
+  return lanes;
+}
 const LAYERS = Math.ceil(ends.height);
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
@@ -58,6 +73,7 @@ const STILL: Vec3 = { x: 0, y: 0, z: 0 };
 const component = number(-1e300, 1e300);
 const impulse = fc.record({ x: fc.double(), z: fc.double() });
 const finiteVelocity = fc.record({ x: component, y: component, z: component });
+const LANES = probedLanes(ends.halfWidth);
 const blockingHit = fc
   .tuple(
     heading,
@@ -77,7 +93,9 @@ const blockingHit = fc
     fc.constantFrom(...LANES),
     fc.integer({ min: 0, max: 10 }),
   )
-  .filter(([, , , , form, layer]) => layer >= lowestBlockingLayer(form));
+  .filter(
+    ([, , , , form, layer]) => form !== "car" || layer >= CAR_SKIPPED_LAYERS,
+  );
 
 function motion(yaw: number, speed: number): MotionResult {
   return {
@@ -124,7 +142,7 @@ function travel(v: Vec3): number {
 
 /** Queries per tick: two layers in car form and four in the others, per lane, per block the end crosses. */
 function budget(form: Form, move: number): number {
-  const layers = LAYERS - lowestBlockingLayer(form);
+  const layers = form === "car" ? LAYERS - CAR_SKIPPED_LAYERS : LAYERS;
   return layers * LANES.length * (move <= 1 ? 1 : 2);
 }
 
@@ -203,7 +221,8 @@ describe("camper end lanes", () => {
   it("are center-most first, at most one block apart, and reach both sides of any body", async () => {
     await fc.assert(
       fc.property(number(0.1, 6), (halfWidth) => {
-        const lanes = endLanes(halfWidth);
+        const lanes = probedLanes(halfWidth);
+        expect(lanes.length).toBeGreaterThan(0);
         const side = halfWidth - 0.1;
         const sorted = [...lanes].sort((a, b) => a - b);
         expect(sorted[0]).toBeCloseTo(-side, 9);
@@ -214,32 +233,6 @@ describe("camper end lanes", () => {
         for (const [i, r] of reach.slice(1).entries())
           expect(r).toBeGreaterThanOrEqual((reach[i] ?? 0) - 1e-9);
       }),
-    );
-  });
-
-  it("finds a one-wide pillar in any cell across the body at a cardinal heading", async () => {
-    const side = ends.halfWidth - 0.1;
-    await fc.assert(
-      fc.property(
-        fc.constantFrom(0, 90, 180, 270),
-        position,
-        number(-side, side),
-        number(0, 1.5),
-        (yaw, at, lane, extra) => {
-          const reach = ends.front + extra;
-          const f = forward(yaw);
-          const r = rightOf(f);
-          const pillar = {
-            x: f.x * reach + r.x * lane,
-            y: 2,
-            z: f.z * reach + r.z * lane,
-          };
-          const sensor = world(at, [pillar]);
-          expect(
-            endBlocked(sensor.solidAt, f, ends.front, reach, ends, 2),
-          ).toBe(true);
-        },
-      ),
     );
   });
 });
@@ -261,7 +254,7 @@ describe("camper body end guard", () => {
             ends,
             form,
           );
-          const layers = LAYERS - lowestBlockingLayer(form);
+          const layers = form === "car" ? LAYERS - CAR_SKIPPED_LAYERS : LAYERS;
           expect(sensor.queries.length).toBeLessThanOrEqual(
             (Math.ceil(ends.maxTravel) + 1) * LANES.length * layers,
           );
@@ -632,7 +625,8 @@ describe("camper body end guard", () => {
         number(-side, side),
         number(0, 5),
         move,
-        (yaw, at, lateral, gap, step) => {
+        number(0, 1.5),
+        (yaw, at, lateral, gap, step, extra) => {
           const f = forward(yaw);
           const r = rightOf(f);
           const alongX = Math.abs(f.x) > 0.5;
@@ -644,6 +638,21 @@ describe("camper body end guard", () => {
             y: at.y,
             z: at.z + f.z * ends.front + r.z * lateral,
           };
+          const pillar = world(at, [
+            {
+              x: f.x * (ends.front + extra) + r.x * lateral,
+              y: 2,
+              z: f.z * (ends.front + extra) + r.z * lateral,
+            },
+          ]);
+          expect(
+            guardEnds(
+              { ...motion(yaw, 0.5), impulse: { x: extra, z: 0 } },
+              { velocity: STILL, solidAt: pillar.solidAt },
+              ends,
+              "car",
+            ).state.speed,
+          ).toBe(0);
           const row = Math.floor(across(front));
           const column =
             toward > 0
@@ -681,15 +690,13 @@ describe("camper body end guard", () => {
         const hit = endPoint(yaw, speed, STILL, 2, LANES[0]);
         const sensor = world(at, [hit]);
         expect(
-          endBlocked(
-            sensor.solidAt,
-            forward(yaw),
-            ends.front,
-            ends.front + travel(STILL),
+          guardEnds(
+            motion(yaw, speed),
+            { velocity: STILL, solidAt: sensor.solidAt },
             ends,
-            2,
-          ),
-        ).toBe(true);
+            "car",
+          ).state.speed,
+        ).toBe(0);
         expect(sensor.queries).toEqual([hit]);
       }),
     );

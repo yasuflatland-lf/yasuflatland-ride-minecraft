@@ -39,6 +39,7 @@ function fixture(
     itemsOnTop: (): readonly TopItem[] => [],
     spawnHosted: vi.fn(() => (failSpawn ? undefined : oven)),
     isAir: vi.fn(() => true),
+    occupancy: { isOccupied: vi.fn(() => false) },
     isOwnBlock: () => false,
     isVehicleSpace: () => false,
     hasDutchOvenNear: () => false,
@@ -157,6 +158,7 @@ const onPit = { player, pit, slot: 1 };
 it("places on the grill, consumes outside Creative, and covers the pit", () => {
   for (const creative of [true, false]) {
     const { actions, world } = fixture({ isCreative: () => creative });
+    vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
     expect(actions.placeOnFirePit(onPit)).toBe(true);
     expect(world.spawnDutchOven).toHaveBeenCalledWith(
       dimension,
@@ -287,6 +289,7 @@ it("stands a lidded oven at the aimed point with the table's yaw and consumes ou
           topHost: () => ({ dimension, at: { x: 4, y: 61, z: 5 }, yaw }),
           isCreative: () => creative,
         });
+        vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
         expect(placeOnCampTable(actions, { ...onTable, aim: { x, z } })).toBe(
           "placed",
         );
@@ -410,4 +413,16 @@ it("ignores missing ovens without starting their cooldown", () => {
   state = false;
   expect(actions.toggleLid(oven, 1)).toBe(true);
   expect(world.setSimmering).toHaveBeenCalledExactlyOnceWith(oven, true);
+});
+
+it("refuses when other gear stands in its cells and keeps the item", () => {
+  const { actions, world } = fixture();
+  vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
+  expect(actions.place(command)).toBe(false);
+  expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+    dimension,
+    [{ x: 4, y: 61, z: 5 }],
+  );
+  expect(world.consumeItem).not.toHaveBeenCalled();
+  expect(world.spawnDutchOven).not.toHaveBeenCalled();
 });

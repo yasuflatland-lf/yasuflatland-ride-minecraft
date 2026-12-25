@@ -8,13 +8,9 @@ import {
 import { CHAIR_SPEC } from "../../../src/domain/camp/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { cell, yaw } from "../../support/arbitraries";
 
 const FACES: BlockFace[] = ["up", "down", "north", "south", "east", "west"];
-const cell = fc.record({
-  x: fc.integer({ min: -1000, max: 1000 }),
-  y: fc.integer({ min: -64, max: 320 }),
-  z: fc.integer({ min: -1000, max: 1000 }),
-});
 
 /** The angle between two headings, in [0, 180]. */
 const angleBetween = (a: number, b: number) => {
@@ -37,19 +33,16 @@ describe("chairCell (ADR 0122)", () => {
 describe("chairYaw (ADR 0122)", () => {
   it("snaps to a step, stays in (-180, 180], and faces the player within half a step", async () => {
     await fc.assert(
-      fc.property(
-        fc.double({ min: -720, max: 720, noNaN: true }),
-        (playerYaw) => {
-          const yaw = chairYaw(playerYaw);
-          expect(Math.abs(yaw % CHAIR_SPEC.yawStep)).toBe(0);
-          expect(yaw).toBeGreaterThan(-180);
-          expect(yaw).toBeLessThanOrEqual(180);
-          expect(Object.is(yaw, -0)).toBe(false);
-          expect(angleBetween(yaw, playerYaw + 180)).toBeLessThanOrEqual(
-            CHAIR_SPEC.yawStep / 2 + 1e-9,
-          );
-        },
-      ),
+      fc.property(yaw, (playerYaw) => {
+        const yaw = chairYaw(playerYaw);
+        expect(Math.abs(yaw % CHAIR_SPEC.yawStep)).toBe(0);
+        expect(yaw).toBeGreaterThan(-180);
+        expect(yaw).toBeLessThanOrEqual(180);
+        expect(Object.is(yaw, -0)).toBe(false);
+        expect(angleBetween(yaw, playerYaw + 180)).toBeLessThanOrEqual(
+          CHAIR_SPEC.yawStep / 2 + 1e-9,
+        );
+      }),
     );
   });
 });

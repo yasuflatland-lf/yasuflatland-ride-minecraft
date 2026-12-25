@@ -11,14 +11,12 @@ import {
 } from "../../../src/domain/build/clipboard/ground";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { cellIn } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
 const side = fc.integer({ min: 1, max: 8 });
+// The ground probe scans every column of a small footprint.
 const box = fc
-  .tuple(
-    fc.record({ x: coordinate, y: coordinate, z: coordinate }),
-    fc.record({ x: side, y: side, z: side }),
-  )
+  .tuple(cellIn(100), fc.record({ x: side, y: side, z: side }))
   .map(([min, size]) => boxFromSize(cellOf(min), size));
 
 // A world column: its top ground cell, read only within [lowestY, fromY].

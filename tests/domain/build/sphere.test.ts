@@ -1,11 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import {
-  boxOf,
-  type CellBox,
-  cellBox,
-  contains,
-} from "../../../src/domain/build/box";
+import { type CellBox, cellBox, contains } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import {
   spherePlacement,
@@ -14,18 +9,16 @@ import {
 import type { HeightedSpec } from "../../../src/domain/build/volume/types";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
-const origin = fc
-  .record({ x: coordinate, y: coordinate, z: coordinate })
-  .map(cellOf);
+const origin = cell;
 const specOf = (
   min: Cell,
   width: number,
   height: number,
   depth: number,
 ): HeightedSpec => ({
-  base: boxOf(
+  base: cellBox(
     min,
     cellOf({
       x: min.x + width - 1,
@@ -314,14 +307,14 @@ describe("sphere outline", () => {
   });
 
   it("offers the same height range as the other solids", () => {
-    const base = boxOf(
+    const base = cellBox(
       cellOf({ x: 0, y: 300, z: 0 }),
       cellOf({ x: 3, y: 300, z: 3 }),
     );
     expect(sphereVolume.maxHeight(base, OVERWORLD_RANGE)).toBe(20);
     expect(
       sphereVolume.maxHeight(
-        boxOf(cellOf({ x: 0, y: 330, z: 0 }), cellOf({ x: 3, y: 330, z: 3 })),
+        cellBox(cellOf({ x: 0, y: 330, z: 0 }), cellOf({ x: 3, y: 330, z: 3 })),
         OVERWORLD_RANGE,
       ),
     ).toBe(1);

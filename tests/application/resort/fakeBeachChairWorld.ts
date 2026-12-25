@@ -9,6 +9,7 @@ import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
 export function fakeBeachChairWorld() {
   return {
     isAir: vi.fn<BeachChairWorld["isAir"]>(() => true),
+    occupancy: { isOccupied: vi.fn(() => false) },
     isOwnBlock: vi.fn(() => false),
     isSolidTop: vi.fn<BeachChairWorld["isSolidTop"]>(() => true),
     isVehicleSpace: vi.fn<BeachChairWorld["isVehicleSpace"]>(() => false),

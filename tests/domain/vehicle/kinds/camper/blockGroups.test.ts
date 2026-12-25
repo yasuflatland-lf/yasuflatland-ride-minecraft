@@ -1,13 +1,10 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { type Cell, cellOf } from "../../../../../src/domain/shared/cells";
+import type { Cell } from "../../../../../src/domain/shared/cells";
 import { readBlockGroups } from "../../../../../src/domain/vehicle/kinds/camper/blockGroups";
+import { cell } from "../../../../support/arbitraries";
 
 it("reads all groups in key order in one batch and returns the corresponding slices", async () => {
-  const coordinate = fc.integer({ min: -64, max: 64 });
-  const cell = fc
-    .record({ x: coordinate, y: coordinate, z: coordinate })
-    .map(cellOf);
   await fc.assert(
     fc.property(
       fc.dictionary(fc.string(), fc.array(cell)),

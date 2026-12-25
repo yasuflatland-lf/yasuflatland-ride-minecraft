@@ -42,10 +42,6 @@ export function facingFromYaw(yawDegrees: number): Facing {
   return FACINGS[(quarterOf(yawDegrees) + 2) % 4] as Facing;
 }
 
-export function parseFacing(value: string): Facing | undefined {
-  return FACINGS.find((facing) => facing === value.toLowerCase());
-}
-
 export function oppositeFacing(facing: Facing): Facing {
   return FACINGS[(FACINGS.indexOf(facing) + 2) % 4] as Facing;
 }

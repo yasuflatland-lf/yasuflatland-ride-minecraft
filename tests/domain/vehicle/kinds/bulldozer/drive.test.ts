@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { clamp, normalizeYaw } from "../../../../../src/domain/shared/vec";
+import { sweptBoxCells } from "../../../../../src/domain/vehicle/cutArea";
 import type {
   DriveStep,
   TickContext,
@@ -8,7 +9,11 @@ import type {
 import type { RawInput } from "../../../../../src/domain/vehicle/driveInput";
 import { toDriveInput } from "../../../../../src/domain/vehicle/driveInput";
 import type { EquipmentSwitch } from "../../../../../src/domain/vehicle/equipment/equipment";
-import { bladeColumns } from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
+import {
+  bladeColumns,
+  bodyColumns,
+  type CutReach,
+} from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
 import {
   BulldozerDrive,
   bulldozerHorizontalStep,
@@ -27,6 +32,7 @@ import {
   BULLDOZER_TYRES as tyres,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/profile";
 import {
+  type BladeRule,
   BULLDOZER_WIDE_BLADE,
   BULLDOZER_SPEC as S,
   BULLDOZER_TRANSFORMING as spec,
@@ -49,13 +55,38 @@ import {
 } from "../../../../../src/domain/vehicle/motion/transformingDrive";
 import { formCommands } from "../../../../../src/domain/vehicle/motion/transformingEntity";
 import { ramHalfWidthLimit } from "../../../../../src/domain/vehicle/profile";
+import { DRIVER_SEAT } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
+import { yaw } from "../../../../support/arbitraries";
 import { propertyValue } from "../../../../support/engineCommands";
 import { type Body, engineStep } from "../../../../support/engineModel";
 import { waterSensors } from "../../../../support/waterDepth";
 
 const IDLE = { moveX: 0, moveY: 0, jump: false };
 const FORWARD = { ...IDLE, moveY: 1 };
+
+function tickMove(ctx: TickContext, out: DriveStep) {
+  return {
+    x: ctx.velocity.x + out.impulse.x,
+    z: ctx.velocity.z + out.impulse.z,
+  };
+}
+
+function expectedCut(
+  ctx: TickContext,
+  out: DriveStep,
+  heading: number,
+  rule: BladeRule,
+  reach: CutReach,
+) {
+  const move = tickMove(ctx, out);
+  const columns = [
+    ...bladeColumns(ctx.location, heading, rule, reach),
+    ...bodyColumns(ctx.location, move, S.hitboxFront, rule, reach),
+  ];
+  return [...new Map(columns.map((c) => [`${c.x},${c.z}`, c])).values()];
+}
+
 function context(depth = 0): TickContext {
   return {
     tick: 0,
@@ -68,7 +99,6 @@ function context(depth = 0): TickContext {
   };
 }
 const unit = fc.double({ min: -1, max: 1, noNaN: true });
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 it("never handbrakes or creeps; a sideways stick past pivotStick pivots and anything else drives straight", async () => {
   await fc.assert(
     fc.property(
@@ -423,9 +453,7 @@ it("cuts at speed with a fully lowered blade, a driver, and no pivot, including 
               ? ({ kind: "fixed", grounded: false } as const)
               : ({ kind: "run" } as const);
             expect(out.cut ?? []).toEqual(
-              shouldCut
-                ? bladeColumns(ctx.location, d.yaw, S.blade, reach)
-                : [],
+              shouldCut ? expectedCut(ctx, out, d.yaw, S.blade, reach) : [],
             );
             if (frame.action === "forward" && shouldCut) cutForward = true;
             if (frame.action === "hop") {
@@ -474,7 +502,7 @@ it("tunnels through rock under water from the pre-step location, without a shaft
   const { d, steps } = driveSubmarine(() => FORWARD, false);
   for (const { ctx, out } of steps.slice(5))
     expect(out.cut).toEqual(
-      bladeColumns(ctx.location, d.yaw, S.blade, {
+      expectedCut(ctx, out, d.yaw, S.blade, {
         kind: "fixed",
         grounded: false,
       }),
@@ -644,7 +672,7 @@ it("sends each track value only when it changes, and all again after resync", ()
 it("opens the left door for 2 seconds when the seat is taken or left", () => {
   for (const hook of ["onSeatTaken", "onSeatVacated"] as const) {
     const d = new BulldozerDrive(0, {});
-    expect(d[hook](0)).toEqual([]);
+    expect(d[hook](DRIVER_SEAT)).toEqual([]);
     let door = 0;
     for (let k = 1; k <= 55; k++) {
       const out = d.step(IDLE, { ...context(), tick: k });
@@ -653,9 +681,9 @@ it("opens the left door for 2 seconds when the seat is taken or left", () => {
         k < 10 ? k / 10 : k < 40 ? 1 : Math.max(0, (49 - k) / 10),
       );
     }
-    d[hook](0);
+    d[hook](DRIVER_SEAT);
     for (let k = 0; k < 30; k++) d.step(IDLE, context());
-    d[hook](0);
+    d[hook](DRIVER_SEAT);
     let last = 1;
     for (let k = 1; k <= 39; k++)
       last = Number(
@@ -780,7 +808,18 @@ it.each([false, true])(
               { mu: 0.69, drag: ctx.onGround ? 0.69 : 0.91 },
               ctx.onGround,
             ).body;
-            if (target || steps > 0) expect(out.cut).toBeUndefined();
+            if (target || steps > 0) {
+              const body = sweptBoxCells(
+                ctx.location,
+                tickMove(ctx, out),
+                S.hitboxFront,
+              );
+              const cut = out.cut ?? [];
+              expect(
+                cut.filter((c) => body.some((p) => p.x === c.x && p.z === c.z)),
+              ).toEqual([]);
+              expect(out.cut).toBeUndefined();
+            }
           });
         },
       ),
@@ -961,7 +1000,7 @@ it("uses the current blade rule for cuts and ram width across toggles", async ()
           if (raised || d.speed < 0) expect(out.cut).toBeUndefined();
           else
             expect(out.cut).toEqual(
-              bladeColumns(ctx.location, d.yaw, rule, { kind: "run" }),
+              expectedCut(ctx, out, d.yaw, rule, { kind: "run" }),
             );
           b = engineStep(b, out.impulse, { mu: 0.69 }).body;
         });

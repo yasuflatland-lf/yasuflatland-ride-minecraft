@@ -38,6 +38,7 @@ const NEUTRAL_GROUND: GroundInput = {
 
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
+// Integer hundredths keep the sampled decimal headings exact.
 const yaw = fc.integer({ min: -18000, max: 18000 }).map((n) => n / 100);
 const limits = fc.record({
   maxSpeed: number(0.2, 4),

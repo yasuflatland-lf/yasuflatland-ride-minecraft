@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, sizeOf, volume } from "../../../src/domain/build/box";
+import { cellBox, sizeOf, volume } from "../../../src/domain/build/box";
 import { anchorCornerOf } from "../../../src/domain/build/clipboard/anchorCorner";
 import { worldFront } from "../../../src/domain/build/clipboard/centered";
 import {
@@ -38,16 +38,15 @@ const faces: readonly BlockFace[] = [
   "west",
 ];
 const face = fc.constantFrom(...faces);
-const coordinate = fc.integer();
-const cell = fc
-  .record({ x: coordinate, y: coordinate, z: coordinate })
-  .map(cellOf);
+// Clipboard bounds cover the full signed 32-bit range.
+const int32 = fc.integer();
+const anyCell = fc.record({ x: int32, y: int32, z: int32 }).map(cellOf);
 const dimension = fc.integer({ min: 1, max: 32 });
 const clipboard: fc.Arbitrary<Clipboard> = fc
   .record({ x: dimension, y: dimension, z: dimension })
   .map((size) =>
     structureClipboard(
-      boxOf(
+      cellBox(
         cellOf({ x: 0, y: 0, z: 0 }),
         cellOf({ x: size.x - 1, y: size.y - 1, z: size.z - 1 }),
       ),
@@ -57,13 +56,13 @@ const clipboard: fc.Arbitrary<Clipboard> = fc
 it("builds the same clipboard as the copy and cut literals", async () => {
   await fc.assert(
     fc.property(
-      cell,
-      cell,
+      anyCell,
+      anyCell,
       fc.constantFrom(...FACINGS),
       fc.constantFrom("minecraft:stone", "minecraft:dirt"),
       fc.uuid(),
       (a, b, facing, materialId, rawHandle) => {
-        const box = boxOf(a, b);
+        const box = cellBox(a, b);
         const material = blockStateOf(materialId);
         const selection = selectionOf(
           asDimensionId("minecraft:overworld"),
@@ -120,7 +119,7 @@ it("four facings give distinct turns, preserve volume and swap horizontal extent
     fc.property(
       clipboard,
       fc.constantFrom(...FACINGS),
-      cell,
+      anyCell,
       face,
       (copied, facing, block, face) => {
         const clip = { ...copied, facing };
@@ -161,7 +160,7 @@ it("east-facing vertical-face targets reproduce the original positive-axis box",
   await fc.assert(
     fc.property(
       clipboard,
-      cell,
+      anyCell,
       fc.constantFrom<BlockFace>("up", "down"),
       (clip, block, face) => {
         const { anchor, box } = pasteTarget(
@@ -185,7 +184,7 @@ it("east-facing vertical-face targets reproduce the original positive-axis box",
           z: block.z + offset.z,
         });
         expect(box).toEqual(
-          boxOf(
+          cellBox(
             anchor,
             cellOf({
               x: anchor.x + clip.size.x - 1,
@@ -208,7 +207,7 @@ it("uses the explicit turn for the footprint independently of the facing", async
   await fc.assert(
     fc.property(
       clipboard,
-      cell,
+      anyCell,
       face,
       fc.constantFrom<QuarterTurn>(0, 1, 2, 3),
       (clip, block, face, turn) => {
@@ -240,7 +239,7 @@ it("marks the rotated front and tapped column only for centered targets", async 
   await fc.assert(
     fc.property(
       clipboard,
-      cell,
+      anyCell,
       fc.constantFrom(...FACINGS),
       fc.constantFrom<QuarterTurn>(0, 1, 2, 3),
       (clip, block, facing, turn) => {

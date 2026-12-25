@@ -23,7 +23,8 @@ const side = fc.constantFrom("min" as const, "max" as const);
 const corner = fc.record({ x: side, z: side });
 const extent = fc.integer({ min: 1 });
 const size = fc.record({ x: extent, y: extent, z: extent });
-const cell = fc
+// The saved coordinates cover the full signed 32-bit range.
+const anyCell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
 const face = fc.constantFrom<BlockFace>(
@@ -41,7 +42,7 @@ it("preserves corner aiming for rotated sizes, anchors, faces and turns", async 
     fc.property(
       size,
       corner,
-      cell,
+      anyCell,
       face,
       turn,
       (size, anchor, block, face, turn) => {
@@ -57,7 +58,7 @@ it("preserves corner aiming for rotated sizes, anchors, faces and turns", async 
 
 it("marks the rotated anchor corner on the bottom of any box", async () => {
   await fc.assert(
-    fc.property(cell, size, corner, turn, (min, size, anchor, turn) => {
+    fc.property(anyCell, size, corner, turn, (min, size, anchor, turn) => {
       const box = boxFromSize(min, size);
       const marker = markerCell(cornerPlacement(anchor), box, turn, min);
       expect(marker).toEqual(cornerCell(box, turnCorner(anchor, turn)));

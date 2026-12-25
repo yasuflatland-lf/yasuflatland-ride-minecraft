@@ -1,6 +1,7 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
 import { PlaceFurniture } from "../../../application/resort/placeFurniture";
 import type { TakeBackFurniture } from "../../../application/resort/takeBackFurniture";
+import type { HostedKindId } from "../../../application/shared/ports/hostedItem";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import type {
   FurnitureKind,
@@ -16,13 +17,18 @@ import {
 import { id } from "../../shared/identifiers";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { BedrockFurnitureWorld } from "../bedrock/bedrockFurnitureWorld";
+import { FURNITURE_IDS } from "../identifiers";
 import {
-  FURNITURE_IDS,
   TEST_FURNITURE_BLOCK,
   TEST_FURNITURE_HIT,
   TEST_FURNITURE_PLACE,
   TEST_FURNITURE_TOP,
-} from "../identifiers";
+} from "./identifiers";
+
+const HOSTED_KINDS: readonly HostedKindId[] = [
+  "gas_lantern" as HostedKindId,
+  "dutch_oven" as HostedKindId,
+];
 
 // Server-only hooks exercise production placement without a connected player (ADR 0010).
 export function registerTestFurniture(
@@ -67,7 +73,9 @@ export function registerTestFurniture(
       return true;
     }
   }
-  const place = new PlaceFurniture(new TestWorld(deps));
+  const place = new PlaceFurniture(
+    new TestWorld({ ...deps, occupancy: adapter.occupancy }),
+  );
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
       if (ev.sourceType !== ScriptEventSource.Server) return;
@@ -90,8 +98,7 @@ export function registerTestFurniture(
         const [kind, ...coordinates] = ev.message.trim().split(/\s+/);
         const [x, y, z] = coordinates.map(Number);
         if (
-          kind === undefined ||
-          !deps.topHosts.hasHostedKind(kind) ||
+          !HOSTED_KINDS.some((name) => name === kind) ||
           coordinates.length !== 3 ||
           x === undefined ||
           y === undefined ||

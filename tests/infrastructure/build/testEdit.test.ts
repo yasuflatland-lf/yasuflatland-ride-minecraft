@@ -1,6 +1,6 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
 import { LiftPlacement } from "../../../src/application/build/liftPlacement";
 import { LoadStructure } from "../../../src/application/build/loadStructure";
@@ -24,11 +24,11 @@ import {
   BedrockAimReader,
 } from "../../../src/infrastructure/build/bedrock/bedrockAimReader";
 import { BedrockFeedback } from "../../../src/infrastructure/build/bedrock/bedrockFeedback";
+import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
 import {
   TEST_EDIT_EVENT,
   TEST_RESULT_EVENT,
-} from "../../../src/infrastructure/build/identifiers";
-import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
+} from "../../../src/infrastructure/build/testHooks/identifiers";
 import { layerRay } from "../../../src/infrastructure/build/testHooks/layerRay";
 import { recordMessages } from "../../../src/infrastructure/build/testHooks/recordMessages";
 import { TestAimReader } from "../../../src/infrastructure/build/testHooks/testAim";
@@ -56,21 +56,21 @@ import {
   holdClipboard,
   selectBetween,
 } from "../../support/buildSession";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server" },
-  Direction: {},
-  MolangVariableMap: class {
-    setColorRGB() {}
-  },
-  InputMode: { Touch: "Touch" },
-  system: {
-    afterEvents: { scriptEventReceive: { subscribe: vi.fn() } },
-    sendScriptEvent: vi.fn(),
-    currentTick: 1,
-  },
-  world: { getAllPlayers: vi.fn(), getEntity: vi.fn() },
-}));
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 1;
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    Direction: {},
+    MolangVariableMap: class {
+      setColorRGB() {}
+    },
+    InputMode: { Touch: "Touch" },
+  }),
+);
 
 function setup() {
   vi.mocked(world.getEntity).mockReset();

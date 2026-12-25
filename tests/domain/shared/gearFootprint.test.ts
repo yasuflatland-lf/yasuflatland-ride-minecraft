@@ -8,11 +8,8 @@ import {
   footprintOrigin,
   footprintSupportCells,
 } from "../../../src/domain/shared/gearFootprint";
+import { cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -1000, max: 1000 });
-const cellArb = fc
-  .record({ x: coordinate, y: coordinate, z: coordinate })
-  .map(cellOf);
 const offsetsArb = fc.uniqueArray(
   fc.record({
     ahead: fc.integer({ min: -4, max: 4 }),
@@ -34,7 +31,7 @@ const facingArb = fc.constantFrom(
 describe("gear footprints", () => {
   it("rotates ordered offsets and recovers the floor cells from their centroid", async () => {
     await fc.assert(
-      fc.property(cellArb, offsetsArb, facingArb, (pressed, local, facing) => {
+      fc.property(cell, offsetsArb, facingArb, (pressed, local, facing) => {
         const offsets = footprintOffsets(local, facing);
         const floor = local.map(({ ahead, left }) =>
           cellOf({
@@ -48,14 +45,15 @@ describe("gear footprints", () => {
         expect(footprintSupportCells(floor)).toEqual(
           floor.map((cell) => ({ ...cell, y: pressed.y })),
         );
+        // Averaging world coordinates and adding a local centroid round differently.
         expect(origin.x).toBeCloseTo(
           floor.reduce((sum, cell) => sum + cell.x + 0.5, 0) / floor.length,
-          10,
+          7,
         );
         expect(origin.y).toBe(pressed.y + 1);
         expect(origin.z).toBeCloseTo(
           floor.reduce((sum, cell) => sum + cell.z + 0.5, 0) / floor.length,
-          10,
+          7,
         );
       }),
     );
@@ -64,7 +62,7 @@ describe("gear footprints", () => {
   it("expands floor cells in layer or column order", async () => {
     await fc.assert(
       fc.property(
-        fc.uniqueArray(cellArb, {
+        fc.uniqueArray(cell, {
           minLength: 1,
           maxLength: 8,
           selector: ({ x, z }) => `${x},${z}`,

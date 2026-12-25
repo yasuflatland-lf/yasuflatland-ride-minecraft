@@ -27,6 +27,7 @@ import {
   BULLDOZER_TRANSFORMING,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/spec";
 import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
+import { coordinate, position, yaw } from "../../../../support/arbitraries";
 
 const rule = BULLDOZER_SPEC.paver;
 const classes: CellClass[] = ["solid", "liquid", "open"];
@@ -44,8 +45,8 @@ const profileWith = (p: CellClass[], set: Record<number, CellClass>) => {
   return out;
 };
 
-const coordinate = fc.integer({ min: -1024, max: 1024 }).map((n) => n / 16);
-const feet = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const height = coordinate();
+const feet = position;
 
 it("sweeps only if the last non-airborne step paved", () => {
   const kind = fc.constantFrom<PaveStepKind>("paved", "airborne", "skipped");
@@ -85,7 +86,7 @@ it("sweeps across airborne steps only on the takeoff row", () => {
 
 it("same road height is reflexive, symmetric and determined by the reference row", () => {
   return fc.assert(
-    fc.property(coordinate, fc.integer({ min: -32, max: 32 }), (a, delta) => {
+    fc.property(height, fc.integer({ min: -32, max: 32 }), (a, delta) => {
       const b = a + delta / 16;
       expect(sameRoadHeight(a, a)).toBe(true);
       expect(sameRoadHeight(a, b)).toBe(sameRoadHeight(b, a));
@@ -162,11 +163,10 @@ it("roadPick handles drops of two or more", async () =>
   ));
 
 const pose = fc.record({
-  x: fc.double({ min: -200, max: 200, noNaN: true }),
+  x: coordinate(),
   y: fc.integer({ min: 0, max: 200 }).map((n) => n + 0.0),
-  z: fc.double({ min: -200, max: 200, noNaN: true }),
+  z: coordinate(),
 });
-const yawArb = fc.double({ min: -180, max: 180, noNaN: true });
 const speedArb = fc.oneof(
   fc.double({ min: 0.03, max: 0.45, noNaN: true }),
   fc.double({ min: -0.1, max: -0.03, noNaN: true }),
@@ -200,7 +200,7 @@ it.each(["car", "hover"] as const)(
     await fc.assert(
       fc.property(
         pose,
-        fc.oneof(fc.constantFrom(-180, -90, 0, 90), yawArb),
+        yaw,
         fc.double({
           min: rule.minSpeed,
           minExcluded: true,
@@ -256,7 +256,7 @@ it("uses the minimum strip after a move beyond maxSweep", async () =>
   await fc.assert(
     fc.property(
       pose,
-      yawArb,
+      yaw,
       speedArb,
       halfWidthArb,
       fc.double({ min: rule.maxSweep, minExcluded: true, noNaN: true }),
@@ -291,7 +291,7 @@ it("allows the largest one-tick move on the ground, after a boosted landing, and
 
 it("paveStep lays nothing through a failing gate", async () =>
   await fc.assert(
-    fc.property(pose, yawArb, speedArb, (p, yaw, speed) => {
+    fc.property(pose, yaw, speedArb, (p, yaw, speed) => {
       const open = (c: Vec3) =>
         c.y <= referenceRow(p.y) ? ("solid" as const) : ("open" as const);
       const ok = base(p, yaw, speed, 2.32);
@@ -311,7 +311,7 @@ it("paveStep keeps land cells on the trailing side unless over liquid", async ()
   await fc.assert(
     fc.property(
       pose,
-      yawArb,
+      yaw,
       speedArb,
       halfWidthArb,
       fc.integer({ min: 0, max: 50 }),
@@ -349,7 +349,7 @@ it("paveStep keeps flight cells in the flight row, clear of solids and of the bo
   await fc.assert(
     fc.property(
       pose,
-      yawArb,
+      yaw,
       speedArb,
       halfWidthArb,
       fc.integer({ min: 0, max: 50 }),
@@ -385,7 +385,7 @@ it("paveStep at the wide width contains the cells of the normal width", async ()
   await fc.assert(
     fc.property(
       pose,
-      yawArb,
+      yaw,
       speedArb,
       fc.constantFrom("car", "hover"),
       fc.integer({ min: 0, max: 50 }),

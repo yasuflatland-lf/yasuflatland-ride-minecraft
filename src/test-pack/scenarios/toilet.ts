@@ -1,10 +1,10 @@
 import { system } from "@minecraft/server";
 import { TOILET_SPEC } from "../../domain/resort/shows";
 import {
-  TEST_TOILET,
   TOILET_FLUSHING,
   TOILET_LID_OPEN,
 } from "../../infrastructure/resort/identifiers";
+import { TEST_TOILET } from "../../infrastructure/resort/testHooks/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
 import {

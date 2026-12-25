@@ -19,6 +19,7 @@ import {
   surfaceCellY,
 } from "../../../../src/domain/vehicle/placement/placement";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
+import { cell } from "../../../support/arbitraries";
 
 const insideFootprint = fc.record({
   dx: fc.integer({ min: -1, max: 1 }),
@@ -264,11 +265,6 @@ const add = (a: Vec3, b: Vec3) => ({
   x: a.x + b.x,
   y: a.y + b.y,
   z: a.z + b.z,
-});
-const cell = fc.record({
-  x: fc.integer({ min: -100, max: 100 }),
-  y: fc.integer({ min: -60, max: 300 }),
-  z: fc.integer({ min: -100, max: 100 }),
 });
 // Water cells scattered within two blocks of the clicked one.
 const near = fc.uniqueArray(

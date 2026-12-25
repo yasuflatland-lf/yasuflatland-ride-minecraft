@@ -1,28 +1,21 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   confirmedSelection,
   keptSelection,
 } from "../../../src/domain/build/flow/selectedFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
-import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 
-const cell = fc
-  .record({
-    x: fc.integer({ min: -100, max: 100 }),
-    y: fc.integer({ min: -100, max: 100 }),
-    z: fc.integer({ min: -100, max: 100 }),
-  })
-  .map(cellOf);
 const input = fc.tuple(cell, cell).map(([from, to]) => {
   const dimensionId = asDimensionId("minecraft:overworld");
   const material = blockStateOf("minecraft:stone");
   return {
     start: { dimensionId, cell: from, material },
-    selection: selectionOf(dimensionId, boxOf(from, to), material),
+    selection: selectionOf(dimensionId, cellBox(from, to), material),
     taps: { from, to },
   };
 });

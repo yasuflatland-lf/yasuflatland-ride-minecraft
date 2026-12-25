@@ -17,6 +17,7 @@ import {
   profileOf,
 } from "../../../../src/domain/vehicle/kinds/index";
 import type { VehicleProfile } from "../../../../src/domain/vehicle/profile";
+import { engineSlot } from "../../../../src/domain/vehicle/seats";
 import {
   type RiderHeld,
   type RiderView,
@@ -44,7 +45,7 @@ function rider(seat: number, tool?: string): RiderView {
   const at = defined(profile.seats.positions[seat], "seat");
   return riderView(`r${seat}`, {
     offset: { x: at.x, z: -at.z },
-    slot: seat,
+    slot: engineSlot(seat),
     held: { tool },
   });
 }
@@ -226,7 +227,7 @@ describe("bulldozer cab monitor", () => {
     const driver = (tool?: string): RiderView =>
       riderView("d", {
         offset: { x: seat.x, z: -seat.z },
-        slot: 0,
+        slot: engineSlot(0),
         held: { tool },
       });
     return {

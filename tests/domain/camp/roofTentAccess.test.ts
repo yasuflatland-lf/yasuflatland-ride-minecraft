@@ -13,13 +13,12 @@ import { forward, leftOf } from "../../../src/domain/shared/vec";
 import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { CAMPER_SPEC } from "../../../src/domain/vehicle/kinds/camper/spec";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
-
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
+import { coordinate, position, yaw } from "../../support/arbitraries";
 
-const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
 const host = fc.record({
-  location: fc.record({ x: coordinate, y: coordinate, z: coordinate }),
-  yaw: fc.double({ min: -10000, max: 10000, noNaN: true }),
+  location: position,
+  yaw,
 });
 const vehicles = [{ profile: SUV_PROFILE }, { profile: CAMPER_PROFILE }];
 
@@ -230,7 +229,7 @@ it("includes foot boundaries at every heading and host pose, allowing only float
         const radius = ROOF_TENT_SPEC.footActivation;
         const band = ROOF_TENT_SPEC.entranceBand;
         // Translation and trig can round a boundary point a few ulps outward.
-        const rounding = 1e-10;
+        const rounding = 1e-8;
         for (const sign of [-1, 1]) {
           const point = (r: number, height: number) => ({
             x: entrance.x + Math.cos(heading) * r,
@@ -243,8 +242,8 @@ it("includes foot boundaries at every heading and host pose, allowing only float
             boundary.z - entrance.z,
           );
           const height = Math.abs(boundary.y - host.location.y);
-          expect(distance).toBeCloseTo(radius, 10);
-          expect(height).toBeCloseTo(band, 10);
+          expect(distance).toBeCloseTo(radius, 7);
+          expect(height).toBeCloseTo(band, 7);
           if (!canStandAtFoot(mount, host, boundary)) {
             expect(distance > radius || height > band).toBe(true);
             expect(distance).toBeLessThanOrEqual(radius + rounding);
@@ -294,15 +293,15 @@ it("places the SUV foot at least 0.9 blocks beyond its body half width in host-l
       const localX =
         (entrance.x - host.location.x) * left.x +
         (entrance.z - host.location.z) * left.z;
-      expect(localX).toBeCloseTo(mount.entrance.x, 10);
-      expect(localX).toBeCloseTo(3.526625, 10);
+      expect(localX).toBeCloseTo(mount.entrance.x, 7);
+      expect(localX).toBeCloseTo(3.526625, 7);
       expect(localX - SUV_SPEC.bodyHalfWidth).toBeGreaterThanOrEqual(0.9);
       const front = forward(host.yaw);
       const localZ =
         (entrance.x - host.location.x) * front.x +
         (entrance.z - host.location.z) * front.z;
-      expect(localZ).toBeCloseTo(mount.entrance.z, 10);
-      expect(localZ).toBeCloseTo(-1.371875, 10);
+      expect(localZ).toBeCloseTo(mount.entrance.z, 7);
+      expect(localZ).toBeCloseTo(-1.371875, 7);
       expect(localZ).toBeLessThan(mount.anchor.z);
       expect(mount.entrance.z).toBe(SUV_SPEC.roofTentEntranceZ);
     }),
@@ -321,7 +320,7 @@ it.each([
   },
 ])("never activates a $name foot even at its entrance", async ({ mount }) => {
   await fc.assert(
-    fc.property(host, coordinate, (host, height) => {
+    fc.property(host, coordinate(), (host, height) => {
       expect(
         canStandAtFoot(mount, host, {
           ...entranceWorld(mount, host),

@@ -1,4 +1,5 @@
 import type { Entity } from "@minecraft/server";
+import { Player as EnginePlayer } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { FoldRoofTent } from "../../../src/application/camp/foldRoofTent";
@@ -9,6 +10,7 @@ import {
   ClearRoofTentSpawn,
   RoofTentCleanup,
 } from "../../../src/application/camp/roofTentRemoved";
+import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
 import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
 import { Repaint } from "../../../src/application/shared/repaint";
 import { asRoofTentId, type RoofTentId } from "../../../src/domain/camp/ids";
@@ -31,73 +33,38 @@ import { registerRoofTentLifecycle } from "../../../src/infrastructure/camp/bedr
 import { registerRoofTentOccupantCleanup } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentOccupantCleanup";
 import { registerRoofTentPlacement } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentPlacement";
 import { RoofTentHosts } from "../../../src/infrastructure/camp/bedrock/roofTentHosts";
+import { bedrockRoofTentPlayers } from "../../../src/infrastructure/camp/bedrock/roofTentPlayers";
 import * as ids from "../../../src/infrastructure/camp/identifiers";
+import * as testIds from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { registerTestRoofTent } from "../../../src/infrastructure/camp/testHooks/roofTent";
 import {
   BedrockVariantPaintWorld,
   paintEvent,
 } from "../../../src/infrastructure/shared/dyes";
 import { defined } from "../../support/defined";
+import {
+  fakeBedrock,
+  fireScriptEvent,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => {
-  const handlers = new Map<string, (ev: unknown) => void>();
-  const events = (prefix: string) =>
-    new Proxy(
-      {},
-      {
-        get: (_, name: string) => ({
-          subscribe: (callback: (ev: unknown) => void) =>
-            handlers.set(prefix + name, callback),
-        }),
-      },
-    );
-  return {
-    handlers,
-    entities: new Map<string, Entity>(),
-    run: vi.fn(),
-    runInterval: vi.fn(),
-    tick: 0,
-    before: events("before:"),
-    after: events("after:"),
-    script: events("script:"),
-    dimension: {
-      id: "minecraft:overworld",
-      getBlock: vi.fn(),
-      getEntities: vi.fn(),
-      spawnEntity: vi.fn(),
-      spawnItem: vi.fn(),
-      playSound: vi.fn(),
-    },
-    Player: class {},
-  };
-});
-vi.mock("@minecraft/server", () => ({
-  world: {
-    beforeEvents: game.before,
-    afterEvents: game.after,
-    getEntity: (id: string) => game.entities.get(id),
-    getDimension: () => game.dimension,
+const { events, system } = fakeBedrock;
+
+const game = {
+  entities: new Map<string, Entity>(),
+  dimension: {
+    id: "minecraft:overworld",
+    getBlock: vi.fn(),
+    getEntities: vi.fn(),
+    spawnEntity: vi.fn(),
+    spawnItem: vi.fn(),
+    playSound: vi.fn(),
   },
-  system: {
-    get currentTick() {
-      return game.tick;
-    },
-    run: game.run,
-    runInterval: game.runInterval,
-    afterEvents: game.script,
-  },
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-  Direction: { Up: "Up" },
-  ScriptEventSource: { Server: "Server" },
-  Player: game.Player,
-  GameMode: { Creative: "Creative" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+};
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 const DIM = asDimensionId("minecraft:overworld");
 const PLAYER = asPlayerId("player");
 const MOUNT = {
@@ -136,9 +103,7 @@ function entity(id = "tent", typeId = ids.ROOF_TENT_TYPE) {
     location: { x: 0.5, y: 2, z: 0.5 },
     getRotation: () => ({ x: 0, y: 0 }),
     setRotation: vi.fn(),
-    getDynamicProperty: (name: string) => props.get(name),
-    setDynamicProperty: (name: string, value: unknown) =>
-      props.set(name, value),
+    ...withDynamicProperties({}),
     getProperty: (name: string) => props.get(name),
     setProperty: (name: string, value: unknown) => props.set(name, value),
     getComponent: vi.fn(),
@@ -147,7 +112,9 @@ function entity(id = "tent", typeId = ids.ROOF_TENT_TYPE) {
     addEffect: vi.fn(),
     removeEffect: vi.fn(),
     remove: vi.fn(() => {
-      game.handlers.get("before:entityRemove")?.({ removedEntity: value });
+      events.handlers("world.beforeEvents.entityRemove").at(-1)?.({
+        removedEntity: value,
+      });
       value.isValid = false;
       game.entities.delete(id);
     }),
@@ -157,7 +124,7 @@ function entity(id = "tent", typeId = ids.ROOF_TENT_TYPE) {
 }
 function player() {
   const value = Object.assign(
-    new game.Player(),
+    Object.create(EnginePlayer.prototype) as object,
     entity("player", "minecraft:player"),
     {
       selectedSlotIndex: 0,
@@ -168,11 +135,7 @@ function player() {
   game.entities.set("player", value as never);
   return value;
 }
-function fire(name: string, event: unknown) {
-  const callback = game.handlers.get(name);
-  if (!callback) throw new Error(`No handler: ${name}`);
-  callback(event);
-}
+
 it("lists only loaded tents with a matching saved occupant", () => {
   for (const id of ["first", "second", "unloaded"])
     entity(id).setDynamicProperty(ids.ROOF_TENT_OCCUPANT_PROPERTY, PLAYER);
@@ -193,7 +156,7 @@ it("lists only loaded tents with a matching saved occupant", () => {
 
 function registerLifecycle(
   guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }),
-  hosts = new RoofTentHosts(host, new Map()),
+  hosts = new RoofTentHosts(host),
 ) {
   registerRoofTentLifecycle(occupants, guard, hosts, cleanup, (id) =>
     tents.isRemoving(id),
@@ -219,18 +182,20 @@ function spawn(hosted = true) {
   return tent;
 }
 beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.world.getEntity.mockImplementation((id) => game.entities.get(id));
+  fakeBedrock.world.getDimension.mockReturnValue(game.dimension);
   vi.clearAllMocks();
   game.dimension.playSound.mockReset();
-  game.handlers.clear();
+
   game.entities.clear();
-  game.tick = 1;
+  fakeBedrock.tick = 1;
   state = {
     status: "present",
     dimensionId: DIM,
     location: { x: 0, y: 0, z: 0 },
     yaw: 0,
     mount: MOUNT,
-    driverPresent: false,
     moving: false,
   };
   game.dimension.getEntities.mockImplementation(({ type }: { type: string }) =>
@@ -249,6 +214,7 @@ beforeEach(() => {
   leave = new LeaveRoofTent(occupants);
   cleanup = cleanupFor(occupants, leave);
   tents = new BedrockRoofTentWorld({
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCampSpace: () => false,
     spawned: (e) => occupants.remember(e, true),
@@ -400,31 +366,27 @@ it("defers and deduplicates placement, leaving unsupported vehicle interactions 
     cancel: false,
   });
   const first = event();
-  fire("before:playerInteractWithEntity", first);
-  fire("before:playerInteractWithEntity", event());
+  events.fire("world.beforeEvents.playerInteractWithEntity", first);
+  events.fire("world.beforeEvents.playerInteractWithEntity", event());
   expect(first.cancel).toBe(true);
-  expect(game.run).toHaveBeenCalledOnce();
+  expect(system.run).toHaveBeenCalledOnce();
   expect(execute).not.toHaveBeenCalled();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(execute).toHaveBeenCalledWith(
     expect.objectContaining({ target: { entityId: asVehicleId("host") } }),
   );
   state = { ...state, mount: undefined } as VehicleHostState;
   const unsupported = event();
-  fire("before:playerInteractWithEntity", unsupported);
+  events.fire("world.beforeEvents.playerInteractWithEntity", unsupported);
   expect(unsupported.cancel).toBe(false);
 });
-it.each(["roof_taken", "driver", "moving"] as const)(
+it.each(["roof_taken", "moving"] as const)(
   "leaves boarding uncancelled and silent when the roof is unavailable: %s",
   (reason) => {
     if (reason === "roof_taken") spawn();
     else {
       if (state.status !== "present") throw new Error("Expected present host");
-      state = {
-        ...state,
-        driverPresent: reason === "driver",
-        moving: reason === "moving",
-      };
+      state = { ...state, moving: true };
     }
     const place = new PlaceRoofTent(tents, host);
     const execute = vi.spyOn(place, "execute");
@@ -436,9 +398,9 @@ it.each(["roof_taken", "driver", "moving"] as const)(
       itemStack: { typeId: ids.ROOF_TENT_ITEM },
       cancel: false,
     };
-    fire("before:playerInteractWithEntity", ev);
+    events.fire("world.beforeEvents.playerInteractWithEntity", ev);
     expect(ev.cancel).toBe(false);
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
     expect(execute).not.toHaveBeenCalled();
     expect(p.onScreenDisplay.setActionBar).not.toHaveBeenCalled();
   },
@@ -456,14 +418,14 @@ it("uses only the first top-face ground interaction and shares the per-player ti
     isFirstEvent: false,
     cancel: false,
   };
-  fire("before:playerInteractWithBlock", ev);
-  expect(game.run).not.toHaveBeenCalled();
+  events.fire("world.beforeEvents.playerInteractWithBlock", ev);
+  expect(system.run).not.toHaveBeenCalled();
   ev.isFirstEvent = true;
   ev.blockFace = "North";
-  fire("before:playerInteractWithBlock", ev);
+  events.fire("world.beforeEvents.playerInteractWithBlock", ev);
   expect(ev.cancel).toBe(false);
   ev.blockFace = "Up";
-  fire("before:playerInteractWithBlock", ev);
+  events.fire("world.beforeEvents.playerInteractWithBlock", ev);
   expect(ev.cancel).toBe(true);
   const entityPress = {
     player: p,
@@ -471,10 +433,10 @@ it("uses only the first top-face ground interaction and shares the per-player ti
     target: { id: "host" },
     cancel: false,
   };
-  fire("before:playerInteractWithEntity", entityPress);
+  events.fire("world.beforeEvents.playerInteractWithEntity", entityPress);
   expect(entityPress.cancel).toBe(true);
-  expect(game.run).toHaveBeenCalledOnce();
-  game.run.mock.calls[0]?.[0]();
+  expect(system.run).toHaveBeenCalledOnce();
+  system.run.mock.calls[0]?.[0]();
   expect(execute).toHaveBeenCalledExactlyOnceWith({
     playerId: p.id,
     dimensionId: game.dimension.id,
@@ -498,25 +460,25 @@ it("routes a dye before folding and counts each swing once", () => {
   });
   registerRoofTentHits(new FoldRoofTent(tents), new Repaint(paintWorld));
   const ev = { damagingEntity: p, hitEntity: tent };
-  fire("after:entityHitEntity", ev);
-  fire("after:entityHitEntity", ev);
+  events.fire("world.afterEvents.entityHitEntity", ev);
+  events.fire("world.afterEvents.entityHitEntity", ev);
   expect(setItem).not.toHaveBeenCalled();
-  expect(game.run).toHaveBeenCalledOnce();
-  game.run.mock.lastCall?.[0]();
+  expect(system.run).toHaveBeenCalledOnce();
+  system.run.mock.lastCall?.[0]();
   expect(setItem).toHaveBeenCalledOnce();
   expect(held.amount).toBe(2);
   expect(tent.remove).not.toHaveBeenCalled();
   p.getComponent.mockReturnValue(undefined);
   for (let i = 0; i < 2; i++) {
-    game.tick++;
-    fire("after:entityHitEntity", ev);
-    game.run.mock.lastCall?.[0]();
+    fakeBedrock.tick++;
+    events.fire("world.afterEvents.entityHitEntity", ev);
+    system.run.mock.lastCall?.[0]();
   }
   expect(tent.remove).not.toHaveBeenCalled();
-  game.tick++;
-  fire("after:entityHitEntity", ev);
+  fakeBedrock.tick++;
+  events.fire("world.afterEvents.entityHitEntity", ev);
   expect(tent.remove).not.toHaveBeenCalled();
-  game.run.mock.lastCall?.[0]();
+  system.run.mock.lastCall?.[0]();
   expect(tent.remove).toHaveBeenCalledOnce();
 });
 it("keeps unknown hosts and ejects, returns and clears spawn before removing a moving host's tent", () => {
@@ -551,17 +513,17 @@ it("runs the host guard at the specified interval and preserves unload bookkeepi
   const guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() });
   const check = vi.spyOn(guard, "check");
   registerLifecycle(guard);
-  expect(game.runInterval).toHaveBeenCalledWith(
+  expect(system.runInterval).toHaveBeenCalledWith(
     expect.any(Function),
     ROOF_TENT_SPEC.hostCheckTicks,
   );
-  game.runInterval.mock.calls[0]?.[0]();
+  system.runInterval.mock.calls[0]?.[0]();
   expect(check).toHaveBeenCalledOnce();
   const tent = spawn();
   occupants.addSpawnSetter(asRoofTentId("tent"), PLAYER);
   tent.remove();
   game.dimension.getBlock.mockReturnValue(undefined);
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(bed.clearSpawnPoint).not.toHaveBeenCalled();
 });
 it("cleans occupancy and spawn after an external removal in a loaded chunk", () => {
@@ -571,7 +533,7 @@ it("cleans occupancy and spawn after an external removal in a loaded chunk", () 
   occupants.addSpawnSetter(asRoofTentId("tent"), PLAYER);
   registerLifecycle();
   tent.remove();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(cow.teleport).toHaveBeenCalledOnce();
   expect(bed.clearSpawnPoint).toHaveBeenCalledOnce();
 });
@@ -591,11 +553,11 @@ it.each(["fold", "host removal", "external removal"] as const)(
         fold.execute({ tentId: id, tick });
     } else if (path === "host removal") {
       state = { status: "removed" };
-      game.runInterval.mock.calls[0]?.[0]();
+      system.runInterval.mock.calls[0]?.[0]();
     } else {
       tent.remove();
     }
-    for (const [run] of game.run.mock.calls) run();
+    for (const [run] of system.run.mock.calls) run();
 
     const cell = { x: 0, y: 2, z: 0 };
     expect(removed).toHaveBeenCalledExactlyOnceWith(id);
@@ -610,39 +572,27 @@ it("restricts test hooks to the server and seats stand-ins through the adapters"
   const place = new PlaceRoofTent(tents, host);
   const execute = vi.spyOn(place, "execute").mockReturnValue(true);
   const guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() });
-  const driverOverrides = new Map<string, string>();
-  registerTestRoofTent(
-    place,
-    new FoldRoofTent(tents),
-    guard,
-    occupants,
-    host,
-    driverOverrides,
-  );
+  registerTestRoofTent(place, new FoldRoofTent(tents), guard, occupants, host);
   const hook = (id: string, message: string, sourceType = "Server") =>
-    fire("script:scriptEventReceive", { id, message, sourceType });
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0", "Entity");
+    fireScriptEvent(events, id, message, sourceType);
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0", "Entity");
   expect(execute).not.toHaveBeenCalled();
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0");
   expect(execute).toHaveBeenCalledOnce();
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 NaN 0 0");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 NaN 0 0");
   expect(execute).toHaveBeenCalledOnce();
   spawn();
   const cow = entity("cow", "minecraft:cow");
-  hook(ids.TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, "tent cow");
+  hook(testIds.TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, "tent cow");
   expect(occupants.occupantOf(asRoofTentId("tent"))).toBe("cow");
   expect(cow.teleport).toHaveBeenCalledOnce();
   const vehicle = entity("host", "yasu_ride:suv");
-  hook(ids.TEST_ROOF_TENT_DRIVER_SEAT_EVENT, "host cow", "Entity");
-  expect(driverOverrides.has("host")).toBe(false);
-  hook(ids.TEST_ROOF_TENT_DRIVER_SEAT_EVENT, "host cow");
-  expect(driverOverrides.get("host")).toBe("cow");
-  hook(ids.TEST_ROOF_TENT_HOST_REMOVE_EVENT, "host");
+  hook(testIds.TEST_ROOF_TENT_HOST_REMOVE_EVENT, "host");
   expect(vehicle.remove).toHaveBeenCalledOnce();
 });
 
 it("converts a positively loaded host removal into guard evidence without treating unloads as removals", () => {
-  const hosts = new RoofTentHosts(host, new Map());
+  const hosts = new RoofTentHosts(host);
   const guard = new RoofTentHostGuard(tents, hosts.lookup, leave, {
     warn: vi.fn(),
   });
@@ -652,7 +602,7 @@ it("converts a positively loaded host removal into guard evidence without treati
   vehicle.remove();
   state = { status: "unknown" };
   game.dimension.getBlock.mockReturnValue(undefined);
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(hosts.lookup("host")).toEqual({ status: "unknown" });
   expect(tent.remove).not.toHaveBeenCalled();
   state = {
@@ -662,28 +612,16 @@ it("converts a positively loaded host removal into guard evidence without treati
     yaw: 0,
     mount: MOUNT,
     moving: false,
-    driverPresent: false,
   };
   const loaded = entity("host", "yasu_ride:suv");
-  fire("after:entityLoad", { entity: loaded });
+  events.fire("world.afterEvents.entityLoad", { entity: loaded });
   loaded.remove();
   state = { status: "unknown" };
   game.dimension.getBlock.mockReturnValue({ isAir: true });
-  game.run.mock.calls[1]?.[0]();
+  system.run.mock.calls[1]?.[0]();
   expect(hosts.lookup("host")).toEqual({ status: "removed" });
   expect(tent.remove).toHaveBeenCalledOnce();
 });
-it("recognizes a test driver only while its stand-in is valid", () => {
-  const driverOverrides = new Map([["host", "cow"]]);
-  const hosts = new RoofTentHosts(host, driverOverrides);
-  const cow = entity("cow", "minecraft:cow");
-  expect(hosts.lookup("host")).toEqual({ ...state, driverPresent: true });
-  cow.remove();
-  expect(hosts.lookup("host")).toEqual(state);
-  hosts.removed("host");
-  expect(driverOverrides.has("host")).toBe(false);
-});
-
 it("consumes and refunds only the captured roof tent slot on a failed Survival placement", () => {
   const p = player();
   const held = { typeId: ids.ROOF_TENT_ITEM, amount: 2 };
@@ -764,15 +702,13 @@ it("folding also ejects occupants and clears the matching sleeper spawn", () => 
     tent.remove.mock.invocationCallOrder[0] ?? 0,
   );
 });
-it.each(["moving", "driverPresent"] as const)(
-  "removes hosted tents when %s is true",
-  (flag) => {
-    const tent = spawn();
-    state = { ...state, [flag]: true } as VehicleHostState;
-    new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }).check();
-    expect(tent.remove).toHaveBeenCalledOnce();
-  },
-);
+it("removes hosted tents when the host moves", () => {
+  const tent = spawn();
+  if (state.status !== "present") throw new Error("Expected present host");
+  state = { ...state, moving: true };
+  new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }).check();
+  expect(tent.remove).toHaveBeenCalledOnce();
+});
 it("rebuilds saved occupant state and rejects vehicle-space exit candidates", () => {
   const tent = spawn();
   const cow = entity("cow", "minecraft:cow");
@@ -1186,8 +1122,15 @@ it("keeps an unloaded ceiling cell on exit and retries it on a later restore sca
     for (const cell of loaded)
       expect(blocks.get(cellKey(cell))).toBe("minecraft:air");
 
-    registerRoofTentOccupantCleanup(leave, occupants, () => [id]);
-    const tick = game.runInterval.mock.lastCall?.[0] as () => void;
+    registerRoofTentOccupantCleanup(
+      new WatchRoofTentOccupants(
+        occupants,
+        leave,
+        bedrockRoofTentPlayers,
+        () => [id],
+      ),
+    );
+    const tick = system.runInterval.mock.lastCall?.[0] as () => void;
     tick();
     expect(savedCeiling(tent)).toEqual([unloaded]);
     throwing.clear();

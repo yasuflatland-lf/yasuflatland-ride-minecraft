@@ -2,15 +2,15 @@ import { ScriptEventSource, system, world } from "@minecraft/server";
 import type { GasLanternActions } from "../../../application/camp/gasLantern";
 import { asGasLanternId } from "../../../domain/camp/gasLantern";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
-import { testTableTopRequest } from "../bedrock/tableTopAim";
+import { GAS_LANTERN_TYPE } from "../identifiers";
+import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
 import {
-  GAS_LANTERN_TYPE,
   TEST_GAS_LANTERN_EVENT,
   TEST_GAS_LANTERN_HIT_EVENT,
   TEST_GAS_LANTERN_ON_TABLE_EVENT,
   TEST_GAS_LANTERN_ON_TOP_EVENT,
-} from "../identifiers";
-import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
+} from "./identifiers";
+import { testTableTopRequest } from "./tableTopAim";
 
 export function registerTestGasLantern(
   actions: GasLanternActions,

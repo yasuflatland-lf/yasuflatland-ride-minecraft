@@ -1,9 +1,9 @@
 import { system, world } from "@minecraft/server";
+import { STRUCTURES_EVENT } from "../../infrastructure/build/identifiers";
 import {
-  STRUCTURES_EVENT,
   TEST_STRUCTURES_EVENT,
   TEST_STRUCTURES_RESULT_EVENT,
-} from "../../infrastructure/build/identifiers";
+} from "../../infrastructure/build/testHooks/identifiers";
 import { type Arena, wait, waitUntil } from "../arena";
 import type { Outcome } from "../outcome";
 import { ANNOUNCED_MARKER, listRequestCount } from "../structureAnnouncer";

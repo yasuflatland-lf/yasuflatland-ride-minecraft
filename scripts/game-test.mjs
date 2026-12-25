@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath } from "node:url";
 import { CATALOG } from "../src/test-pack/catalog.ts";
 import {
   deadlineMsOf,
@@ -32,8 +31,8 @@ import {
   summaryPassed,
 } from "../src/test-pack/resultLog.ts";
 import { ensureBuild } from "./generated-files.mjs";
+import { DEV_CONTAINER, git } from "./lib/repo.mjs";
 
-const CONTAINER = "yasuflatland-ride-bds";
 const runId = randomBytes(4).toString("hex");
 // GAME_TEST_SHARD=2/3 runs the second of three slices of the suite, so CI can
 // spread it over parallel jobs, each with its own BDS.
@@ -83,17 +82,11 @@ if (unknownFeature !== undefined) {
   process.exit(1);
 }
 function changedPaths() {
-  const root = fileURLToPath(new URL("../", import.meta.url));
-  const git = (args) =>
-    execFileSync("git", args, {
-      cwd: root,
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "pipe"],
-    }).trim();
   const base =
-    process.env.GAME_TEST_BASE ?? git(["merge-base", "HEAD", "origin/main"]);
-  const changed = git(["diff", "--name-only", "--no-renames", base]);
-  const untracked = git(["ls-files", "--others", "--exclude-standard"]);
+    process.env.GAME_TEST_BASE ??
+    git(["merge-base", "HEAD", "origin/main"]).trim();
+  const changed = git(["diff", "--name-only", "--no-renames", base]).trim();
+  const untracked = git(["ls-files", "--others", "--exclude-standard"]).trim();
   return `${changed}\n${untracked}`.split("\n").filter(Boolean);
 }
 
@@ -163,7 +156,7 @@ exit 1
 `;
 const [serverPid, serverUser] = execFileSync(
   "docker",
-  ["exec", CONTAINER, "sh", "-c", FIND_SERVER],
+  ["exec", DEV_CONTAINER, "sh", "-c", FIND_SERVER],
   { encoding: "utf8" },
 )
   .trim()
@@ -173,7 +166,7 @@ function sendEvent(event, payload) {
     "exec",
     "--user",
     serverUser,
-    CONTAINER,
+    DEV_CONTAINER,
     "sh",
     "-c",
     'echo "$1" > "/proc/$2/fd/0"',
@@ -206,7 +199,7 @@ while (true) {
   await sleep(3000);
   let logs = "";
   try {
-    logs = execFileSync("docker", ["logs", "--since", since, CONTAINER], {
+    logs = execFileSync("docker", ["logs", "--since", since, DEV_CONTAINER], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
     });

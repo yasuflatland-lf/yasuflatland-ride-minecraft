@@ -6,6 +6,7 @@ import {
   RiderPoseState,
   riderPoseOf,
 } from "../../../src/domain/vehicle/riderPose";
+import { engineSlot } from "../../../src/domain/vehicle/seats";
 
 const driverTable = {
   grip: "grip",
@@ -17,8 +18,8 @@ const passengerTable = {
 };
 const table = { seats: [driverTable, passengerTable], refreshTicks: ticks(20) };
 const riders = [
-  { id: asPlayerId("driver"), slot: 0 },
-  { id: asPlayerId("passenger"), slot: 1 },
+  { id: asPlayerId("driver"), slot: engineSlot(0) },
+  { id: asPlayerId("passenger"), slot: engineSlot(1) },
 ];
 
 it("sends both riders exactly once per pose change on non-refresh ticks", async () => {
@@ -127,7 +128,10 @@ it("uses each rider's slot even when rider order changes", async () => {
           pose: riderPoseOf(slot === 0 ? driverTable : passengerTable, level),
         })),
       );
-      const swapped = riders.map((r) => ({ ...r, slot: 1 - r.slot }));
+      const swapped = riders.map((r) => ({
+        ...r,
+        slot: engineSlot(1 - r.slot),
+      }));
       expect(state.next(table, swapped, level, 2)).toEqual(
         swapped.map(({ id, slot }) => ({
           type: "play",
@@ -146,9 +150,9 @@ it("ignores a slot without a table and clears its previous pose once", async () 
       fc.integer({ min: -3, max: 3 }),
       (slot, level) => {
         const state = new RiderPoseState();
-        const rider = { id: asPlayerId("rider"), slot };
+        const rider = { id: asPlayerId("rider"), slot: engineSlot(slot) };
         expect(state.next(table, [rider], level, 1)).toEqual([]);
-        state.next(table, [{ ...rider, slot: 0 }], level, 2);
+        state.next(table, [{ ...rider, slot: engineSlot(0) }], level, 2);
         expect(state.next(table, [rider], level, 3)).toEqual([
           { type: "clear", playerId: rider.id },
         ]);

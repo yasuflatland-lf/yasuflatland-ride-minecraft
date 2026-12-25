@@ -2,21 +2,19 @@ import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asChairId } from "../../../src/domain/camp/chair";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockChairWorld } from "../../../src/infrastructure/camp/bedrock/bedrockChairWorld";
 import { CHAIR_KINDS } from "../../../src/infrastructure/camp/identifiers";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn(), getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const DIM = asDimensionId("overworld");
 
@@ -59,8 +57,12 @@ function fixture() {
     riders,
     container,
     player,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace,
-    chairs: new BedrockChairWorld({ isVehicleSpace }),
+    chairs: new BedrockChairWorld({
+      occupancy: { isOccupied: () => false },
+      isVehicleSpace,
+    }),
   };
 }
 
@@ -150,7 +152,12 @@ describe("BedrockChairWorld (ADR 0122)", () => {
   it("spawns the chair turned to the yaw", () => {
     const { dimension, chair, chairs } = fixture();
     dimension.spawnEntity.mockReturnValue(chair);
-    chairs.spawnChair("low_chair", DIM, { x: 1.5, y: 64, z: 2.5 }, 135);
+    chairs.spawnChair(
+      "low_chair",
+      DIM,
+      { x: 1.5, y: 64, z: 2.5 },
+      snapYaw(135, 45),
+    );
     expect(dimension.spawnEntity).toHaveBeenCalledWith(
       CHAIR_KINDS.low_chair.typeId,
       {
@@ -169,7 +176,7 @@ describe("BedrockChairWorld (ADR 0122)", () => {
       throw new Error("unloaded chunk");
     });
     expect(
-      chairs.spawnChair("low_chair", DIM, chair.location, 135),
+      chairs.spawnChair("low_chair", DIM, chair.location, snapYaw(135, 45)),
     ).toBeUndefined();
     expect(chair.remove).toHaveBeenCalledOnce();
   });

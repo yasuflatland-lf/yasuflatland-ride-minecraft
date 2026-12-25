@@ -10,10 +10,9 @@ import {
   unionOf,
 } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { cell } from "../../support/arbitraries";
 
 const axes = ["x", "y", "z"] as const;
-const coordinate = fc.integer({ min: -30_000_000, max: 30_000_000 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const extent = fc.integer({ min: 1, max: 384 });
 const size = fc.record({ x: extent, y: extent, z: extent });
 const nonFinite = fc.constantFrom(

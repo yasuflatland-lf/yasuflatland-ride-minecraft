@@ -1,5 +1,6 @@
 import type { Entity } from "@minecraft/server";
 import type { DutchOvenWorld } from "../../../application/camp/ports/dutchOven";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import type { HostedKindId } from "../../../application/shared/ports/hostedItem";
 import {
   asDutchOvenId,
@@ -7,6 +8,7 @@ import {
 } from "../../../domain/camp/dutchOven";
 import { asFirePitId, type FirePitId } from "../../../domain/camp/firePit";
 import { DUTCH_OVEN_SPEC } from "../../../domain/camp/spec";
+import type { Cell } from "../../../domain/shared/cells";
 import {
   asDimensionId,
   type DimensionId,
@@ -68,14 +70,12 @@ export class BedrockDutchOvenWorld
   private readonly firePitCover: FirePitCover;
 
   constructor(deps: {
+    occupancy: GearOccupancy;
     firePitCover: FirePitCover;
     topHosts: TopHostRegistry;
-    isVehicleSpace(dimension: DimensionId, cell: Vec3): boolean;
+    isVehicleSpace(dimension: DimensionId, cell: Cell): boolean;
   }) {
-    super(
-      (dimension, cell) => deps.isVehicleSpace(dimension, cell),
-      DUTCH_OVEN_ITEM,
-    );
+    super(deps, DUTCH_OVEN_ITEM);
     this.firePitCover = deps.firePitCover;
     const view = topHostView(deps.topHosts);
     this.topHost = view.topHost;

@@ -4,9 +4,11 @@ import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { add3 } from "../../../src/domain/shared/vec";
+import { blockCoordinate, cell } from "../../support/arbitraries";
 
-const coord = fc.integer({ min: -1000, max: 1000 });
-const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
+// A translation can move just as far vertically as horizontally.
+const shift = blockCoordinate(1000);
+const translation = fc.record({ x: shift, y: shift, z: shift });
 const axes = ["x", "y", "z"] as const;
 
 describe("cornerMarkerEdges", () => {
@@ -51,7 +53,7 @@ describe("cornerMarkerEdges", () => {
 
   it("translates every center by the same offset as the cell", async () => {
     await fc.assert(
-      fc.property(cell, cell, (c, offset) => {
+      fc.property(cell, translation, (c, offset) => {
         expect(cornerMarkerEdges(cellOf(add3(c, offset)))).toEqual(
           cornerMarkerEdges(c).map((edge) => ({
             ...edge,

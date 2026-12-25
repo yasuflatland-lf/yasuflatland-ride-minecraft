@@ -5,20 +5,25 @@ import { forward, leftOf, type Vec2 } from "../../../src/domain/shared/vec";
 import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { Seating, type SeatLeaver } from "../../../src/domain/vehicle/seating";
+import {
+  engineSlot,
+  type SeatIndex,
+  seatIndex,
+} from "../../../src/domain/vehicle/seats";
+import { point2In, yaw } from "../../support/arbitraries";
 import { defined } from "../../support/defined";
 import { riderPos } from "../../support/riders";
 
 const P = SUV_PROFILE.seats.positions;
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
-const seat = fc.integer({ min: 0, max: 3 });
+const seat = fc.integer({ min: 0, max: 3 }).map(seatIndex);
 
-function seatsOf(leavers: readonly SeatLeaver[]): number[] {
+function seatsOf(leavers: readonly SeatLeaver[]): SeatIndex[] {
   return leavers.map(({ seat }) => seat);
 }
 
 interface Spec {
   id: string;
-  seat: number;
+  seat: SeatIndex;
 }
 
 const distinctSlots = fc
@@ -30,7 +35,7 @@ const distinctSlots = fc
 
 // Same math as worldOffset in seats.test.ts, which shows that a rider at this
 // offset reads as seat `i` for any heading.
-function worldOffset(yawDeg: number, i: number, positions = P): Vec2 {
+function worldOffset(yawDeg: number, i: SeatIndex, positions = P): Vec2 {
   const f = forward(yawDeg);
   const l = leftOf(f);
   const s = defined(positions[i], `seat ${i}`);
@@ -51,8 +56,8 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
           const laid = (list: readonly Spec[]) =>
             list.map((r, i) =>
               riderPos(r.id, {
-                offset: worldOffset(y, stands[i] ?? 0),
-                slot: r.seat,
+                offset: worldOffset(y, stands[i] ?? seatIndex(0)),
+                slot: engineSlot(r.seat),
               }),
             );
           const s = new Seating(P);
@@ -72,7 +77,9 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
   it("a chosen seat overrides the slot reading", async () => {
     await fc.assert(
       fc.property(distinctSlots, yaw, (list, y) => {
-        const riders = list.map(({ id }, slot) => riderPos(id, { slot }));
+        const riders = list.map(({ id }, slot) =>
+          riderPos(id, { slot: engineSlot(slot) }),
+        );
         const chosen = new Map(list.map((r) => [asPlayerId(r.id), r.seat]));
         const seating = new Seating(P);
         const f = forward(y);
@@ -90,7 +97,7 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
       fc.property(distinctSlots, yaw, (list, y) => {
         const f = forward(y);
         const riders = list.map((r) =>
-          riderPos(r.id, { offset: { x: 0, z: 0 }, slot: r.seat }),
+          riderPos(r.id, { offset: { x: 0, z: 0 }, slot: engineSlot(r.seat) }),
         );
         const s = Seating.restore(P, riders, f);
         const out = s.update(riders, f);
@@ -106,7 +113,10 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
       fc.property(distinctSlots, distinctSlots, yaw, (prev, now, y) => {
         const laid = (list: readonly Spec[]) =>
           list.map((r) =>
-            riderPos(r.id, { offset: { x: 0, z: 0 }, slot: r.seat }),
+            riderPos(r.id, {
+              offset: { x: 0, z: 0 },
+              slot: engineSlot(r.seat),
+            }),
           );
         const s = new Seating(P);
         const f = forward(y);
@@ -125,23 +135,61 @@ describe("Seating read by rider-list slot (ADR 0120)", () => {
 
 it("K5 keeps the lagged driver's seat taken and vacates the front seat", () => {
   const s = new Seating(P);
-  const d = riderPos("d", { offset: worldOffset(0, 0), slot: 0 });
-  const p = riderPos("p", { offset: worldOffset(0, 2), slot: 2 });
+  const d = riderPos("d", {
+    offset: worldOffset(0, seatIndex(0)),
+    slot: engineSlot(0),
+  });
+  const p = riderPos("p", {
+    offset: worldOffset(0, seatIndex(2)),
+    slot: engineSlot(2),
+  });
   s.update([d, p], forward(0));
-  s.update([{ ...d, offset: worldOffset(0, 2) }, p], forward(0));
+  s.update([{ ...d, offset: worldOffset(0, seatIndex(2)) }, p], forward(0));
   expect(s.taken()).toEqual(new Set([0, 2]));
   expect(seatsOf(s.update([p], forward(0)).left)).toEqual([0]);
 });
 
 for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
   const positions = profile.seats.positions;
-  const coordinate = fc.double({ min: -5, max: 5, noNaN: true });
+  // Sample offsets near the vehicle so riders can stand beside any seat.
+  const offset = point2In(5);
+  it(`settles each unchosen rider in their distinct in-range slot (${profile.kind})`, async () => {
+    await fc.assert(
+      fc.property(
+        fc.shuffledSubarray([...positions.keys()]),
+        fc.array(offset, {
+          minLength: positions.length,
+          maxLength: positions.length,
+        }),
+        yaw,
+        (slots, offsets, y) => {
+          const riders = slots.map((n, i) =>
+            riderPos(String(i), {
+              slot: engineSlot(n),
+              offset: defined(offsets[i], "rider offset"),
+            }),
+          );
+          const seating = new Seating(positions);
+          seating.update(riders, forward(y));
+          const settled = new Map(
+            seating
+              .update([], forward(y))
+              .left.map(({ id, seat }) => [id, seat]),
+          );
+          for (const [i, n] of slots.entries()) {
+            expect(settled.get(asPlayerId(String(i)))).toBe(seatIndex(n));
+          }
+        },
+      ),
+    );
+  });
   const snapshot = fc
     .uniqueArray(
       fc.record({
         id: fc.constantFrom("a", "b", "c", "d", "e", "f"),
-        offset: fc.record({ x: coordinate, z: coordinate }),
-        slot: fc.integer({ min: 0, max: 7 }),
+        // Keep riders near the seats so inner seats can be closest.
+        offset: point2In(5),
+        slot: fc.integer({ min: 0, max: 7 }).map(engineSlot),
       }),
       { selector: (r) => r.id, maxLength: 6 },
     )
@@ -187,22 +235,22 @@ for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
       x: fc.double({ min: -1.5, max: 1.5, noNaN: true }),
       z: fc.double({ min: -1.5, max: 1.5, noNaN: true }),
     });
-    const slots = fc.shuffledSubarray([0, 1, 2, 3]);
+    const seats = fc.shuffledSubarray([0, 1, 2, 3].map(seatIndex));
     await fc.assert(
       fc.property(
-        slots,
-        slots,
+        seats,
+        seats,
         yaw,
         lag,
         fc.array(fc.boolean(), { minLength: 1, maxLength: 12 }),
         (aboard, leaving, y, l, lagTicks) => {
           const f = forward(y);
           const seating = new Seating(positions);
-          const makeRiders = (list: readonly number[], lagged: boolean) =>
-            list.map((slot) => {
-              const at = worldOffset(y, slot, positions);
-              return riderPos(`r${slot}`, {
-                slot,
+          const makeRiders = (list: readonly SeatIndex[], lagged: boolean) =>
+            list.map((seat) => {
+              const at = worldOffset(y, seat, positions);
+              return riderPos(`r${seat}`, {
+                slot: engineSlot(seat),
                 offset: {
                   x: at.x + (lagged ? l.x : 0),
                   z: at.z + (lagged ? l.z : 0),
@@ -212,18 +260,24 @@ for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
           for (const [tick, lagged] of lagTicks.entries()) {
             const out = seating.update(makeRiders(aboard, lagged), f);
             expect(out.left).toEqual([]);
-            expect(out.driver?.id).toBe(aboard.includes(0) ? "r0" : undefined);
-            expect(out.mounted).toBe(tick === 0 && aboard.includes(0));
+            expect(out.driver?.id).toBe(
+              aboard.includes(seatIndex(0)) ? "r0" : undefined,
+            );
+            expect(out.mounted).toBe(
+              tick === 0 && aboard.includes(seatIndex(0)),
+            );
             expect(seating.taken()).toEqual(new Set(aboard));
           }
-          const remaining = aboard.filter((slot) => !leaving.includes(slot));
+          const remaining = aboard.filter((seat) => !leaving.includes(seat));
           const out = seating.update(makeRiders(remaining, true), f);
           expect(seatsOf(out.left)).toEqual(
             aboard
-              .filter((slot) => leaving.includes(slot))
+              .filter((seat) => leaving.includes(seat))
               .sort((a, b) => a - b),
           );
-          expect(out.driver?.id).toBe(remaining.includes(0) ? "r0" : undefined);
+          expect(out.driver?.id).toBe(
+            remaining.includes(seatIndex(0)) ? "r0" : undefined,
+          );
           expect(out.mounted).toBe(false);
           const restored = Seating.restore(
             positions,
@@ -247,7 +301,10 @@ it("falls back to the nearest seat for an out-of-range slot", async () => {
       yaw,
       fc.integer({ min: P.length, max: 100 }),
       (at, y, slot) => {
-        const rider = riderPos("r", { slot, offset: worldOffset(y, at) });
+        const rider = riderPos("r", {
+          slot: engineSlot(slot),
+          offset: worldOffset(y, at),
+        });
         const seating = new Seating(P);
         const out = seating.update([rider], forward(y));
         expect(seating.taken()).toEqual(new Set([at]));

@@ -29,10 +29,13 @@ import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights";
 import { DOCK } from "../../../src/domain/vehicle/motion/dock";
+import { engineSlot, seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { type SeatExit, Vehicle } from "../../../src/domain/vehicle/vehicle";
+import { blockCoordinate, cell, yaw } from "../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
 import { defined } from "../../support/defined";
+import { recordSteps } from "../../support/engineCommands";
 import { engineStep } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
 import {
@@ -129,7 +132,7 @@ describe("DriveVehicles", () => {
         kind: "sportsboat",
         riders: [
           riderView("driver", {
-            slot: 0,
+            slot: engineSlot(0),
             offset: defined(
               profileOf("sportsboat").seats.positions[0],
               "driver seat",
@@ -137,7 +140,7 @@ describe("DriveVehicles", () => {
             raw: FULL_THROTTLE,
           }),
           riderView("passenger", {
-            slot: 1,
+            slot: engineSlot(1),
             offset: defined(
               profileOf("sportsboat").seats.positions[1],
               "passenger seat",
@@ -202,7 +205,7 @@ describe("DriveVehicles", () => {
             x: fc.integer(),
             y: fc.integer({ min: -64, max: 300 }),
             z: fc.integer(),
-            yaw: fc.integer({ min: -180, max: 180 }),
+            yaw,
           })
           .map((c) => ({ ...c, ...cellOf(c) })),
         fc.array(
@@ -597,7 +600,7 @@ describe("DriveVehicles", () => {
               id,
               SUV_PROFILE,
               { ...vehicleDrive, onSeatVacated: () => [door] },
-              [driver, riderView(`passenger-${id}`, { seat: 1 })],
+              [driver, riderView(`passenger-${id}`, { seat: seatIndex(1) })],
               0,
             ),
           );
@@ -709,6 +712,7 @@ describe("DriveVehicles", () => {
           repo.save(new Vehicle(id, SUV_PROFILE, drive));
           const uc = new DriveVehicles(world, repo, logger());
           const run = vi.spyOn(world, "run");
+          const log = recordSteps(drive);
           const propertyNames = ["form", "bank", "gear_down"] as const;
           let previous: Partial<
             Record<(typeof propertyNames)[number], unknown>
@@ -727,7 +731,9 @@ describe("DriveVehicles", () => {
               ];
               run.mockClear();
               uc.execute(tick++);
-              const { bank, wheelsDown } = drive.inspect();
+              const bank = log.number("bank");
+              const wheelsDown = log.value("gear_down");
+              expect(wheelsDown).toBeTypeOf("boolean");
               const values = { form: drive.form, bank, gear_down: wheelsDown };
               const expected = propertyNames
                 .filter((name) => values[name] !== previous[name])
@@ -1284,14 +1290,8 @@ describe("DriveVehicles dock ports", () => {
   }
 
   it("dispatches the requested dock and movement ports in step order", async () => {
-    const coordinate = fc.integer({ min: -32, max: 32 });
-    const position = fc
-      .record({
-        x: coordinate,
-        y: fc.integer({ min: 60, max: 70 }),
-        z: coordinate,
-      })
-      .map(cellOf);
+    const block = blockCoordinate();
+    const position = cell;
     const stone = "minecraft:stone";
     const cells = <T>(cell: fc.Arbitrary<T>) =>
       fc.array(cell, { maxLength: 2 });
@@ -1303,8 +1303,8 @@ describe("DriveVehicles dock ports", () => {
       cut: optional(
         cells(
           fc.record({
-            x: coordinate,
-            z: coordinate,
+            x: block,
+            z: block,
             bottom: fc.integer({ min: 60, max: 70 }),
           }),
         ),
@@ -1334,9 +1334,7 @@ describe("DriveVehicles dock ports", () => {
           },
         })),
       ),
-      impulse: fc
-        .record({ x: coordinate, y: fc.constant(0), z: coordinate })
-        .map(cellOf),
+      impulse: fc.record({ x: block, y: fc.constant(0), z: block }).map(cellOf),
     });
 
     await fc.assert(
@@ -1430,33 +1428,28 @@ describe("DriveVehicles dock ports", () => {
 describe("DriveVehicles stand-ins (ADR 0116)", () => {
   it("keeps a camper's bumper stand-in in front of it and none for the SUV and the boat", async () => {
     await fc.assert(
-      fc.property(
-        fc.integer({ min: -180, max: 180 }),
-        fc.integer({ min: -100, max: 100 }),
-        fc.integer({ min: -100, max: 100 }),
-        (yaw, x, z) => {
-          const world = new FakeWorld();
-          const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
-          const location = { x: x + 0.5, y: 64, z: z + 0.5 };
-          world.snapshots = [
-            snapshot("c", { kind: "camper", yaw, location }),
-            snapshot("s", { kind: "suv", yaw, location }),
-            snapshot("b", { kind: "sportsboat", yaw, location }),
-          ];
-          uc.execute(0);
-          const pose = defined(world.standIns.get("c"), "camper stand-in");
-          const f = forward(yaw);
-          expect(pose.name).toBe("camper_bumper");
-          expect(
-            Math.hypot(pose.x - location.x, pose.z - location.z),
-          ).toBeCloseTo(3.7, 6);
-          expect(pose.x - location.x).toBeCloseTo(f.x * 3.7, 6);
-          expect(pose.z - location.z).toBeCloseTo(f.z * 3.7, 6);
-          expect(world.standIns.has("s")).toBe(true);
-          expect(world.standIns.get("s")).toBeUndefined();
-          expect(world.standIns.get("b")).toBeUndefined();
-        },
-      ),
+      fc.property(yaw, blockCoordinate(), blockCoordinate(), (yaw, x, z) => {
+        const world = new FakeWorld();
+        const uc = new DriveVehicles(world, new InMemoryRepo(), logger());
+        const location = { x: x + 0.5, y: 64, z: z + 0.5 };
+        world.snapshots = [
+          snapshot("c", { kind: "camper", yaw, location }),
+          snapshot("s", { kind: "suv", yaw, location }),
+          snapshot("b", { kind: "sportsboat", yaw, location }),
+        ];
+        uc.execute(0);
+        const pose = defined(world.standIns.get("c"), "camper stand-in");
+        const f = forward(yaw);
+        expect(pose.name).toBe("camper_bumper");
+        expect(
+          Math.hypot(pose.x - location.x, pose.z - location.z),
+        ).toBeCloseTo(3.7, 6);
+        expect(pose.x - location.x).toBeCloseTo(f.x * 3.7, 6);
+        expect(pose.z - location.z).toBeCloseTo(f.z * 3.7, 6);
+        expect(world.standIns.has("s")).toBe(true);
+        expect(world.standIns.get("s")).toBeUndefined();
+        expect(world.standIns.get("b")).toBeUndefined();
+      }),
     );
   });
 });
@@ -1577,7 +1570,7 @@ describe("entity mirror (ADR 0055)", () => {
             : fc.constant<Record<string, string | boolean>>({});
       await fc.assert(
         fc.property(
-          fc.double({ min: -180, max: 180, noNaN: true }),
+          yaw,
           entityAtStart,
           tickSamples(kind, MAX_TICKS),
           faultPlan,
@@ -1730,7 +1723,7 @@ it("applies scooter poses for both turning riders and none for an SUV", () => {
         kind: "scooter",
         riders: [
           riderView("driver", { raw: { moveX: 1, moveY: 1, jump: false } }),
-          riderView("passenger", { slot: 1 }),
+          riderView("passenger", { slot: engineSlot(1) }),
         ],
         velocity: { ...body.vel, y: 0 },
       }),
@@ -1770,7 +1763,10 @@ it("resends rider poses after a pose port throws", () => {
   world.snapshots = [
     snapshot("scooter", {
       kind: "scooter",
-      riders: [riderView("driver"), riderView("passenger", { slot: 1 })],
+      riders: [
+        riderView("driver"),
+        riderView("passenger", { slot: engineSlot(1) }),
+      ],
     }),
   ];
   const play = vi.spyOn(world, "play").mockImplementationOnce(() => {

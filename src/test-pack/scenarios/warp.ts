@@ -8,10 +8,8 @@ import { chooseLanding, landingCandidates } from "../../domain/warp/landing";
 import { toSnapshot } from "../../domain/warp/snapshot";
 import { parseWarpName, warpNameKey } from "../../domain/warp/warpName";
 import type { WarpPoint } from "../../domain/warp/warpPoint";
-import {
-  ROOF_TENT_TYPE,
-  TEST_ROOF_TENT_PLACE_EVENT,
-} from "../../infrastructure/camp/identifiers";
+import { ROOF_TENT_TYPE } from "../../infrastructure/camp/identifiers";
+import { TEST_ROOF_TENT_PLACE_EVENT } from "../../infrastructure/camp/testHooks/identifiers";
 import {
   BEACH_CHAIR,
   FURNITURE_IDS,

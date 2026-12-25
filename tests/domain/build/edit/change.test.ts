@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../../src/domain/build/blockState";
-import { boxOf } from "../../../../src/domain/build/box";
+import { cellBox } from "../../../../src/domain/build/box";
 import {
   undoPlan,
   unrestoredRest,
@@ -10,10 +10,11 @@ import { cornerTaps } from "../../../../src/domain/build/flow/taps";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../../src/domain/shared/ids";
 
-const cell = fc
+// The saved coordinates cover the full signed 32-bit range.
+const anyCell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
-const box = fc.tuple(cell, cell).map(([a, b]) => boxOf(a, b));
+const box = fc.tuple(anyCell, anyCell).map(([a, b]) => cellBox(a, b));
 const state = fc.constantFrom(
   AIR,
   blockStateOf("minecraft:stone"),
@@ -22,7 +23,9 @@ const state = fc.constantFrom(
 const record = fc.record(
   {
     dimensionId: fc.string().map(asDimensionId),
-    changes: fc.array(fc.record({ cell, before: state, after: state })),
+    changes: fc.array(
+      fc.record({ cell: anyCell, before: state, after: state }),
+    ),
     selection: fc.tuple(box, box).map(([before, after]) => ({
       before,
       beforeTaps: cornerTaps(before),

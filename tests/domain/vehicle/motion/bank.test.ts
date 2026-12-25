@@ -7,6 +7,7 @@ import {
 } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { bankSink, stepBank } from "../../../../src/domain/vehicle/motion/bank";
 import { FORMS } from "../../../../src/domain/vehicle/motion/forms";
+import { yaw } from "../../../support/arbitraries";
 
 const constant = { ...SUV_TRANSFORMING, bankEasing: "constant" as const };
 
@@ -15,7 +16,6 @@ const angle = fc.double({
   max: SUV_SPEC.maxBank,
   noNaN: true,
 });
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 const turn = fc
   .double({ min: -3, max: 3, noNaN: true })
   .map((t) => t * SUV_SPEC.turnRate);

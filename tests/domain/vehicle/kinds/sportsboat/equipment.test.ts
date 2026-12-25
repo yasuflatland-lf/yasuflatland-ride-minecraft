@@ -6,6 +6,7 @@ import { BLADE_SWITCH } from "../../../../../src/domain/vehicle/kinds/bulldozer/
 import { SportsboatDrive } from "../../../../../src/domain/vehicle/kinds/sportsboat/drive";
 import { ICEBREAKER_SWITCH } from "../../../../../src/domain/vehicle/kinds/sportsboat/equipment";
 import { SPORTSBOAT_PROFILE } from "../../../../../src/domain/vehicle/kinds/sportsboat/profile";
+import { engineSlot } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
 import { Vehicle } from "../../../../../src/domain/vehicle/vehicle";
 import { defined } from "../../../../support/defined";
@@ -96,7 +97,7 @@ it("lets only the boat driver toggle through off, on and off", async () => {
         .slice(0, 2)
         .map((offset, i) => ({
           id: asPlayerId(`rider_${i}`),
-          slot: i,
+          slot: engineSlot(i),
           offset,
           yaw: 0,
           raw: { moveX: 0, moveY: 0, jump: false },

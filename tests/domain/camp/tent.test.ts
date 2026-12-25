@@ -25,6 +25,7 @@ import {
   tentGround,
   tentGroundCells,
   tentPose,
+  tentPoseAt,
 } from "../../../src/domain/camp/tent";
 import {
   TRAPEZOID_LAYOUT,
@@ -41,11 +42,31 @@ import { TENT_PACK_CONTRACT } from "../../support/packContract";
 const AIR = "minecraft:air";
 const YAWS: readonly TentYaw[] = [0, 90, 180, -90].map((yaw) => snapYaw(yaw));
 const arbYaw = fc.constantFrom(...YAWS);
-const arbPose: fc.Arbitrary<TentPose> = fc.record({
-  x: fc.integer({ min: -1000, max: 1000 }),
-  y: fc.integer({ min: -60, max: 300 }),
-  z: fc.integer({ min: -1000, max: 1000 }),
-  yaw: arbYaw,
+const arbPose: fc.Arbitrary<TentPose> = fc
+  .record({
+    x: fc.integer({ min: -1000, max: 1000 }),
+    y: fc.integer({ min: -60, max: 300 }),
+    z: fc.integer({ min: -1000, max: 1000 }),
+    yaw: arbYaw,
+  })
+  .map(({ yaw, ...position }) => ({ ...cellOf(position), yaw }));
+
+it("recovers the pitched cell at every yaw despite engine float error", async () => {
+  await fc.assert(
+    fc.property(fc.integer(), fc.integer(), fc.integer(), (x, y, z) => {
+      for (const yaw of YAWS) {
+        const pose = { ...cellOf({ x, y, z }), yaw };
+        const at = tentEntityLocation(pose);
+        expect(tentPoseAt(at, yaw)).toEqual(pose);
+        expect(
+          tentPoseAt(
+            { x: at.x + 0.00001, y: at.y - 0.00001, z: at.z - 0.00001 },
+            yaw + 0.00001,
+          ),
+        ).toEqual(pose);
+      }
+    }),
+  );
 });
 
 const range = (from: number, to: number): number[] =>
@@ -72,7 +93,7 @@ describe("tentPose (ADR 0131)", () => {
         fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
         fc.double({ min: -720, max: 720, noNaN: true }),
         (clicked, playerYaw) => {
-          const pose = tentPose(clicked, playerYaw);
+          const pose = tentPose(cellOf(clicked), playerYaw);
           expect({ x: pose.x, y: pose.y, z: pose.z }).toEqual({
             ...clicked,
             y: clicked.y + 1,
@@ -166,7 +187,10 @@ describe("tentCells (ADR 0130, 0131)", () => {
   it("lays one block per layout cell in any state", async () => {
     await fc.assert(
       fc.property(arbState, (state) => {
-        const pose: TentPose = { x: 0, y: 0, z: 0, yaw: snapYaw(0) };
+        const pose: TentPose = {
+          ...cellOf({ x: 0, y: 0, z: 0 }),
+          yaw: snapYaw(0),
+        };
         const count =
           TRAPEZOID_LAYOUT.walls.length +
           TRAPEZOID_LAYOUT.ceilings.length +
@@ -256,7 +280,7 @@ describe("tentCells (ADR 0130, 0131)", () => {
       fc.property(arbPose, (pose) => {
         const next: TentPose = {
           ...pose,
-          yaw: (normalizeYaw(pose.yaw + 90) + 0) as TentYaw,
+          yaw: snapYaw(pose.yaw + 90),
         };
         const mapped = tentCells(pose, PITCHED_STATE).map((c) => ({
           ...turned(pose, c),
@@ -369,7 +393,7 @@ describe("the lantern cell", () => {
       fc.property(arbPose, (pose) => {
         const next: TentPose = {
           ...pose,
-          yaw: (normalizeYaw(pose.yaw + 90) + 0) as TentYaw,
+          yaw: snapYaw(pose.yaw + 90),
         };
         expect(turned(pose, lanternCell(pose))).toEqual(lanternCell(next));
       }),
@@ -506,7 +530,7 @@ describe("tentGround (ADR 0131)", () => {
             const above = clicked.y - at.y;
             return above < layers.length ? layers[above] : groundType;
           };
-          expect(tentGround(clicked, typeIdAt)).toEqual({
+          expect(tentGround(cellOf(clicked), typeIdAt)).toEqual({
             ...clicked,
             y: clicked.y - layers.length,
           });
@@ -517,7 +541,7 @@ describe("tentGround (ADR 0131)", () => {
 
   it("rests a tent clicked on a snow layer on the block under it, with the snow in its clear cells", () => {
     const clicked = cellOf({ x: 4, y: 70, z: -2 });
-    const ground = tentGround(clicked, (at) =>
+    const ground = tentGround(cellOf(clicked), (at) =>
       at.y === 70 ? "minecraft:snow_layer" : "minecraft:dirt",
     );
     const pose = tentPose(ground, 0);
@@ -729,7 +753,7 @@ describe("mattresses (ADR 0092, 0133)", () => {
 
 describe("planPitch (ADR 0131)", () => {
   const STONE: GroundReading = { typeId: "minecraft:stone", liquid: false };
-  const pose: TentPose = { x: 0, y: 64, z: 0, yaw: snapYaw(0) };
+  const pose: TentPose = { ...cellOf({ x: 0, y: 64, z: 0 }), yaw: snapYaw(0) };
   const fine = (): PitchSurvey => ({
     clear: tentClearCells(pose).map(() => AIR),
     ground: tentGroundCells(pose).map(() => STONE),

@@ -1,6 +1,6 @@
-import { BlockPermutation, type Dimension } from "@minecraft/server";
+import type { Dimension } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   asTentId,
   PITCHED_STATE,
@@ -34,15 +34,17 @@ import {
 } from "../../../src/infrastructure/shared/laidCells";
 import { lanternCell } from "../../../src/test-pack/scenarios/support/tentContract";
 import { defined } from "../../support/defined";
+import {
+  BlockPermutation,
+  FakeDynamicProperties,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: {
-    resolve: vi.fn((id: string, states?: Record<string, unknown>) => ({
-      id,
-      states,
-    })),
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const SAVED =
   '[{"x":110,"y":-60,"z":49,"block":{"type":"wall","face":1}},{"x":110,"y":-57,"z":50,"block":{"type":"ceiling"}}]';
@@ -258,7 +260,7 @@ describe("tent mattress cells (ADR 0092, 0133)", () => {
     );
   });
 
-  const pose: TentPose = { x: 0, y: 64, z: 0, yaw: snapYaw(0) };
+  const pose: TentPose = { ...cellOf({ x: 0, y: 64, z: 0 }), yaw: snapYaw(0) };
   const id = asTentId("tent-1");
   const mattressCells = tentCells(pose, PITCHED_STATE).filter(
     (c) => c.block.type === "mattress",
@@ -277,18 +279,19 @@ describe("tent mattress cells (ADR 0092, 0133)", () => {
           return at(c) === "minecraft:air";
         },
         setType: (typeId: string) => blocks.set(cellKey(c), typeId),
-        setPermutation: (p: { id: string }) => blocks.set(cellKey(c), p.id),
+        setPermutation: (p: { typeId: string }) =>
+          blocks.set(cellKey(c), p.typeId),
       }),
     } as unknown as Dimension;
-    const saved = new Map<string, unknown>([
-      [TENT_CELL_CODEC.property, JSON.stringify(savedCells)],
-    ]);
-    const holder: CellHolder = {
-      dimension,
-      isValid: true,
-      getDynamicProperty: (key) => saved.get(key) as string | undefined,
-      setDynamicProperty: (key, value) => saved.set(key, value),
-    };
+    const saved = new FakeDynamicProperties();
+    saved.set(TENT_CELL_CODEC.property, JSON.stringify(savedCells));
+    const holder = withDynamicProperties(
+      {
+        dimension,
+        isValid: true,
+      },
+      saved,
+    ) as CellHolder;
     for (const c of savedCells)
       blocks.set(cellKey(c), TENT_CELL_CODEC.blockIdOf(c.block));
     const savedNow = () =>
@@ -398,13 +401,17 @@ describe("tent lantern cells (ADR 0134)", () => {
   });
 
   it("relays a tent saved before the lantern: its ceiling cell there becomes the lantern", () => {
-    const pose: TentPose = { x: 110, y: -60, z: 46, yaw: snapYaw(180) };
+    const pose: TentPose = {
+      ...cellOf({ x: 110, y: -60, z: 46 }),
+      yaw: snapYaw(180),
+    };
     const wanted = tentCells(pose, PITCHED_STATE);
     const key = cellKey(lanternCell(pose));
     const saved = wanted.map((c) =>
       cellKey(c) === key ? { ...c, block: { type: "ceiling" } } : c,
     );
-    const set = new Map<string, unknown>();
+    type Permutation = ReturnType<typeof BlockPermutation.resolve>;
+    const set = new Map<string, Permutation>();
     const holder = {
       isValid: true,
       dimension: {
@@ -412,7 +419,7 @@ describe("tent lantern cells (ADR 0134)", () => {
         getBlock: (c: Cell) => ({
           typeId: cellKey(c) === key ? TENT_CEILING_BLOCK : TENT_WALL_BLOCK,
           isAir: false,
-          setPermutation: (p: unknown) => set.set(cellKey(c), p),
+          setPermutation: (p: Permutation) => set.set(cellKey(c), p),
           setType: vi.fn(),
         }),
       },
@@ -426,8 +433,12 @@ describe("tent lantern cells (ADR 0134)", () => {
     );
     // The recheck reads every block once; only the lantern cell is replaced.
     expect([...set.keys()]).toEqual([key]);
-    expect(set.get(key)).toEqual({
-      id: TENT_LANTERN_BLOCK,
+    const permutation = set.get(key);
+    expect({
+      typeId: permutation?.typeId,
+      states: permutation?.getAllStates(),
+    }).toEqual({
+      typeId: TENT_LANTERN_BLOCK,
       states: { [TENT_LIT_STATE]: false },
     });
   });

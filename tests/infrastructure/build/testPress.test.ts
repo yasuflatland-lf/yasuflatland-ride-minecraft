@@ -1,34 +1,28 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
+import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
 import {
   TEST_PRESS_EVENT,
   TEST_RESULT_EVENT,
-} from "../../../src/infrastructure/build/identifiers";
-import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
+} from "../../../src/infrastructure/build/testHooks/identifiers";
 import { registerTestPress } from "../../../src/infrastructure/build/testHooks/testPress";
 import { FakeSessions, nether } from "../../application/build/fakes";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const clock = vi.hoisted(() => ({
-  tick: 0,
-  jobs: [] as { at: number; run: () => void }[],
-}));
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: { Server: "Server" },
-  system: {
-    afterEvents: { scriptEventReceive: { subscribe: vi.fn() } },
-    sendScriptEvent: vi.fn(),
-    get currentTick() {
-      return clock.tick;
-    },
-    runTimeout: (run: () => void, delay: number) =>
-      clock.jobs.push({ at: clock.tick + delay, run }),
-  },
-  world: { getAllPlayers: vi.fn() },
-}));
+const clock = { jobs: [] as { at: number; run: () => void }[] };
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.system.runTimeout.mockImplementation((run, delay) =>
+    clock.jobs.push({ at: fakeBedrock.tick + delay, run }),
+  );
+});
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 function setup() {
   vi.clearAllMocks();
-  clock.tick = 0;
+  fakeBedrock.tick = 0;
   clock.jobs.length = 0;
   const player = {
     id: "player",
@@ -43,10 +37,10 @@ function setup() {
   const calls: string[] = [];
   const routes = {
     itemUse: vi.fn(() => {
-      calls.push(`itemUse:${clock.tick}`);
+      calls.push(`itemUse:${fakeBedrock.tick}`);
     }),
     blockInteract: vi.fn(() => {
-      calls.push(`blockInteract:${clock.tick}`);
+      calls.push(`blockInteract:${fakeBedrock.tick}`);
     }),
   };
   const describe = new DescribeBuild(new FakeSessions());
@@ -78,9 +72,9 @@ function setup() {
   ) => callback({ message, sourceType, id } as Parameters<typeof callback>[0]);
   const advance = (ticks: number) => {
     for (let i = 0; i < ticks; i++) {
-      clock.tick++;
-      const ready = clock.jobs.filter((job) => job.at <= clock.tick);
-      clock.jobs = clock.jobs.filter((job) => job.at > clock.tick);
+      fakeBedrock.tick++;
+      const ready = clock.jobs.filter((job) => job.at <= fakeBedrock.tick);
+      clock.jobs = clock.jobs.filter((job) => job.at > fakeBedrock.tick);
       for (const job of ready) job.run();
     }
   };

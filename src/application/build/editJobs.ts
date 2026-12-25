@@ -207,7 +207,7 @@ export class EditJobs {
     const { dimensionId, kind, tally } = job;
     const { cell, after } = change;
     const before = this.world.stateAt(dimensionId, cell);
-    const decision = decideWrite(before, change, kind, () =>
+    const decision = decideWrite(before, change, () =>
       this.world.mayEdit(dimensionId, cell),
     );
     const outcome =

@@ -1,12 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import {
-  boxOf,
-  boxWithHeight,
-  cellBox,
-  sizeOf,
-} from "../../../src/domain/build/box";
+import { boxWithHeight, cellBox, sizeOf } from "../../../src/domain/build/box";
 import { isUsableMaterial } from "../../../src/domain/build/edit/guard";
 import {
   adjustHeight,
@@ -67,6 +62,7 @@ import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { PLACE_KEPT_BLOCKS } from "../../../src/domain/shared/keptBlocks";
 import { selectionBoxOf } from "../../../src/test-pack/scenarios/support/buildSelection";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell, cellIn, nearCell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -85,12 +81,12 @@ import {
   startAt,
 } from "../../support/buildSession";
 
-const coord = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
-const boxCoordinate = fc.integer({ min: -15, max: 15 });
-const boxCorner = fc
-  .record({ x: boxCoordinate, y: boxCoordinate, z: boxCoordinate })
-  .map(cellOf);
+// Aligned corners exercise the line and horizontal rectangle branches.
+const boxCorner = cellIn(15);
+// Leave headroom for the full selection height so the world cap does not flatten the shape.
+const base = cell.map((c) =>
+  cellOf({ ...c, y: Math.min(c.y, OVERWORLD_RANGE.maxY - 20) }),
+);
 const dim = asDimensionId("minecraft:overworld");
 const other = asDimensionId("minecraft:nether");
 const stone = blockStateOf("minecraft:stone");
@@ -105,8 +101,9 @@ const materials = fc
   )
   .map(([typeId, states]) => blockStateOf(typeId, states));
 const idle: BuildFlow = { kind: "idle" };
+// Nearby taps exercise line, level and box selections.
 const flows = fc
-  .tuple(cell, cell)
+  .tuple(nearCell, nearCell)
   .chain(([a, b]) =>
     fc.constantFrom(
       idle,
@@ -131,13 +128,7 @@ it("keeps the same flow object exactly when it ignores a point tap", async () =>
 });
 
 it("selects the capped span immediately when the taps differ in height", async () => {
-  const overworldCell = fc
-    .record({
-      x: coord,
-      y: fc.integer({ min: OVERWORLD_RANGE.minY, max: OVERWORLD_RANGE.maxY }),
-      z: coord,
-    })
-    .map(cellOf);
+  const overworldCell = cell;
   await fc.assert(
     fc.property(
       overworldCell,
@@ -166,7 +157,7 @@ it("selects the capped span immediately when the taps differ in height", async (
         expect(sizeOf(box).y).toBe(
           Math.min(
             Math.abs(from.y - to.y) + 1,
-            selectionHeightLimit(boxOf(from, to), OVERWORLD_RANGE),
+            selectionHeightLimit(cellBox(from, to), OVERWORLD_RANGE),
           ),
         );
       },
@@ -197,7 +188,7 @@ it("detects only transitions into base height", async () => {
 it("uses the minimum and maximum box corners as taps", async () => {
   await fc.assert(
     fc.property(cell, cell, (a, b) => {
-      const box = boxOf(a, b);
+      const box = cellBox(a, b);
       expect(cornerTaps(box)).toEqual({ from: box.min, to: box.max });
     }),
   );
@@ -236,7 +227,7 @@ it("shares the start across selection flows and keeps both taps", async () => {
 it("cancel always reaches idle, and air without an endpoint changes nothing", async () => {
   await fc.assert(
     fc.property(flows, (flow) => {
-      expect(cancel(flow)).toEqual(idle);
+      expect(cancel()).toEqual(idle);
       expect(tapAir(flow, undefined, OVERWORLD_RANGE)).toBe(flow);
       expect(backToAiming(flow)).toBe(flow);
     }),
@@ -245,7 +236,8 @@ it("cancel always reaches idle, and air without an endpoint changes nothing", as
 
 it("selects the same box from an air press or a second block tap", async () => {
   await fc.assert(
-    fc.property(cell, cell, (a, b) => {
+    // Nearby taps are more likely to share a height or match on two axes to form a line.
+    fc.property(nearCell, nearCell, (a, b) => {
       const endpoint = tapAir(
         tapBlock(idle, dim, a, stone, OVERWORLD_RANGE),
         b,
@@ -258,7 +250,7 @@ it("selects the same box from an air press or a second block tap", async () => {
       });
       expect(tapBlock(aiming, dim, b, dirt, OVERWORLD_RANGE)).toEqual(endpoint);
       expect(tapAir(aiming, b, OVERWORLD_RANGE)).toEqual(endpoint);
-      const box = boxOf(a, b);
+      const box = cellBox(a, b);
       const isLine = shapeOf(a, b).kind === "line";
       expect(endpoint).toMatchObject({
         kind: isLine || a.y !== b.y ? "selected" : "baseHeight",
@@ -281,7 +273,7 @@ it("starts live height at one layer for level taps that do not form a line", asy
       const point = tapBlock(idle, dim, from, stone, OVERWORLD_RANGE);
       expect(tapAir(point, to, OVERWORLD_RANGE)).toMatchObject({
         kind: "baseHeight",
-        baseBox: boxOf(from, to),
+        baseBox: cellBox(from, to),
         liveHeight: 1,
         freshEnd: true,
       });
@@ -301,7 +293,7 @@ it("selects a single cell immediately and offers Stairs and Terrace", async () =
           kind: "selected",
           freshEnd: true,
           taps: { from: foot, to: foot },
-          selection: { box: boxOf(foot, foot), material },
+          selection: { box: cellBox(foot, foot), material },
         });
         expect(shapeMenu(flow).map(({ id }) => id)).toEqual([
           "fill",
@@ -331,7 +323,7 @@ it("selects lines immediately along every axis", async () => {
         expect(tapAir(point, to, OVERWORLD_RANGE)).toMatchObject({
           kind: "selected",
           freshEnd: true,
-          selection: { box: boxOf(from, to) },
+          selection: { box: cellBox(from, to) },
         });
       }
     }),
@@ -373,7 +365,7 @@ it("keeps the selection on subsequent air and block taps", async () => {
 
 it("offers the ordered root and build menus for every shape and returns unchanged from Back", async () => {
   await fc.assert(
-    fc.property(cell, fc.integer({ min: 1, max: 20 }), (from, size) => {
+    fc.property(base, fc.integer({ min: 1, max: 20 }), (from, size) => {
       for (const delta of [
         { x: size, y: 0, z: 0 },
         { x: 0, y: size, z: size },
@@ -483,7 +475,7 @@ it("offers utility entries exactly when their prerequisites exist", async () => 
       cell,
       (confirmed, clipboard, history, aiming, at) => {
         const session = new BuildSession(asPlayerId("p"));
-        const box = boxOf(at, at);
+        const box = cellBox(at, at);
         if (confirmed) session.confirmBox(selectionOf(dim, box, stone));
         if (clipboard)
           holdClipboard(
@@ -541,7 +533,7 @@ it("refuses unreadable, open and data-holding material regardless of block state
 it("accepts every heighted kind only on its supported shapes", async () => {
   await fc.assert(
     fc.property(
-      cell,
+      base,
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
@@ -616,7 +608,7 @@ it("accepts every heighted kind only on its supported shapes", async () => {
               base: { min: origin, max: { ...end, y: origin.y } },
               liveHeight: locked ? offset.y + 1 : 1,
               ...(!locked && offset.y !== 0
-                ? { selectionBefore: boxOf(origin, end) }
+                ? { selectionBefore: cellBox(origin, end) }
                 : {}),
               heightLocked: locked,
               start: { dimensionId: dim, cell: from, material: stone },
@@ -643,7 +635,7 @@ it.each(["gable", "hip"] as const)(
   "locks a stair %s to its pitch and keeps the original box for Undo",
   (kind) => {
     const min = cellOf({ x: 0, y: OVERWORLD_RANGE.maxY - 2, z: 0 });
-    const box = boxOf(min, cellOf({ x: 4, y: min.y + 1, z: 6 }));
+    const box = cellBox(min, cellOf({ x: 4, y: min.y + 1, z: 6 }));
     const stair = blockStateOf("minecraft:oak_stairs", {
       weirdo_direction: 3,
       upside_down_bit: true,
@@ -705,7 +697,7 @@ it("roof and paste stages accept only their own transitions and ignore selection
             flow: {
               kind: "heightStep",
               heightLocked: false,
-              base: boxWithHeight(boxOf(a, b), 1),
+              base: boxWithHeight(cellBox(a, b), 1),
               ...(shape.kind === "box"
                 ? { selectionBefore: endpoint.selection.box }
                 : {}),
@@ -750,7 +742,7 @@ it("roof and paste stages accept only their own transitions and ignore selection
               ? [{ id: "fill" }, { id: "hollow" }, { id: "cancel" }]
               : [],
           );
-          expect(cancel(flow)).toEqual(idle);
+          expect(cancel()).toEqual(idle);
         }
         for (const flow of [horizontal, paste]) {
           expect(tapBlock(flow, other, b, dirt, OVERWORLD_RANGE)).toBe(flow);
@@ -776,7 +768,7 @@ it("roof and paste stages accept only their own transitions and ignore selection
 it("roof Cancel preserves the original first point for either selection direction", async () => {
   await fc.assert(
     fc.property(
-      cell,
+      base,
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
       fc.boolean(),
@@ -817,7 +809,7 @@ it("offers each heighted kind's fill styles followed by Cancel", async () => {
       (kind, from, to) => {
         const flow: BuildFlow = {
           kind: "heightStep",
-          base: boxOf(from, to),
+          base: cellBox(from, to),
           heightedKind: kind,
           liveHeight: 1,
           heightLocked: false,
@@ -863,14 +855,14 @@ it("offers Undo on a plain air press only when idle", async () => {
       kind: "selected",
       menuLevel: "root",
       ...tappedSelection(
-        selectionOf(dim, boxOf(cell, cell), stone),
+        selectionOf(dim, cellBox(cell, cell), stone),
         cell,
         cell,
       ),
     },
     {
       kind: "heightStep",
-      base: boxOf(cell, cell),
+      base: cellBox(cell, cell),
       heightedKind: "cylinder",
       liveHeight: 1,
       heightLocked: false,
@@ -906,7 +898,7 @@ it("enters the terrain confirmation only from an end point, keeps the points, an
       expect(confirming).toEqual({
         kind: "terrainConfirm",
         op: "removeAbove",
-        ...tappedSelection(selectionOf(dim, boxOf(a, b), stone), a, b),
+        ...tappedSelection(selectionOf(dim, cellBox(a, b), stone), a, b),
       });
       expect(chooseTerrain(confirming, "removeAbove")).toBe(confirming);
       expect(tapBlock(confirming, dim, c, stone, OVERWORLD_RANGE)).toBe(
@@ -914,7 +906,7 @@ it("enters the terrain confirmation only from an end point, keeps the points, an
       );
       expect(tapAir(confirming, c, OVERWORLD_RANGE)).toBe(confirming);
       expect(backToAiming(confirming)).toEqual(first);
-      expect(cancel(confirming)).toEqual(idle);
+      expect(cancel()).toEqual(idle);
       expect(opensUtilityMenu(confirming, false)).toBe(false);
       expect(airPressOffersUndo(confirming)).toBe(false);
     }),
@@ -935,7 +927,8 @@ it("offers an ordered subsequence of root entries for every selected shape", asy
     "cancel",
   ];
   await fc.assert(
-    fc.property(cell, cell, fc.boolean(), (from, to, rootShown) => {
+    // Nearby cells are more likely to share one or two coordinates, yielding rectangles or lines.
+    fc.property(nearCell, nearCell, fc.boolean(), (from, to, rootShown) => {
       const flow = selectedBetween({
         from,
         to,
@@ -1094,7 +1087,7 @@ it("offers Stairs and Terrace after Build shape for a single-cell box only when 
           ...selected,
           selection: selectionOf(
             dim,
-            boxWithHeight(boxOf(foot, foot), 2),
+            boxWithHeight(cellBox(foot, foot), 2),
             stone,
           ),
         },
@@ -1130,7 +1123,7 @@ it("uses the rotated row for stairs and resumes aiming from its minimum corner",
   const to = cellOf({ ...from, x: 1 });
   const session = new BuildSession(asPlayerId("p"));
   selectBetween(session, { dimensionId: dim, from, to, material: stone });
-  const rotated = boxOf(
+  const rotated = cellBox(
     cellOf({ x: 2, y: 5, z: -1 }),
     cellOf({ x: 2, y: 5, z: 1 }),
   );
@@ -1154,7 +1147,7 @@ it("uses the rotated row for stairs and resumes aiming from its minimum corner",
 it("re-enters live height at the clamped tapped span", async () => {
   await fc.assert(
     fc.property(cell, cell, (from, to) => {
-      const box = boxOf(from, to);
+      const box = cellBox(from, to);
       const selected = selectedBetween({
         from,
         to,
@@ -1208,7 +1201,7 @@ it("confirms the initial tapped span or the reopened box independently of the li
             .kind !== "line",
         );
         const flow = heightAimingOver(selected);
-        const box = boxOf(from, to);
+        const box = cellBox(from, to);
         const expected = {
           kind: "selected",
           menuLevel: "root",
@@ -1261,7 +1254,7 @@ it("keeps the fresh endpoint through live height updates but ends it on confirma
         const session = new BuildSession(asPlayerId("p"));
         startAt(session, base.start);
         session.tapAir(base.taps.to, OVERWORLD_RANGE);
-        session.confirmBox(confirmed.selection, "selected", base.taps);
+        session.confirmBox(confirmed.selection, base.taps);
         expect(session.flow).not.toHaveProperty("freshEnd");
       }
     }),

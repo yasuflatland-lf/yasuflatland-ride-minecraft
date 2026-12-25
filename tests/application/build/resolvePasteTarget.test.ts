@@ -5,7 +5,7 @@ import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
 import { ShowPreview } from "../../../src/application/build/showPreview";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   centeredBox,
   worldFront,
@@ -24,6 +24,7 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -39,12 +40,9 @@ import {
 } from "./fakes";
 
 const playerId = asPlayerId("p");
-const coordinate = fc.integer({ min: -100, max: 100 });
 const tapped = fc
   .record({
-    cell: fc
-      .record({ x: coordinate, y: coordinate, z: coordinate })
-      .map(cellOf),
+    cell,
     face: fc.constantFrom<BlockFace | undefined>(
       "up",
       "down",
@@ -62,7 +60,7 @@ function setup() {
   const repo = new FakeSessions();
   const session = repo.getOrCreate(playerId);
   const clipboard = structureClipboard(
-    boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 2, z: 3 })),
+    cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 2, z: 3 })),
   );
   holdClipboard(session, clipboard);
   expect(session.resumePasteAim()).toBe(true);

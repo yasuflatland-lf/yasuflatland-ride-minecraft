@@ -13,6 +13,7 @@ import {
 import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
 import { profileOf } from "../../../src/domain/vehicle/kinds/index";
 import { placementCell } from "../../../src/domain/vehicle/placement/placement";
+import { cell } from "../../support/arbitraries";
 import { FakeWorld, InMemoryRepo } from "./fakes";
 
 const log = { warn: () => {} };
@@ -179,18 +180,13 @@ describe("PlaceVehicle placement gift (ADR 0093)", () => {
 });
 
 const FACES: BlockFace[] = ["up", "down", "north", "south", "east", "west"];
-const cellArb = fc.record({
-  x: fc.integer({ min: -64, max: 64 }),
-  y: fc.integer({ min: -60, max: 300 }),
-  z: fc.integer({ min: -64, max: 64 }),
-});
 
 describe("PlaceVehicle placement cell (ADR 0050, ADR 0051)", () => {
   it("picks the same cell as the kind's placement rule with the world's liquids, querying only the given dimension", async () => {
     await fc.assert(
       fc.property(
         fc.constantFrom(...VEHICLE_KINDS),
-        cellArb,
+        cell,
         fc.constantFrom(...FACES),
         fc.integer({ min: 0, max: 20 }),
         fc.constantFrom("water", "lava"),

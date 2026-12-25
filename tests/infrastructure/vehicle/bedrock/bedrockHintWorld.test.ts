@@ -11,21 +11,22 @@ import {
   hintKey,
   PLAYER_TYPE,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getAllPlayers: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  GameMode: { Spectator: "Spectator", Survival: "Survival" },
-  InputMode: {
-    Gamepad: "Gamepad",
-    KeyboardAndMouse: "KeyboardAndMouse",
-    MotionController: "MotionController",
-    Touch: "Touch",
-  },
-}));
+const { world } = fakeBedrock;
+
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: { Spectator: "Spectator", Survival: "Survival" },
+    InputMode: {
+      Gamepad: "Gamepad",
+      KeyboardAndMouse: "KeyboardAndMouse",
+      MotionController: "MotionController",
+      Touch: "Touch",
+    },
+  }),
+);
 
 function fakePlayer(
   over: {
@@ -74,7 +75,7 @@ describe("BedrockHintWorld", () => {
       ["Gamepad", "other"],
       ["MotionController", "other"],
     ] as const;
-    game.getAllPlayers.mockReturnValue([
+    world.getAllPlayers.mockReturnValue([
       ...cases.map(([input], i) => fakePlayer({ id: `${i}`, input })),
       fakePlayer({
         id: "throws",
@@ -95,7 +96,7 @@ describe("BedrockHintWorld", () => {
 
   it("reads a held dye, the riding state, and leaves out spectators and players that throw", () => {
     for (const paint of PAINTS) {
-      game.getAllPlayers.mockReturnValue([
+      world.getAllPlayers.mockReturnValue([
         fakePlayer({ id: "dye", held: dyeOf(paint), riding: true }),
         fakePlayer({ id: "stick", held: "minecraft:stick" }),
         fakePlayer({ id: "empty" }),
@@ -152,7 +153,7 @@ describe("BedrockHintWorld", () => {
 
   it("sends a hint as a translated raw text with its numbers and translated vehicle names, and clears with an empty bar", () => {
     const player = fakePlayer();
-    game.getEntity.mockImplementation((id: string) =>
+    world.getEntity.mockImplementation((id: string) =>
       id === player.id ? player : undefined,
     );
     const hints = new BedrockHintWorld(
@@ -193,7 +194,7 @@ describe("BedrockHintWorld", () => {
     player.onScreenDisplay.setActionBar.mockImplementation(() => {
       throw new Error("invalid");
     });
-    game.getEntity.mockReturnValue(player);
+    world.getEntity.mockReturnValue(player);
     const hints = new BedrockHintWorld(
       new EntityIndex(),
       new ActionBarLog(new EntityIndex(), () => 0),

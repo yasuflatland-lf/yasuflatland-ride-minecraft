@@ -1,23 +1,13 @@
 import { type Entity, Player, system, world } from "@minecraft/server";
-import type { EnterRoofTent } from "../../../../application/camp/enterRoofTent";
-import type { RoofTentOccupantWorld } from "../../../../application/camp/ports/roofTentOccupant";
-import { asRoofTentId, type RoofTentId } from "../../../../domain/camp/ids";
-import {
-  afterMenu,
-  FIRST_MENU_POLL,
-  pollMenu,
-} from "../../../../domain/camp/roofTent/menuPoll";
+import type { OpenRoofTentMenu } from "../../../../application/camp/openRoofTentMenu";
+import type { RoofTentEntry } from "../../../../application/camp/roofTentEntry";
+import { asRoofTentId } from "../../../../domain/camp/ids";
 import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
-import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
-import { TickScopedSet } from "../../../../domain/shared/tickScoped";
+import { asPlayerId } from "../../../../domain/shared/ids";
 import { distance3 } from "../../../../domain/shared/vec";
 import { heldDye } from "../../../shared/dyes";
-import {
-  ROOF_TENT_SEATED_HINT,
-  ROOF_TENT_SNEAK_HINT,
-  ROOF_TENT_TYPE,
-} from "../../identifiers";
-import type { RoofTentMenuResult } from "./roofTentMenu";
+import { opensOwnForm } from "../../../shared/formItem";
+import { ROOF_TENT_TYPE } from "../../identifiers";
 
 export interface RoofTentFootAccess {
   hostOf(tent: Entity): string | undefined;
@@ -28,114 +18,40 @@ export interface RoofTentFootAccess {
 }
 
 export function registerRoofTentEnter(
-  enter: EnterRoofTent,
-  occupants: RoofTentOccupantWorld,
-  showMenu: (player: Player, tentId: RoofTentId) => Promise<RoofTentMenuResult>,
-  track: (playerId: PlayerId, tentId: RoofTentId) => void,
+  entry: RoofTentEntry,
+  menu: OpenRoofTentMenu,
   entranceReach: (tent: Entity, player: Player) => boolean,
   foot: RoofTentFootAccess,
 ): void {
-  const pressed = new TickScopedSet<PlayerId>();
-  const disarmed = new Set<PlayerId>();
-  const hintedAt = new Map<PlayerId, number>();
-  const entries = new Map<PlayerId, object>();
-  const openAfterSeating = (player: Player, tentId: RoofTentId): void => {
-    const playerId = asPlayerId(player.id);
-    const entry = {};
-    entries.set(playerId, entry);
-    let state = FIRST_MENU_POLL;
-    const current = () =>
-      player.isValid &&
-      entries.get(playerId) === entry &&
-      occupants.occupantOf(tentId) === playerId;
-    const finish = (hint: boolean) => {
-      if (!current()) return;
-      entries.delete(playerId);
-      if (hint)
-        player.onScreenDisplay.setActionBar({
-          translate: ROOF_TENT_SEATED_HINT,
-        });
-    };
-    const poll = async (): Promise<void> => {
-      if (!current()) {
-        if (entries.get(playerId) === entry) entries.delete(playerId);
-        return;
-      }
-      let step = pollMenu(state, occupants.isSeated(playerId, tentId));
-      if (step.kind === "open") {
-        const result = await showMenu(player, tentId);
-        if (!current()) {
-          if (entries.get(playerId) === entry) entries.delete(playerId);
-          return;
-        }
-        step = afterMenu(step.poll, result);
-      }
-      if (step.kind === "finish") {
-        finish(step.hint);
-        return;
-      }
-      state = step.poll;
-      system.runTimeout(poll, ROOF_TENT_SPEC.menuPollTicks);
-    };
-    system.runTimeout(poll, ROOF_TENT_SPEC.menuPollTicks);
-  };
-  const enterAndTrack = (player: Player, tentId: RoofTentId): void => {
-    const playerId = asPlayerId(player.id);
-    if (enter.execute({ playerId, tentId })) {
-      disarmed.add(playerId);
-      track(playerId, tentId);
-      openAfterSeating(player, tentId);
-    }
-  };
   const deferEntry = (
     player: Player,
     target: Entity,
     fromFoot: boolean,
   ): void => {
     const playerId = asPlayerId(player.id);
-    if (!pressed.add(system.currentTick, playerId)) return;
+    if (!entry.claimPress(playerId, system.currentTick)) return;
     system.run(() => {
       if (!player.isValid || !target.isValid || heldDye(player)) return;
       const tentId = asRoofTentId(target.id);
-      if (fromFoot) {
-        if (player.isSneaking && foot.atFoot(target, player))
-          enterAndTrack(player, tentId);
-        return;
-      }
-      if (occupants.occupantOf(tentId) === playerId) {
-        track(playerId, tentId);
-        void showMenu(player, tentId);
-        return;
-      }
-      if (player.dimension.id !== target.dimension.id) return;
-      const a = player.location;
-      const b = target.location;
-      if (
-        distance3(a, b) > ROOF_TENT_SPEC.interactReach &&
-        !entranceReach(target, player)
-      )
-        return;
-      if (!player.isSneaking) {
-        player.onScreenDisplay.setActionBar({
-          translate: ROOF_TENT_SNEAK_HINT,
-        });
-        return;
-      }
-      enterAndTrack(player, tentId);
+
+      entry.press({
+        playerId,
+        tentId,
+        fromFoot,
+        sneaking: player.isSneaking,
+        atFoot: fromFoot && foot.atFoot(target, player),
+        inReach:
+          !fromFoot &&
+          player.dimension.id === target.dimension.id &&
+          (distance3(player.location, target.location) <=
+            ROOF_TENT_SPEC.interactReach ||
+            entranceReach(target, player)),
+      });
     });
   };
-  world.afterEvents.itemUse.subscribe(({ source }) => {
+  world.afterEvents.itemUse.subscribe(({ source, itemStack }) => {
     if (!(source instanceof Player) || !source.isValid) return;
-    const playerId = asPlayerId(source.id);
-    const tent = foot
-      .loadedTents()
-      .find(
-        (tent) =>
-          tent.isValid &&
-          occupants.occupantOf(asRoofTentId(tent.id)) === playerId,
-      );
-    if (tent && occupants.isSeated(playerId, asRoofTentId(tent.id)) === true)
-      void showMenu(source, asRoofTentId(tent.id));
+    menu.onItemUse(asPlayerId(source.id), opensOwnForm(itemStack.typeId));
   });
   world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
     const { player, target } = ev;
@@ -155,28 +71,20 @@ export function registerRoofTentEnter(
     for (const player of world.getAllPlayers()) {
       const playerId = asPlayerId(player.id);
       const nearby = tents.filter((tent) => foot.atFoot(tent, player));
-      if (!player.isSneaking || nearby.length === 0) disarmed.delete(playerId);
-      if (player.getComponent?.("minecraft:riding") !== undefined) continue;
-      if (!player.isSneaking) {
-        const lastHint = hintedAt.get(playerId);
-        if (
-          tents.some((tent) => foot.canSeeEntryHint(tent, player)) &&
-          (lastHint === undefined ||
-            system.currentTick - lastHint >= ROOF_TENT_SPEC.entryHintTicks)
-        ) {
-          player.onScreenDisplay.setActionBar({
-            translate: ROOF_TENT_SNEAK_HINT,
-          });
-          hintedAt.set(playerId, system.currentTick);
-        }
-        continue;
-      }
-      if (disarmed.has(playerId)) continue;
-      const tent = nearby.find(
-        (tent) => occupants.occupantOf(asRoofTentId(tent.id)) === undefined,
-      );
-      if (tent && pressed.add(system.currentTick, playerId))
-        enterAndTrack(player, asRoofTentId(tent.id));
+
+      const sneaking = player.isSneaking;
+      const riding = player.getComponent?.("minecraft:riding") !== undefined;
+      entry.pollFoot({
+        playerId,
+        tentsAtFoot: nearby.map((tent) => asRoofTentId(tent.id)),
+        sneaking,
+        riding,
+        seesHint:
+          !sneaking &&
+          !riding &&
+          tents.some((tent) => foot.canSeeEntryHint(tent, player)),
+        tick: system.currentTick,
+      });
     }
   }, ROOF_TENT_SPEC.footPollTicks);
 }
