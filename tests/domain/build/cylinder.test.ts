@@ -8,10 +8,11 @@ import {
 import { fillStylesFor } from "../../../src/domain/build/volume/kind";
 import type { HeightedSpec } from "../../../src/domain/build/volume/types";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { blockY, cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
+const top = blockY;
 const size = fc.integer({ min: 1, max: 20 });
-const origin = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const origin = cell;
 const spec = fc.tuple(origin, size, size, fc.integer({ min: 1, max: 12 })).map(
   ([min, width, depth, height]): HeightedSpec => ({
     base: boxOf(
@@ -200,7 +201,7 @@ describe("cylinder geometry", () => {
 
   it("caps height at the inclusive world top with a minimum of one", async () => {
     await fc.assert(
-      fc.property(spec, coordinate, ({ base }, worldTopY) => {
+      fc.property(spec, top, ({ base }, worldTopY) => {
         expect(
           cylinderVolume.maxHeight(base, { minY: -64, maxY: worldTopY }),
         ).toBe(Math.max(1, worldTopY - base.min.y + 1));

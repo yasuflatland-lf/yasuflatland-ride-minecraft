@@ -21,6 +21,7 @@ import { BuildSession } from "../../../src/domain/build/session";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -31,12 +32,6 @@ import {
   startAt,
 } from "../../support/buildSession";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({
-  x: coordinate,
-  y: fc.integer({ min: -64, max: 100 }),
-  z: coordinate,
-});
 const dimensionId = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone");
 

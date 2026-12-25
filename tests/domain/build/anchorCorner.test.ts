@@ -15,13 +15,14 @@ const side = fc.constantFrom("min" as const, "max" as const);
 const corner = fc.record({ x: side, z: side });
 const extent = fc.integer({ min: 1, max: 64 });
 const size = fc.record({ x: extent, y: extent, z: extent });
-const cell = fc
+// The saved coordinates cover the full signed 32-bit range.
+const anyCell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
 
 it("recovers the bottom anchor and the requested dimensions at every corner", async () => {
   await fc.assert(
-    fc.property(cell, size, corner, (a, s, c) => {
+    fc.property(anyCell, size, corner, (a, s, c) => {
       const box = boxAtCorner(a, s, c);
       expect(cornerCell(box, c)).toEqual(a);
       expect(sizeOf(box)).toEqual(s);
@@ -38,7 +39,7 @@ it("uses the first point on each nondegenerate axis and the near-left fallback w
   };
   await fc.assert(
     fc.property(
-      cell,
+      anyCell,
       size,
       corner,
       fc.constantFrom(...FACINGS),
@@ -60,7 +61,7 @@ it("uses the first point on each nondegenerate axis and the near-left fallback w
 
 it("places the physical source corner at every engine rotation and returns it after four turns", async () => {
   await fc.assert(
-    fc.property(cell, size, corner, (min, s, c) => {
+    fc.property(anyCell, size, corner, (min, s, c) => {
       let x = c.x === "min" ? 0 : s.x - 1;
       let z = c.z === "min" ? 0 : s.z - 1;
       let step = c;

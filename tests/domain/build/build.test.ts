@@ -15,9 +15,8 @@ import {
 } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { cell } from "../../support/arbitraries";
 
-const coord = fc.integer({ min: -50, max: 50 });
-const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
 const smallCell = fc
   .record({
     x: fc.integer({ min: 0, max: 7 }),

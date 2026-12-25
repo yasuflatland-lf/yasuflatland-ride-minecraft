@@ -9,9 +9,9 @@ import { pasteOutline } from "../../../src/domain/build/preview/pasteOutline";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import type { Vec3 } from "../../../src/domain/shared/vec";
+import { cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -10000, max: 10000 });
-const origin = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const origin = cell;
 const boxes = (maxSide: number, minHeight = 1) =>
   fc
     .tuple(

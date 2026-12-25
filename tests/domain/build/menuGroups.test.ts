@@ -10,9 +10,8 @@ import {
 } from "../../../src/domain/build/flow/menu";
 import { shapeOf } from "../../../src/domain/build/shape/shape";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { cell } from "../../support/arbitraries";
 
-const coord = fc.integer({ min: -1000, max: 1000 });
-const cell = fc.record({ x: coord, y: coord, z: coord });
 const offset = fc.integer({ min: 1, max: 100 });
 const axes = ["x", "y", "z"] as const;
 const choices = {

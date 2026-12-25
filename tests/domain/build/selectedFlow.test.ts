@@ -7,16 +7,9 @@ import {
   keptSelection,
 } from "../../../src/domain/build/flow/selectedFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
-import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 
-const cell = fc
-  .record({
-    x: fc.integer({ min: -100, max: 100 }),
-    y: fc.integer({ min: -100, max: 100 }),
-    z: fc.integer({ min: -100, max: 100 }),
-  })
-  .map(cellOf);
 const input = fc.tuple(cell, cell).map(([from, to]) => {
   const dimensionId = asDimensionId("minecraft:overworld");
   const material = blockStateOf("minecraft:stone");

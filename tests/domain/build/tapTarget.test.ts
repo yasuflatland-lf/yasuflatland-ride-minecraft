@@ -7,12 +7,10 @@ import type { BuildFlow } from "../../../src/domain/build/flow/state";
 import { previewModel } from "../../../src/domain/build/preview/preview";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { tapTargetCell } from "../../../src/domain/build/tapTarget";
-import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import { tappedSelection } from "../../support/buildSelection";
 
-const coord = fc.integer({ min: -32, max: 32 });
-const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
 const aim = fc.option(cell, { nil: undefined });
 const dimensionId = asDimensionId("minecraft:overworld");
 const material = blockStateOf("minecraft:stone");

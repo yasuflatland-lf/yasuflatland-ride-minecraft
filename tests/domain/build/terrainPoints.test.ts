@@ -8,21 +8,15 @@ import { BuildSession } from "../../../src/domain/build/session";
 import { terrainAreaOf } from "../../../src/domain/build/terrain/area";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import { aimLiveHeight } from "../../support/buildSession";
 
 const dim = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone", {});
-const cellArb = fc
-  .record({
-    x: fc.integer({ min: -6, max: 6 }),
-    y: fc.integer({ min: 55, max: 70 }),
-    z: fc.integer({ min: -6, max: 6 }),
-  })
-  .map(cellOf);
 
 it("places rotated terrain taps on opposite footprint corners and preserves their height limits", async () => {
   await fc.assert(
-    fc.property(cellArb, cellArb, cellArb, cellArb, (from, to, a, b) => {
+    fc.property(cell, cell, cell, cell, (from, to, a, b) => {
       const box = boxOf(a, b);
       const taps = tapsForBox(box, { from, to });
       expect(taps).toEqual({

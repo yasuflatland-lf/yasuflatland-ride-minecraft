@@ -8,16 +8,13 @@ import {
 } from "../../../src/domain/build/volume/cube";
 import { fillStylesFor } from "../../../src/domain/build/volume/kind";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
+import { blockCoordinate, cellIn } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
+// The independent world top must fall within the sampled cube height.
+const top = blockCoordinate(100);
 const side = fc.integer({ min: 1, max: 12 });
 const spec = fc
-  .tuple(
-    fc.record({ x: coordinate, y: coordinate, z: coordinate }),
-    side,
-    side,
-    side,
-  )
+  .tuple(cellIn(100), side, side, side)
   .map(([min, width, depth, height]) => ({
     base: boxOf(
       cellOf(min),
@@ -116,7 +113,7 @@ describe("cube geometry", () => {
 
   it("caps height at the world top with at least one layer", async () => {
     await fc.assert(
-      fc.property(spec, coordinate, ({ base }, worldTopY) => {
+      fc.property(spec, top, ({ base }, worldTopY) => {
         const height = cubeVolume.maxHeight(base, {
           minY: -64,
           maxY: worldTopY,

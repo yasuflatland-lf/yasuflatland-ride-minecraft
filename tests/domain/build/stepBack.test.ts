@@ -23,20 +23,20 @@ import { staircaseToward } from "../../../src/domain/build/stairs/staircase";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell, nearCell } from "../../support/arbitraries";
 import {
   chooseHeightedFlow,
   tapAir,
   tapBlock,
 } from "../../support/buildSelection";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const material = blockStateOf("minecraft:stone");
 const dimension = asDimensionId("minecraft:nether");
 
 it("reverses every fresh end tap to the exact original first point", async () => {
   await fc.assert(
-    fc.property(cell, cell, (start, end) => {
+    // Nearby taps exercise aligned and level selections as well as boxes.
+    fc.property(nearCell, nearCell, (start, end) => {
       const point = tapBlock(
         { kind: "idle" },
         dimension,

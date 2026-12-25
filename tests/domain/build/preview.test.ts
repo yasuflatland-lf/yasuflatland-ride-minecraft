@@ -25,13 +25,12 @@ import { volumeOf } from "../../../src/domain/build/volume/geometry";
 import { cellOf, sameCell } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../src/domain/shared/vec";
+import { cell } from "../../support/arbitraries";
 import {
   chooseHeightedFlow,
   tappedSelection,
 } from "../../support/buildSelection";
 
-const coordinate = fc.integer({ min: -10000, max: 10000 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const dimensionId = asDimensionId("minecraft:overworld");
 const material = blockStateOf("minecraft:stone");
 

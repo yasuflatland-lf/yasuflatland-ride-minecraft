@@ -11,9 +11,8 @@ import {
   type RotationPlan,
 } from "../../../src/domain/build/rotation/rotateBox";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -10000, max: 10000 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const dimension = fc.integer({ min: 1, max: 1024 });
 const size = fc.record({ x: dimension, y: dimension, z: dimension });
 
@@ -103,14 +102,8 @@ it("swaps the horizontal sides about the center, truncating half cells toward ze
     }),
     {
       examples: [
-        [
-          { x: 0, y: 0, z: 0 },
-          { x: 1, y: 1, z: 2 },
-        ],
-        [
-          { x: 0, y: 0, z: 0 },
-          { x: 2, y: 1, z: 1 },
-        ],
+        [cellOf({ x: 0, y: 0, z: 0 }), { x: 1, y: 1, z: 2 }],
+        [cellOf({ x: 0, y: 0, z: 0 }), { x: 2, y: 1, z: 1 }],
       ],
     },
   );

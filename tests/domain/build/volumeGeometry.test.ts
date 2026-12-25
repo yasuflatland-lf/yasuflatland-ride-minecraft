@@ -30,14 +30,10 @@ import {
   sphereVolume,
 } from "../../../src/domain/build/volume/sphere";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { blockY, cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
 const base = fc
-  .tuple(
-    fc.record({ x: coordinate, y: coordinate, z: coordinate }),
-    fc.integer({ min: 1, max: 12 }),
-    fc.integer({ min: 1, max: 12 }),
-  )
+  .tuple(cell, fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 12 }))
   .map(([min, width, depth]) =>
     boxOf(
       cellOf(min),
@@ -91,7 +87,7 @@ describe("heighted geometry", () => {
     "preserves %s roof cells, counts, and height caps",
     async (kind) => {
       await fc.assert(
-        fc.property(base, height, coordinate, (base, height, worldTopY) => {
+        fc.property(base, height, blockY, (base, height, worldTopY) => {
           const spec = { base, kind, height, style: "stepped" as const };
           const placement = placementOf(kind);
           for (const fill of fillStylesFor(kind)) {

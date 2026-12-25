@@ -14,62 +14,70 @@ import { tappedSelection } from "../../support/buildSelection";
 const dim = asDimensionId("overworld");
 const other = asDimensionId("nether");
 const material = blockStateOf("minecraft:stone");
-const cell = fc
+// The saved coordinates cover the full signed 32-bit range.
+const anyCell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
 const handle = structureHandle("undo");
 
 it("restores cell selections only for the active confirmed box and recorded bounds", async () => {
   await fc.assert(
-    fc.property(cell, cell, cell, cell, fc.boolean(), (a, b, c, d, ordered) => {
-      const before = boxOf(a, b);
-      const after = boxOf(c, d);
-      const selection = selectionOf(dim, after, material);
-      const flow = {
-        kind: "selected",
-        menuLevel: "root",
-        ...tappedSelection(selection, after.min, after.max),
-      } as const;
-      const taps = ordered ? { from: a, to: b } : cornerTaps(before);
-      const record = {
-        dimensionId: dim,
-        changes: [],
-        selection: { before, beforeTaps: taps, after },
-      };
-      const entry = { kind: "cells", record } as const;
-      expect(selectionAfterUndo(entry, flow, selection, false)).toEqual({
-        restore: {
-          selection: selectionOf(dim, before, material),
-          taps,
-        },
-      });
-      const sameBounds = selectionOf(dim, after, material);
-      expect(
-        selectionAfterUndo(entry, flow, sameBounds, false),
-      ).toBeUndefined();
-      const differentBox = boxOf(after.min, {
-        ...after.max,
-        z: after.max.z + 1,
-      });
-      const differentSelection = selectionOf(dim, differentBox, material);
-      expect(
-        selectionAfterUndo(
-          entry,
-          { ...flow, selection: differentSelection },
-          differentSelection,
-          false,
-        ),
-      ).toBeUndefined();
-      const aiming = {
-        kind: "baseHeight",
-        ...tappedSelection(selection, after.min, after.max),
-        baseBox: boxWithHeight(after, 1),
-        liveHeight: 1,
-      } as const;
-      expect(
-        selectionAfterUndo(entry, aiming, selection, false),
-      ).toBeUndefined();
-    }),
+    fc.property(
+      anyCell,
+      anyCell,
+      anyCell,
+      anyCell,
+      fc.boolean(),
+      (a, b, c, d, ordered) => {
+        const before = boxOf(a, b);
+        const after = boxOf(c, d);
+        const selection = selectionOf(dim, after, material);
+        const flow = {
+          kind: "selected",
+          menuLevel: "root",
+          ...tappedSelection(selection, after.min, after.max),
+        } as const;
+        const taps = ordered ? { from: a, to: b } : cornerTaps(before);
+        const record = {
+          dimensionId: dim,
+          changes: [],
+          selection: { before, beforeTaps: taps, after },
+        };
+        const entry = { kind: "cells", record } as const;
+        expect(selectionAfterUndo(entry, flow, selection, false)).toEqual({
+          restore: {
+            selection: selectionOf(dim, before, material),
+            taps,
+          },
+        });
+        const sameBounds = selectionOf(dim, after, material);
+        expect(
+          selectionAfterUndo(entry, flow, sameBounds, false),
+        ).toBeUndefined();
+        const differentBox = boxOf(after.min, {
+          ...after.max,
+          z: after.max.z + 1,
+        });
+        const differentSelection = selectionOf(dim, differentBox, material);
+        expect(
+          selectionAfterUndo(
+            entry,
+            { ...flow, selection: differentSelection },
+            differentSelection,
+            false,
+          ),
+        ).toBeUndefined();
+        const aiming = {
+          kind: "baseHeight",
+          ...tappedSelection(selection, after.min, after.max),
+          baseBox: boxWithHeight(after, 1),
+          liveHeight: 1,
+        } as const;
+        expect(
+          selectionAfterUndo(entry, aiming, selection, false),
+        ).toBeUndefined();
+      },
+    ),
   );
 });
 
@@ -110,10 +118,10 @@ it("restarts paste aim only with a clipboard and a matching selected box and dim
 it("restores rotation bounds and taps only while the rotated box is selected in its dimension", async () => {
   await fc.assert(
     fc.property(
-      cell,
-      cell,
-      cell,
-      cell,
+      anyCell,
+      anyCell,
+      anyCell,
+      anyCell,
       fc.boolean(),
       fc.constantFrom(dim, other),
       (a, b, c, d, keepTarget, dimensionId) => {
