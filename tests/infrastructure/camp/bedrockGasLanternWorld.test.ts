@@ -69,7 +69,11 @@ function fixture(claims = new LightClaims()) {
   );
   const makeWorld = (registry = new LightClaims()) =>
     new BedrockGasLanternWorld(
-      { isVehicleSpace: () => false, topHosts: campTopHosts() },
+      {
+        occupancy: { isOccupied: () => false },
+        isVehicleSpace: () => false,
+        topHosts: campTopHosts(),
+      },
       createGasLanternLight(registry),
     );
   const id = asGasLanternId(entity.id);
