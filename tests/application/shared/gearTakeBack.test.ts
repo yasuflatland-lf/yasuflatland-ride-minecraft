@@ -37,7 +37,7 @@ describe("gearTakeBack", () => {
             PlayerId | undefined,
             "occupied"
           >({
-            rule: hitRule(hits, ticks(40)),
+            rule: hitRule(hits, ticks(40), "perTarget"),
             returns: {
               itemReturnOf: (...args) => {
                 calls.push(["itemReturnOf", ...args]);
@@ -106,7 +106,7 @@ describe("gearTakeBack", () => {
     const remove = vi.fn();
     const returnItem = vi.fn();
     const takeBack = gearTakeBack<string>({
-      rule: hitRule(1, ticks(40)),
+      rule: hitRule(1, ticks(40), "perTarget"),
       returns: { itemReturnOf: () => undefined, returnItem },
       remove,
       showHitsLeft: vi.fn(),

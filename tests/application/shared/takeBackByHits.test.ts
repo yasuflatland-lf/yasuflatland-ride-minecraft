@@ -45,7 +45,7 @@ describe("TakeBackByHits", () => {
           const remaining = vi.fn();
           const taken = vi.fn(() => record("taken"));
           const takeBack = new TakeBackByHits<string>({
-            rule: hitRule(hits, ticks(40)),
+            rule: hitRule(hits, ticks(40), "perTarget"),
             itemReturnOf,
             release,
             remove,
@@ -110,7 +110,7 @@ describe("TakeBackByHits", () => {
     const returnItem = vi.fn();
     const taken = vi.fn();
     const takeBack = new TakeBackByHits<string>({
-      rule: hitRule(1, ticks(40)),
+      rule: hitRule(1, ticks(40), "perTarget"),
       itemReturnOf: () => undefined,
       remove,
       returnItem,
@@ -135,7 +135,7 @@ describe("TakeBackByHits", () => {
           const hits = offsets.length + 2;
           const log: number[] = [];
           const takeBack = new TakeBackByHits<string>({
-            rule: hitRule(hits, resetTicks),
+            rule: hitRule(hits, resetTicks, "perTarget"),
             itemReturnOf: () => itemReturn,
             returnItem: () => log.push(-1),
             remove: () => log.push(-2),
@@ -169,7 +169,7 @@ describe("TakeBackByHits", () => {
           const itemReturnOf = vi.fn(() => itemReturn);
           const returnItem = vi.fn();
           const takeBack = new TakeBackByHits<string>({
-            rule: hitRule(2, resetTicks),
+            rule: hitRule(2, resetTicks, "perTarget"),
             refusal: () => reason,
             showRefusal,
             itemReturnOf,
@@ -195,6 +195,52 @@ describe("TakeBackByHits", () => {
     );
   });
 
+  it("reports each hitter's own progress and reads the return for the one who finishes", async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ min: 2, max: 6 }),
+        fc.boolean(),
+        fc.array(fc.boolean(), { minLength: 10, maxLength: 20 }),
+        (hits, swap, choices) => {
+          const other = asPlayerId("other");
+          const itemReturnOf = vi.fn(() => itemReturn);
+          const remaining = vi.fn();
+          const takeBack = new TakeBackByHits<string>({
+            rule: hitRule(hits, ticks(40), "perPlayer"),
+            itemReturnOf,
+            returnItem: vi.fn(),
+            remove: vi.fn(),
+            feedback: { remaining },
+          });
+          const hitters = [swap, !swap, ...choices].map((first) =>
+            first ? player : other,
+          );
+          for (const [tick, hitter] of hitters.entries()) {
+            const count = hitters
+              .slice(0, tick + 1)
+              .filter((p) => p === hitter).length;
+            remaining.mockClear();
+            const result = takeBack.hit("a", tick, hitter);
+            if (count === hits) {
+              expect(result).toBe("taken");
+              expect(remaining).not.toHaveBeenCalled();
+              expect(itemReturnOf).toHaveBeenCalledExactlyOnceWith("a", hitter);
+              return;
+            }
+            expect(result).toBe("counted");
+            expect(remaining).toHaveBeenCalledExactlyOnceWith(
+              "a",
+              hitter,
+              hits - count,
+            );
+            expect(itemReturnOf).not.toHaveBeenCalled();
+          }
+          throw new Error("Neither hitter completed a run");
+        },
+      ),
+    );
+  });
+
   it("counts by the configured key and gives the item to the final hitter", async () => {
     await fc.assert(
       fc.property(fc.string(), (key) => {
@@ -208,7 +254,7 @@ describe("TakeBackByHits", () => {
         );
         const returnItem = vi.fn();
         const takeBack = new TakeBackByHits<{ key: string }>({
-          rule: hitRule(2, ticks(40)),
+          rule: hitRule(2, ticks(40), "perTarget"),
           key: (target) => target.key,
           itemReturnOf,
           returnItem,
@@ -240,7 +286,7 @@ describe("TakeBackByHits", () => {
     const taken = vi.fn();
     const showRefusal = vi.fn();
     const takeBack = new TakeBackByHits<string>({
-      rule: hitRule(2, ticks(40)),
+      rule: hitRule(2, ticks(40), "perTarget"),
       refusal: (id) => (id === "blocked" ? "blocked" : undefined),
       showRefusal,
       itemReturnOf,
