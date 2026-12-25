@@ -524,6 +524,10 @@ export class BuildSession {
     return undefined;
   }
 
+  abortEdit(): void {
+    this.editing = false;
+  }
+
   finishEdit(record: EditRecord, kind: EditKind): void {
     this.editing = false;
     if (kind === "undoable") this.addHistory({ kind: "cells", record });
