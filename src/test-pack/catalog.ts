@@ -467,6 +467,19 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "warp_seated_teleport_probe",
+    file: "warp",
+    ticks: 950, // Four 200-tick dismount windows plus estimated setup and teleports.
+    features: ["warp", "camp", "resort", "vehicle:suv", "vehicle:camper"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    manualSetup: true,
+    skipNote:
+      "Records seated teleport engine behaviour. Sneak on each dismount prompt.",
+    vehicles: 0,
+  },
+  {
     name: "warp_world",
     file: "warp",
     ticks: 5, // Estimate until the first BDS run.

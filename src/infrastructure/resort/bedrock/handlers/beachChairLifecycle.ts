@@ -8,5 +8,5 @@ import { BEACH_CHAIR } from "../../identifiers";
 export function registerBeachChairLifecycle(riders: LieOnBeachChair): void {
   system.runInterval(() => {
     riders.refresh(loadedEntityIds(BEACH_CHAIR).map(asBeachChairId));
-  }, BEACH_CHAIR_SPEC.poseRefreshTicks);
+  }, BEACH_CHAIR_SPEC.dismountScanTicks);
 }

@@ -323,6 +323,7 @@ import {
   warpEngineProbes,
   warpNameNormalisation,
   warpRegistryStore,
+  warpSeatedTeleportProbe,
   warpWorld,
 } from "./warp";
 import { warpFlow } from "./warpFlow";
@@ -565,6 +566,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_shapes: buildShapes,
   build_structure_probe: buildStructureProbe,
   warp_registry_store: warpRegistryStore,
+  warp_seated_teleport_probe: warpSeatedTeleportProbe,
   warp_world: warpWorld,
   warp_engine_probes: warpEngineProbes,
   warp_flow: warpFlow,
