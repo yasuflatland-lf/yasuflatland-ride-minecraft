@@ -1,7 +1,7 @@
 import { type Cell, sameCell } from "../../shared/cells";
 import type { DimensionId } from "../../shared/ids";
 import type { BlockState } from "../blockState";
-import { boxOf, boxWithHeight, type CellBox, sizeOf } from "../box";
+import { boxWithHeight, type CellBox, cellBox, sizeOf } from "../box";
 import type { HeightRange } from "../heightRange";
 import { isRoofKind, stairRoofHeight } from "../roof/roof";
 import { selectionHeightLimit, selectionOf, withBox } from "../selection";
@@ -60,7 +60,7 @@ export function tapAir(
   const { dimensionId, cell: from, material } = start;
   const to = Object.freeze({ ...end });
   const taps = Object.freeze({ from, to });
-  const selection = selectionOf(dimensionId, boxOf(from, to), material);
+  const selection = selectionOf(dimensionId, cellBox(from, to), material);
   if (sameCell(from, to) || shapeOf(from, to).kind === "line")
     return confirmedSelection({ start, selection, taps, freshEnd: true });
   if (from.y !== to.y)

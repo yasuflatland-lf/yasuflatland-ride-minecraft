@@ -14,8 +14,7 @@ describe("RoofTentHostGuard", () => {
         fc.constantFrom("present", "unknown", "removed"),
         fc.boolean(),
         fc.boolean(),
-        fc.boolean(),
-        (status, driverPresent, moving, owned) => {
+        (status, moving, owned) => {
           const world = new FakeRoofTentWorld();
           world.hosts.set(asRoofTentId("tent"), {
             kind: "vehicle",
@@ -23,9 +22,7 @@ describe("RoofTentHostGuard", () => {
           });
           world.ownerOf.mockReturnValue(owned ? PLAYER : undefined);
           const state: VehicleHostState =
-            status === "present"
-              ? { ...PRESENT, driverPresent, moving }
-              : { status };
+            status === "present" ? { ...PRESENT, moving } : { status };
           const lookup = vi.fn(() => state);
           const guard = new RoofTentHostGuard(
             world,
@@ -36,8 +33,7 @@ describe("RoofTentHostGuard", () => {
           guard.check();
           expect(lookup).toHaveBeenCalledExactlyOnceWith("host");
           const remove =
-            status === "removed" ||
-            (status === "present" && (driverPresent || moving));
+            status === "removed" || (status === "present" && moving);
           expect(world.itemReturnOf.mock.calls).toEqual(
             remove ? [["tent", owned ? PLAYER : undefined]] : [],
           );

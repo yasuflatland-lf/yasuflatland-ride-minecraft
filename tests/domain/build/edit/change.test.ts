@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../../src/domain/build/blockState";
-import { boxOf } from "../../../../src/domain/build/box";
+import { cellBox } from "../../../../src/domain/build/box";
 import {
   undoPlan,
   unrestoredRest,
@@ -13,7 +13,7 @@ import { asDimensionId } from "../../../../src/domain/shared/ids";
 const cell = fc
   .record({ x: fc.integer(), y: fc.integer(), z: fc.integer() })
   .map(cellOf);
-const box = fc.tuple(cell, cell).map(([a, b]) => boxOf(a, b));
+const box = fc.tuple(cell, cell).map(([a, b]) => cellBox(a, b));
 const state = fc.constantFrom(
   AIR,
   blockStateOf("minecraft:stone"),

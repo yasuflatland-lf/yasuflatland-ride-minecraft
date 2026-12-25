@@ -110,7 +110,7 @@ it("cuts under server test input with no driver", () => {
 it("clears the collision box throughout each move in flight, on ground and after landing", async () => {
   await fc.assert(
     fc.property(
-      fc.double({ min: 0, max: 90, noNaN: true }),
+      fc.double({ min: 0, max: 360, noNaN: true }),
       fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }),
       fc.boolean(),
       fc.constantFrom("hover", "ground", "landing"),
@@ -124,10 +124,11 @@ it("clears the collision box throughout each move in flight, on ground and after
         });
         if (boost) expect(d.capability(BOOST_CONTROL)?.toggle()).toBe(true);
         const cleared = new Set<string>();
-        for (let x = -4; x <= 4; x++)
-          for (let z = -4; z <= 4; z++) cleared.add(`${x},${z}`);
         let b: Body = { pos: { x: offset, z: 0.5 }, vel: { x: 0, z: 0 } };
         const half = BULLDOZER_SPEC.hitboxFront;
+        for (let x = Math.floor(b.pos.x - half); x < b.pos.x + half; x++)
+          for (let z = Math.floor(b.pos.z - half); z < b.pos.z + half; z++)
+            cleared.add(`${x},${z}`);
         for (let tick = 0; tick < ticks; tick++) {
           const onGround = tick >= airTicks;
           const out = d.step(FORWARD, { ...flatGround(tick, b), onGround });
@@ -150,6 +151,10 @@ it("clears the collision box throughout each move in flight, on ground and after
     {
       numRuns: 24,
       examples: [
+        [60, 0.8, false, "ground", 0.69],
+        [10, 0.3, false, "ground", 0.69],
+        [30, 0.5, false, "ground", 0.69],
+        [80, 0.0, false, "ground", 0.69],
         [45, 0.5, true, "hover", 0.69],
         [0, 0.5, false, "ground", 0.22],
         [45, 0.5, true, "landing", 0.22],

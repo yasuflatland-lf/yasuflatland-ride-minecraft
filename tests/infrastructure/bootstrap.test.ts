@@ -11,6 +11,7 @@ import { installCamp } from "../../src/infrastructure/camp/install";
 import { installCampTestHooks } from "../../src/infrastructure/camp/testHooks/install";
 import { installResort } from "../../src/infrastructure/resort/install";
 import { installResortTestHooks } from "../../src/infrastructure/resort/testHooks/install";
+import { LightClaims } from "../../src/infrastructure/shared/lightClaims";
 import type { SwitchTarget } from "../../src/infrastructure/shared/switchRouter";
 import { TopHostRegistry } from "../../src/infrastructure/shared/tableTop/registry";
 import { installToolbox } from "../../src/infrastructure/toolbox/install";
@@ -146,7 +147,11 @@ it("wires space both ways through a late-bound camp reference (ADR 0129)", () =>
     TOOLBOX_EQUIPMENT_ITEMS,
   );
   expect(installVehicles).toHaveBeenCalledTimes(1);
+  expect(vi.mocked(installCamp).mock.lastCall?.[0].lightClaims).toBe(
+    vi.mocked(installVehicles).mock.lastCall?.[0].lightClaims,
+  );
   expect(installCamp).toHaveBeenCalledExactlyOnceWith({
+    lightClaims: expect.any(LightClaims),
     topHosts: expect.any(TopHostRegistry),
     isVehicleSpace,
     vehicleHost,

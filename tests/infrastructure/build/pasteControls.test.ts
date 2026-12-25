@@ -13,7 +13,7 @@ import { StepBackSelection } from "../../../src/application/build/stepBackSelect
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -85,8 +85,8 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
     const session = repo.getOrCreate(id);
     if (active)
       session.completeCopy(
-        selectionOf(nether, boxOf(cell, cell), AIR),
-        structureClipboard(boxOf(cell, cell), undefined, structures),
+        selectionOf(nether, cellBox(cell, cell), AIR),
+        structureClipboard(cellBox(cell, cell), undefined, structures),
       );
     if (typeId === PASTE_PLACE_TYPE)
       session.tapPaste(blockTapOf(nether, cell, "up"), 0, "east");

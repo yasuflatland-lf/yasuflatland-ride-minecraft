@@ -48,6 +48,9 @@ export function sampleBlock(
       typeId,
       isAir,
       isLiquid,
+      ...(typeId === "minecraft:snow_layer" && {
+        snowHeight: Number(block.permutation.getState("height")),
+      }),
       solidTop: hit !== undefined && sameCell(cellOf(hit.location), cell),
     };
   } catch {

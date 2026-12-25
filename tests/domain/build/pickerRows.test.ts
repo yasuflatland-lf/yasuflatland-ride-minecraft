@@ -9,22 +9,34 @@ function info(id: string) {
   return { name: structureHandle(id), size: { x: 1, y: 2, z: 3 } };
 }
 
-it("keeps the first catalog entries in order up to the limit regardless of volume", async () => {
+it("sorts the first engine rows and announcements by name regardless of volume", async () => {
   await fc.assert(
-    fc.property(fc.integer({ min: 0, max: 120 }), (length) => {
-      const entries = Array.from({ length }, (_, i) => ({
-        name: structureHandle(`house:${length - i}`),
-        size: { x: 64, y: 384, z: 64 },
-      }));
-      expect(
-        pickerRows({
-          engine: entries,
-          announced: [],
-          typed: [],
-          resolve: () => undefined,
-        }),
-      ).toEqual(entries.slice(0, BUILD_SPEC.placerListLimit));
-    }),
+    fc.property(
+      fc.shuffledSubarray(worldNames(3 * BUILD_SPEC.placerListLimit)),
+      fc.shuffledSubarray(packNames(BUILD_SPEC.placerAnnouncedListLimit), {
+        minLength: 1,
+      }),
+      (ids, names) => {
+        const engine = ids.map((id) => ({
+          name: structureHandle(id),
+          size: { x: 64, y: 384, z: 64 },
+        }));
+        const kept = engine.slice(0, BUILD_SPEC.placerListLimit);
+        for (const announced of [[], names]) {
+          const rows = pickerRows({
+            engine,
+            announced,
+            typed: [],
+            resolve: info,
+          });
+          const expected = [...kept, ...announced.map(info)];
+          expect(rows.map((row) => row.name)).toEqual(
+            expected.map((row) => row.name).sort(),
+          );
+          expect(rows).toEqual(expect.arrayContaining(expected));
+        }
+      },
+    ),
   );
 });
 
@@ -33,9 +45,9 @@ it("appends only distinct, resolvable typed names in memory order up to the limi
     fc.property(
       fc.integer({ min: 1, max: BUILD_SPEC.placerListLimit }),
       (length) => {
-        const entries = Array.from({ length }, (_, index) =>
-          info(String(index)),
-        );
+        const entries = Array.from({ length }, (_, index) => String(index))
+          .sort()
+          .map(info);
         const rows = pickerRows({
           engine: entries,
           announced: [],
@@ -56,7 +68,9 @@ it("appends only distinct, resolvable typed names in memory order up to the limi
 it.each([BUILD_SPEC.placerListLimit, BUILD_SPEC.placerListLimit + 1])(
   "does not resolve typed names when the catalog has %i entries",
   (length) => {
-    const engine = Array.from({ length }, (_, index) => info(String(index)));
+    const engine = Array.from({ length }, (_, index) => String(index))
+      .sort()
+      .map(info);
     const resolve = vi.fn(() => undefined);
     expect(
       pickerRows({
@@ -131,7 +145,7 @@ it("lists resolvable announced names with the engine rows in name order", async 
           ...engine.slice(0, BUILD_SPEC.placerListLimit),
           ...resolvable.slice(0, BUILD_SPEC.placerAnnouncedListLimit),
         ];
-        if (names.length > 0) expected.sort();
+        expected.sort();
         expect(rows).toEqual(expected.map(info));
       },
     ),

@@ -34,6 +34,5 @@ export function installCampTestHooks({
     roof.roofGuard,
     roof.roofOccupants,
     roof.lookup,
-    roof.driverOverrides,
   );
 }
