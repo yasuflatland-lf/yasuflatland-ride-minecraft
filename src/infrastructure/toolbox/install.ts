@@ -2,6 +2,7 @@ import { world } from "@minecraft/server";
 import { OpenToolbox } from "../../application/toolbox/openToolbox";
 import type { ToolboxFeedback } from "../../application/toolbox/ports";
 import { PutToolsAway } from "../../application/toolbox/putToolsAway";
+import { RecheckToolboxNearby } from "../../application/toolbox/recheckToolboxNearby";
 import { SyncToolbox } from "../../application/toolbox/syncToolbox";
 import { asPlayerId } from "../../domain/shared/ids";
 import { TOOLBOX_SPEC } from "../../domain/toolbox/spec";
@@ -11,6 +12,7 @@ import { registerFormItem } from "../shared/formItem";
 import { mountOf } from "../shared/mount";
 import { showActionBar } from "../shared/players";
 import { toolboxDrops } from "./drops";
+import { registerToolboxPickup } from "./handlers/pickup";
 import { registerToolboxSync } from "./handlers/sync";
 import { toolboxInventory } from "./inventory";
 import type { MenuEntryOverrides } from "./itemEntry";
@@ -42,8 +44,16 @@ export function installToolbox({
   entries: MenuEntryOverrides;
 }): void {
   const boxId = asToolItemId(TOOLBOX_TYPE);
-  registerToolboxSync(
-    new SyncToolbox(toolboxPlayers, toolboxInventory, toolboxDrops, boxId),
+  const sync = new SyncToolbox(
+    toolboxPlayers,
+    toolboxInventory,
+    toolboxDrops,
+    boxId,
+  );
+  registerToolboxSync(sync);
+  registerToolboxPickup(
+    new RecheckToolboxNearby(toolboxPlayers, sync),
+    TOOLBOX_TYPE,
   );
   const guard = new FormGuard({
     label: "Ride Toolbox",
