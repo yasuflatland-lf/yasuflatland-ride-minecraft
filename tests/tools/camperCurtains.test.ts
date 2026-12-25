@@ -65,22 +65,33 @@ print(json.dumps(len(windows)))`),
 });
 
 it("keeps a panel inside its span for any window length", async () => {
-  await fc.assert(
-    fc.property(
-      fc.integer({ min: 10, max: 30 }),
-      fc.constantFrom(1, -1),
-      async (span, direction) => {
-        const [lo, hi] = JSON.parse(
-          await python.run(`${setup}
-cubes = m.make_panel(k.REGISTRY, 1, 0, ${direction}, ${span})
-lo, hi = t.bounds(cubes)
-print(json.dumps([lo[2], hi[2]]))`),
-        ) as [number, number];
-        expect(hi).toBeGreaterThan(lo);
-        expect(lo).toBeGreaterThanOrEqual((direction === 1 ? 0 : -span) - 1e-6);
-        expect(hi).toBeLessThanOrEqual((direction === 1 ? span : 0) + 1e-6);
-      },
-    ),
-    { numRuns: 8 },
+  const cases = await fc.sample(
+    fc.tuple(fc.integer({ min: 10, max: 30 }), fc.constantFrom(1, -1)),
+    { numRuns: 20 },
   );
+  const results = JSON.parse(
+    await python.run(
+      `${setup}
+results = []
+for index, (span, direction) in enumerate(json.loads(input())):
+    cubes = m.make_panel(k.REGISTRY, 1, 0, direction, span)
+    lo, hi = t.bounds(cubes)
+    results.append([lo[2],hi[2]])
+print(json.dumps(results))`,
+      JSON.stringify(cases),
+    ),
+  );
+  expect(results).toHaveLength(cases.length);
+  cases.forEach(([span, direction], index) => {
+    const message = `case ${index}: ${JSON.stringify(cases[index])}`;
+    const result = results[index];
+    const [lo, hi] = result as [number, number];
+    expect(hi, message).toBeGreaterThan(lo);
+    expect(lo, message).toBeGreaterThanOrEqual(
+      (direction === 1 ? 0 : -span) - 1e-6,
+    );
+    expect(hi, message).toBeLessThanOrEqual(
+      (direction === 1 ? span : 0) + 1e-6,
+    );
+  });
 });

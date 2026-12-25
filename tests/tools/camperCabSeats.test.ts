@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { afterAll, it } from "vitest";
+import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const python = startPythonWorker();
@@ -119,42 +119,51 @@ for name in ('seat_0','seat_1'):
 });
 
 it("keeps seat UVs inside their material regions after arbitrary atlas relocation", async () => {
-  await fc.assert(
-    fc.property(
+  const cases = await fc.sample(
+    fc.tuple(
       fc.integer({ min: 1, max: 512 }),
       fc.integer({ min: 1, max: 256 }),
-      async (width, height) => {
-        await python.run(`
-import sys
+    ),
+    { numRuns: 20, examples: [[131, 155]] },
+  );
+  const results = JSON.parse(
+    await python.run(
+      `import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path('tools').resolve()))
 from tool_loader import load_tool
 kit = load_tool('camper_kit')
 seats = load_tool('camper_cab_seats')
-r = load_tool('region_atlas').RegionRegistry()
+results = []
+for index, (width, height) in enumerate(json.loads(input())):
+    r = load_tool('region_atlas').RegionRegistry()
 
-r.register(load_tool('region_atlas').Region('other', ${width}, ${height}, kit.regions.Material.WOOD, lambda x,y: (1,2,3,255)))
-seats.register_regions(r)
-load_tool('region_atlas').pack(r)
-area = seats.camper_plates.emit(r, seats.AREA, seats._pieces())
-assert load_tool('region_atlas').audit(r._layout, load_tool('region_atlas').render_atlas(r._layout)) == []
-for cubes in area.values():
-    used = set()
-    for cube in cubes:
-        for face in cube['uv'].values():
-            u,v = face['uv']; du,dv = face['uv_size']
-            owners = []
-            for region in r.regions():
-                x,y = r._layout.origin(region.name)
-                e = 1e-6
-                if x - e <= min(u,u+du) <= max(u,u+du) <= x+region.width + e and y - e <= min(v,v+dv) <= max(v,v+dv) <= y+region.height + e:
-                    owners.append(region.material)
-            assert len(owners) == 1
-            used.update(owners)
-    assert used == {kit.regions.Material.FABRIC, kit.regions.Material.VINYL}
-`);
-      },
+    r.register(load_tool('region_atlas').Region('other', width, height, kit.regions.Material.WOOD, lambda x,y: (1,2,3,255)))
+    seats.register_regions(r)
+    load_tool('region_atlas').pack(r)
+    area = seats.camper_plates.emit(r, seats.AREA, seats._pieces())
+    assert load_tool('region_atlas').audit(r._layout, load_tool('region_atlas').render_atlas(r._layout)) == [], (index, width, height)
+    for cubes in area.values():
+        used = set()
+        for cube in cubes:
+            for face in cube['uv'].values():
+                u,v = face['uv']; du,dv = face['uv_size']
+                owners = []
+                for region in r.regions():
+                    x,y = r._layout.origin(region.name)
+                    e = 1e-6
+                    if x - e <= min(u,u+du) <= max(u,u+du) <= x+region.width + e and y - e <= min(v,v+dv) <= max(v,v+dv) <= y+region.height + e:
+                        owners.append(region.material)
+                assert len(owners) == 1, (index, width, height)
+                used.update(owners)
+        assert used == {kit.regions.Material.FABRIC, kit.regions.Material.VINYL}, (index, width, height)
+    results.append(True)
+print(json.dumps(results))`,
+      JSON.stringify(cases),
     ),
-    { numRuns: 5, examples: [[131, 155]] },
   );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });

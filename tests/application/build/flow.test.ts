@@ -389,6 +389,5 @@ it("Copy refuses an unconfirmed endpoint and enforces the confirmed copy limit",
         }
       },
     ),
-    { numRuns: 4 },
   );
 });

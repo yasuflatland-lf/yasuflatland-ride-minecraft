@@ -39,16 +39,18 @@ const kindTarget = fc
     const body = profileOf(kind).body;
     const reach = (reversing ? body.rear : body.front) + SPEC.targetHalfWidth;
     const halfWidth = body.halfWidth + SPEC.targetHalfWidth;
+    // Rotating a corner and projecting it back can round it outside the box.
+    const inset = 1e-9;
     return fc.record({
       body: fc.constant(body),
       reversing: fc.constant(reversing),
-      ahead: within(0, reach),
-      side: within(-halfWidth, halfWidth),
+      ahead: within(inset, reach - inset),
+      side: within(-halfWidth + inset, halfWidth - inset),
     });
   });
 
 describe("CONTACT_QUERY_RADIUS", () => {
-  it("contains every target that selectHits would hit", async () => {
+  it("hits a target inside the contact volume exactly once and contains it", async () => {
     await fc.assert(
       fc.property(
         fc.double({ min: -180, max: 180, noNaN: true }),
@@ -70,7 +72,7 @@ describe("CONTACT_QUERY_RADIUS", () => {
             body,
             SUV_SPEC.ramMinReverseSpeed,
           );
-          fc.pre(hits.length === 1);
+          expect(hits).toHaveLength(1);
           expect(Math.hypot(offset.x, offset.y, offset.z)).toBeLessThanOrEqual(
             CONTACT_QUERY_RADIUS + 1e-9,
           );

@@ -124,7 +124,6 @@ it("writes bounded chunks before the count and removes the old bank afterwards",
       expect(saved.ids().length).toBe(2);
       expect(store.load()).toEqual(emptyRegistry());
     }),
-    { numRuns: 10 },
   );
 });
 

@@ -15,7 +15,7 @@ const item = (id: string, supply: Supply = "single") => ({
 });
 
 it("preserves group and item order and resupplies only vehicles and warp blocks", async () => {
-  const list = fc.array(fc.string(), { minLength: 1 });
+  const list = fc.uniqueArray(fc.string(), { minLength: 1 });
   await fc.assert(
     fc.property(
       fc.record({
@@ -25,16 +25,15 @@ it("preserves group and item order and resupplies only vehicles and warp blocks"
         warpBlock: fc.string(),
         equipment: list,
       }),
-      (ids) => {
+      (raw) => {
+        const ids = {
+          vehicles: raw.vehicles.map((id) => `v:${id}`),
+          building: raw.building.map((id) => `b:${id}`),
+          warpTool: `tool:${raw.warpTool}`,
+          warpBlock: `block:${raw.warpBlock}`,
+          equipment: raw.equipment.map((id) => `e:${id}`),
+        };
         const { vehicles, building, warpTool, warpBlock, equipment } = ids;
-        const ordered = [
-          ...vehicles,
-          ...building,
-          warpTool,
-          warpBlock,
-          ...equipment,
-        ];
-        fc.pre(new Set(ordered).size === ordered.length);
         const stock = stockOf(ids);
         expect(Object.keys(stock)).toEqual(TOOLBOX_GROUPS);
         expect(

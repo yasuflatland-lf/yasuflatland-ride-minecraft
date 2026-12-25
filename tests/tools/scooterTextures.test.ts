@@ -238,7 +238,7 @@ for y in (20.01, 20.16, 20.30):
 
 it("relocates signed local rectangles without changing their sampled region texels", async () => {
   await fc.assert(
-    fc.property(
+    fc.asyncProperty(
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 1, max: 20 }),
       fc.integer({ min: 0, max: 50 }),
@@ -356,7 +356,7 @@ it("shares storage only within matching finishes and lit membership", () => {
 
 it("keeps capped preview samples unchanged when atlas regions move", async () => {
   await fc.assert(
-    fc.property(fc.integer({ min: 256, max: 1900 }), async (origin) => {
+    fc.asyncProperty(fc.integer({ min: 256, max: 1900 }), async (origin) => {
       await python.run(`${setup}
 p=load_tool("render_preview")
 quad=[(0,0,0),(1,0,0),(1,1,0),(0,1,0)]
@@ -371,31 +371,46 @@ assert patches(${origin})==patches(1)
 });
 
 it("keeps capped samples on their original texels under mirrored storage", async () => {
-  await fc.assert(
-    fc.property(fc.boolean(), fc.boolean(), async (flipX, flipY) => {
-      await python.run(`${setup}
-p=load_tool("render_preview")
-r=load_tool("region_atlas")
-fx,fy=${flipX ? "True" : "False"},${flipY ? "True" : "False"}
-texture=[[(u,v,0,255) for u in range(8)] for v in range(8)]
-mirrored=[list(reversed(row)) if fx else row for row in (reversed(texture) if fy else texture)]
-quad=[(0,0,0),(1,0,0),(1,1,0),(0,1,0)]
-for local in (r.UvRect(0,0,8,8),r.UvRect(8,8,-8,-8)):
-    before={}
-    local.apply(before)
-    after={}
-    local.to_atlas(r.Placement(0,0,fx,fy),8,8).apply(after)
-    after=p.SampledUv(after,r.Placement(0,0,fx,fy))
-    assert list(p.textured_face(texture,before,quad,'south',8,8,merge=True,cells_per_unit=3))==list(p.textured_face(mirrored,after,quad,'south',8,8,merge=True,cells_per_unit=3))
-`);
-    }),
-    { numRuns: 10 },
+  const cases = await fc.sample(fc.tuple(fc.boolean(), fc.boolean()), {
+    numRuns: 20,
+    examples: [
+      [true, true],
+      [true, false],
+      [false, true],
+      [false, false],
+    ],
+  });
+  const results = JSON.parse(
+    await python.run(
+      `${setup}
+results = []
+for index, (fx, fy) in enumerate(json.loads(input())):
+    p=load_tool("render_preview")
+    r=load_tool("region_atlas")
+    texture=[[(u,v,0,255) for u in range(8)] for v in range(8)]
+    mirrored=[list(reversed(row)) if fx else row for row in (reversed(texture) if fy else texture)]
+    quad=[(0,0,0),(1,0,0),(1,1,0),(0,1,0)]
+    for local in (r.UvRect(0,0,8,8),r.UvRect(8,8,-8,-8)):
+        before={}
+        local.apply(before)
+        after={}
+        local.to_atlas(r.Placement(0,0,fx,fy),8,8).apply(after)
+        after=p.SampledUv(after,r.Placement(0,0,fx,fy))
+        assert list(p.textured_face(texture,before,quad,'south',8,8,merge=True,cells_per_unit=3))==list(p.textured_face(mirrored,after,quad,'south',8,8,merge=True,cells_per_unit=3)), (index, fx, fy)
+    results.append(True)
+print(json.dumps(results))`,
+      JSON.stringify(cases),
+    ),
   );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });
 
 it("projects lit texel centres correctly across independently mirrored atlases", async () => {
   await fc.assert(
-    fc.property(
+    fc.asyncProperty(
       fc.integer({ min: 1, max: 8 }),
       fc.integer({ min: 1, max: 8 }),
       fc.boolean(),

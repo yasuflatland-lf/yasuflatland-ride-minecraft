@@ -23,28 +23,23 @@ ${body}
   );
 
 it("enforces the inclusive item budget across counts", async () => {
-  await fc.assert(
-    fc.property(
-      fc.array(fc.integer({ min: 0, max: 600 }), {
-        minLength: 1,
-        maxLength: 30,
-      }),
-      (counts) => {
-        const errors: string[][] = python(
-          'print(json.dumps([g.item_budget_errors("fixture", [{}] * n) for n in value]))',
-          counts,
-        );
-        counts.forEach((count, i) => {
-          expect(errors[i]?.length).toBe(count > 256 ? 1 : 0);
-          if (count > 256) {
-            expect(errors[i]?.[0]).toContain(`fixture: ${count}`);
-            expect(errors[i]?.[0]).toContain("256");
-          }
-        });
-      },
-    ),
-    { numRuns: 10 },
+  const counts = await fc.sample(fc.integer({ min: 0, max: 600 }), {
+    numRuns: 150,
+  });
+  const errors: string[][] = python(
+    'print(json.dumps([g.item_budget_errors("fixture", [{}] * n) for n in value]))',
+    counts,
   );
+  expect(errors).toHaveLength(counts.length);
+  counts.forEach((count, i) => {
+    expect(errors[i]?.length, `case ${i}: ${count}`).toBe(count > 256 ? 1 : 0);
+    if (count > 256) {
+      expect(errors[i]?.[0], `case ${i}: ${count}`).toContain(
+        `fixture: ${count}`,
+      );
+      expect(errors[i]?.[0], `case ${i}: ${count}`).toContain("256");
+    }
+  });
   expect(
     python(
       'print(json.dumps([g.item_budget_errors("fixture", [{}] * n) for n in (256, 257)]))',

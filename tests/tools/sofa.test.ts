@@ -1,33 +1,43 @@
 import * as fc from "fast-check";
-import { afterAll, describe, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const python = startPythonWorker();
 afterAll(() => python.close());
-const run = (body: string) =>
+const run = (body: string, cases: unknown = null) =>
   python.run(
-    `import sys\nsys.path.insert(0, 'tools')\nfrom tool_loader import load_tool\nm = load_tool('gen_sofa')\n${body}`,
+    `import json, sys\nsys.path.insert(0, 'tools')\nfrom tool_loader import load_tool\nm = load_tool('gen_sofa')\n${body}`,
+    JSON.stringify(cases),
   );
 
 describe("shared sofa generator", () => {
   it("keeps both widths inside their cells including every tilted corner", async () => {
-    await fc.assert(
-      fc.property(fc.integer({ min: 1, max: 2 }), async (width) => {
-        await run(`
-w = ${width}
-parts = m.cubes(w)
-m.validate(parts, w)
-lo, hi = m.tilt.bounds(parts)
-assert hi[0]-lo[0] <= w*16-0.8+1e-6
-assert hi[2]-lo[2] <= 15.2+1e-6
-assert lo[1] == 0 and 11.5 < hi[1] <= 12.8
-for cube in parts:
-    for face in cube['uv'].values():
-        assert all(0 <= face['uv'][i] <= face['uv'][i]+face['uv_size'][i] <= m.ATLAS_SIZE for i in (0,1))
-`);
-      }),
-      { numRuns: 10 },
+    const cases = await fc.sample(fc.integer({ min: 1, max: 2 }), {
+      numRuns: 20,
+      examples: [1, 2],
+    });
+    const results = JSON.parse(
+      await run(
+        `results = []
+for index, w in enumerate(json.loads(input())):
+    parts = m.cubes(w)
+    m.validate(parts, w)
+    lo, hi = m.tilt.bounds(parts)
+    assert hi[0]-lo[0] <= w*16-0.8+1e-6, (index, w)
+    assert hi[2]-lo[2] <= 15.2+1e-6, (index, w)
+    assert lo[1] == 0 and 11.5 < hi[1] <= 12.8, (index, w)
+    for cube in parts:
+        for face in cube['uv'].values():
+            assert all(0 <= face['uv'][i] <= face['uv'][i]+face['uv_size'][i] <= m.ATLAS_SIZE for i in (0,1)), (index, w)
+    results.append(True)
+print(json.dumps(results))`,
+        cases,
+      ),
     );
+    expect(results).toHaveLength(cases.length);
+    results.forEach((result: unknown, index: number) => {
+      expect(result, `case ${index}: ${cases[index]}`).toBe(true);
+    });
   });
   it("widens the reusable frame, cushions and feet without stretching weave pitch", async () => {
     await run(`

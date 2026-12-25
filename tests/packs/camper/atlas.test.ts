@@ -175,7 +175,6 @@ describe("camper rib atlas (ADR 0190)", () => {
           }
         },
       ),
-      { numRuns: 10 },
     );
     const overlaps = entries.flatMap((a, i) =>
       entries.slice(i + 1).flatMap((b) => {
@@ -204,7 +203,6 @@ describe("camper rib atlas (ADR 0190)", () => {
           }
         },
       ),
-      { numRuns: 10 },
     );
   });
   const required = <T>(value: T | undefined): T =>

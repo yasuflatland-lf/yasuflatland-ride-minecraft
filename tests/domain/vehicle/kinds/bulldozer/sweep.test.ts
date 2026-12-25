@@ -147,6 +147,7 @@ it("clears the collision box throughout each move in flight, on ground and after
         }
       },
     ),
+    // One run simulates 120 to 260 ticks in about 14.7 ms. 24 runs take about 353 ms.
     {
       numRuns: 24,
       examples: [

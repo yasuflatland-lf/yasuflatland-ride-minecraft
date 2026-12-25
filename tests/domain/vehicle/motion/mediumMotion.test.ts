@@ -80,6 +80,14 @@ const driveInput = fc.record({
 });
 const inputs = fc.array(driveInput, { minLength: 1, maxLength: 300 });
 const component = fc.double({ min: -2, max: 2, noNaN: true });
+const axisValue = fc
+  .double({
+    min: MOTION.blockedAxisMin,
+    minExcluded: true,
+    max: 2,
+    noNaN: true,
+  })
+  .chain((a) => fc.constantFrom(a, -a));
 const vec = fc.record({ x: component, z: component });
 const flyingState = fc.record({
   speed: fc.double({
@@ -286,10 +294,6 @@ describe("stepMediumMotion (ADR 0021, 0075)", () => {
   });
 
   it("keeps the wall speed when an expected axis comes back zero (ADR 0081)", async () => {
-    const axisValue = fc
-      .double({ min: MOTION.blockedAxisMin, max: 2, noNaN: true })
-      .filter((a) => a > MOTION.blockedAxisMin)
-      .chain((a) => fc.constantFrom(a, -a));
     await fc.assert(
       fc.property(
         flyingState,
@@ -441,10 +445,9 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
         flyingState,
         driveInput,
         fc.boolean(),
-        component,
+        axisValue,
         component,
         (s, input, onX, stopped, other) => {
-          fc.pre(Math.abs(stopped) > MOTION.blockedAxisMin);
           const e = onX
             ? { x: stopped, z: s.mediumExpected.z }
             : { x: s.mediumExpected.x, z: stopped };
@@ -481,10 +484,9 @@ describe("stepMediumMotion walls and sideways velocity (ADR 0002, 0003)", () => 
         flyingState,
         driveInput,
         fc.boolean(),
-        component,
+        axisValue,
         component,
         (s, input, onX, stopped, other) => {
-          fc.pre(Math.abs(stopped) > MOTION.blockedAxisMin);
           const e = onX
             ? { x: stopped, z: s.mediumExpected.z }
             : { x: s.mediumExpected.x, z: stopped };

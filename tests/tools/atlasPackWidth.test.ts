@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { afterAll, it } from "vitest";
+import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const python = startPythonWorker();
@@ -39,14 +39,12 @@ def reference(sizes, gutter, width, limit, plan):
     return min(layouts, default=None)`;
 
 it("matches the first successful attempt at each height and the best layout across probes", async () => {
-  await fc.assert(
-    fc.property(
-      fc.array(widthCase, { minLength: 6, maxLength: 6 }),
-      async (cases) => {
-        await python.run(
-          `${referenceSource}
-
-for case in json.loads(input()):
+  const cases = await fc.sample(widthCase, { numRuns: 60 });
+  const results = JSON.parse(
+    await python.run(
+      `${referenceSource}
+results = []
+for index, case in enumerate(json.loads(input())):
     gutter = case['gutter']
     sizes = [m.free_space.Size(w + gutter, h + gutter)
              for w, h in [(2, 6), (6, 2), (2, 6), *case['sizes']]]
@@ -59,14 +57,16 @@ for case in json.loads(input()):
         for limit in (None, case['limit'], max(s.h for s in sizes) - 1):
             expected = reference(sizes, gutter, width, limit, plan)
             actual = m.search_width(sizes, gutter, width, limit, plan)
-            assert actual == expected, (case, plan, limit, actual, expected)
-print('ok')`,
-          JSON.stringify(cases),
-        );
-      },
+            assert actual == expected, (index, case, plan, limit, actual, expected)
+    results.append(True)
+print(json.dumps(results))`,
+      JSON.stringify(cases),
     ),
-    { numRuns: 10 },
   );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });
 
 it("matches per-probe bottom-left layouts with zero extents", async () => {
