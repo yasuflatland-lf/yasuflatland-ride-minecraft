@@ -2,24 +2,34 @@ import type { Player, RawMessage } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
-import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
+import {
+  borrowedClipboard,
+  liftOf,
+} from "../../../src/domain/build/clipboard/clipboard";
 import {
   buildMenu,
+  closeBuildMenu,
   contentsMenu,
   openBuildMenu,
   pasteMenu,
+  placerMenu,
   shapeMenu,
+  stairContentsMenu,
+  terraceMenu,
+  terrainMenu,
   utilityMenu,
 } from "../../../src/domain/build/flow/menu";
 import type { BuildFlow } from "../../../src/domain/build/flow/state";
+import { isRoofKind } from "../../../src/domain/build/roof/roof";
 import { selectionOf } from "../../../src/domain/build/selection";
 import type { BuildSession } from "../../../src/domain/build/session";
+import { TERRACE_ROLES } from "../../../src/domain/build/stairs/contents";
+import { stairCellCount } from "../../../src/domain/build/stairs/roles";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
+import type { StructureInfo } from "../../../src/domain/build/structure/info";
 import type { Cell } from "../../../src/domain/shared/cells";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockBuildMenus } from "../../../src/infrastructure/build/bedrock/buildMenus";
 import { BUILD_FORM } from "../../../src/infrastructure/build/identifiers";
 import {
@@ -37,17 +47,21 @@ import {
   to,
 } from "../../application/build/fakes/menuChoices";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { structureClipboard } from "../../support/buildClipboard";
 import {
-  holdClipboard,
-  structureClipboard,
-} from "../../support/buildClipboard";
+  addHistory,
+  type MenuState,
+  menuExamples,
+  menuState,
+  prepareMenuState,
+} from "../../support/buildMenuStates";
 import {
   confirmStairContents,
   holdClipboard as copyToClipboard,
   enterHeightStep,
   selectBetween,
-  startAt,
 } from "../../support/buildSession";
+import { fakeBedrock as engine } from "../../support/fakeBedrock";
 
 type Answer = {
   canceled?: boolean;
@@ -62,9 +76,7 @@ const ui = vi.hoisted(() => {
     buttons: RawMessage[] = [];
     heading: RawMessage | undefined;
     message: RawMessage | undefined;
-    constructor() {
-      forms.push(this);
-    }
+
     title(label: RawMessage) {
       this.heading = label;
       return this;
@@ -82,19 +94,21 @@ const ui = vi.hoisted(() => {
       return this;
     }
     async show() {
+      forms.push(this);
+      if (ui.respond) return ui.respond();
       return answers.shift() ?? {};
     }
   }
-  return { answers, forms, Form };
+  return {
+    answers,
+    forms,
+    Form,
+    respond: undefined as undefined | (() => Promise<Answer>),
+  };
 });
-const engine = vi.hoisted(() => ({ tick: 17 }));
-vi.mock("@minecraft/server", () => ({
-  system: {
-    get currentTick() {
-      return engine.tick;
-    },
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 vi.mock("@minecraft/server-ui", () => ({
   FormCancelationReason: { UserBusy: "UserBusy", UserClosed: "UserClosed" },
   ActionFormData: ui.Form,
@@ -106,14 +120,11 @@ beforeEach(() => {
   ui.forms.length = 0;
 });
 
-const cell = fc
-  .record({
-    x: fc.integer({ min: -20, max: 20 }),
-    y: fc.integer({ min: 0, max: 319 }),
-    z: fc.integer({ min: -20, max: 20 }),
-  })
-  .map(cellOf);
-function setup(packs: string[] = [], dropped = false) {
+function setup(
+  packs: string[] = [],
+  dropped = false,
+  typed: StructureInfo[] = [],
+) {
   const repo = new FakeSessions();
   const session = repo.getOrCreate(playerId);
   select(session);
@@ -125,7 +136,7 @@ function setup(packs: string[] = [], dropped = false) {
     firstStep: () => ({
       dropped,
       packs,
-      typed: [],
+      typed,
       direct: [
         {
           name: structureHandle(packs.length ? "house" : "house:a"),
@@ -158,7 +169,17 @@ function setup(packs: string[] = [], dropped = false) {
     isValid: true,
   } as unknown as Player;
   const menus = new BedrockBuildMenus(repo, choices);
-  return { repo, world, session, cases, player, menus, refresh, feedback };
+  return {
+    choices,
+    repo,
+    world,
+    session,
+    cases,
+    player,
+    menus,
+    refresh,
+    feedback,
+  };
 }
 function shapeAnswers(flow: BuildFlow, id: string): Answer[] {
   const root = shapeMenu(flow);
@@ -174,9 +195,9 @@ function shapeAnswers(flow: BuildFlow, id: string): Answer[] {
   ];
 }
 
-const labels = (entries: { id: string }[]) =>
+const labels = (entries: { id: keyof typeof BUILD_FORM }[]) =>
   entries.map(({ id }) => ({
-    translate: BUILD_FORM[id as keyof typeof BUILD_FORM],
+    translate: BUILD_FORM[id],
   }));
 
 function select(
@@ -206,6 +227,297 @@ function enterPaste(session: BuildSession) {
 }
 
 const shownEndpoint = { ...endpoint, rootShown: true } as const;
+
+function structureLabel({ name, size }: StructureInfo) {
+  return { text: `${name}  ${size.x}x${size.y}x${size.z}` };
+}
+
+function menuCase(input: MenuState) {
+  const { family: f, width, rise, depth } = input;
+  const directOnly = f.kind === "structure" && f.page === "direct";
+  const context = setup(directOnly ? [] : ["house"], false, [
+    {
+      name: structureHandle("typed:hut"),
+      size: { x: width, y: rise, z: depth },
+    },
+  ]);
+  const { session, menus, player, world, choices } = context;
+  const flow = prepareMenuState(session, endpoint.selection, input);
+  const shape = () => menus.showShapeMenu(player);
+  const paste = () => menus.showPasteMenu(player);
+  function form(
+    open: () => Promise<void>,
+    title: string,
+    buttons: RawMessage[],
+    prefix: Answer[] = [],
+    message?: RawMessage,
+  ) {
+    return {
+      ...context,
+      open,
+      prefix,
+      buttons,
+      heading: { translate: title },
+      message,
+    };
+  }
+  if (f.kind === "structure") {
+    const picker = () => menus.showStructurePicker(player);
+    const { packs, direct, typed } = choices.openStructurePicker();
+    const buttons = [
+      ...packs.map((pack) => ({
+        translate: BUILD_FORM.structurePack,
+        with: [pack],
+      })),
+      ...direct.map(structureLabel),
+      ...typed.map(structureLabel),
+      { translate: BUILD_FORM.typeName },
+    ];
+    if (f.page === "typed")
+      return form(
+        picker,
+        BUILD_FORM.typeName,
+        [],
+        [{ selection: buttons.length - 1 }],
+        { translate: BUILD_FORM.typeNameLabel },
+      );
+    if (f.page !== "pack")
+      return form(picker, BUILD_FORM.pickStructureTitle, buttons);
+    const pack = packs[0];
+    if (!pack) throw new Error("Expected a pack");
+    return form(
+      picker,
+      BUILD_FORM.pickStructureTitle,
+      [
+        ...choices.openStructurePack(pack, playerId).map(structureLabel),
+        { translate: BUILD_FORM.back },
+      ],
+      [{ selection: 0 }],
+      { translate: BUILD_FORM.structurePackBody, with: [pack] },
+    );
+  }
+  switch (flow.kind) {
+    case "idle":
+    case "point1":
+      return form(
+        () => menus.showUtilityMenu(player),
+        BUILD_FORM.utilityTitle,
+        labels(utilityMenu(session)),
+      );
+    case "selected": {
+      if (flow.menuLevel === "root")
+        return form(shape, BUILD_FORM.shapeTitle, labels(shapeMenu(flow)));
+      return form(
+        shape,
+        BUILD_FORM.buildShapeTitle,
+        labels(buildMenu(flow)),
+        shapeAnswers(closeBuildMenu(flow), "buildShape"),
+      );
+    }
+    case "heightStep": {
+      const buttons = labels(contentsMenu(flow));
+      // Unlike showContentsMenu, this exercises shape-loop dispatch to contents under the same lock.
+      if (flow.heightedKind === "cylinder" && flow.liveHeight > 1) {
+        const root = select(session, flow.taps.from, flow.taps.to);
+        return form(
+          shape,
+          BUILD_FORM.solidTitle,
+          buttons,
+          shapeAnswers(root, "cylinder"),
+        );
+      }
+      return form(
+        () => menus.showContentsMenu(player),
+        isRoofKind(flow.heightedKind)
+          ? BUILD_FORM.roofTitle
+          : BUILD_FORM.solidTitle,
+        buttons,
+      );
+    }
+    case "stairContents": {
+      if (flow.op === "stairs") {
+        const keys = {
+          ...BUILD_FORM,
+          passage: BUILD_FORM.stairPassage,
+          fillBelow: BUILD_FORM.stairFillBelow,
+        };
+        return form(
+          () => menus.showStairContentsMenu(player),
+          BUILD_FORM.stairContentsTitle,
+          stairContentsMenu(flow).map(({ id }) => ({ translate: keys[id] })),
+        );
+      }
+      const count = stairCellCount(
+        flow.staircase,
+        TERRACE_ROLES,
+        world.heightRange(overworld),
+      );
+      return form(
+        () => menus.showTerraceMenu(player),
+        BUILD_FORM.terraceTitle,
+        labels(terraceMenu(flow)),
+        [],
+        { translate: BUILD_FORM.terraceBody, with: [String(count)] },
+      );
+    }
+    case "terrainConfirm": {
+      if (f.kind !== "removeAbove" && f.kind !== "fillBelow")
+        throw new Error("Expected terrain range");
+      world.heightRanges.set(overworld, f.range);
+      const model = choices.openTerrainConfirm(playerId);
+      if (!model) throw new Error("Expected terrain confirmation");
+      const { sides, minY, maxY } = model;
+      const root = select(
+        session,
+        flow.taps.from,
+        flow.taps.to,
+        stone,
+        f.range,
+      );
+      return form(
+        shape,
+        BUILD_FORM[`${f.kind}Title`],
+        labels(terrainMenu(flow)),
+        shapeAnswers(root, f.kind),
+        {
+          translate: BUILD_FORM[`${f.kind}Body`],
+          with: [sides.x, sides.z, minY, maxY].map(String),
+        },
+      );
+    }
+    case "pasteAim": {
+      const clipboard = session.clipboard;
+      if (!clipboard) throw new Error("Expected clipboard");
+      if (clipboard.contents.kind !== "borrowed")
+        return form(paste, BUILD_FORM.utilityTitle, labels(pasteMenu()));
+      return form(paste, BUILD_FORM.placerTitle, labels(placerMenu()), [], {
+        translate: BUILD_FORM.placerLift,
+        with: [String(liftOf(clipboard))],
+      });
+    }
+    default:
+      throw new Error(`Unexpected flow ${flow.kind}`);
+  }
+}
+
+it("forms show the domain menu model", async () => {
+  await fc.assert(
+    fc.property(menuState, async (input) => {
+      const test = menuCase(input);
+      const { menus, player, session } = test;
+      ui.forms.length = 0;
+      if (session.flow.kind !== "selected") await menus.showShapeMenu(player);
+      if (!contentsMenu(session.flow).length)
+        await menus.showContentsMenu(player);
+      expect(ui.forms).toHaveLength(0);
+      ui.answers.push(...test.prefix, { canceled: true });
+      await test.open();
+      ui.answers.length = 0;
+      const index = test.prefix.length;
+      if (!index) expect(ui.forms).toHaveLength(test.buttons.length ? 1 : 0);
+      if (index || test.buttons.length) {
+        const { heading, buttons, message } = test;
+        expect(ui.forms[index]).toEqual({ heading, buttons, message });
+      }
+    }),
+    { numRuns: 100, examples: menuExamples.map((s) => [s]) },
+  );
+});
+
+const response = fc.oneof(
+  fc.nat(10),
+  fc.constantFrom("dismiss", "busy", "leave", "throw"),
+);
+type Response = typeof response extends fc.Arbitrary<infer T> ? T : never;
+function exampleAnswers({ family }: MenuState): Response[] {
+  if (family.kind === "selected" && family.level === "build")
+    return ["dismiss", "dismiss"];
+  if (family.kind === "borrowed")
+    return ["raise", "chooseStructure"].map((id) =>
+      placerMenu().findIndex((entry) => entry.id === id),
+    );
+  if (family.kind === "structure" && family.page === "pack")
+    return [1, "dismiss"];
+  if (family.kind === "stairs") return ["busy"];
+  if (family.kind === "removeAbove") return ["throw"];
+  if (family.kind === "own") return ["leave"];
+  return [0];
+}
+
+it("the form lock is always released", async () => {
+  using _warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  await fc.assert(
+    fc.property(
+      menuState,
+      fc.array(response, { maxLength: 10 }),
+      async (input, answers) => {
+        const { menus, session, player, open, prefix, buttons } =
+          menuCase(input);
+        const sequence: (Answer | Response)[] = [...prefix, ...answers];
+        // The adapter catches show errors, so assert the recorded counts after it returns.
+        const probes: [number, number][] = [];
+        ui.forms.length = 0;
+        let probing = false;
+        ui.respond = async () => {
+          if (probing) return { canceled: true };
+          probing = true;
+          const before = ui.forms.length;
+          await menus.showStructurePicker(player);
+          if (session.flow.kind === "selected")
+            await menus.showShapeMenu(player);
+          if (session.flow.kind === "heightStep")
+            await menus.showContentsMenu(player);
+          const same = ui.forms.length - before;
+          await menus.showStructurePicker({
+            id: "other",
+            isValid: true,
+          } as Player);
+          probes.push([same, ui.forms.length - before - same]);
+          probing = false;
+          const answer = sequence.shift() ?? "dismiss";
+          if (typeof answer === "object") return answer;
+          if (typeof answer === "number") return { selection: answer };
+          if (answer === "throw") throw new Error("form unavailable");
+          if (answer === "leave") {
+            Object.assign(player, { isValid: false });
+            return { selection: 0 };
+          }
+          return answer === "busy"
+            ? { canceled: true, cancelationReason: "UserBusy" }
+            : { canceled: true };
+        };
+        try {
+          await open();
+        } finally {
+          ui.respond = undefined;
+        }
+        Object.assign(player, { isValid: true });
+        ui.forms.length = 0;
+        await menus.showStructurePicker(player);
+        expect(
+          ui.forms,
+          "same player can reopen after completion",
+        ).toHaveLength(1);
+        if (buttons.length || prefix.length)
+          expect(probes.length).toBeGreaterThan(prefix.length);
+        if (
+          input.family.kind === "selected" &&
+          input.family.level === "build" &&
+          answers[0] === "dismiss"
+        )
+          expect(probes.length).toBeGreaterThanOrEqual(3);
+        for (const probe of probes) expect(probe).toEqual([0, 1]);
+      },
+    ),
+    {
+      numRuns: 100,
+      examples: menuExamples.map<[MenuState, Response[]]>((s) => [
+        s,
+        exampleAnswers(s),
+      ]),
+    },
+  );
+});
 
 it("accepts a line menu response after opening clears the undo target", async () => {
   const { session, menus, player, cases } = setup();
@@ -244,20 +556,8 @@ it.each(["back", "dismiss", "unanswered"] as const)(
       { translate: BUILD_FORM.buildShapeTitle },
       { translate: BUILD_FORM.shapeTitle },
     ]);
-    const firstButtons = [
-      { translate: "yasu_build.form.fill" },
-      { translate: BUILD_FORM.cut },
-      { translate: BUILD_FORM.buildShape },
-      { translate: BUILD_FORM.removeAbove },
-      { translate: BUILD_FORM.fillBelow },
-      { translate: BUILD_FORM.copy },
-      { translate: BUILD_FORM.cancel },
-    ];
-    expect(ui.forms[0]?.buttons).toEqual(firstButtons);
-    expect(ui.forms[2]?.buttons).toEqual([
-      { translate: BUILD_FORM.adjustHeight },
-      ...firstButtons,
-    ]);
+    expect(ui.forms[0]?.buttons).toEqual(labels(shapeMenu(endpoint)));
+    expect(ui.forms[2]?.buttons).toEqual(labels(shapeMenu(shownEndpoint)));
     expect(refresh).toHaveBeenCalledWith(playerId, engine.tick);
     expect(session.flow).toEqual(shownEndpoint);
   },
@@ -275,100 +575,6 @@ it("keeps a refused side-cylinder choice at the build level", async () => {
     translate: BUILD_FORM.shapeTitle,
   });
   expect(session.flow).toEqual(shownEndpoint);
-});
-
-it("rebuilds shape and roof entries from the live flow, including empty models", async () => {
-  await fc.assert(
-    fc.property(cell, cell, async (a, b) => {
-      const { session, menus, player } = setup();
-      for (const setupFlow of [
-        () => session.clearSelection(),
-        () => {
-          session.clearSelection();
-          startAt(session, {
-            dimensionId: overworld,
-            cell: a,
-            material: stone,
-          });
-        },
-        () => select(session, a, b),
-        () => {
-          select(session, a, cellOf({ ...a, x: a.x + 1, z: a.z + 1 }));
-          enterHeightStep(session, "hip");
-        },
-        () => enterPaste(session),
-      ]) {
-        setupFlow();
-        const flow = session.flow;
-        for (const [model, show] of [
-          [shapeMenu(flow), () => menus.showShapeMenu(player)],
-          [contentsMenu(flow), () => menus.showContentsMenu(player)],
-        ] as const) {
-          ui.forms.length = 0;
-          await show();
-          expect(ui.forms).toHaveLength(model.length ? 1 : 0);
-          if (model.length) expect(ui.forms[0]?.buttons).toEqual(labels(model));
-        }
-      }
-    }),
-  );
-});
-
-it("shows exactly the applicable utility entries", async () => {
-  await fc.assert(
-    fc.property(
-      fc.boolean(),
-      fc.boolean(),
-      fc.boolean(),
-      fc.boolean(),
-      async (confirmed, clipboard, history, aiming) => {
-        const { session, menus, player } = setup();
-        session.clearSelection();
-        const box = cellBox(from, to);
-        if (confirmed) session.confirmBox(selectionOf(overworld, box, stone));
-        if (clipboard)
-          holdClipboard(
-            session,
-            structureClipboard(box, () => stone),
-          );
-        if (history)
-          session.finishEdit(
-            {
-              dimensionId: overworld,
-              changes: [{ cell: from, before: stone, after: stone }],
-            },
-            "undoable",
-          );
-        if (aiming)
-          startAt(session, {
-            dimensionId: overworld,
-            cell: from,
-            material: stone,
-          });
-        ui.forms.length = 0;
-        await menus.showUtilityMenu(player);
-        const entries = utilityMenu(session);
-        expect(ui.forms).toHaveLength(entries.length ? 1 : 0);
-        if (entries.length)
-          expect(ui.forms[0]?.buttons).toEqual(labels(entries));
-      },
-    ),
-  );
-});
-
-it("offers Fill directly on a line without opening the build submenu", async () => {
-  const { session, menus, player, cases } = setup();
-  select(session, from, { ...from, x: 4 });
-  ui.answers.push(...shapeAnswers(session.flow, "fill"));
-  await menus.showShapeMenu(player);
-  expect(ui.forms).toHaveLength(1);
-  expect(ui.forms[0]?.buttons[0]).toEqual({
-    translate: "yasu_build.form.fill",
-  });
-  expect(cases.confirmShape.execute).toHaveBeenCalledExactlyOnceWith({
-    playerId,
-    style: "fill",
-  });
 });
 
 it("keeps a dismissed root selection and clears it on Cancel", async () => {
@@ -423,32 +629,6 @@ it("keeps the confirmed box after utility dismissal and forgets it on Clear", as
   expect(session.confirmedBox).toBeUndefined();
 });
 
-it("holds one lock across nested forms, allows other players, and releases on dismissal", async () => {
-  const { repo, session, menus, player } = setup();
-  select(session);
-  let close!: (answer: Answer) => void;
-  ui.answers.push(
-    ...shapeAnswers(endpoint, "cylinder"),
-    new Promise((resolve) => {
-      close = resolve;
-    }),
-  );
-  const pending = menus.showShapeMenu(player);
-  await vi.waitFor(() => expect(ui.forms).toHaveLength(3));
-  await menus.showShapeMenu(player);
-  await menus.showContentsMenu(player);
-  expect(ui.forms).toHaveLength(3);
-  const other = { id: "other", isValid: true } as Player;
-  select(repo.getOrCreate(asPlayerId(other.id)));
-  await menus.showShapeMenu(other);
-  expect(ui.forms).toHaveLength(4);
-  close({ canceled: true });
-  await pending;
-  select(session);
-  await menus.showShapeMenu(player);
-  expect(ui.forms).toHaveLength(5);
-});
-
 it.each(["shape", "roof", "paste"] as const)(
   "ignores %s responses after disconnection",
   async (stage) => {
@@ -482,7 +662,7 @@ it.each(["shape", "roof", "paste"] as const)(
 );
 
 it.each([false, true])(
-  "releases on error and warns only for valid players (%s)",
+  "warns on error only for valid players (%s)",
   async (valid) => {
     const { menus, player } = setup();
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
@@ -497,102 +677,9 @@ it.each([false, true])(
     reject(new Error("form unavailable"));
     await pending;
     expect(warn).toHaveBeenCalledTimes(valid ? 1 : 0);
-    Object.assign(player, { isValid: true });
-    await menus.showShapeMenu(player);
-    expect(ui.forms).toHaveLength(2);
     warn.mockRestore();
   },
 );
-
-it.each(["gable", "hip"] as const)(
-  "opens locked stair %s contents under the roof title",
-  async (kind) => {
-    const { session, menus, player, cases } = setup();
-    select(
-      session,
-      from,
-      to,
-      blockStateOf("minecraft:oak_stairs", {
-        weirdo_direction: 0,
-        upside_down_bit: false,
-      }),
-    );
-    ui.answers.push(...shapeAnswers(session.flow, kind), { selection: 1 });
-    await menus.showShapeMenu(player);
-    expect(ui.forms).toHaveLength(3);
-    expect(ui.forms[2]?.heading).toEqual({ translate: BUILD_FORM.roofTitle });
-    expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      fill: "hollow",
-    });
-  },
-);
-
-it.each([
-  { kind: "cylinder", y: from.y },
-  { kind: "cube", y: from.y },
-  { kind: "cylinder", y: 71 },
-  { kind: "cube", y: 71 },
-] as const)(
-  "opens locked $kind contents directly at y=$y",
-  async ({ kind, y }) => {
-    const { session, menus, player, cases } = setup();
-    select(session, from, cellOf({ ...to, y }));
-    ui.answers.push(...shapeAnswers(session.flow, kind), {
-      selection: 2,
-    });
-    await menus.showShapeMenu(player);
-    expect(cases.chooseHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      kind,
-    });
-    expect(ui.forms).toHaveLength(3);
-    expect(ui.forms[2]?.heading).toEqual({ translate: BUILD_FORM.solidTitle });
-    expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      fill: "tube",
-    });
-    expect(session.flow).toMatchObject({
-      heightLocked: true,
-      liveHeight: y - from.y + 1,
-    });
-  },
-);
-
-it.each([from.y, 71])(
-  "opens locked sphere contents directly with top y=%s",
-  async (y) => {
-    const { session, menus, player, cases } = setup();
-    select(session, from, cellOf({ ...to, y }));
-    ui.answers.push(...shapeAnswers(session.flow, "sphere"), { selection: 1 });
-    await menus.showShapeMenu(player);
-    expect(cases.chooseHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      kind: "sphere",
-    });
-    expect(ui.forms).toHaveLength(3);
-    expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-    expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      fill: "hollow",
-    });
-  },
-);
-
-it("labels End pasting and applies the form response", async () => {
-  const { session, menus, player } = setup();
-  enterPaste(session);
-  ui.answers.push({
-    selection: pasteMenu().findIndex((entry) => entry.id === "endPaste"),
-  });
-  await menus.showPasteMenu(player);
-  expect(ui.forms[0]?.buttons).toContainEqual({
-    translate: BUILD_FORM.endPaste,
-  });
-  expect(session.flow.kind).toBe("idle");
-});
 
 it.each(["copy", "cut"] as const)(
   "enters paste aiming directly with %s",
@@ -613,47 +700,30 @@ function removeAboveAnswer() {
   };
 }
 
-it.each([320, 128, 256, 512])(
-  "shows the dimension top for Remove above with exclusive ceiling %i",
-  async (ceiling) => {
-    const { menus, player, cases, session, world } = setup();
-    world.heightRanges.set(overworld, { minY: 0, maxY: ceiling - 1 });
-    const area = select(
-      session,
-      cellOf({ x: 0, y: 64, z: 0 }),
-      cellOf({ x: 4, y: 60, z: 6 }),
-      stone,
-      { minY: 0, maxY: ceiling - 1 },
-    );
-    ui.answers.push(
-      {
-        selection: shapeMenu(area).findIndex((e) => e.id === "removeAbove"),
-      },
-      { selection: 0 },
-    );
+it.each([
+  ["removeAbove", ["5", "7", "61", "319"]],
+  ["fillBelow", ["5", "7", "-64", "64"]],
+] as const)(
+  "shows the inclusive bounds and confirms %s",
+  async (op, bounds) => {
+    const { menus, player, cases, session } = setup();
+    const area = select(session, cellOf({ ...from, y: 64 }), to);
+    ui.answers.push(...shapeAnswers(area, op), { selection: 0 });
     await menus.showShapeMenu(player);
+    expect(ui.forms).toHaveLength(2);
+    expect(ui.forms[1]?.message).toEqual({
+      translate: BUILD_FORM[`${op}Body`],
+      with: bounds,
+    });
     expect(cases.chooseTerrain.execute).toHaveBeenCalledExactlyOnceWith({
       playerId,
-      op: "removeAbove",
+      op,
     });
-    expect(ui.forms).toHaveLength(2);
-    expect(ui.forms[1]?.heading).toEqual({
-      translate: BUILD_FORM.removeAboveTitle,
-    });
-    expect(ui.forms[1]?.message).toEqual({
-      translate: BUILD_FORM.removeAboveBody,
-      with: ["5", "7", "61", String(ceiling - 1)],
-    });
-    expect(ui.forms[1]?.buttons).toEqual([
-      { translate: BUILD_FORM.confirm },
-      { translate: BUILD_FORM.cancel },
-    ]);
     expect(cases.confirmTerrain.execute).toHaveBeenCalledExactlyOnceWith({
       playerId,
     });
   },
 );
-
 it.each([
   ["Cancel", { selection: 1 }],
   ["closing the form", { canceled: true, cancelationReason: "UserClosed" }],
@@ -673,7 +743,7 @@ it.each([
 );
 
 it.each(["removeAbove", "fillBelow"] as const)(
-  "resumes aiming and releases the lock when %s confirmation fails to show",
+  "resumes aiming when %s confirmation fails to show",
   async (op) => {
     const { menus, player, cases, session } = setup();
     select(session, to, from);
@@ -692,8 +762,6 @@ it.each(["removeAbove", "fillBelow"] as const)(
         kind: "point1",
         start: { dimensionId: overworld, cell: to, material: stone },
       });
-      await menus.showUtilityMenu(player);
-      expect(ui.forms).toHaveLength(3);
     } finally {
       warn.mockRestore();
     }
@@ -723,104 +791,23 @@ it("ignores a terrain answer after another confirmation replaces the flow", asyn
   expect(session.flow).toBe(replacement);
 });
 
-it("labels New copy and dispatches it through the paste menu with or without history", async () => {
-  await fc.assert(
-    fc.property(fc.boolean(), async (history) => {
-      ui.forms.length = 0;
-      const { session, menus, player, cases } = setup();
-      session.completeCopy(
-        selectionOf(overworld, cellBox(from, from), stone),
-        structureClipboard(cellBox(from, from), () => stone),
-      );
-      const clipboard = session.clipboard;
-      if (history)
-        session.finishEdit(
-          {
-            dimensionId: overworld,
-            changes: [{ cell: from, before: stone, after: stone }],
-          },
-          "undoable",
-        );
-      expect(cases.undo.execute).not.toHaveBeenCalled();
-      const index = 0;
-      ui.answers.push({ selection: index });
-      await menus.showPasteMenu(player);
-      expect(ui.forms[0]?.buttons).toEqual([
-        { translate: BUILD_FORM.newCopy },
-        { translate: BUILD_FORM.endPaste },
-        { translate: BUILD_FORM.cancel },
-      ]);
-      expect(session.flow).toEqual({ kind: "idle" });
-      expect(session.clipboard).toBe(clipboard);
-      expect(session.confirmedBox).toBeUndefined();
-    }),
-  );
-});
-
-it.each([
-  [-64, 320, 64],
-  [-64, 320, OVERWORLD_RANGE.maxY],
-  [0, 128, 64],
-  [0, 256, 64],
-  [-32, 256, 64],
-])(
-  "shows Fill below's dimension bottom %i, ceiling %i and inclusive top %i",
-  async (bottom, ceiling, y) => {
-    const { menus, player, cases, session, world } = setup();
-    world.heightRanges.set(overworld, { minY: bottom, maxY: ceiling - 1 });
-    const area = select(
-      session,
-      cellOf({ x: 0, y, z: 0 }),
-      cellOf({ x: 4, y: 60, z: 6 }),
-      stone,
-      { minY: bottom, maxY: ceiling - 1 },
-    );
-    ui.answers.push(
-      { selection: shapeMenu(area).findIndex((e) => e.id === "fillBelow") },
-      { selection: 0 },
-    );
-    await menus.showShapeMenu(player);
-    expect(ui.forms).toHaveLength(2);
-    expect(ui.forms[1]?.heading).toEqual({
-      translate: BUILD_FORM.fillBelowTitle,
+it.each([true, false])(
+  "dispatches New copy with history %s",
+  async (history) => {
+    const { session, menus, player, cases } = setup();
+    enterPaste(session);
+    const clipboard = session.clipboard;
+    if (history) addHistory(session, endpoint.selection);
+    ui.answers.push({
+      selection: pasteMenu().findIndex(({ id }) => id === "newCopy"),
     });
-    expect(ui.forms[1]?.message).toEqual({
-      translate: BUILD_FORM.fillBelowBody,
-      with: ["5", "7", String(bottom), String(y)],
-    });
-    expect(cases.chooseTerrain.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      op: "fillBelow",
-    });
-    expect(cases.confirmTerrain.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-    });
+    await menus.showPasteMenu(player);
+    expect(cases.undo.execute).not.toHaveBeenCalled();
+    expect(session.flow).toEqual({ kind: "idle" });
+    expect(session.clipboard).toBe(clipboard);
+    expect(session.confirmedBox).toBeUndefined();
   },
 );
-
-it("routes a sideways box directly to contents", async () => {
-  const { session, menus, player, cases } = setup();
-  select(session, from, cellOf({ ...to, y: 64 }));
-  ui.answers.push(...shapeAnswers(session.flow, "sideCylinder"), {
-    selection: 2,
-  });
-  await menus.showShapeMenu(player);
-  expect(cases.chooseSideCylinder.execute).toHaveBeenCalledExactlyOnceWith({
-    playerId,
-  });
-  expect(session.flow).toMatchObject({
-    heightedKind: "sideCylinderX",
-    heightLocked: true,
-    liveHeight: 5,
-  });
-  expect(ui.forms).toHaveLength(3);
-  expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-  expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-    playerId,
-    fill: "tube",
-  });
-});
-
 it("returns to aiming when Fill below confirmation is dismissed", async () => {
   const { menus, player, cases, session } = setup();
   ui.answers.push(
@@ -834,34 +821,12 @@ it("returns to aiming when Fill below confirmation is dismissed", async () => {
   expect(session.flow.kind).toBe("point1");
 });
 
-it("opens one-layer sideways cylinder contents directly", async () => {
-  const { session, menus, player, cases } = setup();
-  ui.answers.push(...shapeAnswers(session.flow, "sideCylinder"), {
-    selection: 0,
-  });
-  await menus.showShapeMenu(player);
-  expect(session.flow).toMatchObject({
-    heightedKind: "sideCylinderX",
-    heightLocked: true,
-    liveHeight: 1,
-  });
-  expect(ui.forms).toHaveLength(3);
-  expect(ui.forms[2]?.buttons).toEqual(labels(contentsMenu(session.flow)));
-  expect(cases.confirmHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-    playerId,
-    fill: "fill",
-  });
-});
-
 it("Cancel closes the paste menu and keeps paste aiming", async () => {
   const { session, menus, player } = setup();
   enterPaste(session);
   const flow = session.flow;
   ui.answers.push({ selection: 2 });
   await menus.showPasteMenu(player);
-  expect(ui.forms[0]?.buttons).toEqual(
-    labels([{ id: "newCopy" }, { id: "endPaste" }, { id: "cancel" }]),
-  );
   expect(session.flow).toBe(flow);
 });
 
@@ -926,34 +891,6 @@ it.each(["root", "build"] as const)(
   },
 );
 
-it("holds the lock through submenu dismissal and the reopened root", async () => {
-  const { menus, session, player } = setup();
-  let dismiss!: (value: Answer) => void;
-  let finish!: (value: Answer) => void;
-  ui.answers.push(
-    ...shapeAnswers(endpoint, "buildShape"),
-    new Promise((resolve) => {
-      dismiss = resolve;
-    }),
-    new Promise((resolve) => {
-      finish = resolve;
-    }),
-  );
-  const pending = menus.showShapeMenu(player);
-  await vi.waitFor(() => expect(ui.forms).toHaveLength(2));
-  expect(session.flow).toEqual(openBuildMenu(shownEndpoint));
-  await menus.showShapeMenu(player);
-  expect(ui.forms).toHaveLength(2);
-  dismiss({ canceled: true });
-  await vi.waitFor(() => expect(ui.forms).toHaveLength(3));
-  expect(session.flow).toEqual(shownEndpoint);
-  await menus.showShapeMenu(player);
-  expect(ui.forms).toHaveLength(3);
-  finish({ canceled: true });
-  await pending;
-  expect(session.flow).toEqual(shownEndpoint);
-});
-
 it.each([
   { answer: { selection: 0 }, contents: "passage" },
   { answer: { selection: 1 }, contents: "fillBelow" },
@@ -984,15 +921,6 @@ it.each([
       });
     ui.answers.push(answer);
     await menus.showStairContentsMenu(player);
-    expect(ui.forms[1]?.heading).toEqual({
-      translate: BUILD_FORM.stairContentsTitle,
-    });
-    expect(ui.forms[1]?.buttons).toEqual([
-      { translate: BUILD_FORM.stairPassage },
-      { translate: BUILD_FORM.stairFillBelow },
-      { translate: BUILD_FORM.stepsOnly },
-      { translate: BUILD_FORM.cancel },
-    ]);
     if (contents) {
       expect(cases.confirmStairs.execute).toHaveBeenCalledExactlyOnceWith({
         playerId,
@@ -1024,15 +952,11 @@ it.each([{ selection: 0 }, { selection: 1 }, { canceled: true }])(
     });
     ui.answers.push(answer);
     await menus.showTerraceMenu(player);
-    expect(ui.forms[1]).toMatchObject({
-      heading: { translate: BUILD_FORM.terraceTitle },
-      message: { translate: BUILD_FORM.terraceBody, with: ["57"] },
-      buttons: [
-        { translate: BUILD_FORM.confirm },
-        { translate: BUILD_FORM.cancel },
-      ],
-    });
     if (answer.selection === 0) {
+      expect(ui.forms[1]?.message).toEqual({
+        translate: BUILD_FORM.terraceBody,
+        with: ["57"],
+      });
       expect(cases.confirmTerrace.execute).toHaveBeenCalledExactlyOnceWith({
         playerId,
       });
@@ -1074,18 +998,10 @@ it("shows the announced name limit on every picker opening only after overflow",
   ]);
 });
 
-it("lists raw names and sizes before manual entry and loads the selected name", async () => {
+it("loads a direct structure choice without typing", async () => {
   const { menus, player, cases } = setup();
   ui.answers.push({ selection: 1 });
   await menus.showStructurePicker(player);
-  expect(ui.forms[0]?.heading).toEqual({
-    translate: BUILD_FORM.pickStructureTitle,
-  });
-  expect(ui.forms[0]?.buttons).toEqual([
-    { text: "house:a  2x3x4" },
-    { text: "world:b  64x384x64" },
-    { translate: BUILD_FORM.typeName },
-  ]);
   expect(cases.loadStructure.execute).toHaveBeenCalledWith({
     playerId,
     name: "world:b",
@@ -1103,21 +1019,11 @@ it.each([
   expect(ui.forms[1]?.message).toEqual({ translate: BUILD_FORM.typeNameLabel });
   expect(cases.loadStructure.execute).not.toHaveBeenCalled();
 });
-it("holds the shared lock through text entry", async () => {
+
+it("trims a typed structure name before loading", async () => {
   const { menus, player, cases } = setup();
-  let submit: (answer: Answer) => void = () => {};
-  ui.answers.push(
-    { selection: 2 },
-    new Promise<Answer>((resolve) => {
-      submit = resolve;
-    }),
-  );
-  const pending = menus.showStructurePicker(player);
-  await vi.waitFor(() => expect(ui.forms).toHaveLength(2));
-  await menus.showShapeMenu(player);
-  expect(ui.forms).toHaveLength(2);
-  submit({ formValues: ["  house:c "] });
-  await pending;
+  ui.answers.push({ selection: 2 }, { formValues: ["  house:c "] });
+  await menus.showStructurePicker(player);
   expect(cases.loadStructure.execute).toHaveBeenCalledWith({
     playerId,
     name: "house:c",
@@ -1134,15 +1040,6 @@ it("opens a pack, goes Back and loads a pack row under the same lock", async () 
     { selection: 0 },
   );
   await menus.showStructurePicker(player);
-  expect(ui.forms[0]?.buttons[0]).toEqual({
-    translate: BUILD_FORM.structurePack,
-    with: ["house"],
-  });
-  expect(ui.forms[1]).toMatchObject({
-    heading: { translate: BUILD_FORM.pickStructureTitle },
-    message: { translate: BUILD_FORM.structurePackBody, with: ["house"] },
-    buttons: [{ text: "house:cabin  3x4x5" }, { translate: BUILD_FORM.back }],
-  });
   expect(ui.forms[2]?.buttons).toEqual(ui.forms[0]?.buttons);
   expect(cases.loadStructure.execute).toHaveBeenCalledExactlyOnceWith({
     playerId,
@@ -1225,13 +1122,6 @@ it("reopens with the raised lift and opens the picker under the same lock", asyn
       translate: BUILD_FORM.placerLift,
       with: [lift],
     });
-    expect(ui.forms[index]?.buttons).toEqual(
-      labels(
-        ["raise", "lower", "chooseStructure", "endPaste", "cancel"].map(
-          (id) => ({ id }),
-        ),
-      ),
-    );
   }
   expect(cases.loadStructure.execute).toHaveBeenCalledExactlyOnceWith({
     playerId,
