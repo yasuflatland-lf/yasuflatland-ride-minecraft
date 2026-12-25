@@ -30,7 +30,6 @@
     "tests/support/generatedSetup.ts": { "count": 1, "reason": "support" },
     "tests/support/pythonWorker.ts": { "count": 1, "reason": "support" },
     "tests/tools/approvedAssets.test.ts": { "count": 1, "reason": "existing" },
-    "tests/tools/bulldozerAreas.test.ts": { "count": 1, "reason": "cli" },
     "tests/tools/camperAtlas.test.ts": { "count": 1, "reason": "cli" },
     "tests/tools/camperGolden.test.ts": { "count": 2, "reason": "cli" },
     "tests/tools/diningChair.test.ts": { "count": 1, "reason": "existing" },
