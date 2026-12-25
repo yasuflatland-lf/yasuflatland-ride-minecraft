@@ -7,25 +7,25 @@ import { FIRE_PIT_SPEC } from "../../domain/camp/spec";
 import type { BlockFace } from "../../domain/shared/blockFace";
 import type { Cell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
+import { gearTakeBack } from "../shared/gearTakeBack";
 import { canUseBlockTop, placeOnGround } from "../shared/groundPlacement";
-import { TakeBackByHits } from "../shared/takeBackByHits";
 import type { FirePitWorld } from "./ports/firePit";
 
 export class FirePitActions {
-  private readonly takeBack = new TakeBackByHits<FirePitId>({
-    rule: FIRE_PIT_SPEC.recovery,
-    refusal: (id) =>
-      canFoldFirePit(this.world.isCovered(id)) ? undefined : "covered",
-    showRefusal: (player) => this.world.showCoveredHint(player),
-    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
-    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-    remove: (id) => this.world.removeFirePit(id),
-    feedback: {
-      remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
-    },
-  });
+  private readonly takeBack;
 
-  constructor(private readonly world: FirePitWorld) {}
+  constructor(private readonly world: FirePitWorld) {
+    this.takeBack = gearTakeBack<FirePitId, PlayerId | undefined, "covered">({
+      rule: FIRE_PIT_SPEC.recovery,
+      returns: world,
+      remove: (id) => this.world.removeFirePit(id),
+      showHitsLeft: (_id, player, left) =>
+        this.world.showHitsLeft(player, left),
+      refusal: (id) =>
+        canFoldFirePit(this.world.isCovered(id)) ? undefined : "covered",
+      showRefusal: (player) => this.world.showCoveredHint(player),
+    });
+  }
 
   canUseBlock(dimension: DimensionId, block: Cell, face: BlockFace): boolean {
     return canUseBlockTop(this.world, dimension, block, face);

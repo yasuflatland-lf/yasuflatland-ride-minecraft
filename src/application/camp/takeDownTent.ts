@@ -2,7 +2,7 @@
 import { TENT_SPEC } from "../../domain/camp/spec";
 import type { TentId } from "../../domain/camp/tent";
 import type { PlayerId } from "../../domain/shared/ids";
-import { TakeBackByHits } from "../shared/takeBackByHits";
+import { gearTakeBack } from "../shared/gearTakeBack";
 import type { TentWorld } from "./ports/tent";
 import { releaseTentBlocks } from "./removeTent";
 
@@ -14,21 +14,21 @@ interface TakeDownTentCommand {
 }
 
 export class TakeDownTent {
-  private readonly takeBack = new TakeBackByHits<TentId>({
-    rule: TENT_SPEC.recovery,
-    refusal: (id) => (this.world.isOccupied(id) ? "occupied" : undefined),
-    showRefusal: (player) => this.world.showOccupied(player),
-    release: (id) => releaseTentBlocks(this.world, id),
-    // The playerless refund needs the entity or registry location.
-    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
-    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-    remove: (id) => this.world.removeTent(id),
-    feedback: {
-      remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
-    },
-  });
+  private readonly takeBack;
 
-  constructor(private readonly world: TentWorld) {}
+  constructor(private readonly world: TentWorld) {
+    this.takeBack = gearTakeBack<TentId, PlayerId | undefined, "occupied">({
+      rule: TENT_SPEC.recovery,
+      // The playerless refund needs the entity or registry location.
+      returns: world,
+      remove: (id) => this.world.removeTent(id),
+      showHitsLeft: (_id, player, left) =>
+        this.world.showHitsLeft(player, left),
+      refusal: (id) => (this.world.isOccupied(id) ? "occupied" : undefined),
+      showRefusal: (player) => this.world.showOccupied(player),
+      release: (id) => releaseTentBlocks(this.world, id),
+    });
+  }
 
   /** Returns whether the tent was taken down. */
   execute(cmd: TakeDownTentCommand): boolean {
