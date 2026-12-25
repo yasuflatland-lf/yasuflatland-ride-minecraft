@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { gearTakeBack } from "../../../src/application/shared/gearTakeBack";
-import { hitRule } from "../../../src/domain/shared/hitCounter";
+import { GEAR_RECOVERY, hitRule } from "../../../src/domain/shared/hitCounter";
 import {
   asDimensionId,
   asPlayerId,
@@ -10,6 +10,66 @@ import {
 import { ticks } from "../../../src/domain/shared/ticks";
 
 describe("gearTakeBack", () => {
+  it("gear is taken exactly when one player completes their own run", () => {
+    const hitters = ["a", "b", "c", "d"].map(asPlayerId);
+    const hits = fc.array(
+      fc.record({
+        hitter: fc.constantFrom(...hitters, undefined),
+        gap: fc.oneof(
+          fc.constantFrom(0, 100, 101),
+          fc.integer({ min: 1, max: 60 }),
+        ),
+      }),
+      { minLength: 3, maxLength: 60 },
+    );
+    fc.assert(
+      fc.property(hits, (events) => {
+        const remove = vi.fn();
+        const showHitsLeft = vi.fn();
+        const takeBack = gearTakeBack<string>({
+          rule: GEAR_RECOVERY,
+          returns: { itemReturnOf: () => undefined, returnItem: vi.fn() },
+          remove,
+          showHitsLeft,
+        });
+        const history: { hitter: PlayerId | undefined; tick: number }[] = [];
+        let tick = 0;
+        for (const { hitter, gap } of events) {
+          tick += gap;
+          const previous = history.filter((hit) => hit.hitter === hitter);
+          const last = previous.at(-1);
+          const secondLast = previous.at(-2);
+          const result = takeBack.hit("gear", tick, hitter);
+          if (
+            last &&
+            tick - last.tick <= 100 &&
+            secondLast &&
+            last.tick - secondLast.tick <= 100
+          ) {
+            expect(result).toBe("taken");
+            expect(remove).toHaveBeenCalledExactlyOnceWith("gear");
+            expect(showHitsLeft).not.toHaveBeenCalled();
+            return;
+          }
+          expect(result).toBe("counted");
+          expect(remove).not.toHaveBeenCalled();
+          if (hitter === undefined) {
+            expect(showHitsLeft).not.toHaveBeenCalled();
+          } else {
+            const left = last && tick - last.tick <= 100 ? 1 : 2;
+            expect(showHitsLeft).toHaveBeenCalledExactlyOnceWith(
+              "gear",
+              hitter,
+              left,
+            );
+          }
+          showHitsLeft.mockClear();
+          history.push({ hitter, tick });
+        }
+      }),
+    );
+  });
+
   it("calls exactly the supplied parts in order with the arguments for each hit", () => {
     fc.assert(
       fc.property(
