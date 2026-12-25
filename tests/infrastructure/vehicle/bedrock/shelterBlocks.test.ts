@@ -1,14 +1,19 @@
 import type { Entity } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { asDimensionId, asVehicleId } from "../../../../src/domain/shared/ids";
 import { OPEN_RAIN_BLOCK } from "../../../../src/infrastructure/shared/identifiers";
 import { ShelterBlocks } from "../../../../src/infrastructure/vehicle/bedrock/shelterBlocks";
 import { blockGrid } from "../../../support/blockGrid";
+import {
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 const id = asVehicleId("car");
 const dim = asDimensionId("overworld");
 const roof = cellOf({ x: 0, y: 3, z: 0 });
@@ -19,14 +24,13 @@ function setup() {
     (cell: typeof roof) =>
       grid.getBlock(cell) as ReturnType<typeof grid.getBlock> | undefined,
   );
-  const saved = new Map<string, unknown>();
+
   const car = {
     id,
     isValid: true,
     location: { x: 0, y: 0, z: 0 },
     dimension: { id: dim, getBlock },
-    getDynamicProperty: vi.fn((key: string) => saved.get(key)),
-    setDynamicProperty: (key: string, value: unknown) => saved.set(key, value),
+    ...withDynamicProperties({}),
   } as unknown as Entity;
   return { grid, car, getBlock, blocks: new ShelterBlocks(() => false) };
 }

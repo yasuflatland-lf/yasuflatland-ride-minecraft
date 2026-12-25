@@ -25,9 +25,15 @@ import {
 import { blockGrid } from "../../../support/blockGrid";
 import { decorItemId } from "../../../support/decorIds";
 import { createDockBlocks } from "../../../support/dockBlocks";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
+beforeEach(() => resetFakeBedrock());
 vi.mock("@minecraft/server", async () =>
-  (await import("../../../support/bedrockVehicleMocks")).bedrockVehicleEngine(),
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(
+    (
+      await import("../../../support/bedrockVehicleMocks")
+    ).bedrockVehicleEngine(),
+  ),
 );
 
 function fixture(gearItemType = id) {

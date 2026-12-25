@@ -1,6 +1,6 @@
 import type { Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
 import {
   type Cell,
@@ -21,10 +21,15 @@ import {
 import { LIT_CELLS_PROPERTY } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { blockGrid } from "../../../support/blockGrid";
 import { defined } from "../../../support/defined";
+import {
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const noCampSpace: SpaceCheck = () => false;
 
@@ -43,13 +48,11 @@ const cells = fc.uniqueArray(cell, {
 });
 
 function vehicleIn(grid: { getBlock(cell: Cell): unknown }): Entity {
-  const saved = new Map<string, unknown>();
   return {
     id: "car",
     isValid: true,
     dimension: { id: "overworld", getBlock: grid.getBlock },
-    getDynamicProperty: (key: string) => saved.get(key),
-    setDynamicProperty: (key: string, value: unknown) => saved.set(key, value),
+    ...withDynamicProperties({}),
   } as unknown as Entity;
 }
 

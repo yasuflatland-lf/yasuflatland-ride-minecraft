@@ -1,20 +1,24 @@
 import type { Dimension, Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, expectTypeOf, it, vi } from "vitest";
+import { beforeEach, expect, expectTypeOf, it, vi } from "vitest";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
 import { KEPT_BLOCKS } from "../../../../src/domain/shared/keptBlocks";
 import type { CutColumn } from "../../../../src/domain/vehicle/cut";
 import { BladeCuts } from "../../../../src/infrastructure/vehicle/bedrock/bladeCuts";
 import { blockGrid } from "../../../support/blockGrid";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockVolume: class {
-    constructor(
-      public from: Cell,
-      public to: Cell,
-    ) {}
-  },
-}));
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule({
+    BlockVolume: class {
+      constructor(
+        public from: Cell,
+        public to: Cell,
+      ) {}
+    },
+  }),
+);
 const column = { x: 0, z: 0, bottom: 64 };
 const types = [
   "stone",
