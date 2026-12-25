@@ -38,6 +38,10 @@ import {
   TEST_DUTCH_OVEN_SIMMER_EVENT,
   TEST_FIRE_PIT_EVENT,
 } from "../../../src/infrastructure/camp/testHooks/identifiers";
+import {
+  freeOfCharge,
+  TEST_PLACER,
+} from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
@@ -82,7 +86,7 @@ function handlers() {
     { check: checkHostedItems } as unknown as HostedItemsGuard,
     topHosts,
   );
-  registerTestDutchOven(actions, topHosts);
+  registerTestDutchOven(actions, topHosts, actions);
   registerFirePit({ toggle } as unknown as FirePitActions);
   const press = (held: string | undefined = DUTCH_OVEN_ITEM) => {
     const event = {
@@ -185,7 +189,11 @@ it("schedules host checks at the spec interval and exposes server-only test plac
     message: "pit",
     sourceType: "Server",
   });
-  expect(placeOnFirePit).toHaveBeenCalledWith({ pit: "pit", slot: 0 });
+  expect(placeOnFirePit).toHaveBeenCalledWith({
+    player: TEST_PLACER,
+    pit: "pit",
+    slot: 0,
+  });
 });
 
 it("emits bubbles and steam only for simmering ovens", () => {
@@ -448,7 +456,13 @@ it("accepts only server table test requests with one valid spot or a local point
       { x: -3.25, z: 4 },
     ].map((aim) => [
       CAMP_TABLE_TOP,
-      { hostType: CAMP_TABLE_HOST_TYPE, host: "table", slot: 0, aim },
+      {
+        hostType: CAMP_TABLE_HOST_TYPE,
+        host: "table",
+        player: TEST_PLACER,
+        slot: 0,
+        aim,
+      },
     ]),
   );
 });
@@ -700,12 +714,17 @@ function ovenPlacement() {
     topHosts: campTopHosts(),
   });
 
-  const actions = new DutchOvenActions(world, DUTCH_OVEN_ON_TOP);
+  const actions = new DutchOvenActions(freeOfCharge(world), DUTCH_OVEN_ON_TOP);
   return {
     pit,
     oven,
     spawnEntity: dimension.spawnEntity,
-    place: () => actions.placeOnFirePit({ pit: asFirePitId(pit.id), slot: 0 }),
+    place: () =>
+      actions.placeOnFirePit({
+        player: TEST_PLACER,
+        pit: asFirePitId(pit.id),
+        slot: 0,
+      }),
     advance() {
       fakeBedrock.tick++;
       applied = pending;

@@ -9,28 +9,19 @@ import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
+import { buildFixture } from "../../support/buildFixture";
 import { selectBetween } from "../../support/buildSession";
-import {
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  overworld,
-} from "./fakes";
+import { playerId } from "../../support/buildValues";
+import { FakeBuildPlayers, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("p");
 const material = blockStateOf("minecraft:oak_planks", { example: true });
 const from = cellOf({ x: 0, y: 60, z: 0 });
 const flat = cellOf({ x: 4, y: 60, z: 4 });
 const box = { x: 4, y: 64, z: 4 };
 
 function setup(to = flat) {
-  const repo = new FakeSessions();
-  const feedback = new FakeFeedback();
-  const world = new FakeWorld();
-  const session = repo.getOrCreate(playerId);
+  const { world, repo, feedback, session } = buildFixture();
   selectBetween(session, { dimensionId: overworld, from, to, material });
   return { repo, feedback, world, session };
 }

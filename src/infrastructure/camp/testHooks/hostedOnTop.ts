@@ -5,6 +5,7 @@ import {
 import type { TableId } from "../../../domain/camp/table";
 import type { LocalPoint } from "../../../domain/shared/tableTop";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import { TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { testTableTopRequest } from "./tableTopAim";
 
 function placeTestItem(
@@ -19,6 +20,7 @@ function placeTestItem(
       hostType,
       host: request.table,
       aim: request.aim,
+      player: TEST_PLACER,
       slot: 0,
     });
 }

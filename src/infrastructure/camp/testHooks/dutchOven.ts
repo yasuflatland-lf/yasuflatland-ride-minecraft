@@ -6,6 +6,7 @@ import { asFirePitId } from "../../../domain/camp/firePit";
 import { asTableId, type TableId } from "../../../domain/camp/table";
 import type { LocalPoint } from "../../../domain/shared/tableTop";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import { TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { setOvenHost } from "../bedrock/bedrockDutchOvenWorld";
 import { DUTCH_OVEN_TYPE } from "../identifiers";
 import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
@@ -34,16 +35,17 @@ function testTableRequest(
 export function registerTestDutchOven(
   actions: DutchOvenActions,
   registry: TopHostRegistry,
+  placement: DutchOvenActions,
 ): void {
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (ev.sourceType !== ScriptEventSource.Server) return;
     if (ev.id === TEST_DUTCH_OVEN_ON_TOP_EVENT) {
-      placeTestItemOnTop(ev.message, registry, actions);
+      placeTestItemOnTop(ev.message, registry, placement);
       return;
     }
     if (ev.id === TEST_DUTCH_OVEN_ON_TABLE_EVENT) {
       const request = testTableRequest(ev.message);
-      if (request) placeTestItemOnTable(request, registry, actions);
+      if (request) placeTestItemOnTable(request, registry, placement);
       return;
     }
     if (ev.id === TEST_DUTCH_OVEN_HOST_EVENT) {
@@ -56,7 +58,12 @@ export function registerTestDutchOven(
     }
     if (ev.id === TEST_DUTCH_OVEN_ON_PIT_EVENT) {
       const pit = ev.message.trim();
-      if (pit) actions.placeOnFirePit({ pit: asFirePitId(pit), slot: 0 });
+      if (pit)
+        placement.placeOnFirePit({
+          player: TEST_PLACER,
+          pit: asFirePitId(pit),
+          slot: 0,
+        });
       return;
     }
     if (

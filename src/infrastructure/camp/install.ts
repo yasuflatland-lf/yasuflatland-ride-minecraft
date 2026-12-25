@@ -10,6 +10,7 @@ import { campGearSource } from "./bedrock/campGearCells";
 import { installCampGear } from "./gear/install";
 import { installRoofTents } from "./roofTent/install";
 import { createTents, installTents } from "./tent/install";
+import { installCampTestHooks } from "./testHooks/install";
 
 /**
  * `isVehicleSpace` comes from the vehicle feature through bootstrap, since camp
@@ -35,12 +36,10 @@ export function installCamp(deps: {
     sleep,
     laterLaidBlockOwners: [roof.ceilingOwner],
   });
+  if (__TEST_HOOKS__) installCampTestHooks({ gear, tent, roof });
   return {
     isCampSpace,
     placeHostedOnTop: gear.placeHostedOnTop,
     switchTargets: [tent.lanternSwitchTarget, gear.gasLanternSwitchTarget],
-    gear,
-    tent,
-    roof,
   };
 }
