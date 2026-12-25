@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
@@ -17,23 +16,14 @@ import { cornerTaps } from "../../../src/domain/build/flow/taps";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cellIn } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import { holdClipboard } from "../../support/buildSession";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { playerId, stone } from "../../support/buildValues";
+import { cellKey, FakeBuildPlayers, nether, overworld } from "./fakes";
 
-const playerId = asPlayerId("alex");
 // Each snapshot enumerates every cell between the two sampled corners.
 const near = cellIn(4);
 const boxArb = fc
@@ -41,13 +31,9 @@ const boxArb = fc
   .map(([a, b]) => cellBox(cellOf(a), cellOf(b)));
 
 function setup(box: CellBox, state = AIR) {
-  const world = new FakeWorld();
-  const feedback = new FakeFeedback();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const log = { warn: vi.fn() };
-  const players = new FakeBuildPlayers();
-  const jobs = new EditJobs(repo, world, feedback, log, players);
+  const base = buildFixture();
+  const { world, structures, repo, feedback, players, log, jobs, session } =
+    base;
   const undo = new UndoEdit(
     repo,
     feedback,
@@ -57,7 +43,6 @@ function setup(box: CellBox, state = AIR) {
     log,
     players,
   );
-  const session = repo.getOrCreate(playerId);
   for (const c of cellsOf(box)) world.put(c, state);
   const handle = structures.capture(overworld, box, playerId, "exact");
   if (handle === "tooLarge" || handle === "unreadable") throw new Error(handle);
@@ -68,18 +53,7 @@ function setup(box: CellBox, state = AIR) {
     structureClipboard(box),
   );
   structures.calls.length = 0;
-  return {
-    players,
-    repo,
-    world,
-    feedback,
-    structures,
-    log,
-    jobs,
-    undo,
-    session,
-    handle,
-  };
+  return { ...base, undo, handle };
 }
 
 it("restores the snapshot before discarding it and keeps paste aiming", async () => {
@@ -353,7 +327,6 @@ it.each([
         near,
         fc.constantFrom("minecraft:air", "minecraft:water", "minecraft:lava"),
         (box, position, open) => {
-          const stone = blockStateOf("minecraft:stone");
           const e = setup(
             box,
             scenario === "open" ? blockStateOf(open) : stone,
@@ -376,7 +349,12 @@ it.each([
             (contains(box, feet) || contains(box, head));
           expect(e.players.moves).toEqual(
             buried
-              ? [{ playerId, cell: cellOf({ ...feet, y: box.max.y + 1 }) }]
+              ? [
+                  {
+                    playerId,
+                    cell: cellOf({ ...feet, y: box.max.y + 1 }),
+                  },
+                ]
               : [],
           );
         },

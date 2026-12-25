@@ -4,11 +4,11 @@ import { PlaceTable } from "../../../src/application/camp/placeTable";
 import { TABLE_SPEC } from "../../../src/domain/camp/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { facePlayer } from "../../../src/domain/shared/facing";
-import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { asDimensionId } from "../../../src/domain/shared/ids";
+import { playerId } from "../../support/buildValues";
 import { fakeTableWorld as fakeWorld } from "./fakeTableWorld";
 
 const dimensionId = asDimensionId("overworld");
-const playerId = asPlayerId("player");
 
 describe("placing a camp table", () => {
   it("centers it between two ground cells so two chairs align under its ends", () => {

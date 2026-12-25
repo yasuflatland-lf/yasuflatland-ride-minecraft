@@ -57,10 +57,10 @@ import { DOCK } from "../../../../../src/domain/vehicle/motion/dock";
 import { camperRoom, showerFeet } from "../../../../support/camperRoom";
 import { decorItemId, decorSlotId } from "../../../../support/decorIds";
 import { defined } from "../../../../support/defined";
+import { FORWARD } from "../../../../support/driveInputs";
 import { recordSteps } from "../../../../support/engineCommands";
 import { hingedOpening } from "../../../../support/storageOpening";
 
-const PUSH = { moveX: 0, moveY: 1, jump: false };
 // The fridge's plate cells in the inside layers, read on departure after the slot cells
 // (ADR 0121, 0123).
 const insidePlates = (pose: Parameters<typeof storagePlateChecks>[0]) =>
@@ -190,7 +190,7 @@ it("refuses any blocking cell once per stop, then retries after the stick resets
           );
         }
         expect(f.blockTypes).toHaveBeenCalledTimes(1);
-        f.step(PUSH);
+        f.step(FORWARD);
         f.blocks.clear();
         expect(f.park().dock?.hold).toEqual(f.pose);
         expect(f.log.value("docked")).toBe(true);
@@ -277,7 +277,7 @@ it("never parks off ground or with the stick pushed", async () => {
         for (let i = 0; i < 60; i++) {
           expect(air.step().dock).toBeUndefined();
           expect(
-            moving.step({ ...PUSH, moveY: sign * strength }).dock,
+            moving.step({ ...FORWARD, moveY: sign * strength }).dock,
           ).toBeUndefined();
         }
         expect(air.blockTypes).not.toHaveBeenCalled();
@@ -316,7 +316,7 @@ it("keeps the hold for any quiet stick and jump sequence without consulting sens
 it("departs on the stick press, undocks before properties, and boards deck riders", () => {
   const f = fixture();
   f.park();
-  const out = f.step(PUSH);
+  const out = f.step(FORWARD);
   expect(out.dock).toBeUndefined();
   expect(out.commands.slice(0, 2)).toEqual([
     { type: "triggerEvent", name: "undock" },
@@ -339,15 +339,16 @@ it("refuses cargo only on each press and requires a new press after cargo is cle
       f.park();
       const cell = defined(cargoCells(f.pose)[index], "cargo cell");
       f.blocks.set(cellKey(cell), "minecraft:stone");
-      expect(f.step(PUSH).message).toBe("clear_cargo");
-      for (let i = 0; i < 20; i++) expect(f.step(PUSH).message).toBeUndefined();
+      expect(f.step(FORWARD).message).toBe("clear_cargo");
+      for (let i = 0; i < 20; i++)
+        expect(f.step(FORWARD).message).toBeUndefined();
       expect(f.blockTypes).toHaveBeenCalledTimes(2);
       f.step(NEUTRAL);
-      expect(f.step(PUSH).message).toBe("clear_cargo");
+      expect(f.step(FORWARD).message).toBe("clear_cargo");
       f.blocks.clear();
-      expect(f.step(PUSH).dock).toBeDefined();
+      expect(f.step(FORWARD).dock).toBeDefined();
       f.step(NEUTRAL);
-      expect(f.step(PUSH).depart).toEqual(departure(f.pose));
+      expect(f.step(FORWARD).depart).toEqual(departure(f.pose));
       expect(f.blockTypes).toHaveBeenCalledTimes(4);
     }),
   );
@@ -523,11 +524,11 @@ it("restores a laid open room immediately without a scan or dock event", () => {
 it("forgets the previous driver's tap when a new driver mounts while parked", () => {
   const f = fixture();
   for (let i = 0; i < DOCK.ticks - 2; i++) f.step();
-  f.step({ ...PUSH, moveY: 0, jump: true });
+  f.step({ ...FORWARD, moveY: 0, jump: true });
   expect(f.step().dock?.hold).toEqual(f.pose);
   f.drive.onDriverMounted(-123);
   expect(f.drive.yaw).toBe(f.pose.yaw);
-  expect(f.step({ ...PUSH, jump: true }).depart).toBeDefined();
+  expect(f.step({ ...FORWARD, jump: true }).depart).toBeDefined();
   expect(f.drive.form).toBe("car");
 });
 
@@ -536,9 +537,9 @@ it("keeps the snapped yaw when a parked driver's mount changes and boards from d
   f.park();
   f.drive.onDriverMounted(-123);
   expect(f.drive.yaw).toBe(f.pose.yaw);
-  f.ctx.deckSeatInputs = [PUSH];
+  f.ctx.deckSeatInputs = [FORWARD];
   expect(f.step().boardDeckRiders).toBe(true);
-  f.ctx.deckSeatInputs = [undefined, PUSH];
+  f.ctx.deckSeatInputs = [undefined, FORWARD];
   expect(f.step().boardDeckRiders).toBe(false);
 });
 
@@ -557,11 +558,11 @@ it("checks both exit cells before parking and departs with the overflow exit eve
         const refused = f.park();
         expect(refused.dock).toBeUndefined();
         expect(refused.message).toBe("cannot_park");
-        f.step(PUSH);
+        f.step(FORWARD);
         f.blocks.clear();
         f.park();
         f.blocks.set(cellKey(cell), typeId);
-        const out = f.step(PUSH);
+        const out = f.step(FORWARD);
         expect(out.dock).toBeUndefined();
         expect(out.depart).toBeDefined();
         expect(out.depart?.exit).toEqual(departure(f.pose).exit);
@@ -731,7 +732,7 @@ it("departs past its own decor blocks and refuses any other block in a slot cell
   const table = decorSlotCell(f.pose, slotNamed("stove"));
   f.laid.set(cellKey(table), "yasu_ride:potted_plant_decor");
   f.blocks.set(cellKey(table), "yasu_ride:potted_plant_decor");
-  const out = f.step(PUSH);
+  const out = f.step(FORWARD);
   expect(out.depart).toBeDefined();
   expect(out.message).toBeUndefined();
   expect(f.blockTypes.mock.calls.at(-1)?.[0]).toEqual([
@@ -745,7 +746,7 @@ it("departs past its own decor blocks and refuses any other block in a slot cell
     const g = parked(withDecor);
     g.laid.set(cellKey(table), "yasu_ride:camper_furniture");
     g.blocks.set(cellKey(table), typeId);
-    return g.step(PUSH);
+    return g.step(FORWARD);
   };
   for (const withDecor of [false, true])
     expect(
@@ -766,7 +767,7 @@ it("departs past its own decor blocks and refuses any other block in a slot cell
     cellKey(defined(cargoCells(cargo.pose)[0], "cargo cell")),
     "minecraft:stone",
   );
-  expect(cargo.step(PUSH).message).toBe("clear_cargo");
+  expect(cargo.step(FORWARD).message).toBe("clear_cargo");
 });
 
 it("keeps the decor through departure and lays it again on the next park", () => {
@@ -774,7 +775,7 @@ it("keeps the decor through departure and lays it again on the next park", () =>
   f.room.decor.setDecor(decorSlotId("stove"), decorItemId("percolator"));
   f.park();
   f.step();
-  expect(f.step(PUSH).depart).toBeDefined();
+  expect(f.step(FORWARD).depart).toBeDefined();
   const stove = decorCells(f.pose, [
     { slot: decorSlotId("stove"), item: decorItemId("percolator") },
   ])[0];
@@ -1037,7 +1038,7 @@ it("keeps placed decor through a departure and refuses changes while driving", (
     f.room.decor.placeDecor(decorSlotId("stove"), decorItemId("percolator")),
   ).toBe(true);
   f.step();
-  expect(f.step(PUSH).depart).toEqual(departure(f.pose));
+  expect(f.step(FORWARD).depart).toEqual(departure(f.pose));
   expect(f.room.decor.decor()).toEqual([{ slot: "stove", item: "percolator" }]);
   expect(
     f.room.decor.decorSlotFor(
@@ -1253,10 +1254,10 @@ it("holds two items on the table: a press on its cell sends the next item to the
         );
         f.step();
         f.blocks.set(cellKey(cell), `yasu_ride:cushion_decor`);
-        expect(f.step(PUSH).message).toBe("clear_cargo");
+        expect(f.step(FORWARD).message).toBe("clear_cargo");
         f.step(NEUTRAL);
         f.blocks.set(cellKey(cell), pairType);
-        expect(f.step(PUSH).depart).toBeDefined();
+        expect(f.step(FORWARD).depart).toBeDefined();
       },
     ),
   );
@@ -1408,7 +1409,7 @@ describe("shower-toilet (ADR 0094)", () => {
     f.room.fixtures.pressShowerToilet(showerFeet(f.pose), f.ctx.tick);
     f.room.fixtures.pressShowerToilet(f.pose, f.ctx.tick);
     for (let i = 0; i < CAMPER_SPEC.doorSwingTicks; i++) f.step();
-    const out = f.step(PUSH);
+    const out = f.step(FORWARD);
     expect(out.commands).toContainEqual({
       type: "setProperty",
       name: "shower_door",
@@ -1463,7 +1464,7 @@ it("keeps the compact toilet seat while parked and ignores its stick (ADR 0095)"
   const out = f.drive.step(undefined, {
     ...f.ctx,
     tick: 99,
-    deckSeatInputs: [undefined, undefined, undefined, undefined, PUSH],
+    deckSeatInputs: [undefined, undefined, undefined, undefined, FORWARD],
   });
   expect(out.dock?.seats).toHaveLength(5);
   expect(out.dock?.seats[4]?.compact).toBe(true);

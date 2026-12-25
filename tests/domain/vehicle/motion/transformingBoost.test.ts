@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, expectTypeOf, it } from "vitest";
 import type { Drive, TickContext } from "../../../../src/domain/vehicle/drive";
 import {
   BOOST_CONTROL,
@@ -11,10 +11,11 @@ import { CAMPER_SPEC } from "../../../../src/domain/vehicle/kinds/camper/spec";
 import { SCOOTER_SPEC } from "../../../../src/domain/vehicle/kinds/scooter/spec";
 import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
+import type { TransformingDrive } from "../../../../src/domain/vehicle/motion/transformingDrive";
+import { FORWARD } from "../../../support/driveInputs";
 import { driveTicks } from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
-const FORWARD = { moveX: 0, moveY: 1, jump: false };
 const CLIMB = { ...FORWARD, jump: true };
 
 function context(depth = 0): TickContext {
@@ -349,7 +350,9 @@ it("clears boost when the next driver mounts and still offers the camper room", 
   );
 });
 
-it("offers no boost control for the sports boat", () => {
+it("requires a boost rule for transforming drives and offers no boost control for the sports boat", () => {
+  type DriveSpec = ConstructorParameters<typeof TransformingDrive>[2];
+  expectTypeOf<Omit<DriveSpec, "boost">>().not.toExtend<DriveSpec>();
   expect(
     KINDS.sportsboat.createDrive(0, {}).capability?.(BOOST_CONTROL),
   ).toBeUndefined();

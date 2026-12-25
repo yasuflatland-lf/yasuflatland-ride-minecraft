@@ -1,14 +1,9 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asVehicleId, type PlayerId } from "../../../src/domain/shared/ids";
-import {
-  VEHICLE_KINDS,
-  type VehicleKind,
-} from "../../../src/domain/vehicle/kind";
+import { VEHICLE_KINDS } from "../../../src/domain/vehicle/kind";
 import { BulldozerDrive } from "../../../src/domain/vehicle/kinds/bulldozer/drive";
-import { BULLDOZER_MOTION } from "../../../src/domain/vehicle/kinds/bulldozer/profile";
 import { CamperDrive } from "../../../src/domain/vehicle/kinds/camper/drive";
-import { CAMPER_MOTION } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { CAMPER_SPEC } from "../../../src/domain/vehicle/kinds/camper/spec";
 import {
   createVehicle,
@@ -16,29 +11,18 @@ import {
   profileOf,
 } from "../../../src/domain/vehicle/kinds/index";
 import { ScooterDrive } from "../../../src/domain/vehicle/kinds/scooter/drive";
-import { SCOOTER_MOTION } from "../../../src/domain/vehicle/kinds/scooter/profile";
 import { SCOOTER_SPEC } from "../../../src/domain/vehicle/kinds/scooter/spec";
-import { SPORTSBOAT_MOTION } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
-import { SUV_MOTION } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { stepBank } from "../../../src/domain/vehicle/motion/bank";
 import { FORMS } from "../../../src/domain/vehicle/motion/forms";
-import type { MotionLimits } from "../../../src/domain/vehicle/motion/limits";
 import { bankCommand } from "../../../src/domain/vehicle/motion/transformingEntity";
 import { turnFraction } from "../../../src/domain/vehicle/motion/turn";
 import { DRIVER_SEAT } from "../../../src/domain/vehicle/seats";
 import { expectDeclaredCommand } from "../../support/entityContract";
+import { KIND_LIMITS } from "../../support/kindLimits";
 import { riderId, riderViews, tickSamples } from "../../support/vehicleFuzz";
 import { waterSensors } from "../../support/waterDepth";
-
-const LIMITS: Record<VehicleKind, MotionLimits> = {
-  suv: SUV_MOTION,
-  scooter: SCOOTER_MOTION,
-  camper: CAMPER_MOTION,
-  bulldozer: BULLDOZER_MOTION,
-  sportsboat: SPORTSBOAT_MOTION,
-};
 
 const EPSILON = 1e-9;
 
@@ -47,7 +31,7 @@ it.each(VEHICLE_KINDS)(
   async (kind) => {
     const profile = profileOf(kind);
     const contract = entityContractOf(kind);
-    const limits = LIMITS[kind];
+    const limits = KIND_LIMITS[kind].motion;
     const chosen = profile.boarding.order === "chosen";
     await fc.assert(
       fc.property(

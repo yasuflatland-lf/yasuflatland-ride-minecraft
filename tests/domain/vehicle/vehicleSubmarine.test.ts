@@ -29,7 +29,6 @@ import {
   type Form,
   verticalImpulse,
 } from "../../../src/domain/vehicle/motion/forms";
-import type { GroundInput } from "../../../src/domain/vehicle/motion/motion";
 import {
   initialMotion,
   stepMediumMotion,
@@ -37,6 +36,7 @@ import {
 import { turnFraction } from "../../../src/domain/vehicle/motion/turn";
 import { type TickOutcome, Vehicle } from "../../../src/domain/vehicle/vehicle";
 import { yaw } from "../../support/arbitraries";
+import { FORWARD, GROUND_FULL_THROTTLE, IDLE } from "../../support/driveInputs";
 import { propertyValue, recordSteps } from "../../support/engineCommands";
 import {
   type Body,
@@ -52,14 +52,6 @@ import { waterSensors } from "../../support/waterDepth";
 const AIR = SUV_TRANSFORMING.air;
 const WATER = testSubmergePolicy().water;
 
-const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
-const FORWARD: RawInput = { ...IDLE, moveY: 1 };
-const FULL_THROTTLE: GroundInput = {
-  throttle: 1,
-  steer: 0,
-  handbrake: false,
-  creep: false,
-};
 const depth = fc.double({ min: SUV_SPEC.carHeight, max: 10, noNaN: true });
 const shallowDepth = fc
   .double({ min: 0, max: SUV_SPEC.carHeight, noNaN: true })
@@ -519,7 +511,7 @@ describe("Motion medium contract", () => {
         };
         const water = stepMediumMotion(
           state,
-          FULL_THROTTLE,
+          GROUND_FULL_THROTTLE,
           velocity,
           WATER,
           SUV_MOTION,
@@ -532,7 +524,7 @@ describe("Motion medium contract", () => {
         );
         const air = stepMediumMotion(
           state,
-          FULL_THROTTLE,
+          GROUND_FULL_THROTTLE,
           velocity,
           AIR,
           SUV_MOTION,
@@ -546,7 +538,7 @@ describe("Motion medium contract", () => {
 
         const stopped = stepMediumMotion(
           state,
-          FULL_THROTTLE,
+          GROUND_FULL_THROTTLE,
           { x: 0, z: 0 },
           WATER,
           SUV_MOTION,
