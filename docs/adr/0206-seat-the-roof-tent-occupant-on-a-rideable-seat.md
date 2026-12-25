@@ -49,11 +49,13 @@ This ADR extends 0200 and replaces that roof tent spec rule.
 - The tent's sneak entry and occupant menu flow remain unchanged because
   `playerInteractWithEntity` is cancelled before the default rideable action.
 - The cleanup interval requires release of entry sneak before another sneak
-  requests leaving. A dismounted occupant is re-seated once per tick while entry
-  sneak has not been released or fewer than 10 loaded, valid-player tracking ticks
-  have elapsed. After this grace, a
-  dismount invokes `LeaveRoofTent`, placing the player outside and clearing
-  occupancy. Sneak after release still leaves immediately, before seating checks.
+  requests leaving. The watcher retries seating a dismounted occupant once
+  per tick for the first 10 loaded, valid-player tracking ticks. After this
+  grace, a dismount invokes `LeaveRoofTent` to request outside placement and
+  clear occupancy. Sneak after release still leaves immediately, before seating checks.
+- To preserve a warp destination, skip re-seating and outside placement when
+  the player is in another dimension or more than `SEAT_RETURN_REACH` (6 blocks)
+  from the tent origin. Entry has its own interaction and entrance reach rules.
 - An unloaded tent produces an unknown seating state and skips dismount handling.
   Outside placement ejects a seated rider before teleporting and also accepts an
   already dismounted occupant. Existing occupancy mismatch, offline grace, and

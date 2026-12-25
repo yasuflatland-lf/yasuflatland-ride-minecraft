@@ -10,7 +10,7 @@ import {
   TEST_GAS_LANTERN_ON_TABLE_EVENT,
   TEST_GAS_LANTERN_ON_TOP_EVENT,
 } from "../identifiers";
-import { placeTestItemOnTop } from "./hostedOnTop";
+import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
 
 export function registerTestGasLantern(
   actions: GasLanternActions,
@@ -24,7 +24,7 @@ export function registerTestGasLantern(
     }
     if (ev.id === TEST_GAS_LANTERN_ON_TABLE_EVENT) {
       const request = testTableTopRequest(ev.message);
-      if (request) actions.placeOnTable({ ...request, slot: 0 });
+      if (request) placeTestItemOnTable(request, registry, actions);
       return;
     }
     if (

@@ -27,7 +27,6 @@ import {
 } from "../../../domain/vehicle/kinds/index";
 import type { RiderView } from "../../../domain/vehicle/vehicle";
 import { heldTypeId } from "../../shared/heldItem";
-import type { VehicleTestStore } from "../testInput/vehicleTestStore";
 import type { DeckSeats } from "./deckSeats";
 import type { DockLayer } from "./dockLayer";
 import {
@@ -45,6 +44,7 @@ import {
 import type { PerVehicleState } from "./ownedEntities";
 import type { RestoredReaders } from "./restoredReaders";
 import type { SeatFillers } from "./seatFillers";
+import type { TestDrive } from "./testDrive";
 import { runReleaseSteps, type VehicleReleaser } from "./vehicleReleaser";
 
 function rawInputOf(player: Player): RawInput {
@@ -60,8 +60,7 @@ function rawInputOf(player: Player): RawInput {
 export class BedrockLoadedVehicles implements LoadedVehicleWorld {
   constructor(
     private readonly index: EntityIndex,
-    private readonly testInputs: VehicleTestStore<RawInput>,
-    private readonly testHeldItems: VehicleTestStore<string>,
+    private readonly testDrive: TestDrive | undefined,
     private readonly headlightBlocks: HeadlightBlocks,
     private readonly dockBlocks: DockLayer,
     private readonly restoredReaders: RestoredReaders,
@@ -120,15 +119,14 @@ export class BedrockLoadedVehicles implements LoadedVehicleWorld {
         ),
       }),
       headlights: vehicle.getProperty(HEADLIGHTS_PROPERTY) === true,
-      testInput: this.testInputs.get(id),
-      testHeld: riderHeldOf(this.testHeldItems.get(id)),
+      testInput: this.testDrive?.inputOf(id),
+      testHeld: this.testDrive?.heldOf(id),
     };
   }
 
   sweepGone(live: ReadonlySet<VehicleId>): void {
     runReleaseSteps([
-      () => this.testInputs.retain(live),
-      () => this.testHeldItems.retain(live),
+      () => this.testDrive?.retain(live),
       () => this.headlightBlocks.clearGone(live),
       () => this.dockBlocks.clearGone(live),
       ...this.helpers.map((helper) => () => helper.sweepGone(live)),

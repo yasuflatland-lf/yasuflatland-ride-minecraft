@@ -24,6 +24,8 @@ export interface BuildStructureStore {
     ownerId: PlayerId,
     mode: CaptureMode,
   ): StructureHandle | CaptureRefusal;
+  /** Checks existence and the optional unrotated size without changing the world. Never throws. */
+  canPlace(handle: StructureHandle, expectedSize?: Size): boolean;
   /** Places the structure with the minimum corner of its rotated box at `anchor`. Refuses a mismatch with the expected unrotated size before placement. */
   place(
     handle: StructureHandle,

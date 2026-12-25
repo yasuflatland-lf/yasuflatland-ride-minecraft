@@ -17,8 +17,10 @@ import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import {
   CAMP_TABLE_TYPE,
   DUTCH_OVEN_HOST_PROPERTY,
+  DUTCH_OVEN_ITEM,
   DUTCH_OVEN_TYPE,
   GAS_LANTERN_HOST_PROPERTY,
+  GAS_LANTERN_ITEM,
   GAS_LANTERN_TYPE,
   TABLE_TOP_REFUSAL_HINTS,
 } from "../identifiers";
@@ -49,12 +51,14 @@ export function registerCampTopHosts(registry: TopHostRegistry): void {
   registry.registerHosted({
     kind: DUTCH_OVEN_ON_TOP.id,
     entityTypeId: DUTCH_OVEN_TYPE,
+    itemTypeId: DUTCH_OVEN_ITEM,
     hostProperty: DUTCH_OVEN_HOST_PROPERTY,
     footprint: DUTCH_OVEN_ON_TOP.footprint,
   });
   registry.registerHosted({
     kind: GAS_LANTERN_ON_TOP.id,
     entityTypeId: GAS_LANTERN_TYPE,
+    itemTypeId: GAS_LANTERN_ITEM,
     hostProperty: GAS_LANTERN_HOST_PROPERTY,
     footprint: GAS_LANTERN_ON_TOP.footprint,
   });

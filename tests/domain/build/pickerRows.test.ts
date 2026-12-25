@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { pickerRows } from "../../../src/domain/build/placer/pickerRows";
+import { parseStructureName } from "../../../src/domain/build/placer/structureName";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 
@@ -87,10 +88,15 @@ function worldNames(length: number) {
   return Array.from({ length }, (_, i) => `mystructure:${i}`);
 }
 
+function announcedName(raw: string) {
+  const name = parseStructureName(raw);
+  if (!name) throw new Error(`Invalid fixture name: ${raw}`);
+  return name;
+}
+
 function packNames(length: number, namespace = "pack") {
-  return Array.from(
-    { length },
-    (_, i) => `${namespace}:${String(i).padStart(3, "0")}`,
+  return Array.from({ length }, (_, i) =>
+    announcedName(`${namespace}:${String(i).padStart(3, "0")}`),
   );
 }
 
@@ -119,7 +125,7 @@ it("lists resolvable announced names with the engine rows in name order", async 
           announced: Object.freeze(names),
           typed: Object.freeze([]),
           resolve: (name) =>
-            resolvable.includes(name) ? info(name) : undefined,
+            resolvable.some((id) => id === name) ? info(name) : undefined,
         });
         const expected = [
           ...engine.slice(0, BUILD_SPEC.placerListLimit),
@@ -190,7 +196,7 @@ it("a bare announced name that resolves to an engine row appears once", () => {
     pickerRows({
       engine: [cabin],
       typed: [],
-      announced: ["cabin"],
+      announced: [announcedName("cabin")],
       resolve: () => cabin,
     }),
   ).toEqual([cabin]);
@@ -201,7 +207,7 @@ it("two announced names that resolve to the same structure appear once", () => {
     pickerRows({
       engine: [],
       typed: [],
-      announced: ["cabin", "mystructure:cabin"],
+      announced: ["cabin", "mystructure:cabin"].map(announcedName),
       resolve: () => cabin,
     }),
   ).toEqual([cabin]);
@@ -214,7 +220,7 @@ it("an announced name that was also typed appears once among the main rows and l
     pickerRows({
       engine,
       typed: ["pack:a", "other:t"].map(structureHandle),
-      announced: ["pack:a"],
+      announced: [announcedName("pack:a")],
       resolve,
     }),
   ).toEqual([...engine, info("pack:a"), info("other:t")]);

@@ -17,7 +17,7 @@ import {
   TEST_DUTCH_OVEN_ON_TOP_EVENT,
   TEST_DUTCH_OVEN_SIMMER_EVENT,
 } from "../identifiers";
-import { placeTestItemOnTop } from "./hostedOnTop";
+import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
 
 /** Reads `<table> <0|1>` as an old spot, or `<table> <x> <z>` as local pixels. */
 function testTableRequest(
@@ -43,7 +43,7 @@ export function registerTestDutchOven(
     }
     if (ev.id === TEST_DUTCH_OVEN_ON_TABLE_EVENT) {
       const request = testTableRequest(ev.message);
-      if (request) actions.placeOnTable({ ...request, slot: 0 });
+      if (request) placeTestItemOnTable(request, registry, actions);
       return;
     }
     if (ev.id === TEST_DUTCH_OVEN_HOST_EVENT) {

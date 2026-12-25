@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { parseTestInputMessage } from "../../../../src/infrastructure/vehicle/testInput/testInputMessage";
+import { parseTestInputMessage } from "../../../../src/infrastructure/vehicle/testHooks/testInputMessage";
 
 const vehicleId = fc.string({ minLength: 1 }).filter((id) => !id.includes(","));
 const axis = fc

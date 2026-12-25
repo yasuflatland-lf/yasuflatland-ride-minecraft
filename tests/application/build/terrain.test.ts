@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { ChooseTerrain } from "../../../src/application/build/chooseTerrain";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { ConfirmTerrain } from "../../../src/application/build/confirmTerrain";
@@ -80,6 +80,17 @@ const removeAbove = (e: ReturnType<typeof setup>) => {
   e.choose.execute({ playerId, op: "removeAbove" });
   e.confirm.execute({ playerId });
 };
+
+it("leaves the session available when terrain feedback throws", () => {
+  const e = setup();
+  e.select(cellOf({ x: 0, y: 60, z: 0 }), cellOf({ x: 1, y: 60, z: 1 }));
+  e.choose.execute({ playerId, op: "removeAbove" });
+  vi.spyOn(e.feedback, "showMessage").mockImplementation(() => {
+    throw new Error("feedback unavailable");
+  });
+  expect(() => e.confirm.execute({ playerId })).toThrow("feedback unavailable");
+  expect(e.session.isEditing).toBe(false);
+});
 
 it("keeps the floor and clears everything above it to the world top, whichever point is lower", async () => {
   await fc.assert(

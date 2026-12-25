@@ -1,5 +1,4 @@
-import { CAMP_TABLE_TOP, TABLE_SPOTS } from "../../domain/camp/spec";
-import type { TableId } from "../../domain/camp/table";
+import { TABLE_SPOTS } from "../../domain/camp/spec";
 import { decodeHost, type Host } from "../../domain/shared/hosted";
 import type { LocalPoint, TopSurface } from "../../domain/shared/tableTop";
 import {
@@ -56,15 +55,5 @@ export class HostedOnTopActions {
 
   placeOnTop(surface: TopSurface, cmd: TopRequest): TopOutcome {
     return placeOnTop(this.topWorld, surface, this.onTop, cmd);
-  }
-
-  placeOnTable(
-    cmd: Omit<TopRequest, "hostType" | "host"> & { table: TableId },
-  ): TopOutcome {
-    return this.placeOnTop(CAMP_TABLE_TOP, {
-      ...cmd,
-      hostType: CAMP_TABLE_HOST_TYPE,
-      host: cmd.table,
-    });
   }
 }

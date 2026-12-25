@@ -190,6 +190,37 @@ it.each(["getDimension", "get", "createFromWorld"] as const)(
   },
 );
 
+it("rejects a missing structure before placement", () => {
+  expect(store().canPlace(handle)).toBe(false);
+  expect(engine.get).toHaveBeenCalledExactlyOnceWith(handle);
+});
+
+it.each(["x", "y", "z"])(
+  "rejects a mismatched %s size before placement",
+  (axis) => {
+    const size = { x: 3, y: 4, z: 5 };
+    engine.get.mockReturnValue({ size: { ...size, [axis]: 6 } });
+    expect(store().canPlace(handle, size)).toBe(false);
+    expect(store().canPlace(handle)).toBe(true);
+    expect(engine.place).not.toHaveBeenCalled();
+  },
+);
+
+it("accepts a matching structure without touching the world", () => {
+  const size = { x: 3, y: 4, z: 5 };
+  engine.get.mockReturnValue({ size: { ...size } });
+  expect(store().canPlace(handle, size)).toBe(true);
+  expect(engine.getDimension).not.toHaveBeenCalled();
+  expect(engine.place).not.toHaveBeenCalled();
+});
+
+it("rejects a structure when lookup throws", () => {
+  engine.get.mockImplementation(() => {
+    throw new Error("unloaded");
+  });
+  expect(store().canPlace(handle)).toBe(false);
+});
+
 it("synchronously removes only new fleet entities inside destination bounds", () => {
   const types = [
     ...Object.values(ENTITY_TYPE),

@@ -1,11 +1,12 @@
 import { BUILD_SPEC } from "../spec";
 import type { StructureHandle } from "../structure/handle";
 import type { StructureInfo } from "../structure/info";
+import type { StructureName } from "./structureName";
 
 export function pickerRows(
   input: Readonly<{
     engine: readonly StructureInfo[];
-    announced: readonly string[];
+    announced: readonly StructureName[];
     typed: readonly StructureHandle[];
     resolve: (name: string) => StructureInfo | undefined;
   }>,

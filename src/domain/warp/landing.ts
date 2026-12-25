@@ -1,4 +1,4 @@
-import { type Cell, cellOf } from "../shared/cells";
+import { type Cell, cellOf, sameCell } from "../shared/cells";
 import { STAND_HAZARDS, type StandPolicy } from "../shared/standing";
 import { add3, type Vec3 } from "../shared/vec";
 import { WARP_SPEC } from "./spec";
@@ -42,6 +42,15 @@ export function chooseLanding(
       y: cell.y + 1,
     })
   );
+}
+
+export function betterLanding(
+  current: Cell,
+  cell: Cell,
+  isStandable: (feet: Cell) => boolean,
+): Cell | undefined {
+  const chosen = chooseLanding(cell, isStandable);
+  return sameCell(current, chosen) ? undefined : chosen;
 }
 
 export const WARP_LANDING_POLICY: StandPolicy = {

@@ -133,7 +133,12 @@ function fixture(entries: TentEntry[] = []) {
   };
 }
 
-const ENTRY: TentEntry = { id: TENT, dimensionId: DIM, pose: POSE, layout: 1 };
+const ENTRY: TentEntry = {
+  id: TENT,
+  dimensionId: DIM,
+  pose: POSE,
+  layout: TENT_LAYOUT_VERSION - 1,
+};
 
 describe("BedrockTentWorld (ADR 0131)", () => {
   beforeEach(() => vi.clearAllMocks());
@@ -179,7 +184,7 @@ describe("BedrockTentWorld (ADR 0131)", () => {
           });
           const forget = vi.spyOn(flaps, "forget");
           const itemReturnOf = vi.spyOn(world, "itemReturnOf");
-          const fold = new FoldLegacyTents(world, 2);
+          const fold = new FoldLegacyTents(world);
           expect(fold.execute()).toBe(0);
           for (const [cell, type] of original)
             expect(values.get(cell)).toBe(
@@ -283,7 +288,7 @@ describe("BedrockTentWorld (ADR 0131)", () => {
               order.push("clear");
             },
           });
-          new FoldLegacyTents(world, 2).execute();
+          new FoldLegacyTents(world).execute();
           const exit = tentCellAt(entry.pose, { x: 0, depth: -1, layer: 0 });
           expect(player.teleport).toHaveBeenCalledExactlyOnceWith(
             { x: exit.x + 0.5, y: exit.y, z: exit.z + 0.5 },

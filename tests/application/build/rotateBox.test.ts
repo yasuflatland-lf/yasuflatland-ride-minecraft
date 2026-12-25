@@ -423,7 +423,7 @@ it("ignores an absent session without creating one", () => {
   expect(e.feedback.messages).toEqual([]);
 });
 
-it.each(["clear", "place"] as const)(
+it.each(["clear", "place", "place and rollback"] as const)(
   "attempts snapshot restoration after a failed %s and preserves earlier undo",
   (failure) => {
     const e = setup();
@@ -445,8 +445,18 @@ it.each(["clear", "place"] as const)(
     const before = structuredClone(e.session);
     const flow = e.session.flow;
     const capture = vi.spyOn(e.structures, "capture");
+    e.world.put(origin, stone);
+    e.world.put(union.min, stone);
     if (failure === "clear") e.structures.clearBlocksSucceeds = false;
-    else e.structures.placeSucceeds = false;
+    else if (failure === "place and rollback")
+      e.structures.placeSucceeds = false;
+    else {
+      const place = e.structures.place.bind(e.structures);
+      vi.spyOn(e.structures, "place").mockImplementation((...args) => {
+        e.structures.placeSucceeds = args[3] !== 1;
+        return place(...args);
+      });
+    }
     expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
       "refused",
     );
@@ -464,6 +474,38 @@ it.each(["clear", "place"] as const)(
       turn: 0,
     });
     if (restore?.kind !== "place") throw new Error("Missing restoration");
+    expect(e.session.flow).toBe(flow);
+    expect(e.log.warn).toHaveBeenCalledOnce();
+    if (failure === "place and rollback") {
+      expect(e.feedback.messages).toEqual([{ message: "rotateIncomplete" }]);
+      expect([...e.structures.live]).toEqual([previous, restore.handle]);
+      expect(e.structures.calls).toContainEqual({
+        kind: "discard",
+        handle: capture.mock.results[1]?.value,
+      });
+      const entry = e.session.takeUndo();
+      expect(entry).toStrictEqual({
+        kind: "snapshot",
+        snapshot: {
+          dimensionId: overworld,
+          box: union,
+          handle: restore.handle,
+        },
+      });
+      if (typeof entry === "string") throw new Error(entry);
+      e.session.putBackUndo(entry);
+      e.structures.placeSucceeds = true;
+      e.world.put(union.min, blockStateOf("minecraft:dirt"));
+      e.undo.execute({ playerId });
+      expect(e.world.stateAt(overworld, origin)).toEqual(stone);
+      expect(e.world.stateAt(overworld, union.min)).toEqual(stone);
+      expect([...e.structures.live]).toEqual([previous]);
+      expect(e.session.takeUndo()).toMatchObject({
+        snapshot: { handle: previous },
+      });
+      return;
+    }
+    expect(e.world.stateAt(overworld, origin)).toEqual(stone);
     expect(
       e.structures.calls.slice(e.structures.calls.indexOf(restore) + 1),
     ).toContainEqual({
@@ -477,11 +519,7 @@ it.each(["clear", "place"] as const)(
     });
     expect([...e.structures.live]).toEqual([previous]);
     expect(e.session).toEqual(before);
-    expect(e.session.flow).toBe(flow);
-    expect(e.feedback.messages).toEqual([
-      { message: "rotateFailed", count: undefined },
-    ]);
-    expect(e.log.warn).toHaveBeenCalledOnce();
+    expect(e.feedback.messages).toEqual([{ message: "rotateFailed" }]);
   },
 );
 
