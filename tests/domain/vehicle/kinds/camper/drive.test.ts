@@ -15,6 +15,7 @@ import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
 import { dockedCommand } from "../../../../../src/domain/vehicle/motion/dockEntity";
 import { camperRoom, showerFeet } from "../../../../support/camperRoom";
 import { type Body, engineStep } from "../../../../support/engineModel";
+import { testSubmergePolicy } from "../../../../support/transforming";
 
 function context(): TickContext {
   return {
@@ -74,7 +75,7 @@ it("keeps speed at zero when the front is against a four-block wall", () => {
 
 it.each([
   ["hover", CAMPER_TRANSFORMING.air],
-  ["submarine", CAMPER_TRANSFORMING.water],
+  ["submarine", testSubmergePolicy(CAMPER_SPEC).water],
 ] as const)(
   "respects the camper's %s speed limit and compensates for its medium drag",
   (form, medium) => {

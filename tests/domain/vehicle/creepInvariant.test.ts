@@ -3,10 +3,7 @@ import {
   VEHICLE_KINDS,
   type VehicleKind,
 } from "../../../src/domain/vehicle/kind";
-import {
-  BULLDOZER_MOTION,
-  BULLDOZER_TYRES,
-} from "../../../src/domain/vehicle/kinds/bulldozer/profile";
+import { BULLDOZER_MOTION } from "../../../src/domain/vehicle/kinds/bulldozer/profile";
 import {
   CAMPER_MOTION,
   CAMPER_TYRES,
@@ -21,6 +18,7 @@ import {
   SUV_MOTION,
   SUV_TYRES,
 } from "../../../src/domain/vehicle/kinds/suv/profile";
+import { NO_HANDBRAKE_NO_CREEP } from "../../../src/domain/vehicle/motion/limits";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 
 // Typed by VehicleKind, so adding a kind fails the build until its row is added here.
@@ -42,7 +40,7 @@ const DECLARED: Record<VehicleKind, { maxSpeed: number; creepSpeed: number }> =
     },
     bulldozer: {
       maxSpeed: BULLDOZER_MOTION.maxSpeed,
-      creepSpeed: BULLDOZER_TYRES.creepSpeed,
+      creepSpeed: NO_HANDBRAKE_NO_CREEP.creepSpeed,
     },
   };
 

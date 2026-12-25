@@ -29,7 +29,6 @@ import { paveStep } from "../../../../../src/domain/vehicle/kinds/bulldozer/pave
 import {
   BULLDOZER_PROFILE,
   BULLDOZER_MOTION as limits,
-  BULLDOZER_TYRES as tyres,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/profile";
 import {
   type BladeRule,
@@ -44,6 +43,7 @@ import {
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/tracks";
 import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
 import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
+import { NO_HANDBRAKE_NO_CREEP as tyres } from "../../../../../src/domain/vehicle/motion/limits";
 import { initialMotion } from "../../../../../src/domain/vehicle/motion/motion";
 import {
   pivotGroundStep,
@@ -60,6 +60,7 @@ import { SPEC } from "../../../../../src/domain/vehicle/spec";
 import { yaw } from "../../../../support/arbitraries";
 import { propertyValue } from "../../../../support/engineCommands";
 import { type Body, engineStep } from "../../../../support/engineModel";
+import { testSubmergePolicy } from "../../../../support/transforming";
 import { waterSensors } from "../../../../support/waterDepth";
 
 const IDLE = { moveX: 0, moveY: 0, jump: false };
@@ -221,7 +222,7 @@ it("pivots with steer and drives straight otherwise, in every form", async () =>
                 h.state,
                 steer,
                 v,
-                form === "submarine" ? spec.water : spec.air,
+                form === "submarine" ? testSubmergePolicy(S).water : spec.air,
                 limits,
               );
       expect(bulldozerHorizontalStep(h)).toEqual(expected);

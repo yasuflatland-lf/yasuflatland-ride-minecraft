@@ -1,7 +1,7 @@
 import type { PlayerId } from "./ids";
 import { type Ticks, ticks } from "./ticks";
 
-export interface HitCounter {
+interface HitCounter {
   readonly count: number;
   readonly lastTick: number;
 }
@@ -40,14 +40,14 @@ export const TAKE_BACK_PACE = Object.freeze({
   resetTicks: ticks(100),
 });
 
-/** Take-back rule for camp and resort gear (ADRs 0122, 0131, 0200, 0240). */
+/** Camp and resort gear require three hits by the same player (ADRs 0122, 0131, 0200, 0240). */
 export const GEAR_RECOVERY: HitRule = hitRule(
   TAKE_BACK_PACE.hits,
   TAKE_BACK_PACE.resetTicks,
-  "perTarget",
+  "perPlayer",
 );
 
-export const EMPTY_COUNTER: HitCounter = Object.freeze({
+const EMPTY_COUNTER: HitCounter = Object.freeze({
   count: 0,
   lastTick: Number.NEGATIVE_INFINITY,
 });
@@ -56,13 +56,11 @@ function isStale(counter: HitCounter, tick: number, rule: HitRule): boolean {
   return tick - counter.lastTick > rule.resetTicks;
 }
 
-export function registerHit(
+function registerHit(
   counter: HitCounter,
   tick: number,
-  occupied: boolean,
   rule: HitRule,
 ): { counter: HitCounter; broken: boolean } {
-  if (occupied) return { counter, broken: false };
   const count = (isStale(counter, tick, rule) ? 0 : counter.count) + 1;
   if (count >= rule.hits) {
     return { counter: EMPTY_COUNTER, broken: true };
@@ -94,7 +92,6 @@ export class HitCounters<Target> {
     const { broken, counter } = registerHit(
       runs.get(hitter) ?? EMPTY_COUNTER,
       tick,
-      false,
       this.rule,
     );
     if (broken) {
