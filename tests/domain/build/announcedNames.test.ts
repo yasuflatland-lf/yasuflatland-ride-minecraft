@@ -21,6 +21,10 @@ const batches = fc.array(fc.array(name, { maxLength: 120, size: "max" }), {
 });
 
 it("keeps the first distinct names in arrival order and flags exactly the sequences over the limit", async () => {
+  const names = Array.from({ length: limit + 1 }, (_, i) => String(i))
+    .map(parseStructureName)
+    .filter((name) => name !== undefined);
+  const atLimit = [names.slice(0, limit / 2), names.slice(0, limit)];
   await fc.assert(
     fc.property(batches, (sequence) => {
       let state = EMPTY_ANNOUNCED;
@@ -36,7 +40,10 @@ it("keeps the first distinct names in arrival order and flags exactly the sequen
       }
     }),
     // Shrinking hundreds of strings can hide the counterexample behind a timeout.
-    { endOnFailure: true },
+    {
+      endOnFailure: true,
+      examples: [[atLimit], [[...atLimit, names.slice(limit)]]],
+    },
   );
 });
 
