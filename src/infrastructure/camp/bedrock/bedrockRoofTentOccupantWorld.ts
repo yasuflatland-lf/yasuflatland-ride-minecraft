@@ -69,6 +69,10 @@ export class BedrockRoofTentOccupantWorld implements RoofTentOccupantWorld {
     this.occupants.moveInside(playerId, id);
   }
 
+  reseat(playerId: PlayerId, id: RoofTentId): void {
+    this.occupants.reseat(playerId, id);
+  }
+
   conceal(playerId: PlayerId): void {
     this.occupants.conceal(playerId);
   }

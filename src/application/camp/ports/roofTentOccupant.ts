@@ -17,6 +17,8 @@ export interface RoofTentOccupantWorld {
   forget(tentId: RoofTentId): void;
   /** Moves the player to the tent's interior position. */
   moveInside(playerId: PlayerId, tentId: RoofTentId): void;
+  /** Retries seating only while the dismounted occupant remains near the tent. */
+  reseat(playerId: PlayerId, tentId: RoofTentId): void;
   /** Hides the occupant with an idempotent, expiring timer refresh. */
   conceal(playerId: PlayerId): void;
   /** Shows the occupant again, including when outside placement is unavailable. */

@@ -1,5 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
+import { CopyBox } from "../../../src/application/build/copyBox";
+import { CopySelection } from "../../../src/application/build/copySelection";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -11,7 +13,30 @@ import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
 import { selectBetween, startAt } from "../../support/buildSession";
-import { FakeSessions, FakeTapTargets, overworld } from "./fakes";
+import { FakeFeedback, FakeSessions, FakeTapTargets, overworld } from "./fakes";
+import { FakeStructureStore } from "./fakes/structureStore";
+
+it("reports noSelection on utility Copy after leaving idle build mode", () => {
+  const repo = new FakeSessions();
+  const playerId = asPlayerId("builder");
+  const session = repo.getOrCreate(playerId);
+  const cell = cellOf({ x: 0, y: 64, z: 0 });
+  session.confirmBox(
+    selectionOf(overworld, boxOf(cell, cell), blockStateOf("minecraft:stone")),
+  );
+  expect(session.flow.kind).toBe("idle");
+
+  new LeaveBuild(repo, new FakeTapTargets()).execute(playerId);
+  const feedback = new FakeFeedback();
+  new CopySelection(
+    repo,
+    new CopyBox(repo, new FakeStructureStore(), feedback),
+    feedback,
+    { facingOf: () => "east" },
+  ).execute({ playerId });
+  expect(feedback.messages).toEqual([{ message: "noSelection" }]);
+  expect(session.clipboard).toBeUndefined();
+});
 
 it.each([
   ["selected", BUILD_SPEC.modeLeaveTicks],

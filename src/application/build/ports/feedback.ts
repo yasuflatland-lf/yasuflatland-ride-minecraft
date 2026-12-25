@@ -31,6 +31,7 @@ export type PlainMessage =
   | "pasteBlocked"
   | "rotateBlocked"
   | "rotateFailed"
+  | "rotateIncomplete"
   | "copyUnreadable"
   | "undoFailed";
 

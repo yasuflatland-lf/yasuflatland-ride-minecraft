@@ -21,6 +21,7 @@ import {
   removeAt,
   removePoint,
   renamePoint,
+  restorePoint,
   type WarpRegistry,
 } from "../../../src/domain/warp/warpRegistry";
 import { point, registry } from "./arbitraries";
@@ -57,6 +58,7 @@ it("allows the same cell in different dimensions", async () => {
         ...p,
         id: asWarpPointId(`${p.id}-other`),
         dimension: asDimensionId("other"),
+        name: defaultWarpName([p.name]),
       };
       const result = addPoint(added.registry, other);
       expect(result.ok).toBe(true);
@@ -79,6 +81,7 @@ it("caps capacity, rejects occupied cells and ids, and never mutates earlier val
         const next = {
           ...p,
           id: asWarpPointId(`point-${i}`),
+          name: defaultWarpName(reg.points.map((p) => p.name)),
           cell: { ...p.cell, x: i },
         };
         const result = addPoint(reg, next);
@@ -92,7 +95,13 @@ it("caps capacity, rejects occupied cells and ids, and never mutates earlier val
           expect(
             addPoint(reg, { ...next, cell: { ...next.cell, x: -1 } }),
           ).toEqual({ ok: false, reason: "occupied" });
-        } else expect(result.reason).toBe("full");
+        } else {
+          expect(result.reason).toBe("full");
+          expect(restorePoint(reg, next)).toEqual(result);
+          expect(addPoint(reg, { ...next, name: defaultWarpName([]) })).toEqual(
+            { ok: false, reason: "nameTaken" },
+          );
+        }
         expect(pointsOf(reg).length).toBeLessThanOrEqual(WARP_SPEC.maxPoints);
       }
     }),
@@ -153,16 +162,26 @@ it("keeps comparison keys distinct through registration and rename sequences", a
       ),
       (steps) => {
         let reg = emptyRegistry();
-        for (const step of steps) {
+        for (const [i, step] of steps.entries()) {
           const target = reg.points[step.index % reg.points.length];
           const other = reg.points[(step.index + 1) % reg.points.length];
           const name = step.useTaken && other ? other.name : step.point.name;
           const result = step.add
             ? addPoint(reg, {
                 ...step.point,
-                name: defaultWarpName(reg.points.map((p) => p.name)),
+                id: asWarpPointId(String(i)),
+                cell: { ...step.point.cell, x: i },
+                name,
               })
             : renamePoint(reg, target?.id ?? step.point.id, name);
+          const taken = reg.points.some(
+            (p) =>
+              (step.add || p.id !== target?.id) &&
+              warpNameKey(p.name) === warpNameKey(name),
+          );
+          if (taken) expect(result).toEqual({ ok: false, reason: "nameTaken" });
+          else if (step.add)
+            expect(result.ok).toBe(reg.points.length < WARP_SPEC.maxPoints);
           if (result.ok) reg = result.registry;
           expect(new Set(reg.points.map((p) => warpNameKey(p.name))).size).toBe(
             reg.points.length,
@@ -170,6 +189,32 @@ it("keeps comparison keys distinct through registration and rename sequences", a
         }
       },
     ),
+  );
+});
+
+it("restores colliding keys but still rejects a used id or cell", async () => {
+  await fc.assert(
+    fc.property(point, (p) => {
+      const reg = { points: [p] };
+      const second = {
+        ...p,
+        id: asWarpPointId("other"),
+        cell: { ...p.cell, x: 2000 },
+      };
+      expect(restorePoint(reg, second)).toEqual({
+        ok: true,
+        registry: { points: [p, second] },
+      });
+      for (const conflict of [
+        { ...second, id: p.id },
+        { ...second, cell: p.cell },
+      ]) {
+        expect(restorePoint(reg, conflict)).toEqual({
+          ok: false,
+          reason: "occupied",
+        });
+      }
+    }),
   );
 });
 

@@ -1,8 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
-  canPlaceChair,
   chairCell,
+  chairClearCells,
   chairYaw,
 } from "../../../src/domain/camp/chair";
 import { CHAIR_SPEC } from "../../../src/domain/camp/spec";
@@ -54,28 +54,14 @@ describe("chairYaw (ADR 0122)", () => {
   });
 });
 
-describe("canPlaceChair (ADR 0122)", () => {
-  it("is true exactly when every block from 1 to the clearance above is air", async () => {
-    await fc.assert(
-      fc.property(
-        fc.array(fc.boolean(), {
-          minLength: CHAIR_SPEC.clearance + 2,
-          maxLength: CHAIR_SPEC.clearance + 2,
-        }),
-        (air) => {
-          const asked: number[] = [];
-          const ok = canPlaceChair((dy) => {
-            asked.push(dy);
-            return air[dy] ?? false;
-          });
-          expect(ok).toBe(
-            air.slice(1, CHAIR_SPEC.clearance + 1).every(Boolean),
-          );
-          expect(
-            asked.every((dy) => dy >= 1 && dy <= CHAIR_SPEC.clearance),
-          ).toBe(true);
-        },
-      ),
-    );
-  });
+it("chairClearCells covers exactly the column directly above the block", async () => {
+  await fc.assert(
+    fc.property(cell, (block) => {
+      const clear = chairClearCells(cellOf(block));
+      expect(clear).toHaveLength(CHAIR_SPEC.clearance);
+      for (let dy = 1; dy <= CHAIR_SPEC.clearance; dy++) {
+        expect(clear).toContainEqual({ ...block, y: block.y + dy });
+      }
+    }),
+  );
 });

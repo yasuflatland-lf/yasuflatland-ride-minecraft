@@ -38,4 +38,5 @@ export interface ToolboxFeedback {
 
 export interface ToolboxPlayers {
   modeOf(playerId: PlayerId): PlayMode | undefined;
+  near(playerId: PlayerId, radius: number): PlayerId[];
 }

@@ -121,6 +121,7 @@ export function installResort(deps: {
     new BeachChairMenu(form, (cmd) => {
       lie.execute(cmd);
     }),
+    (typeId) => deps.topHosts.isHostedItem(typeId),
   );
   registerBeachChairLifecycle(lie);
   registerStarterItem(

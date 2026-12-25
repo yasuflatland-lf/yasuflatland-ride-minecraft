@@ -78,6 +78,7 @@ export interface LoadedVehicleWorld {
 
 export interface SurroundingsWorld {
   waterAt(vehicleId: VehicleId, offset: Vec3): boolean;
+  flowStepAt(vehicleId: VehicleId, offset: Vec3): number | undefined;
 
   lavaAt(vehicleId: VehicleId, offset: Vec3): boolean;
 

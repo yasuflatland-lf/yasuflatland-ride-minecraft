@@ -4,18 +4,26 @@ import {
   EMPTY_ANNOUNCED_NAMES,
   withAnnounced,
 } from "../../../src/domain/build/placer/announced";
+import {
+  parseStructureName,
+  type StructureName,
+} from "../../../src/domain/build/placer/structureName";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 
 it("keeps the first distinct names across batches and reports only new names that do not fit", async () => {
   const limit = BUILD_SPEC.placerAnnouncedMemoryLimit;
-  const batch = fc.array(fc.string({ maxLength: 8 }), {
+  const name = fc
+    .string({ maxLength: 8 })
+    .map(parseStructureName)
+    .filter((name) => name !== undefined);
+  const batch = fc.array(name, {
     minLength: 80,
     maxLength: 120,
   });
   await fc.assert(
     fc.property(fc.array(batch, { minLength: 1, maxLength: 8 }), (batches) => {
       let state = EMPTY_ANNOUNCED_NAMES;
-      const seen = new Set<string>();
+      const seen = new Set<StructureName>();
       for (const names of batches) {
         for (const name of names) seen.add(name);
         const expected = [...seen].slice(0, limit);

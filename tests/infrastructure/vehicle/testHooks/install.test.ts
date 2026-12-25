@@ -17,7 +17,7 @@ import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/enti
 import { installCamper } from "../../../../src/infrastructure/vehicle/kinds/camper/install";
 import { InMemoryVehicleRepository } from "../../../../src/infrastructure/vehicle/persistence/inMemoryVehicleRepository";
 import { installVehicleTestHooks } from "../../../../src/infrastructure/vehicle/testHooks/install";
-import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInput/vehicleTestStore";
+import { createTestDrive } from "../../../../src/infrastructure/vehicle/testHooks/testDrive";
 
 vi.mock("@minecraft/server", () => ({
   ScriptEventSource: { Server: "Server", Entity: "Entity" },
@@ -34,7 +34,7 @@ function fixture() {
   const camper = createVehicle("camper", asVehicleId("camper"), 0);
   repo.save(dozer);
   repo.save(camper);
-  const testHeldItems = new VehicleTestStore<string>();
+  const { inputs: testInputs, heldItems: testHeldItems } = createTestDrive();
   const index = new EntityIndex();
   const setDynamicProperty = vi.fn();
   index.track({
@@ -60,6 +60,7 @@ function fixture() {
     repo,
     index,
     registerKindTestHooks: camperParts.registerTestHooks,
+    testInputs,
     testHeldItems,
   });
 
@@ -77,7 +78,7 @@ function fixture() {
       } as ScriptEventCommandMessageAfterEvent);
     }
   }
-  return { dozer, camper, testHeldItems, setDynamicProperty, send };
+  return { dozer, camper, testInputs, testHeldItems, setDynamicProperty, send };
 }
 
 it.each([
@@ -113,6 +114,16 @@ it.each([
       JSON.stringify([{ slot: "table", item: "potted_plant" }]),
     ],
     final: ["yasu_ride:decor", undefined],
+  },
+  {
+    id: "yasu_ride:test_input",
+    set: "dozer,1,0,1",
+    reset: "dozer,clear",
+    read: ({ dozer, testInputs }: ReturnType<typeof fixture>) =>
+      testInputs.get(dozer.id),
+    initial: undefined,
+    expected: { moveX: 1, moveY: 0, jump: true },
+    final: undefined,
   },
   {
     id: "yasu_ride:test_held_item",

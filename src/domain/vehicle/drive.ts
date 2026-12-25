@@ -25,6 +25,8 @@ export interface TickContext {
   solidAt(offset: Vec3): boolean;
   /** Water, flowing water, bubble columns, or waterlogged blocks at floor(location + offset). */
   waterAt(offset: Vec3): boolean;
+  /** Steps from the source or from the foot of a fall to the flowing, non-falling water cell at floor(location + offset). Undefined for anything else. */
+  flowStepAt?(offset: Vec3): number | undefined;
   /** Lava or flowing lava at floor(location + offset). */
   lavaAt?(offset: Vec3): boolean;
   /**

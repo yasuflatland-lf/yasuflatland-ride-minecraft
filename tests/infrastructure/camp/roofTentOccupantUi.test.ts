@@ -173,6 +173,7 @@ beforeEach(() => {
     conceal: vi.fn(),
     reveal: vi.fn(),
     moveInside: vi.fn(),
+    reseat: vi.fn(),
     isSeated: vi.fn(() => true),
     placeOutside: vi.fn(),
     showMessage: vi.fn(),
@@ -355,6 +356,7 @@ it("does not pull a player back after switching tents with sneak held and leavin
   vi.mocked(occupants.isSeated).mockReturnValue(false);
   vi.mocked(occupants.moveInside).mockClear();
   for (let tick = 0; tick < 60; tick++) poll();
+  expect(occupants.reseat).not.toHaveBeenCalled();
   expect(occupants.moveInside).not.toHaveBeenCalled();
   expect(occupied.has(target.id)).toBe(false);
 });
@@ -604,6 +606,7 @@ it("leaves a seated occupant in place on every tick", () => {
   flush();
   player.isSneaking = false;
   for (let i = 0; i < 60; i++) poll();
+  expect(occupants.reseat).not.toHaveBeenCalled();
   expect(occupants.moveInside).toHaveBeenCalledExactlyOnceWith(
     pid,
     asRoofTentId("tent"),
@@ -637,11 +640,9 @@ it("re-seats a dismounted occupant during the entry grace while the sneak is hel
   vi.mocked(occupants.moveInside).mockClear();
   vi.mocked(occupants.isSeated).mockReturnValue(false);
   for (let i = 0; i < 10; i++) poll();
-  expect(occupants.moveInside).toHaveBeenCalledTimes(10);
-  expect(occupants.moveInside).toHaveBeenLastCalledWith(
-    pid,
-    asRoofTentId("tent"),
-  );
+  expect(occupants.moveInside).not.toHaveBeenCalled();
+  expect(occupants.reseat).toHaveBeenCalledTimes(10);
+  expect(occupants.reseat).toHaveBeenLastCalledWith(pid, asRoofTentId("tent"));
   expect(leave.execute).not.toHaveBeenCalled();
   expect(occupied.get(asRoofTentId("tent"))).toBe(pid);
 });
@@ -653,7 +654,8 @@ it("allows a brief seating delay after the entry sneak is released", () => {
   vi.mocked(occupants.isSeated).mockReturnValue(false);
   vi.mocked(occupants.moveInside).mockClear();
   for (let i = 0; i < 10; i++) poll();
-  expect(occupants.moveInside).toHaveBeenCalledTimes(10);
+  expect(occupants.moveInside).not.toHaveBeenCalled();
+  expect(occupants.reseat).toHaveBeenCalledTimes(10);
   expect(leave.execute).not.toHaveBeenCalled();
   poll();
   expect(leave.execute).toHaveBeenCalledOnce();
@@ -682,6 +684,7 @@ it("keeps an unloaded tent's occupant without re-seating or leaving", () => {
   vi.mocked(occupants.isSeated).mockReturnValue(undefined);
   vi.mocked(occupants.moveInside).mockClear();
   for (let i = 0; i < 60; i++) poll();
+  expect(occupants.reseat).not.toHaveBeenCalled();
   expect(occupants.moveInside).not.toHaveBeenCalled();
   expect(leave.execute).not.toHaveBeenCalled();
   expect(occupied.get(asRoofTentId("tent"))).toBe(pid);

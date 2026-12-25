@@ -1,5 +1,4 @@
 import type { RoofTentId } from "../../domain/camp/ids";
-import type { PlayerId } from "../../domain/shared/ids";
 import { forEachIsolated } from "../shared/isolated";
 import type { BedWorld } from "../shared/ports/bed";
 import type { Logger } from "../shared/ports/logger";
@@ -13,7 +12,7 @@ export class ClearRoofTentSpawn implements RoofTentRemoved {
     private readonly log: Logger,
   ) {}
 
-  removed(tentId: RoofTentId, _ownerId: PlayerId | undefined): void {
+  removed(tentId: RoofTentId): void {
     const setters = this.occupantWorld.spawnSetters(tentId);
     if (setters.length === 0) return;
     const dimension = this.occupantWorld.dimensionOf(tentId);
@@ -36,10 +35,10 @@ export class RoofTentCleanup implements RoofTentRemoved {
     private readonly spawn: RoofTentRemoved,
   ) {}
 
-  removed(tentId: RoofTentId, ownerId: PlayerId | undefined): void {
+  removed(tentId: RoofTentId): void {
     this.ejector.eject(tentId);
     this.world.clearCeiling(tentId);
-    this.spawn.removed(tentId, ownerId);
+    this.spawn.removed(tentId);
     this.world.forget(tentId);
   }
 }

@@ -24,14 +24,12 @@ import type {
 } from "../../../domain/vehicle/dock/dock";
 import type { DockCell, HoldPose } from "../../../domain/vehicle/dock/floor";
 import type { EngineCommand } from "../../../domain/vehicle/drive";
-import type { RawInput } from "../../../domain/vehicle/driveInput";
 import type { LitCell } from "../../../domain/vehicle/lighting/headlights";
 import type { Pave } from "../../../domain/vehicle/pave";
 import type { ChaseCamera } from "../../../domain/vehicle/profile";
 import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
-import type { VehicleTestStore } from "../testInput/vehicleTestStore";
 import type { ActionBarLog } from "./actionBarLog";
 import { BedrockLoadedVehicles } from "./bedrockLoadedVehicles";
 import { BedrockRiderEffects } from "./bedrockRiderEffects";
@@ -53,6 +51,7 @@ import { SeatFillers } from "./seatFillers";
 import { ShelterBlocks } from "./shelterBlocks";
 import { StandIns } from "./standIns";
 import { systemClock } from "./systemClock";
+import type { TestDrive } from "./testDrive";
 import { VehicleHolds } from "./vehicleHolds";
 import { VehicleReleaser } from "./vehicleReleaser";
 
@@ -71,8 +70,7 @@ export class BedrockVehicleWorld implements DriveWorld {
 
   constructor(
     index: EntityIndex,
-    testInputs: VehicleTestStore<RawInput>,
-    testHeldItems: VehicleTestStore<string>,
+    testDrive: TestDrive | undefined,
     campSpace: SpaceCheck,
     dockBlocks: DockLayer,
     restoredReaders: RestoredReaders,
@@ -93,8 +91,7 @@ export class BedrockVehicleWorld implements DriveWorld {
     this.releaser = new VehicleReleaser(headlightBlocks, dockBlocks, helpers);
     this.loaded = new BedrockLoadedVehicles(
       index,
-      testInputs,
-      testHeldItems,
+      testDrive,
       headlightBlocks,
       dockBlocks,
       restoredReaders,
@@ -169,6 +166,10 @@ export class BedrockVehicleWorld implements DriveWorld {
 
   waterAt(vehicleId: VehicleId, offset: Vec3): boolean {
     return this.surroundings.waterAt(vehicleId, offset);
+  }
+
+  flowStepAt(vehicleId: VehicleId, offset: Vec3): number | undefined {
+    return this.surroundings.flowStepAt(vehicleId, offset);
   }
 
   lavaAt(vehicleId: VehicleId, offset: Vec3): boolean {

@@ -1,11 +1,12 @@
 import { BUILD_SPEC } from "../spec";
+import type { StructureName } from "./structureName";
 
-export type AnnouncedNames = readonly string[];
+export type AnnouncedNames = readonly StructureName[];
 export const EMPTY_ANNOUNCED_NAMES: AnnouncedNames = [];
 
 export function withAnnounced(
   state: AnnouncedNames,
-  names: readonly string[],
+  names: readonly StructureName[],
 ): Readonly<{ state: AnnouncedNames; dropped: boolean }> {
   const kept = new Set(state);
   let dropped = false;

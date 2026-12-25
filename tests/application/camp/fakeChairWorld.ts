@@ -17,10 +17,6 @@ const key = (at: Vec3) => `${at.x},${at.y},${at.z}`;
 
 /** An in-memory ChairWorld: every cell is air unless listed in `solid`. */
 export class FakeChairWorld implements ChairWorld {
-  kind: ChairKindId | undefined = "low_chair";
-  kindOf(): ChairKindId | undefined {
-    return this.kind;
-  }
   solid = new Set<string>();
   vehicleSpace = new Set<string>();
   ownBlocks = new Set<string>();

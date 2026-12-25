@@ -157,11 +157,6 @@ export const DECK_SEAT_OF_PROPERTY = id("deck_seat_of");
 export const DECK_SEAT_COMPACT_EVENT = entityEventId("compact");
 /** Event and component group that give a deck seat the Drive interact text (ADR 0177). */
 export const DECK_SEAT_DRIVER_EVENT = entityEventId("driver");
-/**
- * Test input messages have the form "<vehicleId>,<moveX>,<moveY>,<jump>"
- * (jump is 0 / 1). "<vehicleId>,clear" clears the input.
- */
-export const TEST_INPUT_EVENT = id("test_input");
 
 /** Item routes for every kind's equipment switches (ADR 0171). */
 export const EQUIPMENT_SWITCH_TYPES = EQUIPMENT_SWITCH_ITEMS.map(id);

@@ -6,6 +6,7 @@ import { WatchToiletDismount } from "../../../src/application/resort/watchToilet
 import { FURNITURE_SPEC } from "../../../src/domain/resort/furniture";
 import { BEACH_CHAIR_SPEC } from "../../../src/domain/resort/spec";
 import { ROOF_TENT_STARTER_RECEIVED_PROPERTY } from "../../../src/infrastructure/camp/identifiers";
+import { registerBeachChairInteraction } from "../../../src/infrastructure/resort/bedrock/handlers/beachChairInteraction";
 import { registerFurnitureHits } from "../../../src/infrastructure/resort/bedrock/handlers/furnitureHits";
 import { registerFurnitureTopLifecycle } from "../../../src/infrastructure/resort/bedrock/handlers/furnitureTopLifecycle";
 import { registerShowLifecycle } from "../../../src/infrastructure/resort/bedrock/handlers/showLifecycle";
@@ -205,6 +206,16 @@ it("shares the furniture world and take-back action with the lifecycle and test 
   expect(vi.mocked(registerFurnitureTopLifecycle).mock.calls[0]?.[0]).toBe(
     world,
   );
+});
+
+it("checks held items against the shared registry for beach chair presses", () => {
+  const registry = install();
+  const check = vi.spyOn(registry, "isHostedItem").mockReturnValue(true);
+  const [, , isHostedItem] = onlyCall(
+    vi.mocked(registerBeachChairInteraction).mock.calls,
+  );
+  expect(isHostedItem("test:placer")).toBe(true);
+  expect(check).toHaveBeenCalledExactlyOnceWith("test:placer");
 });
 
 it("hosts items on a folded beach chair and a dining table", () => {

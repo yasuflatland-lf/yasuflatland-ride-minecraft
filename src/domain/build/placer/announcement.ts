@@ -1,10 +1,10 @@
-import { BUILD_SPEC } from "../spec";
+import { parseStructureName, type StructureName } from "./structureName";
 
 const VERSION = 1;
 
 export function parseStructureAnnouncement(
   message: string,
-): string[] | undefined {
+): StructureName[] | undefined {
   let data: unknown;
   try {
     data = JSON.parse(message);
@@ -22,12 +22,11 @@ export function parseStructureAnnouncement(
   )
     return undefined;
 
-  const names: string[] = [];
+  const names: StructureName[] = [];
   for (const entry of data.ids) {
     if (typeof entry !== "string") continue;
-    const name = entry.trim();
-    if (name.length > 0 && name.length <= BUILD_SPEC.placerNameMaxLength)
-      names.push(name);
+    const name = parseStructureName(entry);
+    if (name) names.push(name);
   }
   return names;
 }

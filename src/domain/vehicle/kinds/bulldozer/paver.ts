@@ -1,6 +1,6 @@
 import { type Cell, cellOf } from "../../../shared/cells";
 import { KEPT_BLOCKS } from "../../../shared/keptBlocks";
-import { normalizeYaw, type Vec3 } from "../../../shared/vec";
+import { distanceXZ, normalizeYaw, type Vec3 } from "../../../shared/vec";
 import { rectCells } from "../../cutArea";
 import type { Form } from "../../motion/forms";
 import type { Pave } from "../../pave";
@@ -16,6 +16,35 @@ interface RoadPick {
 /** The row the tracks stand on: a slab or dirt path is that row, as in bladeColumns (ADR 0181). */
 export function referenceRow(feetY: number): number {
   return feetRow(feetY, true) - 1;
+}
+
+export function sameRoadHeight(
+  takeoffFeetY: number,
+  landingFeetY: number,
+): boolean {
+  return referenceRow(takeoffFeetY) === referenceRow(landingFeetY);
+}
+
+export type PaveStepKind = "paved" | "airborne" | "skipped";
+
+export class PaveTrail {
+  private feet: Vec3 | undefined;
+  private hopped = false;
+
+  sweepTo(location: Vec3): number {
+    if (!this.feet || (this.hopped && !sameRoadHeight(this.feet.y, location.y)))
+      return 0;
+    return distanceXZ(this.feet, location);
+  }
+
+  record(kind: PaveStepKind, location: Vec3): void {
+    if (kind === "airborne") {
+      if (this.feet) this.hopped = true;
+      return;
+    }
+    this.feet = kind === "paved" ? location : undefined;
+    this.hopped = false;
+  }
 }
 
 /** The row just below the body in flight. */
@@ -112,7 +141,7 @@ export function isRoadBlock(blockId: string): boolean {
 interface PaveInput {
   /** Feet, before the move. */
   readonly location: Vec3;
-  /** Horizontal blocks from the previous paving step's feet to `location`; 0 when the previous step did not pave. */
+  /** Horizontal blocks from the feet of the last paving step to `location`. 0 when a step in between was skipped, or when a hop in between landed on another row. */
   readonly travelled: number;
   /** After the step, as the cut uses it. */
   readonly yaw: number;

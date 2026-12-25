@@ -1,11 +1,5 @@
 import { type Cell, cellOf, offsetToCellCenter } from "../../../shared/cells";
-import {
-  clamp,
-  distanceXZ,
-  normalizeYaw,
-  type Vec2,
-  type Vec3,
-} from "../../../shared/vec";
+import { clamp, normalizeYaw, type Vec2 } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
 import type { DriveStep, EngineCommand, TickContext } from "../../drive";
 import { type RawInput, toDriveInput } from "../../driveInput";
@@ -46,7 +40,7 @@ import {
   ROAD_PAVER_SWITCH,
   WIDE_BLADE_SWITCH,
 } from "./equipment";
-import { type CellClass, paveStep } from "./paver";
+import { type CellClass, PaveTrail, paveStep } from "./paver";
 import { BULLDOZER_MOTION, BULLDOZER_TYRES } from "./profile";
 import {
   type BladeRule,
@@ -144,7 +138,7 @@ export class BulldozerDrive extends TransformingDrive {
   /** Whether the road paver switch is on; while on and driven, step paves (ADR 0181). */
   private roadPaverOn: boolean;
   // Keep this out of restored state because a rebuilt drive has no preceding step.
-  private lastPaveFeet?: Vec3;
+  private readonly trail = new PaveTrail();
   private readonly bodySync = new SyncedCommands<BulldozerDrive>()
     .add((drive) => drive.doorSteps / BULLDOZER_SPEC.doorSteps, doorCommand)
     .add(
@@ -252,9 +246,15 @@ export class BulldozerDrive extends TransformingDrive {
       z: ctx.velocity.z + out.impulse.z,
     };
     const cut = this.bladeCut(raw, ctx, move);
-    const pave =
-      this.roadPaverOn && raw !== undefined ? this.lay(ctx) : undefined;
-    this.lastPaveFeet = pave === undefined ? undefined : ctx.location;
+    const paving = this.roadPaverOn && raw !== undefined;
+    const pave = paving ? this.lay(ctx) : undefined;
+    const kind =
+      pave !== undefined
+        ? "paved"
+        : paving && this.form === "car" && !ctx.onGround
+          ? "airborne"
+          : "skipped";
+    this.trail.record(kind, ctx.location);
     if (this.form === "car")
       this.travel = advanceTracks(
         this.travel,
@@ -290,10 +290,7 @@ export class BulldozerDrive extends TransformingDrive {
     return paveStep(
       {
         location: ctx.location,
-        travelled:
-          this.lastPaveFeet === undefined
-            ? 0
-            : distanceXZ(this.lastPaveFeet, ctx.location),
+        travelled: this.trail.sweepTo(ctx.location),
         yaw: this.yaw,
         speed: this.speed,
         form: this.form,
