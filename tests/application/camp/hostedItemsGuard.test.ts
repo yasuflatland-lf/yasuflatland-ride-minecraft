@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
-import type { HostedKindPort } from "../../../src/application/shared/ports/hostedKind";
+import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
+import type { HostedKindPort } from "../../../src/application/camp/ports/hostedKind";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import { asTableId } from "../../../src/domain/camp/table";
 import type { Host } from "../../../src/domain/shared/hosted";

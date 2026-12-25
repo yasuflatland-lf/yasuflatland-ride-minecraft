@@ -1,7 +1,7 @@
 import type { Entity } from "@minecraft/server";
 import type { RoofTentOccupantWorld } from "../../../application/camp/ports/roofTentOccupant";
+import type { HostLookup } from "../../../application/shared/ports/hostLookup";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
 import type { RoofTentId } from "../../../domain/camp/ids";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
@@ -13,7 +13,7 @@ export class BedrockRoofTentOccupantWorld implements RoofTentOccupantWorld {
   private readonly ceiling: RoofTentCeiling;
   private readonly spawn: RoofTentSpawn;
   constructor(
-    vehicleHost: VehicleHostLookup,
+    vehicleHost: HostLookup,
     isVehicleSpace: SpaceCheck,
     isCampSpace: SpaceCheck,
   ) {

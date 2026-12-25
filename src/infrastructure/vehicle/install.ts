@@ -2,8 +2,8 @@
 // together.
 
 import { system } from "@minecraft/server";
+import type { HostLookup } from "../../application/shared/ports/hostLookup";
 import type { SpaceCheck } from "../../application/shared/ports/space";
-import type { VehicleHostLookup } from "../../application/shared/ports/vehicleHost";
 import { BoardVehicle } from "../../application/vehicle/boardVehicle";
 import { DriveVehicles } from "../../application/vehicle/driveVehicles";
 import { GuideNav } from "../../application/vehicle/guideNav";
@@ -71,7 +71,7 @@ export function installVehicles(deps: {
   laterSwitchTargets: () => readonly SwitchTarget[];
 }): {
   isVehicleSpace: SpaceCheck;
-  vehicleHost: VehicleHostLookup;
+  vehicleHost: HostLookup;
   isFleetEntityType: (typeId: string) => boolean;
 } {
   const repo = new InMemoryVehicleRepository();

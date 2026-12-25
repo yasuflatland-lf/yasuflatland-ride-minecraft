@@ -1,8 +1,8 @@
 import { type Dimension, type Entity, system, world } from "@minecraft/server";
 import { type Cell, cellOf } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
-import { safeBlockAt } from "../engine/blocks";
-import { registerLaidBlockGuard } from "./laidBlockGuard";
+import { safeBlockAt } from "../../shared/engine/blocks";
+import { registerLaidBlockGuard } from "../../shared/laid/laidBlockGuard";
 
 export function registerLaidLayerLifecycle<Id extends string>(layer: {
   owns(typeId: string): boolean;

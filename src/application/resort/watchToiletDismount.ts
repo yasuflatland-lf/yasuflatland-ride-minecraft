@@ -6,9 +6,9 @@ import {
 } from "../../domain/resort/toiletShow";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { Logger } from "../shared/ports/logger";
-import { RiderWatch } from "../shared/riderWatch";
 import type { ShowSound } from "./ports/showSound";
 import type { ToiletWorld } from "./ports/toiletWorld";
+import { RiderWatch } from "./riderWatch";
 import type { ShowStates } from "./showStates";
 
 export class WatchToiletDismount {

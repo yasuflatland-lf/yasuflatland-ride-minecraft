@@ -8,10 +8,10 @@ import {
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../src/domain/shared/decorations";
 import { asVehicleId } from "../../../src/domain/shared/ids";
-import type { RoofTentMount } from "../../../src/domain/shared/roofTent";
+import type { RoofMount } from "../../../src/domain/shared/roofMount";
 import { yaw } from "../../support/arbitraries";
 
-const mountArb: fc.Arbitrary<RoofTentMount> = fc.record({
+const mountArb: fc.Arbitrary<RoofMount> = fc.record({
   roofHeight: fc.double({ min: 0, max: 5, noNaN: true }),
   anchor: fc.record({
     x: fc.double({ noNaN: true }),

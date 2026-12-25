@@ -3,7 +3,7 @@ import { expect, it } from "vitest";
 import {
   rowAboveFeet,
   rowHoldingFeet,
-} from "../../../src/domain/shared/footRow";
+} from "../../../src/domain/vehicle/footRow";
 
 const height = fc.double({ noNaN: true, noDefaultInfinity: true });
 const slack = fc.double({ min: 0, max: 0.5, maxExcluded: true, noNaN: true });

@@ -1,6 +1,6 @@
 import { system, world } from "@minecraft/server";
 import type { PlaceRoofTent } from "../../../../application/camp/placeRoofTent";
-import type { VehicleHostLookup } from "../../../../application/shared/ports/vehicleHost";
+import type { HostLookup } from "../../../../application/shared/ports/hostLookup";
 import {
   asDimensionId,
   asPlayerId,
@@ -13,7 +13,7 @@ import { ROOF_TENT_ITEM } from "../../identifiers";
 
 export function registerRoofTentPlacement(
   place: PlaceRoofTent,
-  vehicleHost: VehicleHostLookup,
+  vehicleHost: HostLookup,
 ): void {
   const requested = new TickScopedSet<PlayerId>();
   world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {

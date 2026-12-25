@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { RiderWatch } from "../../../src/application/shared/riderWatch";
+import { RiderWatch } from "../../../src/application/resort/riderWatch";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
 
 const ids = [0, 1, 2];

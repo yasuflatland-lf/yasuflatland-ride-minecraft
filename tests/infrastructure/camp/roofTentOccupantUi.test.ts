@@ -16,7 +16,7 @@ import {
 import type { MenuResult } from "../../../src/domain/camp/roofTent/menuPoll";
 import { ROOF_TENT_SPEC } from "../../../src/domain/camp/spec";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
-import type { RoofTentMount } from "../../../src/domain/shared/roofTent";
+import type { RoofMount } from "../../../src/domain/shared/roofMount";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { registerRoofTentEnter } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentEnter";
 import { createRoofTentMenu } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentMenu";
@@ -681,7 +681,7 @@ it("keeps an unloaded tent's occupant without re-seating or leaving", () => {
 });
 
 it("hints at 1.2 blocks from the ladder without triggering proximity entry", () => {
-  const mount = SUV_PROFILE.roofTent as RoofTentMount;
+  const mount = SUV_PROFILE.roofMount as RoofMount;
   const host = { location: { x: 0, y: 0, z: 0 }, yaw: 0 };
   const entrance = entranceWorld(mount, host);
   player.location = { x: entrance.x + 1.2, y: 0, z: entrance.z };

@@ -2,8 +2,8 @@ import type { BeachChairId } from "../../domain/resort/ids";
 import { BEACH_CHAIR_SPEC } from "../../domain/resort/spec";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { Logger } from "../shared/ports/logger";
-import { RiderWatch } from "../shared/riderWatch";
 import type { BeachChairRiderWorld } from "./ports/beachChairRider";
+import { RiderWatch } from "./riderWatch";
 
 const scansPerPose =
   BEACH_CHAIR_SPEC.poseRefreshTicks / BEACH_CHAIR_SPEC.dismountScanTicks;

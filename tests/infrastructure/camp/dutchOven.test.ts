@@ -1,8 +1,8 @@
 import { beforeEach, expect, expectTypeOf, it, vi } from "vitest";
-import { DutchOvenActions } from "../../../src/application/camp/dutchOven";
-import type { FirePitActions } from "../../../src/application/camp/firePit";
+import type { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
 import { CAMP_TABLE_HOST_TYPE } from "../../../src/application/camp/hostedKind";
-import type { HostedItemsGuard } from "../../../src/application/shared/hostedItemsGuard";
+import { PlaceDutchOvenOnFirePit } from "../../../src/application/camp/placeDutchOvenOnFirePit";
+import type { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
 import { asDutchOvenId } from "../../../src/domain/camp/dutchOven";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import {
@@ -16,7 +16,6 @@ import { BedrockFirePitWorld } from "../../../src/infrastructure/camp/bedrock/be
 import { FirePitCover } from "../../../src/infrastructure/camp/bedrock/firePitCovered";
 import { registerDutchOven } from "../../../src/infrastructure/camp/bedrock/handlers/dutchOven";
 import { registerFirePit } from "../../../src/infrastructure/camp/bedrock/handlers/firePit";
-import { DUTCH_OVEN_ON_TOP } from "../../../src/infrastructure/camp/bedrock/topHosts";
 import {
   CAMP_TABLE_TYPE,
   DUTCH_OVEN_GROUND_EVENT,
@@ -67,19 +66,19 @@ beforeEach(() => {
 
 function handlers() {
   const placeOnFirePit = vi.fn();
-  const placeOnTop = vi.fn<DutchOvenActions["placeOnTop"]>();
+  const placeOnTop = vi.fn<PlaceItemOnTop["execute"]>();
   const uncoverEmptyFirePits = vi.fn();
   const checkHostedItems = vi.fn();
   const toggle = vi.fn();
   const toggleLid = vi.fn();
   const hit = vi.fn();
   const actions = {
-    hit,
-    toggleLid,
-    placeOnFirePit,
-    placeOnTop,
-    uncoverEmptyFirePits,
-  } as unknown as DutchOvenActions;
+    hit: { execute: hit },
+    toggleLid: { execute: toggleLid },
+    onFirePit: { execute: placeOnFirePit },
+    onTop: { execute: placeOnTop },
+    uncover: { execute: uncoverEmptyFirePits },
+  } as unknown as Parameters<typeof registerDutchOven>[0];
   const topHosts = campTopHosts();
   registerDutchOven(
     actions,
@@ -87,7 +86,9 @@ function handlers() {
     topHosts,
   );
   registerTestDutchOven(actions, topHosts, actions);
-  registerFirePit({ toggle } as unknown as FirePitActions);
+  registerFirePit({ toggle: { execute: toggle } } as unknown as Parameters<
+    typeof registerFirePit
+  >[0]);
   const press = (held: string | undefined = DUTCH_OVEN_ITEM) => {
     const event = {
       cancel: false,
@@ -153,7 +154,9 @@ it("keeps fire pit interactions for every other held item and empty hands", () =
 
 it("simulates a flint and steel press without a player in the fire pit hook", () => {
   const toggle = vi.fn();
-  registerTestFirePit({ toggle } as unknown as FirePitActions);
+  registerTestFirePit({ toggle: { execute: toggle } } as unknown as Parameters<
+    typeof registerFirePit
+  >[0]);
   fakeBedrock.world.getEntity.mockReturnValue({
     id: "pit",
     typeId: FIRE_PIT_TYPE,
@@ -714,13 +717,13 @@ function ovenPlacement() {
     topHosts: campTopHosts(),
   });
 
-  const actions = new DutchOvenActions(freeOfCharge(world), DUTCH_OVEN_ON_TOP);
+  const actions = new PlaceDutchOvenOnFirePit(freeOfCharge(world));
   return {
     pit,
     oven,
     spawnEntity: dimension.spawnEntity,
     place: () =>
-      actions.placeOnFirePit({
+      actions.execute({
         player: TEST_PLACER,
         pit: asFirePitId(pit.id),
         slot: 0,

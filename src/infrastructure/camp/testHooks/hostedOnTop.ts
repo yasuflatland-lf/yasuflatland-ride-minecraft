@@ -1,7 +1,5 @@
-import {
-  CAMP_TABLE_HOST_TYPE,
-  type HostedOnTopActions,
-} from "../../../application/camp/hostedKind";
+import { CAMP_TABLE_HOST_TYPE } from "../../../application/camp/hostedKind";
+import type { PlaceItemOnTop } from "../../../application/camp/placeItemOnTop";
 import type { TableId } from "../../../domain/camp/table";
 import type { LocalPoint } from "../../../domain/shared/tableTop";
 import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
@@ -12,11 +10,11 @@ function placeTestItem(
   hostType: string,
   request: { table: TableId; aim?: LocalPoint },
   registry: TopHostRegistry,
-  actions: Pick<HostedOnTopActions, "placeOnTop">,
+  onTop: PlaceItemOnTop,
 ): void {
   const host = registry.host(hostType, request.table);
   if (host)
-    actions.placeOnTop(host.type.surface, {
+    onTop.execute(host.type.surface, {
       hostType,
       host: request.table,
       aim: request.aim,
@@ -28,18 +26,18 @@ function placeTestItem(
 export function placeTestItemOnTable(
   request: { table: TableId; aim?: LocalPoint },
   registry: TopHostRegistry,
-  actions: Pick<HostedOnTopActions, "placeOnTop">,
+  onTop: PlaceItemOnTop,
 ): void {
-  placeTestItem(CAMP_TABLE_HOST_TYPE, request, registry, actions);
+  placeTestItem(CAMP_TABLE_HOST_TYPE, request, registry, onTop);
 }
 
 export function placeTestItemOnTop(
   message: string,
   registry: TopHostRegistry,
-  actions: Pick<HostedOnTopActions, "placeOnTop">,
+  onTop: PlaceItemOnTop,
 ): void {
   const [hostType, ...parts] = message.trim().split(/\s+/);
   const request = testTableTopRequest(parts.join(" "));
   if (!hostType || !request) return;
-  placeTestItem(hostType, request, registry, actions);
+  placeTestItem(hostType, request, registry, onTop);
 }

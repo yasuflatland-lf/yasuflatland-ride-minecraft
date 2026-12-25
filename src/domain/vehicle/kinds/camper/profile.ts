@@ -22,7 +22,7 @@ export const CAMPER_PROFILE: VehicleProfile = Object.freeze({
   riderProtections: Object.freeze(["damage"] as const),
   fleetLimit: 1, // Per player (ADR 0066, 0067).
   body,
-  roofTent: Object.freeze({
+  roofMount: Object.freeze({
     roofHeight: CAMPER_SPEC.roofTentRoofHeight,
     anchor: Object.freeze({
       x: CAMPER_SPEC.roofTentAnchorX,

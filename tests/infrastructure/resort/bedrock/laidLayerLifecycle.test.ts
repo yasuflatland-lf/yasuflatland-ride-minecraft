@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { registerLaidLayerLifecycle } from "../../../../src/infrastructure/shared/laid/laidLayerLifecycle";
+import { registerLaidLayerLifecycle } from "../../../../src/infrastructure/resort/bedrock/laidLayerLifecycle";
 import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
 vi.mock("@minecraft/server", async () =>

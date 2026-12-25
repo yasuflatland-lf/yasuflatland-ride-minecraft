@@ -1,6 +1,6 @@
-import { forEachIsolated } from "./isolated";
+import { forEachIsolated } from "../shared/isolated";
+import type { Logger } from "../shared/ports/logger";
 import type { HostedKindPort } from "./ports/hostedKind";
-import type { Logger } from "./ports/logger";
 
 /** Removes items whose tabletop or fixed-spot host is gone, with no drop (ADR 0185). */
 export class HostedItemsGuard {

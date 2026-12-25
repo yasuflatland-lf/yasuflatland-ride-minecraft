@@ -12,7 +12,7 @@ import type { Cell } from "../../../domain/shared/cells";
 import { decodeHost, encodeHost } from "../../../domain/shared/hosted";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Paint } from "../../../domain/shared/paint";
-import type { RoofTentShell } from "../../../domain/shared/roofTent";
+import type { RoofShell } from "../../../domain/shared/roofMount";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { paintEvent } from "../../shared/dyes";
 import { blockIn } from "../../shared/engine/blocks";
@@ -54,7 +54,7 @@ const roofTents = gearAdapter<RoofTentId>({
 });
 export const roofTentEntity = roofTents.entity;
 
-export function roofTentShell(entity: Entity): RoofTentShell {
+export function roofTentShell(entity: Entity): RoofShell {
   const stored = entity.getDynamicProperty(ROOF_TENT_SHELL_PROPERTY);
   if (stored === "raised" || stored === "flat") return stored;
   // Older saves recorded the shell only through the synced ladder flag.
