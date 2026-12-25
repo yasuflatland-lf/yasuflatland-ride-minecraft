@@ -19,8 +19,29 @@ describe("hitRule", () => {
         scopes,
         (hits, resetTicks, scope) => {
           const rule = hitRule(hits, resetTicks, scope);
-          expect(rule).toEqual({ hits, resetTicks, scope });
+          expect(rule).toEqual({ hits, resetTicks, scope, minBySamePlayer: 1 });
           expect(Object.isFrozen(rule)).toBe(true);
+        },
+      ),
+    );
+  });
+
+  it("accepts only integer minimums from one through the hit count", async () => {
+    await fc.assert(
+      fc.property(
+        fc.integer({ min: 1, max: 100 }),
+        fc.integer({ min: 1, max: 100 }),
+        scopes,
+        (hits, value, scope) => {
+          const valid = Math.min(hits, value);
+          expect(hitRule(hits, ticks(10), scope, valid).minBySamePlayer).toBe(
+            valid,
+          );
+          for (const invalid of [1 - value, hits + value, valid - 0.5, NaN]) {
+            expect(() => hitRule(hits, ticks(10), scope, invalid)).toThrow(
+              RangeError,
+            );
+          }
         },
       ),
     );
@@ -48,11 +69,18 @@ describe("hitRule", () => {
   });
 });
 
-const rules = fc.record({
-  scope: scopes,
-  hits: fc.integer({ min: 1, max: 5 }),
-  resetTicks: fc.integer({ min: 1, max: 200 }).map(ticks),
-});
+const rules = fc
+  .record({
+    scope: scopes,
+    hits: fc.integer({ min: 1, max: 5 }),
+    resetTicks: fc.integer({ min: 1, max: 200 }).map(ticks),
+  })
+  .chain((rule) =>
+    fc.integer({ min: 1, max: rule.hits }).map((minBySamePlayer) => ({
+      ...rule,
+      minBySamePlayer,
+    })),
+  );
 
 const gapFor = (rule: HitRule) =>
   fc.oneof(
@@ -102,7 +130,10 @@ describe("HitCounters", () => {
   it("counters follow an independent reference model in both scopes", async () => {
     await fc.assert(
       fc.property(sequences, ([rule, steps]) => {
-        const model = new Map<string, { count: number; last: number }>();
+        const model = new Map<
+          string,
+          { hitters: (typeof players)[number][]; last: number }
+        >();
         const counters = new HitCounters<number>(rule);
         let tick = 0;
         for (const { target, player, gap, repeat, clean } of steps) {
@@ -114,15 +145,23 @@ describe("HitCounters", () => {
               : JSON.stringify([target, player]);
           for (let i = 0; i < repeat; i++) {
             const previous = model.get(key);
-            const count =
+            const hitters =
               previous && tick <= previous.last + rule.resetTicks
-                ? previous.count + 1
-                : 1;
-            model.set(key, { count, last: tick });
-            const progress = count % rule.hits;
+                ? previous.hitters
+                : [];
+            hitters.push(player);
+            const largest = Math.max(
+              ...players.map((p) => hitters.filter((h) => h === p).length),
+            );
+            const broken =
+              hitters.length >= rule.hits && largest >= rule.minBySamePlayer;
+            if (broken) model.delete(key);
+            else model.set(key, { hitters, last: tick });
             expect(counters.hit(target, player, tick)).toEqual({
-              broken: progress === 0,
-              hitsLeft: rule.hits - progress,
+              broken,
+              hitsLeft: broken
+                ? rule.hits
+                : Math.max(1, rule.hits - hitters.length),
             });
           }
         }
@@ -130,11 +169,82 @@ describe("HitCounters", () => {
     );
   });
 
-  it("ignores other hitters per player and ignores hitter identity per target", async () => {
+  it("matches the original count-only rule with an explicit or default minimum of one", async () => {
+    await fc.assert(
+      fc.property(sequences, ([{ hits, resetTicks, scope }, steps]) => {
+        const explicit = new HitCounters<number>(
+          hitRule(hits, resetTicks, scope, 1),
+        );
+        const implicit = new HitCounters<number>(
+          hitRule(hits, resetTicks, scope),
+        );
+        const runs = new Map<string, { last: number; progress: number }>();
+        let tick = 0;
+        for (const { target, player, gap, repeat, clean } of steps) {
+          tick += gap;
+          if (clean) {
+            explicit.forgetStale(tick);
+            implicit.forgetStale(tick);
+          }
+          const key = JSON.stringify([
+            target,
+            scope === "perPlayer" ? player : undefined,
+          ]);
+          for (let i = 0; i < repeat; i++) {
+            const previous = runs.get(key);
+            const count =
+              previous && tick - previous.last <= resetTicks
+                ? previous.progress + 1
+                : 1;
+            const progress = count % hits;
+            runs.set(key, { last: tick, progress });
+            const result = explicit.hit(target, player, tick);
+            expect(result).toEqual(implicit.hit(target, player, tick));
+            expect(result).toEqual({
+              broken: progress === 0,
+              hitsLeft: hits - progress,
+            });
+          }
+        }
+      }),
+    );
+  });
+
+  it("never breaks or reports zero hits left for distinct hitters when a repeat is required", async () => {
+    await fc.assert(
+      fc.property(
+        rules.filter((rule) => rule.minBySamePlayer >= 2),
+        fc.array(fc.integer({ min: 0, max: 10 }), {
+          minLength: 6,
+          maxLength: 100,
+        }),
+        (rule, gaps) => {
+          const counters = new HitCounters<number>({
+            ...rule,
+            scope: "perTarget",
+            resetTicks: ticks(10),
+          });
+          let tick = 0;
+          for (const [i, gap] of gaps.entries()) {
+            tick += gap;
+            const result = counters.hit(0, asPlayerId(String(i)), tick);
+            expect(result.broken).toBe(false);
+            expect(result.hitsLeft).toBeGreaterThanOrEqual(1);
+          }
+        },
+      ),
+    );
+  });
+
+  it("ignores other hitters per player and ignores hitter identity per target with a minimum of one", async () => {
     await fc.assert(
       fc.property(sequences, ([rule, steps]) => {
         const personal = { ...rule, scope: "perPlayer" as const };
-        const shared = { ...rule, scope: "perTarget" as const };
+        const shared = {
+          ...rule,
+          scope: "perTarget" as const,
+          minBySamePlayer: 1,
+        };
         const mixed = new HitCounters<number>(personal);
         const isolated = new Map(
           players.map((p) => [p, new HitCounters<number>(personal)]),

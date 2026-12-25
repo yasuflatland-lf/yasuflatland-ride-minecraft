@@ -60,6 +60,7 @@ function fixture(blocks?: WarpBlockTaps) {
     clock,
   );
   const settled: boolean[] = [];
+  const opened: { playerId: typeof player; tick: number }[] = [];
   const run = async (
     now: number,
     target: Partial<Parameters<TapWarpBlock["run"]>[0]> = {},
@@ -73,7 +74,11 @@ function fixture(blocks?: WarpBlockTaps) {
         now,
         ...target,
       })
-      .then((open) => settled.push(open));
+      .then((open) => {
+        settled.push(open);
+        if (open)
+          opened.push({ playerId: target.playerId ?? player, tick: clock.now });
+      });
   };
   return {
     ...f,
@@ -81,6 +86,7 @@ function fixture(blocks?: WarpBlockTaps) {
     clock,
     run,
     settled,
+    opened,
     messages,
     writesAtDrop: () => writesAtDrop,
     counts: () => ({ drops, removals }),
@@ -137,7 +143,7 @@ it("settles each player's taps independently while the block remains intact", as
       ),
     );
   await fc.assert(
-    fc.property(events, async (taps) => {
+    fc.asyncProperty(events, async (taps) => {
       const f = fixture();
       const results: Promise<boolean>[] = [];
       const useCase = new TapWarpBlock(
@@ -172,21 +178,82 @@ it("settles each player's taps independently while the block remains intact", as
   );
 });
 
+it("the block breaks exactly at the first tap that completes a run of three or more with a repeated tapper", async () => {
+  const taps = fc.array(
+    fc.record({
+      playerId: fc.constantFrom(...["a", "b", "c", "d"].map(asPlayerId)),
+      gap: fc.integer({ min: 0, max: 15 }),
+    }),
+    { minLength: 3, maxLength: 30 },
+  );
+  await fc.assert(
+    fc.asyncProperty(taps, async (steps) => {
+      const f = fixture();
+      const run: (typeof player)[] = [];
+      const pending = new Map<typeof player, number>();
+      const expected: (typeof player)[] = [];
+      let tick = 0;
+      let broken = false;
+      for (const { playerId, gap } of steps) {
+        tick += gap;
+        if (pending.get(playerId) === tick) continue;
+        for (const [id, last] of pending) {
+          if (tick - last > 10) {
+            expected.push(id);
+            pending.delete(id);
+          }
+        }
+        if (gap > 10) run.length = 0;
+        run.push(playerId);
+        broken = run.length >= 3 && new Set(run).size < run.length;
+        await f.run(tick, { playerId });
+        expect(f.counts().removals).toBe(broken ? 1 : 0);
+        if (broken) {
+          pending.clear();
+          break;
+        }
+        pending.set(playerId, tick);
+      }
+      await f.clock.advanceTo(tick + 11);
+      expected.push(...pending.keys());
+      expect(f.opened.map(({ playerId }) => playerId).sort()).toEqual(
+        expected.sort(),
+      );
+      expect(f.store.writes).toHaveLength(broken ? 1 : 0);
+      expect(f.store.registry?.points).toEqual(broken ? [] : [f.p]);
+    }),
+  );
+});
+
+it("three players who tap once each keep the block and each get the list", async () => {
+  const f = fixture();
+  const players = ["a", "b", "c"].map(asPlayerId);
+  for (const [tick, playerId] of players.entries())
+    await f.run(tick, { playerId });
+  expect(f.messages).toEqual([2, 1, 1]);
+  expect(f.counts()).toEqual({ drops: 0, removals: 0 });
+  expect(f.store.registry?.points).toEqual([f.p]);
+  for (const [tick, playerId] of players.entries()) {
+    await f.clock.advanceTo(tick + 11);
+    expect(f.opened).toHaveLength(tick + 1);
+    expect(f.opened[tick]).toEqual({ playerId, tick: tick + 11 });
+  }
+});
+
 it("cancels all pending players' taps when their shared count breaks the block", async () => {
   await fc.assert(
-    fc.property(
-      fc.tuple(
-        fc.integer({ min: 0, max: 2 }),
-        fc.integer({ min: 0, max: 2 }),
-        fc.integer({ min: 0, max: 2 }),
-      ),
+    fc.asyncProperty(
+      fc.uniqueArray(fc.integer({ min: 0, max: 2 }), {
+        minLength: 2,
+        maxLength: 2,
+      }),
       fc.integer({ min: 1, max: resetTicks - 1 }),
       async (players, first) => {
         const f = fixture();
         await f.run(0, { playerId: asPlayerId(`player-${players[0]}`) });
         await f.run(first, { playerId: asPlayerId(`player-${players[1]}`) });
         await f.run(resetTicks, {
-          playerId: asPlayerId(`player-${players[2]}`),
+          playerId: asPlayerId(`player-${players[0]}`),
         });
         await f.clock.advanceTo(100);
         expect(f.counts()).toEqual({ drops: 1, removals: 1 });
@@ -199,7 +266,7 @@ it("cancels all pending players' taps when their shared count breaks the block",
 
 it("breaks and removes the entry exactly once after three taps inside the window", async () => {
   await fc.assert(
-    fc.property(gap, gap, async (first, second) => {
+    fc.asyncProperty(gap, gap, async (first, second) => {
       const f = fixture();
       await f.run(0);
       await f.run(first);
@@ -218,7 +285,7 @@ it("breaks and removes the entry exactly once after three taps inside the window
 
 it("opens the list once, for the last tap, when one or two taps settle", async () => {
   await fc.assert(
-    fc.property(fc.integer({ min: 1, max: 2 }), gap, async (count, g) => {
+    fc.asyncProperty(fc.integer({ min: 1, max: 2 }), gap, async (count, g) => {
       const f = fixture();
       for (let i = 0; i < count; i++) await f.run(i * g);
       const last = (count - 1) * g;
@@ -234,16 +301,19 @@ it("opens the list once, for the last tap, when one or two taps settle", async (
 
 it("starts the count again after a gap longer than the window", async () => {
   await fc.assert(
-    fc.property(fc.integer({ min: resetTicks + 1, max: 1000 }), async (g) => {
-      const f = fixture();
-      await f.run(0);
-      await f.run(1);
-      await f.run(1 + g);
-      await f.run(2 + g);
-      expect(f.counts()).toEqual({ drops: 0, removals: 0 });
-      await f.run(3 + g);
-      expect(f.counts()).toEqual({ drops: 1, removals: 1 });
-    }),
+    fc.asyncProperty(
+      fc.integer({ min: resetTicks + 1, max: 1000 }),
+      async (g) => {
+        const f = fixture();
+        await f.run(0);
+        await f.run(1);
+        await f.run(1 + g);
+        await f.run(2 + g);
+        expect(f.counts()).toEqual({ drops: 0, removals: 0 });
+        await f.run(3 + g);
+        expect(f.counts()).toEqual({ drops: 1, removals: 1 });
+      },
+    ),
   );
 });
 
