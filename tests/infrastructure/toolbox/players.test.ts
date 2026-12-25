@@ -1,15 +1,19 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { toolboxPlayers } from "../../../src/infrastructure/toolbox/players";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const getEntity = vi.hoisted(() => vi.fn());
-vi.mock("@minecraft/server", () => ({ world: { getEntity } }));
+const getEntity = fakeBedrock.world.getEntity;
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const picker = asPlayerId("p");
 const location = { x: 1, y: 2, z: 3 };
 const getPlayers = vi.fn();
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
   getEntity.mockReturnValue({
     typeId: "minecraft:player",

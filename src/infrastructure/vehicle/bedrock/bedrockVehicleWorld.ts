@@ -30,6 +30,7 @@ import type { ChaseCamera } from "../../../domain/vehicle/profile";
 import type { RiderProtection } from "../../../domain/vehicle/riderProtection";
 import type { SeatAssignment } from "../../../domain/vehicle/seatChoice";
 import type { StandInPose } from "../../../domain/vehicle/standIn";
+import type { LightClaims } from "../../shared/lightClaims";
 import type { ActionBarLog } from "./actionBarLog";
 import { BedrockLoadedVehicles } from "./bedrockLoadedVehicles";
 import { BedrockRiderEffects } from "./bedrockRiderEffects";
@@ -76,6 +77,7 @@ export class BedrockVehicleWorld implements DriveWorld {
     restoredReaders: RestoredReaders,
     isStandableRoomBlock: (typeId: string) => boolean,
     actionBar: ActionBarLog,
+    lightClaims: LightClaims,
   ) {
     const standIns = new StandIns();
     const seatFillers = new SeatFillers();
@@ -83,7 +85,7 @@ export class BedrockVehicleWorld implements DriveWorld {
     const drops = new DropSweep(systemClock);
     const bladeCuts = new BladeCuts(systemClock, drops);
     const roadPaver = new RoadPaver(drops, campSpace);
-    const headlightBlocks = new HeadlightBlocks(campSpace);
+    const headlightBlocks = new HeadlightBlocks(campSpace, lightClaims);
     const deckSeats = new DeckSeats(isStandableRoomBlock);
     const shelter = new ShelterBlocks(campSpace);
     this.shelter = shelter;

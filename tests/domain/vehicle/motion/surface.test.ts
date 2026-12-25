@@ -1,7 +1,10 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { SUV_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/suv/spec";
-import { surfaceHold } from "../../../../src/domain/vehicle/motion/surface";
+import {
+  shoreProbeDrop,
+  surfaceHold,
+} from "../../../../src/domain/vehicle/motion/surface";
 
 const spec = SUV_TRANSFORMING;
 const wet = fc.oneof(
@@ -75,5 +78,40 @@ it("uses proportional lift between the float line and full rise", async () => {
         12,
       );
     }),
+  );
+});
+
+it("centres the first shore probe in the water surface cell", async () => {
+  await fc.assert(
+    fc.property(
+      fc.integer({ min: -64, max: 320 }),
+      fc.double({ min: 0, minExcluded: true, max: 1, noNaN: true }),
+      (surface, depth) => {
+        const feet = surface - depth;
+        const drop = shoreProbeDrop(depth);
+        if (drop === undefined) throw new Error("missing shore probe");
+        const row = feet + 0.5 - drop;
+        expect(Math.floor(row)).toBe(surface - 1);
+        expect(row).toBeCloseTo(surface - 0.5, 10);
+      },
+    ),
+    {
+      examples: [
+        [63, 1],
+        [0, 0.4],
+      ],
+    },
+  );
+});
+
+it("disables the shore probe outside the surface cell", async () => {
+  await fc.assert(
+    fc.property(
+      fc.oneof(fc.double({ max: 0 }), fc.double({ min: 1, minExcluded: true })),
+      (depth) => {
+        expect(shoreProbeDrop(depth)).toBeUndefined();
+      },
+    ),
+    { examples: [[0], [-1], [1.001], [Number.NaN], [Infinity], [-Infinity]] },
   );
 });

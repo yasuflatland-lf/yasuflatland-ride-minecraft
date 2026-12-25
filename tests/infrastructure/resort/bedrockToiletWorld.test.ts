@@ -9,13 +9,15 @@ import {
   TOILET_FLUSHING,
   TOILET_LID_OPEN,
 } from "../../../src/infrastructure/resort/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  GameMode: { Creative: "Creative" },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
@@ -55,10 +57,10 @@ function fixture(yaw = 0) {
     teleport: vi.fn(),
     onScreenDisplay: { setActionBar: vi.fn() },
   };
-  game.getEntity.mockImplementation((query: string) =>
+  world.getEntity.mockImplementation((query: string) =>
     query === id ? entity : query === playerId ? player : undefined,
   );
-  game.getDimension.mockReturnValue(dimension);
+  world.getDimension.mockReturnValue(dimension);
   const deps = {
     isVehicleSpace: vi.fn(() => false),
     isCampSpace: vi.fn(() => false),
@@ -90,14 +92,14 @@ it("finds the first player rider and ignores non-player riders", () => {
 });
 it("collects loaded toilet ids from every dimension", () => {
   const f = fixture();
-  game.getDimension.mockImplementation((name: string) => ({
+  world.getDimension.mockImplementation((name: string) => ({
     getEntities: (query: unknown) => {
       f.dimension.getEntities(query);
       return [{ id: name }];
     },
   }));
   expect(f.adapter.loadedToilets()).toEqual(["overworld", "nether", "the_end"]);
-  expect(game.getDimension.mock.calls.map(([name]) => name)).toEqual([
+  expect(world.getDimension.mock.calls.map(([name]) => name)).toEqual([
     "overworld",
     "nether",
     "the_end",
@@ -131,12 +133,12 @@ it.each([
   const f = fixture();
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   if (reason === "missing toilet")
-    game.getEntity.mockImplementation((query: string) =>
+    world.getEntity.mockImplementation((query: string) =>
       query === playerId ? f.player : undefined,
     );
   if (reason === "invalid toilet") f.entity.isValid = false;
   if (reason === "missing player")
-    game.getEntity.mockImplementation((query: string) =>
+    world.getEntity.mockImplementation((query: string) =>
       query === id ? f.entity : undefined,
     );
   if (reason === "invalid player") f.player.isValid = false;
@@ -172,11 +174,11 @@ it.each([
 ])("does not place a player beside a toilet for %s", (reason) => {
   const f = fixture();
   if (reason === "missing toilet")
-    game.getEntity.mockImplementation((query: string) =>
+    world.getEntity.mockImplementation((query: string) =>
       query === playerId ? f.player : undefined,
     );
   if (reason === "missing player")
-    game.getEntity.mockImplementation((query: string) =>
+    world.getEntity.mockImplementation((query: string) =>
       query === id ? f.entity : undefined,
     );
   if (reason === "invalid player") f.player.isValid = false;
@@ -287,13 +289,13 @@ it("ignores missing, wrong-type, invalid and throwing entity lookups", () => {
     { ...f.entity, typeId: "minecraft:pig" },
     { ...f.entity, isValid: false },
   ]) {
-    game.getEntity.mockReturnValue(entity);
+    world.getEntity.mockReturnValue(entity);
     expect(f.adapter.entity(id)).toBeUndefined();
     expect(f.adapter.riderOf(id)).toBeUndefined();
     expect(() => f.adapter.setLid(id, true)).not.toThrow();
     expect(() => f.adapter.setFlushing(id, true)).not.toThrow();
   }
-  game.getEntity.mockImplementation(() => {
+  world.getEntity.mockImplementation(() => {
     throw Error("unloaded");
   });
   expect(f.adapter.entity(id)).toBeUndefined();

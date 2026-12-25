@@ -27,17 +27,25 @@ it("produces stable bounded names without codes, controls, emoji or extra spaces
     fc.property(rawWarpName, (raw) => {
       const name = parseWarpName(raw);
       expect(parseWarpName(name ?? "")).toBe(name);
-      if (!name) return;
-      expect(Array.from(name).length).toBeLessThanOrEqual(
-        WARP_SPEC.nameMaxLength,
-      );
-      expect(name).toBe(name.trim());
+      if (name === undefined) return;
+      const length = [...name].length;
+      expect(length).toBeGreaterThanOrEqual(1);
+      expect(length).toBeLessThanOrEqual(WARP_SPEC.nameMaxLength);
+      expect(name).not.toMatch(/^\s|\s$/u);
+      expect(name).not.toMatch(/[^\S ]/u);
       expect(name).not.toContain("  ");
       for (const c of name) {
         expect(c).not.toBe("§");
         expect(removedSamples).not.toContain(c);
-        if (!c.trim()) expect(c).toBe(" ");
       }
+    }),
+  );
+});
+
+it("parses whitespace-only names as undefined", async () => {
+  await fc.assert(
+    fc.property(fc.array(fc.constantFrom(" ", "\t", "\u3000")), (spaces) => {
+      expect(parseWarpName(spaces.join(""))).toBeUndefined();
     }),
   );
 });
@@ -87,7 +95,15 @@ it("matches legacy names to their cleaned keys before either length cut", async 
     fc.property(rawWarpName, (raw) => {
       fc.pre(Array.from(raw).length <= WARP_SPEC.nameMaxLength);
       const stored = storedWarpName(raw);
-      expect(stored).toBe(raw.trim() || undefined);
+      if (stored === undefined) {
+        expect(raw).toMatch(/^\s*$/u);
+      } else {
+        expect(stored).not.toMatch(/^\s|\s$/u);
+        const start = raw.indexOf(stored);
+        expect(start).toBeGreaterThanOrEqual(0);
+        expect(raw.slice(0, start)).toMatch(/^\s*$/u);
+        expect(raw.slice(start + stored.length)).toMatch(/^\s*$/u);
+      }
       expect(stored && warpNameKey(stored)).toBe(
         typedKey(raw) ?? (stored ? "" : undefined),
       );
@@ -96,6 +112,11 @@ it("matches legacy names to their cleaned keys before either length cut", async 
 });
 
 it("matches the Unicode removal properties across all code points", () => {
+  const whitespace = new Set([
+    0x0009, 0x000a, 0x000b, 0x000c, 0x000d, 0x0020, 0x00a0, 0x1680, 0x2000,
+    0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009,
+    0x200a, 0x2028, 0x2029, 0x202f, 0x205f, 0x3000, 0xfeff,
+  ]);
   const removed =
     /[\p{Cc}\p{Cf}\p{Extended_Pictographic}\p{Regional_Indicator}\p{Emoji_Modifier}]|\ufe0e|\ufe0f|\u20e3/u;
   for (let i = 0; i <= 0x10ffff; i++) {
@@ -103,7 +124,7 @@ it("matches the Unicode removal properties across all code points", () => {
     const expected =
       c === "§"
         ? "a"
-        : /\s/u.test(c)
+        : whitespace.has(i)
           ? "a b"
           : removed.test(c)
             ? "ab"

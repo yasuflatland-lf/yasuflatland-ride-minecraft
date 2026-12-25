@@ -1,5 +1,5 @@
 import type { Dimension } from "@minecraft/server";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import {
@@ -7,15 +7,15 @@ import {
   isSolidTop,
   sampleBlock,
 } from "../../../src/infrastructure/shared/blocks";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  getDimension: vi.fn(),
-  getBlockFromRay: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  Direction: { Up: "Up" },
-  world: { getDimension: game.getDimension },
-}));
+const { world } = fakeBedrock;
+
+const game = { getBlockFromRay: vi.fn() };
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const dimension = asDimensionId("overworld");
 const cell = cellOf({ x: 1, y: 2, z: 3 });
@@ -32,10 +32,12 @@ it.each([
   ["other cell", { ...fullTop, block: { location: { ...cell, y: 1 } } }, false],
   ["miss", undefined, false],
 ] as const)("checks solid support for a %s", (_, hit, expected) => {
-  game.getDimension.mockReturnValue({ getBlockFromRay: game.getBlockFromRay });
+  world.getDimension.mockReturnValue({
+    getBlockFromRay: game.getBlockFromRay,
+  });
   game.getBlockFromRay.mockReturnValue(hit);
   expect(isSolidTop(dimension, cell)).toBe(expected);
-  expect(game.getDimension).toHaveBeenCalledWith(dimension);
+  expect(world.getDimension).toHaveBeenCalledWith(dimension);
   expect(game.getBlockFromRay).toHaveBeenCalledWith(
     { x: 1.5, y: 3.5, z: 3.5 },
     { x: 0, y: -1, z: 0 },
@@ -48,7 +50,7 @@ it.each([
 });
 
 it("refuses support when the dimension lookup throws", () => {
-  game.getDimension.mockImplementationOnce(() => {
+  world.getDimension.mockImplementationOnce(() => {
     throw new Error("unknown dimension");
   });
   expect(isSolidTop(dimension, cell)).toBe(false);
@@ -56,6 +58,20 @@ it("refuses support when the dimension lookup throws", () => {
 
 describe("sampleBlock", () => {
   const block = { typeId: "minecraft:stone", isAir: false, isLiquid: false };
+
+  it("samples the height state of a snow layer without probing solidity", () => {
+    const snow = { ...block, typeId: "minecraft:snow_layer" };
+    const getState = vi.fn(() => 3);
+    const source = {
+      getBlock: () => ({ ...snow, permutation: { getState } }),
+    } as unknown as Dimension;
+    expect(sampleBlock(source, cell, { probeSolidity: false })).toEqual({
+      ...snow,
+      solidTop: false,
+      snowHeight: 3,
+    });
+    expect(getState).toHaveBeenCalledExactlyOnceWith("height");
+  });
 
   it.each([
     ["the origin", { location: cell }, true],

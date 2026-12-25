@@ -1,11 +1,17 @@
 import { world } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { BedrockStructureCatalog } from "../../../src/infrastructure/build/bedrock/bedrockStructureCatalog";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const packIds = vi.hoisted(() => vi.fn(() => ["house:c", "yasu_ride:x"]));
-const get = vi.hoisted(() => vi.fn());
-vi.mock("@minecraft/server", () => ({
-  world: {
+const packIds = vi.fn(() => ["house:c", "yasu_ride:x"]);
+const get = vi.fn();
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+const catalog = new BedrockStructureCatalog();
+beforeEach(() => {
+  resetFakeBedrock();
+  Object.assign(fakeBedrock.world, {
     structureManager: {
       get,
       getWorldStructureIds: () => [
@@ -15,10 +21,7 @@ vi.mock("@minecraft/server", () => ({
       ],
       getPackStructureIds: packIds,
     },
-  },
-}));
-const catalog = new BedrockStructureCatalog();
-beforeEach(() => {
+  });
   get.mockReset();
 });
 it("uses the trimmed lookup and returns the full engine id", () => {

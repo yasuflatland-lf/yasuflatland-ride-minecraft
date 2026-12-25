@@ -10,6 +10,5 @@ export type PresentVehicleHost = Readonly<{
   location: Vec3;
   yaw: number;
   mount: RoofTentMount | undefined;
-  driverPresent: boolean;
   moving: boolean;
 }>;

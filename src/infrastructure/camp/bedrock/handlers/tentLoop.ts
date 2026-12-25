@@ -19,6 +19,7 @@ export function registerTentLoop(
   blocks: CellLayer<TentId, TentBlock>,
   flaps: TentFlapStore,
   foldLegacy: FoldLegacyTents,
+  adoptLoaded: () => void,
 ): void {
   let initialized = false;
   let pendingLegacy = 0;
@@ -44,6 +45,7 @@ export function registerTentLoop(
     if (!initialized) {
       // The registry is lazy: the first tick is outside early execution, before any lay.
       initialized = true;
+      adoptLoaded();
       fold();
     } else if (pendingLegacy > 0 && --recheckIn <= 0) {
       fold();

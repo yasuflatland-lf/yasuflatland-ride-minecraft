@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, sizeOf, volume } from "../../../src/domain/build/box";
+import { cellBox, sizeOf, volume } from "../../../src/domain/build/box";
 import { anchorCornerOf } from "../../../src/domain/build/clipboard/anchorCorner";
 import { worldFront } from "../../../src/domain/build/clipboard/centered";
 import {
@@ -47,7 +47,7 @@ const clipboard: fc.Arbitrary<Clipboard> = fc
   .record({ x: dimension, y: dimension, z: dimension })
   .map((size) =>
     structureClipboard(
-      boxOf(
+      cellBox(
         cellOf({ x: 0, y: 0, z: 0 }),
         cellOf({ x: size.x - 1, y: size.y - 1, z: size.z - 1 }),
       ),
@@ -63,7 +63,7 @@ it("builds the same clipboard as the copy and cut literals", async () => {
       fc.constantFrom("minecraft:stone", "minecraft:dirt"),
       fc.uuid(),
       (a, b, facing, materialId, rawHandle) => {
-        const box = boxOf(a, b);
+        const box = cellBox(a, b);
         const material = blockStateOf(materialId);
         const selection = selectionOf(
           asDimensionId("minecraft:overworld"),
@@ -185,7 +185,7 @@ it("east-facing vertical-face targets reproduce the original positive-axis box",
           z: block.z + offset.z,
         });
         expect(box).toEqual(
-          boxOf(
+          cellBox(
             anchor,
             cellOf({
               x: anchor.x + clip.size.x - 1,

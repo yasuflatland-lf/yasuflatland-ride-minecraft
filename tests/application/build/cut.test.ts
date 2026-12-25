@@ -4,7 +4,7 @@ import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { CutBox } from "../../../src/application/build/cutBox";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf, cellsOf } from "../../../src/domain/build/box";
+import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -60,7 +60,7 @@ it("cuts every layer of a span selected by two taps at different heights", () =>
   );
   if (flow.kind !== "selected") throw new Error("Expected selected span");
 
-  const box = boxOf(origin, end);
+  const box = cellBox(origin, end);
   for (const cell of cellsOf(box)) e.world.put(cell, stone);
   expect(
     e.cut.execute({ playerId, selection: flow.selection, facing: "east" }),
@@ -82,7 +82,7 @@ it("captures the whole box twice before removing anything and records a snapshot
       (x, y, z) => {
         const e = setup();
         const capture = vi.spyOn(e.structures, "capture");
-        const box = boxOf(origin, cellOf({ x: x - 1, y: 63 + y, z: z - 1 }));
+        const box = cellBox(origin, cellOf({ x: x - 1, y: 63 + y, z: z - 1 }));
         for (const cell of cellsOf(box))
           e.world.put(cell, blockStateOf("minecraft:chest"));
         expect(
@@ -152,7 +152,7 @@ it("captures the whole box twice before removing anything and records a snapshot
 
 it("discards the old clipboard and retains its snapshot only after clearing succeeds", () => {
   const e = setup();
-  const box = boxOf(origin, origin);
+  const box = cellBox(origin, origin);
   e.cut.execute({
     playerId,
     selection: selectionOf(overworld, box, stone),
@@ -171,55 +171,67 @@ it("discards the old clipboard and retains its snapshot only after clearing succ
   expect(e.feedback.undoHints).toEqual([]);
 });
 
-it.each(["tooLarge", "unreadable"] as const)(
-  "rolls back either capture refusal: %s",
-  (refusal) => {
-    for (const second of [false, true]) {
-      const e = setup();
-      const box = boxOf(origin, origin);
-      const clipboard = structureClipboard(box, () => stone);
-      e.session.completeCopy(selectionOf(overworld, box, stone), clipboard);
-      e.session.beginEdit();
-      const record = {
-        dimensionId: overworld,
-        changes: [
-          { cell: origin, before: blockStateOf("minecraft:air"), after: stone },
-        ],
-      };
-      e.session.finishEdit(record, "undoable");
-      const flow = e.session.flow;
-      const confirmed = e.session.confirmedBox;
-      e.structures.captureRefusals = second ? [undefined, refusal] : [refusal];
-      expect(
-        e.cut.execute({
-          playerId,
-          selection: selectionOf(overworld, box, stone),
-          facing: "east",
-        }),
-      ).toBe(false);
-      expect(e.session.flow).toBe(flow);
-      expect(e.session.confirmedBox).toBe(confirmed);
-      expect(e.session.clipboard).toBe(clipboard);
-      expect(e.session.takeUndo()).toEqual({ kind: "cells", record });
-      expect(e.structures.live.size).toBe(0);
-      expect(e.structures.calls.some((c) => c.kind === "clearEntities")).toBe(
-        false,
+it("preserves the prior edit on either capture refusal and discards the copy before reporting", () => {
+  for (const second of [false, true]) {
+    const e = setup();
+    const box = cellBox(origin, origin);
+    const clipboard = structureClipboard(box, () => stone);
+    e.session.completeCopy(selectionOf(overworld, box, stone), clipboard);
+    e.session.beginEdit();
+    const record = {
+      dimensionId: overworld,
+      changes: [
+        { cell: origin, before: blockStateOf("minecraft:air"), after: stone },
+      ],
+    };
+    e.session.finishEdit(record, "undoable");
+    const flow = e.session.flow;
+    const confirmed = e.session.confirmedBox;
+    e.structures.captureRefusals = second
+      ? [undefined, "tooLarge"]
+      : ["tooLarge"];
+    const capture = vi.spyOn(e.structures, "capture");
+    const discard = vi.spyOn(e.structures, "discard");
+    const showMessage = vi.spyOn(e.feedback, "showMessage");
+    expect(
+      e.cut.execute({
+        playerId,
+        selection: selectionOf(overworld, box, stone),
+        facing: "east",
+      }),
+    ).toBe(false);
+    expect(e.session.flow).toBe(flow);
+    expect(e.session.confirmedBox).toBe(confirmed);
+    expect(e.session.clipboard).toBe(clipboard);
+    expect(e.session.takeUndo()).toEqual({ kind: "cells", record });
+    expect(e.structures.live.size).toBe(0);
+    expect(e.structures.calls.some((c) => c.kind === "clearEntities")).toBe(
+      false,
+    );
+    expect(e.world.writes).toBe(0);
+    expect(capture).toHaveBeenCalledTimes(second ? 2 : 1);
+    if (second) {
+      expect(discard).toHaveBeenCalledExactlyOnceWith(
+        capture.mock.results[0]?.value,
       );
-      expect(e.world.writes).toBe(0);
-      expect(e.feedback.messages.at(-1)).toStrictEqual(
-        refusal === "tooLarge"
-          ? { message: "tooLarge", count: 1 }
-          : { message: "copyUnreadable" },
+      expect(discard.mock.invocationCallOrder[0]).toBeGreaterThan(
+        capture.mock.invocationCallOrder[1] ?? Infinity,
       );
+      expect(discard).toHaveBeenCalledBefore(showMessage);
+    } else {
+      expect(discard).not.toHaveBeenCalled();
     }
-  },
-);
+    expect(e.feedback.messages).toStrictEqual([
+      { message: "tooLarge", count: 1 },
+    ]);
+  }
+});
 
 it("refuses the entire box when any cell is protected", async () => {
   await fc.assert(
     fc.property(fc.integer({ min: 0, max: 26 }), (index) => {
       const e = setup();
-      const box = boxOf(origin, cellOf({ x: 2, y: 66, z: 2 }));
+      const box = cellBox(origin, cellOf({ x: 2, y: 66, z: 2 }));
       const cell = [...cellsOf(box)][index];
       if (!cell) throw new Error("missing cell");
       e.world.protectedCells.add(cellKey(cell));
@@ -243,7 +255,7 @@ it("refuses a laid cell anywhere in the box before capturing or clearing", async
   await fc.assert(
     fc.property(fc.integer({ min: 0, max: 26 }), (index) => {
       const e = setup();
-      const box = boxOf(origin, cellOf({ x: 2, y: 66, z: 2 }));
+      const box = cellBox(origin, cellOf({ x: 2, y: 66, z: 2 }));
       const cell = [...cellsOf(box)][index];
       if (!cell) throw new Error("Missing source cell");
       const clipboard = structureClipboard(box, () => stone);
@@ -287,7 +299,7 @@ it("restores failed cuts without changing the session or discarding prior handle
       fc.integer({ min: -20, max: 20 }),
       (previousCut, x) => {
         const e = setup();
-        const oldBox = boxOf(origin, origin);
+        const oldBox = cellBox(origin, origin);
         if (previousCut)
           e.cut.execute({
             playerId,
@@ -299,7 +311,7 @@ it("restores failed cuts without changing the session or discarding prior handle
         const confirmed = e.session.confirmedBox;
         const end = cellOf({ x, y: 65, z: 1 });
         if (confirmed) {
-          e.session.confirmBox(confirmed, "selected", {
+          e.session.confirmBox(confirmed, {
             from: origin,
             to: origin,
           });
@@ -321,7 +333,7 @@ it("restores failed cuts without changing the session or discarding prior handle
         e.feedback.messages.length = 0;
         e.feedback.undoHints.length = 0;
         e.structures.clearBlocksSucceeds = false;
-        const box = boxOf(
+        const box = cellBox(
           cellOf({ x, y: 65, z: 1 }),
           cellOf({ x: x + 1, y: 66, z: 2 }),
         );
@@ -374,7 +386,7 @@ it.each([false, true])(
   "keeps a failed rollback recoverable with previous cut %s",
   (previousCut) => {
     const e = setup();
-    const box = boxOf(origin, origin);
+    const box = cellBox(origin, origin);
     if (previousCut)
       e.cut.execute({
         playerId,
@@ -437,12 +449,12 @@ it.each(["tooLarge", "busy"] as const)(
       x: refusal === "tooLarge" ? BUILD_SPEC.maxCopyVolume : 1,
       z: 1,
     });
-    const previous = boxOf(origin, origin);
+    const previous = cellBox(origin, origin);
     const clipboard = structureClipboard(previous, () => stone);
     e.session.completeCopy(selectionOf(overworld, previous, stone), clipboard);
     const confirmed = e.session.confirmedBox;
     if (!confirmed) throw new Error("Expected confirmed box");
-    e.session.confirmBox(confirmed, "selected", { from: origin, to: origin });
+    e.session.confirmBox(confirmed, { from: origin, to: origin });
     e.session.chooseTerrain("removeAbove");
     expect(e.session.backToAiming()).toBe(true);
     e.session.tapAir(end, OVERWORLD_RANGE);
@@ -473,7 +485,7 @@ it("cuts every selected shape directly", async () => {
           y: origin.y + delta.y,
           z: origin.z + delta.z,
         });
-        const box = boxOf(origin, end);
+        const box = cellBox(origin, end);
         e.world.put(origin, stone);
         selectBetween(e.session, {
           dimensionId: overworld,
@@ -499,7 +511,7 @@ it("cuts every selected shape directly", async () => {
 
 it("accepts the copy-volume boundary even when the entire box is air", () => {
   const e = setup();
-  const box = boxOf(origin, cellOf({ x: 31, y: 95, z: 31 }));
+  const box = cellBox(origin, cellOf({ x: 31, y: 95, z: 31 }));
   expect(
     e.cut.execute({
       playerId,

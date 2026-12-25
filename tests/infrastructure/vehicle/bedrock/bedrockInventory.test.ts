@@ -10,20 +10,12 @@ import {
   ITEM_TYPE,
   PLAYER_TYPE,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-    setLore(lore: unknown[]) {
-      Object.assign(this, { lore });
-    }
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const container = { getItem: vi.fn(), setItem: vi.fn(), addItem: vi.fn() };
@@ -40,7 +32,7 @@ function fixture() {
     getDynamicProperty: vi.fn(),
     setDynamicProperty: vi.fn(),
   };
-  game.getEntity.mockImplementation((id: string) =>
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
     id === player.id ? player : undefined,
   );
   return {

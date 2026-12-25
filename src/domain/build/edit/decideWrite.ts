@@ -12,7 +12,6 @@ type WriteOutcome = Exclude<WriteDecision, "write"> | "written";
 export function decideWrite(
   before: BlockState | undefined,
   change: PlannedChange,
-  _kind: EditKind,
   mayEdit: () => boolean,
 ): WriteDecision {
   if (!before) return "unreadable";

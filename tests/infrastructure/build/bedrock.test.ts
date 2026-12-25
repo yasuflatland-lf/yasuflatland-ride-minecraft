@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { BuildMessage } from "../../../src/application/build/ports/feedback";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import type { PreviewSet } from "../../../src/domain/build/preview/preview";
 import { boxOutline } from "../../../src/domain/build/preview/preview";
@@ -14,42 +14,42 @@ import { BedrockFeedback } from "../../../src/infrastructure/build/bedrock/bedro
 import { BUILD_MESSAGE } from "../../../src/infrastructure/build/identifiers";
 import { recordMessages } from "../../../src/infrastructure/build/testHooks/recordMessages";
 import { LAID_BLOCK_TAG } from "../../../src/infrastructure/shared/identifiers";
+import {
+  BlockPermutation,
+  fakeBedrock,
+  resetFakeBedrock,
+} from "../../support/fakeBedrock";
+
 import { readLang } from "../../support/lang";
 
-const engine = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getBlock: vi.fn(),
-  resolve: vi.fn(),
-  heightRange: { min: -64, max: 320 },
-  getDimension: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: {
-    getEntity: engine.getEntity,
-    getDimension: engine.getDimension,
-  },
-  BlockPermutation: { resolve: engine.resolve },
-  MolangVariableMap: class {
-    readonly colors: Record<string, unknown> = {};
-    readonly vectors: Record<string, unknown> = {};
-    readonly floats: Record<string, unknown> = {};
+const { world } = fakeBedrock;
 
-    setColorRGB(name: string, color: unknown): void {
-      this.colors[name] = color;
-    }
+const engine = { getBlock: vi.fn(), heightRange: { min: -64, max: 320 } };
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    MolangVariableMap: class {
+      readonly colors: Record<string, unknown> = {};
+      readonly vectors: Record<string, unknown> = {};
+      readonly floats: Record<string, unknown> = {};
 
-    setVector3(name: string, vector: unknown): void {
-      this.vectors[name] = vector;
-    }
+      setColorRGB(name: string, color: unknown): void {
+        this.colors[name] = color;
+      }
 
-    setFloat(name: string, value: number): void {
-      this.floats[name] = value;
-    }
-  },
-}));
+      setVector3(name: string, vector: unknown): void {
+        this.vectors[name] = vector;
+      }
+
+      setFloat(name: string, value: number): void {
+        this.floats[name] = value;
+      }
+    },
+  }),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  engine.getDimension.mockReturnValue({
+  world.getDimension.mockReturnValue({
     getBlock: engine.getBlock,
     heightRange: engine.heightRange,
   });
@@ -105,7 +105,7 @@ it("keeps all production feedback calls identical with recording enabled", async
       }),
       (input) => {
         const calls = { actionBar: vi.fn(), chat: vi.fn(), particle: vi.fn() };
-        engine.getEntity.mockReturnValue({
+        world.getEntity.mockReturnValue({
           typeId: "minecraft:player",
           isValid: true,
           dimension: { id: dimension },
@@ -184,17 +184,18 @@ it("preserves permutation states", async () => {
   await fc.assert(
     fc.property(cell, fc.constantFrom("x", "y", "z"), (at, axis) => {
       const state = blockStateOf("minecraft:oak_log", { pillar_axis: axis });
-      const permutation = {
-        type: { id: state.typeId },
-        getAllStates: () => state.states,
-      };
+      const permutation = Object.assign(
+        BlockPermutation.resolve(state.typeId, state.states),
+        { type: { id: state.typeId } },
+      );
       const setPermutation = vi.fn();
       engine.getBlock.mockReturnValue({ permutation, setPermutation });
-      engine.resolve.mockReturnValue(permutation);
+      BlockPermutation.resolve.mockClear();
+      BlockPermutation.resolve.mockReturnValueOnce(permutation);
       const blocks = new BedrockBlockWorld({ isProtected: () => false });
       expect(blocks.stateAt(dimension, cellOf(at))).toEqual(state);
       expect(blocks.setState(dimension, cellOf(at), state)).toBe(true);
-      expect(engine.resolve).toHaveBeenLastCalledWith(
+      expect(BlockPermutation.resolve).toHaveBeenLastCalledWith(
         state.typeId,
         state.states,
       );
@@ -209,7 +210,7 @@ it("checks space claims before reading a block and refuses claimed cells", () =>
   const blocks = new BedrockBlockWorld({ isProtected });
   expect(blocks.mayEdit(dimension, at)).toBe(false);
   expect(isProtected).toHaveBeenCalledExactlyOnceWith(dimension, at);
-  expect(engine.getDimension).not.toHaveBeenCalled();
+  expect(world.getDimension).not.toHaveBeenCalled();
   expect(engine.getBlock).not.toHaveBeenCalled();
   expect(blocks.mayRestore(dimension, at)).toBe(false);
   expect(isProtected).toHaveBeenLastCalledWith(dimension, at);
@@ -259,12 +260,12 @@ it("fails closed for unreadable blocks and rejected permutations", () => {
   }
   const setPermutation = vi.fn();
   engine.getBlock.mockReturnValue({ setPermutation });
-  engine.resolve.mockImplementation(() => {
+  BlockPermutation.resolve.mockImplementation(() => {
     throw new Error("invalid state");
   });
   expect(blocks.setState(dimension, at, blockStateOf("invalid"))).toBe(false);
   expect(setPermutation).not.toHaveBeenCalled();
-  engine.resolve.mockReturnValue({});
+  BlockPermutation.resolve.mockReset();
   setPermutation.mockImplementation(() => {
     throw new Error("unloaded");
   });
@@ -282,7 +283,7 @@ it("supplies the English action bar arguments for every build message", async ()
       fc.constantFrom("stone", "oak_log", "glass"),
       (count, skippedCount, block) => {
         const setActionBar = vi.fn();
-        engine.getEntity.mockReturnValue({
+        world.getEntity.mockReturnValue({
           typeId: "minecraft:player",
           isValid: true,
           onScreenDisplay: { setActionBar },
@@ -367,7 +368,7 @@ it.each([false, true])(
   "shows the structure name before size and rotation when sneaking is %s",
   (isSneaking) => {
     const setActionBar = vi.fn();
-    engine.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       typeId: "minecraft:player",
       isValid: true,
       isSneaking,
@@ -415,7 +416,7 @@ it("sends translated sizes and bounded player-only particles at block centers", 
           onScreenDisplay: { setActionBar },
           spawnParticle,
         };
-        engine.getEntity.mockReturnValue(player);
+        world.getEntity.mockReturnValue(player);
         const feedback = new BedrockFeedback();
         feedback.showSize(playerId, { x: 9, y: 12, z: 5 });
         expect(setActionBar).toHaveBeenLastCalledWith({
@@ -456,7 +457,7 @@ it("sends translated sizes and bounded player-only particles at block centers", 
               : line,
           );
         }
-        const box = boxOf(cellOf(a), cellOf(b));
+        const box = cellBox(cellOf(a), cellOf(b));
         const centered = boxOutline(box);
         const set = preview(
           style === "selection" ? { shape: centered } : { paste: centered },
@@ -502,12 +503,12 @@ it("draws the marker particles on the corner boundary for the owner only", async
         dimension: { id: dimension },
         spawnParticle,
       };
-      engine.getEntity.mockReturnValue(player);
+      world.getEntity.mockReturnValue(player);
       const feedback = new BedrockFeedback();
       const edges = cornerMarkerEdges(cellOf(at));
       const set = preview({ startMarker: edges });
       feedback.drawPreview(playerId, dimension, set);
-      expect(engine.getEntity).toHaveBeenLastCalledWith(playerId);
+      expect(world.getEntity).toHaveBeenLastCalledWith(playerId);
       expect(spawnParticle).toHaveBeenCalledTimes(12);
       expect(
         spawnParticle.mock.calls.map(([particle, point]) => [particle, point]),
@@ -518,7 +519,7 @@ it("draws the marker particles on the corner boundary for the owner only", async
       player.isValid = false;
       feedback.drawPreview(playerId, dimension, set);
       expect(spawnParticle).not.toHaveBeenCalled();
-      engine.getEntity.mockReturnValue(undefined);
+      world.getEntity.mockReturnValue(undefined);
       feedback.drawPreview(playerId, dimension, set);
       expect(spawnParticle).not.toHaveBeenCalled();
     }),
@@ -536,7 +537,7 @@ it("stops a corner marker at the first rejected particle without throwing", asyn
             throw new Error("unloaded");
           }
         });
-        engine.getEntity.mockReturnValue({
+        world.getEntity.mockReturnValue({
           typeId: "minecraft:player",
           isValid: true,
           dimension: { id: dimension },
@@ -563,7 +564,7 @@ it("passes each edge's axis and length to its particle", async () => {
   await fc.assert(
     fc.property(cell, (at) => {
       const spawnParticle = vi.fn();
-      engine.getEntity.mockReturnValue({
+      world.getEntity.mockReturnValue({
         typeId: "minecraft:player",
         isValid: true,
         dimension: { id: dimension },
@@ -601,7 +602,7 @@ it("passes each edge's axis and length to its particle", async () => {
 
 it("draws marker and outline layers in order with their own colors", () => {
   const spawnParticle = vi.fn();
-  engine.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     typeId: "minecraft:player",
     isValid: true,
     dimension: { id: dimension },
@@ -648,7 +649,7 @@ it("draws marker and outline layers in order with their own colors", () => {
 
 it("draws outlines with the outline particle and flames without Molang variables in the viewer dimension when no dimension is fixed", () => {
   const spawnParticle = vi.fn();
-  engine.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     typeId: "minecraft:player",
     isValid: true,
     dimension: { id: "minecraft:nether" },
@@ -684,7 +685,7 @@ it("converts each dimension's exclusive height maximum to the highest block Y", 
       fc.integer({ min: 1, max: 1024 }),
       (min, span) => {
         const blocks = new BedrockBlockWorld({ isProtected: () => false });
-        engine.getDimension.mockImplementation((id: string) => ({
+        world.getDimension.mockImplementation((id: string) => ({
           heightRange:
             id === "minecraft:overworld"
               ? { min: -64, max: 320 }
@@ -694,11 +695,9 @@ it("converts each dimension's exclusive height maximum to the highest block Y", 
           minY: min,
           maxY: min + span - 1,
         });
-        expect(engine.getDimension).toHaveBeenLastCalledWith(
-          "minecraft:nether",
-        );
+        expect(world.getDimension).toHaveBeenLastCalledWith("minecraft:nether");
         expect(blocks.heightRange(dimension)).toEqual({ minY: -64, maxY: 319 });
-        expect(engine.getDimension).toHaveBeenLastCalledWith(dimension);
+        expect(world.getDimension).toHaveBeenLastCalledWith(dimension);
       },
     ),
   );

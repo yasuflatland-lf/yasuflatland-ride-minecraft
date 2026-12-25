@@ -3,18 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockBedWorld } from "../../../src/infrastructure/shared/bedrockBedWorld";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  world: {
-    setTimeOfDay: vi.fn(),
-    getDimension: vi.fn(),
-  },
-  system: { runTimeout: vi.fn() },
-}));
-vi.mock("@minecraft/server", () => ({
-  world: game.world,
-  system: game.system,
-}));
+const world = Object.assign(fakeBedrock.world, { setTimeOfDay: vi.fn() });
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const player = {
@@ -40,7 +37,7 @@ describe("BedrockBedWorld (ADR 0092)", () => {
   it("sets the player's spawn point to the bed cell in its dimension", () => {
     const { player, bed } = fixture();
     const dimension = { id: "minecraft:overworld" };
-    game.world.getDimension.mockImplementation((id: string) =>
+    world.getDimension.mockImplementation((id: string) =>
       id === "minecraft:overworld" ? dimension : undefined,
     );
     bed.setSpawnPoint(
@@ -117,12 +114,12 @@ describe("BedrockBedWorld (ADR 0092)", () => {
       fadeColor: { red: 0, green: 0, blue: 0 },
       fadeTime: { fadeInTime: 0.5, holdTime: 1, fadeOutTime: 0.5 },
     });
-    expect(game.system.runTimeout).toHaveBeenCalledOnce();
-    const [wake, delay] = game.system.runTimeout.mock.calls[0] ?? [];
+    expect(system.runTimeout).toHaveBeenCalledOnce();
+    const [wake, delay] = system.runTimeout.mock.calls[0] ?? [];
     expect(delay).toBe(10);
-    expect(game.world.setTimeOfDay).not.toHaveBeenCalled();
+    expect(world.setTimeOfDay).not.toHaveBeenCalled();
     wake();
-    expect(game.world.setTimeOfDay).toHaveBeenCalledExactlyOnceWith(0);
+    expect(world.setTimeOfDay).toHaveBeenCalledExactlyOnceWith(0);
   });
 
   it("does nothing for a missing player", () => {
@@ -142,7 +139,7 @@ describe("BedrockBedWorld (ADR 0092)", () => {
       bed.showMessage(asPlayerId("missing"), "sleep_at_night"),
     ).not.toThrow();
     expect(player.camera.fade).not.toHaveBeenCalled();
-    expect(game.system.runTimeout).not.toHaveBeenCalled();
+    expect(system.runTimeout).not.toHaveBeenCalled();
     expect(player.setSpawnPoint).not.toHaveBeenCalled();
     expect(player.getSpawnPoint).not.toHaveBeenCalled();
     expect(player.onScreenDisplay.setActionBar).not.toHaveBeenCalled();

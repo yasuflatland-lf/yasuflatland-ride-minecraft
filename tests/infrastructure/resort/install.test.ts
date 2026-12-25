@@ -26,6 +26,7 @@ import { installResortTestHooks } from "../../../src/infrastructure/resort/testH
 import { registerTestFurniture } from "../../../src/infrastructure/resort/testHooks/testFurniture";
 import { registerTestToilet } from "../../../src/infrastructure/resort/testHooks/testToilet";
 import { registerTestWashstand } from "../../../src/infrastructure/resort/testHooks/testWashstand";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
 import { registerStarterItem } from "../../../src/infrastructure/shared/starterItem";
 import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
 import { defined } from "../../support/defined";
@@ -149,6 +150,7 @@ function install() {
   const topHosts = new TopHostRegistry();
   const parts = installResort({
     topHosts,
+    occupancy: new GearOccupancyRegistry(),
     isVehicleSpace: () => true,
     isCampSpace: () => false,
     placeHostedOnTop: () => false,

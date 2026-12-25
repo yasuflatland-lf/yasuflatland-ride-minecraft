@@ -5,9 +5,12 @@ import {
   TENT_LANTERN_PROPERTY,
   TENT_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const TENT = asTentId("-5");
 
@@ -26,7 +29,7 @@ function tentEntity(over: Partial<{ isValid: boolean; typeId: string }> = {}) {
     }),
     ...over,
   };
-  game.getEntity.mockImplementation((id: string) =>
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
     id === TENT ? entity : undefined,
   );
   return entity;

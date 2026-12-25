@@ -8,40 +8,23 @@ import { BedrockWarpBlockTaps } from "../../../src/infrastructure/warp/bedrock/b
 import { registerWarpBlockHits } from "../../../src/infrastructure/warp/handlers/blockHits";
 import { WARP_BLOCK_TYPE } from "../../../src/infrastructure/warp/identifiers";
 import { WARP_MESSAGE } from "../../../src/infrastructure/warp/messages";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  hit: vi.fn(),
-  beforeBreak: vi.fn(),
-  run: vi.fn(),
-  getEntity: vi.fn(),
-  getDimension: vi.fn(),
-  tick: 0,
-}));
-vi.mock("@minecraft/server", () => ({
-  Player: class {},
-  GameMode: { Creative: "Creative" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-  system: {
-    run: game.run,
-    get currentTick() {
-      return game.tick;
-    },
-  },
-  world: {
-    getEntity: game.getEntity,
-    getDimension: game.getDimension,
-    afterEvents: { entityHitBlock: { subscribe: game.hit } },
-    beforeEvents: { playerBreakBlock: { subscribe: game.beforeBreak } },
-  },
-}));
+const onPlayerBreakBlock = fakeBedrock.events.signal(
+  "world.beforeEvents.playerBreakBlock",
+).subscribe;
+const onEntityHitBlock = fakeBedrock.events.signal(
+  "world.afterEvents.entityHitBlock",
+).subscribe;
+const { world, system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  game.tick = 10;
+  fakeBedrock.tick = 10;
 });
 function fixture() {
   const dimension = {
@@ -66,8 +49,8 @@ function fixture() {
     onScreenDisplay: { setActionBar: vi.fn() },
   };
   Object.setPrototypeOf(player, Player.prototype);
-  game.getEntity.mockReturnValue(player);
-  game.getDimension.mockReturnValue(dimension);
+  world.getEntity.mockReturnValue(player);
+  world.getDimension.mockReturnValue(dimension);
   dimension.getBlock.mockReturnValue(block);
   return { player, block, dimension, addItem };
 }
@@ -82,21 +65,27 @@ it("cancels creative breaks, defers the rename form and coalesces both paths", a
   const guard = warpGuard();
   registerWarpBlockHits(rename, guard);
   const event = { player: f.player, block: f.block, cancel: false };
-  game.beforeBreak.mock.calls[0]?.[0](event);
-  game.hit.mock.calls[0]?.[0]({ damagingEntity: f.player, hitBlock: f.block });
+  onPlayerBreakBlock.mock.calls[0]?.[0](event);
+  onEntityHitBlock.mock.calls[0]?.[0]({
+    damagingEntity: f.player,
+    hitBlock: f.block,
+  });
   expect(event.cancel).toBe(true);
-  expect(game.run).toHaveBeenCalledOnce();
+  expect(system.run).toHaveBeenCalledOnce();
   expect(rename.run).not.toHaveBeenCalled();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(rename.run).toHaveBeenCalledExactlyOnceWith({
     playerId: "player",
     dimension: f.dimension.id,
     cell: f.block.location,
   });
-  game.tick += 100;
-  game.hit.mock.calls[0]?.[0]({ damagingEntity: f.player, hitBlock: f.block });
-  expect(game.run).toHaveBeenCalledTimes(2);
+  fakeBedrock.tick += 100;
+  onEntityHitBlock.mock.calls[0]?.[0]({
+    damagingEntity: f.player,
+    hitBlock: f.block,
+  });
+  expect(system.run).toHaveBeenCalledTimes(2);
 });
 it("ignores hits while a warp form is open and skips a departed player", async () => {
   const f = fixture();
@@ -104,22 +93,30 @@ it("ignores hits while a warp form is open and skips a departed player", async (
   const guard = warpGuard();
   registerWarpBlockHits(rename, guard);
   guard.hold(asPlayerId("player"), 0);
-  game.hit.mock.calls[0]?.[0]({ damagingEntity: f.player, hitBlock: f.block });
-  expect(game.run).not.toHaveBeenCalled();
+  onEntityHitBlock.mock.calls[0]?.[0]({
+    damagingEntity: f.player,
+    hitBlock: f.block,
+  });
+  expect(system.run).not.toHaveBeenCalled();
   guard.close(asPlayerId("player"));
-  game.tick += 100;
-  game.hit.mock.calls[0]?.[0]({ damagingEntity: f.player, hitBlock: f.block });
+  fakeBedrock.tick += 100;
+  onEntityHitBlock.mock.calls[0]?.[0]({
+    damagingEntity: f.player,
+    hitBlock: f.block,
+  });
   f.player.isValid = false;
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   await flush();
   expect(rename.run).not.toHaveBeenCalled();
-  expect(guard.tryOpen(asPlayerId("player"), game.tick + 100)).toBe(true);
+  expect(guard.tryOpen(asPlayerId("player"), fakeBedrock.tick + 100)).toBe(
+    true,
+  );
 });
 it("filters nonplayers, other blocks and noncreative break events", () => {
   const f = fixture();
   registerWarpBlockHits({ run: vi.fn() }, warpGuard());
-  const hit = game.hit.mock.calls[0]?.[0];
-  const before = game.beforeBreak.mock.calls[0]?.[0];
+  const hit = onEntityHitBlock.mock.calls[0]?.[0];
+  const before = onPlayerBreakBlock.mock.calls[0]?.[0];
   hit({ damagingEntity: {}, hitBlock: f.block });
   hit({
     damagingEntity: f.player,
@@ -132,7 +129,7 @@ it("filters nonplayers, other blocks and noncreative break events", () => {
   };
   before(event);
   expect(event.cancel).toBe(false);
-  expect(game.run).not.toHaveBeenCalled();
+  expect(system.run).not.toHaveBeenCalled();
 });
 it("returns one item including creative, removes the block and translates messages", () => {
   const f = fixture();

@@ -7,36 +7,16 @@ import {
   DINING_TABLE_TOP,
   FURNITURE_IDS,
 } from "../../../src/infrastructure/resort/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => {
-  const handlers = new Map<string, (ev: unknown) => void>();
-  const events = new Proxy(
-    {},
-    {
-      get: (_target, name: string) => ({
-        subscribe: (fn: (ev: unknown) => void) => handlers.set(name, fn),
-      }),
-    },
-  );
-  return {
-    handlers,
-    events,
-    run: vi.fn(),
-    runInterval: vi.fn(),
-    getDimension: vi.fn(),
-  };
-});
-vi.mock("@minecraft/server", () => ({
-  world: {
-    beforeEvents: game.events,
-    afterEvents: game.events,
-    getDimension: game.getDimension,
-  },
-  system: { run: game.run, runInterval: game.runInterval },
-}));
+const { events, system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  game.handlers.clear();
 });
 function fixture() {
   const adapter = {
@@ -55,29 +35,33 @@ function fixture() {
     dimension,
     location: { x: 0, y: 64, z: 0 },
   };
-  game.getDimension.mockImplementation((name: string) => ({
+  fakeBedrock.world.getDimension.mockImplementation((name: string) => ({
     getEntities: ({ type }: { type: string }) =>
       type === FURNITURE_IDS.dining_table.entity
         ? [{ ...entity, id: name }]
         : [],
   }));
   registerFurnitureTopLifecycle(adapter as unknown as BedrockFurnitureWorld);
-  const scan = () => game.runInterval.mock.calls[0]?.[0]();
+  const scan = () => system.runInterval.mock.calls[0]?.[0]();
   const remove = () => {
-    game.handlers.get("entityRemove")?.({ removedEntity: entity });
-    game.run.mock.calls.at(-1)?.[0]();
+    events.handlers("world.beforeEvents.entityRemove").at(-1)?.({
+      removedEntity: entity,
+    });
+    system.run.mock.calls.at(-1)?.[0]();
   };
   return { adapter, dimension, entity, scan, remove };
 }
 it("remembers only top-bearing furniture and restores it on the configured interval", () => {
   const f = fixture();
-  game.handlers.get("entityLoad")?.({
+  events.handlers("world.afterEvents.entityLoad").at(-1)?.({
     entity: { ...f.entity, typeId: FURNITURE_IDS.dining_chair.entity },
   });
   expect(f.adapter.remember).not.toHaveBeenCalled();
-  game.handlers.get("entityLoad")?.({ entity: f.entity });
+  events.handlers("world.afterEvents.entityLoad").at(-1)?.({
+    entity: f.entity,
+  });
   expect(f.adapter.remember).toHaveBeenCalledWith(f.entity);
-  expect(game.runInterval).toHaveBeenCalledWith(
+  expect(system.runInterval).toHaveBeenCalledWith(
     expect.any(Function),
     FURNITURE_TOP_SYNC_TICKS,
   );
@@ -89,9 +73,11 @@ it("remembers only top-bearing furniture and restores it on the configured inter
 it("defers cleanup and retries both unavailable origins and incomplete clears", () => {
   const f = fixture();
   f.dimension.getBlock.mockReturnValue(undefined);
-  game.handlers.get("entityRemove")?.({ removedEntity: f.entity });
+  events.handlers("world.beforeEvents.entityRemove").at(-1)?.({
+    removedEntity: f.entity,
+  });
   expect(f.adapter.clearTop).not.toHaveBeenCalled();
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(f.adapter.clearTop).not.toHaveBeenCalled();
   f.dimension.getBlock.mockReturnValue({});
   f.adapter.clearTop.mockReturnValue(false);
@@ -116,7 +102,9 @@ it("cancels owned tabletop breaks through the laid-block guard", () => {
     dimension: { id: "overworld" },
     cancel: false,
   };
-  const breaking = game.handlers.get("playerBreakBlock");
+  const breaking = events
+    .handlers("world.beforeEvents.playerBreakBlock")
+    .at(-1);
   breaking?.(event);
   expect(event.cancel).toBe(false);
   f.adapter.ownerAt.mockImplementation((_dimension, _cell, typeId) =>

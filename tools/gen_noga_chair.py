@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 geo_doc = load_tool("geo_doc")
+mer_atlas = load_tool("mer_atlas")
 texture_io = load_tool("texture_io")
 
 panels = load_tool("panels")
@@ -270,13 +271,7 @@ def geometry():
 
 
 def texture_pixels():
-    slot = lambda x, y: (y // SWATCH) * SWATCH + x // SWATCH  # noqa: E731
-    return bytes(
-        c
-        for y in range(ATLAS_SIZE)
-        for x in range(ATLAS_SIZE)
-        for c in (PALETTE[SLOTS[slot(x, y)]] if slot(x, y) < len(SLOTS) else (0, 0, 0, 0))
-    )
+    return mer_atlas.swatch_pixels(PALETTE, SLOTS, ATLAS_SIZE, SWATCH)
 
 
 def main():

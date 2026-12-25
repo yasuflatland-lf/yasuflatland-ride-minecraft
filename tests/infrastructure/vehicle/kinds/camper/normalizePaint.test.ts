@@ -10,20 +10,18 @@ import { NormalizePaint } from "../../../../../src/application/vehicle/normalize
 import { registerNormalizePaint } from "../../../../../src/infrastructure/vehicle/kinds/camper/handlers/normalizePaint";
 import { FakeWorld } from "../../../../application/vehicle/fakes";
 import { defined } from "../../../../support/defined";
+import { resetFakeBedrock } from "../../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  EntityInitializationCause: {
-    Loaded: "Loaded",
-    Spawned: "Spawned",
-    Born: "Born",
-  },
-  world: {
-    afterEvents: {
-      entityLoad: { subscribe: vi.fn() },
-      entitySpawn: { subscribe: vi.fn() },
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../../support/fakeBedrock")).fakeBedrockModule({
+    EntityInitializationCause: {
+      Loaded: "Loaded",
+      Spawned: "Spawned",
+      Born: "Born",
     },
-  },
-}));
+  }),
+);
 
 beforeEach(() => vi.clearAllMocks());
 
