@@ -3,9 +3,13 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { TakeBackParasol } from "../../../src/application/resort/takeBackParasol";
 import { Repaint } from "../../../src/application/shared/repaint";
 import type { ParasolId } from "../../../src/domain/resort/ids";
-import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
+import { asDimensionId } from "../../../src/domain/shared/ids";
 import { registerParasolHits } from "../../../src/infrastructure/resort/bedrock/handlers/hits";
-import { BEACH_PARASOL } from "../../../src/infrastructure/resort/identifiers";
+import {
+  BEACH_PARASOL,
+  BEACH_PARASOL_ITEM,
+} from "../../../src/infrastructure/resort/identifiers";
+import { giveItemReturn } from "../../../src/infrastructure/shared/itemReturns";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
 const pending: (() => void)[] = [];
@@ -27,15 +31,17 @@ vi.mock("../../../src/infrastructure/shared/dyes", () => ({
 it("does not count dye hits toward recovery and gates a second swing in the tick", () => {
   const setPaint = vi.fn();
   const remove = vi.fn();
+  const at = { x: 3, y: 64, z: -1 };
+  const spawnItem = vi.fn();
+  fakeBedrock.world.getDimension.mockReturnValue({ spawnItem });
   const takeBack = new TakeBackParasol({
     clearCeiling: vi.fn(),
-    itemReturnOf: vi.fn((item: string, receiver: PlayerId | undefined) => ({
-      item,
+    itemReturnOf: vi.fn(() => ({
+      item: BEACH_PARASOL_ITEM,
       dimension: asDimensionId("overworld"),
-      at: { x: 0, y: 0, z: 0 },
-      receiver,
+      at,
     })),
-    returnItem: vi.fn(),
+    returnItem: giveItemReturn,
     remove,
     showTaken: vi.fn(),
     showHitsLeft: vi.fn(),
@@ -78,4 +84,8 @@ it("does not count dye hits toward recovery and gates a second swing in the tick
   expect(remove).not.toHaveBeenCalled();
   flush();
   expect(remove).toHaveBeenCalledTimes(1);
+  expect(spawnItem).toHaveBeenCalledExactlyOnceWith(
+    { typeId: BEACH_PARASOL_ITEM, amount: 1 },
+    at,
+  );
 });

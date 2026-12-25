@@ -46,6 +46,7 @@ import {
 import { groundInputFor } from "../../../../src/domain/vehicle/motion/transformingDrive";
 import { normalizedYaw, yaw } from "../../../support/arbitraries";
 import { defined } from "../../../support/defined";
+import { GROUND_FULL_THROTTLE } from "../../../support/driveInputs";
 import {
   type Body,
   type Engine,
@@ -54,13 +55,6 @@ import {
 
 const NEUTRAL_GROUND: GroundInput = {
   throttle: 0,
-  steer: 0,
-  handbrake: false,
-  creep: false,
-};
-
-const FULL_THROTTLE: GroundInput = {
-  throttle: 1,
   steer: 0,
   handbrake: false,
   creep: false,
@@ -147,7 +141,7 @@ function driveAtWall(
   for (let t = 0; t < free + contact; t++) {
     const r = stepMotion(
       state,
-      FULL_THROTTLE,
+      GROUND_FULL_THROTTLE,
       { velocity: vel, onGround: true },
       () => 0,
       SUV_MOTION,
@@ -785,7 +779,11 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     const warm = fc.integer({ min: 20, max: 80 });
     await fc.assert(
       fc.property(warm, air, mu, (w, a, m) => {
-        const ins = [...repeat(FULL_THROTTLE, w), ...a, FULL_THROTTLE];
+        const ins = [
+          ...repeat(GROUND_FULL_THROTTLE, w),
+          ...a,
+          GROUND_FULL_THROTTLE,
+        ];
         const ter = ins.map((_, i) => ({
           onGround: i < w || i === ins.length - 1,
           step: false,
@@ -800,7 +798,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
   it("on flat ground the friction estimate settles on the engine's friction whatever the heading (ADR 0003)", async () => {
     await fc.assert(
       fc.property(yaw, mu, (y, m) => {
-        const frames = simulate(repeat(FULL_THROTTLE, 60), { mu: m }, y);
+        const frames = simulate(repeat(GROUND_FULL_THROTTLE, 60), { mu: m }, y);
         expect(frames.at(-1)?.state.friction).toBeCloseTo(m, 9);
       }),
     );
@@ -810,7 +808,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     const given = { x: 0.5, z: 1 };
     const r = stepMotion(
       { speed: 0.5, yaw: 0, stepTicks: 0, friction: 0.7, expected: given },
-      FULL_THROTTLE,
+      GROUND_FULL_THROTTLE,
       { velocity: { x: given.x * 0.6, z: given.z * 0.6 }, onGround: true },
       () => 0,
       SUV_MOTION,
@@ -856,7 +854,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
   it("jumps a step when forward throttle brakes the vehicle out of reverse to a standstill", () => {
     const r = stepMotion(
       { speed: -SUV_SPEC.brake, yaw: 0, stepTicks: 0 },
-      FULL_THROTTLE,
+      GROUND_FULL_THROTTLE,
       { velocity: { x: 0, z: 0 }, onGround: true },
       () => 2,
       SUV_MOTION,
@@ -963,7 +961,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     });
     await fc.assert(
       fc.property(forwardInputs, climb, mu, (warm, up, m) => {
-        const jump = { ...FULL_THROTTLE, steer: 0 };
+        const jump = { ...GROUND_FULL_THROTTLE, steer: 0 };
         const ter: Terrain[] = [
           ...warm.map(() => FLAT),
           { onGround: true, step: true },
@@ -1070,7 +1068,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
 
   it("slides sideways more under the handbrake than during normal driving", () => {
     const run = (hb: boolean) => {
-      const accel = repeat(FULL_THROTTLE, 60);
+      const accel = repeat(GROUND_FULL_THROTTLE, 60);
       const turn = repeat(
         { throttle: 1, steer: 1, handbrake: hb, creep: false },
         20,
@@ -1086,7 +1084,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
   it("reports an upward jump when jumping up a step and raises internal speed to the minimum", () => {
     const r = stepMotion(
       initialMotion(0),
-      FULL_THROTTLE,
+      GROUND_FULL_THROTTLE,
       { velocity: { x: 0, z: 0 }, onGround: true },
       () => 2,
       SUV_MOTION,
@@ -1100,7 +1098,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
   it("jumps a one-block step with the lower velocity (ADR 0035)", () => {
     const r = stepMotion(
       initialMotion(0),
-      FULL_THROTTLE,
+      GROUND_FULL_THROTTLE,
       { velocity: { x: 0, z: 0 }, onGround: true },
       () => 1,
       SUV_MOTION,
@@ -1176,7 +1174,11 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
   it("learns any uniform surface from 0.2 to 1 and reaches 90% of max speed", async () => {
     await fc.assert(
       fc.property(surface, yaw, (k, yaw) => {
-        const frames = simulate(repeat(FULL_THROTTLE, 200), { mu: k }, yaw);
+        const frames = simulate(
+          repeat(GROUND_FULL_THROTTLE, 200),
+          { mu: k },
+          yaw,
+        );
         const friction = defined(
           defined(frames[59], "tick 60").state.friction,
           "friction at tick 60",
@@ -1197,7 +1199,7 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
         fc.double({ min: -92, max: -88, noNaN: true }),
         (k, wallX, yaw) => {
           const frames = simulate(
-            repeat(FULL_THROTTLE, 200),
+            repeat(GROUND_FULL_THROTTLE, 200),
             { mu: k, wallX },
             yaw,
           );
@@ -1356,7 +1358,7 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
     for (let i = 0; i < 225; i++) {
       const r = stepMotion(
         state,
-        FULL_THROTTLE,
+        GROUND_FULL_THROTTLE,
         { velocity: body.vel, onGround: true },
         () => 0,
         SUV_MOTION,

@@ -65,6 +65,7 @@ import {
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
 import { DRIVER_SEAT } from "../../../../src/domain/vehicle/seats";
+import { FORWARD, IDLE } from "../../../support/driveInputs";
 import { recordSteps } from "../../../support/engineCommands";
 import {
   type Body,
@@ -76,9 +77,6 @@ import {
 } from "../../../support/engineModel";
 import { testSubmergePolicy } from "../../../support/transforming";
 import { waterSensors } from "../../../support/waterDepth";
-
-const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
-const FORWARD: RawInput = { ...IDLE, moveY: 1 };
 
 function context(depth = 0): TickContext {
   return {

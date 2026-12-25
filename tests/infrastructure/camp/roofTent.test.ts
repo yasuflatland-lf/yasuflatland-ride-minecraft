@@ -41,6 +41,10 @@ import {
   BedrockVariantPaintWorld,
   paintEvent,
 } from "../../../src/infrastructure/shared/dyes";
+import {
+  freeOfCharge,
+  TEST_PLACER,
+} from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { defined } from "../../support/defined";
 import {
   fakeBedrock,
@@ -247,7 +251,9 @@ it("spawns with the host marker, owner, paint and collision bounds selected by s
         expect(tent.getDynamicProperty(ids.ROOF_TENT_HOST_PROPERTY)).toBe(
           "vehicle:host",
         );
-        expect(tents.ownerOf(asRoofTentId("tent"))).toBe("owner");
+        expect(tent.getDynamicProperty(ids.ROOF_TENT_OWNER_PROPERTY)).toBe(
+          "owner",
+        );
         expect(tent.getProperty(ids.ROOF_TENT_LADDER_PROPERTY)).toBe(ladder);
         expect(tent.setRotation).toHaveBeenCalledWith({ x: 0, y: 37 });
         expect(tent.triggerEvent.mock.calls.map(([event]) => event)).toEqual(
@@ -263,9 +269,10 @@ it("places the SUV tent at its shifted left anchor with the model front at -z", 
   state = { ...state, mount: SUV_PROFILE.roofTent } as VehicleHostState;
   const tent = entity();
   game.dimension.spawnEntity.mockReturnValue(tent);
-  const place = new PlaceRoofTent(tents, host);
+  const place = new PlaceRoofTent(freeOfCharge(tents), host);
   expect(
     place.execute({
+      playerId: TEST_PLACER,
       dimensionId: DIM,
       target: { entityId: asVehicleId("host") },
       yaw: 0,
@@ -297,33 +304,24 @@ it("rolls back a failed spawn so placement can refund the item", () => {
   ).toBeUndefined();
   expect(tent.remove).toHaveBeenCalledOnce();
 });
-it("returns an item to an online owner and drops it at the tent when offline", () => {
+it("drops one item at the removed tent even with a player online", () => {
   const tent = spawn();
   const owner = player();
   const addItem = vi.fn();
   owner.getComponent.mockReturnValue({ container: { addItem } });
-  tents.returnItem(
-    defined(
-      tents.itemReturnOf(asRoofTentId("tent"), asPlayerId("player")),
-      "item return",
-    ),
-  );
-  expect(addItem).toHaveBeenCalledWith(
-    expect.objectContaining({ typeId: ids.ROOF_TENT_ITEM, amount: 1 }),
-  );
-  const drop = tents.itemReturnOf(asRoofTentId("tent"), asPlayerId("offline"));
+  const drop = tents.itemReturnOf(asRoofTentId("tent"));
   game.entities.delete(tent.id);
-  expect(
-    tents.itemReturnOf(asRoofTentId("tent"), asPlayerId("player")),
-  ).toBeUndefined();
-  tents.returnItem(defined(drop, "offline owner return"));
-  expect(game.dimension.spawnItem).toHaveBeenCalledWith(
-    expect.objectContaining({ typeId: ids.ROOF_TENT_ITEM }),
+  expect(tents.itemReturnOf(asRoofTentId("tent"))).toBeUndefined();
+  tents.returnItem(defined(drop, "saved roof tent drop"));
+  expect(addItem).not.toHaveBeenCalled();
+  expect(game.dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ typeId: ids.ROOF_TENT_ITEM, amount: 1 }),
     tent.location,
   );
 });
 function placeOnGround() {
-  return new PlaceRoofTent(tents, host).execute({
+  return new PlaceRoofTent(freeOfCharge(tents), host).execute({
+    playerId: TEST_PLACER,
     dimensionId: DIM,
     target: { clicked: cellOf({ x: 0, y: 0, z: 0 }) },
     yaw: 0,

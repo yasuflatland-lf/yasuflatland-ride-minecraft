@@ -12,7 +12,7 @@ import { canUseBlockTop, placeOnCells } from "../shared/groundPlacement";
 import type { TableWorld } from "./ports/table";
 
 interface PlaceTableCommand {
-  playerId?: PlayerId;
+  playerId: PlayerId;
   dimensionId: DimensionId;
   blockLocation: Cell;
   yaw: number;

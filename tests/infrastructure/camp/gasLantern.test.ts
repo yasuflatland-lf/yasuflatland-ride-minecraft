@@ -24,6 +24,10 @@ import {
   TEST_GAS_LANTERN_ON_TABLE_EVENT,
 } from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
+import {
+  freeOfCharge,
+  TEST_PLACER,
+} from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
@@ -100,7 +104,6 @@ function fixture() {
       item,
       dimension: asDimensionId("overworld"),
       at: { x: 0, y: 0, z: 0 },
-      receiver: undefined,
     })),
     returnItem: vi.fn(),
     removeGasLantern: vi.fn(),
@@ -124,7 +127,11 @@ function fixture() {
     world as unknown as BedrockGasLanternWorld,
     topHosts,
   );
-  registerTestGasLantern(actions, topHosts);
+  registerTestGasLantern(
+    actions,
+    topHosts,
+    new GasLanternActions(freeOfCharge(world), GAS_LANTERN_ON_TOP),
+  );
   return world;
 }
 
@@ -205,10 +212,7 @@ it("switches on tool hits without hints or progress toward taking back a lantern
     ["player", 1],
   ]);
   strike();
-  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-    "lantern",
-    "player",
-  );
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("lantern");
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith("lantern");
 });
@@ -233,10 +237,7 @@ it("accepts the take-back test hook only from the server for a Gas Lantern", () 
   expect(world.returnItem).not.toHaveBeenCalled();
   send("Server");
   expect(world.showHitsLeft).not.toHaveBeenCalled();
-  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-    "lantern",
-    undefined,
-  );
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("lantern");
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith("lantern");
 });
@@ -286,7 +287,7 @@ function tableHandlers() {
     { relayLoaded: vi.fn() } as unknown as BedrockGasLanternWorld,
     topHosts,
   );
-  registerTestGasLantern(actions, topHosts);
+  registerTestGasLantern(actions, topHosts, actions);
   const interact = defined(
     onPlayerInteractWithEntity.mock.calls[0]?.[0],
     "interact",
@@ -380,6 +381,7 @@ it("accepts only server table test requests with a local point", () => {
   expect(placeOnTop).toHaveBeenCalledExactlyOnceWith(CAMP_TABLE_TOP, {
     hostType: CAMP_TABLE_HOST_TYPE,
     host: "table",
+    player: TEST_PLACER,
     slot: 0,
     aim: { x: -3.25, z: 4 },
   });

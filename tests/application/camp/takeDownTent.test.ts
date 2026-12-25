@@ -32,11 +32,11 @@ describe("TakeDownTent (ADR 0131)", () => {
       world.calls.length = 0;
       expect(hit(2)).toBe(true);
       expect(world.calls.filter(([name]) => name !== "entityLoaded")).toEqual([
-        ["itemReturnOf", TENT, playerId],
+        ["itemReturnOf", TENT],
         ["unlayBlocks", TENT],
         ...(loaded ? [] : [["clearBlocksByPose", TENT]]),
         ["removeTent", TENT],
-        ["returnItem", TENT, playerId],
+        ["returnItem", TENT],
       ]);
     },
   );
@@ -44,7 +44,8 @@ describe("TakeDownTent (ADR 0131)", () => {
   it("never counts a hit while someone is inside, and tells only a player", () => {
     const world = new FakeTentWorld();
     const take = new TakeDownTent(world);
-    take.execute({ tentId: TENT, tick: 0 });
+    take.execute({ tentId: TENT, tick: 0, playerId: PLAYER });
+    world.calls.length = 0;
     world.occupied = true;
     for (let t = 0; t < 5; t++)
       expect(take.execute({ tentId: TENT, tick: t, playerId: PLAYER })).toBe(
@@ -53,7 +54,11 @@ describe("TakeDownTent (ADR 0131)", () => {
     take.execute({ tentId: TENT, tick: 6 });
     expect(world.calls).toEqual(Array(5).fill(["showOccupied", PLAYER]));
     world.occupied = false;
-    expect(take.execute({ tentId: TENT, tick: 7 })).toBe(false);
-    expect(take.execute({ tentId: TENT, tick: 8 })).toBe(true);
+    expect(take.execute({ tentId: TENT, tick: 7, playerId: PLAYER })).toBe(
+      false,
+    );
+    expect(take.execute({ tentId: TENT, tick: 8, playerId: PLAYER })).toBe(
+      true,
+    );
   });
 });

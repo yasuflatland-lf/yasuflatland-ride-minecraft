@@ -176,6 +176,7 @@ yasu_build.form.choose_structure=Choose another structure
 yasu_build.form.pick_structure_title=Choose a structure
 yasu_build.form.structure_pack=Pack: %s
 yasu_build.form.structure_pack_body=Structures in %s
+yasu_build.form.packs_dropped=Some structures are not listed. The server keeps the first %s announced names. Remove a pack you do not need, or type the name.
 yasu_build.form.type_name=Type a name
 yasu_build.form.type_name_label=Structure name
 yasu_build.form.title=Build utilities
@@ -269,7 +270,7 @@ yasu_build.message.paste_failed=Paste failed. Please try again.
 
 yasu_ride.furniture.blocked=The furniture cannot be placed here
 yasu_ride.furniture.hits_left=Hit %s more times to take back the furniture
-yasu_ride.furniture.taken=Took back the furniture
+yasu_ride.furniture.taken=Furniture taken back
 yasu_ride.furniture.occupied=Someone is sitting on this furniture
 yasu_ride.furniture.something_on_top=Take everything off the top first
 

@@ -688,6 +688,7 @@ export function boatMonitor(a: Arena): Promise<Outcome> {
       { icebreaker: restored },
     );
     const commands = rebuilt.tick({
+      headlights: boat.getProperty(entityPropertyId("headlights")) === true,
       tick: 0,
       riders: [],
       deckSeatInputs: [],

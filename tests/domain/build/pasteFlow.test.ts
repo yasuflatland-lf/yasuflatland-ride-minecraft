@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import { pasteMenu, utilityMenu } from "../../../src/domain/build/flow/menu";
@@ -31,9 +30,9 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { stone } from "../../support/buildValues";
 
 const dimensionId = asDimensionId("minecraft:overworld");
-const stone = blockStateOf("minecraft:stone");
 
 it("offers ordered paste entries independent of history and never paste or endPaste in the utility menu", async () => {
   await fc.assert(

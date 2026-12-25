@@ -18,7 +18,7 @@ import type { VehicleHostLookup } from "../shared/ports/vehicleHost";
 import type { RoofTentWorld } from "./ports/roofTent";
 
 interface PlaceRoofTentCommand {
-  playerId?: PlayerId;
+  playerId: PlayerId;
   dimensionId: DimensionId;
   target: { entityId: VehicleId } | { clicked: Cell };
   yaw: number;
@@ -130,8 +130,7 @@ export class PlaceRoofTent {
     }
     const plan = planRoofTent({ target, yaw: at.yaw });
     if (typeof plan === "string") {
-      if (cmd.playerId !== undefined)
-        this.world.showRefusal(cmd.playerId, plan);
+      this.world.showRefusal(cmd.playerId, plan);
       return false;
     }
     if (target.type === "ground") at.yaw = plan.facing;

@@ -1,16 +1,10 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { EnterRoofTent } from "../../../src/application/camp/enterRoofTent";
-import { LeaveRoofTent } from "../../../src/application/camp/leaveRoofTent";
-import { OpenRoofTentMenu } from "../../../src/application/camp/openRoofTentMenu";
-import { RoofTentEntry } from "../../../src/application/camp/roofTentEntry";
-import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
-import { asPlayerId } from "../../../src/domain/shared/ids";
-import { FakeRoofTentOccupantWorld } from "./fakeRoofTentOccupantWorld";
+import { otherPlayerId, playerId } from "../../support/buildValues";
+import { roofTentHarness } from "./roofTentHarness";
 
-const playerId = asPlayerId("p"),
-  tentId = asRoofTentId("t");
+const tentId = asRoofTentId("t");
 const press = {
   playerId,
   tentId,
@@ -21,21 +15,10 @@ const press = {
 };
 
 function setup() {
-  const world = new FakeRoofTentOccupantWorld();
-  const players = {
-    isOnline: () => true,
-    isSneaking: () => true,
-    showHint: vi.fn(),
-  };
-  const enter = new EnterRoofTent(world);
-  const watch = new WatchRoofTentOccupants(
-    world,
-    new LeaveRoofTent(world),
-    players,
-    () => [],
-  );
-  const menu = new OpenRoofTentMenu(world, { show: vi.fn() }, players, vi.fn());
-  const entry = new RoofTentEntry(enter, watch, menu, world, players);
+  const { world, players, entry, enter, watch, menu } = roofTentHarness({
+    players: [playerId, otherPlayerId],
+    tents: [tentId],
+  });
   return {
     entry,
     world,
@@ -49,7 +32,7 @@ function setup() {
 
 it("shares each player's tick claim across deferred presses and proximity polls", async () => {
   const action = fc.record({
-    player: fc.constantFrom(playerId, asPlayerId("q")),
+    player: fc.constantFrom(playerId, otherPlayerId),
     poll: fc.boolean(),
     advance: fc.boolean(),
     sneaking: fc.boolean(),
@@ -110,7 +93,7 @@ it("shares each player's tick claim across deferred presses and proximity polls"
 it("tracks an entry before scheduling the menu and disarms the foot", () => {
   const { entry, execute, track, after, world } = setup();
   entry.press(press);
-  expect(track).toHaveBeenCalledExactlyOnceWith(playerId, tentId);
+  expect(track).toHaveBeenCalledExactlyOnceWith(playerId, tentId, true);
   expect(track).toHaveBeenCalledBefore(after);
   expect(after).toHaveBeenCalledWith(playerId, tentId);
   world.occupants.clear();

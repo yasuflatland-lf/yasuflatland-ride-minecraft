@@ -7,7 +7,7 @@ import type { SnappedYaw } from "../../../domain/shared/facing";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import {
-  fixedGiveBack,
+  fixedItem,
   gearAdapter,
   isGearNear,
   spawnIn,
@@ -24,7 +24,7 @@ import {
 
 const tables = gearAdapter<TableId>({
   typeIds: CAMP_TABLE_TYPE,
-  giveBackOf: fixedGiveBack(CAMP_TABLE_ITEM, TABLE_SPEC.giveBack),
+  itemOf: fixedItem(CAMP_TABLE_ITEM),
 });
 
 export class BedrockTableWorld

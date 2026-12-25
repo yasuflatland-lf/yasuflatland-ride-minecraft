@@ -208,10 +208,7 @@ describe("BedrockChairWorld (ADR 0122)", () => {
       const { dimension, chair, chairs, container } = fixture();
       chair.typeId = CHAIR_KINDS[kind].typeId;
       chairs.returnItem(
-        defined(
-          chairs.itemReturnOf(asChairId("chair"), asPlayerId("player")),
-          "item return",
-        ),
+        defined(chairs.itemReturnOf(asChairId("chair")), "item return"),
       );
       chairs.removeChair(asChairId("chair"));
       expect(dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
@@ -225,7 +222,7 @@ describe("BedrockChairWorld (ADR 0122)", () => {
 
   it("ignores ids that are not chairs", () => {
     const { dimension, chairs } = fixture();
-    expect(chairs.itemReturnOf(asChairId("player"), undefined)).toBeUndefined();
+    expect(chairs.itemReturnOf(asChairId("player"))).toBeUndefined();
     chairs.removeChair(asChairId("gone"));
     expect(dimension.spawnItem).not.toHaveBeenCalled();
   });

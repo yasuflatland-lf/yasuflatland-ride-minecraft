@@ -16,7 +16,7 @@ The Dining set design adds a Dining Table, Dining Chair, single sofa, and double
 
 ## Decision
 
-Keep furniture in the resort feature. Store all per-kind tuning in the deeply frozen `FURNITURE_SPEC` table, following 0050. Shared furniture logic reads the table without branching on kind. Each entry defines pressed-cell offsets, clearance, the protected spaces it refuses (`vehicle` and `camp`), rideable seats, three hits to take back, a 100-tick hit reset window, and an optional `TopSurface`.
+Keep furniture in the resort feature. Store all per-kind tuning in the deeply frozen `FURNITURE_SPEC` table, following 0050. Shared furniture logic reads the table without branching on kind. Each entry defines pressed-cell offsets, clearance, the protected spaces it refuses (`vehicle` and `camp`), rideable seats, three hits by the same player to take back, a 100-tick hit reset window, and an optional `TopSurface`. Taking furniture back drops one matching item where it stood (owner decision 2026-12-25: all gear drops on the spot).
 
 Place furniture one cell above the pressed block and face the player with `snapYaw4(playerYaw + 180)`. Use the footprint centroid at floor height as the entity origin. Use the same grid footprint helpers as the Beach Chair and Camp Table to resolve the centroid and derive support and clearance cells where the placement rules require them. The initial single-cell pieces need two clearance layers. The double sofa occupies the pressed column and the column to the player's right, with offsets `{ ahead: 0, left: 0 }` and `{ ahead: 0, left: -1 }`. Its origin lies on their shared boundary; seats are at model x = -0.5 and +0.5 blocks.
 

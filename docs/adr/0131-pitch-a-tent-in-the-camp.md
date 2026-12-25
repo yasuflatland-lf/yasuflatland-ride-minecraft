@@ -136,8 +136,8 @@ cancels), and `entityHitEntity` share the hit handler. It checks for dye first (
 accepts at most one paint and one take-down per player per tick across all
 three paths, then defers the action with the tick of the swing. This counts a
 Creative break once even when both block events fire. On a phone, holding a
-press can count another non-dye swing when the engine reports it in a later tick. Three hits within 100 ticks from outside return the item and take the
-tent down: its cells that still hold its blocks are cleared, so a block a player put
+press can count another non-dye swing when the engine reports it in a later tick. Three hits from outside by the same player, with at most 100 ticks between consecutive hits, take the tent down and drop one plain item where it stood (owner decision 2026-12-25: all gear drops on the spot).
+Its cells that still hold its blocks are cleared, so a block a player put
 in its place stays.
 
 ### Shelter

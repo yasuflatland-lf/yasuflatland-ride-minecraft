@@ -119,7 +119,6 @@ describe("HitVehicle (ADR 0008)", () => {
             item: "a",
             dimension: "minecraft:overworld",
             at: { x: 1, y: 2, z: 3 },
-            receiver: undefined,
           });
         },
       ),
@@ -196,6 +195,7 @@ describe("HitVehicle (ADR 0008)", () => {
     const { vehicle, hit } = pickup();
     expect(hit("p", 0)).toBe(false);
     vehicle.tick({
+      headlights: false,
       tick: 1,
       riders: [riderView("driver")],
       deckSeatInputs: [],

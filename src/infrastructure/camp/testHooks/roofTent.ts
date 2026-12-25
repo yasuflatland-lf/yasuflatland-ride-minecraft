@@ -11,6 +11,7 @@ import {
   asVehicleId,
 } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
+import { TEST_PLACER } from "../../shared/testHooks/freePayment";
 import type { BedrockRoofTentOccupantWorld } from "../bedrock/bedrockRoofTentOccupantWorld";
 import { roofTentEntity } from "../bedrock/bedrockRoofTentWorld";
 import {
@@ -49,6 +50,7 @@ export function registerTestRoofTent(
             dimensionId: asDimensionId("minecraft:overworld"),
             target: { clicked: cellOf({ x, y, z }) },
             yaw,
+            playerId: TEST_PLACER,
             slot: 0,
           });
         } else if (parts.length === 1 && lookup(id).status === "present") {
@@ -56,6 +58,7 @@ export function registerTestRoofTent(
             dimensionId: asDimensionId("minecraft:overworld"),
             target: { entityId: asVehicleId(id) },
             yaw: 0,
+            playerId: TEST_PLACER,
             slot: 0,
           });
         }

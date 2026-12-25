@@ -36,14 +36,13 @@ import {
   Vehicle,
 } from "../../../src/domain/vehicle/vehicle";
 import { defined } from "../../support/defined";
+import { FORWARD, IDLE } from "../../support/driveInputs";
 import { propertyValue, recordSteps } from "../../support/engineCommands";
 import { AIR_DRAG, GRAVITY, VERTICAL_DRAG } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
 import { waterSensors } from "../../support/waterDepth";
 
 const GROUND_FRICTION = 0.688;
-const IDLE: RawInput = { moveX: 0, moveY: 0, jump: false };
-const FORWARD: RawInput = { moveX: 0, moveY: 1, jump: false };
 
 function seatOffset(
   positions: readonly { x: number; z: number }[],
@@ -106,6 +105,7 @@ class FlightSim {
       }),
     );
     const out = this.vehicle.tick({
+      headlights: false,
       deckSeatInputs: [],
       tick: this.tick++,
       riders,
@@ -324,6 +324,7 @@ describe("Vehicle in flight (ADR 0021)", () => {
     let hits = 0;
     for (let i = 0; i < 40; i++) {
       const out = sim.vehicle.tick({
+        headlights: false,
         deckSeatInputs: [],
         tick: sim.tick++,
         riders: [],

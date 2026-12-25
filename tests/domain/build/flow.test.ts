@@ -80,6 +80,7 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { dirt, stone } from "../../support/buildValues";
 
 // Aligned corners exercise the line and horizontal rectangle branches.
 const boxCorner = cellIn(15);
@@ -89,8 +90,6 @@ const base = cell.map((c) =>
 );
 const dim = asDimensionId("minecraft:overworld");
 const other = asDimensionId("minecraft:nether");
-const stone = blockStateOf("minecraft:stone");
-const dirt = blockStateOf("minecraft:dirt");
 const materials = fc
   .tuple(
     fc.string(),

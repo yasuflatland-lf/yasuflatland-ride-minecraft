@@ -32,7 +32,7 @@ describe("HitChair (ADR 0122)", () => {
       expect(results).toEqual([false, false, true]);
       expect(world.dropped).toEqual([CHAIR]);
       expect(world.removed).toEqual([CHAIR]);
-      expect(read).toHaveBeenCalledExactlyOnceWith(CHAIR, playerId);
+      expect(read).toHaveBeenCalledExactlyOnceWith(CHAIR);
       expect(remove).toHaveBeenCalledBefore(drop);
       expect(world.hints).toEqual(
         playerId

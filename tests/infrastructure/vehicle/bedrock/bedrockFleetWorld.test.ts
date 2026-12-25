@@ -122,7 +122,6 @@ describe("BedrockFleetWorld drop and removal (ADR 0038, 0063)", () => {
         item: ITEM_TYPE[kind],
         dimension: dimension.id,
         at: car.location,
-        receiver: undefined,
       });
       expect(dimension.spawnItem).not.toHaveBeenCalled();
     },

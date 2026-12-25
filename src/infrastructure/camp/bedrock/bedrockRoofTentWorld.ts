@@ -10,22 +10,14 @@ import type {
 import { ROOF_TENT_SPEC } from "../../../domain/camp/spec";
 import type { Cell } from "../../../domain/shared/cells";
 import { decodeHost, encodeHost } from "../../../domain/shared/hosted";
-import {
-  asPlayerId,
-  type DimensionId,
-  type PlayerId,
-} from "../../../domain/shared/ids";
+import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Paint } from "../../../domain/shared/paint";
 import type { RoofTentShell } from "../../../domain/shared/roofTent";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { blockIn } from "../../shared/blocks";
 import { paintEvent } from "../../shared/dyes";
 import { loadedEntityIds } from "../../shared/entities";
-import {
-  fixedGiveBack,
-  gearAdapter,
-  isGearNear,
-} from "../../shared/gearEntity";
+import { fixedItem, gearAdapter, isGearNear } from "../../shared/gearEntity";
 import { paidItem } from "../../shared/groundCells";
 import {
   giveOrDrop,
@@ -54,7 +46,7 @@ const ROOF_TENT_REFUSAL_MESSAGE: Readonly<Record<RoofTentRefusal, string>> = {
 
 const roofTents = gearAdapter<RoofTentId>({
   typeIds: ROOF_TENT_TYPE,
-  giveBackOf: fixedGiveBack(ROOF_TENT_ITEM, ROOF_TENT_SPEC.giveBack),
+  itemOf: fixedItem(ROOF_TENT_ITEM),
 });
 export const roofTentEntity = roofTents.entity;
 
@@ -129,12 +121,6 @@ export class BedrockRoofTentWorld implements RoofTentWorld {
 
   isRemoving(id: RoofTentId): boolean {
     return this.removing.has(id);
-  }
-  ownerOf(id: RoofTentId): PlayerId | undefined {
-    const value = roofTentEntity(id)?.getDynamicProperty(
-      ROOF_TENT_OWNER_PROPERTY,
-    );
-    return typeof value === "string" ? asPlayerId(value) : undefined;
   }
   hostOf(id: RoofTentId) {
     const value = roofTentEntity(id)?.getDynamicProperty(
