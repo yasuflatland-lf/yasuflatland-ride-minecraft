@@ -1,9 +1,9 @@
 import { type Player, system } from "@minecraft/server";
 import { ModalFormData } from "@minecraft/server-ui";
-import type { ListStructures } from "../../../application/build/listStructures";
-import type { MenuChoices } from "../../../application/build/menuChoices";
-import type { BuildBlockWorld } from "../../../application/build/ports/blocks";
-import type { BuildFeedback } from "../../../application/build/ports/feedback";
+import type {
+  MenuChoices,
+  MenuStep,
+} from "../../../application/build/menuChoices";
 import { liftOf } from "../../../domain/build/clipboard/clipboard";
 import {
   type BuildMenuEntryId,
@@ -16,30 +16,18 @@ import {
   pasteMenu,
   placerMenu,
   type RootEntryId,
-  stairContentsMenu,
   type TerrainEntryId,
-  terraceMenu,
-  terrainMenu,
   type UtilityEntryId,
-  utilityMenu,
 } from "../../../domain/build/flow/menu";
 import type { BuildFlow } from "../../../domain/build/flow/state";
 import { isRoofKind } from "../../../domain/build/roof/roof";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
 import { BUILD_SPEC } from "../../../domain/build/spec";
-import {
-  type StairContents,
-  type StairOp,
-  TERRACE_ROLES,
+import type {
+  StairContents,
+  StairOp,
 } from "../../../domain/build/stairs/contents";
-import { stairCellCount } from "../../../domain/build/stairs/roles";
 import type { StructureInfo } from "../../../domain/build/structure/info";
-import {
-  fillBelowBox,
-  removeAboveBox,
-  terrainAreaOf,
-  terrainSides,
-} from "../../../domain/build/terrain/area";
 import { asPlayerId } from "../../../domain/shared/ids";
 import { chooseFromForm, chooseFromFormResult } from "../../shared/choiceForm";
 import { createExclusiveGuard } from "../../shared/exclusiveForm";
@@ -88,138 +76,153 @@ export class BedrockBuildMenus implements BuildMenus {
   constructor(
     private readonly repo: BuildSessionRepository,
     private readonly choices: MenuChoices,
-    private readonly world: Pick<BuildBlockWorld, "heightRange">,
-    private readonly listStructures: Pick<
-      ListStructures,
-      "firstStep" | "rowsOf"
-    >,
-    private readonly feedback: Pick<BuildFeedback, "showMessage">,
   ) {}
 
-  showStructurePicker(player: Player): Promise<void> {
-    return this.exclusive(player, () => this.structurePicker(player));
+  private async runMenu(player: Player, step: MenuStep): Promise<void> {
+    while (player.isValid && step !== "done") {
+      switch (step) {
+        case "root":
+        case "build":
+          step = await this.shapeForm(player, step);
+          break;
+        case "placer":
+          step = await this.placerForm(player);
+          break;
+        case "structurePicker":
+          step = await this.structurePicker(player);
+          break;
+        case "contents":
+          return this.contents(player);
+        case "terrainConfirm":
+          return this.terrainConfirm(player);
+        default: {
+          const exhaustive: never = step;
+          return exhaustive;
+        }
+      }
+    }
   }
 
-  private async structurePicker(player: Player): Promise<void> {
+  showStructurePicker(player: Player): Promise<void> {
+    return this.exclusive(player, () =>
+      this.runMenu(player, "structurePicker"),
+    );
+  }
+
+  private async structurePicker(player: Player): Promise<MenuStep> {
     const playerId = asPlayerId(player.id);
-    while (true) {
-      const { packs, direct, typed, dropped } = this.listStructures.firstStep();
-      const answer = await chooseFromFormResult<string>(
-        player,
-        BUILD_FORM.pickStructureTitle,
-        [
-          ...packs.map((pack) => ({
-            id: `pack:${pack}`,
-            label: { translate: BUILD_FORM.structurePack, with: [pack] },
-          })),
-          ...direct.map(structureButton),
-          ...typed.map(structureButton),
-          { id: "type-name:", textKey: BUILD_FORM.typeName },
-        ],
-        dropped
-          ? {
-              translate: BUILD_FORM.packsDropped,
-              with: [String(BUILD_SPEC.placerAnnouncedMemoryLimit)],
-            }
-          : undefined,
-      );
-      if (!player.isValid || answer.status !== "answered") return;
-      let choice = answer.choice;
-      if (choice.startsWith("pack:")) {
-        const pack = choice.slice("pack:".length);
-        const rows = this.listStructures.rowsOf(pack);
-        if (!rows.length) {
-          this.feedback.showMessage(playerId, { message: "structureNotFound" });
-          continue;
-        }
-        const selection = await chooseFromFormResult<string>(
-          player,
-          BUILD_FORM.pickStructureTitle,
-          [
-            ...rows.map(structureButton),
-            { id: "back", textKey: BUILD_FORM.back },
-          ],
-          { translate: BUILD_FORM.structurePackBody, with: [pack] },
-        );
-        if (!player.isValid || selection.status !== "answered") return;
-        if (selection.choice === "back") continue;
-        choice = selection.choice;
-      }
-      if (choice === "type-name:") {
-        const response = await new ModalFormData()
-          .title({ translate: BUILD_FORM.typeName })
-          .textField({ translate: BUILD_FORM.typeNameLabel }, "")
-          .show(player);
-        const value = response.formValues?.[0];
-        if (!player.isValid || response.canceled || typeof value !== "string")
-          return;
-        const name = value.trim();
-        if (name) this.choices.chooseStructure(playerId, name, true);
-      } else {
-        this.choices.chooseStructure(
-          playerId,
-          choice.slice("structure:".length),
-          false,
-        );
-      }
-      return;
-    }
+    const { packs, direct, typed, dropped } =
+      this.choices.openStructurePicker();
+    const answer = await chooseFromFormResult<string>(
+      player,
+      BUILD_FORM.pickStructureTitle,
+      [
+        ...packs.map((pack) => ({
+          id: `pack:${pack}`,
+          label: { translate: BUILD_FORM.structurePack, with: [pack] },
+        })),
+        ...direct.map(structureButton),
+        ...typed.map(structureButton),
+        { id: "type-name:", textKey: BUILD_FORM.typeName },
+      ],
+      dropped
+        ? {
+            translate: BUILD_FORM.packsDropped,
+            with: [String(BUILD_SPEC.placerAnnouncedMemoryLimit)],
+          }
+        : undefined,
+    );
+    if (!player.isValid || answer.status !== "answered") return "done";
+    const choice = answer.choice;
+    if (choice.startsWith("pack:"))
+      return this.structurePackForm(player, choice.slice("pack:".length));
+    if (choice === "type-name:") return this.typeStructureName(player);
+    this.choices.chooseStructure(
+      playerId,
+      choice.slice("structure:".length),
+      false,
+    );
+    return "done";
+  }
+
+  private async structurePackForm(
+    player: Player,
+    pack: string,
+  ): Promise<MenuStep> {
+    const playerId = asPlayerId(player.id);
+    const rows = this.choices.openStructurePack(pack, playerId);
+    if (!rows.length) return "structurePicker";
+    const answer = await chooseFromFormResult<string>(
+      player,
+      BUILD_FORM.pickStructureTitle,
+      [...rows.map(structureButton), { id: "back", textKey: BUILD_FORM.back }],
+      { translate: BUILD_FORM.structurePackBody, with: [pack] },
+    );
+    if (!player.isValid || answer.status !== "answered") return "done";
+    if (answer.choice === "back") return "structurePicker";
+    this.choices.chooseStructure(
+      playerId,
+      answer.choice.slice("structure:".length),
+      false,
+    );
+    return "done";
+  }
+
+  private async typeStructureName(player: Player): Promise<MenuStep> {
+    const response = await new ModalFormData()
+      .title({ translate: BUILD_FORM.typeName })
+      .textField({ translate: BUILD_FORM.typeNameLabel }, "")
+      .show(player);
+    const value = response.formValues?.[0];
+    if (!player.isValid || response.canceled || typeof value !== "string")
+      return "done";
+    const name = value.trim();
+    if (name) this.choices.chooseStructure(asPlayerId(player.id), name, true);
+    return "done";
   }
 
   showShapeMenu(player: Player): Promise<void> {
-    return this.exclusive(player, () => this.shapeMenus(player, "root"));
+    return this.exclusive(player, () => this.runMenu(player, "root"));
   }
 
-  private async shapeMenus(
+  private async shapeForm(
     player: Player,
     level: "root" | "build",
-  ): Promise<void> {
+  ): Promise<MenuStep> {
     const playerId = asPlayerId(player.id);
-    while (true) {
-      const flow = this.repo.get(playerId)?.flow;
-      if (
-        flow?.kind !== "selected" ||
-        (level === "build" && flow.menuLevel !== level)
-      )
-        return;
-      const entries =
-        level === "root"
-          ? this.choices.openShapeMenu(playerId, system.currentTick)
-          : buildMenu(flow);
-      const opened = this.repo.get(playerId)?.flow;
-      const answer = await chooseFromFormResult(
-        player,
-        level === "root" ? BUILD_FORM.shapeTitle : BUILD_FORM.buildShapeTitle,
-        entries.map((entry) => ({
-          id: entry.id,
-          textKey: menuLabel(entry),
-        })),
-      );
-      if (!player.isValid) return;
-      const current = this.repo.get(playerId)?.flow;
-      if (current !== opened) return;
-      const choice =
-        answer.status === "answered"
-          ? answer.choice
-          : level === "build"
-            ? "back"
-            : undefined;
-      if (!this.choices.chooseShape(playerId, choice, system.currentTick))
-        return;
-      if (choice === "buildShape" || choice === "back") {
-        level = choice === "buildShape" ? "build" : "root";
-        continue;
-      }
-      const next = this.repo.get(playerId)?.flow;
-      if (next?.kind === "terrainConfirm") await this.terrainConfirm(player);
-      if (next?.kind === "heightStep" && next.heightLocked)
-        await this.contents(player);
-      return;
-    }
+    const flow = this.repo.get(playerId)?.flow;
+    if (
+      flow?.kind !== "selected" ||
+      (level === "build" && flow.menuLevel !== level)
+    )
+      return "done";
+    const entries =
+      level === "root"
+        ? this.choices.openShapeMenu(playerId, system.currentTick)
+        : buildMenu(flow);
+    const opened = this.repo.get(playerId)?.flow;
+    const answer = await chooseFromFormResult(
+      player,
+      level === "root" ? BUILD_FORM.shapeTitle : BUILD_FORM.buildShapeTitle,
+      entries.map((entry) => ({
+        id: entry.id,
+        textKey: menuLabel(entry),
+      })),
+    );
+    if (!player.isValid) return "done";
+    const current = this.repo.get(playerId)?.flow;
+    if (current !== opened) return "done";
+    const choice =
+      answer.status === "answered"
+        ? answer.choice
+        : level === "build"
+          ? "back"
+          : undefined;
+    return this.choices.chooseShape(playerId, choice, system.currentTick);
   }
 
   showContentsMenu(player: Player): Promise<void> {
-    return this.exclusive(player, () => this.contents(player));
+    return this.exclusive(player, () => this.runMenu(player, "contents"));
   }
 
   showStairContentsMenu(player: Player): Promise<void> {
@@ -235,44 +238,36 @@ export class BedrockBuildMenus implements BuildMenus {
       const playerId = asPlayerId(player.id);
       const flow = this.repo.get(playerId)?.flow;
       if (flow?.kind !== "stairContents" || flow.op !== op) return;
-      const terrace = op === "terrace";
       await this.answerOrCancel(
         player,
         flow,
-        () =>
-          chooseFromForm(
+        () => {
+          const form = this.choices.openStairMenu(flow);
+          return chooseFromForm(
             player,
-            terrace ? BUILD_FORM.terraceTitle : BUILD_FORM.stairContentsTitle,
-            terrace
-              ? terraceMenu(flow).map((entry) => ({
+            form.op === "terrace"
+              ? BUILD_FORM.terraceTitle
+              : BUILD_FORM.stairContentsTitle,
+            form.op === "terrace"
+              ? form.entries.map((entry) => ({
                   id: entry.id,
                   textKey: menuLabel(entry),
                 }))
-              : stairContentsMenu(flow).map(({ id }) => ({
+              : form.entries.map(({ id }) => ({
                   id,
                   textKey: stairLabels[id],
                 })),
-            terrace
+            form.op === "terrace"
               ? {
                   translate: BUILD_FORM.terraceBody,
-                  with: [
-                    String(
-                      stairCellCount(
-                        flow.staircase,
-                        TERRACE_ROLES,
-                        this.world.heightRange(flow.start.dimensionId),
-                      ),
-                    ),
-                  ],
+                  with: [String(form.count)],
                 }
               : undefined,
-          ),
+          );
+        },
         (id) => {
-          const choose = terrace ? "chooseTerrace" : "chooseStairContents";
-          this.choices[choose](playerId, id);
-          // A refused edit leaves the fixed goal in place, but the form has closed.
-          if (this.repo.get(playerId)?.flow === flow)
-            this.choices[choose](playerId, "cancel");
+          if (op === "terrace") this.choices.chooseTerrace(playerId, id);
+          else this.choices.chooseStairContents(playerId, id);
         },
       );
     });
@@ -295,16 +290,14 @@ export class BedrockBuildMenus implements BuildMenus {
   }
 
   showUtilityMenu(player: Player): Promise<void> {
-    if (this.repo.get(asPlayerId(player.id))?.flow.kind === "selected")
-      return this.showShapeMenu(player);
     return this.exclusive(player, async () => {
       const playerId = asPlayerId(player.id);
-      const session = this.repo.get(playerId);
-      if (!session) return;
+      const entries = this.choices.openUtility(playerId);
+      if (entries === "root") return this.runMenu(player, entries);
       const id = await chooseFromForm(
         player,
         BUILD_FORM.utilityTitle,
-        utilityMenu(session).map((entry) => ({
+        entries.map((entry) => ({
           id: entry.id,
           textKey: menuLabel(entry),
         })),
@@ -320,7 +313,7 @@ export class BedrockBuildMenus implements BuildMenus {
       const session = this.repo.get(playerId);
       if (session?.flow.kind !== "pasteAim") return;
       if (session.clipboard?.contents.kind === "borrowed")
-        return this.placerMenu(player);
+        return this.runMenu(player, "placer");
       const id = await chooseFromForm(
         player,
         BUILD_FORM.utilityTitle,
@@ -333,30 +326,26 @@ export class BedrockBuildMenus implements BuildMenus {
     });
   }
 
-  private async placerMenu(player: Player): Promise<void> {
+  private async placerForm(player: Player): Promise<MenuStep> {
     const playerId = asPlayerId(player.id);
-    while (player.isValid) {
-      const session = this.repo.get(playerId);
-      const clipboard = session?.clipboard;
-      if (
-        session?.flow.kind !== "pasteAim" ||
-        clipboard?.contents.kind !== "borrowed"
-      )
-        return;
-      const id = await chooseFromForm(
-        player,
-        BUILD_FORM.placerTitle,
-        placerMenu().map((entry) => ({
-          id: entry.id,
-          textKey: menuLabel(entry),
-        })),
-        { translate: BUILD_FORM.placerLift, with: [String(liftOf(clipboard))] },
-      );
-      if (!player.isValid) return;
-      const next = this.choices.choosePlacer(playerId, id);
-      if (next === "pickStructure") return this.structurePicker(player);
-      if (next !== "reopen") return;
-    }
+    const session = this.repo.get(playerId);
+    const clipboard = session?.clipboard;
+    if (
+      session?.flow.kind !== "pasteAim" ||
+      clipboard?.contents.kind !== "borrowed"
+    )
+      return "done";
+    const id = await chooseFromForm(
+      player,
+      BUILD_FORM.placerTitle,
+      placerMenu().map((entry) => ({
+        id: entry.id,
+        textKey: menuLabel(entry),
+      })),
+      { translate: BUILD_FORM.placerLift, with: [String(liftOf(clipboard))] },
+    );
+    if (!player.isValid) return "done";
+    return this.choices.choosePlacer(playerId, id);
   }
 
   private async contents(player: Player): Promise<void> {
@@ -380,45 +369,32 @@ export class BedrockBuildMenus implements BuildMenus {
   private async terrainConfirm(player: Player): Promise<void> {
     const playerId = asPlayerId(player.id);
     const flow = this.repo.get(playerId)?.flow;
-    if (flow?.kind !== "terrainConfirm") return;
-    const area = terrainAreaOf(
-      flow.selection.box,
-      flow.taps.from,
-      flow.taps.to,
-    );
-    const range = this.world.heightRange(flow.selection.dimensionId);
-    const box =
-      flow.op === "fillBelow"
-        ? fillBelowBox(area, range)
-        : removeAboveBox(area, range);
-    if (!box) {
-      this.choices.chooseTerrain(playerId, "confirm");
-      return;
-    }
-    const sides = terrainSides(area);
+    const form = this.choices.openTerrainConfirm(playerId);
+    if (!flow || !form) return;
+    const { op, entries, sides, minY, maxY } = form;
     await this.answerOrCancel(
       player,
       flow,
       () =>
         chooseFromForm(
           player,
-          flow.op === "fillBelow"
+          op === "fillBelow"
             ? BUILD_FORM.fillBelowTitle
             : BUILD_FORM.removeAboveTitle,
-          terrainMenu(flow).map((entry) => ({
+          entries.map((entry) => ({
             id: entry.id,
             textKey: menuLabel(entry),
           })),
           {
             translate:
-              flow.op === "fillBelow"
+              op === "fillBelow"
                 ? BUILD_FORM.fillBelowBody
                 : BUILD_FORM.removeAboveBody,
             with: [
               String(sides.x),
               String(sides.z),
-              String(box.min.y),
-              String(box.max.y),
+              String(minY),
+              String(maxY),
             ],
           },
         ),

@@ -120,44 +120,43 @@ function setup(packs: string[] = [], dropped = false) {
   const cases = menuCasesFor(repo, world);
   const refresh = vi.fn();
   const feedback = new FakeFeedback();
-  const choices = new MenuChoices(repo, cases, {
-    blocks: world,
-    feedback,
-    refresh,
-  });
+  const listStructures = {
+    firstStep: () => ({
+      dropped,
+      packs,
+      typed: [],
+      direct: [
+        {
+          name: structureHandle(packs.length ? "house" : "house:a"),
+          size: { x: 2, y: 3, z: 4 },
+        },
+        { name: structureHandle("world:b"), size: { x: 64, y: 384, z: 64 } },
+      ],
+    }),
+    rowsOf: (pack: string) =>
+      pack === "empty"
+        ? []
+        : [
+            {
+              name: structureHandle("house:cabin"),
+              size: { x: 3, y: 4, z: 5 },
+            },
+          ],
+  };
+  const choices = new MenuChoices(
+    repo,
+    { ...cases, listStructures },
+    {
+      blocks: world,
+      feedback,
+      refresh,
+    },
+  );
   const player = {
     id: playerId,
     isValid: true,
   } as unknown as Player;
-  const menus = new BedrockBuildMenus(
-    repo,
-    choices,
-    world,
-    {
-      firstStep: () => ({
-        dropped,
-        packs,
-        typed: [],
-        direct: [
-          {
-            name: structureHandle(packs.length ? "house" : "house:a"),
-            size: { x: 2, y: 3, z: 4 },
-          },
-          { name: structureHandle("world:b"), size: { x: 64, y: 384, z: 64 } },
-        ],
-      }),
-      rowsOf: (pack) =>
-        pack === "empty"
-          ? []
-          : [
-              {
-                name: structureHandle("house:cabin"),
-                size: { x: 3, y: 4, z: 5 },
-              },
-            ],
-    },
-    feedback,
-  );
+  const menus = new BedrockBuildMenus(repo, choices);
   return { repo, world, session, cases, player, menus, refresh, feedback };
 }
 function shapeAnswers(flow: BuildFlow, id: string): Answer[] {
@@ -370,20 +369,6 @@ it("offers Fill directly on a line without opening the build submenu", async () 
     style: "fill",
   });
 });
-
-it.each(["gable", "hip"] as const)(
-  "chooses %s and leaves height aiming active",
-  async (kind) => {
-    const { menus, player, cases } = setup();
-    ui.answers.push(...shapeAnswers(endpoint, kind));
-    await menus.showShapeMenu(player);
-    expect(cases.chooseHeighted.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-      kind,
-    });
-    expect(ui.forms).toHaveLength(2);
-  },
-);
 
 it("keeps a dismissed root selection and clears it on Cancel", async () => {
   const { session, menus, player, cases } = setup();
@@ -669,32 +654,6 @@ it.each([320, 128, 256, 512])(
 );
 
 it.each([
-  [320, OVERWORLD_RANGE.maxY],
-  [512, 511],
-  [128, 127],
-  [256, 255],
-])(
-  "confirms without a form for ceiling %i and floor %i",
-  async (ceiling, floor) => {
-    const { menus, player, cases, session, world } = setup();
-    world.heightRanges.set(overworld, { minY: 0, maxY: ceiling - 1 });
-    select(
-      session,
-      cellOf({ ...from, y: floor }),
-      cellOf({ ...to, y: floor }),
-      stone,
-      { minY: 0, maxY: ceiling - 1 },
-    );
-    ui.answers.push(removeAboveAnswer());
-    await menus.showShapeMenu(player);
-    expect(ui.forms).toHaveLength(1);
-    expect(cases.confirmTerrain.execute).toHaveBeenCalledExactlyOnceWith({
-      playerId,
-    });
-  },
-);
-
-it.each([
   ["Cancel", { selection: 1 }],
   ["closing the form", { canceled: true, cancelationReason: "UserClosed" }],
   ["an unanswered form", {}],
@@ -761,19 +720,6 @@ it("ignores a terrain answer after another confirmation replaces the flow", asyn
   await pending;
   expect(cases.confirmTerrain.execute).not.toHaveBeenCalled();
   expect(session.flow).toBe(replacement);
-});
-
-it("opens no confirmation when the area is too large", async () => {
-  const { menus, player, cases, session } = setup();
-  const area = select(session, from, cellOf({ x: 32, y: 60, z: 0 }));
-  ui.answers.push({
-    selection: shapeMenu(area).findIndex((e) => e.id === "removeAbove"),
-  });
-  await menus.showShapeMenu(player);
-  expect(ui.forms).toHaveLength(1);
-  const { freshEnd: _, ...shown } = area;
-  expect(session.flow).toEqual({ ...shown, rootShown: true });
-  expect(cases.confirmTerrain.execute).not.toHaveBeenCalled();
 });
 
 it("labels New copy and dispatches it through the paste menu with or without history", async () => {

@@ -420,7 +420,6 @@ export class FakeWorld
       item: id,
       dimension: asDimensionId("minecraft:overworld"),
       at: { x: 1, y: 2, z: 3 },
-      receiver: undefined,
     };
   }
   returnItem(itemReturn: ItemReturn) {

@@ -23,7 +23,7 @@ an undefined block, or a thrown block read defers folding without changing the
 entry, occupants, blocks, or item. The use case catches failures per tent,
 continues with the others, and returns the number still deferred.
 
-After the guard, eject occupants and use the existing playerless refund path.
+After the guard, eject occupants and capture the drop location before removal.
 Share take-down cleanup with normal removal: call `blocks.lay(id, entity, [])`,
 then sweep `LEGACY_CLEAR_BOX` for only `yasu_ride:tent_*` blocks before removing
 the registry entry, flap state, and entity. Do not reconstruct an old layout.
@@ -39,7 +39,7 @@ so that a deferred tent never overwrites its saved cells with the current layout
 
 Unloaded tents retain their registry entries and saved cells until a retry can
 fold them. The cell layer retains any unreadable saved cells for later cleanup.
-The refund remains a drop at the tent because the registry stores no owner.
+After removal, one item drops at the tent or its saved pose (0208).
 
 The in-game arena keeps the tent strip loaded through a lane ticking area and
 cannot reliably unload one tent without disrupting the lane. Mocked tests cover

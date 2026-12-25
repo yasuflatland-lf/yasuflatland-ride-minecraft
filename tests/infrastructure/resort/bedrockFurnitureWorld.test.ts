@@ -183,42 +183,34 @@ describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
     f.entity.isValid = false;
     expect(f.adapter.somethingOnTop(id)).toBe(false);
   });
-  it("charges and returns the matching item, with a fallback drop for server test hooks", () => {
+  it("charges and refunds the player but drops the recovered item at the furniture", () => {
     const f = fixture();
-    const receiver = {
+    const placer = {
       typeId: "minecraft:player",
       isValid: true,
       onScreenDisplay: { setActionBar: vi.fn() },
     };
     world.getEntity.mockImplementation((entityId) =>
-      entityId === player ? receiver : f.entity,
+      entityId === player ? placer : f.entity,
     );
     game.consumeHeld.mockReturnValue(true);
     expect(f.adapter.paymentFor(kind).consumeItem(player, 2)).toBe(true);
     expect(game.consumeHeld).toHaveBeenCalledExactlyOnceWith(
-      receiver,
+      placer,
       FURNITURE_IDS[kind].item,
       2,
     );
-    f.adapter.returnItem(
-      defined(f.adapter.itemReturnOf(id, player), "item return"),
-    );
+    f.adapter.returnItem(defined(f.adapter.itemReturnOf(id), "item return"));
     f.adapter.paymentFor(kind).refund(player, 2);
-    expect(game.giveOrDrop).toHaveBeenCalledTimes(2);
-    expect(game.giveOrDrop).toHaveBeenCalledWith(receiver, [
+    expect(game.giveOrDrop).toHaveBeenCalledOnce();
+    expect(game.giveOrDrop).toHaveBeenCalledWith(placer, [
       { typeId: FURNITURE_IDS[kind].item, amount: 1 },
     ]);
     f.adapter.showHitsLeft(player, 2);
-    expect(receiver.onScreenDisplay.setActionBar).toHaveBeenCalledWith({
+    expect(placer.onScreenDisplay.setActionBar).toHaveBeenCalledWith({
       translate: "yasu_ride.furniture.hits_left",
       with: ["2"],
     });
-    world.getEntity.mockImplementation((entityId) =>
-      entityId === player ? undefined : f.entity,
-    );
-    f.adapter.returnItem(
-      defined(f.adapter.itemReturnOf(id, player), "item return"),
-    );
     expect(f.dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
       { typeId: FURNITURE_IDS[kind].item, amount: 1 },
       f.entity.location,

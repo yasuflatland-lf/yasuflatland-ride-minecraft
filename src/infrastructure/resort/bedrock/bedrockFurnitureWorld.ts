@@ -48,13 +48,10 @@ const adapter = gearAdapter<FurnitureId>({
   typeIds: {
     has: (typeId) => furnitureKindOf(typeId, "entity") !== undefined,
   },
-  giveBackOf(entity) {
+  itemOf(entity) {
     const kind = furnitureKindOf(entity.typeId, "entity");
     if (kind === undefined) return undefined;
-    return {
-      item: FURNITURE_IDS[kind].item,
-      policy: FURNITURE_SPEC[kind].giveBack,
-    };
+    return FURNITURE_IDS[kind].item;
   },
 });
 const feedback = gearFeedback("furniture");

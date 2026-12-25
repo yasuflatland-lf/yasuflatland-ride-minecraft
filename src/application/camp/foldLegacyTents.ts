@@ -22,8 +22,8 @@ export class FoldLegacyTents {
           legacyTentClearCells(entry.pose),
           legacyTentExit(entry.pose),
         );
-        // The playerless refund needs the entity or registry location.
-        const itemReturn = this.world.itemReturnOf(entry.id, undefined);
+        // Removal deletes both sources of the drop location.
+        const itemReturn = this.world.itemReturnOf(entry.id);
         removeTent(this.world, entry.id, entry);
         if (itemReturn !== undefined) this.world.returnItem(itemReturn);
       } catch {

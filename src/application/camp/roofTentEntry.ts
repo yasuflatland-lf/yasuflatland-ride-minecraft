@@ -88,7 +88,7 @@ export class RoofTentEntry {
   private enterAndTrack(playerId: PlayerId, tentId: RoofTentId): void {
     if (!this.enter.execute({ playerId, tentId })) return;
     this.feet.set(playerId, disarm(this.feet.get(playerId) ?? NEW_FOOT_WATCH));
-    this.watch.track(playerId, tentId);
+    this.watch.track(playerId, tentId, true);
     this.menu.afterEntry(playerId, tentId);
   }
 }
