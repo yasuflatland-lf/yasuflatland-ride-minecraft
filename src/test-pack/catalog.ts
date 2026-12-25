@@ -436,6 +436,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "warp_name_normalisation",
+    file: "warp",
+    ticks: 1, // Estimate until the first BDS run.
+    features: ["warp"],
+    isolation: "exclusive",
+    needsArena: false,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "warp_registry_store",
     file: "warp",
     ticks: 5, // Estimate until the first BDS run.

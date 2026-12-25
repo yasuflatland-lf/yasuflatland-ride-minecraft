@@ -318,7 +318,12 @@ import {
 } from "./tent";
 import { toiletFlushTiming, toiletPlaceTakeBack } from "./toilet";
 import { toolboxCreativeSwitch, toolboxSpectatorKeeps } from "./toolbox";
-import { warpEngineProbes, warpRegistryStore, warpWorld } from "./warp";
+import {
+  warpEngineProbes,
+  warpNameNormalisation,
+  warpRegistryStore,
+  warpWorld,
+} from "./warp";
 import { warpFlow } from "./warpFlow";
 import { washstandPlaceTakeBack, washstandRunTiming } from "./washstand";
 
@@ -328,6 +333,7 @@ export type NoArenaRun = (onStep: StepSink) => Promise<Outcome>;
 export const NO_ARENA_SCENARIOS: Readonly<Record<string, NoArenaRun>> = {
   nav_map_delivery: navMapDelivery,
   nav_map_full_inventory: navMapFullInventory,
+  warp_name_normalisation: warpNameNormalisation,
 };
 
 export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {

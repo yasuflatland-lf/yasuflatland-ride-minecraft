@@ -6,12 +6,16 @@ import type {
   PlayerInteractWithBlockBeforeEvent,
   PlayerPlaceBlockAfterEvent,
 } from "@minecraft/server";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { OpenWarpList } from "../../../src/application/warp/openWarpList";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { WARP_SPEC } from "../../../src/domain/warp/spec";
 import { FormGuard } from "../../../src/infrastructure/shared/formGuard";
 import { registerFormItem } from "../../../src/infrastructure/shared/formItem";
+import { BedrockWarpMenus } from "../../../src/infrastructure/warp/bedrock/bedrockWarpMenus";
+import { BedrockWarpPlayers } from "../../../src/infrastructure/warp/bedrock/bedrockWarpPlayers";
+import { BedrockWarpWorld } from "../../../src/infrastructure/warp/bedrock/bedrockWarpWorld";
+import { SystemWarpTicks } from "../../../src/infrastructure/warp/bedrock/systemWarpTicks";
 import { registerWarpBlockInteract } from "../../../src/infrastructure/warp/handlers/blockInteract";
 import { registerWarpPlacement } from "../../../src/infrastructure/warp/handlers/placement";
 import { registerWarpRemoval } from "../../../src/infrastructure/warp/handlers/removal";
@@ -20,8 +24,9 @@ import {
   WARP_BLOCK_TYPE,
   WARP_TOOL_TYPE,
 } from "../../../src/infrastructure/warp/identifiers";
-
 import { installWarp } from "../../../src/infrastructure/warp/install";
+import { DynamicPropertyWarpRegistryStore } from "../../../src/infrastructure/warp/persistence/dynamicPropertyWarpRegistryStore";
+import { point } from "../../application/warp/fakes";
 
 vi.mock("@minecraft/server-ui", () => ({
   ModalFormData: vi.fn(),
@@ -411,4 +416,72 @@ it("skips a deferred tool flow after the player leaves and releases the lock", a
   await flush();
   expect(list.run).not.toHaveBeenCalled();
   expect(f.guard.tryOpen(asPlayerId(f.player.id), 100)).toBe(true);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+function installUnloadedWarps() {
+  const { player } = fixture();
+  const first = point(0);
+  const second = point(1);
+  vi.spyOn(DynamicPropertyWarpRegistryStore.prototype, "load").mockReturnValue({
+    points: [first, second],
+  });
+  vi.spyOn(BedrockWarpPlayers.prototype, "locationOf").mockReturnValue({
+    dimension: first.dimension,
+    position: player.location,
+  });
+  const choose = vi
+    .spyOn(BedrockWarpMenus.prototype, "chooseWarp")
+    .mockResolvedValueOnce({ kind: "warp", id: first.id })
+    .mockResolvedValueOnce({ kind: "warp", id: second.id });
+  vi.spyOn(BedrockWarpWorld.prototype, "presence").mockReturnValue("unloaded");
+  vi.spyOn(BedrockWarpWorld.prototype, "isStandable").mockReturnValue(false);
+  const teleport = vi
+    .spyOn(BedrockWarpWorld.prototype, "teleport")
+    .mockReturnValue(true);
+  const wait = vi
+    .spyOn(SystemWarpTicks.prototype, "wait")
+    .mockImplementation(() => new Promise<void>(() => {}));
+  game.run.mockImplementation((callback) => callback());
+  installWarp();
+  const press = async () => {
+    game.use.mock.calls[0]?.[0]({
+      source: player,
+      itemStack: { typeId: WARP_TOOL_TYPE },
+    });
+    await flush();
+  };
+  return { press, choose, teleport, wait, first, second };
+}
+
+it("reopens the Warp Tool and teleports again while the first arrival check is pending", async () => {
+  const { press, choose, teleport, wait, first, second } =
+    installUnloadedWarps();
+  await press();
+  expect(teleport).toHaveBeenCalledExactlyOnceWith("player", first.dimension, {
+    ...first.cell,
+    y: first.cell.y + 1,
+  });
+  expect(wait).toHaveBeenCalledOnce();
+
+  game.currentTick = WARP_SPEC.pressDebounceTicks + 1;
+  await press();
+  expect(choose).toHaveBeenCalledTimes(2);
+  expect(teleport).toHaveBeenNthCalledWith(2, "player", second.dimension, {
+    ...second.cell,
+    y: second.cell.y + 1,
+  });
+});
+
+it("logs a warp failure during the arrival check", async () => {
+  const { press, wait } = installUnloadedWarps();
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  wait.mockRejectedValueOnce(Error("arrival failed"));
+  await press();
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    expect.stringContaining("Warp flow failed: Error: arrival failed"),
+  );
 });

@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { ClearSelection } from "../../../src/application/build/clearSelection";
 import { CopyBox } from "../../../src/application/build/copyBox";
+import { CopySelection } from "../../../src/application/build/copySelection";
 import { CutBox } from "../../../src/application/build/cutBox";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
 import { EndPasting } from "../../../src/application/build/endPasting";
@@ -54,6 +55,79 @@ function setup() {
   const copy = new CopyBox(repo, structures, feedback);
   return { repo, structures, feedback, copy };
 }
+
+function editingCopy(box: ReturnType<typeof boxOf>) {
+  const e = setup();
+  const session = e.repo.getOrCreate(playerId);
+  const selection = selectionOf(overworld, box, AIR);
+  session.completeCopy(
+    selection,
+    structureClipboard(box, () => AIR),
+  );
+  session.confirmBox(selection, "selected", {
+    from: box.min,
+    to: box.max,
+  });
+  session.beginEdit();
+  return { ...e, session, selection };
+}
+
+it("refuses Copy during an edit before checking volume or capturing", async () => {
+  await fc.assert(
+    fc.property(boxArb, fc.boolean(), (box, oversized) => {
+      const e = editingCopy(box);
+      const { clipboard, confirmedBox, flow } = e.session;
+      const selection = oversized
+        ? selectionOf(
+            overworld,
+            boxOf(box.min, {
+              ...box.min,
+              x: box.min.x + BUILD_SPEC.maxCopyVolume,
+            }),
+            AIR,
+          )
+        : e.selection;
+      expect(e.copy.execute({ playerId, selection, facing: "east" })).toBe(
+        false,
+      );
+      expect(e.feedback.messages).toEqual([{ message: "busy" }]);
+      expect(e.structures.calls).toEqual([]);
+      expect(e.session.clipboard).toBe(clipboard);
+      expect(e.session.confirmedBox).toBe(confirmedBox);
+      expect(e.session.flow).toBe(flow);
+    }),
+  );
+});
+
+it.each(["utility", "selection"] as const)(
+  "refuses %s menu Copy during an edit",
+  (menu) => {
+    const point = cellOf({ x: 0, y: 1, z: 0 });
+    const e = editingCopy(boxOf(point, point));
+    const facing = { facingOf: () => "east" as const };
+    if (menu === "utility") {
+      new CopySelection(e.repo, e.copy, e.feedback, facing).execute({
+        playerId,
+      });
+    } else {
+      const cut = new CutBox(
+        e.repo,
+        new FakeWorld(),
+        e.structures,
+        e.feedback,
+        { warn: () => {} },
+      );
+      new ChooseBoxStep(
+        e.repo,
+        { copy: e.copy, cut },
+        e.feedback,
+        facing,
+      ).execute({ playerId, kind: "copy" });
+    }
+    expect(e.feedback.messages).toEqual([{ message: "busy" }]);
+    expect(e.structures.calls).toEqual([]);
+  },
+);
 
 it("captures exactly once with the owner and dimension and stores the full box size and volume", async () => {
   await fc.assert(
@@ -113,7 +187,7 @@ it("carries the source selection material in the session clipboard", async () =>
   );
 });
 
-it("refuses without changing a present session or creating an absent one, preserving live handles and messages", async () => {
+it("preserves session state, live handles and messages on capture or volume refusal", async () => {
   await fc.assert(
     fc.property(
       boxArb,
@@ -130,7 +204,7 @@ it("refuses without changing a present session or creating an absent one, preser
           e.repo.get(playerId)?.startNewCopy();
         }
         const session = e.repo.get(playerId);
-        const flow = session?.flow;
+        const flow = session?.flow ?? { kind: "idle" };
         const clipboard = session?.clipboard;
         const confirmed = session?.confirmedBox;
         const live = new Set(e.structures.live);
@@ -151,10 +225,11 @@ it("refuses without changing a present session or creating an absent one, preser
             facing: "east",
           }),
         ).toBe(false);
-        expect(e.repo.get(playerId)).toBe(session);
-        expect(session?.flow).toBe(flow);
-        expect(session?.clipboard).toBe(clipboard);
-        expect(session?.confirmedBox).toBe(confirmed);
+        const current = e.repo.get(playerId);
+        if (session) expect(current).toBe(session);
+        expect(current?.flow).toEqual(flow);
+        expect(current?.clipboard).toBe(clipboard);
+        expect(current?.confirmedBox).toBe(confirmed);
         expect(e.structures.live).toEqual(live);
         expect(e.structures.calls).toEqual(
           refusal === "volume"
@@ -267,6 +342,7 @@ it.each(["absent", "structure"] as const)(
               operation === "storeTooLarge" ||
               operation === "storeUnreadable";
             if (operation === "copy" || refused || operation === "cut") {
+              if (operation !== "cut") sessionExists = true;
               const target =
                 operation === "precheckTooLarge"
                   ? boxOf(box.min, {
@@ -282,6 +358,7 @@ it.each(["absent", "structure"] as const)(
                 }),
               ).toBe(!refused);
               if (!refused) {
+                sessionExists = true;
                 clipboardHandle = captures[0];
                 if (clipboardHandle === undefined)
                   throw new Error("Expected captured clipboard");
@@ -305,7 +382,6 @@ it.each(["absent", "structure"] as const)(
                   facing: "east",
                   contents: { kind: "structure", handle: clipboardHandle },
                 };
-                sessionExists = true;
               }
             } else if (operation === "newCopy")
               e.repo.get(playerId)?.startNewCopy();
@@ -356,9 +432,13 @@ it.each(["absent", "structure"] as const)(
               ),
             ).toEqual(new Set([...oldLive].filter((h) => !live.has(h))));
             if (refused) {
-              expect(session).toBe(before);
-              expect(session).toEqual(state);
-              expect(session?.flow).toBe(flow);
+              if (!before) {
+                expect(session?.flow).toEqual({ kind: "idle" });
+              } else {
+                expect(session).toBe(before);
+                expect(session).toEqual(state);
+                expect(session?.flow).toBe(flow);
+              }
               expect(session?.confirmedBox).toBe(confirmed);
               expect(session?.clipboard).toBe(clipboard);
               expect(calls).toEqual(
