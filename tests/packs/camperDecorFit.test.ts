@@ -1,6 +1,5 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import * as fc from "fast-check";
 import { beforeAll, expect, it } from "vitest";
 import { DECOR_SLOTS } from "../../src/domain/vehicle/kinds/camper/decor";
 import { slotsFor } from "../../src/domain/vehicle/kinds/camper/decorPlacing";
@@ -70,7 +69,7 @@ print(json.dumps(camper_decor_fit.SLOTS))
 // Three main runs peaked at 9.556 s, giving a 39 s timeout at 4x.
 it("derives dashboard acceptance from deterministic clearance checks of the generated models", {
   timeout: 39_000,
-}, async () => {
+}, () => {
   expect(table()).toBe(output);
   const rows: FitRow[] = JSON.parse(output);
   expect(rows.map((r) => r.id)).toEqual(
@@ -82,22 +81,18 @@ it("derives dashboard acceptance from deterministic clearance checks of the gene
     expect(DASHBOARD_SLOT_ITEMS[slot]).toEqual(
       rows.filter((r) => r[slot]).map((r) => r.id),
     );
-    await fc.assert(
-      fc.property(fc.constantFrom(...rows), (row) => {
-        const accepted = slotsFor(decorItemId(row.id)).some(
-          (s) => s.id === slot,
+    for (const row of rows) {
+      const accepted = slotsFor(decorItemId(row.id)).some((s) => s.id === slot);
+      expect(accepted, row.id).toBe(row[slot]);
+      if (accepted) {
+        expect(row.width, row.id).toBeLessThanOrEqual(
+          DASHBOARD_RECTANGLES[slot].width,
         );
-        expect(accepted).toBe(row[slot]);
-        if (accepted) {
-          expect(row.width).toBeLessThanOrEqual(
-            DASHBOARD_RECTANGLES[slot].width,
-          );
-          expect(row.depth).toBeLessThanOrEqual(
-            DASHBOARD_RECTANGLES[slot].depth,
-          );
-        }
-      }),
-    );
+        expect(row.depth, row.id).toBeLessThanOrEqual(
+          DASHBOARD_RECTANGLES[slot].depth,
+        );
+      }
+    }
   }
   expect(rows.filter((r) => r.dashboard_center)).toHaveLength(15);
   expect(rows.filter((r) => r.dashboard_left)).toHaveLength(8);

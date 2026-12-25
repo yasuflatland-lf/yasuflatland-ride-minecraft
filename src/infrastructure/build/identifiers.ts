@@ -79,6 +79,7 @@ export const BUILD_MESSAGE: Readonly<
   rotateTooLarge: "yasu_build.message.rotate_too_large",
   rotateBlocked: "yasu_build.message.rotate_blocked",
   rotateFailed: "yasu_build.message.rotate_failed",
+  rotateIncomplete: "yasu_build.message.rotate_incomplete",
   rotateDone: "yasu_build.message.rotate_done",
   copyUnreadable: "yasu_build.message.copy_unreadable",
   copied: "yasu_build.message.copied",

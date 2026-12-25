@@ -18,6 +18,7 @@ import {
   GAS_LANTERN_ON_TOP,
 } from "../../../src/infrastructure/camp/bedrock/topHosts";
 import { fakeTableWorld } from "./fakeTableWorld";
+import { placeOnCampTable } from "./onTable";
 
 const player = asPlayerId("player");
 const dimension = asDimensionId("overworld");
@@ -112,8 +113,11 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
               break;
             case "oven table":
               placed =
-                ovenActions.placeOnTable({ player: payer, table, slot }) ===
-                "placed";
+                placeOnCampTable(ovenActions, {
+                  player: payer,
+                  table,
+                  slot,
+                }) === "placed";
               spawn = world.spawnHosted;
               break;
             case "lantern ground":
@@ -122,8 +126,11 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
               break;
             case "lantern table":
               placed =
-                lanternActions.placeOnTable({ player: payer, table, slot }) ===
-                "placed";
+                placeOnCampTable(lanternActions, {
+                  player: payer,
+                  table,
+                  slot,
+                }) === "placed";
               spawn = world.spawnHosted;
               break;
             case "table":

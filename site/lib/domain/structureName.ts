@@ -13,10 +13,17 @@ export function parseStructureName(
   return ok(raw as StructureName);
 }
 
-export function suggestStructureName(fileName: string): string {
-  return fileName
+export function suggestStructureName(
+  fileName: string,
+  taken: ReadonlySet<string>,
+): string {
+  const name = fileName
     .replace(/\.mcstructure$/i, "")
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, "_")
     .slice(0, LIMITS.structureNameMaxLength);
+  if (/[a-z0-9]/.test(name)) return name;
+  let n = 1;
+  while (taken.has(`structure_${n}`)) n++;
+  return `structure_${n}`;
 }

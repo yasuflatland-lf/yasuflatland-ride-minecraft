@@ -59,11 +59,6 @@ export const PARASOL_SPEC = Object.freeze({
 // centred on the entity origin, so the tabletop host needs no centre offset.
 // Only lanterns and ovens stand on it; it takes no blocks.
 export const BEACH_CHAIR_SPEC = Object.freeze({
-  /**
-   * The bed outline local to the entity origin, in pixels (16 px per block).
-   * -z is the foot end and +z the head end; it leaves 1 px of the three cells free at each end.
-   */
-  bedOutline: Object.freeze({ minX: -8, maxX: 8, minZ: -23, maxZ: 23 }),
   /** The lying player's seat (hips 4.5 px ahead of the backrest hinge), local to the entity origin, in blocks. */
   seatOffset: Object.freeze({ x: 0, y: 0.5625, z: 0.3125 }),
   // round(7 x 16/12) from the 12 px wide bed. The photos put the seat at 0.18
@@ -79,6 +74,7 @@ export const BEACH_CHAIR_SPEC = Object.freeze({
   topLimit: 4,
   /** Layers of air needed above the floor so a lying player fits. */
   headroom: 2,
+  /** The bed leaves 1 px of the three cells free at each end. */
   cells: Object.freeze([
     Object.freeze({ ahead: 0, left: 0 }),
     Object.freeze({ ahead: 1, left: 0 }),
@@ -88,6 +84,7 @@ export const BEACH_CHAIR_SPEC = Object.freeze({
   recovery: GEAR_RECOVERY,
   giveBack: "hitter" satisfies GiveBackPolicy,
   refuses: RESORT_REFUSES,
+  dismountScanTicks: ticks(2),
   /** How often, in ticks, the leaning pose is sent again for late viewers. */
   poseRefreshTicks: ticks(20),
   /** Cells to the right of the middle cell; one clears the one-cell-wide bed. */

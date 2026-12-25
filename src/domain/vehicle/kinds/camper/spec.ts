@@ -82,6 +82,10 @@ export const CAMPER_SPEC = Object.freeze({
   bodyFront: 3.7, // the front bumper
   bodyRear: 3.9, // the rear ladder
   bodyHalfWidth: 1.5, // the tires' outer faces
+  // The camper's drive can move at most maxSpeed * MOTION.boostFlightScale / MOTION.frictionMin
+  // = 0.9 * 3 / 0.2 = 13.5 blocks per tick, rounded up to 14.
+  // The guard skips larger moves caused by outside forces like explosions or pistons.
+  bodyGuardMaxTravel: 14,
   // The farthest corner: the body reaches 4.14 in camper.geo.json, and the outer bumper
   // stand-in boxes reach hypot(1.5, 3.7 + 0.5) = 4.46 (ADR 0116, 0122)
   footprint: 4.5,
