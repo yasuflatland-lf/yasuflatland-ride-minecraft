@@ -7,6 +7,7 @@ import {
 import { chairYaw } from "../../../src/domain/camp/chair";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { playerId } from "../../support/buildValues";
 import { FakeChairWorld } from "./fakeChairWorld";
 
 const DIM = asDimensionId("minecraft:overworld");
@@ -168,13 +169,12 @@ it("refunds only a paid chair item when spawning fails", async () => {
         world.creative = creative;
         world.consumeResult = consumeOk;
         world.failSpawn = !spawnOk;
-        const playerId = hasPlayer ? asPlayerId("player") : undefined;
         const owesPayment = hasPlayer && !creative;
         const paid = owesPayment && consumeOk;
         const placed = new PlaceChair(world).execute({
           ...cmdOf(input),
           kind,
-          playerId,
+          playerId: hasPlayer ? playerId : undefined,
         });
         expect(placed).toBe((!owesPayment || paid) && spawnOk);
         expect(world.consumed).toEqual(

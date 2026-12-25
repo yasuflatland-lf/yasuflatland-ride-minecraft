@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { PressUndo } from "../../../src/application/build/pressUndo";
 import { RotateBox } from "../../../src/application/build/rotateBox";
 import { RotateSelection } from "../../../src/application/build/rotateSelection";
@@ -19,25 +18,15 @@ import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rota
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { selectionBoxOf } from "../../../src/test-pack/scenarios/support/buildSelection";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cell, WORLD_Y } from "../../support/arbitraries";
+import { buildFixture } from "../../support/buildFixture";
 import { tappedSelection } from "../../support/buildSelection";
 import { selectBetween, startAt } from "../../support/buildSession";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { playerId, stone } from "../../support/buildValues";
+import { cellKey, nether, overworld } from "./fakes";
 
-const playerId = asPlayerId("alex");
-const stone = blockStateOf("minecraft:stone");
 const origin = cellOf({ x: 0, y: 64, z: 0 });
 const wideBox = cellBox(origin, cellOf({ x: 4, y: 65, z: 1 }));
 // The input box must fit below the build ceiling before rotation.
@@ -55,13 +44,8 @@ const boxArb = fc
   );
 
 function setup(box: CellBox = wideBox) {
-  const world = new FakeWorld();
-  const players = new FakeBuildPlayers();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const feedback = new FakeFeedback();
-  const log = { warn: vi.fn() };
-  const session = repo.getOrCreate(playerId);
+  const { world, structures, repo, feedback, players, log, jobs, session } =
+    buildFixture();
   selectBetween(session, {
     dimensionId: overworld,
     from: box.min,
@@ -70,7 +54,6 @@ function setup(box: CellBox = wideBox) {
   });
   session.openSelectionMenu();
   const rotate = new RotateBox(repo, world, players, structures, feedback, log);
-  const jobs = new EditJobs(repo, world, feedback, log, players);
   const undo = new UndoEdit(
     repo,
     feedback,

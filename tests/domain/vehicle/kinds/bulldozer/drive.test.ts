@@ -58,12 +58,10 @@ import { ramHalfWidthLimit } from "../../../../../src/domain/vehicle/profile";
 import { DRIVER_SEAT } from "../../../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../../../src/domain/vehicle/spec";
 import { yaw } from "../../../../support/arbitraries";
+import { FORWARD, IDLE } from "../../../../support/driveInputs";
 import { propertyValue } from "../../../../support/engineCommands";
 import { type Body, engineStep } from "../../../../support/engineModel";
 import { waterSensors } from "../../../../support/waterDepth";
-
-const IDLE = { moveX: 0, moveY: 0, jump: false };
-const FORWARD = { ...IDLE, moveY: 1 };
 
 function tickMove(ctx: TickContext, out: DriveStep) {
   return {

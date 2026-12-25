@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { tapsForBox } from "../../../src/domain/build/flow/taps";
 import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
@@ -10,9 +9,9 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
 import { aimLiveHeight } from "../../support/buildSession";
+import { stone } from "../../support/buildValues";
 
 const dim = asDimensionId("minecraft:overworld");
-const stone = blockStateOf("minecraft:stone", {});
 
 it("places rotated terrain taps on opposite footprint corners and preserves their height limits", async () => {
   await fc.assert(
