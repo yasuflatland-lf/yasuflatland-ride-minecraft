@@ -70,6 +70,18 @@ it("ignores inserted decoration and wider whitespace runs in short names", async
   );
 });
 
+it.each([
+  ["Home\u2122", "home"],
+  ["Home\u203c", "home"],
+  ["Home\u3297", "home"],
+  ["e\u200b\u0301", "\u00e9"],
+])("matches stored and typed keys for %j", (raw, expected) => {
+  const stored = storedWarpName(raw);
+  const key = stored && warpNameKey(stored);
+  expect(key).toBe(typedKey(raw));
+  expect(key).toBe(expected);
+});
+
 it("matches legacy names to their cleaned keys before either length cut", async () => {
   await fc.assert(
     fc.property(rawWarpName, (raw) => {

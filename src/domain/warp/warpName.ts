@@ -89,5 +89,6 @@ export function defaultWarpName(taken: readonly WarpName[]): WarpName {
 }
 
 export function warpNameKey(name: WarpName): string {
-  return clean(name.normalize("NFKC")).toLowerCase();
+  // Clean legacy names first so emoji cannot turn into text and removed characters cannot block composition.
+  return clean(clean(name).normalize("NFKC")).toLowerCase();
 }
