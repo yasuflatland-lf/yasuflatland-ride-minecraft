@@ -15,15 +15,15 @@ export type HitScope = "perPlayer" | "perTarget";
 
 export interface HitRule {
   readonly scope: HitScope;
-  /** Consecutive hits required, as an integer of at least one. */
+  /** Length of the shortest run that can break the target, as a positive integer. */
   readonly hits: number;
-  /** Minimum contribution from any one hitter in the run. */
+  /** At least one hitter must land this many hits in the current run before the target can break. */
   readonly minBySamePlayer: number;
   /** A gap longer than this starts the count again. */
   readonly resetTicks: Ticks;
 }
 
-/** Validates the hit count and freezes the rule. */
+/** Validates `hits` and `minBySamePlayer` and freezes the rule. */
 export function hitRule(
   hits: number,
   resetTicks: Ticks,
