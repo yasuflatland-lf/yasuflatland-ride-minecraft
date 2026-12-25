@@ -5,7 +5,7 @@ import { CopySelection } from "../../../src/application/build/copySelection";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -22,7 +22,11 @@ it("reports noSelection on utility Copy after leaving idle build mode", () => {
   const session = repo.getOrCreate(playerId);
   const cell = cellOf({ x: 0, y: 64, z: 0 });
   session.confirmBox(
-    selectionOf(overworld, boxOf(cell, cell), blockStateOf("minecraft:stone")),
+    selectionOf(
+      overworld,
+      cellBox(cell, cell),
+      blockStateOf("minecraft:stone"),
+    ),
   );
   expect(session.flow.kind).toBe("idle");
 
@@ -63,7 +67,7 @@ it.each([
     session.tapAir(cellOf({ x: 2, y: 64, z: 2 }), OVERWORLD_RANGE);
   if (kind === "pasteAim") {
     const cell = cellOf({ x: 0, y: 64, z: 0 });
-    const box = boxOf(cell, cell);
+    const box = cellBox(cell, cell);
     const stone = blockStateOf("minecraft:stone");
     session.completeCopy(
       selectionOf(overworld, box, stone),

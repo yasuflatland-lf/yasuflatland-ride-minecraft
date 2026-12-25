@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { LiftPlacement } from "../../../src/application/build/liftPlacement";
 import { AIR } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
@@ -40,7 +40,7 @@ it("ignores absent sessions and owned clipboards without accessing memory", () =
   const lift = new LiftPlacement(repo, memory);
   expect(lift.execute({ playerId, delta: 1 })).toBe("ignored");
   const cell = cellOf({ x: 0, y: 0, z: 0 }),
-    box = boxOf(cell, cell);
+    box = cellBox(cell, cell);
   repo
     .getOrCreate(playerId)
     .completeCopy(selectionOf(nether, box, AIR), structureClipboard(box));

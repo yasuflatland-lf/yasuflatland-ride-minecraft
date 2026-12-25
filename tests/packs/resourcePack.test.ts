@@ -492,7 +492,7 @@ describe("Resource Pack submarine visuals (ADR 0040)", () => {
     .flatMap((b) => b.cubes ?? []);
 
   type Box = { min: Vec3; max: Vec3 };
-  const boxOf = (points: Vec3[]): Box => ({
+  const cellBox = (points: Vec3[]): Box => ({
     min: [0, 1, 2].map((i) =>
       Math.min(...points.map((p) => p[i] ?? 0)),
     ) as Vec3,
@@ -529,7 +529,7 @@ describe("Resource Pack submarine visuals (ADR 0040)", () => {
               : p,
           );
         }
-    return { cube: c, box: boxOf(corners) };
+    return { cube: c, box: cellBox(corners) };
   });
 
   it("registers the three submarine animations", () => {
@@ -637,7 +637,7 @@ describe("Resource Pack submarine visuals (ADR 0040)", () => {
       const outward = Math.sign(bone(name).pivot[0]);
       expect(Math.sign(submerged.bones[name].position[0]), name).toBe(outward);
       const points = posed(name);
-      const reach = boxOf(points);
+      const reach = cellBox(points);
       const near = boundedBodyCubes.filter((b) => overlaps(b.box, reach));
       const clash = points.find((p) =>
         near.some((b) => inBox(p, b.box) && insideCube(p, b.cube)),

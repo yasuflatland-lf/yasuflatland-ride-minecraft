@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   type Clipboard,
   clipboardOf,
@@ -18,7 +18,7 @@ import { FakeStructureStore } from "../../application/build/fakes/structureStore
 
 const player = asPlayerId("builder");
 const cell = cellOf({ x: 0, y: 0, z: 0 });
-const box = boxOf(cell, cell);
+const box = cellBox(cell, cell);
 const material = blockStateOf("minecraft:stone");
 const selection = selectionOf(overworld, box, material);
 const record = {
