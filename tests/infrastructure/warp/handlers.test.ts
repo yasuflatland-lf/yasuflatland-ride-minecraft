@@ -80,6 +80,7 @@ function fixture() {
     getComponent: vi.fn(() => ({ container: { addItem } })),
   };
   const block = {
+    isValid: true,
     typeId: WARP_BLOCK_TYPE,
     dimension,
     location: { x: 4, y: 5, z: 6 },
@@ -129,27 +130,54 @@ it("filters placement and rolls back a full registry with inventory overflow", a
   );
 });
 
-it.each(["registered", "unavailable"])(
-  "does not roll back %s placement",
-  async (result) => {
+it.each([
+  ["registered", "Survival", false, false],
+  ["registered", "Creative", false, false],
+  ["full", "Survival", true, true],
+  ["full", "Creative", true, false],
+  ["unavailable", "Survival", true, true],
+  ["unavailable", "Creative", true, false],
+] as const)(
+  "handles %s placement in %s",
+  async (result, mode, remove, refund) => {
     const f = fixture();
+    f.player.getGameMode.mockReturnValue(mode);
     registerWarpPlacement({ run: vi.fn().mockResolvedValue(result) }, f.guard);
     onPlayerPlaceBlock.mock.calls[0]?.[0]({ player: f.player, block: f.block });
     await flush();
-    expect(f.block.setType).not.toHaveBeenCalled();
-    expect(f.addItem).not.toHaveBeenCalled();
+    if (remove)
+      expect(f.block.setType).toHaveBeenCalledExactlyOnceWith("minecraft:air");
+    else expect(f.block.setType).not.toHaveBeenCalled();
+    if (refund)
+      expect(f.addItem).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ typeId: WARP_BLOCK_TYPE, amount: 1 }),
+      );
+    else expect(f.addItem).not.toHaveBeenCalled();
+    expect(f.dimension.spawnItem).not.toHaveBeenCalled();
   },
 );
 
-it("does not refund creative placements", async () => {
-  const f = fixture();
-  f.player.getGameMode.mockReturnValue("Creative");
-  registerWarpPlacement({ run: vi.fn().mockResolvedValue("full") }, f.guard);
-  onPlayerPlaceBlock.mock.calls[0]?.[0]({ player: f.player, block: f.block });
-  await flush();
-  expect(f.block.setType).toHaveBeenCalled();
-  expect(f.addItem).not.toHaveBeenCalled();
-});
+it.each(["full", "unavailable"])(
+  "leaves invalid or replaced blocks alone after %s",
+  async (result) => {
+    const run = vi.fn().mockResolvedValue(result);
+    registerWarpPlacement({ run }, fixture().guard);
+    for (const state of ["invalid", "replaced"]) {
+      const f = fixture();
+      onPlayerPlaceBlock.mock.calls[0]?.[0]({
+        player: f.player,
+        block: f.block,
+      });
+      if (state === "invalid") f.block.isValid = false;
+      else f.block.typeId = "minecraft:stone";
+      await flush();
+      expect(f.block.setType).not.toHaveBeenCalled();
+      expect(f.addItem).not.toHaveBeenCalled();
+      expect(f.dimension.spawnItem).not.toHaveBeenCalled();
+    }
+    expect(run).toHaveBeenCalledTimes(2);
+  },
+);
 
 it("filters removal using the broken permutation rather than the remaining block", () => {
   const f = fixture();
