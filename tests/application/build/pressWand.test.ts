@@ -1,23 +1,20 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { TrackGaze } from "../../../src/application/build/trackGaze";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
 import { enterHeightStep } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { nether } from "./fakes";
 import { wandFixture } from "./fakes/pressWand";
 
-const playerId = asPlayerId("builder");
 const player = { playerId, dimensionId: nether };
-const stone = blockStateOf("minecraft:stone");
 // Leave room in the Nether for the roof and stair goals above the start.
 const cells = fc
   .tuple(cell, fc.integer({ min: 0, max: 80 }))

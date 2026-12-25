@@ -9,8 +9,10 @@ import {
   equipmentBindings,
 } from "../../equipment/equipment";
 import { climbInput, type Form } from "../../motion/forms";
+import { NO_HANDBRAKE_NO_CREEP } from "../../motion/limits";
 import type { GroundInput, MotionResult } from "../../motion/motion";
 import { pivotGroundStep, pivotMediumStep } from "../../motion/pivot";
+import { mediumFor } from "../../motion/transforming";
 import {
   type HorizontalStepInput,
   TransformingDrive,
@@ -43,7 +45,7 @@ import {
   WIDE_BLADE_SWITCH,
 } from "./equipment";
 import { type CellClass, PaveTrail, paveStep } from "./paver";
-import { BULLDOZER_MOTION, BULLDOZER_TYRES } from "./profile";
+import { BULLDOZER_MOTION } from "./profile";
 import {
   type BladeRule,
   BULLDOZER_SPEC,
@@ -102,7 +104,7 @@ function pivotOrDriveStep(h: HorizontalStepInput): MotionResult {
     h.state,
     h.input.steer,
     velocity,
-    h.form === "submarine" ? h.spec.water : h.spec.air,
+    mediumFor(h.spec, h.form),
     h.limits,
   );
 }
@@ -183,7 +185,7 @@ export class BulldozerDrive extends TransformingDrive {
       restored,
       BULLDOZER_TRANSFORMING,
       BULLDOZER_MOTION,
-      BULLDOZER_TYRES,
+      NO_HANDBRAKE_NO_CREEP,
       {
         inputFor: bulldozerInput,
         horizontal: bulldozerHorizontalStep,

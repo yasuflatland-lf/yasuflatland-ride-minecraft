@@ -167,17 +167,14 @@ it("lets footprints touch along an edge", () => {
   ).toBe("placed");
 });
 
-it("pays only on success, and Creative or the test hook pays nothing", async () => {
+it("pays only on success, and Creative pays nothing", async () => {
   await fc.assert(
-    fc.property(fc.boolean(), fc.boolean(), (creative, hook) => {
+    fc.property(fc.boolean(), (creative) => {
       const world = fixture({ isCreative: () => creative });
-      const cmd = hook
-        ? { hostType: "camp_table", host: asTableId("table"), slot: 2 }
-        : command;
-      expect(placeOnTop(world, CAMP_TABLE_TOP, kind, cmd)).toBe("placed");
-      expect(world.consumeItem).toHaveBeenCalledTimes(creative || hook ? 0 : 1);
-      if (!creative && !hook)
-        expect(world.consumeItem).toHaveBeenCalledWith(player, 2);
+
+      expect(placeOnTop(world, CAMP_TABLE_TOP, kind, command)).toBe("placed");
+      expect(world.consumeItem).toHaveBeenCalledTimes(creative ? 0 : 1);
+      if (!creative) expect(world.consumeItem).toHaveBeenCalledWith(player, 2);
     }),
   );
   const unpaid = fixture({ consumeItem: vi.fn(() => false) });

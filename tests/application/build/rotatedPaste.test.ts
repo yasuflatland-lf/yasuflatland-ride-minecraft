@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { EndPasting } from "../../../src/application/build/endPasting";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
@@ -15,24 +14,13 @@ import type { QuarterTurn } from "../../../src/domain/build/rotation/quarterTurn
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
 import { structureClipboard } from "../../support/buildClipboard";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeGroundProbe,
-  FakeSessions,
-  FakeWorld,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { buildFixture } from "../../support/buildFixture";
+import { dirt, playerId, stone } from "../../support/buildValues";
+import { cellKey, FakeGroundProbe, overworld } from "./fakes";
 
-const playerId = asPlayerId("rotated");
-const stone = blockStateOf("minecraft:stone");
 const marker = blockStateOf("minecraft:gold_block");
-const dirt = blockStateOf("minecraft:dirt");
 const origin = fc
   .record({
     x: fc.integer({ min: -50, max: 50 }),
@@ -43,12 +31,15 @@ const origin = fc
 const turn = fc.constantFrom<QuarterTurn>(0, 1, 2, 3);
 
 function setup(block: Cell, turn: QuarterTurn) {
-  const world = new FakeWorld();
-  const store = new FakeStructureStore(world);
-  const repo = new FakeSessions(store);
-  const session = repo.getOrCreate(playerId);
-  const feedback = new FakeFeedback();
-  const players = new FakeBuildPlayers();
+  const {
+    world,
+    repo,
+    feedback,
+    players,
+    jobs,
+    session,
+    structures: store,
+  } = buildFixture();
   const source = cellBox(
     cellOf({ x: 0, y: 0, z: 0 }),
     cellOf({ x: 1, y: 1, z: 3 }),
@@ -84,7 +75,6 @@ function setup(block: Cell, turn: QuarterTurn) {
     tick: 100,
     sneaking: true,
   };
-  const jobs = new EditJobs(repo, world, feedback, { warn: () => {} }, players);
   const undo = new UndoEdit(
     repo,
     feedback,

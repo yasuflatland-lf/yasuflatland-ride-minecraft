@@ -26,6 +26,7 @@ import {
 import type { BuildFlow } from "../../../domain/build/flow/state";
 import { isRoofKind } from "../../../domain/build/roof/roof";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
+import { BUILD_SPEC } from "../../../domain/build/spec";
 import {
   type StairContents,
   type StairOp,
@@ -102,7 +103,7 @@ export class BedrockBuildMenus implements BuildMenus {
   private async structurePicker(player: Player): Promise<void> {
     const playerId = asPlayerId(player.id);
     while (true) {
-      const { packs, direct, typed } = this.listStructures.firstStep();
+      const { packs, direct, typed, dropped } = this.listStructures.firstStep();
       const answer = await chooseFromFormResult<string>(
         player,
         BUILD_FORM.pickStructureTitle,
@@ -115,6 +116,12 @@ export class BedrockBuildMenus implements BuildMenus {
           ...typed.map(structureButton),
           { id: "type-name:", textKey: BUILD_FORM.typeName },
         ],
+        dropped
+          ? {
+              translate: BUILD_FORM.packsDropped,
+              with: [String(BUILD_SPEC.placerAnnouncedMemoryLimit)],
+            }
+          : undefined,
       );
       if (!player.isValid || answer.status !== "answered") return;
       let choice = answer.choice;

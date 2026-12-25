@@ -1,8 +1,9 @@
 import { ticks } from "../../../shared/ticks";
 import type { CutRect } from "../../cutArea";
+import { BoostRule } from "../../motion/boost";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
-import { SUBMERGE } from "../../motion/water";
+import { submergePolicy } from "../../motion/water";
 export interface BladeRule extends CutRect {
   readonly bodyHeight: number;
   readonly minSpeed: number;
@@ -54,8 +55,6 @@ export const BULLDOZER_SPEC = Object.freeze({
   turnRate: 3,
   pivotStick: 0.35,
   grip: 1,
-  handbrakeGrip: 1,
-  creepSpeed: 0,
   // Read by steerYaw but without effect: the bulldozer never steers while driving.
   steerFullSpeed: 0.08,
   hopVelocity: MOTION.oneStepVelocity,
@@ -85,9 +84,6 @@ export const BULLDOZER_SPEC = Object.freeze({
   submarineStepProbeDrop: 0.5,
   gearDownHeight: 4,
   gearProbeOffset: 1.0,
-  maxBank: 0,
-  bankRate: 3,
-  bankSink: 0.03,
   doorOpenTicks: ticks(40),
   doorSteps: 10,
   // Beside the left door, outside the track (outer edge 18.8/16) by a player's half width
@@ -124,7 +120,12 @@ export const BULLDOZER_WIDE_BLADE: BladeRule = Object.freeze({
   halfWidth: 2 * BULLDOZER_SPEC.blade.halfWidth,
 });
 export const BULLDOZER_TRANSFORMING = transformingSpecOf(BULLDOZER_SPEC, {
-  boost: Object.freeze({ flightScale: MOTION.boostFlightScale }),
-  bankEasing: "constant",
-  waterPolicy: SUBMERGE,
+  boost: new BoostRule(MOTION.boostFlightScale),
+  waterPolicy: submergePolicy({
+    water: {
+      drag: BULLDOZER_SPEC.waterDrag,
+      maxSpeed: BULLDOZER_SPEC.maxWaterSpeed,
+    },
+    stepProbeDrop: BULLDOZER_SPEC.submarineStepProbeDrop,
+  }),
 });

@@ -1,11 +1,10 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
-import { asPlayerId } from "../../../src/domain/shared/ids";
+import { otherPlayerId, playerId } from "../../support/buildValues";
 import { roofTentHarness } from "./roofTentHarness";
 
-const playerId = asPlayerId("p"),
-  tentId = asRoofTentId("t");
+const tentId = asRoofTentId("t");
 const press = {
   playerId,
   tentId,
@@ -17,7 +16,7 @@ const press = {
 
 function setup() {
   const { world, players, entry, enter, watch, menu } = roofTentHarness({
-    players: [playerId, asPlayerId("q")],
+    players: [playerId, otherPlayerId],
     tents: [tentId],
   });
   return {
@@ -33,7 +32,7 @@ function setup() {
 
 it("shares each player's tick claim across deferred presses and proximity polls", async () => {
   const action = fc.record({
-    player: fc.constantFrom(playerId, asPlayerId("q")),
+    player: fc.constantFrom(playerId, otherPlayerId),
     poll: fc.boolean(),
     advance: fc.boolean(),
     sneaking: fc.boolean(),
