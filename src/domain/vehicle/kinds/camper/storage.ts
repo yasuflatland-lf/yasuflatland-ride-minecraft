@@ -1,4 +1,4 @@
-import { parseCell, sameCell } from "../../../shared/cells";
+import { sameCell } from "../../../shared/cells";
 import type { HoldPose } from "../../dock/floor";
 import type { EngineCommand } from "../../drive";
 import type { RestoredOf } from "../../entityContract";
@@ -79,13 +79,11 @@ export class CamperStorage {
     request: StoragePressRequest,
   ): StoragePress | undefined {
     let { cell, point } = request;
-    const pressed = parseCell(cell);
     const { tick, takeContents, eye, openOnly, drawersSideFace } = request;
     const byHeight =
       drawersSideFace &&
       point !== undefined &&
-      pressed !== undefined &&
-      sameCell(pressed, localCellAt(pose, DRAWER_COMPARTMENT));
+      sameCell(cell, localCellAt(pose, DRAWER_COMPARTMENT));
     const hit =
       !byHeight && point && eye
         ? drawerBlockHit(
@@ -99,8 +97,7 @@ export class CamperStorage {
         : undefined;
     const counter = drawerPressCell(pose, cell);
     if (counter && !byHeight) {
-      if (!hit?.door && (!pressed || !sameCell(pressed, counter)))
-        return undefined;
+      if (!hit?.door && !sameCell(cell, counter)) return undefined;
       if (eye && point && !hit?.door) return undefined;
       cell = counter;
     }

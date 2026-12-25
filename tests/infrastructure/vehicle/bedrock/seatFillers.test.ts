@@ -255,27 +255,25 @@ describe("SeatFillers (ADR 0120)", () => {
     expect(fillers.waitingRiders(asVehicleId("boat")).size).toBe(0);
   });
 
-  it("gives a waiting player's seat to a filler once they have waited too long or cannot get in", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom("refused", "far"), (failure) => {
-        const f = fixture();
-        const fillers = new SeatFillers();
-        seat(f, [undefined, "p1"]);
+  it("gives a waiting player's seat to a filler once they have waited too long or cannot get in", () => {
+    for (const failure of ["refused", "far"] as const) {
+      const f = fixture();
+      const fillers = new SeatFillers();
+      seat(f, [undefined, "p1"]);
+      layOn(f, fillers, [undefined, undefined, asPlayerId("p1")]);
+      expect(
+        fillers.waitingRiders(asVehicleId("boat")).has(asPlayerId("p1")),
+      ).toBe(true);
+      if (failure === "far")
+        (f.players.get("p1") as Fake).location = { x: 50, y: 64, z: 0 };
+      for (let tick = 0; tick < 10; tick++) {
+        // A vehicle that keeps refusing p1, as if they had just got off it.
+        if (failure === "far") f.endTick();
         layOn(f, fillers, [undefined, undefined, asPlayerId("p1")]);
-        expect(
-          fillers.waitingRiders(asVehicleId("boat")).has(asPlayerId("p1")),
-        ).toBe(true);
-        if (failure === "far")
-          (f.players.get("p1") as Fake).location = { x: 50, y: 64, z: 0 };
-        for (let tick = 0; tick < 10; tick++) {
-          // A vehicle that keeps refusing p1, as if they had just got off it.
-          if (failure === "far") f.endTick();
-          layOn(f, fillers, [undefined, undefined, asPlayerId("p1")]);
-        }
-        expect(fillers.waitingRiders(asVehicleId("boat")).size).toBe(0);
-        expect(listOf(f.vehicle)).toEqual(["F", "F", "F"]);
-      }),
-    );
+      }
+      expect(fillers.waitingRiders(asVehicleId("boat")).size).toBe(0);
+      expect(listOf(f.vehicle)).toEqual(["F", "F", "F"]);
+    }
   });
 
   it("does nothing when the list is already in place", () => {

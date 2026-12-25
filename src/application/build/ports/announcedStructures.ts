@@ -1,5 +1,7 @@
+import type { StructureName } from "../../../domain/build/placer/structureName";
+
 export interface AnnouncedStructures {
   /** Returns false when a new name did not fit the memory limit. */
-  add(names: readonly string[]): boolean;
-  names(): readonly string[];
+  add(names: readonly StructureName[]): boolean;
+  names(): readonly StructureName[];
 }

@@ -1,10 +1,9 @@
 // Implements BedWorld with @minecraft/server (ADR 0012, 0092).
 import { type Player, system, world } from "@minecraft/server";
 import type { BedWorld } from "../../application/shared/ports/bed";
-import { parseCell, sameCell } from "../../domain/shared/cells";
+import { type Cell, parseCell, sameCell } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { SLEEP } from "../../domain/shared/sleep";
-import type { Vec3 } from "../../domain/shared/vec";
 import { messageKey } from "./identifiers";
 
 interface PlayerLookup {
@@ -21,7 +20,7 @@ export class BedrockBedWorld implements BedWorld {
   setSpawnPoint(
     playerId: PlayerId,
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
   ): void {
     this.players.player(playerId)?.setSpawnPoint({
       dimension: world.getDimension(dimensionId),
@@ -34,19 +33,17 @@ export class BedrockBedWorld implements BedWorld {
   clearSpawnPoint(
     playerId: PlayerId,
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
   ): void {
     const player = this.players.player(playerId);
     if (!player) return;
     try {
       const spawn = player.getSpawnPoint();
       const spawnCell = parseCell(spawn);
-      const bedCell = parseCell(cell);
       if (
         spawn?.dimension.id === dimensionId &&
         spawnCell &&
-        bedCell &&
-        sameCell(spawnCell, bedCell)
+        sameCell(spawnCell, cell)
       ) {
         player.setSpawnPoint();
       }

@@ -207,9 +207,9 @@ describe("roof tent occupant", () => {
     world.spawns.set(cmd.tentId, [playerId]);
     world.spawns.set(asRoofTentId("another-tent"), [other]);
     const removed = new ClearRoofTentSpawn(world, bed, { warn: vi.fn() });
-    removed.removed(cmd.tentId, other);
-    removed.removed(cmd.tentId, other);
-    removed.removed(asRoofTentId("unused"), undefined);
+    removed.removed(cmd.tentId);
+    removed.removed(cmd.tentId);
+    removed.removed(asRoofTentId("unused"));
     expect(bed.clearSpawnPoint).toHaveBeenCalledExactlyOnceWith(
       playerId,
       world.dimensionOf(cmd.tentId),
@@ -256,7 +256,6 @@ describe("roof tent occupant", () => {
           );
           new ClearRoofTentSpawn(world, bed, { warn: vi.fn() }).removed(
             cmd.tentId,
-            undefined,
           );
           for (const id of setters) {
             expect(current.get(id)).toEqual(
@@ -282,7 +281,7 @@ describe("roof tent occupant", () => {
     vi.mocked(bed.clearSpawnPoint).mockImplementationOnce(() => {
       throw new Error("unavailable");
     });
-    new ClearRoofTentSpawn(world, bed, log).removed(cmd.tentId, undefined);
+    new ClearRoofTentSpawn(world, bed, log).removed(cmd.tentId);
     expect(vi.mocked(bed.clearSpawnPoint).mock.calls.map(([id]) => id)).toEqual(
       [playerId, other],
     );

@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { afterAll, describe, expect, it } from "vitest";
 import { startPythonWorker } from "../../support/pythonWorker";
 import {
@@ -64,36 +63,32 @@ describe("camper front panels (ADR 0226)", () => {
   const sideOf = (cube: Cube) =>
     Math.sign((cube.origin[0] ?? 0) + (cube.size[0] ?? 0) / 2);
 
-  it("leans both panels at one slope and folds them like the windshield, nose forward", async () => {
+  it("leans both panels at one slope and folds them like the windshield, nose forward", () => {
     expect(faceCubes).toHaveLength(4);
-    await fc.assert(
-      fc.property(fc.constantFrom(...faceCubes), (cube) => {
-        // Both rows of a panel turn the outer end back: the plan view is an obtuse isosceles triangle.
-        const side = sideOf(cube);
-        const [ux = 0, uy = 0, uz = 0] = turned(cube, [side, 0, 0]);
-        expect(ux * side).toBeGreaterThan(0.99);
-        expect(uy).toBeCloseTo(0, 6);
-        expect(uz).toBeCloseTo(Math.sin(rad(YAW)), 3);
-        const [, vy = 0, vz = 0] = turned(cube, [0, 1, 0]);
-        expect(vz / vy).toBeCloseTo(-0.15 / Math.cos(rad(YAW)), 2);
-      }),
-    );
+    for (const cube of faceCubes) {
+      // Both rows of a panel turn the outer end back: the plan view is an obtuse isosceles triangle.
+      const side = sideOf(cube);
+      const [ux = 0, uy = 0, uz = 0] = turned(cube, [side, 0, 0]);
+      expect(ux * side).toBeGreaterThan(0.99);
+      expect(uy).toBeCloseTo(0, 6);
+      expect(uz).toBeCloseTo(Math.sin(rad(YAW)), 3);
+      const [, vy = 0, vz = 0] = turned(cube, [0, 1, 0]);
+      expect(vz / vy).toBeCloseTo(-0.15 / Math.cos(rad(YAW)), 2);
+    }
   });
 
-  it("keeps every face cube on one plane per side, from the bumper to the sill", async () => {
+  it("keeps every face cube on one plane per side, from the bumper to the sill", () => {
     // The outer edge reaches z = -54.5 at the bumper and moves forward 0.15 per px of height.
     const planeZ = (x: number, y: number) =>
       -54.5 - 0.15 * (y - BOTTOM) + (Math.abs(x) - 24) * YAW_TAN;
-    await fc.assert(
-      fc.property(fc.constantFrom(...faceCubes), (cube) => {
-        for (const [x, y, z] of corners(cube)) {
-          const depth = z - planeZ(x, y);
-          expect(depth).toBeGreaterThan(-0.85);
-          expect(depth).toBeLessThan(1.1);
-          expect(Math.abs(x)).toBeLessThan(24.2);
-        }
-      }),
-    );
+    for (const cube of faceCubes) {
+      for (const [x, y, z] of corners(cube)) {
+        const depth = z - planeZ(x, y);
+        expect(depth).toBeGreaterThan(-0.85);
+        expect(depth).toBeLessThan(1.1);
+        expect(Math.abs(x)).toBeLessThan(24.2);
+      }
+    }
     const ys = faceCubes.flatMap((cube) => corners(cube).map(([, y]) => y));
     expect(Math.min(...ys)).toBeCloseTo(BOTTOM, 0);
     expect(Math.max(...ys)).toBeGreaterThan(33.9);

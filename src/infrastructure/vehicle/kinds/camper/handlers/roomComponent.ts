@@ -3,11 +3,11 @@ import {
   type Player,
   system,
 } from "@minecraft/server";
+import { type Cell, cellOf } from "../../../../../domain/shared/cells";
 import {
   asDimensionId,
   type VehicleId,
 } from "../../../../../domain/shared/ids";
-import type { Vec3 } from "../../../../../domain/shared/vec";
 import { heldTypeId } from "../../../../shared/heldItem";
 import type { DockLayer } from "../../../bedrock/dockLayer";
 
@@ -15,7 +15,7 @@ export type DockOwner = DockLayer["cellOwner"];
 
 interface RoomPress<P extends Player | undefined> {
   readonly vehicleId: VehicleId;
-  readonly cell: Vec3;
+  readonly cell: Cell;
   readonly player: P;
   readonly event: BlockComponentPlayerInteractEvent;
 }
@@ -47,7 +47,7 @@ export function registerRoomComponent<P extends Player | undefined>(
           (!player || heldTypeId(player) !== undefined)
         )
           return;
-        const cell = event.block.location;
+        const cell = cellOf(event.block.location);
         const vehicleId = owner(asDimensionId(event.dimension.id), cell);
         if (vehicleId === undefined) return;
         // The overloads require a player only for the gate that checked for one.

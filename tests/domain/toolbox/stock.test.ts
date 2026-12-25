@@ -1,17 +1,53 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
+  asToolItemId,
   defineStock,
   itemsToGive,
   type Supply,
+  stockOf,
   TOOLBOX_GROUPS,
-  type ToolItemId,
 } from "../../../src/domain/toolbox/stock";
 
 const item = (id: string, supply: Supply = "single") => ({
-  id: id as ToolItemId,
+  id: asToolItemId(id),
   supply,
 });
+
+it("preserves group and item order and resupplies only vehicles and warp blocks", async () => {
+  const list = fc.array(fc.string(), { minLength: 1 });
+  await fc.assert(
+    fc.property(
+      fc.record({
+        vehicles: list,
+        building: list,
+        warpTool: fc.string(),
+        warpBlock: fc.string(),
+        equipment: list,
+      }),
+      (ids) => {
+        const { vehicles, building, warpTool, warpBlock, equipment } = ids;
+        const ordered = [
+          ...vehicles,
+          ...building,
+          warpTool,
+          warpBlock,
+          ...equipment,
+        ];
+        fc.pre(new Set(ordered).size === ordered.length);
+        const stock = stockOf(ids);
+        expect(Object.keys(stock)).toEqual(TOOLBOX_GROUPS);
+        expect(
+          Object.values(stock).map((group) => group.map((entry) => entry.id)),
+        ).toEqual([vehicles, building, [warpTool, warpBlock], equipment]);
+        const repeat = new Set([...vehicles, warpBlock]);
+        for (const entry of Object.values(stock).flat())
+          expect(entry.supply).toBe(repeat.has(entry.id) ? "each" : "single");
+      },
+    ),
+  );
+});
+
 const groups = {
   vehicles: [item("v")],
   building: [item("b")],

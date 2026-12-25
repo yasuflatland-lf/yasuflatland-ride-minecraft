@@ -15,16 +15,14 @@ import type { ShowVehicleHints } from "../../../application/vehicle/showVehicleH
 import type { SwitchBoost } from "../../../application/vehicle/switchBoost";
 import type { SwitchEquipment } from "../../../application/vehicle/switchEquipment";
 import type { SwitchHeadlights } from "../../../application/vehicle/switchHeadlights";
+import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, VehicleId } from "../../../domain/shared/ids";
-import type { Vec3 } from "../../../domain/shared/vec";
-import type { RawInput } from "../../../domain/vehicle/driveInput";
 import { HEADLIGHT_SWITCH_TYPE } from "../../shared/identifiers";
 import {
   registerSwitchRouter,
   type SwitchRoutes,
   type SwitchTarget,
 } from "../../shared/switchRouter";
-import type { VehicleTestStore } from "../testInput/vehicleTestStore";
 import { registerBoarding } from "./handlers/boarding";
 import { boosterSwitchTarget } from "./handlers/boosterSwitch";
 import { registerDrive } from "./handlers/drive";
@@ -37,7 +35,6 @@ import { registerNavGuide } from "./handlers/navGuide";
 import { navSwitchTarget } from "./handlers/navSwitch";
 import { registerPlacement } from "./handlers/placement";
 import { registerStandIns } from "./handlers/standIn";
-import { registerTestInput } from "./handlers/testInput";
 import { BOOSTER_TYPE, EQUIPMENT_SWITCH_TYPES, NAV_TYPE } from "./identifiers";
 
 export function registerSubscriptions(
@@ -58,10 +55,9 @@ export function registerSubscriptions(
     radar: ScanForPlaces;
     board: BoardVehicle;
   },
-  testInputs: VehicleTestStore<RawInput>,
   dockCellOwner: (
     dimensionId: DimensionId,
-    cell: Vec3,
+    cell: Cell,
   ) => VehicleId | undefined,
   installKind: () => void,
   /** Other features' switch targets, asked after the vehicle's; read on every press. */
@@ -70,7 +66,6 @@ export function registerSubscriptions(
   installKind();
   registerDrive(useCases.drive, useCases.hints, useCases.radar);
   registerFleet(useCases.limit);
-  registerTestInput(testInputs);
   registerGifts(useCases.gift);
   registerBoarding(useCases.board);
   registerStandIns(useCases.board);

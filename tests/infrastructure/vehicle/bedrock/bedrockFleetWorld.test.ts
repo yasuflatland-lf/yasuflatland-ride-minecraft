@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SpaceCheck } from "../../../../src/application/shared/ports/space";
 import { cellOf } from "../../../../src/domain/shared/cells";
 import { asPlayerId, asVehicleId } from "../../../../src/domain/shared/ids";
-import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
 import { VEHICLE_KINDS } from "../../../../src/domain/vehicle/kind";
 import { id } from "../../../../src/infrastructure/shared/identifiers";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
@@ -19,7 +18,6 @@ import {
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import type { VehicleReleaser } from "../../../../src/infrastructure/vehicle/bedrock/vehicleReleaser";
 import { isStandableRoomBlock } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
-import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInput/vehicleTestStore";
 import {
   fakeVehicleEntities,
   bedrockVehicleGame as game,
@@ -34,12 +32,10 @@ vi.mock("@minecraft/server", async () =>
 
 function fixture(gearItemType = id) {
   const { car, dimension, entities } = fakeVehicleEntities();
-  const inputs = new VehicleTestStore<RawInput>();
   const index = new EntityIndex();
   const world = new BedrockVehicleWorld(
     index,
-    inputs,
-    new VehicleTestStore<string>(),
+    undefined,
     noCampSpace,
     createDockBlocks(noCampSpace),
     {},
@@ -50,7 +46,6 @@ function fixture(gearItemType = id) {
   return {
     inventory,
     index,
-    inputs,
     entities,
     dimension,
     car,

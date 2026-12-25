@@ -16,7 +16,7 @@ export class ListStructures {
 
   execute(): StructureInfo[] {
     const announced = this.announced.names();
-    const announcedNames = new Set(announced);
+    const announcedNames = new Set<string>(announced);
     return pickerRows({
       engine: this.catalog.list(),
       announced,

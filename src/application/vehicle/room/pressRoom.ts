@@ -1,3 +1,4 @@
+import type { Cell } from "../../../domain/shared/cells";
 import type { PlayerId, VehicleId } from "../../../domain/shared/ids";
 import { add3, sub3, type Vec3 } from "../../../domain/shared/vec";
 import type { DecorItemId } from "../../../domain/vehicle/kinds/index";
@@ -7,7 +8,7 @@ import type { PressStorage } from "./pressStorage";
 import type { RemoveDecor } from "./removeDecor";
 
 type Gear = { item: DecorItemId; hotbarSlot: number };
-type Hit = { cell: Vec3; point: Vec3; eye?: Vec3 };
+type Hit = { cell: Cell; point: Vec3; eye?: Vec3 };
 type DrawerHit = Hit & { kind: "side" | "ray" | "footprint" };
 type Actor = { playerId: PlayerId; vehicleId: VehicleId };
 type Surface =
@@ -21,12 +22,12 @@ type PressRoomCommand = Actor &
         source: "block";
         surface: Surface;
         held: Gear | undefined;
-        cell: Vec3;
+        cell: Cell;
         point: Vec3;
         eye: Vec3;
       }
     | { source: "itemUse"; held: Gear; eye: Vec3; direction: Vec3; feet: Vec3 }
-    | { source: "seat"; held: Gear; cell: Vec3; point: Vec3 }
+    | { source: "seat"; held: Gear; cell: Cell; point: Vec3 }
   );
 
 type Outcome = "storage" | "placed" | "removed" | "unchanged";

@@ -1,8 +1,8 @@
 // Use case: place a chair from its item on the top of a block outside the vehicles (ADR 0122).
 import {
   type ChairKindId,
-  canPlaceChair,
   chairCell,
+  chairClearCells,
   chairYaw,
 } from "../../domain/camp/chair";
 import { CHAIR_SPEC } from "../../domain/camp/spec";
@@ -49,17 +49,16 @@ export class PlaceChair {
   execute(cmd: PlaceChairCommand): boolean {
     const world = this.world;
     const { kind, dimensionId: dimension, blockLocation: block } = cmd;
+    const seat = above(block, 1);
     return placeOnCells(
       { dimension, cells: world, payment: world.paymentFor(kind) },
       {
         support: [],
-        clear: [],
+        notOwn: [block],
+        clear: chairClearCells(block),
+        guarded: [seat],
         refuses: CHAIR_SPEC.refuses,
-        // Chairs check vehicle space at seat height only, before testing any air cells.
-        extraCheck: () =>
-          !this.blockedAtSeat(dimension, block) &&
-          canPlaceChair((dy) => world.isAir(dimension, above(block, dy))) &&
-          !world.hasChairAt(kind, dimension, above(block, 1)),
+        spacing: () => !world.hasChairAt(kind, dimension, seat),
       },
       { player: cmd.playerId, slot: cmd.slot },
       () =>

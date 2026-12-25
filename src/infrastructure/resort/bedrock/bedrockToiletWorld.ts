@@ -1,7 +1,7 @@
 import type { ToiletWorld } from "../../../application/resort/ports/toiletWorld";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
-import { FURNITURE_SPEC } from "../../../domain/resort/furniture";
 import { asFurnitureId, type FurnitureId } from "../../../domain/resort/ids";
+import { TOILET_SPEC } from "../../../domain/resort/shows";
 import { toiletExit } from "../../../domain/resort/toiletExit";
 import { cellOf } from "../../../domain/shared/cells";
 import { snapYaw4 } from "../../../domain/shared/facing";
@@ -37,12 +37,7 @@ export class BedrockToiletWorld implements ToiletWorld {
   }
 
   seat(id: FurnitureId, playerId: PlayerId): boolean {
-    return seatPlayer(
-      this.entity(id),
-      playerId,
-      FURNITURE_SPEC.toilet.seats[0],
-      "toilet",
-    );
+    return seatPlayer(this.entity(id), playerId, TOILET_SPEC.seat, "toilet");
   }
 
   setLid(id: FurnitureId, open: boolean): void {

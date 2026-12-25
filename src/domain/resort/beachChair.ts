@@ -123,6 +123,14 @@ export function canTakeBack(state: ChairState): TakeBack {
   return { ok: true };
 }
 
+export function chairPress(press: {
+  folded: boolean;
+  holdsHostedItem: boolean;
+}): "leave" | "unfold" | "menu" {
+  if (!press.folded) return "menu";
+  return press.holdsHostedItem ? "leave" : "unfold";
+}
+
 export type ChairMenuChoice = "lie_down" | "fold";
 
 /** Menu order. */

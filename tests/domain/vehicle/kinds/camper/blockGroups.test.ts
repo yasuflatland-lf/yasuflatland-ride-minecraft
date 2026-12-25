@@ -1,11 +1,13 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import type { Vec3 } from "../../../../../src/domain/shared/vec";
+import { type Cell, cellOf } from "../../../../../src/domain/shared/cells";
 import { readBlockGroups } from "../../../../../src/domain/vehicle/kinds/camper/blockGroups";
 
 it("reads all groups in key order in one batch and returns the corresponding slices", async () => {
   const coordinate = fc.integer({ min: -64, max: 64 });
-  const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+  const cell = fc
+    .record({ x: coordinate, y: coordinate, z: coordinate })
+    .map(cellOf);
   await fc.assert(
     fc.property(
       fc.dictionary(fc.string(), fc.array(cell)),
@@ -13,7 +15,7 @@ it("reads all groups in key order in one batch and returns the corresponding sli
       (groups, generatedTypes) => {
         const cells = Object.values(groups).flat();
         const types = cells.map((_, index) => generatedTypes[index]);
-        const blockTypes = vi.fn((_cells: readonly Vec3[]) => types);
+        const blockTypes = vi.fn((_cells: readonly Cell[]) => types);
 
         const result = readBlockGroups({ blockTypes }, groups);
 

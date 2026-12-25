@@ -72,18 +72,16 @@ describe("BedrockPaintWorld", () => {
     expect(paint.isCreative(asPlayerId("p"))).toBe(true);
   });
 
-  it("reads the paint from the variant component", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(...PAINTS), (expected) => {
-        const { vehicle, paint } = fixture();
-        vehicle.getComponent.mockImplementation((name: string) =>
-          name === "minecraft:variant"
-            ? { value: PAINT_VARIANT[expected] }
-            : undefined,
-        );
-        expect(paint.paintOf(asVehicleId(vehicle.id))).toBe(expected);
-      }),
-    );
+  it("reads the paint from the variant component", () => {
+    for (const expected of PAINTS) {
+      const { vehicle, paint } = fixture();
+      vehicle.getComponent.mockImplementation((name: string) =>
+        name === "minecraft:variant"
+          ? { value: PAINT_VARIANT[expected] }
+          : undefined,
+      );
+      expect(paint.paintOf(asVehicleId(vehicle.id))).toBe(expected);
+    }
   });
 
   it("has no paint for a missing vehicle", () => {

@@ -27,19 +27,10 @@ it("uses the trimmed lookup and returns the full engine id", () => {
   expect(catalog.find("  a ")).toEqual({ name: "mystructure:a", size });
   expect(get).toHaveBeenCalledWith("a");
 });
-it("looks up a 128-character name", () => {
-  const name = "a".repeat(128);
-  catalog.find(name);
-  expect(get).toHaveBeenCalledWith(name);
+it("skips the engine lookup for a reserved name", () => {
+  expect(catalog.find(" yasu_ride:x ")).toBeUndefined();
+  expect(get).not.toHaveBeenCalled();
 });
-
-it.each(["", "   ", "a".repeat(129), "yasu_build:x", " yasu_ride:x "])(
-  "rejects %s locally",
-  (name) => {
-    expect(catalog.find(name)).toBeUndefined();
-    expect(get).not.toHaveBeenCalled();
-  },
-);
 it("treats lookup errors as missing", () => {
   get.mockImplementation(() => {
     throw new Error("invalid");

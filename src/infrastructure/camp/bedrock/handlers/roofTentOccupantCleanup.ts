@@ -85,7 +85,7 @@ export function registerRoofTentOccupantCleanup(
         occupants.reveal(playerId);
         tracked.delete(playerId);
       } else if (effect === "leave") cleanup(playerId);
-      else if (effect === "reseat") occupants.moveInside(playerId, tentId);
+      else if (effect === "reseat") occupants.reseat(playerId, tentId);
       else if (effect === "conceal") occupants.conceal(playerId);
     }
   });
