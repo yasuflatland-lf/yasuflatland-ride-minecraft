@@ -1,5 +1,10 @@
 import { system, world } from "@minecraft/server";
-import type { DutchOvenActions } from "../../../../application/camp/dutchOven";
+import type { HitDutchOven } from "../../../../application/camp/hitDutchOven";
+import type { PlaceDutchOven } from "../../../../application/camp/placeDutchOven";
+import type { PlaceDutchOvenOnFirePit } from "../../../../application/camp/placeDutchOvenOnFirePit";
+import type { PlaceItemOnTop } from "../../../../application/camp/placeItemOnTop";
+import type { ToggleDutchOvenLid } from "../../../../application/camp/toggleDutchOvenLid";
+import type { UncoverEmptyFirePits } from "../../../../application/camp/uncoverEmptyFirePits";
 import type { HostedItemsGuard } from "../../../../application/shared/hostedItemsGuard";
 import { asDutchOvenId } from "../../../../domain/camp/dutchOven";
 import { asFirePitId } from "../../../../domain/camp/firePit";
@@ -21,14 +26,21 @@ import {
 import { registerPlaceableEntity } from "./placeable";
 
 export function registerDutchOven(
-  actions: DutchOvenActions,
+  useCases: {
+    place: PlaceDutchOven;
+    onFirePit: PlaceDutchOvenOnFirePit;
+    onTop: PlaceItemOnTop;
+    toggleLid: ToggleDutchOvenLid;
+    hit: HitDutchOven;
+    uncover: UncoverEmptyFirePits;
+  },
   hostedItems: HostedItemsGuard,
   registry: TopHostRegistry,
 ): PlaceHostedOnTop {
   const placements = new TickScopedSet<PlayerId>();
   const placeOnTop = registerHostedOnTop({
     itemId: DUTCH_OVEN_ITEM,
-    placeOnTop: (surface, cmd) => actions.placeOnTop(surface, cmd),
+    placeOnTop: (surface, cmd) => useCases.onTop.execute(surface, cmd),
     registry,
     placements,
   });
@@ -36,10 +48,10 @@ export function registerDutchOven(
     itemId: DUTCH_OVEN_ITEM,
     entityTypeIds: new Set([DUTCH_OVEN_TYPE]),
     canUseBlock: (dimension, block, face) =>
-      actions.canUseBlock(dimension, block, face),
-    place: (ctx) => actions.place(ctx),
+      useCases.place.canUseBlock(dimension, block, face),
+    place: (ctx) => useCases.place.execute(ctx),
     hit: ({ entity, player, tick }) =>
-      actions.hit(asDutchOvenId(entity.id), player, tick),
+      useCases.hit.execute(asDutchOvenId(entity.id), player, tick),
     placements,
   });
   world.beforeEvents.playerInteractWithEntity.subscribe((ev) => {
@@ -52,7 +64,7 @@ export function registerDutchOven(
       if (!placements.add(system.currentTick, player)) return;
       const slot = ev.player.selectedSlotIndex;
       const pit = asFirePitId(ev.target.id);
-      system.run(() => actions.placeOnFirePit({ player, pit, slot }));
+      system.run(() => useCases.onFirePit.execute({ player, pit, slot }));
       return;
     }
     if (placeOnTop(ev.player, ev.target, ev)) {
@@ -62,11 +74,13 @@ export function registerDutchOven(
     if (ev.target.typeId !== DUTCH_OVEN_TYPE) return;
     ev.cancel = true;
     const id = ev.target.id;
-    system.run(() => actions.toggleLid(asDutchOvenId(id), system.currentTick));
+    system.run(() =>
+      useCases.toggleLid.execute(asDutchOvenId(id), system.currentTick),
+    );
   });
   system.runInterval(() => {
     hostedItems.check();
-    actions.uncoverEmptyFirePits();
+    useCases.uncover.execute();
   }, DUTCH_OVEN_SPEC.hostCheckTicks);
   system.runInterval(() => {
     for (const dimension of allDimensions()) {

@@ -1,5 +1,7 @@
 import { system } from "@minecraft/server";
-import type { FirePitActions } from "../../../../application/camp/firePit";
+import type { HitFirePit } from "../../../../application/camp/hitFirePit";
+import type { PlaceFirePit } from "../../../../application/camp/placeFirePit";
+import type { ToggleFirePit } from "../../../../application/camp/toggleFirePit";
 import { asFirePitId, type FirePitId } from "../../../../domain/camp/firePit";
 import type { PlayerId } from "../../../../domain/shared/ids";
 import { allDimensions } from "../../../shared/engine/dimensions";
@@ -13,31 +15,35 @@ import {
 import { registerPlaceableEntity } from "./placeable";
 
 export function toggleFirePitWithItem(
-  actions: FirePitActions,
+  toggle: ToggleFirePit,
   id: FirePitId,
   player: PlayerId | undefined,
   heldItem: string | undefined,
   slot: number,
 ): void {
-  actions.toggle(id, player, heldItem === FIRE_PIT_IGNITER_ITEM, slot);
+  toggle.execute(id, player, heldItem === FIRE_PIT_IGNITER_ITEM, slot);
 }
 
-export function registerFirePit(actions: FirePitActions): void {
+export function registerFirePit(useCases: {
+  place: PlaceFirePit;
+  toggle: ToggleFirePit;
+  hit: HitFirePit;
+}): void {
   registerPlaceableEntity({
     itemId: FIRE_PIT_ITEM,
     entityTypeIds: new Set([FIRE_PIT_TYPE]),
     canUseBlock: (dimension, block, face) =>
-      actions.canUseBlock(dimension, block, face),
-    place: (ctx) => actions.place(ctx),
+      useCases.place.canUseBlock(dimension, block, face),
+    place: (ctx) => useCases.place.execute(ctx),
     hit: ({ entity, player, tick }) =>
-      actions.hit(asFirePitId(entity.id), player, tick),
+      useCases.hit.execute(asFirePitId(entity.id), player, tick),
   });
   subscribeGearInteract({
     typeIds: new Set([FIRE_PIT_TYPE]),
     skipCancelled: true,
     run: (press) =>
       toggleFirePitWithItem(
-        actions,
+        useCases.toggle,
         asFirePitId(press.entityId),
         press.playerId,
         press.heldItem,
