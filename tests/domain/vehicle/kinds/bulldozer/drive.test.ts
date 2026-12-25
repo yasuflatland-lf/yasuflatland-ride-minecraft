@@ -635,7 +635,9 @@ it("sends each changed track value, and all again after resync", () => {
 
   const first = d.step(IDLE, context());
   for (const [name, value] of Object.entries(values()))
-    expect(propertyValue(first.commands, name)).toBe(value);
+    expect(first.commands.filter((c) => c.name === name)).toEqual([
+      { type: "setProperty", name, value },
+    ]);
 
   const pivot = { ...IDLE, moveX: 1 };
   for (const tick of [1, 2]) {
@@ -644,14 +646,18 @@ it("sends each changed track value, and all again after resync", () => {
     const out = d.step(pivot, { ...context(), tick });
     for (const [name, value] of Object.entries(values())) {
       if (value !== previous[name])
-        expect(propertyValue(out.commands, name)).toBe(value);
+        expect(out.commands.filter((c) => c.name === name)).toEqual([
+          { type: "setProperty", name, value },
+        ]);
     }
   }
 
   d.resync();
   const out = d.step(IDLE, { ...context(), tick: 3 });
   for (const [name, value] of Object.entries(values()))
-    expect(propertyValue(out.commands, name)).toBe(value);
+    expect(out.commands.filter((c) => c.name === name)).toEqual([
+      { type: "setProperty", name, value },
+    ]);
 });
 it("opens the left door for 2 seconds when the seat is taken or left", () => {
   for (const hook of ["onSeatTaken", "onSeatVacated"] as const) {
