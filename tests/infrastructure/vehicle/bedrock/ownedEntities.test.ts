@@ -1,6 +1,6 @@
 import type { Dimension, Entity } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Vec3 } from "../../../../src/domain/shared/vec";
 import {
   type OwnedEntityKind,
@@ -8,9 +8,12 @@ import {
   placeOwned,
   TELEPORT_TOLERANCE,
 } from "../../../../src/infrastructure/vehicle/bedrock/ownedEntities";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const world = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 const KIND: OwnedEntityKind = {
   ownerProperty: "test:owner",
@@ -52,7 +55,7 @@ describe("ownedEntity", () => {
           helper.getDynamicProperty.mockReturnValue(
             owner ? "vehicle" : "other",
           );
-          world.getEntity.mockReturnValue(entity);
+          fakeBedrock.world.getEntity.mockReturnValue(entity);
           expect(ownedEntity(helper.id, "vehicle", KIND)).toBe(
             valid && type && owner ? entity : undefined,
           );

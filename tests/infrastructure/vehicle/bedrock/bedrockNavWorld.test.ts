@@ -1,5 +1,5 @@
 import type { Player } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asPlayerId } from "../../../../src/domain/shared/ids";
 import type { NavDestination } from "../../../../src/domain/vehicle/navigation/destinations";
 import { chooseFromForm } from "../../../../src/infrastructure/shared/choiceForm";
@@ -7,8 +7,12 @@ import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/act
 import { BedrockNavWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockNavWorld";
 import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/entityIndex";
 import { giveExplorerMap } from "../../../../src/infrastructure/vehicle/bedrock/navMapDelivery";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({ world: {} }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 vi.mock("../../../../src/infrastructure/shared/choiceForm", () => ({
   chooseFromForm: vi.fn(),

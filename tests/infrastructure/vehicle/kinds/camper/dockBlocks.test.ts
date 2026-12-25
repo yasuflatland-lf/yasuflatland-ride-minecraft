@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { cellKey, cellOf } from "../../../../../src/domain/shared/cells";
 import {
   asDimensionId,
@@ -46,15 +46,12 @@ import {
   createDockBlocks,
   dockFixture as fixture,
 } from "../../../../support/dockBlocks";
+import { resetFakeBedrock } from "../../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: {
-    resolve: (typeId: string, states: Record<string, number | boolean>) => ({
-      typeId,
-      states,
-    }),
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 it("restores and rewrites the exact saved deck_cells of a build before the shared layer", () => {
   const f = fixture();
@@ -181,14 +178,14 @@ it("lays every block type with its states and changes only an opened door", () =
   docks.lay(asVehicleId(f.car.id), f.car, roomCells);
   expect(roomCells.map(f.at)).toEqual([
     { typeId: DECK_FLOOR_BLOCK, states: { [DECK_FLOOR_HEIGHT_STATE]: 9 } },
-    { typeId: CAMPER_FLOOR_BLOCK, states: undefined },
-    { typeId: CAMPER_CEILING_BLOCK, states: undefined },
+    { typeId: CAMPER_FLOOR_BLOCK, states: {} },
+    { typeId: CAMPER_CEILING_BLOCK, states: {} },
     { typeId: CAMPER_WALL_BLOCK, states: { [ROOM_FACE_STATE]: 2 } },
     {
       typeId: CAMPER_DOOR_BLOCK,
       states: { [ROOM_FACE_STATE]: 3, [ROOM_OPEN_STATE]: false },
     },
-    { typeId: CAMPER_BED_BLOCK, states: undefined },
+    { typeId: CAMPER_BED_BLOCK, states: {} },
     {
       typeId: decorBlockId("potted_plant"),
       states: {
@@ -223,7 +220,7 @@ it("lays every block type with its states and changes only an opened door", () =
         ...pairEndStates(1, undefined),
       },
     },
-    { typeId: CAMPER_BUNK_BLOCK, states: undefined },
+    { typeId: CAMPER_BUNK_BLOCK, states: {} },
   ]);
   f.writes.length = 0;
   const opened = roomCells.map((c) =>
@@ -251,7 +248,7 @@ it.each([
   {
     before: { type: "deck", height: 9 },
     after: { type: "floor" },
-    expected: { typeId: CAMPER_FLOOR_BLOCK, states: undefined },
+    expected: { typeId: CAMPER_FLOOR_BLOCK, states: {} },
   },
 ] as const)(
   "replaces a $before.type cell with a $after.type cell at the same position",

@@ -1,12 +1,17 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const { subscribe } = vi.hoisted(() => ({ subscribe: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: { beforeEvents: { playerBreakBlock: { subscribe } } },
-}));
+const subscribe = fakeBedrock.events.signal(
+  "world.beforeEvents.playerBreakBlock",
+).subscribe;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 it("subscribes once and cancels only owned blocks without undoing cancellation", async () => {
   await fc.assert(

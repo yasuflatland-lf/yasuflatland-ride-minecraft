@@ -14,12 +14,19 @@ import {
 } from "../../../src/infrastructure/camp/identifiers";
 import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts } from "../../support/campTopHosts";
+import {
+  FakeDynamicProperties,
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  BlockPermutation: { resolve: (id: string) => ({ id }) },
-}));
+const game = fakeBedrock.world;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.resetAllMocks());
 
 function fixture(claims = new LightClaims()) {
@@ -38,13 +45,14 @@ function fixture(claims = new LightClaims()) {
         return at(c) === "minecraft:air";
       },
       setType: (id: string) => blocks.set(cellKey(c), id),
-      setPermutation: (p: { id: string }) => blocks.set(cellKey(c), p.id),
+      setPermutation: (p: { typeId: string }) =>
+        blocks.set(cellKey(c), p.typeId),
     }),
   };
   const properties = new Map<string, unknown>([
     [GAS_LANTERN_LIT_PROPERTY, false],
   ]);
-  const saved = new Map<string, unknown>();
+  const saved = new FakeDynamicProperties();
   const entity = {
     id: "lantern",
     typeId: GAS_LANTERN_TYPE,
@@ -58,8 +66,7 @@ function fixture(claims = new LightClaims()) {
     location: { x: 2.5, y: 64, z: -3.5 },
     getProperty: (key: string) => properties.get(key),
     setProperty: (key: string, value: unknown) => properties.set(key, value),
-    getDynamicProperty: (key: string) => saved.get(key),
-    setDynamicProperty: (key: string, value: unknown) => saved.set(key, value),
+    ...withDynamicProperties({}, saved),
   };
   game.getEntity.mockImplementation((id: string) =>
     id === entity.id && entity.isValid ? entity : undefined,

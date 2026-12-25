@@ -4,9 +4,13 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockPaidGroundCells } from "../../../src/infrastructure/shared/groundCells";
 import { isOwnTypeId } from "../../../src/infrastructure/shared/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getDimension: vi.fn(), getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const dimension = asDimensionId("overworld");
 const cell = cellOf({ x: -2, y: 64, z: 8 });
@@ -19,8 +23,9 @@ const adapter = new BedrockPaidGroundCells(
 const getBlock = vi.fn();
 
 beforeEach(() => {
+  resetFakeBedrock();
   vi.resetAllMocks();
-  game.getDimension.mockReturnValue({ getBlock });
+  world.getDimension.mockReturnValue({ getBlock });
 });
 
 it.each([
@@ -32,7 +37,7 @@ it.each([
   getBlock.mockReturnValue(typeId && { typeId, isAir: air });
   expect(adapter.isAir(dimension, cell)).toBe(air);
   expect(adapter.isOwnBlock(dimension, cell)).toBe(own);
-  expect(game.getDimension).toHaveBeenCalledWith(dimension);
+  expect(world.getDimension).toHaveBeenCalledWith(dimension);
   expect(getBlock).toHaveBeenCalledWith(cell);
 });
 
@@ -40,7 +45,7 @@ it.each(["unknown dimension", "unreadable cell"])(
   "returns false for an %s",
   (reason) => {
     const lookup =
-      reason === "unknown dimension" ? game.getDimension : getBlock;
+      reason === "unknown dimension" ? world.getDimension : getBlock;
     lookup.mockImplementation(() => {
       throw new Error(reason);
     });
@@ -56,7 +61,7 @@ it.each([item, "minecraft:stick"])(
       getItem: vi.fn(() => ({ typeId, amount: 1 })),
       setItem: vi.fn(),
     };
-    game.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       typeId: "minecraft:player",
       getComponent: () => ({ container }),
     });

@@ -1,40 +1,23 @@
 import { GameMode, Player } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { PAINTS, type Paint } from "../../../src/domain/shared/paint";
 import { dyeOf } from "../../../src/infrastructure/shared/dyes";
 import { subscribeGearHits } from "../../../src/infrastructure/shared/gearHits";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  tick: 0,
-  queue: [] as (() => void)[],
-  handlers: new Map<string, (event: unknown) => void>(),
-}));
+const { events } = fakeBedrock;
 
-vi.mock("@minecraft/server", () => {
-  const signal = (path: string) => ({
-    subscribe(handler: (event: unknown) => void) {
-      game.handlers.set(path, handler);
-    },
-  });
-  return {
-    Player: class {},
-    GameMode: { Creative: "Creative", Survival: "Survival" },
-    system: {
-      get currentTick() {
-        return game.tick;
-      },
-      run: (f: () => void) => game.queue.push(f),
-    },
-    world: {
-      afterEvents: {
-        entityHitEntity: signal("entity"),
-        entityHitBlock: signal("block"),
-      },
-      beforeEvents: { playerBreakBlock: signal("break") },
-    },
-  };
+const queue: (() => void)[] = [];
+beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.system.run.mockImplementation((f) => queue.push(f));
 });
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: { Creative: "Creative", Survival: "Survival" },
+  }),
+);
 
 const subscription = fc.record({
   dyes: fc.boolean(),
@@ -73,9 +56,9 @@ it("routes every gear swing by the shared hit rule", async () => {
       subscription,
       fc.array(swing, { maxLength: 20 }),
       ({ dyes, blocks, defer }, swings) => {
-        game.tick = 1;
-        game.handlers.clear();
-        game.queue.length = 0;
+        fakeBedrock.tick = 1;
+        events.clear();
+        queue.length = 0;
         const actual: Delivery[] = [];
         const expected: Delivery[] = [];
         const missing = new Set<number>();
@@ -83,9 +66,9 @@ it("routes every gear swing by the shared hit rule", async () => {
         let when: "now" | "later" = "now";
 
         function flush() {
-          game.tick++;
+          fakeBedrock.tick++;
           when = "later";
-          for (const run of game.queue.splice(0)) run();
+          for (const run of queue.splice(0)) run();
           when = "now";
         }
 
@@ -134,7 +117,13 @@ it("routes every gear swing by the shared hit rule", async () => {
             location: { x, y: 2, z: 3 },
           };
           const hitEntity = { id: "tent", typeId, isValid: true };
-          const send = game.handlers.get(path);
+          const send = events.handlers(
+            path === "entity"
+              ? "world.afterEvents.entityHitEntity"
+              : path === "block"
+                ? "world.afterEvents.entityHitBlock"
+                : "world.beforeEvents.playerBreakBlock",
+          )[0];
           if (path === "entity")
             send?.({
               damagingEntity: attacker,
@@ -150,7 +139,7 @@ it("routes every gear swing by the shared hit rule", async () => {
           item = undefined;
 
           const kind = paint === undefined ? "hit" : "dye";
-          const slot = `${game.tick}:${player}:${kind}`;
+          const slot = `${fakeBedrock.tick}:${player}:${kind}`;
           if (
             owned &&
             player !== "mob" &&
@@ -165,7 +154,7 @@ it("routes every gear swing by the shared hit rule", async () => {
               expected.push([
                 kind,
                 player,
-                game.tick,
+                fakeBedrock.tick,
                 paint,
                 later ? "later" : "now",
               ]);
