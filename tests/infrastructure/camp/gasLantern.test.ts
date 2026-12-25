@@ -84,6 +84,7 @@ function fixture() {
   const world = {
     isAir: () => true,
     isOwnBlock: () => false,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCreative: () => false,
     consumeItem: () => true,

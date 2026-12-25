@@ -265,3 +265,32 @@ describe("PlaceRoofTent", () => {
     expect(new PlaceRoofTent(world, () => PRESENT).execute(cmd)).toBe(true);
   });
 });
+
+it("refuses when other gear stands in its cells and keeps the item", () => {
+  const world = new FakeRoofTentWorld();
+  world.occupancy.isOccupied.mockReturnValue(true);
+  world.blockAt.mockImplementation((_, cell) => ({
+    typeId: cell.y === 60 ? "minecraft:stone" : "minecraft:air",
+    isAir: cell.y !== 60,
+    isLiquid: false,
+  }));
+  const place = new PlaceRoofTent(world, () => PRESENT);
+  expect(
+    place.execute({
+      ...cmd,
+      target: { clicked: cellOf({ x: 4, y: 60, z: 5 }) },
+    }),
+  ).toBe(false);
+  const floor = [3, 4, 5].flatMap((x) =>
+    [4, 5, 6].map((z) => ({ x, y: 61, z })),
+  );
+  expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+    DIMENSION,
+    floor,
+  );
+  expect(world.showRefusal).not.toHaveBeenCalled();
+  expect(world.consumeItem).not.toHaveBeenCalled();
+  expect(world.spawn).not.toHaveBeenCalled();
+  expect(place.execute(cmd)).toBe(true);
+  expect(world.occupancy.isOccupied).toHaveBeenCalledTimes(1);
+});

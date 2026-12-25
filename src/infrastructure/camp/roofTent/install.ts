@@ -19,6 +19,7 @@ import { ROOF_TENT_SPEC } from "../../../domain/camp/spec";
 import type { BedrockBedWorld } from "../../shared/bedrockBedWorld";
 import { consoleLogger } from "../../shared/consoleLogger";
 import { BedrockVariantPaintWorld } from "../../shared/dyes";
+import type { GearOccupancyRegistry } from "../../shared/gearOccupancy";
 import {
   BedrockStarterItemWorld,
   registerStarterItem,
@@ -43,6 +44,7 @@ import {
 } from "../identifiers";
 
 export function installRoofTents(deps: {
+  occupancy: GearOccupancyRegistry;
   isVehicleSpace: SpaceCheck;
   isCampSpace: SpaceCheck;
   vehicleHost: VehicleHostLookup;
@@ -71,6 +73,7 @@ export function installRoofTents(deps: {
     new ClearRoofTentSpawn(roofOccupants, deps.beds, consoleLogger),
   );
   const roofTents = new BedrockRoofTentWorld({
+    occupancy: deps.occupancy,
     isVehicleSpace: deps.isVehicleSpace,
     isCampSpace: deps.isCampSpace,
     spawned: (entity, yaw) => roofOccupants.remember(entity, true, yaw),
@@ -117,6 +120,7 @@ export function installRoofTents(deps: {
   );
   return {
     ceilingOwner: roofOccupants.ceilingOwner.bind(roofOccupants),
+    roofTents,
     placeRoofTent,
     foldRoofTent,
     roofGuard,

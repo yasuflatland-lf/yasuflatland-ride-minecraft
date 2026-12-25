@@ -74,6 +74,7 @@ it("rebuilds nearby footprints for every included entity type", () => {
   game.getDimension.mockReturnValue({ getEntities });
   const adapter = new BedrockFurnitureWorld({
     topHosts: new TopHostRegistry(),
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCampSpace: () => false,
   });
@@ -129,6 +130,7 @@ describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
     const itemsOnTop = vi.spyOn(topHosts, "itemsOnTop").mockReturnValue([]);
     const adapter = new BedrockFurnitureWorld({
       topHosts,
+      occupancy: { isOccupied: () => false },
       isVehicleSpace: () => false,
       isCampSpace: () => false,
     });
@@ -282,6 +284,7 @@ describe("furniture top blocks", () => {
     const create = () =>
       new BedrockFurnitureWorld({
         topHosts,
+        occupancy: { isOccupied: () => false },
         isVehicleSpace,
         isCampSpace: () => false,
       });

@@ -25,6 +25,7 @@ import {
   TENTS_PROPERTY,
 } from "../../../src/infrastructure/camp/identifiers";
 import { installCamp } from "../../../src/infrastructure/camp/install";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
 import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
@@ -195,6 +196,7 @@ function install(deps: Partial<Parameters<typeof installCamp>[0]> = {}) {
   return installCamp({
     topHosts: campTopHosts(),
     vehicleHost: () => ({ status: "unknown" }),
+    occupancy: new GearOccupancyRegistry(),
     isVehicleSpace: () => false,
     ...deps,
   });

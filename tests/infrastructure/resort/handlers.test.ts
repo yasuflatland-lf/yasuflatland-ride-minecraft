@@ -1,4 +1,5 @@
 import { cellOf } from "../../../src/domain/shared/cells";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
 
 vi.mock("../../../src/infrastructure/shared/choiceForm", () => ({
   chooseFromFormResult: vi.fn(),
@@ -59,6 +60,7 @@ beforeEach(() => {
 function setupParasol() {
   const deps = {
     topHosts: campTopHosts(),
+    occupancy: new GearOccupancyRegistry(),
     isVehicleSpace: vi.fn(() => true),
     isCampSpace: vi.fn(() => false),
     placeHostedOnTop: vi.fn(() => false),

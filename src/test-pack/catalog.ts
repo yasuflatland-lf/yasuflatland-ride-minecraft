@@ -530,6 +530,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "gear_overlap_refused",
+    file: "gearOverlap",
+    ticks: 18,
+    features: ["camp", "resort"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "resort_gear_overlap",
     file: "resortGearOverlap",
     ticks: 10,

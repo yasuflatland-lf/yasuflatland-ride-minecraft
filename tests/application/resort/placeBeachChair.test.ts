@@ -26,6 +26,23 @@ const command = fc.record({
   yaw: fc.integer({ min: -360, max: 360 }),
   slot: fc.integer({ min: 0, max: 8 }),
 });
+it("refuses when other gear stands in its cells and keeps the item", async () => {
+  await fc.assert(
+    fc.property(command, (cmd) => {
+      const world = fakeBeachChairWorld();
+      world.occupancy.isOccupied.mockReturnValue(true);
+      expect(new PlaceBeachChair(world).execute(cmd)).toBe(false);
+      expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+        cmd.dimension,
+        beachChairCells(beachChairPose(cmd.block, cmd.yaw)),
+      );
+      expect(world.consumeItem).not.toHaveBeenCalled();
+      expect(world.spawn).not.toHaveBeenCalled();
+      expect(world.showBlocked).toHaveBeenCalledExactlyOnceWith(cmd.player);
+    }),
+  );
+});
+
 it("rejects every placement obstruction before payment or spawn", async () => {
   await fc.assert(
     fc.property(command, fc.integer({ min: 0, max: 2 }), (cmd, reason) => {

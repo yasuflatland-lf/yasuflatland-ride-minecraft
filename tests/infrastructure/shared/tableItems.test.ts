@@ -63,7 +63,11 @@ it("spawns a hosted lantern at the table's yaw, marks its host, and stops its fa
   const spawnEntity = vi.fn(() => lantern);
   game.getDimension.mockReturnValue({ spawnEntity });
   const lanterns = new BedrockGasLanternWorld(
-    { isVehicleSpace: () => false, topHosts: campTopHosts() },
+    {
+      occupancy: { isOccupied: () => false },
+      isVehicleSpace: () => false,
+      topHosts: campTopHosts(),
+    },
     createGasLanternLight(),
   );
   const at = { x: 1, y: 64.75, z: 2 };

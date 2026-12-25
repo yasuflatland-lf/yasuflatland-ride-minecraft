@@ -15,6 +15,7 @@ import { HostedItemsGuard } from "../../../application/shared/hostedItemsGuard";
 import type { SpaceCheck } from "../../../application/shared/ports/space";
 import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
 import { consoleLogger } from "../../shared/consoleLogger";
+import type { GearOccupancyRegistry } from "../../shared/gearOccupancy";
 import type { PlaceHostedOnTop } from "../../shared/tableTop/hosted";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { BedrockChairWorld } from "../bedrock/bedrockChairWorld";
@@ -38,6 +39,7 @@ import {
 } from "../bedrock/topHosts";
 
 export function installCampGear(deps: {
+  occupancy: GearOccupancyRegistry;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
   vehicleHost: VehicleHostLookup;
@@ -80,6 +82,7 @@ export function installCampGear(deps: {
     placeLanternOnTop(player, host) || placeOvenOnTop(player, host);
 
   return {
+    pitDeps,
     placeHostedOnTop,
     gasLanternSwitchTarget: gasLanternSwitchTarget(gasLanterns),
     topHosts: deps.topHosts,

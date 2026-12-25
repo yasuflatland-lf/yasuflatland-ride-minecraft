@@ -33,6 +33,7 @@ function fixture() {
   const riders = new LieOnBeachChair(
     new BedrockBeachChairWorld({
       topHosts: new TopHostRegistry(),
+      occupancy: { isOccupied: () => false },
       isVehicleSpace: () => false,
       isCampSpace: () => false,
     }),

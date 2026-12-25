@@ -3,6 +3,7 @@ import { registerTestChairHit } from "./chairHit";
 import { registerTestDutchOven } from "./dutchOven";
 import { registerTestFirePit } from "./firePit";
 import { registerTestGasLantern } from "./gasLantern";
+import { registerTestGroundGear } from "./groundGear";
 import { registerTestRoofTent } from "./roofTent";
 import { registerTestTable } from "./table";
 import { registerTestTent } from "./tent";
@@ -14,6 +15,7 @@ export function installCampTestHooks({
   tent,
   roof,
 }: ReturnType<typeof installCamp>): void {
+  registerTestGroundGear(gear.pitDeps);
   registerTestChairHit(gear.hitChair);
   registerTestTable(gear.hitTable);
   registerTestDutchOven(gear.dutchOvens, gear.topHosts);
