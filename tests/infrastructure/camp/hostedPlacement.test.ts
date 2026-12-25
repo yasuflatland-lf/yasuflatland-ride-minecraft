@@ -27,6 +27,7 @@ import {
   TopHostRegistry,
   type TopHostType,
 } from "../../../src/infrastructure/shared/tableTop/registry";
+import { freeOfCharge } from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
 const { events } = fakeBedrock;
@@ -217,22 +218,22 @@ it.each(["lantern", "oven"] as const)(
     );
     const world = placementWorld(kind);
     if (kind === "lantern") {
+      const adapter = world as unknown as ConstructorParameters<
+        typeof GasLanternActions
+      >[0];
       registerTestGasLantern(
-        new GasLanternActions(
-          world as unknown as ConstructorParameters<
-            typeof GasLanternActions
-          >[0],
-          GAS_LANTERN_ON_TOP,
-        ),
+        new GasLanternActions(adapter, GAS_LANTERN_ON_TOP),
         registry,
+        new GasLanternActions(freeOfCharge(adapter), GAS_LANTERN_ON_TOP),
       );
     } else {
+      const adapter = world as unknown as ConstructorParameters<
+        typeof DutchOvenActions
+      >[0];
       registerTestDutchOven(
-        new DutchOvenActions(
-          world as unknown as ConstructorParameters<typeof DutchOvenActions>[0],
-          DUTCH_OVEN_ON_TOP,
-        ),
+        new DutchOvenActions(adapter, DUTCH_OVEN_ON_TOP),
         registry,
+        new DutchOvenActions(freeOfCharge(adapter), DUTCH_OVEN_ON_TOP),
       );
     }
     const id =

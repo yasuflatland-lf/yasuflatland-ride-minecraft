@@ -2,8 +2,7 @@ import type { PlayerId } from "../../domain/shared/ids";
 import type { ItemPayment } from "./ports/itemPayment";
 
 export interface Payer {
-  /** Undefined for a server test hook, which pays nothing (ADR 0010). */
-  readonly player: PlayerId | undefined;
+  readonly player: PlayerId;
   readonly slot: number;
 }
 
@@ -21,7 +20,7 @@ export function placePaid<Id>(
   { player, slot }: Payer,
   spawn: () => Id | undefined,
 ): PaidPlacement<Id> {
-  const owesPayment = player !== undefined && !payment.isCreative(player);
+  const owesPayment = !payment.isCreative(player);
   if (owesPayment && !payment.consumeItem(player, slot))
     return { placed: false, reason: "unpaid" };
 

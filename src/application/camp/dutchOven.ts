@@ -90,7 +90,7 @@ export class DutchOvenActions extends HostedOnTopActions {
   }
 
   place(cmd: {
-    player?: PlayerId;
+    player: PlayerId;
     dimension: DimensionId;
     block: Cell;
     yaw: number;
@@ -103,8 +103,7 @@ export class DutchOvenActions extends HostedOnTopActions {
   }
 
   placeOnFirePit(cmd: {
-    /** Omitted only by the server test hook, as for tent placement (ADR 0010). */
-    player?: PlayerId;
+    player: PlayerId;
     pit: FirePitId;
     slot: number;
   }): boolean {

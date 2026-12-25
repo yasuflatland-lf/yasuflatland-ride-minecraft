@@ -1,4 +1,26 @@
-import type { installBuild } from "../install";
+import type { Player } from "@minecraft/server";
+import type { EndBuildSession } from "../../../application/build/endBuildSession";
+import type { LiftPlacement } from "../../../application/build/liftPlacement";
+import type { ListStructures } from "../../../application/build/listStructures";
+import type { LoadStructure } from "../../../application/build/loadStructure";
+import type { MenuChoices } from "../../../application/build/menuChoices";
+import type { OpenSelectionMenu } from "../../../application/build/openSelectionMenu";
+import type { PressUndo } from "../../../application/build/pressUndo";
+import type { PressWand } from "../../../application/build/pressWand";
+import type { ShowPreview } from "../../../application/build/showPreview";
+import type { UndoEdit } from "../../../application/build/undoEdit";
+import type { UpdateBuildModes } from "../../../application/build/updateBuildModes";
+import type { PlayerId } from "../../../domain/shared/ids";
+import type {
+  AimOverride,
+  BedrockAimReader,
+} from "../bedrock/bedrockAimReader";
+import type { BedrockBlockWorld } from "../bedrock/bedrockBlockWorld";
+import type { BedrockFeedback } from "../bedrock/bedrockFeedback";
+import type { BedrockStructureStore } from "../bedrock/bedrockStructureStore";
+import type { BedrockTapTargets } from "../bedrock/bedrockTapTargets";
+import type { PasteControlRoutes } from "../bedrock/handlers/pasteControls";
+import type { InMemorySessionRepository } from "../persistence/inMemorySessionRepository";
 import { DescribeBuild } from "./describeBuild";
 import { recordMessages } from "./recordMessages";
 import { TestAimReader } from "./testAim";
@@ -10,9 +32,30 @@ import { registerTestPress } from "./testPress";
 import { registerTestStructures } from "./testStructures";
 import { registerTestTapTarget } from "./testTapTarget";
 
-export function installBuildTestHooks(
-  ctx: ReturnType<typeof installBuild>,
-): void {
+export interface BuildTestHookParts {
+  repo: InMemorySessionRepository;
+  feedback: BedrockFeedback;
+  blocks: BedrockBlockWorld;
+  aim: BedrockAimReader;
+  aimOverrides: Map<PlayerId, AimOverride>;
+  preview: ShowPreview;
+  tapTargets: BedrockTapTargets;
+  pressTapTarget: (player: Player, entityId: string, defer?: boolean) => void;
+  pressWand: PressWand;
+  modes: UpdateBuildModes;
+  routes: PasteControlRoutes;
+  menuCases: { undo: UndoEdit; openSelectionMenu: OpenSelectionMenu };
+  menuChoices: MenuChoices;
+  pressUndo: PressUndo;
+  endSession: EndBuildSession;
+  liftPlacement: LiftPlacement;
+  listStructures: ListStructures;
+  loadStructure: LoadStructure;
+  structures: BedrockStructureStore;
+  onPlayerLeave: Set<(id: PlayerId) => void>;
+}
+
+export function installBuildTestHooks(ctx: BuildTestHookParts): void {
   const messages = recordMessages(ctx.feedback);
   const testAim = new TestAimReader(ctx.aimOverrides);
   ctx.onPlayerLeave.add((playerId) => {

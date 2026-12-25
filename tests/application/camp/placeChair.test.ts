@@ -160,21 +160,20 @@ it("refunds only a paid chair item when spawning fails", async () => {
       fc.constantFrom("low_chair", "noga_chair"),
       fc.record({
         creative: fc.boolean(),
-        hasPlayer: fc.boolean(),
         consumeOk: fc.boolean(),
         spawnOk: fc.boolean(),
       }),
-      (input, kind, { creative, hasPlayer, consumeOk, spawnOk }) => {
+      (input, kind, { creative, consumeOk, spawnOk }) => {
         const world = new FakeChairWorld();
         world.creative = creative;
         world.consumeResult = consumeOk;
         world.failSpawn = !spawnOk;
-        const owesPayment = hasPlayer && !creative;
+        const owesPayment = !creative;
         const paid = owesPayment && consumeOk;
         const placed = new PlaceChair(world).execute({
           ...cmdOf(input),
           kind,
-          playerId: hasPlayer ? playerId : undefined,
+          playerId,
         });
         expect(placed).toBe((!owesPayment || paid) && spawnOk);
         expect(world.consumed).toEqual(
