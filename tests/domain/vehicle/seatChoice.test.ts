@@ -552,6 +552,7 @@ function input(
   over: Partial<VehicleTickInput> = {},
 ): VehicleTickInput {
   return {
+    headlights: false,
     tick: 0,
     riders,
     deckSeatInputs: [],

@@ -49,10 +49,12 @@ function tickInput(
   vehicle: Vehicle,
   s: TickSample,
   tick: number,
+  headlights: boolean,
 ): VehicleTickInput {
   const water = waterSensors(s.depth, s.below);
   const { kind } = vehicle;
   return {
+    headlights,
     tick,
     riders: riderViews(kind, s.riders, vehicle.yaw, s.held),
     testInput: s.testInput,
@@ -72,6 +74,7 @@ function tickInput(
 
 function ride(vehicle: Vehicle) {
   const switches = profileOf(vehicle.kind).equipment?.switches ?? [];
+  let headlights = false;
   return (s: TickSample, tick: number) => {
     for (const action of s.actions) {
       const id = riderId(action.seat);
@@ -82,12 +85,14 @@ function ride(vehicle: Vehicle) {
           if (control) vehicle.switchEquipment(id, control, tick);
           break;
         }
-        case "headlights":
-          vehicle.flipHeadlightSwitch(id, tick);
+        case "headlights": {
+          const next = vehicle.switchHeadlights(id, tick);
+          if (next !== undefined) headlights = next === "on";
           break;
+        }
       }
     }
-    return vehicle.tick(tickInput(vehicle, s, tick));
+    return vehicle.tick(tickInput(vehicle, s, tick, headlights));
   };
 }
 
@@ -249,6 +254,7 @@ it.each(VEHICLE_KINDS)(
           vehicle,
           { ...flatGround, blocks: last.blocks },
           samples.length,
+          false,
         );
         for (let i = 0; i < 600; i++) {
           body.vel = {

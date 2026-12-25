@@ -29,6 +29,7 @@ const CAMPER = { vehicle: "camper" };
 
 function tickVehicle(vehicle: Vehicle, tick: number) {
   vehicle.tick({
+    headlights: false,
     tick,
     riders: [],
     deckSeatInputs: [],

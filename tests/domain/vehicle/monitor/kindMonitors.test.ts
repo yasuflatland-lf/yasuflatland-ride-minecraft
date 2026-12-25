@@ -43,6 +43,7 @@ it.each(VEHICLE_KINDS)(
             );
             const water = waterSensors(sample.depth, sample.below);
             const out = vehicle.tick({
+              headlights: false,
               tick,
               riders,
               testInput: sample.testInput,

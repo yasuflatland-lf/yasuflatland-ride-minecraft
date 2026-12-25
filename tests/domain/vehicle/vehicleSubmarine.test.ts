@@ -95,6 +95,7 @@ class DiveSim {
 
   step(input: RawInput | undefined): TickOutcome {
     const out = this.vehicle.tick({
+      headlights: false,
       tick: this.tick++,
       riders: [],
       deckSeatInputs: [],
