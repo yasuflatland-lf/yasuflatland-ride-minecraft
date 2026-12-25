@@ -1,12 +1,17 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import {
-  DutchOvenActions,
-  dutchOvenHostedKind,
-} from "../../../src/application/camp/dutchOven";
+import { HitDutchOven } from "../../../src/application/camp/hitDutchOven";
 import { HostedItemsGuard } from "../../../src/application/camp/hostedItemsGuard";
-import { decodeCampHost } from "../../../src/application/camp/hostedKind";
+import {
+  decodeCampHost,
+  dutchOvenHostedKind,
+} from "../../../src/application/camp/hostedKind";
+import { PlaceDutchOven } from "../../../src/application/camp/placeDutchOven";
+import { PlaceDutchOvenOnFirePit } from "../../../src/application/camp/placeDutchOvenOnFirePit";
+import { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
 import type { DutchOvenWorld } from "../../../src/application/camp/ports/dutchOven";
+import { ToggleDutchOvenLid } from "../../../src/application/camp/toggleDutchOvenLid";
+import { UncoverEmptyFirePits } from "../../../src/application/camp/uncoverEmptyFirePits";
 import { asDutchOvenId } from "../../../src/domain/camp/dutchOven";
 import { asFirePitId } from "../../../src/domain/camp/firePit";
 import {
@@ -74,15 +79,25 @@ function fixture(
     showHitsLeft: vi.fn(),
     ...overrides,
   } satisfies DutchOvenWorld;
-  return { actions: new DutchOvenActions(world, DUTCH_OVEN_ON_TOP), world };
+  return {
+    actions: {
+      place: new PlaceDutchOven(world),
+      onFirePit: new PlaceDutchOvenOnFirePit(world),
+      onTop: new PlaceItemOnTop(world, DUTCH_OVEN_ON_TOP),
+      toggleLid: new ToggleDutchOvenLid(world),
+      hit: new HitDutchOven(world),
+      uncover: new UncoverEmptyFirePits(world),
+    },
+    world,
+  };
 }
 
 it("accepts only block tops outside add-on rooms", () => {
   const { actions } = fixture();
-  expect(actions.canUseBlock(dimension, block, "up")).toBe(true);
-  expect(actions.canUseBlock(dimension, block, "north")).toBe(false);
+  expect(actions.place.canUseBlock(dimension, block, "up")).toBe(true);
+  expect(actions.place.canUseBlock(dimension, block, "north")).toBe(false);
   expect(
-    fixture({ isOwnBlock: () => true }).actions.canUseBlock(
+    fixture({ isOwnBlock: () => true }).actions.place.canUseBlock(
       dimension,
       block,
       "up",
@@ -104,7 +119,7 @@ it("refuses ground placement for each obstruction or unpaid slot", async () => {
           hasDutchOvenNear: () => reason === "nearby",
           consumeItem,
         });
-        expect(actions.place(command)).toBe(false);
+        expect(actions.place.execute(command)).toBe(false);
         expect(consumeItem).toHaveBeenCalledTimes(reason === "unpaid" ? 1 : 0);
         expect(world.spawnDutchOven).not.toHaveBeenCalled();
       },
@@ -119,7 +134,7 @@ it("consumes only outside Creative and snaps any yaw to quarter turns", async ()
       fc.boolean(),
       (yaw, creative) => {
         const { actions, world } = fixture({ isCreative: () => creative });
-        expect(actions.place({ ...command, yaw })).toBe(true);
+        expect(actions.place.execute({ ...command, yaw })).toBe(true);
         expect(world.consumeItem).toHaveBeenCalledTimes(creative ? 0 : 1);
         if (!creative)
           expect(world.consumeItem).toHaveBeenCalledWith(player, 1);
@@ -135,10 +150,10 @@ it("consumes only outside Creative and snaps any yaw to quarter turns", async ()
 
 it("returns one oven on the third hit and hints after earlier hits", () => {
   const { actions, world } = fixture();
-  expect(actions.hit(oven, player, 1)).toBe(false);
-  expect(actions.hit(oven, player, 2)).toBe(false);
+  expect(actions.hit.execute(oven, player, 1)).toBe(false);
+  expect(actions.hit.execute(oven, player, 2)).toBe(false);
   expect(world.returnItem).not.toHaveBeenCalled();
-  expect(actions.hit(oven, player, 3)).toBe(true);
+  expect(actions.hit.execute(oven, player, 3)).toBe(true);
   expect(vi.mocked(world.showHitsLeft).mock.calls).toEqual([
     [player, 2],
     [player, 1],
@@ -158,7 +173,7 @@ it("places on the grill, consumes outside Creative, and covers the pit", () => {
   for (const creative of [true, false]) {
     const { actions, world } = fixture({ isCreative: () => creative });
     vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
-    expect(actions.placeOnFirePit(onPit)).toBe(true);
+    expect(actions.onFirePit.execute(onPit)).toBe(true);
     expect(world.spawnDutchOven).toHaveBeenCalledWith(
       dimension,
       { x: 4.5, y: 61 + FIRE_PIT_TOP_PX / 16, z: 5.5 },
@@ -188,7 +203,7 @@ it("refuses fire pit placement for each obstruction, unavailable pit, or unpaid 
           isVehicleSpace: (_d, at) => reason === "vehicle" && at.y === 61 + dy,
           consumeItem,
         });
-        expect(actions.placeOnFirePit(onPit)).toBe(false);
+        expect(actions.onFirePit.execute(onPit)).toBe(false);
         expect(consumeItem).toHaveBeenCalledTimes(reason === "unpaid" ? 1 : 0);
         expect(world.spawnDutchOven).not.toHaveBeenCalled();
         expect(world.setCovered).not.toHaveBeenCalled();
@@ -205,17 +220,17 @@ it("refuses a second oven after the first covers the pit", () => {
       covered = value;
     },
   });
-  expect(actions.placeOnFirePit(onPit)).toBe(true);
-  expect(actions.placeOnFirePit(onPit)).toBe(false);
+  expect(actions.onFirePit.execute(onPit)).toBe(true);
+  expect(actions.onFirePit.execute(onPit)).toBe(false);
   expect(world.consumeItem).toHaveBeenCalledTimes(1);
 });
 
 it("uncovers an existing fire pit only on the oven's third hit", () => {
   const { actions, world } = fixture({ host: () => "fire_pit:pit:0" });
-  actions.hit(oven, player, 1);
-  actions.hit(oven, player, 2);
+  actions.hit.execute(oven, player, 1);
+  actions.hit.execute(oven, player, 2);
   expect(world.setCovered).not.toHaveBeenCalled();
-  actions.hit(oven, player, 3);
+  actions.hit.execute(oven, player, 3);
   expect(world.setCovered).toHaveBeenCalledExactlyOnceWith(pit, false);
   expect(world.setCovered).toHaveBeenCalledBefore(
     vi.mocked(world.removeDutchOven),
@@ -253,7 +268,7 @@ it("uncovers an orphaned covered pit and keeps one with a hosted oven covered", 
       isCovered: () => true,
       host: () => "fire_pit:pit:0",
     });
-    actions.uncoverEmptyFirePits();
+    actions.uncover.execute();
     expect(world.setCovered).toHaveBeenCalledTimes(occupied ? 0 : 1);
     expect(world.setHost).not.toHaveBeenCalled();
   }
@@ -270,7 +285,8 @@ it("leaves ground ovens alone and takes back ovens even if their host is gone", 
     host: () => "fire_pit:pit:0",
     hostExists: () => false,
   });
-  for (let tick = 0; tick < 3; tick++) hosted.actions.hit(oven, player, tick);
+  for (let tick = 0; tick < 3; tick++)
+    hosted.actions.hit.execute(oven, player, tick);
   expect(hosted.world.removeDutchOven).toHaveBeenCalledOnce();
   expect(hosted.world.setCovered).not.toHaveBeenCalled();
 });
@@ -289,9 +305,9 @@ it("stands a lidded oven at the aimed point with the table's yaw and consumes ou
           isCreative: () => creative,
         });
         vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
-        expect(placeOnCampTable(actions, { ...onTable, aim: { x, z } })).toBe(
-          "placed",
-        );
+        expect(
+          placeOnCampTable(actions.onTop, { ...onTable, aim: { x, z } }),
+        ).toBe("placed");
         const angle = (yaw * Math.PI) / 180;
         expect(world.spawnHosted).toHaveBeenCalledExactlyOnceWith(
           "dutch_oven",
@@ -318,7 +334,7 @@ it("refuses next to an oven already there, on a missing table, and for a changed
   ] as const) {
     const { actions, world } = fixture(overrides);
     expect(
-      placeOnCampTable(actions, { ...onTable, aim: { x: -5, z: 0 } }),
+      placeOnCampTable(actions.onTop, { ...onTable, aim: { x: -5, z: 0 } }),
     ).toBe(outcome);
     expect(world.spawnHosted).not.toHaveBeenCalled();
   }
@@ -345,16 +361,16 @@ it("taking back an oven frees its place for a replacement", () => {
     },
   });
   const left = { ...onTable, aim: { x: -7.5, z: 0 } };
-  expect(placeOnCampTable(actions, left)).toBe("placed");
-  expect(placeOnCampTable(actions, { ...onTable, aim: { x: 7.5, z: 0 } })).toBe(
-    "placed",
-  );
-  expect(placeOnCampTable(actions, left)).toBe("overlap");
+  expect(placeOnCampTable(actions.onTop, left)).toBe("placed");
+  expect(
+    placeOnCampTable(actions.onTop, { ...onTable, aim: { x: 7.5, z: 0 } }),
+  ).toBe("placed");
+  expect(placeOnCampTable(actions.onTop, left)).toBe("overlap");
   for (let tick = 0; tick < 3; tick++)
-    actions.hit(asDutchOvenId("oven0"), player, tick);
+    actions.hit.execute(asDutchOvenId("oven0"), player, tick);
   expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("oven0");
   expect(world.returnItem).toHaveBeenCalledOnce();
-  expect(placeOnCampTable(actions, left)).toBe("placed");
+  expect(placeOnCampTable(actions.onTop, left)).toBe("placed");
   expect(hosts.get("oven2")).toBe("camp_table:table:@-7.5,0");
 });
 
@@ -395,7 +411,9 @@ it("toggles each oven only after an idle cooldown across arbitrary presses", asy
             expected.set(id, !expected.get(id));
             flips++;
           }
-          expect(actions.toggleLid(asDutchOvenId(id), tick)).toBe(accepted);
+          expect(actions.toggleLid.execute(asDutchOvenId(id), tick)).toBe(
+            accepted,
+          );
           expect(states).toEqual(expected);
           expect(write).toHaveBeenCalledTimes(flips);
         }
@@ -407,17 +425,17 @@ it("toggles each oven only after an idle cooldown across arbitrary presses", asy
 it("ignores missing ovens without starting their cooldown", () => {
   let state: boolean | undefined;
   const { actions, world } = fixture({ simmering: () => state });
-  expect(actions.toggleLid(oven, 0)).toBe(false);
+  expect(actions.toggleLid.execute(oven, 0)).toBe(false);
   expect(world.setSimmering).not.toHaveBeenCalled();
   state = false;
-  expect(actions.toggleLid(oven, 1)).toBe(true);
+  expect(actions.toggleLid.execute(oven, 1)).toBe(true);
   expect(world.setSimmering).toHaveBeenCalledExactlyOnceWith(oven, true);
 });
 
 it("refuses when other gear stands in its cells and keeps the item", () => {
   const { actions, world } = fixture();
   vi.mocked(world.occupancy.isOccupied).mockReturnValue(true);
-  expect(actions.place(command)).toBe(false);
+  expect(actions.place.execute(command)).toBe(false);
   expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
     dimension,
     [{ x: 4, y: 61, z: 5 }],

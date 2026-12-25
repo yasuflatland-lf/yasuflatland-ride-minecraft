@@ -1,6 +1,6 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
-import { FirePitActions } from "../../../application/camp/firePit";
 import { PlaceChair } from "../../../application/camp/placeChair";
+import { PlaceFirePit } from "../../../application/camp/placeFirePit";
 import { asChairId, type ChairKindId } from "../../../domain/camp/chair";
 import { asFirePitId } from "../../../domain/camp/firePit";
 import { cellOf } from "../../../domain/shared/cells";
@@ -49,7 +49,7 @@ export function registerTestGroundGear(
   deps: ConstructorParameters<typeof BedrockFirePitWorld>[0],
 ): void {
   const chairs = new PlaceChair(new TestChairs(deps));
-  const pits = new FirePitActions(freeOfCharge(new TestPits(deps)));
+  const pits = new PlaceFirePit(freeOfCharge(new TestPits(deps)));
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
       if (
@@ -72,7 +72,7 @@ export function registerTestGroundGear(
       const dimension = asDimensionId("minecraft:overworld");
       const block = cellOf({ x, y, z });
       if (kind === "fire_pit")
-        pits.place({ player: TEST_PLACER, dimension, block, yaw, slot: 0 });
+        pits.execute({ player: TEST_PLACER, dimension, block, yaw, slot: 0 });
       else if (kind === "low_chair" || kind === "noga_chair")
         chairs.execute({
           playerId: TEST_PLACER,

@@ -9,11 +9,8 @@ import {
   UNSTABLE_MATERIALS,
 } from "../../../src/domain/build/edit/guard";
 import { planFillBelow } from "../../../src/domain/build/edit/plan";
-import { terrainAreaOf } from "../../../src/domain/build/terrain/area";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { stone } from "../../support/buildValues";
-
-const areaOf = (a: Cell, b: Cell) => terrainAreaOf(cellBox(a, b), a, b);
 
 it("fills exactly the top-connected open cells, reads once, and budgets every read", async () => {
   await fc.assert(
@@ -67,7 +64,7 @@ it("fills exactly the top-connected open cells, reads once, and budgets every re
         const reads = new Set<string>();
         const written = new Set<string>();
         let scans = 0;
-        const area = areaOf(
+        const area = cellBox(
           cellOf(origin),
           cellOf({
             x: origin.x + w - 1,
@@ -127,7 +124,7 @@ it.each([
     23,
   ],
 ] as const)("fills a %s", (_name, w, h, open, count) => {
-  const area = areaOf(
+  const area = cellBox(
     cellOf({ x: 0, y: 0, z: 0 }),
     cellOf({ x: w - 1, y: h - 1, z: 0 }),
   );

@@ -1,13 +1,10 @@
+import { asDutchOvenId } from "../../domain/camp/dutchOven";
+import { asGasLanternId } from "../../domain/camp/gasLantern";
 import { TABLE_SPOTS } from "../../domain/camp/spec";
 import { decodeHost, type Host } from "../../domain/shared/hosted";
-import type { LocalPoint, TopSurface } from "../../domain/shared/tableTop";
-import {
-  placeOnTop,
-  type TopHostWorld,
-  type TopOutcome,
-  type TopRequest,
-} from "../shared/placeOnTop";
-import type { HostedItemKind } from "../shared/ports/hostedItem";
+import type { LocalPoint } from "../../domain/shared/tableTop";
+import type { DutchOvenWorld } from "./ports/dutchOven";
+import type { GasLanternWorld } from "./ports/gasLantern";
 import type { HostedKindPort } from "./ports/hostedKind";
 
 export const CAMP_TABLE_HOST_TYPE = "camp_table";
@@ -47,13 +44,27 @@ export function campHostedKind<Id extends string>(
   };
 }
 
-export class HostedOnTopActions {
-  constructor(
-    private readonly topWorld: TopHostWorld,
-    private readonly onTop: HostedItemKind,
-  ) {}
+export function gasLanternHostedKind(world: GasLanternWorld): HostedKindPort {
+  return campHostedKind(
+    {
+      asId: asGasLanternId,
+      loaded: () => world.loadedGasLanterns(),
+      remove: (lantern) => {
+        world.clearLight(lantern);
+        world.removeGasLantern(lantern);
+      },
+    },
+    world,
+  );
+}
 
-  placeOnTop(surface: TopSurface, cmd: TopRequest): TopOutcome {
-    return placeOnTop(this.topWorld, surface, this.onTop, cmd);
-  }
+export function dutchOvenHostedKind(world: DutchOvenWorld): HostedKindPort {
+  return campHostedKind(
+    {
+      asId: asDutchOvenId,
+      loaded: () => world.loadedOvens(),
+      remove: (id) => world.removeDutchOven(id),
+    },
+    world,
+  );
 }

@@ -1,8 +1,10 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { DutchOvenActions } from "../../../src/application/camp/dutchOven";
-import { FirePitActions } from "../../../src/application/camp/firePit";
-import { GasLanternActions } from "../../../src/application/camp/gasLantern";
+import { PlaceDutchOven } from "../../../src/application/camp/placeDutchOven";
+import { PlaceDutchOvenOnFirePit } from "../../../src/application/camp/placeDutchOvenOnFirePit";
+import { PlaceFirePit } from "../../../src/application/camp/placeFirePit";
+import { PlaceGasLantern } from "../../../src/application/camp/placeGasLantern";
+import { PlaceItemOnTop } from "../../../src/application/camp/placeItemOnTop";
 import { PlaceTable } from "../../../src/application/camp/placeTable";
 import type { DutchOvenWorld } from "../../../src/application/camp/ports/dutchOven";
 import type { FirePitWorld } from "../../../src/application/camp/ports/firePit";
@@ -85,14 +87,8 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
             yaw: 0,
             slot,
           };
-          const ovenActions = new DutchOvenActions(
-            world as unknown as DutchOvenWorld,
-            DUTCH_OVEN_ON_TOP,
-          );
-          const lanternActions = new GasLanternActions(
-            world as unknown as GasLanternWorld,
-            GAS_LANTERN_ON_TOP,
-          );
+          const ovens = world as unknown as DutchOvenWorld;
+          const lanterns = world as unknown as GasLanternWorld;
           let placed: boolean;
           let spawn:
             | typeof world.spawnDutchOven
@@ -102,16 +98,20 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
             | typeof world.spawnFirePit;
           switch (site) {
             case "oven ground":
-              placed = ovenActions.place(ground);
+              placed = new PlaceDutchOven(ovens).execute(ground);
               spawn = world.spawnDutchOven;
               break;
             case "oven pit":
-              placed = ovenActions.placeOnFirePit({ player, pit, slot });
+              placed = new PlaceDutchOvenOnFirePit(ovens).execute({
+                player,
+                pit,
+                slot,
+              });
               spawn = world.spawnDutchOven;
               break;
             case "oven table":
               placed =
-                placeOnCampTable(ovenActions, {
+                placeOnCampTable(new PlaceItemOnTop(ovens, DUTCH_OVEN_ON_TOP), {
                   player,
                   table,
                   slot,
@@ -119,16 +119,19 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
               spawn = world.spawnHosted;
               break;
             case "lantern ground":
-              placed = lanternActions.place(ground);
+              placed = new PlaceGasLantern(lanterns).execute(ground);
               spawn = world.spawnGasLantern;
               break;
             case "lantern table":
               placed =
-                placeOnCampTable(lanternActions, {
-                  player,
-                  table,
-                  slot,
-                }) === "placed";
+                placeOnCampTable(
+                  new PlaceItemOnTop(lanterns, GAS_LANTERN_ON_TOP),
+                  {
+                    player,
+                    table,
+                    slot,
+                  },
+                ) === "placed";
               spawn = world.spawnHosted;
               break;
             case "table":
@@ -142,9 +145,9 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
               spawn = world.spawnTable;
               break;
             case "pit":
-              placed = new FirePitActions(
+              placed = new PlaceFirePit(
                 world as unknown as FirePitWorld,
-              ).place(ground);
+              ).execute(ground);
               spawn = world.spawnFirePit;
               break;
           }

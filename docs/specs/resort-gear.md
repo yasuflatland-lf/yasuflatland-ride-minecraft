@@ -205,8 +205,8 @@ Every resort gear spec declares `refuses: ["vehicle", "camp"]`. The shared place
 - Applies to: Camp gear hosted on resort furniture.
 - Rule: **6.** A Dutch Oven or Gas Lantern hosted on Resort Gear shares its switch cooldown across players. A refused repeat press restarts that item's idle period, so another player's press during it can also be refused.
 - Agreement: Proposed
-- Basis: `src/domain/shared/debounce.ts` (`Debounces.press`); `src/application/camp/dutchOven.ts` (`toggleLid`); `src/application/camp/gasLantern.ts` (`switch`); `src/infrastructure/resort/install.ts` (tabletop host registration). [0237](../adr/0237-register-tabletop-hosts-across-features.md).
-- Implementation: `src/domain/shared/debounce.ts`; `src/application/camp/dutchOven.ts`; `src/application/camp/gasLantern.ts`; `src/infrastructure/resort/install.ts`
+- Basis: `src/domain/shared/debounce.ts` (`Debounces.press`); `src/application/camp/toggleDutchOvenLid.ts` (`execute`); `src/application/camp/switchGasLantern.ts` (`execute`); `src/infrastructure/resort/install.ts` (tabletop host registration). [0237](../adr/0237-register-tabletop-hosts-across-features.md).
+- Implementation: `src/domain/shared/debounce.ts`; `src/application/camp/toggleDutchOvenLid.ts`; `src/application/camp/switchGasLantern.ts`; `src/infrastructure/resort/install.ts`
 - Verification: `tests/domain/shared/debounce.test.ts` "counts presses from the previous recorded press, including rejected presses"; `tests/application/camp/dutchOven.test.ts` and `tests/application/camp/gasLantern.test.ts` cover the shared idle cooldown.
 
 ### Dining Table assets and hosting
