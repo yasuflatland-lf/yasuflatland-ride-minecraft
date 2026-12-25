@@ -57,6 +57,20 @@ it("refuses support when the dimension lookup throws", () => {
 describe("sampleBlock", () => {
   const block = { typeId: "minecraft:stone", isAir: false, isLiquid: false };
 
+  it("samples the height state of a snow layer without probing solidity", () => {
+    const snow = { ...block, typeId: "minecraft:snow_layer" };
+    const getState = vi.fn(() => 3);
+    const source = {
+      getBlock: () => ({ ...snow, permutation: { getState } }),
+    } as unknown as Dimension;
+    expect(sampleBlock(source, cell, { probeSolidity: false })).toEqual({
+      ...snow,
+      solidTop: false,
+      snowHeight: 3,
+    });
+    expect(getState).toHaveBeenCalledExactlyOnceWith("height");
+  });
+
   it.each([
     ["the origin", { location: cell }, true],
     ["a different cell", { location: { ...cell, y: cell.y + 1 } }, false],

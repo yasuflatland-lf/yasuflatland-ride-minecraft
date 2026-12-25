@@ -1,23 +1,23 @@
 import type { ParasolId } from "../../domain/resort/ids";
 import { PARASOL_SPEC } from "../../domain/resort/spec";
 import type { PlayerId } from "../../domain/shared/ids";
-import { TakeBackByHits } from "../shared/takeBackByHits";
+import { gearTakeBack } from "../shared/gearTakeBack";
 import type { ParasolTakeBackWorld } from "./ports/parasolWorld";
 
 export class TakeBackParasol {
-  private readonly takeBack = new TakeBackByHits<ParasolId, PlayerId>({
-    rule: PARASOL_SPEC.recovery,
-    release: (id) => this.world.clearCeiling(id),
-    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
-    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-    remove: (id) => this.world.remove(id),
-    feedback: {
-      remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
-      taken: (_id, player) => this.world.showTaken(player),
-    },
-  });
+  private readonly takeBack;
 
-  constructor(private readonly world: ParasolTakeBackWorld) {}
+  constructor(private readonly world: ParasolTakeBackWorld) {
+    this.takeBack = gearTakeBack<ParasolId, PlayerId>({
+      rule: PARASOL_SPEC.recovery,
+      returns: world,
+      remove: (id) => this.world.remove(id),
+      showHitsLeft: (_id, player, left) =>
+        this.world.showHitsLeft(player, left),
+      showTaken: (player) => this.world.showTaken(player),
+      release: (id) => this.world.clearCeiling(id),
+    });
+  }
 
   execute(cmd: { id: ParasolId; player: PlayerId; tick: number }): void {
     this.takeBack.hit(cmd.id, cmd.tick, cmd.player);

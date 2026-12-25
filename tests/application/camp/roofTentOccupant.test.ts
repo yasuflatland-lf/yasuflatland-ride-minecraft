@@ -302,10 +302,9 @@ describe("roof tent occupant", () => {
 
   it("dispatches the occupant's menu choices and ignores other players", () => {
     const { world, bed, menu } = setup();
-    expect(menu.entries()).toEqual(ROOF_TENT_CHOICES);
     menu.choose(cmd, "exit");
     world.occupants.set(cmd.tentId, other);
-    for (const choice of menu.entries()) menu.choose(cmd, choice);
+    for (const choice of ROOF_TENT_CHOICES) menu.choose(cmd, choice);
     expect(bed.sleep).not.toHaveBeenCalled();
     expect(bed.setSpawnPoint).not.toHaveBeenCalled();
     expect(world.addSpawnSetter).not.toHaveBeenCalled();

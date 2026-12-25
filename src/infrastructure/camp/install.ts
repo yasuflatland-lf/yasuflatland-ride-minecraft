@@ -2,6 +2,7 @@ import type { SpaceCheck } from "../../application/shared/ports/space";
 import type { VehicleHostLookup } from "../../application/shared/ports/vehicleHost";
 import { SleepInBed } from "../../application/shared/sleepInBed";
 import { BedrockBedWorld } from "../shared/bedrockBedWorld";
+import type { LightClaims } from "../shared/lightClaims";
 import { playerById } from "../shared/players";
 import type { TopHostRegistry } from "../shared/tableTop/registry";
 import { installCampGear } from "./gear/install";
@@ -14,6 +15,7 @@ import { createTents, installTents } from "./tent/install";
  * switch router (ADR 0046).
  */
 export function installCamp(deps: {
+  lightClaims: LightClaims;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
   vehicleHost: VehicleHostLookup;

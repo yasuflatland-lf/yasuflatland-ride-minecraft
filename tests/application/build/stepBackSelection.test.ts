@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { StepBackSelection } from "../../../src/application/build/stepBackSelection";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { NETHER_RANGE } from "../../helpers/buildHeightRange";
@@ -45,7 +45,7 @@ it("clears the start during a running edit and keeps all history entries", () =>
   const { repo, feedback, stepBack } = setup();
   const session = repo.getOrCreate(playerId);
   const structures = new FakeStructureStore();
-  const box = boxOf(start, start);
+  const box = cellBox(start, start);
   const capture = () => structures.capture(nether, box, playerId, "exact");
   const first = capture();
   const last = capture();

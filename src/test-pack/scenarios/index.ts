@@ -151,6 +151,7 @@ import {
 import { buildBlockStates } from "./buildTools";
 import { buildWarpBlockGuard } from "./buildWarpBlockGuard";
 import {
+  bulldozerBladeSideStart,
   bulldozerBladeWallPush,
   bulldozerClearHill,
   bulldozerDirtPath,
@@ -254,6 +255,8 @@ import {
   scooterLeanSteer,
   scooterRamCow,
   scooterSeats,
+  scooterShoreLevel,
+  scooterShoreStep,
   scooterStand,
   scooterTakeoffGround,
   scooterTakeoffWater,
@@ -372,6 +375,8 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   scooter_accel: scooterAccel,
   scooter_thin_water: scooterThinWater,
   scooter_water_surface: scooterWaterSurface,
+  scooter_shore_level: scooterShoreLevel,
+  scooter_shore_step: scooterShoreStep,
   scooter_water_float: scooterWaterFloat,
   scooter_takeoff_ground: scooterTakeoffGround,
   scooter_takeoff_water: scooterTakeoffWater,
@@ -387,6 +392,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   bulldozer_wide_clear_hill: bulldozerWideClearHill,
   bulldozer_wide_ram: bulldozerWideRam,
   bulldozer_clear_hill: bulldozerClearHill,
+  bulldozer_blade_side_start: bulldozerBladeSideStart,
   bulldozer_blade_wall_push: bulldozerBladeWallPush,
   bulldozer_overhang: bulldozerOverhang,
   bulldozer_overhang_clear: bulldozerOverhangClear,
