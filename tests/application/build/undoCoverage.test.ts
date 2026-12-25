@@ -21,9 +21,9 @@ import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import {
   boxFromSize,
-  boxOf,
   boxWithHeight,
   type CellBox,
+  cellBox,
   cellsOf,
   unionOf,
 } from "../../../src/domain/build/box";
@@ -144,11 +144,11 @@ function undoAndExpectEmpty(e: Env) {
 
 it("Build Undo restores blocks after paste and clears the next target", () => {
   const e = setup();
-  const source = boxOf(
+  const source = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 2, y: 64, z: 0 }),
   );
-  const target = boxOf(
+  const target = cellBox(
     cellOf({ x: 5, y: 64, z: 0 }),
     cellOf({ x: 7, y: 64, z: 0 }),
   );
@@ -255,7 +255,7 @@ it.each(builds)(
           );
           expect(written.length).toBeGreaterThan(0);
           const built = written
-            .map((cell) => boxOf(cell, cell))
+            .map((cell) => cellBox(cell, cell))
             .reduce(unionOf);
           const result = selectionOf(overworld, built, stone);
           expect(e.session.flow).toMatchObject({
@@ -296,7 +296,7 @@ it.each(["frame", "gable"] as const)(
   "undo of %s leaves an unrelated active selection and Copy bounds intact",
   (kind) => {
     const e = setup();
-    const base = boxOf(
+    const base = cellBox(
       cellOf({ x: 0, y: 64, z: 0 }),
       cellOf({ x: 3, y: 64, z: 4 }),
     );
@@ -308,12 +308,12 @@ it.each(["frame", "gable"] as const)(
     }
     e.drain();
 
-    const other = boxOf(
+    const other = cellBox(
       cellOf({ x: 10, y: 64, z: 10 }),
       cellOf({ x: 13, y: 64, z: 14 }),
     );
     const selection = selectionOf(overworld, other, stone);
-    e.session.confirmBox(selection, "selected", cornerTaps(selection.box));
+    e.session.confirmBox(selection, cornerTaps(selection.box));
     const flow = e.session.flow;
 
     e.undo.execute({ playerId });
@@ -328,7 +328,7 @@ it("CutBox then UndoEdit restores the box and consumes only its snapshot", async
   await fc.assert(
     fc.property(size, size, (width, depth) => {
       const e = setup();
-      const box = boxOf(
+      const box = cellBox(
         cellOf({ x: -2, y: 64, z: 3 }),
         cellOf({ x: width, y: 65, z: depth + 3 }),
       );
@@ -355,7 +355,7 @@ it("RotateSelection then taps, then one UndoEdit per rotation restores each step
   await fc.assert(
     fc.property(size, fc.integer({ min: 2, max: 4 }), (width, turns) => {
       const e = setup();
-      const box = boxOf(
+      const box = cellBox(
         cellOf({ x: 0, y: 64, z: 0 }),
         cellOf({ x: width - 1, y: 65, z: 1 }),
       );
@@ -399,7 +399,7 @@ it.each(["Remove above", "Copy"] as const)(
     const e = setup();
     const floor = cellOf({ x: 0, y: OVERWORLD_RANGE.maxY - 2, z: 0 });
     const above = cellOf({ ...floor, y: floor.y + 1 });
-    const box = boxOf(floor, above);
+    const box = cellBox(floor, above);
     e.world.put(floor, stone);
     e.world.put(above, stone);
     const history = e.session.hasHistory;
@@ -451,7 +451,7 @@ it("Undo while editing height again restores the pre-turn taps and height aim", 
         const e = setup();
         const from = cellOf({ x: width, y: 65, z: 0 });
         const to = cellOf({ x: 0, y: 63, z: depth });
-        const before = boxOf(from, to);
+        const before = cellBox(from, to);
         selectBetween(e.session, {
           from,
           to,
@@ -501,7 +501,7 @@ it("Undo of a narrow sphere restores taps spanning the original footprint", asyn
       e.drain();
       expect(e.session.flow).toMatchObject({
         kind: "selected",
-        selection: { box: boxOf(from, to) },
+        selection: { box: cellBox(from, to) },
         taps: { from, to },
       });
     }),
@@ -530,7 +530,7 @@ function expectTapFootprint(flow: BuildFlow) {
     default:
       return;
   }
-  const span = boxOf(taps.from, taps.to);
+  const span = cellBox(taps.from, taps.to);
   expect(span).toMatchObject({
     min: { x: box.min.x, z: box.min.z },
     max: { x: box.max.x, z: box.max.z },
