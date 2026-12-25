@@ -7,7 +7,8 @@ import { SPAWN_GLASS } from "../../../src/domain/build/spawnGlass";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { PLACE_KEPT_BLOCKS } from "../../../src/domain/shared/keptBlocks";
-import { cellKey, FakeFeedback, FakeWorld, nether, overworld } from "./fakes";
+import { buildFixture } from "../../support/buildFixture";
+import { cellKey, nether, overworld } from "./fakes";
 
 const command = fc.record({
   playerId: fc.string().map(asPlayerId),
@@ -32,8 +33,7 @@ const kept = fc
   .map((id) => blockStateOf(id));
 
 function setup() {
-  const blocks = new FakeWorld();
-  const feedback = new FakeFeedback();
+  const { feedback, world: blocks } = buildFixture();
   const spawnGlass = new SpawnGlass(blocks, feedback);
   return { blocks, feedback, spawnGlass };
 }

@@ -8,12 +8,9 @@ import {
   parasolBaseCenter,
 } from "../../../domain/resort/parasolPose";
 import { cellOf } from "../../../domain/shared/cells";
-import {
-  asDimensionId,
-  asPlayerId,
-  type DimensionId,
-} from "../../../domain/shared/ids";
+import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
+import { freeOfCharge, TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { BedrockParasolWorld } from "../bedrock/bedrockParasolWorld";
 import { BEACH_PARASOL } from "../identifiers";
 import { TEST_PARASOL_HIT, TEST_PARASOL_PLACE } from "./identifiers";
@@ -42,9 +39,7 @@ export function registerTestParasol(
       entity.setRotation({ x: 0, y: pose.yaw });
       return asParasolId(entity.id);
     }
-    override isCreative(): boolean {
-      return true;
-    }
+
     override layCeiling(
       id: Parameters<BedrockParasolWorld["layCeiling"]>[0],
     ): void {
@@ -52,7 +47,7 @@ export function registerTestParasol(
     }
   }
   const place = new PlaceParasol(
-    new TestWorld({ ...deps, occupancy: adapter.occupancy }),
+    freeOfCharge(new TestWorld({ ...deps, occupancy: adapter.occupancy })),
   );
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
@@ -71,7 +66,7 @@ export function registerTestParasol(
         )
           return;
         place.execute({
-          player: asPlayerId("test-parasol"),
+          player: TEST_PLACER,
           dimension: asDimensionId("minecraft:overworld"),
           block: cellOf({ x, y, z }),
           face: "up",
@@ -83,7 +78,7 @@ export function registerTestParasol(
         if (adapter.entity(id))
           takeBack.execute({
             id,
-            player: asPlayerId("test-parasol"),
+            player: TEST_PLACER,
             tick: system.currentTick,
           });
       }

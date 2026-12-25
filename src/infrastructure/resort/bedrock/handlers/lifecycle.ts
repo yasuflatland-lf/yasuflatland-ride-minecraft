@@ -1,9 +1,9 @@
-import { system, world } from "@minecraft/server";
+import { system } from "@minecraft/server";
 import type { SyncParasolCeilings } from "../../../../application/resort/syncParasolCeilings";
 import { asParasolId, type ParasolId } from "../../../../domain/resort/ids";
 import { PARASOL_SPEC } from "../../../../domain/resort/spec";
 import { loadedEntityIds } from "../../../shared/entities";
-import { registerLaidBlockGuard } from "../../../shared/laidBlockGuard";
+import { registerLaidLayerLifecycle } from "../../../shared/laidLayerLifecycle";
 import { BEACH_PARASOL } from "../../identifiers";
 import type { BedrockParasolWorld } from "../bedrockParasolWorld";
 
@@ -11,31 +11,19 @@ export function registerParasolLifecycle(
   adapter: BedrockParasolWorld,
   sync: SyncParasolCeilings,
 ): void {
-  const removed = new Set<ParasolId>();
-  world.afterEvents.entityLoad.subscribe(({ entity }) => {
-    if (entity.typeId === BEACH_PARASOL) adapter.remember(entity);
-  });
-  world.beforeEvents.entityRemove.subscribe(({ removedEntity: entity }) => {
-    if (entity.typeId !== BEACH_PARASOL) return;
-    adapter.remember(entity);
-    const id = asParasolId(entity.id);
-    const dimension = entity.dimension;
-    const location = { ...entity.location };
-    system.run(() => {
-      if (adapter.entity(id)) return;
-      try {
-        if (dimension.getBlock(location) === undefined) return;
-      } catch {
-        return;
-      }
-      if (!adapter.clearCeiling(id)) removed.add(id);
-    });
+  const { retryCleared } = registerLaidLayerLifecycle<ParasolId>({
+    owns: (typeId) => typeId === BEACH_PARASOL,
+    idOf: (entity) => asParasolId(entity.id),
+    remember: (entity) => adapter.remember(entity),
+    isLoaded: (id) => adapter.entity(id) !== undefined,
+    clear: (id) => adapter.clearCeiling(id),
+    ownerAt(dimension, cell, typeId) {
+      const owner = adapter.ceilingOwner(dimension, cell, typeId);
+      return owner === undefined ? undefined : asParasolId(owner);
+    },
   });
   system.runInterval(() => {
     sync.execute(loadedEntityIds(BEACH_PARASOL).map(asParasolId));
-    for (const id of removed) if (adapter.clearCeiling(id)) removed.delete(id);
+    retryCleared();
   }, PARASOL_SPEC.ceilingSyncTicks);
-  registerLaidBlockGuard((dimension, cell, typeId) =>
-    adapter.ceilingOwner(dimension, cell, typeId),
-  );
 }

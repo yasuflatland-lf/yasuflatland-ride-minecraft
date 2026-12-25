@@ -184,7 +184,7 @@ export function placeOnGround(
     refuses: readonly ProtectedSpace[];
   },
   cmd: {
-    player?: PlayerId;
+    player: PlayerId;
     dimension: DimensionId;
     block: Cell;
     yaw: number;

@@ -15,8 +15,8 @@ import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { selectBetween } from "../../support/buildSession";
+import { dirt, playerId, stone } from "../../support/buildValues";
 import {
   FakeAimReader,
   FakeBuildPlayers,
@@ -30,9 +30,7 @@ import {
 } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("builder");
 const command = { playerId };
-const stone = blockStateOf("minecraft:stone");
 const from = cellOf({ x: 2, y: 10, z: 0 });
 const to = { ...from, x: 0 };
 const hit = cellOf({ x: 5, y: 12, z: 4 });
@@ -312,7 +310,6 @@ it("terraces with sand selected and restores the stone and original taps on Undo
 
 it("counts Passage steps, fill and cleared headroom in the completed edit", () => {
   const f = fixture();
-  const dirt = blockStateOf("minecraft:dirt");
   for (let x = 0; x <= 2; x++)
     for (let z = 0; z <= 4; z++)
       for (let y = 10; y <= 15; y++) f.world.put(cellOf({ x, y, z }), dirt);

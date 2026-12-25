@@ -21,12 +21,10 @@ export class SwitchHeadlights {
 
   execute(cmd: SwitchHeadlightsCommand): boolean {
     const vehicle = this.repo.get(cmd.vehicleId);
-    if (!vehicle?.flipHeadlightSwitch(cmd.playerId, this.clock.now()))
-      return false;
-    const on = this.world.headlightsOn(cmd.vehicleId);
-    if (on === undefined) return false;
-    this.world.setHeadlights(cmd.vehicleId, !on);
-    this.feedback?.show(cmd.playerId, HEADLIGHT_MESSAGES, on ? "off" : "on");
+    const next = vehicle?.switchHeadlights(cmd.playerId, this.clock.now());
+    if (next === undefined) return false;
+    if (!this.world.setHeadlights(cmd.vehicleId, next === "on")) return false;
+    this.feedback?.show(cmd.playerId, HEADLIGHT_MESSAGES, next);
     return true;
   }
 }

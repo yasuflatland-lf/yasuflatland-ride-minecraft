@@ -8,7 +8,7 @@ import { BULLDOZER_TRANSFORMING } from "./spec";
 
 export const BULLDOZER_ENTITY = {
   properties: {
-    ...transformingProperties(BULLDOZER_TRANSFORMING.maxBank),
+    ...transformingProperties(BULLDOZER_TRANSFORMING.bank),
     track_r: { type: "int", range: [0, 2] },
     track_l: { type: "int", range: [0, 2] },
     spin_r: { type: "float", range: [0, 360] },

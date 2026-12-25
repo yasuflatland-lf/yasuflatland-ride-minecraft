@@ -2,14 +2,14 @@ import { expect, it } from "vitest";
 import { LoadStructure } from "../../../src/application/build/loadStructure";
 import { AIR } from "../../../src/domain/build/blockState";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
-import { asPlayerId } from "../../../src/domain/shared/ids";
-import { FakeFeedback, FakeSessions, fakePlacerMemory } from "./fakes";
+import { buildFixture } from "../../support/buildFixture";
+import { playerId } from "../../support/buildValues";
+import { fakePlacerMemory } from "./fakes";
 
-const playerId = asPlayerId("builder");
 const name = structureHandle("mystructure:house");
 function setup(size = { x: 3, y: 1, z: 2 }) {
-  const repo = new FakeSessions();
-  const feedback = new FakeFeedback();
+  const { repo, feedback } = buildFixture();
+  repo.remove(playerId);
   const memory = fakePlacerMemory();
   const load = new LoadStructure(
     repo,
