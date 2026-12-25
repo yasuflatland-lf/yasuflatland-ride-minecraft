@@ -428,6 +428,7 @@ describe("StorageDoors", () => {
           fc.oneof(
             fc.double({ min: -0.5, max: 1.5, noNaN: true }),
             fc.double({ noNaN: true }),
+            fc.constant(NaN),
             fc.string(),
           ),
           {
@@ -444,7 +445,7 @@ describe("StorageDoors", () => {
             docked,
           );
           const step = (v: unknown) =>
-            docked && typeof v === "number"
+            docked && typeof v === "number" && Number.isFinite(v)
               ? Math.min(Math.max(Math.round(v * SWING), 0), SWING)
               : 0;
           const steps = saved.map(step);
@@ -461,8 +462,18 @@ describe("StorageDoors", () => {
           }));
           // The first swing always reaches the entity, so a rebuilt drive overwrites it.
           expect(first).toHaveLength(2);
+          for (const [i, name] of ids.entries()) {
+            if (Number.isNaN(saved[i])) {
+              expect(first).toContainEqual({
+                type: "setProperty",
+                name,
+                value: 0,
+              });
+            }
+          }
         },
       ),
+      { examples: [[[NaN, 1], true]] },
     );
   });
 });
