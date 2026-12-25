@@ -140,6 +140,7 @@ it("accepts every open air cell under the other body classes", async () => {
         expect(bodyOpen(block, { ...policy, body })).toBe(true);
       }
     }),
+    { examples: [[{ ...air, typeId: "minecraft:sweet_berry_bush" }]] },
   );
 });
 

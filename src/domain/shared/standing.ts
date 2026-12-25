@@ -42,9 +42,9 @@ export function isLightBlockId(typeId: string): boolean {
 
 export function isCover(sample: StandSample): boolean {
   const { typeId, snowHeight } = sample;
+  if (sample.isAir || isLightBlockId(typeId)) return true;
   // It hurts and slows whoever stands in it.
   if (typeId === "minecraft:sweet_berry_bush") return false;
-  if (sample.isAir || isLightBlockId(typeId)) return true;
   if (typeId === "minecraft:snow_layer")
     return snowHeight !== undefined && snowHeight <= COVER_SNOW_MAX_HEIGHT;
   return CLEARABLE_DECORATIONS.has(typeId) || typeId.endsWith("_carpet");
