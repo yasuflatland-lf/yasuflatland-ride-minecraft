@@ -7,9 +7,14 @@ import {
 } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { bankSink, stepBank } from "../../../../src/domain/vehicle/motion/bank";
 import { FORMS } from "../../../../src/domain/vehicle/motion/forms";
+import { turnFraction } from "../../../../src/domain/vehicle/motion/turn";
 import { yaw } from "../../../support/arbitraries";
+import { testBank } from "../../../support/transforming";
 
-const constant = { ...SUV_TRANSFORMING, bankEasing: "constant" as const };
+const constant = {
+  ...testBank(SUV_SPEC.maxBank),
+  bankEasing: "constant" as const,
+};
 
 const angle = fc.double({
   min: -SUV_SPEC.maxBank,
@@ -28,7 +33,12 @@ describe("stepBank (ADR 0026, 0044)", () => {
   it("moves at most bankRate per tick and stays within maxBank", async () => {
     await fc.assert(
       fc.property(angle, form, yaw, turn, (prev, m, y, d) => {
-        const next = stepBank(prev, m, y, y + d, SUV_SPEC.turnRate, constant);
+        const next = stepBank(
+          prev,
+          turnFraction(y, y + d, SUV_SPEC.turnRate),
+          m,
+          constant,
+        );
         expect(Math.abs(next - prev)).toBeLessThanOrEqual(
           SUV_SPEC.bankRate + 1e-9,
         );
@@ -45,10 +55,20 @@ describe("stepBank (ADR 0026, 0044)", () => {
         fc.double({ min: 0.1, max: 20, noNaN: true }),
         (m, y, d) => {
           expect(
-            stepBank(0, m, y, y + d, SUV_SPEC.turnRate, SUV_TRANSFORMING),
+            stepBank(
+              0,
+              turnFraction(y, y + d, SUV_SPEC.turnRate),
+              m,
+              SUV_TRANSFORMING.bank,
+            ),
           ).toBeGreaterThan(0);
           expect(
-            stepBank(0, m, y, y - d, SUV_SPEC.turnRate, SUV_TRANSFORMING),
+            stepBank(
+              0,
+              turnFraction(y, y - d, SUV_SPEC.turnRate),
+              m,
+              SUV_TRANSFORMING.bank,
+            ),
           ).toBeLessThan(0);
         },
       ),
@@ -61,11 +81,9 @@ describe("stepBank (ADR 0026, 0044)", () => {
       for (let t = 0; t < 30; t++)
         bank = stepBank(
           bank,
+          turnFraction(0, SUV_SPEC.turnRate, SUV_SPEC.turnRate),
           m,
-          0,
-          SUV_SPEC.turnRate,
-          SUV_SPEC.turnRate,
-          SUV_TRANSFORMING,
+          SUV_TRANSFORMING.bank,
         );
       expect(bank, m).toBe(SUV_SPEC.maxBank);
     }
@@ -83,11 +101,13 @@ describe("stepBank (ADR 0026, 0044)", () => {
           for (let t = 0; t < 30; t++)
             bank = stepBank(
               bank,
+              turnFraction(
+                y,
+                normalizeYaw(y + share * SUV_SPEC.turnRate),
+                SUV_SPEC.turnRate,
+              ),
               m,
-              y,
-              normalizeYaw(y + share * SUV_SPEC.turnRate),
-              SUV_SPEC.turnRate,
-              SUV_TRANSFORMING,
+              SUV_TRANSFORMING.bank,
             );
           expect(bank).toBeCloseTo(share * SUV_SPEC.maxBank, 9);
         },
@@ -104,11 +124,9 @@ describe("stepBank (ADR 0026, 0044)", () => {
         for (let t = 0; t < ticks; t++)
           bank = stepBank(
             bank,
+            turnFraction(y, y + level, SUV_SPEC.turnRate),
             m,
-            y,
-            y + level,
-            SUV_SPEC.turnRate,
-            SUV_TRANSFORMING,
+            SUV_TRANSFORMING.bank,
           );
         expect(bank).toBe(0);
       }),
@@ -122,7 +140,7 @@ describe("bankSink (ADR 0026)", () => {
   it("sinks only while flying, more the steeper the bank, up to bankSink at full bank", async () => {
     await fc.assert(
       fc.property(angle, angle, form, (a, b, m) => {
-        const sink = bankSink(m, a, SUV_TRANSFORMING);
+        const sink = bankSink(m, a, SUV_TRANSFORMING.bank);
         if (m !== "hover") {
           expect(sink).toBe(0);
           return;
@@ -130,32 +148,47 @@ describe("bankSink (ADR 0026)", () => {
         expect(sink).toBeGreaterThanOrEqual(0);
         expect(sink).toBeLessThanOrEqual(SUV_SPEC.bankSink + 1e-12);
         if (Math.abs(a) < Math.abs(b))
-          expect(sink).toBeLessThanOrEqual(bankSink(m, b, SUV_TRANSFORMING));
+          expect(sink).toBeLessThanOrEqual(
+            bankSink(m, b, SUV_TRANSFORMING.bank),
+          );
       }),
     );
   });
 
   it("holds altitude when level", () => {
-    expect(bankSink("hover", 0, SUV_TRANSFORMING)).toBe(0);
+    expect(bankSink("hover", 0, SUV_TRANSFORMING.bank)).toBe(0);
   });
 
   it("sinks bankSink at full bank either way and half of it at half bank", () => {
-    expect(bankSink("hover", SUV_SPEC.maxBank, SUV_TRANSFORMING)).toBeCloseTo(
-      SUV_SPEC.bankSink,
-      12,
-    );
-    expect(bankSink("hover", -SUV_SPEC.maxBank, SUV_TRANSFORMING)).toBeCloseTo(
-      SUV_SPEC.bankSink,
-      12,
-    );
     expect(
-      bankSink("hover", SUV_SPEC.maxBank / 2, SUV_TRANSFORMING),
+      bankSink("hover", SUV_SPEC.maxBank, SUV_TRANSFORMING.bank),
+    ).toBeCloseTo(SUV_SPEC.bankSink, 12);
+    expect(
+      bankSink("hover", -SUV_SPEC.maxBank, SUV_TRANSFORMING.bank),
+    ).toBeCloseTo(SUV_SPEC.bankSink, 12);
+    expect(
+      bankSink("hover", SUV_SPEC.maxBank / 2, SUV_TRANSFORMING.bank),
     ).toBeCloseTo(SUV_SPEC.bankSink / 2, 12);
   });
 });
 
-describe("a kind without a bank (maxBank 0)", () => {
-  const level = { ...SUV_TRANSFORMING, maxBank: 0 };
+describe("a kind without a bank", () => {
+  const level = undefined;
+
+  it("ignores any previous bank and turn in every form", async () => {
+    await fc.assert(
+      fc.property(
+        fc.double(),
+        fc.option(fc.double(), { nil: undefined }),
+        (prev, turn) => {
+          for (const form of FORMS) {
+            expect(stepBank(prev, turn, form, undefined)).toBe(0);
+            expect(bankSink(form, prev, undefined)).toBe(0);
+          }
+        },
+      ),
+    );
+  });
 
   it("never sinks in any form at any bank angle", async () => {
     await fc.assert(
@@ -168,7 +201,9 @@ describe("a kind without a bank (maxBank 0)", () => {
   it("stays exactly level through any turn in any form", async () => {
     await fc.assert(
       fc.property(form, yaw, turn, (m, y, d) => {
-        expect(stepBank(0, m, y, y + d, SUV_SPEC.turnRate, level)).toBe(0);
+        expect(
+          stepBank(0, turnFraction(y, y + d, SUV_SPEC.turnRate), m, level),
+        ).toBe(0);
       }),
     );
   });
@@ -189,10 +224,8 @@ describe("per-kind bank limits", () => {
           const prev = share * maxBank;
           const next = stepBank(
             prev,
+            turnFraction(yaw, yaw + turn, SUV_SPEC.turnRate),
             form,
-            yaw,
-            yaw + turn,
-            SUV_SPEC.turnRate,
             spec,
           );
           expect(Math.abs(next)).toBeLessThanOrEqual(maxBank + 1e-9);
@@ -207,7 +240,12 @@ describe("per-kind bank limits", () => {
       fc.property(fc.integer({ min: 1, max: 12 }), banking, (rate, m) => {
         let bank = 0;
         for (let t = 0; t < 30; t++)
-          bank = stepBank(bank, m, 0, rate, rate, SUV_TRANSFORMING);
+          bank = stepBank(
+            bank,
+            turnFraction(0, rate, rate),
+            m,
+            SUV_TRANSFORMING.bank,
+          );
         expect(bank).toBe(SUV_SPEC.maxBank);
       }),
     );
@@ -218,18 +256,18 @@ describe("smooth bank easing (ADR 0213)", () => {
   it("never overshoots or moves away and reaches any steady target within bounded ticks", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: 0, max: 90, noNaN: true }),
+        fc.double({ min: Number.MIN_VALUE, max: 90, noNaN: true }),
         fc.double({ min: 0, max: 20, noNaN: true }),
         fc.double({ min: -180, max: 180, noNaN: true }),
         fc.integer({ min: -100, max: 100 }),
         banking,
         (maxBank, bankRate, prev, turn, form) => {
-          const spec = { ...SUV_TRANSFORMING, maxBank, bankRate };
+          const spec = { ...testBank(maxBank), bankRate };
           const target = (turn / 100) * maxBank || 0;
           const bound = Math.ceil(Math.abs(target - prev) / 0.75) + 1;
           let bank = prev;
           for (let tick = 0; tick < bound && bank !== target; tick++) {
-            const next = stepBank(bank, form, 0, turn, 100, spec);
+            const next = stepBank(bank, turnFraction(0, turn, 100), form, spec);
             expect(next).toBeGreaterThanOrEqual(Math.min(bank, target));
             expect(next).toBeLessThanOrEqual(Math.max(bank, target));
             expect(Math.abs(next - target)).toBeLessThan(
@@ -250,7 +288,12 @@ describe("smooth bank easing (ADR 0213)", () => {
         const steps: number[] = [];
         const target = direction * SUV_SPEC.maxBank;
         while (bank !== target && steps.length < 14) {
-          const next = stepBank(bank, form, 0, direction, 1, SUV_TRANSFORMING);
+          const next = stepBank(
+            bank,
+            turnFraction(0, direction, 1),
+            form,
+            SUV_TRANSFORMING.bank,
+          );
           steps.push(Math.abs(next - bank));
           bank = next;
         }
@@ -270,7 +313,7 @@ describe("smooth bank easing (ADR 0213)", () => {
   it("preserves the constant profile for arbitrary rates and targets", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: 0, max: 90, noNaN: true }),
+        fc.double({ min: Number.MIN_VALUE, max: 90, noNaN: true }),
         fc.double({ min: 0, max: 20, noNaN: true }),
         angle,
         fc.integer({ min: -100, max: 100 }),
@@ -280,7 +323,7 @@ describe("smooth bank easing (ADR 0213)", () => {
           const target = BANKING.some((m) => m === form)
             ? (turn / 100) * maxBank
             : 0;
-          expect(stepBank(prev, form, 0, turn, 100, spec)).toBe(
+          expect(stepBank(prev, turnFraction(0, turn, 100), form, spec)).toBe(
             approach(prev, target, bankRate),
           );
         },

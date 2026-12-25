@@ -32,9 +32,8 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
       fc.boolean(),
       fc.boolean(),
       fc.boolean(),
-      fc.boolean(),
       fc.integer({ min: 0, max: 35 }),
-      (hasPlayer, creative, itemPresent, spawnOk, slot) => {
+      (creative, itemPresent, spawnOk, slot) => {
         for (const site of [
           "oven ground",
           "oven pit",
@@ -44,7 +43,6 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
           "table",
           "pit",
         ] as const) {
-          const payer = hasPlayer ? player : undefined;
           const world = {
             ...fakeTableWorld(!spawnOk),
             isCreative: vi.fn(() => creative),
@@ -81,7 +79,7 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
             spawnHosted: vi.fn(() => (spawnOk ? "hosted" : undefined)),
           };
           const ground = {
-            player: payer,
+            player,
             dimension,
             block: cellOf({ x: 4, y: 60, z: 5 }),
             yaw: 0,
@@ -108,13 +106,13 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
               spawn = world.spawnDutchOven;
               break;
             case "oven pit":
-              placed = ovenActions.placeOnFirePit({ player: payer, pit, slot });
+              placed = ovenActions.placeOnFirePit({ player, pit, slot });
               spawn = world.spawnDutchOven;
               break;
             case "oven table":
               placed =
                 placeOnCampTable(ovenActions, {
-                  player: payer,
+                  player,
                   table,
                   slot,
                 }) === "placed";
@@ -127,7 +125,7 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
             case "lantern table":
               placed =
                 placeOnCampTable(lanternActions, {
-                  player: payer,
+                  player,
                   table,
                   slot,
                 }) === "placed";
@@ -135,7 +133,7 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
               break;
             case "table":
               placed = new PlaceTable(world).execute({
-                playerId: payer,
+                playerId: player,
                 dimensionId: dimension,
                 blockLocation: ground.block,
                 yaw: 0,
@@ -150,7 +148,7 @@ it("charges and refunds each camp placement only when payment is owed and spawn 
               spawn = world.spawnFirePit;
               break;
           }
-          const owes = hasPlayer && !creative;
+          const owes = !creative;
           const paid = owes && itemPresent;
           const spawned = !owes || paid;
           expect(world.consumeItem.mock.calls, site).toEqual(

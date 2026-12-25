@@ -139,6 +139,9 @@ vi.mock(import("../../../src/application/resort/tickShows"), { spy: true });
 vi.mock(import("../../../src/application/resort/useToilet"), { spy: true });
 vi.mock(import("../../../src/application/resort/useWashstand"), { spy: true });
 
+vi.mock(import("../../../src/infrastructure/resort/testHooks/install"), {
+  spy: true,
+});
 beforeEach(() => vi.clearAllMocks());
 
 function onlyCall<T>(calls: T[]): T {
@@ -155,7 +158,28 @@ function install() {
     isCampSpace: () => false,
     placeHostedOnTop: () => false,
   });
-  installResortTestHooks(parts);
+  expect(parts).toBeUndefined();
+  expect(installResortTestHooks).toHaveBeenCalledTimes(1);
+  expect(
+    Object.keys(
+      vi.mocked(installResortTestHooks).mock.calls[0]?.[0] ?? {},
+    ).sort(),
+  ).toEqual(
+    [
+      "deps",
+      "furniture",
+      "takeFurniture",
+      "states",
+      "sound",
+      "washstand",
+      "useWashstand",
+      "chair",
+      "takeChair",
+      "form",
+      "parasol",
+      "takeBackParasol",
+    ].sort(),
+  );
   return topHosts;
 }
 

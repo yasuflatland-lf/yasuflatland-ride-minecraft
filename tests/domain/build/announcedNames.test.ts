@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
-  EMPTY_ANNOUNCED_NAMES,
+  EMPTY_ANNOUNCED,
   withAnnounced,
 } from "../../../src/domain/build/placer/announced";
 import {
@@ -10,36 +10,56 @@ import {
 } from "../../../src/domain/build/placer/structureName";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 
-it("keeps the first distinct names across batches and reports only new names that do not fit", async () => {
-  const limit = BUILD_SPEC.placerAnnouncedMemoryLimit;
-  const name = fc
-    .string({ maxLength: 8 })
+const limit = BUILD_SPEC.placerAnnouncedMemoryLimit;
+const name = fc
+  .string({ maxLength: 8 })
+  .map(parseStructureName)
+  .filter((name) => name !== undefined);
+const batches = fc.array(fc.array(name, { maxLength: 120, size: "max" }), {
+  maxLength: 10,
+  size: "max",
+});
+
+it("keeps the first distinct names in arrival order and flags exactly the sequences over the limit", async () => {
+  const names = Array.from({ length: limit + 1 }, (_, i) => String(i))
     .map(parseStructureName)
     .filter((name) => name !== undefined);
-  const batch = fc.array(name, {
-    minLength: 80,
-    maxLength: 120,
-  });
+  const atLimit = [names.slice(0, limit / 2), names.slice(0, limit)];
   await fc.assert(
-    fc.property(fc.array(batch, { minLength: 1, maxLength: 8 }), (batches) => {
-      let state = EMPTY_ANNOUNCED_NAMES;
+    fc.property(batches, (sequence) => {
+      let state = EMPTY_ANNOUNCED;
       const seen = new Set<StructureName>();
-      for (const names of batches) {
+      for (const names of sequence) {
         for (const name of names) seen.add(name);
-        const expected = [...seen].slice(0, limit);
-        const result = withAnnounced(state, names);
-        expect(result.state).toEqual(expected);
-        expect(result.dropped).toBe(
-          names.some((name) => !expected.includes(name)),
-        );
-        if (expected.length === state.length) expect(result.state).toBe(state);
-        state = result.state;
-        const repeated = withAnnounced(state, expected);
-        expect(repeated.state).toBe(state);
-        expect(repeated.dropped).toBe(false);
+        const next = withAnnounced(state, names);
+        if (seen.size <= state.names.length)
+          expect(next.names).toBe(state.names);
+        state = next;
+        expect(state.names).toEqual([...seen].slice(0, limit));
+        expect(state.dropped).toBe(seen.size > limit);
       }
     }),
-    // Shrinking up to eight arrays of 80 to 120 strings takes minutes and hides the counterexample.
+    // Shrinking hundreds of strings can hide the counterexample behind a timeout.
+    {
+      endOnFailure: true,
+      examples: [[atLimit], [[...atLimit, names.slice(limit)]]],
+    },
+  );
+});
+
+it("never clears the dropped flag, even when a later batch repeats only kept names", async () => {
+  await fc.assert(
+    fc.property(batches, (sequence) => {
+      let state = EMPTY_ANNOUNCED;
+      for (const names of sequence) {
+        const next = withAnnounced(state, names);
+        if (state.dropped) expect(next.dropped).toBe(true);
+        state = next;
+        const repeated = withAnnounced(state, state.names);
+        expect(repeated.names).toBe(state.names);
+        expect(repeated.dropped).toBe(state.dropped);
+      }
+    }),
     { endOnFailure: true },
   );
 });

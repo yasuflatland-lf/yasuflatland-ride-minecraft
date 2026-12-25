@@ -74,7 +74,7 @@ export function installTents(
     lanternSwitchTarget: lanternSwitchTarget(lantern, (d, feet) =>
       world.tentContaining(d, feet),
     ),
-    pitchTent,
+    world,
     takeDownTent,
     registry,
     foldLegacy,

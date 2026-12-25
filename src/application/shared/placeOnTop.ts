@@ -24,8 +24,7 @@ export type TopRefusal = Extract<TopPlacement, { ok: false }>["reason"];
 export type TopOutcome = "placed" | "refused" | TopRefusal;
 
 export interface TopRequest {
-  /** Omitted only by the server test hook, which pays nothing (ADR 0010). */
-  player?: PlayerId;
+  player: PlayerId;
   hostType: string;
   host: string;
   slot: number;
