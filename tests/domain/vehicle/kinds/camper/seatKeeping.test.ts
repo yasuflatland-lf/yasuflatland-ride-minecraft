@@ -30,6 +30,7 @@ function departure(
 ) {
   const camper = createVehicle("camper", asVehicleId("camper"), 0);
   const input: VehicleTickInput = {
+    headlights: false,
     tick: 0,
     riders: aboard ? [driver] : [],
     deckSeatInputs: [],

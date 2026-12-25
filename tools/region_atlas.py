@@ -13,6 +13,7 @@ from typing import Callable, Hashable, Mapping, Sequence
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
+shapes = load_tool("shapes")
 atlas_pack = load_tool("atlas_pack")
 
 
@@ -34,25 +35,6 @@ class Placement:
 
 
 @dataclass(frozen=True)
-class TexelRect:
-    """Half-open texel cells [x0, x1) by [y0, y1)."""
-
-    x0: int
-    y0: int
-    x1: int
-    y1: int
-
-    @property
-    def area(self) -> int:
-        return max(0, self.x1 - self.x0) * max(0, self.y1 - self.y0)
-
-    def intersect(self, other: "TexelRect") -> "TexelRect | None":
-        rect = TexelRect(max(self.x0, other.x0), max(self.y0, other.y0),
-                         min(self.x1, other.x1), min(self.y1, other.y1))
-        return rect if rect.area else None
-
-
-@dataclass(frozen=True)
 class AtlasImage:
     width: int
     height: int
@@ -62,8 +44,8 @@ class AtlasImage:
         if len(self.pixels) != self.width * self.height * 4:
             raise ValueError("Atlas RGBA bytes must match its dimensions")
 
-    def alpha_bounds(self, rect: TexelRect) -> TexelRect | None:
-        clipped = rect.intersect(TexelRect(0, 0, self.width, self.height))
+    def alpha_bounds(self, rect: shapes.Rect) -> shapes.Rect | None:
+        clipped = rect.intersect(shapes.Rect(0, 0, self.width, self.height))
         if clipped is None:
             return None
         x0, y0, x1, y1 = clipped.x1, clipped.y1, clipped.x0, clipped.y0
@@ -72,10 +54,10 @@ class AtlasImage:
                 if self.pixels[(y * self.width + x) * 4 + 3] > 0:
                     x0, y0 = min(x0, x), min(y0, y)
                     x1, y1 = max(x1, x + 1), max(y1, y + 1)
-        return TexelRect(x0, y0, x1, y1) if x0 < x1 and y0 < y1 else None
+        return shapes.Rect(x0, y0, x1, y1) if x0 < x1 and y0 < y1 else None
 
-    def is_clear(self, rect: TexelRect) -> bool:
-        clipped = rect.intersect(TexelRect(0, 0, self.width, self.height))
+    def is_clear(self, rect: shapes.Rect) -> bool:
+        clipped = rect.intersect(shapes.Rect(0, 0, self.width, self.height))
         if clipped is None:
             return True
         clear_row = bytes(clipped.x1 - clipped.x0)
@@ -106,7 +88,7 @@ class UvRect:
             -self.h if placement.flip_y else self.h,
         )
 
-    def texels(self) -> TexelRect:
+    def texels(self) -> shapes.Rect:
         def axis(origin, size):
             if size == 0:
                 start = math.floor(round(origin, 6))
@@ -116,7 +98,7 @@ class UvRect:
 
         x0, x1 = axis(self.u, self.w)
         y0, y1 = axis(self.v, self.h)
-        return TexelRect(x0, y0, x1, y1)
+        return shapes.Rect(x0, y0, x1, y1)
 
     def apply(self, face: dict) -> None:
         face['uv'] = [self.u, self.v]
