@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   onServerScriptEvent,
   rawMessage,
-} from "../../../src/infrastructure/shared/serverScriptEvent";
+} from "../../../../src/infrastructure/vehicle/testHooks/serverScriptEvent";
 
 vi.mock("@minecraft/server", () => ({
   ScriptEventSource: {

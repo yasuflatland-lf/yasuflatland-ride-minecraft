@@ -24,6 +24,8 @@ import {
   GAS_LANTERN_ITEM,
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
+} from "../../infrastructure/camp/identifiers";
+import {
   TEST_DUTCH_OVEN_HIT_EVENT,
   TEST_DUTCH_OVEN_HOST_EVENT,
   TEST_DUTCH_OVEN_ON_PIT_EVENT,
@@ -37,7 +39,7 @@ import {
   TEST_LOW_CHAIR_HIT_EVENT,
   TEST_NOGA_CHAIR_HIT_EVENT,
   TEST_TABLE_HIT_EVENT,
-} from "../../infrastructure/camp/identifiers";
+} from "../../infrastructure/camp/testHooks/identifiers";
 import { type Arena, wait } from "../arena";
 import { type Outcome, runCourse, type StepSink } from "../outcome";
 

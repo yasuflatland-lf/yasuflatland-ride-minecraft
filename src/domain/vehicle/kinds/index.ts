@@ -40,7 +40,6 @@ export {
   type DecorItemId,
   type DecorPlacement,
   type DecorSlotId,
-  parseDecorSlotId,
   serializeDecor,
 } from "./camper/decorData";
 export { DECOR_MESSAGES } from "./camper/decorMessages";

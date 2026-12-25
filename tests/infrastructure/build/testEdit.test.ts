@@ -24,11 +24,11 @@ import {
   BedrockAimReader,
 } from "../../../src/infrastructure/build/bedrock/bedrockAimReader";
 import { BedrockFeedback } from "../../../src/infrastructure/build/bedrock/bedrockFeedback";
+import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
 import {
   TEST_EDIT_EVENT,
   TEST_RESULT_EVENT,
-} from "../../../src/infrastructure/build/identifiers";
-import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
+} from "../../../src/infrastructure/build/testHooks/identifiers";
 import { layerRay } from "../../../src/infrastructure/build/testHooks/layerRay";
 import { recordMessages } from "../../../src/infrastructure/build/testHooks/recordMessages";
 import { TestAimReader } from "../../../src/infrastructure/build/testHooks/testAim";

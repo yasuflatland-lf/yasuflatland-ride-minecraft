@@ -1,6 +1,6 @@
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
-import { onServerScriptEvent } from "../../shared/serverScriptEvent";
 import { TEST_EQUIPMENT_EVENT } from "./identifiers";
+import { onServerScriptEvent } from "./serverScriptEvent";
 import { parseTestEquipmentMessage } from "./testEquipmentMessage";
 
 // Lets in-game tests set an equipment switch without a player (ADR 0171).

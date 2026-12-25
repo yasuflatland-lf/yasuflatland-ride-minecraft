@@ -7,17 +7,17 @@ import { asTableId, type TableId } from "../../../domain/camp/table";
 import type { LocalPoint } from "../../../domain/shared/tableTop";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { setOvenHost } from "../bedrock/bedrockDutchOvenWorld";
-import { testTableTopRequest } from "../bedrock/tableTopAim";
+import { DUTCH_OVEN_TYPE } from "../identifiers";
+import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
 import {
-  DUTCH_OVEN_TYPE,
   TEST_DUTCH_OVEN_HIT_EVENT,
   TEST_DUTCH_OVEN_HOST_EVENT,
   TEST_DUTCH_OVEN_ON_PIT_EVENT,
   TEST_DUTCH_OVEN_ON_TABLE_EVENT,
   TEST_DUTCH_OVEN_ON_TOP_EVENT,
   TEST_DUTCH_OVEN_SIMMER_EVENT,
-} from "../identifiers";
-import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
+} from "./identifiers";
+import { testTableTopRequest } from "./tableTopAim";
 
 /** Reads `<table> <0|1>` as an old spot, or `<table> <x> <z>` as local pixels. */
 function testTableRequest(

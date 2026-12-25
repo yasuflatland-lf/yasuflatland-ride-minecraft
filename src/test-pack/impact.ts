@@ -210,7 +210,7 @@ export const HARNESS_IMPORTS: readonly string[] = [
   "src/infrastructure/camp/identifiers.ts",
   "src/infrastructure/shared/identifiers.ts",
   "src/infrastructure/vehicle/bedrock/identifiers.ts",
-  "src/infrastructure/vehicle/kinds/camper/identifiers.ts",
+  "src/infrastructure/vehicle/kinds/camper/testHooks/identifiers.ts",
   "src/infrastructure/vehicle/testHooks/identifiers.ts",
 ];
 
@@ -353,6 +353,17 @@ const IMPACT_RULES: readonly ImpactRule[] = [
     impact: "none",
   },
   { rule: "harness-import", test: exactPaths(HARNESS_IMPORTS), impact: "all" },
+  // Preserve full coverage for code split out of shared modules or harness imports.
+  {
+    rule: "test-hook-split",
+    test: exactPaths([
+      "src/infrastructure/build/testHooks/parse.ts",
+      "src/infrastructure/camp/testHooks/identifiers.ts",
+      "src/infrastructure/vehicle/kinds/camper/identifiers.ts",
+      "src/infrastructure/vehicle/testHooks/serverScriptEvent.ts",
+    ]),
+    impact: "all",
+  },
   {
     rule: "nav-map",
     test: exactPaths([

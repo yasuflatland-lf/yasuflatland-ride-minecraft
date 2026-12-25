@@ -4,9 +4,9 @@ import {
   system,
   world,
 } from "@minecraft/server";
-import { asPlayerId } from "../../../domain/shared/ids";
 import type { BedrockTapTargets } from "../bedrock/bedrockTapTargets";
-import { BUILD_NAMESPACE, TEST_TAP_TARGET_EVENT } from "../identifiers";
+import { BUILD_NAMESPACE, TAP_TARGET_TYPE } from "../identifiers";
+import { TEST_TAP_TARGET_EVENT } from "./identifiers";
 
 // Script cannot emit entity hit events, so the scenario calls the press handler directly.
 export function registerTestTapTarget(
@@ -24,8 +24,10 @@ export function registerTestTapTarget(
         .getAllPlayers()
         .find((p) => p.name === ev.message.trim());
       if (!player?.isValid) return;
-      const targetId = targets.targetIdOf(asPlayerId(player.id));
-      if (targetId) press(player, targetId);
+      const target = player.dimension
+        .getEntities({ type: TAP_TARGET_TYPE })
+        .find((entity) => targets.ownerOf(entity.id)?.playerId === player.id);
+      if (target) press(player, target.id);
     },
     { namespaces: [BUILD_NAMESPACE] },
   );

@@ -18,7 +18,7 @@ import {
   TEST_ROOF_TENT_HOST_REMOVE_EVENT,
   TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT,
   TEST_ROOF_TENT_PLACE_EVENT,
-} from "../identifiers";
+} from "./identifiers";
 
 export function registerTestRoofTent(
   place: PlaceRoofTent,

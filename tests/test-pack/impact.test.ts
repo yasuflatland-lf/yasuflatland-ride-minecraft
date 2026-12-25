@@ -138,9 +138,13 @@ describe("impact reach", () => {
   });
 
   it.each([
+    "src/infrastructure/build/testHooks/parse.ts",
+    "src/infrastructure/camp/testHooks/identifiers.ts",
     "src/infrastructure/vehicle/kinds/camper/identifiers.ts",
+    "src/infrastructure/vehicle/kinds/camper/testHooks/identifiers.ts",
     "src/infrastructure/vehicle/testHooks/identifiers.ts",
-  ])("preserves full impact for %s after moving the decor event", (path) => {
+    "src/infrastructure/vehicle/testHooks/serverScriptEvent.ts",
+  ])("preserves full impact for %s after moving test hooks", (path) => {
     expect(impactOfPath(path).impact).toBe("all");
   });
 

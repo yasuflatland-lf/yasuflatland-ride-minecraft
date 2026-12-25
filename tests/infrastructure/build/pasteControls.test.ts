@@ -25,9 +25,9 @@ import {
   PASTE_PLACE_TYPE,
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
-  TEST_PRESS_EVENT,
 } from "../../../src/infrastructure/build/identifiers";
 import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
+import { TEST_PRESS_EVENT } from "../../../src/infrastructure/build/testHooks/identifiers";
 import { registerTestPress } from "../../../src/infrastructure/build/testHooks/testPress";
 import {
   FakeBuildPlayers,

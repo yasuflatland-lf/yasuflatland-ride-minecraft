@@ -4,15 +4,12 @@ import { asPlayerId, asVehicleId } from "../../../domain/shared/ids";
 import { rebuildVehicle } from "../../../domain/vehicle/kinds/index";
 import { SPEC } from "../../../domain/vehicle/spec";
 import type { VehicleRepository } from "../../../domain/vehicle/vehicleRepository";
-import {
-  onServerScriptEvent,
-  rawMessage,
-} from "../../shared/serverScriptEvent";
 import { ActionBarLog } from "../bedrock/actionBarLog";
 import { BedrockRadarWorld } from "../bedrock/bedrockRadarWorld";
 import type { EntityIndex } from "../bedrock/entityIndex";
 import { InMemoryVehicleRepository } from "../persistence/inMemoryVehicleRepository";
 import { TEST_RADAR_EVENT, TEST_RADAR_RESULT_EVENT } from "./identifiers";
+import { onServerScriptEvent, rawMessage } from "./serverScriptEvent";
 
 const DRIVER_SLOT = 0;
 const PASSENGER_SLOT = 1;

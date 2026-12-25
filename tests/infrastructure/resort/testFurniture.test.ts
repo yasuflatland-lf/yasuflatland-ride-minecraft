@@ -3,7 +3,7 @@ import { TakeBackFurniture } from "../../../src/application/resort/takeBackFurni
 import type { HostedKindId } from "../../../src/application/shared/ports/hostedItem";
 import { asFurnitureId } from "../../../src/domain/resort/ids";
 import { BedrockFurnitureWorld } from "../../../src/infrastructure/resort/bedrock/bedrockFurnitureWorld";
-import { TEST_FURNITURE_TOP } from "../../../src/infrastructure/resort/identifiers";
+import { TEST_FURNITURE_TOP } from "../../../src/infrastructure/resort/testHooks/identifiers";
 import { registerTestFurniture } from "../../../src/infrastructure/resort/testHooks/testFurniture";
 import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
 
@@ -20,7 +20,7 @@ vi.mock("@minecraft/server", () => ({
   world: { getDimension: () => ({ id: "overworld" }) },
 }));
 
-it("forwards a tabletop placement event only for a registered hosted kind", () => {
+it("forwards a tabletop placement event only for the two kinds placed by dining table scenarios", () => {
   const deps = {
     topHosts: new TopHostRegistry(),
     isVehicleSpace: () => false,
@@ -35,8 +35,6 @@ it("forwards a tabletop placement event only for a registered hosted kind", () =
     id: TEST_FURNITURE_TOP,
     message: "test_item 0 64 1",
   };
-  receive(event);
-  expect(game.sendScriptEvent).not.toHaveBeenCalled();
   deps.topHosts.registerHosted({
     kind: "test_item" as HostedKindId,
     entityTypeId: "test:item",
@@ -45,8 +43,13 @@ it("forwards a tabletop placement event only for a registered hosted kind", () =
     footprint: { halfX: 1, halfZ: 1 },
   });
   receive(event);
-  expect(game.sendScriptEvent).toHaveBeenCalledExactlyOnceWith(
-    "yasu_ride:test_test_item_on_top",
-    "dining_table table 0 0",
-  );
+  expect(game.sendScriptEvent).not.toHaveBeenCalled();
+  for (const kind of ["gas_lantern", "dutch_oven"]) {
+    receive({ ...event, message: `${kind} 0 64 1` });
+    expect(game.sendScriptEvent).toHaveBeenLastCalledWith(
+      `yasu_ride:test_${kind}_on_top`,
+      "dining_table table 0 0",
+    );
+  }
+  expect(game.sendScriptEvent).toHaveBeenCalledTimes(2);
 });

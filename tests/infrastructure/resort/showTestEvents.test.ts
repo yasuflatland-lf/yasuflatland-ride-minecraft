@@ -9,12 +9,14 @@ import { BedrockToiletWorld } from "../../../src/infrastructure/resort/bedrock/b
 import { BedrockWashstandWorld } from "../../../src/infrastructure/resort/bedrock/bedrockWashstandWorld";
 import {
   FURNITURE_IDS,
-  TEST_TOILET,
-  TEST_WASHSTAND,
   TOILET_FLUSHING,
   TOILET_LID_OPEN,
   WASHSTAND_RUNNING,
 } from "../../../src/infrastructure/resort/identifiers";
+import {
+  TEST_TOILET,
+  TEST_WASHSTAND,
+} from "../../../src/infrastructure/resort/testHooks/identifiers";
 import { registerTestToilet } from "../../../src/infrastructure/resort/testHooks/testToilet";
 import { registerTestWashstand } from "../../../src/infrastructure/resort/testHooks/testWashstand";
 import { fakeToiletWorld } from "../../application/resort/fakeToiletWorld";

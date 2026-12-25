@@ -12,10 +12,12 @@ import { cellOf } from "../../domain/shared/cells";
 import {
   BEACH_CHAIR,
   BEACH_CHAIR_FOLDED,
+} from "../../infrastructure/resort/identifiers";
+import {
   TEST_BEACH_CHAIR_FORM,
   TEST_BEACH_CHAIR_HIT,
   TEST_BEACH_CHAIR_PLACE,
-} from "../../infrastructure/resort/identifiers";
+} from "../../infrastructure/resort/testHooks/identifiers";
 import { id } from "../../infrastructure/shared/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";

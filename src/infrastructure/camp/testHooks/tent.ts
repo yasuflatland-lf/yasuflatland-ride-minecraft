@@ -6,12 +6,12 @@ import type { TakeDownTent } from "../../../application/camp/takeDownTent";
 import { asTentId } from "../../../domain/camp/tent";
 import { asDimensionId } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
+import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
 import {
   TEST_TENT_FOLD_LEGACY_EVENT,
   TEST_TENT_HIT_EVENT,
   TEST_TENT_PITCH_EVENT,
-} from "../identifiers";
-import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
+} from "./identifiers";
 
 const OVERWORLD = asDimensionId("minecraft:overworld");
 

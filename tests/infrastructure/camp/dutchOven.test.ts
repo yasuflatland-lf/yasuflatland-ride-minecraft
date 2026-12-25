@@ -27,15 +27,17 @@ import {
   DUTCH_OVEN_TYPE,
   FIRE_PIT_COVERED_PROPERTY,
   FIRE_PIT_TYPE,
+} from "../../../src/infrastructure/camp/identifiers";
+import { registerTestDutchOven } from "../../../src/infrastructure/camp/testHooks/dutchOven";
+import { registerTestFirePit } from "../../../src/infrastructure/camp/testHooks/firePit";
+import {
   TEST_DUTCH_OVEN_HIT_EVENT,
   TEST_DUTCH_OVEN_HOST_EVENT,
   TEST_DUTCH_OVEN_ON_PIT_EVENT,
   TEST_DUTCH_OVEN_ON_TABLE_EVENT,
   TEST_DUTCH_OVEN_SIMMER_EVENT,
   TEST_FIRE_PIT_EVENT,
-} from "../../../src/infrastructure/camp/identifiers";
-import { registerTestDutchOven } from "../../../src/infrastructure/camp/testHooks/dutchOven";
-import { registerTestFirePit } from "../../../src/infrastructure/camp/testHooks/firePit";
+} from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 

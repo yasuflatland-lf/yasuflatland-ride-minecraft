@@ -1,10 +1,10 @@
 import { ScriptEventSource, system } from "@minecraft/server";
 import type { ListStructures } from "../../../application/build/listStructures";
+import { BUILD_NAMESPACE } from "../identifiers";
 import {
-  BUILD_NAMESPACE,
   TEST_STRUCTURES_EVENT,
   TEST_STRUCTURES_RESULT_EVENT,
-} from "../identifiers";
+} from "./identifiers";
 
 export function registerTestStructures(
   list: Pick<ListStructures, "execute">,

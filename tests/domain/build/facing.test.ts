@@ -6,7 +6,6 @@ import {
   facingFromDirection,
   facingFromYaw,
   facingVector,
-  parseFacing,
   rightOf,
   turnBetween,
 } from "../../../src/domain/build/rotation/facing";
@@ -67,32 +66,15 @@ it("maps cardinal vectors and Bedrock yaw to facings", async () => {
   );
 });
 
-it("rejects vertical directions and parses facing names", async () => {
-  await fc.assert(
-    fc.property(facing, (f) => {
-      expect(parseFacing(f.toUpperCase())).toBe(f);
-      expect(facingFromDirection({ x: 0, y: 1, z: 0 })).toBeUndefined();
-      expect(
-        facingFromDirection({
-          x: BUILD_SPEC.facingMinHorizontal / 2,
-          y: 0,
-          z: 0,
-        }),
-      ).toBeUndefined();
+it("rejects vertical directions", () => {
+  expect(facingFromDirection({ x: 0, y: 1, z: 0 })).toBeUndefined();
+  expect(
+    facingFromDirection({
+      x: BUILD_SPEC.facingMinHorizontal / 2,
+      y: 0,
+      z: 0,
     }),
-  );
-  await fc.assert(
-    fc.property(
-      fc
-        .string()
-        .filter(
-          (s) => !FACINGS.includes(s.toLowerCase() as (typeof FACINGS)[number]),
-        ),
-      (s) => {
-        expect(parseFacing(s)).toBeUndefined();
-      },
-    ),
-  );
+  ).toBeUndefined();
 });
 
 it("keeps the facing-derived turn when there is no manual offset", async () => {

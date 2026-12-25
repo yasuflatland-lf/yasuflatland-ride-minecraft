@@ -8,6 +8,7 @@ import type {
 } from "../../domain/vehicle/drive";
 import type { RawInput } from "../../domain/vehicle/driveInput";
 import { DECOR_SLOTS } from "../../domain/vehicle/kinds/camper/decor";
+import { parseDecorSlotId } from "../../domain/vehicle/kinds/camper/decorData";
 import { slotPoint } from "../../domain/vehicle/kinds/camper/decorPlacing";
 import { CamperDrive } from "../../domain/vehicle/kinds/camper/drive";
 import { KITCHEN_DRAWERS } from "../../domain/vehicle/kinds/camper/furniture";
@@ -24,11 +25,10 @@ import {
   DRAWER_HIT_PROFILE,
 } from "../../domain/vehicle/kinds/camper/spec";
 import { compartmentCells } from "../../domain/vehicle/kinds/camper/storagePlates";
-import {
-  type CamperRoomBlock,
-  type CampingGearId,
-  type DecorPlacement,
-  parseDecorSlotId,
+import type {
+  CamperRoomBlock,
+  CampingGearId,
+  DecorPlacement,
 } from "../../domain/vehicle/kinds/index";
 import { DOCK } from "../../domain/vehicle/motion/dock";
 import { id, NAMESPACE } from "../../infrastructure/shared/identifiers";

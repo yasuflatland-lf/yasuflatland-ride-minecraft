@@ -16,11 +16,8 @@ import type { BuildSessionRepository } from "../../../domain/build/sessionReposi
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../domain/shared/ids";
 import type { BedrockFeedback } from "../bedrock/bedrockFeedback";
-import {
-  BUILD_NAMESPACE,
-  TEST_RESULT_EVENT,
-  TEST_TAP_EVENT,
-} from "../identifiers";
+import { BUILD_NAMESPACE } from "../identifiers";
+import { TEST_RESULT_EVENT, TEST_TAP_EVENT } from "./identifiers";
 
 export function registerTestTap(
   repo: BuildSessionRepository,

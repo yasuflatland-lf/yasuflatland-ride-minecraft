@@ -16,11 +16,13 @@ import {
 import {
   DUTCH_OVEN_ITEM,
   GAS_LANTERN_ITEM,
-  TEST_DUTCH_OVEN_ON_TOP_EVENT,
-  TEST_GAS_LANTERN_ON_TOP_EVENT,
 } from "../../../src/infrastructure/camp/identifiers";
 import { registerTestDutchOven } from "../../../src/infrastructure/camp/testHooks/dutchOven";
 import { registerTestGasLantern } from "../../../src/infrastructure/camp/testHooks/gasLantern";
+import {
+  TEST_DUTCH_OVEN_ON_TOP_EVENT,
+  TEST_GAS_LANTERN_ON_TOP_EVENT,
+} from "../../../src/infrastructure/camp/testHooks/identifiers";
 import {
   TopHostRegistry,
   type TopHostType,
