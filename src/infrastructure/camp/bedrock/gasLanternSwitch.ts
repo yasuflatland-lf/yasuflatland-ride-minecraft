@@ -1,11 +1,11 @@
 import { system } from "@minecraft/server";
-import type { GasLanternActions } from "../../../application/camp/gasLantern";
+import type { SwitchGasLantern } from "../../../application/camp/switchGasLantern";
 import { asGasLanternId } from "../../../domain/camp/gasLantern";
 import type { SwitchTarget } from "../../shared/switchRouter";
 import { GAS_LANTERN_TYPE } from "../identifiers";
 
 export function gasLanternSwitchTarget(
-  actions: GasLanternActions,
+  switchLantern: SwitchGasLantern,
 ): SwitchTarget {
   return {
     claimsItemUse: () => false,
@@ -13,7 +13,7 @@ export function gasLanternSwitchTarget(
     claimsEntityPress: (_, target) => target.typeId === GAS_LANTERN_TYPE,
     switchFor: (_, pressed) => {
       if (pressed?.isValid && pressed.typeId === GAS_LANTERN_TYPE)
-        actions.switch(asGasLanternId(pressed.id), system.currentTick);
+        switchLantern.execute(asGasLanternId(pressed.id), system.currentTick);
     },
   };
 }

@@ -1,5 +1,8 @@
 import { system, world } from "@minecraft/server";
-import type { GasLanternActions } from "../../../../application/camp/gasLantern";
+import type { HitGasLantern } from "../../../../application/camp/hitGasLantern";
+import type { PlaceGasLantern } from "../../../../application/camp/placeGasLantern";
+import type { PlaceItemOnTop } from "../../../../application/camp/placeItemOnTop";
+import type { SwitchGasLantern } from "../../../../application/camp/switchGasLantern";
 import { asGasLanternId } from "../../../../domain/camp/gasLantern";
 import { GAS_LANTERN_SPEC } from "../../../../domain/camp/spec";
 import type { PlayerId } from "../../../../domain/shared/ids";
@@ -16,7 +19,12 @@ import type { BedrockGasLanternWorld } from "../bedrockGasLanternWorld";
 import { registerPlaceableEntity } from "./placeable";
 
 export function registerGasLantern(
-  actions: GasLanternActions,
+  useCases: {
+    place: PlaceGasLantern;
+    onTop: PlaceItemOnTop;
+    switchLantern: SwitchGasLantern;
+    hit: HitGasLantern;
+  },
   lanternWorld: BedrockGasLanternWorld,
   registry: TopHostRegistry,
 ): PlaceHostedOnTop {
@@ -27,7 +35,7 @@ export function registerGasLantern(
   const placements = new TickScopedSet<PlayerId>();
   const placeOnTop = registerHostedOnTop({
     itemId: GAS_LANTERN_ITEM,
-    placeOnTop: (surface, cmd) => actions.placeOnTop(surface, cmd),
+    placeOnTop: (surface, cmd) => useCases.onTop.execute(surface, cmd),
     registry,
     placements,
   });
@@ -35,14 +43,14 @@ export function registerGasLantern(
     itemId: GAS_LANTERN_ITEM,
     entityTypeIds: new Set([GAS_LANTERN_TYPE]),
     canUseBlock: (dimension, block, face) =>
-      actions.canUseBlock(dimension, block, face),
-    place: (ctx) => actions.place(ctx),
+      useCases.place.canUseBlock(dimension, block, face),
+    place: (ctx) => useCases.place.execute(ctx),
     hit: ({ entity, attacker, player, tick }) => {
       if (heldTypeId(attacker) === HEADLIGHT_SWITCH_TYPE) {
-        actions.switch(asGasLanternId(entity.id), tick);
+        useCases.switchLantern.execute(asGasLanternId(entity.id), tick);
         return;
       }
-      actions.hit(asGasLanternId(entity.id), player, tick);
+      useCases.hit.execute(asGasLanternId(entity.id), player, tick);
     },
     placements,
   });
@@ -57,7 +65,9 @@ export function registerGasLantern(
       return;
     ev.cancel = true;
     const id = ev.target.id;
-    system.run(() => actions.switch(asGasLanternId(id), system.currentTick));
+    system.run(() =>
+      useCases.switchLantern.execute(asGasLanternId(id), system.currentTick),
+    );
   });
   return placeOnTop;
 }

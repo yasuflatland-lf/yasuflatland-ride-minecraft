@@ -1,6 +1,6 @@
 import type { Block, Entity, Player } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
-import type { GasLanternActions } from "../../../src/application/camp/gasLantern";
+import type { SwitchGasLantern } from "../../../src/application/camp/switchGasLantern";
 import { gasLanternSwitchTarget } from "../../../src/infrastructure/camp/bedrock/gasLanternSwitch";
 import { GAS_LANTERN_TYPE } from "../../../src/infrastructure/camp/identifiers";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
@@ -19,8 +19,8 @@ const entity = (typeId = GAS_LANTERN_TYPE, isValid = true) =>
 it("claims only Gas Lantern entity presses and switches only valid pressed lanterns", () => {
   const switchLantern = vi.fn();
   const target = gasLanternSwitchTarget({
-    switch: switchLantern,
-  } as unknown as GasLanternActions);
+    execute: switchLantern,
+  } as unknown as SwitchGasLantern);
   expect(target.claimsItemUse(player)).toBe(false);
   expect(target.claimsBlockPress(player, {} as Block)).toBe(false);
   expect(target.claimsEntityPress(player, entity())).toBe(true);

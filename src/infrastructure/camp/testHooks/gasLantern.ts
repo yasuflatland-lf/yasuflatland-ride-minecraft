@@ -1,5 +1,7 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
-import type { GasLanternActions } from "../../../application/camp/gasLantern";
+import type { HitGasLantern } from "../../../application/camp/hitGasLantern";
+import type { PlaceItemOnTop } from "../../../application/camp/placeItemOnTop";
+import type { SwitchGasLantern } from "../../../application/camp/switchGasLantern";
 import { asGasLanternId } from "../../../domain/camp/gasLantern";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { GAS_LANTERN_TYPE } from "../identifiers";
@@ -13,9 +15,9 @@ import {
 import { testTableTopRequest } from "./tableTopAim";
 
 export function registerTestGasLantern(
-  actions: GasLanternActions,
+  useCases: { switchLantern: SwitchGasLantern; hit: HitGasLantern },
   registry: TopHostRegistry,
-  placement: GasLanternActions,
+  placement: PlaceItemOnTop,
 ): void {
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (ev.sourceType !== ScriptEventSource.Server) return;
@@ -36,9 +38,16 @@ export function registerTestGasLantern(
     const entity = world.getEntity(ev.message);
     if (entity?.typeId !== GAS_LANTERN_TYPE) return;
     if (ev.id === TEST_GAS_LANTERN_EVENT) {
-      actions.switch(asGasLanternId(entity.id), system.currentTick);
+      useCases.switchLantern.execute(
+        asGasLanternId(entity.id),
+        system.currentTick,
+      );
       return;
     }
-    actions.hit(asGasLanternId(entity.id), undefined, system.currentTick);
+    useCases.hit.execute(
+      asGasLanternId(entity.id),
+      undefined,
+      system.currentTick,
+    );
   });
 }

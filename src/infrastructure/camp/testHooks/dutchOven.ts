@@ -1,6 +1,9 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
-import type { DutchOvenActions } from "../../../application/camp/dutchOven";
+import type { HitDutchOven } from "../../../application/camp/hitDutchOven";
 import { campTableLegacySpot } from "../../../application/camp/hostedKind";
+import type { PlaceDutchOvenOnFirePit } from "../../../application/camp/placeDutchOvenOnFirePit";
+import type { PlaceItemOnTop } from "../../../application/camp/placeItemOnTop";
+import type { ToggleDutchOvenLid } from "../../../application/camp/toggleDutchOvenLid";
 import { asDutchOvenId } from "../../../domain/camp/dutchOven";
 import { asFirePitId } from "../../../domain/camp/firePit";
 import { asTableId, type TableId } from "../../../domain/camp/table";
@@ -33,19 +36,19 @@ function testTableRequest(
 }
 
 export function registerTestDutchOven(
-  actions: DutchOvenActions,
+  useCases: { toggleLid: ToggleDutchOvenLid; hit: HitDutchOven },
   registry: TopHostRegistry,
-  placement: DutchOvenActions,
+  placement: { onFirePit: PlaceDutchOvenOnFirePit; onTop: PlaceItemOnTop },
 ): void {
   system.afterEvents.scriptEventReceive.subscribe((ev) => {
     if (ev.sourceType !== ScriptEventSource.Server) return;
     if (ev.id === TEST_DUTCH_OVEN_ON_TOP_EVENT) {
-      placeTestItemOnTop(ev.message, registry, placement);
+      placeTestItemOnTop(ev.message, registry, placement.onTop);
       return;
     }
     if (ev.id === TEST_DUTCH_OVEN_ON_TABLE_EVENT) {
       const request = testTableRequest(ev.message);
-      if (request) placeTestItemOnTable(request, registry, placement);
+      if (request) placeTestItemOnTable(request, registry, placement.onTop);
       return;
     }
     if (ev.id === TEST_DUTCH_OVEN_HOST_EVENT) {
@@ -59,7 +62,7 @@ export function registerTestDutchOven(
     if (ev.id === TEST_DUTCH_OVEN_ON_PIT_EVENT) {
       const pit = ev.message.trim();
       if (pit)
-        placement.placeOnFirePit({
+        placement.onFirePit.execute({
           player: TEST_PLACER,
           pit: asFirePitId(pit),
           slot: 0,
@@ -74,9 +77,13 @@ export function registerTestDutchOven(
     const entity = world.getEntity(ev.message);
     if (entity?.typeId !== DUTCH_OVEN_TYPE) return;
     if (ev.id === TEST_DUTCH_OVEN_HIT_EVENT) {
-      actions.hit(asDutchOvenId(entity.id), undefined, system.currentTick);
+      useCases.hit.execute(
+        asDutchOvenId(entity.id),
+        undefined,
+        system.currentTick,
+      );
     } else {
-      actions.toggleLid(asDutchOvenId(entity.id), system.currentTick);
+      useCases.toggleLid.execute(asDutchOvenId(entity.id), system.currentTick);
     }
   });
 }
