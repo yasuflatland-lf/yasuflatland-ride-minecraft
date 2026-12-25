@@ -26,6 +26,7 @@ import {
   OVERWORLD_RANGE,
 } from "../../../helpers/buildHeightRange";
 import { blockCoordinate } from "../../../support/arbitraries";
+import { stone } from "../../../support/buildValues";
 
 const { minY: worldBottomY, maxY: worldTopY } = OVERWORLD_RANGE;
 const { stairHeadroom } = BUILD_SPEC;
@@ -235,7 +236,6 @@ it.each([OVERWORLD_RANGE, NETHER_RANGE])(
 );
 
 it("plans only tread noses as descending stairs and uses flat tops or uniform blocks elsewhere", async () => {
-  const stone = blockStateOf("minecraft:stone");
   const oak = blockStateOf("minecraft:oak_stairs", {
     upside_down_bit: true,
     weirdo_direction: 3,

@@ -1,6 +1,5 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressGaps } from "../../../src/application/build/pressGaps";
@@ -18,19 +17,10 @@ import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeTapTargets,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { buildFixture } from "../../support/buildFixture";
+import { cellKey, FakeTapTargets, nether, overworld } from "./fakes";
 
-const playerId = asPlayerId("paste");
+const pastePlayerId = asPlayerId("paste");
 const handle = structureHandle("clipboard");
 const origin = fc
   .record({
@@ -45,12 +35,15 @@ const sizeArb = fc.record({
   z: fc.integer({ min: 1, max: 16 }),
 });
 function setup(anchor = cellOf({ x: 0, y: 1, z: 0 }), blockCount = 8) {
-  const world = new FakeWorld();
-  const players = new FakeBuildPlayers();
-  const feedback = new FakeFeedback();
-  const store = new FakeStructureStore(world);
-  const repo = new FakeSessions(store);
-  const session = repo.getOrCreate(playerId);
+  const {
+    world,
+    repo,
+    feedback,
+    players,
+    jobs,
+    session,
+    structures: store,
+  } = buildFixture({ player: pastePlayerId });
   store.live.add(handle);
   const box = cellBox(
     anchor,
@@ -65,11 +58,10 @@ function setup(anchor = cellOf({ x: 0, y: 1, z: 0 }), blockCount = 8) {
     ...clipboardOf({ selection, facing: "east", handle }),
     blockCount,
   });
-  const jobs = new EditJobs(repo, world, feedback, { warn: () => {} }, players);
   const start = vi.spyOn(jobs, "start");
   const paste = new PasteAt(repo, world, feedback, store, players);
   const cmd = {
-    playerId,
+    playerId: pastePlayerId,
     dimensionId: overworld,
     target: { anchor, corner: anchor, box, turn: 0 as const },
   };
@@ -170,7 +162,7 @@ it("captures before replacement, records only after place, retains older snapsho
         kind: "capture",
         dimensionId: overworld,
         box: e.cmd.target.box,
-        ownerId: playerId,
+        ownerId: pastePlayerId,
         mode: "exact",
       });
       expect(e.store.calls[clear]).toEqual({
@@ -313,7 +305,7 @@ it("lifts only an occupant buried by a non-open cell inside the pasted box", asy
               ? cellOf({ ...anchor, x: anchor.x - 3 })
               : anchor;
         if (situation !== "absent")
-          e.players.occupants.set(playerId, {
+          e.players.occupants.set(pastePlayerId, {
             dimensionId: situation === "dimension" ? nether : overworld,
             feet,
           });
@@ -348,7 +340,7 @@ it("discards the clipboard and paste snapshot before removing the session, and t
       const discard = vi
         .spyOn(e.store, "discard")
         .mockImplementation((handle) => {
-          expect(e.repo.get(playerId)).toBe(e.session);
+          expect(e.repo.get(pastePlayerId)).toBe(e.session);
           original(handle);
         });
       const end = new EndBuildSession(
@@ -356,13 +348,13 @@ it("discards the clipboard and paste snapshot before removing the session, and t
         new FakeTapTargets(),
         new PressGaps(),
       );
-      end.execute(playerId);
+      end.execute(pastePlayerId);
       expect(discard).toHaveBeenCalledWith(handle);
       expect(discard).toHaveBeenCalledWith(snapshot);
       expect(e.store.live.has(snapshot)).toBe(false);
       expect(e.session.hasHistory).toBe(false);
-      expect(e.repo.get(playerId)).toBeUndefined();
-      end.execute(playerId);
+      expect(e.repo.get(pastePlayerId)).toBeUndefined();
+      end.execute(pastePlayerId);
       expect(discard).toHaveBeenCalledTimes(2);
       expect(e.store.live.size).toBe(0);
     }),

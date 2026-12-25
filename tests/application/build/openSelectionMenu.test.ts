@@ -3,13 +3,12 @@ import { OpenSelectionMenu } from "../../../src/application/build/openSelectionM
 import { AIR } from "../../../src/domain/build/blockState";
 import { shapeMenu } from "../../../src/domain/build/flow/menu";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { selectBetween } from "../../support/buildSession";
+import { playerId } from "../../support/buildValues";
 import { FakeSessions, overworld } from "./fakes";
 
 it("clears a line's undo target when its root menu first opens", () => {
   const repo = new FakeSessions();
-  const playerId = asPlayerId("alex");
   const session = repo.getOrCreate(playerId);
   const from = cellOf({ x: 0, y: 60, z: 0 });
   const line = selectBetween(session, {
