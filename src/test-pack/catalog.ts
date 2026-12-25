@@ -1994,6 +1994,17 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "tent_registry_rebuild",
+    file: "tent",
+    ticks: 68, // Up to 20 to pitch, 40 to rebuild, 6 for hits and 2 to reset.
+    features: ["camp"],
+    isolation: "lane",
+    group: "tent",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "tent_pitch_and_take_down",
     file: "tent",
     ticks: 7,

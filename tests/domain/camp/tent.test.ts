@@ -25,6 +25,7 @@ import {
   tentGround,
   tentGroundCells,
   tentPose,
+  tentPoseAt,
 } from "../../../src/domain/camp/tent";
 import {
   TRAPEZOID_LAYOUT,
@@ -46,6 +47,24 @@ const arbPose: fc.Arbitrary<TentPose> = fc.record({
   y: fc.integer({ min: -60, max: 300 }),
   z: fc.integer({ min: -1000, max: 1000 }),
   yaw: arbYaw,
+});
+
+it("recovers the pitched cell at every yaw despite engine float error", async () => {
+  await fc.assert(
+    fc.property(fc.integer(), fc.integer(), fc.integer(), (x, y, z) => {
+      for (const yaw of YAWS) {
+        const pose = { x, y, z, yaw };
+        const at = tentEntityLocation(pose);
+        expect(tentPoseAt(at, yaw)).toEqual(pose);
+        expect(
+          tentPoseAt(
+            { x: at.x + 0.00001, y: at.y - 0.00001, z: at.z - 0.00001 },
+            yaw + 0.00001,
+          ),
+        ).toEqual(pose);
+      }
+    }),
+  );
 });
 
 const range = (from: number, to: number): number[] =>
