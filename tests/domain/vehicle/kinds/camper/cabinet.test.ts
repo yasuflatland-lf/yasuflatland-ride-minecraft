@@ -1,6 +1,7 @@
 import type { CamperRoomBlock } from "../../../../../src/domain/vehicle/kinds/camper/roomBlocks";
 import { CAMPER_SAVED } from "../../../../../src/domain/vehicle/kinds/camper/saved";
 import { camperRoom } from "../../../../support/camperRoom";
+import { FORWARD } from "../../../../support/driveInputs";
 // The wall cabinet's two doors and the items behind them (ADR 0114).
 
 import * as fc from "fast-check";
@@ -32,7 +33,6 @@ import { decorItemId, decorSlotId } from "../../../../support/decorIds";
 import { defined } from "../../../../support/defined";
 import { hingedOpening } from "../../../../support/storageOpening";
 
-const PUSH = { moveX: 0, moveY: 1, jump: false };
 const SWING = CAMPER_SPEC.doorSwingTicks;
 const DOORS = ["sink", "stove"] as const satisfies readonly StorageDoorId[];
 const PROPERTY = {
@@ -252,7 +252,7 @@ it("shuts both doors at once on departure, keeps their items, and lays them shut
   f.press("sink", "compartment");
   f.press("stove", "compartment");
   for (let i = 0; i < SWING; i++) f.step();
-  const out = f.step(PUSH);
+  const out = f.step(FORWARD);
   expect(out.depart).toBeDefined();
   for (const door of DOORS)
     expect(propertyValues(out, PROPERTY[door])).toEqual([0]);

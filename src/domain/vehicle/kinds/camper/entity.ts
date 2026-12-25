@@ -7,11 +7,11 @@ import {
   transformingProperties,
 } from "../../motion/transformingEntity";
 import type { StorageDoorId } from "./furniture";
-import { CAMPER_SPEC, DRAWER_GEAR_IDS } from "./spec";
+import { CAMPER_TRANSFORMING, DRAWER_GEAR_IDS } from "./spec";
 
 export const CAMPER_ENTITY = {
   properties: {
-    ...transformingProperties(CAMPER_SPEC.maxBank),
+    ...transformingProperties(CAMPER_TRANSFORMING.bank),
     ...DOCK_PROPERTIES,
     door: { type: "float", range: [0, 1] },
     shower_door: { type: "float", range: [0, 1] },

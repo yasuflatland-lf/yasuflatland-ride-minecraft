@@ -20,3 +20,16 @@ it("pins the paver constraints its comments state (ADR 0181)", () => {
   expect(S.paver.flightGap).toBeGreaterThanOrEqual(Math.SQRT2);
   expect(S.paver.bodyHalf).toBeGreaterThanOrEqual(1.2 * Math.SQRT2);
 });
+
+it("omits tuning for capabilities the bulldozer lacks", () => {
+  // @ts-expect-error The bulldozer has no bankRate tuning.
+  expect(S.bankRate).toBeUndefined();
+  // @ts-expect-error The bulldozer has no maxBank tuning.
+  expect(S.maxBank).toBeUndefined();
+  // @ts-expect-error The bulldozer has no bankSink tuning.
+  expect(S.bankSink).toBeUndefined();
+  // @ts-expect-error The bulldozer has no handbrakeGrip tuning.
+  expect(S.handbrakeGrip).toBeUndefined();
+  // @ts-expect-error The bulldozer has no creepSpeed tuning.
+  expect(S.creepSpeed).toBeUndefined();
+});

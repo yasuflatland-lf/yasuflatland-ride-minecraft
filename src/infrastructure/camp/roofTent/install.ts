@@ -139,7 +139,6 @@ export function installRoofTents(deps: {
   return {
     ceilingOwner: roofOccupants.ceilingOwner.bind(roofOccupants),
     roofTents,
-    placeRoofTent,
     foldRoofTent,
     roofGuard,
     roofOccupants,

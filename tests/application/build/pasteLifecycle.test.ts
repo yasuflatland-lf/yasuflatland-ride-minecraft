@@ -7,7 +7,7 @@ import {
   type HeldBuildItem,
   UpdateBuildModes,
 } from "../../../src/application/build/updateBuildModes";
-import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
+import { AIR } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
@@ -20,44 +20,27 @@ import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import {
   aimLiveHeight,
   enterHeightStep,
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { undoRecord } from "../../support/undoRecord";
-import {
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeTapTargets,
-  FakeWorld,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { FakeSessions, FakeTapTargets, overworld } from "./fakes";
 
-const playerId = asPlayerId("p");
-const stone = blockStateOf("minecraft:stone");
 function setup() {
-  const world = new FakeWorld();
-  const feedback = new FakeFeedback();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const session = repo.getOrCreate(playerId);
+  const { world, structures, repo, feedback, players, session } =
+    buildFixture();
   const at = cellOf({ x: 0, y: 0, z: 0 });
   holdClipboard(
     session,
     structureClipboard(cellBox(at, at), () => stone, structures),
   );
   expect(session.resumePasteAim()).toBe(true);
-  const paste = new PasteAt(
-    repo,
-    world,
-    feedback,
-    structures,
-    new FakeBuildPlayers(),
-  );
+  const paste = new PasteAt(repo, world, feedback, structures, players);
   const target = (block: { x: number; y: number; z: number }) => {
     if (!session.clipboard) throw new Error("Expected clipboard");
     return pasteTarget(

@@ -6,11 +6,10 @@ import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard
 import { selectionOf } from "../../../src/domain/build/selection";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { structureClipboard } from "../../support/buildClipboard";
+import { playerId } from "../../support/buildValues";
 import { FakeSessions, fakePlacerMemory, nether } from "./fakes";
 
-const playerId = asPlayerId("p");
 it.each([1, -1] as const)(
   "remembers the front and lift after delta %i",
   (delta) => {
