@@ -18,24 +18,20 @@ import {
 import * as blocks from "../../../src/infrastructure/shared/blocks";
 import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
 import { defined } from "../../support/defined";
+import {
+  FakeDynamicProperties,
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getDimension: vi.fn(),
-  giveOrDrop: vi.fn(),
-  consumeHeld: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-  Direction: { Up: "Up" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const { world } = fakeBedrock;
+
+const game = vi.hoisted(() => ({ giveOrDrop: vi.fn(), consumeHeld: vi.fn() }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 vi.mock(
   import("../../../src/infrastructure/shared/players"),
   async (importOriginal) => ({
@@ -71,7 +67,7 @@ it("rebuilds nearby footprints for every included entity type", () => {
     { typeId: "yasu_ride:low_chair", isValid: true },
     { typeId: BEACH_CHAIR, isValid: false },
   ]);
-  game.getDimension.mockReturnValue({ getEntities });
+  world.getDimension.mockReturnValue({ getEntities });
   const adapter = new BedrockFurnitureWorld({
     topHosts: new TopHostRegistry(),
     isVehicleSpace: () => false,
@@ -89,7 +85,7 @@ it("rebuilds nearby footprints for every included entity type", () => {
   ];
   expect(cells).toHaveLength(expected.length);
   expect(cells).toEqual(expect.arrayContaining(expected));
-  expect(game.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
+  expect(world.getDimension).toHaveBeenCalledExactlyOnceWith(dimension);
   expect(getEntities).toHaveBeenCalledExactlyOnceWith({
     location: near,
     maxDistance: 4,
@@ -113,8 +109,8 @@ describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
       remove: vi.fn(),
       getComponent: vi.fn(),
     };
-    game.getEntity.mockReturnValue(entity);
-    game.getDimension.mockReturnValue(dimension);
+    world.getEntity.mockReturnValue(entity);
+    world.getDimension.mockReturnValue(dimension);
     dimension.spawnEntity.mockReturnValue(entity);
     const topHosts = new TopHostRegistry();
     const surface = FURNITURE_SPEC.dining_table.top;
@@ -192,7 +188,7 @@ describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
       isValid: true,
       onScreenDisplay: { setActionBar: vi.fn() },
     };
-    game.getEntity.mockImplementation((entityId) =>
+    world.getEntity.mockImplementation((entityId) =>
       entityId === player ? receiver : f.entity,
     );
     game.consumeHeld.mockReturnValue(true);
@@ -215,7 +211,7 @@ describe.each(Object.keys(FURNITURE_IDS) as FurnitureKind[])("%s", (kind) => {
       translate: "yasu_ride.furniture.hits_left",
       with: ["2"],
     });
-    game.getEntity.mockImplementation((entityId) =>
+    world.getEntity.mockImplementation((entityId) =>
       entityId === player ? undefined : f.entity,
     );
     f.adapter.returnItem(
@@ -250,7 +246,7 @@ describe("furniture top blocks", () => {
         };
       }),
     };
-    const properties = new Map<string, unknown>();
+    const properties = new FakeDynamicProperties();
     const entity = {
       id,
       typeId: FURNITURE_IDS.dining_table.entity,
@@ -258,12 +254,10 @@ describe("furniture top blocks", () => {
       dimension,
       location: { x: cell.x + 0.5, y: cell.y, z: cell.z + 0.5 },
       getRotation: () => ({ y: 90 }),
-      getDynamicProperty: (name: string) => properties.get(name),
-      setDynamicProperty: (name: string, value: unknown) =>
-        properties.set(name, value),
+      ...withDynamicProperties({}, properties),
     };
-    game.getEntity.mockReturnValue(entity);
-    game.getDimension.mockReturnValue(dimension);
+    world.getEntity.mockReturnValue(entity);
+    world.getDimension.mockReturnValue(dimension);
     const isVehicleSpace = vi.fn(() => false);
     const topHosts = new TopHostRegistry();
     topHosts.registerHost({
@@ -474,6 +468,6 @@ describe("furniture top blocks", () => {
     f.properties.clear();
     expect(f.adapter.blockAboveTop(id)).toBe(false);
     f.adapter.layTop(id);
-    expect(f.properties.size).toBe(0);
+    expect(f.properties.ids().length).toBe(0);
   });
 });

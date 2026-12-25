@@ -5,16 +5,15 @@ import { BedrockBeachChairWorld } from "../../../src/infrastructure/resort/bedro
 import { registerBeachChairLifecycle } from "../../../src/infrastructure/resort/bedrock/handlers/beachChairLifecycle";
 import { BEACH_CHAIR } from "../../../src/infrastructure/resort/identifiers";
 import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  interval: vi.fn(),
-  getDimension: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: { getDimension: game.getDimension },
-  system: { runInterval: game.interval },
-}));
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.restoreAllMocks();
   vi.clearAllMocks();
 });
@@ -24,7 +23,7 @@ function fixture() {
     ["nether", "red chair"],
     ["the_end", "purple chair"],
   ]);
-  game.getDimension.mockImplementation((name: string) => ({
+  fakeBedrock.world.getDimension.mockImplementation((name: string) => ({
     getEntities: ({ type }: { type: string }) => {
       const id = chairs.get(name);
       return type === BEACH_CHAIR && id ? [{ id }] : [];
@@ -45,16 +44,16 @@ function fixture() {
 
 it("scans all loaded dimensions at the dismount interval after reload", () => {
   const f = fixture();
-  expect(game.interval).toHaveBeenCalledExactlyOnceWith(
+  expect(system.runInterval).toHaveBeenCalledExactlyOnceWith(
     expect.any(Function),
     BEACH_CHAIR_SPEC.dismountScanTicks,
   );
-  game.interval.mock.calls[0]?.[0]();
+  system.runInterval.mock.calls[0]?.[0]();
   expect(f.refresh).toHaveBeenCalledOnce();
   expect(new Set(f.refresh.mock.calls[0]?.[0])).toEqual(
     new Set(f.chairs.values()),
   );
   f.chairs.clear();
-  game.interval.mock.calls[0]?.[0]();
+  system.runInterval.mock.calls[0]?.[0]();
   expect(f.refresh).toHaveBeenLastCalledWith([]);
 });

@@ -14,20 +14,19 @@ import {
 } from "../../../src/infrastructure/resort/identifiers";
 import * as blocks from "../../../src/infrastructure/shared/blocks";
 import { OPEN_RAIN_BLOCK } from "../../../src/infrastructure/shared/identifiers";
+import {
+  FakeDynamicProperties,
+  fakeBedrock,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  Direction: { Up: "Up" },
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-  GameMode: { Creative: "Creative" },
-  ItemStack: class {
-    constructor(
-      public typeId: string,
-      public amount: number,
-    ) {}
-  },
-}));
+const { world } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.clearAllMocks());
 const id = asParasolId("parasol");
 const dimensionId = asDimensionId("overworld");
@@ -62,7 +61,7 @@ function fixture(yaw = 0) {
     getBlockFromRay: vi.fn(),
     spawnEntity: vi.fn(),
   };
-  const saved = new Map<string, unknown>();
+  const saved = new FakeDynamicProperties();
   const entity = {
     id,
     typeId: BEACH_PARASOL,
@@ -70,15 +69,12 @@ function fixture(yaw = 0) {
     dimension,
     location: { x: pose.base.x + 0.5, y: pose.base.y, z: pose.base.z + 0.5 },
     getRotation: () => ({ y: pose.yaw }),
-    getDynamicProperty: (name: string) => saved.get(name),
-    setDynamicProperty: vi.fn((name: string, value: unknown) =>
-      saved.set(name, value),
-    ),
+    ...withDynamicProperties({}, saved),
     remove: vi.fn(),
     setRotation: vi.fn(),
   };
-  game.getDimension.mockReturnValue(dimension);
-  game.getEntity.mockImplementation((query: string) =>
+  world.getDimension.mockReturnValue(dimension);
+  world.getEntity.mockImplementation((query: string) =>
     query === id ? entity : undefined,
   );
   const deps = {
@@ -151,7 +147,7 @@ it("retains unloaded cells for cleanup after the entity has gone", () => {
   const block = f.blocks.get(f.key(cell));
   if (!block) throw Error("missing block");
   f.blocks.delete(f.key(cell));
-  game.getEntity.mockReturnValue(undefined);
+  world.getEntity.mockReturnValue(undefined);
   f.dimension.getBlock.mockClear();
   expect(f.adapter.clearCeiling(id)).toBe(false);
   expect(f.dimension.getBlock).toHaveBeenCalledTimes(f.wanted.length);
@@ -192,7 +188,7 @@ it("rolls back an entity when rotation fails and refunds one parasol item", () =
     typeId: "minecraft:player",
     getComponent: () => ({ container }),
   };
-  game.getEntity.mockReturnValue(player);
+  world.getEntity.mockReturnValue(player);
   f.adapter.refund(asPlayerId("player"), 0);
   expect(container.addItem).toHaveBeenCalledExactlyOnceWith({
     typeId: BEACH_PARASOL_ITEM,
