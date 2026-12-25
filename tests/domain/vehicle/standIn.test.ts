@@ -10,15 +10,11 @@ import {
   standInPose,
   yawGap,
 } from "../../../src/domain/vehicle/standIn";
+import { position, yaw } from "../../support/arbitraries";
 
-const yaw = fc.double({ min: -720, max: 720, noNaN: true });
 const axis = fc.constantFrom<StandInAxis>("x", "z");
 const margin = fc.double({ min: 0, max: 40, noNaN: true });
-const point = fc.record({
-  x: fc.double({ min: -1000, max: 1000, noNaN: true }),
-  y: fc.double({ min: -64, max: 320, noNaN: true }),
-  z: fc.double({ min: -1000, max: 1000, noNaN: true }),
-});
+const point = position;
 const RULE: StandInRule = { name: "probe", ahead: 3.7, turnMargin: 5 };
 const HALF_QUARTER = 45;
 

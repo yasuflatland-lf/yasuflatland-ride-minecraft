@@ -44,6 +44,7 @@ import {
   Vehicle,
   type VehicleTickInput,
 } from "../../../src/domain/vehicle/vehicle";
+import { cell, position, yaw } from "../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
 import { defined } from "../../support/defined";
 import { propertyValue } from "../../support/engineCommands";
@@ -322,8 +323,8 @@ describe("Vehicle (aggregate)", () => {
   it("keeps the heading when a seated driver looks around while stopped", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -180, max: 180, noNaN: true }),
-        fc.array(fc.double({ min: -180, max: 180, noNaN: true }), {
+        yaw,
+        fc.array(yaw, {
           minLength: 1,
           maxLength: 5,
         }),
@@ -344,7 +345,7 @@ describe("Vehicle (aggregate)", () => {
 
   it("jumps up a one- or two-block step ahead in any heading, but never at a three-block wall", async () => {
     await fc.assert(
-      fc.property(fc.double({ min: -180, max: 180, noNaN: true }), (yaw) => {
+      fc.property(yaw, (yaw) => {
         const stepDistance = 8;
         const drive = (height: number) => {
           const sim = new Sim();
@@ -370,7 +371,7 @@ describe("Vehicle (aggregate)", () => {
   it("jumps up a step that only one look-ahead lane reaches, in any heading (ADR 0004)", async () => {
     await fc.assert(
       fc.property(
-        fc.integer({ min: -180, max: 179 }),
+        yaw,
         fc.constantFrom(...stepLanes(SUV_TRANSFORMING.stepLaneOffset)),
         (yaw, lane) => {
           const sim = new Sim();
@@ -392,7 +393,7 @@ describe("Vehicle (aggregate)", () => {
 
   it("never jumps up a step while a ceiling hangs right above the roof, in any heading", async () => {
     await fc.assert(
-      fc.property(fc.integer({ min: -180, max: 179 }), (yaw) => {
+      fc.property(yaw, (yaw) => {
         const stepDistance = 8;
         const f = forward(yaw);
         const step = stepAhead(yaw, stepDistance, 2);
@@ -628,8 +629,8 @@ describe("Vehicle (aggregate)", () => {
   it("a rebuilt vehicle keeps its heading and emits no seat events on its first tick with riders already seated", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -180, max: 180, noNaN: true }),
-        fc.double({ min: -180, max: 180, noNaN: true }),
+        yaw,
+        yaw,
         fc.subarray([1, 2, 3]),
         (yaw, viewYaw, passengerSeats) => {
           const sim = new Sim();
@@ -746,12 +747,8 @@ describe("Vehicle headlight switch (ADR 0020)", () => {
 
 describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
   const kind = fc.constantFrom(...VEHICLE_KINDS);
-  const heading = fc.integer({ min: -18_000, max: 18_000 }).map((c) => c / 100);
-  const location = fc.record({
-    x: fc.double({ min: -1e5, max: 1e5, noNaN: true }),
-    y: fc.double({ min: -64, max: 300, noNaN: true }),
-    z: fc.double({ min: -1e5, max: 1e5, noNaN: true }),
-  });
+  const heading = yaw;
+  const location = position;
 
   it("lights the cells of its kind's beam pattern along its own heading", async () => {
     await fc.assert(
@@ -929,10 +926,9 @@ it("passes cut columns and paving through unchanged, including when omitted (ADR
 
 it("blanks exactly the occupied dock seats in the outcome", async () => {
   const slots = SPORTSBOAT_PROFILE.seats.positions.map((_, seat) => seat);
-  const coordinate = fc.integer({ min: -100, max: 100 });
   await fc.assert(
     fc.property(
-      fc.array(fc.record({ x: coordinate, y: coordinate, z: coordinate }), {
+      fc.array(cell, {
         minLength: slots.length,
         maxLength: slots.length,
       }),
@@ -1432,7 +1428,7 @@ it("shelters only a resting, occupied vehicle with a shelter profile", async () 
       fc.constantFrom("empty", "passenger", "test", "deck"),
       fc.boolean(),
       fc.boolean(),
-      fc.integer({ min: -180, max: 180 }),
+      yaw,
       (kind, source, onGround, moving, yaw) => {
         const v = createVehicle(kind, asVehicleId("car"), yaw);
         const out = v.tick({

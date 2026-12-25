@@ -12,16 +12,17 @@ import {
 } from "../../../../../src/domain/vehicle/kinds/sportsboat/icebreaker";
 import { SPORTSBOAT_SPEC as spec } from "../../../../../src/domain/vehicle/kinds/sportsboat/spec";
 import { client, RP, read } from "../../../../packs/sportsboatFixtures";
+import {
+  blockCoordinate,
+  position,
+  WORLD_EDGE,
+  yaw,
+} from "../../../../support/arbitraries";
 import { type Bone, worldCorners } from "../../../../support/geometry";
 
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
-const pose = fc.record({
-  x: number(-1000, 1000),
-  y: number(-60, 300),
-  z: number(-1000, 1000),
-});
-const yaw = number(-180, 180);
+const pose = position;
 const { hull, icebreaker: rule } = spec;
 const strip = {
   near: rule.probeNear,
@@ -69,7 +70,9 @@ it("covers the hull rectangle from the hull floor row up, with no extra stern ma
       }))
         expect(keys.has(`${c.x},${c.z}`)).toBe(true);
       const f = forward(y);
-      const radius = (Math.abs(f.x) + Math.abs(f.z)) / 2 + 1e-9;
+      // At the world edge a touching column can round slightly outside the hull.
+      const radius =
+        (Math.abs(f.x) + Math.abs(f.z)) / 2 + 32 * WORLD_EDGE * Number.EPSILON;
       for (const c of columns) {
         expect(c.bottom).toBe(hullFloorRow(p.y));
         expect(c.height).toBe(
@@ -155,8 +158,8 @@ it("detects every strip cell at either height using offsets to cell centers", as
 it("rotates a blocked cell and the strip together by a quarter turn", async () => {
   await fc.assert(
     fc.property(
-      fc.integer({ min: -100, max: 100 }),
-      fc.integer({ min: -100, max: 100 }),
+      blockCoordinate(),
+      blockCoordinate(),
       fc.integer({ min: -10, max: 10 }),
       fc.nat(),
       (x, z, turn, index) => {
@@ -270,7 +273,7 @@ it("cuts a still blocked bow again only after the boat moves or the recut delay 
       fc.nat(1000),
       fc.nat(rule.recutTicks - 1),
       number(0, rule.recutDistance * 0.99),
-      number(-180, 180),
+      yaw,
       (location, tick, waited, drift, heading) => {
         const last = { tick, location };
         const step = forward(heading);

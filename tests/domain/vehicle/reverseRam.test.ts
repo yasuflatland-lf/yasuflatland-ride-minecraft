@@ -31,6 +31,7 @@ const MAX_REVERSE: Record<VehicleKind, number> = {
 };
 const GROUND_FRICTION = 0.688;
 const kind = fc.constantFrom(...VEHICLE_KINDS);
+// Integer hundredths keep the sampled decimal headings exact.
 const yaw = fc.integer({ min: -18_000, max: 18_000 }).map((c) => c / 100);
 const midHeight = (SPEC.ramMinDy + SPEC.ramMaxDy) / 2;
 

@@ -10,6 +10,7 @@ import {
   heldStep,
   pushesStick,
 } from "../../../../src/domain/vehicle/motion/dock";
+import { yaw } from "../../../support/arbitraries";
 
 it("reaches the hold threshold after consecutive still ticks", async () => {
   const action = fc.record({
@@ -35,7 +36,7 @@ const dock: Dock = {
   cells: [],
   seats: [],
 };
-const yaw = fc.double({ min: -720, max: 720, noNaN: true });
+// Restored holds preserve the full signed 32-bit coordinate range.
 const pose = fc
   .record({
     x: fc.integer(),

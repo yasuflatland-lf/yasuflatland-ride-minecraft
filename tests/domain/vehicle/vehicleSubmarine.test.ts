@@ -34,6 +34,7 @@ import {
   stepMediumMotion,
 } from "../../../src/domain/vehicle/motion/motion";
 import { type TickOutcome, Vehicle } from "../../../src/domain/vehicle/vehicle";
+import { yaw } from "../../support/arbitraries";
 import { propertyValue } from "../../support/engineCommands";
 import {
   type Body,
@@ -59,7 +60,6 @@ const depth = fc.double({ min: SUV_SPEC.carHeight, max: 10, noNaN: true });
 const shallowDepth = fc
   .double({ min: 0, max: SUV_SPEC.carHeight, noNaN: true })
   .filter((d) => d < SUV_SPEC.carHeight);
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 const rawInput = fc.record({
   moveX: fc.double({ min: -1, max: 1, noNaN: true }),
   moveY: fc.double({ min: -1, max: 1, noNaN: true }),

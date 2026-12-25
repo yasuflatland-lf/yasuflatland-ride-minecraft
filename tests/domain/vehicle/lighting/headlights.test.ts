@@ -9,18 +9,15 @@ import { profileOf } from "../../../../src/domain/vehicle/kinds/index";
 import { SUV_PROFILE } from "../../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../../src/domain/vehicle/lighting/headlights";
+import { position } from "../../../support/arbitraries";
 
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
-const coord = fc.double({ min: -1e5, max: 1e5, noNaN: true });
-const location = fc.record({
-  x: coord,
-  y: fc.double({ min: -64, max: 300, noNaN: true }),
-  z: coord,
-});
 // fc.double draws most values within a hair of 0, so it barely turns the
 // vehicle off the z axis. Whole hundredths of a degree cover every heading.
+// Integer hundredths keep the sampled decimal headings exact.
 const yaw = fc.integer({ min: -18_000, max: 18_000 }).map((c) => c / 100);
+const location = position;
 const level = fc.integer({ min: 0, max: 15 });
 const keys = (cs: readonly Cell[]) => new Set(cs.map(cellKey));
 const beams = fc.oneof(
@@ -59,11 +56,6 @@ describe("headlightCells (ADR 0020)", () => {
   });
 
   it("places each beam lane sideways from its reach and deduplicates cells", async () => {
-    const location = fc.record({
-      x: number(-100, 100),
-      y: number(-64, 300),
-      z: number(-100, 100),
-    });
     await fc.assert(
       fc.property(beams, location, yaw, (pattern, at, heading) => {
         const out = headlightCells(at, heading, pattern);

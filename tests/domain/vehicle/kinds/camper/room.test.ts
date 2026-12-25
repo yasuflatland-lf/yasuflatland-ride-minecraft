@@ -52,14 +52,15 @@ import {
   storagePlateChecks,
 } from "../../../../../src/domain/vehicle/kinds/camper/storagePlates";
 import { seatWorldPositions } from "../../../../../src/domain/vehicle/seats";
+import { coordinate, yaw } from "../../../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../../../support/decorIds";
 import { defined } from "../../../../support/defined";
 import { hingedOpening } from "../../../../support/storageOpening";
 
-const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
+const axis = coordinate();
 const location = fc.record({
-  x: coordinate,
-  z: coordinate,
+  x: axis,
+  z: axis,
   y: fc
     .tuple(
       fc.integer({ min: -64, max: 300 }),
@@ -67,7 +68,6 @@ const location = fc.record({
     )
     .map(([base, delta]) => base + delta),
 });
-const yaw = fc.double({ min: -720, max: 720, noNaN: true });
 const pose = fc.tuple(location, yaw).map(([at, angle]) => parkPose(at, angle));
 // At most one placement per slot cell, as the drive keeps it (ADR 0107).
 const decor = fc

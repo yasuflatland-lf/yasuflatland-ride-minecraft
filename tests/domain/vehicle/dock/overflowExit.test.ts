@@ -3,9 +3,11 @@ import { expect, it } from "vitest";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
 import { searchExitCell } from "../../../../src/domain/shared/exitSearch";
 import { overflowExitCell } from "../../../../src/domain/vehicle/dock/overflowExit";
+import { blockCoordinate } from "../../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -10, max: 10 }).map((n) => n / 2);
-const point = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+// The exit search ring must intersect independently generated standing boxes.
+const near = blockCoordinate(10).map((n) => n / 2);
+const point = fc.record({ x: near, y: near, z: near });
 const size = fc.integer({ min: 1, max: 10 }).map((n) => n / 2);
 const box = fc.tuple(point, size, size, size).map(([min, dx, dy, dz]) => ({
   min,

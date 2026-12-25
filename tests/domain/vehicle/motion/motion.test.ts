@@ -46,6 +46,7 @@ import {
   updateSpeed,
 } from "../../../../src/domain/vehicle/motion/motion";
 import { groundInputFor } from "../../../../src/domain/vehicle/motion/transformingDrive";
+import { normalizedYaw, yaw } from "../../../support/arbitraries";
 import { defined } from "../../../support/defined";
 import {
   type Body,
@@ -204,8 +205,8 @@ describe("alignOnMount (ADR 0019)", () => {
   it("takes the driver's yaw only below mountAlignSpeed and changes nothing else", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -180, max: 180, noNaN: true }),
-        fc.double({ min: -180, max: 180, noNaN: true }),
+        yaw,
+        yaw,
         fc.oneof(
           fc.double({ min: -1, max: 1, noNaN: true }),
           fc.constantFrom(
@@ -243,7 +244,7 @@ describe("alignOnMount (ADR 0019)", () => {
   it("stores the driver's yaw normalized into (-180, 180] below mountAlignSpeed", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -180, max: 180, noNaN: true }),
+        yaw,
         fc
           .double({
             min: -MOTION.mountAlignSpeed,
@@ -251,7 +252,7 @@ describe("alignOnMount (ADR 0019)", () => {
             noNaN: true,
           })
           .filter((s) => Math.abs(s) < MOTION.mountAlignSpeed),
-        fc.integer({ min: -720000, max: 720000 }).map((n) => n / 1000),
+        yaw,
         (yaw, speed, driverYaw) => {
           const state: MotionState = { ...initialMotion(yaw), speed };
           const out = alignOnMount(state, driverYaw);
@@ -267,12 +268,12 @@ describe("alignOnMount (ADR 0019)", () => {
   it("returns the same state object at or above mountAlignSpeed", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -180, max: 180, noNaN: true }),
+        yaw,
         fc.oneof(
           fc.double({ min: MOTION.mountAlignSpeed, max: 1, noNaN: true }),
           fc.double({ min: -1, max: -MOTION.mountAlignSpeed, noNaN: true }),
         ),
-        fc.integer({ min: -720000, max: 720000 }).map((n) => n / 1000),
+        yaw,
         (yaw, speed, driverYaw) => {
           const state: MotionState = { ...initialMotion(yaw), speed };
           expect(alignOnMount(state, driverYaw)).toBe(state);
@@ -450,12 +451,8 @@ describe("updateSpeed / steerYaw", () => {
   });
 
   it("keeps heading normalized, holds it at rest, and reverses steering when backing up", async () => {
-    const heading = fc.double({
-      min: -180,
-      minExcluded: true,
-      max: 180,
-      noNaN: true,
-    });
+    // The initial heading is already normalized so a stopped turn preserves it.
+    const heading = normalizedYaw.filter((angle) => angle > -180);
     const tick = fc.record({
       steer: fc.double({ min: -1, max: 1, noNaN: true }),
       speed: fc.oneof(
@@ -636,9 +633,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
     const wall = fc.option(fc.double({ min: 2, max: 20, noNaN: true }), {
       nil: undefined,
     });
-    const yaw0 = fc.double({ min: -180, max: 180, noNaN: true });
     await fc.assert(
-      fc.property(inputs, mu, wall, yaw0, (ins, m, w, y) => {
+      fc.property(inputs, mu, wall, yaw, (ins, m, w, y) => {
         for (const fr of simulate(ins, { mu: m, wallX: w }, y)) {
           expect(fr.state.speed).toBeGreaterThanOrEqual(
             -SUV_SPEC.maxReverse - 1e-9,
@@ -655,7 +651,6 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
       max: SUV_SPEC.maxSpeed,
       noNaN: true,
     });
-    const yaw = fc.double({ min: -180, max: 180, noNaN: true });
     const friction = fc.option(fc.double({ min: 0.5, max: 1, noNaN: true }), {
       nil: undefined,
     });
@@ -781,9 +776,8 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
   });
 
   it("on flat ground the friction estimate settles on the engine's friction whatever the heading (ADR 0003)", async () => {
-    const yaw0 = fc.double({ min: -180, max: 180, noNaN: true });
     await fc.assert(
-      fc.property(yaw0, mu, (y, m) => {
+      fc.property(yaw, mu, (y, m) => {
         const frames = simulate(repeat(FULL_THROTTLE, 60), { mu: m }, y);
         expect(frames.at(-1)?.state.friction).toBeCloseTo(m, 9);
       }),
@@ -861,7 +855,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
         max: SUV_SPEC.maxSpeed,
         noNaN: true,
       }),
-      yaw: fc.double({ min: -180, max: 180, noNaN: true }),
+      yaw,
       friction: fc.option(
         fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
         {
@@ -913,7 +907,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
         max: SUV_SPEC.maxSpeed,
         noNaN: true,
       }),
-      yaw: fc.double({ min: -180, max: 180, noNaN: true }),
+      yaw,
       stepTicks: fc.constant(0),
     });
     await fc.assert(
@@ -1022,7 +1016,7 @@ describe("stepMotion (properties, ADR 0002/0003)", () => {
   it("a blocked tick carries no sideways velocity (ADR 0081)", async () => {
     await fc.assert(
       fc.property(
-        fc.integer({ min: -180, max: 180 }),
+        yaw,
         fc.integer({ min: 1, max: 90 }).map((n) => n / 100),
         fc.double({ min: -0.5, max: 0.5, noNaN: true }),
         (yaw, speed, side) => {
@@ -1159,21 +1153,17 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
 
   it("learns any uniform surface from 0.2 to 1 and reaches 90% of max speed", async () => {
     await fc.assert(
-      fc.property(
-        surface,
-        fc.double({ min: -180, max: 180, noNaN: true }),
-        (k, yaw) => {
-          const frames = simulate(repeat(FULL_THROTTLE, 200), { mu: k }, yaw);
-          const friction = defined(
-            defined(frames[59], "tick 60").state.friction,
-            "friction at tick 60",
-          );
-          expect(Math.abs(friction - k)).toBeLessThanOrEqual(0.01);
-          expect(
-            length(defined(frames[199], "tick 200").body.vel),
-          ).toBeGreaterThanOrEqual(0.9 * SUV_SPEC.maxSpeed - 1e-9);
-        },
-      ),
+      fc.property(surface, yaw, (k, yaw) => {
+        const frames = simulate(repeat(FULL_THROTTLE, 200), { mu: k }, yaw);
+        const friction = defined(
+          defined(frames[59], "tick 60").state.friction,
+          "friction at tick 60",
+        );
+        expect(Math.abs(friction - k)).toBeLessThanOrEqual(0.01);
+        expect(
+          length(defined(frames[199], "tick 200").body.vel),
+        ).toBeGreaterThanOrEqual(0.9 * SUV_SPEC.maxSpeed - 1e-9);
+      }),
     );
   });
 
@@ -1355,21 +1345,14 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
   };
 
   it("changing to another surface is never a wall, stays below maxSpeed / frictionMin, and settles within 25 ticks", async () => {
-    await fc.assert(
-      fc.property(
-        surface,
-        surface,
-        fc.integer({ min: -180, max: 180 }),
-        changeSurface,
-      ),
-    );
+    await fc.assert(fc.property(surface, surface, yaw, changeSurface));
   });
 
   it("a surface that keeps exactly blockedRatio of the estimate is never a wall", async () => {
     await fc.assert(
       fc.property(
         fc.integer({ min: 20, max: 50 }).map((n) => n / 100),
-        fc.integer({ min: -180, max: 180 }),
+        yaw,
         (k2, yaw) => changeSurface(2 * k2, k2, yaw),
       ),
     );
@@ -1408,7 +1391,7 @@ describe("blockedAxes / speedAfterWall (ADR 0003, 0081)", () => {
       fc.property(
         fc.double({ min: -1, max: 1, noNaN: true }),
         vec,
-        fc.integer({ min: -180, max: 180 }),
+        yaw,
         fc.record({ x: fc.boolean(), z: fc.boolean() }),
         (speed, v, yaw, axes) => {
           const out = speedAfterWall(speed, v, forward(yaw), axes);

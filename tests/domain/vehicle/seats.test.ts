@@ -12,9 +12,14 @@ import {
   seatWorldPositions,
   toLocal,
 } from "../../../src/domain/vehicle/seats";
+import {
+  blockCoordinate,
+  coordinate,
+  point2In,
+  yaw,
+} from "../../support/arbitraries";
 import { defined } from "../../support/defined";
 
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 const seat = fc.integer({ min: 0, max: 3 });
 const SEATS = SUV_PROFILE.seats.positions;
 
@@ -49,8 +54,9 @@ describe("deckSeatRise", () => {
 
 describe("halfSmallestSeatGap", () => {
   it("doubles to a distance no greater than any pair's gap and equal to at least one", async () => {
-    const coordinate = fc.integer({ min: -100, max: 100 });
-    const positions = fc.array(fc.record({ x: coordinate, z: coordinate }), {
+    // Nearby layouts can contain coincident seats with a zero gap.
+    const block = blockCoordinate(100);
+    const positions = fc.array(fc.record({ x: block, z: block }), {
       minLength: 2,
       maxLength: 6,
     });
@@ -161,11 +167,11 @@ describe("seats (ADR 0019)", () => {
 });
 
 it("recovers every local seat from its world position at any hold pose", async () => {
-  const coordinate = fc.double({ min: -1000, max: 1000, noNaN: true });
+  const axis = coordinate();
   await fc.assert(
     fc.property(
-      fc.record({ x: coordinate, y: coordinate, z: coordinate, yaw }),
-      fc.array(fc.record({ x: coordinate, z: coordinate }), { maxLength: 8 }),
+      fc.record({ x: axis, y: axis, z: axis, yaw }),
+      fc.array(point2In(), { maxLength: 8 }),
       (pose, positions) => {
         const world = seatWorldPositions(pose, positions);
         expect(world).toHaveLength(positions.length);
@@ -174,8 +180,9 @@ it("recovers every local seat from its world position at any hold pose", async (
             { x: point.x - pose.x, z: point.z - pose.z },
             forward(pose.yaw),
           );
-          expect(local.x).toBeCloseTo(defined(positions[index], "seat").x, 8);
-          expect(local.z).toBeCloseTo(defined(positions[index], "seat").z, 8);
+          // World translations round the seat coordinates before the inverse rotation.
+          expect(local.x).toBeCloseTo(defined(positions[index], "seat").x, 7);
+          expect(local.z).toBeCloseTo(defined(positions[index], "seat").z, 7);
           expect(point.y).toBe(pose.y);
         }
       },

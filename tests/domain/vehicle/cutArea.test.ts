@@ -11,13 +11,11 @@ import {
   type CutRect,
   rectCells,
 } from "../../../src/domain/vehicle/cutArea";
+import { position, WORLD_EDGE, yaw } from "../../support/arbitraries";
 
-const pose = fc.record({
-  x: fc.double({ min: -1000, max: 1000, noNaN: true }),
-  y: fc.double({ min: -64, max: 319, noNaN: true }),
-  z: fc.double({ min: -1000, max: 1000, noNaN: true }),
-});
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
+const pose = position;
+// World-space projections lose precision at the world edge, especially on unscaled axes.
+const rounding = 32 * WORLD_EDGE * Number.EPSILON;
 const rectangle = fc
   .record({
     near: fc.integer({ min: -80, max: 80 }).map((n) => n / 8),
@@ -37,7 +35,12 @@ function corners(p: Vec2, y: number, rule: CutRect) {
     localPoint(p, forward(y), rule.far, -rule.halfWidth),
   ];
 }
-function touches(rect: Vec2[], x: number, z: number, tolerance = 1e-9) {
+function touches(
+  rect: Vec2[],
+  x: number,
+  z: number,
+  tolerance = rounding * 20,
+) {
   const square = [
     { x, z },
     { x: x + 1, z },
@@ -105,13 +108,17 @@ it("stays within the bounding box of the rectangle", async () =>
       const r = corners(p, y, rule);
       for (const c of rectCells(p, y, rule)) {
         expect(c.x + 1).toBeGreaterThanOrEqual(
-          Math.min(...r.map((p) => p.x)) - 1e-9,
+          Math.min(...r.map((p) => p.x)) - rounding,
         );
-        expect(c.x).toBeLessThanOrEqual(Math.max(...r.map((p) => p.x)) + 1e-9);
+        expect(c.x).toBeLessThanOrEqual(
+          Math.max(...r.map((p) => p.x)) + rounding,
+        );
         expect(c.z + 1).toBeGreaterThanOrEqual(
-          Math.min(...r.map((p) => p.z)) - 1e-9,
+          Math.min(...r.map((p) => p.z)) - rounding,
         );
-        expect(c.z).toBeLessThanOrEqual(Math.max(...r.map((p) => p.z)) + 1e-9);
+        expect(c.z).toBeLessThanOrEqual(
+          Math.max(...r.map((p) => p.z)) + rounding,
+        );
       }
     }),
   ));
@@ -121,7 +128,7 @@ it("keeps cell centers within the rectangle grown by a half diagonal", async () 
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       const f = forward(y);
       const r = rightOf(f);
-      const radius = Math.SQRT1_2 + 1e-9;
+      const radius = Math.SQRT1_2 + rounding;
       for (const cell of rectCells(p, y, rule)) {
         const dx = cell.x + 0.5 - p.x;
         const dz = cell.z + 0.5 - p.z;
@@ -151,7 +158,7 @@ it("includes every cell whose square overlaps the rectangle", async () =>
           z++
         ) {
           // Exclude roundoff-only overlaps; exact touching is checked on the integer grid below.
-          if (touches(polygon, x, z, -1e-9))
+          if (touches(polygon, x, z, -rounding * 20))
             expect(cells.has(`${x},${z}`)).toBe(true);
         }
     }),
@@ -190,7 +197,7 @@ it("rotates the selected set with a quarter turn of the pose", async () =>
         if (rotated.has(key) === original.has(key)) continue;
         const [x = 0, z = 0] = key.split(",").map(Number);
         expect(touches(polygon, x, z, 1e-9)).toBe(true);
-        expect(touches(polygon, x, z, -1e-9)).toBe(false);
+        expect(touches(polygon, x, z, -rounding * 20)).toBe(false);
       }
     }),
   ));

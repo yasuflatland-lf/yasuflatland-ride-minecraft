@@ -5,11 +5,11 @@ import { forward, leftOf, type Vec2 } from "../../../src/domain/shared/vec";
 import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { Seating, type SeatLeaver } from "../../../src/domain/vehicle/seating";
+import { point2In, yaw } from "../../support/arbitraries";
 import { defined } from "../../support/defined";
 import { riderPos } from "../../support/riders";
 
 const P = SUV_PROFILE.seats.positions;
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
 const seat = fc.integer({ min: 0, max: 3 });
 
 function seatsOf(leavers: readonly SeatLeaver[]): number[] {
@@ -135,12 +135,12 @@ it("K5 keeps the lagged driver's seat taken and vacates the front seat", () => {
 
 for (const profile of [SUV_PROFILE, CAMPER_PROFILE]) {
   const positions = profile.seats.positions;
-  const coordinate = fc.double({ min: -5, max: 5, noNaN: true });
   const snapshot = fc
     .uniqueArray(
       fc.record({
         id: fc.constantFrom("a", "b", "c", "d", "e", "f"),
-        offset: fc.record({ x: coordinate, z: coordinate }),
+        // Keep riders near the seats so inner seats can be closest.
+        offset: point2In(5),
         slot: fc.integer({ min: 0, max: 7 }),
       }),
       { selector: (r) => r.id, maxLength: 6 },
