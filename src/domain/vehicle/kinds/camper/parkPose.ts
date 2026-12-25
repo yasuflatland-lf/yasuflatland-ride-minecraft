@@ -1,8 +1,8 @@
 import { type Cell, cellOf } from "../../../shared/cells";
 import { snapYaw } from "../../../shared/facing";
-import { rowHoldingFeet } from "../../../shared/footRow";
 import { forward, leftOf, type Vec2, type Vec3 } from "../../../shared/vec";
 import type { HoldPose } from "../../dock/floor";
+import { rowHoldingFeet } from "../../footRow";
 import type { LocalCell } from "./furniture";
 import { CAMPER_SPEC } from "./spec";
 

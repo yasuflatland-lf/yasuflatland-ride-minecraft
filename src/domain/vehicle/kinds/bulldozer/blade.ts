@@ -1,7 +1,7 @@
-import { rowAboveFeet, rowHoldingFeet } from "../../../shared/footRow";
 import { dot, forward, type Vec2, type Vec3 } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
 import { rectCells, sweptBoxCells } from "../../cutArea";
+import { rowAboveFeet, rowHoldingFeet } from "../../footRow";
 import { type BladeRule, BULLDOZER_SPEC } from "./spec";
 
 export function bladeEngaged(
