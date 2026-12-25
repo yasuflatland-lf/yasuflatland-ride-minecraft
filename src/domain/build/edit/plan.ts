@@ -3,13 +3,13 @@
 // treat protected cells as barriers.
 import { type Cell, cellOf } from "../../shared/cells";
 import { AIR, type BlockState } from "../blockState";
+import { type CellBox, sizeOf } from "../box";
 import type { HeightRange } from "../heightRange";
 import { oppositeFacing } from "../rotation/facing";
 import { cellsOfShape, type Shape, type ShapeStyle } from "../shape/shape";
 import { stairDescending, stairFlatTop, stairMaterialOf } from "../stair";
 import { type StairRole, stairCells } from "../stairs/roles";
 import type { Staircase } from "../stairs/staircase";
-import type { TerrainArea } from "../terrain/area";
 import { placementOf } from "../volume/geometry";
 import type { FillStyle } from "../volume/kind";
 import type { HeightedSpec } from "../volume/types";
@@ -57,14 +57,13 @@ export function* planStairs(
 
 /** Scan marks survive writes, so filling cannot disconnect the remaining search. */
 export function* planFillBelow(
-  area: TerrainArea,
+  area: CellBox,
   material: BlockState,
   isFillable: (cell: Cell) => boolean,
   bottomY: number,
 ): Iterable<PlanStep> {
-  const width = area.maxX - area.minX + 1;
-  const depth = area.maxZ - area.minZ + 1;
-  const layers = area.higherY - bottomY + 1;
+  const { x: width, z: depth } = sizeOf(area);
+  const layers = area.max.y - bottomY + 1;
   if (layers <= 0) return;
   const plane = width * depth;
   const visited = new Uint8Array(plane * layers);
@@ -80,7 +79,11 @@ export function* planFillBelow(
     const x = index % width;
     const z = Math.floor(index / width) % depth;
     const y = Math.floor(index / plane);
-    const cell = cellOf({ x: area.minX + x, y: bottomY + y, z: area.minZ + z });
+    const cell = cellOf({
+      x: area.min.x + x,
+      y: bottomY + y,
+      z: area.min.z + z,
+    });
     const fillable = isFillable(cell);
     yield SCAN_STEP;
     if (!fillable) continue;

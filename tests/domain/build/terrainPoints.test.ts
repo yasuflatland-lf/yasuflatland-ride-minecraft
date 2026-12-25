@@ -5,7 +5,7 @@ import { cellBox } from "../../../src/domain/build/box";
 import { tapsForBox } from "../../../src/domain/build/flow/taps";
 import { chooseTerrain } from "../../../src/domain/build/flow/terrainFlow";
 import { BuildSession } from "../../../src/domain/build/session";
-import { terrainAreaOf } from "../../../src/domain/build/terrain/area";
+import { terrainArea } from "../../../src/domain/build/terrain/area";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
@@ -23,13 +23,9 @@ it("places rotated terrain taps on opposite footprint corners and preserves thei
         from: { ...box.min, y: Math.min(from.y, to.y) },
         to: { ...box.max, y: Math.max(from.y, to.y) },
       });
-      expect(terrainAreaOf(box, taps.from, taps.to)).toMatchObject({
-        lowerY: Math.min(from.y, to.y),
-        higherY: Math.max(from.y, to.y),
-        minX: box.min.x,
-        maxX: box.max.x,
-        minZ: box.min.z,
-        maxZ: box.max.z,
+      expect(terrainArea(box, taps)).toEqual({
+        min: { ...box.min, y: Math.min(from.y, to.y) },
+        max: { ...box.max, y: Math.max(from.y, to.y) },
       });
     }),
   );
@@ -57,8 +53,6 @@ it("fills the pit only up to the tapped edge even after a raised live height and
     session.confirmBox(terrain.selection, terrain.taps);
     const flow = session.flow;
     if (flow.kind !== "selected") throw new Error("Expected selection");
-    expect(
-      terrainAreaOf(flow.selection.box, flow.taps.from, flow.taps.to).higherY,
-    ).toBe(64);
+    expect(terrainArea(flow.selection.box, flow.taps).max.y).toBe(64);
   }
 });

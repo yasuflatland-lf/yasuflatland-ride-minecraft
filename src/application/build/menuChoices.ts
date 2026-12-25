@@ -22,10 +22,9 @@ import type { BuildSessionRepository } from "../../domain/build/sessionRepositor
 import { TERRACE_ROLES } from "../../domain/build/stairs/contents";
 import { stairCellCount } from "../../domain/build/stairs/roles";
 import {
-  fillBelowBox,
-  removeAboveBox,
   type TerrainOp,
-  terrainAreaOf,
+  terrainArea,
+  terrainEditBox,
   terrainSides,
 } from "../../domain/build/terrain/area";
 import type { PlayerId } from "../../domain/shared/ids";
@@ -224,16 +223,9 @@ export class MenuChoices {
   openTerrainConfirm(playerId: PlayerId): TerrainConfirmForm | undefined {
     const flow = this.repo.get(playerId)?.flow;
     if (flow?.kind !== "terrainConfirm") return undefined;
-    const area = terrainAreaOf(
-      flow.selection.box,
-      flow.taps.from,
-      flow.taps.to,
-    );
+    const area = terrainArea(flow.selection.box, flow.taps);
     const range = this.ui.blocks.heightRange(flow.selection.dimensionId);
-    const box =
-      flow.op === "fillBelow"
-        ? fillBelowBox(area, range)
-        : removeAboveBox(area, range);
+    const box = terrainEditBox(flow.op, area, range);
     if (!box) {
       this.chooseTerrain(playerId, "confirm");
       return undefined;

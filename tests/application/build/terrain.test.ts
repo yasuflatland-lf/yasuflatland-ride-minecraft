@@ -4,11 +4,13 @@ import { ChooseTerrain } from "../../../src/application/build/chooseTerrain";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { ConfirmTerrain } from "../../../src/application/build/confirmTerrain";
 import { EditJobs } from "../../../src/application/build/editJobs";
+import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { cellBox, cellsOf } from "../../../src/domain/build/box";
+import { boxFromSize, cellBox, cellsOf } from "../../../src/domain/build/box";
 import { SCAN_STEP } from "../../../src/domain/build/edit/change";
+import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
@@ -27,6 +29,7 @@ import {
   nether,
   overworld,
 } from "./fakes";
+import { menuCasesFor } from "./fakes/menuChoices";
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("alex");
@@ -208,6 +211,92 @@ it("keeps protected and kept cells and clears the rest", () => {
   expect(e.world.stateAt(overworld, chest)).toEqual(chestState);
   expect(e.world.stateAt(overworld, laid)).toEqual(stone);
   expect(e.world.stateAt(overworld, open)).toEqual(AIR);
+});
+
+it("uses the same terrain span for the refusal count, confirmation form and edited cells", async () => {
+  const limit = BUILD_SPEC.maxTerrainSide;
+  const side = fc.integer({ min: 1, max: limit });
+  const height = fc.integer({ min: 1, max: 8 });
+  await fc.assert(
+    fc.property(
+      fc.constantFrom("fillBelow" as const, "removeAbove" as const),
+      side,
+      side,
+      height,
+      height,
+      height,
+      fc.integer({ min: -64, max: 300 }),
+      (op, x, z, liveHeight, first, second, minY) => {
+        const e = setup();
+        const range = { minY, maxY: minY + 7 };
+        e.world.heightRanges.set(overworld, range);
+        const origin = cellOf({ x: -5, y: minY, z: 2 });
+        const box = boxFromSize(origin, { x, y: liveHeight, z });
+        const taps = {
+          from: cellOf({ ...box.min, y: minY + first - 1 }),
+          to: cellOf({ ...box.max, y: minY + second - 1 }),
+        };
+        const start =
+          op === "fillBelow" ? minY : Math.min(taps.from.y, taps.to.y) + 1;
+        const end =
+          op === "fillBelow" ? Math.max(taps.from.y, taps.to.y) : range.maxY;
+        const layers = end - start + 1;
+
+        // Widen the same footprint past the limit without changing either tap height.
+        const wide = boxFromSize(origin, { x: x + limit, y: liveHeight, z });
+        e.session.confirmBox(selectionOf(overworld, wide, stone), {
+          from: taps.from,
+          to: cellOf({ ...wide.max, y: taps.to.y }),
+        });
+        e.choose.execute({ playerId, op });
+        expect(e.feedback.messages.at(-1)).toMatchObject({
+          message: "tooLarge",
+          count: (x + limit) * z * layers,
+        });
+
+        e.session.confirmBox(selectionOf(overworld, box, stone), taps);
+        e.choose.execute({ playerId, op });
+        const choices = new MenuChoices(
+          e.repo,
+          { ...menuCasesFor(e.repo, e.world), confirmTerrain: e.confirm },
+          { blocks: e.world, feedback: e.feedback, refresh: vi.fn() },
+        );
+        const form = choices.openTerrainConfirm(playerId);
+        if (layers === 0) {
+          expect(form).toBeUndefined();
+          expect(e.feedback.messages.at(-1)).toMatchObject({
+            message: "editDoneCount",
+            count: 0,
+          });
+          expect(e.world.writes).toBe(0);
+          return;
+        }
+        expect(form).toMatchObject({
+          op,
+          sides: { x, z },
+          minY: start,
+          maxY: end,
+        });
+        const expected = boxFromSize(cellOf({ ...origin, y: start }), {
+          x,
+          y: layers,
+          z,
+        });
+        const remaining = new Set<string>();
+        for (const cell of cellsOf(expected)) {
+          remaining.add(cellKey(cell));
+          if (op === "removeAbove") e.world.put(cell, stone);
+        }
+        const writes = vi.spyOn(e.world, "setState");
+        choices.chooseTerrain(playerId, "confirm");
+        e.drain();
+        for (const [, cell] of writes.mock.calls)
+          remaining.delete(cellKey(cell));
+        expect(remaining.size).toBe(0);
+        expect(e.world.writes).toBe(x * z * layers);
+      },
+    ),
+  );
 });
 
 it("refuses a terrain operation exactly when either footprint side exceeds the limit", async () => {
