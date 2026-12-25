@@ -122,6 +122,25 @@ describe("dependency-cruiser rules (ADR 0065)", () => {
       [],
     ],
     [
+      "bootstrap importing a kind",
+      {
+        "src/infrastructure/bootstrap.ts": importX(
+          "./vehicle/kinds/camper/install",
+        ),
+        "src/infrastructure/vehicle/kinds/camper/install.ts": EXPORTS_X,
+      },
+      ["bootstrap-imports-kind"],
+    ],
+    [
+      "infrastructure kind importing the vehicle install",
+      {
+        "src/infrastructure/vehicle/kinds/camper/install.ts":
+          importX("../../install"),
+        "src/infrastructure/vehicle/install.ts": EXPORTS_X,
+      },
+      ["infrastructure-kind-imports-install"],
+    ],
+    [
       "infrastructure nested install importing kind",
       {
         "src/infrastructure/vehicle/bedrock/install.ts": importX(
@@ -406,6 +425,14 @@ describe("dependency-cruiser rules (ADR 0065)", () => {
       ["kind-names-import-nothing"],
     ],
     [
+      "kind names importing the test pack",
+      {
+        "src/domain/vehicle/kind.ts": importX("../../test-pack/catalog"),
+        "src/test-pack/catalog.ts": EXPORTS_X,
+      },
+      ["kind-names-import-nothing", "layer-imports-test-pack"],
+    ],
+    [
       "normalized other kind",
       {
         "src/domain/vehicle/kinds/suv/drive.ts": importX(
@@ -573,6 +600,73 @@ describe("dependency-cruiser rules (ADR 0065)", () => {
       ["application-imports-infrastructure"],
     ],
     [
+      "layer importing the test pack",
+      {
+        "src/domain/camp/tent.ts": importX("../../test-pack/catalog"),
+        "src/application/camp/useCase.ts": importX("../../test-pack/catalog"),
+        "src/infrastructure/camp/adapter.ts": importX(
+          "../../test-pack/catalog",
+        ),
+        "src/test-pack/catalog.ts": EXPORTS_X,
+      },
+      [
+        "layer-imports-test-pack",
+        "layer-imports-test-pack",
+        "layer-imports-test-pack",
+      ],
+    ],
+    [
+      "main importing the test pack",
+      {
+        "src/main.ts": importX("./test-pack/catalog"),
+        "src/test-pack/catalog.ts": EXPORTS_X,
+      },
+      ["main-imports-only-bootstrap"],
+    ],
+    [
+      "file importing main",
+      {
+        "src/infrastructure/camp/adapter.ts": importX("../../main"),
+        "src/test-pack/runner.ts": importX("../main"),
+        "src/main.ts": EXPORTS_X,
+      },
+      ["nothing-imports-main", "nothing-imports-main"],
+    ],
+    [
+      "feature importing bootstrap",
+      {
+        "src/infrastructure/camp/adapter.ts": importX("../bootstrap"),
+        "src/infrastructure/bootstrap.ts": EXPORTS_X,
+      },
+      ["only-main-imports-bootstrap"],
+    ],
+    [
+      "unlisted minecraft module",
+      {
+        "src/infrastructure/camp/adapter.ts":
+          'import "@minecraft/server-gametest"; import "@minecraft/server-admin"; import "@minecraft/server-net";',
+        "node_modules/@minecraft/server-gametest/index.js": EXPORTS_X,
+        "node_modules/@minecraft/server-admin/index.js": EXPORTS_X,
+        "node_modules/@minecraft/server-net/index.js": EXPORTS_X,
+      },
+      [
+        "unstable-minecraft-module",
+        "unstable-minecraft-module",
+        "unstable-minecraft-module",
+      ],
+    ],
+    [
+      "listed minecraft modules",
+      {
+        "src/infrastructure/camp/adapter.ts":
+          'import "@minecraft/server"; import "@minecraft/server-ui"; import "@minecraft/vanilla-data";',
+        "node_modules/@minecraft/server/index.js": EXPORTS_X,
+        "node_modules/@minecraft/server-ui/index.js": EXPORTS_X,
+        "node_modules/@minecraft/vanilla-data/index.js": EXPORTS_X,
+      },
+      [],
+    ],
+    [
       "main importing bootstrap",
       {
         "src/main.ts": importX("./infrastructure/bootstrap"),
@@ -692,13 +786,11 @@ describe("dependency-cruiser rules (ADR 0065)", () => {
         "src/domain/build/b.ts": importX("../../test-pack/runner"),
         "src/test-pack/runner.ts": importX("../domain/build/a"),
       },
-      [],
+      ["layer-imports-test-pack"],
     ],
     [
-      "test pack exemptions for main, kind names and unresolved imports",
+      "test pack importing an unresolved module",
       {
-        "src/main.ts": importX("./test-pack/runner"),
-        "src/domain/vehicle/kind.ts": importX("../../test-pack/runner"),
         "src/test-pack/runner.ts": importX("./missing"),
       },
       [],
