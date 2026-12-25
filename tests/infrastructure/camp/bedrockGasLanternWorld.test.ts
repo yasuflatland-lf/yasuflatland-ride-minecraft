@@ -12,6 +12,7 @@ import {
   GAS_LANTERN_LIT_PROPERTY,
   GAS_LANTERN_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts } from "../../support/campTopHosts";
 import {
   FakeDynamicProperties,
@@ -28,7 +29,7 @@ vi.mock("@minecraft/server", async () =>
 beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.resetAllMocks());
 
-function fixture() {
+function fixture(claims = new LightClaims()) {
   const blocks = new Map<string, string>();
   const at = (c: Cell) => blocks.get(cellKey(c)) ?? "minecraft:air";
   const dimension = {
@@ -73,15 +74,15 @@ function fixture() {
   game.getDimension.mockImplementation((name: string) =>
     name === "overworld" ? dimension : { getEntities: () => [] },
   );
-  const makeWorld = () =>
+  const makeWorld = (registry = new LightClaims()) =>
     new BedrockGasLanternWorld(
       { isVehicleSpace: () => false, topHosts: campTopHosts() },
-      createGasLanternLight(),
+      createGasLanternLight(registry),
     );
   const id = asGasLanternId(entity.id);
   const cell = { x: 2, y: 64, z: -4 };
   return {
-    world: makeWorld(),
+    world: makeWorld(claims),
     makeWorld,
     entity,
     id,
@@ -194,4 +195,14 @@ it("returns undefined and leaves no tabletop lantern when a host setter fails", 
   ).toBeUndefined();
   expect(f.saved.get(GAS_LANTERN_HOST_PROPERTY)).toBe(host);
   expect(f.world.isLit(f.id)).toBeUndefined();
+});
+
+it("shares the lantern level through the supplied claims", () => {
+  const claims = new LightClaims();
+  const f = fixture(claims);
+  f.world.setLit(f.id, true);
+  f.world.relayLight(f.id);
+  const observer = { levelAt: () => undefined };
+  const d = asDimensionId(f.dimension.id);
+  expect(claims.brightestOther(observer, d, cellOf(f.cell))).toBe(15);
 });

@@ -22,6 +22,7 @@ import {
 } from "../../../../src/domain/vehicle/kinds/index";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
 import { NAMESPACE } from "../../../../src/infrastructure/shared/identifiers";
+import { LightClaims } from "../../../../src/infrastructure/shared/lightClaims";
 import { ActionBarLog } from "../../../../src/infrastructure/vehicle/bedrock/actionBarLog";
 import { BedrockVehicleWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockVehicleWorld";
 import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/entityIndex";
@@ -109,6 +110,7 @@ function fixture(
       restoredReaders,
       isStandableRoomBlock,
       new ActionBarLog(index, () => 0),
+      new LightClaims(),
     ),
   };
 }

@@ -1,16 +1,22 @@
 import { BlockPermutation, type Dimension } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GAS_LANTERN_SPEC } from "../../../src/domain/camp/spec";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asVehicleId } from "../../../src/domain/shared/ids";
 import type { LaidCell } from "../../../src/domain/shared/laidCells";
 import { ticks } from "../../../src/domain/shared/ticks";
+import { BULLDOZER_SPEC } from "../../../src/domain/vehicle/kinds/bulldozer/spec";
 import {
   type CellCodec,
   type CellHolder,
   CellLayer,
   savedLaidCells,
 } from "../../../src/infrastructure/shared/laidCells";
+import { lightBlockId } from "../../../src/infrastructure/shared/lightBlocks";
+import { lightCellCodec } from "../../../src/infrastructure/shared/lightCells";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
+import { HEADLIGHT_RECHECK_TICKS } from "../../../src/infrastructure/vehicle/bedrock/headlightBlocks";
 import {
   createDockBlocks,
   dockCodec,
@@ -496,4 +502,179 @@ it("upgrades before validation and ignores unreadable or invalid saved entries w
     expect(savedLaidCells(f.holder, codec)).toEqual([]);
   }
   expect(f.holder.setDynamicProperty).not.toHaveBeenCalled();
+});
+
+const sharedCell = cellOf({ x: 0, y: 64, z: 0 });
+const light = (level: number) => ({ ...sharedCell, block: { level } });
+
+it("keeps the Gas Lantern lit without writes on both bulldozer and lantern rechecks", () => {
+  const f = fixture();
+  const claims = new LightClaims();
+  const headlights = new CellLayer(
+    lightCellCodec("test:headlights"),
+    HEADLIGHT_RECHECK_TICKS,
+    claims,
+  );
+  const lantern = new CellLayer(
+    lightCellCodec("test:lantern"),
+    GAS_LANTERN_SPEC.cellRecheckTicks,
+    claims,
+  );
+  const beam = [light(BULLDOZER_SPEC.headlightLevels[0])];
+  const glow = [light(GAS_LANTERN_SPEC.light)];
+  headlights.lay("dozer", f.holder, beam);
+  lantern.lay("lamp", f.holder, glow);
+  f.writes.length = 0;
+  const read = vi.spyOn(f.dimension, "getBlock");
+  for (let i = 0; i < HEADLIGHT_RECHECK_TICKS; i++)
+    headlights.lay("dozer", f.holder, beam);
+  lantern.lay("lamp", f.holder, glow);
+  expect(f.writes).toEqual([]);
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(f.at(sharedCell)).toBe(lightBlockId(GAS_LANTERN_SPEC.light));
+});
+
+describe("shared light cells", () => {
+  const level = fc.integer({ min: 0, max: 15 });
+  const side = fc.constantFrom(0 as const, 1 as const);
+  function pair() {
+    const claims = new LightClaims();
+    const layers = [
+      new CellLayer(lightCellCodec("test:a"), ticks(1), claims),
+      new CellLayer(lightCellCodec("test:b"), ticks(1), claims),
+    ] as const;
+    return { ...fixture(), layers };
+  }
+
+  it("shows the brightest active light after every lay, recheck or clear", async () => {
+    const step = fc.record({
+      side,
+      action: fc.constantFrom("lay", "recheck", "clear"),
+    });
+    await fc.assert(
+      fc.property(
+        fc.tuple(level, level),
+        fc.array(step, { minLength: 1, maxLength: 80 }),
+        (levels, steps) => {
+          const f = pair();
+          const active = new Set<number>();
+          for (const { side, action } of steps) {
+            const layer = f.layers[side];
+            if (action === "lay") active.add(side);
+            if (action === "clear") {
+              active.delete(side);
+              layer.clear("owner", f.holder);
+            } else {
+              const wanted = active.has(side) ? [light(levels[side])] : [];
+              layer.lay("owner", f.holder, wanted);
+            }
+            const wanted = levels.filter((_, i) => active.has(i));
+            expect(f.at(sharedCell)).toBe(
+              wanted.length
+                ? lightBlockId(Math.max(...wanted))
+                : "minecraft:air",
+            );
+          }
+        },
+      ),
+    );
+  });
+
+  it("performs zero block writes across arbitrary rechecks", async () => {
+    await fc.assert(
+      fc.property(fc.tuple(level, level), fc.array(side), (levels, checks) => {
+        const f = pair();
+        const lay = (i: 0 | 1) =>
+          f.layers[i].lay("owner", f.holder, [light(levels[i])]);
+        lay(0);
+        lay(1);
+        f.writes.length = 0;
+        for (const i of checks) lay(i);
+        expect(f.writes).toEqual([]);
+      }),
+    );
+  });
+
+  it("holds a weaker or equal light without writing and restores it immediately", () => {
+    for (const n of [0, 8, 15]) {
+      const f = pair();
+      const [a, b] = f.layers;
+      a.lay("a", f.holder, [light(15)]);
+      f.writes.length = 0;
+      b.lay("b", f.holder, [light(n)]);
+      expect(b.held("b", f.holder)).toEqual([light(n)]);
+      expect(f.writes).toEqual([]);
+      a.clear("a", f.holder);
+      expect(f.at(sharedCell)).toBe(lightBlockId(n));
+      expect(f.writes).toHaveLength(n === 15 ? 0 : 1);
+    }
+  });
+
+  it("leaves player blocks alone during rechecks, changed lays and clears", () => {
+    const f = pair();
+    for (const layer of f.layers) layer.lay("owner", f.holder, [light(8)]);
+    f.blocks.set(cellKey(sharedCell), "minecraft:stone");
+    f.writes.length = 0;
+    for (const layer of f.layers) {
+      layer.lay("owner", f.holder, [light(8)]);
+      layer.lay("owner", f.holder, [light(12)]);
+      layer.clear("owner", f.holder);
+    }
+    expect(f.writes).toEqual([]);
+    expect(f.at(sharedCell)).toBe("minecraft:stone");
+  });
+
+  it("repairs air and wrong levels on recheck and on release", () => {
+    for (const id of ["minecraft:air", lightBlockId(4)]) {
+      const f = pair();
+      const [a, b] = f.layers;
+      a.lay("a", f.holder, [light(8)]);
+      b.lay("b", f.holder, [light(15)]);
+      f.blocks.set(cellKey(sharedCell), id);
+      a.lay("a", f.holder, [light(8)]);
+      expect(f.at(sharedCell)).toBe(lightBlockId(15));
+      f.blocks.set(cellKey(sharedCell), id);
+      b.clear("b", f.holder);
+      expect(f.at(sharedCell)).toBe(lightBlockId(8));
+    }
+  });
+
+  it("reports the brightest owner per dimension without arbitrating within a layer", () => {
+    const f = pair();
+    const [layer] = f.layers;
+    const d = asDimensionId(f.dimension.id);
+    const other = { ...f.holder, getDynamicProperty: () => undefined };
+    layer.lay("one", f.holder, [light(15)]);
+    layer.lay("two", other, [light(8)]);
+    expect(layer.levelAt(d, sharedCell)).toBe(15);
+    expect(layer.levelAt(d, cell(1))).toBeUndefined();
+    expect(layer.levelAt(asDimensionId("nether"), sharedCell)).toBeUndefined();
+    expect(f.at(sharedCell)).toBe(lightBlockId(8));
+    layer.clear("two", other);
+    expect(f.at(sharedCell)).toBe("minecraft:air");
+  });
+
+  it("excludes codecs without a light level even when given claims", () => {
+    const f = fixture();
+    const claims = new LightClaims();
+    const join = vi.spyOn(claims, "join");
+    const layer = new CellLayer(codec, ticks(1), claims);
+    expect(join).not.toHaveBeenCalled();
+    claims.join({ levelAt: () => 15 });
+    layer.lay("owner", f.holder, [cell()]);
+    expect(f.at(sharedCell)).toBe("test:a");
+    layer.clear("owner", f.holder);
+    expect(f.at(sharedCell)).toBe("minecraft:air");
+  });
+
+  it("keeps independent light placement and clearing without claims", () => {
+    const f = fixture();
+    const layer = new CellLayer(lightCellCodec("test:solo"), ticks(1));
+    f.blocks.set(cellKey(sharedCell), lightBlockId(8));
+    layer.lay("solo", f.holder, [light(8)]);
+    expect(f.writes).toHaveLength(1);
+    f.blocks.set(cellKey(sharedCell), lightBlockId(15));
+    layer.clear("solo", f.holder);
+    expect(f.at(sharedCell)).toBe(lightBlockId(15));
+  });
 });
