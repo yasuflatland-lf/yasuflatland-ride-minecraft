@@ -16,6 +16,10 @@ function setup() {
   const feedback = new FakeFeedback();
   const jobs = { start: vi.fn() };
   const box = boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 1, z: 1 }));
+  const readAfter = vi.fn(() =>
+    selectionOf(overworld, box, blockStateOf("minecraft:stone")),
+  );
+  const readTaps = vi.fn(() => cornerTaps(box));
   const start = (count: number) =>
     startUndoableBuild(
       { feedback, jobs },
@@ -26,12 +30,26 @@ function setup() {
         plan: [],
         selectionBefore: box,
         selectionBeforeTaps: cornerTaps(box),
-        after: selectionOf(overworld, box, blockStateOf("minecraft:stone")),
-        taps: cornerTaps(box),
+        get after() {
+          return readAfter();
+        },
+        get taps() {
+          return readTaps();
+        },
       },
     );
-  return { session, feedback, jobs, start };
+  return { session, feedback, jobs, start, readAfter, readTaps };
 }
+
+it("skips both selection getters for oversized and busy edits", () => {
+  const { session, start, readAfter, readTaps } = setup();
+  expect(start(BUILD_SPEC.maxVolume + 1)).toBe(false);
+  session.beginEdit();
+  expect(start(1)).toBe(false);
+  expect(readAfter).not.toHaveBeenCalled();
+  expect(readTaps).not.toHaveBeenCalled();
+  expect(session.isEditing).toBe(true);
+});
 
 it("refuses an edit above maxVolume before selecting the box or starting a job", () => {
   const { session, feedback, jobs, start } = setup();
@@ -42,6 +60,21 @@ it("refuses an edit above maxVolume before selecting the box or starting a job",
   expect(session.confirmedBox).toBeUndefined();
   expect(session.isEditing).toBe(false);
 });
+
+it.each(["after", "taps"] as const)(
+  "releases the session and rethrows when reading %s fails",
+  (field) => {
+    const { session, start, readAfter, readTaps } = setup();
+    const getter = field === "after" ? readAfter : readTaps;
+    const error = new Error("selection unavailable");
+    getter.mockImplementation(() => {
+      throw error;
+    });
+    expect(() => start(1)).toThrow(error);
+    expect(session.isEditing).toBe(false);
+    expect(session.hasHistory).toBe(false);
+  },
+);
 
 it("releases the session and rethrows when starting the job fails", () => {
   const { session, jobs, start } = setup();
