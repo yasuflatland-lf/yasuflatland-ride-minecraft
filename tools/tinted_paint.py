@@ -4,6 +4,7 @@ from typing import NamedTuple
 
 import plate_kit as kit
 import plate_passes as passes
+from rgb import Rgb
 from tool_loader import load_tool
 
 atlas_passes = load_tool("atlas_passes")
@@ -13,7 +14,7 @@ texture_variants = load_tool("texture_variants")
 
 class Finish(NamedTuple):
     stem: str
-    colour_of_shade: dict[passes.RGB, passes.RGB]
+    colour_of_shade: dict[Rgb, Rgb]
 
 
 class PaintAtlases(NamedTuple):

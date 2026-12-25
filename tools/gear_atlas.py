@@ -11,6 +11,8 @@ commit the regenerated files. pnpm model:check proves freshness.
 from collections import deque
 from dataclasses import dataclass
 
+from shapes import CubeRecord, Cuboid
+
 ATLAS_SIZE = 512
 CELL = 128
 CELL_GUTTER = 4
@@ -62,7 +64,8 @@ def face(color):
     return {"uv": [SWATCH * (i % SWATCH), SWATCH * (i // SWATCH)], "uv_size": [SWATCH, SWATCH]}
 
 
-def box(x0, y0, z0, x1, y1, z1, color):
+def box(x0, y0, z0, x1, y1, z1, color) -> CubeRecord:
+    Cuboid.from_corners(x0, y0, z0, x1, y1, z1)
     return {
         "origin": [x0, y0, z0],
         "size": [x1 - x0, y1 - y0, z1 - z0],

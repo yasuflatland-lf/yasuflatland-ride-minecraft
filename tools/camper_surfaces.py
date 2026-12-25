@@ -6,7 +6,10 @@ import math
 import random
 from copy import deepcopy
 from functools import lru_cache
-from typing import TYPE_CHECKING, NotRequired, TypedDict
+from typing import TYPE_CHECKING
+
+from rgb import Rgba
+from shapes import CubeRecord, FaceRecord
 from tool_loader import load_tool
 from value_noise import hash_noise, noise
 
@@ -17,20 +20,6 @@ if TYPE_CHECKING:
     from region_atlas import RegionRef, RegionRegistry
 
 regions = load_tool("camper_regions")
-RGBA = tuple[int, int, int, int]
-
-
-class Face(TypedDict):
-    uv: list[float]
-    uv_size: list[float]
-
-
-class Cube(TypedDict):
-    origin: list[float]
-    size: list[float]
-    uv: dict[str, Face]
-    rotation: NotRequired[list[float]]
-    pivot: NotRequired[list[float]]
 
 
 AREA = "surfaces"
@@ -83,12 +72,12 @@ OAK_KNOT_CORE, OAK_KNOT_CORE_SPREAD = 24, 0.003
 OAK_JOINT_WIDTH, OAK_JOINT_SHADE = 0.018, 15
 
 
-def tinted(base: tuple[int, ...], delta: float) -> RGBA:
+def tinted(base: tuple[int, ...], delta: float) -> Rgba:
     return tuple(max(0, min(255, round(c + delta))) for c in base[:3]) + (255,)
 
 
 @lru_cache(maxsize=1)
-def carpet_pixels() -> tuple[RGBA, ...]:
+def carpet_pixels() -> tuple[Rgba, ...]:
     # The spike's seeded stream is row-major; cache it so sampling order cannot change fibres.
     rng = random.Random(CARPET_SEED)
     tones = (tuple(int(c * CARPET_TONES[0]) for c in CARPET_BASE), CARPET_BASE,
@@ -104,12 +93,12 @@ def carpet_pixels() -> tuple[RGBA, ...]:
     return tuple(pixels)
 
 
-def carpet_pixel(x: int, y: int) -> RGBA:
+def carpet_pixel(x: int, y: int) -> Rgba:
     return carpet_pixels()[y * CARPET_SIZE[0] + x]
 
 
 @lru_cache(maxsize=math.prod(WALL_SIZE))
-def wall_pixel(x: int, row: int) -> RGBA:
+def wall_pixel(x: int, row: int) -> Rgba:
     u, v = x + 0.5, row + 0.5
     z, y = WALL_FRONT + u / WALL_SCALE, WALL_TOP - v / WALL_SCALE
     for rail in WALL_RAILS:
@@ -134,7 +123,7 @@ def wall_pixel(x: int, row: int) -> RGBA:
 
 
 @lru_cache(maxsize=math.prod(TILE_SIZE))
-def tile_pixel(x: int, row: int) -> RGBA:
+def tile_pixel(x: int, row: int) -> Rgba:
     u, v = (x + 0.5) / TILE_SCALE, (row + 0.5) / TILE_SCALE
     if u % TILE_PITCH < 1/TILE_SCALE or v % TILE_PITCH < 1/TILE_SCALE:
         return TILE_GROUT
@@ -146,7 +135,7 @@ def tile_pixel(x: int, row: int) -> RGBA:
 
 
 @lru_cache(maxsize=math.prod(TABLE_SIZE))
-def oak_pixel(column: int, row: int) -> RGBA:
+def oak_pixel(column: int, row: int) -> Rgba:
     x, z = (column + 0.5) / TABLE_SCALE, (row + 0.5) / TABLE_SCALE
     plank = min(len(OAK_CENTRES)-1, int(x/OAK_PLANK_WIDTH))
     q = (x-plank*OAK_PLANK_WIDTH)/OAK_PLANK_WIDTH
@@ -184,7 +173,7 @@ def register_surfaces(registry: RegionRegistry) -> dict[str, RegionRef]:
             for name, size, material, pixel in definitions}
 
 
-def area_of(cube: Cube) -> str:
+def area_of(cube: CubeRecord) -> str:
     x, y, z = cube['origin']
     width, height, depth = cube['size']
     if y == FLOOR_BOTTOM:
@@ -205,7 +194,7 @@ def build_surfaces(registry: RegionRegistry) -> AreaCubes:
         kit.prepare_layout()
     elif registry._layout is None:
         region_atlas.pack(registry)
-    def face(name: str, uv: tuple[float, float], size: tuple[float, float]) -> Face:
+    def face(name: str, uv: tuple[float, float], size: tuple[float, float]) -> FaceRecord:
         result = {'uv': list(refs[name].uv(*uv)), 'uv_size': list(size)}
         registry._layout.bind_face(name, result)
         return result
@@ -213,7 +202,7 @@ def build_surfaces(registry: RegionRegistry) -> AreaCubes:
     raw = kit.surface_geometry()
     for hole in kit.wheel_well_holes():
         raw = [piece for cube in raw for piece in kit.carve(cube, hole)]
-    body: list[Cube] = []
+    body: list[CubeRecord] = []
     for cube in raw:
         x, y, z = cube['origin']
         width, height, depth = cube['size']

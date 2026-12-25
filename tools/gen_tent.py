@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 import face_cull
+from shapes import Cuboid
 
 panels = load_tool("panels")
 cube_tilt = load_tool("cube_tilt")
@@ -137,34 +138,37 @@ def validate(parts):
     errors = []
     front_width = DIMS.half_width-DIMS.lean_width-2*DIMS.shell_thickness
     bedroom_width = DIMS.inner_half_width-DIMS.inner_lean-DIMS.shell_thickness
-    rooms = [(-front_width, 0.5, -67, front_width, 44, -52),
-             (-bedroom_width, 0.5, -40, bedroom_width, 35, -10),
-             (-DIMS.half_width+DIMS.lean_width/2, 0, DIMS.tarp_front_z,
-              DIMS.half_width-DIMS.pole_thickness, DIMS.wall_height, DIMS.front_z-2)]
-    def inside(b, outer):
-        return all(b[i] >= outer[i] - 0.002 and b[i+3] <= outer[i+3] + 0.002 for i in range(3))
-    def overlaps(b, room):
-        return all(b[i] < room[i+3] - 0.002 and b[i+3] > room[i] + 0.002 for i in range(3))
+    tolerance = 0.002
+    model = Cuboid.from_corners(-56, 0, -136, 56, 64, 8)
+    entrance = Cuboid.from_corners(-24, 0, -90, 24, 35, -80)
+    column = Cuboid.from_corners(-8, 32, -72, 8, 48, -56)
+    openings = {name: Cuboid.from_corners(*flap[0]) for name, flap in FLAPS.items()}
+    rooms = [
+        Cuboid.from_corners(-front_width, 0.5, -67, front_width, 44, -52),
+        Cuboid.from_corners(-bedroom_width, 0.5, -40, bedroom_width, 35, -10),
+        Cuboid.from_corners(-DIMS.half_width+DIMS.lean_width/2, 0, DIMS.tarp_front_z,
+                            DIMS.half_width-DIMS.pole_thickness, DIMS.wall_height, DIMS.front_z-2),
+    ]
     for part in parts:
         name = part["name"]
         for cube in part.get("cubes", []):
             points = corners(cube)
-            b = tuple(min(p[i] for p in points) for i in range(3)) + tuple(max(p[i] for p in points) for i in range(3))
-            if not inside(b, (-56, 0, -136, 56, 64, 8)):
-                errors.append(f"{name} outside model bounds: {b}")
-            if name != "flap_front" and overlaps(b, (-24, 0, -90, 24, 35, -80)):
-                errors.append(f"{name} blocks the entrance: {b}")
+            bounds = Cuboid(tuple(map(min, zip(*points))), tuple(map(max, zip(*points))))
+            if not model.contains(bounds, tolerance=tolerance):
+                errors.append(f"{name} outside model bounds: {bounds.lo + bounds.hi}")
+            if name != "flap_front" and bounds.overlaps(entrance, tolerance=tolerance):
+                errors.append(f"{name} blocks the entrance: {bounds.lo + bounds.hi}")
             for i, room in enumerate(rooms):
-                if not overlaps(b, room):
+                if not bounds.overlaps(room, tolerance=tolerance):
                     continue
                 if i == 1 and name in ("mattress_0", "mattress_1"):
                     continue
-                if i == 0 and name in ("lantern", "lantern_glass") and inside(b, (-8, 32, -72, 8, 48, -56)):
+                if i == 0 and name in ("lantern", "lantern_glass") and column.contains(bounds, tolerance=tolerance):
                     continue
-                errors.append(f"{name} intersects interior {i}: {b}")
-            if name in FLAPS and not inside(b, FLAPS[name][0]):
+                errors.append(f"{name} intersects interior {i}: {bounds.lo + bounds.hi}")
+            if name in openings and not openings[name].contains(bounds, tolerance=tolerance):
                 errors.append(f"{name} leaves its opening")
-            if name == "lantern_glass" and not inside(b, (-8, 32, -72, 8, 48, -56)):
+            if name == "lantern_glass" and not column.contains(bounds, tolerance=tolerance):
                 errors.append("lantern_glass leaves its column")
             for face_uv in cube["uv"].values():
                 if face_uv["uv_size"] != [SWATCH, SWATCH]:
