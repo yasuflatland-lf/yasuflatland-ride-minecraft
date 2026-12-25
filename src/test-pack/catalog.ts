@@ -369,7 +369,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "scooter_shore_level",
     file: "scooter",
-    ticks: 165, // Estimate until the first BDS run.
+    ticks: 134,
     features: ["vehicle:scooter"],
     isolation: "lane",
     needsArena: true,
@@ -379,7 +379,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "scooter_shore_step",
     file: "scooter",
-    ticks: 165, // Estimate until the first BDS run.
+    ticks: 139,
     features: ["vehicle:scooter"],
     isolation: "lane",
     needsArena: true,
