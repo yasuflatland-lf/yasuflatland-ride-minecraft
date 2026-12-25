@@ -24,6 +24,7 @@ export function installCampTestHooks({
     tent.takeDownTent,
     tent.registry,
     tent.foldLegacy,
+    tent.adoptLoaded,
   );
   registerTestTentFlap(tent.useFlap);
   registerTestTentLantern(tent.lantern);

@@ -65,8 +65,8 @@ export function installTents(
   registerTentHits(takeDownTent, paintTent, tentBlockOwner);
   registerLaidBlockGuard(tentBlockOwner);
   for (const owner of deps.laterLaidBlockOwners) registerLaidBlockGuard(owner);
-  registerTentLoop(registry, blocks, flaps, foldLegacy);
-  registerTentLifecycle(registry, blocks);
+  const { adoptLoaded } = registerTentLifecycle(registry, blocks);
+  registerTentLoop(registry, blocks, flaps, foldLegacy, adoptLoaded);
   const useFlap = new UseTentFlap(world);
   registerTentFlap(useFlap, (d, c) => world.flapAt(d, c));
   const lantern = new SwitchLantern(new BedrockLanternWorld());
@@ -78,6 +78,7 @@ export function installTents(
     takeDownTent,
     registry,
     foldLegacy,
+    adoptLoaded,
     useFlap,
     lantern,
   };
