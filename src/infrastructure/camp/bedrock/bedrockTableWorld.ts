@@ -1,4 +1,5 @@
 import type { TableWorld } from "../../../application/camp/ports/table";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import { TABLE_SPEC } from "../../../domain/camp/spec";
 import { asTableId, type TableId } from "../../../domain/camp/table";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
@@ -30,14 +31,12 @@ export class BedrockTableWorld
 {
   constructor(
     private readonly vehicles: {
+      occupancy: GearOccupancy;
       topHosts: TopHostRegistry;
       isVehicleSpace(dimensionId: DimensionId, cell: Vec3): boolean;
     },
   ) {
-    super(
-      (dimension, cell) => vehicles.isVehicleSpace(dimension, cell),
-      CAMP_TABLE_ITEM,
-    );
+    super(vehicles, CAMP_TABLE_ITEM);
   }
 
   hasTableNear(dimensionId: DimensionId, at: Vec3): boolean {

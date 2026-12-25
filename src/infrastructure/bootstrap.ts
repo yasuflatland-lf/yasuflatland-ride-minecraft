@@ -10,6 +10,7 @@ import { installCamp } from "./camp/install";
 import { installCampTestHooks } from "./camp/testHooks/install";
 import { installResort } from "./resort/install";
 import { installResortTestHooks } from "./resort/testHooks/install";
+import { GearOccupancyRegistry } from "./shared/gearOccupancy";
 import { NAMESPACE } from "./shared/identifiers";
 import { LightClaims } from "./shared/lightClaims";
 import { TopHostRegistry } from "./shared/tableTop/registry";
@@ -27,6 +28,7 @@ import {
 import { installWarp } from "./warp/install";
 
 export function bootstrap(): void {
+  const occupancy = new GearOccupancyRegistry();
   const topHosts = new TopHostRegistry();
   const lightClaims = new LightClaims();
   // Camp installs second, so the vehicles read its space through this reference.
@@ -42,11 +44,13 @@ export function bootstrap(): void {
   camp = installCamp({
     lightClaims,
     topHosts,
+    occupancy,
     isVehicleSpace: vehicles.isVehicleSpace,
     vehicleHost: vehicles.vehicleHost,
   });
   const resort = installResort({
     topHosts,
+    occupancy,
     isVehicleSpace: vehicles.isVehicleSpace,
     isCampSpace: camp.isCampSpace,
     placeHostedOnTop: camp.placeHostedOnTop,

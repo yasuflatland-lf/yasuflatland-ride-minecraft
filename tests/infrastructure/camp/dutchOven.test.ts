@@ -234,11 +234,13 @@ it("shares the covered property and returns the host's actual position and yaw",
   game.entity.mockReturnValue(pit);
   const ovens = new BedrockDutchOvenWorld({
     firePitCover,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
   const pits = new BedrockFirePitWorld({
     firePitCover,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
   });
   const id = asFirePitId("pit");
@@ -269,6 +271,7 @@ it("switches physics with the host and defers cleanup in unloaded blocks", () =>
   game.entity.mockReturnValue(entity);
   const ovens = new BedrockDutchOvenWorld({
     firePitCover: new FirePitCover(() => game.tick),
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -507,6 +510,7 @@ it("reads every oven hosted by this table, at its point or its legacy spot", () 
   game.entity.mockReturnValue(table);
   const ovens = new BedrockDutchOvenWorld({
     firePitCover: new FirePitCover(() => game.tick),
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -609,6 +613,7 @@ it("reads the persisted lid property and writes it with sound without changing t
   game.entity.mockReturnValue(entity);
   const world = new BedrockDutchOvenWorld({
     firePitCover: new FirePitCover(() => game.tick),
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
@@ -669,6 +674,7 @@ function ovenPlacement() {
   dimension.spawnEntity.mockReturnValue(oven);
   const world = new BedrockDutchOvenWorld({
     firePitCover: new FirePitCover(() => game.tick),
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     topHosts: campTopHosts(),
   });
