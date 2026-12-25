@@ -119,7 +119,7 @@ vi.mock(
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/tentLifecycle",
   () => ({
-    registerTentLifecycle: vi.fn(),
+    registerTentLifecycle: () => ({ adoptLoaded: vi.fn() }),
   }),
 );
 vi.mock("../../../src/infrastructure/camp/bedrock/handlers/hits", () => ({
