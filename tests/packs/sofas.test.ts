@@ -4,7 +4,6 @@ import { FURNITURE_SPEC } from "../../src/domain/resort/furniture";
 import { FURNITURE_IDS } from "../../src/infrastructure/resort/identifiers";
 import { defined } from "../support/defined";
 import { type Bone, type Triple, turnedCorners } from "../support/geometry";
-import { readLang } from "../support/lang";
 import { readRgbaPng } from "../support/png";
 
 const BP = "packs/yasu_ride_bp";
@@ -122,19 +121,3 @@ describe.each(sofas)("$name pack contract", ({ kind }) => {
     expect(png.width).toBe(model.description.texture_width);
   });
 });
-
-it.each(["en_US", "ja_JP"])(
-  "localizes sitting and the shared furniture hints in %s",
-  (locale) => {
-    const lang = readLang(`${RP}/texts/${locale}.lang`);
-    expect(lang.get("action.interact.yasu_ride.sit")).toBeTruthy();
-    for (const hint of [
-      "blocked",
-      "hits_left",
-      "taken",
-      "occupied",
-      "something_on_top",
-    ])
-      expect(lang.get(`yasu_ride.furniture.${hint}`)).toBeTruthy();
-  },
-);

@@ -302,7 +302,7 @@ describe("Toilet pack contract", () => {
       expect(evaluate(flush[`swirl_${i}`].scale, 5)).toBe(0);
   });
 
-  it("registers the cutout model in catalog order and localizes show hints", () => {
+  it("registers the cutout model in catalog order", () => {
     const gear: { name: string }[] = read("tools/resort_gear.json");
     const at = gear.findIndex((piece) => piece.name === "toilet");
     expect(gear[at]).toEqual({
@@ -313,20 +313,5 @@ describe("Toilet pack contract", () => {
       cutout: true,
     });
     expect(gear[at - 1]?.name).toBe("sofa_double");
-    for (const locale of ["en_US", "ja_JP"]) {
-      const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-      for (const key of [
-        "yasu_ride.toilet.occupied",
-        "yasu_ride.toilet.flushing",
-      ])
-        expect(
-          lang
-            .split("\n")
-            .some(
-              (line) =>
-                line.startsWith(`${key}=`) && line.length > key.length + 1,
-            ),
-        ).toBe(true);
-    }
   });
 });

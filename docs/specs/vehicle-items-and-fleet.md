@@ -31,7 +31,7 @@
 - Agreement: Accepted
 - Basis: [0260](../adr/0260-toggle-flight-boost-with-a-booster.md) Decision.
 - Implementation: `packs/yasu_ride_bp/items/yasu_ride/booster.item.json`, `tools/vehicle_item_icons.py`, `packs/yasu_ride_rp/texts/`, and `src/infrastructure/vehicle/bedrock/handlers/boosterSwitch.ts`.
-- Verification: `tests/packs/booster.test.ts` checks the localized messages. `tests/packs/itemContract.test.ts` checks the item definition, icon, recipe kind, localized names and preview. `tests/infrastructure/vehicle/bedrock/subscriptions.test.ts` checks event claims and click playback. `tests/application/vehicle/switchBoost.test.ts` checks action-bar messages.
+- Verification: `tests/packs/locales.test.ts` checks the localized messages. `tests/packs/itemContract.test.ts` checks the item definition, icon, recipe kind, localized names and preview. `tests/infrastructure/vehicle/bedrock/subscriptions.test.ts` checks event claims and click playback. `tests/application/vehicle/switchBoost.test.ts` checks action-bar messages.
 
 ### Crafted vehicle items
 

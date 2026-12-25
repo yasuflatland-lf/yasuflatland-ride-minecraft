@@ -277,7 +277,7 @@
 - Basis: [0001](../adr/0001-bedrock-addon-with-stable-script-api.md) Decision, stable Script API only.
 - Basis: [0046](../adr/0046-organize-each-layer-by-feature.md) Decision, feature boundaries and shared infrastructure.
 - Implementation: `src/infrastructure/warp/bedrock/bedrockWarpMenus.ts`; `src/infrastructure/warp/bedrock/bedrockWarpFeedback.ts`; `src/infrastructure/warp/messages.ts`
-- Verification: `tests/infrastructure/warp/menus.test.ts`; `tests/infrastructure/warp/feedback.test.ts`; `tests/packs/warpMessages.test.ts`. In-game presentation has not been tested; handler wiring belongs to the next series step.
+- Verification: `tests/infrastructure/warp/menus.test.ts`; `tests/infrastructure/warp/feedback.test.ts`; `tests/packs/locales.test.ts`. In-game presentation has not been tested; handler wiring belongs to the next series step.
 
 ### Block coordinates
 

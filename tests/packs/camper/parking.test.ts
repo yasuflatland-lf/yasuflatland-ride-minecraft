@@ -1,8 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { SLEEP_MESSAGES } from "../../../src/domain/shared/sleep";
-import { HINTS } from "../../../src/domain/vehicle/hints";
-import { DECOR_MESSAGES } from "../../../src/domain/vehicle/kinds/camper/decorMessages";
 import { CAMPER_DOOR_COMPONENT } from "../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import { bones, RP } from "./helpers";
 
@@ -62,53 +59,6 @@ describe("camper parking assets (ADR 0068)", () => {
     });
     expect(bones.map((b) => b.name)).toContain("door_entry");
   });
-
-  it.each(["en_US", "ja_JP"])(
-    "translates parking and cargo messages in %s",
-    (locale) => {
-      const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-      for (const name of ["cannot_park", "clear_cargo"])
-        expect(lang).toMatch(
-          new RegExp(`^yasu_ride\\.message\\.${name}=.+$`, "m"),
-        );
-    },
-  );
-
-  it.each(["en_US", "ja_JP"])("translates the bed message in %s", (locale) => {
-    const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-    for (const name of Object.values(SLEEP_MESSAGES))
-      expect(lang).toMatch(
-        new RegExp(`^yasu_ride\\.message\\.${name}=.+$`, "m"),
-      );
-  });
-
-  it.each(["en_US", "ja_JP"])(
-    "translates the decor message in %s",
-    (locale) => {
-      const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-      for (const name of Object.values(DECOR_MESSAGES))
-        expect(lang).toMatch(
-          new RegExp(`^yasu_ride\\.message\\.${name}=.+$`, "m"),
-        );
-    },
-  );
-
-  it.each(["en_US", "ja_JP"])(
-    "translates every hint in %s, with the hit count and the vehicle name in the bumper hints and the vehicle name in the paint hint",
-    (locale) => {
-      const lang = readFileSync(`${RP}/texts/${locale}.lang`, "utf8");
-      for (const name of Object.values(HINTS)) {
-        const line = lang.match(
-          new RegExp(`^yasu_ride\\.hint\\.${name}=(.+)$`, "m"),
-        );
-        expect(line, name).not.toBeNull();
-        const args = line?.[1]?.match(/%s/g)?.length ?? 0;
-        expect(args, name).toBe(
-          name.startsWith("bumper_") ? 2 : name === HINTS.paint ? 1 : 0,
-        );
-      }
-    },
-  );
 });
 
 const camperClient = JSON.parse(

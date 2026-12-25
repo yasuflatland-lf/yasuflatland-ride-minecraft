@@ -167,7 +167,7 @@ it("fits either item alone and limits the smaller top to one item", () => {
   ).toEqual({ ok: false, reason: "overlap" });
 });
 
-it("links the client and render controller, pins the recipe ingredients and pattern, and localizes hints", () => {
+it("links the client and render controller, pins the recipe ingredients and pattern", () => {
   const client = read(`${RP}entity/yasu_ride/dining_table.ce.json`)[
     "minecraft:client_entity"
   ].description;
@@ -196,15 +196,6 @@ it("links the client and render controller, pins the recipe ingredients and patt
     I: { item: "minecraft:iron_ingot" },
   });
   expect(recipe.tags).toEqual(["crafting_table"]);
-  for (const locale of ["en_US", "ja_JP"]) {
-    const lang = readFileSync(`${RP}texts/${locale}.lang`, "utf8");
-    for (const key of [
-      ...["full", "overlap", "too_big"].map(
-        (reason) => `yasu_ride.dining_table_top_${reason}`,
-      ),
-    ])
-      expect(lang).toContain(`${key}=`);
-  }
 });
 
 it("lays an invisible, protected tabletop with collision matching the model height", () => {
