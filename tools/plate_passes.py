@@ -11,6 +11,7 @@ from enum import Enum
 from typing import NamedTuple
 
 import plate_kit as kit
+from rgb import Rgb
 from tool_loader import load_tool
 
 atlas_pack = load_tool("atlas_pack")
@@ -23,7 +24,6 @@ plate_export = load_tool("plate_export")
 region_atlas = load_tool("region_atlas")
 texture_io = load_tool("texture_io")
 
-RGB = tuple[int, int, int]
 CLEAR = bytes(4)
 
 
@@ -49,7 +49,7 @@ class Piece(NamedTuple):
     density: float
 
 
-def split_by_shades(tile: kit.Tex, paint_shades: frozenset[RGB]) -> tuple[kit.Tex | None, kit.Tex | None]:
+def split_by_shades(tile: kit.Tex, paint_shades: frozenset[Rgb]) -> tuple[kit.Tex | None, kit.Tex | None]:
     """Return complementary paint and fixed layers, omitting layers with no visible texels."""
     colors = {px: px[:3] in paint_shades for px in set(struct.iter_unpack("4B", tile.rgba)) if px[3]}
     kinds = set(colors.values())
@@ -66,7 +66,7 @@ def split_by_shades(tile: kit.Tex, paint_shades: frozenset[RGB]) -> tuple[kit.Te
     return layer(True), layer(False)
 
 
-def recolor(tile: kit.Tex, colour_of_shade: Callable[[RGB], RGB]) -> kit.Tex:
+def recolor(tile: kit.Tex, colour_of_shade: Callable[[Rgb], Rgb]) -> kit.Tex:
     colors = {px: bytes((*colour_of_shade(px[:3]), px[3])) for px in set(struct.iter_unpack("4B", tile.rgba))}
     return tile._replace(rgba=b"".join(colors[px] for px in struct.iter_unpack("4B", tile.rgba)))
 
@@ -99,7 +99,7 @@ def write_lit(outputs, directory, stem, lit: atlas_passes.AtlasPass, *, allow_li
                                     lambda x, y: (x, y) in lamp_texels, opaque_unlit_cutouts=True)
 
 
-def split_pieces(pieces: Sequence[Piece], paint_shades: frozenset[RGB]) -> dict[Pass, list[Piece]]:
+def split_pieces(pieces: Sequence[Piece], paint_shades: frozenset[Rgb]) -> dict[Pass, list[Piece]]:
     """Lamps also need an unlit surface. Glass draws exclusively in its blended pass."""
     layers = {kind: [] for kind in Pass}
     for piece in pieces:
