@@ -1,3 +1,4 @@
+import { rowHoldingFeet } from "../../../shared/footRow";
 import type { Vec3 } from "../../../shared/vec";
 import { distanceXZ } from "../../../shared/vec";
 import type { CutColumn } from "../../cut";
@@ -28,7 +29,7 @@ export function bowBlocked(
 
 /** The block row the hull stands in; the cut never removes anything below it (ADR 0175). */
 export function hullFloorRow(feetY: number): number {
-  return Math.floor(feetY + icebreaker.floorEpsilon);
+  return rowHoldingFeet(feetY, icebreaker.floorEpsilon);
 }
 
 export function icebreakerColumns(location: Vec3, yaw: number): CutColumn[] {

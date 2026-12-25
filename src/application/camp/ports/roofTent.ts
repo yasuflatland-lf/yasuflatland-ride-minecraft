@@ -26,7 +26,6 @@ export interface RoofTentWorld
     paint: Paint,
   ): RoofTentId | undefined;
   remove(tentId: RoofTentId): void;
-  ownerOf(tentId: RoofTentId): PlayerId | undefined;
   hostOf(tentId: RoofTentId): Host;
   blockAt(dimensionId: DimensionId, cell: Cell): RoofTentBlock | undefined;
   isVehicleSpace(dimensionId: DimensionId, cell: Cell): boolean;

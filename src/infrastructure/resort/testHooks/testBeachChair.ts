@@ -10,8 +10,8 @@ import {
 import { asBeachChairId, type BeachChairId } from "../../../domain/resort/ids";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, type DimensionId } from "../../../domain/shared/ids";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import { NAMESPACE } from "../../shared/identifiers";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { freeOfCharge, TEST_PLACER } from "../../shared/testHooks/freePayment";
 import { BedrockBeachChairWorld } from "../bedrock/bedrockBeachChairWorld";
 import { BEACH_CHAIR } from "../identifiers";

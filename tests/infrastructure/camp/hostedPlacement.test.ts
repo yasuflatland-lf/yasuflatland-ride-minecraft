@@ -26,7 +26,7 @@ import {
 import {
   TopHostRegistry,
   type TopHostType,
-} from "../../../src/infrastructure/shared/tableTop/registry";
+} from "../../../src/infrastructure/shared/gear/tableTop/registry";
 import { freeOfCharge } from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 

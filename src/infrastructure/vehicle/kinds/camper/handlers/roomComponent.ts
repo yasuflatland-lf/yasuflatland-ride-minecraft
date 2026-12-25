@@ -8,7 +8,7 @@ import {
   asDimensionId,
   type VehicleId,
 } from "../../../../../domain/shared/ids";
-import { heldTypeId } from "../../../../shared/heldItem";
+import { heldTypeId } from "../../../../shared/engine/heldItem";
 import type { DockLayer } from "../../../bedrock/dockLayer";
 
 export type DockOwner = DockLayer["cellOwner"];

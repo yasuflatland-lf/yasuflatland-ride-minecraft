@@ -10,7 +10,7 @@ import type {
 } from "../../../domain/camp/tent";
 import { parseCell } from "../../../domain/shared/cells";
 import type { LaidCell } from "../../../domain/shared/laidCells";
-import { type CellCodec, CellLayer } from "../../shared/laidCells";
+import { type CellCodec, CellLayer } from "../../shared/laid/laidCells";
 import {
   TENT_CEILING_BLOCK,
   TENT_CELLS_PROPERTY,

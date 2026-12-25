@@ -5,13 +5,13 @@ import { FIRE_PIT_SPEC } from "../../../domain/camp/spec";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { isGearNear, spawnIn } from "../../shared/gearEntity";
-import { BedrockPaidGroundCells } from "../../shared/groundCells";
 import {
   playerById,
   showActionBar,
   showHitsLeftHint,
-} from "../../shared/players";
+} from "../../shared/engine/players";
+import { isGearNear, spawnIn } from "../../shared/gear/gearEntity";
+import { BedrockPaidGroundCells } from "../../shared/gear/groundCells";
 import {
   DUTCH_OVEN_ON_TOP_HINT,
   FIRE_PIT_HITS_LEFT_HINT,

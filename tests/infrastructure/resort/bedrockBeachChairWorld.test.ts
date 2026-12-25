@@ -18,8 +18,8 @@ import {
   BEACH_CHAIR_UNFOLD_EVENT,
   FURNITURE_IDS,
 } from "../../../src/infrastructure/resort/identifiers";
-import * as blocks from "../../../src/infrastructure/shared/blocks";
-import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import * as blocks from "../../../src/infrastructure/shared/engine/blocks";
+import { TopHostRegistry } from "../../../src/infrastructure/shared/gear/tableTop/registry";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
 const { world } = fakeBedrock;

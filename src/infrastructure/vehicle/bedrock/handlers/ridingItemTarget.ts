@@ -1,5 +1,5 @@
 import type { Entity, Player } from "@minecraft/server";
-import type { SwitchTarget } from "../../../shared/switchRouter";
+import type { SwitchTarget } from "../../../shared/switches/switchRouter";
 import { riddenVehicle } from "../riddenVehicle";
 import { vehicleOfTarget } from "../standIns";
 

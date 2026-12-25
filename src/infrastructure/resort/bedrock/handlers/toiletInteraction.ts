@@ -1,7 +1,7 @@
 import { system } from "@minecraft/server";
 import type { UseToilet } from "../../../../application/resort/useToilet";
 import { asFurnitureId } from "../../../../domain/resort/ids";
-import { subscribeGearInteract } from "../../../shared/gearInteract";
+import { subscribeGearInteract } from "../../../shared/gear/gearInteract";
 import { FURNITURE_IDS } from "../../identifiers";
 
 export function registerToiletInteraction(useCase: UseToilet): void {

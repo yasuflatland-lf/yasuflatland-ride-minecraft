@@ -6,7 +6,7 @@ import { ROOF_TENT_SPEC } from "../../../../domain/camp/spec";
 import { asPlayerId } from "../../../../domain/shared/ids";
 import { distance3 } from "../../../../domain/shared/vec";
 import { heldDye } from "../../../shared/dyes";
-import { opensOwnForm } from "../../../shared/formItem";
+import { opensOwnForm } from "../../../shared/forms/formItem";
 import { ROOF_TENT_TYPE } from "../../identifiers";
 
 export interface RoofTentFootAccess {

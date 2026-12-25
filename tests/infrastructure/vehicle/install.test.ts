@@ -11,7 +11,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
-import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
+import { LightClaims } from "../../../src/infrastructure/shared/laid/lightClaims";
 import { ITEM_TYPE } from "../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../../src/infrastructure/vehicle/install";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";

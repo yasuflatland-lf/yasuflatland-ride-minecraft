@@ -1,8 +1,8 @@
 import type { ToolboxMenus } from "../../application/toolbox/ports";
 import { TOOLBOX_GROUPS, type ToolItemId } from "../../domain/toolbox/stock";
-import { chooseFromFormResult } from "../shared/choiceForm";
+import { playerById } from "../shared/engine/players";
+import { chooseFromFormResult } from "../shared/forms/choiceForm";
 import { id } from "../shared/identifiers";
-import { playerById } from "../shared/players";
 import { itemEntry, type MenuEntryOverrides } from "./itemEntry";
 
 export const TOOLBOX_TYPE = id("toolbox");

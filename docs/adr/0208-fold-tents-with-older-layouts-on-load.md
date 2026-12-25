@@ -37,7 +37,7 @@ these cells with `tentCellAt`. The Bedrock adapter clears a cell only when its
 block ID matches the camp infrastructure prefix `yasu_ride:tent_`. Do not reconstruct old geometry
 or use the current layout to select cleanup cells.
 
-Use the same `itemReturnOf` and `returnItem` pair as `TakeDownTent`, with no player. It drops
+Use the same `itemReturnOf` and `returnItem` pair as `TakeDownTent`. It drops
 one plain tent item at the entity location, falling back to the registered pose
 when the entity is unavailable. Read the item return before removing the registry entry and
 entity, because it needs their location, and give the item only after the
@@ -56,8 +56,7 @@ At version 1, existing unversioned tents remain pitched. A later version bump
 can fold the older tents without retaining their cell layout. Domain and
 application rules remain independent of the Bedrock API.
 
-The item cannot be delivered to an owner because none is stored. The shared
-playerless refund path drops it at the tent instead. The ground exit does not
+The ground exit does not
 search for safe footing if someone has changed terrain in front of the tarp;
 revisit that policy if live checks show it needs an alternate exit. Chunk-boundary
 cleanup and sleeping-player teleport behavior still need live-server checks.

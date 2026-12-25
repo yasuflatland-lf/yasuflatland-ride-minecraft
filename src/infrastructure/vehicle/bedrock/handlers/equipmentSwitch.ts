@@ -2,9 +2,9 @@ import type { SwitchEquipment } from "../../../../application/vehicle/switchEqui
 import { asPlayerId, asVehicleId } from "../../../../domain/shared/ids";
 import { SWITCH_CLICK_SOUND } from "../../../../domain/shared/soundId";
 import { equipmentSwitchOf } from "../../../../domain/vehicle/kinds/index";
-import { heldTypeId } from "../../../shared/heldItem";
+import { heldTypeId } from "../../../shared/engine/heldItem";
 import { bareId } from "../../../shared/identifiers";
-import type { SwitchTarget } from "../../../shared/switchRouter";
+import type { SwitchTarget } from "../../../shared/switches/switchRouter";
 import { ridingItemTarget } from "./ridingItemTarget";
 
 export function equipmentSwitchTarget(

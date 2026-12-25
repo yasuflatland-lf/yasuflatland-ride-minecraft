@@ -38,7 +38,7 @@ import {
   TENT_WALL_BLOCK,
 } from "../../../src/infrastructure/camp/identifiers";
 import type { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
-import type { CellLayer } from "../../../src/infrastructure/shared/laidCells";
+import type { CellLayer } from "../../../src/infrastructure/shared/laid/laidCells";
 import { defined } from "../../support/defined";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
@@ -468,31 +468,23 @@ describe("BedrockTentWorld (ADR 0131)", () => {
     expect(world.tentContaining(DIM, feet)).toBeUndefined();
   });
 
-  it("gives the item to the hitter, or drops it at the tent", () => {
+  it("drops one item at the tent, falling back to its registered pose", () => {
     const { container, dimension, tent, world, registry } = fixture([ENTRY]);
-    world.returnItem(
-      defined(world.itemReturnOf(TENT, asPlayerId("player")), "item return"),
-    );
-    expect(container.addItem).toHaveBeenCalledWith({
-      typeId: TENT_ITEM,
-      amount: 1,
-    });
-    world.returnItem(
-      defined(world.itemReturnOf(TENT, undefined), "item return"),
-    );
-    expect(dimension.spawnItem).toHaveBeenLastCalledWith(
+    world.returnItem(defined(world.itemReturnOf(TENT), "item return"));
+    expect(container.addItem).not.toHaveBeenCalled();
+    expect(dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
       { typeId: TENT_ITEM, amount: 1 },
       tent.location,
     );
     game.getEntity.mockReturnValue(undefined);
-    const fallback = world.itemReturnOf(TENT, undefined);
+    const fallback = world.itemReturnOf(TENT);
     expect(fallback).toEqual({
       item: TENT_ITEM,
       dimension: DIM,
       at: tentEntityLocation(POSE),
-      receiver: undefined,
     });
     world.returnItem(defined(fallback, "registry return"));
+    expect(dimension.spawnItem).toHaveBeenCalledTimes(2);
     expect(dimension.spawnItem).toHaveBeenLastCalledWith(
       { typeId: TENT_ITEM, amount: 1 },
       tentEntityLocation(POSE),
@@ -994,10 +986,7 @@ describe("BedrockTentWorld (ADR 0131)", () => {
 
   it("answers undefined when neither the entity nor the registry entry exists", () => {
     const { dimension, world } = fixture();
-    expect(
-      world.itemReturnOf(asTentId("gone"), asPlayerId("player")),
-    ).toBeUndefined();
-    expect(world.itemReturnOf(asTentId("gone"), undefined)).toBeUndefined();
+    expect(world.itemReturnOf(asTentId("gone"))).toBeUndefined();
     expect(dimension.spawnItem).not.toHaveBeenCalled();
   });
 });

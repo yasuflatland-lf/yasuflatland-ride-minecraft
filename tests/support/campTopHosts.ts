@@ -1,5 +1,5 @@
 import { registerCampTopHosts } from "../../src/infrastructure/camp/bedrock/topHosts";
-import { TopHostRegistry } from "../../src/infrastructure/shared/tableTop/registry";
+import { TopHostRegistry } from "../../src/infrastructure/shared/gear/tableTop/registry";
 
 export function campTopHosts(): TopHostRegistry {
   const registry = new TopHostRegistry();

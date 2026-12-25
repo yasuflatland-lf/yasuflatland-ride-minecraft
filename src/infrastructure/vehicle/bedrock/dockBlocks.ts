@@ -15,8 +15,8 @@ import {
   type LightBlock,
   sameBlock,
 } from "../../../domain/vehicle/dock/floor";
-import { type CellCodec, CellLayer } from "../../shared/laidCells";
-import { LIGHT_BLOCK } from "../../shared/lightBlocks";
+import { type CellCodec, CellLayer } from "../../shared/laid/laidCells";
+import { LIGHT_BLOCK } from "../../shared/laid/lightBlocks";
 import {
   type DockBlockCodecPart,
   type DockBlockCodecs,

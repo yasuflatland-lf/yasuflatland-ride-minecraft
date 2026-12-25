@@ -7,7 +7,7 @@ import {
   type PlayerId,
   type VehicleId,
 } from "../../../domain/shared/ids";
-import { allDimensions } from "../../shared/dimensions";
+import { allDimensions } from "../../shared/engine/dimensions";
 import { PLAYER_TYPE, VEHICLE_FAMILY } from "./identifiers";
 
 /** Every loaded vehicle entity, dimension by dimension in DIMENSION_IDS order. */
