@@ -66,6 +66,7 @@ it("drives both scooter riders through grip, stepped lean, departure and resync"
       riderView("passenger", { slot: engineSlot(1) }),
     ];
     const out = vehicle.tick({
+      headlights: false,
       tick,
       riders,
       deckSeatInputs: [],
@@ -108,6 +109,7 @@ it("drives both scooter riders through grip, stepped lean, departure and resync"
   }
   expect(changes).toBeGreaterThan(1);
   const input = {
+    headlights: false,
     tick: 101,
     riders: [riderView("driver")],
     deckSeatInputs: [],

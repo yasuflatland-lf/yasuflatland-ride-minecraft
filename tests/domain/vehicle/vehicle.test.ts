@@ -150,6 +150,7 @@ class Sim {
         }),
       );
       const ctx: VehicleTickInput = {
+        headlights: false,
         deckSeatInputs: [],
         tick: t,
         riders,
@@ -259,6 +260,7 @@ describe("Vehicle (aggregate)", () => {
       fc.property(fc.double({ min: 0.5, max: 1, noNaN: true }), (throttle) => {
         const vehicle = createVehicle("suv", asVehicleId("car"), 0);
         const out = vehicle.tick({
+          headlights: false,
           deckSeatInputs: [],
           tick: 0,
           riders: [
@@ -444,6 +446,7 @@ describe("Vehicle (aggregate)", () => {
     try {
       for (const tick of [1, 2]) {
         vehicle.tick({
+          headlights: false,
           tick,
           riders: [],
           deckSeatInputs: [],
@@ -472,6 +475,7 @@ describe("Vehicle (aggregate)", () => {
       let queried = false;
       const at = pos;
       const out = v.tick({
+        headlights: false,
         tick,
         riders: [],
         deckSeatInputs: [],
@@ -531,6 +535,7 @@ describe("Vehicle (aggregate)", () => {
           moveYs.forEach((moveY, tick) => {
             let queried = false;
             const out = v.tick({
+              headlights: false,
               tick,
               riders: [],
               deckSeatInputs: [],
@@ -571,7 +576,7 @@ describe("Vehicle (aggregate)", () => {
     sim.riders = [{ id: "p", seat: seatIndex(0), yaw: 0, raw: IDLE }];
     sim.run(v, 1, 5);
     expect(v.driverId).toBe("p");
-    expect(v.flipHeadlightSwitch(asPlayerId("p"), 100)).toBe(true);
+    expect(v.switchHeadlights(asPlayerId("p"), 100)).toBe("on");
   });
 
   it("when the driver disappears (e.g. disconnects), emits the driver's door event once and the vehicle coasts to a stop", () => {
@@ -659,7 +664,8 @@ describe("Vehicle booster switch", () => {
         const boost = defined(vehicle.capability(BOOST_CONTROL), "boost");
         expect(vehicle.switchBoost(passenger.id, 0)).toBe("denied");
         expect(vehicle.switchBoost(asPlayerId("outside"), 0)).toBe("denied");
-        expect(vehicle.flipHeadlightSwitch(driver.id, 0)).toBe(true);
+        vehicle.tick(lightInput(false, [driver, passenger]));
+        expect(vehicle.switchHeadlights(driver.id, 0)).toBe("on");
         expect(vehicle.switchBoost(driver.id, 0)).toBe("on");
         let tick = 0;
         let on = true;
@@ -701,9 +707,71 @@ describe("Vehicle booster switch", () => {
   });
 });
 
+function lightInput(
+  headlights: boolean,
+  riders: readonly RiderView[] = [],
+): VehicleTickInput {
+  return {
+    tick: 0,
+    headlights,
+    riders,
+    deckSeatInputs: [],
+    velocity: { x: 0, y: 0, z: 0 },
+    onGround: true,
+    ...waterSensors(),
+    blockTypes: () => [],
+    solidAt: () => false,
+    nearby: () => [],
+  };
+}
+
 describe("Vehicle headlight switch (ADR 0020)", () => {
   const driver: RiderView = riderView("d", {
     offset: seatOffset(0, seatIndex(0)),
+  });
+
+  it("routes each player by wheel occupancy and accepts only the wheel rider after a snapshot", () => {
+    fc.assert(
+      fc.property(
+        fc.boolean(),
+        fc.constantFrom("d", "p", "outside"),
+        (on, id) => {
+          const riders = [driver, riderView("p", { seat: seatIndex(1) })];
+          const v = rebuildVehicle("suv", asVehicleId("v"), 0, riders, {});
+          expect(v.switchHeadlights(driver.id, 0)).toBeUndefined();
+          v.tick(lightInput(on, riders));
+          const player = asPlayerId(id);
+          expect(v.lightSwitchOf(player) === "headlights").toBe(
+            v.atTheWheel(player),
+          );
+          expect(v.switchHeadlights(player, 0)).toBe(
+            id === "d" ? (on ? "off" : "on") : undefined,
+          );
+        },
+      ),
+    );
+  });
+
+  it("alternates accepted presses without changing state on a press inside the cooldown", () => {
+    fc.assert(
+      fc.property(
+        fc.boolean(),
+        fc.nat(1000),
+        fc.integer({ min: 0, max: SPEC.headlightSwitchCooldown - 1 }),
+        (on, start, gap) => {
+          const v = createVehicle("suv", asVehicleId("v"), 0);
+          v.tick(lightInput(on, [driver]));
+          expect(v.switchHeadlights(driver.id, start)).toBe(on ? "off" : "on");
+          expect(v.switchHeadlights(driver.id, start + gap)).toBeUndefined();
+          expect(
+            v.switchHeadlights(
+              driver.id,
+              start + gap + SPEC.headlightSwitchCooldown,
+            ),
+          ).toBe(on ? "on" : "off");
+        },
+      ),
+    );
   });
 
   it("flips only on a use that follows a cooldown of idle switch", async () => {
@@ -714,12 +782,13 @@ describe("Vehicle headlight switch (ADR 0020)", () => {
           .map((t) => t.sort((a, b) => a - b)),
         (ticks) => {
           const v = rebuildVehicle("suv", asVehicleId("v"), 0, [driver], {});
+          v.tick(lightInput(false, [driver]));
           ticks.forEach((t, i) => {
             const idle =
               i === 0 ||
               t - defined(ticks[i - 1], "previous use") >=
                 SPEC.headlightSwitchCooldown;
-            expect(v.flipHeadlightSwitch(asPlayerId("d"), t)).toBe(idle);
+            expect(v.switchHeadlights(driver.id, t) !== undefined).toBe(idle);
           });
         },
       ),
@@ -732,11 +801,24 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
   const heading = yaw;
   const location = position;
 
+  it("returns no cells exactly when the snapshot turns the headlights off", () => {
+    fc.assert(
+      fc.property(kind, heading, location, fc.boolean(), (k, h, at, on) => {
+        const v = createVehicle(k, asVehicleId("v"), h);
+        for (const state of [on, !on]) {
+          const out = v.tick({ ...lightInput(state), location: at });
+          expect(out.headlights.length === 0).toBe(!state);
+        }
+      }),
+    );
+  });
+
   it("lights the cells of its kind's beam pattern along its own heading", async () => {
     await fc.assert(
       fc.property(kind, heading, location, (k, h, at) => {
         const v = createVehicle(k, asVehicleId("v"), h);
-        expect(v.headlightCells(at)).toEqual(
+        const out = v.tick({ ...lightInput(true), location: at });
+        expect(out.headlights).toEqual(
           headlightCells(at, v.yaw, profileOf(k).beams),
         );
       }),
@@ -751,6 +833,7 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
         const l = leftOf(f);
         const s = defined(profileOf(k).seats.positions[0], "driver seat");
         const out = v.tick({
+          headlights: true,
           deckSeatInputs: [],
           tick: 0,
           riders: [
@@ -769,7 +852,7 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
           nearby: () => [],
         });
         expect(out.driverId).toBe("d");
-        expect(v.headlightCells(at)).toEqual(
+        expect(out.headlights).toEqual(
           headlightCells(at, out.yaw, profileOf(k).beams),
         );
       }),
@@ -795,6 +878,7 @@ describe("Vehicle water depth context", () => {
         (waterDepth) => {
           const vehicle = createVehicle("suv", asVehicleId("car"), 0);
           const ctx: VehicleTickInput = {
+            headlights: false,
             deckSeatInputs: [],
             tick: 0,
             riders: [],
@@ -826,6 +910,7 @@ describe("Vehicle water depth context", () => {
     expect(
       propertyValue(
         vehicle.tick({
+          headlights: false,
           deckSeatInputs: [],
           tick: 0,
           riders: [],
@@ -889,6 +974,7 @@ it("passes cut columns and paving through unchanged, including when omitted (ADR
           }),
         };
         const outcome = new Vehicle(asVehicleId("v"), SUV_PROFILE, drive).tick({
+          headlights: false,
           tick: 0,
           riders: [],
           deckSeatInputs: [],
@@ -935,6 +1021,7 @@ it("blanks exactly the occupied dock seats in the outcome", async () => {
           SPORTSBOAT_PROFILE,
           drive,
         ).tick({
+          headlights: false,
           tick: 0,
           riders: occupied.map((seat) =>
             riderView(`r${seat}`, {
@@ -1006,6 +1093,7 @@ describe("seat-taken hook", () => {
     tick: number,
     riders: readonly RiderView[],
   ): VehicleTickInput => ({
+    headlights: false,
     tick,
     riders,
     deckSeatInputs: [],
@@ -1162,6 +1250,7 @@ describe("hints (ADR 0086)", () => {
     deckSeatInputs: (RawInput | undefined)[] = [],
   ) {
     vehicle.tick({
+      headlights: false,
       tick: 0,
       riders,
       deckSeatInputs,
@@ -1307,6 +1396,7 @@ it("K5 plays the front-right door after a lagged driver leaves", () => {
   });
   const tick = (riders: readonly RiderView[], t: number) =>
     v.tick({
+      headlights: false,
       tick: t,
       riders,
       deckSeatInputs: [],
@@ -1347,6 +1437,7 @@ describe("drive-reported ram half width", () => {
     return (reported: number | undefined, side: number, tick: number) => {
       ramHalfWidth = reported;
       return vehicle.tick({
+        headlights: false,
         tick,
         riders: [],
         deckSeatInputs: [],
@@ -1421,6 +1512,7 @@ it("shelters only a resting, occupied vehicle with a shelter profile", async () 
       (kind, source, onGround, moving, yaw) => {
         const v = createVehicle(kind, asVehicleId("car"), yaw);
         const out = v.tick({
+          headlights: false,
           ...waterSensors(),
           tick: 0,
           onGround,
@@ -1460,6 +1552,7 @@ describe("hostile mob contacts", () => {
   const mob = { id: "husk", hostile: true, offset: { x: 0, y: 0, z: 1 } };
   function stopped() {
     return {
+      headlights: false,
       tick: SPEC.repelInterval,
       riders: [],
       deckSeatInputs: [],

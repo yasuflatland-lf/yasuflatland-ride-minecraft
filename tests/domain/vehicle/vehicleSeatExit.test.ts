@@ -67,6 +67,7 @@ it("places only leaving riders at the configured exit in the post-step frame", a
           tick: number,
           riders: readonly RiderView[],
         ): VehicleTickInput => ({
+          headlights: false,
           tick,
           riders,
           location: held ? { x: 123, y: 20, z: 456 } : location,

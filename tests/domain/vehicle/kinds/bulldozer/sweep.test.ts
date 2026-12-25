@@ -90,6 +90,7 @@ it("cuts under server test input with no driver", () => {
   let b: Body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
   for (let tick = 0; tick < 30; tick++) {
     const out = v.tick({
+      headlights: false,
       tick,
       riders: [],
       testInput: FORWARD,

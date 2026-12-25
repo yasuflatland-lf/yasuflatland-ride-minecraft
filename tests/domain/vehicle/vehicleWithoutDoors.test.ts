@@ -37,6 +37,7 @@ it("emits no seat commands when the drive has no doors", () => {
     {},
   );
   const out = vehicle.tick({
+    headlights: false,
     tick: 0,
     riders: [],
     deckSeatInputs: [],

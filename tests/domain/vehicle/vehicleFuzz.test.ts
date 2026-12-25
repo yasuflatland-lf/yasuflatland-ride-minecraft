@@ -49,6 +49,7 @@ it.each(VEHICLE_KINDS)(
             const riders = riderViews(kind, s.riders, vehicle.yaw);
             const ids = new Set(riders.map((r) => r.id));
             const out = vehicle.tick({
+              headlights: false,
               tick,
               riders,
               testInput: s.testInput,
