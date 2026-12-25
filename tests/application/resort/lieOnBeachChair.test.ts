@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { LieOnBeachChair } from "../../../src/application/resort/lieOnBeachChair";
 import { asBeachChairId } from "../../../src/domain/resort/ids";
+import { BEACH_CHAIR_SPEC } from "../../../src/domain/resort/spec";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
 
 const id = asBeachChairId("chair");
@@ -37,23 +38,38 @@ it("refuses table form and another rider without seating or posing", () => {
     expect(world.playLounge).not.toHaveBeenCalled();
   }
 });
-it("only refreshes while riding and places beside exactly once after dismount", async () => {
+it("places each departed rider on the first empty scan and poses only on scheduled scans", async () => {
+  const period =
+    BEACH_CHAIR_SPEC.poseRefreshTicks / BEACH_CHAIR_SPEC.dismountScanTicks;
   await fc.assert(
     fc.property(
-      fc.integer({ min: 0, max: 40 }),
-      fc.integer({ min: 1, max: 40 }),
-      (riding, empty) => {
+      fc.boolean(),
+      fc.array(fc.boolean(), {
+        minLength: 2 * period + 1,
+        maxLength: 8 * period,
+      }),
+      (seated, scans) => {
         const { world, action } = fixture();
-        expect(action.execute({ id, player })).toBe(true);
-        expect(world.seat).toHaveBeenCalledExactlyOnceWith(id, player);
-        world.riderOf.mockReturnValue(player);
-        for (let i = 0; i < riding; i++) action.refresh([id]);
-        expect(world.playLounge).toHaveBeenCalledTimes(riding + 1);
-        expect(world.placeBeside).not.toHaveBeenCalled();
-        world.riderOf.mockReturnValue(undefined);
-        for (let i = 0; i < empty; i++) action.refresh([id]);
-        expect(world.playLounge).toHaveBeenCalledTimes(riding + 1);
-        expect(world.placeBeside).toHaveBeenCalledExactlyOnceWith(id, player);
+        if (seated) {
+          expect(action.execute({ id, player })).toBe(true);
+          expect(world.seat).toHaveBeenCalledExactlyOnceWith(id, player);
+          expect(world.playLounge).toHaveBeenCalledExactlyOnceWith(player);
+          world.playLounge.mockClear();
+        }
+        let previous = seated;
+        for (const [index, present] of scans.entries()) {
+          world.riderOf.mockReturnValue(present ? player : undefined);
+          action.refresh([id]);
+          expect(world.placeBeside.mock.calls).toEqual(
+            previous && !present ? [[id, player]] : [],
+          );
+          expect(world.playLounge.mock.calls).toEqual(
+            present && index % period === 0 ? [[player]] : [],
+          );
+          world.placeBeside.mockClear();
+          world.playLounge.mockClear();
+          previous = present;
+        }
       },
     ),
   );

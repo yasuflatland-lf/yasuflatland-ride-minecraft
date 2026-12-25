@@ -88,6 +88,7 @@ export const BEACH_CHAIR_SPEC = Object.freeze({
   recovery: GEAR_RECOVERY,
   giveBack: "hitter" satisfies GiveBackPolicy,
   refuses: RESORT_REFUSES,
+  dismountScanTicks: ticks(2),
   /** How often, in ticks, the leaning pose is sent again for late viewers. */
   poseRefreshTicks: ticks(20),
   /** Cells to the right of the middle cell; one clears the one-cell-wide bed. */

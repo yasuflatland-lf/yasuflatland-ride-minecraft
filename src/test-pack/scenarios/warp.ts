@@ -1,11 +1,22 @@
-import { type Entity, type Vector3, world } from "@minecraft/server";
+import { type Entity, system, type Vector3, world } from "@minecraft/server";
 import { cellCenter, cellOf } from "../../domain/shared/cells";
-import { asDimensionId } from "../../domain/shared/ids";
+import { asDimensionId, asPlayerId } from "../../domain/shared/ids";
+import { SEAT_RETURN_REACH } from "../../domain/shared/seatReturn";
+import { distance3 } from "../../domain/shared/vec";
 import { asWarpPointId } from "../../domain/warp/ids";
 import { chooseLanding, landingCandidates } from "../../domain/warp/landing";
 import { toSnapshot } from "../../domain/warp/snapshot";
 import { parseWarpName } from "../../domain/warp/warpName";
 import type { WarpPoint } from "../../domain/warp/warpPoint";
+import {
+  ROOF_TENT_TYPE,
+  TEST_ROOF_TENT_PLACE_EVENT,
+} from "../../infrastructure/camp/identifiers";
+import {
+  BEACH_CHAIR,
+  FURNITURE_IDS,
+} from "../../infrastructure/resort/identifiers";
+import { ENTITY_TYPE } from "../../infrastructure/vehicle/bedrock/identifiers";
 import { BedrockWarpWorld } from "../../infrastructure/warp/bedrock/bedrockWarpWorld";
 import {
   WARP_BLOCK_TYPE,
@@ -13,7 +24,7 @@ import {
   warpRegistryChunkKey,
 } from "../../infrastructure/warp/identifiers";
 import { DynamicPropertyWarpRegistryStore } from "../../infrastructure/warp/persistence/dynamicPropertyWarpRegistryStore";
-import { type Arena, blockLoaded, wait, waitUntil } from "../arena";
+import { type Arena, blockLoaded, wait, waitUntil, withCar } from "../arena";
 import { withCleanup } from "../cleanup";
 import type { Outcome } from "../outcome";
 
@@ -348,4 +359,165 @@ export async function warpEngineProbes(a: Arena): Promise<Outcome> {
         },
       ),
   );
+}
+
+export async function warpSeatedTeleportProbe(a: Arena): Promise<Outcome> {
+  const players = world.getAllPlayers();
+  const [player] = players;
+  checkWarp(!!player && players.length === 1, "Connect one player");
+  const riding = () => player.getComponent("minecraft:riding");
+  checkWarp(!riding(), "Start unmounted");
+  const home = player.location;
+  const dimension = player.dimension;
+  const rotation = player.getRotation();
+  const lines: string[] = [];
+  const start = system.currentTick;
+  const failures: string[] = [];
+  const mount = async (seat: Entity) => {
+    player.teleport(seat.location, { dimension: a.dim });
+    await wait(2);
+    checkWarp(
+      !!seat.getComponent("minecraft:rideable")?.addRider(player),
+      `Could not mount ${seat.typeId}`,
+    );
+    await wait(2);
+    checkWarp(
+      riding()?.entityRidingOn?.id === seat.id,
+      "Rider lost before measurement",
+    );
+  };
+  const dismount = async (seat: Entity, label: string) => {
+    await mount(seat);
+    player.sendMessage(`${label}: sneak now, then release and stand still`);
+    const left = await waitUntil(200, () => !riding());
+    const distance = distance3(player.location, seat.location);
+    lines.push(
+      `${label} first observed dismount distance=${left ? distance : "not observed"}`,
+    );
+    if (!left) {
+      failures.push(`${label} dismount not observed`);
+      seat.getComponent("minecraft:rideable")?.ejectRider(player);
+    } else if (distance > SEAT_RETURN_REACH) {
+      failures.push(`${label} dismount beyond reach (${distance} blocks)`);
+    }
+    await wait(5);
+  };
+  const nether = world.getDimension("nether");
+  const area = "warp_seated_probe";
+  const origin = a.at(22.5, a.gy, 22.5);
+  let added = false;
+  try {
+    // Find solid footing without altering terrain in the other dimension.
+    added =
+      nether.runCommand(`tickingarea add circle 0 64 0 1 ${area} true`)
+        .successCount > 0;
+    checkWarp(
+      added &&
+        (await waitUntil(40, () => blockLoaded(nether, { x: 0, y: 64, z: 0 }))),
+      "Nether probe area unavailable",
+    );
+    const adapter = new BedrockWarpWorld();
+    const netherId = asDimensionId(nether.id);
+    const other = [0, 4, 8, 12]
+      .flatMap((x) =>
+        Array.from({ length: 110 }, (_, i) => cellOf({ x, y: 115 - i, z: x })),
+      )
+      .find((cell) => adapter.isStandable(netherId, cell));
+    checkWarp(!!other, "No safe Nether landing");
+    const toilet = a.dim.spawnEntity(FURNITURE_IDS.toilet.entity, origin);
+    try {
+      const targets = [
+        [a.dim, cellOf(a.at(34, a.gy, 22))],
+        [nether, other],
+      ] as const;
+      for (const [destination, feet] of targets) {
+        const target = cellCenter(feet);
+        await mount(toilet);
+        try {
+          player.teleport(target, { dimension: destination });
+        } catch (error) {
+          lines.push(`${destination.id} teleport threw ${String(error)}`);
+        }
+        for (const tick of [1, 5]) {
+          await wait(tick === 1 ? 1 : 4);
+          const arrived =
+            player.dimension.id === destination.id &&
+            sameWarpPosition(player.location, target);
+          lines.push(
+            `${destination.id} tick=${tick} atTarget=${arrived} riding=${!!riding()} location=${JSON.stringify(player.location)}`,
+          );
+        }
+        if (riding())
+          toilet.getComponent("minecraft:rideable")?.ejectRider(player);
+      }
+      for (const [destination, feet] of targets) {
+        await mount(toilet);
+        const warped = adapter.teleport(
+          asPlayerId(player.id),
+          asDimensionId(destination.id),
+          feet,
+        );
+        await wait(5);
+        const arrived =
+          player.dimension.id === destination.id &&
+          sameWarpPosition(player.location, cellCenter(feet));
+        const mounted = !!riding();
+        if (!warped || !arrived || mounted) {
+          failures.push(
+            `BedrockWarpWorld.teleport to ${destination.id} tick=5 success=${warped} atTarget=${arrived} riding=${mounted}`,
+          );
+        }
+        if (mounted)
+          toilet.getComponent("minecraft:rideable")?.ejectRider(player);
+      }
+      await dismount(toilet, "Toilet");
+    } finally {
+      if (toilet.isValid) toilet.remove();
+    }
+    const chair = a.dim.spawnEntity(BEACH_CHAIR, origin);
+    try {
+      await dismount(chair, "Beach Chair");
+    } finally {
+      if (chair.isValid) chair.remove();
+    }
+    for (const type of [ENTITY_TYPE.suv, ENTITY_TYPE.camper]) {
+      await withCar(
+        a,
+        80.5,
+        40.5,
+        0,
+        async (host) => {
+          await wait(5);
+          const tents = () =>
+            a.dim.getEntities({
+              type: ROOF_TENT_TYPE,
+              location: host.location,
+              maxDistance: 6,
+            });
+          const existing = new Set(tents().map((tent) => tent.id));
+          system.sendScriptEvent(TEST_ROOF_TENT_PLACE_EVENT, host.id);
+          await wait(5);
+          const tent = tents().find((candidate) => !existing.has(candidate.id));
+          checkWarp(!!tent, `Missing roof tent on ${type}`);
+          try {
+            await dismount(tent, `${type} roof tent`);
+          } finally {
+            if (tent.isValid) tent.remove();
+          }
+        },
+        type,
+      );
+    }
+    return {
+      pass: failures.length === 0,
+      detail: `Seated teleport observations in ${system.currentTick - start} ticks, failures: ${failures.join(", ") || "none"}`,
+      lines,
+    };
+  } finally {
+    try {
+      if (player.isValid) player.teleport(home, { dimension, rotation });
+    } finally {
+      if (added) nether.runCommand(`tickingarea remove ${area}`);
+    }
+  }
 }

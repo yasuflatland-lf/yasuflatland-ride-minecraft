@@ -22,6 +22,7 @@ import {
   asVehicleId,
 } from "../../../src/domain/shared/ids";
 import { PAINTS } from "../../../src/domain/shared/paint";
+import { SEAT_RETURN_REACH } from "../../../src/domain/shared/seatReturn";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { BedrockRoofTentOccupantWorld } from "../../../src/infrastructure/camp/bedrock/bedrockRoofTentOccupantWorld";
 import { BedrockRoofTentWorld } from "../../../src/infrastructure/camp/bedrock/bedrockRoofTentWorld";
@@ -1286,3 +1287,28 @@ it("merges legacy setters, writes the latest legacy id, and clears both properti
   tent.remove();
   expect(occupants.spawnSetters(id)).toEqual([]);
 });
+
+it.each(["at reach", "beyond reach", "another dimension"])(
+  "guards roof tent entry and exit %s",
+  (where) => {
+    const tent = spawn();
+    const p = player();
+    const id = asRoofTentId("tent");
+    const addRider = vi.fn(() => true);
+    const ejectRider = vi.fn();
+    tent.getComponent.mockReturnValue({ addRider, ejectRider });
+    if (where === "another dimension")
+      p.dimension = { ...game.dimension, id: "minecraft:nether" };
+    else
+      p.location.x += SEAT_RETURN_REACH + (where === "beyond reach" ? 0.01 : 0);
+    const count = where === "at reach" ? 1 : 0;
+    occupants.moveInside(PLAYER, id);
+    expect(addRider).toHaveBeenCalledTimes(count);
+    expect(p.teleport).toHaveBeenCalledTimes(count);
+    p.teleport.mockClear();
+    p.getComponent.mockReturnValue({ entityRidingOn: tent });
+    occupants.placeOutside(PLAYER, id);
+    expect(ejectRider).toHaveBeenCalledTimes(count);
+    expect(p.teleport).toHaveBeenCalledTimes(count);
+  },
+);

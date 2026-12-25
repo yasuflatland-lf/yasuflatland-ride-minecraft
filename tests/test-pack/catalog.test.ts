@@ -24,6 +24,7 @@ const manualTickBudgets = new Map([
   ["build_structure_rotation_decor", 1300],
   ["build_paste_structure_decor", 1300],
   ["build_marker_night", 1300],
+  ["warp_seated_teleport_probe", 950],
 ]);
 const longCamperFlights = new Set([
   "camper_boost_release",
