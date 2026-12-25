@@ -1,8 +1,6 @@
 import type { RawStructure } from "../../../lib/application/packInput";
-import { LIMITS } from "../../../lib/domain/limits";
 
 async function readBytes(file: File) {
-  if (file.size > LIMITS.maxFileBytes) return new Uint8Array();
   try {
     return new Uint8Array(await file.arrayBuffer());
   } catch {
@@ -10,13 +8,14 @@ async function readBytes(file: File) {
   }
 }
 
-export async function readFiles(files: File[]) {
+export async function readFiles(files: File[], read: readonly boolean[]) {
   const result: Omit<RawStructure, "name">[] = [];
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
+    if (index >= read.length) break;
     result.push({
       fileName: file.name,
       byteLength: file.size,
-      bytes: await readBytes(file),
+      bytes: read[index] ? await readBytes(file) : new Uint8Array(),
     });
   }
   return result;

@@ -14,7 +14,7 @@ import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 
 const arbEntry: fc.Arbitrary<TentEntry> = fc.record({
-  layout: fc.nat({ max: 10 }),
+  layout: fc.nat({ max: TENT_LAYOUT_VERSION + 1 }),
   id: fc.string({ minLength: 1 }).map(asTentId),
   dimensionId: fc.string().map(asDimensionId),
   pose: fc.record({
@@ -67,10 +67,7 @@ describe("tent registry (ADR 0131)", () => {
 
   it("selects exactly the entries older than the current layout", async () => {
     await fc.assert(
-      fc.property(fc.array(arbEntry), fc.nat({ max: 12 }), (list, current) => {
-        expect(legacyTents(list, current)).toEqual(
-          list.filter((entry) => entry.layout < current),
-        );
+      fc.property(fc.array(arbEntry), (list) => {
         expect(legacyTents(list)).toEqual(
           list.filter((entry) => entry.layout < TENT_LAYOUT_VERSION),
         );

@@ -30,10 +30,11 @@ import json
 import os
 import subprocess
 import sys
-from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event, Lock
 
 TOOLS = Path(__file__).resolve().parent
 PLAN = TOOLS / "generators.json"
@@ -63,18 +64,40 @@ def matching_paths(patterns):
     return sorted(paths)
 
 
-def fingerprint(manifest):
+def input_paths(manifest) -> tuple[list[str], list[str]]:
+    source, generated = [], []
+    patterns = [output.pattern for output in manifest.outputs()]
+    for path in matching_paths(manifest.inputs()):
+        if any(fnmatch.fnmatchcase(path, pattern) for pattern in patterns):
+            generated.append(path)
+        else:
+            source.append(path)
+    return source, generated
+
+
+def digest_of(paths) -> str:
     digest = hashlib.sha256(sys.version.encode())
-    for name in matching_paths(manifest.inputs()):
+    for name in paths:
         data = (ROOT / name).read_bytes()
         digest.update(name.encode() + b"\0" + str(len(data)).encode() + b"\0" + data)
     return digest.hexdigest()
 
 
+def source_fingerprint(manifest) -> str:
+    source, _ = input_paths(manifest)
+    return digest_of(source)
+
+
+def generated_fingerprint(manifest) -> str:
+    _, generated = input_paths(manifest)
+    return digest_of(generated)
+
+
 def generation_status(manifest):
     try:
         stamp = json.loads(STAMP.read_text())
-        if not isinstance(stamp["fingerprint"], str) or not isinstance(stamp["outputs"], list):
+        if not (isinstance(stamp["fingerprint"], str) and isinstance(stamp["generated"], str)
+                and isinstance(stamp["outputs"], list)):
             raise ValueError("Invalid generation stamp")
         if not all(isinstance(path, str) for path in stamp["outputs"]):
             raise ValueError("Invalid output inventory")
@@ -92,16 +115,28 @@ def generation_status(manifest):
     retained_existing = matching_paths(output.pattern for output in retained)
     retained_missing = {output.pattern for output in retained
                         if not any(fnmatch.fnmatchcase(path, output.pattern) for path in retained_existing)}
-    return {"fresh": bool(stamp and not missing and stamp["fingerprint"] == fingerprint(manifest)),
+    return {"fresh": bool(stamp and not missing
+                          and stamp["fingerprint"] == source_fingerprint(manifest)
+                          and stamp["generated"] == generated_fingerprint(manifest)),
             "missing": sorted(missing | retained_missing), "missing_build": sorted(missing),
             "stamped": stamp is not None}
 
 
-def run_generator(entry, check, env):
+def run_generator(entry, check, env, children, lock, stopped):
     command = generator_command(entry, check)
-    print("$", " ".join(command), flush=True)
-    env = {**env, "GENERATED_OUTPUTS_GENERATOR": entry_id(entry)}
-    return subprocess.run(command, cwd=ROOT, env=env).returncode
+    name = entry_id(entry)
+    env = {**env, "GENERATED_OUTPUTS_GENERATOR": name}
+    with lock:
+        if stopped.is_set():
+            return 0
+        print("$", " ".join(command), flush=True)
+        child = subprocess.Popen(command, cwd=ROOT, env=env)
+        children[name] = child
+    try:
+        return child.wait()
+    finally:
+        with lock:
+            del children[name]
 
 
 def run_parallel(entries, check, env, completed=()):
@@ -116,25 +151,34 @@ def run_parallel(entries, check, env, completed=()):
         if unknown:
             sys.exit(f"{entry_id(entry)}: unknown dependencies {sorted(unknown)}")
     completed = set(completed)
-    with ProcessPoolExecutor(max_workers=len(entries)) as pool:
+    children = {}
+    lock = Lock()
+    stopped = Event()
+    with ThreadPoolExecutor(max_workers=len(entries)) as pool:
         running = {}
-        while pending or running:
-            for name, entry in list(pending.items()):
-                if set(entry.get("after", [])) <= completed:
-                    running[pool.submit(run_generator, entry, check, env)] = name
-                    del pending[name]
-            if not running:
-                sys.exit(f"Generator dependency cycle: {sorted(pending)}")
-            done, _ = wait(running, return_when=FIRST_COMPLETED)
-            for future in done:
-                name = running.pop(future)
-                code = future.result()
-                if code:
-                    for other in running:
-                        other.cancel()
-                    print(f"Generator {name} failed with exit code {code}", file=sys.stderr)
-                    sys.exit(code if code > 0 else 128 - code)
-                completed.add(name)
+        try:
+            while pending or running:
+                for name, entry in list(pending.items()):
+                    if set(entry.get("after", [])) <= completed:
+                        future = pool.submit(run_generator, entry, check, env, children, lock, stopped)
+                        running[future] = name
+                        del pending[name]
+                if not running:
+                    sys.exit(f"Generator dependency cycle: {sorted(pending)}")
+                done, _ = wait(running, return_when=FIRST_COMPLETED)
+                for future in done:
+                    name = running.pop(future)
+                    code = future.result()
+                    if code:
+                        print(f"Generator {name} failed with exit code {code}", file=sys.stderr)
+                        sys.exit(code if code > 0 else 128 - code)
+                    completed.add(name)
+        finally:
+            with lock:
+                stopped.set()
+                for child in children.values():
+                    if child.poll() is None:
+                        child.terminate()
 
 
 def main():
@@ -178,6 +222,7 @@ def main():
                          f"valid ids: {', '.join(manifest.generators())}")
     if not args.check and not args.only:
         STAMP.unlink(missing_ok=True)
+        source = source_fingerprint(manifest)
 
     env = os.environ.copy()
     env.pop("GENERATED_OUTPUTS_REPORT", None)
@@ -222,7 +267,8 @@ def main():
                                  if output.generator not in after_ids)
         STAMP.parent.mkdir(parents=True, exist_ok=True)
         temporary = STAMP.with_suffix(".tmp")
-        temporary.write_text(json.dumps({"fingerprint": fingerprint(manifest), "outputs": outputs}) + "\n")
+        stamp = {"fingerprint": source, "generated": generated_fingerprint(manifest), "outputs": outputs}
+        temporary.write_text(json.dumps(stamp) + "\n")
         temporary.replace(STAMP)
 
 

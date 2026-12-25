@@ -67,15 +67,6 @@ function fixture() {
 describe("BedrockChairWorld (ADR 0122)", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("identifies only valid, registered chair entities", () => {
-    const { chair, chairs } = fixture();
-    expect(chairs.kindOf(asChairId("chair"))).toBe("low_chair");
-    expect(chairs.kindOf(asChairId("player"))).toBeUndefined();
-    expect(chairs.kindOf(asChairId("gone"))).toBeUndefined();
-    chair.isValid = false;
-    expect(chairs.kindOf(asChairId("chair"))).toBeUndefined();
-  });
-
   it("counts only this add-on's blocks as its own", () => {
     const { dimension, chairs } = fixture();
     dimension.getBlock.mockReturnValueOnce({

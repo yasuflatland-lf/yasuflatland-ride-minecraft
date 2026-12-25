@@ -18,6 +18,28 @@ export function isWaterAt(dimension: Dimension, at: Vec3): boolean {
   }
 }
 
+// On the dev BDS (2026-12-25), settled minecraft:water reported liquid_depth 0
+// for a source and 1-7 for flow from the source or the foot of a fall.
+// Falling water reported 8 plus the depth of the cell it fell from
+// (8 under a source, 11 under a depth 3 cell).
+export function flowStepOf(dimension: Dimension, at: Vec3): number | undefined {
+  try {
+    const block = dimension.getBlock(cellOf(at));
+    if (
+      !block ||
+      (block.typeId !== "minecraft:water" &&
+        block.typeId !== "minecraft:flowing_water")
+    )
+      return undefined;
+    const depth = block.permutation.getState("liquid_depth");
+    return typeof depth === "number" && depth >= 1 && depth <= 7
+      ? depth
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function isLavaAt(dimension: Dimension, at: Vec3): boolean {
   try {
     const block = dimension.getBlock(cellOf(at));
