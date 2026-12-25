@@ -11,6 +11,6 @@ export function mayEditCell(facts: CellFacts): boolean {
 
 export function mayRestoreCell(facts: Pick<CellFacts, "claimed">): boolean {
   // Snapshot Undo must be able to remove laid blocks that a paste introduced
-  // (ADR 0178 Decision 6).
+  // (ADR 0243 Decisions 6 and 7).
   return !facts.claimed;
 }
