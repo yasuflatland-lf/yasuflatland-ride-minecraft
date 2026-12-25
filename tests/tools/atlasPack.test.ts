@@ -32,33 +32,40 @@ const packCase = fc.record({
 
 describe("atlas packing", () => {
   it("adds seeded orders only for requests of at most 256 regions", async () => {
-    await fc.assert(
-      fc.property(
+    const cases = await fc.sample<[number, [number, number][]]>(
+      fc.tuple(
         fc.integer({ min: 1, max: 300 }),
         fc.array(smallRect, { minLength: 1, maxLength: 12 }),
-        async (count, sample) => {
-          const [orders, randomOrders] = await run(
-            `count, sample = cases
-sizes = tuple(m.Size(*sample[i % len(sample)]) for i in range(count))
-print(json.dumps([len(m.search_orders(sizes)), m.PACK_RANDOM_ORDERS]))`,
-            [count, sample],
-          );
-          expect(orders).toBe(count <= 256 ? 5 + randomOrders : 5);
-        },
       ),
       {
-        numRuns: 16,
+        numRuns: 20,
         examples: [
           [256, [[2, 2]]],
           [257, [[2, 2]]],
         ],
       },
     );
+    const results = await run(
+      `results = []
+for index, (count, sample) in enumerate(cases):
+    sizes = tuple(m.Size(*sample[i % len(sample)]) for i in range(count))
+    results.append([len(m.search_orders(sizes)), m.PACK_RANDOM_ORDERS])
+print(json.dumps(results))`,
+      cases,
+    );
+    expect(results).toHaveLength(cases.length);
+    cases.forEach(([count], index) => {
+      const result = results[index];
+      const [orders, randomOrders] = result;
+      expect(orders, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(
+        count <= 256 ? 5 + randomOrders : 5,
+      );
+    });
   });
 
   it("packs large requests deterministically within 10% of the full-effort area", async () => {
     await fc.assert(
-      fc.property(
+      fc.asyncProperty(
         fc.array(smallRect, { minLength: 257, maxLength: 300 }),
         async (sizes) => {
           const valid = await run(
@@ -84,7 +91,8 @@ print(json.dumps(width * height * 10 <= ref_width * ref_height * 11))`,
           expect(valid).toBe(true);
         },
       ),
-      { numRuns: 3 },
+      // One run packs 257 to 300 regions in about 0.27 s. 10 runs take about 2.7 s.
+      { numRuns: 10 },
     );
   });
 });
@@ -148,30 +156,29 @@ print(json.dumps(sorted(names)))`,
   });
 
   it("changes the key when a size, the gutter, or the maximum side changes", async () => {
-    await fc.assert(
-      fc.property(
-        fc.array(packCase, { minLength: 10, maxLength: 10 }),
-        async (cases) => {
-          expect(
-            await run(
-              `for case in cases:
+    const cases = await fc.sample(packCase, { numRuns: 80 });
+    const results = await run(
+      `results = []
+for index, case in enumerate(cases):
     gutter, limit = case['gutter'], case['maxSide']
     sizes = tuple(m.Size(w + gutter, h + gutter) for w, h in case['sizes'])
     request = m.PackRequest(sizes, gutter, limit)
     w, h = sizes[-1]
     key = m.cache_key(request)
-    assert key == m.cache_key(replace(request))
-    assert key != m.cache_key(replace(request, sizes=(*sizes[:-1], m.Size(w + 1, h))))
-    assert key != m.cache_key(replace(request, gutter=gutter + 1))
-    assert key != m.cache_key(replace(request, max_side=limit + 1 if limit is not None else 256))
-print(json.dumps(True))`,
-              cases,
-            ),
-          ).toBe(true);
-        },
-      ),
-      { numRuns: 8 },
+    assert key == m.cache_key(replace(request)), (index, case)
+    assert key != m.cache_key(replace(request, sizes=(*sizes[:-1], m.Size(w + 1, h)))), (index, case)
+    assert key != m.cache_key(replace(request, gutter=gutter + 1)), (index, case)
+    assert key != m.cache_key(replace(request, max_side=limit + 1 if limit is not None else 256)), (index, case)
+    results.append(True)
+print(json.dumps(results))`,
+      cases,
     );
+    expect(results).toHaveLength(cases.length);
+    results.forEach((result: unknown, index: number) => {
+      expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(
+        true,
+      );
+    });
   });
 
   it.each([
@@ -219,29 +226,26 @@ const rect = fc.tuple(
 );
 
 it("preserves overlap symmetry, containment and edge contact for positive rectangles", async () => {
-  await fc.assert(
-    fc.property(
-      fc.array(fc.tuple(rect, rect), { minLength: 20, maxLength: 20 }),
-      async (cases) => {
-        expect(
-          await run(
-            `for first, second in cases:
+  const cases = await fc.sample(fc.tuple(rect, rect), { numRuns: 200 });
+  const results = await run(
+    `results = []
+for index, (first, second) in enumerate(cases):
     a, b = m.Rect(*first), m.Rect(*second)
-    assert a.overlaps(b) == b.overlaps(a)
-    assert a.contains(a) and a.overlaps(a)
-    assert not a.contains(b) or a.overlaps(b)
+    assert a.overlaps(b) == b.overlaps(a), (index, first, second)
+    assert a.contains(a) and a.overlaps(a), (index, first, second)
+    assert not a.contains(b) or a.overlaps(b), (index, first, second)
     inner = m.Rect(a.x, a.y, 1, 1)
-    assert a.contains(inner) and a.overlaps(inner)
-    assert not a.overlaps(m.Rect(a.x + a.w, a.y, b.w, b.h))
-    assert not a.overlaps(m.Rect(a.x, a.y + a.h, b.w, b.h))
-    assert not a.contains(m.Rect(a.x, a.y, a.w + 1, a.h))
-    assert not a.contains(m.Rect(a.x, a.y, a.w, a.h + 1))
-print(json.dumps(True))`,
-            cases,
-          ),
-        ).toBe(true);
-      },
-    ),
-    { numRuns: 10 },
+    assert a.contains(inner) and a.overlaps(inner), (index, first, second)
+    assert not a.overlaps(m.Rect(a.x + a.w, a.y, b.w, b.h)), (index, first, second)
+    assert not a.overlaps(m.Rect(a.x, a.y + a.h, b.w, b.h)), (index, first, second)
+    assert not a.contains(m.Rect(a.x, a.y, a.w + 1, a.h)), (index, first, second)
+    assert not a.contains(m.Rect(a.x, a.y, a.w, a.h + 1)), (index, first, second)
+    results.append(True)
+print(json.dumps(results))`,
+    cases,
   );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });

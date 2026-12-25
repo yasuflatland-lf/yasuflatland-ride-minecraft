@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { afterAll, it } from "vitest";
+import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const python = startPythonWorker();
@@ -31,7 +31,7 @@ const smallRect = fc.tuple(side, side);
 
 it("packs requests above 512 regions repeatably within 10% of the default plan's area", async () => {
   await fc.assert(
-    fc.property(
+    fc.asyncProperty(
       fc.array(smallRect, { minLength: 513, maxLength: 540 }),
       async (sizes) => {
         await run(
@@ -53,7 +53,8 @@ assert width * height * 10 <= ref_width * ref_height * 11`,
         );
       },
     ),
-    { numRuns: 3 },
+    // One run packs 513 to 540 regions in about 0.16 s. 10 runs take about 1.6 s.
+    { numRuns: 10 },
   );
 });
 
@@ -105,19 +106,25 @@ assert m.search(request).size == (48, 46)`,
 });
 
 it("uses the same stable height order as the default search with bottom-left scoring", async () => {
-  await fc.assert(
-    fc.property(
-      fc.array(smallRect, { minLength: 4, maxLength: 40 }),
-      async (sizes) => {
-        await run(
-          `sizes = tuple(m.Size(*size) for size in cases)
-assert m.single_plan(sizes) == [(m.search_orders(sizes)[2], m.ScoreMode.BOTTOM_LEFT)]`,
-          sizes,
-        );
-      },
-    ),
-    { numRuns: 16 },
+  const cases = await fc.sample(
+    fc.array(smallRect, { minLength: 4, maxLength: 40 }),
+    { numRuns: 20 },
   );
+  const results = JSON.parse(
+    await run(
+      `results = []
+for index, case in enumerate(cases):
+    sizes = tuple(m.Size(*size) for size in case)
+    assert m.single_plan(sizes) == [(m.search_orders(sizes)[2], m.ScoreMode.BOTTOM_LEFT)], (index, case)
+    results.append(True)
+print(json.dumps(results))`,
+      cases,
+    ),
+  );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });
 
 it("includes the single-plan threshold in the cache key", async () => {

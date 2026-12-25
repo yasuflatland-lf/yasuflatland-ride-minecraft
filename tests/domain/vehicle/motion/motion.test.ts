@@ -512,22 +512,50 @@ describe.each([
     noNaN: true,
   });
   const throttle = fc.double({ min: -1, max: 1, noNaN: true });
+  const reverse = fc.double({
+    min: -limits.maxReverse,
+    max: -Number.MIN_VALUE,
+    noNaN: true,
+  });
+  const positive = fc.double({
+    min: 0,
+    minExcluded: true,
+    max: 1,
+    noNaN: true,
+  });
+  const opposing = fc.oneof(
+    fc.tuple(reverse, positive),
+    fc.tuple(
+      fc.double({
+        min: 0,
+        minExcluded: true,
+        max: limits.maxSpeed,
+        noNaN: true,
+      }),
+      positive.map((t) => -t),
+    ),
+  );
   const next = (s: number, t: number, creep: boolean) =>
     updateSpeed(s, t, creep, limits, creepSpeed);
 
   it("brakes toward zero without crossing it under opposing throttle or creep", async () => {
     await fc.assert(
-      fc.property(speed, throttle, fc.boolean(), (s, t, creep) => {
-        fc.pre(creep ? s < 0 : (s < 0 && t > 0) || (s > 0 && t < 0));
-        const result = next(s, t, creep);
-        expect(result).toBeGreaterThanOrEqual(Math.min(s, 0));
-        expect(result).toBeLessThanOrEqual(Math.max(s, 0));
-      }),
+      fc.property(
+        fc.oneof(
+          fc.tuple(reverse, throttle, fc.constant(true)),
+          opposing.map(([s, t]) => [s, t, false] as const),
+        ),
+        ([s, t, creep]) => {
+          const result = next(s, t, creep);
+          expect(result).toBeGreaterThanOrEqual(Math.min(s, 0));
+          expect(result).toBeLessThanOrEqual(Math.max(s, 0));
+        },
+      ),
       {
         examples: [
-          [-1e-6, 0.05, false],
-          [1e-6, -0.05, false],
-          [-5e-324, 0, true],
+          [[-1e-6, 0.05, false]],
+          [[1e-6, -0.05, false]],
+          [[-5e-324, 0, true]],
         ],
       },
     );
@@ -552,17 +580,13 @@ describe.each([
 
   it("slows at least as much under opposing throttle as when coasting", async () => {
     await fc.assert(
-      fc.property(speed, throttle, (s, t) => {
-        fc.pre((s < 0 && t > 0) || (s > 0 && t < 0));
+      fc.property(opposing, ([s, t]) => {
         expect(Math.abs(next(s, t, false))).toBeLessThanOrEqual(
           Math.abs(next(s, 0, false)),
         );
       }),
       {
-        examples: [
-          [limits.maxSpeed, -0.05],
-          [-limits.maxReverse, 0.05],
-        ],
+        examples: [[[limits.maxSpeed, -0.05]], [[-limits.maxReverse, 0.05]]],
       },
     );
   });
@@ -1276,12 +1300,17 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
       fc.property(
         drivenAxis,
         drivenAxis,
-        fc.integer({ min: 15, max: 49 }),
-        fc.integer({ min: 16, max: 50 }),
-        fc.integer({ min: 17, max: 100 }),
+        fc
+          .integer({ min: 16, max: 50 })
+          .chain((kept) =>
+            fc.tuple(
+              fc.integer({ min: 15, max: kept - 1 }),
+              fc.constant(kept),
+              fc.integer({ min: kept + 1, max: 100 }),
+            ),
+          ),
         fc.boolean(),
-        (gx, gz, lowPct, keptPct, highPct, lowOnX) => {
-          fc.pre(lowPct < keptPct && highPct > keptPct);
+        (gx, gz, [lowPct, keptPct, highPct], lowOnX) => {
           const low = lowPct / 100;
           const high = highPct / 100;
           const given = { x: gx, z: gz };
@@ -1296,8 +1325,8 @@ describe("ground walls and slow surfaces (ADR 0082)", () => {
       ),
       {
         examples: [
-          [1, 1, 20, 34, 69, true],
-          [1, 1, 15, 20, 30, false],
+          [1, 1, [20, 34, 69], true],
+          [1, 1, [15, 20, 30], false],
         ],
       },
     );
@@ -1529,24 +1558,31 @@ describe("targetVelocity (ADR 0002, 0081)", () => {
 
   it("sets the forward speed and keeps the chosen fraction of slide below the cap", async () => {
     await fc.assert(
-      fc.property(args, ([f, speed, v, keepLat, maxSpeed]) => {
-        const vLong = dot(v, f);
-        const sideways = { x: v.x - f.x * vLong, z: v.z - f.z * vLong };
-        const uncapped = {
-          x: f.x * speed + sideways.x * keepLat,
-          z: f.z * speed + sideways.z * keepLat,
-        };
-        fc.pre(length(uncapped) < maxSpeed);
-        const result = targetVelocity(f, speed, v, keepLat, maxSpeed);
-        const resultLong = dot(result, f);
-        expect(Math.abs(resultLong - speed)).toBeLessThanOrEqual(1e-9);
-        expect(
-          Math.abs(result.x - f.x * resultLong - keepLat * sideways.x),
-        ).toBeLessThanOrEqual(1e-9);
-        expect(
-          Math.abs(result.z - f.z * resultLong - keepLat * sideways.z),
-        ).toBeLessThanOrEqual(1e-9);
-      }),
+      fc.property(
+        direction,
+        component,
+        velocity,
+        retained,
+        cap,
+        (f, speed, v, keepLat, margin) => {
+          const vLong = dot(v, f);
+          const sideways = { x: v.x - f.x * vLong, z: v.z - f.z * vLong };
+          const uncapped = {
+            x: f.x * speed + sideways.x * keepLat,
+            z: f.z * speed + sideways.z * keepLat,
+          };
+          const maxSpeed = length(uncapped) + margin;
+          const result = targetVelocity(f, speed, v, keepLat, maxSpeed);
+          const resultLong = dot(result, f);
+          expect(Math.abs(resultLong - speed)).toBeLessThanOrEqual(1e-9);
+          expect(
+            Math.abs(result.x - f.x * resultLong - keepLat * sideways.x),
+          ).toBeLessThanOrEqual(1e-9);
+          expect(
+            Math.abs(result.z - f.z * resultLong - keepLat * sideways.z),
+          ).toBeLessThanOrEqual(1e-9);
+        },
+      ),
     );
   });
 

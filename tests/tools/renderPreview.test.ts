@@ -145,49 +145,51 @@ const previewScript = (body: string) =>
 
 // Scripts share one worker, so r stays imported between tests: patch module
 // settings with unittest.mock, never assign them.
-const previewPython = async (body: string) =>
-  JSON.parse(await python.run(previewScript(body)));
-
-const previewCliPython = (body: string) =>
-  JSON.parse(
-    execFileSync("python3", ["-I", "-c", previewScript(body)], {
-      encoding: "utf8",
-    }),
-  );
+const previewPython = async (body: string, cases: unknown = null) =>
+  JSON.parse(await python.run(previewScript(body), JSON.stringify(cases)));
 
 describe("render_preview.py flight poses", () => {
   it("builds wheel and fold transforms from the requested animation and lift", async () => {
-    await fc.assert(
-      fc.property(
+    const cases = await fc.sample(
+      fc.tuple(
         fc.integer({ min: -180, max: 180 }),
         fc.tuple(
-          ...Array.from({ length: 3 }, () => fc.integer({ min: -32, max: 32 })),
+          fc.integer({ min: -32, max: 32 }),
+          fc.integer({ min: -32, max: 32 }),
+          fc.integer({ min: -32, max: 32 }),
         ),
         fc.integer({ min: 0, max: 64 }),
-        async (angle, position, lift) => {
-          expect(
-            await previewPython(`
-transform = {"rotation": [13, 27, ${angle}], "position": ${JSON.stringify(position)}}
-animations = {"animations": {"animation.example.ride.wheels_folded": {"bones": {
-    "wheel_left": transform, "wheel_front_fold": transform,
-    "body": transform, "strut": {"position": ${JSON.stringify(position)}},
-    "arm_left": {"scale": [1, 1, 1]}
-}}, "animation.example.other.wheels_folded": {"bones": {}}}}
-flight = r.build_flight_pose(animations, "animation.example.ride.wheels_folded", lift=${lift})
-print(json.dumps({"folds": dict(flight.folds), "lift": flight.lift}))
-`),
-          ).toEqual({
-            folds: {
-              wheel_left: [angle, position],
-              wheel_front_fold: [angle, position],
-              strut: [0, position],
-            },
-            lift,
-          });
-        },
       ),
-      { numRuns: 15 },
+      { numRuns: 20 },
     );
+    const results = await previewPython(
+      `results = []
+for index, (angle, position, lift) in enumerate(json.loads(input())):
+    transform = {"rotation": [13, 27, angle], "position": position}
+    animations = {"animations": {"animation.example.ride.wheels_folded": {"bones": {
+        "wheel_left": transform, "wheel_front_fold": transform,
+        "body": transform, "strut": {"position": position},
+        "arm_left": {"scale": [1, 1, 1]}
+    }}, "animation.example.other.wheels_folded": {"bones": {}}}}
+    flight = r.build_flight_pose(animations, "animation.example.ride.wheels_folded", lift=lift)
+    results.append({"folds": dict(flight.folds), "lift": flight.lift})
+print(json.dumps(results))`,
+      cases,
+    );
+    expect(results).toHaveLength(cases.length);
+    cases.forEach(([angle, position, lift], index) => {
+      expect(
+        results[index],
+        `case ${index}: ${JSON.stringify(cases[index])}`,
+      ).toEqual({
+        folds: {
+          wheel_left: [angle, position],
+          wheel_front_fold: [angle, position],
+          strut: [0, position],
+        },
+        lift,
+      });
+    });
   });
 
   it("owns immutable fold data independently of its animation input", async () => {
@@ -217,41 +219,47 @@ print(json.dumps(True))
   });
 
   it("applies the specified fold about its pivot, then position, lift and mirror in both collectors", async () => {
-    await fc.assert(
-      fc.property(
+    const cases = await fc.sample(
+      fc.tuple(
         fc.integer({ min: -180, max: 180 }),
         fc.integer({ min: -8, max: 8 }),
         fc.integer({ min: 0, max: 48 }),
-        async (angle, offset, lift) => {
-          expect(
-            await previewPython(`
-import math
-geo = ${JSON.stringify({ description: { texture_width: 1, texture_height: 1 }, bones: [{ name: "wheel_test", pivot: [1, 2, 3], cubes: [bar(4, -5, 1)] }] })}
-texture = [[(255, 255, 255, 255)]]
-pose = {"lamps": False, "dusk": False, "submarine": False, "hover": False}
-flight = r.build_flight_pose({"animations": {"fold": {"bones": {"wheel_test": {
-    "rotation": [0, 0, ${angle}], "position": [${offset}, -4, 2]
-}}}}}, "fold", lift=${lift})
-for collect in (lambda **kw: r.collect(geo, texture, {}, pose, **kw),
-                lambda **kw: r.collect_faces(geo, texture, pose, **kw)[0]):
-    original = collect()
-    assert collect(flight=None) == original
-    folded = collect(flight=flight)
-    assert len(folded) == len(original)
-    s, c = math.sin(math.radians(-${angle})), math.cos(math.radians(-${angle}))
-    for (before, _, _), (after, _, _) in zip(original, folded):
-        for (mx, y, z), actual in zip(before, after):
-            x = -mx
-            expected = (-(1 + (x - 1) * c - (y - 2) * s + ${offset}),
-                        2 + (x - 1) * s + (y - 2) * c - 4 + ${lift}, z + 2)
-            assert all(abs(a - b) < 1e-9 for a, b in zip(actual, expected)), (actual, expected)
-print(json.dumps(True))
-`),
-          ).toBe(true);
-        },
       ),
-      { numRuns: 15 },
+      { numRuns: 20 },
     );
+    const results = await previewPython(
+      `results = []
+for index, (angle, offset, lift) in enumerate(json.loads(input())):
+    import math
+    geo = ${JSON.stringify({ description: { texture_width: 1, texture_height: 1 }, bones: [{ name: "wheel_test", pivot: [1, 2, 3], cubes: [bar(4, -5, 1)] }] })}
+    texture = [[(255, 255, 255, 255)]]
+    pose = {"lamps": False, "dusk": False, "submarine": False, "hover": False}
+    flight = r.build_flight_pose({"animations": {"fold": {"bones": {"wheel_test": {
+        "rotation": [0, 0, angle], "position": [offset, -4, 2]
+    }}}}}, "fold", lift=lift)
+    for collect in (lambda **kw: r.collect(geo, texture, {}, pose, **kw),
+                    lambda **kw: r.collect_faces(geo, texture, pose, **kw)[0]):
+        original = collect()
+        assert collect(flight=None) == original, (index, angle, offset, lift)
+        folded = collect(flight=flight)
+        assert len(folded) == len(original), (index, angle, offset, lift)
+        s, c = math.sin(math.radians(-angle)), math.cos(math.radians(-angle))
+        for (before, _, _), (after, _, _) in zip(original, folded):
+            for (mx, y, z), actual in zip(before, after):
+                x = -mx
+                expected = (-(1 + (x - 1) * c - (y - 2) * s + offset),
+                            2 + (x - 1) * s + (y - 2) * c - 4 + lift, z + 2)
+                assert all(abs(a - b) < 1e-9 for a, b in zip(actual, expected)), (index, angle, offset, lift, actual, expected)
+    results.append(True)
+print(json.dumps(results))`,
+      cases,
+    );
+    expect(results).toHaveLength(cases.length);
+    results.forEach((result: unknown, index: number) => {
+      expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(
+        true,
+      );
+    });
   });
 
   it("translates position-only struts without turning them in both collectors", async () => {
@@ -406,9 +414,9 @@ describe("render_preview.py --scene CLI", () => {
   });
 
   // Three main runs peaked at 21.724 s, giving an 87 s timeout at 4x.
-  it("checks only SUV images without writing or requiring other scenes", () => {
+  it("checks only SUV images without writing or requiring other scenes", async () => {
     expect(
-      previewCliPython(`
+      await previewPython(`
 import contextlib, io, tempfile
 from unittest.mock import patch
 rp = Path('packs/yasu_ride_rp')
@@ -433,9 +441,9 @@ print(json.dumps(True))
     ).toBe(true);
   }, 87_000);
 
-  it("partitions checked outputs and owned icons across all six CLI selections", () => {
+  it("partitions checked outputs and owned icons across all six CLI selections", async () => {
     expect(
-      previewCliPython(`
+      await previewPython(`
 import contextlib, io, tempfile
 from unittest.mock import patch
 fit = r.ScreenFit(None, 1, 0, 0)
@@ -1491,43 +1499,52 @@ describe("--timing (phase durations on stderr)", () => {
   it("keeps five key=value fields in order that parse back within 0.005", async () => {
     const seconds = fc.double({ min: 0, max: 100000, noNaN: true });
     const count = fc.integer({ min: 1, max: 256 });
-    await fc.assert(
-      fc.property(
-        fc.array(fc.tuple(seconds, seconds, seconds, count, count), {
-          minLength: 1,
-          maxLength: 25,
-        }),
-        async (rows) => {
-          const lines: string[] = await previewPython(
-            `print(json.dumps([r.format_timing(*row) for row in ${JSON.stringify(rows)}]))`,
-          );
-          lines.forEach((line, i) => {
-            const [prefix, ...fields] = line.split(" ");
-            expect(prefix).toBe("PHASE_TIMING");
-            expect(fields.map((f) => f.split("=")[0])).toEqual([
-              "raster_jobs",
-              "rasterize_all",
-              "total",
-              "cpu_count",
-              "jobs",
-            ]);
-            for (const field of fields.slice(0, 3)) {
-              expect(field).toMatch(/^[a-z_]+=\d+\.\d{2}$/);
-            }
-            for (const field of fields.slice(3)) {
-              expect(field).toMatch(/^[a-z_]+=\d+$/);
-            }
-            const values = fields.map((f) => Number(f.split("=")[1]));
-            rows[i]?.forEach((v, k) => {
-              expect(
-                Math.abs((values[k] ?? Number.NaN) - v),
-              ).toBeLessThanOrEqual(0.005);
-            });
-          });
-        },
-      ),
-      { numRuns: 8 },
+    const cases = await fc.sample(
+      fc.array(fc.tuple(seconds, seconds, seconds, count, count), {
+        minLength: 1,
+        maxLength: 25,
+      }),
+      { numRuns: 20 },
     );
+    const results: string[][] = await previewPython(
+      `print(json.dumps([[r.format_timing(*row) for row in rows] for rows in json.loads(input())]))`,
+      cases,
+    );
+    expect(results).toHaveLength(cases.length);
+    cases.forEach((rows, index) => {
+      const lines = results[index] ?? [];
+      expect(lines, `case ${index}: ${JSON.stringify(rows)}`).toHaveLength(
+        rows.length,
+      );
+      lines.forEach((line, i) => {
+        const message = `case ${index}, row ${i}: ${JSON.stringify(rows[i])}`;
+        const [prefix, ...fields] = line.split(" ");
+        expect(prefix, message).toBe("PHASE_TIMING");
+        expect(
+          fields.map((f) => f.split("=")[0]),
+          message,
+        ).toEqual([
+          "raster_jobs",
+          "rasterize_all",
+          "total",
+          "cpu_count",
+          "jobs",
+        ]);
+        for (const field of fields.slice(0, 3)) {
+          expect(field, message).toMatch(/^[a-z_]+=\d+\.\d{2}$/);
+        }
+        for (const field of fields.slice(3)) {
+          expect(field, message).toMatch(/^[a-z_]+=\d+$/);
+        }
+        const values = fields.map((f) => Number(f.split("=")[1]));
+        rows[i]?.forEach((v, k) => {
+          expect(
+            Math.abs((values[k] ?? Number.NaN) - v),
+            message,
+          ).toBeLessThanOrEqual(0.005);
+        });
+      });
+    });
   });
 
   it("rejects --timing together with --gear", () => {
@@ -1551,6 +1568,7 @@ describe("--timing (phase durations on stderr)", () => {
 });
 
 describe("gear scene build", () => {
+  // The process pool timed out after 120 s inside the worker and needs a fresh interpreter.
   it("builds the same jobs in parallel as serially", () => {
     const script = [
       "import sys",

@@ -41,16 +41,14 @@ for node in ast.walk(ast.parse(path.read_text())):
 it("reuses equal material and tile pairs and assigns fresh names to distinct pairs", async () => {
   const panel = fc.tuple(fc.boolean(), fc.integer({ min: 0, max: 8 }));
   const sequence = fc.array(panel, { minLength: 2, maxLength: 22 });
-  await fc.assert(
-    fc.property(
-      fc.array(sequence, { minLength: 8, maxLength: 12 }),
-      async (cases) => {
-        await run(
-          `class Material(Enum):
+  const cases = await fc.sample(sequence, { numRuns: 120 });
+  const results = JSON.parse(
+    await run(
+      `class Material(Enum):
     FIXED = 0
     PAINT = 1
-
-for panels in json.load(sys.stdin):
+results = []
+for index, panels in enumerate(json.load(sys.stdin)):
     for owner in ("area", None):
         names = TileNames()
         taken = {"test_panel_0"} if owner is None else set()
@@ -61,49 +59,52 @@ for panels in json.load(sys.stdin):
             name, register = names.name(owner, "test", material, tile, taken.__contains__)
             key = (paint, red)
             if key in expected:
-                assert (name, register) == (expected[key], False)
+                assert (name, register) == (expected[key], False), (index, panels)
             else:
-                assert register
-                assert name == f"test_panel_{len(taken)}"
-                assert name not in taken
+                assert register, (index, panels)
+                assert name == f"test_panel_{len(taken)}", (index, panels)
+                assert name not in taken, (index, panels)
                 taken.add(name)
                 expected[key] = name
-`,
-          JSON.stringify(cases),
-        );
-      },
+    results.append(True)
+print(json.dumps(results))`,
+      JSON.stringify(cases),
     ),
-    { numRuns: 12 },
   );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });
 
 it("covers the same texels when reversing plate U and leaves swatch faces unchanged", async () => {
   const dimension = fc.integer({ min: 1, max: 32 });
   const size = fc.tuple(dimension, dimension);
-  await fc.assert(
-    fc.property(
-      fc.array(size, { minLength: 8, maxLength: 12 }),
-      async (sizes) => {
-        await run(
-          `swatch = Tex(4, 4, bytes((1, 2, 3, 255)) * 16)
+  const cases = await fc.sample(size, { numRuns: 120 });
+  const results = JSON.parse(
+    await run(
+      `swatch = Tex(4, 4, bytes((1, 2, 3, 255)) * 16)
 assert face_rects(swatch, False, reverse_plate_u=True) == face_rects(swatch, False, reverse_plate_u=False)
-for w, h in json.load(sys.stdin):
+results = []
+for index, (w, h) in enumerate(json.load(sys.stdin)):
     tile = Tex(w, h, bytes((1, 2, 3, 255)) * w * h)
     forward = face_rects(tile, True, reverse_plate_u=False)
     reverse = face_rects(tile, True, reverse_plate_u=True)
-    assert forward.keys() == reverse.keys() == {"north", "south"}
+    assert forward.keys() == reverse.keys() == {"north", "south"}, (index, w, h)
     for side, rect in forward.items():
         flipped = reverse[side]
-        assert flipped.texels() == rect.texels()
-        assert flipped.u == rect.u + rect.w
-        assert flipped.w == -rect.w
-`,
-          JSON.stringify(sizes),
-        );
-      },
+        assert flipped.texels() == rect.texels(), (index, w, h)
+        assert flipped.u == rect.u + rect.w, (index, w, h)
+        assert flipped.w == -rect.w, (index, w, h)
+    results.append(True)
+print(json.dumps(results))`,
+      JSON.stringify(cases),
     ),
-    { numRuns: 12 },
   );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });
 
 it("requires an assembly for compound rotation", async () => {

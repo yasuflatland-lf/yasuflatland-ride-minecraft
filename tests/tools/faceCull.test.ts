@@ -152,7 +152,7 @@ describe("cull_buried_faces", () => {
 
   it("handles rotated containment about a nonzero pivot and preserves slight protrusions", async () => {
     await fc.assert(
-      fc.property(
+      fc.asyncProperty(
         vector(10, 25),
         vector(-179, 179),
         async ([x, y, z], rotation) => {
@@ -177,7 +177,7 @@ describe("cull_buried_faces", () => {
 
   it("inverts the occluder's pivot rotation for a target with its own rotation", async () => {
     await fc.assert(
-      fc.property(
+      fc.asyncProperty(
         fc.integer({ min: 30, max: 70 }),
         vector(-179, 179),
         async (yaw, rotation) => {
@@ -244,7 +244,7 @@ print(json.dumps([first.removed_faces, first.removed_cubes, second.removed_faces
       { maxLength: 10 },
     );
     await fc.assert(
-      fc.property(cubes, cubes, async (a, b) => {
+      fc.asyncProperty(cubes, cubes, async (a, b) => {
         const input = geometry(a, b);
         const { first, second } = await cull(input);
         const faceCount = (group: Cube[]) =>
@@ -298,30 +298,36 @@ write_record(Outputs(), data["description"]["identifier"], ("textures/test",), r
 });
 
 describe("opaque_occluder", () => {
-  const check = (uv: Face, badIndex: number) =>
-    run<boolean>(
-      `
-pixels = bytearray([255] * (4 * 4 * 4))
-pixels[data["badIndex"] * 4 + 3] = 254
-white = (4, 4, bytes([255] * len(pixels)))
-variant = (4, 4, bytes(pixels))
-def textures(bone, cube, side):
-    assert bone == "body" and side in ("west", "south")
-    return [(white, (2, 2))] if side == "west" else [(white, (2, 2)), (variant, (2, 2))]
-print(json.dumps(opaque_occluder(textures)("body", {"uv": {"south": data["uv"], "west": data["uv"]}})))
-`,
-      { uv, badIndex },
+  const checkAll = async (uv: Face, indices: number[]) => {
+    const results = await run<boolean[]>(
+      `results = []
+for index, case in enumerate(data):
+    pixels = bytearray([255] * (4 * 4 * 4))
+    pixels[case["badIndex"] * 4 + 3] = 254
+    white = (4, 4, bytes([255] * len(pixels)))
+    variant = (4, 4, bytes(pixels))
+    def textures(bone, cube, side):
+        assert bone == "body" and side in ("west", "south"), (index, case)
+        return [(white, (2, 2))] if side == "west" else [(white, (2, 2)), (variant, (2, 2))]
+    results.append(opaque_occluder(textures)("body", {"uv": {"south": case["uv"], "west": case["uv"]}}))
+print(json.dumps(results))`,
+      indices.map((badIndex) => ({ uv, badIndex })),
     );
+    expect(results).toHaveLength(indices.length);
+    return results;
+  };
+  const check = async (uv: Face, badIndex: number) =>
+    (await checkAll(uv, [badIndex]))[0];
 
   it("rejects alpha 254 inside a scaled and flipped rectangle in any variant", async () => {
-    await fc.assert(
-      fc.property(fc.constantFrom(0, 1, 4, 5), async (badIndex) => {
-        expect(await check({ uv: [1, 1], uv_size: [-1, -1] }, badIndex)).toBe(
-          false,
-        );
-      }),
-      { numRuns: 12 },
-    );
+    const indices = await fc.sample(fc.constantFrom(0, 1, 4, 5), {
+      numRuns: 20,
+      examples: [0, 1, 4, 5],
+    });
+    const results = await checkAll({ uv: [1, 1], uv_size: [-1, -1] }, indices);
+    results.forEach((result, index) => {
+      expect(result, `case ${index}: ${indices[index]}`).toBe(false);
+    });
     expect(await check({ uv: [1, 1], uv_size: [-1, -1] }, 2)).toBe(true);
   });
 

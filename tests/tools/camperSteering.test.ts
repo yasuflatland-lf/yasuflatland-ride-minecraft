@@ -28,18 +28,26 @@ print(json.dumps(dict(bones=list(a), wheel=len(a['steering']), body=len(a['body'
   });
 
   it("translates all steering and lever geometry with the dash descriptor", async () => {
-    await fc.assert(
-      fc.property(fc.double({ min: -4, max: 4, noNaN: true }), async (dz) => {
-        const result = JSON.parse(
-          await python.run(`${setup}
-a=m.build_steering(dash,kit.REGISTRY)
-b=m.build_steering(replace(dash,face_origin=tuple(v+(${dz} if i==2 else 0) for i,v in enumerate(dash.face_origin)),column_entry=tuple(v+(${dz} if i==2 else 0) for i,v in enumerate(dash.column_entry))),kit.REGISTRY)
-print(json.dumps(all(abs(y['origin'][2]-x['origin'][2]-${dz})<1e-8 and all(abs(a-b)<1e-8 for a,b in zip(x['size'],y['size'])) and x['uv']==y['uv'] for k in a for x,y in zip(a[k],b[k]))))`),
-        );
-        expect(result).toBe(true);
-      }),
-      { numRuns: 15, examples: [[1], [-4], [4], [6.2990430649279006e-9]] },
+    const cases = await fc.sample(fc.double({ min: -4, max: 4, noNaN: true }), {
+      numRuns: 20,
+      examples: [1, -4, 4, 6.2990430649279006e-9],
+    });
+    const results = JSON.parse(
+      await python.run(
+        `${setup}
+results = []
+for index, dz in enumerate(json.loads(input())):
+    a=m.build_steering(dash,kit.REGISTRY)
+    b=m.build_steering(replace(dash,face_origin=tuple(v+(dz if i==2 else 0) for i,v in enumerate(dash.face_origin)),column_entry=tuple(v+(dz if i==2 else 0) for i,v in enumerate(dash.column_entry))),kit.REGISTRY)
+    results.append(all(abs(y['origin'][2]-x['origin'][2]-dz)<1e-8 and all(abs(a-b)<1e-8 for a,b in zip(x['size'],y['size'])) and x['uv']==y['uv'] for k in a for x,y in zip(a[k],b[k])))
+print(json.dumps(results))`,
+        JSON.stringify(cases),
+      ),
     );
+    expect(results).toHaveLength(cases.length);
+    results.forEach((result: unknown, index: number) => {
+      expect(result, `case ${index}: ${cases[index]}`).toBe(true);
+    });
   });
 
   it("resolves every face inside a registered region without private atlas offsets", async () => {

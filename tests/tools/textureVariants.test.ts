@@ -29,10 +29,17 @@ interface RunOptions {
 }
 
 // Textures are 1x1, so each content is one RGBA texel written as 8 hex digits.
-const run = async (
-  variants: (Omit<VariantInput, "mer"> & { mer: string | number[] | null })[],
-  { seed = [], check = false, retired = [] }: RunOptions = {},
-): Promise<Result> => {
+type Variants = (Omit<VariantInput, "mer"> & {
+  mer: string | number[] | null;
+})[];
+const runAll = async (
+  requests: {
+    variants: Variants;
+    seed: string[];
+    check: boolean;
+    retired: string[];
+  }[],
+): Promise<Result[]> => {
   const script = [
     "import json, sys, tempfile",
     "from pathlib import Path",
@@ -41,36 +48,45 @@ const run = async (
     "tv = load_tool('texture_variants')",
     "io = load_tool('texture_io')",
     "png = load_tool('render_preview').read_png_bytes",
-    "request = json.loads(sys.stdin.read())",
-    "items = request['variants']",
-    "variants = [tv.Variant(v['name'], bytes.fromhex(v['color']),",
-    "                       tv.UniformMer(load_tool('mer').Mer(*v['mer'])) if isinstance(v['mer'], list)",
-    "                       else None if v['mer'] is None else bytes.fromhex(v['mer'])) for v in items]",
-    "with tempfile.TemporaryDirectory() as directory:",
-    "    d = Path(directory)",
-    "    seeder = io.Outputs(False)",
-    "    for name in request['seed']:",
-    "        if name.endswith('.png'):",
-    "            seeder.rgba(d / name, 1, 1, bytes(4))",
-    "        else:",
-    "            seeder.json(d / name, io.texture_set_doc('old', 'old_mer'))",
-    "    out = io.Outputs(request['check'])",
-    "    result = tv.write_variants(out, d, 'kind', 1, 1, variants, retired=request['retired'])",
-    "    files = {p.stem: png(p)[2].hex() for p in sorted(d.glob('*.png'))}",
-    "    sets = {p.name[:-len('.texture_set.json')]: json.loads(p.read_text())['minecraft:texture_set']",
-    "            for p in sorted(d.glob('*.texture_set.json'))}",
-    "    print(json.dumps({'colorOf': dict(result.color_of), 'merOf': dict(result.mer_of),",
-    "                      'stored': list(result.stored()), 'files': files,",
-    "                      'sets': {k: {'color': v['color'], 'mer': v['metalness_emissive_roughness']}",
-    "                               for k, v in sets.items()},",
-    "                      'stale': [entry.replace(str(d) + '/', '') for entry in out.stale]}))",
+    "results = []",
+    "for request in json.loads(sys.stdin.read()):",
+    "    items = request['variants']",
+    "    variants = [tv.Variant(v['name'], bytes.fromhex(v['color']),",
+    "                           tv.UniformMer(load_tool('mer').Mer(*v['mer'])) if isinstance(v['mer'], list)",
+    "                           else None if v['mer'] is None else bytes.fromhex(v['mer'])) for v in items]",
+    "    with tempfile.TemporaryDirectory() as directory:",
+    "        d = Path(directory)",
+    "        seeder = io.Outputs(False)",
+    "        for name in request['seed']:",
+    "            if name.endswith('.png'):",
+    "                seeder.rgba(d / name, 1, 1, bytes(4))",
+    "            else:",
+    "                seeder.json(d / name, io.texture_set_doc('old', 'old_mer'))",
+    "        out = io.Outputs(request['check'])",
+    "        result = tv.write_variants(out, d, 'kind', 1, 1, variants, retired=request['retired'])",
+    "        files = {p.stem: png(p)[2].hex() for p in sorted(d.glob('*.png'))}",
+    "        sets = {p.name[:-len('.texture_set.json')]: json.loads(p.read_text())['minecraft:texture_set']",
+    "                for p in sorted(d.glob('*.texture_set.json'))}",
+    "        results.append({'colorOf': dict(result.color_of), 'merOf': dict(result.mer_of),",
+    "                          'stored': list(result.stored()), 'files': files,",
+    "                          'sets': {k: {'color': v['color'], 'mer': v['metalness_emissive_roughness']}",
+    "                                   for k, v in sets.items()},",
+    "                          'stale': [entry.replace(str(d) + '/', '') for entry in out.stale]})",
+    "print(json.dumps(results))",
   ].join("\n");
-  return JSON.parse(
-    await python.run(
-      script,
-      JSON.stringify({ variants, seed, check, retired }),
-    ),
+  const results = JSON.parse(
+    await python.run(script, JSON.stringify(requests)),
   );
+  expect(results).toHaveLength(requests.length);
+  return results;
+};
+const run = async (
+  variants: Variants,
+  { seed = [], check = false, retired = [] }: RunOptions = {},
+): Promise<Result> => {
+  const [result] = await runAll([{ variants, seed, check, retired }]);
+  if (!result) throw new Error("Missing variant result");
+  return result;
 };
 
 const texel = fc
@@ -124,7 +140,7 @@ const storedNames = (variants: VariantInput[]): string[] => {
 describe("texture variants writer", () => {
   it("stores each distinct content once and resolves every variant to its own bytes", async () => {
     await fc.assert(
-      fc.property(variantList, async (variants) => {
+      fc.asyncProperty(variantList, async (variants) => {
         const names = storedNames(variants);
         if (new Set(names).size !== names.length) {
           await expect(run(variants)).rejects.toThrow(/collide/);
@@ -186,34 +202,48 @@ describe("texture variants writer", () => {
   });
 
   it("stores uniform MER values without maps and deduplicates by value", async () => {
-    await fc.assert(
-      fc.property(fc.integer({ min: 0, max: 254 }), async (roughness) => {
-        const variants = [
-          { name: "a", color: "010000ff", mer: [0, 0, roughness] },
-          { name: "b", color: "010000ff", mer: [0, 0, roughness] },
-          { name: "c", color: "010000ff", mer: [0, 0, roughness + 1] },
-        ];
-        const seed = [
-          "kind_mer.png",
-          "a_mer.png",
-          "b.png",
-          "b.texture_set.json",
-        ];
-        const result = await run(variants, { seed });
-        expect(result.colorOf).toEqual({ a: "a", b: "a", c: "c" });
-        expect(result.stored).toEqual(["a", "c"]);
-        expect(Object.keys(result.files)).toEqual(["a", "c"]);
-        expect(result.sets).toEqual({
-          a: { color: "a", mer: [0, 0, roughness] },
-          c: { color: "c", mer: [0, 0, roughness + 1] },
-        });
-        const checked = await run(variants, { seed, check: true });
-        for (const name of seed) {
-          expect(checked.stale).toContain(`${name} (no longer generated)`);
-        }
-      }),
-      { numRuns: 10 },
-    );
+    const cases = await fc.sample(fc.integer({ min: 0, max: 254 }), {
+      numRuns: 20,
+    });
+    const seed = ["kind_mer.png", "a_mer.png", "b.png", "b.texture_set.json"];
+    const requests = cases.flatMap((roughness) => {
+      const variants = [
+        { name: "a", color: "010000ff", mer: [0, 0, roughness] },
+        { name: "b", color: "010000ff", mer: [0, 0, roughness] },
+        { name: "c", color: "010000ff", mer: [0, 0, roughness + 1] },
+      ];
+      return [false, true].map((check) => ({
+        variants,
+        seed,
+        check,
+        retired: [],
+      }));
+    });
+    const results = await runAll(requests);
+    expect(results).toHaveLength(cases.length * 2);
+    cases.forEach((roughness, index) => {
+      const message = `case ${index}: ${roughness}`;
+      const result = results[index * 2];
+      const checked = results[index * 2 + 1];
+      if (!result || !checked) throw new Error(`Missing result for ${message}`);
+      expect(result.colorOf, message).toEqual({
+        a: "a",
+        b: "a",
+        c: "c",
+      });
+      expect(result.stored, message).toEqual(["a", "c"]);
+      expect(Object.keys(result.files), message).toEqual(["a", "c"]);
+      expect(result.sets, message).toEqual({
+        a: { color: "a", mer: [0, 0, roughness] },
+        c: { color: "c", mer: [0, 0, roughness + 1] },
+      });
+
+      for (const name of seed) {
+        expect(checked.stale, message).toContain(
+          `${name} (no longer generated)`,
+        );
+      }
+    });
   });
 
   it("rejects a derived MER name that equals another variant name", async () => {

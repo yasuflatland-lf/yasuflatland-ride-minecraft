@@ -110,7 +110,6 @@ describe("Resource Pack source changes", () => {
           }),
         ).toContain("ADR 0015");
       }),
-      { numRuns: 5 },
     );
   });
 

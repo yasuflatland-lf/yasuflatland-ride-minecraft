@@ -180,10 +180,16 @@ describe("approach", () => {
 
   it("lands exactly on the target when it is within one step", async () => {
     await fc.assert(
-      fc.property(n, n, step, step, (prev, target, up, down) => {
-        fc.pre(target > prev ? target - prev <= up : prev - target <= down);
-        expect(approach(prev, target, up, down)).toBeCloseTo(target, 9);
-      }),
+      fc.property(
+        n,
+        step,
+        step,
+        fc.double({ min: -1, max: 1, noNaN: true }),
+        (prev, up, down, fraction) => {
+          const target = prev + fraction * (fraction > 0 ? up : down);
+          expect(approach(prev, target, up, down)).toBeCloseTo(target, 9);
+        },
+      ),
     );
   });
 

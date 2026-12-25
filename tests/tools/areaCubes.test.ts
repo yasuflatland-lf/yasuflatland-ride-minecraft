@@ -1,5 +1,5 @@
 import * as fc from "fast-check";
-import { afterAll, it } from "vitest";
+import { afterAll, expect, it } from "vitest";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const python = startPythonWorker();
@@ -45,12 +45,11 @@ it("merges bones and assembly members in call order", async () => {
     minLength: 2,
     maxLength: 8,
   });
-  await fc.assert(
-    fc.property(
-      fc.array(areas, { minLength: 8, maxLength: 12 }),
-      async (cases) => {
-        await run(
-          `for areas in json.load(sys.stdin):
+  const cases = await fc.sample(areas, { numRuns: 120 });
+  const results = JSON.parse(
+    await run(
+      `results = []
+for index, areas in enumerate(json.load(sys.stdin)):
     merged = AreaCubes()
     cubes = [(bone, assembly, {"id": [area_index, cube_index]})
              for area_index, entries in enumerate(areas)
@@ -60,24 +59,26 @@ it("merges bones and assembly members in call order", async () => {
         for bone, assembly, cube in cubes:
             if cube["id"][0] == area_index:
                 area.add(bone, cube, assembly)
-        assert merged.merge(area) is merged
+        assert merged.merge(area) is merged, (index, areas)
     bones = list(dict.fromkeys(bone for bone, _, _ in cubes))
     assemblies = list(dict.fromkeys(name for _, name, _ in cubes if name is not None))
-    assert list(merged) == bones
-    assert list(merged.assemblies) == assemblies
+    assert list(merged) == bones, (index, areas)
+    assert list(merged.assemblies) == assemblies, (index, areas)
     for bone in bones:
-        assert merged[bone] == [cube for key, _, cube in cubes if key == bone]
+        assert merged[bone] == [cube for key, _, cube in cubes if key == bone], (index, areas)
     for name in assemblies:
         members = [cube for _, assembly, cube in cubes if assembly == name]
-        assert merged.assemblies[name] == members
-        assert all(actual is expected for actual, expected in zip(merged.assemblies[name], members))
-`,
-          JSON.stringify(cases),
-        );
-      },
+        assert merged.assemblies[name] == members, (index, areas)
+        assert all(actual is expected for actual, expected in zip(merged.assemblies[name], members)), (index, areas)
+    results.append(True)
+print(json.dumps(results))`,
+      JSON.stringify(cases),
     ),
-    { numRuns: 12 },
   );
+  expect(results).toHaveLength(cases.length);
+  results.forEach((result: unknown, index: number) => {
+    expect(result, `case ${index}: ${JSON.stringify(cases[index])}`).toBe(true);
+  });
 });
 
 it("keeps the original lists supplied by mapping and keyword bones", async () => {

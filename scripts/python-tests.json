@@ -43,7 +43,7 @@
     "tests/tools/itemTexture.test.ts": { "count": 1, "reason": "existing" },
     "tests/tools/monitor.test.ts": { "count": 3, "reason": "cli" },
     "tests/tools/previewManifest.test.ts": { "count": 1, "reason": "existing" },
-    "tests/tools/renderPreview.test.ts": { "count": 7, "reason": "cli" },
+    "tests/tools/renderPreview.test.ts": { "count": 6, "reason": "cli" },
     "tests/tools/runGeneratorsOwnership.test.ts": {
       "count": 1,
       "reason": "cli"

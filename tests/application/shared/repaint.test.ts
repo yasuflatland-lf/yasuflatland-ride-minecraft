@@ -106,15 +106,23 @@ describe("Repaint", () => {
   });
   it("keeps the dye when the shown colors are equal, including variant zero", async () => {
     await fc.assert(
-      fc.property(paint, paint, paint, (from, to, def) => {
-        fc.pre(effectivePaint(from, def) === effectivePaint(to, def));
-        const { world, repaint } = setup(from, def);
-        expect(repaint.execute(command(to))).toBe(false);
-        expect(world.calls).toEqual([]);
-        const defaultCase = setup("khaki", to);
-        expect(defaultCase.repaint.execute(command(to))).toBe(false);
-        expect(defaultCase.world.calls).toEqual([]);
-      }),
+      fc.property(
+        paint,
+        paint,
+        fc.boolean(),
+        fc.boolean(),
+        (shown, fallback, fromDefault, toDefault) => {
+          const def = fromDefault || toDefault ? shown : fallback;
+          const from = fromDefault ? PAINTS[0] : shown;
+          const to = toDefault ? PAINTS[0] : shown;
+          const { world, repaint } = setup(from, def);
+          expect(repaint.execute(command(to))).toBe(false);
+          expect(world.calls).toEqual([]);
+          const defaultCase = setup("khaki", to);
+          expect(defaultCase.repaint.execute(command(to))).toBe(false);
+          expect(defaultCase.world.calls).toEqual([]);
+        },
+      ),
     );
   });
   it("does nothing when either paint or default paint is missing", async () => {

@@ -465,7 +465,6 @@ describe("riderOrder (ADR 0120)", () => {
         );
         expect(order).toHaveLength(last + 1);
         for (const [i, id] of order.entries()) expect(id).toBe(seats[i]);
-        if (order.length > 0) expect(order.at(-1)).toBeDefined();
       }),
     );
   });
