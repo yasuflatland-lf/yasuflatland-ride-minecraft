@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf, boxWithHeight } from "../../../src/domain/build/box";
+import { boxWithHeight, cellBox } from "../../../src/domain/build/box";
 import {
   borrowedClipboard,
   clipboardOf,
@@ -67,7 +67,7 @@ const snapshotAt = (n: number): UndoEntry => ({
   kind: "snapshot",
   snapshot: {
     dimensionId: dim,
-    box: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 1, z: 1 })),
+    box: cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 1, z: 1 })),
     handle: handleOf(n),
   },
 });
@@ -108,7 +108,7 @@ describe("build session helpers", () => {
     s.startNewCopy();
     expect(s.liftPaste(1)).toBe(false);
   });
-  const sourceSelection = selectionOf(dim, boxOf(from, to), stone);
+  const sourceSelection = selectionOf(dim, cellBox(from, to), stone);
   function copyOwned(session: BuildSession, n: number) {
     session.completeCopy(
       sourceSelection,
@@ -189,7 +189,7 @@ describe("build session helpers", () => {
     selectBetween(session, corners);
     expect(session.flow).toMatchObject({
       kind: "selected",
-      selection: { box: boxOf(from, to) },
+      selection: { box: cellBox(from, to) },
     });
   });
 
@@ -200,7 +200,7 @@ describe("build session helpers", () => {
     expect(session.confirmTappedSpan(OVERWORLD_RANGE)).toBe(true);
     expect(session.flow).toMatchObject({
       kind: "selected",
-      selection: { box: boxOf(from, to) },
+      selection: { box: cellBox(from, to) },
     });
     expect(session.confirmTappedSpan(OVERWORLD_RANGE)).toBe(false);
   });
@@ -238,7 +238,7 @@ describe("build session helpers", () => {
 
   it("holdClipboard starts aiming the copied selection", () => {
     const session = builder();
-    const selection = selectionOf(dim, boxOf(from, to), stone);
+    const selection = selectionOf(dim, cellBox(from, to), stone);
     const clipboard = structureClipboard(selection.box, () => stone);
     copyToClipboard(session, selection, clipboard);
     expect(session.flow.kind).toBe("pasteAim");
@@ -280,7 +280,7 @@ describe("undo history", () => {
   });
 
   it("does not add an empty record", () => {
-    const before = boxOf(
+    const before = cellBox(
       cellOf({ x: 0, y: 0, z: 0 }),
       cellOf({ x: 1, y: 0, z: 1 }),
     );
@@ -513,7 +513,7 @@ const coordinate = fc.integer({ min: -10, max: 10 });
 const cellArb = fc
   .record({ x: coordinate, y: coordinate, z: coordinate })
   .map(cellOf);
-const boxArb = fc.tuple(cellArb, cellArb).map(([a, b]) => boxOf(a, b));
+const boxArb = fc.tuple(cellArb, cellArb).map(([a, b]) => cellBox(a, b));
 const dimensionArb = fc.string().map(asDimensionId);
 const clipboardArb = boxArb.map((box) => structureClipboard(box, () => stone));
 const flowKinds = [
@@ -620,7 +620,7 @@ it("resumes only idle and selected clipboards at the copied facing", async () =>
   await fc.assert(
     fc.property(flowArb, (input) => {
       const { from, dimensionId } = input;
-      const selection = selectionOf(dimensionId, boxOf(from, from), stone);
+      const selection = selectionOf(dimensionId, cellBox(from, from), stone);
       const clipboard = structureClipboard(selection.box);
       for (const kind of flowKinds) {
         for (const held of [false, true]) {
@@ -655,7 +655,7 @@ it("resumes only idle and selected clipboards at the copied facing", async () =>
 it("activates paste aiming for a delayed Copy and leaves after six ticks without a build item", () => {
   const session = new BuildSession(asPlayerId("builder"));
   const point = cellOf({ x: 0, y: 64, z: 0 });
-  const box = boxOf(point, point);
+  const box = cellBox(point, point);
   session.completeCopy(selectionOf(dim, box, stone), structureClipboard(box));
   expect(session.flow.kind).toBe("pasteAim");
   expect(session.isInBuildMode).toBe(true);
@@ -684,7 +684,7 @@ it("completeCopy replaces the clipboard and box and enters paste aiming from any
         session.confirmBox(
           selectionOf(
             dim,
-            boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
+            cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
             stone,
           ),
         );
@@ -713,7 +713,7 @@ it("completeCopy replaces the clipboard and box and enters paste aiming from any
 it("leaveBuildMode discards the clipboard in every flow and is idempotent", async () => {
   const idle = new BuildSession(asPlayerId("p1"));
   const cell = cellOf({ x: 0, y: 64, z: 0 });
-  idle.confirmBox(selectionOf(dim, boxOf(cell, cell), stone));
+  idle.confirmBox(selectionOf(dim, cellBox(cell, cell), stone));
   idle.leaveBuildMode();
   expect(idle.confirmedBox).toBeUndefined();
 
@@ -745,7 +745,7 @@ it("leaveBuildMode discards the clipboard in every flow and is idempotent", asyn
 
 it("uses the six-layer bounds for Copy after editing a filled floor's height", () => {
   const session = new BuildSession(asPlayerId("builder"));
-  const floor = boxOf(
+  const floor = cellBox(
     cellOf({ x: 0, y: 64, z: 0 }),
     cellOf({ x: 3, y: 64, z: 3 }),
   );
@@ -812,7 +812,7 @@ it("releases only replaced or cleared structure handles and retains identical ha
       fc.constantFrom("clearClipboard", "endPasting", "leaveBuildMode"),
       (first, second, exit) => {
         const session = new BuildSession(asPlayerId("builder"));
-        const box = boxOf(
+        const box = cellBox(
           cellOf({ x: 0, y: 0, z: 0 }),
           cellOf({ x: 0, y: 0, z: 0 }),
         );
@@ -868,7 +868,7 @@ it("confirms a box as an active root selection with matching Copy bounds", async
 it("uses the supplied taps even when replacing a selected box, and defaults to idle", async () => {
   await fc.assert(
     fc.property(cellArb, cellArb, (from, to) => {
-      const box = boxOf(from, to);
+      const box = cellBox(from, to);
       const session = new BuildSession(asPlayerId("p1"));
       const selection = selectionOf(dim, box, stone);
       selectBetween(session, {
@@ -902,7 +902,7 @@ it("confirming a box from a selection or terrain confirmation keeps the tapped p
       fc.constantFrom("selected" as const, "terrainConfirm" as const),
       (from, to, height, kind) => {
         const session = new BuildSession(asPlayerId("p1"));
-        const selection = selectionOf(dim, boxOf(from, to), stone);
+        const selection = selectionOf(dim, cellBox(from, to), stone);
         selectBetween(session, { dimensionId: dim, from, to, material: stone });
         if (kind === "selected") {
           if (shapeMenu(session.flow).some(({ id }) => id === "buildShape"))
@@ -964,7 +964,7 @@ it("advances rotation selections and only updates confirmed boxes in the same di
       fc.boolean(),
       (x, sameDimension) => {
         const session = new BuildSession(asPlayerId("alex"));
-        const box = boxOf(
+        const box = cellBox(
           cellOf({ x, y: 0, z: 0 }),
           cellOf({ x: x + 4, y: 2, z: 1 }),
         );
@@ -1005,7 +1005,7 @@ it.each(["endPasting", "leaveBuildMode", "clearSelection"] as const)(
     await fc.assert(
       fc.property(recordArb, (record) => {
         const session = new BuildSession(asPlayerId("alex"));
-        const box = boxOf(
+        const box = cellBox(
           cellOf({ x: 0, y: 0, z: 0 }),
           cellOf({ x: 4, y: 2, z: 1 }),
         );

@@ -8,7 +8,7 @@ import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteT
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf, cellsOf } from "../../../src/domain/build/box";
+import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import type { QuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
@@ -49,7 +49,7 @@ function setup(block: Cell, turn: QuarterTurn) {
   const session = repo.getOrCreate(playerId);
   const feedback = new FakeFeedback();
   const players = new FakeBuildPlayers();
-  const source = boxOf(
+  const source = cellBox(
     cellOf({ x: 0, y: 0, z: 0 }),
     cellOf({ x: 1, y: 1, z: 3 }),
   );

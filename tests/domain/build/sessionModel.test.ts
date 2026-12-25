@@ -4,7 +4,6 @@ import type { Ray } from "../../../src/domain/build/aim/aim";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import {
-  boxOf,
   boxWithHeight,
   type CellBox,
   cellBox,
@@ -148,7 +147,7 @@ const taps = fc.oneof(
   ),
 );
 
-const boxes = fc.tuple(cell, cell).map(([from, to]) => boxOf(from, to));
+const boxes = fc.tuple(cell, cell).map(([from, to]) => cellBox(from, to));
 const confirmBox = fc.tuple(boxes, fc.boolean()).map(([box, selected]) =>
   command(`confirmBox(${fc.stringify(box)}, selected=${selected})`, (s) => {
     const selection = selectionOf(dimensionId, box, stone);
@@ -171,7 +170,11 @@ const copy = fc.tuple(cell, cell).map(([point1, point2]) =>
   command(
     `completeCopy(${fc.stringify([point1, point2])})`,
     (session, model) => {
-      const selection = selectionOf(dimensionId, boxOf(point1, point2), stone);
+      const selection = selectionOf(
+        dimensionId,
+        cellBox(point1, point2),
+        stone,
+      );
       session.completeCopy(
         selection,
         clipboardOf({
@@ -219,7 +222,7 @@ it("clears the filled row on release after Stairs, Cancel and Build Undo", () =>
   const model: Model = { created: [], released: new Set(), consumed: [] };
   const from = cellOf({ x: 0, y: 64, z: 0 });
   const to = cellOf({ x: 3, y: 64, z: 0 });
-  const selection = selectionOf(dimensionId, boxOf(from, to), stone);
+  const selection = selectionOf(dimensionId, cellBox(from, to), stone);
   real.confirmBox(selection, { from, to });
   expect(real.chooseStairs("stairs")).toBeUndefined();
   expect(real.backToAiming()).toBe(true);

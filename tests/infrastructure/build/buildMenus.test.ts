@@ -3,7 +3,7 @@ import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import {
   buildMenu,
@@ -174,7 +174,7 @@ function select(
 }
 
 function enterPaste(session: BuildSession) {
-  const box = boxOf(from, from);
+  const box = cellBox(from, from);
   return copyToClipboard(
     session,
     selectionOf(overworld, box, stone),
@@ -301,7 +301,7 @@ it("shows exactly the applicable utility entries", async () => {
       async (confirmed, clipboard, history, aiming) => {
         const { session, menus, player } = setup();
         session.clearSelection();
-        const box = boxOf(from, to);
+        const box = cellBox(from, to);
         if (confirmed) session.confirmBox(selectionOf(overworld, box, stone));
         if (clipboard)
           holdClipboard(
@@ -402,7 +402,7 @@ it("opens no form for an idle session without history or a confirmed box", async
 
 it("keeps the confirmed box after utility dismissal and forgets it on Clear", async () => {
   const { session, menus, player } = setup();
-  const selection = selectionOf(overworld, boxOf(from, to), stone);
+  const selection = selectionOf(overworld, cellBox(from, to), stone);
   session.confirmBox(selection);
   ui.answers.push({ canceled: true });
   await menus.showUtilityMenu(player);
@@ -759,8 +759,8 @@ it("labels New copy and dispatches it through the paste menu with or without his
       ui.forms.length = 0;
       const { session, menus, player, cases } = setup();
       session.completeCopy(
-        selectionOf(overworld, boxOf(from, from), stone),
-        structureClipboard(boxOf(from, from), () => stone),
+        selectionOf(overworld, cellBox(from, from), stone),
+        structureClipboard(cellBox(from, from), () => stone),
       );
       const clipboard = session.clipboard;
       if (history)

@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { AIR } from "../../../src/domain/build/blockState";
-import { boxOf, cellBox } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import {
   EMPTY_HISTORY,
   takeLast,
@@ -86,9 +86,9 @@ it("take then put back restores every entry in order without trimming or replaci
 it("retains optional pre-edit selections on the newest entries after eviction", async () => {
   const selectionChange = fc.option(
     fc.tuple(cell, cell, cell, cell).map(([a, b, c, d]) => ({
-      before: boxOf(a, b),
+      before: cellBox(a, b),
       beforeTaps: { from: a, to: b },
-      after: boxOf(c, d),
+      after: cellBox(c, d),
     })),
     { nil: undefined },
   );

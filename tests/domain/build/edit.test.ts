@@ -5,7 +5,7 @@ import {
   blockStateOf,
   type StateValue,
 } from "../../../src/domain/build/blockState";
-import { boxOf, cellsOf } from "../../../src/domain/build/box";
+import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import {
   type AppliedChange,
   undoPlan,
@@ -29,7 +29,7 @@ const smallCell = fc
     z: fc.integer({ min: -5, max: 5 }),
   })
   .map(cellOf);
-const smallBox = fc.tuple(smallCell, smallCell).map(([a, b]) => boxOf(a, b));
+const smallBox = fc.tuple(smallCell, smallCell).map(([a, b]) => cellBox(a, b));
 const stateArb: fc.Arbitrary<BlockState> = fc
   .tuple(
     fc.constantFrom("minecraft:stone", "minecraft:dirt", "minecraft:air"),
@@ -62,7 +62,7 @@ describe("edit planning", () => {
         fc.integer({ min: 1, max: 8 }),
         stateArb,
         (box, height, state) => {
-          const base = boxOf(box.min, { ...box.max, y: box.min.y });
+          const base = cellBox(box.min, { ...box.max, y: box.min.y });
           const plan = [
             ...planHeighted(
               { kind: "cube", base, height },
@@ -163,7 +163,7 @@ it("roof plans have exactly the roof count and selected material", async () => {
       stateArb,
       (box, height, kind, hollow, state) => {
         const spec = {
-          base: boxOf(box.min, { ...box.max, y: box.min.y }),
+          base: cellBox(box.min, { ...box.max, y: box.min.y }),
           height,
           kind,
           style: "stepped" as const,
