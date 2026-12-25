@@ -241,6 +241,7 @@ import { riderResistanceLevel } from "./riderResistance";
 import {
   bulldozerPaveCourse,
   bulldozerPaveFlight,
+  bulldozerPaveHop,
   bulldozerPaveNoBlock,
   bulldozerPaveStepDown,
   bulldozerPaveWater,
@@ -401,6 +402,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   bulldozer_tools: bulldozerTools,
   bulldozer_pave_course: bulldozerPaveCourse,
   bulldozer_pave_wide: bulldozerPaveWide,
+  bulldozer_pave_hop: bulldozerPaveHop,
   bulldozer_pave_step_down: bulldozerPaveStepDown,
   bulldozer_pave_water: bulldozerPaveWater,
   bulldozer_pave_flight: bulldozerPaveFlight,
