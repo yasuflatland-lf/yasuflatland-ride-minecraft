@@ -1,10 +1,18 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { DOOR_BY_SEAT } from "../../src/domain/vehicle/kinds/suv/entity";
+import { doorCommands } from "../../src/domain/vehicle/kinds/suv/entity";
 import { SUV_PROFILE } from "../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_SPEC } from "../../src/domain/vehicle/kinds/suv/spec";
+import { seatIndex } from "../../src/domain/vehicle/seats";
 import { turnedCorners } from "../support/geometry";
 
+const doors = SUV_PROFILE.seats.positions.map((_, seat) => {
+  const animation = doorCommands(seatIndex(seat)).find(
+    (command) => command.type === "playAnimation",
+  );
+  if (!animation) throw new Error(`No door animation for seat ${seat}`);
+  return animation.name;
+});
 type Vec3 = [number, number, number];
 
 interface Cube {
@@ -63,7 +71,7 @@ describe("SUV model (ADR 0009)", () => {
       "wheel_fr",
       "wheel_rl",
       "wheel_rr",
-      ...DOOR_BY_SEAT,
+      ...doors,
       "seat_0",
       "seat_1",
       "seat_2",
@@ -94,7 +102,7 @@ describe("SUV model (ADR 0009)", () => {
   it("puts each seat, its door and the same-side wheels on the side SUV_PROFILE.seats.positions names", () => {
     for (const [i, seat] of SUV_PROFILE.seats.positions.entries()) {
       const side = Math.sign(seat.x);
-      const door = DOOR_BY_SEAT[i] ?? "";
+      const door = doors[i] ?? "";
       const letter = door.at(-1);
       expect(Math.sign(pivot(`seat_${i}`)[0]), `seat_${i}`).toBe(side);
       expect(Math.sign(pivot(door)[0]), door).toBe(side);
@@ -108,14 +116,14 @@ describe("SUV model (ADR 0009)", () => {
   });
 
   it("has an open/close animation for each door", () => {
-    for (const d of DOOR_BY_SEAT)
+    for (const d of doors)
       expect(anims[`animation.yasu_ride.suv.${d}`].bones[d]).toBeDefined();
   });
 
   // A positive y rotation turns +z toward +x, as seen in game: +70 on the right
   // doors (geometry x < 0, panel toward +z) swung them into the cabin.
   it("swings each door outward from the body", () => {
-    for (const d of DOOR_BY_SEAT) {
+    for (const d of doors) {
       const keys = Object.values<Vec3>(
         anims[`animation.yasu_ride.suv.${d}`].bones[d].rotation,
       );
@@ -179,7 +187,7 @@ describe("SUV model (ADR 0009)", () => {
       "windows_sealed",
       "headlights",
       "tail_lights",
-      ...DOOR_BY_SEAT,
+      ...doors,
     ])
       expect(bones.get(name)?.parent).toBe("body");
   });

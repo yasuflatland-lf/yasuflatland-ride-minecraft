@@ -14,13 +14,18 @@ vi.mock("@minecraft/server", async () =>
 beforeEach(() => resetFakeBedrock());
 
 it("answers only valid server requests with picker names in request order", () => {
-  const execute = vi.fn(() =>
-    ["a", "c"].map((name) => ({
+  const rows = (names: string[]) =>
+    names.map((name) => ({
       name: structureHandle(name),
       size: { x: 1, y: 1, z: 1 },
-    })),
-  );
-  registerTestStructures({ execute });
+    }));
+  const firstStep = vi.fn(() => ({
+    packs: ["pack"],
+    direct: rows(["a"]),
+    typed: rows(["c"]),
+  }));
+  const rowsOf = vi.fn((pack: string) => rows([`${pack}:cabin`]));
+  registerTestStructures({ firstStep, rowsOf });
   const subscription = onScriptEventReceive.mock.calls[0];
   assert.isDefined(subscription);
   const [receive, options] = subscription;
@@ -28,7 +33,7 @@ it("answers only valid server requests with picker names in request order", () =
   const event = {
     id: "yasu_build:test_structures",
     sourceType: "Server",
-    message: '{"token":"t1","names":["c","b","a"]}',
+    message: '{"token":"t1","names":["c","b","pack:cabin","other:cabin","a"]}',
   };
   receive({ ...event, sourceType: "Entity" });
   receive({ ...event, id: "yasu_build:test_mode" });
@@ -42,10 +47,12 @@ it("answers only valid server requests with picker names in request order", () =
     receive({ ...event, message });
   }
   expect(system.sendScriptEvent).not.toHaveBeenCalled();
-  expect(execute).not.toHaveBeenCalled();
+  expect(firstStep).not.toHaveBeenCalled();
+  expect(rowsOf).not.toHaveBeenCalled();
   receive(event);
+  expect(rowsOf).toHaveBeenCalledExactlyOnceWith("pack");
   expect(system.sendScriptEvent).toHaveBeenCalledExactlyOnceWith(
     "yasu_build:test_structures_result",
-    '{"token":"t1","listed":["c","a"]}',
+    '{"token":"t1","listed":["c","pack:cabin","a"]}',
   );
 });

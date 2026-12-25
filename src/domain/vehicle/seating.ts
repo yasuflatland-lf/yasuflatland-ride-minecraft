@@ -2,26 +2,34 @@ import type { PlayerId } from "../shared/ids";
 // Which rider sits where and who drives (ADR 0128, ADR 0223).
 import { distanceXZ, type Vec2 } from "../shared/vec";
 import type { SeatLayout } from "./profile";
-import { DRIVER_SEAT, nearestSeat, toLocal } from "./seats";
+import {
+  DRIVER_SEAT,
+  type EngineSlot,
+  nearestSeat,
+  type SeatIndex,
+  seatIndex,
+  seatOfSlot,
+  toLocal,
+} from "./seats";
 
 export interface RiderPos {
   id: PlayerId;
   offset: Vec2;
   /** The rider's index in the engine's rider list (ADR 0223). */
-  slot: number;
+  slot: EngineSlot;
 }
 
 /** A rider who left their seat since the last update. */
 export interface SeatLeaver {
   readonly id: PlayerId;
-  readonly seat: number;
+  readonly seat: SeatIndex;
 }
 
 interface SeatingUpdate<R extends RiderPos> {
   /** Riders who left since the last update, with the seat each had, ascending by seat. */
   readonly left: readonly SeatLeaver[];
   /** Settled seats of riders who had no settled seat at the last update, ascending. */
-  readonly boarded: readonly number[];
+  readonly boarded: readonly SeatIndex[];
   readonly driver: R | undefined;
   /** True when `driver` is defined and was not the driver before this update. */
   readonly mounted: boolean;
@@ -29,7 +37,7 @@ interface SeatingUpdate<R extends RiderPos> {
 
 /** The riders in `seats` that `others` does not contain, ascending by seat. */
 function ridersNotIn(
-  seats: ReadonlyMap<PlayerId, number>,
+  seats: ReadonlyMap<PlayerId, SeatIndex>,
   others: { has(id: PlayerId): boolean },
 ): SeatLeaver[] {
   return [...seats]
@@ -40,14 +48,14 @@ function ridersNotIn(
 
 /** The seats in `seats` whose rider `others` does not contain, ascending. */
 function seatsOfRidersNotIn(
-  seats: ReadonlyMap<PlayerId, number>,
+  seats: ReadonlyMap<PlayerId, SeatIndex>,
   others: { has(id: PlayerId): boolean },
-): number[] {
+): SeatIndex[] {
   return ridersNotIn(seats, others).map(({ seat }) => seat);
 }
 
 export class Seating {
-  private seats: ReadonlyMap<PlayerId, number> = new Map();
+  private seats: ReadonlyMap<PlayerId, SeatIndex> = new Map();
   private driverId: PlayerId | undefined;
 
   constructor(private readonly positions: SeatLayout["positions"]) {}
@@ -60,15 +68,14 @@ export class Seating {
   private seatsOf(
     riders: readonly RiderPos[],
     f: Vec2,
-    chosen?: ReadonlyMap<PlayerId, number>,
-  ): Map<PlayerId, number> {
+    chosen?: ReadonlyMap<PlayerId, SeatIndex>,
+  ): Map<PlayerId, SeatIndex> {
     const readings = riders.map((rider, order) => {
       const local = toLocal(rider.offset, f);
       const reading =
         chosen?.get(rider.id) ??
-        (rider.slot < this.positions.length
-          ? rider.slot
-          : nearestSeat(local, this.positions));
+        seatOfSlot(rider.slot, this.positions.length) ??
+        nearestSeat(local, this.positions);
       return {
         rider,
         order,
@@ -83,10 +90,10 @@ export class Seating {
         a.rider.slot - b.rider.slot ||
         a.order - b.order,
     );
-    const seats = new Map<PlayerId, number>();
-    const free = new Set(this.positions.keys());
+    const seats = new Map<PlayerId, SeatIndex>();
+    const free = new Set(Array.from(this.positions.keys(), seatIndex));
     for (const { rider, local, reading, previous } of readings) {
-      let seat: number | undefined;
+      let seat: SeatIndex | undefined;
       if (free.has(reading)) seat = reading;
       else if (previous !== undefined && free.has(previous)) seat = previous;
       else seat = this.nearestFreeSeat(local, free);
@@ -101,9 +108,9 @@ export class Seating {
   /** Ties go to the lower seat index, since `free` iterates seats in ascending order. */
   private nearestFreeSeat(
     local: Vec2,
-    free: ReadonlySet<number>,
-  ): number | undefined {
-    let nearest: number | undefined;
+    free: ReadonlySet<SeatIndex>,
+  ): SeatIndex | undefined {
+    let nearest: SeatIndex | undefined;
     let bestDistance = Number.POSITIVE_INFINITY;
     for (const seat of free) {
       const at = this.positions[seat];
@@ -136,7 +143,7 @@ export class Seating {
   update<R extends RiderPos>(
     riders: readonly R[],
     f: Vec2,
-    chosen?: ReadonlyMap<PlayerId, number>,
+    chosen?: ReadonlyMap<PlayerId, SeatIndex>,
   ): SeatingUpdate<R> {
     const seats = this.seatsOf(riders, f, chosen);
     const aboard = new Set(riders.map((r) => r.id));
@@ -166,7 +173,7 @@ export class Seating {
   }
 
   /** The seat indices riders sit in now. */
-  taken(): ReadonlySet<number> {
+  taken(): ReadonlySet<SeatIndex> {
     return new Set(this.seats.values());
   }
 }

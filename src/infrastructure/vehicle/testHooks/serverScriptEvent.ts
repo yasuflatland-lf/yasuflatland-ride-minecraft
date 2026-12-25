@@ -1,5 +1,5 @@
 import { ScriptEventSource, system } from "@minecraft/server";
-import { NAMESPACE } from "./identifiers";
+import { NAMESPACE } from "../../shared/identifiers";
 
 export interface ServerScriptEventHook<T> {
   readonly id: string;

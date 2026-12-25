@@ -14,17 +14,10 @@ import {
 import { cellKey, cellOf, sameCell } from "../../../src/domain/shared/cells";
 import type { Facing4 } from "../../../src/domain/shared/facing";
 import { forward } from "../../../src/domain/shared/vec";
+import { cell, yaw } from "../../support/arbitraries";
 
 const kinds = Object.keys(FURNITURE_SPEC) as FurnitureKind[];
 const facings: readonly Facing4[] = [0, 90, 180, 270];
-const cellArb = fc
-  .record({
-    x: fc.integer({ min: -1000, max: 1000 }),
-    y: fc.integer({ min: -60, max: 300 }),
-    z: fc.integer({ min: -1000, max: 1000 }),
-  })
-  .map(cellOf);
-const yawArb = fc.double({ min: -720, max: 720, noNaN: true });
 const playerRight: Record<Facing4, { x: number; z: number }> = {
   0: { x: -1, z: 0 },
   90: { x: 0, z: -1 },
@@ -37,7 +30,7 @@ describe("furniture placement", () => {
     for (const facing of facings) {
       it(`${kind} has distinct floor cells, support and clearance at player yaw ${facing}`, async () => {
         await fc.assert(
-          fc.property(cellArb, (block) => {
+          fc.property(cell, (block) => {
             const pose = furniturePose(block, facing, kind);
             const spec = FURNITURE_SPEC[kind];
             const floor = furnitureCells(pose);
@@ -74,7 +67,7 @@ describe("furniture placement", () => {
 
   it("extends the double sofa to the player's right at every facing", async () => {
     await fc.assert(
-      fc.property(cellArb, (block) => {
+      fc.property(cell, (block) => {
         for (const facing of facings) {
           const pose = furniturePose(block, facing, "sofa_double");
           const [first, second] = furnitureCells(pose);
@@ -97,7 +90,7 @@ describe("furniture placement", () => {
 
   it("faces toward the player for arbitrary headings and every kind", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (block, yaw) => {
+      fc.property(cell, yaw, (block, yaw) => {
         for (const kind of kinds) {
           const pose = furniturePose(block, yaw, kind);
           const facing = forward(pose.yaw);
@@ -142,14 +135,9 @@ it("offers a tabletop only on the dining table", () => {
 
 it("uses the footprint cells for tabletop blocks at every pose", async () => {
   await fc.assert(
-    fc.property(
-      cellArb,
-      yawArb,
-      fc.constantFrom(...kinds),
-      (block, yaw, kind) => {
-        const pose = furniturePose(block, yaw, kind);
-        expect(diningTableTopCells(pose)).toEqual(furnitureCells(pose));
-      },
-    ),
+    fc.property(cell, yaw, fc.constantFrom(...kinds), (block, yaw, kind) => {
+      const pose = furniturePose(block, yaw, kind);
+      expect(diningTableTopCells(pose)).toEqual(furnitureCells(pose));
+    }),
   );
 });

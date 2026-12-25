@@ -1,5 +1,4 @@
 import * as fc from "fast-check";
-import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
 import { asWarpPointId } from "../../../src/domain/warp/ids";
 import {
@@ -12,6 +11,7 @@ import {
   emptyRegistry,
   restorePoint,
 } from "../../../src/domain/warp/warpRegistry";
+import { cellIn } from "../../support/arbitraries";
 
 export const removedSamples = [
   "\u200b",
@@ -52,13 +52,8 @@ export const rawWarpName = fc
   )
   .map((parts) => parts.join(""));
 
-export const cell = fc
-  .record({
-    x: fc.integer({ min: -1000, max: 1000 }),
-    y: fc.integer({ min: -64, max: 320 }),
-    z: fc.integer({ min: -1000, max: 1000 }),
-  })
-  .map(cellOf);
+// Warp fixtures keep nearby points for distance ordering and registry collisions.
+export const cell = cellIn(1000);
 export const point: fc.Arbitrary<WarpPoint> = fc.record({
   id: fc.uuid().map(asWarpPointId),
   name: rawWarpName.map((s) => parseWarpName(s) ?? defaultName()),

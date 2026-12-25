@@ -3,11 +3,10 @@ import { expect, it } from "vitest";
 import { TOILET_SPEC } from "../../../src/domain/resort/shows";
 import { toiletExit } from "../../../src/domain/resort/toiletExit";
 import { cellOf, sameCell } from "../../../src/domain/shared/cells";
-import type { Facing4 } from "../../../src/domain/shared/facing";
+import { cell, quarterYaw } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
-const origins = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-const facings = fc.constantFrom<Facing4>(0, 90, 180, 270);
+const origins = cell;
+const facings = quarterYaw;
 const heights = fc.integer({
   min: -TOILET_SPEC.exitSearchDown,
   max: TOILET_SPEC.exitSearchUp,

@@ -2,9 +2,9 @@ import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { gasLanternLightCells } from "../../../src/domain/camp/gasLantern";
 import { GAS_LANTERN_SPEC } from "../../../src/domain/camp/spec";
+import { position } from "../../support/arbitraries";
 
-const coordinate = fc.double({ min: -100000, max: 100000, noNaN: true });
-const location = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const location = position;
 
 it("lays no light while off and exactly one full-bright cell while lit", async () => {
   await fc.assert(
@@ -12,9 +12,9 @@ it("lays no light while off and exactly one full-bright cell while lit", async (
       expect(gasLanternLightCells(false, at)).toEqual([]);
       expect(gasLanternLightCells(true, at)).toEqual([
         {
-          x: Math.floor(at.x),
+          x: Math.floor(at.x) + 0,
           y: Math.floor(at.y + GAS_LANTERN_SPEC.lightLift),
-          z: Math.floor(at.z),
+          z: Math.floor(at.z) + 0,
           block: { level: 15 },
         },
       ]);

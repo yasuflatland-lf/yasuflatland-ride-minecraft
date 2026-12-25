@@ -17,9 +17,17 @@ import {
   rebuildVehicle,
 } from "../../../src/domain/vehicle/kinds/index";
 import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
-import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
-import { SUV_SPEC } from "../../../src/domain/vehicle/kinds/suv/spec";
+import {
+  SUV_MOTION,
+  SUV_PROFILE,
+} from "../../../src/domain/vehicle/kinds/suv/profile";
+import {
+  SUV_SPEC,
+  SUV_TRANSFORMING,
+} from "../../../src/domain/vehicle/kinds/suv/spec";
+import { stepBank } from "../../../src/domain/vehicle/motion/bank";
 import type { Form } from "../../../src/domain/vehicle/motion/forms";
+import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import {
   type RiderView,
@@ -27,7 +35,7 @@ import {
   Vehicle,
 } from "../../../src/domain/vehicle/vehicle";
 import { defined } from "../../support/defined";
-import { propertyValue } from "../../support/engineCommands";
+import { propertyValue, recordSteps } from "../../support/engineCommands";
 import { AIR_DRAG, GRAVITY, VERTICAL_DRAG } from "../../support/engineModel";
 import { riderView } from "../../support/riders";
 import { waterSensors } from "../../support/waterDepth";
@@ -90,7 +98,7 @@ class FlightSim {
     const seats = profileOf(this.vehicle.kind).seats.positions;
     const riders: RiderView[] = this.riders.map((r) =>
       riderView(r.id, {
-        seat: r.seat,
+        seat: seatIndex(r.seat),
         offset: r.offset ?? seatOffset(seats, yaw, r.seat),
         yaw,
         raw: r.seat === 0 ? (input ?? IDLE) : IDLE,
@@ -353,6 +361,7 @@ describe("Vehicle banking (ADR 0026)", () => {
         fc.constantFrom(-1, 1),
         (inputs, steer) => {
           const drive = new SuvDrive(0, { form: "hover" });
+          const log = recordSteps(drive);
           const sim = new FlightSim(
             new Vehicle(asVehicleId("car"), SUV_PROFILE, drive),
             "hover",
@@ -367,8 +376,19 @@ describe("Vehicle banking (ADR 0026)", () => {
             ...inputs,
           ];
           for (const [tick, input] of controls.entries()) {
+            const before = drive.yaw;
             const out = sim.step(input);
-            const bankNow = drive.inspect().bank;
+            const bankNow = log.number("bank");
+            expect(bankNow).toBe(
+              stepBank(
+                sent ?? 0,
+                drive.form,
+                before,
+                drive.yaw,
+                SUV_MOTION.turnRate,
+                SUV_TRANSFORMING,
+              ),
+            );
             if (tick === 59) expect(Math.sign(bankNow)).toBe(-steer);
             if (tick === 79) expect(bankNow).toBe(0);
             expect(Math.abs(bankNow)).toBeLessThanOrEqual(
@@ -423,17 +443,21 @@ describe("Vehicle banking (ADR 0026)", () => {
         fc.constantFrom(-1, 1),
         (inputs, steer) => {
           const drive = new SuvDrive(0, {});
+          const log = recordSteps(drive);
           const sim = new FlightSim(
             new Vehicle(asVehicleId("car"), SUV_PROFILE, drive),
           );
           sim.run(FORWARD, 20);
+          const before = drive.yaw;
+          expect(log.number("bank")).toBe(0);
           const controls = [
             ...Array<RawInput>(20).fill({ ...FORWARD, moveX: steer }),
             ...inputs.map((input) => ({ ...input, jump: false })),
           ];
-          for (const input of controls) {
+          for (const [tick, input] of controls.entries()) {
             sim.step(input);
-            expect(drive.inspect().bank).toBe(0);
+            if (tick === 19) expect(drive.yaw).not.toBe(before);
+            expect(log.number("bank")).toBe(0);
             expect(sim.bankAngle).toBe(0);
           }
         },
@@ -455,14 +479,14 @@ describe("Vehicle landing gear (ADR 0033)", () => {
       blockTypes: () => [],
       solidAt,
     });
-    return {
-      wheelsDown: drive.inspect().wheelsDown,
-      gearDown: propertyValue(out.commands, "gear_down"),
-    };
+    return propertyValue(out.commands, "gear_down");
   }
 
   it("starts with the wheels down when placed", () => {
-    expect(new SuvDrive(0, {}).inspect().wheelsDown).toBe(true);
+    const sim = new FlightSim(
+      new Vehicle(asVehicleId("car"), SUV_PROFILE, new SuvDrive(0, {})),
+    );
+    expect(propertyValue(sim.step(IDLE).stepCommands, "gear_down")).toBe(true);
   });
 
   it("lowers the wheels while landing over ground within gearDownHeight under the center or any corner, and keeps them up over deeper ground, in any heading", async () => {
@@ -484,7 +508,7 @@ describe("Vehicle landing gear (ADR 0033)", () => {
         (yaw, [ahead, side], depth) => {
           const f = forward(yaw);
           const r = rightOf(f);
-          const { gearDown, wheelsDown } = landOnce(
+          const gearDown = landOnce(
             yaw,
             // A one-block slab 0.4 blocks around one probe spot, `depth` blocks down.
             (o) =>
@@ -496,7 +520,6 @@ describe("Vehicle landing gear (ADR 0033)", () => {
           );
           const near = depth !== undefined && depth <= SUV_SPEC.gearDownHeight;
           expect(gearDown).toBe(near);
-          expect(wheelsDown).toBe(near);
         },
       ),
     );
@@ -634,7 +657,7 @@ describe("Driver handover in flight (ADR 0078)", () => {
 
     it(`gets no handover ticks when rebuilt in flight with nobody in the driver seat (${kind})`, () => {
       const q: RiderView = riderView("Q", {
-        seat: 1,
+        seat: seatIndex(1),
         offset: seatOffset(profileOf(kind).seats.positions, 0, 1),
       });
       const sim = new FlightSim(

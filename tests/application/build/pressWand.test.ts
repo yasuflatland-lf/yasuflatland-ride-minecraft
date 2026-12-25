@@ -3,9 +3,10 @@ import { expect, it } from "vitest";
 import { TrackGaze } from "../../../src/application/build/trackGaze";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -17,14 +18,10 @@ import { wandFixture } from "./fakes/pressWand";
 const playerId = asPlayerId("builder");
 const player = { playerId, dimensionId: nether };
 const stone = blockStateOf("minecraft:stone");
-const coord = fc.integer({ min: -80, max: 80 });
+// Leave room in the Nether for the roof and stair goals above the start.
 const cells = fc
-  .record({
-    x: coord,
-    y: fc.integer({ min: 0, max: 80 }),
-    z: coord,
-  })
-  .map(cellOf);
+  .tuple(cell, fc.integer({ min: 0, max: 80 }))
+  .map(([c, y]) => cellOf({ ...c, y }));
 
 it("sets a one-cell endpoint on the second block press and ignores later gaze", async () => {
   const { repo, press, world, feedback } = wandFixture();
@@ -42,7 +39,7 @@ it("sets a one-cell endpoint on the second block press and ignores later gaze", 
   const session = repo.getOrCreate(playerId);
   expect(session.flow).toMatchObject({
     kind: "selected",
-    selection: { box: boxOf(foot, foot) },
+    selection: { box: cellBox(foot, foot) },
   });
   const selected = session.flow;
   const trackGaze = new TrackGaze(world);
@@ -104,7 +101,7 @@ it("fixes a virtual span seven blocks apart in height and ignores later gaze", a
     kind: "selected",
     freshEnd: true,
     taps: { from: start, to: end },
-    selection: { box: boxOf(start, end) },
+    selection: { box: cellBox(start, end) },
   };
   expect(session.flow).toMatchObject(selection);
   expect(feedback.messages.at(-1)).toEqual({ message: "endSet", count: 24 });
@@ -169,7 +166,7 @@ it("samples the final ray before offering the shape or roof contents menu", asyn
         expect(session.flow).toMatchObject({
           kind: "selected",
           selection: {
-            box: boxOf(cell, cellOf({ ...end, y: cell.y + 3 })),
+            box: cellBox(cell, cellOf({ ...end, y: cell.y + 3 })),
           },
         });
         enterHeightStep(session, roof);
@@ -271,7 +268,7 @@ it("opens paste options on a plain press and refreshes only a completed paste", 
       const session = repo.getOrCreate(playerId);
       holdClipboard(
         session,
-        structureClipboard(boxOf(cell, cell), () => stone, structures),
+        structureClipboard(cellBox(cell, cell), () => stone, structures),
       );
       expect(session.resumePasteAim()).toBe(true);
       const paste = {

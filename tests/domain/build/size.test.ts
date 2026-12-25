@@ -10,12 +10,13 @@ import {
   volume,
 } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
+import { cellIn } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -20, max: 20 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+// Nearby boxes exercise overlapping unions and shared faces.
+const near = cellIn(20);
 const dimension = fc.integer({ min: 1, max: 6 });
 const size = fc.record({ x: dimension, y: dimension, z: dimension });
-const box = fc.tuple(cell, size).map(([min, dimensions]) =>
+const box = fc.tuple(near, size).map(([min, dimensions]) =>
   cellBox(
     cellOf(min),
     cellOf({

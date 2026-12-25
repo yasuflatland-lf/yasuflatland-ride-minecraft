@@ -116,6 +116,44 @@ describe("MER atlas", () => {
     );
   });
 
+  it("rejects an atlas with unexpected dimensions", async () => {
+    await expect(
+      run(
+        "list(atlas.read_png(path, 4))",
+        "atlas.write_png(path, 2, bytes(16))",
+      ),
+    ).rejects.toThrow("expected 4x4, got 2x2");
+  });
+
+  it("places each colour in its slot and clears unused swatches", async () => {
+    const atlas = fc.integer({ min: 1, max: 6 }).chain((swatch) =>
+      fc.record({
+        swatch: fc.constant(swatch),
+        colors: fc.array(rgba, { maxLength: swatch ** 2 }),
+      }),
+    );
+    await fc.assert(
+      fc.property(atlas, async ({ swatch, colors }) => {
+        const size = swatch ** 2;
+        const pixels = await run(
+          `list(atlas.swatch_pixels(palette, slots, ${size}, ${swatch}))`,
+          `colors = ${JSON.stringify(colors)}
+slots = [str(i) for i in range(len(colors))]
+palette = dict(zip(reversed(slots), reversed(colors)))`,
+        );
+        expect(pixels).toHaveLength(size * size * 4);
+        for (let i = 0; i < size; i++) {
+          const x = (i % swatch) * swatch + Math.floor(swatch / 2);
+          const y = Math.floor(i / swatch) * swatch + Math.floor(swatch / 2);
+          const offset = (y * size + x) * 4;
+          expect(pixels.slice(offset, offset + 4)).toEqual(
+            colors[i] ?? [0, 0, 0, 0],
+          );
+        }
+      }),
+    );
+  });
+
   it("tiles the atlas with sixteen non-overlapping swatch faces", async () => {
     const faces = await run<
       { uv: [number, number]; uv_size: [number, number] }[]

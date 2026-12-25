@@ -35,14 +35,15 @@ cannot assume either vehicle's dimensions.
   z-ahead offsets in blocks.
 - Features exchange host state through `VehicleHostLookup` next to `SpaceCheck`.
   The port in `src/application/shared/ports/vehicleHost.ts` is a pure read wired
-  through bootstrap; it reports presence, location, yaw, mount, driver presence,
-  and motion without exposing a vehicle aggregate. This extends 0129's space-only
-  boundary with a shared host-state port.
-- Deployment requires a supported, present, stationary host without a seated
-  driver, and an unoccupied roof mount. Placement uses the host's quarter-turn
+  through bootstrap; it reports presence, location, yaw, mount, and motion
+  without exposing a vehicle aggregate. This extends 0129's space-only boundary
+  with a shared host-state port.
+- Deployment requires a supported, present, stationary host and an
+  unoccupied roof mount. Riders in any seat have no effect on placement or
+  removal. Placement uses the host's quarter-turn
   facing and its per-kind mount rather than ground tent cells.
-- A host check removes the roof tent when the host is positively removed, a driver
-  is seated, or the host is moving. Unknown presence, including an unloaded host,
+- A host check removes the roof tent when the host is positively removed
+  or moving. Unknown presence, including an unloaded host,
   keeps the tent until the host can be checked. Ordinary tabletop item guards skip
   vehicle hosts; roof tent removal uses this host rule. Camp supplements a lookup
   that reports absent hosts as unknown with session-local evidence from deferred

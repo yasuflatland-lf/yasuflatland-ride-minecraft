@@ -39,7 +39,7 @@ export class Hold {
     return this.pose;
   }
 
-  get wasHeld(): boolean {
+  private get wasHeld(): boolean {
     return this.heldAtStart;
   }
 

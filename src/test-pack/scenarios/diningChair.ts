@@ -5,11 +5,11 @@ import {
   furnitureSupportCells,
 } from "../../domain/resort/furniture";
 import { cellOf } from "../../domain/shared/cells";
+import { FURNITURE_IDS } from "../../infrastructure/resort/identifiers";
 import {
-  FURNITURE_IDS,
   TEST_FURNITURE_HIT,
   TEST_FURNITURE_PLACE,
-} from "../../infrastructure/resort/identifiers";
+} from "../../infrastructure/resort/testHooks/identifiers";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
 

@@ -8,7 +8,7 @@ import { EditJobs } from "../../../src/application/build/editJobs";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { TapAir } from "../../../src/application/build/tapAir";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { takesPointTap } from "../../../src/domain/build/flow/heightFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -46,7 +46,7 @@ function oversizedSelection(
 ) {
   selectBetween(session, { from, to, dimensionId: overworld, material: stone });
   session.replaceSelection(
-    selectionOf(overworld, boxOf(from, to), stone),
+    selectionOf(overworld, cellBox(from, to), stone),
     { from, to },
     OVERWORLD_RANGE,
   );
@@ -152,8 +152,8 @@ it("changes the flow and reports only accepted point taps or material refusals",
           }
           if (kind === "pasteAim")
             session.completeCopy(
-              selectionOf(overworld, boxOf(from, to), stone),
-              structureClipboard(boxOf(from, to), () => stone),
+              selectionOf(overworld, cellBox(from, to), stone),
+              structureClipboard(cellBox(from, to), () => stone),
             );
           expect(session.flow.kind).toBe(kind);
           world.put(to, usable ? dirt : blockStateOf("minecraft:water"));
@@ -181,7 +181,7 @@ it("changes the flow and reports only accepted point taps or material refusals",
 
 it("samples material only for a new point 1, clears the confirmed box", () => {
   const e = setup();
-  e.session.confirmBox(selectionOf(overworld, boxOf(from, to), stone));
+  e.session.confirmBox(selectionOf(overworld, cellBox(from, to), stone));
   e.world.put(from, stone);
   const material = vi.spyOn(e.world, "stateAt");
   e.point.execute({ playerId, dimensionId: overworld, cell: from });
@@ -199,7 +199,7 @@ it("samples material only for a new point 1, clears the confirmed box", () => {
     kind: "selected",
     menuLevel: "root",
     ...tappedSelection(
-      selectionOf(overworld, boxOf(from, to), stone),
+      selectionOf(overworld, cellBox(from, to), stone),
       from,
       to,
     ),
@@ -226,7 +226,7 @@ it("material refusal changes neither the flow nor the confirmed box", () => {
     blockStateOf("minecraft:chest"),
   ]) {
     const e = setup();
-    e.session.confirmBox(selectionOf(overworld, boxOf(from, to), stone));
+    e.session.confirmBox(selectionOf(overworld, cellBox(from, to), stone));
     if (state) e.world.put(from, state);
     else e.world.unreadableCells.add(cellKey(from));
     const box = e.session.confirmedBox;
@@ -286,7 +286,7 @@ it("confirms the chosen shape with the captured material, keeping its box select
   expect(e.session.confirmedBox).toEqual({
     material: stone,
     dimensionId: overworld,
-    box: boxOf(from, to),
+    box: cellBox(from, to),
   });
   expect(e.session.isEditing).toBe(true);
   e.jobs.step();
@@ -335,13 +335,12 @@ it("applies the limit to the chosen style rather than the bounding volume", () =
 
 it("Cancellation and returning to aiming preserve the confirmed box until Clear", () => {
   const e = setup();
-  e.session.confirmBox(
-    selectionOf(nether, boxOf(from, to), stone),
-    "selected",
-    { from, to },
-  );
+  e.session.confirmBox(selectionOf(nether, cellBox(from, to), stone), {
+    from,
+    to,
+  });
   e.session.replaceSelection(
-    selectionOf(overworld, boxOf(from, to), stone),
+    selectionOf(overworld, cellBox(from, to), stone),
     { from, to },
     OVERWORLD_RANGE,
   );
@@ -355,10 +354,10 @@ it("Cancellation and returning to aiming preserve the confirmed box until Clear"
   expect(e.session.stepBack()).toBe("start");
   expect(e.session.flow.kind).toBe("idle");
   expect(e.session.confirmedBox).toBe(box);
-  const clip = structureClipboard(boxOf(from, to), () => stone);
+  const clip = structureClipboard(cellBox(from, to), () => stone);
   if (!box) throw new Error("Expected confirmed box");
   e.session.completeCopy(box, clip);
-  e.session.confirmBox(box, "selected", { from, to });
+  e.session.confirmBox(box, { from, to });
   new ClearSelection(e.repo, e.feedback).execute({ playerId });
   expect(e.session.flow.kind).toBe("idle");
   expect(e.session.confirmedBox).toBeUndefined();
@@ -374,7 +373,7 @@ it("Copy refuses an unconfirmed endpoint and enforces the confirmed copy limit",
         e.endpoint();
         e.copy.execute({ playerId });
         expect(e.feedback.messages.at(-1)?.message).toBe("noSelection");
-        const box = boxOf(from, { ...from, x: size - 1 });
+        const box = cellBox(from, { ...from, x: size - 1 });
         e.session.confirmBox(selectionOf(overworld, box, stone));
         e.copy.execute({ playerId });
         if (size > BUILD_SPEC.maxCopyVolume) {

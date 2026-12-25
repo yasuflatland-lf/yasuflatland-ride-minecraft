@@ -1,5 +1,5 @@
-import { onServerScriptEvent } from "../../shared/serverScriptEvent";
 import { TEST_HELD_ITEM_EVENT } from "./identifiers";
+import { onServerScriptEvent } from "./serverScriptEvent";
 import { parseTestHeldItemMessage } from "./testHeldItemMessage";
 import type { VehicleTestStore } from "./vehicleTestStore";
 

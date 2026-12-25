@@ -2,7 +2,7 @@ import { hitRule } from "../shared/hitCounter";
 import { ticks } from "../shared/ticks";
 
 export const WARP_SPEC = {
-  breakRule: hitRule(3, ticks(10)),
+  breakRule: hitRule(3, ticks(10), "perTarget"),
   maxPoints: 64,
   nameMaxLength: 32,
   pressDebounceTicks: ticks(5),

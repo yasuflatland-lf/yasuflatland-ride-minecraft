@@ -53,19 +53,4 @@ export class ScooterDrive extends TransformingDrive {
     super.resync();
     this.bodySync.resync();
   }
-
-  override inspect(): Readonly<{
-    wheelsDown: boolean;
-    bank: number;
-    lean: number;
-    steer: number;
-    stand: boolean;
-  }> {
-    return {
-      ...super.inspect(),
-      lean: this.lean.angle,
-      steer: this.steer,
-      stand: this.stand,
-    };
-  }
 }

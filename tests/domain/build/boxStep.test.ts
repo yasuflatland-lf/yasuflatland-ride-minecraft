@@ -1,15 +1,14 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { heightStepBox } from "../../../src/domain/build/flow/heightFlow";
 import type { HeightStepFlow } from "../../../src/domain/build/flow/state";
 import type { HeightStepKind } from "../../../src/domain/build/volume/kind";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 const dimensionId = asDimensionId("minecraft:overworld");
 const stone = blockStateOf("minecraft:stone");
 
@@ -30,7 +29,7 @@ it("grows the inclusive height-step box from its base without changing the flow"
       heightStepKind,
       fc.boolean(),
       (a, b, height, kind, heightLocked) => {
-        const base = boxOf(cellOf(a), cellOf(b));
+        const base = cellBox(cellOf(a), cellOf(b));
         const flow: HeightStepFlow = {
           kind: "heightStep",
           base,

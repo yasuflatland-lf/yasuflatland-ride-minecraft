@@ -6,8 +6,8 @@ import {
   sameBlockStateIgnoringDerived,
 } from "../../../src/domain/build/blockState";
 import {
-  boxOf,
   type CellBox,
+  cellBox,
   cellsOf,
   contains,
   edgePoints,
@@ -15,9 +15,8 @@ import {
 } from "../../../src/domain/build/box";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { cell } from "../../support/arbitraries";
 
-const coord = fc.integer({ min: -50, max: 50 });
-const cell = fc.record({ x: coord, y: coord, z: coord }).map(cellOf);
 const smallCell = fc
   .record({
     x: fc.integer({ min: 0, max: 7 }),
@@ -25,7 +24,7 @@ const smallCell = fc
     z: fc.integer({ min: 0, max: 7 }),
   })
   .map(cellOf);
-const smallBox = fc.tuple(smallCell, smallCell).map(([a, b]) => boxOf(a, b));
+const smallBox = fc.tuple(smallCell, smallCell).map(([a, b]) => cellBox(a, b));
 const keys = (cells: Iterable<{ x: number; y: number; z: number }>) =>
   [...cells].map((cell) => cellKey(cellOf(cell))).sort();
 
@@ -33,8 +32,8 @@ describe("Box", () => {
   it("is built the same from either corner, with min <= max", async () => {
     await fc.assert(
       fc.property(cell, cell, (a, b) => {
-        const box = boxOf(a, b);
-        expect(box).toEqual(boxOf(b, a));
+        const box = cellBox(a, b);
+        expect(box).toEqual(cellBox(b, a));
         expect(box.min.x).toBeLessThanOrEqual(box.max.x);
         expect(box.min.y).toBeLessThanOrEqual(box.max.y);
         expect(box.min.z).toBeLessThanOrEqual(box.max.z);
@@ -55,7 +54,7 @@ describe("Box", () => {
   it("walks y outermost, then z, then x", () => {
     const cells = [
       ...cellsOf(
-        boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 1, z: 1 })),
+        cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 1, z: 1 })),
       ),
     ];
     expect(cells[1]).toEqual({ x: 1, y: 0, z: 0 });
@@ -105,7 +104,7 @@ describe("edgePoints coverage", () => {
   });
 
   it("samples a huge box without walking its edges", () => {
-    const box = boxOf(
+    const box = cellBox(
       cellOf({ x: 0, y: 0, z: 0 }),
       cellOf({ x: 1_000_000_000, y: 5, z: 5 }),
     );

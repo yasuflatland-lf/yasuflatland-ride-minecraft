@@ -2,7 +2,7 @@ import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -178,8 +178,8 @@ it.each(["invalid", "changed intent"] as const)(
       const session = f.repo.getOrCreate(id);
       copyToClipboard(
         session,
-        selectionOf(nether, boxOf(start, start), stone),
-        structureClipboard(boxOf(start, start), () => stone),
+        selectionOf(nether, cellBox(start, start), stone),
+        structureClipboard(cellBox(start, start), () => stone),
       );
     }
     const before = f.flow();
@@ -325,7 +325,7 @@ it.each([false, true])(
     const session = f.repo.getOrCreate(id);
     holdClipboard(
       session,
-      structureClipboard(boxOf(start, start), () => stone, f.structures),
+      structureClipboard(cellBox(start, start), () => stone, f.structures),
     );
     session.resumePasteAim();
     const read = vi.spyOn(f.aim, "aim");
@@ -377,7 +377,7 @@ it.each(["block", "air"])(
     const session = f.repo.getOrCreate(id);
     holdClipboard(
       session,
-      structureClipboard(boxOf(start, start), () => stone, f.structures),
+      structureClipboard(cellBox(start, start), () => stone, f.structures),
     );
     expect(session.resumePasteAim()).toBe(true);
     if (route === "block") {

@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { RotatePasteAim } from "../../../src/application/build/rotatePasteAim";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import { FACINGS } from "../../../src/domain/build/rotation/facing";
 import { nextQuarterTurn } from "../../../src/domain/build/rotation/quarterTurn";
@@ -11,6 +11,7 @@ import { selectionOf } from "../../../src/domain/build/selection";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
 import {
   enterHeightStep,
@@ -20,8 +21,6 @@ import {
 import { FakeFeedback, FakeSessions, fakePlacerMemory, nether } from "./fakes";
 
 const playerId = asPlayerId("p");
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 
 it("hints and preserves every inactive flow, including a missing session", async () => {
   await fc.assert(
@@ -33,7 +32,7 @@ it("hints and preserves every inactive flow, including a missing session", async
       expect(repo.get(playerId)).toBeUndefined();
       const session = repo.getOrCreate(playerId);
       const create = vi.spyOn(repo, "getOrCreate");
-      const box = boxOf(cellOf(at), cellOf(at));
+      const box = cellBox(cellOf(at), cellOf(at));
       if (hasClipboard)
         session.completeCopy(
           selectionOf(nether, box, AIR),
@@ -86,7 +85,7 @@ it("advances the effective turn for any copy and gaze facing without editing", a
         const repo = new FakeSessions();
         const feedback = new FakeFeedback();
         const session = repo.getOrCreate(playerId);
-        const box = boxOf(cellOf(at), cellOf(at));
+        const box = cellBox(cellOf(at), cellOf(at));
         const clipboard = { ...structureClipboard(box), facing: copied };
         session.completeCopy(selectionOf(nether, box, AIR), clipboard);
         session.tapPaste(blockTapOf(nether, box.min, "up"), 0, gaze);

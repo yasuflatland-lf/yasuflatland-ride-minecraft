@@ -5,7 +5,7 @@ import {
 import type { TableId } from "../../../domain/camp/table";
 import type { LocalPoint } from "../../../domain/shared/tableTop";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
-import { testTableTopRequest } from "../bedrock/tableTopAim";
+import { testTableTopRequest } from "./tableTopAim";
 
 function placeTestItem(
   hostType: string,

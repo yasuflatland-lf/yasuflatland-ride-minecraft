@@ -185,8 +185,14 @@ describe("CamperDrive ceiling lights (ADR 0115)", () => {
     expect(out.dock).toBeUndefined();
     expect(lightValues(out.commands)).toEqual([false]);
     expect(clicks(out.commands)).toBe(0);
-    for (let i = 0; i < 40 && !f.drive.inspect().parked; i++) f.step();
-    expect(f.drive.inspect().parked).toBe(true);
+    let parked = f.step();
+    for (let i = 1; i < 40 && !parked.dock; i++) parked = f.step();
+    expect(parked.dock?.hold).toEqual(f.pose);
+    expect(parked.commands).toContainEqual({
+      type: "setProperty",
+      name: "docked",
+      value: true,
+    });
     expect(lightCells(f.step().dock?.cells)).toEqual([]);
   });
 

@@ -10,6 +10,7 @@ import {
   ClearRoofTentSpawn,
   RoofTentCleanup,
 } from "../../../src/application/camp/roofTentRemoved";
+import { WatchRoofTentOccupants } from "../../../src/application/camp/watchRoofTentOccupants";
 import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
 import { Repaint } from "../../../src/application/shared/repaint";
 import { asRoofTentId, type RoofTentId } from "../../../src/domain/camp/ids";
@@ -32,7 +33,9 @@ import { registerRoofTentLifecycle } from "../../../src/infrastructure/camp/bedr
 import { registerRoofTentOccupantCleanup } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentOccupantCleanup";
 import { registerRoofTentPlacement } from "../../../src/infrastructure/camp/bedrock/handlers/roofTentPlacement";
 import { RoofTentHosts } from "../../../src/infrastructure/camp/bedrock/roofTentHosts";
+import { bedrockRoofTentPlayers } from "../../../src/infrastructure/camp/bedrock/roofTentPlayers";
 import * as ids from "../../../src/infrastructure/camp/identifiers";
+import * as testIds from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { registerTestRoofTent } from "../../../src/infrastructure/camp/testHooks/roofTent";
 import {
   BedrockVariantPaintWorld,
@@ -153,7 +156,7 @@ it("lists only loaded tents with a matching saved occupant", () => {
 
 function registerLifecycle(
   guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }),
-  hosts = new RoofTentHosts(host, new Map()),
+  hosts = new RoofTentHosts(host),
 ) {
   registerRoofTentLifecycle(occupants, guard, hosts, cleanup, (id) =>
     tents.isRemoving(id),
@@ -193,7 +196,6 @@ beforeEach(() => {
     location: { x: 0, y: 0, z: 0 },
     yaw: 0,
     mount: MOUNT,
-    driverPresent: false,
     moving: false,
   };
   game.dimension.getEntities.mockImplementation(({ type }: { type: string }) =>
@@ -212,6 +214,7 @@ beforeEach(() => {
   leave = new LeaveRoofTent(occupants);
   cleanup = cleanupFor(occupants, leave);
   tents = new BedrockRoofTentWorld({
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCampSpace: () => false,
     spawned: (e) => occupants.remember(e, true),
@@ -377,17 +380,13 @@ it("defers and deduplicates placement, leaving unsupported vehicle interactions 
   events.fire("world.beforeEvents.playerInteractWithEntity", unsupported);
   expect(unsupported.cancel).toBe(false);
 });
-it.each(["roof_taken", "driver", "moving"] as const)(
+it.each(["roof_taken", "moving"] as const)(
   "leaves boarding uncancelled and silent when the roof is unavailable: %s",
   (reason) => {
     if (reason === "roof_taken") spawn();
     else {
       if (state.status !== "present") throw new Error("Expected present host");
-      state = {
-        ...state,
-        driverPresent: reason === "driver",
-        moving: reason === "moving",
-      };
+      state = { ...state, moving: true };
     }
     const place = new PlaceRoofTent(tents, host);
     const execute = vi.spyOn(place, "execute");
@@ -573,39 +572,27 @@ it("restricts test hooks to the server and seats stand-ins through the adapters"
   const place = new PlaceRoofTent(tents, host);
   const execute = vi.spyOn(place, "execute").mockReturnValue(true);
   const guard = new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() });
-  const driverOverrides = new Map<string, string>();
-  registerTestRoofTent(
-    place,
-    new FoldRoofTent(tents),
-    guard,
-    occupants,
-    host,
-    driverOverrides,
-  );
+  registerTestRoofTent(place, new FoldRoofTent(tents), guard, occupants, host);
   const hook = (id: string, message: string, sourceType = "Server") =>
     fireScriptEvent(events, id, message, sourceType);
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0", "Entity");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0", "Entity");
   expect(execute).not.toHaveBeenCalled();
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 0 0 0");
   expect(execute).toHaveBeenCalledOnce();
-  hook(ids.TEST_ROOF_TENT_PLACE_EVENT, "0 NaN 0 0");
+  hook(testIds.TEST_ROOF_TENT_PLACE_EVENT, "0 NaN 0 0");
   expect(execute).toHaveBeenCalledOnce();
   spawn();
   const cow = entity("cow", "minecraft:cow");
-  hook(ids.TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, "tent cow");
+  hook(testIds.TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, "tent cow");
   expect(occupants.occupantOf(asRoofTentId("tent"))).toBe("cow");
   expect(cow.teleport).toHaveBeenCalledOnce();
   const vehicle = entity("host", "yasu_ride:suv");
-  hook(ids.TEST_ROOF_TENT_DRIVER_SEAT_EVENT, "host cow", "Entity");
-  expect(driverOverrides.has("host")).toBe(false);
-  hook(ids.TEST_ROOF_TENT_DRIVER_SEAT_EVENT, "host cow");
-  expect(driverOverrides.get("host")).toBe("cow");
-  hook(ids.TEST_ROOF_TENT_HOST_REMOVE_EVENT, "host");
+  hook(testIds.TEST_ROOF_TENT_HOST_REMOVE_EVENT, "host");
   expect(vehicle.remove).toHaveBeenCalledOnce();
 });
 
 it("converts a positively loaded host removal into guard evidence without treating unloads as removals", () => {
-  const hosts = new RoofTentHosts(host, new Map());
+  const hosts = new RoofTentHosts(host);
   const guard = new RoofTentHostGuard(tents, hosts.lookup, leave, {
     warn: vi.fn(),
   });
@@ -625,7 +612,6 @@ it("converts a positively loaded host removal into guard evidence without treati
     yaw: 0,
     mount: MOUNT,
     moving: false,
-    driverPresent: false,
   };
   const loaded = entity("host", "yasu_ride:suv");
   events.fire("world.afterEvents.entityLoad", { entity: loaded });
@@ -636,17 +622,6 @@ it("converts a positively loaded host removal into guard evidence without treati
   expect(hosts.lookup("host")).toEqual({ status: "removed" });
   expect(tent.remove).toHaveBeenCalledOnce();
 });
-it("recognizes a test driver only while its stand-in is valid", () => {
-  const driverOverrides = new Map([["host", "cow"]]);
-  const hosts = new RoofTentHosts(host, driverOverrides);
-  const cow = entity("cow", "minecraft:cow");
-  expect(hosts.lookup("host")).toEqual({ ...state, driverPresent: true });
-  cow.remove();
-  expect(hosts.lookup("host")).toEqual(state);
-  hosts.removed("host");
-  expect(driverOverrides.has("host")).toBe(false);
-});
-
 it("consumes and refunds only the captured roof tent slot on a failed Survival placement", () => {
   const p = player();
   const held = { typeId: ids.ROOF_TENT_ITEM, amount: 2 };
@@ -727,15 +702,13 @@ it("folding also ejects occupants and clears the matching sleeper spawn", () => 
     tent.remove.mock.invocationCallOrder[0] ?? 0,
   );
 });
-it.each(["moving", "driverPresent"] as const)(
-  "removes hosted tents when %s is true",
-  (flag) => {
-    const tent = spawn();
-    state = { ...state, [flag]: true } as VehicleHostState;
-    new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }).check();
-    expect(tent.remove).toHaveBeenCalledOnce();
-  },
-);
+it("removes hosted tents when the host moves", () => {
+  const tent = spawn();
+  if (state.status !== "present") throw new Error("Expected present host");
+  state = { ...state, moving: true };
+  new RoofTentHostGuard(tents, host, leave, { warn: vi.fn() }).check();
+  expect(tent.remove).toHaveBeenCalledOnce();
+});
 it("rebuilds saved occupant state and rejects vehicle-space exit candidates", () => {
   const tent = spawn();
   const cow = entity("cow", "minecraft:cow");
@@ -1149,7 +1122,14 @@ it("keeps an unloaded ceiling cell on exit and retries it on a later restore sca
     for (const cell of loaded)
       expect(blocks.get(cellKey(cell))).toBe("minecraft:air");
 
-    registerRoofTentOccupantCleanup(leave, occupants, () => [id]);
+    registerRoofTentOccupantCleanup(
+      new WatchRoofTentOccupants(
+        occupants,
+        leave,
+        bedrockRoofTentPlayers,
+        () => [id],
+      ),
+    );
     const tick = system.runInterval.mock.lastCall?.[0] as () => void;
     tick();
     expect(savedCeiling(tent)).toEqual([unloaded]);

@@ -9,6 +9,7 @@ import {
   profileOf,
   rebuildVehicle,
 } from "../../../src/domain/vehicle/kinds/index";
+import { engineSlot } from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import type { RiderView } from "../../../src/domain/vehicle/vehicle";
 import { defined } from "../../support/defined";
@@ -17,7 +18,7 @@ import { FakeClock, InMemoryRepo } from "./fakes";
 const vehicleId = asVehicleId("b");
 const driver: RiderView = {
   id: asPlayerId("d"),
-  slot: 0,
+  slot: engineSlot(0),
   offset: defined(BULLDOZER_PROFILE.seats.positions[0], "seat 0"),
   yaw: 0,
   raw: { moveX: 0, moveY: 0, jump: false },

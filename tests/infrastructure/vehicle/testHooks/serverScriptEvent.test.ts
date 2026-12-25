@@ -4,11 +4,11 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import {
   onServerScriptEvent,
   rawMessage,
-} from "../../../src/infrastructure/shared/serverScriptEvent";
-import { resetFakeBedrock } from "../../support/fakeBedrock";
+} from "../../../../src/infrastructure/vehicle/testHooks/serverScriptEvent";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
 vi.mock("@minecraft/server", async () =>
-  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
 );
 
 const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);

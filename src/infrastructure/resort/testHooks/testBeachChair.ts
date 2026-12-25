@@ -17,12 +17,12 @@ import {
 import { NAMESPACE } from "../../shared/identifiers";
 import type { TopHostRegistry } from "../../shared/tableTop/registry";
 import { BedrockBeachChairWorld } from "../bedrock/bedrockBeachChairWorld";
+import { BEACH_CHAIR } from "../identifiers";
 import {
-  BEACH_CHAIR,
   TEST_BEACH_CHAIR_FORM,
   TEST_BEACH_CHAIR_HIT,
   TEST_BEACH_CHAIR_PLACE,
-} from "../identifiers";
+} from "./identifiers";
 
 // Server-only hooks exercise production placement without a connected player (ADR 0010).
 export function registerTestBeachChair(
@@ -62,7 +62,9 @@ export function registerTestBeachChair(
       return true;
     }
   }
-  const place = new PlaceBeachChair(new TestWorld(deps));
+  const place = new PlaceBeachChair(
+    new TestWorld({ ...deps, occupancy: adapter.occupancy }),
+  );
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
       if (ev.sourceType !== ScriptEventSource.Server) return;

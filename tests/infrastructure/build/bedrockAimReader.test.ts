@@ -7,7 +7,7 @@ import {
   BedrockAimReader,
   readInputKind,
 } from "../../../src/infrastructure/build/bedrock/bedrockAimReader";
-import { TEST_INPUT_EVENT } from "../../../src/infrastructure/build/identifiers";
+import { TEST_INPUT_EVENT } from "../../../src/infrastructure/build/testHooks/identifiers";
 import { TestAimReader } from "../../../src/infrastructure/build/testHooks/testAim";
 import { registerTestInput } from "../../../src/infrastructure/build/testHooks/testInput";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";

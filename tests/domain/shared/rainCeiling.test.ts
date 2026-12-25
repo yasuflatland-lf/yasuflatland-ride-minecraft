@@ -6,10 +6,9 @@ import {
   regularOctagonFootprint,
 } from "../../../src/domain/shared/footprint";
 import { rainCeilingCells } from "../../../src/domain/shared/rainCeiling";
+import { position, yaw } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -3200, max: 3200 }).map((n) => n / 16);
-const origin = fc.record({ x: coordinate, y: coordinate, z: coordinate });
-const yaw = fc.double({ min: -360, max: 360, noNaN: true });
+const origin = position;
 const extent = fc.integer({ min: 1, max: 80 }).map((n) => n / 16);
 const footprint = fc.oneof(
   fc.tuple(extent, extent).map(([a, b]) => rectFootprint(a, b)),

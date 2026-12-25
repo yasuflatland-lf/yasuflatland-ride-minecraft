@@ -8,16 +8,18 @@ import {
 } from "../../../src/domain/shared/vec";
 import { selectRepels } from "../../../src/domain/vehicle/repel";
 import { SPEC } from "../../../src/domain/vehicle/spec";
+import { blockCoordinate, yaw } from "../../support/arbitraries";
 
 const body = { front: 3, rear: 4, halfWidth: 1 };
-const coordinate = fc.integer({ min: -24, max: 24 }).map((n) => n / 4);
+// Quarter-block offsets must land both inside and outside the contact volume.
+const quarter = blockCoordinate(24).map((n) => n / 4);
 
 it("selects exactly the unprotected hostiles inside the expanded body and contact height", async () => {
   await fc.assert(
     fc.property(
-      coordinate,
-      coordinate,
-      fc.oneof(coordinate, fc.constantFrom(SPEC.ramMinDy, SPEC.ramMaxDy, 0)),
+      quarter,
+      quarter,
+      fc.oneof(quarter, fc.constantFrom(SPEC.ramMinDy, SPEC.ramMaxDy, 0)),
       (x, z, y) => {
         const offset = { x, y, z };
         const inside =
@@ -47,7 +49,7 @@ it("selects exactly the unprotected hostiles inside the expanded body and contac
 it("rotates the outward push with the scene and pushes forward at the center", async () => {
   await fc.assert(
     fc.property(
-      fc.integer({ min: -180, max: 180 }),
+      yaw,
       fc.integer({ min: -5, max: 4 }),
       fc.integer({ min: -2, max: 2 }),
       (yaw, ahead, side) => {

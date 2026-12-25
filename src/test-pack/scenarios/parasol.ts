@@ -11,9 +11,11 @@ import { PAINTS } from "../../domain/shared/paint";
 import {
   BEACH_PARASOL,
   BEACH_PARASOL_ITEM,
+} from "../../infrastructure/resort/identifiers";
+import {
   TEST_PARASOL_HIT,
   TEST_PARASOL_PLACE,
-} from "../../infrastructure/resort/identifiers";
+} from "../../infrastructure/resort/testHooks/identifiers";
 import { paintEvent } from "../../infrastructure/shared/dyes";
 import { OPEN_RAIN_BLOCK } from "../../infrastructure/shared/identifiers";
 import { type Arena, wait } from "../arena";

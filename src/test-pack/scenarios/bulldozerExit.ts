@@ -37,18 +37,32 @@ export async function bulldozerExitSpot(a: Arena): Promise<Outcome> {
             const left = dx * f.z - dz * f.x;
             const forward = dx * f.x + dz * f.z;
             const feet = cellOf(at);
+            const below = a.at(feet.x, feet.y - 1, feet.z);
+            const floor = a.xyz(feet.x, feet.y - 1, feet.z);
+            const worldExit = a.at(at.x, at.y, at.z);
+            let refusesMagma: boolean;
+            try {
+              dim.runCommand(`setblock ${floor} magma`);
+              refusesMagma =
+                dim.getBlock(below)?.typeId === "minecraft:magma" &&
+                seatExitSpot(dim, worldExit) === undefined;
+            } finally {
+              dim.runCommand(`setblock ${floor} stone`);
+            }
             const [feetBlock, headBlock, belowBlock] = [0, 1, -1].map(
               (dy) => dim.getBlock(a.at(feet.x, feet.y + dy, feet.z))?.typeId,
             );
             return {
               pass:
+                refusesMagma &&
+                seatExitSpot(dim, worldExit) !== undefined &&
                 left >= 1.45 &&
                 forward >= -1.1 &&
                 forward <= -0.3 &&
                 feetBlock === "minecraft:air" &&
                 headBlock === "minecraft:air" &&
                 belowBlock === "minecraft:stone",
-              detail: `yaw=${yaw} left=${left.toFixed(3)} forward=${forward.toFixed(3)} feet=${feetBlock} head=${headBlock} below=${belowBlock}`,
+              detail: `yaw=${yaw} left=${left.toFixed(3)} forward=${forward.toFixed(3)} feet=${feetBlock} head=${headBlock} below=${belowBlock} refusesMagma=${refusesMagma}`,
             };
           },
           ENTITY_TYPE.bulldozer,

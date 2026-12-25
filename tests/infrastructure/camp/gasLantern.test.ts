@@ -16,11 +16,13 @@ import {
   CAMP_TABLE_TYPE,
   GAS_LANTERN_ITEM,
   GAS_LANTERN_TYPE,
+} from "../../../src/infrastructure/camp/identifiers";
+import { registerTestGasLantern } from "../../../src/infrastructure/camp/testHooks/gasLantern";
+import {
   TEST_GAS_LANTERN_EVENT,
   TEST_GAS_LANTERN_HIT_EVENT,
   TEST_GAS_LANTERN_ON_TABLE_EVENT,
-} from "../../../src/infrastructure/camp/identifiers";
-import { registerTestGasLantern } from "../../../src/infrastructure/camp/testHooks/gasLantern";
+} from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
@@ -82,6 +84,7 @@ function fixture() {
   const world = {
     isAir: () => true,
     isOwnBlock: () => false,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCreative: () => false,
     consumeItem: () => true,

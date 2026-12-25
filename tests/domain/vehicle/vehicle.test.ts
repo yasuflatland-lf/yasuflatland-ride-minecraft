@@ -26,7 +26,7 @@ import {
 } from "../../../src/domain/vehicle/kinds/index";
 import { SPORTSBOAT_PROFILE } from "../../../src/domain/vehicle/kinds/sportsboat/profile";
 import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
-import { DOOR_BY_SEAT } from "../../../src/domain/vehicle/kinds/suv/entity";
+import { doorCommands } from "../../../src/domain/vehicle/kinds/suv/entity";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import {
   SUV_SPEC,
@@ -34,16 +34,22 @@ import {
 } from "../../../src/domain/vehicle/kinds/suv/spec";
 import { headlightCells } from "../../../src/domain/vehicle/lighting/headlights";
 import { MOTION } from "../../../src/domain/vehicle/motion/constants";
-import { stepLanes } from "../../../src/domain/vehicle/motion/stepUp";
+
 import type { VehicleProfile } from "../../../src/domain/vehicle/profile";
 import { RamSensor } from "../../../src/domain/vehicle/ram";
 import { Seating } from "../../../src/domain/vehicle/seating";
+import {
+  engineSlot,
+  type SeatIndex,
+  seatIndex,
+} from "../../../src/domain/vehicle/seats";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import {
   type RiderView,
   Vehicle,
   type VehicleTickInput,
 } from "../../../src/domain/vehicle/vehicle";
+import { cell, position, yaw } from "../../support/arbitraries";
 import { decorItemId, decorSlotId } from "../../support/decorIds";
 import { defined } from "../../support/defined";
 import { propertyValue } from "../../support/engineCommands";
@@ -61,7 +67,7 @@ const GROUND_FRICTION = 0.688;
  */
 const STEP_REACH_TICKS = 19;
 
-function seatOffset(yaw: number, seat: number): Vec2 {
+function seatOffset(yaw: number, seat: SeatIndex): Vec2 {
   const f = forward(yaw);
   const l = leftOf(f);
   const s = defined(SUV_PROFILE.seats.positions[seat], `seat ${seat}`);
@@ -124,7 +130,7 @@ class Sim {
   pos: Vec2 = { x: 0, z: 0 };
   vel: Vec2 = { x: 0, z: 0 };
   yaw = 0;
-  riders: { id: string; seat: number; yaw: number; raw: RawInput }[] = [];
+  riders: { id: string; seat: SeatIndex; yaw: number; raw: RawInput }[] = [];
   testInput: RawInput | undefined;
   nearby: NearbyEntity[] = [];
   hits: string[] = [];
@@ -172,7 +178,7 @@ class Sim {
           .filter((c) => c.type === "playAnimation")
           .map(
             (c) =>
-              `vacated:${DOOR_BY_SEAT.indexOf(c.name as (typeof DOOR_BY_SEAT)[number])}:${c.name}`,
+              `vacated:${SUV_PROFILE.seats.positions.findIndex((_, seat) => doorCommands(seatIndex(seat)).some((command) => command.type === "playAnimation" && command.name === c.name))}:${c.name}`,
           ),
       );
     }
@@ -187,8 +193,8 @@ describe("Vehicle (aggregate)", () => {
         const vehicle = createVehicle("suv", asVehicleId("car"), 0);
         expect(vehicle.driverId).toBeUndefined();
         sim.riders = [
-          { id: driver, seat: 0, yaw: 0, raw: IDLE },
-          { id: "passenger", seat: 1, yaw: 0, raw: IDLE },
+          { id: driver, seat: seatIndex(0), yaw: 0, raw: IDLE },
+          { id: "passenger", seat: seatIndex(1), yaw: 0, raw: IDLE },
         ];
         sim.run(vehicle, 1);
         expect(vehicle.driverId).toBe(driver);
@@ -197,9 +203,10 @@ describe("Vehicle (aggregate)", () => {
   });
 
   it("lists settled riders in seat order and forgets riders who leave", async () => {
-    const seats = fc.shuffledSubarray([0, 1, 2, 3]);
+    const seats = fc.shuffledSubarray([0, 1, 2, 3].map(seatIndex));
     const players = ["sam", "lee", "jo", "kai"].map(asPlayerId);
-    const playerAt = (seat: number) => defined(players[seat], "seat occupant");
+    const playerAt = (seat: SeatIndex) =>
+      defined(players[seat], "seat occupant");
     await fc.assert(
       fc.property(seats, seats, (before, after) => {
         const vehicle = createVehicle("suv", asVehicleId("car"), 0);
@@ -235,14 +242,14 @@ describe("Vehicle (aggregate)", () => {
   it("has no driverId when only a passenger rides", () => {
     const sim = new Sim();
     const vehicle = createVehicle("suv", asVehicleId("car"), 0);
-    sim.riders = [{ id: "passenger", seat: 1, yaw: 0, raw: IDLE }];
+    sim.riders = [{ id: "passenger", seat: seatIndex(1), yaw: 0, raw: IDLE }];
     sim.run(vehicle, 1);
     expect(vehicle.driverId).toBeUndefined();
   });
 
   it("moves forward when the rider in the driver's seat presses the accelerator", () => {
     const sim = new Sim();
-    sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
+    sim.riders = [{ id: "d", seat: seatIndex(0), yaw: 0, raw: FORWARD }];
     sim.run(createVehicle("suv", asVehicleId("car"), 0), 40);
     expect(sim.pos.z).toBeGreaterThan(5);
   });
@@ -277,7 +284,7 @@ describe("Vehicle (aggregate)", () => {
 
   it("cannot be driven by a passenger alone", () => {
     const sim = new Sim();
-    sim.riders = [{ id: "p", seat: 1, yaw: 0, raw: FORWARD }];
+    sim.riders = [{ id: "p", seat: seatIndex(1), yaw: 0, raw: FORWARD }];
     sim.run(createVehicle("suv", asVehicleId("car"), 0), 40);
     expect(Math.hypot(sim.pos.x, sim.pos.z)).toBeLessThan(0.01);
   });
@@ -310,7 +317,7 @@ describe("Vehicle (aggregate)", () => {
         const speed = v.speed;
         if (throttle === creep) expect(speed).toBe(MOTION.mountAlignSpeed);
         const yaw = v.yaw;
-        sim.riders = [{ id: "d", seat: 0, yaw: viewYaw, raw: IDLE }];
+        sim.riders = [{ id: "d", seat: seatIndex(0), yaw: viewYaw, raw: IDLE }];
         sim.run(v, 1, ticks);
         if (Math.abs(speed) < MOTION.mountAlignSpeed)
           expect(yawDiff(v.yaw, viewYaw)).toBeCloseTo(0);
@@ -322,18 +329,20 @@ describe("Vehicle (aggregate)", () => {
   it("keeps the heading when a seated driver looks around while stopped", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -180, max: 180, noNaN: true }),
-        fc.array(fc.double({ min: -180, max: 180, noNaN: true }), {
+        yaw,
+        fc.array(yaw, {
           minLength: 1,
           maxLength: 5,
         }),
         (boardYaw, laterYaws) => {
           const sim = new Sim();
           const v = createVehicle("suv", asVehicleId("car"), 0);
-          sim.riders = [{ id: "d", seat: 0, yaw: boardYaw, raw: IDLE }];
+          sim.riders = [
+            { id: "d", seat: seatIndex(0), yaw: boardYaw, raw: IDLE },
+          ];
           sim.run(v, 1);
           laterYaws.forEach((yaw, i) => {
-            sim.riders = [{ id: "d", seat: 0, yaw, raw: IDLE }];
+            sim.riders = [{ id: "d", seat: seatIndex(0), yaw, raw: IDLE }];
             sim.run(v, 1, i + 1);
           });
           expect(yawDiff(v.yaw, boardYaw)).toBeCloseTo(0);
@@ -344,13 +353,13 @@ describe("Vehicle (aggregate)", () => {
 
   it("jumps up a one- or two-block step ahead in any heading, but never at a three-block wall", async () => {
     await fc.assert(
-      fc.property(fc.double({ min: -180, max: 180, noNaN: true }), (yaw) => {
+      fc.property(yaw, (yaw) => {
         const stepDistance = 8;
         const drive = (height: number) => {
           const sim = new Sim();
           sim.yaw = yaw;
           sim.solid = stepAhead(yaw, stepDistance, height);
-          sim.riders = [{ id: "d", seat: 0, yaw, raw: FORWARD }];
+          sim.riders = [{ id: "d", seat: seatIndex(0), yaw, raw: FORWARD }];
           sim.run(
             createVehicle("suv", asVehicleId("car"), yaw),
             STEP_REACH_TICKS,
@@ -370,13 +379,15 @@ describe("Vehicle (aggregate)", () => {
   it("jumps up a step that only one look-ahead lane reaches, in any heading (ADR 0004)", async () => {
     await fc.assert(
       fc.property(
-        fc.integer({ min: -180, max: 179 }),
-        fc.constantFrom(...stepLanes(SUV_TRANSFORMING.stepLaneOffset)),
+        yaw,
+        fc
+          .integer({ min: -1, max: 1 })
+          .map((side) => side * SUV_TRANSFORMING.stepLaneOffset),
         (yaw, lane) => {
           const sim = new Sim();
           sim.yaw = yaw;
           sim.solid = stepOnLane(yaw, 8, 2, lane);
-          sim.riders = [{ id: "d", seat: 0, yaw, raw: FORWARD }];
+          sim.riders = [{ id: "d", seat: seatIndex(0), yaw, raw: FORWARD }];
           sim.run(
             createVehicle("suv", asVehicleId("car"), yaw),
             STEP_REACH_TICKS,
@@ -392,7 +403,7 @@ describe("Vehicle (aggregate)", () => {
 
   it("never jumps up a step while a ceiling hangs right above the roof, in any heading", async () => {
     await fc.assert(
-      fc.property(fc.integer({ min: -180, max: 179 }), (yaw) => {
+      fc.property(yaw, (yaw) => {
         const stepDistance = 8;
         const f = forward(yaw);
         const step = stepAhead(yaw, stepDistance, 2);
@@ -410,7 +421,7 @@ describe("Vehicle (aggregate)", () => {
             p.y < 4;
           return ceiling || step(p);
         };
-        sim.riders = [{ id: "d", seat: 0, yaw, raw: FORWARD }];
+        sim.riders = [{ id: "d", seat: seatIndex(0), yaw, raw: FORWARD }];
         sim.run(
           createVehicle("suv", asVehicleId("car"), yaw),
           STEP_REACH_TICKS,
@@ -552,12 +563,12 @@ describe("Vehicle (aggregate)", () => {
     const sim = new Sim();
     const v = createVehicle("suv", asVehicleId("car"), 0);
     sim.riders = [
-      { id: "d", seat: 0, yaw: 0, raw: IDLE },
-      { id: "p", seat: 1, yaw: 0, raw: IDLE },
+      { id: "d", seat: seatIndex(0), yaw: 0, raw: IDLE },
+      { id: "p", seat: seatIndex(1), yaw: 0, raw: IDLE },
     ];
     sim.run(v, 5);
     expect(v.driverId).toBe("d");
-    sim.riders = [{ id: "p", seat: 0, yaw: 0, raw: IDLE }];
+    sim.riders = [{ id: "p", seat: seatIndex(0), yaw: 0, raw: IDLE }];
     sim.run(v, 1, 5);
     expect(v.driverId).toBe("p");
     expect(v.flipHeadlightSwitch(asPlayerId("p"), 100)).toBe(true);
@@ -566,7 +577,7 @@ describe("Vehicle (aggregate)", () => {
   it("when the driver disappears (e.g. disconnects), emits the driver's door event once and the vehicle coasts to a stop", () => {
     const sim = new Sim();
     const v = createVehicle("suv", asVehicleId("car"), 0);
-    sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
+    sim.riders = [{ id: "d", seat: seatIndex(0), yaw: 0, raw: FORWARD }];
     sim.run(v, 40);
     sim.riders = [];
     sim.run(v, 200, 40);
@@ -583,59 +594,29 @@ describe("Vehicle (aggregate)", () => {
 
   it("rams a target ahead, and does not hit the same target again within 10 ticks", () => {
     const sim = new Sim();
-    sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
+    sim.riders = [{ id: "d", seat: seatIndex(0), yaw: 0, raw: FORWARD }];
     sim.nearby = [{ id: "cow", offset: { x: 0, y: 0, z: 1.5 } }];
     sim.run(createVehicle("suv", asVehicleId("car"), 0), 40);
     expect(sim.hits.length).toBeGreaterThan(0);
     expect(sim.hits.length).toBeLessThanOrEqual(4);
   });
 
-  it("an empty vehicle breaks after 3 hits, but not while occupied", () => {
-    const player = asPlayerId("p");
-    const empty = createVehicle("suv", asVehicleId("a"), 0);
-    new Sim().run(empty, 1);
-    expect([
-      empty.receiveHit(player, 1),
-      empty.receiveHit(player, 2),
-      empty.receiveHit(player, 3),
-    ]).toEqual([false, false, true]);
-
-    const sim = new Sim();
-    sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: IDLE }];
-    const occupied = createVehicle("suv", asVehicleId("b"), 0);
-    sim.run(occupied, 1);
-    expect([1, 2, 3, 4].map((t) => occupied.receiveHit(player, t))).toEqual([
-      false,
-      false,
-      false,
-      false,
-    ]);
-  });
-
-  it("expires a player's hits even if another player hit the vehicle recently", () => {
+  it("allows take-back when empty", () => {
     const vehicle = createVehicle("suv", asVehicleId("a"), 0);
-    const first = asPlayerId("p1");
-    const second = asPlayerId("p2");
-    const window = SPEC.hitResetTicks;
-    expect(vehicle.receiveHit(first, 0)).toBe(false);
-    expect(vehicle.receiveHit(first, 1)).toBe(false);
-    expect(vehicle.receiveHit(second, window)).toBe(false);
-    expect(vehicle.receiveHit(first, window + 2)).toBe(false);
-    expect(vehicle.receiveHit(second, window + 3)).toBe(false);
-    expect(vehicle.receiveHit(second, window + 4)).toBe(true);
+    expect(vehicle.takeBackRefusal()).toBeUndefined();
   });
 
   it("a rebuilt vehicle keeps its heading and emits no seat events on its first tick with riders already seated", async () => {
     await fc.assert(
       fc.property(
-        fc.double({ min: -180, max: 180, noNaN: true }),
-        fc.double({ min: -180, max: 180, noNaN: true }),
-        fc.subarray([1, 2, 3]),
+        yaw,
+        yaw,
+        fc.subarray([1, 2, 3].map(seatIndex)),
         (yaw, viewYaw, passengerSeats) => {
           const sim = new Sim();
           sim.yaw = yaw;
           sim.riders = [
-            { id: "d", seat: 0, yaw: viewYaw, raw: IDLE },
+            { id: "d", seat: seatIndex(0), yaw: viewYaw, raw: IDLE },
             ...passengerSeats.map((seat) => ({
               id: `p${seat}`,
               seat,
@@ -667,7 +648,7 @@ describe("Vehicle booster switch", () => {
     await fc.assert(
       fc.property(fc.array(fc.integer({ min: 0, max: 20 })), (gaps) => {
         const driver = riderView("driver");
-        const passenger = riderView("passenger", { seat: 1 });
+        const passenger = riderView("passenger", { seat: seatIndex(1) });
         const vehicle = rebuildVehicle(
           "suv",
           asVehicleId("v"),
@@ -699,16 +680,16 @@ describe("Vehicle booster switch", () => {
     const sim = new Sim();
     const vehicle = createVehicle("suv", asVehicleId("v"), 0);
     sim.riders = [
-      { id: "driver", seat: 0, yaw: 0, raw: IDLE },
-      { id: "passenger", seat: 1, yaw: 0, raw: IDLE },
+      { id: "driver", seat: seatIndex(0), yaw: 0, raw: IDLE },
+      { id: "passenger", seat: seatIndex(1), yaw: 0, raw: IDLE },
     ];
     sim.run(vehicle, 1);
     expect(vehicle.switchBoost(asPlayerId("driver"), 0)).toBe("on");
-    sim.riders = [{ id: "passenger", seat: 1, yaw: 0, raw: IDLE }];
+    sim.riders = [{ id: "passenger", seat: seatIndex(1), yaw: 0, raw: IDLE }];
     sim.run(vehicle, 1, 1);
     expect(vehicle.capability(BOOST_CONTROL)?.isOn()).toBe(false);
     expect(vehicle.switchBoost(asPlayerId("passenger"), 1)).toBe("denied");
-    sim.riders = [{ id: "passenger", seat: 0, yaw: 0, raw: IDLE }];
+    sim.riders = [{ id: "passenger", seat: seatIndex(0), yaw: 0, raw: IDLE }];
     sim.run(vehicle, 1, 2);
     expect(vehicle.capability(BOOST_CONTROL)?.isOn()).toBe(false);
     expect(
@@ -721,7 +702,9 @@ describe("Vehicle booster switch", () => {
 });
 
 describe("Vehicle headlight switch (ADR 0020)", () => {
-  const driver: RiderView = riderView("d", { offset: seatOffset(0, 0) });
+  const driver: RiderView = riderView("d", {
+    offset: seatOffset(0, seatIndex(0)),
+  });
 
   it("flips only on a use that follows a cooldown of idle switch", async () => {
     await fc.assert(
@@ -746,12 +729,8 @@ describe("Vehicle headlight switch (ADR 0020)", () => {
 
 describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
   const kind = fc.constantFrom(...VEHICLE_KINDS);
-  const heading = fc.integer({ min: -18_000, max: 18_000 }).map((c) => c / 100);
-  const location = fc.record({
-    x: fc.double({ min: -1e5, max: 1e5, noNaN: true }),
-    y: fc.double({ min: -64, max: 300, noNaN: true }),
-    z: fc.double({ min: -1e5, max: 1e5, noNaN: true }),
-  });
+  const heading = yaw;
+  const location = position;
 
   it("lights the cells of its kind's beam pattern along its own heading", async () => {
     await fc.assert(
@@ -928,11 +907,10 @@ it("passes cut columns and paving through unchanged, including when omitted (ADR
 });
 
 it("blanks exactly the occupied dock seats in the outcome", async () => {
-  const slots = SPORTSBOAT_PROFILE.seats.positions.map((_, seat) => seat);
-  const coordinate = fc.integer({ min: -100, max: 100 });
+  const slots = SPORTSBOAT_PROFILE.seats.positions.map((_, i) => seatIndex(i));
   await fc.assert(
     fc.property(
-      fc.array(fc.record({ x: coordinate, y: coordinate, z: coordinate }), {
+      fc.array(cell, {
         minLength: slots.length,
         maxLength: slots.length,
       }),
@@ -974,7 +952,7 @@ it("blanks exactly the occupied dock seats in the outcome", async () => {
         });
         expect(outcome.dock?.seats).toEqual(
           seats.map((pose, seat) =>
-            occupied.includes(seat) ? undefined : pose,
+            occupied.includes(seatIndex(seat)) ? undefined : pose,
           ),
         );
       },
@@ -997,7 +975,7 @@ describe("seat-taken hook", () => {
       },
       ...(withHook
         ? {
-            onSeatTaken(seat: number) {
+            onSeatTaken(seat: SeatIndex) {
               log.push(`taken:${seat}`);
               return [
                 { type: "playSound" as const, name: soundId(`taken_${seat}`) },
@@ -1019,7 +997,7 @@ describe("seat-taken hook", () => {
 
   const newVehicle = (log: string[], withHook: boolean) =>
     new Vehicle(asVehicleId("v"), SUV_PROFILE, recordingDrive(log, withHook));
-  const at = (id: string, seat: number) =>
+  const at = (id: string, seat: SeatIndex) =>
     riderView(id, {
       seat,
       offset: defined(SUV_PROFILE.seats.positions[seat], "seat"),
@@ -1047,19 +1025,21 @@ describe("seat-taken hook", () => {
     );
     const deckSeatRiders = [undefined, undefined, asPlayerId("rear")];
     expect(
-      vehicle.tick({ ...input(0, []), deckSeatRiders }).seatLayout?.[2],
+      vehicle.tick({ ...input(0, []), deckSeatRiders }).seatLayout?.[
+        seatIndex(2)
+      ],
     ).toBeUndefined();
     const retry = vehicle.tick({
       ...input(1, []),
       deckSeatRiders,
       reboardDeckRiders: true,
     });
-    expect(retry.seatLayout?.[2]).toBe("rear");
+    expect(retry.seatLayout?.[seatIndex(2)]).toBe("rear");
     expect(retry.boardDeckRiders).toBe(false);
   });
 
   it("orders vacated and newly taken seat commands before mounting and stepping", async () => {
-    const slots = SUV_PROFILE.seats.positions.map((_, seat) => seat);
+    const slots = SUV_PROFILE.seats.positions.map((_, i) => seatIndex(i));
     const assignments = fc
       .tuple(
         fc.shuffledSubarray(["a", "b", "c", "d", "e", "f"], {
@@ -1078,7 +1058,7 @@ describe("seat-taken hook", () => {
           for (const withHook of [false, true]) {
             const log: string[] = [];
             const vehicle = newVehicle(log, withHook);
-            let previous = new Map<string, number>();
+            let previous = new Map<string, SeatIndex>();
             for (const [tick, frame] of frames.entries()) {
               log.length = 0;
               const current = new Map(frame);
@@ -1102,10 +1082,7 @@ describe("seat-taken hook", () => {
                 ),
               );
               expect(outcome.finalCommands).toStrictEqual([
-                ...vacated.flatMap((seat) => [
-                  { type: "playAnimation", name: DOOR_BY_SEAT[seat] },
-                  { type: "playSound", name: "random.door_open" },
-                ]),
+                ...vacated.flatMap(doorCommands),
                 ...taken.map((seat) => ({
                   type: "playSound",
                   name: `taken_${seat}`,
@@ -1129,7 +1106,9 @@ describe("seat-taken hook", () => {
     const empty = vehicle.tick(input(0, []));
     const closed = propertyValue(empty.stepCommands, "door");
     expect(closed).toBe(0);
-    const boarded = vehicle.tick(input(1, [riderView("a", { slot: 0 })]));
+    const boarded = vehicle.tick(
+      input(1, [riderView("a", { slot: engineSlot(0) })]),
+    );
     expect(
       propertyValue(boarded.stepCommands, "door") ?? closed,
     ).toBeGreaterThan(0);
@@ -1141,10 +1120,10 @@ describe("seat-taken hook", () => {
       asVehicleId("v"),
       SUV_PROFILE,
       recordingDrive(log, true),
-      [at("a", 0)],
+      [at("a", seatIndex(0))],
       0,
     );
-    const outcome = vehicle.tick(input(0, [at("a", 0)]));
+    const outcome = vehicle.tick(input(0, [at("a", seatIndex(0))]));
     expect(log.some((entry) => entry.startsWith("taken:"))).toBe(false);
     expect(outcome.finalCommands).toEqual([]);
   });
@@ -1226,7 +1205,7 @@ describe("hints (ADR 0086)", () => {
     const front = { x: 0, y: 0, z: BUMPER.boxZ + BUMPER.boxHalf + 0.5 };
     expect(vehicle.hint(front, "other", "touch")).toBeUndefined();
     expect(vehicle.hint(front, "dye", "touch")).toBeUndefined();
-    expect(vehicle.receiveHit(asPlayerId("p"), 0)).toBe(false);
+    expect(vehicle.takeBackRefusal()).toBe("occupied");
   });
 
   it("keeps a shown bumper hint for a player who steps up to the margin into the body", async () => {
@@ -1253,7 +1232,7 @@ describe("hints (ADR 0086)", () => {
     expect(vehicle.hint(at, "dye", "touch")).toBeUndefined();
     expect(vehicle.hint(at, "dye", "touch", HINTS.bumperTouch)).toEqual({
       name: HINTS.bumperTouch,
-      with: [{ number: SPEC.hitsToBreak }, { vehicle: "camper" }],
+      with: [{ number: SPEC.takeBack.hits }, { vehicle: "camper" }],
     });
   });
 
@@ -1272,7 +1251,7 @@ describe("hints (ADR 0086)", () => {
           expect(vehicle.hint(at, "dye", "touch")).toBeUndefined();
           expect(vehicle.hint(at, "dye", "touch", HINTS.bumperTouch)).toEqual({
             name: HINTS.bumperTouch,
-            with: [{ number: SPEC.hitsToBreak }, { vehicle: "camper" }],
+            with: [{ number: SPEC.takeBack.hits }, { vehicle: "camper" }],
           });
           // Another hint than the one shown does not get the margin.
           expect(vehicle.hint(at, "dye", "touch", HINTS.paint)).toBeUndefined();
@@ -1318,8 +1297,14 @@ it("exposes a room only for kinds with the room capability", async () => {
 
 it("K5 plays the front-right door after a lagged driver leaves", () => {
   const v = createVehicle("suv", asVehicleId("car"), 0);
-  const d = riderView("d", { offset: seatOffset(0, 0), slot: 0 });
-  const p = riderView("p", { offset: seatOffset(0, 2), slot: 2 });
+  const d = riderView("d", {
+    offset: seatOffset(0, seatIndex(0)),
+    slot: engineSlot(0),
+  });
+  const p = riderView("p", {
+    offset: seatOffset(0, seatIndex(2)),
+    slot: engineSlot(2),
+  });
   const tick = (riders: readonly RiderView[], t: number) =>
     v.tick({
       tick: t,
@@ -1333,7 +1318,7 @@ it("K5 plays the front-right door after a lagged driver leaves", () => {
       nearby: () => [],
     });
   tick([d, p], 0);
-  tick([{ ...d, offset: seatOffset(0, 2) }, p], 1);
+  tick([{ ...d, offset: seatOffset(0, seatIndex(2)) }, p], 1);
   const out = tick([p], 2);
   expect(out.finalCommands).toContainEqual({
     type: "playAnimation",
@@ -1432,7 +1417,7 @@ it("shelters only a resting, occupied vehicle with a shelter profile", async () 
       fc.constantFrom("empty", "passenger", "test", "deck"),
       fc.boolean(),
       fc.boolean(),
-      fc.integer({ min: -180, max: 180 }),
+      yaw,
       (kind, source, onGround, moving, yaw) => {
         const v = createVehicle(kind, asVehicleId("car"), yaw);
         const out = v.tick({
@@ -1444,8 +1429,8 @@ it("shelters only a resting, occupied vehicle with a shelter profile", async () 
             source === "passenger"
               ? [
                   riderView("passenger", {
-                    seat: 2,
-                    offset: seatOffset(yaw, 2),
+                    seat: seatIndex(2),
+                    offset: seatOffset(yaw, seatIndex(2)),
                     yaw,
                     raw: IDLE,
                   }),
@@ -1525,7 +1510,7 @@ describe("hostile mob contacts", () => {
   });
   it("counts a passenger alone in either a direct or deck seat", () => {
     for (const seats of [
-      { riders: [riderView("p", { seat: 1 })] },
+      { riders: [riderView("p", { seat: seatIndex(1) })] },
       { deckSeatRiders: [undefined, asPlayerId("p")] },
     ]) {
       const v = createVehicle("camper", asVehicleId("car"), 0);
@@ -1537,14 +1522,14 @@ describe("hostile mob contacts", () => {
   function driveOnRepelTick(nearby: () => NearbyEntity[]) {
     const v = createVehicle("suv", asVehicleId("car"), 0);
     const sim = new Sim();
-    sim.riders = [{ id: "d", seat: 0, yaw: 0, raw: FORWARD }];
+    sim.riders = [{ id: "d", seat: seatIndex(0), yaw: 0, raw: FORWARD }];
     const tick = 4 * SPEC.repelInterval;
     sim.run(v, tick);
     return v.tick({
       ...stopped(),
       tick,
       velocity: { ...sim.vel, y: 0 },
-      riders: [riderView("d", { seat: 0, raw: FORWARD })],
+      riders: [riderView("d", { seat: seatIndex(0), raw: FORWARD })],
       nearby,
     });
   }

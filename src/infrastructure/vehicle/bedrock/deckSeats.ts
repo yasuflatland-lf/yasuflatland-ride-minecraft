@@ -3,6 +3,7 @@ import { type Entity, type Player, world } from "@minecraft/server";
 import { asVehicleId, type VehicleId } from "../../../domain/shared/ids";
 import type { DeckSeatSpot } from "../../../domain/vehicle/dock/dock";
 import { DECK_SEAT_REACH } from "../../../domain/vehicle/kinds/index";
+import { type SeatIndex, seatIndex } from "../../../domain/vehicle/seats";
 import { mountOf } from "../../shared/mount";
 import {
   DECK_SEAT_COMPACT_EVENT,
@@ -67,15 +68,15 @@ export function removeOrphanDeckSeat(seat: Entity): void {
 /** The vehicle and seat index of a player riding one of its parked deck seats. */
 export function deckSeatRide(
   player: Player,
-): { vehicle: Entity; seat: number } | undefined {
+): { vehicle: Entity; seat: SeatIndex } | undefined {
   const mount = mountOf(player);
   if (!mount?.isValid || mount.typeId !== DECK_SEAT_TYPE) return undefined;
   const owner = ownerIdOf(mount, DECK_SEAT_KIND);
   if (owner === undefined) return undefined;
   const vehicle = world.getEntity(owner);
   if (!vehicle?.isValid || !isVehicleEntity(vehicle.typeId)) return undefined;
-  const seat = savedIds(vehicle).indexOf(mount.id);
-  return seat < 0 ? undefined : { vehicle, seat };
+  const index = savedIds(vehicle).indexOf(mount.id);
+  return index < 0 ? undefined : { vehicle, seat: seatIndex(index) };
 }
 
 export class DeckSeats implements PerVehicleState {
@@ -103,7 +104,8 @@ export class DeckSeats implements PerVehicleState {
     const before = JSON.stringify(ids);
     const wanted = vehicle ? positions : [];
     const wasSeated = this.seated.get(vehicleId) ?? [];
-    for (let index = 0; index < Math.max(ids.length, wanted.length); index++) {
+    for (let i = 0; i < Math.max(ids.length, wanted.length); i++) {
+      const index = seatIndex(i);
       const seat = ownedEntity(ids[index], vehicleId, DECK_SEAT_KIND);
       const at = wanted[index];
       if (!at || !vehicle) {

@@ -10,6 +10,7 @@ import {
   RadarMemory,
 } from "../../../../src/domain/vehicle/navigation/radar";
 import { SPEC } from "../../../../src/domain/vehicle/spec";
+import { blockCoordinate } from "../../../support/arbitraries";
 
 const at = (x = 0, z = 0, y = 0) => ({ x, y, z });
 const points = ["n", "ne", "e", "se", "s", "sw", "w", "nw"] as const;
@@ -38,9 +39,9 @@ it("uses eight 45-degree sectors centered on the Minecraft compass points", asyn
 });
 
 it("reports a multiple of ten within five meters of the horizontal distance", async () => {
-  const coordinate = fc.integer({ min: -5000, max: 5000 });
+  const block = blockCoordinate();
   await fc.assert(
-    fc.property(coordinate, coordinate, coordinate, (x, z, y) => {
+    fc.property(block, block, block, (x, z, y) => {
       const distance = roundedDistance(at(), at(x, z, y));
       expect(distance % 10).toBe(0);
       expect(Math.abs(distance - Math.sqrt(x * x + z * z))).toBeLessThanOrEqual(

@@ -21,6 +21,7 @@ import {
   type TentPose,
   tentCells,
 } from "../../../src/domain/camp/tent";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { snapYaw } from "../../../src/domain/shared/facing";
 import {
   type LaidCell,
@@ -49,15 +50,20 @@ import {
   TENT_ITEM,
   TENT_LANTERN_PROPERTY,
   TENT_TYPE,
+  TENTS_PROPERTY,
+  TENTS_REBUILDING_PROPERTY,
+} from "../../../src/infrastructure/camp/identifiers";
+import { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
+import { registerTestChairHit } from "../../../src/infrastructure/camp/testHooks/chairHit";
+import {
   TEST_LOW_CHAIR_HIT_EVENT,
   TEST_NOGA_CHAIR_HIT_EVENT,
   TEST_TENT_FOLD_LEGACY_EVENT,
   TEST_TENT_HIT_EVENT,
   TEST_TENT_LANTERN_EVENT,
   TEST_TENT_PITCH_EVENT,
-} from "../../../src/infrastructure/camp/identifiers";
-import type { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
-import { registerTestChairHit } from "../../../src/infrastructure/camp/testHooks/chairHit";
+  TEST_TENT_REGISTRY_DAMAGE_EVENT,
+} from "../../../src/infrastructure/camp/testHooks/identifiers";
 import { registerTestTent } from "../../../src/infrastructure/camp/testHooks/tent";
 import { registerTestTentLantern } from "../../../src/infrastructure/camp/testHooks/tentLantern";
 import { dyeOf } from "../../../src/infrastructure/shared/dyes";
@@ -587,6 +593,7 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
       { execute: take } as unknown as TakeDownTent,
       fakeRegistry([]),
       { execute: vi.fn() } as unknown as FoldLegacyTents,
+      vi.fn(),
     );
     subscribed(onScriptEventReceive)({
       id: TEST_TENT_HIT_EVENT,
@@ -598,7 +605,10 @@ describe("registerTentHits (ADR 0130, 0131)", () => {
   });
 });
 
-const POSE: TentPose = { x: 110, y: -60, z: 46, yaw: snapYaw(180) };
+const POSE: TentPose = {
+  ...cellOf({ x: 110, y: -60, z: 46 }),
+  yaw: snapYaw(180),
+};
 const fakeRegistry = (ids: string[]) =>
   ({
     all: () =>
@@ -635,6 +645,7 @@ describe("registerTentLoop (ADR 0131, 0132, 0134)", () => {
       blocks as unknown as CellLayer<never, never>,
       flaps,
       { execute } as unknown as FoldLegacyTents,
+      vi.fn(),
     );
     const c = { isValid: true, typeId: "minecraft:cow" };
     world.getEntity.mockImplementation((id: string) =>
@@ -659,6 +670,7 @@ describe("registerTentLoop (ADR 0131, 0132, 0134)", () => {
       blocks as unknown as CellLayer<never, never>,
       new TentFlapStore(),
       fold as unknown as FoldLegacyTents,
+      vi.fn(),
     );
     expect(all).not.toHaveBeenCalled();
     expect(fold.execute).not.toHaveBeenCalled();
@@ -898,6 +910,88 @@ describe("registerTentLifecycle (ADR 0125, 0131)", () => {
     },
   });
 
+  const loadedTent = (id: string) => ({
+    id,
+    typeId: TENT_TYPE,
+    isValid: true,
+    dimension: { id: "minecraft:nether" },
+    location: { x: 110.5, y: -60.00001, z: 54.5 },
+    getRotation: () => ({ x: 0, y: -179.99999 }),
+    remove: vi.fn(),
+  });
+
+  it("adopts a loading tent at its original pose without clearing its cells", () => {
+    const registry = new DynamicPropertyTentRegistry();
+    world.getDynamicProperty.mockImplementation((key) =>
+      key === TENTS_REBUILDING_PROPERTY ? true : "[]",
+    );
+    const blocks = layer();
+    registerTentLifecycle(
+      registry,
+      blocks as unknown as CellLayer<never, never>,
+    );
+    const entity = loadedTent("a");
+    subscribed(onEntityLoad)({ entity });
+    subscribed(onEntitySpawn)({ entity, cause: "Loaded" });
+    expect(registry.all()).toEqual([
+      {
+        id: "a",
+        dimensionId: "minecraft:nether",
+        pose: POSE,
+        layout: TENT_LAYOUT_VERSION,
+      },
+    ]);
+    expect(world.setDynamicProperty).toHaveBeenCalledTimes(2);
+    expect(entity.remove).not.toHaveBeenCalled();
+    expect(blocks.lay).not.toHaveBeenCalled();
+  });
+
+  it("adopts before folding and clearing, retrying a failed write on load", () => {
+    const registry = new DynamicPropertyTentRegistry();
+    const first = loadedTent("a");
+    const second = loadedTent("b");
+    world.getDimension.mockImplementation((id) => ({
+      getEntities: () => (id === "nether" ? [first, second] : []),
+    }));
+    world.getEntity.mockReturnValue(undefined);
+    world.getDynamicProperty.mockImplementation((key) =>
+      key === TENTS_REBUILDING_PROPERTY ? true : "[]",
+    );
+    world.setDynamicProperty
+      .mockImplementationOnce(() => {})
+      .mockImplementationOnce(() => {
+        throw new Error("write failed");
+      });
+    const clearGone = vi.fn();
+    const blocks = { ...layer(), clearGone } as unknown as CellLayer<
+      never,
+      never
+    >;
+    const { adoptLoaded } = registerTentLifecycle(registry, blocks);
+    const atFold = vi.fn();
+    const execute = vi.fn(() => {
+      atFold(registry.all().map((e) => e.id));
+      return 0;
+    });
+    registerTentLoop(
+      registry,
+      blocks,
+      new TentFlapStore(),
+      { execute } as unknown as FoldLegacyTents,
+      adoptLoaded,
+    );
+    expect(world.getDynamicProperty).not.toHaveBeenCalled();
+    const tick = defined(system.runInterval.mock.calls[0]?.[0], "loop");
+    tick();
+    expect(atFold).toHaveBeenCalledExactlyOnceWith(["b"]);
+    expect(clearGone).toHaveBeenCalledExactlyOnceWith(new Set(["b"]));
+    expect(first.remove).not.toHaveBeenCalled();
+    tick();
+    expect(registry.all().map((e) => e.id)).toEqual(["b"]);
+    subscribed(onEntitySpawn)({ entity: first, cause: "Loaded" });
+    expect(registry.all().map((e) => e.id)).toEqual(["b", "a"]);
+  });
+
   it("forgets a tent removed in a loaded chunk, and keeps one that unloads", () => {
     for (const loaded of [true, false, "throws"] as const) {
       vi.clearAllMocks();
@@ -963,6 +1057,7 @@ describe("registerTestTent (ADR 0010, 0131)", () => {
       { execute: take } as unknown as TakeDownTent,
       registry as unknown as DynamicPropertyTentRegistry,
       fold as unknown as FoldLegacyTents,
+      vi.fn(),
     );
     return {
       pitch,
@@ -972,6 +1067,37 @@ describe("registerTestTent (ADR 0010, 0131)", () => {
       handler: subscribed(onScriptEventReceive),
     };
   }
+
+  it("reloads and adopts immediately on server damage and resets the cache", () => {
+    const registry = new DynamicPropertyTentRegistry();
+    const properties = new Map<string, unknown>([[TENTS_PROPERTY, "[]"]]);
+    world.getDynamicProperty.mockImplementation((key) => properties.get(key));
+    world.setDynamicProperty.mockImplementation((key, v) =>
+      properties.set(key, v),
+    );
+    const adopt = vi.fn(() => registry.rebuilding);
+    registerTestTent(
+      {} as PitchTent,
+      {} as TakeDownTent,
+      registry,
+      {} as FoldLegacyTents,
+      adopt,
+    );
+    const handler = subscribed(onScriptEventReceive);
+    const id = TEST_TENT_REGISTRY_DAMAGE_EVENT;
+    expect(registry.rebuilding).toBe(false);
+    handler({ id, sourceType: "Entity", message: "damage" });
+    expect(world.setDynamicProperty).not.toHaveBeenCalled();
+    handler({ id, sourceType: "Server", message: "damage" });
+    expect(properties.get(TENTS_PROPERTY)).toBe("{not json");
+    expect(adopt).toHaveReturnedWith(true);
+    properties.set(TENTS_REBUILDING_PROPERTY, true);
+    handler({ id, sourceType: "Server", message: "reset" });
+    expect(properties.get(TENTS_REBUILDING_PROPERTY)).toBeUndefined();
+    expect(properties.get(TENTS_PROPERTY)).toBe("[]");
+    expect(registry.rebuilding).toBe(false);
+    expect(adopt).toHaveBeenCalledTimes(1);
+  });
 
   it("rewrites only a known tent to layout 0 and invokes the load-time fold from a server hook", () => {
     const { registry, fold, handler } = setup();

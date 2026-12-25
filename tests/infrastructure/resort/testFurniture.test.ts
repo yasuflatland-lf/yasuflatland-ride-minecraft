@@ -3,7 +3,7 @@ import { TakeBackFurniture } from "../../../src/application/resort/takeBackFurni
 import type { HostedKindId } from "../../../src/application/shared/ports/hostedItem";
 import { asFurnitureId } from "../../../src/domain/resort/ids";
 import { BedrockFurnitureWorld } from "../../../src/infrastructure/resort/bedrock/bedrockFurnitureWorld";
-import { TEST_FURNITURE_TOP } from "../../../src/infrastructure/resort/identifiers";
+import { TEST_FURNITURE_TOP } from "../../../src/infrastructure/resort/testHooks/identifiers";
 import { registerTestFurniture } from "../../../src/infrastructure/resort/testHooks/testFurniture";
 import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
@@ -23,9 +23,10 @@ vi.mock("@minecraft/server", async () =>
   (await import("../../support/fakeBedrock")).fakeBedrockModule(),
 );
 
-it("forwards a tabletop placement event only for a registered hosted kind", () => {
+it("forwards a tabletop placement event only for the two kinds placed by dining table scenarios", () => {
   const deps = {
     topHosts: new TopHostRegistry(),
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCampSpace: () => false,
   };
@@ -48,8 +49,13 @@ it("forwards a tabletop placement event only for a registered hosted kind", () =
     footprint: { halfX: 1, halfZ: 1 },
   });
   receive(event);
-  expect(system.sendScriptEvent).toHaveBeenCalledExactlyOnceWith(
-    "yasu_ride:test_test_item_on_top",
-    "dining_table table 0 0",
-  );
+  expect(system.sendScriptEvent).not.toHaveBeenCalled();
+  for (const kind of ["gas_lantern", "dutch_oven"]) {
+    receive({ ...event, message: `${kind} 0 64 1` });
+    expect(system.sendScriptEvent).toHaveBeenLastCalledWith(
+      `yasu_ride:test_${kind}_on_top`,
+      "dining_table table 0 0",
+    );
+  }
+  expect(system.sendScriptEvent).toHaveBeenCalledTimes(2);
 });

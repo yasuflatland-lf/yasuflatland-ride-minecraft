@@ -178,7 +178,11 @@ module.exports = {
       comment:
         "Application and infrastructure reach kinds/ only through kinds/index.ts (ADR 0055).",
       severity: "error",
-      from: { path: "^src/(?:application|infrastructure)/" },
+      // A kind's test hooks may read that kind's domain files; they are compiled out of the release.
+      from: {
+        path: "^src/(?:application|infrastructure)/",
+        pathNot: "/testHooks/",
+      },
       to: { path: KINDS, pathNot: `${KINDS}index\\.ts$` },
     },
     {

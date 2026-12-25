@@ -19,6 +19,7 @@ import {
 import { CAMPER_PROFILE } from "../../../src/domain/vehicle/kinds/camper/profile";
 import { CAMPER_SPEC } from "../../../src/domain/vehicle/kinds/camper/spec";
 import { SPEC } from "../../../src/domain/vehicle/spec";
+import { yaw } from "../../support/arbitraries";
 import { defined } from "../../support/defined";
 
 const ZONES = defined(CAMPER_PROFILE.hints, "camper hints");
@@ -27,15 +28,14 @@ const SEAT_ZONE = defined(ZONES.driverSeat, "camper seat zone");
 const SEATS = CAMPER_PROFILE.seats.positions;
 const SEAT0 = defined(SEATS[0], "seat 0");
 
-// Grid values offset from round numbers, so no sample lands exactly on a zone edge
-// where rotation rounding could flip the answer.
-const coord = (lo: number, hi: number) =>
+// Sample local offsets around the hint zones.
+// Shift the grid away from zone edges where rotation rounding could flip the result.
+const offset = (lo: number, hi: number) =>
   fc
     .integer({ min: Math.round(lo * 1000), max: Math.round(hi * 1000) - 1 })
     .map((n) => n / 1000 + 0.0003);
 const controlsArb = fc.constantFrom<InputControls>("touch", "mouse", "other");
 const heldArb = fc.constantFrom<HeldItem>("dye", "other");
-const yawArb = fc.double({ min: -180, max: 180, noNaN: true });
 
 /** The world offset of a point `x` left and `z` ahead of a vehicle facing `yaw`. */
 function worldOffset(yaw: number, x: number, y: number, z: number): Vec3 {
@@ -45,10 +45,10 @@ function worldOffset(yaw: number, x: number, y: number, z: number): Vec3 {
 }
 
 const viewArb = fc.record({
-  x: coord(-6, 6),
-  y: coord(-2, 5),
-  z: coord(-6, 8),
-  yaw: yawArb,
+  x: offset(-6, 6),
+  y: offset(-2, 5),
+  z: offset(-6, 8),
+  yaw,
   isHeld: fc.boolean(),
   driverSeatFree: fc.boolean(),
   hasRiders: fc.boolean(),
@@ -133,7 +133,7 @@ describe("hintAt", () => {
     await fc.assert(
       fc.property(
         viewArb,
-        fc.oneof(coord(low - 5, low - 0.01), coord(high + 0.01, high + 5)),
+        fc.oneof(offset(low - 5, low - 0.01), offset(high + 0.01, high + 5)),
         (s, y) => {
           expect(hintAt(ZONES, SEATS, viewOf({ ...s, y }))).toBeUndefined();
         },
@@ -145,9 +145,9 @@ describe("hintAt", () => {
     await fc.assert(
       fc.property(
         viewArb,
-        coord(-2, 2),
-        coord(BUMPER.boxZ + 0.6, BUMPER.boxZ + 1.5),
-        coord(BUMPER.feet[0], BUMPER.feet[1]),
+        offset(-2, 2),
+        offset(BUMPER.boxZ + 0.6, BUMPER.boxZ + 1.5),
+        offset(BUMPER.feet[0], BUMPER.feet[1]),
         (s, x, z, y) => {
           // In front of the bumper, so never at the seat.
           const hint = hintAt(
@@ -162,7 +162,7 @@ describe("hintAt", () => {
           else
             expect(hint).toEqual({
               name: `bumper_${s.controls}`,
-              with: [{ number: SPEC.hitsToBreak }, vehicle],
+              with: [{ number: SPEC.takeBack.hits }, vehicle],
             });
         },
       ),
@@ -185,7 +185,7 @@ describe("hintAt", () => {
             ? undefined
             : {
                 name: `bumper_${s.controls}`,
-                with: [{ number: SPEC.hitsToBreak }, { vehicle: "camper" }],
+                with: [{ number: SPEC.takeBack.hits }, { vehicle: "camper" }],
               },
         );
       }),
@@ -236,7 +236,7 @@ describe("hintAt", () => {
       driverSeat: { reach: 100, feet: BUMPER.feet },
     };
     await fc.assert(
-      fc.property(viewArb, coord(BUMPER.feet[0], BUMPER.feet[1]), (s, y) => {
+      fc.property(viewArb, offset(BUMPER.feet[0], BUMPER.feet[1]), (s, y) => {
         const view = viewOf({ ...s, y, isHeld: true, driverSeatFree: true });
         expect(hintAt(both, [SEAT0], view)).toEqual({
           name: `drive_${s.controls}`,

@@ -36,6 +36,7 @@ beforeEach(() => {
 it.each([
   "registryUnreadable",
   "registryFull",
+  "registrationFailed",
   "pointGone",
   "noPoints",
   "teleportFailed",
@@ -55,6 +56,7 @@ it.each([
   world.getEntity.mockReturnValue(entity);
   feedback.registryUnreadable(playerId);
   feedback.registryFull(playerId);
+  feedback.registrationFailed(playerId);
   feedback.pointGone(playerId, point);
   feedback.noPoints(playerId);
   feedback.teleportFailed(playerId);

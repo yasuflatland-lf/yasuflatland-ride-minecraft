@@ -28,6 +28,7 @@ import {
   type TopRect,
 } from "../../../src/domain/shared/tableTop";
 import { forward } from "../../../src/domain/shared/vec";
+import { cell, quarterYaw, yaw } from "../../support/arbitraries";
 
 it.each([
   [true, true, "leave"],
@@ -41,29 +42,23 @@ it.each([
   },
 );
 
-const cellArb = fc.record({
-  x: fc.integer({ min: -1000, max: 1000 }),
-  y: fc.integer({ min: -60, max: 300 }),
-  z: fc.integer({ min: -1000, max: 1000 }),
-});
-const yawArb = fc.double({ min: -720, max: 720, noNaN: true });
 const stateArb: fc.Arbitrary<ChairState> = fc.record({
   form: fc.constantFrom<ChairForm>("chair", "table"),
   occupied: fc.boolean(),
   somethingOnTop: fc.boolean(),
 });
 const poseArb = fc
-  .tuple(cellArb, yawArb)
+  .tuple(cell, yaw)
   .map(
     ([pressed, yaw]): BeachChairPose => beachChairPose(cellOf(pressed), yaw),
   );
 
-const facingArb = fc.constantFrom<Facing4>(0, 90, 180, 270);
+const facingArb = quarterYaw;
 
 describe("beachChairPose", () => {
   it("lays three cells in a line above the pressed block, the head farthest from the player", async () => {
     await fc.assert(
-      fc.property(cellArb, yawArb, (pressed, yaw) => {
+      fc.property(cell, yaw, (pressed, yaw) => {
         const pose = beachChairPose(cellOf(pressed), yaw);
         const [foot, middle, head] = beachChairCells(pose);
         expect(foot).toEqual({ x: pressed.x, y: pressed.y + 1, z: pressed.z });
@@ -94,7 +89,7 @@ describe("beachChairPose", () => {
       270: { x: 1, z: 0 },
     };
     await fc.assert(
-      fc.property(cellArb, facingArb, (pressed, facing) => {
+      fc.property(cell, facingArb, (pressed, facing) => {
         const pose = beachChairPose(cellOf(pressed), facing);
         const step = along[facing];
         const foot = { x: pressed.x, y: pressed.y + 1, z: pressed.z };

@@ -4,7 +4,7 @@ import { GEAR_RECOVERY } from "../shared/hitCounter";
 import type { Paint } from "../shared/paint";
 import { soundId } from "../shared/soundId";
 import type { TopRect, TopSurface } from "../shared/tableTop";
-import { seconds, ticks } from "../shared/ticks";
+import { ticks } from "../shared/ticks";
 
 // Every tuning value of the low chair (ADR 0122).
 export const CHAIR_SPEC = Object.freeze({
@@ -181,8 +181,6 @@ export const ROOF_TENT_SPEC = Object.freeze({
   footPollTicks: ticks(4),
   /** Holding sneak on entry can cause an immediate vanilla dismount. */
   entryGraceTicks: ticks(10),
-  /** A restored occupant may still be joining, so only a long absence frees the tent. */
-  offlineGraceTicks: seconds(30),
   /** Short expiry bounds invisibility after a crash or lost tracking. */
   concealTicks: ticks(30),
   /** Refresh before expiry while the tracked occupant is seated. */

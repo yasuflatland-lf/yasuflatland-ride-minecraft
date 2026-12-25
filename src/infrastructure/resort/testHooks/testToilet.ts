@@ -8,7 +8,7 @@ import { asFurnitureId, type FurnitureId } from "../../../domain/resort/ids";
 import { asPlayerId } from "../../../domain/shared/ids";
 import { consoleLogger } from "../../shared/consoleLogger";
 import { BedrockToiletWorld } from "../bedrock/bedrockToiletWorld";
-import { TEST_TOILET } from "../identifiers";
+import { TEST_TOILET } from "./identifiers";
 
 export function registerTestToilet(
   states: ShowStates,

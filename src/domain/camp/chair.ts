@@ -1,6 +1,6 @@
 import { type BlockFace, isTopFace } from "../shared/blockFace";
 import { type Cell, cellOf } from "../shared/cells";
-import { facePlayer } from "../shared/facing";
+import { facePlayer, type SnappedYaw } from "../shared/facing";
 import type { Brand } from "../shared/ids";
 import { CHAIR_SPEC } from "./spec";
 
@@ -23,7 +23,7 @@ export function chairCell(clicked: Cell, face: BlockFace): Cell | undefined {
  * The chair's yaw, facing the player who placed it: the player's yaw turned
  * half a circle, snapped to CHAIR_SPEC.yawStep, in (-180, 180].
  */
-export function chairYaw(playerYaw: number): number {
+export function chairYaw(playerYaw: number): SnappedYaw {
   return facePlayer(playerYaw, CHAIR_SPEC.yawStep);
 }
 

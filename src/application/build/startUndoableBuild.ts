@@ -33,7 +33,7 @@ export function startUndoableBuild(
   if (!beginCheckedEdit(session, deps.feedback, playerId, count)) return false;
   try {
     const { plan, selectionBefore, selectionBeforeTaps, after, taps } = cmd;
-    session.confirmBox(after, "selected", taps);
+    session.confirmBox(after, taps);
     deps.jobs.start(playerId, after.dimensionId, plan, "undoable", {
       selection: {
         before: selectionBefore,

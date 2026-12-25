@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { boxOf, cellBox, contains } from "../../../src/domain/build/box";
+import { cellBox, contains } from "../../../src/domain/build/box";
 import {
   cylinderPlacement,
   cylinderVolume,
@@ -8,13 +8,14 @@ import {
 import { fillStylesFor } from "../../../src/domain/build/volume/kind";
 import type { HeightedSpec } from "../../../src/domain/build/volume/types";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { blockY, cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -100, max: 100 });
+const top = blockY;
 const size = fc.integer({ min: 1, max: 20 });
-const origin = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const origin = cell;
 const spec = fc.tuple(origin, size, size, fc.integer({ min: 1, max: 12 })).map(
   ([min, width, depth, height]): HeightedSpec => ({
-    base: boxOf(
+    base: cellBox(
       cellOf(min),
       cellOf({
         x: min.x + width - 1,
@@ -115,7 +116,7 @@ describe("cylinder geometry", () => {
         }
 
         const { min, max } = spec.base;
-        const outsideBounds = boxOf(
+        const outsideBounds = cellBox(
           { ...min, x: min.x - 1, z: min.z - 1 },
           { ...max, x: max.x + 1, z: max.z + 1 },
         );
@@ -145,7 +146,7 @@ describe("cylinder geometry", () => {
     await fc.assert(
       fc.property(origin, size, (min, height) => {
         const spec: HeightedSpec = {
-          base: boxOf(cellOf(min), cellOf(min)),
+          base: cellBox(cellOf(min), cellOf(min)),
           kind: "cylinder",
           height,
         };
@@ -165,7 +166,7 @@ describe("cylinder geometry", () => {
     await fc.assert(
       fc.property(origin, size, (min, width) => {
         const square = (width: number): HeightedSpec => ({
-          base: boxOf(
+          base: cellBox(
             cellOf(min),
             cellOf({
               x: min.x + width - 1,
@@ -187,7 +188,7 @@ describe("cylinder geometry", () => {
 
   it("counts arbitrarily tall solids by columns", () => {
     const spec: HeightedSpec = {
-      base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+      base: cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
       kind: "cylinder",
       height: 1_000_000_000,
     };
@@ -200,7 +201,7 @@ describe("cylinder geometry", () => {
 
   it("caps height at the inclusive world top with a minimum of one", async () => {
     await fc.assert(
-      fc.property(spec, coordinate, ({ base }, worldTopY) => {
+      fc.property(spec, top, ({ base }, worldTopY) => {
         expect(
           cylinderVolume.maxHeight(base, { minY: -64, maxY: worldTopY }),
         ).toBe(Math.max(1, worldTopY - base.min.y + 1));
@@ -221,7 +222,7 @@ describe("cylinder geometry", () => {
     },
   ])("matches literal $width x $width column maps", ({ width, fill, wall }) => {
     const spec: HeightedSpec = {
-      base: boxOf(
+      base: cellBox(
         cellOf({ x: 0, y: 0, z: 0 }),
         cellOf({ x: width - 1, y: 0, z: width - 1 }),
       ),
@@ -269,7 +270,7 @@ describe("cylinder geometry", () => {
 
   it("previews both ellipses and all four vertical extreme lines", () => {
     const spec: HeightedSpec = {
-      base: boxOf(
+      base: cellBox(
         cellOf({ x: -2, y: 7, z: 10 }),
         cellOf({ x: 1, y: 7, z: 14 }),
       ),
@@ -302,7 +303,10 @@ describe("cylinder geometry", () => {
 
   it("keeps both ellipses dense and drops the vertical lines first under a tight budget", () => {
     const spec: HeightedSpec = {
-      base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 15, y: 0, z: 15 })),
+      base: cellBox(
+        cellOf({ x: 0, y: 0, z: 0 }),
+        cellOf({ x: 15, y: 0, z: 15 }),
+      ),
       kind: "cylinder",
       height: 8,
     };

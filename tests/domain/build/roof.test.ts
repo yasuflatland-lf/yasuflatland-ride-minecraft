@@ -18,9 +18,9 @@ import {
 import type { Facing } from "../../../src/domain/build/rotation/facing";
 import { placementOf } from "../../../src/domain/build/volume/geometry";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
+import { cell } from "../../support/arbitraries";
 
-const coord = fc.integer({ min: -10, max: 10 });
-const origin = fc.record({ x: coord, y: coord, z: coord });
+const origin = cell;
 const side = fc.integer({ min: 1, max: 9 });
 const kind = fc.constantFrom<RoofKind>("gable", "hip");
 const baseOf = (min: Cell, sx: number, sz: number): CellBox =>

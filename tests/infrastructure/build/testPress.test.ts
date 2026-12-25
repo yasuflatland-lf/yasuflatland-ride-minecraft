@@ -1,10 +1,10 @@
 import { ScriptEventSource, system, world } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
+import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
 import {
   TEST_PRESS_EVENT,
   TEST_RESULT_EVENT,
-} from "../../../src/infrastructure/build/identifiers";
-import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
+} from "../../../src/infrastructure/build/testHooks/identifiers";
 import { registerTestPress } from "../../../src/infrastructure/build/testHooks/testPress";
 import { FakeSessions, nether } from "../../application/build/fakes";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";

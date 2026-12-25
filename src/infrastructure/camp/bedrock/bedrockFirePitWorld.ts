@@ -1,6 +1,8 @@
 import type { FirePitWorld } from "../../../application/camp/ports/firePit";
+import type { GearOccupancy } from "../../../application/shared/ports/gearOccupancy";
 import { asFirePitId, type FirePitId } from "../../../domain/camp/firePit";
 import { FIRE_PIT_SPEC } from "../../../domain/camp/spec";
+import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { isGearNear, spawnIn } from "../../shared/gearEntity";
@@ -27,13 +29,11 @@ export class BedrockFirePitWorld
   private readonly firePitCover: FirePitCover;
 
   constructor(deps: {
+    occupancy: GearOccupancy;
     firePitCover: FirePitCover;
-    isVehicleSpace(dimension: DimensionId, cell: Vec3): boolean;
+    isVehicleSpace(dimension: DimensionId, cell: Cell): boolean;
   }) {
-    super(
-      (dimension, cell) => deps.isVehicleSpace(dimension, cell),
-      FIRE_PIT_ITEM,
-    );
+    super(deps, FIRE_PIT_ITEM);
     this.firePitCover = deps.firePitCover;
   }
 

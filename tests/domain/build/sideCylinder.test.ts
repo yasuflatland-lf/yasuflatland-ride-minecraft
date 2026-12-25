@@ -10,30 +10,23 @@ import { fillStylesFor } from "../../../src/domain/build/volume/kind";
 import type { HeightedSpec } from "../../../src/domain/build/volume/types";
 import { cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell } from "../../support/arbitraries";
 
-const coordinate = fc.integer({ min: -30, max: 30 });
 const size = fc.integer({ min: 1, max: 12 });
-const spec = fc
-  .tuple(
-    fc.record({ x: coordinate, y: coordinate, z: coordinate }).map(cellOf),
-    size,
-    size,
-    size,
-  )
-  .map(
-    ([min, width, depth, height]): HeightedSpec => ({
-      kind: "sideCylinderX",
-      base: cellBox(
-        min,
-        cellOf({
-          x: min.x + width - 1,
-          y: min.y,
-          z: min.z + depth - 1,
-        }),
-      ),
-      height,
-    }),
-  );
+const spec = fc.tuple(cell, size, size, size).map(
+  ([min, width, depth, height]): HeightedSpec => ({
+    kind: "sideCylinderX",
+    base: cellBox(
+      min,
+      cellOf({
+        x: min.x + width - 1,
+        y: min.y,
+        z: min.z + depth - 1,
+      }),
+    ),
+    height,
+  }),
+);
 const kindOf = (axis: HorizontalAxis) =>
   axis === "x" ? "sideCylinderX" : "sideCylinderZ";
 

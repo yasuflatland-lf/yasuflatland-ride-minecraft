@@ -8,8 +8,8 @@ import { StepBackSelection } from "../../../src/application/build/stepBackSelect
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import {
-  boxOf,
   type CellBox,
+  cellBox,
   cellsOf,
   contains,
   sameBox,
@@ -22,6 +22,7 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { selectionBoxOf } from "../../../src/test-pack/scenarios/support/buildSelection";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
+import { cell, WORLD_Y } from "../../support/arbitraries";
 import { tappedSelection } from "../../support/buildSelection";
 import { selectBetween, startAt } from "../../support/buildSession";
 import {
@@ -38,14 +39,16 @@ import { FakeStructureStore } from "./fakes/structureStore";
 const playerId = asPlayerId("alex");
 const stone = blockStateOf("minecraft:stone");
 const origin = cellOf({ x: 0, y: 64, z: 0 });
-const wideBox = boxOf(origin, cellOf({ x: 4, y: 65, z: 1 }));
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cellArb = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+const wideBox = cellBox(origin, cellOf({ x: 4, y: 65, z: 1 }));
+// The input box must fit below the build ceiling before rotation.
+const base = cell.map((c) =>
+  cellOf({ ...c, y: Math.min(c.y, WORLD_Y.max - 5) }),
+);
 const sizeArb = fc.integer({ min: 1, max: 6 });
 const boxArb = fc
-  .tuple(cellArb, sizeArb, sizeArb, sizeArb)
+  .tuple(base, sizeArb, sizeArb, sizeArb)
   .map(([min, x, y, z]) =>
-    boxOf(
+    cellBox(
       cellOf(min),
       cellOf({ x: min.x + x - 1, y: min.y + y - 1, z: min.z + z - 1 }),
     ),
@@ -215,7 +218,7 @@ it("undo restores the rotated blocks and keeps an unrelated gold selection", () 
   );
   expect(states()).not.toEqual(original);
 
-  const box = boxOf(
+  const box = cellBox(
     cellOf({ x: 20, y: 64, z: 20 }),
     cellOf({ x: 22, y: 65, z: 22 }),
   );
@@ -327,40 +330,51 @@ it("refuses a laid cell anywhere in the selection before capturing or writing", 
   );
 });
 
-it.each(["tooLarge", "unreadable"] as const)(
-  "discards new handles on either capture refusal: %s",
-  (refusal) => {
-    for (const second of [false, true]) {
-      const e = setup();
-      const before = structuredClone(e.session);
-      const flow = e.session.flow;
-      e.structures.captureRefusals = second ? [undefined, refusal] : [refusal];
-      expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
-        "refused",
+it("preserves the selection on either capture refusal and discards the union snapshot before reporting", () => {
+  for (const second of [false, true]) {
+    const e = setup();
+    const before = structuredClone(e.session);
+    const flow = e.session.flow;
+    e.structures.captureRefusals = second
+      ? [undefined, "tooLarge"]
+      : ["tooLarge"];
+    const capture = vi.spyOn(e.structures, "capture");
+    const discard = vi.spyOn(e.structures, "discard");
+    const showMessage = vi.spyOn(e.feedback, "showMessage");
+    expect(e.rotate.execute({ playerId, dimensionId: overworld })).toBe(
+      "refused",
+    );
+    expect(e.structures.calls.some((c) => c.kind === "clearEntities")).toBe(
+      false,
+    );
+    expect(e.structures.live.size).toBe(0);
+    expect(e.world.writes).toBe(0);
+    expect(e.session).toEqual(before);
+    expect(e.session.flow).toBe(flow);
+    expect(e.session.hasHistory).toBe(false);
+    expect(capture).toHaveBeenCalledTimes(second ? 2 : 1);
+    if (second) {
+      expect(discard).toHaveBeenCalledExactlyOnceWith(
+        capture.mock.results[0]?.value,
       );
-      expect(e.structures.calls.some((c) => c.kind === "clearEntities")).toBe(
-        false,
+      expect(discard.mock.invocationCallOrder[0]).toBeGreaterThan(
+        capture.mock.invocationCallOrder[1] ?? Infinity,
       );
-      expect(e.structures.live.size).toBe(0);
-      expect(e.world.writes).toBe(0);
-      expect(e.session).toEqual(before);
-      expect(e.session.flow).toBe(flow);
-      expect(e.session.hasHistory).toBe(false);
-      expect(e.feedback.messages).toEqual([
-        {
-          message: refusal === "tooLarge" ? "rotateTooLarge" : "copyUnreadable",
-          count:
-            refusal === "tooLarge"
-              ? volume(planRotationAboutCenter(wideBox).union)
-              : undefined,
-        },
-      ]);
+      expect(discard).toHaveBeenCalledBefore(showMessage);
+    } else {
+      expect(discard).not.toHaveBeenCalled();
     }
-  },
-);
+    expect(e.feedback.messages).toStrictEqual([
+      {
+        message: "rotateTooLarge",
+        count: volume(planRotationAboutCenter(wideBox).union),
+      },
+    ]);
+  }
+});
 
 it("checks union size before busy and busy before protection", () => {
-  const thin = boxOf(origin, cellOf({ x: 63, y: 79, z: 0 }));
+  const thin = cellBox(origin, cellOf({ x: 63, y: 79, z: 0 }));
   expect(volume(thin)).toBeLessThan(BUILD_SPEC.maxCopyVolume);
   for (const box of [thin, wideBox]) {
     const e = setup(box);
@@ -562,7 +576,7 @@ it.each([false, true])(
   "Build Undo reverses a fresh line rotation only when it succeeds (blocked: %s)",
   (blocked) => {
     const end = cellOf({ ...origin, x: origin.x + 4 });
-    const box = boxOf(origin, end);
+    const box = cellBox(origin, end);
     const e = setup(box);
     e.session.clearSelection();
     const point = startAt(e.session, {

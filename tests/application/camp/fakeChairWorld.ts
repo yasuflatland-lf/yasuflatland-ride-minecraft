@@ -1,3 +1,4 @@
+import { vi } from "vitest";
 import type { ChairWorld } from "../../../src/application/camp/ports/chair";
 import type { ItemPayment } from "../../../src/application/shared/ports/itemPayment";
 import {
@@ -5,6 +6,8 @@ import {
   type ChairId,
   type ChairKindId,
 } from "../../../src/domain/camp/chair";
+import { type Cell, cellKey } from "../../../src/domain/shared/cells";
+import type { SnappedYaw } from "../../../src/domain/shared/facing";
 import type { ItemReturn } from "../../../src/domain/shared/giveBack";
 import {
   asDimensionId,
@@ -13,10 +16,9 @@ import {
 } from "../../../src/domain/shared/ids";
 import type { Vec3 } from "../../../src/domain/shared/vec";
 
-const key = (at: Vec3) => `${at.x},${at.y},${at.z}`;
-
 /** An in-memory ChairWorld: every cell is air unless listed in `solid`. */
 export class FakeChairWorld implements ChairWorld {
+  occupancy = { isOccupied: vi.fn(() => false) };
   solid = new Set<string>();
   vehicleSpace = new Set<string>();
   ownBlocks = new Set<string>();
@@ -29,7 +31,7 @@ export class FakeChairWorld implements ChairWorld {
   occupied = new Set<ChairId>();
   readonly consumed: { kind: ChairKindId; playerId: PlayerId; slot: number }[] =
     [];
-  readonly spawned: { kind: ChairKindId; at: Vec3; yaw: number }[] = [];
+  readonly spawned: { kind: ChairKindId; at: Vec3; yaw: SnappedYaw }[] = [];
   readonly removed: ChairId[] = [];
   readonly dropped: ChairId[] = [];
   readonly hints: {
@@ -38,17 +40,17 @@ export class FakeChairWorld implements ChairWorld {
     hitsLeft: number;
   }[] = [];
 
-  isAir(_d: DimensionId, at: Vec3): boolean {
-    return !this.solid.has(key(at));
+  isAir(_d: DimensionId, at: Cell): boolean {
+    return !this.solid.has(cellKey(at));
   }
-  isVehicleSpace(_d: DimensionId, cell: Vec3): boolean {
-    return this.vehicleSpace.has(key(cell));
+  isVehicleSpace(_d: DimensionId, cell: Cell): boolean {
+    return this.vehicleSpace.has(cellKey(cell));
   }
-  isOwnBlock(_d: DimensionId, at: Vec3): boolean {
-    return this.ownBlocks.has(key(at));
+  isOwnBlock(_d: DimensionId, at: Cell): boolean {
+    return this.ownBlocks.has(cellKey(at));
   }
-  hasChairAt(_kind: ChairKindId, _d: DimensionId, cell: Vec3): boolean {
-    return this.chairs.has(key(cell));
+  hasChairAt(_kind: ChairKindId, _d: DimensionId, cell: Cell): boolean {
+    return this.chairs.has(cellKey(cell));
   }
   paymentFor(kind: ChairKindId): ItemPayment {
     return {
@@ -66,7 +68,7 @@ export class FakeChairWorld implements ChairWorld {
     kind: ChairKindId,
     _d: DimensionId,
     at: Vec3,
-    yaw: number,
+    yaw: SnappedYaw,
   ): ChairId | undefined {
     if (this.failSpawn) return undefined;
     this.spawned.push({ kind, at, yaw });
@@ -93,5 +95,3 @@ export class FakeChairWorld implements ChairWorld {
     this.hints.push({ kind, playerId, hitsLeft });
   }
 }
-
-export { key as cellKey };

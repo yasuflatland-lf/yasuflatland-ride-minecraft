@@ -5,13 +5,14 @@ import type { NavWorld } from "../../../src/application/vehicle/ports/drive";
 import { asVehicleId } from "../../../src/domain/shared/ids";
 import { rebuildVehicle } from "../../../src/domain/vehicle/kinds/index";
 import { NavGuideThrottle } from "../../../src/domain/vehicle/navigation/navGuide";
+import { seatIndex } from "../../../src/domain/vehicle/seats";
 import { riderView } from "../../support/riders";
 import { InMemoryRepo } from "./fakes";
 
 const vehicleId = asVehicleId("suv");
 const otherVehicleId = asVehicleId("other");
 const driver = riderView("driver");
-const passenger = riderView("passenger", { seat: 1 });
+const passenger = riderView("passenger", { seat: seatIndex(1) });
 
 function setup() {
   const repo = new InMemoryRepo();

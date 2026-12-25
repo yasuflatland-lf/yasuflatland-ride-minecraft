@@ -1,10 +1,11 @@
 // The world's pitched tents, saved as one JSON list (ADR 0131).
 
 import { parseCell } from "../shared/cells";
-import { snapYaw } from "../shared/facing";
+import { quarterDegrees, type SnappedYaw, snapYaw } from "../shared/facing";
 import type { DimensionId } from "../shared/ids";
+import type { Vec3 } from "../shared/vec";
 import { TENT_LAYOUT_VERSION } from "./spec";
-import type { TentId, TentPose } from "./tent";
+import { type TentId, type TentPose, tentPoseAt } from "./tent";
 
 export interface TentEntry {
   readonly id: TentId;
@@ -14,7 +15,9 @@ export interface TentEntry {
 }
 
 // Saved worlds use -90, rather than 270, for the fourth direction.
-const YAWS: readonly number[] = [0, 90, 180, -90];
+const YAWS: readonly SnappedYaw[] = ([0, 1, 2, 3] as const).map((q) =>
+  snapYaw(quarterDegrees(q)),
+);
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
@@ -22,9 +25,9 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 function parsePose(v: unknown): TentPose | undefined {
   if (!isRecord(v)) return undefined;
   const cell = parseCell(v);
-  const { yaw } = v;
-  if (!cell || typeof yaw !== "number" || !YAWS.includes(yaw)) return undefined;
-  return { ...cell, yaw: snapYaw(yaw) };
+  const yaw = YAWS.find((saved) => saved === v.yaw);
+  if (!cell || yaw === undefined) return undefined;
+  return { ...cell, yaw };
 }
 
 function parseEntry(v: unknown): TentEntry | undefined {
@@ -46,17 +49,40 @@ function parseEntry(v: unknown): TentEntry | undefined {
   };
 }
 
-/** Reads the saved list, a JSON string; drops malformed entries. */
-export function parseTents(saved: unknown): TentEntry[] {
-  if (typeof saved !== "string") return [];
+export type TentRegistryRead =
+  | { readonly kind: "ok"; readonly entries: readonly TentEntry[] }
+  | { readonly kind: "damaged"; readonly entries: readonly TentEntry[] };
+
+export function readTents(saved: unknown): TentRegistryRead {
+  if (saved === undefined) return { kind: "ok", entries: [] };
+  if (typeof saved !== "string") return { kind: "damaged", entries: [] };
   let parsed: unknown;
   try {
     parsed = JSON.parse(saved);
   } catch {
-    return [];
+    return { kind: "damaged", entries: [] };
   }
-  if (!Array.isArray(parsed)) return [];
-  return parsed.map(parseEntry).filter((e): e is TentEntry => e !== undefined);
+  if (!Array.isArray(parsed)) return { kind: "damaged", entries: [] };
+  const entries = parsed.map(parseEntry).filter((e) => e !== undefined);
+  return { kind: entries.length === parsed.length ? "ok" : "damaged", entries };
+}
+
+export function unknownTentAction(rebuilding: boolean): "adopt" | "remove" {
+  return rebuilding ? "adopt" : "remove";
+}
+
+export function rebuiltEntry(
+  id: TentId,
+  dimensionId: DimensionId,
+  location: Vec3,
+  yaw: number,
+): TentEntry {
+  return {
+    id,
+    dimensionId,
+    pose: tentPoseAt(location, yaw),
+    layout: TENT_LAYOUT_VERSION,
+  };
 }
 
 export function serializeTents(list: readonly TentEntry[]): string {

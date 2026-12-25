@@ -1,4 +1,5 @@
 // Seat assignment and dismount detection (ADR 0019).
+import type { Brand } from "../shared/ids";
 import {
   distanceXZ,
   dot,
@@ -11,8 +12,37 @@ import {
 import type { HoldPose } from "./dock/floor";
 import type { SeatLayout } from "./profile";
 
+/** A layout index. The caller checks it against the kind's seat count. */
+export type SeatIndex = Brand<number, "SeatIndex">;
+
+/** Position in the engine rider list before filtering out non-players. */
+export type EngineSlot = Brand<number, "EngineSlot">;
+
+export function seatIndex(n: number): SeatIndex {
+  if (!Number.isSafeInteger(n) || n < 0)
+    throw new RangeError(
+      `Seat index must be a non-negative safe integer, got ${n}`,
+    );
+  return n as SeatIndex;
+}
+
+export function engineSlot(n: number): EngineSlot {
+  if (!Number.isSafeInteger(n) || n < 0)
+    throw new RangeError(
+      `Engine slot must be a non-negative safe integer, got ${n}`,
+    );
+  return n as EngineSlot;
+}
+
+export function seatOfSlot(
+  slot: EngineSlot,
+  seatCount: number,
+): SeatIndex | undefined {
+  return slot < seatCount ? seatIndex(slot) : undefined;
+}
+
 /** The driver's seat index in every kind's seat layout (ADR 0019). */
-export const DRIVER_SEAT = 0;
+export const DRIVER_SEAT: SeatIndex = seatIndex(0);
 
 /** Rideable height built into the shared deck seat entity (deck_seat.se.json). */
 export const DECK_SEAT_HEIGHT = 0.52;
@@ -64,13 +94,13 @@ export function toLocal(offset: Vec2, f: Vec2): Vec2 {
 export function nearestSeat(
   local: Vec2,
   positions: SeatLayout["positions"],
-): number {
-  let best = 0;
+): SeatIndex {
+  let best = DRIVER_SEAT;
   let bestDist = Number.POSITIVE_INFINITY;
   for (const [i, seat] of positions.entries()) {
     const dist = distanceXZ(local, seat);
     if (dist < bestDist) {
-      best = i;
+      best = seatIndex(i);
       bestDist = dist;
     }
   }

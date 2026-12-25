@@ -4,19 +4,28 @@ import type { PlayerId } from "../shared/ids";
 import type { Vec2, Vec3 } from "../shared/vec";
 import { distanceXZ, length3 } from "../shared/vec";
 import type { SeatLayout } from "./profile";
-import { DRIVER_SEAT } from "./seats";
+import {
+  DRIVER_SEAT,
+  type EngineSlot,
+  type SeatIndex,
+  seatIndex,
+  seatOfSlot,
+} from "./seats";
 
 /**
  * Who sits in each seat, by seat index; undefined is a free seat. The engine seats riders
  * by their place in its rider list (ADR 0019), so a free seat below a taken one is held by
  * an invisible seat filler.
+ * A plain array would also accept an EngineSlot or a bare number as an index.
  */
-export type SeatAssignment = readonly (PlayerId | undefined)[];
+export type SeatAssignment = Omit<readonly (PlayerId | undefined)[], number> & {
+  readonly [seat: SeatIndex]: PlayerId | undefined;
+};
 
 /** A player riding the vehicle, with their index in the engine's rider list when known. */
 interface AboardRider {
   readonly id: PlayerId;
-  readonly slot?: number;
+  readonly slot?: EngineSlot;
 }
 
 /**
@@ -76,10 +85,11 @@ export function chooseSeat(
   seats: SeatAssignment,
   held: SeatAssignment = [],
   requester?: PlayerId,
-): number | undefined {
-  let best: number | undefined;
+): SeatIndex | undefined {
+  let best: SeatIndex | undefined;
   let bestReach: ReturnType<typeof aimReach> | undefined;
-  for (const [seat, at] of targets.positions.entries()) {
+  for (const [i, at] of targets.positions.entries()) {
+    const seat = seatIndex(i);
     if (seats[seat] !== undefined) continue;
     if (held[seat] !== undefined && held[seat] !== requester) continue;
     const reach = aimReach(aim, at, targets);
@@ -113,10 +123,10 @@ export interface AboardSeats {
 
 export function aboardSeatOf(
   aboardSeats: AboardSeats,
-): ReadonlyMap<PlayerId, number> {
-  const byRider = new Map<PlayerId, number>();
-  for (const [seat, id] of aboardSeats.seats.entries())
-    if (id !== undefined) byRider.set(id, seat);
+): ReadonlyMap<PlayerId, SeatIndex> {
+  const byRider = new Map<PlayerId, SeatIndex>();
+  for (const [i, id] of aboardSeats.seats.entries())
+    if (id !== undefined) byRider.set(id, seatIndex(i));
   return byRider;
 }
 
@@ -140,11 +150,11 @@ export function settleAboard(
 ): AboardSeats {
   const { positions } = targets;
   const aboardIds = new Set(aboard.map((rider) => rider.id));
-  const seats: (PlayerId | undefined)[] = positions.map((_, seat) => {
-    const id = previous.seats[seat];
+  const seats: (PlayerId | undefined)[] = positions.map((_, i) => {
+    const id = previous.seats[seatIndex(i)];
     return id !== undefined && aboardIds.has(id) ? id : undefined;
   });
-  const freeTo = (seat: number, id: PlayerId) =>
+  const freeTo = (seat: SeatIndex, id: PlayerId) =>
     seats[seat] === undefined &&
     (held[seat] === undefined || held[seat] === id);
   const driver = previous.seats[DRIVER_SEAT];
@@ -152,10 +162,11 @@ export function settleAboard(
     driver !== undefined &&
     !aboardIds.has(driver) &&
     !previous.boarding.has(driver);
-  const front = seats[DRIVER_SEAT + 1];
+  const frontSeat = seatIndex(DRIVER_SEAT + 1);
+  const front = seats[frontSeat];
   if (driverLeft && front !== undefined && freeTo(DRIVER_SEAT, front)) {
     seats[DRIVER_SEAT] = front;
-    seats[DRIVER_SEAT + 1] = undefined;
+    seats[frontSeat] = undefined;
   }
   const aboardSeats = { seats, aboard: aboardIds, held };
   const seated = aboardSeatOf(aboardSeats);
@@ -167,12 +178,16 @@ export function settleAboard(
         (b.slot ?? Number.POSITIVE_INFINITY),
     );
   for (const rider of unseated) {
-    const slot = rider.slot;
-    const seat =
-      slot !== undefined && slot < seats.length && freeTo(slot, rider.id)
-        ? slot
-        : seats.findIndex((_, at) => freeTo(at, rider.id));
-    if (seat >= 0) seats[seat] = rider.id;
+    const preferred =
+      rider.slot === undefined
+        ? undefined
+        : seatOfSlot(rider.slot, seats.length);
+    if (preferred !== undefined && freeTo(preferred, rider.id)) {
+      seats[preferred] = rider.id;
+      continue;
+    }
+    const index = seats.findIndex((_, i) => freeTo(seatIndex(i), rider.id));
+    if (index >= 0) seats[seatIndex(index)] = rider.id;
   }
   return aboardSeats;
 }
@@ -201,9 +216,9 @@ export function seatRequests(
  * the last taken one, with undefined for a seat filler in each free seat below it.
  */
 export function riderOrder(seats: SeatAssignment): SeatAssignment {
-  let last = seats.length - 1;
-  while (last >= 0 && seats[last] === undefined) last--;
-  return seats.slice(0, last + 1);
+  let count = seats.length;
+  while (count > 0 && seats[seatIndex(count - 1)] === undefined) count--;
+  return seats.slice(0, count);
 }
 
 /** The chosen seats of one vehicle (ADR 0120). */

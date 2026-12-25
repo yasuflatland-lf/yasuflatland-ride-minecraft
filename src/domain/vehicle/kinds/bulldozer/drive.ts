@@ -17,11 +17,13 @@ import {
   transformingHorizontalStep,
 } from "../../motion/transformingDrive";
 import type { Pave } from "../../pave";
+import type { SeatIndex } from "../../seats";
 import { SyncedCommands } from "../../syncedCommands";
 import {
   bladeColumns,
   bladeEngaged,
   bladeFar,
+  bodyColumns,
   type CutReach,
   shaftColumns,
 } from "./blade";
@@ -222,12 +224,12 @@ export class BulldozerDrive extends TransformingDrive {
     return this.bladeTargetRaised;
   }
 
-  onSeatTaken(_seat: number): readonly EngineCommand[] {
+  onSeatTaken(_seat: SeatIndex): readonly EngineCommand[] {
     this.doorTimer = BULLDOZER_SPEC.doorOpenTicks;
     return [];
   }
 
-  override onSeatVacated(_seat: number): readonly EngineCommand[] {
+  override onSeatVacated(_seat: SeatIndex): readonly EngineCommand[] {
     this.doorTimer = BULLDOZER_SPEC.doorOpenTicks;
     return [];
   }
@@ -322,8 +324,14 @@ export class BulldozerDrive extends TransformingDrive {
       !bladeEngaged(this.readings.input, this.speed, rule)
     )
       return [];
-    const far = bladeFar(rule.far, this.yaw, move, BULLDOZER_SPEC.hitboxFront);
-    return bladeColumns(ctx.location, this.yaw, { ...rule, far }, reach);
+    const half = BULLDOZER_SPEC.hitboxFront;
+    const far = bladeFar(rule.far, this.yaw, move, half);
+    const blade = bladeColumns(ctx.location, this.yaw, { ...rule, far }, reach);
+    const body = bodyColumns(ctx.location, move, half, rule, reach);
+    return [
+      ...blade,
+      ...body.filter(({ x, z }) => !blade.some((c) => c.x === x && c.z === z)),
+    ];
   }
 
   /** While rising with something solid over the footprint, the wide hole above the body (ADR 0155). */

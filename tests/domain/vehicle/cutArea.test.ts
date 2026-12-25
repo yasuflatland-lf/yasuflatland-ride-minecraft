@@ -1,5 +1,6 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { touchTolerance } from "../../../src/domain/shared/tolerance";
 import {
   forward,
   localPoint,
@@ -10,14 +11,13 @@ import {
   boxColumns,
   type CutRect,
   rectCells,
+  sweptBoxCells,
 } from "../../../src/domain/vehicle/cutArea";
+import { position, WORLD_EDGE, yaw } from "../../support/arbitraries";
 
-const pose = fc.record({
-  x: fc.double({ min: -1000, max: 1000, noNaN: true }),
-  y: fc.double({ min: -64, max: 319, noNaN: true }),
-  z: fc.double({ min: -1000, max: 1000, noNaN: true }),
-});
-const yaw = fc.double({ min: -180, max: 180, noNaN: true });
+const pose = position;
+// World-space projections lose precision at the world edge, especially on unscaled axes.
+const rounding = 32 * WORLD_EDGE * Number.EPSILON;
 const rectangle = fc
   .record({
     near: fc.integer({ min: -80, max: 80 }).map((n) => n / 8),
@@ -37,7 +37,12 @@ function corners(p: Vec2, y: number, rule: CutRect) {
     localPoint(p, forward(y), rule.far, -rule.halfWidth),
   ];
 }
-function touches(rect: Vec2[], x: number, z: number, tolerance = 1e-9) {
+function touches(
+  rect: Vec2[],
+  x: number,
+  z: number,
+  tolerance = rounding * 20,
+) {
   const square = [
     { x, z },
     { x: x + 1, z },
@@ -105,13 +110,17 @@ it("stays within the bounding box of the rectangle", async () =>
       const r = corners(p, y, rule);
       for (const c of rectCells(p, y, rule)) {
         expect(c.x + 1).toBeGreaterThanOrEqual(
-          Math.min(...r.map((p) => p.x)) - 1e-9,
+          Math.min(...r.map((p) => p.x)) - rounding,
         );
-        expect(c.x).toBeLessThanOrEqual(Math.max(...r.map((p) => p.x)) + 1e-9);
+        expect(c.x).toBeLessThanOrEqual(
+          Math.max(...r.map((p) => p.x)) + rounding,
+        );
         expect(c.z + 1).toBeGreaterThanOrEqual(
-          Math.min(...r.map((p) => p.z)) - 1e-9,
+          Math.min(...r.map((p) => p.z)) - rounding,
         );
-        expect(c.z).toBeLessThanOrEqual(Math.max(...r.map((p) => p.z)) + 1e-9);
+        expect(c.z).toBeLessThanOrEqual(
+          Math.max(...r.map((p) => p.z)) + rounding,
+        );
       }
     }),
   ));
@@ -121,7 +130,7 @@ it("keeps cell centers within the rectangle grown by a half diagonal", async () 
     fc.property(pose, yaw, rectangle, (p, y, rule) => {
       const f = forward(y);
       const r = rightOf(f);
-      const radius = Math.SQRT1_2 + 1e-9;
+      const radius = Math.SQRT1_2 + rounding;
       for (const cell of rectCells(p, y, rule)) {
         const dx = cell.x + 0.5 - p.x;
         const dz = cell.z + 0.5 - p.z;
@@ -151,7 +160,7 @@ it("includes every cell whose square overlaps the rectangle", async () =>
           z++
         ) {
           // Exclude roundoff-only overlaps; exact touching is checked on the integer grid below.
-          if (touches(polygon, x, z, -1e-9))
+          if (touches(polygon, x, z, -rounding * 20))
             expect(cells.has(`${x},${z}`)).toBe(true);
         }
     }),
@@ -190,7 +199,7 @@ it("rotates the selected set with a quarter turn of the pose", async () =>
         if (rotated.has(key) === original.has(key)) continue;
         const [x = 0, z = 0] = key.split(",").map(Number);
         expect(touches(polygon, x, z, 1e-9)).toBe(true);
-        expect(touches(polygon, x, z, -1e-9)).toBe(false);
+        expect(touches(polygon, x, z, -rounding * 20)).toBe(false);
       }
     }),
   ));
@@ -214,3 +223,83 @@ it("gives every box column the fixed bottom and height in cell order", async () 
       },
     ),
   ));
+
+const coordinate = fc.integer({ min: -800, max: 800 }).map((n) => n / 8);
+const start = fc.record({ x: coordinate, y: fc.constant(0), z: coordinate });
+const component = fc.integer({ min: -48, max: 48 }).map((n) => n / 8);
+const move = fc.record({ x: component, z: component });
+const halfSide = fc.integer({ min: 1, max: 16 }).map((n) => n / 8);
+
+function occupied(p: Vec2, half: number) {
+  const cells = new Set<string>();
+  for (let x = Math.floor(p.x - half); x < p.x + half; x++)
+    for (let z = Math.floor(p.z - half); z < p.z + half; z++)
+      cells.add(`${x},${z}`);
+  return cells;
+}
+
+it("covers strict overlaps at 64 points along the move", async () => {
+  await fc.assert(
+    fc.property(start, move, halfSide, (p, m, half) => {
+      const cells = new Set(
+        sweptBoxCells(p, m, half).map(({ x, z }) => `${x},${z}`),
+      );
+      for (let i = 0; i < 64; i++) {
+        const q = { x: p.x + (m.x * i) / 63, z: p.z + (m.z * i) / 63 };
+        for (const key of occupied(q, half))
+          if (!cells.has(key)) throw new Error(`Missing ${key} at sample ${i}`);
+      }
+    }),
+  );
+});
+
+it("stays inside the bounds of the start and end squares plus tolerance", async () => {
+  await fc.assert(
+    fc.property(start, move, halfSide, (p, m, half) => {
+      const epsilon = touchTolerance(p);
+      for (const cell of sweptBoxCells(p, m, half)) {
+        for (const axis of ["x", "z"] as const) {
+          const end = p[axis] + m[axis];
+          expect(cell[axis] + 1).toBeGreaterThanOrEqual(
+            Math.min(p[axis], end) - half - epsilon,
+          );
+          expect(cell[axis]).toBeLessThanOrEqual(
+            Math.max(p[axis], end) + half + epsilon,
+          );
+        }
+      }
+    }),
+  );
+});
+
+it("at rest includes only strict overlaps, even on integer edges", async () => {
+  await fc.assert(
+    fc.property(start, halfSide, (p, half) => {
+      const cells = sweptBoxCells(p, { x: 0, z: 0 }, half);
+      expect(new Set(cells.map(({ x, z }) => `${x},${z}`))).toEqual(
+        occupied(p, half),
+      );
+    }),
+    { examples: [[{ x: 0.5, y: 0, z: 0.5 }, 0.5]] },
+  );
+});
+
+it("enters the next column from a flush +x edge without cutting parallel faces", async () => {
+  await fc.assert(
+    fc.property(fc.integer({ min: -100, max: 100 }), (x) => {
+      const p = { x: x - 0.5, y: 0, z: 0.5 };
+      expect(sweptBoxCells(p, { x: 1, z: 0 }, 0.5)).toEqual([
+        { x: x - 1, z: 0 },
+        { x, z: 0 },
+        { x: x + 1, z: 0 },
+      ]);
+    }),
+  );
+});
+
+it("excludes cells only touched at a corner during a diagonal sweep", () => {
+  const p = { x: 0.5, y: 0, z: 0.5 };
+  const cells = sweptBoxCells(p, { x: 3, z: 3 }, 0.5);
+  expect(cells).not.toContainEqual({ x: 0, z: 2 });
+  expect(cells).not.toContainEqual({ x: 3, z: 0 });
+});

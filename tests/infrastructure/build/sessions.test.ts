@@ -5,7 +5,7 @@ import { EndBuildSession } from "../../../src/application/build/endBuildSession"
 import { EndPasting } from "../../../src/application/build/endPasting";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { Debounces } from "../../../src/domain/shared/debounce";
@@ -63,7 +63,7 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
           const undoDebounce = new Debounces<PlayerId>(ticks(10));
           new CopyBox(repo, structures, new FakeFeedback()).execute({
             playerId: id,
-            selection: selectionOf(overworld, boxOf(at, at), AIR),
+            selection: selectionOf(overworld, cellBox(at, at), AIR),
             facing: "east",
           });
           session.finishEdit(
@@ -81,7 +81,7 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
           );
           if (kind !== "pasteAim") {
             if (kind === "idle")
-              session.confirmBox(selectionOf(overworld, boxOf(at, at), AIR));
+              session.confirmBox(selectionOf(overworld, cellBox(at, at), AIR));
             else session.startNewCopy();
             if (kind === "point1")
               startAt(session, {
@@ -146,14 +146,14 @@ it("ignores non-player deaths and drops the session, history and all debounces o
   const at = cellOf({ x: 0, y: 0, z: 0 });
   new CopyBox(repo, structures, new FakeFeedback()).execute({
     playerId: id,
-    selection: selectionOf(overworld, boxOf(at, at), AIR),
+    selection: selectionOf(overworld, cellBox(at, at), AIR),
     facing: "east",
   });
-  const handle = structures.capture(overworld, boxOf(at, at), id, "exact");
+  const handle = structures.capture(overworld, cellBox(at, at), id, "exact");
   if (handle === "tooLarge" || handle === "unreadable") throw new Error(handle);
   session.recordSnapshot({
     dimensionId: overworld,
-    box: boxOf(at, at),
+    box: cellBox(at, at),
     handle,
   });
   expect(structures.live.size).toBe(2);

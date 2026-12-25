@@ -99,15 +99,9 @@ function selectionStart(
     : Object.freeze({ dimensionId, cell, material });
 }
 
-type EditRefusal =
-  | "noSelection"
-  | "tooLarge"
-  | "busy"
-  | "noClipboard"
-  | "noGround"
-  | "nothingToUndo";
+type EditRefusal = "busy" | "nothingToUndo";
 
-/** Tells a refusal from a CellBox or an EditRecord. */
+/** Distinguishes an undo refusal from a history entry. */
 export function isEditRefusal(value: unknown): value is EditRefusal {
   return typeof value === "string";
 }
@@ -366,9 +360,7 @@ export class BuildSession {
     )
       this.currentConfirmedBox = selection;
   }
-  confirmBox(selection: Selection): void;
-  confirmBox(selection: Selection, next: "selected", taps: Taps): void;
-  confirmBox(selection: Selection, _next?: "selected", taps?: Taps): void {
+  confirmBox(selection: Selection, taps?: Taps): void {
     this.currentConfirmedBox = selection;
     this.transition(
       taps
@@ -377,7 +369,7 @@ export class BuildSession {
             start: selectionStart(this.currentFlow, selection, taps),
             taps,
           })
-        : cancel(this.currentFlow),
+        : cancel(),
     );
   }
 
@@ -505,8 +497,7 @@ export class BuildSession {
   }
 
   clearSelection(): void {
-    if (this.currentFlow.kind !== "idle")
-      this.transition(cancel(this.currentFlow));
+    if (this.currentFlow.kind !== "idle") this.transition(cancel());
     this.currentConfirmedBox = undefined;
   }
 

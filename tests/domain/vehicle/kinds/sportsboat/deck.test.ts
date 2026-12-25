@@ -14,6 +14,7 @@ import {
   holdHeight,
 } from "../../../../../src/domain/vehicle/kinds/sportsboat/deck";
 import { SPORTSBOAT_SPEC } from "../../../../../src/domain/vehicle/kinds/sportsboat/spec";
+import { coordinate, yaw } from "../../../../support/arbitraries";
 
 function deckHeight(cell: DockCell<DeckBlock>): number {
   if (cell.block.type !== "deck") throw new Error("Expected a deck cell");
@@ -23,10 +24,10 @@ function deckHeight(cell: DockCell<DeckBlock>): number {
 const number = (min: number, max: number) =>
   fc.double({ min, max, noNaN: true });
 const pose = fc.record<HoldPose>({
-  x: number(-1000, 1000),
+  x: coordinate(),
   y: number(-60, 300),
-  z: number(-1000, 1000),
-  yaw: fc.double({ min: -180, max: 180, maxExcluded: true, noNaN: true }),
+  z: coordinate(),
+  yaw,
 });
 
 // Bounds each grown part by its width plus its length, which is never less than
@@ -250,19 +251,14 @@ it("lays only deck blocks", async () => {
 });
 
 it("converts pixel rectangles to block coordinates and adds the teak surface", async () => {
-  const coordinate = fc.double({
-    min: -10000,
-    max: 10000,
-    noNaN: true,
-    noDefaultInfinity: true,
-  });
+  const pixel = coordinate();
   await fc.assert(
     fc.property(
       fc.record({
-        halfWidth: coordinate,
-        zMin: coordinate,
-        zMax: coordinate,
-        floor: coordinate,
+        halfWidth: pixel,
+        zMin: pixel,
+        zMax: pixel,
+        floor: pixel,
       }),
       (rect) => {
         expect(deckPart(rect)).toStrictEqual({

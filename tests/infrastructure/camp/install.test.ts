@@ -25,7 +25,9 @@ import {
   TENTS_PROPERTY,
 } from "../../../src/infrastructure/camp/identifiers";
 import { installCamp } from "../../../src/infrastructure/camp/install";
+import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
 import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
@@ -74,7 +76,7 @@ vi.mock(
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/tentLifecycle",
   () => ({
-    registerTentLifecycle: vi.fn(),
+    registerTentLifecycle: () => ({ adoptLoaded: vi.fn() }),
   }),
 );
 vi.mock("../../../src/infrastructure/camp/bedrock/handlers/hits", () => ({
@@ -138,27 +140,32 @@ vi.mock(
 
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/roofTentMenu",
-  () => ({ createRoofTentMenu: vi.fn(() => vi.fn()) }),
+  () => ({ createRoofTentMenu: vi.fn(() => ({ show: vi.fn() })) }),
 );
 
 vi.mock(
   "../../../src/infrastructure/camp/bedrock/handlers/roofTentOccupantCleanup",
   () => ({
-    registerRoofTentOccupantCleanup: vi.fn(() => vi.fn()),
+    registerRoofTentOccupantCleanup: vi.fn(),
   }),
 );
 
 function install(deps: Partial<Parameters<typeof installCamp>[0]> = {}) {
   return installCamp({
+    lightClaims: new LightClaims(),
     topHosts: campTopHosts(),
     vehicleHost: () => ({ status: "unknown" }),
+    occupancy: new GearOccupancyRegistry(),
     isVehicleSpace: () => false,
     ...deps,
   });
 }
 
 const dimension = { id: "minecraft:overworld" };
-const POSE = { x: 110, y: -60, z: 46, yaw: snapYaw(180) } as const;
+const POSE = {
+  ...cellOf({ x: 110, y: -60, z: 46 }),
+  yaw: snapYaw(180),
+} as const;
 const SAVED = JSON.stringify([
   {
     id: "t",

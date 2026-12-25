@@ -102,6 +102,13 @@ describe("seatExitSpot", () => {
     },
   );
 
+  it("keeps the engine's spot when the exit floor is magma", () => {
+    const at = { x: 3.5, y: GROUND_TOP, z: 3.5 };
+    expect(
+      seatExitSpot(world({ "3,63,3": { type: "magma" } }), at),
+    ).toBeUndefined();
+  });
+
   it("stands the player on top of ground lower than a full block that the tracks stand in", () => {
     const at = { x: 3.5, y: GROUND_TOP - 1 / 16, z: 3.5 };
     expect(

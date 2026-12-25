@@ -8,13 +8,14 @@ import {
   UpdateBuildModes,
 } from "../../../src/application/build/updateBuildModes";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
+import { cell } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
@@ -38,8 +39,6 @@ import { FakeStructureStore } from "./fakes/structureStore";
 
 const playerId = asPlayerId("p");
 const stone = blockStateOf("minecraft:stone");
-const coordinate = fc.integer({ min: -100, max: 100 });
-const cell = fc.record({ x: coordinate, y: coordinate, z: coordinate });
 function setup() {
   const world = new FakeWorld();
   const feedback = new FakeFeedback();
@@ -49,7 +48,7 @@ function setup() {
   const at = cellOf({ x: 0, y: 0, z: 0 });
   holdClipboard(
     session,
-    structureClipboard(boxOf(at, at), () => stone, structures),
+    structureClipboard(cellBox(at, at), () => stone, structures),
   );
   expect(session.resumePasteAim()).toBe(true);
   const paste = new PasteAt(
@@ -94,7 +93,7 @@ it("leaves any flow after the exact grace delay and does not re-trigger", async 
         for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
           modes.execute([{ playerId, held: "wand" }]);
         e.session.confirmBox(
-          selectionOf(overworld, boxOf(cellOf(at), cellOf(at)), stone),
+          selectionOf(overworld, cellBox(cellOf(at), cellOf(at)), stone),
         );
         if (kind === "point1")
           startAt(e.session, {
@@ -155,7 +154,7 @@ it("LeaveBuild twice has the same effect as once in every flow", async () => {
       ] as const) {
         const e = setup();
         e.session.confirmBox(
-          selectionOf(overworld, boxOf(cellOf(at), cellOf(at)), stone),
+          selectionOf(overworld, cellBox(cellOf(at), cellOf(at)), stone),
         );
         if (kind === "point1")
           startAt(e.session, {

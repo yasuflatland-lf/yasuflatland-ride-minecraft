@@ -15,7 +15,6 @@ import {
   initialForm,
   isDry,
   isForm,
-  isSubmerged,
   stepForm,
   verticalImpulse,
   verticalSpeed,
@@ -387,6 +386,20 @@ describe("forgetTap", () => {
   });
 });
 
+function formAtDepth(depth: number, carHeight = SUV_TRANSFORMING.carHeight) {
+  return stepForm(
+    initialForm(),
+    {
+      tick: 0,
+      waterDepth: depth,
+      onGround: true,
+      controlled: true,
+      jump: false,
+    },
+    { ...SUV_TRANSFORMING, carHeight },
+  ).form;
+}
+
 describe("submarine form transitions", () => {
   const submarine = fc.record({
     form: fc.constant<Form>("submarine"),
@@ -396,15 +409,15 @@ describe("submarine form transitions", () => {
   it("detects submerged and dry depths, including non-finite values", async () => {
     await fc.assert(
       fc.property(fc.oneof(waterDepth, fc.double()), (depth) => {
-        expect(isSubmerged(depth, SUV_TRANSFORMING)).toBe(
+        expect(formAtDepth(depth) === "submarine").toBe(
           depth >= SUV_SPEC.carHeight,
         );
         expect(isDry(depth)).toBe(!(depth > 0));
       }),
     );
     expect(isDry(Number.NaN)).toBe(true);
-    expect(isSubmerged(SUV_SPEC.carHeight, SUV_TRANSFORMING)).toBe(true);
-    expect(isSubmerged(1, SUV_TRANSFORMING)).toBe(false);
+    expect(formAtDepth(SUV_SPEC.carHeight)).toBe("submarine");
+    expect(formAtDepth(1)).toBe("car");
   });
 
   it("submergence wins over every other transition from every other form", async () => {
@@ -517,7 +530,9 @@ describe("per-kind transforming values", () => {
         fc.double({ min: 0.5, max: 6, noNaN: true }),
         fc.double(),
         (carHeight, depth) => {
-          expect(isSubmerged(depth, { carHeight })).toBe(depth >= carHeight);
+          expect(formAtDepth(depth, carHeight) === "submarine").toBe(
+            depth >= carHeight,
+          );
         },
       ),
     );
