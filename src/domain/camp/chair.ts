@@ -1,5 +1,5 @@
 import { type BlockFace, isTopFace } from "../shared/blockFace";
-import type { Cell } from "../shared/cells";
+import { type Cell, cellOf } from "../shared/cells";
 import { facePlayer } from "../shared/facing";
 import type { Brand } from "../shared/ids";
 import { CHAIR_SPEC } from "./spec";
@@ -27,10 +27,8 @@ export function chairYaw(playerYaw: number): number {
   return facePlayer(playerYaw, CHAIR_SPEC.yawStep);
 }
 
-/** Whether every block from 1 to CHAIR_SPEC.clearance above the clicked one is air. */
-export function canPlaceChair(isAir: (dy: number) => boolean): boolean {
-  for (let dy = 1; dy <= CHAIR_SPEC.clearance; dy++) {
-    if (!isAir(dy)) return false;
-  }
-  return true;
+export function chairClearCells(block: Cell): Cell[] {
+  return Array.from({ length: CHAIR_SPEC.clearance }, (_, i) =>
+    cellOf({ ...block, y: block.y + i + 1 }),
+  );
 }
