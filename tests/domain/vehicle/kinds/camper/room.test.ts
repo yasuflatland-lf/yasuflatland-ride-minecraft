@@ -68,6 +68,7 @@ const location = fc.record({
     .map(([base, delta]) => base + delta),
 });
 const yaw = fc.double({ min: -720, max: 720, noNaN: true });
+const NO_GROUND = { ground: new Set<string>(), bumper: new Set<string>() };
 const pose = fc.tuple(location, yaw).map(([at, angle]) => parkPose(at, angle));
 // At most one placement per slot cell, as the drive keeps it (ADR 0107).
 const decor = fc
@@ -359,7 +360,7 @@ it("checks 168 unique cells including the room and keeps all 45 cargo cells outs
   await fc.assert(
     fc.property(pose, (p) => {
       const room = new Set(roomCells(p, false).map(cellKey));
-      const check = parkCheckCells(p).map(cellKey);
+      const check = parkCheckCells(p, STORAGE_DOORS).map(cellKey);
       expect(check).toHaveLength(168);
       expect(new Set(check).size).toBe(168);
       for (const c of room) expect(check).toContain(c);
@@ -390,11 +391,14 @@ it("plans only decorations, top first, and rejects any blocking or unknown cell"
         fc.string().filter((t) => t !== AIR && !CLEARABLE_DECORATIONS.has(t)),
       ),
       (p, types, index, blocked) => {
-        const cells = parkCheckCells(p);
+        const cells = parkCheckCells(p, STORAGE_DOORS);
         expect(
           planPark(
             cells,
             cells.map(() => AIR),
+            [],
+            [],
+            NO_GROUND,
           ),
         ).toEqual([]);
         const expected = cells
@@ -402,10 +406,10 @@ it("plans only decorations, top first, and rejects any blocking or unknown cell"
             types[i] === AIR ? [] : [{ ...c, typeId: types[i] }],
           )
           .sort((a, b) => b.y - a.y);
-        expect(planPark(cells, types)).toEqual(expected);
+        expect(planPark(cells, types, [], [], NO_GROUND)).toEqual(expected);
         const bad: (string | undefined)[] = [...types];
         bad[index] = blocked;
-        expect(planPark(cells, bad)).toBeUndefined();
+        expect(planPark(cells, bad, [], [], NO_GROUND)).toBeUndefined();
       },
     ),
   );
@@ -534,16 +538,21 @@ it("checks every roof cell and clears decorations there", async () => {
           "roof cell",
         );
         expect(roof.y - p.y).toBe(4);
-        const cells = parkCheckCells(p);
+        const cells = parkCheckCells(p, STORAGE_DOORS);
         expect(cells.map(cellKey)).toContain(cellKey(roof));
         const types = cells.map((c) =>
           cellKey(c) === cellKey(roof) ? typeId : AIR,
         );
-        expect(planPark(cells, types)).toEqual([{ ...roof, typeId }]);
+        expect(planPark(cells, types, [], [], NO_GROUND)).toEqual([
+          { ...roof, typeId },
+        ]);
         expect(
           planPark(
             cells,
             types.map((t) => (t === typeId ? "minecraft:stone" : t)),
+            [],
+            [],
+            NO_GROUND,
           ),
         ).toBeUndefined();
       },
@@ -591,7 +600,9 @@ it("snaps the body and floor together above low ground and down through lower sn
             .filter((c) => c.block.type === "floor")
             .every((c) => c.y === layer),
         ).toBe(true);
-        expect(parkCheckCells(p).every((c) => c.y >= layer)).toBe(true);
+        expect(
+          parkCheckCells(p, STORAGE_DOORS).every((c) => c.y >= layer),
+        ).toBe(true);
         expect(departure(p).exit?.origin.y).toBe(layer);
         expect(deckSeats(p)[0]?.y).toBeCloseTo(layer + 0.98);
       },
@@ -616,7 +627,7 @@ it("clears wall-foot decorations only below a cleared matching upper half, upper
         const feet = wallFootCells(p);
         expect(feet).toHaveLength(19);
         expect(new Set(feet.map(cellKey)).size).toBe(19);
-        const cells = parkCheckCells(p);
+        const cells = parkCheckCells(p, STORAGE_DOORS);
         expect(
           feet.every(
             (c) => !cells.some((checked) => cellKey(c) === cellKey(checked)),
@@ -633,6 +644,7 @@ it("clears wall-foot decorations only below a cleared matching upper half, upper
             ),
             feet,
             feet.map((c) => (cellKey(c) === cellKey(lower) ? lowerType : AIR)),
+            NO_GROUND,
           ),
           "clear plan",
         );

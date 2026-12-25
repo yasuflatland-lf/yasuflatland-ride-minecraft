@@ -45,7 +45,7 @@ export interface FormInput {
   waterDepth: number;
 }
 
-export function isSubmerged(
+function isSubmerged(
   waterDepth: number,
   spec: Pick<TransformingSpec, "carHeight">,
 ): boolean {

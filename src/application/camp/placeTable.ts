@@ -6,7 +6,7 @@ import {
   tableYaw,
 } from "../../domain/camp/table";
 import type { BlockFace } from "../../domain/shared/blockFace";
-import type { Cell } from "../../domain/shared/cells";
+import { type Cell, cellOf } from "../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import { canUseBlockTop, placeOnCells } from "../shared/groundPlacement";
 import type { TableWorld } from "./ports/table";
@@ -31,11 +31,13 @@ export class PlaceTable {
     const { dimensionId: dimension, blockLocation: block } = cmd;
     const yaw = tableYaw(cmd.yaw);
     const at = tableOrigin(block, yaw);
+    const ground = tableCells(block, yaw);
     return placeOnCells(
-      { dimension, payment: world, cells: world },
+      { dimension, occupancy: world.occupancy, payment: world, cells: world },
       {
         support: [],
-        notOwn: tableCells(block, yaw),
+        notOwn: ground,
+        occupies: ground.map((cell) => cellOf({ ...cell, y: cell.y + 1 })),
         clear: tableClearCells(block, yaw),
         refuses: TABLE_SPEC.refuses,
         spacing: () => !world.hasTableNear(dimension, at),

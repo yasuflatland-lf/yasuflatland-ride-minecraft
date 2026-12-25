@@ -62,7 +62,9 @@ export function registerTestBeachChair(
       return true;
     }
   }
-  const place = new PlaceBeachChair(new TestWorld(deps));
+  const place = new PlaceBeachChair(
+    new TestWorld({ ...deps, occupancy: adapter.occupancy }),
+  );
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
       if (ev.sourceType !== ScriptEventSource.Server) return;

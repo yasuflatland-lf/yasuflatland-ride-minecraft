@@ -10,34 +10,22 @@ import {
 import { TEST_INPUT_EVENT } from "../../../src/infrastructure/build/testHooks/identifiers";
 import { TestAimReader } from "../../../src/infrastructure/build/testHooks/testAim";
 import { registerTestInput } from "../../../src/infrastructure/build/testHooks/testInput";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getAllPlayers: vi.fn(),
-  subscribe: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  GameMode: {},
-  InputMode: {
-    Touch: "Touch",
-    KeyboardAndMouse: "KeyboardAndMouse",
-    Gamepad: "Gamepad",
-    MotionController: "MotionController",
-  },
-  Direction: {
-    Up: "Up",
-    Down: "Down",
-    North: "North",
-    South: "South",
-    East: "East",
-    West: "West",
-  },
-  ScriptEventSource: { Server: "Server", Entity: "Entity" },
-  system: {
-    afterEvents: { scriptEventReceive: { subscribe: engine.subscribe } },
-  },
-  world: { getEntity: engine.getEntity, getAllPlayers: engine.getAllPlayers },
-}));
+const { world } = fakeBedrock;
+
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: {},
+    InputMode: {
+      Touch: "Touch",
+      KeyboardAndMouse: "KeyboardAndMouse",
+      Gamepad: "Gamepad",
+      MotionController: "MotionController",
+    },
+  }),
+);
 
 const id = asPlayerId("p");
 const ray = {
@@ -54,11 +42,11 @@ function player() {
     getBlockFromViewDirection: vi.fn(() => undefined as unknown),
   };
 }
-beforeEach(() => engine.getEntity.mockReset());
+beforeEach(() => world.getEntity.mockReset());
 
 it("reads the head ray and optional block hit within build reach", () => {
   const p = player();
-  engine.getEntity.mockReturnValue(p);
+  world.getEntity.mockReturnValue(p);
   const reader = new BedrockAimReader();
   expect(reader.aim(id)).toEqual({ ray, block: undefined, input: "touch" });
   const cell = { x: 1, y: 65, z: 8 };
@@ -71,7 +59,7 @@ it("reads the head ray and optional block hit within build reach", () => {
     block: { cell, face: "north" },
     input: "touch",
   });
-  expect(engine.getEntity).toHaveBeenCalledWith(id);
+  expect(world.getEntity).toHaveBeenCalledWith(id);
   expect(p.getBlockFromViewDirection).toHaveBeenCalledWith({
     maxDistance: BUILD_SPEC.reach,
   });
@@ -86,8 +74,8 @@ it("applies and clears the server's touch override for only the named player", (
   };
   const otherId = asPlayerId("other");
   const other = { ...builder, id: otherId, name: "Other" };
-  engine.getAllPlayers.mockReturnValue([builder, other]);
-  engine.getEntity.mockImplementation((playerId) =>
+  world.getAllPlayers.mockReturnValue([builder, other]);
+  world.getEntity.mockImplementation((playerId) =>
     playerId === id ? builder : other,
   );
   const overrides = new Map<ReturnType<typeof asPlayerId>, AimOverride>();
@@ -130,7 +118,7 @@ it("falls back to pointer when input mode cannot be read", () => {
   };
   expect(readInputKind(readMode)).toBe("pointer");
 
-  engine.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     ...player(),
     get inputInfo() {
       return readMode();
@@ -150,15 +138,15 @@ it("returns undefined for missing, invalid, non-player, and throwing handles", (
     { ...player(), isValid: false },
     { ...player(), typeId: "minecraft:pig" },
   ]) {
-    engine.getEntity.mockReturnValue(entity);
+    world.getEntity.mockReturnValue(entity);
     expect(reader.aim(id)).toBeUndefined();
   }
-  engine.getEntity.mockImplementation(() => {
+  world.getEntity.mockImplementation(() => {
     throw new Error("malformed id");
   });
   expect(reader.aim(id)).toBeUndefined();
   const p = player();
-  engine.getEntity.mockReturnValue(p);
+  world.getEntity.mockReturnValue(p);
   p.getBlockFromViewDirection.mockImplementation(() => {
     throw new Error("gone");
   });
@@ -168,7 +156,7 @@ it("returns undefined for missing, invalid, non-player, and throwing handles", (
 it("reads the current dimension and ignores absent or invalid player handles", () => {
   const reader = new BedrockAimReader();
   for (const dimensionId of ["minecraft:overworld", "minecraft:nether"]) {
-    engine.getEntity.mockReturnValue({
+    world.getEntity.mockReturnValue({
       ...player(),
       dimension: { id: dimensionId },
     });
@@ -179,10 +167,10 @@ it("reads the current dimension and ignores absent or invalid player handles", (
     { ...player(), isValid: false },
     { typeId: "minecraft:pig" },
   ]) {
-    engine.getEntity.mockReturnValue(entity);
+    world.getEntity.mockReturnValue(entity);
     expect(reader.dimensionOf(id)).toBeUndefined();
   }
-  engine.getEntity.mockReturnValue({
+  world.getEntity.mockReturnValue({
     ...player(),
     get dimension() {
       throw new Error("Gone");

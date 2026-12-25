@@ -6,55 +6,44 @@ import {
   WARP_BLOCK_TYPE,
   WARP_TOOL_TYPE,
 } from "../../../src/infrastructure/warp/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  spawn: vi.fn(),
-  change: vi.fn(),
-  pickup: vi.fn(),
-  pickupSignal: vi.fn(),
-  run: vi.fn(),
-  air: vi.fn(),
-  block: vi.fn(),
-  entity: vi.fn(),
-  leave: vi.fn(),
-  getEntity: vi.fn(),
+const { events } = fakeBedrock;
+
+const onPlayerSpawn = events.signal("world.afterEvents.playerSpawn").subscribe;
+const onPlayerGameModeChange = events.signal(
+  "world.afterEvents.playerGameModeChange",
+).subscribe;
+const onEntityItemPickup = events.signal(
+  "world.afterEvents.entityItemPickup",
+).subscribe;
+const onPlayerLeave = events.signal("world.afterEvents.playerLeave").subscribe;
+const onItemUse = events.signal("world.beforeEvents.itemUse").subscribe;
+const onPlayerInteractWithBlock = events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+const onPlayerInteractWithEntity = events.signal(
+  "world.beforeEvents.playerInteractWithEntity",
+).subscribe;
+const { system } = fakeBedrock;
+
+const game = {
   button: vi.fn(),
   body: vi.fn(),
   show: vi.fn(),
   title: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: {
-    getEntity: game.getEntity,
-    beforeEvents: {
-      itemUse: { subscribe: game.air },
-      playerInteractWithBlock: { subscribe: game.block },
-      playerInteractWithEntity: { subscribe: game.entity },
+};
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: {
+      Survival: "Survival",
+      Adventure: "Adventure",
+      Creative: "Creative",
+      Spectator: "Spectator",
     },
-    afterEvents: {
-      get entityItemPickup() {
-        return game.pickupSignal();
-      },
-      playerSpawn: { subscribe: game.spawn },
-      playerGameModeChange: { subscribe: game.change },
-      playerLeave: { subscribe: game.leave },
-    },
-  },
-  system: { currentTick: 1, run: game.run },
-  GameMode: {
-    Survival: "Survival",
-    Adventure: "Adventure",
-    Creative: "Creative",
-    Spectator: "Spectator",
-  },
-  EquipmentSlot: { Offhand: "Offhand" },
-  ItemStack: class {
-    constructor(
-      readonly typeId: string,
-      readonly amount: number,
-    ) {}
-  },
-}));
+    EquipmentSlot: { Offhand: "Offhand" },
+  }),
+);
 vi.mock("@minecraft/server-ui", () => ({
   FormCancelationReason: { UserBusy: "UserBusy" },
   ActionFormData: class {
@@ -74,9 +63,11 @@ const stock = stockOf({
 });
 
 beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.tick = 1;
   vi.resetAllMocks();
-  game.run.mockImplementation((fn) => fn());
-  game.pickupSignal.mockReturnValue({ subscribe: game.pickup });
+  system.run.mockImplementation((fn) => fn());
+
   installToolbox({
     stock,
     entries: {
@@ -135,24 +126,27 @@ function playerWithInventory(contents: Contents, riding = false) {
     location: { x: 1, y: 2, z: 3 },
     onScreenDisplay: { setActionBar: vi.fn() },
   };
-  game.getEntity.mockReturnValue(player);
+  fakeBedrock.world.getEntity.mockReturnValue(player);
   return { player, target, inventory, equippable, slots, spawnItem };
 }
 
 it("defers the filtered toolbox pickup check for other players", () => {
-  expect(game.pickup).toHaveBeenCalledExactlyOnceWith(expect.any(Function), {
-    itemFilter: { includeTypes: ["yasu_ride:toolbox"] },
-  });
+  expect(onEntityItemPickup).toHaveBeenCalledExactlyOnceWith(
+    expect.any(Function),
+    {
+      itemFilter: { includeTypes: ["yasu_ride:toolbox"] },
+    },
+  );
   const { player, inventory } = playerWithInventory({ slots: [] });
   const picker = { ...player, id: "picker" };
-  game.getEntity.mockReturnValueOnce(picker);
+  fakeBedrock.world.getEntity.mockReturnValueOnce(picker);
   picker.dimension.getPlayers.mockReturnValue([picker, player]);
-  game.run.mockReset();
-  game.pickup.mock.calls[0]?.[0]({ entity: picker });
-  expect(game.run).toHaveBeenCalledTimes(1);
-  expect(game.getEntity).not.toHaveBeenCalled();
-  game.run.mock.calls[0]?.[0]();
-  expect(game.getEntity).toHaveBeenNthCalledWith(1, picker.id);
+  system.run.mockReset();
+  onEntityItemPickup.mock.calls[0]?.[0]({ entity: picker });
+  expect(system.run).toHaveBeenCalledTimes(1);
+  expect(fakeBedrock.world.getEntity).not.toHaveBeenCalled();
+  system.run.mock.calls[0]?.[0]();
+  expect(fakeBedrock.world.getEntity).toHaveBeenNthCalledWith(1, picker.id);
   expect(inventory.addItem).toHaveBeenCalledExactlyOnceWith({
     typeId: "yasu_ride:toolbox",
     amount: 1,
@@ -160,20 +154,28 @@ it("defers the filtered toolbox pickup check for other players", () => {
 });
 
 it("ignores toolbox pickups by mobs", () => {
-  expect(game.pickup).toHaveBeenCalledTimes(1);
-  game.pickup.mock.calls[0]?.[0]({
+  expect(onEntityItemPickup).toHaveBeenCalledTimes(1);
+  onEntityItemPickup.mock.calls[0]?.[0]({
     entity: { typeId: "minecraft:zombie", id: "z" },
   });
-  expect(game.run).not.toHaveBeenCalled();
+  expect(system.run).not.toHaveBeenCalled();
 });
 
 it("installs without the pickup event", () => {
-  expect(game.pickup).toHaveBeenCalledTimes(1);
-  game.pickupSignal.mockReturnValue(undefined);
-  game.pickup.mockClear();
-  expect(() => installToolbox({ stock, entries: {} })).not.toThrow();
-  expect(game.pickup).not.toHaveBeenCalled();
-  expect(game.spawn).toHaveBeenCalledTimes(2);
+  expect(onEntityItemPickup).toHaveBeenCalledTimes(1);
+  const { world } = fakeBedrock;
+  const original = world.afterEvents;
+  world.afterEvents = Object.create(original, {
+    entityItemPickup: { value: undefined },
+  });
+  try {
+    onEntityItemPickup.mockClear();
+    expect(() => installToolbox({ stock, entries: {} })).not.toThrow();
+    expect(onEntityItemPickup).not.toHaveBeenCalled();
+    expect(onPlayerSpawn).toHaveBeenCalledTimes(2);
+  } finally {
+    world.afterEvents = original;
+  }
 });
 
 function press(
@@ -190,7 +192,11 @@ function press(
     itemStack: { typeId: "yasu_ride:toolbox" },
     cancel: false,
   };
-  game[route].mock.calls[0]?.[0](event);
+  ({
+    air: onItemUse,
+    block: onPlayerInteractWithBlock,
+    entity: onPlayerInteractWithEntity,
+  })[route].mock.calls[0]?.[0](event);
   return { event, ...fixture };
 }
 
@@ -345,13 +351,13 @@ it("reports a duplicate and clears the press window on leave", async () => {
   expect(inventory.addItem).not.toHaveBeenCalled();
   press("air");
   expect(game.show).toHaveBeenCalledTimes(2);
-  game.leave.mock.calls[0]?.[0]({ playerId: player.id });
+  onPlayerLeave.mock.calls[0]?.[0]({ playerId: player.id });
   press("air");
   expect(game.show).toHaveBeenCalledTimes(3);
 });
 
 function joiningPlayer(mode: string) {
-  game.run.mockImplementation(() => {});
+  system.run.mockImplementation(() => {});
   let held: typeof toolbox | undefined;
   const addItem = vi.fn((item: typeof toolbox) => {
     const previous = held;
@@ -373,7 +379,7 @@ function joiningPlayer(mode: string) {
       getEntities: vi.fn<() => unknown[]>(() => []),
     },
   };
-  game.getEntity.mockReturnValue(player);
+  fakeBedrock.world.getEntity.mockReturnValue(player);
   return { player, addItem };
 }
 
@@ -391,25 +397,25 @@ const withToolboxes: Contents = {
 it.each(["change", "join", "respawn"] as const)(
   "silently removes only carried toolboxes in Creative on %s",
   (trigger) => {
-    game.run.mockImplementation(() => {});
+    system.run.mockImplementation(() => {});
     const { player, slots, equippable, inventory } =
       playerWithInventory(withToolboxes);
     player.getGameMode.mockReturnValue("Creative");
     if (trigger === "change") {
-      game.change.mock.calls[0]?.[0]({
+      onPlayerGameModeChange.mock.calls[0]?.[0]({
         player,
         fromGameMode: "Survival",
         toGameMode: "Creative",
       });
     } else {
-      game.spawn.mock.calls[0]?.[0]({
+      onPlayerSpawn.mock.calls[0]?.[0]({
         player,
         initialSpawn: trigger === "join",
       });
     }
     expect([...slots]).toEqual(withToolboxes.slots);
     expect(equippable.getEquipment("Offhand")).toEqual(toolbox);
-    game.run.mock.calls[0]?.[0]();
+    system.run.mock.calls[0]?.[0]();
     expect([...slots]).toEqual(otherItems);
     expect(equippable.getEquipment("Offhand")).toBeUndefined();
     expect(inventory.addItem).not.toHaveBeenCalled();
@@ -425,7 +431,7 @@ it.each([
   (toGameMode, contents) => {
     const { player, inventory, equippable } = playerWithInventory(contents);
     player.getGameMode.mockReturnValue(toGameMode);
-    game.change.mock.calls[0]?.[0]({
+    onPlayerGameModeChange.mock.calls[0]?.[0]({
       player,
       fromGameMode: "Survival",
       toGameMode,
@@ -439,25 +445,25 @@ it.each([
 
 it("checks inventory again when spawn and mode change both schedule a grant", () => {
   const { player, addItem } = joiningPlayer("Survival");
-  game.spawn.mock.calls[0]?.[0]({ player, initialSpawn: true });
-  game.change.mock.calls[0]?.[0]({
+  onPlayerSpawn.mock.calls[0]?.[0]({ player, initialSpawn: true });
+  onPlayerGameModeChange.mock.calls[0]?.[0]({
     player,
     fromGameMode: "Creative",
     toGameMode: "Survival",
   });
-  expect(game.run).toHaveBeenCalledTimes(2);
-  for (const [run] of game.run.mock.calls) run();
+  expect(system.run).toHaveBeenCalledTimes(2);
+  for (const [run] of system.run.mock.calls) run();
   expect(addItem).toHaveBeenCalledExactlyOnceWith(toolbox);
 });
 
 it("skips a pending Survival grant if the player is now in Creative", () => {
   const { player, addItem } = joiningPlayer("Creative");
-  game.change.mock.calls[0]?.[0]({
+  onPlayerGameModeChange.mock.calls[0]?.[0]({
     player,
     fromGameMode: "Adventure",
     toGameMode: "Survival",
   });
-  game.run.mock.calls[0]?.[0]();
+  system.run.mock.calls[0]?.[0]();
   expect(player.getGameMode).toHaveBeenCalledOnce();
   expect(addItem).not.toHaveBeenCalled();
 });
@@ -467,9 +473,9 @@ it.each([true, false])(
   (initialSpawn) => {
     const { player, addItem } = joiningPlayer("Survival");
     addItem.mockImplementation((item) => item);
-    game.spawn.mock.calls[0]?.[0]({ player, initialSpawn });
+    onPlayerSpawn.mock.calls[0]?.[0]({ player, initialSpawn });
     expect(player.getGameMode).not.toHaveBeenCalled();
-    game.run.mock.calls[0]?.[0]();
+    system.run.mock.calls[0]?.[0]();
     expect(player.dimension.spawnItem).toHaveBeenCalledExactlyOnceWith(
       toolbox,
       player.location,
@@ -477,13 +483,13 @@ it.each([true, false])(
     player.dimension.getEntities.mockReturnValue([
       { getComponent: () => ({ itemStack: toolbox }) },
     ]);
-    game.change.mock.calls[0]?.[0]({
+    onPlayerGameModeChange.mock.calls[0]?.[0]({
       player,
       fromGameMode: "Creative",
       toGameMode: "Adventure",
     });
     player.getGameMode.mockReturnValue("Adventure");
-    game.run.mock.calls[1]?.[0]();
+    system.run.mock.calls[1]?.[0]();
     expect(addItem).toHaveBeenCalledExactlyOnceWith(toolbox);
     expect(player.dimension.spawnItem).toHaveBeenCalledTimes(1);
   },
@@ -498,10 +504,14 @@ it.each([
   "checks the current mode after %s to %s",
   (fromGameMode, toGameMode, count) => {
     const { player, addItem } = joiningPlayer(fromGameMode);
-    game.change.mock.calls[0]?.[0]({ player, fromGameMode, toGameMode });
+    onPlayerGameModeChange.mock.calls[0]?.[0]({
+      player,
+      fromGameMode,
+      toGameMode,
+    });
     expect(player.getGameMode).not.toHaveBeenCalled();
     player.getGameMode.mockReturnValue(toGameMode);
-    game.run.mock.calls[0]?.[0]();
+    system.run.mock.calls[0]?.[0]();
     expect(player.getGameMode).toHaveBeenCalledOnce();
     expect(addItem).toHaveBeenCalledTimes(count);
     if (count) expect(addItem).toHaveBeenCalledWith(toolbox);
@@ -510,10 +520,10 @@ it.each([
 
 it("skips a player who leaves before the scheduled grant", () => {
   const { player, addItem } = joiningPlayer("Survival");
-  game.spawn.mock.calls[0]?.[0]({ player, initialSpawn: true });
-  game.getEntity.mockReturnValue(undefined);
-  game.run.mock.calls[0]?.[0]();
-  expect(game.getEntity).toHaveBeenCalledWith(player.id);
+  onPlayerSpawn.mock.calls[0]?.[0]({ player, initialSpawn: true });
+  fakeBedrock.world.getEntity.mockReturnValue(undefined);
+  system.run.mock.calls[0]?.[0]();
+  expect(fakeBedrock.world.getEntity).toHaveBeenCalledWith(player.id);
   expect(addItem).not.toHaveBeenCalled();
 });
 

@@ -2,6 +2,7 @@ import type {
   EntityHitEntityAfterEvent,
   ScriptEventCommandMessageAfterEvent,
 } from "@minecraft/server";
+import { Player as EnginePlayer } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { GasLanternActions } from "../../../src/application/camp/gasLantern";
 import { CAMP_TABLE_HOST_TYPE } from "../../../src/application/camp/hostedKind";
@@ -25,67 +26,65 @@ import {
 import { HEADLIGHT_SWITCH_TYPE } from "../../../src/infrastructure/shared/identifiers";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  tick: 42,
-  interval: vi.fn(),
-  interact: vi.fn(),
-  run: vi.fn(),
-  hit: vi.fn<(handler: (ev: EntityHitEntityAfterEvent) => void) => void>(),
-  script:
-    vi.fn<
-      (handler: (ev: ScriptEventCommandMessageAfterEvent) => void) => void
-    >(),
+const { events } = fakeBedrock;
+
+const onPlayerInteractWithEntity = events.signal(
+  "world.beforeEvents.playerInteractWithEntity",
+).subscribe;
+const onEntityHitEntity = events.signal(
+  "world.afterEvents.entityHitEntity",
+).subscribe;
+const onScriptEventReceive = events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const { system } = fakeBedrock;
+
+const LanternPlayer = EnginePlayer as unknown as new () => {
+  id: string;
+  held?: string;
+  isValid: boolean;
+  selectedSlotIndex: number;
+};
+const game = {
   entity: { isValid: true, id: "lantern", typeId: "yasu_ride:gas_lantern" },
-  Player: class {
-    id = "player";
-    isValid = true;
-    selectedSlotIndex = 0;
-    held: string | undefined;
-    getComponent() {
-      return {
-        container: {
-          getItem: () => (this.held ? { typeId: this.held } : undefined),
-        },
-      };
-    }
-  },
-}));
-vi.mock("@minecraft/server", () => ({
-  Player: game.Player,
-  Direction: { Up: "Up" },
-  ScriptEventSource: { Server: "Server" },
-  world: {
-    beforeEvents: {
-      playerInteractWithBlock: { subscribe: vi.fn() },
-      playerInteractWithEntity: { subscribe: game.interact },
+};
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    Player: class {
+      id = "player";
+      isValid = true;
+      selectedSlotIndex = 0;
+      held: string | undefined;
+      getComponent() {
+        return {
+          container: {
+            getItem: () => (this.held ? { typeId: this.held } : undefined),
+          },
+        };
+      }
     },
-    afterEvents: { entityHitEntity: { subscribe: game.hit } },
-    getEntity: (id: string) =>
-      id === "table"
-        ? { id, typeId: CAMP_TABLE_TYPE, isValid: true }
-        : id === game.entity.id
-          ? game.entity
-          : undefined,
-  },
-  system: {
-    get currentTick() {
-      return game.tick;
-    },
-    run: game.run,
-    runInterval: game.interval,
-    afterEvents: { scriptEventReceive: { subscribe: game.script } },
-  },
-}));
+  }),
+);
 beforeEach(() => {
+  resetFakeBedrock();
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
+    id === "table"
+      ? { id, typeId: CAMP_TABLE_TYPE, isValid: true }
+      : id === game.entity.id
+        ? game.entity
+        : undefined,
+  );
   vi.clearAllMocks();
-  game.tick = 42;
+  fakeBedrock.tick = 42;
 });
 
 function fixture() {
   const world = {
     isAir: () => true,
     isOwnBlock: () => false,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCreative: () => false,
     consumeItem: () => true,
@@ -133,7 +132,10 @@ it.each([undefined, "minecraft:stone"])(
   "cancels a lantern press holding %s and switches on the next tick",
   (held) => {
     const world = fixture();
-    const press = defined(game.interact.mock.calls[1]?.[0], "lantern press");
+    const press = defined(
+      onPlayerInteractWithEntity.mock.calls[1]?.[0],
+      "lantern press",
+    );
     const event = {
       cancel: false,
       target: game.entity,
@@ -142,9 +144,9 @@ it.each([undefined, "minecraft:stone"])(
     press(event);
     expect(event.cancel).toBe(true);
     expect(world.setLit).not.toHaveBeenCalled();
-    expect(game.run).toHaveBeenCalledOnce();
-    game.tick++;
-    defined(game.run.mock.calls[0]?.[0], "next tick")();
+    expect(system.run).toHaveBeenCalledOnce();
+    fakeBedrock.tick++;
+    defined(system.run.mock.calls[0]?.[0], "next tick")();
     expect(world.setLit).toHaveBeenCalledExactlyOnceWith("lantern", true);
     expect(world.relayLight).toHaveBeenCalledExactlyOnceWith("lantern", true);
     expect(world.showHitsLeft).not.toHaveBeenCalled();
@@ -153,7 +155,10 @@ it.each([undefined, "minecraft:stone"])(
 
 it("leaves light-tool presses to the router and ignores other entities", () => {
   const world = fixture();
-  const press = defined(game.interact.mock.calls[1]?.[0], "lantern press");
+  const press = defined(
+    onPlayerInteractWithEntity.mock.calls[1]?.[0],
+    "lantern press",
+  );
   for (const [typeId, held] of [
     [GAS_LANTERN_TYPE, HEADLIGHT_SWITCH_TYPE],
     [CAMP_TABLE_TYPE, undefined],
@@ -167,14 +172,14 @@ it("leaves light-tool presses to the router and ignores other entities", () => {
     press(event);
     expect(event.cancel).toBe(false);
   }
-  expect(game.run).not.toHaveBeenCalled();
+  expect(system.run).not.toHaveBeenCalled();
   expect(world.setLit).not.toHaveBeenCalled();
 });
 
 it("switches on tool hits without hints or progress toward taking back a lantern", () => {
   const world = fixture();
-  const hit = defined(game.hit.mock.calls[0]?.[0], "hit handler");
-  const player = new game.Player();
+  const hit = defined(onEntityHitEntity.mock.calls[0]?.[0], "hit handler");
+  const player = new LanternPlayer();
   const strike = (typeId = GAS_LANTERN_TYPE, attacker: unknown = player) =>
     hit({
       damagingEntity: attacker,
@@ -188,7 +193,7 @@ it("switches on tool hits without hints or progress toward taking back a lantern
   ]) {
     player.held = held;
     strike();
-    game.tick++;
+    fakeBedrock.tick++;
   }
   strike("yasu_ride:fire_pit");
   strike(GAS_LANTERN_TYPE, {});
@@ -210,7 +215,10 @@ it("switches on tool hits without hints or progress toward taking back a lantern
 
 it("accepts the take-back test hook only from the server for a Gas Lantern", () => {
   const world = fixture();
-  const script = defined(game.script.mock.calls[0]?.[0], "script handler");
+  const script = defined(
+    onScriptEventReceive.mock.calls[0]?.[0],
+    "script handler",
+  );
   const send = (
     sourceType: string,
     message = "lantern",
@@ -235,7 +243,10 @@ it("accepts the take-back test hook only from the server for a Gas Lantern", () 
 
 it("shares the hit and server switch cooldown, rejects non-server switches, and schedules relaying", () => {
   const world = fixture();
-  const script = defined(game.script.mock.calls[0]?.[0], "script handler");
+  const script = defined(
+    onScriptEventReceive.mock.calls[0]?.[0],
+    "script handler",
+  );
   script({
     sourceType: "Entity",
     message: "lantern",
@@ -247,10 +258,10 @@ it("shares the hit and server switch cooldown, rejects non-server switches, and 
     message: "lantern",
     id: TEST_GAS_LANTERN_EVENT,
   } as ScriptEventCommandMessageAfterEvent);
-  const player = new game.Player();
+  const player = new LanternPlayer();
   player.held = HEADLIGHT_SWITCH_TYPE;
   defined(
-    game.hit.mock.calls[0]?.[0],
+    onEntityHitEntity.mock.calls[0]?.[0],
     "hit handler",
   )({
     damagingEntity: player,
@@ -258,8 +269,8 @@ it("shares the hit and server switch cooldown, rejects non-server switches, and 
   } as unknown as EntityHitEntityAfterEvent);
   expect(world.setLit).toHaveBeenCalledExactlyOnceWith("lantern", true);
   expect(world.showHitsLeft).not.toHaveBeenCalled();
-  expect(game.interval).toHaveBeenCalledWith(expect.any(Function), 20);
-  const callback = game.interval.mock.calls[0]?.[0] as () => void;
+  expect(system.runInterval).toHaveBeenCalledWith(expect.any(Function), 20);
+  const callback = system.runInterval.mock.calls[0]?.[0] as () => void;
   callback();
   expect(world.relayLoaded).toHaveBeenCalledOnce();
 });
@@ -276,11 +287,17 @@ function tableHandlers() {
     topHosts,
   );
   registerTestGasLantern(actions, topHosts);
-  const interact = defined(game.interact.mock.calls[0]?.[0], "interact");
-  const script = defined(game.script.mock.calls[0]?.[0], "script handler");
+  const interact = defined(
+    onPlayerInteractWithEntity.mock.calls[0]?.[0],
+    "interact",
+  );
+  const script = defined(
+    onScriptEventReceive.mock.calls[0]?.[0],
+    "script handler",
+  );
   const flush = () => {
-    for (const [callback] of game.run.mock.calls) callback();
-    game.run.mockClear();
+    for (const [callback] of system.run.mock.calls) callback();
+    system.run.mockClear();
   };
   return { placeOnTop, placeHostedOnTop, interact, script, flush };
 }
@@ -372,7 +389,7 @@ it("places the held lantern on a given host once per tick and declines other ite
   const { placeOnTop, placeHostedOnTop, flush } = tableHandlers();
   placeOnTop.mockReturnValue("full");
   const { target, player } = tableEvent(GAS_LANTERN_ITEM);
-  const holder = Object.assign(new game.Player(), {
+  const holder = Object.assign(new LanternPlayer(), {
     ...player,
     id: "p",
     held: GAS_LANTERN_ITEM,
@@ -384,7 +401,7 @@ it("places the held lantern on a given host once per tick and declines other ite
   flush();
   expect(placeOnTop).toHaveBeenCalledOnce();
   holder.held = "minecraft:stick";
-  game.tick++;
+  fakeBedrock.tick++;
   expect(placeHostedOnTop(asPlayer, host)).toBe(false);
   holder.held = "";
   expect(placeHostedOnTop(asPlayer, host)).toBe(false);

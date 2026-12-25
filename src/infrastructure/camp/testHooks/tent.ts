@@ -1,16 +1,18 @@
 // Lets in-game tests pitch and hit a tent, which a test has no player to do (ADR 0010, 0131).
-import { ScriptEventSource, system } from "@minecraft/server";
+import { ScriptEventSource, system, world } from "@minecraft/server";
 import type { FoldLegacyTents } from "../../../application/camp/foldLegacyTents";
 import type { PitchTent } from "../../../application/camp/pitchTent";
 import type { TakeDownTent } from "../../../application/camp/takeDownTent";
 import { asTentId } from "../../../domain/camp/tent";
 import { asDimensionId } from "../../../domain/shared/ids";
 import { NAMESPACE } from "../../shared/identifiers";
+import { TENTS_PROPERTY, TENTS_REBUILDING_PROPERTY } from "../identifiers";
 import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
 import {
   TEST_TENT_FOLD_LEGACY_EVENT,
   TEST_TENT_HIT_EVENT,
   TEST_TENT_PITCH_EVENT,
+  TEST_TENT_REGISTRY_DAMAGE_EVENT,
 } from "./identifiers";
 
 const OVERWORLD = asDimensionId("minecraft:overworld");
@@ -20,6 +22,7 @@ export function registerTestTent(
   takeDown: TakeDownTent,
   registry: DynamicPropertyTentRegistry,
   foldLegacy: FoldLegacyTents,
+  adoptLoaded: () => void,
 ): void {
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
@@ -47,6 +50,17 @@ export function registerTestTent(
           yaw,
           slot: 0,
         });
+      } else if (ev.id === TEST_TENT_REGISTRY_DAMAGE_EVENT) {
+        if (ev.message === "damage") {
+          world.setDynamicProperty(TENTS_PROPERTY, "{not json");
+          registry.reload();
+          // Already loaded entities get no new load event before the next clearGone.
+          adoptLoaded();
+        } else if (ev.message === "reset") {
+          world.setDynamicProperty(TENTS_REBUILDING_PROPERTY, undefined);
+          world.setDynamicProperty(TENTS_PROPERTY, "[]");
+          registry.reload();
+        }
       } else if (ev.id === TEST_TENT_FOLD_LEGACY_EVENT) {
         const entry = registry
           .all()

@@ -5,7 +5,6 @@ import { initialMotion } from "../../../../src/domain/vehicle/motion/motion";
 import {
   pivotGroundStep,
   pivotMediumStep,
-  pivotSpeed,
 } from "../../../../src/domain/vehicle/motion/pivot";
 import { type Body, engineStep } from "../../../support/engineModel";
 
@@ -48,8 +47,34 @@ it("turns by -steer * turnRate per tick at any speed, standing included", async 
 it("brakes toward zero by brake and never crosses it", async () =>
   await fc.assert(
     fc.property(n(-10, 10), n(0, 1), (s, b) => {
-      expect(Math.abs(pivotSpeed(s, b))).toBe(Math.max(0, Math.abs(s) - b));
-      expect(pivotSpeed(s, b) * s).toBeGreaterThanOrEqual(0);
+      const limits = { ...LIMITS, maxSpeed: 10, maxReverse: 10, brake: b };
+      const state = { ...initialMotion(0), speed: s };
+      const velocity = { x: 0, z: 0 };
+      for (const {
+        state: { speed },
+      } of [
+        pivotGroundStep(
+          state,
+          1,
+          { velocity, onGround: true },
+          () => 0,
+          limits,
+          tyres,
+        ),
+        pivotMediumStep(
+          state,
+          1,
+          velocity,
+          { drag: 0.91, maxSpeed: 10 },
+          limits,
+        ),
+      ]) {
+        if (Math.abs(s) <= b) expect(Math.abs(speed)).toBe(0);
+        else {
+          expect(Math.abs(speed)).toBe(Math.abs(s) - b);
+          expect(Math.sign(speed)).toBe(Math.sign(s));
+        }
+      }
     }),
   ));
 it("stops from top speed without reversing over a held pivot", () => {

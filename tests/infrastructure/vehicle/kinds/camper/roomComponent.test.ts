@@ -15,12 +15,12 @@ import {
   registerRoomComponent,
 } from "../../../../../src/infrastructure/vehicle/kinds/camper/handlers/roomComponent";
 import { defined } from "../../../../support/defined";
+import { resetFakeBedrock } from "../../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  system: {
-    beforeEvents: { startup: { subscribe: vi.fn() } },
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 beforeEach(() => vi.clearAllMocks());
 

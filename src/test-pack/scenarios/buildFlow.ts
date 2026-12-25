@@ -15,7 +15,7 @@ import {
   sameBlockState,
 } from "../../domain/build/blockState";
 import type { BlockTap } from "../../domain/build/blockTap";
-import { boxOf, type CellBox, cellBox } from "../../domain/build/box";
+import { type CellBox, cellBox } from "../../domain/build/box";
 import { centeredBox } from "../../domain/build/clipboard/centered";
 import type { Clipboard } from "../../domain/build/clipboard/clipboard";
 import { buildMenu } from "../../domain/build/flow/menu";
@@ -1649,7 +1649,7 @@ export function buildUndoItemEnd(a: Arena): Promise<Outcome> {
       const picked = await f.tap("air", next);
       const selected = line ? picked : await f.tap("fixHeight");
       const actual = selected.flow.selection?.box;
-      const expected = boxOf(start, next);
+      const expected = cellBox(start, next);
       check(
         selected.flow.kind === "selected" &&
           actual !== undefined &&

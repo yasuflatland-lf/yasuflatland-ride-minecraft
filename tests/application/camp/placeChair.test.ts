@@ -189,3 +189,19 @@ it("refunds only a paid chair item when spawning fails", async () => {
     ),
   );
 });
+
+it("refuses when other gear stands in its cells and keeps the item", () => {
+  const world = new FakeChairWorld();
+  world.occupancy.isOccupied.mockReturnValue(true);
+  const cmd = cmdOf({
+    blockLocation: cellOf({ x: 4, y: 60, z: 5 }),
+    yaw: 0,
+    slot: 0,
+  });
+  expect(new PlaceChair(world).execute(cmd)).toBe(false);
+  expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(DIM, [
+    { x: 4, y: 61, z: 5 },
+  ]);
+  expect(world.consumed).toEqual([]);
+  expect(world.spawned).toEqual([]);
+});

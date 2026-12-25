@@ -27,38 +27,28 @@ import {
   TopHostRegistry,
   type TopHostType,
 } from "../../../src/infrastructure/shared/tableTop/registry";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  tick: 10,
-  run: vi.fn(),
-  interact: vi.fn(),
-  block: vi.fn(),
-  script: vi.fn(),
-  getEntity: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  Direction: { Up: "Up" },
-  ScriptEventSource: { Server: "Server" },
-  world: {
-    getEntity: game.getEntity,
-    beforeEvents: {
-      playerInteractWithBlock: { subscribe: game.block },
-      playerInteractWithEntity: { subscribe: game.interact },
-    },
-    afterEvents: { entityHitEntity: { subscribe: vi.fn() } },
-  },
-  system: {
-    get currentTick() {
-      return game.tick;
-    },
-    run: game.run,
-    runInterval: vi.fn(),
-    afterEvents: { scriptEventReceive: { subscribe: game.script } },
-  },
-}));
+const { events } = fakeBedrock;
+
+const onPlayerInteractWithEntity = events.signal(
+  "world.beforeEvents.playerInteractWithEntity",
+).subscribe;
+const onPlayerInteractWithBlock = events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+const onScriptEventReceive = events.signal(
+  "system.afterEvents.scriptEventReceive",
+).subscribe;
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 beforeEach(() => {
+  resetFakeBedrock();
   vi.clearAllMocks();
-  game.tick = 10;
+  fakeBedrock.tick = 10;
 });
 
 const top = {
@@ -157,7 +147,7 @@ it.each(["lantern", "oven"] as const)(
       itemStack: { typeId: item },
       cancel: false,
     };
-    const interact = game.interact.mock.calls[0]?.[0];
+    const interact = onPlayerInteractWithEntity.mock.calls[0]?.[0];
     interact(event);
     expect(event.cancel).toBe(true);
     event.cancel = false;
@@ -175,15 +165,15 @@ it.each(["lantern", "oven"] as const)(
       isFirstEvent: true,
       cancel: false,
     };
-    game.block.mock.calls[0]?.[0](groundPress);
+    onPlayerInteractWithBlock.mock.calls[0]?.[0](groundPress);
     expect(groundPress.cancel).toBe(true);
     held = item;
     expect(placeHostedOnTop(player, host)).toBe(true);
-    expect(game.run).toHaveBeenCalledOnce();
+    expect(system.run).toHaveBeenCalledOnce();
     expect(world.spawnHosted).not.toHaveBeenCalled();
     player.selectedSlotIndex = 5;
     headX = 0.25;
-    game.run.mock.calls[0]?.[0]();
+    system.run.mock.calls[0]?.[0]();
     expect(world.topHost).toHaveBeenCalledWith("test_top", "host");
     expect(world.spawnHosted).toHaveBeenCalledWith(
       kind === "lantern" ? "gas_lantern" : "dutch_oven",
@@ -193,16 +183,16 @@ it.each(["lantern", "oven"] as const)(
       "test_top:host:@0,0",
     );
     expect(world.consumeItem).toHaveBeenCalledExactlyOnceWith("player", 3);
-    game.tick++;
+    fakeBedrock.tick++;
     const emptyHand = { ...event, cancel: false, itemStack: undefined };
     interact(emptyHand);
     expect(emptyHand.cancel).toBe(false);
-    expect(game.run).toHaveBeenCalledOnce();
+    expect(system.run).toHaveBeenCalledOnce();
     expect(placeHostedOnTop(player, host)).toBe(true);
     event.cancel = false;
     interact(event);
     expect(event.cancel).toBe(true);
-    expect(game.run).toHaveBeenCalledTimes(2);
+    expect(system.run).toHaveBeenCalledTimes(2);
     available = false;
     event.cancel = false;
     interact(event);
@@ -213,7 +203,7 @@ it.each(["lantern", "oven"] as const)(
     event.cancel = false;
     interact(event);
     expect(event.cancel).toBe(false);
-    expect(game.run).toHaveBeenCalledTimes(2);
+    expect(system.run).toHaveBeenCalledTimes(2);
   },
 );
 
@@ -222,7 +212,7 @@ it.each(["lantern", "oven"] as const)(
   (kind) => {
     const registry = new TopHostRegistry();
     registry.registerHost({ ...top, isTopNow: () => true });
-    game.getEntity.mockImplementation((id: string) =>
+    fakeBedrock.world.getEntity.mockImplementation((id: string) =>
       id === "host" ? { isValid: true, typeId: top.entityTypeId } : undefined,
     );
     const world = placementWorld(kind);
@@ -249,7 +239,7 @@ it.each(["lantern", "oven"] as const)(
       kind === "lantern"
         ? TEST_GAS_LANTERN_ON_TOP_EVENT
         : TEST_DUTCH_OVEN_ON_TOP_EVENT;
-    const script = game.script.mock.calls[0]?.[0];
+    const script = onScriptEventReceive.mock.calls[0]?.[0];
     script({ id, sourceType: "Entity", message: "test_top host 1 -2" });
     for (const message of [
       "other_top host 1 -2",
@@ -268,6 +258,6 @@ it.each(["lantern", "oven"] as const)(
       "test_top:host:@1,-2",
     );
     expect(world.consumeItem).not.toHaveBeenCalled();
-    expect(game.run).not.toHaveBeenCalled();
+    expect(system.run).not.toHaveBeenCalled();
   },
 );

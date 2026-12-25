@@ -43,6 +43,10 @@ export const TEST_TENT_HIT_EVENT = /* @__PURE__ */ id("test_tent_hit");
 export const TEST_TENT_FOLD_LEGACY_EVENT = /* @__PURE__ */ id(
   "test_tent_fold_legacy",
 );
+/** Lets in-game tests corrupt the tent registry with "damage" or clear it with "reset". */
+export const TEST_TENT_REGISTRY_DAMAGE_EVENT = /* @__PURE__ */ id(
+  "test_tent_registry_damage",
+);
 /** Lets in-game tests pitch a tent: the message is "<x> <y> <z> <yaw>", the clicked block in the overworld and the player's yaw. */
 export const TEST_TENT_PITCH_EVENT = /* @__PURE__ */ id("test_tent_pitch");
 /** Lets in-game tests tap a flap without a player: the message is "<tent entity id> <flap id>". */

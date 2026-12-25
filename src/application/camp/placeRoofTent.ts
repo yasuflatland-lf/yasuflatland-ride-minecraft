@@ -12,7 +12,7 @@ import { LocalFrame } from "../../domain/shared/frame";
 import type { DimensionId, PlayerId, VehicleId } from "../../domain/shared/ids";
 import type { RoofTentMount } from "../../domain/shared/roofTent";
 import { add3, type Vec3 } from "../../domain/shared/vec";
-import { groundPlanFree } from "../shared/groundPlacement";
+import { groundPlanStatus } from "../shared/groundPlacement";
 import { placePaid } from "../shared/paidPlacement";
 import type { VehicleHostLookup } from "../shared/ports/vehicleHost";
 import type { RoofTentWorld } from "./ports/roofTent";
@@ -68,17 +68,18 @@ export class PlaceRoofTent {
     return { host, target };
   }
 
-  private groundFree(
+  private groundStatus(
     dimension: DimensionId,
     clicked: Cell,
     origin: Vec3,
-  ): boolean {
+  ): "free" | "blocked" | "occupied" {
     const { support, clear } = groundRoofTentCells(clicked);
     try {
       const world = this.world;
-      return groundPlanFree(
+      return groundPlanStatus(
         {
           dimension,
+          occupancy: world.occupancy,
           cells: {
             isSolidTop: (d, c) => supportsGroundRoofTent(world.blockAt(d, c)),
             isAir: (d, c) => world.blockAt(d, c)?.isAir === true,
@@ -87,6 +88,7 @@ export class PlaceRoofTent {
           },
         },
         {
+          occupies: clear.filter((cell) => cell.y === clicked.y + 1),
           support,
           clear,
           refuses: ["vehicle", "camp"],
@@ -95,7 +97,7 @@ export class PlaceRoofTent {
       );
     } catch {
       // A chunk can unload during a block or space check.
-      return false;
+      return "blocked";
     }
   }
 
@@ -117,10 +119,9 @@ export class PlaceRoofTent {
     } else {
       const { clicked } = cmd.target;
       const origin = cellCenter(clicked, 1);
-      target = {
-        type: "ground",
-        clear: this.groundFree(cmd.dimensionId, clicked, origin),
-      };
+      const status = this.groundStatus(cmd.dimensionId, clicked, origin);
+      if (status === "occupied") return false;
+      target = { type: "ground", clear: status === "free" };
       at = {
         dimensionId: cmd.dimensionId,
         location: origin,

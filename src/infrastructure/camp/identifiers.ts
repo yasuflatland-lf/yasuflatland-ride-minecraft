@@ -106,6 +106,8 @@ export const TENT_FACE_STATE = id("face");
 export const TENT_CELLS_PROPERTY = id("tent_cells");
 /** World dynamic property: the tent registry as JSON (serializeTents). */
 export const TENTS_PROPERTY = id("tents");
+/** World dynamic property: true once the rebuilt tent registry is first written. */
+export const TENTS_REBUILDING_PROPERTY = id("tents_rebuilding");
 /** Action bar hint when a flap cannot close on someone. */
 export const FLAP_BLOCKED_HINT = "yasu_ride.hint.tent_flap_blocked";
 export const TENT_HITS_LEFT_HINT = "yasu_ride.hint.tent_hits";

@@ -1,17 +1,22 @@
-import { BlockPermutation } from "@minecraft/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import { riderHeldOf } from "../../../../src/infrastructure/vehicle/bedrock/heldBlock";
+import {
+  BlockPermutation,
+  resetFakeBedrock,
+} from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: {
-    resolve: vi.fn((typeId: string) => {
-      if (typeId.startsWith("yasu_ride:")) throw new Error("Not a block");
-      return {};
-    }),
-  },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 beforeEach(() => {
+  resetFakeBedrock();
+  const resolve = BlockPermutation.resolve.getMockImplementation();
+  if (!resolve) throw new Error("missing resolve");
+  BlockPermutation.resolve.mockImplementation((typeId, states) => {
+    if (typeId.startsWith("yasu_ride:")) throw new Error("Not a block");
+    return resolve(typeId, states);
+  });
   vi.resetModules();
   vi.clearAllMocks();
 });

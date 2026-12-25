@@ -5,21 +5,17 @@ import {
   onServerScriptEvent,
   rawMessage,
 } from "../../../../src/infrastructure/vehicle/testHooks/serverScriptEvent";
+import { resetFakeBedrock } from "../../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  ScriptEventSource: {
-    Server: "Server",
-    Entity: "Entity",
-    Block: "Block",
-    NPCDialogue: "NPCDialogue",
-  },
-  system: { afterEvents: { scriptEventReceive: { subscribe: vi.fn() } } },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
 const hookId = "yasu_ride:test_example";
 
 beforeEach(() => {
+  resetFakeBedrock();
   subscribe.mockClear();
 });
 

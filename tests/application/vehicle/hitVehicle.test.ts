@@ -15,11 +15,13 @@ import { SuvDrive } from "../../../src/domain/vehicle/kinds/suv/drive";
 import { SUV_PROFILE } from "../../../src/domain/vehicle/kinds/suv/profile";
 import { SPEC } from "../../../src/domain/vehicle/spec";
 import { Vehicle } from "../../../src/domain/vehicle/vehicle";
+import { riderView } from "../../support/riders";
 import {
   FakeClock,
   FakeFleetRepository,
   FakeWorld,
   InMemoryRepo,
+  stillTick,
 } from "./fakes";
 
 describe("HitVehicle (ADR 0008)", () => {
@@ -127,8 +129,8 @@ describe("HitVehicle (ADR 0008)", () => {
   it("takes three hits from the same player even when other players hit in between", async () => {
     await fc.assert(
       fc.property(
-        fc.integer({ min: 2, max: SPEC.hitResetTicks }),
-        fc.integer({ min: 0, max: SPEC.hitResetTicks }),
+        fc.integer({ min: 2, max: SPEC.takeBack.resetTicks }),
+        fc.integer({ min: 0, max: SPEC.takeBack.resetTicks }),
         (secondHitTick, lastGap) => {
           const world = new FakeWorld();
           const repo = new InMemoryRepo();
@@ -166,6 +168,102 @@ describe("HitVehicle (ADR 0008)", () => {
         },
       ),
     );
+  });
+
+  function pickup(world = new FakeWorld()) {
+    const repo = new InMemoryRepo();
+    const vehicle = createVehicle("suv", asVehicleId("a"), 0);
+    repo.save(vehicle);
+    const clock = new FakeClock();
+    const action = new HitVehicle(
+      world,
+      repo,
+      new FakeFleetRepository(fleetLimitOf),
+      clock,
+    );
+    function hit(player: string, tick: number) {
+      clock.tick = tick;
+      return action.execute({
+        playerId: asPlayerId(player),
+        vehicleId: vehicle.id,
+        fromDeck: false,
+      });
+    }
+    return { vehicle, hit };
+  }
+
+  it("does not count hits on an occupied vehicle and does not reset the count", () => {
+    const { vehicle, hit } = pickup();
+    expect(hit("p", 0)).toBe(false);
+    vehicle.tick({
+      tick: 1,
+      riders: [riderView("driver")],
+      deckSeatInputs: [],
+      location: { x: 0.5, y: 64, z: 0.5 },
+      velocity: { x: 0, y: 0, z: 0 },
+      onGround: true,
+      solidAt: () => false,
+      waterAt: () => false,
+      nearby: () => [],
+      blockTypes: () => [],
+    });
+    expect(hit("p", 1)).toBe(false);
+    expect(hit("p", 2)).toBe(false);
+    stillTick(vehicle, 3);
+    expect(hit("p", 3)).toBe(false);
+    expect(hit("p", 4)).toBe(true);
+  });
+
+  it("expires a player's hits even if another player hit the vehicle recently", () => {
+    const { hit } = pickup();
+    const window = SPEC.takeBack.resetTicks;
+    expect(hit("first", 0)).toBe(false);
+    expect(hit("first", 1)).toBe(false);
+    expect(hit("second", window)).toBe(false);
+    expect(hit("first", window + 2)).toBe(false);
+    expect(hit("second", window + 3)).toBe(false);
+    expect(hit("second", window + 4)).toBe(true);
+  });
+
+  it("keeps the other player's progress when removal fails", () => {
+    const world = new FakeWorld();
+    const { hit, vehicle } = pickup(world);
+    world.failRemoveOn = vehicle.id;
+    expect(hit("first", 0)).toBe(false);
+    expect(hit("second", 1)).toBe(false);
+    expect(hit("first", 2)).toBe(false);
+    expect(hit("second", 3)).toBe(false);
+    expect(() => hit("first", 4)).toThrow("remove");
+    expect(world.calls).toEqual(["itemReturnOf:a"]);
+    world.failRemoveOn = undefined;
+    expect(hit("second", 5)).toBe(true);
+  });
+
+  it("returns cargo after retirement even without a vehicle item", () => {
+    const repo = new InMemoryRepo();
+    const vehicle = createVehicle("camper", asVehicleId("a"), 0);
+    vi.spyOn(vehicle, "cargo").mockReturnValue(["mug_pair"]);
+    repo.save(vehicle);
+    const world = new FakeWorld();
+    const action = new HitVehicle(
+      {
+        itemReturnOf: () => undefined,
+        removeVehicle: (id) => world.removeVehicle(id),
+        returnItem: (item) => world.returnItem(item),
+        giveDecorItems: (to, cargo) => world.giveDecorItems(to, cargo),
+      },
+      repo,
+      new FakeFleetRepository(fleetLimitOf),
+      new FakeClock(),
+    );
+    const hit = () =>
+      action.execute({
+        playerId: asPlayerId("p"),
+        vehicleId: vehicle.id,
+        fromDeck: false,
+      });
+    expect([hit(), hit(), hit()]).toEqual([false, false, true]);
+    expect(world.calls).toEqual(["remove:a", "giveDecor:p:mug_pair"]);
   });
 
   it("never counts hits from the deck toward breaking the vehicle", async () => {

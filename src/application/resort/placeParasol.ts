@@ -32,6 +32,7 @@ export class PlaceParasol {
     const result = placeOnBlockTop(
       {
         dimension,
+        occupancy: world.occupancy,
         cells: world,
         payment: world,
         isOwnBlock: world.isOwnBlock.bind(world),
@@ -39,9 +40,11 @@ export class PlaceParasol {
       { block, face },
       () => {
         pose = parasolPose(block, yaw);
+        const occupies = parasolFootCells(pose);
         return {
+          occupies,
           support: [parasolSupportCell(pose)],
-          clear: parasolFootCells(pose),
+          clear: occupies,
           refuses: PARASOL_SPEC.refuses,
           spacing: () =>
             !tooCloseToOtherBase(

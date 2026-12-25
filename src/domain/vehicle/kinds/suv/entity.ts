@@ -15,7 +15,7 @@ export const SUV_ENTITY = {
 } as const satisfies EntityContract;
 
 /** Door bone name for each seat (ADR 0009). */
-export const DOOR_BY_SEAT: readonly (typeof SUV_ENTITY.animations)[number][] =
+const DOOR_BY_SEAT: readonly (typeof SUV_ENTITY.animations)[number][] =
   SUV_ENTITY.animations;
 
 const DOOR_OPEN_SOUND = soundId("random.door_open");

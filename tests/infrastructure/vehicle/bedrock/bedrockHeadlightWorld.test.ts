@@ -4,9 +4,12 @@ import { asVehicleId } from "../../../../src/domain/shared/ids";
 import { BedrockHeadlightWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockHeadlightWorld";
 import { EntityIndex } from "../../../../src/infrastructure/vehicle/bedrock/entityIndex";
 import { HEADLIGHTS_PROPERTY } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({ getEntity: vi.fn() }));
-vi.mock("@minecraft/server", () => ({ world: game }));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function fixture() {
   const dimension = { playSound: vi.fn() };
@@ -18,7 +21,7 @@ function fixture() {
     getProperty: vi.fn((_key: string): unknown => undefined),
     setProperty: vi.fn(),
   };
-  game.getEntity.mockImplementation((id: string) =>
+  fakeBedrock.world.getEntity.mockImplementation((id: string) =>
     id === vehicle.id ? vehicle : undefined,
   );
   return {

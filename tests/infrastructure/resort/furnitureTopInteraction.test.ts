@@ -1,29 +1,19 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import { registerFurnitureTopInteraction } from "../../../src/infrastructure/resort/bedrock/handlers/furnitureTopInteraction";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  interact: vi.fn(),
-  run: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  BlockTypes: {
-    get: (id: string) => (id === "minecraft:stone" ? {} : undefined),
-  },
-  Direction: {
-    Up: "Up",
-    Down: "Down",
-    North: "North",
-    South: "South",
-    East: "East",
-    West: "West",
-  },
-  system: {
-    run: game.run,
-  },
-  world: {
-    beforeEvents: { playerInteractWithBlock: { subscribe: game.interact } },
-  },
-}));
+const onPlayerInteractWithBlock = fakeBedrock.events.signal(
+  "world.beforeEvents.playerInteractWithBlock",
+).subscribe;
+
+beforeEach(() => resetFakeBedrock());
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    BlockTypes: {
+      get: (id: string) => (id === "minecraft:stone" ? {} : undefined),
+    },
+  }),
+);
 beforeEach(() => vi.clearAllMocks());
 function fixture() {
   const table = { id: "table" };
@@ -38,7 +28,7 @@ function fixture() {
     adapter,
     table,
     place,
-    interact: game.interact.mock.calls[0]?.[0],
+    interact: onPlayerInteractWithBlock.mock.calls[0]?.[0],
   };
 }
 function tabletopEvent(itemId?: string) {
@@ -146,7 +136,7 @@ it.each([
       destination,
     );
     expect(player.onScreenDisplay.setActionBar).not.toHaveBeenCalled();
-    game.run.mock.calls[0]?.[0]();
+    fakeBedrock.system.run.mock.calls[0]?.[0]();
     expect(player.onScreenDisplay.setActionBar).toHaveBeenCalledWith({
       translate: "yasu_ride.dining_table.top_occupied",
     });

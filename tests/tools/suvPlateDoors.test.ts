@@ -1,5 +1,5 @@
 import { afterAll, expect, it } from "vitest";
-import { DOOR_BY_SEAT } from "../../src/domain/vehicle/kinds/suv/entity";
+import { doorCommands } from "../../src/domain/vehicle/kinds/suv/entity";
 import { startPythonWorker } from "../support/pythonWorker";
 
 const worker = startPythonWorker();
@@ -283,7 +283,9 @@ print(json.dumps(names))
 `,
     ),
   );
-  expect(names).toEqual(DOOR_BY_SEAT);
+  expect(names).toHaveLength(4);
+  for (const [seat, name] of names.entries())
+    expect(doorCommands(seat)).toContainEqual({ type: "playAnimation", name });
 });
 
 it("opens outward by 70 degrees without entering another door or a new body plate", async () => {

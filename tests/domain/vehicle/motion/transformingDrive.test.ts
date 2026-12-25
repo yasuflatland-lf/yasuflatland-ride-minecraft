@@ -24,7 +24,7 @@ import {
   SUV_TYRES,
 } from "../../../../src/domain/vehicle/kinds/suv/profile";
 import { SUV_TRANSFORMING } from "../../../../src/domain/vehicle/kinds/suv/spec";
-import { bankSink } from "../../../../src/domain/vehicle/motion/bank";
+import { bankSink, stepBank } from "../../../../src/domain/vehicle/motion/bank";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import {
   climbInput,
@@ -34,6 +34,7 @@ import {
   verticalImpulse,
   verticalSpeed,
 } from "../../../../src/domain/vehicle/motion/forms";
+import { nextGearDown } from "../../../../src/domain/vehicle/motion/landingGear";
 import {
   initialMotion,
   type MotionResult,
@@ -56,14 +57,18 @@ import {
   gearCommand,
 } from "../../../../src/domain/vehicle/motion/transformingEntity";
 import {
+  SUBMERGE,
   surfacePolicy,
   waterDepthAt,
 } from "../../../../src/domain/vehicle/motion/water";
+import { recordSteps } from "../../../support/engineCommands";
 import {
   type Body,
   engineStep,
   GRAVITY,
   VERTICAL_DRAG,
+  WATER_DRAG,
+  WATER_VERTICAL_DRAG,
 } from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
@@ -238,15 +243,28 @@ it("resync sends gravity and form first, then the current bank and gear", async 
       fc.nat(),
       (inputs, index) => {
         const drive = new SuvDrive(0, {});
+        const log = recordSteps(drive);
         const retry = index % inputs.length;
         inputs.forEach(({ raw, depth, onGround }, tick) => {
+          const yaw = drive.yaw;
+          const bank = tick === 0 ? 0 : log.number("bank");
           if (tick === retry) drive.resync();
           const out = drive.step(raw, { ...context(depth), onGround, tick });
           if (tick === retry) {
+            const expectedBank = stepBank(
+              bank,
+              drive.form,
+              yaw,
+              drive.yaw,
+              SUV_MOTION.turnRate,
+              SUV_TRANSFORMING,
+            );
+            // The fixture has solid ground immediately below each gear probe.
+            const down = drive.form !== "hover" && drive.form !== "takeoff";
             expect(out.commands).toEqual([
               ...formCommands(drive.form),
-              bankCommand(drive.inspect().bank),
-              gearCommand(drive.inspect().wheelsDown),
+              bankCommand(expectedBank),
+              gearCommand(down),
             ]);
           }
         });
@@ -340,6 +358,7 @@ it("exposes each step's mapped input, water depth and resulting bank to a kind",
         SUV_TYRES,
         { inputFor },
       );
+      const log = recordSteps(drive);
       expect(drive.observed).toEqual({
         input: groundInputFor(undefined, "car"),
         waterDepth: 0,
@@ -355,7 +374,7 @@ it("exposes each step's mapped input, water depth and resulting bank to a kind",
             SUV_TRANSFORMING.carHeight,
           ),
         });
-        expect(drive.bankAfterStep).toBe(drive.inspect().bank);
+        expect(drive.bankAfterStep).toBe(log.number("bank"));
       });
     }),
   );
@@ -403,6 +422,7 @@ for (const [name, create] of [
           "landing",
         ] as const) {
           const drive = create(initial);
+          const log = recordSteps(drive);
           ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
             const ctx = { ...context(depth), tick, velocity, onGround };
             const out = drive.step(raw, ctx);
@@ -413,7 +433,7 @@ for (const [name, create] of [
               verticalImpulse(
                 clamp(
                   verticalSpeed(form, climbInput(raw), spec) -
-                    bankSink(form, drive.inspect().bank, spec),
+                    bankSink(form, log.number("bank"), spec),
                   -spec.maxClimb,
                   spec.maxClimb,
                 ),
@@ -473,17 +493,33 @@ for (const [name, create] of [
     await fc.assert(
       fc.property(tickSequence, (ticks) => {
         const drive = create();
+        const log = recordSteps(drive);
         let sentBank: number | undefined;
         let sentGear: boolean | undefined;
         ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
           const previousForm = drive.form;
+          const before = drive.yaw;
           const out = drive.step(raw, {
             ...context(depth),
             tick,
             velocity,
             onGround,
           });
-          const { bank, wheelsDown } = drive.inspect();
+          const bank = stepBank(
+            sentBank ?? 0,
+            drive.form,
+            before,
+            drive.yaw,
+            SUV_MOTION.turnRate,
+            SUV_TRANSFORMING,
+          );
+          const wheelsDown = nextGearDown(
+            sentGear ?? true,
+            drive.form,
+            () => true,
+          );
+          expect(log.number("bank")).toBe(bank);
+          expect(log.value("gear_down")).toBe(wheelsDown);
           expect(out.commands).toEqual([
             ...(drive.form === previousForm ? [] : formCommands(drive.form)),
             ...(bank === sentBank ? [] : [bankCommand(bank)]),
@@ -519,6 +555,26 @@ for (const [name, create] of [
 
 it("flies with a finite climb and a level bank when the kind has no bank", async () => {
   const spec = { ...SUV_TRANSFORMING, maxBank: 0 };
+  const turn = { moveX: 1, moveY: 1, jump: false };
+  for (const profile of [spec, SUV_TRANSFORMING]) {
+    const drive = new TransformingDrive(
+      0,
+      { form: "hover" },
+      profile,
+      SUV_MOTION,
+      SUV_TYRES,
+    );
+    const log = recordSteps(drive);
+    const step = drive.step(turn, { ...context(), onGround: false });
+    expect(drive.yaw).not.toBe(0);
+    if (profile === spec) {
+      expect(log.number("bank")).toBe(0);
+      expect(step.impulse.y).toBeCloseTo(0, 14);
+    } else {
+      expect(Math.abs(log.number("bank"))).toBeGreaterThan(0);
+      expect(step.impulse.y).toBeLessThan(0);
+    }
+  }
   await fc.assert(
     fc.property(
       fc.constantFrom<Form>("takeoff", "hover", "landing", "submarine"),
@@ -531,6 +587,7 @@ it("flies with a finite climb and a level bank when the kind has no bank", async
           SUV_MOTION,
           SUV_TYRES,
         );
+        const log = recordSteps(drive);
         ticks.forEach(({ raw, depth, velocity, onGround }, tick) => {
           const out = drive.step(raw, {
             ...context(depth),
@@ -539,7 +596,7 @@ it("flies with a finite climb and a level bank when the kind has no bank", async
             onGround,
           });
           expect(Number.isFinite(out.impulse.y)).toBe(true);
-          expect(drive.inspect().bank).toBe(0);
+          expect(log.number("bank")).toBe(0);
           for (const c of out.commands) {
             if (c.type === "setProperty" && c.name === "bank") {
               expect(c.value).toBe(0);
@@ -1093,10 +1150,12 @@ it("preserves shore step jumps for a floating surface vehicle", () => {
   let hops = 0;
   for (let tick = 0; tick < 40; tick++) {
     const out = drive.step(FORWARD, {
-      ...context(surfaceSpec.floatDraft),
+      ...context(SCOOTER_TRANSFORMING.floatDraft),
       tick,
       onGround: false,
-      solidAt: oneBlockStepAhead(surfaceSpec),
+      solidAt: (o) =>
+        o.z >= surfaceSpec.hitboxFront + 0.1 &&
+        o.y < SCOOTER_TRANSFORMING.floatDraft,
     });
     if (out.impulse.y === MOTION.oneStepVelocity) hops++;
   }
@@ -1267,13 +1326,14 @@ it("a surface kind lowers its wheels while landing once water or a solid block l
           Math.abs(o.x - spot.x) < 1e-9 &&
           Math.abs(o.z - spot.z) < 1e-9;
         const drive = new ScooterDrive(yaw, { form: "landing" });
+        const log = recordSteps(drive);
         drive.step(IDLE, {
           ...context(),
           onGround: false,
           solidAt: () => false,
           waterAt: (o) => o.y < -gearDownHeight,
         });
-        expect(drive.inspect().wheelsDown).toBe(false);
+        expect(log.value("gear_down")).toBe(false);
         drive.step(IDLE, {
           ...context(),
           tick: 1,
@@ -1282,7 +1342,7 @@ it("a surface kind lowers its wheels while landing once water or a solid block l
           waterAt: (o) => water && hit(o),
         });
         expect(drive.form).toBe("landing");
-        expect(drive.inspect().wheelsDown).toBe(true);
+        expect(log.value("gear_down")).toBe(true);
       },
     ),
   );
@@ -1295,6 +1355,7 @@ it("a submerge kind keeps its wheels up while landing over water alone within ge
       fc.integer({ min: 1, max: SUV_TRANSFORMING.gearDownHeight }),
       (yaw, depth) => {
         const drive = new SuvDrive(yaw, { form: "landing" });
+        const log = recordSteps(drive);
         drive.step(IDLE, {
           ...context(),
           onGround: false,
@@ -1302,8 +1363,228 @@ it("a submerge kind keeps its wheels up while landing over water alone within ge
           waterAt: (o) => o.y <= -depth,
         });
         expect(drive.form).toBe("landing");
-        expect(drive.inspect().wheelsDown).toBe(false);
+        expect(log.value("gear_down")).toBe(false);
       },
     ),
   );
+});
+
+const shoreWorld = fc.record({
+  surface: fc.integer({ min: -58, max: 315 }),
+  depth: fc.integer({ min: 1, max: 1000 }).map((mm) => mm / 1000),
+});
+
+function approachShore(
+  drive: TransformingDrive,
+  { surface, depth }: { surface: number; depth: number },
+  rise: number,
+  front: number,
+) {
+  const edge = 20;
+  let reachedFaceBeforeJump = false;
+  let crossingHeight: number | undefined;
+  let jumped = false;
+  let y = surface - depth;
+  let peak = y;
+  const wetRiseImpulses: number[] = [];
+  const impulses: number[] = [];
+  let body: Body = { pos: { x: 0.5, z: 0.5 }, vel: { x: 0, z: 0 } };
+  let vy = 0;
+  for (let tick = 0; tick < 160; tick++) {
+    const { impulse } = drive.step(FORWARD, {
+      ...context(),
+      tick,
+      location: { ...body.pos, y },
+      velocity: { ...body.vel, y: vy },
+      onGround: false,
+      solidAt: (o) =>
+        body.pos.z + o.z >= edge
+          ? y + o.y < surface + rise
+          : y + o.y < surface - 5,
+      waterAt: (o) =>
+        body.pos.z + o.z < edge && y + o.y >= surface - 5 && y + o.y < surface,
+    });
+    impulses.push(impulse.y);
+    const wet = body.pos.z < edge && y < surface;
+    if (wet) {
+      if (vy > 0 && jumped) wetRiseImpulses.push(impulse.y);
+      vy = (vy + impulse.y) * WATER_VERTICAL_DRAG;
+      y += vy;
+    } else {
+      y += vy + impulse.y;
+      vy = (vy + impulse.y - GRAVITY) * VERTICAL_DRAG;
+    }
+    if (impulse.y >= MOTION.oneStepVelocity) jumped = true;
+    peak = Math.max(peak, y);
+    body = engineStep(
+      body,
+      impulse,
+      { mu: WATER_DRAG, drag: wet ? WATER_DRAG : undefined },
+      false,
+    ).body;
+    if (body.pos.z + front >= edge && y < surface + rise) {
+      if (!jumped) reachedFaceBeforeJump = true;
+      body = { pos: { x: body.pos.x, z: edge - front }, vel: { x: 0, z: 0 } };
+    }
+    if (body.pos.z >= edge) {
+      crossingHeight ??= y - surface;
+      if (vy <= 0) break;
+    }
+  }
+  return {
+    impulses,
+    wetRiseImpulses,
+    reachedFaceBeforeJump,
+    crossingHeight,
+    peak: peak - surface,
+  };
+}
+
+// Allow a full wet tick of overshoot above the surface, then an unbraked arc.
+function levelShorePeakLimit() {
+  let vy = MOTION.oneStepVelocity * WATER_VERTICAL_DRAG;
+  let height = vy;
+  while (vy > 0) {
+    height += vy;
+    vy = (vy - GRAVITY) * VERTICAL_DRAG;
+  }
+  return height;
+}
+
+it.each([
+  [0, MOTION.oneStepVelocity],
+  [1, MOTION.stepVelocity],
+])("clears shore height +%i with one unbraked jump", async (rise, speed) => {
+  await fc.assert(
+    fc.property(shoreWorld, (world) => {
+      const result = approachShore(
+        new ScooterDrive(0, {}),
+        world,
+        rise,
+        SCOOTER_TRANSFORMING.hitboxFront,
+      );
+      expect(result.reachedFaceBeforeJump).toBe(false);
+      expect(
+        result.impulses.filter((y) => y >= MOTION.oneStepVelocity),
+      ).toEqual([speed]);
+      expect(result.wetRiseImpulses.every((y) => y === 0)).toBe(true);
+      expect(result.crossingHeight).toBeGreaterThan(rise);
+      if (rise === 0)
+        expect(result.peak).toBeLessThanOrEqual(levelShorePeakLimit() + 1e-9);
+    }),
+    { examples: [[{ surface: 63, depth: SCOOTER_TRANSFORMING.floatDraft }]] },
+  );
+});
+
+it("retries a shore jump when the feet stay wet and stationary", () => {
+  const drive = new ScooterDrive(0, {});
+  const depth = SCOOTER_TRANSFORMING.floatDraft;
+  const ctx: TickContext = {
+    ...context(depth),
+    onGround: false,
+    solidAt: (o) =>
+      o.z >= SCOOTER_TRANSFORMING.hitboxFront + 0.1 && o.y < depth,
+  };
+  for (const tick of [0, 1]) {
+    expect(drive.step(FORWARD, { ...ctx, tick }).impulse.y).toBe(
+      MOTION.oneStepVelocity,
+    );
+  }
+});
+
+it("holds an upward-moving scooter at the float line without a recent jump", () => {
+  const drive = new ScooterDrive(0, {});
+  const vy = MOTION.oneStepVelocity * WATER_VERTICAL_DRAG;
+  const ctx = {
+    ...context(SCOOTER_TRANSFORMING.floatDraft),
+    onGround: false,
+    velocity: { x: 0, y: vy, z: 0 },
+    solidAt: () => false,
+  };
+  expect(drive.step(FORWARD, ctx).impulse.y).toBeCloseTo(-vy);
+
+  const jump = drive.step(FORWARD, {
+    ...ctx,
+    tick: 1,
+    velocity: { x: 0, y: 0, z: 0 },
+    solidAt: (o) =>
+      o.z >= SCOOTER_TRANSFORMING.hitboxFront + 0.1 &&
+      o.y < SCOOTER_TRANSFORMING.floatDraft,
+  });
+  expect(jump.impulse.y).toBe(MOTION.oneStepVelocity);
+  for (let age = 1; age <= MOTION.stepTicks; age++) {
+    const { impulse } = drive.step(FORWARD, { ...ctx, tick: 1 + age });
+    expect(impulse.y).toBeCloseTo(age < MOTION.stepTicks ? 0 : -vy);
+  }
+});
+
+it("reaches a shore two blocks above water without jumping", async () => {
+  await fc.assert(
+    fc.property(shoreWorld, (world) => {
+      const result = approachShore(
+        new ScooterDrive(0, {}),
+        world,
+        2,
+        SCOOTER_TRANSFORMING.hitboxFront,
+      );
+      expect(result.reachedFaceBeforeJump).toBe(true);
+      expect(Math.max(...result.impulses)).toBeLessThan(MOTION.oneStepVelocity);
+    }),
+  );
+});
+
+it("keeps submerge car impulses unchanged at all three shores", async () => {
+  await fc.assert(
+    fc.property(shoreWorld, (world) => {
+      for (const rise of [0, 1, 2]) {
+        const reference = new TransformingDrive(
+          0,
+          {},
+          { ...surfaceSpec, waterPolicy: SUBMERGE },
+          SUV_MOTION,
+          SUV_TYRES,
+        );
+        const run = (drive: TransformingDrive) =>
+          approachShore(drive, world, rise, SUV_TRANSFORMING.hitboxFront);
+        const actual = run(new SuvDrive(0, {}));
+        expect(actual).toEqual(run(reference));
+        expect(actual.reachedFaceBeforeJump).toBe(true);
+        expect(actual.impulses.every((y) => y === 0)).toBe(true);
+      }
+    }),
+  );
+});
+
+it("keeps the ground probe when a submerge car wades toward a level shore", async () => {
+  await fc.assert(
+    fc.property(fc.integer({ min: 1, max: 499 }), (mm) => {
+      const depth = mm / 1000;
+      const edge = SUV_TRANSFORMING.hitboxFront + 0.1;
+      const drive = new SuvDrive(0, {});
+      for (let tick = 0; tick < 40; tick++) {
+        const { impulse } = drive.step(FORWARD, {
+          ...context(depth),
+          tick,
+          onGround: true,
+          waterAt: (o) => o.z < edge && o.y >= depth - 1 && o.y < depth,
+          solidAt: (o) => o.y < (o.z >= edge ? depth : 0),
+        });
+        expect(impulse.y).not.toBe(MOTION.oneStepVelocity);
+        expect(impulse.y).not.toBe(MOTION.stepVelocity);
+      }
+    }),
+  );
+});
+
+it("rises without probing a shore more than one block underwater", () => {
+  const drive = new ScooterDrive(0, {});
+  const depth = 1.25;
+  const out = drive.step(FORWARD, {
+    ...context(depth),
+    onGround: false,
+    solidAt: (o) =>
+      o.z >= SCOOTER_TRANSFORMING.hitboxFront + 0.1 && o.y < depth,
+  });
+  expect(out.impulse.y).toBeGreaterThan(0);
+  expect(out.impulse.y).toBeLessThan(MOTION.oneStepVelocity);
 });

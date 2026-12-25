@@ -10,10 +10,10 @@ import {
   LIGHT_SWITCH_COOLDOWN_TICKS,
 } from "../../domain/shared/debounce";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
+import { gearTakeBack } from "../shared/gearTakeBack";
 import { canUseBlockTop, placeOnGround } from "../shared/groundPlacement";
 import type { HostedItemKind } from "../shared/ports/hostedItem";
 import type { HostedKindPort } from "../shared/ports/hostedKind";
-import { TakeBackByHits } from "../shared/takeBackByHits";
 import { campHostedKind, HostedOnTopActions } from "./hostedKind";
 import type { GasLanternWorld } from "./ports/gasLantern";
 
@@ -32,16 +32,7 @@ export function gasLanternHostedKind(world: GasLanternWorld): HostedKindPort {
 }
 
 export class GasLanternActions extends HostedOnTopActions {
-  private readonly takeBack = new TakeBackByHits<GasLanternId>({
-    rule: GAS_LANTERN_SPEC.recovery,
-    release: (id) => this.world.clearLight(id),
-    itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
-    returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-    remove: (id) => this.world.removeGasLantern(id),
-    feedback: {
-      remaining: (_id, player, left) => this.world.showHitsLeft(player, left),
-    },
-  });
+  private readonly takeBack;
 
   private readonly switches = new Debounces<GasLanternId>(
     LIGHT_SWITCH_COOLDOWN_TICKS,
@@ -52,6 +43,15 @@ export class GasLanternActions extends HostedOnTopActions {
     onTop: HostedItemKind,
   ) {
     super(world, onTop);
+
+    this.takeBack = gearTakeBack<GasLanternId>({
+      rule: GAS_LANTERN_SPEC.recovery,
+      returns: world,
+      remove: (id) => this.world.removeGasLantern(id),
+      showHitsLeft: (_id, player, left) =>
+        this.world.showHitsLeft(player, left),
+      release: (id) => this.world.clearLight(id),
+    });
   }
 
   canUseBlock(dimension: DimensionId, block: Cell, face: BlockFace): boolean {

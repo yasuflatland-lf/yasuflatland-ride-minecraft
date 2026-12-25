@@ -1,18 +1,22 @@
 import {
+  BlockPermutation,
   type Player,
   type PlayerInteractWithBlockBeforeEvent,
   ScriptEventSource,
   system,
   world,
 } from "@minecraft/server";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import {
   BUILD_UNDO_TYPE,
+  PASTE_PLACE_TYPE,
+  PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
   SPAWN_GLASS_TYPE,
+  STRUCTURE_PLACER_TYPE,
   STRUCTURES_EVENT,
 } from "../../../src/infrastructure/build/identifiers";
 import { installBuild } from "../../../src/infrastructure/build/install";
@@ -24,59 +28,28 @@ import {
 } from "../../../src/infrastructure/build/testHooks/identifiers";
 import { installBuildTestHooks } from "../../../src/infrastructure/build/testHooks/install";
 import { startAt } from "../../support/buildSession";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getDimension: vi.fn(),
-  getStructure: vi.fn(),
-  resolve: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => {
-  const event = { subscribe: vi.fn() };
-  return {
-    Direction: {
-      Up: "Up",
-      Down: "Down",
-      North: "North",
-      South: "South",
-      East: "East",
-      West: "West",
+const game = fakeBedrock.world;
+
+const engine = { getStructure: vi.fn() };
+beforeEach(() => {
+  resetFakeBedrock();
+  vi.resetAllMocks();
+  game.getAllPlayers.mockImplementation(() => []);
+  fakeBedrock.tick = 1;
+  Object.assign(fakeBedrock.world, {
+    structureManager: {
+      get: engine.getStructure,
+      getWorldStructureIds: vi.fn(),
     },
-    ScriptEventSource: { Server: "Server" },
-    GameMode: {},
-    BlockPermutation: { resolve: engine.resolve },
-    world: {
-      getEntity: engine.getEntity,
-      getDimension: engine.getDimension,
-      getDynamicProperty: vi.fn(),
-      structureManager: {
-        get: engine.getStructure,
-        getWorldStructureIds: vi.fn(),
-      },
-      getAllPlayers: vi.fn(() => []),
-      beforeEvents: {
-        playerBreakBlock: event,
-        playerInteractWithEntity: event,
-        playerInteractWithBlock: { subscribe: vi.fn() },
-      },
-      afterEvents: {
-        worldLoad: { subscribe: vi.fn() },
-        playerLeave: { subscribe: vi.fn() },
-        itemUse: event,
-        entityHitEntity: event,
-        playerDimensionChange: event,
-        entityDie: event,
-      },
-    },
-    system: {
-      currentTick: 1,
-      run: vi.fn(),
-      runInterval: vi.fn(),
-      sendScriptEvent: vi.fn(),
-      afterEvents: { scriptEventReceive: { subscribe: vi.fn() } },
-    },
-  };
+  });
 });
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule({
+    GameMode: {},
+  }),
+);
 vi.mock("@minecraft/server-ui", () => ({
   ActionFormData: vi.fn(),
 }));
@@ -84,7 +57,6 @@ vi.mock("@minecraft/server-ui", () => ({
 it.each([false, true])(
   "wires edit ticks to world protection and owner escape (protected: %s)",
   (protectedCell) => {
-    vi.resetAllMocks();
     const dimensionId = asDimensionId("minecraft:overworld");
     const playerId = asPlayerId("owner");
     const feet = { x: -2, y: 64, z: 3 };
@@ -107,17 +79,18 @@ it.each([false, true])(
       teleport,
       onScreenDisplay: { setActionBar },
     } as unknown as Player;
-    engine.getEntity.mockReturnValue(player);
-    engine.resolve.mockImplementation((typeId, states) => ({ typeId, states }));
-    engine.getDimension.mockReturnValue({
+    game.getEntity.mockReturnValue(player);
+
+    game.getDimension.mockReturnValue({
       heightRange: { min: -64, max: 320 },
       getBlock: (cell: typeof feet) => ({
-        permutation: {
-          type: { id: states.get(cell.y)?.typeId ?? "minecraft:air" },
-          getAllStates: () => ({}),
+        get permutation() {
+          const id = states.get(cell.y)?.typeId ?? "minecraft:air";
+          return Object.assign(BlockPermutation.resolve(id), { type: { id } });
         },
         hasTag: () => false,
-        setPermutation: (state: typeof stone) => states.set(cell.y, state),
+        setPermutation: (state: typeof stone) =>
+          states.set(cell.y, { typeId: state.typeId, states: state.states }),
       }),
     });
     const isProtected = vi.fn(() => protectedCell);
@@ -187,7 +160,6 @@ it.each([false, true])(
 );
 
 it("warns once when structure announcements together exceed the memory limit", () => {
-  vi.resetAllMocks();
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   try {
     installBuild({
@@ -221,7 +193,6 @@ it("warns once when structure announcements together exceed the memory limit", (
 });
 
 it("installs test hooks separately and clears their player state on disconnect", () => {
-  vi.resetAllMocks();
   const playerId = asPlayerId("builder");
   const player = {
     id: playerId,
@@ -230,7 +201,7 @@ it("installs test hooks separately and clears their player state on disconnect",
     isValid: true,
     onScreenDisplay: { setActionBar: vi.fn() },
   } as unknown as ReturnType<typeof world.getAllPlayers>[number];
-  engine.getEntity.mockReturnValue(player);
+  game.getEntity.mockReturnValue(player);
   vi.mocked(world.getAllPlayers).mockReturnValue([player]);
   const build = installBuild({
     isProtected: () => false,
@@ -261,7 +232,8 @@ it("installs test hooks separately and clears their player state on disconnect",
       : undefined,
   );
   send(STRUCTURES_EVENT, '{"v":1,"ids":["pack:cabin"]}');
-  expect(build.listStructures.execute()).toEqual([
+  expect(build.listStructures.firstStep().packs).toEqual(["pack"]);
+  expect(build.listStructures.rowsOf("pack")).toEqual([
     { name: "pack:cabin", size: { x: 1, y: 2, z: 3 } },
   ]);
 
@@ -283,7 +255,6 @@ it("installs test hooks separately and clears their player state on disconnect",
 });
 
 it("uses the supplied test corner and reports the selection menu only on a later tap", () => {
-  vi.resetAllMocks();
   const playerId = asPlayerId("builder");
   const dimensionId = asDimensionId("minecraft:overworld");
   const start = cellOf({ x: 0, y: 70, z: 0 });
@@ -301,8 +272,10 @@ it("uses the supplied test corner and reports the selection menu only on a later
     onScreenDisplay: { setActionBar: vi.fn() },
   } as unknown as Player;
   vi.mocked(world.getAllPlayers).mockReturnValue([player]);
-  engine.getEntity.mockReturnValue(player);
-  engine.getDimension.mockReturnValue({ heightRange: { min: -64, max: 320 } });
+  game.getEntity.mockReturnValue(player);
+  game.getDimension.mockReturnValue({
+    heightRange: { min: -64, max: 320 },
+  });
   const build = installBuild({
     isProtected: () => false,
     isExcludedEntityType: () => false,
@@ -342,4 +315,28 @@ it("uses the supplied test corner and reports the selection menu only on a later
     expect.objectContaining({ id: "adjustHeight" }),
   );
   expect(tap("air").menu[0]).toMatchObject({ id: "adjustHeight" });
+});
+
+it("declares every build tool that handles item use during installation", async () => {
+  vi.resetModules();
+  const { opensOwnForm } = await import(
+    "../../../src/infrastructure/shared/formItem"
+  );
+  const { installBuild } = await import(
+    "../../../src/infrastructure/build/install"
+  );
+  const tools = [
+    SELECTION_WAND_TYPE,
+    STRUCTURE_PLACER_TYPE,
+    BUILD_UNDO_TYPE,
+    PASTE_ROTATE_TYPE,
+    PASTE_PLACE_TYPE,
+  ];
+  for (const id of tools) expect(opensOwnForm(id)).toBe(false);
+  installBuild({
+    isProtected: () => false,
+    isExcludedEntityType: () => false,
+    uncopyableBlockTypes: [],
+  });
+  for (const id of tools) expect(opensOwnForm(id)).toBe(true);
 });

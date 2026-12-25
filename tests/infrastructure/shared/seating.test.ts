@@ -1,6 +1,6 @@
 import type { Dimension, Entity, Player } from "@minecraft/server";
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
 import { CLEARABLE_DECORATIONS } from "../../../src/domain/shared/decorations";
 import { asPlayerId } from "../../../src/domain/shared/ids";
@@ -11,9 +11,13 @@ import {
   seatRider,
   standBeside,
 } from "../../../src/infrastructure/shared/seating";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const getEntity = vi.hoisted(() => vi.fn());
-vi.mock("@minecraft/server", () => ({ world: { getEntity } }));
+const getEntity = fakeBedrock.world.getEntity;
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 function seatingFixture() {
   const dimension = { id: "overworld" };
