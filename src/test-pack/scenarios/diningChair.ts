@@ -1,6 +1,5 @@
 import { system } from "@minecraft/server";
 import {
-  FURNITURE_SPEC,
   furnitureClearCells,
   furniturePose,
   furnitureSupportCells,
@@ -49,10 +48,10 @@ export async function diningChairPlaceTakeBack(a: Arena): Promise<Outcome> {
       };
     const rideable = entity.getComponent("minecraft:rideable");
     const seat = rideable?.getSeats()[0]?.position;
-    const expectedSeat = FURNITURE_SPEC.dining_chair.seats[0];
+    // The rider sits 0.24 blocks above the anchor at the cushion's center.
+    const expectedSeat = { x: 0, y: 7.2 / 16 - 0.24, z: (-4.4 + 4.2) / 32 };
     const seatMatches =
       seat !== undefined &&
-      expectedSeat !== undefined &&
       Math.abs(seat.x - expectedSeat.x) < 1e-6 &&
       Math.abs(seat.y - expectedSeat.y) < 1e-6 &&
       Math.abs(seat.z - expectedSeat.z) < 1e-6;

@@ -53,7 +53,7 @@ export function registerRoofTentLifecycle(
         return;
       }
       if (isTent) {
-        cleanup.removed(asRoofTentId(id), undefined);
+        cleanup.removed(asRoofTentId(id));
       } else {
         hosts.removed(id);
         guard.check();

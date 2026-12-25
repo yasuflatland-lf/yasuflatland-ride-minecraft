@@ -24,7 +24,7 @@ const sofas = [
 
 describe.each(sofas)("$name pack contract", ({ kind }) => {
   const ids = FURNITURE_IDS[kind];
-  const { seats } = FURNITURE_SPEC[kind];
+  const count = FURNITURE_SPEC[kind].cells.length;
   const { components, description } = read(
     `${BP}/entities/yasu_ride/${kind}.se.json`,
   )["minecraft:entity"];
@@ -35,10 +35,10 @@ describe.each(sofas)("$name pack contract", ({ kind }) => {
   const cubes = defined(bone.cubes, "sofa cubes");
   const hitWidth = 0.95;
   const height = 0.8;
-  const hits = Array.from({ length: seats.length }, (_, index) => ({
+  const hits = Array.from({ length: count }, (_, index) => ({
     width: hitWidth,
     height,
-    pivot: [index - (seats.length - 1) / 2, height / 2, 0] as Triple,
+    pivot: [index - (count - 1) / 2, height / 2, 0] as Triple,
   }));
 
   it("places the vanilla seats below the cushion and gives each one a hitbox", () => {
@@ -47,11 +47,10 @@ describe.each(sofas)("$name pack contract", ({ kind }) => {
       is_spawnable: false,
     });
     expect(components["minecraft:rideable"]).toMatchObject({
-      seat_count: seats.length,
+      seat_count: count,
       family_types: ["player"],
       interact_text: "action.interact.yasu_ride.sit",
       crouching_skip_interact: true,
-      seats: seats.map(({ x, y, z }) => ({ position: [x, y, z] })),
     });
     // Vanilla riders sit about 0.24 blocks above the rideable anchor (ADR 0122).
     const seat = defined(
@@ -61,10 +60,19 @@ describe.each(sofas)("$name pack contract", ({ kind }) => {
       ),
       "seat cushion",
     );
-    for (const { y } of seats)
-      expect(y).toBeCloseTo((seat.origin[1] + seat.size[1]) / 16 - 0.24);
+    const seats: { position: Triple }[] =
+      components["minecraft:rideable"].seats;
+    expect(seats).toHaveLength(count);
+    const cushionTop = (seat.origin[1] + seat.size[1]) / 16;
+    const sharedZ = defined(seats[0], "first seat").position[2];
+    for (const [index, { position }] of seats.entries()) {
+      const [x, y, z] = position;
+      expect(x).toBe(index - (count - 1) / 2);
+      expect(y).toBeCloseTo(cushionTop - 0.24);
+      expect(z).toBe(sharedZ);
+    }
     expect(components["minecraft:collision_box"]).toEqual({
-      width: seats.length,
+      width: count,
       height,
     });
     expect(components["minecraft:custom_hit_test"].hitboxes).toEqual(hits);

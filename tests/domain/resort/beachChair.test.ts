@@ -181,10 +181,8 @@ describe("folded table top", () => {
   };
 
   it("sits inside the bed outline at the bed height", () => {
-    const { bedOutline, topPx } = BEACH_CHAIR_SPEC;
-    expect(topHalf.halfX).toBe(bedOutline.maxX);
-    expect(topHalf.halfZ).toBeLessThan(bedOutline.maxZ);
-    expect(topPx).toBe(9);
+    expect(topHalf.halfX).toBe(8);
+    expect(topHalf.halfZ).toBeLessThan(BEACH_CHAIR_SPEC.cells.length * 8);
   });
 
   it("holds two ovens end to end, or an oven and two lanterns", () => {

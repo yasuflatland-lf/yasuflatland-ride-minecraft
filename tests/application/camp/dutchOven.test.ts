@@ -21,6 +21,7 @@ import { snapYaw } from "../../../src/domain/shared/facing";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import type { TopItem } from "../../../src/domain/shared/tableTop";
 import { DUTCH_OVEN_ON_TOP } from "../../../src/infrastructure/camp/bedrock/topHosts";
+import { placeOnCampTable } from "./onTable";
 
 const oven = asDutchOvenId("oven");
 const player = asPlayerId("player");
@@ -286,7 +287,7 @@ it("stands a lidded oven at the aimed point with the table's yaw and consumes ou
           topHost: () => ({ dimension, at: { x: 4, y: 61, z: 5 }, yaw }),
           isCreative: () => creative,
         });
-        expect(actions.placeOnTable({ ...onTable, aim: { x, z } })).toBe(
+        expect(placeOnCampTable(actions, { ...onTable, aim: { x, z } })).toBe(
           "placed",
         );
         const angle = (yaw * Math.PI) / 180;
@@ -314,9 +315,9 @@ it("refuses next to an oven already there, on a missing table, and for a changed
     [{ consumeItem: () => false }, "refused"],
   ] as const) {
     const { actions, world } = fixture(overrides);
-    expect(actions.placeOnTable({ ...onTable, aim: { x: -5, z: 0 } })).toBe(
-      outcome,
-    );
+    expect(
+      placeOnCampTable(actions, { ...onTable, aim: { x: -5, z: 0 } }),
+    ).toBe(outcome);
     expect(world.spawnHosted).not.toHaveBeenCalled();
   }
 });
@@ -342,16 +343,16 @@ it("taking back an oven frees its place for a replacement", () => {
     },
   });
   const left = { ...onTable, aim: { x: -7.5, z: 0 } };
-  expect(actions.placeOnTable(left)).toBe("placed");
-  expect(actions.placeOnTable({ ...onTable, aim: { x: 7.5, z: 0 } })).toBe(
+  expect(placeOnCampTable(actions, left)).toBe("placed");
+  expect(placeOnCampTable(actions, { ...onTable, aim: { x: 7.5, z: 0 } })).toBe(
     "placed",
   );
-  expect(actions.placeOnTable(left)).toBe("overlap");
+  expect(placeOnCampTable(actions, left)).toBe("overlap");
   for (let tick = 0; tick < 3; tick++)
     actions.hit(asDutchOvenId("oven0"), player, tick);
   expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("oven0", player);
   expect(world.returnItem).toHaveBeenCalledOnce();
-  expect(actions.placeOnTable(left)).toBe("placed");
+  expect(placeOnCampTable(actions, left)).toBe("placed");
   expect(hosts.get("oven2")).toBe("camp_table:table:@-7.5,0");
 });
 
