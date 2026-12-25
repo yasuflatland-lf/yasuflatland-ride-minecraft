@@ -9,10 +9,10 @@ from functools import lru_cache
 from typing import TYPE_CHECKING
 
 from rgb import Rgba
-from shapes import CubeRecord, FaceRecord
 from tool_loader import load_tool
 from value_noise import hash_noise, noise
 
+shapes = load_tool("shapes")
 region_atlas = load_tool("region_atlas")
 
 if TYPE_CHECKING:
@@ -173,7 +173,7 @@ def register_surfaces(registry: RegionRegistry) -> dict[str, RegionRef]:
             for name, size, material, pixel in definitions}
 
 
-def area_of(cube: CubeRecord) -> str:
+def area_of(cube: shapes.CubeRecord) -> str:
     x, y, z = cube['origin']
     width, height, depth = cube['size']
     if y == FLOOR_BOTTOM:
@@ -194,7 +194,7 @@ def build_surfaces(registry: RegionRegistry) -> AreaCubes:
         kit.prepare_layout()
     elif registry._layout is None:
         region_atlas.pack(registry)
-    def face(name: str, uv: tuple[float, float], size: tuple[float, float]) -> FaceRecord:
+    def face(name: str, uv: tuple[float, float], size: tuple[float, float]) -> shapes.FaceRecord:
         result = {'uv': list(refs[name].uv(*uv)), 'uv_size': list(size)}
         registry._layout.bind_face(name, result)
         return result
@@ -202,7 +202,7 @@ def build_surfaces(registry: RegionRegistry) -> AreaCubes:
     raw = kit.surface_geometry()
     for hole in kit.wheel_well_holes():
         raw = [piece for cube in raw for piece in kit.carve(cube, hole)]
-    body: list[CubeRecord] = []
+    body: list[shapes.CubeRecord] = []
     for cube in raw:
         x, y, z = cube['origin']
         width, height, depth = cube['size']

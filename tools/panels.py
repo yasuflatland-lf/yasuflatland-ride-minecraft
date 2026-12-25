@@ -6,7 +6,9 @@ Pure math with no I/O and no swatch table: every function takes an already-built
 """
 import math
 
-from shapes import CubeRecord, Cuboid
+from tool_loader import load_tool
+
+shapes = load_tool("shapes")
 
 CUBE_SIDES = ("north", "south", "east", "west", "up", "down")
 
@@ -15,9 +17,9 @@ def r4(value):
     return round(value, 4)
 
 
-def panel(x0, y0, z0, x1, y1, z1, face, pivot=None, rotation=None) -> CubeRecord:
-    Cuboid.from_corners(x0, y0, z0, x1, y1, z1)
-    cube: CubeRecord = {
+def panel(x0, y0, z0, x1, y1, z1, face, pivot=None, rotation=None) -> shapes.CubeRecord:
+    shapes.Cuboid.from_corners(x0, y0, z0, x1, y1, z1)
+    cube: shapes.CubeRecord = {
         "origin": [x0, y0, z0],
         "size": [x1 - x0, y1 - y0, z1 - z0],
         "uv": {side: face for side in CUBE_SIDES},

@@ -1,6 +1,8 @@
 """Pure helpers for axis-aligned model cube bounds."""
 
-from shapes import Cuboid
+from tool_loader import load_tool
+
+Cuboid = load_tool("shapes").Cuboid
 
 
 def ordered_extent(x0, y0, z0, x1, y1, z1) -> tuple[list[float], list[float]]:

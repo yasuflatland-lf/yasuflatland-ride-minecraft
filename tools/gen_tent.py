@@ -24,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
 
 import face_cull
-from shapes import Cuboid
 
+Cuboid = load_tool("shapes").Cuboid
 panels = load_tool("panels")
 cube_tilt = load_tool("cube_tilt")
 geo_doc = load_tool("geo_doc")

@@ -8,9 +8,20 @@ afterAll(() => python.close());
 const run = (script: string) =>
   python.run(`import sys
 sys.path.insert(0, 'tools')
-from shapes import Rect, Cuboid
-from cube_ops import ordered_extent
+from tool_loader import load_tool
+shapes = load_tool("shapes")
+Rect, Cuboid = shapes.Rect, shapes.Cuboid
+cube_ops = load_tool("cube_ops")
+ordered_extent = cube_ops.ordered_extent
 ${script}`);
+
+it("shares rectangle and cuboid classes across generator tools", async () => {
+  await run(`region = load_tool("swatch_atlas").Region("sample", 0, 0, 1, 1)
+uv = load_tool("region_atlas").UvRect(0, 0, 1, 1)
+assert type(region.rect) is Rect
+assert type(uv.texels()) is Rect
+assert cube_ops.Cuboid is Cuboid`);
+});
 
 const cell = fc.integer({ min: -64, max: 64 });
 const corners = fc.tuple(cell, cell, cell, cell);
