@@ -102,11 +102,7 @@ class ReferenceDrive {
 
   step(raw: RawInput | undefined, ctx: TickContext): ReferenceStep {
     const controlled = raw !== undefined || ctx.awaitingDriver === true;
-    const waterDepth = waterDepthAt(
-      ctx.location,
-      ctx.waterAt,
-      this.spec.carHeight,
-    );
+    const waterDepth = waterDepthAt(ctx.location, ctx, this.spec.carHeight);
     const form = this.advanceForm(raw, ctx, controlled, waterDepth);
     const input = groundInputFor(raw, form);
     const yawBefore = this.motion.yaw;
