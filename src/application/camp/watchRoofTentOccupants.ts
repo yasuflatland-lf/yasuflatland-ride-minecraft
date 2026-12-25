@@ -27,8 +27,9 @@ export class WatchRoofTentOccupants {
     private readonly loadedTents: () => readonly RoofTentId[],
   ) {}
 
-  track(playerId: PlayerId, tentId: RoofTentId): void {
-    if (this.tracked.get(playerId)?.tentId !== tentId)
+  track(playerId: PlayerId, tentId: RoofTentId, freshEntry = false): void {
+    // A menu exit and re-entry can both happen before the next watch tick.
+    if (freshEntry || this.tracked.get(playerId)?.tentId !== tentId)
       this.tracked.set(playerId, { tentId, watch: NEW_OCCUPANT_WATCH });
   }
 
