@@ -1,8 +1,5 @@
 import type { VehicleKind } from "../../src/domain/vehicle/kind";
-import {
-  BULLDOZER_MOTION,
-  BULLDOZER_TYRES,
-} from "../../src/domain/vehicle/kinds/bulldozer/profile";
+import { BULLDOZER_MOTION } from "../../src/domain/vehicle/kinds/bulldozer/profile";
 import {
   CAMPER_MOTION,
   CAMPER_TYRES,
@@ -17,7 +14,10 @@ import {
   SUV_MOTION,
   SUV_TYRES,
 } from "../../src/domain/vehicle/kinds/suv/profile";
-import type { MotionLimits } from "../../src/domain/vehicle/motion/limits";
+import {
+  type MotionLimits,
+  NO_HANDBRAKE_NO_CREEP,
+} from "../../src/domain/vehicle/motion/limits";
 
 // Typed by VehicleKind, so adding a kind fails the build until its row is added here.
 // The sports boat keeps its creep speed outside TyreLimits (drive.ts).
@@ -40,6 +40,6 @@ export const KIND_LIMITS: Record<
   },
   bulldozer: {
     motion: BULLDOZER_MOTION,
-    creepSpeed: BULLDOZER_TYRES.creepSpeed,
+    creepSpeed: NO_HANDBRAKE_NO_CREEP.creepSpeed,
   },
 };

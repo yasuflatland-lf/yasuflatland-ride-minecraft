@@ -20,6 +20,7 @@ it("answers only valid server requests with picker names in request order", () =
       size: { x: 1, y: 1, z: 1 },
     }));
   const firstStep = vi.fn(() => ({
+    dropped: false,
     packs: ["pack"],
     direct: rows(["a"]),
     typed: rows(["c"]),
