@@ -78,17 +78,24 @@ export const menuState = fc.record({
 });
 export type MenuState =
   typeof menuState extends fc.Arbitrary<infer T> ? T : never;
-export const menuExamples: MenuState[] = families.map((family) => ({
-  family,
-  x: 0,
-  width: 3,
-  depth: 5,
-  rise: 2,
-  shown: false,
-  stairRoof: true,
-  history: false,
-  atCeiling: family.kind === "fillBelow" && family.range.maxY === 319,
-}));
+export const menuExamples: MenuState[] = families.flatMap((family) => {
+  const example = {
+    family,
+    x: 0,
+    width: 3,
+    depth: 5,
+    rise: 2,
+    shown: false,
+    stairRoof: true,
+    history: false,
+    atCeiling: family.kind === "fillBelow" && family.range.maxY === 319,
+  };
+  return family.kind === "selected" &&
+    family.level === "root" &&
+    family.shape !== "line"
+    ? [example, { ...example, shown: true }]
+    : [example];
+});
 
 export function addHistory(
   session: BuildSession,

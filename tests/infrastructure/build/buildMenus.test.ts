@@ -409,6 +409,10 @@ it("forms show the domain menu model", async () => {
       if (session.flow.kind !== "selected") await menus.showShapeMenu(player);
       if (!contentsMenu(session.flow).length)
         await menus.showContentsMenu(player);
+      if (!stairContentsMenu(session.flow).length)
+        await menus.showStairContentsMenu(player);
+      if (!terraceMenu(session.flow).length)
+        await menus.showTerraceMenu(player);
       expect(ui.forms).toHaveLength(0);
       ui.answers.push(...test.prefix, { canceled: true });
       await test.open();
