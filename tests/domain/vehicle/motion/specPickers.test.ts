@@ -48,7 +48,7 @@ it("selects only the ground motion and tyre fields from a kind spec", async () =
   );
 });
 
-it("copies only core tuning, builds air and preserves the supplied parts", () => {
+it("copies only core tuning, builds air and preserves the supplied parts", async () => {
   const transforming = fc.record({
     carHeight: tuning,
     doubleTapTicks: duration,
@@ -84,7 +84,7 @@ it("copies only core tuning, builds air and preserves the supplied parts", () =>
     waterPolicy: fc.oneof(diving, fc.constant(surfacePolicy(ticks(45)))),
   });
 
-  fc.assert(
+  await fc.assert(
     fc.property(
       transforming,
       tuning,

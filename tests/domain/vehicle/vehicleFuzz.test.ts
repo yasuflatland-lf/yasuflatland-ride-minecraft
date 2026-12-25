@@ -122,48 +122,72 @@ it.each(VEHICLE_KINDS)(
   },
 );
 
-it("sends the same bank commands as the per-kind turn profiles over random rides", () => {
+it("sends the same bank commands as the per-kind turn profiles over random rides", async () => {
   const profiles = [
     [SuvDrive, { ...SUV_SPEC, bankEasing: "smooth" }],
     [CamperDrive, { ...CAMPER_SPEC, bankEasing: "constant" }],
     [ScooterDrive, { ...SCOOTER_SPEC, bankEasing: "smooth" }],
     [BulldozerDrive, undefined],
   ] as const;
-  fc.assert(
-    fc.property(
-      fc.constantFrom(...FORMS),
-      tickSamples("suv", 60),
-      (form, samples) => {
-        for (const [Drive, profile] of profiles) {
-          const drive = new Drive(0, { form });
-          let sent: number | undefined;
-          samples.forEach((s, tick) => {
-            const before = drive.yaw;
-            const out = drive.step(s.testInput ?? s.riders[0]?.raw, {
-              tick,
-              deckSeatInputs: [],
-              velocity: s.velocity,
-              onGround: s.onGround,
-              ...waterSensors(s.depth, s.below),
-              blockTypes: (cells) => cells.map(() => "minecraft:air"),
-              solidAt: () => s.solid,
-            });
-            const bank = profile
-              ? stepBank(
-                  sent ?? 0,
-                  turnFraction(before, drive.yaw, profile.turnRate),
-                  drive.form,
-                  profile,
-                )
-              : 0;
-            const commands = out.commands.filter(
-              (c) => c.type === "setProperty" && c.name === "bank",
-            );
-            expect(commands).toEqual(bank === sent ? [] : [bankCommand(bank)]);
-            sent = bank;
+  // Random water or ground contact ends scooter hover almost immediately.
+  const turns = fc
+    .tuple(
+      fc.constantFrom("hover", "submarine"),
+      fc.array(fc.constantFrom(-1, -0.5, 0.5, 1), {
+        minLength: 5,
+        maxLength: 60,
+      }),
+    )
+    .map(([form, steering]) => ({
+      form,
+      samples: steering.map((moveX) => ({
+        testInput: { moveX, moveY: 1, jump: false },
+        riders: [],
+        velocity: { x: 0, y: 0, z: 0 },
+        onGround: false,
+        solid: false,
+        depth: form === "hover" ? 0 : 5,
+        below: false,
+      })),
+    }));
+  const rides = fc.oneof(
+    fc.record({
+      form: fc.constantFrom(...FORMS),
+      samples: tickSamples("suv", 60),
+    }),
+    turns,
+  );
+  await fc.assert(
+    fc.property(rides, ({ form, samples }) => {
+      for (const [Drive, profile] of profiles) {
+        const drive = new Drive(0, { form });
+        let sent: number | undefined;
+        samples.forEach((s, tick) => {
+          const before = drive.yaw;
+          const out = drive.step(s.testInput ?? s.riders[0]?.raw, {
+            tick,
+            deckSeatInputs: [],
+            velocity: s.velocity,
+            onGround: s.onGround,
+            ...waterSensors(s.depth, s.below),
+            blockTypes: (cells) => cells.map(() => "minecraft:air"),
+            solidAt: () => s.solid,
           });
-        }
-      },
-    ),
+          const bank = profile
+            ? stepBank(
+                sent ?? 0,
+                turnFraction(before, drive.yaw, profile.turnRate),
+                drive.form,
+                profile,
+              )
+            : 0;
+          const commands = out.commands.filter(
+            (c) => c.type === "setProperty" && c.name === "bank",
+          );
+          expect(commands).toEqual(bank === sent ? [] : [bankCommand(bank)]);
+          sent = bank;
+        });
+      }
+    }),
   );
 });

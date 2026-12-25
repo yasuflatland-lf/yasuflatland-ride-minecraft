@@ -32,6 +32,10 @@ interface TransformingParts {
   readonly waterPolicy: WaterPolicy;
 }
 
+/**
+ * Values a transforming drivetrain reads (ADR 0021, 0026, 0032, 0033, 0040, 0044).
+ * Each transforming kind builds one from its own spec.
+ */
 export interface TransformingSpec extends CoreTuning, TransformingParts {
   readonly air: Medium;
 }

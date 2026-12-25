@@ -175,8 +175,8 @@ describe("bankSink (ADR 0026)", () => {
 describe("a kind without a bank", () => {
   const level = undefined;
 
-  it("ignores any previous bank and turn in every form", () => {
-    fc.assert(
+  it("ignores any previous bank and turn in every form", async () => {
+    await fc.assert(
       fc.property(
         fc.double(),
         fc.option(fc.double(), { nil: undefined }),
