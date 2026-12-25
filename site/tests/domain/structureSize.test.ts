@@ -2,15 +2,6 @@ import * as fc from "fast-check";
 import { expect, test } from "vitest";
 import { exceedsEngineLimit } from "../../lib/domain/structureSize";
 
-test.each([
-  [{ x: 64, y: 384, z: 64 }, false],
-  [{ x: 65, y: 384, z: 64 }, true],
-  [{ x: 64, y: 385, z: 64 }, true],
-  [{ x: 64, y: 384, z: 65 }, true],
-] as const)("checks the engine limit for %j", (size, expected) => {
-  expect(exceedsEngineLimit(size)).toBe(expected);
-});
-
 test("sizes exceed the engine limit if they extend beyond the allowed box", async () => {
   await fc.assert(
     fc.property(
@@ -25,5 +16,13 @@ test("sizes exceed the engine limit if they extend beyond the allowed box", asyn
         );
       },
     ),
+    {
+      examples: [
+        [{ x: 64, y: 384, z: 64 }],
+        [{ x: 65, y: 384, z: 64 }],
+        [{ x: 64, y: 385, z: 64 }],
+        [{ x: 64, y: 384, z: 65 }],
+      ],
+    },
   );
 });
