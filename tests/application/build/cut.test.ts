@@ -8,30 +8,19 @@ import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import { tapAir, tapBlock } from "../../support/buildSelection";
 import { selectBetween } from "../../support/buildSession";
-import {
-  cellKey,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  overworld,
-} from "./fakes";
+import { playerId } from "../../support/buildValues";
+import { cellKey, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("alex");
 const stone = blockStateOf("minecraft:stone", { stone_type: "granite" });
 const origin = cellOf({ x: 0, y: 64, z: 0 });
 function setup() {
-  const feedback = new FakeFeedback();
-  const world = new FakeWorld();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const log = { warn: vi.fn() };
-  const session = repo.getOrCreate(playerId);
+  const { world, structures, repo, feedback, log, session } = buildFixture();
   const cut = new CutBox(repo, world, structures, feedback, log);
   const actions = {
     copy: new CopyBox(repo, new FakeStructureStore(), feedback),

@@ -1,4 +1,3 @@
-import * as fc from "fast-check";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { asVehicleId } from "../../../../src/domain/shared/ids";
 import { BedrockHeadlightWorld } from "../../../../src/infrastructure/vehicle/bedrock/bedrockHeadlightWorld";
@@ -18,7 +17,6 @@ function fixture() {
     isValid: true,
     location: { x: 1, y: 64, z: -2 },
     dimension,
-    getProperty: vi.fn((_key: string): unknown => undefined),
     setProperty: vi.fn(),
   };
   fakeBedrock.world.getEntity.mockImplementation((id: string) =>
@@ -34,30 +32,18 @@ function fixture() {
 describe("BedrockHeadlightWorld", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("reads the headlight property only when it is true", async () => {
-    await fc.assert(
-      fc.property(fc.anything(), (stored) => {
-        const { vehicle, headlights } = fixture();
-        vehicle.getProperty.mockImplementation((key: string) =>
-          key === HEADLIGHTS_PROPERTY ? stored : undefined,
-        );
-        expect(headlights.headlightsOn(asVehicleId(vehicle.id))).toBe(
-          stored === true,
-        );
-      }),
-    );
-  });
-
-  it("has no headlight state for a missing or invalid vehicle", () => {
-    const { vehicle, headlights } = fixture();
-    expect(headlights.headlightsOn(asVehicleId("missing"))).toBeUndefined();
+  it("refuses a missing or invalid vehicle without writing or clicking", () => {
+    const { vehicle, headlights, dimension } = fixture();
+    expect(headlights.setHeadlights(asVehicleId("missing"), true)).toBe(false);
     vehicle.isValid = false;
-    expect(headlights.headlightsOn(asVehicleId(vehicle.id))).toBeUndefined();
+    expect(headlights.setHeadlights(asVehicleId(vehicle.id), true)).toBe(false);
+    expect(vehicle.setProperty).not.toHaveBeenCalled();
+    expect(dimension.playSound).not.toHaveBeenCalled();
   });
 
   it.each([true, false])("switches the headlights to %s with a click", (on) => {
     const { dimension, vehicle, headlights } = fixture();
-    headlights.setHeadlights(asVehicleId(vehicle.id), on);
+    expect(headlights.setHeadlights(asVehicleId(vehicle.id), on)).toBe(true);
     expect(vehicle.setProperty).toHaveBeenCalledExactlyOnceWith(
       HEADLIGHTS_PROPERTY,
       on,

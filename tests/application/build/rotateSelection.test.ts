@@ -1,35 +1,25 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { RotateBox } from "../../../src/application/build/rotateBox";
 import { RotateSelection } from "../../../src/application/build/rotateSelection";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
+import { buildFixture } from "../../support/buildFixture";
 import { tappedSelection } from "../../support/buildSelection";
 import { aimLiveHeight, aimSelectedHeight } from "../../support/buildSession";
-import {
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
-import { FakeStructureStore } from "./fakes/structureStore";
+import { playerId } from "../../support/buildValues";
+import { nether, overworld } from "./fakes";
 
-const playerId = asPlayerId("builder");
 const from = cellOf({ x: 4, y: 64, z: 0 });
 const to = cellOf({ x: 0, y: 65, z: 2 });
 const span = cellBox(from, to);
 const material = blockStateOf("minecraft:stone");
 
 function setup(liveHeight: number) {
-  const world = new FakeWorld();
-  const structures = new FakeStructureStore(world);
-  const repo = new FakeSessions(structures);
-  const session = repo.getOrCreate(playerId);
+  const { world, structures, repo, feedback, players, log, session } =
+    buildFixture();
   aimLiveHeight(session, {
     from,
     to,
@@ -37,15 +27,7 @@ function setup(liveHeight: number) {
     material,
     height: liveHeight,
   });
-  const feedback = new FakeFeedback();
-  const core = new RotateBox(
-    repo,
-    world,
-    new FakeBuildPlayers(),
-    structures,
-    feedback,
-    { warn: vi.fn() },
-  );
+  const core = new RotateBox(repo, world, players, structures, feedback, log);
   return {
     session,
     structures,

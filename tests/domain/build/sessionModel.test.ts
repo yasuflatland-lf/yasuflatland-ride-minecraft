@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import type { Ray } from "../../../src/domain/build/aim/aim";
-import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
+import { AIR } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import {
   boxWithHeight,
@@ -27,9 +27,9 @@ import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { blockCoordinate, cell } from "../../support/arbitraries";
+import { stone } from "../../support/buildValues";
 
 const dimensionId = asDimensionId("minecraft:overworld");
-const stone = blockStateOf("minecraft:stone");
 
 interface Model {
   created: StructureHandle[];

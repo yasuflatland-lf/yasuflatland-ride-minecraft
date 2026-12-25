@@ -56,6 +56,7 @@ function tickInput(
   testHeldItem?: string,
 ): VehicleTickInput {
   return {
+    headlights: false,
     tick,
     riders,
     testHeld: testHeldItem === undefined ? undefined : { tool: testHeldItem },
