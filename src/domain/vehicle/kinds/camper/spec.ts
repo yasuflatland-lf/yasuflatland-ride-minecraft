@@ -1,5 +1,6 @@
 import type { ExitRing } from "../../../shared/exitSearch";
 import { ticks } from "../../../shared/ticks";
+import { PIXELS_PER_BLOCK } from "../../../shared/units";
 import { MOTION } from "../../motion/constants";
 import { transformingSpecOf } from "../../motion/transforming";
 import { SUBMERGE } from "../../motion/water";
@@ -11,7 +12,6 @@ import type { CampingGearId } from "./campingGear";
  */
 export const DRAWER_SLIDE_PX = 6.6;
 
-export const PX_PER_BLOCK = 16;
 export const COUNTER_HEIGHT = 14;
 export const DRAWER_CELL_LAYER = 1;
 export const DRAWER_BOTTOM_Y = 17.25;
@@ -23,7 +23,7 @@ export const DRAWER_WALL_PX = 0.2;
 // Room left has the model x sign; ahead negates model z. Virtual targets let
 // one combined block distinguish the fronts and contents despite its single selection box.
 export const DRAWER_HIT_PROFILE = Object.freeze({
-  pixelsPerBlock: PX_PER_BLOCK,
+  pixelsPerBlock: PIXELS_PER_BLOCK,
   counterHeight: COUNTER_HEIGHT,
   counterHalfWidth: 8,
   floorFootprintMargin: 1.5,
@@ -33,8 +33,8 @@ export const DRAWER_HIT_PROFILE = Object.freeze({
   frontAheadMax: 6.4,
   frontHeight: DRAWER_FRONT_HEIGHT,
   frontBottom: {
-    drawer_top: DRAWER_TOP_Y - DRAWER_CELL_LAYER * PX_PER_BLOCK,
-    drawer_bottom: DRAWER_BOTTOM_Y - DRAWER_CELL_LAYER * PX_PER_BLOCK,
+    drawer_top: DRAWER_TOP_Y - DRAWER_CELL_LAYER * PIXELS_PER_BLOCK,
+    drawer_bottom: DRAWER_BOTTOM_Y - DRAWER_CELL_LAYER * PIXELS_PER_BLOCK,
   },
   contentLeft: 2 + DRAWER_SLIDE_PX,
   contentAhead: -0.45,
@@ -135,7 +135,7 @@ export const CAMPER_SPEC = Object.freeze({
   maxWaterSpeed: 0.5,
   waterDrag: 0.83,
   waterVerticalDrag: 0.84,
-  floatDraft: 3.6, // leaves 0.4 blocks of roof above the surface, as the SUV's 1.2 of 1.6
+  floatDraft: 3.6, // leaves 0.4 blocks of roof above the surface
   submarineStepProbeDrop: 0.5,
   surfaceRise: 0.05,
   floatGain: 0.25,
@@ -143,7 +143,7 @@ export const CAMPER_SPEC = Object.freeze({
   maxBank: 30,
   bankRate: 3,
   gearDownHeight: 4,
-  gearProbeOffset: 1.2, // inside the 3-wide collision box, as the SUV's 0.8 inside 1.8
+  gearProbeOffset: 1.2, // inside the 3-wide collision box, like the SUV's probes inside its own box (ADR 0267)
   bankSink: 0.03,
   // Doors (ADR 0068, 0094, 0105)
   doorSwingTicks: ticks(10), // one step of 0.1 per tick: half a second

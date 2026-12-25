@@ -1,6 +1,8 @@
 // All camper press coordinates follow ADR 0111. Touch mirrors world-axis x, and every
 // input mode uses the measured height rule until PC measurements are available.
+
 import type { BlockComponentPlayerInteractEvent } from "@minecraft/server";
+import { PIXELS_PER_BLOCK } from "../../../../domain/shared/units";
 import { add3, type Vec3 } from "../../../../domain/shared/vec";
 import {
   COUNTER_HEIGHT,
@@ -21,8 +23,6 @@ import {
   DECOR_HEIGHT_STATE,
   pairKindOfBlock,
 } from "./identifiers";
-
-const PX_PER_BLOCK = 16;
 
 /**
  * What the corrected height can rely on about a pressed block: a room block's selection
@@ -51,22 +51,22 @@ const COMPARTMENT_SHAPES: Partial<
     const lift = Math.min(...pairHeights("cabinet"));
     return {
       kind: "room",
-      bottom: lift / PX_PER_BLOCK,
-      top: (lift + CABINET_BOX_PX) / PX_PER_BLOCK,
+      bottom: lift / PIXELS_PER_BLOCK,
+      top: (lift + CABINET_BOX_PX) / PIXELS_PER_BLOCK,
     };
   },
   // A fridge compartment's box runs from its floor, the height its state lifts it by, to the
   // top of the cell, so a press anywhere on the door's height in that cell reaches it (ADR 0123).
   fridge: (height) => ({
     kind: "room",
-    bottom: (height ?? Math.min(...pairHeights("fridge"))) / PX_PER_BLOCK,
+    bottom: (height ?? Math.min(...pairHeights("fridge"))) / PIXELS_PER_BLOCK,
     top: 1,
   }),
   // The box spans floor to counter; drawerHit/drawerAtHeight route presses inside it (ADR 0121).
   drawers: () => ({
     kind: "room",
     bottom: 0,
-    top: COUNTER_HEIGHT / PX_PER_BLOCK,
+    top: COUNTER_HEIGHT / PIXELS_PER_BLOCK,
   }),
 };
 
@@ -78,14 +78,18 @@ const ROOM_BOXES: Readonly<Record<string, PressedShape>> = {
   [CAMPER_DOOR_BLOCK]: FULL,
   [CAMPER_SHOWER_TOILET_BLOCK]: FULL,
   [CAMPER_SHOWER_DOOR_BLOCK]: FULL,
-  [CAMPER_BED_BLOCK]: { kind: "room", bottom: 0, top: 9 / PX_PER_BLOCK },
+  [CAMPER_BED_BLOCK]: { kind: "room", bottom: 0, top: 9 / PIXELS_PER_BLOCK },
   // BUNK_TOP - BUNK_DECK_BOTTOM in tools/gen_camper.py: the bunk's top above its cell bottom (ADR 0182).
-  [CAMPER_BUNK_BLOCK]: { kind: "room", bottom: 0, top: 5.5 / PX_PER_BLOCK },
-  [CAMPER_CEILING_BLOCK]: { kind: "room", bottom: 13 / PX_PER_BLOCK, top: 1 },
+  [CAMPER_BUNK_BLOCK]: { kind: "room", bottom: 0, top: 5.5 / PIXELS_PER_BLOCK },
+  [CAMPER_CEILING_BLOCK]: {
+    kind: "room",
+    bottom: 13 / PIXELS_PER_BLOCK,
+    top: 1,
+  },
   [CAMPER_CABINET_DOOR_BLOCK]: {
     kind: "room",
-    bottom: 2 / PX_PER_BLOCK,
-    top: 13 / PX_PER_BLOCK,
+    bottom: 2 / PIXELS_PER_BLOCK,
+    top: 13 / PIXELS_PER_BLOCK,
   },
   [CAMPER_FRIDGE_DOOR_BLOCK]: FULL,
 };
@@ -101,11 +105,12 @@ export function pressedShape(
 ): PressedShape {
   if (typeId === CAMPER_FURNITURE_BLOCK) {
     if (height === undefined) return undefined;
-    if (height === 0) return { kind: "room", bottom: 6 / PX_PER_BLOCK, top: 1 };
-    return { kind: "room", bottom: 0, top: height / PX_PER_BLOCK };
+    if (height === 0)
+      return { kind: "room", bottom: 6 / PIXELS_PER_BLOCK, top: 1 };
+    return { kind: "room", bottom: 0, top: height / PIXELS_PER_BLOCK };
   }
   if (campingGearOfDecorBlock(typeId) !== undefined)
-    return { kind: "decor", lift: (height ?? 0) / PX_PER_BLOCK };
+    return { kind: "decor", lift: (height ?? 0) / PIXELS_PER_BLOCK };
   // A pair block is lifted like a decor block. The table's has no height state, since its
   // one height cannot be a state, and its permutations lift it by that height (ADR 0108).
   const pair = pairKindOfBlock(typeId);
@@ -114,7 +119,7 @@ export function pressedShape(
   if (pair !== undefined)
     return {
       kind: "decor",
-      lift: (height ?? Math.min(...pairHeights(pair))) / PX_PER_BLOCK,
+      lift: (height ?? Math.min(...pairHeights(pair))) / PIXELS_PER_BLOCK,
     };
   return ROOM_BOXES[typeId];
 }
