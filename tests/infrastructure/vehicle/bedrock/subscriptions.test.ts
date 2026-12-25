@@ -12,7 +12,6 @@ import {
   type PlayerInteractWithBlockBeforeEvent,
   type PlayerInteractWithEntityBeforeEvent,
   type PlayerSwingStartAfterEvent,
-  type ScriptEventCommandMessageAfterEvent,
   type StartupEvent,
   system,
   world,
@@ -25,7 +24,6 @@ import type { PlacementWorld } from "../../../../src/application/vehicle/ports/p
 import { SwitchBoost } from "../../../../src/application/vehicle/switchBoost";
 import { SwitchFeedback } from "../../../../src/application/vehicle/switchFeedback";
 import { asVehicleId, type VehicleId } from "../../../../src/domain/shared/ids";
-import type { RawInput } from "../../../../src/domain/vehicle/driveInput";
 import { BLADE_SWITCH } from "../../../../src/domain/vehicle/kinds/bulldozer/equipment";
 import { drawerAtHeight } from "../../../../src/domain/vehicle/kinds/camper/furniture";
 import { COUNTER_HEIGHT } from "../../../../src/domain/vehicle/kinds/camper/spec";
@@ -53,7 +51,6 @@ import {
   STAND_IN_OF_PROPERTY,
   STAND_IN_PROPERTY,
   standInType,
-  TEST_INPUT_EVENT,
 } from "../../../../src/infrastructure/vehicle/bedrock/identifiers";
 import { registerSubscriptions as registerCoreSubscriptions } from "../../../../src/infrastructure/vehicle/bedrock/subscriptions";
 import {
@@ -70,7 +67,6 @@ import {
   pairDecorBlockId,
 } from "../../../../src/infrastructure/vehicle/kinds/camper/identifiers";
 import { registerCamperHandlers } from "../../../../src/infrastructure/vehicle/kinds/camper/install";
-import { VehicleTestStore } from "../../../../src/infrastructure/vehicle/testInput/vehicleTestStore";
 import {
   FakeClock,
   FakeWorld,
@@ -84,14 +80,12 @@ type UseCases = Parameters<typeof registerCoreSubscriptions>[0] &
 
 function register({
   useCases = {} as UseCases,
-  testInputs = new VehicleTestStore<RawInput>(),
   doorOwner = () => undefined,
   cellOwner = () => undefined,
   blockOwner = () => undefined,
   laterSwitchTargets = () => [],
 }: {
   useCases?: UseCases;
-  testInputs?: VehicleTestStore<RawInput>;
   doorOwner?: Parameters<typeof registerCamperHandlers>[1];
   cellOwner?: Parameters<typeof registerCamperHandlers>[2];
   blockOwner?: Parameters<typeof registerDockGuard>[0];
@@ -99,7 +93,6 @@ function register({
 } = {}): void {
   registerCoreSubscriptions(
     useCases,
-    testInputs,
     cellOwner,
     () =>
       registerCamperHandlers(useCases, doorOwner, cellOwner, () =>
@@ -135,7 +128,6 @@ vi.mock("@minecraft/server", () => {
     },
     EntityInitializationCause: { Loaded: "Loaded", Spawned: "Spawned" },
     InputMode: { Touch: "Touch", KeyboardAndMouse: "KeyboardAndMouse" },
-    ScriptEventSource: { Server: "Server", Entity: "Entity" },
     Player: class {},
     system: {
       get currentTick() {
@@ -144,7 +136,6 @@ vi.mock("@minecraft/server", () => {
       run: game.run,
       runInterval: vi.fn(),
       beforeEvents: { startup: { subscribe: game.startup } },
-      afterEvents: { scriptEventReceive: signal() },
     },
     world: {
       getEntity: game.getEntity,
@@ -1240,35 +1231,6 @@ it("registers the drive, hints, and radar in tick order", () => {
   expect(drive.execute.mock.invocationCallOrder[0]).toBeLessThan(
     defined(hints.execute.mock.invocationCallOrder[0], "hints call"),
   );
-});
-
-it("dispatches driving input only from valid server events", () => {
-  const testInputs = new VehicleTestStore<RawInput>();
-  register({ testInputs });
-  const calls = vi.mocked(system.afterEvents.scriptEventReceive.subscribe).mock
-    .calls;
-  expect(calls).toHaveLength(1);
-  const [receive] = defined(calls[0], "driving-input subscription");
-  const vehicleId = asVehicleId("car");
-  const send = (
-    message: string,
-    sourceType = "Server",
-    id = TEST_INPUT_EVENT,
-  ) =>
-    receive({ id, message, sourceType } as ScriptEventCommandMessageAfterEvent);
-
-  send("car,1,-1,1", "Entity");
-  send("car,1,-1,1", "Server", "minecraft:other");
-  expect(testInputs.get(vehicleId)).toBeUndefined();
-  send("car,1,-1,1");
-  const expected = { moveX: 1, moveY: -1, jump: true };
-  expect(testInputs.get(vehicleId)).toEqual(expected);
-  using warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-  send("car,bad");
-  expect(warn).toHaveBeenCalledOnce();
-  expect(testInputs.get(vehicleId)).toEqual(expected);
-  send("car,clear");
-  expect(testInputs.get(vehicleId)).toBeUndefined();
 });
 
 function decorFixture() {

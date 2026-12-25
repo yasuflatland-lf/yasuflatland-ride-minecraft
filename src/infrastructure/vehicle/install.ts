@@ -21,7 +21,6 @@ import { SwitchBoost } from "../../application/vehicle/switchBoost";
 import { SwitchEquipment } from "../../application/vehicle/switchEquipment";
 import { SwitchFeedback } from "../../application/vehicle/switchFeedback";
 import { SwitchHeadlights } from "../../application/vehicle/switchHeadlights";
-import type { RawInput } from "../../domain/vehicle/driveInput";
 import { fleetLimitOf } from "../../domain/vehicle/kinds/index";
 import { NavGuideThrottle } from "../../domain/vehicle/navigation/navGuide";
 import { consoleLogger as log } from "../shared/consoleLogger";
@@ -56,8 +55,8 @@ import { installCamper } from "./kinds/camper/install";
 import { readCamperRestored } from "./kinds/camper/restored";
 import { DynamicPropertyFleetRepository } from "./persistence/dynamicPropertyFleetRepository";
 import { InMemoryVehicleRepository } from "./persistence/inMemoryVehicleRepository";
-import type { VehicleTestHookParts } from "./testHooks/install";
-import { VehicleTestStore } from "./testInput/vehicleTestStore";
+import { installVehicleTestHooks } from "./testHooks/install";
+import { createTestDrive } from "./testHooks/testDrive";
 
 /**
  * Installs the vehicle feature. The returned check lets bootstrap hand other
@@ -71,12 +70,10 @@ export function installVehicles(deps: {
 }): {
   isVehicleSpace: SpaceCheck;
   vehicleHost: VehicleHostLookup;
-  testHooks: VehicleTestHookParts;
   isFleetEntityType: (typeId: string) => boolean;
 } {
   const repo = new InMemoryVehicleRepository();
-  const testInputs = new VehicleTestStore<RawInput>();
-  const testHeldItems = new VehicleTestStore<string>();
+  const testDrive = __TEST_HOOKS__ ? createTestDrive() : undefined;
   const index = new EntityIndex();
   const navSelections = new NavSelections();
   const actionBar = new ActionBarLog(index, () => system.currentTick);
@@ -90,8 +87,7 @@ export function installVehicles(deps: {
   const docks = new DockBlocks(deps.isCampSpace, dockCodec);
   const bedrock = new BedrockVehicleWorld(
     index,
-    testInputs,
-    testHeldItems,
+    testDrive?.drive,
     deps.isCampSpace,
     docks,
     {
@@ -160,20 +156,22 @@ export function installVehicles(deps: {
       radar: new ScanForPlaces(new BedrockRadarWorld(index, actionBar), repo),
       board: new BoardVehicle(repo),
     },
-    testInputs,
     (dimensionId, cell) => bedrock.dockCellOwner(dimensionId, cell),
     camper.registerHandlers,
     deps.laterSwitchTargets,
   );
   registerCutDrops((entity) => bedrock.sweepCutDrop(entity));
-  return {
-    isFleetEntityType,
-    testHooks: {
+  if (__TEST_HOOKS__ && testDrive) {
+    installVehicleTestHooks({
       repo,
       index,
       registerKindTestHooks: camper.registerTestHooks,
-      testHeldItems,
-    },
+      testHeldItems: testDrive.heldItems,
+      testInputs: testDrive.inputs,
+    });
+  }
+  return {
+    isFleetEntityType,
     vehicleHost: (vehicleId) => bedrock.hostState(vehicleId),
     isVehicleSpace: (dimensionId, cell) =>
       bedrock.isVehicleSpace(dimensionId, cell),

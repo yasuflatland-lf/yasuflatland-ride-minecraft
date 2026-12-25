@@ -5,7 +5,9 @@ import {
   emptyRegistry,
   type WarpRegistry,
 } from "../../../domain/warp/warpRegistry";
+import { consoleLogger } from "../../shared/consoleLogger";
 import {
+  parseWarpRegistryChunkKey,
   WARP_REGISTRY_COUNT,
   type WarpRegistryBank,
   warpRegistryChunkKey,
@@ -67,13 +69,15 @@ export class DynamicPropertyWarpRegistryStore implements WarpRegistryStore {
       world.setDynamicProperty(warpRegistryChunkKey(bank, index), chunk);
     }
     world.setDynamicProperty(WARP_REGISTRY_COUNT, `${bank}:${chunks.length}`);
-    if (previous) {
-      for (let index = 0; index < previous.count; index++) {
-        world.setDynamicProperty(
-          warpRegistryChunkKey(previous.bank, index),
-          undefined,
-        );
+    try {
+      for (const id of world.getDynamicPropertyIds()) {
+        const chunk = parseWarpRegistryChunkKey(id);
+        if (chunk && (chunk.bank !== bank || chunk.index >= chunks.length)) {
+          world.setDynamicProperty(id, undefined);
+        }
       }
+    } catch (error) {
+      consoleLogger.warn(`Warp registry chunk cleanup failed: ${error}`);
     }
   }
 }

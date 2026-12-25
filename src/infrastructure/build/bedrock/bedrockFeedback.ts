@@ -96,6 +96,7 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
     case "pasteBlocked":
     case "rotateBlocked":
     case "rotateFailed":
+    case "rotateIncomplete":
     case "copyUnreadable":
     case "undoFailed":
       return [];

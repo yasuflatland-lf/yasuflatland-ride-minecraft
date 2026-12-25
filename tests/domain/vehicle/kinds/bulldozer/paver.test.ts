@@ -2,17 +2,24 @@ import { MinecraftBlockTypes } from "@minecraft/vanilla-data";
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { KEPT_BLOCKS } from "../../../../../src/domain/shared/keptBlocks";
-import { forward, type Vec3 } from "../../../../../src/domain/shared/vec";
+import {
+  distanceXZ,
+  forward,
+  type Vec3,
+} from "../../../../../src/domain/shared/vec";
 import { rectCells } from "../../../../../src/domain/vehicle/cutArea";
 import { bladeColumns } from "../../../../../src/domain/vehicle/kinds/bulldozer/blade";
 import {
   type CellClass,
   flightRow,
   isRoadBlock,
+  type PaveStepKind,
+  PaveTrail,
   paveStep,
   ROAD_REJECTED_BLOCKS,
   referenceRow,
   roadPick,
+  sameRoadHeight,
 } from "../../../../../src/domain/vehicle/kinds/bulldozer/paver";
 import { BULLDOZER_MOTION } from "../../../../../src/domain/vehicle/kinds/bulldozer/profile";
 import {
@@ -36,6 +43,57 @@ const profileWith = (p: CellClass[], set: Record<number, CellClass>) => {
   for (const [row, c] of Object.entries(set)) out[Number(row) - BASE] = c;
   return out;
 };
+
+const coordinate = fc.integer({ min: -1024, max: 1024 }).map((n) => n / 16);
+const feet = fc.record({ x: coordinate, y: coordinate, z: coordinate });
+
+it("sweeps only if the last non-airborne step paved", () => {
+  const kind = fc.constantFrom<PaveStepKind>("paved", "airborne", "skipped");
+  return fc.assert(
+    fc.property(fc.array(fc.record({ kind, at: feet })), feet, (steps, end) => {
+      const trail = new PaveTrail();
+      for (const step of steps) trail.record(step.kind, step.at);
+      const last = steps.filter((step) => step.kind !== "airborne").at(-1);
+      if (last?.kind !== "paved") expect(trail.sweepTo(end)).toBe(0);
+      else {
+        const target = last === steps.at(-1) ? end : { ...end, y: last.at.y };
+        expect(trail.sweepTo(target)).toBe(distanceXZ(last.at, target));
+      }
+    }),
+  );
+});
+
+it("sweeps across airborne steps only on the takeoff row", () => {
+  return fc.assert(
+    fc.property(
+      feet,
+      fc.array(feet, { minLength: 1 }),
+      feet,
+      fc.integer({ min: -16, max: 16 }),
+      (a, air, end, delta) => {
+        const b = { ...end, y: a.y + delta / 16 };
+        const trail = new PaveTrail();
+        trail.record("paved", a);
+        for (const at of air) trail.record("airborne", at);
+        expect(trail.sweepTo(b)).toBe(
+          sameRoadHeight(a.y, b.y) ? distanceXZ(a, b) : 0,
+        );
+      },
+    ),
+  );
+});
+
+it("same road height is reflexive, symmetric and determined by the reference row", () => {
+  return fc.assert(
+    fc.property(coordinate, fc.integer({ min: -32, max: 32 }), (a, delta) => {
+      const b = a + delta / 16;
+      expect(sameRoadHeight(a, a)).toBe(true);
+      expect(sameRoadHeight(a, b)).toBe(sameRoadHeight(b, a));
+      expect(sameRoadHeight(a, b)).toBe(referenceRow(a) === referenceRow(b));
+      if (Math.abs(a - b) >= 1) expect(sameRoadHeight(a, b)).toBe(false);
+    }),
+  );
+});
 
 it("roadPick stays on ref or ref+1 and only in allowed cells", async () =>
   await fc.assert(

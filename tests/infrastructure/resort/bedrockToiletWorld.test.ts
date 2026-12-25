@@ -46,6 +46,7 @@ function fixture(yaw = 0) {
     setProperty: vi.fn(),
   };
   const player = {
+    location: entity.location,
     id: playerId,
     typeId: "minecraft:player",
     isValid: true,

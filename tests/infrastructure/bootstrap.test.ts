@@ -19,7 +19,6 @@ import {
   TOOLBOX_VEHICLE_ITEMS,
 } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../src/infrastructure/vehicle/install";
-import { installVehicleTestHooks } from "../../src/infrastructure/vehicle/testHooks/install";
 import {
   WARP_BLOCK_TYPE,
   WARP_TOOL_TYPE,
@@ -32,7 +31,6 @@ vi.mock("@minecraft/server-ui", () => ({
 }));
 
 const isFleetEntityType = vi.fn(() => false);
-const testHooks = {} as ReturnType<typeof installVehicles>["testHooks"];
 const vehicleHost = () => ({ status: "unknown" as const });
 type CampParts = ReturnType<typeof installCamp>;
 const campHookParts = {
@@ -80,9 +78,6 @@ vi.mock("@minecraft/server", () => ({
 vi.mock("../../src/infrastructure/vehicle/install", () => ({
   installVehicles: vi.fn(),
 }));
-vi.mock("../../src/infrastructure/vehicle/testHooks/install", () => ({
-  installVehicleTestHooks: vi.fn(),
-}));
 vi.mock("../../src/infrastructure/camp/install", () => ({
   installCamp: vi.fn(),
 }));
@@ -117,7 +112,7 @@ it("wires space both ways through a late-bound camp reference (ADR 0129)", () =>
   const isCampSpace = vi.fn<SpaceCheck>();
   vi.mocked(installVehicles).mockImplementation((deps) => {
     expect(deps.isCampSpace(dim, at)).toBe(false);
-    return { isVehicleSpace, vehicleHost, isFleetEntityType, testHooks };
+    return { isVehicleSpace, vehicleHost, isFleetEntityType };
   });
   vi.mocked(installCamp).mockReturnValue({
     ...campHookParts,
@@ -172,7 +167,6 @@ it("lets the vehicles see a registered tent, and the chair stand on its floor bu
     isVehicleSpace: () => false,
     vehicleHost,
     isFleetEntityType,
-    testHooks,
   });
   game.getDynamicProperty.mockReturnValue(
     JSON.stringify([
@@ -222,7 +216,6 @@ it("hands the vehicles the camp's switch targets once camp is installed", () => 
       isVehicleSpace: () => false,
       vehicleHost,
       isFleetEntityType,
-      testHooks,
     };
   });
   vi.mocked(installCamp).mockReturnValue({
@@ -246,7 +239,6 @@ it("installs build last and passes both space checks", () => {
     isVehicleSpace,
     vehicleHost,
     isFleetEntityType,
-    testHooks,
   });
   const camp = {
     ...campHookParts,
@@ -259,7 +251,6 @@ it("installs build last and passes both space checks", () => {
   vi.mocked(installBuild).mockReturnValueOnce(build);
   bootstrap();
   expect(installBuild).toHaveBeenCalledTimes(1);
-  expect(installVehicleTestHooks).toHaveBeenCalledExactlyOnceWith(testHooks);
   expect(installBuildTestHooks).toHaveBeenCalledExactlyOnceWith(build);
   expect(installResortTestHooks).toHaveBeenCalledExactlyOnceWith({
     resort: true,

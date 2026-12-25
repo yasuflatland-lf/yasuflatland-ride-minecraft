@@ -41,7 +41,7 @@ pnpm server:down   # stop the dev BDS
 pnpm server:restart # stop the dev BDS and start it again under a new dev pack version
 pnpm test:game     # run impacted scenarios on the running dev BDS in 4 lanes locally by default
 # GAME_TEST_ALL=1 runs everything.
-# GAME_TEST_MANUAL=1 also runs the scenarios that need a person to place an item frame and painting (skipped by default).
+# GAME_TEST_MANUAL=1 also runs scenarios that require manual player input or observation (skipped by default).
 # GAME_TEST_LANES=<1..8> sets the lane count; 1 runs serially.
 # GAME_TEST_SHARD=2/4 runs one CI slice; CI runs every scenario in 4 shards plus one 4-lane job.
 # GAME_TEST_BASE=<ref> overrides the merge base.
@@ -77,7 +77,7 @@ Design decisions live in [docs/adr](docs/adr/README.md). Read the spec for the a
 
 - **Structure Pack Maker (0273).** Keep `site/` and the add-on independent. Neither imports the other. Use relative imports within the page and keep Next.js and React in `site/app/`.
 - **Stable APIs only (0001).** Do not use beta Script APIs, experimental toggles, or `@minecraft/server-gametest`.
-- **Three layers with one-way dependencies (0012):** `src/infrastructure` → `src/application` → `src/domain`. Only `src/infrastructure` may import `@minecraft/server`. `src/main.ts` only calls `bootstrap()`. `pnpm lint:deps` (`.dependency-cruiser.cjs`) includes `src/test-pack/` in the import graph (0065) and checks imports in both directions between `src/` and the two site directories `site/lib/` and `site/app/` (0273).
+- **Three layers with one-way dependencies (0012):** `src/infrastructure` → `src/application` → `src/domain`. Only `src/infrastructure` may import `@minecraft/server`. `src/main.ts` only calls `bootstrap()`. `pnpm lint:deps` (`.dependency-cruiser.cjs`) includes `src/test-pack/` in the import graph (0065) and checks imports in both directions between `src/` and the two site directories `site/lib/` and `site/app/` (0273). The layers do not import `src/test-pack/`, and nothing imports `src/main.ts`.
 - **Feature boundaries ([0046](docs/adr/0046-organize-each-layer-by-feature.md)).** Every layer file lives in a feature folder or `shared/`, except `infrastructure/bootstrap.ts`. Features cannot import other features, and shared code cannot import features. All driven entities, including boats, belong to `vehicle`. Wire each feature through its infrastructure install function.
 - **Vehicle kinds ([0055](docs/adr/0055-kind-neutral-vehicle-core.md)).** Keep the shared core in `src/domain/vehicle/`, movement building blocks in `motion/`, and each kind in `src/domain/vehicle/kinds/<kind>/`. Inside the core, a fleet, lighting, paint, placement, dock, or monitor file goes in its subfolder (`fleet/`, `lighting/`, `paint/`, `placement/`, `dock/`, `monitor/`), and a driving file stays flat (0090). Kinds talk to the engine only through engine commands and declare an entity contract. Kinds cannot import other kinds. The core and motion cannot import kinds, and the core cannot import motion. Application and infrastructure import kinds only through `kinds/index.ts` and cannot import `motion/`; `kinds/index.ts` may re-export a motion value they need (0072). `kind.ts` imports nothing. `pnpm lint:deps` enforces these rules in the three layers (0065). The layer, feature and kind rules do not constrain `src/test-pack/`.
   Infrastructure kind code lives in `src/infrastructure/vehicle/kinds/<kind>/`; only its root `install.ts` wires kinds into the core (0221).

@@ -9,6 +9,7 @@ export interface BodyEnds {
   readonly rear: number;
   readonly halfWidth: number;
   readonly height: number;
+  readonly maxTravel: number;
 }
 
 // In car form, layers 0 and 1 above the feet are steps the step probe climbs
@@ -100,6 +101,7 @@ export function guardEnds(
     ctx.velocity.x + step.impulse.x,
     ctx.velocity.z + step.impulse.z,
   );
+  if (!Number.isFinite(travel) || travel > ends.maxTravel) return step;
   const f = step.forward;
   const lowest = lowestBlockingLayer(form);
   const blocked =
