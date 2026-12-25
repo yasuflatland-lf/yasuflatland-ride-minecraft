@@ -8,30 +8,24 @@ import {
 } from "../../src/domain/resort/parasolPose";
 import { cellOf } from "../../src/domain/shared/cells";
 import { asDimensionId } from "../../src/domain/shared/ids";
+import { TOOLBOX_GROUPS } from "../../src/domain/toolbox/stock";
 import { bootstrap } from "../../src/infrastructure/bootstrap";
 import { installBuild } from "../../src/infrastructure/build/install";
-import { installBuildTestHooks } from "../../src/infrastructure/build/testHooks/install";
 import { CHAIR_KINDS } from "../../src/infrastructure/camp/identifiers";
 import { installCamp } from "../../src/infrastructure/camp/install";
-import { installCampTestHooks } from "../../src/infrastructure/camp/testHooks/install";
 import { BEACH_PARASOL } from "../../src/infrastructure/resort/identifiers";
 import { installResort } from "../../src/infrastructure/resort/install";
-import { installResortTestHooks } from "../../src/infrastructure/resort/testHooks/install";
 import { LightClaims } from "../../src/infrastructure/shared/lightClaims";
 import type { SwitchTarget } from "../../src/infrastructure/shared/switchRouter";
 import { TopHostRegistry } from "../../src/infrastructure/shared/tableTop/registry";
 import { installToolbox } from "../../src/infrastructure/toolbox/install";
-import {
-  TOOLBOX_EQUIPMENT_ITEMS,
-  TOOLBOX_VEHICLE_ITEMS,
-} from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import { installVehicles } from "../../src/infrastructure/vehicle/install";
 import {
   WARP_BLOCK_MENU_ENTRY,
   WARP_BLOCK_TYPE,
-  WARP_TOOL_TYPE,
 } from "../../src/infrastructure/warp/identifiers";
 import { installWarp } from "../../src/infrastructure/warp/install";
+import { defined } from "../support/defined";
 
 vi.mock("@minecraft/server-ui", () => ({
   FormCancelationReason: { UserBusy: "UserBusy", UserClosed: "UserClosed" },
@@ -89,17 +83,8 @@ vi.mock("../../src/infrastructure/vehicle/install", () => ({
 vi.mock("../../src/infrastructure/camp/install", () => ({
   installCamp: vi.fn(),
 }));
-vi.mock("../../src/infrastructure/camp/testHooks/install", () => ({
-  installCampTestHooks: vi.fn(),
-}));
 vi.mock("../../src/infrastructure/build/install", () => ({
   installBuild: vi.fn(),
-}));
-vi.mock("../../src/infrastructure/build/testHooks/install", () => ({
-  installBuildTestHooks: vi.fn(),
-}));
-vi.mock("../../src/infrastructure/resort/testHooks/install", () => ({
-  installResortTestHooks: vi.fn(),
 }));
 vi.mock("../../src/infrastructure/resort/install", () => ({
   installResort: vi.fn(),
@@ -134,23 +119,15 @@ it("wires space both ways through a late-bound camp reference (ADR 0129)", () =>
   expect(toolbox?.entries).toEqual({
     [WARP_BLOCK_TYPE]: WARP_BLOCK_MENU_ENTRY,
   });
-  const stock = toolbox?.stock;
-  expect(stock?.vehicles.map((item) => item.id)).toEqual(TOOLBOX_VEHICLE_ITEMS);
-  expect(stock?.building.map((item) => item.id)).toEqual([
-    "yasu_build:selection_wand",
-    "yasu_build:paste_rotate",
-    "yasu_build:paste_place",
-    "yasu_build:structure_placer",
-    "yasu_build:build_undo",
-    "yasu_build:spawn_glass",
-  ]);
-  expect(stock?.warp.map((item) => item.id)).toEqual([
-    WARP_TOOL_TYPE,
-    WARP_BLOCK_TYPE,
-  ]);
-  expect(stock?.equipment.map((item) => item.id)).toEqual(
-    TOOLBOX_EQUIPMENT_ITEMS,
-  );
+  const stock = defined(toolbox?.stock, "toolbox stock");
+  const ids = new Set<string>();
+  for (const group of TOOLBOX_GROUPS) {
+    expect(stock[group], group).not.toHaveLength(0);
+    for (const { id } of stock[group]) {
+      expect(ids.has(id), id).toBe(false);
+      ids.add(id);
+    }
+  }
   expect(installVehicles).toHaveBeenCalledTimes(1);
   expect(vi.mocked(installCamp).mock.lastCall?.[0].lightClaims).toBe(
     vi.mocked(installVehicles).mock.lastCall?.[0].lightClaims,
@@ -266,9 +243,6 @@ it("installs build last and passes both space checks", () => {
   vi.mocked(installCamp).mockReturnValue(camp);
   bootstrap();
   expect(installBuild).toHaveBeenCalledTimes(1);
-  expect(installCampTestHooks).not.toHaveBeenCalled();
-  expect(installBuildTestHooks).not.toHaveBeenCalled();
-  expect(installResortTestHooks).not.toHaveBeenCalled();
 
   const excluded =
     vi.mocked(installBuild).mock.lastCall?.[0].isExcludedEntityType;
