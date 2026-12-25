@@ -23,14 +23,14 @@ describe("Dining Chair assets (ADR 0240)", () => {
       height: 0.85,
     });
     const rideable = components["minecraft:rideable"];
-    expect(rideable).toMatchObject({
+    const [x, y, z] = rideable.seats[0].position;
+    expect(rideable).toEqual({
       seat_count: 1,
       family_types: ["player"],
       interact_text: "action.interact.yasu_ride.sit",
       crouching_skip_interact: true,
+      seats: [{ position: [x, y, z] }],
     });
-    expect(rideable.seats).toHaveLength(1);
-    const [x, y, z] = rideable.seats[0].position;
     expect(x).toBe(0);
     expect(y).toBeCloseTo(7.2 / 16 - 0.24);
     expect(z).toBeCloseTo((-4.4 + 4.2) / 32);
