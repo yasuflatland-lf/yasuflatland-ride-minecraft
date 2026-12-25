@@ -30,7 +30,7 @@ function hitTent(...playersPerTick: number[]) {
   game.entities.clear();
   game.queue.length = 0;
   fakeBedrock.tick = 1;
-  const items: string[] = [];
+  const items: { player: string; item: string }[] = [];
   const tent = {
     id: "tent",
     typeId: TENT_TYPE,
@@ -73,7 +73,7 @@ function hitTent(...playersPerTick: number[]) {
           container: {
             getItem: () => undefined,
             addItem(item: { typeId: string }) {
-              items.push(item.typeId);
+              items.push({ player: id, item: item.typeId });
             },
           },
         }),
@@ -91,18 +91,35 @@ function hitTent(...playersPerTick: number[]) {
     fakeBedrock.tick++;
     for (const run of game.queue.splice(0)) run();
   }
-  expect(tent.isValid).toBe(false);
-  return items;
+  return { tent, items, hints: world.showHitsLeft.mock.calls };
 }
 
-it("six players who hit one tent in the same tick get one tent item", () => {
-  expect(hitTent(6)).toEqual([TENT_ITEM]);
+it("six players who hit one tent once in the same tick take nothing, and each sees two hits left", () => {
+  const { tent, items, hints } = hitTent(6);
+  expect(tent.isValid).toBe(true);
+  expect(items).toEqual([]);
+  expect(hints).toEqual([
+    ["player-0", 2],
+    ["player-1", 2],
+    ["player-2", 2],
+    ["player-3", 2],
+    ["player-4", 2],
+    ["player-5", 2],
+  ]);
 });
 
-it("four players in one tick after two earlier hits get one tent item", () => {
-  expect(hitTent(1, 1, 4)).toEqual([TENT_ITEM]);
+it("the player whose third hit lands gets the tent taken back while five others hit in the same tick; exactly one tent item is given", () => {
+  const { tent, items, hints } = hitTent(1, 1, 6);
+  expect(tent.isValid).toBe(false);
+  expect(items).toEqual([{ player: "player-0", item: TENT_ITEM }]);
+  expect(hints).toEqual([
+    ["player-0", 2],
+    ["player-0", 1],
+  ]);
 });
 
 it("one player who hits three times gets one tent item", () => {
-  expect(hitTent(1, 1, 1)).toEqual([TENT_ITEM]);
+  const { tent, items } = hitTent(1, 1, 1);
+  expect(tent.isValid).toBe(false);
+  expect(items).toEqual([{ player: "player-0", item: TENT_ITEM }]);
 });
