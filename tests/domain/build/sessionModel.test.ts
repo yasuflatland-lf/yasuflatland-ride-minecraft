@@ -8,6 +8,7 @@ import {
   boxWithHeight,
   type CellBox,
   cellBox,
+  sameBox,
   sizeOf,
 } from "../../../src/domain/build/box";
 import {
@@ -277,18 +278,22 @@ it("keeps the original Copy bounds when cancelling a height edit", async () => {
   );
 });
 
+function tapFreshEndpoint(session: BuildSession, box: CellBox) {
+  session.chooseTerrain("removeAbove");
+  session.backToAiming();
+  expect(session.flow.kind).toBe("point1");
+  const end = cellOf({ x: box.max.x + 1, y: box.min.y, z: box.max.z + 1 });
+  session.tapAir(end, OVERWORLD_RANGE);
+  return end;
+}
+
 it("keeps the original Copy bounds after confirming a fresh endpoint", async () => {
   await fc.assert(
     fc.property(boxes, fc.boolean(), (box, live) => {
       const session = new BuildSession(asPlayerId("builder"));
       const selection = selectionOf(dimensionId, box, stone);
       session.confirmBox(selection, "selected", cornerTaps(box));
-      session.chooseTerrain("removeAbove");
-      session.backToAiming();
-      expect(session.flow.kind).toBe("point1");
-
-      const end = cellOf({ x: box.max.x + 1, y: box.min.y, z: box.max.z + 1 });
-      session.tapAir(end, OVERWORLD_RANGE);
+      const end = tapFreshEndpoint(session, box);
       expect(session.flow).toMatchObject({
         kind: "baseHeight",
         freshEnd: true,
@@ -300,6 +305,29 @@ it("keeps the original Copy bounds after confirming a fresh endpoint", async () 
         taps: { from: box.min, to: end },
       });
       expect(session.confirmedBox).toBe(selection);
+    }),
+  );
+});
+
+it("keeps the confirmed box after editing the height of a different selection", async () => {
+  await fc.assert(
+    fc.property(boxes, fc.boolean(), (box, live) => {
+      const session = new BuildSession(asPlayerId("builder"));
+      const confirmed = selectionOf(dimensionId, box, stone);
+      session.confirmBox(confirmed, "selected", cornerTaps(box));
+      tapFreshEndpoint(session, box);
+      expect(session.confirmLiveHeight()).toBe(true);
+      const flow = session.flow;
+      if (flow.kind !== "selected") throw new Error("Expected a selection");
+      expect(session.confirmedBox).toBe(confirmed);
+      expect(sameBox(flow.selection.box, confirmed.box)).toBe(false);
+
+      expect(session.adjustHeight(OVERWORLD_RANGE)).toBe(true);
+      const accepted = live
+        ? session.confirmLiveHeight()
+        : session.confirmTappedSpan(OVERWORLD_RANGE);
+      expect(accepted).toBe(true);
+      expect(session.confirmedBox).toBe(confirmed);
     }),
   );
 });
