@@ -269,6 +269,7 @@ const camperGuard: StepGuard = (s, ctx, form) =>
       rear: CAMPER_SPEC.bodyRear,
       halfWidth: CAMPER_SPEC.bodyHalfWidth,
       height: CAMPER_SPEC.carHeight,
+      maxTravel: CAMPER_SPEC.bodyGuardMaxTravel,
     },
     form,
   );
