@@ -1,5 +1,4 @@
 import { appendFileSync, readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
 
 // Warm-cache Vitest step medians on ubuntu-latest, run 49965207547, attempts 1–5.
 const SHARD_MEDIAN_SECONDS = new Map([
@@ -104,6 +103,6 @@ function main(junitPath, elapsedSeconds, shard) {
   }
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (import.meta.main) {
   main(...process.argv.slice(2));
 }
