@@ -3,13 +3,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SleepInBed } from "../../../src/application/shared/sleepInBed";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { registerBedBlock } from "../../../src/infrastructure/shared/bedBlock";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-type Startup = (ev: {
-  blockComponentRegistry: { registerCustomComponent: typeof game.register };
-}) => void;
+const onStartup = fakeBedrock.events.signal(
+  "system.beforeEvents.startup",
+).subscribe;
 
-const game = vi.hoisted(() => ({
-  startup: vi.fn<(handler: Startup) => void>(),
+const game = {
   register:
     vi.fn<
       (
@@ -17,10 +17,10 @@ const game = vi.hoisted(() => ({
         component: { onPlayerInteract: (ev: unknown) => void },
       ) => void
     >(),
-}));
-vi.mock("@minecraft/server", () => ({
-  system: { beforeEvents: { startup: { subscribe: game.startup } } },
-}));
+};
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
 
 function registered(
   componentId: string,
@@ -32,7 +32,7 @@ function registered(
     { execute } as unknown as SleepInBed,
     spawnCellFor,
   );
-  for (const [handler] of game.startup.mock.calls)
+  for (const [handler] of onStartup.mock.calls)
     handler({
       blockComponentRegistry: { registerCustomComponent: game.register },
     });
@@ -40,7 +40,8 @@ function registered(
 }
 
 beforeEach(() => {
-  game.startup.mockReset();
+  resetFakeBedrock();
+  onStartup.mockReset();
   game.register.mockReset();
 });
 
@@ -48,11 +49,11 @@ describe("registerBedBlock (ADR 0092)", () => {
   it("registers exactly the given component id, once, at startup", async () => {
     await fc.assert(
       fc.property(fc.string(), (suffix) => {
-        game.startup.mockReset();
+        onStartup.mockReset();
         game.register.mockReset();
         const componentId = `yasu_ride:${suffix}`;
         registered(componentId);
-        expect(game.startup).toHaveBeenCalledTimes(1);
+        expect(onStartup).toHaveBeenCalledTimes(1);
         expect(game.register.mock.calls.map(([id]) => id)).toEqual([
           componentId,
         ]);
@@ -74,7 +75,7 @@ describe("registerBedBlock (ADR 0092)", () => {
         fc.string(),
         fc.record({ x: fc.integer(), y: fc.integer(), z: fc.integer() }),
         (playerId, dimensionId, cell) => {
-          game.startup.mockReset();
+          onStartup.mockReset();
           game.register.mockReset();
           const { execute } = registered("yasu_ride:test_bed");
           const [, component] = game.register.mock.calls[0] ?? [];

@@ -1,6 +1,6 @@
-import type { BlockPermutation, Dimension } from "@minecraft/server";
+import { BlockPermutation, type Dimension } from "@minecraft/server";
 import * as fc from "fast-check";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { type Cell, cellKey, cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asVehicleId } from "../../../src/domain/shared/ids";
 import type { LaidCell } from "../../../src/domain/shared/laidCells";
@@ -11,16 +11,21 @@ import {
   CellLayer,
   savedLaidCells,
 } from "../../../src/infrastructure/shared/laidCells";
-
 import {
   createDockBlocks,
   dockCodec,
   dockFixture,
 } from "../../support/dockBlocks";
+import {
+  FakeDynamicProperties,
+  resetFakeBedrock,
+  withDynamicProperties,
+} from "../../support/fakeBedrock";
 
-vi.mock("@minecraft/server", () => ({
-  BlockPermutation: { resolve: (typeId: string) => ({ typeId }) },
-}));
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 type Block = { id: "a" | "b" | "glow"; n: number };
 const codec: CellCodec<Block> = {
@@ -47,10 +52,7 @@ const codec: CellCodec<Block> = {
   blockIdOf: (b) =>
     b.id === "glow" ? "minecraft:light_block_7" : `test:${b.id}`,
   permutationOf: (b) =>
-    ({
-      typeId: codec.blockIdOf(b),
-      states: { n: b.n },
-    }) as unknown as BlockPermutation,
+    BlockPermutation.resolve(codec.blockIdOf(b), { n: b.n }),
 };
 const cell = (x = 0, id: Block["id"] = "a", n = 0): LaidCell<Block> => ({
   ...cellOf({ x, y: 64, z: 0 }),
@@ -99,15 +101,14 @@ function fakeDimension(id = "overworld") {
 }
 function fixture(recheckTicks = ticks(1)) {
   const world = fakeDimension();
-  const saved = new Map<string, unknown>();
-  const holder: CellHolder = {
-    dimension: world.dimension,
-    isValid: true,
-    getDynamicProperty: (key) => saved.get(key) as string | undefined,
-    setDynamicProperty: vi.fn((key, value) => {
-      saved.set(key, value);
-    }),
-  };
+  const saved = new FakeDynamicProperties();
+  const holder = withDynamicProperties(
+    {
+      dimension: world.dimension,
+      isValid: true,
+    },
+    saved,
+  ) as CellHolder;
   return {
     ...world,
     saved,
