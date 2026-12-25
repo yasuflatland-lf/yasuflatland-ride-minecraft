@@ -44,8 +44,6 @@ export class ConfirmTerrain {
       });
       return;
     }
-    // beginCheckedEdit applies maxVolume, which terrain operations replace with a side limit (ADR 0233).
-    session.beginEdit();
     session.confirmBox(selection, "selected", taps);
     this.feedback.showMessage(
       playerId,
@@ -53,9 +51,7 @@ export class ConfirmTerrain {
         ? { message: "building", material }
         : { message: "removing" },
     );
-    this.jobs.start(
-      playerId,
-      dimensionId,
+    const plan =
       flow.op === "fillBelow"
         ? planFillBelow(
             area,
@@ -68,8 +64,9 @@ export class ConfirmTerrain {
           )
         : box
           ? planShape(shapeOf(box.min, box.max), "fill", uniformPattern(AIR))
-          : [],
-      "irreversible",
-    );
+          : [];
+    // beginCheckedEdit applies maxVolume, which terrain operations replace with a side limit (ADR 0233).
+    session.beginEdit();
+    this.jobs.start(playerId, dimensionId, plan, "irreversible");
   }
 }

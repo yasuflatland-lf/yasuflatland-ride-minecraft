@@ -7,7 +7,7 @@ import type { Ray } from "./aim/aim";
 import { aimedHeight } from "./aim/height";
 import type { BlockState } from "./blockState";
 import type { BlockTap } from "./blockTap";
-import { boxWithHeight, type CellBox } from "./box";
+import { boxWithHeight, type CellBox, sameBox } from "./box";
 import { turnedFront } from "./clipboard/centered";
 import {
   type Clipboard,
@@ -36,7 +36,7 @@ import {
   rotatePasteAim,
   tapPasteAim,
 } from "./flow/paste";
-import { keptSelection } from "./flow/selectedFlow";
+import { keptSelection, type SelectedFlow } from "./flow/selectedFlow";
 import { chooseStairs, fixStairGoal } from "./flow/stairFlow";
 import { type BuildFlow, type BuildStart, startOf } from "./flow/state";
 import {
@@ -115,6 +115,7 @@ export function isEditRefusal(value: unknown): value is EditRefusal {
 export class BuildSession {
   private currentFlow: BuildFlow = { kind: "idle" };
   private currentConfirmedBox: Selection | undefined;
+  private heightEdit: { fromConfirmed: boolean } | undefined;
   private currentClipboard: Clipboard | undefined;
   private currentMode: BuildMode = MODE_OFF;
   private history: UndoHistory = EMPTY_HISTORY;
@@ -140,6 +141,7 @@ export class BuildSession {
     return this.history.entries.length > 0;
   }
   private transition(next: BuildFlow): void {
+    if (next.kind !== "baseHeight") this.heightEdit = undefined;
     this.currentFlow = next;
     // A tap can arrive before the enter delay expires. Activate build mode
     // so the leave delay also applies to that tap.
@@ -168,10 +170,16 @@ export class BuildSession {
     return next;
   }
 
+  private confirmHeight(next: SelectedFlow): boolean {
+    if (this.heightEdit?.fromConfirmed)
+      this.currentConfirmedBox = next.selection;
+    this.transition(next);
+    return true;
+  }
+
   confirmLiveHeight(): boolean {
     if (this.currentFlow.kind !== "baseHeight") return false;
-    this.transition(confirmLiveHeight(this.currentFlow));
-    return true;
+    return this.confirmHeight(confirmLiveHeight(this.currentFlow));
   }
 
   aimHeight(ray: Ray, range: HeightRange): boolean {
@@ -189,8 +197,18 @@ export class BuildSession {
   adjustHeight(range: HeightRange): boolean {
     const flow = this.currentFlow;
     const next = adjustHeight(flow, range);
+    const entered = enteredBaseHeight(flow, next);
+    if (entered && next.kind === "baseHeight") {
+      const confirmed = this.currentConfirmedBox;
+      this.heightEdit = {
+        fromConfirmed:
+          confirmed !== undefined &&
+          inDimension(confirmed, next.selection.dimensionId) &&
+          sameBox(confirmed.box, next.selection.box),
+      };
+    }
     this.transition(next);
-    return enteredBaseHeight(flow, next);
+    return entered;
   }
 
   openSelectionMenu() {
@@ -301,8 +319,7 @@ export class BuildSession {
 
   confirmTappedSpan(range: HeightRange): boolean {
     if (this.currentFlow.kind !== "baseHeight") return false;
-    this.transition(confirmTappedSpan(this.currentFlow, range));
-    return true;
+    return this.confirmHeight(confirmTappedSpan(this.currentFlow, range));
   }
 
   retainRotatedSelection(box: CellBox, range: HeightRange): void {
@@ -471,10 +488,8 @@ export class BuildSession {
     this.clearClipboard();
   }
 
-  /** A held clipboard is discarded even when the flow is idle (ADR 0203). */
   leaveBuildMode(): void {
-    if (this.currentClipboard || this.currentFlow.kind !== "idle")
-      this.endPasting();
+    this.endPasting();
   }
 
   get clipboard(): Clipboard | undefined {
@@ -490,7 +505,8 @@ export class BuildSession {
   }
 
   clearSelection(): void {
-    this.transition(cancel(this.currentFlow));
+    if (this.currentFlow.kind !== "idle")
+      this.transition(cancel(this.currentFlow));
     this.currentConfirmedBox = undefined;
   }
 
