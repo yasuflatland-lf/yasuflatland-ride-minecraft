@@ -214,8 +214,10 @@ def build():
 
 
 def main(argv):
-    rp = Path(argv[0])
-    outputs = texture_io.Outputs("--check" in argv[1:])
+    generator_cli = load_tool("generator_cli")
+    args = generator_cli.parse_args(argv, __doc__)
+    rp = args.resource_pack
+    outputs = texture_io.Outputs(args.check)
     built = build()
     source_geometry = built.source_geometry["minecraft:geometry"][0]
     outputs.json(Path(__file__).resolve().parent.parent / ".cache/generated/scooter_source.geo.json",
@@ -226,9 +228,7 @@ def main(argv):
     scooter_textures.write(
         outputs, rp, built.fixed.layout, built.fixed.pixels,
         built.paint.layout, built.paint.pixels, built.lit.layout, built.lit.pixels)
-    if "--item-preview" in argv[1:]:
-        preview = Path(argv[argv.index("--item-preview") + 1])
-        outputs.png(preview, 64, 64, lambda x, y: scooter_textures.icon(x // 4, y // 4))
+    generator_cli.write_item_preview(outputs, args, scooter_textures.icon)
     for render_pass, textures, removed in zip(
             (built.fixed, built.paint), (("scooter_fixed",), ("scooter_paint",)),
             built.removals, strict=True):

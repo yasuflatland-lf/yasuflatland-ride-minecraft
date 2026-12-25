@@ -182,14 +182,14 @@ export const loadAtlas = async (python: PythonWorker) =>
   JSON.parse(
     await python.run(
       [
-        "import contextlib, io, json, runpy, sys",
-        "sys.argv = ['tools/gen_camper.py', 'packs/yasu_ride_rp', '--check']",
-        "with contextlib.redirect_stdout(io.StringIO()):",
-        "    camper = runpy.run_path('tools/gen_camper.py')",
-        "atlas = camper['ATLAS']",
-        "ox, oy = camper['LAYOUT'].origin('base')",
+        "import json",
+        "from tool_loader import load_tool",
+        "camper = load_tool('gen_camper')",
+        "built = camper.build()",
+        "atlas = camper.ATLAS",
+        "ox, oy = camper.LAYOUT.origin('base')",
         "regions = [[r.name, ox + r.x, oy + r.y, r.w, r.h] for r in atlas.regions]",
-        "print(json.dumps(dict(sourceBones=camper['camper_bones'], width=camper['LAYOUT'].size[0], height=camper['LAYOUT'].size[1], base=[ox, oy, atlas.width, atlas.height], regions=regions, period=camper['RIB_PERIOD_TEXELS'], texelsPerPx=camper['RIB_TEXELS_PER_PX'], windows=[camper['right_windows'], camper['left_windows']])))",
+        "print(json.dumps(dict(sourceBones=built.bones, width=camper.LAYOUT.size[0], height=camper.LAYOUT.size[1], base=[ox, oy, atlas.width, atlas.height], regions=regions, period=camper.RIB_PERIOD_TEXELS, texelsPerPx=camper.RIB_TEXELS_PER_PX, windows=[camper.right_windows, camper.left_windows])))",
       ].join("\n"),
     ),
   ) as {
