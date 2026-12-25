@@ -1,14 +1,20 @@
 import {
+  type Block,
   BlockPermutation,
   type Dimension,
   type Entity,
 } from "@minecraft/server";
 import { type Cell, cellKey, cellOf } from "../../domain/shared/cells";
-import type { DimensionId } from "../../domain/shared/ids";
-import { type LaidCell, relayCells } from "../../domain/shared/laidCells";
+import { asDimensionId, type DimensionId } from "../../domain/shared/ids";
+import {
+  type LaidCell,
+  litLevel,
+  relayCells,
+} from "../../domain/shared/laidCells";
 import type { Ticks } from "../../domain/shared/ticks";
 import { AIR_BLOCK } from "./identifiers";
-import { isLightBlock } from "./lightBlocks";
+import { isLightBlock, lightBlockId, lightLevelOf } from "./lightBlocks";
+import type { LightClaimant, LightClaims } from "./lightClaims";
 
 /** How one feature's blocks are named, placed, compared, and saved. */
 export interface CellCodec<B> {
@@ -23,6 +29,7 @@ export interface CellCodec<B> {
   same(a: B, b: B): boolean;
   /** The exact block id laid for `block`, light level included (ADR 0115). */
   blockIdOf(block: B): string;
+  lightLevelOf?(block: B): number;
   permutationOf(block: B): BlockPermutation;
 }
 
@@ -62,12 +69,48 @@ export function savedLaidCells<B>(
   }
 }
 
-export class CellLayer<Owner extends string, B> {
+function writeLight(block: Block, level: number): void {
+  if (
+    (block.isAir || isLightBlock(block)) &&
+    lightLevelOf(block.typeId) !== level
+  )
+    block.setPermutation(BlockPermutation.resolve(lightBlockId(level)));
+}
+
+export class CellLayer<Owner extends string, B> implements LightClaimant {
+  private readonly claims?: LightClaims;
   private readonly laid = new Map<Owner, Laid<B>>();
   constructor(
     private readonly codec: CellCodec<B>,
     private readonly recheckTicks: Ticks,
-  ) {}
+    claims?: LightClaims,
+  ) {
+    if (claims && codec.lightLevelOf) {
+      this.claims = claims;
+      claims.join(this);
+    }
+  }
+
+  levelAt(dimensionId: DimensionId, cell: Cell): number | undefined {
+    if (!this.codec.lightLevelOf) return undefined;
+    const key = cellKey(cell);
+    let brightest: number | undefined;
+    for (const entry of this.laid.values()) {
+      for (const held of this.cellsIn(entry, dimensionId)) {
+        if (cellKey(held) === key)
+          brightest = litLevel(brightest, this.codec.lightLevelOf(held.block));
+      }
+    }
+    return brightest;
+  }
+
+  private expectedLevel(dimension: Dimension, cell: LaidCell<B>) {
+    if (!this.claims || !this.codec.lightLevelOf) return undefined;
+    return litLevel(
+      this.codec.lightLevelOf(cell.block),
+      this.claims.brightestOther(this, asDimensionId(dimension.id), cell),
+    );
+  }
 
   /** A restored vehicle can query ownership before its first lay tick. */
   restore(owner: Owner, holder: CellHolder): readonly LaidCell<B>[] {
@@ -245,13 +288,13 @@ export class CellLayer<Owner extends string, B> {
   private lost(dimension: Dimension, cell: LaidCell<B>): boolean {
     try {
       const b = dimension.getBlock(cellOf(cell));
-      return (
-        !!b &&
-        (b.isAir ||
-          (!this.codec.intoAirOnly &&
-            isLightBlock(b) &&
-            b.typeId !== this.codec.blockIdOf(cell.block)))
-      );
+      if (!b) return false;
+      if (b.isAir) return true;
+      if (this.codec.intoAirOnly || !isLightBlock(b)) return false;
+      const expected = this.expectedLevel(dimension, cell);
+      return expected === undefined
+        ? b.typeId !== this.codec.blockIdOf(cell.block)
+        : lightLevelOf(b.typeId) !== expected;
     } catch {
       // Unloaded chunk or outside the world: read it again on a later check.
       return false;
@@ -276,8 +319,13 @@ export class CellLayer<Owner extends string, B> {
         // getBlock may also return undefined for an unloaded chunk; keep the
         // cell then too.
         if (!b) continue;
-        // A replacement block belongs to the player, not the holder.
-        if (b.typeId === this.codec.blockIdOf(c.block)) {
+        const other = this.claims?.brightestOther(
+          this,
+          asDimensionId(entry.dimension.id),
+          c,
+        );
+        if (other !== undefined) writeLight(b, other);
+        else if (b.typeId === this.codec.blockIdOf(c.block)) {
           if (this.codec.intoAirOnly)
             b.setPermutation(BlockPermutation.resolve(AIR_BLOCK));
           else b.setType(AIR_BLOCK);
@@ -306,7 +354,10 @@ export class CellLayer<Owner extends string, B> {
           (this.codec.intoAirOnly || !isLightBlock(b))
         )
           continue;
-        b.setPermutation(this.codec.permutationOf(c.block));
+        const expected = this.expectedLevel(entry.dimension, c);
+        if (expected === undefined)
+          b.setPermutation(this.codec.permutationOf(c.block));
+        else writeLight(b, expected);
         cells.set(cellKey(c), c);
       } catch {
         // Unloaded chunk or outside the world: retry placement on a later tick.

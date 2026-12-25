@@ -5,6 +5,7 @@ import type { RawInput } from "../../../../../src/domain/vehicle/driveInput";
 import { ScooterDrive } from "../../../../../src/domain/vehicle/kinds/scooter/drive";
 import { rollLevel } from "../../../../../src/domain/vehicle/kinds/scooter/lean";
 import { SCOOTER_SPEC } from "../../../../../src/domain/vehicle/kinds/scooter/spec";
+import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
 import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
 import { engineStep } from "../../../../support/engineModel";
 import { waterSensors } from "../../../../support/waterDepth";
@@ -417,4 +418,25 @@ it("lowers the wheels on approach to deep water and returns to car on touchdown"
     y += vy;
   }
   throw new Error("Scooter did not reach the water");
+});
+
+it("keeps the stand up on the jump from the float line to a level shore", () => {
+  const drive = new ScooterDrive(0, {});
+  const depth = SCOOTER_SPEC.floatDraft;
+  const edge = SCOOTER_SPEC.hitboxFront + 0.1;
+  const out = drive.step(
+    { ...idle, moveY: 1 },
+    {
+      ...context(depth),
+      onGround: false,
+      waterAt: (o) => o.z < edge && o.y < depth,
+      solidAt: (o) => o.z >= edge && o.y < depth,
+    },
+  );
+  expect(out.impulse.y).toBe(MOTION.oneStepVelocity);
+  expect(out.commands).toContainEqual({
+    type: "setProperty",
+    name: "stand",
+    value: false,
+  });
 });
