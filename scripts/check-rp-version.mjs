@@ -3,7 +3,7 @@
 // and version, so they would never see the change (ADR 0015).
 // Usage: node scripts/check-rp-version.mjs <previous tag>
 import { execFileSync } from "node:child_process";
-import { pathToFileURL } from "node:url";
+import { git, repoRoot } from "./lib/repo.mjs";
 
 const PACK = "packs/yasu_ride_rp";
 
@@ -21,18 +21,9 @@ export function checkResourcePackVersion({
   return `${PACK} or its generator inputs changed since ${tag}, but its version is ${previous} at ${tag} and ${current} at HEAD; bump header.version, the module version, and the Behavior Pack's dependency on it (ADR 0015)`;
 }
 
-// Pipe stderr so a failing command's error message ends with git's own reason
-// (execFileSync appends captured stderr to "Command failed: git ...").
-export function git(...args) {
-  return execFileSync("git", args, {
-    encoding: "utf8",
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-}
-
 function manifestAt(revision, dir) {
   try {
-    return JSON.parse(git("show", `${revision}:${dir}/manifest.json`));
+    return JSON.parse(git(["show", `${revision}:${dir}/manifest.json`]));
   } catch {
     return undefined;
   }
@@ -63,7 +54,7 @@ print(json.dumps({
 }))
 `,
       ],
-      { input: JSON.stringify(paths), encoding: "utf8" },
+      { cwd: repoRoot, input: JSON.stringify(paths), encoding: "utf8" },
     ),
   );
 }
@@ -76,7 +67,7 @@ function main(tag) {
   const current = manifestAt("HEAD", PACK);
   // Packs keep their UUID across folder renames (the Resource Pack moved to
   // packs/yasu_ride_rp after v0.5.0), so find the previous copy by UUID.
-  const previousDir = git("ls-tree", "-d", "--name-only", tag, "packs/")
+  const previousDir = git(["ls-tree", "-d", "--name-only", tag, "packs/"])
     .split("\n")
     .filter(Boolean)
     .find((dir) => manifestAt(tag, dir)?.header.uuid === current.header.uuid);
@@ -85,7 +76,7 @@ function main(tag) {
     return;
   }
   const changes = resourcePackChanges(
-    git("diff", "--name-only", "--no-renames", "-z", tag, "HEAD")
+    git(["diff", "--name-only", "--no-renames", "-z", tag, "HEAD"])
       .split("\0")
       .filter(Boolean),
   );
@@ -107,6 +98,6 @@ function main(tag) {
   );
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+if (import.meta.main) {
   main(process.argv[2]);
 }

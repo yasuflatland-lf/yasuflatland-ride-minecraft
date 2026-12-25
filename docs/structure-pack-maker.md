@@ -21,7 +21,7 @@ On iPad, open the downloaded `.mcpack` from the Files app with **Share → Minec
 
 To use the pack on a Realm, the Realm owner imports and activates it alongside Yasuflatland Ride in a local world, then uploads that world to the Realm. Follow [Installing on a Realm](installing-on-a-realm.md).
 
-In the world, hold the Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad) to open the picker. Choose your structure from the picker. If it is missing, for example because your version of Yasuflatland Ride does not list announced structures, choose **Type a name** and enter the full identifier shown on the page. Tap a block to aim the structure, then tap the same block again after a short pause or use Paste Place to confirm. See [Placing a structure](items/building-tools.md#placing-a-structure) for the full controls.
+In the world, hold the Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad) to open the picker. Select `Pack: <name>` for your pack, then choose your structure from the list (or select **Back** to return to the pack list). If it is missing, for example because your version of Yasuflatland Ride does not list announced structures, choose **Type a name** and enter the full identifier shown on the page. Tap a block to aim the structure, then tap the same block again after a short pause or use Paste Place to confirm. See [Placing a structure](items/building-tools.md#placing-a-structure) for the full controls.
 
 ## Update a pack
 

@@ -30,8 +30,9 @@ that block while a roof tent is occupied, removing it on every exit path.
   the entity has gone. Parse saved cells defensively. Handle failures per cell
   and log at most one warning per lay or clear operation.
 - `setOccupant` synchronizes the ceiling after updating occupancy. Leaving,
-  folding, host removal or host use, death, logout, dimension change, and expired
-  offline grace all reach occupant clearing or removal. `RoofTentCleanup` and
+  folding, host removal or host use, death, logout, dimension change, and an offline
+  occupant found after a restart all reach occupant clearing or removal.
+  `RoofTentCleanup` and
   the unload handler clear recorded cells before forgetting the tent. Clear
   only cells still holding `yasu_ride:tent_ceiling`, preserving any replacement
   block. Keep cells in unloaded chunks in the record and in the dynamic

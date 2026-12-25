@@ -38,6 +38,21 @@ describe("placing a camp table", () => {
     slot: 1,
   };
 
+  it("refuses when other gear stands in its cells and keeps the item", () => {
+    const world = fakeWorld();
+    world.occupancy.isOccupied.mockReturnValue(true);
+    expect(new PlaceTable(world).execute(cmd)).toBe(false);
+    expect(world.occupancy.isOccupied).toHaveBeenCalledExactlyOnceWith(
+      dimensionId,
+      [
+        { x: 4, y: 8, z: 2 },
+        { x: 5, y: 8, z: 2 },
+      ],
+    );
+    expect(world.consumeItem).not.toHaveBeenCalled();
+    expect(world.spawnTable).not.toHaveBeenCalled();
+  });
+
   it("refuses to stack a second table on the same spot and keeps the item", () => {
     const world = fakeWorld();
     vi.mocked(world.hasTableNear).mockReturnValue(true);

@@ -4,12 +4,11 @@ RGBA alpha is data: alpha 0 is the entity_emissive mask (ADR 0020, 0147).
 """
 
 import math
-import struct
 import sys
-import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import png_codec
 from tool_loader import load_tool
 
 texture_io = load_tool("texture_io")
@@ -56,16 +55,19 @@ def write_png(path, size, data):
 
 
 def read_png(path, size):
-    data = path.read_bytes()
-    pos, compressed = 8, b""
-    while pos < len(data):
-        length = struct.unpack(">I", data[pos : pos + 4])[0]
-        if data[pos + 4 : pos + 8] == b"IDAT":
-            compressed += data[pos + 8 : pos + 8 + length]
-        pos += length + 12
-    raw = zlib.decompress(compressed)
-    stride = size * 4
-    return b"".join(raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)] for y in range(size))
+    width, height, rgba = png_codec.decode_png(path.read_bytes(), str(path))
+    if (width, height) != (size, size):
+        raise ValueError(f"{path}: expected {size}x{size}, got {width}x{height}")
+    return rgba
+
+
+def swatch_pixels(palette: dict, slots: list[str], atlas_size: int, swatch: int) -> bytes:
+    pixels = bytearray()
+    for y in range(atlas_size):
+        for x in range(atlas_size):
+            slot = (y // swatch) * swatch + x // swatch
+            pixels.extend(palette[slots[slot]] if slot < len(slots) else (0, 0, 0, 0))
+    return bytes(pixels)
 
 
 def texture_set_doc(color_name):

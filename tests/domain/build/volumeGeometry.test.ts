@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { boxOf, cellBox, contains } from "../../../src/domain/build/box";
+import { cellBox, contains } from "../../../src/domain/build/box";
 import {
   roofPlacement,
   roofVolume,
@@ -39,7 +39,7 @@ const base = fc
     fc.integer({ min: 1, max: 12 }),
   )
   .map(([min, width, depth]) =>
-    boxOf(
+    cellBox(
       cellOf(min),
       cellOf({
         x: min.x + width - 1,
@@ -142,7 +142,10 @@ describe("heighted geometry", () => {
     "rejects non-roof %s specs in roof geometry",
     (kind) => {
       const spec = {
-        base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+        base: cellBox(
+          cellOf({ x: 0, y: 0, z: 0 }),
+          cellOf({ x: 4, y: 0, z: 4 }),
+        ),
         kind,
         height: 3,
       };
@@ -154,7 +157,7 @@ describe("heighted geometry", () => {
 
   it.each(registeredKinds)("rejects tube fill for %s", (kind) => {
     const spec = {
-      base: boxOf(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
+      base: cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 4, y: 0, z: 4 })),
       kind,
       height: 3,
     };

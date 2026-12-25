@@ -1,4 +1,8 @@
-import { pickerRows } from "../../domain/build/placer/pickerRows";
+import {
+  type PickerFirstStep,
+  packRows,
+  pickerFirstStep,
+} from "../../domain/build/placer/pickerModel";
 import type { StructureInfo } from "../../domain/build/structure/info";
 import type { AnnouncedStructures } from "./ports/announcedStructures";
 import type { PlacerMemory } from "./ports/placerMemory";
@@ -14,19 +18,28 @@ export class ListStructures {
     private readonly announced: Pick<AnnouncedStructures, "names">,
   ) {}
 
-  execute(): StructureInfo[] {
-    const announced = this.announced.names();
-    const announcedNames = new Set<string>(announced);
-    return pickerRows({
+  firstStep(): PickerFirstStep {
+    return pickerFirstStep({
       engine: this.catalog.list(),
-      announced,
+      announced: this.announced.names(),
       typed: this.memory.typedNames(),
-      resolve: (name) => {
-        if (!announcedNames.has(name)) return this.catalog.find(name);
-        if (!this.cache.has(name))
-          this.cache.set(name, this.catalog.find(name));
-        return this.cache.get(name);
-      },
+      resolve: (name) => this.catalog.find(name),
     });
+  }
+
+  rowsOf(pack: string): StructureInfo[] {
+    return packRows(
+      {
+        engine: this.catalog.list(),
+        announced: this.announced.names(),
+        typed: [],
+        resolve: (name) => {
+          if (!this.cache.has(name))
+            this.cache.set(name, this.catalog.find(name));
+          return this.cache.get(name);
+        },
+      },
+      pack,
+    );
   }
 }

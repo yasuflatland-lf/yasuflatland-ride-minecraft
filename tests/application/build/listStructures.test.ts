@@ -26,8 +26,8 @@ it("lists catalog entries and resolves remembered names through the ports", () =
     typedNames: vi.fn(() => [structureHandle("house:gone"), remembered.name]),
   };
   expect(
-    new ListStructures(catalog, memory, { names: () => [] }).execute(),
-  ).toEqual([engine, remembered]);
+    new ListStructures(catalog, memory, { names: () => [] }).firstStep(),
+  ).toEqual({ packs: [], direct: [engine], typed: [remembered] });
   expect(catalog.list).toHaveBeenCalledOnce();
   expect(memory.typedNames).toHaveBeenCalledOnce();
   expect(catalog.find.mock.calls).toEqual([["house:gone"], [remembered.name]]);
@@ -35,7 +35,7 @@ it("lists catalog entries and resolves remembered names through the ports", () =
 
 it("passes announced names to the picker for resolution", () => {
   const entry = {
-    name: structureHandle("pack:cabin"),
+    name: structureHandle("mystructure:cabin"),
     size: { x: 4, y: 5, z: 6 },
   };
   const announced = { names: () => announcedNames("cabin") };
@@ -44,7 +44,9 @@ it("passes announced names to the picker for resolution", () => {
     find: (name: string) => (name === "cabin" ? entry : undefined),
   };
   expect(
-    new ListStructures(catalog, { typedNames: () => [] }, announced).execute(),
+    new ListStructures(catalog, { typedNames: () => [] }, announced).rowsOf(
+      "mystructure",
+    ),
   ).toEqual([entry]);
 });
 
@@ -65,14 +67,19 @@ it("caches announced hits and misses but looks up typed names on every opening",
   const memory = { typedNames: () => [house, structureHandle("house:gone")] };
   const picker = new ListStructures(catalog, memory, announced);
 
-  expect(picker.execute()).toEqual(entries);
-  expect(picker.execute()).toEqual(entries);
-  expect(announced.names).toHaveBeenCalledTimes(2);
+  for (let i = 0; i < 2; i++) {
+    expect(picker.firstStep()).toEqual({
+      packs: ["pack"],
+      direct: [],
+      typed: [entries[1]],
+    });
+    expect(picker.rowsOf("pack")).toEqual([entries[0]]);
+  }
   expect(catalog.find.mock.calls).toEqual([
-    [cabin],
-    ["pack:gone"],
     [house],
     ["house:gone"],
+    [cabin],
+    ["pack:gone"],
     [house],
     ["house:gone"],
   ]);

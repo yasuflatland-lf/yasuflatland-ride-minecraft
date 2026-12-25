@@ -9,17 +9,15 @@ import { BedrockWarpPlayers } from "../../../src/infrastructure/warp/bedrock/bed
 import { BedrockWarpWorld } from "../../../src/infrastructure/warp/bedrock/bedrockWarpWorld";
 import { SystemWarpTicks } from "../../../src/infrastructure/warp/bedrock/systemWarpTicks";
 import { WARP_BLOCK_TYPE } from "../../../src/infrastructure/warp/identifiers";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const game = vi.hoisted(() => ({
-  getEntity: vi.fn(),
-  getDimension: vi.fn(),
-  runTimeout: vi.fn(),
-}));
-vi.mock("@minecraft/server", () => ({
-  world: game,
-  system: game,
-  GameMode: { Creative: "Creative" },
-}));
+const game = fakeBedrock.world;
+const { system } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 beforeEach(() => vi.resetAllMocks());
 const dimensionId = asDimensionId("minecraft:overworld");
 const playerId = asPlayerId("player");
@@ -270,13 +268,13 @@ it("reads the player's name, dimension and fractional position", () => {
 it("waits for the requested tick callback before resolving", async () => {
   const resolved = vi.fn();
   const waiting = new SystemWarpTicks().wait(ticks(7)).then(resolved);
-  expect(game.runTimeout).toHaveBeenCalledExactlyOnceWith(
+  expect(system.runTimeout).toHaveBeenCalledExactlyOnceWith(
     expect.any(Function),
     7,
   );
   await Promise.resolve();
   expect(resolved).not.toHaveBeenCalled();
-  game.runTimeout.mock.calls[0]?.[0]();
+  system.runTimeout.mock.calls[0]?.[0]();
   await waiting;
   expect(resolved).toHaveBeenCalledOnce();
 });

@@ -1,5 +1,6 @@
 import { ScriptEventSource, system } from "@minecraft/server";
 import type { ListStructures } from "../../../application/build/listStructures";
+import { packOf } from "../../../domain/build/placer/structureName";
 import {
   BUILD_NAMESPACE,
   TEST_STRUCTURES_EVENT,
@@ -7,7 +8,7 @@ import {
 } from "../identifiers";
 
 export function registerTestStructures(
-  list: Pick<ListStructures, "execute">,
+  list: Pick<ListStructures, "firstStep" | "rowsOf">,
 ): void {
   system.afterEvents.scriptEventReceive.subscribe(
     (ev) => {
@@ -34,7 +35,15 @@ export function registerTestStructures(
       )
         return;
 
-      const names = new Set<string>(list.execute().map((row) => row.name));
+      const { packs, direct, typed } = list.firstStep();
+      const names = new Set<string>(
+        [...direct, ...typed].map((row) => row.name),
+      );
+      const requested = new Set(request.names.map(packOf));
+      for (const pack of packs) {
+        if (!requested.has(pack)) continue;
+        for (const row of list.rowsOf(pack)) names.add(row.name);
+      }
       const listed = request.names.filter((name) => names.has(name));
       system.sendScriptEvent(
         TEST_STRUCTURES_RESULT_EVENT,

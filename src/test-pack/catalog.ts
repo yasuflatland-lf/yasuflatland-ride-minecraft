@@ -550,6 +550,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "gear_overlap_refused",
+    file: "gearOverlap",
+    ticks: 18,
+    features: ["camp", "resort"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
     name: "resort_gear_overlap",
     file: "resortGearOverlap",
     ticks: 10,
@@ -906,7 +916,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
   {
     name: "roof_tent_course",
     file: "roofTent",
-    ticks: 80, // Estimate until the first BDS run.
+    ticks: 95, // Estimate until the first BDS run.
     features: ["camp", "vehicle:suv", "vehicle:camper"],
     isolation: "lane",
     needsArena: true,
@@ -2006,6 +2016,17 @@ export const CATALOG: readonly ScenarioSpec[] = [
     name: "tent_fold_legacy",
     file: "tent",
     ticks: 25, // Estimate including the pitch retry window until the first BDS run.
+    features: ["camp"],
+    isolation: "lane",
+    group: "tent",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 0,
+  },
+  {
+    name: "tent_registry_rebuild",
+    file: "tent",
+    ticks: 68, // Up to 20 to pitch, 40 to rebuild, 6 for hits and 2 to reset.
     features: ["camp"],
     isolation: "lane",
     group: "tent",

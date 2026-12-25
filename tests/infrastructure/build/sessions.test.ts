@@ -1,11 +1,11 @@
 import * as fc from "fast-check";
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
 import { EndPasting } from "../../../src/application/build/endPasting";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { Debounces } from "../../../src/domain/shared/debounce";
@@ -24,24 +24,14 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
-const engine = vi.hoisted(() => {
-  const handlers = new Map<string, (event: unknown) => void>();
-  const event = (name: string) => ({
-    subscribe: (handler: (event: unknown) => void) =>
-      handlers.set(name, handler),
-  });
-  return { handlers, event };
-});
-vi.mock("@minecraft/server", () => ({
-  world: {
-    afterEvents: {
-      playerLeave: engine.event("leave"),
-      playerDimensionChange: engine.event("dimension"),
-      entityDie: engine.event("die"),
-    },
-  },
-}));
+const { events } = fakeBedrock;
+
+vi.mock("@minecraft/server", async () =>
+  (await import("../../support/fakeBedrock")).fakeBedrockModule(),
+);
+beforeEach(() => resetFakeBedrock());
 
 // Kept separate so the death/dimension assumption can be reverted (ADR 0203, Decision 5).
 it("discards the clipboard and confirmed box on death and dimension change in every flow", async () => {
@@ -73,7 +63,7 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
           const undoDebounce = new Debounces<PlayerId>(ticks(10));
           new CopyBox(repo, structures, new FakeFeedback()).execute({
             playerId: id,
-            selection: selectionOf(overworld, boxOf(at, at), AIR),
+            selection: selectionOf(overworld, cellBox(at, at), AIR),
             facing: "east",
           });
           session.finishEdit(
@@ -91,7 +81,7 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
           );
           if (kind !== "pasteAim") {
             if (kind === "idle")
-              session.confirmBox(selectionOf(overworld, boxOf(at, at), AIR));
+              session.confirmBox(selectionOf(overworld, cellBox(at, at), AIR));
             else session.startNewCopy();
             if (kind === "point1")
               startAt(session, {
@@ -109,6 +99,7 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
           expect(pasteDebounce.press(id, 0)).toBe(true);
           expect(rotateDebounce.press(id, 0)).toBe(true);
           expect(undoDebounce.press(id, 0)).toBe(true);
+          events.clear();
           registerSessions(
             new EndBuildSession(repo, new FakeTapTargets(), new PressGaps()),
             new EndPasting(repo),
@@ -118,10 +109,15 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
             undoDebounce,
             vi.fn(),
           );
-          engine.handlers.get(event)?.({
-            player: { id },
-            deadEntity: { id, typeId: "minecraft:player" },
-          });
+          events.fire(
+            event === "dimension"
+              ? "world.afterEvents.playerDimensionChange"
+              : "world.afterEvents.entityDie",
+            {
+              player: { id },
+              deadEntity: { id, typeId: "minecraft:player" },
+            },
+          );
           expect(session.flow).toEqual({ kind: "idle" });
           expect(session.clipboard).toBeUndefined();
           expect(structures.live.size).toBe(0);
@@ -150,14 +146,14 @@ it("ignores non-player deaths and drops the session, history and all debounces o
   const at = cellOf({ x: 0, y: 0, z: 0 });
   new CopyBox(repo, structures, new FakeFeedback()).execute({
     playerId: id,
-    selection: selectionOf(overworld, boxOf(at, at), AIR),
+    selection: selectionOf(overworld, cellBox(at, at), AIR),
     facing: "east",
   });
-  const handle = structures.capture(overworld, boxOf(at, at), id, "exact");
+  const handle = structures.capture(overworld, cellBox(at, at), id, "exact");
   if (handle === "tooLarge" || handle === "unreadable") throw new Error(handle);
   session.recordSnapshot({
     dimensionId: overworld,
-    box: boxOf(at, at),
+    box: cellBox(at, at),
     handle,
   });
   expect(structures.live.size).toBe(2);
@@ -183,14 +179,16 @@ it("ignores non-player deaths and drops the session, history and all debounces o
     undoDebounce,
     onPlayerLeave,
   );
-  engine.handlers.get("die")?.({ deadEntity: { id, typeId: "minecraft:pig" } });
+  events.fire("world.afterEvents.entityDie", {
+    deadEntity: { id, typeId: "minecraft:pig" },
+  });
   expect(session.flow.kind).toBe("selected");
   expect(session.clipboard).toBe(clipboard);
   expect(debounce.press(id, 0)).toBe(true);
   expect(pasteDebounce.press(id, 0)).toBe(true);
   expect(rotateDebounce.press(id, 0)).toBe(true);
   expect(undoDebounce.press(id, 0)).toBe(true);
-  engine.handlers.get("leave")?.({ playerId: id });
+  events.fire("world.afterEvents.playerLeave", { playerId: id });
   expect(repo.get(id)).toBeUndefined();
   expect(targets.placements.has(id)).toBe(false);
   expect(pressGaps.note(id, 0)).toBe(Number.POSITIVE_INFINITY);

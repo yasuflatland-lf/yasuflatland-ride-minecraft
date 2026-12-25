@@ -4,7 +4,8 @@ import {
 } from "../../domain/resort/furniture";
 import type { FurnitureId } from "../../domain/resort/ids";
 import type { PlayerId } from "../../domain/shared/ids";
-import { TakeBackByHits } from "../shared/takeBackByHits";
+import { gearTakeBack } from "../shared/gearTakeBack";
+import type { TakeBackByHits } from "../shared/takeBackByHits";
 import type { FurnitureTakeBackWorld } from "./ports/furnitureWorld";
 
 type FurnitureRefusal = "occupied" | "somethingOnTop";
@@ -22,8 +23,13 @@ export class TakeBackFurniture {
     if (kind === undefined) return;
     let takeBack = this.takeBackByKind.get(kind);
     if (!takeBack) {
-      takeBack = new TakeBackByHits({
+      takeBack = gearTakeBack({
         rule: FURNITURE_SPEC[kind].recovery,
+        returns: this.world,
+        remove: (id) => this.world.remove(id),
+        showHitsLeft: (_id, player, left) =>
+          this.world.showHitsLeft(player, left),
+        showTaken: (player) => this.world.showTaken(player),
         refusal: (id) => {
           if (this.world.isOccupied(id)) return "occupied";
           if (this.world.somethingOnTop(id) || this.world.blockAboveTop(id))
@@ -32,14 +38,6 @@ export class TakeBackFurniture {
         },
         showRefusal: (player, reason) => this.world.showRefused(player, reason),
         release: (id) => this.world.clearTop(id),
-        itemReturnOf: (id, player) => this.world.itemReturnOf(id, player),
-        returnItem: (itemReturn) => this.world.returnItem(itemReturn),
-        remove: (id) => this.world.remove(id),
-        feedback: {
-          remaining: (_id, player, left) =>
-            this.world.showHitsLeft(player, left),
-          taken: (_id, player) => this.world.showTaken(player),
-        },
       });
       this.takeBackByKind.set(kind, takeBack);
     }

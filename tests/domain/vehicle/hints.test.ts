@@ -162,7 +162,7 @@ describe("hintAt", () => {
           else
             expect(hint).toEqual({
               name: `bumper_${s.controls}`,
-              with: [{ number: SPEC.hitsToBreak }, vehicle],
+              with: [{ number: SPEC.takeBack.hits }, vehicle],
             });
         },
       ),
@@ -185,7 +185,7 @@ describe("hintAt", () => {
             ? undefined
             : {
                 name: `bumper_${s.controls}`,
-                with: [{ number: SPEC.hitsToBreak }, { vehicle: "camper" }],
+                with: [{ number: SPEC.takeBack.hits }, { vehicle: "camper" }],
               },
         );
       }),

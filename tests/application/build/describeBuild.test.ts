@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
-import { boxOf } from "../../../src/domain/build/box";
+import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
@@ -38,7 +38,7 @@ it("reports every flow, clipboard presence and domain paste entries without chan
         if (clipboard)
           holdClipboard(
             session,
-            structureClipboard(boxOf(cell, cell), () => stone),
+            structureClipboard(cellBox(cell, cell), () => stone),
           );
         if (history)
           session.finishEdit(

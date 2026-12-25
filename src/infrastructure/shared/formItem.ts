@@ -2,6 +2,16 @@ import { type Entity, type Player, system, world } from "@minecraft/server";
 import { asPlayerId, type PlayerId } from "../../domain/shared/ids";
 import type { FormGuard } from "./formGuard";
 
+const formItems = new Set<string>();
+
+export function declareFormItem(typeId: string): void {
+  formItems.add(typeId);
+}
+
+export function opensOwnForm(typeId: string | undefined): boolean {
+  return typeId !== undefined && formItems.has(typeId);
+}
+
 interface FormItem {
   readonly typeId: string;
   readonly guard: FormGuard;
@@ -12,6 +22,7 @@ interface FormItem {
 
 export function registerFormItem(item: FormItem): void {
   const { guard, typeId } = item;
+  declareFormItem(typeId);
   const open = (player: Player) => {
     if (!player.isValid) return;
     const playerId = asPlayerId(player.id);
