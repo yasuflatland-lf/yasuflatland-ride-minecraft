@@ -367,6 +367,26 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 1,
   },
   {
+    name: "scooter_shore_level",
+    file: "scooter",
+    ticks: 134,
+    features: ["vehicle:scooter"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
+    name: "scooter_shore_step",
+    file: "scooter",
+    ticks: 139,
+    features: ["vehicle:scooter"],
+    isolation: "lane",
+    needsArena: true,
+    needsPlayer: false,
+    vehicles: 1,
+  },
+  {
     name: "scooter_water_float",
     file: "scooter",
     ticks: 205, // Estimate until the first BDS run.
