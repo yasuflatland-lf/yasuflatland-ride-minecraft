@@ -11,6 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from tool_loader import load_tool
+from vec3 import cross, dot, sub
 
 cube_tilt = load_tool("cube_tilt")
 ROOT = Path(__file__).resolve().parent.parent
@@ -19,18 +20,6 @@ RP = ROOT / "packs/yasu_ride_rp"
 SLOTS = {"dashboard_center": (4.2, 35, -53.057, 7, 4.73),
          "dashboard_left": (11.9, 35, -52.441, 7, 3.50)}
 EPS = 1e-6
-
-
-def dot(a, b):
-    return sum(x * y for x, y in zip(a, b))
-
-
-def sub(a, b):
-    return [x - y for x, y in zip(a, b)]
-
-
-def cross(a, b):
-    return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]
 
 
 def intersects(a, b):
