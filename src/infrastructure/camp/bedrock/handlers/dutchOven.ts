@@ -11,12 +11,12 @@ import { asFirePitId } from "../../../../domain/camp/firePit";
 import { DUTCH_OVEN_SPEC } from "../../../../domain/camp/spec";
 import { asPlayerId, type PlayerId } from "../../../../domain/shared/ids";
 import { TickScopedSet } from "../../../../domain/shared/tickScoped";
-import { allDimensions } from "../../../shared/dimensions";
+import { allDimensions } from "../../../shared/engine/dimensions";
 import {
   type PlaceHostedOnTop,
   registerHostedOnTop,
-} from "../../../shared/tableTop/hosted";
-import type { TopHostRegistry } from "../../../shared/tableTop/registry";
+} from "../../../shared/gear/tableTop/hosted";
+import type { TopHostRegistry } from "../../../shared/gear/tableTop/registry";
 import {
   DUTCH_OVEN_ITEM,
   DUTCH_OVEN_SIMMERING_PROPERTY,

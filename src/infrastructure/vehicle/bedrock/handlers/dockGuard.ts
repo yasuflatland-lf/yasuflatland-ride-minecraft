@@ -1,6 +1,6 @@
 import type { Cell } from "../../../../domain/shared/cells";
 import type { DimensionId, VehicleId } from "../../../../domain/shared/ids";
-import { registerLaidBlockGuard } from "../../../shared/laidBlockGuard";
+import { registerLaidBlockGuard } from "../../../shared/laid/laidBlockGuard";
 
 export function registerDockGuard(
   dockBlockOwner: (

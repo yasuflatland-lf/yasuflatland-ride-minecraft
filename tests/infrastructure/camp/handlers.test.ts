@@ -68,7 +68,7 @@ import {
   HEADLIGHT_SWITCH_TYPE,
   NAMESPACE,
 } from "../../../src/infrastructure/shared/identifiers";
-import type { CellLayer } from "../../../src/infrastructure/shared/laidCells";
+import type { CellLayer } from "../../../src/infrastructure/shared/laid/laidCells";
 import { TEST_PLACER } from "../../../src/infrastructure/shared/testHooks/freePayment";
 import { lanternCell } from "../../../src/test-pack/scenarios/support/tentContract";
 import { campTopHosts } from "../../support/campTopHosts";

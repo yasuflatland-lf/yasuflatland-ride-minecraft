@@ -16,9 +16,9 @@ import {
   unknownTentAction,
 } from "../../../../domain/camp/tentRegistry";
 import { asDimensionId } from "../../../../domain/shared/ids";
-import { chunkLoadedAt } from "../../../shared/blocks";
-import { allDimensions } from "../../../shared/dimensions";
-import type { CellLayer } from "../../../shared/laidCells";
+import { chunkLoadedAt } from "../../../shared/engine/blocks";
+import { allDimensions } from "../../../shared/engine/dimensions";
+import type { CellLayer } from "../../../shared/laid/laidCells";
 import { TENT_TYPE } from "../../identifiers";
 import type { DynamicPropertyTentRegistry } from "../../persistence/tentRegistry";
 

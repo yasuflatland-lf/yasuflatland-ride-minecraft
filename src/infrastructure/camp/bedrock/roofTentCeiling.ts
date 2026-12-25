@@ -4,7 +4,7 @@ import { asRoofTentId, type RoofTentId } from "../../../domain/camp/ids";
 import { roofTentCeilingCells } from "../../../domain/camp/roofTent/ceiling";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
-import { SingleBlockLayer } from "../../shared/laidBlockLayer";
+import { SingleBlockLayer } from "../../shared/laid/laidBlockLayer";
 import { ROOF_TENT_CEILING_PROPERTY, TENT_CEILING_BLOCK } from "../identifiers";
 import { roofTentEntity, roofTentShell } from "./bedrockRoofTentWorld";
 import type { RoofTentOccupants } from "./roofTentOccupants";

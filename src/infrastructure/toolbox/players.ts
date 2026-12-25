@@ -1,7 +1,7 @@
 import { GameMode } from "@minecraft/server";
 import type { ToolboxPlayers } from "../../application/toolbox/ports";
 import { asPlayerId } from "../../domain/shared/ids";
-import { playerById } from "../shared/players";
+import { playerById } from "../shared/engine/players";
 
 export const toolboxPlayers: ToolboxPlayers = {
   near(playerId, radius) {

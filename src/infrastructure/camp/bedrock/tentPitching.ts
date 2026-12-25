@@ -17,11 +17,11 @@ import {
 } from "../../../domain/camp/tent";
 import type { Cell } from "../../../domain/shared/cells";
 import type { DimensionId } from "../../../domain/shared/ids";
-import { safeBlockAt } from "../../shared/blocks";
-import { dimensionById } from "../../shared/dimensions";
+import { safeBlockAt } from "../../shared/engine/blocks";
+import { dimensionById } from "../../shared/engine/dimensions";
 import { AIR_BLOCK, NAMESPACE } from "../../shared/identifiers";
-import type { CellLayer } from "../../shared/laidCells";
-import { isLightBlock } from "../../shared/lightBlocks";
+import type { CellLayer } from "../../shared/laid/laidCells";
+import { isLightBlock } from "../../shared/laid/lightBlocks";
 import { TENT_TYPE } from "../identifiers";
 import type { DynamicPropertyTentRegistry } from "../persistence/tentRegistry";
 import type { TentSpace } from "./tentSpace";

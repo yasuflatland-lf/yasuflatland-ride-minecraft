@@ -51,8 +51,8 @@ import { BUILD_SPEC } from "../../domain/build/spec";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
 import { consoleLogger } from "../shared/consoleLogger";
-import { declareFormItem } from "../shared/formItem";
-import { registerSwitchRouter } from "../shared/switchRouter";
+import { declareFormItem } from "../shared/forms/formItem";
+import { registerSwitchRouter } from "../shared/switches/switchRouter";
 import { type AimOverride, BedrockAimReader } from "./bedrock/bedrockAimReader";
 import { BedrockBlockWorld } from "./bedrock/bedrockBlockWorld";
 import { BedrockBuildPlayers } from "./bedrock/bedrockBuildPlayers";
@@ -193,6 +193,7 @@ export function installBuild(deps: {
   const listStructures = new ListStructures(catalog, memory, announced);
   const loadStructure = new LoadStructure(repo, catalog, memory, feedback);
   const menuCases = {
+    listStructures,
     liftPlacement: new LiftPlacement(repo, memory),
     loadStructure,
     openSelectionMenu: new OpenSelectionMenu(repo),
@@ -204,13 +205,7 @@ export function installBuild(deps: {
     feedback,
     refresh: (id, tick = system.currentTick) => preview.refresh(id, tick),
   });
-  const menus = new BedrockBuildMenus(
-    repo,
-    menuChoices,
-    blocks,
-    listStructures,
-    feedback,
-  );
+  const menus = new BedrockBuildMenus(repo, menuChoices);
   const pressPasteAim = new PressPasteAim(
     repo,
     cases.pasteAt,

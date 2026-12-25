@@ -3,7 +3,7 @@ import type { Repaint } from "../../../../application/shared/repaint";
 import { asTentId, type TentId } from "../../../../domain/camp/tent";
 import type { Cell } from "../../../../domain/shared/cells";
 import type { DimensionId } from "../../../../domain/shared/ids";
-import { subscribeGearHits } from "../../../shared/gearHits";
+import { subscribeGearHits } from "../../../shared/gear/gearHits";
 import { TENT_TYPE } from "../../identifiers";
 
 export function registerTentHits(

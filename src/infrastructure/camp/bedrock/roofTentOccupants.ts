@@ -24,10 +24,10 @@ import {
 } from "../../../domain/shared/ids";
 import { staysNearGear } from "../../../domain/shared/seatReturn";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { loadedEntityIds } from "../../shared/entities";
+import { loadedEntityIds } from "../../shared/engine/entities";
+import { playerById, showActionBar } from "../../shared/engine/players";
+import { ejectTo, makeSafeStand } from "../../shared/gear/seating";
 import { messageKey, NAMESPACE } from "../../shared/identifiers";
-import { playerById, showActionBar } from "../../shared/players";
-import { ejectTo, makeSafeStand } from "../../shared/seating";
 import {
   ROOF_TENT_EXIT_PROPERTY,
   ROOF_TENT_FLAP_OPEN_PROPERTY,

@@ -4,7 +4,7 @@ import { BEACH_CHAIR_SPEC } from "../../../src/domain/resort/spec";
 import { BedrockBeachChairWorld } from "../../../src/infrastructure/resort/bedrock/bedrockBeachChairWorld";
 import { registerBeachChairLifecycle } from "../../../src/infrastructure/resort/bedrock/handlers/beachChairLifecycle";
 import { BEACH_CHAIR } from "../../../src/infrastructure/resort/identifiers";
-import { TopHostRegistry } from "../../../src/infrastructure/shared/tableTop/registry";
+import { TopHostRegistry } from "../../../src/infrastructure/shared/gear/tableTop/registry";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
 const { system } = fakeBedrock;

@@ -1,6 +1,6 @@
 import { type Entity, world } from "@minecraft/server";
 import type { TentId } from "../../../domain/camp/tent";
-import { entityOfType } from "../../shared/entities";
+import { entityOfType } from "../../shared/engine/entities";
 import { TENT_LANTERN_PROPERTY, TENT_TYPE } from "../identifiers";
 
 /** The tent's entity while it is loaded and still a tent. */

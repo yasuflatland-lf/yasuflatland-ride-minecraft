@@ -3,7 +3,7 @@ import type { HitGasLantern } from "../../../application/camp/hitGasLantern";
 import type { PlaceItemOnTop } from "../../../application/camp/placeItemOnTop";
 import type { SwitchGasLantern } from "../../../application/camp/switchGasLantern";
 import { asGasLanternId } from "../../../domain/camp/gasLantern";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import { GAS_LANTERN_TYPE } from "../identifiers";
 import { placeTestItemOnTable, placeTestItemOnTop } from "./hostedOnTop";
 import {

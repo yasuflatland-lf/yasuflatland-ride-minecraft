@@ -54,7 +54,11 @@ export function registerTestEdit(
   previewAim?: { aim: TestAimReader; preview: ShowPreview },
 ): void {
   const chooseFromMenu = new Map([
-    ["shape", choices.chooseShape.bind(choices)],
+    [
+      "shape",
+      (id: PlayerId, entry: string, tick: number) =>
+        choices.tryChooseShape(id, entry, tick) !== undefined,
+    ],
     ["contents", choices.chooseContents.bind(choices)],
     ["stairContents", choices.chooseStairContents.bind(choices)],
     ["terrace", choices.chooseTerrace.bind(choices)],
@@ -67,7 +71,7 @@ export function registerTestEdit(
     [
       "placer",
       (id: PlayerId, entry: string) =>
-        choices.choosePlacer(id, entry) !== false,
+        choices.tryChoosePlacer(id, entry) !== undefined,
     ],
     ["paste", choices.choosePaste.bind(choices)],
   ]);

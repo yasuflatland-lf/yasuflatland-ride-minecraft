@@ -13,7 +13,7 @@ import type { PreviewSet } from "../../../domain/build/preview/preview";
 import { BUILD_SPEC } from "../../../domain/build/spec";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { playerById } from "../../shared/players";
+import { playerById } from "../../shared/engine/players";
 import { BUILD_MESSAGE } from "../identifiers";
 import {
   MARKER_COLORS,

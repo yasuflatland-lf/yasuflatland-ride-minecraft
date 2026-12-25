@@ -36,7 +36,7 @@ import { SPEC } from "../../../../src/domain/vehicle/spec";
 import type { VehicleRepository } from "../../../../src/domain/vehicle/vehicleRepository";
 import { PAINT_BY_DYE } from "../../../../src/infrastructure/shared/dyes";
 import { HEADLIGHT_SWITCH_TYPE } from "../../../../src/infrastructure/shared/identifiers";
-import type { SwitchTarget } from "../../../../src/infrastructure/shared/switchRouter";
+import type { SwitchTarget } from "../../../../src/infrastructure/shared/switches/switchRouter";
 import { registerDockGuard } from "../../../../src/infrastructure/vehicle/bedrock/handlers/dockGuard";
 import {
   BOOSTER_TYPE,

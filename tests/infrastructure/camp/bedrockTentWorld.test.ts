@@ -38,7 +38,7 @@ import {
   TENT_WALL_BLOCK,
 } from "../../../src/infrastructure/camp/identifiers";
 import type { DynamicPropertyTentRegistry } from "../../../src/infrastructure/camp/persistence/tentRegistry";
-import type { CellLayer } from "../../../src/infrastructure/shared/laidCells";
+import type { CellLayer } from "../../../src/infrastructure/shared/laid/laidCells";
 import { defined } from "../../support/defined";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 

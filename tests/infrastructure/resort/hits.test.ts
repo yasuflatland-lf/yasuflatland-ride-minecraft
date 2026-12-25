@@ -9,7 +9,7 @@ import {
   BEACH_PARASOL,
   BEACH_PARASOL_ITEM,
 } from "../../../src/infrastructure/resort/identifiers";
-import { giveItemReturn } from "../../../src/infrastructure/shared/itemReturns";
+import { giveItemReturn } from "../../../src/infrastructure/shared/gear/itemReturns";
 import { fakeBedrock, resetFakeBedrock } from "../../support/fakeBedrock";
 
 const pending: (() => void)[] = [];

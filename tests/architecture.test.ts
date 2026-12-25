@@ -530,6 +530,33 @@ describe("dependency-cruiser rules (ADR 0065)", () => {
       [],
     ],
     [
+      "shared engine importing the gear framework",
+      {
+        "src/infrastructure/shared/engine/blocks.ts":
+          importX("../gear/gearEntity"),
+        "src/infrastructure/shared/gear/gearEntity.ts": EXPORTS_X,
+      },
+      ["shared-engine-is-a-leaf", "shared-gear-is-top"],
+    ],
+    [
+      "laid blocks importing the gear framework",
+      {
+        "src/infrastructure/shared/laid/laidCells.ts":
+          importX("../gear/gearEntity"),
+        "src/infrastructure/shared/gear/gearEntity.ts": EXPORTS_X,
+      },
+      ["shared-gear-is-top"],
+    ],
+    [
+      "gear framework importing engine access",
+      {
+        "src/infrastructure/shared/gear/gearEntity.ts":
+          importX("../engine/blocks"),
+        "src/infrastructure/shared/engine/blocks.ts": EXPORTS_X,
+      },
+      [],
+    ],
+    [
       "bootstrap wires features",
       {
         "src/infrastructure/bootstrap.ts": importX("./vehicle/install"),

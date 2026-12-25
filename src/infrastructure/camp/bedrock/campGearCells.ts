@@ -6,7 +6,7 @@ import {
   type GroundGearKind,
 } from "../../../domain/camp/gearCells";
 import { asRoofTentId } from "../../../domain/camp/ids";
-import type { GearCellSource } from "../../shared/gearOccupancy";
+import type { GearCellSource } from "../../shared/gear/gearOccupancy";
 import {
   CAMP_TABLE_TYPE,
   CHAIR_KIND_BY_TYPE,

@@ -7,9 +7,9 @@ import {
   FULL_LIGHT_LEVEL,
   type LitCell,
 } from "../../../domain/vehicle/lighting/headlights";
-import { type CellCodec, CellLayer } from "../../shared/laidCells";
-import { lightCellCodec } from "../../shared/lightCells";
-import type { LightClaims } from "../../shared/lightClaims";
+import { type CellCodec, CellLayer } from "../../shared/laid/laidCells";
+import { lightCellCodec } from "../../shared/laid/lightCells";
+import type { LightClaims } from "../../shared/laid/lightClaims";
 import { LIT_CELLS_PROPERTY } from "./identifiers";
 
 function upgradeLitCell(saved: unknown): unknown {

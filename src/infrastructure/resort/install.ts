@@ -23,13 +23,13 @@ import { parasolFootCells } from "../../domain/resort/parasolPose";
 import { BEACH_CHAIR_SPEC, PARASOL_SPEC } from "../../domain/resort/spec";
 import { consoleLogger } from "../shared/consoleLogger";
 import { BedrockVariantPaintWorld } from "../shared/dyes";
-import type { GearOccupancyRegistry } from "../shared/gearOccupancy";
+import type { GearOccupancyRegistry } from "../shared/gear/gearOccupancy";
 import {
   BedrockStarterItemWorld,
   registerStarterItem,
-} from "../shared/starterItem";
-import type { PlaceHostedOnTop } from "../shared/tableTop/hosted";
-import type { TopHostRegistry } from "../shared/tableTop/registry";
+} from "../shared/gear/starterItem";
+import type { PlaceHostedOnTop } from "../shared/gear/tableTop/hosted";
+import type { TopHostRegistry } from "../shared/gear/tableTop/registry";
 import { BedrockBeachChairWorld } from "./bedrock/bedrockBeachChairWorld";
 import { BedrockFurnitureWorld } from "./bedrock/bedrockFurnitureWorld";
 import {

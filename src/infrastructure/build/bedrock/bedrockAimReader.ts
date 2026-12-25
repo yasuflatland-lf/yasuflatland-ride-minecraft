@@ -5,8 +5,8 @@ import { BUILD_SPEC } from "../../../domain/build/spec";
 import { cellOf } from "../../../domain/shared/cells";
 import { asDimensionId, type PlayerId } from "../../../domain/shared/ids";
 import type { Vec3 } from "../../../domain/shared/vec";
-import { blockFaceOf } from "../../shared/faces";
-import { playerById } from "../../shared/players";
+import { blockFaceOf } from "../../shared/engine/faces";
+import { playerById } from "../../shared/engine/players";
 
 export function readInputKind(readMode: () => unknown): InputKind {
   try {

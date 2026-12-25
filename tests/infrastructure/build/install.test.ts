@@ -181,7 +181,7 @@ it.each([false, true])(
     pressBlock(feet);
     expect(
       build.menuChoices.chooseShape(playerId, "fill", fakeBedrock.tick),
-    ).toBe(true);
+    ).toBe("done");
     for (const [tick] of vi.mocked(system.runInterval).mock.calls) tick();
     const session = build.repo.get(playerId);
     expect(isProtected).toHaveBeenCalledWith(dimensionId, feet);
@@ -357,7 +357,7 @@ it("uses the supplied test corner and reports the selection menu only on a later
 it("declares every build tool that handles item use during installation", async () => {
   vi.resetModules();
   const { opensOwnForm } = await import(
-    "../../../src/infrastructure/shared/formItem"
+    "../../../src/infrastructure/shared/forms/formItem"
   );
   const { installBuild } = await import(
     "../../../src/infrastructure/build/install"

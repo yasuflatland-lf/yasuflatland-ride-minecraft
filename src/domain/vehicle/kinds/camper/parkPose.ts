@@ -1,22 +1,18 @@
 import { type Cell, cellOf } from "../../../shared/cells";
 import { snapYaw } from "../../../shared/facing";
+import { rowHoldingFeet } from "../../../shared/footRow";
 import { forward, leftOf, type Vec2, type Vec3 } from "../../../shared/vec";
 import type { HoldPose } from "../../dock/floor";
 import type { LocalCell } from "./furniture";
-
-// Feet resting on a block top can read a hair below it.
-const FEET_EPSILON = 0.01;
-
-// Path, farmland, mud and soul sand tops need the floor in the next cell (ADR 0068).
-const LOW_GROUND_THRESHOLD = 0.85;
+import { CAMPER_SPEC } from "./spec";
 
 export function parkPose(location: Vec3, yaw: number): HoldPose {
   return {
     x: Math.floor(location.x) + 0.5,
     y:
-      location.y >= Math.floor(location.y) + LOW_GROUND_THRESHOLD
+      location.y >= Math.floor(location.y) + CAMPER_SPEC.parkLowGround
         ? Math.ceil(location.y) + 0
-        : Math.floor(location.y + FEET_EPSILON),
+        : rowHoldingFeet(location.y, CAMPER_SPEC.parkFeetSlack),
     z: Math.floor(location.z) + 0.5,
     yaw: snapYaw(yaw),
   };

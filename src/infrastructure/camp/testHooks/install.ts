@@ -14,7 +14,7 @@ import type { SwitchLantern } from "../../../application/camp/switchLantern";
 import type { TakeDownTent } from "../../../application/camp/takeDownTent";
 import type { UseTentFlap } from "../../../application/camp/useTentFlap";
 import type { VehicleHostLookup } from "../../../application/shared/ports/vehicleHost";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
 import { freeOfCharge } from "../../shared/testHooks/freePayment";
 import type { BedrockRoofTentOccupantWorld } from "../bedrock/bedrockRoofTentOccupantWorld";
 import type { BedrockRoofTentWorld } from "../bedrock/bedrockRoofTentWorld";

@@ -24,18 +24,18 @@ import {
   overlaps,
   type TopRect,
 } from "../../../domain/shared/tableTop";
-import { blockIn, safeBlockAt } from "../../shared/blocks";
+import { blockIn, safeBlockAt } from "../../shared/engine/blocks";
+import { isCreative, playerById } from "../../shared/engine/players";
 import {
   gearAdapter,
   gearFeedback,
   gearGroundChecks,
   spawnIn,
-} from "../../shared/gearEntity";
-import { BedrockGroundCells, paidItem } from "../../shared/groundCells";
-import { SingleBlockLayer } from "../../shared/laidBlockLayer";
-import { isCreative, playerById } from "../../shared/players";
-import { playerRiderOf } from "../../shared/seating";
-import type { TopHostRegistry } from "../../shared/tableTop/registry";
+} from "../../shared/gear/gearEntity";
+import { BedrockGroundCells, paidItem } from "../../shared/gear/groundCells";
+import { playerRiderOf } from "../../shared/gear/seating";
+import type { TopHostRegistry } from "../../shared/gear/tableTop/registry";
+import { SingleBlockLayer } from "../../shared/laid/laidBlockLayer";
 import {
   DINING_TABLE_TOP,
   FURNITURE_IDS,

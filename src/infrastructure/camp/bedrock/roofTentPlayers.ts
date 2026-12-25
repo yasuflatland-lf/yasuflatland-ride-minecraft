@@ -1,5 +1,5 @@
 import type { RoofTentPlayers } from "../../../application/camp/ports/roofTentPlayers";
-import { playerById, showActionBar } from "../../shared/players";
+import { playerById, showActionBar } from "../../shared/engine/players";
 import { ROOF_TENT_SEATED_HINT, ROOF_TENT_SNEAK_HINT } from "../identifiers";
 
 export const bedrockRoofTentPlayers: RoofTentPlayers = {

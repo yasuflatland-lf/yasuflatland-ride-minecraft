@@ -4,8 +4,8 @@ import type { PlaceFirePit } from "../../../../application/camp/placeFirePit";
 import type { ToggleFirePit } from "../../../../application/camp/toggleFirePit";
 import { asFirePitId, type FirePitId } from "../../../../domain/camp/firePit";
 import type { PlayerId } from "../../../../domain/shared/ids";
-import { allDimensions } from "../../../shared/dimensions";
-import { subscribeGearInteract } from "../../../shared/gearInteract";
+import { allDimensions } from "../../../shared/engine/dimensions";
+import { subscribeGearInteract } from "../../../shared/gear/gearInteract";
 import {
   FIRE_PIT_IGNITER_ITEM,
   FIRE_PIT_ITEM,

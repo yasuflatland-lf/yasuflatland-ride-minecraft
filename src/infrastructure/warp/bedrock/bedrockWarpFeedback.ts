@@ -2,7 +2,7 @@ import type { RawMessage } from "@minecraft/server";
 import type { WarpFeedback } from "../../../application/warp/ports/feedback";
 import type { PlayerId } from "../../../domain/shared/ids";
 import type { WarpPoint } from "../../../domain/warp/warpPoint";
-import { playerById } from "../../shared/players";
+import { playerById } from "../../shared/engine/players";
 import { WARP_MESSAGE } from "../messages";
 
 function showMessage(playerId: PlayerId, message: RawMessage): void {

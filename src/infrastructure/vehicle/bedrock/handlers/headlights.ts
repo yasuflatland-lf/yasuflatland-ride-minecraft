@@ -12,7 +12,7 @@ import {
 } from "../../../../domain/shared/ids";
 import { profileOf } from "../../../../domain/vehicle/kinds/index";
 import { DRIVER_SEAT } from "../../../../domain/vehicle/seats";
-import type { SwitchTarget } from "../../../shared/switchRouter";
+import type { SwitchTarget } from "../../../shared/switches/switchRouter";
 import { deckSeatRide } from "../deckSeats";
 import { kindOfEntity } from "../identifiers";
 import { riddenVehicle } from "../riddenVehicle";

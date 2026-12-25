@@ -4,7 +4,7 @@ import { isStandable } from "../../../domain/shared/standing";
 import type { Vec3 } from "../../../domain/shared/vec";
 import { distance3 } from "../../../domain/shared/vec";
 import { deckStandPolicy } from "../../../domain/vehicle/seatExit";
-import { sampleBlock } from "../../shared/blocks";
+import { sampleBlock } from "../../shared/engine/blocks";
 
 // The engine drops a dismounting rider next to the box of the entity the rider
 // left, outside the camper wall or on its roof at worst, so within a few blocks of

@@ -6,7 +6,7 @@ import { SCOOTER_SPEC } from "../../domain/vehicle/kinds/scooter/spec";
 import { headlightCells } from "../../domain/vehicle/lighting/headlights";
 import { MOTION } from "../../domain/vehicle/motion/constants";
 import { nearestSeat, toLocal } from "../../domain/vehicle/seats";
-import { LIGHT_BLOCK } from "../../infrastructure/shared/lightBlocks";
+import { LIGHT_BLOCK } from "../../infrastructure/shared/laid/lightBlocks";
 import {
   ENTITY_TYPE,
   entityPropertyId,

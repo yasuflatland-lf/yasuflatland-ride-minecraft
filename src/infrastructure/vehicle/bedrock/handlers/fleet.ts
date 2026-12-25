@@ -1,7 +1,7 @@
 import { EntityInitializationCause, system, world } from "@minecraft/server";
 import type { LimitVehicles } from "../../../../application/vehicle/limitVehicles";
 import { asVehicleId } from "../../../../domain/shared/ids";
-import { chunkLoadedAt } from "../../../shared/blocks";
+import { chunkLoadedAt } from "../../../shared/engine/blocks";
 import { removeOrphanDeckSeat } from "../deckSeats";
 import { ENTITY_TYPE, fleetEntryOf, isVehicleEntity } from "../identifiers";
 import { removeOrphanSeatFiller } from "../seatFillers";

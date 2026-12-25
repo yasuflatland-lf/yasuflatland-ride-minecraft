@@ -3,7 +3,7 @@ import type { GiftBoxWorld } from "../../../application/vehicle/ports/placement"
 import type { PlayerId } from "../../../domain/shared/ids";
 import type { VehicleKind } from "../../../domain/vehicle/kind";
 import type { PlacementGift } from "../../../domain/vehicle/placement/gift";
-import { consumeHeld, giveOrDrop } from "../../shared/players";
+import { consumeHeld, giveOrDrop } from "../../shared/engine/players";
 import type { EntityIndex } from "./entityIndex";
 import {
   GIFT_CONTENTS,
