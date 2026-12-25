@@ -62,6 +62,14 @@ vi.mock("@minecraft/server-ui", () => ({}));
 
 beforeEach(() => vi.resetAllMocks());
 
+it("keeps vehicle test hooks private to the installer", () => {
+  const vehicles = installVehicles({
+    isCampSpace: () => false,
+    laterSwitchTargets: () => [],
+  });
+  expect(vehicles).not.toHaveProperty("testHooks");
+});
+
 it("gives no vehicle on join regardless of legacy receipt flags", async () => {
   installVehicles({ isCampSpace: () => false, laterSwitchTargets: () => [] });
   await fc.assert(

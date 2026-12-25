@@ -1,6 +1,6 @@
 import { world } from "@minecraft/server";
 import type { WarpWorld } from "../../../application/warp/ports/world";
-import { type Cell, cellCenter, cellOf } from "../../../domain/shared/cells";
+import { type Cell, cellOf } from "../../../domain/shared/cells";
 import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 import { isStandable } from "../../../domain/shared/standing";
 import { WARP_LANDING_POLICY } from "../../../domain/warp/landing";
@@ -8,6 +8,7 @@ import type { BlockPresence } from "../../../domain/warp/presence";
 import type { WarpPoint } from "../../../domain/warp/warpPoint";
 import { sampleBlock } from "../../shared/blocks";
 import { playerById } from "../../shared/players";
+import { ejectTo } from "../../shared/seating";
 import { WARP_BLOCK_TYPE } from "../identifiers";
 
 export class BedrockWarpWorld implements WarpWorld {
@@ -38,9 +39,7 @@ export class BedrockWarpWorld implements WarpWorld {
       const player = playerById(playerId);
       if (!player?.isValid) return false;
       // An unloaded target does not throw on BDS 1.26.63.1 (ADR 0249 probe); a throw still reports failure.
-      player.teleport(cellCenter(feet), {
-        dimension: world.getDimension(dimensionId),
-      });
+      ejectTo(player, feet, world.getDimension(dimensionId));
       return true;
     } catch {
       return false;

@@ -1008,6 +1008,77 @@ function expectedPave(
   return pave?.cells.length ? pave : undefined;
 }
 
+function paveHop(airTicks: number, mu: number, rise = 0) {
+  const d = new BulldozerDrive(0, { blade: 1, road_paver: true });
+  const paved = new Set<number>();
+  let b: Body = { pos: { x: 0.5, z: 0.5 }, vel: { x: 0, z: 0 } };
+  const jump = 120;
+  const landing = jump + airTicks + 1;
+  let start = 0;
+  let end = 0;
+  let takeoffZ = 0;
+  let travelled = 0;
+  let strip: DriveStep["pave"];
+  let trail: DriveStep["pave"];
+  for (let tick = 0; tick < landing + 20; tick++) {
+    const onGround = tick <= jump || tick >= landing;
+    const ctx = {
+      ...paveContext("car", tick, b),
+      onGround,
+      location: { ...b.pos, y: 64 + (tick >= landing ? rise : 0) },
+    };
+    if (tick === 60) start = Math.floor(b.pos.z);
+    end = Math.floor(b.pos.z - S.paver.bodyHalf);
+    const out = d.step({ ...FORWARD, jump: tick === jump }, ctx);
+    if (tick === jump) {
+      expect(out.impulse.y).toBeGreaterThan(0);
+      takeoffZ = b.pos.z;
+    }
+    if (tick === landing) {
+      travelled = b.pos.z - takeoffZ;
+      strip = out.pave;
+      trail = expectedPave(d, ctx, false);
+    }
+    for (const c of out.pave?.cells ?? [])
+      if (c.x === 0 && c.y === 63) paved.add(c.z);
+    b = engineStep(b, out.impulse, { mu }, onGround).body;
+  }
+  return { paved, start, end, strip, trail, travelled };
+}
+
+it("paves every centre-line row across a hop that lands at the takeoff height", () => {
+  return fc.assert(
+    fc.property(
+      fc.integer({ min: 0, max: 14 }),
+      fc.double({ min: MOTION.frictionMin, max: 1, noNaN: true }),
+      (airTicks, mu) => {
+        const { paved, start, end, strip, trail, travelled } = paveHop(
+          airTicks,
+          mu,
+        );
+        // At low ground friction the takeoff move alone can cover 2.25 blocks.
+        if (travelled > S.paver.maxSweep) {
+          expect(strip).toBeDefined();
+          expect(strip).toEqual(trail);
+          return;
+        }
+        expect(end).toBeGreaterThan(start);
+        const missing = [];
+        for (let z = start; z <= end; z++) if (!paved.has(z)) missing.push(z);
+        expect(missing).toEqual([]);
+      },
+    ),
+  );
+});
+
+it("uses only the trail when the same hop lands one block higher", () => {
+  const flat = paveHop(11, 0.69);
+  expect(flat.strip).not.toEqual(flat.trail);
+  const higher = paveHop(11, 0.69, 1);
+  expect(higher.strip).toBeDefined();
+  expect(higher.strip).toEqual(higher.trail);
+});
+
 it("sweeps the horizontal move only between consecutive paving steps", () => {
   const d = new BulldozerDrive(0, { form: "car", road_paver: true });
   let b: Body = { pos: { x: 0.5, z: 0.5 }, vel: { x: 0, z: 0 } };

@@ -55,6 +55,7 @@ function fixture() {
     location: { x: 1.25, y: 64.5, z: -3.75 },
     name: "Alex",
     teleport: vi.fn(),
+    getComponent: vi.fn(),
   };
   game.getDimension.mockReturnValue(dimension);
   game.getEntity.mockReturnValue(player);
@@ -278,4 +279,20 @@ it("waits for the requested tick callback before resolving", async () => {
   game.runTimeout.mock.calls[0]?.[0]();
   await waiting;
   expect(resolved).toHaveBeenCalledOnce();
+});
+
+it("ejects a riding player before teleporting", () => {
+  const f = fixture();
+  const ejectRider = vi.fn();
+  const ride = {
+    getComponent: (key: string) =>
+      key === "minecraft:rideable" ? { ejectRider } : undefined,
+  };
+  f.player.getComponent.mockImplementation((key: string) =>
+    key === "minecraft:riding" ? { entityRidingOn: ride } : undefined,
+  );
+  expect(f.world.teleport(playerId, dimensionId, feet)).toBe(true);
+  expect(ejectRider).toHaveBeenCalledExactlyOnceWith(f.player);
+  expect(ejectRider).toHaveBeenCalledBefore(f.player.teleport);
+  expect(f.player.teleport).toHaveBeenCalledOnce();
 });

@@ -24,6 +24,7 @@ const manualTickBudgets = new Map([
   ["build_structure_rotation_decor", 1300],
   ["build_paste_structure_decor", 1300],
   ["build_marker_night", 1300],
+  ["warp_seated_teleport_probe", 950],
 ]);
 const longCamperFlights = new Set([
   "camper_boost_release",
@@ -49,12 +50,23 @@ for (const match of registry.matchAll(
 }
 
 describe("scenario catalog", () => {
-  it("marks the nav map checks that run without an arena", () => {
+  it("runs the monument radar alone to prevent cross-lane reports", () => {
+    const monument = CATALOG.find(
+      (spec) => spec.name === "sportsboat_radar_monument",
+    );
+    expect(monument?.isolation).toBe("exclusive");
+  });
+
+  it("marks the checks that run without an arena", () => {
     expect(
       CATALOG.filter((spec) => spec.needsArena === false).map(
         ({ name }) => name,
       ),
-    ).toEqual(["nav_map_delivery", "nav_map_full_inventory"]);
+    ).toEqual([
+      "nav_map_delivery",
+      "nav_map_full_inventory",
+      "warp_name_normalisation",
+    ]);
   });
 
   it("has unique names with the scenario naming convention", () => {

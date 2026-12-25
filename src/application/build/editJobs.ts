@@ -6,6 +6,7 @@ import {
   type PlannedChange,
   type PlanStep,
   SCAN_STEP,
+  unrestoredRest,
 } from "../../domain/build/edit/change";
 import {
   decideWrite,
@@ -42,6 +43,7 @@ interface Job {
   readonly kind: EditKind;
   readonly undoEntry?: CellUndoEntry;
   readonly tally: EditTally;
+  finishedSteps: number;
   buriedOwner: boolean;
 }
 
@@ -81,6 +83,7 @@ export class EditJobs {
       selection,
       undoEntry,
       tally: { changed: 0, skipped: 0, unreadable: 0, applied: [] },
+      finishedSteps: 0,
       buriedOwner: false,
     });
   }
@@ -104,12 +107,7 @@ export class EditJobs {
             () => `build edit job for ${job.playerId} failed`,
           );
           if (!succeeded && this.jobs.includes(job)) {
-            this.drop(job);
-            attempt(
-              () => session.finishEdit(recordOf(job), job.kind),
-              this.log,
-              () => `build edit history for ${job.playerId} failed`,
-            );
+            this.failJob(job, session);
           }
         });
       }
@@ -136,7 +134,34 @@ export class EditJobs {
         return;
       }
       budget.remaining--;
-      if (next.value !== SCAN_STEP) this.apply(job, next.value, occupiedCells);
+      if (next.value === SCAN_STEP) continue;
+      this.apply(job, next.value, occupiedCells);
+      job.finishedSteps++;
+    }
+  }
+
+  private failJob(job: Job, session: BuildSession): void {
+    this.drop(job);
+    const entry = job.kind === "undo" ? job.undoEntry : undefined;
+    const committed = attempt(
+      () => {
+        session.finishEdit(recordOf(job), job.kind);
+        if (entry)
+          session.putBackUndo({
+            ...entry,
+            record: unrestoredRest(entry.record, job.finishedSteps),
+          });
+      },
+      this.log,
+      () => `build edit history for ${job.playerId} failed`,
+    );
+    if (committed && entry) {
+      attempt(
+        () =>
+          this.feedback.showMessage(job.playerId, { message: "undoFailed" }),
+        this.log,
+        () => `build edit feedback for ${job.playerId} failed`,
+      );
     }
   }
 

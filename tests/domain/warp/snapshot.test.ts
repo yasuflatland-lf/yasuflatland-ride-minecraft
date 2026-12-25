@@ -8,7 +8,7 @@ import {
 } from "../../../src/domain/warp/snapshot";
 import { WARP_SPEC } from "../../../src/domain/warp/spec";
 import { pointsOf } from "../../../src/domain/warp/warpRegistry";
-import { point, registry } from "./arbitraries";
+import { point, registry, storedRegistry } from "./arbitraries";
 
 it("round trips every constructed registry and emits independent plain data", async () => {
   await fc.assert(
@@ -19,6 +19,14 @@ it("round trips every constructed registry and emits independent plain data", as
       expect(parseSnapshot(JSON.parse(JSON.stringify(snapshot)))).toEqual(reg);
       const first = snapshot.points[0];
       if (first) expect(first.cell).not.toBe(pointsOf(reg)[0]?.cell);
+    }),
+  );
+});
+
+it("round trips stored names with emoji and colliding keys unchanged", async () => {
+  await fc.assert(
+    fc.property(storedRegistry, (reg) => {
+      expect(parseSnapshot(toSnapshot(reg))).toEqual(reg);
     }),
   );
 });

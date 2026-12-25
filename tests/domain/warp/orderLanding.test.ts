@@ -10,6 +10,7 @@ import { asDimensionId } from "../../../src/domain/shared/ids";
 import { distanceSq } from "../../../src/domain/shared/vec";
 import { asWarpPointId } from "../../../src/domain/warp/ids";
 import {
+  betterLanding,
   chooseLanding,
   landingCandidates,
 } from "../../../src/domain/warp/landing";
@@ -244,4 +245,27 @@ it("lands on top when every candidate is standable", () => {
     y: 65,
     z: -7,
   });
+});
+
+it("offers the chosen landing exactly when it differs from the current cell", async () => {
+  await fc.assert(
+    fc.property(
+      cell.chain((origin) =>
+        fc.tuple(
+          fc.constant(origin),
+          fc.subarray([...landingCandidates(origin)]),
+        ),
+      ),
+      cell,
+      ([origin, standable], current) => {
+        const keys = new Set(standable.map(cellKey));
+        const safe = (feet: Cell) => keys.has(cellKey(feet));
+        const chosen = chooseLanding(origin, safe);
+        expect(betterLanding(current, origin, safe)).toEqual(
+          cellKey(current) === cellKey(chosen) ? undefined : chosen,
+        );
+        expect(betterLanding({ ...chosen }, origin, safe)).toBeUndefined();
+      },
+    ),
+  );
 });

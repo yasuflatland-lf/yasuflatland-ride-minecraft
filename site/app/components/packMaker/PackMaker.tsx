@@ -2,7 +2,12 @@
 
 import { useReducer, useRef, useState } from "react";
 import { buildPack } from "../../../lib/application/buildPack";
-import { initialState, reduce } from "../../../lib/application/packMakerState";
+import { admitFiles } from "../../../lib/application/fileAdmission";
+import {
+  type Action,
+  initialState,
+  reduce,
+} from "../../../lib/application/packMakerState";
 import { view } from "../../../lib/application/packMakerView";
 import { webCryptoSha1 } from "../../../lib/infrastructure/webCryptoSha1";
 import { zipArchive } from "../../../lib/infrastructure/zipArchive";
@@ -14,17 +19,32 @@ import { readFiles } from "./readFiles";
 import { StructureTable } from "./StructureTable";
 
 export function PackMaker() {
-  const [state, dispatch] = useReducer(reduce, initialState);
+  const [state, reactDispatch] = useReducer(reduce, initialState);
+  const latest = useRef(initialState);
   const readQueue = useRef(Promise.resolve());
   const [pendingReads, setPendingReads] = useState(0);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<DownloadResult | null>(null);
   const { rows, contents, packNameErrors, listErrors } = view(state);
 
+  function dispatch(action: Action) {
+    // The next queued batch can start before React renders the previous one.
+    latest.current = reduce(latest.current, action);
+    reactDispatch(action);
+  }
+
   function onFiles(files: File[]) {
     setPendingReads((count) => count + 1);
     readQueue.current = readQueue.current.then(async () => {
-      dispatch({ type: "filesAdded", files: await readFiles(files) });
+      const { read, notAdded } = admitFiles(
+        latest.current.rows,
+        files.map(({ name, size }) => ({ fileName: name, byteLength: size })),
+      );
+      dispatch({
+        type: "filesAdded",
+        files: await readFiles(files, read),
+        notAdded,
+      });
       setPendingReads((count) => count - 1);
     });
   }
@@ -75,6 +95,7 @@ export function PackMaker() {
         disabled={contents === null || pendingReads > 0}
         busy={busy}
         listErrors={listErrors}
+        notAdded={state.notAdded}
         result={result}
         onDownload={download}
       />
