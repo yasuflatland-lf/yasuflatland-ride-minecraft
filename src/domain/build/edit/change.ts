@@ -35,3 +35,14 @@ export function undoPlan(record: EditRecord): PlannedChange[] {
     .map((c) => ({ cell: c.cell, after: c.before, expected: c.after }))
     .reverse();
 }
+
+export function unrestoredRest(
+  record: EditRecord,
+  restoredSteps: number,
+): EditRecord {
+  const finished = Math.min(record.changes.length, Math.max(0, restoredSteps));
+  return {
+    ...record,
+    changes: record.changes.slice(0, record.changes.length - finished),
+  };
+}

@@ -13,6 +13,13 @@ import {
   CAMPER_SPEC,
   CAMPER_TRANSFORMING,
 } from "../../../../../src/domain/vehicle/kinds/camper/spec";
+import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
+
+it("covers the maximum travel under boosted flight at minimum friction", () => {
+  expect(CAMPER_SPEC.bodyGuardMaxTravel).toBeGreaterThanOrEqual(
+    (CAMPER_SPEC.maxSpeed * MOTION.boostFlightScale) / MOTION.frictionMin,
+  );
+});
 
 it("preserves the camper's body dimensions and step probe spacing", () => {
   expect(CAMPER_PROFILE.body).toEqual({

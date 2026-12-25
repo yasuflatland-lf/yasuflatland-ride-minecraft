@@ -17,7 +17,7 @@ export class OpenWarpList {
     private readonly players: WarpPlayers,
     private readonly menus: WarpMenus,
     private readonly feedback: WarpFeedback,
-    private readonly warpTo: WarpTo,
+    private readonly warpTo: Pick<WarpTo, "run">,
   ) {}
 
   async run(playerId: PlayerId): Promise<void> {
