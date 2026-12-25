@@ -10,6 +10,11 @@ export function lightBlockId(level: number): string {
   return `minecraft:light_block_${level}`;
 }
 
+export function lightLevelOf(typeId: string): number | undefined {
+  const match = /^minecraft:light_block_([0-9]|1[0-5])$/.exec(typeId);
+  return match ? Number(match[1]) : undefined;
+}
+
 /** The full-brightness light block the headlights and the camper's ceiling light lay. */
 export const LIGHT_BLOCK = lightBlockId(15);
 
