@@ -19,7 +19,6 @@ export const PRESENT: Extract<VehicleHostState, { status: "present" }> = {
     shell: "raised",
     entrance: { x: 0, z: 1 },
   },
-  driverPresent: false,
   moving: false,
 };
 
