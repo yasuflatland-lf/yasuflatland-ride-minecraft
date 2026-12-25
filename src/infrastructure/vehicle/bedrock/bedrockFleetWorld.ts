@@ -31,7 +31,7 @@ export class BedrockFleetWorld implements LimitWorld, BreakWorld {
     if (!vehicle) return undefined;
     const kind = kindOfEntity(vehicle.typeId);
     if (kind === undefined) return undefined;
-    return itemReturnAt(vehicle, ITEM_TYPE[kind], "atGear", undefined);
+    return itemReturnAt(vehicle, ITEM_TYPE[kind]);
   }
 
   returnItem = giveItemReturn;

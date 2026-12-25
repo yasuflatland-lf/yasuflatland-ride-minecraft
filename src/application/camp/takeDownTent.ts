@@ -19,7 +19,7 @@ export class TakeDownTent {
   constructor(private readonly world: TentWorld) {
     this.takeBack = gearTakeBack<TentId, PlayerId | undefined, "occupied">({
       rule: TENT_SPEC.recovery,
-      // The playerless refund needs the entity or registry location.
+      // Removal deletes both sources of the drop location.
       returns: world,
       remove: (id) => this.world.removeTent(id),
       showHitsLeft: (_id, player, left) =>

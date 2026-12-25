@@ -29,6 +29,13 @@ it("keeps the step lanes inside the body and the profile's rear on the spec", ()
   expect(CAMPER_PROFILE.body.rear).toBe(CAMPER_SPEC.bodyRear);
 });
 
+it("keeps parking slack below half a block and the low ground threshold above it", () => {
+  expect(CAMPER_SPEC.parkFeetSlack).toBeGreaterThanOrEqual(0);
+  expect(CAMPER_SPEC.parkFeetSlack).toBeLessThan(0.5);
+  expect(CAMPER_SPEC.parkLowGround).toBeGreaterThan(0.5);
+  expect(CAMPER_SPEC.parkLowGround).toBeLessThan(1);
+});
+
 it("positions the four parked seats and the toilet at their exact rises", () => {
   const pose = { x: 0.5, y: 0, z: 0.5, yaw: 0 };
   expect(deckSeats(pose).map(({ y }) => y)).toEqual([

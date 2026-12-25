@@ -104,7 +104,6 @@ function fixture() {
       item,
       dimension: asDimensionId("overworld"),
       at: { x: 0, y: 0, z: 0 },
-      receiver: undefined,
     })),
     returnItem: vi.fn(),
     removeGasLantern: vi.fn(),
@@ -213,10 +212,7 @@ it("switches on tool hits without hints or progress toward taking back a lantern
     ["player", 1],
   ]);
   strike();
-  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-    "lantern",
-    "player",
-  );
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("lantern");
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith("lantern");
 });
@@ -241,10 +237,7 @@ it("accepts the take-back test hook only from the server for a Gas Lantern", () 
   expect(world.returnItem).not.toHaveBeenCalled();
   send("Server");
   expect(world.showHitsLeft).not.toHaveBeenCalled();
-  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-    "lantern",
-    undefined,
-  );
+  expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith("lantern");
   expect(world.returnItem).toHaveBeenCalledOnce();
   expect(world.removeGasLantern).toHaveBeenCalledExactlyOnceWith("lantern");
 });

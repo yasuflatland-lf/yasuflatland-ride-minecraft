@@ -18,7 +18,7 @@ import type { Vec3 } from "../../../domain/shared/vec";
 import { loadedEntityIds } from "../../shared/engine/entities";
 import { showHitsLeftHint } from "../../shared/engine/players";
 import {
-  fixedGiveBack,
+  fixedItem,
   gearAdapter,
   isGearNear,
   spawnIn,
@@ -43,7 +43,7 @@ import { hostExists, isHostAreaLoaded } from "./hostedEntities";
 
 const ovens = gearAdapter<DutchOvenId>({
   typeIds: DUTCH_OVEN_TYPE,
-  giveBackOf: fixedGiveBack(DUTCH_OVEN_ITEM, DUTCH_OVEN_SPEC.giveBack),
+  itemOf: fixedItem(DUTCH_OVEN_ITEM),
 });
 
 export function setOvenHost(

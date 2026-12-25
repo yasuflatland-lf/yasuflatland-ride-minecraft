@@ -24,8 +24,7 @@ export class HitChair {
     >({
       rule: CHAIR_SPEC.recovery,
       returns: {
-        itemReturnOf: ({ chairId }, player) =>
-          this.world.itemReturnOf(chairId, player),
+        itemReturnOf: ({ chairId }) => this.world.itemReturnOf(chairId),
         returnItem: (itemReturn) => this.world.returnItem(itemReturn),
       },
       remove: ({ chairId }) => this.world.removeChair(chairId),

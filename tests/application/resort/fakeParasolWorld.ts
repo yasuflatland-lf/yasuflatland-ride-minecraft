@@ -5,7 +5,7 @@ import type {
 } from "../../../src/application/resort/ports/parasolWorld";
 import { asParasolId } from "../../../src/domain/resort/ids";
 import type { Cell } from "../../../src/domain/shared/cells";
-import { asDimensionId, type PlayerId } from "../../../src/domain/shared/ids";
+import { asDimensionId } from "../../../src/domain/shared/ids";
 
 export function fakeParasolWorld() {
   return {
@@ -25,11 +25,10 @@ export function fakeParasolWorld() {
     showBlocked: vi.fn(),
     layCeiling: vi.fn(),
     clearCeiling: vi.fn(),
-    itemReturnOf: vi.fn((item: string, receiver: PlayerId | undefined) => ({
+    itemReturnOf: vi.fn((item: string) => ({
       item,
       dimension: asDimensionId("overworld"),
       at: { x: 0, y: 0, z: 0 },
-      receiver,
     })),
     returnItem: vi.fn(),
     remove: vi.fn(),

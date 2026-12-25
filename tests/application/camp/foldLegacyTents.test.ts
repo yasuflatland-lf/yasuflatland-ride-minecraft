@@ -19,7 +19,6 @@ import type { ItemReturn } from "../../../src/domain/shared/giveBack";
 import {
   asDimensionId,
   type DimensionId,
-  type PlayerId,
 } from "../../../src/domain/shared/ids";
 
 class FakeLegacyTentWorld implements LegacyTentWorld {
@@ -44,9 +43,8 @@ class FakeLegacyTentWorld implements LegacyTentWorld {
     (_dimensionId: DimensionId, _cells: readonly Cell[], _exit: Cell) => {},
   );
 
-  itemReturnOf = vi.fn((item: TentId, receiver: PlayerId | undefined) => ({
+  itemReturnOf = vi.fn((item: TentId) => ({
     item,
-    receiver,
     at: { x: 0, y: 0, z: 0 },
     dimension: asDimensionId("overworld"),
   }));
@@ -247,10 +245,7 @@ it.each([false, true])(
       cells,
       legacyTentExit(entry.pose),
     );
-    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-      entry.id,
-      undefined,
-    );
+    expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(world.entityLoaded).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(world.unlayBlocks).toHaveBeenCalledExactlyOnceWith(entry.id);
     expect(world.clearTentBlocks).toHaveBeenCalledExactlyOnceWith(
