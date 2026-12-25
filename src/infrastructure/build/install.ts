@@ -208,6 +208,7 @@ export function installBuild(deps: {
     menuChoices,
     blocks,
     listStructures,
+    feedback,
   );
   const pressPasteAim = new PressPasteAim(
     repo,
