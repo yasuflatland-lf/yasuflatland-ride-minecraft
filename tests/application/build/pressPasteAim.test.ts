@@ -45,9 +45,14 @@ function setup(
   face: BlockFace,
   tick: number,
 ) {
-  const { world, structures, repo, feedback, players, jobs, session } =
-    buildFixture();
-  const paste = new PasteAt(repo, world, feedback, structures, players);
+  const { world, structures, repo, feedback, jobs, session } = buildFixture();
+  const paste = new PasteAt(
+    repo,
+    world,
+    feedback,
+    structures,
+    new FakeBuildPlayers(),
+  );
   const ground = new FakeGroundProbe();
   const press = new PressPasteAim(
     repo,

@@ -9,31 +9,28 @@ import { cellBox } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
 import { selectBetween, startAt } from "../../support/buildSession";
-import { stone } from "../../support/buildValues";
+import { playerId, stone } from "../../support/buildValues";
 import { FakeFeedback, FakeSessions, FakeTapTargets, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const builderId = asPlayerId("builder");
-
 it("reports noSelection on utility Copy after leaving idle build mode", () => {
   const repo = new FakeSessions();
-  const session = repo.getOrCreate(builderId);
+  const session = repo.getOrCreate(playerId);
   const cell = cellOf({ x: 0, y: 64, z: 0 });
   session.confirmBox(selectionOf(overworld, cellBox(cell, cell), stone));
   expect(session.flow.kind).toBe("idle");
 
-  new LeaveBuild(repo, new FakeTapTargets()).execute(builderId);
+  new LeaveBuild(repo, new FakeTapTargets()).execute(playerId);
   const feedback = new FakeFeedback();
   new CopySelection(
     repo,
     new CopyBox(repo, new FakeStructureStore(), feedback),
     feedback,
     { facingOf: () => "east" },
-  ).execute({ playerId: builderId });
+  ).execute({ playerId });
   expect(feedback.messages).toEqual([{ message: "noSelection" }]);
   expect(session.clipboard).toBeUndefined();
 });
@@ -48,8 +45,8 @@ it.each([
   const leave = new LeaveBuild(repo, new FakeTapTargets());
   const execute = vi.spyOn(leave, "execute");
   const modes = new UpdateBuildModes(repo, leave);
-  modes.execute([{ playerId: builderId, held: "wand" }]);
-  const session = repo.getOrCreate(builderId);
+  modes.execute([{ playerId, held: "wand" }]);
+  const session = repo.getOrCreate(playerId);
   session.tapBlock(
     overworld,
     cellOf({ x: 0, y: 64, z: 0 }),
@@ -71,11 +68,11 @@ it.each([
   expect(session.flow.kind).toBe(kind);
 
   for (let tick = 1; tick < leaveTick; tick++) {
-    modes.execute([{ playerId: builderId, held: "none" }]);
+    modes.execute([{ playerId, held: "none" }]);
     expect(execute).not.toHaveBeenCalled();
   }
-  modes.execute([{ playerId: builderId, held: "none" }]);
-  expect(execute).toHaveBeenCalledExactlyOnceWith(builderId);
+  modes.execute([{ playerId, held: "none" }]);
+  expect(execute).toHaveBeenCalledExactlyOnceWith(playerId);
   expect(session.flow.kind).toBe("idle");
 });
 
@@ -83,7 +80,7 @@ it("clears the selection on an item switch while retaining history", async () =>
   await fc.assert(
     fc.property(fc.integer({ min: -100, max: 100 }), (x) => {
       const repo = new FakeSessions();
-      const session = repo.getOrCreate(builderId);
+      const session = repo.getOrCreate(playerId);
       const cell = cellOf({ x, y: 60, z: 0 });
       const history = {
         dimensionId: overworld,
@@ -99,9 +96,9 @@ it("clears the selection on an item switch while retaining history", async () =>
         material: stone,
       });
       const targets = new FakeTapTargets();
-      targets.show(builderId, { dimensionId: overworld, cell });
-      new LeaveBuild(repo, targets).execute(builderId);
-      expect(targets.placements.has(builderId)).toBe(false);
+      targets.show(playerId, { dimensionId: overworld, cell });
+      new LeaveBuild(repo, targets).execute(playerId);
+      expect(targets.placements.has(playerId)).toBe(false);
       expect(session.flow).toEqual({ kind: "idle" });
       expect(session.takeUndo()).toEqual({ kind: "cells", record: history });
     }),
@@ -113,20 +110,20 @@ it("hides on mode exit when the flow reached idle before the next preview", () =
   const targets = new FakeTapTargets();
   const modes = new UpdateBuildModes(repo, new LeaveBuild(repo, targets));
   for (let tick = 0; tick < BUILD_SPEC.modeEnterTicks; tick++)
-    modes.execute([{ playerId: builderId, held: "wand" }]);
-  const session = repo.getOrCreate(builderId);
+    modes.execute([{ playerId, held: "wand" }]);
+  const session = repo.getOrCreate(playerId);
   const cell = cellOf({ x: 0, y: 60, z: 0 });
   startAt(session, {
     dimensionId: overworld,
     cell,
     material: stone,
   });
-  targets.show(builderId, { dimensionId: overworld, cell });
+  targets.show(playerId, { dimensionId: overworld, cell });
   session.clearSelection();
 
   for (let tick = 0; tick < BUILD_SPEC.modeLeaveTicks; tick++)
-    modes.execute([{ playerId: builderId, held: "none" }]);
+    modes.execute([{ playerId, held: "none" }]);
 
-  expect(modes.isInBuildMode(builderId)).toBe(false);
-  expect(targets.placements.has(builderId)).toBe(false);
+  expect(modes.isInBuildMode(playerId)).toBe(false);
+  expect(targets.placements.has(playerId)).toBe(false);
 });

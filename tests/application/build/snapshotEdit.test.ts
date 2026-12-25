@@ -9,6 +9,7 @@ import { AIR } from "../../../src/domain/build/blockState";
 import { cellBox, cellsOf } from "../../../src/domain/build/box";
 import type { EditKind } from "../../../src/domain/build/edit/change";
 import { selectionOf } from "../../../src/domain/build/selection";
+import { BuildSession } from "../../../src/domain/build/session";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
@@ -25,7 +26,8 @@ const boxes = fc.tuple(near, near).map(([a, b]) => cellBox(a, b));
 const box = cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 }));
 
 function setup() {
-  const { structures, feedback, session } = buildFixture();
+  const { structures, feedback } = buildFixture();
+  const session = new BuildSession(playerId);
   const edit = new SnapshotEdit(session, structures, feedback, {
     dimensionId,
     playerId,

@@ -9,14 +9,12 @@ import {
 } from "../../../src/domain/build/edit/change";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
+import type { PlayerId } from "../../../src/domain/shared/ids";
 import { buildFixture } from "../../support/buildFixture";
-import { otherPlayerId, stone } from "../../support/buildValues";
+import { otherPlayerId, playerId, stone } from "../../support/buildValues";
 import { undoRecord } from "../../support/undoRecord";
 import { FakeBuildPlayers, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
-
-const alex = asPlayerId("alex");
 
 function plan(length: number, z = 0): PlannedChange[] {
   return Array.from({ length }, (_, x) => ({
@@ -26,9 +24,7 @@ function plan(length: number, z = 0): PlannedChange[] {
 }
 
 function setup() {
-  const { world, repo, feedback, log, jobs } = buildFixture({
-    player: alex,
-  });
+  const { world, repo, feedback, log, jobs } = buildFixture();
   function start(
     player: PlayerId,
     changes: PlannedChange[],
@@ -60,7 +56,7 @@ describe("EditJobs undo expectations", () => {
     });
     e.world.put(cell, current);
     e.start(
-      alex,
+      playerId,
       undoPlan({
         dimensionId: overworld,
         changes: [{ cell, before: stone, after }],
@@ -87,7 +83,7 @@ describe("EditJobs failure isolation", () => {
       await fc.assert(
         fc.property(fc.integer({ min: 1, max: 20 }), (length) => {
           const e = setup();
-          const session = e.start(alex, plan(length), kind);
+          const session = e.start(playerId, plan(length), kind);
           const finish = vi.spyOn(session, "finishEdit");
           e.jobs.step();
           expect(e.world.writes).toBe(length);
@@ -115,7 +111,7 @@ describe("EditJobs failure isolation", () => {
         fc.integer({ min: 0, max: 20 }),
         (hasHistory, length) => {
           const e = setup();
-          const session = e.repo.getOrCreate(alex);
+          const session = e.repo.getOrCreate(playerId);
           const earlier = {
             dimensionId: overworld,
             changes: [
@@ -127,7 +123,7 @@ describe("EditJobs failure isolation", () => {
             ],
           };
           if (hasHistory) session.finishEdit(earlier, "undoable");
-          e.start(alex, plan(length), "irreversible");
+          e.start(playerId, plan(length), "irreversible");
           e.jobs.step();
           expect(session.isEditing).toBe(false);
           expect(e.feedback.messages).toEqual([
@@ -138,9 +134,9 @@ describe("EditJobs failure isolation", () => {
             hasHistory ? earlier : "nothingToUndo",
           );
           expect(undoRecord(session.takeUndo())).toBe("nothingToUndo");
-          e.start(alex, plan(1, 1));
+          e.start(playerId, plan(1, 1));
           e.jobs.step();
-          expect(e.feedback.undoHints).toEqual([alex]);
+          expect(e.feedback.undoHints).toEqual([playerId]);
         },
       ),
     );
@@ -159,7 +155,7 @@ describe("EditJobs failure isolation", () => {
             .mockImplementation(() => {
               throw new Error("feedback unavailable");
             });
-          const session = e.start(alex, plan(length));
+          const session = e.start(playerId, plan(length));
           const finish = vi.spyOn(session, "finishEdit");
           for (let tick = 0; tick < ticks; tick++) e.jobs.step();
           expect(session.isEditing).toBe(false);
@@ -172,7 +168,7 @@ describe("EditJobs failure isolation", () => {
           });
           expect(undoRecord(session.takeUndo())).toBe("nothingToUndo");
           expect(e.log.warn).toHaveBeenCalledExactlyOnceWith(
-            `build edit feedback for ${alex} failed: Error: feedback unavailable`,
+            `build edit feedback for ${playerId} failed: Error: feedback unavailable`,
           );
         },
       ),
@@ -185,10 +181,10 @@ describe("EditJobs failure isolation", () => {
     const messages = vi
       .spyOn(e.feedback, "showMessage")
       .mockImplementation((player, message) => {
-        if (player === alex) throw new Error("feedback unavailable");
+        if (player === playerId) throw new Error("feedback unavailable");
         show(player, message);
       });
-    const a = e.start(alex, plan(1));
+    const a = e.start(playerId, plan(1));
     const b = e.start(otherPlayerId, plan(1, 1));
     e.jobs.step();
     expect(a.isEditing).toBe(false);
@@ -227,7 +223,7 @@ describe("EditJobs failure isolation", () => {
             });
           const failing = method === "setState" ? writes : reads;
           const changes = plan(applied + 2);
-          const a = e.start(alex, changes);
+          const a = e.start(playerId, changes);
           const b = e.start(
             otherPlayerId,
             plan(BUILD_SPEC.blocksPerTick + 1, 1),
@@ -245,7 +241,7 @@ describe("EditJobs failure isolation", () => {
           expect(b.isEditing).toBe(true);
           expect(e.world.writes).toBe(BUILD_SPEC.blocksPerTick - 1);
           expect(e.log.warn).toHaveBeenCalledExactlyOnceWith(
-            `build edit job for ${alex} failed: Error: world unavailable`,
+            `build edit job for ${playerId} failed: Error: world unavailable`,
           );
           const calls = failing.mock.calls.filter(
             ([, cell]) => cell.z === 0,
@@ -288,7 +284,7 @@ describe("EditJobs failure isolation", () => {
           }));
           const record = { dimensionId: overworld, changes };
           const steps = undoPlan(record);
-          const session = e.repo.getOrCreate(alex);
+          const session = e.repo.getOrCreate(playerId);
           session.finishEdit(record, "undoable");
           for (const { cell } of changes) e.world.put(cell, stone);
           if (alreadyRestored && finished > 0 && steps[0])
@@ -300,7 +296,7 @@ describe("EditJobs failure isolation", () => {
               if (cell.x === pending) throw new Error("world unavailable");
               return read(dimension, cell);
             });
-          undo.execute({ playerId: alex });
+          undo.execute({ playerId });
           e.jobs.step();
           fault.mockRestore();
           expect(session.isEditing).toBe(false);
@@ -313,7 +309,7 @@ describe("EditJobs failure isolation", () => {
           expect(undoPlan(rest.record)).toEqual(steps.slice(finished));
           expect(e.feedback.messages).toEqual([{ message: "undoFailed" }]);
           session.putBackUndo(rest);
-          undo.execute({ playerId: alex });
+          undo.execute({ playerId });
           e.jobs.step();
           expect(
             steps.every(
@@ -331,7 +327,7 @@ describe("EditJobs failure isolation", () => {
     vi.spyOn(e.world, "setState").mockImplementation(() => {
       throw new Error("world unavailable");
     });
-    const a = e.start(alex, plan(1));
+    const a = e.start(playerId, plan(1));
     const finish = vi.spyOn(a, "finishEdit").mockImplementation(() => {
       throw new Error("history unavailable");
     });
@@ -340,14 +336,14 @@ describe("EditJobs failure isolation", () => {
     expect(finish).toHaveBeenCalledTimes(1);
     expect(b.isEditing).toBe(false);
     expect(e.log.warn.mock.calls).toEqual([
-      [`build edit job for ${alex} failed: Error: world unavailable`],
-      [`build edit history for ${alex} failed: Error: history unavailable`],
+      [`build edit job for ${playerId} failed: Error: world unavailable`],
+      [`build edit history for ${playerId} failed: Error: history unavailable`],
     ]);
   });
 
   it("does not retry a completion commit that throws after recording history", () => {
     const e = setup();
-    const a = e.start(alex, plan(1));
+    const a = e.start(playerId, plan(1));
     const original = a.finishEdit.bind(a);
     const finish = vi.spyOn(a, "finishEdit").mockImplementation((...args) => {
       original(...args);
@@ -363,7 +359,7 @@ describe("EditJobs failure isolation", () => {
     });
     expect(undoRecord(a.takeUndo())).toBe("nothingToUndo");
     expect(e.log.warn).toHaveBeenCalledExactlyOnceWith(
-      `build edit job for ${alex} failed: Error: history unavailable`,
+      `build edit job for ${playerId} failed: Error: history unavailable`,
     );
   });
 });

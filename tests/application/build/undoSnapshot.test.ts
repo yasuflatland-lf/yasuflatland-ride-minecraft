@@ -16,16 +16,14 @@ import { cornerTaps } from "../../../src/domain/build/flow/taps";
 import { planRotationAboutCenter } from "../../../src/domain/build/rotation/rotateBox";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cellIn } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
 import { buildFixture } from "../../support/buildFixture";
 import { holdClipboard } from "../../support/buildSession";
-import { stone } from "../../support/buildValues";
+import { playerId, stone } from "../../support/buildValues";
 import { cellKey, FakeBuildPlayers, nether, overworld } from "./fakes";
 
-const builderId = asPlayerId("alex");
 // Each snapshot enumerates every cell between the two sampled corners.
 const near = cellIn(4);
 const boxArb = fc
@@ -33,7 +31,7 @@ const boxArb = fc
   .map(([a, b]) => cellBox(cellOf(a), cellOf(b)));
 
 function setup(box: CellBox, state = AIR) {
-  const base = buildFixture({ player: builderId });
+  const base = buildFixture();
   const { world, structures, repo, feedback, players, log, jobs, session } =
     base;
   const undo = new UndoEdit(
@@ -46,7 +44,7 @@ function setup(box: CellBox, state = AIR) {
     players,
   );
   for (const c of cellsOf(box)) world.put(c, state);
-  const handle = structures.capture(overworld, box, builderId, "exact");
+  const handle = structures.capture(overworld, box, playerId, "exact");
   if (handle === "tooLarge" || handle === "unreadable") throw new Error(handle);
   session.recordSnapshot({ dimensionId: overworld, box, handle });
   holdClipboard(
@@ -67,7 +65,7 @@ it("restores the snapshot before discarding it and keeps paste aiming", async ()
       const place = vi.spyOn(e.structures, "place");
       const discard = vi.spyOn(e.structures, "discard");
       const mayRestore = vi.spyOn(e.world, "mayRestore");
-      e.undo.execute({ playerId: builderId });
+      e.undo.execute({ playerId });
       expect(new Set(mayRestore.mock.calls)).toEqual(
         new Set([...cellsOf(box)].map((cell) => [overworld, cell])),
       );
@@ -117,7 +115,7 @@ it.each([
   );
   expect(
     paste.execute({
-      playerId: builderId,
+      playerId,
       dimensionId: overworld,
       target: { box, corner: box.min, anchor: box.min, turn: 0 },
     }),
@@ -152,7 +150,7 @@ it.each([
     );
   if (situation === "no clipboard") e.session.clearClipboard();
   const flow = e.session.flow;
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   if (situation === "matching") {
     expect(e.session.flow).toEqual(beginPasteAim());
     expect(e.session.clipboard).toBe(clipboard);
@@ -181,7 +179,7 @@ it("restores snapshots containing laid cells while retaining space protection", 
         const flow = e.session.flow;
         if (protectedCell) {
           e.world.protectedCells.add(cellKey(blocked));
-          e.undo.execute({ playerId: builderId });
+          e.undo.execute({ playerId });
           expect(e.structures.calls).toEqual([]);
           expect(e.feedback.messages).toEqual([
             { message: "pasteBlocked", count: undefined },
@@ -192,7 +190,7 @@ it("restores snapshots containing laid cells while retaining space protection", 
           e.world.protectedCells.clear();
         }
         e.world.put(blocked, blockStateOf("minecraft:stone"));
-        e.undo.execute({ playerId: builderId });
+        e.undo.execute({ playerId });
         expect(e.world.stateAt(overworld, blocked)).toEqual(AIR);
         expect(e.structures.calls).toContainEqual({
           kind: "place",
@@ -222,7 +220,7 @@ it("releases a failed snapshot only after a successful retry", () => {
   for (const c of cellsOf(box)) e.world.put(c, blockStateOf("minecraft:stone"));
   const flow = e.session.flow;
   e.structures.placeSucceeds = false;
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   expect(e.structures.calls).toContainEqual({
     kind: "place",
     turn: 0,
@@ -238,7 +236,7 @@ it("releases a failed snapshot only after a successful retry", () => {
   expect(e.session.hasHistory).toBe(true);
 
   e.structures.placeSucceeds = true;
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   for (const c of cellsOf(box))
     expect(e.world.stateAt(overworld, c)).toEqual(AIR);
   expect(e.structures.live.size).toBe(0);
@@ -265,18 +263,18 @@ it("still sends cell records through edit jobs and keeps busy and empty refusals
     "undoable",
   );
   e.session.beginEdit();
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   expect(e.feedback.messages.at(-1)?.message).toBe("busy");
   expect(e.session.hasHistory).toBe(true);
   e.session.finishEdit({ dimensionId: overworld, changes: [] }, "undo");
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   expect(e.session.isEditing).toBe(true);
   expect(e.world.stateAt(overworld, cell)).toEqual(after);
   e.jobs.step();
   expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
   expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
   expect(e.structures.calls).toEqual([]);
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   expect(e.feedback.messages.at(-1)?.message).toBe("nothingToUndo");
 });
 
@@ -293,22 +291,22 @@ it("retries a blocked newest snapshot before older snapshot and cell entries", (
     "undoable",
   );
   e.session.putBackUndo(older);
-  const newest = e.structures.capture(overworld, box, builderId, "exact");
+  const newest = e.structures.capture(overworld, box, playerId, "exact");
   if (newest === "tooLarge" || newest === "unreadable") throw new Error(newest);
   e.session.recordSnapshot({ dimensionId: overworld, box, handle: newest });
   e.structures.calls.length = 0;
   const guard = vi.spyOn(e.world, "mayRestore").mockReturnValue(false);
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   expect(e.feedback.messages.at(-1)?.message).toBe("pasteBlocked");
   expect(e.structures.calls).toEqual([]);
   guard.mockReturnValue(true);
-  e.undo.execute({ playerId: builderId });
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
+  e.undo.execute({ playerId });
   expect(e.structures.calls.filter((call) => call.kind === "discard")).toEqual([
     { kind: "discard", handle: newest },
     { kind: "discard", handle: e.handle },
   ]);
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   e.jobs.step();
   expect(e.world.stateAt(overworld, cell)).toEqual(AIR);
   expect(e.session.takeUndo()).toBe("nothingToUndo");
@@ -337,7 +335,7 @@ it.each([
           const head = cellOf({ ...feet, y: feet.y + 1 });
           const dimensionId =
             scenario === "other dimension" ? nether : overworld;
-          e.players.occupants.set(builderId, { dimensionId, feet });
+          e.players.occupants.set(playerId, { dimensionId, feet });
           for (const c of cellsOf(box)) e.world.put(c, AIR);
           // A solid cell outside the restore or left by a failed Undo must not trigger escape.
           if (scenario !== "undoDone" || !contains(box, feet))
@@ -345,7 +343,7 @@ it.each([
           if (scenario === "pasteBlocked")
             e.world.protectedCells.add(cellKey(box.min));
           if (scenario === "undoFailed") e.structures.placeSucceeds = false;
-          e.undo.execute({ playerId: builderId });
+          e.undo.execute({ playerId });
           const buried =
             scenario === "undoDone" &&
             (contains(box, feet) || contains(box, head));
@@ -353,7 +351,7 @@ it.each([
             buried
               ? [
                   {
-                    playerId: builderId,
+                    playerId,
                     cell: cellOf({ ...feet, y: box.max.y + 1 }),
                   },
                 ]
@@ -369,13 +367,13 @@ it("reports snapshot Undo completion even when escape fails", () => {
   const feet = cellOf({ x: 0, y: 64, z: 0 });
   const e = setup(cellBox(feet, feet), blockStateOf("minecraft:stone"));
   e.world.put(feet, AIR);
-  e.players.occupants.set(builderId, { dimensionId: overworld, feet });
+  e.players.occupants.set(playerId, { dimensionId: overworld, feet });
   vi.spyOn(e.players, "moveTo").mockImplementation(() => {
     throw new Error("teleport failed");
   });
-  e.undo.execute({ playerId: builderId });
+  e.undo.execute({ playerId });
   expect(e.log.warn).toHaveBeenCalledExactlyOnceWith(
-    `build undo unstuck for ${builderId} failed: Error: teleport failed`,
+    `build undo unstuck for ${playerId} failed: Error: teleport failed`,
   );
   expect(e.feedback.messages).toEqual([{ message: "undoDone", count: 1 }]);
 });
