@@ -285,7 +285,10 @@ it("uses the same terrain span for the refusal count, confirmation form and edit
         const remaining = new Set<string>();
         for (const cell of cellsOf(expected)) {
           remaining.add(cellKey(cell));
-          if (op === "removeAbove") e.world.put(cell, stone);
+        }
+        if (op === "removeAbove") {
+          // Extra cells must also be solid or clearing them would skip the write.
+          vi.spyOn(e.world, "stateAt").mockReturnValue(stone);
         }
         const writes = vi.spyOn(e.world, "setState");
         choices.chooseTerrain(playerId, "confirm");
