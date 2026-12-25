@@ -251,7 +251,7 @@ beforeEach(() => {
     isVehicleSpace: () => false,
     isCampSpace: () => false,
     spawned: (e) => occupants.remember(e, true),
-    beforeRemove: (id) => cleanup.removed(id, undefined),
+    beforeRemove: (id) => cleanup.removed(id),
   });
 });
 
@@ -597,7 +597,7 @@ it.each(["fold", "host removal", "external removal"] as const)(
     for (const [run] of game.run.mock.calls) run();
 
     const cell = { x: 0, y: 2, z: 0 };
-    expect(removed).toHaveBeenCalledExactlyOnceWith(id, undefined);
+    expect(removed).toHaveBeenCalledExactlyOnceWith(id);
     expect(bed.clearSpawnPoint.mock.calls).toEqual([
       [PLAYER, DIM, cell],
       [asPlayerId("other"), DIM, cell],
@@ -1130,7 +1130,7 @@ it.each(["unload", "removed"] as const)(
     restored.remember(tent as never);
     tent.remove();
     const id = asRoofTentId("tent");
-    if (method === "removed") cleanupFor(restored).removed(id, undefined);
+    if (method === "removed") cleanupFor(restored).removed(id);
     else {
       restored.clearCeiling(id);
       restored.forget(id);

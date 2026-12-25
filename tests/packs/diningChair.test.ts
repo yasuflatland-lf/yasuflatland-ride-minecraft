@@ -1,7 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FURNITURE_SPEC } from "../../src/domain/resort/furniture";
 import { FURNITURE_IDS } from "../../src/infrastructure/resort/identifiers";
 import { readRgbaPng } from "../support/png";
 
@@ -12,10 +11,9 @@ const entity = read(`${BP}/entities/yasu_ride/dining_chair.se.json`)[
   "minecraft:entity"
 ];
 const components = entity.components;
-const spec = FURNITURE_SPEC.dining_chair;
 
 describe("Dining Chair assets (ADR 0240)", () => {
-  it("provides a player seat matching the domain", () => {
+  it("centers the player seat on the cushion", () => {
     expect(entity.description).toMatchObject({
       identifier: FURNITURE_IDS.dining_chair.entity,
       is_spawnable: false,
@@ -24,16 +22,18 @@ describe("Dining Chair assets (ADR 0240)", () => {
       width: 0.6,
       height: 0.85,
     });
-    const seat = spec.seats[0];
-    expect(components["minecraft:rideable"]).toEqual({
+    const rideable = components["minecraft:rideable"];
+    expect(rideable).toMatchObject({
       seat_count: 1,
       family_types: ["player"],
       interact_text: "action.interact.yasu_ride.sit",
       crouching_skip_interact: true,
-      seats: [{ position: [seat?.x, seat?.y, seat?.z] }],
     });
-    expect(seat?.y).toBeCloseTo(7.2 / 16 - 0.24);
-    expect(seat?.z).toBeCloseTo((-4.4 + 4.2) / 32);
+    expect(rideable.seats).toHaveLength(1);
+    const [x, y, z] = rideable.seats[0].position;
+    expect(x).toBe(0);
+    expect(y).toBeCloseTo(7.2 / 16 - 0.24);
+    expect(z).toBeCloseTo((-4.4 + 4.2) / 32);
   });
 
   it("uses the woven model, texture and dedicated render controller", () => {

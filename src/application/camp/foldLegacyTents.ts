@@ -2,20 +2,16 @@ import {
   legacyTentClearCells,
   legacyTentExit,
 } from "../../domain/camp/legacyTent";
-import { TENT_LAYOUT_VERSION } from "../../domain/camp/spec";
 import { legacyTents } from "../../domain/camp/tentRegistry";
 import type { LegacyTentWorld } from "./ports/legacyTent";
 import { removeTent } from "./removeTent";
 
 export class FoldLegacyTents {
-  constructor(
-    private readonly world: LegacyTentWorld,
-    private readonly current: number = TENT_LAYOUT_VERSION,
-  ) {}
+  constructor(private readonly world: LegacyTentWorld) {}
 
   execute(): number {
     let deferred = 0;
-    for (const entry of legacyTents(this.world.listTents(), this.current)) {
+    for (const entry of legacyTents(this.world.listTents())) {
       try {
         if (!this.world.anchorLoaded(entry)) {
           deferred++;

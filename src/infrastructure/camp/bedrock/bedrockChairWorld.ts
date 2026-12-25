@@ -37,13 +37,6 @@ export class BedrockChairWorld
     super((dimension, cell) => vehicles.isVehicleSpace(dimension, cell));
   }
 
-  kindOf(chairId: ChairId): ChairKindId | undefined {
-    const chair = chairs.entity(chairId);
-    return chair === undefined
-      ? undefined
-      : CHAIR_KIND_BY_TYPE.get(chair.typeId);
-  }
-
   hasChairAt(kind: ChairKindId, dimensionId: DimensionId, cell: Cell): boolean {
     return (
       hasEntityNear(

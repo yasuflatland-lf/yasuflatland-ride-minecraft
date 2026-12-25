@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { FURNITURE_SPEC } from "../../../src/domain/resort/furniture";
 import { asFurnitureId } from "../../../src/domain/resort/ids";
+import { TOILET_SPEC } from "../../../src/domain/resort/shows";
 import type { Cell } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { BedrockToiletWorld } from "../../../src/infrastructure/resort/bedrock/bedrockToiletWorld";
@@ -109,7 +109,7 @@ it("collects loaded toilet ids from every dimension", () => {
 it("teleports to the configured seat before adding the rider", () => {
   const f = fixture();
   expect(f.adapter.seat(id, playerId)).toBe(true);
-  const seat = FURNITURE_SPEC.toilet.seats[0];
+  const seat = TOILET_SPEC.seat;
   expect(f.player.teleport).toHaveBeenCalledExactlyOnceWith(
     { x: 10.5, y: 64 + (seat?.y ?? 0), z: 20.5 - (seat?.z ?? 0) },
     { dimension: f.dimension },
