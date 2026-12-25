@@ -54,8 +54,8 @@ export function betterLanding(
 }
 
 export const WARP_LANDING_POLICY: StandPolicy = {
-  allowPassableBody: true,
-  hazards: STAND_HAZARDS,
+  body: "nonSolid",
+  floor: "solidTop",
   rejectDecorationFloor: false,
-  requireSolidFloor: true,
+  hazards: STAND_HAZARDS,
 };
