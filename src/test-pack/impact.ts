@@ -354,11 +354,6 @@ const IMPACT_RULES: readonly ImpactRule[] = [
   },
   { rule: "harness-import", test: exactPaths(HARNESS_IMPORTS), impact: "all" },
   {
-    rule: "vehicle-test-identifiers",
-    test: /^src\/infrastructure\/vehicle\/testHooks\/identifiers\.ts$/,
-    impact: "all",
-  },
-  {
     rule: "nav-map",
     test: exactPaths([
       "src/infrastructure/vehicle/bedrock/navMapDelivery.ts",
