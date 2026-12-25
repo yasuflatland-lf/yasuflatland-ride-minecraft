@@ -43,10 +43,8 @@ import json
 import math
 import multiprocessing
 import os
-import struct
 import sys
 import time
-import zlib
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -54,7 +52,9 @@ from types import MappingProxyType
 from typing import Literal, NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import png_codec
 from tool_loader import load_tool
+from vec3 import cross, dot, sub
 
 texture_io = load_tool("texture_io")
 face_sides = load_tool("face_sides")
@@ -354,55 +354,7 @@ SUV_ICON_POSE = {"lamps": True, "dusk": False, "hover": True, "submarine": False
 
 def read_png_bytes(path):
     """Decode an 8-bit RGB or RGBA PNG without interlacing into (width, height, RGBA bytes)."""
-    data = path.read_bytes()
-    pos, idat, header = 8, b"", None
-    while pos < len(data):
-        (length,) = struct.unpack(">I", data[pos : pos + 4])
-        kind, body = data[pos + 4 : pos + 8], data[pos + 8 : pos + 8 + length]
-        if kind == b"IHDR":
-            header = w, h, depth, color, _, _, interlace = struct.unpack(">IIBBBBB", body)
-            if depth != 8 or color not in (2, 6) or interlace:
-                raise ValueError(f"{path}: only 8-bit RGB/RGBA PNGs without interlacing are supported")
-        elif kind == b"IDAT":
-            idat += body
-        pos += 12 + length
-    if header is None:
-        raise ValueError(f"{path}: no IHDR chunk")
-    channels = 4 if color == 6 else 3
-    stride = w * channels
-    raw = zlib.decompress(idat)
-    if len(raw) != h * (stride + 1):
-        raise ValueError(f"{path}: image data is {len(raw)} bytes, expected {h * (stride + 1)}")
-    rows, prev = [], bytearray(stride)
-    for y in range(h):
-        filter_type = raw[y * (stride + 1)]
-        if filter_type > 4:
-            raise ValueError(f"{path}: unknown filter type {filter_type} on row {y}")
-        line = bytearray(raw[y * (stride + 1) + 1 : (y + 1) * (stride + 1)])
-        # Filter 0 leaves the row as stored; every writer in this repo uses it.
-        for i in range(stride if filter_type else 0):
-            a = line[i - channels] if i >= channels else 0
-            b = prev[i]
-            c = prev[i - channels] if i >= channels else 0
-            if filter_type == 1:
-                line[i] = (line[i] + a) & 0xFF
-            elif filter_type == 2:
-                line[i] = (line[i] + b) & 0xFF
-            elif filter_type == 3:
-                line[i] = (line[i] + (a + b) // 2) & 0xFF
-            elif filter_type == 4:
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                line[i] = (line[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 0xFF
-        if channels == 4:
-            rows.append(line)
-        else:
-            rgba = bytearray(b"\xff" * (w * 4))
-            for channel in range(3):
-                rgba[channel::4] = line[channel::3]
-            rows.append(rgba)
-        prev = line
-    return w, h, b"".join(rows)
+    return png_codec.decode_png(path.read_bytes(), str(path))
 
 
 def read_png(path):
@@ -610,18 +562,6 @@ def submerged_parts(animations):
         for name, pose in bones.items()
         if "rotation" in pose
     }
-
-
-def sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
-
-
-def dot(a, b):
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
 
 def normalize(a):

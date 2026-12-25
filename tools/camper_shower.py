@@ -5,6 +5,7 @@ from functools import cache
 
 from plate_kit import Kit, cross, norm, sub
 from tool_loader import load_tool
+from value_noise import hash_noise, noise
 
 camper_plates = load_tool("camper_plates")
 Material = camper_plates.camper_regions.Material
@@ -61,20 +62,6 @@ def room_base() -> AreaCubes:
     body.append(box(ROOM_X[0], ROOM_Y[0], ROOM_Z[1], 22.75, ROOM_Y[1], 55.53, "ivory"))
     body.append(box(ROOM_X[1], ROOM_Y[0], ROOM_Z[0], 22.78, ROOM_Y[1], ROOM_Z[1], "ivory"))
     return AreaCubes({'body': body})
-
-
-def hash_noise(x: float, y: float, seed: int = 0) -> float:
-    n = (int(x) * 374761393 + int(y) * 668265263 + seed * 144269) & 0xffffffff
-    n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
-    return ((n ^ (n >> 16)) & 65535) / 32767.5 - 1
-
-
-def noise(x: float, y: float, seed: int = 0) -> float:
-    a, b = math.floor(x), math.floor(y)
-    u, v = x - a, y - b
-    u, v = u*u*(3-2*u), v*v*(3-2*v)
-    return ((1-u)*hash_noise(a,b,seed) + u*hash_noise(a+1,b,seed))*(1-v) + \
-        ((1-u)*hash_noise(a,b+1,seed) + u*hash_noise(a+1,b+1,seed))*v
 
 
 def tinted(base: tuple[int, ...], delta: float) -> tuple[int, int, int, int]:
