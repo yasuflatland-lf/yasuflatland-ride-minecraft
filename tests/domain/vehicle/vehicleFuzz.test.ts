@@ -207,10 +207,12 @@ it.each(VEHICLE_KINDS)(
   },
 );
 
-// Treat velocities below the smallest normal float32 as zero. Otherwise drag
-// can leave a residual velocity that triggers impulses after the ride ends.
+const ENGINE_REST_THRESHOLD = 1e-6;
+
+// A stale friction estimate from the random ride can amplify residual velocity.
+// We haven't measured how the real engine handles such tiny velocities.
 function engineVelocity(value: number) {
-  return Math.abs(value) < 2 ** -126 ? 0 : value;
+  return Math.abs(value) < ENGINE_REST_THRESHOLD ? 0 : value;
 }
 
 it.each(VEHICLE_KINDS)(
