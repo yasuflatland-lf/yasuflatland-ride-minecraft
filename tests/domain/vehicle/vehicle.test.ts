@@ -825,6 +825,37 @@ describe("Vehicle headlight cells and chase camera (ADR 0020, 0071)", () => {
     );
   });
 
+  it("lights along the heading set by the drive step", async () => {
+    await fc.assert(
+      fc.property(heading, heading, location, (before, after, at) => {
+        let currentYaw = before;
+        const drive: Drive = {
+          speed: 0,
+          get yaw() {
+            return currentYaw;
+          },
+          resync() {},
+          onDriverMounted() {},
+          onSeatVacated: () => [],
+          step() {
+            currentYaw = after;
+            return {
+              impulse: { x: 0, y: 0, z: 0 },
+              forward: forward(after),
+              commands: [],
+              riders: { thirdPerson: false, underwater: false },
+            };
+          },
+        };
+        const v = new Vehicle(asVehicleId("v"), SUV_PROFILE, drive);
+        const out = v.tick({ ...lightInput(true), location: at });
+        expect(out.headlights).toEqual(
+          headlightCells(at, after, SUV_PROFILE.beams),
+        );
+      }),
+    );
+  });
+
   it("lights along the heading the driver gave it on the tick", async () => {
     await fc.assert(
       fc.property(kind, heading, heading, location, (k, h, driverYaw, at) => {
