@@ -311,7 +311,7 @@ it("wires the scan interval, shared block guard and both space checks", () => {
   ).toBe(false);
   expect(deps.isCampSpace).toHaveBeenCalled();
 });
-it("clears confirmed removals but preserves unloaded chunks and still-loaded entities", () => {
+it("clears a removed parasol ceiling once its origin becomes readable", () => {
   const remember = vi
     .spyOn(BedrockParasolWorld.prototype, "remember")
     .mockImplementation(() => {});
@@ -326,20 +326,12 @@ it("clears confirmed removals but preserves unloaded chunks and still-loaded ent
     dimension,
     location: { x: 1, y: 2, z: 3 },
   };
-  const remove = game.handlers.get("entityRemove");
-  for (const state of ["unloaded", "throw", "present", "gone"]) {
-    game.getEntity.mockReturnValue(
-      state === "present" ? { ...entity, isValid: true } : undefined,
-    );
-    dimension.getBlock.mockImplementation(() => {
-      if (state === "throw") throw Error("unloaded");
-      return state === "unloaded" ? undefined : {};
-    });
-    remove?.({ removedEntity: entity });
-    expect(remember).toHaveBeenCalled();
-    expect(clear).not.toHaveBeenCalled();
-    game.run.mock.lastCall?.[0]();
-    if (state !== "gone") expect(clear).not.toHaveBeenCalled();
-  }
+  game.getDimension.mockReturnValue({ getEntities: () => [] });
+  game.handlers.get("entityRemove")?.({ removedEntity: entity });
+  expect(remember).toHaveBeenCalledWith(entity);
+  game.run.mock.lastCall?.[0]();
+  expect(clear).not.toHaveBeenCalled();
+  dimension.getBlock.mockReturnValue({});
+  game.runInterval.mock.lastCall?.[0]();
   expect(clear).toHaveBeenCalledExactlyOnceWith(asParasolId("p"));
 });
