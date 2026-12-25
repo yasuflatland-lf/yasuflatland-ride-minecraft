@@ -12,7 +12,6 @@ const itemReturn = {
   item: "gear",
   dimension: asDimensionId("overworld"),
   at: { x: 1, y: 2, z: 3 },
-  receiver: undefined,
 };
 
 describe("TakeBackByHits", () => {

@@ -80,12 +80,11 @@ export class FakeChairWorld implements ChairWorld {
   removeChair(chairId: ChairId): void {
     this.removed.push(chairId);
   }
-  itemReturnOf(chairId: ChairId, _hitter: PlayerId | undefined): ItemReturn {
+  itemReturnOf(chairId: ChairId): ItemReturn {
     return {
       item: chairId,
       at: { x: 0, y: 0, z: 0 },
       dimension: asDimensionId("overworld"),
-      receiver: undefined,
     };
   }
   returnItem({ item }: ItemReturn): void {

@@ -74,7 +74,6 @@ export const HARNESS_IMPORTS: readonly string[] = [
   "src/domain/shared/facing.ts",
   "src/domain/shared/footprint.ts",
   "src/domain/shared/frame.ts",
-  "src/domain/shared/giveBack.ts",
   "src/domain/shared/hitCounter.ts",
   "src/domain/shared/hosted.ts",
   "src/domain/shared/ids.ts",

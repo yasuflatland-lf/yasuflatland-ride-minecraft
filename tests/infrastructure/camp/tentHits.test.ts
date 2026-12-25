@@ -30,7 +30,8 @@ function hitTent(...playersPerTick: number[]) {
   game.entities.clear();
   game.queue.length = 0;
   fakeBedrock.tick = 1;
-  const items: { player: string; item: string }[] = [];
+  const spawnItem = vi.fn();
+  fakeBedrock.world.getDimension.mockReturnValue({ spawnItem });
   const tent = {
     id: "tent",
     typeId: TENT_TYPE,
@@ -72,9 +73,6 @@ function hitTent(...playersPerTick: number[]) {
         getComponent: () => ({
           container: {
             getItem: () => undefined,
-            addItem(item: { typeId: string }) {
-              items.push({ player: id, item: item.typeId });
-            },
           },
         }),
       });
@@ -91,7 +89,11 @@ function hitTent(...playersPerTick: number[]) {
     fakeBedrock.tick++;
     for (const run of game.queue.splice(0)) run();
   }
-  return { tent, items, hints: world.showHitsLeft.mock.calls };
+  return {
+    tent,
+    items: spawnItem.mock.calls,
+    hints: world.showHitsLeft.mock.calls,
+  };
 }
 
 it("six players who hit one tent once in the same tick take nothing, and each sees two hits left", () => {
@@ -108,18 +110,18 @@ it("six players who hit one tent once in the same tick take nothing, and each se
   ]);
 });
 
-it("the player whose third hit lands gets the tent taken back while five others hit in the same tick; exactly one tent item is given", () => {
+it("one tent item drops when five others hit in the same tick as the third hit", () => {
   const { tent, items, hints } = hitTent(1, 1, 6);
   expect(tent.isValid).toBe(false);
-  expect(items).toEqual([{ player: "player-0", item: TENT_ITEM }]);
+  expect(items).toEqual([[{ typeId: TENT_ITEM, amount: 1 }, tent.location]]);
   expect(hints).toEqual([
     ["player-0", 2],
     ["player-0", 1],
   ]);
 });
 
-it("one player who hits three times gets one tent item", () => {
+it("three hits by one player drop one item at the tent", () => {
   const { tent, items } = hitTent(1, 1, 1);
   expect(tent.isValid).toBe(false);
-  expect(items).toEqual([{ player: "player-0", item: TENT_ITEM }]);
+  expect(items).toEqual([[{ typeId: TENT_ITEM, amount: 1 }, tent.location]]);
 });

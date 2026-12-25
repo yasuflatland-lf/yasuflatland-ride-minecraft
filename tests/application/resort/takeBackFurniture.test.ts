@@ -29,10 +29,7 @@ describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
             [player, 1],
           ]);
           take.hit({ id, player, now: now + gap * 2 });
-          expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-            id,
-            player,
-          );
+          expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(id);
           expect(world.returnItem).toHaveBeenCalledOnce();
           expect(world.clearTop).toHaveBeenCalledExactlyOnceWith(id);
           expect(world.remove).toHaveBeenCalledExactlyOnceWith(id);
@@ -81,10 +78,7 @@ describe.each(Object.keys(FURNITURE_SPEC) as FurnitureKind[])("%s", (kind) => {
           take.hit({ ...cmd, now: refusedHits + 1 });
           expect(world.showHitsLeft).toHaveBeenLastCalledWith(cmd.player, 1);
           take.hit({ ...cmd, now: refusedHits + 2 });
-          expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(
-            cmd.id,
-            cmd.player,
-          );
+          expect(world.itemReturnOf).toHaveBeenCalledExactlyOnceWith(cmd.id);
           expect(world.returnItem).toHaveBeenCalledOnce();
         },
       ),

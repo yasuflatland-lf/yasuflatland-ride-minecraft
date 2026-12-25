@@ -4,8 +4,8 @@ import { RoofTentHostGuard } from "../../../src/application/camp/roofTentHostGua
 import type { VehicleHostState } from "../../../src/application/shared/ports/vehicleHost";
 import { asRoofTentId } from "../../../src/domain/camp/ids";
 import { asTableId } from "../../../src/domain/camp/table";
-import { asPlayerId, asVehicleId } from "../../../src/domain/shared/ids";
-import { FakeRoofTentWorld, PLAYER, PRESENT } from "./fakeRoofTentWorld";
+import { asVehicleId } from "../../../src/domain/shared/ids";
+import { FakeRoofTentWorld, PRESENT } from "./fakeRoofTentWorld";
 
 describe("RoofTentHostGuard", () => {
   it("removes known departed hosts in lifecycle order and keeps unknown hosts", async () => {
@@ -13,14 +13,12 @@ describe("RoofTentHostGuard", () => {
       fc.property(
         fc.constantFrom("present", "unknown", "removed"),
         fc.boolean(),
-        fc.boolean(),
-        (status, moving, owned) => {
+        (status, moving) => {
           const world = new FakeRoofTentWorld();
           world.hosts.set(asRoofTentId("tent"), {
             kind: "vehicle",
             id: asVehicleId("host"),
           });
-          world.ownerOf.mockReturnValue(owned ? PLAYER : undefined);
           const state: VehicleHostState =
             status === "present" ? { ...PRESENT, moving } : { status };
           const lookup = vi.fn(() => state);
@@ -35,11 +33,10 @@ describe("RoofTentHostGuard", () => {
           const remove =
             status === "removed" || (status === "present" && moving);
           expect(world.itemReturnOf.mock.calls).toEqual(
-            remove ? [["tent", owned ? PLAYER : undefined]] : [],
+            remove ? [["tent"]] : [],
           );
-          const owner = owned ? PLAYER : "drop";
           expect(world.calls).toEqual(
-            remove ? ["eject:tent", "remove:tent", `return:tent:${owner}`] : [],
+            remove ? ["eject:tent", "remove:tent", "return:tent"] : [],
           );
         },
       ),
@@ -86,7 +83,6 @@ describe("RoofTentHostGuard", () => {
             id: asVehicleId(`host-${id}`),
           });
         }
-        world.ownerOf.mockImplementation((id) => asPlayerId(`owner-${id}`));
         world.remove.mockImplementation((id) => {
           world.calls.push(`remove:${id}`);
           if (failing.has(id)) throw new Error("removal failed");
@@ -103,14 +99,12 @@ describe("RoofTentHostGuard", () => {
 
         expect(() => guard.check()).not.toThrow();
         expect(lookup.mock.calls).toEqual(ids.map((id) => [`host-${id}`]));
-        expect(world.itemReturnOf.mock.calls).toEqual(
-          ids.map((id) => [id, `owner-${id}`]),
-        );
+        expect(world.itemReturnOf.mock.calls).toEqual(ids.map((id) => [id]));
         expect(world.calls).toEqual(
           ids.flatMap((id) => [
             `eject:${id}`,
             `remove:${id}`,
-            ...(failing.has(id) ? [] : [`return:${id}:owner-${id}`]),
+            ...(failing.has(id) ? [] : [`return:${id}`]),
           ]),
         );
         expect(world.loaded()).toEqual([...failing]);

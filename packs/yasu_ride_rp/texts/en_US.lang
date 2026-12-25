@@ -269,7 +269,7 @@ yasu_build.message.paste_failed=Paste failed. Please try again.
 
 yasu_ride.furniture.blocked=The furniture cannot be placed here
 yasu_ride.furniture.hits_left=Hit %s more times to take back the furniture
-yasu_ride.furniture.taken=Took back the furniture
+yasu_ride.furniture.taken=Furniture taken back
 yasu_ride.furniture.occupied=Someone is sitting on this furniture
 yasu_ride.furniture.something_on_top=Take everything off the top first
 
