@@ -142,14 +142,25 @@ async function hosted(a: Arena, camper: boolean): Promise<Outcome> {
       cow = summonCow(a, SPOT.x + 6, SPOT.z);
       if (!cow) return { pass: false, detail: "cow not summoned" };
       cow.addEffect("slowness", 200, { amplifier: 255, showParticles: false });
-      await send(TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT, `${tent.id} ${cow.id}`, 2);
-      seated =
-        tent.getProperty(ROOF_TENT_OCCUPIED_PROPERTY) === true &&
-        Math.hypot(
-          cow.location.x - tent.location.x,
-          cow.location.z - tent.location.z,
-        ) < 1 &&
-        cow.location.y >= tent.location.y - 0.6;
+      const rider = cow;
+      const seatRider = async (): Promise<boolean> => {
+        await send(
+          TEST_ROOF_TENT_OCCUPANT_SEAT_EVENT,
+          `${tent.id} ${rider.id}`,
+          2,
+        );
+        return (
+          tent.getProperty(ROOF_TENT_OCCUPIED_PROPERTY) === true &&
+          Math.hypot(
+            rider.location.x - tent.location.x,
+            rider.location.z - tent.location.z,
+          ) < 1 &&
+          rider.location.y >= tent.location.y - 0.6
+        );
+      };
+      // A restore scan can eject the cow during the 2-tick wait.
+      // The immediate retry finishes before the next scan 20 ticks later.
+      seated = (await seatRider()) || (await seatRider());
       const bounds = host.getAABB();
       await send(TEST_ROOF_TENT_HOST_REMOVE_EVENT, host.id, 8);
       outside =
