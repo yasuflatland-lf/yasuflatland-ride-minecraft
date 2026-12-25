@@ -247,13 +247,16 @@ const events = fc.oneof(
 );
 type PressEvent = typeof events extends fc.Arbitrary<infer T> ? T : never;
 
-function pressModel() {
+function pressModel(playerId: PlayerId) {
   const last = { rotate: -Infinity, place: -Infinity, undo: -Infinity };
+  const selection = { playerId, dimensionId: nether };
   const calls = {
     rotate: 0,
-    rotateSelection: 0,
+    rotateSelection: [] as [typeof selection][],
     place: [] as number[],
     undo: 0,
+    refresh: [] as [PlayerId, number][],
+    refreshAfterPastePress: [] as [PlayerId, number][],
   };
   return {
     calls,
@@ -262,8 +265,15 @@ function pressModel() {
       const gap = tick - last[key];
       last[key] = tick;
       if (heldRepeat || gap < windows[key]) return;
-      if (tool === "place") calls.place.push(gap);
-      else calls[tool]++;
+      if (tool === "place") {
+        calls.place.push(gap);
+        calls.refreshAfterPastePress.push([playerId, tick]);
+      } else if (tool === "rotateSelection") {
+        calls.rotateSelection.push([selection]);
+      } else {
+        calls[tool]++;
+        calls.refresh.push([playerId, tick]);
+      }
     },
   };
 }
@@ -283,7 +293,7 @@ function checkPresses(sequence: PressEvent[]) {
         ],
       },
     });
-    return { input, model: pressModel(), held: "rotate" as Tool };
+    return { input, model: pressModel(input.id), held: "rotate" as Tool };
   }
   const players = [
     builder(e),
@@ -336,20 +346,16 @@ function checkPresses(sequence: PressEvent[]) {
     for (const { input, model } of players) {
       const mine = ([cmd]: [{ playerId: PlayerId }]) =>
         cmd.playerId === input.id;
+      const refreshed = ([id]: unknown[]) => id === input.id;
       expect({
         rotate: e.rotate.mock.calls.filter(mine).length,
-        rotateSelection:
-          e.rotateSelection.execute.mock.calls.filter(mine).length,
+        rotateSelection: e.rotateSelection.execute.mock.calls.filter(mine),
         place: e.place.mock.calls.filter(mine).map(([cmd]) => cmd.quietTicks),
         undo: e.undo.mock.calls.filter(mine).length,
-      }).toEqual(model.calls);
-      const refreshed = ([id]: unknown[]) => id === input.id;
-      expect(e.refresh.mock.calls.filter(refreshed)).toHaveLength(
-        model.calls.rotate + model.calls.undo,
-      );
-      expect(
-        e.refreshAfterPastePress.mock.calls.filter(refreshed),
-      ).toHaveLength(model.calls.place.length);
+        refresh: e.refresh.mock.calls.filter(refreshed),
+        refreshAfterPastePress:
+          e.refreshAfterPastePress.mock.calls.filter(refreshed),
+      }).toStrictEqual(model.calls);
     }
   }
 }
@@ -408,7 +414,7 @@ it("one press causes one action", async () => {
   );
   await fc.assert(
     fc.property(
-      fc.array(events, { minLength: 1, maxLength: 30 }),
+      fc.array(events, { minLength: 1, maxLength: 30, size: "max" }),
       checkPresses,
     ),
     {
