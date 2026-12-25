@@ -18,8 +18,10 @@ export function isWaterAt(dimension: Dimension, at: Vec3): boolean {
   }
 }
 
-// Expected Bedrock liquid_depth encoding pending BDS verification: source 0,
-// horizontal flow 1-7, falling water 8-15.
+// On the dev BDS (2026-12-25), settled minecraft:water reported liquid_depth 0
+// for a source and 1-7 for flow from the source or the foot of a fall.
+// Falling water reported 8 plus the depth of the cell it fell from
+// (8 under a source, 11 under a depth 3 cell).
 export function flowStepOf(dimension: Dimension, at: Vec3): number | undefined {
   try {
     const block = dimension.getBlock(cellOf(at));

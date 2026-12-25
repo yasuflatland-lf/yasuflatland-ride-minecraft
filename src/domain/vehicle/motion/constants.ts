@@ -1,8 +1,10 @@
 // Tuning values the shared motion functions read (ADR 0055). See docs/adr/0002-0008 for the rationale.
 import { ticks } from "../../shared/ticks";
 export const MOTION = Object.freeze({
-  // Estimated height (8 - step) / 9 crosses the scooter's 0.4 draft
-  // between step 4 (0.44 blocks) and step 5 (0.33). Pending BDS measurement.
+  // Step s is drawn about (8 - s) / 9 block high. Step 5 (0.33) is below the
+  // scooter's 0.4 draft and step 4 (0.44) is not. The server omits this height.
+  // On the dev BDS (2026-12-25), a driven scooter stayed on the floor over
+  // steps 5-7. Without this rule it rose 0.033 block per tick.
   thinFlowFromStep: 5,
   boostFlightScale: 3,
   boostBleed: 0.1, // Share of normal top speed lost per tick while the cap falls.
