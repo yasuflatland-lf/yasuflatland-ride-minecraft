@@ -19,10 +19,10 @@ import {
 } from "../../../../src/domain/vehicle/kinds/suv/spec";
 import { MOTION } from "../../../../src/domain/vehicle/motion/constants";
 import { TransformingDrive } from "../../../../src/domain/vehicle/motion/transformingDrive";
+import { FORWARD } from "../../../support/driveInputs";
 import { driveTicks } from "../../../support/engineModel";
 import { waterSensors } from "../../../support/waterDepth";
 
-const FORWARD = { moveX: 0, moveY: 1, jump: false };
 const CLIMB = { ...FORWARD, jump: true };
 
 function context(depth = 0): TickContext {

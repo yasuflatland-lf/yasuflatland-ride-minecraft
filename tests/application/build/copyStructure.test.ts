@@ -22,11 +22,12 @@ import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { StructureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { cell } from "../../support/arbitraries";
 import { structureClipboard } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import { tapBlock } from "../../support/buildSelection";
 import { selectBetween } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import {
   FakeFeedback,
   FakeSessions,
@@ -37,7 +38,6 @@ import {
 import { menuCasesFor } from "./fakes/menuChoices";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("builder");
 const side = fc.integer({ min: 1, max: 16 });
 const boxArb = fc
   .tuple(cell, side, side, side)
@@ -48,9 +48,8 @@ const boxArb = fc
     ),
   );
 function setup() {
-  const structures = new FakeStructureStore();
-  const repo = new FakeSessions(structures);
-  const feedback = new FakeFeedback();
+  const { structures, repo, feedback } = buildFixture();
+  repo.remove(playerId);
   const copy = new CopyBox(repo, structures, feedback);
   return { repo, structures, feedback, copy };
 }
@@ -466,8 +465,6 @@ it.each(["absent", "structure"] as const)(
     );
   },
 );
-
-const stone = blockStateOf("minecraft:stone");
 
 function setupNewCopy(from: { x: number; y: number; z: number }) {
   const repo = new FakeSessions();

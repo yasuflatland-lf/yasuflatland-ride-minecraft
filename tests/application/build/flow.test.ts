@@ -4,7 +4,6 @@ import { ClearSelection } from "../../../src/application/build/clearSelection";
 import { ConfirmShape } from "../../../src/application/build/confirmShape";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { CopySelection } from "../../../src/application/build/copySelection";
-import { EditJobs } from "../../../src/application/build/editJobs";
 import { SetPoint } from "../../../src/application/build/setPoint";
 import { TapAir } from "../../../src/application/build/tapAir";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -13,9 +12,9 @@ import { takesPointTap } from "../../../src/domain/build/flow/heightFlow";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { type Cell, cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { structureClipboard } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import { tappedSelection } from "../../support/buildSelection";
 import {
   enterHeightStep,
@@ -24,22 +23,13 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
-import {
-  cellKey,
-  FakeBuildPlayers,
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
+import { dirt, playerId } from "../../support/buildValues";
+import { cellKey, nether, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("alex");
 const from = cellOf({ x: 0, y: 64, z: 0 });
 const to = cellOf({ x: 2, y: 64, z: 2 });
 const stone = blockStateOf("minecraft:stone", { variant: "granite" });
-const dirt = blockStateOf("minecraft:dirt");
 function oversizedSelection(
   session: ReturnType<typeof setup>["session"],
   to: Cell,
@@ -53,17 +43,7 @@ function oversizedSelection(
 }
 
 function setup() {
-  const repo = new FakeSessions();
-  const world = new FakeWorld();
-  const feedback = new FakeFeedback();
-  const jobs = new EditJobs(
-    repo,
-    world,
-    feedback,
-    { warn: () => {} },
-    new FakeBuildPlayers(),
-  );
-  const session = repo.getOrCreate(playerId);
+  const { world, repo, feedback, jobs, session } = buildFixture();
   const point = new SetPoint(repo, world, feedback);
   const air = new TapAir(repo, feedback, world);
   const confirm = new ConfirmShape(repo, feedback, jobs);

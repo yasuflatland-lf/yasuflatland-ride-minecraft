@@ -32,8 +32,6 @@ import {
   endpoint,
   from,
   menuCasesFor,
-  playerId,
-  stone,
   to,
 } from "../../application/build/fakes/menuChoices";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
@@ -48,6 +46,7 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 
 type Answer = {
   canceled?: boolean;

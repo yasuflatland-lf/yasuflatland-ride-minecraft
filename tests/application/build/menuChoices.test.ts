@@ -32,14 +32,9 @@ import {
   selectBetween,
   startAt,
 } from "../../support/buildSession";
+import { playerId, stone } from "../../support/buildValues";
 import { overworld } from "./fakes";
-import {
-  from,
-  playerId,
-  setupMenuChoices,
-  stone,
-  to,
-} from "./fakes/menuChoices";
+import { from, setupMenuChoices, to } from "./fakes/menuChoices";
 
 const command = { playerId };
 const tick = 17;

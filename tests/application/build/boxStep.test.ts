@@ -4,36 +4,28 @@ import { ChooseBoxStep } from "../../../src/application/build/chooseBoxStep";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { CopySelection } from "../../../src/application/build/copySelection";
 import { CutBox } from "../../../src/application/build/cutBox";
-import { blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import type { CellBox } from "../../../src/domain/build/box";
 import { cellBox, volume } from "../../../src/domain/build/box";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import { cellOf } from "../../../src/domain/shared/cells";
-import { asPlayerId } from "../../../src/domain/shared/ids";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
 import { cell, WORLD_Y } from "../../support/arbitraries";
 import {
   holdClipboard,
   structureClipboard,
 } from "../../support/buildClipboard";
+import { buildFixture } from "../../support/buildFixture";
 import {
   enterHeightStep,
   selectBetween,
   startAt,
 } from "../../support/buildSession";
-import {
-  FakeFeedback,
-  FakeSessions,
-  FakeWorld,
-  nether,
-  overworld,
-} from "./fakes";
+import { playerId, stone } from "../../support/buildValues";
+import { nether, overworld } from "./fakes";
 import { FakeStructureStore } from "./fakes/structureStore";
 
-const playerId = asPlayerId("alex");
-const stone = blockStateOf("minecraft:stone");
 // Leave room for the largest offset before the world height cap clamps the selection.
 const base = cell.map((c) =>
   cellOf({ ...c, y: Math.min(c.y, WORLD_Y.max - 5) }),
@@ -44,10 +36,7 @@ const offset = fc.record({
   z: fc.integer({ min: 0, max: 5 }),
 });
 function setup() {
-  const repo = new FakeSessions();
-  const world = new FakeWorld();
-  const feedback = new FakeFeedback();
-  const session = repo.getOrCreate(playerId);
+  const { world, repo, feedback, session } = buildFixture();
   const actions = {
     copy: new CopyBox(repo, new FakeStructureStore(), feedback),
     cut: new CutBox(repo, world, new FakeStructureStore(), feedback, {
