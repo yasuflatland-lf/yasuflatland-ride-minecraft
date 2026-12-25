@@ -5,7 +5,7 @@ import { SyncToolbox } from "../../../src/application/toolbox/syncToolbox";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { TOOLBOX_SPEC } from "../../../src/domain/toolbox/spec";
 import type { ToolItemId } from "../../../src/domain/toolbox/stock";
-import type { PlayMode } from "../../../src/domain/toolbox/sync";
+import { type PlayMode, toolboxChange } from "../../../src/domain/toolbox/sync";
 
 const player = asPlayerId("p");
 const toolbox = "ride:toolbox" as ToolItemId;
@@ -16,6 +16,33 @@ const modes = fc.constantFrom<PlayMode>(
   "creative",
   "spectator",
 );
+
+it("grants only on a give decision and never clears carried items", async () => {
+  await fc.assert(
+    fc.property(modes, fc.boolean(), fc.boolean(), (mode, carried, atFeet) => {
+      const give = vi.fn();
+      const clear = vi.fn();
+      const sync = new SyncToolbox(
+        { modeOf: () => mode, near: vi.fn() },
+        {
+          stacks: () => (carried ? [{ slot: 0, id: toolbox, amount: 1 }] : []),
+          heldSlot: vi.fn(),
+          give,
+          clear,
+        },
+        { liesNear: () => atFeet },
+        toolbox,
+      );
+      sync.grantIfMissing(player);
+      if (toolboxChange(mode, { carried, atFeet }) === "give") {
+        expect(give).toHaveBeenCalledExactlyOnceWith(player, [toolbox]);
+      } else {
+        expect(give).not.toHaveBeenCalled();
+      }
+      expect(clear).not.toHaveBeenCalled();
+    }),
+  );
+});
 
 it("syncs carried and nearby toolboxes on joins, respawns and mode changes", async () => {
   await fc.assert(
@@ -39,7 +66,7 @@ it("syncs carried and nearby toolboxes on joins, respawns and mode changes", asy
         let nearby = 0;
         const liesNear = vi.fn(() => nearby > 0);
         const sync = new SyncToolbox(
-          { modeOf: () => mode },
+          { modeOf: () => mode, near: vi.fn() },
           {
             stacks: () => items.map((id, slot) => ({ slot, id, amount: 1 })),
             heldSlot: vi.fn(() => 0),
@@ -118,7 +145,7 @@ it("skips missing inventory and retries a failed give on the next trigger", () =
     .mockReturnValueOnce(undefined)
     .mockReturnValue([]);
   const sync = new SyncToolbox(
-    { modeOf: () => "survival" },
+    { modeOf: () => "survival", near: vi.fn() },
     {
       stacks,
       heldSlot: vi.fn(() => 0),
