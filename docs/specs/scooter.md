@@ -43,8 +43,8 @@ The five scooter README previews include a running-board close-up; its framing i
 - Rule: `ScooterDrive` extends the shared transforming drive, so ground speed, acceleration, braking, steering, grip, creep and handbrake follow the shared driving rules with the scooter's own copies of the SUV values. The step-up probe uses three lanes at 0 and plus or minus `stepLaneOffset` (0.25 blocks), inside the half width of the narrow body. Ramming damages a mob in front and never the riders, through the shared ram selection with the profile body.
 - Agreement: Accepted
 - Basis: [0251](../adr/0251-add-the-scooter-kind.md) Decision, "The step-up probe lane offset is a per-kind value"
-- Implementation: `src/domain/vehicle/kinds/scooter/drive.ts` (`ScooterDrive`), `src/domain/vehicle/kinds/scooter/spec.ts` (`stepLaneOffset`), `src/domain/vehicle/motion/stepUp.ts` (`stepLanes`)
-- Verification: `tests/domain/vehicle/kinds/scooter/spec.test.ts` "keeps the medium speed limits aligned and fits the probes and body inside their envelopes"; `tests/domain/vehicle/motion/stepUp.test.ts` "stepLanes". Tests were read, not run for this spec. Not verified: the feel on a device.
+- Implementation: `src/domain/vehicle/kinds/scooter/drive.ts` (`ScooterDrive`), `src/domain/vehicle/kinds/scooter/spec.ts` (`stepLaneOffset`), `src/domain/vehicle/motion/stepUp.ts` (`stepHeight`)
+- Verification: `tests/domain/vehicle/kinds/scooter/spec.test.ts` "keeps the medium speed limits aligned and fits the probes and body inside their envelopes"; `tests/domain/vehicle/motion/stepUp.test.ts` "probes the center and both sides symmetrically". Tests were read, not run for this spec. Not verified: the feel on a device.
 
 ### Lean and steering
 

@@ -1,8 +1,8 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import {
-  DOOR_BY_SEAT,
   doorCommands,
+  SUV_ENTITY,
 } from "../../../../../src/domain/vehicle/kinds/suv/entity";
 import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
 
@@ -11,7 +11,7 @@ it("opens the declared seat door with sound and ignores seats without a door", a
     fc.property(
       fc.oneof(fc.integer(), fc.integer({ min: 0, max: 3 })),
       (seat) => {
-        const door = DOOR_BY_SEAT[seat];
+        const door = SUV_ENTITY.animations[seat];
         expect(doorCommands(seat)).toStrictEqual(
           door === undefined
             ? []

@@ -3,10 +3,16 @@ import { expect, it } from "vitest";
 import type { TickContext } from "../../../../../src/domain/vehicle/drive";
 import type { RawInput } from "../../../../../src/domain/vehicle/driveInput";
 import { ScooterDrive } from "../../../../../src/domain/vehicle/kinds/scooter/drive";
-import { rollLevel } from "../../../../../src/domain/vehicle/kinds/scooter/lean";
+import {
+  rollLevel,
+  stepLean,
+} from "../../../../../src/domain/vehicle/kinds/scooter/lean";
 import { SCOOTER_SPEC } from "../../../../../src/domain/vehicle/kinds/scooter/spec";
+import { standDown } from "../../../../../src/domain/vehicle/kinds/scooter/stand";
+import { steerAngle } from "../../../../../src/domain/vehicle/kinds/scooter/steer";
 import { MOTION } from "../../../../../src/domain/vehicle/motion/constants";
 import { FORMS } from "../../../../../src/domain/vehicle/motion/forms";
+import { recordSteps } from "../../../../support/engineCommands";
 import { engineStep } from "../../../../support/engineModel";
 import { waterSensors } from "../../../../support/waterDepth";
 
@@ -41,7 +47,8 @@ it("never dives and sends visual properties only when their values change", asyn
   await fc.assert(
     fc.property(samples, fc.constantFrom(...FORMS), (ticks, form) => {
       const drive = new ScooterDrive(0, { form });
-      const sent = new Map<string, number | boolean>();
+      const log = recordSteps(drive);
+      const sent = new Map<string, unknown>();
       let lean = 0;
       ticks.forEach(
         ({ raw, depth, onGround, awaitingDriver, velocity }, tick) => {
@@ -53,7 +60,30 @@ it("never dives and sends visual properties only when their values change", asyn
             velocity,
           });
           expect(drive.form).not.toBe("submarine");
-          const state = drive.inspect();
+          const state = {
+            lean: log.number("lean"),
+            steer: log.number("steer"),
+            stand: log.value("stand"),
+          };
+          const steer = drive.form === "takeoff" ? 0 : (raw?.moveX ?? 0);
+          expect(state.steer).toBe(steerAngle(steer, SCOOTER_SPEC));
+          expect(state.lean).toBe(
+            stepLean({ angle: lean }, steer, drive.speed, SCOOTER_SPEC).angle,
+          );
+          expect(state.stand).toBe(
+            drive.form === "car" &&
+              standDown(
+                raw !== undefined || awaitingDriver,
+                drive.speed,
+                depth > 0,
+              ),
+          );
+          expect(out.riderLean).toBe(
+            rollLevel(
+              state.lean - log.number("bank"),
+              SCOOTER_SPEC.rollLevelAngles,
+            ),
+          );
           for (const [name, value] of [
             ["lean", state.lean],
             ["steer", state.steer],
@@ -130,6 +160,7 @@ it("leans into hover and landing turns with the ground sign", async () => {
       (form, steer) => {
         for (const initialForm of ["car", form] as const) {
           const drive = new ScooterDrive(0, { form: initialForm });
+          const log = recordSteps(drive);
           let riderLean = 0;
           let body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
           for (let tick = 0; tick < 30; tick++) {
@@ -152,10 +183,11 @@ it("leans into hover and landing turns with the ground sign", async () => {
           }
           expect(drive.form).toBe(initialForm);
           expect(Math.sign(drive.yaw)).toBe(-steer);
-          expect(Math.sign(drive.inspect().lean)).toBe(steer);
+          expect(Math.sign(log.number("lean"))).toBe(steer);
           if (initialForm !== "car") {
-            expect(drive.inspect().lean).toBe(steer * SCOOTER_SPEC.maxLean);
-            const { lean, bank } = drive.inspect();
+            expect(log.number("lean")).toBe(steer * SCOOTER_SPEC.maxLean);
+            const lean = log.number("lean");
+            const bank = log.number("bank");
             expect(riderLean).toBe(
               rollLevel(lean - bank, SCOOTER_SPEC.rollLevelAngles),
             );
@@ -165,7 +197,7 @@ it("leans into hover and landing turns with the ground sign", async () => {
               expect(Math.abs(lean - bank)).toBeGreaterThan(Math.abs(lean));
             else expect(bank).toBe(0);
           }
-          expect(drive.inspect().steer).toBe(steer * SCOOTER_SPEC.maxSteer);
+          expect(log.number("steer")).toBe(steer * SCOOTER_SPEC.maxSteer);
         }
       },
     ),
@@ -178,6 +210,7 @@ it("bounds flight lean by maxLean and each tick's change by leanRate", async () 
       fc.array(axis, { minLength: 20, maxLength: 80 }),
       (form, turns) => {
         const drive = new ScooterDrive(0, { form });
+        const log = recordSteps(drive);
         let previous = 0;
         let body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
         turns.forEach((moveX, tick) => {
@@ -192,7 +225,7 @@ it("bounds flight lean by maxLean and each tick's change by leanRate", async () 
           );
           body = engineStep(body, out.impulse, { mu: 0.688 }, false).body;
           expect(drive.form).toBe(form);
-          const lean = drive.inspect().lean;
+          const lean = log.number("lean");
           expect(Math.abs(lean)).toBeLessThanOrEqual(SCOOTER_SPEC.maxLean);
           expect(Math.abs(lean - previous)).toBeLessThanOrEqual(
             SCOOTER_SPEC.leanRate + 1e-12,
@@ -211,6 +244,7 @@ it("eases flight lean upright when steering is released or the driver leaves", a
       fc.boolean(),
       (form, steer, driverLeaves) => {
         const drive = new ScooterDrive(0, { form });
+        const log = recordSteps(drive);
         let body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
         for (let tick = 0; tick < 60; tick++) {
           const out = drive.step(
@@ -224,14 +258,14 @@ it("eases flight lean upright when steering is released or the driver leaves", a
           );
           body = engineStep(body, out.impulse, { mu: 0.688 }, false).body;
         }
-        expect(drive.inspect().lean).toBe(steer * SCOOTER_SPEC.maxLean);
+        expect(log.number("lean")).toBe(steer * SCOOTER_SPEC.maxLean);
         let riderLean = 0;
         for (
           let tick = 0;
           tick < SCOOTER_SPEC.maxLean / SCOOTER_SPEC.leanRate;
           tick++
         ) {
-          const previous = drive.inspect().lean;
+          const previous = log.number("lean");
           const out = drive.step(
             driverLeaves ? undefined : { ...idle, moveY: 1 },
             {
@@ -240,12 +274,12 @@ it("eases flight lean upright when steering is released or the driver leaves", a
               onGround: false,
             },
           );
-          expect(drive.inspect().lean).toBe(
+          expect(log.number("lean")).toBe(
             previous - steer * SCOOTER_SPEC.leanRate,
           );
           riderLean = out.riderLean ?? 0;
         }
-        expect(drive.inspect().lean).toBe(0);
+        expect(log.number("lean")).toBe(0);
         expect(riderLean).toBe(0);
       },
     ),
@@ -253,6 +287,7 @@ it("eases flight lean upright when steering is released or the driver leaves", a
 });
 it("eases upright during take-off even while steering is held", () => {
   const drive = new ScooterDrive(0, {});
+  const log = recordSteps(drive);
   const turn = { ...idle, moveX: 1, moveY: 1 };
   let body = { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } };
   const stepGround = (raw: RawInput, tick: number) => {
@@ -266,26 +301,26 @@ it("eases upright during take-off even while steering is held", () => {
   for (let tick = 0; tick < 60; tick++) stepGround(turn, tick);
   stepGround({ ...turn, jump: true }, 60);
   stepGround(turn, 61);
-  const previous = drive.inspect().lean;
+  const previous = log.number("lean");
   expect(previous).toBe(SCOOTER_SPEC.maxLean);
   stepGround({ ...turn, jump: true }, 62);
   expect(drive.form).toBe("takeoff");
-  expect(drive.inspect().stand).toBe(false);
-  expect(drive.inspect().lean).toBe(previous - SCOOTER_SPEC.leanRate);
+  expect(log.value("stand")).toBe(false);
+  expect(log.number("lean")).toBe(previous - SCOOTER_SPEC.leanRate);
   for (
     let tick = 63;
     tick < 63 + SCOOTER_SPEC.maxLean / SCOOTER_SPEC.leanRate;
     tick++
   ) {
-    const previous = drive.inspect().lean;
+    const previous = log.number("lean");
     const out = drive.step(turn, { ...context(), tick, onGround: false });
     expect(drive.form).toBe("takeoff");
-    expect(drive.inspect().lean).toBe(
+    expect(log.number("lean")).toBe(
       Math.max(0, previous - SCOOTER_SPEC.leanRate),
     );
-    if (drive.inspect().lean === 0) expect(out.riderLean).toBe(0);
+    if (log.number("lean") === 0) expect(out.riderLean).toBe(0);
   }
-  expect(drive.inspect().lean).toBe(0);
+  expect(log.number("lean")).toBe(0);
 });
 it("floats level without a driver and corrects depth toward the surface", async () => {
   await fc.assert(
@@ -293,12 +328,18 @@ it("floats level without a driver and corrects depth toward the surface", async 
       fc.integer({ min: 1, max: 500 }).map((n) => n / 100),
       (depth) => {
         const drive = new ScooterDrive(0, {});
+        const log = recordSteps(drive);
         const out = drive.step(undefined, {
           ...context(depth),
           onGround: false,
         });
         expect(drive.speed).toBe(0);
-        expect(drive.inspect()).toMatchObject({
+        expect({
+          bank: log.number("bank"),
+          lean: log.number("lean"),
+          steer: log.number("steer"),
+          stand: log.value("stand"),
+        }).toEqual({
           bank: 0,
           lean: 0,
           steer: 0,
@@ -394,6 +435,7 @@ it("reaches hover when the roof leaves room to clear the water", () => {
 
 it("lowers the wheels on approach to deep water and returns to car on touchdown", () => {
   const drive = new ScooterDrive(0, { form: "landing" });
+  const log = recordSteps(drive);
   const bed = -10;
   let y = 10;
   let vy = 0;
@@ -413,7 +455,7 @@ it("lowers the wheels on approach to deep water and returns to car on touchdown"
       return;
     }
     expect(drive.form).toBe("landing");
-    expect(drive.inspect().wheelsDown).toBe(y < SCOOTER_SPEC.gearDownHeight);
+    expect(log.value("gear_down")).toBe(y < SCOOTER_SPEC.gearDownHeight);
     vy += impulse.y;
     y += vy;
   }

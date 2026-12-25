@@ -51,6 +51,7 @@ import {
   TransformingDrive,
 } from "../../../../src/domain/vehicle/motion/transformingDrive";
 import { waterDepthAt } from "../../../../src/domain/vehicle/motion/water";
+import { recordSteps } from "../../../support/engineCommands";
 import { waterDepth, waterSensors } from "../../../support/waterDepth";
 
 function stepProbe(
@@ -315,6 +316,7 @@ function expectSameTicks(
   { stepAt, stepRise }: { stepAt: number; stepRise: number },
   sequence: Ticks,
 ): void {
+  const log = recordSteps(drive);
   sequence.forEach(({ raw, velocity, onGround, depth, awaitingDriver }, i) => {
     const ctx: TickContext = {
       tick: i,
@@ -331,7 +333,7 @@ function expectSameTicks(
     expect(drive.speed).toBe(expected.speed);
     expect(drive.yaw).toBe(expected.yaw);
     expect(drive.form).toBe(expected.form);
-    expect(drive.inspect().bank).toBe(expected.bank);
+    expect(log.number("bank")).toBe(expected.bank);
     expect(out.impulse).toStrictEqual(expected.impulse);
     expect(out.forward).toStrictEqual(expected.forward);
     expect(out.riders).toStrictEqual(expected.riders);
