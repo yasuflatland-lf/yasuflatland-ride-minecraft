@@ -81,7 +81,9 @@ export async function warpRegistryStore(a: Arena): Promise<Outcome> {
     };
     const length = JSON.stringify(toSnapshot(large)).length;
     checkWarp(length > 10_000, `fixture must span chunks: ${length}`);
-    let previous: { bank: 0 | 1; count: number } | undefined;
+    world.setDynamicProperty(warpRegistryChunkKey(0, 99), "orphan");
+    world.setDynamicProperty(warpRegistryChunkKey(1, 99), "orphan");
+    let bank: 0 | 1 = 0;
     const measurements: string[] = [];
     for (const registry of [small, large, small]) {
       store.save(registry);
@@ -93,7 +95,6 @@ export async function warpRegistryStore(a: Arena): Promise<Outcome> {
       const count = Math.ceil(
         JSON.stringify(toSnapshot(registry)).length / 10_000,
       );
-      const bank = previous?.bank === 0 ? 1 : 0;
       checkWarp(published === `${bank}:${count}`, `published=${published}`);
       for (let i = 0; i < count; i++) {
         const chunk = world.getDynamicProperty(warpRegistryChunkKey(bank, i));
@@ -102,19 +103,20 @@ export async function warpRegistryStore(a: Arena): Promise<Outcome> {
           `chunk ${i} invalid`,
         );
       }
-      if (previous)
-        for (let i = 0; i < previous.count; i++)
-          checkWarp(
-            world.getDynamicProperty(warpRegistryChunkKey(previous.bank, i)) ===
-              undefined,
-            `old chunk ${i} remains`,
-          );
+      const prefix = WARP_REGISTRY_COUNT.slice(0, -"count".length);
+      const keys = world
+        .getDynamicPropertyIds()
+        .filter((id) => id.startsWith(prefix));
+      checkWarp(
+        keys.length === count + 1,
+        `unexpected registry keys: ${keys.join(",")}`,
+      );
       measurements.push(String(published));
-      previous = { bank, count };
+      bank = bank === 0 ? 1 : 0;
     }
     return {
       pass: true,
-      detail: `small/large/small=${measurements.join(",")}; large_utf16=${length}; old banks deleted`,
+      detail: `small/large/small=${measurements.join(",")}; large_utf16=${length}; unreferenced chunks deleted`,
     };
   });
 }
