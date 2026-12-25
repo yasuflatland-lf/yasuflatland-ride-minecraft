@@ -41,7 +41,7 @@ import {
 } from "./motion";
 import { stepHeight } from "./stepUp";
 import { submarineVerticalSpeed } from "./submarine";
-import { surfaceHold } from "./surface";
+import { shoreProbeDrop, surfaceHold } from "./surface";
 import type { TransformingSpec } from "./transforming";
 import { bankCommand, formCommands, gearCommand } from "./transformingEntity";
 import { floatsOnSurface, waterDepthAt } from "./water";
@@ -441,6 +441,19 @@ export class TransformingDrive implements Drive {
       form !== "car" && speedScale > 1
         ? { ...this.spec, air: boostedMedium(this.spec.air, speedScale) }
         : this.spec;
+    let probe = NO_STEP;
+    if (this.stepUpEnabled()) {
+      if (
+        form === "car" &&
+        floatsOnSurface(this.spec.waterPolicy) &&
+        !isDry(waterDepth)
+      ) {
+        const drop = shoreProbeDrop(waterDepth);
+        if (drop !== undefined) probe = stepProbe(ctx, this.spec, drop);
+      } else {
+        probe = stepProbe(ctx, this.spec);
+      }
+    }
     const moved = this.horizontal({
       state: this.motion,
       input,
@@ -448,7 +461,7 @@ export class TransformingDrive implements Drive {
       form,
       jumpTapped,
       waterDepth,
-      probe: this.stepUpEnabled() ? stepProbe(ctx, this.spec) : NO_STEP,
+      probe,
       spec,
       limits:
         speedScale > 1 ? boostedLimits(this.limits, speedScale) : this.limits,
