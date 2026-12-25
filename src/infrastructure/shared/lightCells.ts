@@ -24,6 +24,7 @@ export function lightCellCodec(
       v.block.level >= 0 &&
       v.block.level <= 15,
     same: (a, b) => a.level === b.level,
+    lightLevelOf: ({ level }) => level,
     blockIdOf: ({ level }) => lightBlockId(level),
     permutationOf: ({ level }) => BlockPermutation.resolve(lightBlockId(level)),
   };

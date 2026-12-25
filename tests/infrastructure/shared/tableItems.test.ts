@@ -15,6 +15,7 @@ import {
   GAS_LANTERN_HOSTED_EVENT,
   GAS_LANTERN_TYPE,
 } from "../../../src/infrastructure/camp/identifiers";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts, itemsOnTable } from "../../support/campTopHosts";
 
 const game = vi.hoisted(() => ({ getEntity: vi.fn(), getDimension: vi.fn() }));
@@ -68,7 +69,7 @@ it("spawns a hosted lantern at the table's yaw, marks its host, and stops its fa
       isVehicleSpace: () => false,
       topHosts: campTopHosts(),
     },
-    createGasLanternLight(),
+    createGasLanternLight(new LightClaims()),
   );
   const at = { x: 1, y: 64.75, z: 2 };
   lanterns.spawnHosted(

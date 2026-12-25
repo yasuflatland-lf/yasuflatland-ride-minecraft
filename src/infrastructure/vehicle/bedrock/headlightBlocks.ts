@@ -9,6 +9,7 @@ import {
 } from "../../../domain/vehicle/lighting/headlights";
 import { type CellCodec, CellLayer } from "../../shared/laidCells";
 import { lightCellCodec } from "../../shared/lightCells";
+import type { LightClaims } from "../../shared/lightClaims";
 import { LIT_CELLS_PROPERTY } from "./identifiers";
 
 function upgradeLitCell(saved: unknown): unknown {
@@ -30,12 +31,18 @@ export const HEADLIGHT_CELL_CODEC: CellCodec<LightLevel> = lightCellCodec(
 export const HEADLIGHT_RECHECK_TICKS = ticks(20);
 
 export class HeadlightBlocks {
-  private readonly layer = new CellLayer<VehicleId, LightLevel>(
-    HEADLIGHT_CELL_CODEC,
-    HEADLIGHT_RECHECK_TICKS,
-  );
+  private readonly layer: CellLayer<VehicleId, LightLevel>;
 
-  constructor(private readonly campSpace: SpaceCheck) {}
+  constructor(
+    private readonly campSpace: SpaceCheck,
+    lightClaims: LightClaims,
+  ) {
+    this.layer = new CellLayer(
+      HEADLIGHT_CELL_CODEC,
+      HEADLIGHT_RECHECK_TICKS,
+      lightClaims,
+    );
+  }
 
   /** `vehicle` is undefined when the entity is gone; its cells are then only cleared. */
   shine(

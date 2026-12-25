@@ -3,6 +3,7 @@ import type { VehicleHostLookup } from "../../application/shared/ports/vehicleHo
 import { SleepInBed } from "../../application/shared/sleepInBed";
 import { BedrockBedWorld } from "../shared/bedrockBedWorld";
 import type { GearOccupancyRegistry } from "../shared/gearOccupancy";
+import type { LightClaims } from "../shared/lightClaims";
 import { playerById } from "../shared/players";
 import type { TopHostRegistry } from "../shared/tableTop/registry";
 import { campGearSource } from "./bedrock/campGearCells";
@@ -17,6 +18,7 @@ import { createTents, installTents } from "./tent/install";
  */
 export function installCamp(deps: {
   occupancy: GearOccupancyRegistry;
+  lightClaims: LightClaims;
   topHosts: TopHostRegistry;
   isVehicleSpace: SpaceCheck;
   vehicleHost: VehicleHostLookup;

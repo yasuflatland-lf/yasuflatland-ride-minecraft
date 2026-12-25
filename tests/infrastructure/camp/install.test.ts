@@ -27,6 +27,7 @@ import {
 import { installCamp } from "../../../src/infrastructure/camp/install";
 import { GearOccupancyRegistry } from "../../../src/infrastructure/shared/gearOccupancy";
 import { registerLaidBlockGuard } from "../../../src/infrastructure/shared/laidBlockGuard";
+import { LightClaims } from "../../../src/infrastructure/shared/lightClaims";
 import { campTopHosts } from "../../support/campTopHosts";
 import { defined } from "../../support/defined";
 
@@ -194,6 +195,7 @@ vi.mock(
 
 function install(deps: Partial<Parameters<typeof installCamp>[0]> = {}) {
   return installCamp({
+    lightClaims: new LightClaims(),
     topHosts: campTopHosts(),
     vehicleHost: () => ({ status: "unknown" }),
     occupancy: new GearOccupancyRegistry(),
