@@ -23,6 +23,7 @@ vi.mock("@minecraft/server", () => ({
 it("forwards a tabletop placement event only for a registered hosted kind", () => {
   const deps = {
     topHosts: new TopHostRegistry(),
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCampSpace: () => false,
   };

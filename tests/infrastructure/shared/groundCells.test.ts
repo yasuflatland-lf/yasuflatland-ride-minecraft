@@ -12,7 +12,10 @@ const dimension = asDimensionId("overworld");
 const cell = cellOf({ x: -2, y: 64, z: 8 });
 const player = asPlayerId("player");
 const item = "yasu_ride:test_item";
-const adapter = new BedrockPaidGroundCells(() => false, item);
+const adapter = new BedrockPaidGroundCells(
+  { isVehicleSpace: () => false, occupancy: { isOccupied: () => false } },
+  item,
+);
 const getBlock = vi.fn();
 
 beforeEach(() => {

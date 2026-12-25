@@ -224,6 +224,7 @@ import {
   diningTableTopRestore,
 } from "./diningTable";
 import { fleetForget } from "./fleetRemove";
+import { gearOverlapRefused } from "./gearOverlap";
 import { suvNavPassengerAllowed } from "./nav";
 import { navMapDelivery, navMapFullInventory } from "./navMap";
 import {
@@ -499,6 +500,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   dining_table_block_on_top: diningTableBlockOnTop,
   dining_table_top_restore: diningTableTopRestore,
   dining_table_top_overlap: diningTableTopOverlap,
+  gear_overlap_refused: gearOverlapRefused,
   resort_gear_overlap: resortGearOverlap,
   dining_table_lantern: diningTableLantern,
   dining_table_oven: diningTableOven,

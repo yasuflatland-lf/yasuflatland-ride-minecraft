@@ -59,8 +59,12 @@ function fixture() {
     riders,
     container,
     player,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace,
-    chairs: new BedrockChairWorld({ isVehicleSpace }),
+    chairs: new BedrockChairWorld({
+      occupancy: { isOccupied: () => false },
+      isVehicleSpace,
+    }),
   };
 }
 

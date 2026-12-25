@@ -77,6 +77,7 @@ function fixture(yaw = 0) {
   const topHosts = new TopHostRegistry();
   const deps = {
     topHosts,
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: vi.fn(() => false),
     isCampSpace: vi.fn(() => false),
   };

@@ -1,4 +1,5 @@
 import { ItemStack } from "@minecraft/server";
+import type { GearOccupancy } from "../../application/shared/ports/gearOccupancy";
 import type { GroundCellsWorld } from "../../application/shared/ports/groundCells";
 import type { ItemPayment } from "../../application/shared/ports/itemPayment";
 import type { SpaceCheck } from "../../application/shared/ports/space";
@@ -12,9 +13,18 @@ function creativePlayer(player: PlayerId): boolean {
   return isCreative(playerById(player));
 }
 
+interface GroundChecks {
+  occupancy: GearOccupancy;
+  isVehicleSpace: SpaceCheck;
+}
+
 /** The block and space reads every ground-placed item shares (ADR 0122, 0129). */
 export class BedrockGroundCells implements GroundCellsWorld {
-  constructor(private readonly vehicleSpace: SpaceCheck) {}
+  readonly occupancy: GearOccupancy;
+
+  constructor(private readonly checks: GroundChecks) {
+    this.occupancy = checks.occupancy;
+  }
 
   isAir(dimension: DimensionId, at: Cell): boolean {
     return blockIn(dimension, at)?.isAir === true;
@@ -25,7 +35,7 @@ export class BedrockGroundCells implements GroundCellsWorld {
   }
 
   isVehicleSpace(dimension: DimensionId, at: Cell): boolean {
-    return this.vehicleSpace(dimension, at);
+    return this.checks.isVehicleSpace(dimension, at);
   }
 }
 
@@ -41,8 +51,8 @@ export class BedrockPaidGroundCells
   readonly consumeItem;
   readonly refund;
 
-  constructor(isVehicleSpace: SpaceCheck, itemId: string) {
-    super(isVehicleSpace);
+  constructor(checks: GroundChecks, itemId: string) {
+    super(checks);
     const payment = paidItem(itemId);
     this.consumeItem = payment.consumeItem;
     this.refund = payment.refund;

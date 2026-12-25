@@ -82,6 +82,7 @@ function fixture(yaw = 0) {
     query === id ? entity : undefined,
   );
   const deps = {
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: vi.fn(() => false),
     isCampSpace: vi.fn(() => false),
   };

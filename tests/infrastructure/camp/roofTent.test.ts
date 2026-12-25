@@ -250,6 +250,7 @@ beforeEach(() => {
   leave = new LeaveRoofTent(occupants);
   cleanup = cleanupFor(occupants, leave);
   tents = new BedrockRoofTentWorld({
+    occupancy: { isOccupied: () => false },
     isVehicleSpace: () => false,
     isCampSpace: () => false,
     spawned: (e) => occupants.remember(e, true),
