@@ -1,4 +1,3 @@
-import type { BlockFace } from "../../shared/blockFace";
 import type { Cell } from "../../shared/cells";
 import { AIR, type BlockState } from "../blockState";
 import { type CellBox, type Size, sizeOf, volume } from "../box";
@@ -15,6 +14,7 @@ import {
   markerCell,
   type PastePlacement,
 } from "./placement";
+import type { PasteSpot } from "./spot";
 
 export interface Clipboard {
   readonly placement: PastePlacement;
@@ -110,14 +110,12 @@ export function targetAt(
 
 export function pasteTarget(
   clipboard: Clipboard,
-  block: Cell,
-  face: BlockFace,
+  spot: PasteSpot,
   turn: QuarterTurn,
-  facing: Facing = clipboard.facing,
 ): PasteTarget {
   const size = rotatedSize(clipboard.size, turn);
-  const box = aimedBox(clipboard.placement, size, block, face, turn, facing);
-  return targetAt(clipboard, box, turn, block);
+  const box = aimedBox(clipboard.placement, size, spot, turn);
+  return targetAt(clipboard, box, turn, spot.cell);
 }
 
 export function frontOf(clipboard: Clipboard): Facing {
