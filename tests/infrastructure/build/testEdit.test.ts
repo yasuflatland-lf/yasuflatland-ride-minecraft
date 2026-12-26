@@ -9,6 +9,7 @@ import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
 import { ShowPreview } from "../../../src/application/build/showPreview";
+import { SurveyStructures } from "../../../src/application/build/surveyStructures";
 import { aimedHeight } from "../../../src/domain/build/aim/height";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
@@ -193,6 +194,7 @@ function snapshotHook() {
   const undoItem = vi.fn(() => "stepped" as const);
   type Args = Parameters<typeof registerTestEdit>;
   const memory = fakePlacerMemory();
+  const survey = new SurveyStructures(repo, { open: () => undefined });
   const choices = new MenuChoices(
     repo,
     menuCasesFor(repo, new FakeWorld(), memory),
@@ -222,8 +224,9 @@ function snapshotHook() {
       memory,
       feedback,
       stand,
+      survey,
     ),
-    new LiftPlacement(repo, memory),
+    new LiftPlacement(repo, memory, feedback),
     stand,
     { aim: new TestAimReader(overrides), preview },
   );
@@ -242,6 +245,7 @@ function snapshotHook() {
     structures,
     memory,
     send,
+    survey,
     feedback,
     messages,
     aim,
@@ -330,6 +334,7 @@ it("offers placer menu commands only for a borrowed clipboard", () => {
   };
 
   e.send("placer marker");
+  e.survey.step();
   expect(e.memory.noteTyped).not.toHaveBeenCalled();
   expect(session.clipboard?.placement).toMatchObject({ lift: 0 });
   expect(choose("raise")).toMatchObject({ offered: true });
@@ -535,6 +540,7 @@ it("keeps the HUD turn until a block tap despite changes in the facing override"
 it("reports the borrowed structure HUD through state", () => {
   const e = snapshotHook();
   e.send("placer marker");
+  e.survey.step();
   e.send("lift 2");
   e.send("lift 1");
   e.send("lift 1");

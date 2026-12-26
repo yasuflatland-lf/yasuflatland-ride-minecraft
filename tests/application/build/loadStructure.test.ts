@@ -1,5 +1,6 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { LoadStructure } from "../../../src/application/build/loadStructure";
+import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
 import { AIR } from "../../../src/domain/build/blockState";
 import { frontOf } from "../../../src/domain/build/clipboard/clipboard";
 import { DEFAULT_FRONT } from "../../../src/domain/build/placer/memory";
@@ -7,7 +8,7 @@ import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { buildFixture } from "../../support/buildFixture";
 import { playerId } from "../../support/buildValues";
-import { fakePlacerMemory, nether } from "./fakes";
+import { FakeGroundProbe, fakePlacerMemory, nether } from "./fakes";
 
 const name = structureHandle("mystructure:house");
 const spot = {
@@ -19,14 +20,16 @@ function setup(size = { x: 3, y: 1, z: 2 }) {
   const { repo, feedback } = buildFixture();
   repo.remove(playerId);
   const memory = fakePlacerMemory();
+  const begin = vi.fn();
   const load = new LoadStructure(
     repo,
     { find: (key) => (key === "house" ? { name, size } : undefined) },
     memory,
     feedback,
     { standOf: () => spot },
+    { begin },
   );
-  return { memory, repo, feedback, load };
+  return { memory, repo, feedback, load, begin };
 }
 it.each([
   [3, 1, 2, 6],
@@ -40,7 +43,7 @@ it.each([
       "loaded",
     );
     expect(repo.get(playerId)?.clipboard).toEqual({
-      contents: { kind: "borrowed", handle: name },
+      contents: { kind: "borrowed", handle: name, reading: true },
       size,
       blockCount,
       material: AIR,
@@ -69,18 +72,34 @@ it("reports an ongoing edit", () => {
 });
 
 it("uses the default front and keeps the remembered lift when the front is unset", () => {
-  const { memory, load, repo } = setup();
+  const { memory, load, repo, begin } = setup();
   memory.placementOf.mockReturnValue({ front: undefined, lift: 3 });
   load.execute({ playerId, typed: false, name: "house" });
+  expect(begin).toHaveBeenCalledExactlyOnceWith(playerId);
+  expect(
+    new ResolvePasteTarget(repo, new FakeGroundProbe()).execute({
+      playerId,
+      dimensionId: nether,
+      tick: 0,
+    }).kind,
+  ).toBe("reading");
   const clipboard = repo.get(playerId)?.clipboard;
   expect(clipboard?.placement).toEqual({ kind: "front", lift: 3 });
   expect(clipboard && frontOf(clipboard)).toBe(DEFAULT_FRONT);
 });
 
 it("uses the remembered placement of the resolved full name", () => {
-  const { memory, load, repo } = setup();
+  const { memory, load, repo, begin } = setup();
   memory.placementOf.mockReturnValue({ front: "west", lift: -4 });
   load.execute({ playerId, typed: true, name: "house" });
+  expect(begin).not.toHaveBeenCalled();
+  expect(
+    new ResolvePasteTarget(repo, new FakeGroundProbe()).execute({
+      playerId,
+      dimensionId: nether,
+      tick: 0,
+    }).kind,
+  ).toBe("target");
   expect(memory.noteTyped).toHaveBeenCalledExactlyOnceWith(name);
   expect(memory.placementOf).toHaveBeenCalledWith(name);
   expect(repo.get(playerId)?.clipboard).toMatchObject({

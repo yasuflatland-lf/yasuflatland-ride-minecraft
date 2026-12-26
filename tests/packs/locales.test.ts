@@ -248,7 +248,11 @@ it("matches the paste and structure hints to their HUD arguments in every locale
       expect(placeholdersOf(defined(entries.get(key), key))).toEqual(
         Array(5).fill("%s"),
       );
-    for (const key of [BUILD_MESSAGE.placeShown, BUILD_MESSAGE.placeHidden])
+    for (const key of [
+      BUILD_MESSAGE.placeReading,
+      BUILD_MESSAGE.placeShown,
+      BUILD_MESSAGE.placeHidden,
+    ])
       expect(placeholdersOf(defined(entries.get(key), key))).toEqual(
         Array(4).fill("%s"),
       );

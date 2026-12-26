@@ -1,6 +1,7 @@
 import type { Cell } from "../../shared/cells";
 import { AIR, type BlockState } from "../blockState";
 import { type CellBox, type Size, sizeOf, volume } from "../box";
+import { DEFAULT_FRONT } from "../placer/memory";
 import { type Facing, oppositeFacing } from "../rotation/facing";
 import { type QuarterTurn, rotatedSize } from "../rotation/quarterTurn";
 import type { Selection } from "../selection";
@@ -25,7 +26,7 @@ export interface Clipboard {
   /** What the "copied" and paste hint messages show. */
   readonly blockCount: number;
   readonly contents:
-    | Readonly<{ kind: "borrowed"; handle: StructureHandle }>
+    | Readonly<{ kind: "borrowed"; handle: StructureHandle; reading: boolean }>
     | Readonly<{ kind: "structure"; handle: StructureHandle }>;
 }
 
@@ -58,17 +59,21 @@ export function borrowedClipboard({
 }: {
   name: StructureHandle;
   size: Size;
-  front: Facing;
+  front: Facing | undefined;
   lift: number;
 }): Clipboard {
   return {
     placement: frontPlacement(lift),
     material: AIR,
-    facing: oppositeFacing(front),
+    facing: oppositeFacing(front ?? DEFAULT_FRONT),
     size,
     blockCount: size.x * size.y * size.z,
-    contents: { kind: "borrowed", handle: name },
+    contents: { kind: "borrowed", handle: name, reading: front === undefined },
   };
+}
+
+export function isReading(clipboard: Clipboard | undefined): boolean {
+  return clipboard?.contents.kind === "borrowed" && clipboard.contents.reading;
 }
 
 export function isBorrowed(clipboard: Clipboard | undefined): boolean {

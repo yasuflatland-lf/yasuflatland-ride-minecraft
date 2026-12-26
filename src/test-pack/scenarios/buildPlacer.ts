@@ -12,7 +12,8 @@ import {
 } from "../../infrastructure/build/identifiers";
 import type { Arena } from "../arena";
 import type { Outcome } from "../outcome";
-import { check, frontRegion, withBuilder } from "./buildFlow";
+import { check, frontRegion, waitForStructure, withBuilder } from "./buildFlow";
+import { saveNorthDoorRoom } from "./buildSurvey";
 
 export function buildPlacerLoad(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
@@ -45,6 +46,7 @@ export function buildPlacerLoad(a: Arena): Promise<Outcome> {
         (await f.edit(`placer ${name}`)).flow.kind === "pasteAim",
         "Borrowing failed",
       );
+      await waitForStructure(f);
       const pasted = await f.menu("placer", "placeHere");
       check(pasted.message === "editDoneCount", "Place here failed");
       check(
@@ -136,6 +138,7 @@ export function buildPlacerMemory(a: Arena): Promise<Outcome> {
         (await f.edit(`placer ${name}`)).flow.kind === "pasteAim",
         "Borrowing failed",
       );
+      await waitForStructure(f);
       f.holdControl(PASTE_ROTATE_TYPE);
       await f.press("itemUse");
       f.hold(true);
@@ -189,6 +192,7 @@ export function buildPlacerMenuPlace(a: Arena): Promise<Outcome> {
         (await f.menu("structure", name)).offered === true,
         "Borrowing failed",
       );
+      await waitForStructure(f);
 
       check(
         (await f.menu("placer", "rotate")).offered === true,
@@ -268,7 +272,7 @@ export function buildPlacerFlow(a: Arena): Promise<Outcome> {
         chosen.offered === true && chosen.flow.kind === "pasteAim",
         "Structure choice failed",
       );
-      const initial = await f.state();
+      const initial = await waitForStructure(f);
       check(
         initial.front === "south" && initial.lift === 0,
         "Unexpected defaults",
@@ -355,6 +359,7 @@ export function buildPlacerRetap(a: Arena): Promise<Outcome> {
         (await f.menu("structure", name)).offered === true,
         "Borrowing failed",
       );
+      await waitForStructure(f);
       for (const gap of [0, BUILD_SPEC.tapConfirmQuietTicks + 1]) {
         const result = await f.pressBlock(tap, "up", gap);
         check(
@@ -368,6 +373,47 @@ export function buildPlacerRetap(a: Arena): Promise<Outcome> {
       await f.menu("placer", "endPaste");
     } finally {
       world.structureManager.delete(name);
+    }
+  });
+}
+
+export function buildPlacerEntrance(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const name = `mystructure:entrance_${a.lane.index}_${system.currentTick}`;
+    await f.lookSettled(180);
+    const target = frontRegion(f, "north", { x: 5, y: 3, z: 5 });
+    for (const cell of target) f.block(cell).setType("minecraft:air");
+    const min = target[0];
+    check(min !== undefined, "Empty destination");
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      saveNorthDoorRoom(a, name);
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      check(
+        (await f.menu("structure", name)).offered === true,
+        "Borrowing failed",
+      );
+      check(
+        (await waitForStructure(f)).front === "north",
+        "Expected a north entrance",
+      );
+      const placed = await f.menu("placer", "placeHere");
+      check(placed.message === "editDoneCount", "Place here failed");
+      for (const height of [1, 2]) {
+        const near = cellOf({ x: min.x + 2, y: min.y + height, z: min.z + 4 });
+        check(
+          f.block(near).typeId === "minecraft:wooden_door",
+          "Door did not face the player",
+        );
+      }
+      await f.edit("undo");
+    } finally {
+      try {
+        await f.menu("placer", "endPaste");
+      } finally {
+        world.structureManager.delete(name);
+        a.dim.runCommand(`fill ${a.box(20, a.gy, 20, 24, a.gy + 2, 24)} air`);
+      }
     }
   });
 }

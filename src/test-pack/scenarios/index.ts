@@ -131,6 +131,7 @@ import {
 } from "./buildGroundSnap";
 import {
   buildPlacerCatalog,
+  buildPlacerEntrance,
   buildPlacerFlow,
   buildPlacerLoad,
   buildPlacerMemory,
@@ -635,6 +636,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_placer_load: buildPlacerLoad,
   build_placer_memory: buildPlacerMemory,
   build_placer_flow: buildPlacerFlow,
+  build_placer_entrance: buildPlacerEntrance,
   build_placer_menu_place: buildPlacerMenuPlace,
   build_placer_retap: buildPlacerRetap,
   build_placer_front: buildPlacerFront,

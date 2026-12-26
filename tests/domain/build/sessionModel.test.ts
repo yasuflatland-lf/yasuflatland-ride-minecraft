@@ -93,12 +93,23 @@ const actions = fc.constantFrom(
       borrowedClipboard({
         name: structureHandle("mystructure:marker"),
         size: { x: 3, y: 1, z: 2 },
-        front: "south",
+        front: undefined,
         lift: 0,
       }),
       undefined,
     ),
   ),
+  command("settleOtherFront", (s) => {
+    const before = s.clipboard;
+    expect(s.settleFront(structureHandle("pack:other"), "west")).toBe(false);
+    expect(s.clipboard).toBe(before);
+  }),
+  command("settleFront", (s) => {
+    const contents = s.clipboard?.contents;
+    expect(s.settleFront(structureHandle("mystructure:marker"), "north")).toBe(
+      contents?.kind === "borrowed" && contents.reading,
+    );
+  }),
   command("confirmLiveHeight", (s) => s.confirmLiveHeight()),
   command("adjustHeight", (s) => s.adjustHeight(OVERWORLD_RANGE)),
   command("openSelectionMenu", (s) => s.openSelectionMenu()),

@@ -191,7 +191,11 @@ export class ShowPreview {
     const { contents, size, blockCount } = clipboard;
     if (contents.kind === "borrowed") {
       this.feedback.showMode(playerId, {
-        kind: preview.pasteTarget ? "placeShown" : "placeHidden",
+        kind: contents.reading
+          ? "placeReading"
+          : preview.pasteTarget
+            ? "placeShown"
+            : "placeHidden",
         name: contents.handle,
         size,
       });

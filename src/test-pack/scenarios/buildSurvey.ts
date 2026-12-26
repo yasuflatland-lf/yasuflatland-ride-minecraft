@@ -7,6 +7,38 @@ import { type Arena, waitUntil } from "../arena";
 import type { Outcome } from "../outcome";
 import { check } from "./buildFlow";
 
+export function saveNorthDoorRoom(a: Arena, name: string) {
+  const y = a.gy;
+  const room = a.box(20, y, 20, 24, y + 2, 24);
+  a.dim.runCommand(`fill ${room} stone`);
+  a.dim.runCommand(`fill ${a.box(21, y + 1, 21, 23, y + 2, 23)} air`);
+  for (const upper of [false, true]) {
+    const height = y + (upper ? 2 : 1);
+    a.dim.runCommand(
+      `setblock ${a.xyz(22, height, 20)} wooden_door ["direction"=0,"upper_block_bit"=${upper},"door_hinge_bit"=true]`,
+    );
+  }
+  for (const upper of [false, true]) {
+    const block = a.dim.getBlock(a.at(22, y + (upper ? 2 : 1), 20));
+    check(
+      block?.typeId === "minecraft:wooden_door" &&
+        block.permutation.getState("upper_block_bit") === upper,
+      "Incomplete north door",
+    );
+  }
+  return world.structureManager.createFromWorld(
+    name,
+    a.dim,
+    a.at(20, y, 20),
+    a.at(24, y + 2, 24),
+    {
+      saveMode: StructureSaveMode.Memory,
+      includeBlocks: true,
+      includeEntities: false,
+    },
+  );
+}
+
 export async function buildStructureSurvey(a: Arena): Promise<Outcome> {
   const token = `${a.lane.index}_${system.currentTick}`;
   const name = `yasu_ride_test:survey_${token}`;
@@ -20,33 +52,7 @@ export async function buildStructureSurvey(a: Arena): Promise<Outcome> {
     if (result.token === token) reply = result;
   });
   try {
-    a.dim.runCommand(`fill ${room} stone`);
-    a.dim.runCommand(`fill ${a.box(21, y + 1, 21, 23, y + 2, 23)} air`);
-    for (const upper of [false, true]) {
-      const height = y + (upper ? 2 : 1);
-      a.dim.runCommand(
-        `setblock ${a.xyz(22, height, 20)} wooden_door ["direction"=0,"upper_block_bit"=${upper},"door_hinge_bit"=true]`,
-      );
-    }
-    for (const upper of [false, true]) {
-      const block = a.dim.getBlock(a.at(22, y + (upper ? 2 : 1), 20));
-      check(
-        block?.typeId === "minecraft:wooden_door" &&
-          block.permutation.getState("upper_block_bit") === upper,
-        "Incomplete north door",
-      );
-    }
-    const structure = world.structureManager.createFromWorld(
-      name,
-      a.dim,
-      a.at(20, y, 20),
-      a.at(24, y + 2, 24),
-      {
-        saveMode: StructureSaveMode.Memory,
-        includeBlocks: true,
-        includeEntities: false,
-      },
-    );
+    const structure = saveNorthDoorRoom(a, name);
     try {
       system.sendScriptEvent(
         TEST_SURVEY_EVENT,

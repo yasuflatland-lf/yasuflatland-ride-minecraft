@@ -317,15 +317,19 @@ export class MenuChoices {
         this.confirmPaste(playerId);
         return "done";
       case "rotate":
-        this.cases.rotatePaste.execute({ playerId });
+        if (this.cases.rotatePaste.execute({ playerId }) === "ignored")
+          return "done";
         this.ui.refresh(playerId);
         return "placer";
       case "raise":
       case "lower":
-        this.cases.liftPlacement.execute({
-          playerId,
-          delta: entryId === "raise" ? 1 : -1,
-        });
+        if (
+          this.cases.liftPlacement.execute({
+            playerId,
+            delta: entryId === "raise" ? 1 : -1,
+          }) === "ignored"
+        )
+          return "done";
         this.ui.refresh(playerId);
         return "placer";
       case "chooseStructure":

@@ -80,6 +80,44 @@ describe("build session helpers", () => {
     lift: 0,
   });
 
+  it("settles only the current reading handle once and preserves its spot", () => {
+    fc.assert(
+      fc.property(
+        cell,
+        fc.constantFrom(
+          "north" as const,
+          "south" as const,
+          "east" as const,
+          "west" as const,
+        ),
+        (position, front) => {
+          const session = builder(),
+            name = borrowed.contents.handle;
+          const clip = borrowedClipboard({
+            name,
+            size: borrowed.size,
+            front: undefined,
+            lift: 4,
+          });
+          session.loadStructure(clip, {
+            cell: position,
+            dimensionId: dim,
+            facing: "west",
+          });
+          const flow = session.flow;
+          expect(
+            session.settleFront(structureHandle("pack:other"), front),
+          ).toBe(false);
+          expect(session.clipboard).toBe(clip);
+          expect(session.settleFront(name, front)).toBe(true);
+          expect(session.clipboard && frontOf(session.clipboard)).toBe(front);
+          expect(session.settleFront(name, "north")).toBe(false);
+          expect(session.flow).toBe(flow);
+          expect(session.clipboard?.placement).toEqual(clip.placement);
+        },
+      ),
+    );
+  });
   it("changes the borrowed front before a tap and preserves manual turn after locking", () => {
     const s = builder();
     s.loadStructure(borrowed, undefined);

@@ -72,6 +72,7 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
     case "rotateDone":
       return [String(message.count)];
     case "pasteInactive":
+    case "structureReading":
     case "structureNotFound":
     case "pasteTapPosition":
     case "placeTapPosition":

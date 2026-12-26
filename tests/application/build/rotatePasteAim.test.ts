@@ -129,3 +129,26 @@ it("remembers a borrowed turn before the first tap with its lift", () => {
     lift: 4,
   });
 });
+
+it("refuses changes during reading without touching the session or memory", () => {
+  const repo = new FakeSessions(),
+    memory = fakePlacerMemory(),
+    feedback = new FakeFeedback();
+  const session = repo.getOrCreate(playerId);
+  const clipboard = borrowedClipboard({
+    name: structureHandle("pack:room"),
+    size: { x: 3, y: 1, z: 3 },
+    front: undefined,
+    lift: 4,
+  });
+  session.loadStructure(clipboard, undefined);
+  const flow = session.flow;
+  expect(new RotatePasteAim(repo, memory, feedback).execute({ playerId })).toBe(
+    "ignored",
+  );
+  expect(session.clipboard).toBe(clipboard);
+  expect(session.flow).toBe(flow);
+  expect(memory.placementOf).not.toHaveBeenCalled();
+  expect(memory.remember).not.toHaveBeenCalled();
+  expect(feedback.messages).toEqual([{ message: "structureReading" }]);
+});

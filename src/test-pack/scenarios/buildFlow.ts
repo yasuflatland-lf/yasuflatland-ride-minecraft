@@ -21,7 +21,10 @@ import {
   cellBox,
   type Size,
 } from "../../domain/build/box";
-import type { Clipboard } from "../../domain/build/clipboard/clipboard";
+import {
+  type Clipboard,
+  isReading,
+} from "../../domain/build/clipboard/clipboard";
 import { frontBox } from "../../domain/build/clipboard/front";
 import { buildMenu } from "../../domain/build/flow/menu";
 import type { BuildFlow } from "../../domain/build/flow/state";
@@ -2119,6 +2122,19 @@ export function frontRegion(f: Fixture, facing: Facing, size: Size, lift = 0) {
   return f.region(size.x, size.y, size.z, min);
 }
 
+export async function waitForStructure(f: Fixture): Promise<BuildState> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await wait(1);
+    const state = await f.state();
+    check(
+      state.clipboard?.contents.kind === "borrowed",
+      "Lost borrowed structure",
+    );
+    if (!isReading(state.clipboard)) return state;
+  }
+  throw new Error("Structure is still being read");
+}
+
 export function buildPlacerFront(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const marker = [
@@ -2155,6 +2171,7 @@ export function buildPlacerFront(a: Arena): Promise<Outcome> {
           (await f.menu("structure", name)).offered === true,
           "Borrowing failed",
         );
+        await waitForStructure(f);
         const pasted = await f.menu("placer", "placeHere");
         check(
           pasted.message === "editDoneCount",

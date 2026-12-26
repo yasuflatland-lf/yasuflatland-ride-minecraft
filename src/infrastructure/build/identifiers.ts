@@ -52,6 +52,8 @@ export const BUILD_MESSAGE: Readonly<
   building: "yasu_build.message.building",
   pasteInactive: "yasu_build.message.paste_inactive",
   structureNotFound: "yasu_build.message.structure_not_found",
+  structureReading: "yasu_build.message.structure_reading",
+  placeReading: "yasu_build.message.place_reading",
   placeShown: "yasu_build.message.place_shown",
   placeHidden: "yasu_build.message.place_hidden",
   pasteReady: "yasu_build.message.paste_ready",
