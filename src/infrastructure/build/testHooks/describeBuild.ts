@@ -1,5 +1,5 @@
+import type { MenuChoices } from "../../../application/build/menuChoices";
 import { isBorrowed } from "../../../domain/build/clipboard/clipboard";
-import { pasteMenu } from "../../../domain/build/flow/menu";
 import type { BuildFlow } from "../../../domain/build/flow/state";
 import {
   NO_TURN,
@@ -9,7 +9,10 @@ import type { BuildSessionRepository } from "../../../domain/build/sessionReposi
 import type { PlayerId } from "../../../domain/shared/ids";
 
 export class DescribeBuild {
-  constructor(private readonly repo: BuildSessionRepository) {}
+  constructor(
+    private readonly repo: BuildSessionRepository,
+    private readonly choices: Pick<MenuChoices, "openPaste">,
+  ) {}
 
   execute(playerId: PlayerId): {
     flow: BuildFlow["kind"];
@@ -25,7 +28,7 @@ export class DescribeBuild {
         session?.flow.kind === "selected" ? session.flow.menuLevel : undefined,
       clipboardHeld: session?.clipboard !== undefined,
       pasteTurn: session?.pasteTurn ?? NO_TURN,
-      pasteMenu: pasteMenu().map((entry) => entry.id),
+      pasteMenu: this.choices.openPaste(playerId).map((entry) => entry.id),
     };
   }
 

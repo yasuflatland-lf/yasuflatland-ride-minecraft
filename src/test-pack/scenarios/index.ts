@@ -74,6 +74,7 @@ import {
   buildPasteFacingLocked,
   buildPasteItemSwitch,
   buildPasteMenu,
+  buildPasteMenuPlace,
   buildPasteRotate,
   buildPasteRotationDisplay,
   buildPasteStaysAiming,
@@ -133,6 +134,7 @@ import {
   buildPlacerFlow,
   buildPlacerLoad,
   buildPlacerMemory,
+  buildPlacerMenuPlace,
 } from "./buildPlacer";
 import { buildRotateBox } from "./buildRotateBox";
 import { buildSpawnGlass } from "./buildSpawnGlass";
@@ -535,6 +537,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   tent_paint_events: tentPaintEvents,
   build_copy_enters_paste_aim: buildCopyEntersPasteAim,
   build_paste_menu: buildPasteMenu,
+  build_paste_menu_place: buildPasteMenuPlace,
   build_end_pasting_discards: buildEndPastingDiscards,
   build_new_copy_replaces: buildNewCopyReplaces,
   build_paste_item_switch: buildPasteItemSwitch,
@@ -629,6 +632,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_placer_load: buildPlacerLoad,
   build_placer_memory: buildPlacerMemory,
   build_placer_flow: buildPlacerFlow,
+  build_placer_menu_place: buildPlacerMenuPlace,
   build_paste_centered: buildPasteCentered,
   build_paste_stays_aiming: buildPasteStaysAiming,
   build_paste_tap_retap: buildPasteTapRetap,

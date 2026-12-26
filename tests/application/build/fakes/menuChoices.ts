@@ -11,16 +11,24 @@ import { EndPasting } from "../../../../src/application/build/endPasting";
 import { LiftPlacement } from "../../../../src/application/build/liftPlacement";
 import { MenuChoices } from "../../../../src/application/build/menuChoices";
 import { OpenSelectionMenu } from "../../../../src/application/build/openSelectionMenu";
+import { PasteAt } from "../../../../src/application/build/pasteAt";
+import type { PlacerMemory } from "../../../../src/application/build/ports/placerMemory";
+import { PressPasteAim } from "../../../../src/application/build/pressPasteAim";
+import { ResolvePasteTarget } from "../../../../src/application/build/resolvePasteTarget";
+import { RotatePasteAim } from "../../../../src/application/build/rotatePasteAim";
 import { cellBox } from "../../../../src/domain/build/box";
 import type { SelectedFlow } from "../../../../src/domain/build/flow/selectedFlow";
 import { selectionOf } from "../../../../src/domain/build/selection";
 import { type Cell, cellOf } from "../../../../src/domain/shared/cells";
+import { buildFixture } from "../../../support/buildFixture";
 import { tappedSelection } from "../../../support/buildSelection";
 import { selectBetween } from "../../../support/buildSession";
-import { playerId, stone } from "../../../support/buildValues";
+import { stone } from "../../../support/buildValues";
 import {
+  FakeBuildPlayers,
   FakeFeedback,
-  FakeSessions,
+  FakeGroundProbe,
+  type FakeSessions,
   FakeWorld,
   fakePlacerMemory,
   overworld,
@@ -46,8 +54,31 @@ export function selected(
 }
 export const endpoint = selected(from, to);
 
-export function menuCasesFor(repo: FakeSessions, world = new FakeWorld()) {
+export function menuCasesFor(
+  repo: FakeSessions,
+  world = new FakeWorld(),
+  memory: PlacerMemory = fakePlacerMemory(),
+  structures = new FakeStructureStore(world),
+  feedback = new FakeFeedback(),
+) {
+  const resolve = new ResolvePasteTarget(repo, new FakeGroundProbe());
+  const paste = new PasteAt(
+    repo,
+    world,
+    feedback,
+    structures,
+    new FakeBuildPlayers(),
+  );
+  const confirmPaste = new PressPasteAim(repo, paste, feedback, resolve, {
+    facingOf: () => "east",
+  });
+  const rotate = new RotatePasteAim(repo, memory, feedback);
   return {
+    confirmPaste: {
+      hasTarget: vi.fn(confirmPaste.hasTarget.bind(confirmPaste)),
+      confirm: vi.fn(confirmPaste.confirm.bind(confirmPaste)),
+    },
+    rotatePaste: { execute: vi.fn((cmd) => rotate.execute(cmd)) },
     listStructures: {
       firstStep: vi.fn(() => ({
         packs: [],
@@ -58,9 +89,7 @@ export function menuCasesFor(repo: FakeSessions, world = new FakeWorld()) {
       rowsOf: vi.fn(() => []),
     },
     liftPlacement: {
-      execute: vi.fn((cmd) =>
-        new LiftPlacement(repo, fakePlacerMemory()).execute(cmd),
-      ),
+      execute: vi.fn((cmd) => new LiftPlacement(repo, memory).execute(cmd)),
     },
     loadStructure: { execute: vi.fn() },
     openSelectionMenu: {
@@ -132,18 +161,34 @@ export function menuCasesFor(repo: FakeSessions, world = new FakeWorld()) {
   };
 }
 
+export function menuUi() {
+  return {
+    currentTick: () => 17,
+    refreshAfterPaste: vi.fn(),
+    refresh: vi.fn(),
+  };
+}
+
 export function setupMenuChoices() {
-  const repo = new FakeSessions();
-  const session = repo.getOrCreate(playerId);
+  const { repo, session, world, structures, feedback } = buildFixture();
   selectBetween(session, { dimensionId: overworld, from, to, material: stone });
-  const world = new FakeWorld();
-  const cases = menuCasesFor(repo, world);
-  const refresh = vi.fn();
-  const feedback = new FakeFeedback();
+  const memory = fakePlacerMemory();
+  const cases = menuCasesFor(repo, world, memory, structures, feedback);
+  const ui = menuUi();
   const choices = new MenuChoices(repo, cases, {
     blocks: world,
     feedback,
-    refresh,
+    ...ui,
   });
-  return { repo, world, session, cases, choices, refresh, feedback };
+  return {
+    repo,
+    world,
+    structures,
+    session,
+    cases,
+    choices,
+    ...ui,
+    feedback,
+    memory,
+  };
 }

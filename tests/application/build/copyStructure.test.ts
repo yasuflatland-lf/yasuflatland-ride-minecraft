@@ -35,7 +35,7 @@ import {
   FakeWorld,
   overworld,
 } from "./fakes";
-import { menuCasesFor } from "./fakes/menuChoices";
+import { menuCasesFor, menuUi } from "./fakes/menuChoices";
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const side = fc.integer({ min: 1, max: 16 });
@@ -479,7 +479,7 @@ function setupNewCopy(from: { x: number; y: number; z: number }) {
   const choices = new MenuChoices(repo, menuCasesFor(repo, world), {
     blocks: world,
     feedback,
-    refresh: () => {},
+    ...menuUi(),
   });
   const chooseBoxStep = new ChooseBoxStep(
     repo,

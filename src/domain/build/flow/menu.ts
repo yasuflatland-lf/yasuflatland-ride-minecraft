@@ -35,8 +35,14 @@ export type TerrainEntryId = "confirm" | "cancel";
 export type UtilityEntryId = "copy" | "undo" | "clear";
 
 export type PlacerEntryId =
-  "raise" | "lower" | "chooseStructure" | "endPaste" | "cancel";
-export type PasteEntryId = "newCopy" | "endPaste" | "cancel";
+  | "placeHere"
+  | "rotate"
+  | "raise"
+  | "lower"
+  | "chooseStructure"
+  | "endPaste"
+  | "cancel";
+export type PasteEntryId = "pasteHere" | "newCopy" | "endPaste" | "cancel";
 
 export interface MenuEntry<Id extends string = string> {
   id: Id;
@@ -181,8 +187,10 @@ export function terrainMenu(flow: BuildFlow): MenuEntry<TerrainEntryId>[] {
     : [];
 }
 
-export function placerMenu(): MenuEntry<PlacerEntryId>[] {
+export function placerMenu(hasTarget: boolean): MenuEntry<PlacerEntryId>[] {
   return [
+    ...(hasTarget ? [{ id: "placeHere" as const }] : []),
+    { id: "rotate" },
     { id: "raise" },
     { id: "lower" },
     { id: "chooseStructure" },
@@ -191,8 +199,13 @@ export function placerMenu(): MenuEntry<PlacerEntryId>[] {
   ];
 }
 
-export function pasteMenu(): MenuEntry<PasteEntryId>[] {
-  return [{ id: "newCopy" }, { id: "endPaste" }, { id: "cancel" }];
+export function pasteMenu(hasTarget: boolean): MenuEntry<PasteEntryId>[] {
+  return [
+    ...(hasTarget ? [{ id: "pasteHere" as const }] : []),
+    { id: "newCopy" },
+    { id: "endPaste" },
+    { id: "cancel" },
+  ];
 }
 
 export function openBuildMenu(flow: BuildFlow): BuildFlow {
