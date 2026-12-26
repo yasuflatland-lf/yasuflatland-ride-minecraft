@@ -29,6 +29,7 @@ it.each([
         front: front ?? "south",
         lift: 0,
       }),
+      undefined,
     );
     expect(new LiftPlacement(repo, memory).execute({ playerId, delta })).toBe(
       "lifted",

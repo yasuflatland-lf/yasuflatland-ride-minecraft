@@ -6,11 +6,11 @@ import { type QuarterTurn, rotatedSize } from "../rotation/quarterTurn";
 import type { Selection } from "../selection";
 import type { StructureHandle } from "../structure/handle";
 import { anchorCornerOf } from "./anchorCorner";
-import { worldFront } from "./centered";
+import { worldFront } from "./front";
 import {
   aimedBox,
-  centeredPlacement,
   cornerPlacement,
+  frontPlacement,
   markerCell,
   type PastePlacement,
 } from "./placement";
@@ -62,7 +62,7 @@ export function borrowedClipboard({
   lift: number;
 }): Clipboard {
   return {
-    placement: centeredPlacement(lift),
+    placement: frontPlacement(lift),
     material: AIR,
     facing: oppositeFacing(front),
     size,
@@ -86,7 +86,7 @@ export function ownedStructureOf(
 export type PasteTarget = {
   front?: Facing;
   anchor: Cell;
-  corner: Cell;
+  corner?: Cell;
   box: CellBox;
   turn: QuarterTurn;
 };
@@ -95,16 +95,13 @@ export function targetAt(
   clipboard: Clipboard,
   box: CellBox,
   turn: QuarterTurn,
-  block: Cell,
 ): PasteTarget {
+  const corner = markerCell(clipboard.placement, box, turn);
   return {
-    ...(clipboard.placement.kind === "centered"
-      ? { front: worldFront(frontOf(clipboard), turn) }
-      : {}),
+    ...(corner ? { corner } : { front: worldFront(frontOf(clipboard), turn) }),
     turn,
     box,
     anchor: box.min,
-    corner: markerCell(clipboard.placement, box, turn, block),
   };
 }
 
@@ -115,12 +112,12 @@ export function pasteTarget(
 ): PasteTarget {
   const size = rotatedSize(clipboard.size, turn);
   const box = aimedBox(clipboard.placement, size, spot, turn);
-  return targetAt(clipboard, box, turn, spot.cell);
+  return targetAt(clipboard, box, turn);
 }
 
 export function frontOf(clipboard: Clipboard): Facing {
   return oppositeFacing(clipboard.facing);
 }
 export function liftOf(clipboard: Clipboard): number {
-  return clipboard.placement.kind === "centered" ? clipboard.placement.lift : 0;
+  return clipboard.placement.kind === "front" ? clipboard.placement.lift : 0;
 }

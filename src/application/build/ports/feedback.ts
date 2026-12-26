@@ -8,6 +8,7 @@ export type PlainMessage =
   | "pasteInactive"
   | "structureNotFound"
   | "pasteTapPosition"
+  | "placeTapPosition"
   | "cutRestored"
   | "cutIncomplete"
   | "removing"

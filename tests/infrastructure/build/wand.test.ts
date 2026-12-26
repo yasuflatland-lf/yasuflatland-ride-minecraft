@@ -405,6 +405,11 @@ it("allows breaking blocks with the placer in an idle session", () => {
 it("cancels breaks and taps a borrowed structure with the placer, keeping the air menu", () => {
   const f = setup();
   f.player.held = "yasu_build:structure_placer";
+  f.standOf.mockReturnValue({
+    dimensionId: nether,
+    cell: end,
+    facing: "south",
+  });
   f.repo.getOrCreate(id).loadStructure(
     borrowedClipboard({
       name: structureHandle("house:a"),
@@ -412,6 +417,7 @@ it("cancels breaks and taps a borrowed structure with the placer, keeping the ai
       front: "south",
       lift: 0,
     }),
+    undefined,
   );
   const breaking = { player: f.player, cancel: false };
   fakeBedrock.events.fire("world.beforeEvents.playerBreakBlock", breaking);
@@ -419,7 +425,10 @@ it("cancels breaks and taps a borrowed structure with the placer, keeping the ai
   expect(f.interact().cancel).toBe(true);
   f.use();
   f.flush();
-  expect(f.flow()).toMatchObject({ kind: "pasteAim", spot: { cell: start } });
+  expect(f.flow()).toMatchObject({
+    kind: "pasteAim",
+    spot: { cell: end, facing: "south" },
+  });
   expect(menus.showPasteMenu).not.toHaveBeenCalled();
   fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks + 1;
   f.use();

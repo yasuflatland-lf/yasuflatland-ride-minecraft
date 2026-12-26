@@ -79,6 +79,12 @@ function setup() {
   return { feedback, messages: recordMessages(feedback) };
 }
 
+const spot = {
+  dimensionId: asDimensionId("minecraft:overworld"),
+  cell: cellOf({ x: 10, y: 64, z: 10 }),
+  facing: "west",
+} as const;
+const stand = { standOf: () => spot };
 const player = asPlayerId("player");
 const other = asPlayerId("other");
 
@@ -215,8 +221,10 @@ function snapshotHook() {
       },
       memory,
       feedback,
+      stand,
     ),
     new LiftPlacement(repo, memory),
+    stand,
     { aim: new TestAimReader(overrides), preview },
   );
   const callback = vi
@@ -368,23 +376,24 @@ it.each(["1 2 3 4 5 6", "1 2 3 4 5 6 north"])(
 );
 
 it.each([
-  ["centered", 0],
-  ["centered -2", -2],
-  ["centered 7", 7],
+  ["front", 0],
+  ["front -2", -2],
+  ["front 7", 7],
 ] as const)("captures a structure with %s", (args, lift) => {
   const e = snapshotHook();
   e.send(`structure 1 2 3 4 5 6 north ${args}`);
+  expect(e.repo.get(player)?.flow).toMatchObject({ spot });
   expect(e.repo.get(player)?.clipboard).toMatchObject({
     facing: "north",
-    placement: { kind: "centered", lift },
+    placement: { kind: "front", lift },
   });
 });
 
 it.each([
   "north invalid",
-  "north centered 1.5",
-  "north centered invalid",
-  "invalid centered",
+  "north front 1.5",
+  "north front invalid",
+  "invalid front",
 ])("rejects structure arguments %s before capture", (args) => {
   const e = snapshotHook();
   e.send(`structure 1 2 3 4 5 6 ${args}`);
@@ -539,7 +548,7 @@ it("reports the borrowed structure HUD through state", () => {
     front: "south",
     lift: 1,
     placeMode: {
-      kind: "placeHidden",
+      kind: "placeShown",
       name: "mystructure:marker",
       size: { x: 3, y: 1, z: 2 },
     },

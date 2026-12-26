@@ -133,6 +133,7 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
     feedback,
     new ResolvePasteTarget(repo, new FakeGroundProbe()),
     { facingOf: () => "east" },
+    { standOf: () => undefined },
   );
   const rotate = vi.spyOn(rotatePasteAim, "execute");
   const place = vi.spyOn(pressPasteAim, "execute");

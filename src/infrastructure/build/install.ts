@@ -61,6 +61,7 @@ import { BedrockBuildPlayers } from "./bedrock/bedrockBuildPlayers";
 import { BedrockFacingReader } from "./bedrock/bedrockFacingReader";
 import { BedrockFeedback } from "./bedrock/bedrockFeedback";
 import { BedrockGroundProbe } from "./bedrock/bedrockGroundProbe";
+import { BedrockStandReader } from "./bedrock/bedrockStandReader";
 import { BedrockStructureCatalog } from "./bedrock/bedrockStructureCatalog";
 import { bedrockStructureReader } from "./bedrock/bedrockStructureReader";
 import { BedrockStructureStore } from "./bedrock/bedrockStructureStore";
@@ -131,6 +132,7 @@ export function installBuild(deps: {
   const modes = new UpdateBuildModes(repo, new LeaveBuild(repo, hidePreview));
   const players = new BedrockBuildPlayers();
   const facing = new BedrockFacingReader();
+  const stand = new BedrockStandReader(facing);
   const jobs = new EditJobs(repo, blocks, feedback, consoleLogger, players);
   const clear = new ClearSelection(repo, feedback);
   const copyBox = new CopyBox(repo, ports.structures, feedback);
@@ -195,13 +197,20 @@ export function installBuild(deps: {
   const memory = new DynamicPropertyPlacerMemory();
   const catalog = new BedrockStructureCatalog();
   const listStructures = new ListStructures(catalog, memory, announced);
-  const loadStructure = new LoadStructure(repo, catalog, memory, feedback);
+  const loadStructure = new LoadStructure(
+    repo,
+    catalog,
+    memory,
+    feedback,
+    stand,
+  );
   const pressPasteAim = new PressPasteAim(
     repo,
     cases.pasteAt,
     feedback,
     resolveTarget,
     facing,
+    stand,
   );
   const rotatePasteAim = new RotatePasteAim(repo, memory, feedback);
   const menuCases = {
@@ -278,6 +287,7 @@ export function installBuild(deps: {
   registerEditTick(jobs);
   if (__TEST_HOOKS__)
     installBuildTestHooks({
+      stand,
       repo,
       feedback,
       blocks,

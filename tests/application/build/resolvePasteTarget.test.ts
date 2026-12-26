@@ -7,11 +7,14 @@ import { ShowPreview } from "../../../src/application/build/showPreview";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import {
-  centeredBox,
+  borrowedClipboard,
+  pasteTarget,
+} from "../../../src/domain/build/clipboard/clipboard";
+import {
+  frontBox,
   worldFront,
-} from "../../../src/domain/build/clipboard/centered";
-import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
-import { centeredPlacement } from "../../../src/domain/build/clipboard/placement";
+} from "../../../src/domain/build/clipboard/front";
+import { frontPlacement } from "../../../src/domain/build/clipboard/placement";
 import { previewModel } from "../../../src/domain/build/preview/preview";
 import {
   effectiveTurn,
@@ -87,7 +90,33 @@ it("matches the domain target for every face and turn, including a tap without a
   );
 });
 
-it("requires a locked facing and centers above the tapped column without probing ground", async () => {
+it.each([
+  ["north", 0, "south"],
+  ["east", 1, "west"],
+] as const)(
+  "faces a south-front structure toward a player looking %s",
+  (facing, turn, front) => {
+    const { session, repo, clipboard } = setup();
+    session.loadStructure(
+      borrowedClipboard({
+        name: clipboard.contents.handle,
+        size: { x: 3, y: 1, z: 2 },
+        front: "south",
+        lift: 0,
+      }),
+      { cell: cellOf({ x: 10, y: 64, z: 10 }), dimensionId: nether, facing },
+    );
+    expect(
+      new ResolvePasteTarget(repo, new FakeGroundProbe()).execute({
+        playerId,
+        dimensionId: nether,
+        tick: 0,
+      }),
+    ).toMatchObject({ kind: "target", target: { turn, front } });
+  },
+);
+
+it("uses the feet cell and facing without probing ground", async () => {
   await fc.assert(
     fc.property(
       tapped,
@@ -98,19 +127,18 @@ it("requires a locked facing and centers above the tapped column without probing
         const { repo, session, clipboard } = setup();
         holdClipboard(session, {
           ...clipboard,
-          placement: centeredPlacement(lift),
+          placement: frontPlacement(lift),
         });
         const probe = new FakeGroundProbe();
         const resolver = new ResolvePasteTarget(repo, probe);
         const command = { playerId, dimensionId: nether, tick: 0 };
         expect(resolver.execute(command)).toEqual({ kind: "noTarget" });
-        session.tapPaste(tap, 0, locked);
+        session.standPaste({ ...tap, facing: locked });
         for (let i = 0; i < manual; i++) session.rotatePaste();
         const turn = effectiveTurn(clipboard.facing, locked, manual);
-        const box = centeredBox(
-          tap.cell,
+        const box = frontBox(
+          { ...tap, facing: locked },
           rotatedSize(clipboard.size, turn),
-          locked,
           lift,
         );
         const result = resolver.execute(command);
@@ -120,7 +148,7 @@ it("requires a locked facing and centers above the tapped column without probing
             turn,
             box,
             anchor: box.min,
-            corner: { ...tap.cell, y: box.min.y },
+
             front: worldFront(oppositeFacing(locked), manual),
           },
         });
@@ -132,7 +160,7 @@ it("requires a locked facing and centers above the tapped column without probing
         ).toEqual(result);
         session.pasted();
         const otherFace = tap.face === "down" ? "up" : "down";
-        session.tapPaste(blockTapOf(nether, tap.cell, otherFace), 0, locked);
+        session.standPaste({ ...tap, face: otherFace, facing: locked });
         expect(resolver.execute(command)).toEqual(result);
         expect(probe.calls).toEqual([]);
       },
@@ -218,6 +246,7 @@ it("draws the same paste box that the press sends to PasteAt", async () => {
           feedback,
           resolver,
           { facingOf: () => facing },
+          { standOf: () => undefined },
         );
         new ShowPreview(
           repo,
@@ -313,6 +342,7 @@ it("refuses no ground with feedback and no paste outline or placement", () => {
     feedback,
     resolver,
     { facingOf: () => "east" },
+    { standOf: () => undefined },
   );
   expect(
     press.execute({
