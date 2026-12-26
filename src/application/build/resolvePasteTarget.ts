@@ -1,4 +1,3 @@
-import type { BlockTap } from "../../domain/build/blockTap";
 import { type CellBox, sameBox } from "../../domain/build/box";
 import {
   type PasteTarget,
@@ -36,7 +35,6 @@ export class ResolvePasteTarget {
 
   execute(command: {
     playerId: PlayerId;
-    tap: BlockTap;
     dimensionId: DimensionId;
     tick: number;
     fresh?: boolean;
@@ -46,27 +44,18 @@ export class ResolvePasteTarget {
       this.snaps.delete(command.playerId);
       return { kind: "noTarget" };
     }
-    if (command.tap.dimensionId !== command.dimensionId)
-      return { kind: "noTarget" };
-    const { tap } = command;
-    const { facing } = session.flow;
-    if (!facing && session.clipboard.placement.kind === "centered")
+    const { spot } = session.flow;
+    if (!spot || spot.dimensionId !== command.dimensionId)
       return { kind: "noTarget" };
     const turn = session.pasteTurn;
-    const target = pasteTarget(
-      session.clipboard,
-      tap.cell,
-      tap.face ?? "up",
-      turn,
-      facing,
-    );
+    const target = pasteTarget(session.clipboard, spot, turn);
     if (!snapsToGround(session.clipboard.placement))
       return { kind: "target", target };
     const box = this.snap(command, target.box);
     return box
       ? {
           kind: "target",
-          target: targetAt(session.clipboard, box, turn, tap.cell),
+          target: targetAt(session.clipboard, box, turn, spot.cell),
         }
       : { kind: "noGround" };
   }

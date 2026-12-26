@@ -18,7 +18,9 @@ import {
   type BlockFace,
 } from "../../../../src/domain/shared/blockFace";
 import { cellOf } from "../../../../src/domain/shared/cells";
+import { asDimensionId } from "../../../../src/domain/shared/ids";
 
+const dimensionId = asDimensionId("minecraft:overworld");
 const side = fc.constantFrom("min" as const, "max" as const);
 const corner = fc.record({ x: side, z: side });
 const extent = fc.integer({ min: 1 });
@@ -47,12 +49,30 @@ it("preserves corner aiming for rotated sizes, anchors, faces and turns", async 
       turn,
       (size, anchor, block, face, turn) => {
         const placement = cornerPlacement(anchor);
-        expect(aimedBox(placement, size, block, face, turn, "north")).toEqual(
+        expect(
+          aimedBox(
+            placement,
+            size,
+            { dimensionId, cell: block, face, facing: "north" },
+            turn,
+          ),
+        ).toEqual(
           boxAtCorner(anchorCell(block, face), size, turnCorner(anchor, turn)),
         );
         expect(snapsToGround(placement)).toBe(true);
       },
     ),
+  );
+});
+
+it("aims at the top face when the paste spot has no face", async () => {
+  await fc.assert(
+    fc.property(size, corner, anyCell, turn, (size, anchor, cell, turn) => {
+      const spot = { dimensionId, cell, facing: "north" as const };
+      expect(aimedBox(cornerPlacement(anchor), size, spot, turn)).toEqual(
+        boxAtCorner(anchorCell(cell, "up"), size, turnCorner(anchor, turn)),
+      );
+    }),
   );
 });
 

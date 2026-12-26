@@ -1,4 +1,5 @@
 import type { BlockTap } from "../blockTap";
+import type { PasteSpot } from "../clipboard/spot";
 import type { Facing } from "../rotation/facing";
 import {
   NO_TURN,
@@ -9,8 +10,7 @@ import {
 export type PasteAim = {
   readonly kind: "pasteAim";
   readonly manualTurn: QuarterTurn;
-  readonly facing?: Facing;
-  readonly tap?: BlockTap;
+  readonly spot?: PasteSpot;
 };
 
 export function beginPasteAim(): PasteAim {
@@ -26,7 +26,13 @@ export function tapPasteAim(
   tap: BlockTap,
   facing: Facing,
 ): PasteAim {
-  return Object.freeze({ ...aim, tap, facing: aim.facing ?? facing });
+  const spot = Object.freeze({
+    dimensionId: tap.dimensionId,
+    cell: tap.cell,
+    ...(tap.face === undefined ? {} : { face: tap.face }),
+    facing: aim.spot?.facing ?? facing,
+  });
+  return Object.freeze({ ...aim, spot });
 }
 
 export function afterPaste(aim: PasteAim): PasteAim {

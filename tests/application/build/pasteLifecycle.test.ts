@@ -45,8 +45,12 @@ function setup() {
     if (!session.clipboard) throw new Error("Expected clipboard");
     return pasteTarget(
       session.clipboard,
-      cellOf(block),
-      "up",
+      {
+        dimensionId: overworld,
+        cell: cellOf(block),
+        face: "up",
+        facing: "east",
+      },
       turnBetween(session.clipboard.facing, "east"),
     );
   };
