@@ -30,7 +30,10 @@ export async function buildGhostEntity(a: Arena): Promise<Outcome> {
 }
 
 export function buildGhostSample(a: Arena): Promise<Outcome> {
-  return withBuilder(a, async ({ player }) => {
+  return withBuilder(a, async ({ player, hold, edit }) => {
+    // A session redraw would hide the sample because it has no paste target.
+    hold(false);
+    await edit("reset absent");
     const count = () =>
       a.dim.getEntities({
         type: GHOST_BLOCK_TYPE,

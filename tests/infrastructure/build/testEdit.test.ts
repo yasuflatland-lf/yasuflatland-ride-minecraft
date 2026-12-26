@@ -189,6 +189,7 @@ function snapshotHook() {
     new ResolvePasteTarget(repo, new FakeGroundProbe()),
     fakeSyncTapTarget(),
     new FakeWorld(),
+    { execute: () => "none" },
   );
   const undo = vi.fn(() => ({}));
   const undoItem = vi.fn(() => "stepped" as const);
@@ -228,6 +229,7 @@ function snapshotHook() {
     ),
     new LiftPlacement(repo, memory, feedback),
     stand,
+    { loadedCount: () => 17 },
     { aim: new TestAimReader(overrides), preview },
   );
   const callback = vi
@@ -551,6 +553,7 @@ it("reports the borrowed structure HUD through state", () => {
       vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
     ),
   ).toMatchObject({
+    ghosts: 17,
     front: "south",
     lift: 1,
     placeMode: {

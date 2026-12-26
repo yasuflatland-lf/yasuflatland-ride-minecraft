@@ -62,6 +62,7 @@ function fixture() {
     new ResolvePasteTarget(repo, new FakeGroundProbe()),
     fakeSyncTapTarget(),
     world,
+    { execute: () => "none" },
   );
   const session = repo.getOrCreate(playerId);
   const select = (material = stone, end = to) => {

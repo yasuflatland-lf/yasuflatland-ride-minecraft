@@ -255,6 +255,7 @@ it("draws the same paste box that the press sends to PasteAt", async () => {
           resolver,
           fakeSyncTapTarget(),
           new FakeWorld(),
+          { execute: () => "none" },
         ).execute(0);
         const result = press.execute({
           playerId,
@@ -335,6 +336,7 @@ it("refuses no ground with feedback and no paste outline or placement", () => {
     resolver,
     fakeSyncTapTarget(),
     new FakeWorld(),
+    { execute: () => "none" },
   ).execute(0);
   const press = new PressPasteAim(
     repo,

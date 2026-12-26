@@ -60,7 +60,9 @@ function setup(block: Cell, turn: QuarterTurn) {
     { ...tap, facing },
     turnBetween(clipboard.facing, facing),
   );
-  const paste = new PasteAt(repo, world, feedback, store, players);
+  const paste = new PasteAt(repo, world, feedback, store, players, {
+    hide: () => {},
+  });
   const press = new PressPasteAim(
     repo,
     paste,

@@ -370,6 +370,7 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
           e.feedback,
           e.structures,
           new FakeBuildPlayers(),
+          { hide: () => {} },
         ).execute({
           playerId,
           dimensionId: nether,
@@ -399,6 +400,7 @@ it("preserves paste aiming on busy jobs and protected holes", () => {
     e.feedback,
     e.structures,
     new FakeBuildPlayers(),
+    { hide: () => {} },
   );
   const cmd = {
     playerId,

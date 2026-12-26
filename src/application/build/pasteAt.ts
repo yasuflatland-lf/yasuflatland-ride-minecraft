@@ -6,6 +6,7 @@ import type { BuildSessionRepository } from "../../domain/build/sessionRepositor
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
+import type { Ghosts } from "./ports/ghosts";
 import type { BuildPlayers } from "./ports/players";
 import type { BuildStructureStore } from "./ports/structures";
 import { reportEditCompletion, SnapshotEdit } from "./snapshotEdit";
@@ -18,6 +19,7 @@ export class PasteAt {
     private readonly feedback: BuildFeedback,
     private readonly structures: BuildStructureStore,
     private readonly players: BuildPlayers,
+    private readonly ghosts: Pick<Ghosts, "hide">,
   ) {}
 
   execute(cmd: {
@@ -54,6 +56,7 @@ export class PasteAt {
       reportFailure();
       return "refused";
     }
+    this.ghosts.hide(playerId);
     const snapshot = edit.captureExact(box, reportFailure);
     if (snapshot === undefined) return "refused";
     this.structures.clearEntities(dimensionId, box);

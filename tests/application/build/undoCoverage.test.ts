@@ -79,7 +79,9 @@ function setup() {
     copy: new CopyBox(repo, structures, feedback),
     cut: new CutBox(repo, world, structures, feedback, log),
     rotate: new RotateSelection(repo, rotateBox, feedback, world),
-    paste: new PasteAt(repo, world, feedback, structures, players),
+    paste: new PasteAt(repo, world, feedback, structures, players, {
+      hide: () => {},
+    }),
     undo,
     pressUndo: new PressUndo(new StepBackSelection(repo, feedback), undo),
     drain: () => {

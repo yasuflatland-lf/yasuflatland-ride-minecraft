@@ -41,7 +41,9 @@ function setup() {
     structureClipboard(cellBox(at, at), () => stone, structures),
   );
   expect(session.resumePasteAim()).toBe(true);
-  const paste = new PasteAt(repo, world, feedback, structures, players);
+  const paste = new PasteAt(repo, world, feedback, structures, players, {
+    hide: () => {},
+  });
   const target = (block: { x: number; y: number; z: number }) => {
     if (!session.clipboard) throw new Error("Expected clipboard");
     return pasteTarget(

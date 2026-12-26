@@ -52,6 +52,7 @@ function setup() {
       feedback,
       new FakeStructureStore(),
       new FakeBuildPlayers(),
+      { hide: () => {} },
     ),
     undo: new UndoEdit(
       repo,

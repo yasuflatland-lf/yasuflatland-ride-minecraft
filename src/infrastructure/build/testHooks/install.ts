@@ -5,7 +5,6 @@ import type { ListStructures } from "../../../application/build/listStructures";
 import type { LoadStructure } from "../../../application/build/loadStructure";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { OpenSelectionMenu } from "../../../application/build/openSelectionMenu";
-import type { Ghosts } from "../../../application/build/ports/ghosts";
 import type { StandReader } from "../../../application/build/ports/stand";
 import type { PressUndo } from "../../../application/build/pressUndo";
 import type { PressWand } from "../../../application/build/pressWand";
@@ -19,6 +18,7 @@ import type {
 } from "../bedrock/bedrockAimReader";
 import type { BedrockBlockWorld } from "../bedrock/bedrockBlockWorld";
 import type { BedrockFeedback } from "../bedrock/bedrockFeedback";
+import type { BedrockGhosts } from "../bedrock/bedrockGhosts";
 import type { BedrockStructureStore } from "../bedrock/bedrockStructureStore";
 import type { BedrockTapTargets } from "../bedrock/bedrockTapTargets";
 import type { PasteControlRoutes } from "../bedrock/handlers/pasteControls";
@@ -43,7 +43,7 @@ export interface BuildTestHookParts {
   aim: BedrockAimReader;
   aimOverrides: Map<PlayerId, AimOverride>;
   preview: ShowPreview;
-  ghosts: Ghosts;
+  ghosts: BedrockGhosts;
   tapTargets: BedrockTapTargets;
   pressTapTarget: (player: Player, entityId: string, defer?: boolean) => void;
   pressWand: PressWand;
@@ -98,6 +98,7 @@ export function installBuildTestHooks(ctx: BuildTestHookParts): void {
     ctx.loadStructure,
     ctx.liftPlacement,
     ctx.stand,
+    ctx.ghosts,
     { aim: testAim, preview: ctx.preview },
   );
 }

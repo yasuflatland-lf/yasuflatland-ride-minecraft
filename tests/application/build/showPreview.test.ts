@@ -9,6 +9,7 @@ import { RotateBox } from "../../../src/application/build/rotateBox";
 import { RotatePasteAim } from "../../../src/application/build/rotatePasteAim";
 import { RotateSelection } from "../../../src/application/build/rotateSelection";
 import { ShowPreview } from "../../../src/application/build/showPreview";
+import type { SyncGhosts } from "../../../src/application/build/syncGhosts";
 import { SyncTapTarget } from "../../../src/application/build/syncTapTarget";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
@@ -76,6 +77,7 @@ function setup(active = true) {
   const targets = new FakeTapTargets();
   const syncTapTarget = new SyncTapTarget(blocks, targets);
   const ground = new FakeGroundProbe();
+  const execute = vi.fn<SyncGhosts["execute"]>(() => "none");
   const preview = new ShowPreview(
     repo,
     feedback,
@@ -83,6 +85,7 @@ function setup(active = true) {
     new ResolvePasteTarget(repo, ground),
     syncTapTarget,
     blocks,
+    { execute },
   );
   return {
     repo,
@@ -92,6 +95,7 @@ function setup(active = true) {
     preview,
     targets,
     syncTapTarget,
+    syncGhosts: execute,
     blocks,
     ground,
   };
@@ -981,4 +985,45 @@ it("reports reading even without a spot and draws only the settled front", () =>
     { kind: "placeShown", name, size },
   ]);
   expect(feedback.previews).toHaveLength(1);
+});
+
+it.each(["spawning", "partial", "refused", "none", "whole"] as const)(
+  "keeps the front and draws the fallback outline as needed for %s",
+  (status) => {
+    const { session, preview, feedback, syncGhosts } = setup();
+    session.loadStructure(
+      borrowedClipboard({
+        name: structureHandle("pack:room"),
+        size: { x: 3, y: 4, z: 3 },
+        front: "south",
+        lift: 0,
+      }),
+      { dimensionId: nether, cell: end, facing: "east" },
+    );
+    syncGhosts.mockReturnValue(status);
+    preview.refresh(playerId, 0);
+    expect(syncGhosts).toHaveBeenCalledWith({
+      playerId,
+      clipboard: session.clipboard,
+      dimensionId: nether,
+      target: expect.objectContaining({ turn: expect.any(Number) }),
+    });
+    const set = feedback.previews[0]?.set;
+    expect(set?.pasteFront.length).toBeGreaterThan(0);
+    expect(set?.paste.length === 0).toBe(status === "whole");
+    expect(set?.pasteVertical.length === 0).toBe(status === "whole");
+    session.endPasting();
+    preview.refresh(playerId, 1);
+    expect(syncGhosts).toHaveBeenLastCalledWith(
+      expect.objectContaining({ playerId, target: undefined }),
+    );
+  },
+);
+
+it("clears ghosts outside build mode", () => {
+  const { preview, syncGhosts } = setup(false);
+  preview.refresh(playerId, 0);
+  expect(syncGhosts).toHaveBeenCalledWith(
+    expect.objectContaining({ playerId, target: undefined }),
+  );
 });

@@ -56,6 +56,7 @@ function setup(
     feedback,
     structures,
     new FakeBuildPlayers(),
+    { hide: () => {} },
   );
   const ground = new FakeGroundProbe();
   const standOf = vi.fn<StandReader["standOf"]>();

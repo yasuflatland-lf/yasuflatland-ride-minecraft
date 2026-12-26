@@ -34,6 +34,7 @@ export interface PreviewAim {
   playerDimension?: DimensionId;
   end?: Cell;
   height?: number;
+  ghosts?: boolean;
   pasteTarget?: Readonly<
     Pick<PasteTarget, "box" | "corner" | "front"> & {
       placement: PastePlacement["kind"];
@@ -195,6 +196,7 @@ export function previewModel(
           set.tapMarker = cornerMarkerEdges(flow.spot.cell);
         if (front && flow.spot)
           set.pasteFront = frontEdge(box, front, flow.spot.cell.y);
+        if (aim.ghosts) break;
         const { horizontal, vertical } = pasteOutline(
           box,
           BUILD_SPEC.outlineMaxPoints - set.pasteFront.length,

@@ -161,3 +161,55 @@ it("charges state reads that finish a cell against the next player's share", () 
   expect(spent).toBeGreaterThan(budget / 2);
   expect(air).toHaveBeenCalledTimes(budget - spent);
 });
+
+it("replaces completed ghosts immediately and scans a remembered front without settling it", () => {
+  const { survey, session, memory, load } = setup((handle) => ({
+    size,
+    stateAt,
+    typeAt: handle === name ? northDoor : () => "minecraft:stone",
+  }));
+  expect(survey.ghostsOf(playerId)).toBeUndefined();
+  survey.step();
+  expect(survey.ghostsOf(playerId)).toHaveLength(2);
+  memory.placementOf.mockReturnValue({ front: "east", lift: 0 });
+  const settle = vi.spyOn(session, "settleFront");
+  load.execute({ playerId, name: "pack:other", typed: false });
+  expect(isReading(session.clipboard)).toBe(false);
+  expect(survey.ghostsOf(playerId)).toBeUndefined();
+  expect(survey.step()).toEqual([]);
+  expect(settle).not.toHaveBeenCalled();
+  const blocks = survey.ghostsOf(playerId);
+  expect(blocks).toHaveLength(18);
+  survey.step();
+  expect(survey.ghostsOf(playerId)).toBe(blocks);
+  session.endPasting();
+  expect(survey.ghostsOf(playerId)).toBeUndefined();
+});
+
+it("spends the full budget on unfinished scans and never exposes partial blocks", () => {
+  const typeAt = vi.fn(() => "minecraft:stone");
+  const { survey, load, memory } = setup((handle) =>
+    handle === name
+      ? { size, stateAt, typeAt: northDoor }
+      : {
+          size: { x: 1, y: BUILD_SPEC.scanCellsPerTick + 1, z: 1 },
+          stateAt,
+          typeAt,
+        },
+  );
+  survey.step();
+  memory.placementOf.mockReturnValue({ front: "west", lift: 0 });
+  const other = asPlayerId("other");
+  load.execute({ playerId: other, name: "pack:tower", typed: false });
+  survey.step();
+  expect(typeAt).toHaveBeenCalledTimes(BUILD_SPEC.scanCellsPerTick);
+  expect(survey.ghostsOf(other)).toBeUndefined();
+  survey.step();
+  expect(survey.ghostsOf(other)).toHaveLength(BUILD_SPEC.scanCellsPerTick + 1);
+});
+
+it("has no ghosts when opening fails", () => {
+  const { survey } = setup(() => undefined);
+  survey.step();
+  expect(survey.ghostsOf(playerId)).toBeUndefined();
+});

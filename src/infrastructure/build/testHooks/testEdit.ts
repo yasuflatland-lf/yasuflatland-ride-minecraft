@@ -30,6 +30,7 @@ import {
   type PlayerId,
 } from "../../../domain/shared/ids";
 import { blockHeightRange } from "../bedrock/bedrockBlockWorld";
+import type { BedrockGhosts } from "../bedrock/bedrockGhosts";
 import { BUILD_NAMESPACE } from "../identifiers";
 import type { DescribeBuild } from "./describeBuild";
 import { TEST_EDIT_EVENT, TEST_RESULT_EVENT } from "./identifiers";
@@ -53,6 +54,7 @@ export function registerTestEdit(
   loadStructure: LoadStructure,
   liftPlacement: LiftPlacement,
   stand: StandReader,
+  ghosts: Pick<BedrockGhosts, "loadedCount">,
   previewAim?: { aim: TestAimReader; preview: ShowPreview },
 ): void {
   const chooseFromMenu = new Map([
@@ -255,6 +257,7 @@ export function registerTestEdit(
             JSON.stringify({
               player: player.name,
               ...describe.execute(playerId),
+              ghosts: ghosts.loadedCount(playerId),
               clipboard,
               ...(clipboard
                 ? { front: frontOf(clipboard), lift: liftOf(clipboard) }
