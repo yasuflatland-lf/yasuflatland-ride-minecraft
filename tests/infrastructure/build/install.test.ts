@@ -53,6 +53,7 @@ function install(deps: Parameters<typeof installBuild>[0]) {
       "aimOverrides",
       "preview",
       "tapTargets",
+      "ghosts",
       "pressTapTarget",
       "pressWand",
       "modes",
@@ -249,7 +250,7 @@ it("installs test hooks and clears their player state on disconnect", () => {
   });
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
 
-  expect(subscribe).toHaveBeenCalledTimes(8);
+  expect(subscribe).toHaveBeenCalledTimes(9);
   const send = (id: string, message: string) => {
     for (const [receive] of subscribe.mock.calls) {
       receive({ sourceType: ScriptEventSource.Server, id, message });

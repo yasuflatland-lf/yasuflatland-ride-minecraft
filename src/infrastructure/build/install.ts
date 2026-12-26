@@ -59,12 +59,14 @@ import { BedrockBlockWorld } from "./bedrock/bedrockBlockWorld";
 import { BedrockBuildPlayers } from "./bedrock/bedrockBuildPlayers";
 import { BedrockFacingReader } from "./bedrock/bedrockFacingReader";
 import { BedrockFeedback } from "./bedrock/bedrockFeedback";
+import { BedrockGhosts } from "./bedrock/bedrockGhosts";
 import { BedrockGroundProbe } from "./bedrock/bedrockGroundProbe";
 import { BedrockStructureCatalog } from "./bedrock/bedrockStructureCatalog";
 import { BedrockStructureStore } from "./bedrock/bedrockStructureStore";
 import { BedrockTapTargets } from "./bedrock/bedrockTapTargets";
 import { BedrockBuildMenus } from "./bedrock/buildMenus";
 import { registerEditTick } from "./bedrock/handlers/editTick";
+import { registerGhosts } from "./bedrock/handlers/ghosts";
 import { registerModeTick } from "./bedrock/handlers/modeTick";
 import { registerOutlineTick } from "./bedrock/handlers/outlineTick";
 import { registerPasteControls } from "./bedrock/handlers/pasteControls";
@@ -115,8 +117,10 @@ export function installBuild(deps: {
   const aim = new BedrockAimReader(aimOverrides);
   const onPlayerLeave = new Set<(id: PlayerId) => void>();
   const tapTargets = new BedrockTapTargets();
-  const hidePreview = new HidePreview([tapTargets]);
+  const ghosts = new BedrockGhosts();
+  const hidePreview = new HidePreview([tapTargets, ghosts]);
   system.run(() => tapTargets.sweep());
+  registerGhosts(ghosts);
   const resolveTarget = new ResolvePasteTarget(repo, new BedrockGroundProbe());
   const pasteDebounce = new Debounces<PlayerId>(BUILD_SPEC.pasteRepeatTicks);
   const undoDebounce = new Debounces<PlayerId>(BUILD_SPEC.pasteRepeatTicks);
@@ -278,6 +282,7 @@ export function installBuild(deps: {
       aimOverrides,
       preview,
       tapTargets,
+      ghosts,
       pressTapTarget,
       pressWand,
       modes,

@@ -120,6 +120,16 @@ describe("client entity texture memory (ADR 0252)", () => {
     );
   });
 
+  it("counts all 26 ghost textures in the entity budget", () => {
+    const ghosts = collectTextures().filter(({ path }) =>
+      path.startsWith("textures/entity/yasu_build/ghost_"),
+    );
+    expect(ghosts).toHaveLength(26);
+    expect(ghosts.reduce((sum, file) => sum + file.bytes, 0)).toBe(
+      26 * 16 * 16 * 4,
+    );
+  });
+
   it.each(VEHICLE_TEXTURE_RATCHETS)(
     "ratchets decoded $name textures in 256 KiB steps",
     ({ prefix, ceilingBytes, targetBytes }) => {

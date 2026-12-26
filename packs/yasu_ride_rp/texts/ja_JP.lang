@@ -336,6 +336,7 @@ yasu_build.message.height_aim_size=大きさ: x %s、y %s、z %s。視線を上�
 yasu_build.message.height_aim=視線を上下に動かして高さを調整し、タップして確定してください。
 yasu_build.message.stair_tap_goal=階段のゴールにするブロックをタップ
 yasu_build.message.no_stair_goal=そこはゴールにできない
+entity.yasu_build:ghost_block.name=ゴーストブロック
 entity.yasu_build:tap_target.name=範囲選択ワンドのタップ対象
 action.interact.yasu_build.tap_target=タップ
 
