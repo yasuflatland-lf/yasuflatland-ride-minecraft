@@ -65,7 +65,6 @@ import {
   buildNewCopyReplaces,
   buildPasteAnchorCorner,
   buildPasteBlocked,
-  buildPasteCentered,
   buildPasteControlInactive,
   buildPasteControlPlace,
   buildPasteControlReaim,
@@ -83,6 +82,7 @@ import {
   buildPasteTapRetap,
   buildPasteUndoRepeat,
   buildPersistentSelection,
+  buildPlacerFront,
   buildRefusals,
   buildRemoveAbove,
   buildRemoveAboveCancel,
@@ -132,10 +132,12 @@ import {
 } from "./buildGroundSnap";
 import {
   buildPlacerCatalog,
+  buildPlacerEntrance,
   buildPlacerFlow,
   buildPlacerLoad,
   buildPlacerMemory,
   buildPlacerMenuPlace,
+  buildPlacerRetap,
 } from "./buildPlacer";
 import { buildRotateBox } from "./buildRotateBox";
 import { buildSpawnGlass } from "./buildSpawnGlass";
@@ -637,8 +639,10 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_placer_load: buildPlacerLoad,
   build_placer_memory: buildPlacerMemory,
   build_placer_flow: buildPlacerFlow,
+  build_placer_entrance: buildPlacerEntrance,
   build_placer_menu_place: buildPlacerMenuPlace,
-  build_paste_centered: buildPasteCentered,
+  build_placer_retap: buildPlacerRetap,
+  build_placer_front: buildPlacerFront,
   build_paste_stays_aiming: buildPasteStaysAiming,
   build_paste_tap_retap: buildPasteTapRetap,
   build_paste_facing_locked: buildPasteFacingLocked,

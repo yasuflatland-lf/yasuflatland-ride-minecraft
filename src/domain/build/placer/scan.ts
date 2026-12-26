@@ -1,7 +1,7 @@
 import { type Cell, cellOf } from "../../shared/cells";
 import type { BlockState } from "../blockState";
 import type { Size } from "../box";
-import { worldFront } from "../clipboard/centered";
+import { worldFront } from "../clipboard/front";
 import type { GhostBlock } from "../ghost/block";
 import { type GhostLook, ghostLookOf } from "../ghost/look";
 import { type GhostShape, ghostShapeOf, isOpaqueCube } from "../ghost/shape";
@@ -189,6 +189,10 @@ export class StructureScan {
       shape = ghostShapeOf(typeId, this.stateAt(cell)?.states ?? {});
     }
     this.blocks.push({ cell, look, shape, side });
+  }
+
+  get remainingBudget(): number {
+    return this.remaining;
   }
 
   get ghosts(): readonly GhostBlock[] | "tooMany" {

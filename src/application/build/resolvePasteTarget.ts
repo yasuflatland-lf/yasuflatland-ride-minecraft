@@ -1,5 +1,6 @@
 import { type CellBox, sameBox } from "../../domain/build/box";
 import {
+  isReading,
   type PasteTarget,
   pasteTarget,
   targetAt,
@@ -12,6 +13,7 @@ import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import type { GroundProbe } from "./ports/ground";
 
 type PasteTargetResult =
+  | { kind: "reading" }
   | { kind: "noTarget" }
   | { kind: "noGround" }
   | { kind: "target"; target: PasteTarget };
@@ -44,6 +46,7 @@ export class ResolvePasteTarget {
       this.snaps.delete(command.playerId);
       return { kind: "noTarget" };
     }
+    if (isReading(session.clipboard)) return { kind: "reading" };
     const { spot } = session.flow;
     if (!spot || spot.dimensionId !== command.dimensionId)
       return { kind: "noTarget" };
@@ -55,7 +58,7 @@ export class ResolvePasteTarget {
     return box
       ? {
           kind: "target",
-          target: targetAt(session.clipboard, box, turn, spot.cell),
+          target: targetAt(session.clipboard, box, turn),
         }
       : { kind: "noGround" };
   }

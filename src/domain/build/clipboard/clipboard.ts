@@ -1,16 +1,17 @@
 import type { Cell } from "../../shared/cells";
 import { AIR, type BlockState } from "../blockState";
 import { type CellBox, type Size, sizeOf, volume } from "../box";
+import { DEFAULT_FRONT } from "../placer/memory";
 import { type Facing, oppositeFacing } from "../rotation/facing";
 import { type QuarterTurn, rotatedSize } from "../rotation/quarterTurn";
 import type { Selection } from "../selection";
 import type { StructureHandle } from "../structure/handle";
 import { anchorCornerOf } from "./anchorCorner";
-import { worldFront } from "./centered";
+import { worldFront } from "./front";
 import {
   aimedBox,
-  centeredPlacement,
   cornerPlacement,
+  frontPlacement,
   markerCell,
   type PastePlacement,
 } from "./placement";
@@ -25,7 +26,7 @@ export interface Clipboard {
   /** What the "copied" and paste hint messages show. */
   readonly blockCount: number;
   readonly contents:
-    | Readonly<{ kind: "borrowed"; handle: StructureHandle }>
+    | Readonly<{ kind: "borrowed"; handle: StructureHandle; reading: boolean }>
     | Readonly<{ kind: "structure"; handle: StructureHandle }>;
 }
 
@@ -58,17 +59,21 @@ export function borrowedClipboard({
 }: {
   name: StructureHandle;
   size: Size;
-  front: Facing;
+  front: Facing | undefined;
   lift: number;
 }): Clipboard {
   return {
-    placement: centeredPlacement(lift),
+    placement: frontPlacement(lift),
     material: AIR,
-    facing: oppositeFacing(front),
+    facing: oppositeFacing(front ?? DEFAULT_FRONT),
     size,
     blockCount: size.x * size.y * size.z,
-    contents: { kind: "borrowed", handle: name },
+    contents: { kind: "borrowed", handle: name, reading: front === undefined },
   };
+}
+
+export function isReading(clipboard: Clipboard | undefined): boolean {
+  return clipboard?.contents.kind === "borrowed" && clipboard.contents.reading;
 }
 
 export function isBorrowed(clipboard: Clipboard | undefined): boolean {
@@ -86,7 +91,7 @@ export function ownedStructureOf(
 export type PasteTarget = {
   front?: Facing;
   anchor: Cell;
-  corner: Cell;
+  corner?: Cell;
   box: CellBox;
   turn: QuarterTurn;
 };
@@ -95,16 +100,13 @@ export function targetAt(
   clipboard: Clipboard,
   box: CellBox,
   turn: QuarterTurn,
-  block: Cell,
 ): PasteTarget {
+  const corner = markerCell(clipboard.placement, box, turn);
   return {
-    ...(clipboard.placement.kind === "centered"
-      ? { front: worldFront(frontOf(clipboard), turn) }
-      : {}),
+    ...(corner ? { corner } : { front: worldFront(frontOf(clipboard), turn) }),
     turn,
     box,
     anchor: box.min,
-    corner: markerCell(clipboard.placement, box, turn, block),
   };
 }
 
@@ -115,12 +117,12 @@ export function pasteTarget(
 ): PasteTarget {
   const size = rotatedSize(clipboard.size, turn);
   const box = aimedBox(clipboard.placement, size, spot, turn);
-  return targetAt(clipboard, box, turn, spot.cell);
+  return targetAt(clipboard, box, turn);
 }
 
 export function frontOf(clipboard: Clipboard): Facing {
   return oppositeFacing(clipboard.facing);
 }
 export function liftOf(clipboard: Clipboard): number {
-  return clipboard.placement.kind === "centered" ? clipboard.placement.lift : 0;
+  return clipboard.placement.kind === "front" ? clipboard.placement.lift : 0;
 }

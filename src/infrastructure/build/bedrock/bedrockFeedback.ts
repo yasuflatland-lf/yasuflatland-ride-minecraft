@@ -42,7 +42,7 @@ const OUTLINE_STYLES = {
   stairs: OUTLINE_COLOR,
   paste: "minecraft:blue_flame_particle",
   pasteVertical: "minecraft:basic_flame_particle",
-  pasteFront: "minecraft:basic_smoke_particle",
+  pasteFront: { red: 1, green: 0.9, blue: 0.1 },
 };
 
 function messageArgs(message: BuildMessage): string[] | RawMessage {
@@ -72,8 +72,10 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
     case "rotateDone":
       return [String(message.count)];
     case "pasteInactive":
+    case "structureReading":
     case "structureNotFound":
     case "pasteTapPosition":
+    case "placeTapPosition":
     case "cutRestored":
     case "cutIncomplete":
     case "removing":

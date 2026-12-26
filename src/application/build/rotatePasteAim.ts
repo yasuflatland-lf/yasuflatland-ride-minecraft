@@ -1,6 +1,7 @@
 import {
   frontOf,
   isBorrowed,
+  isReading,
   liftOf,
 } from "../../domain/build/clipboard/clipboard";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
@@ -19,6 +20,10 @@ export class RotatePasteAim {
     const session = this.repo.get(cmd.playerId);
     if (session?.flow.kind !== "pasteAim" || !session.clipboard) {
       this.feedback.showMessage(cmd.playerId, { message: "pasteInactive" });
+      return "ignored";
+    }
+    if (isReading(session.clipboard)) {
+      this.feedback.showMessage(cmd.playerId, { message: "structureReading" });
       return "ignored";
     }
     session.rotatePaste();

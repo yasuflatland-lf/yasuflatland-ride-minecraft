@@ -67,6 +67,7 @@ function setup(block: Cell, turn: QuarterTurn) {
     feedback,
     new ResolvePasteTarget(repo, new FakeGroundProbe()),
     { facingOf: () => facing },
+    { standOf: () => undefined },
   );
   const cmd = {
     playerId,

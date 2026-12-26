@@ -398,6 +398,7 @@ function setupBorrowed(
         front: "south",
         lift: 0,
       }),
+      undefined,
     ),
   );
   e.store.calls.length = 0;

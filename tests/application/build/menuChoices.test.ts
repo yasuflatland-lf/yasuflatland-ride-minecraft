@@ -691,6 +691,7 @@ it.each([
         front: "south",
         lift: 4,
       }),
+      undefined,
     );
     for (const id of ["newCopy", "endPaste", "cancel"])
       expect(choices.choosePaste(playerId, id)).toBe(false);
@@ -723,6 +724,7 @@ function aimForMenu(borrowed: boolean) {
         front: "south",
         lift: 4,
       }),
+      undefined,
     );
   } else {
     session.completeCopy(selectionOf(overworld, box, stone), copied);
@@ -743,14 +745,25 @@ it.each([false, true])(
       structures,
     } = aimForMenu(borrowed);
     const place = vi.spyOn(structures, "place");
-    const target = cellOf({ ...from, y: from.y + 1 + (borrowed ? 4 : 0) });
+    const target = cellOf({
+      ...from,
+      x: from.x + (borrowed ? 2 : 0),
+      y: from.y + (borrowed ? 4 : 1),
+    });
     const open = () =>
       borrowed ? choices.openPlacer(playerId) : choices.openPaste(playerId);
     const choose = () =>
       borrowed
         ? choices.tryChoosePlacer(playerId, "placeHere")
         : choices.choosePaste(playerId, "pasteHere");
-    const tap = () => session.tapPaste(blockTapOf(overworld, from), 0, "east");
+    const tap = () =>
+      borrowed
+        ? session.standPaste({
+            dimensionId: overworld,
+            cell: from,
+            facing: "east",
+          })
+        : session.tapPaste(blockTapOf(overworld, from), 0, "east");
     tap();
     expect(open()[0]?.id).toBe(borrowed ? "placeHere" : "pasteHere");
     session.pasted();
@@ -787,7 +800,12 @@ it.each([false, true])(
   "turns and remembers the front through a full cycle with target %s",
   (hasTarget) => {
     const { choices, session, memory, refresh } = aimForMenu(true);
-    if (hasTarget) session.tapPaste(blockTapOf(overworld, from), 0, "north");
+    if (hasTarget)
+      session.standPaste({
+        dimensionId: overworld,
+        cell: from,
+        facing: "north",
+      });
     const handle = session.clipboard?.contents.handle;
     for (const front of ["east", "north", "west", "south"]) {
       expect(choices.choosePlacer(playerId, "rotate")).toBe("placer");
@@ -802,3 +820,34 @@ it.each([false, true])(
     expect(refresh).toHaveBeenCalledTimes(4);
   },
 );
+
+it("keeps the picker and exit available without reopening the menu on reading refusals", () => {
+  const { session, choices, feedback, refresh, memory } = setupMenuChoices();
+  const clipboard = borrowedClipboard({
+    name: structureHandle("pack:room"),
+    size: { x: 3, y: 2, z: 3 },
+    front: undefined,
+    lift: 2,
+  });
+  session.loadStructure(clipboard, {
+    cell: from,
+    dimensionId: overworld,
+    facing: "north",
+  });
+  const flow = session.flow;
+  expect(choices.tryChoosePlacer(playerId, "placeHere")).toBeUndefined();
+  for (const entry of ["rotate", "raise", "lower"])
+    expect(choices.tryChoosePlacer(playerId, entry)).toBe("done");
+  expect(feedback.messages).toEqual(
+    Array(3).fill({ message: "structureReading" }),
+  );
+  expect(refresh).not.toHaveBeenCalled();
+  expect(memory.remember).not.toHaveBeenCalled();
+  expect(session.flow).toBe(flow);
+  expect(session.clipboard).toBe(clipboard);
+  expect(choices.tryChoosePlacer(playerId, "chooseStructure")).toBe(
+    "structurePicker",
+  );
+  expect(choices.tryChoosePlacer(playerId, "endPaste")).toBe("done");
+  expect(session.clipboard).toBeUndefined();
+});

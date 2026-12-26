@@ -12,7 +12,8 @@ import {
 } from "../../infrastructure/build/identifiers";
 import type { Arena } from "../arena";
 import type { Outcome } from "../outcome";
-import { check, pasteStep, withBuilder } from "./buildFlow";
+import { check, frontRegion, waitForStructure, withBuilder } from "./buildFlow";
+import { saveNorthDoorRoom } from "./buildSurvey";
 
 export function buildPlacerLoad(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
@@ -33,11 +34,9 @@ export function buildPlacerLoad(a: Arena): Promise<Outcome> {
     }
     const start = f.cell(),
       end = f.cell(2, 0, 1);
-    const center = f.cell(12, 0, 12);
-    f.block(center).setType("minecraft:stone");
-    const target = f.region(3, 1, 2, f.cell(11, 1, 11));
-    for (const cell of target) f.block(cell).setType("minecraft:stone_bricks");
     await f.lookSettled(180);
+    const target = frontRegion(f, "north", { x: 3, y: 1, z: 2 });
+    for (const cell of target) f.block(cell).setType("minecraft:stone_bricks");
     check(!world.structureManager.get(name), "Test structure already exists");
     try {
       a.dim.runCommand(
@@ -47,11 +46,12 @@ export function buildPlacerLoad(a: Arena): Promise<Outcome> {
         (await f.edit(`placer ${name}`)).flow.kind === "pasteAim",
         "Borrowing failed",
       );
-      const pasted = await pasteStep(f, center.x, center.y, center.z, "up");
-      check(pasted.message === "editDoneCount", "Retap failed");
+      await waitForStructure(f);
+      const pasted = await f.menu("placer", "placeHere");
+      check(pasted.message === "editDoneCount", "Place here failed");
       check(
         target.every((cell, index) => f.block(cell).typeId === marker[index]),
-        "Unexpected centered marker",
+        "Unexpected marker in front of the player",
       );
       check(
         (await f.edit("undoitem")).message === "undoDone",
@@ -122,15 +122,13 @@ export function buildPlacerMemory(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const name = `mystructure:memory_${a.lane.index}_${system.currentTick}`;
     const start = f.cell(),
-      end = f.cell(1, 0, 0),
-      center = f.cell(12, 0, 12);
+      end = f.cell(1, 0, 0);
     f.block(start).setType("minecraft:diamond_block");
     f.block(end).setType("minecraft:gold_block");
-    f.block(center).setType("minecraft:stone");
-    const first = f.cell(12, 2, 11),
-      second = f.cell(12, 2, 12);
-    for (const c of [first, second]) f.block(c).setType("minecraft:air");
     await f.lookSettled(180);
+    const [first, second] = frontRegion(f, "north", { x: 1, y: 1, z: 2 }, 1);
+    check(first !== undefined && second !== undefined, "Missing raised cells");
+    for (const c of [first, second]) f.block(c).setType("minecraft:air");
     check(!world.structureManager.get(name), "Test structure already exists");
     try {
       a.dim.runCommand(
@@ -140,6 +138,7 @@ export function buildPlacerMemory(a: Arena): Promise<Outcome> {
         (await f.edit(`placer ${name}`)).flow.kind === "pasteAim",
         "Borrowing failed",
       );
+      await waitForStructure(f);
       f.holdControl(PASTE_ROTATE_TYPE);
       await f.press("itemUse");
       f.hold(true);
@@ -159,8 +158,8 @@ export function buildPlacerMemory(a: Arena): Promise<Outcome> {
         loaded.front === changed.front && loaded.lift === changed.lift,
         "Lost remembered placement",
       );
-      const pasted = await pasteStep(f, center.x, center.y, center.z, "up");
-      check(pasted.message === "editDoneCount", "Retap failed");
+      const pasted = await f.menu("placer", "placeHere");
+      check(pasted.message === "editDoneCount", "Place here failed");
       check(
         f.block(first).typeId === "minecraft:diamond_block" &&
           f.block(second).typeId === "minecraft:gold_block",
@@ -177,14 +176,12 @@ export function buildPlacerMenuPlace(a: Arena): Promise<Outcome> {
     const name = `mystructure:menu_${a.lane.index}_${system.currentTick}`;
     const start = f.cell();
     const end = f.cell(1);
-    const center = f.cell(12, 0, 12);
-    const first = f.cell(12, 1, 11);
-    const second = f.cell(12, 1, 12);
+    await f.lookSettled(180);
+    const [first, second] = frontRegion(f, "north", { x: 1, y: 1, z: 2 });
+    check(first !== undefined && second !== undefined, "Missing rotated cells");
     f.block(start).setType("minecraft:diamond_block");
     f.block(end).setType("minecraft:gold_block");
-    f.block(center).setType("minecraft:stone");
     for (const cell of [first, second]) f.block(cell).setType("minecraft:air");
-    await f.lookSettled(180);
     check(!world.structureManager.get(name), "Test structure already exists");
     try {
       a.dim.runCommand(
@@ -195,7 +192,8 @@ export function buildPlacerMenuPlace(a: Arena): Promise<Outcome> {
         (await f.menu("structure", name)).offered === true,
         "Borrowing failed",
       );
-      await f.pressBlock(center, "up", 0);
+      await waitForStructure(f);
+
       check(
         (await f.menu("placer", "rotate")).offered === true,
         "Rotate failed",
@@ -203,7 +201,7 @@ export function buildPlacerMenuPlace(a: Arena): Promise<Outcome> {
       check((await f.state()).front === "east", "Expected an east front");
       check(
         f.count([first, second], "minecraft:air") === 2,
-        "Tap or turn wrote blocks",
+        "Selection or turn wrote blocks",
       );
       const placed = await f.menu("placer", "placeHere");
       check(
@@ -248,9 +246,9 @@ export function buildPlacerFlow(a: Arena): Promise<Outcome> {
       check(type !== undefined, "Marker size mismatch");
       f.block(cell).setType(type);
     }
-    // Facing north, the clockwise turn swaps X and Z. The spare X
-    // column goes east and the raised bottom is two blocks above the tap.
-    const target = f.region(2, 1, 3, f.cell(12, 2, 11));
+    await f.lookSettled(180);
+    const size = { x: 2, y: 1, z: 3 };
+    const target = frontRegion(f, "north", size, 1);
     const rotated = [
       "gold_block",
       "stone",
@@ -260,10 +258,9 @@ export function buildPlacerFlow(a: Arena): Promise<Outcome> {
       "emerald_block",
     ].map((id) => `minecraft:${id}`);
     for (const cell of target) f.block(cell).setType("minecraft:stone_bricks");
-    const below = f.region(3, 1, 3, f.cell(11, 1, 11));
+    const below = frontRegion(f, "north", size);
     for (const cell of below) f.block(cell).setType("minecraft:air");
     f.block(center).setType("minecraft:stone");
-    await f.lookSettled(180);
     check(!world.structureManager.get(name), "Test structure already exists");
     try {
       a.dim.runCommand(
@@ -275,7 +272,7 @@ export function buildPlacerFlow(a: Arena): Promise<Outcome> {
         chosen.offered === true && chosen.flow.kind === "pasteAim",
         "Structure choice failed",
       );
-      const initial = await f.state();
+      const initial = await waitForStructure(f);
       check(
         initial.front === "south" && initial.lift === 0,
         "Unexpected defaults",
@@ -292,12 +289,8 @@ export function buildPlacerFlow(a: Arena): Promise<Outcome> {
         changed.front === "east" && changed.lift === 1,
         "Turn or lift failed",
       );
-      const pasted = await f.pressBlock(
-        center,
-        "up",
-        BUILD_SPEC.tapConfirmQuietTicks + 1,
-      );
-      check(pasted.message === "editDoneCount", "Retap failed");
+      const pasted = await f.menu("placer", "placeHere");
+      check(pasted.message === "editDoneCount", "Place here failed");
       check(
         target.every(
           (cell, index) => f.block(cell).typeId === rotated[index],
@@ -339,6 +332,88 @@ export function buildPlacerFlow(a: Arena): Promise<Outcome> {
       await f.menu("placer", "endPaste");
     } finally {
       world.structureManager.delete(name);
+    }
+  });
+}
+
+export function buildPlacerRetap(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const name = `mystructure:retap_${a.lane.index}_${system.currentTick}`;
+    const start = f.cell();
+    f.block(start).setType("minecraft:diamond_block");
+    await f.lookSettled(180);
+    const target = frontRegion(f, "north", { x: 1, y: 1, z: 1 });
+    for (const cell of target) f.block(cell).setType("minecraft:air");
+    const tap = f.cell(2);
+    f.block(tap).setType("minecraft:stone");
+    const aboveTap = f.region(1, 1, 1, f.cell(2, 1));
+    for (const cell of aboveTap) f.block(cell).setType("minecraft:air");
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      const pos = `${start.x} ${start.y} ${start.z}`;
+      a.dim.runCommand(
+        `structure save ${name} ${pos} ${pos} false memory true`,
+      );
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      check(
+        (await f.menu("structure", name)).offered === true,
+        "Borrowing failed",
+      );
+      await waitForStructure(f);
+      for (const gap of [0, BUILD_SPEC.tapConfirmQuietTicks + 1]) {
+        const result = await f.pressBlock(tap, "up", gap);
+        check(
+          result.flow.spot?.cell !== undefined &&
+            result.message !== "editDoneCount" &&
+            f.count(target, "minecraft:air") === 1 &&
+            f.count(aboveTap, "minecraft:air") === 1,
+          "Tap placed a structure",
+        );
+      }
+      await f.menu("placer", "endPaste");
+    } finally {
+      world.structureManager.delete(name);
+    }
+  });
+}
+
+export function buildPlacerEntrance(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const name = `mystructure:entrance_${a.lane.index}_${system.currentTick}`;
+    await f.lookSettled(180);
+    const target = frontRegion(f, "north", { x: 5, y: 3, z: 5 });
+    for (const cell of target) f.block(cell).setType("minecraft:air");
+    const min = target[0];
+    check(min !== undefined, "Empty destination");
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      saveNorthDoorRoom(a, name);
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      check(
+        (await f.menu("structure", name)).offered === true,
+        "Borrowing failed",
+      );
+      check(
+        (await waitForStructure(f)).front === "north",
+        "Expected a north entrance",
+      );
+      const placed = await f.menu("placer", "placeHere");
+      check(placed.message === "editDoneCount", "Place here failed");
+      for (const height of [1, 2]) {
+        const near = cellOf({ x: min.x + 2, y: min.y + height, z: min.z + 4 });
+        check(
+          f.block(near).typeId === "minecraft:wooden_door",
+          "Door did not face the player",
+        );
+      }
+      await f.edit("undo");
+    } finally {
+      try {
+        await f.menu("placer", "endPaste");
+      } finally {
+        world.structureManager.delete(name);
+        a.dim.runCommand(`fill ${a.box(20, a.gy, 20, 24, a.gy + 2, 24)} air`);
+      }
     }
   });
 }

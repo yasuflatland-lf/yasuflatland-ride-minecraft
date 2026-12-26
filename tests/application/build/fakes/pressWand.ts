@@ -1,5 +1,6 @@
 import { vi } from "vitest";
 import { PasteAt } from "../../../../src/application/build/pasteAt";
+import type { StandReader } from "../../../../src/application/build/ports/stand";
 import { PressPasteAim } from "../../../../src/application/build/pressPasteAim";
 import { PressWand } from "../../../../src/application/build/pressWand";
 import { ResolvePasteTarget } from "../../../../src/application/build/resolvePasteTarget";
@@ -24,6 +25,7 @@ export function wandFixture(afterPaste?: (id: PlayerId, tick: number) => void) {
   const structures = new FakeStructureStore(world);
   const repo = new FakeSessions(structures);
   const onPasted = vi.fn(afterPaste);
+  const standOf = vi.fn<StandReader["standOf"]>();
   const press = new PressWand(
     repo,
     {
@@ -36,10 +38,11 @@ export function wandFixture(afterPaste?: (id: PlayerId, tick: number) => void) {
         feedback,
         new ResolvePasteTarget(repo, new FakeGroundProbe()),
         { facingOf: () => "east" },
+        { standOf },
       ),
       onPasted,
     },
     world,
   );
-  return { repo, press, world, aim, feedback, structures, onPasted };
+  return { repo, standOf, press, world, aim, feedback, structures, onPasted };
 }

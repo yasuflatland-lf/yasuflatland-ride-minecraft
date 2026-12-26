@@ -8,7 +8,7 @@ import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { structureClipboard } from "../../support/buildClipboard";
 import { playerId } from "../../support/buildValues";
-import { FakeSessions, fakePlacerMemory, nether } from "./fakes";
+import { FakeFeedback, FakeSessions, fakePlacerMemory, nether } from "./fakes";
 
 it.each([
   [1, undefined],
@@ -29,10 +29,14 @@ it.each([
         front: front ?? "south",
         lift: 0,
       }),
+      undefined,
     );
-    expect(new LiftPlacement(repo, memory).execute({ playerId, delta })).toBe(
-      "lifted",
-    );
+    expect(
+      new LiftPlacement(repo, memory, new FakeFeedback()).execute({
+        playerId,
+        delta,
+      }),
+    ).toBe("lifted");
     expect(memory.remember).toHaveBeenCalledWith(name, {
       front,
       lift: delta,
@@ -42,7 +46,7 @@ it.each([
 it("ignores absent sessions and owned clipboards without accessing memory", () => {
   const repo = new FakeSessions(),
     memory = fakePlacerMemory();
-  const lift = new LiftPlacement(repo, memory);
+  const lift = new LiftPlacement(repo, memory, new FakeFeedback());
   expect(lift.execute({ playerId, delta: 1 })).toBe("ignored");
   const cell = cellOf({ x: 0, y: 0, z: 0 }),
     box = cellBox(cell, cell);
@@ -52,4 +56,27 @@ it("ignores absent sessions and owned clipboards without accessing memory", () =
   expect(lift.execute({ playerId, delta: -1 })).toBe("ignored");
   expect(memory.remember).not.toHaveBeenCalled();
   expect(memory.placementOf).not.toHaveBeenCalled();
+});
+
+it("refuses changes during reading without touching the session or memory", () => {
+  const repo = new FakeSessions(),
+    memory = fakePlacerMemory(),
+    feedback = new FakeFeedback();
+  const session = repo.getOrCreate(playerId);
+  const clipboard = borrowedClipboard({
+    name: structureHandle("pack:room"),
+    size: { x: 3, y: 1, z: 3 },
+    front: undefined,
+    lift: 4,
+  });
+  session.loadStructure(clipboard, undefined);
+  const flow = session.flow;
+  expect(
+    new LiftPlacement(repo, memory, feedback).execute({ playerId, delta: 1 }),
+  ).toBe("ignored");
+  expect(session.clipboard).toBe(clipboard);
+  expect(session.flow).toBe(flow);
+  expect(memory.placementOf).not.toHaveBeenCalled();
+  expect(memory.remember).not.toHaveBeenCalled();
+  expect(feedback.messages).toEqual([{ message: "structureReading" }]);
 });

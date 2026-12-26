@@ -6,8 +6,10 @@ import type { DimensionId, PlayerId } from "../../../domain/shared/ids";
 
 export type PlainMessage =
   | "pasteInactive"
+  | "structureReading"
   | "structureNotFound"
   | "pasteTapPosition"
+  | "placeTapPosition"
   | "cutRestored"
   | "cutIncomplete"
   | "removing"
@@ -60,7 +62,11 @@ export type BuildMessage =
 export type BuildMessageId = BuildMessage["message"];
 
 export type BuildMode =
-  | Readonly<{ kind: "placeShown" | "placeHidden"; name: string; size: Size }>
+  | Readonly<{
+      kind: "placeReading" | "placeShown" | "placeHidden";
+      name: string;
+      size: Size;
+    }>
   | Readonly<{
       kind: "pasteReady" | "pasteAimed";
       size: Size;

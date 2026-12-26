@@ -8,6 +8,7 @@ import type { EndBuildSession } from "../../../application/build/endBuildSession
 import type { LiftPlacement } from "../../../application/build/liftPlacement";
 import type { LoadStructure } from "../../../application/build/loadStructure";
 import type { MenuChoices } from "../../../application/build/menuChoices";
+import type { StandReader } from "../../../application/build/ports/stand";
 import type { BuildStructureStore } from "../../../application/build/ports/structures";
 import type { PressUndo } from "../../../application/build/pressUndo";
 import type { ShowPreview } from "../../../application/build/showPreview";
@@ -19,7 +20,7 @@ import {
   frontOf,
   liftOf,
 } from "../../../domain/build/clipboard/clipboard";
-import { centeredPlacement } from "../../../domain/build/clipboard/placement";
+import { frontPlacement } from "../../../domain/build/clipboard/placement";
 import { selectionOf } from "../../../domain/build/selection";
 import type { BuildSessionRepository } from "../../../domain/build/sessionRepository";
 import { cellOf } from "../../../domain/shared/cells";
@@ -51,6 +52,7 @@ export function registerTestEdit(
   structures: BuildStructureStore,
   loadStructure: LoadStructure,
   liftPlacement: LiftPlacement,
+  stand: StandReader,
   previewAim?: { aim: TestAimReader; preview: ShowPreview },
 ): void {
   const chooseFromMenu = new Map([
@@ -171,7 +173,7 @@ export function registerTestEdit(
           const lift = Number(args[8] ?? 0);
           if (
             !facing ||
-            (args[7] !== undefined && args[7] !== "centered") ||
+            (args[7] !== undefined && args[7] !== "front") ||
             !Number.isInteger(lift)
           ) {
             system.sendScriptEvent(
@@ -210,10 +212,14 @@ export function registerTestEdit(
             });
             session.completeCopy(
               selection,
-              args[7] === "centered"
-                ? { ...clipboard, placement: centeredPlacement(lift) }
+              args[7] === "front"
+                ? { ...clipboard, placement: frontPlacement(lift) }
                 : clipboard,
             );
+            if (args[7] === "front") {
+              const spot = stand.standOf(playerId);
+              if (spot) session.standPaste(spot);
+            }
           });
         } else if (
           command === "lift" &&

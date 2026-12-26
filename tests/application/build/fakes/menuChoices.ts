@@ -70,9 +70,16 @@ export function menuCasesFor(
     structures,
     new FakeBuildPlayers(),
   );
-  const confirmPaste = new PressPasteAim(repo, paste, feedback, resolve, {
-    facingOf: () => "east",
-  });
+  const confirmPaste = new PressPasteAim(
+    repo,
+    paste,
+    feedback,
+    resolve,
+    {
+      facingOf: () => "east",
+    },
+    { standOf: () => undefined },
+  );
   const rotate = new RotatePasteAim(repo, memory, feedback);
   return {
     confirmPaste: {
@@ -90,7 +97,9 @@ export function menuCasesFor(
       rowsOf: vi.fn(() => []),
     },
     liftPlacement: {
-      execute: vi.fn((cmd) => new LiftPlacement(repo, memory).execute(cmd)),
+      execute: vi.fn((cmd) =>
+        new LiftPlacement(repo, memory, feedback).execute(cmd),
+      ),
     },
     loadStructure: { execute: vi.fn() },
     openSelectionMenu: {

@@ -3,7 +3,6 @@ import { expect, it } from "vitest";
 import { AIR, blockStateOf } from "../../../../src/domain/build/blockState";
 import { cellBox, sizeOf, volume } from "../../../../src/domain/build/box";
 import { anchorCornerOf } from "../../../../src/domain/build/clipboard/anchorCorner";
-import { worldFront } from "../../../../src/domain/build/clipboard/centered";
 import {
   borrowedClipboard,
   type Clipboard,
@@ -12,7 +11,8 @@ import {
   ownedStructureOf,
   pasteTarget,
 } from "../../../../src/domain/build/clipboard/clipboard";
-import { centeredPlacement } from "../../../../src/domain/build/clipboard/placement";
+import { worldFront } from "../../../../src/domain/build/clipboard/front";
+import { frontPlacement } from "../../../../src/domain/build/clipboard/placement";
 import {
   FACINGS,
   oppositeFacing,
@@ -85,7 +85,7 @@ it("builds the same clipboard as the copy and cut literals", async () => {
   );
 });
 
-it("centers a borrowed structure without taking ownership", async () => {
+it("aims a borrowed structure ahead without taking ownership", async () => {
   expect(isBorrowed(undefined)).toBe(false);
   const side = fc.integer({ min: 1, max: 64 });
   await fc.assert(
@@ -99,11 +99,11 @@ it("centers a borrowed structure without taking ownership", async () => {
         expect(isBorrowed(clip)).toBe(true);
         expect(ownedStructureOf(clip)).toBeUndefined();
         expect(clip).toStrictEqual({
-          contents: { kind: "borrowed", handle: name },
+          contents: { kind: "borrowed", handle: name, reading: false },
           size,
           blockCount: size.x * size.y * size.z,
           material: AIR,
-          placement: centeredPlacement(lift),
+          placement: frontPlacement(lift),
           facing: oppositeFacing(front),
         });
       },
@@ -233,7 +233,7 @@ it("uses the explicit turn for the footprint independently of the facing", async
   );
 });
 
-it("marks the rotated front and tapped column only for centered targets", async () => {
+it("marks only the rotated front for front targets", async () => {
   await fc.assert(
     fc.property(
       clipboard,
@@ -242,7 +242,7 @@ it("marks the rotated front and tapped column only for centered targets", async 
       fc.constantFrom<QuarterTurn>(0, 1, 2, 3),
       (clip, block, facing, turn) => {
         const copied = { ...clip, facing };
-        const centered = { ...copied, placement: centeredPlacement(2) };
+        const front = { ...copied, placement: frontPlacement(2) };
         for (const face of faces) {
           expect(
             pasteTarget(
@@ -252,18 +252,14 @@ it("marks the rotated front and tapped column only for centered targets", async 
             ),
           ).not.toHaveProperty("front");
           const target = pasteTarget(
-            centered,
-            { dimensionId, cell: block, face, facing: centered.facing },
+            front,
+            { dimensionId, cell: block, face, facing: front.facing },
             turn,
           );
           expect(target.front).toBe(
-            worldFront(oppositeFacing(centered.facing), turn),
+            worldFront(oppositeFacing(front.facing), turn),
           );
-          expect(target.corner).toEqual({
-            x: block.x,
-            y: target.box.min.y,
-            z: block.z,
-          });
+          expect(target).not.toHaveProperty("corner");
         }
       },
     ),

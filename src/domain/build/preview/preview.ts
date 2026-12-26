@@ -98,19 +98,20 @@ export function endpointMarkers(
   };
 }
 
-function frontEdge({ min, max }: CellBox, front: Facing): Vec3[] {
-  const low = cellCenter(min, 0.5);
-  const high = cellCenter(max, 0.5);
-  const from = {
-    x: front === "east" ? high.x : low.x,
-    y: low.y,
-    z: front === "south" ? high.z : low.z,
-  };
-  const to = {
-    x: front === "west" ? low.x : high.x,
-    y: low.y,
-    z: front === "north" ? low.z : high.z,
-  };
+function frontEdge(
+  { min, max }: CellBox,
+  front: Facing,
+  feetY: number,
+): Vec3[] {
+  const y = feetY + BUILD_SPEC.frontLineHeight;
+  const offset = BUILD_SPEC.frontLineOutset;
+  const from = { x: min.x + 0.5, y, z: min.z + 0.5 };
+  const to = { x: max.x + 0.5, y, z: max.z + 0.5 };
+  if (front === "east" || front === "west") {
+    from.x = to.x = front === "east" ? max.x + 1 + offset : min.x - offset;
+  } else {
+    from.z = to.z = front === "south" ? max.z + 1 + offset : min.z - offset;
+  }
   return evenlyThinnedPoints(
     [line(from, to)],
     BUILD_SPEC.denseOutlinePerBlock,
@@ -188,11 +189,12 @@ export function previewModel(
       break;
     case "pasteAim":
       if (aim.pasteTarget) {
-        set.startMarker = cornerMarkerEdges(aim.pasteTarget.corner);
-        const { box, front, placement } = aim.pasteTarget;
+        const { box, corner, front, placement } = aim.pasteTarget;
+        if (corner) set.startMarker = cornerMarkerEdges(corner);
         if (placement === "corner" && flow.spot)
           set.tapMarker = cornerMarkerEdges(flow.spot.cell);
-        if (front) set.pasteFront = frontEdge(box, front);
+        if (front && flow.spot)
+          set.pasteFront = frontEdge(box, front, flow.spot.cell.y);
         const { horizontal, vertical } = pasteOutline(
           box,
           BUILD_SPEC.outlineMaxPoints - set.pasteFront.length,

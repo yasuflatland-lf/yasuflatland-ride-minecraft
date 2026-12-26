@@ -80,22 +80,100 @@ describe("build session helpers", () => {
     lift: 0,
   });
 
+  it("settles only the current reading handle once and preserves its spot", () => {
+    fc.assert(
+      fc.property(
+        cell,
+        fc.constantFrom(
+          "north" as const,
+          "south" as const,
+          "east" as const,
+          "west" as const,
+        ),
+        (position, front) => {
+          const session = builder(),
+            name = borrowed.contents.handle;
+          const clip = borrowedClipboard({
+            name,
+            size: borrowed.size,
+            front: undefined,
+            lift: 4,
+          });
+          session.loadStructure(clip, {
+            cell: position,
+            dimensionId: dim,
+            facing: "west",
+          });
+          const flow = session.flow;
+          expect(
+            session.settleFront(structureHandle("pack:other"), front),
+          ).toBe(false);
+          expect(session.clipboard).toBe(clip);
+          expect(session.settleFront(name, front)).toBe(true);
+          expect(session.clipboard && frontOf(session.clipboard)).toBe(front);
+          expect(session.settleFront(name, "north")).toBe(false);
+          expect(session.flow).toBe(flow);
+          expect(session.clipboard?.placement).toEqual(clip.placement);
+        },
+      ),
+    );
+  });
   it("changes the borrowed front before a tap and preserves manual turn after locking", () => {
     const s = builder();
-    s.loadStructure(borrowed);
+    s.loadStructure(borrowed, undefined);
     s.rotatePaste();
     expect(s.clipboard && frontOf(s.clipboard)).toBe("east");
-    s.tapPaste(blockTapOf(dim, from, "up"), 20, "west");
+    s.standPaste({ dimensionId: dim, cell: from, facing: "west" });
     const before = s.pasteTurn;
     s.rotatePaste();
     expect(s.pasteTurn).toBe(nextQuarterTurn(before));
     expect(s.flow).toMatchObject({ manualTurn: 0 });
   });
+  it("keeps the stand through turns and lifts, clearing it after placement and placement Undo", () => {
+    fc.assert(
+      fc.property(
+        cell,
+        cell,
+        fc.array(fc.constantFrom("turn", "raise", "lower")),
+        (a, b, actions) => {
+          const s = builder();
+          const start = {
+            dimensionId: dim,
+            cell: cellOf(a),
+            facing: "north",
+          } as const;
+          const moved = {
+            dimensionId: asDimensionId("nether"),
+            cell: cellOf(b),
+            facing: "east",
+          } as const;
+          expect(s.standPaste(start)).toBe(false);
+          copyOwned(s, 1);
+          expect(s.standPaste(start)).toBe(false);
+          s.loadStructure(borrowed, start);
+          expect(s.flow).toMatchObject({ spot: start });
+          expect(s.standPaste(moved)).toBe(true);
+          for (const action of actions) {
+            if (action === "turn") s.rotatePaste();
+            else s.liftPaste(action === "raise" ? 1 : -1);
+            expect(s.flow).toMatchObject({ spot: moved });
+          }
+          const chosen = s.clipboard;
+          for (const spot of [moved, start]) {
+            s.standPaste(spot);
+            s.pasted();
+            expect(s.flow).not.toHaveProperty("spot");
+            expect(s.clipboard).toBe(chosen);
+          }
+        },
+      ),
+    );
+  });
   it("only lifts borrowed aims and stops at both limits", () => {
     const s = builder();
     copyOwned(s, 1);
     expect(s.liftPaste(1)).toBe(false);
-    s.loadStructure(borrowed);
+    s.loadStructure(borrowed, undefined);
     for (let i = 0; i < 65; i++) expect(s.liftPaste(1)).toBe(true);
     expect(s.clipboard && liftOf(s.clipboard)).toBe(64);
     for (let i = 0; i < 129; i++) s.liftPaste(-1);
@@ -127,7 +205,7 @@ describe("build session helpers", () => {
         s.tapPaste(blockTapOf(dim, from, "up"), 20, "east");
       }
       expect(s.flow.kind).toBe(kind);
-      expect(s.loadStructure(borrowed)).toBe("loaded");
+      expect(s.loadStructure(borrowed, undefined)).toBe("loaded");
       expect(s.flow).toEqual({ kind: "pasteAim", manualTurn: 0 });
       expect(s.clipboard).toBe(borrowed);
       expect(s.confirmedBox).toBeUndefined();
@@ -141,7 +219,7 @@ describe("build session helpers", () => {
     copyOwned(s, 1);
     s.beginEdit();
     const { flow, clipboard, confirmedBox } = s;
-    expect(s.loadStructure(borrowed)).toBe("busy");
+    expect(s.loadStructure(borrowed, undefined)).toBe("busy");
     expect(s.flow).toBe(flow);
     expect(s.clipboard).toBe(clipboard);
     expect(s.confirmedBox).toBe(confirmedBox);
@@ -160,9 +238,9 @@ describe("build session helpers", () => {
     await fc.assert(
       fc.property(fc.array(fc.constantFrom(...operations)), (actions) => {
         const s = builder();
-        s.loadStructure(borrowed);
+        s.loadStructure(borrowed, undefined);
         actions.forEach((action, n) => {
-          if (action === "loadStructure") s.loadStructure(borrowed);
+          if (action === "loadStructure") s.loadStructure(borrowed, undefined);
           else if (action === "completeCopy") copyOwned(s, n);
           else s[action]();
           expect(s.drainReleased()).not.toContain(borrowed.contents.handle);
