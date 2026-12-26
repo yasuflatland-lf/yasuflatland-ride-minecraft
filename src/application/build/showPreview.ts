@@ -119,11 +119,10 @@ export class ShowPreview {
     const blink = Math.floor(tick / BUILD_SPEC.outlineInterval) % 2 === 0;
     const preview = this.previewAim(flow, aim, blink);
     preview.playerDimension = playerDimension;
-    if (flow.kind === "pasteAim" && flow.tap && playerDimension) {
+    if (flow.kind === "pasteAim" && flow.spot && playerDimension) {
       const result = this.resolveTarget.execute({
         playerId,
         dimensionId: playerDimension,
-        tap: flow.tap,
         tick,
       });
       if (result.kind === "target") preview.pasteTarget = result.target;

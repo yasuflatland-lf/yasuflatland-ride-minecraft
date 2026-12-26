@@ -74,13 +74,12 @@ it("matches the domain target for every face and turn, including a tap without a
       session.tapPaste(tap, 0, facing);
       const resolver = new ResolvePasteTarget(repo, new FakeGroundProbe());
       expect(
-        resolver.execute({ playerId, dimensionId: nether, tap, tick: 0 }),
+        resolver.execute({ playerId, dimensionId: nether, tick: 0 }),
       ).toEqual({
         kind: "target",
         target: pasteTarget(
           clipboard,
-          tap.cell,
-          tap.face ?? "up",
+          { ...tap, facing },
           turnBetween(clipboard.facing, facing),
         ),
       });
@@ -103,7 +102,7 @@ it("requires a locked facing and centers above the tapped column without probing
         });
         const probe = new FakeGroundProbe();
         const resolver = new ResolvePasteTarget(repo, probe);
-        const command = { playerId, dimensionId: nether, tap, tick: 0 };
+        const command = { playerId, dimensionId: nether, tick: 0 };
         expect(resolver.execute(command)).toEqual({ kind: "noTarget" });
         session.tapPaste(tap, 0, locked);
         for (let i = 0; i < manual; i++) session.rotatePaste();
@@ -129,9 +128,12 @@ it("requires a locked facing and centers above the tapped column without probing
           resolver.execute({
             ...command,
             fresh: true,
-            tap: blockTapOf(nether, tap.cell, "down"),
           }),
         ).toEqual(result);
+        session.pasted();
+        const otherFace = tap.face === "down" ? "up" : "down";
+        session.tapPaste(blockTapOf(nether, tap.cell, otherFace), 0, locked);
+        expect(resolver.execute(command)).toEqual(result);
         expect(probe.calls).toEqual([]);
       },
     ),
@@ -149,10 +151,8 @@ it("snaps the aimed target down to flat ground", async () => {
         session.tapPaste(tap, 0, facing);
         const unsnapped = pasteTarget(
           clipboard,
-          tap.cell,
-          tap.face ?? "up",
+          { ...tap, facing },
           turnBetween(clipboard.facing, facing),
-          facing,
         );
         const groundY = unsnapped.box.min.y - drop - 1;
         const probe = new FakeGroundProbe();
@@ -160,7 +160,7 @@ it("snaps the aimed target down to flat ground", async () => {
         const resolver = new ResolvePasteTarget(repo, probe);
         const min = { ...unsnapped.box.min, y: groundY + 1 };
         expect(
-          resolver.execute({ playerId, dimensionId: nether, tap, tick: 0 }),
+          resolver.execute({ playerId, dimensionId: nether, tick: 0 }),
         ).toEqual({
           kind: "target",
           target: {
@@ -178,25 +178,17 @@ it("snaps the aimed target down to flat ground", async () => {
   );
 });
 
-it("returns no target without a session or clipboard", async () => {
-  await fc.assert(
-    fc.property(tapped, (tap) => {
-      const repo = new FakeSessions();
-      const resolver = new ResolvePasteTarget(repo, new FakeGroundProbe());
-      expect(
-        resolver.execute({ playerId, dimensionId: nether, tap, tick: 0 }),
-      ).toEqual({
-        kind: "noTarget",
-      });
-      expect(repo.get(playerId)).toBeUndefined();
-      repo.getOrCreate(playerId);
-      expect(
-        resolver.execute({ playerId, dimensionId: nether, tap, tick: 0 }),
-      ).toEqual({
-        kind: "noTarget",
-      });
-    }),
-  );
+it("returns no target without a session or clipboard", () => {
+  const repo = new FakeSessions();
+  const resolver = new ResolvePasteTarget(repo, new FakeGroundProbe());
+  expect(resolver.execute({ playerId, dimensionId: nether, tick: 0 })).toEqual({
+    kind: "noTarget",
+  });
+  expect(repo.get(playerId)).toBeUndefined();
+  repo.getOrCreate(playerId);
+  expect(resolver.execute({ playerId, dimensionId: nether, tick: 0 })).toEqual({
+    kind: "noTarget",
+  });
 });
 
 it("draws the same paste box that the press sends to PasteAt", async () => {
@@ -268,8 +260,7 @@ it("draws the same paste box that the press sends to PasteAt", async () => {
         );
         const unsnapped = pasteTarget(
           clipboard,
-          tap.cell,
-          tap.face ?? "up",
+          { ...tap, facing },
           effectiveTurn(clipboard.facing, facing, manualTurn),
         );
         if (!unsnapped) throw new Error("Expected hit target");
@@ -302,9 +293,9 @@ it("refuses no ground with feedback and no paste outline or placement", () => {
   session.tapPaste(tap, 0, "east");
   const feedback = new FakeFeedback();
   const execute = vi.fn<PasteAt["execute"]>(() => "pasted");
-  expect(
-    resolver.execute({ playerId, dimensionId: nether, tap, tick: 0 }),
-  ).toEqual({ kind: "noGround" });
+  expect(resolver.execute({ playerId, dimensionId: nether, tick: 0 })).toEqual({
+    kind: "noGround",
+  });
   new ShowPreview(
     repo,
     feedback,
@@ -335,16 +326,16 @@ it("refuses no ground with feedback and no paste outline or placement", () => {
 });
 
 it("caches unchanged preview snaps until expiry and re-probes on a press", () => {
-  const { repo } = setup();
+  const { repo, session } = setup();
   const probe = new FakeGroundProbe();
   const resolver = new ResolvePasteTarget(repo, probe);
   const hit = blockTapOf(nether, cellOf({ x: 0, y: 80, z: 0 }), "up");
+  session.tapPaste(hit, 0, "east");
   const resolve = (tick: number, extra: Partial<{ fresh: boolean }> = {}) => {
     probe.calls = [];
     const result = resolver.execute({
       playerId,
       dimensionId: nether,
-      tap: hit,
       tick,
       ...extra,
     });
@@ -361,34 +352,36 @@ it("caches unchanged preview snaps until expiry and re-probes on a press", () =>
     true,
   );
   probe.calls = [];
+  const moved = { ...hit, cell: cellOf({ x: 1, y: 80, z: 0 }) };
+  session.tapPaste(moved, 0, "east");
   resolver.execute({
     playerId,
     dimensionId: nether,
-    tap: { ...hit, cell: cellOf({ x: 1, y: 80, z: 0 }) },
     tick: BUILD_SPEC.groundCacheTicks,
   });
   expect(probe.calls.length).toBeGreaterThan(0);
   probe.calls = [];
+  const dimensionId = asDimensionId("minecraft:overworld");
+  session.tapPaste({ ...moved, dimensionId }, 0, "east");
   resolver.execute({
     playerId,
-    dimensionId: asDimensionId("minecraft:overworld"),
-    tap: blockTapOf(
-      asDimensionId("minecraft:overworld"),
-      cellOf({ x: 1, y: 80, z: 0 }),
-      "up",
-    ),
+    dimensionId,
     tick: BUILD_SPEC.groundCacheTicks,
   });
   expect(probe.calls.length).toBeGreaterThan(0);
 });
 
 it("reads one cell per footprint column on flat ground", () => {
-  const { repo, clipboard } = setup();
+  const { repo, session, clipboard } = setup();
   const probe = new FakeGroundProbe();
+  session.tapPaste(
+    blockTapOf(nether, cellOf({ x: 0, y: 80, z: 0 }), "up"),
+    0,
+    "east",
+  );
   new ResolvePasteTarget(repo, probe).execute({
     playerId,
     dimensionId: nether,
-    tap: blockTapOf(nether, cellOf({ x: 0, y: 80, z: 0 }), "up"),
     tick: 0,
   });
   expect(probe.calls).toHaveLength(clipboard.size.x * clipboard.size.z);
@@ -398,18 +391,18 @@ it("reads one cell per footprint column on flat ground", () => {
 });
 
 it("rejects a tap in another dimension without probing ground", () => {
-  const { repo } = setup();
+  const { repo, session } = setup();
   const probe = new FakeGroundProbe();
   const tap = blockTapOf(
     asDimensionId("minecraft:overworld"),
     cellOf({ x: 0, y: 80, z: 0 }),
     "up",
   );
+  session.tapPaste(tap, 0, "east");
   expect(
     new ResolvePasteTarget(repo, probe).execute({
       playerId,
       dimensionId: nether,
-      tap,
       tick: 0,
     }),
   ).toEqual({ kind: "noTarget" });
