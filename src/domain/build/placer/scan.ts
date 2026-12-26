@@ -57,20 +57,22 @@ export class StructureScan {
 
   constructor(
     private readonly cells: StructureCells,
-    private readonly options: Readonly<{
-      findFront: boolean;
-      ghostLimit: number;
-    }>,
+    private readonly options: Readonly<
+      | { findFront: true; ghostLimit?: never }
+      | { findFront: boolean; ghostLimit: number }
+    >,
   ) {
     this.size = cells.size;
     const { x, y, z } = this.size;
-    this.occupancy = new Uint8Array(x * y * z);
+    this.occupancy = new Uint8Array(
+      options.ghostLimit === undefined ? 0 : x * y * z,
+    );
   }
 
   step(budget: number): boolean {
     const { x, z } = this.size;
     const layer = x * z;
-    const total = this.occupancy.length;
+    const total = layer * this.size.y;
     this.remaining = Math.floor(budget);
     while (this.remaining > 0 && !this.finished(total, layer)) {
       this.remaining--;
@@ -83,7 +85,8 @@ export class StructureScan {
       const type = index < total ? this.cells.typeAt(cell) : undefined;
       if (this.options.findFront && type !== undefined && isDoor(type))
         this.doors.push(cell);
-      if (this.blocks === "tooMany") continue;
+      if (this.options.ghostLimit === undefined || this.blocks === "tooMany")
+        continue;
       const material = type === undefined ? undefined : this.material(type);
       if (material) this.occupancy[index] = material.opaque ? OPAQUE : OTHER;
       // Keep two layers of types so an upper door can check the type below
@@ -105,7 +108,7 @@ export class StructureScan {
   }
 
   private finished(total: number, layer: number): boolean {
-    return this.blocks === "tooMany"
+    return this.options.ghostLimit === undefined || this.blocks === "tooMany"
       ? !this.options.findFront || this.next >= total
       : this.next === total + layer;
   }
@@ -157,6 +160,7 @@ export class StructureScan {
       return;
     if (
       this.blocks === "tooMany" ||
+      this.options.ghostLimit === undefined ||
       this.blocks.length >= this.options.ghostLimit
     ) {
       this.blocks = "tooMany";

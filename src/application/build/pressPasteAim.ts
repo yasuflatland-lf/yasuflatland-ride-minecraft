@@ -1,4 +1,5 @@
 import type { BlockTap } from "../../domain/build/blockTap";
+import { isReading } from "../../domain/build/clipboard/clipboard";
 import { isDeliberate } from "../../domain/build/flow/tapConfirm";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { DimensionId, PlayerId } from "../../domain/shared/ids";
@@ -45,6 +46,11 @@ export class PressPasteAim {
   ): "aiming" | "pasted" | "refused" | "menu" | "ignored" {
     const session = this.repo.get(cmd.playerId);
     const placing = cmd.intent === "place";
+    if (
+      (placing || (cmd.sneaking && session?.flow.kind === "pasteAim")) &&
+      isReading(session?.clipboard)
+    )
+      return this.refuseReading(cmd.playerId);
     if (session?.flow.kind !== "pasteAim") {
       if (placing && session?.resumePasteAim()) {
         this.promptPosition(cmd.playerId);
@@ -80,10 +86,17 @@ export class PressPasteAim {
   }): "pasted" | "refused" | "ignored" {
     const dimensionId = this.spotDimension(cmd.playerId);
     if (dimensionId === undefined) {
+      if (isReading(this.repo.get(cmd.playerId)?.clipboard))
+        return this.refuseReading(cmd.playerId);
       this.promptPosition(cmd.playerId);
       return "ignored";
     }
     return this.commit({ ...cmd, dimensionId });
+  }
+
+  private refuseReading(playerId: PlayerId): "refused" {
+    this.feedback.showMessage(playerId, { message: "structureReading" });
+    return "refused";
   }
 
   private promptPosition(playerId: PlayerId): void {
@@ -114,6 +127,7 @@ export class PressPasteAim {
       tick,
       fresh: true,
     });
+    if (result.kind === "reading") return this.refuseReading(playerId);
     if (result.kind === "noTarget") {
       this.promptPosition(playerId);
       return "ignored";

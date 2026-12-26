@@ -615,3 +615,35 @@ it("prompts for a structure spot on resume and both confirmation paths", () => {
     Array(3).fill({ message: "placeTapPosition" }),
   );
 });
+
+it.each([true, false])(
+  "refuses confirmation during reading with spot=%s",
+  (hasSpot) => {
+    const block = { x: 0, y: 64, z: 0 };
+    const e = setup(block, "up", 0);
+    const clipboard = borrowedClipboard({
+      name: e.clipboard.contents.handle,
+      size: e.clipboard.size,
+      front: undefined,
+      lift: 0,
+    });
+    e.session.loadStructure(
+      clipboard,
+      hasSpot
+        ? { cell: cellOf(block), dimensionId: nether, facing: "east" }
+        : undefined,
+    );
+    const flow = e.session.flow;
+    expect(e.press.hasTarget(playerId, 0)).toBe(false);
+    expect(e.execute(false, "wand")).toBe("menu");
+    expect(e.execute(true, "wand")).toBe("refused");
+    expect(e.execute(false, "place")).toBe("refused");
+    expect(e.press.confirm({ playerId, tick: 0 })).toBe("refused");
+    expect(e.feedback.messages).toEqual(
+      Array(3).fill({ message: "structureReading" }),
+    );
+    expect(e.session.flow).toBe(flow);
+    expect(e.session.clipboard).toBe(clipboard);
+    expect(e.start).not.toHaveBeenCalled();
+  },
+);

@@ -237,6 +237,37 @@ it("warns once when structure announcements together exceed the memory limit", (
   }
 });
 
+it("refreshes the player once on the tick the entrance is found", () => {
+  const playerId = asPlayerId("builder");
+  const name = "pack:cabin";
+  engine.getStructure.mockReturnValue({
+    id: name,
+    size: { x: 3, y: 1, z: 3 },
+    getBlockPermutation: ({ x, z }: { x: number; z: number }) => ({
+      type: {
+        id: x === 1 && z === 0 ? "minecraft:wooden_door" : "minecraft:air",
+      },
+    }),
+  });
+  const build = install({
+    isProtected: () => false,
+    isExcludedEntityType: () => false,
+    uncopyableBlockTypes: [],
+  });
+  const refresh = vi.spyOn(build.preview, "refresh");
+  expect(build.loadStructure.execute({ playerId, name, typed: false })).toBe(
+    "loaded",
+  );
+  const session = build.repo.get(playerId);
+  expect(session?.clipboard?.contents).toMatchObject({ reading: true });
+  for (const [tick] of vi.mocked(system.runInterval).mock.calls) tick();
+  expect(session?.clipboard).toMatchObject({
+    contents: { reading: false },
+    facing: "south",
+  });
+  expect(refresh).toHaveBeenCalledExactlyOnceWith(playerId, system.currentTick);
+});
+
 it("sweeps ghosts at startup and removes orphan ghosts on load", () => {
   const { ghosts } = install({
     isProtected: () => false,

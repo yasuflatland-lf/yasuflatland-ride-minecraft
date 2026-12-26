@@ -42,6 +42,7 @@ import { SetPoint } from "../../application/build/setPoint";
 import { ShowPreview } from "../../application/build/showPreview";
 import { SpawnGlass } from "../../application/build/spawnGlass";
 import { StepBackSelection } from "../../application/build/stepBackSelection";
+import { SurveyStructures } from "../../application/build/surveyStructures";
 import { SyncTapTarget } from "../../application/build/syncTapTarget";
 import { TapAir } from "../../application/build/tapAir";
 import { TapStairGoal } from "../../application/build/tapStairGoal";
@@ -78,6 +79,7 @@ import { registerPasteControls } from "./bedrock/handlers/pasteControls";
 import { registerSessions } from "./bedrock/handlers/sessions";
 import { spawnGlassTarget } from "./bedrock/handlers/spawnGlass";
 import { registerStructureAnnouncements } from "./bedrock/handlers/structureAnnouncements";
+import { registerSurveyTick } from "./bedrock/handlers/surveyTick";
 import { registerTapTarget } from "./bedrock/handlers/tapTarget";
 import { registerWand } from "./bedrock/handlers/wand";
 import {
@@ -203,12 +205,14 @@ export function installBuild(deps: {
   const memory = new DynamicPropertyPlacerMemory();
   const catalog = new BedrockStructureCatalog();
   const listStructures = new ListStructures(catalog, memory, announced);
+  const survey = new SurveyStructures(repo, bedrockStructureReader);
   const loadStructure = new LoadStructure(
     repo,
     catalog,
     memory,
     feedback,
     stand,
+    survey,
   );
   const pressPasteAim = new PressPasteAim(
     repo,
@@ -223,7 +227,7 @@ export function installBuild(deps: {
     confirmPaste: pressPasteAim,
     rotatePaste: rotatePasteAim,
     listStructures,
-    liftPlacement: new LiftPlacement(repo, memory),
+    liftPlacement: new LiftPlacement(repo, memory, feedback),
     loadStructure,
     openSelectionMenu: new OpenSelectionMenu(repo),
     ...cases,
@@ -279,6 +283,7 @@ export function installBuild(deps: {
   const pressTapTarget = registerTapTarget({ ...wand, targets: tapTargets });
   registerModeTick(modes);
   registerOutlineTick(preview);
+  registerSurveyTick(survey, preview);
   registerSessions(
     endSession,
     cases.endPasting,

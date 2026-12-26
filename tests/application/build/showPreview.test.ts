@@ -960,3 +960,25 @@ it("redraws the rotated outline and tap markers on the next outline tick", () =>
     ).set,
   );
 });
+
+it("reports reading even without a spot and draws only the settled front", () => {
+  const { session, preview, feedback } = setup();
+  const name = structureHandle("pack:room"),
+    size = { x: 3, y: 2, z: 3 };
+  session.loadStructure(
+    borrowedClipboard({ name, size, front: undefined, lift: 0 }),
+    undefined,
+  );
+  preview.refresh(playerId, 0);
+  session.standPaste({ cell: end, dimensionId: nether, facing: "east" });
+  preview.refresh(playerId, 1);
+  expect(feedback.previews).toHaveLength(0);
+  session.settleFront(name, "north");
+  preview.refresh(playerId, 2);
+  expect(feedback.modes.map(({ mode }) => mode)).toEqual([
+    { kind: "placeReading", name, size },
+    { kind: "placeReading", name, size },
+    { kind: "placeShown", name, size },
+  ]);
+  expect(feedback.previews).toHaveLength(1);
+});

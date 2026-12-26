@@ -99,7 +99,7 @@ it("aims a borrowed structure ahead without taking ownership", async () => {
         expect(isBorrowed(clip)).toBe(true);
         expect(ownedStructureOf(clip)).toBeUndefined();
         expect(clip).toStrictEqual({
-          contents: { kind: "borrowed", handle: name },
+          contents: { kind: "borrowed", handle: name, reading: false },
           size,
           blockCount: size.x * size.y * size.z,
           material: AIR,

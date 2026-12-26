@@ -820,3 +820,34 @@ it.each([false, true])(
     expect(refresh).toHaveBeenCalledTimes(4);
   },
 );
+
+it("keeps the picker and exit available without reopening the menu on reading refusals", () => {
+  const { session, choices, feedback, refresh, memory } = setupMenuChoices();
+  const clipboard = borrowedClipboard({
+    name: structureHandle("pack:room"),
+    size: { x: 3, y: 2, z: 3 },
+    front: undefined,
+    lift: 2,
+  });
+  session.loadStructure(clipboard, {
+    cell: from,
+    dimensionId: overworld,
+    facing: "north",
+  });
+  const flow = session.flow;
+  expect(choices.tryChoosePlacer(playerId, "placeHere")).toBeUndefined();
+  for (const entry of ["rotate", "raise", "lower"])
+    expect(choices.tryChoosePlacer(playerId, entry)).toBe("done");
+  expect(feedback.messages).toEqual(
+    Array(3).fill({ message: "structureReading" }),
+  );
+  expect(refresh).not.toHaveBeenCalled();
+  expect(memory.remember).not.toHaveBeenCalled();
+  expect(session.flow).toBe(flow);
+  expect(session.clipboard).toBe(clipboard);
+  expect(choices.tryChoosePlacer(playerId, "chooseStructure")).toBe(
+    "structurePicker",
+  );
+  expect(choices.tryChoosePlacer(playerId, "endPaste")).toBe("done");
+  expect(session.clipboard).toBeUndefined();
+});

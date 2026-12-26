@@ -97,7 +97,9 @@ export function menuCasesFor(
       rowsOf: vi.fn(() => []),
     },
     liftPlacement: {
-      execute: vi.fn((cmd) => new LiftPlacement(repo, memory).execute(cmd)),
+      execute: vi.fn((cmd) =>
+        new LiftPlacement(repo, memory, feedback).execute(cmd),
+      ),
     },
     loadStructure: { execute: vi.fn() },
     openSelectionMenu: {

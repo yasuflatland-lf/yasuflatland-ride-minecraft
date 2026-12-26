@@ -310,6 +310,7 @@ it("supplies the English action bar arguments for every build message", async ()
         for (const message of [
           "pasteInactive",
           "pasteTapPosition",
+          "structureReading",
           "placeTapPosition",
           "cutRestored",
           "cutIncomplete",
@@ -367,7 +368,7 @@ it("supplies the English action bar arguments for every build message", async ()
   );
 });
 
-it.each(["placeShown", "placeHidden"] as const)(
+it.each(["placeReading", "placeShown", "placeHidden"] as const)(
   "shows the structure name and size for %s",
   (kind) => {
     for (const isSneaking of [false, true]) {

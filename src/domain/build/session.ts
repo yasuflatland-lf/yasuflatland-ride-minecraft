@@ -384,6 +384,22 @@ export class BuildSession {
     return "loaded";
   }
 
+  settleFront(handle: StructureHandle, front: Facing): boolean {
+    const clipboard = this.currentClipboard;
+    if (
+      clipboard?.contents.kind !== "borrowed" ||
+      !clipboard.contents.reading ||
+      clipboard.contents.handle !== handle
+    )
+      return false;
+    this.currentClipboard = {
+      ...clipboard,
+      facing: oppositeFacing(front),
+      contents: { ...clipboard.contents, reading: false },
+    };
+    return true;
+  }
+
   completeCopy(selection: Selection, clipboard: Clipboard): void {
     this.replaceClipboard(clipboard);
     this.confirmBox(selection);
