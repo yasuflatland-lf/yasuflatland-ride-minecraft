@@ -59,6 +59,7 @@ export const BUILD_MESSAGE: Readonly<
   pasteAimed: "yasu_build.message.paste_aimed",
   sneakingPrefix: "yasu_build.message.sneaking_prefix",
   pasteTapPosition: "yasu_build.message.paste_tap_position",
+  placeTapPosition: "yasu_build.message.place_tap_position",
   heightSize: "yasu_build.message.height_size",
   heightAimSize: "yasu_build.message.height_aim_size",
   pointSet: "yasu_build.message.point_set",

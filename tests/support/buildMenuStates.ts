@@ -191,6 +191,7 @@ export function prepareMenuState(
           front: "south",
           lift: rise,
         }),
+        undefined,
       );
       break;
     case "structure":

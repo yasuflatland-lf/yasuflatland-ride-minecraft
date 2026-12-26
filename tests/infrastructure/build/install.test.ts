@@ -66,6 +66,7 @@ function install(deps: Parameters<typeof installBuild>[0]) {
       "pressUndo",
       "endSession",
       "liftPlacement",
+      "stand",
       "listStructures",
       "loadStructure",
       "structures",

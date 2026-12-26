@@ -80,8 +80,9 @@ it("marks the rotated anchor corner on the bottom of any box", async () => {
   await fc.assert(
     fc.property(anyCell, size, corner, turn, (min, size, anchor, turn) => {
       const box = boxFromSize(min, size);
-      const marker = markerCell(cornerPlacement(anchor), box, turn, min);
+      const marker = markerCell(cornerPlacement(anchor), box, turn);
       expect(marker).toEqual(cornerCell(box, turnCorner(anchor, turn)));
+      if (!marker) throw new Error("Missing corner marker");
       expect([box.min.x, box.max.x]).toContain(marker.x);
       expect(marker.y).toBe(box.min.y);
       expect([box.min.z, box.max.z]).toContain(marker.z);

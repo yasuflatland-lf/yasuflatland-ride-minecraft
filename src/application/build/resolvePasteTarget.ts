@@ -55,7 +55,7 @@ export class ResolvePasteTarget {
     return box
       ? {
           kind: "target",
-          target: targetAt(session.clipboard, box, turn, spot.cell),
+          target: targetAt(session.clipboard, box, turn),
         }
       : { kind: "noGround" };
   }

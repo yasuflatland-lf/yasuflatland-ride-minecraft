@@ -13,8 +13,12 @@ export type PasteAim = {
   readonly spot?: PasteSpot;
 };
 
-export function beginPasteAim(): PasteAim {
-  return Object.freeze({ kind: "pasteAim", manualTurn: NO_TURN });
+export function beginPasteAim(spot?: PasteSpot): PasteAim {
+  return Object.freeze({
+    kind: "pasteAim",
+    manualTurn: NO_TURN,
+    ...(spot ? { spot } : {}),
+  });
 }
 
 export function rotatePasteAim(aim: PasteAim): PasteAim {

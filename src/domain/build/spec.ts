@@ -10,6 +10,10 @@ export const BUILD_SPEC = Object.freeze({
   placerNameMaxLength: 128,
   placerMemoryLimit: 64,
   placerAnnouncedMemoryLimit: 400, // four full packs of 100 structures to bound memory use by broken or hostile packs
+  placeGap: 2,
+  frontLineOutset: 0.25,
+  frontLineHeight: 0.1,
+  standFootLift: 0.2, // Count paths and soul sand as full blocks underfoot.
   // On the dev BDS, 99 percent of survey steps took 9 ms or less at this budget.
   // See "Structure survey" in docs/specs/build-tools.md.
   scanCellsPerTick: 1_024,
