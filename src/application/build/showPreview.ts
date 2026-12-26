@@ -119,13 +119,22 @@ export class ShowPreview {
     const blink = Math.floor(tick / BUILD_SPEC.outlineInterval) % 2 === 0;
     const preview = this.previewAim(flow, aim, blink);
     preview.playerDimension = playerDimension;
-    if (flow.kind === "pasteAim" && flow.spot && playerDimension) {
+    if (
+      flow.kind === "pasteAim" &&
+      flow.spot &&
+      playerDimension &&
+      session.clipboard
+    ) {
       const result = this.resolveTarget.execute({
         playerId,
         dimensionId: playerDimension,
         tick,
       });
-      if (result.kind === "target") preview.pasteTarget = result.target;
+      if (result.kind === "target")
+        preview.pasteTarget = {
+          ...result.target,
+          placement: session.clipboard.placement.kind,
+        };
     }
 
     const { dimensionId, set } = previewModel(flow, preview);
@@ -178,14 +187,22 @@ export class ShowPreview {
       );
     if (flow.kind === "baseHeight")
       this.reportSize(playerId, sizeOf(liveHeightBox(flow)), true);
-    if (flow.kind === "pasteAim" && clipboard && showPasteHud)
+    if (flow.kind !== "pasteAim" || !clipboard || !showPasteHud) return;
+    const { contents, size, blockCount } = clipboard;
+    if (contents.kind === "borrowed") {
       this.feedback.showMode(playerId, {
-        ...(clipboard.contents.kind === "borrowed"
-          ? { kind: "placeReady" as const, name: clipboard.contents.handle }
-          : { kind: "pasteReady" as const, blockCount: clipboard.blockCount }),
-        size: clipboard.size,
+        kind: preview.pasteTarget ? "placeShown" : "placeHidden",
+        name: contents.handle,
+        size,
+      });
+    } else {
+      this.feedback.showMode(playerId, {
+        kind: preview.pasteTarget ? "pasteAimed" : "pasteReady",
+        size,
+        blockCount,
         degrees: degreesOf(pasteTurn),
       });
+    }
   }
 
   private reportSize(

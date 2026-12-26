@@ -25,6 +25,7 @@ import {
 
 const PREVIEW_LAYERS = [
   "startMarker",
+  "tapMarker",
   "shape",
   "endMarker",
   "sharedMarker",
@@ -165,16 +166,17 @@ export class BedrockFeedback implements BuildFeedback {
     const [playerId, mode] = args;
     const player = playerById(playerId);
     if (!player?.isValid) return;
+    const size = [
+      String(mode.size.x),
+      String(mode.size.y),
+      String(mode.size.z),
+    ];
     const line = {
       translate: BUILD_MESSAGE[mode.kind],
-      with: [
-        ...(mode.kind === "placeReady" ? [mode.name] : []),
-        String(mode.size.x),
-        String(mode.size.y),
-        String(mode.size.z),
-        ...(mode.kind === "pasteReady" ? [String(mode.blockCount)] : []),
-        String(mode.degrees),
-      ],
+      with:
+        "name" in mode
+          ? [mode.name, ...size]
+          : [...size, String(mode.blockCount), String(mode.degrees)],
     };
     player.onScreenDisplay.setActionBar(
       player.isSneaking
@@ -200,6 +202,7 @@ export class BedrockFeedback implements BuildFeedback {
     for (const layer of PREVIEW_LAYERS) {
       if (
         layer === "startMarker" ||
+        layer === "tapMarker" ||
         layer === "endMarker" ||
         layer === "sharedMarker"
       ) {

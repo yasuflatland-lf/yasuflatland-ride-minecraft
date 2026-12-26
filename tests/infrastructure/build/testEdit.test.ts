@@ -482,22 +482,25 @@ it("records the last mode independently per player and clears it on forget", () 
   }
 });
 
-it("returns the last shown paste-ready degrees in a state reply without clearing them", () => {
-  const e = snapshotHook();
-  e.feedback.showMode(player, {
-    kind: "pasteReady",
-    size: { x: 1, y: 2, z: 3 },
-    blockCount: 6,
-    degrees: 270,
-  });
-  e.send("state");
-  expect(
-    JSON.parse(
-      vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
-    ),
-  ).toMatchObject({ pasteReadyDegrees: 270 });
-  expect(e.messages.lastMode(player)?.degrees).toBe(270);
-});
+it.each(["pasteReady", "pasteAimed"] as const)(
+  "reports the rotation for %s in state",
+  (kind) => {
+    const e = snapshotHook();
+    e.feedback.showMode(player, {
+      kind,
+      size: { x: 1, y: 2, z: 3 },
+      blockCount: 6,
+      degrees: 270,
+    });
+    e.send("state");
+    expect(
+      JSON.parse(
+        vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
+      ),
+    ).toMatchObject({ pasteReadyDegrees: 270 });
+    expect(e.messages.lastMode(player)).toMatchObject({ kind, degrees: 270 });
+  },
+);
 
 it("keeps the HUD turn until a block tap despite changes in the facing override", () => {
   const e = snapshotHook();
@@ -516,7 +519,7 @@ it("keeps the HUD turn until a block tap despite changes in the facing override"
   e.send("aim invalid");
   expect(system.sendScriptEvent).not.toHaveBeenCalled();
   e.send("aim clear");
-  expect(e.messages.lastMode(player)?.degrees).toBe(0);
+  expect(e.messages.lastMode(player)).toMatchObject({ degrees: 0 });
   expect(e.aim.aim(player)?.ray.direction).toEqual({ x: 1, y: 0, z: 0 });
 });
 
@@ -535,8 +538,26 @@ it("reports the borrowed structure HUD through state", () => {
   ).toMatchObject({
     front: "south",
     lift: 1,
-    placeReadyName: "mystructure:marker",
-    placeReadySize: { x: 3, y: 1, z: 2 },
-    placeReadyDegrees: 0,
+    placeMode: {
+      kind: "placeHidden",
+      name: "mystructure:marker",
+      size: { x: 3, y: 1, z: 2 },
+    },
   });
+});
+
+it("reports the shown structure without rotation in state", () => {
+  const e = snapshotHook();
+  const placeMode = {
+    kind: "placeShown",
+    name: "mystructure:marker",
+    size: { x: 3, y: 1, z: 2 },
+  } as const;
+  e.feedback.showMode(player, placeMode);
+  e.send("state");
+  const reply = JSON.parse(
+    vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
+  );
+  expect(reply.placeMode).toEqual(placeMode);
+  expect(reply).not.toHaveProperty("pasteReadyDegrees");
 });

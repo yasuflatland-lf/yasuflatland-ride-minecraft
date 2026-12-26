@@ -199,11 +199,11 @@ it("ignores other events and abandons delayed presses after disconnect", () => {
 });
 
 it.each([0, 90, 180, 270] as const)(
-  "reports shown paste-ready degrees %s in the press reply",
+  "reports aimed paste degrees %s in the press reply",
   (degrees) => {
     const e = setup();
     e.messages.lastMode.mockReturnValue({
-      kind: "pasteReady",
+      kind: "pasteAimed",
       size: { x: 1, y: 2, z: 3 },
       blockCount: 6,
       degrees,

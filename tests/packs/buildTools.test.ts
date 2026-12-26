@@ -148,12 +148,30 @@ describe("Building Tools recipes and names", () => {
       expect(values.get("yasu_build.message.paste_tap_position")).toBe(
         tapPosition,
       );
-      expect(values.get("yasu_build.message.paste_ready")).toContain(
-        tapPosition.replace(/\.$/, ""),
-      );
-      expect(
-        values.get("yasu_build.message.paste_ready")?.match(/%s/g),
-      ).toHaveLength(5);
+      const hints =
+        locale === "en_US"
+          ? {
+              paste_ready:
+                "%sx%sx%s (%s blocks) | Rotation %s° | Tap a block (press the air for the menu)",
+              paste_aimed:
+                "%sx%sx%s (%s blocks) | Rotation %s° | Tap the yellow mark again to paste (press the air for the menu)",
+              place_shown:
+                "%s %sx%sx%s | Press the air and choose Place here | Tap a block to move it",
+              place_hidden:
+                "%s %sx%sx%s | Tap a block to show it | Press the air for the menu",
+            }
+          : {
+              paste_ready:
+                "%sx%sx%s\uff08%s\u30d6\u30ed\u30c3\u30af\uff09 | \u56de\u8ee2 %s° | \u30d6\u30ed\u30c3\u30af\u3092\u30bf\u30c3\u30d7\uff08\u7a7a\u4e2d\u3092\u9577\u62bc\u3057\u3067\u30e1\u30cb\u30e5\u30fc\uff09",
+              paste_aimed:
+                "%sx%sx%s\uff08%s\u30d6\u30ed\u30c3\u30af\uff09 | \u56de\u8ee2 %s° | \u9ec4\u8272\u306e\u5370\u3092\u518d\u30bf\u30c3\u30d7\u3067\u8cbc\u308a\u4ed8\u3051\uff08\u7a7a\u4e2d\u3092\u9577\u62bc\u3057\u3067\u30e1\u30cb\u30e5\u30fc\uff09",
+              place_shown:
+                "%s %sx%sx%s | \u7a7a\u4e2d\u3092\u9577\u62bc\u3057\u3057\u3066\u300c\u3053\u3053\u306b\u8a2d\u7f6e\u300d | \u30bf\u30c3\u30d7\u3067\u79fb\u52d5",
+              place_hidden:
+                "%s %sx%sx%s | \u30bf\u30c3\u30d7\u3067\u8868\u793a | \u7a7a\u4e2d\u3092\u9577\u62bc\u3057\u3067\u30e1\u30cb\u30e5\u30fc",
+            };
+      for (const [key, hint] of Object.entries(hints))
+        expect(values.get(`yasu_build.message.${key}`)).toBe(hint);
       expect(values.get(`tile.${BLOCK}.name`)).toBe(names[BLOCK]);
       expect(values.get(GROUP)).toBe(names[GROUP]);
     },

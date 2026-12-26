@@ -52,6 +52,30 @@ function onEdge(box: CellBox, point: Vec3) {
   ).toBeGreaterThanOrEqual(2);
 }
 
+it("marks the tapped cell only for a visible corner target", async () => {
+  await fc.assert(
+    fc.property(cell, cell, fc.boolean(), (tap, anchor, blink) => {
+      const spot = { cell: cellOf(tap), dimensionId, facing: "north" } as const;
+      const flow = { kind: "pasteAim", manualTurn: 0, spot } as const;
+      const corner = cellOf(anchor);
+      const box = cellBox(corner, corner);
+      const { set } = previewModel(flow, {
+        blink,
+        pasteTarget: { box, corner, placement: "corner" },
+      });
+      expect(set.tapMarker).toEqual(cornerMarkerEdges(spot.cell));
+      expect(set.startMarker).toEqual(cornerMarkerEdges(corner));
+      expect(previewModel(flow, { blink }).set.tapMarker).toEqual([]);
+      expect(
+        previewModel(flow, {
+          blink,
+          pasteTarget: { box, corner, placement: "centered", front: "south" },
+        }).set.tapMarker,
+      ).toEqual([]);
+    }),
+  );
+});
+
 it.each(FACINGS)(
   "shares the paste outline budget with the %s front",
   async (front) => {
@@ -66,7 +90,10 @@ it.each(FACINGS)(
         const box = boxFromSize(cellOf({ x: 0, y: -64, z: 0 }), dimensions);
         const { set } = previewModel(
           { kind: "pasteAim", manualTurn: 0 },
-          { blink: true, pasteTarget: { box, corner: box.min, front } },
+          {
+            blink: true,
+            pasteTarget: { box, corner: box.min, front, placement: "centered" },
+          },
         );
         expect(
           set.pasteFront.length + set.paste.length + set.pasteVertical.length,
@@ -84,7 +111,10 @@ it.each(FACINGS)("marks only the bottom edge of a %s front", async (front) => {
       const box = boxFromSize(cellOf(min), size);
       const { set } = previewModel(
         { kind: "pasteAim", manualTurn: 0 },
-        { blink: true, pasteTarget: { box, corner: box.min, front } },
+        {
+          blink: true,
+          pasteTarget: { box, corner: box.min, front, placement: "centered" },
+        },
       );
       const step = facingVector(front);
       const fixed = step.x ? "x" : "z";
@@ -149,11 +179,12 @@ it("bounds every list and keeps shape and paste samples on box edges", async () 
             blink,
             playerDimension,
             end: flow.kind === "selected" ? cellOf(a) : cellOf(b),
-            pasteTarget: { box, corner: box.min },
+            pasteTarget: { box, corner: box.min, placement: "corner" },
             height: height,
           });
           const { set } = model;
           expect(set.pasteFront).toEqual([]);
+          expect(set.tapMarker).toEqual([]);
           expect(model.dimensionId).toBe(
             flow.kind === "idle" || flow.kind === "pasteAim"
               ? playerDimension
