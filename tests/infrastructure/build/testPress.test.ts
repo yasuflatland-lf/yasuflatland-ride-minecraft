@@ -43,7 +43,9 @@ function setup() {
       calls.push(`blockInteract:${fakeBedrock.tick}`);
     }),
   };
-  const describe = new DescribeBuild(new FakeSessions());
+  const describe = new DescribeBuild(new FakeSessions(), {
+    openPaste: () => [],
+  });
   const status = vi.spyOn(describe, "editStatus");
   const messages = {
     forget: vi.fn(),

@@ -2,6 +2,7 @@ import { ScriptEventSource, system, world } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { LiftPlacement } from "../../../src/application/build/liftPlacement";
 import { LoadStructure } from "../../../src/application/build/loadStructure";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
@@ -36,7 +37,6 @@ import { registerTestEdit } from "../../../src/infrastructure/build/testHooks/te
 import {
   FakeGroundProbe,
   FakeSessions,
-  FakeTapTargets,
   FakeWorld,
   fakePlacerMemory,
   fakeSyncTapTarget,
@@ -44,6 +44,7 @@ import {
 import {
   endpoint,
   menuCasesFor,
+  menuUi,
   selected,
 } from "../../application/build/fakes/menuChoices";
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
@@ -186,18 +187,23 @@ function snapshotHook() {
   const undoItem = vi.fn(() => "stepped" as const);
   type Args = Parameters<typeof registerTestEdit>;
   const memory = fakePlacerMemory();
-  registerTestEdit(
-    new MenuChoices(repo, menuCasesFor(repo), {
+  const choices = new MenuChoices(
+    repo,
+    menuCasesFor(repo, new FakeWorld(), memory),
+    {
       blocks: new FakeWorld(),
       feedback,
-      refresh: () => {},
-    }),
+      ...menuUi(),
+    },
+  );
+  registerTestEdit(
+    choices,
     { execute: undo } as unknown as Args[1],
     { execute: undoItem } as unknown as Args[2],
-    new DescribeBuild(repo),
+    new DescribeBuild(repo, choices),
     messages,
     repo,
-    new EndBuildSession(repo, new FakeTapTargets(), new PressGaps()),
+    new EndBuildSession(repo, new HidePreview([]), new PressGaps()),
     structures,
     new LoadStructure(
       repo,

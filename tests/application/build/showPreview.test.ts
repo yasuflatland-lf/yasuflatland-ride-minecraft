@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { ClearSelection } from "../../../src/application/build/clearSelection";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import type { AimReader } from "../../../src/application/build/ports/aim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
@@ -66,7 +67,7 @@ function setup(active = true) {
   const { repo, feedback, session, world: blocks } = buildFixture();
   const modes = new UpdateBuildModes(
     repo,
-    new LeaveBuild(repo, new FakeTapTargets()),
+    new LeaveBuild(repo, new HidePreview([])),
   );
   if (active)
     for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
@@ -304,7 +305,7 @@ it("keeps concurrent players and their aim targets separate", () => {
   startAt(other, { dimensionId: nether, cell: end, material });
   const modes = new UpdateBuildModes(
     repo,
-    new LeaveBuild(repo, new FakeTapTargets()),
+    new LeaveBuild(repo, new HidePreview([])),
   );
   for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
     modes.execute([

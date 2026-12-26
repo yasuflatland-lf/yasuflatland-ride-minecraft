@@ -102,6 +102,8 @@ export const LIST_STRUCTURES_EVENT = buildId("list_structures");
 export const BUILD_FORM = {
   placerTitle: "yasu_build.form.placer_title",
   placerLift: "yasu_build.form.placer_lift",
+  placeHere: "yasu_build.form.place_here",
+  rotate: "yasu_build.form.rotate",
   raise: "yasu_build.form.raise",
   lower: "yasu_build.form.lower",
   chooseStructure: "yasu_build.form.choose_structure",
@@ -151,6 +153,7 @@ export const BUILD_FORM = {
   fill: "yasu_build.form.fill",
   copy: "yasu_build.form.copy",
   endPaste: "yasu_build.form.end_paste",
+  pasteHere: "yasu_build.form.paste_here",
   newCopy: "yasu_build.form.new_copy",
   undo: "yasu_build.form.undo",
   clear: "yasu_build.form.clear_selection",

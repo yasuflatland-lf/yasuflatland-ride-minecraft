@@ -2,6 +2,7 @@ import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { CopySelection } from "../../../src/application/build/copySelection";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { UpdateBuildModes } from "../../../src/application/build/updateBuildModes";
 import { blockStateOf } from "../../../src/domain/build/blockState";
@@ -23,7 +24,7 @@ it("reports noSelection on utility Copy after leaving idle build mode", () => {
   session.confirmBox(selectionOf(overworld, cellBox(cell, cell), stone));
   expect(session.flow.kind).toBe("idle");
 
-  new LeaveBuild(repo, new FakeTapTargets()).execute(playerId);
+  new LeaveBuild(repo, new HidePreview([])).execute(playerId);
   const feedback = new FakeFeedback();
   new CopySelection(
     repo,
@@ -42,7 +43,8 @@ it.each([
   ["pasteAim", BUILD_SPEC.modeLeaveTicks],
 ] as const)("leaves %s on nonholding tick %i", (kind, leaveTick) => {
   const repo = new FakeSessions();
-  const leave = new LeaveBuild(repo, new FakeTapTargets());
+  const hidePreview = { execute: vi.fn() };
+  const leave = new LeaveBuild(repo, hidePreview);
   const execute = vi.spyOn(leave, "execute");
   const modes = new UpdateBuildModes(repo, leave);
   modes.execute([{ playerId, held: "wand" }]);
@@ -73,6 +75,7 @@ it.each([
   }
   modes.execute([{ playerId, held: "none" }]);
   expect(execute).toHaveBeenCalledExactlyOnceWith(playerId);
+  expect(hidePreview.execute).toHaveBeenCalledExactlyOnceWith(playerId);
   expect(session.flow.kind).toBe("idle");
 });
 
@@ -97,7 +100,7 @@ it("clears the selection on an item switch while retaining history", async () =>
       });
       const targets = new FakeTapTargets();
       targets.show(playerId, { dimensionId: overworld, cell });
-      new LeaveBuild(repo, targets).execute(playerId);
+      new LeaveBuild(repo, new HidePreview([targets])).execute(playerId);
       expect(targets.placements.has(playerId)).toBe(false);
       expect(session.flow).toEqual({ kind: "idle" });
       expect(session.takeUndo()).toEqual({ kind: "cells", record: history });
@@ -108,7 +111,10 @@ it("clears the selection on an item switch while retaining history", async () =>
 it("hides on mode exit when the flow reached idle before the next preview", () => {
   const repo = new FakeSessions();
   const targets = new FakeTapTargets();
-  const modes = new UpdateBuildModes(repo, new LeaveBuild(repo, targets));
+  const modes = new UpdateBuildModes(
+    repo,
+    new LeaveBuild(repo, new HidePreview([targets])),
+  );
   for (let tick = 0; tick < BUILD_SPEC.modeEnterTicks; tick++)
     modes.execute([{ playerId, held: "wand" }]);
   const session = repo.getOrCreate(playerId);

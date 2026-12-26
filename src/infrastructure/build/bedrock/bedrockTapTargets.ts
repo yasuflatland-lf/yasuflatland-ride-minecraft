@@ -1,12 +1,15 @@
-import { type Entity, world } from "@minecraft/server";
+import { world } from "@minecraft/server";
 import type {
   TapTargetPlacement,
   TapTargets,
 } from "../../../application/build/ports/tapTargets";
 import { cellCenter, sameCell } from "../../../domain/shared/cells";
 import type { PlayerId } from "../../../domain/shared/ids";
-import { allDimensions } from "../../shared/engine/dimensions";
-import { entityOfType } from "../../shared/engine/entities";
+import {
+  entityOfType,
+  removeIfLoaded,
+  removeUnowned,
+} from "../../shared/engine/entities";
 import { TAP_TARGET_TYPE } from "../identifiers";
 
 export class BedrockTapTargets implements TapTargets {
@@ -43,7 +46,8 @@ export class BedrockTapTargets implements TapTargets {
     if (!placement) return;
     this.placements.delete(playerId);
     try {
-      entityOfType(world, placement.entityId, TAP_TARGET_TYPE)?.remove();
+      const entity = entityOfType(world, placement.entityId, TAP_TARGET_TYPE);
+      if (entity) removeIfLoaded(entity);
     } catch {
       // The target can unload during teardown.
     }
@@ -67,18 +71,6 @@ export class BedrockTapTargets implements TapTargets {
     const owned = new Set(
       [...this.placements.values()].map(({ entityId }) => entityId),
     );
-    for (const dimension of allDimensions()) {
-      for (const entity of dimension.getEntities({ type: TAP_TARGET_TYPE })) {
-        if (!owned.has(entity.id)) removeIfLoaded(entity);
-      }
-    }
-  }
-}
-
-function removeIfLoaded(entity: Entity): void {
-  try {
-    if (entity.isValid) entity.remove();
-  } catch {
-    // The target can unload between discovery and removal.
+    removeUnowned(TAP_TARGET_TYPE, (entityId) => owned.has(entityId));
   }
 }

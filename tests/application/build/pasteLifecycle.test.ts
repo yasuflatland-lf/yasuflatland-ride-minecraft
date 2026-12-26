@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndPasting } from "../../../src/application/build/endPasting";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import {
@@ -29,7 +30,7 @@ import {
 } from "../../support/buildSession";
 import { playerId, stone } from "../../support/buildValues";
 import { undoRecord } from "../../support/undoRecord";
-import { FakeSessions, FakeTapTargets, overworld } from "./fakes";
+import { FakeSessions, overworld } from "./fakes";
 
 function setup() {
   const { world, structures, repo, feedback, players, session } =
@@ -74,7 +75,7 @@ it("leaves any flow after the exact grace delay and does not re-trigger", async 
         "pasteAim",
       ] as const) {
         const e = setup();
-        const leave = new LeaveBuild(e.repo, new FakeTapTargets());
+        const leave = new LeaveBuild(e.repo, new HidePreview([]));
         const execute = vi.spyOn(leave, "execute");
         const modes = new UpdateBuildModes(e.repo, leave);
         for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
@@ -153,7 +154,7 @@ it("LeaveBuild twice has the same effect as once in every flow", async () => {
           selectBetween(e.session, corners);
         if (kind === "heightStep") enterHeightStep(e.session, "hip");
         if (kind === "pasteAim") expect(e.session.resumePasteAim()).toBe(true);
-        const leave = new LeaveBuild(e.repo, new FakeTapTargets());
+        const leave = new LeaveBuild(e.repo, new HidePreview([]));
         const end = vi.spyOn(e.session, "endPasting");
         leave.execute(playerId);
         const idle = e.session.flow;
@@ -173,7 +174,7 @@ it("EndPasting without a session does not create one", async () => {
       const repo = new FakeSessions();
       const create = vi.spyOn(repo, "getOrCreate");
       const remove = vi.spyOn(repo, "remove");
-      new EndPasting(repo).execute(asPlayerId(id));
+      new EndPasting(repo, new HidePreview([])).execute(asPlayerId(id));
       expect(repo.get(asPlayerId(id))).toBeUndefined();
       expect(create).not.toHaveBeenCalled();
       expect(remove).not.toHaveBeenCalled();
@@ -193,7 +194,9 @@ it("EndPasting preserves the completed snapshot and older cell history", async (
       const target = e.target(block);
       e.paste.execute({ playerId, dimensionId: overworld, target });
       expect(e.session.isEditing).toBe(false);
-      new EndPasting(e.repo).execute(playerId);
+      const hidePreview = { execute: vi.fn() };
+      new EndPasting(e.repo, hidePreview).execute(playerId);
+      expect(hidePreview.execute).toHaveBeenCalledExactlyOnceWith(playerId);
       expect(e.session.flow.kind).toBe("idle");
       expect(e.session.clipboard).toBeUndefined();
       expect(e.session.isEditing).toBe(false);
@@ -237,7 +240,7 @@ it("keeps build mode and the clipboard according to held items and paste aiming"
         const e = setup();
         const modes = new UpdateBuildModes(
           e.repo,
-          new LeaveBuild(e.repo, new FakeTapTargets()),
+          new LeaveBuild(e.repo, new HidePreview([])),
         );
         for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
           modes.execute([{ playerId, held: "wand" }]);
@@ -301,7 +304,7 @@ it("does not create a session or enter build mode with the placer, paste control
         const repo = new FakeSessions();
         const modes = new UpdateBuildModes(
           repo,
-          new LeaveBuild(repo, new FakeTapTargets()),
+          new LeaveBuild(repo, new HidePreview([])),
         );
         for (const held of items) modes.execute([{ playerId, held }]);
         expect(repo.get(playerId)).toBeUndefined();
@@ -315,7 +318,7 @@ it("leaves build mode after holding the placer with a selected box", () => {
   const repo = new FakeSessions();
   const modes = new UpdateBuildModes(
     repo,
-    new LeaveBuild(repo, new FakeTapTargets()),
+    new LeaveBuild(repo, new HidePreview([])),
   );
   const session = repo.getOrCreate(playerId);
   selectBetween(session, {
@@ -352,7 +355,7 @@ it("preserves aiming through held controls and leaves after consecutive empty ti
         const e = setup();
         const modes = new UpdateBuildModes(
           e.repo,
-          new LeaveBuild(e.repo, new FakeTapTargets()),
+          new LeaveBuild(e.repo, new HidePreview([])),
         );
         for (let i = 1; i <= BUILD_SPEC.modeEnterTicks; i++) {
           modes.execute([{ playerId, held: "wand" }]);
@@ -388,7 +391,7 @@ it("holding Undo preserves build mode in idle and paste aiming sessions", async 
         const session = repo.getOrCreate(playerId);
         const modes = new UpdateBuildModes(
           repo,
-          new LeaveBuild(repo, new FakeTapTargets()),
+          new LeaveBuild(repo, new HidePreview([])),
         );
         for (let i = 0; i < count; i++)
           modes.execute([{ playerId, held: "undo" }]);
@@ -419,7 +422,7 @@ it("retains the selection across build tool swaps and resets the leave grace", a
         const repo = new FakeSessions();
         const modes = new UpdateBuildModes(
           repo,
-          new LeaveBuild(repo, new FakeTapTargets()),
+          new LeaveBuild(repo, new HidePreview([])),
         );
         if (active) {
           for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
@@ -460,7 +463,7 @@ it.each(["pasteRotate", "pastePlace", "placer"] as const)(
     const repo = new FakeSessions();
     const modes = new UpdateBuildModes(
       repo,
-      new LeaveBuild(repo, new FakeTapTargets()),
+      new LeaveBuild(repo, new HidePreview([])),
     );
     const session = repo.getOrCreate(playerId);
 

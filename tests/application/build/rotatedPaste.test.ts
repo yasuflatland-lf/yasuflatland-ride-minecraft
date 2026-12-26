@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndPasting } from "../../../src/application/build/endPasting";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
@@ -106,7 +107,10 @@ it("uses the locked turn for a paste and restores the entire rotated box on Undo
     fc.property(origin, turn, (block, turn) => {
       const e = setup(block, turn);
       for (const cell of cellsOf(e.target.box)) e.world.put(cell, dirt);
-      expect(new DescribeBuild(e.repo).execute(playerId).pasteTurn).toBe(turn);
+      expect(
+        new DescribeBuild(e.repo, { openPaste: () => [] }).execute(playerId)
+          .pasteTurn,
+      ).toBe(turn);
       expect(e.press.execute(e.cmd)).toBe("pasted");
       expect(e.store.calls).toContainEqual(
         expect.objectContaining({
@@ -237,9 +241,13 @@ it("resets the turn on New copy, a completed copy and End pasting", async () => 
               selectionOf(overworld, e.source, stone),
               e.clipboard,
             );
-          if (action === "endPasting") new EndPasting(e.repo).execute(playerId);
+          if (action === "endPasting")
+            new EndPasting(e.repo, new HidePreview([])).execute(playerId);
           expect(e.session.pasteTurn).toBe(0);
-          expect(new DescribeBuild(e.repo).execute(playerId).pasteTurn).toBe(0);
+          expect(
+            new DescribeBuild(e.repo, { openPaste: () => [] }).execute(playerId)
+              .pasteTurn,
+          ).toBe(0);
           if (action !== "completeCopy") {
             const flow = e.session.flow;
             e.session.tapPaste(e.tap, 0, "south");

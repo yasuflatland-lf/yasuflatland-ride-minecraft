@@ -172,6 +172,61 @@ export function buildPlacerMemory(a: Arena): Promise<Outcome> {
   });
 }
 
+export function buildPlacerMenuPlace(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const name = `mystructure:menu_${a.lane.index}_${system.currentTick}`;
+    const start = f.cell();
+    const end = f.cell(1);
+    const center = f.cell(12, 0, 12);
+    const first = f.cell(12, 1, 11);
+    const second = f.cell(12, 1, 12);
+    f.block(start).setType("minecraft:diamond_block");
+    f.block(end).setType("minecraft:gold_block");
+    f.block(center).setType("minecraft:stone");
+    for (const cell of [first, second]) f.block(cell).setType("minecraft:air");
+    await f.lookSettled(180);
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      a.dim.runCommand(
+        `structure save ${name} ${start.x} ${start.y} ${start.z} ${end.x} ${end.y} ${end.z} false memory true`,
+      );
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      check(
+        (await f.menu("structure", name)).offered === true,
+        "Borrowing failed",
+      );
+      await f.pressBlock(center, "up", 0);
+      check(
+        (await f.menu("placer", "rotate")).offered === true,
+        "Rotate failed",
+      );
+      check((await f.state()).front === "east", "Expected an east front");
+      check(
+        f.count([first, second], "minecraft:air") === 2,
+        "Tap or turn wrote blocks",
+      );
+      const placed = await f.menu("placer", "placeHere");
+      check(
+        placed.offered === true && placed.message === "editDoneCount",
+        "Place here failed",
+      );
+      check(
+        f.block(first).typeId === "minecraft:diamond_block" &&
+          f.block(second).typeId === "minecraft:gold_block",
+        "Expected the rotated row to run south",
+      );
+      await f.edit("undo");
+      check(f.count([first, second], "minecraft:air") === 2, "Undo failed");
+    } finally {
+      try {
+        await f.menu("placer", "endPaste");
+      } finally {
+        world.structureManager.delete(name);
+      }
+    }
+  });
+}
+
 export function buildPlacerFlow(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     await f.edit("reset");
