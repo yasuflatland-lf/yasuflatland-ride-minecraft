@@ -6,6 +6,7 @@ import type { LoadStructure } from "../../../application/build/loadStructure";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { OpenSelectionMenu } from "../../../application/build/openSelectionMenu";
 import type { Ghosts } from "../../../application/build/ports/ghosts";
+import type { StandReader } from "../../../application/build/ports/stand";
 import type { PressUndo } from "../../../application/build/pressUndo";
 import type { PressWand } from "../../../application/build/pressWand";
 import type { ShowPreview } from "../../../application/build/showPreview";
@@ -52,6 +53,7 @@ export interface BuildTestHookParts {
   menuChoices: MenuChoices;
   pressUndo: PressUndo;
   endSession: EndBuildSession;
+  stand: StandReader;
   liftPlacement: LiftPlacement;
   listStructures: ListStructures;
   loadStructure: LoadStructure;
@@ -82,7 +84,7 @@ export function installBuildTestHooks(ctx: BuildTestHookParts): void {
   registerTestMode(ctx.modes, ctx.repo);
   registerTestStructures(ctx.listStructures);
   registerTestSurvey(ctx.openSurvey);
-  const describe = new DescribeBuild(ctx.repo);
+  const describe = new DescribeBuild(ctx.repo, ctx.menuChoices);
   registerTestPress(ctx.routes, ctx.pressWand, describe, messages);
   registerTestEdit(
     ctx.menuChoices,
@@ -95,6 +97,7 @@ export function installBuildTestHooks(ctx: BuildTestHookParts): void {
     ctx.structures,
     ctx.loadStructure,
     ctx.liftPlacement,
+    ctx.stand,
     { aim: testAim, preview: ctx.preview },
   );
 }

@@ -44,6 +44,7 @@ import {
 import {
   endpoint,
   menuCasesFor,
+  menuUi,
   selected,
 } from "../../application/build/fakes/menuChoices";
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
@@ -78,6 +79,12 @@ function setup() {
   return { feedback, messages: recordMessages(feedback) };
 }
 
+const spot = {
+  dimensionId: asDimensionId("minecraft:overworld"),
+  cell: cellOf({ x: 10, y: 64, z: 10 }),
+  facing: "west",
+} as const;
+const stand = { standOf: () => spot };
 const player = asPlayerId("player");
 const other = asPlayerId("other");
 
@@ -186,15 +193,20 @@ function snapshotHook() {
   const undoItem = vi.fn(() => "stepped" as const);
   type Args = Parameters<typeof registerTestEdit>;
   const memory = fakePlacerMemory();
-  registerTestEdit(
-    new MenuChoices(repo, menuCasesFor(repo), {
+  const choices = new MenuChoices(
+    repo,
+    menuCasesFor(repo, new FakeWorld(), memory),
+    {
       blocks: new FakeWorld(),
       feedback,
-      refresh: () => {},
-    }),
+      ...menuUi(),
+    },
+  );
+  registerTestEdit(
+    choices,
     { execute: undo } as unknown as Args[1],
     { execute: undoItem } as unknown as Args[2],
-    new DescribeBuild(repo),
+    new DescribeBuild(repo, choices),
     messages,
     repo,
     new EndBuildSession(repo, new HidePreview([]), new PressGaps()),
@@ -209,8 +221,10 @@ function snapshotHook() {
       },
       memory,
       feedback,
+      stand,
     ),
     new LiftPlacement(repo, memory),
+    stand,
     { aim: new TestAimReader(overrides), preview },
   );
   const callback = vi
@@ -362,23 +376,24 @@ it.each(["1 2 3 4 5 6", "1 2 3 4 5 6 north"])(
 );
 
 it.each([
-  ["centered", 0],
-  ["centered -2", -2],
-  ["centered 7", 7],
+  ["front", 0],
+  ["front -2", -2],
+  ["front 7", 7],
 ] as const)("captures a structure with %s", (args, lift) => {
   const e = snapshotHook();
   e.send(`structure 1 2 3 4 5 6 north ${args}`);
+  expect(e.repo.get(player)?.flow).toMatchObject({ spot });
   expect(e.repo.get(player)?.clipboard).toMatchObject({
     facing: "north",
-    placement: { kind: "centered", lift },
+    placement: { kind: "front", lift },
   });
 });
 
 it.each([
   "north invalid",
-  "north centered 1.5",
-  "north centered invalid",
-  "invalid centered",
+  "north front 1.5",
+  "north front invalid",
+  "invalid front",
 ])("rejects structure arguments %s before capture", (args) => {
   const e = snapshotHook();
   e.send(`structure 1 2 3 4 5 6 ${args}`);
@@ -476,22 +491,25 @@ it("records the last mode independently per player and clears it on forget", () 
   }
 });
 
-it("returns the last shown paste-ready degrees in a state reply without clearing them", () => {
-  const e = snapshotHook();
-  e.feedback.showMode(player, {
-    kind: "pasteReady",
-    size: { x: 1, y: 2, z: 3 },
-    blockCount: 6,
-    degrees: 270,
-  });
-  e.send("state");
-  expect(
-    JSON.parse(
-      vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
-    ),
-  ).toMatchObject({ pasteReadyDegrees: 270 });
-  expect(e.messages.lastMode(player)?.degrees).toBe(270);
-});
+it.each(["pasteReady", "pasteAimed"] as const)(
+  "reports the rotation for %s in state",
+  (kind) => {
+    const e = snapshotHook();
+    e.feedback.showMode(player, {
+      kind,
+      size: { x: 1, y: 2, z: 3 },
+      blockCount: 6,
+      degrees: 270,
+    });
+    e.send("state");
+    expect(
+      JSON.parse(
+        vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
+      ),
+    ).toMatchObject({ pasteReadyDegrees: 270 });
+    expect(e.messages.lastMode(player)).toMatchObject({ kind, degrees: 270 });
+  },
+);
 
 it("keeps the HUD turn until a block tap despite changes in the facing override", () => {
   const e = snapshotHook();
@@ -510,7 +528,7 @@ it("keeps the HUD turn until a block tap despite changes in the facing override"
   e.send("aim invalid");
   expect(system.sendScriptEvent).not.toHaveBeenCalled();
   e.send("aim clear");
-  expect(e.messages.lastMode(player)?.degrees).toBe(0);
+  expect(e.messages.lastMode(player)).toMatchObject({ degrees: 0 });
   expect(e.aim.aim(player)?.ray.direction).toEqual({ x: 1, y: 0, z: 0 });
 });
 
@@ -529,8 +547,26 @@ it("reports the borrowed structure HUD through state", () => {
   ).toMatchObject({
     front: "south",
     lift: 1,
-    placeReadyName: "mystructure:marker",
-    placeReadySize: { x: 3, y: 1, z: 2 },
-    placeReadyDegrees: 0,
+    placeMode: {
+      kind: "placeShown",
+      name: "mystructure:marker",
+      size: { x: 3, y: 1, z: 2 },
+    },
   });
+});
+
+it("reports the shown structure without rotation in state", () => {
+  const e = snapshotHook();
+  const placeMode = {
+    kind: "placeShown",
+    name: "mystructure:marker",
+    size: { x: 3, y: 1, z: 2 },
+  } as const;
+  e.feedback.showMode(player, placeMode);
+  e.send("state");
+  const reply = JSON.parse(
+    vi.mocked(system.sendScriptEvent).mock.calls.at(-1)?.[1] ?? "{}",
+  );
+  expect(reply.placeMode).toEqual(placeMode);
+  expect(reply).not.toHaveProperty("pasteReadyDegrees");
 });

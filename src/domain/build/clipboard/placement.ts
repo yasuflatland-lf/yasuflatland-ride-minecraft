@@ -1,5 +1,5 @@
 import { anchorCell } from "../../shared/blockFace";
-import { type Cell, cellOf } from "../../shared/cells";
+import type { Cell } from "../../shared/cells";
 import type { CellBox, Size } from "../box";
 import type { QuarterTurn } from "../rotation/quarterTurn";
 import {
@@ -8,16 +8,16 @@ import {
   cornerCell,
   turnCorner,
 } from "./anchorCorner";
-import { centeredBox } from "./centered";
+import { frontBox } from "./front";
 import type { PasteSpot } from "./spot";
 
 export type PastePlacement =
   | Readonly<{ kind: "corner"; anchor: AnchorCorner }>
-  | Readonly<{ kind: "centered"; lift: number }>;
+  | Readonly<{ kind: "front"; lift: number }>;
 
-export function centeredPlacement(lift: number): PastePlacement {
+export function frontPlacement(lift: number): PastePlacement {
   if (!Number.isInteger(lift)) throw new RangeError("Expected an integer lift");
-  return Object.freeze({ kind: "centered", lift });
+  return Object.freeze({ kind: "front", lift });
 }
 
 export function cornerPlacement(anchor: AnchorCorner): PastePlacement {
@@ -33,8 +33,7 @@ export function aimedBox(
   spot: PasteSpot,
   turn: QuarterTurn,
 ): CellBox {
-  if (placement.kind === "centered")
-    return centeredBox(spot.cell, size, spot.facing, placement.lift);
+  if (placement.kind === "front") return frontBox(spot, size, placement.lift);
   return boxAtCorner(
     anchorCell(spot.cell, spot.face ?? "up"),
     size,
@@ -50,8 +49,7 @@ export function markerCell(
   placement: PastePlacement,
   box: CellBox,
   turn: QuarterTurn,
-  block: Cell,
-): Cell {
-  if (placement.kind === "centered") return cellOf({ ...block, y: box.min.y });
+): Cell | undefined {
+  if (placement.kind === "front") return undefined;
   return cornerCell(box, turnCorner(placement.anchor, turn));
 }

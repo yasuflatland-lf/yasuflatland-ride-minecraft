@@ -65,6 +65,7 @@ const cell = fc.record({
 function preview(part: Partial<PreviewSet>): PreviewSet {
   return {
     startMarker: [],
+    tapMarker: [],
     shape: [],
     endMarker: [],
     sharedMarker: [],
@@ -309,6 +310,7 @@ it("supplies the English action bar arguments for every build message", async ()
         for (const message of [
           "pasteInactive",
           "pasteTapPosition",
+          "placeTapPosition",
           "cutRestored",
           "cutIncomplete",
           "removing",
@@ -365,38 +367,39 @@ it("supplies the English action bar arguments for every build message", async ()
   );
 });
 
-it.each([false, true])(
-  "shows the structure name before size and rotation when sneaking is %s",
-  (isSneaking) => {
-    const setActionBar = vi.fn();
-    world.getEntity.mockReturnValue({
-      typeId: "minecraft:player",
-      isValid: true,
-      isSneaking,
-      onScreenDisplay: { setActionBar },
-    });
-    const name = "mystructure:house";
-    new BedrockFeedback().showMode(playerId, {
-      kind: "placeReady",
-      name,
-      size: { x: 9, y: 12, z: 5 },
-      degrees: 270,
-    });
-    const line = {
-      translate: BUILD_MESSAGE.placeReady,
-      with: [name, "9", "12", "5", "270"],
-    };
-    expect(setActionBar).toHaveBeenCalledWith(
-      isSneaking
-        ? {
-            rawtext: [
-              { translate: BUILD_MESSAGE.sneakingPrefix },
-              { text: " " },
-              line,
-            ],
-          }
-        : line,
-    );
+it.each(["placeShown", "placeHidden"] as const)(
+  "shows the structure name and size for %s",
+  (kind) => {
+    for (const isSneaking of [false, true]) {
+      const setActionBar = vi.fn();
+      world.getEntity.mockReturnValue({
+        typeId: "minecraft:player",
+        isValid: true,
+        isSneaking,
+        onScreenDisplay: { setActionBar },
+      });
+      const name = "mystructure:house";
+      new BedrockFeedback().showMode(playerId, {
+        kind,
+        name,
+        size: { x: 9, y: 12, z: 5 },
+      });
+      const line = {
+        translate: BUILD_MESSAGE[kind],
+        with: [name, "9", "12", "5"],
+      };
+      expect(setActionBar).toHaveBeenCalledWith(
+        isSneaking
+          ? {
+              rawtext: [
+                { translate: BUILD_MESSAGE.sneakingPrefix },
+                { text: " " },
+                line,
+              ],
+            }
+          : line,
+      );
+    }
   },
 );
 
@@ -437,13 +440,13 @@ it("sends translated sizes and bounded player-only particles at block centers", 
         for (const sneaking of [false, true]) {
           Object.assign(player, { isSneaking: sneaking });
           feedback.showMode(playerId, {
-            kind: "pasteReady",
+            kind: "pasteAimed",
             size: { x: 9, y: 12, z: 5 },
             blockCount: count,
             degrees: 270,
           });
           const line = {
-            translate: BUILD_MESSAGE.pasteReady,
+            translate: BUILD_MESSAGE.pasteAimed,
             with: ["9", "12", "5", String(count), "270"],
           };
           expect(setActionBar).toHaveBeenLastCalledWith(
@@ -459,13 +462,15 @@ it("sends translated sizes and bounded player-only particles at block centers", 
           );
         }
         const box = cellBox(cellOf(a), cellOf(b));
-        const centered = boxOutline(box);
+        const outlinePoints = boxOutline(box);
         const set = preview(
-          style === "selection" ? { shape: centered } : { paste: centered },
+          style === "selection"
+            ? { shape: outlinePoints }
+            : { paste: outlinePoints },
         );
         feedback.drawPreview(playerId, dimension, set);
         expect(spawnParticle.mock.calls).toEqual(
-          centered.map((p) => [
+          outlinePoints.map((p) => [
             style === "selection"
               ? "yasu_build:outline"
               : "minecraft:blue_flame_particle",
@@ -616,6 +621,7 @@ it("draws marker and outline layers in order with their own colors", () => {
     dimension,
     preview({
       startMarker: edges,
+      tapMarker: edges,
       shape: points,
       endMarker: edges,
       sharedMarker: edges,
@@ -623,6 +629,7 @@ it("draws marker and outline layers in order with their own colors", () => {
   );
   const layers = [
     { particle: "yasu_build:marker", color: { red: 1, green: 1, blue: 1 } },
+    { particle: "yasu_build:marker", color: { red: 1, green: 0.9, blue: 0.1 } },
     {
       particle: "yasu_build:outline",
       color: { red: 0.25, green: 1, blue: 0.35 },
@@ -643,7 +650,7 @@ it("draws marker and outline layers in order with their own colors", () => {
     ),
   );
   const outlineMaps = spawnParticle.mock.calls
-    .slice(2, 4)
+    .slice(4, 6)
     .map(([, , molang]) => molang);
   expect(new Set(outlineMaps).size).toBe(1);
 });
@@ -675,7 +682,13 @@ it("draws outlines with the outline particle and flames without Molang variables
     ["yasu_build:outline", point, expect.anything()],
     ["minecraft:blue_flame_particle", point, undefined],
     ["minecraft:basic_flame_particle", point, undefined],
-    ["minecraft:basic_smoke_particle", point, undefined],
+    [
+      "yasu_build:outline",
+      point,
+      expect.objectContaining({
+        colors: { "variable.color": { red: 1, green: 0.9, blue: 0.1 } },
+      }),
+    ],
   ]);
 });
 

@@ -46,6 +46,8 @@ import type { LoadStructure } from "./loadStructure";
 import type { OpenSelectionMenu } from "./openSelectionMenu";
 import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
+import type { PressPasteAim } from "./pressPasteAim";
+import type { RotatePasteAim } from "./rotatePasteAim";
 import type { UndoEdit } from "./undoEdit";
 
 function isOffered<Id extends string>(
@@ -73,6 +75,8 @@ export interface TerrainConfirmForm {
 }
 
 export interface MenuCases {
+  confirmPaste: Pick<PressPasteAim, "hasTarget" | "confirm">;
+  rotatePaste: Pick<RotatePasteAim, "execute">;
   listStructures: Pick<ListStructures, "firstStep" | "rowsOf">;
   liftPlacement: Pick<LiftPlacement, "execute">;
   loadStructure: Pick<LoadStructure, "execute">;
@@ -100,6 +104,8 @@ export class MenuChoices {
     private readonly ui: {
       blocks: Pick<BuildBlockWorld, "heightRange">;
       feedback: Pick<BuildFeedback, "showMessage">;
+      currentTick(): number;
+      refreshAfterPaste(playerId: PlayerId): void;
       refresh(playerId: PlayerId, tick?: number): void;
     },
   ) {}
@@ -281,6 +287,18 @@ export class MenuChoices {
     return true;
   }
 
+  openPaste(playerId: PlayerId) {
+    return pasteMenu(
+      this.cases.confirmPaste.hasTarget(playerId, this.ui.currentTick()),
+    );
+  }
+
+  openPlacer(playerId: PlayerId) {
+    return placerMenu(
+      this.cases.confirmPaste.hasTarget(playerId, this.ui.currentTick()),
+    );
+  }
+
   choosePlacer(playerId: PlayerId, entryId: string | undefined): MenuStep {
     return this.tryChoosePlacer(playerId, entryId) ?? "done";
   }
@@ -293,8 +311,15 @@ export class MenuChoices {
     if (session?.flow.kind !== "pasteAim" || !isBorrowed(session.clipboard))
       return undefined;
     if (entryId === undefined) return "done";
-    if (!isOffered(placerMenu(), entryId)) return undefined;
+    if (!isOffered(this.openPlacer(playerId), entryId)) return undefined;
     switch (entryId) {
+      case "placeHere":
+        this.confirmPaste(playerId);
+        return "done";
+      case "rotate":
+        this.cases.rotatePaste.execute({ playerId });
+        this.ui.refresh(playerId);
+        return "placer";
       case "raise":
       case "lower":
         this.cases.liftPlacement.execute({
@@ -318,10 +343,13 @@ export class MenuChoices {
     if (
       session?.flow.kind !== "pasteAim" ||
       isBorrowed(session.clipboard) ||
-      !isOffered(pasteMenu(), entryId)
+      !isOffered(this.openPaste(playerId), entryId)
     )
       return false;
     switch (entryId) {
+      case "pasteHere":
+        this.confirmPaste(playerId);
+        break;
       case "cancel":
         break;
       case "endPaste":
@@ -336,6 +364,16 @@ export class MenuChoices {
       }
     }
     return true;
+  }
+
+  private confirmPaste(playerId: PlayerId): void {
+    if (
+      this.cases.confirmPaste.confirm({
+        playerId,
+        tick: this.ui.currentTick(),
+      }) === "pasted"
+    )
+      this.ui.refreshAfterPaste(playerId);
   }
 
   private dispatchEditEntry(id: EditEntryId, playerId: PlayerId) {

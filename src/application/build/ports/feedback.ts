@@ -8,6 +8,7 @@ export type PlainMessage =
   | "pasteInactive"
   | "structureNotFound"
   | "pasteTapPosition"
+  | "placeTapPosition"
   | "cutRestored"
   | "cutIncomplete"
   | "removing"
@@ -60,13 +61,13 @@ export type BuildMessage =
 export type BuildMessageId = BuildMessage["message"];
 
 export type BuildMode =
-  | { kind: "placeReady"; name: string; size: Size; degrees: Facing4 }
-  | {
-      kind: "pasteReady";
-      size: { x: number; y: number; z: number };
+  | Readonly<{ kind: "placeShown" | "placeHidden"; name: string; size: Size }>
+  | Readonly<{
+      kind: "pasteReady" | "pasteAimed";
+      size: Size;
       blockCount: number;
       degrees: Facing4;
-    };
+    }>;
 
 export interface BuildFeedback {
   /** Chat message so the undo gesture stays visible beyond the action bar. */

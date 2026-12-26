@@ -131,12 +131,17 @@ describe("menu entry groups", () => {
   });
 });
 
-it("offers placer actions in order", () => {
-  expect(placerMenu().map((entry) => entry.id)).toEqual([
-    "raise",
-    "lower",
-    "chooseStructure",
-    "endPaste",
-    "cancel",
-  ]);
-});
+it.each([false, true])(
+  "offers placer actions in order with target %s",
+  (hasTarget) => {
+    expect(placerMenu(hasTarget).map((entry) => entry.id)).toEqual([
+      ...(hasTarget ? ["placeHere"] : []),
+      "rotate",
+      "raise",
+      "lower",
+      "chooseStructure",
+      "endPaste",
+      "cancel",
+    ]);
+  },
+);

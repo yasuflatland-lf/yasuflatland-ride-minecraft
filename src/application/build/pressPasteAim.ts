@@ -5,6 +5,7 @@ import type { DimensionId, PlayerId } from "../../domain/shared/ids";
 import type { PasteAt } from "./pasteAt";
 import type { FacingReader } from "./ports/facing";
 import type { BuildFeedback } from "./ports/feedback";
+import type { StandReader } from "./ports/stand";
 import type { ResolvePasteTarget } from "./resolvePasteTarget";
 
 type PastePress = { playerId: PlayerId; quietTicks: number; tick: number };
@@ -16,6 +17,7 @@ export class PressPasteAim {
     private readonly feedback: BuildFeedback,
     private readonly resolveTarget: ResolvePasteTarget,
     private readonly facing: FacingReader,
+    private readonly stand: StandReader,
   ) {}
 
   tap(cmd: PastePress & { tap: BlockTap }): "pasted" | "refused" | "ignored" {
@@ -23,6 +25,11 @@ export class PressPasteAim {
     const session = this.repo.get(playerId);
     if (session?.flow.kind !== "pasteAim" || !session.clipboard)
       return "ignored";
+    if (session.clipboard.placement.kind === "front") {
+      const spot = this.stand.standOf(playerId);
+      if (spot) session.standPaste(spot);
+      return "ignored";
+    }
     const facing = session.flow.spot?.facing ?? this.facing.facingOf(playerId);
     if (session.tapPaste(tap, quietTicks, facing) !== "confirm")
       return "ignored";
@@ -40,9 +47,7 @@ export class PressPasteAim {
     const placing = cmd.intent === "place";
     if (session?.flow.kind !== "pasteAim") {
       if (placing && session?.resumePasteAim()) {
-        this.feedback.showMessage(cmd.playerId, {
-          message: "pasteTapPosition",
-        });
+        this.promptPosition(cmd.playerId);
         return "aiming";
       }
       if (placing)
@@ -60,9 +65,47 @@ export class PressPasteAim {
     return this.commit(cmd);
   }
 
-  private commit(
-    cmd: PastePress & { dimensionId: DimensionId },
-  ): "pasted" | "refused" | "ignored" {
+  hasTarget(playerId: PlayerId, tick: number): boolean {
+    const dimensionId = this.spotDimension(playerId);
+    return (
+      dimensionId !== undefined &&
+      this.resolveTarget.execute({ playerId, dimensionId, tick }).kind ===
+        "target"
+    );
+  }
+
+  confirm(cmd: {
+    playerId: PlayerId;
+    tick: number;
+  }): "pasted" | "refused" | "ignored" {
+    const dimensionId = this.spotDimension(cmd.playerId);
+    if (dimensionId === undefined) {
+      this.promptPosition(cmd.playerId);
+      return "ignored";
+    }
+    return this.commit({ ...cmd, dimensionId });
+  }
+
+  private promptPosition(playerId: PlayerId): void {
+    const placement = this.repo.get(playerId)?.clipboard?.placement;
+    this.feedback.showMessage(playerId, {
+      message:
+        placement?.kind === "front" ? "placeTapPosition" : "pasteTapPosition",
+    });
+  }
+
+  private spotDimension(playerId: PlayerId): DimensionId | undefined {
+    const session = this.repo.get(playerId);
+    if (session?.flow.kind === "pasteAim" && session.clipboard)
+      return session.flow.spot?.dimensionId;
+    return undefined;
+  }
+
+  private commit(cmd: {
+    playerId: PlayerId;
+    tick: number;
+    dimensionId: DimensionId;
+  }): "pasted" | "refused" | "ignored" {
     const { playerId, dimensionId, tick } = cmd;
     // Re-probe before committing in case the ground changed since the preview.
     const result = this.resolveTarget.execute({
@@ -72,7 +115,7 @@ export class PressPasteAim {
       fresh: true,
     });
     if (result.kind === "noTarget") {
-      this.feedback.showMessage(playerId, { message: "pasteTapPosition" });
+      this.promptPosition(playerId);
       return "ignored";
     }
     if (result.kind === "noGround") {

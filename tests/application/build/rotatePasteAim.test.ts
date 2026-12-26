@@ -121,6 +121,7 @@ it("remembers a borrowed turn before the first tap with its lift", () => {
       front: "south",
       lift: 4,
     }),
+    undefined,
   );
   new RotatePasteAim(repo, memory, new FakeFeedback()).execute({ playerId });
   expect(memory.remember).toHaveBeenCalledWith(name, {

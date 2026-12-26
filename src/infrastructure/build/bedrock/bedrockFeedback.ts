@@ -25,6 +25,7 @@ import {
 
 const PREVIEW_LAYERS = [
   "startMarker",
+  "tapMarker",
   "shape",
   "endMarker",
   "sharedMarker",
@@ -41,7 +42,7 @@ const OUTLINE_STYLES = {
   stairs: OUTLINE_COLOR,
   paste: "minecraft:blue_flame_particle",
   pasteVertical: "minecraft:basic_flame_particle",
-  pasteFront: "minecraft:basic_smoke_particle",
+  pasteFront: { red: 1, green: 0.9, blue: 0.1 },
 };
 
 function messageArgs(message: BuildMessage): string[] | RawMessage {
@@ -73,6 +74,7 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
     case "pasteInactive":
     case "structureNotFound":
     case "pasteTapPosition":
+    case "placeTapPosition":
     case "cutRestored":
     case "cutIncomplete":
     case "removing":
@@ -165,16 +167,17 @@ export class BedrockFeedback implements BuildFeedback {
     const [playerId, mode] = args;
     const player = playerById(playerId);
     if (!player?.isValid) return;
+    const size = [
+      String(mode.size.x),
+      String(mode.size.y),
+      String(mode.size.z),
+    ];
     const line = {
       translate: BUILD_MESSAGE[mode.kind],
-      with: [
-        ...(mode.kind === "placeReady" ? [mode.name] : []),
-        String(mode.size.x),
-        String(mode.size.y),
-        String(mode.size.z),
-        ...(mode.kind === "pasteReady" ? [String(mode.blockCount)] : []),
-        String(mode.degrees),
-      ],
+      with:
+        "name" in mode
+          ? [mode.name, ...size]
+          : [...size, String(mode.blockCount), String(mode.degrees)],
     };
     player.onScreenDisplay.setActionBar(
       player.isSneaking
@@ -200,6 +203,7 @@ export class BedrockFeedback implements BuildFeedback {
     for (const layer of PREVIEW_LAYERS) {
       if (
         layer === "startMarker" ||
+        layer === "tapMarker" ||
         layer === "endMarker" ||
         layer === "sharedMarker"
       ) {

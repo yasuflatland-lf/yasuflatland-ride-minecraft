@@ -15,9 +15,14 @@ import {
   sameBlockState,
 } from "../../domain/build/blockState";
 import type { BlockTap } from "../../domain/build/blockTap";
-import { boxWithHeight, type CellBox, cellBox } from "../../domain/build/box";
-import { centeredBox } from "../../domain/build/clipboard/centered";
+import {
+  boxWithHeight,
+  type CellBox,
+  cellBox,
+  type Size,
+} from "../../domain/build/box";
 import type { Clipboard } from "../../domain/build/clipboard/clipboard";
+import { frontBox } from "../../domain/build/clipboard/front";
 import { buildMenu } from "../../domain/build/flow/menu";
 import type { BuildFlow } from "../../domain/build/flow/state";
 import {
@@ -25,7 +30,7 @@ import {
   roofCells,
   roofSlopeAt,
 } from "../../domain/build/roof/roof";
-import { turnBetween } from "../../domain/build/rotation/facing";
+import { type Facing, turnBetween } from "../../domain/build/rotation/facing";
 import { rotatedSize } from "../../domain/build/rotation/quarterTurn";
 import { BUILD_SPEC } from "../../domain/build/spec";
 import {
@@ -40,6 +45,7 @@ import {
   cellOf,
   sameCell,
 } from "../../domain/shared/cells";
+import { asDimensionId } from "../../domain/shared/ids";
 import { distanceSq, type Vec3 } from "../../domain/shared/vec";
 import { blockHeightRange } from "../../infrastructure/build/bedrock/bedrockBlockWorld";
 import {
@@ -1390,7 +1396,7 @@ async function startPasteStep(f: Fixture): Promise<Reply> {
 
 const deliberateTap = BUILD_SPEC.tapConfirmQuietTicks + 1;
 
-export async function pasteStep(
+async function pasteStep(
   f: Fixture,
   x: number,
   y: number,
@@ -1513,8 +1519,8 @@ export function buildPasteMenu(a: Arena): Promise<Outcome> {
     );
     const withHistory = await checkState(f, "pasteAim", true);
     check(
-      withHistory.pasteMenu.join() === "newCopy,endPaste,cancel",
-      "Paste menu with history must have exactly three ordered entries",
+      withHistory.pasteMenu.join() === "pasteHere,newCopy,endPaste,cancel",
+      "Paste here must come first while the target is shown",
     );
     await pasteInto(f, target);
     await checkState(f, "pasteAim", true);
@@ -1528,6 +1534,28 @@ export function buildPasteMenu(a: Arena): Promise<Outcome> {
       "Paste menu changed after Undo",
     );
     await f.edit("undo");
+  });
+}
+
+export function buildPasteMenuPlace(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    await copyLine(f);
+    try {
+      const expected = snapshot(f, f.region(2, 1, 1));
+      const target = pasteTarget(f, f.cell(12, 0, 12), 2, 1, 1);
+      await f.pressBlock(target.anchor, "up", 0);
+      check(unchanged(f, target.cells, target.before), "Tap wrote blocks");
+      const pasted = await f.menu("paste", "pasteHere");
+      check(
+        pasted.offered === true && pasted.message === "editDoneCount",
+        "Paste here failed",
+      );
+      check(unchanged(f, target.cells, expected), "Copied blocks missing");
+      await f.edit("undo");
+      check(unchanged(f, target.cells, target.before), "Undo failed");
+    } finally {
+      await f.menu("paste", "endPaste");
+    }
   });
 }
 
@@ -2080,7 +2108,18 @@ export function buildPasteAnchorCorner(a: Arena): Promise<Outcome> {
   });
 }
 
-export function buildPasteCentered(a: Arena): Promise<Outcome> {
+export function frontRegion(f: Fixture, facing: Facing, size: Size, lift = 0) {
+  const { x, y, z } = f.player.location;
+  const spot = {
+    cell: cellOf({ x, y: y + BUILD_SPEC.standFootLift, z }),
+    dimensionId: asDimensionId(f.player.dimension.id),
+    facing,
+  };
+  const { min } = frontBox(spot, size, lift);
+  return f.region(size.x, size.y, size.z, min);
+}
+
+export function buildPlacerFront(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const marker = [
       [0, 0, "minecraft:diamond_block"],
@@ -2093,44 +2132,54 @@ export function buildPasteCentered(a: Arena): Promise<Outcome> {
     for (const [x, z, type] of marker) f.block(f.cell(x, 0, z)).setType(type);
     const start = f.cell();
     const end = f.cell(2, 0, 1);
-    await f.edit(
-      `structure ${start.x} ${start.y} ${start.z} ${end.x} ${end.y} ${end.z} north centered`,
-    );
-    const center = f.cell(12, 0, 12);
-    f.block(center).setType("minecraft:stone");
-    const destination = f.region(3, 1, 3, f.cell(11, 1, 11));
-    for (const [facing, yaw] of [
-      ["north", 180],
-      ["east", -90],
-      ["south", 0],
-      ["west", 90],
-    ] as const) {
-      await f.lookSettled(yaw);
-      for (const cell of destination) f.block(cell).setType("minecraft:air");
-      const turn = turnBetween("north", facing);
-      const size = rotatedSize({ x: 3, y: 1, z: 2 }, turn);
-      const { min } = centeredBox(center, size, facing, 0);
-      const pasted = await pasteStep(f, center.x, center.y, center.z, "west");
-      check(
-        pasted.message === "editDoneCount",
-        `Centered paste failed facing ${facing}`,
+    const name = `mystructure:front_${a.lane.index}_${system.currentTick}`;
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      a.dim.runCommand(
+        `structure save ${name} ${start.x} ${start.y} ${start.z} ${end.x} ${end.y} ${end.z} false memory true`,
       );
-      for (const [x, z, type] of marker) {
-        const [dx, dz] = (
-          [
-            [x, z],
-            [1 - z, x],
-            [2 - x, 1 - z],
-            [z, 2 - x],
-          ] as const
-        )[turn];
-        const cell = cellOf({ x: min.x + dx, y: min.y, z: min.z + dz });
+      for (const [facing, yaw] of [
+        ["north", 180],
+        ["east", -90],
+        ["south", 0],
+        ["west", 90],
+      ] as const) {
+        await f.lookSettled(yaw);
+        const turn = turnBetween("north", facing);
+        const size = rotatedSize({ x: 3, y: 1, z: 2 }, turn);
+        const destination = frontRegion(f, facing, size);
+        const min = destination[0];
+        check(min !== undefined, "Empty destination");
+        for (const cell of destination) f.block(cell).setType("minecraft:air");
         check(
-          f.block(cell).typeId === type,
-          `Expected ${type} at ${cellKey(cell)} facing ${facing}`,
+          (await f.menu("structure", name)).offered === true,
+          "Borrowing failed",
         );
+        const pasted = await f.menu("placer", "placeHere");
+        check(
+          pasted.message === "editDoneCount",
+          `Front paste failed facing ${facing}`,
+        );
+        for (const [x, z, type] of marker) {
+          const [dx, dz] = (
+            [
+              [x, z],
+              [1 - z, x],
+              [2 - x, 1 - z],
+              [z, 2 - x],
+            ] as const
+          )[turn];
+          const cell = cellOf({ x: min.x + dx, y: min.y, z: min.z + dz });
+          check(
+            f.block(cell).typeId === type,
+            `Expected ${type} at ${cellKey(cell)} facing ${facing}`,
+          );
+        }
+        await f.edit("undo");
+        await f.menu("placer", "endPaste");
       }
-      await f.edit("undo");
+    } finally {
+      world.structureManager.delete(name);
     }
   });
 }

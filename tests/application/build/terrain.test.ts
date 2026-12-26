@@ -21,7 +21,7 @@ import {
 } from "../../support/buildSession";
 import { dirt, playerId, stone } from "../../support/buildValues";
 import { cellKey, nether, overworld } from "./fakes";
-import { menuCasesFor } from "./fakes/menuChoices";
+import { menuCasesFor, menuUi } from "./fakes/menuChoices";
 import { FakeStructureStore } from "./fakes/structureStore";
 
 const top = OVERWORLD_RANGE.maxY;
@@ -243,7 +243,7 @@ it("uses the same terrain span for the refusal count, confirmation form and edit
         const choices = new MenuChoices(
           e.repo,
           { ...menuCasesFor(e.repo, e.world), confirmTerrain: e.confirm },
-          { blocks: e.world, feedback: e.feedback, refresh: vi.fn() },
+          { blocks: e.world, feedback: e.feedback, ...menuUi() },
         );
         const form = choices.openTerrainConfirm(playerId);
         if (layers === 0) {

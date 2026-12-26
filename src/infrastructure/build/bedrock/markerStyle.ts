@@ -13,9 +13,10 @@ export const MARKER_DIRECTIONS: Readonly<Record<MarkerAxis, Vec3>> = {
 };
 
 export const MARKER_COLORS: Readonly<
-  Record<"startMarker" | "endMarker" | "sharedMarker", RGB>
+  Record<"startMarker" | "tapMarker" | "endMarker" | "sharedMarker", RGB>
 > = {
   startMarker: { red: 1, green: 1, blue: 1 },
+  tapMarker: { red: 1, green: 0.9, blue: 0.1 },
   endMarker: { red: 1, green: 0.35, blue: 0.35 },
   sharedMarker: { red: 1, green: 0.7, blue: 0.2 },
 };

@@ -4,11 +4,17 @@ import { AIR } from "../../../src/domain/build/blockState";
 import { frontOf } from "../../../src/domain/build/clipboard/clipboard";
 import { DEFAULT_FRONT } from "../../../src/domain/build/placer/memory";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
+import { cellOf } from "../../../src/domain/shared/cells";
 import { buildFixture } from "../../support/buildFixture";
 import { playerId } from "../../support/buildValues";
-import { fakePlacerMemory } from "./fakes";
+import { fakePlacerMemory, nether } from "./fakes";
 
 const name = structureHandle("mystructure:house");
+const spot = {
+  cell: cellOf({ x: 10, y: 64, z: 10 }),
+  dimensionId: nether,
+  facing: "east",
+} as const;
 function setup(size = { x: 3, y: 1, z: 2 }) {
   const { repo, feedback } = buildFixture();
   repo.remove(playerId);
@@ -18,6 +24,7 @@ function setup(size = { x: 3, y: 1, z: 2 }) {
     { find: (key) => (key === "house" ? { name, size } : undefined) },
     memory,
     feedback,
+    { standOf: () => spot },
   );
   return { memory, repo, feedback, load };
 }
@@ -37,10 +44,11 @@ it.each([
       size,
       blockCount,
       material: AIR,
-      placement: { kind: "centered", lift: 0 },
+      placement: { kind: "front", lift: 0 },
       facing: "north",
     });
-    expect(feedback.messages).toEqual([{ message: "pasteTapPosition" }]);
+    expect(feedback.messages).toEqual([]);
+    expect(repo.get(playerId)?.flow).toMatchObject({ spot });
   },
 );
 it("creates no session for a missing name", () => {
@@ -65,7 +73,7 @@ it("uses the default front and keeps the remembered lift when the front is unset
   memory.placementOf.mockReturnValue({ front: undefined, lift: 3 });
   load.execute({ playerId, typed: false, name: "house" });
   const clipboard = repo.get(playerId)?.clipboard;
-  expect(clipboard?.placement).toEqual({ kind: "centered", lift: 3 });
+  expect(clipboard?.placement).toEqual({ kind: "front", lift: 3 });
   expect(clipboard && frontOf(clipboard)).toBe(DEFAULT_FRONT);
 });
 
@@ -77,7 +85,7 @@ it("uses the remembered placement of the resolved full name", () => {
   expect(memory.placementOf).toHaveBeenCalledWith(name);
   expect(repo.get(playerId)?.clipboard).toMatchObject({
     facing: "east",
-    placement: { kind: "centered", lift: -4 },
+    placement: { kind: "front", lift: -4 },
   });
 });
 

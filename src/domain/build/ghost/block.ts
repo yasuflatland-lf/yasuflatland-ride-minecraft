@@ -1,6 +1,6 @@
 import { type Cell, cellOf } from "../../shared/cells";
 import type { Size } from "../box";
-import { worldFront } from "../clipboard/centered";
+import { worldFront } from "../clipboard/front";
 import type { Facing } from "../rotation/facing";
 import type { QuarterTurn } from "../rotation/quarterTurn";
 import type { GhostLook } from "./look";
