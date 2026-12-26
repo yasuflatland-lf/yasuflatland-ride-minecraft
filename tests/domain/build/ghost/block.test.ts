@@ -105,7 +105,7 @@ it.each([
       },
       { findFront: false, ghostLimit: 2 },
     );
-    expect(scan.step(3)).toBe(true);
+    expect(scan.step(Infinity)).toBe(true);
     expect(scan.ghosts).toEqual([
       { ...block, side },
       { ...block, side, look: "doorUpper", cell: { x: 0, y: 1, z: 0 } },
@@ -136,7 +136,7 @@ function northDoor(lowerHinge: boolean, upperHinge?: boolean) {
     },
     { findFront: false, ghostLimit: 2 },
   );
-  expect(scan.step(height + 1)).toBe(true);
+  expect(scan.step(Infinity)).toBe(true);
   return scan.ghosts;
 }
 

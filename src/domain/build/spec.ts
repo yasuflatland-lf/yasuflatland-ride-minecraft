@@ -10,7 +10,8 @@ export const BUILD_SPEC = Object.freeze({
   placerNameMaxLength: 128,
   placerMemoryLimit: 64,
   placerAnnouncedMemoryLimit: 400, // four full packs of 100 structures to bound memory use by broken or hostile packs
-  // On the dev BDS, 99 percent of survey steps took 9 ms or less at this budget.
+  // Type and state reads share the survey budget. Finishing a cell can
+  // cost up to two extra state reads.
   // See "Structure survey" in docs/specs/build-tools.md.
   scanCellsPerTick: 1_024,
   placeLiftLimit: 64,

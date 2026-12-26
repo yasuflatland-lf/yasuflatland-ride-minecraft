@@ -46,6 +46,7 @@ function doorSide(
 
 export class StructureScan {
   private next = 0;
+  private remaining = 0;
   private readonly doors: Cell[] = [];
   private readonly occupancy: Uint8Array;
   private readonly materials = new Map<string, Material | undefined>();
@@ -69,8 +70,9 @@ export class StructureScan {
     const { x, z } = this.size;
     const layer = x * z;
     const total = this.occupancy.length;
-    const end = this.next + Math.floor(budget);
-    while (this.next < end && !this.finished(total, layer)) {
+    this.remaining = Math.floor(budget);
+    while (this.remaining > 0 && !this.finished(total, layer)) {
+      this.remaining--;
       const index = this.next++;
       const cell = cellOf({
         x: index % x,
@@ -123,6 +125,11 @@ export class StructureScan {
     return this.materials.get(typeId);
   }
 
+  private stateAt(cell: Cell): BlockState | undefined {
+    this.remaining--;
+    return this.cells.stateAt(cell);
+  }
+
   private decide(
     index: number,
     layer: number,
@@ -161,24 +168,24 @@ export class StructureScan {
     if (shape === "panelMiddle") {
       if (west === EMPTY && east === EMPTY) side = "east";
     } else if (shape === "panelEdge") {
-      const own = this.cells.stateAt(cell)?.states ?? {};
+      const own = this.stateAt(cell)?.states ?? {};
       let lower: BlockState["states"] | undefined;
       let upper: BlockState["states"] | undefined;
       if (own.upper_block_bit === true) {
         look = "doorUpper";
         if (below === material) {
-          const candidate = this.cells.stateAt(
+          const candidate = this.stateAt(
             cellOf({ x, y: cell.y - 1, z }),
           )?.states;
           if (candidate?.upper_block_bit === false) lower = candidate;
         }
       } else if (aboveMaterial === material) {
-        const candidate = this.cells.stateAt(above)?.states;
+        const candidate = this.stateAt(above)?.states;
         if (candidate?.upper_block_bit === true) upper = candidate;
       }
       side = doorSide(own, lower, upper);
     } else if (shape === "bottomHalf" && !typeId.endsWith("carpet")) {
-      shape = ghostShapeOf(typeId, this.cells.stateAt(cell)?.states ?? {});
+      shape = ghostShapeOf(typeId, this.stateAt(cell)?.states ?? {});
     }
     this.blocks.push({ cell, look, shape, side });
   }

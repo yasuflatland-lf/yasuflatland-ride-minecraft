@@ -55,6 +55,54 @@ it("visits each cell once in Y, Z, X order and respects every slice budget", () 
   );
 });
 
+it("bounds type and state reads per step without changing ghosts or front", () => {
+  const columns = fc.shuffledSubarray(
+    ["wooden_door", "oak_slab", "trapdoor", "stone"],
+    { minLength: 4 },
+  );
+  return fc.assert(
+    fc.property(
+      columns,
+      side,
+      fc.integer({ min: 1, max: 24 }),
+      (names, pairs, budget) => {
+        const size = { x: names.length, y: 2 * pairs, z: 1 };
+        const type = ({ x }: Cell) => `minecraft:${names[x]}`;
+        let reads = 0;
+        const cells = {
+          size,
+          typeAt(cell: Cell) {
+            reads++;
+            return type(cell);
+          },
+          stateAt(cell: Cell) {
+            reads++;
+            return {
+              typeId: type(cell),
+              states: {
+                upper_block_bit: cell.y % 2 === 1,
+                upside_down_bit: true,
+              },
+            };
+          },
+        };
+        const full = new StructureScan(cells, options);
+        expect(full.step(Infinity)).toBe(true);
+        const scan = new StructureScan(cells, options);
+        let done = false;
+        for (let left = size.x * (size.y + 1); left > 0 && !done; left--) {
+          reads = 0;
+          done = scan.step(budget);
+          expect(reads).toBeLessThanOrEqual(budget + 2);
+        }
+        expect(done).toBe(true);
+        expect(scan.ghosts).toEqual(full.ghosts);
+        expect(scan.front).toBe(full.front);
+      },
+    ),
+  );
+});
+
 it("finds the same front for every budget", () => {
   const size = { x: 9, y: 6, z: 7 };
   const cell = fc
@@ -80,8 +128,8 @@ it("finds the same front for every budget", () => {
           },
           options,
         );
-        for (let start = 0; start < total + size.x * size.z; start += budget)
-          scan.step(budget);
+        for (let left = total + size.x * size.z; !scan.step(budget); left--)
+          expect(left).toBeGreaterThan(1);
         expect(scan.front).toBe(frontFromDoors(doors, size));
       },
     ),
@@ -129,7 +177,7 @@ it("includes 1,700 blocks and stops ghost work at 1,701 even when looking for a 
       },
       { ...options, findFront },
     );
-    expect(scan.step(1701)).toBe(false);
+    expect(scan.step(1701 + 1700)).toBe(false);
     expect(scan.ghosts).toHaveLength(1700);
     expect(scan.step(1)).toBe(!findFront);
     expect(scan.ghosts).toBe("tooMany");
@@ -155,8 +203,12 @@ it("budgets the top layer of slabs separately", () => {
   );
   expect(scan.step(4096)).toBe(false);
   expect(states).toBe(0);
+  expect(scan.step(0)).toBe(false);
+  expect(states).toBe(0);
   expect(scan.step(1)).toBe(false);
   expect(states).toBe(1);
+  expect(scan.step(2)).toBe(false);
+  expect(states).toBe(2);
 });
 
 it("matches a full grid read for any slice budget", () => {
@@ -255,7 +307,7 @@ it("matches a full grid read for any slice budget", () => {
           { findFront, ghostLimit },
         );
         for (
-          let left = cells.length + size.x * size.z;
+          let left = cells.length + size.x * size.z + stateReads.length;
           !scan.step(budget);
           left -= budget
         )
@@ -318,7 +370,7 @@ it("uses the upper door's own states over unrelated blocks and defaults unknown 
           },
           options,
         );
-        expect(scan.step(3)).toBe(true);
+        expect(scan.step(Infinity)).toBe(true);
         expect(scan.ghosts.at(-1)).toMatchObject({
           look: "doorUpper",
           side: known ? "east" : "south",
