@@ -28,4 +28,10 @@ ADR 0183 rejected an entity wireframe for the selection marker because everyone 
 
 The preview approximates the building. Stairs and fences appear as cubes, and panes do not connect. One player's preview can use enough of the server-wide allowance that another player sees only the outline.
 
-The device checks in #3353 still need to establish whether only the owner sees the ghosts and whether buildings about 64 blocks deep appear in full or also show the outline.
+Checks 4–6 in #3353 are **not yet checked**. They require a person using a device and, for the comparison, a second player on another device. No player or device was connected.
+
+- [BT68](../manual-test.md#building-tools-adr-0198) checks whether the owner sees the ghost before and after the area unloads.
+- BT69 checks whether the second player sees any ghost blocks.
+- BT70 checks whether a building about 64 blocks deep appears in full or also shows the outline.
+
+Decision 3 stands as written and remains unverified. No visibility fallback was applied. If BT68 fails, #3353 calls for trying the override one tick after spawning and again on entity load. If that fails, set `yasu_build:visible` to true on the entity for everyone.
