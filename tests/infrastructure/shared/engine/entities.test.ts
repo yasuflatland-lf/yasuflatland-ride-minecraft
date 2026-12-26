@@ -37,6 +37,28 @@ it("lists loaded ids of one type across every dimension in order", async () => {
   );
 });
 
+it("continues removing unowned entities when one unloads after the query", () => {
+  fc.assert(
+    fc.property(fc.uniqueArray(fc.string(), { minLength: 2 }), (ids) => {
+      const targets = ids.map((id, index) => ({
+        id,
+        isValid: true,
+        remove: vi.fn(() => {
+          if (index === 0) throw new Error("unloaded chunk");
+        }),
+      }));
+      world.getDimension.mockImplementation((id) => ({
+        getEntities: () => (id === "overworld" ? targets : []),
+      }));
+
+      entities.removeUnowned("test:entity", () => false);
+
+      for (const target of targets)
+        expect(target.remove).toHaveBeenCalledOnce();
+    }),
+  );
+});
+
 function fixture() {
   const entity = { setRotation: vi.fn(), remove: vi.fn() };
   const spawnEntity = vi.fn(() => entity);
