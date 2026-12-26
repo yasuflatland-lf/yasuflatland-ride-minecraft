@@ -21,7 +21,9 @@ On iPad, open the downloaded `.mcpack` from the Files app with **Share → Minec
 
 To use the pack on a Realm, the Realm owner imports and activates it alongside Yasuflatland Ride in a local world, then uploads that world to the Realm. Follow [Installing on a Realm](installing-on-a-realm.md).
 
-In the world, hold the Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad) to open the picker. Select `Pack: <name>` for your pack, then choose your structure from the list (or select **Back** to return to the pack list). If it is missing, for example because your version of Yasuflatland Ride does not list announced structures, choose **Type a name** and enter the full identifier shown on the page. The outline appears in front of you and stays there as you walk. Tap any block to move it in front of you again. Press the air and choose **Place here** to build it. See [Placing a structure](items/building-tools.md#placing-a-structure) for the full controls.
+In the world, hold the Structure Placer and press it on a block or in air (right-click on PC, tap a block or long press in air on iPad) to open the picker. Select `Pack: <name>` for your pack, then choose your structure from the list (or select **Back** to return to the pack list). If it is missing, for example because your version of Yasuflatland Ride does not list announced structures, choose **Type a name** and enter the full identifier shown on the page.
+
+If the placer remembers the structure's front, an outline appears right away. Otherwise the action bar shows "Reading..." and you see no preview until the placer finishes reading. After reading, the translucent building appears in front of you with a yellow line on the ground along the front. Large buildings that exceed the shared limit of 1,700 shown blocks get just the outline. The preview stays put as you walk. Tap any block to move it in front of you again. Press the air to open the menu, use **Rotate 90°** if needed and choose **Place here** to build it. See [Placing a structure](items/building-tools.md#placing-a-structure) for the full controls.
 
 ## Update a pack
 

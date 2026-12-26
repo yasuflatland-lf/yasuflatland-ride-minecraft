@@ -55,9 +55,21 @@ Copy takes everything in the box: blocks and air, chest and other container cont
 1. Hold Structure Placer and right-click a block or the air on PC, or tap a block or long press in air on iPad. The picker lists up to 40 packs (`Pack: <name>`), then up to 40 world-saved and remembered structures outside those packs, then **Type a name**. Choose a pack to see up to 100 of its structures. Choose **Back** to return.
 
    If a structure is missing, use **Type a name** to load it by its identifier. A hand-made pack may announce more than 100 structures, or another add-on may skip announcements. The picker remembers the name while it can still find the structure. Names in listed packs stay off the first screen.
-2. Choose a structure. If someone has turned it before, the preview appears immediately with the remembered front facing you. Otherwise the action bar shows "Reading..." while the placer looks for doors. The side with the closest door faces you. Ties favor more door blocks, then the lowest door, then south, west, north and east in that order. Without a door, the original south side faces you. You can tap to move the spot while reading. Wait for the preview before placing, turning, raising or lowering the structure. The near edge starts two blocks ahead, leaving one empty block. The bottom starts at your feet plus the remembered height offset. A yellow line on the ground marks the front.
-3. Walk around to inspect the preview. A translucent building shows the approximate shapes and colors of the blocks. An outline marks the space while the building appears or if the placer cannot show it in full. It stays put. To move it, stand where you want to aim, face the site and tap any block with Structure Placer or Selection Wand. Even tapping the same block again only moves the preview in front of you.
+
+2. Choose a structure. If someone has turned it before, the outline appears at once with the remembered front facing you. You can place it right away.
+
+   Otherwise the action bar shows "Reading..." and the preview stays hidden while the placer looks for doors. The side with the closest door faces you. Ties favor more door blocks, then the lowest door, then south, west, north and east in that order. Without a door, the original south side faces you.
+
+   You can tap to move the spot while reading. If the placer is still looking for doors, wait for the preview before placing, turning, raising or lowering the structure. The largest structures can take more than a minute to read.
+
+3. Walk around to inspect the preview. The near edge starts two blocks ahead, leaving one empty block. The bottom starts at your feet plus the remembered height offset. A yellow line on the ground marks the front.
+
+   Once the placer finishes reading, a translucent building shows the approximate shapes and colors of the blocks. The outline stays while blocks appear or if any are missing. If the preview needs more than 1,700 shown blocks, or would exceed that allowance shared by all players, you get only the outline.
+
+   The preview stays put as you walk. To move it, stand where you want to aim, face the site and tap any block with Structure Placer or Selection Wand. Even tapping the same block again only moves the preview in front of you. Tapping never places the structure.
+
 4. Press the air with either tool to open the placer menu. Choose **Rotate 90°** or use Paste Rotate to turn clockwise and remember the new front. **Raise** and **Lower** move the preview one block at a time. These adjustments keep your original aiming spot. The menu reopens after each adjustment.
+
 5. Choose **Place here** while the preview is visible. You can also pause briefly and use Paste Place or press the air while sneaking. Build Undo restores the whole box, including chest contents and animals.
 
 The action bar shows the structure name and size. While the preview is visible, it says "Press the air and choose Place here" and "Tap a block to move it in front of you". After placement or Undo of a placement, the preview disappears and the structure stays chosen. The hint changes to "Tap a block to show it in front of you" and "Press the air for the menu". To finish or switch structures, press the air and choose **End pasting** or **Choose another structure**.
