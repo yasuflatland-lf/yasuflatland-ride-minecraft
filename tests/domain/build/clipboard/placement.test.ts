@@ -65,6 +65,17 @@ it("preserves corner aiming for rotated sizes, anchors, faces and turns", async 
   );
 });
 
+it("aims at the top face when the paste spot has no face", async () => {
+  await fc.assert(
+    fc.property(size, corner, anyCell, turn, (size, anchor, cell, turn) => {
+      const spot = { dimensionId, cell, facing: "north" as const };
+      expect(aimedBox(cornerPlacement(anchor), size, spot, turn)).toEqual(
+        boxAtCorner(anchorCell(cell, "up"), size, turnCorner(anchor, turn)),
+      );
+    }),
+  );
+});
+
 it("marks the rotated anchor corner on the bottom of any box", async () => {
   await fc.assert(
     fc.property(anyCell, size, corner, turn, (min, size, anchor, turn) => {
