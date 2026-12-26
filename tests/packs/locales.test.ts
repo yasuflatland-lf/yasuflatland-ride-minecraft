@@ -242,6 +242,19 @@ it("defines exactly the English keys with non-empty values in every locale", () 
   expect(offenders).toEqual([]);
 });
 
+it("matches the paste and structure hints to their HUD arguments in every locale", () => {
+  for (const entries of locales.values()) {
+    for (const key of [BUILD_MESSAGE.pasteReady, BUILD_MESSAGE.pasteAimed])
+      expect(placeholdersOf(defined(entries.get(key), key))).toEqual(
+        Array(5).fill("%s"),
+      );
+    for (const key of [BUILD_MESSAGE.placeShown, BUILD_MESSAGE.placeHidden])
+      expect(placeholdersOf(defined(entries.get(key), key))).toEqual(
+        Array(4).fill("%s"),
+      );
+  }
+});
+
 it("preserves the English format arguments in every locale", () => {
   const offenders: string[] = [];
   for (const [locale, entries] of locales) {

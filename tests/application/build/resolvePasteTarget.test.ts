@@ -250,8 +250,8 @@ it("draws the same paste box that the press sends to PasteAt", async () => {
         expect(result).toBe("pasted");
         expect(execute).toHaveBeenCalledTimes(1);
         const target = execute.mock.calls[0]?.[0].target;
-        expect(target).toBeDefined();
-        expect(target?.anchor).toEqual(target?.box.min);
+        if (!target) throw new Error("Expected a paste target");
+        expect(target.anchor).toEqual(target?.box.min);
         expect(target?.turn).toBe(
           effectiveTurn(clipboard.facing, facing, manualTurn),
         );
@@ -274,7 +274,10 @@ it("draws the same paste box that the press sends to PasteAt", async () => {
         expect(target?.box.min.y).toBeLessThanOrEqual(unsnapped.box.min.y);
         expect(feedback.previews).toHaveLength(1);
         expect(feedback.previews[0]?.set).toEqual(
-          previewModel(session.flow, { blink: true, pasteTarget: target }).set,
+          previewModel(session.flow, {
+            blink: true,
+            pasteTarget: { ...target, placement: clipboard.placement.kind },
+          }).set,
         );
       },
     ),
