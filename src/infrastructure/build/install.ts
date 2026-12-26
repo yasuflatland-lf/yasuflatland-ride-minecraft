@@ -49,8 +49,10 @@ import { TapStairGoal } from "../../application/build/tapStairGoal";
 import { UndoEdit } from "../../application/build/undoEdit";
 import { UpdateBuildModes } from "../../application/build/updateBuildModes";
 import type { SpaceCheck } from "../../application/shared/ports/space";
+import { placedGhosts } from "../../domain/build/ghost/block";
 import { StructureScan } from "../../domain/build/placer/scan";
 import { BUILD_SPEC } from "../../domain/build/spec";
+import { cellOf } from "../../domain/shared/cells";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
 import { consoleLogger } from "../shared/consoleLogger";
@@ -61,6 +63,7 @@ import { BedrockBlockWorld } from "./bedrock/bedrockBlockWorld";
 import { BedrockBuildPlayers } from "./bedrock/bedrockBuildPlayers";
 import { BedrockFacingReader } from "./bedrock/bedrockFacingReader";
 import { BedrockFeedback } from "./bedrock/bedrockFeedback";
+import { BedrockGhosts } from "./bedrock/bedrockGhosts";
 import { BedrockGroundProbe } from "./bedrock/bedrockGroundProbe";
 import { BedrockStandReader } from "./bedrock/bedrockStandReader";
 import { BedrockStructureCatalog } from "./bedrock/bedrockStructureCatalog";
@@ -69,6 +72,7 @@ import { BedrockStructureStore } from "./bedrock/bedrockStructureStore";
 import { BedrockTapTargets } from "./bedrock/bedrockTapTargets";
 import { BedrockBuildMenus } from "./bedrock/buildMenus";
 import { registerEditTick } from "./bedrock/handlers/editTick";
+import { registerGhosts } from "./bedrock/handlers/ghosts";
 import { registerModeTick } from "./bedrock/handlers/modeTick";
 import { registerOutlineTick } from "./bedrock/handlers/outlineTick";
 import { registerPasteControls } from "./bedrock/handlers/pasteControls";
@@ -120,8 +124,10 @@ export function installBuild(deps: {
   const aim = new BedrockAimReader(aimOverrides);
   const onPlayerLeave = new Set<(id: PlayerId) => void>();
   const tapTargets = new BedrockTapTargets();
-  const hidePreview = new HidePreview([tapTargets]);
+  const ghosts = new BedrockGhosts();
+  const hidePreview = new HidePreview([tapTargets, ghosts]);
   system.run(() => tapTargets.sweep());
+  registerGhosts(ghosts);
   const resolveTarget = new ResolvePasteTarget(repo, new BedrockGroundProbe());
   const pasteDebounce = new Debounces<PlayerId>(BUILD_SPEC.pasteRepeatTicks);
   const undoDebounce = new Debounces<PlayerId>(BUILD_SPEC.pasteRepeatTicks);
@@ -300,6 +306,7 @@ export function installBuild(deps: {
       aimOverrides,
       preview,
       tapTargets,
+      ghosts,
       pressTapTarget,
       pressWand,
       modes,
@@ -316,8 +323,22 @@ export function installBuild(deps: {
       openSurvey(handle) {
         const cells = bedrockStructureReader.open(handle);
         if (!cells) return undefined;
-        const { x, y, z } = cells.size;
-        return { scan: new StructureScan(cells), cells: x * y * z };
+        const size = cells.size;
+        const scan = new StructureScan(cells, {
+          findFront: true,
+          ghostLimit: BUILD_SPEC.ghostLimit,
+        });
+        const origin = cellOf({ x: 0, y: 0, z: 0 });
+        return {
+          scan,
+          cells: size.x * size.y * size.z,
+          countGhosts() {
+            const blocks = scan.ghosts;
+            return blocks === "tooMany"
+              ? blocks
+              : placedGhosts(blocks, size, 0, origin).length;
+          },
+        };
       },
     });
 }

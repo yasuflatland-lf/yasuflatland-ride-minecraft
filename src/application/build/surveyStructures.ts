@@ -26,7 +26,7 @@ export class SurveyStructures {
     const cells = this.reader.open(handle);
     this.scans.set(playerId, {
       handle,
-      scan: cells && new StructureScan(cells),
+      scan: cells && new StructureScan(cells, { findFront: true }),
     });
   }
 

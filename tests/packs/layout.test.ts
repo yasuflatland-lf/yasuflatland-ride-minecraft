@@ -99,7 +99,13 @@ const versionedFiles = PACKS.flatMap(({ folder }) =>
 it("checks format versions for at least 325 pack files", () => {
   expect(versionedFiles.length).toBeGreaterThanOrEqual(325);
   expect(versionedFiles.map(({ path }) => path)).toEqual(
-    expect.arrayContaining([...versionOverrides.keys()]),
+    expect.arrayContaining([
+      ...versionOverrides.keys(),
+      "yasu_ride_bp/entities/yasu_build/ghost_block.se.json",
+      "yasu_ride_rp/entity/yasu_build/ghost_block.ce.json",
+      "yasu_ride_rp/models/entity/yasu_build/ghost_block.geo.json",
+      "yasu_ride_rp/render_controllers/yasu_build/ghost_block.rc.json",
+    ]),
   );
 });
 

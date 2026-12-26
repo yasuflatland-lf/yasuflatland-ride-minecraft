@@ -28,7 +28,11 @@ const spot = {
 const northDoor = ({ x, z }: Cell) =>
   x === 1 && z === 0 ? "minecraft:wooden_door" : "minecraft:air";
 function setup(
-  open: StructureReader["open"] = () => ({ size, typeAt: northDoor }),
+  open: StructureReader["open"] = () => ({
+    size,
+    typeAt: northDoor,
+    stateAt: () => undefined,
+  }),
 ) {
   const { repo, feedback, press, standOf } = wandFixture();
   const memory = fakePlacerMemory();
@@ -78,7 +82,9 @@ it("preserves the spot taken by a tap while reading", () => {
 it.each([undefined, () => undefined, () => "minecraft:stone"])(
   "falls back to south for missing, unreadable or doorless data (%s)",
   (typeAt) => {
-    const { survey, session } = setup(() => typeAt && { size, typeAt });
+    const { survey, session } = setup(
+      () => typeAt && { size, typeAt, stateAt: () => undefined },
+    );
     expect(survey.step()).toEqual([playerId]);
     expect(isReading(session.clipboard)).toBe(false);
     expect(session.clipboard && frontOf(session.clipboard)).toBe("south");
@@ -88,6 +94,7 @@ it("replaces the previous scan when choosing another structure", () => {
   const old = vi.fn(northDoor);
   const { survey, session, load } = setup((handle) => ({
     size,
+    stateAt: () => undefined,
     typeAt: handle === name ? old : () => "minecraft:air",
   }));
   load.execute({ playerId, name: "pack:other", typed: false });
@@ -99,7 +106,11 @@ it.each(["end", "remove", "replace"] as const)(
   "stops reading after %s",
   (action) => {
     const typeAt = vi.fn(northDoor);
-    const { repo, survey, session } = setup(() => ({ size, typeAt }));
+    const { repo, survey, session } = setup(() => ({
+      size,
+      typeAt,
+      stateAt: () => undefined,
+    }));
     if (action === "end") session.endPasting();
     if (action === "remove") repo.remove(playerId);
     if (action === "replace")
@@ -122,6 +133,7 @@ it("shares one budget across players and finishes both scans", () => {
   const { survey, load } = setup(() => ({
     size: { x: budget, y: 1, z: 1 },
     typeAt,
+    stateAt: () => undefined,
   }));
   const other = asPlayerId("second");
   load.execute({ playerId: other, name, typed: false });
@@ -129,4 +141,23 @@ it("shares one budget across players and finishes both scans", () => {
   expect(typeAt).toHaveBeenCalledTimes(budget);
   expect(survey.step()).toEqual([playerId, other]);
   expect(typeAt).toHaveBeenCalledTimes(2 * budget);
+});
+
+it("finds a late entrance beyond the ghost limit without reading states", () => {
+  const stateAt = vi.fn(() => undefined);
+  const size = { x: 32, y: 3, z: 32 };
+  const { survey, session } = setup(() => ({
+    size,
+    typeAt: ({ x, y, z }) =>
+      y === 2 && x === 16 && z === 0
+        ? "minecraft:wooden_door"
+        : "minecraft:oak_slab",
+    stateAt,
+  }));
+  expect(size.x * size.z * 2).toBeGreaterThan(BUILD_SPEC.ghostLimit);
+  expect(survey.step()).toEqual([]);
+  expect(survey.step()).toEqual([]);
+  expect(survey.step()).toEqual([playerId]);
+  expect(session.clipboard && frontOf(session.clipboard)).toBe("north");
+  expect(stateAt).not.toHaveBeenCalled();
 });

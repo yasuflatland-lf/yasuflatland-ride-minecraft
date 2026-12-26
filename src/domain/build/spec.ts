@@ -2,19 +2,23 @@ import { ticks } from "../shared/ticks";
 
 // Limits the build feature reads (ADR 0178).
 export const BUILD_SPEC = Object.freeze({
+  ghostLimit: 1_700,
+  ghostSpawnsPerTick: 100,
   placerPackListLimit: 40,
   placerListLimit: 40,
   placerAnnouncedListLimit: 100,
   placerNameMaxLength: 128,
   placerMemoryLimit: 64,
   placerAnnouncedMemoryLimit: 400, // four full packs of 100 structures to bound memory use by broken or hostile packs
-  // On the dev BDS, 99 percent of survey steps took 9 ms or less at this budget.
-  // See "Structure survey" in docs/specs/build-tools.md.
-  scanCellsPerTick: 1_024,
   placeGap: 2,
   frontLineOutset: 0.25,
   frontLineHeight: 0.1,
   standFootLift: 0.2, // Count paths and soul sand as full blocks underfoot.
+  // Type and state reads share the survey budget. Finishing a cell can
+  // cost up to two extra state reads.
+  // See "Structure survey" in docs/specs/build-tools.md.
+  scanCellsPerTick: 1_024,
+  scanStateReadCost: 4, // State reads take longer than type reads on the dev BDS.
   placeLiftLimit: 64,
   reach: 64, // blocks along the view ray before an aim counts as air
   // The spike confirmed taps at 3 blocks. Five is an unmeasured starting value

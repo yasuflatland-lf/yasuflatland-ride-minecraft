@@ -33,34 +33,46 @@ function register(open: OpenSurvey) {
   return subscription[0];
 }
 
-it("reads one budget per tick and replies once with a null front for a doorless structure", () => {
-  vi.useFakeTimers();
-  system.runInterval.mockImplementation((step, ticks) =>
-    setInterval(step, ticks),
-  );
-  system.clearRun.mockImplementation((run) => clearInterval(run));
-  const budget = BUILD_SPEC.scanCellsPerTick;
-  const cells = 2 * budget + 1;
-  const typeAt = vi.fn(() => "minecraft:stone");
-  const scan = new StructureScan({ size: { x: cells, y: 1, z: 1 }, typeAt });
-  const receive = register(() => ({ scan, cells }));
-  receive(event);
-  expect(typeAt).not.toHaveBeenCalled();
-  for (const reads of [budget, 2 * budget]) {
+it.each([true, false])(
+  "reads one budget per tick and replies once with a null front for a doorless structure (overflow=%s)",
+  (overflow) => {
+    vi.useFakeTimers();
+    system.runInterval.mockImplementation((step, ticks) =>
+      setInterval(step, ticks),
+    );
+    system.clearRun.mockImplementation((run) => clearInterval(run));
+    const budget = BUILD_SPEC.scanCellsPerTick;
+    const cells = 2 * budget + 1;
+    const size = { x: 1, y: cells, z: 1 };
+    const typeAt = vi.fn(({ y }) =>
+      overflow || y === 0 ? "minecraft:stone" : "minecraft:air",
+    );
+    const scan = new StructureScan(
+      { size, typeAt, stateAt: () => undefined },
+      { findFront: true, ghostLimit: BUILD_SPEC.ghostLimit },
+    );
+    const countGhosts = vi.fn(() => (overflow ? ("tooMany" as const) : 1));
+    const receive = register(() => ({ scan, cells, countGhosts }));
+    receive(event);
+    expect(typeAt).not.toHaveBeenCalled();
+    for (const reads of [budget, 2 * budget]) {
+      vi.advanceTimersByTime(1);
+      expect(typeAt).toHaveBeenCalledTimes(reads);
+      expect(countGhosts).not.toHaveBeenCalled();
+      expect(system.sendScriptEvent).not.toHaveBeenCalled();
+    }
     vi.advanceTimersByTime(1);
-    expect(typeAt).toHaveBeenCalledTimes(reads);
-    expect(system.sendScriptEvent).not.toHaveBeenCalled();
-  }
-  vi.advanceTimersByTime(1);
-  expect(typeAt).toHaveBeenCalledTimes(cells);
-  expect(system.sendScriptEvent).toHaveBeenCalledExactlyOnceWith(
-    "yasu_build:test_survey_result",
-    `{"token":"t1","front":null,"cells":${cells},"ticks":3}`,
-  );
-  vi.advanceTimersByTime(3);
-  expect(typeAt).toHaveBeenCalledTimes(cells);
-  expect(system.sendScriptEvent).toHaveBeenCalledTimes(1);
-});
+    expect(typeAt).toHaveBeenCalledTimes(cells);
+    expect(countGhosts).toHaveBeenCalledTimes(1);
+    expect(system.sendScriptEvent).toHaveBeenCalledExactlyOnceWith(
+      "yasu_build:test_survey_result",
+      `{"token":"t1","front":null,"cells":${cells},"ticks":3,"ghosts":${overflow ? '"tooMany"' : 1}}`,
+    );
+    vi.advanceTimersByTime(3);
+    expect(typeAt).toHaveBeenCalledTimes(cells);
+    expect(system.sendScriptEvent).toHaveBeenCalledTimes(1);
+  },
+);
 
 it("ignores other sources, unrelated events and malformed requests", () => {
   const open = vi.fn<OpenSurvey>();

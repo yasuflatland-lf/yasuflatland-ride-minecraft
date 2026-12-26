@@ -1,17 +1,20 @@
 import {
   BlockPermutation,
+  type Entity,
   type Player,
   type PlayerInteractWithBlockBeforeEvent,
   ScriptEventSource,
   system,
   world,
 } from "@minecraft/server";
-import { beforeEach, expect, it, vi } from "vitest";
+import { assert, beforeEach, expect, it, vi } from "vitest";
 import { blockStateOf } from "../../../src/domain/build/blockState";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../../src/domain/shared/ids";
+import { BedrockGhosts } from "../../../src/infrastructure/build/bedrock/bedrockGhosts";
 import {
   BUILD_UNDO_TYPE,
+  GHOST_BLOCK_TYPE,
   PASTE_PLACE_TYPE,
   PASTE_ROTATE_TYPE,
   SELECTION_WAND_TYPE,
@@ -53,6 +56,7 @@ function install(deps: Parameters<typeof installBuild>[0]) {
       "aimOverrides",
       "preview",
       "tapTargets",
+      "ghosts",
       "pressTapTarget",
       "pressWand",
       "modes",
@@ -264,6 +268,51 @@ it("refreshes the player once on the tick the entrance is found", () => {
   expect(refresh).toHaveBeenCalledExactlyOnceWith(playerId, system.currentTick);
 });
 
+it("sweeps ghosts at startup and removes orphan ghosts on load", () => {
+  const { ghosts } = install({
+    isProtected: () => false,
+    isExcludedEntityType: () => false,
+    uncopyableBlockTypes: [],
+  });
+  assert.instanceOf(ghosts, BedrockGhosts);
+  const sweep = vi.spyOn(ghosts, "sweep");
+  game.getDimension.mockReturnValue({ getEntities: () => [] });
+  for (const [run] of vi.mocked(system.run).mock.calls) run();
+  expect(sweep).toHaveBeenCalledOnce();
+
+  const remove = vi.fn();
+  const entity = {
+    id: "orphan",
+    typeId: GHOST_BLOCK_TYPE,
+    isValid: true,
+    remove,
+  } as unknown as Entity;
+  for (const [load] of vi.mocked(world.afterEvents.entityLoad.subscribe).mock
+    .calls)
+    load({ entity });
+  expect(remove).toHaveBeenCalledOnce();
+});
+
+it("steps ghosts every tick and hides the owner's ghosts on disconnect", () => {
+  const { ghosts } = install({
+    isProtected: () => false,
+    isExcludedEntityType: () => false,
+    uncopyableBlockTypes: [],
+  });
+  assert.instanceOf(ghosts, BedrockGhosts);
+  const step = vi.spyOn(ghosts, "step");
+  for (const [tick, interval] of vi.mocked(system.runInterval).mock.calls)
+    if (interval === 1) tick();
+  expect(step).toHaveBeenCalledOnce();
+
+  const hide = vi.spyOn(ghosts, "hide");
+  const playerId = asPlayerId("owner");
+  for (const [leave] of vi.mocked(world.afterEvents.playerLeave.subscribe).mock
+    .calls)
+    leave({ playerId, playerName: "Owner" });
+  expect(hide).toHaveBeenCalledExactlyOnceWith(playerId);
+});
+
 it("installs test hooks and clears their player state on disconnect", () => {
   const playerId = asPlayerId("builder");
   const player = {
@@ -282,7 +331,7 @@ it("installs test hooks and clears their player state on disconnect", () => {
   });
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
 
-  expect(subscribe).toHaveBeenCalledTimes(9);
+  expect(subscribe).toHaveBeenCalledTimes(10);
   const send = (id: string, message: string) => {
     for (const [receive] of subscribe.mock.calls) {
       receive({ sourceType: ScriptEventSource.Server, id, message });

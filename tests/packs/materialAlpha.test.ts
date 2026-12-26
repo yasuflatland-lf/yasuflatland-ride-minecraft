@@ -443,7 +443,12 @@ it("checks faces of both material classes", () => {
 
 it("accounts for every unresolved item and unchecked material", () => {
   expect(audit.skipped.join("\n")).toMatchInlineSnapshot(`
-    "entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_alphablend
+    "entity/yasu_build/ghost_block.ce.json / controller.render.yasu_build.ghost_block / geometry.yasu_build.ghost_block.bottom_half / material outside alpha checks: entity_alphablend
+    entity/yasu_build/ghost_block.ce.json / controller.render.yasu_build.ghost_block / geometry.yasu_build.ghost_block.cube / material outside alpha checks: entity_alphablend
+    entity/yasu_build/ghost_block.ce.json / controller.render.yasu_build.ghost_block / geometry.yasu_build.ghost_block.panel_edge / material outside alpha checks: entity_alphablend
+    entity/yasu_build/ghost_block.ce.json / controller.render.yasu_build.ghost_block / geometry.yasu_build.ghost_block.panel_middle / material outside alpha checks: entity_alphablend
+    entity/yasu_build/ghost_block.ce.json / controller.render.yasu_build.ghost_block / geometry.yasu_build.ghost_block.top_half / material outside alpha checks: entity_alphablend
+    entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_alphablend
     entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.lit / geometry.yasu_ride.bulldozer / material outside alpha checks: entity_emissive
     entity/yasu_ride/bulldozer.ce.json / controller.render.yasu_ride.bulldozer.monitor / geometry.yasu_ride.bulldozer_monitor / material outside alpha checks: entity_emissive
     entity/yasu_ride/camper.ce.json / controller.render.yasu_ride.camper / geometry.yasu_ride.camper / material outside alpha checks: entity_alphablend

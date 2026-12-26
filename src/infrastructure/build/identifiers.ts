@@ -7,6 +7,7 @@ import type { PressRole } from "../../domain/build/flow/press";
 
 export const BUILD_NAMESPACE = "yasu_build";
 export const buildId = (name: string): string => `${BUILD_NAMESPACE}:${name}`;
+export const GHOST_BLOCK_TYPE = buildId("ghost_block");
 export const TAP_TARGET_TYPE = buildId("tap_target");
 export const STRUCTURE_PLACER_TYPE = buildId("structure_placer");
 export const SELECTION_WAND_TYPE = buildId("selection_wand");

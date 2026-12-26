@@ -1,0 +1,54 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:client_entity": {
+    "description": {
+      "identifier": "yasu_build:ghost_block",
+      "materials": {
+        "default": "entity_alphablend"
+      },
+      "textures": {
+        "door_lower": "textures/entity/yasu_build/ghost_door_lower",
+        "door_upper": "textures/entity/yasu_build/ghost_door_upper",
+        "glass": "textures/entity/yasu_build/ghost_glass",
+        "white": "textures/entity/yasu_build/ghost_white",
+        "orange": "textures/entity/yasu_build/ghost_orange",
+        "magenta": "textures/entity/yasu_build/ghost_magenta",
+        "light_blue": "textures/entity/yasu_build/ghost_light_blue",
+        "yellow": "textures/entity/yasu_build/ghost_yellow",
+        "lime": "textures/entity/yasu_build/ghost_lime",
+        "pink": "textures/entity/yasu_build/ghost_pink",
+        "gray": "textures/entity/yasu_build/ghost_gray",
+        "light_gray": "textures/entity/yasu_build/ghost_light_gray",
+        "cyan": "textures/entity/yasu_build/ghost_cyan",
+        "purple": "textures/entity/yasu_build/ghost_purple",
+        "blue": "textures/entity/yasu_build/ghost_blue",
+        "brown": "textures/entity/yasu_build/ghost_brown",
+        "green": "textures/entity/yasu_build/ghost_green",
+        "red": "textures/entity/yasu_build/ghost_red",
+        "black": "textures/entity/yasu_build/ghost_black",
+        "plant": "textures/entity/yasu_build/ghost_plant",
+        "wood": "textures/entity/yasu_build/ghost_wood",
+        "stone": "textures/entity/yasu_build/ghost_stone",
+        "brick": "textures/entity/yasu_build/ghost_brick",
+        "earth": "textures/entity/yasu_build/ghost_earth",
+        "water": "textures/entity/yasu_build/ghost_water",
+        "common": "textures/entity/yasu_build/ghost_common"
+      },
+      "geometry": {
+        "cube": "geometry.yasu_build.ghost_block.cube",
+        "bottom_half": "geometry.yasu_build.ghost_block.bottom_half",
+        "top_half": "geometry.yasu_build.ghost_block.top_half",
+        "panel_edge": "geometry.yasu_build.ghost_block.panel_edge",
+        "panel_middle": "geometry.yasu_build.ghost_block.panel_middle"
+      },
+      "scripts": {
+        "scale": "0.995"
+      },
+      "render_controllers": [
+        {
+          "controller.render.yasu_build.ghost_block": "query.property('yasu_build:visible')"
+        }
+      ]
+    }
+  }
+}
