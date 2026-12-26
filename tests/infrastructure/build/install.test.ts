@@ -299,7 +299,7 @@ it("installs test hooks and clears their player state on disconnect", () => {
   });
   const subscribe = vi.mocked(system.afterEvents.scriptEventReceive.subscribe);
 
-  expect(subscribe).toHaveBeenCalledTimes(9);
+  expect(subscribe).toHaveBeenCalledTimes(10);
   const send = (id: string, message: string) => {
     for (const [receive] of subscribe.mock.calls) {
       receive({ sourceType: ScriptEventSource.Server, id, message });
