@@ -21,7 +21,7 @@ it("replaces garbage on the next write and reads lazily once per instance", () =
   expect(get).not.toHaveBeenCalled();
   expect(store.placementOf(name)).toEqual(DEFAULT_PLACEMENT);
   store.remember(name, placement);
-  expect(set).toHaveBeenCalledWith(key, '[["mystructure:a","east",1,0]]');
+  expect(set).toHaveBeenCalledWith(key, '[["mystructure:a","east",1,0,1]]');
   for (let i = 0; i < 10; i++)
     expect(store.placementOf(name)).toEqual(placement);
   expect(get).toHaveBeenCalledExactlyOnceWith(key);
@@ -29,6 +29,16 @@ it("replaces garbage on the next write and reads lazily once per instance", () =
     placement,
   );
 });
+it("rewrites a legacy property in the new format on the next update", () => {
+  fakeBedrock.worldProperties.set(key, '[["mystructure:a","south",2,1]]');
+  const store = new DynamicPropertyPlacerMemory();
+  const remembered = store.placementOf(name);
+  expect(remembered).toStrictEqual({ front: undefined, lift: 2 });
+  expect(store.typedNames()).toEqual([name]);
+  store.remember(name, remembered);
+  expect(set).toHaveBeenCalledWith(key, '[["mystructure:a","",2,1,1]]');
+});
+
 it("logs each failed operation once and continues from cache", () => {
   const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   try {

@@ -29,6 +29,7 @@ import { cellOf } from "../../../../src/domain/shared/cells";
 import { asDimensionId } from "../../../../src/domain/shared/ids";
 import { structureClipboard } from "../../../support/buildClipboard";
 
+const dimensionId = asDimensionId("minecraft:overworld");
 const faces: readonly BlockFace[] = [
   "up",
   "down",
@@ -64,11 +65,7 @@ it("builds the same clipboard as the copy and cut literals", async () => {
       (a, b, facing, materialId, rawHandle) => {
         const box = cellBox(a, b);
         const material = blockStateOf(materialId);
-        const selection = selectionOf(
-          asDimensionId("minecraft:overworld"),
-          box,
-          material,
-        );
+        const selection = selectionOf(dimensionId, box, material);
         const handle = structureHandle(rawHandle);
         const copied = clipboardOf({ selection, facing, handle });
         expect(isBorrowed(copied)).toBe(false);
@@ -125,8 +122,7 @@ it("four facings give distinct turns, preserve volume and swap horizontal extent
         const clip = { ...copied, facing };
         const original = pasteTarget(
           clip,
-          block,
-          face,
+          { dimensionId, cell: block, face, facing: "east" },
           turnBetween(clip.facing, "east"),
         );
         const turns = new Set<number>();
@@ -135,9 +131,8 @@ it("four facings give distinct turns, preserve volume and swap horizontal extent
           turns.add(turn);
           const target = pasteTarget(
             clip,
-            block,
-            face,
-            turnBetween(clip.facing, facing),
+            { dimensionId, cell: block, face, facing },
+            turn,
           );
           expect(volume(target.box)).toBe(volume(original.box));
           expect(target.anchor).toEqual(target.box.min);
@@ -165,8 +160,7 @@ it("east-facing vertical-face targets reproduce the original positive-axis box",
       (clip, block, face) => {
         const { anchor, box } = pasteTarget(
           clip,
-          block,
-          face,
+          { dimensionId, cell: block, face, facing: "east" },
           turnBetween(clip.facing, "east"),
         );
         const offsets = {
@@ -211,7 +205,11 @@ it("uses the explicit turn for the footprint independently of the facing", async
       face,
       fc.constantFrom<QuarterTurn>(0, 1, 2, 3),
       (clip, block, face, turn) => {
-        const target = pasteTarget(clip, block, face, turn);
+        const target = pasteTarget(
+          clip,
+          { dimensionId, cell: block, face, facing: clip.facing },
+          turn,
+        );
         const near = anchorCell(block, face);
         expect(target.corner).toEqual(near);
         for (const axis of ["x", "y", "z"] as const) {
@@ -246,10 +244,18 @@ it("marks the rotated front and tapped column only for centered targets", async 
         const copied = { ...clip, facing };
         const centered = { ...copied, placement: centeredPlacement(2) };
         for (const face of faces) {
-          expect(pasteTarget(copied, block, face, turn)).not.toHaveProperty(
-            "front",
+          expect(
+            pasteTarget(
+              copied,
+              { dimensionId, cell: block, face, facing: copied.facing },
+              turn,
+            ),
+          ).not.toHaveProperty("front");
+          const target = pasteTarget(
+            centered,
+            { dimensionId, cell: block, face, facing: centered.facing },
+            turn,
           );
-          const target = pasteTarget(centered, block, face, turn);
           expect(target.front).toBe(
             worldFront(oppositeFacing(centered.facing), turn),
           );

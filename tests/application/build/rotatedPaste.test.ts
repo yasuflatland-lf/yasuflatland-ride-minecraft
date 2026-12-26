@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndPasting } from "../../../src/application/build/endPasting";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
@@ -56,8 +57,7 @@ function setup(block: Cell, turn: QuarterTurn) {
   store.calls.length = 0;
   const target = pasteTarget(
     clipboard,
-    block,
-    "up",
+    { ...tap, facing },
     turnBetween(clipboard.facing, facing),
   );
   const paste = new PasteAt(repo, world, feedback, store, players);
@@ -184,8 +184,7 @@ it("refuses a blocked cell inside only the rotated footprint without changing fl
       const e = setup(block, turn);
       const original = pasteTarget(
         e.clipboard,
-        block,
-        "up",
+        { dimensionId: overworld, cell: block, face: "up", facing: "east" },
         turnBetween(e.clipboard.facing, "east"),
       );
       const blocked = [...cellsOf(e.target.box)].find(
@@ -239,7 +238,8 @@ it("resets the turn on New copy, a completed copy and End pasting", async () => 
               selectionOf(overworld, e.source, stone),
               e.clipboard,
             );
-          if (action === "endPasting") new EndPasting(e.repo).execute(playerId);
+          if (action === "endPasting")
+            new EndPasting(e.repo, new HidePreview([])).execute(playerId);
           expect(e.session.pasteTurn).toBe(0);
           expect(new DescribeBuild(e.repo).execute(playerId).pasteTurn).toBe(0);
           if (action !== "completeCopy") {

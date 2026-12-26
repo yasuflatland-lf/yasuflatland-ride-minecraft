@@ -7,6 +7,7 @@ import { CopySelection } from "../../../src/application/build/copySelection";
 import { CutBox } from "../../../src/application/build/cutBox";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
 import { EndPasting } from "../../../src/application/build/endPasting";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { LeaveBuild } from "../../../src/application/build/leaveBuild";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
 import { PressGaps } from "../../../src/application/build/pressGaps";
@@ -28,13 +29,7 @@ import { buildFixture } from "../../support/buildFixture";
 import { tapBlock } from "../../support/buildSelection";
 import { selectBetween } from "../../support/buildSession";
 import { playerId, stone } from "../../support/buildValues";
-import {
-  FakeFeedback,
-  FakeSessions,
-  FakeTapTargets,
-  FakeWorld,
-  overworld,
-} from "./fakes";
+import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
 import { menuCasesFor } from "./fakes/menuChoices";
 import { FakeStructureStore } from "./fakes/structureStore";
 
@@ -383,13 +378,13 @@ it.each(["absent", "structure"] as const)(
               e.repo.get(playerId)?.startNewCopy();
             else {
               if (operation === "endPasting")
-                new EndPasting(e.repo).execute(playerId);
+                new EndPasting(e.repo, new HidePreview([])).execute(playerId);
               else if (operation === "leaveBuild")
-                new LeaveBuild(e.repo, new FakeTapTargets()).execute(playerId);
+                new LeaveBuild(e.repo, new HidePreview([])).execute(playerId);
               else {
                 new EndBuildSession(
                   e.repo,
-                  new FakeTapTargets(),
+                  new HidePreview([]),
                   new PressGaps(),
                 ).execute(playerId);
                 snapshotHandles = [];
@@ -454,7 +449,7 @@ it.each(["absent", "structure"] as const)(
           }
           new EndBuildSession(
             e.repo,
-            new FakeTapTargets(),
+            new HidePreview([]),
             new PressGaps(),
           ).execute(playerId);
           expect(e.structures.live.size).toBe(0);

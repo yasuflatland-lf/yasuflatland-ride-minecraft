@@ -14,6 +14,25 @@ export function loadedEntityIds(type: string): string[] {
   );
 }
 
+export function removeIfLoaded(entity: Entity): void {
+  try {
+    if (entity.isValid) entity.remove();
+  } catch {
+    // The entity can unload between discovery and removal.
+  }
+}
+
+export function removeUnowned(
+  typeId: string,
+  isOwned: (entityId: string) => boolean,
+): void {
+  for (const dimension of allDimensions()) {
+    for (const entity of dimension.getEntities({ type: typeId })) {
+      if (!isOwned(entity.id)) removeIfLoaded(entity);
+    }
+  }
+}
+
 /** An unavailable dimension or chunk leaves proximity unknown. */
 export function hasEntityNear(
   dimensionId: DimensionId,
