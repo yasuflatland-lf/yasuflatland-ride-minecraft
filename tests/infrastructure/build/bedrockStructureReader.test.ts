@@ -46,5 +46,16 @@ it("reads relative block types and skips throwing or missing permutations", () =
   expect(cells?.typeAt(cell)).toBeUndefined();
   expect(cells?.typeAt(cell)).toBeUndefined();
   expect(cells?.typeAt(cell)).toBe("minecraft:wooden_door");
+  const typeId = "minecraft:wooden_door";
+  const states = { upper_block_bit: true };
+  getBlockPermutation
+    .mockReturnValueOnce({ type: { id: typeId }, getAllStates: () => states })
+    .mockReturnValueOnce(undefined)
+    .mockImplementationOnce(() => {
+      throw new Error("unreadable");
+    });
+  expect(cells?.stateAt(cell)).toEqual({ typeId, states });
+  expect(cells?.stateAt(cell)).toBeUndefined();
+  expect(cells?.stateAt(cell)).toBeUndefined();
   expect(getBlockPermutation).toHaveBeenCalledWith(cell);
 });

@@ -13,7 +13,14 @@ export async function buildStructureSurvey(a: Arena): Promise<Outcome> {
   const y = a.gy;
   const room = a.box(20, y, 20, 24, y + 2, 24);
   const events = system.afterEvents.scriptEventReceive;
-  let reply: { front: string | null; cells: number; ticks: number } | undefined;
+  let reply:
+    | {
+        front: string | null;
+        cells: number;
+        ticks: number;
+        ghosts: number | "tooMany";
+      }
+    | undefined;
   const listener = events.subscribe((event) => {
     if (event.id !== TEST_SURVEY_RESULT_EVENT) return;
     const result = JSON.parse(event.message);
@@ -55,7 +62,10 @@ export async function buildStructureSurvey(a: Arena): Promise<Outcome> {
       await waitUntil(40, () => reply !== undefined);
       check(reply !== undefined, `No survey reply for ${token}`);
       check(
-        reply.front === "north" && reply.cells === 75 && reply.ticks === 1,
+        reply.front === "north" &&
+          reply.cells === 75 &&
+          reply.ticks === 1 &&
+          reply.ghosts === 57,
         `Unexpected survey: ${JSON.stringify(reply)}`,
       );
       return { pass: true, detail: "Survey found the north door" };
