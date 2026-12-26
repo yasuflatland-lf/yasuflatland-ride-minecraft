@@ -3,8 +3,12 @@ import { expect, it, vi } from "vitest";
 import type { ListStructures } from "../../../src/application/build/listStructures";
 import type { MenuChoices } from "../../../src/application/build/menuChoices";
 import { blockStateOf } from "../../../src/domain/build/blockState";
+import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
-import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
+import {
+  borrowedClipboard,
+  frontOf,
+} from "../../../src/domain/build/clipboard/clipboard";
 import {
   buildMenu,
   contentsMenu,
@@ -33,7 +37,7 @@ import {
   startAt,
 } from "../../support/buildSession";
 import { playerId, stone } from "../../support/buildValues";
-import { overworld } from "./fakes";
+import { cellKey, overworld } from "./fakes";
 import { from, setupMenuChoices, to } from "./fakes/menuChoices";
 
 const command = { playerId };
@@ -703,5 +707,98 @@ it.each([
       entry === "endPaste" ? [[playerId]] : [],
     );
     expect(session.flow.kind).toBe(entry === "endPaste" ? "idle" : "pasteAim");
+  },
+);
+
+function aimForMenu(borrowed: boolean) {
+  const context = setupMenuChoices();
+  const { session, structures } = context;
+  const box = cellBox(from, from);
+  const copied = structureClipboard(box, () => stone, structures);
+  if (borrowed) {
+    session.loadStructure(
+      borrowedClipboard({
+        name: copied.contents.handle,
+        size: copied.size,
+        front: "south",
+        lift: 4,
+      }),
+    );
+  } else {
+    session.completeCopy(selectionOf(overworld, box, stone), copied);
+  }
+  return context;
+}
+
+it.each([false, true])(
+  "checks the current target before confirming a menu choice with borrowed=%s",
+  (borrowed) => {
+    const {
+      session,
+      choices,
+      cases,
+      refresh,
+      refreshAfterPaste,
+      world,
+      structures,
+    } = aimForMenu(borrowed);
+    const place = vi.spyOn(structures, "place");
+    const target = cellOf({ ...from, y: from.y + 1 + (borrowed ? 4 : 0) });
+    const open = () =>
+      borrowed ? choices.openPlacer(playerId) : choices.openPaste(playerId);
+    const choose = () =>
+      borrowed
+        ? choices.tryChoosePlacer(playerId, "placeHere")
+        : choices.choosePaste(playerId, "pasteHere");
+    const tap = () => session.tapPaste(blockTapOf(overworld, from), 0, "east");
+    tap();
+    expect(open()[0]?.id).toBe(borrowed ? "placeHere" : "pasteHere");
+    session.pasted();
+    expect(choose()).toBe(borrowed ? undefined : false);
+    expect(cases.confirmPaste.confirm).not.toHaveBeenCalled();
+    expect(place).not.toHaveBeenCalled();
+    expect(refreshAfterPaste).not.toHaveBeenCalled();
+
+    tap();
+    const clipboard = session.clipboard;
+    const flow = session.flow;
+    world.protectedCells.add(cellKey(target));
+    expect(choose()).toBe(borrowed ? "done" : true);
+    expect(cases.confirmPaste.confirm).toHaveReturnedWith("refused");
+    expect(place).not.toHaveBeenCalled();
+    expect(session.clipboard).toBe(clipboard);
+    expect(session.flow).toEqual(flow);
+    expect(refreshAfterPaste).not.toHaveBeenCalled();
+    world.protectedCells.clear();
+    cases.confirmPaste.confirm.mockClear();
+    expect(choose()).toBe(borrowed ? "done" : true);
+    expect(place).toHaveBeenCalledTimes(1);
+    expect(world.stateAt(overworld, target)).toEqual(stone);
+    expect(cases.confirmPaste.confirm).toHaveBeenCalledExactlyOnceWith({
+      playerId,
+      tick,
+    });
+    expect(refreshAfterPaste).toHaveBeenCalledExactlyOnceWith(playerId);
+    expect(refresh).not.toHaveBeenCalled();
+  },
+);
+
+it.each([false, true])(
+  "turns and remembers the front through a full cycle with target %s",
+  (hasTarget) => {
+    const { choices, session, memory, refresh } = aimForMenu(true);
+    if (hasTarget) session.tapPaste(blockTapOf(overworld, from), 0, "north");
+    const handle = session.clipboard?.contents.handle;
+    for (const front of ["east", "north", "west", "south"]) {
+      expect(choices.choosePlacer(playerId, "rotate")).toBe("placer");
+      expect(session.clipboard && frontOf(session.clipboard)).toBe(front);
+      expect(memory.remember).toHaveBeenLastCalledWith(handle, {
+        front,
+        lift: 4,
+      });
+      expect(refresh).toHaveBeenLastCalledWith(playerId);
+    }
+    expect(memory.remember).toHaveBeenCalledTimes(4);
+    expect(refresh).toHaveBeenCalledTimes(4);
   },
 );

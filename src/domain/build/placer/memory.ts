@@ -2,8 +2,9 @@ import { clamp } from "../../shared/vec";
 import { FACINGS, type Facing } from "../rotation/facing";
 import { BUILD_SPEC } from "../spec";
 
-export type Placement = Readonly<{ front: Facing; lift: number }>;
-export const DEFAULT_PLACEMENT: Placement = { front: "south", lift: 0 };
+export type Placement = Readonly<{ front: Facing | undefined; lift: number }>;
+export const DEFAULT_FRONT: Facing = "south";
+export const DEFAULT_PLACEMENT: Placement = { front: undefined, lift: 0 };
 export type PlacerMemoryState = readonly (Placement & {
   readonly name: string;
   readonly typed: boolean;
@@ -49,9 +50,10 @@ export function encodePlacerMemory(state: PlacerMemoryState): string {
   return JSON.stringify(
     state.map(({ name, front, lift, typed }) => [
       name,
-      front,
+      front ?? "",
       lift,
       typed ? 1 : 0,
+      1,
     ]),
   );
 }
@@ -69,19 +71,20 @@ export function decodePlacerMemory(raw: unknown): PlacerMemoryState {
   const seen = new Set<string>();
   for (const tuple of parsed) {
     if (!Array.isArray(tuple)) continue;
-    const [name, front, lift, typed] = tuple;
+    const [name, front, lift, typed, version] = tuple;
+    const unset = version === 1 ? front === "" : front === DEFAULT_FRONT;
     if (
       typeof name !== "string" ||
       !name ||
       seen.has(name) ||
-      !FACINGS.includes(front) ||
+      (!unset && !FACINGS.includes(front)) ||
       !Number.isInteger(lift)
     )
       continue;
     seen.add(name);
     entries.push({
       name,
-      front,
+      front: unset ? undefined : front,
       typed: typed === 1,
       lift: clamp(lift, -BUILD_SPEC.placeLiftLimit, BUILD_SPEC.placeLiftLimit),
     });

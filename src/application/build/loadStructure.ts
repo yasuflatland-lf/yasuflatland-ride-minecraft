@@ -1,4 +1,5 @@
 import { borrowedClipboard } from "../../domain/build/clipboard/clipboard";
+import { DEFAULT_FRONT } from "../../domain/build/placer/memory";
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { PlayerId } from "../../domain/shared/ids";
 import type { BuildFeedback } from "./ports/feedback";
@@ -26,9 +27,11 @@ export class LoadStructure {
       this.feedback.showMessage(playerId, { message: "structureNotFound" });
       return "notFound";
     }
+    const { front, lift } = this.memory.placementOf(info.name);
     const clipboard = borrowedClipboard({
       ...info,
-      ...this.memory.placementOf(info.name),
+      front: front ?? DEFAULT_FRONT,
+      lift,
     });
     const session = this.repo.getOrCreate(playerId);
     let result: "loaded" | "busy" = "busy";

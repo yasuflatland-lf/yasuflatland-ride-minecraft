@@ -3,6 +3,7 @@ import type { DimensionId } from "../../shared/ids";
 import type { Vec3 } from "../../shared/vec";
 import { type CellBox, cellBox, edgePoints } from "../box";
 import type { PasteTarget } from "../clipboard/clipboard";
+import type { PastePlacement } from "../clipboard/placement";
 import { cornerMarkerEdges, type MarkerEdge } from "../cornerMarker";
 import { liveHeightBox } from "../flow/heightFlow";
 import { type BuildFlow, dimensionOf } from "../flow/state";
@@ -17,6 +18,7 @@ import { stairPreviewPoints } from "./stairPreview";
 
 export interface PreviewSet {
   startMarker: MarkerEdge[];
+  tapMarker: MarkerEdge[];
   endMarker: MarkerEdge[];
   sharedMarker: MarkerEdge[];
   shape: Vec3[];
@@ -32,7 +34,11 @@ export interface PreviewAim {
   playerDimension?: DimensionId;
   end?: Cell;
   height?: number;
-  pasteTarget?: Pick<PasteTarget, "box" | "corner" | "front">;
+  pasteTarget?: Readonly<
+    Pick<PasteTarget, "box" | "corner" | "front"> & {
+      placement: PastePlacement["kind"];
+    }
+  >;
 }
 
 /**
@@ -118,6 +124,7 @@ export function previewModel(
 ): { dimensionId: DimensionId | undefined; set: PreviewSet } {
   const set: PreviewSet = {
     startMarker: [],
+    tapMarker: [],
     endMarker: [],
     sharedMarker: [],
     shape: [],
@@ -182,7 +189,9 @@ export function previewModel(
     case "pasteAim":
       if (aim.pasteTarget) {
         set.startMarker = cornerMarkerEdges(aim.pasteTarget.corner);
-        const { box, front } = aim.pasteTarget;
+        const { box, front, placement } = aim.pasteTarget;
+        if (placement === "corner" && flow.spot)
+          set.tapMarker = cornerMarkerEdges(flow.spot.cell);
         if (front) set.pasteFront = frontEdge(box, front);
         const { horizontal, vertical } = pasteOutline(
           box,

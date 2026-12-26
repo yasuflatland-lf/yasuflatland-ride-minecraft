@@ -104,7 +104,7 @@ interface Reply {
     start?: { cell: Cell; dimensionId: string; material: BlockState };
     taps?: { from: Cell; to: Cell };
     selection?: { box: BoxBounds };
-    tap?: { cell: Cell };
+    spot?: { cell: Cell };
   };
   mode?: boolean;
   sessionPresent?: boolean;
@@ -1513,8 +1513,8 @@ export function buildPasteMenu(a: Arena): Promise<Outcome> {
     );
     const withHistory = await checkState(f, "pasteAim", true);
     check(
-      withHistory.pasteMenu.join() === "newCopy,endPaste,cancel",
-      "Paste menu with history must have exactly three ordered entries",
+      withHistory.pasteMenu.join() === "pasteHere,newCopy,endPaste,cancel",
+      "Paste here must come first while the target is shown",
     );
     await pasteInto(f, target);
     await checkState(f, "pasteAim", true);
@@ -1528,6 +1528,28 @@ export function buildPasteMenu(a: Arena): Promise<Outcome> {
       "Paste menu changed after Undo",
     );
     await f.edit("undo");
+  });
+}
+
+export function buildPasteMenuPlace(a: Arena): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    await copyLine(f);
+    try {
+      const expected = snapshot(f, f.region(2, 1, 1));
+      const target = pasteTarget(f, f.cell(12, 0, 12), 2, 1, 1);
+      await f.pressBlock(target.anchor, "up", 0);
+      check(unchanged(f, target.cells, target.before), "Tap wrote blocks");
+      const pasted = await f.menu("paste", "pasteHere");
+      check(
+        pasted.offered === true && pasted.message === "editDoneCount",
+        "Paste here failed",
+      );
+      check(unchanged(f, target.cells, expected), "Copied blocks missing");
+      await f.edit("undo");
+      check(unchanged(f, target.cells, target.before), "Undo failed");
+    } finally {
+      await f.menu("paste", "endPaste");
+    }
   });
 }
 
@@ -1612,7 +1634,7 @@ export function buildUndoItemPaste(a: Arena): Promise<Outcome> {
       unchanged(f, target.cells, target.before),
       "Undo did not restore the area",
     );
-    check(!undone.flow.tap, "Undo kept a paste target");
+    check(!undone.flow.spot, "Undo kept a paste target");
     await checkState(f, "pasteAim", true);
     f.hold(true);
     await pasteStep(f, aimed.x, aimed.y, aimed.z, "up");
@@ -1839,7 +1861,7 @@ export function buildPasteUndoRepeat(a: Arena): Promise<Outcome> {
     await f.pressBlock(next, "up", 0);
     const undone = await f.edit("undo");
     check(
-      undone.flow.kind === "pasteAim" && !undone.flow.tap,
+      undone.flow.kind === "pasteAim" && !undone.flow.spot,
       "Undo did not clear the next target",
     );
     check(
@@ -2152,7 +2174,7 @@ export function buildPasteStaysAiming(a: Arena): Promise<Outcome> {
       "up",
     );
     check(
-      placed.flow.kind === "pasteAim" && !placed.flow.tap,
+      placed.flow.kind === "pasteAim" && !placed.flow.spot,
       "Paste kept a target or selected the box",
     );
     await checkState(f, "pasteAim", true);

@@ -23,13 +23,10 @@ export class PressPasteAim {
     const session = this.repo.get(playerId);
     if (session?.flow.kind !== "pasteAim" || !session.clipboard)
       return "ignored";
-    const facing = session.flow.facing ?? this.facing.facingOf(playerId);
+    const facing = session.flow.spot?.facing ?? this.facing.facingOf(playerId);
     if (session.tapPaste(tap, quietTicks, facing) !== "confirm")
       return "ignored";
-    return this.commit(
-      { ...cmd, dimensionId: tap.dimensionId },
-      session.flow.tap,
-    );
+    return this.commit({ ...cmd, dimensionId: tap.dimensionId });
   }
 
   execute(
@@ -60,24 +57,50 @@ export class PressPasteAim {
     }
     if (!placing && !cmd.sneaking) return "menu";
     if (!isDeliberate(cmd.quietTicks)) return "ignored";
-    return this.commit(cmd, session.flow.tap);
+    return this.commit(cmd);
   }
 
-  private commit(
-    cmd: PastePress & { dimensionId: DimensionId },
-    tap: BlockTap | undefined,
-  ): "pasted" | "refused" | "ignored" {
+  hasTarget(playerId: PlayerId, tick: number): boolean {
+    const dimensionId = this.spotDimension(playerId);
+    return (
+      dimensionId !== undefined &&
+      this.resolveTarget.execute({ playerId, dimensionId, tick }).kind ===
+        "target"
+    );
+  }
+
+  confirm(cmd: {
+    playerId: PlayerId;
+    tick: number;
+  }): "pasted" | "refused" | "ignored" {
+    const dimensionId = this.spotDimension(cmd.playerId);
+    if (dimensionId === undefined) {
+      this.feedback.showMessage(cmd.playerId, { message: "pasteTapPosition" });
+      return "ignored";
+    }
+    return this.commit({ ...cmd, dimensionId });
+  }
+
+  private spotDimension(playerId: PlayerId): DimensionId | undefined {
+    const session = this.repo.get(playerId);
+    if (session?.flow.kind === "pasteAim" && session.clipboard)
+      return session.flow.spot?.dimensionId;
+    return undefined;
+  }
+
+  private commit(cmd: {
+    playerId: PlayerId;
+    tick: number;
+    dimensionId: DimensionId;
+  }): "pasted" | "refused" | "ignored" {
     const { playerId, dimensionId, tick } = cmd;
     // Re-probe before committing in case the ground changed since the preview.
-    const result = tap
-      ? this.resolveTarget.execute({
-          playerId,
-          dimensionId,
-          tick,
-          tap,
-          fresh: true,
-        })
-      : { kind: "noTarget" as const };
+    const result = this.resolveTarget.execute({
+      playerId,
+      dimensionId,
+      tick,
+      fresh: true,
+    });
     if (result.kind === "noTarget") {
       this.feedback.showMessage(playerId, { message: "pasteTapPosition" });
       return "ignored";

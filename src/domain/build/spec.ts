@@ -10,6 +10,9 @@ export const BUILD_SPEC = Object.freeze({
   placerNameMaxLength: 128,
   placerMemoryLimit: 64,
   placerAnnouncedMemoryLimit: 400, // four full packs of 100 structures to bound memory use by broken or hostile packs
+  // On the dev BDS, 99 percent of survey steps took 9 ms or less at this budget.
+  // See "Structure survey" in docs/specs/build-tools.md.
+  scanCellsPerTick: 1_024,
   placeLiftLimit: 64,
   reach: 64, // blocks along the view ray before an aim counts as air
   // The spike confirmed taps at 3 blocks. Five is an unmeasured starting value

@@ -1,4 +1,7 @@
-import type { BuildMessageId } from "../../application/build/ports/feedback";
+import type {
+  BuildMessageId,
+  BuildMode,
+} from "../../application/build/ports/feedback";
 
 import type { PressRole } from "../../domain/build/flow/press";
 
@@ -38,8 +41,7 @@ export const BUILD_MESSAGE: Readonly<
     | "heightAimSize"
     | "heightSize"
     | "pasteInactive"
-    | "placeReady"
-    | "pasteReady"
+    | BuildMode["kind"]
     | "sneakingPrefix"
     | "undoHint",
     string
@@ -51,8 +53,10 @@ export const BUILD_MESSAGE: Readonly<
   building: "yasu_build.message.building",
   pasteInactive: "yasu_build.message.paste_inactive",
   structureNotFound: "yasu_build.message.structure_not_found",
-  placeReady: "yasu_build.message.place_ready",
+  placeShown: "yasu_build.message.place_shown",
+  placeHidden: "yasu_build.message.place_hidden",
   pasteReady: "yasu_build.message.paste_ready",
+  pasteAimed: "yasu_build.message.paste_aimed",
   sneakingPrefix: "yasu_build.message.sneaking_prefix",
   pasteTapPosition: "yasu_build.message.paste_tap_position",
   heightSize: "yasu_build.message.height_size",
@@ -99,6 +103,8 @@ export const LIST_STRUCTURES_EVENT = buildId("list_structures");
 export const BUILD_FORM = {
   placerTitle: "yasu_build.form.placer_title",
   placerLift: "yasu_build.form.placer_lift",
+  placeHere: "yasu_build.form.place_here",
+  rotate: "yasu_build.form.rotate",
   raise: "yasu_build.form.raise",
   lower: "yasu_build.form.lower",
   chooseStructure: "yasu_build.form.choose_structure",
@@ -148,6 +154,7 @@ export const BUILD_FORM = {
   fill: "yasu_build.form.fill",
   copy: "yasu_build.form.copy",
   endPaste: "yasu_build.form.end_paste",
+  pasteHere: "yasu_build.form.paste_here",
   newCopy: "yasu_build.form.new_copy",
   undo: "yasu_build.form.undo",
   clear: "yasu_build.form.clear_selection",

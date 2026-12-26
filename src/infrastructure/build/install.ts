@@ -48,6 +48,7 @@ import { TapStairGoal } from "../../application/build/tapStairGoal";
 import { UndoEdit } from "../../application/build/undoEdit";
 import { UpdateBuildModes } from "../../application/build/updateBuildModes";
 import type { SpaceCheck } from "../../application/shared/ports/space";
+import { StructureScan } from "../../domain/build/placer/scan";
 import { BUILD_SPEC } from "../../domain/build/spec";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
@@ -62,6 +63,7 @@ import { BedrockFeedback } from "./bedrock/bedrockFeedback";
 import { BedrockGhosts } from "./bedrock/bedrockGhosts";
 import { BedrockGroundProbe } from "./bedrock/bedrockGroundProbe";
 import { BedrockStructureCatalog } from "./bedrock/bedrockStructureCatalog";
+import { bedrockStructureReader } from "./bedrock/bedrockStructureReader";
 import { BedrockStructureStore } from "./bedrock/bedrockStructureStore";
 import { BedrockTapTargets } from "./bedrock/bedrockTapTargets";
 import { BedrockBuildMenus } from "./bedrock/buildMenus";
@@ -198,7 +200,17 @@ export function installBuild(deps: {
   const catalog = new BedrockStructureCatalog();
   const listStructures = new ListStructures(catalog, memory, announced);
   const loadStructure = new LoadStructure(repo, catalog, memory, feedback);
+  const pressPasteAim = new PressPasteAim(
+    repo,
+    cases.pasteAt,
+    feedback,
+    resolveTarget,
+    facing,
+  );
+  const rotatePasteAim = new RotatePasteAim(repo, memory, feedback);
   const menuCases = {
+    confirmPaste: pressPasteAim,
+    rotatePaste: rotatePasteAim,
     listStructures,
     liftPlacement: new LiftPlacement(repo, memory),
     loadStructure,
@@ -210,16 +222,11 @@ export function installBuild(deps: {
     blocks,
     feedback,
     refresh: (id, tick = system.currentTick) => preview.refresh(id, tick),
+    currentTick: () => system.currentTick,
+    refreshAfterPaste: (id) =>
+      preview.refreshAfterPastePress(id, system.currentTick),
   });
   const menus = new BedrockBuildMenus(repo, menuChoices);
-  const pressPasteAim = new PressPasteAim(
-    repo,
-    cases.pasteAt,
-    feedback,
-    resolveTarget,
-    facing,
-  );
-  const rotatePasteAim = new RotatePasteAim(repo, memory, feedback);
   const pressUndo = new PressUndo(
     new StepBackSelection(repo, feedback),
     cases.undo,
@@ -296,5 +303,11 @@ export function installBuild(deps: {
       loadStructure,
       structures: ports.structures,
       onPlayerLeave,
+      openSurvey(handle) {
+        const cells = bedrockStructureReader.open(handle);
+        if (!cells) return undefined;
+        const { x, y, z } = cells.size;
+        return { scan: new StructureScan(cells), cells: x * y * z };
+      },
     });
 }

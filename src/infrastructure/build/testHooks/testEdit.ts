@@ -254,14 +254,8 @@ export function registerTestEdit(
                 ? { front: frontOf(clipboard), lift: liftOf(clipboard) }
                 : {}),
               pasteReadyDegrees:
-                mode?.kind === "pasteReady" ? mode.degrees : undefined,
-              ...(mode?.kind === "placeReady"
-                ? {
-                    placeReadyName: mode.name,
-                    placeReadySize: mode.size,
-                    placeReadyDegrees: mode.degrees,
-                  }
-                : {}),
+                mode && "degrees" in mode ? mode.degrees : undefined,
+              placeMode: mode && "name" in mode ? mode : undefined,
             }),
           );
           return;
@@ -352,7 +346,7 @@ export function replyWhenSettled({
         count: last?.count,
         skippedCount: last?.skippedCount,
         undoHints: messages.hints(playerId),
-        pasteReadyDegrees: mode?.degrees,
+        pasteReadyDegrees: mode && "degrees" in mode ? mode.degrees : undefined,
         ticks: system.currentTick - started,
       }),
     );

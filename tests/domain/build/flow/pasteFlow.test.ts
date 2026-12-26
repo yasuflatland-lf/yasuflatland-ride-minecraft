@@ -97,7 +97,13 @@ it("offers ordered paste entries independent of history and never paste or endPa
           expect(entries).not.toContain("endPaste");
           expect(entries).not.toContain("paste");
           expect(entries.includes("undo")).toBe(history);
-          expect(pasteMenu().map(({ id }) => id)).toEqual([
+          expect(pasteMenu(false).map(({ id }) => id)).toEqual([
+            "newCopy",
+            "endPaste",
+            "cancel",
+          ]);
+          expect(pasteMenu(true).map(({ id }) => id)).toEqual([
+            "pasteHere",
             "newCopy",
             "endPaste",
             "cancel",
@@ -148,15 +154,18 @@ it("retaps preserve the first facing and manual turn until paste clears the targ
       (a, b, manualTurn, first, second) => {
         const initial = { ...beginPasteAim(), manualTurn };
         const tap = blockTapOf(dimensionId, cellOf(a), "east");
-        const moved = blockTapOf(dimensionId, cellOf(b), "up");
-        const next = tapPasteAim(
-          tapPasteAim(initial, tap, first),
-          moved,
-          second,
-        );
-        expect(next).toEqual({ ...initial, tap: moved, facing: first });
+        const aimed = tapPasteAim(initial, tap, first);
+        expect(aimed.spot).toStrictEqual({ ...tap, facing: first });
+        expect(Object.isFrozen(aimed.spot)).toBe(true);
+        const moved = blockTapOf(dimensionId, cellOf({ ...b, x: a.x + 1 }));
+        const next = tapPasteAim(aimed, moved, second);
+        expect(next).toStrictEqual({
+          ...initial,
+          spot: { ...moved, facing: first },
+        });
+        expect(next.spot).not.toHaveProperty("face");
         expect(Object.isFrozen(next)).toBe(true);
-        expect(afterPaste(next)).toEqual(initial);
+        expect(afterPaste(next)).toStrictEqual(initial);
       },
     ),
   );
@@ -176,7 +185,9 @@ it("keeps the original face when a deliberate retap confirms the same block", ()
   expect(session.tapPaste(original, 0, "north")).toBe("set");
   expect(session.tapPaste(retap, quiet, "east")).toBe("ignored");
   expect(session.tapPaste(retap, quiet + 1, "east")).toBe("confirm");
-  expect(session.flow).toMatchObject({ tap: original, facing: "north" });
+  expect(session.flow).toMatchObject({
+    spot: { ...original, facing: "north" },
+  });
 });
 
 it("rotates immutably through four turns while keeping facing", async () => {
@@ -185,7 +196,11 @@ it("rotates immutably through four turns while keeping facing", async () => {
       quarterTurn,
       fc.constantFrom(...FACINGS),
       (manualTurn, facing) => {
-        const initial = { ...beginPasteAim(), manualTurn, facing };
+        const initial = tapPasteAim(
+          { ...beginPasteAim(), manualTurn },
+          blockTapOf(dimensionId, cellOf({ x: 0, y: 0, z: 0 })),
+          facing,
+        );
         let aim: PasteAim = initial;
         for (let i = 1; i <= 4; i++) {
           const previous = aim;
@@ -193,7 +208,7 @@ it("rotates immutably through four turns while keeping facing", async () => {
           expect(aim).not.toBe(previous);
           expect(Object.isFrozen(aim)).toBe(true);
           expect(aim.manualTurn).toBe((manualTurn + i) % 4);
-          expect(aim.facing).toBe(facing);
+          expect(aim.spot?.facing).toBe(facing);
         }
         expect(aim).toEqual(initial);
         expect(initial.manualTurn).toBe(manualTurn);

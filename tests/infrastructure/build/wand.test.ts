@@ -334,7 +334,7 @@ it.each([false, true])(
     f.interact(start);
     f.use();
     f.flush();
-    expect(f.flow()).toMatchObject({ kind: "pasteAim", tap: { cell: start } });
+    expect(f.flow()).toMatchObject({ kind: "pasteAim", spot: { cell: start } });
     expect(menus.showPasteMenu).not.toHaveBeenCalled();
     expect(f.onPasted).not.toHaveBeenCalled();
 
@@ -419,7 +419,7 @@ it("cancels breaks and taps a borrowed structure with the placer, keeping the ai
   expect(f.interact().cancel).toBe(true);
   f.use();
   f.flush();
-  expect(f.flow()).toMatchObject({ kind: "pasteAim", tap: { cell: start } });
+  expect(f.flow()).toMatchObject({ kind: "pasteAim", spot: { cell: start } });
   expect(menus.showPasteMenu).not.toHaveBeenCalled();
   fakeBedrock.tick += BUILD_SPEC.pressDebounceTicks + 1;
   f.use();
