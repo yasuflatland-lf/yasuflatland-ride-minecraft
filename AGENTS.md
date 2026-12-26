@@ -44,7 +44,7 @@ pnpm test:game     # run impacted scenarios on the running dev BDS in 4 lanes lo
 # GAME_TEST_MANUAL=1 also runs scenarios that require manual player input or observation (skipped by default).
 # GAME_TEST_LANES=<1..8> sets the lane count; 1 runs serially.
 # GAME_TEST_SHARD=2/4 runs one CI slice; CI runs every scenario that needs no player in 4 shards plus one 4-lane job.
-# The 98 of 295 scenarios that need a connected player are skipped in CI; run them locally with a player and GAME_TEST_ALL=1. The six manual setup scenarios also require GAME_TEST_MANUAL=1.
+# The 99 of 302 scenarios that need a connected player are skipped in CI; run them locally with a player and GAME_TEST_ALL=1. The six manual setup scenarios also require GAME_TEST_MANUAL=1.
 # GAME_TEST_BASE=<ref> overrides the merge base.
 # GAME_TEST_FEATURES=<tags> runs those comma-separated feature tags.
 # GAME_TEST_AT=<0..7> runs inside one lane, for converting scenarios (defaults to serial).

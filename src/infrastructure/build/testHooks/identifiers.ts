@@ -1,5 +1,6 @@
 import { buildId as id } from "../identifiers";
 
+export const TEST_GHOSTS_EVENT = /* @__PURE__ */ id("test_ghosts");
 export const TEST_TAP_EVENT = /* @__PURE__ */ id("test_tap");
 export const TEST_TAP_TARGET_EVENT = /* @__PURE__ */ id("test_tap_target");
 export const TEST_INPUT_EVENT = /* @__PURE__ */ id("test_input");

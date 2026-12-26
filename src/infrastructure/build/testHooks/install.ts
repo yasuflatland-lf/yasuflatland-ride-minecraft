@@ -5,6 +5,7 @@ import type { ListStructures } from "../../../application/build/listStructures";
 import type { LoadStructure } from "../../../application/build/loadStructure";
 import type { MenuChoices } from "../../../application/build/menuChoices";
 import type { OpenSelectionMenu } from "../../../application/build/openSelectionMenu";
+import type { Ghosts } from "../../../application/build/ports/ghosts";
 import type { PressUndo } from "../../../application/build/pressUndo";
 import type { PressWand } from "../../../application/build/pressWand";
 import type { ShowPreview } from "../../../application/build/showPreview";
@@ -26,6 +27,7 @@ import { recordMessages } from "./recordMessages";
 import { TestAimReader } from "./testAim";
 import { registerTestTap } from "./testCorner";
 import { registerTestEdit } from "./testEdit";
+import { registerTestGhosts } from "./testGhosts";
 import { registerTestInput } from "./testInput";
 import { registerTestMode } from "./testMode";
 import { registerTestPress } from "./testPress";
@@ -40,6 +42,7 @@ export interface BuildTestHookParts {
   aim: BedrockAimReader;
   aimOverrides: Map<PlayerId, AimOverride>;
   preview: ShowPreview;
+  ghosts: Ghosts;
   tapTargets: BedrockTapTargets;
   pressTapTarget: (player: Player, entityId: string, defer?: boolean) => void;
   pressWand: PressWand;
@@ -66,6 +69,7 @@ export function installBuildTestHooks(ctx: BuildTestHookParts): void {
   });
 
   registerTestInput(testAim);
+  registerTestGhosts(ctx.ghosts);
   registerTestTapTarget(ctx.tapTargets, ctx.pressTapTarget);
   registerTestTap(
     ctx.repo,

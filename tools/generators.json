@@ -177,6 +177,12 @@
       "reads": []
     },
     {
+      "script": "gen_ghost_textures.py",
+      "args": ["packs/yasu_ride_rp"],
+      "outputs": ["packs/yasu_ride_rp/textures/entity/yasu_build/ghost_*.png"],
+      "reads": []
+    },
+    {
       "script": "gen_build_particles.py",
       "args": ["packs/yasu_ride_rp"],
       "outputs": ["packs/yasu_ride_rp/textures/yasu_build/marker_particle.png"],

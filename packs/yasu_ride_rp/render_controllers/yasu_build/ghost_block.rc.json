@@ -1,0 +1,55 @@
+{
+  "format_version": "1.8.0",
+  "render_controllers": {
+    "controller.render.yasu_build.ghost_block": {
+      "arrays": {
+        "textures": {
+          "Array.looks": [
+            "Texture.door_lower",
+            "Texture.door_upper",
+            "Texture.glass",
+            "Texture.white",
+            "Texture.orange",
+            "Texture.magenta",
+            "Texture.light_blue",
+            "Texture.yellow",
+            "Texture.lime",
+            "Texture.pink",
+            "Texture.gray",
+            "Texture.light_gray",
+            "Texture.cyan",
+            "Texture.purple",
+            "Texture.blue",
+            "Texture.brown",
+            "Texture.green",
+            "Texture.red",
+            "Texture.black",
+            "Texture.plant",
+            "Texture.wood",
+            "Texture.stone",
+            "Texture.brick",
+            "Texture.earth",
+            "Texture.water",
+            "Texture.common"
+          ]
+        },
+        "geometries": {
+          "Array.shapes": [
+            "Geometry.cube",
+            "Geometry.bottom_half",
+            "Geometry.top_half",
+            "Geometry.panel_edge",
+            "Geometry.panel_middle"
+          ]
+        }
+      },
+      "geometry": "Array.shapes[query.property('yasu_build:shape')]",
+      "materials": [
+        {
+          "*": "Material.default"
+        }
+      ],
+      "textures": ["Array.looks[query.property('yasu_build:look')]"]
+    }
+  }
+}
