@@ -28,6 +28,7 @@ export type PlainMessage =
   | "spawnGlassRefused"
   | "nothingToUndo"
   | "pasteFailed"
+  | "pasteIncomplete"
   | "pasteBlocked"
   | "rotateBlocked"
   | "rotateFailed"

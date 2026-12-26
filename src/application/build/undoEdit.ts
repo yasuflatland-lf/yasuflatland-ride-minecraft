@@ -63,7 +63,7 @@ export class UndoEdit {
         )
       )
         return;
-      if (!snapshotEdit.rollback(box, handle, { retainOnFailure: true })) {
+      if (!snapshotEdit.rollback(box, handle)) {
         session.putBackUndo(entry);
         this.log.warn(`Snapshot undo failed for ${playerId}: ${handle}`);
         this.feedback.showMessage(playerId, { message: "undoFailed" });

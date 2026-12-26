@@ -17,7 +17,6 @@ interface PreflightCheck {
 
 interface RollbackOptions {
   readonly clearEntities?: false;
-  readonly retainOnFailure?: true;
   readonly discardWithSnapshot?: StructureHandle;
 }
 
@@ -102,7 +101,7 @@ export class SnapshotEdit {
     if (options.clearEntities !== false)
       this.structures.clearEntities(dimensionId, box);
     const placed = this.structures.place(handle, dimensionId, box.min);
-    if (placed || !options.retainOnFailure) {
+    if (placed) {
       if (options.discardWithSnapshot !== undefined)
         this.structures.discard(options.discardWithSnapshot);
       this.structures.discard(handle);

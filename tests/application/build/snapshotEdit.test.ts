@@ -155,7 +155,7 @@ it("commits the snapshot and queues the evicted handle for release", () => {
   });
 });
 
-it("rolls back with the operation's entity clearing and handle retention policy", async () => {
+it("discards the snapshot and any paired handle only after restoration succeeds", async () => {
   await fc.assert(
     fc.property(
       boxes,
@@ -172,14 +172,13 @@ it("rolls back with the operation's entity clearing and handle retention policy"
           operation === "cut"
             ? ({
                 clearEntities: false,
-                retainOnFailure: true,
                 discardWithSnapshot: source,
               } as const)
             : operation === "rotate"
               ? { discardWithSnapshot: source }
               : undefined;
         expect(edit.rollback(box, snapshot, options)).toBe(placed);
-        const retained = operation === "cut" && !placed;
+        const retained = !placed;
         expect(structures.calls).toEqual([
           ...(operation === "cut"
             ? []

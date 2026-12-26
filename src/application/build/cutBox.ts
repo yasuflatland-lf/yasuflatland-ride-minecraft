@@ -68,7 +68,6 @@ export class CutBox implements BoxAction {
       !cleared &&
       edit.rollback(box, snapshot, {
         clearEntities: false,
-        retainOnFailure: true,
         discardWithSnapshot: handle,
       })
     ) {
