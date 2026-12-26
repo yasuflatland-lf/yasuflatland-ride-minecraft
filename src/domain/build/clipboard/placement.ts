@@ -1,7 +1,6 @@
-import { anchorCell, type BlockFace } from "../../shared/blockFace";
+import { anchorCell } from "../../shared/blockFace";
 import { type Cell, cellOf } from "../../shared/cells";
 import type { CellBox, Size } from "../box";
-import type { Facing } from "../rotation/facing";
 import type { QuarterTurn } from "../rotation/quarterTurn";
 import {
   type AnchorCorner,
@@ -10,6 +9,7 @@ import {
   turnCorner,
 } from "./anchorCorner";
 import { centeredBox } from "./centered";
+import type { PasteSpot } from "./spot";
 
 export type PastePlacement =
   | Readonly<{ kind: "corner"; anchor: AnchorCorner }>
@@ -30,15 +30,13 @@ export function cornerPlacement(anchor: AnchorCorner): PastePlacement {
 export function aimedBox(
   placement: PastePlacement,
   size: Size,
-  block: Cell,
-  face: BlockFace,
+  spot: PasteSpot,
   turn: QuarterTurn,
-  facing: Facing,
 ): CellBox {
   if (placement.kind === "centered")
-    return centeredBox(block, size, facing, placement.lift);
+    return centeredBox(spot.cell, size, spot.facing, placement.lift);
   return boxAtCorner(
-    anchorCell(block, face),
+    anchorCell(spot.cell, spot.face ?? "up"),
     size,
     turnCorner(placement.anchor, turn),
   );
