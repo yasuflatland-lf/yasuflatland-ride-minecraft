@@ -8,9 +8,13 @@ import {
 import { BUILD_NAMESPACE } from "../identifiers";
 import { TEST_SURVEY_EVENT, TEST_SURVEY_RESULT_EVENT } from "./identifiers";
 
-export type OpenSurvey = (
-  handle: StructureHandle,
-) => { readonly scan: StructureScan; readonly cells: number } | undefined;
+export type OpenSurvey = (handle: StructureHandle) =>
+  | {
+      readonly scan: StructureScan;
+      readonly cells: number;
+      countGhosts(): number | "tooMany";
+    }
+  | undefined;
 
 export function registerTestSurvey(open: OpenSurvey): void {
   system.afterEvents.scriptEventReceive.subscribe(
@@ -41,7 +45,7 @@ export function registerTestSurvey(open: OpenSurvey): void {
       const { token, name } = request;
       const survey = open(structureHandle(name));
       if (!survey) return;
-      const { scan, cells } = survey;
+      const { scan, cells, countGhosts } = survey;
       let ticks = 0;
       const run = system.runInterval(() => {
         ticks++;
@@ -49,7 +53,13 @@ export function registerTestSurvey(open: OpenSurvey): void {
         system.clearRun(run);
         system.sendScriptEvent(
           TEST_SURVEY_RESULT_EVENT,
-          JSON.stringify({ token, front: scan.front ?? null, cells, ticks }),
+          JSON.stringify({
+            token,
+            front: scan.front ?? null,
+            cells,
+            ticks,
+            ghosts: countGhosts(),
+          }),
         );
       }, 1);
     },

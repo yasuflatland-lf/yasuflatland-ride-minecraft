@@ -48,8 +48,10 @@ import { TapStairGoal } from "../../application/build/tapStairGoal";
 import { UndoEdit } from "../../application/build/undoEdit";
 import { UpdateBuildModes } from "../../application/build/updateBuildModes";
 import type { SpaceCheck } from "../../application/shared/ports/space";
+import { placedGhosts } from "../../domain/build/ghost/block";
 import { StructureScan } from "../../domain/build/placer/scan";
 import { BUILD_SPEC } from "../../domain/build/spec";
+import { cellOf } from "../../domain/shared/cells";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
 import { consoleLogger } from "../shared/consoleLogger";
@@ -316,8 +318,22 @@ export function installBuild(deps: {
       openSurvey(handle) {
         const cells = bedrockStructureReader.open(handle);
         if (!cells) return undefined;
-        const { x, y, z } = cells.size;
-        return { scan: new StructureScan(cells), cells: x * y * z };
+        const size = cells.size;
+        const scan = new StructureScan(cells, {
+          findFront: true,
+          ghostLimit: BUILD_SPEC.ghostLimit,
+        });
+        const origin = cellOf({ x: 0, y: 0, z: 0 });
+        return {
+          scan,
+          cells: size.x * size.y * size.z,
+          countGhosts() {
+            const blocks = scan.ghosts;
+            return blocks === "tooMany"
+              ? blocks
+              : placedGhosts(blocks, size, 0, origin).length;
+          },
+        };
       },
     });
 }
