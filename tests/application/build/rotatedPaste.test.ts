@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndPasting } from "../../../src/application/build/endPasting";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
@@ -239,7 +240,8 @@ it("resets the turn on New copy, a completed copy and End pasting", async () => 
               selectionOf(overworld, e.source, stone),
               e.clipboard,
             );
-          if (action === "endPasting") new EndPasting(e.repo).execute(playerId);
+          if (action === "endPasting")
+            new EndPasting(e.repo, new HidePreview([])).execute(playerId);
           expect(e.session.pasteTurn).toBe(0);
           expect(new DescribeBuild(e.repo).execute(playerId).pasteTurn).toBe(0);
           if (action !== "completeCopy") {

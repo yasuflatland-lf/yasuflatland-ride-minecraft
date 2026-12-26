@@ -18,6 +18,7 @@ import { CutBox } from "../../application/build/cutBox";
 import { EditJobs } from "../../application/build/editJobs";
 import { EndBuildSession } from "../../application/build/endBuildSession";
 import { EndPasting } from "../../application/build/endPasting";
+import { HidePreview } from "../../application/build/hidePreview";
 import { LeaveBuild } from "../../application/build/leaveBuild";
 import { LiftPlacement } from "../../application/build/liftPlacement";
 import { ListStructures } from "../../application/build/listStructures";
@@ -114,6 +115,7 @@ export function installBuild(deps: {
   const aim = new BedrockAimReader(aimOverrides);
   const onPlayerLeave = new Set<(id: PlayerId) => void>();
   const tapTargets = new BedrockTapTargets();
+  const hidePreview = new HidePreview([tapTargets]);
   system.run(() => tapTargets.sweep());
   const resolveTarget = new ResolvePasteTarget(repo, new BedrockGroundProbe());
   const pasteDebounce = new Debounces<PlayerId>(BUILD_SPEC.pasteRepeatTicks);
@@ -123,8 +125,8 @@ export function installBuild(deps: {
   );
   const debounce = new Debounces<PlayerId>(BUILD_SPEC.pressDebounceTicks);
   const pressGaps = new PressGaps();
-  const endSession = new EndBuildSession(repo, tapTargets, pressGaps);
-  const modes = new UpdateBuildModes(repo, new LeaveBuild(repo, tapTargets));
+  const endSession = new EndBuildSession(repo, hidePreview, pressGaps);
+  const modes = new UpdateBuildModes(repo, new LeaveBuild(repo, hidePreview));
   const players = new BedrockBuildPlayers();
   const facing = new BedrockFacingReader();
   const jobs = new EditJobs(repo, blocks, feedback, consoleLogger, players);
@@ -154,7 +156,7 @@ export function installBuild(deps: {
     chooseBoxStep: new ChooseBoxStep(repo, actions, feedback, facing),
     fill: new ConfirmShape(repo, feedback, jobs),
     copy: new CopySelection(repo, copyBox, feedback, facing),
-    endPasting: new EndPasting(repo),
+    endPasting: new EndPasting(repo, hidePreview),
     pasteAt: new PasteAt(repo, blocks, feedback, ports.structures, players),
     chooseHeighted,
     chooseSideCylinder: new ChooseSideCylinder(
