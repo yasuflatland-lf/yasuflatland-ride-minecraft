@@ -15,7 +15,7 @@ import {
   sameBlockState,
 } from "../../domain/build/blockState";
 import type { BlockTap } from "../../domain/build/blockTap";
-import { type CellBox, cellBox } from "../../domain/build/box";
+import { boxWithHeight, type CellBox, cellBox } from "../../domain/build/box";
 import { centeredBox } from "../../domain/build/clipboard/centered";
 import type { Clipboard } from "../../domain/build/clipboard/clipboard";
 import { buildMenu } from "../../domain/build/flow/menu";
@@ -94,6 +94,7 @@ interface Reply {
   timedOut?: boolean;
   flow: {
     kind: string;
+    freshEnd?: true;
     liveHeight?: number;
     goalTap?: BlockTap;
     staircase?: Staircase;
@@ -1236,30 +1237,43 @@ export function buildTapTargetPress(a: Arena): Promise<Outcome> {
   return withTapTargetAim(a, true, async (f, targets) => {
     const press = () =>
       system.sendScriptEvent(TEST_TAP_TARGET_EVENT, f.player.name);
+    const checkTarget = (cell: Cell) => {
+      const [target, extra] = targets();
+      check(
+        target !== undefined &&
+          extra === undefined &&
+          distanceSq(target.location, cellCenter(cell)) === 0,
+        "expected one target at the second endpoint",
+      );
+    };
     const start = f.cell(0, 1, 3);
     f.block(start).setType("minecraft:stone");
     await setTapTargetStart(f, start);
     await wait(BUILD_SPEC.outlineInterval + 1);
     const cell = aimedTapTargetCell(f);
     check(cell.y === start.y, "target must be level with the first tap");
-    const [target, extra] = targets();
-    check(
-      target !== undefined &&
-        extra === undefined &&
-        distanceSq(target.location, cellCenter(cell)) === 0,
-      "expected one target at the aimed endpoint",
-    );
+    checkTarget(cell);
     press();
     press();
     await wait(1);
-    const base = (await f.mode()).flow;
+    const line = await f.mode();
+    checkSelection(line, cellBox(start, cell), "targeted line");
+    // A second accepted press would open the root menu and clear freshEnd.
     check(
-      base.kind === "baseHeight" &&
-        base.taps?.to !== undefined &&
-        sameCell(base.taps?.to, cell),
+      line.flow.freshEnd === true &&
+        line.flow.taps !== undefined &&
+        sameCell(line.flow.taps.to, cell),
       "the repeated press did not fix just the targeted endpoint",
     );
 
+    // A level virtual endpoint can only form a line. Script both corners
+    // to reach baseHeight with the target at the stored second tap.
+    await f.tap("clear");
+    await setTapTargetStart(f, start);
+    const end = f.cell(1, 1, 0);
+    f.block(end).setType("minecraft:air");
+    const base = (await f.tap("air", end)).flow;
+    check(base.kind === "baseHeight", "rectangle did not start height aiming");
     await f.lookSettled(-90, -35);
     await wait(BUILD_SPEC.outlineInterval + 1);
     const raised = (await f.mode()).flow;
@@ -1269,13 +1283,12 @@ export function buildTapTargetPress(a: Arena): Promise<Outcome> {
         raised.liveHeight > (base.liveHeight ?? 0),
       "looking up did not raise the live outline",
     );
+    checkTarget(end);
     press();
     await wait(1);
-    const fixed = (await f.mode()).flow;
-    check(
-      fixed.kind === "selected" &&
-        fixed.selection?.box.max.y ===
-          Math.min(start.y, cell.y) + raised.liveHeight - 1,
+    checkSelection(
+      await f.mode(),
+      boxWithHeight(cellBox(start, end), raised.liveHeight),
       "the next target press did not confirm the live height",
     );
   });
@@ -1325,11 +1338,19 @@ export function buildRefusals(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const cells = f.region(5, 5, 5);
     for (const c of cells) f.block(c).setType("minecraft:air");
-    await f.select(f.cell(100, 10, 100));
+    const side = Math.floor(Math.sqrt(BUILD_SPEC.maxVolume)) + 1;
+    f.block(f.cell()).setType("minecraft:stone");
+    await f.tap("block");
+    const span = await f.tap("air", f.cell(side - 1, 10, side - 1));
+    checkSelection(
+      span,
+      { min: f.cell(), max: f.cell(side - 1, 0, side - 1) },
+      "over-limit footprint after the height clamp",
+    );
     const before = snapshot(f, cells);
     const large = await f.menu("shape", "fill");
     check(
-      large.message === "tooLarge" && (large.count ?? 0) > BUILD_SPEC.maxVolume,
+      large.message === "tooLarge" && large.count === side * side,
       "over-limit fill accepted",
     );
     check(unchanged(f, cells, before), "over-limit fill wrote blocks");
