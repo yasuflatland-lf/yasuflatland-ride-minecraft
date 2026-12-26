@@ -13,7 +13,7 @@ export class SurveyStructures {
     PlayerId,
     {
       handle: StructureHandle;
-      result: StructureScan | readonly GhostBlock[] | "tooMany" | undefined;
+      scan: StructureScan | readonly GhostBlock[] | "tooMany" | undefined;
     }
   >();
 
@@ -30,7 +30,7 @@ export class SurveyStructures {
     const cells = this.reader.open(handle);
     this.scans.set(playerId, {
       handle,
-      result:
+      scan:
         cells &&
         new StructureScan(cells, {
           findFront: isReading(clipboard),
@@ -46,10 +46,10 @@ export class SurveyStructures {
       contents?.kind !== "borrowed" ||
       contents.reading ||
       entry?.handle !== contents.handle ||
-      entry.result instanceof StructureScan
+      entry.scan instanceof StructureScan
     )
       return undefined;
-    return entry.result;
+    return entry.scan;
   }
 
   step(): PlayerId[] {
@@ -66,10 +66,10 @@ export class SurveyStructures {
       ) {
         this.scans.delete(playerId);
       } else if (
-        entry.result instanceof StructureScan ||
-        entry.result === undefined
+        entry.scan instanceof StructureScan ||
+        entry.scan === undefined
       ) {
-        pending.push({ playerId, session, entry, scan: entry.result });
+        pending.push({ playerId, session, entry, scan: entry.scan });
       }
     }
     let count = pending.length;
@@ -80,7 +80,7 @@ export class SurveyStructures {
         const finished = scan.step(budget);
         remaining -= budget - scan.remainingBudget;
         if (!finished) continue;
-        entry.result = scan.ghosts;
+        entry.scan = scan.ghosts;
       } else {
         this.scans.delete(playerId);
       }

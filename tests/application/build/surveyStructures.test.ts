@@ -213,3 +213,25 @@ it("has no ghosts when opening fails", () => {
   survey.step();
   expect(survey.ghostsOf(playerId)).toBeUndefined();
 });
+
+it("finds a late entrance without reading more states after ghost overflow", () => {
+  const states = vi.fn(stateAt);
+  const size = { x: 32, y: 4, z: 32 };
+  const { survey, session } = setup(() => ({
+    size,
+    typeAt: ({ x, y, z }) => {
+      if (y < 2) return "minecraft:glass";
+      if (y === 3 && x === 16 && z === 0) return "minecraft:wooden_door";
+      return "minecraft:oak_slab";
+    },
+    stateAt: states,
+  }));
+  expect(size.x * size.z * 2).toBeGreaterThan(BUILD_SPEC.ghostLimit);
+  expect(survey.step()).toEqual([]);
+  expect(survey.step()).toEqual([]);
+  expect(survey.step()).toEqual([]);
+  expect(survey.step()).toEqual([playerId]);
+  expect(session.clipboard && frontOf(session.clipboard)).toBe("north");
+  expect(survey.ghostsOf(playerId)).toBe("tooMany");
+  expect(states).not.toHaveBeenCalled();
+});
