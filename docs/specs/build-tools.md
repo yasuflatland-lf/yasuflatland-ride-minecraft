@@ -23,6 +23,7 @@
 - Source: [0262](../adr/0262-tap-to-place-the-build-wand-paste-box-and-stair-goal.md)
 - Source: [0272](../adr/0272-place-loaded-structures-centered-in-front-of-the-player.md)
 - Source: [0274](../adr/0274-structure-packs-announce-their-structures-by-script-event.md)
+- Source: [0275](../adr/0275-preview-structures-with-one-entity-per-block.md)
 - Excluded: [0205](../adr/0205-structured-adr-metadata-and-current-specs.md): defines the documentation format and checks, not build behavior
 - Excluded: [0180](../adr/0180-a-wide-bulldozer-blade.md): extends the Building Tools group with Wide Blade; switch behavior belongs to the bulldozer spec
 - Excluded: [0181](../adr/0181-a-road-paver-on-the-bulldozer.md): extends the Building Tools group with Road Paver; paving and switch behavior belong to the bulldozer spec
@@ -386,6 +387,17 @@ The resource pack also generates original radar-style warp art with `tools/gen_w
 
 ## Open issues
 
+- ADR 0275 and the revised Decisions of ADRs 0262 and 0272 are not implemented yet. The rules above still describe the current behavior. The Structure Ghost Preview series has the following work left.
+  - #3344 distinguishes an unset front from south in placer memory and treats an old stored south as unset.
+  - #3345 reads a structure in slices and finds its front from the doors.
+  - #3346 adds Paste here and Place here for a shown target and Rotate 90° to the placer menu.
+  - #3347 changes the action bar hint with target visibility and marks the tapped block in yellow for a copied clipboard.
+  - #3348 adds the ghost block entity, its textures and shapes, owner visibility, the server-wide limit and cleanup.
+  - #3349 fixes the placement spot in front of the player at selection, moves it on any block tap instead of confirming, and marks the front with a yellow ground line.
+  - #3350 selects the blocks, looks and shapes for the preview and skips blocks enclosed by opaque cubes on all six sides.
+  - #3351 gives a remembered front priority and otherwise reads the structure to face the entrance toward the player. While reading, it shows a status message, hides the preview and refuses placement, turns and height changes.
+  - #3352 shows ghosts for a borrowed structure, keeps the outline until the preview is complete and removes the player's ghosts before the Undo snapshot.
+  - #3353 checks the preview on devices, including owner-only visibility and coverage of buildings about 64 blocks deep.
 - A hand-made pack that announces more than 100 resolvable structures is cut off at 100 rows without notice. Structure Pack Maker limits each pack to 100 structures. The first form also omits packs beyond the first 40 without notice.
 - ADR 0272 Decision 7 calls for evicting the least recently used structure. Placement memory evicts the least recently updated one. A successful typed load, Paste Rotate, Raise or Lower refreshes the entry. Loading from the list or placing the structure does not.
 - A typed structure name without a namespace of 117 to 128 characters loads, but its resolved identifier (`mystructure:` plus the name) exceeds `BUILD_SPEC.placerNameMaxLength`, so it never appears in later lists.
