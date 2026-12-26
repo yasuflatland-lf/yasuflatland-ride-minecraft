@@ -13,6 +13,7 @@ import { UpdateBuildModes } from "../../../src/application/build/updateBuildMode
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
+import { borrowedClipboard } from "../../../src/domain/build/clipboard/clipboard";
 import { cornerMarkerEdges } from "../../../src/domain/build/cornerMarker";
 import { previewModel } from "../../../src/domain/build/preview/preview";
 import {
@@ -22,6 +23,7 @@ import {
 } from "../../../src/domain/build/rotation/facing";
 import { selectionOf } from "../../../src/domain/build/selection";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
+import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { locksBoxHeight } from "../../../src/domain/build/volume/kind";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId, type PlayerId } from "../../../src/domain/shared/ids";
@@ -72,11 +74,12 @@ function setup(active = true) {
   const aim = vi.fn<AimReader["aim"]>();
   const targets = new FakeTapTargets();
   const syncTapTarget = new SyncTapTarget(blocks, targets);
+  const ground = new FakeGroundProbe();
   const preview = new ShowPreview(
     repo,
     feedback,
     { aim, dimensionOf: () => nether },
-    new ResolvePasteTarget(repo, new FakeGroundProbe()),
+    new ResolvePasteTarget(repo, ground),
     syncTapTarget,
     blocks,
   );
@@ -89,6 +92,7 @@ function setup(active = true) {
     targets,
     syncTapTarget,
     blocks,
+    ground,
   };
 }
 
@@ -574,7 +578,48 @@ it("idle after New copy draws no paste layers or hints with a held clipboard", a
   );
 });
 
-it("shows the paste hint, and shows the outline and white anchor marker after a tap", async () => {
+it("returns to the tap prompt when the target loses its ground", () => {
+  const { session, preview, feedback, ground } = setup();
+  const box = cellBox(start, end);
+  session.completeCopy(
+    selectionOf(overworld, box, AIR),
+    structureClipboard(box),
+  );
+  preview.refresh(playerId, 0);
+  session.tapPaste(blockTapOf(nether, end, "up"), 0, "east");
+  preview.refresh(playerId, 1);
+  ground.topOf = () => undefined;
+  preview.refresh(playerId, 1 + BUILD_SPEC.groundCacheTicks);
+  expect(feedback.modes.map(({ mode }) => mode.kind)).toEqual([
+    "pasteReady",
+    "pasteAimed",
+    "pasteReady",
+  ]);
+  expect(feedback.previews).toHaveLength(1);
+});
+
+it("shows the borrowed structure hint only while its target is visible", () => {
+  const { session, preview, feedback } = setup();
+  const name = structureHandle("mystructure:house");
+  const size = { x: 3, y: 2, z: 4 };
+  session.loadStructure(
+    borrowedClipboard({ name, size, front: "south", lift: 0 }),
+  );
+  preview.refresh(playerId, 0);
+  session.tapPaste(blockTapOf(nether, end, "up"), 0, "east");
+  preview.refresh(playerId, 1);
+  session.pasted();
+  preview.refresh(playerId, 2);
+  expect(feedback.modes.map(({ mode }) => mode)).toEqual([
+    { kind: "placeHidden", name, size },
+    { kind: "placeShown", name, size },
+    { kind: "placeHidden", name, size },
+  ]);
+  expect(feedback.previews).toHaveLength(1);
+  expect(feedback.previews[0]?.set.tapMarker).toEqual([]);
+});
+
+it("shows the paste hint and both markers after a tap", async () => {
   await fc.assert(
     fc.property(
       fc.integer({ min: 1, max: 5 }),
@@ -599,7 +644,7 @@ it("shows the paste hint, and shows the outline and white anchor marker after a 
           {
             playerId,
             mode: {
-              kind: "pasteReady",
+              kind: hit ? "pasteAimed" : "pasteReady",
               size: { x, y, z },
               blockCount: x * y * z,
               degrees: 0,
@@ -616,6 +661,7 @@ it("shows the paste hint, and shows the outline and white anchor marker after a 
           const set = feedback.previews[0]?.set;
           expect(set?.paste.length).toBeGreaterThan(0);
           expect((set?.pasteVertical.length ?? 0) > 0).toBe(y > 1);
+          expect(set?.tapMarker).toEqual(cornerMarkerEdges(end));
           expect(set?.startMarker).toEqual(
             cornerMarkerEdges(cellOf({ ...end, y: end.y + 1 })),
           );
@@ -652,6 +698,7 @@ it("outlines the rotated paste box at each heading", async () => {
         previewModel(session.flow, {
           blink: true,
           pasteTarget: {
+            placement: "corner",
             corner: cellOf({ x: 0, y: 65, z: 0 }),
             box: cellBox(anchor, cellOf(max)),
           },
@@ -704,6 +751,7 @@ it("refreshes only the requested player's rotated paste between outline ticks", 
       set: previewModel(e.session.flow, {
         blink: true,
         pasteTarget: {
+          placement: "corner",
           corner: cellOf({ x: 0, y: 65, z: 0 }),
           box: cellBox(
             cellOf({ x: 0, y: 65, z: 0 }),
@@ -757,7 +805,7 @@ it("shows the effective degrees for every facing and manual turn, including no t
         for (let press = 0; press <= 4; press++) {
           e.preview.refresh(playerId, 1);
           expect(e.feedback.modes.at(-1)?.mode).toEqual({
-            kind: "pasteReady",
+            kind: hit ? "pasteAimed" : "pasteReady",
             size: e.session.clipboard?.size,
             blockCount: e.session.clipboard?.blockCount,
             degrees: (expected + press * 90) % 360,

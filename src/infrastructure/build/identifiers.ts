@@ -1,4 +1,7 @@
-import type { BuildMessageId } from "../../application/build/ports/feedback";
+import type {
+  BuildMessageId,
+  BuildMode,
+} from "../../application/build/ports/feedback";
 
 import type { PressRole } from "../../domain/build/flow/press";
 
@@ -37,8 +40,7 @@ export const BUILD_MESSAGE: Readonly<
     | "heightAimSize"
     | "heightSize"
     | "pasteInactive"
-    | "placeReady"
-    | "pasteReady"
+    | BuildMode["kind"]
     | "sneakingPrefix"
     | "undoHint",
     string
@@ -50,8 +52,10 @@ export const BUILD_MESSAGE: Readonly<
   building: "yasu_build.message.building",
   pasteInactive: "yasu_build.message.paste_inactive",
   structureNotFound: "yasu_build.message.structure_not_found",
-  placeReady: "yasu_build.message.place_ready",
+  placeShown: "yasu_build.message.place_shown",
+  placeHidden: "yasu_build.message.place_hidden",
   pasteReady: "yasu_build.message.paste_ready",
+  pasteAimed: "yasu_build.message.paste_aimed",
   sneakingPrefix: "yasu_build.message.sneaking_prefix",
   pasteTapPosition: "yasu_build.message.paste_tap_position",
   heightSize: "yasu_build.message.height_size",

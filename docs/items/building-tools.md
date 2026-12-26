@@ -40,7 +40,9 @@ After a build, its bounds stay selected and available for Copy. Build Undo resto
 
 ## Utility menu and paste
 
-From idle, press the wand on air to open the utility menu for applicable Copy, Undo, and Clear selection actions. After Copy, aim at a block. The outline follows your aim and snaps to the ground under the clipboard footprint. Sneak and use the wand to paste, or use Paste Place. Repeat at another target as needed. [ADR 0203](../adr/0203-build-wand-paste-aiming.md)
+From idle, press the wand on air to open the utility menu for applicable Copy, Undo, and Clear selection actions. After Copy or Cut, tap a block to set the target. The yellow mark shows the block you tapped. The white cube marks the corner of the box after it snaps to the ground. Tap the yellow mark again after a short pause to paste, sneak and use the wand in air, or use Paste Place. Repeat at another target as needed. [ADR 0203](../adr/0203-build-wand-paste-aiming.md)
+
+The action bar shows the size, block count and rotation. When you see the outline, the hint tells you to tap the yellow mark again. If the tool finds no ground under the footprint, tap another block to show the outline.
 
 While aiming a copied clipboard, a plain wand air press opens New copy, End pasting, and Cancel. Use Build Undo to undo an edit from this mode. Ending paste, switching to an unrelated item, dying, or changing dimensions discards the clipboard. A protected overlap refuses the paste. Undo after a paste or cut restores the whole box, including chest contents and animals.
 
@@ -55,6 +57,8 @@ Copy takes everything in the box: blocks and air, chest and other container cont
 3. Use Paste Rotate until the side you want as the front faces you at the marked edge. Each press turns the structure clockwise by 90 degrees and remembers the new front.
 4. With Structure Placer or Selection Wand, use a plain air press to open the placer menu. Choose **Raise** or **Lower** to move the outline one block at a time. The menu reopens with the new height offset. Choose **Cancel** to return to aiming.
 5. Retap the same block after a short pause, or use Paste Place to confirm. Use Build Undo to restore the whole box, including chest contents and animals. Tap another block to place again, or open the placer menu in air and choose **End pasting**. **Choose another structure** opens the picker again.
+
+The action bar shows the structure name and size. After you choose a structure or place it, the hint asks you to tap a block to show the outline. While the outline is visible, tap a different block to move it. The marked front edge shows the turn.
 
 A placement that overlaps a vehicle or its space, a tent or its space, or a block laid by the add-on is refused as a whole. Otherwise, it replaces the whole destination box, including chests already there, and removes the animals and other entities in it first.
 
