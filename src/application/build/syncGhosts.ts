@@ -42,7 +42,8 @@ export class SyncGhosts {
       !dimensionId ||
       clipboard?.contents.kind !== "borrowed" ||
       !blocks ||
-      blocks === "tooMany"
+      blocks === "tooMany" ||
+      blocks.length === 0
     ) {
       this.ghosts.hide(playerId);
       return "none";

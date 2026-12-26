@@ -7,6 +7,7 @@ import { BedrockStructureCatalog } from "../../infrastructure/build/bedrock/bedr
 import { BedrockStructureStore } from "../../infrastructure/build/bedrock/bedrockStructureStore";
 import {
   BUILD_UNDO_TYPE,
+  GHOST_BLOCK_TYPE,
   PASTE_ROTATE_TYPE,
   STRUCTURE_PLACER_TYPE,
 } from "../../infrastructure/build/identifiers";
@@ -432,12 +433,20 @@ function previewStoneCube(
 ): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const expectGhosts = async (expected: number) => {
-      let count = 0;
+      let reported = 0;
+      let nearby = 0;
       for (let attempt = 0; attempt < 20; attempt++) {
-        count = (await f.state()).ghosts;
-        if (count === expected) return;
+        reported = (await f.state()).ghosts;
+        nearby = a.dim.getEntities({
+          type: GHOST_BLOCK_TYPE,
+          location: f.player.location,
+          maxDistance: 16,
+        }).length;
+        if (reported === expected && nearby === expected) return;
       }
-      throw new Error(`Expected ${expected} ghosts, saw ${count}`);
+      throw new Error(
+        `Expected ${expected} ghosts, state reported ${reported}, found ${nearby} nearby`,
+      );
     };
     const name = `mystructure:ghosts_${a.lane.index}_${system.currentTick}`;
     const start = f.cell();

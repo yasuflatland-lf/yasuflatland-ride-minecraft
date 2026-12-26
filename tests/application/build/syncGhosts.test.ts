@@ -92,11 +92,13 @@ it.each([
   "missing target",
   "copy",
   "unfinished",
+  "empty list",
   "tooMany",
   "missing dimension",
 ])("hides for %s", (reason) => {
   const { sync, show, hide, ghostsOf } = setup();
   if (reason === "unfinished") ghostsOf.mockReturnValue(undefined);
+  if (reason === "empty list") ghostsOf.mockReturnValue([]);
   if (reason === "tooMany") ghostsOf.mockReturnValue("tooMany");
   expect(
     sync.execute({
