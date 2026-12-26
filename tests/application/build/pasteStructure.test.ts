@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
@@ -18,7 +19,7 @@ import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { buildFixture } from "../../support/buildFixture";
-import { cellKey, FakeTapTargets, nether, overworld } from "./fakes";
+import { cellKey, nether, overworld } from "./fakes";
 
 const pastePlayerId = asPlayerId("paste");
 const handle = structureHandle("clipboard");
@@ -345,7 +346,7 @@ it("discards the clipboard and paste snapshot before removing the session, and t
         });
       const end = new EndBuildSession(
         e.repo,
-        new FakeTapTargets(),
+        new HidePreview([]),
         new PressGaps(),
       );
       end.execute(pastePlayerId);

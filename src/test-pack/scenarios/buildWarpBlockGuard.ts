@@ -1,6 +1,7 @@
 import type { Vector3 } from "@minecraft/server";
 import { CutBox } from "../../application/build/cutBox";
 import { EndBuildSession } from "../../application/build/endBuildSession";
+import { HidePreview } from "../../application/build/hidePreview";
 import type {
   BuildFeedback,
   BuildMessageId,
@@ -16,7 +17,6 @@ import { cellOf } from "../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../domain/shared/ids";
 import { BedrockBlockWorld } from "../../infrastructure/build/bedrock/bedrockBlockWorld";
 import { BedrockStructureStore } from "../../infrastructure/build/bedrock/bedrockStructureStore";
-import { BedrockTapTargets } from "../../infrastructure/build/bedrock/bedrockTapTargets";
 import { InMemorySessionRepository } from "../../infrastructure/build/persistence/inMemorySessionRepository";
 import { WARP_BLOCK_TYPE } from "../../infrastructure/warp/identifiers";
 import type { Arena } from "../arena";
@@ -106,7 +106,7 @@ export async function buildWarpBlockGuard(a: Arena): Promise<Outcome> {
   } catch (error) {
     check(String(error), false);
   } finally {
-    new EndBuildSession(repo, new BedrockTapTargets(), new PressGaps()).execute(
+    new EndBuildSession(repo, new HidePreview([]), new PressGaps()).execute(
       playerId,
     );
     structures.clearEntities(dimensionId, plan.union);
