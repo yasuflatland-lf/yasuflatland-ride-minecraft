@@ -3,10 +3,16 @@ export { PLANE_TOLERANCE } from "../support/modelFaces";
 export const MIN_OVERLAP_AREA = 1e-4;
 export const RGB_TOLERANCE = 12;
 
+const ghost = "textures/entity/yasu_build/ghost_common";
 const campingGear = "textures/blocks/yasu_ride/camping_gear";
 const entity = "textures/entity/yasu_ride";
 
 export const GEOMETRY_TEXTURES: Record<string, string> = {
+  "geometry.yasu_build.ghost_block.bottom_half": ghost,
+  "geometry.yasu_build.ghost_block.cube": ghost,
+  "geometry.yasu_build.ghost_block.panel_edge": ghost,
+  "geometry.yasu_build.ghost_block.panel_middle": ghost,
+  "geometry.yasu_build.ghost_block.top_half": ghost,
   "geometry.yasu_ride.alarm_clock": campingGear,
   "geometry.yasu_ride.beach_chair": `${entity}/beach_chair`,
   "geometry.yasu_ride.beach_parasol": `${entity}/beach_parasol`,

@@ -124,6 +124,7 @@ import {
   buildUnstuckFill,
   buildUnstuckNotTouched,
 } from "./buildFlow";
+import { buildGhostEntity, buildGhostSample } from "./buildGhost";
 import {
   buildGroundSnapCave,
   buildGroundSnapSlope,
@@ -151,6 +152,7 @@ import {
   buildStructureStoreHosted,
   buildStructureStoreUncopyable,
 } from "./buildStructureStore";
+import { buildStructureSurvey } from "./buildSurvey";
 import { buildBlockStates } from "./buildTools";
 import { buildWarpBlockGuard } from "./buildWarpBlockGuard";
 import {
@@ -601,6 +603,8 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_terrace: buildTerrace,
   build_stair_roofs: buildStairRoofs,
   build_flow_cancel: buildFlowCancel,
+  build_ghost_entity: buildGhostEntity,
+  build_ghost_sample: buildGhostSample,
   build_tap_target_follows: buildTapTargetFollows,
   build_tap_target_cleanup: buildTapTargetCleanup,
   build_tap_target_pointer: buildTapTargetPointer,
@@ -629,6 +633,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_paste_structure_decor: buildPasteStructureDecor,
   build_paste_anchor_corner: buildPasteAnchorCorner,
   build_placer_catalog: buildPlacerCatalog,
+  build_structure_survey: buildStructureSurvey,
   build_structure_announcement: buildStructureAnnouncement,
   build_placer_load: buildPlacerLoad,
   build_placer_memory: buildPlacerMemory,

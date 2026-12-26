@@ -5,6 +5,10 @@ import {
   isAddonEntityType,
 } from "../../../src/infrastructure/build/excludedEntityType";
 
+it("excludes ghost blocks even without a fleet match", () => {
+  expect(excludedEntityType(() => false)("yasu_build:ghost_block")).toBe(true);
+});
+
 it("excludes every entity in either add-on namespace and keeps fleet stand-ins", async () => {
   await fc.assert(
     fc.property(fc.string(), fc.boolean(), (suffix, fleet) => {

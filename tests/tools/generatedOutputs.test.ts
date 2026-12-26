@@ -104,6 +104,7 @@ gear = next(entry for entry in plan['generators'] if entry['script'] == 'gen_cam
 assert gear['reads'] == []
 handwritten = [
     'packs/yasu_ride_rp/models/blocks/yasu_ride/deck_floor.geo.json',
+    'packs/yasu_ride_rp/models/entity/yasu_build/ghost_block.geo.json',
     'packs/yasu_ride_rp/models/entity/yasu_ride/deck_seat.geo.json',
     'packs/yasu_ride_rp/models/entity/yasu_ride/stand_in.geo.json',
     'packs/yasu_ride_test_rp/models/entity/yasu_ride_test/rotation_probe.geo.json',
