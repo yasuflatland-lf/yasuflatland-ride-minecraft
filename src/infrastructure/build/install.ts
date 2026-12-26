@@ -196,7 +196,17 @@ export function installBuild(deps: {
   const catalog = new BedrockStructureCatalog();
   const listStructures = new ListStructures(catalog, memory, announced);
   const loadStructure = new LoadStructure(repo, catalog, memory, feedback);
+  const pressPasteAim = new PressPasteAim(
+    repo,
+    cases.pasteAt,
+    feedback,
+    resolveTarget,
+    facing,
+  );
+  const rotatePasteAim = new RotatePasteAim(repo, memory, feedback);
   const menuCases = {
+    confirmPaste: pressPasteAim,
+    rotatePaste: rotatePasteAim,
     listStructures,
     liftPlacement: new LiftPlacement(repo, memory),
     loadStructure,
@@ -208,16 +218,11 @@ export function installBuild(deps: {
     blocks,
     feedback,
     refresh: (id, tick = system.currentTick) => preview.refresh(id, tick),
+    currentTick: () => system.currentTick,
+    refreshAfterPaste: (id) =>
+      preview.refreshAfterPastePress(id, system.currentTick),
   });
   const menus = new BedrockBuildMenus(repo, menuChoices);
-  const pressPasteAim = new PressPasteAim(
-    repo,
-    cases.pasteAt,
-    feedback,
-    resolveTarget,
-    facing,
-  );
-  const rotatePasteAim = new RotatePasteAim(repo, memory, feedback);
   const pressUndo = new PressUndo(
     new StepBackSelection(repo, feedback),
     cases.undo,

@@ -78,7 +78,7 @@ export function installBuildTestHooks(ctx: BuildTestHookParts): void {
   registerTestMode(ctx.modes, ctx.repo);
   registerTestStructures(ctx.listStructures);
   registerTestSurvey(ctx.openSurvey);
-  const describe = new DescribeBuild(ctx.repo);
+  const describe = new DescribeBuild(ctx.repo, ctx.menuChoices);
   registerTestPress(ctx.routes, ctx.pressWand, describe, messages);
   registerTestEdit(
     ctx.menuChoices,

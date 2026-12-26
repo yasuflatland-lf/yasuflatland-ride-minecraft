@@ -2154,6 +2154,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
+    name: "build_paste_menu_place",
+    file: "buildFlow",
+    ticks: 100, // Estimate until the first BDS run.
+    features: ["build"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    vehicles: 0,
+  },
+  {
     name: "build_end_pasting_discards",
     file: "buildFlow",
     ticks: 80,
@@ -2778,6 +2788,16 @@ export const CATALOG: readonly ScenarioSpec[] = [
     name: "build_placer_flow",
     file: "buildPlacer",
     ticks: 160, // Estimate until the first BDS run.
+    features: ["build"],
+    isolation: "exclusive",
+    needsArena: true,
+    needsPlayer: true,
+    vehicles: 0,
+  },
+  {
+    name: "build_placer_menu_place",
+    file: "buildPlacer",
+    ticks: 120, // Estimate until the first BDS run.
     features: ["build"],
     isolation: "exclusive",
     needsArena: true,

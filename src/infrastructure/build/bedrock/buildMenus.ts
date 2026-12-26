@@ -13,8 +13,6 @@ import {
   type MenuEntry,
   type PasteEntryId,
   type PlacerEntryId,
-  pasteMenu,
-  placerMenu,
   type RootEntryId,
   type TerrainEntryId,
   type UtilityEntryId,
@@ -320,7 +318,7 @@ export class BedrockBuildMenus implements BuildMenus {
       const id = await chooseFromForm(
         player,
         BUILD_FORM.utilityTitle,
-        pasteMenu().map((entry) => ({
+        this.choices.openPaste(playerId).map((entry) => ({
           id: entry.id,
           textKey: menuLabel(entry),
         })),
@@ -341,7 +339,7 @@ export class BedrockBuildMenus implements BuildMenus {
     const id = await chooseFromForm(
       player,
       BUILD_FORM.placerTitle,
-      placerMenu().map((entry) => ({
+      this.choices.openPlacer(playerId).map((entry) => ({
         id: entry.id,
         textKey: menuLabel(entry),
       })),

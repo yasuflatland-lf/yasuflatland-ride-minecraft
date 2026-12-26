@@ -2,6 +2,7 @@ import type { Player, RawMessage } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
+import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import {
   borrowedClipboard,
@@ -42,6 +43,7 @@ import {
   endpoint,
   from,
   menuCasesFor,
+  menuUi,
   to,
 } from "../../application/build/fakes/menuChoices";
 import { OVERWORLD_RANGE } from "../../helpers/buildHeightRange";
@@ -160,6 +162,8 @@ function setup(
     {
       blocks: world,
       feedback,
+      ...menuUi(),
+      currentTick: () => engine.tick,
       refresh,
     },
   );
@@ -388,11 +392,17 @@ function menuCase(input: MenuState) {
       const clipboard = session.clipboard;
       if (!clipboard) throw new Error("Expected clipboard");
       if (clipboard.contents.kind !== "borrowed")
-        return form(paste, BUILD_FORM.utilityTitle, labels(pasteMenu()));
-      return form(paste, BUILD_FORM.placerTitle, labels(placerMenu()), [], {
-        translate: BUILD_FORM.placerLift,
-        with: [String(liftOf(clipboard))],
-      });
+        return form(paste, BUILD_FORM.utilityTitle, labels(pasteMenu(false)));
+      return form(
+        paste,
+        BUILD_FORM.placerTitle,
+        labels(placerMenu(false)),
+        [],
+        {
+          translate: BUILD_FORM.placerLift,
+          with: [String(liftOf(clipboard))],
+        },
+      );
     }
     default:
       throw new Error(`Unexpected flow ${flow.kind}`);
@@ -437,7 +447,7 @@ function exampleAnswers({ family }: MenuState): Response[] {
     return ["dismiss", "dismiss"];
   if (family.kind === "borrowed")
     return ["raise", "chooseStructure"].map((id) =>
-      placerMenu().findIndex((entry) => entry.id === id),
+      placerMenu(false).findIndex((entry) => entry.id === id),
     );
   if (family.kind === "structure" && family.page === "pack")
     return [1, "dismiss"];
@@ -802,7 +812,7 @@ it.each([true, false])(
     const clipboard = session.clipboard;
     if (history) addHistory(session, endpoint.selection);
     ui.answers.push({
-      selection: pasteMenu().findIndex(({ id }) => id === "newCopy"),
+      selection: pasteMenu(false).findIndex(({ id }) => id === "newCopy"),
     });
     await menus.showPasteMenu(player);
     expect(cases.undo.execute).not.toHaveBeenCalled();
@@ -1093,7 +1103,7 @@ function setupPlacer() {
 }
 
 it.each([
-  ["Cancel", { selection: 4 }],
+  ["Cancel", { selection: 5 }],
   ["dismissal", { canceled: true }],
 ] as const)(
   "closes the placer menu on %s and keeps aiming",
@@ -1101,7 +1111,7 @@ it.each([
     const { session, player, menus, cases } = setupPlacer();
     const clipboard = session.clipboard;
     // End pasting stops the loop if the form unexpectedly reopens.
-    ui.answers.push(answer, { selection: 3 });
+    ui.answers.push(answer, { selection: 4 });
     await menus.showPasteMenu(player);
     expect(ui.forms).toHaveLength(1);
     expect(session.flow.kind).toBe("pasteAim");
@@ -1112,9 +1122,27 @@ it.each([
   },
 );
 
+it.each([false, true])(
+  "reopens the placer after Rotate 90° with target %s",
+  async (hasTarget) => {
+    const { session, player, menus, cases } = setupPlacer();
+    if (hasTarget) session.tapPaste(blockTapOf(overworld, from), 0, "north");
+    ui.answers.push({ selection: hasTarget ? 1 : 0 }, { canceled: true });
+    await menus.showPasteMenu(player);
+    expect(cases.rotatePaste.execute).toHaveBeenCalledExactlyOnceWith({
+      playerId,
+    });
+    expect(ui.forms).toHaveLength(2);
+    for (const form of ui.forms) {
+      expect(form.heading).toEqual({ translate: BUILD_FORM.placerTitle });
+      expect(form.buttons).toEqual(labels(placerMenu(hasTarget)));
+    }
+  },
+);
+
 it("reopens with the raised lift and opens the picker under the same lock", async () => {
   const { player, menus, cases } = setupPlacer();
-  ui.answers.push({ selection: 0 }, { selection: 2 }, { selection: 0 });
+  ui.answers.push({ selection: 1 }, { selection: 3 }, { selection: 0 });
   await menus.showPasteMenu(player);
   expect(ui.forms).toHaveLength(3);
   for (const [index, lift] of ["4", "5"].entries()) {
@@ -1135,7 +1163,7 @@ it("reopens with the raised lift and opens the picker under the same lock", asyn
 
 it("stops without changing lift when the player leaves during the placer form", async () => {
   const { player, menus, cases } = setupPlacer();
-  ui.answers.push({ selection: 0 });
+  ui.answers.push({ selection: 1 });
   const pending = menus.showPasteMenu(player);
   Object.assign(player, { isValid: false });
   await pending;
