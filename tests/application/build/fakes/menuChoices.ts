@@ -8,6 +8,7 @@ import { ClearSelection } from "../../../../src/application/build/clearSelection
 import { CopyBox } from "../../../../src/application/build/copyBox";
 import { CutBox } from "../../../../src/application/build/cutBox";
 import { EndPasting } from "../../../../src/application/build/endPasting";
+import { HidePreview } from "../../../../src/application/build/hidePreview";
 import { LiftPlacement } from "../../../../src/application/build/liftPlacement";
 import { MenuChoices } from "../../../../src/application/build/menuChoices";
 import { OpenSelectionMenu } from "../../../../src/application/build/openSelectionMenu";
@@ -150,7 +151,9 @@ export function menuCasesFor(
     confirmTerrain: { execute: vi.fn() },
     copy: { execute: vi.fn() },
     endPasting: {
-      execute: vi.fn((cmd) => new EndPasting(repo).execute(cmd)),
+      execute: vi.fn((cmd) =>
+        new EndPasting(repo, new HidePreview([])).execute(cmd),
+      ),
     },
     undo: { execute: vi.fn() },
     clear: {

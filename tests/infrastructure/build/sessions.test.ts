@@ -3,6 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { CopyBox } from "../../../src/application/build/copyBox";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
 import { EndPasting } from "../../../src/application/build/endPasting";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { PressGaps } from "../../../src/application/build/pressGaps";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { cellBox } from "../../../src/domain/build/box";
@@ -100,9 +101,10 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
           expect(rotateDebounce.press(id, 0)).toBe(true);
           expect(undoDebounce.press(id, 0)).toBe(true);
           events.clear();
+          const hidePreview = { execute: vi.fn() };
           registerSessions(
-            new EndBuildSession(repo, new FakeTapTargets(), new PressGaps()),
-            new EndPasting(repo),
+            new EndBuildSession(repo, hidePreview, new PressGaps()),
+            new EndPasting(repo, hidePreview),
             debounce,
             pasteDebounce,
             rotateDebounce,
@@ -118,6 +120,7 @@ it("discards the clipboard and confirmed box on death and dimension change in ev
               deadEntity: { id, typeId: "minecraft:player" },
             },
           );
+          expect(hidePreview.execute).toHaveBeenCalledExactlyOnceWith(id);
           expect(session.flow).toEqual({ kind: "idle" });
           expect(session.clipboard).toBeUndefined();
           expect(structures.live.size).toBe(0);
@@ -166,13 +169,15 @@ it("ignores non-player deaths and drops the session, history and all debounces o
     material: blockStateOf("minecraft:stone"),
   });
   const targets = new FakeTapTargets();
+  const hidePreview = new HidePreview([targets]);
+  const hide = vi.spyOn(hidePreview, "execute");
   targets.show(id, { dimensionId: overworld, cell: at });
   const onPlayerLeave = vi.fn();
   const pressGaps = new PressGaps();
   pressGaps.note(id, 0);
   registerSessions(
-    new EndBuildSession(repo, targets, pressGaps),
-    new EndPasting(repo),
+    new EndBuildSession(repo, hidePreview, pressGaps),
+    new EndPasting(repo, hidePreview),
     debounce,
     pasteDebounce,
     rotateDebounce,
@@ -189,6 +194,7 @@ it("ignores non-player deaths and drops the session, history and all debounces o
   expect(rotateDebounce.press(id, 0)).toBe(true);
   expect(undoDebounce.press(id, 0)).toBe(true);
   events.fire("world.afterEvents.playerLeave", { playerId: id });
+  expect(hide).toHaveBeenCalledExactlyOnceWith(id);
   expect(repo.get(id)).toBeUndefined();
   expect(targets.placements.has(id)).toBe(false);
   expect(pressGaps.note(id, 0)).toBe(Number.POSITIVE_INFINITY);

@@ -30,6 +30,7 @@ import { registerTestInput } from "./testInput";
 import { registerTestMode } from "./testMode";
 import { registerTestPress } from "./testPress";
 import { registerTestStructures } from "./testStructures";
+import { type OpenSurvey, registerTestSurvey } from "./testSurvey";
 import { registerTestTapTarget } from "./testTapTarget";
 
 export interface BuildTestHookParts {
@@ -52,6 +53,7 @@ export interface BuildTestHookParts {
   listStructures: ListStructures;
   loadStructure: LoadStructure;
   structures: BedrockStructureStore;
+  openSurvey: OpenSurvey;
   onPlayerLeave: Set<(id: PlayerId) => void>;
 }
 
@@ -75,6 +77,7 @@ export function installBuildTestHooks(ctx: BuildTestHookParts): void {
   );
   registerTestMode(ctx.modes, ctx.repo);
   registerTestStructures(ctx.listStructures);
+  registerTestSurvey(ctx.openSurvey);
   const describe = new DescribeBuild(ctx.repo, ctx.menuChoices);
   registerTestPress(ctx.routes, ctx.pressWand, describe, messages);
   registerTestEdit(
