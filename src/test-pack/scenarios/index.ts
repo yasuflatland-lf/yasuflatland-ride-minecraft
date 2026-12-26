@@ -148,6 +148,7 @@ import {
   buildStructureStoreHosted,
   buildStructureStoreUncopyable,
 } from "./buildStructureStore";
+import { buildStructureSurvey } from "./buildSurvey";
 import { buildBlockStates } from "./buildTools";
 import { buildWarpBlockGuard } from "./buildWarpBlockGuard";
 import {
@@ -625,6 +626,7 @@ export const SCENARIOS: Readonly<Record<string, ScenarioRun>> = {
   build_paste_structure_decor: buildPasteStructureDecor,
   build_paste_anchor_corner: buildPasteAnchorCorner,
   build_placer_catalog: buildPlacerCatalog,
+  build_structure_survey: buildStructureSurvey,
   build_structure_announcement: buildStructureAnnouncement,
   build_placer_load: buildPlacerLoad,
   build_placer_memory: buildPlacerMemory,

@@ -47,6 +47,7 @@ import { TapStairGoal } from "../../application/build/tapStairGoal";
 import { UndoEdit } from "../../application/build/undoEdit";
 import { UpdateBuildModes } from "../../application/build/updateBuildModes";
 import type { SpaceCheck } from "../../application/shared/ports/space";
+import { StructureScan } from "../../domain/build/placer/scan";
 import { BUILD_SPEC } from "../../domain/build/spec";
 import { Debounces } from "../../domain/shared/debounce";
 import type { PlayerId } from "../../domain/shared/ids";
@@ -60,6 +61,7 @@ import { BedrockFacingReader } from "./bedrock/bedrockFacingReader";
 import { BedrockFeedback } from "./bedrock/bedrockFeedback";
 import { BedrockGroundProbe } from "./bedrock/bedrockGroundProbe";
 import { BedrockStructureCatalog } from "./bedrock/bedrockStructureCatalog";
+import { bedrockStructureReader } from "./bedrock/bedrockStructureReader";
 import { BedrockStructureStore } from "./bedrock/bedrockStructureStore";
 import { BedrockTapTargets } from "./bedrock/bedrockTapTargets";
 import { BedrockBuildMenus } from "./bedrock/buildMenus";
@@ -289,5 +291,11 @@ export function installBuild(deps: {
       loadStructure,
       structures: ports.structures,
       onPlayerLeave,
+      openSurvey(handle) {
+        const cells = bedrockStructureReader.open(handle);
+        if (!cells) return undefined;
+        const { x, y, z } = cells.size;
+        return { scan: new StructureScan(cells), cells: x * y * z };
+      },
     });
 }
