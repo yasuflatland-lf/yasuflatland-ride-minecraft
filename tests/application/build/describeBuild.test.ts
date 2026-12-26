@@ -1,5 +1,7 @@
 import * as fc from "fast-check";
 import { expect, it } from "vitest";
+import { MenuChoices } from "../../../src/application/build/menuChoices";
+import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { DescribeBuild } from "../../../src/infrastructure/build/testHooks/describeBuild";
@@ -13,7 +15,22 @@ import {
   startAt,
 } from "../../support/buildSession";
 import { playerId, stone } from "../../support/buildValues";
-import { FakeSessions, overworld } from "./fakes";
+import { FakeFeedback, FakeSessions, FakeWorld, overworld } from "./fakes";
+import {
+  from,
+  menuCasesFor,
+  menuUi,
+  setupMenuChoices,
+} from "./fakes/menuChoices";
+
+function describeFor(repo: FakeSessions) {
+  const choices = new MenuChoices(repo, menuCasesFor(repo), {
+    blocks: new FakeWorld(),
+    feedback: new FakeFeedback(),
+    ...menuUi(),
+  });
+  return new DescribeBuild(repo, choices);
+}
 
 it("reports every flow, clipboard presence and domain paste entries without changing the session", async () => {
   await fc.assert(
@@ -30,7 +47,7 @@ it("reports every flow, clipboard presence and domain paste entries without chan
       (cell, clipboard, history) => {
         const repo = new FakeSessions();
         const session = repo.getOrCreate(playerId);
-        const describe = new DescribeBuild(repo);
+        const describe = describeFor(repo);
         if (clipboard)
           holdClipboard(
             session,
@@ -97,9 +114,29 @@ it("reports every flow, clipboard presence and domain paste entries without chan
   );
 });
 
+it("reports Paste here only while the copied target is shown", () => {
+  const { repo, session, choices } = setupMenuChoices();
+  const describe = new DescribeBuild(repo, choices);
+  holdClipboard(session, structureClipboard(cellBox(from, from)));
+  session.resumePasteAim();
+  session.tapPaste(blockTapOf(overworld, from), 0, "east");
+  expect(describe.execute(playerId).pasteMenu).toEqual([
+    "pasteHere",
+    "newCopy",
+    "endPaste",
+    "cancel",
+  ]);
+  session.pasted();
+  expect(describe.execute(playerId).pasteMenu).toEqual([
+    "newCopy",
+    "endPaste",
+    "cancel",
+  ]);
+});
+
 it("describes a missing session as idle without creating it", () => {
   const repo = new FakeSessions();
-  const describe = new DescribeBuild(repo);
+  const describe = describeFor(repo);
   expect(describe.execute(playerId)).toEqual({
     flow: "idle",
     menuLevel: undefined,

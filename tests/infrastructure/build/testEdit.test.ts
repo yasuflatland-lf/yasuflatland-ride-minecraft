@@ -44,6 +44,7 @@ import {
 import {
   endpoint,
   menuCasesFor,
+  menuUi,
   selected,
 } from "../../application/build/fakes/menuChoices";
 import { FakeStructureStore } from "../../application/build/fakes/structureStore";
@@ -186,15 +187,20 @@ function snapshotHook() {
   const undoItem = vi.fn(() => "stepped" as const);
   type Args = Parameters<typeof registerTestEdit>;
   const memory = fakePlacerMemory();
-  registerTestEdit(
-    new MenuChoices(repo, menuCasesFor(repo), {
+  const choices = new MenuChoices(
+    repo,
+    menuCasesFor(repo, new FakeWorld(), memory),
+    {
       blocks: new FakeWorld(),
       feedback,
-      refresh: () => {},
-    }),
+      ...menuUi(),
+    },
+  );
+  registerTestEdit(
+    choices,
     { execute: undo } as unknown as Args[1],
     { execute: undoItem } as unknown as Args[2],
-    new DescribeBuild(repo),
+    new DescribeBuild(repo, choices),
     messages,
     repo,
     new EndBuildSession(repo, new HidePreview([]), new PressGaps()),

@@ -93,6 +93,7 @@ function setup(
     });
   };
   return {
+    press,
     repo,
     ground,
     structures,
@@ -108,6 +109,61 @@ function setup(
     execute,
   };
 }
+
+it("confirms on the tap tick in the spot dimension and probes ground again", async () => {
+  await fc.assert(
+    fc.property(cell, face, tick, (block, face, tick) => {
+      const e = setup(block, face, tick);
+      expect(e.press.hasTarget(playerId, tick)).toBe(true);
+      e.ground.topOf = (_x, _z, fromY) => fromY - 2;
+      expect(e.press.confirm({ playerId, tick })).toBe("pasted");
+      expect(e.start).toHaveBeenCalledExactlyOnceWith(
+        e.clipboard.contents.handle,
+        nether,
+        { ...e.target.anchor, y: e.target.anchor.y - 1 },
+        0,
+      );
+      expect(e.press.hasTarget(playerId, tick)).toBe(false);
+    }),
+  );
+});
+
+it("prompts for a tap when confirming without a spot, outside aiming or without a clipboard", () => {
+  const e = setup({ x: 0, y: 60, z: 0 }, "up", 0);
+  e.clearTarget();
+  for (const clear of [
+    () => {},
+    () => e.session.startNewCopy(),
+    () => e.session.endPasting(),
+  ]) {
+    clear();
+    expect(e.press.hasTarget(playerId, 0)).toBe(false);
+    expect(e.press.confirm({ playerId, tick: 0 })).toBe("ignored");
+    expect(e.feedback.messages.at(-1)?.message).toBe("pasteTapPosition");
+  }
+  expect(e.start).not.toHaveBeenCalled();
+});
+
+it("keeps the clipboard and spot on a protected cell or missing ground", async () => {
+  await fc.assert(
+    fc.property(cell, face, tick, (block, face, tick) => {
+      const e = setup(block, face, tick);
+      const flow = e.session.flow;
+      e.world.protectedCells.add(cellKey(e.target.anchor));
+      expect(e.press.confirm({ playerId, tick })).toBe("refused");
+      expect(e.feedback.messages.at(-1)?.message).toBe("pasteBlocked");
+      expect(e.session.flow).toBe(flow);
+      expect(e.session.clipboard).toBe(e.clipboard);
+      e.ground.topOf = () => undefined;
+      expect(e.press.confirm({ playerId, tick })).toBe("refused");
+      expect(e.feedback.messages.at(-1)?.message).toBe("noGround");
+      expect(e.press.hasTarget(playerId, tick)).toBe(false);
+      expect(e.session.flow).toBe(flow);
+      expect(e.session.clipboard).toBe(e.clipboard);
+      expect(e.start).not.toHaveBeenCalled();
+    }),
+  );
+});
 
 it("pastes at the tapped anchor and creates one undo record", async () => {
   await fc.assert(

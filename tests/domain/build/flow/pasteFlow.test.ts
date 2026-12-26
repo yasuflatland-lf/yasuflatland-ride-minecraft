@@ -97,7 +97,13 @@ it("offers ordered paste entries independent of history and never paste or endPa
           expect(entries).not.toContain("endPaste");
           expect(entries).not.toContain("paste");
           expect(entries.includes("undo")).toBe(history);
-          expect(pasteMenu().map(({ id }) => id)).toEqual([
+          expect(pasteMenu(false).map(({ id }) => id)).toEqual([
+            "newCopy",
+            "endPaste",
+            "cancel",
+          ]);
+          expect(pasteMenu(true).map(({ id }) => id)).toEqual([
+            "pasteHere",
             "newCopy",
             "endPaste",
             "cancel",

@@ -60,9 +60,39 @@ export class PressPasteAim {
     return this.commit(cmd);
   }
 
-  private commit(
-    cmd: PastePress & { dimensionId: DimensionId },
-  ): "pasted" | "refused" | "ignored" {
+  hasTarget(playerId: PlayerId, tick: number): boolean {
+    const dimensionId = this.spotDimension(playerId);
+    return (
+      dimensionId !== undefined &&
+      this.resolveTarget.execute({ playerId, dimensionId, tick }).kind ===
+        "target"
+    );
+  }
+
+  confirm(cmd: {
+    playerId: PlayerId;
+    tick: number;
+  }): "pasted" | "refused" | "ignored" {
+    const dimensionId = this.spotDimension(cmd.playerId);
+    if (dimensionId === undefined) {
+      this.feedback.showMessage(cmd.playerId, { message: "pasteTapPosition" });
+      return "ignored";
+    }
+    return this.commit({ ...cmd, dimensionId });
+  }
+
+  private spotDimension(playerId: PlayerId): DimensionId | undefined {
+    const session = this.repo.get(playerId);
+    if (session?.flow.kind === "pasteAim" && session.clipboard)
+      return session.flow.spot?.dimensionId;
+    return undefined;
+  }
+
+  private commit(cmd: {
+    playerId: PlayerId;
+    tick: number;
+    dimensionId: DimensionId;
+  }): "pasted" | "refused" | "ignored" {
     const { playerId, dimensionId, tick } = cmd;
     // Re-probe before committing in case the ground changed since the preview.
     const result = this.resolveTarget.execute({
