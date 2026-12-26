@@ -84,9 +84,10 @@ export function* planFillBelow(
       y: bottomY + y,
       z: area.min.z + z,
     });
-    const fillable = isFillable(cell);
+    // The scan can exhaust this tick's budget. Read on resume so the job
+    // checks the barrier and writes in the same turn.
     yield SCAN_STEP;
-    if (!fillable) continue;
+    if (!isFillable(cell)) continue;
     yield { cell, after: material };
     if (x > 0) enqueue(index - 1);
     if (x + 1 < width) enqueue(index + 1);

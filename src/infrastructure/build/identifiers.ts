@@ -75,6 +75,7 @@ export const BUILD_MESSAGE: Readonly<
   spawnGlassRefused: "yasu_build.message.spawn_glass_refused",
   nothingToUndo: "yasu_build.message.nothing_to_undo",
   pasteFailed: "yasu_build.message.paste_failed",
+  pasteIncomplete: "yasu_build.message.paste_incomplete",
   pasteBlocked: "yasu_build.message.paste_blocked",
   rotateTooLarge: "yasu_build.message.rotate_too_large",
   rotateBlocked: "yasu_build.message.rotate_blocked",

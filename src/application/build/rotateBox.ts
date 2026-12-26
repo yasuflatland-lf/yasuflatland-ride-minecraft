@@ -70,7 +70,6 @@ export class RotateBox {
       !this.structures.place(source, dimensionId, plan.target.min, 1)
     ) {
       const restored = edit.rollback(plan.union, snapshot, {
-        retainOnFailure: true,
         discardWithSnapshot: source,
       });
       if (!restored) {

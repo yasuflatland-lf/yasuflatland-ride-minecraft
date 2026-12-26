@@ -16,6 +16,21 @@ import {
 } from "../../../../src/domain/shared/cells";
 import { stone } from "../../../support/buildValues";
 
+it("stops at a barrier placed while a scan waits for the next tick", () => {
+  const top = cellOf({ x: 0, y: 1, z: 0 });
+  let blocked = false;
+  const steps = planFillBelow(
+    cellBox(top, top),
+    stone,
+    (cell) => cell.y < top.y || !blocked,
+    0,
+  )[Symbol.iterator]();
+
+  expect(steps.next().value).toBe(SCAN_STEP);
+  blocked = true;
+  expect(steps.next().done).toBe(true);
+});
+
 it("fills exactly the top-connected open cells, reads once, and budgets every read", async () => {
   await fc.assert(
     fc.property(

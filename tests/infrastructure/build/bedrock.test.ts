@@ -329,6 +329,7 @@ it("supplies the English action bar arguments for every build message", async ()
           "spawnGlassRefused",
           "nothingToUndo",
           "pasteFailed",
+          "pasteIncomplete",
           "pasteBlocked",
           "rotateBlocked",
           "rotateFailed",
