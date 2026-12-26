@@ -14,6 +14,7 @@ import {
   cellOf,
 } from "../../../../src/domain/shared/cells";
 
+const { scanStateReadCost } = BUILD_SPEC;
 const options = { findFront: true, ghostLimit: BUILD_SPEC.ghostLimit };
 const side = fc.integer({ min: 1, max: 7 });
 const sizes = fc.record({ x: side, y: side, z: side });
@@ -68,15 +69,15 @@ it("bounds type and state reads per step without changing ghosts or front", () =
       (names, pairs, budget) => {
         const size = { x: names.length, y: 2 * pairs, z: 1 };
         const type = ({ x }: Cell) => `minecraft:${names[x]}`;
-        let reads = 0;
+        let cost = 0;
         const cells = {
           size,
           typeAt(cell: Cell) {
-            reads++;
+            cost++;
             return type(cell);
           },
           stateAt(cell: Cell) {
-            reads++;
+            cost += scanStateReadCost;
             return {
               typeId: type(cell),
               states: {
@@ -91,9 +92,9 @@ it("bounds type and state reads per step without changing ghosts or front", () =
         const scan = new StructureScan(cells, options);
         let done = false;
         for (let left = size.x * (size.y + 1); left > 0 && !done; left--) {
-          reads = 0;
+          cost = 0;
           done = scan.step(budget);
-          expect(reads).toBeLessThanOrEqual(budget + 2);
+          expect(cost).toBeLessThanOrEqual(budget + 2 * scanStateReadCost);
         }
         expect(done).toBe(true);
         expect(scan.ghosts).toEqual(full.ghosts);
@@ -177,7 +178,7 @@ it("includes 1,700 blocks and stops ghost work at 1,701 even when looking for a 
       },
       { ...options, findFront },
     );
-    expect(scan.step(1701 + 1700)).toBe(false);
+    expect(scan.step(1701 + 1700 * scanStateReadCost)).toBe(false);
     expect(scan.ghosts).toHaveLength(1700);
     expect(scan.step(1)).toBe(!findFront);
     expect(scan.ghosts).toBe("tooMany");
@@ -207,7 +208,7 @@ it("budgets the top layer of slabs separately", () => {
   expect(states).toBe(0);
   expect(scan.step(1)).toBe(false);
   expect(states).toBe(1);
-  expect(scan.step(2)).toBe(false);
+  expect(scan.step(1 + scanStateReadCost)).toBe(false);
   expect(states).toBe(2);
 });
 
@@ -307,7 +308,10 @@ it("matches a full grid read for any slice budget", () => {
           { findFront, ghostLimit },
         );
         for (
-          let left = cells.length + size.x * size.z + stateReads.length;
+          let left =
+            cells.length +
+            size.x * size.z +
+            stateReads.length * scanStateReadCost;
           !scan.step(budget);
           left -= budget
         )

@@ -14,6 +14,7 @@ export const BUILD_SPEC = Object.freeze({
   // cost up to two extra state reads.
   // See "Structure survey" in docs/specs/build-tools.md.
   scanCellsPerTick: 1_024,
+  scanStateReadCost: 4, // State reads take longer than type reads on the dev BDS.
   placeLiftLimit: 64,
   reach: 64, // blocks along the view ray before an aim counts as air
   // The spike confirmed taps at 3 blocks. Five is an unmeasured starting value

@@ -6,6 +6,7 @@ import type { GhostBlock } from "../ghost/block";
 import { type GhostLook, ghostLookOf } from "../ghost/look";
 import { type GhostShape, ghostShapeOf, isOpaqueCube } from "../ghost/shape";
 import { FACINGS, type Facing } from "../rotation/facing";
+import { BUILD_SPEC } from "../spec";
 import { frontFromDoors, isDoor } from "./doors";
 
 export interface StructureCells {
@@ -126,7 +127,7 @@ export class StructureScan {
   }
 
   private stateAt(cell: Cell): BlockState | undefined {
-    this.remaining--;
+    this.remaining -= BUILD_SPEC.scanStateReadCost;
     return this.cells.stateAt(cell);
   }
 
