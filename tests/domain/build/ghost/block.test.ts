@@ -93,7 +93,7 @@ it.each([
                   upper_block_bit: true,
                   "minecraft:cardinal_direction": "unknown",
                   open_bit: false,
-                  door_hinge_bit: false,
+                  door_hinge_bit: right,
                 }
               : {
                   upper_block_bit: false,
@@ -113,3 +113,46 @@ it.each([
     expect(scan.front).toBeUndefined();
   },
 );
+
+function northDoor(lowerHinge: boolean, upperHinge?: boolean) {
+  const typeId = "minecraft:wooden_door";
+  const height = upperHinge === undefined ? 1 : 2;
+  const scan = new StructureScan(
+    {
+      size: { x: 1, y: height, z: 1 },
+      typeAt: () => typeId,
+      stateAt: ({ y }) => {
+        expect(y).toBeLessThan(height);
+        return {
+          typeId,
+          states: {
+            upper_block_bit: y === 1,
+            "minecraft:cardinal_direction": "north",
+            open_bit: true,
+            door_hinge_bit: y === 0 ? lowerHinge : (upperHinge ?? false),
+          },
+        };
+      },
+    },
+    { findFront: false, ghostLimit: 2 },
+  );
+  expect(scan.step(height + 1)).toBe(true);
+  return scan.ghosts;
+}
+
+it.each([
+  [false, true, "north"],
+  [true, false, "south"],
+] as const)(
+  "uses the upper hinge for both halves when lower=%s and upper=%s",
+  (lower, upper, side) => {
+    expect(northDoor(lower, upper)).toEqual([
+      { ...block, side },
+      { ...block, side, look: "doorUpper", cell: { x: 0, y: 1, z: 0 } },
+    ]);
+  },
+);
+
+it("uses the lower hinge when the structure ends below the upper half", () => {
+  expect(northDoor(true)).toEqual([{ ...block, side: "north" }]);
+});

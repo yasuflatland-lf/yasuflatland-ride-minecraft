@@ -235,8 +235,11 @@ it("matches a full grid read for any slice budget", () => {
           if (
             expected.length < ghostLimit &&
             (shape === "panelEdge" || shape === "topHalf")
-          )
+          ) {
             stateReads.push(cell);
+            if (shape === "panelEdge" && neighbors[3] === type)
+              stateReads.push(cellOf({ x, y: y + 1, z }));
+          }
           expected.push({ cell, look, shape, side });
         }
         const reads: Cell[] = [];

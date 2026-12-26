@@ -26,15 +26,22 @@ type Material = Readonly<{
   shape: GhostShape;
 }>;
 
-function doorSide(states: BlockState["states"]): Facing {
-  const cardinal = FACINGS.find(
-    (facing) => facing === states["minecraft:cardinal_direction"],
-  );
+function doorSide(
+  own: BlockState["states"],
+  lower?: BlockState["states"],
+  upper?: BlockState["states"],
+): Facing {
+  const direction =
+    lower?.["minecraft:cardinal_direction"] ??
+    own["minecraft:cardinal_direction"];
+  const cardinal = FACINGS.find((facing) => facing === direction);
   if (!cardinal) return "south";
-  if (states.open_bit === false) return worldFront(cardinal, 1);
-  if (states.open_bit !== true || typeof states.door_hinge_bit !== "boolean")
-    return "south";
-  return states.door_hinge_bit ? cardinal : worldFront(cardinal, 2);
+  const open = lower?.open_bit ?? own.open_bit;
+  if (open === false) return worldFront(cardinal, 1);
+  // The engine takes the hinge from the upper half.
+  const hinge = upper?.door_hinge_bit ?? own.door_hinge_bit;
+  if (open !== true || typeof hinge !== "boolean") return "south";
+  return hinge ? cardinal : worldFront(cardinal, 2);
 }
 
 export class StructureScan {
@@ -81,7 +88,14 @@ export class StructureScan {
       const slot = index % (2 * layer);
       const below = this.pending[(index + layer) % (2 * layer)];
       if (below)
-        this.decide(index - layer, layer, below, cell, this.pending[slot]);
+        this.decide(
+          index - layer,
+          layer,
+          below,
+          cell,
+          this.pending[slot],
+          material,
+        );
       this.pending[slot] = material;
     }
     return this.finished(total, layer);
@@ -114,7 +128,8 @@ export class StructureScan {
     layer: number,
     material: Material,
     above: Cell,
-    lower: Material | undefined,
+    below: Material | undefined,
+    aboveMaterial: Material | undefined,
   ): void {
     const { x, z } = above;
     const width = this.size.x;
@@ -146,15 +161,22 @@ export class StructureScan {
     if (shape === "panelMiddle") {
       if (west === EMPTY && east === EMPTY) side = "east";
     } else if (shape === "panelEdge") {
-      let states = this.cells.stateAt(cell)?.states ?? {};
-      if (states.upper_block_bit === true) {
+      const own = this.cells.stateAt(cell)?.states ?? {};
+      let lower: BlockState["states"] | undefined;
+      let upper: BlockState["states"] | undefined;
+      if (own.upper_block_bit === true) {
         look = "doorUpper";
-        if (lower === material) {
-          states =
-            this.cells.stateAt(cellOf({ x, y: cell.y - 1, z }))?.states ?? {};
+        if (below === material) {
+          const candidate = this.cells.stateAt(
+            cellOf({ x, y: cell.y - 1, z }),
+          )?.states;
+          if (candidate?.upper_block_bit === false) lower = candidate;
         }
+      } else if (aboveMaterial === material) {
+        const candidate = this.cells.stateAt(above)?.states;
+        if (candidate?.upper_block_bit === true) upper = candidate;
       }
-      side = doorSide(states);
+      side = doorSide(own, lower, upper);
     } else if (shape === "bottomHalf" && !typeId.endsWith("carpet")) {
       shape = ghostShapeOf(typeId, this.cells.stateAt(cell)?.states ?? {});
     }
