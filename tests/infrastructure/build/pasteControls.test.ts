@@ -129,6 +129,7 @@ function setup(typeId = PASTE_ROTATE_TYPE, active = true) {
       feedback,
       structures,
       new FakeBuildPlayers(),
+      { hide: () => {} },
     ),
     feedback,
     new ResolvePasteTarget(repo, new FakeGroundProbe()),

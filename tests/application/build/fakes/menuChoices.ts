@@ -69,6 +69,7 @@ export function menuCasesFor(
     feedback,
     structures,
     new FakeBuildPlayers(),
+    { hide: () => {} },
   );
   const confirmPaste = new PressPasteAim(
     repo,

@@ -1,6 +1,7 @@
 import { aimedEndPoint } from "../../domain/build/aim/endPoint";
 import { aimedHeight } from "../../domain/build/aim/height";
 import { sizeOf } from "../../domain/build/box";
+import type { PasteTarget } from "../../domain/build/clipboard/clipboard";
 import { liveHeightBox } from "../../domain/build/flow/heightFlow";
 import type { BuildFlow } from "../../domain/build/flow/state";
 import {
@@ -17,6 +18,7 @@ import type { AimReader, AimResult } from "./ports/aim";
 import type { BuildBlockWorld } from "./ports/blocks";
 import type { BuildFeedback } from "./ports/feedback";
 import type { ResolvePasteTarget } from "./resolvePasteTarget";
+import type { SyncGhosts } from "./syncGhosts";
 import type { SyncTapTarget } from "./syncTapTarget";
 import { TrackGaze } from "./trackGaze";
 
@@ -39,6 +41,7 @@ export class ShowPreview {
     private readonly resolveTarget: ResolvePasteTarget,
     private readonly syncTapTarget: SyncTapTarget,
     private readonly blocks: Pick<BuildBlockWorld, "heightRange">,
+    private readonly syncGhosts: Pick<SyncGhosts, "execute">,
   ) {
     this.trackGaze = new TrackGaze(blocks);
   }
@@ -119,6 +122,7 @@ export class ShowPreview {
     const blink = Math.floor(tick / BUILD_SPEC.outlineInterval) % 2 === 0;
     const preview = this.previewAim(flow, aim, blink);
     preview.playerDimension = playerDimension;
+    let target: PasteTarget | undefined;
     if (
       flow.kind === "pasteAim" &&
       flow.spot &&
@@ -130,12 +134,23 @@ export class ShowPreview {
         dimensionId: playerDimension,
         tick,
       });
-      if (result.kind === "target")
+      if (result.kind === "target") {
+        target = result.target;
         preview.pasteTarget = {
           ...result.target,
           placement: session.clipboard.placement.kind,
         };
+      }
     }
+    if (
+      this.syncGhosts.execute({
+        playerId,
+        clipboard: session.clipboard,
+        dimensionId: playerDimension,
+        target,
+      }) === "whole"
+    )
+      preview.ghosts = true;
 
     const { dimensionId, set } = previewModel(flow, preview);
     this.syncTapTarget.execute({
@@ -226,6 +241,12 @@ export class ShowPreview {
   }
 
   private hideTapTarget(playerId: PlayerId): void {
+    this.syncGhosts.execute({
+      playerId,
+      clipboard: undefined,
+      dimensionId: undefined,
+      target: undefined,
+    });
     this.syncTapTarget.execute({
       playerId,
       inBuildMode: false,

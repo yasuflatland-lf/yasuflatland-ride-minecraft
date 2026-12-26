@@ -88,11 +88,11 @@ it("uses the default front and keeps the remembered lift when the front is unset
   expect(clipboard && frontOf(clipboard)).toBe(DEFAULT_FRONT);
 });
 
-it("uses the remembered placement of the resolved full name", () => {
+it("surveys the resolved structure while its remembered placement is immediately available", () => {
   const { memory, load, repo, begin } = setup();
   memory.placementOf.mockReturnValue({ front: "west", lift: -4 });
   load.execute({ playerId, typed: true, name: "house" });
-  expect(begin).not.toHaveBeenCalled();
+  expect(begin).toHaveBeenCalledExactlyOnceWith(playerId);
   expect(
     new ResolvePasteTarget(repo, new FakeGroundProbe()).execute({
       playerId,

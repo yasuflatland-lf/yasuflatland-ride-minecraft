@@ -7,6 +7,7 @@ import { BedrockStructureCatalog } from "../../infrastructure/build/bedrock/bedr
 import { BedrockStructureStore } from "../../infrastructure/build/bedrock/bedrockStructureStore";
 import {
   BUILD_UNDO_TYPE,
+  GHOST_BLOCK_TYPE,
   PASTE_ROTATE_TYPE,
   STRUCTURE_PLACER_TYPE,
 } from "../../infrastructure/build/identifiers";
@@ -414,6 +415,91 @@ export function buildPlacerEntrance(a: Arena): Promise<Outcome> {
         world.structureManager.delete(name);
         a.dim.runCommand(`fill ${a.box(20, a.gy, 20, 24, a.gy + 2, 24)} air`);
       }
+    }
+  });
+}
+
+export function buildPlacerGhosts(a: Arena): Promise<Outcome> {
+  return previewStoneCube(a, "place");
+}
+
+export function buildPlacerGhostsLeave(a: Arena): Promise<Outcome> {
+  return previewStoneCube(a, "leave");
+}
+
+function previewStoneCube(
+  a: Arena,
+  action: "place" | "leave",
+): Promise<Outcome> {
+  return withBuilder(a, async (f) => {
+    const expectGhosts = async (expected: number) => {
+      let reported = 0;
+      let nearby = 0;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        reported = (await f.state()).ghosts;
+        nearby = a.dim.getEntities({
+          type: GHOST_BLOCK_TYPE,
+          location: f.player.location,
+          maxDistance: 16,
+        }).length;
+        if (reported === expected && nearby === expected) return;
+      }
+      throw new Error(
+        `Expected ${expected} ghosts, state reported ${reported}, found ${nearby} nearby`,
+      );
+    };
+    const name = `mystructure:ghosts_${a.lane.index}_${system.currentTick}`;
+    const start = f.cell();
+    const end = f.cell(2, 2, 2);
+    for (const cell of f.region(3, 3, 3))
+      f.block(cell).setType("minecraft:stone");
+    await f.lookSettled(180);
+    const target = frontRegion(f, "north", { x: 3, y: 3, z: 3 });
+    for (const cell of target) f.block(cell).setType("minecraft:stone_bricks");
+    check(!world.structureManager.get(name), "Test structure already exists");
+    try {
+      a.dim.runCommand(
+        `structure save ${name} ${start.x} ${start.y} ${start.z} ${end.x} ${end.y} ${end.z} false memory true`,
+      );
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      check(
+        (await f.menu("structure", name)).offered === true,
+        "Borrowing failed",
+      );
+      await waitForStructure(f);
+      await expectGhosts(26);
+      if (action === "leave") {
+        await f.switchItem();
+        check((await f.mode()).mode === false, "Still in build mode");
+        await expectGhosts(0);
+        return;
+      }
+      check(
+        (await f.menu("placer", "placeHere")).message === "editDoneCount",
+        "Place here failed",
+      );
+      await expectGhosts(0);
+      check(f.count(target) === 27, "Incomplete stone cube");
+      f.holdControl(BUILD_UNDO_TYPE);
+      check(
+        (await f.press("itemUse")).message === "undoDone",
+        "Build Undo failed",
+      );
+      await expectGhosts(0);
+      check(
+        f.count(target, "minecraft:stone_bricks") === 27,
+        "Undo did not restore the target",
+      );
+      f.holdControl(STRUCTURE_PLACER_TYPE);
+      await f.pressBlock(start, "up", 0);
+      await expectGhosts(26);
+      check(
+        (await f.menu("placer", "endPaste")).flow.kind === "idle",
+        "End pasting failed",
+      );
+      await expectGhosts(0);
+    } finally {
+      world.structureManager.delete(name);
     }
   });
 }

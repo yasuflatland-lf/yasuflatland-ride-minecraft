@@ -4,6 +4,9 @@ import { EndBuildSession } from "../../../src/application/build/endBuildSession"
 import { HidePreview } from "../../../src/application/build/hidePreview";
 import { PasteAt } from "../../../src/application/build/pasteAt";
 import { PressGaps } from "../../../src/application/build/pressGaps";
+import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
+import { ShowPreview } from "../../../src/application/build/showPreview";
+import { SyncGhosts } from "../../../src/application/build/syncGhosts";
 import { AIR, blockStateOf } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { boxFromSize, cellBox, cellsOf } from "../../../src/domain/build/box";
@@ -19,7 +22,13 @@ import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { cellOf } from "../../../src/domain/shared/cells";
 import { asPlayerId } from "../../../src/domain/shared/ids";
 import { buildFixture } from "../../support/buildFixture";
-import { cellKey, nether, overworld } from "./fakes";
+import {
+  cellKey,
+  FakeGroundProbe,
+  fakeSyncTapTarget,
+  nether,
+  overworld,
+} from "./fakes";
 
 const pastePlayerId = asPlayerId("paste");
 const handle = structureHandle("clipboard");
@@ -60,13 +69,25 @@ function setup(anchor = cellOf({ x: 0, y: 1, z: 0 }), blockCount = 8) {
     blockCount,
   });
   const start = vi.spyOn(jobs, "start");
-  const paste = new PasteAt(repo, world, feedback, store, players);
+  const hide = vi.fn();
+  const paste = new PasteAt(repo, world, feedback, store, players, { hide });
   const cmd = {
     playerId: pastePlayerId,
     dimensionId: overworld,
     target: { anchor, corner: anchor, box, turn: 0 as const },
   };
-  return { repo, session, world, players, feedback, store, start, paste, cmd };
+  return {
+    repo,
+    session,
+    world,
+    players,
+    feedback,
+    store,
+    start,
+    paste,
+    cmd,
+    hide,
+  };
 }
 
 it("keeps target entities and history when the clipboard structure is missing", async () => {
@@ -217,6 +238,7 @@ it("refuses any protected cell before touching structures", async () => {
       if (!protectedCell) throw new Error("Missing generated cell");
       e.world.protectedCells.add(cellKey(protectedCell));
       expect(e.paste.execute(e.cmd)).toBe("refused");
+      expect(e.hide).not.toHaveBeenCalled();
       expect(e.feedback.messages.at(-1)?.message).toBe("pasteBlocked");
       expect(e.store.calls).toEqual([]);
       expect(e.session.flow.kind).toBe("pasteAim");
@@ -416,6 +438,7 @@ it("keeps target entities when a borrowed structure changes size", async () => {
         expect(e.paste.execute(e.cmd)).toBe("refused");
         expect(e.feedback.messages).toEqual([{ message: "pasteFailed" }]);
         expect(e.store.calls.map((c) => c.kind)).toEqual(["canPlace"]);
+        expect(e.hide).not.toHaveBeenCalled();
         expect(e.session.hasHistory).toBe(false);
       },
     ),
@@ -483,4 +506,51 @@ it("skips world cleanup for an owned clipboard", () => {
   expect(paste.execute(cmd)).toBe("pasted");
   expect(place.mock.calls).toEqual([[handle, overworld, cmd.target.anchor, 0]]);
   expect(store.calls.some((c) => c.kind === "clearUncopyable")).toBe(false);
+});
+
+it("hides before capture and shows the same spot on refresh after engine refusal", () => {
+  const { repo, session, world, feedback, store, paste, cmd, hide } =
+    setupBorrowed();
+  for (let i = 0; i < BUILD_SPEC.modeEnterTicks; i++)
+    session.tickMode({ holding: true });
+  session.standPaste({
+    cell: cmd.target.anchor,
+    dimensionId: overworld,
+    facing: "north",
+  });
+  const blocks = [
+    {
+      cell: cellOf({ x: 0, y: 0, z: 0 }),
+      look: "white",
+      shape: "cube",
+      side: "south",
+    },
+  ] as const;
+  const show = vi.fn(() => "whole" as const);
+  const resolve = new ResolvePasteTarget(repo, new FakeGroundProbe());
+  const preview = new ShowPreview(
+    repo,
+    feedback,
+    { aim: () => undefined, dimensionOf: () => overworld },
+    resolve,
+    fakeSyncTapTarget(),
+    world,
+    new SyncGhosts({ ghostsOf: () => blocks }, { show, hide }),
+  );
+  const result = resolve.execute({
+    playerId: pastePlayerId,
+    dimensionId: overworld,
+    tick: 0,
+  });
+  if (result.kind !== "target") throw new Error("Missing target");
+  preview.refresh(pastePlayerId, 0);
+  const capture = vi.spyOn(store, "capture");
+  vi.spyOn(store, "place").mockReturnValueOnce(false);
+  expect(paste.execute({ ...cmd, target: result.target })).toBe("refused");
+  expect(hide).toHaveBeenCalledWith(pastePlayerId);
+  expect(show).toHaveBeenCalledBefore(hide);
+  expect(hide).toHaveBeenCalledBefore(capture);
+  preview.refresh(pastePlayerId, 1);
+  expect(show).toHaveBeenCalledTimes(2);
+  expect(show.mock.calls.at(1)).toEqual(show.mock.calls.at(0));
 });

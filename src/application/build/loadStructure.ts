@@ -44,7 +44,7 @@ export class LoadStructure {
     });
     if (result === "busy")
       this.feedback.showMessage(playerId, { message: "busy" });
-    else if (front === undefined) this.survey.begin(playerId);
+    else this.survey.begin(playerId);
     return result;
   }
 }

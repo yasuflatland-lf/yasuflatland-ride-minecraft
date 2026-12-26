@@ -237,3 +237,17 @@ it("shows a sample three blocks ahead for a server request with a spaced name", 
   send("hide");
   expect(hide).toHaveBeenCalledExactlyOnceWith(owner);
 });
+
+it("counts only valid loaded ghosts for the requested owner", () => {
+  const { ghosts, loaded } = fixture();
+  ghosts.show(owner, placement(3));
+  ghosts.show(other, placement(2));
+  expect(ghosts.loadedCount(owner)).toBe(0);
+  ghosts.step();
+  loaded.delete("1");
+  Object.assign(loaded.get("2") ?? {}, { isValid: false });
+  expect(ghosts.loadedCount(owner)).toBe(1);
+  expect(ghosts.loadedCount(other)).toBe(2);
+  ghosts.hide(owner);
+  expect(ghosts.loadedCount(owner)).toBe(0);
+});

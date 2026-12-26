@@ -34,7 +34,9 @@ export function wandFixture(afterPaste?: (id: PlayerId, tick: number) => void) {
       tapStairGoal: new TapStairGoal(repo, feedback),
       pressPasteAim: new PressPasteAim(
         repo,
-        new PasteAt(repo, world, feedback, structures, new FakeBuildPlayers()),
+        new PasteAt(repo, world, feedback, structures, new FakeBuildPlayers(), {
+          hide: () => {},
+        }),
         feedback,
         new ResolvePasteTarget(repo, new FakeGroundProbe()),
         { facingOf: () => "east" },

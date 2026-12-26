@@ -43,6 +43,7 @@ import { ShowPreview } from "../../application/build/showPreview";
 import { SpawnGlass } from "../../application/build/spawnGlass";
 import { StepBackSelection } from "../../application/build/stepBackSelection";
 import { SurveyStructures } from "../../application/build/surveyStructures";
+import { SyncGhosts } from "../../application/build/syncGhosts";
 import { SyncTapTarget } from "../../application/build/syncTapTarget";
 import { TapAir } from "../../application/build/tapAir";
 import { TapStairGoal } from "../../application/build/tapStairGoal";
@@ -169,7 +170,14 @@ export function installBuild(deps: {
     fill: new ConfirmShape(repo, feedback, jobs),
     copy: new CopySelection(repo, copyBox, feedback, facing),
     endPasting: new EndPasting(repo, hidePreview),
-    pasteAt: new PasteAt(repo, blocks, feedback, ports.structures, players),
+    pasteAt: new PasteAt(
+      repo,
+      blocks,
+      feedback,
+      ports.structures,
+      players,
+      ghosts,
+    ),
     chooseHeighted,
     chooseSideCylinder: new ChooseSideCylinder(
       repo,
@@ -194,6 +202,7 @@ export function installBuild(deps: {
     ),
     clear,
   };
+  const survey = new SurveyStructures(repo, bedrockStructureReader);
   const preview = new ShowPreview(
     repo,
     feedback,
@@ -201,11 +210,11 @@ export function installBuild(deps: {
     resolveTarget,
     new SyncTapTarget(blocks, tapTargets),
     blocks,
+    new SyncGhosts(survey, ghosts),
   );
   const memory = new DynamicPropertyPlacerMemory();
   const catalog = new BedrockStructureCatalog();
   const listStructures = new ListStructures(catalog, memory, announced);
-  const survey = new SurveyStructures(repo, bedrockStructureReader);
   const loadStructure = new LoadStructure(
     repo,
     catalog,

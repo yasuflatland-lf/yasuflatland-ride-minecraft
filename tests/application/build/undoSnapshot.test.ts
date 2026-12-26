@@ -112,6 +112,7 @@ it.each([
     e.feedback,
     e.structures,
     new FakeBuildPlayers(),
+    { hide: () => {} },
   );
   expect(
     paste.execute({

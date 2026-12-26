@@ -195,6 +195,10 @@ export class StructureScan {
     this.blocks.push({ cell, look, shape, side });
   }
 
+  get remainingBudget(): number {
+    return this.remaining;
+  }
+
   get ghosts(): readonly GhostBlock[] | "tooMany" {
     return this.blocks;
   }

@@ -84,6 +84,18 @@ export class BedrockGhosts implements Ghosts {
     player.setPropertyOverrideForEntity(entity, buildId("visible"), true);
   }
 
+  loadedCount(playerId: PlayerId): number {
+    let count = 0;
+    for (const id of this.previews.get(playerId)?.ids ?? []) {
+      try {
+        if (entityOfType(world, id, GHOST_BLOCK_TYPE)) count++;
+      } catch {
+        // A chunk can unload before the entity lookup.
+      }
+    }
+    return count;
+  }
+
   hide(playerId: PlayerId): void {
     const preview = this.previews.get(playerId);
     if (!preview) return;

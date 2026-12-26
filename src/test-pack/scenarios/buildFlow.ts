@@ -88,6 +88,7 @@ interface BuildState {
   front?: string;
   lift?: number;
   pasteMenu: string[];
+  ghosts: number;
   pasteTurn: import("../../domain/build/rotation/quarterTurn").QuarterTurn;
 }
 
