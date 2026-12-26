@@ -2805,7 +2805,7 @@ export const CATALOG: readonly ScenarioSpec[] = [
     vehicles: 0,
   },
   {
-    name: "build_paste_front",
+    name: "build_placer_front",
     file: "buildFlow",
     ticks: 240, // Estimate until the first BDS run.
     features: ["build"],

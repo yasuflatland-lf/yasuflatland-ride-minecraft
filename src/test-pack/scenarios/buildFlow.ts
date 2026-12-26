@@ -2119,7 +2119,7 @@ export function frontRegion(f: Fixture, facing: Facing, size: Size, lift = 0) {
   return f.region(size.x, size.y, size.z, min);
 }
 
-export function buildPasteFront(a: Arena): Promise<Outcome> {
+export function buildPlacerFront(a: Arena): Promise<Outcome> {
   return withBuilder(a, async (f) => {
     const marker = [
       [0, 0, "minecraft:diamond_block"],
