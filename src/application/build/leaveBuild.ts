@@ -1,15 +1,15 @@
 import type { BuildSessionRepository } from "../../domain/build/sessionRepository";
 import type { PlayerId } from "../../domain/shared/ids";
-import type { TapTargets } from "./ports/tapTargets";
+import type { HidePreview } from "./hidePreview";
 
 export class LeaveBuild {
   constructor(
     private readonly repo: BuildSessionRepository,
-    private readonly tapTargets: Pick<TapTargets, "hide">,
+    private readonly hidePreview: Pick<HidePreview, "execute">,
   ) {}
 
   execute(playerId: PlayerId): void {
-    this.tapTargets.hide(playerId);
+    this.hidePreview.execute(playerId);
     this.repo.update(this.repo.get(playerId), (session) =>
       session.leaveBuildMode(),
     );

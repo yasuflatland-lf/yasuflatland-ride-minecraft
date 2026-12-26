@@ -2,6 +2,7 @@ import { ScriptEventSource, system, world } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { EndBuildSession } from "../../../src/application/build/endBuildSession";
+import { HidePreview } from "../../../src/application/build/hidePreview";
 import { LiftPlacement } from "../../../src/application/build/liftPlacement";
 import { LoadStructure } from "../../../src/application/build/loadStructure";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
@@ -36,7 +37,6 @@ import { registerTestEdit } from "../../../src/infrastructure/build/testHooks/te
 import {
   FakeGroundProbe,
   FakeSessions,
-  FakeTapTargets,
   FakeWorld,
   fakePlacerMemory,
   fakeSyncTapTarget,
@@ -197,7 +197,7 @@ function snapshotHook() {
     new DescribeBuild(repo),
     messages,
     repo,
-    new EndBuildSession(repo, new FakeTapTargets(), new PressGaps()),
+    new EndBuildSession(repo, new HidePreview([]), new PressGaps()),
     structures,
     new LoadStructure(
       repo,

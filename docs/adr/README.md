@@ -278,6 +278,7 @@ This directory records design decisions and the reasons behind them, using Micha
 | [0272](0272-place-loaded-structures-centered-in-front-of-the-player.md) | Place loaded structures centered in front of the player | Proposed |
 | [0273](0273-keep-the-structure-pack-maker-page-in-site-apart-from-the-add-on.md) | Keep the Structure Pack Maker page in site/ apart from the add-on | Proposed |
 | [0274](0274-structure-packs-announce-their-structures-by-script-event.md) | Structure packs announce their structures by script event | Proposed |
+| [0275](0275-preview-structures-with-one-entity-per-block.md) | Preview structures with one entity per block | Proposed |
 <!-- adr-index:end -->
 
 The measurements and in-game tests behind these decisions are in [the driving-core spike findings](../spikes/driving-core.md).

@@ -1,6 +1,7 @@
 import { ItemStack, SignSide, type Vector3 } from "@minecraft/server";
 import { EditJobs } from "../../application/build/editJobs";
 import { EndBuildSession } from "../../application/build/endBuildSession";
+import { HidePreview } from "../../application/build/hidePreview";
 import type {
   BuildFeedback,
   BuildMessageId,
@@ -16,7 +17,6 @@ import { cellOf, sameCell } from "../../domain/shared/cells";
 import { asDimensionId, asPlayerId } from "../../domain/shared/ids";
 import { BedrockBlockWorld } from "../../infrastructure/build/bedrock/bedrockBlockWorld";
 import { BedrockStructureStore } from "../../infrastructure/build/bedrock/bedrockStructureStore";
-import { BedrockTapTargets } from "../../infrastructure/build/bedrock/bedrockTapTargets";
 import { InMemorySessionRepository } from "../../infrastructure/build/persistence/inMemorySessionRepository";
 import { type Arena, wait } from "../arena";
 import type { Outcome } from "../outcome";
@@ -192,7 +192,7 @@ export async function buildRotateBox(a: Arena): Promise<Outcome> {
   } catch (error) {
     check(String(error), false);
   } finally {
-    new EndBuildSession(repo, new BedrockTapTargets(), new PressGaps()).execute(
+    new EndBuildSession(repo, new HidePreview([]), new PressGaps()).execute(
       playerId,
     );
     structures.clearEntities(dimensionId, plan.union);
