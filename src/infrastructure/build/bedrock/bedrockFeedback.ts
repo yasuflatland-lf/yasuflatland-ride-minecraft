@@ -93,6 +93,7 @@ function messageArgs(message: BuildMessage): string[] | RawMessage {
     case "spawnGlassRefused":
     case "nothingToUndo":
     case "pasteFailed":
+    case "pasteIncomplete":
     case "pasteBlocked":
     case "rotateBlocked":
     case "rotateFailed":

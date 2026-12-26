@@ -98,6 +98,7 @@ function setup(block: Cell, turn: QuarterTurn) {
     cmd,
     tap,
     undo,
+    feedback,
   };
 }
 
@@ -250,6 +251,29 @@ it("resets the turn on New copy, a completed copy and End pasting", async () => 
       },
     ),
   );
+});
+
+it("lets Undo recover a partial paste when immediate restoration also fails", () => {
+  const e = setup(cellOf({ x: 30, y: 10, z: 30 }), 1);
+  const cell = e.target.box.min;
+  const flow = e.session.flow;
+  e.world.put(cell, dirt);
+  vi.spyOn(e.store, "place")
+    .mockImplementationOnce(() => {
+      e.world.put(cell, stone);
+      return false;
+    })
+    .mockReturnValueOnce(false);
+
+  expect(e.press.execute(e.cmd)).toBe("refused");
+  expect(e.world.stateAt(overworld, cell)).toEqual(stone);
+  expect(e.session.flow).toBe(flow);
+  expect(e.feedback.messages.at(-1)?.message).toBe("pasteIncomplete");
+
+  e.undo.execute({ playerId });
+  expect(e.world.stateAt(overworld, cell)).toEqual(dirt);
+  expect(e.session.hasHistory).toBe(false);
+  expect(e.store.live).toEqual(new Set([e.clipboard.contents.handle]));
 });
 
 it("restores a failed rotated placement with an unturned snapshot", async () => {

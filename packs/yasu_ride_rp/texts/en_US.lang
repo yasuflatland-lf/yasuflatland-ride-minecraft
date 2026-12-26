@@ -267,6 +267,7 @@ yasu_ride.beach_chair_top_too_big=That item is too big for the Beach Chair table
 
 yasu_build.message.copy_unreadable=The box could not be copied. Stay close so it is loaded, then try again.
 yasu_build.message.paste_failed=Paste failed. Please try again.
+yasu_build.message.paste_incomplete=Paste failed and the area could not be restored. Use Build Undo to retry restoration.
 
 yasu_ride.furniture.blocked=The furniture cannot be placed here
 yasu_ride.furniture.hits_left=Hit %s more times to take back the furniture

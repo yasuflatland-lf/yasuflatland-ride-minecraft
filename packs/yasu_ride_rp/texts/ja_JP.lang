@@ -267,6 +267,7 @@ yasu_ride.beach_chair_top_too_big=このアイテムはビーチチェアの天�
 
 yasu_build.message.copy_unreadable=範囲をコピーできませんでした。近くで読み込みを待ってから、もう一度試してください。
 yasu_build.message.paste_failed=貼り付けに失敗しました。もう一度お試しください。
+yasu_build.message.paste_incomplete=貼り付けに失敗し、範囲を復元できませんでした。「ビルド取り消し」で復元を再試行してください。
 
 yasu_ride.furniture.blocked=ここには家具を置けません。
 yasu_ride.furniture.hits_left=あと%s回たたくと回収できます。

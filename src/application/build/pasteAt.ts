@@ -67,12 +67,17 @@ export class PasteAt {
       )
     ) {
       // A refused engine placement may already have placed some entities.
-      edit.rollback(box, snapshot);
-      reportFailure();
+      if (edit.rollback(box, snapshot)) {
+        reportFailure();
+      } else {
+        this.repo.update(session, () =>
+          edit.commit({ box, handle: snapshot, paste: true }),
+        );
+        this.feedback.showMessage(playerId, { message: "pasteIncomplete" });
+      }
       return "refused";
     }
     if (expectedSize) this.structures.clearUncopyable(dimensionId, box);
-    // Commit history only once placement succeeds, preserving earlier undo on failure.
     this.repo.update(session, (session) => {
       edit.commit({ box, handle: snapshot, paste: true });
       session.pasted();
