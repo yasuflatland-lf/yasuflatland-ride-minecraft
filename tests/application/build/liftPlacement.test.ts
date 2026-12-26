@@ -10,26 +10,32 @@ import { structureClipboard } from "../../support/buildClipboard";
 import { playerId } from "../../support/buildValues";
 import { FakeSessions, fakePlacerMemory, nether } from "./fakes";
 
-it.each([1, -1] as const)(
-  "remembers the front and lift after delta %i",
-  (delta) => {
+it.each([
+  [1, undefined],
+  [-1, undefined],
+  [1, "west"],
+  [-1, "west"],
+] as const)(
+  "applies delta %i and preserves the remembered front %s",
+  (delta, front) => {
     const repo = new FakeSessions(),
       memory = fakePlacerMemory();
     const name = structureHandle("mystructure:house");
+    memory.placementOf.mockReturnValue({ front, lift: 0 });
     repo.getOrCreate(playerId).loadStructure(
       borrowedClipboard({
         name,
         size: { x: 2, y: 1, z: 1 },
-        front: "west",
-        lift: 4,
+        front: front ?? "south",
+        lift: 0,
       }),
     );
     expect(new LiftPlacement(repo, memory).execute({ playerId, delta })).toBe(
       "lifted",
     );
     expect(memory.remember).toHaveBeenCalledWith(name, {
-      front: "west",
-      lift: 4 + delta,
+      front,
+      lift: delta,
     });
   },
 );

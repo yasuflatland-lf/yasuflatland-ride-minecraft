@@ -1,6 +1,8 @@
 import { expect, it } from "vitest";
 import { LoadStructure } from "../../../src/application/build/loadStructure";
 import { AIR } from "../../../src/domain/build/blockState";
+import { frontOf } from "../../../src/domain/build/clipboard/clipboard";
+import { DEFAULT_FRONT } from "../../../src/domain/build/placer/memory";
 import { structureHandle } from "../../../src/domain/build/structure/handle";
 import { buildFixture } from "../../support/buildFixture";
 import { playerId } from "../../support/buildValues";
@@ -56,6 +58,15 @@ it("reports an ongoing edit", () => {
   expect(load.execute({ playerId, typed: true, name: "house" })).toBe("busy");
   expect(memory.noteTyped).not.toHaveBeenCalled();
   expect(feedback.messages).toEqual([{ message: "busy" }]);
+});
+
+it("uses the default front and keeps the remembered lift when the front is unset", () => {
+  const { memory, load, repo } = setup();
+  memory.placementOf.mockReturnValue({ front: undefined, lift: 3 });
+  load.execute({ playerId, typed: false, name: "house" });
+  const clipboard = repo.get(playerId)?.clipboard;
+  expect(clipboard?.placement).toEqual({ kind: "centered", lift: 3 });
+  expect(clipboard && frontOf(clipboard)).toBe(DEFAULT_FRONT);
 });
 
 it("uses the remembered placement of the resolved full name", () => {
