@@ -4,6 +4,7 @@ import type { BuildSessionRepository } from "../../domain/build/sessionRepositor
 import type { PlayerId } from "../../domain/shared/ids";
 import type { BuildFeedback } from "./ports/feedback";
 import type { PlacerMemory } from "./ports/placerMemory";
+import type { StandReader } from "./ports/stand";
 import type { StructureCatalog } from "./ports/structureCatalog";
 
 export class LoadStructure {
@@ -12,6 +13,7 @@ export class LoadStructure {
     private readonly catalog: Pick<StructureCatalog, "find">,
     private readonly memory: PlacerMemory,
     private readonly feedback: BuildFeedback,
+    private readonly stand: StandReader,
   ) {}
   execute({
     playerId,
@@ -36,12 +38,11 @@ export class LoadStructure {
     const session = this.repo.getOrCreate(playerId);
     let result: "loaded" | "busy" = "busy";
     this.repo.update(session, (s) => {
-      result = s.loadStructure(clipboard);
+      result = s.loadStructure(clipboard, this.stand.standOf(playerId));
       if (typed && result === "loaded") this.memory.noteTyped(info.name);
     });
-    this.feedback.showMessage(playerId, {
-      message: result === "busy" ? "busy" : "pasteTapPosition",
-    });
+    if (result === "busy")
+      this.feedback.showMessage(playerId, { message: "busy" });
     return result;
   }
 }

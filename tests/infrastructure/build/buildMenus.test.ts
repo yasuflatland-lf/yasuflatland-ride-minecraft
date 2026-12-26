@@ -2,7 +2,6 @@ import type { Player, RawMessage } from "@minecraft/server";
 import * as fc from "fast-check";
 import { beforeEach, expect, it, vi } from "vitest";
 import { MenuChoices } from "../../../src/application/build/menuChoices";
-import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox } from "../../../src/domain/build/box";
 import {
   borrowedClipboard,
@@ -1098,6 +1097,7 @@ function setupPlacer() {
       front: "south",
       lift: 4,
     }),
+    undefined,
   );
   return context;
 }
@@ -1126,7 +1126,12 @@ it.each([false, true])(
   "reopens the placer after Rotate 90° with target %s",
   async (hasTarget) => {
     const { session, player, menus, cases } = setupPlacer();
-    if (hasTarget) session.tapPaste(blockTapOf(overworld, from), 0, "north");
+    if (hasTarget)
+      session.standPaste({
+        dimensionId: overworld,
+        cell: from,
+        facing: "north",
+      });
     ui.answers.push({ selection: hasTarget ? 1 : 0 }, { canceled: true });
     await menus.showPasteMenu(player);
     expect(cases.rotatePaste.execute).toHaveBeenCalledExactlyOnceWith({

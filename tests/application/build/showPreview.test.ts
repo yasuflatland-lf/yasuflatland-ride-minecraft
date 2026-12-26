@@ -605,9 +605,10 @@ it("shows the borrowed structure hint only while its target is visible", () => {
   const size = { x: 3, y: 2, z: 4 };
   session.loadStructure(
     borrowedClipboard({ name, size, front: "south", lift: 0 }),
+    undefined,
   );
   preview.refresh(playerId, 0);
-  session.tapPaste(blockTapOf(nether, end, "up"), 0, "east");
+  session.standPaste({ dimensionId: nether, cell: end, facing: "east" });
   preview.refresh(playerId, 1);
   session.pasted();
   preview.refresh(playerId, 2);

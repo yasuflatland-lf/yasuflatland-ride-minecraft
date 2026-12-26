@@ -310,6 +310,7 @@ it("supplies the English action bar arguments for every build message", async ()
         for (const message of [
           "pasteInactive",
           "pasteTapPosition",
+          "placeTapPosition",
           "cutRestored",
           "cutIncomplete",
           "removing",
@@ -461,13 +462,15 @@ it("sends translated sizes and bounded player-only particles at block centers", 
           );
         }
         const box = cellBox(cellOf(a), cellOf(b));
-        const centered = boxOutline(box);
+        const outlinePoints = boxOutline(box);
         const set = preview(
-          style === "selection" ? { shape: centered } : { paste: centered },
+          style === "selection"
+            ? { shape: outlinePoints }
+            : { paste: outlinePoints },
         );
         feedback.drawPreview(playerId, dimension, set);
         expect(spawnParticle.mock.calls).toEqual(
-          centered.map((p) => [
+          outlinePoints.map((p) => [
             style === "selection"
               ? "yasu_build:outline"
               : "minecraft:blue_flame_particle",
@@ -679,7 +682,13 @@ it("draws outlines with the outline particle and flames without Molang variables
     ["yasu_build:outline", point, expect.anything()],
     ["minecraft:blue_flame_particle", point, undefined],
     ["minecraft:basic_flame_particle", point, undefined],
-    ["minecraft:basic_smoke_particle", point, undefined],
+    [
+      "yasu_build:outline",
+      point,
+      expect.objectContaining({
+        colors: { "variable.color": { red: 1, green: 0.9, blue: 0.1 } },
+      }),
+    ],
   ]);
 });
 

@@ -96,6 +96,7 @@ const actions = fc.constantFrom(
         front: "south",
         lift: 0,
       }),
+      undefined,
     ),
   ),
   command("confirmLiveHeight", (s) => s.confirmLiveHeight()),

@@ -1,13 +1,17 @@
 import * as fc from "fast-check";
 import { expect, it, vi } from "vitest";
 import { PasteAt } from "../../../src/application/build/pasteAt";
+import type { StandReader } from "../../../src/application/build/ports/stand";
 import { PressPasteAim } from "../../../src/application/build/pressPasteAim";
 import { ResolvePasteTarget } from "../../../src/application/build/resolvePasteTarget";
 import { UndoEdit } from "../../../src/application/build/undoEdit";
 import { AIR } from "../../../src/domain/build/blockState";
 import { blockTapOf } from "../../../src/domain/build/blockTap";
 import { cellBox, cellsOf } from "../../../src/domain/build/box";
-import { pasteTarget } from "../../../src/domain/build/clipboard/clipboard";
+import {
+  borrowedClipboard,
+  pasteTarget,
+} from "../../../src/domain/build/clipboard/clipboard";
 import { turnBetween } from "../../../src/domain/build/rotation/facing";
 import { BUILD_SPEC } from "../../../src/domain/build/spec";
 import type { BlockFace } from "../../../src/domain/shared/blockFace";
@@ -54,12 +58,14 @@ function setup(
     new FakeBuildPlayers(),
   );
   const ground = new FakeGroundProbe();
+  const standOf = vi.fn<StandReader["standOf"]>();
   const press = new PressPasteAim(
     repo,
     paste,
     feedback,
     new ResolvePasteTarget(repo, ground),
     { facingOf: () => "east" },
+    { standOf },
   );
   const clipboard = structureClipboard(
     cellBox(cellOf(block), cellOf({ ...block, x: block.x + 1 })),
@@ -94,6 +100,7 @@ function setup(
   };
   return {
     press,
+    standOf,
     repo,
     ground,
     structures,
@@ -508,5 +515,103 @@ it("applies the manual turn and preserves it after placement", async () => {
       expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 1 });
       expect(e.execute()).toBe("ignored");
     }),
+  );
+});
+
+it.each(["place", "wand"] as const)(
+  "moves a front target on every tap and confirms with %s",
+  (intent) => {
+    fc.assert(
+      fc.property(
+        cell,
+        cell,
+        face,
+        fc.boolean(),
+        (first, second, side, owned) => {
+          const e = setup(first, side, 100);
+          const clip = borrowedClipboard({
+            name: e.clipboard.contents.handle,
+            size: e.clipboard.size,
+            front: "south",
+            lift: 0,
+          });
+          const clipboard = owned
+            ? { ...clip, contents: e.clipboard.contents }
+            : clip;
+          e.session.loadStructure(clipboard, undefined);
+          const tap = blockTapOf(nether, cellOf(first), side);
+          const spots = [
+            { cell: cellOf(first), dimensionId: nether, facing: "north" },
+            { cell: cellOf(second), dimensionId: nether, facing: "east" },
+          ] as const;
+          for (const [index, spot] of spots.entries()) {
+            e.standOf.mockReturnValueOnce(spot);
+            expect(
+              e.press.tap({
+                playerId,
+                tap,
+                tick: index * 100,
+                quietTicks: index * 100,
+              }),
+            ).toBe("ignored");
+            expect(e.session.flow).toMatchObject({ spot });
+            expect(e.start).not.toHaveBeenCalled();
+          }
+          expect(e.execute(intent === "wand", intent, 8)).toBe("ignored");
+          expect(e.execute(intent === "wand", intent, 9)).toBe("pasted");
+          expect(e.start).toHaveBeenCalledTimes(1);
+          expect(e.session.flow).not.toHaveProperty("spot");
+          e.session.standPaste(spots[0]);
+          new UndoEdit(
+            e.repo,
+            e.feedback,
+            e.jobs,
+            e.world,
+            e.structures,
+            { warn: () => {} },
+            new FakeBuildPlayers(),
+          ).execute({ playerId });
+          expect(e.session.flow).not.toHaveProperty("spot");
+          expect(e.session.clipboard).toBe(clipboard);
+        },
+      ),
+    );
+  },
+);
+
+it("still confirms a copied corner on a deliberate retap", () => {
+  fc.assert(
+    fc.property(cell, face, (block, side) => {
+      const e = setup(block, side, 0);
+      expect(
+        e.press.tap({
+          playerId,
+          tap: blockTapOf(nether, cellOf(block), side),
+          tick: 100,
+          quietTicks: 100,
+        }),
+      ).toBe("pasted");
+      expect(e.start).toHaveBeenCalledTimes(1);
+    }),
+  );
+});
+
+it("prompts for a structure spot on resume and both confirmation paths", () => {
+  const e = setup({ x: 0, y: 64, z: 0 }, "up", 0);
+  e.session.loadStructure(
+    borrowedClipboard({
+      name: e.clipboard.contents.handle,
+      size: e.clipboard.size,
+      front: "south",
+      lift: 0,
+    }),
+    undefined,
+  );
+  e.session.clearSelection();
+  expect(e.execute(false, "place")).toBe("aiming");
+  expect(e.press.confirm({ playerId, tick: 0 })).toBe("ignored");
+  expect(e.execute(false, "place")).toBe("ignored");
+  expect(e.feedback.messages).toEqual(
+    Array(3).fill({ message: "placeTapPosition" }),
   );
 });

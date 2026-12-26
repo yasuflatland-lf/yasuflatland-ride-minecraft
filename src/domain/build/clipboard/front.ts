@@ -1,4 +1,4 @@
-import { type Cell, cellOf } from "../../shared/cells";
+import { cellOf } from "../../shared/cells";
 import { boxFromSize, type CellBox, type Size } from "../box";
 import {
   FACINGS,
@@ -7,23 +7,25 @@ import {
   rightOf,
 } from "../rotation/facing";
 import type { QuarterTurn } from "../rotation/quarterTurn";
+import { BUILD_SPEC } from "../spec";
+import type { PasteSpot } from "./spot";
 
-export function centeredBox(
-  center: Cell,
+export function frontBox(
+  { cell, facing }: PasteSpot,
   size: Size,
-  facing: Facing,
   lift: number,
 ): CellBox {
   const forward = facingVector(facing);
   const right = rightOf(forward);
   function minimum(axis: "x" | "z") {
-    const positive = forward[axis] + right[axis] > 0;
-    return (
-      center[axis] - Math.floor((positive ? size[axis] - 1 : size[axis]) / 2)
-    );
+    const span = size[axis] - 1;
+    if (forward[axis] > 0) return cell[axis] + BUILD_SPEC.placeGap;
+    if (forward[axis] < 0) return cell[axis] - BUILD_SPEC.placeGap - span;
+    const left = Math.floor(span / 2);
+    return cell[axis] - (right[axis] > 0 ? left : span - left);
   }
   return boxFromSize(
-    cellOf({ x: minimum("x"), y: center.y + 1 + lift, z: minimum("z") }),
+    cellOf({ x: minimum("x"), y: cell.y + lift, z: minimum("z") }),
     size,
   );
 }
