@@ -1,7 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { TAP_TARGET_TYPE } from "../../src/infrastructure/build/identifiers";
+import {
+  GHOST_BLOCK_TYPE,
+  TAP_TARGET_TYPE,
+} from "../../src/infrastructure/build/identifiers";
 import { CHAIR_KINDS } from "../../src/infrastructure/camp/identifiers";
 import { ENTITY_TYPE } from "../../src/infrastructure/vehicle/bedrock/identifiers";
 import {
@@ -45,6 +48,7 @@ it.each(immuneEntities)(
 );
 
 const furnitureExceptions = new Map<string, string>([
+  [GHOST_BLOCK_TYPE, "Ghosts are temporary preview blocks."],
   [TAP_TARGET_TYPE, "The wand target follows a temporary selection marker."],
   ...Object.values(ENTITY_TYPE).map(
     (id) => [id, "Drivable vehicles must move."] as const,
@@ -120,6 +124,26 @@ it.each(furniture)(
     });
   },
 );
+
+it("keeps ghost blocks stationary and non-interactive", () => {
+  const ghost = entities.find(
+    ({ description }) => description.identifier === GHOST_BLOCK_TYPE,
+  );
+  expect(ghost).toMatchObject({
+    description: { is_spawnable: false, is_summonable: true },
+    components: {
+      "minecraft:type_family": {
+        family: ["yasu_build_ghost_block", "inanimate"],
+      },
+      "minecraft:physics": { has_gravity: false, has_collision: false },
+      "minecraft:pushable": {
+        is_pushable: false,
+        is_pushable_by_piston: false,
+      },
+    },
+  });
+  expect(ghost?.components).not.toHaveProperty("minecraft:interact");
+});
 
 it("gives the temporary wand target a one-block hit box and a touch interaction", () => {
   const target = entities.find(
