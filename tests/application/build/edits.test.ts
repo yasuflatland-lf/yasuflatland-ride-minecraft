@@ -383,8 +383,12 @@ describe("edit use cases", () => {
             cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 0, y: 0, z: 0 })),
             () => stone,
           ),
-        cellOf({ x: 0, y: 63, z: 0 }),
-        "up",
+        {
+          dimensionId: overworld,
+          cell: cellOf({ x: 0, y: 63, z: 0 }),
+          face: "up",
+          facing: "east",
+        },
         turnBetween(
           (
             env.repo.get(playerId)?.clipboard ??

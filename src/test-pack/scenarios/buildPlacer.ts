@@ -226,7 +226,7 @@ export function buildPlacerFlow(a: Arena): Promise<Outcome> {
         "Unexpected defaults",
       );
       const tapped = await f.pressBlock(center, "up", 0);
-      check(tapped.flow.tap?.cell !== undefined, "Target tap failed");
+      check(tapped.flow.spot?.cell !== undefined, "Target tap failed");
       f.holdControl(PASTE_ROTATE_TYPE);
       await f.press("itemUse");
       f.holdControl(STRUCTURE_PLACER_TYPE);

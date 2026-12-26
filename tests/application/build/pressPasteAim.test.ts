@@ -74,8 +74,7 @@ function setup(
   const clearTarget = () => session.pasted();
   const target = pasteTarget(
     clipboard,
-    tap.cell,
-    face,
+    { ...tap, facing: "east" },
     turnBetween(clipboard.facing, "east"),
   );
   const start = vi.spyOn(structures, "place");
@@ -436,7 +435,19 @@ it("applies the manual turn and preserves it after placement", async () => {
       expect(e.session.rotatePaste()).toBe(true);
       expect(e.execute(false, "place")).toBe("pasted");
       expect(e.start.mock.calls.map((call) => call.slice(2))).toEqual([
-        [pasteTarget(e.clipboard, cellOf(block), "up", 1).anchor, 1],
+        [
+          pasteTarget(
+            e.clipboard,
+            {
+              dimensionId: nether,
+              cell: cellOf(block),
+              face: "up",
+              facing: "east",
+            },
+            1,
+          ).anchor,
+          1,
+        ],
       ]);
       expect(e.session.flow).toEqual({ kind: "pasteAim", manualTurn: 1 });
       expect(e.execute()).toBe("ignored");

@@ -403,7 +403,7 @@ export class BuildSession {
   ): "set" | "confirm" | "ignored" {
     const flow = this.currentFlow;
     if (flow.kind !== "pasteAim") return "ignored";
-    const decision = classifyTap(flow.tap, tap, quietTicks);
+    const decision = classifyTap(flow.spot, tap, quietTicks);
     if (decision === "ignore") return "ignored";
     if (decision === "set") this.transition(tapPasteAim(flow, tap, facing));
     return decision;
@@ -448,7 +448,7 @@ export class BuildSession {
     return this.currentClipboard && this.currentFlow.kind === "pasteAim"
       ? effectiveTurn(
           this.currentClipboard.facing,
-          this.currentFlow.facing ?? this.currentClipboard.facing,
+          this.currentFlow.spot?.facing ?? this.currentClipboard.facing,
           this.currentFlow.manualTurn,
         )
       : NO_TURN;

@@ -345,8 +345,7 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
         expect(e.session.resumePasteAim()).toBe(true);
         const { anchor, box } = pasteTarget(
           clip,
-          cellOf(block),
-          face,
+          { dimensionId: nether, cell: cellOf(block), face, facing: "east" },
           turnBetween(clip.facing, "east"),
         );
         const delta = {
@@ -376,8 +375,7 @@ it("pastes clipboard-relative cells at the hit face including air", async () => 
           dimensionId: nether,
           target: pasteTarget(
             clip,
-            cellOf(block),
-            face,
+            { dimensionId: nether, cell: cellOf(block), face, facing: "east" },
             turnBetween(clip.facing, "east"),
           ),
         });
@@ -410,8 +408,12 @@ it("preserves paste aiming on busy jobs and protected holes", () => {
         cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),
         () => undefined,
       ),
-      cellOf({ x: 0, y: 0, z: 0 }),
-      "up",
+      {
+        dimensionId: overworld,
+        cell: cellOf({ x: 0, y: 0, z: 0 }),
+        face: "up",
+        facing: "east",
+      },
       turnBetween(
         structureClipboard(
           cellBox(cellOf({ x: 0, y: 0, z: 0 }), cellOf({ x: 1, y: 0, z: 0 })),

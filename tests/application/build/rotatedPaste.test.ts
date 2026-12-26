@@ -56,8 +56,7 @@ function setup(block: Cell, turn: QuarterTurn) {
   store.calls.length = 0;
   const target = pasteTarget(
     clipboard,
-    block,
-    "up",
+    { ...tap, facing },
     turnBetween(clipboard.facing, facing),
   );
   const paste = new PasteAt(repo, world, feedback, store, players);
@@ -184,8 +183,7 @@ it("refuses a blocked cell inside only the rotated footprint without changing fl
       const e = setup(block, turn);
       const original = pasteTarget(
         e.clipboard,
-        block,
-        "up",
+        { dimensionId: overworld, cell: block, face: "up", facing: "east" },
         turnBetween(e.clipboard.facing, "east"),
       );
       const blocked = [...cellsOf(e.target.box)].find(
