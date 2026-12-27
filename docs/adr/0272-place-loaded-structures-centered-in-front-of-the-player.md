@@ -30,7 +30,7 @@ The measurements below are for one snapshot capture and one placement of a solid
 
 The server neither crashed nor logged a watchdog warning.
 
-The [structure survey measurements](../specs/build-tools.md#structure-survey) from 2026-12-26 put server-side reading time at about 77 seconds for a 64 x 384 x 64 structure. The `yasu_build:test_survey` hook ran on the dev BDS in Docker on a Mac with no player connected, at 1,024 cells per tick. In play, simultaneous readers share that budget. Whether the wait is acceptable remains open because no player timed "Reading..." on a device ([BT71](../manual-test.md#building-tools-adr-0198)).
+The [structure survey measurements](../specs/build-tools.md#structure-survey) from 2026-12-26 put server-side reading time at about 77 seconds for a 64 x 384 x 64 structure. The `yasu_build:test_survey` hook ran on the dev BDS in Docker on a Mac with no player connected, at 1,024 cells per tick. In play, simultaneous readers share that budget. On 2026-12-27, the owner found the wait acceptable on iPad and did not time "Reading..." on the device ([BT71](../manual-test.md#building-tools-adr-0198)).
 
 ## Decision
 
