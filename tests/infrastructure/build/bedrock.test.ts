@@ -373,6 +373,13 @@ it("supplies the English action bar arguments for every build message", async ()
           String(BUILD_SPEC.maxVolume),
           String(BUILD_SPEC.maxCopyVolume),
         ]);
+        expect(BUILD_MESSAGE.terrainProgress).toBe(
+          "yasu_build.message.terrain_progress",
+        );
+        check(
+          { message: "terrainProgress", count, pendingChunks: skippedCount },
+          [String(count), String(skippedCount)],
+        );
         check({ message: "undoDonePartial", count, skippedCount }, [
           String(count),
           String(skippedCount),
